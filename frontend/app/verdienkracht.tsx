@@ -147,12 +147,12 @@ function Verdeling({ reeks }: { reeks: Jaar[] }) {
   const max = Math.max(100, ...bekend.map(r => 100 - Number(r.marge)));
   const schaal = 240 / max;
   const legenda = [
+    ["kostprijs", "Kostprijs", bekend.some(r => r.verdeling)],
+    ["overig", "Overige kosten", bekend.some(r => r.verdeling)],
+    ["kosten", "Alle kosten", bekend.some(r => !r.verdeling)],
+    ["verschil", "Sluit niet aan", bekend.some(r => Number(r.verdeling?.verschil) > 0)],
     ["over", "Blijft over", bekend.some(r => Number(r.marge) > 0)],
     ["verlies", "Verlies", max > 100],
-    ["verschil", "Sluit niet aan", bekend.some(r => Number(r.verdeling?.verschil) > 0)],
-    ["overig", "Overige kosten", bekend.some(r => r.verdeling)],
-    ["kostprijs", "Kostprijs", bekend.some(r => r.verdeling)],
-    ["kosten", "Alle kosten", bekend.some(r => !r.verdeling)],
   ] as const;
 
   return <>
