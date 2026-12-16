@@ -1,8 +1,8 @@
 # Mijn aandelen
 
 Concept bij de [geaccepteerde spec](spec.md). De schermen hieronder tonen
-voorbeeldgegevens. De [huisstijl](../../../frontend/app/globals.css) en het
-[paginakader](../../../frontend/app/layout.tsx) blijven in gebruik.
+voorbeeldgegevens. De [huisstijl](../../../../frontend/app/globals.css) en het
+[paginakader](../../../../frontend/app/layout.tsx) blijven in gebruik.
 
 ## De lijst is de startpagina
 
@@ -96,9 +96,9 @@ of, als de rij is verwijderd, naar **Aandeel toevoegen**.
 
 ## Van zoekresultaat naar registratie
 
-De applicatie verbindt de eerste drie stappen uit [CLAUDE.md](../../../CLAUDE.md#architectuur).
+De applicatie verbindt de eerste drie stappen uit [CLAUDE.md](../../../../CLAUDE.md#architectuur).
 
-1. De bestaande [EODHD-koppeling](../../../backend/aimm/koppelingen/eodhd.py)
+1. De bestaande [EODHD-koppeling](../../../../backend/aimm/koppelingen/eodhd.py)
    levert het zoekantwoord. Alleen zoeken heeft de leverancier nodig.
 2. Normalisatie verwerkt dat antwoord zelfstandig. Ze groepeert op ISIN,
    onderscheidt noteringen op volledige broncode en levert de volgorde en

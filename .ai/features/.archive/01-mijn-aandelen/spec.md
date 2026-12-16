@@ -48,7 +48,7 @@ direct alleen dit aandeel uit de lijst. Bij annuleren blijft de lijst intact.
 
 ## Hoe het werkt
 
-- **Gegevens halen.** Gebruik de bestaande [EODHD-zoekfunctie](../../../backend/aimm/koppelingen/eodhd.py).
+- **Gegevens halen.** Gebruik de bestaande [EODHD-zoekfunctie](../../../../backend/aimm/koppelingen/eodhd.py).
 - **Normaliseren.** Verwerk zoekantwoorden voor toevoegen en wijzigen op dezelfde manier.
   Toon dezelfde broncode per ISIN één keer. Behoud de noteringsvaluta zoals
   geleverd, ook bij bijvoorbeeld GBX. Laat de UI de uitkomst tonen.
