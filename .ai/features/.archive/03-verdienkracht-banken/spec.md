@@ -5,7 +5,7 @@
 ## Resultaat
 
 **Hoeveel van elke 100 aan inkomsten besteedt de bank aan haar bedrijfsvoering?**
-In **Verdienkracht** ziet de belegger de [kostenratio](../../../docs/theorie/banken/rekenkader.md)
+In **Verdienkracht** ziet de belegger de [kostenratio](../../../../docs/theorie/banken/rekenkader.md)
 over maximaal vijf opeenvolgende boekjaren. Een lagere ratio betekent minder
 kosten per 100 aan inkomsten. Wat resteert is nog geen winst.
 
@@ -31,11 +31,11 @@ Voor reguliere ondernemingen en verzekeraars verandert het gedrag niet.
 
 ## Van bron naar uitkomst
 
-Gebruik de [bestaande architectuur](../../../CLAUDE.md#architectuur).
+Gebruik de [bestaande architectuur](../../../../CLAUDE.md#architectuur).
 Normalisatie herkent een bank aan de bestaande EODHD-classificatie en neemt
 de CIK uit dezelfde levering over. Ook een al opgeslagen bank krijgt bij
 openen de mogelijkheid om met de bestaande ophaalknop SEC-cijfers te laden.
-Gebruik daarvoor de [SEC-koppeling](../../../backend/aimm/koppelingen/sec.py).
+Gebruik daarvoor de [SEC-koppeling](../../../../backend/aimm/koppelingen/sec.py).
 Bewaar de bronleveringen bij de notering. Heropenen en herberekenen werken
 lokaal. Zonder bruikbare nieuwe SEC-levering is de verversing mislukt,
 bijvoorbeeld als de CIK in EODHD wegvalt. Meld de reden en blijf voor die
@@ -50,7 +50,7 @@ telt ook als een bedrag ontbreekt of tegenstrijdig is. Laat die waarde
 onbekend en vul haar niet aan uit een oudere publicatie of EODHD.
 
 De bankanalyse berekent de ratio uit de lokaal bewaarde
-[jaarbedragen](../../../docs/theorie/banken/doel-en-gegevens.md).
+[jaarbedragen](../../../../docs/theorie/banken/doel-en-gegevens.md).
 Rond pas op het scherm af. De grafiek en tabel tonen dezelfde opgeslagen uitkomst.
 
 ## Rekenproef
