@@ -22,6 +22,13 @@ def test_lokaal_vertrouwen_geldt_alleen_rechtstreeks():
 
     toegang = _Access(instellingen(local_trust=True))
     assert toegang.require(request)
+    for host, lokaal in ((b"localhost:8504", True), (b"localhost:8505", False), (b"ander.invalid:8504", False)):
+        ander = Request({**request.scope, "headers": [(b"x-forwarded-host", host), headers[1]]})
+        if lokaal:
+            assert toegang.require(ander)
+        else:
+            with pytest.raises(HTTPException):
+                toegang.require(ander)
     via_proxy = Request({**request.scope, "headers": [*headers, (b"x-forwarded-for", b"192.0.2.1")]})
     with pytest.raises(HTTPException) as fout:
         toegang.require(via_proxy)
