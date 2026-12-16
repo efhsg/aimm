@@ -5,12 +5,24 @@ import styles from "./aandelen.module.css";
 import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
-type Aandeel = Notering & { id: number };
-type Optie = { notering: Notering; bewijs: string | null; primair: boolean; ontbreekt: string[] };
+type Aandeel = Notering & { id: number; beursnaam: string | null };
+type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Groep = { naam: string; isin: string; opties: Optie[] };
 type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
 
 const pad = "/api/v1/aandelen";
+const landen = new Intl.DisplayNames("nl", { type: "region", fallback: "none" });
+
+/** Het land uit de eerste twee letters van de ISIN. */
+function land(isin: string) {
+  return /^[A-Z]{2}/.test(isin) ? landen.of(isin.slice(0, 2)) : undefined;
+}
+
+/** De beursnaam met de broncode erachter, tenzij die hetzelfde zegt; zonder bekende naam alleen de code. */
+function Beurs({ naam, code }: { naam: string | null; code: string }) {
+  if (!naam || naam.toUpperCase() === code) return <>{naam ?? code}</>;
+  return <>{naam} <small className={`muted ${styles.code}`}>{code}</small></>;
+}
 
 async function vraag(url: string, init?: RequestInit) {
   const antwoord = await haal(url, init);
@@ -47,7 +59,7 @@ export default function Start() {
     } else {
       zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
     }
-    meld(nieuw === false ? `${aandeel.naam} staat al in Mijn aandelen (${aandeel.ticker} · ${aandeel.beurs} · ${aandeel.valuta}).` : "");
+    meld(nieuw === false ? `${aandeel.naam} staat al in Mijn aandelen (${aandeel.ticker} · ${aandeel.beursnaam ?? aandeel.beurs} · ${aandeel.valuta}).` : "");
     kies(undefined);
   }
 
@@ -61,7 +73,7 @@ export default function Start() {
       </div>
       {status && <p role="status">{status}</p>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
-      {!!lijst?.length && <div className="card">
+      {!!lijst?.length && <div className={`card ${styles.kaart}`}>
         <table className={`table ${styles.lijst}`}>
           <thead><tr>
             <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>
@@ -71,7 +83,7 @@ export default function Start() {
             <tr key={a.id}>
               <th scope="row">{a.naam}<br/><code className="muted">{a.isin}</code></th>
               <td data-label="Ticker">{a.ticker}</td>
-              <td data-label="Beurs">{a.beurs}</td>
+              <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
               <td><div className={styles.acties}>
                 <button onClick={() => kies({ soort: "wijzigen", aandeel: a })}>
@@ -168,7 +180,7 @@ function Venster({ actie, sluit, klaar }: {
         : huidig ? "Beursnotering wijzigen" : "Aandeel toevoegen"}</h2>
       {huidig ? <>
         {!verwijderen && <strong>{huidig.naam} · {huidig.isin}</strong>}
-        <p>Huidig · {huidig.ticker} · {huidig.beurs} · {huidig.valuta}</p>
+        <p>Huidig · {huidig.ticker} · <Beurs naam={huidig.beursnaam} code={huidig.beurs}/> · {huidig.valuta}</p>
       </> : <form onSubmit={(event) => {
         event.preventDefault();
         const tekst = String(new FormData(event.currentTarget).get("tekst")).trim();
@@ -181,25 +193,11 @@ function Venster({ actie, sluit, klaar }: {
         </div>
       </form>}
       {zoeken && <p role="status">Zoeken…</p>}
+      {groepen.some(g => g.opties.some(o => o.primair)) &&
+        <p className="status-line">EODHD bepaalt wat primair is. Dat is niet altijd de grootste beurs; bekijk ook de andere noteringen.</p>}
       <div className={styles.resultaten}>
         {groepen.map((groep, index) => (
-          <fieldset key={index} disabled={bezig}>
-            <legend>{groep.naam} · {groep.isin}</legend>
-            <div className={`${styles.regel} muted`}>
-              <span/><span>Ticker</span><span>Beurs</span><span>Valuta</span>
-            </div>
-            {groep.opties.map((optie, i) => (
-              <label className={styles.regel} key={i}>
-                {optie.bewijs ? <input type="radio" name="notering" checked={keuze === optie}
-                  onChange={() => kies(optie)}/> : <span/>}
-                <span>{optie.notering.ticker}</span>
-                <span>{optie.notering.beurs}</span>
-                <span>{optie.notering.valuta}</span>
-                {optie.primair && <strong>Primair</strong>}
-                {optie.ontbreekt.map(veld => <small key={veld}>{veld} ontbreekt</small>)}
-              </label>
-            ))}
-          </fieldset>
+          <Noteringen key={index} groep={groep} alles={!!huidig} bezig={bezig} keuze={keuze} kies={kies}/>
         ))}
       </div>
       {melding && <p role="status">{melding}</p>}
@@ -210,5 +208,45 @@ function Venster({ actie, sluit, klaar }: {
         </button>
       </div>
     </dialog>
+  );
+}
+
+/** De noteringen van één ISIN: eerst de primaire en anders de eerste die te kiezen is, de rest na een klik. */
+function Noteringen({ groep, alles, bezig, keuze, kies }: {
+  groep: Groep;
+  alles: boolean;
+  bezig: boolean;
+  keuze?: Optie;
+  kies: (optie: Optie) => void;
+}) {
+  const [open, zetOpen] = useState(alles);
+  const eerste = groep.opties.findIndex(o => o.bewijs);
+  const compact = eerste < 0 ? groep.opties : groep.opties.filter((o, i) => i <= eerste || o.primair || o === keuze);
+  const meer = groep.opties.length - compact.length;
+
+  return (
+    <fieldset disabled={bezig}>
+      <legend>{[groep.naam, groep.isin, land(groep.isin)].filter(Boolean).join(" · ")}</legend>
+      <div className={`${styles.regel} muted`}>
+        <span/><span>Ticker</span><span>Beurs</span><span>Valuta</span>
+      </div>
+      {(open ? groep.opties : compact).map((optie) => (
+        <label className={styles.regel} key={groep.opties.indexOf(optie)}>
+          {optie.bewijs ? <input type="radio" name="notering" checked={keuze === optie}
+            onChange={() => kies(optie)}/> : <span/>}
+          <span>{optie.notering.ticker}</span>
+          <span><Beurs naam={optie.beursnaam} code={optie.notering.beurs}/></span>
+          <span>{optie.notering.valuta}</span>
+          {optie.primair && <strong>Primair</strong>}
+          {optie.ontbreekt.map(veld => <small key={veld} className={styles.ontbreekt}>{veld} ontbreekt</small>)}
+        </label>
+      ))}
+      {!alles && meer > 0 && <button type="button" className={styles.meer} aria-expanded={open}
+        onClick={() => zetOpen(!open)}>
+        {open ? "Andere noteringen verbergen"
+          : `${meer} andere ${meer === 1 ? "notering" : "noteringen"} tonen`}
+        <span className="visually-hidden"> van {groep.naam || groep.isin}</span>
+      </button>}
+    </fieldset>
   );
 }
