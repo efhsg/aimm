@@ -7,6 +7,10 @@ from .eodhd import Eodhd
 from .sec import Sec
 
 
+def zoek_noteringen(tekst: str, beurs: str | None):
+    return Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst, beurs)
+
+
 def haal_jaarcijfers(code: str) -> Bronbestand:
     antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
     if antwoord.inhoud is None:

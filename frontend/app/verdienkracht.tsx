@@ -132,7 +132,7 @@ function Rapport({ analyse }: Uitkomst) {
     ["Kostprijs", ...reeks.map(r => bedrag(r.kostprijs))],
     ["Brutowinst", ...reeks.map(r => bedrag(r.brutowinst))],
     ["Bedrijfsresultaat", ...reeks.map(r => bedrag(r.resultaat))],
-    ["Marge", ...reeks.map(r => r.reden ?? procent(r, eenheid))],
+    [analyse.maat, ...reeks.map(r => r.reden ?? procent(r, eenheid))],
   ];
   return <>
     <div className="card-b">
@@ -157,7 +157,7 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
     ["Overige baten", ...reeks.map(r => bedrag(r.overig))],
     ["Totale inkomsten", ...reeks.map(r => bedrag(r.inkomsten))],
     ["Bedrijfskosten", ...reeks.map(r => bedrag(r.kosten))],
-    ["Kostenratio", ...reeks.map(r => r.reden ?? procent(r, eenheid))],
+    [analyse.maat, ...reeks.map(r => r.reden ?? procent(r, eenheid))],
   ];
   return <>
     <div className="card-b">

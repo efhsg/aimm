@@ -103,7 +103,7 @@ class Jaarcijfers:
     def uitkomst(self):
         return self.db.execute("""
             SELECT code, uitkomst AS analyse FROM verdienkracht
-            WHERE aandeel = %s AND code = %s
+            WHERE aandeel = %s AND code = %s FOR UPDATE
         """, self.sleutel).fetchone()
 
     def bewaar_levering(self, bestanden, ververs):

@@ -10,8 +10,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .koppelingen.eodhd import Eodhd
-from .koppelingen import haal_jaarcijfers, haal_sec
+from .koppelingen import haal_jaarcijfers, haal_sec, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import jaarcijfers, verdienkracht
@@ -86,7 +85,7 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
 
     if not tekst or not tekst.strip():
         raise HTTPException(422, "Vul een zoekterm in.")
-    antwoord = Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst, beurs)
+    antwoord = zoek_noteringen(tekst, beurs)
     if antwoord.inhoud is None:
         raise HTTPException(502, "Zoeken mislukt.")
     try:
@@ -144,11 +143,13 @@ def verwerk(opslag: Jaarcijfers, vorige=None):
             reeks = jaarcijfers.normaliseer(opslag.levering())
         except ValueError as fout:
             raise HTTPException(502, str(fout)) from None
-        if vorige and not vorige["reden"] and reeks["reden"]:
-            raise HTTPException(502, reeks["reden"])
         opslag.bewaar_reeks(reeks)
         reeks = opslag.reeks()
-    opslag.bewaar_analyse(verdienkracht.analyseer(reeks))
+    analyse = verdienkracht.analyseer(reeks)
+    if vorige and vorige["berekend"] and not analyse["berekend"]:
+        reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
+        raise HTTPException(502, f"{reden} De eerdere cijfers blijven staan.")
+    opslag.bewaar_analyse(analyse)
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -179,7 +180,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
     with verbinding() as db:
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
-        vorige = opslag.reeks() if ververs else None
+        vorige = opslag.uitkomst() if ververs else None
         if opslag.bewaar_levering(bestanden, ververs):
-            verwerk(opslag, vorige)
+            verwerk(opslag, vorige["analyse"] if vorige else None)
         return opslag.uitkomst()

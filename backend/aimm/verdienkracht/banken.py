@@ -23,7 +23,7 @@ def analyseer(reeks):
                 f'{vorige["jaar"]}–{huidige["jaar"]} · Verschillende publicaties of valuta. '
                 "Eerdere cijfers kunnen op een andere grondslag zijn gerapporteerd. "
                 "Het verschil laat geen conclusie over de efficiëntie toe.")
-    return {**reeks, "jaren": jaren,
+    return {**reeks, "jaren": jaren, "berekend": any("ratio" in rij for rij in jaren),
             "vraag": "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?",
             "maat": "Kostenratio", "eenheid": "%",
             "uitleg": "Kostenratio = bedrijfskosten / totale inkomsten × 100%",
