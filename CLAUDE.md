@@ -8,6 +8,7 @@ Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) en het
 [gegevens](docs/theorie/doel-en-gegevens.md) en betrouwbare bronnen.
 
 Lever per stap één zichtbaar resultaat dat de belegger kan gebruiken en controleren.
+Gebruik de [huisstijl](frontend/app/globals.css). Maak periode, eenheid en status ook zonder kleur duidelijk.
 Erwin bepaalt daarna de volgende stap.
 
 ## Architectuur
@@ -53,12 +54,16 @@ schattingen herkenbaar. Rond alleen af voor weergave.
 Neem technische keuzes zelf. Leg Erwin alleen beslissingen over scope, risico of
 onomkeerbare gevolgen voor. Laat het resultaat onafhankelijk beoordelen.
 
-Werk aan specs, bugfixrapporten en hun review op main. Controleer werkmap en branch.
+Werk aan specs, bugfixrapporten en hun review op main. In een spec leest PromptManager
+het zichtbare resultaat onder `## Resultaat` en Erwins proef onder `## Acceptatietest eigenaar`.
+Controleer werkmap en branch.
 Maak alleen voor implementatie een eigen worktree en meld vooraf het pad en de branch.
 Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
 
 Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
-Git, logs, testbestanden en de browser. Controleer code met `sh scripts/check.sh`.
+Git, logs, testbestanden en de browser. Gebruik voor code `sh scripts/check.sh`.
+Hergebruik bewijs van dezelfde versie. Meld wat je hebt waargenomen en wat onbewezen blijft.
+Controleer de Git-toestand vóór je een commit of push meldt. Meld een deployment apart.
 Toets gewijzigd gedrag aan een concreet voorbeeld en leg een terugkerende fout vast
 bij de verantwoordelijke module. Bij alleen Markdown volstaan syntax- en linkcontroles.
 

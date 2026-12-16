@@ -2,20 +2,14 @@
 
 **Status:** draft
 
-## Wat de belegger ziet
+## Resultaat
 
-Erwin opent AIMM en ziet Ahold Delhaize:
+Erwin ziet hoeveel Ahold Delhaize per euro omzet overhoudt als bedrijfsresultaat
+en hoe die marge verandert. Dat is een eerste aanwijzing voor de verdienkracht.
 
-| In miljoenen euro | 2021 | 2022 | 2023 | 2024 | 2025 |
-|---|---:|---:|---:|---:|---:|
-| Omzet | 75.600 | 86.984 | 88.734 | 89.357 | 92.352 |
-| Bedrijfsresultaat | 3.320 | 3.768 | 2.846 | 2.784 | 3.542 |
-| **Marge** | **4,4%** | **4,3%** | **3,2%** | **3,1%** | **3,8%** |
-
-Daarboven een grafiek van de marge, want het verloop is het antwoord. Daaronder de bron EODHD en de werkelijke ophaaldatum, met de knop **Opnieuw ophalen**.
-
-**Waarom dit iets oplevert:** de marge laat zien wat het bedrijf van elke euro omzet overhoudt, en of dat verbetert.
-Het is het eerste deel van de vraag: is het een goed bedrijf?
+Boven de tabel staat een grafiek van de marge. De tabel toont omzet en bedrijfsresultaat
+in miljoenen euro en de marge in procenten voor de vijf nieuwste geleverde boekjaren.
+Daaronder staan EODHD, de werkelijke ophaaldatum en de knop **Opnieuw ophalen**.
 
 ## Hoe het werkt
 
@@ -42,9 +36,28 @@ bereikbaar op deze computer en, zonder inloggen, in Erwins eigen Tailscale-netwe
 
 Een ander aandeel kiezen, andere bronnen, andere cijfers, kwartalen, inloggen, een oordeel en AI.
 
-## Klaar
+## Rekenproef
 
-- De tien bedragen en vijf marges hierboven staan op het scherm. Eén test rekent ze na uit de [EODHD-uitsnede van 14 december 2026](../../../backend/tests/AD.AS-2026-12-14.json).
-  Controleer ook een ontbrekend cijfer, een echte nul en een mislukte verversing.
-- Erwin vergelijkt 2025 met het persbericht van Ahold Delhaize.
-- Erwin zegt: hier heb ik iets aan. Zo niet, dan gaat het eruit of wordt het anders.
+Een geautomatiseerde test berekent deze tien bedragen en vijf marges uit de
+[EODHD-uitsnede van 14 december 2026](../../../backend/tests/AD.AS-2026-12-14.json).
+De tabel geeft de verwachte weergave voor die levering. Nieuwe leveringen kunnen afwijken.
+
+| In miljoenen euro | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---:|---:|---:|---:|---:|
+| Omzet | 75.600 | 86.984 | 88.734 | 89.357 | 92.352 |
+| Bedrijfsresultaat | 3.320 | 3.768 | 2.846 | 2.784 | 3.542 |
+| **Marge** | **4,4%** | **4,3%** | **3,2%** | **3,1%** | **3,8%** |
+
+Toets ook ontbrekende invoer, een nul bij omzet of bedrijfsresultaat en behoud van de
+vorige reeks met datum na een mislukte verversing.
+
+## Acceptatietest eigenaar
+
+1. Open AIMM. Vergelijk het verloop van de marge in de grafiek met de tabel. Controleer
+   voor een volledig jaar of bedrijfsresultaat gedeeld door omzet de getoonde marge geeft.
+2. Open de pagina opnieuw. Dezelfde cijfers en ophaaldatum staan er zonder nieuw bronverzoek.
+   Kies **Opnieuw ophalen**. Bij succes zie je de nieuwste levering met de bijbehorende datum.
+   Bij een fout zie je de melding en blijven de vorige cijfers met hun datum staan.
+3. Erwin vergelijkt 2025 met het persbericht van Ahold Delhaize en beoordeelt of de pagina
+   hem helpt de verdienkracht te beoordelen. Als 2025 buiten de actuele reeks valt, gebruikt
+   hij voor die vergelijking de rekenproef.
