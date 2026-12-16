@@ -92,17 +92,29 @@ def _unauthorized() -> HTTPException:
     )
 
 
+def _local_origins(web_origin: str) -> set[str]:
+    """`127.0.0.1` en `localhost` zijn dezelfde computer; de browser ziet twee origins."""
+    parts = urlsplit(web_origin)
+    if parts.scheme != "http" or parts.hostname not in {"127.0.0.1", "localhost"}:
+        return {web_origin}
+    port = "" if parts.port is None else f":{parts.port}"
+    return {f"http://{host}{port}" for host in ("127.0.0.1", "localhost")}
+
+
 class _Access:
     """Single-user toegang aan de HTTP-grens, vóór elke use-case."""
 
     def __init__(self, auth: AuthSettings) -> None:
         self._key = auth.api_key.get_secret_value()
         self._web_origin = auth.web_origin
-        self._origins = {auth.web_origin} | (
+        web_origins = _local_origins(auth.web_origin)
+        self._origins = web_origins | (
             {auth.private_origin} if auth.private_origin else set()
         )
         self._private_origin = auth.private_origin
-        self._local_host = urlsplit(auth.web_origin).netloc if auth.local_trust else None
+        self._local_hosts = (
+            {urlsplit(origin).netloc for origin in web_origins} if auth.local_trust else set()
+        )
         self._secure = auth.secure_cookie
         self._session_seconds = auth.session_days * 86_400
 
@@ -128,9 +140,8 @@ class _Access:
             raise _unauthorized()
 
         local = (
-            self._local_host is not None
-            and "X-Forwarded-For" not in request.headers
-            and request.headers.get("X-Forwarded-Host") == self._local_host
+            "X-Forwarded-For" not in request.headers
+            and request.headers.get("X-Forwarded-Host") in self._local_hosts
             and request.headers.get("Sec-Fetch-Site") == "same-origin"
         )
         if not local and not session_token_valid(
