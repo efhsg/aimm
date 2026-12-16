@@ -3,9 +3,13 @@
 AIMM ondersteunt fundamentele analyse van aandelen. Erwin bouwt het met AI-agents.
 
 Begin bij de belegger. Is het een goed aandeel? Hoe is het aandeel geprijsd?
-Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) en het
-[rekenkader](docs/theorie/rekenkader.md) terug naar de analyse, de benodigde
-[gegevens](docs/theorie/doel-en-gegevens.md) en betrouwbare bronnen.
+Werk vanuit het gedeelde [kwaliteitskader](docs/theorie/kwaliteitskader.md) terug
+naar de berekening, de benodigde gegevens en betrouwbare bronnen.
+
+| Model | Berekening | Gegevens |
+|---|---|---|
+| Reguliere ondernemingen | [Rekenkader](docs/theorie/ondernemingen/rekenkader.md) | [Doel en gegevens](docs/theorie/ondernemingen/doel-en-gegevens.md) |
+| Banken | [Verdienkracht](docs/theorie/banken/rekenkader.md) | [Doel en gegevens](docs/theorie/banken/doel-en-gegevens.md) |
 
 Lever per stap één zichtbaar resultaat dat de belegger kan gebruiken en controleren.
 Gebruik de [huisstijl](frontend/app/globals.css). Maak periode, eenheid en status ook zonder kleur duidelijk.
@@ -29,6 +33,14 @@ Alleen de eigenaar kan uitdrukkelijk een afwijking toestaan.
 
 Een module leest geen tabellen van een andere module. De rekenkern kent geen database,
 webframework of netwerk. Rapportage toont de opgeslagen analyse-uitkomst.
+
+Binnen normalisatie en analyse heeft elk financieel model een eigen bestand achter
+dezelfde publieke API van de stap. Normalisatie bepaalt eenmaal welk model past
+en geeft die keuze mee met de genormaliseerde gegevens. Bij twijfel blijft de keuze open.
+Analyse gebruikt het opgeslagen model voor de berekening. De modellen delen alleen
+wat dezelfde betekenis heeft en gebruiken elkaars regels niet. Ophalen, opslag en
+applicatie blijven modelonafhankelijk. Rapportage deelt grafieken en tabellen en
+gebruikt de betekenis en eenheden uit de analyse.
 
 ## Principes
 

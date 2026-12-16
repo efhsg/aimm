@@ -3,7 +3,7 @@
 Concept, 16 december 2026. Voor gewone bedrijven; banken en verzekeraars vallen buiten het rekenmodel.
 
 AIMM beantwoordt twee vragen: **is het een goed bedrijf, en hoe is het aandeel geprijsd?** Deze pagina leidt uit het
-[kwaliteitskader](kwaliteitskader.md) en het [rekenkader](rekenkader.md) af
+[kwaliteitskader](../kwaliteitskader.md) en het [rekenkader](rekenkader.md) af
 welke gegevens daarvoor nodig zijn. Ze noemt geen bronnen: eerst wat, dan pas waarvandaan.
 
 ## Van vraag naar gegeven

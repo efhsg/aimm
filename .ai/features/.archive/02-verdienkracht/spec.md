@@ -12,7 +12,7 @@ In de tabel eronder ziet hij per jaar de omzet, het bedrijfsresultaat en de marg
 Bij een ontbrekend of dubbel jaar, ontbrekende bedragen of rapportagevaluta
 of niet-positieve omzet ziet Erwin de reden en een gat in de lijn.
 Jaarregels zonder geldige einddatum of met een toekomstige einddatum vallen af.
-Voor banken en verzekeraars geldt het [model](../../../../docs/theorie/doel-en-gegevens.md)
+Voor banken en verzekeraars geldt het [model](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
 niet. Als de bedrijfsgroep onbekend is, vermeldt AIMM dat de toepasbaarheid onzeker is.
 In beide gevallen blijft de berekening achterwege.
 
@@ -31,7 +31,7 @@ Deze stap geeft geen kwaliteits- of prijsoordeel.
 
 **Operationele marge = bedrijfsresultaat / omzet × 100%**
 
-Gebruik de ongeronde bedragen uit dezelfde jaarregel. De [historische marge](../../../../docs/theorie/rekenkader.md)
+Gebruik de ongeronde bedragen uit dezelfde jaarregel. De [historische marge](../../../../docs/theorie/ondernemingen/rekenkader.md)
 ontbreekt bij ontbrekende invoer of niet-positieve omzet. Bij positieve omzet geeft
 een nulresultaat 0,0% en een verlies een negatieve marge.
 

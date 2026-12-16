@@ -27,7 +27,7 @@ Bewaar daarom de oorspronkelijke precisie en herkomst.
    Bewaar geen toegangssleutel in het rapport. De volledige leveringen van deze onderzoeksronde
    zijn niet gearchiveerd. De tabellen bewaren de vergeleken waarden.
 3. Zoek voor de Nederlandse ondernemingen de geconsolideerde jaarbedragen in de vermelde publicaties.
-   Gebruik voor Ahold de aangegeven herziene vergelijkingscijfers. Controleer de [definities van AIMM](../../../../docs/theorie/doel-en-gegevens.md#de-24-gegevens),
+   Gebruik voor Ahold de aangegeven herziene vergelijkingscijfers. Controleer de [definities van AIMM](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#de-24-gegevens),
    de valuta en de verslagperiode. Vergelijk geen kwartaalbedragen, segmenten of aangepaste winst met het jaarresultaat.
 4. Open voor de Amerikaanse ondernemingen beide SEC-links onder de tabel. De SEC publiceert per
    financieel begrip een reeks via `companyconcept`. Gebruik `OperatingIncomeLoss` voor het bedrijfsresultaat
