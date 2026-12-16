@@ -8,5 +8,6 @@ Follow its instructions. Use `promptmanager_execute` for `loop/start` with
 `project_id`, `kind`, `directory` and the supplied `focus`, if any. Close the assignment
 with `promptmanager_close`. If the result is unclear, check the existing run before retrying.
 
-Report the returned `run_id` and dashboard link. Unless asked to skip monitoring,
-follow that run with `loop-monitor`. Leave owner decisions to the owner.
+Report `project_name #loop_number` with the returned `detail_url`. Unless asked to skip
+monitoring, pass the start result to `loop-monitor` for that project and Loop number.
+Keep `run_id` only for the identity check. Leave owner decisions to the owner.

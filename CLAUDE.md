@@ -61,7 +61,8 @@ Maak alleen voor implementatie een eigen worktree en meld vooraf het pad en de b
 Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
 
 Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
-Git, logs, testbestanden en de browser. Gebruik voor code `sh scripts/check.sh`.
+Git, logs en testbestanden. Alleen de toegangssleutel van de eigen omgeving hoort in het ontgrendelscherm.
+Gebruik voor code `sh scripts/check.sh`.
 Voor een [browserproef](README.md#browserproef-in-de-worktree) gebruik je de eigen acceptatieomgeving.
 Hergebruik bewijs van dezelfde versie. Meld wat je hebt waargenomen en wat onbewezen blijft.
 Controleer de Git-toestand vóór je een commit of push meldt. Meld een deployment apart.
