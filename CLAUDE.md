@@ -62,6 +62,7 @@ Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
 
 Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
 Git, logs, testbestanden en de browser. Gebruik voor code `sh scripts/check.sh`.
+Voor een [browserproef](README.md#browserproef-in-de-worktree) gebruik je de eigen acceptatieomgeving.
 Hergebruik bewijs van dezelfde versie. Meld wat je hebt waargenomen en wat onbewezen blijft.
 Controleer de Git-toestand vóór je een commit of push meldt. Meld een deployment apart.
 Toets gewijzigd gedrag aan een concreet voorbeeld en leg een terugkerende fout vast

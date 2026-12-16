@@ -5,7 +5,10 @@ import os
 import psycopg
 from fastapi import FastAPI
 
+from .toegang import beveilig
+
 app = FastAPI(title="AIMM")
+beveilig(app)
 
 
 @app.get("/api/gezond")

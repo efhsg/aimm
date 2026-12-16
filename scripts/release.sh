@@ -6,6 +6,7 @@ set -eu
 branch=${1:?Gebruik: sh scripts/release.sh <branch>}
 cd "$(dirname "$0")/.."
 # Alleen de .env van deze map telt; PromptManager heeft zelf ook een Compose-naam.
+unset AIMM_API_KEY AIMM_HOSTNAME AIMM_PRIVATE_ORIGIN AIMM_LOCAL_TRUST AIMM_SESSION_DAYS
 unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES AIMM_WEB_PORT DB_WACHTWOORD CODEX_VOLUME CODEX_EXTERN
 
 weiger() { echo "Geweigerd: $*" >&2; exit 2; }
@@ -16,6 +17,7 @@ git rev-parse --verify -q "refs/heads/$branch" >/dev/null || weiger "branch $bra
 [ -z "$(git status --porcelain --untracked-files=no)" ] || weiger "de hoofdmap heeft werk dat nog niet is gecommit"
 git fetch -q origin main || weiger "GitHub is niet bereikbaar"
 git merge-base --is-ancestor origin/main HEAD || weiger "main loopt achter op GitHub"
+sh scripts/setup-env.sh
 docker compose exec -T db true </dev/null || weiger "de database van AIMM draait niet op deze Docker-engine"
 
 voor=$(git rev-parse HEAD)

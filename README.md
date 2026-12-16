@@ -13,7 +13,9 @@ We bouwen in kleine, controleerbare stappen. Elke stap is zichtbaar op het scher
 ## Starten
 
 ```bash
-DOCKER_HOST=unix:///run/pma-docker/docker.sock docker compose up -d --build --wait
+sh scripts/setup-env.sh
+export DOCKER_HOST=unix:///run/pma-docker/docker.sock
+docker compose up -d --build --wait
 ```
 
 Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in Git).
@@ -36,3 +38,36 @@ Zie [CLAUDE.md](CLAUDE.md) voor de werkwijze.
 Zet lokaal `DB_WACHTWOORD` (hex) en `EODHD_API_KEY` in `.env`. Zet voor een nieuwe
 installatie zonder bestaand Codex-volume ook `CODEX_EXTERN=false`.
 Controleer de backend en de TypeScript-types met `sh scripts/check.sh` in een omgeving met uv en pnpm.
+
+## Toegang
+
+Open de webpagina op het adres van deze installatie. Ontgrendel AIMM met
+`AIMM_API_KEY` uit de lokale `.env`. Deel deze sleutel niet via chat of logs.
+`sh scripts/setup-env.sh` maakt alleen een ontbrekende sleutel aan. Een eigen sleutel
+bevat minimaal 64 tekens. De browser ontvangt na ontgrendeling een HttpOnly-cookie.
+De sessie geldt standaard 30 dagen (`AIMM_SESSION_DAYS`). Vergrendelen wist de cookie.
+De sleutel vervangen en de API opnieuw starten maakt bestaande sessies ongeldig.
+
+- Op de eigen computer is het standaardadres `http://127.0.0.1:8504`.
+  `AIMM_LOCAL_TRUST=1` geeft de browser rechtstreeks op die lokale origin toegang
+  zonder sleutel. Laat deze instelling uit op gedeelde computers en in testomgevingen.
+- Voor een ander apparaat in het eigen tailnet wijst Tailscale Serve naar de lokale webpoort.
+  Vul de exacte HTTPS-origin uit `tailscale serve status` in bij `AIMM_PRIVATE_ORIGIN`,
+  inclusief een afwijkende poort en zonder pad of afsluitende slash. Via deze ingang blijft
+  de sleutel nodig. Gebruik geen publieke Funnel. Herstart na aanpassing met
+  `docker compose up -d --wait api` op dezelfde Docker-engine.
+- Een API-client gebruikt de sleutel als bearer-token. De interne gezondheidscontrole loopt
+  rechtstreeks naar de API. Alleen `/api/v1/` gaat via de webserver.
+
+## Browserproef in de worktree
+
+PromptManager geeft elke worktree een eigen adres, database en sleutel. Gebruik bij een
+draaiende acceptatieomgeving de Playwright-service op het eigen Compose-netwerk.
+Voer vanaf de worktree-root uit op de Docker-engine van die omgeving.
+
+```bash
+docker compose --profile tools run --build --rm --no-deps -T e2e node --input-type=module - < scripts/toegang.mjs
+```
+
+[De proef](scripts/toegang.mjs) opent het lokale adres via de service `web`. Ze controleert
+ontgrendelen, herladen en vergrendelen zonder een sleutel in de uitvoer te tonen.

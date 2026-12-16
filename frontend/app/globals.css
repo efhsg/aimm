@@ -501,3 +501,35 @@ button:disabled {
   fill: var(--muted);
   opacity: 0.6;
 }
+
+.unlock-card {
+  max-width: 400px;
+  margin: 56px auto var(--s8);
+}
+
+.unlock-card h2 {
+  font-size: var(--fs-6);
+  font-weight: 700;
+}
+
+.unlock-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.unlock-form input {
+  min-height: 44px;
+  min-width: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 400 var(--fs-3)/1.4 var(--font-mono);
+}
+
+.unlock-form button {
+  margin-top: var(--s2);
+}
