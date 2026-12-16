@@ -22,7 +22,11 @@ def test_lokaal_vertrouwen_geldt_alleen_rechtstreeks():
 
     toegang = _Access(instellingen(local_trust=True))
     assert toegang.require(request)
-    for host, lokaal in ((b"localhost:8504", True), (b"localhost:8505", False), (b"ander.invalid:8504", False)):
+    for host, lokaal in (
+        (b"localhost:8504", True), (b"aimm-dev.localhost:8504", True), (b"localhost:8505", False),
+        (b"ander.invalid:8504", False), (b"localhost.ander.invalid:8504", False),
+        (b"anderlocalhost:8504", False),
+    ):
         ander = Request({**request.scope, "headers": [(b"x-forwarded-host", host), headers[1]]})
         if lokaal:
             assert toegang.require(ander)
