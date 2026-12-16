@@ -1,4 +1,5 @@
 .env
+.env.voor-compose-setup
 __pycache__/
 .venv/
 node_modules/
