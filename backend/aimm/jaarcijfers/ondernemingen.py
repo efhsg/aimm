@@ -1,6 +1,5 @@
 """Normalisatie van de EODHD-jaarregels."""
 
-import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -21,19 +20,7 @@ def _bedrag(waarde):
     return str(bedrag) if bedrag.is_finite() else None
 
 
-def normaliseer(inhoud: bytes, peildatum: date) -> dict:
-    bron = json.loads(inhoud, parse_float=Decimal)
-    if not isinstance(bron, dict):
-        raise ValueError("Ongeldige levering.")
-
-    algemeen = bron.get("General")
-    groep = _tekst(algemeen.get("GicGroup")) if isinstance(algemeen, dict) else ""
-    reden = None
-    if groep in ("Banks", "Insurance"):
-        return {"reden": "Het model geldt niet voor banken en verzekeraars.", "jaren": []}
-    if not groep:
-        reden = "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."
-
+def normaliseer(bron, peildatum, reden):
     regels = bron
     for veld in ("Financials", "Income_Statement", "yearly"):
         regels = regels.get(veld) if isinstance(regels, dict) else None

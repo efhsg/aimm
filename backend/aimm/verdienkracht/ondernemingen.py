@@ -37,6 +37,4 @@ def _marge(rij):
 
 
 def analyseer(reeks: dict) -> dict:
-    if reeks["reden"]:
-        return reeks
     return {"reden": None, "jaren": [_marge(rij) for rij in reeks["jaren"]]}

@@ -34,3 +34,30 @@ def test_operationele_marge():
     assert geen_kosten["verdeling"] is None and Decimal(geen_kosten["marge"]) > 0
     assert Decimal(nul["marge"]) == 0
     assert "marge" not in ontbreekt and ontbreekt["reden"] == "Bedrijfsresultaat ontbreekt"
+
+
+def bank_of_america():
+    posten = ("InterestIncomeExpenseNet", "NoninterestIncome", "NoninterestExpense")
+    feiten = {post: {"units": {"USD": []}} for post in posten}
+    for jaar, verslag, rente, overig, kosten in [
+        (2021, 2023, 42934, 46179, 59731),
+        (2022, 2024, 52462, 42488, 61438),
+        (2023, 2025, 56931, 45838, 65845),
+        (2024, 2025, 56060, 49796, 66812),
+        (2024, 2024, 56060, 45827, 66812),
+        (2025, 2025, 60096, 53001, 69727),
+    ]:
+        for post, bedrag in zip(posten, (rente, overig, kosten)):
+            feiten[post]["units"]["USD"].append({
+                "form": "10-K", "accn": str(verslag), "filed": f"{verslag + 1}-02-28",
+                "start": f"{jaar}-01-01", "end": f"{jaar}-12-31", "val": bedrag * 10**6,
+            })
+    return json.dumps({"cik": 70858, "facts": {"us-gaap": feiten}}).encode()
+
+
+def test_kostenratio_met_herziening():
+    bron = b'{"General":{"GicGroup":"Banks","CIK":"0000070858"}}'
+    reeks = normaliseer(bron, date(2026, 12, 16), bank_of_america())
+    jaren = analyseer(reeks)["jaren"]
+    assert [f'{Decimal(r["ratio"]):.2f}' for r in jaren] == ["67.03", "64.71", "64.07", "63.12", "61.65"]
+    assert "2022–2023" in jaren[2]["waarschuwing"]

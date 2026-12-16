@@ -13,10 +13,19 @@ type Jaar = {
   kostprijs?: string | null;
   brutowinst?: string | null;
   marge?: string;
+  rente?: string | null;
+  overig?: string | null;
+  inkomsten?: string;
+  kosten?: string | null;
+  ratio?: string;
+  start?: string;
+  publicatie?: string;
+  accn?: string;
+  waarschuwing?: string;
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
-type Uitkomst = { opgehaald_op: string; analyse: { reden: string | null; jaren: Jaar[] } };
+type Uitkomst = { opgehaald_op: string; analyse: { model?: string; reden: string | null; jaren: Jaar[] } };
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
@@ -49,25 +58,27 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     return () => controller.abort();
   }, [id, code, poging]);
 
+  const bank = uitkomst?.analyse.model === "bank";
   const nieuwste = uitkomst?.analyse.reden ? undefined : uitkomst?.analyse.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <p><Link href="/">← Mijn aandelen</Link></p>
     <h1>Verdienkracht</h1>
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
-    {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}</Melding>}
+    {fout && <Melding soort="fout" kop={uitkomst ? "Verversen mislukt." : "Ophalen mislukt."}>{fout}</Melding>}
     <div className="card">
-      <div className="card-h"><h2>Waar blijft {nieuwste?.valuta ? `elke 100 ${nieuwste.valuta}` : "de"} omzet?</h2>{nieuwste && <p className={styles.nieuwste}>
-        <span className="muted">Operationele marge {nieuwste.jaar}</span> <strong>{procent(nieuwste) ?? "Ontbreekt"}</strong></p>}</div>
+      <div className="card-h"><h2>{bank ? "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?"
+        : <>Waar blijft {nieuwste?.valuta ? `elke 100 ${nieuwste.valuta}` : "de"} omzet?</>}</h2>{nieuwste && <p className={styles.nieuwste}>
+        <span className="muted">{bank ? "Kostenratio" : "Operationele marge"} {nieuwste.jaar}</span> <strong>{procent(nieuwste) ?? "Ontbreekt"}</strong></p>}</div>
       {uitkomst && (uitkomst.analyse.reden
         ? <div className="card-b">{uitkomst.analyse.reden}</div>
-        : <Rapport jaren={uitkomst.analyse.jaren}/>)}
+        : <Rapport bank={bank} jaren={uitkomst.analyse.jaren}/>)}
       <div className={`card-note ${styles.bron}`}>
-        {uitkomst && <div>EODHD · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
+        {uitkomst && <div>{bank && !uitkomst.analyse.reden ? "SEC · 10-K · US GAAP" : "EODHD"} · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
           {new Date(uitkomst.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
-        </time><br/>Niet getoetst aan het jaarverslag.
+        </time>{!bank && <><br/>Niet getoetst aan het jaarverslag.
           {nieuwste && <><br/><strong>Let op:</strong> EODHD kan jaren verschillend bepalen en eenmalige posten tellen mee.
-            De trend kan zelfs omgekeerd zijn.</>}</div>}
+            De trend kan zelfs omgekeerd zijn.</>}</>}</div>}
         {laden && <span role="status">Jaarcijfers ophalen…</span>}
         <button disabled={laden} onClick={() => probeer(poging + 1)}>Opnieuw ophalen</button>
       </div>
@@ -82,7 +93,10 @@ function bedrag(waarde?: string | null) {
   return waarde == null ? "—" : miljoenen.format(Number(waarde) / 1e6);
 }
 
-function procent({ marge }: Jaar) {
+const ratioPercentage = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function procent({ marge, ratio }: Jaar) {
+  if (ratio != null) return ratioPercentage.format(Number(ratio)) + "%";
   return marge == null ? undefined : percentage.format(Number(marge)) + "%";
 }
 
@@ -92,11 +106,12 @@ function afgerond(waarde?: string | null) {
   return miljoen.toLocaleString("nl-NL", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0 });
 }
 
-function Rapport({ jaren }: { jaren: Jaar[] }) {
+function Rapport({ jaren, bank }: { jaren: Jaar[]; bank: boolean }) {
   const laatste = jaren[jaren.length - 1]!.jaar;
   const eerste = Math.max(jaren[0]!.jaar, laatste - 4);
   const reeks: Jaar[] = Array.from({ length: laatste - eerste + 1 }, (_, i) =>
     jaren.find(r => r.jaar === eerste + i) ?? { jaar: eerste + i, reden: "Boekjaar ontbreekt" });
+  if (bank) return <Bankrapport reeks={reeks}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.map(r => r.valuta).filter(Boolean).at(-1);
   const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
@@ -121,24 +136,55 @@ function Rapport({ jaren }: { jaren: Jaar[] }) {
       }))}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(regel => <li key={regel}>{regel}</li>)}</ul>}
     </div>
-    <details className={styles.bedragen}><summary>Bekijk bedragen</summary><div className="table-box">
+    <Bedragen reeks={reeks} rijen={rijen}
+      uitleg="Bedragen in miljoenen · Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat"/>
+  </>;
+}
+
+function Bankrapport({ reeks }: { reeks: Jaar[] }) {
+  const rijen = [
+    ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
+    ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
+    ["SEC 10-K", ...reeks.map(r => r.accn ? <span key={r.jaar}>{r.publicatie}<br/>{r.accn}</span> : "—")],
+    ["Netto rentebaten", ...reeks.map(r => bedrag(r.rente))],
+    ["Overige baten", ...reeks.map(r => bedrag(r.overig))],
+    ["Totale inkomsten", ...reeks.map(r => bedrag(r.inkomsten))],
+    ["Bedrijfskosten", ...reeks.map(r => bedrag(r.kosten))],
+    ["Kostenratio", ...reeks.map(r => r.reden ?? procent(r))],
+  ];
+  return <>
+    <div className="card-b">
+      <p>Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten.
+        Wat resteert is nog geen winst.</p>
+      <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r) }))}/>
+      {reeks.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
+    </div>
+    <Bedragen reeks={reeks} rijen={rijen}
+      uitleg="Bedragen in miljoenen · Kostenratio = bedrijfskosten / totale inkomsten × 100%"/>
+  </>;
+}
+
+function Bedragen({ reeks, rijen, uitleg }: {
+  reeks: Jaar[]; rijen: React.ReactNode[][]; uitleg: string;
+}) {
+  return <details className={styles.bedragen}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
-        <caption>Bedragen in miljoenen · Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat</caption>
+        <caption>{uitleg}</caption>
         <tbody>{rijen.map(([label, ...cellen], i) => <tr key={i}>
           <th scope="row">{label}</th>
           {cellen.map((cel, j) => i === 0 ? <th scope="col" key={j}>{cel}</th> : <td key={j}>{cel}</td>)}
         </tr>)}</tbody>
       </table>
       <table className={`table ${styles.smal}`}>
-        <caption>Bedragen in miljoenen · Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat</caption>
+        <caption>{uitleg}</caption>
         <tbody>{reeks.map((r, i) => <tr key={r.jaar}>
           <th scope="row">{rijen[0]![i + 1]}</th>
           <td>{rijen.slice(1).map(([naam, ...waarden], j) =>
             <div key={j}><span className="muted">{naam}</span> {waarden[i]}</div>)}</td>
         </tr>)}</tbody>
       </table>
-    </div></details>
-  </>;
+    </div></details>;
+
 }
 
 /** Per jaar een staaf van 100 omzet: kosten onderop, daarboven wat overblijft. Kosten boven 100 zijn het verlies. */
@@ -189,13 +235,13 @@ function Verdeling({ reeks }: { reeks: Jaar[] }) {
   </>;
 }
 
-/** De omzet als staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje. */
-function Staven({ staven }: {
+/** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje. */
+function Staven({ staven, hoogte = 64 }: {
+  hoogte?: number;
   staven: { jaar: number; waarde?: string | null; tekst?: string }[];
 }) {
   const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
   const max = Math.max(0, ...waarden);
-  const hoogte = 64;
   const min = Math.min(0, ...waarden);
   const schaal = hoogte / (max - min || 1);
   const nul = 28 + max * schaal;

@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
+from .koppelingen.sec import Sec
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import jaarcijfers, verdienkracht
@@ -136,17 +137,21 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
-def verwerk(opslag: Jaarcijfers):
-    """Van bewaarde levering naar bewaarde uitkomst."""
-    levering = opslag.levering()
+def normaliseer_levering(inhoud, opgehaald_op, sec=None):
     try:
-        reeks = jaarcijfers.normaliseer(levering["levering"], levering["opgehaald_op"].date())
+        return jaarcijfers.normaliseer(inhoud, opgehaald_op.date(), sec)
     except jaarcijfers.GeenBoekjaar as fout:
         raise HTTPException(502, str(fout)) from None
     except ValueError:
         raise HTTPException(502, "Ongeldige levering.") from None
+
+
+def verwerk(opslag: Jaarcijfers):
+    levering = opslag.levering()
+    reeks = normaliseer_levering(levering["levering"], levering["opgehaald_op"], levering["sec"])
     opslag.bewaar_reeks(reeks)
     opslag.bewaar_analyse(verdienkracht.analyseer(opslag.reeks()))
+    return reeks
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -168,9 +173,21 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
     if antwoord.inhoud is None:
         raise HTTPException(502, "EODHD kon geen jaarcijfers leveren.")
 
+    reeks = normaliseer_levering(antwoord.inhoud, antwoord.opgehaald_op)
+    sec = None
+    if cik := reeks.get("sec_cik"):
+        sec = Sec(os.getenv("SEC_CONTACT", "")).cijfers(cik)
+        if sec.inhoud is None:
+            raise HTTPException(502, sec.fout or "SEC kon geen jaarcijfers leveren.")
+
     with verbinding() as db:
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
-        if opslag.bewaar_levering(antwoord, ververs):
-            verwerk(opslag)
+        if ververs and sec is None and ("sec_cik" in reeks or opslag.heeft_sec()):
+            raise HTTPException(502, reeks["reden"] or "De nieuwe levering bevat geen SEC-cijfers.")
+        if opslag.bewaar_levering(antwoord, ververs, sec):
+            verwerkt = verwerk(opslag)
+            if ververs and sec and (reden := verwerkt["reden"]):
+                # De transactie draait ook de vervanging van de bronleveringen terug.
+                raise HTTPException(502, reden)
         return opslag.uitkomst()

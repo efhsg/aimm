@@ -35,6 +35,11 @@ class Aandelen:
                 PRIMARY KEY (aandeel, code)
             )
         """)
+        self.db.execute("""
+            ALTER TABLE verdienkracht
+                ADD COLUMN IF NOT EXISTS sec bytea,
+                ADD COLUMN IF NOT EXISTS sec_op timestamptz
+        """)
         # Na een nieuwe versie volgt de uitkomst opnieuw uit de bewaarde levering.
         self.db.execute("UPDATE verdienkracht SET uitkomst = NULL")
 
@@ -76,25 +81,34 @@ class Jaarcijfers:
 
     def uitkomst(self):
         return self.db.execute("""
-            SELECT code, opgehaald_op, uitkomst AS "analyse" FROM verdienkracht
+            SELECT code, COALESCE(sec_op, opgehaald_op) AS opgehaald_op, uitkomst AS "analyse" FROM verdienkracht
             WHERE aandeel = %s AND code = %s
         """, self.sleutel).fetchone()
 
-    def bewaar_levering(self, antwoord, ververs):
+    def heeft_sec(self):
+        rij = self.db.execute("""
+            SELECT sec_op FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
+        """, self.sleutel).fetchone()
+        return rij is not None and rij["sec_op"] is not None
+
+    def bewaar_levering(self, antwoord, ververs, sec=None):
         # Een tweede opening of een trager, ouder antwoord mag niets overschrijven.
         return self.db.execute("""
-            INSERT INTO verdienkracht (aandeel, code, opgehaald_op, levering)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO verdienkracht (aandeel, code, opgehaald_op, levering, sec, sec_op)
+            VALUES (%s, %s, %s, %s, %s, %s)
             ON CONFLICT (aandeel, code) DO UPDATE SET
                 opgehaald_op = excluded.opgehaald_op, levering = excluded.levering,
+                sec = excluded.sec, sec_op = excluded.sec_op,
                 reeks = NULL, uitkomst = NULL
             WHERE %s AND verdienkracht.opgehaald_op < excluded.opgehaald_op
-        """, (*self.sleutel, antwoord.opgehaald_op, antwoord.inhoud, ververs)).rowcount
+        """, (*self.sleutel, antwoord.opgehaald_op, antwoord.inhoud,
+              sec.inhoud if sec else None, sec.opgehaald_op if sec else None, ververs)).rowcount
 
     def levering(self):
         # De vergrendeling houdt een gelijktijdige verversing buiten deze berekening.
         return self.db.execute("""
-            SELECT levering, opgehaald_op FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
+            SELECT levering, sec, COALESCE(sec_op, opgehaald_op) AS opgehaald_op
+            FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
         """, self.sleutel).fetchone()
 
     def bewaar_reeks(self, reeks):
