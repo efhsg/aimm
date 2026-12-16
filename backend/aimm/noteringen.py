@@ -35,6 +35,8 @@ BEURSNAMEN = {
     "XETRA": "Xetra",
     "ZSE": "Zagreb",
 }
+# De korte keuzelijst bij het zoeken, in deze volgorde; de rest vind je via alle beurzen.
+ZOEKBEURZEN = ("AS", "BR", "PA", "LSE", "XETRA", "F", "STU", "US")
 
 
 def beursnaam(code: str) -> str | None:

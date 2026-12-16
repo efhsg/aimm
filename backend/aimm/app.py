@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
-from .noteringen import BEURSNAMEN, Notering, beursnaam, normaliseer
+from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen
 from .toegang import beveilig
 
@@ -66,13 +66,13 @@ class Keuze(BaseModel):
 
 @app.get("/api/v1/beurzen")
 def beurzen():
-    """De beurzen waarop je kunt zoeken, op naam."""
-    return [{"code": code, "naam": naam} for code, naam in sorted(BEURSNAMEN.items(), key=lambda b: b[1])]
+    """De beurzen waarop je gericht kunt zoeken."""
+    return [{"code": code, "naam": beursnaam(code)} for code in ZOEKBEURZEN]
 
 
 @app.get("/api/v1/aandelen/zoeken")
 def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, beurs: str | None = None):
-    if beurs is not None and beursnaam(beurs) is None:
+    if beurs is not None and beurs not in ZOEKBEURZEN:
         raise HTTPException(422, "Kies een beurs uit de lijst.")
     huidig = None
     if id is not None:
