@@ -13,12 +13,75 @@
   gap: var(--s3);
 }
 
-.grafiek {
-  margin: 0 0 var(--s4) 9ch;
+.nieuwste {
+  margin: 0;
 }
 
-.grafiek svg {
-  overflow: visible;
+.nieuwste strong {
+  font-size: var(--fs-6);
+}
+
+.staven {
+  display: flex;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.staven li {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: var(--radius);
+}
+
+.staven li:last-child {
+  background: var(--page);
+  font-weight: 600;
+}
+
+.vak {
+  position: relative;
+}
+
+.vak > * {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.vak .nul {
+  border-top: 1px solid var(--border-strong);
+}
+
+.vak .staaf {
+  right: 20%;
+  left: 20%;
+  background: var(--brand);
+}
+
+.laag .staaf {
+  background: var(--border-strong);
+}
+
+.vak span {
+  white-space: nowrap;
+}
+
+.bedragen {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.bedragen > div {
+  margin: 0;
+  padding: 0 var(--s2);
+  border: none;
+}
+
+.bedragen summary {
+  min-height: 44px;
+  padding: var(--s3) var(--s5);
+  font-weight: 600;
 }
 
 .tabel tr > :is(td, th):not(:first-child) {
@@ -31,6 +94,12 @@
 
 .smal {
   display: none;
+}
+
+@media (max-width: 480px) {
+  .vak span {
+    font-size: var(--fs-1);
+  }
 }
 
 @media (max-width: 800px) {
