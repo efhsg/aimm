@@ -13,6 +13,10 @@
   gap: var(--s3);
 }
 
+.pagina small {
+  font-size: var(--fs-2);
+}
+
 .nieuwste {
   margin: 0;
 }
