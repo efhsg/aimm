@@ -39,11 +39,16 @@
   background: var(--backdrop);
 }
 
+/* Afronden staat los van zoeken en kiezen. */
+.venster > .acties {
+  margin-top: var(--s3);
+}
+
 .zoekvak {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--s2);
+  gap: var(--s3);
 }
 
 .zoekterm {
@@ -62,12 +67,17 @@
 .venster form :is(input, select) {
   width: 100%;
   min-height: 44px;
-  padding: var(--s2);
+  padding: var(--s2) var(--s3);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   font: inherit;
+}
+
+/* De browser zet zelf 4 px voor de tekst van een keuzelijst. */
+.venster form select {
+  padding-left: var(--s2);
 }
 
 .resultaten {

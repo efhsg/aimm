@@ -200,7 +200,7 @@ function Venster({ actie, sluit, klaar }: {
       }}>
         <div className={styles.zoekterm}>
           <label htmlFor="tekst">Naam, ticker of ISIN</label>
-          <input id="tekst" name="tekst" required disabled={bezig}/>
+          <input id="tekst" name="tekst" autoComplete="off" required disabled={bezig}/>
         </div>
         <div className={styles.beurs}>
           <label htmlFor="beurs">Beurs</label>
