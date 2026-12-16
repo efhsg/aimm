@@ -26,6 +26,7 @@ export default function Kader({ children }: Readonly<{ children: ReactNode }>) {
               </svg>
               <strong>AIMM</strong>
             </Link>
+            <div id="kop-actie" className="kop-actie"/>
           </div>
         </header>
         <main className="container"><Toegang>{children}</Toegang></main>
