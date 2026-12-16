@@ -49,6 +49,18 @@ schattingen herkenbaar. Rond alleen af voor weergave.
 
 **KISS, YAGNI, DRY.** Kijken, denken, doen. Wat bestaat al? Wat kan weg?
 
+### Automatische tests
+
+**Beperk automatische tests in AIMM tot het absolute minimum. Alleen essentiële
+automatische tests zijn toegestaan.** Dit geldt voor alle agents, van specificatie
+en bouw tot review en triage.
+
+Hergebruik bewijs van dezelfde versie. Voor zichtbaar gedrag volstaat doorgaans
+de proef van de eigenaar. Schrijf of verlang alleen de kleinste automatische proef
+die een ernstig risico afdekt dat anders gemakkelijk onopgemerkt blijft, zoals
+een fout beleggersoordeel, gegevensverlies of onbevoegde toegang.
+Het ontbreken van een automatische test is op zichzelf geen bevinding.
+
 ## Werkwijze voor alle agents
 
 Neem technische keuzes zelf. Leg Erwin alleen beslissingen over scope, risico of
@@ -64,9 +76,9 @@ Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen u
 Git, logs en testbestanden. Alleen de toegangssleutel van de eigen omgeving hoort in het ontgrendelscherm.
 Gebruik voor code `sh scripts/check.sh`.
 Voor een [browserproef](README.md#browserproef-in-de-worktree) gebruik je de eigen acceptatieomgeving.
-Hergebruik bewijs van dezelfde versie. Meld wat je hebt waargenomen en wat onbewezen blijft.
+
+Meld wat je hebt waargenomen en wat onbewezen blijft.
 Controleer de Git-toestand vóór je een commit of push meldt. Meld een deployment apart.
-Toets gewijzigd gedrag aan een concreet voorbeeld en leg een terugkerende fout vast
-bij de verantwoordelijke module. Bij alleen Markdown volstaan syntax- en linkcontroles.
+Bij alleen Markdown volstaan syntax- en linkcontroles.
 
 Toets op verzoek met [toets-principes](.claude/skills/toets-principes.md).
