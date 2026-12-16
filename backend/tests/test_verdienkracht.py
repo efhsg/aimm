@@ -25,6 +25,12 @@ def test_operationele_marge():
     regels = bron["Financials"]["Income_Statement"]["yearly"]
     regels["2024-12-31"]["operatingIncome"] = "0"
     del regels["2025-12-31"]["operatingIncome"]
-    nul, ontbreekt = jaren()[-2:]
+    # Altria 2021: omzet met accijns, kostprijs en brutowinst zonder.
+    regels["2021-12-31"] |= {"totalRevenue": "26013", "operatingIncome": "11560",
+                             "costOfRevenue": "7119", "grossProfit": "13992"}
+    altria, geen_kosten, _, nul, ontbreekt = jaren()
+    assert {naam: round(Decimal(deel), 1) for naam, deel in altria["verdeling"].items()} == {
+        "kostprijs": Decimal("27.4"), "overig": Decimal("9.3"), "verschil": Decimal("18.8")}
+    assert geen_kosten["verdeling"] is None and Decimal(geen_kosten["marge"]) > 0
     assert Decimal(nul["marge"]) == 0
     assert "marge" not in ontbreekt and ontbreekt["reden"] == "Bedrijfsresultaat ontbreekt"
