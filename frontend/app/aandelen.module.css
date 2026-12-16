@@ -1,0 +1,133 @@
+.acties {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.lijst {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lijst tbody td {
+  vertical-align: middle;
+}
+
+.venster {
+  width: min(36rem, 96vw);
+  padding: var(--s5);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+}
+
+.venster[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.venster::backdrop {
+  background: var(--backdrop);
+}
+
+.venster form input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s2);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.resultaten {
+  overflow-y: auto;
+  padding: var(--s1);
+}
+
+.resultaten:empty {
+  display: none;
+}
+
+.regel {
+  display: grid;
+  grid-template-columns: 24px repeat(3, 1fr) 4rem;
+  gap: var(--s1);
+  align-items: center;
+  font-size: var(--fs-2);
+}
+
+label.regel {
+  min-height: 44px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.regel:has(input) {
+  cursor: pointer;
+}
+
+.regel:has(input):hover,
+.regel:has(:checked) {
+  background: var(--info-bg);
+}
+
+.regel small {
+  grid-column: 2 / -1;
+  color: var(--warn);
+  font-size: var(--fs-2);
+}
+
+@media (max-width: 800px) {
+  .lijst, .lijst tbody {
+    display: block;
+  }
+
+  .lijst thead {
+    display: none;
+  }
+
+  .lijst tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: var(--s2);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .lijst tbody tr :is(td, th) {
+    border: none;
+  }
+
+  .lijst th, .lijst td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .lijst td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-size: var(--fs-2);
+  }
+
+  .lijst .acties {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 440px) {
+  .venster, .resultaten fieldset {
+    padding: var(--s2);
+  }
+
+  .regel {
+    grid-template-columns: 24px repeat(3, 1fr);
+  }
+
+  .regel strong {
+    grid-column: 2 / -1;
+  }
+}

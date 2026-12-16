@@ -1,18 +1,122 @@
 """De server van AIMM."""
 
+import hmac
+import json
 import os
+from contextlib import asynccontextmanager
+from dataclasses import asdict
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
 
+from .koppelingen.eodhd import Eodhd
+from .noteringen import Notering, normaliseer
+from .opslag import Aandelen
 from .toegang import beveilig
 
-app = FastAPI(title="AIMM")
+
+def verbinding():
+    return psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=3)
+
+
+@asynccontextmanager
+async def levensduur(app: FastAPI):
+    with verbinding() as db:
+        Aandelen(db).initialiseer()
+    yield
+
+
+app = FastAPI(title="AIMM", lifespan=levensduur)
 beveilig(app)
 
 
 @app.get("/api/gezond")
 def gezond() -> dict[str, str]:
-    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=3) as database:
+    with verbinding() as database:
         database.execute("SELECT 1")
     return {"status": "in orde"}
+
+
+@app.get("/api/v1/aandelen")
+def lijst():
+    with verbinding() as db:
+        return Aandelen(db).lijst()
+
+
+def handtekening(n: Notering) -> str:
+    # Alleen volledige zoektreffers mogen ongewijzigd terugkomen, zonder nieuwe bronvraag.
+    bericht = "notering:" + json.dumps(asdict(n), sort_keys=True)
+    return hmac.digest(os.environ["AIMM_API_KEY"].encode(), bericht.encode(), "sha256").hex()
+
+
+class Keuze(BaseModel):
+    notering: Notering
+    bewijs: str
+
+    def controleer(self):
+        if not hmac.compare_digest(self.bewijs.encode(), handtekening(self.notering).encode()):
+            raise HTTPException(422, "Kies een volledige notering uit de zoekresultaten.")
+        return self.notering
+
+
+@app.get("/api/v1/aandelen/zoeken")
+def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None):
+    huidig = None
+    if id is not None:
+        with verbinding() as db:
+            huidig = Aandelen(db).lees(id)
+        if not huidig:
+            raise HTTPException(404, "Aandeel niet gevonden.")
+        tekst = huidig["isin"]
+
+    if not tekst or not tekst.strip():
+        raise HTTPException(422, "Vul een zoekterm in.")
+    antwoord = Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst)
+    if antwoord.inhoud is None:
+        raise HTTPException(502, "Zoeken mislukt.")
+    try:
+        groepen = normaliseer(antwoord.inhoud)
+    except ValueError:
+        raise HTTPException(502, "Zoeken mislukt.") from None
+
+    resultaat = []
+    for groep in groepen:
+        if huidig and groep.isin and groep.isin != huidig["isin"]:
+            continue
+        opties = []
+        for treffer in groep.treffers:
+            n = treffer.notering
+            if huidig and n.code == huidig["code"] and not treffer.ontbreekt:
+                continue
+            opties.append({**asdict(treffer), "bewijs": None if treffer.ontbreekt else handtekening(n)})
+        if opties:
+            resultaat.append({"naam": groep.naam, "isin": groep.isin, "opties": opties})
+    return resultaat
+
+
+@app.post("/api/v1/aandelen")
+def toevoegen(keuze: Keuze):
+    n = keuze.controleer()
+    with verbinding() as db:
+        aandeel, nieuw = Aandelen(db).voeg_toe(n)
+        if not aandeel:
+            raise HTTPException(409, "Aandeel inmiddels verwijderd.")
+        return {"aandeel": aandeel, "nieuw": nieuw}
+
+
+@app.put("/api/v1/aandelen/{id}")
+def wijzigen(id: int, keuze: Keuze):
+    n = keuze.controleer()
+    with verbinding() as db:
+        aandeel = Aandelen(db).wijzig(id, n)
+        if not aandeel:
+            raise HTTPException(409, "Geen andere notering voor dit aandeel.")
+        return {"aandeel": aandeel}
+
+
+@app.delete("/api/v1/aandelen/{id}", status_code=204)
+def verwijderen(id: int) -> None:
+    with verbinding() as db:
+        if not Aandelen(db).verwijder(id):
+            raise HTTPException(404, "Aandeel niet gevonden.")

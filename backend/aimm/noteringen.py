@@ -1,0 +1,69 @@
+"""EODHD-zoekresultaten per aandeel, met de primaire notering vooraan."""
+
+import json
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Notering:
+    isin: str
+    naam: str
+    ticker: str
+    beurs: str
+    valuta: str
+
+    @property
+    def code(self) -> str:
+        return f"{self.ticker}.{self.beurs}"
+
+
+@dataclass
+class Treffer:
+    notering: Notering
+    primair: bool
+    ontbreekt: list[str]
+
+
+@dataclass
+class Groep:
+    isin: str
+    naam: str
+    treffers: list[Treffer] = field(default_factory=list)
+
+
+def normaliseer(inhoud: bytes) -> list[Groep]:
+    rijen = json.loads(inhoud)
+    if not isinstance(rijen, list) or not all(isinstance(r, dict) for r in rijen):
+        raise ValueError("Ongeldig zoekantwoord")
+
+    groepen = {}
+    codes = {}
+    for i, rij in enumerate(rijen):
+        def tekst(veld):
+            waarde = rij.get(veld)
+            return waarde.strip() if isinstance(waarde, str) else ""
+
+        n = Notering(tekst("ISIN").upper(), tekst("Name"), tekst("Code"),
+                     tekst("Exchange"), tekst("Currency"))
+        ontbreekt = [label for label, waarde in (
+            ("ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
+            ("Beurs", n.beurs), ("Valuta", n.valuta)
+        ) if not waarde]
+        treffer = Treffer(n, rij.get("isPrimary", rij.get("IsPrimary")) is True, ontbreekt)
+        groep = groepen.setdefault(n.isin or i, Groep(n.isin, n.naam))
+        if not groep.naam:
+            groep.naam = n.naam
+        if n.isin and n.ticker and n.beurs:
+            sleutel = (n.isin, n.code)
+            if vorige := codes.get(sleutel):
+                vorige.primair |= treffer.primair
+                if len(ontbreekt) < len(vorige.ontbreekt):
+                    vorige.notering = n
+                    vorige.ontbreekt = ontbreekt
+                continue
+            codes[sleutel] = treffer
+        groep.treffers.append(treffer)
+
+    for groep in groepen.values():
+        groep.treffers.sort(key=lambda t: not t.primair)
+    return list(groepen.values())
