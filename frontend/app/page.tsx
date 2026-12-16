@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./aandelen.module.css";
+import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
 type Aandeel = Notering & { id: number };
@@ -12,7 +13,7 @@ type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aande
 const pad = "/api/v1/aandelen";
 
 async function vraag(url: string, init?: RequestInit) {
-  const antwoord = await fetch(url, init);
+  const antwoord = await haal(url, init);
   if (!antwoord.ok) throw new Error();
   if (antwoord.status !== 204) return antwoord.json();
 }

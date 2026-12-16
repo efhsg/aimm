@@ -2,6 +2,15 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+const VERLOPEN = "aimm-sessie-verlopen";
+
+/** `fetch` voor beveiligde gegevens: bij een 401 toont `Toegang` het ontgrendelscherm. */
+export async function haal(url: string, init?: RequestInit) {
+  const antwoord = await fetch(url, init);
+  if (antwoord.status === 401) window.dispatchEvent(new Event(VERLOPEN));
+  return antwoord;
+}
+
 type Stand = "laden" | "lokaal" | "open" | "slot" | "bezig" | "fout";
 
 export function Toegang({ children }: { children: ReactNode }) {
@@ -20,6 +29,15 @@ export function Toegang({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    function verlopen() {
+      meld("Je sessie is verlopen. Ontgrendel AIMM opnieuw.");
+      zetStand("slot");
+    }
+    window.addEventListener(VERLOPEN, verlopen);
+    return () => window.removeEventListener(VERLOPEN, verlopen);
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -34,14 +52,14 @@ export function Toegang({ children }: { children: ReactNode }) {
         body: JSON.stringify({ key }),
       });
       if (antwoord.ok) return zetStand("open");
-      if (antwoord.status === 401) meld("Onjuiste sleutel.");
+      if (antwoord.status === 401) meld("Ontgrendelen mislukt: Onjuiste sleutel.");
       else if (antwoord.status === 403) meld(
-        `AIMM staat het adres ${window.location.origin} niet toe. Je sleutel is niet gecontroleerd. ` +
+        `Ontgrendelen mislukt: AIMM staat het adres ${window.location.origin} niet toe. Je sleutel is niet gecontroleerd. ` +
         "Open AIMM op het ingestelde adres, standaard http://127.0.0.1:8504.",
       );
-      else meld(`De server gaf een fout (${antwoord.status}).`);
+      else meld(`Ontgrendelen mislukt: De server gaf een fout (${antwoord.status}).`);
     } catch {
-      meld("Server niet bereikbaar.");
+      meld("Ontgrendelen mislukt: Server niet bereikbaar.");
     }
     zetStand("slot");
   }
@@ -74,7 +92,7 @@ export function Toegang({ children }: { children: ReactNode }) {
           De sleutel staat als <code>AIMM_API_KEY</code> in de <code>.env</code> van deze installatie.
         </p>
         {stand === "bezig" && <p role="status">Ontgrendelen…</p>}
-        {melding && <p role="alert">Ontgrendelen mislukt: {melding}</p>}
+        {melding && <p role="alert">{melding}</p>}
         <form method="post" onSubmit={submit} className="unlock-form">
           <label htmlFor="api-key" className="field-label">API-sleutel</label>
           <input id="api-key" name="key" type="password" autoComplete="off" required />
