@@ -1,10 +1,213 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import styles from "./aandelen.module.css";
+
+type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
+type Aandeel = Notering & { id: number };
+type Optie = { notering: Notering; bewijs: string | null; primair: boolean; ontbreekt: string[] };
+type Groep = { naam: string; isin: string; opties: Optie[] };
+type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
+
+const pad = "/api/v1/aandelen";
+
+async function vraag(url: string, init?: RequestInit) {
+  const antwoord = await fetch(url, init);
+  if (!antwoord.ok) throw new Error();
+  if (antwoord.status !== 204) return antwoord.json();
+}
+
 export default function Start() {
+  const [lijst, zetLijst] = useState<Aandeel[]>();
+  const [status, meld] = useState("Aandelen laden…");
+  const [actie, kies] = useState<Actie>();
+  const toevoegen = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    vraag(pad, { signal: controller.signal }).then((rijen) => {
+      zetLijst(rijen);
+      meld("");
+    }).catch(() => {
+      if (!controller.signal.aborted) meld("Laden mislukt. Laad de pagina opnieuw.");
+    });
+    return () => controller.abort();
+  }, []);
+
+  function klaar(aandeel: Aandeel, nieuw?: boolean) {
+    if (!lijst) return;
+    const verwijderen = actie?.soort === "verwijderen";
+    const rest = lijst.filter((rij) => rij.isin !== aandeel.isin);
+    if (verwijderen) {
+      zetLijst(rest);
+      toevoegen.current?.focus();
+    } else if (rest.length === lijst.length) {
+      zetLijst([...lijst, aandeel]);
+    } else {
+      zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
+    }
+    meld(nieuw === false ? `${aandeel.naam} staat al in Mijn aandelen (${aandeel.ticker} · ${aandeel.beurs} · ${aandeel.valuta}).` : "");
+    kies(undefined);
+  }
+
   return (
-    <section className="card">
-      <div className="card-b">
-        <h1>Is het een goed aandeel, en hoe is het geprijsd?</h1>
-        <p className="muted">Hier komt stap 1: wat verdient dit bedrijf?</p>
+    <section>
+      <div className="page-head">
+        <h1>Mijn aandelen</h1>
+        <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
+          + Aandeel toevoegen
+        </button>
       </div>
+      {status && <p role="status">{status}</p>}
+      {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
+      {!!lijst?.length && <div className="card">
+        <table className={`table ${styles.lijst}`}>
+          <thead><tr>
+            <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>
+            <th><span className="visually-hidden">Acties</span></th>
+          </tr></thead>
+          <tbody>{lijst.map((a) => (
+            <tr key={a.id}>
+              <th scope="row">{a.naam}<br/><code className="muted">{a.isin}</code></th>
+              <td data-label="Ticker">{a.ticker}</td>
+              <td data-label="Beurs">{a.beurs}</td>
+              <td data-label="Valuta">{a.valuta}</td>
+              <td><div className={styles.acties}>
+                <button onClick={() => kies({ soort: "wijzigen", aandeel: a })}>
+                  Beursnotering wijzigen<span className="visually-hidden"> voor {a.naam}</span>
+                </button>
+                <button onClick={() => kies({ soort: "verwijderen", aandeel: a })}>
+                  Verwijderen<span className="visually-hidden"> van {a.naam}</span>
+                </button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>}
+      {actie && <Venster actie={actie} sluit={() => kies(undefined)} klaar={klaar}/>}
     </section>
+  );
+}
+
+function Venster({ actie, sluit, klaar }: {
+  actie: Actie;
+  sluit: () => void;
+  klaar: (aandeel: Aandeel, nieuw?: boolean) => void;
+}) {
+  const dialoog = useRef<HTMLDialogElement>(null);
+  const huidig = actie.soort === "toevoegen" ? undefined : actie.aandeel;
+  const verwijderen = actie.soort === "verwijderen";
+  const [groepen, toon] = useState<Groep[]>([]);
+  const [keuze, kies] = useState<Optie>();
+  const [zoeken, zetZoeken] = useState(false);
+  const [bezig, zetBezig] = useState(false);
+  const [melding, meld] = useState("");
+
+  async function zoek(tekst: string, signal?: AbortSignal) {
+    zetZoeken(true);
+    meld("");
+    kies(undefined);
+    toon([]);
+    const query = new URLSearchParams(huidig ? { id: String(huidig.id) } : { tekst });
+    try {
+      const resultaat: Groep[] = await vraag(`${pad}/zoeken?${query}`, { signal });
+      if (signal?.aborted) return;
+      toon(resultaat);
+      if (huidig && !resultaat.some(g => g.opties.some(o => o.bewijs))) {
+        meld("Geen andere notering beschikbaar voor dit aandeel.");
+      } else if (!resultaat.length) {
+        meld("Geen aandelen gevonden. Probeer een andere naam, ticker of ISIN.");
+      }
+    } catch {
+      if (!signal?.aborted) meld("Zoeken lukt nu niet. Probeer het later opnieuw.");
+    } finally {
+      if (!signal?.aborted) zetZoeken(false);
+    }
+  }
+
+  useEffect(() => {
+    const venster = dialoog.current!;
+    venster.showModal();
+    const controller = new AbortController();
+    if (actie.soort === "wijzigen") zoek(actie.aandeel.isin, controller.signal);
+    return () => {
+      controller.abort();
+      venster.close();
+    };
+  }, [actie]);
+
+  async function bevestig() {
+    zetBezig(true);
+    meld("");
+    try {
+      const url = huidig ? `${pad}/${huidig.id}` : pad;
+      if (actie.soort === "verwijderen") {
+        await vraag(url, { method: "DELETE" });
+        dialoog.current?.close();
+        klaar(actie.aandeel);
+      } else if (keuze) {
+        const resultaat = await vraag(url, {
+          method: huidig ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notering: keuze.notering, bewijs: keuze.bewijs }),
+        });
+        dialoog.current?.close();
+        klaar(resultaat.aandeel, resultaat.nieuw);
+      }
+    } catch {
+      meld(verwijderen ? "Verwijderen mislukt. Probeer het opnieuw." : "Opslaan mislukt. Probeer het opnieuw.");
+      zetBezig(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialoog} className={styles.venster} aria-labelledby="titel"
+      onCancel={(event) => { if (bezig) event.preventDefault(); else sluit(); }}>
+      <h2 id="titel">{verwijderen ? `${huidig?.naam} verwijderen uit Mijn aandelen?`
+        : huidig ? "Beursnotering wijzigen" : "Aandeel toevoegen"}</h2>
+      {huidig ? <>
+        {!verwijderen && <strong>{huidig.naam} · {huidig.isin}</strong>}
+        <p>Huidig · {huidig.ticker} · {huidig.beurs} · {huidig.valuta}</p>
+      </> : <form onSubmit={(event) => {
+        event.preventDefault();
+        const tekst = String(new FormData(event.currentTarget).get("tekst")).trim();
+        if (tekst && !zoeken && !bezig) zoek(tekst);
+      }}>
+        <label htmlFor="tekst">Naam, ticker of ISIN</label>
+        <div className={styles.acties}>
+          <input id="tekst" name="tekst" required disabled={bezig}/>
+          <button disabled={zoeken || bezig}>Zoeken</button>
+        </div>
+      </form>}
+      {zoeken && <p role="status">Zoeken…</p>}
+      <div className={styles.resultaten}>
+        {groepen.map((groep, index) => (
+          <fieldset key={index} disabled={bezig}>
+            <legend>{groep.naam} · {groep.isin}</legend>
+            <div className={`${styles.regel} muted`}>
+              <span/><span>Ticker</span><span>Beurs</span><span>Valuta</span>
+            </div>
+            {groep.opties.map((optie, i) => (
+              <label className={styles.regel} key={i}>
+                {optie.bewijs ? <input type="radio" name="notering" checked={keuze === optie}
+                  onChange={() => kies(optie)}/> : <span/>}
+                <span>{optie.notering.ticker}</span>
+                <span>{optie.notering.beurs}</span>
+                <span>{optie.notering.valuta}</span>
+                {optie.primair && <strong>Primair</strong>}
+                {optie.ontbreekt.map(veld => <small key={veld}>{veld} ontbreekt</small>)}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+      </div>
+      {melding && <p role="status">{melding}</p>}
+      <div className={styles.acties}>
+        <button disabled={bezig} onClick={() => { dialoog.current?.close(); sluit(); }}>Annuleren</button>
+        <button className="btn-primary" disabled={bezig || (!verwijderen && !keuze)} onClick={bevestig}>
+          {verwijderen ? "Verwijderen" : huidig ? "Opslaan" : "Toevoegen"}
+        </button>
+      </div>
+    </dialog>
   );
 }
