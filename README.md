@@ -39,6 +39,9 @@ Zet lokaal `DB_WACHTWOORD` (hex) en `EODHD_API_KEY` in `.env`. Zet voor een nieu
 installatie zonder bestaand Codex-volume ook `CODEX_EXTERN=false`.
 Controleer de backend en de TypeScript-types met `sh scripts/check.sh` in een omgeving met uv en pnpm.
 
+De PromptManager-runner voert geen programma’s uit vanuit `/tmp`. Maak tijdelijke builds en virtuele omgevingen
+in de worktree of onder `$HOME`.
+
 Gebruik voor SQL de draaiende databasecontainer van je eigen omgeving. De host heeft geen `psql` nodig.
 Kies de Docker-engine zoals bij [Starten](#starten) en voer in de projectmap dit commando uit.
 
@@ -68,8 +71,10 @@ De sleutel vervangen en de API opnieuw starten maakt bestaande sessies ongeldig.
 
 ## Browserproef in de worktree
 
-PromptManager geeft elke worktree een eigen adres, database en sleutel. Gebruik bij een
-draaiende acceptatieomgeving de Playwright-service op het eigen Compose-netwerk.
+PromptManager geeft elke worktree een eigen adres, database en sleutel. Maak voor de proef alleen de
+testgegevens aan die je nodig hebt, via AIMM zelf. Voeg bijvoorbeeld een aandeel toe via **Zoeken**.
+
+Gebruik bij een draaiende acceptatieomgeving de Playwright-service op het eigen Compose-netwerk.
 Voer vanaf de worktree-root uit op de Docker-engine van die omgeving.
 
 ```bash
