@@ -120,6 +120,9 @@ function Venster({ actie, sluit, klaar }: {
   const [beursfout, zetBeursfout] = useState(false);
   const [filter, zetFilter] = useState<Beurskeuze>();
 
+  // De gevulde knop wijst steeds de volgende stap aan: zoeken, en na een keuze afronden.
+  const kiesbaar = groepen.some(g => g.opties.some(o => o.bewijs));
+
   async function zoek(tekst: string, signal?: AbortSignal, beurs?: Beurskeuze) {
     zetZoeken(true);
     meld("");
@@ -131,7 +134,9 @@ function Venster({ actie, sluit, klaar }: {
       const resultaat: Groep[] = await vraag(`${pad}/zoeken?${query}`, { signal });
       if (signal?.aborted) return;
       toon(resultaat);
-      if (huidig && !resultaat.some(g => g.opties.some(o => o.bewijs))) {
+      const keuzes = resultaat.flatMap(g => g.opties.filter(o => o.bewijs));
+      if (keuzes.length === 1) kies(keuzes[0]);
+      if (huidig && !keuzes.length) {
         meld("Geen andere notering beschikbaar voor dit aandeel.");
       } else if (!resultaat.length) {
         meld(beurs ? `Geen aandelen gevonden. Gekozen beurs: ${beurs.naam}. Kies Alle beurzen of probeer een andere zoekterm.`
@@ -209,7 +214,7 @@ function Venster({ actie, sluit, klaar }: {
             {beurzen.map(b => <option key={b.code} value={b.code}>{b.naam}</option>)}
           </select>
         </div>
-        <button disabled={zoeken || bezig}>Zoeken</button>
+        <button className={kiesbaar ? undefined : "btn-primary"} disabled={zoeken || bezig}>Zoeken</button>
       </form>}
       {beursfout && <p role="status">De beurzenlijst laden lukt nu niet. Je zoekt op alle beurzen.</p>}
       {zoeken && <p role="status">Zoeken…</p>}
@@ -226,9 +231,10 @@ function Venster({ actie, sluit, klaar }: {
       {melding && <p role="status">{melding}</p>}
       <div className={styles.acties}>
         <button disabled={bezig} onClick={() => { dialoog.current?.close(); sluit(); }}>Annuleren</button>
-        <button className="btn-primary" disabled={bezig || (!verwijderen && !keuze)} onClick={bevestig}>
+        {(huidig || kiesbaar) && <button className={verwijderen || keuze ? "btn-primary" : undefined}
+          disabled={bezig || (!verwijderen && !keuze)} onClick={bevestig}>
           {verwijderen ? "Verwijderen" : huidig ? "Opslaan" : "Toevoegen"}
-        </button>
+        </button>}
       </div>
     </dialog>
   );
