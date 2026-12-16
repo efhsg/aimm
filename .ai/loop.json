@@ -1,0 +1,17 @@
+{
+  "check_commands": [
+    [
+      "sh",
+      "scripts/check.sh"
+    ]
+  ],
+  "release_command": [
+    "sh",
+    "scripts/release.sh"
+  ],
+  "protected_paths": [
+    "scripts/check.sh",
+    "scripts/release.sh",
+    ".ai/loop.json"
+  ]
+}

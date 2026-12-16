@@ -1,0 +1,38 @@
+{
+  "Financials": {
+    "Income_Statement": {
+      "yearly": {
+        "2021-12-31": {
+          "date": "2021-12-31",
+          "currency_symbol": "EUR",
+          "totalRevenue": "75600000000.00",
+          "operatingIncome": "3320000000.00"
+        },
+        "2022-12-31": {
+          "date": "2022-12-31",
+          "currency_symbol": "EUR",
+          "totalRevenue": "86984000000.00",
+          "operatingIncome": "3768000000.00"
+        },
+        "2023-12-31": {
+          "date": "2023-12-31",
+          "currency_symbol": "EUR",
+          "totalRevenue": "88734000000.00",
+          "operatingIncome": "2846000000.00"
+        },
+        "2024-12-31": {
+          "date": "2024-12-31",
+          "currency_symbol": "EUR",
+          "totalRevenue": "89357000000.00",
+          "operatingIncome": "2784000000.00"
+        },
+        "2025-12-31": {
+          "date": "2025-12-31",
+          "currency_symbol": "EUR",
+          "totalRevenue": "92352000000.00",
+          "operatingIncome": "3542000000.00"
+        }
+      }
+    }
+  }
+}

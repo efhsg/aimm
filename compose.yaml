@@ -1,0 +1,60 @@
+# AIMM: scherm, server en database. Alleen het scherm heeft een poort, en alleen op deze computer
+# (en via Tailscale op Erwins eigen apparaten).
+name: ${COMPOSE_PROJECT_NAME:-aimm}
+
+x-veilig: &veilig
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+  db:
+    <<: *veilig
+    image: postgres:18.6-trixie
+    user: postgres
+    environment:
+      POSTGRES_USER: aimm
+      POSTGRES_PASSWORD: ${DB_WACHTWOORD:?ontbreekt in .env}
+      POSTGRES_DB: aimm
+    volumes: [db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U aimm -d aimm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *veilig
+    build: backend
+    environment:
+      DATABASE_URL: postgresql://aimm:${DB_WACHTWOORD}@db:5432/aimm
+      EODHD_API_KEY: ${EODHD_API_KEY:?ontbreekt in .env}
+      SEC_CONTACT: ${SEC_CONTACT:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    volumes: [codex:/data/codex]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, .venv/bin/python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/gezond', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    <<: *veilig
+    build: frontend
+    ports: ["127.0.0.1:${AIMM_WEB_PORT:-8504}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+  # De Codex-login van Erwin; bestaat al. Een worktree krijgt een eigen, lege map.
+  codex:
+    name: ${CODEX_VOLUME:-aimm-codex}
+    external: ${CODEX_EXTERN:-true}
