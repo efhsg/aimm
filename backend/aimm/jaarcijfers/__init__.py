@@ -1,25 +1,36 @@
-"""Modelkeuze en normalisatie van de bronleveringen voor één notering."""
+"""Modelkeuze en normalisatie van de lokaal bewaarde bronbestanden."""
 
 import json
-from datetime import date
 from decimal import Decimal
 
+from ..brondata import Bronbestand, identificatie
 from . import banken, ondernemingen
-from .ondernemingen import GeenBoekjaar as GeenBoekjaar
 
 
-def normaliseer(inhoud: bytes, peildatum: date, sec: bytes | None = None) -> dict:
-    bron = json.loads(inhoud, parse_float=Decimal)
-    if not isinstance(bron, dict):
-        raise ValueError("Ongeldige levering.")
+def normaliseer(bestanden: dict[str, Bronbestand], *, ververs=False, vorige=None) -> dict:
+    reeks = _jaarreeks(bestanden)
+    if ververs:
+        if reeks["model"] == "bank" and reeks["reden"]:
+            raise ValueError(reeks["reden"])
+        if vorige and vorige["model"] == "bank" and reeks["model"] != "bank":
+            raise ValueError(reeks["reden"] or "De nieuwe levering bevat geen bankcijfers.")
+    return reeks
 
-    algemeen = bron.get("General")
-    groep = algemeen.get("GicGroup") if isinstance(algemeen, dict) else None
-    groep = groep.strip() if isinstance(groep, str) else ""
-    if groep == "Banks":
-        return {"model": "bank", **banken.normaliseer(algemeen, peildatum, sec)}
+
+def _jaarreeks(bestanden):
+    levering = bestanden["EODHD"]
+    bron = json.loads(levering.inhoud, parse_float=Decimal)
+    identiteit = identificatie(bron)
+    if identiteit.bankgroep:
+        return banken.normaliseer(identiteit.cik, bestanden)
+    groep = identiteit.groep
     if groep == "Insurance":
-        return {"model": None, "reden": "Het model geldt niet voor verzekeraars.", "jaren": []}
-    reden = None if groep else "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."
-    return {"model": "onderneming" if groep else None,
-            **ondernemingen.normaliseer(bron, peildatum, reden)}
+        reeks = {"reden": "Het model geldt niet voor verzekeraars.", "jaren": []}
+    else:
+        reden = None if groep else "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."
+        reeks = ondernemingen.normaliseer(bron, levering.opgehaald_op.date(), reden)
+    return {**reeks, "model": "onderneming" if not reeks["reden"] else None,
+            "bron": "EODHD", "opgehaald_op": levering.opgehaald_op.isoformat(),
+            "toelichting": "Niet getoetst aan het jaarverslag.",
+            "waarschuwing": ("EODHD kan jaren verschillend bepalen en eenmalige posten tellen mee. "
+                             "De trend kan zelfs omgekeerd zijn.") if reeks["jaren"] else None}

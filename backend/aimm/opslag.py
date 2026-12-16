@@ -4,6 +4,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from .brondata import Bronbestand
 from .noteringen import Notering
 
 
@@ -29,19 +30,37 @@ class Aandelen:
                 aandeel bigint REFERENCES aandelen(id) ON DELETE CASCADE,
                 code text,
                 opgehaald_op timestamptz NOT NULL,
-                levering bytea NOT NULL,
                 reeks jsonb,
                 uitkomst jsonb,
                 PRIMARY KEY (aandeel, code)
             )
         """)
         self.db.execute("""
-            ALTER TABLE verdienkracht
-                ADD COLUMN IF NOT EXISTS sec bytea,
-                ADD COLUMN IF NOT EXISTS sec_op timestamptz
+            CREATE TABLE IF NOT EXISTS bronbestanden (
+                aandeel bigint, code text, bron text,
+                opgehaald_op timestamptz NOT NULL,
+                inhoud bytea NOT NULL,
+                PRIMARY KEY (aandeel, code, bron),
+                FOREIGN KEY (aandeel, code) REFERENCES verdienkracht ON DELETE CASCADE
+            )
         """)
-        # Na een nieuwe versie volgt de uitkomst opnieuw uit de bewaarde levering.
-        self.db.execute("UPDATE verdienkracht SET uitkomst = NULL")
+        # Eénmalige overgang van de oude kolommen, binnen dezelfde transactie.
+        self.db.execute("""
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'verdienkracht'::regclass
+                           AND attname = 'levering' AND NOT attisdropped) THEN
+                    INSERT INTO bronbestanden
+                        SELECT aandeel, code, 'EODHD', opgehaald_op, levering FROM verdienkracht;
+                    ALTER TABLE verdienkracht ADD COLUMN IF NOT EXISTS sec bytea,
+                                              ADD COLUMN IF NOT EXISTS sec_op timestamptz;
+                    INSERT INTO bronbestanden
+                        SELECT aandeel, code, 'SEC', sec_op, sec FROM verdienkracht WHERE sec IS NOT NULL;
+                    ALTER TABLE verdienkracht DROP COLUMN levering, DROP COLUMN sec, DROP COLUMN sec_op;
+                    UPDATE verdienkracht SET reeks = NULL, uitkomst = NULL;
+                END IF;
+            END $$;
+        """)
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -81,38 +100,32 @@ class Jaarcijfers:
 
     def uitkomst(self):
         return self.db.execute("""
-            SELECT code, COALESCE(sec_op, opgehaald_op) AS opgehaald_op,
-                   CASE WHEN sec_op IS NULL THEN 'EODHD' ELSE 'SEC' END AS bron,
-                   uitkomst AS "analyse"
-            FROM verdienkracht
+            SELECT code, uitkomst AS analyse FROM verdienkracht
             WHERE aandeel = %s AND code = %s
         """, self.sleutel).fetchone()
 
-    def heeft_sec(self):
-        rij = self.db.execute("""
-            SELECT sec_op FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
-        """, self.sleutel).fetchone()
-        return rij is not None and rij["sec_op"] is not None
-
-    def bewaar_levering(self, antwoord, ververs, sec=None):
-        # Een tweede opening of een trager, ouder antwoord mag niets overschrijven.
-        return self.db.execute("""
-            INSERT INTO verdienkracht (aandeel, code, opgehaald_op, levering, sec, sec_op)
-            VALUES (%s, %s, %s, %s, %s, %s)
+    def bewaar_levering(self, bestanden, ververs):
+        # De start van de ophaling bepaalt welke gelijktijdige verversing wint.
+        start = min(b.opgehaald_op for b in bestanden.values())
+        self.db.execute("""
+            INSERT INTO verdienkracht (aandeel, code, opgehaald_op) VALUES (%s, %s, %s)
             ON CONFLICT (aandeel, code) DO UPDATE SET
-                opgehaald_op = excluded.opgehaald_op, levering = excluded.levering,
-                sec = excluded.sec, sec_op = excluded.sec_op,
-                reeks = NULL, uitkomst = NULL
+                opgehaald_op = excluded.opgehaald_op, reeks = NULL, uitkomst = NULL
             WHERE %s AND verdienkracht.opgehaald_op < excluded.opgehaald_op
-        """, (*self.sleutel, antwoord.opgehaald_op, antwoord.inhoud,
-              sec.inhoud if sec else None, sec.opgehaald_op if sec else None, ververs)).rowcount
+        """, (*self.sleutel, start, ververs))
+        if not self.db.rowcount:
+            return False
+        self.db.execute("DELETE FROM bronbestanden WHERE aandeel = %s AND code = %s", self.sleutel)
+        self.db.executemany("INSERT INTO bronbestanden (aandeel, code, bron, opgehaald_op, inhoud) VALUES (%s,%s,%s,%s,%s)",
+                            [(*self.sleutel, naam, b.opgehaald_op, b.inhoud) for naam, b in bestanden.items()])
+        return True
 
     def levering(self):
-        # De vergrendeling houdt een gelijktijdige verversing buiten deze berekening.
-        return self.db.execute("""
-            SELECT levering, sec, COALESCE(sec_op, opgehaald_op) AS opgehaald_op
-            FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
-        """, self.sleutel).fetchone()
+        self.db.execute("""
+            SELECT bron, opgehaald_op, inhoud FROM bronbestanden
+            WHERE aandeel = %s AND code = %s
+        """, self.sleutel)
+        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db}
 
     def bewaar_reeks(self, reeks):
         self.db.execute("""
@@ -120,9 +133,10 @@ class Jaarcijfers:
         """, (Jsonb(reeks), *self.sleutel))
 
     def reeks(self):
-        return self.db.execute("""
-            SELECT reeks FROM verdienkracht WHERE aandeel = %s AND code = %s
-        """, self.sleutel).fetchone()["reeks"]
+        rij = self.db.execute("""
+            SELECT reeks FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
+        """, self.sleutel).fetchone()
+        return rij["reeks"] if rij else None
 
     def bewaar_analyse(self, analyse):
         self.db.execute("""

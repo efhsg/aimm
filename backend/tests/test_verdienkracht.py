@@ -1,8 +1,9 @@
 import json
-from datetime import date
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from aimm.brondata import Bronbestand
 from aimm.jaarcijfers import normaliseer
 from aimm.verdienkracht import analyseer
 
@@ -12,7 +13,8 @@ def test_operationele_marge():
     bron["General"] = {"GicGroup": "Consumer Staples Distribution & Retail"}
 
     def jaren():
-        return analyseer(normaliseer(json.dumps(bron).encode(), date(2026, 12, 14)))["jaren"]
+        levering = Bronbestand(datetime(2026, 12, 14, tzinfo=UTC), json.dumps(bron).encode())
+        return analyseer(normaliseer({"EODHD": levering}))["jaren"]
 
     assert [(r["jaar"], Decimal(r["omzet"]), Decimal(r["resultaat"]),
              round(Decimal(r["marge"]), 1)) for r in jaren()] == [
@@ -57,7 +59,13 @@ def bank_of_america():
 
 def test_kostenratio_met_herziening():
     bron = b'{"General":{"GicGroup":"Banks","CIK":"0000070858"}}'
-    reeks = normaliseer(bron, date(2026, 12, 16), bank_of_america())
+    nu = datetime(2026, 12, 16, tzinfo=UTC)
+
+    def uit_levering(sec):
+        return normaliseer({"EODHD": Bronbestand(nu, bron), "SEC": Bronbestand(nu, sec)})
+
+    reeks = uit_levering(bank_of_america())
+    assert reeks["jaren"][-1]["inkomsten"] == "113097000000"
     jaren = analyseer(reeks)["jaren"]
     assert [f'{Decimal(r["ratio"]):.2f}' for r in jaren] == ["67.03", "64.71", "64.07", "63.12", "61.65"]
     assert "2022–2023" in jaren[2]["waarschuwing"]
@@ -68,6 +76,6 @@ def test_kostenratio_met_herziening():
     for feit in feiten.values():
         vergelijkingsjaar = feit["units"]["USD"].pop(3)
     feiten["ProfitLoss"] = {"units": {"USD": [{**vergelijkingsjaar, "val": 1}]}}
-    reeks = normaliseer(bron, date(2026, 12, 16), json.dumps(sec).encode())
+    reeks = uit_levering(json.dumps(sec).encode())
     jaar = analyseer(reeks)["jaren"][3]
-    assert jaar["jaar"] == 2024 and jaar["accn"] == "2025" and "ratio" not in jaar
+    assert jaar["jaar"] == 2024 and jaar["referentie"] == "2025" and "ratio" not in jaar

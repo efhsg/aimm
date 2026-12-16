@@ -6,16 +6,13 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
+from ..brondata import cik
+
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
     "NoninterestIncome": "overig",
     "NoninterestExpense": "kosten",
 }
-
-
-def _cik(waarde):
-    tekst = str(waarde).strip()
-    return int(tekst) if re.fullmatch(r"[0-9]{1,10}", tekst) else None
 
 
 def _jaar(regel, peildatum):
@@ -78,23 +75,32 @@ def _jaren(feiten, peildatum):
     for jaar, kandidaten in sorted(publicaties.items()):
         laatste = max(kandidaten)
         bedragen = _jaarbedragen(kandidaten[laatste])
-        jaren.append({"jaar": jaar, "publicatie": laatste[0], "accn": laatste[1], **bedragen})
+        rente, overig = bedragen["rente"], bedragen["overig"]
+        inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
+        ontbreekt = [naam for veld, naam in (("rente", "netto rentebaten"), ("overig", "overige baten"),
+                                             ("kosten", "bedrijfskosten")) if bedragen[veld] is None]
+        if ontbreekt and not bedragen.get("reden"):
+            bedragen["reden"] = "Ontbrekend of tegenstrijdig: " + ", ".join(ontbreekt)
+        jaren.append({"jaar": jaar, "publicatie": laatste[0], "referentie": laatste[1],
+                      "inkomsten": inkomsten, **bedragen})
     return jaren
 
 
-def normaliseer(algemeen, peildatum, sec):
-    cik = _cik(algemeen.get("CIK"))
-    if not cik:
-        return {"sec_cik": None, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD.", "jaren": []}
-    if sec is None:
-        return {"sec_cik": cik, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio.", "jaren": []}
+def normaliseer(verwacht_cik, bestanden):
+    sec = bestanden.get("SEC")
+    reeks = {"model": "bank", "bron": "SEC" if sec else "EODHD",
+             "opgehaald_op": (sec or bestanden["EODHD"]).opgehaald_op.isoformat(), "jaren": []}
+    if not verwacht_cik:
+        return {**reeks, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD."}
+    if not sec:
+        return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     try:
-        bron = json.loads(sec, parse_float=Decimal)
-        if _cik(bron.get("cik")) != cik:
-            return {"reden": "SEC-identificatie komt niet overeen met EODHD.", "jaren": []}
-        jaren = _jaren(bron["facts"]["us-gaap"], peildatum)
+        bron = json.loads(sec.inhoud, parse_float=Decimal)
+        if cik(bron.get("cik")) != verwacht_cik:
+            return {**reeks, "reden": "SEC-identificatie komt niet overeen met EODHD."}
+        jaren = _jaren(bron["facts"]["us-gaap"], sec.opgehaald_op.date())
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):
-        return {"reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K).", "jaren": []}
-    return {"reden": None, "jaren": jaren}
+        return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
+    return {**reeks, "reden": None, "jaren": jaren, "grondslag": "10-K · US GAAP", "verslag": "SEC 10-K"}

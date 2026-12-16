@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
-from .koppelingen.sec import Sec
+from .koppelingen import haal_jaarcijfers
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import jaarcijfers, verdienkracht
@@ -137,21 +137,16 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
-def normaliseer_levering(inhoud, opgehaald_op, sec=None):
-    try:
-        return jaarcijfers.normaliseer(inhoud, opgehaald_op.date(), sec)
-    except jaarcijfers.GeenBoekjaar as fout:
-        raise HTTPException(502, str(fout)) from None
-    except ValueError:
-        raise HTTPException(502, "Ongeldige levering.") from None
-
-
-def verwerk(opslag: Jaarcijfers):
-    levering = opslag.levering()
-    reeks = normaliseer_levering(levering["levering"], levering["opgehaald_op"], levering["sec"])
-    opslag.bewaar_reeks(reeks)
-    opslag.bewaar_analyse(verdienkracht.analyseer(opslag.reeks()))
-    return reeks
+def verwerk(opslag: Jaarcijfers, ververs=False, vorige=None):
+    reeks = opslag.reeks()
+    if reeks is None:
+        try:
+            reeks = jaarcijfers.normaliseer(opslag.levering(), ververs=ververs, vorige=vorige)
+        except ValueError as fout:
+            raise HTTPException(502, str(fout)) from None
+        opslag.bewaar_reeks(reeks)
+        reeks = opslag.reeks()
+    opslag.bewaar_analyse(verdienkracht.analyseer(reeks))
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -164,30 +159,22 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
     with verbinding() as db:
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
-        if not ververs and (bewaard := opslag.uitkomst()):
+        if bewaard := opslag.uitkomst():
             if bewaard["analyse"] is None:
                 verwerk(opslag)
-            return opslag.uitkomst()
+                bewaard = opslag.uitkomst()
+            if not ververs:
+                return bewaard
 
-    antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
-    if antwoord.inhoud is None:
-        raise HTTPException(502, "EODHD kon geen jaarcijfers leveren.")
-
-    reeks = normaliseer_levering(antwoord.inhoud, antwoord.opgehaald_op)
-    sec = None
-    if cik := reeks.get("sec_cik"):
-        sec = Sec(os.getenv("SEC_CONTACT", "")).cijfers(cik)
-        if sec.inhoud is None:
-            raise HTTPException(502, sec.fout or "SEC kon geen jaarcijfers leveren.")
+    try:
+        bestanden = haal_jaarcijfers(code)
+    except ValueError as fout:
+        raise HTTPException(502, str(fout)) from None
 
     with verbinding() as db:
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
-        if ververs and sec is None and ("sec_cik" in reeks or opslag.heeft_sec()):
-            raise HTTPException(502, reeks["reden"] or "De nieuwe levering bevat geen SEC-cijfers.")
-        if opslag.bewaar_levering(antwoord, ververs, sec):
-            verwerkt = verwerk(opslag)
-            if ververs and sec and (reden := verwerkt["reden"]):
-                # De transactie draait ook de vervanging van de bronleveringen terug.
-                raise HTTPException(502, reden)
+        vorige = opslag.reeks() if ververs else None
+        if opslag.bewaar_levering(bestanden, ververs):
+            verwerk(opslag, ververs, vorige)
         return opslag.uitkomst()

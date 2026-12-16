@@ -15,17 +15,21 @@ type Jaar = {
   marge?: string;
   rente?: string | null;
   overig?: string | null;
-  inkomsten?: string;
+  inkomsten?: string | null;
   kosten?: string | null;
   ratio?: string;
   start?: string;
   publicatie?: string;
-  accn?: string;
+  referentie?: string;
   waarschuwing?: string;
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
-type Uitkomst = { bron: string; opgehaald_op: string; analyse: { model?: string; reden: string | null; jaren: Jaar[] } };
+type Uitkomst = { analyse: {
+  bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
+  toelichting?: string; waarschuwing?: string | null;
+  model: string | null; reden: string | null; jaren: Jaar[];
+} };
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
@@ -72,13 +76,14 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         <span className="muted">{bank ? "Kostenratio" : "Operationele marge"} {nieuwste.jaar}</span> <strong>{procent(nieuwste) ?? "Ontbreekt"}</strong></p>}</div>
       {uitkomst && (uitkomst.analyse.reden
         ? <div className="card-b">{uitkomst.analyse.reden}</div>
-        : <Rapport bank={bank} jaren={uitkomst.analyse.jaren}/>)}
+        : <Rapport analyse={uitkomst.analyse}/>)}
       <div className={`card-note ${styles.bron}`}>
-        {uitkomst && <div>{uitkomst.bron}{bank && !uitkomst.analyse.reden && " · 10-K · US GAAP"} · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
-          {new Date(uitkomst.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
-        </time>{!bank && <><br/>Niet getoetst aan het jaarverslag.
-          {nieuwste && <><br/><strong>Let op:</strong> EODHD kan jaren verschillend bepalen en eenmalige posten tellen mee.
-            De trend kan zelfs omgekeerd zijn.</>}</>}</div>}
+        {uitkomst && <div>{[uitkomst.analyse.bron, uitkomst.analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op <time dateTime={uitkomst.analyse.opgehaald_op}>
+          {new Date(uitkomst.analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
+        </time>
+          {uitkomst.analyse.toelichting && <><br/>{uitkomst.analyse.toelichting}</>}
+          {uitkomst.analyse.waarschuwing && <><br/><strong>Let op:</strong> {uitkomst.analyse.waarschuwing}</>}
+        </div>}
         {laden && <span role="status">Jaarcijfers ophalen…</span>}
         <button disabled={laden} onClick={() => probeer(poging + 1)}>Opnieuw ophalen</button>
       </div>
@@ -106,12 +111,13 @@ function afgerond(waarde?: string | null) {
   return miljoen.toLocaleString("nl-NL", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0 });
 }
 
-function Rapport({ jaren, bank }: { jaren: Jaar[]; bank: boolean }) {
+function Rapport({ analyse }: Uitkomst) {
+  const { jaren, model, verslag } = analyse;
   const laatste = jaren[jaren.length - 1]!.jaar;
   const eerste = Math.max(jaren[0]!.jaar, laatste - 4);
   const reeks: Jaar[] = Array.from({ length: laatste - eerste + 1 }, (_, i) =>
     jaren.find(r => r.jaar === eerste + i) ?? { jaar: eerste + i, reden: "Boekjaar ontbreekt" });
-  if (bank) return <Bankrapport reeks={reeks}/>;
+  if (model === "bank") return <Bankrapport reeks={reeks} verslag={verslag}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.map(r => r.valuta).filter(Boolean).at(-1);
   const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
@@ -141,11 +147,11 @@ function Rapport({ jaren, bank }: { jaren: Jaar[]; bank: boolean }) {
   </>;
 }
 
-function Bankrapport({ reeks }: { reeks: Jaar[] }) {
+function Bankrapport({ reeks, verslag }: { reeks: Jaar[]; verslag?: string }) {
   const rijen = [
     ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
     ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
-    ["SEC 10-K", ...reeks.map(r => r.accn ? <span key={r.jaar}>{r.publicatie}<br/>{r.accn}</span> : "—")],
+    [verslag ?? "Publicatie", ...reeks.map(r => r.referentie ? <span key={r.jaar}>{r.publicatie}<br/>{r.referentie}</span> : "—")],
     ["Netto rentebaten", ...reeks.map(r => bedrag(r.rente))],
     ["Overige baten", ...reeks.map(r => bedrag(r.overig))],
     ["Totale inkomsten", ...reeks.map(r => bedrag(r.inkomsten))],
