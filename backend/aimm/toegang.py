@@ -97,6 +97,7 @@ class _Access:
 
     def __init__(self, auth: AuthSettings) -> None:
         self._key = auth.api_key.get_secret_value()
+        self._web_origin = auth.web_origin
         self._origins = {auth.web_origin} | (
             {auth.private_origin} if auth.private_origin else set()
         )
@@ -109,7 +110,10 @@ class _Access:
         """Wijzigende browserrequests: alleen vanaf de web- of private origin, met het juiste
         mediatype."""
         if request.headers.get("Origin") not in self._origins:
-            raise HTTPException(status_code=403, detail="Origin niet toegestaan")
+            raise HTTPException(
+                status_code=403,
+                detail=f"AIMM staat dit adres niet toe. Open AIMM op {self._web_origin}.",
+            )
         media_type = request.headers.get("Content-Type", "").split(";")[0].strip().lower()
         if json_body and media_type != "application/json":
             raise HTTPException(status_code=415, detail="Verwacht application/json")

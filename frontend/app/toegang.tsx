@@ -45,6 +45,7 @@ export function Toegang({ children }: { children: ReactNode }) {
     form.reset();
     zetStand("bezig");
     meld("");
+    let reden = "Server niet bereikbaar.";
     try {
       const antwoord = await fetch("/api/v1/auth/unlock", {
         method: "POST",
@@ -52,15 +53,14 @@ export function Toegang({ children }: { children: ReactNode }) {
         body: JSON.stringify({ key }),
       });
       if (antwoord.ok) return zetStand("open");
-      if (antwoord.status === 401) meld("Ontgrendelen mislukt: Onjuiste sleutel.");
-      else if (antwoord.status === 403) meld(
-        `Ontgrendelen mislukt: AIMM staat het adres ${window.location.origin} niet toe. Je sleutel is niet gecontroleerd. ` +
-        "Open AIMM op het ingestelde adres, standaard http://127.0.0.1:8504.",
-      );
-      else meld(`Ontgrendelen mislukt: De server gaf een fout (${antwoord.status}).`);
+      reden = `De server gaf een fout (${antwoord.status}).`;
+      if (antwoord.status === 401) reden = "Onjuiste sleutel.";
+      // De server kent het toegestane adres en noemt het in de weigering.
+      if (antwoord.status === 403) reden = `${(await antwoord.json()).detail} Je sleutel is niet gecontroleerd.`;
     } catch {
-      meld("Ontgrendelen mislukt: Server niet bereikbaar.");
+      // `reden` beschrijft de fout al.
     }
+    meld(`Ontgrendelen mislukt: ${reden}`);
     zetStand("slot");
   }
 
