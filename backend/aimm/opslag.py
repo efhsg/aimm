@@ -57,9 +57,11 @@ class Aandelen:
                     INSERT INTO bronbestanden
                         SELECT aandeel, code, 'SEC', sec_op, sec FROM verdienkracht WHERE sec IS NOT NULL;
                     ALTER TABLE verdienkracht DROP COLUMN levering, DROP COLUMN sec, DROP COLUMN sec_op;
-                    UPDATE verdienkracht SET reeks = NULL, uitkomst = NULL;
                 END IF;
             END $$;
+            -- Bij de volgende opening gelden de huidige regels voor de bewaarde bronnen.
+            UPDATE verdienkracht SET reeks = NULL, uitkomst = NULL
+            WHERE reeks IS NOT NULL OR uitkomst IS NOT NULL;
         """)
 
     def lijst(self):

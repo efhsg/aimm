@@ -77,10 +77,6 @@ def _jaren(feiten, peildatum):
         bedragen = _jaarbedragen(kandidaten[laatste])
         rente, overig = bedragen["rente"], bedragen["overig"]
         inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
-        ontbreekt = [naam for veld, naam in (("rente", "netto rentebaten"), ("overig", "overige baten"),
-                                             ("kosten", "bedrijfskosten")) if bedragen[veld] is None]
-        if ontbreekt and not bedragen.get("reden"):
-            bedragen["reden"] = "Ontbrekend of tegenstrijdig: " + ", ".join(ontbreekt)
         jaren.append({"jaar": jaar, "publicatie": laatste[0], "referentie": laatste[1],
                       "inkomsten": inkomsten, **bedragen})
     return jaren

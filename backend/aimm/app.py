@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
-from .koppelingen import haal_jaarcijfers
+from .koppelingen import haal_jaarcijfers, haal_sec
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import jaarcijfers, verdienkracht
@@ -137,13 +137,15 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
-def verwerk(opslag: Jaarcijfers, ververs=False, vorige=None):
+def verwerk(opslag: Jaarcijfers, vorige=None):
     reeks = opslag.reeks()
     if reeks is None:
         try:
-            reeks = jaarcijfers.normaliseer(opslag.levering(), ververs=ververs, vorige=vorige)
+            reeks = jaarcijfers.normaliseer(opslag.levering())
         except ValueError as fout:
             raise HTTPException(502, str(fout)) from None
+        if vorige and not vorige["reden"] and reeks["reden"]:
+            raise HTTPException(502, reeks["reden"])
         opslag.bewaar_reeks(reeks)
         reeks = opslag.reeks()
     opslag.bewaar_analyse(verdienkracht.analyseer(reeks))
@@ -167,7 +169,10 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
                 return bewaard
 
     try:
-        bestanden = haal_jaarcijfers(code)
+        levering = haal_jaarcijfers(code)
+        bestanden = {"EODHD": levering}
+        if cik := jaarcijfers.sec_cik(levering):
+            bestanden["SEC"] = haal_sec(cik)
     except ValueError as fout:
         raise HTTPException(502, str(fout)) from None
 
@@ -176,5 +181,5 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
         opslag = Jaarcijfers(db, id, code)
         vorige = opslag.reeks() if ververs else None
         if opslag.bewaar_levering(bestanden, ververs):
-            verwerk(opslag, ververs, vorige)
+            verwerk(opslag, vorige)
         return opslag.uitkomst()

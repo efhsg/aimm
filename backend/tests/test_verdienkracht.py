@@ -79,3 +79,16 @@ def test_kostenratio_met_herziening():
     reeks = uit_levering(json.dumps(sec).encode())
     jaar = analyseer(reeks)["jaren"][3]
     assert jaar["jaar"] == 2024 and jaar["referentie"] == "2025" and "ratio" not in jaar
+
+
+def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
+    reeks = {"model": "bank", "reden": None, "jaren": [
+        {"jaar": 2023, "inkomsten": None, "kosten": "5"},
+        {"jaar": 2024, "inkomsten": "10", "kosten": None},
+        {"jaar": 2025, "inkomsten": "10", "kosten": "0"},
+    ]}
+    zonder_inkomsten, zonder_kosten, nul = analyseer(reeks)["jaren"]
+    assert "inkomsten" in zonder_inkomsten["reden"] and "ratio" not in zonder_inkomsten
+    assert "kosten" in zonder_kosten["reden"] and "ratio" not in zonder_kosten
+    assert Decimal(nul["ratio"]) == 0
+    assert analyseer({**reeks, "model": "onbekend"})["reden"]

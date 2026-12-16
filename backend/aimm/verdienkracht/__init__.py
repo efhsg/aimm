@@ -8,4 +8,6 @@ def analyseer(reeks: dict) -> dict:
         return reeks
     if reeks["model"] == "bank":
         return banken.analyseer(reeks)
-    return ondernemingen.analyseer(reeks)
+    if reeks["model"] == "onderneming":
+        return ondernemingen.analyseer(reeks)
+    return {**reeks, "model": None, "reden": "Geen passend rekenmodel.", "jaren": []}

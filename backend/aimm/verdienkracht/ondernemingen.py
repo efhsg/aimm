@@ -33,8 +33,13 @@ def _marge(rij):
     if redenen:
         return {**rij, "reden": ". ".join(redenen)}
     marge = Decimal(rij["resultaat"]) / Decimal(rij["omzet"]) * 100
-    return {**rij, "marge": str(marge), "verdeling": _verdeling(rij)}
+    return {**rij, "marge": str(marge), "kostenpercentage": str(100 - marge), "verdeling": _verdeling(rij)}
 
 
 def analyseer(reeks: dict) -> dict:
-    return {**reeks, "jaren": [_marge(rij) for rij in reeks["jaren"]]}
+    jaren = [_marge(rij) for rij in reeks["jaren"]]
+    valuta = jaren[-1].get("valuta") if jaren else None
+    return {**reeks, "jaren": jaren,
+            "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
+            "maat": "Operationele marge", "eenheid": "%",
+            "uitleg": "Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat"}

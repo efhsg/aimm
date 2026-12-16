@@ -4,8 +4,10 @@ from decimal import Decimal
 
 
 def _kostenratio(rij):
-    if rij.get("reden"):
-        return rij
+    ontbreekt = [naam for veld, naam in (("inkomsten", "totale inkomsten"), ("kosten", "bedrijfskosten"))
+                 if rij.get(veld) is None]
+    if ontbreekt:
+        return {**rij, "reden": rij.get("reden") or "Ontbrekend of tegenstrijdig: " + ", ".join(ontbreekt)}
     inkomsten = Decimal(rij["inkomsten"])
     if inkomsten <= 0:
         return {**rij, "reden": "Inkomsten niet positief"}
@@ -21,4 +23,9 @@ def analyseer(reeks):
                 f'{vorige["jaar"]}–{huidige["jaar"]} · Verschillende publicaties of valuta. '
                 "Eerdere cijfers kunnen op een andere grondslag zijn gerapporteerd. "
                 "Het verschil laat geen conclusie over de efficiëntie toe.")
-    return {**reeks, "jaren": jaren}
+    return {**reeks, "jaren": jaren,
+            "vraag": "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?",
+            "maat": "Kostenratio", "eenheid": "%",
+            "uitleg": "Kostenratio = bedrijfskosten / totale inkomsten × 100%",
+            "duiding": ("Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten. "
+                        "Wat resteert is nog geen winst.")}

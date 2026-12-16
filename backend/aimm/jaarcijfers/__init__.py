@@ -7,21 +7,23 @@ from ..brondata import Bronbestand, identificatie
 from . import banken, ondernemingen
 
 
-def normaliseer(bestanden: dict[str, Bronbestand], *, ververs=False, vorige=None) -> dict:
-    reeks = _jaarreeks(bestanden)
-    if ververs:
-        if reeks["model"] == "bank" and reeks["reden"]:
-            raise ValueError(reeks["reden"])
-        if vorige and vorige["model"] == "bank" and reeks["model"] != "bank":
-            raise ValueError(reeks["reden"] or "De nieuwe levering bevat geen bankcijfers.")
-    return reeks
+def _bank(identiteit):
+    return identiteit.groep == "Banks"
 
 
-def _jaarreeks(bestanden):
+def sec_cik(levering: Bronbestand) -> int | None:
+    try:
+        identiteit = identificatie(json.loads(levering.inhoud))
+    except ValueError:
+        raise ValueError("Ongeldige levering.") from None
+    return identiteit.cik if _bank(identiteit) else None
+
+
+def normaliseer(bestanden: dict[str, Bronbestand]) -> dict:
     levering = bestanden["EODHD"]
     bron = json.loads(levering.inhoud, parse_float=Decimal)
     identiteit = identificatie(bron)
-    if identiteit.bankgroep:
+    if _bank(identiteit):
         return banken.normaliseer(identiteit.cik, bestanden)
     groep = identiteit.groep
     if groep == "Insurance":

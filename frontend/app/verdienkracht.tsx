@@ -13,6 +13,7 @@ type Jaar = {
   kostprijs?: string | null;
   brutowinst?: string | null;
   marge?: string;
+  kostenpercentage?: string;
   rente?: string | null;
   overig?: string | null;
   inkomsten?: string | null;
@@ -28,6 +29,7 @@ type Jaar = {
 type Uitkomst = { analyse: {
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
   toelichting?: string; waarschuwing?: string | null;
+  vraag: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
   model: string | null; reden: string | null; jaren: Jaar[];
 } };
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
@@ -62,8 +64,8 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     return () => controller.abort();
   }, [id, code, poging]);
 
-  const bank = uitkomst?.analyse.model === "bank";
-  const nieuwste = uitkomst?.analyse.reden ? undefined : uitkomst?.analyse.jaren.at(-1);
+  const analyse = uitkomst?.analyse;
+  const nieuwste = analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <p><Link href="/">← Mijn aandelen</Link></p>
@@ -71,9 +73,8 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
     {fout && <Melding soort="fout" kop={uitkomst ? "Verversen mislukt." : "Ophalen mislukt."}>{fout}</Melding>}
     <div className="card">
-      <div className="card-h"><h2>{bank ? "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?"
-        : <>Waar blijft {nieuwste?.valuta ? `elke 100 ${nieuwste.valuta}` : "de"} omzet?</>}</h2>{nieuwste && <p className={styles.nieuwste}>
-        <span className="muted">{bank ? "Kostenratio" : "Operationele marge"} {nieuwste.jaar}</span> <strong>{procent(nieuwste) ?? "Ontbreekt"}</strong></p>}</div>
+      <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
+        <span className="muted">{analyse.maat} {nieuwste.jaar}</span> <strong>{procent(nieuwste, analyse.eenheid) ?? "Ontbreekt"}</strong></p>}</div>
       {uitkomst && (uitkomst.analyse.reden
         ? <div className="card-b">{uitkomst.analyse.reden}</div>
         : <Rapport analyse={uitkomst.analyse}/>)}
@@ -100,9 +101,9 @@ function bedrag(waarde?: string | null) {
 
 const ratioPercentage = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function procent({ marge, ratio }: Jaar) {
-  if (ratio != null) return ratioPercentage.format(Number(ratio)) + "%";
-  return marge == null ? undefined : percentage.format(Number(marge)) + "%";
+function procent({ marge, ratio }: Jaar, eenheid: string) {
+  if (ratio != null) return ratioPercentage.format(Number(ratio)) + eenheid;
+  return marge == null ? undefined : percentage.format(Number(marge)) + eenheid;
 }
 
 /** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
@@ -112,12 +113,12 @@ function afgerond(waarde?: string | null) {
 }
 
 function Rapport({ analyse }: Uitkomst) {
-  const { jaren, model, verslag } = analyse;
+  const { jaren, model, eenheid } = analyse;
   const laatste = jaren[jaren.length - 1]!.jaar;
   const eerste = Math.max(jaren[0]!.jaar, laatste - 4);
   const reeks: Jaar[] = Array.from({ length: laatste - eerste + 1 }, (_, i) =>
     jaren.find(r => r.jaar === eerste + i) ?? { jaar: eerste + i, reden: "Boekjaar ontbreekt" });
-  if (model === "bank") return <Bankrapport reeks={reeks} verslag={verslag}/>;
+  if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.map(r => r.valuta).filter(Boolean).at(-1);
   const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
@@ -131,23 +132,23 @@ function Rapport({ analyse }: Uitkomst) {
     ["Kostprijs", ...reeks.map(r => bedrag(r.kostprijs))],
     ["Brutowinst", ...reeks.map(r => bedrag(r.brutowinst))],
     ["Bedrijfsresultaat", ...reeks.map(r => bedrag(r.resultaat))],
-    ["Marge", ...reeks.map(r => r.reden ?? procent(r))],
+    ["Marge", ...reeks.map(r => r.reden ?? procent(r, eenheid))],
   ];
   return <>
     <div className="card-b">
-      <Verdeling reeks={reeks}/>
+      <Verdeling reeks={reeks} eenheid={eenheid}/>
       <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
       <Staven staven={reeks.map(r => ({
         jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet),
       }))}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(regel => <li key={regel}>{regel}</li>)}</ul>}
     </div>
-    <Bedragen reeks={reeks} rijen={rijen}
-      uitleg="Bedragen in miljoenen · Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat"/>
+    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg}/>
   </>;
 }
 
-function Bankrapport({ reeks, verslag }: { reeks: Jaar[]; verslag?: string }) {
+function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
+  const { verslag, eenheid } = analyse;
   const rijen = [
     ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
     ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
@@ -156,17 +157,15 @@ function Bankrapport({ reeks, verslag }: { reeks: Jaar[]; verslag?: string }) {
     ["Overige baten", ...reeks.map(r => bedrag(r.overig))],
     ["Totale inkomsten", ...reeks.map(r => bedrag(r.inkomsten))],
     ["Bedrijfskosten", ...reeks.map(r => bedrag(r.kosten))],
-    ["Kostenratio", ...reeks.map(r => r.reden ?? procent(r))],
+    ["Kostenratio", ...reeks.map(r => r.reden ?? procent(r, eenheid))],
   ];
   return <>
     <div className="card-b">
-      <p>Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten.
-        Wat resteert is nog geen winst.</p>
-      <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r) }))}/>
+      <p>{analyse.duiding}</p>
+      <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>
       {reeks.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
     </div>
-    <Bedragen reeks={reeks} rijen={rijen}
-      uitleg="Bedragen in miljoenen · Kostenratio = bedrijfskosten / totale inkomsten × 100%"/>
+    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg}/>
   </>;
 }
 
@@ -175,14 +174,14 @@ function Bedragen({ reeks, rijen, uitleg }: {
 }) {
   return <details className={styles.bedragen}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
-        <caption>{uitleg}</caption>
+        <caption>Bedragen in miljoenen · {uitleg}</caption>
         <tbody>{rijen.map(([label, ...cellen], i) => <tr key={i}>
           <th scope="row">{label}</th>
           {cellen.map((cel, j) => i === 0 ? <th scope="col" key={j}>{cel}</th> : <td key={j}>{cel}</td>)}
         </tr>)}</tbody>
       </table>
       <table className={`table ${styles.smal}`}>
-        <caption>{uitleg}</caption>
+        <caption>Bedragen in miljoenen · {uitleg}</caption>
         <tbody>{reeks.map((r, i) => <tr key={r.jaar}>
           <th scope="row">{rijen[0]![i + 1]}</th>
           <td>{rijen.slice(1).map(([naam, ...waarden], j) =>
@@ -194,9 +193,9 @@ function Bedragen({ reeks, rijen, uitleg }: {
 }
 
 /** Per jaar een staaf van 100 omzet: kosten onderop, daarboven wat overblijft. Kosten boven 100 zijn het verlies. */
-function Verdeling({ reeks }: { reeks: Jaar[] }) {
+function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
   const bekend = reeks.filter(r => r.marge != null);
-  const max = Math.max(100, ...bekend.map(r => 100 - Number(r.marge)));
+  const max = Math.max(100, ...bekend.map(r => Number(r.kostenpercentage)));
   const schaal = 240 / max;
   const legenda = [
     ["kostprijs", "Kostprijs", bekend.some(r => r.verdeling)],
@@ -215,7 +214,7 @@ function Verdeling({ reeks }: { reeks: Jaar[] }) {
       const delen: [keyof typeof styles, string, number][] = r.verdeling
         ? [["kostprijs", "Kostprijs", Number(r.verdeling.kostprijs)], ["overig", "Overige kosten", Number(r.verdeling.overig)],
           ["verschil", "Sluit niet aan", Number(r.verdeling.verschil)]]
-        : [["kosten", "Alle kosten", Math.max(0, 100 - marge)]];
+        : [["kosten", "Alle kosten", Math.max(0, Number(r.kostenpercentage))]];
       let hoogte = 0;
       return <li key={r.jaar}>
         <div className={styles.vak} style={{ height: 272 }}>
@@ -229,11 +228,11 @@ function Verdeling({ reeks }: { reeks: Jaar[] }) {
             </span>;
           })}
           {r.marge != null && marge !== 0 && <span className={`${styles.deel} ${marge > 0 ? styles.over : styles.verlies}`}
-            style={{ top: 28 + (max - Math.max(100, 100 - marge)) * schaal, height: (marge > 0 ? Math.min(100, marge) : -marge) * schaal }}/>}
+            style={{ top: 28 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal, height: (marge > 0 ? Math.min(100, marge) : -marge) * schaal }}/>}
           {max > 100 && <i className={styles.nul} style={{ top: 28 + (max - 100) * schaal }}/>}
           <i className={styles.nul} style={{ top: 268 }}/>
-          <strong style={{ top: r.marge == null ? 243 : 3 + (max - Math.max(100, 100 - marge)) * schaal }}>
-            {procent(r) ?? "—"}</strong>
+          <strong style={{ top: r.marge == null ? 243 : 3 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal }}>
+            {procent(r, eenheid) ?? "—"}</strong>
         </div>
         <span className="visually-hidden">{r.jaar}</span>
       </li>;

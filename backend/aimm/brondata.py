@@ -21,14 +21,6 @@ class Identificatie:
     groep: str
     cik: int | None
 
-    @property
-    def bankgroep(self):
-        return self.groep == "Banks"
-
-    @property
-    def sec_nummer(self):
-        return self.cik if self.bankgroep else None
-
 
 def identificatie(bron) -> Identificatie:
     if not isinstance(bron, dict):
