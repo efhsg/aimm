@@ -35,6 +35,8 @@ class Aandelen:
                 PRIMARY KEY (aandeel, code)
             )
         """)
+        # Na een nieuwe versie volgt de uitkomst opnieuw uit de bewaarde levering.
+        self.db.execute("UPDATE verdienkracht SET uitkomst = NULL")
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -90,8 +92,9 @@ class Jaarcijfers:
         """, (*self.sleutel, antwoord.opgehaald_op, antwoord.inhoud, ververs)).rowcount
 
     def levering(self):
+        # De vergrendeling houdt een gelijktijdige verversing buiten deze berekening.
         return self.db.execute("""
-            SELECT levering, opgehaald_op FROM verdienkracht WHERE aandeel = %s AND code = %s
+            SELECT levering, opgehaald_op FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
         """, self.sleutel).fetchone()
 
     def bewaar_reeks(self, reeks):

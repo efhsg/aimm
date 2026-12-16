@@ -136,6 +136,19 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
+def verwerk(opslag: Jaarcijfers):
+    """Van bewaarde levering naar bewaarde uitkomst."""
+    levering = opslag.levering()
+    try:
+        reeks = jaarcijfers.normaliseer(levering["levering"], levering["opgehaald_op"].date())
+    except jaarcijfers.GeenBoekjaar as fout:
+        raise HTTPException(502, str(fout)) from None
+    except ValueError:
+        raise HTTPException(502, "Ongeldige levering.") from None
+    opslag.bewaar_reeks(reeks)
+    opslag.bewaar_analyse(verdienkracht.analyseer(opslag.reeks()))
+
+
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
 def open_verdienkracht(id: int, code: str, ververs: bool = False):
     def controleer_notering(db):
@@ -145,8 +158,11 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
 
     with verbinding() as db:
         controleer_notering(db)
-        if not ververs and (bewaard := Jaarcijfers(db, id, code).uitkomst()):
-            return bewaard
+        opslag = Jaarcijfers(db, id, code)
+        if not ververs and (bewaard := opslag.uitkomst()):
+            if bewaard["analyse"] is None:
+                verwerk(opslag)
+            return opslag.uitkomst()
 
     antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
     if antwoord.inhoud is None:
@@ -156,13 +172,5 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
         if opslag.bewaar_levering(antwoord, ververs):
-            levering = opslag.levering()
-            try:
-                reeks = jaarcijfers.normaliseer(levering["levering"], levering["opgehaald_op"].date())
-            except jaarcijfers.GeenBoekjaar as fout:
-                raise HTTPException(502, str(fout)) from None
-            except ValueError:
-                raise HTTPException(502, "Ongeldige levering.") from None
-            opslag.bewaar_reeks(reeks)
-            opslag.bewaar_analyse(verdienkracht.analyseer(opslag.reeks()))
+            verwerk(opslag)
         return opslag.uitkomst()

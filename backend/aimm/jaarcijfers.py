@@ -56,6 +56,8 @@ def normaliseer(inhoud: bytes, peildatum: date) -> dict:
             "jaar": jaar, "datum": datum, "valuta": _tekst(regel.get("currency_symbol")),
             "omzet": _bedrag(regel.get("totalRevenue")),
             "resultaat": _bedrag(regel.get("operatingIncome")),
+            "kostprijs": _bedrag(regel.get("costOfRevenue")),
+            "brutowinst": _bedrag(regel.get("grossProfit")),
         }
 
     if not any("datum" in rij for rij in jaren.values()):
