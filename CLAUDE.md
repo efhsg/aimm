@@ -77,7 +77,8 @@ Git, logs en testbestanden. Alleen de toegangssleutel van de eigen omgeving hoor
 In een Loop voert PromptManager de standaardcontroles en de acceptatieproef uit.
 De bouwer verzamelt alleen aanvullend bewijs dat nodig is om de oplossing te vertrouwen.
 Buiten een Loop controleer je code met `sh scripts/check.sh`.
-Voor een [browserproef](README.md#browserproef-in-de-worktree) gebruik je de eigen acceptatieomgeving.
+Gebruik voor [Docker en PostgreSQL](README.md#testen-in-de-worktree) en de
+[browserproef](README.md#browserproef-in-de-worktree) de eigen worktree.
 
 Meld wat je hebt waargenomen en wat onbewezen blijft.
 Controleer de Git-toestand vóór je een commit of push meldt. Meld een deployment apart.

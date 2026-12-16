@@ -43,11 +43,19 @@ Controleer de backend en de TypeScript-types met `sh scripts/check.sh` in een om
 De PromptManager-runner voert geen programma’s uit vanuit `/tmp`. Maak tijdelijke builds en virtuele omgevingen
 in de worktree of onder `$HOME`.
 
-Gebruik voor SQL de draaiende databasecontainer van je eigen omgeving. De host heeft geen `psql` nodig.
-Kies de Docker-engine zoals bij [Starten](#starten) en voer in de projectmap dit commando uit.
+## Testen in de worktree
+
+De Loop-runner heeft de juiste Docker-engine al. Op de host kies je die zoals bij
+[Starten](#starten). Gebruik vanaf de worktree-root `sh scripts/compose.sh` zodat de
+projectnaam van de runner de eigen omgeving niet overschrijft. Docker ziet de paden
+van de runner niet. Gebruik het Compose-netwerk en geef scripts via stdin door.
+
+In een door PromptManager ingerichte worktree draait `sh scripts/check.sh` de backendtests
+in de API-container met de eigen PostgreSQL-service `db`. Voor een aanvullende SQL-proef
+op de draaiende database volstaat bijvoorbeeld
 
 ```bash
-docker compose exec db psql -U aimm -d aimm
+sh scripts/compose.sh exec -T db psql -U aimm -d aimm -c 'SELECT current_database()'
 ```
 
 ## Toegang
@@ -75,12 +83,17 @@ De sleutel vervangen en de API opnieuw starten maakt bestaande sessies ongeldig.
 PromptManager geeft elke worktree een eigen adres, database en sleutel. Maak voor de proef alleen de
 testgegevens aan die je nodig hebt, via AIMM zelf. Voeg bijvoorbeeld een aandeel toe via **Zoeken**.
 
-Gebruik bij een draaiende acceptatieomgeving de Playwright-service op het eigen Compose-netwerk.
-Voer vanaf de worktree-root uit op de Docker-engine van die omgeving.
+Bij een draaiende acceptatieomgeving opent [metBrowser](frontend/browser.mjs) de eigen
+webpagina via Playwright, ontgrendelt die en sluit de browser na de proef.
 
 ```bash
-docker compose --profile tools run --build --rm --no-deps -T e2e node --input-type=module - < scripts/toegang.mjs
+sh scripts/compose.sh run --build --rm --no-deps -T e2e <<'JS'
+import { metBrowser } from "./browser.mjs";
+await metBrowser(async page => {
+  console.log(await page.getByRole("heading", { level: 1 }).innerText());
+});
+JS
 ```
 
-[De proef](scripts/toegang.mjs) opent het lokale adres via de service `web`. Ze controleert
-ontgrendelen, herladen en vergrendelen zonder een sleutel in de uitvoer te tonen.
+Voor de bestaande [toegangsproef](scripts/toegang.mjs) met vergrendelen en herladen
+gebruik je hetzelfde commando met `< scripts/toegang.mjs` in plaats van het JS-blok.

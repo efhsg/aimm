@@ -5,9 +5,6 @@
 set -eu
 branch=${1:?Gebruik: sh scripts/release.sh <branch>}
 cd "$(dirname "$0")/.."
-# Alleen de .env van deze map telt; PromptManager heeft zelf ook een Compose-naam.
-unset AIMM_API_KEY AIMM_HOSTNAME AIMM_PRIVATE_ORIGIN AIMM_LOCAL_TRUST AIMM_SESSION_DAYS
-unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES AIMM_WEB_PORT DB_WACHTWOORD CODEX_VOLUME CODEX_EXTERN
 
 weiger() { echo "Geweigerd: $*" >&2; exit 2; }
 [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] ||
@@ -17,7 +14,7 @@ doel=$(git rev-parse --verify -q "refs/heads/$branch^{commit}") || weiger "branc
 git fetch -q origin main || weiger "GitHub is niet bereikbaar"
 git merge-base --is-ancestor origin/main HEAD || weiger "main loopt achter op GitHub"
 sh scripts/setup-env.sh
-docker compose exec -T db true </dev/null || weiger "de database van AIMM draait niet op deze Docker-engine"
+sh scripts/compose.sh exec -T db true </dev/null || weiger "de database van AIMM draait niet op deze Docker-engine"
 
 voor=$(git rev-parse HEAD)
 if ! git merge-base --is-ancestor "$doel" HEAD; then
@@ -58,7 +55,7 @@ log=artifacts/deploy-$tijd.log
 backup=artifacts/backup-$tijd.dump
 meld() { echo "$(date -u +%FT%TZ) $*" | tee -a "$log"; }
 meld "Log: $log"
-docker compose exec -T db pg_dump -U aimm -Fc aimm </dev/null >"$backup" || { meld "DEPLOY MISLUKT: geen back-up"; exit 1; }
+sh scripts/compose.sh exec -T db pg_dump -U aimm -Fc aimm </dev/null >"$backup" || { meld "DEPLOY MISLUKT: geen back-up"; exit 1; }
 meld "Back-up: $backup"
-docker compose --env-file "$PWD/.env" -f "$map/compose.yaml" up -d --build --wait >>"$log" 2>&1 || { meld "DEPLOY MISLUKT: AIMM start niet; zie $log"; exit 1; }
+sh scripts/compose.sh --env-file "$PWD/.env" -f "$map/compose.yaml" up -d --build --wait >>"$log" 2>&1 || { meld "DEPLOY MISLUKT: AIMM start niet; zie $log"; exit 1; }
 meld "DEPLOY GESLAAGD: aimm op $(git rev-parse --short "$versie"); back-up: $backup"
