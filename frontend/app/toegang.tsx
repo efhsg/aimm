@@ -34,7 +34,12 @@ export function Toegang({ children }: { children: ReactNode }) {
         body: JSON.stringify({ key }),
       });
       if (antwoord.ok) return zetStand("open");
-      meld(antwoord.status === 401 ? "Onjuiste sleutel." : "Ontgrendelen niet toegestaan.");
+      if (antwoord.status === 401) meld("Onjuiste sleutel.");
+      else if (antwoord.status === 403) meld(
+        `AIMM staat het adres ${window.location.origin} niet toe. Je sleutel is niet gecontroleerd. ` +
+        "Open AIMM op het ingestelde adres, standaard http://127.0.0.1:8504.",
+      );
+      else meld(`De server gaf een fout (${antwoord.status}).`);
     } catch {
       meld("Server niet bereikbaar.");
     }
