@@ -74,7 +74,9 @@ Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
 
 Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
 Git, logs en testbestanden. Alleen de toegangssleutel van de eigen omgeving hoort in het ontgrendelscherm.
-Gebruik voor code `sh scripts/check.sh`.
+In een Loop voert PromptManager de standaardcontroles en de acceptatieproef uit.
+De bouwer verzamelt alleen aanvullend bewijs dat nodig is om de oplossing te vertrouwen.
+Buiten een Loop controleer je code met `sh scripts/check.sh`.
 Voor een [browserproef](README.md#browserproef-in-de-worktree) gebruik je de eigen acceptatieomgeving.
 
 Meld wat je hebt waargenomen en wat onbewezen blijft.
