@@ -19,8 +19,11 @@ class Eodhd:
     def koersen(self, code: str, vanaf: date) -> Antwoord:
         return self._haal(f"eod/{quote(code, safe='')}", {"from": vanaf.isoformat()})
 
-    def zoek(self, tekst: str) -> Antwoord:
-        return self._haal(f"search/{quote(tekst, safe='')}", {"type": "stock", "limit": "50"})
+    def zoek(self, tekst: str, beurs: str | None = None) -> Antwoord:
+        vraag = {"type": "stock", "limit": "50"}
+        if beurs:
+            vraag["exchange"] = beurs
+        return self._haal(f"search/{quote(tekst, safe='')}", vraag)
 
     def _haal(self, pad: str, vraag: dict[str, str] | None = None) -> Antwoord:
         query = urlencode({**(vraag or {}), "fmt": "json", "api_token": self._sleutel})

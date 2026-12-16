@@ -39,14 +39,29 @@
   background: var(--backdrop);
 }
 
+.zoekvak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+
+.zoekterm {
+  flex: 2 1 12rem;
+}
+
+.beurs {
+  flex: 1 1 10rem;
+}
+
 .venster form label {
   display: block;
   margin-bottom: var(--s2);
 }
 
-.venster form input {
-  flex: 1;
-  min-width: 0;
+.venster form :is(input, select) {
+  width: 100%;
+  min-height: 44px;
   padding: var(--s2);
   background: var(--surface);
   color: var(--text);
