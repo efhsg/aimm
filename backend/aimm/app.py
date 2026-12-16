@@ -12,7 +12,8 @@ from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen
+from .opslag import Aandelen, Jaarcijfers
+from . import jaarcijfers, verdienkracht
 from .toegang import beveilig
 
 
@@ -133,3 +134,35 @@ def verwijderen(id: int) -> None:
     with verbinding() as db:
         if not Aandelen(db).verwijder(id):
             raise HTTPException(404, "Aandeel niet gevonden.")
+
+
+@app.post("/api/v1/aandelen/{id}/verdienkracht")
+def open_verdienkracht(id: int, code: str, ververs: bool = False):
+    def controleer_notering(db):
+        aandeel = Aandelen(db).lees(id)
+        if not aandeel or aandeel["code"] != code:
+            raise HTTPException(409, "De notering is gewijzigd of verwijderd.")
+
+    with verbinding() as db:
+        controleer_notering(db)
+        if not ververs and (bewaard := Jaarcijfers(db, id, code).uitkomst()):
+            return bewaard
+
+    antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
+    if antwoord.inhoud is None:
+        raise HTTPException(502, "EODHD kon geen jaarcijfers leveren.")
+
+    with verbinding() as db:
+        controleer_notering(db)
+        opslag = Jaarcijfers(db, id, code)
+        if opslag.bewaar_levering(antwoord, ververs):
+            levering = opslag.levering()
+            try:
+                reeks = jaarcijfers.normaliseer(levering["levering"], levering["opgehaald_op"].date())
+            except jaarcijfers.GeenBoekjaar as fout:
+                raise HTTPException(502, str(fout)) from None
+            except ValueError:
+                raise HTTPException(502, "Ongeldige levering.") from None
+            opslag.bewaar_reeks(reeks)
+            opslag.bewaar_analyse(verdienkracht.analyseer(opslag.reeks()))
+        return opslag.uitkomst()
