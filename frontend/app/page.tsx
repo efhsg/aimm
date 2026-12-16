@@ -7,6 +7,7 @@ import { haal } from "./toegang";
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
 type Aandeel = Notering & { id: number; beursnaam: string | null };
 type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
+type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[] };
 type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
 
@@ -115,13 +116,17 @@ function Venster({ actie, sluit, klaar }: {
   const [zoeken, zetZoeken] = useState(false);
   const [bezig, zetBezig] = useState(false);
   const [melding, meld] = useState("");
+  const [beurzen, zetBeurzen] = useState<Beurskeuze[]>([]);
+  const [beursfout, zetBeursfout] = useState(false);
+  const [filter, zetFilter] = useState<Beurskeuze>();
 
-  async function zoek(tekst: string, signal?: AbortSignal) {
+  async function zoek(tekst: string, signal?: AbortSignal, beurs?: Beurskeuze) {
     zetZoeken(true);
     meld("");
     kies(undefined);
     toon([]);
-    const query = new URLSearchParams(huidig ? { id: String(huidig.id) } : { tekst });
+    zetFilter(beurs);
+    const query = new URLSearchParams(huidig ? { id: String(huidig.id) } : { tekst, ...(beurs && { beurs: beurs.code }) });
     try {
       const resultaat: Groep[] = await vraag(`${pad}/zoeken?${query}`, { signal });
       if (signal?.aborted) return;
@@ -129,7 +134,8 @@ function Venster({ actie, sluit, klaar }: {
       if (huidig && !resultaat.some(g => g.opties.some(o => o.bewijs))) {
         meld("Geen andere notering beschikbaar voor dit aandeel.");
       } else if (!resultaat.length) {
-        meld("Geen aandelen gevonden. Probeer een andere naam, ticker of ISIN.");
+        meld(beurs ? `Geen aandelen gevonden. Gekozen beurs: ${beurs.naam}. Kies Alle beurzen of probeer een andere zoekterm.`
+          : "Geen aandelen gevonden. Probeer een andere naam, ticker of ISIN.");
       }
     } catch {
       if (!signal?.aborted) meld("Zoeken lukt nu niet. Probeer het later opnieuw.");
@@ -143,6 +149,10 @@ function Venster({ actie, sluit, klaar }: {
     venster.showModal();
     const controller = new AbortController();
     if (actie.soort === "wijzigen") zoek(actie.aandeel.isin, controller.signal);
+    if (actie.soort === "toevoegen") {
+      vraag("/api/v1/beurzen", { signal: controller.signal }).then(zetBeurzen)
+        .catch(() => { if (!controller.signal.aborted) zetBeursfout(true); });
+    }
     return () => {
       controller.abort();
       venster.close();
@@ -181,18 +191,31 @@ function Venster({ actie, sluit, klaar }: {
       {huidig ? <>
         {!verwijderen && <strong>{huidig.naam} · {huidig.isin}</strong>}
         <p>Huidig · {huidig.ticker} · <Beurs naam={huidig.beursnaam} code={huidig.beurs}/> · {huidig.valuta}</p>
-      </> : <form onSubmit={(event) => {
+      </> : <form className={styles.zoekvak} onSubmit={(event) => {
         event.preventDefault();
-        const tekst = String(new FormData(event.currentTarget).get("tekst")).trim();
-        if (tekst && !zoeken && !bezig) zoek(tekst);
+        const invoer = new FormData(event.currentTarget);
+        const tekst = String(invoer.get("tekst")).trim();
+        const beurs = beurzen.find(b => b.code === invoer.get("beurs"));
+        if (tekst && !zoeken && !bezig) zoek(tekst, undefined, beurs);
       }}>
-        <label htmlFor="tekst">Naam, ticker of ISIN</label>
-        <div className={styles.acties}>
+        <div className={styles.zoekterm}>
+          <label htmlFor="tekst">Naam, ticker of ISIN</label>
           <input id="tekst" name="tekst" required disabled={bezig}/>
-          <button disabled={zoeken || bezig}>Zoeken</button>
         </div>
+        <div className={styles.beurs}>
+          <label htmlFor="beurs">Beurs</label>
+          <select id="beurs" name="beurs" disabled={bezig}>
+            <option value="">Alle beurzen</option>
+            {beurzen.map(b => <option key={b.code} value={b.code}>{b.naam}</option>)}
+          </select>
+        </div>
+        <button disabled={zoeken || bezig}>Zoeken</button>
       </form>}
+      {beursfout && <p role="status">De beurzenlijst laden lukt nu niet. Je zoekt op alle beurzen.</p>}
       {zoeken && <p role="status">Zoeken…</p>}
+      {filter && !!groepen.length &&
+        <p className="status-line">Gekozen beurs: {filter.naam}.
+          {!groepen.every(g => g.opties.some(o => o.primair)) && " De primaire notering kan op een andere beurs staan."}</p>}
       {groepen.some(g => g.opties.some(o => o.primair)) &&
         <p className="status-line">EODHD bepaalt wat primair is. Dat is niet altijd de grootste beurs; bekijk ook de andere noteringen.</p>}
       <div className={styles.resultaten}>
