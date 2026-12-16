@@ -29,12 +29,13 @@ cijfers met hun oorspronkelijke ophaaldatum staan als die er zijn.
 
 ## Wat meekomt
 
-De Docker-opzet, het ophalen bij EODHD en de huisstijl, elk alleen voor zover deze pagina ze gebruikt. AIMM is alleen
-bereikbaar op deze computer en, zonder inloggen, in Erwins eigen Tailscale-netwerk.
+Gebruik de bestaande koppeling, huisstijl en toegangsbeveiliging. Op de eigen computer kan Erwin de pagina
+rechtstreeks openen met lokaal vertrouwen. Op een ander apparaat in zijn Tailscale-netwerk ontgrendelt hij
+AIMM via HTTPS met de installatiesleutel.
 
 ## Wat nog niet
 
-Een ander aandeel kiezen, andere bronnen, andere cijfers, kwartalen, inloggen, een oordeel en AI.
+Een ander aandeel kiezen, andere bronnen, andere cijfers, kwartalen, gebruikersaccounts, een oordeel en AI.
 
 ## Rekenproef
 
