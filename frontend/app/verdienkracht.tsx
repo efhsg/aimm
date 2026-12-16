@@ -25,7 +25,7 @@ type Jaar = {
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
-type Uitkomst = { opgehaald_op: string; analyse: { model?: string; reden: string | null; jaren: Jaar[] } };
+type Uitkomst = { bron: string; opgehaald_op: string; analyse: { model?: string; reden: string | null; jaren: Jaar[] } };
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
@@ -74,7 +74,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         ? <div className="card-b">{uitkomst.analyse.reden}</div>
         : <Rapport bank={bank} jaren={uitkomst.analyse.jaren}/>)}
       <div className={`card-note ${styles.bron}`}>
-        {uitkomst && <div>{bank && !uitkomst.analyse.reden ? "SEC · 10-K · US GAAP" : "EODHD"} · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
+        {uitkomst && <div>{uitkomst.bron}{bank && !uitkomst.analyse.reden && " · 10-K · US GAAP"} · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
           {new Date(uitkomst.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
         </time>{!bank && <><br/>Niet getoetst aan het jaarverslag.
           {nieuwste && <><br/><strong>Let op:</strong> EODHD kan jaren verschillend bepalen en eenmalige posten tellen mee.

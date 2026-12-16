@@ -81,7 +81,10 @@ class Jaarcijfers:
 
     def uitkomst(self):
         return self.db.execute("""
-            SELECT code, COALESCE(sec_op, opgehaald_op) AS opgehaald_op, uitkomst AS "analyse" FROM verdienkracht
+            SELECT code, COALESCE(sec_op, opgehaald_op) AS opgehaald_op,
+                   CASE WHEN sec_op IS NULL THEN 'EODHD' ELSE 'SEC' END AS bron,
+                   uitkomst AS "analyse"
+            FROM verdienkracht
             WHERE aandeel = %s AND code = %s
         """, self.sleutel).fetchone()
 

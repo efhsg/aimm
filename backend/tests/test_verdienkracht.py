@@ -61,3 +61,13 @@ def test_kostenratio_met_herziening():
     jaren = analyseer(reeks)["jaren"]
     assert [f'{Decimal(r["ratio"]):.2f}' for r in jaren] == ["67.03", "64.71", "64.07", "63.12", "61.65"]
     assert "2022–2023" in jaren[2]["waarschuwing"]
+
+    # De nieuwe 10-K rapporteert 2024, maar zonder de drie gevraagde posten.
+    sec = json.loads(bank_of_america())
+    feiten = sec["facts"]["us-gaap"]
+    for feit in feiten.values():
+        vergelijkingsjaar = feit["units"]["USD"].pop(3)
+    feiten["ProfitLoss"] = {"units": {"USD": [{**vergelijkingsjaar, "val": 1}]}}
+    reeks = normaliseer(bron, date(2026, 12, 16), json.dumps(sec).encode())
+    jaar = analyseer(reeks)["jaren"][3]
+    assert jaar["jaar"] == 2024 and jaar["accn"] == "2025" and "ratio" not in jaar

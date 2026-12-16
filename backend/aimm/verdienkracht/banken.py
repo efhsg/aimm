@@ -4,14 +4,14 @@ from decimal import Decimal
 
 
 def _kostenratio(rij):
-    if rij.get("reden"):
-        return rij
     uitkomst = dict(rij)
     ontbreekt = [naam for veld, naam in (("rente", "netto rentebaten"), ("overig", "overige baten"),
                                          ("kosten", "bedrijfskosten")) if rij[veld] is None]
     if rij["rente"] is not None and rij["overig"] is not None:
         inkomsten = Decimal(rij["rente"]) + Decimal(rij["overig"])
         uitkomst["inkomsten"] = str(inkomsten)
+    if rij.get("reden"):
+        return uitkomst
     if ontbreekt:
         uitkomst["reden"] = "Ontbrekend of tegenstrijdig: " + ", ".join(ontbreekt)
     elif inkomsten <= 0:

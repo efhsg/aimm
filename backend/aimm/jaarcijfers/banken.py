@@ -31,35 +31,54 @@ def _jaar(regel, peildatum):
             return einde.year
 
 
+def _jaarbedragen(opties):
+    # Alleen gevraagde posten bepalen welke periode en valuta bij elkaar horen.
+    aantal = max(map(len, opties.values()))
+    passend = [sleutel for sleutel, posten in opties.items() if len(posten) == aantal]
+    rij = dict.fromkeys(_POSTEN.values())
+    if len(passend) != 1:
+        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
+
+    sleutel, = passend
+    start, einde, valuta = sleutel
+    rij.update(start=start, datum=einde, valuta=valuta)
+    posten = opties[sleutel]
+    for naam, waarden in posten.items():
+        if len(waarden) == 1 and None not in waarden:
+            rij[naam] = str(next(iter(waarden)))
+
+    afwijkend = [k for k, andere in opties.items() if andere.keys() - posten.keys()]
+    if afwijkend:
+        verschillen = []
+        if any(k[:2] != sleutel[:2] for k in afwijkend):
+            verschillen.append("periode")
+        if any(k[2] != valuta for k in afwijkend):
+            verschillen.append("valuta")
+        rij["reden"] = "Afwijkende " + " en ".join(verschillen) + " bij de ontbrekende post"
+    return rij
+
+
 def _jaren(feiten, peildatum):
-    publicaties = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
-    # Nettowinst markeert ook een jaar waarin alle drie posten ontbreken.
-    for tag in (*_POSTEN, "NetIncomeLoss"):
-        for valuta, regels in feiten.get(tag, {}).get("units", {}).items():
-            if not re.fullmatch("[A-Z]{3}", valuta):
-                continue
+    publicaties = defaultdict(dict)
+    # Elke US GAAP-jaarregel kan aantonen dat een 10-K het boekjaar rapporteert.
+    for tag, feit in feiten.items():
+        for eenheid, regels in feit.get("units", {}).items():
+            valuta = eenheid if re.fullmatch("[A-Z]{3}", eenheid) else None
             for regel in regels:
                 if jaar := _jaar(regel, peildatum):
-                    sleutel = (regel["filed"], regel["accn"], regel["start"], regel["end"], valuta)
-                    posten = publicaties[jaar][sleutel]
-                    if tag in _POSTEN:
+                    publicatie = (regel["filed"], regel["accn"])
+                    opties = publicaties[jaar].setdefault(publicatie, {})
+                    sleutel = (regel["start"], regel["end"], valuta)
+                    posten = opties.setdefault(sleutel, defaultdict(set))
+                    if tag in _POSTEN and valuta:
                         waarde = regel.get("val")
                         posten[_POSTEN[tag]].add(waarde if type(waarde) in (int, Decimal) else None)
 
     jaren = []
     for jaar, kandidaten in sorted(publicaties.items()):
-        laatste = max(k[:2] for k in kandidaten)
-        opties = [k for k in kandidaten if k[:2] == laatste]
-        rij = {"jaar": jaar, "publicatie": laatste[0], "accn": laatste[1]}
-        if len(opties) != 1:
-            rij["reden"] = "Periode of valuta is niet eenduidig"
-        else:
-            sleutel, = opties
-            rij.update(start=sleutel[2], datum=sleutel[3], valuta=sleutel[4])
-            for naam in _POSTEN.values():
-                waarden = kandidaten[sleutel][naam]
-                rij[naam] = str(next(iter(waarden))) if len(waarden) == 1 and None not in waarden else None
-        jaren.append(rij)
+        laatste = max(kandidaten)
+        bedragen = _jaarbedragen(kandidaten[laatste])
+        jaren.append({"jaar": jaar, "publicatie": laatste[0], "accn": laatste[1], **bedragen})
     return jaren
 
 
