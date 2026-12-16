@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Melding } from "./melding";
 
 const VERLOPEN = "aimm-sessie-verlopen";
 
@@ -11,11 +13,12 @@ export async function haal(url: string, init?: RequestInit) {
   return antwoord;
 }
 
-type Stand = "laden" | "lokaal" | "open" | "slot" | "bezig" | "fout";
+type Stand = "laden" | "lokaal" | "open" | "slot" | "bezig" | "fout" | "slotfout";
 
 export function Toegang({ children }: { children: ReactNode }) {
   const [stand, zetStand] = useState<Stand>("laden");
-  const [melding, meld] = useState("");
+  const [verlopen, zetVerlopen] = useState(false);
+  const [fout, zetFout] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,12 +33,13 @@ export function Toegang({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    function verlopen() {
-      meld("Je sessie is verlopen. Ontgrendel AIMM opnieuw.");
+    function naVerlopen() {
+      zetVerlopen(true);
+      zetFout("");
       zetStand("slot");
     }
-    window.addEventListener(VERLOPEN, verlopen);
-    return () => window.removeEventListener(VERLOPEN, verlopen);
+    window.addEventListener(VERLOPEN, naVerlopen);
+    return () => window.removeEventListener(VERLOPEN, naVerlopen);
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -44,7 +48,8 @@ export function Toegang({ children }: { children: ReactNode }) {
     const key = new FormData(form).get("key");
     form.reset();
     zetStand("bezig");
-    meld("");
+    zetVerlopen(false);
+    zetFout("");
     let reden = "Server niet bereikbaar.";
     try {
       const antwoord = await fetch("/api/v1/auth/unlock", {
@@ -60,7 +65,7 @@ export function Toegang({ children }: { children: ReactNode }) {
     } catch {
       // `reden` beschrijft de fout al.
     }
-    meld(`Ontgrendelen mislukt: ${reden}`);
+    zetFout(reden);
     zetStand("slot");
   }
 
@@ -68,18 +73,25 @@ export function Toegang({ children }: { children: ReactNode }) {
     zetStand("laden");
     try {
       const antwoord = await fetch("/api/v1/auth/lock", { method: "POST" });
-      zetStand(antwoord.ok || antwoord.status === 401 ? "slot" : "fout");
+      zetStand(antwoord.ok || antwoord.status === 401 ? "slot" : "slotfout");
     } catch {
-      zetStand("fout");
+      zetStand("slotfout");
     }
   }
 
-  if (stand === "laden") return <p role="status">Toegang controleren…</p>;
-  if (stand === "fout") return <p role="alert">Toegang niet bevestigd. Laad de pagina opnieuw.</p>;
+  if (stand === "laden") return <p role="status" className="muted">Toegang controleren…</p>;
+  if (stand === "fout") return (
+    <Melding soort="fout" kop="Toegang controleren mislukt."
+      knop={<button onClick={() => window.location.reload()}>Opnieuw proberen</button>}/>
+  );
+  if (stand === "slotfout") return (
+    <Melding soort="fout" kop="Vergrendelen mislukt."
+      knop={<button onClick={vergrendel}>Opnieuw proberen</button>}>AIMM kan nog open zijn.</Melding>
+  );
   if (stand === "lokaal") return children;
   if (stand === "open") return (
     <>
-      <button onClick={vergrendel}>Vergrendelen</button>
+      {createPortal(<button onClick={vergrendel}>Vergrendelen</button>, document.getElementById("kop-actie")!)}
       {children}
     </>
   );
@@ -91,8 +103,9 @@ export function Toegang({ children }: { children: ReactNode }) {
         <p className="muted">
           De sleutel staat als <code>AIMM_API_KEY</code> in de <code>.env</code> van deze installatie.
         </p>
-        {stand === "bezig" && <p role="status">Ontgrendelen…</p>}
-        {melding && <p role="alert">{melding}</p>}
+        {stand === "bezig" && <p role="status" className="muted">Ontgrendelen…</p>}
+        {verlopen && <Melding soort="info" kop="Je sessie is verlopen.">Ontgrendel AIMM opnieuw.</Melding>}
+        {fout && <Melding soort="fout" kop="Ontgrendelen mislukt.">{fout}</Melding>}
         <form method="post" onSubmit={submit} className="unlock-form">
           <label htmlFor="api-key" className="field-label">API-sleutel</label>
           <input id="api-key" name="key" type="password" autoComplete="off" required />

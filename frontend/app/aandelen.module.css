@@ -39,6 +39,11 @@
   background: var(--backdrop);
 }
 
+/* De ruimte rond een melding komt van het venster zelf. */
+.venster > :global(.melding) {
+  margin: 0;
+}
+
 /* Afronden staat los van zoeken en kiezen. */
 .venster > .acties {
   margin-top: var(--s3);

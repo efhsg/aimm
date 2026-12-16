@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./aandelen.module.css";
+import { Melding } from "./melding";
 import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
@@ -10,6 +11,8 @@ type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | nu
 type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[] };
 type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
+
+type Uitkomst = { soort: "fout" | "info"; kop: string; tekst?: string };
 
 const pad = "/api/v1/aandelen";
 const landen = new Intl.DisplayNames("nl", { type: "region", fallback: "none" });
@@ -33,20 +36,26 @@ async function vraag(url: string, init?: RequestInit) {
 
 export default function Start() {
   const [lijst, zetLijst] = useState<Aandeel[]>();
-  const [status, meld] = useState("Aandelen laden…");
+  const [poging, zetPoging] = useState(0);
+  const [laden, zetLaden] = useState(true);
+  const [laadfout, zetLaadfout] = useState(false);
+  const [bestaand, zetBestaand] = useState<Aandeel>();
   const [actie, kies] = useState<Actie>();
   const toevoegen = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    zetLaden(true);
     vraag(pad, { signal: controller.signal }).then((rijen) => {
       zetLijst(rijen);
-      meld("");
+      zetLaadfout(false);
     }).catch(() => {
-      if (!controller.signal.aborted) meld("Laden mislukt. Laad de pagina opnieuw.");
+      if (!controller.signal.aborted) zetLaadfout(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) zetLaden(false);
     });
     return () => controller.abort();
-  }, []);
+  }, [poging]);
 
   function klaar(aandeel: Aandeel, nieuw?: boolean) {
     if (!lijst) return;
@@ -60,7 +69,7 @@ export default function Start() {
     } else {
       zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
     }
-    meld(nieuw === false ? `${aandeel.naam} staat al in Mijn aandelen (${aandeel.ticker} · ${aandeel.beursnaam ?? aandeel.beurs} · ${aandeel.valuta}).` : "");
+    zetBestaand(nieuw === false ? aandeel : undefined);
     kies(undefined);
   }
 
@@ -72,7 +81,12 @@ export default function Start() {
           + Aandeel toevoegen
         </button>
       </div>
-      {status && <p role="status">{status}</p>}
+      {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
+      {laadfout && <Melding soort="fout" kop="Laden mislukt."
+        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}
+      {bestaand && <Melding soort="info" kop={`${bestaand.naam} staat al in Mijn aandelen.`}>
+        Notering: {bestaand.ticker} · {bestaand.beursnaam ?? bestaand.beurs} · {bestaand.valuta}.
+      </Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <div className={`card ${styles.kaart}`}>
         <table className={`table ${styles.lijst}`}>
@@ -115,7 +129,7 @@ function Venster({ actie, sluit, klaar }: {
   const [keuze, kies] = useState<Optie>();
   const [zoeken, zetZoeken] = useState(false);
   const [bezig, zetBezig] = useState(false);
-  const [melding, meld] = useState("");
+  const [uitkomst, meld] = useState<Uitkomst>();
   const [beurzen, zetBeurzen] = useState<Beurskeuze[]>([]);
   const [beursfout, zetBeursfout] = useState(false);
   const [filter, zetFilter] = useState<Beurskeuze>();
@@ -125,7 +139,7 @@ function Venster({ actie, sluit, klaar }: {
 
   async function zoek(tekst: string, signal?: AbortSignal, beurs?: Beurskeuze) {
     zetZoeken(true);
-    meld("");
+    meld(undefined);
     kies(undefined);
     toon([]);
     zetFilter(beurs);
@@ -137,13 +151,14 @@ function Venster({ actie, sluit, klaar }: {
       const keuzes = resultaat.flatMap(g => g.opties.filter(o => o.bewijs));
       if (keuzes.length === 1) kies(keuzes[0]);
       if (huidig && !keuzes.length) {
-        meld("Geen andere notering beschikbaar voor dit aandeel.");
+        meld({ soort: "info", kop: "Geen andere notering beschikbaar voor dit aandeel." });
       } else if (!resultaat.length) {
-        meld(beurs ? `Geen aandelen gevonden. Gekozen beurs: ${beurs.naam}. Kies Alle beurzen of probeer een andere zoekterm.`
-          : "Geen aandelen gevonden. Probeer een andere naam, ticker of ISIN.");
+        meld({ soort: "info", kop: "Geen aandelen gevonden.", tekst: beurs
+          ? `Gekozen beurs: ${beurs.naam}. Kies Alle beurzen of probeer een andere zoekterm.`
+          : "Probeer een andere zoekterm." });
       }
     } catch {
-      if (!signal?.aborted) meld("Zoeken lukt nu niet. Probeer het later opnieuw.");
+      if (!signal?.aborted) meld({ soort: "fout", kop: "Zoeken mislukt.", tekst: "Probeer het later opnieuw." });
     } finally {
       if (!signal?.aborted) zetZoeken(false);
     }
@@ -166,7 +181,7 @@ function Venster({ actie, sluit, klaar }: {
 
   async function bevestig() {
     zetBezig(true);
-    meld("");
+    meld(undefined);
     try {
       const url = huidig ? `${pad}/${huidig.id}` : pad;
       if (actie.soort === "verwijderen") {
@@ -183,7 +198,7 @@ function Venster({ actie, sluit, klaar }: {
         klaar(resultaat.aandeel, resultaat.nieuw);
       }
     } catch {
-      meld(verwijderen ? "Verwijderen mislukt. Probeer het opnieuw." : "Opslaan mislukt. Probeer het opnieuw.");
+      meld({ soort: "fout", kop: verwijderen ? "Verwijderen mislukt." : "Opslaan mislukt.", tekst: "Probeer het opnieuw." });
       zetBezig(false);
     }
   }
@@ -216,8 +231,8 @@ function Venster({ actie, sluit, klaar }: {
         </div>
         <button className={kiesbaar ? undefined : "btn-primary"} disabled={zoeken || bezig}>Zoeken</button>
       </form>}
-      {beursfout && <p role="status">De beurzenlijst laden lukt nu niet. Je zoekt op alle beurzen.</p>}
-      {zoeken && <p role="status">Zoeken…</p>}
+      {beursfout && <Melding soort="info" kop="Beurzenlijst niet geladen.">Je zoekt op alle beurzen.</Melding>}
+      {zoeken && <p role="status" className="muted">Zoeken…</p>}
       {filter && !!groepen.length &&
         <p className="status-line">Gekozen beurs: {filter.naam}.
           {!groepen.every(g => g.opties.some(o => o.primair)) && " De primaire notering kan op een andere beurs staan."}</p>}
@@ -228,10 +243,10 @@ function Venster({ actie, sluit, klaar }: {
           <Noteringen key={index} groep={groep} alles={!!huidig} bezig={bezig} keuze={keuze} kies={kies}/>
         ))}
       </div>
-      {melding && <p role="status">{melding}</p>}
+      {uitkomst && <Melding soort={uitkomst.soort} kop={uitkomst.kop}>{uitkomst.tekst}</Melding>}
       <div className={styles.acties}>
         <button disabled={bezig} onClick={() => { dialoog.current?.close(); sluit(); }}>Annuleren</button>
-        {(huidig || kiesbaar) && <button className={verwijderen || keuze ? "btn-primary" : undefined}
+        {(huidig || kiesbaar) && <button className={verwijderen ? "btn-danger" : keuze ? "btn-primary" : undefined}
           disabled={bezig || (!verwijderen && !keuze)} onClick={bevestig}>
           {verwijderen ? "Verwijderen" : huidig ? "Opslaan" : "Toevoegen"}
         </button>}

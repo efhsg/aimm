@@ -31,7 +31,7 @@
   --err-bg: #f5e8e7;
   --info: #1a4a55;
   --info-bg: #e6eef0;
-  --focus: rgba(74, 184, 213, 0.6);
+  --focus: #1a7f9e;
   --shadow: 0 1px 2px rgba(26, 53, 64, 0.05);
   --backdrop: rgba(13, 42, 50, 0.4);
 }
@@ -66,6 +66,7 @@
     --err-bg: #2a1f1e;
     --info: #8fd0e2;
     --info-bg: #1a3540;
+    --focus: #8fd0e2;
   }
 }
 
@@ -247,6 +248,11 @@ legend {
   min-height: 57px;
 }
 
+/* Rechts in de kopbalk: de knop Vergrendelen. */
+.kop-actie {
+  margin-left: auto;
+}
+
 .brand-mark {
   display: flex;
   align-items: center;
@@ -372,8 +378,63 @@ button:disabled {
   background: var(--brand-hover);
 }
 
+/* Bevestigt een handeling die iets weghaalt. */
+.btn-danger,
+.btn-danger:hover {
+  border-color: var(--err);
+  background: var(--err);
+  color: var(--on-brand);
+}
+
+.btn-danger:hover {
+  filter: brightness(0.92);
+}
+
 .btn-secondary {
   background: var(--surface);
+}
+
+/* Meldingen. Een kader betekent altijd een fout. */
+.melding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+}
+
+.melding svg {
+  flex: none;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.melding p {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.melding strong {
+  font-weight: 600;
+}
+
+.melding-fout {
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--err);
+  border-radius: var(--radius);
+  background: var(--err-bg);
+}
+
+.melding-fout svg {
+  stroke: var(--err);
+}
+
+.melding-fout strong {
+  color: var(--err);
 }
 
 /* Tabellen */
