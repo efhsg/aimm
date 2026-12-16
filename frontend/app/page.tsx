@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Verdienkracht } from "./verdienkracht";
 import styles from "./aandelen.module.css";
@@ -43,6 +43,7 @@ export default function Start() {
 
 function Aandelen() {
   const selectie = useSearchParams().get("verdienkracht");
+  const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
   const [poging, zetPoging] = useState(0);
   const [laden, zetLaden] = useState(true);
@@ -78,6 +79,7 @@ function Aandelen() {
       zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
     }
     zetBestaand(nieuw === false ? aandeel : undefined);
+    if (nieuw) router.push(`/?verdienkracht=${aandeel.id}`);
     kies(undefined);
   }
 
