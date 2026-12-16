@@ -2,8 +2,8 @@
 
 ## Scherm
 
-Maak de bedrijfsnaam in [Mijn aandelen](../../../frontend/app/page.tsx) een link.
-Gebruik de bestaande [huisstijl](../../../frontend/app/globals.css).
+Maak de bedrijfsnaam in [Mijn aandelen](../../../../frontend/app/page.tsx) een link.
+Gebruik de bestaande [huisstijl](../../../../frontend/app/globals.css).
 Voorbeeld met fictieve cijfers in de rapportagevaluta van het bedrijf.
 
 ```text
@@ -39,15 +39,15 @@ Op een smal scherm krijgt elk jaar een eigen rij. Toon de reden voor een ontbrek
 marge in de tabel. Verbind geen punten over een gat heen.
 
 Houd bij verversen de huidige cijfers in beeld. Gebruik de bestaande
-[melding](../../../frontend/app/melding.tsx) voor een fout of lege levering.
+[melding](../../../../frontend/app/melding.tsx) voor een fout of lege levering.
 Ook zonder eerdere cijfers kan Erwin opnieuw ophalen.
 
 ## Van bron naar scherm
 
-De applicatie organiseert de [vijf stappen](../../../CLAUDE.md#architectuur).
+De applicatie organiseert de [vijf stappen](../../../../CLAUDE.md#architectuur).
 
 1. **Halen** gebruikt de geregistreerde notering en bewaart de ongewijzigde
-   [EODHD-levering](../../../backend/aimm/koppelingen/eodhd.py) met broncode en ophaaltijd.
+   [EODHD-levering](../../../../backend/aimm/koppelingen/eodhd.py) met broncode en ophaaltijd.
 2. **Normaliseren** bepaalt de toepasbaarheid via `General.GicGroup` (`Banks`, `Insurance`
    of ontbrekend). Lees uit `Financials.Income_Statement.yearly` per jaarregel
    `date`, `currency_symbol`, `totalRevenue` en `operatingIncome`. Het jaar van `date` is het

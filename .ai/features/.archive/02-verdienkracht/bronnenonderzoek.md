@@ -20,14 +20,14 @@ Bewaar daarom de oorspronkelijke precisie en herkomst.
 1. Gebruik de acht noteringen en de boekjaren uit de tabellen. De selectie omvat drie Nederlandse
    en vijf Amerikaanse ondernemingen, met onder meer accijnzen, herzieningen, verliezen en afwijkende boekjaren.
    Het is een gerichte steekproef. Heineken en ASML tellen alleen voor 2024 en 2025 mee.
-2. Haal de jaarcijfers op met de [EODHD-koppeling](../../../backend/aimm/koppelingen/eodhd.py).
+2. Haal de jaarcijfers op met de [EODHD-koppeling](../../../../backend/aimm/koppelingen/eodhd.py).
    Gebruik bij een rechtstreekse aanvraag op `https://eodhd.com/api/fundamentals/{notering}`
    het formaat `json` en filter `Financials::Income_Statement::yearly`.
    Lees uit dezelfde jaarregel `date`, `currency_symbol`, `totalRevenue` en `operatingIncome`.
    Bewaar geen toegangssleutel in het rapport. De volledige leveringen van deze onderzoeksronde
    zijn niet gearchiveerd. De tabellen bewaren de vergeleken waarden.
 3. Zoek voor de Nederlandse ondernemingen de geconsolideerde jaarbedragen in de vermelde publicaties.
-   Gebruik voor Ahold de aangegeven herziene vergelijkingscijfers. Controleer de [definities van AIMM](../../../docs/theorie/doel-en-gegevens.md#de-24-gegevens),
+   Gebruik voor Ahold de aangegeven herziene vergelijkingscijfers. Controleer de [definities van AIMM](../../../../docs/theorie/doel-en-gegevens.md#de-24-gegevens),
    de valuta en de verslagperiode. Vergelijk geen kwartaalbedragen, segmenten of aangepaste winst met het jaarresultaat.
 4. Open voor de Amerikaanse ondernemingen beide SEC-links onder de tabel. De SEC publiceert per
    financieel begrip een reeks via `companyconcept`. Gebruik `OperatingIncomeLoss` voor het bedrijfsresultaat
@@ -70,7 +70,7 @@ of de SEC-indiening onder de betreffende tabel. Het SEC-nummer verwijst naar bei
 | 2024 | 2024-12-31 | 2024-12-29 | 89.357 | 89.356 | 2.784 | 2.784 | 3,1% | 3,1% |
 | 2025 | 2025-12-31 | 2025-12-28 | 92.352 | 92.352 | 3.542 | 3.542 | 3,8% | 3,8% |
 
-De [vaste levering van 14 december](../../../backend/tests/AD.AS-2026-12-14.json) bevat dezelfde bedragen als de onderzochte levering.
+De [vaste levering van 14 december](../../../../backend/tests/AD.AS-2026-12-14.json) bevat dezelfde bedragen als de onderzochte levering.
 Vergelijk de regels *Net sales* en *Operating income* in de geconsolideerde resultatenrekeningen
 van [2022](https://media.aholddelhaize.com/media/jqwgchdo/annual-report-2022.pdf#page=190) voor 2021–2022,
 [2024](https://aholddelhaize.com/digitalannualreport/2024/documents/Annual-report-2024---Ahold-Delhaize---Financial-statements.pdf#page=3) voor 2023
@@ -255,12 +255,12 @@ De 898 uit de review is `ebit`, geen `operatingIncome`.
    De SEC-code CIK klopte voor MO.US, FERG.US en TAP.US. PHIA.AS en ABI.BR gaven hiervoor `NA`.
    Hun Europese ondernemingscodes (LEI) kwamen overeen met de ISIN-registratie bij GLEIF.
    De SEC-controle van deze twee Europese bedrijven gebruikte apart opgezochte codes voor het onderzoek.
-2. SEC. Lees in [companyfacts](../../../backend/aimm/koppelingen/sec.py) per valuta de feiten uit dezelfde
+2. SEC. Lees in [companyfacts](../../../../backend/aimm/koppelingen/sec.py) per valuta de feiten uit dezelfde
    indiening met dezelfde begin- en einddatum. De proef met Ferguson bevestigt dit rechtstreeks.
    De andere Amerikaanse controles gebruikten de gelinkte afzonderlijke begrippen.
    Gebruik voor US GAAP de twee onderzochte omzetbegrippen uit de eerste steekproef en
    `OperatingIncomeLoss`. Tegenstrijdige kandidaten geven geen eenduidige keuze.
-3. Europa. Zoek via de [ESEF-koppeling](../../../backend/aimm/koppelingen/esef.py) op LEI.
+3. Europa. Zoek via de [ESEF-koppeling](../../../../backend/aimm/koppelingen/esef.py) op LEI.
    Controleer bij de geconsolideerde feiten onderneming, periode, eenheid en afwezigheid van segmentuitsplitsingen.
    De velden `ifrs-full:Revenue` of `ifrs-full:RevenueFromContractsWithCustomers` en
    `ifrs-full:ProfitLossFromOperatingActivities` leverden bruikbare voorbeelden.

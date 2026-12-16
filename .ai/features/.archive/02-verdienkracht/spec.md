@@ -12,7 +12,7 @@ In de tabel eronder ziet hij per jaar de omzet, het bedrijfsresultaat en de marg
 Bij een ontbrekend of dubbel jaar, ontbrekende bedragen of rapportagevaluta
 of niet-positieve omzet ziet Erwin de reden en een gat in de lijn.
 Jaarregels zonder geldige einddatum of met een toekomstige einddatum vallen af.
-Voor banken en verzekeraars geldt het [model](../../../docs/theorie/doel-en-gegevens.md)
+Voor banken en verzekeraars geldt het [model](../../../../docs/theorie/doel-en-gegevens.md)
 niet. Als de bedrijfsgroep onbekend is, vermeldt AIMM dat de toepasbaarheid onzeker is.
 In beide gevallen blijft de berekening achterwege.
 
@@ -23,7 +23,7 @@ blijft ook bij een opvallende waarde zichtbaar. Bij de grafiek staat dat AIMM
 vermenging van jaar- en kwartaalbedragen en wisselende omzetdefinities niet
 controleert. Zelfs een volledige reeks kan daardoor de omgekeerde trend tonen.
 Ook eenmalige posten kunnen de vergelijking vertekenen. Dit is een eerste
-verkenning van de [verdienkracht](../../../docs/theorie/kwaliteitskader.md).
+verkenning van de [verdienkracht](../../../../docs/theorie/kwaliteitskader.md).
 Het [bronnenonderzoek](bronnenonderzoek.md) onderbouwt die beperking.
 Deze stap geeft geen kwaliteits- of prijsoordeel.
 
@@ -31,7 +31,7 @@ Deze stap geeft geen kwaliteits- of prijsoordeel.
 
 **Operationele marge = bedrijfsresultaat / omzet × 100%**
 
-Gebruik de ongeronde bedragen uit dezelfde jaarregel. De [historische marge](../../../docs/theorie/rekenkader.md)
+Gebruik de ongeronde bedragen uit dezelfde jaarregel. De [historische marge](../../../../docs/theorie/rekenkader.md)
 ontbreekt bij ontbrekende invoer of niet-positieve omzet. Bij positieve omzet geeft
 een nulresultaat 0,0% en een verlies een negatieve marge.
 
@@ -51,7 +51,7 @@ als uitkomst met reden.
 ## Rekenproef
 
 Eén automatische rekenproef gebruikt de jaarregels uit de
-[vaste bronuitsnede](../../../backend/tests/AD.AS-2026-12-14.json).
+[vaste bronuitsnede](../../../../backend/tests/AD.AS-2026-12-14.json).
 Controleer de bronbedragen en de afgeronde marges over 2021–2025 van **4,4%, 4,3%, 3,2%, 3,1% en 3,8%**.
 Onderscheid in dezelfde proef een nulresultaat van een ontbrekend resultaat.
 

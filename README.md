@@ -33,7 +33,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 ## Ontwikkelen
 
 De eerste stap is [Mijn aandelen](.ai/features/01-mijn-aandelen/spec.md).
-Daarna volgt [Verdienkracht](.ai/features/02-verdienkracht/spec.md).
+Daarna volgt [Verdienkracht](.ai/features/.archive/02-verdienkracht/spec.md).
 Zie [CLAUDE.md](CLAUDE.md) voor de werkwijze.
 
 Zet lokaal `DB_WACHTWOORD` (hex) en `EODHD_API_KEY` in `.env`. Zet voor een nieuwe
