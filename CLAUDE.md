@@ -1,19 +1,65 @@
 # AIMM
 
+AIMM ondersteunt fundamentele analyse van aandelen. Erwin bouwt het met AI-agents.
+
 Begin bij de belegger. Is het een goed aandeel? Hoe is het aandeel geprijsd?
 Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) en het
 [rekenkader](docs/theorie/rekenkader.md) terug naar de analyse, de benodigde
 [gegevens](docs/theorie/doel-en-gegevens.md) en betrouwbare bronnen.
 
 Lever per stap één zichtbaar resultaat dat de belegger kan gebruiken en controleren.
-Erwin bepaalt daarna de volgende stap. KISS, YAGNI, DRY. Wat kan weg?
+Erwin bepaalt daarna de volgende stap.
 
-Gegevens halen → normaliseren → lokaal opslaan → analyseren → rapporteren.
+## Architectuur
 
-Elke stap heeft één vervangbare module met een eigen interface en werkt zelfstandig
-op de bewaarde uitvoer van de vorige stap. Elke inhoudelijke keuze heeft één eigenaar.
-Analyse wacht nooit op een bron. Rapportage toont de opgeslagen uitkomst.
-Houd herkomst en onzekerheid zichtbaar. Ontbrekend is geen nul.
+AIMM heeft vijf onafhankelijke stappen, elk los uitvoerbaar op wat de vorige opsloeg:
+gegevens uit publieke bronnen **halen**, **normaliseren**, lokaal **opslaan**, **analyseren** en
+**rapporteren**.
 
-Alle agents werken aan specificaties op main. Maak alleen voor implementatie een
-eigen worktree en meld vooraf het pad en de branch. Controleer met `sh scripts/check.sh`.
+Elke stap heeft één eigen module met één taak en één publieke API. Afhankelijkheden lopen
+via interfaces. Een module is los vervangbaar. Elke inhoudelijke beslissing heeft één eigenaar.
+Verandert de beslisregel, dan volstaat aanpassing bij die eigenaar en werkt de uitkomst
+door in alle volgende stappen. Een gebruikershandeling mag stappen na elkaar
+starten. Een stap start zelf geen andere stap en wacht er ook niet op.
+
+Dit is de enige bron voor deze architectuur. Zij gaat voor op elke opdracht, ook op
+acceptatiecriteria en bestaande tests. Corrigeer een strijdige opdracht bij de bron.
+Alleen de eigenaar kan uitdrukkelijk een afwijking toestaan.
+
+Een module leest geen tabellen van een andere module. De rekenkern kent geen database,
+webframework of netwerk. Rapportage toont de opgeslagen analyse-uitkomst.
+
+## Principes
+
+**Prime directive.** Erwin kan het kwaliteits- en prijsoordeel vertrouwen en herleiden
+tot de beschikbare bronnen. Opdracht, bouw en review dienen dat doel. Verzamel of
+reconstrueer alleen meer gegevens als dat aantoonbaar verschil maakt voor het oordeel.
+Bij onzekerheid blijft zichtbaar wat ontbreekt en welke conclusies wel standhouden.
+Ontbrekend is geen nul.
+
+**Soepel en licht.** Gebruik je eigen inzicht. Zoek achter een casus de gedeelde oorzaak.
+Kies de kleinste duurzame oplossing die voor EU- en VS-aandelen werkt zonder handwerk
+of stille overschrijving. Bouw alleen wat de huidige beleggersvraag vereist.
+Scherp bij terugkerende fouten eerst het doel aan. Een extra regel is het laatste middel.
+
+**Bewezen methoden.** Bereken op genormaliseerde gegevens met een onderbouwde methode
+en bron. Motiveer een eigen methode. Houd begrip, periode, valuta, herkomst en
+schattingen herkenbaar. Rond alleen af voor weergave.
+
+**KISS, YAGNI, DRY.** Kijken, denken, doen. Wat bestaat al? Wat kan weg?
+
+## Werkwijze voor alle agents
+
+Neem technische keuzes zelf. Leg Erwin alleen beslissingen over scope, risico of
+onomkeerbare gevolgen voor. Laat het resultaat onafhankelijk beoordelen.
+
+Werk aan specs, bugfixrapporten en hun review op main. Controleer werkmap en branch.
+Maak alleen voor implementatie een eigen worktree en meld vooraf het pad en de branch.
+Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
+
+Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
+Git, logs, testbestanden en de browser. Controleer code met `sh scripts/check.sh`.
+Toets gewijzigd gedrag aan een concreet voorbeeld en leg een terugkerende fout vast
+bij de verantwoordelijke module. Bij alleen Markdown volstaan syntax- en linkcontroles.
+
+Toets op verzoek met [toets-principes](.claude/skills/toets-principes.md).
