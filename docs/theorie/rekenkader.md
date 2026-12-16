@@ -481,7 +481,9 @@ Reken met ongeronde bedragen. Een afrondingsverschil is geen financiële tekortm
 | Percentielband historische alternatieven | Bewaar het aantal niet-overlappende vensters ⌊jaren/H⌋. Vanaf 30 daarvan p10 en p90 over alle rollende H-jaarsvensters met de bestaande interpolatie; daaronder beide leeg met het aantal in de beperking. Min, max, gemiddelde en verliesfrequentie blijven op de rollende reeks. |
 | Gewicht verliesscenario’s | Som van de genormaliseerde gewichten van scenario’s met negatieve IRR. De historische verliesfrequentie is het aandeel H-jaarsvensters met negatief rendement. |
 
-Per boekjaar: underlying marge, omzetgroei tegen het direct voorafgaande boekjaar en
+De historische marge bevat ook eventuele eenmalige posten. Onderbouw een schatting van de onderliggende marge afzonderlijk.
+
+Per boekjaar: historische operationele marge, omzetgroei tegen het direct voorafgaande boekjaar en
 nettoschuld/EBITDA op balansdatum; per analyse: kasrendement J1 (FCFE van Basis in jaar 1 op
 P0 × openingsaandelen). Ontbrekende invoer, geen voorgaand jaar, EBITDA ≤ 0 of een
 niet-positieve noemer geeft status ‘niet van toepassing’ met reden.
