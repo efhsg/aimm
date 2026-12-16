@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .koppelingen.eodhd import Eodhd
-from .noteringen import Notering, normaliseer
+from .noteringen import Notering, beursnaam, normaliseer
 from .opslag import Aandelen
 from .toegang import beveilig
 
@@ -38,10 +38,14 @@ def gezond() -> dict[str, str]:
     return {"status": "in orde"}
 
 
+def met_beursnaam(aandeel: dict) -> dict:
+    return {**aandeel, "beursnaam": beursnaam(aandeel["beurs"])}
+
+
 @app.get("/api/v1/aandelen")
 def lijst():
     with verbinding() as db:
-        return Aandelen(db).lijst()
+        return [met_beursnaam(a) for a in Aandelen(db).lijst()]
 
 
 def handtekening(n: Notering) -> str:
@@ -89,7 +93,8 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None):
             n = treffer.notering
             if huidig and n.code == huidig["code"] and not treffer.ontbreekt:
                 continue
-            opties.append({**asdict(treffer), "bewijs": None if treffer.ontbreekt else handtekening(n)})
+            opties.append({**asdict(treffer), "beursnaam": beursnaam(n.beurs),
+                           "bewijs": None if treffer.ontbreekt else handtekening(n)})
         if opties:
             resultaat.append({"naam": groep.naam, "isin": groep.isin, "opties": opties})
     return resultaat
@@ -102,7 +107,7 @@ def toevoegen(keuze: Keuze):
         aandeel, nieuw = Aandelen(db).voeg_toe(n)
         if not aandeel:
             raise HTTPException(409, "Aandeel inmiddels verwijderd.")
-        return {"aandeel": aandeel, "nieuw": nieuw}
+        return {"aandeel": met_beursnaam(aandeel), "nieuw": nieuw}
 
 
 @app.put("/api/v1/aandelen/{id}")
@@ -112,7 +117,7 @@ def wijzigen(id: int, keuze: Keuze):
         aandeel = Aandelen(db).wijzig(id, n)
         if not aandeel:
             raise HTTPException(409, "Geen andere notering voor dit aandeel.")
-        return {"aandeel": aandeel}
+        return {"aandeel": met_beursnaam(aandeel)}
 
 
 @app.delete("/api/v1/aandelen/{id}", status_code=204)

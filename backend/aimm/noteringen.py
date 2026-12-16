@@ -3,6 +3,44 @@
 import json
 from dataclasses import dataclass, field
 
+# EODHD-beurscodes voor Europa en de VS (exchanges-list, 16 december 2026).
+# `US` bundelt meerdere Amerikaanse beurzen.
+BEURSNAMEN = {
+    "AS": "Euronext Amsterdam",
+    "AT": "Athene",
+    "BR": "Euronext Brussel",
+    "BUD": "Boedapest",
+    "CO": "Kopenhagen",
+    "DU": "Düsseldorf",
+    "F": "Frankfurt",
+    "HA": "Hannover",
+    "HE": "Helsinki",
+    "HM": "Hamburg",
+    "IR": "Dublin",
+    "LS": "Euronext Lissabon",
+    "LSE": "Londen",
+    "LU": "Luxemburg",
+    "MC": "Madrid",
+    "MU": "München",
+    "OL": "Oslo",
+    "PA": "Euronext Parijs",
+    "PR": "Praag",
+    "RO": "Boekarest",
+    "ST": "Stockholm",
+    "STU": "Stuttgart",
+    "SW": "SIX Zwitserland",
+    "US": "Verenigde Staten",
+    "VI": "Wenen",
+    "WAR": "Warschau",
+    "XETRA": "Xetra",
+    "ZSE": "Zagreb",
+}
+
+
+def beursnaam(code: str) -> str | None:
+    """De leesbare beursnaam; None bij een onbekende code."""
+    return BEURSNAMEN.get(code)
+
 
 @dataclass(frozen=True)
 class Notering:
