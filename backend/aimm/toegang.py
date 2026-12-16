@@ -1,6 +1,7 @@
 """Single-user toegang voor de HTTP-API, uit AIMM-archief."""
 
 import os
+import re
 import time
 from urllib.parse import urlsplit
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationInfo, fi
 from .auth import issue_session_token, key_matches, session_token_valid
 
 API_KEY_MIN_LENGTH = 64
+_LOCAL_NAME = r"(?:127\.0\.0\.1|(?:[a-z0-9-]+\.)*localhost)"
 
 
 def _origin(value: str) -> str:
@@ -63,10 +65,7 @@ class AuthSettings(BaseModel):
         if value is not True and value != "1":
             return False
         origin = urlsplit(info.data.get("web_origin", ""))
-        host = origin.hostname or ""
-        if origin.scheme != "http" or (
-            host not in {"localhost", "127.0.0.1"} and not host.endswith(".localhost")
-        ):
+        if origin.scheme != "http" or not re.fullmatch(_LOCAL_NAME, origin.hostname or ""):
             raise ValueError("vereist een lokale http-origin in AIMM_WEB_ORIGIN")
         try:
             _ = origin.port
@@ -92,13 +91,14 @@ def _unauthorized() -> HTTPException:
     )
 
 
-def _local_origins(web_origin: str) -> set[str]:
-    """`127.0.0.1` en `localhost` zijn dezelfde computer; de browser ziet twee origins."""
+def _local_hosts(web_origin: str) -> re.Pattern[str] | None:
+    """Elke naam voor deze computer op de poort van een lokale web-origin. De browser ziet
+    `127.0.0.1`, `localhost` en `<naam>.localhost` als verschillende origins."""
     parts = urlsplit(web_origin)
-    if parts.scheme != "http" or parts.hostname not in {"127.0.0.1", "localhost"}:
-        return {web_origin}
+    if parts.scheme != "http" or not re.fullmatch(_LOCAL_NAME, parts.hostname or ""):
+        return None
     port = "" if parts.port is None else f":{parts.port}"
-    return {f"http://{host}{port}" for host in ("127.0.0.1", "localhost")}
+    return re.compile(_LOCAL_NAME + port)
 
 
 class _Access:
@@ -107,21 +107,24 @@ class _Access:
     def __init__(self, auth: AuthSettings) -> None:
         self._key = auth.api_key.get_secret_value()
         self._web_origin = auth.web_origin
-        web_origins = _local_origins(auth.web_origin)
-        self._origins = web_origins | (
+        self._origins = {auth.web_origin} | (
             {auth.private_origin} if auth.private_origin else set()
         )
         self._private_origin = auth.private_origin
-        self._local_hosts = (
-            {urlsplit(origin).netloc for origin in web_origins} if auth.local_trust else set()
-        )
+        self._local_hosts = _local_hosts(auth.web_origin)
+        self._local_trust = auth.local_trust
         self._secure = auth.secure_cookie
         self._session_seconds = auth.session_days * 86_400
+
+    def _is_local(self, host: str) -> bool:
+        return self._local_hosts is not None and bool(self._local_hosts.fullmatch(host))
 
     def check_mutation(self, request: Request, *, json_body: bool) -> None:
         """Wijzigende browserrequests: alleen vanaf de web- of private origin, met het juiste
         mediatype."""
-        if request.headers.get("Origin") not in self._origins:
+        origin = request.headers.get("Origin", "")
+        scheme, _, host = origin.partition("://")
+        if origin not in self._origins and not (scheme == "http" and self._is_local(host)):
             raise HTTPException(
                 status_code=403,
                 detail=f"AIMM staat dit adres niet toe. Open AIMM op {self._web_origin}.",
@@ -140,8 +143,9 @@ class _Access:
             raise _unauthorized()
 
         local = (
-            "X-Forwarded-For" not in request.headers
-            and request.headers.get("X-Forwarded-Host") in self._local_hosts
+            self._local_trust
+            and "X-Forwarded-For" not in request.headers
+            and self._is_local(request.headers.get("X-Forwarded-Host", ""))
             and request.headers.get("Sec-Fetch-Site") == "same-origin"
         )
         if not local and not session_token_valid(
