@@ -1,7 +1,3 @@
-"""In de eigen worktree met draaiende db:
-docker compose run --rm --no-deps api sh -c 'AIMM_TEST_DATABASE_URL="$DATABASE_URL" .venv/bin/pytest tests/test_aandelen.py'
-"""
-
 import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier

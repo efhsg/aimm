@@ -8,6 +8,7 @@ RUN pnpm install --frozen-lockfile
 FROM mcr.microsoft.com/playwright:v1.64.1-noble AS e2e
 USER pwuser
 WORKDIR /e2e
+COPY browser.mjs ./
 COPY --from=deps --chown=pwuser:pwuser /app/ ./
 
 FROM deps AS app

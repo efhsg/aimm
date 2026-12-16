@@ -52,6 +52,7 @@ services:
     build:
       context: frontend
       target: e2e
+    command: ["node", "--input-type=module", "-"]
     environment:
       E2E_BASE_URL: http://${AIMM_HOSTNAME:-127.0.0.1}:${AIMM_WEB_PORT:-8504}
       E2E_WEB_TARGET: web:3000
