@@ -39,6 +39,13 @@ Zet lokaal `DB_WACHTWOORD` (hex) en `EODHD_API_KEY` in `.env`. Zet voor een nieu
 installatie zonder bestaand Codex-volume ook `CODEX_EXTERN=false`.
 Controleer de backend en de TypeScript-types met `sh scripts/check.sh` in een omgeving met uv en pnpm.
 
+Gebruik voor SQL de draaiende databasecontainer van je eigen omgeving. De host heeft geen `psql` nodig.
+Kies de Docker-engine zoals bij [Starten](#starten) en voer in de projectmap dit commando uit.
+
+```bash
+docker compose exec db psql -U aimm -d aimm
+```
+
 ## Toegang
 
 Open de webpagina op het adres van deze installatie. Ontgrendel AIMM met
