@@ -2,6 +2,7 @@
 
 from psycopg import Connection
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from .noteringen import Notering
 
@@ -20,6 +21,18 @@ class Aandelen:
                 beurs text NOT NULL,
                 valuta text NOT NULL,
                 code text NOT NULL
+            )
+        """)
+
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS verdienkracht (
+                aandeel bigint REFERENCES aandelen(id) ON DELETE CASCADE,
+                code text,
+                opgehaald_op timestamptz NOT NULL,
+                levering bytea NOT NULL,
+                reeks jsonb,
+                uitkomst jsonb,
+                PRIMARY KEY (aandeel, code)
             )
         """)
 
@@ -50,3 +63,48 @@ class Aandelen:
 
     def verwijder(self, id: int):
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
+
+
+class Jaarcijfers:
+    """Eén levering per registratie en notering, binnen één transactie."""
+
+    def __init__(self, database: Connection, id: int, code: str):
+        self.db = database.cursor(row_factory=dict_row)
+        self.sleutel = (id, code)
+
+    def uitkomst(self):
+        return self.db.execute("""
+            SELECT code, opgehaald_op, uitkomst AS "analyse" FROM verdienkracht
+            WHERE aandeel = %s AND code = %s
+        """, self.sleutel).fetchone()
+
+    def bewaar_levering(self, antwoord, ververs):
+        # Een tweede opening of een trager, ouder antwoord mag niets overschrijven.
+        return self.db.execute("""
+            INSERT INTO verdienkracht (aandeel, code, opgehaald_op, levering)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET
+                opgehaald_op = excluded.opgehaald_op, levering = excluded.levering,
+                reeks = NULL, uitkomst = NULL
+            WHERE %s AND verdienkracht.opgehaald_op < excluded.opgehaald_op
+        """, (*self.sleutel, antwoord.opgehaald_op, antwoord.inhoud, ververs)).rowcount
+
+    def levering(self):
+        return self.db.execute("""
+            SELECT levering, opgehaald_op FROM verdienkracht WHERE aandeel = %s AND code = %s
+        """, self.sleutel).fetchone()
+
+    def bewaar_reeks(self, reeks):
+        self.db.execute("""
+            UPDATE verdienkracht SET reeks = %s WHERE aandeel = %s AND code = %s
+        """, (Jsonb(reeks), *self.sleutel))
+
+    def reeks(self):
+        return self.db.execute("""
+            SELECT reeks FROM verdienkracht WHERE aandeel = %s AND code = %s
+        """, self.sleutel).fetchone()["reeks"]
+
+    def bewaar_analyse(self, analyse):
+        self.db.execute("""
+            UPDATE verdienkracht SET uitkomst = %s WHERE aandeel = %s AND code = %s
+        """, (Jsonb(analyse), *self.sleutel))

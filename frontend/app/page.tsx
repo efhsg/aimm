@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Verdienkracht } from "./verdienkracht";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
-type Aandeel = Notering & { id: number; beursnaam: string | null };
+type Aandeel = Notering & { id: number; code: string; beursnaam: string | null };
 type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[] };
@@ -35,6 +38,11 @@ async function vraag(url: string, init?: RequestInit) {
 }
 
 export default function Start() {
+  return <Suspense><Aandelen/></Suspense>;
+}
+
+function Aandelen() {
+  const selectie = useSearchParams().get("verdienkracht");
   const [lijst, zetLijst] = useState<Aandeel[]>();
   const [poging, zetPoging] = useState(0);
   const [laden, zetLaden] = useState(true);
@@ -73,6 +81,9 @@ export default function Start() {
     kies(undefined);
   }
 
+  const gekozen = lijst?.find(a => String(a.id) === selectie);
+  if (gekozen) return <Verdienkracht key={gekozen.id + ":" + gekozen.code} aandeel={gekozen}/>;
+
   return (
     <section>
       <div className="page-head">
@@ -96,7 +107,7 @@ export default function Start() {
           </tr></thead>
           <tbody>{lijst.map((a) => (
             <tr key={a.id}>
-              <th scope="row">{a.naam}<br/><code className="muted">{a.isin}</code></th>
+              <th scope="row"><Link href={`/?verdienkracht=${a.id}`}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
               <td data-label="Ticker">{a.ticker}</td>
               <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
