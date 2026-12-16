@@ -54,7 +54,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
     {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}</Melding>}
     <div className="card">
-      <div className="card-h"><h2>Operationele marge volgens EODHD</h2>{nieuwste && <p className={styles.nieuwste}>
+      <div className="card-h"><h2>Operationele marge <small className="muted">% van de omzet</small></h2>{nieuwste && <p className={styles.nieuwste}>
         <span className="muted">{nieuwste.jaar}</span> <strong>{procent(nieuwste) ?? "Ontbreekt"}</strong></p>}</div>
       {uitkomst && (uitkomst.analyse.reden
         ? <div className="card-b">{uitkomst.analyse.reden}</div>
@@ -62,7 +62,9 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
       <div className={`card-note ${styles.bron}`}>
         {uitkomst && <div>EODHD · Opgehaald op <time dateTime={uitkomst.opgehaald_op}>
           {new Date(uitkomst.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
-        </time><br/>Niet getoetst aan het jaarverslag.</div>}
+        </time><br/>Niet getoetst aan het jaarverslag.
+          {nieuwste && <><br/><strong>Let op:</strong> EODHD kan jaren verschillend bepalen en eenmalige posten tellen mee.
+            De trend kan zelfs omgekeerd zijn.</>}</div>}
         {laden && <span role="status">Jaarcijfers ophalen…</span>}
         <button disabled={laden} onClick={() => probeer(poging + 1)}>Opnieuw ophalen</button>
       </div>
@@ -105,16 +107,14 @@ function Rapport({ jaren }: { jaren: Jaar[] }) {
   ];
   return <>
     <div className="card-b">
-      <Staven kop="Marge" eenheid="% van de omzet" staven={reeks.map(r => ({
+      <Staven staven={reeks.map(r => ({
         jaar: r.jaar, waarde: r.marge, tekst: procent(r),
       }))}/>
-      <Staven kop="Omzet" eenheid={`miljoenen ${valuta ?? ""}`} laag staven={reeks.map(r => ({
+      <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
+      <Staven laag staven={reeks.map(r => ({
         jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet),
       }))}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(regel => <li key={regel}>{regel}</li>)}</ul>}
-      <p><strong>Zelfs een volledige reeks kan de omgekeerde trend tonen.</strong> AIMM controleert niet
-        of EODHD jaar- en kwartaalbedragen mengt of de omzet per jaar anders bepaalt
-        (bijvoorbeeld met of zonder accijnzen). Ook eenmalige posten kunnen de trend vertekenen.</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
@@ -136,10 +136,9 @@ function Rapport({ jaren }: { jaren: Jaar[] }) {
   </>;
 }
 
-/** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje. */
-function Staven({ kop, eenheid, laag, staven }: {
-  kop: string;
-  eenheid: string;
+/** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
+    Alleen de lage, onderste rij toont de jaartallen. */
+function Staven({ laag, staven }: {
   laag?: boolean;
   staven: { jaar: number; waarde?: string | null; tekst?: string }[];
 }) {
@@ -150,23 +149,20 @@ function Staven({ kop, eenheid, laag, staven }: {
   const schaal = hoogte / (max - min || 1);
   const nul = 28 + max * schaal;
 
-  return <section className={laag ? styles.laag : undefined}>
-    <h3>{kop} <small className="muted">{eenheid}</small></h3>
-    <ol className={styles.staven}>
-      {staven.map(({ jaar, waarde, tekst }) => {
-        const getal = waarde == null ? undefined : Number(waarde);
-        const lengte = Math.abs(getal ?? 0) * schaal;
-        const onder = getal != null && getal < 0;
-        return <li key={jaar}>
-          <div className={styles.vak} style={{ height: hoogte + (min < 0 ? 56 : 32) }}>
-            <i className={styles.nul} style={{ top: nul }}/>
-            {getal != null && <i className={styles.staaf}
-              style={{ top: onder ? nul : nul - lengte, height: Math.max(lengte, 1) }}/>}
-            <span style={{ top: onder ? nul + lengte + 4 : nul - lengte - 25 }}>{getal == null ? "—" : tekst}</span>
-          </div>
-          {jaar}
-        </li>;
-      })}
-    </ol>
-  </section>;
+  return <ol className={`${styles.staven} ${laag ? styles.laag : ""}`}>
+    {staven.map(({ jaar, waarde, tekst }) => {
+      const getal = waarde == null ? undefined : Number(waarde);
+      const lengte = Math.abs(getal ?? 0) * schaal;
+      const onder = getal != null && getal < 0;
+      return <li key={jaar}>
+        <div className={styles.vak} style={{ height: hoogte + (min < 0 ? 56 : 32) }}>
+          <i className={styles.nul} style={{ top: nul }}/>
+          {getal != null && <i className={styles.staaf}
+            style={{ top: onder ? nul : nul - lengte, height: Math.max(lengte, 1) }}/>}
+          <span style={{ top: onder ? nul + lengte + 4 : nul - lengte - 25 }}>{getal == null ? "—" : tekst}</span>
+        </div>
+        <span className={laag ? undefined : "visually-hidden"}>{jaar}</span>
+      </li>;
+    })}
+  </ol>;
 }
