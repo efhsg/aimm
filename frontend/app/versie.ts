@@ -5,15 +5,13 @@ type Update = { doel: string; url: string; actie?: Bevestiging; venster?: unknow
 
 function leesUpdate(): Update | undefined {
   if (typeof window === "undefined") return;
-  try {
-    const data = sessionStorage.getItem(opslag);
-    if (!data) return;
-    sessionStorage.removeItem(opslag);
-    const update = JSON.parse(data);
-    if (update.url === location.href) return update;
-  } catch {
-    // De browser kan tabbladopslag blokkeren.
-  }
+  const state = history.state;
+  const update = state?.[opslag];
+  if (!update) return;
+  const rest = { ...state };
+  delete rest[opslag];
+  history.replaceState(rest, "");
+  if (update.url === location.href) return update;
 }
 
 export const update = leesUpdate();
@@ -33,10 +31,14 @@ export async function verzoek(url: string, init?: RequestInit, actie?: Bevestigi
     window.dispatchEvent(new CustomEvent(voorHerladen, { detail: data }));
     try {
       if (update?.doel === doel) throw new Error("De vorige herlaadactie leverde dezelfde versie op.");
-      sessionStorage.setItem(opslag, JSON.stringify(data));
+      // De huidige geschiedenisregel hoort bij dit tabblad en overleeft reload,
+      // ook als de browser sessionStorage blokkeert.
+      history.replaceState({ ...history.state, [opslag]: data }, "");
     } catch {
-      window.alert("AIMM kan niet automatisch bijwerken. Controleer je invoer en herlaad dit tabblad.");
-      throw new Error();
+      const detail = "AIMM kan niet automatisch bijwerken. Controleer je invoer en herlaad dit tabblad.";
+      window.alert(detail);
+      // Een definitieve weigering beëindigt ook de automatische statuscontrole.
+      return Response.json({ detail }, { status: 409 });
     }
     herladen = true;
     location.reload();

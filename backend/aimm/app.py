@@ -3,7 +3,7 @@
 import hmac
 import json
 import os
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime
@@ -29,9 +29,21 @@ async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
         overgang(Jaarcijfers(db))
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS opvragen (
+                aandeel bigint, code text, bezig boolean NOT NULL, fout text,
+                klikken uuid[] NOT NULL DEFAULT '{}',
+                PRIMARY KEY (aandeel, code)
+            )
+        """)
+        # De enige API-worker is vervangen. Zijn onafgeronde taken bestaan niet meer.
+        db.execute("""
+            UPDATE opvragen SET bezig = false,
+                fout = 'Ophalen onderbroken. Kies Opnieuw ophalen om het nogmaals te proberen.'
+            WHERE bezig
+        """)
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
         app.state.uitvoerder = uitvoerder
-        app.state.opvragen = {}
         yield
 
 
@@ -141,6 +153,7 @@ def verwijderen(id: int) -> None:
     with verbinding() as db:
         if not Aandelen(db).verwijder(id):
             raise HTTPException(404, "Aandeel niet gevonden.")
+        db.execute("DELETE FROM opvragen WHERE aandeel = %s", (id,))
 
 
 def voorkeur(analyse):
@@ -189,26 +202,42 @@ def controleer_notering(db, id, code):
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
-    # De rijvergrendeling serialiseert ook openen en verversen in de enige API-worker.
-    opvragen: dict[tuple[int, str], tuple[Future, set[UUID]]] = app.state.opvragen
     with verbinding() as db:
+        # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
         analyse = opslag.uitkomst(opslag.onderneming(id))
-        taak, klikken = opvragen.get((id, code), (None, set()))
-        bezig = taak is not None and not taak.done()
-        vernieuw = ververs and klik not in klikken
-        if not bezig and (vernieuw or (taak is None and analyse is None)):
-            taak = app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
-            opvragen[id, code] = taak, klikken
-            bezig = True
+        opvraag = db.execute("""
+            SELECT bezig, fout, %s::uuid = ANY(klikken)
+            FROM opvragen WHERE aandeel = %s AND code = %s
+        """, (klik, id, code)).fetchone()
+        bezig, fout, bekend = opvraag or (False, None, False)
+        nieuw = ververs and not bekend
+        starten = not bezig and (nieuw or (opvraag is None and analyse is None))
+        if starten:
+            db.execute("""
+                INSERT INTO opvragen (aandeel, code, bezig) VALUES (%s, %s, true)
+                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL
+            """, (id, code))
+            bezig, fout = True, None
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
-        if ververs and klik is not None:
-            klikken.add(klik)
+        if nieuw and klik is not None:
+            db.execute("""
+                UPDATE opvragen SET klikken = array_append(klikken, %s)
+                WHERE aandeel = %s AND code = %s
+            """, (klik, id, code))
 
-        fout = taak.result() if taak and not bezig else None
-        return {"code": code, "analyse": analyse, "fout": fout,
-                "status": "bezig" if bezig else "mislukt" if fout else "gereed"}
+    # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
+    if starten:
+        app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
+    return {"code": code, "analyse": analyse, "fout": fout,
+            "status": "bezig" if bezig else "mislukt" if fout else "gereed"}
+
+
+def rond_af(db, id, code, fout=None):
+    db.execute("""
+        UPDATE opvragen SET bezig = false, fout = %s WHERE aandeel = %s AND code = %s
+    """, (fout, id, code))
 
 
 def verzamel(id, code, isin, ververs):
@@ -226,6 +255,7 @@ def verzamel(id, code, isin, ververs):
             if not ververs and opslag.uitkomst(sleutel):
                 levering = opslag.bewaar_levering(sleutel, bestanden)
                 opslag.koppel(id, sleutel, levering)
+                rond_af(db, id, code)
                 return
 
         for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
@@ -241,9 +271,13 @@ def verzamel(id, code, isin, ververs):
             opslag.koppel(id, sleutel, levering)
             if ververs or not opslag.uitkomst(sleutel):
                 verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs, vorige_sleutel=vorige_sleutel)
+            rond_af(db, id, code)
+        return
     except ValueError as fout:
-        return str(fout) or "De jaarcijfers konden niet worden verwerkt."
+        reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:
-        return fout.detail
+        reden = fout.detail
     except Exception:
-        return "Interne fout bij het ophalen of verwerken van de jaarcijfers."
+        reden = "Interne fout bij het ophalen of verwerken van de jaarcijfers."
+    with verbinding() as db:
+        rond_af(db, id, code, reden)

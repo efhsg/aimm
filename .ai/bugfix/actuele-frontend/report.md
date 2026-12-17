@@ -64,3 +64,29 @@ de test-API. Bij gelijke builds zag ik alleen de bestaande API-aanroepen.
 
 De automatische wissel werkt vanaf een tabblad dat de buildcode meestuurt.
 Al eerder geladen JavaScript heeft daarvoor eenmalig handmatig herladen nodig.
+
+### Herstel bij vervanging van de API en geblokkeerde tabbladopslag
+
+De eerdere proef hield dezelfde API in gebruik. Bij procesverlies verdween
+het verschil tussen nooit gestart, nog bezig en afgebroken. De applicatie
+legt nu de opvraag en klikcodes in PostgreSQL vast vóór de taakstart.
+De afronding en de opgeslagen cijfers delen één transactie. Bij het starten
+van de enige API-worker krijgen onafgeronde opvragen de melding
+‘Ophalen onderbroken’. Eerdere cijfers blijven zichtbaar. Alleen een nieuwe
+bewuste klik kan die opvraag herstarten. Voor werk dat al vóór deze wijziging
+uitsluitend in het geheugen stond, ontbreekt die registratie.
+
+In een apart PostgreSQL-schema beëindigde ik het API-proces tijdens twee
+gesimuleerde bronopvragen, één met en één zonder bestaande analyse.
+Het vervangende proces meldde beide als mislukt. Statuscontroles en dezelfde
+klik startten nul taken. Een nieuwe klik die tweemaal binnenkwam startte
+één taak. Met gesimuleerde verwerking bleven ook een geslaagde afronding
+en een latere bronfout na herstart herkenbaar.
+
+Een mislukte herlaadactie gold eerder als een tijdelijke netwerkfout.
+De frontend gebruikt nu de huidige geschiedenisvermelding van het tabblad
+in plaats van sessionStorage en behandelt een definitieve weigering als
+eindstatus. In Chromium met geblokkeerde sessionStorage bleven zoektekst,
+beurs en notering behouden. Bij een gesimuleerd herhaald versieconflict
+zag ik één herlaadactie, één waarschuwing en gedurende de volgende twee
+controle-intervallen geen nieuwe statusvraag.
