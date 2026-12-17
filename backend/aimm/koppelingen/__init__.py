@@ -23,7 +23,7 @@ def haal_aanvulling(bron: str, identificatie: int | str) -> dict[str, Bronbestan
     if bron == "ESEF":
         return esef.levering(str(identificatie))
     if bron == "GLEIF":
-        antwoord = esef.onderneming(str(identificatie))
+        return esef.identificatie(str(identificatie))
     elif bron == "SEC":
         antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(int(identificatie))
     else:
