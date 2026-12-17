@@ -178,3 +178,32 @@ van de publicatiekeuze en werkt ze bij uit lokale bestanden.
 - De zeven tests in `test_verdienkracht.py` en `test_esef.py` slaagden.
   De bestaande SEC-proef controleert nu ook het nieuwe resultaat en de
   tussenliggende balanscorrectie.
+
+### Toeschrijving aan de jaargrens en herkomst van de bevestiging
+
+De controle van losse correcties keek alleen bij de eindstand naar het
+verslagjaar. Ik heb die controle uitgebreid naar de beginstand. Een correctie
+die alleen het aangrenzende jaar betreft, laat de eigen stand intact. Bij
+onduidelijke toeschrijving vermeldt de reeks welke stand onzeker is.
+Bij gelijke omzet en gelijk aanwezig resultaat nam de keuze ook de oudere
+jaarbedragen over. Nu blijven de bevestigde jaarbedragen bij de nieuwste
+publicatie en behouden beide balansstanden hun eigen bron.
+
+De versiecontrole van de publicatiekeuze stond deels in de analyse. De
+normalisatie schrijft en controleert nu zelf versie 3. De applicatie vraagt
+via de publieke interface of de reeks opnieuw moet worden samengesteld.
+
+- In de SEC-proef zonder resultaat verdween de omloop eerst bij een losse
+  10-K/A met activa 141 per 31 december 2024 voor FY 2024. Na herstel bleef
+  de omloop van 2025 gelijk aan 150. Met FY 2025 blokkeerde dezelfde post
+  de opening. Voor activa 171 per 31 december 2025 blokkeerde FY 2025 het
+  slot en bleef bij FY 2026 de omloop 150. Zonder verslagjaar bleef de
+  omloop aan beide grenzen open met de betreffende onzekerheid.
+- Bij bevestiging van omzet 150 en resultaat 12 verschoof de herkomst van
+  de jaarbedragen van 1 naar 20 februari 2026. De standen bleven afkomstig
+  uit de eerste opgave. De omloop bleef 150 en ROCE 12%.
+- Ik opende via de applicatiefunctie met gesimuleerde opslag tweemaal een
+  SEC-analyse zonder versie en herhaalde dat met versie 2. Per reeks werd
+  alleen bij de eerste opening genormaliseerd en opgeslagen. Beide keren
+  bleef de oorspronkelijke ophaaltijd behouden. De zeven gerichte tests
+  voor Verdienkracht en ESEF slaagden.

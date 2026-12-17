@@ -6,6 +6,8 @@ import re
 from .identificatie import sec_bron
 from .xbrl import esef, jaarreeks, sec
 
+PUBLICATIEKEUZE = 3
+
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
     "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
@@ -91,7 +93,7 @@ def _jaar(jaar, publicatie, opties):
 
 
 def normaliseer(kenmerken, bestanden):
-    reeks = dict(model="onderneming", publicatiekeuze=2, jaren=[], bron="EODHD (alleen identificatie)",
+    reeks = dict(model="onderneming", publicatiekeuze=PUBLICATIEKEUZE, jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
     if "ESEF-register" in bestanden and kenmerken.lei:
         leveringen = esef(bestanden, kenmerken.lei)

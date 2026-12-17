@@ -243,7 +243,7 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
         return True
 
     def losse_correctie(rij, bron, opties):
-        # Een stand op de jaargrens kan ook alleen bij het volgende jaar horen.
+        # Dezelfde datum kan het slot van het ene of de opening van het andere jaar zijn.
         for (pub, datum, munt), posten in standen.items():
             if pub in opties or munt != rij["valuta"]:
                 continue
@@ -261,19 +261,24 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
                 if not afwijkend:
                     continue
                 jaar = rij["jaar"]
-                perioden = per_jaar.get(jaar + 1, {}).get(pub, {})
-                opening = any(start == (date.fromisoformat(datum) + timedelta(days=1)).isoformat()
-                              and valuta == munt for start, _, valuta in perioden)
-                fy = {j for t in afwijkend for j in verslagjaren.get((pub, datum, munt, t), ())}
-                kalenderjaar = rij["start"] == f"{jaar}-01-01" and rij["datum"] == f"{jaar}-12-31"
+                buurjaar = jaar - 1 if kant == "begin" else jaar + 1
+                perioden = per_jaar.get(buurjaar, {}).get(pub, {})
+                if kant == "begin":
+                    buur = pub.verslagperiode == datum or any(
+                        eind == datum and valuta == munt for _, eind, valuta in perioden)
+                else:
+                    startdatum = (date.fromisoformat(datum) + timedelta(days=1)).isoformat()
+                    buur = any(start == startdatum and valuta == munt for start, _, valuta in perioden)
                 eigen_jaar = pub.verslagperiode == rij["datum"]
-                if kalenderjaar and fy - {None}:
+                fy = {j for t in afwijkend for j in verslagjaren.get((pub, datum, munt, t), ())}
+                if rij["start"] == f"{jaar}-01-01" and rij["datum"] == f"{jaar}-12-31" and fy - {None}:
                     eigen_jaar = fy == {jaar}
-                    opening = fy == {jaar + 1}
-                if kant == "eind" and not eigen_jaar:
-                    if opening:
+                    buur = fy == {buurjaar}
+                if not eigen_jaar:
+                    if buur:
                         continue
-                    return f"Het slot van {jaar} is onzeker door een afwijkende stand in {pub.referentie}."
+                    grens = "De opening" if kant == "begin" else "Het slot"
+                    return f"{grens} van {jaar} is onzeker door een afwijkende stand in {pub.referentie}."
                 return f"De {kant}stand van {jaar} is herzien in {pub.referentie}."
         return None
 
@@ -315,7 +320,11 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
                     rij.get("afwijkende_perioden") == nieuwste.get("afwijkende_perioden")
                     and rij["bronposten"].keys() == nieuwste["bronposten"].keys()
                     and all(Decimal(rij[k]) == Decimal(nieuwste[k]) for k in rij["bronposten"])):
-                return pub, rij.copy()
+                if not omzet:
+                    return pub, rij.copy()
+                # De nieuwste bevestiging blijft de bron van de jaarbedragen.
+                nieuwste.update(begin=rij["begin"], eind=rij["eind"])
+                break
             if zelfde_resultaat and vereist <= nieuwste["eind"].keys() and not nieuwste["begin"]["bronposten"]:
                 nieuwste["begin"] = rij["begin"]
             elif zelfde_omzet:
