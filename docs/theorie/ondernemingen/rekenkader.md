@@ -13,7 +13,7 @@ toets, de scenario’s en de persoonlijke rendementsnormen zijn eigen keuzes van
 | Horizon | Onderscheid aandeelhoudershorizon **H** en expliciete bedrijfsprognose **N**; N is minimaal H en volgt de economische ontwikkeling. Standaard H is vijf jaar, tenzij expliciet anders gekozen. |
 | Waardebegrippen | Bewaar economische waarde vandaag **V0**, modelverkoopwaarde **P[H]**, persoonlijke modelprijs en uiteindelijke koopgrens afzonderlijk. |
 | Rendementseis | Het beslisprofiel levert q (10%) en de houdgrens (5%) nominaal per jaar vóór persoonlijke belasting en kosten, in de rekenvaluta. Modelkapitaalkosten zijn afzonderlijke aannames. |
-| Tegenwind | Scenario’s hebben vier vaste rollen: negatief, bescheiden tegenvaller, basis en positief. De aanvaardbare uitkomst per scenario wordt vóór berekening onderbouwd vastgelegd. Geen automatisch universele verliesgrens. |
+| Tegenwind | Onderbouw de vier scenario’s en hun gewichten vóór de berekening. De gewogen ontvangsten bepalen de persoonlijke prijsgrenzen. Het stresspad bepaalt mede de positiegrootte. |
 | Tijdpaden | Gebruik volledige jaarreeksen. Ankerwaarden zijn toegestaan als de omzetting naar tussenjaren expliciet en reproduceerbaar is. Toets waar materieel vertraagd herstel. |
 | Kasstromen | Verbind operationele prestaties, capex, afschrijvingen, belasting, werkkapitaal, schuld, SBC, uitkeringen en aandelen. Geen dubbeltelling van cash, schuld of inkoop. |
 | Liquiditeit | Onderscheid financieringstekort, tekort tegenover de benodigde buffer en ontbrekende tussentijdse toets. Een ongedekte variant draagt geen bruikbare koopgrens; maatregelen worden eerst doorgerekend. |
@@ -51,8 +51,15 @@ Verschillen hierin kunnen de vergelijking tussen ondernemingen vertekenen.
 ### Waardering
 
 Geïnvesteerd kapitaal = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.
-Bruto schuld omvat leaseverplichtingen precies eenmaal. Historische ROCE geeft
-geen voorspelling van het rendement op nieuwe investeringen.
+Bruto schuld omvat leaseverplichtingen precies eenmaal.
+
+Vergelijk historische ROCE vóór belasting met de eigen historie en met vergelijkbare
+ondernemingen op dezelfde grondslag. Het verschil met de WACC meet geen economische
+meeropbrengst, omdat belastingbasis en kapitaaldefinitie verschillen.
+Beoordeel [waardecreatie bij nieuwe investeringen](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/fmemail.html)
+door de verwachte ROIIC na belasting te vergelijken met de WACC voor hetzelfde risico.
+Vergelijk het rendement op nieuw eigen vermogen met de bijbehorende kosten van eigen
+vermogen. Een hoge historische ROCE garandeert geen aantrekkelijke herinvesteringen.
 
 ## A. Financieel rekenkader
 
@@ -88,7 +95,7 @@ De werkbladwaarden horen bij dit rekengeval.
 | Onderwerp | Keuze voor AIMM |
 |---|---|
 | Scenario's | De rollen zijn vast: negatief/adverse, bescheiden tegenvaller/mild, basis/base en positief/optimistic. Een naam bewijst niet dat de aannames werkelijk die ernst hebben. |
-| Koopcriteria | AIMM verlangt expliciete basis- en milde rendementscriteria plus een onderbouwde ernstige stresstoets. Een numerieke verliesgrens wordt alleen toegepast als zij daadwerkelijk is gekozen; zij wordt nooit stilzwijgend ingevuld. |
+| Koopcriteria | Gebruik de gewogen methode van A.10. Afzonderlijke scenario’s krijgen geen eigen rendementseis of harde verliesgrens. |
 | Modelbereik | De terminale hoofdroute veronderstelt positieve duurzame winst, groei vanaf nul en vaste aandelen na N met cash-equivalente beloning. Structurele afbouw, voortdurende terminale verwatering of complexe claims vereisen een andere expliciete modelvorm. |
 
 Een afwijking van de persoonlijke standaard wordt vooraf gemotiveerd en naast de standaard doorgerekend. Gewone cycliciteit, sector, valuta of een korte horizon zijn op zichzelf geen reden voor een andere persoonlijke norm.
@@ -104,7 +111,10 @@ Een afwijking van de persoonlijke standaard wordt vooraf gemotiveerd en naast de
 | D[t] | Ontvangst voor één blijvend aandeel in periode t; dividend of expliciet gelabelde economische uitkeerbaarheid |
 | k_e; WACC; q | Economische eigenvermogenskosten; gewogen bedrijfskapitaalkosten; persoonlijke rendementsnorm |
 | g; ROIIC; R_E | Duurzame groei; rendement op nieuw operationeel kapitaal; rendement op nieuw eigen vermogen |
-| L; pi | Expliciete maximale verliesfractie; inflatieaanname |
+| L | Berekend nominaal stressverlies als fractie van de aankoopprijs |
+| Verliesbudget | Persoonlijk aanvaardbaar verlies op deze positie als fractie van de portefeuille |
+| Concentratiegrens | Maximale waarde van deze positie als fractie van de portefeuille |
+| pi | Inflatieaanname |
 
 Bedragen en aandelen gebruiken dezelfde schaal: miljoenen valuta gedeeld door miljoenen aandelen geeft valuta per aandeel. Percentages worden intern fracties. Iedere input heeft een definitie, eenheid, periode, bronversie, publicatie-/beschikbaarheidsmoment en status: gerapporteerd, managementverwachting, consensus of eigen schatting. Ontbrekend is geen nul. Normalisaties, schattingen en conflicterende bronnen blijven herkenbaar.
 
@@ -220,9 +230,14 @@ De kostenproxy is geen volledige liquiditeitsbegroting en dekt niet automatisch 
 Bij krappe ruimte, grote vervaldagen, seizoenspatronen of herstel wordt ten minste de relevante eerste 12–24 maanden per kwartaal of maand uitgewerkt, zo nodig langer. Per subperiode:
 
 ```text
-Eindcash = Begincash + CFO − Capex + Nieuwe_schuld − Aflossing
-           + Emissieopbrengst − Inkoopcash − Dividend
+Eindcash = Begincash + Cash_FCFE + Emissieopbrengst − Inkoopcash
+           − Gewoon_dividend − Extra_dividend
 ```
+
+Gebruik per subperiode Cash_FCFE uit A.4. Trek de leaseaflossing daarin eenmaal af.
+Bij een volledige leasebetaling in CFO vervalt de afzonderlijke aftrek.
+Bijvoorbeeld, € 13 mln kas vóór € 5 mln leaseaflossing laat € 8 mln over.
+Bij een buffer van € 10 mln ontbreekt € 2 mln.
 
 De som van elke stroom sluit per jaar aan op A.4; de laatste subperiodebuffer sluit aan op de jaarbuffer. Geen uniforme kwartaalverdeling zonder onderbouwing. Een korte cashdip binnen een kwartaal kan een fijnere toets vereisen. De subperiodetoets wijzigt niet automatisch de op openingssaldi berekende jaarrente; een materieel rente-effect vraagt herberekening van de jaarbrug.
 
@@ -230,9 +245,10 @@ De som van elke stroom sluit per jaar aan op A.4; de laatste subperiodebuffer sl
 |---|---|
 | Cash < 0 | Ongedekt financieringstekort. Geen bruikbare waardering of koopgrens van die ongedekte variant. Een technisch diagnostisch getal krijgt expliciet de status niet financierbaar. |
 | Cash ≥ 0, ruimte < 0 | Buffertekort. Een modelwaarde kan conditioneel worden getoond; de koopgrens blijft geblokkeerd totdat maatregelen zijn doorgerekend. |
-| Jaarstanden voldoen, tussentijdse toets ontbreekt | Label: ‘jaarlijks uitvoerbaar; tussentijdse liquiditeit niet vastgesteld’. Als de ontbrekende toets beslissend is, blokkeert zij de bruikbare koopgrens. Een ruime jaarbalans is geen bewijs van intrajaarzekerheid. |
+| Jaarstanden voldoen, tussentijdse toets ontbreekt | Reken door en vermeld dat de tussentijdse liquiditeit niet is vastgesteld. |
 | Getoetste momenten voldoen | Financierbaar binnen de vastgelegde scope en aannames, onder voorbehoud van contractuele voorwaarden. |
-| Materieel convenant faalt of cruciale kredietvoorwaarden ontbreken | Geen bewezen beschikbare financiering. Blokkade totdat de gevolgen en een uitvoerbare variant zijn uitgewerkt. |
+| Kredietvoorwaarden onbekend | Reken door met zichtbare onzekerheid. Tel onbevestigde kredietruimte niet mee als financiering. |
+| Convenant aantoonbaar geschonden | Blokkeer de koopgrens totdat de gevolgen en een uitvoerbare maatregel zijn doorgerekend. |
 
 Toon per relevant convenant de contractdefinitie, grens, berekende uitkomst, ruimte en datum. Gebruik bijvoorbeeld de contractuele EBITDA, geen vrij gekozen proxy. Een ongebruikte faciliteit telt niet als cash; een trekking wordt pas Nieuwe_schuld wanneer beschikbaarheid, looptijd en voorwaarden onder stress zijn onderbouwd. Voorkom dubbeltelling van getrokken cash en dezelfde kredietruimte.
 
@@ -368,27 +384,42 @@ K_s(r) = Σ[t=1..H] D_s[t]/(1+r)^t + verkoop_s[H]/(1+r)^H
 K(r)   = Σ[s] w_s × K_s(r)
 ```
 
+K_s(q) is de persoonlijke modelprijs M(q) uit A.8 voor scenario s.
 Normaliseer de vier niet-negatieve gewichten door hun positieve som. Bereken de gewogen
 horizon-IRR uitsluitend uit de per tijdstip gewogen dividenden en de gewogen verkoop.
 De grensafstand bij een bruikbare grens is K(r)/P0 − 1. Bij wijziging van alleen de
 aankoopprijs blijven beleid, toekomstige inkoop- en uitgifteprijzen, aandelen en kasstromen gelijk.
 
-**Geldigheidsvoorwaarden gaan vóór de prijs.** Ongedekte financiering, buffertekorten en
-een onbruikbare hoofdroute worden volgens de A.10-poorten behandeld. Beslissende lacunes
-blokkeren niet: koopgrens, modelzone en afgeleide maten rekenen door, met de lacunes als
-zichtbare toelichting in Analyse en rapport (besluit Erwin, 2 december 2026).
-Een blokkade geeft K(houdgrens), modelzone en q-toets de status ‘geblokkeerd’ met dezelfde
-reden. Bij uitgeschakelde houdgrens krijgen K(houdgrens) en modelzone ‘niet van toepassing’.
-Met een actieve houdgrens geeft conditionele of ontbrekende IRR een zone met status
-‘conditioneel’ of ‘onbekend’. In deze gevallen bevat de zone geen handelingslabel.
+**Onzekerheid en financierbaarheid.** Reken bij informatielacunes door voor zover de
+invoer dat toelaat, ook bij beslissende onzekerheid (besluit Erwin, 2 december 2026).
+Toon in analyse en rapport de beperking, de onderbouwing van eventuele schattingen
+en welke conclusies standhouden. Ontbreekt essentiële invoer zonder bruikbare schatting,
+laat alleen de afhankelijke uitkomsten open. Laat geen gewogen scenario weg om een
+grens te kunnen berekenen.
 
-Bij bruikbare IRR krijgt de modelzone **KOPEN** zodra de ongeronde gewogen IRR q haalt,
-**HOUDEN** zodra ze de houdgrens haalt, anders **VERKOPEN**. De toets aan q blijft gelden als de houdgrens uitstaat.
+Bij een vastgesteld ongedekt financierings- of buffertekort of een aangetoonde
+convenantschending geldt A.6. Zolang de gekozen hoofdroute daardoor onuitvoerbaar
+is, zijn K(q), K(houdgrens), de q-toets en de modelzone geblokkeerd met dezelfde reden.
+Bij uitgeschakelde houdgrens blijven K(houdgrens) en de modelzone ‘niet van toepassing’.
+Een blokkade gaat voor op de IRR. Alleen bij een actieve, ongeblokkeerde modelzone
+geldt de volgende indeling.
 
-Voor het gekozen stresspad blijft het ongedisconteerde eindverlies
-`L = 1 − (Σ D_stress[t] + verkoop_stress[H])/P0`, ook bij scenariogewicht nul.
-De positielimiet is `min(verliesbudget/L, concentratiegrens)` bij L > 0, anders de
-concentratiegrens. De persoonlijke toets staat naast kₑ, economische V0 en de gekozen verkoop.
+- Bij een conditionele of ontbrekende IRR is de zone ‘conditioneel’ of ‘onbekend’, zonder handelingslabel.
+- Bij een bruikbare, ongeronde gewogen IRR geldt **KOPEN** vanaf q, **HOUDEN** vanaf de houdgrens tot q en **VERKOPEN** onder de houdgrens.
+
+De toets aan q blijft gelden als de houdgrens uitstaat.
+
+Bereken het nominale verlies op het gekozen stresspad ook bij scenariogewicht nul.
+
+```text
+L = max(0, 1 − (Σ[t=1..H] D_stress[t] + verkoop_stress[H])/P0)
+Maximale positie = min(verliesbudget/L, concentratiegrens)  bij L > 0
+                 = concentratiegrens                        bij L = 0
+```
+
+Bij 4% verliesbudget en 10% concentratiegrens mag de positie bij 40% stressverlies
+maximaal 10% van de portefeuille bedragen, bij 60% maximaal 6,67% afgerond.
+Het werkelijke verlies kan groter zijn. De positielimiet verandert de koopgrens niet.
 
 Bij een expliciete constante inflatie `pi` gelden de volgende aanvullende maatstaven:
 
@@ -460,22 +491,22 @@ Controle: 2/1,10 + (2+35,909090909)/1,10² = €33,148009016
 
 H verandert de verdeling tussen dividend en verkoop, niet V0. Hier bestaat 84,9955% van V0 uit de contante operationele eindwaarde; afzonderlijke financiële eindwaarde is nul.
 
-**Voorbeeld 4 — Bindende koopgrens.** H = 3; onderstaande ontvangsten en verkoopwaarden zijn vaste fictieve invoer. Veronderstel uitsluitend voor dit voorbeeld dat alle benodigde financiële controles geslaagd zijn. Normen: basis minimaal 10%, bescheiden tegenvaller minimaal 0%, negatief maximaal 40% nominaal totaalverlies. De laatste twee normen zijn voorbeeldkeuzes, geen defaults.
+**Voorbeeld 4 — Eén gewogen koopgrens.** De beurskoers is € 58 en de horizon is drie jaar.
+Alle bedragen en gewichten zijn fictief. De financiering is uitvoerbaar.
+De rendementseis is 10% per jaar en de houdgrens 5%.
 
-| Scenario | Dividend jaar 1 / 2 / 3 | Verkoop op H | Deelgrens |
-|---|---|---:|---:|
-| Basis | 2 / 2 / 2 | 75 | 2/1,1 + 2/1,1² + 77/1,1³ = €61,322314050 |
-| Bescheiden tegenvaller | 1 / 1 / 1 | 55 | 1 + 1 + 1 + 55 = €58 |
-| Negatief | 0 / 0 / 1 | 35 | (1+35)/(1−0,40) = €60 |
+| Scenario | Gewicht | Dividend jaar 1 / 2 / 3 | Verkoop na dividend | Contante waarde bij 10% |
+|---|---:|---|---:|---:|
+| Negatief | 15% | € 0 / 0 / 1 | € 35 | € 27,05 |
+| Bescheiden tegenvaller | 25% | € 1 / 1 / 1 | € 55 | € 43,81 |
+| Basis | 45% | € 2 / 2 / 2 | € 75 | € 61,32 |
+| Positief | 15% | € 2 / 2 / 2 | € 95 | € 76,35 |
 
-K = min(61,322314050; 58; 60) = **€58**; de bescheiden tegenvaller bindt.
-
-| Toetsprijs | Basis-IRR | Milde IRR | Negatieve IRR | Nominaal verlies negatief | Uitkomst |
-|---|---:|---:|---:|---:|---|
-| €60 | 10,8262% | −1,1431% | −15,6567% | 40,0000% | Milde norm faalt |
-| €58 | 12,1240% | 0,0000% | −14,6982% | 37,9310% | Numerieke criteria slagen |
-
-Een buffertekort in een van deze verplichte scenario's zou K alsnog blokkeren. Dit voorbeeld illustreert waarom voldoende basisrendement bij €60 niet volstaat.
+De gewogen ontvangsten per aandeel zijn € 1,45, € 1,45 en € 68,60 inclusief
+verkoop. Volgens A.10 is K(r) = 1,45/(1+r) + 1,45/(1+r)² + 68,60/(1+r)³.
+Dit geeft een koopgrens van **€ 54,06** en een houdgrens van **€ 61,96**.
+Bij € 58 bedraagt de jaarlijkse IRR van deze ontvangsten **7,39%**.
+De modelzone is **HOUDEN**. Het basisscenario alleen zou de koopnorm halen.
 
 **Voorbeeld 5 — Liquiditeitsclassificatie.** Cash 25 en vereiste buffer 30 betekent ruimte −5: buffertekort, geen directe negatieve bankstand. Cash −5 betekent een ongedekt financieringstekort van 5. Als dat tekort in het tweede kwartaal ontstaat en het jaar eindigt met cash 20, blijft de financiering zonder expliciete maatregel ongedekt; positieve eindcash wist het kwartaaltekort niet uit.
 
@@ -486,20 +517,20 @@ Reken met ongeronde bedragen. Een afrondingsverschil is geen financiële tekortm
 | Controle | Te verifiëren eigenschap |
 |---|---|
 | Jaarbrug | Cash, schuld en aandelen sluiten; geen dubbele rente, cash, schuld, SBC of inkoop |
-| Subperioden | Iedere stroom sluit aan op het jaar; minimumruimte en oorzaak blijven zichtbaar |
+| Subperioden | Iedere stroom sluit aan op A.4, inclusief eenmalige verwerking van elke leasebetaling. Minimumruimte en oorzaak blijven zichtbaar. |
 | Terminal | N/N+1, herinvestering, beloning, schuld, buffer en aandelen sluiten aan; k > g |
 | Waarde en horizon | PV van uitkeringen tot H plus vervolgwaarde sluit op dezelfde economische basis; uitsluitend H wijzigen laat V0 gelijk |
-| Rendement en koopgrens | Terugrekening met IRR en elke bindende norm reproduceert de aankoopprijs |
+| Rendement en koopgrens | K(IRR) reproduceert P0 voor de gewogen ontvangsten. Bij P0 = K(q) is de gewogen IRR gelijk aan q. Hetzelfde geldt voor de actieve houdgrens. |
 | Normscheiding | Alleen q wijzigen verandert economische V0/P[H] niet; kapitaalkostenwijziging herberekent de passende eindfase |
 | Prijsinvariantie | Alleen P0 wijzigen verandert bedrijfsprognose, financiering en toekomstige inkoop-/uitgifteprijzen niet |
 | Dubbele route | Bij FCFF én FCFE worden financiering, belasting, claims en beleid eerst gelijkgetrokken; verschillen worden verklaard, geen geforceerde gelijkheid |
-| Blokkades | Negatieve cash en bufferbreuk kunnen niet toch een geldige groene koopzone opleveren. Beslissende lacunes blijven toelichting en vereisen geen blokkade |
+| Geldigheid | De gevolgen uit A.6 en A.10 blijven zichtbaar. Een informatielacune op zichzelf blokkeert geen berekenbare uitkomst. |
 
 ### Aanvullende maatstaven
 
 | Maatstaf | Betekenis |
 |---|---|
-| Gewogen horizonrendement en prijsgrenzen | Alleen ontvangsten tot H en verkoop op H, met gewichten en poorten uit A.10. |
+| Gewogen horizonrendement en prijsgrenzen | Alleen ontvangsten tot H en verkoop op H, met de gewichten en geldigheidsvoorwaarden uit A.10. |
 | Modelzone en q-toets | Ongeronde IRR, A.10-statusvoorrang. |
 | Grensafstanden | K(r)/P0 − 1 bij bruikbare K(r) en positieve P0. |
 | Netto uitkeringsrendement | Dividend per aandeel/P0 plus (bruto inkoop − uitgifte)/beurswaarde. Inkoop is het bruto transactiebedrag. Uitgifte: emissie tegen geld als geplaatste aandelen × uitgifteprijs, aandelenbeloning als aan personeel geleverde aandelen × beurskoers op de leveringsdatum, kasbeloning nul. Elke transactie telt eenmaal, ook een nul vraagt een bron. Dividend, inkoop en uitgifte hebben dezelfde jaarperiode en grondslag, met een bron uiterlijk op de koersdatum van P0. Beurswaarde heeft een bron en geldt op die koersdatum. |
