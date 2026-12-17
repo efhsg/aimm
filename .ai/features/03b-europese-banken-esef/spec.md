@@ -1,6 +1,6 @@
 # Stap 3b — Verdienkracht van Europese banken via ESEF
 
-**Status:** accepted
+**Status:** concept
 
 ## Resultaat
 
@@ -12,9 +12,10 @@ blijven de bruikbare bedragen zichtbaar en staat er waarom de ratio ontbreekt.
 
 ## Van bron naar jaarcijfers
 
-Volg de [architectuur](../../../CLAUDE.md#architectuur). Beperk wijzigingen
-buiten ophalen en normaliseren tot wat nodig is voor verversing en herleidbaarheid.
-Houd de applicatie modelonafhankelijk.
+**Eigenaarsbesluit.** Deze stap toetst de vervangbaarheid van de modules.
+Alleen **ophalen** en **normaliseren** wijzigen. De bestaande
+[architectuur](../../../CLAUDE.md#architectuur) en de publieke interfaces blijven
+intact. Applicatie, opslag, analyse en rapportage blijven ongewijzigd.
 
 **Ophalen** gebruikt de [bestaande ESEF-koppeling](../../../backend/aimm/koppelingen/esef.py)
 om de onderneming achter de notering te identificeren en haar gestructureerde
@@ -31,16 +32,17 @@ aan de [financiële definities en bronkeuze](../../../docs/theorie/banken/doel-e
 Gebruik per boekjaar de meest recente beschikbare geconsolideerde publicatie
 die dat jaar rapporteert, inclusief herzieningen. Houd bedragen uit dezelfde
 publicatie, periode en valuta bij elkaar. Behandel ontbrekende of onduidelijke
-posten in een geldig verslag als ontbrekend. Toon ook bij een herziening zonder
-enige berekenbare ratio de nieuwe uitkomst met het nieuwe ophaalmoment,
-de bruikbare bedragen en de reden per ontbrekende ratio. Vul niets aan uit
-een oudere publicatie voor hetzelfde jaar.
+posten in een geldig verslag als ontbrekend. Vul niets aan uit een
+oudere publicatie voor hetzelfde jaar. De bestaande bescherming bij verversen
+blijft gelden. Als een eerder berekenbare reeks geen enkele berekenbare ratio
+meer zou bevatten, blijven de eerdere cijfers en het ophaalmoment staan.
 
 Gebruik rechtstreeks gerapporteerde bedragen of eenvoudige optellingen en
 aftrekkingen van eenduidige posten. De betekenis van de posten bepaalt de
 afleiding. Vermijd uitzonderingen per bank of boekjaar. De twee totalen
-volstaan, ook als de uitsplitsing van de baten ontbreekt. Laat bij elk afgeleid
-totaal zien welke verslagposten met welke bedragen zijn opgeteld of afgetrokken.
+volstaan, ook als de uitsplitsing van de baten ontbreekt. De belegger controleert
+de afleiding in het vermelde verslag. Een nieuwe uitsplitsing op het scherm
+valt buiten deze stap.
 
 Deze stap beperkt zich tot gestructureerde ESEF-cijfers. Het uitlezen van
 ongestructureerde tabellen en het reconstrueren van aangepaste bankratio’s
@@ -61,16 +63,13 @@ zijn de bedragen daarin leidend.
 2. **Banco Santander** ([CNMV 20875](https://www.cnmv.es/Portal/Consultas/IFA/ListadoIFA?id=0&lang=es&nif=A39000013)).
    Geven 24.711 aan beheerskosten en afschrijvingen op 58.670 totale inkomsten
    **42,12%** op gerapporteerde basis?
-3. Controleer bij minstens één afgeleid totaal of de getoonde posten, bedragen
-   en tekens aansluiten op de resultatenrekening. Komen voor ING over 2024
-   beide bedragen uit de nieuwste publicatie die dit jaar vermeldt, ook als
-   vergelijkingsjaar in een later verslag?
+3. Komen voor ING over 2024 beide bedragen uit de nieuwste publicatie die
+   dit jaar vermeldt, ook als vergelijkingsjaar in een later verslag?
 4. Open een Europese bank zonder bruikbare ESEF-cijfers. Is duidelijk wat
    ontbreekt?
 5. Ververs een bruikbare reeks terwijl alleen het nieuwste noodzakelijke verslag
    uitvalt en oudere verslagen nog ratio’s opleveren. Zie je de fout en blijven
-   alle eerdere cijfers en het ophaalmoment behouden? Zie je bij een geldige
-   herziening zonder berekenbare ratio juist het nieuwe ophaalmoment, de nog
-   bruikbare bedragen en de reden waarom de ratio ontbreekt?
+   alle eerdere cijfers en het ophaalmoment behouden? Geldt dat ook als een
+   geldige herziening geen enkele berekenbare ratio meer oplevert?
 6. Open Bank of America en Ahold. Zijn de bestaande kostenratio en operationele
    marge nog beschikbaar?
