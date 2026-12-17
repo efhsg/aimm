@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Verdienkracht } from "./verdienkracht";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
-import { update, voorHerladen } from "./versie";
+import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
@@ -62,7 +62,6 @@ function Aandelen() {
   const [concept, zetConcept] = useState(update?.venster as Concept | undefined);
   const [actie, kies] = useState<Actie | undefined>(concept?.actie);
   function sluit() {
-    if (update) delete update.venster;
     zetConcept(undefined);
     kies(undefined);
   }
@@ -177,6 +176,7 @@ function Venster({ actie, concept, sluit, klaar }: {
       } satisfies Concept;
     }
     window.addEventListener(voorHerladen, bewaar);
+    vensterOvergenomen();
     return () => window.removeEventListener(voorHerladen, bewaar);
   }, [actie, beurscode, groepen, keuze, filter]);
 
