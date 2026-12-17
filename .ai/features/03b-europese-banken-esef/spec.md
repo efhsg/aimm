@@ -1,14 +1,16 @@
 # Stap 3b — Verdienkracht van Europese banken via ESEF
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
 Hoeveel van elke 100 aan inkomsten kost de bedrijfsvoering van een Europese bank?
 In **Verdienkracht** ziet de belegger de [kostenratio](../../../docs/theorie/banken/rekenkader.md)
-over maximaal vijf opeenvolgende boekjaren. Per jaar kan hij de inkomsten en
-bedrijfskosten herleiden tot het vermelde ESEF-verslag. Bij onvoldoende gegevens
-blijven de bruikbare bedragen zichtbaar en staat er waarom de ratio ontbreekt.
+voor het laatst gerapporteerde boekjaar en maximaal vier direct voorafgaande
+boekjaren. Ontbrekende tussenjaren tellen mee en blijven zichtbaar. Per jaar
+kan hij de inkomsten en bedrijfskosten herleiden tot het vermelde ESEF-verslag.
+Bij onvoldoende gegevens blijven de bruikbare bedragen zichtbaar en staat er
+waarom de ratio ontbreekt.
 
 ## Van bron naar jaarcijfers
 
@@ -22,20 +24,23 @@ om de onderneming achter de notering te identificeren en haar gestructureerde
 jaarverslagen op te halen. Een Europese bank heeft hiervoor geen Amerikaanse
 SEC-identificatie nodig.
 
-Meld de verversing als mislukt als de benodigde publicaties niet betrouwbaar
-te bepalen zijn of ook maar één noodzakelijk verslag niet kan worden opgehaald
-of gelezen. Behoud dan de eerdere reeks en het oorspronkelijke ophaalmoment,
+Een verslag dat alleen boekjaren buiten de reeks bestrijkt, mag de verversing
+niet blokkeren. Meld de verversing als mislukt als de benodigde publicaties
+voor de reeks niet betrouwbaar te bepalen zijn of ook maar één noodzakelijk
+verslag niet kan worden opgehaald of gelezen. Behoud dan de eerdere reeks en
+het oorspronkelijke ophaalmoment,
 ook als uit andere verslagen nog ratio’s te berekenen zijn.
 
 **Normaliseren** bepaalt uit de lokaal bewaarde leveringen welke posten voldoen
 aan de [financiële definities en bronkeuze](../../../docs/theorie/banken/doel-en-gegevens.md).
+Beperk de genormaliseerde reeks tot de periode onder **Resultaat**.
 Gebruik per boekjaar de meest recente beschikbare geconsolideerde publicatie
 die dat jaar rapporteert, inclusief herzieningen. Houd bedragen uit dezelfde
 publicatie, periode en valuta bij elkaar. Behandel ontbrekende of onduidelijke
 posten in een geldig verslag als ontbrekend. Vul niets aan uit een
 oudere publicatie voor hetzelfde jaar. De bestaande bescherming bij verversen
-blijft gelden. Als een eerder berekenbare reeks geen enkele berekenbare ratio
-meer zou bevatten, blijven de eerdere cijfers en het ophaalmoment staan.
+blijft gelden. Bevat de eerdere reeks een berekenbare ratio en de nieuwe
+reeks geen enkele, dan blijven de eerdere cijfers en het ophaalmoment staan.
 
 Gebruik rechtstreeks gerapporteerde bedragen of eenvoudige optellingen en
 aftrekkingen van eenduidige posten. De betekenis van de posten bepaalt de
@@ -67,9 +72,20 @@ zijn de bedragen daarin leidend.
    dit jaar vermeldt, ook als vergelijkingsjaar in een later verslag?
 4. Open een Europese bank zonder bruikbare ESEF-cijfers. Is duidelijk wat
    ontbreekt?
-5. Ververs een bruikbare reeks terwijl alleen het nieuwste noodzakelijke verslag
-   uitvalt en oudere verslagen nog ratio’s opleveren. Zie je de fout en blijven
-   alle eerdere cijfers en het ophaalmoment behouden? Geldt dat ook als een
-   geldige herziening geen enkele berekenbare ratio meer oplevert?
-6. Open Bank of America en Ahold. Zijn de bestaande kostenratio en operationele
+5. Gebruik zo nodig een gecontroleerde bronlevering. Open **Bekijk bedragen**
+   voor een vergelijkingsjaar waarvoor de nieuwste
+   publicatie duidelijke inkomsten maar onduidelijke bedrijfskosten vermeldt.
+   Een oudere publicatie bevat beide bedragen. Zie je de nieuwste publicatie,
+   de inkomsten en de reden waarom de ratio ontbreekt? Blijven de
+   bedrijfskosten als ontbrekend gemarkeerd?
+6. Ververs in de geïsoleerde omgeving een opgeslagen bruikbare reeks met
+   voorspelbare bronleveringen. Probeer beide situaties afzonderlijk.
+   - Alleen het nieuwste noodzakelijke verslag valt uit. Oudere verslagen
+     leveren nog ratio’s binnen de reeks op.
+   - Na een geldige herziening is alleen buiten de laatste vijf boekjaren
+     nog een ratio berekenbaar.
+
+   Zie je in beide gevallen de fout? Blijven alle eerdere cijfers en het
+   oorspronkelijke ophaalmoment behouden, ook na heropenen van het aandeel?
+7. Open Bank of America en Ahold. Zijn de bestaande kostenratio en operationele
    marge nog beschikbaar?
