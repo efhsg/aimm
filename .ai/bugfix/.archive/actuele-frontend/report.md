@@ -90,3 +90,47 @@ eindstatus. In Chromium met geblokkeerde sessionStorage bleven zoektekst,
 beurs en notering behouden. Bij een gesimuleerd herhaald versieconflict
 zag ik één herlaadactie, één waarschuwing en gedurende de volgende twee
 controle-intervallen geen nieuwe statusvraag.
+
+<!-- promptmanager-loop-run-trace run=611 -->
+### Runspoor AIMM #16
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #16 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #16
+- Keten: `Bugfix`
+- Branch: `delivery/run-611-actuele-frontend` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `cd4748dc2254`, spec `effc5b20c858`
+
+#### Release
+
+- Releasecommit: `393e1f0000cf`
+- Mergecommit: `95b286105a4f`
+- Gedeployde commit: `95b286105a4f`
+- Back-upverwijzing: `artifacts/backup-20261217T122346Z.dump`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cd4748dc2254`, spec `effc5b20c858`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `24b4475bd9db`, spec `effc5b20c858`, bevindingen: 2
+  - hoog: Bij een deployment die ook de API vervangt verdwijnen de lopende taken en klikregistraties uit het geheugen, waardoor de statusopvraag na herladen zonder opgeslagen analyse een tweede verwerking kan starten of bij een bestaande analyse oude cijfers als Gereed kan tonen terwijl de verversing is afge…
+  - middel: Als sessionStorage geblokkeerd is of de herlaadbeveiliging aanslaat, veroorzaakt iedere automatische statuspoging opnieuw een blokkerende waarschuwing en blijft het verouderde tabblad iedere twee seconden hetzelfde geweigerde verzoek doen, ook zonder invoer die bewaard moet worden.
+  - Tegelijk met de controles (item #10334): controles green in 12 s, review in 30 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `cd4748dc2254`, spec `effc5b20c858`, bevindingen: 2
+  - middel: Als PostgreSQL tijdelijk onbereikbaar is tijdens zowel de verwerking als het vastleggen van de fout, eindigt de taak terwijl de opgeslagen status op bezig blijft staan, waardoor de belegger ook na databaseherstel tot een API-herstart geen nieuwe cijfers kan ophalen.
+  - middel: Bij een herhaald versieconflict tijdens de sessiecontrole is het bewaarde concept al uit de browsergeschiedenis verwijderd voordat de aandelendialoog wordt hersteld, waardoor de aangeboden herlaadactie de zoektekst, beurs en gekozen notering verliest.
+  - Tegelijk met de controles (item #10341): controles green in 9 s, review in 25 s
+
+#### Acceptatieproeven
+
+- Versie `393e1f0000cf`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-17 13:23:41: release geaccepteerd
