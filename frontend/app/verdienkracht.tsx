@@ -6,17 +6,20 @@ import { haal } from "./toegang";
 import styles from "./verdienkracht.module.css";
 
 type Maat = "rendement" | "marge" | "omloop";
+type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
+  "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
 type Kaart = {
-  basis: string; teller: string; inkomsten: string; toelichting: string;
-  resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
+  basis: string; toelichting: string;
   maten: [Maat, string, string][];
-};
+} & ({ titel: string; posten: [Post, string][]; uitleg: string } | {
+  teller: string; inkomsten: string;
+  resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
+});
 type Stand = {
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
 };
-type Jaar = {
-  voor_belasting?: string;
+type Jaar = Partial<Record<Post, string | null>> & {
   begin?: Stand;
   eind?: Stand;
   kapitaal?: Record<Maat, { waarde?: string; reden?: string }> & {
@@ -25,15 +28,12 @@ type Jaar = {
   jaar: number;
   datum?: string;
   valuta?: string;
-  omzet?: string | null;
-  resultaat?: string | null;
   kostprijs?: string | null;
   brutowinst?: string | null;
   marge?: string;
   kostenpercentage?: string;
   rente?: string | null;
   overig?: string | null;
-  inkomsten?: string | null;
   kosten?: string | null;
   ratio?: string;
   start?: string;
@@ -49,7 +49,7 @@ type Uitkomst = { analyse: {
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
   toelichting?: string; waarschuwing?: string | null;
-  vraag: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
+  vraag?: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
   model: string | null; reden: string | null; jaren: Jaar[];
 } };
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
@@ -187,14 +187,14 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
       <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
         {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
     </div>}
-    <div className="card">
+    {(!analyse?.kapitaal || analyse.vraag) && <div className="card">
       <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden
         ? <div className="card-b">{analyse.reden}</div>
         : <Rapport analyse={analyse}/>)}
-    </div>
+    </div>}
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}/>}
     {analyse && <div className="card-note">
       {[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")}
@@ -238,14 +238,15 @@ function Teller({ begin }: { begin: number }) {
 
 /** Alle uitkomsten per maat en jaar, plus de omzet die een eigen grafiek heeft. */
 function uitkomsten(analyse: Uitkomst["analyse"]) {
-  const maten = new Map([[analyse.maat, new Map(analyse.jaren.map(r => [r.jaar, procent(r, analyse.eenheid, 2)]))]]);
+  const maten = new Map<string, Map<number, string | undefined>>();
+  if (analyse.maat) maten.set(analyse.maat, new Map(analyse.jaren.map(r => [r.jaar, procent(r, analyse.eenheid, 2)])));
   for (const [veld, naam, eenheid] of analyse.kapitaal?.maten ?? []) {
     maten.set(naam, new Map(analyse.jaren.map(r => {
       const waarde = r.kapitaal?.[veld].waarde;
       return [r.jaar, waarde == null ? undefined : percentage(Number(waarde), 2) + eenheid];
     })));
   }
-  if (analyse.model !== "bank") {
+  if (analyse.model === "onderneming") {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.valuta ?? ""}`.trim()])));
   }
@@ -470,8 +471,10 @@ function Staven({ staven, hoogte = 64, geheel = 0 }: {
 
 function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
   const reeks = analyse.jaren;
+  const posten: [Post, string][] = "posten" in kaart ? kaart.posten :
+    [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
-    r[kaart.resultaat], r[kaart.baten], r.kapitaal?.gemiddeld,
+    ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
     ...[r.begin, r.eind].flatMap(s => Object.values(s?.bronposten ?? {})),
   ]));
   function balans(r: Jaar, kant: "begin" | "eind") {
@@ -487,13 +490,13 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
         <small key={naam} className={styles.herkomst}>{naam} {bedrag(waarde)}</small>)}
     </>;
   }
-  const kolommen: Kolom[] = [
-    [kaart.teller, r => <>{bedrag(r[kaart.resultaat])}<Bronpost namen={r.bronposten?.[kaart.resultaat]}/></>],
-    [kaart.inkomsten, r => <>{bedrag(r[kaart.baten])}<Bronpost namen={r.bronposten?.[kaart.baten]}/></>],
+  const kolommen: Kolom[] = posten.map(([veld, naam]) =>
+    [naam, r => <>{bedrag(r[veld])}<Bronpost namen={r.bronposten?.[veld]}/></>]);
+  kolommen.push(
     ["Beginstand", r => balans(r, "begin")],
     ["Eindstand", r => balans(r, "eind")],
     ["Gemiddelde", r => bedrag(r.kapitaal?.gemiddeld)],
-  ];
+  );
   for (const [veld, naam, eenheid] of kaart.maten) {
     kolommen.push([naam, r => {
       const waarde = r.kapitaal?.[veld].waarde;
@@ -501,9 +504,9 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     }]);
   }
   return <div className="card">
-    <div className="card-h"><h2>Rendement op {kaart.basis} vóór belasting</h2></div>
+    <div className="card-h"><h2>{"titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2></div>
     <div className="card-b">
-      <p>{kaart.toelichting} Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar.</p>
+      <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>
       {kaart.maten.map(([veld, naam, eenheid]) => {
         const staven = reeks.map((r, i) => {
           const waarde = r.kapitaal?.[veld].waarde;
@@ -522,6 +525,6 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
       <Breuken reeks={reeks.map(r => ({ jaar: r.jaar, breuk: r.kapitaal?.breuk }))}/>
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
-      uitleg={`Gemiddeld ${kaart.basis} = (beginstand + eindstand) / 2. Rendement = 100 × ${kaart.teller.toLowerCase()} / gemiddeld ${kaart.basis}. Beide factoren geven het bedrag per 100.`}/>
+      uitleg={"posten" in kaart ? kaart.uitleg : `Gemiddeld ${kaart.basis} = (beginstand + eindstand) / 2. Rendement = 100 × ${kaart.teller.toLowerCase()} / gemiddeld ${kaart.basis}. Beide factoren geven het bedrag per 100.`}/>
   </div>;
 }

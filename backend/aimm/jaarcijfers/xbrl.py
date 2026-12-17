@@ -141,6 +141,48 @@ def _perioden(feiten, peildatum, resultaatposten, standen):
     return relevant
 
 
+def eigen_vermogen(stand, posten, ifrs):
+    if ifrs:
+        totaal = "ifrs-full:Equity"
+        aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
+        activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
+        passiva = "ifrs-full:EquityAndLiabilities"
+        minderheid = "ifrs-full:NoncontrollingInterests"
+    else:
+        totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+        aandeelhouders = "us-gaap:StockholdersEquity"
+        activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
+        passiva = "us-gaap:LiabilitiesAndStockholdersEquity"
+        minderheid = "us-gaap:MinorityInterest"
+
+    # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
+    if totaal in posten:
+        tags = [totaal]
+    else:
+        tags = [aandeelhouders, activa, verplichtingen]
+        tags.extend(tag for tag in (passiva, minderheid) if tag in posten)
+
+    bedragen = {}
+    for tag in tags:
+        waarden = posten.get(tag, ())
+        if len(waarden) != 1 or None in waarden:
+            return
+        bedragen[tag] = next(iter(waarden))
+
+    if totaal not in posten:
+        if passiva in bedragen and bedragen[passiva] != bedragen[activa]:
+            return
+        if bedragen[aandeelhouders] != bedragen[activa] - bedragen[verplichtingen]:
+            return
+        if minderheid in bedragen and bedragen[minderheid] != 0:
+            return
+    stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
+    stand["bronposten"].update({tag: str(v) for tag, v in bedragen.items()})
+    if totaal not in posten:
+        # Voorwaarden van de afleiding, geen gerapporteerde bronposten.
+        return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
+
+
 def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist):
     standen = {}
     relevant = {}

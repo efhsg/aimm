@@ -15,7 +15,13 @@ def _deling(teller, noemer, fout):
     return {"waarde": str(100 * Decimal(teller) / Decimal(noemer))}
 
 
-def _bereken(rij, kaart, stand, bestaande_marge):
+def vermogen(stand):
+    if stand.get("vermogen") is None:
+        return None, "geen vergelijkbaar eigen vermogen"
+    return Decimal(stand["vermogen"]), None
+
+
+def rendement(rij, stand, resultaat, geen_resultaat):
     uitkomst = {}
     fouten = []
     for kant in ("begin", "eind"):
@@ -30,17 +36,23 @@ def _bereken(rij, kaart, stand, bestaande_marge):
         if gemiddelde <= 0:
             fouten.append("Gemiddelde is niet positief")
 
+    basis = uitkomst.get("gemiddeld")
+    geen_basis = ". ".join(fouten)
+    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or geen_basis)
+    return uitkomst, geen_basis
+
+
+def _bereken(rij, kaart, stand, bestaande_marge):
     resultaat = rij.get(kaart["resultaat"])
     baten = rij.get(kaart["baten"])
     geen_resultaat = None if resultaat is not None else kaart["teller"] + " ontbreekt of is tegenstrijdig"
+    uitkomst, geen_basis = rendement(rij, stand, resultaat, geen_resultaat)
     geen_baten = None
     if baten is None:
         geen_baten = "Ontbrekend of onzeker: " + kaart["inkomsten"].lower()
     elif Decimal(baten) <= 0:
         geen_baten = "Niet positief: " + kaart["inkomsten"].lower()
     basis = uitkomst.get("gemiddeld")
-    geen_basis = ". ".join(fouten)
-    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or geen_basis)
     if bestaande_marge:
         uitkomst["marge"] = {"waarde": rij["marge"]} if "marge" in rij else {"reden": rij["reden"]}
     else:
@@ -55,6 +67,10 @@ def met_rendement(analyse, stand, *, bestaande_marge=False, **kaart):
         ("marge", kaart["marge"], kaart["marge_eenheid"]),
         ("omloop", kaart["inkomsten"] + " per 100 " + kaart["basis"], ""),
     ]
+    return met_maten(analyse, kaart, lambda rij, eerder: _bereken(rij, kaart, stand, bestaande_marge and not eerder))
+
+
+def met_maten(analyse, kaart, bereken):
     analyse["kapitaal"] = kaart
     maten = [(veld, naam.lower(), procent if eenheid == "%" else _getal)
              for veld, naam, eenheid in kaart["maten"]]
@@ -63,11 +79,11 @@ def met_rendement(analyse, stand, *, bestaande_marge=False, **kaart):
         return {veld: cijfers[veld].get("waarde") for veld, _, _ in maten}
 
     def eerdere_waarden(opgave):
-        return waarden(_bereken(opgave, kaart, stand, False))
+        return waarden(bereken(opgave, True))
 
     vergelijking = []
     for rij in analyse["jaren"]:
-        cijfers = _bereken(rij, kaart, stand, bestaande_marge)
+        cijfers = bereken(rij, False)
         rij["kapitaal"] = cijfers
         vergelijking.append({**rij, **waarden(cijfers), "breuk": None})
         if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):
