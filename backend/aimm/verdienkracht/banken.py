@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from .rendement import met_rendement
+from .rendement import met_rendement, vermogen
 from .vergelijking import markeer_breuken, procent
 
 
@@ -27,13 +27,7 @@ def analyseer(reeks):
             "duiding": ("Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten. "
                         "Wat resteert is nog geen winst.")}
     return met_rendement(
-        analyse, _vermogen, basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
+        analyse, vermogen, basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
         baten="inkomsten", inkomsten="Totale inkomsten", marge="Resultaat vóór belasting per 100 inkomsten",
         marge_eenheid="", toelichting="Weinig eigen vermogen kan het rendement én het risico verhogen.",
     )
-
-
-def _vermogen(stand):
-    if stand.get("vermogen") is None:
-        return None, "geen vergelijkbaar eigen vermogen"
-    return Decimal(stand["vermogen"]), None

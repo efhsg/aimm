@@ -31,6 +31,8 @@ class Identificatie:
 
     @property
     def model(self):
+        if self.groep == "Insurance":
+            return "verzekeraar"
         if self.groep == "Banks":
             return "bank"
         if self.groep in _REGULIER:
@@ -57,7 +59,7 @@ def identificatie(bron, isin=None, code=None) -> Identificatie:
     groep = algemeen.get("GicGroup")
     groep = groep.strip() if isinstance(groep, str) else ""
     sector = algemeen.get("GicSector")
-    if ((groep == "Banks" and sector and sector != "Financials")
+    if ((groep in ("Banks", "Insurance") and sector and sector != "Financials")
             or (groep in _REGULIER and sector in ("Financials", "Real Estate"))
             or algemeen.get("GicIndustry") == "Industrial Conglomerates"):
         groep = "onduidelijke indeling"

@@ -1,0 +1,63 @@
+"""Groepsrendement en het afzonderlijke resultaat van verzekeringsdiensten."""
+
+from decimal import Decimal
+
+from .rendement import met_maten, rendement, vermogen
+
+
+def _marge(rij, amerikaans):
+    if amerikaans:
+        return {"reden": "US GAAP biedt geen vergelijkbare IFRS 17-grondslag voor verzekeringsdiensten."}
+    if reden := rij.get("marge_reden") or rij.get("reden"):
+        return {"reden": reden}
+    if rij.get("verzekeringsopbrengsten") is None:
+        return {"reden": "Verzekeringsopbrengsten ontbreken of zijn tegenstrijdig"}
+    opbrengsten = Decimal(rij["verzekeringsopbrengsten"])
+    if opbrengsten <= 0:
+        return {"reden": "Verzekeringsopbrengsten zijn niet positief"}
+    if rij.get("verzekeringsresultaat") is None:
+        return {"reden": "Verzekeringsresultaat ontbreekt of is tegenstrijdig"}
+    return {"waarde": str(100 * Decimal(rij["verzekeringsresultaat"]) / opbrengsten)}
+
+
+def analyseer(reeks):
+    amerikaans = reeks["grondslag"] == "US GAAP"
+    posten = [("voor_belasting", "Winst vóór belasting")]
+    uitleg = "Groepsrendement = 100 × winst vóór belasting / ((beginstand + eindstand eigen vermogen) / 2)."
+    if amerikaans:
+        posten = [("voor_belasting", "Voortgezette activiteiten vóór belasting"), ("belasting", "Belasting"),
+                  ("na_belasting", "Voortgezette activiteiten na belasting"), ("groepswinst", "Totale groepswinst")]
+        uitleg += " Winst uit voortgezette activiteiten vóór belasting min belasting moet gelijk zijn aan de totale groepswinst."
+    else:
+        posten += [("verzekeringsresultaat", "Verzekeringsresultaat"),
+                   ("verzekeringsopbrengsten", "Verzekeringsopbrengsten")]
+        uitleg += " Marge = 100 × verzekeringsresultaat / verzekeringsopbrengsten."
+
+    def bereken(rij, eerder):
+        winst = rij.get("voor_belasting")
+        fout = rij.get("rendement_reden") or rij.get("reden")
+        if winst is None:
+            fout = fout or "Winst vóór belasting ontbreekt of is tegenstrijdig"
+        elif amerikaans:
+            if rij.get("belasting") is None:
+                fout = "De belasting ontbreekt of is tegenstrijdig. De aansluiting op de groepswinst is onzeker."
+            else:
+                netto = Decimal(winst) - Decimal(rij["belasting"])
+                if not eerder:
+                    rij["na_belasting"] = str(netto)
+                if rij.get("groepswinst") is None:
+                    fout = "De totale groepswinst ontbreekt of is tegenstrijdig."
+                elif netto != Decimal(rij["groepswinst"]):
+                    fout = ("De winst uit voortgezette activiteiten na belasting wijkt af van de totale groepswinst, "
+                            "bijvoorbeeld door beëindigde activiteiten.")
+        cijfers, _ = rendement(rij, vermogen, winst, fout)
+        cijfers["marge"] = _marge(rij, amerikaans)
+        return cijfers
+
+    kaart = dict(titel="Groep en verzekeringsdiensten", basis="eigen vermogen", posten=posten, uitleg=uitleg,
+                 maten=[("rendement", "Groepsrendement vóór belasting", "%"),
+                        ("marge", "Marge op verzekeringsdiensten", "%")],
+                 toelichting=("Het groepsrendement toont de winst vóór belasting per 100 gemiddeld eigen vermogen, inclusief beleggingen en andere activiteiten. "
+                              "De marge laat zien wat per 100 verzekeringsopbrengsten overblijft na dienstverlening en "
+                              "herverzekering. Ook winst uit eerder gesloten contracten kan meetellen."))
+    return met_maten({**reeks, "berekend": False, "jaren": [dict(r) for r in reeks["jaren"]]}, kaart, bereken)

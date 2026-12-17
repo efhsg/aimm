@@ -1,6 +1,6 @@
 """Verdienkracht volgens het opgeslagen model."""
 
-from . import banken, ondernemingen
+from . import banken, ondernemingen, verzekeraars
 
 
 MAX_BOEKJAREN = 10
@@ -8,6 +8,12 @@ MAX_BOEKJAREN = 10
 
 def verouderd(analyse):
     return analyse["jaren"] and analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
+
+
+def herberekenen(analyse):
+    """Een oude jaarlimiet of gezamenlijke waarschuwing kan uit de opgeslagen reeks worden bijgewerkt."""
+    return (analyse.get("max_boekjaren") != MAX_BOEKJAREN
+            or any("breuk" in rij.get("kapitaal", {}) for rij in analyse["jaren"]))
 
 
 def analyseer(reeks: dict) -> dict:
@@ -21,6 +27,8 @@ def analyseer(reeks: dict) -> dict:
         jaren = [per_jaar.get(j, {"jaar": j, "reden": "Boekjaar ontbreekt"})
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
+    if reeks["model"] == "verzekeraar":
+        return verzekeraars.analyseer(reeks)
     if reeks["model"] == "bank":
         return banken.analyseer(reeks)
     if reeks["model"] == "onderneming":

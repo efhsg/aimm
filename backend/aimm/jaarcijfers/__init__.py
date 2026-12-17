@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from ..brondata import Bronbestand
 from .identificatie import Identificatie, identificatie, sec_bron
-from . import banken, ondernemingen
+from . import banken, ondernemingen, verzekeraars
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
@@ -75,6 +75,8 @@ def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None)
         return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
                 "reden": f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep or 'onzeker'})."}
+    if kenmerken.model == "verzekeraar":
+        return verzekeraars.normaliseer(kenmerken, bestanden)
     if kenmerken.model == "bank":
         return banken.normaliseer(kenmerken, bestanden)
     return ondernemingen.normaliseer(kenmerken, bestanden)
