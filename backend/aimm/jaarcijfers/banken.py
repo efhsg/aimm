@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from ..brondata import cik
+from .identificatie import cik
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",

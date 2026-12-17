@@ -10,7 +10,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .koppelingen import haal_jaarcijfers, haal_sec, zoek_noteringen
+from .koppelingen import haal_aanvulling, haal_jaarcijfers, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import jaarcijfers, verdienkracht
@@ -136,12 +136,14 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
-def verwerk(opslag: Jaarcijfers, vorige=None):
+def verwerk(opslag: Jaarcijfers, vorige=None, *, voor_vergelijking=False):
     reeks = opslag.reeks()
     if reeks is None:
         try:
             reeks = jaarcijfers.normaliseer(opslag.levering())
         except ValueError as fout:
+            if voor_vergelijking:
+                return  # De oude levering voldoet niet meer aan de huidige regels.
             raise HTTPException(502, str(fout)) from None
         opslag.bewaar_reeks(reeks)
         reeks = opslag.reeks()
@@ -161,19 +163,18 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
 
     with verbinding() as db:
         controleer_notering(db)
-        opslag = Jaarcijfers(db, id, code)
-        if bewaard := opslag.uitkomst():
-            if bewaard["analyse"] is None:
-                verwerk(opslag)
-                bewaard = opslag.uitkomst()
-            if not ververs:
+        if not ververs:
+            opslag = Jaarcijfers(db, id, code)
+            if bewaard := opslag.uitkomst():
+                if bewaard["analyse"] is None:
+                    verwerk(opslag)
+                    return opslag.uitkomst()
                 return bewaard
 
     try:
-        levering = haal_jaarcijfers(code)
-        bestanden = {"EODHD": levering}
-        if cik := jaarcijfers.sec_cik(levering):
-            bestanden["SEC"] = haal_sec(cik)
+        bestanden = haal_jaarcijfers(code)
+        for bron, identificatie in jaarcijfers.aanvullende_bronnen(bestanden).items():
+            bestanden.update(haal_aanvulling(bron, identificatie))
     except ValueError as fout:
         raise HTTPException(502, str(fout)) from None
 
@@ -181,6 +182,9 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
         controleer_notering(db)
         opslag = Jaarcijfers(db, id, code)
         vorige = opslag.uitkomst() if ververs else None
+        if vorige and vorige["analyse"] is None:
+            verwerk(opslag, voor_vergelijking=True)
+            vorige = opslag.uitkomst()
         if opslag.bewaar_levering(bestanden, ververs):
             verwerk(opslag, vorige["analyse"] if vorige else None)
         return opslag.uitkomst()

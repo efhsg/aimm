@@ -3,7 +3,8 @@
 import json
 from decimal import Decimal
 
-from ..brondata import Bronbestand, identificatie
+from ..brondata import Bronbestand
+from .identificatie import identificatie
 from . import banken, ondernemingen
 
 
@@ -11,12 +12,12 @@ def _bank(identiteit):
     return identiteit.groep == "Banks"
 
 
-def sec_cik(levering: Bronbestand) -> int | None:
+def aanvullende_bronnen(bestanden: dict[str, Bronbestand]) -> dict[str, int | str]:
     try:
-        identiteit = identificatie(json.loads(levering.inhoud))
+        identiteit = identificatie(json.loads(bestanden["EODHD"].inhoud))
     except ValueError:
         raise ValueError("Ongeldige levering.") from None
-    return identiteit.cik if _bank(identiteit) else None
+    return {"SEC": identiteit.cik} if _bank(identiteit) and identiteit.cik else {}
 
 
 def normaliseer(bestanden: dict[str, Bronbestand]) -> dict:

@@ -11,15 +11,17 @@ def zoek_noteringen(tekst: str, beurs: str | None):
     return Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst, beurs)
 
 
-def haal_jaarcijfers(code: str) -> Bronbestand:
+def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
     if antwoord.inhoud is None:
         raise ValueError("EODHD kon geen jaarcijfers leveren.")
-    return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+    return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def haal_sec(cik: int) -> Bronbestand:
-    antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(cik)
+def haal_aanvulling(bron: str, identificatie: int | str) -> dict[str, Bronbestand]:
+    if bron != "SEC":
+        raise ValueError(f"Onbekende bron: {bron}")
+    antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(int(identificatie))
     if antwoord.inhoud is None:
         raise ValueError(antwoord.fout or "SEC kon geen jaarcijfers leveren.")
-    return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+    return {bron: Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
