@@ -11,12 +11,51 @@
   gap: var(--s3);
 }
 
-.verversen {
+.ophalen {
+  padding: var(--s3) var(--s5);
+}
+
+.actief {
+  border-color: var(--brand);
+}
+
+.balk {
+  height: 6px;
+  margin: var(--s3) 0;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.balk i {
+  display: block;
+  width: 30%;
+  height: 100%;
+  margin-left: 35%;
+  border-radius: 3px;
+  background: var(--brand);
+  animation: loopt 1.8s ease-in-out infinite;
+}
+
+@keyframes loopt {
+  from { transform: translateX(-220%); }
+  to { transform: translateX(220%); }
+}
+
+.verschillen {
+  margin: var(--s3) 0 0;
+  padding: var(--s3) 0 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.verschillen ul {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
-  margin-left: auto;
+  gap: 0 var(--s5);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
 }
 
 .pagina small {

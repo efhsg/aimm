@@ -33,9 +33,11 @@ async def levensduur(app: FastAPI):
             CREATE TABLE IF NOT EXISTS opvragen (
                 aandeel bigint, code text, bezig boolean NOT NULL, fout text,
                 klikken uuid[] NOT NULL DEFAULT '{}',
+                begonnen_op timestamptz,
                 PRIMARY KEY (aandeel, code)
             )
         """)
+        db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS begonnen_op timestamptz")
         # De enige API-worker is vervangen. Zijn onafgeronde taken bestaan niet meer.
         db.execute("""
             UPDATE opvragen SET bezig = false,
@@ -200,9 +202,10 @@ def controleer_notering(db, id, code):
     return aandeel["isin"]
 
 
-def opvraagstatus(bezig, fout):
+def opvraagstatus(bezig, fout, seconden=None):
     if bezig:
-        return {"status": "bezig"}
+        # Verstreken tijd in plaats van een starttijd: de klok van de browser kan afwijken.
+        return {"status": "bezig", "seconden": seconden}
     if fout:
         return {"status": "mislukt", "fout": fout}
     return {"status": "gereed"}
@@ -212,7 +215,8 @@ def opvraagstatus(bezig, fout):
 def status_verdienkracht(id: int, code: str):
     with verbinding() as db:
         opvraag = db.execute("""
-            SELECT bezig, fout FROM opvragen WHERE aandeel = %s AND code = %s
+            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float
+            FROM opvragen WHERE aandeel = %s AND code = %s
         """, (id, code)).fetchone()
     if not opvraag:
         raise HTTPException(409, "De opvraag is niet meer beschikbaar.")
@@ -237,19 +241,19 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
                 opslag.bewaar_reeks(levering, reeks)
                 analyse = bereken(opslag, levering)
         opvraag = db.execute("""
-            SELECT bezig, fout, %s::uuid = ANY(klikken)
+            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s
         """, (klik, id, code)).fetchone()
-        bezig, fout, bekend = opvraag or (False, None, False)
+        bezig, fout, seconden, bekend = opvraag or (False, None, None, False)
         nieuw = ververs and not bekend
         starten = not bezig and (nieuw or (opvraag is None and analyse is None))
         if starten:
             eerdere_uitkomst = ververs and opslag.heeft_uitkomst(opslag.onderneming(id))
             db.execute("""
-                INSERT INTO opvragen (aandeel, code, bezig) VALUES (%s, %s, true)
-                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL
+                INSERT INTO opvragen (aandeel, code, bezig, begonnen_op) VALUES (%s, %s, true, now())
+                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, begonnen_op = now()
             """, (id, code))
-            bezig, fout = True, None
+            bezig, fout, seconden = True, None, 0
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
         if nieuw and klik is not None:
             db.execute("""
@@ -261,8 +265,8 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
     if starten:
         app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere_uitkomst)
     if ververs:
-        return opvraagstatus(bezig, fout)
-    return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout)}
+        return opvraagstatus(bezig, fout, seconden)
+    return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
 
 
 def rond_af(db, id, code, fout=None):
