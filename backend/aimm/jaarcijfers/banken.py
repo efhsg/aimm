@@ -90,6 +90,10 @@ def _jaren(feiten, peildatum):
 
 _INKOMSTEN = {"ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"}
 _KOSTEN = "ifrs-full:OperatingExpense"
+_KREDIETVERLIEZEN = {
+    "ifrs-full:ImpairmentLossOnFinancialAssets",
+    "ifrs-full:ImpairmentLossImpairmentGainAndReversalOfImpairmentLossDeterminedInAccordanceWithIFRS9",
+}
 _NETTORENTE = "ifrs-full:InterestRevenueExpense"
 _VOOR_BELASTING = "ifrs-full:ProfitLossBeforeTax"
 _RESULTAATPOSTEN = _INKOMSTEN | {_KOSTEN, _NETTORENTE, _VOOR_BELASTING, "ifrs-full:ProfitLoss"}
@@ -129,16 +133,18 @@ def _volledige_baten(staat, totaal, inkomsten, krediet):
 def _passend(staat):
     # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
     resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
-    krediet = {t for t in resultaat if re.search("IFRS9|CreditLoss|LoanLoss|LoanImpairment", t, re.I)}
+    # Een naam kan op kredietverlies wijzen, maar bewijst geen afzonderlijke kredietlast.
+    apart = any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
+    krediet = {t for t in resultaat if t in _KREDIETVERLIEZEN
+               or re.search("IFRS9|CreditLoss|LoanLoss|LoanImpairment", t, re.I)}
     for tag in _INKOMSTEN & resultaat.keys():
         delen = dict(_onderdelen(staat, tag))
         if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
                 and len(staat[tag]) > 1 and not krediet.intersection(delen)
-                and _volledige_baten(staat, _VOOR_BELASTING, tag, krediet)):
+                and _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN)):
             yield tag
     kosten = dict(_onderdelen(staat, _KOSTEN))
     # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
-    apart = any(resultaat[t] == -1 for t in krediet)
     if (resultaat.get(_KOSTEN) == -1 and kosten.get("ifrs-full:EmployeeBenefitsExpense") == 1
             and any("Depreciation" in t and w == 1 for t, w in kosten.items())
             and (apart or all(t.startswith("ifrs-full:") for t in kosten))
