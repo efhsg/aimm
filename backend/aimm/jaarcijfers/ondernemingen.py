@@ -5,6 +5,7 @@ import re
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from typing import NamedTuple
 
 from .identificatie import sec_bron
 
@@ -14,6 +15,17 @@ _RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingI
 _BELASTING = "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense"
 _INCLUSIEF = "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
+_RESULTATENREKENING = _JAARPOSTEN | {
+    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
+    "ifrs-full:GrossProfit", "ifrs-full:ProfitLoss",
+}
+
+
+class _Publicatie(NamedTuple):
+    verslagperiode: str
+    bekend_op: str
+    referentie: str
+    gepubliceerd: str | None
 
 
 def _sec(bestand, cik):
@@ -23,7 +35,7 @@ def _sec(bestand, cik):
             for r in regels:
                 if r.get("form") not in ("10-K", "10-K/A") or not r.get("start") or not r.get("accn"):
                     continue
-                publicatie = r["filed"], r["accn"], r["filed"]
+                publicatie = _Publicatie("", r["filed"], r["accn"], r["filed"])
                 yield publicatie, r["start"], r["end"], valuta, "us-gaap:" + tag, r.get("val")
 
 
@@ -37,7 +49,9 @@ def _esef(bestanden, lei):
         verslag = json.loads(bestanden[pad].inhoud)
         namen = verslag["documentInfo"]["namespaces"]
         datum = p.get("published")
-        publicatie = (datum or p["date_added"], p["fxo_id"], datum[:10] if datum else None)
+        # Een later geïmporteerd oud verslag blijft een ouder verslag.
+        datum_volgorde = datum or p["date_added"]
+        publicatie = _Publicatie(p["period_end"], datum_volgorde, p["fxo_id"], datum[:10] if datum else None)
         if not pad.startswith(f"/{lei}/"):
             raise ValueError("Het verslag hoort bij een andere onderneming.")
         for feit in verslag["facts"].values():
@@ -72,8 +86,8 @@ def _omzet(posten):
     tags = [t for t in _OMZET if t in posten]
     omzet = _bedrag(posten, tags)
     netto = [t for t in posten if re.search(r"(revenue|sales).*(less|excluding|netof)excise", t, re.I)]
-    belasting = _bedrag(posten, [_BELASTING])
-    if netto or belasting:
+    if netto:
+        belasting = _bedrag(posten, [_BELASTING])
         # Alleen een expliciet gerapporteerd subtotaal dat exact aansluit.
         waarde = _bedrag(posten, netto)
         if (omzet is not None and belasting is not None and belasting > 0 and waarde is not None
@@ -85,19 +99,24 @@ def _omzet(posten):
             return None, [], "Alleen omzet inclusief belasting gerapporteerd"
         return None, [], "Geconsolideerde netto-omzet ontbreekt of is tegenstrijdig"
 
-    # Ook een standaardpost kan afgedragen accijnzen bevatten.
+    # Een sluitende brutowinst bewijst niet dat de omzet netto is.
+    accijnzen = [t for t in posten if "excise" in t.split(":")[-1].lower()]
+    belasting = _bedrag(posten, accijnzen)
+    inclusief = _bedrag(posten, [_INCLUSIEF])
+    bevestigd = belasting and belasting > 0 and inclusief == omzet + belasting
+    if omzet in posten.get(_INCLUSIEF, ()) or (not bevestigd and any(v for t in accijnzen for v in posten[t])):
+        return None, [], "Geen eenduidige netto-omzet exclusief accijnzen en verkoopbelastingen"
+
     kostprijs = _bedrag(posten, ["us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue"])
     bruto = _bedrag(posten, ["us-gaap:GrossProfit"])
     if kostprijs is not None and bruto is not None and omzet - kostprijs - bruto > abs(omzet) / 1000:
         return None, [], ("Omzet sluit niet aan op kostprijs en brutowinst. "
                           "Netto-omzet exclusief accijnzen is niet eenduidig gerapporteerd.")
-    if _bedrag(posten, ["us-gaap:ExciseAndSalesTaxes"]) and (kostprijs is None or bruto is None):
-        return None, [], "Onduidelijk of de omzet accijnzen uitsluit"
     return omzet, tags, None
 
 
 def _jaar(jaar, publicatie, opties):
-    rij = dict(jaar=jaar, publicatie=publicatie[2], referentie=publicatie[1],
+    rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     kandidaten = [k for k, posten in opties.items() if posten.keys() & _JAARPOSTEN]
     if len(kandidaten) != 1:
@@ -125,30 +144,47 @@ def _jaar(jaar, publicatie, opties):
 
 
 def _jaren(feiten, peildatum):
-    # Bepaal de nieuwste publicatie vóór de selectie van omzet en resultaat.
-    laatste = {}
-    per_jaar = {}
+    # Houd alle posten van een publicatie bijeen, ook de onderbouwing van de omzet.
+    perioden = {}
     for publicatie, start, einde, valuta, tag, waarde in feiten:
+        if not re.fullmatch("[A-Z]{3}", valuta):
+            continue
         eind = date.fromisoformat(einde)
         if (eind - date.fromisoformat(start)).days not in (363, 364, 365, 370):
             continue
-        if not eind <= date.fromisoformat(publicatie[0][:10]) <= peildatum:
+        if not eind <= date.fromisoformat(publicatie.bekend_op[:10]) <= peildatum:
             continue
-        # Een 52/53-wekenjaar kan in de eerste dagen van januari eindigen.
-        jaar = (eind - timedelta(days=3)).year
-        if jaar not in laatste or publicatie > laatste[jaar]:
-            laatste[jaar] = publicatie
-            per_jaar[jaar] = {}
-        if publicatie != laatste[jaar] or not re.fullmatch("[A-Z]{3}", valuta):
-            continue
-        posten = per_jaar[jaar].setdefault((start, einde, valuta), defaultdict(set))
+        posten = perioden.setdefault((eind, publicatie, start, valuta), defaultdict(set))
         try:
             getal = Decimal(waarde) if type(waarde) in (str, int, Decimal) else None
         except InvalidOperation:
             getal = None
         posten[tag].add(getal if getal is not None and getal.is_finite() else None)
 
-    return [_jaar(jaar, laatste[jaar], per_jaar[jaar]) for jaar in sorted(laatste)]
+    # Een losse toelichting is geen nieuwe geconsolideerde resultatenrekening.
+    relevant = {k: p for k, p in perioden.items() if p.keys() & _RESULTATENREKENING}
+    if not relevant:
+        return []
+
+    # Tel boekjaren vanaf één anker. Ook rond de jaarwisseling zijn 52 en
+    # 53 weken één stap, en twee jaar afstand laat een leeg jaar ertussen.
+    laatste = max(eind for eind, *_ in relevant)
+    # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
+    eindjaar = laatste.year - int(laatste.month == 1 and laatste.day <= 7)
+    per_jaar = defaultdict(dict)
+    for (eind, publicatie, start, valuta), posten in relevant.items():
+        jaar = eindjaar - round((laatste - eind).days / 365.25)
+        opties = per_jaar[jaar].setdefault(publicatie, {})
+        opties[start, eind.isoformat(), valuta] = posten
+
+    jaren = []
+    for jaar, verslagen in sorted(per_jaar.items()):
+        if all(p.gepubliceerd for p in verslagen):
+            nieuwste = max(verslagen, key=lambda p: (p.bekend_op, p.referentie))
+        else:
+            nieuwste = max(verslagen)
+        jaren.append(_jaar(jaar, nieuwste, verslagen[nieuwste]))
+    return jaren
 
 
 def normaliseer(kenmerken, bestanden):

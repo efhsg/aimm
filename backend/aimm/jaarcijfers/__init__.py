@@ -75,6 +75,10 @@ def koppelingen(isin, kenmerken):
     return sleutel, bevestigd or kenmerken
 
 
-def controleer_koppeling(vorige, nieuwe, fout=None):
+def controleer_koppeling(vorige, nieuwe, kenmerken):
+    # Een bestaande CIK-registratie mag alleen bij bevestiging naar de LEI overgaan.
+    if (not kenmerken.fout and kenmerken.lei and kenmerken.cik
+            and vorige == f"CIK:{kenmerken.cik}" and nieuwe == f"LEI:{kenmerken.lei}"):
+        return
     if vorige and vorige.startswith(("CIK:", "LEI:")) and vorige != nieuwe:
-        raise ValueError(fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")
+        raise ValueError(kenmerken.fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")

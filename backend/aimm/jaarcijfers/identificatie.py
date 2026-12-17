@@ -25,7 +25,7 @@ class Identificatie:
 
     @property
     def onderneming(self):
-        if self.lei and not self.cik:
+        if self.lei and not self.bank:
             return f"LEI:{self.lei}"
         return f"CIK:{self.cik}" if self.cik else None
 
