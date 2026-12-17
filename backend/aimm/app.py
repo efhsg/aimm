@@ -3,6 +3,7 @@
 import hmac
 import json
 import os
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime
@@ -27,7 +28,10 @@ async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
         overgang(Jaarcijfers(db))
-    yield
+    with ThreadPoolExecutor(max_workers=4) as uitvoerder:
+        app.state.uitvoerder = uitvoerder
+        app.state.opvragen = {}
+        yield
 
 
 app = FastAPI(title="AIMM", lifespan=levensduur)
@@ -175,23 +179,37 @@ def overgang(opslag):
             verwerk(opslag, sleutel, levering, identiteit)
 
 
+def controleer_notering(db, id, code):
+    aandeel = Aandelen(db).lees(id, vergrendel=True)
+    if not aandeel or aandeel["code"] != code:
+        raise HTTPException(409, "De notering is gewijzigd of verwijderd.")
+    return aandeel["isin"]
+
+
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
-def open_verdienkracht(id: int, code: str, ververs: bool = False):
-    def controleer_notering(db):
-        aandeel = Aandelen(db).lees(id, vergrendel=True)
-        if not aandeel or aandeel["code"] != code:
-            raise HTTPException(409, "De notering is gewijzigd of verwijderd.")
-        return aandeel["isin"]
-
-    def rapport(analyse):
-        return {"code": code, "analyse": analyse}
-
+def open_verdienkracht(id: int, code: str, ververs: bool = False, versie: int | None = None):
+    # De rijvergrendeling serialiseert ook openen en verversen in de enige API-worker.
+    opvragen: dict[tuple[int, str], tuple[int, Future]] = app.state.opvragen
     with verbinding() as db:
-        isin = controleer_notering(db)
+        isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
-        if not ververs and (bewaard := opslag.uitkomst(opslag.onderneming(id))):
-            return rapport(bewaard)
+        analyse = opslag.uitkomst(opslag.onderneming(id))
+        nummer, taak = opvragen.get((id, code), (0, None))
+        bezig = taak is not None and not taak.done()
+        # Bij een verloren antwoord mag dezelfde klik geen tweede levering starten.
+        vernieuw = ververs and (versie is None or versie == nummer)
+        if not bezig and (vernieuw or (taak is None and analyse is None)):
+            taak = app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
+            nummer += 1
+            opvragen[id, code] = nummer, taak
+            bezig = True
 
+        fout = taak.result() if taak and not bezig else None
+        return {"code": code, "analyse": analyse, "versie": nummer, "fout": fout,
+                "status": "bezig" if bezig else "mislukt" if fout else "gereed"}
+
+
+def verzamel(id, code, isin, ververs):
     try:
         bestanden = haal_jaarcijfers(code)
         kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
@@ -200,19 +218,19 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
             kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
         sleutel = jaarcijfers.onderneming(isin, [kenmerken])
         with verbinding() as db:
-            controleer_notering(db)
+            controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
             jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
-            if not ververs and (bewaard := opslag.uitkomst(sleutel)):
+            if not ververs and opslag.uitkomst(sleutel):
                 levering = opslag.bewaar_levering(sleutel, bestanden)
                 opslag.koppel(id, sleutel, levering)
-                return rapport(bewaard)
+                return
 
         for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
 
         with verbinding() as db:
-            controleer_notering(db)
+            controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
             vorige_sleutel = opslag.onderneming(id)
             jaarcijfers.controleer_koppeling(vorige_sleutel, sleutel, kenmerken)
@@ -221,6 +239,9 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
             opslag.koppel(id, sleutel, levering)
             if ververs or not opslag.uitkomst(sleutel):
                 verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs, vorige_sleutel=vorige_sleutel)
-            return rapport(opslag.uitkomst(sleutel))
     except ValueError as fout:
-        raise HTTPException(502, str(fout)) from None
+        return str(fout) or "De jaarcijfers konden niet worden verwerkt."
+    except HTTPException as fout:
+        return fout.detail
+    except Exception:
+        return "Interne fout bij het ophalen of verwerken van de jaarcijfers."
