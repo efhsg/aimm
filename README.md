@@ -8,7 +8,7 @@ AIMM beantwoordt twee vragen van de belegger:
 Voor beide ligt het theoretisch kader vast. Daaruit volgt de analyse. Die heeft genormaliseerde data nodig, en die
 heeft weer betrouwbare bronnen nodig. Niets meer, niets minder.
 
-We bouwen in kleine, controleerbare stappen. Elke stap is zichtbaar op het scherm en levert de belegger iets op.
+We bouwen in [kleine, controleerbare stappen](docs/roadmap.md). Elke stap is zichtbaar op het scherm en levert de belegger iets op.
 
 ## Starten
 
