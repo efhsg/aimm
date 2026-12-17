@@ -103,6 +103,28 @@ def _onderdelen(staat, totaal, pad=()):
             yield post, gewicht * factor
 
 
+def _volledige_baten(staat, totaal, inkomsten, krediet):
+    # Volg de baten naar het resultaat vóór belasting. Een afzonderlijke
+    # batenpost naast het totaal maakt dat totaal onvolledig.
+    if totaal == inkomsten:
+        return True
+    takken = staat.get(totaal, {})
+    for tak, gewicht in takken.items():
+        if gewicht != 1 or not _volledige_baten(staat, tak, inkomsten, krediet):
+            continue
+        # Na een resultaat vóór kredietlasten kunnen nog eigen posten
+        # bij de kredietlast staan. Dat is geen uitsplitsing van de baten.
+        daarnaast = {post for post, w in takken.items() if w > 0 and post != tak}
+        if not daarnaast:
+            return True
+        if not krediet.intersection(takken) or _KOSTEN not in dict(_onderdelen(staat, tak)):
+            return False
+        return all(not post.startswith("ifrs-full:") and post not in staat
+                   and not re.search("Income|Revenue|Trading|Fee|Commission", post, re.I)
+                   for post in daarnaast)
+    return False
+
+
 def _passend(staat):
     # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
     resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
@@ -110,7 +132,8 @@ def _passend(staat):
     for tag in _INKOMSTEN & resultaat.keys():
         delen = dict(_onderdelen(staat, tag))
         if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
-                and len(staat[tag]) > 1 and not krediet.intersection(delen)):
+                and len(staat[tag]) > 1 and not krediet.intersection(delen)
+                and _volledige_baten(staat, _VOOR_BELASTING, tag, krediet)):
             yield tag
     kosten = dict(_onderdelen(staat, _KOSTEN))
     # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
@@ -119,7 +142,8 @@ def _passend(staat):
             and any("Depreciation" in t and w == 1 for t, w in kosten.items())
             and (apart or all(t.startswith("ifrs-full:") for t in kosten))
             and not krediet.intersection(kosten)
-            and not any("InterestExpense" in t or "IncomeTax" in t for t in kosten)):
+            and not any(re.search("Interest|FinanceCost|FinancingCost|BorrowingCost|IncomeTax", t, re.I)
+                        for t in kosten)):
         yield _KOSTEN
 
 

@@ -107,17 +107,17 @@ def normaliseer(kenmerken, bestanden):
     if not groep:
         return {**reeks, "model": None, "reden": "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        feiten = esef(bestanden, kenmerken.lei)
+        leveringen = esef(bestanden, kenmerken.lei)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
-        feiten = _sec(bestanden["SEC"], kenmerken.cik)
+        leveringen = [(None, _sec(bestanden["SEC"], kenmerken.cik))]
         reeks.update(bron="SEC", grondslag="10-K · US GAAP")
     else:
         return {**reeks, "reden": "Geen operationele marge. Er zijn geen XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks.update(opgehaald_op=tijd.isoformat())
     try:
-        jaren = jaarreeks(feiten, tijd.date(), _RESULTATENREKENING, _jaar)
+        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, _jaar)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:

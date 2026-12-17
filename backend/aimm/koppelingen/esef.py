@@ -2,7 +2,6 @@
 
 import json
 import re
-from datetime import date, datetime
 from urllib.parse import quote, urlencode
 
 from ..brondata import Bronbestand
@@ -48,46 +47,37 @@ def jaarverslag(json_url: str) -> Antwoord:
     return haal(f"{_REGISTER}{json_url}", "ESEF-register")
 
 
-def _verslagen(lijst):
-    regels = lijst["data"]
-    if lijst.get("links", {}).get("next") or lijst.get("meta", {}).get("count", len(regels)) != len(regels):
-        raise ValueError("Het ESEF-register is onvolledig.")
-    perioden = [(date.fromisoformat(r["attributes"]["period_end"]), r["attributes"]) for r in regels]
-    laatste = max((eind for eind, _ in perioden), default=None)
-    uniek = {}
-    for eind, p in perioden:
-        if round((laatste - eind).days / 365.25) > 4:
-            continue
-        # Landen kunnen precies hetzelfde pakket indienen. Bewaar de nieuwste
-        # gedateerde vermelding, zodat een latere import geen herziening lijkt.
-        datum = datetime.fromisoformat(p.get("published") or p["date_added"])
-        volgorde = (bool(p.get("published")), datum, p["fxo_id"])
-        sleutel = (eind, p.get("sha256") or p["json_url"])
-        if sleutel not in uniek or volgorde > uniek[sleutel][0]:
-            uniek[sleutel] = volgorde, p
-    return [p for _, p in uniek.values()]
-
-
-def levering(lei):
-    """Bewaar register, feiten en rapportpakketten samen."""
+def levering(lei, *, pakketten=True):
+    """Bewaar het register en de beschikbare bestanden, identieke pakketten eenmaal."""
     register = jaarverslagen(lei)
     if register.inhoud is None:
         raise ValueError(register.fout or "ESEF-register niet bereikbaar.")
     bestanden = {"ESEF-register": Bronbestand(register.opgehaald_op, register.inhoud)}
     try:
-        for p in _verslagen(json.loads(register.inhoud)):
-            paden = [p["json_url"]]
-            if p.get("package_url"):
+        lijst = json.loads(register.inhoud)
+        regels = lijst["data"]
+        if lijst.get("links", {}).get("next") or lijst.get("meta", {}).get("count", len(regels)) != len(regels):
+            raise ValueError("Het ESEF-register is onvolledig.")
+        ontvangen = set()
+        for regel in regels:
+            p = regel["attributes"]
+            sleutel = (p["period_end"], p.get("sha256") or p.get("json_url"))
+            if sleutel in ontvangen:
+                continue
+            paden = [p.get("json_url")]
+            if pakketten and p.get("package_url"):
                 paden.append(p["package_url"])
+            # Alleen normalisatie weet welke ontbrekende bestanden nodig zijn.
             for pad in paden:
-                if not pad or not pad.startswith(f"/{lei}/") or ".." in pad:
-                    raise ValueError("ESEF-bestand ontbreekt of hoort bij een andere onderneming.")
-                if pad in bestanden:
-                    continue
-                antwoord = jaarverslag(pad)
-                if antwoord.inhoud is None:
-                    raise ValueError(antwoord.fout or "ESEF-jaarverslag ontbreekt.")
-                bestanden[pad] = Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+                if not isinstance(pad, str) or not pad.startswith(f"/{lei}/") or ".." in pad:
+                    break
+                if pad not in bestanden:
+                    antwoord = jaarverslag(pad)
+                    if antwoord.inhoud is None:
+                        break
+                    bestanden[pad] = Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+            else:
+                ontvangen.add(sleutel)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout
     return bestanden
