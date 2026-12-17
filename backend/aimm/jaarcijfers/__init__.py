@@ -65,6 +65,12 @@ def aanvullende_bronnen(kenmerken):
     return {}
 
 
+def verouderd(uitkomst):
+    """Moet de jaarreeks opnieuw uit de lokale bronbestanden worden samengesteld?"""
+    return (bool(uitkomst["jaren"]) and uitkomst.get("model") == "onderneming"
+            and uitkomst.get("publicatiekeuze") != ondernemingen.PUBLICATIEKEUZE)
+
+
 def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None) -> dict:
     kenmerken = kenmerken or identiteit(bestanden)
     if kenmerken.fout or (sleutel and kenmerken.onderneming and kenmerken.onderneming != sleutel):

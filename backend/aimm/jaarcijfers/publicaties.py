@@ -10,8 +10,7 @@ def uit_publicaties(per_jaar, keuzes, lees):
     jaren = []
     vorige = None
     for jaar, publicaties in sorted(per_jaar.items()):
-        keuze = keuzes[jaar]
-        rij = lees(jaar, keuze)
+        keuze, rij = keuzes[jaar]
         if vorige != keuze and vorige in publicaties:
             rij["eerdere_opgave"] = lees(jaar, vorige)
         jaren.append(rij)

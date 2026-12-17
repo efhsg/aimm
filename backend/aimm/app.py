@@ -234,7 +234,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         opslag = Jaarcijfers(db)
         sleutel = opslag.onderneming(id)
         analyse = None if ververs else opslag.uitkomst(sleutel)
-        if analyse and verdienkracht.verouderd(analyse):
+        if analyse and (jaarcijfers.verouderd(analyse) or verdienkracht.verouderd(analyse)):
             # Werk een oudere analyse eenmaal bij uit haar eigen lokale bronbestanden.
             opslag.vergrendel(sleutel)
             levering = opslag.actuele_levering(sleutel)

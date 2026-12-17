@@ -139,3 +139,137 @@ De laatste kolom is 100 × `Revenue` gedeeld door het gemiddelde van beide stand
    opleveren. De rapportage kan die daarna uit de opgeslagen analyse tonen.
 3. Behoud bij aanwezig resultaat de [bestaande uitkomsten voor herziene en
    bevestigde opgaven](../.archive/publicatiekeuze-jaar/report.md#acceptatie).
+
+## Reparatie
+
+De publicatiekeuze stopte bij ontbrekend bedrijfsresultaat. Daardoor verdrong
+een latere omzetvergelijking de volledige balans, ook als de omzet gelijk bleef.
+De controle van een eerdere slotstand had dezelfde afhankelijkheid.
+
+De normalisatie toetst omzet en resultaat nu afzonderlijk over de relevante
+opgaven. Ze controleert ook losse balanscorrecties, met voor SEC de toeschrijving
+aan het verslagjaar. De jaarreeks bewaart de herkomst van de jaarbedragen en
+standen en geeft een beperking mee wanneer de standen onzeker zijn of alleen
+de omzet onderbouwen. De analyse gebruikt die beperking per maat. De bestaande
+openingsroute herkent oudere ondernemingsanalyses aan de ontbrekende versie
+van de publicatiekeuze en werkt ze bij uit lokale bestanden.
+
+### Proef
+
+- Met de openbare Nederlandse Shell-feiten en een lokaal samengesteld register
+  gaf de startversie alleen voor 2025 een omloop. Dezelfde invoer gaf na herstel
+  voor 2021–2025 achtereenvolgens 85,13, 120,95, 100,11, 94,24 en 91,95.
+  In het verslag 2024 vond ik 406.270 − 95.467 = 310.803 en
+  387.609 − 95.034 = 292.575 miljoen USD. Marge en ROCE bleven open,
+  evenals de omloop voor 2019 en 2020.
+- Ik opende de uitkomst van de startversie tweemaal via de applicatiefunctie
+  met gesimuleerde opslag en een JSON-tussenstap. Eén keer werden de bestanden
+  gelezen, de reeks genormaliseerd en beide uitkomsten opgeslagen. Beide keren
+  bleef de ingevoerde ophaaltijd 17 december 2026 om 22.35 UTC. De downloadlimiet
+  van 1 MB kapte de verslagen 2022–2025 af na de benodigde feiten. De originele
+  lokale levering, PostgreSQL en de browser waren geen onderdeel van deze proef.
+- In de SEC-proef bleef de omloop 150 bij herhaalde omzet zonder resultaat.
+  Een latere eindpost 171 of tussenliggende 10-K/A over 2025 blokkeerde de
+  omloop. Zonder toeschrijving vermeldde de analyse het onzekere slot van
+  2025. Bij uitsluitend een opening van 2026 bleef de omloop 150. Omzet 160
+  zonder resultaat gaf ook met bevestigd slot geen omloop. Bij een nieuw
+  resultaat 12 leverde de via JSON herlezen reeks omloop 150 en marge 8%.
+  ROCE bleef open met de reden uit de reeks.
+- De zeven tests in `test_verdienkracht.py` en `test_esef.py` slaagden.
+  De bestaande SEC-proef controleert nu ook het nieuwe resultaat en de
+  tussenliggende balanscorrectie.
+
+### Toeschrijving aan de jaargrens en herkomst van de bevestiging
+
+De controle van losse correcties keek alleen bij de eindstand naar het
+verslagjaar. Ik heb die controle uitgebreid naar de beginstand. Een correctie
+die alleen het aangrenzende jaar betreft, laat de eigen stand intact. Bij
+onduidelijke toeschrijving vermeldt de reeks welke stand onzeker is.
+Bij gelijke omzet en gelijk aanwezig resultaat nam de keuze ook de oudere
+jaarbedragen over. Nu blijven de bevestigde jaarbedragen bij de nieuwste
+publicatie en behouden beide balansstanden hun eigen bron.
+
+De versiecontrole van de publicatiekeuze stond deels in de analyse. De
+normalisatie schrijft en controleert nu zelf versie 3. De applicatie vraagt
+via de publieke interface of de reeks opnieuw moet worden samengesteld.
+
+- In de SEC-proef zonder resultaat verdween de omloop eerst bij een losse
+  10-K/A met activa 141 per 31 december 2024 voor FY 2024. Na herstel bleef
+  de omloop van 2025 gelijk aan 150. Met FY 2025 blokkeerde dezelfde post
+  de opening. Voor activa 171 per 31 december 2025 blokkeerde FY 2025 het
+  slot en bleef bij FY 2026 de omloop 150. Zonder verslagjaar bleef de
+  omloop aan beide grenzen open met de betreffende onzekerheid.
+- Bij bevestiging van omzet 150 en resultaat 12 verschoof de herkomst van
+  de jaarbedragen van 1 naar 20 februari 2026. De standen bleven afkomstig
+  uit de eerste opgave. De omloop bleef 150 en ROCE 12%.
+- Ik opende via de applicatiefunctie met gesimuleerde opslag tweemaal een
+  SEC-analyse zonder versie en herhaalde dat met versie 2. Per reeks werd
+  alleen bij de eerste opening genormaliseerd en opgeslagen. Beide keren
+  bleef de oorspronkelijke ophaaltijd behouden. De zeven gerichte tests
+  voor Verdienkracht en ESEF slaagden.
+
+### Strijdige ongedateerde ESEF-versies
+
+De controle wees de balans af, maar de teruggegeven jaaropgave bevatte
+dezelfde standen zonder de reden van afwijzing. Normalisatie bewaart nu
+bij strijdige ongedateerde versies van dezelfde verslagperiode een
+balansbeperking naast de gerapporteerde bedragen. De publicatiekeuze heeft
+versie 4, zodat de bestaande openingsroute oudere reeksen bijwerkt.
+
+Ik wisselde in een fictieve ESEF-levering alleen de importdatums van twee
+versies met omzet 150 en eindactiva 170 en 171. Eerst gaf dat een omloop
+van 149,25 of 150. Na de wijziging bleef de omzet 150 en gaf de analyse
+van de via JSON herlezen reeks in beide volgordes dezelfde reden voor de
+ontbrekende omloop. Dit gold ook bij strijdige beginstanden en bij een
+gedeeltelijke correctie. Met resultaat 12 bleef de marge 8% en ROCE open.
+Bij gelijke standen bleef de omloop 150. Met publicatiedatums gaf de
+nieuwste versie met eindactiva 171 in beide volgordes 149,25.
+De zeven gerichte tests voor ESEF en Verdienkracht slaagden.
+
+### Jaarbedragen en standen bij onbekende publicatievolgorde
+
+Een gedateerde ESEF-opgave verdrong alle ongedateerde versies van dezelfde
+verslagperiode. Bij uitsluitend ongedateerde versies controleerde de
+normalisatie de balans, maar nam ze de jaarbedragen uit de laatst
+geïmporteerde versie over. Ik heb de publicatiekeuze voor ondernemingen
+aangepast. De nieuwste gedateerde opgave en de ongedateerde versies van
+dezelfde periode tellen samen mee. Bij onbekende volgorde toetst de
+normalisatie omzet en bedrijfsresultaat afzonderlijk, ook zonder volledige
+balans. Een onzeker jaarbedrag blijft open met een reden. De versie van de
+publicatiekeuze is verhoogd naar 5.
+
+Ik heb beide fouten gereproduceerd met fictieve ESEF-bestanden en de
+uitkomsten na herstel gecontroleerd vanuit de via JSON herlezen jaarreeks.
+
+- Met één gedateerde versie, één ongedateerde versie en eindactiva 170 en
+  171 verschenen eerst omloop 150 en ROCE 12%. Beide blijven nu open met
+  de opgeslagen balansbeperking. De marge blijft 8%.
+- Bij twee ongedateerde versies met omzet 150 en resultaat 12 en 15 wisselde
+  de marge bij omkeren van de importvolgorde tussen 8% en 10%. Nu blijven
+  resultaat, marge en ROCE in beide volgordes open. De omloop blijft 150.
+- De gerichte proef omvatte 56 combinaties, ook met ontbrekende bedragen,
+  een derde versie, gelijke importtijdstippen en gedateerde herzieningen.
+  De zeven bestaande tests voor ESEF en Verdienkracht slaagden.
+
+### Bevestiging van het slot bij strijdige omzet
+
+De jaarbedragen werden al over de versies heen getoetst. Voor het overnemen
+van de opening telde alleen de eindbalans van de als laatste gekozen rij.
+Bevatte die rij zelf beide standen, dan kon de analyse daarmee alsnog ROCE
+berekenen. De normalisatie gebruikt nu voor de jaarbedragen en de bevestiging
+van het slot dezelfde groep opgaven die de nieuwste kunnen zijn. Bij een
+omzetwijziging moet elk daarvan het volledige slot bevestigen. Een gedeeltelijke
+opening mag niet uit een andere opgave worden aangevuld. De publicatiekeuze
+heeft nu versie 6.
+
+Ik wisselde de importdatums van twee fictieve ongedateerde ESEF-versies met
+resultaat 12 en omzet 150 en 160. Alleen de versie met omzet 150 bevatte
+beide standen. Eerst wisselde ROCE tussen 12% en een ontbrekende waarde.
+Na herstel bleef resultaat 12 in de via JSON herlezen reeks staan. ROCE bleef
+in beide volgordes open met dezelfde reden over de onzekere balans. Ook
+omzet, marge en omloop bleven open.
+
+Met een bevestigd slot van 170 − 60 in de andere versie bleef ROCE in beide
+volgordes 12%. Ik controleerde ook gedeeltelijke standen, een derde versie,
+gelijke omzet en gedateerde herzieningen. De zeven gerichte tests voor ESEF
+en Verdienkracht slaagden.

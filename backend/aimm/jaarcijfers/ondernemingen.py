@@ -6,6 +6,8 @@ import re
 from .identificatie import sec_bron
 from .xbrl import esef, jaarreeks, sec
 
+PUBLICATIEKEUZE = 6
+
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
     "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
@@ -91,7 +93,7 @@ def _jaar(jaar, publicatie, opties):
 
 
 def normaliseer(kenmerken, bestanden):
-    reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
+    reeks = dict(model="onderneming", publicatiekeuze=PUBLICATIEKEUZE, jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
     if "ESEF-register" in bestanden and kenmerken.lei:
         leveringen = esef(bestanden, kenmerken.lei)
@@ -106,7 +108,7 @@ def normaliseer(kenmerken, bestanden):
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, _jaar, "resultaat",
-                           _balans, _BALANS.keys())
+                           _balans, _BALANS.keys(), omzet="omzet")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
