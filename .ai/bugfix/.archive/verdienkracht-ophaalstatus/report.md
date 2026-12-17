@@ -27,7 +27,7 @@ Na heropening of verbindingsherstel ziet de belegger vanzelf de actuele
 status en uitkomst van hetzelfde aandeel, zonder een tweede opvraag te starten.
 Als de status tijdelijk onbekend is, maak dat duidelijk. Houd de oplossing
 klein en onafhankelijk van de bron en het financiële model. Behoud de
-[vijf modules](../../../CLAUDE.md#architectuur) en de bestaande toegangsbeveiliging.
+[vijf modules](../../../../CLAUDE.md#architectuur) en de bestaande toegangsbeveiliging.
 
 ## Acceptatie
 
@@ -90,3 +90,48 @@ status en toonde vanzelf de nieuwe ophaaltijd. Het serverlog liet voor
 die klik twee HTTP-verzoeken met hetzelfde kenmerk en één bronopvraag zien.
 In totaal telde de vertraagde proefbron vijf opvragen voor de eerste
 levering en vier klikken.
+
+<!-- promptmanager-loop-run-trace run=610 -->
+### Runspoor AIMM #15
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #15 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #15
+- Keten: `Bugfix`
+- Branch: `delivery/run-610-verdienkracht-ophaalstatus` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ec5573017d21`, spec `bcb8340839ad`
+
+#### Release
+
+- Releasecommit: `e43b408d63df`
+- Mergecommit: `d88562c4ad04`
+- Gedeployde commit: `d88562c4ad04`
+- Back-upverwijzing: `artifacts/backup-20261217T042427Z.dump`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-17 05:10:18: eigenaar wees af de release: Herstel R1-F1. De getoonde status moet altijd overeenkomen met de werkelijke verwerking van de ophaalopdracht.
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ec5573017d21`, spec `bcb8340839ad`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `ba2eae0bece2`, spec `bcb8340839ad`, bevindingen: 1
+  - middel: Als een ander tabblad inmiddels heeft ververst of het API-proces opnieuw is gestart, verwerpt de server een nieuwe klik op ‘Opnieuw ophalen’ wegens het verouderde versienummer en toont het scherm zonder waarschuwing de bestaande uitkomst als ‘Gereed’, waardoor de belegger ten onrechte kan aannemen …
+  - Tegelijk met de controles (item #10316): controles green in 14 s, review in 27 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `ec5573017d21`, spec `bcb8340839ad`, bevindingen: 1
+  - middel: Bij een API-herstart tijdens verbindingsverlies verdwijnen taakstatus en klikherkenning, waardoor een mislukte verversing na herstel als ‘Gereed’ met oude cijfers kan verschijnen of dezelfde klik opnieuw een bronopvraag kan starten, zodat de belegger de actualiteit van de marge verkeerd kan beoorde…
+  - Tegelijk met de controles (item #10324): controles green in 9 s, review in 18 s
+
+#### Acceptatieproeven
+
+- Versie `6f4ee275e1e3`: AKKOORD
+- Versie `e43b408d63df`: ONVOLLEDIG
+
+#### Eigenaarsbesluiten
+
+- 2026-12-17 05:10:18: release afgewezen
+- 2026-12-17 05:24:21: release geaccepteerd
