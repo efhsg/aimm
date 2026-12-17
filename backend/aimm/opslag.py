@@ -157,6 +157,12 @@ class Jaarcijfers:
                                                 identificatie = excluded.identificatie
         """, (aandeel, sleutel, levering))
 
+    def heeft_uitkomst(self, sleutel):
+        return self.db.execute("""
+            SELECT 1 FROM ondernemingen JOIN leveringen ON id = actueel
+            WHERE sleutel = %s AND uitkomst IS NOT NULL
+        """, (sleutel,)).fetchone() is not None
+
     def uitkomst(self, sleutel):
         rij = self.db.execute("""
             SELECT uitkomst FROM ondernemingen JOIN leveringen ON id = actueel

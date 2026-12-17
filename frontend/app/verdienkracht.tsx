@@ -47,7 +47,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const url = `/api/v1/aandelen/${id}/verdienkracht`;
-    let alleenStatus = false;
+    let stap = klik ? "verversen" : "openen";
     let query = new URLSearchParams({ code });
     if (klik) {
       query.set("ververs", "true");
@@ -57,10 +57,10 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     async function open() {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-        const antwoord = alleenStatus
+        const antwoord = stap === "status"
           ? await haal(`${url}/status?${query}`, { signal })
           : await haal(`${url}?${query}`, { method: "POST", signal },
-              query.has("ververs") ? "verversen" : undefined);
+              stap === "verversen" ? "verversen" : undefined);
         if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
         if (controller.signal.aborted) return;
@@ -69,19 +69,18 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
           meld(typeof data.detail === "string" ? data.detail : "Probeer het opnieuw.");
           return;
         }
-        if (alleenStatus && data.status === "gereed") {
-          alleenStatus = false;
+        if (stap === "verversen") query = new URLSearchParams({ code });
+        if (stap === "openen") {
+          toon(data.analyse);
+        } else if (data.status === "gereed") {
+          stap = "openen";
           open();
           return;
-        }
-        if (!alleenStatus) {
-          query = new URLSearchParams({ code });
-          toon(data.analyse);
         }
         zetStatus(data.status);
         meld(data.fout ?? "");
         if (data.status !== "bezig") return;
-        alleenStatus = true;
+        stap = "status";
       } catch {
         if (controller.signal.aborted) return;
         zetStatus("onbekend");

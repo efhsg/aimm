@@ -225,7 +225,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
-        analyse = opslag.uitkomst(opslag.onderneming(id))
+        analyse = None if ververs else opslag.uitkomst(opslag.onderneming(id))
         opvraag = db.execute("""
             SELECT bezig, fout, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s
@@ -234,6 +234,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         nieuw = ververs and not bekend
         starten = not bezig and (nieuw or (opvraag is None and analyse is None))
         if starten:
+            eerdere_uitkomst = ververs and opslag.heeft_uitkomst(opslag.onderneming(id))
             db.execute("""
                 INSERT INTO opvragen (aandeel, code, bezig) VALUES (%s, %s, true)
                 ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL
@@ -248,7 +249,9 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
-        app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
+        app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere_uitkomst)
+    if ververs:
+        return opvraagstatus(bezig, fout)
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout)}
 
 
@@ -270,7 +273,7 @@ def verzamel(id, code, isin, ververs):
             controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
             jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
-            if not ververs and opslag.uitkomst(sleutel):
+            if not ververs and opslag.heeft_uitkomst(sleutel):
                 levering = opslag.bewaar_levering(sleutel, bestanden)
                 opslag.koppel(id, sleutel, levering)
                 rond_af(db, id, code)
@@ -287,7 +290,7 @@ def verzamel(id, code, isin, ververs):
             opslag.vergrendel(sleutel)
             levering = opslag.bewaar_levering(sleutel, bestanden)
             opslag.koppel(id, sleutel, levering)
-            if ververs or not opslag.uitkomst(sleutel):
+            if ververs or not opslag.heeft_uitkomst(sleutel):
                 verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs, vorige_sleutel=vorige_sleutel)
             rond_af(db, id, code)
         return
