@@ -200,6 +200,25 @@ def controleer_notering(db, id, code):
     return aandeel["isin"]
 
 
+def opvraagstatus(bezig, fout):
+    if bezig:
+        return {"status": "bezig"}
+    if fout:
+        return {"status": "mislukt", "fout": fout}
+    return {"status": "gereed"}
+
+
+@app.get("/api/v1/aandelen/{id}/verdienkracht/status")
+def status_verdienkracht(id: int, code: str):
+    with verbinding() as db:
+        opvraag = db.execute("""
+            SELECT bezig, fout FROM opvragen WHERE aandeel = %s AND code = %s
+        """, (id, code)).fetchone()
+    if not opvraag:
+        raise HTTPException(409, "De opvraag is niet meer beschikbaar.")
+    return opvraagstatus(*opvraag)
+
+
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
@@ -230,8 +249,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
         app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
-    return {"code": code, "analyse": analyse, "fout": fout,
-            "status": "bezig" if bezig else "mislukt" if fout else "gereed"}
+    return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout)}
 
 
 def rond_af(db, id, code, fout=None):
