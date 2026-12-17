@@ -77,7 +77,10 @@ Scherp bij terugkerende fouten eerst het doel aan. Een extra regel is het laatst
 en bron. Motiveer een eigen methode. Houd begrip, periode, valuta, herkomst en
 schattingen herkenbaar. Rond alleen af voor weergave.
 
-**KISS, YAGNI, DRY.** Kijken, denken, doen. Wat bestaat al? Wat kan weg?
+**KISS, YAGNI, DRY.** Kijken, denken, doen. Begrijp de volledige gebruikershandeling
+en redeneer vanuit het resultaat voor de belegger. Wat is al beschikbaar? Wat kan weg?
+Welke informatie en verwerking zijn werkelijk nodig? Kies de kleinste samenhangende
+oplossing bij de oorzaak.
 
 ### Automatische tests
 
