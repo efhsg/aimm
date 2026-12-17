@@ -178,3 +178,8 @@
     gap: var(--s1);
   }
 }
+
+.bedragen td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

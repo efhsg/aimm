@@ -1,6 +1,8 @@
 """Modelkeuze en normalisatie van de lokaal bewaarde bronbestanden."""
 
 import json
+import re
+from dataclasses import replace
 
 from ..brondata import Bronbestand
 from .identificatie import Identificatie, identificatie, sec_bron
@@ -17,11 +19,33 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
             sec_bron(bestanden["SEC"], kenmerken.cik)
         except ValueError as fout:
             return Identificatie(kenmerken.groep, None, str(fout))
+    if "GLEIF" in bestanden and not kenmerken.fout:
+        try:
+            records = json.loads(bestanden["GLEIF"].inhoud)["data"]
+            if records:
+                record, = records
+                lei = record["id"]
+                if not re.fullmatch("[A-Z0-9]{20}", lei) or record["attributes"]["lei"] != lei:
+                    raise ValueError
+                return replace(kenmerken, lei=lei)
+        except (KeyError, TypeError, ValueError):
+            return Identificatie(kenmerken.groep, None, "Geen eenduidige LEI bij GLEIF.")
     return kenmerken
 
 
+def identificatiebronnen(kenmerken, isin):
+    if (not kenmerken.fout and kenmerken.groep and kenmerken.groep not in ("Banks", "Insurance")
+            and not isin.startswith("US")):
+        return {"GLEIF": isin}
+    return {}
+
+
 def aanvullende_bronnen(kenmerken):
-    if kenmerken.bank and kenmerken.cik:
+    if kenmerken.fout or not kenmerken.groep or kenmerken.groep == "Insurance":
+        return {}
+    if kenmerken.lei and not kenmerken.bank:
+        return {"ESEF": kenmerken.lei}
+    if kenmerken.cik:
         return {"SEC": kenmerken.cik}
     return {}
 
@@ -34,11 +58,11 @@ def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None)
                 "reden": kenmerken.fout or "De noteringen vermelden verschillende ondernemingen. De jaarcijfers zijn onzeker."}
     if kenmerken.bank:
         return banken.normaliseer(kenmerken.cik, bestanden)
-    return ondernemingen.normaliseer(kenmerken.groep, bestanden["EODHD"])
+    return ondernemingen.normaliseer(kenmerken, bestanden)
 
 
 def onderneming(isin, identificaties):
-    """Een ISIN zonder eenduidige CIK krijgt een eigen, geïsoleerde reeks."""
+    """Een ISIN zonder eenduidige identificatie krijgt een eigen, geïsoleerde reeks."""
     sleutels = {i.onderneming for i in identificaties if i.onderneming}
     if len(sleutels) == 1:
         return sleutels.pop()
@@ -52,5 +76,5 @@ def koppelingen(isin, kenmerken):
 
 
 def controleer_koppeling(vorige, nieuwe, fout=None):
-    if vorige and vorige.startswith("CIK:") and vorige != nieuwe:
+    if vorige and vorige.startswith(("CIK:", "LEI:")) and vorige != nieuwe:
         raise ValueError(fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")

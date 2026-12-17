@@ -191,6 +191,9 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
     try:
         bestanden = haal_jaarcijfers(code)
         kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
+        for bron, identificatie in jaarcijfers.identificatiebronnen(kenmerken, isin).items():
+            bestanden.update(haal_aanvulling(bron, identificatie))
+            kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
         sleutel = jaarcijfers.onderneming(isin, [kenmerken])
         with verbinding() as db:
             controleer_notering(db)

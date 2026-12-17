@@ -5,6 +5,7 @@ import os
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
+from . import esef
 
 
 def zoek_noteringen(tekst: str, beurs: str | None):
@@ -19,9 +20,14 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
 
 
 def haal_aanvulling(bron: str, identificatie: int | str) -> dict[str, Bronbestand]:
-    if bron != "SEC":
+    if bron == "ESEF":
+        return esef.levering(str(identificatie))
+    if bron == "GLEIF":
+        antwoord = esef.onderneming(str(identificatie))
+    elif bron == "SEC":
+        antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(int(identificatie))
+    else:
         raise ValueError(f"Onbekende bron: {bron}")
-    antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(int(identificatie))
     if antwoord.inhoud is None:
-        raise ValueError(antwoord.fout or "SEC kon geen jaarcijfers leveren.")
+        raise ValueError(antwoord.fout or f"{bron} kon geen gegevens leveren.")
     return {bron: Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
