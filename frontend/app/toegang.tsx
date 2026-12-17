@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { verzoek, update, type Bevestiging } from "./versie";
 import { Melding } from "./melding";
 
 const VERLOPEN = "aimm-sessie-verlopen";
 
 /** `fetch` voor beveiligde gegevens: bij een 401 toont `Toegang` het ontgrendelscherm. */
-export async function haal(url: string, init?: RequestInit) {
-  const antwoord = await fetch(url, init);
+export async function haal(url: string, init?: RequestInit, actie?: Bevestiging) {
+  const antwoord = await verzoek(url, init, actie);
   if (antwoord.status === 401) window.dispatchEvent(new Event(VERLOPEN));
   return antwoord;
 }
@@ -22,7 +23,7 @@ export function Toegang({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/v1/auth/session", { signal: controller.signal, cache: "no-store" })
+    verzoek("/api/v1/auth/session", { signal: controller.signal, cache: "no-store" })
       .then(async (antwoord) => {
         if (antwoord.status === 401) return zetStand("slot");
         if (!antwoord.ok) throw new Error();
@@ -52,11 +53,11 @@ export function Toegang({ children }: { children: ReactNode }) {
     zetFout("");
     let reden = "Server niet bereikbaar.";
     try {
-      const antwoord = await fetch("/api/v1/auth/unlock", {
+      const antwoord = await verzoek("/api/v1/auth/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key }),
-      });
+      }, "ontgrendelen");
       if (antwoord.ok) return zetStand("open");
       reden = `De server gaf een fout (${antwoord.status}).`;
       if (antwoord.status === 401) reden = "Onjuiste sleutel.";
@@ -72,7 +73,7 @@ export function Toegang({ children }: { children: ReactNode }) {
   async function vergrendel() {
     zetStand("laden");
     try {
-      const antwoord = await fetch("/api/v1/auth/lock", { method: "POST" });
+      const antwoord = await verzoek("/api/v1/auth/lock", { method: "POST" }, "vergrendelen");
       zetStand(antwoord.ok || antwoord.status === 401 ? "slot" : "slotfout");
     } catch {
       zetStand("slotfout");
@@ -92,6 +93,9 @@ export function Toegang({ children }: { children: ReactNode }) {
   if (stand === "open") return (
     <>
       {createPortal(<button onClick={vergrendel}>Vergrendelen</button>, document.getElementById("kop-actie")!)}
+      {update?.actie === "vergrendelen" && <Melding soort="info" kop="AIMM is bijgewerkt.">
+        AIMM is nog open. Kies opnieuw Vergrendelen.
+      </Melding>}
       {children}
     </>
   );
@@ -103,12 +107,15 @@ export function Toegang({ children }: { children: ReactNode }) {
         <p className="muted">
           De sleutel staat als <code>AIMM_API_KEY</code> in de <code>.env</code> van deze installatie.
         </p>
+        {update?.actie === "ontgrendelen" && <Melding soort="info" kop="AIMM is bijgewerkt.">
+          Voer je sleutel opnieuw in om AIMM te ontgrendelen.
+        </Melding>}
         {stand === "bezig" && <p role="status" className="muted">Ontgrendelen…</p>}
         {verlopen && <Melding soort="info" kop="Je sessie is verlopen.">Ontgrendel AIMM opnieuw.</Melding>}
         {fout && <Melding soort="fout" kop="Ontgrendelen mislukt.">{fout}</Melding>}
         <form method="post" onSubmit={submit} className="unlock-form">
           <label htmlFor="api-key" className="field-label">API-sleutel</label>
-          <input id="api-key" name="key" type="password" autoComplete="off" required />
+          <input id="api-key" name="key" type="password" autoComplete="off" disabled={stand === "bezig"} required />
           <button type="submit" className="btn-primary" disabled={stand === "bezig"}>
             Ontgrendelen
           </button>

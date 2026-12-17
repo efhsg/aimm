@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Verdienkracht } from "./verdienkracht";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
+import { update, voorHerladen } from "./versie";
 import { haal } from "./toegang";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
@@ -14,6 +15,15 @@ type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | nu
 type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[] };
 type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
+
+type Concept = {
+  actie: Actie;
+  tekst: string;
+  beurs: string;
+  groepen: Groep[];
+  index: number;
+  filter?: Beurskeuze;
+};
 
 type Uitkomst = { soort: "fout" | "info"; kop: string; tekst?: string };
 
@@ -49,7 +59,13 @@ function Aandelen() {
   const [laden, zetLaden] = useState(true);
   const [laadfout, zetLaadfout] = useState(false);
   const [bestaand, zetBestaand] = useState<Aandeel>();
-  const [actie, kies] = useState<Actie>();
+  const [concept, zetConcept] = useState(update?.venster as Concept | undefined);
+  const [actie, kies] = useState<Actie | undefined>(concept?.actie);
+  function sluit() {
+    if (update) delete update.venster;
+    zetConcept(undefined);
+    kies(undefined);
+  }
   const toevoegen = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -80,7 +96,7 @@ function Aandelen() {
     }
     zetBestaand(nieuw === false ? aandeel : undefined);
     if (nieuw) router.push(`/?verdienkracht=${aandeel.id}`);
-    kies(undefined);
+    sluit();
   }
 
   const gekozen = lijst?.find(a => String(a.id) === selectie);
@@ -125,12 +141,13 @@ function Aandelen() {
           ))}</tbody>
         </table>
       </div>}
-      {actie && <Venster actie={actie} sluit={() => kies(undefined)} klaar={klaar}/>}
+      {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
     </section>
   );
 }
 
-function Venster({ actie, sluit, klaar }: {
+function Venster({ actie, concept, sluit, klaar }: {
+  concept?: Concept;
   actie: Actie;
   sluit: () => void;
   klaar: (aandeel: Aandeel, nieuw?: boolean) => void;
@@ -138,14 +155,30 @@ function Venster({ actie, sluit, klaar }: {
   const dialoog = useRef<HTMLDialogElement>(null);
   const huidig = actie.soort === "toevoegen" ? undefined : actie.aandeel;
   const verwijderen = actie.soort === "verwijderen";
-  const [groepen, toon] = useState<Groep[]>([]);
-  const [keuze, kies] = useState<Optie>();
+  const [groepen, toon] = useState<Groep[]>(concept?.groepen ?? []);
+  const [keuze, kies] = useState<Optie | undefined>(() => concept?.groepen.flatMap(g => g.opties)[concept.index]);
   const [zoeken, zetZoeken] = useState(false);
   const [bezig, zetBezig] = useState(false);
-  const [uitkomst, meld] = useState<Uitkomst>();
+  const [uitkomst, meld] = useState<Uitkomst | undefined>(concept && {
+    soort: "info", kop: "AIMM is bijgewerkt.",
+    tekst: !huidig && !concept.groepen.length ? "Kies Zoeken om verder te gaan." : "Controleer je keuze en bevestig de actie.",
+  });
   const [beurzen, zetBeurzen] = useState<Beurskeuze[]>([]);
   const [beursfout, zetBeursfout] = useState(false);
-  const [filter, zetFilter] = useState<Beurskeuze>();
+  const [filter, zetFilter] = useState<Beurskeuze | undefined>(concept?.filter);
+  const [beurscode, zetBeurscode] = useState(concept?.beurs ?? "");
+
+  useEffect(() => {
+    function bewaar(event: Event) {
+      const tekst = dialoog.current?.querySelector<HTMLInputElement>("#tekst")?.value ?? "";
+      const opties = groepen.flatMap(g => g.opties);
+      (event as CustomEvent).detail.venster = {
+        actie, tekst, beurs: beurscode, groepen, index: keuze ? opties.indexOf(keuze) : -1, filter,
+      } satisfies Concept;
+    }
+    window.addEventListener(voorHerladen, bewaar);
+    return () => window.removeEventListener(voorHerladen, bewaar);
+  }, [actie, beurscode, groepen, keuze, filter]);
 
   // De gevulde knop wijst steeds de volgende stap aan: zoeken, en na een keuze afronden.
   const kiesbaar = groepen.some(g => g.opties.some(o => o.bewijs));
@@ -181,7 +214,7 @@ function Venster({ actie, sluit, klaar }: {
     const venster = dialoog.current!;
     venster.showModal();
     const controller = new AbortController();
-    if (actie.soort === "wijzigen") zoek(actie.aandeel.isin, controller.signal);
+    if (actie.soort === "wijzigen" && !concept?.groepen.length) zoek(actie.aandeel.isin, controller.signal);
     if (actie.soort === "toevoegen") {
       vraag("/api/v1/beurzen", { signal: controller.signal }).then(zetBeurzen)
         .catch(() => { if (!controller.signal.aborted) zetBeursfout(true); });
@@ -190,7 +223,7 @@ function Venster({ actie, sluit, klaar }: {
       controller.abort();
       venster.close();
     };
-  }, [actie]);
+  }, [actie, concept]);
 
   async function bevestig() {
     zetBezig(true);
@@ -233,11 +266,11 @@ function Venster({ actie, sluit, klaar }: {
       }}>
         <div className={styles.zoekterm}>
           <label htmlFor="tekst">Naam, ticker of ISIN</label>
-          <input id="tekst" name="tekst" autoComplete="off" required disabled={bezig}/>
+          <input id="tekst" name="tekst" defaultValue={concept?.tekst} autoComplete="off" required disabled={bezig}/>
         </div>
         <div className={styles.beurs}>
           <label htmlFor="beurs">Beurs</label>
-          <select id="beurs" name="beurs" disabled={bezig}>
+          <select id="beurs" name="beurs" value={beurscode} onChange={e => zetBeurscode(e.target.value)} disabled={bezig}>
             <option value="">Alle beurzen</option>
             {beurzen.map(b => <option key={b.code} value={b.code}>{b.naam}</option>)}
           </select>
