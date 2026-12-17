@@ -23,8 +23,8 @@ de berekening van het groepsrendement.
 
 ## Afbakening
 
-Volg het [rekenkader voor verzekeraars](../../../docs/theorie/verzekeraars/rekenkader.md)
-en de [bestaande architectuur](../../../CLAUDE.md#architectuur). Normalisatie
+Volg het [rekenkader voor verzekeraars](../../../../docs/theorie/verzekeraars/rekenkader.md)
+en de [bestaande architectuur](../../../../CLAUDE.md#architectuur). Normalisatie
 herkent verzekeraars en levert de passende groepscijfers uit de bestaande
 XBRL-publicaties. Analyse berekent beide maten uit de opgeslagen gegevens.
 Behoud de eigen betekenis van elke maat. De combined ratio valt buiten deze stap.
@@ -34,7 +34,7 @@ Behoud de eigen betekenis van elke maat. De combined ratio valt buiten deze stap
 1. Open Mandatum met een eerder opgeslagen uitkomst zonder model en zonder
    jaarcijfers. Staat er nog **Geen passend rekenmodel**, dan volstaat één
    keer **Opnieuw ophalen**. Vergelijk 2024 en 2025 met de
-   [bronproef](../../../docs/theorie/verzekeraars/rekenkader.md#vervolgproef-leven-en-us-gaap).
+   [bronproef](../../../../docs/theorie/verzekeraars/rekenkader.md#vervolgproef-leven-en-us-gaap).
    De marge daalt sterk terwijl het groepsrendement weinig verandert.
 2. Open MetLife of Allstate. Controleer in **Bekijk bedragen** voor dezelfde
    publicatie en hetzelfde jaar of de winst uit voortgezette activiteiten na
