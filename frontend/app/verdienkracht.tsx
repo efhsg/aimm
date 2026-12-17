@@ -36,58 +36,83 @@ type Uitkomst = { analyse: {
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
-  const [uitkomst, toon] = useState<Uitkomst>();
-  const [poging, probeer] = useState(0);
-  const [laden, zetLaden] = useState(true);
+  const [analyse, toon] = useState<Uitkomst["analyse"]>();
+  const [klik, vernieuw] = useState<string>();
+  const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const { id, code } = aandeel;
 
   useEffect(() => {
     const controller = new AbortController();
-    const signal = controller.signal;
-    const query = new URLSearchParams({ code, ververs: String(poging > 0) });
+    let timer: ReturnType<typeof setTimeout>;
+    let query = new URLSearchParams({ code });
+    if (klik) {
+      query.set("ververs", "true");
+      query.set("klik", klik);
+    }
+
     async function open() {
-      zetLaden(true);
-      meld("");
       try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
         const antwoord = await haal(`/api/v1/aandelen/${id}/verdienkracht?${query}`, { method: "POST", signal });
+        if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
-        if (signal.aborted) return;
-        if (antwoord.ok) toon(data);
-        else meld(typeof data.detail === "string" ? data.detail : "Probeer het opnieuw.");
+        if (controller.signal.aborted) return;
+        if (!antwoord.ok) {
+          zetStatus("mislukt");
+          meld(typeof data.detail === "string" ? data.detail : "Probeer het opnieuw.");
+          return;
+        }
+        query = new URLSearchParams({ code });
+        toon(data.analyse);
+        zetStatus(data.status);
+        meld(data.fout);
+        if (data.status !== "bezig") return;
       } catch {
-        if (!signal.aborted) meld("Probeer het opnieuw.");
-      } finally {
-        if (!signal.aborted) zetLaden(false);
+        if (controller.signal.aborted) return;
+        zetStatus("onbekend");
       }
+      timer = setTimeout(open, 2000);
     }
     open();
-    return () => controller.abort();
-  }, [id, code, poging]);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [id, code, klik]);
 
-  const analyse = uitkomst?.analyse;
+  const laden = status !== "gereed" && status !== "mislukt";
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <p><Link href="/">← Mijn aandelen</Link></p>
     <h1>Verdienkracht</h1>
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
-    {fout && <Melding soort="fout" kop={uitkomst ? "Verversen mislukt." : "Ophalen mislukt."}>{fout}</Melding>}
+    {fout && <Melding soort="fout" kop="Mislukt">{fout}</Melding>}
     <div className="card">
       <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> <strong>{procent(nieuwste, analyse.eenheid) ?? "Ontbreekt"}</strong></p>}</div>
-      {uitkomst && (uitkomst.analyse.reden
-        ? <div className="card-b">{uitkomst.analyse.reden}</div>
-        : <Rapport analyse={uitkomst.analyse}/>)}
+      {analyse && (analyse.reden
+        ? <div className="card-b">{analyse.reden}</div>
+        : <Rapport analyse={analyse}/>)}
       <div className={`card-note ${styles.bron}`}>
-        {uitkomst && <div>{[uitkomst.analyse.bron, uitkomst.analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op <time dateTime={uitkomst.analyse.opgehaald_op}>
-          {new Date(uitkomst.analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
+        {analyse && <div>{[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op <time dateTime={analyse.opgehaald_op}>
+          {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
         </time>
-          {uitkomst.analyse.toelichting && <><br/>{uitkomst.analyse.toelichting}</>}
-          {uitkomst.analyse.waarschuwing && <><br/><strong>Let op:</strong> {uitkomst.analyse.waarschuwing}</>}
+          {analyse.toelichting && <><br/>{analyse.toelichting}</>}
+          {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
         </div>}
-        {laden && <span role="status">Jaarcijfers ophalen…</span>}
-        <button disabled={laden} onClick={() => probeer(poging + 1)}>Opnieuw ophalen</button>
+        <span role="status">
+          {status === "controleren" && "Status controleren…"}
+          {status === "bezig" && "Bezig met ophalen"}
+          {status === "onbekend" && "Status tijdelijk onbekend. We proberen opnieuw verbinding te maken."}
+          {status === "gereed" && "Gereed"}
+        </span>
+        <button disabled={laden} onClick={() => {
+          meld("");
+          zetStatus("controleren");
+          vernieuw(crypto.randomUUID());
+        }}>Opnieuw ophalen</button>
       </div>
     </div>
   </section>;
