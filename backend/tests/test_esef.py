@@ -64,6 +64,14 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
     rij = jaar(posten, staat, ankers)
     assert rij["kosten"] == "12583" and rij["bronposten"]["kosten"] == [lasten, krediet]
     assert jaar(posten, staat, ankers - {(krediet, verlies)})["kosten"] is None
+    gemengd = ankers | {(krediet, "ifrs-full:RestructuringExpense")}
+    rij = jaar(posten, staat, gemengd)
+    assert rij["inkomsten"] == "23035" and rij["kosten"] is None and "bedrijfskosten" in rij["reden"]
+    posten.update({personeel: 8000, overig: 4583})
+    assert jaar(posten, staat, ankers)["kosten"] == "12583"
+    posten[overig] = 4683
+    assert jaar(posten, staat, ankers)["kosten"] is None
+    posten[overig] = 4583
     del staat[lasten]
     rij = jaar(posten, staat, ankers)
     assert rij["inkomsten"] == "23035" and rij["kosten"] is None and "bedrijfskosten" in rij["reden"]
@@ -77,5 +85,12 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
              bruto: baten, beheer: {personeel: 1, ander: 1}}
     rij = jaar(posten, staat, {(beheer, ander)})
     assert (rij["inkomsten"], rij["kosten"]) == ("58670", "24711")
+    baten["bank:Deterioro"] = -1
+    rij = jaar(posten, staat, {(beheer, ander), ("bank:Deterioro", verlies)})
+    assert rij["inkomsten"] is None and "inkomsten" in rij["reden"] and rij["kosten"] == "24711"
+    del baten["bank:Deterioro"]
+    posten.update({personeel: 13633, ander: 8000})
+    assert jaar(posten, staat, {(beheer, ander)})["kosten"] is None
+    del posten[ander]
     del staat[beheer]
     assert jaar(posten, staat, {(beheer, ander)})["kosten"] is None

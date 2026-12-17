@@ -56,7 +56,9 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         raise ValueError("Het verslag hoort bij een andere onderneming.")
     if onderbouwing is not None:
         pakket = bron.get("package_url")
-        onderbouwing[publicatie] = berekeningen(bestanden[pakket], namen) if pakket else ([], set())
+        staten, ankers = berekeningen(bestanden[pakket], namen) if pakket else ([], set())
+        marges = defaultdict(dict)
+        onderbouwing[publicatie] = staten, ankers, marges
     eigen_feiten = False
     for feit in verslag["facts"].values():
         d = feit["dimensions"]
@@ -82,6 +84,11 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         else:
             tag = d["concept"]
         valuta = d["unit"].removeprefix("iso4217:")
+        if onderbouwing is not None:
+            periode = marges[start[:10], einde.isoformat(), valuta]
+            decimalen = feit.get("decimals")
+            marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
+            periode[tag] = min(marge, periode.get(tag, marge))
         yield publicatie, start[:10], einde.isoformat(), valuta, tag, feit["value"]
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
