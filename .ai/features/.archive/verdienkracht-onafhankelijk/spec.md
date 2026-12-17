@@ -6,7 +6,7 @@ De belegger kan de bewaarde verdienkracht van een onderneming of bank opnieuw
 bekijken en narekenen zonder de bron opnieuw te benaderen. Bedragen, uitleg,
 bron, ophaalmoment en waarschuwingen blijven behouden, ook bij een mislukte verversing.
 
-Pas de [architectuur](../../../CLAUDE.md#architectuur) toe op de bestaande keten.
+Pas de [architectuur](../../../../CLAUDE.md#architectuur) toe op de bestaande keten.
 Een andere leverancier van dezelfde financiële begrippen raakt alleen ophalen en
 normaliseren. Herberekenen gebruikt de lokale jaarreeks. Het rapport toont de
 bewaarde uitkomst. De bestaande bronnen en berekeningen volstaan.

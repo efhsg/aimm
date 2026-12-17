@@ -9,7 +9,7 @@ De oorspronkelijke 10-K bevat de benodigde gegevens al.
 ## Gewenst gedrag
 
 Corrigeer uitsluitend de gedeelde publicatiekeuze binnen normalisatie
-volgens [spec 04](../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement).
+volgens [spec 04](../../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement).
 Kies één samenhangende jaaropgave. Behoud herzieningen, herleidbaarheid
 en andere beschikbare maten. Combineer geen losse posten uit verschillende
 versies. Hergebruik de bestaande normalisatie voor SEC en ESEF. Geen extra
