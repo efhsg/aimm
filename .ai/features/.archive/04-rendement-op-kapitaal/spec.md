@@ -1,6 +1,6 @@
 # Stap 4 — Rendement op kapitaal
 
-**Status:** accepted
+**Status:** draft
 
 ## Resultaat
 
@@ -8,7 +8,7 @@
 Onder de bestaande kaart in **Verdienkracht** ziet de belegger voor dezelfde
 boekjaren (maximaal vijf) het rendement en wat het verklaart.
 
-- [Reguliere onderneming](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal) — rendement op kapitaal, operationele marge en omzet per 100 kapitaal.
+- [Reguliere onderneming](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal) — ROCE (rendement op aangewend kapitaal) vóór belasting, operationele marge en omzet per 100 aangewend kapitaal.
 - [Bank](../../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen) — rendement op eigen vermogen, resultaat vóór belasting per 100 inkomsten en inkomsten per 100 eigen vermogen. Weinig eigen vermogen kan het rendement én het risico verhogen.
 
 Maak duidelijk welke maat geldt. De twee rendementen zijn onderling niet vergelijkbaar.
@@ -36,7 +36,7 @@ de uitkomsten die van die openingsstand afhangen.
 
 Analyse berekent elke maat waarvoor de opgeslagen gegevens volstaan.
 Toon bij een ontbrekende uitkomst de reden, zonder lege grafiek.
-Onzekere schuld laat de marge intact. Ontbrekende omzet of inkomsten
+Een ontbrekende balansstand laat de marge intact. Ontbrekende omzet of inkomsten
 verhinderen op zichzelf het rendement niet.
 
 Bij de [reekskeuze van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert)
@@ -51,15 +51,13 @@ Beide kaarten gebruiken de gekozen levering als geheel, met haar eigen ophaaltij
    van 22.814 zou een ander rendement geven. Rapporteert bij verversing een
    nieuwere publicatie opnieuw over 2023, volg dan haar cijfers. Blijft het
    rendement open als een vergelijkbare opening niet te onderbouwen is?
-2. **Reguliere onderneming.** Controleer vanaf de XBRL-balansposten.
-   Bij aanvang is de schuld 40, inclusief 5 apart vermelde leaseverplichtingen.
-   Aan het einde zijn er 44 aan leningen en daarnaast 6 aan leaseverplichtingen.
-   Zie je een volledige schuld van 40 en 50? Het eigen vermogen stijgt van
-   60 naar 70 en de kas inclusief kortlopende beleggingen blijft 10.
-   Geven bedrijfsresultaat 12 en omzet 150
-   op gemiddeld 100 kapitaal **12,00%** rendement, **8,00%** marge en
-   **150** omzet per 100 kapitaal? Laat in het midden of de 5 al in de 40 zit.
-   Blijven de kapitaalmaten dan open met uitleg en blijft de marge **8,00%**?
+2. **Reguliere onderneming.** Gebruik alleen bedrijfsresultaat 12, omzet 150
+   en de XBRL-totalen voor activa en kortlopende verplichtingen. Zie je bij
+   aanvang 140 − 50 = 90 en aan het einde 170 − 60 = 110 aangewend kapitaal?
+   Geeft gemiddeld 100 aangewend kapitaal **12,00% ROCE**, **8,00%** marge
+   en **150** omzet per 100 aangewend kapitaal? Ontbreken de kortlopende
+   verplichtingen bij aanvang, blijven dan beide kapitaalmaten open met
+   uitleg en blijft de marge **8,00%**?
 3. Ververs een bewaarde volledige reeks met een nieuwere levering waarin
    voor alle getoonde jaren de omzet of bankinkomsten ontbreken en alleen
    het rendement berekenbaar is. Zie je het nieuwe rendement en de reden

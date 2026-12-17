@@ -27,25 +27,32 @@ De eerste modelvorm ondersteunt gewone niet-financiële ondernemingen met explic
 
 ## Rendement op kapitaal
 
-Voor de historische verdienkracht gebruikt AIMM de [gerapporteerde jaarbedragen](doel-en-gegevens.md).
-De maat vóór belasting maakt zichtbaar hoe marge en kapitaalgebruik samenhangen.
+### Historische verdienkracht
 
-- Kapitaal op de balansdatum = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.
-- Gemiddeld kapitaal = (beginkapitaal + eindkapitaal) / 2.
-- Rendement vóór belasting (%) = 100 × bedrijfsresultaat / gemiddeld kapitaal.
+**ROCE vóór belasting** laat zien hoeveel bedrijfsresultaat de onderneming per 100
+aangewend kapitaal behaalde. AIMM volgt de [ROCE-definitie van ACCA](https://www.accaglobal.com/uk/en/student/exam-support-resources/fundamentals-exams-study-resources/f2/technical-articles/ratio-analysis.html)
+en neemt het gemiddelde van de twee balansstanden om het kapitaal over het boekjaar te benaderen.
 
-Beide aansluitende balansstanden moeten volledig en vergelijkbaar zijn. Het rendement
-blijft open als het bedrijfsresultaat ontbreekt of het gemiddelde ontbreekt of niet positief is.
-Een gerapporteerd verlies geeft een negatief rendement.
+- Aangewend kapitaal op de balansdatum = totale activa − kortlopende verplichtingen.
+- Gemiddeld aangewend kapitaal = (beginstand + eindstand) / 2.
+- ROCE (%) = 100 × bedrijfsresultaat / gemiddeld aangewend kapitaal.
 
-Bij positieve omzet is het rendement ook te lezen als operationele marge (%)
-maal omzet per 100 kapitaal, gedeeld door 100. Ontbreekt de omzet, dan kan
-de rechtstreekse deling nog wel. De marge kan op haar beurt zonder balans.
+Gebruik de [gerapporteerde jaarbedragen](doel-en-gegevens.md). ROCE blijft open als
+het bedrijfsresultaat ontbreekt, de aansluitende balansstanden onvolledig of
+onvergelijkbaar zijn of het gemiddelde niet positief is. Een verlies geeft een negatieve ROCE.
 
-Dit is een eigen historische maat van AIMM. Ze trekt alle kas en kortlopende
-beleggingen af, ook als het bedrijf een deel daarvan nodig heeft. Ze zegt
-hoeveel het bestaande kapitaal opbracht, niet wat de volgende investering
-oplevert. Voor waardering en kapitaalkosten gelden afzonderlijke aannames.
+Bij positieve omzet geldt ook ROCE (%) = operationele marge (%) × omzet per 100
+aangewend kapitaal / 100. Zonder omzet kan ROCE nog steeds worden berekend.
+De marge kan op haar beurt zonder balans.
+
+Kas blijft in de activa en kortlopende financiering verlaagt het aangewende kapitaal.
+Verschillen hierin kunnen de vergelijking tussen ondernemingen vertekenen.
+
+### Waardering
+
+Geïnvesteerd kapitaal = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.
+Bruto schuld omvat leaseverplichtingen precies eenmaal. Historische ROCE geeft
+geen voorspelling van het rendement op nieuwe investeringen.
 
 ## A. Financieel rekenkader
 

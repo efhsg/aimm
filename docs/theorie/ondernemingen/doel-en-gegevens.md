@@ -12,11 +12,12 @@ welke gegevens per berekening nodig zijn.
 |---|---|---|
 | **Goed bedrijf?** Wie is de klant, wat krijgt die, en waarom hier? | Lezen, niet rekenen | Jaarverslag |
 | Wat houdt het bedrijf van de omzet over? | Operationele marge | 1, 2 |
-| Wat verdient het op zijn kapitaal? | [Rendement vóór belasting](rekenkader.md#rendement-op-kapitaal) | 2, 14, 15, 17. Alleen voor de ontleding ook 1 |
+| Wat verdient het op zijn kapitaal? | [Historische ROCE vóór belasting](rekenkader.md#rendement-op-kapitaal) | 2, 25, 26. Alleen voor de ontleding ook 1 |
 | Kan het groeien, en wat kost dat? | Groei; investeringen tegenover afschrijvingen; werkkapitaal | 1, 8, 9, 16 |
 | Wordt winst kas, en kan het een klap aan? | Vrije kasstroom tegenover winst; schuld; rentedekking | 2, 5, 6, 7, 8, 10, 14, 15 |
 | Verdeelt het bestuur geld goed? | Dividend, inkoop, vrije kasstroom per aandeel | 7, 8, 10, 12, 13, 19 |
 | **Hoe geprijsd?** Wat betaal je nu? | Beurswaarde en ondernemingswaarde | 14, 15, 18, 19, 20 |
+| Hoeveel kapitaal is geïnvesteerd? | [Geïnvesteerd kapitaal voor de waardering](rekenkader.md#waardering) | 14, 15, 17 |
 | Welke groei en marge vraagt die koers? | Omgekeerde berekening vanuit vandaag | 1–4, 6–11, 14–16, 19–24 |
 | Is dat aannemelijk? | Aannames, getoetst aan de kwaliteit hierboven | geen nieuwe |
 
@@ -28,15 +29,15 @@ Zo kan de volledige schuld bekend zijn zonder dat de leases apart vermeld zijn.
 Het [bronnenonderzoek](../../onderzoek/normalisatie-aandelenanalyse.md) laat zien waarom
 optellen op basis van alleen veldnamen tot dubbeltelling kan leiden.
 
-## De 24 gegevens
+## Benodigde gegevens
 
 Jaarcijfers over vijf boekjaren, in de valuta van het jaarverslag. Staat de koers in een andere valuta, dan hoort de
 wisselkoers van de koersdatum erbij.
 
 | # | Gegeven | Betekenis | Ontbreekt het? |
 |---|---|---|---|
-| 1 | Omzet | Netto-omzet uit de bedrijfsvoering, exclusief afgedragen accijnzen | Geen marge of omzet per 100 kapitaal. Het rendement zelf kan wel |
-| 2 | Bedrijfsresultaat | Gerapporteerd operationeel resultaat na afschrijvingen en aandelenbeloning, vóór financiering en winstbelasting | Geen operationele marge of rendement op kapitaal |
+| 1 | Omzet | Netto-omzet uit de bedrijfsvoering, exclusief afgedragen accijnzen | Geen marge of omzet per 100 aangewend kapitaal. ROCE kan wel |
+| 2 | Bedrijfsresultaat | Gerapporteerd operationeel resultaat na afschrijvingen en aandelenbeloning, vóór financiering en winstbelasting | Geen operationele marge of ROCE |
 | 3 | Resultaat vóór belasting | Groepsresultaat na financiering, vóór winstbelasting | Geen waargenomen effectieve belastingdruk |
 | 4 | Belasting | Winstbelasting over het resultaat onder 3, inclusief latente belasting | Geen waargenomen effectieve belastingdruk |
 | 5 | Nettowinst | Toerekenbaar aan gewone aandeelhouders na preferente aanspraken | Kaskwaliteit op basis van nettowinst onbekend |
@@ -48,10 +49,10 @@ wisselkoers van de koersdatum erbij.
 | 11 | Aandelenbeloning | In het resultaat verwerkte kosten over het jaar | Geen afzonderlijke correctie voor aandelenbeloning |
 | 12 | Dividend | Uitgekeerd bedrag aan gewone aandeelhouders | Uitkering onbekend |
 | 13 | Inkoop eigen aandelen | Betaalde inkoop vóór verrekening van emissies | Inkoop onbekend |
-| 14 | Kas en kortlopende beleggingen | Geldmiddelen, kasequivalenten en kortlopende financiële beleggingen zonder overlap. Dit saldo is niet vanzelf vrij uitkeerbaar | Geen kapitaalrendement of volledige brug naar ondernemingswaarde |
-| 15 | Bruto schuld | Kort- en langlopende rentedragende leningen en alle leaseverplichtingen, elk precies eenmaal. Een volledig totaal volstaat | Bij onzekere volledigheid geen kapitaalrendement of volledige brug naar ondernemingswaarde |
+| 14 | Kas en kortlopende beleggingen | Geldmiddelen, kasequivalenten en kortlopende financiële beleggingen zonder overlap. Dit saldo is niet vanzelf vrij uitkeerbaar | Geen geïnvesteerd kapitaal of volledige brug naar ondernemingswaarde |
+| 15 | Bruto schuld | Kort- en langlopende rentedragende leningen en alle leaseverplichtingen, elk precies eenmaal. Een volledig totaal volstaat | Bij onzekere volledigheid geen geïnvesteerd kapitaal of volledige brug naar ondernemingswaarde |
 | 16 | Werkkapitaal | Voorraden plus handelsdebiteuren min handelsschulden | Geen gemeten verandering in werkkapitaal |
-| 17 | Eigen vermogen | Totaal geconsolideerd eigen vermogen inclusief minderheidsbelangen, passend bij het groepsresultaat | Geen rendement op kapitaal |
+| 17 | Eigen vermogen | Totaal geconsolideerd eigen vermogen inclusief minderheidsbelangen, passend bij het groepsresultaat | Geen geïnvesteerd kapitaal |
 | 18 | Minderheidsbelangen | Deel van 17 dat aan derden toekomt. Voor de brug naar gewone aandelen afzonderlijk nodig | Geen volledige waardebrug als deze aanspraak onzeker is. Een bekend groepstotaal blijft bruikbaar |
 | 19 | Aantal aandelen | Uitstaand per aandelenklasse op de peildatum, exclusief eigen aandelen. Een jaargemiddelde voor winst per aandeel volstaat niet | Geen beurswaarde uit koers maal aantal |
 | 20 | Koers | Slotkoers per notering met datum, valuta en aantal onderliggende aandelen per verhandelde eenheid | Geen koersvergelijking voor deze notering |
@@ -59,6 +60,16 @@ wisselkoers van de koersdatum erbij.
 | 22 | Risicopremie | Extra rendement boven de risicovrije rente voor de gekozen markt en peildatum | Geen marktrendementseis op deze basis |
 | 23 | Bèta van de sector | Bèta zonder financieringshefboom met vergelijkingsgroep en peildatum | Geen sectorbasis voor het bedrijfsrisico |
 | 24 | Wettelijk belastingtarief | Tarief per rechtsgebied en periode. Gebruik als toekomstig tarief is een aanname | Geen belastingraming op deze basis |
+| 25 | Totale activa | Geconsolideerd balanstotaal aan het begin en einde van het boekjaar | Geen ROCE of omzet per 100 aangewend kapitaal |
+| 26 | Kortlopende verplichtingen | Alle kortlopende verplichtingen op beide balansdatums, inclusief kortlopende financiering | Geen ROCE of omzet per 100 aangewend kapitaal |
+
+Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
+
+| Gegeven | IFRS | US GAAP |
+|---|---|---|
+| Bedrijfsresultaat | `ifrs-full:ProfitLossFromOperatingActivities` | `us-gaap:OperatingIncomeLoss` |
+| Totale activa | `ifrs-full:Assets` | `us-gaap:Assets` |
+| Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
 Zijn er minder dan vijf jaren, dan rust het kwaliteitsoordeel op de jaren die er zijn en staat het aantal erbij.
 
