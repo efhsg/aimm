@@ -1,12 +1,11 @@
 """Geconsolideerde jaarbedragen uit SEC Companyfacts."""
 
-import json
 import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from .identificatie import cik
+from .identificatie import sec_bron
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
@@ -77,8 +76,12 @@ def _jaren(feiten, peildatum):
         bedragen = _jaarbedragen(kandidaten[laatste])
         rente, overig = bedragen["rente"], bedragen["overig"]
         inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
+        bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items()
+                      if bedragen[naam] is not None}
+        if inkomsten is not None:
+            bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
         jaren.append({"jaar": jaar, "publicatie": laatste[0], "referentie": laatste[1],
-                      "inkomsten": inkomsten, **bedragen})
+                      "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen})
     return jaren
 
 
@@ -90,10 +93,8 @@ def normaliseer(verwacht_cik, bestanden):
         return {**reeks, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD."}
     if not sec:
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
+    bron = sec_bron(sec, verwacht_cik)
     try:
-        bron = json.loads(sec.inhoud, parse_float=Decimal)
-        if cik(bron.get("cik")) != verwacht_cik:
-            return {**reeks, "reden": "SEC-identificatie komt niet overeen met EODHD."}
         jaren = _jaren(bron["facts"]["us-gaap"], sec.opgehaald_op.date())
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
