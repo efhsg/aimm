@@ -1,6 +1,6 @@
 # Stap 4 — Rendement op kapitaal
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -23,24 +23,41 @@ en de beschikbare XBRL-publicaties. Normalisatie levert vergelijkbare begin- en
 eindstanden op de werkelijke boekjaargrenzen volgens de definities voor
 [ondernemingen](../../../docs/theorie/ondernemingen/doel-en-gegevens.md) en
 [banken](../../../docs/theorie/banken/doel-en-gegevens.md).
-Een herziene openingsstand gaat voor op de eerder gepubliceerde eindstand.
+Gebruik per boekjaar de nieuwste geconsolideerde publicatie, ook voor een
+herziene openingsstand. Ontbreekt de opening, dan mag de volledige eindstand
+van het direct voorafgaande boekjaar alleen dienen als de publicaties dezelfde
+groep, valuta en grondslag onderbouwen en geen herziening die stand achterhaalt.
+Vul geen losse posten aan uit oudere publicaties. Bij twijfel vervallen alleen
+de uitkomsten die van die openingsstand afhangen.
 
 Analyse berekent elke maat waarvoor de opgeslagen gegevens volstaan.
 Toon bij een ontbrekende uitkomst de reden, zonder lege grafiek.
 Onzekere schuld laat de marge intact. Ontbrekende omzet of inkomsten
 verhinderen op zichzelf het rendement niet.
 
+Bij de [reekskeuze van 03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert)
+telt elke berekenbare maat op een van beide kaarten binnen de getoonde boekjaren mee.
+Beide kaarten gebruiken de gekozen levering als geheel, met haar eigen ophaaltijd.
+
 ## Acceptatietest eigenaar
 
-1. **ABN AMRO, 2023.** Controleer in de ESEF-publicatie van 2024 de bedragen
-   in miljoenen euro. Geeft 3.544 resultaat vóór belasting op gemiddeld
-   23.409 eigen vermogen (22.650 en 24.168) **15,14%**? De oude eindstand
-   van 22.814 zou een ander rendement geven.
-2. **Reguliere onderneming, rekenproef.** Eigen vermogen, volledige schuld
-   en kas inclusief kortlopende beleggingen zijn bij aanvang 60, 40 en 10
-   en aan het einde 70, 50 en 10. Geven bedrijfsresultaat 12 en omzet 150
+1. **ABN AMRO, 2023.** Gebruik voor deze proef de ESEF-publicatie van 2024
+   als nieuwste publicatie. Geeft 3.544 resultaat vóór belasting op gemiddeld
+   23.409 eigen vermogen (22.650 en 24.168, alles in miljoenen euro) **15,14%**? De oude eindstand
+   van 22.814 zou een ander rendement geven. Rapporteert bij verversing een
+   nieuwere publicatie opnieuw over 2023, volg dan haar cijfers. Blijft het
+   rendement open als een vergelijkbare opening niet te onderbouwen is?
+2. **Reguliere onderneming.** Controleer vanaf de XBRL-balansposten.
+   Bij aanvang is de schuld 40, inclusief 5 apart vermelde leaseverplichtingen.
+   Aan het einde zijn er 44 aan leningen en daarnaast 6 aan leaseverplichtingen.
+   Zie je een volledige schuld van 40 en 50? Het eigen vermogen stijgt van
+   60 naar 70 en de kas inclusief kortlopende beleggingen blijft 10.
+   Geven bedrijfsresultaat 12 en omzet 150
    op gemiddeld 100 kapitaal **12,00%** rendement, **8,00%** marge en
-   **150** omzet per 100 kapitaal? Tellen leases precies één keer mee?
-3. Maak in de proef één balansstand onzeker en laat daarna bij volledige
-   standen de omzet of bankinkomsten weg. Blijven de onafhankelijke
-   uitkomsten zichtbaar en is duidelijk wat ontbreekt?
+   **150** omzet per 100 kapitaal? Laat in het midden of de 5 al in de 40 zit.
+   Blijven de kapitaalmaten dan open met uitleg en blijft de marge **8,00%**?
+3. Ververs een bewaarde volledige reeks met een nieuwere levering waarin
+   voor alle getoonde jaren de omzet of bankinkomsten ontbreken en alleen
+   het rendement berekenbaar is. Zie je het nieuwe rendement en de reden
+   waarom de andere maten ontbreken? Gebruiken beide kaarten de nieuwe
+   levering en haar ophaaltijd, zonder oude cijfers over te nemen?
