@@ -24,7 +24,7 @@ type Jaar = {
   publicatie?: string;
   referentie?: string;
   bronposten?: { omzet?: string[]; resultaat?: string[] };
-  waarschuwing?: string;
+  breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
@@ -95,6 +95,9 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   }, [id, code, klik]);
 
   const laden = status !== "gereed" && status !== "mislukt";
+  const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
+    {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
+  </time>;
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
@@ -103,48 +106,62 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
     {!klik && update?.actie === "verversen" && update.url === location.href &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
-    {fout && <Melding soort="fout" kop="Mislukt">{fout}</Melding>}
+    {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
     <div className="card">
       <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
-        <span className="muted">{analyse.maat} {nieuwste.jaar}</span> <strong>{procent(nieuwste, analyse.eenheid) ?? "Ontbreekt"}</strong></p>}</div>
+        <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
+          ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden
         ? <div className="card-b">{analyse.reden}</div>
         : <Rapport analyse={analyse}/>)}
       <div className={`card-note ${styles.bron}`}>
-        {analyse && <div>{[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op <time dateTime={analyse.opgehaald_op}>
-          {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "medium" })}
-        </time>
+        {analyse && <div>{[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op {opgehaald}
           {analyse.toelichting && <><br/>{analyse.toelichting}</>}
           {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
         </div>}
-        <span role="status">
+        <div className={styles.verversen}><span role="status">
           {status === "controleren" && "Status controleren…"}
           {status === "bezig" && "Bezig met ophalen"}
           {status === "onbekend" && "Status tijdelijk onbekend. We proberen opnieuw verbinding te maken."}
           {status === "gereed" && "Gereed"}
+          {status === "mislukt" && "Ophalen mislukt"}
         </span>
         <button disabled={laden} onClick={() => {
           meld("");
           zetStatus("controleren");
           vernieuw(crypto.randomUUID());
-        }}>Opnieuw ophalen</button>
+        }}>Opnieuw ophalen</button></div>
       </div>
     </div>
   </section>;
 }
 
-const percentage = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 6 });
+const opsomming = new Intl.ListFormat("nl");
 
-function bedrag(waarde?: string | null) {
-  return waarde == null ? "—" : miljoenen.format(Number(waarde) / 1e6);
+/** Volledige bedragen met overal evenveel decimalen, zodat de cijfers recht onder elkaar staan. */
+function bedragNotatie(waarden: (string | null | undefined)[]) {
+  const decimalen = Math.max(0, ...waarden.map(w =>
+    w == null ? 0 : miljoenen.format(Number(w) / 1e6).split(",")[1]?.length ?? 0));
+  const notatie = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  return (waarde?: string | null) => waarde == null ? "—" : notatie.format(Number(waarde) / 1e6);
 }
 
-const ratioPercentage = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function percentage(waarde: number, decimalen = 1) {
+  return waarde.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+}
 
-function procent({ marge, ratio }: Jaar, eenheid: string) {
-  if (ratio != null) return ratioPercentage.format(Number(ratio)) + eenheid;
-  return marge == null ? undefined : percentage.format(Number(marge)) + eenheid;
+/** Kop en grafiek tonen één decimaal, de tabel twee. */
+function procent({ marge, ratio }: Jaar, eenheid: string, decimalen?: number) {
+  const waarde = ratio ?? marge;
+  return waarde == null ? undefined : percentage(Number(waarde), decimalen) + eenheid;
+}
+
+/** Voegt jaren met dezelfde tekst samen tot één regel. */
+function perTekst(regels: [string, string][]) {
+  const groepen = new Map<string, string[]>();
+  for (const [jaar, tekst] of regels) groepen.set(tekst, [...groepen.get(tekst) ?? [], jaar]);
+  return [...groepen].map(([tekst, jaren]) => [opsomming.format(jaren), tekst] as const);
 }
 
 /** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
@@ -165,80 +182,98 @@ function Rapport({ analyse }: Uitkomst) {
   const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
   const toonMarge = reeks.some(r => r.marge != null);
   const toonOmzet = reeks.some(r => r.omzet != null);
-  const opmerkingen = reeks.flatMap(r => [
-    ...(r.reden ? [`${r.jaar}: ${r.reden}`] : []),
-    ...(r.omzet != null && !zelfdeValuta(r) ? [`${r.jaar}: Omzet in ${r.valuta}, niet op deze schaal`] : []),
-  ]);
-  const rijen = [
-    ["Boekjaar", ...reeks.map(r => <span key={r.jaar} title={r.datum}>{r.jaar} {r.valuta}</span>)],
-    ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
-    ["Publicatie", ...reeks.map(r => r.referentie ? <span key={r.jaar}>{r.publicatie}<br/>{r.referentie}</span> : "—")],
-    ["Netto-omzet", ...reeks.map(r => bedrag(r.omzet))],
-    ["Bronpost omzet", ...reeks.map(r => r.bronposten?.omzet?.join(", ") ?? "—")],
-    ["Bedrijfsresultaat", ...reeks.map(r => bedrag(r.resultaat))],
-    ["Bronpost resultaat", ...reeks.map(r => r.bronposten?.resultaat?.join(", ") ?? "—")],
-    [analyse.maat, ...reeks.map(r => r.reden ?? procent(r, eenheid))],
+  const opmerkingen = perTekst(reeks.flatMap(r => [
+    ...(r.reden ? [[String(r.jaar), r.reden] as [string, string]] : []),
+    ...(r.omzet != null && !zelfdeValuta(r)
+      ? [[String(r.jaar), `Omzet in ${r.valuta}, niet op deze schaal`] as [string, string]] : []),
+  ]));
+  const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.resultaat]));
+  const kolommen: Kolom[] = [
+    ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost namen={r.bronposten?.omzet}/></>],
+    ["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost namen={r.bronposten?.resultaat}/></>],
   ];
   return <>
     <div className="card-b">
       {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid}/>}
       {toonOmzet && <>
         <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
-        <Staven staven={reeks.map(r => ({
-          jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet),
+        <Staven staven={reeks.map((r, i) => ({
+          jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet), breuk: i > 0 && !!r.breuk,
         }))}/>
       </>}
-      {opmerkingen.length > 0 && <ul>{opmerkingen.map(regel => <li key={regel}>{regel}</li>)}</ul>}
+      <Breuken reeks={reeks}/>
+      {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
     </div>
-    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg} open={!toonMarge}/>
+    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonMarge}/>
   </>;
 }
 
 function Bankrapport({ reeks: recent, analyse }: Uitkomst & { reeks: Jaar[] }) {
-  const { verslag, eenheid } = analyse;
+  const { eenheid } = analyse;
   const reeks = [...analyse.jaren.filter(r => r.jaar < recent[0]!.jaar), ...recent];
   const toonGrafiek = recent.some(r => r.ratio != null);
-  const rijen = [
-    ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
-    ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
-    [verslag ?? "Publicatie", ...reeks.map(r => r.referentie ? <span key={r.jaar}>{r.publicatie}<br/>{r.referentie}</span> : "—")],
-    ["Netto rentebaten", ...reeks.map(r => bedrag(r.rente))],
-    ["Overige baten", ...reeks.map(r => bedrag(r.overig))],
-    ["Totale inkomsten", ...reeks.map(r => bedrag(r.inkomsten))],
-    ["Bedrijfskosten", ...reeks.map(r => bedrag(r.kosten))],
-    [analyse.maat, ...reeks.map(r => r.reden ?? procent(r, eenheid))],
+  const bedrag = bedragNotatie(reeks.flatMap(r => [r.rente, r.overig, r.inkomsten, r.kosten]));
+  const kolommen: Kolom[] = [
+    ["Netto rentebaten", r => bedrag(r.rente)],
+    ["Overige baten", r => bedrag(r.overig)],
+    ["Totale inkomsten", r => bedrag(r.inkomsten)],
+    ["Bedrijfskosten", r => bedrag(r.kosten)],
   ];
   return <>
     <div className="card-b">
       <p>{analyse.duiding}</p>
-      {toonGrafiek && <Staven hoogte={200} staven={recent.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>}
-      {recent.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
+      {toonGrafiek && <>
+        <p className={styles.legenda}>
+          <span><i className={styles.staaf}/>Bedrijfskosten</span>
+          <span><i className={styles.geheel}/>Totale inkomsten = 100</span>
+        </p>
+        <Staven hoogte={200} geheel={100} staven={recent.map((r, i) => ({
+          jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid), breuk: i > 0 && !!r.breuk,
+        }))}/>
+      </>}
+      <Breuken reeks={recent}/>
     </div>
-    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg} open={!toonGrafiek}/>
+    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonGrafiek}/>
   </>;
 }
 
-function Bedragen({ reeks, rijen, uitleg, open }: {
-  reeks: Jaar[]; rijen: React.ReactNode[][]; uitleg: string; open?: boolean;
+/** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
+function Breuken({ reeks }: { reeks: Jaar[] }) {
+  return reeks.slice(1).map(({ breuk }) => breuk && <p key={breuk.tot} className={styles.breukuitleg}>
+    <strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</p>);
+}
+
+type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
+
+function Bronpost({ namen }: { namen?: string[] }) {
+  return namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null;
+}
+
+/** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */
+function Bedragen({ reeks, kolommen, analyse, open }: Uitkomst & {
+  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean;
 }) {
+  const bron = analyse.verslag ?? "Publicatie";
   return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
-        <caption>Bedragen in miljoenen · {uitleg}</caption>
-        <tbody>{rijen.map(([label, ...cellen], i) => <tr key={i}>
-          <th scope="row">{label}</th>
-          {cellen.map((cel, j) => i === 0 ? <th scope="col" key={j}>{cel}</th> : <td key={j}>{cel}</td>)}
-        </tr>)}</tbody>
-      </table>
-      <table className={`table ${styles.smal}`}>
-        <caption>Bedragen in miljoenen · {uitleg}</caption>
-        <tbody>{reeks.map((r, i) => <tr key={r.jaar}>
-          <th scope="row">{rijen[0]![i + 1]}</th>
-          <td>{rijen.slice(1).map(([naam, ...waarden], j) =>
-            <div key={j}><span className="muted">{naam}</span> {waarden[i]}</div>)}</td>
+        <caption>Bedragen in miljoenen · {analyse.uitleg}</caption>
+        <thead><tr>
+          <th scope="col">Boekjaar</th>
+          {kolommen.map(([naam]) => <th scope="col" className={styles.waarde} key={naam}>{naam}</th>)}
+          <th scope="col" className={styles.waarde}>{analyse.maat}</th>
+          <th scope="col">{bron}</th>
+        </tr></thead>
+        <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
+          <th scope="row">{r.jaar} {r.valuta}
+            {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}</th>
+          {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
+          <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
+            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}</div></td>
+          <td data-label={bron}><div>{r.referentie
+            ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
         </tr>)}</tbody>
       </table>
     </div></details>;
-
 }
 
 /** Per jaar een staaf van 100 omzet: kosten onderop, daarboven wat overblijft. Kosten boven 100 zijn het verlies. */
@@ -258,14 +293,14 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
   return <>
     <p className={styles.legenda}>{legenda.map(([soort, naam, zichtbaar]) => zichtbaar &&
       <span key={soort}><i className={styles[soort]}/>{naam}</span>)}</p>
-    <ol className={styles.staven}>{reeks.map(r => {
+    <ol className={styles.staven}>{reeks.map((r, i) => {
       const marge = Number(r.marge);
       const delen: [keyof typeof styles, string, number][] = r.verdeling
         ? [["kostprijs", "Kostprijs", Number(r.verdeling.kostprijs)], ["overig", "Overige kosten", Number(r.verdeling.overig)],
           ["verschil", "Sluit niet aan", Number(r.verdeling.verschil)]]
         : [["kosten", "Alle kosten", Math.max(0, Number(r.kostenpercentage))]];
       let hoogte = 0;
-      return <li key={r.jaar}>
+      return <li key={r.jaar} className={i > 0 && r.breuk ? styles.breuk : undefined}>
         <div className={styles.vak} style={{ height: 272 }}>
           {r.marge != null && delen.map(([soort, naam, deel]) => {
             const van = hoogte;
@@ -273,7 +308,7 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
             return deel > 0 && <span key={soort} className={`${styles.deel} ${styles[soort]}`}
               style={{ top: 28 + (max - tot) * schaal, height: (tot - van) * schaal }}>
               <span className="visually-hidden">{naam} </span>
-              <span className={(tot - van) * schaal < 18 ? "visually-hidden" : styles.getal}>{percentage.format(deel)}</span>
+              <span className={(tot - van) * schaal < 18 ? "visually-hidden" : styles.getal}>{percentage(deel)}</span>
             </span>;
           })}
           {r.marge != null && marge !== 0 && <span className={`${styles.deel} ${marge > 0 ? styles.over : styles.verlies}`}
@@ -289,28 +324,32 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
   </>;
 }
 
-/** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje. */
-function Staven({ staven, hoogte = 64 }: {
+/** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
+    Met een geheel staat elke staaf in een kader van die hoogte. */
+function Staven({ staven, hoogte = 64, geheel = 0 }: {
   hoogte?: number;
-  staven: { jaar: number; waarde?: string | null; tekst?: string }[];
+  geheel?: number;
+  staven: { jaar: number; waarde?: string | null; tekst?: string; breuk?: boolean }[];
 }) {
   const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
-  const max = Math.max(0, ...waarden);
+  const max = Math.max(geheel, ...waarden);
   const min = Math.min(0, ...waarden);
   const schaal = hoogte / (max - min || 1);
   const nul = 28 + max * schaal;
 
   return <ol className={styles.staven}>
-    {staven.map(({ jaar, waarde, tekst }) => {
+    {staven.map(({ jaar, waarde, tekst, breuk }) => {
       const getal = waarde == null ? undefined : Number(waarde);
       const lengte = Math.abs(getal ?? 0) * schaal;
       const onder = getal != null && getal < 0;
-      return <li key={jaar}>
+      return <li key={jaar} className={breuk ? styles.breuk : undefined}>
         <div className={styles.vak} style={{ height: hoogte + (min < 0 ? 56 : 32) }}>
           <i className={styles.nul} style={{ top: nul }}/>
+          {getal != null && geheel > 0 && <i className={styles.geheel}
+            style={{ top: nul - geheel * schaal, height: geheel * schaal }}/>}
           {getal != null && <i className={styles.staaf}
             style={{ top: onder ? nul : nul - lengte, height: Math.max(lengte, 1) }}/>}
-          <span style={{ top: onder ? nul + lengte + 4 : nul - lengte - 25 }}>{getal == null ? "—" : tekst}</span>
+          <span style={{ top: onder ? nul + lengte + 4 : nul - Math.max(lengte, getal == null ? 0 : geheel * schaal) - 25 }}>{getal == null ? "—" : tekst}</span>
         </div>
         {jaar}
       </li>;

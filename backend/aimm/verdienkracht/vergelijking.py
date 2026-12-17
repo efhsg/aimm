@@ -1,0 +1,51 @@
+"""Zijn twee opeenvolgende boekjaren uit verschillende jaarverslagen vergelijkbaar?"""
+
+from decimal import Decimal
+
+
+def procent(waarde):
+    return f"{Decimal(waarde):.2f}%".replace(".", ",")
+
+
+def _vertekent(start, was, nu):
+    """Alleen een herziening die het getoonde verloop voor minstens de helft bepaalt, raakt het oordeel."""
+    start, was, nu = map(Decimal, (start, was, nu))
+    herziening = abs(nu - was)
+    return herziening >= abs(was) / 100 and herziening > 0 and herziening * 2 >= abs(nu - start)
+
+
+def _uitleg(vorige, huidige, bereken, maten):
+    if vorige["valuta"] != huidige["valuta"]:
+        return (f'{vorige["jaar"]} is gerapporteerd in {vorige["valuta"]} en {huidige["jaar"]} in {huidige["valuta"]}. '
+                "De jaren zijn daardoor niet goed vergelijkbaar.")
+    if vorige["referentie"] == huidige["referentie"]:
+        return None
+    opgave = huidige.get("eerdere_opgave") or {}
+    zelfde_periode = all(opgave.get(k) == huidige[k] for k in ("start", "datum", "valuta"))
+    eerder = bereken(opgave) if zelfde_periode else {}
+    zinnen = []
+    onbekend = []
+    for veld, naam, toon in maten:
+        was, nu = eerder.get(veld), huidige[veld]
+        if was is None:
+            onbekend.append(naam)
+        elif _vertekent(vorige[veld], was, nu):
+            zinnen.append(f'De verandering in de {naam} komt vooral door een herziening van {huidige["jaar"]} '
+                          f"(was {toon(was)}, nu {toon(nu)}). "
+                          f"Vóór de herziening ging deze van {toon(vorige[veld])} naar {toon(was)}.")
+    if onbekend:
+        zinnen.append(f'Het jaarverslag met de cijfers over {vorige["jaar"]} geeft geen bruikbare {" en ".join(onbekend)} '
+                      f'over {huidige["jaar"]}. AIMM kan daardoor niet nagaan of beide jaren vergelijkbaar zijn.')
+    return " ".join(zinnen) or None
+
+
+def markeer_breuken(jaren, bereken, maten):
+    """Zet bij een jaar waarom het niet zomaar met het voorgaande jaar te vergelijken is.
+
+    `bereken` leidt de maten af uit een opgave; `maten` zijn (veld, naam, weergave).
+    """
+    for vorige, huidige in zip(jaren, jaren[1:]):
+        bekend = [m for m in maten if vorige.get(m[0]) is not None and huidige.get(m[0]) is not None]
+        if bekend and "jaar" in vorige and huidige["jaar"] == vorige["jaar"] + 1:
+            if uitleg := _uitleg(vorige, huidige, bereken, bekend):
+                huidige["breuk"] = {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}

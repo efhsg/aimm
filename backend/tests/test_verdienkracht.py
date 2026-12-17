@@ -42,6 +42,8 @@ def bank_of_america():
         (2024, 2025, 56060, 49796, 66812),
         (2024, 2024, 56060, 45827, 66812),
         (2025, 2025, 60096, 53001, 69727),
+        (2022, 2023, 52462, 42488, 61438),
+        (2023, 2024, 56931, 41650, 65845),
     ]:
         for post, bedrag in zip(posten, (rente, overig, kosten)):
             feiten[post]["units"]["USD"].append({
@@ -65,7 +67,8 @@ def test_kostenratio_met_herziening():
         "us-gaap:InterestIncomeExpenseNet", "us-gaap:NoninterestIncome"]
     jaren = analyseer(reeks)["jaren"]
     assert [f'{Decimal(r["ratio"]):.2f}' for r in jaren] == ["67.03", "64.71", "64.07", "63.12", "61.65"]
-    assert "2022–2023" in jaren[2]["waarschuwing"]
+    assert [r["jaar"] for r in jaren if "breuk" in r] == [2023]
+    assert "van 64,71% naar 66,79%" in jaren[2]["breuk"]["uitleg"]
 
     # De nieuwe 10-K rapporteert 2024, maar zonder de drie gevraagde posten.
     sec = json.loads(bank_of_america())

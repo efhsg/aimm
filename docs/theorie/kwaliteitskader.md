@@ -65,6 +65,14 @@ Ook modelrelaties zijn aannames: gelijkblijvende kapitaalintensiteit, volledige 
 
 Een zelfstandig gedragen totaalraming vereist geen nutteloze uitsplitsing. Details zijn nodig wanneer ze relevante kasmomenten, financiering of andere economische uitkomsten veranderen. Reeds verwerkte kosten en risico’s worden niet opnieuw toegevoegd zonder een afzonderlijk gemotiveerd effect. Ook een vereenvoudiging vereist een eigen grondslag: een aankoopprijs ondersteunt niet automatisch dezelfde verkoopwaarde jaren later, en weggelaten tussentijdse kasstromen vragen onderbouwing of een gedragen begrenzing. Overeenkomende uitkomsten van twee modellen bewijzen die grondslag niet.
 
+## Vergelijking bij herzieningen
+
+Een herziening is voor de belegger van belang als zij het verloop van de verdienkracht vertekent. Komen twee opeenvolgende boekjaren uit verschillende jaarverslagen, vergelijk dan het nieuwste van die jaren in beide verslagen.
+
+Meld een herziening als zij minstens 1% van het eerdere cijfer bedraagt en minstens de helft van de getoonde verandering verklaart. Toon dan ook het verloop van vóór de herziening. Dit is een eigen grens van AIMM: kleinere herzieningen laten het beeld van stijging of daling in hoofdzaak staan. Kan AIMM niet vergelijken, dan staat de reden erbij.
+
+Geen melding is geen bewijs van volledige vergelijkbaarheid. Een nieuwe boekhoudregel zonder aangepaste vergelijkingscijfers blijft onzichtbaar.
+
 ## Van kwaliteit naar prijs
 
 Bedrijfskwaliteit bepaalt welke toekomstverwachtingen verdedigbaar zijn. Een scenario beschrijft een economische toestand met bijbehorende vraag, prijzen, kosten, herinvestering en financiering. Het is geen verzameling los gekozen gunstige of ongunstige getallen.

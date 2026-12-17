@@ -1,6 +1,4 @@
 .pagina {
-  max-width: 960px;
-  margin: auto;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -11,6 +9,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
+}
+
+.verversen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-left: auto;
 }
 
 .pagina small {
@@ -25,6 +31,12 @@
   font-size: var(--fs-6);
 }
 
+/* Een ontbrekende uitkomst krijgt niet de nadruk van een cijfer. */
+.ontbreekt {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
 .staven {
   display: flex;
   margin: 0 0 var(--s4);
@@ -34,6 +46,7 @@
 }
 
 .staven li {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   border-radius: var(--radius);
@@ -58,10 +71,32 @@
   border-top: 1px solid var(--border-strong);
 }
 
-.vak .staaf {
+.vak :is(.staaf, .geheel) {
   right: 20%;
   left: 20%;
+}
+
+.staaf {
   background: var(--border-strong);
+}
+
+.geheel {
+  border: 1px solid var(--border-strong);
+}
+
+/* Deze jaren zijn niet zomaar vergelijkbaar; de analyse geeft de reden. */
+.breuk::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 2px dashed var(--warn);
+}
+
+.breukuitleg {
+  padding-left: var(--s3);
+  border-left: 2px dashed var(--warn);
 }
 
 .vak span {
@@ -144,16 +179,26 @@
   font-weight: 600;
 }
 
-.tabel tr > :is(td, th):not(:first-child) {
+/* Alleen codes breken middenin af; bedragen en kopjes blijven heel. */
+.tabel {
+  overflow-wrap: break-word;
+}
+
+.tabel .waarde {
   text-align: right;
 }
 
-.tabel tr:last-child, .smal td div:last-child {
-  font-weight: 600;
+/* Een reden in plaats van een uitkomst drukt de bedragen niet weg. */
+.uitkomst {
+  max-width: 13rem;
+  margin-left: auto;
 }
 
-.smal {
-  display: none;
+.tabel .herkomst {
+  display: block;
+  font-size: var(--fs-1);
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 480px) {
@@ -163,23 +208,34 @@
 }
 
 @media (max-width: 800px) {
-  .tabel {
+  .tabel, .tabel caption, .tabel tbody, .tabel tr, .tabel tbody :is(th, td) {
+    display: block;
+  }
+
+  .tabel thead {
     display: none;
   }
 
-  .smal {
-    display: table;
+  .tabel tbody tr {
+    padding: var(--s2) 0;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
-  .smal td div {
+  .tabel tbody :is(th, td) {
+    padding: var(--s1) var(--s3);
+    border: none;
+  }
+
+  .tabel tbody td {
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--s1);
+    gap: var(--s4);
+    text-align: right;
   }
-}
 
-.bedragen td {
-  overflow-wrap: anywhere;
-  white-space: normal;
+  .tabel td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-2);
+  }
 }

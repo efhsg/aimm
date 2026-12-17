@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from .vergelijking import markeer_breuken, procent
+
 
 def _kostenratio(rij):
     ontbreekt = [naam for veld, naam in (("inkomsten", "totale inkomsten"), ("kosten", "bedrijfskosten"))
@@ -16,13 +18,7 @@ def _kostenratio(rij):
 
 def analyseer(reeks):
     jaren = [_kostenratio(rij) for rij in reeks["jaren"]]
-    for vorige, huidige in zip(jaren, jaren[1:]):
-        if (huidige["jaar"] == vorige["jaar"] + 1 and "ratio" in vorige and "ratio" in huidige
-                and (vorige["referentie"], vorige["valuta"]) != (huidige["referentie"], huidige["valuta"])):
-            huidige["waarschuwing"] = (
-                f'{vorige["jaar"]}–{huidige["jaar"]} · Verschillende publicaties of valuta. '
-                "Eerdere cijfers kunnen op een andere grondslag zijn gerapporteerd. "
-                "Het verschil laat geen conclusie over de efficiëntie toe.")
+    markeer_breuken(jaren, _kostenratio, [("ratio", "kostenratio", procent)])
     return {**reeks, "jaren": jaren, "berekend": any("ratio" in rij for rij in jaren),
             "vraag": "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?",
             "maat": "Kostenratio", "eenheid": "%",

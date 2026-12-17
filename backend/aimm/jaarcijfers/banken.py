@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from .identificatie import sec_bron
+from .publicaties import jaarreeks
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
@@ -54,6 +55,18 @@ def _jaarbedragen(opties):
     return rij
 
 
+def _rij(jaar, publicatie, opties):
+    """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
+    bedragen = _jaarbedragen(opties)
+    rente, overig = bedragen["rente"], bedragen["overig"]
+    inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
+    bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items() if bedragen[naam] is not None}
+    if inkomsten is not None:
+        bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
+    return {"jaar": jaar, "publicatie": publicatie[0], "referentie": publicatie[1],
+            "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen}
+
+
 def _jaren(feiten, peildatum):
     publicaties = defaultdict(dict)
     # Elke US GAAP-jaarregel kan aantonen dat een 10-K het boekjaar rapporteert.
@@ -70,19 +83,7 @@ def _jaren(feiten, peildatum):
                         waarde = regel.get("val")
                         posten[_POSTEN[tag]].add(waarde if type(waarde) in (int, Decimal) else None)
 
-    jaren = []
-    for jaar, kandidaten in sorted(publicaties.items()):
-        laatste = max(kandidaten)
-        bedragen = _jaarbedragen(kandidaten[laatste])
-        rente, overig = bedragen["rente"], bedragen["overig"]
-        inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
-        bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items()
-                      if bedragen[naam] is not None}
-        if inkomsten is not None:
-            bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
-        jaren.append({"jaar": jaar, "publicatie": laatste[0], "referentie": laatste[1],
-                      "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen})
-    return jaren
+    return jaarreeks(publicaties, max, _rij)
 
 
 def normaliseer(verwacht_cik, bestanden):

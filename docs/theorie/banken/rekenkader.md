@@ -7,6 +7,9 @@ Gebruik de [jaarbedragen](doel-en-gegevens.md) vóór afronding. Een lagere rati
 betekent dat per 100 aan inkomsten minder naar de bedrijfsvoering gaat.
 Dat kan ook komen door hogere rentebaten bij gelijkblijvende kosten.
 
+Voor jaren uit verschillende publicaties geldt de
+[vergelijking bij herzieningen](../kwaliteitskader.md#vergelijking-bij-herzieningen).
+
 ## Wat blijft er over?
 
 Deel bedrijfskosten, kredietlast en resultaat vóór belasting elk door dezelfde

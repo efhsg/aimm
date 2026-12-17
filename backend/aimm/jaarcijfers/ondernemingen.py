@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
 from .identificatie import sec_bron
+from .publicaties import jaarreeks
 
 _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
           "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
@@ -144,6 +145,12 @@ def _jaar(jaar, publicatie, opties):
     return rij
 
 
+def _nieuwste(verslagen):
+    if all(p.gepubliceerd for p in verslagen):
+        return max(verslagen, key=lambda p: (p.bekend_op, p.referentie))
+    return max(verslagen)
+
+
 def _jaren(feiten, peildatum):
     # Houd alle posten van een publicatie bijeen, ook de onderbouwing van de omzet.
     perioden = {}
@@ -178,14 +185,7 @@ def _jaren(feiten, peildatum):
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    jaren = []
-    for jaar, verslagen in sorted(per_jaar.items()):
-        if all(p.gepubliceerd for p in verslagen):
-            nieuwste = max(verslagen, key=lambda p: (p.bekend_op, p.referentie))
-        else:
-            nieuwste = max(verslagen)
-        jaren.append(_jaar(jaar, nieuwste, verslagen[nieuwste]))
-    return jaren
+    return jaarreeks(per_jaar, _nieuwste, _jaar)
 
 
 def normaliseer(kenmerken, bestanden):
