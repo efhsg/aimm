@@ -65,3 +65,17 @@ de eerdere volledige opgave onvoldoende. De nieuwste cijfers blijven staan.
 De browserproef toonde de herberekende Apple-uitkomst met bronposten. De geïsoleerde
 databaseproef bevestigde de reekskeuze zonder omzet en het vervallen van een eerdere ROCE
 na herclassificatie. Het rekenvoorbeeld van ABN AMRO gaf 15,14% en bleef zonder opening leeg.
+
+## Afronding spec 04
+
+De huidige [spec](../spec.md) is op verzoek van de eigenaar geaccepteerd op basis
+van de ROCE-proef en de volgende aanvullingen op de oorspronkelijke release.
+
+- Bij `ea8a67a` wisselden beide kaarten en tabellen in de browser samen tussen vijf
+  en tien jaar. Bank of America en JPMorgan toonden tien jaren, Ahold en ABN AMRO zes.
+- Bij `6674021` bleef de herziene omzet van Ahold over 2023 behouden. De opgeslagen
+  XBRL-publicaties gaven 8,67% ROCE. De regressieproef laat de opening vervallen
+  bij een gewijzigd bedrijfsresultaat of een afwijkende eindbalans.
+- Op dezelfde acht reguliere ondernemingen kwam ASML 2024 erbij (33,50%).
+  Daarmee zijn 27 van de 40 meest recente boekjaren berekenbaar. De overige
+  uitkomsten bleven gelijk. Alle twaalf tests en de TypeScript-controle slaagden.

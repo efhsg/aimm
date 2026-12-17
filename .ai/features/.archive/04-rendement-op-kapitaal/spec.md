@@ -1,12 +1,13 @@
 # Stap 4 — Rendement op kapitaal
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
 **Wat verdient de onderneming vóór belasting op elke 100 aan kapitaal?**
 Onder de bestaande kaart in **Verdienkracht** ziet de belegger voor dezelfde
-boekjaren (maximaal vijf) het rendement en wat het verklaart.
+boekjaren het rendement en wat het verklaart. De keuze voor vijf jaar
+(standaard) of tien jaar geldt voor beide kaarten. Toon de beschikbare periode.
 
 - [Reguliere onderneming](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal) — ROCE (rendement op aangewend kapitaal) vóór belasting, operationele marge en omzet per 100 aangewend kapitaal.
 - [Bank](../../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen) — rendement op eigen vermogen, resultaat vóór belasting per 100 inkomsten en inkomsten per 100 eigen vermogen. Weinig eigen vermogen kan het rendement én het risico verhogen.
@@ -26,7 +27,9 @@ eindstanden op de werkelijke boekjaargrenzen volgens de definities voor
 Gebruik per boekjaar de nieuwste volledige geconsolideerde publicatie die
 voor resultaat en beide balansstanden nog geldig is. Een latere publicatie
 met alleen vergelijkingscijfers verdringt haar alleen bij een relevante
-herziening of twijfel over de vergelijkbaarheid. Ontbreekt een geldige
+herziening of twijfel over de vergelijkbaarheid. Behoud de herziene omzet.
+Bij gelijk bedrijfsresultaat en bevestigde eindbalans kan de volledige
+openingsbalans uit de eerdere jaaropgave geldig blijven. Ontbreekt een geldige
 volledige publicatie, behoud dan de nieuwste cijfers en laat onzekere
 uitkomsten open. Ontbreekt de opening, dan mag de volledige eindstand
 van het direct voorafgaande boekjaar alleen dienen als de publicaties dezelfde
@@ -40,7 +43,7 @@ Een ontbrekende balansstand laat de marge intact. Ontbrekende omzet of inkomsten
 verhinderen op zichzelf het rendement niet.
 
 Bij de [reekskeuze van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert)
-telt elke berekenbare maat op een van beide kaarten binnen de getoonde boekjaren mee.
+telt elke berekenbare maat op een van beide kaarten binnen de geanalyseerde boekjaren mee.
 Beide kaarten gebruiken de gekozen levering als geheel, met haar eigen ophaaltijd.
 
 ## Acceptatietest eigenaar
