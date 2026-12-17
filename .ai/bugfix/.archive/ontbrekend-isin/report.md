@@ -54,3 +54,41 @@ SEC-opvraag en bleef de eerdere uitkomst gelijk. De overgang van bewaarde
 BAC-bestanden koppelde de reeks aan CIK 70858 en nam de kosten over.
 De vier bestaande Verdienkracht-tests slaagden. Live brongegevens en
 browserweergave zijn niet getoetst.
+
+<!-- promptmanager-loop-run-trace run=607 -->
+### Runspoor AIMM #12
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #12 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #12
+- Keten: `Bugfix`
+- Branch: `delivery/run-607-ontbrekend-isin` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `01b3160478e1`, spec `73004ee63735`
+
+#### Release
+
+- Releasecommit: `c7d1bf68fb4f`
+- Mergecommit: `6f8ed6ffa799`
+- Gedeployde commit: `6f8ed6ffa799`
+- Back-upverwijzing: `artifacts/backup-20261217T024809Z.dump`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `01b3160478e1`, spec `73004ee63735`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `01b3160478e1`, spec `73004ee63735`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #10278): controles green in 16 s, review in 30 s
+
+#### Acceptatieproeven
+
+- Versie `c7d1bf68fb4f`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-17 03:48:03: release geaccepteerd
