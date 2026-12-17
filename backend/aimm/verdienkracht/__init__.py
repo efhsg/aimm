@@ -10,6 +10,12 @@ def verouderd(analyse):
     return analyse["jaren"] and analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
 
 
+def herberekenen(analyse):
+    """Een oude jaarlimiet of gezamenlijke waarschuwing kan uit de opgeslagen reeks worden bijgewerkt."""
+    return (analyse.get("max_boekjaren") != MAX_BOEKJAREN
+            or any("breuk" in rij.get("kapitaal", {}) for rij in analyse["jaren"]))
+
+
 def analyseer(reeks: dict) -> dict:
     reeks = {**reeks, "max_boekjaren": MAX_BOEKJAREN}
     if reeks["reden"]:

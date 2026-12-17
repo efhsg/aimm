@@ -22,8 +22,8 @@ type Stand = {
 type Jaar = Partial<Record<Post, string | null>> & {
   begin?: Stand;
   eind?: Stand;
-  kapitaal?: Record<Maat, { waarde?: string; reden?: string }> & {
-    begin?: string; eind?: string; gemiddeld?: string; breuk?: Jaar["breuk"];
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & {
+    begin?: string; eind?: string; gemiddeld?: string;
   };
   jaar: number;
   datum?: string;
@@ -513,7 +513,7 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
       {kaart.maten.map(([veld, naam, eenheid]) => {
         const staven = reeks.map((r, i) => {
           const waarde = r.kapitaal?.[veld].waarde;
-          return { jaar: r.jaar, waarde, breuk: i > 0 && !!r.kapitaal?.breuk, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
+          return { jaar: r.jaar, waarde, breuk: i > 0 && !!r.kapitaal?.[veld].breuk, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
         });
         const redenen = perTekst(reeks.flatMap(r => {
           const reden = r.kapitaal?.[veld].reden;
@@ -522,10 +522,10 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
         return <div key={veld}>
           <h3>{naam}</h3>
           {staven.some(s => s.waarde != null) && <Staven staven={staven}/>}
+          <Breuken reeks={reeks.map(r => ({ jaar: r.jaar, breuk: r.kapitaal?.[veld].breuk }))}/>
           {redenen.map(([jaren, tekst]) => <p key={tekst}>{jaren} · {tekst}</p>)}
         </div>;
       })}
-      <Breuken reeks={reeks.map(r => ({ jaar: r.jaar, breuk: r.kapitaal?.breuk }))}/>
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
       uitleg={"posten" in kaart ? kaart.uitleg : `Gemiddeld ${kaart.basis} = (beginstand + eindstand) / 2. Rendement = 100 × ${kaart.teller.toLowerCase()} / gemiddeld ${kaart.basis}. Beide factoren geven het bedrag per 100.`}/>

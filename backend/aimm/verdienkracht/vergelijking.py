@@ -17,19 +17,18 @@ def _vertekent(start, was, nu):
 def _uitleg(vorige, huidige, bereken, maten):
     opgave = huidige.get("eerdere_opgave") or {}
     eerder = None
-    zinnen = []
-    onbekend = []
     for veld, naam, toon in maten:
+        if vorige.get(veld) is None or huidige.get(veld) is None:
+            continue
+
         def periode(rij):
             return rij.get("afwijkende_perioden", {}).get(veld, rij)
 
         valuta = periode(huidige)["valuta"]
         munt = periode(vorige)["valuta"]
         if munt != valuta:
-            zin = (f'{vorige["jaar"]} is gerapporteerd in {munt} en {huidige["jaar"]} in {valuta}. '
-                   "De jaren zijn daardoor niet goed vergelijkbaar.")
-            if zin not in zinnen:
-                zinnen.append(zin)
+            yield veld, (f'{vorige["jaar"]} is gerapporteerd in {munt} en {huidige["jaar"]} in {valuta}. '
+                         "De jaren zijn daardoor niet goed vergelijkbaar.")
             continue
         if vorige["referentie"] == huidige["referentie"]:
             continue
@@ -39,24 +38,26 @@ def _uitleg(vorige, huidige, bereken, maten):
                 eerder = bereken(opgave)
             was = eerder.get(veld)
         if was is None:
-            onbekend.append(naam)
+            yield veld, (f'Het jaarverslag met de cijfers over {vorige["jaar"]} geeft geen bruikbare {naam} '
+                         f'over {huidige["jaar"]}. AIMM kan daardoor niet nagaan of beide jaren vergelijkbaar zijn.')
         elif _vertekent(vorige[veld], was, nu):
-            zinnen.append(f'De verandering in {naam} komt vooral door een herziening van {huidige["jaar"]} '
-                          f"(was {toon(was, valuta)}, nu {toon(nu, valuta)}). "
-                          f"Vóór de herziening ging deze van {toon(vorige[veld], valuta)} naar {toon(was, valuta)}.")
-    if onbekend:
-        zinnen.append(f'Het jaarverslag met de cijfers over {vorige["jaar"]} geeft geen bruikbare {" en ".join(onbekend)} '
-                      f'over {huidige["jaar"]}. AIMM kan daardoor niet nagaan of beide jaren vergelijkbaar zijn.')
-    return " ".join(zinnen) or None
+            yield veld, (f'De verandering in {naam} komt vooral door een herziening van {huidige["jaar"]} '
+                         f"(was {toon(was, valuta)}, nu {toon(nu, valuta)}). "
+                         f"Vóór de herziening ging deze van {toon(vorige[veld], valuta)} naar {toon(was, valuta)}.")
+
+
+def breuken(jaren, bereken, maten):
+    """Geef per maat de jaarovergang en de reden voor de waarschuwing."""
+    for vorige, huidige in zip(jaren, jaren[1:]):
+        if "jaar" in vorige and huidige["jaar"] == vorige["jaar"] + 1:
+            for veld, uitleg in _uitleg(vorige, huidige, bereken, maten):
+                yield huidige, veld, {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
 
 
 def markeer_breuken(jaren, bereken, maten):
-    """Zet bij een jaar waarom het niet zomaar met het voorgaande jaar te vergelijken is.
-
-    `bereken` leidt de maten af uit een opgave; `maten` zijn (veld, naam, weergave).
-    """
-    for vorige, huidige in zip(jaren, jaren[1:]):
-        bekend = [m for m in maten if vorige.get(m[0]) is not None and huidige.get(m[0]) is not None]
-        if bekend and "jaar" in vorige and huidige["jaar"] == vorige["jaar"] + 1:
-            if uitleg := _uitleg(vorige, huidige, bereken, bekend):
-                huidige["breuk"] = {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
+    """Bundel de uitleg voor een rapport met één gezamenlijke toelichting."""
+    for rij, _, breuk in breuken(jaren, bereken, maten):
+        if "breuk" not in rij:
+            rij["breuk"] = breuk
+        elif rij["breuk"] != breuk:
+            rij["breuk"]["uitleg"] += " " + breuk["uitleg"]

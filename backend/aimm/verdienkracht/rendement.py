@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from .vergelijking import markeer_breuken, procent
+from .vergelijking import breuken, procent
 
 
 def _getal(waarde, _valuta):
@@ -85,11 +85,9 @@ def met_maten(analyse, kaart, bereken):
     for rij in analyse["jaren"]:
         cijfers = bereken(rij, False)
         rij["kapitaal"] = cijfers
-        vergelijking.append({**rij, **waarden(cijfers), "breuk": None})
+        vergelijking.append({**rij, **waarden(cijfers)})
         if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):
             analyse["berekend"] = True
-    markeer_breuken(vergelijking, eerdere_waarden, maten)
-    for rij, vergeleken in zip(analyse["jaren"], vergelijking):
-        if vergeleken["breuk"]:
-            rij["kapitaal"]["breuk"] = vergeleken["breuk"]
+    for rij, veld, breuk in breuken(vergelijking, eerdere_waarden, maten):
+        rij["kapitaal"][veld]["breuk"] = breuk
     return analyse
