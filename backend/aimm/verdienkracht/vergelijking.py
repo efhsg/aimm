@@ -31,7 +31,7 @@ def _uitleg(vorige, huidige, bereken, maten):
         if was is None:
             onbekend.append(naam)
         elif _vertekent(vorige[veld], was, nu):
-            zinnen.append(f'De verandering in de {naam} komt vooral door een herziening van {huidige["jaar"]} '
+            zinnen.append(f'De verandering in {naam} komt vooral door een herziening van {huidige["jaar"]} '
                           f"(was {toon(was, valuta)}, nu {toon(nu, valuta)}). "
                           f"Vóór de herziening ging deze van {toon(vorige[veld], valuta)} naar {toon(was, valuta)}.")
     if onbekend:

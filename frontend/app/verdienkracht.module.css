@@ -235,7 +235,7 @@
 
   .tabel td::before {
     content: attr(data-label);
-    flex: none;
+    max-width: 46%;
     color: var(--text-2);
   }
 }

@@ -47,7 +47,7 @@ def jaarverslag(json_url: str) -> Antwoord:
     return haal(f"{_REGISTER}{json_url}", "ESEF-register")
 
 
-def levering(lei, *, pakketten=True):
+def levering(lei):
     """Bewaar het register en de beschikbare bestanden, identieke pakketten eenmaal."""
     register = jaarverslagen(lei)
     if register.inhoud is None:
@@ -65,7 +65,7 @@ def levering(lei, *, pakketten=True):
             if sleutel in ontvangen:
                 continue
             paden = [p.get("json_url")]
-            if pakketten and p.get("package_url"):
+            if p.get("package_url"):
                 paden.append(p["package_url"])
             # Alleen normalisatie weet welke ontbrekende bestanden nodig zijn.
             for pad in paden:

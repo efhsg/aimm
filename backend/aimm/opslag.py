@@ -163,6 +163,10 @@ class Jaarcijfers:
             WHERE sleutel = %s AND uitkomst IS NOT NULL
         """, (sleutel,)).fetchone() is not None
 
+    def actuele_levering(self, sleutel):
+        rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
+        return rij["actueel"] if rij else None
+
     def uitkomst(self, sleutel):
         rij = self.db.execute("""
             SELECT uitkomst FROM ondernemingen JOIN leveringen ON id = actueel

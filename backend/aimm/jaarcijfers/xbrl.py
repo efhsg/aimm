@@ -21,7 +21,7 @@ class Publicatie(NamedTuple):
     gepubliceerd: str | None
 
 
-def esef(bestanden, lei, onderbouwing=None):
+def esef(bestanden, lei, onderbouwing):
     bestand = bestanden["ESEF-register"]
     register = json.loads(bestand.inhoud)
     groepen = defaultdict(list)
@@ -34,11 +34,9 @@ def esef(bestanden, lei, onderbouwing=None):
 
 
 def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
-    def beschikbaar(r):
-        return r.get("json_url") in bestanden and (
-            onderbouwing is None or not r.get("package_url") or r["package_url"] in bestanden)
-
-    bron = next((r for r in versies if beschikbaar(r)), None)
+    # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
+    beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
+    bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
     if bron is None:
         raise ValueError(f"Noodzakelijk ESEF-verslag voor {einde_verslag} ontbreekt.")
     pad = bron["json_url"]
@@ -54,11 +52,13 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
     publicatie = Publicatie(p["period_end"], bekend.isoformat(), p["fxo_id"], datum[:10] if datum else None)
     if not pad.startswith(f"/{lei}/"):
         raise ValueError("Het verslag hoort bij een andere onderneming.")
-    if onderbouwing is not None:
-        pakket = bron.get("package_url")
-        staten, ankers = berekeningen(bestanden[pakket], namen) if pakket else ([], set())
-        marges = defaultdict(dict)
-        onderbouwing[publicatie] = staten, ankers, marges
+    pakket = bestanden.get(bron.get("package_url"))
+    try:
+        staten, ankers = berekeningen(pakket, namen) if pakket else ([], set())
+    except ValueError:
+        staten, ankers = [], set()
+    marges = defaultdict(dict)
+    onderbouwing[publicatie] = staten, ankers, marges
     eigen_feiten = False
     for feit in verslag["facts"].values():
         d = feit["dimensions"]
@@ -66,12 +66,12 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
             continue
         eigen_feiten = True
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
-        if set(d) != {"entity", "period", "concept", "unit"} or "/" not in d["period"]:
+        if set(d) != {"entity", "period", "concept", "unit"}:
             continue
         if not d["unit"].startswith("iso4217:"):
             continue
-        start, grens = d["period"].split("/")
-        if not start.endswith("T00:00:00") or not grens.endswith("T00:00:00"):
+        start, _, grens = d["period"].rpartition("/")
+        if (start and not start.endswith("T00:00:00")) or not grens.endswith("T00:00:00"):
             continue
         einde = date.fromisoformat(grens[:10]) - timedelta(days=1)
         if einde > einde_verslag:
@@ -84,28 +84,42 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         else:
             tag = d["concept"]
         valuta = d["unit"].removeprefix("iso4217:")
-        if onderbouwing is not None:
-            periode = marges[start[:10], einde.isoformat(), valuta]
-            decimalen = feit.get("decimals")
-            marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
-            periode[tag] = min(marge, periode.get(tag, marge))
+        periode = marges[start[:10], einde.isoformat(), valuta]
+        decimalen = feit.get("decimals")
+        marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
+        periode[tag] = min(marge, periode.get(tag, marge))
         yield publicatie, start[:10], einde.isoformat(), valuta, tag, feit["value"]
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
 
 
-def _perioden(feiten, peildatum, resultaatposten):
+def sec(feiten):
+    for tag, feit in feiten.items():
+        for valuta, regels in feit.get("units", {}).items():
+            for r in regels:
+                if r.get("form") not in ("10-K", "10-K/A") or not r.get("accn"):
+                    continue
+                if not r.get("filed") or not r.get("end"):
+                    continue
+                publicatie = Publicatie("", r["filed"], r["accn"], r["filed"])
+                yield publicatie, r.get("start"), r["end"], valuta, "us-gaap:" + tag, r.get("val")
+
+
+def _perioden(feiten, peildatum, resultaatposten, standen):
     # Houd alle posten van een publicatie en periode bijeen.
     perioden = {}
     for publicatie, start, einde, valuta, tag, waarde in feiten:
         if not re.fullmatch("[A-Z]{3}", valuta):
             continue
         eind = date.fromisoformat(einde)
-        if (eind - date.fromisoformat(start)).days not in (363, 364, 365, 370):
+        if start and (eind - date.fromisoformat(start)).days not in (363, 364, 365, 370):
             continue
         if not eind <= date.fromisoformat(publicatie.bekend_op[:10]) <= peildatum:
             continue
-        posten = perioden.setdefault((eind, publicatie, start, valuta), defaultdict(set))
+        if start:
+            posten = perioden.setdefault((eind, publicatie, start, valuta), defaultdict(set))
+        else:
+            posten = standen.setdefault((publicatie, einde, valuta), defaultdict(set))
         try:
             getal = Decimal(waarde) if type(waarde) in (str, int, Decimal) else None
         except InvalidOperation:
@@ -113,7 +127,7 @@ def _perioden(feiten, peildatum, resultaatposten):
         posten[tag].add(getal if getal is not None and getal.is_finite() else None)
 
     # Een losse toelichting is geen nieuwe geconsolideerde resultatenrekening.
-    relevant = {k: p for k, p in perioden.items() if p.keys() & resultaatposten}
+    relevant = {k: p for k, p in perioden.items() if resultaatposten is None or p.keys() & resultaatposten}
     # Ook zonder herkenbaar standaardtotaal telt het eigen boekjaar van
     # een ESEF-publicatie mee. Een toelichting mag geen valuta toevoegen.
     gedekt = {(eind, pub) for eind, pub, *_ in relevant}
@@ -124,39 +138,99 @@ def _perioden(feiten, peildatum, resultaatposten):
     return relevant
 
 
-def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar):
-    # ESEF-verslagen komen van nieuw naar oud. Alleen een gerapporteerde
-    # jaarperiode kan de grens bepalen, ook voor onleesbare oudere bestanden.
-    laatste = None
+def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans=None, extra_velden=()):
+    standen = {}
     relevant = {}
-
-    def afstand(eind):
-        return round((laatste - eind).days / 365.25)
-
-    def buiten_reeks(eind):
-        return afstand(eind) > 4
-
-    for verslagdatum, feiten in leveringen:
-        if laatste and verslagdatum and buiten_reeks(verslagdatum):
-            break
-        perioden = _perioden(feiten, peildatum, resultaatposten)
-        if perioden:
-            relevant.update(perioden)
-            laatste = max(eind for eind, *_ in relevant)
+    for _, feiten in leveringen:
+        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen))
     if not relevant:
         return []
 
     # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
+    laatste = max(eind for eind, *_ in relevant)
     eindjaar = laatste.year - int(laatste.month == 1 and laatste.day <= 7)
     per_jaar = defaultdict(dict)
     for (eind, publicatie, start, valuta), posten in relevant.items():
-        if publicatie.verslagperiode and buiten_reeks(eind):
-            continue
-        jaar = eindjaar - afstand(eind)
+        jaar = eindjaar - round((laatste - eind).days / 365.25)
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    return uit_publicaties(per_jaar, _nieuwste, maak_jaar)
+    keuzes = {jaar: _nieuwste(opties) for jaar, opties in per_jaar.items()}
+    jaren = uit_publicaties(per_jaar, keuzes, maak_jaar)
+    _balansen(jaren, keuzes, per_jaar, standen, balans, resultaat, {"vermogen", *extra_velden})
+    return jaren
+
+
+def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
+    # De levering is al beperkt tot één LEI/CIK en één grondslag.
+    cache = {}
+
+    def lees(pub, datum, valuta):
+        sleutel = pub, datum, valuta
+        if sleutel not in cache:
+            posten = standen.get(sleutel, {})
+            tag = ("ifrs-full:Equity" if pub.verslagperiode else
+                   "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
+            waarden = posten.get(tag, set())
+            stand = dict(datum=datum, referentie=pub.referentie, publicatie=pub.gepubliceerd, bronposten={})
+            if len(waarden) == 1 and None not in waarden:
+                stand["vermogen"] = str(next(iter(waarden)))
+                stand["bronposten"][tag] = stand["vermogen"]
+            if aanvullen:
+                aanvullen(stand, posten, pub, valuta)
+            cache[sleutel] = stand
+        return cache[sleutel]
+
+    def voeg_standen_toe(rij, pub):
+        datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
+        rij["begin"] = lees(pub, datum, rij["valuta"])
+        rij["eind"] = lees(pub, rij["datum"], rij["valuta"])
+
+    def vergelijkbaar(vorige, vorige_pub, rij, eerder):
+        if vorige["valuta"] != rij["valuta"] or any(
+                eerder.get(k) != rij[k] for k in ("start", "datum", "valuta")):
+            return False
+        # Beide publicaties moeten hetzelfde groepsresultaat en dezelfde
+        # volledige sluitbalans van het overlappende boekjaar onderbouwen.
+        if rij.get(resultaat) is None or eerder.get(resultaat) is None:
+            return False
+        if Decimal(rij[resultaat]) != Decimal(eerder[resultaat]):
+            return False
+        opties = per_jaar[rij["jaar"]]
+        sleutel = rij["start"], rij["datum"], rij["valuta"]
+        toen = opties[vorige_pub][sleutel]
+        nu = opties[keuzes[rij["jaar"]]][sleutel]
+        if any(toen[k] != nu[k] or None in toen[k] for k in toen.keys() & nu.keys()):
+            return False
+        oud = vorige["eind"]
+        if not vereist <= oud.keys() & eerder["eind"].keys() & rij["eind"].keys():
+            return False
+        if any(Decimal(eerder["eind"][k]) != Decimal(rij["eind"][k]) for k in vereist):
+            return False
+        # Ook een gedeeltelijke of tegenstrijdige nieuwere balans sluit terugval uit.
+        for p, datum, munt in standen:
+            if datum == vorige["datum"] and p.bekend_op >= vorige_pub.bekend_op:
+                stand = lees(p, datum, munt)
+                if munt != rij["valuta"] or not vereist <= stand.keys():
+                    return False
+                if any(Decimal(stand[k]) != Decimal(oud[k]) for k in vereist):
+                    return False
+        return True
+
+    vorige = vorige_pub = None
+    for rij in jaren:
+        if not rij.get("start"):
+            vorige = None
+            continue
+        pub = keuzes[rij["jaar"]]
+        voeg_standen_toe(rij, pub)
+        eerder = rij.get("eerdere_opgave")
+        if vorige and eerder and eerder.get("start"):
+            voeg_standen_toe(eerder, vorige_pub)
+            if (vorige["datum"] == rij["begin"]["datum"] and not rij["begin"]["bronposten"]
+                    and vergelijkbaar(vorige, vorige_pub, rij, eerder)):
+                rij["begin"] = vorige["eind"]
+        vorige, vorige_pub = rij, pub
 
 
 def _nieuwste(verslagen):
@@ -170,6 +244,18 @@ def _nieuwste(verslagen):
     if nieuwste.verslagperiode and sum(p.bekend_op == nieuwste.bekend_op for p in kandidaten) > 1:
         raise ValueError("Nieuwste ESEF-publicatie is niet eenduidig.")
     return nieuwste
+
+
+def sluit_aan(staat, totaal, posten, waarden, marges):
+    # Toets een gerapporteerde uitsplitsing binnen de afronding per XBRL-feit.
+    delen = staat[totaal]
+    if any(t in posten and t not in waarden for t in delen):
+        return False
+    if not delen.keys() <= waarden.keys():
+        return True
+    verschil = waarden[totaal] - sum(waarden[t] * w for t, w in delen.items())
+    marge = marges.get(totaal, 0) + sum(marges.get(t, 0) * abs(w) for t, w in delen.items())
+    return abs(verschil) <= marge
 
 
 def _eigen_begrippen(zipbestand, namen):
