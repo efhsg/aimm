@@ -81,7 +81,9 @@ onomkeerbare gevolgen voor. Laat het resultaat onafhankelijk beoordelen.
 Werk aan specs, bugfixrapporten en hun review op main. In een spec leest PromptManager
 het zichtbare resultaat onder `## Resultaat` en Erwins proef onder `## Acceptatietest eigenaar`.
 Controleer werkmap en branch.
-Maak alleen voor implementatie een eigen worktree en meld vooraf het pad en de branch.
+Gebruik alleen voor implementatie een eigen worktree. Hergebruik de toegewezen werkmap.
+Vraag een nieuwe werkmap aan via PromptManager (project 36, `worktree/create`), ook buiten Loops.
+Meld vóór het bewerken het teruggegeven pad en de branch.
 Vermeld bij oplevering waar Erwin kan reviewen en wat op main staat.
 
 Test geïsoleerd, buiten Erwins werkomgeving met echte gegevens. Houd geheimen uit
