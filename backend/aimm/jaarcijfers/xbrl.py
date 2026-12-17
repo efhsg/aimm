@@ -21,7 +21,7 @@ class Publicatie(NamedTuple):
     gepubliceerd: str | None
 
 
-def esef(bestanden, lei, onderbouwing, *, pakket_nodig=True):
+def esef(bestanden, lei, onderbouwing):
     bestand = bestanden["ESEF-register"]
     register = json.loads(bestand.inhoud)
     groepen = defaultdict(list)
@@ -30,15 +30,13 @@ def esef(bestanden, lei, onderbouwing, *, pakket_nodig=True):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, pakket_nodig)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, pakket_nodig):
-    def beschikbaar(r):
-        return r.get("json_url") in bestanden and (
-            not pakket_nodig or not r.get("package_url") or r["package_url"] in bestanden)
-
-    bron = next((r for r in versies if beschikbaar(r)), None)
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
+    # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
+    beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
+    bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
     if bron is None:
         raise ValueError(f"Noodzakelijk ESEF-verslag voor {einde_verslag} ontbreekt.")
     pad = bron["json_url"]
@@ -58,8 +56,6 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, pak
     try:
         staten, ankers = berekeningen(pakket, namen) if pakket else ([], set())
     except ValueError:
-        if pakket_nodig:
-            raise
         staten, ankers = [], set()
     marges = defaultdict(dict)
     onderbouwing[publicatie] = staten, ankers, marges
@@ -142,46 +138,30 @@ def _perioden(feiten, peildatum, resultaatposten, standen):
     return relevant
 
 
-def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, balans=None):
-    # ESEF-verslagen komen van nieuw naar oud. Alleen een gerapporteerde
-    # jaarperiode kan de grens bepalen, ook voor onleesbare oudere bestanden.
+def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans=None, extra_velden=()):
     standen = {}
-    laatste = None
     relevant = {}
-
-    def afstand(eind):
-        return round((laatste - eind).days / 365.25)
-
-    def buiten_reeks(eind):
-        return afstand(eind) > 4
-
-    for verslagdatum, feiten in leveringen:
-        if laatste and verslagdatum and buiten_reeks(verslagdatum):
-            break
-        perioden = _perioden(feiten, peildatum, resultaatposten, standen)
-        if perioden:
-            relevant.update(perioden)
-            laatste = max(eind for eind, *_ in relevant)
+    for _, feiten in leveringen:
+        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen))
     if not relevant:
         return []
 
     # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
+    laatste = max(eind for eind, *_ in relevant)
     eindjaar = laatste.year - int(laatste.month == 1 and laatste.day <= 7)
     per_jaar = defaultdict(dict)
     for (eind, publicatie, start, valuta), posten in relevant.items():
-        if afstand(eind) > 5:
-            continue
-        jaar = eindjaar - afstand(eind)
+        jaar = eindjaar - round((laatste - eind).days / 365.25)
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
     keuzes = {jaar: _nieuwste(opties) for jaar, opties in per_jaar.items()}
     jaren = uit_publicaties(per_jaar, keuzes, maak_jaar)
-    _balansen(jaren, keuzes, per_jaar, standen, balans)
-    return [rij for rij in jaren if rij["jaar"] >= eindjaar - 4]
+    _balansen(jaren, keuzes, per_jaar, standen, balans, resultaat, {"vermogen", *extra_velden})
+    return jaren
 
 
-def _balansen(jaren, keuzes, per_jaar, standen, aanvullen):
+def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
     # De levering is al beperkt tot één LEI/CIK en één grondslag.
     cache = {}
 
@@ -201,12 +181,31 @@ def _balansen(jaren, keuzes, per_jaar, standen, aanvullen):
             cache[sleutel] = stand
         return cache[sleutel]
 
-    def vergelijkbaar(vorige, vorige_pub, rij, pub, opties):
-        if vorige_pub not in opties or vorige["valuta"] != rij["valuta"]:
+    def voeg_standen_toe(rij, pub):
+        datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
+        rij["begin"] = lees(pub, datum, rij["valuta"])
+        rij["eind"] = lees(pub, rij["datum"], rij["valuta"])
+
+    def vergelijkbaar(vorige, vorige_pub, rij, eerder):
+        if vorige["valuta"] != rij["valuta"] or any(
+                eerder.get(k) != rij[k] for k in ("start", "datum", "valuta")):
             return False
-        vereist = {"vermogen", "schuld", "kas"} if aanvullen else {"vermogen"}
+        # Beide publicaties moeten hetzelfde groepsresultaat en dezelfde
+        # volledige sluitbalans van het overlappende boekjaar onderbouwen.
+        if rij.get(resultaat) is None or eerder.get(resultaat) is None:
+            return False
+        if Decimal(rij[resultaat]) != Decimal(eerder[resultaat]):
+            return False
+        opties = per_jaar[rij["jaar"]]
+        sleutel = rij["start"], rij["datum"], rij["valuta"]
+        toen = opties[vorige_pub][sleutel]
+        nu = opties[keuzes[rij["jaar"]]][sleutel]
+        if any(toen[k] != nu[k] or None in toen[k] for k in toen.keys() & nu.keys()):
+            return False
         oud = vorige["eind"]
-        if not vereist <= oud.keys():
+        if not vereist <= oud.keys() & eerder["eind"].keys() & rij["eind"].keys():
+            return False
+        if any(Decimal(eerder["eind"][k]) != Decimal(rij["eind"][k]) for k in vereist):
             return False
         # Ook een gedeeltelijke of tegenstrijdige nieuwere balans sluit terugval uit.
         for p, datum, munt in standen:
@@ -216,34 +215,21 @@ def _balansen(jaren, keuzes, per_jaar, standen, aanvullen):
                     return False
                 if any(Decimal(stand[k]) != Decimal(oud[k]) for k in vereist):
                     return False
-        # Een herziene eindstand in het vergelijkingsjaar maakt ook de
-        # oude opening onzeker, zelfs bij een ongewijzigd jaarresultaat.
-        eerder = lees(vorige_pub, rij["datum"], rij["valuta"])
-        for veld in vereist & eerder.keys() & rij["eind"].keys():
-            if Decimal(eerder[veld]) != Decimal(rij["eind"][veld]):
-                return False
-        sleutel = rij["start"], rij["datum"], rij["valuta"]
-        toen = opties[vorige_pub].get(sleutel, {})
-        nu = opties[pub][sleutel]
-        overlap = toen.keys() & nu.keys()
-        return overlap and all(toen[k] == nu[k] and None not in toen[k] for k in overlap)
+        return True
 
     vorige = vorige_pub = None
     for rij in jaren:
         if not rij.get("start"):
             vorige = None
             continue
-        opties = per_jaar[rij["jaar"]]
         pub = keuzes[rij["jaar"]]
-        valuta = rij["valuta"]
-        datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
-        rij["eind"] = lees(pub, rij["datum"], valuta)
-        begin = lees(pub, datum, valuta)
-        # Alleen een geheel ontbrekende opening kan terugvallen op het vorige jaar.
-        if (vorige and vorige["datum"] == datum and not begin["bronposten"]
-                and vergelijkbaar(vorige, vorige_pub, rij, pub, opties)):
-            begin = vorige["eind"]
-        rij["begin"] = begin
+        voeg_standen_toe(rij, pub)
+        eerder = rij.get("eerdere_opgave")
+        if vorige and eerder and eerder.get("start"):
+            voeg_standen_toe(eerder, vorige_pub)
+            if (vorige["datum"] == rij["begin"]["datum"] and not rij["begin"]["bronposten"]
+                    and vergelijkbaar(vorige, vorige_pub, rij, eerder)):
+                rij["begin"] = vorige["eind"]
         vorige, vorige_pub = rij, pub
 
 

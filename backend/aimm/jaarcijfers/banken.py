@@ -255,13 +255,13 @@ def _esef_reeks(lei, bestanden):
         return _esef_jaar(jaar, publicatie, opties, *staten[publicatie])
 
     try:
-        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar)
+        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
     if not any(r["bronposten"] for r in jaren):
         jaren = []
-        reden = "Geen bruikbare XBRL-jaarbedragen voor de kostenratio in de laatste vijf boekjaren."
+        reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
     return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
                 opgehaald_op=tijd.isoformat(), reden=reden)
 
@@ -281,7 +281,7 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij)
+        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting")
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):

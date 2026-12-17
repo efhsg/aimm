@@ -6,6 +6,8 @@ import re
 from .identificatie import sec_bron
 from .xbrl import esef, jaarreeks, sec, sluit_aan
 
+_CONVERTEERBAAR = {"ifrs-full:ConvertibleBonds", "ifrs-full:ConvertibleLoans",
+                   "ifrs-full:ConvertibleBorrowings", "ifrs-full:ConvertibleDebt"}
 _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
           "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
 _RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingIncomeLoss")
@@ -96,7 +98,7 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "model": None, "reden": "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."}
     relaties = {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, relaties, pakket_nodig=False)
+        leveringen = esef(bestanden, kenmerken.lei, relaties)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
@@ -111,7 +113,8 @@ def normaliseer(kenmerken, bestanden):
         _balans(stand, posten, staten, marges.get(("", stand["datum"], valuta), {}))
 
     try:
-        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, _jaar, balans)
+        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, _jaar, "resultaat",
+                           balans, extra_velden=("schuld", "kas"))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
@@ -165,7 +168,13 @@ def _balans(stand, posten, staten, marges):
                 if ouder == leningen:
                     optie = (leningen,)
                 elif delen.get(leningen) == 1:
-                    optie = (leningen, leases)
+                    # Een gezamenlijke ouder bewijst alleen dat beide posten
+                    # apart meetellen. Laat onbekende nevengeschikte posten open.
+                    extra = delen.keys() - {leningen, leases}
+                    if extra and (ouder not in waarden or set(delen.values()) != {1}
+                                  or not extra <= _CONVERTEERBAAR or not extra <= waarden.keys()):
+                        return
+                    optie = (leningen, leases, *sorted(extra))
                 else:
                     continue
                 if ouder in posten and (ouder not in waarden or not sluit_aan(staat, ouder, posten, waarden, marges)):

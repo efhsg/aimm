@@ -2,6 +2,12 @@
 
 from decimal import Decimal
 
+from .vergelijking import markeer_breuken, procent
+
+
+def _getal(waarde, _valuta):
+    return f"{Decimal(waarde):.2f}".replace(".", ",")
+
 
 def _deling(teller, noemer, fout):
     if fout:
@@ -50,9 +56,24 @@ def met_rendement(analyse, stand, *, bestaande_marge=False, **kaart):
         ("omloop", kaart["inkomsten"] + " per 100 " + kaart["basis"], ""),
     ]
     analyse["kapitaal"] = kaart
+    maten = [(veld, naam.lower(), procent if eenheid == "%" else _getal)
+             for veld, naam, eenheid in kaart["maten"]]
+
+    def waarden(cijfers):
+        return {veld: cijfers[veld].get("waarde") for veld, _, _ in maten}
+
+    def eerdere_waarden(opgave):
+        return waarden(_bereken(opgave, kaart, stand, False))
+
+    vergelijking = []
     for rij in analyse["jaren"]:
         cijfers = _bereken(rij, kaart, stand, bestaande_marge)
         rij["kapitaal"] = cijfers
+        vergelijking.append({**rij, **waarden(cijfers), "breuk": None})
         if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):
             analyse["berekend"] = True
+    markeer_breuken(vergelijking, eerdere_waarden, maten)
+    for rij, vergeleken in zip(analyse["jaren"], vergelijking):
+        if vergeleken["breuk"]:
+            rij["kapitaal"]["breuk"] = vergeleken["breuk"]
     return analyse
