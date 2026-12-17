@@ -250,3 +250,26 @@ uitkomsten na herstel gecontroleerd vanuit de via JSON herlezen jaarreeks.
 - De gerichte proef omvatte 56 combinaties, ook met ontbrekende bedragen,
   een derde versie, gelijke importtijdstippen en gedateerde herzieningen.
   De zeven bestaande tests voor ESEF en Verdienkracht slaagden.
+
+### Bevestiging van het slot bij strijdige omzet
+
+De jaarbedragen werden al over de versies heen getoetst. Voor het overnemen
+van de opening telde alleen de eindbalans van de als laatste gekozen rij.
+Bevatte die rij zelf beide standen, dan kon de analyse daarmee alsnog ROCE
+berekenen. De normalisatie gebruikt nu voor de jaarbedragen en de bevestiging
+van het slot dezelfde groep opgaven die de nieuwste kunnen zijn. Bij een
+omzetwijziging moet elk daarvan het volledige slot bevestigen. Een gedeeltelijke
+opening mag niet uit een andere opgave worden aangevuld. De publicatiekeuze
+heeft nu versie 6.
+
+Ik wisselde de importdatums van twee fictieve ongedateerde ESEF-versies met
+resultaat 12 en omzet 150 en 160. Alleen de versie met omzet 150 bevatte
+beide standen. Eerst wisselde ROCE tussen 12% en een ontbrekende waarde.
+Na herstel bleef resultaat 12 in de via JSON herlezen reeks staan. ROCE bleef
+in beide volgordes open met dezelfde reden over de onzekere balans. Ook
+omzet, marge en omloop bleven open.
+
+Met een bevestigd slot van 170 − 60 in de andere versie bleef ROCE in beide
+volgordes 12%. Ik controleerde ook gedeeltelijke standen, een derde versie,
+gelijke omzet en gedateerde herzieningen. De zeven gerichte tests voor ESEF
+en Verdienkracht slaagden.

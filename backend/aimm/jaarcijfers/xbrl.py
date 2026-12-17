@@ -290,6 +290,10 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
             if not p.gepubliceerd and p.verslagperiode == pub.verslagperiode
         ]
 
+    def laatste_opgaven(jaar, verslagen):
+        eerste = verslagen[0]
+        return [opgave(jaar, p) for p in [eerste, *controles(eerste, verslagen)]]
+
     def onderbouwing(rij, pub, verslagen):
         later = [(p, opgave(rij["jaar"], p)) for p in controles(pub, verslagen)]
 
@@ -298,15 +302,27 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
 
         resultaat_gelijk = ongewijzigd(resultaat)
         omzet_gelijk = omzet is not None and ongewijzigd(omzet)
-        if (resultaat_gelijk or omzet_gelijk) and all(bevestigd(rij, pub, r, p) for p, r in later):
-            return resultaat_gelijk, omzet_gelijk
-        return False, False
+        if not (resultaat_gelijk or omzet_gelijk):
+            return False, False
+        if not all(bevestigd(rij, pub, r, p) for p, r in later):
+            return False, False
+
+        # Bij herziene omzet moet elke opgave die de nieuwste kan zijn het slot
+        # bevestigen. Alleen een geheel ontbrekende opening mag worden overgenomen.
+        if omzet and not omzet_gelijk and (
+                rij.get(omzet) is not None or any(r.get(omzet) is not None for _, r in later)):
+            for versie in laatste_opgaven(rij["jaar"], verslagen):
+                if not vereist <= versie["eind"].keys():
+                    return False, False
+                if versie["begin"]["bronposten"] and not vereist <= versie["begin"].keys():
+                    return False, False
+        return resultaat_gelijk, omzet_gelijk
 
     def kies(jaar, opties):
         verslagen = _nieuwste_eerst(opties, alle_versies=omzet is not None)
         laatste = verslagen[0]
-        nieuwste = opgave(jaar, laatste).copy()
-        versies = [opgave(jaar, p) for p in controles(laatste, verslagen)]
+        eerste, *versies = laatste_opgaven(jaar, verslagen)
+        nieuwste = eerste.copy()
         if omzet and versies:
             # Beoordeel jaarbedragen los van de beschikbaarheid van een volledige balans.
             nieuwste["bronposten"] = nieuwste["bronposten"].copy()

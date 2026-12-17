@@ -6,7 +6,7 @@ import re
 from .identificatie import sec_bron
 from .xbrl import esef, jaarreeks, sec
 
-PUBLICATIEKEUZE = 5
+PUBLICATIEKEUZE = 6
 
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
