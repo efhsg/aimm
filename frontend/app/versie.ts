@@ -5,13 +5,23 @@ type Update = { doel: string; url: string; actie?: Bevestiging; venster?: unknow
 
 function leesUpdate(): Update | undefined {
   if (typeof window === "undefined") return;
-  const state = history.state;
-  const update = state?.[opslag];
+  const update = history.state?.[opslag];
   if (!update) return;
-  const rest = { ...state };
+  const geldig = update.url === location.href;
+  if (!geldig || !update.venster) wisUpdate();
+  if (geldig) return update;
+}
+
+function wisUpdate() {
+  const rest = { ...history.state };
   delete rest[opslag];
   history.replaceState(rest, "");
-  if (update.url === location.href) return update;
+}
+
+export function vensterOvergenomen() {
+  if (!update?.venster) return;
+  delete update.venster;
+  wisUpdate();
 }
 
 export const update = leesUpdate();
@@ -28,6 +38,7 @@ export async function verzoek(url: string, init?: RequestInit, actie?: Bevestigi
 
   if (!herladen) {
     const data: Update = { doel, url: location.href, actie };
+    if (update?.url === data.url) data.venster = update.venster;
     window.dispatchEvent(new CustomEvent(voorHerladen, { detail: data }));
     try {
       if (update?.doel === doel) throw new Error("De vorige herlaadactie leverde dezelfde versie op.");
