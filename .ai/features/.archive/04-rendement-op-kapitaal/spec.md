@@ -23,8 +23,12 @@ en de beschikbare XBRL-publicaties. Normalisatie levert vergelijkbare begin- en
 eindstanden op de werkelijke boekjaargrenzen volgens de definities voor
 [ondernemingen](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md) en
 [banken](../../../../docs/theorie/banken/doel-en-gegevens.md).
-Gebruik per boekjaar de nieuwste geconsolideerde publicatie, ook voor een
-herziene openingsstand. Ontbreekt de opening, dan mag de volledige eindstand
+Gebruik per boekjaar de nieuwste volledige geconsolideerde publicatie die
+voor resultaat en beide balansstanden nog geldig is. Een latere publicatie
+met alleen vergelijkingscijfers verdringt haar alleen bij een relevante
+herziening of twijfel over de vergelijkbaarheid. Ontbreekt een geldige
+volledige publicatie, behoud dan de nieuwste cijfers en laat onzekere
+uitkomsten open. Ontbreekt de opening, dan mag de volledige eindstand
 van het direct voorafgaande boekjaar alleen dienen als de publicaties dezelfde
 groep, valuta en grondslag onderbouwen en geen herziening die stand achterhaalt.
 Vul geen losse posten aan uit oudere publicaties. Bij twijfel vervallen alleen
