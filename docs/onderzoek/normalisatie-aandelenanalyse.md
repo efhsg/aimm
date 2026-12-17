@@ -73,7 +73,7 @@ Beide vaste vertalingen komen in twee van de zes jaarregels exact overeen met be
 
 ## 3. Wat verandert er aan het rendement op kapitaal?
 
-De [conceptspec voor stap 4](../../.ai/features/04-rendement-op-kapitaal/spec.md) gebruikt het bedrijfsresultaat vóór belasting gedeeld door gemiddeld kapitaal. Kapitaal is hier eigen vermogen plus rentedragende leningen en leases, min kas en kortlopende beleggingen. [Damodaran](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/variable.htm) gebruikt voor zijn ROIC een resultaat ná belasting. Het percentage van stap 4 is dus geen rechtstreeks vergelijkbaar ROIC-cijfer en ook geen rendement op de volgende euro investering.
+De [conceptspec voor stap 4](../../.ai/features/.archive/04-rendement-op-kapitaal/spec.md) gebruikt het bedrijfsresultaat vóór belasting gedeeld door gemiddeld kapitaal. Kapitaal is hier eigen vermogen plus rentedragende leningen en leases, min kas en kortlopende beleggingen. [Damodaran](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/variable.htm) gebruikt voor zijn ROIC een resultaat ná belasting. Het percentage van stap 4 is dus geen rechtstreeks vergelijkbaar ROIC-cijfer en ook geen rendement op de volgende euro investering.
 
 ### Shell en Apple vereisen tegengestelde keuzes bij dezelfde leverancier
 

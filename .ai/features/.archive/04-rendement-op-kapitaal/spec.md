@@ -8,8 +8,8 @@
 Onder de bestaande kaart in **Verdienkracht** ziet de belegger voor dezelfde
 boekjaren (maximaal vijf) het rendement en wat het verklaart.
 
-- [Reguliere onderneming](../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal) — rendement op kapitaal, operationele marge en omzet per 100 kapitaal.
-- [Bank](../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen) — rendement op eigen vermogen, resultaat vóór belasting per 100 inkomsten en inkomsten per 100 eigen vermogen. Weinig eigen vermogen kan het rendement én het risico verhogen.
+- [Reguliere onderneming](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal) — rendement op kapitaal, operationele marge en omzet per 100 kapitaal.
+- [Bank](../../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen) — rendement op eigen vermogen, resultaat vóór belasting per 100 inkomsten en inkomsten per 100 eigen vermogen. Weinig eigen vermogen kan het rendement én het risico verhogen.
 
 Maak duidelijk welke maat geldt. De twee rendementen zijn onderling niet vergelijkbaar.
 Hergebruik de grafiek en tabel van Verdienkracht. Toon ook verliezen.
@@ -18,11 +18,11 @@ balansdatums en bijbehorende publicaties terugvinden. Eén verversing bedient be
 
 ## Van balans naar rendement
 
-Gebruik de [gemeenschappelijke gegevensbasis](../../../CLAUDE.md#architectuur)
+Gebruik de [gemeenschappelijke gegevensbasis](../../../../CLAUDE.md#architectuur)
 en de beschikbare XBRL-publicaties. Normalisatie levert vergelijkbare begin- en
 eindstanden op de werkelijke boekjaargrenzen volgens de definities voor
-[ondernemingen](../../../docs/theorie/ondernemingen/doel-en-gegevens.md) en
-[banken](../../../docs/theorie/banken/doel-en-gegevens.md).
+[ondernemingen](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md) en
+[banken](../../../../docs/theorie/banken/doel-en-gegevens.md).
 Gebruik per boekjaar de nieuwste geconsolideerde publicatie, ook voor een
 herziene openingsstand. Ontbreekt de opening, dan mag de volledige eindstand
 van het direct voorafgaande boekjaar alleen dienen als de publicaties dezelfde
@@ -35,7 +35,7 @@ Toon bij een ontbrekende uitkomst de reden, zonder lege grafiek.
 Onzekere schuld laat de marge intact. Ontbrekende omzet of inkomsten
 verhinderen op zichzelf het rendement niet.
 
-Bij de [reekskeuze van 03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert)
+Bij de [reekskeuze van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert)
 telt elke berekenbare maat op een van beide kaarten binnen de getoonde boekjaren mee.
 Beide kaarten gebruiken de gekozen levering als geheel, met haar eigen ophaaltijd.
 
