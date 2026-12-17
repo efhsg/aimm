@@ -46,6 +46,8 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    const url = `/api/v1/aandelen/${id}/verdienkracht`;
+    let alleenStatus = false;
     let query = new URLSearchParams({ code });
     if (klik) {
       query.set("ververs", "true");
@@ -55,9 +57,10 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     async function open() {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-        const antwoord = await haal(`/api/v1/aandelen/${id}/verdienkracht?${query}`,
-          { method: "POST", signal },
-          query.has("ververs") ? "verversen" : undefined);
+        const antwoord = alleenStatus
+          ? await haal(`${url}/status?${query}`, { signal })
+          : await haal(`${url}?${query}`, { method: "POST", signal },
+              query.has("ververs") ? "verversen" : undefined);
         if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
         if (controller.signal.aborted) return;
@@ -66,11 +69,19 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
           meld(typeof data.detail === "string" ? data.detail : "Probeer het opnieuw.");
           return;
         }
-        query = new URLSearchParams({ code });
-        toon(data.analyse);
+        if (alleenStatus && data.status === "gereed") {
+          alleenStatus = false;
+          open();
+          return;
+        }
+        if (!alleenStatus) {
+          query = new URLSearchParams({ code });
+          toon(data.analyse);
+        }
         zetStatus(data.status);
-        meld(data.fout);
+        meld(data.fout ?? "");
         if (data.status !== "bezig") return;
+        alleenStatus = true;
       } catch {
         if (controller.signal.aborted) return;
         zetStatus("onbekend");
