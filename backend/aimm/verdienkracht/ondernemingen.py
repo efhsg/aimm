@@ -58,15 +58,15 @@ def analyseer(reeks: dict) -> dict:
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}
     return met_rendement(
-        analyse, _kapitaal, bestaande_marge=True, basis="kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
+        analyse, _kapitaal, bestaande_marge=True, basis="aangewend kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
         baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
-        toelichting="Kapitaal = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.",
+        toelichting="ROCE = bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%. Aangewend kapitaal = totale activa − kortlopende verplichtingen.",
     )
 
 
 def _kapitaal(stand):
-    ontbreekt = [naam for k, naam in (("vermogen", "eigen vermogen"), ("schuld", "bruto schuld inclusief leases"),
-                                      ("kas", "kas en kortlopende beleggingen")) if stand.get(k) is None]
+    ontbreekt = [naam for k, naam in (("activa", "totale activa"), ("kortlopend", "kortlopende verplichtingen"))
+                 if stand.get(k) is None]
     if ontbreekt:
         return None, "ontbrekend of onzeker: " + ", ".join(ontbreekt)
-    return Decimal(stand["vermogen"]) + Decimal(stand["schuld"]) - Decimal(stand["kas"]), None
+    return Decimal(stand["activa"]) - Decimal(stand["kortlopend"]), None

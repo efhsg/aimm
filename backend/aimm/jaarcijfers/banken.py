@@ -247,6 +247,48 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     return rij
 
 
+def _eigen_vermogen(stand, posten, ifrs):
+    if ifrs:
+        totaal = "ifrs-full:Equity"
+        aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
+        activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
+        passiva = "ifrs-full:EquityAndLiabilities"
+        minderheid = "ifrs-full:NoncontrollingInterests"
+    else:
+        totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+        aandeelhouders = "us-gaap:StockholdersEquity"
+        activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
+        passiva = "us-gaap:LiabilitiesAndStockholdersEquity"
+        minderheid = "us-gaap:MinorityInterest"
+
+    # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
+    if totaal in posten:
+        tags = [totaal]
+    else:
+        tags = [aandeelhouders, activa, verplichtingen]
+        tags.extend(tag for tag in (passiva, minderheid) if tag in posten)
+
+    bedragen = {}
+    for tag in tags:
+        waarden = posten.get(tag, ())
+        if len(waarden) != 1 or None in waarden:
+            return
+        bedragen[tag] = next(iter(waarden))
+
+    if totaal not in posten:
+        if passiva in bedragen and bedragen[passiva] != bedragen[activa]:
+            return
+        if bedragen[aandeelhouders] != bedragen[activa] - bedragen[verplichtingen]:
+            return
+        if minderheid in bedragen and bedragen[minderheid] != 0:
+            return
+    stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
+    stand["bronposten"].update({tag: str(v) for tag, v in bedragen.items()})
+    if totaal not in posten:
+        # Voorwaarden van de afleiding, geen gerapporteerde bronposten.
+        return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
+
+
 def _esef_reeks(lei, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     staten = {}
@@ -255,7 +297,8 @@ def _esef_reeks(lei, bestanden):
         return _esef_jaar(jaar, publicatie, opties, *staten[publicatie])
 
     try:
-        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting")
+        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
+                          _eigen_vermogen, {"vermogen"})
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
@@ -281,7 +324,8 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting")
+        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting",
+                          _eigen_vermogen, {"vermogen"})
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):

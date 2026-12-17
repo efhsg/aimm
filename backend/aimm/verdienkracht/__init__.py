@@ -3,6 +3,10 @@
 from . import banken, ondernemingen
 
 
+def verouderd(analyse):
+    return analyse["jaren"] and analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
+
+
 def analyseer(reeks: dict) -> dict:
     if reeks["reden"]:
         return {**reeks, "berekend": False}

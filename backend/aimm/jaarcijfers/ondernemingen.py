@@ -4,10 +4,12 @@ import json
 import re
 
 from .identificatie import sec_bron
-from .xbrl import esef, jaarreeks, sec, sluit_aan
+from .xbrl import esef, jaarreeks, sec
 
-_CONVERTEERBAAR = {"ifrs-full:ConvertibleBonds", "ifrs-full:ConvertibleLoans",
-                   "ifrs-full:ConvertibleBorrowings", "ifrs-full:ConvertibleDebt"}
+_BALANS = {
+    "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
+    "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
+}
 _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
           "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
 _RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingIncomeLoss")
@@ -89,16 +91,10 @@ def _jaar(jaar, publicatie, opties):
 
 
 def normaliseer(kenmerken, bestanden):
-    groep = kenmerken.groep
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    if groep == "Insurance":
-        return {**reeks, "model": None, "reden": "Het model geldt niet voor verzekeraars."}
-    if not groep:
-        return {**reeks, "model": None, "reden": "Bedrijfsgroep onbekend. Het is onzeker of het model van toepassing is."}
-    relaties = {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, relaties)
+        leveringen = esef(bestanden, kenmerken.lei)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
@@ -108,13 +104,9 @@ def normaliseer(kenmerken, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks.update(opgehaald_op=tijd.isoformat())
 
-    def balans(stand, posten, pub, valuta):
-        staten, _, marges = relaties.get(pub, ([], set(), {}))
-        _balans(stand, posten, staten, marges.get(("", stand["datum"], valuta), {}))
-
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, _jaar, "resultaat",
-                           balans, extra_velden=("schuld", "kas"))
+                           _balans, _BALANS.keys())
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
@@ -122,71 +114,9 @@ def normaliseer(kenmerken, bestanden):
     return {**reeks, "jaren": jaren, "reden": None}
 
 
-def _balans(stand, posten, staten, marges):
-    def neem(veld, *tags):
-        waarden = [_bedrag(posten, [tag]) for tag in tags]
-        if all(v is not None and v >= 0 for v in waarden):
-            stand[veld] = str(sum(waarden))
-            stand["bronposten"].update(zip(tags, map(str, waarden)))
-            return True
-        return False
-
-    if any(t.startswith("us-gaap:") for t in posten):
-        totaal = "us-gaap:CashCashEquivalentsAndShortTermInvestments"
-        if totaal in posten:
-            neem("kas", totaal)
-        else:
-            neem("kas", "us-gaap:CashAndCashEquivalentsAtCarryingValue", "us-gaap:ShortTermInvestments")
-        schuld = ["us-gaap:ShortTermBorrowings"]
-        for looptijd in ("Current", "Noncurrent"):
-            schuld.append("us-gaap:OperatingLeaseLiability" + looptijd)
-            samen = "us-gaap:LongTermDebtAndFinanceLeaseObligations" + looptijd
-            if samen in posten:
-                schuld.append(samen)
-            else:
-                schuld.extend(["us-gaap:LongTermDebt" + looptijd, "us-gaap:FinanceLeaseLiability" + looptijd])
-        neem("schuld", *schuld)
-        return
-
-    totaal = "ifrs-full:CashAndCashEquivalentsAndShorttermInvestments"
-    if totaal in posten:
-        neem("kas", totaal)
-    else:
-        neem("kas", "ifrs-full:CashAndCashEquivalents", "ifrs-full:ShorttermInvestments")
-
-    # Alleen een expliciete uitsplitsing bewijst of de leases al zijn meegeteld.
-    waarden = {tag: next(iter(v)) for tag, v in posten.items() if len(v) == 1 and None not in v}
-
-    def schuldposten(leningen, leases):
-        if leningen not in waarden:
-            return
-        opties = set()
-        for staat in staten:
-            for ouder, delen in staat.items():
-                if delen.get(leases) != 1:
-                    continue
-                if ouder == leningen:
-                    optie = (leningen,)
-                elif delen.get(leningen) == 1:
-                    # Een gezamenlijke ouder bewijst alleen dat beide posten
-                    # apart meetellen. Laat onbekende nevengeschikte posten open.
-                    extra = delen.keys() - {leningen, leases}
-                    if extra and (ouder not in waarden or set(delen.values()) != {1}
-                                  or not extra <= _CONVERTEERBAAR or not extra <= waarden.keys()):
-                        return
-                    optie = (leningen, leases, *sorted(extra))
-                else:
-                    continue
-                if ouder in posten and (ouder not in waarden or not sluit_aan(staat, ouder, posten, waarden, marges)):
-                    return
-                opties.add(optie)
-        if len(opties) == 1:
-            return opties.pop()
-
-    totaal = schuldposten("ifrs-full:Borrowings", "ifrs-full:LeaseLiabilities")
-    if totaal and neem("schuld", *totaal):
-        return
-    kort = schuldposten("ifrs-full:CurrentBorrowings", "ifrs-full:CurrentLeaseLiabilities")
-    lang = schuldposten("ifrs-full:NoncurrentBorrowings", "ifrs-full:NoncurrentLeaseLiabilities")
-    if kort and lang:
-        neem("schuld", *kort, *lang)
+def _balans(stand, posten, ifrs):
+    for veld, (us_gaap, ifrs_full) in _BALANS.items():
+        tag = ifrs_full if ifrs else us_gaap
+        waarde = _bedrag(posten, [tag])
+        if waarde is not None and waarde >= 0:
+            stand[veld] = stand["bronposten"][tag] = str(waarde)

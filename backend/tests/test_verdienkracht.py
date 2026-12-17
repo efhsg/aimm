@@ -92,3 +92,30 @@ def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
     assert "kosten" in zonder_kosten["reden"] and "ratio" not in zonder_kosten
     assert Decimal(nul["ratio"]) == 0
     assert analyseer({**reeks, "model": "onbekend"})["reden"]
+
+
+def test_roce_uit_xbrl_zonder_schuld_of_kas():
+    nu = datetime(2026, 3, 1, tzinfo=UTC)
+    verslag = {"form": "10-K", "accn": "jaar", "filed": "2026-02-01", "end": "2025-12-31"}
+    jaar = {**verslag, "start": "2025-01-01"}
+    opening = {**verslag, "end": "2024-12-31"}
+    feiten = {
+        "OperatingIncomeLoss": [{**jaar, "val": 12}],
+        "Revenues": [{**jaar, "val": 150}],
+        "Assets": [{**opening, "val": 140}, {**verslag, "val": 170}],
+        "LiabilitiesCurrent": [{**opening, "val": 50}, {**verslag, "val": 60}],
+    }
+
+    def uitkomst(groep):
+        bron = {"General": {"GicGroup": groep, "CIK": 123}}
+        posten = {k: {"units": {"USD": v}} for k, v in feiten.items()}
+        sec = {"cik": 123, "facts": {"us-gaap": posten}}
+        return analyseer(normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
+                                      "SEC": Bronbestand(nu, json.dumps(sec).encode())}))
+
+    assert not uitkomst("Financial Services")["jaren"]
+    maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
+    assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
+    feiten["LiabilitiesCurrent"].pop(0)
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert Decimal(rij["marge"]) == 8 and "reden" in rij["kapitaal"]["rendement"]

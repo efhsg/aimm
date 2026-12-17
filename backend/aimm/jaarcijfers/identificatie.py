@@ -6,6 +6,16 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 
+_REGULIER = {
+    "Energy", "Materials", "Capital Goods", "Commercial & Professional Services", "Transportation",
+    "Automobiles & Components", "Consumer Durables & Apparel", "Consumer Services",
+    "Consumer Discretionary Distribution & Retail", "Consumer Staples Distribution & Retail",
+    "Food, Beverage & Tobacco", "Household & Personal Products", "Health Care Equipment & Services",
+    "Pharmaceuticals, Biotechnology & Life Sciences", "Software & Services", "Technology Hardware & Equipment",
+    "Semiconductors & Semiconductor Equipment", "Telecommunication Services", "Media & Entertainment", "Utilities",
+}
+
+
 def cik(waarde):
     tekst = str(waarde).strip()
     if re.fullmatch(r"[0-9]{1,10}", tekst):
@@ -20,8 +30,16 @@ class Identificatie:
     lei: str | None = None
 
     @property
-    def bank(self):
-        return self.groep == "Banks"
+    def model(self):
+        if self.groep == "Banks":
+            return "bank"
+        if self.groep in _REGULIER:
+            return "onderneming"
+        return None
+
+    def model_gewijzigd(self, sleutel, vorige):
+        return (not self.fout and self.onderneming == sleutel and bool(self.groep)
+                and self.model != vorige["model"])
 
     @property
     def onderneming(self):
@@ -38,6 +56,11 @@ def identificatie(bron, isin=None, code=None) -> Identificatie:
         return Identificatie("", None)
     groep = algemeen.get("GicGroup")
     groep = groep.strip() if isinstance(groep, str) else ""
+    sector = algemeen.get("GicSector")
+    if ((groep == "Banks" and sector and sector != "Financials")
+            or (groep in _REGULIER and sector in ("Financials", "Real Estate"))
+            or algemeen.get("GicIndustry") == "Industrial Conglomerates"):
+        groep = "onduidelijke indeling"
     if isin:
         nummers = {str(algemeen[k]).strip().upper() for k in ("ISIN", "Isin") if algemeen.get(k) is not None}
         nummers.discard("")

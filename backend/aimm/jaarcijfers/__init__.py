@@ -50,14 +50,13 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
 
 
 def identificatiebronnen(kenmerken, isin):
-    if (not kenmerken.fout and kenmerken.groep and kenmerken.groep != "Insurance"
-            and not isin.startswith("US")):
+    if not kenmerken.fout and not isin.startswith("US"):
         return {"GLEIF": isin}
     return {}
 
 
 def aanvullende_bronnen(kenmerken):
-    if kenmerken.fout or not kenmerken.groep or kenmerken.groep == "Insurance":
+    if kenmerken.fout or not kenmerken.model:
         return {}
     if kenmerken.lei:
         return {"ESEF": kenmerken.lei}
@@ -72,7 +71,11 @@ def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None)
         return {"model": None, "jaren": [], "bron": " en ".join(sorted(bestanden)) + " (identificatie)",
                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                 "reden": kenmerken.fout or "De noteringen vermelden verschillende ondernemingen. De jaarcijfers zijn onzeker."}
-    if kenmerken.bank:
+    if not kenmerken.model:
+        return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
+                "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
+                "reden": f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep or 'onzeker'})."}
+    if kenmerken.model == "bank":
         return banken.normaliseer(kenmerken, bestanden)
     return ondernemingen.normaliseer(kenmerken, bestanden)
 

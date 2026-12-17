@@ -177,6 +177,9 @@ def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False, vorige_sleut
         bewaard = vorige
         if vorige_sleutel and vorige_sleutel != sleutel and not (vorige and vorige["berekend"]):
             bewaard = opslag.uitkomst(vorige_sleutel) or vorige
+        if bewaard and kenmerken.model_gewijzigd(sleutel, bewaard):
+            opslag.kies(sleutel, levering)
+            return
         if not analyse["jaren"] or (bewaard and bewaard["berekend"] and not analyse["berekend"]):
             reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
             raise ValueError(reden + (" De eerdere cijfers blijven staan." if bewaard else ""))
@@ -231,13 +234,14 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         opslag = Jaarcijfers(db)
         sleutel = opslag.onderneming(id)
         analyse = None if ververs else opslag.uitkomst(sleutel)
-        if analyse and analyse["jaren"] and "kapitaal" not in analyse:
+        if analyse and verdienkracht.verouderd(analyse):
             # Werk een oudere analyse eenmaal bij uit haar eigen lokale bronbestanden.
             opslag.vergrendel(sleutel)
             levering = opslag.actuele_levering(sleutel)
             bestanden = opslag.levering(levering)
-            reeks = jaarcijfers.normaliseer(bestanden, sleutel)
-            if reeks["jaren"]:
+            kenmerken = jaarcijfers.identiteit(bestanden)
+            reeks = jaarcijfers.normaliseer(bestanden, sleutel, kenmerken)
+            if reeks["jaren"] or (not kenmerken.fout and not kenmerken.model):
                 opslag.bewaar_reeks(levering, reeks)
                 analyse = bereken(opslag, levering)
         opvraag = db.execute("""

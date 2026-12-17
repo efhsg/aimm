@@ -13,7 +13,7 @@ type Kaart = {
 };
 type Stand = {
   datum: string; referentie: string; publicatie?: string;
-  vermogen?: string; schuld?: string; kas?: string; bronposten: Record<string, string>;
+  vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
 };
 type Jaar = {
   voor_belasting?: string;
@@ -469,8 +469,8 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
       <strong>{bedrag(r.kapitaal?.[kant])}</strong>
       <small className={styles.herkomst}>{stand.datum} · {stand.referentie} {stand.publicatie}</small>
       {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
-      {stand.schuld != null && <small className={styles.herkomst}>Bruto schuld {bedrag(stand.schuld)}</small>}
-      {stand.kas != null && <small className={styles.herkomst}>Kas en beleggingen {bedrag(stand.kas)}</small>}
+      {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
+      {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
       {Object.entries(stand.bronposten).map(([naam, waarde]) =>
         <small key={naam} className={styles.herkomst}>{naam} {bedrag(waarde)}</small>)}
     </>;

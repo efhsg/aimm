@@ -22,7 +22,7 @@ class Publicatie(NamedTuple):
     gepubliceerd: str | None
 
 
-def esef(bestanden, lei, onderbouwing):
+def esef(bestanden, lei, onderbouwing=None):
     bestand = bestanden["ESEF-register"]
     register = json.loads(bestand.inhoud)
     groepen = defaultdict(list)
@@ -53,13 +53,14 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
     publicatie = Publicatie(p["period_end"], bekend.isoformat(), p["fxo_id"], datum[:10] if datum else None)
     if not pad.startswith(f"/{lei}/"):
         raise ValueError("Het verslag hoort bij een andere onderneming.")
-    pakket = bestanden.get(bron.get("package_url"))
+    pakket = bestanden.get(bron.get("package_url")) if onderbouwing is not None else None
     try:
         staten, ankers = berekeningen(pakket, namen) if pakket else ([], set())
     except ValueError:
         staten, ankers = [], set()
     marges = defaultdict(dict)
-    onderbouwing[publicatie] = staten, ankers, marges
+    if onderbouwing is not None:
+        onderbouwing[publicatie] = staten, ankers, marges
     eigen_feiten = False
     for feit in verslag["facts"].values():
         d = feit["dimensions"]
@@ -85,10 +86,11 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         else:
             tag = d["concept"]
         valuta = d["unit"].removeprefix("iso4217:")
-        periode = marges[start[:10], einde.isoformat(), valuta]
-        decimalen = feit.get("decimals")
-        marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
-        periode[tag] = min(marge, periode.get(tag, marge))
+        if onderbouwing is not None:
+            periode = marges[start[:10], einde.isoformat(), valuta]
+            decimalen = feit.get("decimals")
+            marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
+            periode[tag] = min(marge, periode.get(tag, marge))
         yield publicatie, start[:10], einde.isoformat(), valuta, tag, feit["value"]
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
@@ -139,7 +141,7 @@ def _perioden(feiten, peildatum, resultaatposten, standen):
     return relevant
 
 
-def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans=None, extra_velden=()):
+def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist):
     standen = {}
     relevant = {}
     for _, feiten in leveringen:
@@ -156,59 +158,15 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, {"vermogen", *extra_velden})
+    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist)
 
 
-def _eigen_vermogen(stand, posten, ifrs):
-    if ifrs:
-        totaal = "ifrs-full:Equity"
-        aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
-        activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
-        passiva = "ifrs-full:EquityAndLiabilities"
-        minderheid = "ifrs-full:NoncontrollingInterests"
-    else:
-        totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
-        aandeelhouders = "us-gaap:StockholdersEquity"
-        activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
-        passiva = "us-gaap:LiabilitiesAndStockholdersEquity"
-        minderheid = "us-gaap:MinorityInterest"
-
-    # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
-    if totaal in posten:
-        tags = [totaal]
-    else:
-        tags = [aandeelhouders, activa, verplichtingen]
-        tags.extend(tag for tag in (passiva, minderheid) if tag in posten)
-
-    bedragen = {}
-    for tag in tags:
-        waarden = posten.get(tag, ())
-        if len(waarden) != 1 or None in waarden:
-            return
-        bedragen[tag] = next(iter(waarden))
-
-    if totaal not in posten:
-        if passiva in bedragen and bedragen[passiva] != bedragen[activa]:
-            return
-        if bedragen[aandeelhouders] != bedragen[activa] - bedragen[verplichtingen]:
-            return
-        if minderheid in bedragen and bedragen[minderheid] != 0:
-            return
-    stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
-    stand["bronposten"].update({tag: str(v) for tag, v in bedragen.items()})
-    if totaal not in posten:
-        # Voorwaarden van de afleiding, geen gerapporteerde bronposten.
-        return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
-
-
-def _kies_jaren(per_jaar, standen, maak_jaar, aanvullen, resultaat, vereist):
+def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist):
     @cache
     def lees(pub, datum, valuta):
         posten = standen.get((pub, datum, valuta), {})
         stand = dict(datum=datum, referentie=pub.referentie, publicatie=pub.gepubliceerd, bronposten={})
-        voorwaarden = _eigen_vermogen(stand, posten, bool(pub.verslagperiode)) or {}
-        if aanvullen:
-            aanvullen(stand, posten, pub, valuta)
+        voorwaarden = balans(stand, posten, bool(pub.verslagperiode)) or {}
         return stand, voorwaarden
 
     @cache
@@ -248,7 +206,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, aanvullen, resultaat, vereist):
             if rij.get(resultaat) is None:
                 break
             if vereist <= rij["begin"].keys() & rij["eind"].keys():
-                if all(bevestigd(rij, pub, opgave(jaar, p), p) for p in verslagen[:index]):
+                # Importtijd bewijst geen volgorde tussen ongedateerde versies.
+                controles = verslagen[:index]
+                if not pub.gepubliceerd:
+                    controles.extend(p for p in verslagen[index + 1:] if p.verslagperiode == pub.verslagperiode)
+                if all(bevestigd(rij, pub, opgave(jaar, p), p) for p in controles):
                     return pub
                 break
         return verslagen[0]
@@ -313,6 +275,11 @@ def _nieuwste_eerst(verslagen):
     nieuwste = kandidaten[0]
     if nieuwste.verslagperiode and sum(p.bekend_op == nieuwste.bekend_op for p in kandidaten) > 1:
         raise ValueError("Nieuwste ESEF-publicatie is niet eenduidig.")
+    # Een ouder ESEF-jaarverslag zonder publicatiedatum kan de volledige
+    # opgave bevatten. Alleen meenemen achter de latere vergelijkingscijfers.
+    gedateerd = {p.verslagperiode for p in kandidaten}
+    kandidaten.extend(sorted((p for p in verslagen if p.verslagperiode not in gedateerd),
+                             key=lambda p: (p.verslagperiode, p.bekend_op), reverse=True))
     return kandidaten
 
 
