@@ -22,6 +22,7 @@ type Jaar = {
   start?: string;
   publicatie?: string;
   referentie?: string;
+  bronposten?: { omzet?: string[]; resultaat?: string[] };
   waarschuwing?: string;
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
@@ -65,7 +66,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   }, [id, code, poging]);
 
   const analyse = uitkomst?.analyse;
-  const nieuwste = analyse?.jaren.findLast(r => r.ratio != null || r.marge != null) ?? analyse?.jaren.at(-1);
+  const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <p><Link href="/">← Mijn aandelen</Link></p>
@@ -116,34 +117,40 @@ function Rapport({ analyse }: Uitkomst) {
   const { jaren, model, eenheid } = analyse;
   const laatste = jaren[jaren.length - 1]!.jaar;
   const eerste = Math.max(jaren[0]!.jaar, laatste - 4);
-  const reeks: Jaar[] = Array.from({ length: laatste - eerste + 1 }, (_, i) =>
+  const reeks: Jaar[] = model !== "bank" ? jaren : Array.from({ length: laatste - eerste + 1 }, (_, i) =>
     jaren.find(r => r.jaar === eerste + i) ?? { jaar: eerste + i, reden: "Boekjaar ontbreekt" });
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
-  const valuta = reeks.map(r => r.valuta).filter(Boolean).at(-1);
+  const valuta = reeks.filter(r => r.omzet != null).map(r => r.valuta).filter(Boolean).at(-1);
   const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
-  const opmerkingen = reeks.flatMap(r => r.reden ? `${r.jaar}: ${r.reden}` : [
-    ...(r.verdeling ? [] : [`${r.jaar}: Geen bruikbare verdeling van de kosten`]),
-    ...(zelfdeValuta(r) ? [] : [`${r.jaar}: Omzet in ${r.valuta}, niet op deze schaal`]),
+  const toonMarge = reeks.some(r => r.marge != null);
+  const toonOmzet = reeks.some(r => r.omzet != null);
+  const opmerkingen = reeks.flatMap(r => [
+    ...(r.reden ? [`${r.jaar}: ${r.reden}`] : []),
+    ...(r.omzet != null && !zelfdeValuta(r) ? [`${r.jaar}: Omzet in ${r.valuta}, niet op deze schaal`] : []),
   ]);
   const rijen = [
     ["Boekjaar", ...reeks.map(r => <span key={r.jaar} title={r.datum}>{r.jaar} {r.valuta}</span>)],
-    ["Omzet", ...reeks.map(r => bedrag(r.omzet))],
-    ["Kostprijs", ...reeks.map(r => bedrag(r.kostprijs))],
-    ["Brutowinst", ...reeks.map(r => bedrag(r.brutowinst))],
+    ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
+    ["Publicatie", ...reeks.map(r => r.referentie ? <span key={r.jaar}>{r.publicatie}<br/>{r.referentie}</span> : "—")],
+    ["Netto-omzet", ...reeks.map(r => bedrag(r.omzet))],
+    ["Bronpost omzet", ...reeks.map(r => r.bronposten?.omzet?.join(", ") ?? "—")],
     ["Bedrijfsresultaat", ...reeks.map(r => bedrag(r.resultaat))],
+    ["Bronpost resultaat", ...reeks.map(r => r.bronposten?.resultaat?.join(", ") ?? "—")],
     [analyse.maat, ...reeks.map(r => r.reden ?? procent(r, eenheid))],
   ];
   return <>
     <div className="card-b">
-      <Verdeling reeks={reeks} eenheid={eenheid}/>
-      <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
-      <Staven staven={reeks.map(r => ({
-        jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet),
-      }))}/>
+      {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid}/>}
+      {toonOmzet && <>
+        <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
+        <Staven staven={reeks.map(r => ({
+          jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet),
+        }))}/>
+      </>}
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(regel => <li key={regel}>{regel}</li>)}</ul>}
     </div>
-    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg}/>
+    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg} open={!toonMarge}/>
   </>;
 }
 

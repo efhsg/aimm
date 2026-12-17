@@ -5,7 +5,7 @@ from decimal import Decimal
 
 def _verdeling(rij):
     """Kosten per 100 omzet; None als de delen niet in één staaf passen."""
-    if rij["kostprijs"] is None or rij["brutowinst"] is None:
+    if rij.get("kostprijs") is None or rij.get("brutowinst") is None:
         return None
     omzet, kostprijs, brutowinst, resultaat = (
         Decimal(rij[veld]) for veld in ("omzet", "kostprijs", "brutowinst", "resultaat"))
@@ -37,9 +37,18 @@ def _marge(rij):
 
 
 def analyseer(reeks: dict) -> dict:
-    jaren = [_marge(rij) for rij in reeks["jaren"]]
+    jaren = reeks["jaren"]
+    if jaren and "jaar" in jaren[-1]:
+        per_jaar = {r["jaar"]: r for r in jaren}
+        laatste = jaren[-1]["jaar"]
+        jaren = [per_jaar.get(j, {"jaar": j, "reden": "Boekjaar ontbreekt"})
+                 for j in range(max(min(per_jaar), laatste - 4), laatste + 1)]
+    if not any(r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
+        return {**reeks, "jaren": [], "berekend": False,
+                "reden": "Geen bruikbare omzet of bedrijfsresultaat in de laatste vijf boekjaren."}
+    jaren = [_marge(rij) for rij in jaren]
     valuta = jaren[-1].get("valuta") if jaren else None
     return {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
-            "uitleg": "Marge = bedrijfsresultaat / omzet · Overige kosten = brutowinst − bedrijfsresultaat"}
+            "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}

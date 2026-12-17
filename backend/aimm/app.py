@@ -148,14 +148,18 @@ def bereken(opslag, levering):
     return analyse
 
 
-def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False):
+def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False, vorige_sleutel=None):
     reeks = jaarcijfers.normaliseer(opslag.levering(levering), sleutel, kenmerken)
     opslag.bewaar_reeks(levering, reeks)
     analyse = bereken(opslag, levering)
     vorige = opslag.uitkomst(sleutel)
-    if ververs and (not analyse["jaren"] or (vorige and vorige["berekend"] and not analyse["berekend"])):
-        reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
-        raise ValueError(reden + (" De eerdere cijfers blijven staan." if vorige else ""))
+    if ververs:
+        bewaard = vorige
+        if vorige_sleutel and vorige_sleutel != sleutel and not (vorige and vorige["berekend"]):
+            bewaard = opslag.uitkomst(vorige_sleutel) or vorige
+        if not analyse["jaren"] or (bewaard and bewaard["berekend"] and not analyse["berekend"]):
+            reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
+            raise ValueError(reden + (" De eerdere cijfers blijven staan." if bewaard else ""))
     if not vorige or voorkeur(analyse) > voorkeur(vorige):
         opslag.kies(sleutel, levering)
 
@@ -191,11 +195,14 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
     try:
         bestanden = haal_jaarcijfers(code)
         kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
+        for bron, identificatie in jaarcijfers.identificatiebronnen(kenmerken, isin).items():
+            bestanden.update(haal_aanvulling(bron, identificatie))
+            kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
         sleutel = jaarcijfers.onderneming(isin, [kenmerken])
         with verbinding() as db:
             controleer_notering(db)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken.fout)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
             if not ververs and (bewaard := opslag.uitkomst(sleutel)):
                 levering = opslag.bewaar_levering(sleutel, bestanden)
                 opslag.koppel(id, sleutel, levering)
@@ -207,12 +214,13 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
         with verbinding() as db:
             controleer_notering(db)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken.fout)
+            vorige_sleutel = opslag.onderneming(id)
+            jaarcijfers.controleer_koppeling(vorige_sleutel, sleutel, kenmerken)
             opslag.vergrendel(sleutel)
             levering = opslag.bewaar_levering(sleutel, bestanden)
             opslag.koppel(id, sleutel, levering)
             if ververs or not opslag.uitkomst(sleutel):
-                verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs)
+                verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs, vorige_sleutel=vorige_sleutel)
             return rapport(opslag.uitkomst(sleutel))
     except ValueError as fout:
         raise HTTPException(502, str(fout)) from None
