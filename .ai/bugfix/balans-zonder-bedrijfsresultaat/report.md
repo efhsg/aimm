@@ -207,3 +207,21 @@ via de publieke interface of de reeks opnieuw moet worden samengesteld.
   alleen bij de eerste opening genormaliseerd en opgeslagen. Beide keren
   bleef de oorspronkelijke ophaaltijd behouden. De zeven gerichte tests
   voor Verdienkracht en ESEF slaagden.
+
+### Strijdige ongedateerde ESEF-versies
+
+De controle wees de balans af, maar de teruggegeven jaaropgave bevatte
+dezelfde standen zonder de reden van afwijzing. Normalisatie bewaart nu
+bij strijdige ongedateerde versies van dezelfde verslagperiode een
+balansbeperking naast de gerapporteerde bedragen. De publicatiekeuze heeft
+versie 4, zodat de bestaande openingsroute oudere reeksen bijwerkt.
+
+Ik wisselde in een fictieve ESEF-levering alleen de importdatums van twee
+versies met omzet 150 en eindactiva 170 en 171. Eerst gaf dat een omloop
+van 149,25 of 150. Na de wijziging bleef de omzet 150 en gaf de analyse
+van de via JSON herlezen reeks in beide volgordes dezelfde reden voor de
+ontbrekende omloop. Dit gold ook bij strijdige beginstanden en bij een
+gedeeltelijke correctie. Met resultaat 12 bleef de marge 8% en ROCE open.
+Bij gelijke standen bleef de omloop 150. Met publicatiedatums gaf de
+nieuwste versie met eindactiva 171 in beide volgordes 149,25.
+De zeven gerichte tests voor ESEF en Verdienkracht slaagden.

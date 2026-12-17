@@ -311,6 +311,10 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
                 continue
             zelfde_resultaat, zelfde_omzet = onderbouwing(rij, pub, verslagen)
             if not (zelfde_resultaat or zelfde_omzet):
+                # De teruggegeven jaaropgave kan zelf de afgewezen balans bevatten.
+                if not laatste.gepubliceerd and pub.verslagperiode == laatste.verslagperiode:
+                    nieuwste["balansbeperking"] = (
+                        f"De ongedateerde versies onderbouwen geen eenduidige balans voor {jaar}.")
                 break
             if omzet and (reden := losse_correctie(rij, pub, opties)):
                 nieuwste["balansbeperking"] = reden
