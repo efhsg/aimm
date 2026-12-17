@@ -20,16 +20,16 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 06 · Winstkwaliteit | Hoeveel van de gerapporteerde nettowinst zie ik terug in kas en waardoor verandert dat? | Per boekjaar zie ik het verschil tussen nettowinst en operationele kasstroom. Ik zie wat daarna nog afgaat aan bruto investeringen, leasebetalingen en betaalde leningrente en hoeveel [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom) overblijft. Een daling kan door hogere investeringen komen en zegt op zichzelf weinig over de winstkwaliteit. |
-| 07 · Huidige prijs | Wat betaal ik vandaag voor die winst? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
+| 06 · Winstkwaliteit | Hoeveel van de groepswinst zie ik terug in kas en waardoor verandert dat? | Ik volg de weg van groepswinst via operationele kasstroom naar [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), per jaar en opgeteld over vergelijkbare jaren. Aandelenbeloning staat apart. Ik zie wat investeringen, leases en betaalde leningrente verklaren. |
+| 07 · Huidige prijs | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 
 ## Hoe houdbaar is de verdienkracht?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bewijs en tegenbewijs uit het jaarverslag helpen me beoordelen of het voordeel standhoudt. |
+| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. |
 | 09 · Groei en herinvestering | Wat kost groei en wat levert ze op? | Ik vergelijk de investeringen en het extra werkkapitaal die aan groei zijn toe te schrijven met de latere ontwikkeling van de operationele winst. Ik zie wat ik over het rendement kan zeggen als opbrengsten vertraagd komen of onderhoud en groei moeilijk te scheiden zijn. |
-| 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie hoe de beschikbare kas, schuld en rentedekking veranderden toen het tegenzat. De financierbaarheid van toekomstige scenario’s komt bij stap 13 aan bod. |
+| 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
 | 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
@@ -37,8 +37,8 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 13 · Economische waarde | Welke economische waarde kan ik verdedigen? | Per scenario zie ik of het bedrijf de groei kan financieren. De DCF toont hoe gevoelig de waarde is voor kapitaalkosten, duurzame eindwinst en rendement op nieuwe investeringen als het concurrentievoordeel afneemt. Bij een financieringstekort zonder dekking vervalt de waarde van dat scenario. Bij alleen een buffertekort blijft ze voorwaardelijk en vervalt de koopgrens tot er een oplossing is doorgerekend. |
-| 14 · Prijsoordeel | Wat moet het bedrijf presteren om de koers te rechtvaardigen? | De groei of marge die de koers vereist naast de historie en mijn onderbouwde verwachting. Dezelfde berekening in omgekeerde richting laat zien waarom de prijs goedkoop, redelijk, duur of onzeker is. |
+| 13 · Reverse DCF | Welke groei of marge vraagt de koers? | Ik zie de onderbouwing van de kapitaalkosten en welke prestatie bij de overige aannames de koers verklaart. Ik vergelijk die met de historie en zie of de benodigde groei financierbaar is. |
+| 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | In hetzelfde model vergelijk ik de koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
 ## Wat past bij mij?
 

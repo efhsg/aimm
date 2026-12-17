@@ -30,6 +30,10 @@ Een sterk merk, schaal, technologie, netwerk of hoge overstapkosten is een mogel
 
 Het ontbreken van een sterke moat maakt een bedrijf niet automatisch slecht. De vraag is hoe het bedrijf winstgevend kan blijven en welke omstandigheden daarvoor nodig zijn. Bij meerdere activiteiten worden de vragen beantwoord waar klanten, verdienmodel of concurrentie wezenlijk verschillen; de conclusie weegt hun economische betekenis. Bij een holding wordt zo nodig naar de onderliggende ondernemingen gekeken. Er worden geen klantkenmerken verzonnen om een sjabloon te vullen.
 
+Maak bewijs en tegenbewijs voor klantgedrag en concurrentievoordeel terugvindbaar.
+Vermeld per dragende observatie het verslagjaar, de publicatie en de pagina,
+paragraaf of tabel. Houd de conclusie herkenbaar los van de waarneming.
+
 ## Van klantwaarde naar aandeelhouderswaarde
 
 Een aantrekkelijk aanbod voor klanten moet ook economisch voordeel voor de eigenaar opleveren. De kwaliteitsbeoordeling verbindt de drie bedrijfsvragen daarom met vier financiële en bestuurlijke onderwerpen.
@@ -79,7 +83,11 @@ Bedrijfskwaliteit bepaalt welke toekomstverwachtingen verdedigbaar zijn. Een sce
 
 Kansen blijven herkenbare aannames of expliciete gebruikerskeuzes. De analyse koppelt ieder gewicht aan een beschreven economische toestand, ernst en timing, inclusief de gekozen samenhang tussen bedrijfsontwikkeling en waardering. Een scenarionaam alleen legt die betekenis niet vast; een gebruikersgewicht voor Basis bewijst bijvoorbeeld geen kans op een later gekozen herwaardering. Ontbreekt de betekenis in de opdracht, leg de modelinvulling zichtbaar vast en presenteer de uitkomst als conditioneel op die invulling. Koppel gewichten alleen aan de toestand waarvoor ze zijn gekozen. De kansverdeling is geen modeluitkomst. Een extreme stress voor positiegrootte is niet automatisch een passende toestand voor de verwachte rendementen; het gebruik wordt expliciet gekozen.
 
-De analyse berekent uit de vaste aannames wat het bedrijf kan uitkeren en welke prestaties de huidige koers vraagt. De analyse vergelijkt die ingeprijsde verwachtingen met de onderbouwde bedrijfsverwachtingen en vormt het prijsoordeel.
+Eerst laat de omgekeerde DCF zien welke groei of marge de koers bij de gekozen
+aannames vereist. Vergelijk die prestatie met de historie. Waardeer daarna de
+onderbouwde bedrijfsverwachtingen met hetzelfde model. Het prijsoordeel volgt
+uit de haalbaarheid van de vereiste prestaties en de verhouding tussen koers
+en economische waarde.
 
 Drie grootheden blijven afzonderlijk:
 

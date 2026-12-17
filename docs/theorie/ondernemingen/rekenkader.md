@@ -13,7 +13,7 @@ toets, de scenario’s en de persoonlijke rendementsnormen zijn eigen keuzes van
 | Horizon | Onderscheid aandeelhoudershorizon **H** en expliciete bedrijfsprognose **N**; N is minimaal H en volgt de economische ontwikkeling. Standaard H is vijf jaar, tenzij expliciet anders gekozen. |
 | Waardebegrippen | Bewaar economische waarde vandaag **V0**, modelverkoopwaarde **P[H]**, persoonlijke modelprijs en uiteindelijke koopgrens afzonderlijk. |
 | Rendementseis | Het beslisprofiel levert q (10%) en de houdgrens (5%) nominaal per jaar vóór persoonlijke belasting en kosten, in de rekenvaluta. Modelkapitaalkosten zijn afzonderlijke aannames. |
-| Tegenwind | Onderbouw de vier scenario’s en hun gewichten vóór de berekening. De gewogen ontvangsten bepalen de persoonlijke prijsgrenzen. Het stresspad bepaalt mede de positiegrootte. |
+| Tegenwind | Onderbouw de vier scenario’s en hun gewichten voor de persoonlijke prijsgrenzen. Reken met de gewogen ontvangsten. Het stresspad bepaalt mede de positiegrootte. |
 | Tijdpaden | Gebruik volledige jaarreeksen. Ankerwaarden zijn toegestaan als de omzetting naar tussenjaren expliciet en reproduceerbaar is. Toets waar materieel vertraagd herstel. |
 | Kasstromen | Verbind operationele prestaties, capex, afschrijvingen, belasting, werkkapitaal, schuld, SBC, uitkeringen en aandelen. Geen dubbeltelling van cash, schuld of inkoop. |
 | Liquiditeit | Onderscheid financieringstekort, tekort tegenover de benodigde buffer en ontbrekende tussentijdse toets. Een ongedekte variant draagt geen bruikbare koopgrens; maatregelen worden eerst doorgerekend. |
@@ -94,7 +94,7 @@ De werkbladwaarden horen bij dit rekengeval.
 
 | Onderwerp | Keuze voor AIMM |
 |---|---|
-| Scenario's | De rollen zijn vast: negatief/adverse, bescheiden tegenvaller/mild, basis/base en positief/optimistic. Een naam bewijst niet dat de aannames werkelijk die ernst hebben. |
+| Scenario's | Voor de gewogen beoordeling zijn de rollen vast: negatief/adverse, bescheiden tegenvaller/mild, basis/base en positief/optimistic. Een naam bewijst niet dat de aannames werkelijk die ernst hebben. |
 | Koopcriteria | Gebruik de gewogen methode van A.10. Afzonderlijke scenario’s krijgen geen eigen rendementseis of harde verliesgrens. |
 | Modelbereik | De terminale hoofdroute veronderstelt positieve duurzame winst, groei vanaf nul en vaste aandelen na N met cash-equivalente beloning. Structurele afbouw, voortdurende terminale verwatering of complexe claims vereisen een andere expliciete modelvorm. |
 
@@ -122,7 +122,7 @@ Gebruik actuele aandelenstanden voor eigendomsclaims; historische gewogen aandel
 
 De eenvoudige jaarbrug gebruikt jaarultimo voor transacties en uitkeringen en openingssaldi voor rente. Leg een eventuele resterende deeljaarperiode expliciet vast. Bij materiële afwijkingen worden werkelijke tijdsfracties en betaalmomenten gebruikt. Een kwartaal maal vier is een actuele referentie, geen automatische jaarprognose. Jaarpaden zijn volledig opgeslagen; gebruik van ankerjaren vereist een exacte tussenjaarregel.
 
-Valideer vóór berekening: eindige getallen; positieve omzet, aandelen en transactieprijzen waar vereist; positieve gehele H en N met N ≥ H; vier unieke scenariorollen; exact N jaarwaarden na uitklappen. Omzetgroei blijft boven −100%; belastingtarief en payout liggen tussen 0 en 1. Cash, schuld, capex, D&A, SBC en buffer zijn bij invoer niet-negatief; werkkapitaal en verklaarde correcties mogen getekend zijn. Een negatieve gemodelleerde cashstand is een financieringsuitkomst, geen input die naar nul mag worden gecorrigeerd. Meer specifieke beperkingen volgen uit de gekozen modelvorm.
+Valideer vóór berekening: eindige getallen; positieve omzet, aandelen en transactieprijzen waar vereist; positieve gehele H en N met N ≥ H; bij de gewogen beoordeling vier unieke scenariorollen; exact N jaarwaarden na uitklappen. Omzetgroei blijft boven −100%; belastingtarief en payout liggen tussen 0 en 1. Cash, schuld, capex, D&A, SBC en buffer zijn bij invoer niet-negatief; werkkapitaal en verklaarde correcties mogen getekend zijn. Een negatieve gemodelleerde cashstand is een financieringsuitkomst, geen input die naar nul mag worden gecorrigeerd. Meer specifieke beperkingen volgen uit de gekozen modelvorm.
 
 ### A.3. Centrale aannames en scenario-opbouw
 
@@ -269,7 +269,7 @@ FCFE_norm[N+1]  = NI[N+1] × (1 − b_E)
 TV_equity[N]    = FCFE_norm[N+1] / (k_e − g)
 ```
 
-Cashrente blijft buiten NI_norm. k_e is in elk scenario de k_e van de analyse (Rf + bèta × ERP, A.8), geen aanname per scenario: het scenariorisico staat in kasstromen en gewichten, een hogere voet per scenario telt het dubbel (Koller e.a., *Valuation*, H. 35; Damodaran, *Strategic Risk Taking*, H. 6; rekenversie 24). Voor deze modelvorm zijn NI_norm positief, g ≥ 0, k_e > g en R_E > g vereist. Na N zijn aandelen vast en beloningen cash-equivalent. R_E is rendement op nieuw eigen vermogen, niet historisch gemiddeld ROE of operationele ROIIC. Onderbouw groei, risico, beloning, financiering en duur van competitief voordeel. Toets R_E = k_e in elke analyse als variant totdat de gevoeligheden van A.11 beschikbaar zijn.
+Cashrente blijft buiten NI_norm. Gebruik de [kapitaalkosten uit A.8](#kapitaalkosten) voor de eindfase. Voor deze modelvorm zijn NI_norm positief, g ≥ 0, k_e > g en R_E > g vereist. Na N zijn aandelen vast en beloningen cash-equivalent. R_E is rendement op nieuw eigen vermogen, niet historisch gemiddeld ROE of operationele ROIIC. Onderbouw groei, risico, beloning, financiering en duur van competitief voordeel. Toets R_E = k_e in elke analyse als variant totdat de gevoeligheden van A.11 beschikbaar zijn.
 
 De herinvesteringsfractie omvat de benodigde eigenvermogensfinanciering van operationele groei én extra operationele cash, gegeven het duurzame schuldbeleid. Tel bufferinvesteringen niet nogmaals buiten dat budget. De code berekent geen volledige financieringsprojectie na N: de terminale balans en schuldstructuur moeten inhoudelijk houdbaar zijn. Leg de brug van laatstejaars fysieke kasstroom naar genormaliseerde terminale FCFE vast; grote sprongen in marge, capex, SBC of schuldbeleid vragen uitleg of een langere N.
 
@@ -300,6 +300,35 @@ P/E_N    = (1 + g) × (1 − g/R_E) / (k_e − g)
 Hoger R_E kan bij gelijkblijvende NI, groei en risico meer FCFE verklaren, maar geeft geen extra hogere P/FCFE boven op die hogere cashflow. Bij een multiple op N+1 ontbreekt de factor (1+g). Een beursmultiple is marktafhankelijk; verklaar maatstaf, periode, cash en schuld. Geen willekeurig gemiddelde van waarderingsroutes.
 
 ### A.8. V0, verkoopwaarde op H en persoonlijke modelprijs
+
+#### Kapitaalkosten
+
+Onderbouw de disconteringsvoet al bij de omgekeerde berekening. Gebruik per
+peildatum een risicovrije rente Rf passend bij valuta en looptijd, een bij de
+markt passende risicopremie ERP en de gepubliceerde bèta zonder financieringshefboom van
+vergelijkbare bedrijven. Vermeld bron, datum en keuze van de vergelijkingsgroep.
+
+Bij eigen vermogen E en schuld B op marktwaardebasis, een verwaarloosbare
+schuldbèta en een benutbaar belastingvoordeel tegen tarief T geldt de
+[hefboomcorrectie van Damodaran](https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/beta.pdf#page=26).
+Gebruik dezelfde onderbouwde financieringsverhouding voor de
+[gewogen kapitaalkosten](https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes/dcfall.pdf#page=63).
+
+```text
+Bèta eigen vermogen   = sectorbèta zonder schuld × (1 + (1 − T) × B/E)
+Kosten eigen vermogen = k_e = Rf + bèta eigen vermogen × ERP
+Kosten schuld         = k_d = Rf + kredietopslag
+WACC                  = (E × k_e + B × k_d × (1 − T)) / (E + B)
+```
+
+Onderbouw de opslag met het actuele kredietrisico. Bij een schuldenvrije
+onderneming volstaat k_e. Licht afwijkende doelgewichten of een beperkt
+belastingvoordeel toe en pas de berekening daarop aan. Een andere toetsprijs
+verandert de financieringsaannames niet. Gebruik per jaar dezelfde economische
+voet voor alle scenario’s binnen dezelfde waarderingsroute. Verwerk risico dat
+al in de kasstromen en gewichten zit niet opnieuw als extra opslag.
+
+#### Waarde per aandeel
 
 V0 gebruikt economische discontering, de persoonlijke modelprijs gebruikt q. Bij jaarlijkse, mogelijk veranderende economische rente k[t] is de disconteringsfactor van a naar b: `DF(a,b) = product(1+k[j]), j=a+1..b`. WACC hoort bij FCFF en k_e bij FCFE. Bij een constante rente is dit `(1+k)^(b-a)`.
 
@@ -437,11 +466,18 @@ en uitvoerbaarheid. De gebruikersbeslissing wordt afzonderlijk vastgelegd.
 
 ### A.11. Omgekeerde toets en gevoeligheden
 
-Los in hetzelfde hoofdmodel één bepalende onbekende op, bijvoorbeeld groei of marge, zodat V0 gelijk is aan P0. Geef zoekinterval, vaste inputs, oplossing en terugrekening. Geen oplossing binnen het interval wordt als zodanig gerapporteerd. De uitkomst is een conditionele koersvereiste, geen uniek waarneembare marktverwachting.
+Gebruik één onderbouwd pad zonder scenariogewichten. Los in het model van A.8
+één onbekende op, bijvoorbeeld groei of marge, zodat V0 gelijk is aan P0.
+Toon zoekinterval, vaste aannames, oplossing en terugrekening. Laat investeringen
+en financiering meebewegen met de vereiste prestatie. Beoordeel de uitvoerbaarheid
+volgens A.6. Meld het als geen oplossing binnen het interval bestaat.
+
+De uitkomst geldt onder de gekozen aannames. Vergelijk haar eerst met de historie.
+Reken daarna de eigen scenario’s vooruit met hetzelfde model voor het prijsoordeel.
 
 Een variant vermeldt exact de gewijzigde velden, jaarwaarden, timing en eindfase; overige inputs blijven gelijk. Naast afzonderlijke gevoeligheden komt er een samenhangende, minder gunstige combinatie van de belangrijkste aannames. Waar materieel worden onderzocht: vertraagd herstel, langer hoge capex/verliezen, lagere uitgifteprijs, hogere kapitaalkosten met aangepaste eindwaarde, minder gunstige terminale groei/herinvestering, afwijkend cashbeleid en lagere realiseerbare verkoopwaarde.
 
-Elke operationele of beleidswijziging doorloopt opnieuw de volledige brug, liquiditeitstoets, eindwaarde, rendementen en koopgrens. Een gewijzigde groei krijgt passende investeringen; een zuivere kostenvariant mag opbrengsten gelijk houden als dat expliciet het experiment is.
+Herbereken bij elke operationele of beleidswijziging de volledige brug, liquiditeitstoets en eindwaarde. Herbereken bij de persoonlijke beoordeling ook rendementen en koopgrens. Een gewijzigde groei krijgt passende investeringen; een zuivere kostenvariant mag opbrengsten gelijk houden als dat expliciet het experiment is.
 
 ### A.12. Doorgerekende voorbeelden
 
