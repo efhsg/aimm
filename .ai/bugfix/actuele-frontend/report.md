@@ -35,3 +35,32 @@ te starten. Houd dit buiten de vijf financiële modules.
    registratie precies eenmaal afronden?
 3. Controleer dat ontgrendelen veilig blijft en dat bij dezelfde build
    de normale bediening zonder extra verzoeken of herladen werkt.
+
+## Reparatie
+
+De Next.js-rewrite stuurde elk verzoek door zonder te weten welke frontend
+het antwoord zou lezen. Ook de toegangscontrole deed eigen fetch-aanroepen.
+Alle schermen sturen nu op het bestaande verzoek dezelfde buildcode mee.
+Bij verschil stopt de Next.js-proxy het verzoek vóór de API. Het tabblad
+herlaadt de huidige URL en vraagt zo nodig opnieuw om bevestiging.
+
+Alleen bij de wissel bewaart het tabblad tijdelijk de open aandelendialoog
+met invoer, resultaten en keuze in sessionStorage. De sleutel en de
+verzoekinhoud worden niet overgenomen. Verdienkracht gebruikt na herladen
+de bestaande statusopvraag zonder verversopdracht. De financiële modules
+zijn ongewijzigd.
+
+Met Chromium, twee Next.js-productiebuilds en een lokale test-API wisselde
+ik bij Opnieuw ophalen en opnieuw tijdens de statuscontrole. Ahold bleef
+open en bereikte Gereed zonder lus. De test-API telde nul verversingen vóór
+bevestiging en één erna. Een aparte proef met open_verdienkracht en
+gesimuleerde opslag en taakuitvoering telde één taak bij dezelfde reeks.
+
+Twee tabbladen hielden hun eigen zoektekst. Amsterdam en de tweede notering
+bleven geselecteerd. Na bevestiging ontving de test-API één registratie.
+Bij terugkeer bleef de dialoog dicht. Bij een wissel tijdens ontgrendelen
+bleef het sleutelveld na herladen leeg en bereikte geen ontgrendelverzoek
+de test-API. Bij gelijke builds zag ik alleen de bestaande API-aanroepen.
+
+De automatische wissel werkt vanaf een tabblad dat de buildcode meestuurt.
+Al eerder geladen JavaScript heeft daarvoor eenmalig handmatig herladen nodig.

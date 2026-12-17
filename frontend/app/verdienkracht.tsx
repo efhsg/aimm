@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Melding } from "./melding";
+import { update } from "./versie";
 import { haal } from "./toegang";
 import styles from "./verdienkracht.module.css";
 
@@ -54,7 +55,9 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     async function open() {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-        const antwoord = await haal(`/api/v1/aandelen/${id}/verdienkracht?${query}`, { method: "POST", signal });
+        const antwoord = await haal(`/api/v1/aandelen/${id}/verdienkracht?${query}`,
+          { method: "POST", signal },
+          query.has("ververs") ? "verversen" : undefined);
         if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
         if (controller.signal.aborted) return;
@@ -88,6 +91,8 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     <p><Link href="/">← Mijn aandelen</Link></p>
     <h1>Verdienkracht</h1>
     <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}</p>
+    {!klik && update?.actie === "verversen" && update.url === location.href &&
+      <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     {fout && <Melding soort="fout" kop="Mislukt">{fout}</Melding>}
     <div className="card">
       <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
