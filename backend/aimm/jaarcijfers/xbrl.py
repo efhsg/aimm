@@ -166,11 +166,13 @@ def _eigen_vermogen(stand, posten, ifrs):
         totaal = "ifrs-full:Equity"
         aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
         activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
+        passiva = "ifrs-full:EquityAndLiabilities"
         minderheid = "ifrs-full:NoncontrollingInterests"
     else:
         totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
         aandeelhouders = "us-gaap:StockholdersEquity"
         activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
+        passiva = "us-gaap:LiabilitiesAndStockholdersEquity"
         minderheid = "us-gaap:MinorityInterest"
 
     # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
@@ -178,8 +180,7 @@ def _eigen_vermogen(stand, posten, ifrs):
         tags = [totaal]
     else:
         tags = [aandeelhouders, activa, verplichtingen]
-        if minderheid in posten:
-            tags.append(minderheid)
+        tags.extend(tag for tag in (passiva, minderheid) if tag in posten)
 
     bedragen = {}
     for tag in tags:
@@ -189,6 +190,8 @@ def _eigen_vermogen(stand, posten, ifrs):
         bedragen[tag] = next(iter(waarden))
 
     if totaal not in posten:
+        if passiva in bedragen and bedragen[passiva] != bedragen[activa]:
+            return
         if bedragen[aandeelhouders] != bedragen[activa] - bedragen[verplichtingen]:
             return
         if minderheid in bedragen and bedragen[minderheid] != 0:

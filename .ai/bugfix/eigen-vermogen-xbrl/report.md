@@ -63,3 +63,26 @@ voor 2023. Bij ontbrekende schuld en kas bleef de operationele marge
 beschikbaar en het kapitaalrendement open. De volledige publicaties van
 ABN AMRO en Ahold kon ik niet narekenen doordat web-fetch de JSON-bestanden
 afkapte.
+
+### Controle van het passivatotaal
+
+De vergelijking met activa min verplichtingen liet een afzonderlijk
+gerapporteerd passivatotaal buiten beschouwing. Bij activa 100, verplichtingen
+80, aandeelhoudersvermogen 20 en passiva 101 gaf de proef met een resultaat
+vóór belasting van 4 daardoor voor beide taxonomieën 20% rendement.
+
+De gedeelde normalisatie controleert nu bij het alternatief ook
+`us-gaap:LiabilitiesAndStockholdersEquity` of `ifrs-full:EquityAndLiabilities`
+als die post aanwezig is. Het bedrag moet eenduidig en gelijk aan de activa
+zijn en wordt dan als bronpost bewaard.
+
+In dezelfde proef bleven de betrokken stand en het rendement nu open bij
+101, bij twee verschillende totalen en bij een ongeldige waarde. Dit gold
+voor begin- en eindstand bij US GAAP en IFRS. Met passiva 100 of zonder
+afzonderlijk passivatotaal bleef het rendement 20%. Een rechtstreeks
+gerapporteerd groepstotaal behield voorrang.
+
+In de hierboven genoemde SEC-publicaties heb ik de passivatotalen met de
+activa vergeleken. Beide zijden waren op 31 december 2024 en 2025 gelijk
+voor BAC.US (3.261.299 en 3.411.738 miljoen USD) en JPM.US (4.002.814 en
+4.424.900 miljoen USD).
