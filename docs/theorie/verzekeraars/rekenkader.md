@@ -104,8 +104,45 @@ verslagvaluta. De percentages zijn voor deze proef berekend.
   omvat ook leven. De combined ratio van [92,9% voor het Nederlandse schadebedrijf](https://www.nn-group.com/site/binaries/content/assets/nn-group/annual-reports/2025/nn-group-annual-report-2025.pdf#page=35)
   heeft een smallere reikwijdte.
 
-**Conclusie.** De twee maten zijn in deze proef zonder bedrijfsspecifieke afleidingen
-berekenbaar. Toon de marge onder haar eigen naam. Een reconstructie van de combined
-ratio per onderneming is voor deze vragen overbodig. De proef omvat twee schadegroepen
-en één gemengde groep. Een zuivere levensverzekeraar en toepassing onder US GAAP
-zijn voor deze twee maten nog niet getoetst.
+## Vervolgproef leven en US GAAP
+
+Geconsolideerde jaarcijfers en vergelijkende standen uit de publicaties over 2025,
+in miljoenen EUR voor Mandatum en USD voor de Amerikaanse groepen.
+De percentages zijn berekend met de formules hierboven.
+
+| Groep | Jaar | Verzekeringsresultaat / opbrengsten | Marge | Winst vóór belasting | Eigen vermogen begin → eind | Groepsrendement |
+|---|---:|---:|---:|---:|---:|---:|
+| Mandatum | 2024 | 61,7 / 337,3 | 18,29% | 202,9 | 1.599,0 → 1.601,4 | 12,68% |
+| Mandatum | 2025 | 34,6 / 295,0 | 11,73% | 182,1 | 1.601,4 → 1.429,8 | 12,02% |
+| MetLife | 2024 | — | — | 5.622 | 30.253 → 27.703 | 19,40% |
+| MetLife | 2025 | — | — | 4.661 | 27.703 → 28.680 | 16,53% |
+| Allstate | 2024 | — | — | 5.761 | 17.630 → 21.367 | 29,55% |
+| Allstate | 2025 | — | — | 13.156 | 21.367 → 30.589 | 50,64% |
+
+Bij de Finse levensverzekeraar Mandatum omvat de groep ook vermogensbeheer.
+De vier standaardbegrippen staan in [ESEF](https://filings.xbrl.org/743700OAJK6L28Y2NN56/2025-12-31/ESEF/FI/0/743700OAJK6L28Y2NN56-2025-12-31-1-fi.json).
+De [geconsolideerde resultatenrekening](https://www.mandatum.fi/495255/globalassets/konserni/raportointi/vuosi-2025-raportit/mandatum-group_annual_report_2025.pdf#page=141)
+bevestigt de opbrengsten en het verzekeringsresultaat voor beide jaren.
+
+### Toepassing onder US GAAP
+
+In de SEC-cijfers van [MetLife](https://data.sec.gov/api/xbrl/companyfacts/CIK0001099219.json)
+en [Allstate](https://data.sec.gov/api/xbrl/companyfacts/CIK0000899051.json) ontbreken
+gelijkwaardige standaardposten voor de IFRS 17-marge (—). Premies en schades
+geven die betekenis niet. Laat de marge onder US GAAP open.
+
+Voor het groepsrendement gebruiken we de volgende `us-gaap`-posten.
+
+- `IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest`
+  is alleen bruikbaar als de voortgezette activiteiten het hele groepsresultaat dekken.
+  In de [resultatenrekening van MetLife](https://www.sec.gov/Archives/edgar/data/1099219/000109921926000013/R5.htm)
+  en de [10-K van Allstate](https://www.sec.gov/Archives/edgar/data/899051/000089905126000031/all-20251231.htm)
+  sluit de winst vóór belasting in beide jaren na belasting aan op de totale groepswinst.
+- `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest` omvat
+  ook de minderheidsbelangen, net als de teller. Alleen het eigen vermogen van
+  de moeder zou bij beide groepen een andere uitkomst geven.
+
+**Conclusie.** Toon het groepsrendement waar de groepscijfers aansluiten en de
+marge afzonderlijk waar IFRS 17 die onderbouwt. De daling van de marge bij
+Mandatum is in het groepsrendement nauwelijks zichtbaar. Een reconstructie
+van de combined ratio is voor deze vragen overbodig.
