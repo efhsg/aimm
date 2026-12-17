@@ -5,7 +5,7 @@
 ## Resultaat
 
 Hoeveel van elke 100 aan inkomsten kost de bedrijfsvoering van een Europese bank?
-In **Verdienkracht** ziet de belegger de [kostenratio](../../../docs/theorie/banken/rekenkader.md)
+In **Verdienkracht** ziet de belegger de [kostenratio](../../../../docs/theorie/banken/rekenkader.md)
 als beide benodigde totalen rechtstreeks uit standaardposten in ESEF/XBRL
 blijken en de inkomsten positief zijn.
 Per jaar kan hij de bedragen herleiden tot het vermelde verslag.
@@ -16,14 +16,14 @@ er waarom de ratio ontbreekt.
 
 **Eigenaarsbesluit.** Alleen ophalen en normaliseren wijzigen. De publieke
 interfaces, applicatie, opslag, analyse en rapportage blijven intact.
-Zo toetsen we de [vervangbaarheid van de modules](../../../CLAUDE.md#architectuur).
+Zo toetsen we de [vervangbaarheid van de modules](../../../../CLAUDE.md#architectuur).
 
-**Ophalen** gebruikt de [ESEF-koppeling](../../../backend/aimm/koppelingen/esef.py)
+**Ophalen** gebruikt de [ESEF-koppeling](../../../../backend/aimm/koppelingen/esef.py)
 voor de onderneming achter de notering. Een Europese bank heeft geen
 Amerikaanse SEC-identificatie nodig.
 
 **Normaliseren** selecteert uit de lokaal bewaarde publicaties de totalen
-volgens de [financiële definities](../../../docs/theorie/banken/doel-en-gegevens.md).
+volgens de [financiële definities](../../../../docs/theorie/banken/doel-en-gegevens.md).
 De opbouw van de geconsolideerde resultatenrekening bepaalt of een totaal
 past. Bewaar bij het ophalen zo nodig ook de onderbouwing uit het
 ESEF-rapportpakket. Blijkt de samenstelling van een totaal lokaal
@@ -42,7 +42,7 @@ ontbrekende post nooit aan uit een oudere publicatie.
 zijn of een noodzakelijk verslag onleesbaar of onbereikbaar is.
 Verslagen die alleen jaren buiten de reeks bestrijken, blokkeren de verversing niet.
 Een ontbrekende post in een geldig verslag is op zichzelf geen ophaalfout.
-Behoud de [reekskeuze van 03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert).
+Behoud de [reekskeuze van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md#wat-verandert).
 Alleen ratio’s en bruikbare bedragen binnen de getoonde periode van elke
 reeks tellen mee. Een verversing zonder enig bruikbaar bedrag mislukt.
 

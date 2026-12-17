@@ -20,10 +20,10 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
 
 
 def haal_aanvulling(bron: str, identificatie: int | str) -> dict[str, Bronbestand]:
-    if bron == "ESEF":
-        return esef.levering(str(identificatie))
+    if bron in ("ESEF", "ESEF-feiten"):
+        return esef.levering(str(identificatie), pakketten=bron == "ESEF")
     if bron == "GLEIF":
-        antwoord = esef.onderneming(str(identificatie))
+        return esef.identificatie(str(identificatie))
     elif bron == "SEC":
         antwoord = Sec(os.getenv("SEC_CONTACT", "")).cijfers(int(identificatie))
     else:

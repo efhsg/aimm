@@ -186,7 +186,7 @@ In de [huidige ondernemingscode](../../backend/aimm/jaarcijfers/ondernemingen.py
 
 ## 6. Aanbevolen eerstvolgende proef
 
-**Gebruik de al geplande [03b](../../.ai/features/03b-europese-banken-esef/spec.md) en [03c](../../.ai/features/03c-afgeleide-bankcijfers/spec.md) als praktische toets.** Houd in 03b ING open zolang een bruikbaar rechtstreeks kostentotaal ontbreekt. Laat 03c pas 54,63% geven wanneer het opgeslagen ESEF-materiaal de aftrek bewijst. Controleer bij Santander de optelling en bij Nordea en ABN AMRO dat de directe route intact blijft. Dit past binnen de afgesproken grenzen van ophalen en normaliseren.
+**Gebruik de al geplande [03b](../../.ai/features/.archive/03b-europese-banken-esef/spec.md) en [03c](../../.ai/features/03c-afgeleide-bankcijfers/spec.md) als praktische toets.** Houd in 03b ING open zolang een bruikbaar rechtstreeks kostentotaal ontbreekt. Laat 03c pas 54,63% geven wanneer het opgeslagen ESEF-materiaal de aftrek bewijst. Controleer bij Santander de optelling en bij Nordea en ABN AMRO dat de directe route intact blijft. Dit past binnen de afgesproken grenzen van ophalen en normaliseren.
 
 Voor stap 4 zou ik vóór de bouw het criterium voor volledige schuld vastleggen en de drie gevallen Apple, Shell en Ahold opnieuw langs die definitie leggen. Neem daarna enkele andere ondernemingen die niet voor het opstellen van de regel zijn gebruikt. Kies in elk geval een Amerikaanse en Europese onderneming met veel leases en een met weinig leases. Gebruik de gepubliceerde balans en toelichting als referentie.
 

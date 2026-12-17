@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 
-def procent(waarde):
+def procent(waarde, _valuta):
     return f"{Decimal(waarde):.2f}%".replace(".", ",")
 
 
@@ -15,7 +15,8 @@ def _vertekent(start, was, nu):
 
 
 def _uitleg(vorige, huidige, bereken, maten):
-    if vorige["valuta"] != huidige["valuta"]:
+    valuta = huidige["valuta"]
+    if vorige["valuta"] != valuta:
         return (f'{vorige["jaar"]} is gerapporteerd in {vorige["valuta"]} en {huidige["jaar"]} in {huidige["valuta"]}. '
                 "De jaren zijn daardoor niet goed vergelijkbaar.")
     if vorige["referentie"] == huidige["referentie"]:
@@ -31,8 +32,8 @@ def _uitleg(vorige, huidige, bereken, maten):
             onbekend.append(naam)
         elif _vertekent(vorige[veld], was, nu):
             zinnen.append(f'De verandering in de {naam} komt vooral door een herziening van {huidige["jaar"]} '
-                          f"(was {toon(was)}, nu {toon(nu)}). "
-                          f"Vóór de herziening ging deze van {toon(vorige[veld])} naar {toon(was)}.")
+                          f"(was {toon(was, valuta)}, nu {toon(nu, valuta)}). "
+                          f"Vóór de herziening ging deze van {toon(vorige[veld], valuta)} naar {toon(was, valuta)}.")
     if onbekend:
         zinnen.append(f'Het jaarverslag met de cijfers over {vorige["jaar"]} geeft geen bruikbare {" en ".join(onbekend)} '
                       f'over {huidige["jaar"]}. AIMM kan daardoor niet nagaan of beide jaren vergelijkbaar zijn.')

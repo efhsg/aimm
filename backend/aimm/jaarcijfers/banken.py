@@ -1,12 +1,14 @@
-"""Geconsolideerde jaarbedragen uit SEC Companyfacts."""
+"""Geconsolideerde jaarbedragen uit ESEF en SEC Companyfacts."""
 
+import json
 import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
 from .identificatie import sec_bron
-from .publicaties import jaarreeks
+from .publicaties import uit_publicaties
+from .xbrl import esef, jaarreeks
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
@@ -83,13 +85,127 @@ def _jaren(feiten, peildatum):
                         waarde = regel.get("val")
                         posten[_POSTEN[tag]].add(waarde if type(waarde) in (int, Decimal) else None)
 
-    return jaarreeks(publicaties, max, _rij)
+    return uit_publicaties(publicaties, max, _rij)
 
 
-def normaliseer(verwacht_cik, bestanden):
+_INKOMSTEN = {"ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"}
+_KOSTEN = "ifrs-full:OperatingExpense"
+_NETTORENTE = "ifrs-full:InterestRevenueExpense"
+_VOOR_BELASTING = "ifrs-full:ProfitLossBeforeTax"
+_RESULTAATPOSTEN = _INKOMSTEN | {_KOSTEN, _NETTORENTE, _VOOR_BELASTING, "ifrs-full:ProfitLoss"}
+
+
+def _onderdelen(staat, totaal, pad=()):
+    if totaal in pad:
+        raise ValueError("Cirkel in de ESEF-rekenrelaties.")
+    for deel, gewicht in staat.get(totaal, {}).items():
+        yield deel, gewicht
+        for post, factor in _onderdelen(staat, deel, (*pad, totaal)):
+            yield post, gewicht * factor
+
+
+def _volledige_baten(staat, totaal, inkomsten, krediet):
+    # Volg de baten naar het resultaat vóór belasting. Een afzonderlijke
+    # batenpost naast het totaal maakt dat totaal onvolledig.
+    if totaal == inkomsten:
+        return True
+    takken = staat.get(totaal, {})
+    for tak, gewicht in takken.items():
+        if gewicht != 1 or not _volledige_baten(staat, tak, inkomsten, krediet):
+            continue
+        # Na een resultaat vóór kredietlasten kunnen nog eigen posten
+        # bij de kredietlast staan. Dat is geen uitsplitsing van de baten.
+        daarnaast = {post for post, w in takken.items() if w > 0 and post != tak}
+        if not daarnaast:
+            return True
+        if not krediet.intersection(takken) or _KOSTEN not in dict(_onderdelen(staat, tak)):
+            return False
+        return all(not post.startswith("ifrs-full:") and post not in staat
+                   and not re.search("Income|Revenue|Trading|Fee|Commission", post, re.I)
+                   for post in daarnaast)
+    return False
+
+
+def _passend(staat):
+    # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
+    resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
+    krediet = {t for t in resultaat if re.search("IFRS9|CreditLoss|LoanLoss|LoanImpairment", t, re.I)}
+    for tag in _INKOMSTEN & resultaat.keys():
+        delen = dict(_onderdelen(staat, tag))
+        if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
+                and len(staat[tag]) > 1 and not krediet.intersection(delen)
+                and _volledige_baten(staat, _VOOR_BELASTING, tag, krediet)):
+            yield tag
+    kosten = dict(_onderdelen(staat, _KOSTEN))
+    # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
+    apart = any(resultaat[t] == -1 for t in krediet)
+    if (resultaat.get(_KOSTEN) == -1 and kosten.get("ifrs-full:EmployeeBenefitsExpense") == 1
+            and any("Depreciation" in t and w == 1 for t, w in kosten.items())
+            and (apart or all(t.startswith("ifrs-full:") for t in kosten))
+            and not krediet.intersection(kosten)
+            and not any(re.search("Interest|FinanceCost|FinancingCost|BorrowingCost|IncomeTax", t, re.I)
+                        for t in kosten)):
+        yield _KOSTEN
+
+
+def _esef_jaar(jaar, publicatie, opties, staten):
+    rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
+               schaal=1, bronposten={}, inkomsten=None, kosten=None)
+    kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN})]
+    if len(kandidaten) > 1:
+        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
+    if not kandidaten:
+        return rij
+    sleutel, = kandidaten
+    start, einde, valuta = sleutel
+    rij.update(start=start, datum=einde, valuta=valuta)
+    posten = opties[sleutel]
+    # Tegenstrijdige rekenstaten mogen elkaar niet aanvullen.
+    bewijzen = [set(_passend(staat)) for staat in staten if _VOOR_BELASTING in staat]
+    passend = set.intersection(*bewijzen) if bewijzen else set()
+    for naam, tags in (("inkomsten", _INKOMSTEN), ("kosten", {_KOSTEN})):
+        keuzes = passend & tags & posten.keys()
+        if len(keuzes) == 1:
+            tag, = keuzes
+            waarden = posten[tag]
+            if len(waarden) == 1 and None not in waarden:
+                rij[naam] = str(next(iter(waarden)))
+                rij["bronposten"][naam] = [tag]
+    ontbreekt = [label for veld, label in (("inkomsten", "inkomsten"), ("kosten", "bedrijfskosten"))
+                 if rij[veld] is None]
+    if ontbreekt:
+        rij["reden"] = "Geen eenduidig onderbouwd ESEF-totaal voor " + " en ".join(ontbreekt)
+    return rij
+
+
+def _esef_reeks(lei, bestanden):
+    tijd = max(b.opgehaald_op for b in bestanden.values())
+    staten = {}
+
+    def maak_jaar(jaar, publicatie, opties):
+        return _esef_jaar(jaar, publicatie, opties, staten[publicatie])
+
+    try:
+        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar)
+    except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
+        raise ValueError("Ongeldige ESEF-levering.") from fout
+    reden = None
+    if not any(r["bronposten"] for r in jaren):
+        jaren = []
+        reden = "Geen bruikbare XBRL-jaarbedragen voor de kostenratio in de laatste vijf boekjaren."
+    return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
+                opgehaald_op=tijd.isoformat(), reden=reden)
+
+
+def normaliseer(kenmerken, bestanden):
+    if kenmerken.lei and "ESEF-register" in bestanden:
+        return _esef_reeks(kenmerken.lei, bestanden)
+    verwacht_cik = kenmerken.cik
     sec = bestanden.get("SEC")
     reeks = {"model": "bank", "bron": "SEC" if sec else "EODHD",
              "opgehaald_op": (sec or bestanden["EODHD"]).opgehaald_op.isoformat(), "jaren": []}
+    if not verwacht_cik and "GLEIF" in bestanden:
+        return {**reeks, "reden": "Geen kostenratio. Er zijn geen eenduidige XBRL-jaarcijfers voor deze bank."}
     if not verwacht_cik:
         return {**reeks, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD."}
     if not sec:

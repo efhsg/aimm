@@ -24,6 +24,7 @@ type Jaar = {
   publicatie?: string;
   referentie?: string;
   bronposten?: { omzet?: string[]; resultaat?: string[] };
+  waarschuwing?: string;
   breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
@@ -239,8 +240,10 @@ function Bankrapport({ reeks: recent, analyse }: Uitkomst & { reeks: Jaar[] }) {
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
 function Breuken({ reeks }: { reeks: Jaar[] }) {
-  return reeks.slice(1).map(({ breuk }) => breuk && <p key={breuk.tot} className={styles.breukuitleg}>
-    <strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</p>);
+  return reeks.slice(1).map(({ jaar, breuk, waarschuwing }) => {
+    const uitleg = breuk ? <><strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</> : waarschuwing;
+    return uitleg && <p key={jaar} className={styles.breukuitleg}>{uitleg}</p>;
+  });
 }
 
 type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];

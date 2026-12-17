@@ -1,7 +1,7 @@
 """De jaarreeks uit meerdere publicaties van dezelfde onderneming."""
 
 
-def jaarreeks(per_jaar, kies, lees):
+def uit_publicaties(per_jaar, kies, lees):
     """Neem per boekjaar de gekozen publicatie.
 
     Wisselt de publicatie, bewaar dan ook wat de vorige over hetzelfde boekjaar meldt.
