@@ -47,3 +47,42 @@ formuliervelden en zoekresultaten, zonder toegangssleutel. Na herstel
 volgde pas bij bevestiging één registratieverzoek en bij annuleren geen.
 Na beide handelingen bleef het formulier bij herladen dicht. Opslag in
 de database is in deze proef niet getest.
+
+<!-- promptmanager-loop-run-trace run=612 -->
+### Runspoor AIMM #17
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #17 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #17
+- Keten: `Bugfix`
+- Branch: `delivery/run-612-invoer-bij-herladen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `84cab0aa4173`, spec `914af98db20b`
+
+#### Release
+
+- Releasecommit: `69042c55b2d5`
+- Mergecommit: `1391fff2931a`
+- Gedeployde commit: `1391fff2931a`
+- Back-upverwijzing: `artifacts/backup-20261217T123457Z.dump`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `84cab0aa4173`, spec `914af98db20b`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `84cab0aa4173`, spec `914af98db20b`, bevindingen: 1
+  - middel: Door het concept bij overname ook uit het geheugen te verwijderen, verdwijnt de herstelde invoer wanneer bijvoorbeeld het ophalen van de beurzen een 401 geeft en Toegang de dialoog tijdelijk ontkoppelt, terwijl vóór deze wijziging de oorspronkelijke selectie na ontgrendeling terugkwam en de belegge…
+  - Tegelijk met de controles (item #10351): controles green in 17 s, review in 21 s
+
+#### Acceptatieproeven
+
+- Versie `69042c55b2d5`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-17 13:34:52: release geaccepteerd
