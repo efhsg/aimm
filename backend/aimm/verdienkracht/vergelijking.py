@@ -15,19 +15,29 @@ def _vertekent(start, was, nu):
 
 
 def _uitleg(vorige, huidige, bereken, maten):
-    valuta = huidige["valuta"]
-    if vorige["valuta"] != valuta:
-        return (f'{vorige["jaar"]} is gerapporteerd in {vorige["valuta"]} en {huidige["jaar"]} in {huidige["valuta"]}. '
-                "De jaren zijn daardoor niet goed vergelijkbaar.")
-    if vorige["referentie"] == huidige["referentie"]:
-        return None
     opgave = huidige.get("eerdere_opgave") or {}
-    zelfde_periode = all(opgave.get(k) == huidige[k] for k in ("start", "datum", "valuta"))
-    eerder = bereken(opgave) if zelfde_periode else {}
+    eerder = None
     zinnen = []
     onbekend = []
     for veld, naam, toon in maten:
-        was, nu = eerder.get(veld), huidige[veld]
+        def periode(rij):
+            return rij.get("afwijkende_perioden", {}).get(veld, rij)
+
+        valuta = periode(huidige)["valuta"]
+        munt = periode(vorige)["valuta"]
+        if munt != valuta:
+            zin = (f'{vorige["jaar"]} is gerapporteerd in {munt} en {huidige["jaar"]} in {valuta}. '
+                   "De jaren zijn daardoor niet goed vergelijkbaar.")
+            if zin not in zinnen:
+                zinnen.append(zin)
+            continue
+        if vorige["referentie"] == huidige["referentie"]:
+            continue
+        was, nu = None, huidige[veld]
+        if all(periode(opgave).get(k) == periode(huidige)[k] for k in ("start", "datum", "valuta")):
+            if eerder is None:
+                eerder = bereken(opgave)
+            was = eerder.get(veld)
         if was is None:
             onbekend.append(naam)
         elif _vertekent(vorige[veld], was, nu):

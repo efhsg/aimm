@@ -8,8 +8,8 @@ from .rendement import met_maten, rendement, vermogen
 def _marge(rij, amerikaans):
     if amerikaans:
         return {"reden": "US GAAP biedt geen vergelijkbare IFRS 17-grondslag voor verzekeringsdiensten."}
-    if rij.get("reden"):
-        return {"reden": rij["reden"]}
+    if reden := rij.get("marge_reden") or rij.get("reden"):
+        return {"reden": reden}
     if rij.get("verzekeringsopbrengsten") is None:
         return {"reden": "Verzekeringsopbrengsten ontbreken of zijn tegenstrijdig"}
     opbrengsten = Decimal(rij["verzekeringsopbrengsten"])
@@ -35,7 +35,7 @@ def analyseer(reeks):
 
     def bereken(rij, eerder):
         winst = rij.get("voor_belasting")
-        fout = rij.get("reden")
+        fout = rij.get("rendement_reden") or rij.get("reden")
         if winst is None:
             fout = fout or "Winst vóór belasting ontbreekt of is tegenstrijdig"
         elif amerikaans:

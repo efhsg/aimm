@@ -253,7 +253,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist):
                 if not all(bevestigd(rij, pub, opgave(jaar, p), p) for p in controles):
                     break
                 nieuwste = opgave(jaar, verslagen[0])
-                if (rij["bronposten"].keys() == nieuwste["bronposten"].keys()
+                if (rij.get("afwijkende_perioden") == nieuwste.get("afwijkende_perioden")
+                        and rij["bronposten"].keys() == nieuwste["bronposten"].keys()
                         and all(Decimal(rij[k]) == Decimal(nieuwste[k]) for k in rij["bronposten"])):
                     return pub
                 # Andere baten of kosten zijn herzien. Behoud de nieuwe cijfers
