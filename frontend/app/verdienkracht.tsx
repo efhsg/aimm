@@ -224,7 +224,7 @@ function Teller({ begin }: { begin: number }) {
   return <div className="muted">Al bezig: <strong>{Math.floor(seconden / 60)}:{String(seconden % 60).padStart(2, "0")}</strong></div>;
 }
 
-/** Alle uitkomsten per maat en jaar, zoals de tabel ze toont. */
+/** Alle uitkomsten per maat en jaar, plus de omzet die een eigen grafiek heeft. */
 function uitkomsten(analyse: Uitkomst["analyse"]) {
   const maten = new Map([[analyse.maat, new Map(analyse.jaren.map(r => [r.jaar, procent(r, analyse.eenheid, 2)]))]]);
   for (const [veld, naam, eenheid] of analyse.kapitaal?.maten ?? []) {
@@ -232,6 +232,10 @@ function uitkomsten(analyse: Uitkomst["analyse"]) {
       const waarde = r.kapitaal?.[veld].waarde;
       return [r.jaar, waarde == null ? undefined : percentage(Number(waarde), 2) + eenheid];
     })));
+  }
+  if (analyse.model !== "bank") {
+    maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
+      [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.valuta ?? ""}`.trim()])));
   }
   return maten;
 }
@@ -246,7 +250,8 @@ function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"]) {
     const regels = [...new Set([...van?.keys() ?? [], ...naar?.keys() ?? []])].sort((a, b) => b - a)
       .filter(jaar => van?.get(jaar) !== naar?.get(jaar))
       .map(jaar => ({
-        jaar, weg: naar?.get(jaar) == null, van: van?.get(jaar) ?? "ontbrak",
+        // Een jaar dat uit het overzicht schuift, is geen verloren uitkomst.
+        jaar, weg: naar?.get(jaar) == null && (!naar || naar.has(jaar)), van: van?.get(jaar) ?? "ontbrak",
         naar: naar?.get(jaar) ?? (naar?.has(jaar) ? "ontbreekt nu" : "niet meer in het overzicht"),
       }))
       .sort((a, b) => Number(b.weg) - Number(a.weg));
