@@ -11,7 +11,8 @@ from . import banken, ondernemingen
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
     try:
-        kenmerken = identificatie(json.loads(bestanden["EODHD"].inhoud), isin, code)
+        eodhd = json.loads(bestanden["EODHD"].inhoud)
+        kenmerken = identificatie(eodhd, isin, code)
     except (KeyError, ValueError):
         return Identificatie("", None, "Ongeldige bronidentificatie voor dit aandeel.")
     if "SEC" in bestanden and not kenmerken.fout:
@@ -25,16 +26,31 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
             if records:
                 record, = records
                 lei = record["id"]
-                if not re.fullmatch("[A-Z0-9]{20}", lei) or record["attributes"]["lei"] != lei:
+                if record["attributes"]["lei"] != lei:
                     raise ValueError
-                return replace(kenmerken, lei=lei)
-        except (KeyError, TypeError, ValueError):
-            return Identificatie(kenmerken.groep, None, "Geen eenduidige LEI bij GLEIF.")
+            elif "FIRDS" in bestanden:
+                algemeen = eodhd["General"]
+                isin = isin or algemeen.get("ISIN") or algemeen.get("Isin")
+                resultaat = json.loads(bestanden["FIRDS"].inhoud)["response"]
+                regels = resultaat["docs"]
+                if resultaat["numFound"] != len(regels) or any(r["isin"] != isin for r in regels):
+                    raise ValueError
+                nummers = {r["lei"] for r in regels if r.get("lei")}
+                if not nummers:
+                    return kenmerken
+                lei, = nummers
+            else:
+                return kenmerken
+            if not re.fullmatch("[A-Z0-9]{20}", lei):
+                raise ValueError
+            return replace(kenmerken, lei=lei)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return Identificatie(kenmerken.groep, None, "Geen eenduidige LEI bij dit ISIN.")
     return kenmerken
 
 
 def identificatiebronnen(kenmerken, isin):
-    if (not kenmerken.fout and kenmerken.groep and kenmerken.groep not in ("Banks", "Insurance")
+    if (not kenmerken.fout and kenmerken.groep and kenmerken.groep != "Insurance"
             and not isin.startswith("US")):
         return {"GLEIF": isin}
     return {}
@@ -43,8 +59,8 @@ def identificatiebronnen(kenmerken, isin):
 def aanvullende_bronnen(kenmerken):
     if kenmerken.fout or not kenmerken.groep or kenmerken.groep == "Insurance":
         return {}
-    if kenmerken.lei and not kenmerken.bank:
-        return {"ESEF": kenmerken.lei}
+    if kenmerken.lei:
+        return {"ESEF" if kenmerken.bank else "ESEF-feiten": kenmerken.lei}
     if kenmerken.cik:
         return {"SEC": kenmerken.cik}
     return {}
@@ -57,7 +73,7 @@ def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None)
                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                 "reden": kenmerken.fout or "De noteringen vermelden verschillende ondernemingen. De jaarcijfers zijn onzeker."}
     if kenmerken.bank:
-        return banken.normaliseer(kenmerken.cik, bestanden)
+        return banken.normaliseer(kenmerken, bestanden)
     return ondernemingen.normaliseer(kenmerken, bestanden)
 
 
