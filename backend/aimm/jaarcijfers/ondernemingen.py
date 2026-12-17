@@ -86,8 +86,10 @@ def _omzet(posten):
     tags = [t for t in _OMZET if t in posten]
     omzet = _bedrag(posten, tags)
     netto = [t for t in posten if re.search(r"(revenue|sales).*(less|excluding|netof)excise", t, re.I)]
+    accijnzen = [t for t in posten if t not in netto and "excise" in t.split(":")[-1].lower()]
     if netto:
-        belasting = _bedrag(posten, [_BELASTING])
+        # Een specifieke accijnspost gaat voor een algemene belastinglast.
+        belasting = _bedrag(posten, accijnzen or [_BELASTING])
         # Alleen een expliciet gerapporteerd subtotaal dat exact aansluit.
         waarde = _bedrag(posten, netto)
         if (omzet is not None and belasting is not None and belasting > 0 and waarde is not None
@@ -100,7 +102,6 @@ def _omzet(posten):
         return None, [], "Geconsolideerde netto-omzet ontbreekt of is tegenstrijdig"
 
     # Een sluitende brutowinst bewijst niet dat de omzet netto is.
-    accijnzen = [t for t in posten if "excise" in t.split(":")[-1].lower()]
     belasting = _bedrag(posten, accijnzen)
     inclusief = _bedrag(posten, [_INCLUSIEF])
     bevestigd = belasting and belasting > 0 and inclusief == omzet + belasting
