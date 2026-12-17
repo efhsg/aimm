@@ -40,3 +40,28 @@ Dit runspoor vat het opgeslagen bewijs van AIMM #25 in PromptManager samen. Het 
 ### Eigenaarsbesluiten
 
 - 2026-12-17 17:07:29: release geaccepteerd, archiveren gekozen
+
+## Aanvullende ROCE-proef op 17 december 2026
+
+Lokale versie `3775e47`, buiten Loop #25. De proef gebruikte EODHD-bedrijfsgroepen,
+opgeslagen SEC Companyfacts en ESEF-jaarverslagen, aangevuld met ontbrekende registerbestanden.
+Per berekenbaar jaar is het resultaat nagerekend uit de twee XBRL-balansen en het bedrijfsresultaat.
+
+| Onderneming | Boekjaren met ROCE | Laatste ROCE |
+|---|---|---:|
+| Apple | 2022–2026 | 73,82% |
+| Microsoft | 2022–2026 | 29,09% |
+| Caterpillar | 2021–2025 | 18,98% |
+| Coca-Cola | 2021–2025 | 17,33% |
+| ASML | 2021, 2022, 2025 | 37,87% |
+| Unilever | 2021, 2022, 2025 | 17,49% |
+| Shell | Geen rechtstreeks herkend bedrijfsresultaat | — |
+| Siemens | Geen publicaties in het geraadpleegde ESEF-register voor de gebruikte LEI | — |
+
+26 van 40 boekjaren zijn berekenbaar. Bij ASML veranderde de omzetpost en bij Unilever
+zijn vergelijkingscijfers herzien. Voor 2023 en 2024 bevestigt de nieuwe opgave daardoor
+de eerdere volledige opgave onvoldoende. De nieuwste cijfers blijven staan.
+
+De browserproef toonde de herberekende Apple-uitkomst met bronposten. De geïsoleerde
+databaseproef bevestigde de reekskeuze zonder omzet en het vervallen van een eerdere ROCE
+na herclassificatie. Het rekenvoorbeeld van ABN AMRO gaf 15,14% en bleef zonder opening leeg.

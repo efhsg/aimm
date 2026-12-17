@@ -10,6 +10,7 @@ naar de berekening, de benodigde gegevens en betrouwbare bronnen.
 |---|---|---|
 | Reguliere ondernemingen | [Rekenkader](docs/theorie/ondernemingen/rekenkader.md) | [Doel en gegevens](docs/theorie/ondernemingen/doel-en-gegevens.md) |
 | Banken | [Verdienkracht](docs/theorie/banken/rekenkader.md) | [Doel en gegevens](docs/theorie/banken/doel-en-gegevens.md) |
+| Schadeverzekeraars (onderzoek) | [Verdienkracht en bronproef](docs/theorie/verzekeraars/rekenkader.md) | Nog geen rekenmodel in AIMM |
 
 Lever per stap één zichtbaar resultaat dat de belegger kan gebruiken en controleren.
 Gebruik de [huisstijl](frontend/app/globals.css). Maak periode, eenheid en status ook zonder kleur duidelijk.
