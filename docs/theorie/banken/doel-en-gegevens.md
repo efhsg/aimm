@@ -14,6 +14,14 @@ periode, valuta, schaal en bron herkenbaar. Vergelijk bedragen op dezelfde grond
 | Kredietlast | Last voor verwachte kredietverliezen over het jaar. Een vrijval is negatief. Het saldo van de voorziening op de balans is een ander gegeven. | Verdeling |
 | Resultaat vóór belasting | Gerapporteerd resultaat vóór winstbelasting | Verdeling |
 
-Het jaarverslag is de referentie voor de betekenis van de posten. Of EODHD deze
-voor Europese en Amerikaanse banken vergelijkbaar levert, is nog niet vastgesteld.
+## Bronnen
+
+Gebruik EODHD alleen om het aandeel te identificeren en de onderneming als bank te herkennen.
+
+Neem de jaarcijfers voor Europese banken eerst uit ESEF en voor Amerikaanse banken
+uit SEC XBRL. Ontbreekt een post of is de betekenis onduidelijk, raadpleeg dan de
+tabellen in het officiële jaarverslag van de bank. Het jaarverslag bepaalt de
+betekenis van de posten.
+
+Blijft een bedrag onzeker, laat het dan als ontbrekend staan.
 Zie het [rekenkader](rekenkader.md) voor de gevolgen van ontbrekende gegevens.
