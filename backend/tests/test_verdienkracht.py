@@ -119,3 +119,17 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     feiten["LiabilitiesCurrent"].pop(0)
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert Decimal(rij["marge"]) == 8 and "reden" in rij["kapitaal"]["rendement"]
+
+    # Een omzetherziening vervangt de omzet, zonder de bevestigde balans te verliezen.
+    feiten["LiabilitiesCurrent"].insert(0, {**opening, "val": 50})
+    for regels in feiten.values():
+        regels.append({**regels[-1], "accn": "later", "filed": "2026-02-20"})
+    feiten["Revenues"][-1]["val"] = 160
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["omzet"] == "160" and rij["referentie"] == "later"
+    assert rij["begin"]["referentie"] == "jaar" and rij["eind"]["referentie"] == "later"
+    assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+    for post in ("Assets", "OperatingIncomeLoss"):
+        feiten[post][-1]["val"] += 1
+        assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
+        feiten[post][-1]["val"] -= 1

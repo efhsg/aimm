@@ -178,16 +178,14 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist):
             rij["eind"], _ = lees(pub, rij["datum"], rij["valuta"])
         return rij
 
+    def zelfde_resultaat(oud, nieuw):
+        return (oud.get(resultaat) is not None and nieuw.get(resultaat) is not None
+                and all(oud[k] == nieuw[k] for k in ("start", "datum", "valuta"))
+                and Decimal(oud[resultaat]) == Decimal(nieuw[resultaat]))
+
     def bevestigd(oud, bron, nieuw, pub):
-        # Alleen een vergelijking over hetzelfde boekjaar kan deze opgave vervangen.
-        # Een aangepaste opening van het volgende jaar is geen herziene slotbalans.
-        if any(oud[k] != nieuw[k] for k in ("start", "datum", "valuta")):
+        if not zelfde_resultaat(oud, nieuw):
             return False
-        if oud["bronposten"].keys() != nieuw["bronposten"].keys():
-            return False
-        for veld in oud["bronposten"]:
-            if Decimal(oud[veld]) != Decimal(nieuw[veld]):
-                return False
         for kant in ("begin", "eind"):
             stand = oud[kant]
             if any(Decimal(stand[k]) != Decimal(nieuw[kant][k]) for k in vereist & nieuw[kant].keys()):
@@ -210,8 +208,16 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist):
                 controles = verslagen[:index]
                 if not pub.gepubliceerd:
                     controles.extend(p for p in verslagen[index + 1:] if p.verslagperiode == pub.verslagperiode)
-                if all(bevestigd(rij, pub, opgave(jaar, p), p) for p in controles):
+                if not all(bevestigd(rij, pub, opgave(jaar, p), p) for p in controles):
+                    break
+                nieuwste = opgave(jaar, verslagen[0])
+                if (rij["bronposten"].keys() == nieuwste["bronposten"].keys()
+                        and all(Decimal(rij[k]) == Decimal(nieuwste[k]) for k in rij["bronposten"])):
                     return pub
+                # Andere baten of kosten zijn herzien. Behoud de nieuwe cijfers
+                # en neem bij een bevestigde eindstand de volledige opening over.
+                if vereist <= nieuwste["eind"].keys() and not nieuwste["begin"]["bronposten"]:
+                    nieuwste["begin"] = rij["begin"]
                 break
         return verslagen[0]
 
@@ -219,20 +225,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist):
     jaren = uit_publicaties(per_jaar, keuzes, opgave)
 
     def vergelijkbaar(vorige, vorige_pub, rij, eerder):
-        if vorige["valuta"] != rij["valuta"] or any(
-                eerder.get(k) != rij[k] for k in ("start", "datum", "valuta")):
-            return False
-        # Beide publicaties moeten hetzelfde groepsresultaat en dezelfde
-        # volledige sluitbalans van het overlappende boekjaar onderbouwen.
-        if rij.get(resultaat) is None or eerder.get(resultaat) is None:
-            return False
-        if Decimal(rij[resultaat]) != Decimal(eerder[resultaat]):
-            return False
-        opties = per_jaar[rij["jaar"]]
-        sleutel = rij["start"], rij["datum"], rij["valuta"]
-        toen = opties[vorige_pub][sleutel]
-        nu = opties[keuzes[rij["jaar"]]][sleutel]
-        if any(toen[k] != nu[k] or None in toen[k] for k in toen.keys() & nu.keys()):
+        if vorige["valuta"] != rij["valuta"] or not zelfde_resultaat(eerder, rij):
             return False
         oud = vorige["eind"]
         if not vereist <= oud.keys() & eerder["eind"].keys() & rij["eind"].keys():
