@@ -42,13 +42,13 @@ wisselkoers van de koersdatum erbij.
 | 4 | Belasting | Winstbelasting over het resultaat onder 3, inclusief latente belasting | Geen waargenomen effectieve belastingdruk |
 | 5 | Nettowinst | Toerekenbaar aan gewone aandeelhouders na preferente aanspraken | Kaskwaliteit op basis van nettowinst onbekend |
 | 6 | Rentelasten | Rentelast over het jaar, afzonderlijk van betaalde rente | Geen gemeten rentedekking |
-| 7 | Operationele kasstroom | Kas uit bedrijfsvoering met vermelding of betaalde leningrente en leasebetalingen al zijn verwerkt | Geen historische kasbrug |
+| 7 | Operationele kasstroom | Kas uit bedrijfsvoering en het bedrag aan betaalde leningrente dat daar nog buiten valt | Geen historische kasbrug |
 | 8 | Investeringen | Bruto uitgaven voor materiële en immateriële activa, zonder overnames of verrekening van verkoopopbrengsten | Geen vrije kasstroom op deze basis |
 | 9 | Afschrijvingen | Afschrijvingen inclusief gebruiksrechten, los van bijzondere waardeverminderingen | Geen vergelijking van investeringen met afschrijvingen |
-| 10 | Leasebetalingen | Betaalde hoofdsom en rente. Trek alleen het deel buiten 7 nog af | Geen kas na leases als het resterende bedrag onzeker is |
+| 10 | Leasebetalingen | Betaalde leasehoofdsom en leaserente, met vermelding van het deel buiten de operationele kasstroom | Geen kas na leases als het resterende bedrag onzeker is |
 | 11 | Aandelenbeloning | In het resultaat verwerkte kosten over het jaar | Geen afzonderlijke correctie voor aandelenbeloning |
 | 12 | Dividend | Uitgekeerd bedrag aan gewone aandeelhouders | Uitkering onbekend |
-| 13 | Inkoop eigen aandelen | Betaalde inkoop vóór verrekening van emissies | Inkoop onbekend |
+| 13 | Inkoop en uitgifte | Betaalde inkoop vóór verrekening van emissies. Voor verwatering ook aantallen ingekochte en uitgegeven aandelen op dezelfde splitbasis | Zonder bedrag blijft de inkoopsom open, zonder aantallen het effect op verwatering |
 | 14 | Kas en kortlopende beleggingen | Geldmiddelen, kasequivalenten en kortlopende financiële beleggingen zonder overlap. Dit saldo is niet vanzelf vrij uitkeerbaar | Geen geïnvesteerd kapitaal of volledige brug naar ondernemingswaarde |
 | 15 | Bruto schuld | Kort- en langlopende rentedragende leningen en alle leaseverplichtingen, elk precies eenmaal. Een volledig totaal volstaat | Bij onzekere volledigheid geen geïnvesteerd kapitaal of volledige brug naar ondernemingswaarde |
 | 16 | Werkkapitaal | Voorraden plus handelsdebiteuren min handelsschulden | Geen gemeten verandering in werkkapitaal |
@@ -72,6 +72,20 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 | Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
+
+## Historische vrije kasstroom
+
+Trek van de operationele kasstroom de bruto investeringen af en vervolgens alleen
+de leasebetalingen en betaalde leningrente die daarin nog niet zijn verwerkt.
+Tel leaserente één keer. Gebruik voor leningrente de werkelijke betaling.
+Bij een onbekend resterend bedrag blijft de vrije kasstroom open en blijven de
+onderbouwde tussenstanden zichtbaar. Zie de [aansluiting voor Ahold](../../onderzoek/normalisatie-aandelenanalyse.md#van-kas-naar-waardering-bij-hetzelfde-bedrijf).
+
+Vergelijk per boekjaar met de nettowinst voor gewone aandeelhouders. Benoem
+verschillen in reikwijdte, bijvoorbeeld wanneer de kasstroom ook belangen van
+derden omvat. Laat zien welk deel van het verschil al in de bedrijfsvoering ontstaat
+en wat onverklaard blijft. Hoeveel de onderneming duurzaam kan uitkeren vraagt
+een afzonderlijke beoordeling.
 
 ## Reikwijdte
 

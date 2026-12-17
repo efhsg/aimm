@@ -9,30 +9,35 @@ kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
 
 **Eerstvolgende stap is 06.** De volgorde daarna is een voorstel. Na elke stap
-beoordeelt de belegger het resultaat op het scherm en kiest hij wat volgt.
+kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
+
+- Wat weet ik nu dat ik eerder niet wist?
+- Kan ik de uitkomst begrijpen en herleiden tot de bron?
+- Welke conclusie kan ik al trekken en welke nog niet?
+- Welke onzekerheid beïnvloedt mijn oordeel het meest?
 
 ## Eerst de winst toetsen en de prijs zichtbaar maken
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 06 · Winstkwaliteit | Hoeveel van de winst zie ik terug in kas? | Nettowinst en vrije kasstroom naast elkaar per boekjaar. Via de operationele kasstroom zie ik welk verschil er al vóór investeringen is en welke investeringen en leasebetalingen nog van de kasstroom afgaan. |
-| 07 · Huidige prijs | Wat betaal ik vandaag voor die winst? | Koers, beurswaarde en koers-winstverhouding met datum, valuta en winstperiode. Bij verlies zie ik het verlies per aandeel en waarom de verhouding geen bruikbare vergelijking geeft. |
+| 06 · Winstkwaliteit | Hoeveel van de gerapporteerde nettowinst zie ik terug in kas en waardoor verandert dat? | Per boekjaar zie ik het verschil tussen nettowinst en operationele kasstroom. Ik zie wat daarna nog afgaat aan bruto investeringen, leasebetalingen en betaalde leningrente en hoeveel [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom) overblijft. Een daling kan door hogere investeringen komen en zegt op zichzelf weinig over de winstkwaliteit. |
+| 07 · Huidige prijs | Wat betaal ik vandaag voor die winst? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 
 ## Hoe houdbaar is de verdienkracht?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | De klant, het aanbod en het belangrijkste alternatief, met bewijs uit het jaarverslag en een tegenargument dat de verwachte marge onder druk zet. |
-| 09 · Groei en herinvestering | Wat kost groei en wat levert ze op? | De ontwikkeling van omzet en bedrijfsresultaat naast investeringen en extra werkkapitaal. Ik zie of groei steeds meer kapitaal vraagt. |
-| 10 · Weerbaarheid | Kan het bedrijf een tegenvaller opvangen? | Beschikbare kas, schuld en rentedekking door de jaren heen. Ik zie wanneer ruimte afnam en welke onzekerheid over financiering resteert. |
-| 11 · Kapitaalallocatie | Wat komt van de groei bij mij als aandeelhouder terecht? | Vrije kasstroom per aandeel, dividend en de aantallen ingekochte en uitgegeven aandelen. Ik zie of inkoop verwatering heeft gecompenseerd. |
+| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bewijs en tegenbewijs uit het jaarverslag helpen me beoordelen of het voordeel standhoudt. |
+| 09 · Groei en herinvestering | Wat kost groei en wat levert ze op? | Ik vergelijk de investeringen en het extra werkkapitaal die aan groei zijn toe te schrijven met de latere ontwikkeling van de operationele winst. Ik zie wat ik over het rendement kan zeggen als opbrengsten vertraagd komen of onderhoud en groei moeilijk te scheiden zijn. |
+| 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie hoe de beschikbare kas, schuld en rentedekking veranderden toen het tegenzat. De financierbaarheid van toekomstige scenario’s komt bij stap 13 aan bod. |
+| 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Wat veronderstelt de koers?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 13 · Economische waarde | Welke waarde kan ik verdedigen? | Een DCF met onderbouwde aannames voor groei, herinvestering, kapitaalkosten en eindwaarde. Ik zie hoeveel de waarde verandert als het concurrentievoordeel afneemt. |
+| 13 · Economische waarde | Welke economische waarde kan ik verdedigen? | Per scenario zie ik of het bedrijf de groei kan financieren. De DCF toont hoe gevoelig de waarde is voor kapitaalkosten, duurzame eindwinst en rendement op nieuwe investeringen als het concurrentievoordeel afneemt. Bij een financieringstekort zonder dekking vervalt de waarde van dat scenario. Bij alleen een buffertekort blijft ze voorwaardelijk en vervalt de koopgrens tot er een oplossing is doorgerekend. |
 | 14 · Prijsoordeel | Wat moet het bedrijf presteren om de koers te rechtvaardigen? | De groei of marge die de koers vereist naast de historie en mijn onderbouwde verwachting. Dezelfde berekening in omgekeerde richting laat zien waarom de prijs goedkoop, redelijk, duur of onzeker is. |
 
 ## Wat past bij mij?
@@ -41,7 +46,7 @@ beoordeelt de belegger het resultaat op het scherm en kiest hij wat volgt.
 |---|---|---|
 | 15 · Persoonlijke prijsgrenzen | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
 | 16 · Positiegrootte | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
-| 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Mijn vastgelegde keuze met de doorslaggevende reden en een concreet signaal om de belegging opnieuw te beoordelen. |
+| 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. |
 
 ## Afbakening
 
