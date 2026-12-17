@@ -65,7 +65,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   }, [id, code, poging]);
 
   const analyse = uitkomst?.analyse;
-  const nieuwste = analyse?.jaren.at(-1);
+  const nieuwste = analyse?.jaren.findLast(r => r.ratio != null || r.marge != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <p><Link href="/">← Mijn aandelen</Link></p>
@@ -147,9 +147,10 @@ function Rapport({ analyse }: Uitkomst) {
   </>;
 }
 
-function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
+function Bankrapport({ reeks: recent, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const { verslag, eenheid } = analyse;
-  const toonGrafiek = reeks.some(r => r.ratio != null);
+  const reeks = [...analyse.jaren.filter(r => r.jaar < recent[0]!.jaar), ...recent];
+  const toonGrafiek = recent.some(r => r.ratio != null);
   const rijen = [
     ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
     ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
@@ -163,8 +164,8 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   return <>
     <div className="card-b">
       <p>{analyse.duiding}</p>
-      {toonGrafiek && <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>}
-      {reeks.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
+      {toonGrafiek && <Staven hoogte={200} staven={recent.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>}
+      {recent.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
     </div>
     <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg} open={!toonGrafiek}/>
   </>;

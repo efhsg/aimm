@@ -116,16 +116,30 @@ class Jaarcijfers:
 
     def oude_leveringen(self):
         rijen = self.db.execute("""
-            SELECT a.id, a.isin, b.* FROM bronbestanden b
+            SELECT DISTINCT a.id, a.isin, b.code FROM bronbestanden b
             JOIN aandelen a ON a.id = b.aandeel
             LEFT JOIN registraties r ON r.aandeel = a.id
             WHERE r.aandeel IS NULL ORDER BY a.id, b.code
         """)
         oud = {}
         for r in rijen:
-            codes = oud.setdefault((r["id"], r["isin"]), {})
-            codes.setdefault(r["code"], {})[r["bron"]] = Bronbestand(r["opgehaald_op"], r["inhoud"])
+            oud.setdefault((r["id"], r["isin"]), []).append(r["code"])
         return oud
+
+    def oude_levering(self, aandeel, code):
+        self.db.execute("""
+            SELECT bron, opgehaald_op, inhoud FROM bronbestanden
+            WHERE aandeel = %s AND code = %s
+        """, (aandeel, code))
+        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db}
+
+    def neem_over(self, sleutel, aandeel, code):
+        levering = self.nieuwe_levering(sleutel)
+        self.db.execute("""
+            INSERT INTO bestanden SELECT %s, bron, opgehaald_op, inhoud FROM bronbestanden
+            WHERE aandeel = %s AND code = %s
+        """, (levering, aandeel, code))
+        return levering
 
     def onderneming(self, aandeel):
         rij = self.db.execute("SELECT onderneming FROM registraties WHERE aandeel = %s",
@@ -150,10 +164,13 @@ class Jaarcijfers:
         """, (sleutel,)).fetchone()
         return rij["uitkomst"] if rij else None
 
-    def bewaar_levering(self, sleutel, bestanden):
-        levering = self.db.execute("""
+    def nieuwe_levering(self, sleutel):
+        return self.db.execute("""
             INSERT INTO leveringen (onderneming) VALUES (%s) RETURNING id
         """, (sleutel,)).fetchone()["id"]
+
+    def bewaar_levering(self, sleutel, bestanden):
+        levering = self.nieuwe_levering(sleutel)
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
                             [(levering, naam, b.opgehaald_op, b.inhoud) for naam, b in bestanden.items()])
         return levering

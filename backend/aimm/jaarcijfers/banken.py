@@ -1,12 +1,11 @@
 """Geconsolideerde jaarbedragen uit SEC Companyfacts."""
 
-import json
 import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from .identificatie import cik
+from .identificatie import sec_bron
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
@@ -94,10 +93,8 @@ def normaliseer(verwacht_cik, bestanden):
         return {**reeks, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD."}
     if not sec:
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
+    bron = sec_bron(sec, verwacht_cik)
     try:
-        bron = json.loads(sec.inhoud, parse_float=Decimal)
-        if cik(bron.get("cik")) != verwacht_cik:
-            return {**reeks, "reden": "SEC-identificatie komt niet overeen met EODHD."}
         jaren = _jaren(bron["facts"]["us-gaap"], sec.opgehaald_op.date())
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []

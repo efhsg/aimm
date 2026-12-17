@@ -148,8 +148,8 @@ def bereken(opslag, levering):
     return analyse
 
 
-def verwerk(opslag, sleutel, levering, *, ververs=False):
-    reeks = jaarcijfers.normaliseer(opslag.levering(levering), sleutel)
+def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False):
+    reeks = jaarcijfers.normaliseer(opslag.levering(levering), sleutel, kenmerken)
     opslag.bewaar_reeks(levering, reeks)
     analyse = bereken(opslag, levering)
     vorige = opslag.uitkomst(sleutel)
@@ -162,20 +162,13 @@ def verwerk(opslag, sleutel, levering, *, ververs=False):
 
 def overgang(opslag):
     for (id, isin), codes in opslag.oude_leveringen().items():
-        geldig = {}
-        for code, bestanden in codes.items():
-            try:
-                geldig[code] = jaarcijfers.identiteit(bestanden, isin)
-            except ValueError:
-                continue
-        if not geldig:
-            continue
-        sleutel = jaarcijfers.onderneming(isin, geldig.values())
+        kenmerken = {code: jaarcijfers.identiteit(opslag.oude_levering(id, code), isin) for code in codes}
+        sleutel, gekoppeld = jaarcijfers.koppelingen(isin, kenmerken)
         opslag.vergrendel(sleutel)
-        for code in geldig:
-            levering = opslag.bewaar_levering(sleutel, codes[code])
+        for code, identiteit in gekoppeld.items():
+            levering = opslag.neem_over(sleutel, id, code)
             opslag.koppel(id, sleutel, levering)
-            verwerk(opslag, sleutel, levering)
+            verwerk(opslag, sleutel, levering, identiteit)
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -219,7 +212,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
             levering = opslag.bewaar_levering(sleutel, bestanden)
             opslag.koppel(id, sleutel, levering)
             if ververs or not opslag.uitkomst(sleutel):
-                verwerk(opslag, sleutel, levering, ververs=ververs)
+                verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs)
             return rapport(opslag.uitkomst(sleutel))
     except ValueError as fout:
         raise HTTPException(502, str(fout)) from None
