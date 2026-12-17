@@ -37,8 +37,7 @@ type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: 
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   const [analyse, toon] = useState<Uitkomst["analyse"]>();
-  const [versie, zetVersie] = useState(0);
-  const [ververs, vernieuw] = useState<{ versie: number }>();
+  const [klik, vernieuw] = useState<string>();
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const { id, code } = aandeel;
@@ -47,9 +46,9 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let query = new URLSearchParams({ code });
-    if (ververs !== undefined) {
+    if (klik) {
       query.set("ververs", "true");
-      query.set("versie", String(ververs.versie));
+      query.set("klik", klik);
     }
 
     async function open() {
@@ -65,7 +64,6 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
           return;
         }
         query = new URLSearchParams({ code });
-        zetVersie(data.versie);
         toon(data.analyse);
         zetStatus(data.status);
         meld(data.fout);
@@ -81,7 +79,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, code, ververs]);
+  }, [id, code, klik]);
 
   const laden = status !== "gereed" && status !== "mislukt";
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
@@ -113,7 +111,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         <button disabled={laden} onClick={() => {
           meld("");
           zetStatus("controleren");
-          vernieuw({ versie });
+          vernieuw(crypto.randomUUID());
         }}>Opnieuw ophalen</button>
       </div>
     </div>

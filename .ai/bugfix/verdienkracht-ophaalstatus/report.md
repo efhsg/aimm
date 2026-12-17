@@ -68,3 +68,25 @@ naast de eerdere 61,65% en dezelfde ophaaltijd. Opnieuw proberen gaf
 De taakstatus leeft in het enige API-proces. Een serverherstart wist die
 status. De opgeslagen analyses blijven in PostgreSQL. De precieze oorzaak
 van de onderbreking bij Ahold blijft onbekend.
+
+### Nieuwe klik vanuit een eerder geopend tabblad
+
+Het versienummer beschreef de laatst getoonde uitkomst. Na verversen in
+een ander tabblad of een API-herstart kon de server daardoor een nieuwe
+klik aanzien voor een herhaling en direct **Gereed** melden.
+
+Elke klik krijgt nu een eigen kenmerk. Bij een verloren antwoord gebruikt
+de browser hetzelfde kenmerk opnieuw. De server onthoudt per aandeel en
+notering welke klikken al een taak startten of aansloten bij een lopende
+taak. Een nieuwe klik na afloop start dus ook vanuit een ouder scherm
+een opvraag. De kenmerken blijven net als de taakstatus in het API-proces.
+
+In Chromium opende ik twee tabbladen met dezelfde ophaaltijd en ververste
+ze na elkaar. Daarna herstartte ik de API en ververste ik vanuit het nog
+openstaande eerste tabblad. Alle drie de klikken gaven **Bezig met ophalen**
+en daarna **Gereed** met telkens een latere ophaaltijd. Bij de vierde klik
+liet ik het antwoord wegvallen. Het scherm meldde tijdelijk een onbekende
+status en toonde vanzelf de nieuwe ophaaltijd. Het serverlog liet voor
+die klik twee HTTP-verzoeken met hetzelfde kenmerk en één bronopvraag zien.
+In totaal telde de vertraagde proefbron vijf opvragen voor de eerste
+levering en vier klikken.

@@ -7,6 +7,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime
+from uuid import UUID
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
@@ -187,25 +188,26 @@ def controleer_notering(db, id, code):
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
-def open_verdienkracht(id: int, code: str, ververs: bool = False, versie: int | None = None):
+def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     # De rijvergrendeling serialiseert ook openen en verversen in de enige API-worker.
-    opvragen: dict[tuple[int, str], tuple[int, Future]] = app.state.opvragen
+    opvragen: dict[tuple[int, str], tuple[Future, set[UUID]]] = app.state.opvragen
     with verbinding() as db:
         isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
         analyse = opslag.uitkomst(opslag.onderneming(id))
-        nummer, taak = opvragen.get((id, code), (0, None))
+        taak, klikken = opvragen.get((id, code), (None, set()))
         bezig = taak is not None and not taak.done()
-        # Bij een verloren antwoord mag dezelfde klik geen tweede levering starten.
-        vernieuw = ververs and (versie is None or versie == nummer)
+        vernieuw = ververs and klik not in klikken
         if not bezig and (vernieuw or (taak is None and analyse is None)):
             taak = app.state.uitvoerder.submit(verzamel, id, code, isin, analyse is not None)
-            nummer += 1
-            opvragen[id, code] = nummer, taak
+            opvragen[id, code] = taak, klikken
             bezig = True
+        # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
+        if ververs and klik is not None:
+            klikken.add(klik)
 
         fout = taak.result() if taak and not bezig else None
-        return {"code": code, "analyse": analyse, "versie": nummer, "fout": fout,
+        return {"code": code, "analyse": analyse, "fout": fout,
                 "status": "bezig" if bezig else "mislukt" if fout else "gereed"}
 
 
