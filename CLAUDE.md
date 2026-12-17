@@ -42,6 +42,11 @@ wat dezelfde betekenis heeft en gebruiken elkaars regels niet. Ophalen, opslag e
 applicatie blijven modelonafhankelijk. Rapportage deelt grafieken en tabellen en
 gebruikt de betekenis en eenheden uit de analyse.
 
+**Normalisatie volgt de bron.** Neem een rechtstreeks gerapporteerd standaardbegrip
+over als de economische betekenis past bij de analyse. Leid een benodigd bedrag
+alleen af als een passend bedrag ontbreekt en de bron de relatie tussen de posten
+expliciet maakt. Blijft de betekenis onzeker, laat het bedrag open.
+
 ## Principes
 
 **Prime directive.** Erwin kan het kwaliteits- en prijsoordeel vertrouwen en herleiden

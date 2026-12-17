@@ -4,13 +4,14 @@
 vijf boekjaren hoeveel de bedrijfsvoering kost, wat kredietverliezen vragen en
 wat vóór belasting overblijft. Dit belicht de [verdienkracht](../kwaliteitskader.md#van-klantwaarde-naar-aandeelhouderswaarde).
 
-Gebruik de geconsolideerde resultatenrekening van de bank. Houd per boekjaar
-periode, valuta, schaal en bron herkenbaar. Vergelijk bedragen op dezelfde grondslag.
+Gebruik de gerapporteerde bedragen uit de geconsolideerde resultatenrekening.
+Een aangepaste kostenratio van de bank kan een andere grondslag hebben.
+Houd per boekjaar periode, valuta, schaal en bron herkenbaar.
 
 | Gegeven | Betekenis | Nodig voor |
 |---|---|---|
-| Inkomsten | Netto rentebaten plus overige baten. De rentelasten zijn al afgetrokken. | Beide berekeningen |
-| Bedrijfskosten | Kosten exclusief rente, kredietverliezen en winstbelasting | Beide berekeningen |
+| Inkomsten | Netto rentebaten plus overige baten. De rentelasten zijn al afgetrokken. | Kostenratio en verdeling |
+| Bedrijfskosten | Kosten exclusief rente, kredietverliezen en winstbelasting | Kostenratio en verdeling |
 | Kredietlast | Last voor verwachte kredietverliezen over het jaar. Een vrijval is negatief. Het saldo van de voorziening op de balans is een ander gegeven. | Verdeling |
 | Resultaat vóór belasting | Gerapporteerd resultaat vóór winstbelasting | Verdeling |
 
@@ -23,5 +24,4 @@ uit SEC XBRL. Ontbreekt een post of is de betekenis onduidelijk, raadpleeg dan d
 tabellen in het officiële jaarverslag van de bank. Het jaarverslag bepaalt de
 betekenis van de posten.
 
-Blijft een bedrag onzeker, laat het dan als ontbrekend staan.
 Zie het [rekenkader](rekenkader.md) voor de gevolgen van ontbrekende gegevens.
