@@ -1,0 +1,141 @@
+# Verdienkracht verliest bruikbare balansen bij ontbrekend bedrijfsresultaat
+
+## Symptoom
+
+Open [Verdienkracht van Shell](http://aimm-dev.localhost:8504/?verdienkracht=16)
+en kies vijf jaar. Bij **Netto-omzet per 100 aangewend kapitaal** verschijnt alleen
+2025. In **Bekijk bedragen** mist 2024 de beginstand en missen 2021–2023 beide
+standen. De omzet is ieder jaar beschikbaar.
+
+Gecontroleerd op 18 december 2026 met de opgeslagen ESEF-levering van 17 december
+2026, 22.35 UTC. De vijf Nederlandse groepsverslagen van Shell plc
+(`21380068P1DRHMJ8KU70`, IFRS, USD) bevatten elk de omzet en beide balansen
+voor hun eigen boekjaar. De overlappende bedragen komen overeen.
+
+## Oorzaak
+
+In [de publicatiekeuze](../../../backend/aimm/jaarcijfers/xbrl.py#L242) stopt
+`kies` zodra het resultaat ontbreekt. Ook de controle van de voorafgaande
+slotstand vereist een gelijk, aanwezig resultaat. Zo wint voor 2024 het verslag
+2025 met vergelijkende omzet en alleen de eindbalans van 2024. Het verslag
+2024 zelf bevat ook de balans van 31 december 2023.
+
+De [analyse](../../../backend/aimm/verdienkracht/rendement.py#L45) gebruikt voor
+de omloop uitsluitend de omzet en het gemiddelde kapitaal. Het verlies ontstaat
+al bij normalisatie. Opnieuw rekenen met dezelfde onvolledige jaarreeks helpt niet.
+
+De fictieve SEC-proef hieronder reproduceert dit op `f9d7be9`. Zonder de
+latere opgave berekent AIMM 150. Na toevoeging van alleen dezelfde omzet
+verdwijnen beide standen en daarmee de omloop.
+
+## Gewenst gedrag
+
+Beoordeel in de gedeelde publicatiekeuze voor ESEF en SEC of de jaaropgave
+bruikbaar is voor de beschikbare bedragen. Pas de [regels voor herzieningen en
+openingsstanden](../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement)
+ook toe wanneer alleen de omzet de omloop kan dragen.
+
+- Kies voor de omloop bij ongewijzigde, eenduidige omzet de nieuwste nog geldige volledige
+  opgave met beide standen. Controleer dezelfde groep, grondslag, valuta en
+  exacte periode en alle latere relevante opgaven. Een latere vergelijking
+  zonder balans is op zichzelf geen herziening.
+- Tel ook een correctie van een balanspost zonder jaarbedragen mee als de
+  publicatie die post aan de begin- of eindstand van dat boekjaar toeschrijft.
+  Alleen een aangepaste opening van het volgende jaar herziet het slot niet.
+  Is bij een afwijkende stand onduidelijk of die het slot herziet, toon
+  dan de omzet en laat de omloop open met die reden.
+  Een strijdige of onvolledige herziening blokkeert terugval op de oude stand.
+- Behoud de nieuwste bruikbare jaarbedragen en hun herkomst. Neem bij
+  gewijzigde omzet de volledige opening uit de eerdere jaaropgave alleen
+  over bij gelijk, aanwezig bedrijfsresultaat en bevestigde eindbalans.
+  Zonder onderbouwde opening blijft de omloop open.
+- Meldt een latere opgave bij dezelfde omzet voor het eerst een
+  bedrijfsresultaat, bereken dan de marge. Voor ROCE gelden de standen
+  uit de omloopberekening alleen als de publicaties volgens de bestaande
+  regels beide standen voor dat resultaat onderbouwen. Gelijke omzet
+  alleen volstaat daarvoor niet.
+- Behandel twee ontbrekende resultaten nooit als bewijs van gelijkheid.
+  Herstel via deze keuze geen ouder, onzeker of tegengesproken resultaat.
+  Behoud de bestaande bescherming van marge, rendement en bankcijfers.
+
+Werk bestaande analyses bij de eerste opening na de reparatie eenmaal bij
+uit hun lokaal bewaarde bronbestanden. Na opnieuw normaliseren, opslaan en
+analyseren toont de pagina de verbeterde uitkomst met de oorspronkelijke
+ophaaltijd, zonder **Opnieuw ophalen**. Geen extra bron of wijziging
+van de financiële definities. De afleiding van bedrijfsresultaat valt buiten
+deze reparatie.
+
+## Onafhankelijke modules
+
+Pas de [AIMM-architectuur](../../../CLAUDE.md#architectuur) toe. Alleen de
+applicatie mag bij het openen de losse stappen achtereenvolgens aanroepen
+via hun publieke interfaces. Geen stap start een andere, wacht erop of leest
+andermans tabellen. Elke stap kan afzonderlijk met opgeslagen invoer werken.
+
+- **Ophalen** levert bronbestanden zonder financiële selectie. Voor dit
+  herstel volstaan de bestaande bestanden.
+- **Normalisatie** bepaalt als enige welke publicaties en standen bij elkaar,
+  bij de omzet en bij het resultaat passen. Leg de gerapporteerde bedragen en
+  hun herkomst apart vast van deze keuze en de reden voor een beperking.
+  Een gewijzigde selectieregel hoeft alleen hier te veranderen.
+- **Opslag** bewaart één gedeelde jaarreeks per onderneming en de afzonderlijke
+  analyse-uitkomsten. Ophalen, opslag en applicatie blijven modelonafhankelijk.
+- **Analyse** berekent per maat met het opgeslagen model en de vergelijkbare
+  bedragen uit die reeks. De rekenkern selecteert geen bronnen en kent geen
+  database, netwerk of webframework.
+- **Rapportage** toont de opgeslagen uitkomst, herkomst en beperkingen zonder
+  zelf bedragen te combineren of financiële regels toe te passen.
+
+Deze historische berekening gebruikt geen aannames over ontbrekende bedragen
+en geen projecties. Een ontbrekend bedrag blijft onbekend.
+
+## Acceptatie
+
+Open de bestaande onvolledige Shell-analyse zonder te verversen en kies vijf
+jaar. De vier ontbrekende waarden verschijnen. De ophaaltijd blijft
+17 december 2026 om 22.35 UTC (23.35 in Amsterdam). Open de analyse opnieuw.
+Dezelfde uitkomst blijft beschikbaar zonder nieuwe normalisatie of ophaalbeurt.
+
+Controleer de volgende bedragen in **Bekijk bedragen**. Bedragen in miljoenen
+USD, telkens per 31 december. Kapitaal is `Assets` min `CurrentLiabilities`.
+De laatste kolom is 100 × `Revenue` gedeeld door het gemiddelde van beide standen.
+
+| Jaar | Omzet | Begin | Eind | Gemiddeld | Omzet per 100 |
+|---|---:|---:|---:|---:|---:|
+| 2021 | 261.504 | 305.560 | 308.832 | 307.196 | 85,13 |
+| 2022 | 381.314 | 308.832 | 321.713 | 315.272,5 | 120,95 |
+| 2023 | 316.620 | 321.713 | 310.803 | 316.258 | 100,11 |
+| 2024 | 284.312 | 310.803 | 292.575 | 301.689 | 94,24 |
+| 2025 | 266.886 | 292.575 | 287.935 | 290.255 | 91,95 |
+
+1. Controleer voor 2024 de opening
+   van 406.270 − 95.467 en het slot van 387.609 − 95.034 in het
+   [verslag 2024](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2024-12-31/ESEF/NL/0/shel-2024-12-31-en.json).
+   Marge en ROCE blijven met deze invoer open. Bij tien jaar blijven 2019 en
+   2020 zonder omloop wegens ontbrekende beginstanden.
+2. Gebruik als Amerikaanse tegenproef de [bestaande SEC-proef](../../../backend/tests/test_verdienkracht.py#L97)
+   zonder bedrijfsresultaat. Omzet 150 en kapitaal 90 en 110 geven 150 per 100,
+   ook als een latere opgave alleen omzet 150 herhaalt. Corrigeert zij ook
+   de eindactiva van 170 naar 171 zonder vergelijkbare opening, dan blijft
+   de omloop open.
+
+   Laat ook een tussenliggende 10-K/A alleen activa 171 per 31 december
+   2025 melden. Geef voor dit kalenderboekjaar in het SEC-Companyfacts-feit
+   het verslagjaar (`fy` 2025) en de jaarperiode (`fp` `FY`) mee. De stand
+   valt daarmee op het einde van het herziene boekjaar. Ook als een latere
+   opgave alleen omzet 150 herhaalt, blijft de omloop open. Ontbreekt de
+   toeschrijving en kan 171 ook de opening van 2026 zijn, toon dan omzet
+   150 en vermeld bij de ontbrekende omloop dat het slot van 2025 onzeker
+   is. Betreft 171 aantoonbaar alleen de opening van 2026, dan blijft de
+   omloop van 2025 gelijk aan 150 per 100.
+
+   Herziet de latere opgave in plaats daarvan de omzet naar 160 zonder
+   opening, dan blijft 160 zichtbaar en de omloop open, ook als zij de
+   volledige eindbalans van 170 − 60 bevestigt. Meldt de latere opgave
+   omzet 150 en resultaat 12 zonder balansen, dan blijft de omloop 150 per
+   100, is de marge 8% en blijft ROCE open. Controleer dat de opgeslagen
+   jaarreeks verklaart waarom de standen alleen bij de omzet passen.
+   Met uitsluitend die reeks moet de analyse dezelfde uitkomsten en reden
+   opleveren. De rapportage kan die daarna uit de opgeslagen analyse tonen.
+3. Behoud bij aanwezig resultaat de [bestaande uitkomsten voor herziene en
+   bevestigde opgaven](../.archive/publicatiekeuze-jaar/report.md#acceptatie).
