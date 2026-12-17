@@ -14,7 +14,7 @@ dan ziet hij de reden en blijft het andere bedrag zichtbaar.
 
 Gebruik ESEF/XBRL voor Europese en SEC/XBRL voor Amerikaanse verslaggeving.
 Vervang de financiële jaarcijfers uit EODHD voor reguliere ondernemingen.
-Behoud de bestaande margeberekening en de [gedeelde jaarreeks van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md).
+Behoud de bestaande margeberekening en de [gedeelde jaarreeks van 03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md).
 
 Normalisatie selecteert per boekjaar alleen rechtstreeks gerapporteerde
 bedragen die passen bij de [economische definities van omzet en bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md).

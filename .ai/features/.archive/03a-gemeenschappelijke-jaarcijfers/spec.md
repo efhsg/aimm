@@ -16,7 +16,7 @@ reeks op te halen.
 ## Wat verandert
 
 Maak de jaarreeks onafhankelijk van Verdienkracht volgens de
-[architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt uit de
+[architectuur](../../../../CLAUDE.md#architectuur). Normalisatie bepaalt uit de
 bronidentificatie welke onderneming rapporteert. Aandelen van dezelfde
 onderneming delen haar cijfers zodra de identiteit vaststaat. Een ISIN identificeert het
 aandeel. Een gelijke naam of ticker bewijst geen gedeelde onderneming.
