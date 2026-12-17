@@ -59,16 +59,31 @@ class Aandelen:
                     ALTER TABLE verdienkracht DROP COLUMN levering, DROP COLUMN sec, DROP COLUMN sec_op;
                 END IF;
             END $$;
-            -- Bij de volgende opening gelden de huidige regels voor de bewaarde bronnen.
-            UPDATE verdienkracht SET reeks = NULL, uitkomst = NULL
-            WHERE reeks IS NOT NULL OR uitkomst IS NOT NULL;
+            CREATE TABLE IF NOT EXISTS leveringen (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                onderneming text NOT NULL, reeks jsonb, uitkomst jsonb
+            );
+            CREATE TABLE IF NOT EXISTS bestanden (
+                levering bigint REFERENCES leveringen, bron text,
+                opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL,
+                PRIMARY KEY (levering, bron)
+            );
+            CREATE TABLE IF NOT EXISTS ondernemingen (
+                sleutel text PRIMARY KEY, actueel bigint REFERENCES leveringen
+            );
+            CREATE TABLE IF NOT EXISTS registraties (
+                aandeel bigint PRIMARY KEY REFERENCES aandelen ON DELETE CASCADE,
+                onderneming text NOT NULL REFERENCES ondernemingen,
+                identificatie bigint REFERENCES leveringen
+            );
         """)
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
 
-    def lees(self, id: int):
-        return self.db.execute("SELECT * FROM aandelen WHERE id = %s", (id,)).fetchone()
+    def lees(self, id: int, *, vergrendel=False):
+        slot = " FOR UPDATE" if vergrendel else ""
+        return self.db.execute("SELECT * FROM aandelen WHERE id = %s" + slot, (id,)).fetchone()
 
     def voeg_toe(self, n: Notering):
         nieuw = self.db.execute("""
@@ -94,53 +109,67 @@ class Aandelen:
 
 
 class Jaarcijfers:
-    """Eén levering per registratie en notering, binnen één transactie."""
+    """De actuele levering blijft onafhankelijk van de aandelenlijst bestaan."""
 
-    def __init__(self, database: Connection, id: int, code: str):
+    def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
-        self.sleutel = (id, code)
 
-    def uitkomst(self):
-        return self.db.execute("""
-            SELECT code, uitkomst AS analyse FROM verdienkracht
-            WHERE aandeel = %s AND code = %s FOR UPDATE
-        """, self.sleutel).fetchone()
+    def oude_leveringen(self):
+        rijen = self.db.execute("""
+            SELECT a.id, a.isin, b.* FROM bronbestanden b
+            JOIN aandelen a ON a.id = b.aandeel
+            LEFT JOIN registraties r ON r.aandeel = a.id
+            WHERE r.aandeel IS NULL ORDER BY a.id, b.code
+        """)
+        oud = {}
+        for r in rijen:
+            codes = oud.setdefault((r["id"], r["isin"]), {})
+            codes.setdefault(r["code"], {})[r["bron"]] = Bronbestand(r["opgehaald_op"], r["inhoud"])
+        return oud
 
-    def bewaar_levering(self, bestanden, ververs):
-        # De start van de ophaling bepaalt welke gelijktijdige verversing wint.
-        start = min(b.opgehaald_op for b in bestanden.values())
+    def onderneming(self, aandeel):
+        rij = self.db.execute("SELECT onderneming FROM registraties WHERE aandeel = %s",
+                              (aandeel,)).fetchone()
+        return rij["onderneming"] if rij else None
+
+    def vergrendel(self, sleutel):
+        self.db.execute("INSERT INTO ondernemingen VALUES (%s) ON CONFLICT DO NOTHING", (sleutel,))
+        self.db.execute("SELECT sleutel FROM ondernemingen WHERE sleutel = %s FOR UPDATE", (sleutel,))
+
+    def koppel(self, aandeel, sleutel, levering):
         self.db.execute("""
-            INSERT INTO verdienkracht (aandeel, code, opgehaald_op) VALUES (%s, %s, %s)
-            ON CONFLICT (aandeel, code) DO UPDATE SET
-                opgehaald_op = excluded.opgehaald_op, reeks = NULL, uitkomst = NULL
-            WHERE %s AND verdienkracht.opgehaald_op < excluded.opgehaald_op
-        """, (*self.sleutel, start, ververs))
-        if not self.db.rowcount:
-            return False
-        self.db.execute("DELETE FROM bronbestanden WHERE aandeel = %s AND code = %s", self.sleutel)
-        self.db.executemany("INSERT INTO bronbestanden (aandeel, code, bron, opgehaald_op, inhoud) VALUES (%s,%s,%s,%s,%s)",
-                            [(*self.sleutel, naam, b.opgehaald_op, b.inhoud) for naam, b in bestanden.items()])
-        return True
+            INSERT INTO registraties VALUES (%s, %s, %s)
+            ON CONFLICT (aandeel) DO UPDATE SET onderneming = excluded.onderneming,
+                                                identificatie = excluded.identificatie
+        """, (aandeel, sleutel, levering))
 
-    def levering(self):
-        self.db.execute("""
-            SELECT bron, opgehaald_op, inhoud FROM bronbestanden
-            WHERE aandeel = %s AND code = %s
-        """, self.sleutel)
+    def uitkomst(self, sleutel):
+        rij = self.db.execute("""
+            SELECT uitkomst FROM ondernemingen JOIN leveringen ON id = actueel
+            WHERE sleutel = %s
+        """, (sleutel,)).fetchone()
+        return rij["uitkomst"] if rij else None
+
+    def bewaar_levering(self, sleutel, bestanden):
+        levering = self.db.execute("""
+            INSERT INTO leveringen (onderneming) VALUES (%s) RETURNING id
+        """, (sleutel,)).fetchone()["id"]
+        self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
+                            [(levering, naam, b.opgehaald_op, b.inhoud) for naam, b in bestanden.items()])
+        return levering
+
+    def levering(self, id):
+        self.db.execute("SELECT * FROM bestanden WHERE levering = %s", (id,))
         return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db}
 
-    def bewaar_reeks(self, reeks):
-        self.db.execute("""
-            UPDATE verdienkracht SET reeks = %s WHERE aandeel = %s AND code = %s
-        """, (Jsonb(reeks), *self.sleutel))
+    def bewaar_reeks(self, id, reeks):
+        self.db.execute("UPDATE leveringen SET reeks = %s, uitkomst = NULL WHERE id = %s", (Jsonb(reeks), id))
 
-    def reeks(self):
-        rij = self.db.execute("""
-            SELECT reeks FROM verdienkracht WHERE aandeel = %s AND code = %s FOR UPDATE
-        """, self.sleutel).fetchone()
-        return rij["reeks"] if rij else None
+    def reeks(self, id):
+        return self.db.execute("SELECT reeks FROM leveringen WHERE id = %s", (id,)).fetchone()["reeks"]
 
-    def bewaar_analyse(self, analyse):
-        self.db.execute("""
-            UPDATE verdienkracht SET uitkomst = %s WHERE aandeel = %s AND code = %s
-        """, (Jsonb(analyse), *self.sleutel))
+    def bewaar_analyse(self, id, analyse):
+        self.db.execute("UPDATE leveringen SET uitkomst = %s WHERE id = %s", (Jsonb(analyse), id))
+
+    def kies(self, sleutel, id):
+        self.db.execute("UPDATE ondernemingen SET actueel = %s WHERE sleutel = %s", (id, sleutel))

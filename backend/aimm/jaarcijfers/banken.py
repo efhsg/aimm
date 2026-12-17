@@ -77,8 +77,12 @@ def _jaren(feiten, peildatum):
         bedragen = _jaarbedragen(kandidaten[laatste])
         rente, overig = bedragen["rente"], bedragen["overig"]
         inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
+        bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items()
+                      if bedragen[naam] is not None}
+        if inkomsten is not None:
+            bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
         jaren.append({"jaar": jaar, "publicatie": laatste[0], "referentie": laatste[1],
-                      "inkomsten": inkomsten, **bedragen})
+                      "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen})
     return jaren
 
 

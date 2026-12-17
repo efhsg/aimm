@@ -5,6 +5,7 @@ import json
 import os
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from datetime import datetime
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
@@ -25,6 +26,7 @@ def verbinding():
 async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
+        overgang(Jaarcijfers(db))
     yield
 
 
@@ -136,57 +138,88 @@ def verwijderen(id: int) -> None:
             raise HTTPException(404, "Aandeel niet gevonden.")
 
 
-def verwerk(opslag: Jaarcijfers, vorige=None, *, voor_vergelijking=False):
-    reeks = opslag.reeks()
-    if reeks is None:
-        try:
-            reeks = jaarcijfers.normaliseer(opslag.levering())
-        except ValueError as fout:
-            if voor_vergelijking:
-                return  # De oude levering voldoet niet meer aan de huidige regels.
-            raise HTTPException(502, str(fout)) from None
-        opslag.bewaar_reeks(reeks)
-        reeks = opslag.reeks()
-    analyse = verdienkracht.analyseer(reeks)
-    if vorige and vorige["berekend"] and not analyse["berekend"]:
+def voorkeur(analyse):
+    return analyse["berekend"], bool(analyse["jaren"]), datetime.fromisoformat(analyse["opgehaald_op"])
+
+
+def bereken(opslag, levering):
+    analyse = verdienkracht.analyseer(opslag.reeks(levering))
+    opslag.bewaar_analyse(levering, analyse)
+    return analyse
+
+
+def verwerk(opslag, sleutel, levering, *, ververs=False):
+    reeks = jaarcijfers.normaliseer(opslag.levering(levering), sleutel)
+    opslag.bewaar_reeks(levering, reeks)
+    analyse = bereken(opslag, levering)
+    vorige = opslag.uitkomst(sleutel)
+    if ververs and (not analyse["jaren"] or (vorige and vorige["berekend"] and not analyse["berekend"])):
         reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
-        raise HTTPException(502, f"{reden} De eerdere cijfers blijven staan.")
-    opslag.bewaar_analyse(analyse)
+        raise ValueError(reden + (" De eerdere cijfers blijven staan." if vorige else ""))
+    if not vorige or voorkeur(analyse) > voorkeur(vorige):
+        opslag.kies(sleutel, levering)
+
+
+def overgang(opslag):
+    for (id, isin), codes in opslag.oude_leveringen().items():
+        geldig = {}
+        for code, bestanden in codes.items():
+            try:
+                geldig[code] = jaarcijfers.identiteit(bestanden, isin)
+            except ValueError:
+                continue
+        if not geldig:
+            continue
+        sleutel = jaarcijfers.onderneming(isin, geldig.values())
+        opslag.vergrendel(sleutel)
+        for code in geldig:
+            levering = opslag.bewaar_levering(sleutel, codes[code])
+            opslag.koppel(id, sleutel, levering)
+            verwerk(opslag, sleutel, levering)
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
 def open_verdienkracht(id: int, code: str, ververs: bool = False):
     def controleer_notering(db):
-        aandeel = Aandelen(db).lees(id)
+        aandeel = Aandelen(db).lees(id, vergrendel=True)
         if not aandeel or aandeel["code"] != code:
             raise HTTPException(409, "De notering is gewijzigd of verwijderd.")
+        return aandeel["isin"]
+
+    def rapport(analyse):
+        return {"code": code, "analyse": analyse}
 
     with verbinding() as db:
-        controleer_notering(db)
-        if not ververs:
-            opslag = Jaarcijfers(db, id, code)
-            if bewaard := opslag.uitkomst():
-                if bewaard["analyse"] is None:
-                    verwerk(opslag)
-                    return opslag.uitkomst()
-                return bewaard
+        isin = controleer_notering(db)
+        opslag = Jaarcijfers(db)
+        if not ververs and (bewaard := opslag.uitkomst(opslag.onderneming(id))):
+            return rapport(bewaard)
 
     try:
         bestanden = haal_jaarcijfers(code)
-        for bron, identificatie in jaarcijfers.aanvullende_bronnen(bestanden).items():
+        kenmerken = jaarcijfers.identiteit(bestanden, isin)
+        sleutel = jaarcijfers.onderneming(isin, [kenmerken])
+        with verbinding() as db:
+            controleer_notering(db)
+            opslag = Jaarcijfers(db)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel)
+            if not ververs and (bewaard := opslag.uitkomst(sleutel)):
+                levering = opslag.bewaar_levering(sleutel, bestanden)
+                opslag.koppel(id, sleutel, levering)
+                return rapport(bewaard)
+
+        for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
+
+        with verbinding() as db:
+            controleer_notering(db)
+            opslag = Jaarcijfers(db)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel)
+            opslag.vergrendel(sleutel)
+            levering = opslag.bewaar_levering(sleutel, bestanden)
+            opslag.koppel(id, sleutel, levering)
+            if ververs or not opslag.uitkomst(sleutel):
+                verwerk(opslag, sleutel, levering, ververs=ververs)
+            return rapport(opslag.uitkomst(sleutel))
     except ValueError as fout:
         raise HTTPException(502, str(fout)) from None
-
-    with verbinding() as db:
-        controleer_notering(db)
-        opslag = Jaarcijfers(db, id, code)
-        vorige = opslag.uitkomst() if ververs else None
-        if vorige and vorige["analyse"] is None:
-            verwerk(opslag, voor_vergelijking=True)
-            vorige = opslag.uitkomst()
-        if opslag.bewaar_levering(bestanden, ververs):
-            verwerk(opslag, vorige["analyse"] if vorige else None)
-        elif vorige and vorige["analyse"] is None:
-            raise HTTPException(502, "De bewaarde levering is niet meer bruikbaar en er is geen nieuwere levering.")
-        return opslag.uitkomst()

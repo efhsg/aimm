@@ -149,6 +149,7 @@ function Rapport({ analyse }: Uitkomst) {
 
 function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const { verslag, eenheid } = analyse;
+  const toonGrafiek = reeks.some(r => r.ratio != null);
   const rijen = [
     ["Boekjaar", ...reeks.map(r => [r.jaar, r.valuta].join(" "))],
     ["Periode", ...reeks.map(r => r.start ? `${r.start} t/m ${r.datum}` : "—")],
@@ -162,17 +163,17 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   return <>
     <div className="card-b">
       <p>{analyse.duiding}</p>
-      <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>
+      {toonGrafiek && <Staven hoogte={200} staven={reeks.map(r => ({ jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid) }))}/>}
       {reeks.slice(1).map(r => r.waarschuwing && <p key={r.jaar}>{r.waarschuwing}</p>)}
     </div>
-    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg}/>
+    <Bedragen reeks={reeks} rijen={rijen} uitleg={analyse.uitleg} open={!toonGrafiek}/>
   </>;
 }
 
-function Bedragen({ reeks, rijen, uitleg }: {
-  reeks: Jaar[]; rijen: React.ReactNode[][]; uitleg: string;
+function Bedragen({ reeks, rijen, uitleg, open }: {
+  reeks: Jaar[]; rijen: React.ReactNode[][]; uitleg: string; open?: boolean;
 }) {
-  return <details className={styles.bedragen}><summary>Bekijk bedragen</summary><div className="table-box">
+  return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
         <caption>Bedragen in miljoenen · {uitleg}</caption>
         <tbody>{rijen.map(([label, ...cellen], i) => <tr key={i}>
