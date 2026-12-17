@@ -7,9 +7,9 @@ from .identificatie import Identificatie, identificatie, sec_bron
 from . import banken, ondernemingen
 
 
-def identiteit(bestanden: dict[str, Bronbestand], isin=None):
+def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
     try:
-        kenmerken = identificatie(json.loads(bestanden["EODHD"].inhoud), isin)
+        kenmerken = identificatie(json.loads(bestanden["EODHD"].inhoud), isin, code)
     except (KeyError, ValueError):
         return Identificatie("", None, "Ongeldige bronidentificatie voor dit aandeel.")
     if "SEC" in bestanden and not kenmerken.fout:
@@ -51,6 +51,6 @@ def koppelingen(isin, kenmerken):
     return sleutel, bevestigd or kenmerken
 
 
-def controleer_koppeling(vorige, nieuwe):
+def controleer_koppeling(vorige, nieuwe, fout=None):
     if vorige and vorige.startswith("CIK:") and vorige != nieuwe:
-        raise ValueError("De bron bevestigt de eerder vastgestelde onderneming niet.")
+        raise ValueError(fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")

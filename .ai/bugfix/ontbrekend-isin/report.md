@@ -33,3 +33,24 @@ blijven ondernemingen gescheiden en ziet de belegger waarom.
 2. Controleer met dezelfde levering een afwijkend ISIN, en daarna een ontbrekend
    ISIN zonder bevestigde notering. Blijven de cijfers van een andere onderneming
    buiten beeld en eerder betrouwbare cijfers behouden?
+
+## Reparatie
+
+Normalisatie eiste dat Fundamentals het geregistreerde ISIN herhaalde.
+Met de JPM-velden uit dit rapport gaf dat vóór de wijziging de gemelde
+fout en geen CIK. Bij ophalen en bij de overgang van bewaarde leveringen
+krijgt normalisatie nu ook de noteringscode van de levering. Ontbreekt het
+ISIN, dan moeten PrimaryTicker en Code overeenkomen met respectievelijk
+de volledige notering en de ticker. Een afwijkend ISIN blijft blokkerend.
+Ook bij een eerdere CIK-koppeling ziet de belegger de specifieke reden.
+
+In een geïsoleerde PostgreSQL-proef stond voor beide banken de oude fout
+opgeslagen. Bij verversen vroeg AIMM met de velden uit het rapport
+respectievelijk CIK 19617 en 70858 op. Met gesimuleerde SEC-antwoorden
+verschenen per bank de bijbehorende bedragen en kostenratio (44,21% en
+61,65% in de proef). Bij een afwijkend of tegenstrijdig ISIN, ontbrekende
+PrimaryTicker, andere beurs of afwijkende Code volgde geen nieuwe
+SEC-opvraag en bleef de eerdere uitkomst gelijk. De overgang van bewaarde
+BAC-bestanden koppelde de reeks aan CIK 70858 en nam de kosten over.
+De vier bestaande Verdienkracht-tests slaagden. Live brongegevens en
+browserweergave zijn niet getoetst.

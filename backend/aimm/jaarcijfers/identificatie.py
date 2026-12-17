@@ -27,7 +27,7 @@ class Identificatie:
         return f"CIK:{self.cik}" if self.cik else None
 
 
-def identificatie(bron, isin=None) -> Identificatie:
+def identificatie(bron, isin=None, code=None) -> Identificatie:
     if not isinstance(bron, dict):
         raise ValueError("Ongeldige levering.")
     algemeen = bron.get("General")
@@ -35,9 +35,14 @@ def identificatie(bron, isin=None) -> Identificatie:
         return Identificatie("", None)
     groep = algemeen.get("GicGroup")
     groep = groep.strip() if isinstance(groep, str) else ""
-    nummers = {str(algemeen[k]).strip().upper() for k in ("ISIN", "Isin") if algemeen.get(k)}
-    if isin and nummers != {isin}:
-        return Identificatie(groep, None, "Het ISIN ontbreekt of wijkt af bij EODHD.")
+    if isin:
+        nummers = {str(algemeen[k]).strip().upper() for k in ("ISIN", "Isin") if algemeen.get(k) is not None}
+        nummers.discard("")
+        if nummers and nummers != {isin}:
+            return Identificatie(groep, None, "Het ISIN bij EODHD wijkt af van de registratie.")
+        if not nummers and (not code or algemeen.get("PrimaryTicker") != code
+                            or algemeen.get("Code") != code.rsplit(".", 1)[0]):
+            return Identificatie(groep, None, "Het ISIN ontbreekt en EODHD bevestigt de notering niet.")
     return Identificatie(groep, cik(algemeen.get("CIK")))
 
 
