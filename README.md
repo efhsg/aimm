@@ -27,8 +27,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   ongewijzigd.
 - `docs/theorie`: het kwaliteitskader, het rekenkader en de gegevens die daaruit volgen
 - `.ai/loop.json` en `.promptmanager`: de aansluiting op PromptManager. `/start-loop` start een lus via MCP.
-- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main, maakt een back-up en zet de branch live. Back-ups staan in
-  `artifacts/`.
+- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
 
 ## Ontwikkelen
 
@@ -97,3 +96,23 @@ JS
 
 Voor de bestaande [toegangsproef](scripts/toegang.mjs) met vergrendelen en herladen
 gebruik je hetzelfde commando met `< scripts/toegang.mjs` in plaats van het JS-blok.
+
+## Back-up en herstel
+
+Het Compose-volume `bronnen` bevat elk origineel eenmaal onder `<eerste twee tekens>/<SHA-256>`.
+PostgreSQL bewaart per levering de bron, ophaaltijd en hash. Bij de eerste start
+verplaatst de API bestaande bestanden binnen de databasetransactie. Bewaar de
+laatste volledige dump voor een eventuele terugkeer naar de oude versie.
+
+Op de ontwikkelhost draait `aimm-backup.timer` dagelijks om 00.30 uur lokale tijd.
+Installeer op main met `systemctl --user link "$PWD/scripts/aimm-backup.service"`
+en `systemctl --user enable --now "$PWD/scripts/aimm-backup.timer"`.
+Gebruik `systemctl --user start aimm-backup.service` voor de eerste of een extra kopie.
+De bestaande uursynchronisatie neemt `/srv/aimm-backups` mee naar Google Drive.
+De release vermeldt de laatste back-up in het log. In een worktree gebruikt
+`sh scripts/backup.sh` standaard het eigen volume `backups`.
+
+Herstel met de API gestopt. Zet de gekozen dump met `pg_restore` terug in een
+lege database en kopieer de inhoud van `documents/` met de submappen naar het
+bijbehorende volume `bronnen`. Houd de mappen schrijfbaar voor de API (uid 1000).
+Start daarna de API. Bewaar de gedeelde bestanden zolang een dump ernaar kan verwijzen.

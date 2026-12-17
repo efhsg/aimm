@@ -1,5 +1,5 @@
 #!/bin/sh
-# Zet een geaccepteerde branch live: samenvoegen, controleren, pushen, back-up, starten.
+# Zet een geaccepteerde branch live: samenvoegen, controleren, pushen, starten.
 # PromptManager roept dit aan in de hoofdmap en leest de regel DEPLOY GESLAAGD uit het log.
 # Exit: 0 live, 1 mislukt, 2 geweigerd en niets gewijzigd, 3 werk de branch bij met main.
 set -eu
@@ -16,6 +16,9 @@ git merge-base --is-ancestor origin/main HEAD || weiger "main loopt achter op Gi
 sh scripts/setup-env.sh
 sh scripts/compose.sh exec -T db true </dev/null || weiger "de database van AIMM draait niet op deze Docker-engine"
 
+# PromptManager verwacht de laatste geslaagde back-up in het releaselog.
+[ -s artifacts/laatste-backup ] || weiger "start eerst aimm-backup.service"
+backup=$(cat artifacts/laatste-backup)
 voor=$(git rev-parse HEAD)
 if ! git merge-base --is-ancestor "$doel" HEAD; then
     # Git kan genegeerde bestanden stil overschrijven.
@@ -52,10 +55,8 @@ if [ -n "$laatste" ] && grep -F " DEPLOY GESLAAGD: aimm op $(git rev-parse --sho
 fi
 tijd=$(date -u +%Y%m%dT%H%M%SZ)
 log=artifacts/deploy-$tijd.log
-backup=artifacts/backup-$tijd.dump
 meld() { echo "$(date -u +%FT%TZ) $*" | tee -a "$log"; }
 meld "Log: $log"
-sh scripts/compose.sh exec -T db pg_dump -U aimm -Fc aimm </dev/null >"$backup" || { meld "DEPLOY MISLUKT: geen back-up"; exit 1; }
 meld "Back-up: $backup"
 sh scripts/compose.sh --env-file "$PWD/.env" -f "$map/compose.yaml" up -d --build --wait >>"$log" 2>&1 || { meld "DEPLOY MISLUKT: AIMM start niet; zie $log"; exit 1; }
 meld "DEPLOY GESLAAGD: aimm op $(git rev-parse --short "$versie"); back-up: $backup"

@@ -50,3 +50,25 @@ def test_een_aandeel_met_twee_noteringen():
             assert (laatste["code"], laatste["valuta"]) == (andere.code, andere.valuta)
         finally:
             db.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
+    from aimm import opslag
+
+    url = os.getenv("AIMM_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Voor migratie is AIMM_TEST_DATABASE_URL nodig")
+    monkeypatch.setattr(opslag, "BRONNEN", tmp_path)
+    with psycopg.connect(url) as db:
+        with db.transaction(force_rollback=True):
+            schema = "proef_" + uuid4().hex
+            db.execute(f"CREATE SCHEMA {schema}")
+            db.execute(f"SET LOCAL search_path TO {schema}")
+            db.execute("""
+                CREATE TABLE bestanden (levering bigint, bron text, opgehaald_op timestamptz, inhoud bytea);
+                INSERT INTO bestanden VALUES (1, 'SEC', now(), 'abc'), (2, 'SEC', now(), 'abc')
+            """)
+            Aandelen(db).initialiseer()
+            cijfers = opslag.Jaarcijfers(db)
+            assert cijfers.levering(1)["SEC"].inhoud == cijfers.levering(2)["SEC"].inhoud == b"abc"
+            assert len(list(tmp_path.glob("*/*"))) == 1

@@ -1,5 +1,10 @@
 """De lokale aandelenlijst. Elke opdracht gebruikt de transactie van de aanroeper."""
 
+import os
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -8,11 +13,73 @@ from .brondata import Bronbestand
 from .noteringen import Notering
 
 
+BRONNEN = Path("/app/bronnen")
+
+
+def _pad(digest):
+    if len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
+        raise ValueError("Ongeldige bronverwijzing.")
+    return BRONNEN / digest[:2] / digest
+
+
+def _bewaar(inhoud):
+    digest = sha256(inhoud).hexdigest()
+    pad = _pad(digest)
+    if not pad.exists():
+        pad.parent.mkdir(exist_ok=True)
+        # Alleen complete bestanden zijn zichtbaar, ook bij gelijktijdige leveringen.
+        with NamedTemporaryFile(dir=pad.parent, prefix=".") as tmp:
+            tmp.write(inhoud)
+            tmp.flush()
+            os.fchmod(tmp.fileno(), 0o644)
+            os.fsync(tmp.fileno())
+            try:
+                os.link(tmp.name, pad)
+            except FileExistsError:
+                pass
+            fd = os.open(pad.parent, os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+    return digest
+
+
+def _lees(rij):
+    digest = rij["sha256"]
+    inhoud = _pad(digest).read_bytes()
+    if sha256(inhoud).hexdigest() != digest:
+        raise ValueError("Beschadigd bronbestand.")
+    return Bronbestand(rij["opgehaald_op"], inhoud)
+
+
+def _verplaats_bronnen(db, tabel):
+    if not db.execute("""
+        SELECT 1 FROM pg_attribute WHERE attrelid = %s::regclass
+        AND attname = 'inhoud' AND NOT attisdropped
+    """, (tabel,)).fetchone():
+        return
+    db.execute(f"LOCK TABLE {tabel} IN ACCESS EXCLUSIVE MODE")
+    # Eén bestand tegelijk. Pas na controle vervalt de oude inhoud bij commit.
+    with db.connection.cursor(name="bronmigratie", binary=True) as cursor:
+        cursor.itersize = 1
+        cursor.execute(f"SELECT inhoud FROM {tabel}")
+        for (inhoud,) in cursor:
+            if _pad(_bewaar(inhoud)).read_bytes() != inhoud:
+                raise ValueError("Bronbestand wijkt af tijdens migratie.")
+    db.execute(f"ALTER TABLE {tabel} ALTER COLUMN inhoud TYPE text USING encode(sha256(inhoud), 'hex')")
+    db.execute(f"ALTER TABLE {tabel} RENAME COLUMN inhoud TO sha256")
+
+
 class Aandelen:
     def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
 
     def initialiseer(self):
+        with self.db.connection.transaction():
+            self._schema()
+
+    def _schema(self):
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS aandelen (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -65,7 +132,7 @@ class Aandelen:
             );
             CREATE TABLE IF NOT EXISTS bestanden (
                 levering bigint REFERENCES leveringen, bron text,
-                opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL,
+                opgehaald_op timestamptz NOT NULL, sha256 text NOT NULL,
                 PRIMARY KEY (levering, bron)
             );
             CREATE TABLE IF NOT EXISTS ondernemingen (
@@ -77,6 +144,9 @@ class Aandelen:
                 identificatie bigint REFERENCES leveringen
             );
         """)
+
+        _verplaats_bronnen(self.db, "bronbestanden")
+        _verplaats_bronnen(self.db, "bestanden")
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -128,15 +198,15 @@ class Jaarcijfers:
 
     def oude_levering(self, aandeel, code):
         self.db.execute("""
-            SELECT bron, opgehaald_op, inhoud FROM bronbestanden
+            SELECT bron, opgehaald_op, sha256 FROM bronbestanden
             WHERE aandeel = %s AND code = %s
         """, (aandeel, code))
-        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db}
+        return {r["bron"]: _lees(r) for r in self.db}
 
     def neem_over(self, sleutel, aandeel, code):
         levering = self.nieuwe_levering(sleutel)
         self.db.execute("""
-            INSERT INTO bestanden SELECT %s, bron, opgehaald_op, inhoud FROM bronbestanden
+            INSERT INTO bestanden SELECT %s, bron, opgehaald_op, sha256 FROM bronbestanden
             WHERE aandeel = %s AND code = %s
         """, (levering, aandeel, code))
         return levering
@@ -182,12 +252,12 @@ class Jaarcijfers:
     def bewaar_levering(self, sleutel, bestanden):
         levering = self.nieuwe_levering(sleutel)
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
-                            [(levering, naam, b.opgehaald_op, b.inhoud) for naam, b in bestanden.items()])
+                            [(levering, naam, b.opgehaald_op, _bewaar(b.inhoud)) for naam, b in bestanden.items()])
         return levering
 
     def levering(self, id):
         self.db.execute("SELECT * FROM bestanden WHERE levering = %s", (id,))
-        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db}
+        return {r["bron"]: _lees(r) for r in self.db}
 
     def bewaar_reeks(self, id, reeks):
         self.db.execute("UPDATE leveringen SET reeks = %s, uitkomst = NULL WHERE id = %s", (Jsonb(reeks), id))

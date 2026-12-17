@@ -13,5 +13,6 @@ USER aimm
 WORKDIR /app
 COPY --chown=aimm pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
+RUN mkdir /app/bronnen
 COPY --chown=aimm . .
 CMD [".venv/bin/uvicorn", "aimm.app:app", "--host", "0.0.0.0", "--port", "8000"]

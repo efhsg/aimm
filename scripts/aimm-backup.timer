@@ -1,0 +1,9 @@
+[Unit]
+Description=AIMM-back-up vóór de synchronisatie van 01.00 uur
+
+[Timer]
+OnCalendar=*-*-* 00:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

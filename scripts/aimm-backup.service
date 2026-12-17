@@ -1,0 +1,9 @@
+[Unit]
+Description=Dagelijkse AIMM-database en nieuwe bronbestanden
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dev/aim/aimm
+Environment=DOCKER_HOST=unix:///run/pma-docker/docker.sock
+Environment=AIMM_BACKUP_DIR=/srv/aimm-backups
+ExecStart=/bin/sh scripts/backup.sh
