@@ -29,3 +29,37 @@ dus 20,53%. Een afwijkend balanstotaal mag geen rendement opleveren via dit alte
 De herziene opening van ABN AMRO in 2023 blijft 22.650 miljoen euro
 (15,14%). Bij Ahold blijft de marge intact en blijft het kapitaalrendement
 open zolang schuld inclusief leases of kas en beleggingen onzeker zijn.
+
+## Reparatie
+
+De gedeelde balansnormalisatie las alleen het expliciete groepstotaal.
+Daardoor ontbraken bij beide banken de begin- en eindstand, terwijl het
+resultaat vóór belasting wel beschikbaar was.
+
+In `backend/aimm/jaarcijfers/xbrl.py` blijft het groepstotaal leidend.
+Alleen als die post ontbreekt, gebruikt de normalisatie voor US GAAP en IFRS
+het gerapporteerde aandeelhoudersvermogen dat exact gelijk is aan activa
+min verplichtingen uit dezelfde publicatie, balansdatum en valuta.
+De drie bedragen blijven als bronposten bewaard. Een gerapporteerd
+minderheidsbelang moet eenduidig nul zijn en wordt dan ook vastgelegd.
+De keuze van publicatie en openingsstand is ongewijzigd.
+
+Met de relevante SEC-XBRL-posten uit de 10-K over 2025 heb ik de ontbrekende
+standen gereproduceerd en daarna normalisatie en analyse opnieuw uitgevoerd.
+Bedragen in miljoenen USD.
+
+| Bank en SEC-publicatie | Vóór belasting | Begin | Eind | Gemiddeld | Rendement |
+|---|---:|---:|---:|---:|---:|
+| BAC.US · 0000070858-26-000157 | 37.695 | 293.963 | 303.243 | 298.603 | 12,62% |
+| JPM.US · 0001628280-26-008131 | 72.595 | 344.758 | 362.438 | 353.598 | 20,53% |
+
+Met één dollar extra activa op de einddatum bleef bij beide banken alleen
+de beginstand bruikbaar en bleef het rendement open.
+
+Een lokale IFRS-proef bevestigde de voorrang van het groepstotaal, de
+sluitende balans en het afwijzen van tegenstrijdige bedragen. Met nagebouwde
+ESEF-gegevens koos de analyseketen de herziene opening van 22.650 miljoen EUR
+voor 2023. Bij ontbrekende schuld en kas bleef de operationele marge
+beschikbaar en het kapitaalrendement open. De volledige publicaties van
+ABN AMRO en Ahold kon ik niet narekenen doordat web-fetch de JSON-bestanden
+afkapte.

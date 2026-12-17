@@ -161,6 +161,42 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
     return jaren
 
 
+def _eigen_vermogen(stand, posten, ifrs):
+    if ifrs:
+        totaal = "ifrs-full:Equity"
+        aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
+        activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
+        minderheid = "ifrs-full:NoncontrollingInterests"
+    else:
+        totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+        aandeelhouders = "us-gaap:StockholdersEquity"
+        activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
+        minderheid = "us-gaap:MinorityInterest"
+
+    # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
+    if totaal in posten:
+        tags = [totaal]
+    else:
+        tags = [aandeelhouders, activa, verplichtingen]
+        if minderheid in posten:
+            tags.append(minderheid)
+
+    bedragen = {}
+    for tag in tags:
+        waarden = posten.get(tag, ())
+        if len(waarden) != 1 or None in waarden:
+            return
+        bedragen[tag] = next(iter(waarden))
+
+    if totaal not in posten:
+        if bedragen[aandeelhouders] != bedragen[activa] - bedragen[verplichtingen]:
+            return
+        if minderheid in bedragen and bedragen[minderheid] != 0:
+            return
+    stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
+    stand["bronposten"].update({tag: str(v) for tag, v in bedragen.items()})
+
+
 def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
     # De levering is al beperkt tot één LEI/CIK en één grondslag.
     cache = {}
@@ -169,13 +205,8 @@ def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
         sleutel = pub, datum, valuta
         if sleutel not in cache:
             posten = standen.get(sleutel, {})
-            tag = ("ifrs-full:Equity" if pub.verslagperiode else
-                   "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
-            waarden = posten.get(tag, set())
             stand = dict(datum=datum, referentie=pub.referentie, publicatie=pub.gepubliceerd, bronposten={})
-            if len(waarden) == 1 and None not in waarden:
-                stand["vermogen"] = str(next(iter(waarden)))
-                stand["bronposten"][tag] = stand["vermogen"]
+            _eigen_vermogen(stand, posten, bool(pub.verslagperiode))
             if aanvullen:
                 aanvullen(stand, posten, pub, valuta)
             cache[sleutel] = stand
