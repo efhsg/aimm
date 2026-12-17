@@ -34,6 +34,16 @@ Alleen de eigenaar kan uitdrukkelijk een afwijking toestaan.
 Een module leest geen tabellen van een andere module. De rekenkern kent geen database,
 webframework of netwerk. Rapportage toont de opgeslagen analyse-uitkomst.
 
+**Eén financiële gegevensbasis per onderneming.** De rapporterende onderneming
+is de eenheid voor bronpublicaties en genormaliseerde jaarcijfers. Normaliseer elk
+financieel begrip eenmaal per publicatie en periode. Alle analyses gebruiken
+dezelfde lokaal opgeslagen cijfers en bewaren elk hun eigen uitkomst.
+Koersen en noteringsvaluta horen bij de beursnotering.
+
+**Jaarcijfers uit XBRL.** Gebruik ESEF/XBRL voor Europese jaarverslagen en
+SEC/XBRL voor Amerikaanse. De verslaggevingsgrondslag van de publicatie
+bepaalt de taxonomie. Een andere beursnotering verandert die grondslag niet.
+
 Binnen normalisatie en analyse heeft elk financieel model een eigen bestand achter
 dezelfde publieke API van de stap. Normalisatie bepaalt eenmaal welk model past
 en geeft die keuze mee met de genormaliseerde gegevens. Bij twijfel blijft de keuze open.
