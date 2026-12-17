@@ -162,7 +162,7 @@ def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False):
 
 def overgang(opslag):
     for (id, isin), codes in opslag.oude_leveringen().items():
-        kenmerken = {code: jaarcijfers.identiteit(opslag.oude_levering(id, code), isin) for code in codes}
+        kenmerken = {code: jaarcijfers.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
         sleutel, gekoppeld = jaarcijfers.koppelingen(isin, kenmerken)
         opslag.vergrendel(sleutel)
         for code, identiteit in gekoppeld.items():
@@ -190,12 +190,12 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
 
     try:
         bestanden = haal_jaarcijfers(code)
-        kenmerken = jaarcijfers.identiteit(bestanden, isin)
+        kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
         sleutel = jaarcijfers.onderneming(isin, [kenmerken])
         with verbinding() as db:
             controleer_notering(db)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken.fout)
             if not ververs and (bewaard := opslag.uitkomst(sleutel)):
                 levering = opslag.bewaar_levering(sleutel, bestanden)
                 opslag.koppel(id, sleutel, levering)
@@ -207,7 +207,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
         with verbinding() as db:
             controleer_notering(db)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken.fout)
             opslag.vergrendel(sleutel)
             levering = opslag.bewaar_levering(sleutel, bestanden)
             opslag.koppel(id, sleutel, levering)
