@@ -11,9 +11,9 @@ def uit_publicaties(per_jaar, keuzes, lees):
     vorige = None
     for jaar, publicaties in sorted(per_jaar.items()):
         keuze = keuzes[jaar]
-        rij = lees(jaar, keuze, publicaties[keuze])
+        rij = lees(jaar, keuze)
         if vorige != keuze and vorige in publicaties:
-            rij["eerdere_opgave"] = lees(jaar, vorige, publicaties[vorige])
+            rij["eerdere_opgave"] = lees(jaar, vorige)
         jaren.append(rij)
         vorige = keuze
     return jaren

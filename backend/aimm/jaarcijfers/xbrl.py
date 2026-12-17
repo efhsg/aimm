@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import cache
 from io import BytesIO
 from typing import NamedTuple
 from xml.etree import ElementTree
@@ -155,10 +156,7 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    keuzes = {jaar: _nieuwste(opties) for jaar, opties in per_jaar.items()}
-    jaren = uit_publicaties(per_jaar, keuzes, maak_jaar)
-    _balansen(jaren, keuzes, per_jaar, standen, balans, resultaat, {"vermogen", *extra_velden})
-    return jaren
+    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, {"vermogen", *extra_velden})
 
 
 def _eigen_vermogen(stand, posten, ifrs):
@@ -198,27 +196,65 @@ def _eigen_vermogen(stand, posten, ifrs):
             return
     stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
     stand["bronposten"].update({tag: str(v) for tag, v in bedragen.items()})
+    if totaal not in posten:
+        # Voorwaarden van de afleiding, geen gerapporteerde bronposten.
+        return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
 
 
-def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
-    # De levering is al beperkt tot één LEI/CIK en één grondslag.
-    cache = {}
-
+def _kies_jaren(per_jaar, standen, maak_jaar, aanvullen, resultaat, vereist):
+    @cache
     def lees(pub, datum, valuta):
-        sleutel = pub, datum, valuta
-        if sleutel not in cache:
-            posten = standen.get(sleutel, {})
-            stand = dict(datum=datum, referentie=pub.referentie, publicatie=pub.gepubliceerd, bronposten={})
-            _eigen_vermogen(stand, posten, bool(pub.verslagperiode))
-            if aanvullen:
-                aanvullen(stand, posten, pub, valuta)
-            cache[sleutel] = stand
-        return cache[sleutel]
+        posten = standen.get((pub, datum, valuta), {})
+        stand = dict(datum=datum, referentie=pub.referentie, publicatie=pub.gepubliceerd, bronposten={})
+        voorwaarden = _eigen_vermogen(stand, posten, bool(pub.verslagperiode)) or {}
+        if aanvullen:
+            aanvullen(stand, posten, pub, valuta)
+        return stand, voorwaarden
 
-    def voeg_standen_toe(rij, pub):
-        datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
-        rij["begin"] = lees(pub, datum, rij["valuta"])
-        rij["eind"] = lees(pub, rij["datum"], rij["valuta"])
+    @cache
+    def opgave(jaar, pub):
+        rij = maak_jaar(jaar, pub, per_jaar[jaar][pub])
+        if rij.get("start"):
+            datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
+            rij["begin"], _ = lees(pub, datum, rij["valuta"])
+            rij["eind"], _ = lees(pub, rij["datum"], rij["valuta"])
+        return rij
+
+    def bevestigd(oud, bron, nieuw, pub):
+        # Alleen een vergelijking over hetzelfde boekjaar kan deze opgave vervangen.
+        # Een aangepaste opening van het volgende jaar is geen herziene slotbalans.
+        if any(oud[k] != nieuw[k] for k in ("start", "datum", "valuta")):
+            return False
+        if oud["bronposten"].keys() != nieuw["bronposten"].keys():
+            return False
+        for veld in oud["bronposten"]:
+            if Decimal(oud[veld]) != Decimal(nieuw[veld]):
+                return False
+        for kant in ("begin", "eind"):
+            stand = oud[kant]
+            if any(Decimal(stand[k]) != Decimal(nieuw[kant][k]) for k in vereist & nieuw[kant].keys()):
+                return False
+            posten = standen.get((pub, stand["datum"], oud["valuta"]), {})
+            _, voorwaarden = lees(bron, stand["datum"], oud["valuta"])
+            verwacht = stand["bronposten"] | voorwaarden
+            if any(posten[tag] != {Decimal(verwacht[tag])} for tag in posten.keys() & verwacht.keys()):
+                return False
+        return True
+
+    def kies(jaar, opties):
+        verslagen = _nieuwste_eerst(opties)
+        for index, pub in enumerate(verslagen):
+            rij = opgave(jaar, pub)
+            if rij.get(resultaat) is None:
+                break
+            if vereist <= rij["begin"].keys() & rij["eind"].keys():
+                if all(bevestigd(rij, pub, opgave(jaar, p), p) for p in verslagen[:index]):
+                    return pub
+                break
+        return verslagen[0]
+
+    keuzes = {jaar: kies(jaar, opties) for jaar, opties in per_jaar.items()}
+    jaren = uit_publicaties(per_jaar, keuzes, opgave)
 
     def vergelijkbaar(vorige, vorige_pub, rij, eerder):
         if vorige["valuta"] != rij["valuta"] or any(
@@ -244,7 +280,7 @@ def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
         # Ook een gedeeltelijke of tegenstrijdige nieuwere balans sluit terugval uit.
         for p, datum, munt in standen:
             if datum == vorige["datum"] and p.bekend_op >= vorige_pub.bekend_op:
-                stand = lees(p, datum, munt)
+                stand, _ = lees(p, datum, munt)
                 if munt != rij["valuta"] or not vereist <= stand.keys():
                     return False
                 if any(Decimal(stand[k]) != Decimal(oud[k]) for k in vereist):
@@ -257,27 +293,27 @@ def _balansen(jaren, keuzes, per_jaar, standen, aanvullen, resultaat, vereist):
             vorige = None
             continue
         pub = keuzes[rij["jaar"]]
-        voeg_standen_toe(rij, pub)
         eerder = rij.get("eerdere_opgave")
         if vorige and eerder and eerder.get("start"):
-            voeg_standen_toe(eerder, vorige_pub)
             if (vorige["datum"] == rij["begin"]["datum"] and not rij["begin"]["bronposten"]
                     and vergelijkbaar(vorige, vorige_pub, rij, eerder)):
                 rij["begin"] = vorige["eind"]
         vorige, vorige_pub = rij, pub
+    return jaren
 
 
-def _nieuwste(verslagen):
+def _nieuwste_eerst(verslagen):
     # Alle gedateerde herzieningen blijven onderling vergelijkbaar.
     # Gebruik importdatums alleen voor een nieuwere verslagperiode.
     periode = max(p.verslagperiode for p in verslagen)
     kandidaten = [p for p in verslagen if p.gepubliceerd]
     if not any(p.verslagperiode == periode for p in kandidaten):
         kandidaten.extend(p for p in verslagen if p.verslagperiode == periode)
-    nieuwste = max(kandidaten, key=lambda p: (p.bekend_op, p.referentie))
+    kandidaten.sort(key=lambda p: (p.bekend_op, p.referentie), reverse=True)
+    nieuwste = kandidaten[0]
     if nieuwste.verslagperiode and sum(p.bekend_op == nieuwste.bekend_op for p in kandidaten) > 1:
         raise ValueError("Nieuwste ESEF-publicatie is niet eenduidig.")
-    return nieuwste
+    return kandidaten
 
 
 def sluit_aan(staat, totaal, posten, waarden, marges):
