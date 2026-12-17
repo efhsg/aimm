@@ -40,9 +40,15 @@ financieel begrip eenmaal per publicatie en periode. Alle analyses gebruiken
 dezelfde lokaal opgeslagen cijfers en bewaren elk hun eigen uitkomst.
 Koersen en noteringsvaluta horen bij de beursnotering.
 
-**Jaarcijfers uit XBRL.** Gebruik ESEF/XBRL voor Europese jaarverslagen en
-SEC/XBRL voor Amerikaanse. De verslaggevingsgrondslag van de publicatie
-bepaalt de taxonomie. Een andere beursnotering verandert die grondslag niet.
+**XBRL is verplicht voor financiële verslaggevingsgegevens.** Gebruik ESEF/XBRL
+voor Europese en SEC/XBRL voor Amerikaanse verslaggeving. De verslaggevingsgrondslag
+van de publicatie bepaalt de taxonomie, ongeacht de beursnotering.
+Normalisatie geeft voorrang aan rechtstreeks gerapporteerde standaardbegrippen
+die economisch passen bij de analyse. Ontbreekt een passend standaardbedrag,
+dan zijn eigen begrippen van de onderneming en afleidingen alleen bruikbaar
+als de publicatie hun betekenis en samenhang eenduidig onderbouwt.
+Elk bedrag blijft herleidbaar tot de bronposten.
+Vul hiaten niet stilzwijgend aan en maak geen uitzonderingen per onderneming.
 
 Binnen normalisatie en analyse heeft elk financieel model een eigen bestand achter
 dezelfde publieke API van de stap. Normalisatie bepaalt eenmaal welk model past
@@ -52,18 +58,15 @@ wat dezelfde betekenis heeft en gebruiken elkaars regels niet. Ophalen, opslag e
 applicatie blijven modelonafhankelijk. Rapportage deelt grafieken en tabellen en
 gebruikt de betekenis en eenheden uit de analyse.
 
-**Normalisatie volgt de bron.** Neem een rechtstreeks gerapporteerd standaardbegrip
-over als de economische betekenis past bij de analyse. Leid een benodigd bedrag
-alleen af als een passend bedrag ontbreekt en de bron de relatie tussen de posten
-expliciet maakt. Blijft de betekenis onzeker, laat het bedrag open.
-
 ## Principes
 
 **Prime directive.** Erwin kan het kwaliteits- en prijsoordeel vertrouwen en herleiden
 tot de beschikbare bronnen. Opdracht, bouw en review dienen dat doel. Verzamel of
 reconstrueer alleen meer gegevens als dat aantoonbaar verschil maakt voor het oordeel.
-Bij onzekerheid blijft zichtbaar wat ontbreekt en welke conclusies wel standhouden.
-Ontbrekend is geen nul.
+
+**AIMM accepteert onvolledige dekking per aandeel.** Blijft de betekenis van
+een bedrag onzeker, laat het open. Ontbrekend is geen nul. Laat de belegger
+zien wat ontbreekt, waarom en welke conclusies wel standhouden.
 
 **Soepel en licht.** Gebruik je eigen inzicht. Zoek achter een casus de gedeelde oorzaak.
 Kies de kleinste duurzame oplossing die voor EU- en VS-aandelen werkt zonder handwerk
