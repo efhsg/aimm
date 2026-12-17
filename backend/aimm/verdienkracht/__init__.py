@@ -7,7 +7,10 @@ MAX_BOEKJAREN = 10
 
 
 def verouderd(analyse):
-    return analyse["jaren"] and analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
+    return analyse["jaren"] and (
+        analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
+        or (analyse.get("model") == "onderneming" and "publicatiekeuze" not in analyse)
+    )
 
 
 def herberekenen(analyse):

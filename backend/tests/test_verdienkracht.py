@@ -133,3 +133,16 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         feiten[post][-1]["val"] += 1
         assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
         feiten[post][-1]["val"] -= 1
+
+    # De oude standen onderbouwen de herhaalde omzet, maar niet het nieuwe resultaat.
+    feiten["OperatingIncomeLoss"].pop(0)
+    feiten["Revenues"][-1]["val"] = 150
+    feiten["Assets"].pop()
+    feiten["LiabilitiesCurrent"].pop()
+    maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
+    assert Decimal(maten["omloop"]["waarde"]) == 150 and Decimal(maten["marge"]["waarde"]) == 8
+    assert "reden" in maten["rendement"]
+
+    feiten["Assets"].append({**verslag, "form": "10-K/A", "accn": "correctie", "filed": "2026-02-15",
+                              "fy": 2025, "fp": "FY", "val": 171})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]

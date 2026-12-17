@@ -30,15 +30,15 @@ def rendement(rij, stand, resultaat, geen_resultaat):
             fouten.append(f"{kant.capitalize()}stand: {reden}")
         else:
             uitkomst[kant] = str(waarde)
-    if not fouten:
+    if not fouten and not rij.get("balansbeperking"):
         gemiddelde = (Decimal(uitkomst["begin"]) + Decimal(uitkomst["eind"])) / 2
         uitkomst["gemiddeld"] = str(gemiddelde)
         if gemiddelde <= 0:
             fouten.append("Gemiddelde is niet positief")
 
     basis = uitkomst.get("gemiddeld")
-    geen_basis = ". ".join(fouten)
-    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or geen_basis)
+    geen_basis = rij.get("balansbeperking") or ". ".join(fouten)
+    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or rij.get("rendementsbeperking") or geen_basis)
     return uitkomst, geen_basis
 
 

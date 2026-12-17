@@ -139,3 +139,42 @@ De laatste kolom is 100 × `Revenue` gedeeld door het gemiddelde van beide stand
    opleveren. De rapportage kan die daarna uit de opgeslagen analyse tonen.
 3. Behoud bij aanwezig resultaat de [bestaande uitkomsten voor herziene en
    bevestigde opgaven](../.archive/publicatiekeuze-jaar/report.md#acceptatie).
+
+## Reparatie
+
+De publicatiekeuze stopte bij ontbrekend bedrijfsresultaat. Daardoor verdrong
+een latere omzetvergelijking de volledige balans, ook als de omzet gelijk bleef.
+De controle van een eerdere slotstand had dezelfde afhankelijkheid.
+
+De normalisatie toetst omzet en resultaat nu afzonderlijk over de relevante
+opgaven. Ze controleert ook losse balanscorrecties, met voor SEC de toeschrijving
+aan het verslagjaar. De jaarreeks bewaart de herkomst van de jaarbedragen en
+standen en geeft een beperking mee wanneer de standen onzeker zijn of alleen
+de omzet onderbouwen. De analyse gebruikt die beperking per maat. De bestaande
+openingsroute herkent oudere ondernemingsanalyses aan de ontbrekende versie
+van de publicatiekeuze en werkt ze bij uit lokale bestanden.
+
+### Proef
+
+- Met de openbare Nederlandse Shell-feiten en een lokaal samengesteld register
+  gaf de startversie alleen voor 2025 een omloop. Dezelfde invoer gaf na herstel
+  voor 2021–2025 achtereenvolgens 85,13, 120,95, 100,11, 94,24 en 91,95.
+  In het verslag 2024 vond ik 406.270 − 95.467 = 310.803 en
+  387.609 − 95.034 = 292.575 miljoen USD. Marge en ROCE bleven open,
+  evenals de omloop voor 2019 en 2020.
+- Ik opende de uitkomst van de startversie tweemaal via de applicatiefunctie
+  met gesimuleerde opslag en een JSON-tussenstap. Eén keer werden de bestanden
+  gelezen, de reeks genormaliseerd en beide uitkomsten opgeslagen. Beide keren
+  bleef de ingevoerde ophaaltijd 17 december 2026 om 22.35 UTC. De downloadlimiet
+  van 1 MB kapte de verslagen 2022–2025 af na de benodigde feiten. De originele
+  lokale levering, PostgreSQL en de browser waren geen onderdeel van deze proef.
+- In de SEC-proef bleef de omloop 150 bij herhaalde omzet zonder resultaat.
+  Een latere eindpost 171 of tussenliggende 10-K/A over 2025 blokkeerde de
+  omloop. Zonder toeschrijving vermeldde de analyse het onzekere slot van
+  2025. Bij uitsluitend een opening van 2026 bleef de omloop 150. Omzet 160
+  zonder resultaat gaf ook met bevestigd slot geen omloop. Bij een nieuw
+  resultaat 12 leverde de via JSON herlezen reeks omloop 150 en marge 8%.
+  ROCE bleef open met de reden uit de reeks.
+- De zeven tests in `test_verdienkracht.py` en `test_esef.py` slaagden.
+  De bestaande SEC-proef controleert nu ook het nieuwe resultaat en de
+  tussenliggende balanscorrectie.
