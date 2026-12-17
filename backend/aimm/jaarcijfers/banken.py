@@ -130,22 +130,88 @@ def _volledige_baten(staat, totaal, inkomsten, krediet):
     return False
 
 
-def _passend(staat):
+_BRUTO = "ifrs-full:GrossProfit"
+_BEHEER = "ifrs-full:AdministrativeExpense"
+_AFSCHRIJVING = "ifrs-full:DepreciationAndAmortisationExpense"
+_PERSONEEL = "ifrs-full:EmployeeBenefitsExpense"
+
+
+def _brutobaten(staat, ankers, delen):
+    # Onder de brutobaten staan nog afzonderlijke verkoopresultaten,
+    # voorzieningen en waardeverminderingen. Geen extra bedrijfsbaten.
+    resultaat = staat[_VOOR_BELASTING]
+    baten = staat.get(_BRUTO, {})
+    if not (resultaat.get(_BRUTO) == 1 and not {_BEHEER, _AFSCHRIJVING, _KOSTEN, _PERSONEEL}.intersection(delen)
+            and baten.get("ifrs-full:FeeAndCommissionIncome") == 1
+            and baten.get("ifrs-full:FeeAndCommissionExpense") == -1
+            and any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)):
+        return False
+    for post, gewicht in resultaat.items():
+        if gewicht == -1 or post in {_BRUTO, "ifrs-full:GainRecognisedInBargainPurchaseTransaction"}:
+            continue
+        if not (gewicht == 1 and post not in staat
+                and re.search(r":(GainsLosses|Ganancias).*(Disposals|HeldForSale|Enajenaciones|Venta)", post)
+                and (("ifrs-full:ProfitLoss", post) in ankers or (_VOOR_BELASTING, post) in ankers)):
+            return False
+    return True
+
+
+def _afleiding(staat, ankers, inkomsten):
+    resultaat = staat[_VOOR_BELASTING]
+    posten = [post for post, _ in _onderdelen(staat, _VOOR_BELASTING)]
+    if len(set(posten)) != len(posten):
+        return  # overlappende takken
+    if resultaat == {inkomsten: 1, _KOSTEN: -1}:
+        # Alleen personeel, overige bedrijfskosten en één kredietlast.
+        lasten = staat.get(_KOSTEN, {})
+        if len(lasten) != 3 or lasten.get(_PERSONEEL) != 1 or set(lasten.values()) != {1}:
+            return
+        eigen = lasten.keys() - {_PERSONEEL}
+        for post in eigen:
+            if post in staat or (_KOSTEN, post) not in ankers:
+                return
+        krediet = [post for post in eigen if any((post, t) in ankers for t in _KREDIETVERLIEZEN)]
+        if len(krediet) == 1:
+            overig, = eigen - set(krediet)
+            if (re.fullmatch(r"[^:]+:OtherOperatingExpenses?", overig)
+                    and re.search("CreditLoss|LoanLoss|LoanImpairment", krediet[0], re.I)):
+                return _KOSTEN, -1, krediet[0]
+
+    if inkomsten != _BRUTO or resultaat.get(_BEHEER) != -1 or resultaat.get(_AFSCHRIJVING) != -1:
+        return
+    beheer = staat.get(_BEHEER, {})
+    if len(beheer) != 2 or beheer.get(_PERSONEEL) != 1 or _AFSCHRIJVING in staat:
+        return
+    overig, = beheer.keys() - {_PERSONEEL}
+    if (beheer[overig] != 1 or overig in staat or (_BEHEER, overig) not in ankers
+            or re.search("Depreciation|Amortisation|Interest|CreditLoss|LoanLoss", overig)):
+        return
+    # Extra lasten mogen geen derde bedrijfskostenpost zijn.
+    for post, gewicht in resultaat.items():
+        if gewicht == -1 and post not in _KREDIETVERLIEZEN | {_BEHEER, _AFSCHRIJVING}:
+            if not any((t, post) in ankers for t in (
+                    "ifrs-full:Provisions", "ifrs-full:ImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss")):
+                return
+    return _BEHEER, 1, _AFSCHRIJVING
+
+
+def _passend(staat, ankers):
     # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
     resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
     # Een naam kan op kredietverlies wijzen, maar bewijst geen afzonderlijke kredietlast.
     apart = any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
     krediet = {t for t in resultaat if t in _KREDIETVERLIEZEN
                or re.search("IFRS9|CreditLoss|LoanLoss|LoanImpairment", t, re.I)}
-    for tag in _INKOMSTEN & resultaat.keys():
+    for tag in (_INKOMSTEN | {_BRUTO}) & resultaat.keys():
         delen = dict(_onderdelen(staat, tag))
         if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
                 and len(staat[tag]) > 1 and not krediet.intersection(delen)
-                and _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN)):
+                and (_brutobaten(staat, ankers, delen) if tag == _BRUTO else
+                     _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN))):
             yield tag
     kosten = dict(_onderdelen(staat, _KOSTEN))
     # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
-    if (resultaat.get(_KOSTEN) == -1 and kosten.get("ifrs-full:EmployeeBenefitsExpense") == 1
+    if (resultaat.get(_KOSTEN) == -1 and kosten.get(_PERSONEEL) == 1
             and any("Depreciation" in t and w == 1 for t, w in kosten.items())
             and (apart or all(t.startswith("ifrs-full:") for t in kosten))
             and not krediet.intersection(kosten)
@@ -154,10 +220,12 @@ def _passend(staat):
         yield _KOSTEN
 
 
-def _esef_jaar(jaar, publicatie, opties, staten):
+def _esef_jaar(jaar, publicatie, opties, staten, ankers=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, inkomsten=None, kosten=None)
     kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN})]
+    if not kandidaten:
+        kandidaten = [k for k, posten in opties.items() if _BRUTO in posten]
     if len(kandidaten) > 1:
         return {**rij, "reden": "Periode of valuta is niet eenduidig"}
     if not kandidaten:
@@ -165,18 +233,28 @@ def _esef_jaar(jaar, publicatie, opties, staten):
     sleutel, = kandidaten
     start, einde, valuta = sleutel
     rij.update(start=start, datum=einde, valuta=valuta)
-    posten = opties[sleutel]
+    waarden = {tag: next(iter(v)) for tag, v in opties[sleutel].items() if len(v) == 1 and None not in v}
     # Tegenstrijdige rekenstaten mogen elkaar niet aanvullen.
-    bewijzen = [set(_passend(staat)) for staat in staten if _VOOR_BELASTING in staat]
+    staten = [staat for staat in staten if _VOOR_BELASTING in staat]
+    bewijzen = [set(_passend(staat, ankers)) for staat in staten]
     passend = set.intersection(*bewijzen) if bewijzen else set()
     for naam, tags in (("inkomsten", _INKOMSTEN), ("kosten", {_KOSTEN})):
-        keuzes = passend & tags & posten.keys()
+        keuzes = passend & tags & opties[sleutel].keys()
+        if naam == "inkomsten" and not keuzes and _BRUTO in passend and _BRUTO in waarden:
+            keuzes = {_BRUTO}
         if len(keuzes) == 1:
             tag, = keuzes
-            waarden = posten[tag]
-            if len(waarden) == 1 and None not in waarden:
-                rij[naam] = str(next(iter(waarden)))
+            if tag in waarden:
+                rij[naam] = str(waarden[tag])
                 rij["bronposten"][naam] = [tag]
+    if rij["inkomsten"] is not None and rij["kosten"] is None and _KOSTEN not in passend:
+        inkomsten, = rij["bronposten"]["inkomsten"]
+        formules = {_afleiding(staat, ankers, inkomsten) for staat in staten}
+        if len(formules) == 1 and None not in formules:
+            eerste, teken, tweede = formules.pop()
+            if eerste in waarden and tweede in waarden:
+                rij["kosten"] = str(waarden[eerste] + teken * waarden[tweede])
+                rij["bronposten"]["kosten"] = [eerste, tweede]
     ontbreekt = [label for veld, label in (("inkomsten", "inkomsten"), ("kosten", "bedrijfskosten"))
                  if rij[veld] is None]
     if ontbreekt:
@@ -189,7 +267,7 @@ def _esef_reeks(lei, bestanden):
     staten = {}
 
     def maak_jaar(jaar, publicatie, opties):
-        return _esef_jaar(jaar, publicatie, opties, staten[publicatie])
+        return _esef_jaar(jaar, publicatie, opties, *staten[publicatie])
 
     try:
         jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar)
