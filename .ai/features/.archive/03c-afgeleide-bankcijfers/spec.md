@@ -12,12 +12,12 @@ Bij twijfel blijft het ontbrekende bedrag open met de reden.
 ## Afbakening
 
 **Eigenaarsbesluit.** Ook na 03b wijzigen voor deze stap alleen
-[ophalen en normaliseren](../../../CLAUDE.md#architectuur).
+[ophalen en normaliseren](../../../../CLAUDE.md#architectuur).
 De publieke interfaces, applicatie, opslag, analyse en rapportage blijven intact.
 
 Normalisatie gebruikt de expliciete relaties in dezelfde lokaal bewaarde
 ESEF/XBRL-publicatie. Ook een eigen post van de bank kan meetellen als de
-opbouw van de resultatenrekening de [financiële betekenis](../../../docs/theorie/banken/doel-en-gegevens.md)
+opbouw van de resultatenrekening de [financiële betekenis](../../../../docs/theorie/banken/doel-en-gegevens.md)
 en de afleiding eenduidig onderbouwt. Een aansluiting op de winst alleen
 volstaat niet. De bestaande keuze van publicatie en periode uit 03b blijft gelden.
 

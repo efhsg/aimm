@@ -87,3 +87,45 @@ ABN AMRO (`BFXS5XCH7N0Y05NIXW11-2025-12-31-ESEF-NL-0`) gaf
 (`529900ODI3047E2LIV03-2025-12-31-ESEF-NO-0`) gaf
 5.405 / 11.743 = **46,03%**. Beide gebruiken ongewijzigd
 `OperatingExpense` en `RevenueAndOperatingIncome`.
+
+<!-- promptmanager-loop-run-trace run=618 -->
+## Runspoor AIMM #23
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #23 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #23
+- Keten: `Implementation`
+- Branch: `delivery/run-618-03c-afgeleide-bankcijfers` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `1f234d60a76e`, spec `6b60d0bc786e`
+
+### Release
+
+- Releasecommit: `ab4bc4200643`
+- Mergecommit: `3aa387a9179f`
+- Gedeployde commit: `3aa387a9179f`
+- Back-upverwijzing: `artifacts/backup-20261217T152348Z.dump`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1f234d60a76e`, spec `6b60d0bc786e`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `bcd7e971aa8b`, spec `6b60d0bc786e`, bevindingen: 4
+  - hoog: De aftrekking accepteert een eigen kredietpost ook wanneer een tweede expliciet anker aangeeft dat deze eveneens herstructureringskosten omvat, waardoor de proef nog steeds 54,63% oplevert en de belegger de bedrijfskosten kan onderschatten.
+  - hoog: De nieuwe beoordeling van GrossProfit negeert kredietverliesankers van eigen posten binnen de baten, waardoor een gecontroleerde proef met een afzonderlijk als kredietverlies verankerde bank:Deterioro binnen GrossProfit toch 42,12% oplevert op inkomsten die al met kredietverliezen zijn verlaagd.
+  - hoog: De afleiding controleert uitsluitend de twee gebruikte bedragen en accepteert ook aantoonbaar tegenstrijdige bronfeiten, zoals 8.000 personeel plus 4.583 overige kosten tegenover 12.583 afgeleide bedrijfskosten, waardoor de belegger ondanks de onverklaarde afwijking een stellige kostenratio krijgt.
+  - middel: De gevraagde onderbouwing uit de lokale ING- en Santander-publicaties ontbreekt in beide opgegeven rapportlocaties, waardoor de aansluiting van de werkelijke eigen begrippen, ankers en bronbedragen op de geslaagde synthetische rekenproeven onbewezen blijft.
+  - Tegelijk met de controles (item #10410): controles green in 17 s, review in 39 s
+
+### Acceptatieproeven
+
+- Versie `ab4bc4200643`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-17 16:23:42: release geaccepteerd, archiveren gekozen
