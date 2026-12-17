@@ -40,3 +40,57 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
 
     staat[kosten][verlies] = lasten.pop(verlies)
     assert bedragen() == ("100", None)
+
+
+def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
+    publicatie = Publicatie("2025-12-31", "2026-03-11", "verslag", "2026-03-11")
+    omzet = "ifrs-full:Revenue"
+    lasten = "ifrs-full:OperatingExpense"
+    personeel = "ifrs-full:EmployeeBenefitsExpense"
+    krediet = "bank:AdditionToLoanLossProvision"
+    overig = "bank:OtherOperatingExpenses"
+    verlies = "ifrs-full:ImpairmentLossImpairmentGainAndReversalOfImpairmentLossDeterminedInAccordanceWithIFRS9"
+    resultaat = "ifrs-full:ProfitLossBeforeTax"
+    baten = {"ifrs-full:InterestRevenueExpense": 1, "ifrs-full:FeeAndCommissionIncome": 1,
+             "ifrs-full:FeeAndCommissionExpense": -1}
+
+    def jaar(posten, staat, ankers):
+        opties = {("2025-01-01", "2025-12-31", "EUR"): {k: {v} for k, v in posten.items()}}
+        return _esef_jaar(2025, publicatie, opties, [staat], ankers)
+
+    posten = {omzet: 23035, lasten: 13887, krediet: 1304}
+    staat = {resultaat: {omzet: 1, lasten: -1}, omzet: baten, lasten: {personeel: 1, overig: 1, krediet: 1}}
+    ankers = {(lasten, overig), (lasten, krediet), (krediet, verlies)}
+    rij = jaar(posten, staat, ankers)
+    assert rij["kosten"] == "12583" and rij["bronposten"]["kosten"] == [lasten, krediet]
+    assert jaar(posten, staat, ankers - {(krediet, verlies)})["kosten"] is None
+    gemengd = ankers | {(krediet, "ifrs-full:RestructuringExpense")}
+    rij = jaar(posten, staat, gemengd)
+    assert rij["inkomsten"] == "23035" and rij["kosten"] is None and "bedrijfskosten" in rij["reden"]
+    posten.update({personeel: 8000, overig: 4583})
+    assert jaar(posten, staat, ankers)["kosten"] == "12583"
+    posten[overig] = 4683
+    assert jaar(posten, staat, ankers)["kosten"] is None
+    posten[overig] = 4583
+    del staat[lasten]
+    rij = jaar(posten, staat, ankers)
+    assert rij["inkomsten"] == "23035" and rij["kosten"] is None and "bedrijfskosten" in rij["reden"]
+
+    bruto = "ifrs-full:GrossProfit"
+    beheer = "ifrs-full:AdministrativeExpense"
+    afschrijving = "ifrs-full:DepreciationAndAmortisationExpense"
+    ander = "bank:OtherAdministrativeExpenses"
+    posten = {bruto: 58670, beheer: 21533, afschrijving: 3178}
+    staat = {resultaat: {bruto: 1, beheer: -1, afschrijving: -1, verlies: -1},
+             bruto: baten, beheer: {personeel: 1, ander: 1}}
+    rij = jaar(posten, staat, {(beheer, ander)})
+    assert (rij["inkomsten"], rij["kosten"]) == ("58670", "24711")
+    baten["bank:Deterioro"] = -1
+    rij = jaar(posten, staat, {(beheer, ander), ("bank:Deterioro", verlies)})
+    assert rij["inkomsten"] is None and "inkomsten" in rij["reden"] and rij["kosten"] == "24711"
+    del baten["bank:Deterioro"]
+    posten.update({personeel: 13633, ander: 8000})
+    assert jaar(posten, staat, {(beheer, ander)})["kosten"] is None
+    del posten[ander]
+    del staat[beheer]
+    assert jaar(posten, staat, {(beheer, ander)})["kosten"] is None

@@ -1,6 +1,7 @@
 """Geconsolideerde feiten en publicatiekeuze per boekjaar."""
 
 import json
+import posixpath
 import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -55,7 +56,9 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         raise ValueError("Het verslag hoort bij een andere onderneming.")
     if onderbouwing is not None:
         pakket = bron.get("package_url")
-        onderbouwing[publicatie] = berekeningen(bestanden[pakket]) if pakket else []
+        staten, ankers = berekeningen(bestanden[pakket], namen) if pakket else ([], set())
+        marges = defaultdict(dict)
+        onderbouwing[publicatie] = staten, ankers, marges
     eigen_feiten = False
     for feit in verslag["facts"].values():
         d = feit["dimensions"]
@@ -81,6 +84,11 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
         else:
             tag = d["concept"]
         valuta = d["unit"].removeprefix("iso4217:")
+        if onderbouwing is not None:
+            periode = marges[start[:10], einde.isoformat(), valuta]
+            decimalen = feit.get("decimals")
+            marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
+            periode[tag] = min(marge, periode.get(tag, marge))
         yield publicatie, start[:10], einde.isoformat(), valuta, tag, feit["value"]
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
@@ -164,27 +172,63 @@ def _nieuwste(verslagen):
     return nieuwste
 
 
-def berekeningen(pakket):
+def _eigen_begrippen(zipbestand, namen):
+    # De locator verwijst naar een XML-id. Alleen het schema bepaalt de
+    # begripsnaam en namespace, het JSON-verslag kiest zijn eigen prefix.
+    begrippen = {}
+    for info in zipbestand.infolist():
+        if not info.filename.lower().endswith(".xsd"):
+            continue
+        if info.file_size > 32 * 1024 * 1024:
+            raise ValueError("Te groot ESEF-schema.")
+        schema = ElementTree.fromstring(zipbestand.read(info))
+        prefixes = [p for p, uri in namen.items() if uri == schema.get("targetNamespace")]
+        if len(prefixes) != 1 or prefixes[0] in ("ifrs-full", "us-gaap"):
+            continue
+        for element in schema.findall("{http://www.w3.org/2001/XMLSchema}element"):
+            if element.get("id") and element.get("name"):
+                begrippen[info.filename, element.get("id")] = prefixes[0] + ":" + element.get("name")
+    return begrippen
+
+
+def berekeningen(pakket, namespaces):
     """Houd de afzonderlijke rekenstaten uit het rapportpakket gescheiden."""
     x = "{http://www.w3.org/1999/xlink}"
+    breder_smaller = "http://www.esma.europa.eu/xbrl/esef/arcrole/wider-narrower"
     staten = []
+    ankers = set()
     try:
         with ZipFile(BytesIO(pakket.inhoud)) as zipbestand:
+            begrippen = _eigen_begrippen(zipbestand, namespaces)
             for info in zipbestand.infolist():
                 if not info.filename.lower().endswith(".xml"):
                     continue
                 if info.file_size > 32 * 1024 * 1024:
                     raise ValueError("Te grote ESEF-linkbase.")
                 xml = zipbestand.read(info)
-                if b"calculationLink" not in xml:
+                if b"calculationLink" not in xml and b"wider-narrower" not in xml:
                     continue
-                for link in ElementTree.fromstring(xml).iter("{http://www.xbrl.org/2003/linkbase}calculationLink"):
+                for link in ElementTree.fromstring(xml).iter():
+                    if link.tag not in ("{http://www.xbrl.org/2003/linkbase}calculationLink",
+                                        "{http://www.xbrl.org/2003/linkbase}definitionLink"):
+                        continue
                     namen = {}
                     for loc in link.findall("{*}loc"):
                         schema, _, tag = loc.attrib[x + "href"].partition("#")
                         if re.match(r"https?://xbrl.ifrs.org/taxonomy/", schema):
                             tag = tag.replace("ifrs-full_", "ifrs-full:", 1)
+                        else:
+                            pad = posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema))
+                            tag = begrippen.get((pad, tag), f"#{pad}#{tag}")
                         namen[loc.attrib[x + "label"]] = tag
+                    if link.tag.endswith("definitionLink"):
+                        for arc in link.findall("{*}definitionArc"):
+                            if arc.get("use") == "prohibited" or arc.get(x + "arcrole") != breder_smaller:
+                                continue
+                            paar = namen[arc.attrib[x + "from"]], namen[arc.attrib[x + "to"]]
+                            if not any(tag.startswith("#") for tag in paar):
+                                ankers.add(paar)
+                        continue
                     staat = defaultdict(dict)
                     for arc in link.findall("{*}calculationArc"):
                         if arc.get("use") == "prohibited":
@@ -198,4 +242,4 @@ def berekeningen(pakket):
                     staten.append(dict(staat))
     except (BadZipFile, ElementTree.ParseError, InvalidOperation, KeyError) as fout:
         raise ValueError("Onleesbare ESEF-rekenrelaties.") from fout
-    return staten
+    return staten, ankers
