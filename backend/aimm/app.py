@@ -187,4 +187,6 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False):
             vorige = opslag.uitkomst()
         if opslag.bewaar_levering(bestanden, ververs):
             verwerk(opslag, vorige["analyse"] if vorige else None)
+        elif vorige and vorige["analyse"] is None:
+            raise HTTPException(502, "De bewaarde levering is niet meer bruikbaar en er is geen nieuwere levering.")
         return opslag.uitkomst()
