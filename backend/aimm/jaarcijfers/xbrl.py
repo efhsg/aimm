@@ -282,13 +282,16 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
                 return f"De {kant}stand van {jaar} is herzien in {pub.referentie}."
         return None
 
-    def onderbouwing(rij, pub, verslagen):
+    def controles(pub, verslagen):
+        # Ook naast een gedateerde versie kan een ongedateerde versie nieuwer zijn.
         index = verslagen.index(pub)
-        controles = verslagen[:index]
-        # Importtijd bewijst geen volgorde tussen ongedateerde versies.
-        if not pub.gepubliceerd:
-            controles.extend(p for p in verslagen[index + 1:] if p.verslagperiode == pub.verslagperiode)
-        later = [(p, opgave(rij["jaar"], p)) for p in controles]
+        return verslagen[:index] + [
+            p for p in verslagen[index + 1:]
+            if not p.gepubliceerd and p.verslagperiode == pub.verslagperiode
+        ]
+
+    def onderbouwing(rij, pub, verslagen):
+        later = [(p, opgave(rij["jaar"], p)) for p in controles(pub, verslagen)]
 
         def ongewijzigd(veld):
             return rij.get(veld) is not None and all(gelijk(rij, r, veld) for _, r in later)
@@ -300,9 +303,24 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
         return False, False
 
     def kies(jaar, opties):
-        verslagen = _nieuwste_eerst(opties)
+        verslagen = _nieuwste_eerst(opties, alle_versies=omzet is not None)
         laatste = verslagen[0]
         nieuwste = opgave(jaar, laatste).copy()
+        versies = [opgave(jaar, p) for p in controles(laatste, verslagen)]
+        if omzet and versies:
+            # Beoordeel jaarbedragen los van de beschikbaarheid van een volledige balans.
+            nieuwste["bronposten"] = nieuwste["bronposten"].copy()
+            onzeker = []
+            for veld, naam in ((omzet, "netto-omzet"), (resultaat, "bedrijfsresultaat")):
+                if all(r.get(veld) is None for r in [nieuwste, *versies]):
+                    continue
+                if any(not gelijk(nieuwste, r, veld) for r in versies):
+                    nieuwste[veld] = None
+                    nieuwste["bronposten"].pop(veld, None)
+                    onzeker.append(naam)
+            if onzeker:
+                nieuwste["reden"] = ("De volgorde van de versies is onbekend. "
+                                     "Geen eenduidig bedrag voor " + " en ".join(onzeker) + ".")
         for pub in verslagen:
             rij = opgave(jaar, pub)
             if rij.get(resultaat) is None and rij.get(omzet) is None:
@@ -312,9 +330,9 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
             zelfde_resultaat, zelfde_omzet = onderbouwing(rij, pub, verslagen)
             if not (zelfde_resultaat or zelfde_omzet):
                 # De teruggegeven jaaropgave kan zelf de afgewezen balans bevatten.
-                if not laatste.gepubliceerd and pub.verslagperiode == laatste.verslagperiode:
+                if versies and pub.verslagperiode == laatste.verslagperiode:
                     nieuwste["balansbeperking"] = (
-                        f"De ongedateerde versies onderbouwen geen eenduidige balans voor {jaar}.")
+                        f"De balans voor {jaar} is onzeker doordat de volgorde van de versies onbekend is.")
                 break
             if omzet and (reden := losse_correctie(rij, pub, opties)):
                 nieuwste["balansbeperking"] = reden
@@ -366,7 +384,7 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
 
         if omzet:
             opties = per_jaar[rij["jaar"]]
-            verslagen = _nieuwste_eerst(opties)
+            verslagen = _nieuwste_eerst(opties, alle_versies=True)
             if vorige_pub not in verslagen:
                 return
             kandidaat = {**eerder, "begin": oud}
@@ -388,7 +406,7 @@ def _kies_jaren(per_jaar, standen, verslagjaren, maak_jaar, balans, resultaat, v
     return jaren
 
 
-def _nieuwste_eerst(verslagen):
+def _nieuwste_eerst(verslagen, *, alle_versies=False):
     # Alle gedateerde herzieningen blijven onderling vergelijkbaar.
     # Gebruik importdatums alleen voor een nieuwere verslagperiode.
     periode = max(p.verslagperiode for p in verslagen)
@@ -397,14 +415,26 @@ def _nieuwste_eerst(verslagen):
         kandidaten.extend(p for p in verslagen if p.verslagperiode == periode)
     kandidaten.sort(key=lambda p: (p.bekend_op, p.referentie), reverse=True)
     nieuwste = kandidaten[0]
-    if nieuwste.verslagperiode and sum(p.bekend_op == nieuwste.bekend_op for p in kandidaten) > 1:
+    if nieuwste.verslagperiode and any(
+            p.bekend_op == nieuwste.bekend_op and
+            (not alle_versies or p.gepubliceerd or nieuwste.gepubliceerd)
+            for p in kandidaten[1:]):
         raise ValueError("Nieuwste ESEF-publicatie is niet eenduidig.")
-    # Een ouder ESEF-jaarverslag zonder publicatiedatum kan de volledige
-    # opgave bevatten. Alleen meenemen achter de latere vergelijkingscijfers.
-    gedateerd = {p.verslagperiode for p in kandidaten}
-    kandidaten.extend(sorted((p for p in verslagen if p.verslagperiode not in gedateerd),
-                             key=lambda p: (p.verslagperiode, p.bekend_op), reverse=True))
-    return kandidaten
+    # Houd ongedateerde versies bij de nieuwste gedateerde opgave van hun periode.
+    overige = defaultdict(list)
+    for pub in verslagen:
+        if not pub.gepubliceerd and pub not in kandidaten:
+            overige[pub.verslagperiode].append(pub)
+    volgorde = []
+    for pub in kandidaten:
+        volgorde.append(pub)
+        versies = overige.pop(pub.verslagperiode, ())
+        if alle_versies:
+            volgorde.extend(versies)
+    # Oudere verslagen zonder publicatiedatum komen achter de latere vergelijkingscijfers.
+    for periode in sorted(overige, reverse=True):
+        volgorde.extend(sorted(overige[periode], key=lambda p: p.bekend_op, reverse=True))
+    return volgorde
 
 
 def sluit_aan(staat, totaal, posten, waarden, marges):

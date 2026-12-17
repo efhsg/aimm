@@ -225,3 +225,28 @@ gedeeltelijke correctie. Met resultaat 12 bleef de marge 8% en ROCE open.
 Bij gelijke standen bleef de omloop 150. Met publicatiedatums gaf de
 nieuwste versie met eindactiva 171 in beide volgordes 149,25.
 De zeven gerichte tests voor ESEF en Verdienkracht slaagden.
+
+### Jaarbedragen en standen bij onbekende publicatievolgorde
+
+Een gedateerde ESEF-opgave verdrong alle ongedateerde versies van dezelfde
+verslagperiode. Bij uitsluitend ongedateerde versies controleerde de
+normalisatie de balans, maar nam ze de jaarbedragen uit de laatst
+geïmporteerde versie over. Ik heb de publicatiekeuze voor ondernemingen
+aangepast. De nieuwste gedateerde opgave en de ongedateerde versies van
+dezelfde periode tellen samen mee. Bij onbekende volgorde toetst de
+normalisatie omzet en bedrijfsresultaat afzonderlijk, ook zonder volledige
+balans. Een onzeker jaarbedrag blijft open met een reden. De versie van de
+publicatiekeuze is verhoogd naar 5.
+
+Ik heb beide fouten gereproduceerd met fictieve ESEF-bestanden en de
+uitkomsten na herstel gecontroleerd vanuit de via JSON herlezen jaarreeks.
+
+- Met één gedateerde versie, één ongedateerde versie en eindactiva 170 en
+  171 verschenen eerst omloop 150 en ROCE 12%. Beide blijven nu open met
+  de opgeslagen balansbeperking. De marge blijft 8%.
+- Bij twee ongedateerde versies met omzet 150 en resultaat 12 en 15 wisselde
+  de marge bij omkeren van de importvolgorde tussen 8% en 10%. Nu blijven
+  resultaat, marge en ROCE in beide volgordes open. De omloop blijft 150.
+- De gerichte proef omvatte 56 combinaties, ook met ontbrekende bedragen,
+  een derde versie, gelijke importtijdstippen en gedateerde herzieningen.
+  De zeven bestaande tests voor ESEF en Verdienkracht slaagden.
