@@ -16,12 +16,12 @@ dan ziet hij de reden en blijft het andere bedrag zichtbaar.
 
 Gebruik ESEF/XBRL voor Europese en SEC/XBRL voor Amerikaanse verslaggeving.
 Vervang de financiële jaarcijfers uit EODHD voor reguliere ondernemingen.
-Behoud de bestaande margeberekening en de [gedeelde jaarreeks van 03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md).
+Behoud de bestaande margeberekening en de [gedeelde jaarreeks van 03a](../03a-gemeenschappelijke-jaarcijfers/spec.md).
 Bij de reekskeuze van 03a telt alleen een berekenbare marge binnen de
 getoonde periode van de betreffende reeks.
 
 Normalisatie selecteert per boekjaar alleen rechtstreeks gerapporteerde
-bedragen die passen bij de [economische definities van omzet en bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md).
+bedragen die passen bij de [economische definities van omzet en bedrijfsresultaat](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md).
 Gebruik de nieuwste geconsolideerde publicatie voor dat jaar, inclusief
 herziene vergelijkingscijfers. Houd beide bedragen binnen dezelfde publicatie,
 periode, valuta en verslaggevingsgrondslag. Vul een ontbrekende of onduidelijke
@@ -52,7 +52,7 @@ Gebruik bij een nieuwere publicatie de daarin gerapporteerde cijfers.
    De omzet exclusief accijnzen is hier geen rechtstreeks beschikbaar
    geconsolideerd XBRL-bedrag.
 4. **Ahold Delhaize** — gebruik de ESEF-jaarverslagen over 2023 en 2024.
-   Zie je voor 2023 de [herziene omzet](../.archive/02-verdienkracht/bronnenonderzoek.md#ahold-delhaize--adas--eur)
+   Zie je voor 2023 de [herziene omzet](../02-verdienkracht/bronnenonderzoek.md#ahold-delhaize--adas--eur)
    van 88.734 miljoen EUR uit 2024 in plaats van de oorspronkelijke 88.649 miljoen?
    Laat in de geïsoleerde proef de vergelijkende omzet in de publicatie over 2024 weg.
    Blijven omzet en marge voor 2023 dan open en blijft het bedrijfsresultaat zichtbaar?
