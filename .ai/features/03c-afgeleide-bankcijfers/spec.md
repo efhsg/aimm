@@ -4,10 +4,10 @@
 
 ## Resultaat
 
-De belegger ziet in **Verdienkracht** ook een kostenratio als een benodigd
-totaal ontbreekt en de opbouw van de geconsolideerde resultatenrekening
-één eenvoudige optelling of aftrekking onderbouwt. Hij kan de berekening
-narekenen in het vermelde verslag.
+De belegger kan in **Verdienkracht** ook de kostenratio beoordelen als
+een passend standaardtotaal ontbreekt maar één onderbouwde optelling of
+aftrekking volstaat. Hij kan de berekening narekenen in het vermelde verslag.
+Bij twijfel blijft het ontbrekende bedrag open met de reden.
 
 ## Afbakening
 
@@ -15,11 +15,11 @@ narekenen in het vermelde verslag.
 [ophalen en normaliseren](../../../CLAUDE.md#architectuur).
 De publieke interfaces, applicatie, opslag, analyse en rapportage blijven intact.
 
-Normalisatie gebruikt de expliciete relaties in dezelfde ESEF-publicatie
-om een ontbrekend bedrag volgens de [financiële definities](../../../docs/theorie/banken/doel-en-gegevens.md)
-te bepalen. Een rekensom die toevallig aansluit op de winst bewijst de
-samenstelling van een post niet. De afleiding geldt voor elke bank met
-dezelfde financiële opbouw. Aangepaste bankratio’s vallen buiten deze stap.
+Normalisatie gebruikt de expliciete relaties in dezelfde lokaal bewaarde
+ESEF/XBRL-publicatie. Ook een eigen post van de bank kan meetellen als de
+opbouw van de resultatenrekening de [financiële betekenis](../../../docs/theorie/banken/doel-en-gegevens.md)
+en de afleiding eenduidig onderbouwt. Een aansluiting op de winst alleen
+volstaat niet. De bestaande keuze van publicatie en periode uit 03b blijft gelden.
 
 ## Acceptatietest eigenaar
 
