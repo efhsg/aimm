@@ -1,0 +1,58 @@
+"""Rechtstreekse deling en de twee afzonderlijke factoren van het rendement."""
+
+from decimal import Decimal
+
+
+def _deling(teller, noemer, fout):
+    if fout:
+        return {"reden": fout}
+    return {"waarde": str(100 * Decimal(teller) / Decimal(noemer))}
+
+
+def _bereken(rij, kaart, stand, bestaande_marge):
+    uitkomst = {}
+    fouten = []
+    for kant in ("begin", "eind"):
+        waarde, reden = stand(rij.get(kant, {}))
+        if reden:
+            fouten.append(f"{kant.capitalize()}stand: {reden}")
+        else:
+            uitkomst[kant] = str(waarde)
+    if not fouten:
+        gemiddelde = (Decimal(uitkomst["begin"]) + Decimal(uitkomst["eind"])) / 2
+        uitkomst["gemiddeld"] = str(gemiddelde)
+        if gemiddelde <= 0:
+            fouten.append("Gemiddelde is niet positief")
+
+    resultaat = rij.get(kaart["resultaat"])
+    baten = rij.get(kaart["baten"])
+    geen_resultaat = None if resultaat is not None else kaart["teller"] + " ontbreekt of is tegenstrijdig"
+    geen_baten = None
+    if baten is None:
+        geen_baten = "Ontbrekend of onzeker: " + kaart["inkomsten"].lower()
+    elif Decimal(baten) <= 0:
+        geen_baten = "Niet positief: " + kaart["inkomsten"].lower()
+    basis = uitkomst.get("gemiddeld")
+    geen_basis = ". ".join(fouten)
+    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or geen_basis)
+    if bestaande_marge:
+        uitkomst["marge"] = {"waarde": rij["marge"]} if "marge" in rij else {"reden": rij["reden"]}
+    else:
+        uitkomst["marge"] = _deling(resultaat, baten, geen_baten or geen_resultaat)
+    uitkomst["omloop"] = _deling(baten, basis, geen_baten or geen_basis)
+    return uitkomst
+
+
+def met_rendement(analyse, stand, *, bestaande_marge=False, **kaart):
+    kaart["maten"] = [
+        ("rendement", "Rendement op " + kaart["basis"], "%"),
+        ("marge", kaart["marge"], kaart["marge_eenheid"]),
+        ("omloop", kaart["inkomsten"] + " per 100 " + kaart["basis"], ""),
+    ]
+    analyse["kapitaal"] = kaart
+    for rij in analyse["jaren"]:
+        cijfers = _bereken(rij, kaart, stand, bestaande_marge)
+        rij["kapitaal"] = cijfers
+        if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):
+            analyse["berekend"] = True
+    return analyse

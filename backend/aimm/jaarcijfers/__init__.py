@@ -60,7 +60,7 @@ def aanvullende_bronnen(kenmerken):
     if kenmerken.fout or not kenmerken.groep or kenmerken.groep == "Insurance":
         return {}
     if kenmerken.lei:
-        return {"ESEF" if kenmerken.bank else "ESEF-feiten": kenmerken.lei}
+        return {"ESEF": kenmerken.lei}
     if kenmerken.cik:
         return {"SEC": kenmerken.cik}
     return {}

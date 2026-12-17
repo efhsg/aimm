@@ -225,7 +225,17 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
-        analyse = None if ververs else opslag.uitkomst(opslag.onderneming(id))
+        sleutel = opslag.onderneming(id)
+        analyse = None if ververs else opslag.uitkomst(sleutel)
+        if analyse and analyse["jaren"] and "kapitaal" not in analyse:
+            # Werk een oudere analyse eenmaal bij uit haar eigen lokale bronbestanden.
+            opslag.vergrendel(sleutel)
+            levering = opslag.actuele_levering(sleutel)
+            bestanden = opslag.levering(levering)
+            reeks = jaarcijfers.normaliseer(bestanden, sleutel)
+            if reeks["jaren"]:
+                opslag.bewaar_reeks(levering, reeks)
+                analyse = bereken(opslag, levering)
         opvraag = db.execute("""
             SELECT bezig, fout, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s

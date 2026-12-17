@@ -2,32 +2,17 @@
 
 import json
 import re
-from collections import defaultdict
-from datetime import date
 from decimal import Decimal
 
 from .identificatie import sec_bron
-from .publicaties import uit_publicaties
-from .xbrl import esef, jaarreeks
+from .xbrl import esef, jaarreeks, sec, sluit_aan
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
     "NoninterestIncome": "overig",
     "NoninterestExpense": "kosten",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": "voor_belasting",
 }
-
-
-def _jaar(regel, peildatum):
-    if not isinstance(regel, dict) or regel.get("form") != "10-K":
-        return
-    try:
-        start, einde, publicatie = (date.fromisoformat(regel[k]) for k in ("start", "end", "filed"))
-    except (KeyError, ValueError, TypeError):
-        return
-    # Ook boekjaren van 52 of 53 weken.
-    if (einde - start).days in (363, 364, 365, 370) and einde <= publicatie <= peildatum:
-        if isinstance(regel.get("accn"), str) and regel["accn"]:
-            return einde.year
 
 
 def _jaarbedragen(opties):
@@ -59,33 +44,17 @@ def _jaarbedragen(opties):
 
 def _rij(jaar, publicatie, opties):
     """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
-    bedragen = _jaarbedragen(opties)
+    bedragen = _jaarbedragen({
+        k: {_POSTEN[tag]: posten["us-gaap:" + tag] for tag in _POSTEN if "us-gaap:" + tag in posten}
+        for k, posten in opties.items()
+    })
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
     bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items() if bedragen[naam] is not None}
     if inkomsten is not None:
         bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
-    return {"jaar": jaar, "publicatie": publicatie[0], "referentie": publicatie[1],
+    return {"jaar": jaar, "publicatie": publicatie.gepubliceerd, "referentie": publicatie.referentie,
             "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen}
-
-
-def _jaren(feiten, peildatum):
-    publicaties = defaultdict(dict)
-    # Elke US GAAP-jaarregel kan aantonen dat een 10-K het boekjaar rapporteert.
-    for tag, feit in feiten.items():
-        for eenheid, regels in feit.get("units", {}).items():
-            valuta = eenheid if re.fullmatch("[A-Z]{3}", eenheid) else None
-            for regel in regels:
-                if jaar := _jaar(regel, peildatum):
-                    publicatie = (regel["filed"], regel["accn"])
-                    opties = publicaties[jaar].setdefault(publicatie, {})
-                    sleutel = (regel["start"], regel["end"], valuta)
-                    posten = opties.setdefault(sleutel, defaultdict(set))
-                    if tag in _POSTEN and valuta:
-                        waarde = regel.get("val")
-                        posten[_POSTEN[tag]].add(waarde if type(waarde) in (int, Decimal) else None)
-
-    return uit_publicaties(publicaties, max, _rij)
 
 
 _INKOMSTEN = {"ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"}
@@ -232,22 +201,10 @@ def _passend(staat, ankers):
         yield _KOSTEN
 
 
-def _sluit_aan(staat, totaal, posten, waarden, marges):
-    # Toets een gerapporteerde uitsplitsing binnen de afronding per XBRL-feit.
-    delen = staat[totaal]
-    if any(t in posten and t not in waarden for t in delen):
-        return False
-    if not delen.keys() <= waarden.keys():
-        return True
-    verschil = waarden[totaal] - sum(waarden[t] * w for t, w in delen.items())
-    marge = marges.get(totaal, 0) + sum(marges.get(t, 0) * abs(w) for t, w in delen.items())
-    return abs(verschil) <= marge
-
-
 def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, inkomsten=None, kosten=None)
-    kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN})]
+    kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN, _VOOR_BELASTING})]
     if not kandidaten:
         kandidaten = [k for k, posten in opties.items() if _BRUTO in posten]
     if len(kandidaten) > 1:
@@ -258,6 +215,9 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     start, einde, valuta = sleutel
     rij.update(start=start, datum=einde, valuta=valuta)
     waarden = {tag: next(iter(v)) for tag, v in opties[sleutel].items() if len(v) == 1 and None not in v}
+    if _VOOR_BELASTING in waarden:
+        rij["voor_belasting"] = str(waarden[_VOOR_BELASTING])
+        rij["bronposten"]["voor_belasting"] = [_VOOR_BELASTING]
     # Tegenstrijdige rekenstaten mogen elkaar niet aanvullen.
     staten = [staat for staat in staten if _VOOR_BELASTING in staat]
     bewijzen = [set(_passend(staat, ankers)) for staat in staten]
@@ -277,7 +237,7 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
             eerste, teken, tweede = formules.pop()
             afronding = marges.get(sleutel, {}) if marges else {}
             if (eerste in waarden and tweede in waarden
-                    and all(_sluit_aan(s, eerste, opties[sleutel], waarden, afronding) for s in staten)):
+                    and all(sluit_aan(s, eerste, opties[sleutel], waarden, afronding) for s in staten)):
                 rij["kosten"] = str(waarden[eerste] + teken * waarden[tweede])
                 rij["bronposten"]["kosten"] = [eerste, tweede]
     ontbreekt = [label for veld, label in (("inkomsten", "inkomsten"), ("kosten", "bedrijfskosten"))
@@ -310,18 +270,18 @@ def normaliseer(kenmerken, bestanden):
     if kenmerken.lei and "ESEF-register" in bestanden:
         return _esef_reeks(kenmerken.lei, bestanden)
     verwacht_cik = kenmerken.cik
-    sec = bestanden.get("SEC")
-    reeks = {"model": "bank", "bron": "SEC" if sec else "EODHD",
-             "opgehaald_op": (sec or bestanden["EODHD"]).opgehaald_op.isoformat(), "jaren": []}
+    bestand = bestanden.get("SEC")
+    reeks = {"model": "bank", "bron": "SEC" if bestand else "EODHD",
+             "opgehaald_op": (bestand or bestanden["EODHD"]).opgehaald_op.isoformat(), "jaren": []}
     if not verwacht_cik and "GLEIF" in bestanden:
         return {**reeks, "reden": "Geen kostenratio. Er zijn geen eenduidige XBRL-jaarcijfers voor deze bank."}
     if not verwacht_cik:
         return {**reeks, "reden": "Geen kostenratio. De SEC-identificatie (CIK) ontbreekt of is ongeldig bij EODHD."}
-    if not sec:
+    if not bestand:
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
-    bron = sec_bron(sec, verwacht_cik)
+    bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = _jaren(bron["facts"]["us-gaap"], sec.opgehaald_op.date())
+        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij)
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):

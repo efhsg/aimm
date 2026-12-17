@@ -5,7 +5,23 @@ import { update } from "./versie";
 import { haal } from "./toegang";
 import styles from "./verdienkracht.module.css";
 
+type Maat = "rendement" | "marge" | "omloop";
+type Kaart = {
+  basis: string; teller: string; inkomsten: string; toelichting: string;
+  resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
+  maten: [Maat, string, string][];
+};
+type Stand = {
+  datum: string; referentie: string; publicatie?: string;
+  vermogen?: string; schuld?: string; kas?: string; bronposten: Record<string, string>;
+};
 type Jaar = {
+  voor_belasting?: string;
+  begin?: Stand;
+  eind?: Stand;
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string }> & {
+    begin?: string; eind?: string; gemiddeld?: string;
+  };
   jaar: number;
   datum?: string;
   valuta?: string;
@@ -23,13 +39,14 @@ type Jaar = {
   start?: string;
   publicatie?: string;
   referentie?: string;
-  bronposten?: { omzet?: string[]; resultaat?: string[] };
+  bronposten?: Record<string, string[]>;
   waarschuwing?: string;
   breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
 type Uitkomst = { analyse: {
+  kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
   toelichting?: string; waarschuwing?: string | null;
   vraag: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
@@ -115,29 +132,30 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
       {analyse && (analyse.reden
         ? <div className="card-b">{analyse.reden}</div>
         : <Rapport analyse={analyse}/>)}
-      <div className={`card-note ${styles.bron}`}>
-        {analyse && <div>{[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op {opgehaald}
-          {analyse.toelichting && <><br/>{analyse.toelichting}</>}
-          {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
-        </div>}
-        <div className={styles.verversen}><span role="status">
-          {status === "controleren" && "Status controleren…"}
-          {status === "bezig" && "Bezig met ophalen"}
-          {status === "onbekend" && "Status tijdelijk onbekend. We proberen opnieuw verbinding te maken."}
-          {status === "gereed" && "Gereed"}
-          {status === "mislukt" && "Ophalen mislukt"}
-        </span>
-        <button disabled={laden} onClick={() => {
-          meld("");
-          zetStatus("controleren");
-          vernieuw(crypto.randomUUID());
-        }}>Opnieuw ophalen</button></div>
-      </div>
+    </div>
+    {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}/>}
+    <div className={`card-note ${styles.bron}`}>
+      {analyse && <div>{[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")} · Opgehaald op {opgehaald}
+        {analyse.toelichting && <><br/>{analyse.toelichting}</>}
+        {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
+      </div>}
+      <div className={styles.verversen}><span role="status">
+        {status === "controleren" && "Status controleren…"}
+        {status === "bezig" && "Bezig met ophalen"}
+        {status === "onbekend" && "Status tijdelijk onbekend. We proberen opnieuw verbinding te maken."}
+        {status === "gereed" && "Gereed"}
+        {status === "mislukt" && "Ophalen mislukt"}
+      </span>
+      <button disabled={laden} onClick={() => {
+        meld("");
+        zetStatus("controleren");
+        vernieuw(crypto.randomUUID());
+      }}>Opnieuw ophalen</button></div>
     </div>
   </section>;
 }
 
-const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 6 });
+const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 const opsomming = new Intl.ListFormat("nl");
 
 /** Volledige bedragen met overal evenveel decimalen, zodat de cijfers recht onder elkaar staan. */
@@ -172,11 +190,7 @@ function afgerond(waarde?: string | null) {
 }
 
 function Rapport({ analyse }: Uitkomst) {
-  const { jaren, model, eenheid } = analyse;
-  const laatste = jaren[jaren.length - 1]!.jaar;
-  const eerste = Math.max(jaren[0]!.jaar, laatste - 4);
-  const reeks: Jaar[] = model !== "bank" ? jaren : Array.from({ length: laatste - eerste + 1 }, (_, i) =>
-    jaren.find(r => r.jaar === eerste + i) ?? { jaar: eerste + i, reden: "Boekjaar ontbreekt" });
+  const { jaren: reeks, model, eenheid } = analyse;
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.filter(r => r.omzet != null).map(r => r.valuta).filter(Boolean).at(-1);
@@ -209,10 +223,9 @@ function Rapport({ analyse }: Uitkomst) {
   </>;
 }
 
-function Bankrapport({ reeks: recent, analyse }: Uitkomst & { reeks: Jaar[] }) {
+function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const { eenheid } = analyse;
-  const reeks = [...analyse.jaren.filter(r => r.jaar < recent[0]!.jaar), ...recent];
-  const toonGrafiek = recent.some(r => r.ratio != null);
+  const toonGrafiek = reeks.some(r => r.ratio != null);
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.rente, r.overig, r.inkomsten, r.kosten]));
   const kolommen: Kolom[] = [
     ["Netto rentebaten", r => bedrag(r.rente)],
@@ -228,11 +241,11 @@ function Bankrapport({ reeks: recent, analyse }: Uitkomst & { reeks: Jaar[] }) {
           <span><i className={styles.staaf}/>Bedrijfskosten</span>
           <span><i className={styles.geheel}/>Totale inkomsten = 100</span>
         </p>
-        <Staven hoogte={200} geheel={100} staven={recent.map((r, i) => ({
+        <Staven hoogte={200} geheel={100} staven={reeks.map((r, i) => ({
           jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid), breuk: i > 0 && !!r.breuk,
         }))}/>
       </>}
-      <Breuken reeks={recent}/>
+      <Breuken reeks={reeks}/>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonGrafiek}/>
   </>;
@@ -253,25 +266,25 @@ function Bronpost({ namen }: { namen?: string[] }) {
 }
 
 /** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */
-function Bedragen({ reeks, kolommen, analyse, open }: Uitkomst & {
-  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean;
+function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
+  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string;
 }) {
   const bron = analyse.verslag ?? "Publicatie";
   return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
-        <caption>Bedragen in miljoenen · {analyse.uitleg}</caption>
+        <caption>Bedragen in miljoenen · {uitleg ?? analyse.uitleg}</caption>
         <thead><tr>
           <th scope="col">Boekjaar</th>
           {kolommen.map(([naam]) => <th scope="col" className={styles.waarde} key={naam}>{naam}</th>)}
-          <th scope="col" className={styles.waarde}>{analyse.maat}</th>
+          {!uitleg && <th scope="col" className={styles.waarde}>{analyse.maat}</th>}
           <th scope="col">{bron}</th>
         </tr></thead>
         <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
           <th scope="row">{r.jaar} {r.valuta}
             {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}</th>
           {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
-          <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
-            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}</div></td>
+          {!uitleg && <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
+            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}</div></td>}
           <td data-label={bron}><div>{r.referentie
             ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
         </tr>)}</tbody>
@@ -358,4 +371,61 @@ function Staven({ staven, hoogte = 64, geheel = 0 }: {
       </li>;
     })}
   </ol>;
+}
+
+function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
+  const reeks = analyse.jaren;
+  const bedrag = bedragNotatie(reeks.flatMap(r => [
+    r[kaart.resultaat], r[kaart.baten], r.kapitaal?.gemiddeld,
+    ...[r.begin, r.eind].flatMap(s => Object.values(s?.bronposten ?? {})),
+  ]));
+  function balans(r: Jaar, kant: "begin" | "eind") {
+    const stand = r[kant];
+    if (!stand) return "—";
+    return <>
+      <strong>{bedrag(r.kapitaal?.[kant])}</strong>
+      <small className={styles.herkomst}>{stand.datum} · {stand.referentie} {stand.publicatie}</small>
+      {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
+      {stand.schuld != null && <small className={styles.herkomst}>Bruto schuld {bedrag(stand.schuld)}</small>}
+      {stand.kas != null && <small className={styles.herkomst}>Kas en beleggingen {bedrag(stand.kas)}</small>}
+      {Object.entries(stand.bronposten).map(([naam, waarde]) =>
+        <small key={naam} className={styles.herkomst}>{naam} {bedrag(waarde)}</small>)}
+    </>;
+  }
+  const kolommen: Kolom[] = [
+    [kaart.teller, r => <>{bedrag(r[kaart.resultaat])}<Bronpost namen={r.bronposten?.[kaart.resultaat]}/></>],
+    [kaart.inkomsten, r => <>{bedrag(r[kaart.baten])}<Bronpost namen={r.bronposten?.[kaart.baten]}/></>],
+    ["Beginstand", r => balans(r, "begin")],
+    ["Eindstand", r => balans(r, "eind")],
+    ["Gemiddelde", r => bedrag(r.kapitaal?.gemiddeld)],
+  ];
+  for (const [veld, naam, eenheid] of kaart.maten) {
+    kolommen.push([naam, r => {
+      const waarde = r.kapitaal?.[veld].waarde;
+      return waarde == null ? "—" : <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>;
+    }]);
+  }
+  return <div className="card">
+    <div className="card-h"><h2>Rendement op {kaart.basis} vóór belasting</h2></div>
+    <div className="card-b">
+      <p>{kaart.toelichting} Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar.</p>
+      {kaart.maten.map(([veld, naam, eenheid]) => {
+        const staven = reeks.map(r => {
+          const waarde = r.kapitaal?.[veld].waarde;
+          return { jaar: r.jaar, waarde, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
+        });
+        const redenen = perTekst(reeks.flatMap(r => {
+          const reden = r.kapitaal?.[veld].reden;
+          return reden ? [[String(r.jaar), reden] as [string, string]] : [];
+        }));
+        return <div key={veld}>
+          <h3>{naam}</h3>
+          {staven.some(s => s.waarde != null) && <Staven staven={staven}/>}
+          {redenen.map(([jaren, tekst]) => <p key={tekst}>{jaren} · {tekst}</p>)}
+        </div>;
+      })}
+    </div>
+    <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
+      uitleg={`Gemiddeld ${kaart.basis} = (beginstand + eindstand) / 2. Rendement = 100 × ${kaart.teller.toLowerCase()} / gemiddeld ${kaart.basis}. Beide factoren geven het bedrag per 100.`}/>
+  </div>;
 }

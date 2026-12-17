@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .rendement import met_rendement
 from .vergelijking import markeer_breuken, procent
 
 
@@ -22,7 +23,7 @@ def _verdeling(rij):
 
 def _marge(rij):
     if rij.get("reden"):
-        return rij
+        return dict(rij)
     redenen = []
     if not rij["valuta"]:
         redenen.append("Rapportagevaluta ontbreekt")
@@ -46,18 +47,26 @@ def _miljoenen(bedrag, valuta):
 
 def analyseer(reeks: dict) -> dict:
     jaren = reeks["jaren"]
-    if jaren and "jaar" in jaren[-1]:
-        per_jaar = {r["jaar"]: r for r in jaren}
-        laatste = jaren[-1]["jaar"]
-        jaren = [per_jaar.get(j, {"jaar": j, "reden": "Boekjaar ontbreekt"})
-                 for j in range(max(min(per_jaar), laatste - 4), laatste + 1)]
     if not any(r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de laatste vijf boekjaren."}
     jaren = [_marge(rij) for rij in jaren]
     valuta = jaren[-1].get("valuta") if jaren else None
     markeer_breuken(jaren, _marge, [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)])
-    return {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
+    analyse = {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}
+    return met_rendement(
+        analyse, _kapitaal, bestaande_marge=True, basis="kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
+        baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
+        toelichting="Kapitaal = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.",
+    )
+
+
+def _kapitaal(stand):
+    ontbreekt = [naam for k, naam in (("vermogen", "eigen vermogen"), ("schuld", "bruto schuld inclusief leases"),
+                                      ("kas", "kas en kortlopende beleggingen")) if stand.get(k) is None]
+    if ontbreekt:
+        return None, "ontbrekend of onzeker: " + ", ".join(ontbreekt)
+    return Decimal(stand["vermogen"]) + Decimal(stand["schuld"]) - Decimal(stand["kas"]), None
