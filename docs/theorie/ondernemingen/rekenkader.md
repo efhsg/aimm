@@ -25,6 +25,28 @@ buiten de ondersteunde modelvorm krijgt een duidelijke beperking.
 
 De eerste modelvorm ondersteunt gewone niet-financiële ondernemingen met expliciete bedrijfs-, schuld-, cash- en aandelenpaden. Banken, verzekeraars, complexe holdings, liquidaties en volledige optie- of converteerbare-instrumentmodellen vallen buiten deze modelvorm. Relevante niet-ondersteunde claims mogen niet stilzwijgend verdwijnen.
 
+## Rendement op kapitaal
+
+Voor de historische verdienkracht gebruikt AIMM de [gerapporteerde jaarbedragen](doel-en-gegevens.md).
+De maat vóór belasting maakt zichtbaar hoe marge en kapitaalgebruik samenhangen.
+
+- Kapitaal op de balansdatum = eigen vermogen + bruto schuld − kas en kortlopende beleggingen.
+- Gemiddeld kapitaal = (beginkapitaal + eindkapitaal) / 2.
+- Rendement vóór belasting (%) = 100 × bedrijfsresultaat / gemiddeld kapitaal.
+
+Beide aansluitende balansstanden moeten volledig en vergelijkbaar zijn. Het rendement
+blijft open als het bedrijfsresultaat ontbreekt of het gemiddelde ontbreekt of niet positief is.
+Een gerapporteerd verlies geeft een negatief rendement.
+
+Bij positieve omzet is het rendement ook te lezen als operationele marge (%)
+maal omzet per 100 kapitaal, gedeeld door 100. Ontbreekt de omzet, dan kan
+de rechtstreekse deling nog wel. De marge kan op haar beurt zonder balans.
+
+Dit is een eigen historische maat van AIMM. Ze trekt alle kas en kortlopende
+beleggingen af, ook als het bedrijf een deel daarvan nodig heeft. Ze zegt
+hoeveel het bestaande kapitaal opbracht, niet wat de volgende investering
+oplevert. Voor waardering en kapitaalkosten gelden afzonderlijke aannames.
+
 ## A. Financieel rekenkader
 
 ### Damodaran FCFE-rekengeval

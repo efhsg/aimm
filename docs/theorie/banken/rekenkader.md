@@ -17,7 +17,24 @@ Bij ontbrekende of niet-positieve inkomsten zijn de verhoudingen onbepaald.
 Ontbreekt een post, dan blijft elke berekenbare uitkomst zichtbaar. Als de posten
 niet aansluiten, blijft het verschil onverklaard. Schrijf het niet toe aan de winst.
 
-## Voorbeeld
+## Rendement op eigen vermogen
+
+Leningen en deposito’s horen bij de bedrijfsvoering van een bank. AIMM meet
+daarom wat de bank vóór belasting verdient per 100 eigen vermogen.
+
+- Gemiddeld eigen vermogen = (beginstand + eindstand) / 2.
+- Rendement vóór belasting (%) = 100 × resultaat vóór belasting / gemiddeld eigen vermogen.
+
+Gebruik de [bijbehorende groepscijfers](doel-en-gegevens.md). Ontbreekt het resultaat
+of een aansluitende, vergelijkbare balansstand, dan blijft het rendement open.
+Hetzelfde geldt bij een niet-positief gemiddeld eigen vermogen. Een verlies telt mee.
+
+Bij positieve inkomsten kan de belegger het rendement ontleden in resultaat per
+100 inkomsten maal inkomsten per 100 gemiddeld eigen vermogen, gedeeld door 100.
+De deling zelf kan ook zonder inkomsten of kostenratio. Een hoog rendement kan
+voortkomen uit weinig eigen vermogen. Dat vergroot het risico.
+
+## Voorbeeld van de kostenratio en verdeling
 
 [Bank of America, jaarverslag 2025, tabel 1 en definitie van Efficiency Ratio](https://www.sec.gov/Archives/edgar/data/70858/000007085826000157/bac-20251231.htm).
 De inkomsten bedragen 60.096 miljoen USD aan netto rentebaten plus 53.001 miljoen

@@ -1,27 +1,31 @@
 # Verdienkracht van banken
 
-**Waar blijft elke 100 aan inkomsten van de bank?** De belegger ziet over maximaal
-vijf boekjaren hoeveel de bedrijfsvoering kost, wat kredietverliezen vragen en
-wat vóór belasting overblijft. Dit belicht de [verdienkracht](../kwaliteitskader.md#van-klantwaarde-naar-aandeelhouderswaarde).
+**Waar blijft elke 100 aan inkomsten en wat verdient de bank op het eigen vermogen?**
+De [berekeningen](rekenkader.md) belichten verschillende kanten van de
+[verdienkracht](../kwaliteitskader.md#van-klantwaarde-naar-aandeelhouderswaarde).
 
-Gebruik de gerapporteerde bedragen uit de geconsolideerde resultatenrekening.
-Een aangepaste kostenratio van de bank kan een andere grondslag hebben.
-Houd per boekjaar periode, valuta, schaal en bron herkenbaar.
+Gebruik de geconsolideerde jaarrekening op gerapporteerde basis volgens de
+[bronstandaard](../../../CLAUDE.md#architectuur). Een aangepaste kostenratio van de bank
+kan andere baten en lasten omvatten.
 
-| Gegeven | Betekenis | Nodig voor |
+| Gegeven | Economische betekenis | Nodig voor |
 |---|---|---|
-| Inkomsten | Netto rentebaten plus overige baten. De rentelasten zijn al afgetrokken. | Kostenratio en verdeling |
-| Bedrijfskosten | Kosten exclusief rente, kredietverliezen en winstbelasting | Kostenratio en verdeling |
-| Kredietlast | Last voor verwachte kredietverliezen over het jaar. Een vrijval is negatief. Het saldo van de voorziening op de balans is een ander gegeven. | Verdeling |
-| Resultaat vóór belasting | Gerapporteerd resultaat vóór winstbelasting | Verdeling |
+| Inkomsten | Netto rentebaten plus overige baten, na rentelasten en vóór kredietverliezen | Kostenratio, verdeling en ontleding van het rendement |
+| Bedrijfskosten | Kosten van de bedrijfsvoering inclusief afschrijvingen, exclusief rente, kredietverliezen en winstbelasting | Kostenratio en verdeling |
+| Kredietlast | Jaarlast voor verwachte kredietverliezen. Een vrijval is negatief. Het saldo van de balansvoorziening is een ander gegeven | Verdeling |
+| Resultaat vóór belasting | Geconsolideerd resultaat na kredietverliezen, vóór winstbelasting en toerekening aan aandeelhouders | Verdeling en rendement op eigen vermogen |
+| Eigen vermogen | Totaal eigen vermogen van dezelfde groep, inclusief preferent vermogen en minderheidsbelangen, bij begin en einde van het boekjaar | Rendement op eigen vermogen |
 
-## Bronnen
+## Wanneer volstaat een bedrag?
 
-Gebruik EODHD alleen om het aandeel te identificeren en de onderneming als bank te herkennen.
+De plaats en samenstelling van een totaal in de resultatenrekening moeten duidelijk
+maken waar rente en kredietverliezen zijn verwerkt. Een passend totaal volstaat zonder
+uitsplitsing. Ontbreekt de kredietlast als aparte post, dan kan de kostenratio dus
+nog steeds bekend zijn.
 
-Neem de jaarcijfers voor Europese banken eerst uit ESEF en voor Amerikaanse banken
-uit SEC XBRL. Ontbreekt een post of is de betekenis onduidelijk, raadpleeg dan de
-tabellen in het officiële jaarverslag van de bank. Het jaarverslag bepaalt de
-betekenis van de posten.
+Bij een afleiding moeten de posten in dezelfde publicatie samen het bedrag volledig
+verklaren, zonder overlap. Trek een kredietlast alleen af als hij in de lasten zit.
+Een aansluiting op de winst alleen bewijst dit niet.
 
-Zie het [rekenkader](rekenkader.md) voor de gevolgen van ontbrekende gegevens.
+Gebruik per jaar dezelfde groep, periode, valuta en grondslag. Een eerder gepubliceerd
+bedrag kan door een herziening veranderen. Houd de publicatie bij elk bedrag herkenbaar.

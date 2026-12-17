@@ -1,23 +1,32 @@
 # Wat AIMM moet weten
 
-Concept, 16 december 2026. Voor gewone bedrijven; banken en verzekeraars vallen buiten het rekenmodel.
+Voor reguliere ondernemingen. Voor [banken](../banken/doel-en-gegevens.md) geldt een eigen model. Verzekeraars vallen buiten dit kader.
 
 AIMM beantwoordt twee vragen: **is het een goed bedrijf, en hoe is het aandeel geprijsd?** Deze pagina leidt uit het
 [kwaliteitskader](../kwaliteitskader.md) en het [rekenkader](rekenkader.md) af
-welke gegevens daarvoor nodig zijn. Ze noemt geen bronnen: eerst wat, dan pas waarvandaan.
+welke gegevens per berekening nodig zijn.
 
 ## Van vraag naar gegeven
 
 | Vraag | Antwoord komt uit | Gegevens |
 |---|---|---|
 | **Goed bedrijf?** Wie is de klant, wat krijgt die, en waarom hier? | Lezen, niet rekenen | Jaarverslag |
-| Verdient het veel op zijn kapitaal? | Marge; rendement op kapitaal | 1, 2, 3, 4, 14, 15, 17, 18 |
+| Wat houdt het bedrijf van de omzet over? | Operationele marge | 1, 2 |
+| Wat verdient het op zijn kapitaal? | [Rendement vóór belasting](rekenkader.md#rendement-op-kapitaal) | 2, 14, 15, 17. Alleen voor de ontleding ook 1 |
 | Kan het groeien, en wat kost dat? | Groei; investeringen tegenover afschrijvingen; werkkapitaal | 1, 8, 9, 16 |
 | Wordt winst kas, en kan het een klap aan? | Vrije kasstroom tegenover winst; schuld; rentedekking | 2, 5, 6, 7, 8, 10, 14, 15 |
 | Verdeelt het bestuur geld goed? | Dividend, inkoop, vrije kasstroom per aandeel | 7, 8, 10, 12, 13, 19 |
 | **Hoe geprijsd?** Wat betaal je nu? | Beurswaarde en ondernemingswaarde | 14, 15, 18, 19, 20 |
 | Welke groei en marge vraagt die koers? | Omgekeerde berekening vanuit vandaag | 1–4, 6–11, 14–16, 19–24 |
 | Is dat aannemelijk? | Aannames, getoetst aan de kwaliteit hierboven | geen nieuwe |
+
+## Wanneer volstaat een bedrag?
+
+Gebruik de geconsolideerde jaarrekening. Een totaal volstaat als uit de publicatie blijkt
+wat het omvat. Bij een optelling moeten de onderdelen samen volledig zijn en elkaar uitsluiten.
+Zo kan de volledige schuld bekend zijn zonder dat de leases apart vermeld zijn.
+Het [bronnenonderzoek](../../onderzoek/normalisatie-aandelenanalyse.md) laat zien waarom
+optellen op basis van alleen veldnamen tot dubbeltelling kan leiden.
 
 ## De 24 gegevens
 
@@ -26,36 +35,44 @@ wisselkoers van de koersdatum erbij.
 
 | # | Gegeven | Betekenis | Ontbreekt het? |
 |---|---|---|---|
-| 1 | Omzet | Netto, zonder afgedragen accijns | Geen oordeel |
-| 2 | Bedrijfsresultaat | Na afschrijvingen en aandelenbeloning | Geen oordeel |
-| 3 | Resultaat vóór belasting | | Reken met 24 |
-| 4 | Belasting | Last in de winst-en-verliesrekening | Reken met 24 |
-| 5 | Nettowinst | Voor gewone aandeelhouders | Kaskwaliteit onbekend |
-| 6 | Rentelasten | Totaal | Aanname, zichtbaar |
-| 7 | Operationele kasstroom | Na betaalde rente op leningen | Geen prijsoordeel |
-| 8 | Investeringen | Materieel en immaterieel, zonder overnames | Geen prijsoordeel |
-| 9 | Afschrijvingen | Inclusief gehuurde activa | Aanname, zichtbaar |
-| 10 | Leasebetalingen | Hoofdsom en rente, voor zover niet al in 7 | Aanname, zichtbaar |
-| 11 | Aandelenbeloning | Kosten in het jaar | Aanname, zichtbaar |
-| 12 | Dividend | Uitbetaald | Niet beoordeeld |
-| 13 | Inkoop eigen aandelen | Uitbetaald | Niet beoordeeld |
-| 14 | Cash en kortlopende beleggingen | Jaareinde | Geen prijsoordeel |
-| 15 | Bruto schuld | Leningen en leases, jaareinde | Geen prijsoordeel |
-| 16 | Werkkapitaal | Voorraden + debiteuren − leveranciers | Aanname, zichtbaar |
-| 17 | Eigen vermogen | Van de aandeelhouders | Rendement op kapitaal onbekend |
-| 18 | Minderheidsbelangen | Jaareinde | Melding; nul alleen als de bron dat zegt |
-| 19 | Aantal aandelen | Uitstaand, zonder eigen aandelen | Geen prijsoordeel |
-| 20 | Koers | Laatste slotkoers | Geen prijsoordeel |
-| 21 | Risicovrije rente | In de rekenvaluta | Geen prijsoordeel |
-| 22 | Risicopremie | Idem | Geen prijsoordeel |
-| 23 | Bèta van de sector | Zonder schuld | Geen prijsoordeel |
-| 24 | Wettelijk belastingtarief | Land van vestiging | Geen prijsoordeel |
+| 1 | Omzet | Netto-omzet uit de bedrijfsvoering, exclusief afgedragen accijnzen | Geen marge of omzet per 100 kapitaal. Het rendement zelf kan wel |
+| 2 | Bedrijfsresultaat | Gerapporteerd operationeel resultaat na afschrijvingen en aandelenbeloning, vóór financiering en winstbelasting | Geen operationele marge of rendement op kapitaal |
+| 3 | Resultaat vóór belasting | Groepsresultaat na financiering, vóór winstbelasting | Geen waargenomen effectieve belastingdruk |
+| 4 | Belasting | Winstbelasting over het resultaat onder 3, inclusief latente belasting | Geen waargenomen effectieve belastingdruk |
+| 5 | Nettowinst | Toerekenbaar aan gewone aandeelhouders na preferente aanspraken | Kaskwaliteit op basis van nettowinst onbekend |
+| 6 | Rentelasten | Rentelast over het jaar, afzonderlijk van betaalde rente | Geen gemeten rentedekking |
+| 7 | Operationele kasstroom | Kas uit bedrijfsvoering met vermelding of betaalde leningrente en leasebetalingen al zijn verwerkt | Geen historische kasbrug |
+| 8 | Investeringen | Bruto uitgaven voor materiële en immateriële activa, zonder overnames of verrekening van verkoopopbrengsten | Geen vrije kasstroom op deze basis |
+| 9 | Afschrijvingen | Afschrijvingen inclusief gebruiksrechten, los van bijzondere waardeverminderingen | Geen vergelijking van investeringen met afschrijvingen |
+| 10 | Leasebetalingen | Betaalde hoofdsom en rente. Trek alleen het deel buiten 7 nog af | Geen kas na leases als het resterende bedrag onzeker is |
+| 11 | Aandelenbeloning | In het resultaat verwerkte kosten over het jaar | Geen afzonderlijke correctie voor aandelenbeloning |
+| 12 | Dividend | Uitgekeerd bedrag aan gewone aandeelhouders | Uitkering onbekend |
+| 13 | Inkoop eigen aandelen | Betaalde inkoop vóór verrekening van emissies | Inkoop onbekend |
+| 14 | Kas en kortlopende beleggingen | Geldmiddelen, kasequivalenten en kortlopende financiële beleggingen zonder overlap. Dit saldo is niet vanzelf vrij uitkeerbaar | Geen kapitaalrendement of volledige brug naar ondernemingswaarde |
+| 15 | Bruto schuld | Kort- en langlopende rentedragende leningen en alle leaseverplichtingen, elk precies eenmaal. Een volledig totaal volstaat | Bij onzekere volledigheid geen kapitaalrendement of volledige brug naar ondernemingswaarde |
+| 16 | Werkkapitaal | Voorraden plus handelsdebiteuren min handelsschulden | Geen gemeten verandering in werkkapitaal |
+| 17 | Eigen vermogen | Totaal geconsolideerd eigen vermogen inclusief minderheidsbelangen, passend bij het groepsresultaat | Geen rendement op kapitaal |
+| 18 | Minderheidsbelangen | Deel van 17 dat aan derden toekomt. Voor de brug naar gewone aandelen afzonderlijk nodig | Geen volledige waardebrug als deze aanspraak onzeker is. Een bekend groepstotaal blijft bruikbaar |
+| 19 | Aantal aandelen | Uitstaand per aandelenklasse op de peildatum, exclusief eigen aandelen. Een jaargemiddelde voor winst per aandeel volstaat niet | Geen beurswaarde uit koers maal aantal |
+| 20 | Koers | Slotkoers per notering met datum, valuta en aantal onderliggende aandelen per verhandelde eenheid | Geen koersvergelijking voor deze notering |
+| 21 | Risicovrije rente | Rente in de waarderingsvaluta met peildatum en looptijd | Vereist rendement onbepaald zonder onderbouwde aanname |
+| 22 | Risicopremie | Extra rendement boven de risicovrije rente voor de gekozen markt en peildatum | Geen marktrendementseis op deze basis |
+| 23 | Bèta van de sector | Bèta zonder financieringshefboom met vergelijkingsgroep en peildatum | Geen sectorbasis voor het bedrijfsrisico |
+| 24 | Wettelijk belastingtarief | Tarief per rechtsgebied en periode. Gebruik als toekomstig tarief is een aanname | Geen belastingraming op deze basis |
 
 Zijn er minder dan vijf jaren, dan rust het kwaliteitsoordeel op de jaren die er zijn en staat het aantal erbij.
 
 ## Reikwijdte
 
-Kies per beleggersvraag alleen de benodigde gegevens. De eerste stap gebruikt omzet en bedrijfsresultaat.
+De lijst is een overzicht. Per berekening volstaan de benodigde gegevens. Gebruik voor
+resultaat en omzet hetzelfde boekjaar. Een gemiddelde vraagt aansluitende begin- en eindstanden.
+Vergelijk dezelfde groep, valuta en grondslag. Een herzien vergelijkingscijfer kan afwijken
+van het eerder gepubliceerde bedrag. Houd verslagperiode, publicatiedatum en ophaaltijd apart.
+
+Voor een waardering maakt de analyse aannames over onder meer belasting en beschikbare kas.
+Die aannames veranderen de gerapporteerde bedragen niet. Zonder voldoende onderbouwing van
+de benodigde kasstromen en rendementseis blijft het prijsoordeel open.
+
 Of jaarcijfers met de nieuwste koers en aandelenstand ook voor de prijs volstaan, blijft een open keuze.
 Vlak voor een nieuw jaarverslag kunnen schuld en winst ruim een jaar oud zijn. De peildatum en belangrijke
 veranderingen sindsdien bepalen dan hoeveel de cijfers nog zeggen.
