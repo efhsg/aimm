@@ -31,7 +31,7 @@ optellen op basis van alleen veldnamen tot dubbeltelling kan leiden.
 
 ## Benodigde gegevens
 
-Jaarcijfers over vijf boekjaren, in de valuta van het jaarverslag. Staat de koers in een andere valuta, dan hoort de
+Verdienkracht toont standaard vijf en maximaal tien boekjaren, in de valuta van het jaarverslag. Staat de koers in een andere valuta, dan hoort de
 wisselkoers van de koersdatum erbij.
 
 | # | Gegeven | Betekenis | Ontbreekt het? |
@@ -71,7 +71,7 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 | Totale activa | `ifrs-full:Assets` | `us-gaap:Assets` |
 | Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
-Zijn er minder dan vijf jaren, dan rust het kwaliteitsoordeel op de jaren die er zijn en staat het aantal erbij.
+Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
 
 ## Reikwijdte
 

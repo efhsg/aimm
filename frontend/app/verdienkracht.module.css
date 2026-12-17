@@ -76,6 +76,14 @@
   font-weight: 600;
 }
 
+.periode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s4) 0;
+}
+
 .staven {
   display: flex;
   margin: 0 0 var(--s4);
@@ -247,6 +255,15 @@
 }
 
 @media (max-width: 800px) {
+  .staven {
+    flex-wrap: wrap;
+    row-gap: var(--s3);
+  }
+
+  .staven li {
+    flex: 0 0 20%;
+  }
+
   .tabel, .tabel caption, .tabel tbody, .tabel tr, .tabel tbody :is(th, td) {
     display: block;
   }

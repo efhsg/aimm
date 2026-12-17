@@ -49,7 +49,7 @@ def analyseer(reeks: dict) -> dict:
     jaren = reeks["jaren"]
     if not any(r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
-                "reden": "Geen bruikbare omzet of bedrijfsresultaat in de laatste vijf boekjaren."}
+                "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
     jaren = [_marge(rij) for rij in jaren]
     valuta = jaren[-1].get("valuta") if jaren else None
     markeer_breuken(jaren, _marge, [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)])

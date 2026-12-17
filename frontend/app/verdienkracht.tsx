@@ -55,8 +55,9 @@ type Uitkomst = { analyse: {
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
 
 export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
-  const [analyse, toon] = useState<Uitkomst["analyse"]>();
-  const [eerder, onthoud] = useState<Uitkomst["analyse"]>();
+  const [periode, kiesPeriode] = useState(5);
+  const [volledig, toon] = useState<Uitkomst["analyse"]>();
+  const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
   const [klik, vernieuw] = useState<string>();
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
@@ -68,7 +69,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     let timer: ReturnType<typeof setTimeout>;
     const url = `/api/v1/aandelen/${id}/verdienkracht`;
     // Wat de belegger vóór deze ophaalbeurt zag; zonder ophaalbeurt valt er niets te vergelijken.
-    let vorige = klik ? analyse : undefined;
+    let vorige = klik ? volledig : undefined;
     let gestart = false;
     let stap = klik ? "verversen" : "openen";
     let query = new URLSearchParams({ code });
@@ -124,6 +125,11 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     };
   }, [id, code, klik]);
 
+  function weergave(bron?: Uitkomst["analyse"]) {
+    return bron && { ...bron, jaren: bron.jaren.slice(-periode) };
+  }
+  const analyse = weergave(volledig);
+  const eerder = weergave(vorigeAnalyse);
   const laden = status !== "gereed" && status !== "mislukt";
   const bezig = status === "bezig" || status === "onbekend";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
@@ -175,6 +181,12 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     {!klik && update?.actie === "verversen" && update.url === location.href &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
+    {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
+      {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
+        className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}
+      <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
+        {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
+    </div>}
     <div className="card">
       <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
@@ -417,7 +429,7 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
           <strong style={{ top: r.marge == null ? 243 : 3 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal }}>
             {procent(r, eenheid) ?? "—"}</strong>
         </div>
-        <span className="visually-hidden">{r.jaar}</span>
+        <span>{r.jaar}</span>
       </li>;
     })}</ol>
   </>;
@@ -493,9 +505,9 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     <div className="card-b">
       <p>{kaart.toelichting} Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar.</p>
       {kaart.maten.map(([veld, naam, eenheid]) => {
-        const staven = reeks.map(r => {
+        const staven = reeks.map((r, i) => {
           const waarde = r.kapitaal?.[veld].waarde;
-          return { jaar: r.jaar, waarde, breuk: !!r.kapitaal?.breuk, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
+          return { jaar: r.jaar, waarde, breuk: i > 0 && !!r.kapitaal?.breuk, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
         });
         const redenen = perTekst(reeks.flatMap(r => {
           const reden = r.kapitaal?.[veld].reden;

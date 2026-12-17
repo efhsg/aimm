@@ -244,6 +244,10 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
             if reeks["jaren"] or (not kenmerken.fout and not kenmerken.model):
                 opslag.bewaar_reeks(levering, reeks)
                 analyse = bereken(opslag, levering)
+        elif analyse and analyse.get("max_boekjaren") != verdienkracht.MAX_BOEKJAREN:
+            # De opgeslagen jaarreeks bevat ook de jaren buiten de oude weergave.
+            opslag.vergrendel(sleutel)
+            analyse = bereken(opslag, opslag.actuele_levering(sleutel))
         opvraag = db.execute("""
             SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s
