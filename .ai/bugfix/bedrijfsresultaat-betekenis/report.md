@@ -296,3 +296,21 @@ steeds 150.
 Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
 uitvoering met Python 3.15. De originele indieningen en de browser heb ik
 in deze stap niet opnieuw gecontroleerd.
+
+### Groepsberekening met een herhaling in de segmenttoelichting
+
+Ik reproduceerde dat 150 − 138 = 12 de status gerapporteerd verloor zodra
+dezelfde rol het begrip ook onder de segmentkop toonde. De segmentvermelding
+blokkeerde de zelfstandige berekening voor de hele rol.
+
+In `_groepsrelaties` heb ik die blokkade verwijderd. Bij een herkenbare
+groepstitel of groepskop telt de eigen uitsplitsing van het bedrijfsresultaat
+mee. De segmentvermelding blijft afzonderlijk herkenbaar. Ik verhoogde de
+publicatiekeuze naar 31 en controleerde dat versie 30 als verouderd geldt.
+
+Met nagebootste IFRS-relaties en via JSON herlezen jaarcijfers bleef 12
+gerapporteerd, met 8% marge en 12% ROCE. Bij alleen de segmentvermelding
+en bij een strijdig bedrag van 15 bleven resultaat, marge en ROCE met uitleg
+open. De omloop bleef steeds 150. Alle acht functies in
+`tests/test_verdienkracht.py` slaagden bij directe uitvoering met Python 3.15.
+De originele indieningen en de browser heb ik deze stap niet opnieuw gecontroleerd.

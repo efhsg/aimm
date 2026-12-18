@@ -145,12 +145,9 @@ def _groepsrelaties(rol, pre, cal, tags):
     # of een afzonderlijke uitsplitsing van een gepresenteerd groepstotaal.
     totalen = cal.keys() - {t for delen in cal.values() for t in delen}
     begin = totalen & regels
-    if titel:
-        begin |= totalen & _WINST
-        # Een eigen uitsplitsing van het groepsresultaat blijft bewijs
-        # naast andere zelfstandige totalen in dezelfde rekenstaat.
-        if not segment:
-            begin |= totalen.intersection(tags)
+    if titel or koppen:
+        # Een herhaling in de segmenttoelichting verandert de groepsberekening niet.
+        begin |= totalen & (_WINST | set(tags))
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"
         if (voor in cal.get("ifrs-full:ProfitLoss", {})
