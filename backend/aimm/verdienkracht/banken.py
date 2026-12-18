@@ -7,6 +7,8 @@ from .vergelijking import markeer_breuken, procent
 
 
 def _kostenratio(rij):
+    if rij.get("ratio_reden"):
+        return {**rij, "reden": rij["ratio_reden"]}
     ontbreekt = [naam for veld, naam in (("inkomsten", "totale inkomsten"), ("kosten", "bedrijfskosten"))
                  if rij.get(veld) is None]
     if ontbreekt:

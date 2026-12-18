@@ -37,6 +37,7 @@ type Jaar = Partial<Record<Post, string | null>> & {
   overig?: string | null;
   kosten?: string | null;
   ratio?: string;
+  perioden?: Record<string, { start: string; datum: string; valuta: string }>;
   afwijkende_perioden?: Partial<Record<"marge" | "ratio", { start: string; datum: string; valuta: string }>>;
   start?: string;
   publicatie?: string;
@@ -362,15 +363,19 @@ function Breuken({ reeks }: { reeks: Jaar[] }) {
 type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 
 function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
+  const periode = rij.perioden?.[veld];
+  const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const bronnen = rij.bronnen?.[veld];
-  if (bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)) {
-    return rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
-      <small key={o.referentie} className={styles.herkomst}>
-        {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
-      </small>);
-  }
   const namen = rij.bronposten?.[veld];
-  return namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null;
+  return <>
+    {afwijkend && <small className={styles.herkomst}>{periode.valuta} · {periode.start} t/m {periode.datum}</small>}
+    {bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)
+      ? rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
+        <small key={o.referentie} className={styles.herkomst}>
+          {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
+        </small>)
+      : namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null}
+  </>;
 }
 
 /** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */

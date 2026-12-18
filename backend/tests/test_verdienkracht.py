@@ -95,20 +95,33 @@ def test_kostenratio_met_herziening():
     assert "reden" in omloop()
 
     # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
-    feiten[totaal]["units"] = {"USD": [{**eind, "end": slot["end"]}, eind]}
+    feiten[totaal]["units"] = {"USD": [slot, eind]}
     winst = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
     feiten[winst] = {"units": {"USD": [{**eind, "start": "2025-01-01", "val": 11309700000}]}}
-    for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40), ("NoninterestExpense", 60)):
-        feiten[tag]["units"]["EUR"] = [{**eind, "start": "2025-01-01", "val": waarde,
-                                        "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}]
+    later = {**eind, "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}
+    for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40)):
+        feiten[tag]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": waarde}]
+    for standen in ([], [{**later, "val": 80}]):
+        feiten[totaal]["units"]["EUR"] = standen
+        rij = laatste_jaar()
+        assert rij["inkomsten"] == "100" and rij["kosten"] == "69727000000" and "ratio" not in rij
+        assert rij["perioden"]["kosten"]["valuta"] == "USD" and rij["perioden"]["inkomsten"]["valuta"] == "EUR"
+
+    del feiten[totaal]["units"]["EUR"]
+    feiten["NoninterestExpense"]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": 60}]
     rij = laatste_jaar()
     assert rij["valuta"] == "USD" and rij["afwijkende_perioden"]["ratio"]["valuta"] == "EUR"
     assert Decimal(rij["ratio"]) == 60 and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
     assert all("reden" in rij["kapitaal"][k] for k in ("omloop", "marge"))
 
-    feiten[totaal]["units"]["EUR"] = [
-        {**r, "form": "10-K/A", "accn": "later", "filed": "2026-03-01", "val": 80}
-        for r in feiten[totaal]["units"]["USD"]]
+    # Alleen de vergelijkende inkomsten verbinden het vorige slot aan het huidige resultaat.
+    rente = feiten["InterestIncomeExpenseNet"]["units"]["USD"]
+    vergelijkend = rente.pop(3)
+    assert "reden" in laatste_jaar()["kapitaal"]["rendement"]
+    rente.insert(3, vergelijkend)
+
+    feiten[totaal]["units"]["USD"][0] = {**eind, "end": slot["end"]}
+    feiten[totaal]["units"]["EUR"] = [{**later, "end": dag, "val": 80} for dag in (slot["end"], eind["end"])]
     maten = laatste_jaar()["kapitaal"]
     assert Decimal(maten["omloop"]["waarde"]) == 125 and Decimal(maten["rendement"]["waarde"]) == 10
     assert "reden" in maten["marge"]

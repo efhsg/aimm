@@ -41,7 +41,7 @@ def analyseer(reeks):
         fout = rij.get("rendement_reden") or rij.get("reden")
         if winst is None:
             fout = fout or "Winst vóór belasting ontbreekt of is tegenstrijdig"
-        elif amerikaans:
+        elif amerikaans and not fout:
             if rij.get("belasting") is None:
                 fout = "De belasting ontbreekt of is tegenstrijdig. De aansluiting op de groepswinst is onzeker."
             else:

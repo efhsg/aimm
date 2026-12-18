@@ -22,8 +22,8 @@ def _verdeling(rij):
 
 
 def _marge(rij):
-    if rij.get("margebeperking"):
-        return {**rij, "reden": rij["margebeperking"]}
+    if rij.get("marge_reden"):
+        return {**rij, "reden": rij["marge_reden"]}
     if rij.get("onzeker"):
         return {**rij, "reden": " ".join(rij["onzeker"].values())}
     if rij.get("reden"):

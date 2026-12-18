@@ -482,3 +482,37 @@ uit JSON, voor beide banksituaties ook in omgekeerde invoervolgorde.
 
 Ik breidde de bestaande bankproef uit. De zeven gerichte Python-proeven
 en de TypeScript-controle slaagden. Ik heb geen browser of database gebruikt.
+
+### Jaarbedragen, aansluiting en vergelijkbaarheid per maat
+
+De eindstand stuurde de gezamenlijke keuze van inkomsten en kosten. Bij
+afzonderlijke balansen beperkte de keuze van de teller bovendien welke
+vergelijkende jaarbedragen de aansluiting mochten bewijzen.
+
+Publicatiekeuze 15 bewaart voor elk onderbouwd bedrag de eigen periode en
+valuta bij de bronposten en dossiers. De gedeelde XBRL-normalisatie toetst
+daarna per maat of de benodigde bedragen bij elkaar passen. Bij een volledig
+ontbrekende opening toetst ze het vorige volledige slot aan de datum, valuta
+en bevestigingen van het vorige boekjaar. Ook een vergelijkende post die
+geen teller van de huidige maat is kan deze aansluiting bewijzen. De analyse
+gebruikt de opgeslagen beperking. De bedragenweergave vermeldt een afwijkende
+valuta of periode bij de post.
+
+Ik gebruikte de bestaande SEC-bankproef en las voor en na de wijziging
+zowel de reeks als de analyse terug uit JSON.
+
+- Vóór de wijziging verdween het USD-rendement van 10% na de latere
+  EUR-opgave van inkomsten en kosten. Nu blijft het 10% naast de kostenratio
+  van 60%. Zonder de enige bevestiging van de vorige inkomsten blijft het
+  rendement open.
+- Bij alleen EUR-inkomsten ontbrak eerst het inkomen en na toevoeging van
+  alleen het EUR-slot verdwenen de USD-kosten. Nu blijven in beide gevallen
+  inkomsten 100 EUR uit dossier `later` en kosten 69,727 miljard USD uit
+  dossier `2025` zichtbaar. De kostenratio blijft open. Dat gold ook bij
+  twee USD-bedragen met verschillende begindatums.
+
+Ik breidde de bankproef uit en hergebruikte de bestaande controles op de
+losse resultaat- en winstposten, de vervangen groepsstand, de EUR-omloop
+125 naast USD-rendement 10% en het herstel van omloop 150 en ROCE 12%
+na de activacorrectie. De zeven gerichte Python-proeven en de
+TypeScript-controle slaagden. Ik heb geen browser of database gebruikt.

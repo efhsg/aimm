@@ -7,7 +7,7 @@ from decimal import Decimal
 from .identificatie import sec_bron
 from .xbrl import eigen_vermogen, esef, jaarreeks, sec, sluit_aan
 
-_KOSTENRATIO = ("ratio", {"inkomsten", "kosten", "rente", "overig"})
+_KOSTENRATIO = ("ratio", {"inkomsten", "kosten"})
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",

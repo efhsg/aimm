@@ -67,7 +67,7 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     if bestaande_marge:
         uitkomst["marge"] = {"waarde": rij["marge"]} if "marge" in rij else {"reden": rij["reden"]}
     else:
-        uitkomst["marge"] = _deling(resultaat, baten, rij.get("margebeperking") or geen_baten or geen_resultaat)
+        uitkomst["marge"] = _deling(resultaat, baten, rij.get("marge_reden") or geen_baten or geen_resultaat)
     uitkomst["omloop"] = _deling(baten, basis, geen_baten or omloop.get("omloopbeperking") or geen_basis)
     return uitkomst
 
