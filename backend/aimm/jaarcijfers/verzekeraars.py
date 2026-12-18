@@ -47,7 +47,7 @@ def normaliseer(kenmerken, bestanden):
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), set(groep.values()) | set(diensten.values()),
-                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, margevelden=set(diensten))
+                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, aparte_maat=("marge", set(diensten)))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     return {**reeks, "jaren": jaren, "reden": None} if jaren else reeks

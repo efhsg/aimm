@@ -49,7 +49,7 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     onzeker = rij.get("onzeker", {})
     geen_resultaat = onzeker.get(kaart["resultaat"], geen_resultaat)
     uitkomst, geen_basis = rendement(rij, stand, resultaat, geen_resultaat)
-    geen_baten = None
+    geen_baten = rij.get("batenbeperking")
     if baten is None:
         geen_baten = onzeker.get(kaart["baten"], "Ontbrekend of onzeker: " + kaart["inkomsten"].lower())
     elif Decimal(baten) <= 0:

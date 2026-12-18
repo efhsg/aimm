@@ -7,6 +7,8 @@ from decimal import Decimal
 from .identificatie import sec_bron
 from .xbrl import eigen_vermogen, esef, jaarreeks, sec, sluit_aan
 
+_KOSTENRATIO = ("ratio", {"inkomsten", "kosten", "rente", "overig"})
+
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
     "NoninterestIncome": "overig",
@@ -230,7 +232,7 @@ def _esef_reeks(lei, bestanden):
 
     try:
         jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
-                          eigen_vermogen, {"vermogen"}, omzet="inkomsten")
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten", aparte_maat=_KOSTENRATIO)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
@@ -258,7 +260,7 @@ def normaliseer(kenmerken, bestanden):
     try:
         jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(),
                           {"us-gaap:" + tag for tag in _POSTEN}, _rij, "voor_belasting",
-                          eigen_vermogen, {"vermogen"}, omzet="inkomsten")
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten", aparte_maat=_KOSTENRATIO)
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):

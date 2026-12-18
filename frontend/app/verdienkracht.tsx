@@ -37,7 +37,7 @@ type Jaar = Partial<Record<Post, string | null>> & {
   overig?: string | null;
   kosten?: string | null;
   ratio?: string;
-  afwijkende_perioden?: { marge?: { start: string; datum: string; valuta: string } };
+  afwijkende_perioden?: Partial<Record<"marge" | "ratio", { start: string; datum: string; valuta: string }>>;
   start?: string;
   publicatie?: string;
   referentie?: string;
@@ -388,8 +388,10 @@ function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
           <th scope="col">{bron}</th>
         </tr></thead>
         <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
-          <th scope="row">{r.jaar} {r.afwijkende_perioden?.marge && "Groep · "}{r.valuta}
+          <th scope="row">{r.jaar} {r.afwijkende_perioden && "Groep · "}{r.valuta}
             {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}
+            {r.afwijkende_perioden?.ratio && <small className={styles.herkomst}>Inkomsten en kosten · {r.afwijkende_perioden.ratio.valuta} ·
+              {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
           {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}

@@ -418,3 +418,31 @@ Ook in omgekeerde invoervolgorde vond ik dezelfde uitkomsten.
 Ik breidde de bestaande SEC-proef uit met de omzetherhaling en de
 strijdige volledige standen. De zeven proeven in `test_verdienkracht.py`
 en `test_esef.py` slaagden. Ik gebruikte geen database of browser.
+
+### Eigen valuta voor de kostenratio en herstel van een eerdere stand
+
+De gezamenlijke contextkeuze liet beide bankmaten weg zodra twee verschillende
+valuta voldoende bewijs hadden. Publicatiekeuze 13 gebruikt de bestaande
+mogelijkheid om voor een maat een eigen periode en valuta te bewaren ook
+voor de kostenratio. De analyse houdt marge en omloop open als de inkomsten
+niet bij de groepscijfers passen. De bedragenweergave vermeldt dan apart de
+valuta en periode van inkomsten en kosten.
+
+De balanscontrole beperkte zich te vroeg tot de nieuwste volledige standen.
+Ze toetst nu eerst alle volledige standen aan de actuele bronposten en
+bepaalt daarna welke van de overgebleven standen de laatste kunnen zijn.
+
+Ik controleerde fictieve SEC-cijfers na teruglezen van de jaarreeks en de
+analyse uit JSON, ook in omgekeerde invoervolgorde.
+
+- Bij inkomsten 100 en kosten 60 in EUR bleef de kostenratio 60%. Winst
+  10 en beide vermogensstanden 100 in USD gaven rendement 10%. Marge en
+  omloop bleven open met uitleg. Bij alleen een winstcorrectie in EUR
+  bleven de USD-kostenratio 60% en omloop 100 staan.
+- Na volledige slotstanden 170 − 60 en 171 − 60 herstelde een latere losse
+  bevestiging van activa 170 de omloop 150 en ROCE 12%. Bij gelijktijdige
+  indiening of een tussenstand van 171 − 61 bleven beide maten open.
+
+Ik breidde de twee bestaande SEC-proeven uit. De zeven proeven in
+`test_verdienkracht.py` en `test_esef.py` en de TypeScript-controle slaagden.
+Ik heb geen browser of database gebruikt.

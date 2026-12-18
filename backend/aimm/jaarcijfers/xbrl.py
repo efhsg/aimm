@@ -191,7 +191,8 @@ def eigen_vermogen(stand, posten, ifrs):
         return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
 
 
-def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist, *, omzet=None, margevelden=frozenset()):
+def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist, *,
+              omzet=None, aparte_maat=(None, frozenset())):
     standen = {}
     relevant = {}
     for _, feiten in leveringen:
@@ -208,10 +209,12 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, margevelden)
+    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, aparte_maat)
 
 
-def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, margevelden):
+def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, aparte_maat):
+    maat, maatvelden = aparte_maat
+
     @cache
     def lees(pub, datum, valuta):
         posten = standen.get((pub, datum, valuta), {})
@@ -254,11 +257,10 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
 
         opgaven = {p: s for (p, valuta), s in gemeld.items() if valuta == munt}
         volledig_gemeld = [p for p, s in opgaven.items() if volledig(s)]
-        actueel = laatste(volledig_gemeld)
         bewijs = {}
         vervangen = set()
         strijdig = set()
-        for p in actueel:
+        for p in volledig_gemeld:
             stand, voorwaarden = lees(p, datum, munt)
             bewijs.setdefault((p, munt), stand)
             # Losse posten kunnen een volledige stand bevestigen of tegenspreken.
@@ -279,17 +281,16 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                         bewijs[q, munt] = {**ander, "bronposten": posten}
 
         # Een vervangen post sluit alleen de stand uit die erop berust.
-        actueel = [p for p in actueel if p not in vervangen]
+        actueel = laatste([p for p in volledig_gemeld if p not in vervangen])
         geldig = bool(actueel) and strijdig.isdisjoint(actueel)
         if geldig:
             stand = opgaven[actueel[0]]
             bevestigd = [p for p in volledig_gemeld if p not in vervangen and zelfde_stand(stand, opgaven[p])]
             geldig = all(p in bevestigd for p in actueel) and any(p in passend for p in bevestigd)
             if geldig:
-                for p in vervangen:
-                    bewijs.pop((p, munt), None)
-                for p in bevestigd:
-                    bewijs.setdefault((p, munt), opgaven[p])
+                for p in volledig_gemeld:
+                    if p not in bevestigd:
+                        bewijs.pop((p, munt), None)
 
         if not geldig:
             bewijs = eigen | bewijs
@@ -316,14 +317,14 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         for veld, sleutels in per_veld.items():
             recent = laatste({pub for pub, _ in sleutels})
             actueel[veld] = [k for k in sleutels if k[0] in recent]
-        groep = {p for k, pubs in actueel.items() if k not in margevelden for p, _ in pubs}
+        groep = {p for k, pubs in actueel.items() if k not in maatvelden or omzet in maatvelden for p, _ in pubs}
         recent = laatste(groep or {p for p, _ in versies})
         refs = [p.referentie for p in recent]
         rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs),
                    opgaven=list(versies.values()), bronnen={}, bronposten={})
         if len(recent) == 1:
             rij.update(publicatie=recent[0].gepubliceerd, bekend_op=recent[0].bekend_op)
-        # De groepsbalans en de verzekeringsdiensten hebben elk hun eigen context.
+        # Een maat zonder balans kan een eigen periode en valuta hebben.
         def context(velden):
             opties = set()
             for veld in velden:
@@ -341,23 +342,30 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                     for k in samen:
                         if not all(gelijk(r, versies[p], k) for p in actueel[k]):
                             continue
-                        if len(samen) > 1 or (k not in margevelden and volledig(r["begin"]) and volledig(r["eind"])):
+                        if len(samen) > 1 or (k in (omzet, resultaat) and volledig(r["begin"]) and volledig(r["eind"])):
                             bevestigd.add(periode(r))
                 opties &= bevestigd
             if len(opties) == 1:
                 start, einde, valuta = next(iter(opties))
                 return dict(start=start, datum=einde, valuta=valuta)
 
-        basis = context(actueel.keys() - margevelden)
-        diensten = context(actueel.keys() & margevelden)
-        rij.update(basis or diensten or {})
-        if basis and diensten and basis != diensten:
-            rij["afwijkende_perioden"] = {"marge": diensten}
+        basis = context(actueel.keys() - maatvelden)
+        apart = context(actueel.keys() & maatvelden)
+        if omzet in maatvelden and basis and apart and basis != apart:
+            # Als alleen de baten bij de balans passen, blijft de omloop bruikbaar.
+            met_slot = {periode(r) for r in versies.values() if volledig(r["eind"])}
+            if periode(basis) not in met_slot and periode(apart) in met_slot:
+                basis = apart
+        rij.update(basis or apart or {})
+        if basis and apart and basis != apart:
+            rij["afwijkende_perioden"] = {maat: apart}
+            if omzet in maatvelden:
+                rij["batenbeperking"] = "De inkomsten en de groepscijfers verschillen in periode of valuta."
 
         for veld in sorted(actueel):
             pubs = actueel[veld]
             bron = versies[pubs[0]]
-            passend = diensten if veld in margevelden else basis
+            passend = apart if veld in maatvelden else basis
             if (not passend or periode(bron) != periode(passend)
                     or not all(gelijk(bron, versies[p], veld) for p in pubs)):
                 rij[veld] = None

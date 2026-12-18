@@ -91,6 +91,19 @@ def test_kostenratio_met_herziening():
     feiten[totaal]["units"]["EUR"] = [opening]
     assert "reden" in omloop()
 
+    # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
+    feiten[totaal]["units"] = {"USD": [{**eind, "end": slot["end"]}, eind]}
+    winst = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    feiten[winst] = {"units": {"USD": [{**eind, "start": "2025-01-01", "val": 11309700000}]}}
+    for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40), ("NoninterestExpense", 60)):
+        feiten[tag]["units"]["EUR"] = [{**eind, "start": "2025-01-01", "val": waarde,
+                                        "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}]
+    reeks = uit_levering(json.dumps(sec).encode())
+    rij = analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]
+    assert rij["valuta"] == "USD" and rij["afwijkende_perioden"]["ratio"]["valuta"] == "EUR"
+    assert Decimal(rij["ratio"]) == 60 and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
+    assert all("reden" in rij["kapitaal"][k] for k in ("omloop", "marge"))
+
     # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())
     feiten = sec["facts"]["us-gaap"]
@@ -151,6 +164,9 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     for tag in ("Assets", "LiabilitiesCurrent"):
         feiten[tag].append({**origineel[tag][-1], "form": "10-K/A", "accn": "hersteld", "filed": "2026-03-02"})
         assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+    # Ook als het tussenliggende slot volledig was, kan de oorspronkelijke stand weer aansluiten.
+    feiten["LiabilitiesCurrent"][-1] = {**correctie, "val": 60}
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
 
     # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
