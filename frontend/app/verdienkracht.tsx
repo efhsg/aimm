@@ -42,6 +42,10 @@ type Jaar = Partial<Record<Post, string | null>> & {
   start?: string;
   publicatie?: string;
   referentie?: string;
+  onderbouwing?: { resultaat?: {
+    status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
+    referentie?: string; publicatie?: string;
+  } };
   bronposten?: Record<string, string[]>;
   bronnen?: Record<string, string[]>;
   opgaven?: { referentie: string; publicatie?: string; bronposten: Record<string, string[]> }[];
@@ -365,9 +369,30 @@ type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
   const periode = rij.perioden?.[veld];
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
+  const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
+  if (keuze && keuze.status !== "gerapporteerd") {
+    const tags = rij.bronposten?.[veld] ?? [];
+    const bedragen = tags.map(tag => keuze.posten?.[tag]);
+    const bedrag = bedragNotatie(bedragen);
+    return <small className={styles.herkomst}>
+      {keuze.status}
+      {keuze.reden && <> · {keuze.reden}</>}
+      {keuze.controle ? <>
+        <br/>Brutowinst − operationele lasten
+        <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})
+        <br/>Vóór belasting − netto niet-operationeel
+        <br/>{bedrag(bedragen[2])} − ({bedrag(bedragen[3])}) = {bedrag(keuze.controle)}
+        <br/>{keuze.rol}
+        {tags.map(tag => <span key={tag}><br/>{tag} · {bedrag(keuze.posten?.[tag])}</span>)}
+      </> : tags.length > 0 && <> · {tags.join(", ")}</>}
+      {keuze.referentie && keuze.referentie !== rij.referentie && <><br/>{keuze.referentie} · {keuze.publicatie}</>}
+      {afwijkend && <><br/>{periode.valuta} · {periode.start} t/m {periode.datum}</>}
+    </small>;
+  }
   const bronnen = rij.bronnen?.[veld];
   const namen = rij.bronposten?.[veld];
   return <>
+    {keuze && <small className={styles.herkomst}>{keuze.status}</small>}
     {afwijkend && <small className={styles.herkomst}>{periode.valuta} · {periode.start} t/m {periode.datum}</small>}
     {bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)
       ? rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>

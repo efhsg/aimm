@@ -350,7 +350,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             if not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
                 dossiers = ", ".join(sorted({p.referentie for p, _ in pubs}))
-                rij.setdefault("onzeker", {})[veld] = (
+                uitleg = bron.get("onderbouwing", {}).get(veld, {}) if len(pubs) == 1 else {}
+                rij.setdefault("onzeker", {})[veld] = uitleg.get("reden") or (
                     f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in {dossiers}.")
                 continue
             # Een herhaald onderdeel is geen nieuw totaal. Toets wel of
@@ -366,6 +367,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 continue
             perioden[veld] = {k: bron[k] for k in ("start", "datum", "valuta")}
             rij[veld] = bron[veld]
+            if veld in bron.get("onderbouwing", {}):
+                rij.setdefault("onderbouwing", {})[veld] = bron["onderbouwing"][veld]
             rij["bronposten"][veld] = bron["bronposten"][veld]
             # Een herhaling laat eerdere gezamenlijke bevestigingen intact.
             aantallen = Counter(pub for pub, _ in per_veld[veld])
