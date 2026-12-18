@@ -66,6 +66,9 @@ def _jaar(jaar, publicatie, opties):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     kandidaten = [k for k, posten in opties.items() if posten.keys() & _JAARPOSTEN]
+    tags = set().union(*(opties[k] for k in kandidaten))
+    rij["gemeld"] = [naam for naam, begrippen in (("omzet", (*_OMZET, _INCLUSIEF)), ("resultaat", _RESULTAAT))
+                     if tags.intersection(begrippen)]
     if len(kandidaten) != 1:
         rij["reden"] = ("Periode of valuta is niet eenduidig" if kandidaten
                         else "Geen passende geconsolideerde omzet of bedrijfsresultaat")
@@ -75,7 +78,6 @@ def _jaar(jaar, publicatie, opties):
     rij.update(start=start, datum=einde, valuta=valuta)
     posten = opties[sleutel]
     omzet, tags, reden = _omzet(posten)
-    rij["resultaat_ontbreekt"] = not posten.keys() & set(_RESULTAAT)
     resultaat = _bedrag(posten, _RESULTAAT)
     redenen = [reden] if reden else []
     if omzet is not None:

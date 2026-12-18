@@ -62,6 +62,8 @@ def normaliseer(kenmerken, bestanden):
     def maak_jaar(jaar, publicatie, opties):
         rij = dict(jaar=jaar, referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd,
                    schaal=1, bronposten={})
+        tags = set().union(*opties.values())
+        rij["gemeld"] = [veld for veld, tag in (groep | diensten).items() if tag in tags]
         balansperiode = _lees(rij, opties, groep, "rendement")
         dienstperiode = _lees(rij, opties, diensten, "marge")
         # De balansstanden horen altijd bij de periode en valuta van de groepswinst.
@@ -72,7 +74,7 @@ def normaliseer(kenmerken, bestanden):
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), set(groep.values()) | set(diensten.values()),
-                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"})
+                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, margevelden=set(diensten))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     return {**reeks, "jaren": jaren, "reden": None} if jaren else reeks

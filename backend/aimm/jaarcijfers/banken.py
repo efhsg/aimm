@@ -44,10 +44,15 @@ def _jaarbedragen(opties):
 
 def _rij(jaar, publicatie, opties):
     """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
-    bedragen = _jaarbedragen({
+    postopties = {
         k: {_POSTEN[tag]: posten["us-gaap:" + tag] for tag in _POSTEN if "us-gaap:" + tag in posten}
         for k, posten in opties.items()
-    })
+    }
+    bedragen = _jaarbedragen(postopties)
+    gemeld = set().union(*postopties.values())
+    if gemeld & {"rente", "overig"}:
+        gemeld.add("inkomsten")
+    bedragen["gemeld"] = sorted(gemeld)
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
     bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items() if bedragen[naam] is not None}
@@ -207,6 +212,10 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN, _VOOR_BELASTING})]
     if not kandidaten:
         kandidaten = [k for k, posten in opties.items() if _BRUTO in posten]
+    tags = set().union(*(opties[k] for k in kandidaten))
+    rij["gemeld"] = [naam for naam, begrippen in (
+        ("inkomsten", _INKOMSTEN | {_BRUTO}), ("kosten", {_KOSTEN}), ("voor_belasting", {_VOOR_BELASTING}))
+        if tags & begrippen]
     if len(kandidaten) > 1:
         return {**rij, "reden": "Periode of valuta is niet eenduidig"}
     if not kandidaten:
@@ -282,7 +291,8 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting",
+        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(),
+                          {"us-gaap:" + tag for tag in _POSTEN}, _rij, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []

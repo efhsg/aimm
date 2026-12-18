@@ -29,11 +29,11 @@ def _marge(rij):
     redenen = []
     if not rij["valuta"]:
         redenen.append("Rapportagevaluta ontbreekt")
-    if rij["omzet"] is None:
+    if rij.get("omzet") is None:
         redenen.append("Omzet ontbreekt")
     elif Decimal(rij["omzet"]) <= 0:
         redenen.append("Omzet niet positief")
-    if rij["resultaat"] is None:
+    if rij.get("resultaat") is None:
         redenen.append("Bedrijfsresultaat ontbreekt")
     if redenen:
         return {**rij, "reden": ". ".join(redenen)}

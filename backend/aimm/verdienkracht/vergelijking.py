@@ -32,6 +32,8 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
         # bevestigen kunnen het verloop van deze maat onderbouwen.
         bronnen = vorige.get("bronnen", {})
         samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld]))
+        if samen.intersection(*(huidige.get("bronnen", {}).get(k, ()) for k in posten[veld])):
+            continue
         waarden = set()
         for opgave in huidige.get("opgaven", ()):
             if opgave["referentie"] in samen and all(

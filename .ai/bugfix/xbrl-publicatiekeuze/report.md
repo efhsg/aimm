@@ -234,3 +234,49 @@ Ik breidde de bestaande SEC-proef uit met gelijktijdige correcties en een
 losse stand met het volgende verslagjaar. De zeven gerichte Python-proeven
 en de TypeScript-controle slaagden. Ik heb geen browser of echte database
 gebruikt.
+
+### Keuze per gemeld bedrag en per volledig balansmoment
+
+De keuze begon nog bij het nieuwste verslag van het hele boekjaar. Alleen
+voor een ontbrekend bedrijfsresultaat bestond een terugval. Daardoor kon
+een herhaling van het resultaat de omzet verdringen. Ook verdwenen eerdere
+gezamenlijke bevestigingen uit de vergelijking. Publicatiekeuze 8 bepaalt
+per begrip welke opgaven het melden, inclusief strijdige opgaven. Een
+ongemelde post verdringt geen eerdere bron. De analyse kan eerdere
+gezamenlijke bevestigingen van de gebruikte bedragen en standen herkennen.
+
+De groepsperiode was ook gebruikt voor de verzekeringsdiensten. Deze hebben
+nu een eigen toets op valuta en periode. De ESEF-lezer controleert het
+identificatieschema van de LEI en de namespace van de munteenheid.
+
+Een losse balanscorrectie kon alleen een oudere stand blokkeren. De keuze
+vergelijkt nu eerst de mogelijke laatste volledige standen op hetzelfde
+moment en controleert ook de nog relevante losse posten. Een passende
+jaaropgave blijft nodig voor de aansluiting. De reeks bewaart de bronposten,
+referenties en datering van de bevestigingen en afwijkingen. De bedragenweergave
+toont die per stand.
+
+Ik heb de bestaande SEC-proef uitgebreid en de bankproef aangepast. Die
+verwachtte dat een losse winstpost de kostenratio liet vervallen.
+De zeven gerichte Python-proeven en de TypeScript-controle slaagden.
+Met fictieve leveringen en via JSON herlezen reeksen en uitkomsten zag ik
+het volgende.
+
+- Alleen resultaat 12 herhalen behield omzet 150, marge 8%, omloop 150 en
+  ROCE 12%. Bij de bank liet een losse `NetIncomeLoss` de kostenratio 60%
+  intact.
+- Na losse activa 171 liet een gelijktijdige volledige opgave van 170 en 60
+  de omloop en ROCE open. Een latere volledige opgave zonder jaarbedragen
+  herstelde 150 en 12%. De opgeslagen stand bevatte beide bevestigingen.
+  Bij de strijdige opgaven waren ook de losse activa en datum terug te lezen.
+- Bij een latere omzetherhaling bleven marge en omloop zonder waarschuwing
+  als één eerdere publicatie alle posten van beide jaren bevestigde.
+  Zonder gezamenlijke bevestiging van het resultaat bleef de waarschuwing
+  voor de marge staan.
+- Bij verwisselde ESEF-referenties en strijdige valuta of begindatums voor
+  verzekeringsdiensten bleef de marge open en het groepsrendement 10%.
+  Bij gelijke context was de marge 8%. Een onjuist LEI-schema en een
+  ontbrekende munt-namespace leverden geen bruikbare bedragen op.
+
+De rapportage is gecontroleerd via de opgeslagen gegevens en de typecontrole.
+Ik heb deze ronde geen browser of database gebruikt.

@@ -16,6 +16,7 @@ type Kaart = {
   resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
 });
 type Stand = {
+  opgaven?: Stand[]; bekend_op?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
 };
@@ -488,19 +489,24 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
-    ...[r.begin, r.eind].flatMap(s => Object.values(s?.bronposten ?? {})),
+    ...[r.begin, r.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
+      Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
   function balans(r: Jaar, kant: "begin" | "eind") {
     const stand = r[kant];
     if (!stand) return "—";
     return <>
       <strong>{bedrag(r.kapitaal?.[kant])}</strong>
-      <small className={styles.herkomst}>{stand.datum} · {stand.referentie} {stand.publicatie}</small>
+      <small className={styles.herkomst}>{stand.datum}</small>
       {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
       {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
       {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
-      {Object.entries(stand.bronposten).map(([naam, waarde]) =>
-        <small key={naam} className={styles.herkomst}>{naam} {bedrag(waarde)}</small>)}
+      {(stand.opgaven ?? [stand]).map(bron => <div key={bron.referentie}>
+        <small className={styles.herkomst}>{bron.referentie} {bron.publicatie ??
+          (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>
+        {Object.entries(bron.bronposten).map(([naam, waarde]) =>
+          <small key={naam} className={styles.herkomst}>{naam} {Number.isFinite(Number(waarde)) ? bedrag(waarde) : waarde}</small>)}
+      </div>)}
     </>;
   }
   const kolommen: Kolom[] = posten.map(([veld, naam]) =>

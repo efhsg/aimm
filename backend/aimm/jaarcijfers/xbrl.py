@@ -65,7 +65,8 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
     eigen_feiten = False
     for feit in verslag["facts"].values():
         d = feit["dimensions"]
-        if d.get("entity", "").split(":")[-1] != lei:
+        schema, _, nummer = d.get("entity", "").partition(":")
+        if nummer != lei or namen.get(schema) != "http://standards.iso.org/iso/17442":
             continue
         eigen_feiten = True
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
@@ -73,7 +74,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
             continue
         muntprefix, _, valuta = d["unit"].partition(":")
         eenheid = namen.get(muntprefix)
-        if eenheid != "http://www.xbrl.org/2003/iso4217" and not (eenheid is None and muntprefix == "iso4217"):
+        if eenheid != "http://www.xbrl.org/2003/iso4217":
             continue
         start, _, grens = d["period"].rpartition("/")
         if (start and not start.endswith("T00:00:00")) or not grens.endswith("T00:00:00"):
@@ -185,7 +186,7 @@ def eigen_vermogen(stand, posten, ifrs):
         return {totaal: bedragen[aandeelhouders], minderheid: Decimal(0), passiva: bedragen[activa]}
 
 
-def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist, *, omzet=None):
+def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist, *, omzet=None, margevelden=frozenset()):
     standen = {}
     relevant = {}
     for _, feiten in leveringen:
@@ -202,10 +203,10 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
-    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
+    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, margevelden)
 
 
-def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet):
+def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, margevelden):
     @cache
     def lees(pub, datum, valuta):
         posten = standen.get((pub, datum, valuta), {})
@@ -222,12 +223,14 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
             rij["eind"], _ = lees(pub, rij["datum"], rij["valuta"])
         return rij
 
-    def periode(rij):
+    def periode(rij, veld=None):
+        if veld in margevelden:
+            rij = rij.get("afwijkende_perioden", {}).get("marge", rij)
         return rij.get("start"), rij.get("datum"), rij.get("valuta")
 
     def gelijk(oud, nieuw, veld):
         return (oud.get(veld) is not None and nieuw.get(veld) is not None
-                and periode(oud) == periode(nieuw)
+                and periode(oud, veld) == periode(nieuw, veld)
                 and Decimal(oud[veld]) == Decimal(nieuw[veld]))
 
     def volledig(stand):
@@ -236,62 +239,105 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
     def zelfde_stand(a, b):
         return volledig(a) and volledig(b) and all(Decimal(a[k]) == Decimal(b[k]) for k in vereist)
 
-    def correcties(bron, datum, valuta):
-        # Toets ook losse posten vanaf de werkelijke bron van deze stand.
-        stand, voorwaarden = lees(bron, datum, valuta)
-        verwacht = stand["bronposten"] | voorwaarden
-        for (pub, dag, munt), posten in standen.items():
-            if dag != datum or munt != valuta or pub == bron or eerder(pub, bron):
-                continue
-            ander, _ = lees(pub, dag, munt)
-            if (volledig(ander) and not zelfde_stand(stand, ander)
-                    or any(posten[t] != {Decimal(verwacht[t])} for t in verwacht.keys() & posten.keys())):
-                yield pub.referentie
+    def kies_stand(rij, kant, passend):
+        datum, munt = rij[kant]["datum"], rij["valuta"]
+        opgaven = {p: lees(p, dag, valuta)[0] for p, dag, valuta in standen
+                   if dag == datum and valuta == munt}
+        volledig_gemeld = [p for p, s in opgaven.items() if volledig(s)]
+        actueel = laatste(volledig_gemeld)
+        eigen = [p for p in volledig_gemeld if p in passend]
+        # Zonder eigen opening blijft alleen de aansluitingsproef met het vorige slot over.
+        if not any(s["bronposten"] or s.get("onvolledig") for p, s in opgaven.items() if p in passend):
+            return
+
+        bewijs = {}
+        geldig = bool(actueel and eigen)
+        for p in actueel:
+            stand, voorwaarden = lees(p, datum, munt)
+            verwacht = stand["bronposten"] | voorwaarden
+            bewijs[p] = stand
+            for q, ander in opgaven.items():
+                if q == p or eerder(q, p):
+                    continue
+                posten = standen[q, datum, munt]
+                afwijkend = {t: ", ".join(sorted(str(v) for v in posten[t]))
+                             for t in verwacht.keys() & posten.keys() if posten[t] != {Decimal(verwacht[t])}}
+                if afwijkend or volledig(ander) and not zelfde_stand(stand, ander):
+                    geldig = False
+                    bewijs[q] = {**ander, "bronposten": ander["bronposten"] | afwijkend}
+
+        if actueel:
+            stand = opgaven[actueel[0]]
+            bevestigd = [p for p in volledig_gemeld if zelfde_stand(stand, opgaven[p])]
+            geldig = geldig and any(p in passend for p in bevestigd)
+            for p in (bevestigd if geldig else laatste(eigen)):
+                bewijs[p] = opgaven[p]
+        else:
+            bewijs = {p: s for p, s in opgaven.items() if s["bronposten"] or s.get("onvolledig")}
+
+        details = [bewijs[p] for p in sorted(bewijs, key=lambda p: p.referentie)]
+        if geldig:
+            rij[kant] = {**stand, "opgaven": details}
+            rij["bronnen"][kant] = sorted(p.referentie for p in bevestigd)
+        else:
+            dossiers = ", ".join(s["referentie"] for s in details)
+            rij[kant] = dict(datum=datum, referentie=dossiers, bronposten={}, opgaven=details)
+            rij["balansbeperking"] = f"De {kant}stand van {rij['jaar']} is onzeker in {dossiers}."
 
     def jaarbedragen(jaar, versies):
-        recent = laatste(versies)
-        rijen = [versies[p] for p in recent]
-        refs = ", ".join(p.referentie for p in recent)
-        rij = {**rijen[0], "referentie": refs, "bronposten": {}, "bronnen": {}}
-        rij["opgaven"] = list(versies.values())
-        rij["publicaties"] = [p.referentie for p in recent]
-        if len(recent) > 1:
-            rij.pop("bekend_op")
-            if len({p.gepubliceerd for p in recent}) > 1:
-                rij["publicatie"] = None
-        if len({periode(r) for r in rijen}) > 1:
-            return dict(jaar=jaar, referentie=refs, bronposten={}, opgaven=rij["opgaven"],
-                        reden=f"Periode of valuta is onzeker in {refs}.")
-        if not rij.get("start"):
-            return rij
+        # Ook een afgekeurde opgave telt mee voor het gemelde begrip.
+        per_veld = defaultdict(list)
+        for p, r in versies.items():
+            for veld in set(r["gemeld"]) | r["bronposten"].keys():
+                per_veld[veld].append(p)
+        if not per_veld:
+            return dict(jaar=jaar, bronposten={}, reden="Geen passende jaarbedragen.")
 
-        onzeker = []
-        velden = set().union(*(r["bronposten"] for r in rijen))
-        for veld in sorted(velden):
-            if all(gelijk(rij, r, veld) for r in rijen):
-                rij["bronposten"][veld] = rijen[0]["bronposten"][veld]
-                rij["bronnen"][veld] = rij["publicaties"]
-            else:
+        actueel = {k: laatste(pubs) for k, pubs in per_veld.items()}
+        groep = {p for k, pubs in actueel.items() if k not in margevelden for p in pubs}
+        recent = laatste(groep or versies)
+        refs = [p.referentie for p in recent]
+        rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs),
+                   opgaven=list(versies.values()), bronnen={}, bronposten={})
+        if len(recent) == 1:
+            rij.update(publicatie=recent[0].gepubliceerd, bekend_op=recent[0].bekend_op)
+        # De groepsbalans en de verzekeringsdiensten hebben elk hun eigen context.
+        def context(velden):
+            opties = set()
+            for veld in velden:
+                perioden = {periode(versies[p], veld) for p in actueel[veld]}
+                if len(perioden) == 1 and next(iter(perioden))[0]:
+                    opties.update(perioden)
+            if len(opties) == 1:
+                start, einde, valuta = next(iter(opties))
+                return dict(start=start, datum=einde, valuta=valuta)
+
+        basis = context(actueel.keys() - margevelden)
+        diensten = context(actueel.keys() & margevelden)
+        rij.update(basis or diensten or {})
+        if basis and diensten and basis != diensten:
+            rij["afwijkende_perioden"] = {"marge": diensten}
+
+        for veld in sorted(actueel):
+            pubs = actueel[veld]
+            bron = versies[pubs[0]]
+            passend = diensten if veld in margevelden else basis
+            if not passend or not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
-                onzeker.append(veld)
-        if onzeker:
-            rij["onzeker"] = {k: f"Geen eenduidige opgave voor {k.replace('_', ' ')} in {refs}." for k in onzeker}
-
-        # Een herhaling van alleen de omzet bevestigt het eerdere resultaat niet.
-        # Bewaar het wel bij een ongewijzigde omzet en een eenduidige eerdere opgave.
-        if omzet and rij.get(omzet) is not None and all(r.get("resultaat_ontbreekt") for r in rijen):
-            bronnen = laatste([p for p, r in versies.items() if not r.get("resultaat_ontbreekt")])
-            if bronnen:
-                oud = versies[bronnen[0]]
-                if (all(gelijk(oud, versies[p], resultaat) for p in bronnen)
-                        and all(gelijk(oud, r, omzet) for p, r in versies.items()
-                                if any(not eerder(p, b) for b in bronnen))):
-                    rij[resultaat] = oud[resultaat]
-                    rij["bronposten"][resultaat] = oud["bronposten"][resultaat]
-                    rij["bronnen"][resultaat] = [p.referentie for p in bronnen]
-                    rij.pop("reden", None)
-
-        rij.pop("resultaat_ontbreekt", None)
+                dossiers = ", ".join(p.referentie for p in pubs)
+                rij.setdefault("onzeker", {})[veld] = (
+                    f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in {dossiers}.")
+                continue
+            rij[veld] = bron[veld]
+            rij["bronposten"][veld] = bron["bronposten"][veld]
+            # Een herhaling laat eerdere gezamenlijke bevestigingen intact.
+            rij["bronnen"][veld] = sorted(
+                p.referentie for p in per_veld[veld] if gelijk(bron, versies[p], veld)
+                and all(eerder(q, p) or gelijk(bron, versies[q], veld) for q in per_veld[veld]))
+        if rij.get("start"):
+            datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
+            for kant, dag in (("begin", datum), ("eind", rij["datum"])):
+                rij[kant] = dict(datum=dag, referentie=rij["referentie"], bronposten={})
         return rij
 
     def kies(jaar, opties, vorige):
@@ -306,47 +352,19 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
         # worden aangevuld met losse posten uit een oudere opgave.
         bronnen = rij["bronnen"]
         for kant in ("begin", "eind"):
-            kandidaten = [p for p, r in passend.items() if r[kant]["bronposten"] or r[kant].get("onvolledig")]
-            if not kandidaten:
-                continue
-            actueel = laatste(kandidaten)
-            stand = versies[actueel[0]][kant]
-            afwijkingen = {p: set(correcties(p, stand["datum"], rij["valuta"])) for p in kandidaten
-                           if volledig(versies[p][kant])}
-            fouten = set()
-            for p in actueel:
-                ander = versies[p][kant]
-                if not zelfde_stand(stand, ander):
-                    fouten.add(p.referentie)
-                else:
-                    fouten.update(afwijkingen[p])
-            if fouten:
-                dossiers = ", ".join(sorted(fouten | {p.referentie for p in actueel}))
-                rij[kant] = dict(datum=stand["datum"], referentie=dossiers, bronposten={})
-                rij["balansbeperking"] = f"De {kant}stand van {jaar} is onzeker in {dossiers}."
-            else:
-                rij[kant] = stand
-                bronnen[kant] = [p.referentie for p, fouten in afwijkingen.items()
-                                 if not fouten and zelfde_stand(stand, versies[p][kant])]
+            kies_stand(rij, kant, passend)
 
         if rij.get("balansbeperking") or "eind" not in bronnen:
             return rij
 
         def onderbouwt(pub, r, veld):
-            if not gelijk(r, rij, veld):
+            if pub.referentie not in bronnen.get(veld, ()):
                 return False
-            herziene_omzet = False
-            for p, ander in versies.items():
-                if eerder(p, pub):
-                    continue
-                if not gelijk(r, ander, veld):
-                    if not (omzet and veld == resultaat and ander.get("resultaat_ontbreekt")
-                            and gelijk(r, ander, omzet)):
-                        return False
-                if omzet and not gelijk(r, ander, omzet) and (
-                        r.get(omzet) is not None or ander.get(omzet) is not None):
-                    herziene_omzet = True
-            return not herziene_omzet or set(rij["publicaties"]) <= set(bronnen["eind"])
+            if not omzet or veld == omzet:
+                return True
+            wijzigingen = [p for p, ander in versies.items() if not eerder(p, pub)
+                           and omzet in ander["gemeld"] and not gelijk(r, ander, omzet)]
+            return all(p.referentie in bronnen["eind"] for p in laatste(wijzigingen))
 
         # Een volledige jaaropgave verbindt teller, opening en slot. Alleen
         # bij een ontbrekende opening kan het aansluitende vorige slot dienen.
@@ -360,7 +378,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
             elif (not vorige or not vorige.get("eind") or not volledig(vorige["eind"])
                   or vorige["eind"]["datum"] != rij["begin"]["datum"]
                   or vorige["valuta"] != rij["valuta"]
-                  or p.referentie not in vorige["publicaties"]
+                  or not any(p.referentie in vorige["bronnen"].get(k, ()) for k in (omzet, resultaat))
                   or vorige["jaar"] != jaar - 1):
                 continue
             for veld in (resultaat, omzet):
@@ -371,7 +389,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet)
             rij["bronnen"]["begin"] = vorige["bronnen"]["eind"]
         if not bewijs and (rij.get(resultaat) is not None or rij.get(omzet) is not None):
             begin = rij["begin"]
-            rij["begin"] = dict(datum=begin["datum"], referentie=begin["referentie"], bronposten={})
+            rij["begin"] = dict(datum=begin["datum"], referentie=begin["referentie"], bronposten={},
+                                opgaven=begin.get("opgaven", []))
             bronnen.pop("begin", None)
             rij["balansbeperking"] = (
                 f"Geen bevestigde opening van {jaar} bij de jaarbedragen in {refs} "

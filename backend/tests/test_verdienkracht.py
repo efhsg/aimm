@@ -70,7 +70,7 @@ def test_kostenratio_met_herziening():
     assert [r["jaar"] for r in jaren if "breuk" in r] == [2023]
     assert "van 64,71% naar 66,79%" in jaren[2]["breuk"]["uitleg"]
 
-    # De nieuwe 10-K rapporteert 2024, maar zonder de drie gevraagde posten.
+    # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())
     feiten = sec["facts"]["us-gaap"]
     for feit in feiten.values():
@@ -78,7 +78,8 @@ def test_kostenratio_met_herziening():
     feiten["ProfitLoss"] = {"units": {"USD": [{**vergelijkingsjaar, "val": 1}]}}
     reeks = uit_levering(json.dumps(sec).encode())
     jaar = analyseer(reeks)["jaren"][3]
-    assert jaar["jaar"] == 2024 and jaar["referentie"] == "2025" and "ratio" not in jaar
+    assert jaar["jaar"] == 2024 and jaar["referentie"] == "2024"
+    assert Decimal(jaar["ratio"]) == Decimal(66812) / (56060 + 45827) * 100
 
 
 def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
@@ -117,8 +118,20 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert not uitkomst("Financial Services")["jaren"]
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
     assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
-    # Het dossiernummer geeft geen uitsluitsel tussen twee correcties op dezelfde dag.
+    # Een herhaling van uitsluitend het resultaat laat de onderbouwde omzet en balans staan.
     origineel = feiten
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    feiten["OperatingIncomeLoss"].append({**jaar, "accn": "herhaling", "filed": "2026-02-15", "val": 12})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+    # Alleen een bewezen latere volledige bevestiging neemt de losse afwijking weg.
+    correctie = {**verslag, "form": "10-K/A", "accn": "los", "filed": "2026-03-01"}
+    feiten["Assets"].append({**correctie, "val": 171})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    for tag in ("Assets", "LiabilitiesCurrent"):
+        feiten[tag].append({**origineel[tag][-1], "form": "10-K/A", "accn": "hersteld", "filed": "2026-03-02"})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+
+    # Het dossiernummer geeft geen uitsluitsel tussen twee correcties op dezelfde dag.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
     for dossier, winst in [("0000000123-26-000005", 12), ("0000000456-26-000006", 15)]:
         for tag, regels in origineel.items():
