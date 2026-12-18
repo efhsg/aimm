@@ -74,9 +74,13 @@ Kies de kleinste duurzame oplossing die voor EU- en VS-aandelen werkt zonder han
 of stille overschrijving. Bouw alleen wat de huidige beleggersvraag vereist.
 Scherp bij terugkerende fouten eerst het doel aan. Een extra regel is het laatste middel.
 
-**Bewezen methoden.** Bereken op genormaliseerde gegevens met een onderbouwde methode
-en bron. Motiveer een eigen methode. Houd begrip, periode, valuta, herkomst en
-schattingen herkenbaar. Rond alleen af voor weergave.
+**Bewezen oplossingen.** Onderzoek vóór het ontwerp hoe anderen het probleem oplossen.
+Hergebruik bestaand onderzoek en neem een passende oplossing over. Onderbouw wezenlijke
+afwijkingen. Kies alleen een eigen methode als je aantoont waar bestaande oplossingen
+tekortschieten.
+
+Bereken op genormaliseerde gegevens en vermeld de bron. Houd begrip, periode,
+valuta, herkomst en schattingen herkenbaar. Rond alleen af voor weergave.
 
 **KISS, YAGNI, DRY.** Kijken, denken, doen. Begrijp de volledige gebruikershandeling
 en redeneer vanuit het resultaat voor de belegger. Wat is al beschikbaar? Wat kan weg?
