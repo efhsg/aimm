@@ -7,11 +7,11 @@ _REGELS = {
     "operationeel": "Operationele kasstroom",
     "verschil": "Verschil vóór investeringen",
     "investeringen": "Bruto investeringen",
-    "na_investeringen": "Kas na gerapporteerde investeringen",
+    "na_investeringen": "Vrije kasstroom volgens Morningstar",
     "leases": "Resterende leasebetalingen",
-    "na_leases": "Na leases",
+    "na_leases": "Kas na leases",
     "rente": "Resterende betaalde leningrente",
-    "vrij": "Historische vrije kasstroom AIMM",
+    "vrij": "Kas na leases en rente",
     "beloning": "Aandelenbeloning (toelichting)",
 }
 
@@ -35,8 +35,6 @@ def _jaar(rij):
         if veld not in bedragen:
             reden = kas.get("ontbreekt", {}).get(veld, "Bedrag ontbreekt")
             redenen.append(f"{_REGELS[veld]} ({reden})")
-    if stand in bedragen and stand != "vrij":
-        redenen.append(f"Laatste bekende tussenstand ({_REGELS[stand].lower()})")
     if not gelijk:
         redenen.append("Winst en kasstroom betreffen verschillende activiteiten")
     return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": ". ".join(redenen)}
@@ -76,5 +74,5 @@ def winstkwaliteit(jaren):
     perioden = {}
     for n in (5, 10):
         reeks = jaren[-n:]
-        perioden[str(n)] = {**_periode(reeks, "vrij"), "na_investeringen": _periode(reeks, "na_investeringen")}
+        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij")}
     return {"regels": list(_REGELS.items()), "perioden": perioden}
