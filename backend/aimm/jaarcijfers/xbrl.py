@@ -308,6 +308,18 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 perioden = {periode(versies[p], veld) for p in actueel[veld]}
                 if len(perioden) == 1 and next(iter(perioden))[0]:
                     opties.update(perioden)
+            if len(opties) > 1:
+                # Een losse afwijkende post bepaalt niet de periode van de
+                # andere bedragen die samen in één opgave zijn onderbouwd.
+                bevestigd = set()
+                for r in versies.values():
+                    samen = velden & r["bronposten"].keys()
+                    for k in samen:
+                        if not all(gelijk(r, versies[p], k) for p in actueel[k]):
+                            continue
+                        if len(samen) > 1 or (k not in margevelden and volledig(r["begin"]) and volledig(r["eind"])):
+                            bevestigd.add(periode(r, k))
+                opties &= bevestigd
             if len(opties) == 1:
                 start, einde, valuta = next(iter(opties))
                 return dict(start=start, datum=einde, valuta=valuta)
@@ -322,11 +334,23 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             pubs = actueel[veld]
             bron = versies[pubs[0]]
             passend = diensten if veld in margevelden else basis
-            if not passend or not all(gelijk(bron, versies[p], veld) for p in pubs):
+            if (not passend or periode(bron, veld) != periode(passend)
+                    or not all(gelijk(bron, versies[p], veld) for p in pubs)):
                 rij[veld] = None
                 dossiers = ", ".join(p.referentie for p in pubs)
                 rij.setdefault("onzeker", {})[veld] = (
                     f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in {dossiers}.")
+                continue
+            # Een herhaald onderdeel is geen nieuw totaal. Toets wel of
+            # iedere actuele deelopgave het gerapporteerde totaal nog staaft.
+            delen = bron.get("samenstelling", {}).get(veld, ())
+            afwijkend = {p.referentie for k in delen for p in actueel[k]
+                         if p not in pubs and not all(gelijk(versies[q], versies[p], k) for q in pubs)}
+            if afwijkend:
+                dossiers = ", ".join(sorted(afwijkend | {p.referentie for p in pubs}))
+                rij[veld] = None
+                rij.setdefault("onzeker", {})[veld] = (
+                    f"De samenstelling van {veld} is onzeker in {dossiers}.")
                 continue
             rij[veld] = bron[veld]
             rij["bronposten"][veld] = bron["bronposten"][veld]
@@ -362,7 +386,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 return False
             if not omzet or veld == omzet:
                 return True
-            wijzigingen = [p for p, ander in versies.items() if not eerder(p, pub)
+            wijzigingen = [p for p, ander in passend.items() if not eerder(p, pub)
                            and omzet in ander["gemeld"] and not gelijk(r, ander, omzet)]
             return all(p.referentie in bronnen["eind"] for p in laatste(wijzigingen))
 
@@ -384,6 +408,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             for veld in (resultaat, omzet):
                 if veld and onderbouwt(p, r, veld):
                     bewijs.add(veld)
+        # Bij een ongewijzigd resultaat kan de eerdere opening ook de
+        # herziene omzet dragen als die samen met resultaat en slot is gemeld.
+        if resultaat in bewijs and omzet and set(bronnen.get(omzet, ())).intersection(
+                bronnen[resultaat], bronnen["eind"]):
+            bewijs.add(omzet)
         if bewijs and "begin" not in bronnen:
             rij["begin"] = vorige["eind"]
             rij["bronnen"]["begin"] = vorige["bronnen"]["eind"]
@@ -395,9 +424,12 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij["balansbeperking"] = (
                 f"Geen bevestigde opening van {jaar} bij de jaarbedragen in {refs} "
                 f"en het slot in {rij['eind']['referentie']}.")
-        elif resultaat not in bewijs and rij.get(resultaat) is not None:
-            rij["rendementsbeperking"] = (
-                f"De balansstanden zijn alleen bevestigd voor de omzet, niet voor het resultaat in {refs}.")
+        elif bewijs:
+            for veld, beperking in ((resultaat, "rendementsbeperking"), (omzet, "omloopbeperking")):
+                if veld and veld not in bewijs and rij.get(veld) is not None:
+                    dossiers = ", ".join(bronnen[veld])
+                    rij[beperking] = (
+                        f"De balansstanden zijn niet bevestigd voor {veld.replace('_', ' ')} uit {dossiers}.")
         return rij
 
     jaren = []

@@ -280,3 +280,37 @@ het volgende.
 
 De rapportage is gecontroleerd via de opgeslagen gegevens en de typecontrole.
 Ik heb deze ronde geen browser of database gebruikt.
+
+### Afzonderlijk bewijs voor omloop, rendement en bankinkomsten
+
+Ik reproduceerde met fictieve SEC-leveringen vier fouten. Een bevestigd
+resultaat gaf ook de omloop vrij. Een losse valutawijziging kon de context
+van het hele jaar wegnemen. Bij banken telde één rentepost als een nieuwe
+opgave van de totale inkomsten. Bij strijdige omzet én resultaat verwijderde
+de analyse het jaar samen met de uitleg.
+
+Publicatiekeuze 9 legt de beperking voor omloop en rendement afzonderlijk
+vast. Bij verschillende perioden of valuta controleert de normalisatie
+welke bedragen nog samen of met beide balansstanden onderbouwd zijn.
+De banknormalisatie vermeldt welke posten de inkomsten samen vormen.
+Een losse post kan die samenstelling tegenspreken zonder zelf een totaal
+te leveren. Analyseversie 3 gebruikt de afzonderlijke beperkingen en
+behoudt jaren met concrete conflictredenen en bronverwijzingen.
+
+Ik controleerde de reeks en de analyse na teruglezen als JSON.
+
+- Na een losse omzetcorrectie naar 180 en bevestiging van alleen resultaat
+  en balansen bleef ROCE 12%. De omloop bleef open met verwijzing naar
+  de omzetcorrectie. Met volledige bevestiging kwam omloop 180 terug.
+- Bij alleen een resultaat in EUR bleven omzet 150 in USD en omloop 150
+  behouden. Marge en ROCE bleven open. Bij alleen een omzetcorrectie in
+  EUR bleef ROCE 12% staan.
+- Een herhaling van rentebaten 60 behield inkomsten 100 en kostenratio
+  60%. Een losse wijziging van de rente of de overige inkomsten liet de
+  ratio open. Na volledige bevestiging van 60 en 40 kwam 60% terug.
+- Bij gelijktijdige strijdige omzet en winst bleven het jaar, de redenen
+  voor beide bedragen en de twee dossiernummers beschikbaar.
+
+Ik breidde de bestaande SEC-proef uit met de onbevestigde omloop, de
+bevestigde omzetherziening en het dubbele conflict. De zeven gerichte
+Python-proeven slaagden. Ik heb geen database of browser gebruikt.

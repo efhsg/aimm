@@ -49,7 +49,7 @@ def _miljoenen(bedrag, valuta):
 
 def analyseer(reeks: dict) -> dict:
     jaren = reeks["jaren"]
-    if not any(r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
+    if not any(r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
     jaren = [_marge(rij) for rij in jaren]

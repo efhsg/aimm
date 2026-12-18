@@ -50,8 +50,10 @@ def _rij(jaar, publicatie, opties):
     }
     bedragen = _jaarbedragen(postopties)
     gemeld = set().union(*postopties.values())
-    if gemeld & {"rente", "overig"}:
+    delen = ("rente", "overig")
+    if gemeld.issuperset(delen):
         gemeld.add("inkomsten")
+        bedragen["samenstelling"] = {"inkomsten": delen}
     bedragen["gemeld"] = sorted(gemeld)
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
@@ -269,7 +271,7 @@ def _esef_reeks(lei, bestanden):
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
-    if not any(r["bronposten"] for r in jaren):
+    if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         jaren = []
         reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
     return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
@@ -296,6 +298,6 @@ def normaliseer(kenmerken, bestanden):
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
-    if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):
+    if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
     return {**reeks, "reden": None, "jaren": jaren, "grondslag": "10-K · US GAAP", "verslag": "SEC 10-K"}

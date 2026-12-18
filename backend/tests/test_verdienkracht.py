@@ -131,6 +131,15 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         feiten[tag].append({**origineel[tag][-1], "form": "10-K/A", "accn": "hersteld", "filed": "2026-03-02"})
     assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
 
+    # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    feiten["Revenues"].append({**jaar, "form": "10-K/A", "accn": "omzet", "filed": "2026-03-01", "val": 180})
+    for tag in ("OperatingIncomeLoss", "Assets", "LiabilitiesCurrent"):
+        feiten[tag].extend({**r, "accn": "bevestiging", "filed": "2026-03-02"} for r in origineel[tag])
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["omzet"] == "180" and "reden" in rij["kapitaal"]["omloop"]
+    assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+
     # Het dossiernummer geeft geen uitsluitsel tussen twee correcties op dezelfde dag.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
     for dossier, winst in [("0000000123-26-000005", 12), ("0000000456-26-000006", 15)]:
@@ -140,6 +149,9 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert rij["resultaat"] is None and "marge" not in rij and "reden" in rij["kapitaal"]["rendement"]
     assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
+    feiten["Revenues"][-1]["val"] = 180
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "0000000123-26-000005", "0000000456-26-000006"))
 
     feiten = origineel
     feiten["LiabilitiesCurrent"].pop(0)
@@ -155,6 +167,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert rij["omzet"] == "160" and rij["referentie"] == "later"
     assert rij["begin"]["referentie"] == "jaar" and rij["eind"]["referentie"] == "later"
     assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+    assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 160
     for post in ("Assets", "OperatingIncomeLoss"):
         feiten[post][-1]["val"] += 1
         assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
