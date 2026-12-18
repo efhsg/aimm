@@ -57,35 +57,41 @@ _SOFTWARE = re.compile(r"(?:PaymentsFor|ExpendituresFor|CashPaidFor)?Capitali[sz
                        r"(?:ClassifiedAsInvestingActivities)?", re.I)
 
 
-def _investeringen(delen, posten, materieel, immaterieel, ankers):
+def _investeringsposten(posten, bruto, ankers):
+    """Zoek in de hele opgave, ook buiten de rekenstaat van het investeringssaldo."""
+    tags = posten.keys() & bruto
+    tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
+    tags.update(t for t in posten if _SOFTWARE.fullmatch(t.partition(":")[2]))
+    return tags
+
+
+def _investeringen(delen, posten, bruto, kandidaten, ankers):
     """Classificeer elke afzonderlijke uitgave van de gecontroleerde investeringsstaat."""
     aankopen = []
     for tag, gewicht in delen.items():
         if tag in _OVERIGE_AANKOPEN:
             continue
-        if gewicht == 1:
+        if gewicht == 1 and tag not in kandidaten:
+            # Een saldo is zelf geen bruto-aankoop. De dekking van alle
+            # afzonderlijk gemelde aankopen toetsen we voor de hele opgave.
             if next(iter(posten[tag])) < 0 and tag not in {
                 _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
                 _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities",
             }:
                 return None
             continue
-        if gewicht != -1:
+        if gewicht != -1 or tag not in kandidaten:
             return None
-        ouders = {breed for breed, smal in ankers if smal == tag}
-        if tag in (materieel, immaterieel) or (ouders and ouders <= {materieel, immaterieel}):
-            aankopen.append(tag)
-        elif not ouders and _SOFTWARE.fullmatch(tag.partition(":")[2]):
-            aankopen.append(tag)
-        else:
+        if tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
             return None
+        aankopen.append(tag)
     return aankopen
 
 
 def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
     rollen = [staat for _, staat in staten.values() if totaal in staat]
     if not rollen and totaal not in posten:
-        return {}
+        return {}, ()
     if not rollen and len(alternatief) > 1:
         rollen = [{totaal: alternatief}]
     if not rollen:
@@ -121,7 +127,8 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
                 stapel.append((deel, teken * gewicht, gedekt or tag in bruto))
 
     if not controleer_bedragen(staat, geordend.keys(), posten, geordend):
-        return regels
+        # Ook een specificatie onder een brutopost is al verantwoord.
+        return regels, geordend.keys()
 
 
 def kasopgave(opties, ankers_per_publicatie=None):
@@ -200,7 +207,7 @@ def kasopgave(opties, ankers_per_publicatie=None):
         alternatief = _indeling(posten, activiteit) if ifrs and not voortgezet else {}
         return _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto)
 
-    financieringsposten = controle("FinancingActivities") or {}
+    financieringsposten, _ = controle("FinancingActivities") or ({}, ())
     if ifrs:
         materieel = _IFRS + "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
         immaterieel = _IFRS + "PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
@@ -225,18 +232,27 @@ def kasopgave(opties, ankers_per_publicatie=None):
         bedragen["rente"] = "0"
         uitleg["rente"] = "Onder US GAAP valt betaalde rente in de operationele kasstroom."
         neem("beloning", _US + "ShareBasedCompensation")
-    delen = controle("InvestingActivities", (materieel, immaterieel))
+    bruto = {materieel, immaterieel}
+    kandidaten = _investeringsposten(posten, bruto, ankers)
+    delen, verantwoord = controle("InvestingActivities", bruto) or (None, ())
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     if delen == {} and not voortgezet and immaterieel in posten:
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
         investeringen = direct
+        verantwoord = direct
     else:
-        investeringen = _investeringen(delen, posten, materieel, immaterieel, ankers) if delen else None
-    neem("investeringen", *(investeringen or direct))
+        investeringen = _investeringen(delen, posten, bruto, kandidaten, ankers) if delen else None
     if not investeringen or not set(direct).issubset(investeringen):
-        bedragen.pop("investeringen", None)
         ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
                                       if voortgezet else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")
+    elif any(posten[tag] != {0} for tag in kandidaten.difference(verantwoord)):
+        ontbreekt["investeringen"] = "Onzeker of afzonderlijk gemelde investeringen al zijn inbegrepen"
+    if "investeringen" in ontbreekt:
+        # Bewaar de bedragen voor de bronweergave zonder een onzeker totaal te vormen.
+        bronnen["investeringen"] = {t: str(next(iter(posten[t]))) for t in sorted(kandidaten)
+                                    if len(posten[t]) == 1 and None not in posten[t]}
+    else:
+        neem("investeringen", *investeringen)
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"

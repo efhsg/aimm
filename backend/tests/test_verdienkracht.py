@@ -523,7 +523,8 @@ def _esef_kas(posten, relaties=(), winst=None):
         pakket = BytesIO()
         with ZipFile(pakket, "w") as z:
             tags = {t for a, b, _ in relaties for t in (a, b)}
-            eigen = "".join(f'<element id="ext_{t[4:]}" name="{t[4:]}"/>' for t in tags if t.startswith("ext:"))
+            eigen = "".join(f'<element id="ext_{t[4:]}" name="{t[4:]}"/>'
+                            for t in tags | posten.keys() if t.startswith("ext:"))
             z.writestr("ext.xsd", f'<schema xmlns="http://www.w3.org/2001/XMLSchema" targetNamespace="{namen["ext"]}">{eigen}</schema>')
             regels = [f'<loc x:label="{t}" x:href="{ifrs if t.startswith("ifrs-full:") else "ext.xsd"}#{t.replace(":", "_")}"/>'
                       for t in tags]
@@ -549,7 +550,17 @@ def test_bruto_investeringen_onder_een_kassaldo():
         posten.update({verkoop: ontvangst, saldo: ontvangst - 364, totaal: ontvangst - 2564})
         kas = _esef_kas(posten, relaties)["jaren"][0]["kas"]
         assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
-        assert kas["bedragen"]["vrij"] == "2220"
+        assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
+        # Dezelfde bedragen zonder uitsplitsing van het saldo. Ook een exact
+        # passend bedrag bewijst niet waar de softwarebetaling is verwerkt.
+        analyse = _esef_kas(posten, relaties[:2])
+        kas = analyse["jaren"][0]["kas"]
+        assert "vrij" not in kas["bedragen"] and "na_investeringen" not in kas["bedragen"]
+        assert "investeringen" not in kas["bedragen"]
+        assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
+        assert kas["bedragen"]["verschil"] == "4725"
+        for periode in analyse["winstkwaliteit"]["perioden"].values():
+            assert not periode["jaren"] and "investeringen" in periode["uitgesloten"]["2025"]
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
     specificatie = [*relaties[:2], (saldo, bruto, -1), (bruto, software, 1), relaties[-1]]
