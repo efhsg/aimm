@@ -333,11 +333,17 @@ function Rapport({ analyse }: Uitkomst) {
     ...(r.omzet != null && !zelfdeValuta(r)
       ? [[String(r.jaar), `Omzet in ${r.omloopbasis?.valuta ?? r.valuta}, niet op deze schaal`] as [string, string]] : []),
   ]));
-  const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.resultaat]));
+  const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
   const kolommen: Kolom[] = [
     ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost rij={r} veld="omzet"/></>],
-    ["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat"/></>],
   ];
+  if (reeks.some(r => r.brutowinst != null)) {
+    kolommen.push(
+      ["Kostprijs", r => <>{bedrag(r.kostprijs)}<Bronpost rij={r} veld="kostprijs"/></>],
+      ["Brutowinst", r => <>{bedrag(r.brutowinst)}<Bronpost rij={r} veld="brutowinst"/></>],
+    );
+  }
+  kolommen.push(["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat"/></>]);
   return <>
     <div className="card-b">
       {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid}/>}
@@ -534,7 +540,7 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
   const schaal = 240 / max;
   const legenda = [
     ["kostprijs", "Kostprijs", bekend.some(r => r.verdeling)],
-    ["overig", "Overige kosten", bekend.some(r => r.verdeling)],
+    ["overig", "Overige kosten per saldo", bekend.some(r => r.verdeling)],
     ["kosten", "Alle kosten", bekend.some(r => !r.verdeling)],
     ["verschil", "Sluit niet aan", bekend.some(r => Number(r.verdeling?.verschil) > 0)],
     ["over", "Blijft over", bekend.some(r => Number(r.marge) > 0)],
@@ -547,7 +553,7 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
     <ol className={styles.staven}>{reeks.map((r, i) => {
       const marge = Number(r.marge);
       const delen: [keyof typeof styles, string, number][] = r.verdeling
-        ? [["kostprijs", "Kostprijs", Number(r.verdeling.kostprijs)], ["overig", "Overige kosten", Number(r.verdeling.overig)],
+        ? [["kostprijs", "Kostprijs", Number(r.verdeling.kostprijs)], ["overig", "Overige kosten per saldo", Number(r.verdeling.overig)],
           ["verschil", "Sluit niet aan", Number(r.verdeling.verschil)]]
         : [["kosten", "Alle kosten", Math.max(0, Number(r.kostenpercentage))]];
       let hoogte = 0;

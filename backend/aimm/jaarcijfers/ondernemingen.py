@@ -7,6 +7,7 @@ from functools import cache
 
 from .identificatie import sec_bron
 from .kasstroom import KAS_EN_WINST, bruto_kasuitgaven, kasopgave
+from .publicaties import actuele_opgaven
 from .sec_xbrl import indiening
 from .xbrl import controleer_bedragen, esef, jaarreeks, sec, sluit_aan
 
@@ -17,6 +18,10 @@ _BALANS = {
 _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
           "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
 _RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingIncomeLoss")
+_KOSTPRIJS_US = ("us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue")
+_KOSTPRIJS = ("ifrs-full:CostOfSales", *_KOSTPRIJS_US)
+_BRUTO = "us-gaap:GrossProfit"
+_KOSTENPOSTEN = {*_KOSTPRIJS, _BRUTO, "ifrs-full:GrossProfit"}
 _BELASTING = "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense"
 _INCLUSIEF = "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
@@ -57,15 +62,14 @@ def _omzet(posten):
     if omzet in posten.get(_INCLUSIEF, ()) or (not bevestigd and any(v for t in accijnzen for v in posten[t])):
         return None, [], "Geen eenduidige netto-omzet exclusief accijnzen en verkoopbelastingen"
 
-    kostprijs = _bedrag(posten, ["us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue"])
-    bruto = _bedrag(posten, ["us-gaap:GrossProfit"])
+    kostprijs = _bedrag(posten, _KOSTPRIJS_US)
+    bruto = _bedrag(posten, [_BRUTO])
     if kostprijs is not None and bruto is not None and omzet - kostprijs - bruto > abs(omzet) / 1000:
         return None, [], ("Omzet sluit niet aan op kostprijs en brutowinst. "
                           "Netto-omzet exclusief accijnzen is niet eenduidig gerapporteerd.")
     return omzet, tags, None
 
 
-_BRUTO = "us-gaap:GrossProfit"
 _LASTEN = "us-gaap:OperatingExpenses"
 _VOOR = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
 _OVERIG = "us-gaap:NonoperatingIncomeExpense"
@@ -416,6 +420,45 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
     return rij
 
 
+def _kosten(rij, opgaven):
+    """Neem de twee gerapporteerde bedragen samen over bij de gekozen omzet."""
+    bronnen = rij.get("bronnen", {})
+    samen = set(bronnen.get("omzet", ())).intersection(bronnen.get("resultaat", ()))
+    if not samen or rij.get("marge_reden"):
+        return
+    context = rij["start"], rij["datum"], rij["valuta"]
+    kandidaten = [(p, sleutel) for (p, sleutel), (posten, _, _) in opgaven.items()
+                  if sleutel == context and (p.referentie in samen or posten.keys() & _KOSTENPOSTEN)]
+    bedragen = set()
+    bewijs = []
+    per_bron = {o["referentie"]: o for o in rij["opgaven"]
+                if (o["start"], o["datum"], o["valuta"]) == context}
+    for p, sleutel in actuele_opgaven(kandidaten):
+        if p.referentie not in samen:
+            return
+        posten, _, feiten = opgaven[p, sleutel]
+        opgave = per_bron[p.referentie]
+        omzet = opgave["bronposten"]["omzet"][0]
+        bruto = "ifrs-full:GrossProfit" if p.verslagperiode else _BRUTO
+        kosten = [t for t in _KOSTPRIJS if t in posten]
+        if len(kosten) != 1 or bruto not in posten:
+            return
+        kost = kosten[0]
+        staat = {bruto: {omzet: 1, kost: -1}}
+        if controleer_bedragen(staat, (bruto, omzet, kost), posten, feiten):
+            return
+        bedragen.add((feiten[kost][0], feiten[bruto][0]))
+        opgave.update(kostprijs=str(feiten[kost][0]), brutowinst=str(feiten[bruto][0]))
+        opgave["bronposten"].update(kostprijs=[kost], brutowinst=[bruto])
+        bewijs.append(opgave)
+    if len(bedragen) != 1:
+        return
+    rij["kostprijs"], rij["brutowinst"] = map(str, bedragen.pop())
+    for veld in ("kostprijs", "brutowinst"):
+        bronnen[veld] = sorted(o["referentie"] for o in bewijs)
+        rij["bronposten"][veld] = sorted({t for o in bewijs for t in o["bronposten"][veld]})
+
+
 def normaliseer(kenmerken, bestanden):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
@@ -464,6 +507,7 @@ def normaliseer(kenmerken, bestanden):
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
+        _kosten(rij, kas[rij["jaar"]])
         if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
         if rij.get("resultaat") is None:
