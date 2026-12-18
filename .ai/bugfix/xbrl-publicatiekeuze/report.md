@@ -542,3 +542,35 @@ of EUR in het dossier dat de winst bevestigde blokkeerde de overname.
 De EUR-omloop bleef telkens 125. De zeven proeven in
 `test_verdienkracht.py` en `test_esef.py` slaagden. Ik gebruikte geen
 browser of database.
+
+### Tegenbewijs bij een ontbrekende opening
+
+De controle stopte zodra geen publicatie van de teller of de aansluiting
+een opening meldde. Daardoor viel een gedeeltelijke opening uit een ander
+dossier buiten beeld. Publicatiekeuze 17 controleert vóór die terugkeer ook
+de gedeeltelijke standen in de gevraagde valuta op hetzelfde balansmoment.
+Zo’n stand kan overname blokkeren zonder zelf de opening te leveren.
+Een aantoonbaar latere volledige stand vervangt de gedeeltelijke opgave.
+Bij publicaties die de maat of aansluiting onderbouwen blijft ook een
+opening in een afwijkende valuta meetellen.
+
+Ik breidde de SEC-bankproef uit en las reeks en analyse terug uit JSON.
+
+- Zonder opening bevestigden de vergelijkende inkomsten in dossier `2025`
+  de aansluiting op het USD-groepsslot van 113,097 miljard uit `2024`.
+  Dat gaf omloop 100.
+- Dossier `later` meldde op dat balansmoment alleen `StockholdersEquity`
+  van 120 miljard USD. Vóór de wijziging verscheen bij alleen de kosten
+  omloop 100 en verdween die bij herhaling van de inkomsten. Nu blijft de
+  omloop in beide gevallen open, ook zonder bijgevoegde jaarposten. De
+  reden noemt `2024` en `later`. De gedeeltelijke post bleef herleidbaar.
+- Met de zelfstandige EUR-standen uit `later` bleef de EUR-omloop 125.
+  Het USD-slot uit `2024` gaf via `2025` rendement 10%, met en zonder
+  USD-kostenherhaling in `later`. Een gedeeltelijke EUR-opening in het
+  winstdossier `2025` blokkeerde die overname en liet de EUR-omloop staan.
+- In de aanvullende proef met de gedeeltelijke USD-opening bleef bij een
+  gelijktijdige volledige bevestiging de omloop open. Een latere volledige
+  bevestiging van 113,097 miljard in `bevestigd` herstelde omloop 100.
+
+De zeven gerichte Python-proeven slaagden. Ik gebruikte geen browser
+of database.

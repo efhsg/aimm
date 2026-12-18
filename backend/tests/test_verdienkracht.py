@@ -95,11 +95,24 @@ def test_kostenratio_met_herziening():
     feiten[totaal]["units"]["EUR"] = [opening]
     assert "reden" in omloop()
 
+    # Dezelfde gedeeltelijke opening blokkeert ook zonder herhaling van de inkomsten.
+    del feiten[totaal]["units"]["EUR"]
+    later = {**eind, "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}
+    feiten["StockholdersEquity"] = {"units": {"USD": [{**later, "end": slot["end"], "val": opening["val"]}]}}
+    kosten = feiten["NoninterestExpense"]["units"]["USD"]
+    kosten.append({**later, "start": "2025-01-01", "val": 69727000000})
+    zonder = laatste_jaar()
+    for tag, waarde in (("InterestIncomeExpenseNet", 60096000000), ("NoninterestIncome", 53001000000)):
+        feiten[tag]["units"]["USD"].append({**later, "start": "2025-01-01", "val": waarde})
+    for rij in (zonder, laatste_jaar()):
+        assert "later" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
+
     # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
-    feiten[totaal]["units"] = {"USD": [slot, eind]}
+    sec = json.loads(bank_of_america())
+    feiten = sec["facts"]["us-gaap"]
+    feiten[totaal] = {"units": {"USD": [slot, eind]}}
     winst = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
     feiten[winst] = {"units": {"USD": [{**eind, "start": "2025-01-01", "val": 11309700000}]}}
-    later = {**eind, "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}
     for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40)):
         feiten[tag]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": waarde}]
     for standen in ([], [{**later, "val": 80}]):

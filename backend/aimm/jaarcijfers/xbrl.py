@@ -249,15 +249,26 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
 
     def kies_stand(rij, kant, publicaties):
         datum, munt = rij[kant]["datum"], rij["valuta"]
-        # Een stand in een andere valuta is geen ontbrekende opening.
         gemeld = {(p, valuta): lees(p, dag, valuta)[0] for p, dag, valuta in standen if dag == datum}
-        eigen = {(p, valuta): s for (p, valuta), s in gemeld.items()
-                 if p in publicaties and (s["bronposten"] or s.get("onvolledig"))}
-        if not eigen:
-            return
-
         opgaven = {p: s for (p, valuta), s in gemeld.items() if valuta == munt}
         volledig_gemeld = [p for p, s in opgaven.items() if volledig(s)]
+
+        # Een gedeeltelijke opening kan overname blokkeren zonder zelf
+        # openingsbron te zijn. Controleer bij de eigen publicaties ook
+        # of de opening in een afwijkende valuta is gemeld.
+        relevant = {}
+        for (p, valuta), stand in gemeld.items():
+            if not stand["bronposten"] and not stand.get("onvolledig"):
+                continue
+            if kant == "begin" and valuta == munt and not volledig(stand):
+                if any(eerder(p, q) for q in volledig_gemeld):
+                    continue
+            elif p not in publicaties:
+                continue
+            relevant[p, valuta] = stand
+        if not relevant:
+            return
+
         # Toets elke bronpost aan de nog mogelijke laatste opgaven. Houd
         # afgeleide totalen daarbij gescheiden van gerapporteerde posten.
         posten_per_bron = {p: standen[p, datum, munt] | {
@@ -303,7 +314,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                         bewijs.pop((p, munt), None)
 
         if not geldig:
-            bewijs = eigen | bewijs
+            bewijs = relevant | bewijs
         details = sorted(bewijs.values(), key=lambda s: (s["referentie"], s["valuta"]))
         if geldig:
             rij[kant] = {**stand, "opgaven": details}
