@@ -71,9 +71,10 @@ _LASTEN = "us-gaap:OperatingExpenses"
 _VOOR = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
 _OVERIG = "us-gaap:NonoperatingIncomeExpense"
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
+_NIET_OPERATIONEEL = re.compile(r"interest|nonoperating", re.I)
 
 _TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
-_KOP = re.compile(r"ifrs-full:StatementOf(ProfitOrLoss|ComprehensiveIncome).*Abstract"
+_KOP = re.compile(r"ifrs-full:(IncomeStatement|StatementOf(ProfitOrLoss|ComprehensiveIncome).*)Abstract"
                   r"|us-gaap:StatementOf(Income|Operations|Earnings|ComprehensiveIncome)Abstract")
 _WINST = {_VOOR, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
           "ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"}
@@ -92,9 +93,10 @@ def _groepstitel(rol) -> bool | None:
         resultaat = r"(?:income|operations|earnings|profit|profitloss|profitorloss|comprehensiveincome)"
         staat = rf"(?:statements?of(?:consolidated)?{resultaat}|{resultaat}statements?)"
         titel = rf"(?:consolidated{resultaat}|(?:consolidated)?{staat})"
-        return bool(re.fullmatch(titel + r"(?:and(?:other)?comprehensiveincome(?:loss)?)?", naam))
+        if re.fullmatch(titel + r"(?:and(?:other)?comprehensiveincome(?:loss)?)?", naam):
+            return True
 
-    return None  # Bij een rolnummer moeten de relaties zelf de staat aanwijzen.
+    return None  # Een onbekende titel laat de beoordeling aan de XBRL-relaties.
 
 
 def _bereik(takken, wortels):
@@ -154,15 +156,21 @@ def _groepsrelaties(rol, pre, cal, tags):
     begin = totalen & regels
     if titel or koppen:
         begin |= totalen & _WINST
-        # Een los rekentotaal kan alleen steunen op groepsposten. Standaardposten
-        # volstaan ook zonder presentatie, tenzij ze alleen in de toelichting staan.
+        # Een los totaal uit de toelichting vraagt zelfstandig groepsbewijs.
+        # De groepsomzet of brutowinst min de volledige operationele lasten
+        # onderbouwt het bedrag ook als de presentatie het alleen daar herhaalt.
         basis = {*_OMZET, _BRUTO, "ifrs-full:GrossProfit"}
-        for totaal in totalen.intersection(tags):
+        for totaal in totalen.intersection(tags) - regels:
             delen = cal[totaal]
-            if (delen.keys().isdisjoint(alleen_toelichting)
-                    and all(t in regels or t.startswith(("us-gaap:", "ifrs-full:")) for t in delen)
-                    and -1 in delen.values()
-                    and any(delen.get(t) == 1 for t in basis)):
+            posten = _bereik(cal, delen)
+            if posten & alleen_toelichting or any(_NIET_OPERATIONEEL.search(t) for t in posten):
+                continue
+            if totaal in alleen_toelichting:
+                lasten = _LASTEN if totaal == "us-gaap:OperatingIncomeLoss" else "ifrs-full:OperatingExpense"
+                if any(delen == {post: 1, lasten: -1} for post in basis & regels):
+                    begin.add(totaal)
+            elif (-1 in delen.values() and any(delen.get(t) == 1 for t in basis)
+                  and all(t in regels or t.startswith(("us-gaap:", "ifrs-full:")) for t in delen)):
                 begin.add(totaal)
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"
@@ -312,7 +320,7 @@ def _gescheiden(posten, feiten, staten):
         return None, {**onbekend, "reden": "De rekenstaat verdeelt de posten niet eenduidig over de resultatenrekening."}
     groepen, volgorde = uitsplitsing
     for tag in sorted(groepen[_LASTEN] | groepen[_BRUTO]):
-        if re.search(r"interest|nonoperating", tag, re.I):
+        if _NIET_OPERATIONEEL.search(tag):
             return None, {**onbekend, "reden": f"De operationele indeling is onzeker door de post {tag}."}
     if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
         return None, {**onbekend, "reden": reden}

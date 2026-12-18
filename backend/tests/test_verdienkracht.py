@@ -367,6 +367,15 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
                     {voor: {resultaat: 1, rente: -1}}):
             bedrag, keuze = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
             assert bedrag is None and not keuze["gemeld"]
+        # De som sluit, maar alleen de segmenttoelichting presenteert het totaal.
+        alleen_segment = {kop: takken[kop], segment: [(resultaat, 1, None)]}
+        for kosten, som in (
+            (115, {resultaat: {omzet: 1, lasten: -1, rente: -1}}),
+            (120, berekening | {lasten: {segmentkosten: 1, rente: 1}}),
+        ):
+            posten = segmentfeiten | {lasten: (kosten, 0), segmentkosten: (115, 0)}
+            bedrag, keuze = _bedrijfsresultaat({}, posten, {rol: (alleen_segment, som)})
+            assert bedrag is None and not keuze["gemeld"]
         bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
         assert bedrag == 12 and keuze["status"] == "gerapporteerd"
         groep = takken | {kop: presentatie["Abstract"]}

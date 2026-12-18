@@ -381,3 +381,22 @@ Zonder presentatie gaf 150 − 100 − 38 een gerapporteerd resultaat van 12,
 open en bleef de omloop 150. Alle negen functies in `tests/test_verdienkracht.py`
 slaagden bij directe uitvoering met Python 3.15. De originele indieningen en
 de browser heb ik in deze stap niet opnieuw gecontroleerd.
+
+### Afronding op de bewaarde werkbranch · 18 december 2026
+
+Een los totaal dat alleen in de toelichting staat, vereist zelfstandig bewijs
+uit de groepsrekening. De controle volgt ook onderliggende lasten. De proef
+met 150 omzet, 115 lasten en 5 rente laat het segmentresultaat van 30 buiten
+de groep, ook als rente in 120 lasten zit. Beide geldige groepsberekeningen
+van 12 blijven staan. Bij een onbekende roltitel kan de standaardkop van de
+resultatenrekening de XBRL-structuur aanwijzen.
+
+Met de oorspronkelijke SEC- en ESEF-bestanden bevestigde de geïsoleerde
+proef de bedragen en marges uit de tabel hierboven. Zonder de bijlagen van
+de indiening uit 2019 blijft het GPC-resultaat voor 2016 open. Bij Shell
+bevestigen beide publicaties voor 2025 de vermengde rente. De omloop is 91,95.
+
+Na opnieuw ophalen en heropenen bleven alle tabelrijen in de browser gelijk
+voor GPC (2016–2025) en Shell (2019–2025). Na de correctie voor rente in
+onderliggende lasten leverde herberekening uit dezelfde bronbestanden voor
+alle 17 boekjaren exact de opgeslagen jaaruitkomsten op.
