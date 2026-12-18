@@ -157,30 +157,48 @@ def _regels(pakket, ids, kolomjaren):
             if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", stijl.get(k, "")) for k in ("top", "left")):
                 return stijl["top"], Decimal(stijl["left"][:-2])
 
+    def kopperiode(waarde):
+        jaar = re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})(?:\s*\(restated\))?", waarde, re.I)
+        if jaar:
+            return int(jaar[1])
+        weken = re.fullmatch(r"5[23] weeks ended\s*([a-z]+ \d{1,2}, \d{4})(?:, restated)?", waarde, re.I)
+        if weken:
+            try:
+                return datetime.strptime(weken[1], "%B %d, %Y").date()
+            except ValueError:
+                return None
+
     def lees(cellen, tabel):
+        titel = tekst(cellen[0])
         waarden = tuple(map(tekst, cellen[1:]))
-        jaren = [re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})", v, re.I) for v in waarden]
-        if any(jaren) and not any(cel.find(".//" + getal) is not None for cel in cellen):
-            tabel["jaren"] = [int(m[1]) if m else None for m in jaren]
-        kop = tabel.get("jaren", ())
+        # Een nieuwe kop beëindigt de vorige kolomindeling, ook als het
+        # boekjaar van een of meer kolommen niet eenduidig leesbaar is.
+        kopregel = (any(cel.tag == "{http://www.w3.org/1999/xhtml}th" for cel in cellen[1:])
+                    or any(re.search(r"(?<!\d)(?:19|20)\d{2}(?!\d)", v) for v in waarden)
+                    or (titel and titel == tabel.get("koptitel")))
+        if kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen):
+            tabel["koptitel"] = titel
+            tabel["kop"] = [kopperiode(v) for v in waarden]
+        kop = tabel.get("kop")
         feiten = []
         kolommen = []
         for i, cel in enumerate(cellen[1:]):
             # Zonder jaarkop kan alleen dezelfde kolom binnen dezelfde tabel bewijs leveren.
-            kolom = kop[i] if i < len(kop) else (tabel["id"], i)
+            periode = kop[i] if kop and i < len(kop) else None
+            kolom = (tabel["id"], i) if kop is None else periode
             kolommen.append((kolom, waarden[i]))
             for feit in cel.iter(getal):
                 waarde = tekst(feit)
                 sleutel = koppeling(feit, waarde)
                 if sleutel:
-                    jaar = boekjaar(date.fromisoformat(sleutel[0][1]))
-                    if kop and kolom != jaar:
+                    einde = date.fromisoformat(sleutel[0][1])
+                    jaar = boekjaar(einde)
+                    if kop is not None and periode not in (einde, jaar):
                         sleutel = None
-                    if not kop:
-                        kolomjaren.setdefault(kolom, set()).add(jaar)
-                    kolom = jaar
-                feiten.append((sleutel, (kolom, waarde)))
-        return tekst(cellen[0]), tuple(kolommen), feiten
+                    if kop is None:
+                        kolomjaren.setdefault(kolom, set()).add(einde)
+                feiten.append((sleutel, (einde if sleutel else None, waarde)))
+        return titel, tuple(kolommen), feiten
 
     def vaste_regels(element):
         # Sommige verslagen plaatsen cellen naast elkaar op een vaste hoogte.

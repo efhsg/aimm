@@ -583,6 +583,14 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert not periode["jaren"] and "publicatievolgorde" in periode["uitgesloten"]["2025"]
     gelijk = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties)
     assert gelijk["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    operationeel = "ifrs-full:CashFlowsFromUsedInOperatingActivities"
+    deel = _esef_kas(posten, relaties, winst={operationeel: 6989}, tweede_staat=())
+    rij = deel["jaren"][0]["kas"]
+    assert rij["referentie"] == "kas, winst" and rij["winstbron"]["referentie"] == "kas"
+    assert rij["bedragen"]["verschil"] == "4725" and rij["bedragen"]["vrij"] == "2220"
+    assert all(p["jaren"] == [2025] for p in deel["winstkwaliteit"]["perioden"].values())
+    afwijkend = _esef_kas(posten, relaties, winst={operationeel: 6990}, tweede_staat=())
+    assert not {"operationeel", "verschil", "vrij"} & afwijkend["jaren"][0]["kas"]["bedragen"].keys()
     herzien = _esef_kas(posten, relaties, winst={**posten, "ifrs-full:ProfitLoss": 2265}, tweede_staat=relaties)
     rij = herzien["jaren"][0]["kas"]
     assert "groepswinst" in rij["ontbreekt"] and "verschil" not in rij["bedragen"]
@@ -637,7 +645,11 @@ def test_bruto_investeringen_onder_een_kassaldo():
         regel = "<tr><td>" + totaalregel
         juist = tekst.replace("<tr>", kop + "<tr>")
         assert _esef_kas(opgave, relaties[:2], verslag=juist)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
-        controleer_open(opgave, juist.replace(kop + regel, kop.replace("2025", "2024") + regel))
+        # Na een kop voor 2025 begint het totaal onder een eigen kolomkop.
+        for opschrift in ("2024", "2024 (restated)", "2024 / 2025", "Prior year", "52 weeks ended December 28, 2025"):
+            controleer_open(opgave, juist.replace(regel, kop.replace("2025", opschrift) + regel))
+        herzien = juist.replace(regel, kop.replace("2025", "2025 (restated)") + regel)
+        assert _esef_kas(opgave, relaties[:2], verslag=herzien)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(opgave, juist.replace("2025", "2024", 1))
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.

@@ -121,3 +121,28 @@ vrije kas beschikbaar. Een totaal van 2.564 voor 2024 bevestigde de aankoop van
 Een nieuwe backendproef met de vijf ESEF-pakketten van Ahold Delhaize gaf alle
 36 bedragen uit de tabel en respectievelijk 9.244 en 11.195 miljoen euro vrije
 kasstroom voor de twee vergelijkingen.
+
+### Herhaalde operationele kasstroom en gewijzigde kolomkoppen
+
+Een deelopgave zonder winst gaf een afwijking die ook de gezamenlijke bevestiging
+in een volledige opgave ongeldig maakte. Normalisatie kiest de groepswinst nu
+eenmaal voor de kasopgaven samen. Minstens één kasopgave moet de winst bevestigen.
+Elke andere vermelde winst in de kasopgaven moet daarmee overeenkomen.
+
+Een onbekende kolomkop kon het jaar van de vorige kop overnemen. De tabellezer
+vervangt bij een nieuwe kop de kolomindeling en laat onduidelijke jaren open.
+Hij herkent ook jaartallen met ‘(restated)’ en controleert bij weekjaren met
+een uitgeschreven einddatum die datum tegen het XBRL-feit. De normalisatieversie
+is verhoogd naar 46.
+
+Beide fouten zijn in de softwareproef gereproduceerd. Bij een losse herhaling
+van 6.989 bleven het verschil van 4.725 en de vrije kas van 2.220 beschikbaar
+in beide vergelijkingen. Bij 6.990 bleven de operationele kas en de afhankelijke
+bedragen open. Na een kop van 2025 kon ‘2024 (restated)’ het investeringstotaal
+voor 2025 niet bevestigen. Dat gold ook voor een dubbelzinnige kop, een kop
+zonder jaar en een afwijkende einddatum. ‘2025 (restated)’ bevestigde het wel.
+
+Alle 15 tests in `test_esef.py` en `test_verdienkracht.py` slaagden. De backend
+gaf met de vijf opnieuw opgehaalde ESEF-pakketten van Ahold Delhaize alle 36
+bedragen uit de tabel. De vrije kas bedroeg 9.244 miljoen euro over vijf jaar
+en 11.195 miljoen euro over de zes beschikbare jaren.
