@@ -93,8 +93,8 @@ def bruto_kasuitgaven(pakket, ids):
     def komt_overeen(cellen, bedragen, uitgaand=False):
         if len(cellen) < len(bedragen):
             return False
-        for (kop, tekst), (einde, waarde) in zip(cellen, bedragen):
-            if not einde or not waarde or kop not in (einde, boekjaar(einde)):
+        for (kop, eenheid, tekst), (einde, bron_eenheid, waarde) in zip(cellen, bedragen):
+            if not einde or not waarde or eenheid != bron_eenheid or kop not in (einde, boekjaar(einde)):
                 return False
             if tekst != (f"({waarde})" if uitgaand else waarde):
                 return False

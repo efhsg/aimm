@@ -633,7 +633,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
     # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
     opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
+    kop = "<tr><th>EUR</th><th>2025</th></tr>"
     verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+      {kop}
       <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
       <tr><td>Purchase of non-current assets</td>
           <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
@@ -649,10 +651,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
         "<tr><td>Total cash CapEx (cash capital expenditure)")
     assert _esef_kas(opgave, relaties[:2], verslag=gekoppeld)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(opgave, gekoppeld.replace("cash capital expenditure", "net capital expenditure", 1))
-    kop = "<tr><th>€ million</th><th>2025</th></tr>"
     for tekst, totaalregel in ((verslag, "Gross cash CapEx"), (gekoppeld, "Total cash CapEx")):
         regel = "<tr><td>" + totaalregel
-        juist = tekst.replace("<tr>", kop + "<tr>")
+        juist = tekst.replace(kop, "").replace("<tr>", kop + "<tr>")
         assert _esef_kas(opgave, relaties[:2], verslag=juist)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
         # Na een kop voor 2025 begint het totaal onder een eigen kolomkop.
         for opschrift in ("2024", "2024 (restated)", "2024 / 2025", "Prior year", "52 weeks ended December 28, 2025"):

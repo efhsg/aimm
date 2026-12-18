@@ -118,16 +118,12 @@ def boekjaar(eind):
 def tabelregels(pakket, ids):
     """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
     try:
-        kolomjaren = {}
-        regels = list(_regels(pakket, ids, kolomjaren))
-        jaren = {k: next(iter(v)) for k, v in kolomjaren.items() if len(v) == 1}
-        return [(titel, tuple((jaren.get(k, k), v) for k, v in cellen), feiten)
-                for titel, cellen, feiten in regels]
+        return list(_regels(pakket, ids))
     except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
         return []
 
 
-def _regels(pakket, ids, kolomjaren):
+def _regels(pakket, ids):
     def tekst(cel):
         return " ".join("".join(cel.itertext()).split())
 
@@ -168,37 +164,46 @@ def _regels(pakket, ids, kolomjaren):
             except ValueError:
                 return None
 
+    def eenheid(titel):
+        match = re.fullmatch(r"(€|[A-Z]{3})(?:\s+(THOUSAND|MILLION|BILLION))?", titel.upper())
+        if match:
+            valuta = "EUR" if match[1] == "€" else match[1]
+            return valuta, {None: 0, "THOUSAND": 3, "MILLION": 6, "BILLION": 9}[match[2]]
+
     def lees(cellen, tabel):
         titel = tekst(cellen[0])
         waarden = tuple(map(tekst, cellen[1:]))
-        # Ook gewone cellen kunnen een nieuwe kolomkop vormen. Alleen
-        # bedragregels mogen de vorige jaarindeling blijven gebruiken.
-        kopregel = (any(cel.tag == "{http://www.w3.org/1999/xhtml}th" for cel in cellen[1:])
-                    or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) for v in waarden)
-                    or any(re.search(r"(?<!\d)(?:19|20)\d{2}(?!\d)", v) for v in waarden)
-                    or (titel and titel == tabel.get("koptitel")))
-        if kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen):
-            tabel["koptitel"] = titel
-            tabel["kop"] = [kopperiode(v) for v in waarden]
+        # Alleen gewone bedragregels behouden de indeling. Een nieuwe kop
+        # moet zelf zowel de eenheid als de perioden onderbouwen.
+        overspant = any(c.get("colspan", "1") != "1" or c.get("rowspan", "1") != "1" for c in cellen)
+        eenheid_kop = eenheid(titel)
+        kopregel = (overspant or not waarden or eenheid_kop
+                    or any(c.tag == "{http://www.w3.org/1999/xhtml}th" for c in cellen)
+                    or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) or kopperiode(v) for v in waarden))
+        if overspant or (kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen)):
+            tabel["kop"] = []
+            if eenheid_kop and not overspant:
+                tabel["kop"] = [(kopperiode(v), eenheid_kop) for v in waarden]
+
         kop = tabel.get("kop")
         feiten = []
         kolommen = []
         for i, cel in enumerate(cellen[1:]):
-            # Zonder jaarkop kan alleen dezelfde kolom binnen dezelfde tabel bewijs leveren.
-            periode = kop[i] if kop and i < len(kop) else None
-            kolom = (tabel["id"], i) if kop is None else periode
-            kolommen.append((kolom, waarden[i]))
+            periode, munt = kop[i] if kop and i < len(kop) else (None, None)
+            kolommen.append((periode, munt, waarden[i]))
             for feit in cel.iter(getal):
                 waarde = tekst(feit)
                 sleutel = koppeling(feit, waarde)
+                einde = broneenheid = None
                 if sleutel:
-                    einde = date.fromisoformat(sleutel[0][1])
-                    jaar = boekjaar(einde)
-                    if kop is not None and periode not in (einde, jaar):
-                        sleutel = None
-                    if kop is None:
-                        kolomjaren.setdefault(kolom, set()).add(einde)
-                feiten.append((sleutel, (einde if sleutel else None, waarde)))
+                    _, datum, valuta = sleutel[0]
+                    einde = date.fromisoformat(datum)
+                    broneenheid = valuta, int(feit.get("scale", "0"))
+                    # Het gekoppelde feit draagt zelf de context. Een aanwezige
+                    # tabelkop moet die bevestigen en kan hem niet vervangen.
+                    if kop is not None and (periode not in (einde, boekjaar(einde)) or munt != broneenheid):
+                        sleutel = einde = None
+                feiten.append((sleutel, (einde, broneenheid, waarde)))
         return titel, tuple(kolommen), feiten
 
     def vaste_regels(element):
@@ -209,7 +214,7 @@ def _regels(pakket, ids, kolomjaren):
             if plek := positie(cel):
                 boven, links = plek
                 regels[boven].append((links, cel))
-        tabel = {"id": object()}
+        tabel = {}
         for regel in regels.values():
             kolommen = [x for x, _ in regel]
             if len(regel) > 1 and kolommen[0] == 0 and kolommen == sorted(set(kolommen)):
@@ -227,7 +232,7 @@ def _regels(pakket, ids, kolomjaren):
                 cel = positie(element)
                 if actie == "start":
                     if element.tag == tabeltag:
-                        tabellen.append({"id": object()})
+                        tabellen.append({})
                     if element.tag == rij or cel:
                         diepte += 1
                     continue
