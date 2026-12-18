@@ -1,0 +1,160 @@
+# Verdienkracht kan een achterhaalde balans of een willekeurige winst tonen
+
+## Symptoom
+
+Bij herzieningen kan de belegger een ROCE van 15% zien terwijl de opening
+onzeker is. Bij twee correcties op dezelfde dag kan alleen een ander
+dossiernummer de marge van 8% naar 10% laten springen. Beide fouten ontstaan
+vóór de berekening. Ook een waarschuwing over de vergelijkbaarheid tussen
+jaren maakt zo’n cijfer binnen het boekjaar niet betrouwbaar.
+
+Gereproduceerd op 18 december 2026 op `main` (`2ebaa53`, publicatiekeuze 6)
+met fictieve SEC Companyfacts via `normaliseer`, opslag en teruglezen als
+JSON en `analyseer`. De [vorige reparatie](../.archive/balans-zonder-bedrijfsresultaat/report.md)
+herstelde de omloop zonder bedrijfsresultaat. Die verbetering moet blijven.
+
+## Oorzaak
+
+- [Overnemen van een opening](../../../backend/aimm/jaarcijfers/xbrl.py#L379)
+  controleert wijzigingen vanaf de publicatie die de jaarbedragen bevestigt.
+  De overgenomen slotstand kan ouder zijn. Een tussenliggende correctie
+  valt dan buiten beeld.
+- [Rangschikking](../../../backend/aimm/jaarcijfers/xbrl.py#L425) gebruikt de
+  referentie bij gelijke indieningsdatums. Bij SEC kan die sortering de
+  gekozen winst bepalen. Bij twee gedateerde ESEF-versies met hetzelfde
+  tijdstip kan zelfs bij gelijke bedragen de hele reeks uitvallen.
+- [Losse correcties](../../../backend/aimm/jaarcijfers/xbrl.py#L245) kunnen
+  op grond van het verslagjaar van de indiening als uitsluitend de opening
+  van het volgende jaar gelden. Dan blijft een mogelijk herzien slot in gebruik.
+
+## Gewenst gedrag
+
+Pas één bewijsregel toe op de eigen opgave, vergelijkende cijfers en elke
+overgenomen stand. Een bedrag is bruikbaar voor een maat als alle op de
+peildatum nog mogelijke geldige versies de benodigde bedragen en hun
+vergelijkbaarheid onderbouwen. Een aantoonbaar vervangen versie valt af.
+Een latere herhaling van alleen de omzet bevestigt geen balans en trekt
+een eerder onderbouwde balans op zichzelf ook niet in.
+
+1. Vergelijk dezelfde rapporterende groep, grondslag, betekenis, consolidatie,
+   relevante dimensies, eenheid, schaal en werkelijke periode. Gebruik de
+   taxonomie van de publicatie. Houd bedragen en bronprecisie intact.
+   Gebruik voor ESEF de [xBRL-JSON-context](https://www.xbrl.org/Specification/xbrl-json/REC-2021-10-13/xbrl-json-REC-2021-10-13.html)
+   en voor [SEC Companyfacts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+   alleen de beschikbare informatie. Veronderstel geen ontbrekende context.
+2. Bewaar per jaarbedrag en volledige stand de eigen bronposten, referentie
+   en beschikbare datering. Controleer vanaf die bron alle relevante latere
+   en mogelijk latere correcties, ook losse posten en tussenliggende versies.
+   Combineer geen delen van verschillende balansen. Neem een vorig slot
+   alleen over bij een volledig ontbrekende opening en een bewezen aansluiting
+   volgens [Van balans naar rendement](../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement).
+3. Onderscheid beschikbaarheid van bewezen volgorde. Gebruik alleen een
+   onderbouwde opvolging. Bestandsvolgorde, importtijd en een lexicografisch
+   groter [SEC-dossiernummer](https://www.sec.gov/about/webmaster-frequently-asked-questions)
+   bewijzen geen herziening. Behoud bij gelijke geldige bedragen de gedeelde
+   uitkomst met controleerbare herkomst. Laat bij strijdigheid alleen de
+   getroffen bedragen en afhankelijke maten open, met reden en bronverwijzing.
+4. Een [XBRL-balansmoment](https://www.xbrl.org/esef-errors-and-common-pitfalls-5-incorrect-dates/)
+   kan slot én volgende opening zijn. [SEC `fy` en `fp`](https://www.sec.gov/files/financial-statement-data-sets.pdf#page=6)
+   beschrijven de indiening. Alleen expliciete onderbouwing in de publicatie
+   mag een afwijkend bedrag tot één kant beperken. Blijft de rol onzeker,
+   gebruik de betwiste stand voor geen van beide kanten zonder nader bewijs.
+   Dit geldt ook voor gebroken boekjaren en wekenjaren.
+
+Behoud de [financiële definities](../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht).
+Geen uitzonderingen per onderneming, nieuwe databronnen, schattingen van
+ontbrekende bedragen, afleiding van bedrijfsresultaat of projecties.
+
+## Onafhankelijke modules
+
+Volg [CLAUDE.md](../../../CLAUDE.md#architectuur). Elke stap werkt via de
+eigen publieke API op bewaarde invoer. Alleen de applicatie coördineert.
+
+- **Ophalen** levert bronbestanden zonder financiële keuze.
+- **Normalisatie** bewaart één jaarreeks per onderneming. Scheid gerapporteerde
+  feiten en herkomst van de keuze, onzekerheid en reden per gebruik. Alleen
+  hier verandert de selectieregel. Deel de regels voor bewijs en volgorde
+  tussen modellen. Begrippen en vereiste posten blijven per model gescheiden.
+- **Opslag** bewaart reeks en afzonderlijke analyse-uitkomsten zonder selectie.
+- **Analyse** berekent uit de herlezen reeks alleen onderbouwde maten, zonder
+  nieuwe bronkeuze, netwerk, database of webframework. Beoordeel de
+  vergelijkbaarheid tussen boekjaren per maat aan de hand van de werkelijk
+  gebruikte posten en bijbehorende eerdere opgaven. Een gedeelde jaarreferentie
+  volstaat niet als een verslag beide omzetten maar slechts één bedrijfsresultaat
+  bevestigt. Dossiernummer en importvolgorde mogen de waarschuwing niet bepalen.
+  Is alleen het verloop onzeker, waarschuw dan bij de jaarovergang en behoud
+  beide jaaruitkomsten.
+- **Rapportage** toont opgeslagen bedragen, herkomst, uitkomsten en beperkingen.
+  Ontbrekend blijft onbekend. Een schatting of projectie hoort buiten de historie.
+
+Ontkoppel ook de [controle bij openen](../../../backend/aimm/app.py#L236).
+Normalisatie beoordeelt de versie van de opgeslagen reeks, analyse de eigen
+uitkomst en de gebruikte reeks. Een wijziging in alleen de analyse vergt
+geen nieuwe normalisatie. Werk bij de eerste opening de oude reeksen van
+alle modellen die de gewijzigde publicatiekeuze gebruiken, ook banken,
+eenmaal bij uit de lokale bronbestanden, met behoud van de ophaaltijd.
+Een vervallen uitkomst mag ook bij een lege nieuwe reeks niet actueel lijken.
+
+## Acceptatie
+
+Gebruik geïsoleerd de [bestaande SEC-proef](../../../backend/tests/test_verdienkracht.py#L97)
+als basis. Alle bedragen hieronder zijn fictief, in USD voor dezelfde groep,
+US GAAP, kalenderjaren, `fp=FY`. Standen zijn activa min kortlopende
+verplichtingen. Elk dossier heeft een eigen referentie. Peildatum na de
+laatste indiening. Controleer de uitkomst uit de herlezen jaarreeks.
+
+### A. Een latere bevestiging mag een tussenliggende correctie niet verbergen
+
+| Dossier | Indiening | Jaarbedragen als omzet en bedrijfsresultaat | Balansen |
+|---|---|---|---|
+| A, 10-K FY 2024 | 01-02-2025 | 2024 · 150 en 12 | Begin 140 − 50, einde 170 − 60 |
+| B, 10-K FY 2025 | 01-03-2026 | 2025 · 180 en 18 | Begin 220 − 60, einde 185 − 60 |
+| C, 10-K FY 2026 | 01-02-2027 | 2024 · 150 en 12, 2025 · 180 en 18 | Alleen einde 2025 van 190 − 60 |
+| D, 10-K/A FY 2026 | 15-02-2027 | 2025 · 180 en 18 | Alleen einde 2025 van 190 − 60 |
+
+Nu gebruikt 2025 de opening 110 uit A ondanks 160 in B. Gemiddeld 120
+geeft omloop 150 en ROCE 15%. Vóór de regressie (`2295f49`) bleven beide
+open. Bij het gewijzigde slot en de onbevestigde opening moet de marge
+van 10% zichtbaar blijven, met slot 130 en een verklaring bij de ontbrekende
+omloop en ROCE. Bevestigt D zelf ook de opening 220 − 60, dan volgt
+gemiddeld 145, omloop 124,14 en ROCE 12,41%.
+
+### B. Twee mogelijke laatste versies
+
+Neem voor 2025 omzet 150, resultaat 12, begin 140 − 50 en eind 170 − 60.
+Twee volledige 10-K/A’s op 1 maart 2026 na de 10-K van 1 februari verschillen
+alleen in resultaat 12 en 15. Wissel de koppeling van de bedragen aan
+`0000000123-26-000005` en `0000000456-26-000006`. Zonder bewezen opvolging
+blijft steeds omloop 150. Resultaat, marge en ROCE blijven open. Is 15
+aantoonbaar later gerapporteerd als correctie, dan volgen marge 10% en ROCE 15%.
+
+Controleer hetzelfde principe met ESEF, ook bij gelijke publicatietijden
+en omgekeerde importvolgorde van ongedateerde versies. Bij twee gelijkluidende
+opgaven met resultaat 12 blijven marge 8%, ROCE 12% en omloop 150 behouden.
+Bij uitsluitend strijdige eindactiva 170 en 171 blijft de marge 8% staan.
+Onafhankelijke boekjaren blijven beschikbaar.
+
+Open ook een oude SEC-bankreeks met twee zulke gelijk gedateerde correcties.
+Beide melden inkomsten 100 en verschillen alleen in bedrijfskosten 60 en 70.
+Na de eenmalige actualisering blijft de kostenratio open met uitleg.
+Inkomsten en onafhankelijk onderbouwde maten blijven beschikbaar.
+
+### C. Afwijkend saldo op een gedeeld balansmoment
+
+Gebruik de oorspronkelijke 10-K uit proef B zonder de twee correcties. Een losse
+10-K/A van 1 maart 2027 meldt uitsluitend activa 171 per 31 december 2025.
+Ook met `fy=2026` blijft zonder bewijs van de rol de omloop van 2025 open,
+evenals ROCE. Omzet 150 en marge 8% blijven staan.
+
+Toets het behoud van omloop 150 en ROCE 12% alleen als een bestaande
+bronlevering expliciet aantoont dat uitsluitend de volgende opening wijzigt.
+
+### Behoud en zelfstandigheid
+
+Controleer de [eerder bevestigde ESEF-uitkomst](../.archive/balans-zonder-bedrijfsresultaat/report.md#acceptatie)
+van 2021–2025 met omloop 85,13 · 120,95 · 100,11 · 94,24 · 91,95 zonder
+marge of ROCE. Hergebruik het bestaande bewijs voor ongewijzigde financiële
+modelregels, ook bij banken. Controleer dat heropening geen tweede bewerking
+vergt en dat een losse herberekening en rapportage dezelfde bedragen,
+redenen en bronverwijzingen geven. Beperk automatische regressieproeven
+tot het kleinste bewijs tegen ongemerkt onjuiste beleggerscijfers.
