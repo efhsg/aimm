@@ -174,6 +174,14 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "0000000123-26-000005", "0000000456-26-000006"))
 
+    # Bij twee volledige standen beslist alleen de latere bevestiging van de betwiste post.
+    feiten["Revenues"][-1]["val"] = 150
+    feiten["OperatingIncomeLoss"][-1]["val"] = 12
+    feiten["Assets"][-1]["val"] = 171
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    feiten["Assets"].append({**correctie, "filed": "2026-03-02", "val": 170})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+
     feiten = origineel
     feiten["LiabilitiesCurrent"].pop(0)
     rij = uitkomst("Capital Goods")["jaren"][0]
@@ -189,6 +197,9 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert rij["begin"]["referentie"] == "jaar" and rij["eind"]["referentie"] == "later"
     assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
     assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 160
+    feiten["Revenues"].append({**jaar, "accn": "herhaling", "filed": "2026-03-01", "val": 160})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == rij["kapitaal"]
+    feiten["Revenues"].pop()
     for post in ("Assets", "OperatingIncomeLoss"):
         feiten[post][-1]["val"] += 1
         assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]

@@ -256,7 +256,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         volledig_gemeld = [p for p, s in opgaven.items() if volledig(s)]
         actueel = laatste(volledig_gemeld)
         bewijs = {}
-        geldig = bool(actueel)
+        vervangen = set()
+        strijdig = set()
         for p in actueel:
             stand, voorwaarden = lees(p, datum, munt)
             bewijs.setdefault((p, munt), stand)
@@ -264,21 +265,29 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             # Alleen opvolging van dezelfde post vervangt een losse correctie.
             for tag, waarde in (stand["bronposten"] | voorwaarden).items():
                 meldingen = [q for q in opgaven if not eerder(q, p) and tag in standen[q, datum, munt]]
-                for q in laatste(meldingen):
+                recent = laatste(meldingen)
+                if recent and all(eerder(p, q) and Decimal(waarde) not in standen[q, datum, munt][tag]
+                                  for q in recent):
+                    vervangen.add(p)
+                for q in recent:
                     waarden = standen[q, datum, munt][tag]
                     if waarden != {Decimal(waarde)}:
-                        geldig = False
+                        strijdig.add(p)
                     ander = bewijs.setdefault((q, munt), opgaven[q])
                     if tag not in ander["bronposten"]:
                         posten = ander["bronposten"] | {tag: ", ".join(sorted(map(str, waarden)))}
                         bewijs[q, munt] = {**ander, "bronposten": posten}
 
-        if actueel:
+        # Een vervangen post sluit alleen de stand uit die erop berust.
+        actueel = [p for p in actueel if p not in vervangen]
+        geldig = bool(actueel) and strijdig.isdisjoint(actueel)
+        if geldig:
             stand = opgaven[actueel[0]]
-            bevestigd = [p for p in volledig_gemeld if zelfde_stand(stand, opgaven[p])]
-            geldig = geldig and all(p in bevestigd for p in actueel)
-            geldig = geldig and any(p in passend for p in bevestigd)
+            bevestigd = [p for p in volledig_gemeld if p not in vervangen and zelfde_stand(stand, opgaven[p])]
+            geldig = all(p in bevestigd for p in actueel) and any(p in passend for p in bevestigd)
             if geldig:
+                for p in vervangen:
+                    bewijs.pop((p, munt), None)
                 for p in bevestigd:
                     bewijs.setdefault((p, munt), opgaven[p])
 
@@ -327,6 +336,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 bevestigd = set()
                 for r in versies.values():
                     samen = velden & r["bronposten"].keys()
+                    # De onderdelen van één totaal zijn geen onafhankelijke jaarbedragen.
+                    samen.difference_update(*r.get("samenstelling", {}).values())
                     for k in samen:
                         if not all(gelijk(r, versies[p], k) for p in actueel[k]):
                             continue
@@ -400,11 +411,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 return False
             if not omzet or veld == omzet:
                 return True
-            # Een resultaatopgave hoeft de toen geldige omzet niet te herhalen.
+            # Het slot kan ook na de resultaatopgave een herziene omzet bevestigen.
             opgaven = [p for p, ander in passend.items() if omzet in ander["gemeld"]]
-            toen = laatste([p for p in opgaven if p == pub or eerder(p, pub)])
+            bevestigd = laatste([p for p in opgaven if eerder(p, pub) or p.referentie in bronnen["eind"]])
             return all(p.referentie in bronnen["eind"]
-                       or (toen and all(gelijk(passend[q], passend[p], omzet) for q in toen))
+                       or (bevestigd and all(gelijk(passend[q], passend[p], omzet) for q in bevestigd))
                        for p in laatste(opgaven) if not eerder(p, pub))
 
         # Een volledige jaaropgave verbindt teller, opening en slot. Alleen

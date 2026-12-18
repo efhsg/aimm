@@ -388,3 +388,33 @@ in de bestaande SEC-proef ook de losse bevestiging van activa. Ik paste
 de invoer van de ESEF-bankproeven aan de verwerking per periode en valuta
 aan. De zeven gerichte Python-proeven en de TypeScript-controle slaagden.
 Ik heb geen browser of database gebruikt.
+
+### Onafhankelijke bankbedragen en latere bevestigingen
+
+Publicatiekeuze 12 telt de onderdelen van één inkomstentotaal bij de
+contextkeuze niet meer als zelfstandige bevestigingen. Daardoor verdringt
+een opgave van alleen die onderdelen in een andere valuta de onderbouwde
+bedrijfskosten en het resultaat vóór belasting niet meer.
+
+De controle van een omzetherhaling keek terug tot de resultaatopgave en
+miste een daarna met het slot bevestigde omzetherziening. Ze neemt nu ook
+die bevestiging mee. Bij strijdige volledige standen sloot één vervangen
+post alle kandidaten uit. Nu valt alleen de stand af die op de vervangen
+post berust. De overblijvende stand moet zelf volledig en onderbouwd zijn.
+
+Ik las de jaarreeks en analyse van fictieve SEC-leveringen terug uit JSON.
+Ook in omgekeerde invoervolgorde vond ik dezelfde uitkomsten.
+
+- Na een opgave van beide inkomstencomponenten in EUR bleven de kosten
+  60 USD en het rendement 10%. Kostenratio en omloop bleven open.
+- Na de herziening van 150 naar 160 met resultaat 12 en ongewijzigd slot
+  behield een losse herhaling van 160 de omloop 160 en ROCE 12%.
+  Bij een volgende losse wijziging naar 180 bleven beide maten open.
+- Bij gelijktijdige volledige standen met activa 170 en 171 herstelde
+  een latere bevestiging van alleen 170 de omloop 150 en ROCE 12%.
+  Een gelijktijdige bevestiging of alleen een latere bevestiging van de
+  verplichtingen liet beide maten open.
+
+Ik breidde de bestaande SEC-proef uit met de omzetherhaling en de
+strijdige volledige standen. De zeven proeven in `test_verdienkracht.py`
+en `test_esef.py` slaagden. Ik gebruikte geen database of browser.
