@@ -95,8 +95,8 @@ def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
 
 
 def test_roce_uit_xbrl_zonder_schuld_of_kas():
-    nu = datetime(2026, 3, 1, tzinfo=UTC)
-    verslag = {"form": "10-K", "accn": "jaar", "filed": "2026-02-01", "end": "2025-12-31"}
+    nu = datetime(2027, 3, 1, tzinfo=UTC)
+    verslag = {"form": "10-K", "accn": "jaar", "fy": 2025, "fp": "FY", "filed": "2026-02-01", "end": "2025-12-31"}
     jaar = {**verslag, "start": "2025-01-01"}
     opening = {**verslag, "end": "2024-12-31"}
     feiten = {
@@ -110,12 +110,25 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         bron = {"General": {"GicGroup": groep, "CIK": 123}}
         posten = {k: {"units": {"USD": v}} for k, v in feiten.items()}
         sec = {"cik": 123, "facts": {"us-gaap": posten}}
-        return analyseer(normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
-                                      "SEC": Bronbestand(nu, json.dumps(sec).encode())}))
+        reeks = normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
+                             "SEC": Bronbestand(nu, json.dumps(sec).encode())})
+        return analyseer(json.loads(json.dumps(reeks)))
 
     assert not uitkomst("Financial Services")["jaren"]
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
     assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
+    # Het dossiernummer geeft geen uitsluitsel tussen twee correcties op dezelfde dag.
+    origineel = feiten
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    for dossier, winst in [("0000000123-26-000005", 12), ("0000000456-26-000006", 15)]:
+        for tag, regels in origineel.items():
+            feiten[tag].extend({**r, "accn": dossier, "filed": "2026-03-01", "form": "10-K/A"} for r in regels)
+        feiten["OperatingIncomeLoss"][-1]["val"] = winst
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["resultaat"] is None and "marge" not in rij and "reden" in rij["kapitaal"]["rendement"]
+    assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
+
+    feiten = origineel
     feiten["LiabilitiesCurrent"].pop(0)
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert Decimal(rij["marge"]) == 8 and "reden" in rij["kapitaal"]["rendement"]
@@ -145,4 +158,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
 
     feiten["Assets"].append({**verslag, "form": "10-K/A", "accn": "correctie", "filed": "2026-02-15",
                               "fy": 2025, "fp": "FY", "val": 171})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    # Het verslagjaar van de indiening beperkt de stand niet tot de volgende opening.
+    feiten["Assets"][-1].update(fy=2026, filed="2027-03-01")
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]

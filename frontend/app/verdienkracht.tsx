@@ -41,6 +41,8 @@ type Jaar = Partial<Record<Post, string | null>> & {
   publicatie?: string;
   referentie?: string;
   bronposten?: Record<string, string[]>;
+  bronnen?: Record<string, string[]>;
+  opgaven?: { referentie: string; publicatie?: string; bronposten: Record<string, string[]> }[];
   waarschuwing?: string;
   breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
@@ -301,8 +303,8 @@ function Rapport({ analyse }: Uitkomst) {
   ]));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.resultaat]));
   const kolommen: Kolom[] = [
-    ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost namen={r.bronposten?.omzet}/></>],
-    ["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost namen={r.bronposten?.resultaat}/></>],
+    ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost rij={r} veld="omzet"/></>],
+    ["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat"/></>],
   ];
   return <>
     <div className="card-b">
@@ -325,10 +327,10 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const toonGrafiek = reeks.some(r => r.ratio != null);
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.rente, r.overig, r.inkomsten, r.kosten]));
   const kolommen: Kolom[] = [
-    ["Netto rentebaten", r => bedrag(r.rente)],
-    ["Overige baten", r => bedrag(r.overig)],
-    ["Totale inkomsten", r => bedrag(r.inkomsten)],
-    ["Bedrijfskosten", r => bedrag(r.kosten)],
+    ["Netto rentebaten", r => <>{bedrag(r.rente)}<Bronpost rij={r} veld="rente"/></>],
+    ["Overige baten", r => <>{bedrag(r.overig)}<Bronpost rij={r} veld="overig"/></>],
+    ["Totale inkomsten", r => <>{bedrag(r.inkomsten)}<Bronpost rij={r} veld="inkomsten"/></>],
+    ["Bedrijfskosten", r => <>{bedrag(r.kosten)}<Bronpost rij={r} veld="kosten"/></>],
   ];
   return <>
     <div className="card-b">
@@ -358,7 +360,15 @@ function Breuken({ reeks }: { reeks: Jaar[] }) {
 
 type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 
-function Bronpost({ namen }: { namen?: string[] }) {
+function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
+  const bronnen = rij.bronnen?.[veld];
+  if (bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)) {
+    return rij.opgaven?.filter(o => bronnen.includes(o.referentie)).map(o =>
+      <small key={o.referentie} className={styles.herkomst}>
+        {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
+      </small>);
+  }
+  const namen = rij.bronposten?.[veld];
   return namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null;
 }
 
@@ -494,7 +504,7 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     </>;
   }
   const kolommen: Kolom[] = posten.map(([veld, naam]) =>
-    [naam, r => <>{bedrag(r[veld])}<Bronpost namen={r.bronposten?.[veld]}/></>]);
+    [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld}/></>]);
   kolommen.push(
     ["Beginstand", r => balans(r, "begin")],
     ["Eindstand", r => balans(r, "eind")],

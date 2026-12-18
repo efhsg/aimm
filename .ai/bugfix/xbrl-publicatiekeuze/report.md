@@ -183,3 +183,54 @@ gelijk en bij heropening volgt geen tweede normalisatie.
 
 Beperk automatische regressieproeven
 tot het kleinste bewijs tegen ongemerkt onjuiste beleggerscijfers.
+
+## Reparatie
+
+De keuze gebruikte de datum van een latere jaarbevestiging voor een oudere
+balans. Daardoor kon een tussenliggende correctie buiten beeld vallen.
+Bij gelijke datums besliste het dossiernummer mee. Ook kon het SEC-verslagjaar
+een afwijkend balansmoment ten onrechte tot één kant beperken.
+
+Publicatiekeuze 7 bewaart de opgaven en legt per gebruikt bedrag en per
+volledige stand de bronnen vast. De normalisatie vergelijkt mogelijke laatste
+opgaven en controleert vanaf de eigen balansbron ook losse correcties.
+Een SEC-verslagjaar bewijst geen balansrol. Bij herindiening van hetzelfde
+ESEF-pakket telt de eerste bekende publicatie. De analyse toetst per maat
+welke publicaties de gebruikte posten samen bevestigen. De bedragenweergave
+vermeldt afwijkende en gedeelde bronnen bij de betreffende post.
+
+Openen controleert de versie van de lokale reeks voor alle modellen.
+Opslaan van de bijgewerkte reeks maakt de oude uitkomst ongeldig, ook bij
+een lege reeks. De analyse controleert haar eigen versie en de gebruikte
+reeks. De ophaaltijd blijft behouden.
+
+Ik heb fictieve leveringen genormaliseerd, via JSON teruggelezen en opnieuw
+geanalyseerd. De herlezen uitkomsten kwamen overeen met de losse berekening.
+
+- Met A–D bleef de marge 10% en het slot 130. Omloop en ROCE bleven open.
+  Met de bevestigde opening werden ze 124,14 en 12,41%. Bij A en B met
+  gedeelde omzet- en balansopgaven bleven de marges 8% en 10% staan met
+  een waarschuwing voor de margeovergang en geen voor de omloop.
+- Bij verwisselde SEC-dossiers en bij gelijke of ontbrekende ESEF-tijden
+  met omgekeerde importvolgorde bleef bij strijdige winst alleen omloop
+  150 staan. Gelijke ESEF-opgaven gaven 8%, 150 en 12%. Strijdige
+  eindactiva lieten de marge staan. Bij A–B–A bleef de winst 15 uit B.
+- Losse activa 171 met `fy=2026` lieten marge 8% staan zonder omloop of
+  ROCE, ook bij een gebroken jaar en een wekenjaar. De gebruikte leveringen
+  bevatten geen expliciet bewijs voor een wijziging van uitsluitend de opening.
+- Een ESEF-reconstructie met de vijf eerder vastgelegde omzetten en
+  kapitaalstanden en herhaalde omzetvergelijkingen gaf 85,13 · 120,95 ·
+  100,11 · 94,24 · 91,95 zonder marge of ROCE. Ik gebruikte hiervoor
+  fictieve balansposten, geen oorspronkelijke Shell-bestanden.
+- Ik opende via de applicatiefunctie met gesimuleerde opslag een oude
+  bankreeks en een oude uitkomst met ROCE 15%. Bij kosten 60 en 70 bleven
+  inkomsten 100 en een uitleg zonder kostenratio over. Bij lege lokale
+  jaarcijfers verdween de ROCE en bleef de reden zichtbaar in de uitkomst.
+  Beide behielden de ophaaltijd. Tweemaal openen gaf één normalisatie en één
+  berekening. Alleen de analyseversie wijzigen gaf één extra berekening.
+  Een lege verversing selecteerde de nieuwe levering niet.
+
+Ik breidde de bestaande SEC-proef uit met gelijktijdige correcties en een
+losse stand met het volgende verslagjaar. De zeven gerichte Python-proeven
+en de TypeScript-controle slaagden. Ik heb geen browser of echte database
+gebruikt.

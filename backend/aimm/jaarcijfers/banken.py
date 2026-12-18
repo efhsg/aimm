@@ -256,7 +256,7 @@ def _esef_reeks(lei, bestanden):
 
     try:
         jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
-                          eigen_vermogen, {"vermogen"})
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
@@ -283,7 +283,7 @@ def normaliseer(kenmerken, bestanden):
     bron = sec_bron(bestand, verwacht_cik)
     try:
         jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting",
-                          eigen_vermogen, {"vermogen"})
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):

@@ -4,20 +4,18 @@ from . import banken, ondernemingen, verzekeraars
 
 
 MAX_BOEKJAREN = 10
+ANALYSEVERSIE = 2
 
 
-def verouderd(analyse):
-    return analyse["jaren"] and analyse.get("kapitaal", {}).get("basis") in (None, "kapitaal")
-
-
-def herberekenen(analyse):
-    """Een oude jaarlimiet of gezamenlijke waarschuwing kan uit de opgeslagen reeks worden bijgewerkt."""
-    return (analyse.get("max_boekjaren") != MAX_BOEKJAREN
-            or any("breuk" in rij.get("kapitaal", {}) for rij in analyse["jaren"]))
+def verouderd(analyse, reeks):
+    return (not analyse or analyse.get("analyseversie") != ANALYSEVERSIE
+            or analyse.get("max_boekjaren") != MAX_BOEKJAREN
+            or analyse.get("publicatiekeuze") != reeks.get("publicatiekeuze")
+            or analyse.get("opgehaald_op") != reeks.get("opgehaald_op"))
 
 
 def analyseer(reeks: dict) -> dict:
-    reeks = {**reeks, "max_boekjaren": MAX_BOEKJAREN}
+    reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     if reeks["reden"]:
         return {**reeks, "berekend": False}
     jaren = reeks["jaren"]

@@ -6,8 +6,6 @@ import re
 from .identificatie import sec_bron
 from .xbrl import esef, jaarreeks, sec
 
-PUBLICATIEKEUZE = 6
-
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
     "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
@@ -77,6 +75,7 @@ def _jaar(jaar, publicatie, opties):
     rij.update(start=start, datum=einde, valuta=valuta)
     posten = opties[sleutel]
     omzet, tags, reden = _omzet(posten)
+    rij["resultaat_ontbreekt"] = not posten.keys() & set(_RESULTAAT)
     resultaat = _bedrag(posten, _RESULTAAT)
     redenen = [reden] if reden else []
     if omzet is not None:
@@ -93,7 +92,7 @@ def _jaar(jaar, publicatie, opties):
 
 
 def normaliseer(kenmerken, bestanden):
-    reeks = dict(model="onderneming", publicatiekeuze=PUBLICATIEKEUZE, jaren=[], bron="EODHD (alleen identificatie)",
+    reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
     if "ESEF-register" in bestanden and kenmerken.lei:
         leveringen = esef(bestanden, kenmerken.lei)
@@ -120,5 +119,7 @@ def _balans(stand, posten, ifrs):
     for veld, (us_gaap, ifrs_full) in _BALANS.items():
         tag = ifrs_full if ifrs else us_gaap
         waarde = _bedrag(posten, [tag])
+        if tag in posten and (waarde is None or waarde < 0):
+            stand["onvolledig"] = True
         if waarde is not None and waarde >= 0:
             stand[veld] = stand["bronposten"][tag] = str(waarde)

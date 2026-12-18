@@ -22,6 +22,8 @@ def _verdeling(rij):
 
 
 def _marge(rij):
+    if rij.get("onzeker"):
+        return {**rij, "reden": " ".join(rij["onzeker"].values())}
     if rij.get("reden"):
         return dict(rij)
     redenen = []
@@ -52,7 +54,8 @@ def analyseer(reeks: dict) -> dict:
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
     jaren = [_marge(rij) for rij in jaren]
     valuta = jaren[-1].get("valuta") if jaren else None
-    markeer_breuken(jaren, _marge, [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)])
+    markeer_breuken(jaren, _marge, [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
+                    {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
     analyse = {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
