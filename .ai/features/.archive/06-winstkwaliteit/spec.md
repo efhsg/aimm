@@ -12,17 +12,32 @@ geldt ook hier. Per boekjaar volg ik de groepswinst via de operationele kasstroo
 naar de historische vrije kasstroom. Ik zie het verschil vóór investeringen, de afzonderlijke
 betalingen die er nog afgaan en de aandelenbeloning als toelichting.
 
-Binnen de gekozen periode bepaalt het recentste boekjaar waarin groepswinst en
-vrije kasstroom onderling vergelijkbaar zijn de valuta en grondslag voor beide
-totalen. Alle jaren met zo’n vergelijkbaar paar op diezelfde grondslag en in
-diezelfde valuta tellen mee. Bij minder dan twee passende jaren zie ik alleen
-jaarbedragen. Ook van uitgesloten jaren zie ik de beschikbare bedragen.
+Ik vergelijk de groepswinst afzonderlijk met **kas na gerapporteerde investeringen**
+en met **historische vrije kasstroom AIMM**. Per vergelijking bepaalt het recentste
+vergelijkbare paar de valuta en grondslag. Beide bedragen worden over precies
+dezelfde passende jaren opgeteld. Bij minder dan twee passende jaren zie ik
+voor die vergelijking alleen jaarbedragen. Een ontbrekende leaseaflossing of
+rentebetaling blokkeert alleen de uitkomsten waarvoor die nodig is.
 Ik zie welke jaren meetellen, waarom een jaar afvalt of een bedrag ontbreekt
 en welke ontwikkeling wel te beoordelen is. Via **Bekijk bedragen** vind ik de bronposten, publicatie,
 periode en valuta terug. De tabel verklaart verschillen voor zover de cijfers
 dat toelaten. Een daling door hogere investeringen krijgt geen automatisch oordeel.
 
 ## Bewezen oplossing
+
+[Morningstar](https://admainnew.morningstar.com/WebHelp/glossary_definitions/quicktakes/STKCashFlows.htm)
+trekt gerapporteerde kapitaalinvesteringen af van de operationele kasstroom.
+[Amazon](https://www.sec.gov/Archives/edgar/data/1018724/000101872422000005/amzn-20211231.htm)
+toont daarnaast een uitkomst na aflossingen. De eerste tussenstand laat zien
+hoeveel kas resteert vóór eventuele aanvullende betalingen.
+
+Bij US GAAP heeft de gerapporteerde groepswinst voorrang. Gebruik `NetIncomeLoss`
+alleen als de geconsolideerde resultatenrekening (groepswinst vóór belasting
+min belasting) én de aansluiting op de operationele kasstroom dit voor dezelfde
+periode en valuta bevestigen. Een afwijkend minderheidsbelang sluit dit uit.
+Tel bruto kasuitgaven voor materiële en afzonderlijk gemelde immateriële
+bedrijfsmiddelen eenmaal. Een algemene post overige investeringskasstromen
+blokkeert de gerapporteerde aankopen niet en telt zelf niet mee.
 
 Volg [S&P Global via Stock Analysis](https://stockanalysis.com/quote/ams/AD/financials/cash-flow-statement/)
 voor de vrije kasstroom na leases. Trek van de operationele kasstroom de bruto
@@ -65,6 +80,13 @@ de opgeslagen uitkomst. Ontbrekende kasgegevens laten de bestaande grafieken int
 
 ### Schermproef met de beschikbare publicaties
 
+Open **Verdienkracht** na **Opnieuw ophalen** voor [Apple](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm).
+In 2026 zie ik in miljoenen USD 132.175 winst en 145.097 − 9.041 = 136.056
+kas na gerapporteerde investeringen. Voor 2022–2026 zijn de totalen 534.719
+en 554.657, voor 2017–2026 849.948 en 895.766. De jaarlijkse tussenstanden
+voor de laatste vijf jaren sluiten aan op [Stock Analysis](https://stockanalysis.com/stocks/aapl/financials/cash-flow-statement/).
+De aflossing op financiële leases is onbekend. De vrije kasstroom AIMM blijft open.
+
 Open **Verdienkracht** voor Ahold Delhaize. Volg in **Van winst naar kas** de
 stap van groepswinst naar vrije kasstroom en controleer via **Bekijk bedragen**
 de bedragen en hun publicatie. Wissel tussen vijf en tien jaar. Controleer per
@@ -85,5 +107,6 @@ de aangegeven wijziging ten opzichte van de oorspronkelijke cijfers van 2025.
    vrije kasstroom 2.220. De aandelenbeloning van 70 verandert die niet.
 3. Is de resterende leningrente onbekend, dan blijven de winst van 2.264 en
    de tussenstand na investeringen en leases van 2.481 zichtbaar. De vrije
-   kasstroom blijft open met die reden. AIMM sluit 2025 uit van beide totalen.
-   Met alleen 2024 over toont AIMM geen totalen.
+   kasstroom blijft open met die reden. Met alleen 2024 over zijn er geen
+   totalen voor de vrije kasstroom. De vergelijking na investeringen blijft
+   over beide jaren staan met 4.028 winst en 8.350 kas.
