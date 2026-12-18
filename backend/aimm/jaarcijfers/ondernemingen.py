@@ -6,6 +6,7 @@ from collections import Counter
 from functools import cache
 
 from .identificatie import sec_bron
+from .kasstroom import KASPOSTEN, kasopgave
 from .sec_xbrl import indiening
 from .xbrl import esef, jaarreeks, sec, sluit_aan
 
@@ -458,7 +459,11 @@ def normaliseer(kenmerken, bestanden):
     def bewijs(nummer):
         return indiening(bestanden, nummer, kenmerken.cik)
 
+    kas = {}
+
     def maak_jaar(jaar, publicatie, sleutel, posten):
+        if posten.keys() & (KASPOSTEN | {"ifrs-full:ProfitLoss", "us-gaap:ProfitLoss"}):
+            kas.setdefault(jaar, {})[publicatie, sleutel] = posten
         if publicatie in pakketten:
             staten, _, marges = pakketten[publicatie]
             feiten = {t: (_bedrag(posten, [t]), m) for t, m in marges.get(sleutel, {}).items()}
@@ -467,13 +472,15 @@ def normaliseer(kenmerken, bestanden):
         return _jaar(jaar, publicatie, posten, perioden.get(sleutel, {}), staten)
 
     try:
-        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, maak_jaar, "resultaat",
+        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KASPOSTEN, maak_jaar, "resultaat",
                            _balans, _BALANS.keys(), omzet="omzet")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
     for rij in jaren:
+        if rij["jaar"] in kas:
+            rij["kas"] = kasopgave(kas[rij["jaar"]])
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}

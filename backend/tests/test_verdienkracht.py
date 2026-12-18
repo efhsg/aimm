@@ -432,3 +432,21 @@ def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
     assert resultaat(31, 5, 30) == 40
     presentatie["Abstract"][-1] = ("a", 1.5, "ander label")
     assert resultaat(31, 5, 30) is None
+
+
+def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
+    def jaar(n, valuta="EUR", basis="Hele groep", rente="1"):
+        bedragen = dict(groepswinst="10", operationeel="20", investeringen="4", leases="2")
+        if rente is not None:
+            bedragen["rente"] = rente
+        return dict(jaar=n, valuta=valuta, kas=dict(valuta=valuta, basis=basis, winstbasis=basis, bedragen=bedragen))
+
+    reeks = [jaar(2020), jaar(2021, "USD"), jaar(2022, basis="Voortgezette activiteiten"),
+             jaar(2023), jaar(2024), jaar(2025, "USD", rente=None)]
+    analyse = analyseer(dict(model="onderneming", reden=None, jaren=reeks))
+    perioden = analyse["winstkwaliteit"]["perioden"]
+    assert perioden["5"]["jaren"] == [2024, 2023]
+    assert perioden["5"]["totalen"] == {"groepswinst": "20", "vrij": "26"}
+    assert perioden["10"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
+    laatste = analyse["jaren"][-1]["kas"]["bedragen"]
+    assert laatste["na_leases"] == "14" and "vrij" not in laatste

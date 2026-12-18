@@ -22,6 +22,11 @@ type Stand = {
 };
 type Standen = { begin?: string; eind?: string; gemiddeld?: string };
 type Jaar = Partial<Record<Post, string | null>> & {
+  kas?: {
+    basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
+    publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
+    bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
+  };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -56,6 +61,11 @@ type Jaar = Partial<Record<Post, string | null>> & {
   reden?: string;
 };
 type Uitkomst = { analyse: {
+  winstkwaliteit?: {
+    regels: [string, string][];
+    perioden: Record<number, { jaren: number[]; uitgesloten: Record<string, string>;
+      totalen?: Record<string, string>; valuta?: string }>;
+  };
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
   toelichting?: string; waarschuwing?: string | null;
@@ -206,6 +216,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         : <Rapport analyse={analyse}/>)}
     </div>}
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}/>}
+    {analyse?.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
     {analyse && <div className="card-note">
       {[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")}
       {analyse.toelichting && <><br/>{analyse.toelichting}</>}
@@ -327,6 +338,60 @@ function Rapport({ analyse }: Uitkomst) {
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonMarge}/>
   </>;
+}
+
+function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
+  const tabel = analyse.winstkwaliteit;
+  const selectie = tabel?.perioden[periode];
+  if (!tabel || !selectie) return null;
+  const { regels } = tabel;
+  const { jaren, uitgesloten, totalen, valuta } = selectie;
+  const reeks = analyse.jaren;
+  const bedrag = bedragNotatie([...reeks.flatMap(r => Object.values(r.kas?.bedragen ?? {})),
+    ...Object.values(totalen ?? {})]);
+  return <div className="card">
+    <div className="card-h"><h2>Van winst naar kas</h2></div>
+    <div className="table-box">
+      <table className={`table ${styles.kas}`}>
+        <caption>Bedragen in miljoenen · Uitgaven positief weergegeven</caption>
+        <thead><tr><th scope="col">Boekjaar</th>
+          {reeks.map(({ jaar, kas }) => <th className="num" scope="col" key={jaar}>{jaar} {kas?.valuta}</th>)}
+          {totalen && <th className="num" scope="col">Totaal {valuta}</th>}
+        </tr></thead>
+        <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
+          <th scope="row">{naam}</th>
+          {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}</td>)}
+          {totalen && <td className="num">{totalen[veld] != null && bedrag(totalen[veld])}</td>}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div className="card-b">
+      <p>{totalen ? <>Beide totalen omvatten {opsomming.format(jaren.map(String))}.</>
+        : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
+      {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
+        <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
+      <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
+        deels verklaren en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom
+        verlagen. De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>
+    </div>
+    <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+      <div className="card-b">{reeks.toReversed().map(({ jaar, kas }) => kas?.bedragen &&
+        <section key={jaar} className={styles.kasbron}>
+          <h3>{jaar} · {kas.basis} · {kas.valuta} · {kas.start} t/m {kas.datum}</h3>
+          <p>{analyse.bron} · {analyse.grondslag} · {kas.publicatie} · {kas.referentie}</p>
+          <ul>{regels.map(([veld, naam]) => {
+            const posten = kas.bronnen?.[veld];
+            const reden = kas.ontbreekt?.[veld];
+            if (!posten && !reden && !kas.uitleg?.[veld]) return null;
+            return <li key={veld}>{naam}{veld === "groepswinst" && ` (${kas.winstbasis})`} · {reden}
+              {Object.entries(posten ?? {}).map(([tag, waarde]) =>
+                <span key={tag}>{tag} · {bedrag(waarde)} miljoen {kas.valuta} </span>)}
+              {kas.uitleg?.[veld]}
+            </li>;
+          })}</ul>
+        </section>)}</div>
+    </details>
+  </div>;
 }
 
 function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
