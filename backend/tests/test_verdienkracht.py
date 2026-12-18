@@ -360,7 +360,25 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
         feiten[post][-1]["val"] -= 1
 
+    # Een herzien slot zonder eigen opening sluit aan via hetzelfde vorige jaar.
+    basis = feiten
+    feiten = {tag: list(regels) for tag, regels in basis.items()}
+    feiten["Revenues"][-1] = {**feiten["Revenues"][-1], "val": 150}
+    feiten["Assets"][-1] = {**feiten["Assets"][-1], "val": 172}
+    vorig = dict(start="2024-01-01", end="2024-12-31", val=130)
+    feiten["Revenues"].extend([{**r, **vorig} for r in feiten["Revenues"]])
+    rij = uitkomst("Capital Goods")["jaren"][-1]
+    assert rij["bronnen"]["begin"] == ["jaar"] and rij["bronnen"]["eind"] == ["later"]
+    assert rij["kapitaal"]["gemiddeld"] == "101"
+    assert all("waarde" in rij["kapitaal"][k] for k in ("rendement", "omloop"))
+    feiten["Revenues"][-1]["val"] = 135
+    assert "reden" in uitkomst("Capital Goods")["jaren"][-1]["kapitaal"]["rendement"]
+    feiten["Revenues"][-1]["val"] = 130
+    feiten["Assets"].append({**feiten["Assets"][-1], "end": opening["end"], "val": 140})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][-1]["kapitaal"]["omloop"]
+
     # De oude standen onderbouwen de herhaalde omzet, maar niet het nieuwe resultaat.
+    feiten = basis
     feiten["OperatingIncomeLoss"].pop(0)
     feiten["Revenues"][-1]["val"] = 150
     feiten["Assets"].pop()
