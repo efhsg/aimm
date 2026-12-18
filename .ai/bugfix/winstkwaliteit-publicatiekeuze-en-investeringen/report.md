@@ -58,3 +58,11 @@ Controleer **Van winst naar kas** en **Bekijk bedragen** tegen de vijf ESEF-vers
 - Hergebruik de bestaande proef met een onzekere softwarebetaling. Een onbewezen
   uitsplitsing laat de vrije kasstroom open. Bij bevestiging van de volledige
   uitgaven resteert 2.220 en telt de softwarebetaling één keer mee.
+- Beoordeel beide opgaven uit de softwareproef samen voor 2025, met dezelfde
+  periode, valuta en bronbedragen. Beide kunnen de laatste publicatie zijn.
+  Slechts één bevestigt via de uitsplitsing dat de bruto-investeringen 2.564
+  bedragen. Behoud de gelijke bronbedragen met verwijzingen naar beide opgaven
+  en het verschil van 4.725 tussen operationele kas en winst. Laat de
+  bruto-investeringen, afhankelijke tussenstanden en vrije kasstroom open met
+  als reden dat de volledige uitgaven bij onzekere publicatievolgorde niet
+  vaststaan. Het jaar telt in geen van beide vergelijkingen mee.
