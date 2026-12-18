@@ -72,11 +72,17 @@ _VOOR = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinar
 _OVERIG = "us-gaap:NonoperatingIncomeExpense"
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 
+_TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
+_KOP = re.compile(r"ifrs-full:StatementOf(ProfitOrLoss|ComprehensiveIncome).*Abstract"
+                  r"|us-gaap:StatementOf(Income|Operations|Earnings|ComprehensiveIncome)Abstract")
+_WINST = {_VOOR, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
+          "ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"}
 
-def _groepsstaat(rol, presentatie, berekening):
+
+def _groepstitel(rol) -> bool | None:
     # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
     rol = re.sub(r"[-_ ]", "", rol).lower()
-    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", rol):
+    if _TOELICHTING.search(rol):
         return False
     naam = rol.rstrip("/").rsplit("/", 1)[-1]
     # Een rolnummer kan voor of achter de titel staan. Toets de volledige
@@ -88,20 +94,70 @@ def _groepsstaat(rol, presentatie, berekening):
         titel = rf"(?:consolidated{resultaat}|(?:consolidated)?{staat})"
         return bool(re.fullmatch(titel + r"(?:and(?:other)?comprehensiveincome(?:loss)?)?", naam))
 
-    # ESEF-rollen kunnen alleen een nummer hebben. Zoek dan de kop van
-    # de resultatenrekening of de aansluiting via winst vóór belasting.
-    if any(re.fullmatch(r"ifrs-full:StatementOf(ProfitOrLoss|ComprehensiveIncome).*Abstract", kop)
-           for kop in presentatie):
-        return True
-    voor = "ifrs-full:ProfitLossBeforeTax"
-    return (voor in berekening.get("ifrs-full:ProfitLoss", {})
-            and any(t in berekening.get(voor, {}) for t in
-                    ("ifrs-full:OperatingExpense", "ifrs-full:ProfitLossFromOperatingActivities")))
+    return None  # Bij een rolnummer moeten de relaties zelf de staat aanwijzen.
 
 
-def _relatieposten(pre, cal):
-    return (pre.keys() | cal.keys() | {t for regels in pre.values() for t, _, _ in regels}
-            | {t for delen in cal.values() for t in delen})
+def _bereik(takken, wortels):
+    # Alleen van ouder naar kind. Een gedeelde post verbindt geen twee staten.
+    gezien = set()
+    stapel = list(wortels)
+    while stapel:
+        post = stapel.pop()
+        if post not in gezien:
+            gezien.add(post)
+            stapel.extend(takken.get(post, ()))
+    return gezien
+
+
+def _groepsrelaties(rol, pre, cal, tags):
+    titel = _groepstitel(rol)
+    segmentrol = re.search("segment", rol, re.I)
+    if titel is False and not (segmentrol and tags):
+        return {}, {}, set(), False
+
+    kinderen = {kop: [t for t, _, _ in regels] for kop, regels in pre.items()}
+    segment = False
+    if tags:
+        for takken in (kinderen, cal):
+            koppen = takken.keys() if segmentrol else [t for t in takken if re.search("segment", t, re.I)]
+            if not _bereik(takken, koppen).isdisjoint(tags):
+                segment = True
+                break
+    if titel is False:
+        return {}, {}, set(), segment
+
+    # Bepaal de wortels vóór het afsnijden van toelichtingen. Hun kinderen
+    # mogen daarna niet als zelfstandige groepsrekening terugkomen.
+    wortels = kinderen.keys() - {t for tak in kinderen.values() for t in tak}
+    toelichting = {t for t in kinderen if _TOELICHTING.search(t)}
+    wortels -= toelichting
+    for kop in toelichting:
+        del kinderen[kop]
+    koppen = {t for t in kinderen if _KOP.fullmatch(t)}
+    if koppen:
+        koppen &= _bereik(kinderen, wortels)
+    if titel and not koppen and len(wortels) == 1:
+        koppen = wortels
+    regels = _bereik(kinderen, koppen) - toelichting
+    pre = {kop: [r for r in pre[kop] if r[0] in regels] for kop in kinderen.keys() & regels}
+
+    # Rekenrelaties leveren ook zelfstandig bewijs. Volg de winsttotalen,
+    # of een afzonderlijke uitsplitsing van een gepresenteerd groepstotaal.
+    totalen = cal.keys() - {t for delen in cal.values() for t in delen}
+    begin = totalen & regels
+    if titel:
+        begin |= totalen & _WINST
+    else:
+        voor = "ifrs-full:ProfitLossBeforeTax"
+        if (voor in cal.get("ifrs-full:ProfitLoss", {})
+                and any(t in cal.get(voor, {}) for t in ("ifrs-full:OperatingExpense", *_RESULTAAT))):
+            begin |= totalen & {"ifrs-full:ProfitLoss"}
+    if titel and not begin and len(totalen) == 1 and not regels and not segment:
+        begin = totalen & set(_RESULTAAT)
+    cal = {t: delen for t, delen in cal.items() if not _TOELICHTING.search(t)}
+    sommen = _bereik(cal, begin)
+    cal = {t: cal[t] for t in cal.keys() & sommen}
+    return pre, cal, regels | sommen, segment
 
 
 def _gerapporteerd(posten, feiten, staten, tags):
@@ -260,18 +316,18 @@ def _bedrijfsresultaat(posten, feiten, staten):
     tags = [t for t in _RESULTAAT if t in aanwezig]
     direct, gescheiden, vermengd = {}, {}, {}
     segment = False
-    for rol, (pre, cal) in staten.items():
-        if not _groepsstaat(rol, pre, cal):
-            if re.search("segment", rol, re.I) and not _relatieposten(pre, cal).isdisjoint(tags):
-                segment = True
+    for rol, (pre, berekening) in staten.items():
+        pre, cal, regels, in_segment = _groepsrelaties(rol, pre, berekening, tags)
+        segment |= in_segment
+        if not regels:
             continue
-        regels = _relatieposten(pre, cal)
         if not regels.isdisjoint(tags):
             direct[rol] = pre, cal
         lasten = ("ifrs-full:InterestExpense" in cal.get("ifrs-full:OperatingExpense", {})
                   and {"ifrs-full:OperatingExpense", "ifrs-full:InterestExpense"} <= feiten.keys())
         baten = any(re.search(r"interestandotherincome$", t, re.I) for t in regels & feiten.keys())
-        groep = _Groepsstaat(pre, cal, lasten, baten)
+        # De afleiding controleert de volledige rekentak vanaf winst vóór belasting.
+        groep = _Groepsstaat(pre, berekening, lasten, baten)
         if lasten or baten:
             vermengd[rol] = groep
         elif _BRUTO in cal.get(_VOOR, {}):

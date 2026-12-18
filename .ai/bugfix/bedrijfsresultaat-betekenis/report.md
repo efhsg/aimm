@@ -244,3 +244,31 @@ beschikbaar bij alleen rekenrelaties en bij een nummer achter de titel.
 Genummerde samenvattingen, pro-formastaten en segmenttoelichtingen leverden
 geen groepsresultaat op. Ik heb de browser en originele indieningen in deze
 stap niet opnieuw gecontroleerd.
+
+### Groepsrekening en segmenttoelichting binnen dezelfde rol
+
+Ik reproduceerde bij `210000` en `210000-ConsolidatedStatementOfProfitOrLoss`
+dat 30 als groepsresultaat doorging terwijl het bedrag alleen onder
+`DisclosureOfOperatingSegmentsAbstract` stond. De selectie verzamelde alle
+posten van een rol zodra ergens in die rol een groepsrekening herkenbaar was.
+
+In `ondernemingen.py` scheidt `_groepstitel` de beoordeling van de titel van
+de plaats van de post. `_groepsrelaties` volgt de presentatie en rekenrelaties
+van ouder naar kind vanaf de groepskop of de bijbehorende totalen.
+Een losse toelichting levert zo geen bewijs voor een groepsbedrag of
+rente-indeling. Een eigen pad naar dezelfde post in de groepsrekening
+blijft bruikbaar. De afleiding controleert nog steeds de volledige rekentak
+vanaf winst vóór belasting. Ik verhoogde de publicatiekeuze naar versie 29.
+
+Ik controleerde beide rollen met lokaal gemaakte ESEF-bestanden en las de
+genormaliseerde cijfers via JSON terug voor analyse. Bij omzet 150 en alleen
+segmentwinst 30 bleven resultaat, marge en ROCE met uitleg open. De omloop
+bleef 150. Na een eerdere groepsopgave van 12 bleven 12, 8% marge en 12% ROCE
+staan toen de volgende publicatie alleen de segmentwinst als resultaat gaf.
+
+Ook een geneste segmentkop en een losse rekentak bevestigden geen groepswinst.
+Een groepspresentatie of een rekenpad via winst vóór belasting volstond wel.
+Een rentepost in de segmenttak van dezelfde rol liet de afleiding van 40
+intact. Alle acht functies in `tests/test_verdienkracht.py` slaagden bij
+directe uitvoering met Python 3.15. De originele indieningen en de browser
+heb ik in deze stap niet opnieuw gecontroleerd.

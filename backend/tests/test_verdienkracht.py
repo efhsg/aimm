@@ -353,6 +353,16 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "210000-IncomeStatementSummary"):
         staten[rol] = presentatie, berekening
         assert _bedrijfsresultaat({}, feiten, staten)[0] is None
+    kop = "ifrs-full:StatementOfProfitOrLossAbstract"
+    segment = "ifrs-full:DisclosureOfOperatingSegmentsAbstract"
+    takken = {kop: [(omzet, 1, None), ("ifrs-full:ProfitLoss", 3, None)], segment: [(resultaat, 1, None)]}
+    for rol in ("210000", "210000-ConsolidatedStatementOfProfitOrLoss"):
+        bedrag, keuze = _bedrijfsresultaat({}, feiten | {resultaat: (30, 0)}, {rol: (takken, {})})
+        assert bedrag is None and not keuze["gemeld"]
+        groep = takken | {kop: presentatie["Abstract"]}
+        bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (groep, {})})
+        assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+
     titel = "ConsolidatedStatementOfProfitOrLoss"
     for rol in (titel, "210000-" + titel):
         for rekenstaat in ({}, berekening):
