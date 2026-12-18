@@ -83,7 +83,12 @@ def test_kostenratio_met_herziening():
         return analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]["kapitaal"]["omloop"]
 
     assert Decimal(omloop()["waarde"]) == 100
-    feiten["StockholdersEquity"] = {"units": {"USD": [{**eind, "end": slot["end"], "val": 120000000000}]}}
+    opening = {**eind, "end": slot["end"], "val": 120000000000}
+    for munt in ("USD", "EUR"):
+        feiten["StockholdersEquity"] = {"units": {munt: [opening]}}
+        assert "reden" in omloop()
+    del feiten["StockholdersEquity"]
+    feiten[totaal]["units"]["EUR"] = [opening]
     assert "reden" in omloop()
 
     # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
@@ -139,13 +144,13 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
     feiten["OperatingIncomeLoss"].append({**jaar, "accn": "herhaling", "filed": "2026-02-15", "val": 12})
     assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
-    # Alleen een bewezen latere volledige bevestiging neemt de losse afwijking weg.
+    # Een latere bevestiging van de gewijzigde post neemt de losse afwijking weg.
     correctie = {**verslag, "form": "10-K/A", "accn": "los", "filed": "2026-03-01"}
     feiten["Assets"].append({**correctie, "val": 171})
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
     for tag in ("Assets", "LiabilitiesCurrent"):
         feiten[tag].append({**origineel[tag][-1], "form": "10-K/A", "accn": "hersteld", "filed": "2026-03-02"})
-    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+        assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
 
     # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}

@@ -352,3 +352,39 @@ Ik controleerde fictieve leveringen na opslag en teruglezen als JSON.
 Ik breidde de bankproef uit met de lege en gedeeltelijke opening.
 De zeven gerichte Python-proeven slaagden. Ik gebruikte geen database of
 browser.
+
+### Valuta van de opening en bevestiging per bronpost
+
+De valutafilter kon een gemelde opening verbergen. Ook koos de normalisatie
+binnen één publicatie al een gezamenlijke periode en valuta voordat eerdere
+opgaven mee konden tellen. Publicatiekeuze 11 controleert eerst of een
+opening is gemeld. De jaaropgaven blijven per periode en valuta beschikbaar
+voor de vergelijking per begrip. Daarmee kon de aparte contextkeuze in de
+modellen vervallen. De bedragenweergave vermeldt de valuta bij de balansbron.
+
+De resultaatcontrole vergeleek een herhaling met een ontbrekende omzet in
+de resultaatopgave. Ze vergelijkt nu met de toen onderbouwde omzet.
+Bij losse balanscorrecties bepaalt de normalisatie per bronpost welke
+opgaven nog actueel kunnen zijn. De volledige stand blijft de basis.
+
+Ik controleerde fictieve SEC-leveringen via JSON met teruglezen van de
+jaarreeks en de analyse.
+
+- Een ontbrekende bankopening gaf bij bewezen aansluiting omloop 100.
+  Bij een gedeeltelijke of volledige opening in EUR bleef de omloop open.
+  De reden vermeldde de dossiers en beide valuta.
+- Een latere opgave zonder balans met omzet 150 in USD en resultaat 12 in
+  EUR behield omzet en omloop 150. Bij de omgekeerde valutaverdeling bleef
+  ROCE 12% staan. De invoervolgorde maakte geen verschil.
+- Na bevestiging van resultaat 15 en beide standen zonder omzet liet een
+  herhaling van alleen omzet 150 de ROCE op 15%. Bij een losse wijziging
+  naar 180 bleven omloop en ROCE open.
+- Na losse eindactiva 171 herstelde een latere opgave van alleen activa
+  170 de omloop 150 en ROCE 12%. Bij gelijktijdige opgaven of alleen een
+  latere bevestiging van de verplichtingen bleven beide maten open.
+
+Ik breidde de bestaande bankproef uit met EUR-openingen en controleerde
+in de bestaande SEC-proef ook de losse bevestiging van activa. Ik paste
+de invoer van de ESEF-bankproeven aan de verwerking per periode en valuta
+aan. De zeven gerichte Python-proeven en de TypeScript-controle slaagden.
+Ik heb geen browser of database gebruikt.

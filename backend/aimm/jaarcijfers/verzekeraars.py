@@ -3,7 +3,7 @@
 import json
 
 from .identificatie import sec_bron
-from .xbrl import eigen_vermogen, esef, jaarreeks, postcontext, sec
+from .xbrl import eigen_vermogen, esef, jaarreeks, sec
 
 
 _IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
@@ -16,25 +16,6 @@ _US_GAAP = {
     "belasting": "us-gaap:IncomeTaxExpenseBenefit",
     "groepswinst": "us-gaap:ProfitLoss",
 }
-
-
-def _lees(rij, opties, posten, maat, balansperioden=()):
-    sleutel, gemeld, uniek = postcontext(opties, {veld: {tag} for veld, tag in posten.items()}, balansperioden)
-    if not sleutel:
-        if gemeld:
-            rij[maat + "_reden"] = "Geen eenduidige periode of valuta voor de " + (
-                "verzekeringsdiensten" if maat == "marge" else "groepswinst")
-        return
-
-    for veld, tag in posten.items():
-        if veld not in uniek:
-            continue
-        bedragen = opties[sleutel].get(tag, ())
-        if len(bedragen) == 1 and None not in bedragen:
-            rij[veld] = str(next(iter(bedragen)))
-            rij["bronposten"][veld] = [tag]
-    start, einde, valuta = sleutel
-    return dict(start=start, datum=einde, valuta=valuta)
 
 
 def normaliseer(kenmerken, bestanden):
@@ -53,17 +34,15 @@ def normaliseer(kenmerken, bestanden):
     else:
         return reeks
 
-    def maak_jaar(jaar, publicatie, opties, balansperioden):
+    def maak_jaar(jaar, publicatie, sleutel, posten):
         rij = dict(jaar=jaar, referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd,
-                   schaal=1, bronposten={})
-        tags = set().union(*opties.values())
-        rij["gemeld"] = [veld for veld, tag in (groep | diensten).items() if tag in tags]
-        balansperiode = _lees(rij, opties, groep, "rendement", balansperioden)
-        dienstperiode = _lees(rij, opties, diensten, "marge")
-        # De balansstanden horen altijd bij de periode en valuta van de groepswinst.
-        rij.update(balansperiode or dienstperiode or {})
-        if balansperiode and dienstperiode and balansperiode != dienstperiode:
-            rij["afwijkende_perioden"] = {"marge": dienstperiode}
+                   schaal=1, bronposten={}, gemeld=[])
+        for veld, tag in (groep | diensten).items():
+            if tag in posten:
+                rij["gemeld"].append(veld)
+                if len(posten[tag]) == 1 and None not in posten[tag]:
+                    rij[veld] = str(next(iter(posten[tag])))
+                    rij["bronposten"][veld] = [tag]
         return rij
 
     try:

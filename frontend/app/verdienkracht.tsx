@@ -16,7 +16,7 @@ type Kaart = {
   resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
 });
 type Stand = {
-  opgaven?: Stand[]; bekend_op?: string;
+  opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
 };
@@ -364,7 +364,7 @@ type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
   const bronnen = rij.bronnen?.[veld];
   if (bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)) {
-    return rij.opgaven?.filter(o => bronnen.includes(o.referentie)).map(o =>
+    return rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
       <small key={o.referentie} className={styles.herkomst}>
         {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
       </small>);
@@ -501,8 +501,8 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
       {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
       {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
       {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
-      {(stand.opgaven ?? [stand]).map(bron => <div key={bron.referentie}>
-        <small className={styles.herkomst}>{bron.referentie} {bron.publicatie ??
+      {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
+        <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
           (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>
         {Object.entries(bron.bronposten).map(([naam, waarde]) =>
           <small key={naam} className={styles.herkomst}>{naam} {Number.isFinite(Number(waarde)) ? bedrag(waarde) : waarde}</small>)}
