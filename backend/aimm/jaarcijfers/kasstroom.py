@@ -158,10 +158,37 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
     return aankopen, onverklaard
 
 
+def _kapitaaluitgave(staat, ankers):
+    """Eén gecombineerde aankoopregel in de gecontroleerde IFRS-kasstroomstaat."""
+    saldo = _IFRS + "CashFlowsFromUsedInInvestingActivities"
+    activa = _IFRS + "PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities"
+    bedrijfsmiddelen = _IFRS + ("PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwill"
+                               "InvestmentPropertyAndOtherNoncurrentAssets")
+    financieel = {_IFRS + "PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+                  _IFRS + "PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"}
+    naam = r"(?:CashOutflowFor|PaymentsFor)?(?:Total)?(?:Cash)?(?:CapitalExpenditures?|Capex)"
+    uitgaven = [t for t, w in staat.get(saldo, {}).items()
+                if w == -1 and re.fullmatch(naam, t.partition(":")[2], re.I)]
+    if len(uitgaven) != 1:
+        return None
+    tag = uitgaven[0]
+    delen = staat.get(tag)
+    if not delen:
+        # Een eigen begrip moet ook door de taxonomie aan aankopen van vaste activa zijn gekoppeld.
+        inhoud = {smal for breed, smal in ankers if breed == tag}
+        if ((saldo, tag) in ankers and bedrijfsmiddelen in inhoud
+                and inhoud.isdisjoint(financieel | _OVERIGE_AANKOPEN)):
+            return tag
+    elif (activa in delen and len(delen) > 1 and delen.keys() - {activa} <= financieel
+          and all(w == 1 for w in delen.values()) and activa not in staat):
+        # Het bredere totaal bevat ook financiële beleggingen. Neem alleen de gerapporteerde aankoop.
+        return activa
+
+
 def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
     rollen = [staat for _, staat in staten.values() if totaal in staat]
     if not rollen and totaal not in posten:
-        return {}, ()
+        return {}, (), {}
     if not rollen and len(alternatief) > 1:
         rollen = [{totaal: alternatief}]
     if not rollen:
@@ -198,7 +225,7 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
 
     if not controleer_bedragen(staat, geordend.keys(), posten, geordend):
         # Ook een specificatie onder een brutopost is al verantwoord.
-        return regels, geordend.keys()
+        return regels, geordend.keys(), staat
 
 
 def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
@@ -306,7 +333,7 @@ def _bevestigt_netto(posten, staten, feiten):
         return False
     if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
         return False
-    delen, _ = _uitsplitsing(posten, staten, feiten, _US_KAS, {}, ()) or ({}, ())
+    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS, {}, ()) or ({}, (), {})
     return delen.get(_NETTO) == 1
 
 
@@ -400,7 +427,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         alternatief = _indeling(posten, activiteit) if ifrs and not voortgezet else {}
         return _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto)
 
-    financieringsposten, _ = controle("FinancingActivities") or ({}, ())
+    financieringsposten, _, _ = controle("FinancingActivities") or ({}, (), {})
     if ifrs:
         materieel = _IFRS + "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
         immaterieel = _IFRS + "PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
@@ -429,7 +456,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
     kandidaten = _investeringsposten(posten, bruto, ankers)
     if kandidaten or _OVERIG_SALDO in posten:
         gemeld.add("investeringen")
-    delen, verantwoord = controle("InvestingActivities", bruto) or (None, ())
+    delen, verantwoord, staat = controle("InvestingActivities", bruto) or (None, (), {})
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     investeringen, onverklaard = None, False
     if delen:
@@ -442,7 +469,10 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
     bevestiging = None
     if onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
         bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
-    if (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
+    if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
+        investeringen = [aankoop]
+        uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
+    elif (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
         ontbreekt["investeringen"] = "De overige investeringskasstromen zijn niet uitgesplitst"
     elif not investeringen or not set(direct).issubset(investeringen):
         ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
