@@ -431,7 +431,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 continue
             relevant[p, valuta] = stand
         if not relevant:
-            return
+            return set(publicaties)
 
         # Toets elke bronpost aan de nog mogelijke laatste opgaven. Houd
         # afgeleide totalen daarbij gescheiden van gerapporteerde posten.
@@ -483,10 +483,14 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         if geldig:
             rij[kant] = {**stand, "opgaven": details}
             rij["bronnen"][kant] = sorted(p.referentie for p in bevestigd)
+            # Een gedeeltelijke opening of afwijkende valuta blokkeert overname.
+            if all(valuta == munt and volledig(s) for (_, valuta), s in relevant.items()):
+                return set(publicaties).difference(p for p, _ in relevant)
         else:
             dossiers = ", ".join(f'{s["referentie"]} ({s["valuta"]})' for s in details)
             rij[kant] = dict(datum=datum, referentie=dossiers, bronposten={}, opgaven=details)
             rij["balansbeperking"] = f"De {kant}stand van {rij['jaar']} is onzeker in {dossiers}."
+        return set()
 
     def jaarbedragen(jaar, versies):
         # Ook een afgekeurde opgave telt mee voor het gemelde begrip.
@@ -588,17 +592,15 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
     def aansluitbewijs(vorige, jaar, datum, valuta):
         # De vergelijkende post hoeft geen teller van de huidige maat te zijn.
         if not vorige or vorige["jaar"] != jaar - 1:
-            return None, set()
+            return None, []
         for slot in (vorige, vorige.get("omloopbasis", {})):
             if slot.get("valuta") != valuta or slot.get("datum") != datum:
                 continue
-            dossiers = set()
-            for veld in (omzet, resultaat):
-                if veld in vorige["perioden"] and periode(vorige["perioden"][veld]) == periode(slot):
-                    dossiers.update(vorige["bronnen"][veld])
-            if dossiers:
-                return slot, dossiers
-        return None, set()
+            per_post = [set(vorige["bronnen"][veld]) for veld in (omzet, resultaat)
+                        if veld in vorige["perioden"] and periode(vorige["perioden"][veld]) == periode(slot)]
+            if per_post:
+                return slot, per_post
+        return None, []
 
     def kies_balans(rij, versies, vorige, tellers):
         jaar, refs = rij["jaar"], rij["referentie"]
@@ -610,10 +612,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         # Alleen bewijs voor de teller of de aansluiting maakt een opgave
         # tot openingsbron. De controle op correcties gebruikt alle dossiers.
         bronnen = rij["bronnen"]
-        slot, aansluiting = aansluitbewijs(vorige, jaar, datum, rij["valuta"])
+        slot, per_post = aansluitbewijs(vorige, jaar, datum, rij["valuta"])
+        aansluiting = set().union(*per_post)
         dossiers = aansluiting.union(*(bronnen.get(k, ()) for k in tellers))
         openingsbronnen = {p for p in passend if p.referentie in dossiers}
-        kies_stand(rij, "begin", openingsbronnen)
+        zonder_opening = kies_stand(rij, "begin", openingsbronnen)
         kies_stand(rij, "eind", passend)
 
         if rij.get("balansbeperking") or "eind" not in bronnen:
@@ -640,19 +643,27 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                        or (bevestigd and all(gelijk(passend[q], passend[p], omzet) for q in bevestigd))
                        for p in laatste(opgaven) if not eerder(p, pub))
 
-        # Een volledige jaaropgave verbindt teller, opening en slot. Alleen
-        # bij een ontbrekende opening kan het aansluitende vorige slot dienen.
+        # Bij een herzien slot zonder eigen opening moeten beide verslagen
+        # de teller en de beschikbare vergelijkingscijfers van het vorige jaar
+        # bevestigen. De eerdere opening moet zelf het geldige vorige slot zijn.
+        samen = set()
+        if zonder_opening and slot and zelfde_stand(rij["begin"], slot["eind"]):
+            samen = set.intersection(*per_post)
+
+        def bevestigt_opening(pub, veld):
+            if "begin" not in bronnen:
+                return pub.referentie in aansluiting
+            if pub.referentie in bronnen["begin"]:
+                return True
+            return (pub in zonder_opening and pub.referentie in samen
+                    and bool(samen.intersection(bronnen["begin"], bronnen[veld])))
+
         bewijs = set()
         for p in passend:
             if p.referentie not in bronnen["eind"]:
                 continue
-            if "begin" in bronnen:
-                if p.referentie not in bronnen["begin"]:
-                    continue
-            elif p.referentie not in aansluiting:
-                continue
             for veld in tellers:
-                if onderbouwt(p, veld):
+                if onderbouwt(p, veld) and bevestigt_opening(p, veld):
                     bewijs.add(veld)
         # Bij een ongewijzigd resultaat kan de eerdere opening ook de
         # herziene omzet dragen als die samen met resultaat en slot is gemeld.
