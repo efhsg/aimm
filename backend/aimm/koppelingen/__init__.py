@@ -24,7 +24,9 @@ def haal_aanvulling(bron: str, identificatie: int | str) -> dict[str, Bronbestan
         return esef.levering(str(identificatie))
     if bron == "GLEIF":
         return esef.identificatie(str(identificatie))
-    elif bron == "SEC":
-        return Sec(os.getenv("SEC_CONTACT", "")).levering(int(identificatie))
-    else:
-        raise ValueError(f"Onbekende bron: {bron}")
+    if bron in ("SEC", "SEC-bijlagen"):
+        sec = Sec(os.getenv("SEC_CONTACT", ""))
+        if bron == "SEC-bijlagen":
+            return sec.bijlagen(int(identificatie))
+        return sec.levering(int(identificatie))
+    raise ValueError(f"Onbekende bron: {bron}")

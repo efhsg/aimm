@@ -61,11 +61,14 @@ def aanvullende_bronnen(kenmerken):
     if kenmerken.lei:
         return {"ESEF": kenmerken.lei}
     if kenmerken.cik:
-        return {"SEC": kenmerken.cik}
+        bronnen = {"SEC": kenmerken.cik}
+        if kenmerken.model == "onderneming":
+            bronnen["SEC-bijlagen"] = kenmerken.cik
+        return bronnen
     return {}
 
 
-PUBLICATIEKEUZE = 19
+PUBLICATIEKEUZE = 20
 
 
 def verouderd(reeks):

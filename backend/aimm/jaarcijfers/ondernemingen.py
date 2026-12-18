@@ -72,19 +72,27 @@ _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 
 
 def _gerapporteerd(posten, feiten, staten):
-    tags = [t for t in _RESULTAAT if t in posten or t in feiten]
-    waarde = _bedrag(posten, tags) if tags[0] in posten else feiten[tags[0]][0]
-    if waarde is None or any(t in feiten and feiten[t][0] != waarde for t in tags):
+    # Companyfacts blijft beschikbaar als de instantie ontbreekt. Combineer
+    # alleen dezelfde periode en valuta en overschrijf geen afwijkende bedragen.
+    bedragen = {t: _bedrag(posten, [t]) for t in posten}
+    for t, (v, _) in feiten.items():
+        bedragen[t] = v if t not in bedragen or bedragen[t] == v else None
+    tags = [t for t in _RESULTAAT if t in bedragen]
+    waarde = bedragen[tags[0]]
+    if waarde is None or any(bedragen[t] != waarde for t in tags):
         return None, {"status": "onbekend", "reden": "Het gerapporteerde bedrijfsresultaat is tegenstrijdig of ongeldig."}
+
+    waarden = {t: v for t, v in bedragen.items() if v is not None}
+    marges = {t: m for t, (_, m) in feiten.items() if m is not None}
     for _, staat in staten.values():
-        for tag in tags:
-            if tag not in staat:
+        for totaal, delen in staat.items():
+            if totaal not in tags and delen.keys().isdisjoint(tags):
                 continue
-            waarden = {t: v for t, (v, _) in feiten.items() if v is not None}
-            waarden[tag] = waarde
-            marges = {t: m for t, (_, m) in feiten.items() if m is not None}
-            if not sluit_aan(staat, tag, feiten, waarden, marges):
-                return None, {"status": "onbekend", "reden": "Het bedrijfsresultaat wijkt af van de rekenstaat."}
+            if totaal not in bedragen:
+                continue
+            if totaal not in waarden or not sluit_aan(staat, totaal, bedragen, waarden, marges):
+                return None, {"status": "onbekend", "reden": (
+                    f"Het bedrijfsresultaat wijkt af van de rekenstaat voor {totaal}.")}
     return waarde, {"status": "gerapporteerd", "posten": {t: str(waarde) for t in tags}}
 
 
@@ -115,12 +123,14 @@ def _indeling(presentatie, sommen):
         return False
     if [t for t in regels if t in _ROUTE] != [_BRUTO, _LASTEN, _OVERIG, _VOOR]:
         return False
+    if not sommen.get(_BRUTO, {}).keys() <= set(regels[:regels.index(_BRUTO)]):
+        return False
     for begin, totaal in ((_BRUTO, _LASTEN), (_LASTEN, _OVERIG)):
         groep = sommen.get(totaal, {})
         if totaal == _LASTEN and any("interest" in t.lower() for t in groep):
             return False
         tussen = regels[regels.index(begin) + 1:regels.index(totaal)]
-        if any(t not in groep and not t.endswith("Abstract") for t in tussen):
+        if {t for t in tussen if not t.endswith("Abstract")} != groep.keys():
             return False
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
@@ -146,16 +156,22 @@ def _afgeleid(posten, feiten, staten):
     if len(kandidaten) != 1:
         return None, {**onbekend, "reden": "Geen eenduidige rekenstaat voor winst vóór belasting."}
     rol, presentatie, staat = kandidaten[0]
+    if not presentatie:
+        return None, {**onbekend, "reden": "Een bruikbare XBRL-presentatie bij de rekenstaat ontbreekt."}
     if (not re.search(r"(consolidated|statements?of).*(income|operations|earnings|profit)", rol, re.I)
             or re.search(r"segment|unconsolidated|parentonly|detail", rol, re.I)
             or not _indeling(presentatie, staat)):
         return None, {**onbekend, "reden": "Presentatie en rekenstaat bevestigen de operationele indeling niet eenduidig."}
     waarden = {t: v for t, (v, _) in feiten.items() if v is not None}
     marges = {t: m for t, (_, m) in feiten.items() if m is not None}
-    for t in _ROUTE:
+    # Bij afleiding moet elk onderdeel beschikbaar zijn. Een onvolledige
+    # som kan een gerapporteerd feit ongemoeid laten, maar bewijst geen afleiding.
+    totalen = (_BRUTO, _LASTEN, _OVERIG)
+    vereist = set(_ROUTE).union(*(staat.get(t, {}) for t in totalen))
+    for t in sorted(vereist):
         if t not in waarden or (t in posten and posten[t] != {waarden[t]}):
             return None, {**onbekend, "reden": f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {t}."}
-    for t in (_LASTEN, _OVERIG):
+    for t in totalen:
         if t in staat and not sluit_aan(staat, t, feiten, waarden, marges):
             return None, {**onbekend, "reden": f"De uitsplitsing van {t} sluit niet aan."}
     if not sluit_aan(staat, _VOOR, feiten, waarden, marges):

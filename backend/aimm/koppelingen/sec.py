@@ -25,7 +25,10 @@ class Sec:
         antwoord = self.cijfers(cik)
         if antwoord.inhoud is None:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
-        bestanden = {"SEC": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
+        return {"SEC": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
+
+    def bijlagen(self, cik):
+        bestanden = {}
         register = self.verslagen(cik)
         if not register.inhoud:
             return bestanden

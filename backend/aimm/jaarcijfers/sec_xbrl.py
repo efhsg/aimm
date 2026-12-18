@@ -91,13 +91,14 @@ def _relaties(xml, soort):
 
 
 def indiening(bestanden, nummer, cik):
-    try:
-        feiten = _feiten(bestanden[nummer + "_htm.xml"].inhoud, cik)
-    except (ET.ParseError, KeyError, ValueError, DecimalException):
-        return {}, {}
-    try:
-        presentatie = _relaties(bestanden[nummer + "_pre.xml"].inhoud, "presentation")
-        sommen = _relaties(bestanden[nummer + "_cal.xml"].inhoud, "calculation")
-        return feiten, {rol: (presentatie[rol], sommen[rol]) for rol in presentatie.keys() & sommen.keys()}
-    except (ET.ParseError, KeyError, ValueError, DecimalException):
-        return feiten, {}
+    def lees(achtervoegsel, verwerk, argument):
+        try:
+            return verwerk(bestanden[nummer + achtervoegsel].inhoud, argument)
+        except (ET.ParseError, LookupError, ValueError, DecimalException):
+            return {}
+
+    feiten = lees("_htm.xml", _feiten, cik)
+    presentatie = lees("_pre.xml", _relaties, "presentation")
+    sommen = lees("_cal.xml", _relaties, "calculation")
+    # Alleen afleiden vereist presentatie. Elke rekenstaat kan een feit tegenspreken.
+    return feiten, {rol: (presentatie.get(rol, {}), staat) for rol, staat in sommen.items()}
