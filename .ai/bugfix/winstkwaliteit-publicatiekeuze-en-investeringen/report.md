@@ -66,3 +66,32 @@ Controleer **Van winst naar kas** en **Bekijk bedragen** tegen de vijf ESEF-vers
   bruto-investeringen, afhankelijke tussenstanden en vrije kasstroom open met
   als reden dat de volledige uitgaven bij onzekere publicatievolgorde niet
   vaststaan. Het jaar telt in geen van beide vergelijkingen mee.
+
+## Reparatie
+
+De keuze voor één kasopgave verwierp ook gelijke bedragen. Normalisatie gebruikt
+nu dezelfde selectie van mogelijke laatste publicaties als de andere jaarbedragen.
+Zij controleert de uitsplitsingen per verslag en vergelijkt de bronposten en de
+onderbouwde aftrek afzonderlijk. Gelijke posten behouden de verwijzingen zonder
+een publicatiedatum in te vullen. De verhoogde normalisatieversie zorgt dat eerder
+bewaarde cijfers opnieuw uit de lokale bronnen worden opgebouwd.
+
+Het verslag over 2021 gebruikt naast elkaar geplaatste cellen in plaats van
+HTML-tabelrijen. De lezer herkent die cellen binnen hetzelfde bovenliggende
+element op dezelfde hoogte en in oplopende kolomvolgorde. Voor 2021–2023 koppelt
+de aankoopomschrijving bij het XBRL-feit via ‘cash capital expenditure’ aan
+‘Total cash CapEx’. De uitgaven en het totaal moeten voor dezelfde jaarkolommen
+overeenkomen. Het XBRL-feit levert het bedrag.
+
+Met de vijf opgehaalde ESEF-pakketten van Ahold Delhaize kwamen alle 36 bedragen
+voor 2020–2025 overeen met de tabel. De analyse gaf in miljoenen euro 9.244 vrije
+kas op 10.694 winst voor vijf jaar en 11.195 op 12.091 voor de zes beschikbare
+jaren. Na bewaren en teruglezen via een nieuwe PostgreSQL-verbinding waren de
+kasopgaven inclusief bronnen gelijk. Deze proef liep via de backend.
+
+Alle 13 tests in `backend/tests/test_verdienkracht.py` slaagden. In de uitgebreide
+softwareproef resteerde bij bevestiging 2.220. Met één van twee mogelijke laatste
+opgaven die de uitsplitsing bevestigt, bleven beide verwijzingen, de bronbedragen
+en het verschil van 4.725 zichtbaar. De aftrek en de vrije kas bleven open en
+beide vergelijkingen sloten 2025 uit. Bij alleen een winstconflict bleef de vrije
+kas beschikbaar.

@@ -491,7 +491,7 @@ def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
     assert "vrij" not in onzeker["bedragen"] and "investeringen" in onzeker["ontbreekt"]
 
 
-def _esef_kas(posten, relaties=(), winst=None, verslag=None):
+def _esef_kas(posten, relaties=(), winst=None, verslag=None, tweede_staat=None):
     """Eén kasopgave en eventueel een vergelijkend winstcijfer in een later verslag."""
     from io import BytesIO
     from zipfile import ZipFile
@@ -518,8 +518,12 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None):
                                                          period="2025-01-01T00:00:00/2026-01-01T00:00:00"))
                   for tag, v in bedragen.items()}
         bestanden[pad] = bron(dict(documentInfo=dict(namespaces=namen), facts=feiten))
+    if tweede_staat is not None:
+        register[-1]["attributes"].update(published=None, date_added="2027-03-01")
     bestanden["ESEF-register"] = bron(dict(data=register))
-    if relaties:
+    for ref, relaties in (("kas", relaties), ("winst", tweede_staat)):
+        if not relaties:
+            continue
         pakket = BytesIO()
         with ZipFile(pakket, "w") as z:
             if verslag:
@@ -533,7 +537,7 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None):
             regels.extend(f'<calculationArc x:from="{a}" x:to="{b}" weight="{w}"/>' for a, b, w in relaties)
             z.writestr("cal.xml", '<calculationLink xmlns="http://www.xbrl.org/2003/linkbase" '
                        'xmlns:x="http://www.w3.org/1999/xlink" x:role="CashFlows">' + "".join(regels) + '</calculationLink>')
-        bestanden["kas"] = Bronbestand(nu, pakket.getvalue())
+        bestanden[ref] = Bronbestand(nu, pakket.getvalue())
     return analyseer(normaliseer(bestanden))
 
 
@@ -570,6 +574,19 @@ def test_bruto_investeringen_onder_een_kassaldo():
         # passend bedrag bewijst niet waar de softwarebetaling is verwerkt.
         kas = controleer_open(posten)
         assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
+    # Beide publicaties melden dezelfde betalingen, maar slechts één verklaart het saldo.
+    samen = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties[:2])
+    rij = samen["jaren"][0]["kas"]
+    assert rij["publicatie"] is None and rij["referentie"] == "kas, winst"
+    assert rij["bronnen"] == kas["bronnen"] and rij["bedragen"] == kas["bedragen"]
+    for periode in samen["winstkwaliteit"]["perioden"].values():
+        assert not periode["jaren"] and "publicatievolgorde" in periode["uitgesloten"]["2025"]
+    gelijk = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties)
+    assert gelijk["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    herzien = _esef_kas(posten, relaties, winst={**posten, "ifrs-full:ProfitLoss": 2265}, tweede_staat=relaties)
+    rij = herzien["jaren"][0]["kas"]
+    assert "groepswinst" in rij["ontbreekt"] and "verschil" not in rij["bedragen"]
+    assert rij["bedragen"]["vrij"] == "2220"
     # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
     # evenmin bij een anders benoemde of geheel onbekende post.
     los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
@@ -600,6 +617,11 @@ def test_bruto_investeringen_onder_een_kassaldo():
     kas = _esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
     assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
     controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
+    gekoppeld = verslag.replace("Gross cash CapEx (Purchase of non-current assets)",
+        "Purchase of non-current assets (cash capital expenditure)</td><td>(2,564)</td></tr>"
+        "<tr><td>Total cash CapEx (cash capital expenditure)")
+    assert _esef_kas(opgave, relaties[:2], verslag=gekoppeld)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    controleer_open(opgave, gekoppeld.replace("cash capital expenditure", "net capital expenditure", 1))
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

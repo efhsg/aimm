@@ -1,8 +1,9 @@
 """Eén geconsolideerde kasopgave per boekjaar, inclusief de bron van elke aftrek."""
 
 import re
+from decimal import Decimal
 
-from .publicaties import laatste
+from .publicaties import actuele_opgaven
 from .xbrl import controleer_bedragen, tabelregels
 
 _IFRS = "ifrs-full:"
@@ -72,11 +73,18 @@ _OVERIG_SALDO = _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActiviti
 def bruto_kasuitgaven(pakket, ids):
     """Het verslag kan de aankoopregel zelf expliciet als bruto kasinvestering definiëren."""
     bruto = r"gross (?:cash )?(?:capex|capital expenditures?)"
-    definities, regels = {}, {}
+    definities, regels, aankopen, totalen = {}, {}, {}, {}
     for titel, cellen, feiten in tabelregels(pakket, ids):
         definitie = re.fullmatch(bruto + r"\s*\(([^()]+)\)", titel, re.I)
         if definitie:
             definities.setdefault(definitie[1].casefold(), []).append((titel, cellen))
+        omschrijving = re.fullmatch(r"(.+?) \((cash capital expenditures?)\)", titel.casefold())
+        if omschrijving:
+            naam, begrip = omschrijving.groups()
+            if naam == "total cash capex":
+                totalen.setdefault(begrip, []).append((titel, cellen))
+            elif naam.startswith("purchase of "):
+                aankopen.setdefault(naam, []).append((begrip, cellen))
         bedragen = tuple(waarde for _, waarde in feiten)
         for sleutel, _ in feiten:
             if sleutel:
@@ -87,7 +95,13 @@ def bruto_kasuitgaven(pakket, ids):
         if len(rijen) != 1:
             continue
         (naam, bedragen), = rijen
-        bewijs = definities.get(naam, [])
+        bewijs = list(definities.get(naam, []))
+        # Een tweede tabel kan de aankoopregel en het totaal met dezelfde
+        # omschrijving verbinden. Controleer ook de uitgaande kasbedragen.
+        if len(aankopen.get(naam, [])) == 1:
+            (begrip, uitgaven), = aankopen[naam]
+            if uitgaven[:len(bedragen)] == tuple(f"({v})" for v in bedragen):
+                bewijs.extend(totalen.get(begrip, []))
         # Vergelijk ook de afgedrukte jaarbedragen in dezelfde volgorde.
         # Voor de berekening blijft uitsluitend het XBRL-feit leidend.
         if len(bewijs) == 1:
@@ -174,11 +188,44 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
 def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     # Meng geen herzien resultaat met betalingen uit een oudere publicatie.
     kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN] or list(opties)
-    recent = laatste({pub for pub, sleutel in kasopties})
-    kandidaten = [k for k in kasopties if k[0] in recent]
-    if len(kandidaten) != 1:
-        return {"reden": "Geen eenduidige publicatie, periode of valuta voor de kasstromen."}
-    pub, sleutel = kandidaten[0]
+    kandidaten = actuele_opgaven(kasopties)
+    if len({(sleutel, bool(pub.verslagperiode)) for pub, sleutel in kandidaten}) != 1:
+        return {"reden": "Geen eenduidige periode, valuta of grondslag voor de kasstromen."}
+    rijen = [_kas(pub, sleutel, opties, kandidaten, ankers_per_publicatie, bruto_per_publicatie)
+             for pub, sleutel in kandidaten]
+    rij = rijen[0]
+    if len(rijen) == 1:
+        return rij
+    if any(r["basis"] != rij["basis"] for r in rijen):
+        return {"reden": "De kasopgaven betreffen verschillende activiteiten."}
+
+    rij.update(_herkomst(kandidaten))
+    # Vergelijk de bronposten en de onderbouwde aftrek afzonderlijk.
+    for veld in sorted(set().union(*(r["bronnen"] for r in rijen))):
+        bronnen = [{t: Decimal(v) for t, v in r["bronnen"].get(veld, {}).items()} for r in rijen]
+        gelijk = all(b == bronnen[0] for b in bronnen)
+        if not gelijk:
+            rij["bronnen"][veld] = {t: str(v) for t, v in bronnen[0].items()
+                                    if all(b.get(t) == v for b in bronnen)}
+        waarden = {Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None for r in rijen}
+        if not gelijk or len(waarden) > 1:
+            rij["bedragen"].pop(veld, None)
+            onderwerp = "De volledige investeringsuitgaven" if veld == "investeringen" else "De bedragen"
+            rij["ontbreekt"][veld] = f"{onderwerp} staan bij onzekere publicatievolgorde niet vast"
+            rij["uitleg"].pop(veld, None)
+        elif any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
+            rij["uitleg"].pop(veld, None)
+    rij["afwijking"] = next((r["afwijking"] for r in rijen if r["afwijking"]), None)
+    return rij
+
+
+def _herkomst(kandidaten):
+    pubs = sorted({p for p, _ in kandidaten}, key=lambda p: p.referentie)
+    return dict(referentie=", ".join(p.referentie for p in pubs),
+                publicatie=pubs[0].gepubliceerd if len(pubs) == 1 else None)
+
+
+def _kas(pub, sleutel, opties, kasbronnen, ankers_per_publicatie, bruto_per_publicatie):
     start, datum, valuta = sleutel
     posten, staten, feiten = opties[pub, sleutel]
     ankers = (ankers_per_publicatie or {}).get(pub, ())
@@ -214,17 +261,15 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     neem("operationeel", kas)
     afwijking = winstbron = None
     opgaven = {k: f for k, (f, _, _) in opties.items() if winst in f}
-    recent = laatste({p for p, _ in opgaven})
-    actueel = [k for k in opgaven if k[0] in recent]
-    if len(actueel) > 1:
-        ontbreekt["groepswinst"] = "Geen eenduidige winstpublicatie, periode of valuta"
+    actueel = actuele_opgaven(opgaven)
+    if len({(s, frozenset(opgaven[p, s][winst])) for p, s in actueel}) > 1:
+        ontbreekt["groepswinst"] = "Geen eenduidige groepswinst, periode of valuta"
     elif actueel:
-        bron, periode = actueel[0]
-        opgave = opgaven[bron, periode]
+        _, periode = actueel[0]
+        opgave = opgaven[actueel[0]]
         neem("groepswinst", winst, opgave=opgave)
-        if bron != pub or periode != sleutel:
-            winstbron = dict(referentie=bron.referentie, publicatie=bron.gepubliceerd,
-                             start=periode[0], datum=periode[1], valuta=periode[2])
+        if set(actueel) != set(kasbronnen):
+            winstbron = dict(**_herkomst(actueel), start=periode[0], datum=periode[1], valuta=periode[2])
             if periode != sleutel:
                 afwijking = "Winst en kasstroom hebben een andere periode of valuta"
             elif winst not in posten:

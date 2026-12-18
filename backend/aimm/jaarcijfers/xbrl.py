@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 from zlib import error as Compressiefout
 
-from .publicaties import eerder, laatste
+from .publicaties import actuele_opgaven, eerder, laatste
 
 
 class Publicatie(NamedTuple):
@@ -138,6 +138,37 @@ def _regels(pakket, ids):
 
     rij = "{http://www.w3.org/1999/xhtml}tr"
     getal = "{http://www.xbrl.org/2013/inlineXBRL}nonFraction"
+    blok = "{http://www.w3.org/1999/xhtml}div"
+
+    def positie(element):
+        if element.tag != blok or "overflow" not in element.get("style", ""):
+            return None
+        stijl = dict(re.findall(r"([a-z-]+):\s*([^;]+)", element.get("style")))
+        if stijl.get("position") == "absolute" and stijl.get("overflow") == "hidden":
+            if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", stijl.get(k, "")) for k in ("top", "left")):
+                return stijl["top"], Decimal(stijl["left"][:-2])
+
+    def lees(cellen):
+        feiten = []
+        for cel in cellen:
+            for feit in cel.iter(getal):
+                waarde = tekst(feit)
+                feiten.append((koppeling(feit, waarde), waarde))
+        return tekst(cellen[0]), tuple(map(tekst, cellen[1:])), feiten
+
+    def vaste_regels(element):
+        # Sommige verslagen plaatsen cellen naast elkaar op een vaste hoogte.
+        # Blijf binnen dezelfde tabel en vereis een oplopende kolomvolgorde.
+        regels = defaultdict(list)
+        for cel in element:
+            if plek := positie(cel):
+                boven, links = plek
+                regels[boven].append((links, cel))
+        for regel in regels.values():
+            kolommen = [x for x, _ in regel]
+            if len(regel) > 1 and kolommen[0] == 0 and kolommen == sorted(set(kolommen)):
+                yield lees([cel for _, cel in regel])
+
     with ZipFile(BytesIO(pakket.inhoud)) as archief:
         documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
         if len(documenten) != 1 or documenten[0].file_size > 256 * 1024 * 1024:
@@ -145,15 +176,18 @@ def _regels(pakket, ids):
         with archief.open(documenten[0]) as document:
             diepte = 0
             for actie, element in ElementTree.iterparse(document, events=("start", "end")):
-                if element.tag == rij:
-                    diepte += 1 if actie == "start" else -1
-                    if not diepte and len(element) and element.find(".//" + rij) is None:
-                        feiten = []
-                        for feit in element.iter(getal):
-                            waarde = tekst(feit)
-                            feiten.append((koppeling(feit, waarde), waarde))
-                        yield tekst(element[0]), tuple(map(tekst, element[1:])), feiten
-                if actie == "end" and not diepte:
+                cel = positie(element)
+                if actie == "start":
+                    if element.tag == rij or cel:
+                        diepte += 1
+                    continue
+                if element.tag == rij or cel:
+                    diepte -= 1
+                if element.tag == rij and len(element) and element.find(".//" + rij) is None:
+                    yield lees(element)
+                elif element.tag == blok and len(element) > 1:
+                    yield from vaste_regels(element)
+                if not diepte and not cel:
                     element.clear()
 
 
@@ -388,11 +422,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         if not per_veld:
             return dict(jaar=jaar, bronposten={}, reden="Geen passende jaarbedragen.")
 
-        # Alle contexten van een mogelijke laatste publicatie tellen mee.
-        actueel = {}
-        for veld, sleutels in per_veld.items():
-            recent = laatste({pub for pub, _ in sleutels})
-            actueel[veld] = [k for k in sleutels if k[0] in recent]
+        actueel = {veld: actuele_opgaven(sleutels) for veld, sleutels in per_veld.items()}
         groep = {p for k, pubs in actueel.items() if k not in maatvelden or omzet in maatvelden for p, _ in pubs}
         recent = laatste(groep or {p for p, _ in versies})
         refs = [p.referentie for p in recent]
