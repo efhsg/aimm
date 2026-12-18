@@ -50,13 +50,13 @@ De bronbedragen en de kasstroom na leases (2.182 en 2.481) sluiten aan op S&P.
 In 2025 resteert 6.989 − 2.564 − 1.944 − 261 = **2.220**. Ahold rapporteert
 [2.600](https://media.aholddelhaize.com/media/um1hqw4v/annual-report-2025.pdf#page=56)
 en telt onder meer verkoopopbrengsten en ontvangen rente mee. Die extra ontvangsten
-verklaren 378 van het verschil. Het [restverschil van 2 miljoen](../../../docs/onderzoek/normalisatie-aandelenanalyse.md#van-kas-naar-waardering-bij-hetzelfde-bedrijf)
+verklaren 378 van het verschil. Het [restverschil van 2 miljoen](../../../../docs/onderzoek/normalisatie-aandelenanalyse.md#van-kas-naar-waardering-bij-hetzelfde-bedrijf)
 past bij afronding.
 
 ## Afbakening
 
-Volg de [historische kasstroomberekening](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
-en de [bestaande architectuur](../../../CLAUDE.md#architectuur). Gebruik de XBRL-publicaties
+Volg de [historische kasstroomberekening](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
+en de [bestaande architectuur](../../../../CLAUDE.md#architectuur). Gebruik de XBRL-publicaties
 van de bestaande verversing. Normalisatie bepaalt de grondslag en welke betalingen
 al verwerkt zijn. Analyse rekent met de opgeslagen jaarcijfers. De tabel gebruikt
 de opgeslagen uitkomst. Ontbrekende kasgegevens laten de bestaande grafieken intact.
