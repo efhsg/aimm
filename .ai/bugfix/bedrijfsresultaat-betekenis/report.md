@@ -223,3 +223,24 @@ Met de lokaal bewaarde bedragen en nagebootste relaties controleerde ik de
 drie GPC-bedragen en bijbehorende marges uit de tabel opnieuw. Bij Shell 2025
 bleef het resultaat open met uitleg over rente bij een numerieke ESEF-rol.
 Deze proef gebruikte geen volledige originele linkbases of browser.
+
+### Rolnummer naast de titel van de groepsrekening
+
+Met dezelfde IFRS-presentatie en sluitende rekenstaat gaf
+`ConsolidatedStatementOfProfitOrLoss` een gerapporteerd resultaat van 12.
+Bij `210000-ConsolidatedStatementOfProfitOrLoss` bleef het resultaat open.
+De titelcontrole behandelde het rolnummer als deel van de titel.
+
+In `_groepsstaat` scheid ik voor de titelcontrole een nummer aan het begin
+of einde van de naam. De volledige resterende titel moet de staat benoemen.
+De onderbouwing bewaart de oorspronkelijke rol. Ik verhoogde de versie van
+de publicatiekeuze naar 28 en controleerde dat versie 27 als verouderd geldt.
+
+Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
+uitvoering met Python 3.15. De uitgebreide proef bevestigde 150 − 138 = 12
+met en zonder nummer en behield de status gerapporteerd bij alleen presentatie.
+In een aanvullende lokale proef met nagebootste IFRS-relaties bleef 12 ook
+beschikbaar bij alleen rekenrelaties en bij een nummer achter de titel.
+Genummerde samenvattingen, pro-formastaten en segmenttoelichtingen leverden
+geen groepsresultaat op. Ik heb de browser en originele indieningen in deze
+stap niet opnieuw gecontroleerd.

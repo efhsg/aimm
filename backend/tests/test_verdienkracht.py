@@ -344,16 +344,20 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
 def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
 
-    tags = ["ifrs-full:Revenue", "ifrs-full:ProfitLossFromOperatingActivities", "ifrs-full:ProfitLoss"]
-    feiten = {t: (v, 0) for t, v in zip(tags, (150, 12, 9))}
-    presentatie = {"Abstract": [(t, i, None) for i, t in enumerate(tags)]}
+    omzet, lasten = "ifrs-full:Revenue", "ifrs-full:OperatingExpense"
+    resultaat = "ifrs-full:ProfitLossFromOperatingActivities"
+    feiten = {omzet: (150, 0), lasten: (138, 0), resultaat: (12, 0), "ifrs-full:ProfitLoss": (9, 0)}
+    presentatie = {"Abstract": [(t, i, None) for i, t in enumerate(feiten)]}
+    berekening = {resultaat: {omzet: 1, lasten: -1}}
     staten = {}
-    for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "IncomeStatementSummary"):
-        staten[rol] = presentatie, {}
+    for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "210000-IncomeStatementSummary"):
+        staten[rol] = presentatie, berekening
         assert _bedrijfsresultaat({}, feiten, staten)[0] is None
-    staten["ConsolidatedStatementOfProfitOrLoss"] = presentatie, {}
-    bedrag, keuze = _bedrijfsresultaat({}, feiten, staten)
-    assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+    titel = "ConsolidatedStatementOfProfitOrLoss"
+    for rol in (titel, "210000-" + titel):
+        for rekenstaat in ({}, berekening):
+            bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {rol: (presentatie, rekenstaat)})
+            assert bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == rol
 
 
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():

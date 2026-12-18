@@ -79,9 +79,10 @@ def _groepsstaat(rol, presentatie, berekening):
     if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", rol):
         return False
     naam = rol.rstrip("/").rsplit("/", 1)[-1]
-    # De volledige naam moet de staat benoemen. Ook samenvattingen en
-    # pro-formatoelichtingen kunnen de naam van een echte staat bevatten.
+    # Een rolnummer kan voor of achter de titel staan. Toets de volledige
+    # resterende titel zodat een samenvatting geen groepsstaat wordt.
     if not re.fullmatch(r"(?:role)?[0-9]+", naam):
+        naam = re.sub(r"^(?:role)?[0-9]+|[0-9]+$", "", naam)
         resultaat = r"(?:income|operations|earnings|profit|profitloss|profitorloss|comprehensiveincome)"
         staat = rf"(?:statements?of(?:consolidated)?{resultaat}|{resultaat}statements?)"
         titel = rf"(?:consolidated{resultaat}|(?:consolidated)?{staat})"
