@@ -103,18 +103,41 @@ def _uitsplitsing(staat):
     # Volg alleen de drie takken van de resultatenrekening. Een kring of
     # dubbel getelde post laat geen eenduidige toerekening toe.
     groepen = {}
-    bezocht = set(_ROUTE)
+    volgorde = dict.fromkeys((_VOOR, _BRUTO, _LASTEN, _OVERIG))
     for totaal in (_BRUTO, _LASTEN, _OVERIG):
         groep = groepen[totaal] = set()
         resterend = list(staat.get(totaal, ()))
         while resterend:
             tag = resterend.pop()
-            if tag in bezocht:
+            if tag in volgorde:
                 return None
-            bezocht.add(tag)
+            volgorde[tag] = None
             groep.add(tag)
             resterend.extend(staat.get(tag, ()))
-    return groepen
+    return groepen, volgorde
+
+
+def _controleer_bedragen(staat, volgorde, posten, feiten):
+    # Elke post komt maar één keer voor. Van onder naar boven blijft per
+    # subtotaal precies het interval over dat alle onderliggende posten toelaten.
+    intervallen = {}
+    for tag in reversed(volgorde):
+        waarde, marge = feiten.get(tag, (None, None))
+        if waarde is None or marge is None or (tag in posten and posten[tag] != {waarde}):
+            return f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {tag}."
+        laag, hoog = waarde - marge, waarde + marge
+        if tag in staat:
+            minimum = maximum = 0
+            for deel, gewicht in staat[tag].items():
+                links, rechts = intervallen[deel]
+                if gewicht < 0:
+                    links, rechts = rechts, links
+                minimum += gewicht * links
+                maximum += gewicht * rechts
+            laag, hoog = max(laag, minimum), min(hoog, maximum)
+            if laag > hoog:
+                return f"{tag} en de onderliggende posten sluiten niet tegelijk aan binnen de bronprecisie."
+        intervallen[tag] = laag, hoog
 
 
 def _indeling(presentatie, groepen):
@@ -177,25 +200,18 @@ def _afgeleid(posten, feiten, staten):
     if (not re.search(r"(consolidated|statements?of).*(income|operations|earnings|profit)", rol, re.I)
             or re.search(r"segment|unconsolidated|parentonly|detail", rol, re.I)):
         return None, {**onbekend, "reden": "Geen herkenbare geconsolideerde resultatenrekening."}
-    groepen = _uitsplitsing(staat)
-    if groepen is None:
+    uitsplitsing = _uitsplitsing(staat)
+    if uitsplitsing is None:
         return None, {**onbekend, "reden": "De rekenstaat verdeelt de posten niet eenduidig over de resultatenrekening."}
+    groepen, volgorde = uitsplitsing
     for tag in sorted(groepen[_LASTEN] | groepen[_BRUTO]):
         if re.search(r"interest|nonoperating", tag, re.I):
             return None, {**onbekend, "reden": f"De operationele indeling is onzeker door de post {tag}."}
-    waarden = {t: v for t, (v, _) in feiten.items() if v is not None}
-    marges = {t: m for t, (_, m) in feiten.items() if m is not None}
-    # Bij afleiding moet elk onderdeel beschikbaar zijn. Een onvolledige
-    # som kan een gerapporteerd feit ongemoeid laten, maar bewijst geen afleiding.
-    vereist = sorted(set(_ROUTE).union(*groepen.values()))
-    for t in vereist:
-        if t not in waarden or (t in posten and posten[t] != {waarden[t]}):
-            return None, {**onbekend, "reden": f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {t}."}
-    for t in vereist:
-        if t in staat and not sluit_aan(staat, t, feiten, waarden, marges):
-            return None, {**onbekend, "reden": f"De uitsplitsing van {t} sluit niet aan binnen de bronprecisie."}
+    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+        return None, {**onbekend, "reden": reden}
     if not _indeling(presentatie, groepen):
         return None, {**onbekend, "reden": "De presentatie bevestigt de volledige uitsplitsing van de rekenstaat niet."}
+    waarden = {t: feiten[t][0] for t in _ROUTE}
     return waarden[_BRUTO] - waarden[_LASTEN], {
         "status": "afgeleid", "rol": rol, "posten": {t: str(waarden[t]) for t in _ROUTE},
         "controle": str(waarden[_VOOR] - waarden[_OVERIG] * staat[_VOOR][_OVERIG]),

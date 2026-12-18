@@ -301,3 +301,23 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     # Het verslagjaar van de indiening beperkt de stand niet tot de volgende opening.
     feiten["Assets"][-1].update(fy=2026, filed="2027-03-01")
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+
+
+def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
+    from aimm.jaarcijfers.ondernemingen import _afgeleid, _ROUTE
+
+    bruto, lasten, voor, overig = _ROUTE
+    regels = [bruto, "a", "b", "A", "c", "d", "B", lasten, overig, voor]
+    presentatie = {"Abstract": {tag: i for i, tag in enumerate(regels)}}
+    staat = {voor: {bruto: 1, lasten: -1, overig: 1}, lasten: {"A": 1, "B": 1},
+             "A": {"a": 1, "b": 1}, "B": {"c": 1, "d": 1}}
+
+    def resultaat(a, c, winst):
+        bedragen = [100, a, 20, 51, c, 5, 10, 60, -10, winst]
+        feiten = {t: (Decimal(v), Decimal("0.5")) for t, v in zip(regels, bedragen)}
+        return _afgeleid({}, feiten, {"ConsolidatedStatementsOfIncome": (presentatie, staat)})[0]
+
+    # Afzonderlijk passen alle sommen, maar de details vereisen minstens 61 bij maximaal 60,5 lasten.
+    assert resultaat(32, 6, 30) is None
+    assert resultaat(31, 5, 30) == 40
+    assert resultaat(31, 5, 32) is None
