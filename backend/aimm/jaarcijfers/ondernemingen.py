@@ -140,22 +140,28 @@ def _groepsrelaties(rol, pre, cal, tags):
     if titel and not koppen and len(wortels) == 1:
         koppen = wortels
     regels = _bereik(kinderen, koppen) - toelichting
+    alleen_toelichting = toelichtingsposten - regels
     pre = {kop: [r for r in pre[kop] if r[0] in regels] for kop in kinderen.keys() & regels}
 
     # Rekenrelaties leveren ook zelfstandig bewijs. Volg de winsttotalen,
     # of een afzonderlijke uitsplitsing van een gepresenteerd groepstotaal.
     totalen = cal.keys() - {t for delen in cal.values() for t in delen}
+    # Een winsttotaal uit alleen de toelichting geeft geen toegang tot
+    # de groepsrekening, ook niet via een hoger totaal.
+    cal = {t: delen for t, delen in cal.items()
+           if not _TOELICHTING.search(t) and not (t in _WINST and t in alleen_toelichting)}
+    totalen &= cal.keys()
     begin = totalen & regels
     if titel or koppen:
         begin |= totalen & _WINST
         # Een los rekentotaal kan alleen steunen op groepsposten. Standaardposten
         # volstaan ook zonder presentatie, tenzij ze alleen in de toelichting staan.
         basis = {*_OMZET, _BRUTO, "ifrs-full:GrossProfit"}
-        standaard = basis | {_LASTEN, "ifrs-full:OperatingExpense"}
-        groepsposten = regels | (standaard - toelichtingsposten)
         for totaal in totalen.intersection(tags):
             delen = cal[totaal]
-            if (delen.keys() <= groepsposten and -1 in delen.values()
+            if (delen.keys().isdisjoint(alleen_toelichting)
+                    and all(t in regels or t.startswith(("us-gaap:", "ifrs-full:")) for t in delen)
+                    and -1 in delen.values()
                     and any(delen.get(t) == 1 for t in basis)):
                 begin.add(totaal)
     else:
@@ -163,7 +169,6 @@ def _groepsrelaties(rol, pre, cal, tags):
         if (voor in cal.get("ifrs-full:ProfitLoss", {})
                 and any(t in cal.get(voor, {}) for t in ("ifrs-full:OperatingExpense", *_RESULTAAT))):
             begin |= totalen & {"ifrs-full:ProfitLoss"}
-    cal = {t: delen for t, delen in cal.items() if not _TOELICHTING.search(t)}
     sommen = _bereik(cal, begin)
     cal = {t: cal[t] for t in cal.keys() & sommen}
     return pre, cal, regels | sommen, segment

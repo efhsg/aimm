@@ -354,3 +354,30 @@ Bij een eerdere groepsopgave van 150 − 138 bleven 12, 8% marge en 12% ROCE
 behouden na de segmentopgave. Alle acht functies in `tests/test_verdienkracht.py`
 slaagden bij directe uitvoering met Python 3.15. De originele indieningen en
 de browser heb ik deze stap niet opnieuw gecontroleerd.
+
+### Herkomst van winsttotalen en uitgesplitste lasten
+
+Ik reproduceerde twee fouten in `_groepsrelaties`. Bij beide IFRS-rollen
+bevestigde 30 − 5 = 25 onterecht een groepsresultaat van 30 doordat de
+selectie de plaats van winst vóór belasting oversloeg. Zonder presentatie
+viel de US-GAAP-opgave van 12 juist weg doordat de vaste lijst met lasten
+geen kostprijs en verkoop- en beheerskosten bevatte.
+
+Ik sluit rekentakken van winsttotalen die uitsluitend in de toelichting
+staan uit voordat de selectie de onderliggende posten volgt. Bij een los
+bedrijfsresultaat kunnen standaardposten uit de rekenstaat nu ook afzonderlijk
+de lasten onderbouwen. De controle op posten die alleen in de toelichting
+staan blijft gelden. Ik verhoogde de publicatiekeuze naar 34 en controleerde
+dat versie 33 als verouderd geldt.
+
+Met nagebootste XBRL-relaties en via JSON herlezen jaarcijfers bleven bij
+`210000` en `210000-ConsolidatedStatementOfProfitOrLoss` resultaat, marge
+en ROCE open met uitleg over segmentwinst. Dat bleef zo bij een extra
+rekenrelatie van nettowinst naar de segmentwinst vóór belasting. De omloop
+bleef 150. De zelfstandige groepsberekening 150 − 138 bleef bruikbaar.
+
+Zonder presentatie gaf 150 − 100 − 38 een gerapporteerd resultaat van 12,
+8% marge en 12% ROCE. Bij een strijdige opgave van 15 bleven deze uitkomsten
+open en bleef de omloop 150. Alle negen functies in `tests/test_verdienkracht.py`
+slaagden bij directe uitvoering met Python 3.15. De originele indieningen en
+de browser heb ik in deze stap niet opnieuw gecontroleerd.

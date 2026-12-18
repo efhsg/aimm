@@ -356,11 +356,15 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     kop = "ifrs-full:StatementOfProfitOrLossAbstract"
     segment = "ifrs-full:DisclosureOfOperatingSegmentsAbstract"
     noord, zuid, segmentkosten = "ext:NorthProfit", "ext:SouthProfit", "ext:Costs"
+    voor, rente = "ifrs-full:ProfitLossBeforeTax", "ifrs-full:InterestExpense"
     takken = {kop: [(omzet, 1, None), ("ifrs-full:ProfitLoss", 3, None)],
-              segment: [(noord, 1, None), (zuid, 2, None), (segmentkosten, 3, None), (resultaat, 4, None)]}
-    segmentfeiten = feiten | {noord: (20, 0), zuid: (10, 0), segmentkosten: (120, 0), resultaat: (30, 0)}
+              segment: [(noord, 1, None), (zuid, 2, None), (segmentkosten, 3, None),
+                        (resultaat, 4, None), (rente, 5, None), (voor, 6, None)]}
+    segmentfeiten = feiten | {noord: (20, 0), zuid: (10, 0), segmentkosten: (120, 0),
+                              resultaat: (30, 0), rente: (5, 0), voor: (25, 0)}
     for rol in ("210000", "210000-ConsolidatedStatementOfProfitOrLoss"):
-        for som in ({}, {resultaat: {noord: 1, zuid: 1}}, {resultaat: {omzet: 1, segmentkosten: -1}}):
+        for som in ({}, {resultaat: {noord: 1, zuid: 1}}, {resultaat: {omzet: 1, segmentkosten: -1}},
+                    {voor: {resultaat: 1, rente: -1}}):
             bedrag, keuze = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
             assert bedrag is None and not keuze["gemeld"]
         bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
@@ -370,13 +374,24 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
         assert bedrag == 12 and keuze["status"] == "gerapporteerd"
 
     titel = "ConsolidatedStatementOfProfitOrLoss"
-    kosten, rente, overig = "ifrs-full:FinanceCosts", "ifrs-full:InterestExpense", "ext:OtherFinanceCosts"
+    kosten, overig = "ifrs-full:FinanceCosts", "ext:OtherFinanceCosts"
     feiten.update({kosten: (5, 0), rente: (3, 0), overig: (2, 0)})
     financiering = {kosten: {rente: 1, overig: 1}}
     for rol in (titel, "210000-" + titel):
         for bewijs in ((presentatie, {}), (presentatie, berekening), ({}, berekening | financiering)):
             bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {rol: bewijs})
             assert bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == rol
+
+
+def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+
+    omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfRevenue"
+    beheer, winst = "us-gaap:SellingGeneralAndAdministrativeExpense", "us-gaap:OperatingIncomeLoss"
+    feiten = {omzet: (150, 0), kostprijs: (100, 0), beheer: (38, 0), winst: (12, 0)}
+    staat = {winst: {omzet: 1, kostprijs: -1, beheer: -1}}
+    bedrag, keuze = _bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": ({}, staat)})
+    assert bedrag == 12 and keuze["status"] == "gerapporteerd"
 
 
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
