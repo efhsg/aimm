@@ -100,13 +100,13 @@ def bruto_kasuitgaven(pakket, ids):
         # omschrijving verbinden. Controleer ook de uitgaande kasbedragen.
         if len(aankopen.get(naam, [])) == 1:
             (begrip, uitgaven), = aankopen[naam]
-            if uitgaven[:len(bedragen)] == tuple(f"({v})" for v in bedragen):
+            if uitgaven[:len(bedragen)] == tuple((jaar, f"({v})") for jaar, v in bedragen):
                 bewijs.extend(totalen.get(begrip, []))
         # Vergelijk ook de afgedrukte jaarbedragen in dezelfde volgorde.
         # Voor de berekening blijft uitsluitend het XBRL-feit leidend.
         if len(bewijs) == 1:
             titel, cellen = bewijs[0]
-            if all(bedragen) and cellen[:len(bedragen)] == bedragen:
+            if all(isinstance(j, int) and v for j, v in bedragen) and cellen[:len(bedragen)] == bedragen:
                 bevestigd[sleutel] = titel
     return bevestigd
 
@@ -187,35 +187,67 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
 
 def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     # Meng geen herzien resultaat met betalingen uit een oudere publicatie.
-    kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN] or list(opties)
+    kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN]
+    if not kasopties:
+        kasopties = [k for k, (f, _, _) in opties.items() if f.keys() & KAS_EN_WINST]
     kandidaten = actuele_opgaven(kasopties)
     if len({(sleutel, bool(pub.verslagperiode)) for pub, sleutel in kandidaten}) != 1:
         return {"reden": "Geen eenduidige periode, valuta of grondslag voor de kasstromen."}
-    rijen = [_kas(pub, sleutel, opties, kandidaten, ankers_per_publicatie, bruto_per_publicatie)
-             for pub, sleutel in kandidaten]
-    rij = rijen[0]
-    if len(rijen) == 1:
-        return rij
-    if any(r["basis"] != rij["basis"] for r in rijen):
+    opgaven = {k: _kas(*k, opties, kandidaten, ankers_per_publicatie, bruto_per_publicatie)
+               for k in opties}
+    kas = [opgaven[k] for k in kandidaten]
+    rij = kas[0].copy()
+    del rij["gemeld"]
+    for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
+        rij[naam] = rij[naam].copy()
+    if any(r["basis"] != rij["basis"] for r in kas):
         return {"reden": "De kasopgaven betreffen verschillende activiteiten."}
 
     rij.update(_herkomst(kandidaten))
-    # Vergelijk de bronposten en de onderbouwde aftrek afzonderlijk.
-    for veld in sorted(set().union(*(r["bronnen"] for r in rijen))):
+    rij["afwijking"] = next((r["afwijking"] for r in kas if r["afwijking"]), None)
+    # Een deelopgave kan een aftrek tegenspreken, maar bewijst op zichzelf
+    # niet dat die aftrek bij de operationele kasstroom hoort.
+    kasbronnen = set(kandidaten)
+    gezamenlijk = kasbronnen
+    for veld in ("operationeel", "investeringen", "leases", "rente", "beloning"):
+        gemeld = [k for k, r in opgaven.items() if veld in r["gemeld"]]
+        actueel = actuele_opgaven(gemeld)
+        if not actueel:
+            continue
+        bevestigd = kasbronnen.intersection(gemeld)
+        extra = [k for k in actueel if k not in kandidaten]
+        sleutels = [k for k in kandidaten if k in bevestigd] + extra
+        if sleutels == kandidaten and len(kandidaten) == 1:
+            continue
+        rijen = [opgaven[k] for k in sleutels]
+        for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
+            rij[naam].pop(veld, None)
+            if veld in rijen[0][naam]:
+                rij[naam][veld] = rijen[0][naam][veld]
         bronnen = [{t: Decimal(v) for t, v in r["bronnen"].get(veld, {}).items()} for r in rijen]
-        gelijk = all(b == bronnen[0] for b in bronnen)
+        passend = all(s == kandidaten[0][1] and bool(p.verslagperiode) == bool(kandidaten[0][0].verslagperiode)
+                      and opgaven[p, s]["basis"] == rij["basis"] for p, s in extra)
+        gelijk = passend and all(b == bronnen[0] for b in bronnen)
         if not gelijk:
             rij["bronnen"][veld] = {t: str(v) for t, v in bronnen[0].items()
-                                    if all(b.get(t) == v for b in bronnen)}
+                                    if passend and all(b.get(t) == v for b in bronnen)}
         waarden = {Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None for r in rijen}
-        if not gelijk or len(waarden) > 1:
+        samen = gezamenlijk & bevestigd
+        if not gelijk or len(waarden) > 1 or not samen:
             rij["bedragen"].pop(veld, None)
             onderwerp = "De volledige investeringsuitgaven" if veld == "investeringen" else "De bedragen"
-            rij["ontbreekt"][veld] = f"{onderwerp} staan bij onzekere publicatievolgorde niet vast"
+            reden = (f"{onderwerp} staan bij onzekere publicatievolgorde niet vast" if len(actueel) > 1 and samen
+                     else "Geen gezamenlijke bevestiging met de operationele kasstroom")
+            rij["ontbreekt"][veld] = reden
             rij["uitleg"].pop(veld, None)
-        elif any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
-            rij["uitleg"].pop(veld, None)
-    rij["afwijking"] = next((r["afwijking"] for r in rijen if r["afwijking"]), None)
+        else:
+            if veld in rij["bedragen"] and veld != "beloning":
+                gezamenlijk = samen
+            if any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
+                rij["uitleg"].pop(veld, None)
+        if extra or bevestigd != kasbronnen:
+            refs = _herkomst(sleutels)["referentie"]
+            rij["uitleg"][veld] = (rij["uitleg"].get(veld, "") + f" Gemeld in {refs}.").strip()
     return rij
 
 
@@ -240,10 +272,13 @@ def _kas(pub, sleutel, opties, kasbronnen, ankers_per_publicatie, bruto_per_publ
     basis = "Voortgezette activiteiten" if voortgezet else "Hele groep"
     bedragen, bronnen, ontbreekt, uitleg = {}, {}, {}, {}
 
+    gemeld = set()
+
     def neem(veld, *tags, verwerkt=False, opgave=posten):
         if not all(t in opgave for t in tags):
             ontbreekt[veld] = "Geen afzonderlijke XBRL-post"
             return
+        gemeld.add(veld)
         waarden = [next(iter(opgave[t])) if len(opgave[t]) == 1 else None for t in tags]
         if any(v is None or (veld in ("investeringen", "leases", "rente") and v < 0) for v in waarden):
             ontbreekt[veld] = "Tegenstrijdig of ongeldig bedrag"
@@ -319,6 +354,8 @@ def _kas(pub, sleutel, opties, kasbronnen, ankers_per_publicatie, bruto_per_publ
         neem("beloning", _US + "ShareBasedCompensation")
     bruto = {materieel, immaterieel}
     kandidaten = _investeringsposten(posten, bruto, ankers)
+    if kandidaten or _OVERIG_SALDO in posten:
+        gemeld.add("investeringen")
     delen, verantwoord = controle("InvestingActivities", bruto) or (None, ())
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     investeringen, onverklaard = None, False
@@ -350,6 +387,6 @@ def _kas(pub, sleutel, opties, kasbronnen, ankers_per_publicatie, bruto_per_publ
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
-    return dict(winstbron=winstbron, afwijking=afwijking, start=start, datum=datum, valuta=valuta,
+    return dict(gemeld=gemeld, winstbron=winstbron, afwijking=afwijking, start=start, datum=datum, valuta=valuta,
                 publicatie=pub.gepubliceerd, referentie=pub.referentie, basis=basis, winstbasis=winstbasis,
                 bedragen=bedragen, bronnen=bronnen, ontbreekt=ontbreekt, uitleg=uitleg)

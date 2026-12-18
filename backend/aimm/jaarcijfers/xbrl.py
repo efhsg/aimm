@@ -110,15 +110,24 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
 
 
+def boekjaar(eind):
+    # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
+    return eind.year - int(eind.month == 1 and eind.day <= 7)
+
+
 def tabelregels(pakket, ids):
     """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
     try:
-        return list(_regels(pakket, ids))
+        kolomjaren = {}
+        regels = list(_regels(pakket, ids, kolomjaren))
+        jaren = {k: next(iter(v)) for k, v in kolomjaren.items() if len(v) == 1}
+        return [(titel, tuple((jaren.get(k, k), v) for k, v in cellen), feiten)
+                for titel, cellen, feiten in regels]
     except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
         return []
 
 
-def _regels(pakket, ids):
+def _regels(pakket, ids, kolomjaren):
     def tekst(cel):
         return " ".join("".join(cel.itertext()).split())
 
@@ -148,13 +157,30 @@ def _regels(pakket, ids):
             if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", stijl.get(k, "")) for k in ("top", "left")):
                 return stijl["top"], Decimal(stijl["left"][:-2])
 
-    def lees(cellen):
+    def lees(cellen, tabel):
+        waarden = tuple(map(tekst, cellen[1:]))
+        jaren = [re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})", v, re.I) for v in waarden]
+        if any(jaren) and not any(cel.find(".//" + getal) is not None for cel in cellen):
+            tabel["jaren"] = [int(m[1]) if m else None for m in jaren]
+        kop = tabel.get("jaren", ())
         feiten = []
-        for cel in cellen:
+        kolommen = []
+        for i, cel in enumerate(cellen[1:]):
+            # Zonder jaarkop kan alleen dezelfde kolom binnen dezelfde tabel bewijs leveren.
+            kolom = kop[i] if i < len(kop) else (tabel["id"], i)
+            kolommen.append((kolom, waarden[i]))
             for feit in cel.iter(getal):
                 waarde = tekst(feit)
-                feiten.append((koppeling(feit, waarde), waarde))
-        return tekst(cellen[0]), tuple(map(tekst, cellen[1:])), feiten
+                sleutel = koppeling(feit, waarde)
+                if sleutel:
+                    jaar = boekjaar(date.fromisoformat(sleutel[0][1]))
+                    if kop and kolom != jaar:
+                        sleutel = None
+                    if not kop:
+                        kolomjaren.setdefault(kolom, set()).add(jaar)
+                    kolom = jaar
+                feiten.append((sleutel, (kolom, waarde)))
+        return tekst(cellen[0]), tuple(kolommen), feiten
 
     def vaste_regels(element):
         # Sommige verslagen plaatsen cellen naast elkaar op een vaste hoogte.
@@ -164,27 +190,35 @@ def _regels(pakket, ids):
             if plek := positie(cel):
                 boven, links = plek
                 regels[boven].append((links, cel))
+        tabel = {"id": object()}
         for regel in regels.values():
             kolommen = [x for x, _ in regel]
             if len(regel) > 1 and kolommen[0] == 0 and kolommen == sorted(set(kolommen)):
-                yield lees([cel for _, cel in regel])
+                yield lees([cel for _, cel in regel], tabel)
 
     with ZipFile(BytesIO(pakket.inhoud)) as archief:
         documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
         if len(documenten) != 1 or documenten[0].file_size > 256 * 1024 * 1024:
             return
         with archief.open(documenten[0]) as document:
+            tabellen = []
+            tabeltag = "{http://www.w3.org/1999/xhtml}table"
             diepte = 0
             for actie, element in ElementTree.iterparse(document, events=("start", "end")):
                 cel = positie(element)
                 if actie == "start":
+                    if element.tag == tabeltag:
+                        tabellen.append({"id": object()})
                     if element.tag == rij or cel:
                         diepte += 1
                     continue
                 if element.tag == rij or cel:
                     diepte -= 1
                 if element.tag == rij and len(element) and element.find(".//" + rij) is None:
-                    yield lees(element)
+                    if tabellen:
+                        yield lees(element, tabellen[-1])
+                elif element.tag == tabeltag:
+                    tabellen.pop()
                 elif element.tag == blok and len(element) > 1:
                     yield from vaste_regels(element)
                 if not diepte and not cel:
@@ -203,7 +237,7 @@ def sec(feiten):
                 yield publicatie, r.get("start"), r["end"], valuta, "us-gaap:" + tag, r.get("val")
 
 
-def _perioden(feiten, peildatum, resultaatposten, standen):
+def _perioden(feiten, peildatum, resultaatposten, standen, overige=None):
     # Houd alle posten van een publicatie en periode bijeen.
     perioden = {}
     for publicatie, start, einde, valuta, tag, waarde in feiten:
@@ -233,6 +267,8 @@ def _perioden(feiten, peildatum, resultaatposten, standen):
         eind, pub, *_ = sleutel
         if pub.verslagperiode == eind.isoformat() and (eind, pub) not in gedekt:
             relevant[sleutel] = posten
+    if overige is not None:
+        overige.update((k, p) for k, p in perioden.items() if k not in relevant)
     return relevant
 
 
@@ -283,23 +319,30 @@ def eigen_vermogen(stand, posten, ifrs):
 
 
 def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, balans, vereist, *,
-              omzet=None, aparte_maat=(None, frozenset())):
+              omzet=None, aparte_maat=(None, frozenset()), deelopgave=None):
     standen = {}
     relevant = {}
+    overige = {}
     for _, feiten in leveringen:
-        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen))
+        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen, overige if deelopgave else None))
     if not relevant:
         return []
 
-    # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
     sluiting = max(eind for eind, *_ in relevant)
-    eindjaar = sluiting.year - int(sluiting.month == 1 and sluiting.day <= 7)
+    def verslagjaar(eind):
+        return boekjaar(sluiting) - round((sluiting - eind).days / 365.25)
+
     per_jaar = defaultdict(dict)
     for (eind, publicatie, start, valuta), posten in relevant.items():
-        jaar = eindjaar - round((sluiting - eind).days / 365.25)
+        jaar = verslagjaar(eind)
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
 
+    # Losse bedragen kunnen een kaspost herzien zonder een nieuw verslagjaar te introduceren.
+    for (eind, publicatie, start, valuta), posten in overige.items():
+        jaar = verslagjaar(eind)
+        if jaar in per_jaar:
+            deelopgave(jaar, publicatie, (start, eind.isoformat(), valuta), posten)
     return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, aparte_maat)
 
 

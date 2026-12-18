@@ -587,6 +587,16 @@ def test_bruto_investeringen_onder_een_kassaldo():
     rij = herzien["jaren"][0]["kas"]
     assert "groepswinst" in rij["ontbreekt"] and "verschil" not in rij["bedragen"]
     assert rij["bedragen"]["vrij"] == "2220"
+    lease = "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+    for deel in ({lease: 2044}, {lease: 2044, "ifrs-full:ProfitLoss": 2264}):
+        analyse = _esef_kas(posten, relaties, winst=deel, tweede_staat=())
+        rij = analyse["jaren"][0]["kas"]
+        assert rij["bedragen"]["na_investeringen"] == "4425" and rij["bedragen"]["rente"] == "261"
+        assert not {"leases", "na_leases", "vrij"} & rij["bedragen"].keys()
+        assert "publicatievolgorde" in rij["ontbreekt"]["leases"]
+        assert all(not p["jaren"] for p in analyse["winstkwaliteit"]["perioden"].values())
+    herhaald = _esef_kas(posten, relaties, winst={lease: 1944}, tweede_staat=())["jaren"][0]["kas"]
+    assert herhaald["bedragen"]["vrij"] == "2220" and "winst" in herhaald["uitleg"]["leases"]
     # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
     # evenmin bij een anders benoemde of geheel onbekende post.
     los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
@@ -622,6 +632,13 @@ def test_bruto_investeringen_onder_een_kassaldo():
         "<tr><td>Total cash CapEx (cash capital expenditure)")
     assert _esef_kas(opgave, relaties[:2], verslag=gekoppeld)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(opgave, gekoppeld.replace("cash capital expenditure", "net capital expenditure", 1))
+    kop = "<tr><th>€ million</th><th>2025</th></tr>"
+    for tekst, totaalregel in ((verslag, "Gross cash CapEx"), (gekoppeld, "Total cash CapEx")):
+        regel = "<tr><td>" + totaalregel
+        juist = tekst.replace("<tr>", kop + "<tr>")
+        assert _esef_kas(opgave, relaties[:2], verslag=juist)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+        controleer_open(opgave, juist.replace(kop + regel, kop.replace("2025", "2024") + regel))
+    controleer_open(opgave, juist.replace("2025", "2024", 1))
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

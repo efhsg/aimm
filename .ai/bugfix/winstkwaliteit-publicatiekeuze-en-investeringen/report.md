@@ -95,3 +95,29 @@ opgaven die de uitsplitsing bevestigt, bleven beide verwijzingen, de bronbedrage
 en het verschil van 4.725 zichtbaar. De aftrek en de vrije kas bleven open en
 beide vergelijkingen sloten 2025 uit. Bij alleen een winstconflict bleef de vrije
 kas beschikbaar.
+
+### Deelopgaven en jaarkolommen
+
+De eerdere selectie miste een leasebetaling zodra de publicatie geen operationele
+kasstroom vermeldde. Ook kon een losse vergelijkende post al bij het verzamelen
+van jaarperioden wegvallen. Normalisatie bewaart die deelopgaven voor bestaande
+boekjaren en kiest per gemelde kaspost de mogelijke laatste publicaties.
+Een deelopgave kan een aftrek tegenspreken. De aftrekken in de berekening moeten
+samen met de operationele kasstroom in een opgave bevestigd zijn.
+
+De vergelijking van afgedrukte bedragen liet de jaarkoppen buiten beschouwing.
+De tabellezer geeft nu het boekjaar per kolom door. Zonder kop kan een XBRL-feit
+alleen binnen dezelfde tabel en kolom een eenduidig jaar onderbouwen. De
+aankoopregel en het investeringstotaal worden op jaar én bedrag getoetst aan
+de XBRL-periode. De normalisatieversie is verhoogd naar 45.
+
+De 15 tests in `test_esef.py` en `test_verdienkracht.py` slaagden. Bij 2.044
+tegenover 1.944 aan leases bleef 4.425 na investeringen zichtbaar, zowel met
+als zonder winst in de deelopgave. De leaseaftrek en vrije kas bleven open en
+beide vergelijkingen sloten het jaar uit. Bij herhaling van 1.944 bleef 2.220
+vrije kas beschikbaar. Een totaal van 2.564 voor 2024 bevestigde de aankoop van
+2025 bij geen van beide benamingen. Met de juiste jaarkoppen resteerde 2.220.
+
+Een nieuwe backendproef met de vijf ESEF-pakketten van Ahold Delhaize gaf alle
+36 bedragen uit de tabel en respectievelijk 9.244 en 11.195 miljoen euro vrije
+kasstroom voor de twee vergelijkingen.
