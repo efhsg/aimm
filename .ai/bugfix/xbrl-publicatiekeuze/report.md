@@ -516,3 +516,29 @@ losse resultaat- en winstposten, de vervangen groepsstand, de EUR-omloop
 125 naast USD-rendement 10% en het herstel van omloop 150 en ROCE 12%
 na de activacorrectie. De zeven gerichte Python-proeven en de
 TypeScript-controle slaagden. Ik heb geen browser of database gebruikt.
+
+### Openingsbronnen per maat
+
+Een herhaling van de USD-bedrijfskosten maakte het EUR-dossier ook tot
+bron van de opening voor het USD-rendement. Daardoor blokkeerde de
+EUR-opening de bewezen aansluiting op het vorige USD-slot.
+
+Publicatiekeuze 16 gebruikt voor de opening alleen publicaties die de
+teller of de aansluiting onderbouwen. De controle op balanscorrecties
+blijft alle dossiers op het balansmoment meenemen. Bij een betwist
+vorig slot bewaart de normalisatie de opgaven en reden bij de ontbrekende
+opening. Het bedrag wordt dan niet overgenomen.
+
+Ik breidde de SEC-bankproef uit en las de jaarreeks en analyse terug uit
+JSON. Vóór de wijziging verdween het rendement alleen bij toevoeging van
+de ongewijzigde USD-kosten. Daarna gaf dezelfde proef met en zonder die
+herhaling omloop 125 met de EUR-opening uit dossier `later` en rendement
+10% met het USD-slot uit `2024`. Omkering van de invoervolgorde gaf
+dezelfde uitkomst.
+
+Een losse correctie van het vorige groepsvermogen liet het rendement open
+met het correctiedossier in de reden. Ook een gedeeltelijke opening in USD
+of EUR in het dossier dat de winst bevestigde blokkeerde de overname.
+De EUR-omloop bleef telkens 125. De zeven proeven in
+`test_verdienkracht.py` en `test_esef.py` slaagden. Ik gebruikte geen
+browser of database.

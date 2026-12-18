@@ -80,7 +80,8 @@ def test_kostenratio_met_herziening():
 
     def laatste_jaar():
         reeks = uit_levering(json.dumps(sec).encode())
-        return analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]
+        analyse = analyseer(json.loads(json.dumps(reeks)))
+        return json.loads(json.dumps(analyse))["jaren"][-1]
 
     def omloop():
         return laatste_jaar()["kapitaal"]["omloop"]
@@ -107,6 +108,21 @@ def test_kostenratio_met_herziening():
         assert rij["inkomsten"] == "100" and rij["kosten"] == "69727000000" and "ratio" not in rij
         assert rij["perioden"]["kosten"]["valuta"] == "USD" and rij["perioden"]["inkomsten"]["valuta"] == "EUR"
 
+    # Een kostenherhaling maakt de EUR-opening geen bron voor het USD-rendement.
+    feiten[totaal]["units"]["EUR"].append({**later, "end": slot["end"], "val": 80})
+    kosten = feiten["NoninterestExpense"]["units"]["USD"]
+    zonder = laatste_jaar()
+    kosten.append({**later, "start": "2025-01-01", "val": 69727000000})
+    for rij in (zonder, laatste_jaar()):
+        assert rij["begin"]["referentie"] == "2024" and rij["omloopbasis"]["begin"]["referentie"] == "later"
+        assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 125
+        assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
+
+    feiten[totaal]["units"]["USD"].append({**opening, "accn": "betwist", "form": "10-K/A", "filed": "2026-04-01"})
+    maten = laatste_jaar()["kapitaal"]
+    assert "betwist" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
+    feiten[totaal]["units"]["USD"].pop()
+    kosten.pop()
     del feiten[totaal]["units"]["EUR"]
     feiten["NoninterestExpense"]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": 60}]
     rij = laatste_jaar()

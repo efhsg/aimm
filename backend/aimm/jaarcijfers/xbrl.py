@@ -247,12 +247,12 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
     def zelfde_stand(a, b):
         return volledig(a) and volledig(b) and all(Decimal(a[k]) == Decimal(b[k]) for k in vereist)
 
-    def kies_stand(rij, kant, passend):
+    def kies_stand(rij, kant, publicaties):
         datum, munt = rij[kant]["datum"], rij["valuta"]
         # Een stand in een andere valuta is geen ontbrekende opening.
         gemeld = {(p, valuta): lees(p, dag, valuta)[0] for p, dag, valuta in standen if dag == datum}
         eigen = {(p, valuta): s for (p, valuta), s in gemeld.items()
-                 if p in passend and (s["bronposten"] or s.get("onvolledig"))}
+                 if p in publicaties and (s["bronposten"] or s.get("onvolledig"))}
         if not eigen:
             return
 
@@ -296,7 +296,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         if geldig:
             stand = opgaven[actueel[0]]
             bevestigd = [p for p in volledig_gemeld if p not in vervangen and zelfde_stand(stand, opgaven[p])]
-            geldig = all(p in bevestigd for p in actueel) and any(p in passend for p in bevestigd)
+            geldig = all(p in bevestigd for p in actueel) and any(p in publicaties for p in bevestigd)
             if geldig:
                 for p in volledig_gemeld:
                     if p not in bevestigd:
@@ -407,8 +407,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         if not vorige or vorige["jaar"] != jaar - 1:
             return None, set()
         for slot in (vorige, vorige.get("omloopbasis", {})):
-            if (slot.get("valuta") != valuta or slot.get("datum") != datum
-                    or not volledig(slot.get("eind", {}))):
+            if slot.get("valuta") != valuta or slot.get("datum") != datum:
                 continue
             dossiers = set()
             for veld in (omzet, resultaat):
@@ -425,14 +424,26 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij[kant] = dict(datum=dag, referentie=refs, bronposten={})
         passend = {p: r for (p, sleutel), r in versies.items() if sleutel == periode(rij)}
 
-        # Houd een stand bijeen. Een onvolledige nieuwe opening mag nooit
-        # worden aangevuld met losse posten uit een oudere opgave.
+        # Alleen bewijs voor de teller of de aansluiting maakt een opgave
+        # tot openingsbron. De controle op correcties gebruikt alle dossiers.
         bronnen = rij["bronnen"]
-        for kant in ("begin", "eind"):
-            kies_stand(rij, kant, passend)
+        slot, aansluiting = aansluitbewijs(vorige, jaar, datum, rij["valuta"])
+        dossiers = aansluiting.union(*(bronnen.get(k, ()) for k in tellers))
+        openingsbronnen = {p for p in passend if p.referentie in dossiers}
+        kies_stand(rij, "begin", openingsbronnen)
+        kies_stand(rij, "eind", passend)
 
         if rij.get("balansbeperking") or "eind" not in bronnen:
             return rij
+
+        if "begin" not in bronnen and slot and not volledig(slot["eind"]):
+            # Bewaar bij een betwist slot alleen de onderliggende opgaven en reden.
+            aansluiting = set()
+            if slot["eind"].get("opgaven"):
+                rij["begin"]["opgaven"] = slot["eind"]["opgaven"]
+                rij["begin"]["referentie"] = slot["eind"]["referentie"]
+                rij["balansbeperking"] = slot["balansbeperking"]
+                return rij
 
         def onderbouwt(pub, veld):
             if pub.referentie not in bronnen.get(veld, ()):
@@ -448,8 +459,6 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
 
         # Een volledige jaaropgave verbindt teller, opening en slot. Alleen
         # bij een ontbrekende opening kan het aansluitende vorige slot dienen.
-        if "begin" not in bronnen:
-            slot, aansluiting = aansluitbewijs(vorige, jaar, datum, rij["valuta"])
         bewijs = set()
         for p in passend:
             if p.referentie not in bronnen["eind"]:
