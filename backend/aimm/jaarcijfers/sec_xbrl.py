@@ -11,6 +11,21 @@ _I = "{http://www.xbrl.org/2003/instance}"
 _L = "{http://www.xbrl.org/2003/linkbase}"
 
 
+def _beste_feit(waarden):
+    # XBRL OIM §6.2.1: alle afrondingsintervallen moeten elkaar overlappen.
+    # Bij gelijke precisie moeten ook de gerapporteerde bedragen gelijk zijn.
+    if len(waarden) == 1:
+        return waarden[0]
+    per_marge = {}
+    for bedrag, marge in waarden:
+        if bedrag is None or per_marge.setdefault(marge, bedrag) != bedrag:
+            return None, None
+    if max(b - m for m, b in per_marge.items()) > min(b + m for m, b in per_marge.items()):
+        return None, None
+    kleinste = min(per_marge)
+    return per_marge[kleinste], kleinste
+
+
 def _feiten(xml, cik):
     parser = ET.iterparse(BytesIO(xml), events=("start-ns", "end"))
     namen = {}
@@ -33,7 +48,7 @@ def _feiten(xml, cik):
         if len(unit) == 1 and namen.get(prefix) == "http://www.xbrl.org/2003/iso4217":
             munten[unit.attrib["id"]] = munt
     prefixes = {uri: p for p, uri in namen.items()}
-    feiten = defaultdict(dict)
+    feiten = defaultdict(lambda: defaultdict(list))
     for feit in parser.root:
         start, eind = contexten.get(feit.get("contextRef"), (None, None))
         munt = munten.get(feit.get("unitRef"))
@@ -46,22 +61,18 @@ def _feiten(xml, cik):
         elif prefix == "us-gaap":
             raise ValueError
         tag = prefix + ":" + naam
-        periode = feiten[start, eind, munt]
+        waarden = feiten[start, eind, munt][tag]
         try:
             bedrag = Decimal(feit.text or "")
             decimalen = feit.get("decimals")
             marge = Decimal(0) if decimalen == "INF" else Decimal("0.5").scaleb(-int(decimalen))
             if not bedrag.is_finite() or not marge.is_finite():
                 raise ValueError
-            if tag in periode:
-                oud, precisie = periode[tag]
-                if oud != bedrag:
-                    raise ValueError
-                marge = min(marge, precisie)
-            periode[tag] = bedrag, marge
+            waarden.append((bedrag, marge))
         except (DecimalException, TypeError, ValueError):
-            periode[tag] = None, None
-    return feiten
+            waarden.append((None, None))
+    return {periode: {tag: _beste_feit(waarden) for tag, waarden in posten.items()}
+            for periode, posten in feiten.items()}
 
 
 def _relaties(xml, soort):
