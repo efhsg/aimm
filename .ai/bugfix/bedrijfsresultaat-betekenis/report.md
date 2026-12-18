@@ -1,4 +1,4 @@
-# Bedrijfsresultaat van de groep bij herhaalde XBRL-presentatie
+# Bedrijfsresultaat van de groep per verslaggevingsstructuur
 
 ## Symptoom
 
@@ -11,41 +11,72 @@ ontbreken bedrijfsresultaat en marge ondanks een sluitende resultatenrekening.
 ## Oorzaak
 
 - [Normalisatie](../../../backend/aimm/jaarcijfers/ondernemingen.py#L225) kiest
-  al bij aanwezigheid van `OperatingIncomeLoss` de directe route. Voor 2016
-  staat het begrip in de segmenttoelichting. De [SEC-indiening](https://www.sec.gov/Archives/edgar/data/40987/000004098719000015/0000040987-19-000015-index.htm)
+  op aanwezigheid van een standaardtag. De regels voor verschillende
+  verslagstructuren zitten samen in `_afgeleid`. Bij GPC 2016 staat
+  `OperatingIncomeLoss` alleen in de segmenttoelichting. De [SEC-indiening](https://www.sec.gov/Archives/edgar/data/40987/000004098719000015/0000040987-19-000015-index.htm)
   bevat een losse instantie (`EX-101.INS`) die [ophalen](../../../backend/aimm/koppelingen/sec.py#L48)
   mist door de eis `_htm.xml`.
 - De [XBRL-lezer](../../../backend/aimm/jaarcijfers/sec_xbrl.py#L93) verwerpt
   de hele presentatie als dezelfde ouder en post op twee posities staan.
   In beide indieningen volgt nettowinst na winst vóór belasting op posities
-  8 en 14 met verschillende labels. In een geïsoleerde bronproef leverde de
-  bestaande afleiding met de originele feiten en zonder de tweede vermelding
-  beide onderstaande bedragen op.
+  8 en 14 met verschillende labels.
 
 ## Gewenst gedrag
 
-1. Behoud voorrang voor een economisch passend [bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
-   van de groep. Toets bij tegenbewijs de betekenis in de resultatenrekening.
-   Een aantoonbaar ander subtotaal telt ook bij de publicatiekeuze niet als
-   melding van het groepsresultaat. Tegenstrijdige groepsopgaven blijven meetellen.
-   Gebruik bij gebrek aan een passend groepsfeit de bestaande afleiding alleen
-   als presentatie en rekenrelaties binnen dezelfde publicatie, groep, periode,
-   dimensies, valuta en bronprecisie beide berekeningen bevestigen.
-2. Behoud afzonderlijke presentatierelaties met hun rol, volgorde en
-   `preferredLabel` volgens [XBRL 2.1 §5.2.4](https://www.xbrl.org/Specification/XBRL-2.1/REC-2003-12-31%2Bcorrected-errata-2013-02-20.html).
-   Een herhaling buiten de benodigde uitsplitsing mag deze niet blokkeren.
-   Tel een feit nooit dubbel. Bij ontbrekend bewijs of een onopgelost conflict
-   blijft de betrokken maat open met uitleg. Behoud zelfstandig bruikbare cijfers.
+Pas het **Strategy pattern per verslaggevingsstructuur** toe. Normalisatie
+herkent per publicatie en boekjaar uit de XBRL-relaties hoe de groep
+bedrijfsvoering en financiering presenteert. Geef elke ondersteunde structuur
+een zelfstandige functie met dezelfde invoer en uitvoer. Begin met twee.
+
+- **Gescheiden posten.** Brutowinst en operationele lasten staan los van
+  het niet-operationele resultaat. Zonder passend groepsfeit mag AIMM de
+  lasten van de brutowinst aftrekken. Controleer met winst vóór belasting
+  minus netto niet-operationeel resultaat, met de tekens uit de rekenstaat.
+- **Vermengde posten.** De indeling van rente bij lasten of overige baten
+  laat de operationele grens onzeker. Zonder passend groepsfeit blijft
+  het resultaat open met de concrete reden.
+
+Deel één regel voor de voorrang van een passend [bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
+van de groep, ook als geen structuur herkenbaar is. Voor een rechtstreeks
+gerapporteerd bedrag volstaat een passende XBRL-context met een eenduidige
+plaats in de geconsolideerde resultatenrekening via presentatie of rekenrelaties.
+Een uniek bedrag voor `OperatingIncomeLoss` in Companyfacts alleen onderscheidt
+een segmenttotaal niet van het groepsresultaat. Een bewezen ander subtotaal
+telt bij de publicatiekeuze niet als groepsopgave.
+Bij strijdige groepsopgaven of onzekere betekenis blijven resultaat, marge
+en ROCE met uitleg open. Zelfstandig onderbouwde maten blijven beschikbaar.
+**Gerapporteerd, afgeleid en onbekend zijn uitkomsten.**
+
+Gebruik voor de marge de bestaande bronverwijzingen per bedrag. Minstens één
+publicatie moet de actuele omzet en het actuele groepsresultaat samen onderbouwen
+voor dezelfde periode, valuta en verslaggevingsgrondslag. Ontbreekt die bevestiging,
+behoud dan beide zelfstandig onderbouwde bedragen en laat de marge met uitleg open.
+
+Behoud rol, volgorde en `preferredLabel` per presentatierelatie volgens
+[XBRL 2.1 §5.2.4](https://www.xbrl.org/Specification/XBRL-2.1/REC-2003-12-31%2Bcorrected-errata-2013-02-20.html).
+Een herhaling buiten de uitsplitsing mag deze niet blokkeren. Tel elk feit
+hoogstens eenmaal. Leid alleen af als presentatie en rekenrelaties beide
+berekeningen bevestigen binnen dezelfde publicatie, groep, periode, dimensies,
+valuta en bronprecisie.
 
 ## Onafhankelijke modules
 
 Ophalen levert ook de door de SEC geïdentificeerde losse instantie uit dezelfde
-indiening. Alleen normalisatie kiest en onderbouwt het bedrag. Opslag bewaart
-beide via de [bestaande interfaces](../../../CLAUDE.md#architectuur). Analyse rekent met de
-herlezen cijfers. Rapportage toont de opgeslagen uitkomst. Geen bedrijfsregels
-per aandeel, nieuwe strategie, wijziging van balansselectie, aannames of projecties.
+indiening. Alleen normalisatie kiest de strategie en onderbouwt het bedrag.
+Opslag bewaart cijfers en onderbouwing via de [bestaande interfaces](../../../CLAUDE.md#architectuur).
+Analyse gebruikt de herlezen cijfers. Rapportage toont de opgeslagen uitkomst.
+Balansselectie, aannames en projecties blijven buiten deze wijziging.
 
 ## Acceptatie
+
+**Verplichte architectuurproef.** Wijs de selectie en beide functies aan.
+Elke structuur moet te wijzigen zijn zonder de andere functie of de
+volgende modules aan te passen. Toon bij GPC en Shell 2025, beide
+zonder rechtstreeks groepsresultaat, welke XBRL-relaties respectievelijk
+de gescheiden en de vermengde structuur selecteren. GPC 2016 kiest ondanks
+de segmenttag dezelfde strategie als GPC 2025. De proef faalt bij selectie
+op onderneming, alleen op taxonomie of tagaanwezigheid, of als één gedeelde
+afleidingsfunctie alsnog beide structuren afhandelt.
 
 Controleer de volgende uitkomsten in miljoenen USD voor de genoemde vaste
 indieningen en boekjaren, ongeacht het actuele tienjaarsvenster.
@@ -60,11 +91,25 @@ indieningen en boekjaren, ongeacht het actuele tienjaarsvenster.
 
 Controleer ook de voorrang van het rechtstreeks gerapporteerde groepsresultaat.
 Als hetzelfde begrip in een toelichting terugkomt, blijft het passende groepsfeit
-**gerapporteerd**. Herhaalt een latere publicatie alleen segmentwinst, dan blijven
-het eerdere groepsresultaat en de marge staan. Bij een onopgelost conflict tussen
-groepsopgaven blijven beide met uitleg open, ook als een afleiding sluit.
+**gerapporteerd**, ook zonder rekenstaat als de presentatie uitsluitsel geeft.
+Bij een onopgelost conflict tussen groepsopgaven blijven resultaat, marge en
+ROCE met uitleg open, ook als een afleiding sluit.
+
+- Controleer GPC 2016 ook na gedeeltelijk ophalen met alleen het Companyfacts-bedrag
+  1.229,336 en zonder bewijs van de betekenis of een onderbouwde afleiding.
+  Resultaat, marge en ROCE blijven met uitleg open. Behoud omzet en omloop
+  voor zover zelfstandig onderbouwd.
+- Bevestigt één publicatie groepsresultaat 12 en omzet 150 en meldt een latere
+  alleen bewezen segmentwinst, dan blijven 12 en de marge van 8% staan.
+  Herziet die latere publicatie ook de omzet naar 180, dan blijven 12 en 180
+  zichtbaar en blijft de marge open met uitleg dat geen publicatie beide
+  bedragen samen bevestigt. Laat na de omzetcorrectie een derde publicatie
+  zonder omzet het groepsresultaat van 12 met passend XBRL-bewijs en beide
+  balansstanden opnieuw bevestigen. Het aangewend kapitaal bedraagt bij
+  opening 140 − 50 = 90 en bij sluiting 170 − 60 = 110. Daarmee is de ROCE
+  12 / 100 × 100 = **12%** en blijft de marge open.
 
 Controleer na **Opnieuw ophalen → 10 jaar → Bekijk bedragen** en na heropenen
 voor GPC en Shell dezelfde beschikbare boekjaren, bedragen en marges. Controleer
-per boekjaar de gekozen publicatie, bronposten en status of de uitleg bij een
-open resultaat.
+per boekjaar de publicatie en bronposten per bedrag, de status en de uitleg
+bij open uitkomsten.
