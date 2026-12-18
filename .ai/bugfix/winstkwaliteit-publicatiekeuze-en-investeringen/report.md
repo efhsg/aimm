@@ -146,3 +146,29 @@ Alle 15 tests in `test_esef.py` en `test_verdienkracht.py` slaagden. De backend
 gaf met de vijf opnieuw opgehaalde ESEF-pakketten van Ahold Delhaize alle 36
 bedragen uit de tabel. De vrije kas bedroeg 9.244 miljoen euro over vijf jaar
 en 11.195 miljoen euro over de zes beschikbare jaren.
+
+### Tekst in bedragkolommen en herkomst van losse aankopen
+
+Een nieuwe kop in gewone tabelcellen kon het vorige jaar overnemen als zowel
+de titel als het kolomopschrift veranderde. De tabellezer behandelt een regel
+met tekst in de bedragkolommen ook zonder kopmarkering als een nieuwe indeling.
+Een onbekende periode kan daardoor geen totaal bevestigen.
+
+Bij verschillende uitsplitsingen hield de bronweergave alleen de posten over
+die in elke opgave stonden. Normalisatie controleert nu per aankoop de bedragen
+in de opgaven die de post melden en vermeldt de bijbehorende bronnen. De
+volledigheid van de aftrek blijft afzonderlijk beoordeeld. De normalisatieversie
+is verhoogd naar 47.
+
+Beide fouten zijn in de softwareproef gereproduceerd. Na een kop voor 2025
+lieten gewone cellen met ‘Comparative figures’ en ‘Prior year’ of ‘Vorig
+boekjaar’ de aftrek en vrije kas open. Bij een losse herhaling van 2.200
+bleven zowel de aankoop als de softwarebetaling van 364 zichtbaar. Bij een
+afwijkende aankoop van 2.300 bleef alleen de onbetwiste 364 met haar eigen
+bron zichtbaar. In beide gevallen bleef het verschil van 4.725 staan en
+telde 2025 in geen van beide vergelijkingen mee.
+
+Alle 15 tests in `test_esef.py` en `test_verdienkracht.py` slaagden. De
+backendproef met de vijf opnieuw opgehaalde ESEF-pakketten van Ahold Delhaize
+kwam voor alle 36 bedragen overeen met de tabel. De vrije kas bedroeg 9.244
+miljoen euro over vijf jaar en 11.195 miljoen over de zes beschikbare jaren.

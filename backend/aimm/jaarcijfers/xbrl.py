@@ -171,9 +171,10 @@ def _regels(pakket, ids, kolomjaren):
     def lees(cellen, tabel):
         titel = tekst(cellen[0])
         waarden = tuple(map(tekst, cellen[1:]))
-        # Een nieuwe kop beëindigt de vorige kolomindeling, ook als het
-        # boekjaar van een of meer kolommen niet eenduidig leesbaar is.
+        # Ook gewone cellen kunnen een nieuwe kolomkop vormen. Alleen
+        # bedragregels mogen de vorige jaarindeling blijven gebruiken.
         kopregel = (any(cel.tag == "{http://www.w3.org/1999/xhtml}th" for cel in cellen[1:])
+                    or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) for v in waarden)
                     or any(re.search(r"(?<!\d)(?:19|20)\d{2}(?!\d)", v) for v in waarden)
                     or (titel and titel == tabel.get("koptitel")))
         if kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen):

@@ -238,9 +238,6 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
         passend = all(s == kandidaten[0][1] and bool(p.verslagperiode) == bool(kandidaten[0][0].verslagperiode)
                       and opgaven[p, s]["basis"] == rij["basis"] for p, s in extra)
         gelijk = passend and all(b == bronnen[0] for b in bronnen)
-        if not gelijk:
-            rij["bronnen"][veld] = {t: str(v) for t, v in bronnen[0].items()
-                                    if passend and all(b.get(t) == v for b in bronnen)}
         waarden = {Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None for r in rijen}
         samen = gezamenlijk & bevestigd
         if not gelijk or len(waarden) > 1 or not samen:
@@ -255,10 +252,32 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
                 gezamenlijk = samen
             if any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
                 rij["uitleg"].pop(veld, None)
+        if not gelijk:
+            if veld == "investeringen" and passend:
+                rij["bronnen"][veld], rij["uitleg"][veld] = _aankoopbronnen(sleutels, bronnen, opties)
+                continue
+            rij["bronnen"][veld] = {}
         if extra or bevestigd != kasbronnen:
             refs = _herkomst(sleutels)["referentie"]
             rij["uitleg"][veld] = (rij["uitleg"].get(veld, "") + f" Gemeld in {refs}.").strip()
     return rij
+
+
+def _aankoopbronnen(sleutels, bronnen, opties):
+    """Behoud bij een onzeker totaal elke onbetwiste aankoop met de eigen vindplaatsen."""
+    posten, uitleg = {}, []
+    for tag in sorted(set().union(*bronnen)):
+        # Een ongeldige melding telt wel mee, een ontbrekende post niet.
+        meldingen = {k: b.get(tag) for k, b in zip(sleutels, bronnen)
+                     if tag in b or tag in opties[k][0]}
+        bedragen = set(meldingen.values())
+        refs = _herkomst(meldingen)["referentie"]
+        if len(bedragen) == 1 and None not in bedragen:
+            posten[tag] = str(bedragen.pop())
+            uitleg.append(f"{tag} gemeld in {refs}.")
+        else:
+            uitleg.append(f"{tag} onzeker in {refs}.")
+    return posten, " ".join(uitleg)
 
 
 def _herkomst(kandidaten):

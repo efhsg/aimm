@@ -583,6 +583,15 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert not periode["jaren"] and "publicatievolgorde" in periode["uitgesloten"]["2025"]
     gelijk = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties)
     assert gelijk["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    for waarde in (2200, 2300):
+        deel = _esef_kas(posten, relaties, winst={materieel: waarde}, tweede_staat=())
+        rij = deel["jaren"][0]["kas"]
+        verwacht = {materieel: "2200", software: "364"} if waarde == 2200 else {software: "364"}
+        assert rij["bronnen"]["investeringen"] == verwacht
+        assert f"{software} gemeld in kas." in rij["uitleg"]["investeringen"]
+        assert rij["bedragen"]["verschil"] == "4725"
+        assert not {"investeringen", "na_investeringen", "vrij"} & rij["bedragen"].keys()
+        assert all(not p["jaren"] for p in deel["winstkwaliteit"]["perioden"].values())
     operationeel = "ifrs-full:CashFlowsFromUsedInOperatingActivities"
     deel = _esef_kas(posten, relaties, winst={operationeel: 6989}, tweede_staat=())
     rij = deel["jaren"][0]["kas"]
@@ -648,6 +657,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
         # Na een kop voor 2025 begint het totaal onder een eigen kolomkop.
         for opschrift in ("2024", "2024 (restated)", "2024 / 2025", "Prior year", "52 weeks ended December 28, 2025"):
             controleer_open(opgave, juist.replace(regel, kop.replace("2025", opschrift) + regel))
+        vergelijkend = "<tr><td>Comparative figures</td><td>Prior year</td></tr>"
+        controleer_open(opgave, juist.replace(regel, vergelijkend + regel))
+        controleer_open(opgave, juist.replace(regel, vergelijkend.replace("Prior year", "Vorig boekjaar") + regel))
         herzien = juist.replace(regel, kop.replace("2025", "2025 (restated)") + regel)
         assert _esef_kas(opgave, relaties[:2], verslag=herzien)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(opgave, juist.replace("2025", "2024", 1))
