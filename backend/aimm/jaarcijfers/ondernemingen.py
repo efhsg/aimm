@@ -146,8 +146,14 @@ def _groepsrelaties(rol, pre, cal, tags):
     totalen = cal.keys() - {t for delen in cal.values() for t in delen}
     begin = totalen & regels
     if titel or koppen:
-        # Een herhaling in de segmenttoelichting verandert de groepsberekening niet.
-        begin |= totalen & (_WINST | set(tags))
+        begin |= totalen & _WINST
+        # Een los bedrijfsresultaat moet aansluiten op omzet of brutowinst.
+        # Een optelling van segmentwinsten bewijst die aansluiting niet.
+        for totaal in totalen.intersection(tags):
+            delen = cal[totaal]
+            basis = (*_OMZET, _BRUTO, "ifrs-full:GrossProfit")
+            if -1 in delen.values() and any(delen.get(t) == 1 for t in basis):
+                begin.add(totaal)
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"
         if (voor in cal.get("ifrs-full:ProfitLoss", {})

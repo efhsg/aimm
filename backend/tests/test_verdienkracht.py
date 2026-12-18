@@ -355,10 +355,14 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
         assert _bedrijfsresultaat({}, feiten, staten)[0] is None
     kop = "ifrs-full:StatementOfProfitOrLossAbstract"
     segment = "ifrs-full:DisclosureOfOperatingSegmentsAbstract"
-    takken = {kop: [(omzet, 1, None), ("ifrs-full:ProfitLoss", 3, None)], segment: [(resultaat, 1, None)]}
+    noord, zuid = "ext:NorthProfit", "ext:SouthProfit"
+    takken = {kop: [(omzet, 1, None), ("ifrs-full:ProfitLoss", 3, None)],
+              segment: [(noord, 1, None), (zuid, 2, None), (resultaat, 3, None)]}
+    segmentfeiten = feiten | {noord: (20, 0), zuid: (10, 0), resultaat: (30, 0)}
     for rol in ("210000", "210000-ConsolidatedStatementOfProfitOrLoss"):
-        bedrag, keuze = _bedrijfsresultaat({}, feiten | {resultaat: (30, 0)}, {rol: (takken, {})})
-        assert bedrag is None and not keuze["gemeld"]
+        for som in ({}, {resultaat: {noord: 1, zuid: 1}}):
+            bedrag, keuze = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
+            assert bedrag is None and not keuze["gemeld"]
         bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
         assert bedrag == 12 and keuze["status"] == "gerapporteerd"
         groep = takken | {kop: presentatie["Abstract"]}

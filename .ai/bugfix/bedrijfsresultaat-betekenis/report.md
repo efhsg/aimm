@@ -314,3 +314,23 @@ en bij een strijdig bedrag van 15 bleven resultaat, marge en ROCE met uitleg
 open. De omloop bleef steeds 150. Alle acht functies in
 `tests/test_verdienkracht.py` slaagden bij directe uitvoering met Python 3.15.
 De originele indieningen en de browser heb ik deze stap niet opnieuw gecontroleerd.
+
+### Onderscheid tussen een groepsberekening en een som van segmentwinsten
+
+Ik reproduceerde bij `210000` en `210000-ConsolidatedStatementOfProfitOrLoss`
+dat de som van twee segmentwinsten van 20 en 10 als groepsresultaat doorging.
+De selectie vertrouwde bij een zelfstandig rekentotaal op de tag en de rol.
+
+In `_groepsrelaties` telt een los rekentotaal nu zelfstandig als bewijs als
+omzet of brutowinst met gewicht +1 meetelt en de berekening een post aftrekt.
+De bestaande controle op aansluiting van de bedragen blijft gelden. Een
+rechtstreekse plaats in de groepspresentatie of onder een groepswinsttotaal
+blijft bruikbaar. Ik verhoogde de publicatiekeuze naar 32.
+
+Met nagebootste IFRS-relaties en via JSON herlezen jaarcijfers bleven bij
+20 + 10 het groepsresultaat, de marge en ROCE met uitleg open. De omloop
+bleef 150. De berekening 150 − 138 bevestigde 12 als gerapporteerd. Ook na
+een latere segmentopgave van 30 bleven 12, 8% marge en 12% ROCE staan.
+Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
+uitvoering met Python 3.15. De originele indieningen en de browser heb ik
+deze stap niet opnieuw gecontroleerd.
