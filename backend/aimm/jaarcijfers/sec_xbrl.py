@@ -76,7 +76,7 @@ def _feiten(xml, cik):
 
 
 def _relaties(xml, soort):
-    rollen = defaultdict(lambda: defaultdict(dict))
+    rollen = defaultdict(lambda: defaultdict(list if soort == "presentation" else dict))
     ongeldig = set()
     for link in ET.fromstring(xml).iter(_L + soort + "Link"):
         rol = link.attrib[_X + "role"]
@@ -93,10 +93,11 @@ def _relaties(xml, soort):
         for arc in link.findall(_L + soort + "Arc"):
             van, naar = (namen[arc.attrib[_X + k]] for k in ("from", "to"))
             waarde = Decimal(arc.attrib["weight"] if soort == "calculation" else arc.get("order", "1"))
-            if (not waarde.is_finite() or arc.get("use") == "prohibited"
-                    or staat[van].setdefault(naar, waarde) != waarde):
-                # Een dubbele positie in bijvoorbeeld het kasstroomoverzicht
-                # maakt alleen die presentatie onbruikbaar.
+            if not waarde.is_finite() or arc.get("use") == "prohibited":
+                ongeldig.add(rol)
+            elif soort == "presentation":
+                staat[van].append((naar, waarde, arc.get("preferredLabel")))
+            elif staat[van].setdefault(naar, waarde) != waarde:
                 ongeldig.add(rol)
     return {rol: staat for rol, staat in rollen.items() if rol not in ongeldig}
 
@@ -111,5 +112,5 @@ def indiening(bestanden, nummer, cik):
     feiten = lees("_htm.xml", _feiten, cik)
     presentatie = lees("_pre.xml", _relaties, "presentation")
     sommen = lees("_cal.xml", _relaties, "calculation")
-    # Alleen afleiden vereist presentatie. Elke rekenstaat kan een feit tegenspreken.
-    return feiten, {rol: (presentatie.get(rol, {}), staat) for rol, staat in sommen.items()}
+    return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
+                    for rol in presentatie.keys() | sommen.keys()}

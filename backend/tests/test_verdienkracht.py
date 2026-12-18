@@ -33,6 +33,8 @@ def test_operationele_marge():
         {"valuta": "EUR", "omzet": "89357", "resultaat": "0", "kostprijs": None, "brutowinst": None},
         {"valuta": "EUR", "omzet": "92352", "resultaat": None},
     ]}
+    for rij in reeks["jaren"]:
+        rij["bronnen"] = {"omzet": ["jaar"], "resultaat": ["jaar"]}
     altria, geen_kosten, nul, ontbreekt = analyseer(reeks)["jaren"]
     assert {naam: round(Decimal(deel), 1) for naam, deel in altria["verdeling"].items()} == {
         "kostprijs": Decimal("27.4"), "overig": Decimal("9.3"), "verschil": Decimal("18.8")}
@@ -215,14 +217,36 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         "LiabilitiesCurrent": [{**opening, "val": 50}, {**verslag, "val": 60}],
     }
 
-    def uitkomst(groep):
+    def uitkomst(groep, bewijs=True):
         bron = {"General": {"GicGroup": groep, "CIK": 123}}
         posten = {k: {"units": {"USD": v}} for k, v in feiten.items()}
         sec = {"cik": 123, "facts": {"us-gaap": posten}}
-        reeks = normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
-                             "SEC": Bronbestand(nu, json.dumps(sec).encode())})
+        bestanden = {"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
+                     "SEC": Bronbestand(nu, json.dumps(sec).encode())}
+        for r in feiten["OperatingIncomeLoss"] if bewijs else ():
+            nummer = r["accn"]
+            rol = "SegmentInformation" if nummer == "segment" else "ConsolidatedStatementsOfIncome"
+            bestanden[nummer + "_htm.xml"] = Bronbestand(nu, f"""
+                <xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:g="http://fasb.org/us-gaap/2025"
+                      xmlns:i="http://www.xbrl.org/2003/iso4217">
+                  <context id="c"><entity><identifier>123</identifier></entity>
+                    <period><startDate>{r['start']}</startDate><endDate>{r['end']}</endDate></period></context>
+                  <unit id="u"><measure>i:USD</measure></unit>
+                  <g:OperatingIncomeLoss contextRef="c" unitRef="u" decimals="0">{r['val']}</g:OperatingIncomeLoss>
+                </xbrl>""".encode())
+            bestanden[nummer + "_pre.xml"] = Bronbestand(nu, f"""
+                <presentationLink xmlns="http://www.xbrl.org/2003/linkbase"
+                                  xmlns:x="http://www.w3.org/1999/xlink" x:role="{rol}">
+                  <loc x:label="a" x:href="#IncomeAbstract"/>
+                  <loc x:label="b" x:href="http://fasb.org/us-gaap/2025#us-gaap_OperatingIncomeLoss"/>
+                  <presentationArc x:from="a" x:to="b"/>
+                </presentationLink>""".encode())
+        reeks = normaliseer(bestanden)
         return analyseer(json.loads(json.dumps(reeks)))
 
+    zonder = uitkomst("Capital Goods", bewijs=False)["jaren"][0]
+    assert zonder["resultaat"] is None and "marge" not in zonder and "reden" in zonder["kapitaal"]["rendement"]
+    assert Decimal(zonder["kapitaal"]["omloop"]["waarde"]) == 150
     assert not uitkomst("Financial Services")["jaren"]
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
     assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
@@ -244,10 +268,15 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
 
     # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
-    feiten["Revenues"].append({**jaar, "form": "10-K/A", "accn": "omzet", "filed": "2026-03-01", "val": 180})
+    feiten["OperatingIncomeLoss"].append({**jaar, "accn": "segment", "filed": "2026-03-01", "val": 30})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+    feiten["Revenues"].append({**jaar, "form": "10-K/A", "accn": "segment", "filed": "2026-03-01", "val": 180})
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert (rij["resultaat"], rij["omzet"]) == ("12", "180") and "marge" not in rij
     for tag in ("OperatingIncomeLoss", "Assets", "LiabilitiesCurrent"):
         feiten[tag].extend({**r, "accn": "bevestiging", "filed": "2026-03-02"} for r in origineel[tag])
     rij = uitkomst("Capital Goods")["jaren"][0]
+    assert "marge" not in rij and "Geen publicatie" in rij["reden"]
     assert rij["omzet"] == "180" and "reden" in rij["kapitaal"]["omloop"]
     assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
 
@@ -312,21 +341,94 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
 
 
+def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+
+    omzet, lasten = "ifrs-full:Revenue", "ifrs-full:OperatingExpense"
+    resultaat = "ifrs-full:ProfitLossFromOperatingActivities"
+    feiten = {omzet: (150, 0), lasten: (138, 0), resultaat: (12, 0), "ifrs-full:ProfitLoss": (9, 0)}
+    presentatie = {"Abstract": [(t, i, None) for i, t in enumerate(feiten)]}
+    berekening = {resultaat: {omzet: 1, lasten: -1}}
+    staten = {}
+    for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "210000-IncomeStatementSummary"):
+        staten[rol] = presentatie, berekening
+        assert _bedrijfsresultaat({}, feiten, staten)[0] is None
+    kop = "ifrs-full:StatementOfProfitOrLossAbstract"
+    segment = "ifrs-full:DisclosureOfOperatingSegmentsAbstract"
+    noord, zuid, segmentkosten = "ext:NorthProfit", "ext:SouthProfit", "ext:Costs"
+    voor, rente = "ifrs-full:ProfitLossBeforeTax", "ifrs-full:InterestExpense"
+    takken = {kop: [(omzet, 1, None), ("ifrs-full:ProfitLoss", 3, None)],
+              segment: [(noord, 1, None), (zuid, 2, None), (segmentkosten, 3, None),
+                        (resultaat, 4, None), (rente, 5, None), (voor, 6, None)]}
+    segmentfeiten = feiten | {noord: (20, 0), zuid: (10, 0), segmentkosten: (120, 0),
+                              resultaat: (30, 0), rente: (5, 0), voor: (25, 0)}
+    for rol in ("210000", "210000-ConsolidatedStatementOfProfitOrLoss"):
+        for som in ({}, {resultaat: {noord: 1, zuid: 1}}, {resultaat: {omzet: 1, segmentkosten: -1}},
+                    {voor: {resultaat: 1, rente: -1}}):
+            bedrag, keuze = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
+            assert bedrag is None and not keuze["gemeld"]
+        # De som sluit, maar alleen de segmenttoelichting presenteert het totaal.
+        alleen_segment = {kop: takken[kop], segment: [(resultaat, 1, None)]}
+        for kosten, som in (
+            (115, {resultaat: {omzet: 1, lasten: -1, rente: -1}}),
+            (120, berekening | {lasten: {segmentkosten: 1, rente: 1}}),
+        ):
+            posten = segmentfeiten | {lasten: (kosten, 0), segmentkosten: (115, 0)}
+            bedrag, keuze = _bedrijfsresultaat({}, posten, {rol: (alleen_segment, som)})
+            assert bedrag is None and not keuze["gemeld"]
+        bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
+        assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+        groep = takken | {kop: presentatie["Abstract"]}
+        bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (groep, {})})
+        assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+
+    titel = "ConsolidatedStatementOfProfitOrLoss"
+    kosten, overig = "ifrs-full:FinanceCosts", "ext:OtherFinanceCosts"
+    feiten.update({kosten: (5, 0), rente: (3, 0), overig: (2, 0)})
+    financiering = {kosten: {rente: 1, overig: 1}}
+    for rol in (titel, "210000-" + titel):
+        for bewijs in ((presentatie, {}), (presentatie, berekening), ({}, berekening | financiering)):
+            bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {rol: bewijs})
+            assert bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == rol
+
+
+def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+
+    omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfRevenue"
+    beheer, winst = "us-gaap:SellingGeneralAndAdministrativeExpense", "us-gaap:OperatingIncomeLoss"
+    feiten = {omzet: (150, 0), kostprijs: (100, 0), beheer: (38, 0), winst: (12, 0)}
+    staat = {winst: {omzet: 1, kostprijs: -1, beheer: -1}}
+    bedrag, keuze = _bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": ({}, staat)})
+    assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+
+
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
-    from aimm.jaarcijfers.ondernemingen import _afgeleid, _ROUTE
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat, _ROUTE
 
     bruto, lasten, voor, overig = _ROUTE
     regels = [bruto, "a", "b", "A", "c", "d", "B", lasten, overig, voor]
-    presentatie = {"Abstract": {tag: i for i, tag in enumerate(regels)}}
+    presentatie = {"Abstract": [(tag, i, None) for i, tag in enumerate(regels)]
+                    + [("Nettowinst", 10, "standaard"), ("Nettowinst", 14, "totaal")]}
     staat = {voor: {bruto: 1, lasten: -1, overig: 1}, lasten: {"A": 1, "B": 1},
              "A": {"a": 1, "b": 1}, "B": {"c": 1, "d": 1}}
 
     def resultaat(a, c, winst):
         bedragen = [100, a, 20, 51, c, 5, 10, 60, -10, winst]
         feiten = {t: (Decimal(v), Decimal("0.5")) for t, v in zip(regels, bedragen)}
-        return _afgeleid({}, feiten, {"ConsolidatedStatementsOfIncome": (presentatie, staat)})[0]
+        feiten["ext:InterestAndOtherIncome"] = (2, 0)
+        return _bedrijfsresultaat({}, feiten, {
+            "ConsolidatedStatementsOfIncome": (presentatie, staat),
+            "SegmentInformation": ({"Abstract": [("ext:InterestAndOtherIncome", 1, None)]}, {}),
+        })[0]
 
     # Afzonderlijk passen alle sommen, maar de details vereisen minstens 61 bij maximaal 60,5 lasten.
     assert resultaat(32, 6, 30) is None
     assert resultaat(31, 5, 30) == 40
     assert resultaat(31, 5, 32) is None
+    presentatie["Abstract"].append(("a", 15, "ander label"))
+    assert resultaat(31, 5, 30) == 40
+    presentatie["Abstract"][-1] = ("a", -1, "ander label")
+    assert resultaat(31, 5, 30) == 40
+    presentatie["Abstract"][-1] = ("a", 1.5, "ander label")
+    assert resultaat(31, 5, 30) is None

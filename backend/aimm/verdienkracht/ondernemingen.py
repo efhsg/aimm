@@ -21,7 +21,7 @@ def _verdeling(rij):
     return {naam: str(deel / omzet * 100) for naam, deel in delen.items()}
 
 
-def _marge(rij):
+def _marge(rij, *, enkele_opgave=False):
     if rij.get("marge_reden"):
         return {**rij, "reden": rij["marge_reden"]}
     if rij.get("onzeker"):
@@ -39,6 +39,9 @@ def _marge(rij):
         redenen.append("Bedrijfsresultaat ontbreekt")
     if redenen:
         return {**rij, "reden": ". ".join(redenen)}
+    bronnen = rij.get("bronnen", {})
+    if not enkele_opgave and set(bronnen.get("omzet", ())).isdisjoint(bronnen.get("resultaat", ())):
+        return {**rij, "reden": "Geen publicatie bevestigt deze omzet en dit groepsresultaat samen."}
     marge = Decimal(rij["resultaat"]) / Decimal(rij["omzet"]) * 100
     return {**rij, "marge": str(marge), "kostenpercentage": str(100 - marge), "verdeling": _verdeling(rij)}
 
@@ -56,7 +59,8 @@ def analyseer(reeks: dict) -> dict:
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
     jaren = [_marge(rij) for rij in jaren]
     valuta = jaren[-1].get("omloopbasis", jaren[-1]).get("valuta") if jaren else None
-    markeer_breuken(jaren, _marge, [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
+    markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
+                    [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
     analyse = {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",

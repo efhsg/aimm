@@ -23,7 +23,7 @@ class Publicatie(NamedTuple):
     ook_ongedateerd: bool = False
 
 
-def esef(bestanden, lei, onderbouwing=None):
+def esef(bestanden, lei, onderbouwing=None, *, per_rol=False):
     bestand = bestanden["ESEF-register"]
     register = json.loads(bestand.inhoud)
     groepen = defaultdict(list)
@@ -32,10 +32,10 @@ def esef(bestanden, lei, onderbouwing=None):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -57,10 +57,12 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing):
     if not pad.startswith(f"/{lei}/"):
         raise ValueError("Het verslag hoort bij een andere onderneming.")
     pakket = bestanden.get(bron.get("package_url")) if onderbouwing is not None else None
-    try:
-        staten, ankers = berekeningen(pakket, namen) if pakket else ([], set())
-    except ValueError:
-        staten, ankers = [], set()
+    staten, ankers = ({} if per_rol else []), set()
+    if pakket:
+        try:
+            staten, ankers = berekeningen(pakket, namen, per_rol)
+        except ValueError:
+            pass
     marges = defaultdict(dict)
     if onderbouwing is not None:
         onderbouwing[publicatie] = staten, ankers, marges
@@ -554,11 +556,15 @@ def _eigen_begrippen(zipbestand, namen):
     return begrippen
 
 
-def berekeningen(pakket, namespaces):
+def berekeningen(pakket, namespaces, per_rol=False):
     """Houd de afzonderlijke rekenstaten uit het rapportpakket gescheiden."""
     x = "{http://www.w3.org/1999/xlink}"
+    linkbase = "{http://www.xbrl.org/2003/linkbase}"
+    soorten = {linkbase + "calculationLink", linkbase + "definitionLink"}
+    if per_rol:
+        soorten.add(linkbase + "presentationLink")
     breder_smaller = "http://www.esma.europa.eu/xbrl/esef/arcrole/wider-narrower"
-    staten = []
+    staten = {} if per_rol else []
     ankers = set()
     try:
         with ZipFile(BytesIO(pakket.inhoud)) as zipbestand:
@@ -569,11 +575,11 @@ def berekeningen(pakket, namespaces):
                 if info.file_size > 32 * 1024 * 1024:
                     raise ValueError("Te grote ESEF-linkbase.")
                 xml = zipbestand.read(info)
-                if b"calculationLink" not in xml and b"wider-narrower" not in xml:
+                if b"calculationLink" not in xml and b"wider-narrower" not in xml and (
+                        not per_rol or b"presentationLink" not in xml):
                     continue
                 for link in ElementTree.fromstring(xml).iter():
-                    if link.tag not in ("{http://www.xbrl.org/2003/linkbase}calculationLink",
-                                        "{http://www.xbrl.org/2003/linkbase}definitionLink"):
+                    if link.tag not in soorten:
                         continue
                     namen = {}
                     for loc in link.findall("{*}loc"):
@@ -592,7 +598,17 @@ def berekeningen(pakket, namespaces):
                             if not any(tag.startswith("#") for tag in paar):
                                 ankers.add(paar)
                         continue
-                    staat = defaultdict(dict)
+                    if per_rol:
+                        pre, staat = staten.setdefault(link.get(x + "role", ""), ({}, defaultdict(dict)))
+                    else:
+                        staat = defaultdict(dict)
+                    if link.tag.endswith("presentationLink"):
+                        for arc in link.findall("{*}presentationArc"):
+                            if arc.get("use") != "prohibited":
+                                van, naar = (namen[arc.attrib[x + k]] for k in ("from", "to"))
+                                positie = Decimal(arc.get("order", "1"))
+                                pre.setdefault(van, []).append((naar, positie, arc.get("preferredLabel")))
+                        continue
                     for arc in link.findall("{*}calculationArc"):
                         if arc.get("use") == "prohibited":
                             continue
@@ -602,7 +618,8 @@ def berekeningen(pakket, namespaces):
                         if deel in staat[totaal] and staat[totaal][deel] != gewicht:
                             raise ValueError("Tegenstrijdige ESEF-rekenrelaties.")
                         staat[totaal][deel] = gewicht
-                    staten.append(dict(staat))
+                    if not per_rol:
+                        staten.append(dict(staat))
     except (BadZipFile, ElementTree.ParseError, InvalidOperation, KeyError) as fout:
         raise ValueError("Onleesbare ESEF-rekenrelaties.") from fout
     return staten, ankers

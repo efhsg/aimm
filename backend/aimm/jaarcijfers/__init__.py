@@ -68,7 +68,7 @@ def aanvullende_bronnen(kenmerken):
     return {}
 
 
-PUBLICATIEKEUZE = 24
+PUBLICATIEKEUZE = 35
 
 
 def verouderd(reeks):
