@@ -5,7 +5,7 @@ import re
 from decimal import Decimal
 
 from .identificatie import sec_bron
-from .xbrl import eigen_vermogen, esef, jaarreeks, sec, sluit_aan
+from .xbrl import eigen_vermogen, esef, jaarreeks, postcontext, sec, sluit_aan
 
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
@@ -15,41 +15,21 @@ _POSTEN = {
 }
 
 
-def _jaarbedragen(opties):
-    # Alleen gevraagde posten bepalen welke periode en valuta bij elkaar horen.
-    aantal = max(map(len, opties.values()))
-    passend = [sleutel for sleutel, posten in opties.items() if len(posten) == aantal]
-    rij = dict.fromkeys(_POSTEN.values())
-    if len(passend) != 1:
-        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
-
-    sleutel, = passend
-    start, einde, valuta = sleutel
-    rij.update(start=start, datum=einde, valuta=valuta)
-    posten = opties[sleutel]
-    for naam, waarden in posten.items():
-        if len(waarden) == 1 and None not in waarden:
-            rij[naam] = str(next(iter(waarden)))
-
-    afwijkend = [k for k, andere in opties.items() if andere.keys() - posten.keys()]
-    if afwijkend:
-        verschillen = []
-        if any(k[:2] != sleutel[:2] for k in afwijkend):
-            verschillen.append("periode")
-        if any(k[2] != valuta for k in afwijkend):
-            verschillen.append("valuta")
-        rij["reden"] = "Afwijkende " + " en ".join(verschillen) + " bij de ontbrekende post"
-    return rij
-
-
-def _rij(jaar, publicatie, opties):
+def _rij(jaar, publicatie, opties, balansperioden):
     """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
-    postopties = {
-        k: {_POSTEN[tag]: posten["us-gaap:" + tag] for tag in _POSTEN if "us-gaap:" + tag in posten}
-        for k, posten in opties.items()
-    }
-    bedragen = _jaarbedragen(postopties)
-    gemeld = set().union(*postopties.values())
+    begrippen = {veld: {"us-gaap:" + tag} for tag, veld in _POSTEN.items()}
+    sleutel, gemeld, uniek = postcontext(opties, begrippen, balansperioden)
+    bedragen = dict.fromkeys(_POSTEN.values())
+    if sleutel:
+        start, einde, valuta = sleutel
+        bedragen.update(start=start, datum=einde, valuta=valuta)
+        for tag, veld in _POSTEN.items():
+            if veld in uniek:
+                waarden = opties[sleutel]["us-gaap:" + tag]
+                if len(waarden) == 1 and None not in waarden:
+                    bedragen[veld] = str(next(iter(waarden)))
+    else:
+        bedragen["reden"] = "Periode of valuta is niet eenduidig"
     delen = ("rente", "overig")
     if gemeld.issuperset(delen):
         gemeld.add("inkomsten")
@@ -208,25 +188,18 @@ def _passend(staat, ankers):
         yield _KOSTEN
 
 
-def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
+def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None, balansperioden=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, inkomsten=None, kosten=None)
-    kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN, _VOOR_BELASTING})]
-    if not kandidaten:
-        kandidaten = [k for k, posten in opties.items() if _BRUTO in posten]
-    tags = set().union(*(opties[k] for k in kandidaten))
-    rij["gemeld"] = [naam for naam, begrippen in (
-        ("inkomsten", _INKOMSTEN | {_BRUTO}), ("kosten", {_KOSTEN}), ("voor_belasting", {_VOOR_BELASTING}))
-        if tags & begrippen]
-    if len(kandidaten) > 1:
-        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
-    if not kandidaten:
-        return rij
-    sleutel, = kandidaten
+    sleutel, gemeld, uniek = postcontext(opties, {
+        "inkomsten": _INKOMSTEN | {_BRUTO}, "kosten": {_KOSTEN}, "voor_belasting": {_VOOR_BELASTING}}, balansperioden)
+    rij["gemeld"] = sorted(gemeld)
+    if not sleutel:
+        return {**rij, "reden": "Periode of valuta is niet eenduidig"} if gemeld else rij
     start, einde, valuta = sleutel
     rij.update(start=start, datum=einde, valuta=valuta)
     waarden = {tag: next(iter(v)) for tag, v in opties[sleutel].items() if len(v) == 1 and None not in v}
-    if _VOOR_BELASTING in waarden:
+    if "voor_belasting" in uniek and _VOOR_BELASTING in waarden:
         rij["voor_belasting"] = str(waarden[_VOOR_BELASTING])
         rij["bronposten"]["voor_belasting"] = [_VOOR_BELASTING]
     # Tegenstrijdige rekenstaten mogen elkaar niet aanvullen.
@@ -234,6 +207,8 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     bewijzen = [set(_passend(staat, ankers)) for staat in staten]
     passend = set.intersection(*bewijzen) if bewijzen else set()
     for naam, tags in (("inkomsten", _INKOMSTEN), ("kosten", {_KOSTEN})):
+        if naam not in uniek:
+            continue
         keuzes = passend & tags & opties[sleutel].keys()
         if naam == "inkomsten" and not keuzes and _BRUTO in passend and _BRUTO in waarden:
             keuzes = {_BRUTO}
@@ -242,7 +217,7 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
             if tag in waarden:
                 rij[naam] = str(waarden[tag])
                 rij["bronposten"][naam] = [tag]
-    if _KOSTEN not in passend:
+    if _KOSTEN not in passend and ("kosten" not in gemeld or "kosten" in uniek):
         formules = {_afleiding(staat, ankers) for staat in staten}
         if len(formules) == 1 and None not in formules:
             eerste, teken, tweede = formules.pop()
@@ -262,8 +237,8 @@ def _esef_reeks(lei, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     staten = {}
 
-    def maak_jaar(jaar, publicatie, opties):
-        return _esef_jaar(jaar, publicatie, opties, *staten[publicatie])
+    def maak_jaar(jaar, publicatie, opties, balansperioden):
+        return _esef_jaar(jaar, publicatie, opties, *staten[publicatie], balansperioden=balansperioden)
 
     try:
         jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",

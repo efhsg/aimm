@@ -70,6 +70,22 @@ def test_kostenratio_met_herziening():
     assert [r["jaar"] for r in jaren if "breuk" in r] == [2023]
     assert "van 64,71% naar 66,79%" in jaren[2]["breuk"]["uitleg"]
 
+    # Een gedeeltelijke opening mag het vorige groepsslot niet lenen.
+    sec = json.loads(bank_of_america())
+    feiten = sec["facts"]["us-gaap"]
+    slot = {"form": "10-K", "accn": "2024", "filed": "2025-02-28", "end": "2024-12-31", "val": 113097000000}
+    eind = {**slot, "accn": "2025", "filed": "2026-02-28", "end": "2025-12-31"}
+    totaal = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    feiten[totaal] = {"units": {"USD": [slot, eind]}}
+
+    def omloop():
+        reeks = uit_levering(json.dumps(sec).encode())
+        return analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]["kapitaal"]["omloop"]
+
+    assert Decimal(omloop()["waarde"]) == 100
+    feiten["StockholdersEquity"] = {"units": {"USD": [{**eind, "end": slot["end"], "val": 120000000000}]}}
+    assert "reden" in omloop()
+
     # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())
     feiten = sec["facts"]["us-gaap"]

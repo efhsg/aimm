@@ -314,3 +314,41 @@ Ik controleerde de reeks en de analyse na teruglezen als JSON.
 Ik breidde de bestaande SEC-proef uit met de onbevestigde omloop, de
 bevestigde omzetherziening en het dubbele conflict. De zeven gerichte
 Python-proeven slaagden. Ik heb geen database of browser gebruikt.
+
+### Herindieningen, afwijkende contexten en gedeeltelijke openingen
+
+Bij het groeperen van identieke ESEF-pakketten verdween de informatie
+dat een exemplaar ongedateerd was. Publicatiekeuze 10 houdt daar rekening
+mee bij het bepalen van de volgorde. Een gedateerde kopie bewijst dat het
+pakket toen al bestond. Een eerdere ongedateerde indiening blijft mogelijk.
+
+De modellen controleren nu ook binnen één publicatie per begrip de periode
+en valuta. Een extra context voor één begrip kon eerder de hele opgave
+uitsluiten. Bij eigen vermogen bewaart de normalisatie de gemelde posten
+ook als ze samen geen groepsbedrag bewijzen. Daarmee blijft een gedeeltelijke
+opening herkenbaar en kan het vorige slot die opening niet vervangen.
+
+Bij de controle van een omzetherziening vielen gelijkluidende opgaven al
+af voordat de volgorde vaststond. De normalisatie bepaalt nu eerst welke
+opgaven nog de laatste kunnen zijn. Een aantoonbaar vervangen afwijking
+blokkeert een opnieuw bevestigde combinatie van bedragen en standen niet meer.
+
+Ik controleerde fictieve leveringen na opslag en teruglezen als JSON.
+
+- Met ongedateerd A, gedateerd B en een gedateerde herindiening van A
+  bleef omloop 150 staan zonder marge of ROCE. Met bewezen datering van
+  A vóór B volgden marge 10% en ROCE 15%. Omkering van de registervolgorde
+  gaf dezelfde uitkomsten.
+- Een extra resultaat in EUR naast USD liet omzet 150 en omloop 150 staan.
+  Bij een extra omzet in EUR bleef ROCE 12% staan. Een afwijkende
+  begindatum gaf voor beide posten hetzelfde patroon.
+- Zonder openingspost gaf het aansluitende groepsslot 100 een bankomloop
+  van 100. Met alleen `StockholdersEquity` van 120 of 100 bleef de omloop
+  open en was de post terug te lezen. De kostenratio bleef 60%.
+- Na omzet 150, een losse wijziging naar 180 en een latere bevestiging
+  van 150, resultaat 12 en het oorspronkelijke slot kwamen omloop 150 en
+  ROCE 12% terug. Een gelijktijdige tegenstrijdige omzet hield de omloop open.
+
+Ik breidde de bankproef uit met de lege en gedeeltelijke opening.
+De zeven gerichte Python-proeven slaagden. Ik gebruikte geen database of
+browser.

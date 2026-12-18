@@ -3,7 +3,7 @@
 import json
 
 from .identificatie import sec_bron
-from .xbrl import eigen_vermogen, esef, jaarreeks, sec
+from .xbrl import eigen_vermogen, esef, jaarreeks, postcontext, sec
 
 
 _IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
@@ -18,23 +18,17 @@ _US_GAAP = {
 }
 
 
-def _lees(rij, opties, posten, maat):
-    tags = set(posten.values())
-    kandidaten = [k for k, waarden in opties.items() if tags.intersection(waarden)]
-    if not kandidaten:
-        return
-    if len(kandidaten) > 1:
-        verschillen = []
-        if len({k[:2] for k in kandidaten}) > 1:
-            verschillen.append("periode")
-        if len({k[2] for k in kandidaten}) > 1:
-            verschillen.append("valuta")
-        rij[maat + "_reden"] = "Geen eenduidige " + " en ".join(verschillen) + " voor de " + (
-            "verzekeringsdiensten" if maat == "marge" else "groepswinst")
+def _lees(rij, opties, posten, maat, balansperioden=()):
+    sleutel, gemeld, uniek = postcontext(opties, {veld: {tag} for veld, tag in posten.items()}, balansperioden)
+    if not sleutel:
+        if gemeld:
+            rij[maat + "_reden"] = "Geen eenduidige periode of valuta voor de " + (
+                "verzekeringsdiensten" if maat == "marge" else "groepswinst")
         return
 
-    sleutel, = kandidaten
     for veld, tag in posten.items():
+        if veld not in uniek:
+            continue
         bedragen = opties[sleutel].get(tag, ())
         if len(bedragen) == 1 and None not in bedragen:
             rij[veld] = str(next(iter(bedragen)))
@@ -59,12 +53,12 @@ def normaliseer(kenmerken, bestanden):
     else:
         return reeks
 
-    def maak_jaar(jaar, publicatie, opties):
+    def maak_jaar(jaar, publicatie, opties, balansperioden):
         rij = dict(jaar=jaar, referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd,
                    schaal=1, bronposten={})
         tags = set().union(*opties.values())
         rij["gemeld"] = [veld for veld, tag in (groep | diensten).items() if tag in tags]
-        balansperiode = _lees(rij, opties, groep, "rendement")
+        balansperiode = _lees(rij, opties, groep, "rendement", balansperioden)
         dienstperiode = _lees(rij, opties, diensten, "marge")
         # De balansstanden horen altijd bij de periode en valuta van de groepswinst.
         rij.update(balansperiode or dienstperiode or {})

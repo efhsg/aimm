@@ -4,7 +4,7 @@ import json
 import re
 
 from .identificatie import sec_bron
-from .xbrl import esef, jaarreeks, sec
+from .xbrl import esef, jaarreeks, postcontext, sec
 
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
@@ -62,23 +62,21 @@ def _omzet(posten):
     return omzet, tags, None
 
 
-def _jaar(jaar, publicatie, opties):
+def _jaar(jaar, publicatie, opties, balansperioden):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
-    kandidaten = [k for k, posten in opties.items() if posten.keys() & _JAARPOSTEN]
-    tags = set().union(*(opties[k] for k in kandidaten))
-    rij["gemeld"] = [naam for naam, begrippen in (("omzet", (*_OMZET, _INCLUSIEF)), ("resultaat", _RESULTAAT))
-                     if tags.intersection(begrippen)]
-    if len(kandidaten) != 1:
-        rij["reden"] = ("Periode of valuta is niet eenduidig" if kandidaten
+    sleutel, gemeld, uniek = postcontext(opties, {"omzet": (*_OMZET, _INCLUSIEF), "resultaat": _RESULTAAT}, balansperioden)
+    rij["gemeld"] = sorted(gemeld)
+    if not sleutel:
+        rij["reden"] = ("Periode of valuta is niet eenduidig" if gemeld
                         else "Geen passende geconsolideerde omzet of bedrijfsresultaat")
         return rij
-    sleutel, = kandidaten
     start, einde, valuta = sleutel
     rij.update(start=start, datum=einde, valuta=valuta)
     posten = opties[sleutel]
-    omzet, tags, reden = _omzet(posten)
-    resultaat = _bedrag(posten, _RESULTAAT)
+    omzet, tags, reden = (_omzet(posten) if "omzet" in uniek else
+                          (None, [], "Netto-omzet ontbreekt of heeft geen eenduidige periode en valuta"))
+    resultaat = _bedrag(posten, _RESULTAAT) if "resultaat" in uniek else None
     redenen = [reden] if reden else []
     if omzet is not None:
         rij["omzet"] = str(omzet)

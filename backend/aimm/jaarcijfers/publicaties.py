@@ -4,9 +4,11 @@ from datetime import datetime
 
 
 def eerder(bron, ander):
-    if not bron.gepubliceerd or not ander.gepubliceerd:
+    # Een gedateerde kopie bewijst dat het pakket toen al bestond.
+    # Bij een ongedateerde kopie kan het pakket ook eerder zijn verschenen.
+    if not bron.gepubliceerd or not ander.gepubliceerd or ander.ook_ongedateerd:
         return False
-    links, rechts = map(datetime.fromisoformat, (bron.bekend_op, ander.bekend_op))
+    links, rechts = map(datetime.fromisoformat, (bron.gepubliceerd, ander.gepubliceerd))
     if (links.tzinfo is None) != (rechts.tzinfo is None):
         return False
     return links < rechts
