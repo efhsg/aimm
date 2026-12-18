@@ -437,20 +437,23 @@ def normaliseer(kenmerken, bestanden):
 
     kas = {}
 
-    def maak_jaar(jaar, publicatie, sleutel, posten):
+    def kasgegevens(jaar, publicatie, sleutel, posten):
         if publicatie in pakketten:
             staten, _, marges = pakketten[publicatie]
             feiten = {t: (_bedrag(posten, [t]), m) for t, m in marges.get(sleutel, {}).items()}
         else:
             perioden, staten = bewijs(publicatie.referentie)
             feiten = perioden.get(sleutel, {})
-        if posten.keys() & KAS_EN_WINST:
-            kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
+        kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
+        return staten, feiten
+
+    def maak_jaar(jaar, publicatie, sleutel, posten):
+        staten, feiten = kasgegevens(jaar, publicatie, sleutel, posten)
         return _jaar(jaar, publicatie, posten, feiten, staten)
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KAS_EN_WINST, maak_jaar, "resultaat",
-                           _balans, _BALANS.keys(), omzet="omzet")
+                           _balans, _BALANS.keys(), omzet="omzet", deelopgave=kasgegevens)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
@@ -461,7 +464,7 @@ def normaliseer(kenmerken, bestanden):
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
-        if rij["jaar"] in kas:
+        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")

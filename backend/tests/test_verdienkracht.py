@@ -491,7 +491,7 @@ def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
     assert "vrij" not in onzeker["bedragen"] and "investeringen" in onzeker["ontbreekt"]
 
 
-def _esef_kas(posten, relaties=(), winst=None, verslag=None):
+def _esef_kas(posten, relaties=(), winst=None, verslag=None, tweede_staat=None):
     """Eén kasopgave en eventueel een vergelijkend winstcijfer in een later verslag."""
     from io import BytesIO
     from zipfile import ZipFile
@@ -518,8 +518,12 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None):
                                                          period="2025-01-01T00:00:00/2026-01-01T00:00:00"))
                   for tag, v in bedragen.items()}
         bestanden[pad] = bron(dict(documentInfo=dict(namespaces=namen), facts=feiten))
+    if tweede_staat is not None:
+        register[-1]["attributes"].update(published=None, date_added="2027-03-01")
     bestanden["ESEF-register"] = bron(dict(data=register))
-    if relaties:
+    for ref, relaties in (("kas", relaties), ("winst", tweede_staat)):
+        if not relaties:
+            continue
         pakket = BytesIO()
         with ZipFile(pakket, "w") as z:
             if verslag:
@@ -533,7 +537,7 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None):
             regels.extend(f'<calculationArc x:from="{a}" x:to="{b}" weight="{w}"/>' for a, b, w in relaties)
             z.writestr("cal.xml", '<calculationLink xmlns="http://www.xbrl.org/2003/linkbase" '
                        'xmlns:x="http://www.w3.org/1999/xlink" x:role="CashFlows">' + "".join(regels) + '</calculationLink>')
-        bestanden["kas"] = Bronbestand(nu, pakket.getvalue())
+        bestanden[ref] = Bronbestand(nu, pakket.getvalue())
     return analyseer(normaliseer(bestanden))
 
 
@@ -570,6 +574,46 @@ def test_bruto_investeringen_onder_een_kassaldo():
         # passend bedrag bewijst niet waar de softwarebetaling is verwerkt.
         kas = controleer_open(posten)
         assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
+    # Beide publicaties melden dezelfde betalingen, maar slechts één verklaart het saldo.
+    samen = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties[:2])
+    rij = samen["jaren"][0]["kas"]
+    assert rij["publicatie"] is None and rij["referentie"] == "kas, winst"
+    assert rij["bronnen"] == kas["bronnen"] and rij["bedragen"] == kas["bedragen"]
+    for periode in samen["winstkwaliteit"]["perioden"].values():
+        assert not periode["jaren"] and "publicatievolgorde" in periode["uitgesloten"]["2025"]
+    gelijk = _esef_kas(posten, relaties, winst=posten, tweede_staat=relaties)
+    assert gelijk["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    for waarde in (2200, 2300):
+        deel = _esef_kas(posten, relaties, winst={materieel: waarde}, tweede_staat=())
+        rij = deel["jaren"][0]["kas"]
+        verwacht = {materieel: "2200", software: "364"} if waarde == 2200 else {software: "364"}
+        assert rij["bronnen"]["investeringen"] == verwacht
+        assert f"{software} gemeld in kas." in rij["uitleg"]["investeringen"]
+        assert rij["bedragen"]["verschil"] == "4725"
+        assert not {"investeringen", "na_investeringen", "vrij"} & rij["bedragen"].keys()
+        assert all(not p["jaren"] for p in deel["winstkwaliteit"]["perioden"].values())
+    operationeel = "ifrs-full:CashFlowsFromUsedInOperatingActivities"
+    deel = _esef_kas(posten, relaties, winst={operationeel: 6989}, tweede_staat=())
+    rij = deel["jaren"][0]["kas"]
+    assert rij["referentie"] == "kas, winst" and rij["winstbron"]["referentie"] == "kas"
+    assert rij["bedragen"]["verschil"] == "4725" and rij["bedragen"]["vrij"] == "2220"
+    assert all(p["jaren"] == [2025] for p in deel["winstkwaliteit"]["perioden"].values())
+    afwijkend = _esef_kas(posten, relaties, winst={operationeel: 6990}, tweede_staat=())
+    assert not {"operationeel", "verschil", "vrij"} & afwijkend["jaren"][0]["kas"]["bedragen"].keys()
+    herzien = _esef_kas(posten, relaties, winst={**posten, "ifrs-full:ProfitLoss": 2265}, tweede_staat=relaties)
+    rij = herzien["jaren"][0]["kas"]
+    assert "groepswinst" in rij["ontbreekt"] and "verschil" not in rij["bedragen"]
+    assert rij["bedragen"]["vrij"] == "2220"
+    lease = "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+    for deel in ({lease: 2044}, {lease: 2044, "ifrs-full:ProfitLoss": 2264}):
+        analyse = _esef_kas(posten, relaties, winst=deel, tweede_staat=())
+        rij = analyse["jaren"][0]["kas"]
+        assert rij["bedragen"]["na_investeringen"] == "4425" and rij["bedragen"]["rente"] == "261"
+        assert not {"leases", "na_leases", "vrij"} & rij["bedragen"].keys()
+        assert "publicatievolgorde" in rij["ontbreekt"]["leases"]
+        assert all(not p["jaren"] for p in analyse["winstkwaliteit"]["perioden"].values())
+    herhaald = _esef_kas(posten, relaties, winst={lease: 1944}, tweede_staat=())["jaren"][0]["kas"]
+    assert herhaald["bedragen"]["vrij"] == "2220" and "winst" in herhaald["uitleg"]["leases"]
     # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
     # evenmin bij een anders benoemde of geheel onbekende post.
     los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
@@ -589,7 +633,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
     # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
     opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
+    kop = "<tr><th>EUR</th><th>2025</th></tr>"
     verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+      {kop}
       <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
       <tr><td>Purchase of non-current assets</td>
           <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
@@ -600,6 +646,44 @@ def test_bruto_investeringen_onder_een_kassaldo():
     kas = _esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
     assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
     controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
+    gekoppeld = verslag.replace("Gross cash CapEx (Purchase of non-current assets)",
+        "Purchase of non-current assets (cash capital expenditure)</td><td>(2,564)</td></tr>"
+        "<tr><td>Total cash CapEx (cash capital expenditure)")
+    assert _esef_kas(opgave, relaties[:2], verslag=gekoppeld)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    controleer_open(opgave, gekoppeld.replace("cash capital expenditure", "net capital expenditure", 1))
+    for tekst, totaalregel in ((verslag, "Gross cash CapEx"), (gekoppeld, "Total cash CapEx")):
+        regel = "<tr><td>" + totaalregel
+        juist = tekst.replace(kop, "").replace("<tr>", kop + "<tr>")
+        assert _esef_kas(opgave, relaties[:2], verslag=juist)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+        # Na een kop voor 2025 begint het totaal onder een eigen kolomkop.
+        for opschrift in ("2024", "2024 (restated)", "2024 / 2025", "Prior year", "52 weeks ended December 28, 2025"):
+            controleer_open(opgave, juist.replace(regel, kop.replace("2025", opschrift) + regel))
+        vergelijkend = "<tr><td>Comparative figures</td><td>Prior year</td></tr>"
+        controleer_open(opgave, juist.replace(regel, vergelijkend + regel))
+        controleer_open(opgave, juist.replace(regel, vergelijkend.replace("Prior year", "Vorig boekjaar") + regel))
+        herzien = juist.replace(regel, kop.replace("2025", "2025 (restated)") + regel)
+        assert _esef_kas(opgave, relaties[:2], verslag=herzien)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
+    controleer_open(opgave, juist.replace("2025", "2024", 1))
+    # Bij vaste cellen bepalen de coördinaten de leesvolgorde, ook als de
+    # kop achteraan staat in de bron. Een nieuwe sectie verbreekt de koppeling.
+    def vast(y, x, tekst):
+        return f'<div style="position:absolute;overflow:hidden;top:{y}pt;left:{x}pt">{tekst}</div>'
+
+    def vaste_tabel(tussenkop="", kolom=100):
+        kop = vast(0, 0, "EUR") + vast(0, 100, "2025")
+        totaalrij = vast(20, 0, "Gross cash CapEx (Purchase of non-current assets)") + vast(20, kolom, "2,564")
+        tabel = kop + tussenkop + totaalrij if tussenkop else totaalrij + kop
+        return ('<div xmlns="http://www.w3.org/1999/xhtml"><div>' + tabel + '</div>'
+                + verslag.replace("<tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>", "")
+                + "</div>")
+
+    for koptekst in ("Prior year (2024)", "USD million", "EUR thousand"):
+        tussenkop = vast(10, 0, koptekst)
+        controleer_open(opgave, vaste_tabel(tussenkop))
+        controleer_open(opgave, vaste_tabel(tussenkop.replace("overflow:hidden;", "")))
+    controleer_open(opgave, vaste_tabel(kolom=150))
+    geldig = vaste_tabel()
+    assert _esef_kas(opgave, relaties[:2], verslag=geldig)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

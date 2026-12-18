@@ -18,3 +18,9 @@ def laatste(versies):
     # Sorteer uitsluitend voor reproduceerbare weergave van de gedeelde bronnen.
     return sorted((p for p in versies if not any(eerder(p, q) for q in versies)),
                   key=lambda p: p.referentie)
+
+
+def actuele_opgaven(sleutels):
+    """Bewaar alle contexten van elke mogelijk laatste publicatie van een post."""
+    recent = laatste({pub for pub, _ in sleutels})
+    return [k for k in sleutels if k[0] in recent]
