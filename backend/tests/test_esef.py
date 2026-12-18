@@ -1,5 +1,14 @@
 from aimm.jaarcijfers.banken import _esef_jaar
+from aimm.jaarcijfers.publicaties import laatste
 from aimm.jaarcijfers.xbrl import Publicatie
+
+
+def test_registratie_voor_afsluiting_volgend_boekjaar_bewijst_volgorde():
+    oud = Publicatie("2023-12-31", "2024-03-05T12:16:22", "oud", None, True)
+    nieuw = Publicatie("2024-12-29", "2025-02-26", "nieuw", "2025-02-26")
+    assert laatste([nieuw, oud]) == [nieuw]
+    assert len(laatste([oud._replace(bekend_op="2024-12-29"), nieuw])) == 2
+    assert len(laatste([oud, nieuw._replace(ook_ongedateerd=True)])) == 2
 
 
 def test_samenstelling_van_de_gerapporteerde_banktotalen():
