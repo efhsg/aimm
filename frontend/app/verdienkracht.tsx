@@ -20,12 +20,12 @@ type Stand = {
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
 };
+type Standen = { begin?: string; eind?: string; gemiddeld?: string };
 type Jaar = Partial<Record<Post, string | null>> & {
   begin?: Stand;
   eind?: Stand;
-  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & {
-    begin?: string; eind?: string; gemiddeld?: string;
-  };
+  omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & Standen & { omloopbasis?: Standen };
   jaar: number;
   datum?: string;
   valuta?: string;
@@ -252,7 +252,7 @@ function uitkomsten(analyse: Uitkomst["analyse"]) {
   }
   if (analyse.model === "onderneming") {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
-      [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.valuta ?? ""}`.trim()])));
+      [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
   }
   return maten;
 }
@@ -293,14 +293,14 @@ function Rapport({ analyse }: Uitkomst) {
   const { jaren: reeks, model, eenheid } = analyse;
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
-  const valuta = reeks.filter(r => r.omzet != null).map(r => r.valuta).filter(Boolean).at(-1);
-  const zelfdeValuta = (r: Jaar) => !!valuta && r.valuta === valuta;
+  const valuta = reeks.filter(r => r.omzet != null).map(r => r.omloopbasis?.valuta ?? r.valuta).filter(Boolean).at(-1);
+  const zelfdeValuta = (r: Jaar) => !!valuta && (r.omloopbasis?.valuta ?? r.valuta) === valuta;
   const toonMarge = reeks.some(r => r.marge != null);
   const toonOmzet = reeks.some(r => r.omzet != null);
   const opmerkingen = perTekst(reeks.flatMap(r => [
     ...(r.reden ? [[String(r.jaar), r.reden] as [string, string]] : []),
     ...(r.omzet != null && !zelfdeValuta(r)
-      ? [[String(r.jaar), `Omzet in ${r.valuta}, niet op deze schaal`] as [string, string]] : []),
+      ? [[String(r.jaar), `Omzet in ${r.omloopbasis?.valuta ?? r.valuta}, niet op deze schaal`] as [string, string]] : []),
   ]));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.resultaat]));
   const kolommen: Kolom[] = [
@@ -390,6 +390,8 @@ function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
         <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
           <th scope="row">{r.jaar} {r.afwijkende_perioden && "Groep · "}{r.valuta}
             {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}
+            {r.omloopbasis && r.omzet != null && <small className={styles.herkomst}>Omzet · {r.omloopbasis.valuta} ·
+              {" "}{r.omloopbasis.start} t/m {r.omloopbasis.datum}</small>}
             {r.afwijkende_perioden?.ratio && <small className={styles.herkomst}>Inkomsten en kosten · {r.afwijkende_perioden.ratio.valuta} ·
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
@@ -491,14 +493,15 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
-    ...[r.begin, r.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
+    ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
       Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
-  function balans(r: Jaar, kant: "begin" | "eind") {
-    const stand = r[kant];
+  function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
+    const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
+    const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     if (!stand) return "—";
     return <>
-      <strong>{bedrag(r.kapitaal?.[kant])}</strong>
+      <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <small className={styles.herkomst}>{stand.datum}</small>
       {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
       {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
@@ -514,9 +517,10 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
   const kolommen: Kolom[] = posten.map(([veld, naam]) =>
     [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld}/></>]);
   kolommen.push(
-    ["Beginstand", r => balans(r, "begin")],
-    ["Eindstand", r => balans(r, "eind")],
-    ["Gemiddelde", r => bedrag(r.kapitaal?.gemiddeld)],
+    ["Beginstand", r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
+    ["Eindstand", r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
+    ["Gemiddelde", r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
+      {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}</div>}</>],
   );
   for (const [veld, naam, eenheid] of kaart.maten) {
     kolommen.push([naam, r => {

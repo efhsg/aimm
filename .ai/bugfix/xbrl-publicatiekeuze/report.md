@@ -446,3 +446,39 @@ analyse uit JSON, ook in omgekeerde invoervolgorde.
 Ik breidde de twee bestaande SEC-proeven uit. De zeven proeven in
 `test_verdienkracht.py` en `test_esef.py` en de TypeScript-controle slaagden.
 Ik heb geen browser of database gebruikt.
+
+### Vervanging van een groepsstand en eigen standen per maat
+
+Een sluitende afleiding van het groepsvermogen kon een eerder rechtstreeks
+gemeld totaal vervangen. Zodra een losse activacorrectie die afleiding
+onzeker maakte, kwam het oude totaal terug doordat de bronposten verschilden.
+Publicatiekeuze 14 bepaalt per post welke opgaven nog actueel kunnen zijn.
+Daarbij telt een sluitende afleiding ook mee voor het groepsbedrag. De reeks
+houdt het afgeleide bedrag en de werkelijk gemelde posten uit elkaar.
+
+Omloop en rendement deelden één balans, ook als de tellers in verschillende
+valuta waren gemeld. De normalisatie past nu dezelfde balanscontrole toe
+op de eigen periode en valuta van elke teller. Bij verschillende contexten
+bewaart ze de standen, bronnen en beperkingen voor de omloop afzonderlijk.
+De analyse rekent en vergelijkt jaren met de opgeslagen selectie per maat.
+Ik heb de bedragenweergave uitgebreid met de tweede balans en het gemiddelde.
+
+Ik controleerde fictieve SEC-leveringen na teruglezen van reeks en analyse
+uit JSON, voor beide banksituaties ook in omgekeerde invoervolgorde.
+
+- Na vervanging van 113,097 miljard door 120 miljard was het rendement
+  9,70%. Na de losse activacorrectie bleven rendement en omloop open.
+  De reden noemde de drie dossiers. Pas na een expliciete herbevestiging
+  van 113,097 miljard kwamen 10% en omloop 100 terug.
+- Inkomsten 100 en twee standen van 80 in EUR gaven omloop 125 naast
+  USD-rendement 10%. De marge bleef open. Bij onzekerheid over alleen het
+  USD-slot bleef omloop 125 staan. Zonder EUR-opening bleef alleen het
+  USD-rendement van deze twee maten staan.
+- Na slotstanden 170 − 60 en 171 − 60 herstelde een latere bevestiging
+  van activa 170 omloop 150 en ROCE 12%. Bij gelijktijdige indiening
+  bleven beide open.
+- In proef A bleven marge 10% en slot 130 zichtbaar. Pas met bevestiging
+  van de opening in D volgden gemiddeld 145, omloop 124,14 en ROCE 12,41%.
+
+Ik breidde de bestaande bankproef uit. De zeven gerichte Python-proeven
+en de TypeScript-controle slaagden. Ik heb geen browser of database gebruikt.

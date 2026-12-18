@@ -78,9 +78,12 @@ def test_kostenratio_met_herziening():
     totaal = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
     feiten[totaal] = {"units": {"USD": [slot, eind]}}
 
-    def omloop():
+    def laatste_jaar():
         reeks = uit_levering(json.dumps(sec).encode())
-        return analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]["kapitaal"]["omloop"]
+        return analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]
+
+    def omloop():
+        return laatste_jaar()["kapitaal"]["omloop"]
 
     assert Decimal(omloop()["waarde"]) == 100
     opening = {**eind, "end": slot["end"], "val": 120000000000}
@@ -98,11 +101,29 @@ def test_kostenratio_met_herziening():
     for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40), ("NoninterestExpense", 60)):
         feiten[tag]["units"]["EUR"] = [{**eind, "start": "2025-01-01", "val": waarde,
                                         "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}]
-    reeks = uit_levering(json.dumps(sec).encode())
-    rij = analyseer(json.loads(json.dumps(reeks)))["jaren"][-1]
+    rij = laatste_jaar()
     assert rij["valuta"] == "USD" and rij["afwijkende_perioden"]["ratio"]["valuta"] == "EUR"
     assert Decimal(rij["ratio"]) == 60 and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
     assert all("reden" in rij["kapitaal"][k] for k in ("omloop", "marge"))
+
+    feiten[totaal]["units"]["EUR"] = [
+        {**r, "form": "10-K/A", "accn": "later", "filed": "2026-03-01", "val": 80}
+        for r in feiten[totaal]["units"]["USD"]]
+    maten = laatste_jaar()["kapitaal"]
+    assert Decimal(maten["omloop"]["waarde"]) == 125 and Decimal(maten["rendement"]["waarde"]) == 10
+    assert "reden" in maten["marge"]
+
+    # Een losse activacorrectie bevestigt het vervangen groepstotaal niet opnieuw.
+    herzien = {"form": "10-K/A", "accn": "herzien", "filed": "2026-04-01"}
+    feiten[winst]["units"]["USD"].append({**feiten[winst]["units"]["USD"][0], **herzien})
+    feiten[totaal]["units"]["USD"].append({**feiten[totaal]["units"]["USD"][0], **herzien})
+    for tag, bedrag in (("StockholdersEquity", 120), ("Assets", 200), ("Liabilities", 80)):
+        feiten[tag] = {"units": {"USD": [{**eind, **herzien, "val": bedrag * 10**9}]}}
+    assert f'{Decimal(laatste_jaar()["kapitaal"]["rendement"]["waarde"]):.2f}' == "9.70"
+    feiten["Assets"]["units"]["USD"].append(
+        {**eind, "form": "10-K/A", "accn": "los", "filed": "2026-05-01", "val": 201 * 10**9})
+    maten = laatste_jaar()["kapitaal"]
+    assert "los" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
 
     # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())

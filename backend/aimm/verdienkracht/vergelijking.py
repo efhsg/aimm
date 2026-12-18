@@ -30,9 +30,13 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
             continue
         # Alleen publicaties die alle gebruikte posten van het vorige jaar
         # bevestigen kunnen het verloop van deze maat onderbouwen.
-        bronnen = vorige.get("bronnen", {})
+        def herkomst(rij):
+            basis = rij.get("omloopbasis", rij) if veld == "omloop" else rij
+            return basis.get("bronnen", {})
+
+        bronnen = herkomst(vorige)
         samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld]))
-        if samen.intersection(*(huidige.get("bronnen", {}).get(k, ()) for k in posten[veld])):
+        if samen.intersection(*(herkomst(huidige).get(k, ()) for k in posten[veld])):
             continue
         waarden = set()
         for opgave in huidige.get("opgaven", ()):
