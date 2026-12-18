@@ -71,13 +71,22 @@ _OVERIG = "us-gaap:NonoperatingIncomeExpense"
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 
 
-def _gerapporteerd(posten, feiten, staten):
-    # Companyfacts blijft beschikbaar als de instantie ontbreekt. Combineer
-    # alleen dezelfde periode en valuta en overschrijf geen afwijkende bedragen.
+def _groepsstaat(rol, tags):
+    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|notes?to|separate", rol, re.I):
+        return False
+    naam = r"(consolidated|statements?of).*(income|operations|earnings|profit)|incomestatement"
+    return bool(re.search(naam, rol, re.I)) or {"ifrs-full:ProfitLoss", "ifrs-full:Revenue"} <= tags
+
+
+def _relatieposten(pre, cal):
+    return (pre.keys() | cal.keys() | {t for regels in pre.values() for t, _, _ in regels}
+            | {t for delen in cal.values() for t in delen})
+
+
+def _gerapporteerd(posten, feiten, staten, tags):
     bedragen = {t: _bedrag(posten, [t]) for t in posten}
     for t, (v, _) in feiten.items():
         bedragen[t] = v if t not in bedragen or bedragen[t] == v else None
-    tags = [t for t in _RESULTAAT if t in bedragen]
     waarde = bedragen[tags[0]]
     if waarde is None or any(bedragen[t] != waarde for t in tags):
         return None, {"status": "onbekend", "reden": "Het gerapporteerde bedrijfsresultaat is tegenstrijdig of ongeldig."}
@@ -93,7 +102,7 @@ def _gerapporteerd(posten, feiten, staten):
             if totaal not in waarden or not sluit_aan(staat, totaal, bedragen, waarden, marges):
                 return None, {"status": "onbekend", "reden": (
                     f"Het bedrijfsresultaat wijkt af van de rekenstaat voor {totaal}.")}
-    return waarde, {"status": "gerapporteerd", "posten": {t: str(waarde) for t in tags}}
+    return waarde, {"status": "gerapporteerd", "rol": sorted(staten)[0], "posten": {t: str(waarde) for t in tags}}
 
 
 def _uitsplitsing(staat):
@@ -143,27 +152,33 @@ def _controleer_bedragen(staat, volgorde, posten, feiten):
 def _indeling(presentatie, groepen):
     # Volg de volgorde over tussenkoppen heen. Elke geldpost tussen
     # brutowinst en winst vóór belasting moet in de uitsplitsing passen.
-    bezocht = set()
-
     def volg(wortel):
         resterend = [wortel]
+        bezocht = set()
         while resterend:
             tag = resterend.pop()
-            if tag in bezocht:
+            # Na winst vóór belasting kunnen dezelfde subtotalen met een
+            # ander label terugkomen. Hun uitsplitsing is al gepasseerd.
+            if tag in bezocht and _VOOR in bezocht:
+                yield tag
+                continue
+            if tag in bezocht and tag in presentatie:
                 raise ValueError
             bezocht.add(tag)
             yield tag
-            kinderen = presentatie.get(tag, {})
-            if len(set(kinderen.values())) != len(kinderen):
+            kinderen = presentatie.get(tag, ())
+            if len({positie for _, positie, _ in kinderen}) != len(kinderen):
                 raise ValueError
-            resterend.extend(sorted(kinderen, key=kinderen.get, reverse=True))
+            resterend.extend(t for t, _, _ in sorted(kinderen, key=lambda r: r[1], reverse=True))
 
-    wortels = presentatie.keys() - {t for groep in presentatie.values() for t in groep}
+    wortels = presentatie.keys() - {t for groep in presentatie.values() for t, _, _ in groep}
     try:
         regels, = [lijst for t in wortels if _VOOR in (lijst := list(volg(t)))]
     except ValueError:
         return False
     if [t for t in regels if t in _ROUTE] != [_BRUTO, _LASTEN, _OVERIG, _VOOR]:
+        return False
+    if any(regels.count(t) != 1 for groep in groepen.values() for t in groep):
         return False
     if not groepen[_BRUTO] <= set(regels[:regels.index(_BRUTO)]):
         return False
@@ -174,36 +189,27 @@ def _indeling(presentatie, groepen):
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
 
-def _afgeleid(posten, feiten, staten):
-    onbekend = {"status": "onbekend"}
-    if "ifrs-full:OperatingExpense" in posten and "ifrs-full:InterestExpense" in posten:
-        rente = any("ifrs-full:InterestExpense" in staat.get("ifrs-full:OperatingExpense", {})
-                    for _, staat in staten.values())
-        gemengd = any(re.search(r"interestandotherincome$", t, re.I) for t in posten)
-        if rente or gemengd:
-            redenen = []
-            if rente:
-                redenen.append("De operationele lasten bevatten rente.")
-            if gemengd:
-                redenen.append("Rente en overige baten zijn samengevoegd.")
-            return None, {**onbekend, "reden": " ".join(redenen) + " Het operationele deel is onzeker."}
-    if not feiten and not staten and all(t in posten for t in _ROUTE):
-        return None, {**onbekend, "reden": (
-            "De vier bedragen staan in SEC Companyfacts. Zonder bruikbare XBRL-feiten en "
-            "rekenrelaties uit de indiening zijn de indeling en bronprecisie niet te controleren.")}
-    if not feiten or not staten:
-        return None, {**onbekend, "reden": (
-            "Geen bedrijfsresultaat gemeld. De XBRL-gegevens bevestigen de operationele indeling niet.")}
+def _renteposten(feiten, regels, staat):
+    if ("ifrs-full:InterestExpense" in staat.get("ifrs-full:OperatingExpense", {})
+            and {"ifrs-full:OperatingExpense", "ifrs-full:InterestExpense"} <= feiten.keys()):
+        yield "De operationele lasten bevatten rente."
+    if any(re.search(r"interestandotherincome$", t, re.I) for t in regels & feiten.keys()):
+        yield "Rente en overige baten zijn samengevoegd."
 
-    kandidaten = [(rol, pre, cal) for rol, (pre, cal) in staten.items() if _VOOR in cal and _BRUTO in cal[_VOOR]]
-    if len(kandidaten) != 1:
+
+def _vermengd(posten, feiten, staten):
+    redenen = {reden for pre, cal in staten.values()
+               for reden in _renteposten(feiten, _relatieposten(pre, cal), cal)}
+    return None, {"status": "onbekend", "reden": " ".join(sorted(redenen)) + " Het operationele deel is onzeker."}
+
+
+def _gescheiden(posten, feiten, staten):
+    onbekend = {"status": "onbekend"}
+    if len(staten) != 1:
         return None, {**onbekend, "reden": "Geen eenduidige rekenstaat voor winst vóór belasting."}
-    rol, presentatie, staat = kandidaten[0]
+    rol, (presentatie, staat) = next(iter(staten.items()))
     if not presentatie:
         return None, {**onbekend, "reden": "Een bruikbare XBRL-presentatie bij de rekenstaat ontbreekt."}
-    if (not re.search(r"(consolidated|statements?of).*(income|operations|earnings|profit)", rol, re.I)
-            or re.search(r"segment|unconsolidated|parentonly|detail", rol, re.I)):
-        return None, {**onbekend, "reden": "Geen herkenbare geconsolideerde resultatenrekening."}
     uitsplitsing = _uitsplitsing(staat)
     if uitsplitsing is None:
         return None, {**onbekend, "reden": "De rekenstaat verdeelt de posten niet eenduidig over de resultatenrekening."}
@@ -222,18 +228,50 @@ def _afgeleid(posten, feiten, staten):
     }
 
 
+def _bedrijfsresultaat(posten, feiten, staten):
+    aanwezig = posten.keys() | feiten.keys()
+    tags = [t for t in _RESULTAAT if t in aanwezig]
+    direct, gescheiden, vermengd = {}, {}, {}
+    segment = False
+    for rol, (pre, cal) in staten.items():
+        regels = _relatieposten(pre, cal)
+        if not regels.isdisjoint(tags):
+            if _groepsstaat(rol, regels):
+                direct[rol] = pre, cal
+            elif re.search("segment", rol, re.I):
+                segment = True
+        if _BRUTO in cal.get(_VOOR, {}) and _groepsstaat(rol, regels):
+            gescheiden[rol] = pre, cal
+        if any(_renteposten(feiten, regels, cal)):
+            vermengd[rol] = pre, cal
+
+    if direct:
+        if not set(tags) <= feiten.keys():
+            return None, {"status": "onbekend", "reden": "Een passend XBRL-groepsfeit ontbreekt."}
+        return _gerapporteerd(posten, feiten, direct, tags)
+    if vermengd:
+        return _vermengd(posten, feiten, vermengd)
+    if gescheiden and aanwezig.issuperset(_ROUTE):
+        return _gescheiden(posten, feiten, gescheiden)
+    if tags and not segment:
+        return None, {"status": "onbekend", "reden": "De XBRL-relaties bevestigen geen bedrijfsresultaat van de groep."}
+    if aanwezig.issuperset(_ROUTE):
+        return None, {"status": "onbekend", "reden": "Geen eenduidige geconsolideerde XBRL-rekenstaat voor winst vóór belasting."}
+    reden = ("Alleen segmentwinst gerapporteerd." if segment else
+             "De XBRL-relaties bevestigen de operationele indeling niet.")
+    return None, {"status": "onbekend", "reden": reden, "gemeld": False}
+
+
 def _jaar(jaar, publicatie, posten, feiten, staten):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
     omzet, tags, reden = _omzet(posten)
-    direct = any(t in posten or t in feiten for t in _RESULTAAT)
-    strategie = _gerapporteerd if direct else _afgeleid
-    resultaat, keuze = strategie(posten, feiten, staten)
+    resultaat, keuze = _bedrijfsresultaat(posten, feiten, staten)
     keuze.update(referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd)
-    rij["onderbouwing"] = {"resultaat": keuze}
-    if direct or all(t in posten or t in feiten for t in _ROUTE):
+    if keuze.pop("gemeld", True):
         rij["gemeld"].append("resultaat")
+    rij["onderbouwing"] = {"resultaat": keuze}
     redenen = [reden] if reden else []
     if omzet is not None:
         rij["omzet"] = str(omzet)
@@ -253,7 +291,7 @@ def normaliseer(kenmerken, bestanden):
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
     pakketten = {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, pakketten)
+        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
@@ -269,8 +307,7 @@ def normaliseer(kenmerken, bestanden):
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         if publicatie in pakketten:
-            berekeningen, _, marges = pakketten[publicatie]
-            staten = {i: ({}, staat) for i, staat in enumerate(berekeningen)}
+            staten, _, marges = pakketten[publicatie]
             feiten = {t: (_bedrag(posten, [t]), m) for t, m in marges.get(sleutel, {}).items()}
             return _jaar(jaar, publicatie, posten, feiten, staten)
         perioden, staten = bewijs(publicatie.referentie)

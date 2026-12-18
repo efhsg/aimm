@@ -113,3 +113,56 @@ Controleer na **Opnieuw ophalen → 10 jaar → Bekijk bedragen** en na heropene
 voor GPC en Shell dezelfde beschikbare boekjaren, bedragen en marges. Controleer
 per boekjaar de publicatie en bronposten per bedrag, de status en de uitleg
 bij open uitkomsten.
+
+## Reparatie
+
+De keuze op tagaanwezigheid liet segmentwinst voorgaan. Ophalen miste de losse
+instantie en de lezer verloor zowel herhaalde presentatieregels als rollen zonder
+rekenstaat. De marge kon bovendien twee afzonderlijk herziene bedragen combineren.
+
+- `Sec.bijlagen` herkent ook een unieke XML-link in de EX-101.INS-rij van dezelfde
+  indiening. De XBRL-lezers bewaren per rol de presentatie met positie en
+  `preferredLabel` naast de rekenrelaties.
+- In `jaarcijfers/ondernemingen.py` toetst `_bedrijfsresultaat` per periode eerst
+  de plaats van het groepsfeit. Een conflict blokkeert afleiding. Een afzonderlijk
+  segmenttotaal vervangt geen groepsopgave. De selectie roept twee zelfstandige
+  functies aan met posten, feiten en bijbehorende staten.
+  - Bij GPC verbindt de rekenstaat winst vóór belasting met brutowinst,
+    operationele lasten en netto overige baten. `_gescheiden` controleert de
+    gewichten (+1, −1, +1), presentatievolgorde en gelijktijdige aansluiting
+    binnen de bronprecisie. De segmenttag in 2016 verandert deze route niet.
+  - Bij Shell valt `InterestExpense` onder `OperatingExpense` en is
+    `InterestAndOtherIncome` één post. `_vermengd` licht beide onzekerheden toe.
+- De verhoogde versie van de publicatiekeuze laat oudere reeksen opnieuw
+  normaliseren. De margecontrole in `verdienkracht/ondernemingen.py` gebruikt
+  de doorsnede van de bestaande bronnen per bedrag. Balansselectie en opslag
+  bleven ongewijzigd.
+
+**Lokale proef.** Ik gebruikte de SEC Companyconcept-bedragen uit de drie
+GPC-indieningen en de eerste 209 feiten uit Shells Nederlandse ESEF-JSON voor
+2025. De SEC-archiefindexen van 2019 en 2020 gaven HTTP 403 via web-fetch.
+Het Shell-bestand werd afgekapt op 1 MB. Ik bootste de index, instanties en
+relaties voor GPC en het relatiepakket voor Shell na. Ik controleerde beide
+nettowinstposities (8 en 14) met verschillende labels en las de genormaliseerde
+cijfers via JSON terug voor analyse.
+
+| Boekjaar en bron | Bedrijfsresultaat in miljoen USD | Marge | ROCE | Omloop |
+|---|---:|---:|---:|---:|
+| GPC 2016 · 0000040987-19-000015 | afgeleid 1.048,634 | 6,84% | — | — |
+| GPC 2017 · 0000040987-20-000010 | afgeleid 998,542 | 6,12% | — | — |
+| GPC 2025 · 0000040987-26-000003 | afgeleid 960,651 | 3,95% | 8,83% | 223,29 |
+| Shell 2025 · ESEF NL | onbekend wegens rente-indeling | open | open | 91,95 |
+
+De beperkte selectie miste een complete balans voor eind 2016. Zonder bijlagen
+bleef de omzet beschikbaar en bleef het resultaat open, ook bij 1.229,336
+segmentwinst. Een rechtstreekse opgave van 12 bleef gerapporteerd met alleen
+presentatie en een herhaling in de toelichting, en ook met alleen rekenrelaties.
+Bij strijdige opgaven van 12 en 15 bleef een sluitende afleiding buiten gebruik.
+
+Alle zeven functies in `tests/test_verdienkracht.py` slaagden bij directe uitvoering
+met Python 3.15. De aangepaste proef behield 12 en 8% na een segmentopgave.
+Na omzetcorrectie naar 180 bleven beide bedragen zichtbaar en de marge open,
+ook na afzonderlijke bevestiging van winst en balansen met ROCE 12%.
+
+De volledige oorspronkelijke linkbases, de tienjaarsreeksen in de browser en
+heropening vanuit de database zijn in deze proef niet gecontroleerd.

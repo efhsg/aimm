@@ -43,10 +43,16 @@ class Sec:
             index = self._archief(pad + nummer + "-index.htm")
             if not index.inhoud:
                 continue
-            links = set(re.findall(r'href=["\']' + pad + r'([\w.-]+\.xml)["\']',
-                                   index.inhoud.decode(errors="replace"), re.I))
+            html = index.inhoud.decode(errors="replace")
+            patroon = re.compile(r'href=["\']' + pad + r'([\w.-]+\.xml)["\']', re.I)
+            links = set(patroon.findall(html))
+            instanties = {naam for rij in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S)
+                          if re.search(r">\s*EX-101\.INS\s*<", rij, re.I)
+                          for naam in patroon.findall(rij)}
             for soort in ("_cal.xml", "_pre.xml", "_htm.xml"):
                 namen = [naam for naam in links if naam.lower().endswith(soort)]
+                if soort == "_htm.xml" and not namen:
+                    namen = list(instanties)
                 if len(namen) != 1:
                     continue
                 bijlage = self._archief(pad + namen[0])
