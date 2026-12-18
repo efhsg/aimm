@@ -5,7 +5,7 @@
 ## Resultaat
 
 In **Verdienkracht → Bekijk bedragen** zie ik per boekjaar of het
-[bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
+[bedrijfsresultaat](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
 is gerapporteerd, afgeleid of onbekend. Ik kan de afleiding narekenen met de
 bronposten, publicatie, periode en valuta. Bij twijfel zie ik de reden.
 Omzet, balans en zelfstandig berekenbare maten blijven beschikbaar.
@@ -28,7 +28,7 @@ ticker of beurs.
    periode, dimensies, valuta en schaal. Alleen een eenduidige aansluiting
    binnen de bronprecisie volstaat. Bij ontbrekend bewijs blijft de maat open.
 
-Volg de [onafhankelijke stappen](../../../CLAUDE.md#architectuur). Ophalen levert
+Volg de [onafhankelijke stappen](../../../../CLAUDE.md#architectuur). Ophalen levert
 uit dezelfde SEC-indiening de presentatie- en rekenbestanden en de XBRL-feiten
 (ook ondernemingsspecifieke) met context, dimensies, eenheid en bronprecisie.
 Alleen normalisatie selecteert en beoordeelt de feiten en relaties en bewaart
