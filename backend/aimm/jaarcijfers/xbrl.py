@@ -253,14 +253,13 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         opgaven = {p: s for (p, valuta), s in gemeld.items() if valuta == munt}
         volledig_gemeld = [p for p, s in opgaven.items() if volledig(s)]
 
-        # Een gedeeltelijke opening kan overname blokkeren zonder zelf
-        # openingsbron te zijn. Controleer bij de eigen publicaties ook
-        # of de opening in een afwijkende valuta is gemeld.
+        # Een onvolledige opening kan overname blokkeren, ongeacht de
+        # valuta en de jaarposten die het dossier daarnaast herhaalt.
         relevant = {}
         for (p, valuta), stand in gemeld.items():
             if not stand["bronposten"] and not stand.get("onvolledig"):
                 continue
-            if kant == "begin" and valuta == munt and not volledig(stand):
+            if kant == "begin" and not volledig(stand):
                 if any(eerder(p, q) for q in volledig_gemeld):
                     continue
             elif p not in publicaties:

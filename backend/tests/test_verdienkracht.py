@@ -98,14 +98,16 @@ def test_kostenratio_met_herziening():
     # Dezelfde gedeeltelijke opening blokkeert ook zonder herhaling van de inkomsten.
     del feiten[totaal]["units"]["EUR"]
     later = {**eind, "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}
-    feiten["StockholdersEquity"] = {"units": {"USD": [{**later, "end": slot["end"], "val": opening["val"]}]}}
     kosten = feiten["NoninterestExpense"]["units"]["USD"]
     kosten.append({**later, "start": "2025-01-01", "val": 69727000000})
-    zonder = laatste_jaar()
-    for tag, waarde in (("InterestIncomeExpenseNet", 60096000000), ("NoninterestIncome", 53001000000)):
-        feiten[tag]["units"]["USD"].append({**later, "start": "2025-01-01", "val": waarde})
-    for rij in (zonder, laatste_jaar()):
-        assert "later" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
+    for herhaling in (False, True):
+        if herhaling:
+            for tag, waarde in (("InterestIncomeExpenseNet", 60096000000), ("NoninterestIncome", 53001000000)):
+                feiten[tag]["units"]["USD"].append({**later, "start": "2025-01-01", "val": waarde})
+        for munt in ("USD", "EUR"):
+            feiten["StockholdersEquity"] = {"units": {munt: [{**later, "end": slot["end"], "val": opening["val"]}]}}
+            rij = laatste_jaar()
+            assert "later" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
 
     # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
     sec = json.loads(bank_of_america())
