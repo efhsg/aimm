@@ -484,8 +484,38 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
     assert perioden["5"]["jaren"] == [2024, 2023]
     assert perioden["5"]["totalen"] == {"groepswinst": "20", "vrij": "26"}
     assert perioden["10"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
+    tussen = perioden["5"]["na_investeringen"]
+    assert tussen["jaren"] == [2025, 2021] and tussen["valuta"] == "USD"
+    assert tussen["totalen"] == {"groepswinst": "20", "na_investeringen": "32"}
     laatste = analyse["jaren"][-1]["kas"]["bedragen"]
     assert laatste["na_leases"] == "14" and "vrij" not in laatste
+
+
+def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheidsbelang():
+    from aimm.jaarcijfers.kasstroom import kasopgave
+    from aimm.jaarcijfers.xbrl import Publicatie
+
+    netto, kas = "us-gaap:NetIncomeLoss", "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+    voor = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    belasting = "us-gaap:IncomeTaxExpenseBenefit"
+    bedragen = {voor: 12, belasting: 2, netto: 10, kas: 10}
+    staten = {"resultaat": ({}, {netto: {voor: 1, belasting: -1}}), "kas": ({}, {kas: {netto: 1}})}
+    bron = Publicatie(None, "2026-02-01", "jaar", "2026-02-01"), ("2025-01-01", "2025-12-31", "USD")
+
+    def winst():
+        posten = {t: {v} for t, v in bedragen.items()}
+        feiten = {t: (v, 0) for t, v in bedragen.items()}
+        return kasopgave({bron: (posten, staten, feiten)})["bedragen"].get("groepswinst")
+
+    assert winst() == "10"
+    for tag in (kas, belasting):
+        bedragen[tag] += 1
+        assert winst() is None
+        bedragen[tag] -= 1
+    bedragen["us-gaap:NetIncomeLossAttributableToNoncontrollingInterest"] = 1
+    assert winst() is None
+    bedragen["us-gaap:ProfitLoss"] = 11
+    assert winst() == "11"
 
 
 def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
