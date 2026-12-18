@@ -146,12 +146,16 @@ def _regels(pakket, ids):
     blok = "{http://www.w3.org/1999/xhtml}div"
 
     def positie(element):
-        if element.tag != blok or "overflow" not in element.get("style", ""):
+        if element.tag != blok:
             return None
-        stijl = dict(re.findall(r"([a-z-]+):\s*([^;]+)", element.get("style")))
-        if stijl.get("position") == "absolute" and stijl.get("overflow") == "hidden":
-            if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", stijl.get(k, "")) for k in ("top", "left")):
-                return stijl["top"], Decimal(stijl["left"][:-2])
+        stijl = element.get("style", "").lower()
+        if "absolute" not in stijl:
+            return None
+        css = {k.strip(): v.strip() for k, _, v in (deel.partition(":") for deel in stijl.split(";"))}
+        if css.get("position") == "absolute" and all(
+            re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", css.get(k, "")) for k in ("top", "left")
+        ):
+            return Decimal(css["top"][:-2]), Decimal(css["left"][:-2])
 
     def kopperiode(waarde):
         jaar = re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})(?:\s*\(restated\))?", waarde, re.I)
@@ -170,26 +174,27 @@ def _regels(pakket, ids):
             valuta = "EUR" if match[1] == "€" else match[1]
             return valuta, {None: 0, "THOUSAND": 3, "MILLION": 6, "BILLION": 9}[match[2]]
 
-    def lees(cellen, tabel):
+    def lees(cellen, tabel, posities):
         titel = tekst(cellen[0])
         waarden = tuple(map(tekst, cellen[1:]))
         # Alleen gewone bedragregels behouden de indeling. Een nieuwe kop
         # moet zelf zowel de eenheid als de perioden onderbouwen.
         overspant = any(c.get("colspan", "1") != "1" or c.get("rowspan", "1") != "1" for c in cellen)
+        if overspant or not waarden:
+            tabel.clear()
+            return titel, (), ()
         eenheid_kop = eenheid(titel)
-        kopregel = (overspant or not waarden or eenheid_kop
+        kopregel = (eenheid_kop
                     or any(c.tag == "{http://www.w3.org/1999/xhtml}th" for c in cellen)
                     or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) or kopperiode(v) for v in waarden))
-        if overspant or (kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen)):
-            tabel["kop"] = []
-            if eenheid_kop and not overspant:
-                tabel["kop"] = [(kopperiode(v), eenheid_kop) for v in waarden]
+        if kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen):
+            tabel["kop"] = {x: (kopperiode(v), eenheid_kop) for x, v in zip(posities, waarden)}
 
         kop = tabel.get("kop")
         feiten = []
         kolommen = []
         for i, cel in enumerate(cellen[1:]):
-            periode, munt = kop[i] if kop and i < len(kop) else (None, None)
+            periode, munt = (kop or {}).get(posities[i], (None, None))
             kolommen.append((periode, munt, waarden[i]))
             for feit in cel.iter(getal):
                 waarde = tekst(feit)
@@ -207,18 +212,21 @@ def _regels(pakket, ids):
         return titel, tuple(kolommen), feiten
 
     def vaste_regels(element):
-        # Sommige verslagen plaatsen cellen naast elkaar op een vaste hoogte.
-        # Blijf binnen dezelfde tabel en vereis een oplopende kolomvolgorde.
+        # Bij vaste cellen bepalen de coördinaten de rij en kolom, niet de
+        # XML-volgorde. Ook een kop over de volle breedte begrenst de tabel.
         regels = defaultdict(list)
         for cel in element:
             if plek := positie(cel):
                 boven, links = plek
                 regels[boven].append((links, cel))
         tabel = {}
-        for regel in regels.values():
-            kolommen = [x for x, _ in regel]
-            if len(regel) > 1 and kolommen[0] == 0 and kolommen == sorted(set(kolommen)):
-                yield lees([cel for _, cel in regel], tabel)
+        for boven in sorted(regels):
+            regel = sorted(regels[boven], key=lambda paar: paar[0])
+            posities, cellen = zip(*regel)
+            if posities[0] != 0 or len(set(posities)) != len(posities):
+                tabel.clear()
+                continue
+            yield lees(cellen, tabel, posities[1:])
 
     with ZipFile(BytesIO(pakket.inhoud)) as archief:
         documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
@@ -240,7 +248,7 @@ def _regels(pakket, ids):
                     diepte -= 1
                 if element.tag == rij and len(element) and element.find(".//" + rij) is None:
                     if tabellen:
-                        yield lees(element, tabellen[-1])
+                        yield lees(element, tabellen[-1], range(1, len(element)))
                 elif element.tag == tabeltag:
                     tabellen.pop()
                 elif element.tag == blok and len(element) > 1:

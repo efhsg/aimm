@@ -664,6 +664,26 @@ def test_bruto_investeringen_onder_een_kassaldo():
         herzien = juist.replace(regel, kop.replace("2025", "2025 (restated)") + regel)
         assert _esef_kas(opgave, relaties[:2], verslag=herzien)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(opgave, juist.replace("2025", "2024", 1))
+    # Bij vaste cellen bepalen de coördinaten de leesvolgorde, ook als de
+    # kop achteraan staat in de bron. Een nieuwe sectie verbreekt de koppeling.
+    def vast(y, x, tekst):
+        return f'<div style="position:absolute;overflow:hidden;top:{y}pt;left:{x}pt">{tekst}</div>'
+
+    def vaste_tabel(tussenkop="", kolom=100):
+        kop = vast(0, 0, "EUR") + vast(0, 100, "2025")
+        totaalrij = vast(20, 0, "Gross cash CapEx (Purchase of non-current assets)") + vast(20, kolom, "2,564")
+        tabel = kop + tussenkop + totaalrij if tussenkop else totaalrij + kop
+        return ('<div xmlns="http://www.w3.org/1999/xhtml"><div>' + tabel + '</div>'
+                + verslag.replace("<tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>", "")
+                + "</div>")
+
+    for koptekst in ("Prior year (2024)", "USD million", "EUR thousand"):
+        tussenkop = vast(10, 0, koptekst)
+        controleer_open(opgave, vaste_tabel(tussenkop))
+        controleer_open(opgave, vaste_tabel(tussenkop.replace("overflow:hidden;", "")))
+    controleer_open(opgave, vaste_tabel(kolom=150))
+    geldig = vaste_tabel()
+    assert _esef_kas(opgave, relaties[:2], verslag=geldig)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

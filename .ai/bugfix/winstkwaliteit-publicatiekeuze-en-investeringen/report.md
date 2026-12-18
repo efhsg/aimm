@@ -192,3 +192,19 @@ Alle 15 tests in `test_esef.py` en `test_verdienkracht.py` slaagden. Bij de
 vijf opnieuw opgehaalde ESEF-pakketten van Ahold Delhaize kwamen alle 36
 bedragen overeen met de tabel. De backend berekende 9.244 miljoen euro vrije
 kas op 10.694 miljoen winst over 2021–2025 en 11.195 op 12.091 over 2020–2025.
+
+### Controle van vaste tabelcellen na R5-F1
+
+De lezer verwerkte de cellen in bestandsvolgorde en sloeg een kop over de volle
+breedte over. Normalisatieversie 49 leest vaste rijen van boven naar beneden
+en koppelt elke waarde aan de kolom op dezelfde horizontale positie. Een
+sectiekop verbreekt de eerdere indeling. Het XBRL-feit blijft de bron van
+het bedrag. De controle gebruikt geen ondernemingsnamen of extra kopteksten.
+
+Op 18 december 2026 slaagden de gerichte onafhankelijke review en
+`sh scripts/check.sh` met 21 tests. De regressieproef controleert een ander
+jaar, valuta, schaal en kolompositie. Alle 36 bedragen uit de vijf ESEF-pakketten
+kwamen overeen met de acceptatietabel. De browserproef in de werkmap gaf na
+**Opnieuw ophalen** 9.244 miljoen euro vrije kasstroom over vijf jaar en
+11.195 miljoen over de zes beschikbare jaren. Na heropenen bleven bedragen
+en bronverwijzingen gelijk.
