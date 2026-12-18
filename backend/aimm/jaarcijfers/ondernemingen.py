@@ -130,6 +130,7 @@ def _groepsrelaties(rol, pre, cal, tags):
     # mogen daarna niet als zelfstandige groepsrekening terugkomen.
     wortels = kinderen.keys() - {t for tak in kinderen.values() for t in tak}
     toelichting = {t for t in kinderen if _TOELICHTING.search(t)}
+    toelichtingsposten = _bereik(kinderen, toelichting)
     wortels -= toelichting
     for kop in toelichting:
         del kinderen[kop]
@@ -147,12 +148,15 @@ def _groepsrelaties(rol, pre, cal, tags):
     begin = totalen & regels
     if titel or koppen:
         begin |= totalen & _WINST
-        # Een los bedrijfsresultaat moet aansluiten op omzet of brutowinst.
-        # Een optelling van segmentwinsten bewijst die aansluiting niet.
+        # Een los rekentotaal kan alleen steunen op groepsposten. Standaardposten
+        # volstaan ook zonder presentatie, tenzij ze alleen in de toelichting staan.
+        basis = {*_OMZET, _BRUTO, "ifrs-full:GrossProfit"}
+        standaard = basis | {_LASTEN, "ifrs-full:OperatingExpense"}
+        groepsposten = regels | (standaard - toelichtingsposten)
         for totaal in totalen.intersection(tags):
             delen = cal[totaal]
-            basis = (*_OMZET, _BRUTO, "ifrs-full:GrossProfit")
-            if -1 in delen.values() and any(delen.get(t) == 1 for t in basis):
+            if (delen.keys() <= groepsposten and -1 in delen.values()
+                    and any(delen.get(t) == 1 for t in basis)):
                 begin.add(totaal)
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"

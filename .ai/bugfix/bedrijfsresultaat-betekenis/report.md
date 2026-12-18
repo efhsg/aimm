@@ -334,3 +334,23 @@ een latere segmentopgave van 30 bleven 12, 8% marge en 12% ROCE staan.
 Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
 uitvoering met Python 3.15. De originele indieningen en de browser heb ik
 deze stap niet opnieuw gecontroleerd.
+
+### Herkomst van de aftrekpost
+
+Ik reproduceerde bij beide rolvarianten dat 150 omzet min 120 segmentkosten
+als groepsresultaat van 30 doorging. De rekenrelatie gaf het teken van de
+aftrekpost, maar de selectie controleerde niet waar die post thuishoorde.
+
+In `_groepsrelaties` controleer ik nu alle onderdelen van een los rekentotaal.
+Posten uit de groepspresentatie tellen mee. Standaardposten voor omzet,
+brutowinst en operationele lasten kunnen ook zonder presentatie meetellen,
+tenzij ze uitsluitend in de toelichting staan. Ik verhoogde de publicatiekeuze
+naar 33 en controleerde dat versie 32 als verouderd geldt.
+
+Bij nagebootste IFRS-relaties bleef 150 − 120 open, ook met een neutrale
+postnaam en met een standaardlast die alleen in de segmenttak stond.
+Na herlezen via JSON bleven marge en ROCE met uitleg open en de omloop 150.
+Bij een eerdere groepsopgave van 150 − 138 bleven 12, 8% marge en 12% ROCE
+behouden na de segmentopgave. Alle acht functies in `tests/test_verdienkracht.py`
+slaagden bij directe uitvoering met Python 3.15. De originele indieningen en
+de browser heb ik deze stap niet opnieuw gecontroleerd.
