@@ -607,6 +607,27 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None, tweede_staat=None):
     return analyseer(normaliseer(bestanden))
 
 
+def test_kapitaaluitgaven_zonder_financiele_beleggingen():
+    saldo = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
+    totaal = "ext:CashCapitalExpenditures"
+    activa = "ifrs-full:PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities"
+    effecten = "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"
+    posten = {"ifrs-full:CashFlowsFromUsedInOperatingActivities": 100, saldo: -35, totaal: 35,
+              activa: 30, effecten: 5}
+    relaties = [(saldo, totaal, -1), (totaal, activa, 1), (totaal, effecten, 1)]
+
+    def kas():
+        return _esef_kas(posten, relaties)["jaren"][0]["kas"]
+
+    assert kas()["bronnen"]["investeringen"] == {activa: "30"}
+    assert kas()["bedragen"]["na_investeringen"] == "70"
+    posten[effecten] = 4
+    assert "investeringen" not in kas()["bedragen"]
+    # Een kloppend saldo en de naam van een eigen begrip alleen bewijzen de inhoud niet.
+    relaties = [(saldo, totaal, -1)]
+    assert "investeringen" not in kas()["bedragen"]
+
+
 def test_bruto_investeringen_onder_een_kassaldo():
     totaal = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
     materieel = "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
