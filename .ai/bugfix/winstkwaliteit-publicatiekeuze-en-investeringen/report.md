@@ -1,0 +1,60 @@
+# Winstkwaliteit verliest vergelijkbare jaren bij de publicatiekeuze en bruto-investeringen
+
+## Symptoom
+
+Na **Opnieuw ophalen** bij Ahold Delhaize in aimm-dev op 18 december 2026
+(`f0bb13a3`) tellen bij vijf én tien jaar alleen 2024 en 2025 mee.
+De belegger ziet 4.172 miljoen euro vrije kasstroom op 4.028 miljoen winst.
+Over de volledige vijf jaar is de verhouding 86,4% in plaats van 103,6%.
+
+## Oorzaak
+
+- [De kasopgave](../../../backend/aimm/jaarcijfers/kasstroom.py#L174) vereist één
+  kandidaat. Voor 2021–2023 ontbreekt in het ESEF-register bij minstens één
+  verslag de publicatiedatum. De twee opgaven per jaar hebben dezelfde periode,
+  valuta en zes bronbedragen. Toch verdwijnen alle bedragen.
+- [De controle van bruto-investeringen](../../../backend/aimm/jaarcijfers/kasstroom.py#L72)
+  verwacht een specifieke formulering met ‘gross’. Zo staat voor 2020 in
+  **Bekijk bedragen** wel 2.659 miljoen, maar blijft de aftrek open.
+  Het [jaarverslag 2021](https://media.aholddelhaize.com/media/fq2gzntx/strategic-report-annual-report-2021.pdf#page=105)
+  bevestigt dat bedrag als totale kasinvestering. In de verslagen 2021–2023
+  koppelt ‘cash capital expenditure’ de aankoopregel aan ‘Total cash CapEx’.
+
+## Gewenst gedrag
+
+1. Hergebruik de [publicatiekeuze per bedrag](../../../backend/aimm/jaarcijfers/xbrl.py#L412).
+   Bij onzekere volgorde blijft een gelijk bedrag met dezelfde betekenis, groep,
+   activiteiten, periode en valuta bruikbaar met de bronverwijzingen. Verzin geen
+   publicatiedatum. Laat bij strijdigheid alleen de betwiste post en afhankelijke
+   uitkomsten open met reden. Combineer geen onverenigbare opgaven.
+2. Gebruik de bruto kasuitgaven voor materiële en immateriële activa één keer,
+   zonder overnames of verrekening van verkoopopbrengsten. Aanvaard een XBRL-bedrag
+   als het verslag dit totaal eenduidig bevestigt, ook bij een andere benaming.
+   Een overeenkomend getal of een tagnaam alleen volstaat niet. Bij twijfel over
+   volledigheid blijven de bronbedragen en onderbouwde tussenstanden zichtbaar.
+
+Beide keuzes horen in normalisatie. Behoud de [onafhankelijke modules](../../../CLAUDE.md#architectuur)
+en de [historische kasstroomberekening](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
+Geen nieuwe bronnen, uitzonderingen per onderneming of wijzigingen aan projecties.
+
+## Acceptatie
+
+Open Ahold Delhaize (AD, Amsterdam) in **Verdienkracht** en kies **Opnieuw ophalen**.
+Controleer **Van winst naar kas** en **Bekijk bedragen** tegen de vijf ESEF-verslagen
+2021–2025 inclusief vergelijkende cijfers. Bedragen in miljoenen euro.
+
+| Jaar | Groepswinst | Operationele kas | Bruto-investeringen | Leases | Leningrente | Vrije kas AIMM |
+|---|---:|---:|---:|---:|---:|---:|
+| 2020 | 1.397 | 6.343 | 2.659 | 1.584 | 149 | 1.951 |
+| 2021 | 2.246 | 5.468 | 2.371 | 1.569 | 138 | 1.390 |
+| 2022 | 2.546 | 6.110 | 2.490 | 1.755 | 174 | 1.691 |
+| 2023 | 1.874 | 6.466 | 2.434 | 1.815 | 226 | 1.991 |
+| 2024 | 1.764 | 6.224 | 2.299 | 1.743 | 230 | 1.952 |
+| 2025 | 2.264 | 6.989 | 2.564 | 1.944 | 261 | 2.220 |
+
+- **5 jaar** omvat 2021–2025 met 10.694 winst en 9.244 vrije kasstroom.
+- **10 jaar** omvat de zes beschikbare jaren 2020–2025 met 12.091 winst en
+  11.195 vrije kasstroom. Na heropenen blijven bedragen en herkomst gelijk.
+- Hergebruik de bestaande proef met een onzekere softwarebetaling. Een onbewezen
+  uitsplitsing laat de vrije kasstroom open. Bij bevestiging van de volledige
+  uitgaven resteert 2.220 en telt de softwarebetaling één keer mee.
