@@ -7,7 +7,7 @@ _REGELS = {
     "operationeel": "Operationele kasstroom",
     "verschil": "Verschil vóór investeringen",
     "investeringen": "Bruto investeringen",
-    "na_investeringen": "Na investeringen",
+    "na_investeringen": "Kas na gerapporteerde investeringen",
     "leases": "Resterende leasebetalingen",
     "na_leases": "Na leases",
     "rente": "Resterende betaalde leningrente",
@@ -42,11 +42,14 @@ def _jaar(rij):
     return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": ". ".join(redenen)}
 
 
-def _periode(jaren):
+def _periode(jaren, maat):
     passend, uitgesloten = [], {}
     for rij in reversed(jaren):
         kas = rij["kas"]
         reden = kas["reden"]
+        # Het verschil bewijst dat winst en operationele kasstroom vergelijkbaar zijn.
+        if {"verschil", maat} <= kas.get("bedragen", {}).keys():
+            reden = None
         if not reden and passend:
             anker = passend[0]["kas"]
             if kas["valuta"] != anker["valuta"]:
@@ -60,7 +63,7 @@ def _periode(jaren):
     uitkomst = {"uitgesloten": uitgesloten, "jaren": [r["jaar"] for r in passend]}
     if len(passend) >= 2:
         uitkomst["totalen"] = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
-                               for k in ("groepswinst", "vrij")}
+                               for k in ("groepswinst", maat)}
         uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     return uitkomst
 
@@ -70,4 +73,8 @@ def winstkwaliteit(jaren):
         return None
     for rij in jaren:
         rij["kas"] = _jaar(rij)
-    return {"regels": list(_REGELS.items()), "perioden": {str(n): _periode(jaren[-n:]) for n in (5, 10)}}
+    perioden = {}
+    for n in (5, 10):
+        reeks = jaren[-n:]
+        perioden[str(n)] = {**_periode(reeks, "vrij"), "na_investeringen": _periode(reeks, "na_investeringen")}
+    return {"regels": list(_REGELS.items()), "perioden": perioden}

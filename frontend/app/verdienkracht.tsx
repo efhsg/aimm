@@ -61,11 +61,13 @@ type Jaar = Partial<Record<Post, string | null>> & {
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
+type Kasvergelijking = {
+  jaren: number[]; uitgesloten: Record<string, string>; totalen?: Record<string, string>; valuta?: string;
+};
 type Uitkomst = { analyse: {
   winstkwaliteit?: {
     regels: [string, string][];
-    perioden: Record<number, { jaren: number[]; uitgesloten: Record<string, string>;
-      totalen?: Record<string, string>; valuta?: string }>;
+    perioden: Record<number, Kasvergelijking & { na_investeringen?: Kasvergelijking }>;
   };
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
@@ -365,10 +367,13 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
   const selectie = tabel?.perioden[periode];
   if (!tabel || !selectie) return null;
   const { regels } = tabel;
-  const { jaren, uitgesloten, totalen, valuta } = selectie;
+  const vergelijkingen: [string, Kasvergelijking][] = [];
+  if (selectie.na_investeringen) vergelijkingen.push(["na_investeringen", selectie.na_investeringen]);
+  vergelijkingen.push(["vrij", selectie]);
+  const namen = Object.fromEntries(regels);
   const reeks = analyse.jaren;
   const bedrag = bedragNotatie([...reeks.flatMap(r => Object.values(r.kas?.bedragen ?? {})),
-    ...Object.values(totalen ?? {})]);
+    ...vergelijkingen.flatMap(([, paar]) => Object.values(paar.totalen ?? {}))]);
   return <div className="card">
     <div className="card-h"><h2>Van winst naar kas</h2></div>
     <div className="table-box">
@@ -376,22 +381,24 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
         <caption>Bedragen in miljoenen · Uitgaven positief weergegeven</caption>
         <thead><tr><th scope="col">Boekjaar</th>
           {reeks.map(({ jaar, kas }) => <th className="num" scope="col" key={jaar}>{jaar} {kas?.valuta}</th>)}
-          {totalen && <th className="num" scope="col">Totaal {valuta}</th>}
         </tr></thead>
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
           {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}
             {veld === "groepswinst" && kas?.winstbron && kas.winstbron.valuta !== kas.valuta && ` ${kas.winstbron.valuta}`}
           </td>)}
-          {totalen && <td className="num">{totalen[veld] != null && bedrag(totalen[veld])}</td>}
         </tr>)}</tbody>
       </table>
     </div>
     <div className="card-b">
-      <p>{totalen ? <>Beide totalen omvatten {opsomming.format(jaren.map(String))}.</>
-        : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
-      {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
-        <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
+      {vergelijkingen.map(([maat, { jaren, uitgesloten, totalen, valuta }]) => <div key={maat}>
+        <p><strong>{namen[maat]}</strong> · {totalen
+          ? <>Totaal {bedrag(totalen[maat])} tegenover {bedrag(totalen.groepswinst)} miljoen {valuta} groepswinst
+            {" "}({opsomming.format(jaren.map(String))}).</>
+          : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
+        {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
+          <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
+      </div>)}
       <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
         deels verklaren en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom
         verlagen. De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>

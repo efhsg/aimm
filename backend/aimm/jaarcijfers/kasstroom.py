@@ -10,6 +10,8 @@ _IFRS = "ifrs-full:"
 _US = "us-gaap:"
 _KAS = _IFRS + "CashFlowsFromUsedInOperatingActivities"
 _US_KAS = _US + "NetCashProvidedByUsedInOperatingActivities"
+_NETTO = _US + "NetIncomeLoss"
+_OVERIG_US = _US + "PaymentsForProceedsFromOtherInvestingActivities"
 _KASPOSTEN = {_KAS, _KAS + "ContinuingOperations", _US_KAS, _US_KAS + "ContinuingOperations"}
 
 _WINST = {
@@ -52,6 +54,8 @@ _OVERIGE_AANKOPEN = {
     _IFRS + "CashAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities",
     _US + "PaymentsToAcquireBusinessesNetOfCashAcquired",
     _US + "PaymentsToAcquireAvailableForSaleSecurities",
+    _US + "PaymentsToAcquireAvailableForSaleSecuritiesDebt",
+    _US + "PaymentsToAcquireOtherInvestments",
     _US + "PaymentsToAcquireInvestments",
 }
 _ONTVANGSTEN = {
@@ -62,6 +66,8 @@ _ONTVANGSTEN = {
     _IFRS + "InterestReceivedClassifiedAsInvestingActivities",
     _US + "ProceedsFromSaleOfPropertyPlantAndEquipment",
     _US + "ProceedsFromSaleOfAvailableForSaleSecurities",
+    _US + "ProceedsFromSaleOfAvailableForSaleSecuritiesDebt",
+    _US + "ProceedsFromSaleAndMaturityOfOtherInvestments",
     _US + "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities",
 }
 _VERKOOP_BEDRIJF = _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"
@@ -134,7 +140,7 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
     aankopen = []
     onverklaard = False
     for tag, gewicht in delen.items():
-        if tag in _OVERIGE_AANKOPEN or (tag == _VERKOOP_BEDRIJF and gewicht == 1):
+        if tag in _OVERIGE_AANKOPEN or tag == _OVERIG_US or (tag == _VERKOOP_BEDRIJF and gewicht == 1):
             continue
         if tag in _ONTVANGSTEN and tag not in kandidaten:
             if gewicht != 1 or next(iter(posten[tag])) < 0:
@@ -286,6 +292,24 @@ def _herkomst(kandidaten):
                 publicatie=pubs[0].gepubliceerd if len(pubs) == 1 else None)
 
 
+def _bevestigt_netto(posten, staten, feiten):
+    """NetIncomeLoss kan alleen bij aansluiting op beide groepsstaten de groepswinst vervangen."""
+    voor = _US + "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    belasting = _US + "IncomeTaxExpenseBenefit"
+    minderheid = _US + "NetIncomeLossAttributableToNoncontrollingInterest"
+    if _NETTO not in posten or (minderheid in posten and posten[minderheid] != {0}):
+        return False
+    if minderheid in feiten and feiten[minderheid][0] != 0:
+        return False
+    som = {voor: 1, belasting: -1}
+    if not any(staat.get(_NETTO) == som for _, staat in staten.values()):
+        return False
+    if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
+        return False
+    delen, _ = _uitsplitsing(posten, staten, feiten, _US_KAS, {}, ()) or ({}, ())
+    return delen.get(_NETTO) == 1
+
+
 def _groepswinst(rij, opties, kasbronnen):
     pub, sleutel = kasbronnen[0]
     winst, vervolg = _WINST[_IFRS if pub.verslagperiode else _US]
@@ -294,6 +318,10 @@ def _groepswinst(rij, opties, kasbronnen):
     rij["winstbasis"] = "Voortgezette activiteiten" if tag == vervolg else "Hele groep"
     rij["afwijking"] = rij["winstbron"] = None
     opgaven = {k: f[tag] for k, (f, _, _) in opties.items() if tag in f}
+    if not opgaven and not pub.verslagperiode and rij["basis"] == "Hele groep":
+        tag = _NETTO
+        opgaven = {k: f[tag] for k, (f, staten, feiten) in opties.items()
+                   if _bevestigt_netto(f, staten, feiten)}
     actueel = actuele_opgaven(opgaven)
     if not actueel:
         rij["ontbreekt"]["groepswinst"] = "Geen afzonderlijke XBRL-post"
@@ -309,6 +337,9 @@ def _groepswinst(rij, opties, kasbronnen):
     bedrag = str(next(iter(waarden)))
     rij["bedragen"]["groepswinst"] = bedrag
     rij["bronnen"]["groepswinst"] = {tag: bedrag}
+    if tag == _NETTO:
+        rij["uitleg"]["groepswinst"] = ("De nettowinst sluit aan op de groepswinst vóór belasting min "
+                                        "belasting en op de operationele kasstroom.")
     if set(actueel) != set(kasbronnen):
         rij["winstbron"] = dict(**_herkomst(actueel), start=periode[0], datum=periode[1], valuta=periode[2])
 
@@ -424,6 +455,8 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
                                     if len(posten[t]) == 1 and None not in posten[t]}
     else:
         neem("investeringen", *investeringen)
+        if _OVERIG_US in verantwoord and "investeringen" in bedragen:
+            uitleg["investeringen"] = "Alleen gerapporteerde aankopen. Overige investeringskasstromen zijn niet meegeteld."
         if bevestiging:
             uitleg["investeringen"] = f"Het verslag bevestigt de bruto uitgaven met ‘{bevestiging}’."
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
