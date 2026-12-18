@@ -67,7 +67,7 @@ type Kasvergelijking = {
 type Uitkomst = { analyse: {
   winstkwaliteit?: {
     regels: [string, string][];
-    perioden: Record<number, Kasvergelijking & { na_investeringen?: Kasvergelijking }>;
+    perioden: Record<number, Kasvergelijking & { aanvullend: Kasvergelijking }>;
   };
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
@@ -284,7 +284,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
       })));
     }
-    maten.set("Vergelijking winst en kas", new Map(analyse.jaren.map(({ jaar }) =>
+    maten.set("Vergelijking winst en vrije kasstroom", new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;
@@ -367,11 +367,12 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
   const selectie = tabel?.perioden[periode];
   if (!tabel || !selectie) return null;
   const { regels } = tabel;
-  const vergelijkingen: [string, Kasvergelijking][] = [];
-  if (selectie.na_investeringen) vergelijkingen.push(["na_investeringen", selectie.na_investeringen]);
-  vergelijkingen.push(["vrij", selectie]);
   const namen = Object.fromEntries(regels);
   const reeks = analyse.jaren;
+  const naLeases = reeks.some(r => r.kas?.bedragen?.na_leases != null);
+  const zichtbaar = naLeases ? regels : regels.filter(([veld]) => !["leases", "na_leases", "rente", "vrij"].includes(veld));
+  const vergelijkingen: [string, Kasvergelijking][] = [["na_investeringen", selectie]];
+  if (naLeases) vergelijkingen.push(["vrij", selectie.aanvullend]);
   const bedrag = bedragNotatie([...reeks.flatMap(r => Object.values(r.kas?.bedragen ?? {})),
     ...vergelijkingen.flatMap(([, paar]) => Object.values(paar.totalen ?? {}))]);
   return <div className="card">
@@ -382,7 +383,7 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
         <thead><tr><th scope="col">Boekjaar</th>
           {reeks.map(({ jaar, kas }) => <th className="num" scope="col" key={jaar}>{jaar} {kas?.valuta}</th>)}
         </tr></thead>
-        <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
+        <tbody>{zichtbaar.map(([veld, naam]) => <tr key={veld} className={veld === "na_investeringen" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
           {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}
             {veld === "groepswinst" && kas?.winstbron && kas.winstbron.valuta !== kas.valuta && ` ${kas.winstbron.valuta}`}
@@ -392,13 +393,17 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
     </div>
     <div className="card-b">
       {vergelijkingen.map(([maat, { jaren, uitgesloten, totalen, valuta }]) => <div key={maat}>
-        <p><strong>{namen[maat]}</strong> · {totalen
+        <p><strong>{maat === "vrij" && "Aanvullend · "}{namen[maat]}</strong> · {totalen
           ? <>Totaal {bedrag(totalen[maat])} tegenover {bedrag(totalen.groepswinst)} miljoen {valuta} groepswinst
             {" "}({opsomming.format(jaren.map(String))}).</>
           : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
         {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
           <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
       </div>)}
+      {!naLeases && <p>Kas na leases en rente is onbekend. {reeks.some(r => r.kas?.bedragen?.na_investeringen != null)
+        ? "De resterende leasebetalingen zijn niet vastgesteld." : "Zie de ontbrekende bedragen hierboven."}</p>}
+      <p>Vrije kasstroom is de operationele kasstroom min de bruto investeringen.
+        Betalingen onder financiering zijn daar nog niet van afgetrokken.</p>
       <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
         deels verklaren en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom
         verlagen. De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>

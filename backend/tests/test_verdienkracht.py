@@ -481,12 +481,12 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
              jaar(2023), jaar(2024), jaar(2025, "USD", rente=None)]
     analyse = analyseer(dict(model="onderneming", reden=None, jaren=reeks))
     perioden = analyse["winstkwaliteit"]["perioden"]
-    assert perioden["5"]["jaren"] == [2024, 2023]
-    assert perioden["5"]["totalen"] == {"groepswinst": "20", "vrij": "26"}
-    assert perioden["10"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
-    tussen = perioden["5"]["na_investeringen"]
-    assert tussen["jaren"] == [2025, 2021] and tussen["valuta"] == "USD"
-    assert tussen["totalen"] == {"groepswinst": "20", "na_investeringen": "32"}
+    assert perioden["5"]["jaren"] == [2025, 2021] and perioden["5"]["valuta"] == "USD"
+    assert perioden["5"]["totalen"] == {"groepswinst": "20", "na_investeringen": "32"}
+    aanvullend = perioden["5"]["aanvullend"]
+    assert aanvullend["jaren"] == [2024, 2023] and aanvullend["valuta"] == "EUR"
+    assert aanvullend["totalen"] == {"groepswinst": "20", "vrij": "26"}
+    assert perioden["10"]["aanvullend"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
     laatste = analyse["jaren"][-1]["kas"]["bedragen"]
     assert laatste["na_leases"] == "14" and "vrij" not in laatste
 
@@ -677,7 +677,8 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert rij["bedragen"]["na_investeringen"] == "4425" and rij["bedragen"]["rente"] == "261"
         assert not {"leases", "na_leases", "vrij"} & rij["bedragen"].keys()
         assert "publicatievolgorde" in rij["ontbreekt"]["leases"]
-        assert all(not p["jaren"] for p in analyse["winstkwaliteit"]["perioden"].values())
+        for periode in analyse["winstkwaliteit"]["perioden"].values():
+            assert periode["jaren"] == [2025] and not periode["aanvullend"]["jaren"]
     herhaald = _esef_kas(posten, relaties, winst={lease: 1944}, tweede_staat=())["jaren"][0]["kas"]
     assert herhaald["bedragen"]["vrij"] == "2220" and "winst" in herhaald["uitleg"]["leases"]
     # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave

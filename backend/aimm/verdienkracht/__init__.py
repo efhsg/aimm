@@ -4,7 +4,7 @@ from . import banken, ondernemingen, verzekeraars
 
 
 MAX_BOEKJAREN = 10
-ANALYSEVERSIE = 4
+ANALYSEVERSIE = 5
 
 
 def verouderd(analyse, reeks):
