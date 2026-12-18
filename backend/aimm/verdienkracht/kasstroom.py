@@ -30,8 +30,11 @@ def _jaar(rij):
             break
         bedragen[na] = bedragen[stand] - bedragen[post]
         stand = na
-    redenen = [f"{_REGELS[k]} ontbreekt" for k in ("groepswinst", "operationeel", "investeringen", "leases", "rente")
-               if k not in bedragen]
+    redenen = [kas["afwijking"]] if kas.get("afwijking") else []
+    for veld in ("groepswinst", "operationeel", "investeringen", "leases", "rente"):
+        if veld not in bedragen:
+            reden = kas.get("ontbreekt", {}).get(veld, "Bedrag ontbreekt")
+            redenen.append(f"{_REGELS[veld]} ({reden})")
     if stand in bedragen and stand != "vrij":
         redenen.append(f"Laatste bekende tussenstand ({_REGELS[stand].lower()})")
     if not gelijk:

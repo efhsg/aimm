@@ -462,14 +462,15 @@ def normaliseer(kenmerken, bestanden):
     kas = {}
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
-        if posten.keys() & (KASPOSTEN | {"ifrs-full:ProfitLoss", "us-gaap:ProfitLoss"}):
-            kas.setdefault(jaar, {})[publicatie, sleutel] = posten
         if publicatie in pakketten:
             staten, _, marges = pakketten[publicatie]
             feiten = {t: (_bedrag(posten, [t]), m) for t, m in marges.get(sleutel, {}).items()}
-            return _jaar(jaar, publicatie, posten, feiten, staten)
-        perioden, staten = bewijs(publicatie.referentie)
-        return _jaar(jaar, publicatie, posten, perioden.get(sleutel, {}), staten)
+        else:
+            perioden, staten = bewijs(publicatie.referentie)
+            feiten = perioden.get(sleutel, {})
+        if posten.keys() & (KASPOSTEN | {"ifrs-full:ProfitLoss", "us-gaap:ProfitLoss"}):
+            kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
+        return _jaar(jaar, publicatie, posten, feiten, staten)
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KASPOSTEN, maak_jaar, "resultaat",

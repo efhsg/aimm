@@ -155,7 +155,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
     {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" })}
   </time>;
-  const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse) : undefined;
+  const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
@@ -258,7 +258,7 @@ function Teller({ begin }: { begin: number }) {
 }
 
 /** Alle uitkomsten per maat en jaar, plus de omzet die een eigen grafiek heeft. */
-function uitkomsten(analyse: Uitkomst["analyse"]) {
+function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   const maten = new Map<string, Map<number, string | undefined>>();
   if (analyse.maat) maten.set(analyse.maat, new Map(analyse.jaren.map(r => [r.jaar, procent(r, analyse.eenheid, 2)])));
   for (const [veld, naam, eenheid] of analyse.kapitaal?.maten ?? []) {
@@ -271,13 +271,25 @@ function uitkomsten(analyse: Uitkomst["analyse"]) {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
   }
+  const kas = analyse.winstkwaliteit;
+  if (kas) {
+    const selectie = kas.perioden[periode];
+    for (const [veld, naam] of kas.regels) {
+      maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
+        const waarde = kas?.bedragen?.[veld];
+        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${kas?.valuta}`];
+      })));
+    }
+    maten.set("Vergelijking winst en kas", new Map(analyse.jaren.map(({ jaar }) =>
+      [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
+  }
   return maten;
 }
 
 /** Wat een ophaalbeurt aan de getoonde uitkomsten veranderde, met verdwenen uitkomsten eerst. */
-function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"]) {
-  const oud = uitkomsten(eerder);
-  const nieuw = uitkomsten(nu);
+function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode: number) {
+  const oud = uitkomsten(eerder, periode);
+  const nieuw = uitkomsten(nu, periode);
   return [...new Set([...nieuw.keys(), ...oud.keys()])].flatMap(naam => {
     const van = oud.get(naam);
     const naar = nieuw.get(naam);
@@ -383,7 +395,7 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
             const posten = kas.bronnen?.[veld];
             const reden = kas.ontbreekt?.[veld];
             if (!posten && !reden && !kas.uitleg?.[veld]) return null;
-            return <li key={veld}>{naam}{veld === "groepswinst" && ` (${kas.winstbasis})`} · {reden}
+            return <li key={veld}>{naam}{veld === "groepswinst" && ` (${kas.winstbasis})`} · {reden && `${reden}. `}
               {Object.entries(posten ?? {}).map(([tag, waarde]) =>
                 <span key={tag}>{tag} · {bedrag(waarde)} miljoen {kas.valuta} </span>)}
               {kas.uitleg?.[veld]}
