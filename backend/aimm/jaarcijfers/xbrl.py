@@ -11,6 +11,7 @@ from io import BytesIO
 from typing import NamedTuple
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
+from zlib import error as Compressiefout
 
 from .publicaties import eerder, laatste
 
@@ -23,7 +24,7 @@ class Publicatie(NamedTuple):
     ook_ongedateerd: bool = False
 
 
-def esef(bestanden, lei, onderbouwing=None, *, per_rol=False):
+def esef(bestanden, lei, onderbouwing=None, *, per_rol=False, inline=None):
     bestand = bestanden["ESEF-register"]
     register = json.loads(bestand.inhoud)
     groepen = defaultdict(list)
@@ -32,10 +33,10 @@ def esef(bestanden, lei, onderbouwing=None, *, per_rol=False):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol, inline)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol, inline):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -66,8 +67,11 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
     marges = defaultdict(dict)
     if onderbouwing is not None:
         onderbouwing[publicatie] = staten, ankers, marges
+    ids = {}
+    if inline is not None and pakket:
+        inline[publicatie] = pakket, ids
     eigen_feiten = False
-    for feit in verslag["facts"].values():
+    for feit_id, feit in verslag["facts"].items():
         d = feit["dimensions"]
         schema, _, nummer = d.get("entity", "").partition(":")
         if nummer != lei or namen.get(schema) != "http://standards.iso.org/iso/17442":
@@ -93,14 +97,64 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
             continue
         else:
             tag = d["concept"]
+        sleutel = start[:10], einde.isoformat(), valuta
+        if inline is not None and pakket:
+            ids[feit_id] = sleutel, tag, feit["value"]
         if onderbouwing is not None:
-            periode = marges[start[:10], einde.isoformat(), valuta]
+            periode = marges[sleutel]
             decimalen = feit.get("decimals")
             marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
             periode[tag] = min(marge, periode.get(tag, marge))
         yield publicatie, start[:10], einde.isoformat(), valuta, tag, feit["value"]
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
+
+
+def tabelregels(pakket, ids):
+    """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
+    try:
+        return list(_regels(pakket, ids))
+    except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
+        return []
+
+
+def _regels(pakket, ids):
+    def tekst(cel):
+        return " ".join("".join(cel.itertext()).split())
+
+    def koppeling(feit, weergave):
+        if feit.get("id") not in ids or feit.get("sign"):
+            return None
+        sleutel, tag, waarde = ids[feit.get("id")]
+        if feit.get("format", "").endswith(":num-dot-decimal"):
+            weergave = weergave.replace(",", "")
+        elif feit.get("format"):
+            return None
+        try:
+            if Decimal(weergave + "e" + feit.get("scale", "0")) == Decimal(waarde):
+                return sleutel, tag
+        except (InvalidOperation, TypeError):
+            return None
+
+    rij = "{http://www.w3.org/1999/xhtml}tr"
+    getal = "{http://www.xbrl.org/2013/inlineXBRL}nonFraction"
+    with ZipFile(BytesIO(pakket.inhoud)) as archief:
+        documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
+        if len(documenten) != 1 or documenten[0].file_size > 256 * 1024 * 1024:
+            return
+        with archief.open(documenten[0]) as document:
+            diepte = 0
+            for actie, element in ElementTree.iterparse(document, events=("start", "end")):
+                if element.tag == rij:
+                    diepte += 1 if actie == "start" else -1
+                    if not diepte and len(element) and element.find(".//" + rij) is None:
+                        feiten = []
+                        for feit in element.iter(getal):
+                            waarde = tekst(feit)
+                            feiten.append((koppeling(feit, waarde), waarde))
+                        yield tekst(element[0]), tuple(map(tekst, element[1:])), feiten
+                if actie == "end" and not diepte:
+                    element.clear()
 
 
 def sec(feiten):

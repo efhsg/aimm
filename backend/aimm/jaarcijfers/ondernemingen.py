@@ -6,7 +6,7 @@ from collections import Counter
 from functools import cache
 
 from .identificatie import sec_bron
-from .kasstroom import KAS_EN_WINST, kasopgave
+from .kasstroom import KAS_EN_WINST, bruto_kasuitgaven, kasopgave
 from .sec_xbrl import indiening
 from .xbrl import controleer_bedragen, esef, jaarreeks, sec, sluit_aan
 
@@ -419,9 +419,9 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
 def normaliseer(kenmerken, bestanden):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten = {}
+    pakketten, inline = {}, {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True)
+        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, inline=inline)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
@@ -455,10 +455,14 @@ def normaliseer(kenmerken, bestanden):
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
+    @cache
+    def bruto_per_publicatie(publicatie):
+        return bruto_kasuitgaven(*inline[publicatie]) if publicatie in inline else {}
+
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
         if rij["jaar"] in kas:
-            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers)
+            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}

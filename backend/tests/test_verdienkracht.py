@@ -491,7 +491,7 @@ def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
     assert "vrij" not in onzeker["bedragen"] and "investeringen" in onzeker["ontbreekt"]
 
 
-def _esef_kas(posten, relaties=(), winst=None):
+def _esef_kas(posten, relaties=(), winst=None, verslag=None):
     """Eén kasopgave en eventueel een vergelijkend winstcijfer in een later verslag."""
     from io import BytesIO
     from zipfile import ZipFile
@@ -522,6 +522,8 @@ def _esef_kas(posten, relaties=(), winst=None):
     if relaties:
         pakket = BytesIO()
         with ZipFile(pakket, "w") as z:
+            if verslag:
+                z.writestr("verslag.xhtml", verslag)
             tags = {t for a, b, _ in relaties for t in (a, b)}
             eigen = "".join(f'<element id="ext_{t[4:]}" name="{t[4:]}"/>'
                             for t in tags | posten.keys() if t.startswith("ext:"))
@@ -546,6 +548,19 @@ def test_bruto_investeringen_onder_een_kassaldo():
               "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities": 1944,
               "ifrs-full:InterestPaidClassifiedAsFinancingActivities": 261,
               "ifrs-full:CashFlowsFromUsedInFinancingActivities": -2205, materieel: 2200, software: 364}
+
+    def controleer_open(opgave, verslag=None):
+        analyse = _esef_kas(opgave, relaties[:2], verslag=verslag)
+        kas = analyse["jaren"][0]["kas"]
+        assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+        assert kas["bronnen"]["investeringen"][materieel] == str(opgave[materieel])
+        assert kas["bedragen"]["verschil"] == "4725"
+        for periode in analyse["winstkwaliteit"]["perioden"].values():
+            assert not periode["jaren"] and "totalen" not in periode
+            reden = periode["uitgesloten"]["2025"]
+            assert "investeringen" in reden and "niet uitgesplitst" in reden
+        return kas
+
     for ontvangst in (0, 364, 500):
         posten.update({verkoop: ontvangst, saldo: ontvangst - 364, totaal: ontvangst - 2564})
         kas = _esef_kas(posten, relaties)["jaren"][0]["kas"]
@@ -553,14 +568,26 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
         # Dezelfde bedragen zonder uitsplitsing van het saldo. Ook een exact
         # passend bedrag bewijst niet waar de softwarebetaling is verwerkt.
-        analyse = _esef_kas(posten, relaties[:2])
-        kas = analyse["jaren"][0]["kas"]
-        assert "vrij" not in kas["bedragen"] and "na_investeringen" not in kas["bedragen"]
-        assert "investeringen" not in kas["bedragen"]
+        kas = controleer_open(posten)
         assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
-        assert kas["bedragen"]["verschil"] == "4725"
-        for periode in analyse["winstkwaliteit"]["perioden"].values():
-            assert not periode["jaren"] and "investeringen" in periode["uitgesloten"]["2025"]
+    # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
+    # evenmin bij een anders benoemde of geheel onbekende post.
+    los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
+    los.update({saldo: -364, totaal: -2564})
+    controleer_open(los)
+    for tag in ("ext:PaymentsToAcquireCapitalisedSoftwareDevelopmentCosts", "ext:Post"):
+        controleer_open({**los, tag: 364})
+    # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
+    opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
+    verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+      <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
+      <tr><td>Purchase of non-current assets</td>
+          <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
+    </table>"""
+    kas = _esef_kas(opgave, relaties[:2], verslag=verslag)["jaren"][0]["kas"]
+    assert kas["bedragen"]["vrij"] == "2220"
+    controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
+    controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
     specificatie = [*relaties[:2], (saldo, bruto, -1), (bruto, software, 1), relaties[-1]]

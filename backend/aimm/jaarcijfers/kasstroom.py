@@ -3,7 +3,7 @@
 import re
 
 from .publicaties import laatste
-from .xbrl import controleer_bedragen
+from .xbrl import controleer_bedragen, tabelregels
 
 _IFRS = "ifrs-full:"
 _US = "us-gaap:"
@@ -55,6 +55,35 @@ _OVERIGE_AANKOPEN = {
 }
 _SOFTWARE = re.compile(r"(?:PaymentsFor|ExpendituresFor|CashPaidFor)?Capitali[sz]edSoftwareDevelopment(?:Costs)?"
                        r"(?:ClassifiedAsInvestingActivities)?", re.I)
+_OVERIG_SALDO = _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities"
+
+
+def bruto_kasuitgaven(pakket, ids):
+    """Het verslag kan de aankoopregel zelf expliciet als bruto kasinvestering definiëren."""
+    bruto = r"gross (?:cash )?(?:capex|capital expenditures?)"
+    definities, regels = {}, {}
+    for titel, cellen, feiten in tabelregels(pakket, ids):
+        definitie = re.fullmatch(bruto + r"\s*\(([^()]+)\)", titel, re.I)
+        if definitie:
+            definities.setdefault(definitie[1].casefold(), []).append((titel, cellen))
+        bedragen = tuple(waarde for _, waarde in feiten)
+        for sleutel, _ in feiten:
+            if sleutel:
+                regels.setdefault(sleutel, set()).add((titel.casefold(), bedragen))
+
+    bevestigd = {}
+    for sleutel, rijen in regels.items():
+        if len(rijen) != 1:
+            continue
+        (naam, bedragen), = rijen
+        bewijs = definities.get(naam, [])
+        # Vergelijk ook de afgedrukte jaarbedragen in dezelfde volgorde.
+        # Voor de berekening blijft uitsluitend het XBRL-feit leidend.
+        if len(bewijs) == 1:
+            titel, cellen = bewijs[0]
+            if all(bedragen) and cellen[:len(bedragen)] == bedragen:
+                bevestigd[sleutel] = titel
+    return bevestigd
 
 
 def _investeringsposten(posten, bruto, ankers):
@@ -72,12 +101,8 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
         if tag in _OVERIGE_AANKOPEN:
             continue
         if gewicht == 1 and tag not in kandidaten:
-            # Een saldo is zelf geen bruto-aankoop. De dekking van alle
-            # afzonderlijk gemelde aankopen toetsen we voor de hele opgave.
-            if next(iter(posten[tag])) < 0 and tag not in {
-                _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
-                _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities",
-            }:
+            verkoop = _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"
+            if next(iter(posten[tag])) < 0 and tag != verkoop:
                 return None
             continue
         if gewicht != -1 or tag not in kandidaten:
@@ -131,7 +156,7 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
         return regels, geordend.keys()
 
 
-def kasopgave(opties, ankers_per_publicatie=None):
+def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     # Meng geen herzien resultaat met betalingen uit een oudere publicatie.
     kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN] or list(opties)
     recent = laatste({pub for pub, sleutel in kasopties})
@@ -236,13 +261,23 @@ def kasopgave(opties, ankers_per_publicatie=None):
     kandidaten = _investeringsposten(posten, bruto, ankers)
     delen, verantwoord = controle("InvestingActivities", bruto) or (None, ())
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
+    # Een niet uitgesplitst saldo kan aankopen verhullen, ook zonder herkenbare
+    # eigen tag. Alleen een expliciet bevestigd brutototaal staat daar los van.
+    saldo = _OVERIG_SALDO in (delen or {}) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord)
+    bevestiging = None
+    if delen and delen.get(_OVERIG_SALDO) == 1 and kandidaten == {materieel} and bruto_per_publicatie:
+        bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
+        if bevestiging:
+            del delen[_OVERIG_SALDO]
     if delen == {} and not voortgezet and immaterieel in posten:
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
         investeringen = direct
         verantwoord = direct
     else:
         investeringen = _investeringen(delen, posten, bruto, kandidaten, ankers) if delen else None
-    if not investeringen or not set(direct).issubset(investeringen):
+    if saldo and not bevestiging:
+        ontbreekt["investeringen"] = "Het saldo van overige investeringskasstromen is niet uitgesplitst"
+    elif not investeringen or not set(direct).issubset(investeringen):
         ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
                                       if voortgezet else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")
     elif any(posten[tag] != {0} for tag in kandidaten.difference(verantwoord)):
@@ -253,6 +288,8 @@ def kasopgave(opties, ankers_per_publicatie=None):
                                     if len(posten[t]) == 1 and None not in posten[t]}
     else:
         neem("investeringen", *investeringen)
+        if bevestiging:
+            uitleg["investeringen"] = f"Het verslag bevestigt de bruto uitgaven met ‘{bevestiging}’."
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
