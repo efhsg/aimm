@@ -51,7 +51,9 @@ een eerder onderbouwde balans op zichzelf ook niet in.
 3. Onderscheid beschikbaarheid van bewezen volgorde. Gebruik alleen een
    onderbouwde opvolging. Bestandsvolgorde, importtijd en een lexicografisch
    groter [SEC-dossiernummer](https://www.sec.gov/about/webmaster-frequently-asked-questions)
-   bewijzen geen herziening. Behoud bij gelijke geldige bedragen de gedeelde
+   bewijzen geen herziening. Een latere indiening van een identiek ESEF-pakket
+   maakt op zichzelf een bewezen correctie niet ongedaan.
+   Behoud bij gelijke geldige bedragen de gedeelde
    uitkomst met controleerbare herkomst. Laat bij strijdigheid alleen de
    getroffen bedragen en afhankelijke maten open, met reden en bronverwijzing.
 4. Een [XBRL-balansmoment](https://www.xbrl.org/esef-errors-and-common-pitfalls-5-incorrect-dates/)
@@ -94,12 +96,16 @@ geen nieuwe normalisatie. Werk bij de eerste opening de oude reeksen van
 alle modellen die de gewijzigde publicatiekeuze gebruiken, ook banken,
 eenmaal bij uit de lokale bronbestanden, met behoud van de ophaaltijd.
 Een vervallen uitkomst mag ook bij een lege nieuwe reeks niet actueel lijken.
+Mislukt daarentegen **Opnieuw ophalen**, dan blijven de vorige bruikbare
+cijfers en uitkomst met hun oorspronkelijke ophaaltijd staan volgens
+[03a](../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md).
 
 ## Acceptatie
 
 Gebruik geïsoleerd de [bestaande SEC-proef](../../../backend/tests/test_verdienkracht.py#L97)
-als basis. Alle bedragen hieronder zijn fictief, in USD voor dezelfde groep,
-US GAAP, kalenderjaren, `fp=FY`. Standen zijn activa min kortlopende
+als basis. Gebruik voor dezelfde groep en kalenderjaren fictieve bedragen
+in USD. Gebruik bij SEC US GAAP en `fp=FY`, bij ESEF dezelfde bedragen
+met de al ondersteunde IFRS-begrippen. Standen zijn activa min kortlopende
 verplichtingen. Elk dossier heeft een eigen referentie. Peildatum na de
 laatste indiening. Controleer de uitkomst uit de herlezen jaarreeks.
 
@@ -119,6 +125,13 @@ van 10% zichtbaar blijven, met slot 130 en een verklaring bij de ontbrekende
 omloop en ROCE. Bevestigt D zelf ook de opening 220 − 60, dan volgt
 gemiddeld 145, omloop 124,14 en ROCE 12,41%.
 
+Neem voor de jaarovergang alleen A en B. Laat B ook de omzet van 2024
+en alle balansstanden van beide jaren bevestigen, met 110 als slot van
+2024 én opening van 2025. Alleen A meldt het resultaat van 2024.
+Controleer in de herlezen analyse-uitkomst dat beide marges (8% en 10%)
+blijven staan. Waarschuw bij de margeovergang voor de ontbrekende
+gezamenlijke bevestiging. De omloop is zonder waarschuwing vergelijkbaar.
+
 ### B. Twee mogelijke laatste versies
 
 Neem voor 2025 omzet 150, resultaat 12, begin 140 − 50 en eind 170 − 60.
@@ -133,6 +146,11 @@ en omgekeerde importvolgorde van ongedateerde versies. Bij twee gelijkluidende
 opgaven met resultaat 12 blijven marge 8%, ROCE 12% en omloop 150 behouden.
 Bij uitsluitend strijdige eindactiva 170 en 171 blijft de marge 8% staan.
 Onafhankelijke boekjaren blijven beschikbaar.
+
+Controleer ook de ESEF-volgorde A–B–A. Pakket A meldt resultaat 12,
+B corrigeert dit aantoonbaar naar 15 en daarna wordt hetzelfde pakket A
+in een ander land ingediend. Bij omzet 150 blijft de marge 10% en is
+het resultaat herleidbaar tot de bronpost in B.
 
 Open ook een oude SEC-bankreeks met twee zulke gelijk gedateerde correcties.
 Beide melden inkomsten 100 en verschillen alleen in bedrijfskosten 60 en 70.
@@ -156,5 +174,12 @@ van 2021–2025 met omloop 85,13 · 120,95 · 100,11 · 94,24 · 91,95 zonder
 marge of ROCE. Hergebruik het bestaande bewijs voor ongewijzigde financiële
 modelregels, ook bij banken. Controleer dat heropening geen tweede bewerking
 vergt en dat een losse herberekening en rapportage dezelfde bedragen,
-redenen en bronverwijzingen geven. Beperk automatische regressieproeven
+redenen en bronverwijzingen geven.
+
+Open ook een oude analyse met ROCE 15% waarvan de lokale bronbestanden
+na normalisatie geen bruikbare jaren meer opleveren. De belegger ziet
+waarom de reeks leeg is en ziet geen actuele ROCE. De ophaaltijd blijft
+gelijk en bij heropening volgt geen tweede normalisatie.
+
+Beperk automatische regressieproeven
 tot het kleinste bewijs tegen ongemerkt onjuiste beleggerscijfers.
