@@ -479,9 +479,10 @@ def normaliseer(kenmerken, bestanden):
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
+    ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
         if rij["jaar"] in kas:
-            rij["kas"] = kasopgave(kas[rij["jaar"]])
+            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}

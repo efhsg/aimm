@@ -450,3 +450,42 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
     assert perioden["10"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
     laatste = analyse["jaren"][-1]["kas"]["bedragen"]
     assert laatste["na_leases"] == "14" and "vrij" not in laatste
+
+
+def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
+    from aimm.jaarcijfers.kasstroom import kasopgave
+    from aimm.jaarcijfers.xbrl import Publicatie
+
+    periode = ("2024-12-30", "2025-12-28", "EUR")
+    kas = Publicatie(periode[1], "2026-02-01", "kas", "2026-02-01")
+    winst = Publicatie(periode[1], "2026-03-01", "winst", "2026-03-01")
+    materieel = "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+    immaterieel = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+    totaal = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
+    lease = "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+    rente = "ifrs-full:InterestPaidClassifiedAsFinancingActivities"
+    financiering = "ifrs-full:CashFlowsFromUsedInFinancingActivities"
+
+    def bereken(post, ankers=(), apart=False):
+        bedragen = {materieel: {2200}, post: {364}, totaal: {-2564}, lease: {1944}, rente: {261},
+                    financiering: {-2205}, "ifrs-full:CashFlowsFromUsedInOperatingActivities": {6989}}
+        staat = {totaal: {materieel: -1, post: -1}, financiering: {lease: -1, rente: -1}}
+        opties = {(kas, periode): (bedragen, {"staat": ({}, staat)}, {})}
+        if apart:
+            opties[winst, periode] = ({"ifrs-full:ProfitLoss": {2264}}, {}, {})
+        else:
+            bedragen["ifrs-full:ProfitLoss"] = {2264}
+        rij = kasopgave(opties, {kas: ankers})
+        analyse = analyseer(dict(model="onderneming", reden=None, jaren=[dict(jaar=2025, kas=rij)]))
+        return analyse["jaren"][0]["kas"]
+
+    software = "ext:PaymentsForCapitalisedSoftwareDevelopment"
+    rij = bereken(software)
+    assert rij["bedragen"]["vrij"] == "2220" and not rij["reden"]
+    rij = bereken(software, apart=True)
+    assert rij["bedragen"]["groepswinst"] == "2264" and rij["bedragen"]["operationeel"] == "6989"
+    assert rij["winstbron"]["referentie"] == "winst" and rij["referentie"] == "kas"
+    assert "verschil" not in rij["bedragen"] and rij["afwijking"]
+    assert bereken("ext:Post", {(immaterieel, "ext:Post")})["bedragen"]["vrij"] == "2220"
+    onzeker = bereken("ext:Post")
+    assert "vrij" not in onzeker["bedragen"] and "investeringen" in onzeker["ontbreekt"]

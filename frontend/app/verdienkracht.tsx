@@ -23,6 +23,7 @@ type Stand = {
 type Standen = { begin?: string; eind?: string; gemiddeld?: string };
 type Jaar = Partial<Record<Post, string | null>> & {
   kas?: {
+    winstbron?: { referentie: string; publicatie?: string; start: string; datum: string; valuta: string };
     basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
     publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
     bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
@@ -277,7 +278,8 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     for (const [veld, naam] of kas.regels) {
       maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
         const waarde = kas?.bedragen?.[veld];
-        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${kas?.valuta}`];
+        const munt = veld === "groepswinst" ? kas?.winstbron?.valuta ?? kas?.valuta : kas?.valuta;
+        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
       })));
     }
     maten.set("Vergelijking winst en kas", new Map(analyse.jaren.map(({ jaar }) =>
@@ -372,7 +374,9 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
         </tr></thead>
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
-          {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}</td>)}
+          {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}
+            {veld === "groepswinst" && kas?.winstbron && kas.winstbron.valuta !== kas.valuta && ` ${kas.winstbron.valuta}`}
+          </td>)}
           {totalen && <td className="num">{totalen[veld] != null && bedrag(totalen[veld])}</td>}
         </tr>)}</tbody>
       </table>
@@ -392,12 +396,14 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
           <h3>{jaar} · {kas.basis} · {kas.valuta} · {kas.start} t/m {kas.datum}</h3>
           <p>{analyse.bron} · {analyse.grondslag} · {kas.publicatie} · {kas.referentie}</p>
           <ul>{regels.map(([veld, naam]) => {
+            const bron = veld === "groepswinst" && kas.winstbron;
             const posten = kas.bronnen?.[veld];
             const reden = kas.ontbreekt?.[veld];
             if (!posten && !reden && !kas.uitleg?.[veld]) return null;
             return <li key={veld}>{naam}{veld === "groepswinst" && ` (${kas.winstbasis})`} · {reden && `${reden}. `}
+              {bron && <span>{bron.publicatie} · {bron.referentie} · {bron.start} t/m {bron.datum} · </span>}
               {Object.entries(posten ?? {}).map(([tag, waarde]) =>
-                <span key={tag}>{tag} · {bedrag(waarde)} miljoen {kas.valuta} </span>)}
+                <span key={tag}>{tag} · {bedrag(waarde)} miljoen {bron ? bron.valuta : kas.valuta} </span>)}
               {kas.uitleg?.[veld]}
             </li>;
           })}</ul>

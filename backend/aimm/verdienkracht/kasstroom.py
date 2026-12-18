@@ -22,7 +22,7 @@ def _jaar(rij):
         return {"reden": kas.get("reden", "Geen bruikbare kasopgave voor dit boekjaar.")}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
     gelijk = kas["basis"] == kas["winstbasis"]
-    if gelijk and {"operationeel", "groepswinst"} <= bedragen.keys():
+    if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
         bedragen["verschil"] = bedragen["operationeel"] - bedragen["groepswinst"]
     stand = "operationeel"
     for post, na in (("investeringen", "na_investeringen"), ("leases", "na_leases"), ("rente", "vrij")):
