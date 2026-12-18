@@ -17,11 +17,11 @@ class Antwoord:
     fout: str | None = None
 
 
-def haal(url: str, bron: str, user_agent: str = "AIMM") -> Antwoord:
+def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "application/json") -> Antwoord:
     """Eén verzoek, met één herhaling als de verbinding wegvalt. De fout noemt nooit de URL,
     want daar kan een sleutel in staan."""
     nu = datetime.now(UTC)
-    verzoek = Request(url, headers={"User-Agent": user_agent, "Accept": "application/json"})
+    verzoek = Request(url, headers={"User-Agent": user_agent, "Accept": accept})
     fout = ""
     for poging in range(2):
         try:

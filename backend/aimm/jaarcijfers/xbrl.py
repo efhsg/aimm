@@ -344,14 +344,23 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                    opgaven=list(versies.values()), bronnen={}, bronposten={})
         if len(recent) == 1:
             rij.update(publicatie=recent[0].gepubliceerd, bekend_op=recent[0].bekend_op)
+        # Vergelijk de uitleg per actuele opgave, ook als het bedrag zelf
+        # ontbreekt. De samengestelde publicatienaam is alleen voor weergave.
+        def gedeelde_reden(veld, sleutels):
+            redenen = {versies[k].get("onderbouwing", {}).get(veld, {}).get("reden") for k in sleutels}
+            return redenen.pop() if len(redenen) == 1 else None
+
+        if resultaat not in actueel:
+            reden = gedeelde_reden(resultaat, (k for k in versies if k[0] in recent))
+            if reden:
+                rij["onzeker"] = {resultaat: reden}
         perioden = rij["perioden"] = {}
         for veld, pubs in sorted(actueel.items()):
             bron = versies[pubs[0]]
             if not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
                 dossiers = ", ".join(sorted({p.referentie for p, _ in pubs}))
-                uitleg = bron.get("onderbouwing", {}).get(veld, {}) if len(pubs) == 1 else {}
-                rij.setdefault("onzeker", {})[veld] = uitleg.get("reden") or (
+                rij.setdefault("onzeker", {})[veld] = gedeelde_reden(veld, pubs) or (
                     f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in {dossiers}.")
                 continue
             # Een herhaald onderdeel is geen nieuw totaal. Toets wel of

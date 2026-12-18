@@ -56,4 +56,5 @@ class Sec:
 
     def _archief(self, pad):
         time.sleep(0.1)
-        return haal("https://www.sec.gov" + pad, "SEC", self._user_agent)
+        accept = "text/html" if pad.endswith(".htm") else "application/xml, text/xml"
+        return haal("https://www.sec.gov" + pad, "SEC", self._user_agent, accept=accept)

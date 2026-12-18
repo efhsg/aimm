@@ -187,6 +187,10 @@ def _afgeleid(posten, feiten, staten):
             if gemengd:
                 redenen.append("Rente en overige baten zijn samengevoegd.")
             return None, {**onbekend, "reden": " ".join(redenen) + " Het operationele deel is onzeker."}
+    if not feiten and not staten and all(t in posten for t in _ROUTE):
+        return None, {**onbekend, "reden": (
+            "De vier bedragen staan in SEC Companyfacts. Zonder bruikbare XBRL-feiten en "
+            "rekenrelaties uit de indiening zijn de indeling en bronprecisie niet te controleren.")}
     if not feiten or not staten:
         return None, {**onbekend, "reden": (
             "Geen bedrijfsresultaat gemeld. De XBRL-gegevens bevestigen de operationele indeling niet.")}
@@ -281,11 +285,7 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
     for rij in jaren:
         if rij.get("resultaat") is None:
-            reden = rij.get("onzeker", {}).get("resultaat")
-            if not reden:
-                reden = next((o["onderbouwing"]["resultaat"]["reden"] for o in rij.get("opgaven", [])
-                              if o["referentie"] == rij.get("referentie")), "Geen eenduidige operationele indeling.")
-            rij.setdefault("onzeker", {})["resultaat"] = reden
+            reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     return {**reeks, "jaren": jaren, "reden": None}
 
