@@ -205,6 +205,29 @@ def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
     assert analyseer({**reeks, "model": "onbekend"})["reden"]
 
 
+def test_twee_balansdata_per_verslag_volstaan_voor_de_jaarvergelijking():
+    def jaar(n, begin, eind):
+        return dict(jaar=n, valuta="EUR", start=f"{n}-01-01", datum=f"{n}-12-31", omzet="150", resultaat="12",
+                    begin=dict(datum=f"{n-1}-12-31", activa="150", kortlopend="50"),
+                    eind=dict(datum=f"{n}-12-31", activa="150", kortlopend="50"),
+                    bronnen=dict(begin=begin, eind=eind, resultaat=eind, omzet=eind))
+
+    oud = jaar(2024, ["a"], ["a", "b"])
+    nieuw = jaar(2025, ["a", "b"], ["b"])
+
+    def cijfers():
+        return analyseer(dict(model="onderneming", reden=None, jaren=[oud, nieuw]))["jaren"][-1]["kapitaal"]
+
+    maten = cijfers()
+    assert all("waarde" in maten[k] and "breuk" not in maten[k] for k in ("rendement", "omloop"))
+    nieuw["opgaven"] = [dict(nieuw, referentie="b")]
+    nieuw["bronnen"]["omzet"] = ["c"]
+    nieuw["omzet"] = "190"
+    assert "herziening" in cijfers()["omloop"]["breuk"]["uitleg"]
+    nieuw["begin"]["datum"] = "2024-12-30"
+    assert "openingsbalans" in cijfers()["rendement"]["breuk"]["uitleg"]
+
+
 def test_roce_uit_xbrl_zonder_schuld_of_kas():
     nu = datetime(2027, 3, 1, tzinfo=UTC)
     verslag = {"form": "10-K", "accn": "jaar", "fy": 2025, "fp": "FY", "filed": "2026-02-01", "end": "2025-12-31"}
@@ -226,12 +249,15 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         for r in feiten["OperatingIncomeLoss"] if bewijs else ():
             nummer = r["accn"]
             rol = "SegmentInformation" if nummer == "segment" else "ConsolidatedStatementsOfIncome"
+            extra = "".join(f'<g:{k} contextRef="c" unitRef="u" decimals="0">{feiten[k][0]["val"]}</g:{k}>'
+                            for k in ("Revenues", "CostOfRevenue", "GrossProfit") if k in feiten)
             bestanden[nummer + "_htm.xml"] = Bronbestand(nu, f"""
                 <xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:g="http://fasb.org/us-gaap/2025"
                       xmlns:i="http://www.xbrl.org/2003/iso4217">
                   <context id="c"><entity><identifier>123</identifier></entity>
                     <period><startDate>{r['start']}</startDate><endDate>{r['end']}</endDate></period></context>
                   <unit id="u"><measure>i:USD</measure></unit>
+                  {extra}
                   <g:OperatingIncomeLoss contextRef="c" unitRef="u" decimals="0">{r['val']}</g:OperatingIncomeLoss>
                 </xbrl>""".encode())
             bestanden[nummer + "_pre.xml"] = Bronbestand(nu, f"""
@@ -250,6 +276,16 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert not uitkomst("Financial Services")["jaren"]
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
     assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
+    # Bij een onvolledige of strijdige uitsplitsing blijft de marge bruikbaar.
+    feiten["CostOfRevenue"] = [{**jaar, "val": 100}]
+    assert uitkomst("Capital Goods")["jaren"][0]["verdeling"] is None
+    feiten["GrossProfit"] = [{**jaar, "val": 50}]
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert (rij["kostprijs"], rij["brutowinst"]) == ("100", "50") and rij["verdeling"]
+    feiten["GrossProfit"][0]["val"] = 52
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["verdeling"] is None and rij["kapitaal"] == maten
+    del feiten["GrossProfit"], feiten["CostOfRevenue"]
     # Een herhaling van uitsluitend het resultaat laat de onderbouwde omzet en balans staan.
     origineel = feiten
     feiten = {tag: list(regels) for tag, regels in origineel.items()}

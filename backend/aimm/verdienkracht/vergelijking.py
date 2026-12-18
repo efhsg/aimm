@@ -28,15 +28,25 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
             yield veld, (f'{vorige["jaar"]} is gerapporteerd in {munt} en {huidige["jaar"]} in {valuta}. '
                          "De jaren zijn daardoor niet goed vergelijkbaar.")
             continue
-        # Alleen publicaties die alle gebruikte posten van het vorige jaar
-        # bevestigen kunnen het verloop van deze maat onderbouwen.
-        def herkomst(rij):
-            basis = rij.get("omloopbasis", rij) if veld == "omloop" else rij
-            return basis.get("bronnen", {})
 
-        bronnen = herkomst(vorige)
-        samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld]))
-        if samen.intersection(*(herkomst(huidige).get(k, ()) for k in posten[veld])):
+        def basis(rij):
+            return rij.get("omloopbasis", rij) if veld == "omloop" else rij
+
+        oud, nieuw = basis(vorige), basis(huidige)
+        bronnen = oud.get("bronnen", {})
+        actueel = nieuw.get("bronnen", {})
+        # De opening van het vorige jaar is al getoetst bij de jaarberekening.
+        # Op dezelfde datum in dezelfde valuta bewijst een gedeelde balansbron
+        # dat alle vereiste posten van slot en opening overeenkomen.
+        samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld] if k != "begin"))
+        if "begin" in posten[veld]:
+            aansluiting = set(bronnen.get("eind", ())).intersection(actueel.get("begin", ()))
+            if not aansluiting or oud["eind"]["datum"] != nieuw["begin"]["datum"]:
+                yield veld, (f"De eindbalans van {vorige['jaar']} en de openingsbalans van {huidige['jaar']} "
+                             f"sluiten niet aantoonbaar aan voor {naam}.")
+                continue
+            samen.intersection_update(aansluiting)
+        if samen.intersection(*(actueel.get(k, ()) for k in posten[veld])):
             continue
         waarden = set()
         for opgave in huidige.get("opgaven", ()):
