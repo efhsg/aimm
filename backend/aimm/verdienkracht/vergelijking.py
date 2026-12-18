@@ -14,9 +14,7 @@ def _vertekent(start, was, nu):
     return herziening >= abs(was) / 100 and herziening > 0 and herziening * 2 >= abs(nu - start)
 
 
-def _uitleg(vorige, huidige, bereken, maten):
-    opgave = huidige.get("eerdere_opgave") or {}
-    eerder = None
+def _uitleg(vorige, huidige, bereken, maten, posten):
     for veld, naam, toon in maten:
         if vorige.get(veld) is None or huidige.get(veld) is None:
             continue
@@ -30,33 +28,45 @@ def _uitleg(vorige, huidige, bereken, maten):
             yield veld, (f'{vorige["jaar"]} is gerapporteerd in {munt} en {huidige["jaar"]} in {valuta}. '
                          "De jaren zijn daardoor niet goed vergelijkbaar.")
             continue
-        if vorige["referentie"] == huidige["referentie"]:
+        # Alleen publicaties die alle gebruikte posten van het vorige jaar
+        # bevestigen kunnen het verloop van deze maat onderbouwen.
+        def herkomst(rij):
+            basis = rij.get("omloopbasis", rij) if veld == "omloop" else rij
+            return basis.get("bronnen", {})
+
+        bronnen = herkomst(vorige)
+        samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld]))
+        if samen.intersection(*(herkomst(huidige).get(k, ()) for k in posten[veld])):
             continue
-        was, nu = None, huidige[veld]
-        if all(periode(opgave).get(k) == periode(huidige)[k] for k in ("start", "datum", "valuta")):
-            if eerder is None:
-                eerder = bereken(opgave)
-            was = eerder.get(veld)
+        waarden = set()
+        for opgave in huidige.get("opgaven", ()):
+            if opgave["referentie"] in samen and all(
+                    periode(opgave).get(k) == periode(huidige)[k] for k in ("start", "datum", "valuta")):
+                waarde = bereken(opgave).get(veld)
+                if waarde is not None:
+                    waarden.add(Decimal(waarde))
+        was = waarden.pop() if len(waarden) == 1 else None
+        nu = huidige[veld]
         if was is None:
-            yield veld, (f'Het jaarverslag met de cijfers over {vorige["jaar"]} geeft geen bruikbare {naam} '
-                         f'over {huidige["jaar"]}. AIMM kan daardoor niet nagaan of beide jaren vergelijkbaar zijn.')
+            yield veld, (f'Geen eenduidige gezamenlijke bevestiging van beide jaren voor {naam}. '
+                         f'AIMM kan de vergelijkbaarheid van {vorige["jaar"]} en {huidige["jaar"]} niet vaststellen.')
         elif _vertekent(vorige[veld], was, nu):
             yield veld, (f'De verandering in {naam} komt vooral door een herziening van {huidige["jaar"]} '
                          f"(was {toon(was, valuta)}, nu {toon(nu, valuta)}). "
                          f"Vóór de herziening ging deze van {toon(vorige[veld], valuta)} naar {toon(was, valuta)}.")
 
 
-def breuken(jaren, bereken, maten):
+def breuken(jaren, bereken, maten, posten):
     """Geef per maat de jaarovergang en de reden voor de waarschuwing."""
     for vorige, huidige in zip(jaren, jaren[1:]):
         if "jaar" in vorige and huidige["jaar"] == vorige["jaar"] + 1:
-            for veld, uitleg in _uitleg(vorige, huidige, bereken, maten):
+            for veld, uitleg in _uitleg(vorige, huidige, bereken, maten, posten):
                 yield huidige, veld, {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
 
 
-def markeer_breuken(jaren, bereken, maten):
+def markeer_breuken(jaren, bereken, maten, posten):
     """Bundel de uitleg voor een rapport met één gezamenlijke toelichting."""
-    for rij, _, breuk in breuken(jaren, bereken, maten):
+    for rij, _, breuk in breuken(jaren, bereken, maten, posten):
         if "breuk" not in rij:
             rij["breuk"] = breuk
         elif rij["breuk"] != breuk:

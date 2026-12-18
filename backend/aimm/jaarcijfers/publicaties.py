@@ -1,18 +1,20 @@
-"""De jaarreeks uit meerdere publicaties van dezelfde onderneming."""
+"""Volgorde van opgaven, onafhankelijk van importtijd en dossiernummer."""
+
+from datetime import datetime
 
 
-def uit_publicaties(per_jaar, keuzes, lees):
-    """Neem per boekjaar de gekozen publicatie.
+def eerder(bron, ander):
+    # Een gedateerde kopie bewijst dat het pakket toen al bestond.
+    # Bij een ongedateerde kopie kan het pakket ook eerder zijn verschenen.
+    if not bron.gepubliceerd or not ander.gepubliceerd or ander.ook_ongedateerd:
+        return False
+    links, rechts = map(datetime.fromisoformat, (bron.gepubliceerd, ander.gepubliceerd))
+    if (links.tzinfo is None) != (rechts.tzinfo is None):
+        return False
+    return links < rechts
 
-    Wisselt de publicatie, bewaar dan ook wat de vorige over hetzelfde boekjaar meldt.
-    Zo blijft een herziening zichtbaar.
-    """
-    jaren = []
-    vorige = None
-    for jaar, publicaties in sorted(per_jaar.items()):
-        keuze, rij = keuzes[jaar]
-        if vorige != keuze and vorige in publicaties:
-            rij["eerdere_opgave"] = lees(jaar, vorige)
-        jaren.append(rij)
-        vorige = keuze
-    return jaren
+
+def laatste(versies):
+    # Sorteer uitsluitend voor reproduceerbare weergave van de gedeelde bronnen.
+    return sorted((p for p in versies if not any(eerder(p, q) for q in versies)),
+                  key=lambda p: p.referentie)

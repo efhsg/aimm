@@ -18,31 +18,6 @@ _US_GAAP = {
 }
 
 
-def _lees(rij, opties, posten, maat):
-    tags = set(posten.values())
-    kandidaten = [k for k, waarden in opties.items() if tags.intersection(waarden)]
-    if not kandidaten:
-        return
-    if len(kandidaten) > 1:
-        verschillen = []
-        if len({k[:2] for k in kandidaten}) > 1:
-            verschillen.append("periode")
-        if len({k[2] for k in kandidaten}) > 1:
-            verschillen.append("valuta")
-        rij[maat + "_reden"] = "Geen eenduidige " + " en ".join(verschillen) + " voor de " + (
-            "verzekeringsdiensten" if maat == "marge" else "groepswinst")
-        return
-
-    sleutel, = kandidaten
-    for veld, tag in posten.items():
-        bedragen = opties[sleutel].get(tag, ())
-        if len(bedragen) == 1 and None not in bedragen:
-            rij[veld] = str(next(iter(bedragen)))
-            rij["bronposten"][veld] = [tag]
-    start, einde, valuta = sleutel
-    return dict(start=start, datum=einde, valuta=valuta)
-
-
 def normaliseer(kenmerken, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="EODHD (alleen identificatie)",
@@ -59,20 +34,20 @@ def normaliseer(kenmerken, bestanden):
     else:
         return reeks
 
-    def maak_jaar(jaar, publicatie, opties):
+    def maak_jaar(jaar, publicatie, sleutel, posten):
         rij = dict(jaar=jaar, referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd,
-                   schaal=1, bronposten={})
-        balansperiode = _lees(rij, opties, groep, "rendement")
-        dienstperiode = _lees(rij, opties, diensten, "marge")
-        # De balansstanden horen altijd bij de periode en valuta van de groepswinst.
-        rij.update(balansperiode or dienstperiode or {})
-        if balansperiode and dienstperiode and balansperiode != dienstperiode:
-            rij["afwijkende_perioden"] = {"marge": dienstperiode}
+                   schaal=1, bronposten={}, gemeld=[])
+        for veld, tag in (groep | diensten).items():
+            if tag in posten:
+                rij["gemeld"].append(veld)
+                if len(posten[tag]) == 1 and None not in posten[tag]:
+                    rij[veld] = str(next(iter(posten[tag])))
+                    rij["bronposten"][veld] = [tag]
         return rij
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), set(groep.values()) | set(diensten.values()),
-                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"})
+                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, aparte_maat=("marge", set(diensten)))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     return {**reeks, "jaren": jaren, "reden": None} if jaren else reeks

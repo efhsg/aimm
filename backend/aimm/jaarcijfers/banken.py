@@ -7,6 +7,8 @@ from decimal import Decimal
 from .identificatie import sec_bron
 from .xbrl import eigen_vermogen, esef, jaarreeks, sec, sluit_aan
 
+_KOSTENRATIO = ("ratio", {"inkomsten", "kosten"})
+
 _POSTEN = {
     "InterestIncomeExpenseNet": "rente",
     "NoninterestIncome": "overig",
@@ -15,39 +17,21 @@ _POSTEN = {
 }
 
 
-def _jaarbedragen(opties):
-    # Alleen gevraagde posten bepalen welke periode en valuta bij elkaar horen.
-    aantal = max(map(len, opties.values()))
-    passend = [sleutel for sleutel, posten in opties.items() if len(posten) == aantal]
-    rij = dict.fromkeys(_POSTEN.values())
-    if len(passend) != 1:
-        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
-
-    sleutel, = passend
-    start, einde, valuta = sleutel
-    rij.update(start=start, datum=einde, valuta=valuta)
-    posten = opties[sleutel]
-    for naam, waarden in posten.items():
-        if len(waarden) == 1 and None not in waarden:
-            rij[naam] = str(next(iter(waarden)))
-
-    afwijkend = [k for k, andere in opties.items() if andere.keys() - posten.keys()]
-    if afwijkend:
-        verschillen = []
-        if any(k[:2] != sleutel[:2] for k in afwijkend):
-            verschillen.append("periode")
-        if any(k[2] != valuta for k in afwijkend):
-            verschillen.append("valuta")
-        rij["reden"] = "Afwijkende " + " en ".join(verschillen) + " bij de ontbrekende post"
-    return rij
-
-
-def _rij(jaar, publicatie, opties):
+def _rij(jaar, publicatie, sleutel, posten):
     """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
-    bedragen = _jaarbedragen({
-        k: {_POSTEN[tag]: posten["us-gaap:" + tag] for tag in _POSTEN if "us-gaap:" + tag in posten}
-        for k, posten in opties.items()
-    })
+    bedragen = dict.fromkeys(_POSTEN.values())
+    gemeld = set()
+    for tag, veld in _POSTEN.items():
+        waarden = posten.get("us-gaap:" + tag)
+        if waarden:
+            gemeld.add(veld)
+            if len(waarden) == 1 and None not in waarden:
+                bedragen[veld] = str(next(iter(waarden)))
+    delen = ("rente", "overig")
+    if gemeld.issuperset(delen):
+        gemeld.add("inkomsten")
+        bedragen["samenstelling"] = {"inkomsten": delen}
+    bedragen["gemeld"] = sorted(gemeld)
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
     bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items() if bedragen[naam] is not None}
@@ -201,20 +185,12 @@ def _passend(staat, ankers):
         yield _KOSTEN
 
 
-def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
+def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, inkomsten=None, kosten=None)
-    kandidaten = [k for k, posten in opties.items() if posten.keys() & (_INKOMSTEN | {_KOSTEN, _VOOR_BELASTING})]
-    if not kandidaten:
-        kandidaten = [k for k, posten in opties.items() if _BRUTO in posten]
-    if len(kandidaten) > 1:
-        return {**rij, "reden": "Periode of valuta is niet eenduidig"}
-    if not kandidaten:
-        return rij
-    sleutel, = kandidaten
-    start, einde, valuta = sleutel
-    rij.update(start=start, datum=einde, valuta=valuta)
-    waarden = {tag: next(iter(v)) for tag, v in opties[sleutel].items() if len(v) == 1 and None not in v}
+    rij["gemeld"] = [naam for naam, tags in (("inkomsten", _INKOMSTEN | {_BRUTO}),
+                     ("kosten", {_KOSTEN}), ("voor_belasting", {_VOOR_BELASTING})) if posten.keys() & tags]
+    waarden = {tag: next(iter(v)) for tag, v in posten.items() if len(v) == 1 and None not in v}
     if _VOOR_BELASTING in waarden:
         rij["voor_belasting"] = str(waarden[_VOOR_BELASTING])
         rij["bronposten"]["voor_belasting"] = [_VOOR_BELASTING]
@@ -223,7 +199,7 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
     bewijzen = [set(_passend(staat, ankers)) for staat in staten]
     passend = set.intersection(*bewijzen) if bewijzen else set()
     for naam, tags in (("inkomsten", _INKOMSTEN), ("kosten", {_KOSTEN})):
-        keuzes = passend & tags & opties[sleutel].keys()
+        keuzes = passend & tags & posten.keys()
         if naam == "inkomsten" and not keuzes and _BRUTO in passend and _BRUTO in waarden:
             keuzes = {_BRUTO}
         if len(keuzes) == 1:
@@ -237,7 +213,7 @@ def _esef_jaar(jaar, publicatie, opties, staten, ankers=(), marges=None):
             eerste, teken, tweede = formules.pop()
             afronding = marges.get(sleutel, {}) if marges else {}
             if (eerste in waarden and tweede in waarden
-                    and all(sluit_aan(s, eerste, opties[sleutel], waarden, afronding) for s in staten)):
+                    and all(sluit_aan(s, eerste, posten, waarden, afronding) for s in staten)):
                 rij["kosten"] = str(waarden[eerste] + teken * waarden[tweede])
                 rij["bronposten"]["kosten"] = [eerste, tweede]
     ontbreekt = [label for veld, label in (("inkomsten", "inkomsten"), ("kosten", "bedrijfskosten"))
@@ -251,16 +227,16 @@ def _esef_reeks(lei, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     staten = {}
 
-    def maak_jaar(jaar, publicatie, opties):
-        return _esef_jaar(jaar, publicatie, opties, *staten[publicatie])
+    def maak_jaar(jaar, publicatie, sleutel, posten):
+        return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])
 
     try:
         jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
-                          eigen_vermogen, {"vermogen"})
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten", aparte_maat=_KOSTENRATIO)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
     reden = None
-    if not any(r["bronposten"] for r in jaren):
+    if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         jaren = []
         reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
     return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
@@ -282,10 +258,11 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(), None, _rij, "voor_belasting",
-                          eigen_vermogen, {"vermogen"})
+        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(),
+                          {"us-gaap:" + tag for tag in _POSTEN}, _rij, "voor_belasting",
+                          eigen_vermogen, {"vermogen"}, omzet="inkomsten", aparte_maat=_KOSTENRATIO)
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
-    if not any(r.get(k) is not None for r in jaren for k in _POSTEN.values()):
+    if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
     return {**reeks, "reden": None, "jaren": jaren, "grondslag": "10-K · US GAAP", "verslag": "SEC 10-K"}

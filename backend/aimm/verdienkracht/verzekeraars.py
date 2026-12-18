@@ -10,6 +10,9 @@ def _marge(rij, amerikaans):
         return {"reden": "US GAAP biedt geen vergelijkbare IFRS 17-grondslag voor verzekeringsdiensten."}
     if reden := rij.get("marge_reden") or rij.get("reden"):
         return {"reden": reden}
+    for veld in ("verzekeringsopbrengsten", "verzekeringsresultaat"):
+        if veld in rij.get("onzeker", {}):
+            return {"reden": rij["onzeker"][veld]}
     if rij.get("verzekeringsopbrengsten") is None:
         return {"reden": "Verzekeringsopbrengsten ontbreken of zijn tegenstrijdig"}
     opbrengsten = Decimal(rij["verzekeringsopbrengsten"])
@@ -38,7 +41,7 @@ def analyseer(reeks):
         fout = rij.get("rendement_reden") or rij.get("reden")
         if winst is None:
             fout = fout or "Winst vóór belasting ontbreekt of is tegenstrijdig"
-        elif amerikaans:
+        elif amerikaans and not fout:
             if rij.get("belasting") is None:
                 fout = "De belasting ontbreekt of is tegenstrijdig. De aansluiting op de groepswinst is onzeker."
             else:
@@ -50,6 +53,10 @@ def analyseer(reeks):
                 elif netto != Decimal(rij["groepswinst"]):
                     fout = ("De winst uit voortgezette activiteiten na belasting wijkt af van de totale groepswinst, "
                             "bijvoorbeeld door beëindigde activiteiten.")
+        for veld in ("voor_belasting", "belasting", "groepswinst"):
+            if veld in rij.get("onzeker", {}):
+                fout = rij["onzeker"][veld]
+                break
         cijfers, _ = rendement(rij, vermogen, winst, fout)
         cijfers["marge"] = _marge(rij, amerikaans)
         return cijfers
@@ -60,4 +67,6 @@ def analyseer(reeks):
                  toelichting=("Het groepsrendement toont de winst vóór belasting per 100 gemiddeld eigen vermogen, inclusief beleggingen en andere activiteiten. "
                               "De marge laat zien wat per 100 verzekeringsopbrengsten overblijft na dienstverlening en "
                               "herverzekering. Ook winst uit eerder gesloten contracten kan meetellen."))
-    return met_maten({**reeks, "berekend": False, "jaren": [dict(r) for r in reeks["jaren"]]}, kaart, bereken)
+    return met_maten({**reeks, "berekend": False, "jaren": [dict(r) for r in reeks["jaren"]]}, kaart, bereken,
+                    {"rendement": ("begin", "eind", "voor_belasting") + (("belasting", "groepswinst") if amerikaans else ()),
+                     "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")})

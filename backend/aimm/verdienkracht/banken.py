@@ -7,9 +7,14 @@ from .vergelijking import markeer_breuken, procent
 
 
 def _kostenratio(rij):
+    if rij.get("ratio_reden"):
+        return {**rij, "reden": rij["ratio_reden"]}
     ontbreekt = [naam for veld, naam in (("inkomsten", "totale inkomsten"), ("kosten", "bedrijfskosten"))
                  if rij.get(veld) is None]
     if ontbreekt:
+        redenen = [rij["onzeker"][k] for k in ("inkomsten", "kosten") if k in rij.get("onzeker", {})]
+        if redenen:
+            return {**rij, "reden": " ".join(redenen)}
         return {**rij, "reden": rij.get("reden") or "Ontbrekend of tegenstrijdig: " + ", ".join(ontbreekt)}
     inkomsten = Decimal(rij["inkomsten"])
     if inkomsten <= 0:
@@ -19,7 +24,7 @@ def _kostenratio(rij):
 
 def analyseer(reeks):
     jaren = [_kostenratio(rij) for rij in reeks["jaren"]]
-    markeer_breuken(jaren, _kostenratio, [("ratio", "kostenratio", procent)])
+    markeer_breuken(jaren, _kostenratio, [("ratio", "kostenratio", procent)], {"ratio": ("inkomsten", "kosten")})
     analyse = {**reeks, "jaren": jaren, "berekend": any("ratio" in rij for rij in jaren),
             "vraag": "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?",
             "maat": "Kostenratio", "eenheid": "%",

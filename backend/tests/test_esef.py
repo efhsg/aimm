@@ -7,7 +7,7 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
     inkomsten = "ifrs-full:RevenueAndOperatingIncome"
     kosten = "ifrs-full:OperatingExpense"
     verlies = "ifrs-full:ImpairmentLossImpairmentGainAndReversalOfImpairmentLossDeterminedInAccordanceWithIFRS9"
-    posten = {("2025-01-01", "2025-12-31", "EUR"): {inkomsten: {100}, kosten: {60}}}
+    posten = {inkomsten: {100}, kosten: {60}}
     lasten = {kosten: 1, verlies: 1}
     staat = {
         "ifrs-full:ProfitLossBeforeTax": {inkomsten: 1, "bank_Expenses": -1},
@@ -17,7 +17,7 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
     }
 
     def bedragen():
-        jaar = _esef_jaar(2025, publicatie, posten, [staat])
+        jaar = _esef_jaar(2025, publicatie, ("2025-01-01", "2025-12-31", "EUR"), posten, [staat])
         return jaar["inkomsten"], jaar["kosten"]
 
     oud = "ifrs-full:ImpairmentLossOnFinancialAssets"
@@ -55,8 +55,8 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
              "ifrs-full:FeeAndCommissionExpense": -1}
 
     def jaar(posten, staat, ankers):
-        opties = {("2025-01-01", "2025-12-31", "EUR"): {k: {v} for k, v in posten.items()}}
-        return _esef_jaar(2025, publicatie, opties, [staat], ankers)
+        waarden = {k: {v} for k, v in posten.items()}
+        return _esef_jaar(2025, publicatie, ("2025-01-01", "2025-12-31", "EUR"), waarden, [staat], ankers)
 
     posten = {omzet: 23035, lasten: 13887, krediet: 1304}
     staat = {resultaat: {omzet: 1, lasten: -1}, omzet: baten, lasten: {personeel: 1, overig: 1, krediet: 1}}

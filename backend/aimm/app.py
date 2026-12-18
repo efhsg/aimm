@@ -233,20 +233,21 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         isin = controleer_notering(db, id, code)
         opslag = Jaarcijfers(db)
         sleutel = opslag.onderneming(id)
-        analyse = None if ververs else opslag.uitkomst(sleutel)
-        if analyse and (jaarcijfers.verouderd(analyse) or verdienkracht.verouderd(analyse)):
-            # Werk een oudere analyse eenmaal bij uit haar eigen lokale bronbestanden.
+        analyse = None
+        if sleutel and not ververs:
             opslag.vergrendel(sleutel)
             levering = opslag.actuele_levering(sleutel)
-            bestanden = opslag.levering(levering)
-            kenmerken = jaarcijfers.identiteit(bestanden)
-            reeks = jaarcijfers.normaliseer(bestanden, sleutel, kenmerken)
-            if reeks["jaren"] or (not kenmerken.fout and not kenmerken.model):
-                opslag.bewaar_reeks(levering, reeks)
-                analyse = bereken(opslag, levering)
-        elif analyse and verdienkracht.herberekenen(analyse):
-            opslag.vergrendel(sleutel)
-            analyse = bereken(opslag, opslag.actuele_levering(sleutel))
+            if levering:
+                reeks = opslag.reeks(levering)
+                if jaarcijfers.verouderd(reeks):
+                    nieuw = jaarcijfers.normaliseer(opslag.levering(levering), sleutel)
+                    if reeks:
+                        nieuw["opgehaald_op"] = reeks["opgehaald_op"]
+                    opslag.bewaar_reeks(levering, nieuw)
+                    reeks = nieuw
+                analyse = opslag.uitkomst(sleutel)
+                if verdienkracht.verouderd(analyse, reeks):
+                    analyse = bereken(opslag, levering)
         opvraag = db.execute("""
             SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s

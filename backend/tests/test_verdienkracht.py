@@ -70,7 +70,106 @@ def test_kostenratio_met_herziening():
     assert [r["jaar"] for r in jaren if "breuk" in r] == [2023]
     assert "van 64,71% naar 66,79%" in jaren[2]["breuk"]["uitleg"]
 
-    # De nieuwe 10-K rapporteert 2024, maar zonder de drie gevraagde posten.
+    # Een gedeeltelijke opening mag het vorige groepsslot niet lenen.
+    sec = json.loads(bank_of_america())
+    feiten = sec["facts"]["us-gaap"]
+    slot = {"form": "10-K", "accn": "2024", "filed": "2025-02-28", "end": "2024-12-31", "val": 113097000000}
+    eind = {**slot, "accn": "2025", "filed": "2026-02-28", "end": "2025-12-31"}
+    totaal = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    feiten[totaal] = {"units": {"USD": [slot, eind]}}
+
+    def laatste_jaar():
+        reeks = uit_levering(json.dumps(sec).encode())
+        analyse = analyseer(json.loads(json.dumps(reeks)))
+        return json.loads(json.dumps(analyse))["jaren"][-1]
+
+    def omloop():
+        return laatste_jaar()["kapitaal"]["omloop"]
+
+    assert Decimal(omloop()["waarde"]) == 100
+    opening = {**eind, "end": slot["end"], "val": 120000000000}
+    for munt in ("USD", "EUR"):
+        feiten["StockholdersEquity"] = {"units": {munt: [opening]}}
+        assert "reden" in omloop()
+    del feiten["StockholdersEquity"]
+    feiten[totaal]["units"]["EUR"] = [opening]
+    assert "reden" in omloop()
+
+    # Dezelfde gedeeltelijke opening blokkeert ook zonder herhaling van de inkomsten.
+    del feiten[totaal]["units"]["EUR"]
+    later = {**eind, "form": "10-K/A", "accn": "later", "filed": "2026-03-01"}
+    kosten = feiten["NoninterestExpense"]["units"]["USD"]
+    kosten.append({**later, "start": "2025-01-01", "val": 69727000000})
+    for herhaling in (False, True):
+        if herhaling:
+            for tag, waarde in (("InterestIncomeExpenseNet", 60096000000), ("NoninterestIncome", 53001000000)):
+                feiten[tag]["units"]["USD"].append({**later, "start": "2025-01-01", "val": waarde})
+        for munt in ("USD", "EUR"):
+            feiten["StockholdersEquity"] = {"units": {munt: [{**later, "end": slot["end"], "val": opening["val"]}]}}
+            rij = laatste_jaar()
+            assert "later" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
+
+    # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
+    sec = json.loads(bank_of_america())
+    feiten = sec["facts"]["us-gaap"]
+    feiten[totaal] = {"units": {"USD": [slot, eind]}}
+    winst = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    feiten[winst] = {"units": {"USD": [{**eind, "start": "2025-01-01", "val": 11309700000}]}}
+    for tag, waarde in (("InterestIncomeExpenseNet", 60), ("NoninterestIncome", 40)):
+        feiten[tag]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": waarde}]
+    for standen in ([], [{**later, "val": 80}]):
+        feiten[totaal]["units"]["EUR"] = standen
+        rij = laatste_jaar()
+        assert rij["inkomsten"] == "100" and rij["kosten"] == "69727000000" and "ratio" not in rij
+        assert rij["perioden"]["kosten"]["valuta"] == "USD" and rij["perioden"]["inkomsten"]["valuta"] == "EUR"
+
+    # Een kostenherhaling maakt de EUR-opening geen bron voor het USD-rendement.
+    feiten[totaal]["units"]["EUR"].append({**later, "end": slot["end"], "val": 80})
+    kosten = feiten["NoninterestExpense"]["units"]["USD"]
+    zonder = laatste_jaar()
+    kosten.append({**later, "start": "2025-01-01", "val": 69727000000})
+    for rij in (zonder, laatste_jaar()):
+        assert rij["begin"]["referentie"] == "2024" and rij["omloopbasis"]["begin"]["referentie"] == "later"
+        assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 125
+        assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
+
+    feiten[totaal]["units"]["USD"].append({**opening, "accn": "betwist", "form": "10-K/A", "filed": "2026-04-01"})
+    maten = laatste_jaar()["kapitaal"]
+    assert "betwist" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
+    feiten[totaal]["units"]["USD"].pop()
+    kosten.pop()
+    del feiten[totaal]["units"]["EUR"]
+    feiten["NoninterestExpense"]["units"]["EUR"] = [{**later, "start": "2025-01-01", "val": 60}]
+    rij = laatste_jaar()
+    assert rij["valuta"] == "USD" and rij["afwijkende_perioden"]["ratio"]["valuta"] == "EUR"
+    assert Decimal(rij["ratio"]) == 60 and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 10
+    assert all("reden" in rij["kapitaal"][k] for k in ("omloop", "marge"))
+
+    # Alleen de vergelijkende inkomsten verbinden het vorige slot aan het huidige resultaat.
+    rente = feiten["InterestIncomeExpenseNet"]["units"]["USD"]
+    vergelijkend = rente.pop(3)
+    assert "reden" in laatste_jaar()["kapitaal"]["rendement"]
+    rente.insert(3, vergelijkend)
+
+    feiten[totaal]["units"]["USD"][0] = {**eind, "end": slot["end"]}
+    feiten[totaal]["units"]["EUR"] = [{**later, "end": dag, "val": 80} for dag in (slot["end"], eind["end"])]
+    maten = laatste_jaar()["kapitaal"]
+    assert Decimal(maten["omloop"]["waarde"]) == 125 and Decimal(maten["rendement"]["waarde"]) == 10
+    assert "reden" in maten["marge"]
+
+    # Een losse activacorrectie bevestigt het vervangen groepstotaal niet opnieuw.
+    herzien = {"form": "10-K/A", "accn": "herzien", "filed": "2026-04-01"}
+    feiten[winst]["units"]["USD"].append({**feiten[winst]["units"]["USD"][0], **herzien})
+    feiten[totaal]["units"]["USD"].append({**feiten[totaal]["units"]["USD"][0], **herzien})
+    for tag, bedrag in (("StockholdersEquity", 120), ("Assets", 200), ("Liabilities", 80)):
+        feiten[tag] = {"units": {"USD": [{**eind, **herzien, "val": bedrag * 10**9}]}}
+    assert f'{Decimal(laatste_jaar()["kapitaal"]["rendement"]["waarde"]):.2f}' == "9.70"
+    feiten["Assets"]["units"]["USD"].append(
+        {**eind, "form": "10-K/A", "accn": "los", "filed": "2026-05-01", "val": 201 * 10**9})
+    maten = laatste_jaar()["kapitaal"]
+    assert "los" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
+
+    # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())
     feiten = sec["facts"]["us-gaap"]
     for feit in feiten.values():
@@ -78,7 +177,8 @@ def test_kostenratio_met_herziening():
     feiten["ProfitLoss"] = {"units": {"USD": [{**vergelijkingsjaar, "val": 1}]}}
     reeks = uit_levering(json.dumps(sec).encode())
     jaar = analyseer(reeks)["jaren"][3]
-    assert jaar["jaar"] == 2024 and jaar["referentie"] == "2025" and "ratio" not in jaar
+    assert jaar["jaar"] == 2024 and jaar["referentie"] == "2024"
+    assert Decimal(jaar["ratio"]) == Decimal(66812) / (56060 + 45827) * 100
 
 
 def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
@@ -95,8 +195,8 @@ def test_berekenbaarheid_volgt_uit_de_invoer_van_het_model():
 
 
 def test_roce_uit_xbrl_zonder_schuld_of_kas():
-    nu = datetime(2026, 3, 1, tzinfo=UTC)
-    verslag = {"form": "10-K", "accn": "jaar", "filed": "2026-02-01", "end": "2025-12-31"}
+    nu = datetime(2027, 3, 1, tzinfo=UTC)
+    verslag = {"form": "10-K", "accn": "jaar", "fy": 2025, "fp": "FY", "filed": "2026-02-01", "end": "2025-12-31"}
     jaar = {**verslag, "start": "2025-01-01"}
     opening = {**verslag, "end": "2024-12-31"}
     feiten = {
@@ -110,12 +210,60 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
         bron = {"General": {"GicGroup": groep, "CIK": 123}}
         posten = {k: {"units": {"USD": v}} for k, v in feiten.items()}
         sec = {"cik": 123, "facts": {"us-gaap": posten}}
-        return analyseer(normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
-                                      "SEC": Bronbestand(nu, json.dumps(sec).encode())}))
+        reeks = normaliseer({"EODHD": Bronbestand(nu, json.dumps(bron).encode()),
+                             "SEC": Bronbestand(nu, json.dumps(sec).encode())})
+        return analyseer(json.loads(json.dumps(reeks)))
 
     assert not uitkomst("Financial Services")["jaren"]
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]
     assert [Decimal(maten[k]["waarde"]) for k in ("rendement", "marge", "omloop")] == [12, 8, 150]
+    # Een herhaling van uitsluitend het resultaat laat de onderbouwde omzet en balans staan.
+    origineel = feiten
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    feiten["OperatingIncomeLoss"].append({**jaar, "accn": "herhaling", "filed": "2026-02-15", "val": 12})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+    # Een latere bevestiging van de gewijzigde post neemt de losse afwijking weg.
+    correctie = {**verslag, "form": "10-K/A", "accn": "los", "filed": "2026-03-01"}
+    feiten["Assets"].append({**correctie, "val": 171})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    for tag in ("Assets", "LiabilitiesCurrent"):
+        feiten[tag].append({**origineel[tag][-1], "form": "10-K/A", "accn": "hersteld", "filed": "2026-03-02"})
+        assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+    # Ook als het tussenliggende slot volledig was, kan de oorspronkelijke stand weer aansluiten.
+    feiten["LiabilitiesCurrent"][-1] = {**correctie, "val": 60}
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+
+    # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    feiten["Revenues"].append({**jaar, "form": "10-K/A", "accn": "omzet", "filed": "2026-03-01", "val": 180})
+    for tag in ("OperatingIncomeLoss", "Assets", "LiabilitiesCurrent"):
+        feiten[tag].extend({**r, "accn": "bevestiging", "filed": "2026-03-02"} for r in origineel[tag])
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["omzet"] == "180" and "reden" in rij["kapitaal"]["omloop"]
+    assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+
+    # Het dossiernummer geeft geen uitsluitsel tussen twee correcties op dezelfde dag.
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    for dossier, winst in [("0000000123-26-000005", 12), ("0000000456-26-000006", 15)]:
+        for tag, regels in origineel.items():
+            feiten[tag].extend({**r, "accn": dossier, "filed": "2026-03-01", "form": "10-K/A"} for r in regels)
+        feiten["OperatingIncomeLoss"][-1]["val"] = winst
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["resultaat"] is None and "marge" not in rij and "reden" in rij["kapitaal"]["rendement"]
+    assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
+    feiten["Revenues"][-1]["val"] = 180
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "0000000123-26-000005", "0000000456-26-000006"))
+
+    # Bij twee volledige standen beslist alleen de latere bevestiging van de betwiste post.
+    feiten["Revenues"][-1]["val"] = 150
+    feiten["OperatingIncomeLoss"][-1]["val"] = 12
+    feiten["Assets"][-1]["val"] = 171
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    feiten["Assets"].append({**correctie, "filed": "2026-03-02", "val": 170})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+
+    feiten = origineel
     feiten["LiabilitiesCurrent"].pop(0)
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert Decimal(rij["marge"]) == 8 and "reden" in rij["kapitaal"]["rendement"]
@@ -129,6 +277,10 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert rij["omzet"] == "160" and rij["referentie"] == "later"
     assert rij["begin"]["referentie"] == "jaar" and rij["eind"]["referentie"] == "later"
     assert Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+    assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 160
+    feiten["Revenues"].append({**jaar, "accn": "herhaling", "filed": "2026-03-01", "val": 160})
+    assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == rij["kapitaal"]
+    feiten["Revenues"].pop()
     for post in ("Assets", "OperatingIncomeLoss"):
         feiten[post][-1]["val"] += 1
         assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
@@ -145,4 +297,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
 
     feiten["Assets"].append({**verslag, "form": "10-K/A", "accn": "correctie", "filed": "2026-02-15",
                               "fy": 2025, "fp": "FY", "val": 171})
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+    # Het verslagjaar van de indiening beperkt de stand niet tot de volgende opening.
+    feiten["Assets"][-1].update(fy=2026, filed="2027-03-01")
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
