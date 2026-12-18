@@ -525,6 +525,29 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
     return jaren
 
 
+def controleer_bedragen(staat, volgorde, posten, feiten):
+    # Elke post komt maar één keer voor. Van onder naar boven blijft per
+    # subtotaal precies het interval over dat alle onderliggende posten toelaten.
+    intervallen = {}
+    for tag in reversed(volgorde):
+        waarde, marge = feiten.get(tag, (None, None))
+        if waarde is None or marge is None or (tag in posten and posten[tag] != {waarde}):
+            return f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {tag}."
+        laag, hoog = waarde - marge, waarde + marge
+        if tag in staat:
+            minimum = maximum = 0
+            for deel, gewicht in staat[tag].items():
+                links, rechts = intervallen[deel]
+                if gewicht < 0:
+                    links, rechts = rechts, links
+                minimum += gewicht * links
+                maximum += gewicht * rechts
+            laag, hoog = max(laag, minimum), min(hoog, maximum)
+            if laag > hoog:
+                return f"{tag} en de onderliggende posten sluiten niet tegelijk aan binnen de bronprecisie."
+        intervallen[tag] = laag, hoog
+
+
 def sluit_aan(staat, totaal, posten, waarden, marges):
     # Toets een gerapporteerde uitsplitsing binnen de afronding per XBRL-feit.
     delen = staat[totaal]

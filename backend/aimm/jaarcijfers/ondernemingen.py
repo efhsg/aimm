@@ -6,9 +6,9 @@ from collections import Counter
 from functools import cache
 
 from .identificatie import sec_bron
-from .kasstroom import KASPOSTEN, kasopgave
+from .kasstroom import KAS_EN_WINST, kasopgave
 from .sec_xbrl import indiening
-from .xbrl import esef, jaarreeks, sec, sluit_aan
+from .xbrl import controleer_bedragen, esef, jaarreeks, sec, sluit_aan
 
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
@@ -21,8 +21,7 @@ _BELASTING = "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense"
 _INCLUSIEF = "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
 _RESULTATENREKENING = _JAARPOSTEN | {
-    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
-    "ifrs-full:GrossProfit", "ifrs-full:ProfitLoss",
+    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "ifrs-full:GrossProfit",
 }
 
 
@@ -225,29 +224,6 @@ def _uitsplitsing(staat):
     return groepen, volgorde
 
 
-def _controleer_bedragen(staat, volgorde, posten, feiten):
-    # Elke post komt maar één keer voor. Van onder naar boven blijft per
-    # subtotaal precies het interval over dat alle onderliggende posten toelaten.
-    intervallen = {}
-    for tag in reversed(volgorde):
-        waarde, marge = feiten.get(tag, (None, None))
-        if waarde is None or marge is None or (tag in posten and posten[tag] != {waarde}):
-            return f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {tag}."
-        laag, hoog = waarde - marge, waarde + marge
-        if tag in staat:
-            minimum = maximum = 0
-            for deel, gewicht in staat[tag].items():
-                links, rechts = intervallen[deel]
-                if gewicht < 0:
-                    links, rechts = rechts, links
-                minimum += gewicht * links
-                maximum += gewicht * rechts
-            laag, hoog = max(laag, minimum), min(hoog, maximum)
-            if laag > hoog:
-                return f"{tag} en de onderliggende posten sluiten niet tegelijk aan binnen de bronprecisie."
-        intervallen[tag] = laag, hoog
-
-
 def _presentatieregels(presentatie, begin, einde):
     # Volg de volgorde over tussenkoppen heen tot het gewenste totaal.
     def volg(wortel):
@@ -343,7 +319,7 @@ def _vermengd(posten, feiten, staten):
             or len(set(regels)) != len(regels) or staat.keys() & (inkomsten.keys() | lasten.keys())):
         return onbekend("De presentatie bevestigt de uitsplitsing van de baten en lasten niet.")
     volgorde = [_VOOR_IFRS, totaal, _LASTEN_IFRS, *inkomsten, *lasten]
-    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+    if reden := controleer_bedragen(staat, volgorde, posten, feiten):
         return onbekend(reden)
     tags = (_OMZET_IFRS, _LASTEN_IFRS, _RENTE, _VOOR_IFRS, _DEELNEMINGEN, overige[0])
     omzet, uitgaven, rente, winst, deelnemingen, overig = (feiten[t][0] for t in tags)
@@ -368,7 +344,7 @@ def _gescheiden(posten, feiten, staten):
     for tag in sorted(groepen[_LASTEN] | groepen[_BRUTO]):
         if _NIET_OPERATIONEEL.search(tag):
             return None, {**onbekend, "reden": f"De operationele indeling is onzeker door de post {tag}."}
-    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+    if reden := controleer_bedragen(staat, volgorde, posten, feiten):
         return None, {**onbekend, "reden": reden}
     if not _indeling(presentatie, groepen):
         return None, {**onbekend, "reden": "De presentatie bevestigt de volledige uitsplitsing van de rekenstaat niet."}
@@ -468,12 +444,12 @@ def normaliseer(kenmerken, bestanden):
         else:
             perioden, staten = bewijs(publicatie.referentie)
             feiten = perioden.get(sleutel, {})
-        if posten.keys() & (KASPOSTEN | {"ifrs-full:ProfitLoss", "us-gaap:ProfitLoss"}):
+        if posten.keys() & KAS_EN_WINST:
             kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
         return _jaar(jaar, publicatie, posten, feiten, staten)
 
     try:
-        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KASPOSTEN, maak_jaar, "resultaat",
+        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KAS_EN_WINST, maak_jaar, "resultaat",
                            _balans, _BALANS.keys(), omzet="omzet")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout

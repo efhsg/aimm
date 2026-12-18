@@ -3,13 +3,19 @@
 import re
 
 from .publicaties import laatste
-from .xbrl import sluit_aan
+from .xbrl import controleer_bedragen
 
 _IFRS = "ifrs-full:"
 _US = "us-gaap:"
 _KAS = _IFRS + "CashFlowsFromUsedInOperatingActivities"
 _US_KAS = _US + "NetCashProvidedByUsedInOperatingActivities"
-KASPOSTEN = {_KAS, _KAS + "ContinuingOperations", _US_KAS, _US_KAS + "ContinuingOperations"}
+_KASPOSTEN = {_KAS, _KAS + "ContinuingOperations", _US_KAS, _US_KAS + "ContinuingOperations"}
+
+_WINST = {
+    _IFRS: (_IFRS + "ProfitLoss", _IFRS + "ProfitLossFromContinuingOperations"),
+    _US: (_US + "ProfitLoss", _US + "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"),
+}
+KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
 
 
 def _indeling(posten, activiteit):
@@ -76,28 +82,51 @@ def _investeringen(delen, posten, materieel, immaterieel, ankers):
     return aankopen
 
 
-def _uitsplitsing(posten, staten, marges, totaal, alternatief):
-    sommen = [staat[totaal] for _, staat in staten.values() if totaal in staat]
-    if not sommen and totaal not in posten:
+def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
+    rollen = [staat for _, staat in staten.values() if totaal in staat]
+    if not rollen and totaal not in posten:
         return {}
-    if not sommen and len(alternatief) > 1:
-        sommen = [alternatief]
-    if not sommen or any(som != sommen[0] for som in sommen):
+    if not rollen and len(alternatief) > 1:
+        rollen = [{totaal: alternatief}]
+    if not rollen:
         return None
-    delen = sommen[0]
-    waarden = {}
-    for tag in (totaal, *delen):
-        feiten = posten.get(tag, ())
-        if len(feiten) != 1 or None in feiten:
+
+    # Volg bij investeringen ook saldi die per saldo nul of positief zijn.
+    # Controleer elke tak, maar tel onder een gerapporteerde bruto-aankoop
+    # de specificatie niet opnieuw mee.
+    staat, geordend, regels = {}, {}, {}
+    stapel = [(totaal, 1, False)]
+    while stapel:
+        tag, teken, gedekt = stapel.pop()
+        waarden = posten.get(tag, ())
+        if tag in geordend or len(waarden) != 1 or None in waarden:
+            # Ook een kring of twee routes naar dezelfde betaling zijn onzeker.
             return None
-        waarden[tag] = next(iter(feiten))
-    if sluit_aan({totaal: delen}, totaal, posten, waarden, marges):
-        return delen
+        geordend[tag] = feiten.get(tag, (next(iter(waarden)), 0))
+        delen = None
+        if bruto or tag == totaal:
+            delen = rollen[0].get(tag)
+            if any(rol.get(tag) != delen for rol in rollen[1:]):
+                return None
+            if not delen and tag not in bruto and any(tag in s for _, s in staten.values()):
+                # Een losse specificatie in een andere rol hoort niet vanzelf bij deze staat.
+                return None
+        if not gedekt and (not delen or tag in bruto):
+            regels[tag] = teken
+        if delen:
+            staat[tag] = delen
+            for deel, gewicht in delen.items():
+                if gewicht not in (-1, 1):
+                    return None
+                stapel.append((deel, teken * gewicht, gedekt or tag in bruto))
+
+    if not controleer_bedragen(staat, geordend.keys(), posten, geordend):
+        return regels
 
 
 def kasopgave(opties, ankers_per_publicatie=None):
     # Meng geen herzien resultaat met betalingen uit een oudere publicatie.
-    kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & KASPOSTEN] or list(opties)
+    kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN] or list(opties)
     recent = laatste({pub for pub, sleutel in kasopties})
     kandidaten = [k for k in kasopties if k[0] in recent]
     if len(kandidaten) != 1:
@@ -109,11 +138,10 @@ def kasopgave(opties, ankers_per_publicatie=None):
     # SEC-bedrijfseigen feiten staan alleen in de bijlage van deze indiening.
     if not pub.verslagperiode:
         posten = {**posten, **{t: {v} for t, (v, _) in feiten.items() if t not in posten}}
-    marges = {t: m for t, (_, m) in feiten.items() if m is not None}
     ifrs = bool(pub.verslagperiode)
     prefix = _IFRS if ifrs else _US
     kas = _KAS if ifrs else _US_KAS
-    winst = prefix + "ProfitLoss"
+    winst, vervolg = _WINST[prefix]
     voortgezet = kas not in posten and kas + "ContinuingOperations" in posten
     basis = "Voortgezette activiteiten" if voortgezet else "Hele groep"
     bedragen, bronnen, ontbreekt, uitleg = {}, {}, {}, {}
@@ -133,8 +161,6 @@ def kasopgave(opties, ankers_per_publicatie=None):
 
     if voortgezet:
         kas += "ContinuingOperations"
-    vervolg = (_IFRS + "ProfitLossFromContinuingOperations" if ifrs else
-               _US + "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest")
     voorkeur = (vervolg, winst) if voortgezet else (winst, vervolg)
     winst = next((t for t in voorkeur if any(t in f for f, _, _ in opties.values())), voorkeur[0])
     winstbasis = "Voortgezette activiteiten" if winst == vervolg else "Hele groep"
@@ -161,7 +187,7 @@ def kasopgave(opties, ankers_per_publicatie=None):
     else:
         ontbreekt["groepswinst"] = "Geen afzonderlijke XBRL-post"
 
-    def controle(activiteit):
+    def controle(activiteit, bruto=()):
         totaal = (_IFRS + "CashFlowsFromUsedIn" if ifrs else _US + "NetCashProvidedByUsedIn") + activiteit
         vervolg = totaal + "ContinuingOperations"
         # Een apart subtotaal voor voortgezette activiteiten moet zelf de aftrekken dragen.
@@ -172,7 +198,7 @@ def kasopgave(opties, ankers_per_publicatie=None):
         elif voortgezet:
             return None
         alternatief = _indeling(posten, activiteit) if ifrs and not voortgezet else {}
-        return _uitsplitsing(posten, staten, marges, totaal, alternatief)
+        return _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto)
 
     financieringsposten = controle("FinancingActivities") or {}
     if ifrs:
@@ -199,7 +225,7 @@ def kasopgave(opties, ankers_per_publicatie=None):
         bedragen["rente"] = "0"
         uitleg["rente"] = "Onder US GAAP valt betaalde rente in de operationele kasstroom."
         neem("beloning", _US + "ShareBasedCompensation")
-    delen = controle("InvestingActivities")
+    delen = controle("InvestingActivities", (materieel, immaterieel))
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     if delen == {} and not voortgezet and immaterieel in posten:
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
