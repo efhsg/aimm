@@ -364,9 +364,12 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
         assert bedrag == 12 and keuze["status"] == "gerapporteerd"
 
     titel = "ConsolidatedStatementOfProfitOrLoss"
+    kosten, rente, overig = "ifrs-full:FinanceCosts", "ifrs-full:InterestExpense", "ext:OtherFinanceCosts"
+    feiten.update({kosten: (5, 0), rente: (3, 0), overig: (2, 0)})
+    financiering = {kosten: {rente: 1, overig: 1}}
     for rol in (titel, "210000-" + titel):
-        for rekenstaat in ({}, berekening):
-            bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {rol: (presentatie, rekenstaat)})
+        for bewijs in ((presentatie, {}), (presentatie, berekening), ({}, berekening | financiering)):
+            bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {rol: bewijs})
             assert bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == rol
 
 

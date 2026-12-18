@@ -147,13 +147,15 @@ def _groepsrelaties(rol, pre, cal, tags):
     begin = totalen & regels
     if titel:
         begin |= totalen & _WINST
+        # Een eigen uitsplitsing van het groepsresultaat blijft bewijs
+        # naast andere zelfstandige totalen in dezelfde rekenstaat.
+        if not segment:
+            begin |= totalen.intersection(tags)
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"
         if (voor in cal.get("ifrs-full:ProfitLoss", {})
                 and any(t in cal.get(voor, {}) for t in ("ifrs-full:OperatingExpense", *_RESULTAAT))):
             begin |= totalen & {"ifrs-full:ProfitLoss"}
-    if titel and not begin and len(totalen) == 1 and not regels and not segment:
-        begin = totalen & set(_RESULTAAT)
     cal = {t: delen for t, delen in cal.items() if not _TOELICHTING.search(t)}
     sommen = _bereik(cal, begin)
     cal = {t: cal[t] for t in cal.keys() & sommen}

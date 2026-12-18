@@ -272,3 +272,27 @@ Een rentepost in de segmenttak van dezelfde rol liet de afleiding van 40
 intact. Alle acht functies in `tests/test_verdienkracht.py` slaagden bij
 directe uitvoering met Python 3.15. De originele indieningen en de browser
 heb ik in deze stap niet opnieuw gecontroleerd.
+
+### Zelfstandige rekentotalen in één groepsrekening
+
+Ik reproduceerde dat 150 − 138 = 12 zonder presentatie verdween zodra de
+rekenstaat ook financieringskosten van 3 + 2 = 5 uitsplitste. De selectie
+eiste dat het bedrijfsresultaat het enige zelfstandige totaal was.
+
+In `_groepsrelaties` beoordeel ik een zelfstandig gerapporteerd bedrijfsresultaat
+in een herkenbare groepsrekening onafhankelijk van de andere totalen.
+De controle op segmentwinst en de aansluiting binnen de bronprecisie blijven
+gelden. Ik verhoogde de publicatiekeuze naar 30 en controleerde dat versie 29
+als verouderd geldt.
+
+Beide volgordes van de rekentotalen gaven 12. Met een lokaal gemaakt
+ESEF-pakket zonder presentatie en via JSON herlezen cijfers kreeg ik 8% marge,
+12% ROCE en een omloop van 150. Bij een segmentrol bleven resultaat, marge
+en ROCE open. Dat gold ook voor een opgave van 13 bij twee decimalen
+bronprecisie. Bij afronding van alle drie bedragen op hele eenheden viel
+het verschil van 1 binnen de gezamenlijke afrondingsmarge. De omloop bleef
+steeds 150.
+
+Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
+uitvoering met Python 3.15. De originele indieningen en de browser heb ik
+in deze stap niet opnieuw gecontroleerd.
