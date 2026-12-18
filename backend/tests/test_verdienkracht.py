@@ -347,8 +347,10 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     tags = ["ifrs-full:Revenue", "ifrs-full:ProfitLossFromOperatingActivities", "ifrs-full:ProfitLoss"]
     feiten = {t: (v, 0) for t, v in zip(tags, (150, 12, 9))}
     presentatie = {"Abstract": [(t, i, None) for i, t in enumerate(tags)]}
-    staten = {"NotesOnBusinessCombinations": (presentatie, {})}
-    assert _bedrijfsresultaat({}, feiten, staten)[0] is None
+    staten = {}
+    for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "IncomeStatementSummary"):
+        staten[rol] = presentatie, {}
+        assert _bedrijfsresultaat({}, feiten, staten)[0] is None
     staten["ConsolidatedStatementOfProfitOrLoss"] = presentatie, {}
     bedrag, keuze = _bedrijfsresultaat({}, feiten, staten)
     assert bedrag == 12 and keuze["status"] == "gerapporteerd"
@@ -378,6 +380,8 @@ def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
     assert resultaat(31, 5, 30) == 40
     assert resultaat(31, 5, 32) is None
     presentatie["Abstract"].append(("a", 15, "ander label"))
+    assert resultaat(31, 5, 30) == 40
+    presentatie["Abstract"][-1] = ("a", -1, "ander label")
     assert resultaat(31, 5, 30) == 40
     presentatie["Abstract"][-1] = ("a", 1.5, "ander label")
     assert resultaat(31, 5, 30) is None

@@ -75,12 +75,18 @@ _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 
 def _groepsstaat(rol, presentatie, berekening):
     # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
-    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate", rol, re.I):
+    rol = re.sub(r"[-_ ]", "", rol).lower()
+    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", rol):
         return False
     naam = rol.rstrip("/").rsplit("/", 1)[-1]
-    staat = r"(?:statements?of(?:consolidated)?|consolidated)(?:comprehensive)?(?:income|operations|earnings|profit)"
-    if re.search(staat + r"|incomestatement", naam, re.I):
-        return True
+    # De volledige naam moet de staat benoemen. Ook samenvattingen en
+    # pro-formatoelichtingen kunnen de naam van een echte staat bevatten.
+    if not re.fullmatch(r"(?:role)?[0-9]+", naam):
+        resultaat = r"(?:income|operations|earnings|profit|profitloss|profitorloss|comprehensiveincome)"
+        staat = rf"(?:statements?of(?:consolidated)?{resultaat}|{resultaat}statements?)"
+        titel = rf"(?:consolidated{resultaat}|(?:consolidated)?{staat})"
+        return bool(re.fullmatch(titel + r"(?:and(?:other)?comprehensiveincome(?:loss)?)?", naam))
+
     # ESEF-rollen kunnen alleen een nummer hebben. Zoek dan de kop van
     # de resultatenrekening of de aansluiting via winst vóór belasting.
     if any(re.fullmatch(r"ifrs-full:StatementOf(ProfitOrLoss|ComprehensiveIncome).*Abstract", kop)
@@ -173,6 +179,8 @@ def _indeling(presentatie, groepen):
             tag, eenduidig = resterend.pop()
             if not eenduidig or (tag in bezocht and tag in presentatie):
                 raise ValueError
+            if tag == _BRUTO:
+                bezocht.clear()  # Een eerder getoonde tak mag hier opnieuw worden uitgesplitst.
             bezocht.add(tag)
             yield tag
             if tag == _VOOR:
@@ -186,16 +194,20 @@ def _indeling(presentatie, groepen):
         regels, = [lijst for t in wortels if _VOOR in (lijst := list(volg(t)))]
     except ValueError:
         return False
+    if _BRUTO not in regels:
+        return False
+    # Elke tak heeft een eigen venster. Vóór brutowinst controleren we
+    # alleen de posten die de rekenstaat aan brutowinst toerekent.
+    grens = regels.index(_BRUTO)
+    bruto = Counter(regels[:grens])
+    if any(bruto[t] != 1 for t in groepen[_BRUTO]):
+        return False
+    regels = regels[grens:]
     if [t for t in regels if t in _ROUTE] != [_BRUTO, _LASTEN, _OVERIG, _VOOR]:
-        return False
-    aantallen = Counter(regels)
-    if any(aantallen[t] != 1 for groep in groepen.values() for t in groep):
-        return False
-    if not groepen[_BRUTO] <= set(regels[:regels.index(_BRUTO)]):
         return False
     for begin, totaal in ((_BRUTO, _LASTEN), (_LASTEN, _OVERIG)):
         tussen = regels[regels.index(begin) + 1:regels.index(totaal)]
-        if {t for t in tussen if not t.endswith("Abstract")} != groepen[totaal]:
+        if Counter(t for t in tussen if not t.endswith("Abstract")) != Counter(groepen[totaal]):
             return False
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 

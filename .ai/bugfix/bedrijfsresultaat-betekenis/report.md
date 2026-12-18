@@ -196,3 +196,30 @@ Ze kwamen overeen met de tabel hierboven. Bij Shell 2025 herkende de selectie
 een numerieke ESEF-rol via de presentatiekop en afzonderlijk via de rekenstaat.
 De rekenstaat gaf beide redenen voor de open uitkomst. Deze proef betrof
 normalisatie en gebruikte geen volledige originele linkbases of browser.
+
+### Volledige rolnaam en unieke posten per subtotaal
+
+Ik reproduceerde dat `SummaryOfProFormaIncomeStatements` en
+`ConsolidatedStatementsOfIncomeProForma` elk voldoende waren om 12 als
+groepsresultaat te gebruiken. De herkenning zocht een deel van de titel.
+`_groepsstaat` toetst nu de volledige naam van de staat. Alleen bij een
+numerieke rol kan de IFRS-kop of de rekenstructuur de ontbrekende titel
+onderbouwen. Onbekende beschrijvende titels blijven buiten de selectie.
+
+Ik reproduceerde ook dat een extra vermelding van dezelfde kostenpost vóór
+brutowinst de afleiding van 40 blokkeerde. `_indeling` controleert nu per
+subtotaal waar de bijbehorende posten precies eenmaal moeten voorkomen.
+Vóór brutowinst telt alleen de onderbouwing van brutowinst. Versie 27 van
+de publicatiekeuze laat oudere reeksen opnieuw normaliseren.
+
+Alle acht functies in `tests/test_verdienkracht.py` slaagden bij directe
+uitvoering met Python 3.15. Beide pro-formarollen lieten het resultaat open.
+Een groepspresentatie zonder rekenstaat bevestigde 12. De afleiding bleef
+40 bij een herhaling vóór brutowinst of na winst vóór belasting. Een ontbrekende
+of dubbele kostenpost binnen de uitsplitsing en een dubbele omzetpost in de
+onderbouwing van brutowinst hielden het resultaat open.
+
+Met de lokaal bewaarde bedragen en nagebootste relaties controleerde ik de
+drie GPC-bedragen en bijbehorende marges uit de tabel opnieuw. Bij Shell 2025
+bleef het resultaat open met uitleg over rente bij een numerieke ESEF-rol.
+Deze proef gebruikte geen volledige originele linkbases of browser.
