@@ -53,6 +53,17 @@ _OVERIGE_AANKOPEN = {
     _US + "PaymentsToAcquireAvailableForSaleSecurities",
     _US + "PaymentsToAcquireInvestments",
 }
+_ONTVANGSTEN = {
+    _IFRS + "ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    _IFRS + "ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
+    _IFRS + "ProceedsFromOtherLongtermAssetsClassifiedAsInvestingActivities",
+    _IFRS + "DividendsReceivedClassifiedAsInvestingActivities",
+    _IFRS + "InterestReceivedClassifiedAsInvestingActivities",
+    _US + "ProceedsFromSaleOfPropertyPlantAndEquipment",
+    _US + "ProceedsFromSaleOfAvailableForSaleSecurities",
+    _US + "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities",
+}
+_VERKOOP_BEDRIJF = _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"
 _SOFTWARE = re.compile(r"(?:PaymentsFor|ExpendituresFor|CashPaidFor)?Capitali[sz]edSoftwareDevelopment(?:Costs)?"
                        r"(?:ClassifiedAsInvestingActivities)?", re.I)
 _OVERIG_SALDO = _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities"
@@ -95,22 +106,26 @@ def _investeringsposten(posten, bruto, ankers):
 
 
 def _investeringen(delen, posten, bruto, kandidaten, ankers):
-    """Classificeer elke afzonderlijke uitgave van de gecontroleerde investeringsstaat."""
+    """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten."""
     aankopen = []
+    onverklaard = False
     for tag, gewicht in delen.items():
-        if tag in _OVERIGE_AANKOPEN:
+        if tag in _OVERIGE_AANKOPEN or (tag == _VERKOOP_BEDRIJF and gewicht == 1):
             continue
-        if gewicht == 1 and tag not in kandidaten:
-            verkoop = _IFRS + "CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"
-            if next(iter(posten[tag])) < 0 and tag != verkoop:
-                return None
+        if tag in _ONTVANGSTEN and tag not in kandidaten:
+            if gewicht != 1 or next(iter(posten[tag])) < 0:
+                return None, False
             continue
-        if gewicht != -1 or tag not in kandidaten:
-            return None
+        if tag not in kandidaten:
+            # Ook een positief of nul saldo kan aankopen en verkopen bevatten.
+            onverklaard = True
+            continue
+        if gewicht != -1:
+            return None, False
         if tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
-            return None
+            return None, False
         aankopen.append(tag)
-    return aankopen
+    return aankopen, onverklaard
 
 
 def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
@@ -261,22 +276,19 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     kandidaten = _investeringsposten(posten, bruto, ankers)
     delen, verantwoord = controle("InvestingActivities", bruto) or (None, ())
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
-    # Een niet uitgesplitst saldo kan aankopen verhullen, ook zonder herkenbare
-    # eigen tag. Alleen een expliciet bevestigd brutototaal staat daar los van.
-    saldo = _OVERIG_SALDO in (delen or {}) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord)
-    bevestiging = None
-    if delen and delen.get(_OVERIG_SALDO) == 1 and kandidaten == {materieel} and bruto_per_publicatie:
-        bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
-        if bevestiging:
-            del delen[_OVERIG_SALDO]
-    if delen == {} and not voortgezet and immaterieel in posten:
+    investeringen, onverklaard = None, False
+    if delen:
+        investeringen, onverklaard = _investeringen(delen, posten, bruto, kandidaten, ankers)
+    elif delen == {} and not voortgezet and immaterieel in posten:
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
         investeringen = direct
         verantwoord = direct
-    else:
-        investeringen = _investeringen(delen, posten, bruto, kandidaten, ankers) if delen else None
-    if saldo and not bevestiging:
-        ontbreekt["investeringen"] = "Het saldo van overige investeringskasstromen is niet uitgesplitst"
+    # Een bevestigd brutototaal staat los van de samenstelling van andere saldi.
+    bevestiging = None
+    if onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
+        bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
+    if (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
+        ontbreekt["investeringen"] = "De overige investeringskasstromen zijn niet uitgesplitst"
     elif not investeringen or not set(direct).issubset(investeringen):
         ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
                                       if voortgezet else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")

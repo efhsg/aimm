@@ -549,8 +549,8 @@ def test_bruto_investeringen_onder_een_kassaldo():
               "ifrs-full:InterestPaidClassifiedAsFinancingActivities": 261,
               "ifrs-full:CashFlowsFromUsedInFinancingActivities": -2205, materieel: 2200, software: 364}
 
-    def controleer_open(opgave, verslag=None):
-        analyse = _esef_kas(opgave, relaties[:2], verslag=verslag)
+    def controleer_open(opgave, verslag=None, staat=relaties[:2]):
+        analyse = _esef_kas(opgave, staat, verslag=verslag)
         kas = analyse["jaren"][0]["kas"]
         assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
         assert kas["bronnen"]["investeringen"][materieel] == str(opgave[materieel])
@@ -577,6 +577,16 @@ def test_bruto_investeringen_onder_een_kassaldo():
     controleer_open(los)
     for tag in ("ext:PaymentsToAcquireCapitalisedSoftwareDevelopmentCosts", "ext:Post"):
         controleer_open({**los, tag: 364})
+    # Een eigen saldo kan ook bij gelijke of hogere ontvangsten een aankoop verhullen.
+    eigen = "ext:Saldo"
+    staat = [(totaal, materieel, -1), (totaal, eigen, 1)]
+    basis = {t: v for t, v in los.items() if t not in (saldo, totaal)}
+    for waarde in (0, 136):
+        opgave = {**basis, eigen: waarde, totaal: waarde - 2200, verkoop: waarde + 364}
+        controleer_open({**opgave, "ext:Post": 364}, staat=staat)
+        uitsplitsing = [*staat, (eigen, software, -1), (eigen, verkoop, 1)]
+        kas = _esef_kas({**opgave, software: 364}, uitsplitsing)["jaren"][0]["kas"]
+        assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
     # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
     opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
     verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
@@ -586,6 +596,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
     </table>"""
     kas = _esef_kas(opgave, relaties[:2], verslag=verslag)["jaren"][0]["kas"]
     assert kas["bedragen"]["vrij"] == "2220"
+    bevestigd = {**basis, materieel: 2564, eigen: 136, totaal: -2428}
+    kas = _esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
+    assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
     controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
     controleer_open(los, verslag)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
