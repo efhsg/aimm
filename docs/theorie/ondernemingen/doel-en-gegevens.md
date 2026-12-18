@@ -43,7 +43,7 @@ wisselkoers van de koersdatum erbij.
 | # | Gegeven | Betekenis | Ontbreekt het? |
 |---|---|---|---|
 | 1 | Omzet | Netto-omzet uit de bedrijfsvoering, exclusief afgedragen accijnzen | Geen marge of omzet per 100 aangewend kapitaal. ROCE kan wel |
-| 2 | Bedrijfsresultaat | Gerapporteerd operationeel resultaat na afschrijvingen en aandelenbeloning, vóór financiering en winstbelasting | Geen operationele marge of ROCE |
+| 2 | Bedrijfsresultaat | Gerapporteerd of afgeleid operationeel resultaat na afschrijvingen en aandelenbeloning, vóór financiering en winstbelasting | Geen operationele marge of ROCE |
 | 3 | Resultaat vóór belasting | Groepsresultaat na financiering, vóór winstbelasting | Geen waargenomen effectieve belastingdruk |
 | 4 | Belasting | Winstbelasting over het resultaat onder 3, inclusief latente belasting | Geen waargenomen effectieve belastingdruk |
 | 5 | Nettowinst | Toerekenbaar aan gewone aandeelhouders na preferente aanspraken | Geen winst per gewoon aandeel uit deze post |
@@ -81,6 +81,13 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 | Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
+
+Bij totale lasten inclusief afzonderlijke rente volgt AIMM de definitie van
+[Morningstar Operating Income, veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25).
+Als de groepsrekening deze indeling bevestigt, nemen we omzet min totale lasten
+plus rentelasten. Resultaat uit deelnemingen en de hele post rente en overige
+baten blijven buiten de teller. Afwaarderingen blijven in de lasten.
+Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten.
 
 ## Historische vrije kasstroom
 

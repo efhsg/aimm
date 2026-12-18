@@ -44,6 +44,7 @@ type Jaar = Partial<Record<Post, string | null>> & {
   referentie?: string;
   onderbouwing?: { resultaat?: {
     status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
+    methode?: "omzet_min_lasten_exclusief_rente";
     referentie?: string; publicatie?: string;
   } };
   bronposten?: Record<string, string[]>;
@@ -378,10 +379,17 @@ function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
       {keuze.status}
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
-        <br/>Brutowinst − operationele lasten
-        <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})
-        <br/>Vóór belasting − netto niet-operationeel
-        <br/>{bedrag(bedragen[2])} − ({bedrag(bedragen[3])}) = {bedrag(keuze.controle)}
+        {keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
+          <br/>Omzet − totale lasten + rentelasten
+          <br/>{bedrag(bedragen[0])} − {bedrag(bedragen[1])} + {bedrag(bedragen[2])}
+          <br/>Vóór belasting + rentelasten − resultaat deelnemingen − rente en overige baten
+          <br/>{bedrag(bedragen[3])} + {bedrag(bedragen[2])} − ({bedrag(bedragen[4])}) − ({bedrag(bedragen[5])}) = {bedrag(keuze.controle)}
+        </> : <>
+          <br/>Brutowinst − operationele lasten
+          <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})
+          <br/>Vóór belasting − netto niet-operationeel
+          <br/>{bedrag(bedragen[2])} − ({bedrag(bedragen[3])}) = {bedrag(keuze.controle)}
+        </>}
         <br/>{keuze.rol}
         {tags.map(tag => <span key={tag}><br/>{tag} · {bedrag(keuze.posten?.[tag])}</span>)}
       </> : tags.length > 0 && <> · {tags.join(", ")}</>}

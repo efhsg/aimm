@@ -4,7 +4,6 @@ import json
 import re
 from collections import Counter
 from functools import cache
-from typing import NamedTuple
 
 from .identificatie import sec_bron
 from .sec_xbrl import indiening
@@ -248,9 +247,8 @@ def _controleer_bedragen(staat, volgorde, posten, feiten):
         intervallen[tag] = laag, hoog
 
 
-def _indeling(presentatie, groepen):
-    # Volg de volgorde over tussenkoppen heen. Elke geldpost tussen
-    # brutowinst en winst vóór belasting moet in de uitsplitsing passen.
+def _presentatieregels(presentatie, begin, einde):
+    # Volg de volgorde over tussenkoppen heen tot het gewenste totaal.
     def volg(wortel):
         resterend = [(wortel, True)]
         bezocht = set()
@@ -258,11 +256,11 @@ def _indeling(presentatie, groepen):
             tag, eenduidig = resterend.pop()
             if not eenduidig or (tag in bezocht and tag in presentatie):
                 raise ValueError
-            if tag == _BRUTO:
+            if tag == begin:
                 bezocht.clear()  # Een eerder getoonde tak mag hier opnieuw worden uitgesplitst.
             bezocht.add(tag)
             yield tag
-            if tag == _VOOR:
+            if tag == einde:
                 return  # Latere presentatieregels vallen buiten de uitsplitsing.
             kinderen = sorted(presentatie.get(tag, ()), key=lambda r: r[1], reverse=True)
             posities = Counter(positie for _, positie, _ in kinderen)
@@ -270,9 +268,14 @@ def _indeling(presentatie, groepen):
 
     wortels = presentatie.keys() - {t for groep in presentatie.values() for t, _, _ in groep}
     try:
-        regels, = [lijst for t in wortels if _VOOR in (lijst := list(volg(t)))]
+        regels, = [lijst for t in wortels if einde in (lijst := list(volg(t)))]
     except ValueError:
-        return False
+        return []
+    return regels
+
+
+def _indeling(presentatie, groepen):
+    regels = _presentatieregels(presentatie, _BRUTO, _VOOR)
     if _BRUTO not in regels:
         return False
     # Elke tak heeft een eigen venster. Vóór brutowinst controleren we
@@ -291,28 +294,70 @@ def _indeling(presentatie, groepen):
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
 
-class _Groepsstaat(NamedTuple):
-    presentatie: dict
-    berekening: dict
-    rente_in_lasten: bool
-    rente_in_baten: bool
+_OMZET_IFRS = "ifrs-full:Revenue"
+_LASTEN_IFRS = "ifrs-full:OperatingExpense"
+_RENTE = "ifrs-full:InterestExpense"
+_VOOR_IFRS = "ifrs-full:ProfitLossBeforeTax"
+_DEELNEMINGEN = "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod"
+_GEMENGDE_BATEN = re.compile(r":InterestAndOtherIncome$", re.I)
+
+
+_BEDRIJFSKOSTEN = {
+    "ifrs-full:CostOfSales", "ifrs-full:RawMaterialsAndConsumablesUsed", "ifrs-full:OtherExpenseByNature",
+    "ifrs-full:SellingGeneralAndAdministrativeExpense", "ifrs-full:ResearchAndDevelopmentExpense",
+    "ifrs-full:ExpenseArisingFromExplorationForAndEvaluationOfMineralResources",
+    "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+}
 
 
 def _vermengd(posten, feiten, staten):
-    redenen = []
-    if any(s.rente_in_lasten for s in staten.values()):
-        redenen.append("De operationele lasten bevatten rente.")
-    if any(s.rente_in_baten for s in staten.values()):
-        redenen.append("Rente en overige baten zijn samengevoegd.")
-    return None, {"status": "onbekend", "reden": " ".join(redenen) + " Het operationele deel is onzeker."}
+    # Morningstar Operating Income (20109): alleen omzet en operationele kosten.
+    # Deelnemingen en de volledige post rente en overige baten blijven erbuiten.
+    def onbekend(reden):
+        return None, {"status": "onbekend", "reden": reden}
+
+    if len(staten) != 1:
+        return onbekend("Geen eenduidige rekenstaat voor winst vóór belasting.")
+    rol, (presentatie, staat) = next(iter(staten.items()))
+    voor = staat.get(_VOOR_IFRS, {})
+    baten = [t for t in voor if t != _LASTEN_IFRS]
+    if len(baten) != 1 or voor != {baten[0]: 1, _LASTEN_IFRS: -1}:
+        return onbekend("De totale baten en lasten zijn niet afzonderlijk bevestigd.")
+    totaal = baten[0]
+    inkomsten = staat.get(totaal, {})
+    overige = [t for t in inkomsten if _GEMENGDE_BATEN.search(t)]
+    if len(overige) != 1 or inkomsten != {_OMZET_IFRS: 1, _DEELNEMINGEN: 1, overige[0]: 1}:
+        return onbekend("De omzet, deelnemingen en rente en overige baten zijn niet eenduidig uitgesplitst.")
+
+    lasten = staat.get(_LASTEN_IFRS, {})
+    kosten = lasten.keys() - {_RENTE}
+    if (_RENTE not in lasten or not kosten or not kosten <= _BEDRIJFSKOSTEN
+            or any(w != 1 for w in lasten.values())):
+        return onbekend("De rentelasten zijn niet eenduidig te scheiden van de bedrijfskosten.")
+    regels = [t for t in _presentatieregels(presentatie, _OMZET_IFRS, _VOOR_IFRS)
+              if not t.endswith("Abstract")]
+    grens = len(inkomsten)
+    if (regels[grens:grens + 1] != [totaal] or regels[-2:] != [_LASTEN_IFRS, _VOOR_IFRS]
+            or Counter(regels[:grens]) != inkomsten or Counter(regels[grens + 1:-2]) != lasten
+            or len(set(regels)) != len(regels) or staat.keys() & (inkomsten.keys() | lasten.keys())):
+        return onbekend("De presentatie bevestigt de uitsplitsing van de baten en lasten niet.")
+    volgorde = [_VOOR_IFRS, totaal, _LASTEN_IFRS, *inkomsten, *lasten]
+    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+        return onbekend(reden)
+    tags = (_OMZET_IFRS, _LASTEN_IFRS, _RENTE, _VOOR_IFRS, _DEELNEMINGEN, overige[0])
+    omzet, uitgaven, rente, winst, deelnemingen, overig = (feiten[t][0] for t in tags)
+    return omzet - uitgaven + rente, {
+        "status": "afgeleid", "rol": rol, "methode": "omzet_min_lasten_exclusief_rente",
+        "posten": {t: str(feiten[t][0]) for t in tags},
+        "controle": str(winst + rente - deelnemingen - overig),
+    }
 
 
 def _gescheiden(posten, feiten, staten):
     onbekend = {"status": "onbekend"}
     if len(staten) != 1:
         return None, {**onbekend, "reden": "Geen eenduidige rekenstaat voor winst vóór belasting."}
-    rol, groep = next(iter(staten.items()))
-    presentatie, staat = groep.presentatie, groep.berekening
+    rol, (presentatie, staat) = next(iter(staten.items()))
     if not presentatie:
         return None, {**onbekend, "reden": "Een bruikbare XBRL-presentatie bij de rekenstaat ontbreekt."}
     uitsplitsing = _uitsplitsing(staat)
@@ -345,15 +390,13 @@ def _bedrijfsresultaat(posten, feiten, staten):
             continue
         if not regels.isdisjoint(tags):
             direct[rol] = pre, cal
-        lasten = ("ifrs-full:InterestExpense" in cal.get("ifrs-full:OperatingExpense", {})
-                  and {"ifrs-full:OperatingExpense", "ifrs-full:InterestExpense"} <= feiten.keys())
-        baten = any(re.search(r"interestandotherincome$", t, re.I) for t in regels & feiten.keys())
+        lasten = (_RENTE in cal.get(_LASTEN_IFRS, {}) and {_LASTEN_IFRS, _RENTE} <= feiten.keys())
+        baten = any(_GEMENGDE_BATEN.search(t) for t in regels & feiten.keys())
         # De afleiding controleert de volledige rekentak vanaf winst vóór belasting.
-        groep = _Groepsstaat(pre, berekening, lasten, baten)
         if lasten or baten:
-            vermengd[rol] = groep
+            vermengd[rol] = pre, berekening
         elif _BRUTO in cal.get(_VOOR, {}):
-            gescheiden[rol] = groep
+            gescheiden[rol] = pre, berekening
 
     if direct:
         if not set(tags) <= feiten.keys():
