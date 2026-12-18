@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .kasstroom import winstkwaliteit
 from .rendement import met_rendement
 from .vergelijking import markeer_breuken, procent
 
@@ -29,7 +30,7 @@ def _marge(rij, *, enkele_opgave=False):
     if rij.get("reden"):
         return dict(rij)
     redenen = []
-    if not rij["valuta"]:
+    if not rij.get("valuta"):
         redenen.append("Rapportagevaluta ontbreekt")
     if rij.get("omzet") is None:
         redenen.append("Omzet ontbreekt")
@@ -54,7 +55,7 @@ def _miljoenen(bedrag, valuta):
 
 def analyseer(reeks: dict) -> dict:
     jaren = reeks["jaren"]
-    if not any(r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
+    if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
     jaren = [_marge(rij) for rij in jaren]
@@ -62,7 +63,8 @@ def analyseer(reeks: dict) -> dict:
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
-    analyse = {**reeks, "jaren": jaren, "berekend": any("marge" in rij for rij in jaren),
+    analyse = {**reeks, "jaren": jaren, "winstkwaliteit": winstkwaliteit(jaren),
+            "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}

@@ -6,8 +6,9 @@ from collections import Counter
 from functools import cache
 
 from .identificatie import sec_bron
+from .kasstroom import KAS_EN_WINST, bruto_kasuitgaven, kasopgave
 from .sec_xbrl import indiening
-from .xbrl import esef, jaarreeks, sec, sluit_aan
+from .xbrl import controleer_bedragen, esef, jaarreeks, sec, sluit_aan
 
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
@@ -20,8 +21,7 @@ _BELASTING = "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense"
 _INCLUSIEF = "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
 _RESULTATENREKENING = _JAARPOSTEN | {
-    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
-    "ifrs-full:GrossProfit", "ifrs-full:ProfitLoss",
+    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "ifrs-full:GrossProfit",
 }
 
 
@@ -224,29 +224,6 @@ def _uitsplitsing(staat):
     return groepen, volgorde
 
 
-def _controleer_bedragen(staat, volgorde, posten, feiten):
-    # Elke post komt maar één keer voor. Van onder naar boven blijft per
-    # subtotaal precies het interval over dat alle onderliggende posten toelaten.
-    intervallen = {}
-    for tag in reversed(volgorde):
-        waarde, marge = feiten.get(tag, (None, None))
-        if waarde is None or marge is None or (tag in posten and posten[tag] != {waarde}):
-            return f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {tag}."
-        laag, hoog = waarde - marge, waarde + marge
-        if tag in staat:
-            minimum = maximum = 0
-            for deel, gewicht in staat[tag].items():
-                links, rechts = intervallen[deel]
-                if gewicht < 0:
-                    links, rechts = rechts, links
-                minimum += gewicht * links
-                maximum += gewicht * rechts
-            laag, hoog = max(laag, minimum), min(hoog, maximum)
-            if laag > hoog:
-                return f"{tag} en de onderliggende posten sluiten niet tegelijk aan binnen de bronprecisie."
-        intervallen[tag] = laag, hoog
-
-
 def _presentatieregels(presentatie, begin, einde):
     # Volg de volgorde over tussenkoppen heen tot het gewenste totaal.
     def volg(wortel):
@@ -342,7 +319,7 @@ def _vermengd(posten, feiten, staten):
             or len(set(regels)) != len(regels) or staat.keys() & (inkomsten.keys() | lasten.keys())):
         return onbekend("De presentatie bevestigt de uitsplitsing van de baten en lasten niet.")
     volgorde = [_VOOR_IFRS, totaal, _LASTEN_IFRS, *inkomsten, *lasten]
-    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+    if reden := controleer_bedragen(staat, volgorde, posten, feiten):
         return onbekend(reden)
     tags = (_OMZET_IFRS, _LASTEN_IFRS, _RENTE, _VOOR_IFRS, _DEELNEMINGEN, overige[0])
     omzet, uitgaven, rente, winst, deelnemingen, overig = (feiten[t][0] for t in tags)
@@ -367,7 +344,7 @@ def _gescheiden(posten, feiten, staten):
     for tag in sorted(groepen[_LASTEN] | groepen[_BRUTO]):
         if _NIET_OPERATIONEEL.search(tag):
             return None, {**onbekend, "reden": f"De operationele indeling is onzeker door de post {tag}."}
-    if reden := _controleer_bedragen(staat, volgorde, posten, feiten):
+    if reden := controleer_bedragen(staat, volgorde, posten, feiten):
         return None, {**onbekend, "reden": reden}
     if not _indeling(presentatie, groepen):
         return None, {**onbekend, "reden": "De presentatie bevestigt de volledige uitsplitsing van de rekenstaat niet."}
@@ -442,9 +419,9 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
 def normaliseer(kenmerken, bestanden):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten = {}
+    pakketten, inline = {}, {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True)
+        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, inline=inline)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
@@ -458,22 +435,34 @@ def normaliseer(kenmerken, bestanden):
     def bewijs(nummer):
         return indiening(bestanden, nummer, kenmerken.cik)
 
+    kas = {}
+
     def maak_jaar(jaar, publicatie, sleutel, posten):
         if publicatie in pakketten:
             staten, _, marges = pakketten[publicatie]
             feiten = {t: (_bedrag(posten, [t]), m) for t, m in marges.get(sleutel, {}).items()}
-            return _jaar(jaar, publicatie, posten, feiten, staten)
-        perioden, staten = bewijs(publicatie.referentie)
-        return _jaar(jaar, publicatie, posten, perioden.get(sleutel, {}), staten)
+        else:
+            perioden, staten = bewijs(publicatie.referentie)
+            feiten = perioden.get(sleutel, {})
+        if posten.keys() & KAS_EN_WINST:
+            kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
+        return _jaar(jaar, publicatie, posten, feiten, staten)
 
     try:
-        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING, maak_jaar, "resultaat",
+        jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KAS_EN_WINST, maak_jaar, "resultaat",
                            _balans, _BALANS.keys(), omzet="omzet")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
+    @cache
+    def bruto_per_publicatie(publicatie):
+        return bruto_kasuitgaven(*inline[publicatie]) if publicatie in inline else {}
+
+    ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
+        if rij["jaar"] in kas:
+            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}

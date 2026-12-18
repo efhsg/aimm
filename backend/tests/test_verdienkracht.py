@@ -432,3 +432,191 @@ def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
     assert resultaat(31, 5, 30) == 40
     presentatie["Abstract"][-1] = ("a", 1.5, "ander label")
     assert resultaat(31, 5, 30) is None
+
+
+def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
+    def jaar(n, valuta="EUR", basis="Hele groep", rente="1"):
+        bedragen = dict(groepswinst="10", operationeel="20", investeringen="4", leases="2")
+        if rente is not None:
+            bedragen["rente"] = rente
+        return dict(jaar=n, valuta=valuta, kas=dict(valuta=valuta, basis=basis, winstbasis=basis, bedragen=bedragen))
+
+    reeks = [jaar(2020), jaar(2021, "USD"), jaar(2022, basis="Voortgezette activiteiten"),
+             jaar(2023), jaar(2024), jaar(2025, "USD", rente=None)]
+    analyse = analyseer(dict(model="onderneming", reden=None, jaren=reeks))
+    perioden = analyse["winstkwaliteit"]["perioden"]
+    assert perioden["5"]["jaren"] == [2024, 2023]
+    assert perioden["5"]["totalen"] == {"groepswinst": "20", "vrij": "26"}
+    assert perioden["10"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
+    laatste = analyse["jaren"][-1]["kas"]["bedragen"]
+    assert laatste["na_leases"] == "14" and "vrij" not in laatste
+
+
+def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
+    from aimm.jaarcijfers.kasstroom import kasopgave
+    from aimm.jaarcijfers.xbrl import Publicatie
+
+    periode = ("2024-12-30", "2025-12-28", "EUR")
+    kas = Publicatie(periode[1], "2026-02-01", "kas", "2026-02-01")
+    winst = Publicatie(periode[1], "2026-03-01", "winst", "2026-03-01")
+    materieel = "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+    immaterieel = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+    totaal = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
+    lease = "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+    rente = "ifrs-full:InterestPaidClassifiedAsFinancingActivities"
+    financiering = "ifrs-full:CashFlowsFromUsedInFinancingActivities"
+
+    def bereken(post, ankers=(), apart=False):
+        bedragen = {materieel: {2200}, post: {364}, totaal: {-2564}, lease: {1944}, rente: {261},
+                    financiering: {-2205}, "ifrs-full:CashFlowsFromUsedInOperatingActivities": {6989}}
+        staat = {totaal: {materieel: -1, post: -1}, financiering: {lease: -1, rente: -1}}
+        opties = {(kas, periode): (bedragen, {"staat": ({}, staat)}, {})}
+        if apart:
+            opties[winst, periode] = ({"ifrs-full:ProfitLoss": {2264}}, {}, {})
+        else:
+            bedragen["ifrs-full:ProfitLoss"] = {2264}
+        rij = kasopgave(opties, {kas: ankers})
+        analyse = analyseer(dict(model="onderneming", reden=None, jaren=[dict(jaar=2025, kas=rij)]))
+        return analyse["jaren"][0]["kas"]
+
+    software = "ext:PaymentsForCapitalisedSoftwareDevelopment"
+    rij = bereken(software)
+    assert rij["bedragen"]["vrij"] == "2220" and not rij["reden"]
+    rij = bereken(software, apart=True)
+    assert rij["bedragen"]["groepswinst"] == "2264" and rij["bedragen"]["operationeel"] == "6989"
+    assert rij["winstbron"]["referentie"] == "winst" and rij["referentie"] == "kas"
+    assert "verschil" not in rij["bedragen"] and rij["afwijking"]
+    assert bereken("ext:Post", {(immaterieel, "ext:Post")})["bedragen"]["vrij"] == "2220"
+    onzeker = bereken("ext:Post")
+    assert "vrij" not in onzeker["bedragen"] and "investeringen" in onzeker["ontbreekt"]
+
+
+def _esef_kas(posten, relaties=(), winst=None, verslag=None):
+    """Eén kasopgave en eventueel een vergelijkend winstcijfer in een later verslag."""
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    nu = datetime(2027, 4, 1, tzinfo=UTC)
+    lei = "12345678901234567890"
+    ifrs = "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full"
+    namen = {"lei": "http://standards.iso.org/iso/17442", "munt": "http://www.xbrl.org/2003/iso4217",
+             "ifrs-full": ifrs, "ext": "https://example.org/ext"}
+
+    def bron(data):
+        return Bronbestand(nu, json.dumps(data).encode())
+
+    bestanden = {"EODHD": bron({"General": {"GicGroup": "Capital Goods"}}),
+                 "GLEIF": bron({"data": [{"id": lei, "attributes": {"lei": lei}}]})}
+    register = []
+    for ref, jaar, bedragen in (("kas", 2025, posten), ("winst", 2026, winst)):
+        if not bedragen:
+            continue
+        pad = f"/{lei}/{ref}.json"
+        register.append(dict(attributes=dict(fxo_id=ref, period_end=f"{jaar}-12-31", published=f"{jaar+1}-03-01",
+                                             json_url=pad, package_url=ref)))
+        feiten = {tag: dict(value=str(v), dimensions=dict(concept=tag, unit="munt:EUR", entity="lei:" + lei,
+                                                         period="2025-01-01T00:00:00/2026-01-01T00:00:00"))
+                  for tag, v in bedragen.items()}
+        bestanden[pad] = bron(dict(documentInfo=dict(namespaces=namen), facts=feiten))
+    bestanden["ESEF-register"] = bron(dict(data=register))
+    if relaties:
+        pakket = BytesIO()
+        with ZipFile(pakket, "w") as z:
+            if verslag:
+                z.writestr("verslag.xhtml", verslag)
+            tags = {t for a, b, _ in relaties for t in (a, b)}
+            eigen = "".join(f'<element id="ext_{t[4:]}" name="{t[4:]}"/>'
+                            for t in tags | posten.keys() if t.startswith("ext:"))
+            z.writestr("ext.xsd", f'<schema xmlns="http://www.w3.org/2001/XMLSchema" targetNamespace="{namen["ext"]}">{eigen}</schema>')
+            regels = [f'<loc x:label="{t}" x:href="{ifrs if t.startswith("ifrs-full:") else "ext.xsd"}#{t.replace(":", "_")}"/>'
+                      for t in tags]
+            regels.extend(f'<calculationArc x:from="{a}" x:to="{b}" weight="{w}"/>' for a, b, w in relaties)
+            z.writestr("cal.xml", '<calculationLink xmlns="http://www.xbrl.org/2003/linkbase" '
+                       'xmlns:x="http://www.w3.org/1999/xlink" x:role="CashFlows">' + "".join(regels) + '</calculationLink>')
+        bestanden["kas"] = Bronbestand(nu, pakket.getvalue())
+    return analyseer(normaliseer(bestanden))
+
+
+def test_bruto_investeringen_onder_een_kassaldo():
+    totaal = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
+    materieel = "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+    saldo = "ifrs-full:OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities"
+    software = "ext:PaymentsForCapitalisedSoftwareDevelopment"
+    verkoop = "ifrs-full:ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+    relaties = [(totaal, materieel, -1), (totaal, saldo, 1), (saldo, software, -1), (saldo, verkoop, 1)]
+    posten = {"ifrs-full:ProfitLoss": 2264, "ifrs-full:CashFlowsFromUsedInOperatingActivities": 6989,
+              "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities": 1944,
+              "ifrs-full:InterestPaidClassifiedAsFinancingActivities": 261,
+              "ifrs-full:CashFlowsFromUsedInFinancingActivities": -2205, materieel: 2200, software: 364}
+
+    def controleer_open(opgave, verslag=None, staat=relaties[:2]):
+        analyse = _esef_kas(opgave, staat, verslag=verslag)
+        kas = analyse["jaren"][0]["kas"]
+        assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+        assert kas["bronnen"]["investeringen"][materieel] == str(opgave[materieel])
+        assert kas["bedragen"]["verschil"] == "4725"
+        for periode in analyse["winstkwaliteit"]["perioden"].values():
+            assert not periode["jaren"] and "totalen" not in periode
+            reden = periode["uitgesloten"]["2025"]
+            assert "investeringen" in reden and "niet uitgesplitst" in reden
+        return kas
+
+    for ontvangst in (0, 364, 500):
+        posten.update({verkoop: ontvangst, saldo: ontvangst - 364, totaal: ontvangst - 2564})
+        kas = _esef_kas(posten, relaties)["jaren"][0]["kas"]
+        assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
+        assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
+        # Dezelfde bedragen zonder uitsplitsing van het saldo. Ook een exact
+        # passend bedrag bewijst niet waar de softwarebetaling is verwerkt.
+        kas = controleer_open(posten)
+        assert kas["bronnen"]["investeringen"] == {materieel: "2200", software: "364"}
+    # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
+    # evenmin bij een anders benoemde of geheel onbekende post.
+    los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
+    los.update({saldo: -364, totaal: -2564})
+    controleer_open(los)
+    for tag in ("ext:PaymentsToAcquireCapitalisedSoftwareDevelopmentCosts", "ext:Post"):
+        controleer_open({**los, tag: 364})
+    # Een eigen saldo kan ook bij gelijke of hogere ontvangsten een aankoop verhullen.
+    eigen = "ext:Saldo"
+    staat = [(totaal, materieel, -1), (totaal, eigen, 1)]
+    basis = {t: v for t, v in los.items() if t not in (saldo, totaal)}
+    for waarde in (0, 136):
+        opgave = {**basis, eigen: waarde, totaal: waarde - 2200, verkoop: waarde + 364}
+        controleer_open({**opgave, "ext:Post": 364}, staat=staat)
+        uitsplitsing = [*staat, (eigen, software, -1), (eigen, verkoop, 1)]
+        kas = _esef_kas({**opgave, software: 364}, uitsplitsing)["jaren"][0]["kas"]
+        assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
+    # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
+    opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
+    verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+      <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
+      <tr><td>Purchase of non-current assets</td>
+          <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
+    </table>"""
+    kas = _esef_kas(opgave, relaties[:2], verslag=verslag)["jaren"][0]["kas"]
+    assert kas["bedragen"]["vrij"] == "2220"
+    bevestigd = {**basis, materieel: 2564, eigen: 136, totaal: -2428}
+    kas = _esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
+    assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
+    controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
+    controleer_open(los, verslag)
+    # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
+    bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+    specificatie = [*relaties[:2], (saldo, bruto, -1), (bruto, software, 1), relaties[-1]]
+    kas = _esef_kas({**posten, bruto: 364}, specificatie)["jaren"][0]["kas"]
+    assert kas["bronnen"]["investeringen"] == {materieel: "2200", bruto: "364"}
+    assert kas["bedragen"]["vrij"] == "2220"
+    del posten[software]
+    analyse = _esef_kas(posten, relaties)
+    assert "vrij" not in analyse["jaren"][0]["kas"]["bedragen"]
+    assert "investeringen" in analyse["winstkwaliteit"]["perioden"]["5"]["uitgesloten"]["2025"]
+
+
+def test_afzonderlijke_winstbron_voortgezette_activiteiten():
+    kas = _esef_kas({"ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations": 6989},
+                    winst={"ifrs-full:ProfitLossFromContinuingOperations": 2264})["jaren"][0]["kas"]
+    assert kas["bedragen"]["groepswinst"] == "2264" and kas["bedragen"]["operationeel"] == "6989"
+    assert kas["winstbron"]["referentie"] == "winst" and kas["referentie"] == "kas"
+    assert kas["basis"] == kas["winstbasis"] == "Voortgezette activiteiten"
+    assert "verschil" not in kas["bedragen"] and kas["afwijking"]

@@ -22,6 +22,12 @@ type Stand = {
 };
 type Standen = { begin?: string; eind?: string; gemiddeld?: string };
 type Jaar = Partial<Record<Post, string | null>> & {
+  kas?: {
+    winstbron?: { referentie: string; publicatie?: string; start: string; datum: string; valuta: string };
+    basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
+    publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
+    bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
+  };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -56,6 +62,11 @@ type Jaar = Partial<Record<Post, string | null>> & {
   reden?: string;
 };
 type Uitkomst = { analyse: {
+  winstkwaliteit?: {
+    regels: [string, string][];
+    perioden: Record<number, { jaren: number[]; uitgesloten: Record<string, string>;
+      totalen?: Record<string, string>; valuta?: string }>;
+  };
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
   toelichting?: string; waarschuwing?: string | null;
@@ -145,7 +156,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
     {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" })}
   </time>;
-  const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse) : undefined;
+  const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
@@ -206,6 +217,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         : <Rapport analyse={analyse}/>)}
     </div>}
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}/>}
+    {analyse?.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
     {analyse && <div className="card-note">
       {[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")}
       {analyse.toelichting && <><br/>{analyse.toelichting}</>}
@@ -247,7 +259,7 @@ function Teller({ begin }: { begin: number }) {
 }
 
 /** Alle uitkomsten per maat en jaar, plus de omzet die een eigen grafiek heeft. */
-function uitkomsten(analyse: Uitkomst["analyse"]) {
+function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   const maten = new Map<string, Map<number, string | undefined>>();
   if (analyse.maat) maten.set(analyse.maat, new Map(analyse.jaren.map(r => [r.jaar, procent(r, analyse.eenheid, 2)])));
   for (const [veld, naam, eenheid] of analyse.kapitaal?.maten ?? []) {
@@ -260,13 +272,26 @@ function uitkomsten(analyse: Uitkomst["analyse"]) {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
   }
+  const kas = analyse.winstkwaliteit;
+  if (kas) {
+    const selectie = kas.perioden[periode];
+    for (const [veld, naam] of kas.regels) {
+      maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
+        const waarde = kas?.bedragen?.[veld];
+        const munt = veld === "groepswinst" ? kas?.winstbron?.valuta ?? kas?.valuta : kas?.valuta;
+        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
+      })));
+    }
+    maten.set("Vergelijking winst en kas", new Map(analyse.jaren.map(({ jaar }) =>
+      [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
+  }
   return maten;
 }
 
 /** Wat een ophaalbeurt aan de getoonde uitkomsten veranderde, met verdwenen uitkomsten eerst. */
-function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"]) {
-  const oud = uitkomsten(eerder);
-  const nieuw = uitkomsten(nu);
+function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode: number) {
+  const oud = uitkomsten(eerder, periode);
+  const nieuw = uitkomsten(nu, periode);
   return [...new Set([...nieuw.keys(), ...oud.keys()])].flatMap(naam => {
     const van = oud.get(naam);
     const naar = nieuw.get(naam);
@@ -327,6 +352,64 @@ function Rapport({ analyse }: Uitkomst) {
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonMarge}/>
   </>;
+}
+
+function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
+  const tabel = analyse.winstkwaliteit;
+  const selectie = tabel?.perioden[periode];
+  if (!tabel || !selectie) return null;
+  const { regels } = tabel;
+  const { jaren, uitgesloten, totalen, valuta } = selectie;
+  const reeks = analyse.jaren;
+  const bedrag = bedragNotatie([...reeks.flatMap(r => Object.values(r.kas?.bedragen ?? {})),
+    ...Object.values(totalen ?? {})]);
+  return <div className="card">
+    <div className="card-h"><h2>Van winst naar kas</h2></div>
+    <div className="table-box">
+      <table className={`table ${styles.kas}`}>
+        <caption>Bedragen in miljoenen · Uitgaven positief weergegeven</caption>
+        <thead><tr><th scope="col">Boekjaar</th>
+          {reeks.map(({ jaar, kas }) => <th className="num" scope="col" key={jaar}>{jaar} {kas?.valuta}</th>)}
+          {totalen && <th className="num" scope="col">Totaal {valuta}</th>}
+        </tr></thead>
+        <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
+          <th scope="row">{naam}</th>
+          {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}
+            {veld === "groepswinst" && kas?.winstbron && kas.winstbron.valuta !== kas.valuta && ` ${kas.winstbron.valuta}`}
+          </td>)}
+          {totalen && <td className="num">{totalen[veld] != null && bedrag(totalen[veld])}</td>}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div className="card-b">
+      <p>{totalen ? <>Beide totalen omvatten {opsomming.format(jaren.map(String))}.</>
+        : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
+      {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
+        <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
+      <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
+        deels verklaren en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom
+        verlagen. De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>
+    </div>
+    <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+      <div className="card-b">{reeks.toReversed().map(({ jaar, kas }) => kas?.bedragen &&
+        <section key={jaar} className={styles.kasbron}>
+          <h3>{jaar} · {kas.basis} · {kas.valuta} · {kas.start} t/m {kas.datum}</h3>
+          <p>{analyse.bron} · {analyse.grondslag} · {kas.publicatie} · {kas.referentie}</p>
+          <ul>{regels.map(([veld, naam]) => {
+            const bron = veld === "groepswinst" && kas.winstbron;
+            const posten = kas.bronnen?.[veld];
+            const reden = kas.ontbreekt?.[veld];
+            if (!posten && !reden && !kas.uitleg?.[veld]) return null;
+            return <li key={veld}>{naam}{veld === "groepswinst" && ` (${kas.winstbasis})`} · {reden && `${reden}. `}
+              {bron && <span>{bron.publicatie} · {bron.referentie} · {bron.start} t/m {bron.datum} · </span>}
+              {Object.entries(posten ?? {}).map(([tag, waarde]) =>
+                <span key={tag}>{tag} · {bedrag(waarde)} miljoen {bron ? bron.valuta : kas.valuta} </span>)}
+              {kas.uitleg?.[veld]}
+            </li>;
+          })}</ul>
+        </section>)}</div>
+    </details>
+  </div>;
 }
 
 function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
