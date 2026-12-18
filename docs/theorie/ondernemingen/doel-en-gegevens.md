@@ -97,8 +97,13 @@ groepsresultaat uit voortgezette activiteiten. De winst voor gewone aandeelhoude
 (5) heeft een eigen doel. Bij onzekere aansluiting blijven afzonderlijke bedragen
 zichtbaar met hun grondslag en blijft het verschil open.
 
-**Historische vrije kasstroom** = operationele kasstroom − bruto investeringen
-− resterende leasebetalingen − resterende betaalde leningrente.
+**Vrije kasstroom volgens [Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow)**
+= operationele kasstroom − gerapporteerde bruto kasinvesteringen. Dit is de
+hoofdmaat voor winstkwaliteit.
+
+**Kas na leases en rente** = vrije kasstroom − resterende leasebetalingen
+− resterende betaalde leningrente. Deze aanvullende vergelijking maakt zichtbaar
+wat de indeling van betalingen onder financiering betekent voor de beschikbare kas.
 
 Trek alleen betalingen af die nog niet elders zijn verwerkt. Tel leaserente
 eenmaal en onderscheid betaalde rente van rentelasten. Bij een onbekend bedrag
@@ -110,7 +115,7 @@ Geef aan welk verschil al vóór investeringen bestaat en laat een onverklaard
 deel herkenbaar. Een lage vrije kasstroom kan het gevolg zijn van groei.
 De reeks op zichzelf bewijst geen slechte winstkwaliteit of duurzame uitkeerbaarheid.
 
-Tel groepswinst en vrije kasstroom op over **dezelfde vergelijkbare boekjaren**
+Tel per vergelijking groepswinst en kasstroom op over **dezelfde vergelijkbare boekjaren**
 binnen de gekozen periode, in dezelfde valuta en op dezelfde grondslag.
 Vermeld de meegetelde jaren en verklaar de hiaten. Bij minder dan twee passende
 jaren volstaan de jaarbedragen. Een ontbrekende toelichting op aandelenbeloning
