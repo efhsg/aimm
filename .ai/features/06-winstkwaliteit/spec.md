@@ -1,6 +1,6 @@
 # Stap 06 — Winstkwaliteit
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -12,9 +12,13 @@ geldt ook hier. Per boekjaar volg ik de groepswinst via de operationele kasstroo
 naar de historische vrije kasstroom. Ik zie het verschil vóór investeringen, de afzonderlijke
 betalingen die er nog afgaan en de aandelenbeloning als toelichting.
 
-Ik kan de totalen van groepswinst en vrije kasstroom over dezelfde jaren vergelijken.
-Ik zie welke jaren meetellen, waarom een bedrag ontbreekt en welke ontwikkeling
-wel te beoordelen is. Via **Bekijk bedragen** vind ik de bronposten, publicatie,
+Binnen de gekozen periode bepaalt het recentste boekjaar waarin groepswinst en
+vrije kasstroom onderling vergelijkbaar zijn de valuta en grondslag voor beide
+totalen. Alle jaren met zo’n vergelijkbaar paar op diezelfde grondslag en in
+diezelfde valuta tellen mee. Bij minder dan twee passende jaren zie ik alleen
+jaarbedragen. Ook van uitgesloten jaren zie ik de beschikbare bedragen.
+Ik zie welke jaren meetellen, waarom een jaar afvalt of een bedrag ontbreekt
+en welke ontwikkeling wel te beoordelen is. Via **Bekijk bedragen** vind ik de bronposten, publicatie,
 periode en valuta terug. De tabel verklaart verschillen voor zover de cijfers
 dat toelaten. Een daling door hogere investeringen krijgt geen automatisch oordeel.
 
@@ -59,14 +63,27 @@ de opgeslagen uitkomst. Ontbrekende kasgegevens laten de bestaande grafieken int
 
 ## Acceptatietest eigenaar
 
-1. Open **Verdienkracht** voor Ahold Delhaize. Controleer de twee boekjaren
-   hierboven via **Bekijk bedragen**. De winst stijgt met 500 en de vrije kasstroom
-   met 268. Van de 765 extra operationele kasstroom gaan 265 naar extra investeringen,
-   201 naar hogere leasebetalingen en 31 naar meer betaalde leningrente.
-2. Wissel tussen vijf en tien jaar. Beide totalen gebruiken dezelfde vergelijkbare
-   jaren. De bijdrage van 2024 en 2025 samen is 4.028 winst en 4.172 vrije kasstroom.
-3. Reken twee varianten na. Zit de 261 rente al in een operationele kasstroom van
-   6.728, dan blijft de uitkomst 2.220. De aandelenbeloning van 70 verandert die niet.
-   Is de resterende rente onbekend, dan blijft de winst van 2.264 zichtbaar en
-   de vrije kasstroom open met reden. Dan valt 2025 uit beide totalen.
-   Bij minder dan twee vergelijkbare jaren zie ik alleen jaarbedragen.
+### Schermproef met de beschikbare publicaties
+
+Open **Verdienkracht** voor Ahold Delhaize. Volg in **Van winst naar kas** de
+stap van groepswinst naar vrije kasstroom en controleer via **Bekijk bedragen**
+de bedragen en hun publicatie. Wissel tussen vijf en tien jaar. Controleer per
+periode welke jaren meetellen, waarom andere afvallen en of beide totalen
+aansluiten op dezelfde jaarbedragen.
+
+### Rekenbewijs met het jaarverslag 2025
+
+Controleer de vastgelegde analyse-uitkomsten van AIMM voor 2024 en 2025 uit de publicatie
+hierboven. Neem alleen die twee jaren mee. Gebruik voor elke variant uitsluitend
+de aangegeven wijziging ten opzichte van de oorspronkelijke cijfers van 2025.
+
+1. De jaarbedragen komen overeen met de tabel. De winst stijgt met 500 en de
+   vrije kasstroom met 268. Van de 765 extra operationele kasstroom gaan 265
+   naar extra investeringen, 201 naar hogere leasebetalingen en 31 naar meer
+   betaalde leningrente. De totalen zijn 4.028 winst en 4.172 vrije kasstroom.
+2. Zit de 261 rente al in een operationele kasstroom van 6.728, dan blijft de
+   vrije kasstroom 2.220. De aandelenbeloning van 70 verandert die niet.
+3. Is de resterende leningrente onbekend, dan blijven de winst van 2.264 en
+   de tussenstand na investeringen en leases van 2.481 zichtbaar. De vrije
+   kasstroom blijft open met die reden. AIMM sluit 2025 uit van beide totalen.
+   Met alleen 2024 over toont AIMM geen totalen.
