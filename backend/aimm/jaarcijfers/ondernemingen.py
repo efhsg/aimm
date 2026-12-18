@@ -96,41 +96,57 @@ def _gerapporteerd(posten, feiten, staten):
     return waarde, {"status": "gerapporteerd", "posten": {t: str(waarde) for t in tags}}
 
 
-def _indeling(presentatie, sommen):
-    delen = sommen.get(_VOOR, {})
-    if delen != {_BRUTO: 1, _LASTEN: -1, _OVERIG: 1}:
-        return False
+def _uitsplitsing(staat):
+    if staat.get(_VOOR) != {_BRUTO: 1, _LASTEN: -1, _OVERIG: 1}:
+        return None
 
+    # Volg alleen de drie takken van de resultatenrekening. Een kring of
+    # dubbel getelde post laat geen eenduidige toerekening toe.
+    groepen = {}
+    bezocht = set(_ROUTE)
+    for totaal in (_BRUTO, _LASTEN, _OVERIG):
+        groep = groepen[totaal] = set()
+        resterend = list(staat.get(totaal, ()))
+        while resterend:
+            tag = resterend.pop()
+            if tag in bezocht:
+                return None
+            bezocht.add(tag)
+            groep.add(tag)
+            resterend.extend(staat.get(tag, ()))
+    return groepen
+
+
+def _indeling(presentatie, groepen):
     # Volg de volgorde over tussenkoppen heen. Elke geldpost tussen
     # brutowinst en winst vóór belasting moet in de uitsplitsing passen.
     bezocht = set()
 
-    def volg(tag):
-        if tag in bezocht:
-            raise ValueError
-        bezocht.add(tag)
-        yield tag
-        kinderen = presentatie.get(tag, {})
-        if len(set(kinderen.values())) != len(kinderen):
-            raise ValueError
-        for kind in sorted(kinderen, key=kinderen.get):
-            yield from volg(kind)
+    def volg(wortel):
+        resterend = [wortel]
+        while resterend:
+            tag = resterend.pop()
+            if tag in bezocht:
+                raise ValueError
+            bezocht.add(tag)
+            yield tag
+            kinderen = presentatie.get(tag, {})
+            if len(set(kinderen.values())) != len(kinderen):
+                raise ValueError
+            resterend.extend(sorted(kinderen, key=kinderen.get, reverse=True))
 
     wortels = presentatie.keys() - {t for groep in presentatie.values() for t in groep}
     try:
         regels, = [lijst for t in wortels if _VOOR in (lijst := list(volg(t)))]
-    except (ValueError, RecursionError):
+    except ValueError:
         return False
     if [t for t in regels if t in _ROUTE] != [_BRUTO, _LASTEN, _OVERIG, _VOOR]:
         return False
-    if not sommen.get(_BRUTO, {}).keys() <= set(regels[:regels.index(_BRUTO)]):
+    if not groepen[_BRUTO] <= set(regels[:regels.index(_BRUTO)]):
         return False
     for begin, totaal in ((_BRUTO, _LASTEN), (_LASTEN, _OVERIG)):
-        groep = sommen.get(totaal, {})
-        if totaal == _LASTEN and any("interest" in t.lower() for t in groep):
-            return False
         tussen = regels[regels.index(begin) + 1:regels.index(totaal)]
-        if {t for t in tussen if not t.endswith("Abstract")} != groep.keys():
+        if {t for t in tussen if not t.endswith("Abstract")} != groepen[totaal]:
             return False
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
@@ -159,23 +175,27 @@ def _afgeleid(posten, feiten, staten):
     if not presentatie:
         return None, {**onbekend, "reden": "Een bruikbare XBRL-presentatie bij de rekenstaat ontbreekt."}
     if (not re.search(r"(consolidated|statements?of).*(income|operations|earnings|profit)", rol, re.I)
-            or re.search(r"segment|unconsolidated|parentonly|detail", rol, re.I)
-            or not _indeling(presentatie, staat)):
-        return None, {**onbekend, "reden": "Presentatie en rekenstaat bevestigen de operationele indeling niet eenduidig."}
+            or re.search(r"segment|unconsolidated|parentonly|detail", rol, re.I)):
+        return None, {**onbekend, "reden": "Geen herkenbare geconsolideerde resultatenrekening."}
+    groepen = _uitsplitsing(staat)
+    if groepen is None:
+        return None, {**onbekend, "reden": "De rekenstaat verdeelt de posten niet eenduidig over de resultatenrekening."}
+    for tag in sorted(groepen[_LASTEN] | groepen[_BRUTO]):
+        if re.search(r"interest|nonoperating", tag, re.I):
+            return None, {**onbekend, "reden": f"De operationele indeling is onzeker door de post {tag}."}
     waarden = {t: v for t, (v, _) in feiten.items() if v is not None}
     marges = {t: m for t, (_, m) in feiten.items() if m is not None}
     # Bij afleiding moet elk onderdeel beschikbaar zijn. Een onvolledige
     # som kan een gerapporteerd feit ongemoeid laten, maar bewijst geen afleiding.
-    totalen = (_BRUTO, _LASTEN, _OVERIG)
-    vereist = set(_ROUTE).union(*(staat.get(t, {}) for t in totalen))
-    for t in sorted(vereist):
+    vereist = sorted(set(_ROUTE).union(*groepen.values()))
+    for t in vereist:
         if t not in waarden or (t in posten and posten[t] != {waarden[t]}):
             return None, {**onbekend, "reden": f"Ontbrekend of tegenstrijdig XBRL-bedrag voor {t}."}
-    for t in totalen:
+    for t in vereist:
         if t in staat and not sluit_aan(staat, t, feiten, waarden, marges):
-            return None, {**onbekend, "reden": f"De uitsplitsing van {t} sluit niet aan."}
-    if not sluit_aan(staat, _VOOR, feiten, waarden, marges):
-        return None, {**onbekend, "reden": "De twee berekeningen sluiten niet aan binnen de bronprecisie."}
+            return None, {**onbekend, "reden": f"De uitsplitsing van {t} sluit niet aan binnen de bronprecisie."}
+    if not _indeling(presentatie, groepen):
+        return None, {**onbekend, "reden": "De presentatie bevestigt de volledige uitsplitsing van de rekenstaat niet."}
     return waarden[_BRUTO] - waarden[_LASTEN], {
         "status": "afgeleid", "rol": rol, "posten": {t: str(waarden[t]) for t in _ROUTE},
         "controle": str(waarden[_VOOR] - waarden[_OVERIG] * staat[_VOOR][_OVERIG]),
