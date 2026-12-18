@@ -166,3 +166,33 @@ ook na afzonderlijke bevestiging van winst en balansen met ROCE 12%.
 
 De volledige oorspronkelijke linkbases, de tienjaarsreeksen in de browser en
 heropening vanuit de database zijn in deze proef niet gecontroleerd.
+
+### Afbakening van de groepsrekening en de uitsplitsing
+
+Ik reproduceerde drie fouten. Omzet en nettowinst in een IFRS-toelichting
+gaven een bedrijfsresultaat van 12 ten onrechte de status gerapporteerd.
+Een rentepost in een segmenttoelichting en een herhaalde kostenpost na
+winst vóór belasting blokkeerden elk afzonderlijk een sluitende afleiding van 40.
+
+In `ondernemingen.py` begrenst `_groepsstaat` nu zowel de directe opgave
+als de strategiekeuze. Voor de resultatenrekening zoekt de functie bewijs
+in de rolnaam, de IFRS-presentatiekop of de rekenrelaties van nettowinst
+via winst vóór belasting naar de operationele posten. `_bedrijfsresultaat`
+bepaalt per groepsstaat eenmaal waar rente is opgenomen. `_vermengd` gebruikt
+die uitkomst voor de uitleg. `_indeling` stopt bij winst vóór belasting.
+Versie 26 van de publicatiekeuze maakt eerder opgeslagen reeksen opnieuw
+te normaliseren.
+
+Ik voerde de acht proeven in `tests/test_verdienkracht.py` rechtstreeks uit
+met Python 3.15. Ze slaagden alle acht. Met alleen `NotesOnBusinessCombinations`
+bleef het resultaat open. Dezelfde posten in de groepspresentatie bevestigden
+12 als gerapporteerd. De afleiding bleef 40 met `InterestAndOtherIncome` in
+de segmenttoelichting en met de herhaalde kostenpost na winst vóór belasting.
+Bij herhaling binnen de uitsplitsing bleef het resultaat open.
+
+Met de eerder lokaal bewaarde bronbedragen en nagebootste relaties controleerde
+ik opnieuw de afgeleide bedragen en marges van GPC voor 2016, 2017 en 2025.
+Ze kwamen overeen met de tabel hierboven. Bij Shell 2025 herkende de selectie
+een numerieke ESEF-rol via de presentatiekop en afzonderlijk via de rekenstaat.
+De rekenstaat gaf beide redenen voor de open uitkomst. Deze proef betrof
+normalisatie en gebruikte geen volledige originele linkbases of browser.

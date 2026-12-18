@@ -2,7 +2,9 @@
 
 import json
 import re
+from collections import Counter
 from functools import cache
+from typing import NamedTuple
 
 from .identificatie import sec_bron
 from .sec_xbrl import indiening
@@ -71,11 +73,23 @@ _OVERIG = "us-gaap:NonoperatingIncomeExpense"
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 
 
-def _groepsstaat(rol, tags):
-    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|notes?to|separate", rol, re.I):
+def _groepsstaat(rol, presentatie, berekening):
+    # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
+    if re.search(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate", rol, re.I):
         return False
-    naam = r"(consolidated|statements?of).*(income|operations|earnings|profit)|incomestatement"
-    return bool(re.search(naam, rol, re.I)) or {"ifrs-full:ProfitLoss", "ifrs-full:Revenue"} <= tags
+    naam = rol.rstrip("/").rsplit("/", 1)[-1]
+    staat = r"(?:statements?of(?:consolidated)?|consolidated)(?:comprehensive)?(?:income|operations|earnings|profit)"
+    if re.search(staat + r"|incomestatement", naam, re.I):
+        return True
+    # ESEF-rollen kunnen alleen een nummer hebben. Zoek dan de kop van
+    # de resultatenrekening of de aansluiting via winst vóór belasting.
+    if any(re.fullmatch(r"ifrs-full:StatementOf(ProfitOrLoss|ComprehensiveIncome).*Abstract", kop)
+           for kop in presentatie):
+        return True
+    voor = "ifrs-full:ProfitLossBeforeTax"
+    return (voor in berekening.get("ifrs-full:ProfitLoss", {})
+            and any(t in berekening.get(voor, {}) for t in
+                    ("ifrs-full:OperatingExpense", "ifrs-full:ProfitLossFromOperatingActivities")))
 
 
 def _relatieposten(pre, cal):
@@ -153,23 +167,19 @@ def _indeling(presentatie, groepen):
     # Volg de volgorde over tussenkoppen heen. Elke geldpost tussen
     # brutowinst en winst vóór belasting moet in de uitsplitsing passen.
     def volg(wortel):
-        resterend = [wortel]
+        resterend = [(wortel, True)]
         bezocht = set()
         while resterend:
-            tag = resterend.pop()
-            # Na winst vóór belasting kunnen dezelfde subtotalen met een
-            # ander label terugkomen. Hun uitsplitsing is al gepasseerd.
-            if tag in bezocht and _VOOR in bezocht:
-                yield tag
-                continue
-            if tag in bezocht and tag in presentatie:
+            tag, eenduidig = resterend.pop()
+            if not eenduidig or (tag in bezocht and tag in presentatie):
                 raise ValueError
             bezocht.add(tag)
             yield tag
-            kinderen = presentatie.get(tag, ())
-            if len({positie for _, positie, _ in kinderen}) != len(kinderen):
-                raise ValueError
-            resterend.extend(t for t, _, _ in sorted(kinderen, key=lambda r: r[1], reverse=True))
+            if tag == _VOOR:
+                return  # Latere presentatieregels vallen buiten de uitsplitsing.
+            kinderen = sorted(presentatie.get(tag, ()), key=lambda r: r[1], reverse=True)
+            posities = Counter(positie for _, positie, _ in kinderen)
+            resterend.extend((t, posities[positie] == 1) for t, positie, _ in kinderen)
 
     wortels = presentatie.keys() - {t for groep in presentatie.values() for t, _, _ in groep}
     try:
@@ -178,7 +188,8 @@ def _indeling(presentatie, groepen):
         return False
     if [t for t in regels if t in _ROUTE] != [_BRUTO, _LASTEN, _OVERIG, _VOOR]:
         return False
-    if any(regels.count(t) != 1 for groep in groepen.values() for t in groep):
+    aantallen = Counter(regels)
+    if any(aantallen[t] != 1 for groep in groepen.values() for t in groep):
         return False
     if not groepen[_BRUTO] <= set(regels[:regels.index(_BRUTO)]):
         return False
@@ -189,25 +200,28 @@ def _indeling(presentatie, groepen):
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
 
-def _renteposten(feiten, regels, staat):
-    if ("ifrs-full:InterestExpense" in staat.get("ifrs-full:OperatingExpense", {})
-            and {"ifrs-full:OperatingExpense", "ifrs-full:InterestExpense"} <= feiten.keys()):
-        yield "De operationele lasten bevatten rente."
-    if any(re.search(r"interestandotherincome$", t, re.I) for t in regels & feiten.keys()):
-        yield "Rente en overige baten zijn samengevoegd."
+class _Groepsstaat(NamedTuple):
+    presentatie: dict
+    berekening: dict
+    rente_in_lasten: bool
+    rente_in_baten: bool
 
 
 def _vermengd(posten, feiten, staten):
-    redenen = {reden for pre, cal in staten.values()
-               for reden in _renteposten(feiten, _relatieposten(pre, cal), cal)}
-    return None, {"status": "onbekend", "reden": " ".join(sorted(redenen)) + " Het operationele deel is onzeker."}
+    redenen = []
+    if any(s.rente_in_lasten for s in staten.values()):
+        redenen.append("De operationele lasten bevatten rente.")
+    if any(s.rente_in_baten for s in staten.values()):
+        redenen.append("Rente en overige baten zijn samengevoegd.")
+    return None, {"status": "onbekend", "reden": " ".join(redenen) + " Het operationele deel is onzeker."}
 
 
 def _gescheiden(posten, feiten, staten):
     onbekend = {"status": "onbekend"}
     if len(staten) != 1:
         return None, {**onbekend, "reden": "Geen eenduidige rekenstaat voor winst vóór belasting."}
-    rol, (presentatie, staat) = next(iter(staten.items()))
+    rol, groep = next(iter(staten.items()))
+    presentatie, staat = groep.presentatie, groep.berekening
     if not presentatie:
         return None, {**onbekend, "reden": "Een bruikbare XBRL-presentatie bij de rekenstaat ontbreekt."}
     uitsplitsing = _uitsplitsing(staat)
@@ -234,16 +248,21 @@ def _bedrijfsresultaat(posten, feiten, staten):
     direct, gescheiden, vermengd = {}, {}, {}
     segment = False
     for rol, (pre, cal) in staten.items():
+        if not _groepsstaat(rol, pre, cal):
+            if re.search("segment", rol, re.I) and not _relatieposten(pre, cal).isdisjoint(tags):
+                segment = True
+            continue
         regels = _relatieposten(pre, cal)
         if not regels.isdisjoint(tags):
-            if _groepsstaat(rol, regels):
-                direct[rol] = pre, cal
-            elif re.search("segment", rol, re.I):
-                segment = True
-        if _BRUTO in cal.get(_VOOR, {}) and _groepsstaat(rol, regels):
-            gescheiden[rol] = pre, cal
-        if any(_renteposten(feiten, regels, cal)):
-            vermengd[rol] = pre, cal
+            direct[rol] = pre, cal
+        lasten = ("ifrs-full:InterestExpense" in cal.get("ifrs-full:OperatingExpense", {})
+                  and {"ifrs-full:OperatingExpense", "ifrs-full:InterestExpense"} <= feiten.keys())
+        baten = any(re.search(r"interestandotherincome$", t, re.I) for t in regels & feiten.keys())
+        groep = _Groepsstaat(pre, cal, lasten, baten)
+        if lasten or baten:
+            vermengd[rol] = groep
+        elif _BRUTO in cal.get(_VOOR, {}):
+            gescheiden[rol] = groep
 
     if direct:
         if not set(tags) <= feiten.keys():

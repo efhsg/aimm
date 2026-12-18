@@ -341,6 +341,19 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
 
 
+def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+
+    tags = ["ifrs-full:Revenue", "ifrs-full:ProfitLossFromOperatingActivities", "ifrs-full:ProfitLoss"]
+    feiten = {t: (v, 0) for t, v in zip(tags, (150, 12, 9))}
+    presentatie = {"Abstract": [(t, i, None) for i, t in enumerate(tags)]}
+    staten = {"NotesOnBusinessCombinations": (presentatie, {})}
+    assert _bedrijfsresultaat({}, feiten, staten)[0] is None
+    staten["ConsolidatedStatementOfProfitOrLoss"] = presentatie, {}
+    bedrag, keuze = _bedrijfsresultaat({}, feiten, staten)
+    assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+
+
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
     from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat, _ROUTE
 
@@ -354,9 +367,17 @@ def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
     def resultaat(a, c, winst):
         bedragen = [100, a, 20, 51, c, 5, 10, 60, -10, winst]
         feiten = {t: (Decimal(v), Decimal("0.5")) for t, v in zip(regels, bedragen)}
-        return _bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": (presentatie, staat)})[0]
+        feiten["ext:InterestAndOtherIncome"] = (2, 0)
+        return _bedrijfsresultaat({}, feiten, {
+            "ConsolidatedStatementsOfIncome": (presentatie, staat),
+            "SegmentInformation": ({"Abstract": [("ext:InterestAndOtherIncome", 1, None)]}, {}),
+        })[0]
 
     # Afzonderlijk passen alle sommen, maar de details vereisen minstens 61 bij maximaal 60,5 lasten.
     assert resultaat(32, 6, 30) is None
     assert resultaat(31, 5, 30) == 40
     assert resultaat(31, 5, 32) is None
+    presentatie["Abstract"].append(("a", 15, "ander label"))
+    assert resultaat(31, 5, 30) == 40
+    presentatie["Abstract"][-1] = ("a", 1.5, "ander label")
+    assert resultaat(31, 5, 30) is None
