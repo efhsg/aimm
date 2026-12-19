@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-**Voorwaarde.** [09c](../.archive/09c-koppeltabellen/spec.md) staat op `main`. De uitvoer van
+**Voorwaarde.** [09c](../09c-koppeltabellen/spec.md) staat op `main`. De uitvoer van
 `sh scripts/architectuur.sh` op de startcommit is de nulmeting van deze stap: 93 meldingen, A3 17 en A4 76.
 
 ## Resultaat
@@ -31,14 +31,14 @@ CLAUDE.md, *Bewaakte opbouw van de normalisatie*:
   dan blokkeert die gemengde post de afleiding. Zonder voldoende bewijs blijft het bedrag open.
 - **Omzet van reguliere ondernemingen.** Een rechtstreeks gerapporteerd standaardbegrip voor
   bedrijfsomzet uit de koppeltabel geldt als netto-omzet exclusief afgedragen accijnzen volgens
-  [Doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md), tenzij de
+  [Doel en gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md), tenzij de
   geconsolideerde staat daarover twijfel oproept. Twijfel ontstaat bij een accijnspost, aanwijzingen
   voor omzet inclusief belasting of een onverklaard verschil met kostprijs en brutowinst.
   Een algemene belastinglast alleen wekt geen twijfel. Dat verandert als de rekenrelaties tonen
   dat een belastingpost is opgenomen in de omzet volgens het standaardbegrip of daarvan wordt
   afgetrokken, ook als die post alleen aan de algemene belastinglast is verankerd. Bij twijfel telt alleen een
   gerapporteerd nettobedrag dat de rekenrelaties bevestigen. Anders blijft de omzet open met de reden.
-- **Een afleiding** volgt de [generieke beslisregel](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
+- **Een afleiding** volgt de [generieke beslisregel](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
   van AIMM. Ook na het vervallen van een uitsluitingsregel levert een afgewezen afbakening geen
   bedrag op. Strategieën per presentatiewijze delen één interface volgens CLAUDE.md.
 - **De koppeltabellen** volgen de begrippen uit het rekenkader en *Doel en gegevens* per model.
@@ -62,7 +62,7 @@ Hoffman, *Fundamental Accounting Concepts*, en vermeld vindplaats en bevinding i
 Ontbrekende proefgegevens leveren geen bewijs. Blijkt een vereiste uitkomst alleen op naam haalbaar,
 stop dan vóór de bouw en leg het conflict met bronbewijs aan Erwin voor.
 
-**Bouwverslag.** De bouwer legt in `.ai/features/09d-naamregels/implementation/report.md` het bewijs
+**Bouwverslag.** De bouwer legt in `.ai/features/.archive/09d-naamregels/implementation/report.md` het bewijs
 vast, en alleen Markdown in de featuremap:
 
 - Breid `scripts/vergelijk.py` uit met GPC en laat het voor dezelfde leveringen van startcommit en
@@ -80,12 +80,12 @@ vast, en alleen Markdown in de featuremap:
 
 | Onderneming | Boekjaar | Uitkomst | Bron |
 |---|---|---|---|
-| Shell | 2025 | Bedrijfsresultaat, marge en ROCE **open** met uitleg. Omzet **266.886**, omloop **91,95**. | [bedrijfsresultaat-xbrl](../.archive/bedrijfsresultaat-xbrl/spec.md#acceptatietest-eigenaar) |
+| Shell | 2025 | Bedrijfsresultaat, marge en ROCE **open** met uitleg. Omzet **266.886**, omloop **91,95**. | [bedrijfsresultaat-xbrl](../bedrijfsresultaat-xbrl/spec.md#acceptatietest-eigenaar) |
 | GPC | 2025 | Bedrijfsresultaat **960,651** afgeleid, marge **3,95%**, ROCE **8,83%**, omloop **223,29**. | idem |
-| Ahold Delhaize | 2025 | Bedrijfsresultaat **3.542**, langs twee routes. | [bronproef](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#ahold-delhaize-2025--eur--het-subtotaal-langs-twee-kanten-controleren) |
-| Apple | 2025 | Bedrijfsresultaat **133.050**, rechtstreeks gerapporteerd. | [bronproef](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#verenigde-staten--boekjaar-2025--usd) |
-| ING | 2025 | Kostenratio **54,63%** (12.583 / 23.035). | [03c](../.archive/03c-afgeleide-bankcijfers/spec.md) |
-| NN Group | 2025 | Opbrengsten **11.517**, verzekeringsresultaat **1.369**. | [verzekeraars](../../../docs/theorie/verzekeraars/rekenkader.md#europese-bronproef) |
+| Ahold Delhaize | 2025 | Bedrijfsresultaat **3.542**, langs twee routes. | [bronproef](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#ahold-delhaize-2025--eur--het-subtotaal-langs-twee-kanten-controleren) |
+| Apple | 2025 | Bedrijfsresultaat **133.050**, rechtstreeks gerapporteerd. | [bronproef](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#verenigde-staten--boekjaar-2025--usd) |
+| ING | 2025 | Kostenratio **54,63%** (12.583 / 23.035). | [03c](../03c-afgeleide-bankcijfers/spec.md) |
+| NN Group | 2025 | Opbrengsten **11.517**, verzekeringsresultaat **1.369**. | [verzekeraars](../../../../docs/theorie/verzekeraars/rekenkader.md#europese-bronproef) |
 
 De proefset is die van 09b, plus GPC. Sampo en Tryg hebben in AIMM geen jaarcijfers en bewijzen
 hier niets. Voor Progressive en Travelers toont AIMM geen schaderatio; het verschillenoverzicht dekt ze.
@@ -95,7 +95,7 @@ blijven ongewijzigd; de blokkerende aanroep komt na deze stap.
 
 ## Bewezen oplossing
 
-- **De beslisregel van AIMM zelf.** [Bedrijfsresultaat uit XBRL](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
+- **De beslisregel van AIMM zelf.** [Bedrijfsresultaat uit XBRL](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
   legt vast wanneer een bedrag direct, als eigen subtotaal, afgeleid of open is. Deze stap past hem
   toe zonder naamregels.
 - **Verankering.** De ESEF-verordening ([2019/815, bijlage IV](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02019R0815-20260407))

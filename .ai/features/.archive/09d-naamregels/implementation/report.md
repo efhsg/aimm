@@ -86,7 +86,7 @@ reporting style an economic entity uses"), met codes als `OILY`/`OILN` voor wel/
 bedrijfsresultaat. Dat ondersteunt de opbouw van 09d: een koppeltabel met standaardbegrippen in
 volgorde, en strategieën per presentatiewijze. De PDF noemt zelf geen auteur of datum; het jaar
 volgt alleen uit het pad (2014). De bron bevat geen regel voor het afleiden van een ontbrekend
-bedrijfsresultaat; de [generieke beslisregel](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
+bedrijfsresultaat; de [generieke beslisregel](../../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#generieke-beslisregel-voor-normalisatie)
 blijft daarvoor leidend.
 
 ## Bronproeven
@@ -358,3 +358,52 @@ Toestand na het openen: Shell en GPC hebben reeks 65 en uitkomst 65. Bij Shell i
 Er kwam geen bronvraag bij. Het aantal leveringen bleef 20 en de laatste opvraag bleef die van 19-12-2026
 20:17 UTC. De pagina's tonen de oorspronkelijke ophaaltijd (Shell 19:36, GPC 20:17). De databasetabellen
 van vóór de proef zijn buiten Git bewaard om de toestand van versie 64 te kunnen herstellen.
+
+<!-- promptmanager-loop-run-trace run=652 -->
+## Runspoor AIMM #57
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #57 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #57
+- Keten: `Implementation`
+- Branch: `delivery/run-652-09d-naamregels` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `c923158143e8`, spec `4a90daa88c19`
+
+### Release
+
+- Releasecommit: `0dc433e3e248`
+- Mergecommit: `6e227b470727`
+- Gedeployde commit: `6e227b470727`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c923158143e8`, spec `4a90daa88c19`
+- Eerdere controlerondes: 2
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel FAIL, score 7, gecontroleerde versie inhoud `9fa4c989848c`, spec `4a90daa88c19`, bevindingen: 4
+  - hoog: De bouwer verplaatste de tekstregel die een aankoopregel als bruto kasinvestering aanwijst ('gross capex (…)', 'purchase of …', 'total cash capex') onveranderd van kasposten naar de lezer. A4 meldde deze regel bij de nulmeting met 6 meldingen; die meldingen zijn nu weg, maar de betekenis van de pos…
+  - middel: Het verwijsmechanisme in koppeltabellen.py bestaat, maar de nieuwe groepen voor afleidingen en controles noemen standaardbegrippen opnieuw letterlijk in plaats van te verwijzen naar hun koppeling. Voorbeelden zijn ifrs-full:IncomeStatementAbstract (resultaatkop en staatkoppen.resultaat), us-gaap:No…
+  - laag: Extensies uit verschillende indieningen gelden nu als dezelfde post bij gelijk gewicht en gelijk bedrag binnen dezelfde rekenrelatie. Twee verschillende extensies met toevallig hetzelfde bedrag kunnen zo een herindeling ten onrechte bewezen laten lijken. Het verslag noemt dit risico zelf; het raakt…
+  - laag: Zonder koppeling aan de rolnaam neemt \_winstketen elke rekenrol zonder presentatie met alleen de nettowinst als opbouw, zolang de inhoud uniek is. De sluitende keten via \_volledige\_staat beperkt het risico, maar elke andere rekenrol van dezelfde publicatie kan nu de winstopbouw leveren.
+  - Tegelijk met de controles (item #11072): controles green in 43 s, review in 130 s
+- Reviewronde 2: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `c3a17351effc`, spec `4a90daa88c19`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11079): controles green in 52 s, review in 75 s
+- Reviewronde 3: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `c923158143e8`, spec `4a90daa88c19`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11090): controles green in 35 s, review in 9 s
+
+### Acceptatieproeven
+
+- Versie `5cb3fcfb7bad`: AFKEUREN
+- Versie `0dc433e3e248`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-19 23:02:18: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
