@@ -1,6 +1,8 @@
 """Balans van voortgezette activiteiten na afzonderlijke presentatie onder US GAAP."""
 
 import re
+from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 
 from .xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen
@@ -72,6 +74,58 @@ def splitsing(stand, posten, bewijs):
     stand["afgestoten"] = {"activa": str(activa), "kortlopend": str(kort)}
 
 
+def _kwartaal(rij, feiten, peildatum):
+    """Gebruik alleen het eerste kwartaal van dit boekjaar als controle op de datering."""
+    start, vorig = rij["start"], rij["begin"]["datum"]
+    recht, schuld = "OperatingLeaseRightOfUseAsset", "OperatingLeaseLiabilityCurrent"
+    standen = defaultdict(lambda: defaultdict(set))
+    perioden = set()
+    for tag in ("NetIncomeLoss", "Assets", "LiabilitiesCurrent", recht, schuld):
+        for r in feiten.get(tag, {}).get("units", {}).get(rij["valuta"], ()):
+            if (r.get("form") not in ("10-Q", "10-Q/A") or r.get("fp") != "Q1" or not r.get("accn")
+                    or not r.get("end") or not r["end"] <= (r.get("filed") or "") <= peildatum):
+                continue
+            bron = r["filed"], r["accn"]
+            if tag == "NetIncomeLoss" and r.get("start") == start and r.get("val") is not None:
+                if 83 <= (date.fromisoformat(r["end"]) - date.fromisoformat(start)).days <= 97:
+                    perioden.add((bron, r["end"]))
+            elif not r.get("start"):
+                standen[bron, r["end"]][tag].add(r.get("val"))
+
+    # Geen kwartaalbedragen in de jaarreeks. Een nieuwe, losse correctie
+    # of een bedrag op de overgangsdatum mag niet als ontbrekend worden bestempeld.
+    # Een vergelijkende kwartaalwinst in het volgende boekjaar is geen
+    # nieuwe balans. Vereis een balans in hetzelfde kwartaalbericht.
+    perioden = {(bron, dag) for bron, dag in perioden
+                if all({"Assets", "LiabilitiesCurrent"} <= standen[bron, d].keys() for d in (vorig, dag))}
+    if not perioden:
+        return
+    laatste = max(bron[0] for bron, _ in perioden)
+    opties = [(bron, dag) for bron, dag in perioden if bron[0] == laatste]
+    if len(opties) != 1:
+        return
+    bron, dag = opties[0]
+    oud, nieuw = standen[bron, vorig], standen[bron, dag]
+    if (oud.get("Assets") != {Decimal(rij["begin"]["activa"])}
+            or oud.get("LiabilitiesCurrent") != {Decimal(rij["begin"]["kortlopend"])}
+            or oud.get(recht) != {0}):
+        return
+    for (publicatie, datum), posten in standen.items():
+        if datum == start and posten:
+            return
+        if publicatie[0] >= laatste and datum in (vorig, dag):
+            basis = oud if datum == vorig else nieuw
+            if any(basis.get(t) != waarden for t, waarden in posten.items()):
+                return
+    for deel, totaal in ((recht, "Assets"), (schuld, "LiabilitiesCurrent")):
+        if any(len(nieuw[t]) != 1 or None in nieuw[t] for t in (deel, totaal)):
+            return
+        if not 0 < next(iter(nieuw[deel])) <= next(iter(nieuw[totaal])):
+            return
+    return {"datum": dag, "referentie": bron[1], "publicatie": bron[0],
+            "bronposten": {"us-gaap:" + t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}}
+
+
 def _leasebreuk(rij, bewijs, samen):
     def waarde(ref, kant, tag):
         perioden, _ = bewijs(ref)
@@ -82,7 +136,7 @@ def _leasebreuk(rij, bewijs, samen):
     return any(waarde(ref, "begin", _MINIMUM) for ref in rij["bronnen"]["begin"])
 
 
-def pas_toe(rij, publicaties, bewijs):
+def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None):
     """Behoud de groepsbedragen. Toets iedere stand aan dezelfde jaaropgave als de teller."""
     bronnen = rij["bronnen"]
     bevestigd = {}
@@ -117,8 +171,13 @@ def pas_toe(rij, publicaties, bewijs):
     elif not bevestigd["begin"] & bevestigd["eind"]:
         reden = "Geen jaarrekening bevestigt beide kapitaalstanden van de voortgezette activiteiten samen."
     elif _leasebreuk(rij, bewijs, bevestigd["begin"] & bevestigd["eind"]):
-        reden = ("Bij aanvang waren er al leaseverplichtingen. Alleen de eindbalans toont gebruiksrechten "
-                 "voor operationele leases. Een vergelijkbare openingsbalans ontbreekt.")
+        rij["begin"]["leaseverschil"] = True
+        reden = ("Er waren al leaseverplichtingen. Voor de voortgezette activiteiten ontbreekt een "
+                 "vergelijkbare openingsbalans met gebruiksrechten en kortlopende leaseverplichtingen.")
+        if feiten and (kwartaal := _kwartaal(rij, feiten, peildatum)):
+            rij["begin"]["kwartaal"] = kwartaal
+            reden += (f" Het eerste kwartaalbericht ({kwartaal['referentie']}) geeft deze bedragen voor de groep "
+                      f"op {kwartaal['datum']}. Het boekjaar begon al op {rij['start']}.")
     else:
         return
     rij["balansbeperking"] = reden

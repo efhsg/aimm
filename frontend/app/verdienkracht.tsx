@@ -17,6 +17,8 @@ type Kaart = {
 });
 type Balansposten = { activa: string; kortlopend: string };
 type Stand = {
+  leaseverschil?: boolean;
+  kwartaal?: { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
   voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten }) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
@@ -634,6 +636,7 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
+    ...Object.values(r.begin?.kwartaal?.bronposten ?? {}),
     ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
       Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
@@ -655,6 +658,13 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
         {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
         {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
       </>}
+      {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
+      {stand.kwartaal && <small className={styles.herkomst}>
+        Groepsbalans aan het einde van het eerste kwartaal · {stand.kwartaal.datum} · {stand.valuta}
+        <br/>{stand.kwartaal.referentie} · {stand.kwartaal.publicatie}
+        {Object.entries(stand.kwartaal.bronposten).map(([naam, waarde]) =>
+          <span key={naam}><br/>{naam} {bedrag(waarde)}</span>)}
+      </small>}
       {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
           (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>

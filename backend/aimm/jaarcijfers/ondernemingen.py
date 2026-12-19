@@ -438,7 +438,7 @@ def _pensioen(oud, nieuw, feiten, vorige_feiten):
             and verschil[_LASTEN] == verschil[_OVERIG] == dienst - totaal)
 
 
-def _herziening(rij, opgaven, bewijs):
+def _herziening(rij, opgaven, bewijs, sec_feiten, peildatum):
     bronnen = rij.get("bronnen", {})
     samen = set(bronnen.get("omzet", ())).intersection(bronnen.get("resultaat", ()))
     if not samen or rij.get("marge_reden"):
@@ -464,7 +464,7 @@ def _herziening(rij, opgaven, bewijs):
             if voortgezet.afzonderlijk(feiten, bewijs(ref)[1]):
                 afzonderlijk.add(ref)
     if herzien:
-        voortgezet.pas_toe(rij, afzonderlijk, bewijs)
+        voortgezet.pas_toe(rij, afzonderlijk, bewijs, sec_feiten, peildatum)
         return
 
     # Alleen een al goedgekeurde volledige balans bij dezelfde omzet kan
@@ -582,7 +582,7 @@ def normaliseer(kenmerken, bestanden):
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
         if reeks["bron"] == "SEC":
-            _herziening(rij, kas[rij["jaar"]], bewijs)
+            _herziening(rij, kas[rij["jaar"]], bewijs, feiten, bestanden["SEC"].opgehaald_op.date().isoformat())
         _kosten(rij, kas[rij["jaar"]])
         if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
