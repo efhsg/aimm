@@ -51,6 +51,7 @@ installatie zonder bestaand Codex-volume ook `CODEX_EXTERN=false`.
 Controleer de backend en de TypeScript-types met `sh scripts/check.sh` in een omgeving met uv en pnpm.
 De architectuurcontrole `sh scripts/architectuur.sh [map]` toetst de regels uit CLAUDE.md; de norm staat in
 `scripts/architectuur/regels.toml` en voorbeelden staan in `scripts/architectuur/voorbeelden/`.
+De controle draait in het backend-image; de host heeft daarvoor alleen Docker nodig.
 
 De PromptManager-runner voert geen programma’s uit vanuit `/tmp`. Maak tijdelijke builds en virtuele omgevingen
 in de worktree of onder `$HOME`.
