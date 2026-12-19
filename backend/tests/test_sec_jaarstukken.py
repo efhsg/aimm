@@ -85,3 +85,28 @@ def test_voortgezet_vergt_twee_bevestigde_standen_en_eenzelfde_leasegrondslag():
               (None, "2023-12-31", "USD"): {voortgezet._RECHT: (35, 0)}}
     toets(rij, lambda ref: (feiten if ref == "jaar" else {}, {}))
     assert "lease" in rij["balansbeperking"]
+
+
+def test_kwartaalbalans_is_alleen_bewijs_voor_de_eigen_datum():
+    from aimm.jaarcijfers.voortgezet import _kwartaal
+
+    vorig, start, eind = "2021-06-30", "2021-07-01", "2021-09-30"
+    rij = dict(start=start, valuta="USD", begin=dict(datum=vorig, activa="150", kortlopend="80"))
+    bron = dict(form="10-Q", fp="Q1", accn="eerste", filed="2021-11-04")
+    winst = dict(bron, start=start, end=eind, val=7)
+    later = dict(winst, accn="herhaling", filed="2022-11-02")
+    feiten = {"NetIncomeLoss": {"units": {"USD": [winst, later]}}}
+    for t, oud, nieuw in (("Assets", 150, 200), ("LiabilitiesCurrent", 80, 90),
+                          ("OperatingLeaseRightOfUseAsset", 0, 40), ("OperatingLeaseLiabilityCurrent", None, 10)):
+        regels = [dict(bron, end=eind, val=nieuw)]
+        if oud is not None:
+            regels.append(dict(bron, end=vorig, val=oud))
+        feiten[t] = {"units": {"USD": regels}}
+    controle = _kwartaal(rij, feiten, "2022-12-31")
+    assert controle["referentie"] == "eerste" and controle["datum"] == eind
+    assert _kwartaal(rij, feiten, "2021-10-31") is None
+    regels = feiten["OperatingLeaseLiabilityCurrent"]["units"]["USD"]
+    regels.append(dict(bron, end=start, val=12))
+    assert _kwartaal(rij, feiten, "2022-12-31") is None
+    regels[-1] = dict(bron, end=eind, val=12, accn="correctie", form="10-Q/A", filed="2021-12-01")
+    assert _kwartaal(rij, feiten, "2022-12-31") is None
