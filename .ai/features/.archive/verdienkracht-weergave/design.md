@@ -3,7 +3,7 @@
 ## Scherm
 
 Het visuele ontwerp staat op het canvas [Verdienkracht: voorstel weergave](https://claude.ai/artifact/Jup34XaE1qGT7oTJxJm2Xm),
-artboard **lijnen**. Gebruik de bestaande [huisstijl](../../../frontend/app/globals.css).
+artboard **lijnen**. Gebruik de bestaande [huisstijl](../../../../frontend/app/globals.css).
 Het voorbeeld gebruikt Apple, tien boekjaren, in miljoenen USD.
 
 ```text
@@ -62,12 +62,12 @@ Wat blijft over na investeringen? 2026            Kasstroom min groepswinst
 
 ## Van bron naar scherm
 
-Er komen geen nieuwe brongegevens bij. De [vijf stappen](../../../CLAUDE.md#architectuur) blijven gescheiden.
+Er komen geen nieuwe brongegevens bij. De [vijf stappen](../../../../CLAUDE.md#architectuur) blijven gescheiden.
 
 | Getal op het scherm | Bron in de analyse |
 |---|---|
-| Marge, rendement, omloop, omzet per jaar | bestaande uitkomst van [Verdienkracht](../.archive/02-verdienkracht/spec.md) en [Rendement op kapitaal](../.archive/04-rendement-op-kapitaal/spec.md) |
-| Kasstroom, investeringen, vrije kasstroom, aandelenbeloning, totalen na investeringen en na leases en rente | bestaande uitkomst van [Winstkwaliteit](../.archive/06-winstkwaliteit/spec.md) |
+| Marge, rendement, omloop, omzet per jaar | bestaande uitkomst van [Verdienkracht](../02-verdienkracht/spec.md) en [Rendement op kapitaal](../04-rendement-op-kapitaal/spec.md) |
+| Kasstroom, investeringen, vrije kasstroom, aandelenbeloning, totalen na investeringen en na leases en rente | bestaande uitkomst van [Winstkwaliteit](../06-winstkwaliteit/spec.md) |
 | Verschil met vorig jaar, gemiddelde marge, operationele kasstroom en groepswinst als totalen en verhouding, verandering vrije kasstroom | nieuw, per periode |
 | Index per maat en bijdrage van marge en omloop | nieuw, per periode |
 
@@ -90,5 +90,5 @@ Het canvas toont ook wat deze stap nog niet levert. Het staat daar met het label
 - **Prijskaart en vereiste marge.** Een stippellijn bij de marge en koers en waarden als punten op één schaal.
 
 De eerste twee vragen een definitie van operationeel kapitaal in het
-[rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal)
+[rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal)
 en balansposten voor kas, effecten en kortlopende rentedragende schuld.

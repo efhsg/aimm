@@ -43,21 +43,21 @@ zonder accessienummer. De kop noemt de afsluitmaand van het boekjaar.
 - **Vergelijkingspunt bij het kerncijfer.** Morningstar en Stock Analysis zetten bij een
   kerncijfer het vorige jaar of een meerjarig gemiddelde.
 - **Ontleding van het rendement.** De DuPont-analyse splitst het rendement in marge en omloop.
-  Voor dit [product](../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht)
+  Voor dit [product](../../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht)
   gebruiken we [Angs logaritmische ontleding (LMDI)](https://doi.org/10.1016/j.enpol.2003.10.010).
   De logveranderingen tellen exact op. Zo verdelen we de rendementsverandering zonder
   restpost of keuze welke factor eerst verandert. Dit verklaart de cijfers, geen oorzaken.
 - **Waterval.** Dit is de gangbare vorm voor een brug van beginbedrag naar eindbedrag.
-  De hoofdmaat blijft de [vrije kasstroom volgens Morningstar](../.archive/06-winstkwaliteit/spec.md#bewezen-oplossing).
+  De hoofdmaat blijft de [vrije kasstroom volgens Morningstar](../06-winstkwaliteit/spec.md#bewezen-oplossing).
 
 ## Afbakening
 
-Volg de [bestaande architectuur](../../../CLAUDE.md#architectuur). Analyse berekent per gekozen
+Volg de [bestaande architectuur](../../../../CLAUDE.md#architectuur). Analyse berekent per gekozen
 periode de nieuwe vergelijkingswaarden: verschil met het vorige jaar, gemiddelde marge, index,
 bijdrage van marge en omloop, kas gedeeld door winst en de verandering van de vrije kasstroom.
 Rapportage toont de opgeslagen uitkomst en rondt alleen af voor weergave.
 
-- Tel operationele kasstroom en groepswinst op volgens de [bestaande jaarselectie](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
+- Tel operationele kasstroom en groepswinst op volgens de [bestaande jaarselectie](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
   Ontbreken alleen investeringen, dan telt het jaar voor deze vergelijking nog mee.
   Toon alleen de kasverschillen van de meegetelde jaren op één schaal.
 - Vergelijk de vrije kasstroom van het nieuwste en het vorige boekjaar alleen bij dezelfde
@@ -83,7 +83,7 @@ Geen nieuwe brongegevens of definities. Niet in deze stap:
   overige activa.** Die vragen eerst een definitie in het rekenkader en nieuwe balansposten.
   Het [ontwerp](design.md#volgende-stap) toont waar ze komen.
 - **Vereiste marge, koers en waarde per aandeel.** Die horen bij stap 07, 13 en 14 van de
-  [roadmap](../../../docs/roadmap.md). Tot dan toont alleen de kerncijferstrook dat de prijs ontbreekt.
+  [roadmap](../../../../docs/roadmap.md). Tot dan toont alleen de kerncijferstrook dat de prijs ontbreekt.
 
 Banken en verzekeraars houden hun huidige weergave.
 
@@ -131,7 +131,7 @@ LMDI verdeelt het naar verhouding van de logveranderingen.
 
 De waterval eindigt in 2026 bij 145.097 − 9.041 = 136.056. Aandelenbeloning van
 13.789 staat apart. Alleen in 2025 staat het verschil met de groepswinst onder nul (−528).
-Zoals in [stap 06](../.archive/06-winstkwaliteit/spec.md#acceptatietest-eigenaar) blijft
+Zoals in [stap 06](../06-winstkwaliteit/spec.md#acceptatietest-eigenaar) blijft
 de aanvullende vergelijking open wegens onbekende aflossing op financiële leases.
 De vrije kasstroom en de operationele vergelijking blijven voor alle tien jaren zichtbaar.
 
