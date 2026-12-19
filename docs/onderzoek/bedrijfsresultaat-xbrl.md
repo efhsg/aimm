@@ -7,7 +7,7 @@ geen regels per onderneming.
 **Advies.** Behoud de rechtstreeks gerapporteerde maat. Aanvaard een extra
 uitkomst alleen als de publicatie het operationele subtotaal economisch
 afbakent én de bedragen controleerbaar aansluiten. Bij Shell blijft dit
-subtotaal open. De [ontbrekende kapitaalomloop](../../.ai/bugfix/balans-zonder-bedrijfsresultaat/report.md)
+subtotaal open. De [ontbrekende kapitaalomloop](../../.ai/bugfix/.archive/balans-zonder-bedrijfsresultaat/report.md)
 is los daarvan herstelbaar.
 
 De [definitie van AIMM](../theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
@@ -146,7 +146,7 @@ weggelaten posten kunnen elkaar exact opheffen.
 ## Wat is de kleinste duurzame stap?
 
 Herstel eerst de balansselectie. Laat daarna in de [normalisatie van reguliere
-ondernemingen](../../backend/aimm/jaarcijfers/ondernemingen.py) onderscheid maken
+ondernemingen](../../backend/aimm/jaarcijfers/ondernemingen/) onderscheid maken
 tussen afwezig en tegenstrijdig bewijs. Bijvoorbeeld voor Shell kan de melding
 luiden “Geen afzonderlijk bedrijfsresultaat. Rente en overige baten zijn
 samengevoegd.” Toon die laatste zin alleen als de bron dat aantoont.
