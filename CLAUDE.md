@@ -26,6 +26,9 @@ en één publieke API. Na het ophalen uit publieke bronnen kunnen normalisatie, 
 analyse en rapportage elk zelfstandig draaien op wat de vorige stap heeft opgeslagen.
 De applicatie coördineert de stappen. Modules communiceren via interfaces, starten elkaar
 niet, wachten niet op elkaar en lezen elkaars tabellen niet.
+In de code: ophalen `backend/aimm/koppelingen`, normalisatie `backend/aimm/jaarcijfers`,
+opslag `backend/aimm/opslag.py`, analyse `backend/aimm/verdienkracht`, rapportage `frontend/app`
+en de applicatie `backend/aimm/app.py`.
 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
 De rekenkern kent geen database, webframework of netwerk. Rapportage toont de opgeslagen
