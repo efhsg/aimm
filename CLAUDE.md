@@ -42,6 +42,14 @@ gerapporteerde standaardbegrippen. Gebruik eigen begrippen of afleidingen alleen
 standaardbedrag ontbreekt en de publicatie de betekenis en samenhang eenduidig onderbouwt.
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
+**Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit ESEF- en SEC-bestanden.
+Koppeltabellen per verslaggevingsgrondslag wijzen standaardbegrippen toe aan AIMM-begrippen.
+Ze bevatten geen code en geen extensiebegrippen. Strategieën per presentatiewijze bepalen
+achter één interface wat uit een staat volgt. Een extensiebegrip telt alleen via de verankering
+of de rekenrelaties van de publicatie, nooit op naam. De architectuurcontrole bewaakt deze opbouw
+en de modulegrenzen. Los een structuurschending op zonder uitkomsten te wijzigen. Vraagt een
+schending een nieuwe tabelregel of strategie, dan beslist de bouwer met bronbewijs.
+
 **Onafhankelijke financiële modellen.** Normalisatie kiest het model eenmaal en geeft
 de keuze mee met de jaarcijfers. Bij twijfel blijft de keuze open. Analyse volgt de opgeslagen
 keuze. Binnen beide modules blijven modelregels gescheiden achter de publieke API.
