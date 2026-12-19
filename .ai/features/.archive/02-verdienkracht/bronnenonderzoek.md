@@ -20,7 +20,7 @@ Bewaar daarom de oorspronkelijke precisie en herkomst.
 1. Gebruik de acht noteringen en de boekjaren uit de tabellen. De selectie omvat drie Nederlandse
    en vijf Amerikaanse ondernemingen, met onder meer accijnzen, herzieningen, verliezen en afwijkende boekjaren.
    Het is een gerichte steekproef. Heineken en ASML tellen alleen voor 2024 en 2025 mee.
-2. Haal de jaarcijfers op met de [EODHD-koppeling](../../../../backend/aimm/koppelingen/eodhd.py).
+2. Haal de jaarcijfers op met de [EODHD-koppeling](../../../../backend/aimm/ophalen/eodhd.py).
    Gebruik bij een rechtstreekse aanvraag op `https://eodhd.com/api/fundamentals/{notering}`
    het formaat `json` en filter `Financials::Income_Statement::yearly`.
    Lees uit dezelfde jaarregel `date`, `currency_symbol`, `totalRevenue` en `operatingIncome`.
@@ -255,12 +255,12 @@ De 898 uit de review is `ebit`, geen `operatingIncome`.
    De SEC-code CIK klopte voor MO.US, FERG.US en TAP.US. PHIA.AS en ABI.BR gaven hiervoor `NA`.
    Hun Europese ondernemingscodes (LEI) kwamen overeen met de ISIN-registratie bij GLEIF.
    De SEC-controle van deze twee Europese bedrijven gebruikte apart opgezochte codes voor het onderzoek.
-2. SEC. Lees in [companyfacts](../../../../backend/aimm/koppelingen/sec.py) per valuta de feiten uit dezelfde
+2. SEC. Lees in [companyfacts](../../../../backend/aimm/ophalen/sec.py) per valuta de feiten uit dezelfde
    indiening met dezelfde begin- en einddatum. De proef met Ferguson bevestigt dit rechtstreeks.
    De andere Amerikaanse controles gebruikten de gelinkte afzonderlijke begrippen.
    Gebruik voor US GAAP de twee onderzochte omzetbegrippen uit de eerste steekproef en
    `OperatingIncomeLoss`. Tegenstrijdige kandidaten geven geen eenduidige keuze.
-3. Europa. Zoek via de [ESEF-koppeling](../../../../backend/aimm/koppelingen/esef.py) op LEI.
+3. Europa. Zoek via de [ESEF-koppeling](../../../../backend/aimm/ophalen/esef.py) op LEI.
    Controleer bij de geconsolideerde feiten onderneming, periode, eenheid en afwezigheid van segmentuitsplitsingen.
    De velden `ifrs-full:Revenue` of `ifrs-full:RevenueFromContractsWithCustomers` en
    `ifrs-full:ProfitLossFromOperatingActivities` leverden bruikbare voorbeelden.

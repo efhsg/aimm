@@ -1,6 +1,6 @@
 """Tegenproeven voor de gedeelde investeringspost van de praktijkproef."""
-from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
-from aimm.jaarcijfers.xbrl import Publicatie
+from aimm.normalisatie.ondernemingen.kasstroom import kasopgave
+from aimm.normalisatie.xbrl import Publicatie
 
 
 def test_segmenten_bevestigen_de_betaling_voor_hetzelfde_jaar():
@@ -77,7 +77,7 @@ def test_onbeschikbare_werker_behoudt_tabelbewijs_per_feitenbron(monkeypatch):
     from zipfile import ZipFile
 
     from aimm.brondata import Bronbestand
-    from aimm.jaarcijfers.ondernemingen import kasposten
+    from aimm.normalisatie.ondernemingen import kasposten
 
     class Uitval:
         def submit(self, *args):

@@ -35,7 +35,7 @@ Gebruik de [bestaande architectuur](../../../../CLAUDE.md#architectuur).
 Normalisatie herkent een bank aan de bestaande EODHD-classificatie en neemt
 de CIK uit dezelfde levering over. Ook een al opgeslagen bank krijgt bij
 openen de mogelijkheid om met de bestaande ophaalknop SEC-cijfers te laden.
-Gebruik daarvoor de [SEC-koppeling](../../../../backend/aimm/koppelingen/sec.py).
+Gebruik daarvoor de [SEC-koppeling](../../../../backend/aimm/ophalen/sec.py).
 Bewaar de bronleveringen bij de notering. Heropenen en herberekenen werken
 lokaal. Zonder bruikbare nieuwe SEC-levering is de verversing mislukt,
 bijvoorbeeld als de CIK in EODHD wegvalt. Meld de reden en blijf voor die

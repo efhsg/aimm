@@ -36,7 +36,7 @@ De gedeelde balansnormalisatie las alleen het expliciete groepstotaal.
 Daardoor ontbraken bij beide banken de begin- en eindstand, terwijl het
 resultaat vóór belasting wel beschikbaar was.
 
-In `backend/aimm/jaarcijfers/xbrl.py` blijft het groepstotaal leidend.
+In `backend/aimm/normalisatie/xbrl.py` blijft het groepstotaal leidend.
 Alleen als die post ontbreekt, gebruikt de normalisatie voor US GAAP en IFRS
 het gerapporteerde aandeelhoudersvermogen dat exact gelijk is aan activa
 min verplichtingen uit dezelfde publicatie, balansdatum en valuta.

@@ -14,13 +14,13 @@ voor hun eigen boekjaar. De overlappende bedragen komen overeen.
 
 ## Oorzaak
 
-In [de publicatiekeuze](../../../../backend/aimm/jaarcijfers/xbrl.py#L242) stopt
+In [de publicatiekeuze](../../../../backend/aimm/normalisatie/xbrl.py#L242) stopt
 `kies` zodra het resultaat ontbreekt. Ook de controle van de voorafgaande
 slotstand vereist een gelijk, aanwezig resultaat. Zo wint voor 2024 het verslag
 2025 met vergelijkende omzet en alleen de eindbalans van 2024. Het verslag
 2024 zelf bevat ook de balans van 31 december 2023.
 
-De [analyse](../../../../backend/aimm/verdienkracht/rendement.py#L45) gebruikt voor
+De [analyse](../../../../backend/aimm/analyse/rendement.py#L45) gebruikt voor
 de omloop uitsluitend de omzet en het gemiddelde kapitaal. Het verlies ontstaat
 al bij normalisatie. Opnieuw rekenen met dezelfde onvolledige jaarreeks helpt niet.
 

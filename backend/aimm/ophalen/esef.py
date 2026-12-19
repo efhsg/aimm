@@ -5,7 +5,7 @@ import re
 from urllib.parse import quote, urlencode
 
 from ..brondata import Bronbestand
-from aimm.koppelingen.web import Antwoord, haal
+from aimm.ophalen.web import Antwoord, haal
 
 _GLEIF = "https://api.gleif.org/api/v1/lei-records"
 _FIRDS = "https://registers.esma.europa.eu/solr/esma_registers_firds/select"

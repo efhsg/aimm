@@ -13,10 +13,10 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .koppelingen import haal_aanvulling, haal_jaarcijfers, zoek_noteringen
+from .ophalen import haal_aanvulling, haal_jaarcijfers, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
-from . import jaarcijfers, verdienkracht
+from . import analyse, normalisatie
 from .toegang import beveilig
 
 
@@ -159,7 +159,7 @@ def verwijderen(id: int) -> None:
 
 
 # Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.
-ANALYSES = {"verdienkracht": verdienkracht}
+ANALYSES = {"verdienkracht": analyse}
 
 
 def werk_bij(db, sleutel):
@@ -172,17 +172,17 @@ def werk_bij(db, sleutel):
     opslag = Jaarcijfers(db)
     for levering in opslag.leveringen(sleutel):
         opslag.vergrendel(sleutel)
-        if jaarcijfers.verouderd(opslag.reeks(levering)):
-            opslag.bewaar_reeks(levering, jaarcijfers.normaliseer(opslag.levering(levering)))
+        if normalisatie.verouderd(opslag.reeks(levering)):
+            opslag.bewaar_reeks(levering, normalisatie.normaliseer(opslag.levering(levering)))
         db.commit()
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     opslag.vergrendel(sleutel)
     reeksen = opslag.reeksen(sleutel)
-    actueel = jaarcijfers.gegevensbasis(reeksen)
+    actueel = normalisatie.gegevensbasis(reeksen)
     if actueel:
-        for naam, analyse in ANALYSES.items():
-            if analyse.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
-                opslag.bewaar_uitkomst(actueel, naam, analyse.analyseer(reeksen[actueel]))
+        for naam, module in ANALYSES.items():
+            if module.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
+                opslag.bewaar_uitkomst(actueel, naam, module.analyseer(reeksen[actueel]))
     if actueel != opslag.actuele_levering(sleutel):
         opslag.kies(sleutel, actueel)
     db.commit()
@@ -192,8 +192,8 @@ def werk_bij(db, sleutel):
 def overgang(db):
     opslag = Jaarcijfers(db)
     for (id, isin), codes in opslag.oude_leveringen().items():
-        kenmerken = {code: jaarcijfers.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
-        sleutel, gekoppeld = jaarcijfers.koppelingen(isin, kenmerken)
+        kenmerken = {code: normalisatie.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
+        sleutel, gekoppeld = normalisatie.koppelingen(isin, kenmerken)
         opslag.vergrendel(sleutel)
         for code in gekoppeld:
             opslag.koppel(id, sleutel, opslag.neem_over(sleutel, id, code, isin))
@@ -277,15 +277,15 @@ def rond_af(db, id, code, fout=None):
 def verzamel(id, code, isin, ververs):
     try:
         bestanden = haal_jaarcijfers(code)
-        kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
-        for bron, identificatie in jaarcijfers.identificatiebronnen(kenmerken, isin).items():
+        kenmerken = normalisatie.identiteit(bestanden, isin, code)
+        for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
-            kenmerken = jaarcijfers.identiteit(bestanden, isin, code)
-        sleutel = jaarcijfers.onderneming(isin, [kenmerken])
+            kenmerken = normalisatie.identiteit(bestanden, isin, code)
+        sleutel = normalisatie.onderneming(isin, [kenmerken])
         with verbinding() as db:
             controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
+            normalisatie.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
             if not ververs and opslag.actuele_levering(sleutel):
                 levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
@@ -293,18 +293,18 @@ def verzamel(id, code, isin, ververs):
                 rond_af(db, id, code)
                 return
 
-        for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
+        for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
         # Sla elk rapport op zodra het binnenkomt. Houd tijdens het ophalen geen
         # databasetransactie open en bewaar alleen de verwijzingen voor de levering.
         bijlagen = []
-        for bron, identificatie in jaarcijfers.bijlagen(kenmerken, bestanden).items():
+        for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
             bijlagen.extend(starmap(Jaarcijfers.bewaar_bestand, haal_aanvulling(bron, identificatie)))
 
         with verbinding() as db:
             controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
-            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
+            normalisatie.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
             opslag.vergrendel(sleutel)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
             levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen)
@@ -314,7 +314,7 @@ def verzamel(id, code, isin, ververs):
             reeksen, actueel = werk_bij(db, sleutel)
             fout = None
             if ververs and actueel != levering:
-                fout = ((jaarcijfers.reden(reeksen[levering]) or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
+                fout = ((normalisatie.reden(reeksen[levering]) or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
                         + " De eerdere cijfers blijven staan.")
             controleer_notering(db, id, code)
             rond_af(db, id, code, fout)

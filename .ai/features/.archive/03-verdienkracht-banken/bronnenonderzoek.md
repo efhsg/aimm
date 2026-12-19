@@ -20,7 +20,7 @@ Dit is een gerichte proef, geen schatting van de dekking voor alle banken.
 
 ## Vergelijking
 
-Gebruik de [EODHD-fundamentals](../../../../backend/aimm/koppelingen/eodhd.py) van de
+Gebruik de [EODHD-fundamentals](../../../../backend/aimm/ophalen/eodhd.py) van de
 vermelde noteringen. Alle drie hebben `General.GicGroup = Banks`. Neem uit
 `Financials.Income_Statement.yearly` per 31 december de velden `totalRevenue` (I),
 `totalOperatingExpenses` (K) en `incomeBeforeTax` (R). Er is geen afzonderlijk
@@ -65,7 +65,7 @@ Afzonderlijk afgeronde bedragen sluiten soms op één miljoen na aan.
 
 ## Welke bron kan AIMM automatisch gebruiken?
 
-**SEC met US GAAP.** De [bestaande koppeling](../../../../backend/aimm/koppelingen/sec.py)
+**SEC met US GAAP.** De [bestaande koppeling](../../../../backend/aimm/ophalen/sec.py)
 levert voor [Bank of America](https://data.sec.gov/api/xbrl/companyfacts/CIK0000070858.json)
 alle vijf ratio’s op. De CIK staat in de EODHD-levering. Gebruik per boekjaar
 de meest recente 10-K die het jaar rapporteert, ook als vergelijkend jaar.
@@ -89,7 +89,7 @@ Ook met rechtstreeks opgezochte CIK leveren de generieke IFRS-velden van
 geen bruikbare gemeenschappelijke vertaling. Zo geeft `Revenue` in 2025
 25.678 respectievelijk 31.434 miljoen, afwijkend van de jaarverslagen.
 
-De [ESEF-koppeling](../../../../backend/aimm/koppelingen/esef.py) vond voor ING
+De [ESEF-koppeling](../../../../backend/aimm/ophalen/esef.py) vond voor ING
 (LEI `549300NYKK9MWM7GGW15`) in 2025 de juiste inkomsten. Maar `OperatingExpense`
 van 13.887 miljoen bevat ook 1.304 miljoen kredietlast onder een ING-specifieke
 naam. Voor Deutsche Bank (LEI `7LTWFZYICNSX8D621K86`, bevestigd via GLEIF)

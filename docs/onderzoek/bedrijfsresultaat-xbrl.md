@@ -146,12 +146,12 @@ weggelaten posten kunnen elkaar exact opheffen.
 ## Wat is de kleinste duurzame stap?
 
 Herstel eerst de balansselectie. Laat daarna in de [normalisatie van reguliere
-ondernemingen](../../backend/aimm/jaarcijfers/ondernemingen/) onderscheid maken
+ondernemingen](../../backend/aimm/normalisatie/ondernemingen/) onderscheid maken
 tussen afwezig en tegenstrijdig bewijs. Bijvoorbeeld voor Shell kan de melding
 luiden “Geen afzonderlijk bedrijfsresultaat. Rente en overige baten zijn
 samengevoegd.” Toon die laatste zin alleen als de bron dat aantoont.
 
-De [ESEF-lezer](../../backend/aimm/jaarcijfers/xbrl.py) kan al rekenrelaties en
+De [ESEF-lezer](../../backend/aimm/normalisatie/xbrl.py) kan al rekenrelaties en
 ankers lezen. Voor de voorgestelde afleiding moeten onder meer de juiste
 presentatie, rol en volledigheid nog aantoonbaar zijn. De bestaande functie
 `sluit_aan` accepteert ook onvolledige uitsplitsingen bij een bekend totaal.

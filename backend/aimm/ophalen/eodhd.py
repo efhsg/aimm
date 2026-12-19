@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 from urllib.parse import quote, urlencode
 
-from aimm.koppelingen.web import Antwoord, haal
+from aimm.ophalen.web import Antwoord, haal
 
 _URL = "https://eodhd.com/api"
 

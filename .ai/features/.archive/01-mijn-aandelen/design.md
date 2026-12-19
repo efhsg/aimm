@@ -98,7 +98,7 @@ of, als de rij is verwijderd, naar **Aandeel toevoegen**.
 
 De applicatie verbindt de eerste drie stappen uit [CLAUDE.md](../../../../CLAUDE.md#architectuur).
 
-1. De bestaande [EODHD-koppeling](../../../../backend/aimm/koppelingen/eodhd.py)
+1. De bestaande [EODHD-koppeling](../../../../backend/aimm/ophalen/eodhd.py)
    levert het zoekantwoord. Alleen zoeken heeft de leverancier nodig.
 2. Normalisatie verwerkt dat antwoord zelfstandig. Ze groepeert op ISIN,
    onderscheidt noteringen op volledige broncode en levert de volgorde en

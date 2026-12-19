@@ -1,8 +1,8 @@
 """Tegenproeven voor ontbrekende, gewijzigde en anders ingedeelde SEC-feiten."""
-from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
-from aimm.jaarcijfers.ondernemingen.herzieningen import _verplaatste_last
-from aimm.jaarcijfers.xbrl import Publicatie
-from aimm.verdienkracht.kasstroom import winstkwaliteit
+from aimm.normalisatie.ondernemingen.kasstroom import kasopgave
+from aimm.normalisatie.ondernemingen.herzieningen import _verplaatste_last
+from aimm.normalisatie.xbrl import Publicatie
+from aimm.analyse.kasstroom import winstkwaliteit
 
 _JAAR = ("2023-01-01", "2023-12-31", "USD")
 _OUD = Publicatie(None, "2024-02-01", "oud", "2024-02-01")

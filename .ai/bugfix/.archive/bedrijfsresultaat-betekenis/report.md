@@ -10,13 +10,13 @@ ontbreken bedrijfsresultaat en marge ondanks een sluitende resultatenrekening.
 
 ## Oorzaak
 
-- [Normalisatie](../../../../backend/aimm/jaarcijfers/ondernemingen.py#L225) kiest
+- [Normalisatie](../../../../backend/aimm/normalisatie/ondernemingen/#L225) kiest
   op aanwezigheid van een standaardtag. De regels voor verschillende
   verslagstructuren zitten samen in `_afgeleid`. Bij GPC 2016 staat
   `OperatingIncomeLoss` alleen in de segmenttoelichting. De [SEC-indiening](https://www.sec.gov/Archives/edgar/data/40987/000004098719000015/0000040987-19-000015-index.htm)
-  bevat een losse instantie (`EX-101.INS`) die [ophalen](../../../../backend/aimm/koppelingen/sec.py#L48)
+  bevat een losse instantie (`EX-101.INS`) die [ophalen](../../../../backend/aimm/ophalen/sec.py#L48)
   mist door de eis `_htm.xml`.
-- De [XBRL-lezer](../../../../backend/aimm/jaarcijfers/sec_xbrl.py#L93) verwerpt
+- De [XBRL-lezer](../../../../backend/aimm/normalisatie/sec_xbrl.py#L93) verwerpt
   de hele presentatie als dezelfde ouder en post op twee posities staan.
   In beide indieningen volgt nettowinst na winst vóór belasting op posities
   8 en 14 met verschillende labels.

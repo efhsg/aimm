@@ -1,7 +1,7 @@
 """Tegenproeven voor operationele subtotalen en de kortlopende balanspost."""
 
-from aimm.jaarcijfers.ondernemingen import bedrijfsresultaat as m
-from aimm.jaarcijfers.ondernemingen.balans import _kortlopend
+from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m
+from aimm.normalisatie.ondernemingen.balans import _kortlopend
 
 
 def test_groepslasten_en_niet_operationele_baten_blijven_gescheiden():

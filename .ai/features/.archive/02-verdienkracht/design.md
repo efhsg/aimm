@@ -47,7 +47,7 @@ Ook zonder eerdere cijfers kan Erwin opnieuw ophalen.
 De applicatie organiseert de [vijf stappen](../../../../CLAUDE.md#architectuur).
 
 1. **Halen** gebruikt de geregistreerde notering en bewaart de ongewijzigde
-   [EODHD-levering](../../../../backend/aimm/koppelingen/eodhd.py) met broncode en ophaaltijd.
+   [EODHD-levering](../../../../backend/aimm/ophalen/eodhd.py) met broncode en ophaaltijd.
 2. **Normaliseren** bepaalt de toepasbaarheid via `General.GicGroup` (`Banks`, `Insurance`
    of ontbrekend). Lees uit `Financials.Income_Statement.yearly` per jaarregel
    `date`, `currency_symbol`, `totalRevenue` en `operatingIncome`. Het jaar van `date` is het

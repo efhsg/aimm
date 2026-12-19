@@ -1,6 +1,6 @@
-from aimm.jaarcijfers.banken import _esef_jaar
-from aimm.jaarcijfers.publicaties import laatste
-from aimm.jaarcijfers.xbrl import Publicatie
+from aimm.normalisatie.banken import _esef_jaar
+from aimm.normalisatie.publicaties import laatste
+from aimm.normalisatie.xbrl import Publicatie
 
 
 def test_registratie_voor_afsluiting_volgend_boekjaar_bewijst_volgorde():

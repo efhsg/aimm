@@ -15,15 +15,15 @@ herstelde de omloop zonder bedrijfsresultaat. Die verbetering moet blijven.
 
 ## Oorzaak
 
-- [Overnemen van een opening](../../../../backend/aimm/jaarcijfers/xbrl.py#L379)
+- [Overnemen van een opening](../../../../backend/aimm/normalisatie/xbrl.py#L379)
   controleert wijzigingen vanaf de publicatie die de jaarbedragen bevestigt.
   De overgenomen slotstand kan ouder zijn. Een tussenliggende correctie
   valt dan buiten beeld.
-- [Rangschikking](../../../../backend/aimm/jaarcijfers/xbrl.py#L425) gebruikt de
+- [Rangschikking](../../../../backend/aimm/normalisatie/xbrl.py#L425) gebruikt de
   referentie bij gelijke indieningsdatums. Bij SEC kan die sortering de
   gekozen winst bepalen. Bij twee gedateerde ESEF-versies met hetzelfde
   tijdstip kan zelfs bij gelijke bedragen de hele reeks uitvallen.
-- [Losse correcties](../../../../backend/aimm/jaarcijfers/xbrl.py#L245) kunnen
+- [Losse correcties](../../../../backend/aimm/normalisatie/xbrl.py#L245) kunnen
   op grond van het verslagjaar van de indiening als uitsluitend de opening
   van het volgende jaar gelden. Dan blijft een mogelijk herzien slot in gebruik.
 

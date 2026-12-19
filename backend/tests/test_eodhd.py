@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
-from aimm.koppelingen import eodhd
-from aimm.koppelingen.web import Antwoord
+from aimm.ophalen import eodhd
+from aimm.ophalen.web import Antwoord
 
 
 def test_jaarcijfers_behouden_brongegevens_zonder_sleutel(monkeypatch):

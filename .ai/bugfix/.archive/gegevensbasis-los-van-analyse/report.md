@@ -22,7 +22,7 @@ vastgesteld in de architectuurreview op `main` (`ddaa8da`).
 
 - [`voorkeur` en `verwerk`](../../../../backend/aimm/app.py#L161) rangschikken leveringen
   op `berekend`, `jaren`, `reden` en `opgehaald_op` uit de analyse-uitkomst.
-  [`model_gewijzigd`](../../../../backend/aimm/jaarcijfers/identificatie.py#L42) vergelijkt
+  [`model_gewijzigd`](../../../../backend/aimm/normalisatie/identificatie.py#L42) vergelijkt
   met het model in die uitkomst. [`heeft_uitkomst`](../../../../backend/aimm/opslag.py#L230)
   bepaalt in [`verzamel`](../../../../backend/aimm/app.py#L298) of er al een gegevensbasis is.
 - De keuze vergelijkt "nieuw tegenover actueel" op het moment van vastleggen.
@@ -34,7 +34,7 @@ vastgesteld in de architectuurreview op `main` (`ddaa8da`).
 - [`verzamel`](../../../../backend/aimm/app.py#L286) legt alle stappen vast binnen één
   databaseverbinding.
 - [Heropenen](../../../../backend/aimm/app.py#L243) normaliseert zonder ISIN en code,
-  waardoor de [identiteitscontrole](../../../../backend/aimm/jaarcijfers/identificatie.py#L66)
+  waardoor de [identiteitscontrole](../../../../backend/aimm/normalisatie/identificatie.py#L66)
   vervalt. Daarna overschrijft de applicatie `opgehaald_op` in de reeks.
 - [Spec 03a](../../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#L37)
   schrijft de keuze op berekenbaarheid voor. Dat is strijdig met de Architectuur.

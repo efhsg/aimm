@@ -1,6 +1,6 @@
 from itertools import permutations
 
-from aimm.jaarcijfers import PUBLICATIEKEUZE, gegevensbasis
+from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis
 
 
 def reeks(uur, model="onderneming", jaren=True, reden=None, bevestigd=True, versie=PUBLICATIEKEUZE):

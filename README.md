@@ -23,14 +23,14 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 ## Wat er staat
 
 - `frontend`: het scherm, met de huisstijl in `app/globals.css`
-- `backend/aimm/koppelingen`: ophalen bij EODHD, ESEF, SEC en de AI-modellen. Alleen ophalen; het antwoord blijft
+- `backend/aimm/ophalen`: ophalen bij EODHD, ESEF, SEC en de AI-modellen. Alleen ophalen; het antwoord blijft
   ongewijzigd.
-- [Jaarcijfers](backend/aimm/jaarcijfers/__init__.py) normaliseert één levering. [Jaarreeks](backend/aimm/jaarcijfers/jaarreeks.py)
-  kiest de publicaties per post. De [ondernemingsregels](backend/aimm/jaarcijfers/ondernemingen/) toetsen onder meer
+- [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
+  kiest de publicaties per post. De [ondernemingsregels](backend/aimm/normalisatie/ondernemingen/) toetsen onder meer
   de balans, bedrijfsresultaten, herzieningen en kasopgaven.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
   [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`.
-- [Verdienkracht](backend/aimm/verdienkracht/__init__.py) leest de opgeslagen reeks. Per jaar bevat
+- [Analyse](backend/aimm/analyse/__init__.py) berekent Verdienkracht uit de opgeslagen reeks. Per jaar bevat
   `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
   `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde
   herindeling met het voorgaande jaar. De analyse koppelt dit bewijs aan de maatstaven van het gekozen model.
@@ -42,7 +42,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 
 ## Ontwikkelen
 
-De eerste stap is [Mijn aandelen](.ai/features/01-mijn-aandelen/spec.md).
+De eerste stap is [Mijn aandelen](.ai/features/.archive/01-mijn-aandelen/spec.md).
 Daarna volgt [Verdienkracht](.ai/features/.archive/02-verdienkracht/spec.md).
 Zie [CLAUDE.md](CLAUDE.md) voor de werkwijze.
 

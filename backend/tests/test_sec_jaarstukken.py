@@ -1,6 +1,6 @@
-from aimm.jaarcijfers import sec_xbrl
-from aimm.jaarcijfers.ondernemingen.bedrijfsresultaat import _ROUTE
-from aimm.jaarcijfers.ondernemingen.herzieningen import _pensioen
+from aimm.normalisatie import sec_xbrl
+from aimm.normalisatie.ondernemingen.bedrijfsresultaat import _ROUTE
+from aimm.normalisatie.ondernemingen.herzieningen import _pensioen
 
 
 def test_alleen_herindeling_van_een_eerder_bevestigd_boekjaar(monkeypatch):
@@ -56,8 +56,8 @@ def test_pensioen_verklaart_alleen_een_eenduidige_verschuiving():
 
 
 def test_voortgezet_vergt_twee_bevestigde_standen_en_eenzelfde_leasegrondslag():
-    from aimm.jaarcijfers.ondernemingen import voortgezet
-    from aimm.verdienkracht.ondernemingen import _kapitaal
+    from aimm.normalisatie.ondernemingen import voortgezet
+    from aimm.analyse.ondernemingen import _kapitaal
 
     def stand(dag, activa, kort):
         af = {"activa": str(activa), "kortlopend": str(kort)}
@@ -90,7 +90,7 @@ def test_voortgezet_vergt_twee_bevestigde_standen_en_eenzelfde_leasegrondslag():
 
 
 def test_kwartaalbalans_is_alleen_bewijs_voor_de_eigen_datum():
-    from aimm.jaarcijfers.ondernemingen.voortgezet import _kwartaal
+    from aimm.normalisatie.ondernemingen.voortgezet import _kwartaal
 
     vorig, start, eind = "2021-06-30", "2021-07-01", "2021-09-30"
     rij = dict(start=start, valuta="USD", begin=dict(datum=vorig, activa="150", kortlopend="80"))
@@ -115,8 +115,8 @@ def test_kwartaalbalans_is_alleen_bewijs_voor_de_eigen_datum():
 
 
 def test_segmentactiva_zonder_kortlopende_verplichtingen_zijn_geen_kapitaal():
-    from aimm.jaarcijfers.ondernemingen import voortgezet as v
-    from aimm.verdienkracht.ondernemingen import _kapitaal
+    from aimm.normalisatie.ondernemingen import voortgezet as v
+    from aimm.analyse.ondernemingen import _kapitaal
 
     def bereken(kort=None, correctie=None):
         controle = {}
@@ -150,7 +150,7 @@ def test_segmentactiva_zonder_kortlopende_verplichtingen_zijn_geen_kapitaal():
 
 
 def test_leaseovergang_ook_bij_afzonderlijk_bevestigde_opening():
-    from aimm.jaarcijfers.ondernemingen import voortgezet
+    from aimm.normalisatie.ondernemingen import voortgezet
 
     rij = dict(valuta="USD", bronnen={"begin": ["oud"], "eind": ["nieuw"]},
                begin={"datum": "2022-12-31"}, eind={"datum": "2023-12-31"})

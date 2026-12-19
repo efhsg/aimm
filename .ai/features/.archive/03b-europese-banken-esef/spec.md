@@ -18,7 +18,7 @@ er waarom de ratio ontbreekt.
 interfaces, applicatie, opslag, analyse en rapportage blijven intact.
 Zo toetsen we de [vervangbaarheid van de modules](../../../../CLAUDE.md#architectuur).
 
-**Ophalen** gebruikt de [ESEF-koppeling](../../../../backend/aimm/koppelingen/esef.py)
+**Ophalen** gebruikt de [ESEF-koppeling](../../../../backend/aimm/ophalen/esef.py)
 voor de onderneming achter de notering. Een Europese bank heeft geen
 Amerikaanse SEC-identificatie nodig.
 
