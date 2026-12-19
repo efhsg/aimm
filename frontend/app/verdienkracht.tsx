@@ -24,6 +24,7 @@ type Stand = {
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
+  afgeleid?: Record<string, string>;
 };
 type Standen = { begin?: string; eind?: string; gemiddeld?: string };
 type Jaar = Partial<Record<Post, string | null>> & {
@@ -55,7 +56,9 @@ type Jaar = Partial<Record<Post, string | null>> & {
   referentie?: string;
   onderbouwing?: { resultaat?: {
     status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
-    methode?: "omzet_min_lasten_exclusief_rente";
+    methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
+    berekening?: [string, number][];
+    tegenproef?: [string, number][];
     referentie?: string; publicatie?: string;
   } };
   bronposten?: Record<string, string[]>;
@@ -540,11 +543,21 @@ function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
     const tags = rij.bronposten?.[veld] ?? [];
     const bedragen = tags.map(tag => keuze.posten?.[tag]);
     const bedrag = bedragNotatie(bedragen);
+    const formule = (termen: [string, number][] = []) => termen.map(([tag, teken], i) => {
+      const waarde = keuze.posten?.[tag];
+      const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
+      return (teken < 0 ? " − " : i ? " + " : "") + getal;
+    }).join("");
     return <small className={styles.herkomst}>
       {keuze.status}
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
-        {keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
+        {keuze.methode === "uitsplitsing" ? <>
+          <br/>Bedrijfsresultaat uit de operationele posten
+          <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
+          <br/>Controle vanuit de gerapporteerde winst
+          <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
+        </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
           <br/>Omzet − totale lasten + rentelasten
           <br/>{bedrag(bedragen[0])} − {bedrag(bedragen[1])} + {bedrag(bedragen[2])}
           <br/>Vóór belasting + rentelasten − resultaat deelnemingen − rente en overige baten
@@ -726,7 +739,9 @@ function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ont
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
         {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
-        {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
+        {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
+          {stand.afgeleid?.["ifrs-full:CurrentLiabilities"] && " · inclusief de afzonderlijk vermelde verplichtingen van onderdelen die te koop staan"}
+        </small>}
       </>}
       {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
       {stand.kwartaal && <small className={styles.herkomst}>

@@ -200,8 +200,18 @@ def _leasebreuk(rij, bewijs, eind):
     posten = (_RECHT, "us-gaap:OperatingLeaseLiability", "us-gaap:OperatingLeaseLiabilityCurrent")
     if any(waarde(ref, "begin", t) for ref in begin for t in posten):
         return False
-    return (any((v := waarde(ref, "begin", _MINIMUM)) is not None and v > 0 for ref in begin)
-            and any((v := waarde(ref, "eind", t)) is not None and v > 0 for ref in eind for t in posten))
+    if not any((v := waarde(ref, "begin", _MINIMUM)) is not None and v > 0 for ref in begin):
+        return False
+    if any((v := waarde(ref, "eind", t)) is not None and v > 0 for ref in eind for t in posten):
+        return True
+    # Gebruiksrechten kunnen in een bredere balanspost zijn opgenomen.
+    for ref in eind:
+        perioden, _ = bewijs(ref)
+        feiten = perioden.get((rij.get("start"), rij["eind"]["datum"], rij["valuta"]), {})
+        if all((v := feiten.get("us-gaap:" + t, (None,))[0]) is not None and v > 0
+               for t in ("OperatingLeaseExpense", "OperatingLeasePayments")):
+            return True
+    return False
 
 
 def toets_leases(rij, bewijs):
