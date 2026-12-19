@@ -29,9 +29,10 @@ waar staat welk standaardbegrip bij welk AIMM-begrip hoort, verandert.
   uit Companyfacts vormt de code de volledige naam met het bestaande `samengesteld(US_GAAP, tag)`.
   Waar de SEC-lezer voor assen en leden uit US GAAP of SRT alleen de lokale naam levert,
   vergelijkt de code die met de lokale naam uit de tabel.
-- **Naamregels** blijven staan. Dit zijn patronen, begin- of eindtoetsen op de naam,
-  deeltekstvergelijkingen en vergelijkingen op alleen de naam die ook extensiebegrippen
-  kunnen treffen. 09d vervangt ze door verankering, rekenrelaties of strategieën.
+- **Naamregels** blijven staan. Patronen, begin- of eindtoetsen op de naam en
+  deeltekstvergelijkingen blijven naamregels, ook als ze alleen standaardbegrippen treffen.
+  Alleen bij een vergelijking op alleen de naam beslist of die ook extensiebegrippen kan
+  treffen. 09d vervangt de naamregels door verankering, rekenrelaties of strategieën.
 - Deze stap voegt geen begrip toe en laat er geen weg. De code op de startcommit gebruikte
   elk begrip in de tabellen al.
 
@@ -49,6 +50,10 @@ referentie dezelfde proefset van 19 ondernemingen door, met de leveringen zoals 
 voor model, identificatie, jaarcijfers, analyse en de keuze van bronnen en bijlagen. Sampo en
 Tryg hebben in AIMM nu geen jaarcijfers. Ze tonen dus gelijk leeg. Voor de Europese verzekeraars
 bewijst daarom alleen NN Group de tabellen.
+
+**Bouwverslag.** De bouwer legt in `.ai/features/09c-koppeltabellen/implementation/report.md`
+het bewijs vast. Per koppeling staan daar de begrippen op de startcommit, de begrippen in de tabel
+en het verschil in beide richtingen. Daarnaast staat er de vergelijkingstabel van de 19 ondernemingen.
 
 **Wat niet verandert.** De publieke ingang van `normalisatie`, de lezers, wat opslag bewaart,
 ophalen, analyse en rapportage. `scripts/check.sh` blijft ongewijzigd; de controle blokkeert pas na 09d.
@@ -74,13 +79,11 @@ ophalen, analyse en rapportage. `scripts/check.sh` blijft ongewijzigd; de contro
 2. **De tabellen.** Open `normalisatie/tabellen/`.
    - Er is één bestand voor IFRS en één voor US GAAP, elk met de groepen `ondernemingen`,
      `banken`, `verzekeraars` en `gedeeld`.
-   - Vergelijk per koppeling de exacte standaardbegrippen in de code op de startcommit
-     met die in de tabellen. Controleer in beide richtingen dat er geen begrip ontbreekt
-     of is toegevoegd. Schrijf ook alle varianten uit die de code door samenvoeging of
-     vervanging vormt. Vul afzonderlijke of impliciete voorvoegsels aan en controleer bij
-     SEC-assen en -leden aan de hand van de brontaxonomie of `us-gaap:` of `srt:` klopt.
-     Gebruik de A3-nulmeting als vertrekpunt en controleer ook korte namen zoals `Assets`
-     die A3 kan missen.
+   - Het bouwverslag toont per koppeling een leeg verschil in beide richtingen. Het omvat
+     de varianten die de code door samenvoeging of vervanging vormt, aangevulde voorvoegsels
+     en korte namen zoals `Assets` die A3 kan missen. Bij SEC-assen en -leden is `us-gaap:` of
+     `srt:` gekozen volgens de brontaxonomie.
+   - Controleer drie koppelingen steekproefsgewijs tegen de code op de startcommit.
    - Bij de omzet van ondernemingen staan de standaardbegrippen in dezelfde volgorde als
      op de startcommit in `bedrijfsresultaat.py`.
 3. **Gelijke uitkomsten.** Draai het vergelijkingshulpmiddel met de startcommit als referentie.
