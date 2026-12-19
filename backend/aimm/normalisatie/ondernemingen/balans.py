@@ -1,11 +1,9 @@
 """Balansposten en de looptijd van verplichtingen."""
 
-import re
-
 from .. import koppeltabellen
-from ..gedeeld import TOELICHTING
+from ..gedeeld import groepsstaat
 from ..xbrl import bereik, controleer_bedragen
-from .groepsstaat import _bedrag, _groepstitel
+from .groepsstaat import _bedrag
 
 _US_BALANS = koppeltabellen.us_gaap("ondernemingen")["balans"]
 _IFRS_BALANS = koppeltabellen.ifrs("ondernemingen")["balans"]
@@ -28,13 +26,14 @@ def _kortlopend(stand, posten, pakket):
     eigen, vreemd = _KORTLOPEND["eigen_vermogen"], _KORTLOPEND["verplichtingen"]
     lang = _KORTLOPEND["langlopend"]
     kop = _KORTLOPEND["balanskop"]
-    opties = [(pre, cal) for rol, (pre, cal) in staten.items() if kop in pre and passief in cal
-              and _groepstitel(re.sub("Details$", "", rol, flags=re.I)) is not False
-              and not re.search("parenthetical|summary|supplement", rol, re.I)]
+    # Alleen de groepsbalans: de standaardkop, de rekenrelaties voor het balanstotaal en geen
+    # uitsplitsing per segment of enkelvoudige jaarrekening.
+    opties = [(pre, cal) for pre, cal in staten.values()
+              if kop in pre and passief in cal and groepsstaat(pre, "balans")]
     if len(opties) != 1:
         return
     pre, cal = opties[0]
-    takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+    takken = {t: [k for k, _, _ in regels] for t, regels in pre.items()}
     if kort in posten:
         # Een als totaal getagde post kan in de som zelf exclusief de
         # verkoopgroep zijn. De looptijd van het losse deel is dan onzeker.

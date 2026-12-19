@@ -25,8 +25,11 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
         kosten: {"ifrs-full:EmployeeBenefitsExpense": 1, "bank_Depreciation": 1},
     }
 
+    # De verankering, niet de naam, toont de afschrijving en de kredietlast.
+    ankers = {("ifrs-full:DepreciationAndAmortisationExpense", "bank_Depreciation")}
+
     def bedragen():
-        jaar = _esef_jaar(2025, publicatie, ("2025-01-01", "2025-12-31", "EUR"), posten, [staat])
+        jaar = _esef_jaar(2025, publicatie, ("2025-01-01", "2025-12-31", "EUR"), posten, [staat], ankers)
         return jaar["inkomsten"], jaar["kosten"]
 
     oud = "ifrs-full:ImpairmentLossOnFinancialAssets"
@@ -44,6 +47,7 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
     del staat[kosten]["ifrs-full:FinanceCosts"]
 
     staat[kosten]["bank_AdditionToLoanLossProvision"] = 1
+    ankers.add((verlies, "bank_AdditionToLoanLossProvision"))
     assert bedragen() == ("100", None)
     del staat[kosten]["bank_AdditionToLoanLossProvision"]
 

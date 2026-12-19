@@ -1,13 +1,12 @@
 """Balans van voortgezette activiteiten bij afstotingen en wijzigingen in leasegrondslag."""
 
-import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
 from .. import koppeltabellen
-from ..gedeeld import RESULTAATKOP, TOELICHTING, toelichtingsrol
-from ..lezers.xbrl import US_GAAP, lokale_naam, samengesteld
+from ..gedeeld import groepsstaat, staatkoppen
+from ..lezers.xbrl import US_GAAP, samengesteld
 from ..xbrl import bereik, controleer_bedragen
 
 _US = koppeltabellen.us_gaap("ondernemingen")["voortgezet"]
@@ -23,20 +22,20 @@ _AF_VAST = _US["afgestoten_vast"]
 _AF_KORT = _US["afgestoten_kortlopend"]
 _RECHT = _US["gebruiksrecht"]
 _MINIMUM = _US["minimale_leasebetalingen"]
-# De SEC-lezer levert leden uit US GAAP en SRT met alleen hun lokale naam.
-_AFGESTOTEN_SEGMENT = lokale_naam(_US["afgestoten_segment"])
-_BEDRIJFSSEGMENTEN = lokale_naam(_US["bedrijfssegmenten"])
+# De SEC-lezer levert leden uit US GAAP en SRT als voorvoegsel:naam, getoetst aan de namespace.
+_AFGESTOTEN_SEGMENT = _US["afgestoten_segment"]
+_BEDRIJFSSEGMENTEN = _US["bedrijfssegmenten"]
 
 
 def afzonderlijk(feiten, staten):
     # De winst uit beëindigde activiteiten moet buiten de voortgezette winst vallen.
     netto = _US["nettowinst"]
     door = _US["voortgezette_winst"]
-    for rol, (pre, cal) in staten.items():
-        if toelichtingsrol(rol) or cal.get(netto) != {door: 1, RESULTAAT: 1}:
+    for pre, cal in staten.values():
+        if not groepsstaat(pre, "resultaat") or cal.get(netto) != {door: 1, RESULTAAT: 1}:
             continue
-        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
-        koppen = [t for t in takken if RESULTAATKOP.fullmatch(t)]
+        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items()}
+        koppen = staatkoppen(pre, "resultaat")
         if {netto, door, RESULTAAT} <= bereik(takken, koppen):
             return not controleer_bedragen({netto: cal[netto]}, [netto, door, RESULTAAT], {}, feiten)
     return False
@@ -44,12 +43,11 @@ def afzonderlijk(feiten, staten):
 
 def _groepsbalans(staten):
     kop = _US["balanskop"]
-    for rol, (pre, cal) in staten.items():
-        if kop not in pre or toelichtingsrol(rol):
+    for pre, cal in staten.values():
+        # De groepsbalans zelf: de standaardkop bovenaan en geen uitsplitsing per segment of entiteit.
+        if kop not in pre or not groepsstaat(pre, "balans") or any(kop == k for tak in pre.values() for k, _, _ in tak):
             continue
-        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
-        if "parenthetical" in rol.lower() or any(kop == k for tak in pre.values() for k, _, _ in tak):
-            continue
+        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items()}
         regels = bereik(takken, [kop])
         if {_ACTIVA, _VLOTTEND, _KORT, _AF_VLOTTEND, _AF_VAST, _AF_KORT} <= regels:
             yield {t: cal.get(t, {}) for t in (_ACTIVA, _VLOTTEND, _KORT)}
@@ -239,10 +237,10 @@ def toets_leases(rij, bewijs):
             "Een vergelijkbare beginbalans met gebruiksrechten en kortlopende leaseverplichtingen ontbreekt.")
 
 
-def toets_afstoting(rij, opgaven):
+def toets_afstoting(rij, opgaven, ankers):
     # IFRS 5: een nagekomen bate of last alleen bewijst geen afstoting.
     if "batenbasis" in rij:
-        toets_afstoting(rij["batenbasis"], opgaven)
+        toets_afstoting(rij["batenbasis"], opgaven, ankers)
     bronnen = rij.get("bronnen", {})
     if rij.get("balansbeperking") or not bronnen.get("begin"):
         return
@@ -256,11 +254,11 @@ def toets_afstoting(rij, opgaven):
             return feiten.get(tag, (None,))[0]
 
         actief = bedrag(_IFRS["operationeel"]) and bedrag(_IFRS["financiering"])
-        # Een eigen begrip is hier alleen een waarschuwingssignaal naast twee
-        # standaardfeiten. Gebruik het bedrag nooit als balanscorrectie.
-        afrekening = (bedrag(_IFRS["kasmutatie"])
-                      and any(v and re.search(r":ReclassificationAdjustments.*Translation.*DiscontinuedOperations$", t)
-                              for t, (v, _) in feiten.items()))
+        # Een eigen begrip, smaller dan de herrubricering van omrekeningsverschillen, is hier alleen
+        # een waarschuwingssignaal naast twee standaardfeiten. Gebruik het bedrag nooit als balanscorrectie.
+        herrubricering = set(_IFRS["herrubricering_omrekening"])
+        eigen = {smal for breed, smal in ankers.get(pub, ()) if breed in herrubricering}
+        afrekening = bedrag(_IFRS["kasmutatie"]) and any(bedrag(t) for t in eigen)
         if bedrag(_IFRS["resultaat"]) and (actief or afrekening or any(map(bedrag, verkoop))):
             rij["balansbeperking"] = (
                 "Het verslag toont afzonderlijke resultaten en kasstromen of een afrekening voor beëindigde "

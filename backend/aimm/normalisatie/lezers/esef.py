@@ -1,17 +1,15 @@
-"""ESEF: het register, de xBRL-JSON-feiten, de linkbases en de iXBRL-tabellen uit het rapportpakket."""
+"""ESEF: het register, de xBRL-JSON-feiten en de linkbases uit het rapportpakket."""
 
 import json
 import posixpath
-import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import cached_property
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
-from zlib import error as Compressiefout
 
-from .xbrl import IFRS, ISO4217, LEI, US_GAAP, boekjaar, samengesteld, ifrs_namespace, ifrs_schema
+from .xbrl import IFRS, ISO4217, LEI, US_GAAP, samengesteld, ifrs_namespace, ifrs_schema
 
 
 def register(inhoud):
@@ -131,172 +129,6 @@ class _Pakket:
         deel = self.inhoud[begin:] if size < 0 else self.inhoud[begin:begin + size]
         self.positie += len(deel)
         return bytes(deel)
-
-
-_RIJ = "{http://www.w3.org/1999/xhtml}tr"
-_GETAL = "{http://www.xbrl.org/2013/inlineXBRL}nonFraction"
-_BLOK = "{http://www.w3.org/1999/xhtml}div"
-_TABEL = "{http://www.w3.org/1999/xhtml}table"
-
-
-def _positie(element):
-    if element.tag != _BLOK:
-        return None
-    stijl = element.get("style", "").lower()
-    if "absolute" not in stijl:
-        return None
-    css = {k.strip(): v.strip() for k, _, v in (deel.partition(":") for deel in stijl.split(";"))}
-    if css.get("position") == "absolute" and all(
-        re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", css.get(k, "")) for k in ("top", "left")
-    ):
-        return Decimal(css["top"][:-2]), Decimal(css["left"][:-2])
-
-
-class _Tabelbouwer(ElementTree.TreeBuilder):
-    """Verwerk de parsergebeurtenissen direct, zonder wachtrij met alle XML-elementen."""
-
-    def __init__(self, lees, vaste_regels):
-        super().__init__()
-        self.lees = lees
-        self.vaste_regels = vaste_regels
-        self.diepte = 0
-        self.tabellen = []
-        self.regels = []
-
-    def start(self, tag, attrib):
-        element = super().start(tag, attrib)
-        if tag == _TABEL:
-            self.tabellen.append({})
-        if tag == _RIJ or (tag == _BLOK and _positie(element)):
-            self.diepte += 1
-
-    def data(self, tekst):
-        if self.diepte:
-            super().data(tekst)
-
-    def end(self, tag):
-        element = super().end(tag)
-        cel = tag == _BLOK and _positie(element)
-        if tag == _RIJ or cel:
-            self.diepte -= 1
-        if tag == _RIJ and self.tabellen and len(element) and element.find(".//" + _RIJ) is None:
-            self.regels.append(self.lees(element, self.tabellen[-1], range(1, len(element))))
-        elif tag == _TABEL:
-            self.tabellen.pop()
-        elif tag == _BLOK and len(element) > 1:
-            self.regels.extend(self.vaste_regels(element))
-        if not self.diepte and not cel:
-            element.clear()
-
-
-def tabelregels(inhoud, ids):
-    """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
-    try:
-        return _regels(inhoud, ids)
-    except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
-        return None  # Een mislukte lezing is geen herbruikbaar bewijs.
-
-
-def _regels(inhoud, ids):
-    def tekst(cel):
-        return " ".join("".join(cel.itertext()).split())
-
-    def koppeling(feit, weergave):
-        if feit.get("id") not in ids or feit.get("sign"):
-            return None
-        sleutel, tag, waarde = ids[feit.get("id")]
-        if feit.get("format", "").endswith(":num-dot-decimal"):
-            weergave = weergave.replace(",", "")
-        elif feit.get("format"):
-            return None
-        try:
-            if Decimal(weergave + "e" + feit.get("scale", "0")) == Decimal(waarde):
-                return sleutel, tag
-        except (InvalidOperation, TypeError):
-            return None
-
-    def kopperiode(waarde):
-        jaar = re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})(?:\s*\(restated\))?", waarde, re.I)
-        if jaar:
-            return int(jaar[1])
-        weken = re.fullmatch(r"5[23] weeks ended\s*([a-z]+ \d{1,2}, \d{4})(?:, restated)?", waarde, re.I)
-        if weken:
-            try:
-                return datetime.strptime(weken[1], "%B %d, %Y").date()
-            except ValueError:
-                return None
-
-    def eenheid(titel):
-        match = re.fullmatch(r"(€|[A-Z]{3})(?:\s+(THOUSAND|MILLION|BILLION))?", titel.upper())
-        if match:
-            valuta = "EUR" if match[1] == "€" else match[1]
-            return valuta, {None: 0, "THOUSAND": 3, "MILLION": 6, "BILLION": 9}[match[2]]
-
-    def lees(cellen, tabel, posities):
-        titel = tekst(cellen[0])
-        waarden = tuple(map(tekst, cellen[1:]))
-        # Alleen gewone bedragregels behouden de indeling. Een nieuwe kop
-        # moet zelf zowel de eenheid als de perioden onderbouwen.
-        overspant = any(c.get("colspan", "1") != "1" or c.get("rowspan", "1") != "1" for c in cellen)
-        if overspant or not waarden:
-            tabel.clear()
-            return titel, (), ()
-        eenheid_kop = eenheid(titel)
-        kopregel = (eenheid_kop
-                    or any(c.tag == "{http://www.w3.org/1999/xhtml}th" for c in cellen)
-                    or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) or kopperiode(v) for v in waarden))
-        if kopregel and not any(cel.find(".//" + _GETAL) is not None for cel in cellen):
-            tabel["kop"] = {x: (kopperiode(v), eenheid_kop) for x, v in zip(posities, waarden)}
-
-        kop = tabel.get("kop")
-        feiten = []
-        kolommen = []
-        for i, cel in enumerate(cellen[1:]):
-            periode, munt = (kop or {}).get(posities[i], (None, None))
-            kolommen.append((periode, munt, waarden[i]))
-            for feit in cel.iter(_GETAL):
-                waarde = tekst(feit)
-                sleutel = koppeling(feit, waarde)
-                einde = broneenheid = None
-                if sleutel:
-                    _, datum, valuta = sleutel[0]
-                    einde = date.fromisoformat(datum)
-                    broneenheid = valuta, int(feit.get("scale", "0"))
-                    # Het gekoppelde feit draagt zelf de context. Een aanwezige
-                    # tabelkop moet die bevestigen en kan hem niet vervangen.
-                    if kop is not None and (periode not in (einde, boekjaar(einde)) or munt != broneenheid):
-                        sleutel = einde = None
-                feiten.append((sleutel, (einde, broneenheid, waarde)))
-        return titel, tuple(kolommen), feiten
-
-    def vaste_regels(element):
-        # Bij vaste cellen bepalen de coördinaten de rij en kolom, niet de
-        # XML-volgorde. Ook een kop over de volle breedte begrenst de tabel.
-        regels = defaultdict(list)
-        for cel in element:
-            if plek := _positie(cel):
-                boven, links = plek
-                regels[boven].append((links, cel))
-        tabel = {}
-        for boven in sorted(regels):
-            regel = sorted(regels[boven], key=lambda paar: paar[0])
-            posities, cellen = zip(*regel)
-            if posities[0] != 0 or len(set(posities)) != len(posities):
-                tabel.clear()
-                continue
-            yield lees(cellen, tabel, posities[1:])
-
-    with ZipFile(_Pakket(inhoud)) as archief:
-        documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
-        if len(documenten) != 1 or documenten[0].file_size > 256 * 1024 * 1024:
-            return []
-        with archief.open(documenten[0]) as document:
-            bouwer = _Tabelbouwer(lees, vaste_regels)
-            parser = ElementTree.XMLParser(target=bouwer)
-            while deel := document.read(256 * 1024):
-                parser.feed(deel)
-            parser.close()
-    return bouwer.regels
 
 
 def _eigen_begrippen(zipbestand, namen):

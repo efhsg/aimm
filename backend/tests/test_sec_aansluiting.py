@@ -11,6 +11,12 @@ _VOOR = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInte
 _NETTO = "us-gaap:NetIncomeLoss"
 _TAX = "us-gaap:IncomeTaxExpenseBenefit"
 _KAS = "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+# Een standaardkop maakt een rol een primaire staat; een segmentas of het lid van de
+# enkelvoudige jaarrekening maakt haar een uitsplitsing. De rolnaam telt niet.
+_STAAT = {"us-gaap:IncomeStatementAbstract": [(_NETTO, 1, None)]}
+_ENKELVOUDIG = {**_STAAT, "us-gaap:IncomeStatementAbstract": [(_NETTO, 1, None), ("srt:ParentCompanyMember", 2, None)]}
+_SEGMENT = {**_STAAT, "us-gaap:IncomeStatementAbstract": [(_NETTO, 1, None),
+                                                          ("us-gaap:StatementBusinessSegmentsAxis", 2, None)]}
 
 
 def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
@@ -19,7 +25,7 @@ def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
     feiten = {t: (v, 0) for t, v in bedragen.items()}
     kosten = "ext:Kosten"
     staat = {_NETTO: {_VOOR: 1, _TAX: -1}, _KAS: {_NETTO: 1, kosten: 1}}
-    opties = {(_OUD, _JAAR): (posten, {"staat": ({}, staat)}, feiten)}
+    opties = {(_OUD, _JAAR): (posten, {"staat": (_STAAT, staat)}, feiten)}
 
     def winst():
         return kasopgave(opties)["bedragen"].get("groepswinst")
@@ -37,10 +43,10 @@ def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
     assert winst() is None
     del opties[_NIEUW, _JAAR]
     rollen = opties[_OUD, _JAAR][1]
-    rollen["ParentCompanyDetails"] = rollen.pop("staat")
+    rollen["staat"] = (_ENKELVOUDIG, staat)
     assert winst() is None
-    rollen["staat"] = rollen.pop("ParentCompanyDetails")
-    rollen["andereStaat"] = ({}, {_NETTO: {"ext:AndereGrondslag": 1}})
+    rollen["staat"] = (_STAAT, staat)
+    rollen["andereStaat"] = (_STAAT, {_NETTO: {"ext:AndereGrondslag": 1}})
     assert winst() is None
     del rollen["andereStaat"]
     posten[kosten] = {6}
@@ -85,7 +91,7 @@ def test_herindeling_vereist_sluitende_bronnen_en_ongewijzigde_overige_posten():
             staat[overig][apart] = -1
         feiten = {t: (w, 0) for t, w in bedragen.items()}
         posten = {t: {w} for t, w in bedragen.items()}
-        opgaven[pub, _JAAR] = posten, {"winst": ({}, staat)}, feiten
+        opgaven[pub, _JAAR] = posten, {"winst": (_STAAT, staat)}, feiten
         versies[pub.referentie] = pub, feiten
     oud = {"omzet": "100", "resultaat": "80", "referentie": "oud",
            "bronposten": {"omzet": [omzet], "resultaat": [resultaat]}}
@@ -98,13 +104,29 @@ def test_herindeling_vereist_sluitende_bronnen_en_ongewijzigde_overige_posten():
 
     assert bewijs() == (kosten, apart, 2)
     rollen = opgaven[_NIEUW, _JAAR][1]
-    rollen["UnauditedSegmentNote"] = rollen.pop("winst")
+    rollen["winst"] = (_SEGMENT, rollen["winst"][1])
     assert not bewijs()
-    rollen["winst"] = rollen.pop("UnauditedSegmentNote")
+    rollen["winst"] = (_STAAT, rollen["winst"][1])
     posten[kosten] = {99}
     assert not bewijs()
     posten[kosten] = {18}
     for t in (rente, baten):
         feiten[t] = (bedragen[t]+2, 0)
         posten[t] = {bedragen[t]+2}
+    assert not bewijs()
+    for t in (rente, baten):
+        feiten[t], posten[t] = (bedragen[t], 0), {bedragen[t]}
+    assert bewijs() == (kosten, apart, 2)
+    # Een extensie heeft per indiening een eigen naam en telt via haar plaats in de rekenrelatie.
+    for pub in (_OUD, _NIEUW):
+        p, rollen, f = opgaven[pub, _JAAR]
+        naam = "ext:Baten" + pub.referentie
+        rollen["winst"][1][overig][naam] = rollen["winst"][1][overig].pop(baten)
+        f[naam], p[naam] = f.pop(baten), p.pop(baten)
+    assert bewijs() == (kosten, apart, 2)
+    # Een nulbedrag onderscheidt geen extensies. Dan bewijst de rest niets.
+    for pub in (_OUD, _NIEUW):
+        p, rollen, f = opgaven[pub, _JAAR]
+        rollen["winst"][1][overig]["ext:Nul" + pub.referentie] = 1
+        f["ext:Nul" + pub.referentie], p["ext:Nul" + pub.referentie] = (0, 0), {0}
     assert not bewijs()

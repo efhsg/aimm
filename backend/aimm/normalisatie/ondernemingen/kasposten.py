@@ -1,16 +1,8 @@
 """Classificeer en controleer de kasuitgaven binnen één publicatie."""
 
-import os
-import re
-from collections import OrderedDict
-from concurrent.futures import InterpreterPoolExecutor
-from concurrent.interpreters import NotShareableError
-from functools import cache
-from threading import Lock
-
 from .. import koppeltabellen
-from ..lezers.esef import tabelregels
-from ..lezers.xbrl import IFRS, boekjaar, laatste_paddeel, lokale_naam, voorvoegsel
+from ..gedeeld import segmentstaat
+from ..lezers.xbrl import IFRS, voorvoegsel
 from ..xbrl import controleer_bedragen, verslagnaam
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["kasposten"]
@@ -20,157 +12,11 @@ _US_KAS = koppeltabellen.us_gaap("ondernemingen")["kasstroom"]
 _OVERIG_US = _US["overige_investeringen"]
 
 
-def _indeling(posten, activiteit):
-    """Zonder linkbase alleen herkenbare kasposten met een controleerbaar teken."""
-    positief = ("OtherInflowsOutflowsOfCash", "ProceedsFrom", "CashFlowsFromLosingControl",
-                "DividendsReceived", "InterestReceived")
-    negatief = ("PurchaseOf", "CashFlowsUsedInObtainingControl", "OtherCashPayments", "InterestPaid",
-                "RepaymentsOf", "PaymentsOf", "DividendsPaid")
-    indeling = {}
-    for tag in posten:
-        naam = lokale_naam(tag)
-        if voorvoegsel(tag) == IFRS and naam.endswith("ClassifiedAs" + activiteit):
-            if naam.startswith(positief):
-                indeling[tag] = 1
-            elif naam.startswith(negatief):
-                indeling[tag] = -1
-            else:
-                return {}
-        elif activiteit == "InvestingActivities" and naam == "LeasePaymentsReceivedOnLeaseReceivables":
-            indeling[tag] = 1
-        elif activiteit == "FinancingActivities":
-            if tag == _IFRS["kortlopende_leningen"]:
-                indeling[tag] = 1
-            if tag == _IFRS["inkoop_eigen_aandelen"]:
-                indeling[tag] = -1
-    return indeling
-
-
 # Deze uitgaven kopen bedrijven of financiële beleggingen, geen bedrijfsmiddelen.
 _OVERIGE_AANKOPEN = {*_IFRS["overige_aankopen"], *_US["overige_aankopen"]}
 _ONTVANGSTEN = {*_IFRS["ontvangsten"], *_US["ontvangsten"]}
 _VERKOOP_BEDRIJF = _IFRS["verkoop_bedrijf"]
-_SOFTWARE = re.compile(r"(?:PaymentsFor|ExpendituresFor|CashPaidFor)?Capitali[sz]edSoftwareDevelopment(?:Costs)?"
-                       r"(?:ClassifiedAsInvestingActivities)?", re.I)
 _OVERIG_SALDO = _IFRS["overig_investeringssaldo"]
-
-
-# Bewaar alleen de uitkomst van de tabelcontrole. Een enkel pakket kan
-# tientallen MB groot zijn. Houd geen documenten, feitentabellen of leveringen vast.
-_tabelbewijs = OrderedDict()
-_tabelslot = Lock()
-
-
-def _lees_tabel(inhoud, velden):
-    regels = tabelregels(inhoud, dict(velden))
-    return _bevestig_bruto(regels) if regels is not None else None
-
-
-_AANTAL_LEZERS = min(5, os.process_cpu_count() or 1)
-
-
-@cache
-def _lezers():
-    # Deel de werkers tussen aanvragen. In de werkers zelf is geen pool nodig.
-    return InterpreterPoolExecutor(max_workers=_AANTAL_LEZERS)
-
-
-def bruto_kasuitgaven(pakketten):
-    """Lees alleen gevraagde tabellen. De hoofdinterpreter beheert het bewijs."""
-    sleutels = {}
-    bewijs = {}
-    nodig = {}
-    with _tabelslot:
-        for publicatie, (pakket, ids, feitenbron) in pakketten.items():
-            sleutel = pakket.digest, feitenbron
-            sleutels[publicatie] = sleutel
-            if sleutel in _tabelbewijs:
-                _tabelbewijs.move_to_end(sleutel)
-                bewijs[sleutel] = dict(_tabelbewijs[sleutel])
-            else:
-                nodig[sleutel] = pakket.buffer, ids
-
-    # Kleine pakketten en een losse aanvraag rechtvaardigen geen extra interpreter.
-    groot = [k for k, (inhoud, _) in nodig.items() if len(inhoud) >= 1024 * 1024]
-    taken = {}
-    if len(groot) > 1 and _AANTAL_LEZERS > 1:
-        for k in sorted(groot, key=lambda k: len(nodig[k][0]), reverse=True):
-            inhoud, ids = nodig[k]
-            # Een alleen-lezen geheugenvenster deelt ook grote pakketten zonder kopie.
-            # Afwijkende JSON-waarden kunnen ongeschikt zijn voor overdracht.
-            if all(isinstance(waarde, str) for _, _, waarde in ids.values()):
-                try:
-                    taken[k] = _lezers().submit(_lees_tabel, memoryview(inhoud), tuple(ids.items()))
-                except (RuntimeError, OSError, NotShareableError):
-                    break
-
-    for k, (inhoud, ids) in nodig.items():
-        if k in taken:
-            try:
-                resultaat = taken[k].result()
-            except (RuntimeError, OSError, NotShareableError):
-                # Dezelfde controle blijft lokaal uitvoerbaar bij uitval van een werker.
-                resultaat = _lees_tabel(inhoud, ids)
-        else:
-            resultaat = _lees_tabel(inhoud, ids)
-        bewijs[k] = resultaat or {}
-        if resultaat is not None:
-            with _tabelslot:
-                _tabelbewijs[k] = tuple(resultaat.items())
-                if len(_tabelbewijs) > 64:
-                    _tabelbewijs.popitem(last=False)
-    return {pub: bewijs[k] for pub, k in sleutels.items()}
-
-
-def _bevestig_bruto(tabel):
-    """Het verslag kan de aankoopregel zelf expliciet als bruto kasinvestering definiëren."""
-    bruto = r"gross (?:cash )?(?:capex|capital expenditures?)"
-    definities, regels, aankopen, totalen = {}, {}, {}, {}
-    for titel, cellen, feiten in tabel:
-        definitie = re.fullmatch(bruto + r"\s*\(([^()]+)\)", titel, re.I)
-        if definitie:
-            definities.setdefault(definitie[1].casefold(), []).append((titel, cellen))
-        omschrijving = re.fullmatch(r"(.+?) \((cash capital expenditures?)\)", titel.casefold())
-        if omschrijving:
-            naam, begrip = omschrijving.groups()
-            if naam == "total cash capex":
-                totalen.setdefault(begrip, []).append((titel, cellen))
-            elif naam.startswith("purchase of "):
-                aankopen.setdefault(naam, []).append((begrip, cellen))
-        bedragen = tuple(waarde for _, waarde in feiten)
-        for sleutel, _ in feiten:
-            if sleutel:
-                regels.setdefault(sleutel, set()).add((titel.casefold(), bedragen))
-
-    def komt_overeen(cellen, bedragen, uitgaand=False):
-        if len(cellen) < len(bedragen):
-            return False
-        for (kop, eenheid, tekst), (einde, bron_eenheid, waarde) in zip(cellen, bedragen):
-            if not einde or not waarde or eenheid != bron_eenheid or kop not in (einde, boekjaar(einde)):
-                return False
-            if tekst != (f"({waarde})" if uitgaand else waarde):
-                return False
-        return True
-
-    bevestigd = {}
-    for sleutel, rijen in regels.items():
-        if len(rijen) != 1:
-            continue
-        (naam, bedragen), = rijen
-        bewijs = list(definities.get(naam, []))
-        # Een tweede tabel kan de aankoopregel en het totaal met dezelfde
-        # omschrijving verbinden. Controleer ook de uitgaande kasbedragen.
-        if len(aankopen.get(naam, [])) == 1:
-            (begrip, uitgaven), = aankopen[naam]
-            if komt_overeen(uitgaven, bedragen, uitgaand=True):
-                bewijs.extend(totalen.get(begrip, []))
-        # Vergelijk ook de afgedrukte jaarbedragen in dezelfde volgorde.
-        # Voor de berekening blijft uitsluitend het XBRL-feit leidend.
-        if len(bewijs) == 1:
-            titel, cellen = bewijs[0]
-            if komt_overeen(cellen, bedragen):
-                bevestigd[sleutel] = titel
-    return bevestigd
 
 
 _MATERIEEL = _IFRS["materieel"]
@@ -198,9 +44,9 @@ def _bevestigd_in_segmentstaat(staten, aankoop, waarden, delen):
     totaal = sum(delen.values())
     if totaal <= 0 or waarden != {totaal}:
         return False
-    for rol, (presentatie, _) in staten.items():
-        titel = laatste_paddeel(rol).lower()
-        if "capitalexpenditure" in titel and "segment" in titel:
+    # Een toelichting per segment: de presentatie toont de segmentas.
+    for presentatie, _ in staten.values():
+        if segmentstaat(presentatie):
             for kinderen in presentatie.values():
                 regels = {t for t, _, _ in kinderen}
                 if aankoop in regels and _US["afschrijving"] in regels:
@@ -227,7 +73,6 @@ def _investeringsposten(posten, bruto, ankers):
     tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
     tags.update(smal for breed, smal in ankers if breed == _BREDE_AANKOOP
                 and smal in posten and _gecombineerd(smal, bruto, ankers))
-    tags.update(t for t in posten if _SOFTWARE.fullmatch(lokale_naam(t)))
     return tags
 
 
@@ -265,31 +110,31 @@ def _kapitaaluitgave(staat, ankers):
     activa = _IFRS["overige_vaste_activa"]
     bedrijfsmiddelen = _BREDE_AANKOOP
     financieel = set(_IFRS["financieel_naast_kapitaaluitgaven"])
-    naam = r"(?:CashOutflowFor|PaymentsFor)?(?:Total)?(?:Cash)?(?:CapitalExpenditures?|Capex)"
-    uitgaven = [t for t, w in staat.get(saldo, {}).items()
-                if w == -1 and re.fullmatch(naam, lokale_naam(t), re.I)]
-    if len(uitgaven) != 1:
-        return None
-    tag = uitgaven[0]
-    delen = staat.get(tag)
-    if not delen:
-        # Een eigen begrip moet ook door de taxonomie aan aankopen van vaste activa zijn gekoppeld.
-        inhoud = {smal for breed, smal in ankers if breed == tag}
-        if ((saldo, tag) in ankers and bedrijfsmiddelen in inhoud
-                and inhoud.isdisjoint(financieel | _OVERIGE_AANKOPEN)):
-            return tag
-    elif (activa in delen and len(delen) > 1 and delen.keys() - {activa} <= financieel
-          and all(w == 1 for w in delen.values()) and activa not in staat):
-        # Het bredere totaal bevat ook financiële beleggingen. Neem alleen de gerapporteerde aankoop.
-        return activa
+
+    def aankoop(tag):
+        delen = staat.get(tag)
+        if not delen:
+            # Een eigen begrip moet door de taxonomie aan aankopen van vaste activa zijn gekoppeld.
+            inhoud = {smal for breed, smal in ankers if breed == tag}
+            if (voorvoegsel(tag) != IFRS and (saldo, tag) in ankers and bedrijfsmiddelen in inhoud
+                    and inhoud.isdisjoint(financieel | _OVERIGE_AANKOPEN)):
+                return tag
+        elif (activa in delen and len(delen) > 1 and delen.keys() - {activa} <= financieel
+              and all(w == 1 for w in delen.values()) and activa not in staat):
+            # Het bredere totaal bevat ook financiële beleggingen. Neem alleen de gerapporteerde aankoop.
+            return activa
+
+    # De rekenrelaties of de verankering wijzen de aankoopregel aan, niet de naam.
+    uitgaven = [a for t, w in staat.get(saldo, {}).items() if w == -1 and (a := aankoop(t))]
+    if len(uitgaven) == 1:
+        return uitgaven[0]
 
 
-def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
+def _uitsplitsing(posten, staten, feiten, totaal, bruto):
+    # Alleen de rekenrelaties van de publicatie tonen de uitsplitsing van een kastotaal.
     rollen = [staat for _, staat in staten.values() if totaal in staat]
     if not rollen and totaal not in posten:
         return {}, (), {}
-    if not rollen and len(alternatief) > 1:
-        rollen = [{totaal: alternatief}]
     if not rollen:
         return None
 
@@ -327,7 +172,7 @@ def _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto):
         return regels, geordend.keys(), staat
 
 
-def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
+def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
     start, datum, valuta = sleutel
     posten, staten, feiten = opties[pub, sleutel]
     ankers = (ankers_per_publicatie or {}).get(pub, ())
@@ -358,7 +203,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         kas = stromen["operationeel_voortgezet"]
     neem("operationeel", kas)
 
-    def controle(activiteit, soort, bruto=()):
+    def controle(soort, bruto=()):
         totaal, vervolg = stromen[soort], stromen[soort + "_voortgezet"]
         # Een apart subtotaal voor voortgezette activiteiten moet zelf de aftrekken dragen.
         if any(vervolg in staat for _, staat in staten.values()):
@@ -367,10 +212,9 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
             totaal = vervolg
         elif voortgezet:
             return None
-        alternatief = _indeling(posten, activiteit) if ifrs and not voortgezet else {}
-        return _uitsplitsing(posten, staten, feiten, totaal, alternatief, bruto)
+        return _uitsplitsing(posten, staten, feiten, totaal, bruto)
 
-    financieringsposten, _, _ = controle("FinancingActivities", "financiering") or ({}, (), {})
+    financieringsposten, _, _ = controle("financiering") or ({}, (), {})
     if ifrs:
         materieel, immaterieel = _MATERIEEL, _IMMATERIEEL
         lease = _IFRS["leases"]
@@ -400,14 +244,14 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
     if (kandidaten or _OVERIG_SALDO in posten or _BREDE_AANKOOP in posten
             or any(t in posten and deel in bruto for t, deel in ankers)):
         gemeld.add("investeringen")
-    delen, verantwoord, staat = controle("InvestingActivities", "investeringen", bruto) or (None, (), {})
+    delen, verantwoord, staat = controle("investeringen", bruto) or (None, (), {})
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     investeringen, onverklaard = None, False
     if delen:
         beleggingen = _US["beleggingen"]
         if (not ifrs and delen.get(beleggingen) == -1 and kandidaten == {materieel}
-                and bruto_per_publicatie and _bevestigd_in_segmentstaat(
-                    staten, materieel, posten[materieel], bruto_per_publicatie(pub).get((sleutel, materieel)))):
+                and segmenten_per_publicatie and _bevestigd_in_segmentstaat(
+                    staten, materieel, posten[materieel], segmenten_per_publicatie(pub).get((sleutel, materieel)))):
             delen = {t: w for t, w in delen.items() if t != beleggingen}
             uitleg["investeringen"] = ("De toelichting over kapitaaluitgaven per segment bevestigt de aankooppost. "
                                       "Het saldo van beleggingen is niet meegeteld.")
@@ -416,14 +260,10 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
         investeringen = direct
         verantwoord = direct
-    # Een bevestigd brutototaal staat los van de samenstelling van andere saldi.
-    bevestiging = None
-    if ifrs and onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
-        bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
     if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
         investeringen = [aankoop]
         uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
-    elif (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
+    elif onverklaard or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
         ontbreekt["investeringen"] = "De overige investeringskasstromen zijn niet uitgesplitst"
     elif not investeringen or (not set(direct).issubset(investeringen)
                                and not (len(investeringen) == 1 and _gecombineerd(investeringen[0], bruto, ankers))):
@@ -441,7 +281,9 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         # de groepskasstroom worden afgetrokken. Bewaar wel de vindplaats.
         vervolg = _IFRS_KAS["investeringen_voortgezet"]
         if "materieel" in bedragen:
-            if any(re.search(r"Acquisitions?.*AndPurchases?OfIntangible", t, re.I) for t in delen):
+            # Volgens de verankering één post voor overnames en voor immateriële activa.
+            if any({smal for breed, smal in ankers if breed == t} & _OVERIGE_AANKOPEN
+                   and (t, _IMMATERIEEL) in ankers for t in delen or ()):
                 ontbreekt["investeringen"] = ("Overnames en aankopen van immateriële activa staan samen in één post. "
                                               "De afzonderlijke aankoop van materiële activa is wel bekend")
         if not ifrs and _US["investeringen_beeindigd"] in posten and not voortgezet:
@@ -460,8 +302,6 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         if _OVERIG_US in verantwoord and "investeringen" in bedragen:
             uitleg["investeringen"] = (uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
                                        + " Overige investeringskasstromen zijn niet meegeteld.")
-        if bevestiging:
-            uitleg["investeringen"] = f"Het verslag bevestigt de bruto uitgaven met ‘{bevestiging}’."
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"

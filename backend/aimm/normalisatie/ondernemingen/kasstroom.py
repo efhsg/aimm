@@ -5,7 +5,7 @@ from decimal import Decimal
 from ..publicaties import actuele_opgaven
 from ..gedeeld import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
-from .kasposten import _IFRS_BRUTO, _IFRS_KAS, _US_KAS, _gecombineerd, _kas, _uitsplitsing, bruto_kasuitgaven
+from .kasposten import _IFRS_BRUTO, _IFRS_KAS, _US_KAS, _gecombineerd, _kas, _uitsplitsing
 
 _NETTO = _US_KAS["nettowinst"]
 _MINDERHEID = _US_KAS["minderheid"]
@@ -16,33 +16,17 @@ _WINST = {ifrs: (s["groepswinst"], s["groepswinst_voortgezet"]) for ifrs, s in (
 KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
 
 
-def kasopgaven(jaren, kas, ankers, inline, segmentgegevens):
-    """Laat alleen opgaven die tabelbewijs nodig hebben samen hun rapporten lezen."""
-    aanvragen = {}
-
+def kasopgaven(jaren, kas, ankers, segmentgegevens):
+    """Stel per jaar de kasopgave vast. Alleen SEC-dossiers leveren segmentfeiten."""
     def bron(publicatie):
-        if not publicatie.verslagperiode:
-            return segmentgegevens(publicatie)
-        if publicatie in inline:
-            aanvragen.setdefault(publicatie, set()).add(jaar)
-        return {}
+        return {} if publicatie.verslagperiode else segmentgegevens(publicatie)
 
     for rij in jaren:
-        jaar = rij["jaar"]
-        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[jaar].values()):
-            rij["kas"] = kasopgave(kas[jaar], ankers, bron)
-
-    if not aanvragen:
-        return
-    bruto = bruto_kasuitgaven({pub: inline[pub] for pub in aanvragen})
-    # Zonder nieuw bewijs is de eerste uitkomst al definitief.
-    opnieuw = {jaar for pub, gevraagd in aanvragen.items() if bruto[pub] for jaar in gevraagd}
-    for rij in jaren:
-        if rij["jaar"] in opnieuw:
-            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, lambda p: bruto.get(p, {}))
+        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
+            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bron)
 
 
-def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
+def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None):
     # Companyfacts bevat geen eigen begrippen. Gebruik voor alle controles
     # dezelfde bijlage van dit dossier, deze periode en deze munt. Vervang
     # nooit een al gemeld (ook tegenstrijdig) bedrag.
@@ -56,7 +40,7 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
     kandidaten = actuele_opgaven(kasopties)
     if len({(sleutel, bool(pub.verslagperiode)) for pub, sleutel in kandidaten}) != 1:
         return {"reden": "Geen eenduidige periode, valuta of grondslag voor de kasstromen."}
-    opgaven = {k: _kas(*k, opties, ankers_per_publicatie, bruto_per_publicatie)
+    opgaven = {k: _kas(*k, opties, ankers_per_publicatie, segmenten_per_publicatie)
                for k in opties}
     kas = [opgaven[k] for k in kandidaten]
     rij = kas[0].copy()
@@ -174,7 +158,7 @@ def _bevestigt_netto(posten, staten, feiten):
         return False
     if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
         return False
-    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS["operationeel"], {}, ()) or ({}, (), {})
+    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS["operationeel"], ()) or ({}, (), {})
     return delen.get(_NETTO) == 1
 
 

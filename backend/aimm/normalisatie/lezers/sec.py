@@ -8,7 +8,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import US_GAAP, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
+from .xbrl import SRT, US_GAAP, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -47,8 +47,8 @@ def _beste_feit(waarden):
 
 class Lid(NamedTuple):
     """Een expliciet lid van een dimensie in de context."""
-    as_: str | None           # naam van de as in US GAAP of SRT, anders None
-    standaardlid: str | None  # naam van het lid in US GAAP of SRT, anders None
+    as_: str | None           # de as als begrip uit US GAAP of SRT (voorvoegsel:naam), anders None
+    standaardlid: str | None  # het lid als begrip uit US GAAP of SRT (voorvoegsel:naam), anders None
     lid: tuple[str, str] | None  # namespace en naam van het lid, of None als de context die niet verklaart
 
 
@@ -59,9 +59,11 @@ def _leden(entiteit, namen):
         return None
 
     def standaard(naam):
+        # De namespace van deze publicatie bepaalt de taxonomie, niet het voorvoegsel.
         prefix, _, lokaal = (naam or "").strip().partition(":")
-        if fasb_namespace(namen.get(prefix, "")):
-            return lokaal
+        for taxonomie in (US_GAAP, SRT):
+            if lokaal and fasb_namespace(namen.get(prefix, ""), taxonomie):
+                return samengesteld(taxonomie, lokaal)
 
     leden = []
     for lid in segment:

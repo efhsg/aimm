@@ -3,7 +3,9 @@
 Draait in het api-image (zie vergelijk.sh). Per versie speelt een eigen proces de stappen van
 `app.verzamel` na met alleen de bestanden die per stap beschikbaar waren, en normaliseert en
 analyseert elke volledige levering van de onderneming. Per onderdeel vergelijkt het de SHA-256
-van de JSON met gesorteerde sleutels. Status 0 alleen als alles gelijk is.
+van de JSON met gesorteerde sleutels. Bij jaarcijfers en analyse volgt per levering, boekjaar en veld
+elk verschil met de oude en nieuwe waarde; een lege waarde heet open, een ontbrekend veld afwezig.
+Status 0 alleen als alles gelijk is.
 
     vergelijk.py <map>          <map>/referentie/aimm en <map>/huidig/aimm
     vergelijk.py reken <map>    (intern) de uitkomsten van één versie als JSON
@@ -23,10 +25,12 @@ PROEFSET = [
     ("Santander", "ES0113900J37"), ("NN Group", "NL0010773842"), ("Sampo", "FI4000552500"),
     ("Tryg", "DK0060636678"), ("Apple", "US0378331005"), ("Alphabet", "US02079K3059"),
     ("Nike", "US6541061031"), ("Bank of America", "US0605051046"), ("Travelers", "US89417E1091"),
-    ("Progressive", "US7433151039"),
+    ("Progressive", "US7433151039"), ("GPC", "US3724601055"),
 ]
 ONDERDELEN = ["model", "identificatie", "jaarcijfers", "analyse",
               "identificatiebronnen", "aanvullende_bronnen", "bijlagen"]
+# Van deze onderdelen toont de vergelijking ook elk veldverschil.
+PER_VELD = ["jaarcijfers", "analyse"]
 # De bestanden die app.verzamel per bron ophaalt; de rest van een levering zijn bijlagen.
 PER_BRON = {"GLEIF": ("GLEIF", "FIRDS"), "SEC": ("SEC",)}
 
@@ -99,7 +103,9 @@ def reken(map_):
                 for onderdeel in ONDERDELEN:
                     per_onderdeel[onderdeel][str(id)] = resultaat[onderdeel]
             uitkomst[naam] = {"leveringen": leveringen,
-                              **{o: _hash(w) for o, w in per_onderdeel.items()}}
+                              **{o: _hash(w) for o, w in per_onderdeel.items()},
+                              "velden": {o: json.loads(json.dumps(per_onderdeel[o], default=str))
+                                         for o in PER_VELD}}
     json.dump(uitkomst, sys.stdout)
 
 
@@ -111,6 +117,56 @@ def _versie(map_, versie):
     if proces.returncode:
         raise SystemExit(f"{versie}: {proces.stderr.strip()}")
     return json.loads(proces.stdout)
+
+
+_AFWEZIG = object()
+
+
+def _plat(waarde, pad=()):
+    """Elk blad met zijn pad; een lijst van jaarrijen per boekjaar, anders per positie."""
+    if isinstance(waarde, dict):
+        if not waarde:
+            yield pad, {}
+        for sleutel, inhoud in waarde.items():
+            yield from _plat(inhoud, (*pad, str(sleutel)))
+    elif isinstance(waarde, list) and waarde and all(isinstance(r, dict) and "jaar" in r for r in waarde):
+        for rij in waarde:
+            yield from _plat({k: v for k, v in rij.items() if k != "jaar"}, (*pad, f"boekjaar {rij['jaar']}"))
+    elif isinstance(waarde, list) and waarde and any(isinstance(r, (dict, list)) for r in waarde):
+        for i, inhoud in enumerate(waarde):
+            yield from _plat(inhoud, (*pad, f"[{i}]"))
+    else:
+        yield pad, waarde
+
+
+def _toon(waarde):
+    if waarde is _AFWEZIG:
+        return "afwezig"
+    if waarde is None:
+        return "open"
+    return json.dumps(waarde, ensure_ascii=False) if not isinstance(waarde, str) else waarde
+
+
+def verschillen(oud, nieuw):
+    """Per pad de oude en nieuwe waarde, alleen waar ze verschillen."""
+    links, rechts = dict(_plat(oud)), dict(_plat(nieuw))
+    for pad in sorted(links.keys() | rechts.keys()):
+        a, b = links.get(pad, _AFWEZIG), rechts.get(pad, _AFWEZIG)
+        if a != b:
+            yield pad, a, b
+
+
+def _veldverschillen(oud, nieuw):
+    """De veldverschillen per onderdeel en levering. De analyse herhaalt de jaarcijfers niet."""
+    gezien = set()
+    for onderdeel in PER_VELD:
+        for levering in sorted(oud[onderdeel].keys() | nieuw[onderdeel].keys(), key=int):
+            for pad, a, b in verschillen(oud[onderdeel].get(levering, {}), nieuw[onderdeel].get(levering, {})):
+                sleutel = levering, pad, _toon(a), _toon(b)
+                if sleutel in gezien:
+                    continue
+                gezien.add(sleutel)
+                yield onderdeel, levering, pad, a, b
 
 
 def main(map_):
@@ -131,6 +187,8 @@ def main(map_):
             status = "gelijk" if oud[onderdeel] == nieuw[onderdeel] else "verschil"
             gelijk &= status == "gelijk"
             print(f"  {onderdeel:<{breedte}}  {status}  {nieuw[onderdeel][:16]}")
+        for onderdeel, levering, pad, a, b in _veldverschillen(oud["velden"], nieuw["velden"]):
+            print(f"    {onderdeel} · levering {levering} · {' · '.join(pad)}: {_toon(a)} → {_toon(b)}")
     print("\nResultaat: " + ("alles gelijk" if gelijk else "niet alles gelijk"))
     return 0 if gelijk else 1
 

@@ -19,9 +19,9 @@ from .kasstroom import KAS_EN_WINST, kasopgaven
 def normaliseer(kenmerken, bestanden):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten, inline = {}, {}
+    pakketten = {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, inline=inline)
+        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
@@ -91,11 +91,11 @@ def normaliseer(kenmerken, bestanden):
                         bestanden["SEC"].opgehaald_op.date().isoformat(), controle)
             voortgezet.toets_leases(rij, bewijs)
         else:
-            voortgezet.toets_afstoting(rij, kas[rij["jaar"]])
+            voortgezet.toets_afstoting(rij, kas[rij["jaar"]], ankers)
         _kosten(rij, kas[rij["jaar"]])
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
-    kasopgaven(jaren, kas, ankers, inline, segmentgegevens)
+    kasopgaven(jaren, kas, ankers, segmentgegevens)
     bevestig_indeling(jaren)
     return {**reeks, "jaren": jaren, "reden": None}
