@@ -48,7 +48,7 @@ Wat blijft over na investeringen? 2026            Kasstroom min groepswinst
   jaarbedragen met valuta en de reden waarom de jaarverandering ontbreekt.
 - **Index.** Doorgetrokken lijn voor rendement, gestreepte lijn voor omloop en gestippelde
   lijn voor marge. De referentielijn op 100 is gestreept en grijs. Labels staan rechts naast
-  het eindpunt. Het nieuwste jaar is vet. De schaal omvat nul en eventuele negatieve indices.
+  het eindpunt. Het nieuwste jaar is vet. De schaal omvat 100 en alle waarden, ook negatieve indices; nul alleen als een waarde eronder komt. De grafiek vult de kaartbreedte.
   Toon bij de lijnen de bestaande waarschuwingen per maat en jaar en in de zin het gevolg
   voor de uitleg van de verandering. Behoud de werkelijke waarden ook zonder index.
 - **Waterval.** Bruto investeringen in de foutkleur, vrije kasstroom in de merkkleur.
