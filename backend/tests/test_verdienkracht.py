@@ -799,6 +799,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
     bevestigd = {**basis, materieel: 2564, eigen: 136, totaal: -2428}
     kas = _esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
     assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
+    # Zelfde tabel met gecorrigeerde XBRL-feiten en omgekeerd. Een eerdere
+    # bevestiging mag in geen van beide gevallen de nieuwe bron vervangen.
+    controleer_open({**opgave, materieel: 2500, totaal: -2561}, verslag)
     controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
     gekoppeld = verslag.replace("Gross cash CapEx (Purchase of non-current assets)",
         "Purchase of non-current assets (cash capital expenditure)</td><td>(2,564)</td></tr>"

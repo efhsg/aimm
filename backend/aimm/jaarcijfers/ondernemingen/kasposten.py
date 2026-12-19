@@ -1,6 +1,8 @@
 """Classificeer en controleer de kasuitgaven binnen één publicatie."""
 
 import re
+from collections import OrderedDict
+from threading import Lock
 
 from ..xbrl import boekjaar, controleer_bedragen, tabelregels, verslagnaam
 
@@ -77,11 +79,37 @@ _SOFTWARE = re.compile(r"(?:PaymentsFor|ExpendituresFor|CashPaidFor)?Capitali[sz
 _OVERIG_SALDO = _IFRS + "OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities"
 
 
-def bruto_kasuitgaven(pakket, ids):
+# Bewaar alleen de uitkomst van de tabelcontrole. Een enkel pakket kan
+# tientallen MB groot zijn. Houd geen documenten, feitentabellen of leveringen vast.
+_tabelbewijs = OrderedDict()
+_tabelslot = Lock()
+
+
+def bruto_kasuitgaven(pakket, ids, feitenbron):
+    """Hergebruik bewijs zolang zowel het rapportpakket als de feitenbron gelijk zijn."""
+    sleutel = pakket.digest, feitenbron
+    with _tabelslot:
+        if sleutel in _tabelbewijs:
+            _tabelbewijs.move_to_end(sleutel)
+            return dict(_tabelbewijs[sleutel])
+
+    # Verwerk grote documenten buiten het slot, ook bij gelijktijdige aanvragen.
+    regels = tabelregels(pakket, ids)
+    if regels is None:
+        return {}
+    bewijs = _bevestig_bruto(regels)
+    with _tabelslot:
+        _tabelbewijs[sleutel] = tuple(bewijs.items())
+        if len(_tabelbewijs) > 64:
+            _tabelbewijs.popitem(last=False)
+    return bewijs
+
+
+def _bevestig_bruto(tabel):
     """Het verslag kan de aankoopregel zelf expliciet als bruto kasinvestering definiëren."""
     bruto = r"gross (?:cash )?(?:capex|capital expenditures?)"
     definities, regels, aankopen, totalen = {}, {}, {}, {}
-    for titel, cellen, feiten in tabelregels(pakket, ids):
+    for titel, cellen, feiten in tabel:
         definitie = re.fullmatch(bruto + r"\s*\(([^()]+)\)", titel, re.I)
         if definitie:
             definities.setdefault(definitie[1].casefold(), []).append((titel, cellen))

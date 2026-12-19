@@ -66,7 +66,9 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         onderbouwing[publicatie] = staten, ankers, marges
     ids = {}
     if inline is not None and pakket:
-        inline[publicatie] = pakket, ids
+        # De selectie van feit-ID’s hangt af van de JSON, de entiteit en het
+        # verslagjaar. De publicatie en peildatum zijn hierboven al apart getoetst.
+        inline[publicatie] = pakket, ids, (bestanden[pad].digest, lei, einde_verslag)
     eigen_feiten = False
     for feit_id, feit in verslag["facts"].items():
         d = feit["dimensions"]
@@ -124,7 +126,7 @@ def tabelregels(pakket, ids):
     try:
         return list(_regels(pakket, ids))
     except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
-        return []
+        return None  # Een mislukte lezing is geen herbruikbaar bewijs.
 
 
 def _regels(pakket, ids):
