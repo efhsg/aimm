@@ -1,7 +1,11 @@
 """Classificeer en controleer de kasuitgaven binnen één publicatie."""
 
+import os
 import re
 from collections import OrderedDict
+from concurrent.futures import InterpreterPoolExecutor
+from concurrent.interpreters import NotShareableError
+from functools import cache
 from threading import Lock
 
 from ..xbrl import boekjaar, controleer_bedragen, tabelregels, verslagnaam
@@ -85,24 +89,65 @@ _tabelbewijs = OrderedDict()
 _tabelslot = Lock()
 
 
-def bruto_kasuitgaven(pakket, ids, feitenbron):
-    """Hergebruik bewijs zolang zowel het rapportpakket als de feitenbron gelijk zijn."""
-    sleutel = pakket.digest, feitenbron
-    with _tabelslot:
-        if sleutel in _tabelbewijs:
-            _tabelbewijs.move_to_end(sleutel)
-            return dict(_tabelbewijs[sleutel])
+def _lees_tabel(inhoud, velden):
+    regels = tabelregels(inhoud, dict(velden))
+    return _bevestig_bruto(regels) if regels is not None else None
 
-    # Verwerk grote documenten buiten het slot, ook bij gelijktijdige aanvragen.
-    regels = tabelregels(pakket, ids)
-    if regels is None:
-        return {}
-    bewijs = _bevestig_bruto(regels)
+
+_AANTAL_LEZERS = min(5, os.process_cpu_count() or 1)
+
+
+@cache
+def _lezers():
+    # Deel de werkers tussen aanvragen. In de werkers zelf is geen pool nodig.
+    return InterpreterPoolExecutor(max_workers=_AANTAL_LEZERS)
+
+
+def bruto_kasuitgaven(pakketten):
+    """Lees alleen gevraagde tabellen. De hoofdinterpreter beheert het bewijs."""
+    sleutels = {}
+    bewijs = {}
+    nodig = {}
     with _tabelslot:
-        _tabelbewijs[sleutel] = tuple(bewijs.items())
-        if len(_tabelbewijs) > 64:
-            _tabelbewijs.popitem(last=False)
-    return bewijs
+        for publicatie, (pakket, ids, feitenbron) in pakketten.items():
+            sleutel = pakket.digest, feitenbron
+            sleutels[publicatie] = sleutel
+            if sleutel in _tabelbewijs:
+                _tabelbewijs.move_to_end(sleutel)
+                bewijs[sleutel] = dict(_tabelbewijs[sleutel])
+            else:
+                nodig[sleutel] = pakket.inhoud, ids
+
+    # Kleine pakketten en een losse aanvraag rechtvaardigen geen extra interpreter.
+    groot = [k for k, (inhoud, _) in nodig.items() if len(inhoud) >= 1024 * 1024]
+    taken = {}
+    if len(groot) > 1 and _AANTAL_LEZERS > 1:
+        for k in sorted(groot, key=lambda k: len(nodig[k][0]), reverse=True):
+            inhoud, ids = nodig[k]
+            # Een alleen-lezen geheugenvenster deelt ook grote pakketten zonder kopie.
+            # Afwijkende JSON-waarden kunnen ongeschikt zijn voor overdracht.
+            if all(isinstance(waarde, str) for _, _, waarde in ids.values()):
+                try:
+                    taken[k] = _lezers().submit(_lees_tabel, memoryview(inhoud), tuple(ids.items()))
+                except (RuntimeError, OSError, NotShareableError):
+                    break
+
+    for k, (inhoud, ids) in nodig.items():
+        if k in taken:
+            try:
+                resultaat = taken[k].result()
+            except (RuntimeError, OSError, NotShareableError):
+                # Dezelfde controle blijft lokaal uitvoerbaar bij uitval van een werker.
+                resultaat = _lees_tabel(inhoud, ids)
+        else:
+            resultaat = _lees_tabel(inhoud, ids)
+        bewijs[k] = resultaat or {}
+        if resultaat is not None:
+            with _tabelslot:
+                _tabelbewijs[k] = tuple(resultaat.items())
+                if len(_tabelbewijs) > 64:
+                    _tabelbewijs.popitem(last=False)
+    return {pub: bewijs[k] for pub, k in sleutels.items()}
 
 
 def _bevestig_bruto(tabel):

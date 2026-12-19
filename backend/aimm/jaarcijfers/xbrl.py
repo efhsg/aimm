@@ -121,15 +121,98 @@ def verslagnaam(pub):
     return f"het SEC-verslag van {pub.gepubliceerd}" if pub.gepubliceerd else "een verslag zonder datum"
 
 
-def tabelregels(pakket, ids):
+class _Pakket:
+    """Lees een gedeeld, onveranderlijk ZIP-pakket zonder een volledige BytesIO-kopie."""
+
+    def __init__(self, inhoud):
+        self.inhoud = inhoud
+        self.positie = 0
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.positie
+
+    def seek(self, offset, whence=0):
+        plek = (0, self.positie, len(self.inhoud))[whence] + offset
+        if plek < 0:
+            raise OSError("Ongeldige positie in rapportpakket")
+        self.positie = plek
+        return plek
+
+    def read(self, size=-1):
+        begin = self.positie
+        deel = self.inhoud[begin:] if size < 0 else self.inhoud[begin:begin + size]
+        self.positie += len(deel)
+        return bytes(deel)
+
+
+_RIJ = "{http://www.w3.org/1999/xhtml}tr"
+_GETAL = "{http://www.xbrl.org/2013/inlineXBRL}nonFraction"
+_BLOK = "{http://www.w3.org/1999/xhtml}div"
+_TABEL = "{http://www.w3.org/1999/xhtml}table"
+
+
+def _positie(element):
+    if element.tag != _BLOK:
+        return None
+    stijl = element.get("style", "").lower()
+    if "absolute" not in stijl:
+        return None
+    css = {k.strip(): v.strip() for k, _, v in (deel.partition(":") for deel in stijl.split(";"))}
+    if css.get("position") == "absolute" and all(
+        re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", css.get(k, "")) for k in ("top", "left")
+    ):
+        return Decimal(css["top"][:-2]), Decimal(css["left"][:-2])
+
+
+class _Tabelbouwer(ElementTree.TreeBuilder):
+    """Verwerk de parsergebeurtenissen direct, zonder wachtrij met alle XML-elementen."""
+
+    def __init__(self, lees, vaste_regels):
+        super().__init__()
+        self.lees = lees
+        self.vaste_regels = vaste_regels
+        self.diepte = 0
+        self.tabellen = []
+        self.regels = []
+
+    def start(self, tag, attrib):
+        element = super().start(tag, attrib)
+        if tag == _TABEL:
+            self.tabellen.append({})
+        if tag == _RIJ or (tag == _BLOK and _positie(element)):
+            self.diepte += 1
+
+    def data(self, tekst):
+        if self.diepte:
+            super().data(tekst)
+
+    def end(self, tag):
+        element = super().end(tag)
+        cel = tag == _BLOK and _positie(element)
+        if tag == _RIJ or cel:
+            self.diepte -= 1
+        if tag == _RIJ and self.tabellen and len(element) and element.find(".//" + _RIJ) is None:
+            self.regels.append(self.lees(element, self.tabellen[-1], range(1, len(element))))
+        elif tag == _TABEL:
+            self.tabellen.pop()
+        elif tag == _BLOK and len(element) > 1:
+            self.regels.extend(self.vaste_regels(element))
+        if not self.diepte and not cel:
+            element.clear()
+
+
+def tabelregels(inhoud, ids):
     """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
     try:
-        return list(_regels(pakket, ids))
+        return _regels(inhoud, ids)
     except (BadZipFile, Compressiefout, ElementTree.ParseError, ValueError, LookupError, RuntimeError, OSError):
         return None  # Een mislukte lezing is geen herbruikbaar bewijs.
 
 
-def _regels(pakket, ids):
+def _regels(inhoud, ids):
     def tekst(cel):
         return " ".join("".join(cel.itertext()).split())
 
@@ -146,22 +229,6 @@ def _regels(pakket, ids):
                 return sleutel, tag
         except (InvalidOperation, TypeError):
             return None
-
-    rij = "{http://www.w3.org/1999/xhtml}tr"
-    getal = "{http://www.xbrl.org/2013/inlineXBRL}nonFraction"
-    blok = "{http://www.w3.org/1999/xhtml}div"
-
-    def positie(element):
-        if element.tag != blok:
-            return None
-        stijl = element.get("style", "").lower()
-        if "absolute" not in stijl:
-            return None
-        css = {k.strip(): v.strip() for k, _, v in (deel.partition(":") for deel in stijl.split(";"))}
-        if css.get("position") == "absolute" and all(
-            re.fullmatch(r"[0-9]+(?:\.[0-9]+)?pt", css.get(k, "")) for k in ("top", "left")
-        ):
-            return Decimal(css["top"][:-2]), Decimal(css["left"][:-2])
 
     def kopperiode(waarde):
         jaar = re.fullmatch(r"(?:FY\s*)?((?:19|20)\d{2})(?:\s*\(restated\))?", waarde, re.I)
@@ -193,7 +260,7 @@ def _regels(pakket, ids):
         kopregel = (eenheid_kop
                     or any(c.tag == "{http://www.w3.org/1999/xhtml}th" for c in cellen)
                     or any(re.search(r"[^\d\s.,()€$£%+−–—-]", v) or kopperiode(v) for v in waarden))
-        if kopregel and not any(cel.find(".//" + getal) is not None for cel in cellen):
+        if kopregel and not any(cel.find(".//" + _GETAL) is not None for cel in cellen):
             tabel["kop"] = {x: (kopperiode(v), eenheid_kop) for x, v in zip(posities, waarden)}
 
         kop = tabel.get("kop")
@@ -202,7 +269,7 @@ def _regels(pakket, ids):
         for i, cel in enumerate(cellen[1:]):
             periode, munt = (kop or {}).get(posities[i], (None, None))
             kolommen.append((periode, munt, waarden[i]))
-            for feit in cel.iter(getal):
+            for feit in cel.iter(_GETAL):
                 waarde = tekst(feit)
                 sleutel = koppeling(feit, waarde)
                 einde = broneenheid = None
@@ -222,7 +289,7 @@ def _regels(pakket, ids):
         # XML-volgorde. Ook een kop over de volle breedte begrenst de tabel.
         regels = defaultdict(list)
         for cel in element:
-            if plek := positie(cel):
+            if plek := _positie(cel):
                 boven, links = plek
                 regels[boven].append((links, cel))
         tabel = {}
@@ -234,33 +301,17 @@ def _regels(pakket, ids):
                 continue
             yield lees(cellen, tabel, posities[1:])
 
-    with ZipFile(BytesIO(pakket.inhoud)) as archief:
+    with ZipFile(_Pakket(inhoud)) as archief:
         documenten = [i for i in archief.infolist() if i.filename.lower().endswith(".xhtml")]
         if len(documenten) != 1 or documenten[0].file_size > 256 * 1024 * 1024:
-            return
+            return []
         with archief.open(documenten[0]) as document:
-            tabellen = []
-            tabeltag = "{http://www.w3.org/1999/xhtml}table"
-            diepte = 0
-            for actie, element in ElementTree.iterparse(document, events=("start", "end")):
-                cel = positie(element)
-                if actie == "start":
-                    if element.tag == tabeltag:
-                        tabellen.append({})
-                    if element.tag == rij or cel:
-                        diepte += 1
-                    continue
-                if element.tag == rij or cel:
-                    diepte -= 1
-                if element.tag == rij and len(element) and element.find(".//" + rij) is None:
-                    if tabellen:
-                        yield lees(element, tabellen[-1], range(1, len(element)))
-                elif element.tag == tabeltag:
-                    tabellen.pop()
-                elif element.tag == blok and len(element) > 1:
-                    yield from vaste_regels(element)
-                if not diepte and not cel:
-                    element.clear()
+            bouwer = _Tabelbouwer(lees, vaste_regels)
+            parser = ElementTree.XMLParser(target=bouwer)
+            while deel := document.read(256 * 1024):
+                parser.feed(deel)
+            parser.close()
+    return bouwer.regels
 
 
 TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
