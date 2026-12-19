@@ -7,7 +7,7 @@ wordt `normalisatie` en `verdienkracht` wordt `analyse`. Deze spec gebruikt de n
 
 ## Resultaat
 
-**Houdt de code zich aan de [bewaakte opbouw](../../../CLAUDE.md#architectuur)?**
+**Houdt de code zich aan de [bewaakte opbouw](../../../../CLAUDE.md#architectuur)?**
 
 Ik draai vanuit de projectmap `sh scripts/architectuur.sh`. Met een map als argument controleert
 het script die map, die dezelfde opbouw heeft als de projectmap. De controle gebruikt geen database
@@ -62,7 +62,7 @@ Deze stap wijzigt geen applicatiecode en geen uitkomsten. De controle zelf staat
 `backend/aimm`. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog niets.
 De nulmeting is de uitvoer op de commit waarmee 09a op `main` komt. Er wordt geen bestand opgeslagen.
 
-Verduidelijk in de [roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
+Verduidelijk in de [roadmap](../../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
 dat ook 09 nieuwe begrippen voor afschrijvingen vraagt. Voor afronding van 09b moet het script
 op de dan actuele `main` status 0 geven. Dat omvat ook wijzigingen uit 09 als die al op `main` staan.
 
@@ -84,7 +84,7 @@ op de dan actuele `main` status 0 geven. Dat omvat ook wijzigingen uit 09 als di
   verlangt dat extensies in de primaire staten verankerd worden in de IFRS-taxonomie.
   Subtotalen van andere posten in dezelfde staat zijn daarvan uitgezonderd. Daarom staan in
   CLAUDE.md zowel verankering als rekenrelaties. Een tabel met namen per uitgever is niet nodig.
-  Het voorbeeld van Shell staat in [de bronproef voor het bedrijfsresultaat](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md).
+  Het voorbeeld van Shell staat in [de bronproef voor het bedrijfsresultaat](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md).
 
 ## Acceptatietest eigenaar
 
@@ -133,4 +133,4 @@ op de dan actuele `main` status 0 geven. Dat omvat ook wijzigingen uit 09 als di
 Erwin neemt het script en de configuratie van de controle op in `protected_paths` van
 `.ai/loop.json`. Zo kan de volgende bouwer de norm niet aanpassen. Pas na de herbouw van de
 normalisatie komt de aanroep in `scripts/check.sh` en de refactorstap in de Loop. Dat is
-[stap 09b](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) in de roadmap.
+[stap 09b](../../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) in de roadmap.

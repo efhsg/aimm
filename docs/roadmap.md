@@ -43,7 +43,7 @@ Daarom komen 09a en 09b vóór 10. Werk dat een stap niet zelf afrondt, krijgt h
 
 | Stap | Waarom voor de belegger | Wat ik kan controleren |
 |---|---|---|
-| 09a · [Architectuurbewaking](../.ai/features/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. |
+| 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. |
 | 09b · Herbouw normalisatie | Nieuwe begrippen voor 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`, dus ook voor wijzigingen na de nulmeting van 09a, zoals die uit 09. De uitkomsten van Verdienkracht zijn ongewijzigd. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
 ## Wat veronderstelt de koers?
