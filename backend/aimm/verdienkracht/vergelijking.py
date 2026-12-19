@@ -50,6 +50,14 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
                 yield veld, (f"De eindbalans van {vorige['jaar']} en de openingsbalans van {huidige['jaar']} "
                              f"sluiten niet aantoonbaar aan voor {naam}.")
                 continue
+            # De balans sluit aan. Eén herzien verslag kan beide tellers
+            # onder dezelfde kostenindeling bevestigen zonder beide balansen.
+            if veld == "rendement" and "resultaat" in posten[veld]:
+                links, rechts = (r.get("onderbouwing", {}).get("resultaat", {}) for r in (oud, nieuw))
+                if (links.get("van") and links["van"] == rechts.get("van")
+                        and links["herindeling"].keys() == rechts["herindeling"].keys()
+                        and set(links["bevestigd_in"]).intersection(rechts["bevestigd_in"])):
+                    continue
             samen.intersection_update(aansluiting)
         if samen.intersection(*(actueel.get(k, ()) for k in posten[veld])):
             continue
