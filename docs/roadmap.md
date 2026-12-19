@@ -64,8 +64,9 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
 - De tabellen van 09c groeperen naar codebestand, niet naar AIMM-begrip. Daardoor staat bijvoorbeeld
   `us-gaap:NetIncomeLoss` zes keer in de tabel. Orden ze in 09d per begrip.
 - Bij SEC-assen en -leden is niet per publicatie gecontroleerd of `us-gaap:` of `srt:` klopt.
-- De notitie laat extensies tellen via verankering of reken- **en presentatierelaties**. CLAUDE.md noemt
-  alleen verankering of rekenrelaties. Erwin beslist dit vóór de spec.
+- Een extensie telt alleen via verankering of rekenrelaties. De presentatie bepaalt alleen de structuur
+  (besluit 19 december 2026, CLAUDE.md). Een post die de code nu op positie indeelt, blijft open
+  zonder rekenrelatie; de acceptatie meet hoeveel bedragen dat raakt.
 
 **Voor de spec van 09e.** Onderzoek eerst:
 
