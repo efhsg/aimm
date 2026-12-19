@@ -1,0 +1,193 @@
+"""SEC: Companyfacts en de XBRL-instantie en linkbases van één indiening."""
+
+import json
+from collections import defaultdict
+from decimal import Decimal, DecimalException
+from io import BytesIO
+from typing import NamedTuple
+from xml.etree import ElementTree as ET
+
+from .identificatie import cik
+from .xbrl import US_GAAP, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
+
+_X = "{http://www.w3.org/1999/xlink}"
+_I = "{http://www.xbrl.org/2003/instance}"
+_L = "{http://www.xbrl.org/2003/linkbase}"
+
+
+def companyfacts(inhoud):
+    """Het CIK en de inhoud van Companyfacts."""
+    bron = json.loads(inhoud, parse_float=Decimal)
+    return cik(bron.get("cik")), bron
+
+
+def regels(feiten):
+    """Elke gedateerde opgave per begripsnaam en eenheid uit Companyfacts."""
+    for tag, feit in feiten.items():
+        for munt, opgaven in feit.get("units", {}).items():
+            for r in opgaven:
+                if r.get("accn") and r.get("filed") and r.get("end"):
+                    yield tag, munt, r
+
+
+def _beste_feit(waarden):
+    # XBRL OIM §6.2.1: alle afrondingsintervallen moeten elkaar overlappen.
+    # Bij gelijke precisie moeten ook de gerapporteerde bedragen gelijk zijn.
+    if len(waarden) == 1:
+        return waarden[0]
+    per_marge = {}
+    for bedrag, marge in waarden:
+        if bedrag is None or per_marge.setdefault(marge, bedrag) != bedrag:
+            return None, None
+    if max(b - m for m, b in per_marge.items()) > min(b + m for m, b in per_marge.items()):
+        return None, None
+    kleinste = min(per_marge)
+    return per_marge[kleinste], kleinste
+
+
+class Lid(NamedTuple):
+    """Een expliciet lid van een dimensie in de context."""
+    as_: str | None           # naam van de as in US GAAP of SRT, anders None
+    standaardlid: str | None  # naam van het lid in US GAAP of SRT, anders None
+    lid: tuple[str, str] | None  # namespace en naam van het lid, of None als de context die niet verklaart
+
+
+def _leden(entiteit, namen):
+    """De expliciete leden van het segment, of None bij een andere opbouw van de entiteit."""
+    segment = entiteit.find(_I + "segment")
+    if len(entiteit) != 2 or segment is None:
+        return None
+
+    def standaard(naam):
+        prefix, _, lokaal = (naam or "").strip().partition(":")
+        if fasb_namespace(namen.get(prefix, "")):
+            return lokaal
+
+    leden = []
+    for lid in segment:
+        if lid.tag != "{http://xbrl.org/2006/xbrldi}explicitMember":
+            return None
+        prefix, _, lokaal = (lid.text or "").strip().partition(":")
+        leden.append(Lid(standaard(lid.get("dimension")), standaard(lid.text),
+                         (namen[prefix], lokaal) if prefix in namen and lokaal else None))
+    return leden
+
+
+def _feiten(xml, cik, segmenten=None, segmentregels=None):
+    parser = ET.iterparse(BytesIO(xml), events=("start-ns", "end"))
+    namen = {}
+    for event, item in parser:
+        if event == "start-ns":
+            prefix, uri = item
+            if namen.setdefault(prefix, uri) != uri:
+                raise ValueError
+    contexten, munten, leden = {}, {}, {}
+    for context in parser.root.findall(_I + "context"):
+        entiteit = context.find(_I + "entity")
+        periode = context.find(_I + "period")
+        if entiteit is None or periode is None or len(context) != 2:
+            continue
+        if len(entiteit) != 1:
+            if segmenten is None:
+                continue
+            kies_lid, _ = segmentregels
+            lid = kies_lid(_leden(entiteit, namen), periode.find(_I + "instant") is None)
+            if not lid:
+                continue
+            leden[context.attrib["id"]] = lid
+        nummer = entiteit.findtext(_I + "identifier", "")
+        if nummer.isdigit() and int(nummer) == cik:
+            start = periode.findtext(_I + "startDate")
+            einde = periode.findtext(_I + ("endDate" if start else "instant"))
+            contexten[context.attrib["id"]] = start, einde
+    for unit in parser.root.findall(_I + "unit"):
+        prefix, _, munt = unit.findtext(_I + "measure", "").partition(":")
+        if len(unit) == 1 and namen.get(prefix) == "http://www.xbrl.org/2003/iso4217":
+            munten[unit.attrib["id"]] = munt
+    prefixes = {uri: p for p, uri in namen.items()}
+    feiten = defaultdict(lambda: defaultdict(list))
+    delen = defaultdict(lambda: defaultdict(list))
+    for feit in parser.root:
+        start, eind = contexten.get(feit.get("contextRef"), (None, None))
+        munt = munten.get(feit.get("unitRef"))
+        if not (eind and munt):
+            continue
+        uri, naam = feit.tag[1:].split("}")
+        prefix = prefixes[uri]
+        if fasb_namespace(uri, US_GAAP):
+            prefix = US_GAAP
+        elif prefix == US_GAAP:
+            raise ValueError
+        tag = samengesteld(prefix, naam)
+        lid = leden.get(feit.get("contextRef"))
+        if lid:
+            _, telt = segmentregels
+            if not telt(tag, bool(start)):
+                continue
+        if lid and start:
+            waarden = delen[(start, eind, munt), tag][lid]
+        elif lid:
+            waarden = delen[eind, munt, tag][lid]
+        else:
+            waarden = feiten[start, eind, munt][tag]
+        try:
+            bedrag = Decimal(feit.text or "")
+            decimalen = feit.get("decimals")
+            marge = Decimal(0) if decimalen == "INF" else Decimal("0.5").scaleb(-int(decimalen))
+            if not bedrag.is_finite() or not marge.is_finite():
+                raise ValueError
+            waarden.append((bedrag, marge))
+        except (DecimalException, TypeError, ValueError):
+            waarden.append((None, None))
+    for sleutel, opgaven in delen.items():
+        segmenten[sleutel] = {lid: _beste_feit(v)[0] for lid, v in opgaven.items()}
+    return {periode: {tag: _beste_feit(waarden) for tag, waarden in posten.items()}
+            for periode, posten in feiten.items()}
+
+
+def _relaties(xml, soort):
+    rollen = defaultdict(lambda: defaultdict(list if soort == "presentation" else dict))
+    ongeldig = set()
+    for link in ET.fromstring(xml).iter(_L + soort + "Link"):
+        rol = link.attrib[_X + "role"]
+        staat = rollen[rol]
+        namen = {}
+        for loc in link.findall(_L + "loc"):
+            label = loc.attrib[_X + "label"]
+            schema, _, fragment = loc.attrib[_X + "href"].partition("#")
+            prefix, scheiding, naam = fragment.partition("_")
+            tag = samengesteld(prefix, naam) if scheiding else fragment
+            if voorvoegsel(tag) == US_GAAP and not fasb_schema(schema):
+                tag = "#" + fragment
+            if namen.setdefault(label, tag) != tag:
+                ongeldig.add(rol)
+        for arc in link.findall(_L + soort + "Arc"):
+            van, naar = (namen[arc.attrib[_X + k]] for k in ("from", "to"))
+            waarde = Decimal(arc.attrib["weight"] if soort == "calculation" else arc.get("order", "1"))
+            if not waarde.is_finite() or arc.get("use") == "prohibited":
+                ongeldig.add(rol)
+            elif soort == "presentation":
+                staat[van].append((naar, waarde, arc.get("preferredLabel")))
+            elif staat[van].setdefault(naar, waarde) != waarde:
+                ongeldig.add(rol)
+    return {rol: staat for rol, staat in rollen.items() if rol not in ongeldig}
+
+
+def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
+    """Feiten en per rol de presentatie- en rekenrelaties van één indiening.
+
+    Met `segmenten` vult de lezer ook de feiten per segment. `segmentregels` is dan een paar
+    functies van de modelcode: welk lid een context vertegenwoordigt (uit de leden en of het
+    een stroom betreft) en of een begrip bij een stroom of stand per segment telt.
+    """
+    def lees(achtervoegsel, verwerk, *argumenten):
+        try:
+            return verwerk(bestanden[nummer + achtervoegsel].inhoud, *argumenten)
+        except (ET.ParseError, LookupError, ValueError, DecimalException):
+            return {}
+
+    feiten = lees("_htm.xml", _feiten, cik, segmenten, segmentregels)
+    presentatie = lees("_pre.xml" if nummer + "_pre.xml" in bestanden else ".xsd", _relaties, "presentation")
+    sommen = lees("_cal.xml" if nummer + "_cal.xml" in bestanden else ".xsd", _relaties, "calculation")
+    return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
+                    for rol in presentatie.keys() | sommen.keys()}

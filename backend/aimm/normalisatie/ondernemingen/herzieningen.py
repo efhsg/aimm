@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from ..publicaties import eerder
-from ..sec_xbrl import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD, groepsstaten
+from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
 from . import voortgezet
 from .bedrijfsresultaat import _BRUTO, _KOSTEN, _LASTEN, _OVERIG, _ROUTE

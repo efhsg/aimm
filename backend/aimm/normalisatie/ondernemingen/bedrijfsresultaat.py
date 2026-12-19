@@ -4,8 +4,9 @@ import re
 from collections import Counter
 
 from ..publicaties import actuele_opgaven
-from ..sec_xbrl import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD
-from ..xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen, sluit_aan
+from ..gedeeld import RESULTAATKOP, TOELICHTING, VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD
+from ..lezers.xbrl import IFRS, US_GAAP, is_kop, naam as begripsnaam, voorvoegsel
+from ..xbrl import bereik, controleer_bedragen, sluit_aan
 from .groepsstaat import _bedrag, _groepstitel
 
 _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
@@ -33,7 +34,7 @@ def _omzet(posten, goederen=False, contract=False):
         tags = [_GOEDEREN]
     omzet = _bedrag(posten, tags)
     netto = [t for t in posten if re.search(r"(revenue|sales).*(less|excluding|netof)excise", t, re.I)]
-    accijnzen = [t for t in posten if t not in netto and "excise" in t.split(":")[-1].lower()]
+    accijnzen = [t for t in posten if t not in netto and "excise" in begripsnaam(t).lower()]
     if netto:
         # Een specifieke accijnspost gaat voor een algemene belastinglast.
         belasting = _bedrag(posten, accijnzen or [_BELASTING])
@@ -164,7 +165,7 @@ def _groepsrelaties(rol, pre, cal, tags, feiten):
                 if any(delen == {post: 1, lasten: -1} for post in basis & regels):
                     begin.add(totaal)
             elif (-1 in delen.values() and any(delen.get(t) == 1 for t in basis)
-                  and all(t in regels or t.startswith(("us-gaap:", "ifrs-full:")) for t in delen)):
+                  and all(t in regels or voorvoegsel(t) in (US_GAAP, IFRS) for t in delen)):
                 begin.add(totaal)
     else:
         voor = "ifrs-full:ProfitLossBeforeTax"
@@ -261,7 +262,7 @@ def _indeling(presentatie, groepen):
         return False
     for begin, totaal in ((_BRUTO, _LASTEN), (_LASTEN, _OVERIG)):
         tussen = regels[regels.index(begin) + 1:regels.index(totaal)]
-        if Counter(t for t in tussen if not t.endswith("Abstract")) != Counter(groepen[totaal]):
+        if Counter(t for t in tussen if not is_kop(t)) != Counter(groepen[totaal]):
             return False
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
@@ -307,7 +308,7 @@ def _vermengd(posten, feiten, staten):
             or any(w != 1 for w in lasten.values())):
         return onbekend("De rentelasten zijn niet eenduidig te scheiden van de bedrijfskosten.")
     regels = [t for t in _presentatieregels(presentatie, _OMZET_IFRS, _VOOR_IFRS)
-              if not t.endswith("Abstract")]
+              if not is_kop(t)]
     grens = len(inkomsten)
     if (regels[grens:grens + 1] != [totaal] or regels[-2:] != [_LASTEN_IFRS, _VOOR_IFRS]
             or Counter(regels[:grens]) != inkomsten or Counter(regels[grens + 1:-2]) != lasten
@@ -435,7 +436,7 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
         else:
             volgorde.extend(tak)
             takken[t] = tak
-    venster = [t for t in regels[regels.index(basis):-1] if not t.endswith("Abstract")]
+    venster = [t for t in regels[regels.index(basis):-1] if not is_kop(t)]
     if Counter(venster) != Counter(getoond):
         return
     if reden := controleer_bedragen(takken, volgorde, posten, feiten):
@@ -453,7 +454,7 @@ _TAKS = "ifrs-full:IncomeTaxExpenseContinuingOperations"
 def _gemengde_posten(staat, bedrijf):
     # Toets ook onderliggende rekenregels op financiering en beleggingen.
     patroon = r"InterestExpense|InterestIncome|RevenueFromInterest|Financ|InvestmentIncome|Nonoperating|IncomeTax"
-    return any(re.search(patroon, t.split(":")[-1], re.I) for t in bereik(staat, bedrijf))
+    return any(re.search(patroon, begripsnaam(t), re.I) for t in bereik(staat, bedrijf))
 
 
 def _voor_financiering(staat):
@@ -533,7 +534,7 @@ def _ifrs_indeling(rol, pre, cal, posten, feiten, ankers):
                 return
             staat[t] = cal[t]
             volgorde.extend(cal[t])
-    regels = [t for t in _presentatieregels(pre, begin, _NETTO) if not t.endswith("Abstract")]
+    regels = [t for t in _presentatieregels(pre, begin, _NETTO) if not is_kop(t)]
     if (begin not in regels or Counter(regels[regels.index(begin):]) != Counter(volgorde)
             or any(regels.index(k) >= regels.index(t) for t, delen in staat.items() for k in delen)):
         return

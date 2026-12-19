@@ -5,7 +5,7 @@ from pathlib import Path
 
 from aimm import normalisatie
 from aimm.brondata import Bronbestand, Levering
-from aimm.normalisatie.sec_xbrl import _beste_feit
+from aimm.normalisatie.lezers.sec import _beste_feit
 from aimm.analyse import analyseer
 
 

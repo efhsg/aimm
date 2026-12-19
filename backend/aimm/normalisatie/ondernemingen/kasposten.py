@@ -8,7 +8,9 @@ from concurrent.interpreters import NotShareableError
 from functools import cache
 from threading import Lock
 
-from ..xbrl import boekjaar, controleer_bedragen, tabelregels, verslagnaam
+from ..lezers.esef import tabelregels
+from ..lezers.xbrl import IFRS, boekjaar, laatste_paddeel, lokale_naam, voorvoegsel
+from ..xbrl import controleer_bedragen, verslagnaam
 
 _IFRS = "ifrs-full:"
 _US = "us-gaap:"
@@ -25,8 +27,8 @@ def _indeling(posten, activiteit):
                 "RepaymentsOf", "PaymentsOf", "DividendsPaid")
     indeling = {}
     for tag in posten:
-        prefix, _, naam = tag.partition(":")
-        if prefix == "ifrs-full" and naam.endswith("ClassifiedAs" + activiteit):
+        naam = lokale_naam(tag)
+        if voorvoegsel(tag) == IFRS and naam.endswith("ClassifiedAs" + activiteit):
             if naam.startswith(positief):
                 indeling[tag] = 1
             elif naam.startswith(negatief):
@@ -217,7 +219,7 @@ _FINANCIEEL = {
 def _gecombineerd(tag, bruto, ankers):
     # De onderneming plaatst één betaling tussen het brede IFRS-begrip
     # en precies beide soorten bedrijfsmiddelen. Alleen de naam volstaat niet.
-    return (bruto == _IFRS_BRUTO and not tag.startswith(_IFRS)
+    return (bruto == _IFRS_BRUTO and voorvoegsel(tag) != IFRS
             and {breed for breed, smal in ankers if smal == tag} == {_BREDE_AANKOOP}
             and {smal for breed, smal in ankers if breed == tag} == bruto)
 
@@ -233,7 +235,7 @@ def _bevestigd_in_segmentstaat(staten, aankoop, waarden, delen):
     if totaal <= 0 or waarden != {totaal}:
         return False
     for rol, (presentatie, _) in staten.items():
-        titel = rol.rsplit("/", 1)[-1].lower()
+        titel = laatste_paddeel(rol).lower()
         if "capitalexpenditure" in titel and "segment" in titel:
             for kinderen in presentatie.values():
                 regels = {t for t, _, _ in kinderen}
@@ -246,7 +248,7 @@ def _andere_kasstroom(tag, gewicht, waarde, ankers):
     delen = {smal for breed, smal in ankers if breed == tag}
     boven = {breed for breed, smal in ankers if smal == tag}
     saldo = _IFRS + "CashFlowsFromUsedInInvestingActivities"
-    if not delen or not boven or tag.startswith(_IFRS):
+    if not delen or not boven or voorvoegsel(tag) == IFRS:
         return False
     if gewicht == 1 and waarde >= 0 and boven <= {
         saldo, _IFRS + "InflowsOfCashFromInvestingActivities",
@@ -264,7 +266,7 @@ def _investeringsposten(posten, bruto, ankers):
     tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
     tags.update(smal for breed, smal in ankers if breed == _BREDE_AANKOOP
                 and smal in posten and _gecombineerd(smal, bruto, ankers))
-    tags.update(t for t in posten if _SOFTWARE.fullmatch(t.partition(":")[2]))
+    tags.update(t for t in posten if _SOFTWARE.fullmatch(lokale_naam(t)))
     return tags
 
 
@@ -305,7 +307,7 @@ def _kapitaaluitgave(staat, ankers):
                   _IFRS + "PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"}
     naam = r"(?:CashOutflowFor|PaymentsFor)?(?:Total)?(?:Cash)?(?:CapitalExpenditures?|Capex)"
     uitgaven = [t for t, w in staat.get(saldo, {}).items()
-                if w == -1 and re.fullmatch(naam, t.partition(":")[2], re.I)]
+                if w == -1 and re.fullmatch(naam, lokale_naam(t), re.I)]
     if len(uitgaven) != 1:
         return None
     tag = uitgaven[0]

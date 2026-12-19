@@ -3,11 +3,12 @@
 import json
 from functools import cache
 
+from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..identificatie import sec_bron
 from ..jaarreeks import jaarreeks
-from ..sec_xbrl import herzieningen as sec_herzieningen, indiening, sec
+from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import voortgezet
+from . import segmenten as segmentregels, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _RESULTATENREKENING, _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -37,7 +38,7 @@ def normaliseer(kenmerken, bestanden):
     @cache
     def bewijs(nummer):
         segmenten[nummer] = {}
-        return indiening(bestanden, nummer, kenmerken.cik, segmenten[nummer])
+        return indiening(bestanden, nummer, kenmerken.cik, segmenten[nummer], segmentregels.REGELS)
 
     @cache
     def per_nummer():

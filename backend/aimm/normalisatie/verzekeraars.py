@@ -2,10 +2,10 @@
 
 import json
 
+from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
-from .sec_xbrl import herzieningen, sec
 from .jaarreeks import jaarreeks
-from .xbrl import eigen_vermogen, esef
+from .xbrl import esef
 
 
 _IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
