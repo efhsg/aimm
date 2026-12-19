@@ -29,7 +29,38 @@ def _beste_feit(waarden):
     return per_marge[kleinste], kleinste
 
 
-def _feiten(xml, cik):
+def _segment(entiteit, namen):
+    # De gewone bedrijfssegmenten kunnen een andere verdeling van bijvoorbeeld
+    # goodwill hebben. Alleen de expliciete consolidatie-uitsplitsing telt.
+    segment = entiteit.find(_I + "segment")
+    if len(entiteit) != 2 or segment is None or len(segment) not in (1, 2):
+        return
+
+    def begrip(naam):
+        prefix, _, lokaal = (naam or "").strip().partition(":")
+        if re.fullmatch(r"https?://(?:xbrl\.)?fasb\.org/(?:us-gaap|srt)/\d{4}(?:-\d\d-\d\d)?", namen.get(prefix, "")):
+            return lokaal
+
+    assen = {}
+    for lid in segment:
+        if lid.tag != "{http://xbrl.org/2006/xbrldi}explicitMember":
+            return
+        asnaam = begrip(lid.get("dimension"))
+        if asnaam not in ("ConsolidationItemsAxis", "StatementBusinessSegmentsAxis") or asnaam in assen:
+            return
+        assen[asnaam] = lid.text
+    soort = begrip(assen.get("ConsolidationItemsAxis"))
+    if soort == "OperatingSegmentsMember":
+        naam = assen.get("StatementBusinessSegmentsAxis") or ""
+        prefix, _, lokaal = naam.strip().partition(":")
+        if prefix in namen and lokaal:
+            return soort, (namen[prefix], lokaal)
+    elif len(assen) == 1 and soort in ("CorporateNonSegmentMember", "MaterialReconcilingItemsMember",
+                                       "SegmentDiscontinuedOperationsMember"):
+        return soort, ""
+
+
+def _feiten(xml, cik, segmenten=None):
     parser = ET.iterparse(BytesIO(xml), events=("start-ns", "end"))
     namen = {}
     for event, item in parser:
@@ -37,12 +68,19 @@ def _feiten(xml, cik):
             prefix, uri = item
             if namen.setdefault(prefix, uri) != uri:
                 raise ValueError
-    contexten, munten = {}, {}
+    contexten, munten, leden = {}, {}, {}
     for context in parser.root.findall(_I + "context"):
         entiteit = context.find(_I + "entity")
         periode = context.find(_I + "period")
-        if entiteit is None or periode is None or len(entiteit) != 1 or len(context) != 2:
-            continue  # Geen segment of scenario.
+        if entiteit is None or periode is None or len(context) != 2:
+            continue
+        if len(entiteit) != 1:
+            if segmenten is None or periode.find(_I + "instant") is None:
+                continue
+            lid = _segment(entiteit, namen)
+            if not lid:
+                continue
+            leden[context.attrib["id"]] = lid
         nummer = entiteit.findtext(_I + "identifier", "")
         if nummer.isdigit() and int(nummer) == cik:
             start = periode.findtext(_I + "startDate")
@@ -54,6 +92,7 @@ def _feiten(xml, cik):
             munten[unit.attrib["id"]] = munt
     prefixes = {uri: p for p, uri in namen.items()}
     feiten = defaultdict(lambda: defaultdict(list))
+    delen = defaultdict(lambda: defaultdict(list))
     for feit in parser.root:
         start, eind = contexten.get(feit.get("contextRef"), (None, None))
         munt = munten.get(feit.get("unitRef"))
@@ -66,7 +105,13 @@ def _feiten(xml, cik):
         elif prefix == "us-gaap":
             raise ValueError
         tag = prefix + ":" + naam
-        waarden = feiten[start, eind, munt][tag]
+        lid = leden.get(feit.get("contextRef"))
+        if lid:
+            if tag not in ("us-gaap:Assets", "us-gaap:LiabilitiesCurrent"):
+                continue
+            waarden = delen[eind, munt, tag][lid]
+        else:
+            waarden = feiten[start, eind, munt][tag]
         try:
             bedrag = Decimal(feit.text or "")
             decimalen = feit.get("decimals")
@@ -76,6 +121,8 @@ def _feiten(xml, cik):
             waarden.append((bedrag, marge))
         except (DecimalException, TypeError, ValueError):
             waarden.append((None, None))
+    for sleutel, opgaven in delen.items():
+        segmenten[sleutel] = {lid: _beste_feit(v)[0] for lid, v in opgaven.items()}
     return {periode: {tag: _beste_feit(waarden) for tag, waarden in posten.items()}
             for periode, posten in feiten.items()}
 
@@ -107,14 +154,14 @@ def _relaties(xml, soort):
     return {rol: staat for rol, staat in rollen.items() if rol not in ongeldig}
 
 
-def indiening(bestanden, nummer, cik):
-    def lees(achtervoegsel, verwerk, argument):
+def indiening(bestanden, nummer, cik, segmenten=None):
+    def lees(achtervoegsel, verwerk, *argumenten):
         try:
-            return verwerk(bestanden[nummer + achtervoegsel].inhoud, argument)
+            return verwerk(bestanden[nummer + achtervoegsel].inhoud, *argumenten)
         except (ET.ParseError, LookupError, ValueError, DecimalException):
             return {}
 
-    feiten = lees("_htm.xml", _feiten, cik)
+    feiten = lees("_htm.xml", _feiten, cik, segmenten)
     presentatie = lees("_pre.xml", _relaties, "presentation")
     sommen = lees("_cal.xml", _relaties, "calculation")
     return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))

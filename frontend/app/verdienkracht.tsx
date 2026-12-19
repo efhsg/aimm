@@ -19,7 +19,8 @@ type Balansposten = { activa: string; kortlopend: string };
 type Stand = {
   leaseverschil?: boolean;
   kwartaal?: { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
-  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten }) | null;
+  segmentactiva?: { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
+  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
@@ -680,6 +681,7 @@ function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ont
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
     ...Object.values(r.begin?.kwartaal?.bronposten ?? {}),
+    ...[r.begin, r.eind].flatMap(s => [s?.segmentactiva?.afgestoten, s?.voortgezet?.afgestoten.activa, s?.voortgezet?.afgestoten.kortlopend]),
     ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
       Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
@@ -688,6 +690,7 @@ function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ont
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     if (!stand) return "—";
     const deel = stand.voortgezet;
+    const segment = stand.segmentactiva;
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <small className={styles.herkomst}>{stand.datum}</small>
@@ -696,7 +699,14 @@ function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ont
         Voortgezette activiteiten · groep min afgestoten activiteiten
         <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
         <br/>Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
-        <br/>Uitsplitsing · {deel.referentie}
+        <br/>{deel.via_segment ? "SegmentDiscontinuedOperationsMember" : "Uitsplitsing"} · {deel.referentie}
+      </small> : segment ? <small className={styles.herkomst}>
+        Activa voortgezette activiteiten · {segment.valuta}
+        <br/>Groep − afgestoten activiteiten
+        <br/>{bedrag(segment.groep)} − {bedrag(segment.afgestoten)} = {bedrag(segment.voortgezet)}
+        <br/>Kortlopende verplichtingen onbekend
+        <br/>us-gaap:Assets · SegmentDiscontinuedOperationsMember
+        <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
         {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
         {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
