@@ -55,7 +55,7 @@ De 17 A3-meldingen vallen allemaal onder de naamregels uit de spec:
 
 ## Begrippen per koppeling
 
-Hulpmiddel: `python3 .ai/features/09c-koppeltabellen/implementation/begrippen.py d0e9bc7`.
+Hulpmiddel: `begrippen.py` uit commit `39fbd33`, op te halen met `git show 39fbd33:.ai/features/09c-koppeltabellen/implementation/begrippen.py`, en te draaien met `d0e9bc7` als referentie.
 
 Het hulpmiddel voert de oude code niet uit. Het werkt in vier stappen:
 

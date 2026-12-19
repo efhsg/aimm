@@ -45,7 +45,7 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
 |---|---|---|
 | 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. Gebouwd: op `ae885ea` telt die 485 schendingen (A3 305, A4 180). |
 | 09b · [Lezers](../.ai/features/.archive/09b-lezers/spec.md) | Alle bronbestanden worden op één plek gelezen. Mijn cijfers blijven exact gelijk. | Buiten de modelcode meldt A4 niets meer, en in `lezers/` meldt A3 niets. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `a78af1a` telt de nulmeting van 09c 370 schendingen (A3 293, A4 77). |
-| 09c · [Koppeltabellen](../.ai/features/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Spec in concept. |
+| 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
 | 09d · Naamregels | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
 **Voor de spec van 09d.** Besluiten uit [notitie 973](http://localhost:8503/note/view?id=973&p=36) van 19 december 2026:
@@ -60,6 +60,9 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
   controle, tabellen of tests, en stuurt een inhoudelijke schending met reden terug naar Build.
 - Ga vooraf na of Shell (vermengde baten) zonder naamregel als open bedrag uitkomt, en verifieer de bron
   van Hoffman, *Fundamental Accounting Concepts*.
+- De tabellen van 09c groeperen naar codebestand, niet naar AIMM-begrip. Daardoor staat bijvoorbeeld
+  `us-gaap:NetIncomeLoss` zes keer in de tabel. Orden ze in 09d per begrip.
+- Bij SEC-assen en -leden is niet per publicatie gecontroleerd of `us-gaap:` of `srt:` klopt.
 - De notitie laat extensies tellen via verankering of reken- **en presentatierelaties**. CLAUDE.md noemt
   alleen verankering of rekenrelaties. Erwin beslist dit vóór de spec.
 

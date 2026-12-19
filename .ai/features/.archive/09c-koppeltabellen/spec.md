@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-**Voorwaarde.** [09b](../.archive/09b-lezers/spec.md) staat op `main`. A5 van de controle toont bij
+**Voorwaarde.** [09b](../09b-lezers/spec.md) staat op `main`. A5 van de controle toont bij
 elke melding het regelnummer van de gemelde sleutel of waarde zelf, ook als dezelfde naam eerder in
 het bestand voorkomt. Die aanpassing staat vóór de start op `main`, buiten de Loop, omdat de controle
 beschermd is. De uitvoer van `sh scripts/architectuur.sh` op de startcommit is de nulmeting van deze stap.
@@ -46,7 +46,7 @@ waar staat welk standaardbegrip bij welk AIMM-begrip hoort, verandert.
 
 **Gelijke uitkomsten.** Het vergelijkingshulpmiddel uit 09b rekent met de startcommit als
 referentie dezelfde proefset van 19 ondernemingen door, met de leveringen zoals in
-[09b](../.archive/09b-lezers/spec.md#resultaat). Elke onderneming staat op **gelijk**
+[09b](../09b-lezers/spec.md#resultaat). Elke onderneming staat op **gelijk**
 voor model, identificatie, jaarcijfers, analyse en de keuze van bronnen en bijlagen. Sampo en
 Tryg hebben in AIMM nu geen jaarcijfers. Ze tonen dus gelijk leeg. Voor de Europese verzekeraars
 bewijst daarom alleen NN Group de tabellen.
@@ -64,7 +64,7 @@ ophalen, analyse en rapportage. `scripts/check.sh` blijft ongewijzigd; de contro
   legt de koppeling van XBRL-begrippen aan standaardbegrippen vast in JSON-tabellen, los van de code.
   AIMM neemt die vorm over. De keuze voor JSON volgt edgartools; A5 staat JSON en TOML toe.
 - **Gedrag vastleggen vóór het herstructureren.** Dezelfde karakteriseringsvergelijking als in
-  [09b](../.archive/09b-lezers/spec.md#bewezen-oplossing): per onderneming de SHA-256 van JSON met
+  [09b](../09b-lezers/spec.md#bewezen-oplossing): per onderneming de SHA-256 van JSON met
   gesorteerde sleutels.
 - **Waarom eerst de tabellen.** Een exact vergeleken begrip verplaatsen verandert geen uitkomst.
   Een naamregel vervangen kan een bedrag laten verschuiven of open laten vallen. Dat vraagt
