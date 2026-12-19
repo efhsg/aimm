@@ -320,8 +320,8 @@ def _eigen_begrippen(zipbestand, namen):
 
 def _ifrs_fragment(fragment):
     # Een locator in de IFRS-taxonomie verwijst naar `ifrs-full_<naam>`.
-    voorvoegsel, scheiding, naam = fragment.partition("_")
-    return samengesteld(IFRS, naam) if scheiding and voorvoegsel == IFRS else fragment
+    voor, gevonden, naam = fragment.partition(IFRS + "_")
+    return voor + samengesteld(IFRS, naam) if gevonden else fragment
 
 
 def berekeningen(pakket, namespaces, per_rol=False):

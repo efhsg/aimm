@@ -9,7 +9,7 @@ from functools import cache
 from threading import Lock
 
 from ..lezers.esef import tabelregels
-from ..lezers.xbrl import IFRS, boekjaar, naam as begripsnaam, rolnaam, voorvoegsel
+from ..lezers.xbrl import IFRS, boekjaar, laatste_paddeel, lokale_naam, voorvoegsel
 from ..xbrl import controleer_bedragen, verslagnaam
 
 _IFRS = "ifrs-full:"
@@ -27,7 +27,7 @@ def _indeling(posten, activiteit):
                 "RepaymentsOf", "PaymentsOf", "DividendsPaid")
     indeling = {}
     for tag in posten:
-        naam = begripsnaam(tag)
+        naam = lokale_naam(tag)
         if voorvoegsel(tag) == IFRS and naam.endswith("ClassifiedAs" + activiteit):
             if naam.startswith(positief):
                 indeling[tag] = 1
@@ -235,7 +235,7 @@ def _bevestigd_in_segmentstaat(staten, aankoop, waarden, delen):
     if totaal <= 0 or waarden != {totaal}:
         return False
     for rol, (presentatie, _) in staten.items():
-        titel = rolnaam(rol).lower()
+        titel = laatste_paddeel(rol).lower()
         if "capitalexpenditure" in titel and "segment" in titel:
             for kinderen in presentatie.values():
                 regels = {t for t, _, _ in kinderen}
@@ -266,7 +266,7 @@ def _investeringsposten(posten, bruto, ankers):
     tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
     tags.update(smal for breed, smal in ankers if breed == _BREDE_AANKOOP
                 and smal in posten and _gecombineerd(smal, bruto, ankers))
-    tags.update(t for t in posten if _SOFTWARE.fullmatch(begripsnaam(t)))
+    tags.update(t for t in posten if _SOFTWARE.fullmatch(lokale_naam(t)))
     return tags
 
 
@@ -307,7 +307,7 @@ def _kapitaaluitgave(staat, ankers):
                   _IFRS + "PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"}
     naam = r"(?:CashOutflowFor|PaymentsFor)?(?:Total)?(?:Cash)?(?:CapitalExpenditures?|Capex)"
     uitgaven = [t for t, w in staat.get(saldo, {}).items()
-                if w == -1 and re.fullmatch(naam, begripsnaam(t), re.I)]
+                if w == -1 and re.fullmatch(naam, lokale_naam(t), re.I)]
     if len(uitgaven) != 1:
         return None
     tag = uitgaven[0]

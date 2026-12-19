@@ -27,9 +27,9 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
                 lei, = nummers
             elif "FIRDS" in bestanden:
                 vermeld = eodhd.isin
-                isin = isin or vermeld
+                verwacht = lezer.isin(isin) if isin else vermeld
                 regels = lezer.firds(bestanden["FIRDS"].inhoud)
-                if any(nummer != isin for nummer, _ in regels):
+                if any(nummer != verwacht for nummer, _ in regels):
                     raise ValueError
                 nummers = {lei for _, lei in regels if lei}
                 if not nummers:

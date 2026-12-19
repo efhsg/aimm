@@ -51,7 +51,7 @@ def identificatie(algemeen: lezer.Eodhd | None, isin=None, code=None) -> Identif
         groep = "onduidelijke indeling"
     if isin:
         nummers = algemeen.isins
-        if nummers and nummers != {isin}:
+        if nummers and nummers != {lezer.isin(isin)}:
             return Identificatie(groep, None, "Het ISIN bij EODHD wijkt af van de registratie.")
         if not nummers and (not code or algemeen.hoofdticker != code
                             or algemeen.code != lezer.noteringscode(code)):

@@ -19,9 +19,25 @@ def lei(waarde):
     return waarde
 
 
+class OngeldigeIsin(NamedTuple):
+    """Een vermelding die niet de vorm van een ISIN heeft. Ze is alleen gelijk aan dezelfde vermelding."""
+    tekst: object
+
+
 def isin(waarde):
-    """Een ISIN zoals EODHD het vermeldt, zonder witruimte en in hoofdletters."""
-    return str(waarde).strip().upper()
+    """Een ISIN als tekst, of OngeldigeIsin als de waarde niet de vorm van een ISIN heeft.
+
+    Twee waarden zijn na deze controle gelijk precies als ze ervoor gelijk waren.
+    """
+    if isinstance(waarde, str) and re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", waarde):
+        return waarde
+    return OngeldigeIsin(waarde)
+
+
+def _vermeld(waarde):
+    """Een ISIN zoals EODHD het vermeldt, zonder witruimte en in hoofdletters; leeg als None."""
+    tekst = str(waarde).strip().upper()
+    return isin(tekst) if tekst else None
 
 
 def land(isin):
@@ -45,8 +61,8 @@ class Eodhd(NamedTuple):
     groep: str
     sector: object
     industrie: object
-    isins: frozenset
-    isin: object          # het eerste vermelde ISIN zoals EODHD het levert
+    isins: frozenset      # de vermelde ISIN's, op vorm gecontroleerd
+    isin: object          # het eerste vermelde ISIN zoals EODHD het levert, op vorm gecontroleerd
     hoofdticker: object
     code: object
     cik: int | None
@@ -61,10 +77,10 @@ def eodhd(inhoud):
     if not isinstance(algemeen, dict):
         return None
     groep = algemeen.get("GicGroup")
-    nummers = {isin(algemeen[k]) for k in ("ISIN", "Isin") if algemeen.get(k) is not None}
-    nummers.discard("")
+    nummers = {_vermeld(algemeen[k]) for k in ("ISIN", "Isin") if algemeen.get(k) is not None}
+    nummers.discard(None)
     return Eodhd(groep.strip() if isinstance(groep, str) else "", algemeen.get("GicSector"),
-                 algemeen.get("GicIndustry"), frozenset(nummers), algemeen.get("ISIN") or algemeen.get("Isin"),
+                 algemeen.get("GicIndustry"), frozenset(nummers), isin(algemeen.get("ISIN") or algemeen.get("Isin")),
                  algemeen.get("PrimaryTicker"), algemeen.get("Code"), cik(algemeen.get("CIK")))
 
 
@@ -80,9 +96,12 @@ def gleif(inhoud):
 
 
 def firds(inhoud):
-    """Per FIRDS-regel het ISIN en het LEI, of None zonder LEI. ValueError als het aantal regels niet klopt."""
+    """Per FIRDS-regel het ISIN (op vorm gecontroleerd) en het LEI, of None zonder LEI.
+
+    ValueError als het aantal regels niet klopt.
+    """
     resultaat = json.loads(inhoud)["response"]
     regels = resultaat["docs"]
     if resultaat["numFound"] != len(regels):
         raise ValueError("Onvolledige FIRDS-levering.")
-    return [(r["isin"], lei(r["lei"]) if r.get("lei") else None) for r in regels]
+    return [(isin(r["isin"]), lei(r["lei"]) if r.get("lei") else None) for r in regels]

@@ -29,8 +29,16 @@ def voorvoegsel(begrip):
 
 
 def naam(begrip):
-    """De naam na het laatste voorvoegsel; zonder voorvoegsel het hele begrip."""
+    """De tekst na de laatste dubbele punt; zonder voorvoegsel het hele begrip.
+
+    Zo blijft ook een begrip dat het pakket niet verklaart (`#pad#fragment`) herkenbaar.
+    """
     return begrip.rpartition(":")[2]
+
+
+def lokale_naam(begrip):
+    """De naam na het voorvoegsel; leeg zonder voorvoegsel."""
+    return begrip.partition(":")[2]
 
 
 def is_kop(begrip):
@@ -39,8 +47,13 @@ def is_kop(begrip):
 
 
 def rolnaam(rol):
-    """Het laatste paddeel van een rol-URI."""
+    """Het laatste niet-lege paddeel van een rol-URI; een afsluitende `/` telt niet mee."""
     return rol.rstrip("/").rpartition("/")[2]
+
+
+def laatste_paddeel(rol):
+    """Het laatste paddeel van een rol-URI; leeg na een afsluitende `/`."""
+    return rol.rpartition("/")[2]
 
 
 def valuta(eenheid):

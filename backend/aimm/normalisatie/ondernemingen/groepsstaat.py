@@ -16,7 +16,7 @@ def _groepstitel(rol) -> bool | None:
     # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
     if toelichtingsrol(rol):
         return False
-    naam = re.sub(r"[-_ ]", "", rolnaam(rol)).lower()
+    naam = rolnaam(re.sub(r"[-_ ]", "", rol).lower())
     # Een rolnummer kan voor of achter de titel staan. Toets de volledige
     # resterende titel zodat een samenvatting geen groepsstaat wordt.
     if not re.fullmatch(r"(?:role)?[0-9]+", naam):

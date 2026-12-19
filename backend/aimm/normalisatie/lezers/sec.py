@@ -8,7 +8,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import US_GAAP, fasb_namespace, fasb_schema, samengesteld
+from .xbrl import US_GAAP, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -157,7 +157,7 @@ def _relaties(xml, soort):
             schema, _, fragment = loc.attrib[_X + "href"].partition("#")
             prefix, scheiding, naam = fragment.partition("_")
             tag = samengesteld(prefix, naam) if scheiding else fragment
-            if scheiding and prefix == US_GAAP and not fasb_schema(schema):
+            if voorvoegsel(tag) == US_GAAP and not fasb_schema(schema):
                 tag = "#" + fragment
             if namen.setdefault(label, tag) != tag:
                 ongeldig.add(rol)
