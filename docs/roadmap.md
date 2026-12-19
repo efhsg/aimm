@@ -9,7 +9,7 @@ kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
 Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vrije kasstroom.
 
-**Klaar voor de bouw: 09 en 09a.** Hun specs zijn geaccepteerd. 07 en 08 zijn nog niet
+**Klaar voor de bouw: 09.** De spec is geaccepteerd. 09a staat op `main`. 07 en 08 zijn nog niet
 gebouwd. De volgorde daarna is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -43,8 +43,14 @@ Daarom komen 09a en 09b vóór 10. Werk dat een stap niet zelf afrondt, krijgt h
 
 | Stap | Waarom voor de belegger | Wat ik kan controleren |
 |---|---|---|
-| 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. |
+| 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. Gebouwd: op `ae885ea` telt die 485 schendingen (A3 305, A4 180). |
 | 09b · Herbouw normalisatie | Nieuwe begrippen voor 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`, dus ook voor wijzigingen na de nulmeting van 09a, zoals die uit 09. De uitkomsten van Verdienkracht zijn ongewijzigd. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
+
+**Open voor de spec van 09b.** De bouw van 09a liet deze grenzen van de controle bewust open:
+
+- A4 meldt `subn`, `index`, `rindex` en `count` niet.
+- Na `from re import search` meldt A4 alleen de import, niet elke aanroep.
+- A5 kan bij overlappende namen een verkeerd regelnummer tonen.
 
 ## Wat veronderstelt de koers?
 

@@ -12,6 +12,8 @@
   "protected_paths": [
     "scripts/check.sh",
     "scripts/release.sh",
-    ".ai/loop.json"
+    ".ai/loop.json",
+    "scripts/architectuur.sh",
+    "scripts/architectuur"
   ]
 }
