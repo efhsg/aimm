@@ -53,6 +53,8 @@ _OVERIGE_AANKOPEN = {
     _IFRS + "OtherCashPaymentsToAcquireEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
     _IFRS + "CashAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities",
     _US + "PaymentsToAcquireBusinessesNetOfCashAcquired",
+    _US + "PaymentsToAcquireBusinessesAndInterestInAffiliates",
+    _US + "PaymentsToAcquireEquityMethodInvestments",
     _US + "PaymentsToAcquireAvailableForSaleSecurities",
     _US + "PaymentsToAcquireAvailableForSaleSecuritiesDebt",
     _US + "PaymentsToAcquireOtherInvestments",
@@ -65,6 +67,15 @@ _ONTVANGSTEN = {
     _IFRS + "DividendsReceivedClassifiedAsInvestingActivities",
     _IFRS + "InterestReceivedClassifiedAsInvestingActivities",
     _US + "ProceedsFromSaleOfPropertyPlantAndEquipment",
+    _US + "ProceedsFromSaleOfProductiveAssets",
+    _US + "ProceedsFromSaleMaturityAndCollectionsOfInvestments",
+    _IFRS + "DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
+    _IFRS + "ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
+    _IFRS + "OtherCashReceiptsFromSalesOfEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
+    _IFRS + "ProceedsFromSalesOrMaturityOfFinancialInstrumentsClassifiedAsInvestingActivities",
+    _IFRS + "ProceedsFromSalesOfInvestmentsAccountedForUsingEquityMethod",
+    _IFRS + "ProceedsFromSalesOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+    _IFRS + "CashReceiptsFromRepaymentOfAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities",
     _US + "ProceedsFromSaleOfAvailableForSaleSecurities",
     _US + "ProceedsFromSaleOfAvailableForSaleSecuritiesDebt",
     _US + "ProceedsFromSaleAndMaturityOfOtherInvestments",
@@ -127,10 +138,69 @@ def bruto_kasuitgaven(pakket, ids):
     return bevestigd
 
 
+_MATERIEEL = _IFRS + "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+_IMMATERIEEL = _IFRS + "PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+_IFRS_BRUTO = {_MATERIEEL, _IMMATERIEEL}
+_BREDE_AANKOOP = _IFRS + ("PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwill"
+                          "InvestmentPropertyAndOtherNoncurrentAssets")
+_FINANCIEEL = {
+    _IFRS + "PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities",
+    _IFRS + "PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+    _IFRS + "PurchaseOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+    _IFRS + "OtherCashPaymentsToAcquireInterestsInJointVenturesClassifiedAsInvestingActivities",
+}
+
+
+def _gecombineerd(tag, bruto, ankers):
+    # De onderneming plaatst één betaling tussen het brede IFRS-begrip
+    # en precies beide soorten bedrijfsmiddelen. Alleen de naam volstaat niet.
+    return (bruto == _IFRS_BRUTO and not tag.startswith(_IFRS)
+            and {breed for breed, smal in ankers if smal == tag} == {_BREDE_AANKOOP}
+            and {smal for breed, smal in ankers if breed == tag} == bruto)
+
+
+def _bevestigd_in_segmentstaat(staten, aankoop, waarden, delen):
+    # Dezelfde standaardpost voor de groep moet ook de kapitaaluitgaven
+    # in de afzonderlijke toelichting dragen. De som is alleen een tegenproef.
+    if not delen or len({lid[0] for lid in delen}) < 2:
+        return False
+    if any(v is None or v < 0 or (len(lid) > 1 and lid[:1] in delen) for lid, v in delen.items()):
+        return False
+    totaal = sum(delen.values())
+    if totaal <= 0 or waarden != {totaal}:
+        return False
+    for rol, (presentatie, _) in staten.items():
+        titel = rol.rsplit("/", 1)[-1].lower()
+        if "capitalexpenditure" in titel and "segment" in titel:
+            for kinderen in presentatie.values():
+                regels = {t for t, _, _ in kinderen}
+                if aankoop in regels and _US + "Depreciation" in regels:
+                    return True
+    return False
+
+
+def _andere_kasstroom(tag, gewicht, waarde, ankers):
+    delen = {smal for breed, smal in ankers if breed == tag}
+    boven = {breed for breed, smal in ankers if smal == tag}
+    saldo = _IFRS + "CashFlowsFromUsedInInvestingActivities"
+    if not delen or not boven or tag.startswith(_IFRS):
+        return False
+    if gewicht == 1 and waarde >= 0 and boven <= {
+        saldo, _IFRS + "InflowsOfCashFromInvestingActivities",
+        _BREDE_AANKOOP.replace("PurchaseOf", "ProceedsFromDisposalsOf"),
+    }:
+        return delen <= _ONTVANGSTEN | {_VERKOOP_BEDRIJF}
+    if gewicht == -1 and boven <= {saldo, _IFRS + "OutflowsOfCashFromInvestingActivities"}:
+        return delen <= _OVERIGE_AANKOPEN | _FINANCIEEL
+    return False
+
+
 def _investeringsposten(posten, bruto, ankers):
     """Zoek in de hele opgave, ook buiten de rekenstaat van het investeringssaldo."""
     tags = posten.keys() & bruto
     tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
+    tags.update(smal for breed, smal in ankers if breed == _BREDE_AANKOOP
+                and smal in posten and _gecombineerd(smal, bruto, ankers))
     tags.update(t for t in posten if _SOFTWARE.fullmatch(t.partition(":")[2]))
     return tags
 
@@ -147,12 +217,17 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
                 return None, False
             continue
         if tag not in kandidaten:
+            if _andere_kasstroom(tag, gewicht, next(iter(posten[tag])), ankers):
+                continue
             # Ook een positief of nul saldo kan aankopen en verkopen bevatten.
             onverklaard = True
             continue
         if gewicht != -1:
             return None, False
-        if tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
+        if _gecombineerd(tag, bruto, ankers):
+            if kandidaten != {tag}:
+                return None, False
+        elif tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
             return None, False
         aankopen.append(tag)
     return aankopen, onverklaard
@@ -162,8 +237,7 @@ def _kapitaaluitgave(staat, ankers):
     """Eén gecombineerde aankoopregel in de gecontroleerde IFRS-kasstroomstaat."""
     saldo = _IFRS + "CashFlowsFromUsedInInvestingActivities"
     activa = _IFRS + "PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities"
-    bedrijfsmiddelen = _IFRS + ("PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwill"
-                               "InvestmentPropertyAndOtherNoncurrentAssets")
+    bedrijfsmiddelen = _BREDE_AANKOOP
     financieel = {_IFRS + "PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
                   _IFRS + "PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"}
     naam = r"(?:CashOutflowFor|PaymentsFor)?(?:Total)?(?:Cash)?(?:CapitalExpenditures?|Capex)"
@@ -272,6 +346,15 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
                       and opgaven[p, s]["basis"] == rij["basis"] for p, s in extra)
         gelijk = passend and all(b == bronnen[0] for b in bronnen)
         waarden = {Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None for r in rijen}
+        # Twee volledige opgaven kunnen hetzelfde gecombineerde IFRS-begrip
+        # in verschillende talen benoemen. Bewaar de vindplaats van beide.
+        andere_naam = (veld == "investeringen" and passend and not gelijk and len(waarden) == 1 and None not in waarden
+                and all(len(b) == 1 and _gecombineerd(next(iter(b)), _IFRS_BRUTO, (ankers_per_publicatie or {}).get(p, ()))
+                        for (p, _), b in zip(sleutels, bronnen)))
+        if andere_naam:
+            gelijk = True
+            rij["bronnen"][veld], rij["uitleg"][veld] = _aankoopbronnen(sleutels, bronnen, opties)
+            rij["uitleg"][veld] += " Dezelfde aankoop onder verschillende namen, één keer meegeteld."
         samen = gezamenlijk & bevestigd
         if not gelijk or len(waarden) > 1 or not samen:
             rij["bedragen"].pop(veld, None)
@@ -283,7 +366,7 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
         else:
             if veld in rij["bedragen"] and veld != "beloning":
                 gezamenlijk = samen
-            if any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
+            if not andere_naam and any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
                 rij["uitleg"].pop(veld, None)
         if not gelijk:
             if veld == "investeringen" and passend:
@@ -429,8 +512,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
 
     financieringsposten, _, _ = controle("FinancingActivities") or ({}, (), {})
     if ifrs:
-        materieel = _IFRS + "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
-        immaterieel = _IFRS + "PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+        materieel, immaterieel = _MATERIEEL, _IMMATERIEEL
         lease = _IFRS + "PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
         neem("leases", lease)
         financiering = _IFRS + "InterestPaidClassifiedAsFinancingActivities"
@@ -454,12 +536,22 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         neem("beloning", _US + "ShareBasedCompensation")
     bruto = {materieel, immaterieel}
     kandidaten = _investeringsposten(posten, bruto, ankers)
-    if kandidaten or _OVERIG_SALDO in posten:
+    # Ook een gedeeltelijke of tegenstrijdige verankering is een melding.
+    # Een tweede opgave mag haar niet stilzwijgend vervangen.
+    if (kandidaten or _OVERIG_SALDO in posten or _BREDE_AANKOOP in posten
+            or any(t in posten and deel in bruto for t, deel in ankers)):
         gemeld.add("investeringen")
     delen, verantwoord, staat = controle("InvestingActivities", bruto) or (None, (), {})
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
     investeringen, onverklaard = None, False
     if delen:
+        beleggingen = _US + "PaymentsForProceedsFromInvestments"
+        if (not ifrs and delen.get(beleggingen) == -1 and kandidaten == {materieel}
+                and bruto_per_publicatie and _bevestigd_in_segmentstaat(
+                    staten, materieel, posten[materieel], bruto_per_publicatie(pub).get((sleutel, materieel)))):
+            delen = {t: w for t, w in delen.items() if t != beleggingen}
+            uitleg["investeringen"] = ("De toelichting over kapitaaluitgaven per segment bevestigt de aankooppost. "
+                                      "Het saldo van beleggingen is niet meegeteld.")
         investeringen, onverklaard = _investeringen(delen, posten, bruto, kandidaten, ankers)
     elif delen == {} and not voortgezet and immaterieel in posten:
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
@@ -467,26 +559,39 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         verantwoord = direct
     # Een bevestigd brutototaal staat los van de samenstelling van andere saldi.
     bevestiging = None
-    if onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
+    if ifrs and onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
         bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
     if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
         investeringen = [aankoop]
         uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
     elif (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
         ontbreekt["investeringen"] = "De overige investeringskasstromen zijn niet uitgesplitst"
-    elif not investeringen or not set(direct).issubset(investeringen):
+    elif not investeringen or (not set(direct).issubset(investeringen)
+                               and not (len(investeringen) == 1 and _gecombineerd(investeringen[0], bruto, ankers))):
         ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
                                       if voortgezet else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")
     elif any(posten[tag] != {0} for tag in kandidaten.difference(verantwoord)):
         ontbreekt["investeringen"] = "Onzeker of afzonderlijk gemelde investeringen al zijn inbegrepen"
     if "investeringen" in ontbreekt:
+        # Een breed subtotaal voor voortgezette activiteiten mag nooit van
+        # de groepskasstroom worden afgetrokken. Bewaar wel de vindplaats.
+        vervolg = _IFRS + "CashFlowsFromUsedInInvestingActivitiesContinuingOperations"
+        if not ifrs and _US + "CapitalExpenditureDiscontinuedOperations" in posten and not voortgezet:
+            uitleg["investeringen"] = ("De kasstroom betreft de hele groep. Trek de investeringen van beëindigde "
+                                      "activiteiten niet afzonderlijk af van dit groepsbedrag.")
+        if ifrs and _BREDE_AANKOOP in posten:
+            kandidaten.add(_BREDE_AANKOOP)
+            if not voortgezet and any(s.get(vervolg, {}).get(_BREDE_AANKOOP) == -1 for _, s in staten.values()):
+                ontbreekt["investeringen"] = ("De aankooppost betreft voortgezette activiteiten, "
+                                              "de operationele kasstroom de hele groep")
         # Bewaar de bedragen voor de bronweergave zonder een onzeker totaal te vormen.
         bronnen["investeringen"] = {t: str(next(iter(posten[t]))) for t in sorted(kandidaten)
                                     if len(posten[t]) == 1 and None not in posten[t]}
     else:
         neem("investeringen", *investeringen)
         if _OVERIG_US in verantwoord and "investeringen" in bedragen:
-            uitleg["investeringen"] = "Alleen gerapporteerde aankopen. Overige investeringskasstromen zijn niet meegeteld."
+            uitleg["investeringen"] = (uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
+                                       + " Overige investeringskasstromen zijn niet meegeteld.")
         if bevestiging:
             uitleg["investeringen"] = f"Het verslag bevestigt de bruto uitgaven met ‘{bevestiging}’."
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):

@@ -29,7 +29,7 @@ def _beste_feit(waarden):
     return per_marge[kleinste], kleinste
 
 
-def _segment(entiteit, namen):
+def _segment(entiteit, namen, stroom=False):
     # De gewone bedrijfssegmenten kunnen een andere verdeling van bijvoorbeeld
     # goodwill hebben. Alleen de expliciete consolidatie-uitsplitsing telt.
     segment = entiteit.find(_I + "segment")
@@ -42,13 +42,25 @@ def _segment(entiteit, namen):
             return lokaal
 
     assen = {}
+    toegestaan = {"StatementBusinessSegmentsAxis", "StatementGeographicalAxis" if stroom else "ConsolidationItemsAxis"}
     for lid in segment:
         if lid.tag != "{http://xbrl.org/2006/xbrldi}explicitMember":
             return
         asnaam = begrip(lid.get("dimension"))
-        if asnaam not in ("ConsolidationItemsAxis", "StatementBusinessSegmentsAxis") or asnaam in assen:
+        if asnaam not in toegestaan or asnaam in assen:
             return
         assen[asnaam] = lid.text
+    if stroom:
+        if "StatementBusinessSegmentsAxis" not in assen:
+            return
+        leden = []
+        for asnaam in ("StatementBusinessSegmentsAxis", "StatementGeographicalAxis"):
+            if asnaam in assen:
+                prefix, _, lokaal = (assen[asnaam] or "").strip().partition(":")
+                if prefix not in namen or not lokaal:
+                    return
+                leden.append((namen[prefix], lokaal))
+        return tuple(leden)
     soort = begrip(assen.get("ConsolidationItemsAxis"))
     if soort == "OperatingSegmentsMember":
         naam = assen.get("StatementBusinessSegmentsAxis") or ""
@@ -75,9 +87,9 @@ def _feiten(xml, cik, segmenten=None):
         if entiteit is None or periode is None or len(context) != 2:
             continue
         if len(entiteit) != 1:
-            if segmenten is None or periode.find(_I + "instant") is None:
+            if segmenten is None:
                 continue
-            lid = _segment(entiteit, namen)
+            lid = _segment(entiteit, namen, periode.find(_I + "instant") is None)
             if not lid:
                 continue
             leden[context.attrib["id"]] = lid
@@ -106,7 +118,11 @@ def _feiten(xml, cik, segmenten=None):
             raise ValueError
         tag = prefix + ":" + naam
         lid = leden.get(feit.get("contextRef"))
-        if lid:
+        if lid and start:
+            if tag != "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment":
+                continue
+            waarden = delen[(start, eind, munt), tag][lid]
+        elif lid:
             if tag not in ("us-gaap:Assets", "us-gaap:LiabilitiesCurrent"):
                 continue
             waarden = delen[eind, munt, tag][lid]
