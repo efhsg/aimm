@@ -25,7 +25,7 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
 | **A1 Modulegrenzen** | `ophalen`, `normalisatie`, `opslag` en `analyse` importeren elkaar niet, ook niet via een omweg. `app` gebruikt alleen hun publieke ingang, dus het pakket zelf en geen onderliggende module zoals `aimm.analyse.ondernemingen`. Gedeelde gegevenstypen in `brondata` en `noteringen` blijven toegestaan. |
 | **A2 Modellen en strategieën** | Binnen `normalisatie` en binnen `analyse` importeren `ondernemingen`, `banken` en `verzekeraars` elkaar niet. Strategieën importeren elkaar niet. A2 omvat automatisch elke map `strategieen/` op elk niveau in beide modules en elke nieuwe strategie daarin. Gedeelde code zonder modelregels staat buiten die map. |
 | **A3 Taxonomiebegrippen** | A3 meldt in tekstliteralen van productiecode een voorvoegsel met dubbele punt (`ifrs-full:`, `us-gaap:`, `srt:`, `dei:`) en elke tekst in de vorm `prefix:Begrip`. A3 meldt ook losse begripsnamen in de vorm van één woord van minstens drie delen die elk met een hoofdletter beginnen, zoals `StatementBusinessSegmentsAxis`. Docstrings en commentaar tellen niet mee. |
-| **A4 Tekstinspectie** | Buiten `normalisatie/lezers/` meldt A4 binnen `normalisatie` elk gebruik van `re` of `fnmatch`. A4 meldt daarnaast uitsluitend aanroepen van `startswith`, `endswith`, `find`, `rfind`, `split`, `rsplit`, `splitlines`, `partition`, `rpartition`, `removeprefix`, `removesuffix`, `replace`, `strip`, `lstrip`, `rstrip`, `lower`, `upper`, `casefold`, `capitalize`, `title` en `swapcase`. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik is een aparte melding. |
+| **A4 Tekstinspectie** | Buiten de lezers leidt `normalisatie` niets af uit tekst. Buiten `normalisatie/lezers/` meldt A4 binnen `normalisatie` elk gebruik van `re` of `fnmatch`. A4 meldt daarnaast uitsluitend aanroepen van `startswith`, `endswith`, `find`, `rfind`, `split`, `rsplit`, `splitlines`, `partition`, `rpartition`, `removeprefix`, `removesuffix`, `replace`, `strip`, `lstrip`, `rstrip`, `lower`, `upper`, `casefold`, `capitalize`, `title` en `swapcase`. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik is een aparte melding. |
 | **A5 Koppeltabellen** | `normalisatie/tabellen/` bevat alleen leesbare JSON- of TOML-bestanden, geen code. A5 controleert sleutels en tekstwaarden op elk niveau. Elk XBRL-begrip moet voluit als `prefix:Begrip` staan, ook binnen een taxonomiegroep. Toegestane voorvoegsels zijn `ifrs-full`, `us-gaap`, `srt` of `dei`. A5 meldt ook elke losse naam zonder voorvoegsel die met een hoofdletter begint, ongeacht het aantal delen. |
 
 **Grenzen van de belofte.**
@@ -45,6 +45,9 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
   en FIRDS) en controleren de vorm van CIK, ISIN en LEI. Modelkeuze en vergelijking tussen
   bronnen blijven buiten `lezers/` en gebruiken alleen exacte vergelijkingen. Een betekenisregel
   in `lezers/` blijft een inhoudelijke schending, ook als de controle die niet meldt.
+- A4 onderscheidt tekst uit een bronbestand niet van eigen AIMM-tekst, zoals uitleg, sleutels
+  en referenties. Ook die meldingen tellen. Alleen het ontleden van een opgeslagen bronbestand
+  verhuist naar `lezers/`. Eigen tekst wordt gestructureerde gegevens met exacte vergelijking.
 
 **Twee voorbeelden die niet gemeld mogen worden.**
 - De hostcontrole in `toegang.py` valt buiten de reikwijdte van A4.
@@ -97,6 +100,7 @@ revisie.
    | A4 | `normalisatie/ondernemingen/bedrijfsresultaat.py` | het `re`-gebruik bij `_NIET_OPERATIONEEL` en `_GEMENGDE_BATEN` |
    | A4 | `normalisatie/ondernemingen/bedrijfsresultaat.py` | `"excise" in t.lower()` |
    | A4 | `normalisatie/ondernemingen/kasposten.py` | `_BREDE_AANKOOP.replace("PurchaseOf", "ProceedsFromDisposalsOf")` |
+   | A4 | `normalisatie/__init__.py` | `vorige.startswith(("CIK:", "LEI:"))` |
 
    De hostcontrole in `toegang.py` en `"ESEF-register" in bestanden` staan niet in de lijst.
 2. **De voorbeelden.**
