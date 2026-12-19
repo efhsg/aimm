@@ -74,5 +74,6 @@ def winstkwaliteit(jaren):
     perioden = {}
     for n in (5, 10):
         reeks = jaren[-n:]
-        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij")}
+        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
+                            "operationeel": _periode(reeks, "operationeel")}
     return {"regels": list(_REGELS.items()), "perioden": perioden}

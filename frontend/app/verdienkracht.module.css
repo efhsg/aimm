@@ -312,3 +312,181 @@
 .kasbron {
   overflow-wrap: anywhere;
 }
+
+/* Kerncijfers: groot getal, daaronder het vergelijkingspunt in gewone tekst. */
+.kerncijfers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--s3);
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+}
+
+.kerncijfers li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: 0;
+  padding: var(--s3) var(--s4);
+}
+
+.kerncijfers strong {
+  font-size: var(--fs-6);
+  line-height: 1.2;
+}
+
+.kerncijfers strong small {
+  font-size: var(--fs-3);
+  font-weight: 400;
+}
+
+.prijs {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+
+.prijs strong {
+  color: var(--warn);
+}
+
+.voorbehoud {
+  padding-left: var(--s2);
+  border-left: 2px dashed var(--warn);
+}
+
+/* Index: patroon en label onderscheiden de lijnen, kleur is extra. */
+.index {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  margin: var(--s2) 0;
+  font-size: 12px;
+}
+
+.index text {
+  fill: var(--text-2);
+}
+
+.index polyline, .index line, .indexlegenda line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.raster {
+  stroke: var(--border-subtle);
+  stroke-width: 1 !important;
+}
+
+.referentie {
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 4;
+  stroke-width: 1 !important;
+}
+
+.waarschuwing {
+  stroke: var(--warn);
+  stroke-dasharray: 2 3;
+  stroke-width: 1.5 !important;
+}
+
+.lijn_rendement { stroke: var(--brand); fill: var(--brand); }
+.lijn_omloop { stroke: var(--text-2); fill: var(--text-2); }
+.lijn_marge { stroke: var(--border-strong); fill: var(--border-strong); }
+.lijn_rendement polyline { stroke-width: 3; }
+.lijn_rendement text, .lijn_omloop text, .lijn_marge text { stroke: none; fill: var(--text); }
+.lijn_rendement text { font-weight: 700; }
+
+.indexlegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  margin: 0 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+
+.indexlegenda svg {
+  vertical-align: middle;
+}
+
+/* Van winst naar kas: waterval naast het verschil per jaar. */
+.kaskaart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--s5);
+}
+
+.waterval {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waterval li {
+  position: relative;
+  flex: 1 1 0;
+}
+
+.waterval li > * {
+  position: absolute;
+  right: 0;
+  left: 0;
+  text-align: center;
+}
+
+.waterval li > i:not(.nul) {
+  right: 22%;
+  left: 22%;
+}
+
+.waterval .nul {
+  border-top: 1px solid var(--border-strong);
+}
+
+.wnaam {
+  bottom: 0;
+  font-size: var(--fs-2);
+}
+
+.wbedrag {
+  font-weight: 600;
+}
+
+.kasstroom {
+  background: var(--border-strong);
+}
+
+.investering {
+  background: repeating-linear-gradient(135deg, var(--err) 0 3px, var(--err-bg) 3px 6px);
+  border: 1px solid var(--err);
+}
+
+.vrijekas {
+  background: var(--brand);
+}
+
+.beloning {
+  padding-left: var(--s2);
+  border-left: 3px solid var(--border-strong);
+}
+
+.staaf.positief {
+  background: var(--brand);
+}
+
+.staaf.negatief {
+  background: repeating-linear-gradient(135deg, var(--err) 0 3px, var(--err-bg) 3px 6px);
+  border: 1px solid var(--err);
+}
+
+/* De grafiek krimpt mee; houd de labels leesbaar op een smal scherm. */
+@media (max-width: 480px) {
+  .index {
+    font-size: 18px;
+  }
+}

@@ -118,7 +118,7 @@ def test_kostenratio_met_herziening():
         for munt in ("USD", "EUR"):
             feiten["StockholdersEquity"] = {"units": {munt: [{**later, "end": slot["end"], "val": opening["val"]}]}}
             rij = laatste_jaar()
-            assert "later" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
+            assert "SEC-verslag van 2026-03-01" in rij["kapitaal"]["omloop"]["reden"] and "begin" not in rij["bronnen"]
 
     # De kostenratio en het rendement hebben elk een eigen, volledige valutabasis.
     sec = json.loads(bank_of_america())
@@ -146,7 +146,7 @@ def test_kostenratio_met_herziening():
 
     feiten[totaal]["units"]["USD"].append({**opening, "accn": "betwist", "form": "10-K/A", "filed": "2026-04-01"})
     maten = laatste_jaar()["kapitaal"]
-    assert "betwist" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
+    assert "SEC-verslag van 2026-04-01" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
     feiten[totaal]["units"]["USD"].pop()
     kosten.pop()
     del feiten[totaal]["units"]["EUR"]
@@ -178,7 +178,7 @@ def test_kostenratio_met_herziening():
     feiten["Assets"]["units"]["USD"].append(
         {**eind, "form": "10-K/A", "accn": "los", "filed": "2026-05-01", "val": 201 * 10**9})
     maten = laatste_jaar()["kapitaal"]
-    assert "los" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
+    assert "SEC-verslag van 2026-05-01" in maten["rendement"]["reden"] and Decimal(maten["omloop"]["waarde"]) == 125
 
     # Een losse winstpost herziet de eerder gerapporteerde kosten en inkomsten niet.
     sec = json.loads(bank_of_america())
@@ -327,7 +327,8 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
     feiten["Revenues"][-1]["val"] = 180
     rij = uitkomst("Capital Goods")["jaren"][0]
-    assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "0000000123-26-000005", "0000000456-26-000006"))
+    assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "2 versies van het SEC-verslag van 2026-03-01"))
+    assert "0000000123-26-000005" not in rij["reden"]
 
     # Bij twee volledige standen beslist alleen de latere bevestiging van de betwiste post.
     feiten["Revenues"][-1]["val"] = 150
@@ -810,3 +811,39 @@ def test_afzonderlijke_winstbron_voortgezette_activiteiten():
     assert kas["winstbron"]["referentie"] == "winst" and kas["referentie"] == "kas"
     assert kas["basis"] == kas["winstbasis"] == "Voortgezette activiteiten"
     assert "verschil" not in kas["bedragen"] and kas["afwijking"]
+
+
+def test_kerncijfers_apple_en_grensgevallen():
+    from aimm.verdienkracht.kerncijfers import kerncijfers
+
+    def jaar(n, resultaat=None, omzet=None, begin=None, eind=None, vrij=None, valuta="USD"):
+        rij = {"jaar": n, "datum": f"{n}-09-26", "kapitaal": {}}
+        if resultaat is not None:
+            r, m, o = (Decimal(resultaat), Decimal(omzet), (Decimal(begin) + Decimal(eind)) / 2)
+            rij["kapitaal"] = {"rendement": {"waarde": str(100 * r / o)}, "marge": {"waarde": str(100 * r / m)},
+                               "omloop": {"waarde": str(100 * m / o)}}
+        if vrij is not None:
+            rij["kas"] = {"valuta": valuta, "basis": "Hele groep", "bedragen": {"na_investeringen": vrij}}
+        return rij
+
+    jaren = [jaar(2017, 61344, 229234, 321686 - 79006, 375319 - 100814)]
+    jaren += [jaar(n) for n in range(2018, 2022)]
+    jaren += [jaar(2022, 119437, 394328, 351002 - 125481, 352755 - 153982)]
+    jaren += [jaar(n) for n in range(2023, 2025)]
+    jaren += [jaar(2025, vrij="16", valuta="EUR"), jaar(2026, 158063, 478834, 359241 - 165631, 404548 - 169915, "16")]
+    uitkomst = kerncijfers(jaren, None)
+    assert uitkomst["afsluitmaand"] == "september"
+    for n, marge, omloop in (("10", "18.5", "81.5"), ("5", "31.8", "68.2")):
+        bijdrage = uitkomst["perioden"][n]["ontleding"]["bijdrage"]
+        assert [f"{100 * Decimal(bijdrage[k]):.1f}" for k in ("marge", "omloop")] == [marge, omloop]
+    assert round(Decimal(uitkomst["perioden"]["10"]["ontleding"]["maten"]["rendement"]["index"]["2026"])) == 311
+    vrij = uitkomst["perioden"]["5"]["vrije_kasstroom"]
+    assert "verschil" not in vrij and "EUR" in vrij["verschil_reden"] and vrij["vorige"]["valuta"] == "EUR"
+
+    jaren[-2:] = [jaar(2025, vrij="-100"), jaar(2026, 1, 100, 50, 50, "-50")]
+    vrij = kerncijfers(jaren, None)["perioden"]["5"]["vrije_kasstroom"]
+    assert vrij["verschil"] == "50" and "groei" not in vrij and vrij["groei_reden"]
+
+    # Dubbele marge bij halve omloop: rendement gelijk, geen procentuele aandelen.
+    reeks = [jaar(2025, 10, 100, 50, 50), jaar(2026, 10, 50, 50, 50)]
+    assert set(kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]) == {"reden"}
