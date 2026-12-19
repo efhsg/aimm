@@ -5,7 +5,8 @@ import re
 from decimal import Decimal
 
 from .identificatie import sec_bron
-from .xbrl import eigen_vermogen, esef, jaarreeks, sec, sluit_aan
+from .sec_xbrl import herzieningen, sec
+from .xbrl import eigen_vermogen, esef, jaarreeks, sluit_aan
 
 _KOSTENRATIO = ("ratio", {"inkomsten", "kosten"})
 
@@ -258,11 +259,13 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Haal de SEC-jaarcijfers op voor de kostenratio."}
     bron = sec_bron(bestand, verwacht_cik)
     try:
-        jaren = jaarreeks([(None, sec(bron["facts"]["us-gaap"]))], bestand.opgehaald_op.date(),
+        feiten = bron["facts"]["us-gaap"]
+        herzien = herzieningen(feiten, bestanden, verwacht_cik, reeks)
+        jaren = jaarreeks([(None, sec(feiten, herzien))], bestand.opgehaald_op.date(),
                           {"us-gaap:" + tag for tag in _POSTEN}, _rij, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten", aparte_maat=_KOSTENRATIO)
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
-    return {**reeks, "reden": None, "jaren": jaren, "grondslag": "10-K · US GAAP", "verslag": "SEC 10-K"}
+    return {**reeks, "reden": None, "jaren": jaren, "grondslag": "US GAAP", "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K"}

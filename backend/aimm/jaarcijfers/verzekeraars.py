@@ -3,7 +3,8 @@
 import json
 
 from .identificatie import sec_bron
-from .xbrl import eigen_vermogen, esef, jaarreeks, sec
+from .sec_xbrl import herzieningen, sec
+from .xbrl import eigen_vermogen, esef, jaarreeks
 
 
 _IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
@@ -28,9 +29,10 @@ def normaliseer(kenmerken, bestanden):
         reeks.update(bron="ESEF", grondslag="IFRS", verslag="ESEF")
     elif "SEC" in bestanden:
         groep, diensten = _US_GAAP, {}
-        feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"]
-        leveringen = [(None, sec(feiten.get("us-gaap", {})))]
-        reeks.update(bron="SEC", grondslag="US GAAP", verslag="SEC 10-K")
+        feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
+        herzien = herzieningen(feiten, bestanden, kenmerken.cik, reeks)
+        leveringen = [(None, sec(feiten, herzien))]
+        reeks.update(bron="SEC", grondslag="US GAAP", verslag="SEC 10-K en 8-K" if herzien else "SEC 10-K")
     else:
         return reeks
 

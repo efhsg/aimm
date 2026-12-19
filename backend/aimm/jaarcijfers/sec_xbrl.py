@@ -2,9 +2,12 @@
 
 import re
 from collections import defaultdict
+from datetime import date, timedelta
 from decimal import Decimal, DecimalException
 from io import BytesIO
 from xml.etree import ElementTree as ET
+
+from .xbrl import RESULTAATKOP, TOELICHTING, Publicatie, bereik, jaarperiode
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -42,7 +45,9 @@ def _feiten(xml, cik):
             continue  # Geen segment of scenario.
         nummer = entiteit.findtext(_I + "identifier", "")
         if nummer.isdigit() and int(nummer) == cik:
-            contexten[context.attrib["id"]] = (periode.findtext(_I + "startDate"), periode.findtext(_I + "endDate"))
+            start = periode.findtext(_I + "startDate")
+            einde = periode.findtext(_I + ("endDate" if start else "instant"))
+            contexten[context.attrib["id"]] = start, einde
     for unit in parser.root.findall(_I + "unit"):
         prefix, _, munt = unit.findtext(_I + "measure", "").partition(":")
         if len(unit) == 1 and namen.get(prefix) == "http://www.xbrl.org/2003/iso4217":
@@ -52,7 +57,7 @@ def _feiten(xml, cik):
     for feit in parser.root:
         start, eind = contexten.get(feit.get("contextRef"), (None, None))
         munt = munten.get(feit.get("unitRef"))
-        if not (start and eind and munt):
+        if not (eind and munt):
             continue
         uri, naam = feit.tag[1:].split("}")
         prefix = prefixes[uri]
@@ -114,3 +119,131 @@ def indiening(bestanden, nummer, cik):
     sommen = lees("_cal.xml", _relaties, "calculation")
     return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
                     for rol in presentatie.keys() | sommen.keys()}
+
+
+_JAAR = {"10-K", "10-K/A"}
+_BIJLAGE = {"8-K", "8-K/A"}
+_WINST = {"NetIncomeLoss", "ProfitLoss"}
+_KAS = {"NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"}
+
+
+def _regels(feiten):
+    for tag, feit in feiten.items():
+        for munt, regels in feit.get("units", {}).items():
+            for r in regels:
+                if r.get("accn") and r.get("filed") and r.get("end"):
+                    yield tag, munt, r
+
+
+def dossiers(feiten, jaarverslagen):
+    # Companyfacts bevat ook de indieningen buiten submissions.recent.
+    nummers = set()
+    for tag, _, r in _regels(feiten):
+        vorm = r.get("form")
+        if ((jaarverslagen and vorm in _JAAR) or
+                (vorm in _BIJLAGE and tag in _KAS and r.get("start")
+                 and jaarperiode(r["start"], date.fromisoformat(r["end"])))):
+            nummers.add(r["accn"])
+    return sorted(nummers, reverse=True)
+
+
+def _jaarstaten(staten):
+    # De drie totalen moeten onder de kop van hun eigen groepsstaat staan.
+    posten = set()
+    for rol, (pre, _) in staten.items():
+        if TOELICHTING.search(re.sub("[-_ ]", "", rol)) or re.search("supplement|summary|parenthetical", rol, re.I):
+            continue
+        wortels = pre.keys() - {t for regels in pre.values() for t, _, _ in regels}
+        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+        for kop in bereik(takken, wortels) & pre.keys():
+            if kop == "us-gaap:StatementOfFinancialPositionAbstract":
+                tags = {"Assets"}
+            elif RESULTAATKOP.fullmatch(kop):
+                tags = _WINST
+            elif kop == "us-gaap:StatementOfCashFlowsAbstract":
+                tags = _KAS
+            else:
+                continue
+            regels = bereik(takken, [kop])
+            posten.update(t for t in tags if "us-gaap:" + t in regels)
+    return posten
+
+
+def herzieningen(feiten, bestanden, cik, reeks):
+    # Alleen eerder als boekjaar ingediende perioden van deze groep. Toets
+    # de nettowinst en kasstroom in de instantie zonder dimensies aan Companyfacts.
+    origineel = defaultdict(lambda: defaultdict(set))
+    kandidaten = defaultdict(dict)
+    totalen = _WINST | _KAS | {"Assets"}
+    for tag, munt, r in _regels(feiten):
+        if tag not in totalen:
+            continue
+        if tag != "Assets" and not r.get("start"):
+            continue
+        sleutel = r.get("start"), r["end"], munt
+        if r.get("form") in _JAAR and tag in _WINST:
+            origineel[sleutel, tag][r["filed"]].add(r.get("val"))
+        elif r.get("form") in _BIJLAGE and (tag == "Assets" or jaarperiode(r["start"], date.fromisoformat(r["end"]))):
+            posten = kandidaten[r["accn"], r["filed"]].setdefault(sleutel, defaultdict(set))
+            posten[tag].add(r.get("val"))
+
+    def sluit_aan(sleutel, datum, waarden):
+        # Een herindeling mag geen gecorrigeerde nettowinst terugdraaien.
+        ankers = []
+        for tag in _WINST & waarden.keys():
+            eerder = origineel[sleutel, tag]
+            laatste = max((d for d in eerder if d < datum), default=None)
+            if laatste:
+                ankers.append(eerder[laatste] == {waarden[tag]})
+        return bool(ankers) and all(ankers)
+
+    geldig = {}
+    ontbrekend = []
+    for (nummer, datum), perioden in kandidaten.items():
+        instantie, staten = indiening(bestanden, nummer, cik)
+        if not instantie or not any(pre for pre, _ in staten.values()):
+            for sleutel, posten in perioden.items():
+                start, eind, munt = sleutel
+                if not start or (None, eind, munt) not in perioden or _KAS.isdisjoint(posten):
+                    continue
+                if any(d < datum for t in _WINST & posten.keys() for d in origineel[sleutel, t]):
+                    ontbrekend.append(nummer)
+                    break
+            continue
+        gemeld = _jaarstaten(staten)
+        bevestigd = set()
+        balansen = set()
+        for sleutel, posten in perioden.items():
+            waarden = {}
+            for tag, bedragen in posten.items():
+                waarde = instantie.get(sleutel, {}).get("us-gaap:" + tag, (None,))[0]
+                if tag in gemeld and waarde is not None and bedragen == {waarde}:
+                    waarden[tag] = waarde
+            if "Assets" in waarden and not sleutel[0]:
+                balansen.add(sleutel[1:])
+            if not _KAS.isdisjoint(waarden) and sluit_aan(sleutel, datum, waarden):
+                bevestigd.add(sleutel)
+        if any(s[1:] in balansen for s in bevestigd):
+            datums = {(None, dag, munt) for start, eind, munt in bevestigd
+                      for dag in (eind, (date.fromisoformat(start) - timedelta(days=1)).isoformat())}
+            geldig[nummer, datum] = {k: instantie.get(k, {}) for k in bevestigd | datums}
+    if ontbrekend:
+        reeks["waarschuwing"] = (
+            "Een mogelijke herziening kon niet worden gecontroleerd. Geen bruikbare XBRL-bijlagen voor "
+            + ", ".join(sorted(ontbrekend)) + ". Haal de jaarcijfers opnieuw op.")
+    return geldig
+
+
+def sec(feiten, herzien):
+    for tag, valuta, r in _regels(feiten):
+        nummer, datum = r["accn"], r["filed"]
+        waarde = r.get("val")
+        if r.get("form") not in _JAAR:
+            periode = r.get("start"), r["end"], valuta
+            posten = herzien.get((nummer, datum), {}).get(periode)
+            if r.get("form") not in _BIJLAGE or posten is None:
+                continue
+            if posten.get("us-gaap:" + tag, (None,))[0] != waarde:
+                waarde = None
+        publicatie = Publicatie("", datum, nummer, datum)
+        yield publicatie, r.get("start"), r["end"], valuta, "us-gaap:" + tag, waarde

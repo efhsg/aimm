@@ -3,13 +3,14 @@
 import json
 import re
 from collections import Counter
+from decimal import Decimal
 from functools import cache
 
 from .identificatie import sec_bron
 from .kasstroom import KAS_EN_WINST, bruto_kasuitgaven, kasopgave
-from .publicaties import actuele_opgaven
-from .sec_xbrl import indiening
-from .xbrl import controleer_bedragen, esef, jaarreeks, sec, sluit_aan
+from .publicaties import actuele_opgaven, eerder
+from .sec_xbrl import herzieningen, indiening, sec
+from .xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen, esef, jaarreeks, sluit_aan
 
 _BALANS = {
     "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
@@ -19,6 +20,8 @@ _OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
           "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
 _RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingIncomeLoss")
 _KOSTPRIJS_US = ("us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue")
+_GOEDEREN = "us-gaap:SalesRevenueGoodsNet"
+_GOEDERENKOSTEN = "us-gaap:CostOfGoodsSold"
 _KOSTPRIJS = ("ifrs-full:CostOfSales", *_KOSTPRIJS_US)
 _BRUTO = "us-gaap:GrossProfit"
 _KOSTENPOSTEN = {*_KOSTPRIJS, _BRUTO, "ifrs-full:GrossProfit"}
@@ -36,8 +39,10 @@ def _bedrag(posten, tags):
         return next(iter(waarden))
 
 
-def _omzet(posten):
+def _omzet(posten, goederen=False):
     tags = [t for t in _OMZET if t in posten]
+    if not tags and goederen:
+        tags = [_GOEDEREN]
     omzet = _bedrag(posten, tags)
     netto = [t for t in posten if re.search(r"(revenue|sales).*(less|excluding|netof)excise", t, re.I)]
     accijnzen = [t for t in posten if t not in netto and "excise" in t.split(":")[-1].lower()]
@@ -76,9 +81,6 @@ _OVERIG = "us-gaap:NonoperatingIncomeExpense"
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 _NIET_OPERATIONEEL = re.compile(r"interest|nonoperating", re.I)
 
-_TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
-_KOP = re.compile(r"ifrs-full:(IncomeStatement|StatementOf(ProfitOrLoss|ComprehensiveIncome).*)Abstract"
-                  r"|us-gaap:StatementOf(Income|Operations|Earnings|ComprehensiveIncome)Abstract")
 _WINST = {_VOOR, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
           "ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"}
 
@@ -86,7 +88,7 @@ _WINST = {_VOOR, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
 def _groepstitel(rol) -> bool | None:
     # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
     rol = re.sub(r"[-_ ]", "", rol).lower()
-    if _TOELICHTING.search(rol):
+    if TOELICHTING.search(rol):
         return False
     naam = rol.rstrip("/").rsplit("/", 1)[-1]
     # Een rolnummer kan voor of achter de titel staan. Toets de volledige
@@ -102,18 +104,6 @@ def _groepstitel(rol) -> bool | None:
     return None  # Een onbekende titel laat de beoordeling aan de XBRL-relaties.
 
 
-def _bereik(takken, wortels):
-    # Alleen van ouder naar kind. Een gedeelde post verbindt geen twee staten.
-    gezien = set()
-    stapel = list(wortels)
-    while stapel:
-        post = stapel.pop()
-        if post not in gezien:
-            gezien.add(post)
-            stapel.extend(takken.get(post, ()))
-    return gezien
-
-
 def _groepsrelaties(rol, pre, cal, tags):
     titel = _groepstitel(rol)
     segmentrol = re.search("segment", rol, re.I)
@@ -125,7 +115,7 @@ def _groepsrelaties(rol, pre, cal, tags):
     if tags:
         for takken in (kinderen, cal):
             koppen = takken.keys() if segmentrol else [t for t in takken if re.search("segment", t, re.I)]
-            if not _bereik(takken, koppen).isdisjoint(tags):
+            if not bereik(takken, koppen).isdisjoint(tags):
                 segment = True
                 break
     if titel is False:
@@ -134,17 +124,17 @@ def _groepsrelaties(rol, pre, cal, tags):
     # Bepaal de wortels vóór het afsnijden van toelichtingen. Hun kinderen
     # mogen daarna niet als zelfstandige groepsrekening terugkomen.
     wortels = kinderen.keys() - {t for tak in kinderen.values() for t in tak}
-    toelichting = {t for t in kinderen if _TOELICHTING.search(t)}
-    toelichtingsposten = _bereik(kinderen, toelichting)
+    toelichting = {t for t in kinderen if TOELICHTING.search(t)}
+    toelichtingsposten = bereik(kinderen, toelichting)
     wortels -= toelichting
     for kop in toelichting:
         del kinderen[kop]
-    koppen = {t for t in kinderen if _KOP.fullmatch(t)}
+    koppen = {t for t in kinderen if RESULTAATKOP.fullmatch(t)}
     if koppen:
-        koppen &= _bereik(kinderen, wortels)
+        koppen &= bereik(kinderen, wortels)
     if titel and not koppen and len(wortels) == 1:
         koppen = wortels
-    regels = _bereik(kinderen, koppen) - toelichting
+    regels = bereik(kinderen, koppen) - toelichting
     alleen_toelichting = toelichtingsposten - regels
     pre = {kop: [r for r in pre[kop] if r[0] in regels] for kop in kinderen.keys() & regels}
 
@@ -154,7 +144,7 @@ def _groepsrelaties(rol, pre, cal, tags):
     # Een winsttotaal uit alleen de toelichting geeft geen toegang tot
     # de groepsrekening, ook niet via een hoger totaal.
     cal = {t: delen for t, delen in cal.items()
-           if not _TOELICHTING.search(t) and not (t in _WINST and t in alleen_toelichting)}
+           if not TOELICHTING.search(t) and not (t in _WINST and t in alleen_toelichting)}
     totalen &= cal.keys()
     begin = totalen & regels
     if titel or koppen:
@@ -165,7 +155,7 @@ def _groepsrelaties(rol, pre, cal, tags):
         basis = {*_OMZET, _BRUTO, "ifrs-full:GrossProfit"}
         for totaal in totalen.intersection(tags) - regels:
             delen = cal[totaal]
-            posten = _bereik(cal, delen)
+            posten = bereik(cal, delen)
             if posten & alleen_toelichting or any(_NIET_OPERATIONEEL.search(t) for t in posten):
                 continue
             if totaal in alleen_toelichting:
@@ -180,7 +170,7 @@ def _groepsrelaties(rol, pre, cal, tags):
         if (voor in cal.get("ifrs-full:ProfitLoss", {})
                 and any(t in cal.get(voor, {}) for t in ("ifrs-full:OperatingExpense", *_RESULTAAT))):
             begin |= totalen & {"ifrs-full:ProfitLoss"}
-    sommen = _bereik(cal, begin)
+    sommen = bereik(cal, begin)
     cal = {t: cal[t] for t in cal.keys() & sommen}
     return pre, cal, regels | sommen, segment
 
@@ -400,8 +390,14 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
-    omzet, tags, reden = _omzet(posten)
     resultaat, keuze = _bedrijfsresultaat(posten, feiten, staten)
+    # Goederenomzet kan een deelpost zijn. Alleen de sluitende groepsstaat
+    # mag deze oudere tag als de volledige omzet aanwijzen.
+    goederen = (keuze.get("status") == "afgeleid" and _GOEDEREN in posten
+                and staten[keuze["rol"]][1].get(_BRUTO) == {_GOEDEREN: 1, _GOEDERENKOSTEN: -1})
+    if goederen and "omzet" not in rij["gemeld"]:
+        rij["gemeld"].append("omzet")
+    omzet, tags, reden = _omzet(posten, goederen)
     keuze.update(referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd)
     if keuze.pop("gemeld", True):
         rij["gemeld"].append("resultaat")
@@ -418,6 +414,86 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
     if redenen:
         rij["reden"] = ". ".join(redenen)
     return rij
+
+
+_PENSIOEN = "us-gaap:DefinedBenefitPlanNetPeriodicBenefitCost"
+_DIENSTTIJD = "us-gaap:DefinedBenefitPlanServiceCost"
+_AFGESTOTEN = "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue"
+
+
+def _pensioen(oud, nieuw, feiten, vorige_feiten):
+    # De verschuiving tussen beide kostengroepen moet volledig aansluiten
+    # op het verschil tussen de totale pensioenlast en de diensttijdkosten.
+    if not all(k["status"] == "afgeleid" and set(k["posten"]) == set(_ROUTE) for k in (oud, nieuw)):
+        return False
+    winst = "us-gaap:NetIncomeLoss"
+    netto = feiten.get(winst, (None,))[0]
+    if netto is None or vorige_feiten.get(winst, (None,))[0] != netto:
+        return False
+    (totaal, mt), (dienst, md) = (feiten.get(t, (None, None)) for t in (_PENSIOEN, _DIENSTTIJD))
+    if totaal is None or dienst is None or abs(totaal - dienst) <= mt + md:
+        return False
+    verschil = {t: Decimal(nieuw["posten"][t]) - Decimal(oud["posten"][t]) for t in _ROUTE}
+    return (verschil[_BRUTO] == verschil[_VOOR] == 0
+            and verschil[_LASTEN] == verschil[_OVERIG] == dienst - totaal)
+
+
+def _herziening(rij, opgaven, bewijs):
+    bronnen = rij.get("bronnen", {})
+    samen = set(bronnen.get("omzet", ())).intersection(bronnen.get("resultaat", ()))
+    if not samen or rij.get("marge_reden"):
+        return
+    context = rij["start"], rij["datum"], rij["valuta"]
+    versies = {p.referentie: (p, feiten) for (p, sleutel), (_, _, feiten) in opgaven.items()
+               if sleutel == context}
+    oude = [o for o in rij["opgaven"] if o.get("omzet") is not None
+            and (o["start"], o["datum"], o["valuta"]) == context]
+    # Een latere herhaling zonder toelichting maakt de verkoop niet ongedaan.
+    for ref in sorted(samen):
+        pub, feiten = versies[ref]
+        afgestoten = feiten.get(_AFGESTOTEN, (None,))[0]
+        if not afgestoten:
+            continue
+        if any(eerder(versies[o["referentie"]][0], pub)
+               and Decimal(o["omzet"]) == Decimal(rij["omzet"]) + afgestoten for o in oude):
+            rij["balansbeperking"] = (
+                "Na verkoop van activiteiten is de omzet herzien. Voor de overgebleven activiteiten "
+                "ontbreken vergelijkbare kapitaalstanden aan het begin en einde van het boekjaar.")
+            return
+        # In het verkoopjaar is er doorgaans geen eerdere jaaromzet. Ook dan
+        # kan de openingsbalans nog de afzonderlijk verantwoorde activiteit bevatten.
+        gestopt = "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
+        if feiten.get(gestopt, (None,))[0] is None:
+            continue
+        perioden, _ = bewijs(ref)
+        for kant in ("begin", "eind"):
+            if ref not in bronnen.get(kant, ()):
+                continue
+            datum = rij[kant]["datum"]
+            stand = perioden.get((None, datum, rij["valuta"]), {})
+            if stand.get("us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperation", (None,))[0]:
+                rij["balansbeperking"] = (
+                    f"De balans op {datum} bevat nog activa van afgestoten activiteiten. "
+                    "De omzet en het bedrijfsresultaat hebben alleen betrekking op de voortgezette activiteiten.")
+                return
+
+    # Alleen een al goedgekeurde volledige balans bij dezelfde omzet kan
+    # ook het anders ingedeelde resultaat dragen. De bron van de teller blijft intact.
+    keuze = rij["onderbouwing"]["resultaat"]
+    if "rendementsbeperking" not in rij or keuze["referentie"] not in samen:
+        return
+    pub, feiten = versies[keuze["referentie"]]
+    volledig = set(bronnen["omzet"]).intersection(bronnen["begin"], bronnen["eind"])
+    for oud in oude:
+        ref = oud["referentie"]
+        eerder_pub, vorige_feiten = versies[ref]
+        if (ref in volledig and eerder(eerder_pub, pub)
+                and _pensioen(oud["onderbouwing"]["resultaat"], keuze, feiten, vorige_feiten)):
+            rij.pop("rendementsbeperking")
+            keuze["reden"] = (f"Het verschil met {ref} sluit aan op de herindeling van pensioenlasten. "
+                              "Omzet, brutowinst, winst vóór belasting en nettowinst bleven gelijk.")
+            keuze["herindeling"] = {t: str(feiten[t][0]) for t in (_PENSIOEN, _DIENSTTIJD)}
+            return
 
 
 def _kosten(rij, opgaven):
@@ -440,7 +516,8 @@ def _kosten(rij, opgaven):
         opgave = per_bron[p.referentie]
         omzet = opgave["bronposten"]["omzet"][0]
         bruto = "ifrs-full:GrossProfit" if p.verslagperiode else _BRUTO
-        kosten = [t for t in _KOSTPRIJS if t in posten]
+        tags = (_GOEDERENKOSTEN,) if omzet == _GOEDEREN else _KOSTPRIJS
+        kosten = [t for t in tags if t in posten]
         if len(kosten) != 1 or bruto not in posten:
             return
         kost = kosten[0]
@@ -467,8 +544,10 @@ def normaliseer(kenmerken, bestanden):
         leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, inline=inline)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
-        leveringen = [(None, sec(sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})))]
-        reeks.update(bron="SEC", grondslag="10-K · US GAAP")
+        feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
+        herzien = herzieningen(feiten, bestanden, kenmerken.cik, reeks)
+        leveringen = [(None, sec(feiten, herzien))]
+        reeks.update(bron="SEC", grondslag="10-K en 8-K · US GAAP" if herzien else "10-K · US GAAP")
     else:
         return {**reeks, "reden": "Geen operationele marge. Er zijn geen XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
     tijd = max(b.opgehaald_op for b in bestanden.values())
@@ -507,6 +586,8 @@ def normaliseer(kenmerken, bestanden):
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
+        if reeks["bron"] == "SEC":
+            _herziening(rij, kas[rij["jaar"]], bewijs)
         _kosten(rij, kas[rij["jaar"]])
         if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)

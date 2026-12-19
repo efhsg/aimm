@@ -1,6 +1,5 @@
 """Companyfacts en de XBRL-bijlagen van dezelfde jaarverslagen."""
 
-import json
 import re
 import time
 
@@ -18,27 +17,17 @@ class Sec:
     def cijfers(self, cik: int) -> Antwoord:
         return haal(f"{_URL}/api/xbrl/companyfacts/CIK{cik:010}.json", "SEC", self._user_agent)
 
-    def verslagen(self, cik: int) -> Antwoord:
-        return haal(f"{_URL}/submissions/CIK{cik:010}.json", "SEC", self._user_agent)
-
     def levering(self, cik):
         antwoord = self.cijfers(cik)
         if antwoord.inhoud is None:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
         return {"SEC": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
-    def bijlagen(self, cik):
+    def bijlagen(self, cik, dossiers):
         bestanden = {}
-        register = self.verslagen(cik)
-        if not register.inhoud:
-            return bestanden
-        try:
-            recent = json.loads(register.inhoud)["filings"]["recent"]
-            dossiers = [nummer for nummer, vorm in zip(recent["accessionNumber"], recent["form"])
-                        if vorm in ("10-K", "10-K/A") and re.fullmatch(r"\d{10}-\d{2}-\d{6}", nummer)]
-        except (ValueError, KeyError, TypeError):
-            return bestanden
         for nummer in dossiers:
+            if not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", nummer):
+                raise ValueError("Ongeldig SEC-dossiernummer.")
             pad = f"/Archives/edgar/data/{cik}/{nummer.replace('-', '')}/"
             index = self._archief(pad + nummer + "-index.htm")
             if not index.inhoud:
