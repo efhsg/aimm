@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .kasstroom import winstkwaliteit
+from .kerncijfers import kerncijfers
 from .rendement import met_rendement
 from .vergelijking import markeer_breuken, procent
 
@@ -68,11 +69,13 @@ def analyseer(reeks: dict) -> dict:
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}
-    return met_rendement(
+    analyse = met_rendement(
         analyse, _kapitaal, bestaande_marge=True, basis="aangewend kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
         baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
         toelichting="ROCE = bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%. Aangewend kapitaal = totale activa − kortlopende verplichtingen.",
     )
+    analyse["kerncijfers"] = kerncijfers(analyse["jaren"], analyse["winstkwaliteit"])
+    return analyse
 
 
 def _kapitaal(stand):

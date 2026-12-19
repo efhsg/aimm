@@ -115,6 +115,13 @@ def boekjaar(eind):
     return eind.year - int(eind.month == 1 and eind.day <= 7)
 
 
+def verslagnaam(pub):
+    """Het verslag in gewone taal; het dossiernummer blijft bij de bronverwijzing."""
+    if pub.verslagperiode:
+        return f"het jaarverslag over {boekjaar(date.fromisoformat(pub.verslagperiode))}"
+    return f"het SEC-verslag van {pub.gepubliceerd}" if pub.gepubliceerd else "een verslag zonder datum"
+
+
 def tabelregels(pakket, ids):
     """Koppel de omschrijving in de eerste kolom aan de feit-ID's in dezelfde iXBRL-rij."""
     try:
@@ -389,6 +396,14 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
 
 def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, aparte_maat):
     maat, maatvelden = aparte_maat
+    namen = {p.referentie: verslagnaam(p) for p in [*(p for opties in per_jaar.values() for p in opties),
+                                                     *(p for p, _, _ in standen)]}
+
+    def leesbaar(referenties):
+        # Twee verslagen met dezelfde naam blijven als aantal herkenbaar.
+        aantal = Counter(namen.get(r, r) for r in set(referenties))
+        lijst = sorted(naam if n == 1 else f"{n} versies van {naam}" for naam, n in aantal.items())
+        return ", ".join(lijst[:-1]) + " en " + lijst[-1] if len(lijst) > 1 else "".join(lijst)
 
     @cache
     def lees(pub, datum, valuta):
@@ -499,7 +514,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         else:
             dossiers = ", ".join(f'{s["referentie"]} ({s["valuta"]})' for s in details)
             rij[kant] = dict(datum=datum, referentie=dossiers, bronposten={}, opgaven=details)
-            rij["balansbeperking"] = f"De {kant}stand van {rij['jaar']} is onzeker in {dossiers}."
+            rij["balansbeperking"] = (f"De {'begin' if kant == 'begin' else 'eind'}balans van {rij['jaar']} "
+                                      f"is onzeker in {leesbaar(s['referentie'] for s in details)}.")
         return set()
 
     def jaarbedragen(jaar, versies):
@@ -515,7 +531,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         groep = {p for k, pubs in actueel.items() if k not in maatvelden or omzet in maatvelden for p, _ in pubs}
         recent = laatste(groep or {p for p, _ in versies})
         refs = [p.referentie for p in recent]
-        rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs),
+        rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs), verslag=leesbaar(refs),
                    opgaven=list(versies.values()), bronnen={}, bronposten={})
         if len(recent) == 1:
             rij.update(publicatie=recent[0].gepubliceerd, bekend_op=recent[0].bekend_op)
@@ -534,9 +550,9 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             bron = versies[pubs[0]]
             if not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
-                dossiers = ", ".join(sorted({p.referentie for p, _ in pubs}))
                 rij.setdefault("onzeker", {})[veld] = gedeelde_reden(veld, pubs) or (
-                    f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in {dossiers}.")
+                    f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in "
+                    f"{leesbaar(p.referentie for p, _ in pubs)}.")
                 continue
             # Een herhaald onderdeel is geen nieuw totaal. Toets wel of
             # iedere actuele deelopgave het gerapporteerde totaal nog staaft.
@@ -544,10 +560,9 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             afwijkend = {p[0].referentie for k in delen for p in actueel[k]
                          if p not in pubs and not all(gelijk(versies[q], versies[p], k) for q in pubs)}
             if afwijkend:
-                dossiers = ", ".join(sorted(afwijkend | {p.referentie for p, _ in pubs}))
                 rij[veld] = None
                 rij.setdefault("onzeker", {})[veld] = (
-                    f"De samenstelling van {veld} is onzeker in {dossiers}.")
+                    f"De samenstelling van {veld} is onzeker in {leesbaar(afwijkend | {p.referentie for p, _ in pubs})}.")
                 continue
             perioden[veld] = {k: bron[k] for k in ("start", "datum", "valuta")}
             rij[veld] = bron[veld]
@@ -688,15 +703,16 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij["begin"] = dict(datum=begin["datum"], referentie=begin["referentie"], bronposten={},
                                 opgaven=begin.get("opgaven", []))
             bronnen.pop("begin", None)
+            bedragen, slot = (leesbaar(r.split(", ")) for r in (refs, rij["eind"]["referentie"]))
             rij["balansbeperking"] = (
-                f"Geen bevestigde opening van {jaar} bij de jaarbedragen in {refs} "
-                f"en het slot in {rij['eind']['referentie']}.")
+                f"De beginbalans van {jaar} is niet bevestigd in {bedragen}." if bedragen == slot else
+                f"De beginbalans van {jaar} is niet bevestigd: de jaarbedragen staan in {bedragen} "
+                f"en de eindbalans in {slot}.")
         elif bewijs:
             for veld, beperking in ((resultaat, "rendementsbeperking"), (omzet, "omloopbeperking")):
                 if veld in tellers - bewijs and rij.get(veld) is not None:
-                    dossiers = ", ".join(bronnen[veld])
-                    rij[beperking] = (
-                        f"De balansstanden zijn niet bevestigd voor {veld.replace('_', ' ')} uit {dossiers}.")
+                    rij[beperking] = (f"De balansstanden zijn niet bevestigd voor {veld.replace('_', ' ')} "
+                                      f"uit {leesbaar(bronnen[veld])}.")
         return rij
 
     jaren = []

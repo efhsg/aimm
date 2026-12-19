@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from .kerncijfers import hiaat
+
 _REGELS = {
     "groepswinst": "Groepswinst",
     "operationeel": "Operationele kasstroom",
@@ -19,7 +21,9 @@ _REGELS = {
 def _jaar(rij):
     kas = rij.get("kas", {})
     if not kas.get("bedragen"):
-        return {"reden": kas.get("reden", "Geen bruikbare kasopgave voor dit boekjaar.")}
+        # Zonder verslag ontbreekt het boekjaar; anders noemt de reden het verslag zonder kasopgave.
+        standaard = rij.get("reden") if not rij.get("verslag") else "Geen bruikbare kasopgave"
+        return {"reden": hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
     gelijk = kas["basis"] == kas["winstbasis"]
     if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
@@ -37,7 +41,8 @@ def _jaar(rij):
             redenen.append(f"{_REGELS[veld]} ({reden})")
     if not gelijk:
         redenen.append("Winst en kasstroom betreffen verschillende activiteiten")
-    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": ". ".join(redenen)}
+    reden = hiaat(rij, ". ".join(redenen), kas.get("verslag")) if redenen else ""
+    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden}
 
 
 def _periode(jaren, maat):
@@ -59,10 +64,11 @@ def _periode(jaren, maat):
         else:
             passend.append(rij)
     uitkomst = {"uitgesloten": uitgesloten, "jaren": [r["jaar"] for r in passend]}
+    if passend:
+        uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     if len(passend) >= 2:
         uitkomst["totalen"] = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
                                for k in ("groepswinst", maat)}
-        uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     return uitkomst
 
 
@@ -74,5 +80,6 @@ def winstkwaliteit(jaren):
     perioden = {}
     for n in (5, 10):
         reeks = jaren[-n:]
-        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij")}
+        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
+                            "operationeel": _periode(reeks, "operationeel")}
     return {"regels": list(_REGELS.items()), "perioden": perioden}
