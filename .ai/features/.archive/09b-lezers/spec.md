@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-**Voorwaarde.** [09a](../.archive/09a-architectuurbewaking/spec.md) staat op `main`. De controle meldt
+**Voorwaarde.** [09a](../09a-architectuurbewaking/spec.md) staat op `main`. De controle meldt
 ook `subn` en elke aanroep na `from re import …`. `index`, `rindex` en `count` blijven reviewwerk,
 net als `in` en het nemen van deelreeksen. De uitvoer van
 `sh scripts/architectuur.sh` op de startcommit is de nulmeting van deze stap.
@@ -70,7 +70,7 @@ met de reden. Dat telt niet als gelijk.
 | US GAAP (SEC) | Apple, Alphabet, Nike | Bank of America | Travelers, Progressive |
 
 Gebruik in de eigen worktree de opgeslagen leveringen, zo nodig uit een
-[herstelde dump met bijbehorende bronbestanden](../../../README.md#back-up-en-herstel).
+[herstelde dump met bijbehorende bronbestanden](../../../../README.md#back-up-en-herstel).
 Haal ontbrekende leveringen vooraf eenmaal op met AIMM op de startcommit.
 Het hulpmiddel onder `scripts/` draait in het api-image. Het krijgt de referentiecommit
 als invoer en rekent bij elke uitvoering beide versies door op dezelfde opgeslagen
@@ -88,7 +88,7 @@ verwijzen. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog 
 
 - **Gedrag vastleggen vóór het herstructureren.** Michael Feathers noemt dit een
   *characterization test* (*Working Effectively with Legacy Code*, 2004, hoofdstuk 13). AIMM deed
-  dat al in de [ESEF-praktijkproef](../../../docs/onderzoek/esef-praktijkproef.md): per onderneming
+  dat al in de [ESEF-praktijkproef](../../../../docs/onderzoek/esef-praktijkproef.md): per onderneming
   de SHA-256 van de genormaliseerde reeks en de analyse. Deze stap hergebruikt die meetwijze.
 - **Feiten in de vorm van het OIM.** Het [Open Information Model, § 3.2](https://www.xbrl.org/Specification/oim/REC-2021-10-13/oim-REC-2021-10-13.html)
   beschrijft een feit met begrip, entiteit, periode, eenheid en dimensies. xBRL-JSON volgt die

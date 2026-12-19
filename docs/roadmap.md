@@ -44,7 +44,7 @@ Daarom komen 09a tot en met 09c vóór 10. Werk dat een stap niet zelf afrondt, 
 | Stap | Waarom voor de belegger | Wat ik kan controleren |
 |---|---|---|
 | 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. Gebouwd: op `ae885ea` telt die 485 schendingen (A3 305, A4 180). |
-| 09b · [Lezers](../.ai/features/09b-lezers/spec.md) | Alle bronbestanden worden op één plek gelezen. Mijn cijfers blijven exact gelijk. | Buiten de modelcode meldt A4 niets meer, en in `lezers/` meldt A3 niets. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Spec in concept. |
+| 09b · [Lezers](../.ai/features/.archive/09b-lezers/spec.md) | Alle bronbestanden worden op één plek gelezen. Mijn cijfers blijven exact gelijk. | Buiten de modelcode meldt A4 niets meer, en in `lezers/` meldt A3 niets. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Spec in concept. |
 | 09c · Koppeltabellen en strategieën | Nieuwe begrippen voor 09, 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
 **Open voor de spec van 09c.** A5 kan bij overlappende namen een verkeerd regelnummer tonen.

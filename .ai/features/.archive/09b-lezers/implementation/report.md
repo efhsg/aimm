@@ -112,3 +112,58 @@ Eén van deze correcties in de serveromgeving heft de fout op:
   Een nieuw veld met `_` moet aan die tabel worden toegevoegd. Anders verschijnt de technische naam
   in de uitleg.
 - **A3 en A4 in de modelcode.** De resterende meldingen vormen het werk van 09c.
+
+<!-- promptmanager-loop-run-trace run=648 -->
+## Runspoor AIMM #53
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #53 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #53
+- Keten: `Implementation`
+- Branch: `delivery/run-648-09b-lezers` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `615b54d7a74a`, spec `9dd1473f4679`
+
+### Release
+
+- Releasecommit: `70c446d2f8ca`
+- Mergecommit: `a78af1a4f2cd`
+- Gedeployde commit: `a78af1a4f2cd`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `615b54d7a74a`, spec `9dd1473f4679`
+- Eerdere controlerondes: 2
+
+### Hoofdbranch
+
+- Hoofdbranch `9e9347dd36dc` samengevoegd vóór de review: merge `d778c875471c`
+- Controles op het samengevoegde resultaat (item #10997): uitkomst red
+- Hoofdbranch `2e4e4f4b7e52` samengevoegd vóór de review: merge `4c98f7bfb2c3`
+- Controles op het samengevoegde resultaat (item #11005): uitkomst red
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `7fce6ac28a81`, spec `9dd1473f4679`, bevindingen: 2
+  - laag: Old code used 't.partition(":")\[2\]', which returns '' for a concept without a prefix. The new 'begripsnaam' uses 'rpartition' and returns the whole string. If an SEC linkbase fragment has no underscore (so '\_relaties' returns the concept without a prefix), it can now match '\_SOFTWARE' or the capex …
+  - laag: 'veld.replace('\_', ' ')' became a fixed table with only 'voor\_belasting'. That gives the same output today, but if a model later adds a field with an underscore, the explanation shows the raw technical name to the investor without any warning.
+  - Tegelijk met de controles (item #10997): controles red in 13 s, review in 104 s
+- Reviewronde 2: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `2d72f17a38e3`, spec `9dd1473f4679`, bevindingen: 2
+  - laag: Still open and unchanged: the old 'veld.replace('\_', ' ')' is now a fixed table that only holds 'voor\_belasting'. Output is the same today. If a field with an underscore is added later, the investor sees the raw technical name in the explanation and nothing warns about it.
+  - middel: The spec says 'scripts/check.sh' stays unchanged, but this repair changes it: the frontend source now goes through stdin instead of a read-only mount, so it can run behind the Loop's Docker proxy. The command does the same thing and the check still blocks nothing, but the change goes against the 'W…
+  - Tegelijk met de controles (item #11005): controles red in 4 s, review in 70 s
+- Reviewronde 3: rol `Loop: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `615b54d7a74a`, spec `9dd1473f4679`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11030): controles green in 21 s, review in 10 s
+
+### Acceptatieproeven
+
+- Versie `70c446d2f8ca`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-19 18:17:38: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
