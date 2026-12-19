@@ -479,7 +479,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         geldig = bool(actueel) and strijdig.isdisjoint(actueel)
         if geldig:
             stand = opgaven[actueel[0]]
-            bevestigd = [p for p in volledig_gemeld if p not in vervangen and zelfde_stand(stand, opgaven[p])]
+            bevestigd = [p for p in volledig_gemeld if p not in vervangen and p not in strijdig
+                         and zelfde_stand(stand, opgaven[p])]
             geldig = all(p in bevestigd for p in actueel) and any(p in publicaties for p in bevestigd)
             if geldig:
                 for p in volledig_gemeld:

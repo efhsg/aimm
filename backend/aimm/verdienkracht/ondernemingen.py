@@ -76,6 +76,10 @@ def analyseer(reeks: dict) -> dict:
 
 
 def _kapitaal(stand):
+    if "voortgezet" in stand:
+        stand = stand["voortgezet"]
+        if stand is None:
+            return None, "geen bevestigde balans voor de voortgezette activiteiten"
     ontbreekt = [naam for k, naam in (("activa", "totale activa"), ("kortlopend", "kortlopende verplichtingen"))
                  if stand.get(k) is None]
     if ontbreekt:

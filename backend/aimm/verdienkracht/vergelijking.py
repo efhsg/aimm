@@ -41,7 +41,12 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
         samen = set.intersection(*(set(bronnen.get(k, ())) for k in posten[veld] if k != "begin"))
         if "begin" in posten[veld]:
             aansluiting = set(bronnen.get("eind", ())).intersection(actueel.get("begin", ()))
-            if not aansluiting or oud["eind"]["datum"] != nieuw["begin"]["datum"]:
+            slot, opening = oud["eind"], nieuw["begin"]
+            if "voortgezet" in slot or "voortgezet" in opening:
+                links, rechts = slot.get("voortgezet", slot), opening.get("voortgezet", opening)
+                if not links or not rechts or any(Decimal(links[k]) != Decimal(rechts[k]) for k in ("activa", "kortlopend")):
+                    aansluiting.clear()
+            if not aansluiting or slot["datum"] != opening["datum"]:
                 yield veld, (f"De eindbalans van {vorige['jaar']} en de openingsbalans van {huidige['jaar']} "
                              f"sluiten niet aantoonbaar aan voor {naam}.")
                 continue

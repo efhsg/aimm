@@ -15,7 +15,9 @@ type Kaart = {
   teller: string; inkomsten: string;
   resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
 });
+type Balansposten = { activa: string; kortlopend: string };
 type Stand = {
+  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten }) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
@@ -639,12 +641,20 @@ function Rendement({ analyse, kaart }: Uitkomst & { kaart: Kaart }) {
     const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     if (!stand) return "—";
+    const deel = stand.voortgezet;
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <small className={styles.herkomst}>{stand.datum}</small>
       {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
-      {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
-      {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
+      {deel ? <small className={styles.herkomst}>
+        Voortgezette activiteiten · groep min afgestoten activiteiten
+        <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
+        <br/>Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
+        <br/>Uitsplitsing · {deel.referentie}
+      </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
+        {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
+        {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}</small>}
+      </>}
       {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
           (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>

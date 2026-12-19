@@ -6,6 +6,7 @@ from collections import Counter
 from decimal import Decimal
 from functools import cache
 
+from . import voortgezet
 from .identificatie import sec_bron
 from .kasstroom import KAS_EN_WINST, bruto_kasuitgaven, kasopgave
 from .publicaties import actuele_opgaven, eerder
@@ -418,7 +419,6 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
 
 _PENSIOEN = "us-gaap:DefinedBenefitPlanNetPeriodicBenefitCost"
 _DIENSTTIJD = "us-gaap:DefinedBenefitPlanServiceCost"
-_AFGESTOTEN = "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue"
 
 
 def _pensioen(oud, nieuw, feiten, vorige_feiten):
@@ -449,33 +449,23 @@ def _herziening(rij, opgaven, bewijs):
     oude = [o for o in rij["opgaven"] if o.get("omzet") is not None
             and (o["start"], o["datum"], o["valuta"]) == context]
     # Een latere herhaling zonder toelichting maakt de verkoop niet ongedaan.
-    for ref in sorted(samen):
+    herzien = False
+    afzonderlijk = set()
+    for ref in samen:
         pub, feiten = versies[ref]
-        afgestoten = feiten.get(_AFGESTOTEN, (None,))[0]
+        afgestoten = feiten.get(voortgezet.OMZET, (None,))[0]
         if not afgestoten:
             continue
         if any(eerder(versies[o["referentie"]][0], pub)
                and Decimal(o["omzet"]) == Decimal(rij["omzet"]) + afgestoten for o in oude):
-            rij["balansbeperking"] = (
-                "Na verkoop van activiteiten is de omzet herzien. Voor de overgebleven activiteiten "
-                "ontbreken vergelijkbare kapitaalstanden aan het begin en einde van het boekjaar.")
-            return
-        # In het verkoopjaar is er doorgaans geen eerdere jaaromzet. Ook dan
-        # kan de openingsbalans nog de afzonderlijk verantwoorde activiteit bevatten.
-        gestopt = "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
-        if feiten.get(gestopt, (None,))[0] is None:
-            continue
-        perioden, _ = bewijs(ref)
-        for kant in ("begin", "eind"):
-            if ref not in bronnen.get(kant, ()):
-                continue
-            datum = rij[kant]["datum"]
-            stand = perioden.get((None, datum, rij["valuta"]), {})
-            if stand.get("us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperation", (None,))[0]:
-                rij["balansbeperking"] = (
-                    f"De balans op {datum} bevat nog activa van afgestoten activiteiten. "
-                    "De omzet en het bedrijfsresultaat hebben alleen betrekking op de voortgezette activiteiten.")
-                return
+            herzien = True
+        if feiten.get(voortgezet.RESULTAAT, (None,))[0] is not None:
+            herzien = True
+            if voortgezet.afzonderlijk(feiten, bewijs(ref)[1]):
+                afzonderlijk.add(ref)
+    if herzien:
+        voortgezet.pas_toe(rij, afzonderlijk, bewijs)
+        return
 
     # Alleen een al goedgekeurde volledige balans bij dezelfde omzet kan
     # ook het anders ingedeelde resultaat dragen. De bron van de teller blijft intact.
@@ -557,6 +547,11 @@ def normaliseer(kenmerken, bestanden):
     def bewijs(nummer):
         return indiening(bestanden, nummer, kenmerken.cik)
 
+    def balans(stand, posten, ifrs):
+        _balans(stand, posten, ifrs)
+        if not ifrs:
+            voortgezet.splitsing(stand, posten, bewijs)
+
     kas = {}
 
     def kasgegevens(jaar, publicatie, sleutel, posten):
@@ -575,7 +570,7 @@ def normaliseer(kenmerken, bestanden):
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KAS_EN_WINST, maak_jaar, "resultaat",
-                           _balans, _BALANS.keys(), omzet="omzet", deelopgave=kasgegevens)
+                           balans, _BALANS.keys(), omzet="omzet", deelopgave=kasgegevens)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:

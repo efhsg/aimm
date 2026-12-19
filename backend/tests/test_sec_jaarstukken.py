@@ -51,3 +51,37 @@ def test_pensioen_verklaart_alleen_een_eenduidige_verschuiving():
     assert not ondernemingen._pensioen(oud, opgave(100, 73, 26, -1), feiten, feiten)
     feiten["us-gaap:DefinedBenefitPlanServiceCost"] = (4, 5)
     assert not ondernemingen._pensioen(oud, nieuw, feiten, feiten)
+
+
+def test_voortgezet_vergt_twee_bevestigde_standen_en_eenzelfde_leasegrondslag():
+    from aimm.jaarcijfers import voortgezet
+    from aimm.verdienkracht.ondernemingen import _kapitaal
+
+    def stand(dag, activa, kort):
+        af = {"activa": str(activa), "kortlopend": str(kort)}
+        bron = dict(referentie="jaar", publicatie="2024-02-01", afgestoten=af)
+        return dict(datum=dag, activa="200", kortlopend="100", opgaven=[bron])
+
+    def jaar():
+        return dict(valuta="USD", bronnen={"begin": ["jaar"], "eind": ["jaar", "later"]},
+                    begin=stand("2022-12-31", 50, 10), eind=stand("2023-12-31", 0, 0))
+
+    def toets(rij, bewijs=lambda ref: ({}, {})):
+        voortgezet.pas_toe(rij, {"jaar", "later"}, bewijs)
+
+    rij = jaar()
+    toets(rij)
+    assert _kapitaal(rij["begin"])[0] == 60 and _kapitaal(rij["eind"])[0] == 100
+    assert "balansbeperking" not in rij
+
+    rij = jaar()
+    rij["eind"]["opgaven"].clear()
+    toets(rij)
+    assert "2023-12-31" in rij["balansbeperking"] and _kapitaal(rij["eind"])[0] is None
+
+    rij = jaar()
+    rij["eind"]["opgaven"].append(dict(rij["eind"]["opgaven"][0], referentie="later", publicatie="2025-02-01"))
+    feiten = {(None, "2022-12-31", "USD"): {voortgezet._MINIMUM: (40, 0), voortgezet._RECHT: (0, 0)},
+              (None, "2023-12-31", "USD"): {voortgezet._RECHT: (35, 0)}}
+    toets(rij, lambda ref: (feiten if ref == "jaar" else {}, {}))
+    assert "lease" in rij["balansbeperking"]
