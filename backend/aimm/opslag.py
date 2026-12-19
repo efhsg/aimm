@@ -47,10 +47,10 @@ def _bewaar(inhoud):
 
 def _lees(rij):
     digest = rij["sha256"]
-    inhoud = _pad(digest).read_bytes()
-    if sha256(inhoud).hexdigest() != digest:
+    bestand = Bronbestand(rij["opgehaald_op"], _pad(digest).read_bytes())
+    if bestand.digest != digest:
         raise ValueError("Beschadigd bronbestand.")
-    return Bronbestand(rij["opgehaald_op"], inhoud)
+    return bestand
 
 
 def _verplaats_bronnen(db, tabel):
