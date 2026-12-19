@@ -59,7 +59,7 @@ def test_voortgezet_vergt_twee_bevestigde_standen_en_eenzelfde_leasegrondslag():
 
     def stand(dag, activa, kort):
         af = {"activa": str(activa), "kortlopend": str(kort)}
-        bron = dict(referentie="jaar", publicatie="2024-02-01", afgestoten=af)
+        bron = dict(referentie="jaar", valuta="USD", publicatie="2024-02-01", afgestoten=af)
         return dict(datum=dag, activa="200", kortlopend="100", opgaven=[bron])
 
     def jaar():
@@ -110,3 +110,38 @@ def test_kwartaalbalans_is_alleen_bewijs_voor_de_eigen_datum():
     assert _kwartaal(rij, feiten, "2022-12-31") is None
     regels[-1] = dict(bron, end=eind, val=12, accn="correctie", form="10-Q/A", filed="2021-12-01")
     assert _kwartaal(rij, feiten, "2022-12-31") is None
+
+
+def test_segmentactiva_zonder_kortlopende_verplichtingen_zijn_geen_kapitaal():
+    from aimm.jaarcijfers import voortgezet as v
+    from aimm.verdienkracht.ondernemingen import _kapitaal
+
+    def bereken(kort=None, correctie=None):
+        controle = {}
+        rij = dict(valuta="USD", bronnen={"begin": ["jaar"], "eind": ["jaar"]})
+        for kant, dag in (("begin", "2021-12-31"), ("eind", "2022-12-31")):
+            stand = dict(datum=dag, valuta="USD", activa="200", kortlopend="100",
+                         referentie="jaar", publicatie="2023-02-01")
+            feiten = {v._ACTIVA: (200, 0), v._KORT: (100, 0)}
+            segmenten = {}
+            for tag, af in ((v._ACTIVA, 20), (v._KORT, kort)):
+                if af is not None:
+                    segmenten[dag, "USD", tag] = {
+                        ("OperatingSegmentsMember", "A"): feiten[tag][0] - af,
+                        ("SegmentDiscontinuedOperationsMember", ""): af,
+                    }
+            v.segmentbalans(stand, feiten, segmenten, {}, controle)
+            rij[kant] = {**stand, "opgaven": [stand]}
+            if correctie:
+                v.segmentbalans(dict(datum=dag, valuta="USD"), {}, {}, correctie, controle)
+        v.pas_toe(rij, {"jaar"}, lambda ref: ({}, {}), controle=controle)
+        return rij
+
+    deel = bereken()
+    assert deel["eind"]["segmentactiva"]["voortgezet"] == "180"
+    assert _kapitaal(deel["eind"])[0] is None and "balansbeperking" in deel
+    assert _kapitaal(bereken(0)["eind"])[0] == 80
+    assert _kapitaal(bereken(5)["eind"])[0] == 85
+    assert "balansbeperking" in bereken(5, {v._AF_KORT: {10}})
+    assert "segmentactiva" not in bereken(None, {v._AF_ACTIVA: {25}})["begin"]
+    assert "segmentactiva" not in bereken(None, {v._AF_VAST: {15}, v._AF_VLOTTEND: {10}})["begin"]

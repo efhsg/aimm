@@ -438,7 +438,7 @@ def _pensioen(oud, nieuw, feiten, vorige_feiten):
             and verschil[_LASTEN] == verschil[_OVERIG] == dienst - totaal)
 
 
-def _herziening(rij, opgaven, bewijs, sec_feiten, peildatum):
+def _herziening(rij, opgaven, bewijs, sec_feiten, peildatum, controle):
     bronnen = rij.get("bronnen", {})
     samen = set(bronnen.get("omzet", ())).intersection(bronnen.get("resultaat", ()))
     if not samen or rij.get("marge_reden"):
@@ -464,7 +464,7 @@ def _herziening(rij, opgaven, bewijs, sec_feiten, peildatum):
             if voortgezet.afzonderlijk(feiten, bewijs(ref)[1]):
                 afzonderlijk.add(ref)
     if herzien:
-        voortgezet.pas_toe(rij, afzonderlijk, bewijs, sec_feiten, peildatum)
+        voortgezet.pas_toe(rij, afzonderlijk, bewijs, sec_feiten, peildatum, controle)
         return
 
     # Alleen een al goedgekeurde volledige balans bij dezelfde omzet kan
@@ -543,14 +543,21 @@ def normaliseer(kenmerken, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks.update(opgehaald_op=tijd.isoformat())
 
+    segmenten, controle = {}, {}
+
     @cache
     def bewijs(nummer):
-        return indiening(bestanden, nummer, kenmerken.cik)
+        segmenten[nummer] = {}
+        return indiening(bestanden, nummer, kenmerken.cik, segmenten[nummer])
 
     def balans(stand, posten, ifrs):
         _balans(stand, posten, ifrs)
         if not ifrs:
             voortgezet.splitsing(stand, posten, bewijs)
+            if posten:
+                perioden, _ = bewijs(stand["referentie"])
+                feiten = perioden.get((None, stand["datum"], stand["valuta"]), {})
+                voortgezet.segmentbalans(stand, feiten, segmenten[stand["referentie"]], posten, controle)
 
     kas = {}
 
@@ -582,7 +589,8 @@ def normaliseer(kenmerken, bestanden):
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
         if reeks["bron"] == "SEC":
-            _herziening(rij, kas[rij["jaar"]], bewijs, feiten, bestanden["SEC"].opgehaald_op.date().isoformat())
+            _herziening(rij, kas[rij["jaar"]], bewijs, feiten,
+                        bestanden["SEC"].opgehaald_op.date().isoformat(), controle)
         _kosten(rij, kas[rij["jaar"]])
         if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
