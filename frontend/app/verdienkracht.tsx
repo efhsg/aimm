@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Melding } from "./melding";
 import { update } from "./versie";
 import { haal } from "./toegang";
@@ -248,7 +248,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     </div>}
     {analyse?.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}/>}
     {(!analyse?.kapitaal || analyse.vraag) && <div className="card">
-      <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && <p className={styles.nieuwste}>
+      <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden
@@ -351,7 +351,19 @@ function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode
 function perTekst(regels: [string, string][]) {
   const groepen = new Map<string, string[]>();
   for (const [jaar, tekst] of regels) groepen.set(tekst, [...groepen.get(tekst) ?? [], jaar]);
-  return [...groepen].map(([tekst, jaren]) => [opsomming.format(jaren), tekst] as const);
+  return [...groepen].map(([tekst, jaren]) => [jarenreeks(jaren), tekst] as const);
+}
+
+/** Opeenvolgende boekjaren als bereik: 2017–2019 en 2021. */
+function jarenreeks(jaren: (number | string)[]) {
+  const reeks = jaren.map(Number).toSorted((a, b) => a - b);
+  const delen: string[] = [];
+  for (let i = 0; i < reeks.length; i++) {
+    const begin = reeks[i]!;
+    while (reeks[i + 1] === reeks[i]! + 1) i++;
+    delen.push(reeks[i] === begin ? String(begin) : `${begin}–${reeks[i]}`);
+  }
+  return opsomming.format(delen);
 }
 
 /** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
@@ -433,7 +445,7 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
       {vergelijkingen.map(([maat, { jaren, uitgesloten, totalen, valuta }]) => <div key={maat}>
         <p><strong>{maat === "vrij" && "Aanvullend · "}{namen[maat]}</strong> · {totalen
           ? <>Totaal {bedrag(totalen[maat])} tegenover {bedrag(totalen.groepswinst)} miljoen {valuta} groepswinst
-            {" "}({opsomming.format(jaren.map(String))}).</>
+            {" "}({jarenreeks(jaren)}).</>
           : <>Geen totalen. {jaren.length ? `Alleen ${jaren[0]} is vergelijkbaar.` : "Geen vergelijkbare jaren."}</>}</p>
         {perTekst(Object.entries(uitgesloten)).map(([jaar, reden]) =>
           <p key={reden}>{jaar} · Uitgesloten · {reden}</p>)}
@@ -852,18 +864,40 @@ function Lijnvoorbeeld({ maat }: { maat: Maat }) {
   </svg>;
 }
 
+/** Breedte van het element in pixels, zodat tekst in een SVG op elk scherm even groot blijft. */
+function useBreedte(standaard: number) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [breedte, zetBreedte] = useState(standaard);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const waarnemer = new ResizeObserver(([meting]) => {
+      if (meting) zetBreedte(Math.max(280, Math.round(meting.contentRect.width)));
+    });
+    waarnemer.observe(element);
+    return () => waarnemer.disconnect();
+  }, []);
+  return [ref, breedte] as const;
+}
+
 /** Rendement, marge en omloop als index op het eerste getoonde jaar, met de ontleding van de verandering. */
 function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; kaart: Kaart }) {
   const { maten, basisjaar, jaar: eindjaar, bijdrage } = ontleding;
   const jaren = Array.from({ length: eindjaar - basisjaar + 1 }, (_, i) => basisjaar + i);
   const volgorde: Maat[] = ["rendement", "omloop", "marge"];
   const waarden = volgorde.flatMap(m => Object.values(maten[m].index ?? {}).flatMap(w => w == null ? [] : [Number(w)]));
+  const [svg, breed] = useBreedte(640);
+  // De schaal omvat 100 en alle waarden, ook negatieve; nul alleen als een waarde eronder komt.
   const hoog = Math.max(100, ...waarden);
-  const laag = Math.min(0, ...waarden);
-  const [breed, hoogte, links, rechts, boven, onder] = [640, 220, 40, 150, 12, 28];
+  const laag = Math.min(100, ...waarden);
+  const rand = (hoog - laag) * 0.08 || 10;
+  const [hoogte, links, rechts, boven, onder] = [240, 40, breed < 520 ? 110 : 150, 12, 28];
   const x = (j: number) => links + (jaren.length > 1 ? (j - basisjaar) / (jaren.length - 1) : 0.5) * (breed - links - rechts);
-  const y = (w: number) => boven + (hoog - w) / (hoog - laag || 1) * (hoogte - boven - onder);
-  const stappen = [laag, 0, 100, hoog].filter((w, i, a) => a.indexOf(w) === i);
+  const [top, bodem] = [hoog + rand, laag - rand];
+  const y = (w: number) => boven + (top - w) / (top - bodem) * (hoogte - boven - onder);
+  // Een schaalgetal dat te dicht bij een ander staat, vervalt; 100 en de hoogste waarde gaan voor.
+  const stappen = [100, hoog, ...(bodem < 0 && top > 0 ? [0] : []), laag]
+    .reduce<number[]>((gekozen, w) => gekozen.some(g => Math.abs(y(g) - y(w)) < 14) ? gekozen : [...gekozen, w], []);
   const waarschuwingen = volgorde.flatMap(m => maten[m].waarschuwingen.map(w => ({ ...w, maat: m })));
   const eindpunten = volgorde.flatMap(m => {
     const w = maten[m].index?.[eindjaar];
@@ -873,6 +907,9 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   const labelY: Partial<Record<Maat, number>> = {};
   let vorige = -Infinity;
   for (const { maat, w } of eindpunten) vorige = labelY[maat] = Math.max(y(w), vorige + 14);
+  // Op een smal scherm krijgt niet elk jaar een label; het eerste en het nieuwste jaar blijven.
+  const stap = Math.ceil(36 / ((breed - links - rechts) / Math.max(1, jaren.length - 1)));
+  const toonJaar = (j: number) => j === eindjaar || ((j - basisjaar) % stap === 0 && eindjaar - j >= stap);
   const naam = (m: Maat) => kaart.maten.find(([v]) => v === m)?.[1] ?? LIJNEN[m].naam;
   const waarde = (m: Maat, w: string | null) => w == null ? "—"
     : percentage(Number(w)).replace(/^-/, MIN) + LIJNEN[m].eenheid;
@@ -880,7 +917,7 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   return <>
     <h3>Welke factor draagt het rendement? <small className="muted">rendement = marge × omloop · index, {basisjaar} = 100</small></h3>
     <p>{zin(ontleding)}</p>
-    <svg viewBox={`0 0 ${breed} ${hoogte}`} className={styles.index} role="img"
+    <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.index} role="img"
       aria-label={`Index van rendement, omloop en marge, ${basisjaar} = 100`}>
       {stappen.map(w => <g key={w}>
         <line x1={links} x2={breed - rechts} y1={y(w)} y2={y(w)}
@@ -889,7 +926,7 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
       </g>)}
       {waarschuwingen.map(({ jaar, maat }) => <line key={`${maat}-${jaar}`} x1={x(jaar - 0.5)} x2={x(jaar - 0.5)}
         y1={boven} y2={hoogte - onder} className={styles.waarschuwing}/>)}
-      {jaren.map(j => <text key={j} x={x(j)} y={hoogte - 8} textAnchor="middle"
+      {jaren.filter(toonJaar).map(j => <text key={j} x={x(j)} y={hoogte - 8} textAnchor="middle"
         fontWeight={j === eindjaar ? 700 : 400}>{j}</text>)}
       {volgorde.map(m => {
         const index = maten[m].index;

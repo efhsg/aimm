@@ -359,7 +359,6 @@
 .index {
   display: block;
   width: 100%;
-  max-width: 760px;
   height: auto;
   margin: var(--s2) 0;
   font-size: 12px;
@@ -482,13 +481,6 @@
 .staaf.negatief {
   background: repeating-linear-gradient(135deg, var(--err) 0 3px, var(--err-bg) 3px 6px);
   border: 1px solid var(--err);
-}
-
-/* De grafiek krimpt mee; houd de labels leesbaar op een smal scherm. */
-@media (max-width: 480px) {
-  .index {
-    font-size: 18px;
-  }
 }
 
 /* Verschillen vanaf één nullijn: alle jaren blijven op één rij. */
