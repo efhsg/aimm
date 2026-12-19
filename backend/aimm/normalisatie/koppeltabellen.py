@@ -7,8 +7,8 @@ bij een verzameling zet de modelcode de lijst om met `set`.
 Elk standaardbegrip staat één keer bij een AIMM-begrip. Een groep voor een afleiding of controle
 verwijst met de naam van die koppeling naar haar begrippen: eerst in de eigen modelgroep, anders
 in `gedeeld`. Een standaardbegrip heeft altijd een voorvoegsel en is dus nooit zo'n naam.
-In een lijst voegt een verwijzing naar een lijst al haar begrippen in; als sleutel van een
-gewogen opbouw (begrip met gewicht) verwijst ze naar één begrip.
+In een lijst voegt een verwijzing naar een lijst of een gewogen opbouw (begrip met gewicht) al
+haar begrippen in; als sleutel van een gewogen opbouw verwijst ze naar één begrip.
 """
 
 import json
@@ -26,13 +26,19 @@ def _verwijzing(waarde, bereik):
     return isinstance(waarde, str) and any(waarde in groep for groep in bereik)
 
 
-def _koppeling(naam, bereik):
+def _gewogen(waarde):
+    return isinstance(waarde, dict) and bool(waarde) and all(isinstance(w, int) for w in waarde.values())
+
+
+def _koppeling(naam, bereik, in_lijst=False):
     for groep in bereik:
         waarde = groep.get(naam)
         # Een verwijzing naar dezelfde naam leidt naar de volgende groep.
         if waarde is not None and waarde != naam:
             if isinstance(waarde, dict):
-                raise ValueError(f"Verwijzing naar een groep: {naam}")
+                if not (in_lijst and _gewogen(waarde)):
+                    raise ValueError(f"Verwijzing naar een groep: {naam}")
+                return list(_los_op(waarde, bereik[bereik.index(groep):]))
             return _los_op(waarde, bereik[bereik.index(groep):])
     raise ValueError(f"Onbekende koppeling: {naam}")
 
@@ -43,7 +49,7 @@ def _los_op(waarde, bereik):
     if isinstance(waarde, list):
         uitkomst = []
         for deel in waarde:
-            deel = _los_op(deel, bereik)
+            deel = _koppeling(deel, bereik, True) if _verwijzing(deel, bereik) else _los_op(deel, bereik)
             uitkomst.extend(deel if isinstance(deel, list) else [deel])
         return uitkomst
     if isinstance(waarde, dict):

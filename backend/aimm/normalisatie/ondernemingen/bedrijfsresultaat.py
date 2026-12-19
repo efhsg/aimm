@@ -580,12 +580,16 @@ def _ifrs_indeling(rol, pre, cal, posten, feiten, ankers):
 def _winstketen(pre, cal, staten, feiten):
     # Een rekenrol zonder presentatie kan de opbouw van de nettowinst bevatten waar
     # de winststaat alleen de verdeling over de aandeelhouders toont. Alleen één
-    # zo'n opbouw telt, en alleen als de hele keten dan sluit.
+    # zo'n opbouw telt, alleen met posten die deze winststaat zelf presenteert,
+    # en alleen als de hele keten dan sluit. Een opbouw uit een andere toelichting
+    # (bijvoorbeeld per segment) presenteert deze staat niet.
     verdeling = _IFRS["winstverdeling"]
     if not pre or cal.get(_NETTO) != verdeling:
         return cal
     opties = [som for boom, som in staten.values() if not boom and som.keys() == {_NETTO}]
+    regels = {t for kinderen in pre.values() for t, _, _ in kinderen}
     if (len({tuple(sorted(o[_NETTO].items())) for o in opties}) != 1
+            or not opties[0][_NETTO].keys() <= regels
             or controleer_bedragen({_NETTO: verdeling}, [_NETTO, *verdeling], {}, feiten)):
         return cal
     kandidaat = cal | opties[0]

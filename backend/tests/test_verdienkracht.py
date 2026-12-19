@@ -826,63 +826,17 @@ def test_bruto_investeringen_onder_een_kassaldo():
         uitsplitsing = [*staat, (eigen, software, -1), (eigen, verkoop, 1)]
         kas = esef_kas({**opgave, software: 364}, uitsplitsing)["jaren"][0]["kas"]
         assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
-    # Een expliciet brutototaal met dezelfde bedragen kan wel uitsluitsel geven.
+    # Een tabelregel die de aankoop als bruto kapitaaluitgave omschrijft, bewijst de indeling niet.
+    # Alleen standaardbegrippen, verankering of rekenrelaties kunnen het saldo verklaren.
     opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
-    kop = "<tr><th>EUR</th><th>2025</th></tr>"
     verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
-      {kop}
+      <tr><th>EUR</th><th>2025</th></tr>
       <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
       <tr><td>Purchase of non-current assets</td>
           <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
     </table>"""
-    kas = esef_kas(opgave, relaties[:2], verslag=verslag)["jaren"][0]["kas"]
-    assert kas["bedragen"]["vrij"] == "2220"
-    bevestigd = {**basis, materieel: 2564, eigen: 136, totaal: -2428}
-    kas = esef_kas(bevestigd, staat, verslag=verslag)["jaren"][0]["kas"]
-    assert kas["bedragen"]["vrij"] == "2220" and kas["uitleg"]["investeringen"]
-    # Zelfde tabel met gecorrigeerde XBRL-feiten en omgekeerd. Een eerdere
-    # bevestiging mag in geen van beide gevallen de nieuwe bron vervangen.
-    controleer_open({**opgave, materieel: 2500, totaal: -2561}, verslag)
-    controleer_open(opgave, verslag.replace("2,564", "2,200", 1))
-    gekoppeld = verslag.replace("Gross cash CapEx (Purchase of non-current assets)",
-        "Purchase of non-current assets (cash capital expenditure)</td><td>(2,564)</td></tr>"
-        "<tr><td>Total cash CapEx (cash capital expenditure)")
-    assert esef_kas(opgave, relaties[:2], verslag=gekoppeld)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
-    controleer_open(opgave, gekoppeld.replace("cash capital expenditure", "net capital expenditure", 1))
-    for tekst, totaalregel in ((verslag, "Gross cash CapEx"), (gekoppeld, "Total cash CapEx")):
-        regel = "<tr><td>" + totaalregel
-        juist = tekst.replace(kop, "").replace("<tr>", kop + "<tr>")
-        assert esef_kas(opgave, relaties[:2], verslag=juist)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
-        # Na een kop voor 2025 begint het totaal onder een eigen kolomkop.
-        for opschrift in ("2024", "2024 (restated)", "2024 / 2025", "Prior year", "52 weeks ended December 28, 2025"):
-            controleer_open(opgave, juist.replace(regel, kop.replace("2025", opschrift) + regel))
-        vergelijkend = "<tr><td>Comparative figures</td><td>Prior year</td></tr>"
-        controleer_open(opgave, juist.replace(regel, vergelijkend + regel))
-        controleer_open(opgave, juist.replace(regel, vergelijkend.replace("Prior year", "Vorig boekjaar") + regel))
-        herzien = juist.replace(regel, kop.replace("2025", "2025 (restated)") + regel)
-        assert esef_kas(opgave, relaties[:2], verslag=herzien)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
-    controleer_open(opgave, juist.replace("2025", "2024", 1))
-    # Bij vaste cellen bepalen de coördinaten de leesvolgorde, ook als de
-    # kop achteraan staat in de bron. Een nieuwe sectie verbreekt de koppeling.
-    def vast(y, x, tekst):
-        return f'<div style="position:absolute;overflow:hidden;top:{y}pt;left:{x}pt">{tekst}</div>'
-
-    def vaste_tabel(tussenkop="", kolom=100):
-        kop = vast(0, 0, "EUR") + vast(0, 100, "2025")
-        totaalrij = vast(20, 0, "Gross cash CapEx (Purchase of non-current assets)") + vast(20, kolom, "2,564")
-        tabel = kop + tussenkop + totaalrij if tussenkop else totaalrij + kop
-        return ('<div xmlns="http://www.w3.org/1999/xhtml"><div>' + tabel + '</div>'
-                + verslag.replace("<tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>", "")
-                + "</div>")
-
-    for koptekst in ("Prior year (2024)", "USD million", "EUR thousand"):
-        tussenkop = vast(10, 0, koptekst)
-        controleer_open(opgave, vaste_tabel(tussenkop))
-        controleer_open(opgave, vaste_tabel(tussenkop.replace("overflow:hidden;", "")))
-    controleer_open(opgave, vaste_tabel(kolom=150))
-    geldig = vaste_tabel()
-    assert esef_kas(opgave, relaties[:2], verslag=geldig)["jaren"][0]["kas"]["bedragen"]["vrij"] == "2220"
-    controleer_open(los, verslag)
+    controleer_open(opgave, verslag)
+    controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, verslag, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
     specificatie = [*relaties[:2], (saldo, bruto, -1), (bruto, software, 1), relaties[-1]]

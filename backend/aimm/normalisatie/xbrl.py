@@ -17,17 +17,17 @@ class Publicatie(NamedTuple):
     ook_ongedateerd: bool = False
 
 
-def esef(bestanden, lei, onderbouwing=None, *, per_rol=False, inline=None):
+def esef(bestanden, lei, onderbouwing=None, *, per_rol=False):
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol, inline)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol, inline):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -57,11 +57,6 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
     marges = defaultdict(dict)
     if onderbouwing is not None:
         onderbouwing[publicatie] = staten, ankers, marges
-    ids = {}
-    if inline is not None and pakket:
-        # De selectie van feit-ID’s hangt af van de JSON, de entiteit en het
-        # verslagjaar. De publicatie en peildatum zijn hierboven al apart getoetst.
-        inline[publicatie] = pakket, ids, (bestanden[pad].digest, lei, einde_verslag)
     eigen_feiten = False
     for feit in verslag.feiten:
         if feit.lei != lei:
@@ -77,8 +72,6 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         if tag is None:
             continue
         sleutel = start, einde.isoformat(), valuta
-        if inline is not None and pakket:
-            ids[feit.id] = sleutel, tag, feit.waarde
         if onderbouwing is not None:
             periode = marges[sleutel]
             decimalen = feit.decimalen

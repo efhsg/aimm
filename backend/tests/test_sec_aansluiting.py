@@ -114,3 +114,19 @@ def test_herindeling_vereist_sluitende_bronnen_en_ongewijzigde_overige_posten():
         feiten[t] = (bedragen[t]+2, 0)
         posten[t] = {bedragen[t]+2}
     assert not bewijs()
+    for t in (rente, baten):
+        feiten[t], posten[t] = (bedragen[t], 0), {bedragen[t]}
+    assert bewijs() == (kosten, apart, 2)
+    # Een extensie heeft per indiening een eigen naam en telt via haar plaats in de rekenrelatie.
+    for pub in (_OUD, _NIEUW):
+        p, rollen, f = opgaven[pub, _JAAR]
+        naam = "ext:Baten" + pub.referentie
+        rollen["winst"][1][overig][naam] = rollen["winst"][1][overig].pop(baten)
+        f[naam], p[naam] = f.pop(baten), p.pop(baten)
+    assert bewijs() == (kosten, apart, 2)
+    # Een nulbedrag onderscheidt geen extensies. Dan bewijst de rest niets.
+    for pub in (_OUD, _NIEUW):
+        p, rollen, f = opgaven[pub, _JAAR]
+        rollen["winst"][1][overig]["ext:Nul" + pub.referentie] = 1
+        f["ext:Nul" + pub.referentie], p["ext:Nul" + pub.referentie] = (0, 0), {0}
+    assert not bewijs()

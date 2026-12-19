@@ -1,18 +1,20 @@
 # Bouwverslag 09d · Naamregels
 
 Startcommit `f023764` (spec SHA-256 `4a90daa8…`). Werkmap `delivery/run-652-09d-naamregels`.
-Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
+Dit verslag beschrijft alleen wat deze bouwstap deed en mat. Ronde 2 herstelt R1-F1 tot en met R1-F4;
+zie *Herstelronde 2*. De cijfers in dit verslag gelden voor de werkmap na ronde 2.
 
 ## Uitkomst in het kort
 
 - `sh scripts/architectuur.sh` op de werkmap: **A1 0, A2 0, A3 0, A4 0, A5 0**, "geen schendingen".
   Op de startcommit: 93 bevindingen (A3 17, A4 76).
-- `sh scripts/check.sh`: geslaagd (53 backendtests, frontend-typecontrole).
+- `sh scripts/check.sh`: geslaagd (52 backendtests, frontend-typecontrole).
 - De diff raakt onder `backend/aimm` alleen `normalisatie`. Verder wijzigen `backend/tests` en
   `scripts/vergelijk.py`. `frontend`, `scripts/architectuur*` en `scripts/check.sh` blijven ongewijzigd.
 - Alle vereiste bronproefuitkomsten gehaald (tabel hieronder).
-- Veldverschillen ten opzichte van de startcommit: Shell (bedoeld), Nordea, Santander en Alphabet
-  (alleen een redentekst). Geen overgang van **open** naar een bedrag.
+- Veldverschillen ten opzichte van de startcommit: Shell (bedoeld), Ahold Delhaize (bruto investeringen
+  en vrije kasstroom open), Nordea, Santander en Alphabet (alleen een redentekst). Geen overgang van
+  **open** naar een bedrag.
 
 ## Vóór de bouw
 
@@ -97,13 +99,16 @@ blijft daarvoor leidend.
 | NN Group 2025 | 11.517; 1.369 | **11.517; 1.369** | `ifrs-full:InsuranceRevenue`, `ifrs-full:InsuranceServiceResult` (`verzekeraars.diensten`) |
 
 Heineken, TotalEnergies, ASML, Airbus, ABN AMRO, Sampo, Tryg, Nike, Bank of America, Travelers,
-Progressive en GPC: alle onderdelen gelijk aan de startcommit (`scripts/vergelijk.sh f023764`).
+Progressive en GPC: alle onderdelen gelijk aan de startcommit (`scripts/vergelijk.py`, zie *Hoe te reproduceren*).
+De zes proeven zijn na ronde 2 opnieuw doorgerekend: alle waarden in de tabel blijven gelijk. Bij Ahold
+Delhaize verandert alleen de kasstroom (verschil 5 hieronder), niet het bedrijfsresultaat.
 
 ## Veldverschillen en hun reden
 
 `scripts/vergelijk.py` toont nu GPC en per veld `onderdeel · levering · pad: oud → nieuw`, met **open**
 voor een leeg bedrag en `afwezig` voor een verdwenen of nieuw veld. De analyse herhaalt geen
-jaarcijferverschil. Totaal 712 regels, waarvan Shell 397, Santander 200, Alphabet 67, Nordea 48.
+jaarcijferverschil. Totaal 903 regels, waarvan Shell 397, Santander 200, Ahold Delhaize 191, Alphabet 67,
+Nordea 48.
 
 1. **Shell, levering 1, boekjaren 2019–2025, `resultaat`: bedrag → open** (2025: 27582000000.0 → open;
    ook marge, ROCE en kostenpercentage → afwezig met de reden hierboven). Reden: de naamregel
@@ -133,8 +138,24 @@ jaarcijferverschil. Totaal 712 regels, waarvan Shell 397, Santander 200, Alphabe
    de uitleg (en de afgeleide teksten in de analyse) verandert. Reden: de oude tekst volgde uit het
    naampatroon `Acquisitions?.*AndPurchases?OfIntangible` op `goog:AcquisitionsNetOfCashAcquiredAndPurchasesOfIntangibleAndOtherAssets`
    (10-K 0001652044-26-000018). SEC kent geen verankering; de nieuwe toets gebruikt alleen de verankering.
+5. **Ahold Delhaize, levering 2, boekjaren 2020–2025, `kas · investeringen`: bedrag → open** (ronde 2,
+   R1-F1). 2025: 2.564 → open, met "De overige investeringskasstromen zijn niet uitgesplitst". De aankoop
+   van materiële activa (`materieel` 2.564) blijft als zelfstandig bewezen bedrag staan, net als de
+   operationele kasstroom 6.989, leases 1.944, rente 261 en groepswinst 2.264. In de analyse vervallen per
+   jaar `na_investeringen` en `vrij` (2025: 4.425 en 2.220; 2024: 3.925 en 1.952; 2023: 4.032 en 1.991;
+   2022: 3.620 en 1.691; 2021: 3.097 en 1.390; 2020: 3.684 en 1.951). Daarvoor komt de tussenstand "Kas na
+   materiële aankopen" (2025: 4.425). Kerncijfer vrije kasstroom en winstkwaliteit sluiten 2020–2025 uit
+   met dezelfde reden. Reden: op de startcommit telde 2.564 als bruto investering alleen omdat de tabeltekst
+   van het jaarverslag de regel omschreef als "Gross cash CapEx (Purchase of non-current assets)"
+   (2023–2025) of via "Total cash CapEx (cash capital expenditure)" (2020–2022). Bronbewijs: in de
+   rekenrelatie van `CashFlowsFromUsedInInvestingActivitiesContinuingOperations` (rol
+   `StatementofcashflowsindirectmethodStatement`, pakket `724500C9GNBV20UYRX36-2025-12-28-ESEF-NL-0`) staat
+   naast `PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities` (−1; 2.564) ook
+   `OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities` (+1; −61) zonder eigen opbouw. Alleen
+   `aholddelhaize:LeasePaymentsReceivedOnLeaseReceivables` is daaraan verankerd. Rekenrelaties en
+   verankering sluiten dus niet uit dat die −61 aankopen van bijvoorbeeld immateriële activa bevat.
 
-Drie verschillen (Shell, Nordea, Santander) zijn tegen de XBRL-publicatie gecontroleerd: rekenrelaties
+Vier verschillen (Shell, Nordea, Santander, Ahold Delhaize) zijn tegen de XBRL-publicatie gecontroleerd: rekenrelaties
 en definitielink uit de opgeslagen ESEF-pakketten, met de bovenstaande rollen en ankers. De pdf-jaarverslagen
 zijn niet geopend.
 
@@ -161,7 +182,7 @@ weer bewezen en zijn Alphabet 2017–2018 gelijk aan de startcommit.
 | `bedrijfsresultaat._jaarposten`: `ResearchAndDevelopmentInProcess[0-9]*` | regex op extensie | vervalt; alleen standaardbedrijfskosten |
 | `bedrijfsresultaat._omzet`, `_netto_omzet`, `_jaar`: `excise` | regex en `in` | `_accijnsstructuur`: rekenrelaties van de groepsstaat met `accijnzen`/`TaxExpenseOtherThanIncomeTaxExpense` of verankering |
 | `bedrijfsresultaat._netto_omzet`: `(InterestExpense\|FinanceIncomeCost)` | regex | alle delen verankerd aan `FinanceIncomeCost` |
-| `bedrijfsresultaat._winstketen`: `rol_[0-9]+\|Alternate[0-9]+` | rolnaam | rekenrol zonder presentatie met alleen nettowinst en unieke inhoud |
+| `bedrijfsresultaat._winstketen`: `rol_[0-9]+\|Alternate[0-9]+` | rolnaam | rekenrol zonder presentatie met alleen nettowinst en unieke inhoud, waarvan elke opbouwpost in de presentatie van deze winststaat staat |
 | `bedrijfsresultaat`: `is_kop`, `begripsnaam` | naam eindigt op `Abstract` | `_met_bedrag`: kop = heeft kinderen en geen feit |
 | `banken._volledige_baten` | `Income\|Revenue\|Trading\|Fee\|Commission` | extra post alleen verankerd aan kredietverliezen |
 | `banken._brutobaten` | `(GainsLosses\|Ganancias).*(Disposals\|…)` | verankerd aan `verkoopresultaten` |
@@ -172,11 +193,11 @@ weer bewezen en zijn Alphabet 2017–2018 gelijk aan de startcommit.
 | `kasposten._kapitaaluitgave` | `CapitalExpenditures?\|Capex` | aankoopregel via verankering of rekenrelatie |
 | `kasposten`: `Acquisitions?.*AndPurchases?OfIntangible` | regex | verankering aan `overige_aankopen` én `immaterieel` |
 | `kasposten._bevestigd_in_segmentstaat`: `"capitalexpenditure" in titel and "segment" in titel` | substring op rol | `segmentstaat()`: segmentas in de presentatie |
-| `kasposten._bevestig_bruto` | tekst van de iXBRL-tabel | verplaatst naar de lezer (`lezers/esef.bruto_kasinvesteringen`); leest de tekst van de publicatie, niet een begripsnaam |
+| `kasposten._bevestig_bruto` | tekst van de iXBRL-tabel | vervalt (ronde 2). Bruto investeringen volgen alleen uit standaardbegrippen, verankering of rekenrelaties; anders open |
 | `voortgezet`: `toelichtingsrol`, `"parenthetical" in rol.lower()`, `RESULTAATKOP` | rolnaam | `groepsstaat`, `staatkoppen` |
 | `voortgezet.toets_afstoting` | `ReclassificationAdjustments.*Translation.*DiscontinuedOperations$` | extensie smaller dan `afstoting.herrubricering_omrekening` |
 | `segmenten`, `voortgezet`: `lokale_naam(...)` van SEC-assen en -leden | gelijkheid van lokale naam | `lezers/sec._leden` geeft `us-gaap:…`/`srt:…` alleen als de namespace van de publicatie bij die FASB-taxonomie hoort; de tabel vergelijkt volledige begrippen |
-| `herzieningen.overige`: `casefold` | hoofdletterongevoelige naamgelijkheid | standaardbegrip exact; extensie via plaats in de rekenrelatie |
+| `herzieningen.overige`: `casefold` | hoofdletterongevoelige naamgelijkheid | standaardbegrip exact; extensie via plaats in de rekenrelatie, alleen bij een onderscheidend gewicht en bedrag ongelijk aan nul |
 
 ## Koppeltabellen
 
@@ -186,8 +207,8 @@ weer bewezen en zijn Alphabet 2017–2018 gelijk aan de startcommit.
 - `us-gaap:NetIncomeLoss` staat eenmaal (`gedeeld.nettowinst`); de groepen van ondernemingen, banken,
   verzekeraars, kasstroom en herzieningen verwijzen daarnaar.
 - Binnen een groep staat geen standaardbegrip twee keer (gecontroleerd na het oplossen van de
-  verwijzingen). Een begrip kan wel in een tweede groep voor een afleiding of controle staan, zoals
-  `SellingExpense` in `functionele_lasten` en `grens.binnen`.
+  verwijzingen). Afleidings- en controlegroepen verwijzen sinds ronde 2 naar de bestaande koppeling
+  als de betekenis gelijk is; zie *Herstelronde 2*.
 - Nieuw voor structuur: `gedeeld.staatkoppen` (resultaat, balans, kasstroom), `segmentassen`,
   `enkelvoudige_leden` (`srt:ParentCompanyMember`, `ifrs-full:SeparateMember`); `ondernemingen.grens`,
   `accijnzen`, `rente_buiten_bedrijfsresultaat`, `afstoting.herrubricering_omrekening`;
@@ -218,12 +239,13 @@ Aangepast waar een fixture op een rol- of begripsnaam leunde; de fixtures tonen 
 - **Dekking banken.** Nordea (2023–2025) en Santander (2018–2025) verliezen hun kostenratio. De
   publicaties verankeren de betrokken posten niet aan een passend standaardbegrip. Een bedrag terugwinnen
   vraagt een nieuwe tabelregel of strategie met bronbewijs; daarvoor is in deze stap geen onderbouwing gevonden.
-- **Bruto-kasinvesteringen uit de tabeltekst.** `lezers/esef.bruto_kasinvesteringen` leest nog de omschrijving
-  "gross capex (…)" in het jaarverslag als bevestiging. Dat is tekst van de publicatie in de lezer, geen
-  begripsnaam; het valt binnen A4.
-- **Extensies in herindelingen.** De vergelijking van overige posten koppelt extensies tussen indieningen
-  op gewicht en bedrag binnen dezelfde rekenrelatie. Twee verschillende extensies met hetzelfde gewicht en
-  bedrag zouden als gelijk gelden.
+- **Bruto investeringen Ahold Delhaize.** 2020–2025 open (verschil 5). Een bedrag terugwinnen vraagt
+  bronbewijs in de XBRL-publicatie (uitsplitsing of verankering van de overige investeringskasstromen).
+  Dat ontbreekt in de pakketten.
+- **Extensies in herindelingen.** Een extensie telt via gewicht en bedrag op haar plek in dezelfde
+  rekenrelatie. Verschillende extensies met elk een uniek gewicht en bedrag (niet nul) kunnen toevallig
+  gelijk zijn en dan toch als dezelfde post gelden. Het effect blijft beperkt: de standaardposten moeten
+  exact gelijk zijn, één kostenpost moet precies met de nieuwe last verschuiven en totalen moeten sluiten.
 - **Afstoting.** Een extensie die smaller is dan een herrubricering van omrekeningsverschillen telt nu als
   signaal, ook zonder dat de naam naar beëindigde activiteiten verwijst. Het blijft een waarschuwing naast
   twee standaardfeiten en raakt geen proef.
@@ -234,6 +256,57 @@ Aangepast waar een fixture op een rol- of begripsnaam leunde; de fixtures tonen 
 
 ```sh
 sh scripts/architectuur.sh          # A1–A5 elk 0
-sh scripts/check.sh                 # 53 tests en frontend-types
+sh scripts/check.sh                 # 52 tests en frontend-types
 sh scripts/vergelijk.sh f023764     # veldverschillen inclusief GPC
 ```
+
+## Herstelronde 2
+
+**R1-F1 · tekstbevestiging bruto kasinvesteringen.** Verwijderd: `bruto_kasinvesteringen`,
+`_bevestig_bruto`, `tabelregels` en de iXBRL-tabellezer uit `lezers/esef.py`; `bruto_kasuitgaven`, de
+interpreterpool, het tabelcache en de `bevestiging` uit `ondernemingen/kasposten.py`; de doorgifte `inline` in
+`xbrl.esef`, `ondernemingen/__init__.py` en `kasstroom.kasopgaven`. Het segmentbewijs voor SEC blijft. Dat
+gebruikt alleen feiten met de segmentas (`segmenten_per_publicatie`). Een investeringssaldo met een
+onverklaarde rest blijft nu open met "De overige investeringskasstromen zijn niet uitgesplitst". Zelfstandig
+bewezen bedragen zoals `materieel` blijven staan. Enige geraakte onderneming in de proefset: Ahold Delhaize
+(verschil 5). `test_verdienkracht` toont nu dat dezelfde tabeltekst het bedrag open laat. De test van de
+tabelwerker is vervallen.
+
+**R1-F2 · herhaalde standaardbegrippen.** Afleidings- en controlegroepen verwijzen nu naar de bestaande
+koppeling. Voorbeelden zijn `gedeeld.staatkoppen.resultaat` → `resultaatkop`, `staatkoppen.balans` →
+`balanskop` en `segmentassen` → `segmentas`. Verder `ondernemingen.grens.binnen` en `.buiten` → onder meer
+`omzet`, `brutowinst`, `bedrijfslasten`, `financieel_resultaat`, `rentelasten`, `winstbelasting` en
+`buiten_bedrijfsresultaat`, en `banken.financiering_en_belasting` → `rentelasten`, `financieringslasten`,
+`winstbelasting`. Ook `banken.afschrijvingsposten` → `afschrijvingen`, `afschrijvingen_en_waardeverminderingen`
+en `banken.beheerskosten`/`personeelskosten` → de gedeelde koppeling. Gewogen opbouwen
+(`functionele_lasten`, `buiten_bedrijf_*`, `buiten_bedrijfsresultaat`) gebruiken namen als sleutel.
+`koppeltabellen.py` laat een verwijzing in een lijst nu ook alle begrippen van een gewogen opbouw invoegen.
+Controle: na het oplossen van de verwijzingen zijn alle groepen gelijk aan ronde 1. Alleen de volgorde in
+`grens` verschilt, en die wordt als verzameling gebruikt. Er blijven vier letterlijke herhalingen over, telkens
+tussen modellen met een andere betekenis. Ze blijven daarom apart:
+
+| Begrip | Ondernemingen | Banken |
+|---|---|---|
+| `ifrs-full:Revenue` | `omzet` | `inkomsten` (totale baten) |
+| `ifrs-full:GrossProfit` | `brutowinst` | `brutobaten` |
+| `ifrs-full:OperatingExpense` | `bedrijfslasten` | `kosten` |
+| `us-gaap:InterestIncomeExpenseNet` | `grens.buiten` (niet operationeel) | `posten.rente` (kernbaat) |
+
+**R1-F3 · toevallig gelijke extensiebedragen in herindelingen.** `herzieningen.overige()` vergelijkt een
+extensie alleen op gewicht en bedrag binnen dezelfde rekenrelatie. Is een extensiebedrag nul, of hebben
+twee extensies in één indiening hetzelfde gewicht en bedrag, dan zijn ze niet te onderscheiden. De
+herindeling geldt dan als niet bewezen. Proef: Alphabet houdt zijn vijf bewezen herindelingen
+(`goog:InvestmentPerformanceFees`, 10-K 2019 en 2020). Alle uitkomsten zijn gelijk aan ronde 1.
+`test_sec_aansluiting` toont een hernoemde extensie (bewezen) en een extra nulpost (niet bewezen).
+
+**R1-F4 · winstketen uit een andere rekenrol.** `_winstketen` gebruikt een rekenrol zonder presentatie
+alleen als elke opbouwpost van de nettowinst ook in de presentatie van deze winststaat staat. Een opbouw
+uit een andere toelichting (bijvoorbeeld per segment) of met een andere rekenrol telt dus niet meer. Ook
+geldt nog steeds dat er één unieke opbouw is en dat de hele keten tot het bedrijfsresultaat sluit.
+Gemeten met een sonde over de proefset: Heineken gebruikt de losse rekenrol tien keer, vóór en na deze
+wijziging. Shell heeft 18 kandidaten, die geen van beide versies accepteert. Andere ondernemingen hebben
+er geen. De uitkomsten zijn gelijk.
+
+**Geraakte uitkomsten ronde 2 ten opzichte van ronde 1:** alleen Ahold Delhaize, kasstroom 2020–2025
+(verschil 5). De overige negentien ondernemingen zijn op alle onderdelen gelijk. `sh scripts/architectuur.sh`:
+A1–A5 elk 0.

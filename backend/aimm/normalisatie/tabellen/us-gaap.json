@@ -1,11 +1,11 @@
 {
   "ondernemingen": {
     "omzet": [
-      "us-gaap:Revenues",
+      "omzet_totaal",
       "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
       "us-gaap:SalesRevenueNet"
     ],
-    "omzetbasis": "us-gaap:Revenues",
+    "omzetbasis": "omzet_totaal",
     "omzet_inclusief_belasting": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
     "accijnzen": [
       "us-gaap:ExciseAndSalesTaxes"
@@ -13,7 +13,7 @@
     "goederenomzet": "us-gaap:SalesRevenueGoodsNet",
     "bedrijfsresultaat": "us-gaap:OperatingIncomeLoss",
     "kostprijs": [
-      "us-gaap:CostOfGoodsAndServicesSold",
+      "kostprijs_goederen_en_diensten",
       "us-gaap:CostOfRevenue"
     ],
     "kostprijs_goederen_en_diensten": "us-gaap:CostOfGoodsAndServicesSold",
@@ -40,18 +40,18 @@
     ],
     "buiten_bedrijfsresultaat": {
       "overige_baten_en_lasten": 1,
-      "us-gaap:OtherNonoperatingIncomeExpense": 1,
-      "us-gaap:InterestIncomeExpenseNonoperatingNet": 1,
-      "us-gaap:InvestmentIncomeInterest": 1,
-      "us-gaap:InterestExpense": -1,
-      "us-gaap:InterestExpenseNonoperating": -1,
-      "us-gaap:IncomeLossFromEquityMethodInvestments": 1
+      "overige_niet_operationele_posten": 1,
+      "rente_niet_operationeel_netto": 1,
+      "rentebaten_beleggingen": 1,
+      "rentelasten": -1,
+      "rentelasten_niet_operationeel": -1,
+      "deelnemingen": 1
     },
     "rente_buiten_bedrijfsresultaat": [
-      "us-gaap:InterestIncomeExpenseNonoperatingNet",
-      "us-gaap:InvestmentIncomeInterest",
-      "us-gaap:InterestExpense",
-      "us-gaap:InterestExpenseNonoperating"
+      "rente_niet_operationeel_netto",
+      "rentebaten_beleggingen",
+      "rentelasten",
+      "rentelasten_niet_operationeel"
     ],
     "grens": {
       "binnen": [
@@ -64,10 +64,8 @@
         "bedrijfskosten"
       ],
       "buiten": [
+        "buiten_bedrijfsresultaat",
         "rente_buiten_bedrijfsresultaat",
-        "us-gaap:NonoperatingIncomeExpense",
-        "us-gaap:OtherNonoperatingIncomeExpense",
-        "us-gaap:IncomeLossFromEquityMethodInvestments",
         "us-gaap:InterestIncomeExpenseNet",
         "us-gaap:InterestExpenseDebt",
         "us-gaap:InterestAndDebtExpense",
@@ -137,7 +135,7 @@
       "investeringen_beeindigd": "us-gaap:CapitalExpenditureDiscontinuedOperations"
     },
     "segmenten": {
-      "segmentas": "us-gaap:StatementBusinessSegmentsAxis",
+      "segmentas": "segmentas",
       "gebiedsas": "srt:StatementGeographicalAxis",
       "consolidatieas": "srt:ConsolidationItemsAxis",
       "bedrijfssegmenten": "bedrijfssegmenten",
@@ -169,7 +167,7 @@
       "afgestoten_kortlopend": "us-gaap:LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
       "nettowinst": "nettowinst",
       "voortgezette_winst": "us-gaap:IncomeLossFromContinuingOperations",
-      "balanskop": "us-gaap:StatementOfFinancialPositionAbstract",
+      "balanskop": "balanskop",
       "afgestoten_segment": "afgestoten_segment",
       "bedrijfssegmenten": "bedrijfssegmenten",
       "gebruiksrecht": "gebruiksrecht",
@@ -186,7 +184,14 @@
       ]
     },
     "gebruiksrecht": "us-gaap:OperatingLeaseRightOfUseAsset",
-    "kortlopende_leaseverplichting": "us-gaap:OperatingLeaseLiabilityCurrent"
+    "kortlopende_leaseverplichting": "us-gaap:OperatingLeaseLiabilityCurrent",
+    "omzet_totaal": "us-gaap:Revenues",
+    "overige_niet_operationele_posten": "us-gaap:OtherNonoperatingIncomeExpense",
+    "rente_niet_operationeel_netto": "us-gaap:InterestIncomeExpenseNonoperatingNet",
+    "rentebaten_beleggingen": "us-gaap:InvestmentIncomeInterest",
+    "rentelasten": "us-gaap:InterestExpense",
+    "rentelasten_niet_operationeel": "us-gaap:InterestExpenseNonoperating",
+    "deelnemingen": "us-gaap:IncomeLossFromEquityMethodInvestments"
   },
   "banken": {
     "posten": {
@@ -238,17 +243,19 @@
         "us-gaap:StatementOfComprehensiveIncomeAbstract"
       ],
       "balans": [
-        "us-gaap:StatementOfFinancialPositionAbstract"
+        "balanskop"
       ],
       "kasstroom": [
         "us-gaap:StatementOfCashFlowsAbstract"
       ]
     },
     "segmentassen": [
-      "us-gaap:StatementBusinessSegmentsAxis"
+      "segmentas"
     ],
     "enkelvoudige_leden": [
       "srt:ParentCompanyMember"
-    ]
+    ],
+    "segmentas": "us-gaap:StatementBusinessSegmentsAxis",
+    "balanskop": "us-gaap:StatementOfFinancialPositionAbstract"
   }
 }

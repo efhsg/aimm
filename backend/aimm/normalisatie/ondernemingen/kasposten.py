@@ -1,14 +1,6 @@
 """Classificeer en controleer de kasuitgaven binnen één publicatie."""
 
-import os
-from collections import OrderedDict
-from concurrent.futures import InterpreterPoolExecutor
-from concurrent.interpreters import NotShareableError
-from functools import cache
-from threading import Lock
-
 from .. import koppeltabellen
-from ..lezers.esef import bruto_kasinvesteringen
 from ..gedeeld import segmentstaat
 from ..lezers.xbrl import IFRS, voorvoegsel
 from ..xbrl import controleer_bedragen, verslagnaam
@@ -25,72 +17,6 @@ _OVERIGE_AANKOPEN = {*_IFRS["overige_aankopen"], *_US["overige_aankopen"]}
 _ONTVANGSTEN = {*_IFRS["ontvangsten"], *_US["ontvangsten"]}
 _VERKOOP_BEDRIJF = _IFRS["verkoop_bedrijf"]
 _OVERIG_SALDO = _IFRS["overig_investeringssaldo"]
-
-
-# Bewaar alleen de uitkomst van de tabelcontrole. Een enkel pakket kan
-# tientallen MB groot zijn. Houd geen documenten, feitentabellen of leveringen vast.
-_tabelbewijs = OrderedDict()
-_tabelslot = Lock()
-
-
-def _lees_tabel(inhoud, velden):
-    return bruto_kasinvesteringen(inhoud, dict(velden))
-
-
-_AANTAL_LEZERS = min(5, os.process_cpu_count() or 1)
-
-
-@cache
-def _lezers():
-    # Deel de werkers tussen aanvragen. In de werkers zelf is geen pool nodig.
-    return InterpreterPoolExecutor(max_workers=_AANTAL_LEZERS)
-
-
-def bruto_kasuitgaven(pakketten):
-    """Lees alleen gevraagde tabellen. De hoofdinterpreter beheert het bewijs."""
-    sleutels = {}
-    bewijs = {}
-    nodig = {}
-    with _tabelslot:
-        for publicatie, (pakket, ids, feitenbron) in pakketten.items():
-            sleutel = pakket.digest, feitenbron
-            sleutels[publicatie] = sleutel
-            if sleutel in _tabelbewijs:
-                _tabelbewijs.move_to_end(sleutel)
-                bewijs[sleutel] = dict(_tabelbewijs[sleutel])
-            else:
-                nodig[sleutel] = pakket.buffer, ids
-
-    # Kleine pakketten en een losse aanvraag rechtvaardigen geen extra interpreter.
-    groot = [k for k, (inhoud, _) in nodig.items() if len(inhoud) >= 1024 * 1024]
-    taken = {}
-    if len(groot) > 1 and _AANTAL_LEZERS > 1:
-        for k in sorted(groot, key=lambda k: len(nodig[k][0]), reverse=True):
-            inhoud, ids = nodig[k]
-            # Een alleen-lezen geheugenvenster deelt ook grote pakketten zonder kopie.
-            # Afwijkende JSON-waarden kunnen ongeschikt zijn voor overdracht.
-            if all(isinstance(waarde, str) for _, _, waarde in ids.values()):
-                try:
-                    taken[k] = _lezers().submit(_lees_tabel, memoryview(inhoud), tuple(ids.items()))
-                except (RuntimeError, OSError, NotShareableError):
-                    break
-
-    for k, (inhoud, ids) in nodig.items():
-        if k in taken:
-            try:
-                resultaat = taken[k].result()
-            except (RuntimeError, OSError, NotShareableError):
-                # Dezelfde controle blijft lokaal uitvoerbaar bij uitval van een werker.
-                resultaat = _lees_tabel(inhoud, ids)
-        else:
-            resultaat = _lees_tabel(inhoud, ids)
-        bewijs[k] = resultaat or {}
-        if resultaat is not None:
-            with _tabelslot:
-                _tabelbewijs[k] = tuple(resultaat.items())
-                if len(_tabelbewijs) > 64:
-                    _tabelbewijs.popitem(last=False)
-    return {pub: bewijs[k] for pub, k in sleutels.items()}
 
 
 _MATERIEEL = _IFRS["materieel"]
@@ -246,7 +172,7 @@ def _uitsplitsing(posten, staten, feiten, totaal, bruto):
         return regels, geordend.keys(), staat
 
 
-def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
+def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
     start, datum, valuta = sleutel
     posten, staten, feiten = opties[pub, sleutel]
     ankers = (ankers_per_publicatie or {}).get(pub, ())
@@ -324,8 +250,8 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
     if delen:
         beleggingen = _US["beleggingen"]
         if (not ifrs and delen.get(beleggingen) == -1 and kandidaten == {materieel}
-                and bruto_per_publicatie and _bevestigd_in_segmentstaat(
-                    staten, materieel, posten[materieel], bruto_per_publicatie(pub).get((sleutel, materieel)))):
+                and segmenten_per_publicatie and _bevestigd_in_segmentstaat(
+                    staten, materieel, posten[materieel], segmenten_per_publicatie(pub).get((sleutel, materieel)))):
             delen = {t: w for t, w in delen.items() if t != beleggingen}
             uitleg["investeringen"] = ("De toelichting over kapitaaluitgaven per segment bevestigt de aankooppost. "
                                       "Het saldo van beleggingen is niet meegeteld.")
@@ -334,14 +260,10 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
         investeringen = direct
         verantwoord = direct
-    # Een bevestigd brutototaal staat los van de samenstelling van andere saldi.
-    bevestiging = None
-    if ifrs and onverklaard and investeringen == [materieel] and kandidaten == {materieel} and bruto_per_publicatie:
-        bevestiging = bruto_per_publicatie(pub).get((sleutel, materieel))
     if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
         investeringen = [aankoop]
         uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
-    elif (onverklaard and not bevestiging) or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
+    elif onverklaard or (_OVERIG_SALDO in posten and _OVERIG_SALDO not in verantwoord):
         ontbreekt["investeringen"] = "De overige investeringskasstromen zijn niet uitgesplitst"
     elif not investeringen or (not set(direct).issubset(investeringen)
                                and not (len(investeringen) == 1 and _gecombineerd(investeringen[0], bruto, ankers))):
@@ -380,8 +302,6 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         if _OVERIG_US in verantwoord and "investeringen" in bedragen:
             uitleg["investeringen"] = (uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
                                        + " Overige investeringskasstromen zijn niet meegeteld.")
-        if bevestiging:
-            uitleg["investeringen"] = f"Het verslag bevestigt de bruto uitgaven met ‘{bevestiging}’."
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
