@@ -1,7 +1,7 @@
 """Betekenisregels die voor alle financiële modellen gelijk zijn.
 
-Dit is modelcode: de regels herkennen staten en posten nog op naam. Stap 09c vervangt
-ze door koppeltabellen en strategieën. Het ontleden van de bronbestanden staat in `lezers`.
+Dit is modelcode. De standaardbegrippen staan in de koppeltabellen; de naamregels die staten en
+posten nog op naam herkennen, vervangt stap 09d. Het ontleden van de bronbestanden staat in `lezers`.
 """
 
 import re
@@ -9,7 +9,9 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
+from . import koppeltabellen
 from .lezers.sec import indiening, regels as opgaven
+from .lezers.xbrl import US_GAAP, samengesteld
 from .xbrl import Publicatie, bereik, jaarperiode
 
 TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
@@ -22,19 +24,15 @@ def toelichtingsrol(rol):
     return TOELICHTING.search(re.sub("[-_ ]", "", rol))
 
 
+_IFRS = koppeltabellen.ifrs("gedeeld")
+_US = koppeltabellen.us_gaap("gedeeld")
+
+
 def eigen_vermogen(stand, posten, ifrs):
-    if ifrs:
-        totaal = "ifrs-full:Equity"
-        aandeelhouders = "ifrs-full:EquityAttributableToOwnersOfParent"
-        activa, verplichtingen = "ifrs-full:Assets", "ifrs-full:Liabilities"
-        passiva = "ifrs-full:EquityAndLiabilities"
-        minderheid = "ifrs-full:NoncontrollingInterests"
-    else:
-        totaal = "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
-        aandeelhouders = "us-gaap:StockholdersEquity"
-        activa, verplichtingen = "us-gaap:Assets", "us-gaap:Liabilities"
-        passiva = "us-gaap:LiabilitiesAndStockholdersEquity"
-        minderheid = "us-gaap:MinorityInterest"
+    begrippen = (_IFRS if ifrs else _US)["eigen_vermogen"]
+    totaal, aandeelhouders = begrippen["totaal"], begrippen["aandeelhouders"]
+    activa, verplichtingen = begrippen["activa"], begrippen["verplichtingen"]
+    passiva, minderheid = begrippen["passiva"], begrippen["minderheid"]
 
     # Een tegenstrijdig groepstotaal mag niet via de balans worden omzeild.
     if totaal in posten:
@@ -70,8 +68,9 @@ def eigen_vermogen(stand, posten, ifrs):
 
 _JAAR = {"10-K", "10-K/A"}
 _BIJLAGE = {"8-K", "8-K/A"}
-_WINST = {"NetIncomeLoss", "ProfitLoss"}
-_KAS = {"NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"}
+_WINST = set(_US["jaarwinst"])
+_KAS = set(_US["operationele_kasstroom"])
+_ACTIVA = _US["balanstotaal"]
 
 
 def dossiers(feiten, jaarverslagen):
@@ -80,14 +79,14 @@ def dossiers(feiten, jaarverslagen):
     for tag, _, r in opgaven(feiten):
         vorm = r.get("form")
         if ((jaarverslagen and vorm in _JAAR) or
-                (vorm in _BIJLAGE and tag in _KAS and r.get("start")
+                (vorm in _BIJLAGE and samengesteld(US_GAAP, tag) in _KAS and r.get("start")
                  and jaarperiode(r["start"], date.fromisoformat(r["end"])))):
             nummers.add(r["accn"])
     return sorted(nummers, reverse=True)
 
 
-VOOR_BELASTING = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
-VOOR_BELASTING_OUD = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
+VOOR_BELASTING = _US["voor_belasting"]
+VOOR_BELASTING_OUD = _US["voor_belasting_oud"]
 
 
 def groepsstaten(staten):
@@ -103,16 +102,16 @@ def _jaarstaten(staten):
         wortels = pre.keys() - {t for regels in pre.values() for t, _, _ in regels}
         takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
         for kop in bereik(takken, wortels) & pre.keys():
-            if kop == "us-gaap:StatementOfFinancialPositionAbstract":
-                tags = {"Assets"}
+            if kop == _US["balanskop"]:
+                tags = {_ACTIVA}
             elif RESULTAATKOP.fullmatch(kop):
                 tags = _WINST
-            elif kop == "us-gaap:StatementOfCashFlowsAbstract":
+            elif kop == _US["kasstroomkop"]:
                 tags = _KAS
             else:
                 continue
             regels = bereik(takken, [kop])
-            posten.update(t for t in tags if "us-gaap:" + t in regels)
+            posten.update(t for t in tags if t in regels)
     return posten
 
 
@@ -121,16 +120,17 @@ def herzieningen(feiten, bestanden, cik, reeks):
     # de nettowinst en kasstroom in de instantie zonder dimensies aan Companyfacts.
     origineel = defaultdict(lambda: defaultdict(set))
     kandidaten = defaultdict(dict)
-    totalen = _WINST | _KAS | {"Assets"}
-    for tag, munt, r in opgaven(feiten):
+    totalen = _WINST | _KAS | {_ACTIVA}
+    for naam, munt, r in opgaven(feiten):
+        tag = samengesteld(US_GAAP, naam)
         if tag not in totalen:
             continue
-        if tag != "Assets" and not r.get("start"):
+        if tag != _ACTIVA and not r.get("start"):
             continue
         sleutel = r.get("start"), r["end"], munt
         if r.get("form") in _JAAR and tag in _WINST:
             origineel[sleutel, tag][r["filed"]].add(r.get("val"))
-        elif r.get("form") in _BIJLAGE and (tag == "Assets" or jaarperiode(r["start"], date.fromisoformat(r["end"]))):
+        elif r.get("form") in _BIJLAGE and (tag == _ACTIVA or jaarperiode(r["start"], date.fromisoformat(r["end"]))):
             posten = kandidaten[r["accn"], r["filed"]].setdefault(sleutel, defaultdict(set))
             posten[tag].add(r.get("val"))
 
@@ -163,10 +163,10 @@ def herzieningen(feiten, bestanden, cik, reeks):
         for sleutel, posten in perioden.items():
             waarden = {}
             for tag, bedragen in posten.items():
-                waarde = instantie.get(sleutel, {}).get("us-gaap:" + tag, (None,))[0]
+                waarde = instantie.get(sleutel, {}).get(tag, (None,))[0]
                 if tag in gemeld and waarde is not None and bedragen == {waarde}:
                     waarden[tag] = waarde
-            if "Assets" in waarden and not sleutel[0]:
+            if _ACTIVA in waarden and not sleutel[0]:
                 balansen.add(sleutel[1:])
             if not _KAS.isdisjoint(waarden) and sluit_aan(sleutel, datum, waarden):
                 bevestigd.add(sleutel)
@@ -190,7 +190,7 @@ def sec(feiten, herzien):
             posten = herzien.get((nummer, datum), {}).get(periode)
             if r.get("form") not in _BIJLAGE or posten is None:
                 continue
-            if posten.get("us-gaap:" + tag, (None,))[0] != waarde:
+            if posten.get(samengesteld(US_GAAP, tag), (None,))[0] != waarde:
                 waarde = None
         publicatie = Publicatie("", datum, nummer, datum)
-        yield publicatie, r.get("start"), r["end"], valuta, "us-gaap:" + tag, waarde
+        yield publicatie, r.get("start"), r["end"], valuta, samengesteld(US_GAAP, tag), waarde

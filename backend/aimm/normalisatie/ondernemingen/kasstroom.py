@@ -5,16 +5,14 @@ from decimal import Decimal
 from ..publicaties import actuele_opgaven
 from ..gedeeld import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
-from .kasposten import _IFRS, _IFRS_BRUTO, _KAS, _US, _US_KAS, _gecombineerd, _kas, _uitsplitsing, bruto_kasuitgaven
+from .kasposten import _IFRS_BRUTO, _IFRS_KAS, _US_KAS, _gecombineerd, _kas, _uitsplitsing, bruto_kasuitgaven
 
-_NETTO = _US + "NetIncomeLoss"
-_MINDERHEID = _US + "NetIncomeLossAttributableToNoncontrollingInterest"
-_KASPOSTEN = {_KAS, _KAS + "ContinuingOperations", _US_KAS, _US_KAS + "ContinuingOperations"}
+_NETTO = _US_KAS["nettowinst"]
+_MINDERHEID = _US_KAS["minderheid"]
+_KASPOSTEN = {s[t] for s in (_IFRS_KAS, _US_KAS) for t in ("operationeel", "operationeel_voortgezet")}
 
-_WINST = {
-    _IFRS: (_IFRS + "ProfitLoss", _IFRS + "ProfitLossFromContinuingOperations"),
-    _US: (_US + "ProfitLoss", _US + "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"),
-}
+# Per grondslag de groepswinst en die van de voortgezette activiteiten; True is IFRS.
+_WINST = {ifrs: (s["groepswinst"], s["groepswinst_voortgezet"]) for ifrs, s in ((True, _IFRS_KAS), (False, _US_KAS))}
 KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
 
 
@@ -159,7 +157,7 @@ def _herkomst(kandidaten):
 def _bevestigt_netto(posten, staten, feiten):
     """NetIncomeLoss kan alleen bij aansluiting op beide groepsstaten de groepswinst vervangen."""
     staten = groepsstaten(staten)
-    belasting = _US + "IncomeTaxExpenseBenefit"
+    belasting = _US_KAS["belasting"]
     if _NETTO not in posten or (_MINDERHEID in posten and posten[_MINDERHEID] != {0}):
         return False
     if _MINDERHEID in feiten and feiten[_MINDERHEID][0] != 0:
@@ -176,13 +174,13 @@ def _bevestigt_netto(posten, staten, feiten):
         return False
     if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
         return False
-    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS, {}, ()) or ({}, (), {})
+    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS["operationeel"], {}, ()) or ({}, (), {})
     return delen.get(_NETTO) == 1
 
 
 def _groepswinst(rij, opties, kasbronnen):
     pub, sleutel = kasbronnen[0]
-    winst, vervolg = _WINST[_IFRS if pub.verslagperiode else _US]
+    winst, vervolg = _WINST[bool(pub.verslagperiode)]
     voorkeur = (vervolg, winst) if rij["basis"] == "Voortgezette activiteiten" else (winst, vervolg)
     tag = next((t for t in voorkeur if any(t in f for f, _, _ in opties.values())), voorkeur[0])
     rij["winstbasis"] = "Voortgezette activiteiten" if tag == vervolg else "Hele groep"

@@ -2,14 +2,16 @@
 
 from decimal import Decimal
 
+from .. import koppeltabellen
 from ..publicaties import eerder
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
 from . import voortgezet
 from .bedrijfsresultaat import _BRUTO, _KOSTEN, _LASTEN, _OVERIG, _ROUTE
 
-_PENSIOEN = "us-gaap:DefinedBenefitPlanNetPeriodicBenefitCost"
-_DIENSTTIJD = "us-gaap:DefinedBenefitPlanServiceCost"
+_TABEL = koppeltabellen.us_gaap("ondernemingen")["herzieningen"]
+_PENSIOEN = _TABEL["pensioenlast"]
+_DIENSTTIJD = _TABEL["diensttijdkosten"]
 
 
 def _pensioen(oud, nieuw, feiten, vorige_feiten):
@@ -17,7 +19,7 @@ def _pensioen(oud, nieuw, feiten, vorige_feiten):
     # op het verschil tussen de totale pensioenlast en de diensttijdkosten.
     if not all(k["status"] == "afgeleid" and set(k["posten"]) == set(_ROUTE) for k in (oud, nieuw)):
         return False
-    winst = "us-gaap:NetIncomeLoss"
+    winst = _TABEL["nettowinst"]
     netto = feiten.get(winst, (None,))[0]
     if netto is None or vorige_feiten.get(winst, (None,))[0] != netto:
         return False
@@ -31,8 +33,8 @@ def _pensioen(oud, nieuw, feiten, vorige_feiten):
 
 def _kostenstaat(opgave, posten, staten, feiten):
     """Toets een gerapporteerde resultaatketen en de specificatie van overige baten en lasten."""
-    bedrijfswinst = "us-gaap:OperatingIncomeLoss"
-    winst, belasting = "us-gaap:NetIncomeLoss", "us-gaap:IncomeTaxExpenseBenefit"
+    bedrijfswinst = _TABEL["bedrijfsresultaat"]
+    winst, belasting = _TABEL["nettowinst"], _TABEL["belasting"]
     omzet = opgave["bronposten"].get("omzet", [])
     if len(omzet) != 1 or opgave["bronposten"].get("resultaat") != [bedrijfswinst]:
         return

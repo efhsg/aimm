@@ -5,26 +5,33 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
+from .. import koppeltabellen
 from ..gedeeld import RESULTAATKOP, TOELICHTING, toelichtingsrol
+from ..lezers.xbrl import US_GAAP, lokale_naam, samengesteld
 from ..xbrl import bereik, controleer_bedragen
 
-OMZET = "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue"
-RESULTAAT = "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
-_ACTIVA = "us-gaap:Assets"
-_VLOTTEND = "us-gaap:AssetsCurrent"
-_KORT = "us-gaap:LiabilitiesCurrent"
-_AF_ACTIVA = "us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperation"
-_AF_VLOTTEND = "us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperationCurrent"
-_AF_VAST = "us-gaap:DisposalGroupIncludingDiscontinuedOperationAssetsNoncurrent"
-_AF_KORT = "us-gaap:LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent"
-_RECHT = "us-gaap:OperatingLeaseRightOfUseAsset"
-_MINIMUM = "us-gaap:OperatingLeasesFutureMinimumPaymentsDue"
+_US = koppeltabellen.us_gaap("ondernemingen")["voortgezet"]
+_IFRS = koppeltabellen.ifrs("ondernemingen")["afstoting"]
+OMZET = _US["afgestoten_omzet"]
+RESULTAAT = _US["afgestoten_resultaat"]
+_ACTIVA = _US["activa"]
+_VLOTTEND = _US["vlottend"]
+_KORT = _US["kortlopend"]
+_AF_ACTIVA = _US["afgestoten_activa"]
+_AF_VLOTTEND = _US["afgestoten_vlottend"]
+_AF_VAST = _US["afgestoten_vast"]
+_AF_KORT = _US["afgestoten_kortlopend"]
+_RECHT = _US["gebruiksrecht"]
+_MINIMUM = _US["minimale_leasebetalingen"]
+# De SEC-lezer levert leden uit US GAAP en SRT met alleen hun lokale naam.
+_AFGESTOTEN_SEGMENT = lokale_naam(_US["afgestoten_segment"])
+_BEDRIJFSSEGMENTEN = lokale_naam(_US["bedrijfssegmenten"])
 
 
 def afzonderlijk(feiten, staten):
     # De winst uit beëindigde activiteiten moet buiten de voortgezette winst vallen.
-    netto = "us-gaap:NetIncomeLoss"
-    door = "us-gaap:IncomeLossFromContinuingOperations"
+    netto = _US["nettowinst"]
+    door = _US["voortgezette_winst"]
     for rol, (pre, cal) in staten.items():
         if toelichtingsrol(rol) or cal.get(netto) != {door: 1, RESULTAAT: 1}:
             continue
@@ -36,7 +43,7 @@ def afzonderlijk(feiten, staten):
 
 
 def _groepsbalans(staten):
-    kop = "us-gaap:StatementOfFinancialPositionAbstract"
+    kop = _US["balanskop"]
     for rol, (pre, cal) in staten.items():
         if kop not in pre or toelichtingsrol(rol):
             continue
@@ -87,7 +94,7 @@ def segmentbalans(stand, feiten, segmenten, posten, controle):
     af = {}
     for veld, tag, totaal in (("activa", _ACTIVA, _AF_ACTIVA), ("kortlopend", _KORT, _AF_KORT)):
         delen = segmenten.get((stand["datum"], stand["valuta"], tag), {})
-        sleutel = ("SegmentDiscontinuedOperationsMember", "")
+        sleutel = (_AFGESTOTEN_SEGMENT, "")
         if sleutel not in delen:
             continue
         bedrag = delen[sleutel]
@@ -95,7 +102,7 @@ def segmentbalans(stand, feiten, segmenten, posten, controle):
         if veld not in stand:
             continue
         groep = Decimal(stand[veld])
-        if (not any(lid == "OperatingSegmentsMember" for lid, _ in delen)
+        if (not any(lid == _BEDRIJFSSEGMENTEN for lid, _ in delen)
                 or None in delen.values() or not 0 <= bedrag <= groep
                 or feiten.get(tag, (None,))[0] != groep or sum(delen.values()) != groep
                 or (totaal in feiten and feiten[totaal][0] != bedrag)):
@@ -141,16 +148,22 @@ def _segmentactiva(stand, opgaven, publicaties, toets):
 def _kwartaal(rij, feiten, peildatum):
     """Gebruik alleen het eerste kwartaal van dit boekjaar als controle op de datering."""
     start, vorig = rij["start"], rij["begin"]["datum"]
-    recht, schuld = "OperatingLeaseRightOfUseAsset", "OperatingLeaseLiabilityCurrent"
+    recht, schuld = _RECHT, _US["kortlopende_leaseverplichting"]
+    winst = _US["nettowinst"]
     standen = defaultdict(lambda: defaultdict(set))
     perioden = set()
-    for tag in ("NetIncomeLoss", "Assets", "LiabilitiesCurrent", recht, schuld):
-        for r in feiten.get(tag, {}).get("units", {}).get(rij["valuta"], ()):
+    # Companyfacts noemt US GAAP-begrippen bij hun lokale naam.
+    gezocht = (winst, _ACTIVA, _KORT, recht, schuld)
+    for naam, inhoud in feiten.items():
+        tag = samengesteld(US_GAAP, naam)
+        if tag not in gezocht:
+            continue
+        for r in inhoud.get("units", {}).get(rij["valuta"], ()):
             if (r.get("form") not in ("10-Q", "10-Q/A") or r.get("fp") != "Q1" or not r.get("accn")
                     or not r.get("end") or not r["end"] <= (r.get("filed") or "") <= peildatum):
                 continue
             bron = r["filed"], r["accn"]
-            if tag == "NetIncomeLoss" and r.get("start") == start and r.get("val") is not None:
+            if tag == winst and r.get("start") == start and r.get("val") is not None:
                 if 83 <= (date.fromisoformat(r["end"]) - date.fromisoformat(start)).days <= 97:
                     perioden.add((bron, r["end"]))
             elif not r.get("start"):
@@ -161,7 +174,7 @@ def _kwartaal(rij, feiten, peildatum):
     # Een vergelijkende kwartaalwinst in het volgende boekjaar is geen
     # nieuwe balans. Vereis een balans in hetzelfde kwartaalbericht.
     perioden = {(bron, dag) for bron, dag in perioden
-                if all({"Assets", "LiabilitiesCurrent"} <= standen[bron, d].keys() for d in (vorig, dag))}
+                if all({_ACTIVA, _KORT} <= standen[bron, d].keys() for d in (vorig, dag))}
     if not perioden:
         return
     laatste = max(bron[0] for bron, _ in perioden)
@@ -170,8 +183,8 @@ def _kwartaal(rij, feiten, peildatum):
         return
     bron, dag = opties[0]
     oud, nieuw = standen[bron, vorig], standen[bron, dag]
-    if (oud.get("Assets") != {Decimal(rij["begin"]["activa"])}
-            or oud.get("LiabilitiesCurrent") != {Decimal(rij["begin"]["kortlopend"])}
+    if (oud.get(_ACTIVA) != {Decimal(rij["begin"]["activa"])}
+            or oud.get(_KORT) != {Decimal(rij["begin"]["kortlopend"])}
             or oud.get(recht) != {0}):
         return
     for (publicatie, datum), posten in standen.items():
@@ -181,13 +194,13 @@ def _kwartaal(rij, feiten, peildatum):
             basis = oud if datum == vorig else nieuw
             if any(basis.get(t) != waarden for t, waarden in posten.items()):
                 return
-    for deel, totaal in ((recht, "Assets"), (schuld, "LiabilitiesCurrent")):
+    for deel, totaal in ((recht, _ACTIVA), (schuld, _KORT)):
         if any(len(nieuw[t]) != 1 or None in nieuw[t] for t in (deel, totaal)):
             return
         if not 0 < next(iter(nieuw[deel])) <= next(iter(nieuw[totaal])):
             return
     return {"datum": dag, "referentie": bron[1], "publicatie": bron[0],
-            "bronposten": {"us-gaap:" + t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}}
+            "bronposten": {t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}}
 
 
 def _leasebreuk(rij, bewijs, eind):
@@ -198,7 +211,7 @@ def _leasebreuk(rij, bewijs, eind):
     # ASC 842 laat de oude vergelijkende balans toe. Een nieuw contract
     # alleen is geen breuk. Zoek ook de verplichtingen op de oude grondslag.
     begin = rij["bronnen"]["begin"]
-    posten = (_RECHT, "us-gaap:OperatingLeaseLiability", "us-gaap:OperatingLeaseLiabilityCurrent")
+    posten = tuple(_US["leaseposten"])
     if any(waarde(ref, "begin", t) for ref in begin for t in posten):
         return False
     if not any((v := waarde(ref, "begin", _MINIMUM)) is not None and v > 0 for ref in begin):
@@ -209,8 +222,7 @@ def _leasebreuk(rij, bewijs, eind):
     for ref in eind:
         perioden, _ = bewijs(ref)
         feiten = perioden.get((rij.get("start"), rij["eind"]["datum"], rij["valuta"]), {})
-        if all((v := feiten.get("us-gaap:" + t, (None,))[0]) is not None and v > 0
-               for t in ("OperatingLeaseExpense", "OperatingLeasePayments")):
+        if all((v := feiten.get(t, (None,))[0]) is not None and v > 0 for t in _US["leaselasten"]):
             return True
     return False
 
@@ -235,25 +247,21 @@ def toets_afstoting(rij, opgaven):
     if rij.get("balansbeperking") or not bronnen.get("begin"):
         return
     dossiers = set(bronnen.get("resultaat", ())).union(bronnen.get("omzet", ()))
-    verkoop = (
-        "ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
-        "EffectOfReclassificationOfDiscontinuedOperation",
-    )
+    verkoop = tuple(_IFRS["verkoop"])
     for (pub, periode), (_, _, feiten) in opgaven.items():
         if pub.referentie not in dossiers or periode != (rij["start"], rij["datum"], rij["valuta"]):
             continue
 
         def bedrag(tag):
-            return feiten.get("ifrs-full:" + tag, (None,))[0]
+            return feiten.get(tag, (None,))[0]
 
-        actief = (bedrag("CashFlowsFromUsedInOperatingActivitiesDiscontinuedOperations")
-                  and bedrag("CashFlowsFromUsedInFinancingActivitiesDiscontinuedOperations"))
+        actief = bedrag(_IFRS["operationeel"]) and bedrag(_IFRS["financiering"])
         # Een eigen begrip is hier alleen een waarschuwingssignaal naast twee
         # standaardfeiten. Gebruik het bedrag nooit als balanscorrectie.
-        afrekening = (bedrag("IncreaseDecreaseInCashAndCashEquivalentsDiscontinuedOperations")
+        afrekening = (bedrag(_IFRS["kasmutatie"])
                       and any(v and re.search(r":ReclassificationAdjustments.*Translation.*DiscontinuedOperations$", t)
                               for t, (v, _) in feiten.items()))
-        if bedrag("ProfitLossFromDiscontinuedOperations") and (actief or afrekening or any(map(bedrag, verkoop))):
+        if bedrag(_IFRS["resultaat"]) and (actief or afrekening or any(map(bedrag, verkoop))):
             rij["balansbeperking"] = (
                 "Het verslag toont afzonderlijke resultaten en kasstromen of een afrekening voor beëindigde "
                 "activiteiten. Het is onzeker welk deel van het kapitaal bij de voortgezette activiteiten hoort.")

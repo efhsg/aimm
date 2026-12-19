@@ -2,31 +2,32 @@
 
 import re
 
+from .. import koppeltabellen
 from ..gedeeld import TOELICHTING
 from ..xbrl import bereik, controleer_bedragen
 from .groepsstaat import _bedrag, _groepstitel
 
-_BALANS = {
-    "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
-    "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
-}
+_US_BALANS = koppeltabellen.us_gaap("ondernemingen")["balans"]
+_IFRS_BALANS = koppeltabellen.ifrs("ondernemingen")["balans"]
+_BALANS = {veld: (_US_BALANS[veld], _IFRS_BALANS[veld]) for veld in _IFRS_BALANS}
+_KORTLOPEND = koppeltabellen.ifrs("ondernemingen")["kortlopend"]
 
 
 def _kortlopend(stand, posten, pakket):
     # IFRS 5: de apart gepresenteerde verplichtingen zijn alleen kortlopend
     # als de groepsbalans dat bevestigt. Een expliciete nul volstaat ook.
-    kort = "ifrs-full:CurrentLiabilities"
-    deel = "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
-    verkoop = "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+    kort = _KORTLOPEND["totaal"]
+    deel = _KORTLOPEND["zonder_verkoopgroepen"]
+    verkoop = _KORTLOPEND["verkoopgroepen"]
     if "activa" not in stand or not {kort, deel}.intersection(posten):
         return
     staten, _, marges = pakket
     bedragen = marges.get(("", stand["datum"], stand["valuta"]), {})
     feiten = {t: (_bedrag(posten, [t]), m) for t, m in bedragen.items()}
-    actief, passief = "ifrs-full:Assets", "ifrs-full:EquityAndLiabilities"
-    eigen, vreemd = "ifrs-full:Equity", "ifrs-full:Liabilities"
-    lang = "ifrs-full:NoncurrentLiabilities"
-    kop = "ifrs-full:StatementOfFinancialPositionAbstract"
+    actief, passief = _KORTLOPEND["activa"], _KORTLOPEND["passiva"]
+    eigen, vreemd = _KORTLOPEND["eigen_vermogen"], _KORTLOPEND["verplichtingen"]
+    lang = _KORTLOPEND["langlopend"]
+    kop = _KORTLOPEND["balanskop"]
     opties = [(pre, cal) for rol, (pre, cal) in staten.items() if kop in pre and passief in cal
               and _groepstitel(re.sub("Details$", "", rol, flags=re.I)) is not False
               and not re.search("parenthetical|summary|supplement", rol, re.I)]
@@ -55,7 +56,7 @@ def _kortlopend(stand, posten, pakket):
     if (not set(volgorde) <= bereik(takken, [kop]) or controleer_bedragen(staat, volgorde, posten, feiten)
             or feiten[actief][0] != feiten[passief][0] or any(feiten[t][0] < 0 for t in delen)):
         return
-    groep = "ifrs-full:CurrentLiabilitiesAbstract"
+    groep = _KORTLOPEND["groepskop"]
     if feiten[verkoop][0] and (groep not in bereik(takken, [kop]) or not {deel, verkoop} <= set(takken.get(groep, ()))):
         stand["balansreden"] = ("De balans vermeldt verplichtingen van onderdelen die te koop staan. "
                             "Het is onzeker welk deel kortlopend is.")
