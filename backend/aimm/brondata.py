@@ -9,12 +9,17 @@ from hashlib import sha256
 @dataclass(frozen=True)
 class Bronbestand:
     opgehaald_op: datetime
-    inhoud: bytes
+    buffer: bytes | memoryview
+
+    @property
+    def inhoud(self) -> bytes:
+        """Geef alleen voor lezers die bytes vereisen een kopie van een venster."""
+        return bytes(self.buffer)
 
     @cached_property
     def digest(self) -> str:
         """Eén inhoudscontrole per onveranderlijk bestand, ook bij later hergebruik."""
-        return sha256(self.inhoud).hexdigest()
+        return sha256(self.buffer).hexdigest()
 
 
 @dataclass(frozen=True)

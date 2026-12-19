@@ -1,5 +1,6 @@
 """De lokale aandelenlijst. Elke opdracht gebruikt de transactie van de aanroeper."""
 
+import mmap
 import os
 from hashlib import sha256
 from pathlib import Path
@@ -47,9 +48,21 @@ def _bewaar(inhoud):
 
 def _lees(rij):
     digest = rij["sha256"]
-    bestand = Bronbestand(rij["opgehaald_op"], _pad(digest).read_bytes())
+    with _pad(digest).open("rb") as bron:
+        # De opslag publiceert complete bestanden en vervangt of wijzigt ze nooit.
+        # Alleen grote archieven profiteren van selectief lezen. De JSON- en
+        # XML-lezers hebben het hele bestand nodig en zouden een kopie maken.
+        if os.fstat(bron.fileno()).st_size >= 1024 * 1024 and bron.peek(4).startswith(b"PK\x03\x04"):
+            venster = mmap.mmap(bron.fileno(), 0, access=mmap.ACCESS_READ, trackfd=False)
+            bestand = Bronbestand(rij["opgehaald_op"], memoryview(venster))
+        else:
+            venster = None
+            bestand = Bronbestand(rij["opgehaald_op"], bron.read())
     if bestand.digest != digest:
         raise ValueError("Beschadigd bronbestand.")
+    if venster is not None:
+        # Geef gelezen pagina's vrij. De ZIP-lezer gebruikt vaak alleen de rekenstaten.
+        venster.madvise(mmap.MADV_DONTNEED)
     return bestand
 
 
@@ -262,10 +275,17 @@ class Jaarcijfers:
             INSERT INTO leveringen (onderneming, isin, code, volledig) VALUES (%s, %s, %s, %s) RETURNING id
         """, (sleutel, isin, code, volledig)).fetchone()["id"]
 
-    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True):
+    @staticmethod
+    def bewaar_bestand(naam, bestand):
+        """Leg de inhoud vast zonder een gedeeltelijke levering zichtbaar te maken."""
+        return naam, bestand.opgehaald_op, _bewaar(bestand.buffer)
+
+    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=()):
         levering = self.nieuwe_levering(sleutel, isin, code, volledig)
+        bronnen = [self.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
+        bronnen.extend(bijlagen)
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
-                            [(levering, naam, b.opgehaald_op, _bewaar(b.inhoud)) for naam, b in bestanden.items()])
+                            [(levering, *bron) for bron in bronnen])
         return levering
 
     def leveringen(self, sleutel):

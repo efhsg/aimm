@@ -59,12 +59,12 @@ def identificatiebronnen(kenmerken, isin):
 def aanvullende_bronnen(kenmerken):
     if kenmerken.fout or not kenmerken.model:
         return {}
-    if kenmerken.lei:
-        return {"ESEF": kenmerken.lei}
-    return {"SEC": kenmerken.cik} if kenmerken.cik else {}
+    return {"SEC": kenmerken.cik} if kenmerken.cik and not kenmerken.lei else {}
 
 
 def bijlagen(kenmerken, bestanden):
+    if kenmerken.lei and not kenmerken.fout and kenmerken.model:
+        return {"ESEF": kenmerken.lei}
     if "SEC" not in bestanden:
         return {}
     bron = sec_bron(bestanden["SEC"], kenmerken.cik)

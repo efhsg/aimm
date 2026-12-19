@@ -48,11 +48,12 @@ def jaarverslag(json_url: str) -> Antwoord:
 
 
 def levering(lei):
-    """Bewaar het register en de beschikbare bestanden, identieke pakketten eenmaal."""
+    """Lever het register en de bestanden één voor één, identieke pakketten eenmaal."""
     register = jaarverslagen(lei)
     if register.inhoud is None:
         raise ValueError(register.fout or "ESEF-register niet bereikbaar.")
-    bestanden = {"ESEF-register": Bronbestand(register.opgehaald_op, register.inhoud)}
+    yield "ESEF-register", Bronbestand(register.opgehaald_op, register.inhoud)
+    bestanden = {"ESEF-register"}
     try:
         lijst = json.loads(register.inhoud)
         regels = lijst["data"]
@@ -75,9 +76,10 @@ def levering(lei):
                     antwoord = jaarverslag(pad)
                     if antwoord.inhoud is None:
                         break
-                    bestanden[pad] = Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+                    yield pad, Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+                    bestanden.add(pad)
+                    del antwoord
             else:
                 ontvangen.add(sleutel)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout
-    return bestanden

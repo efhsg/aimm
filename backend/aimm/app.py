@@ -6,6 +6,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from itertools import starmap
 from uuid import UUID
 
 import psycopg
@@ -294,8 +295,11 @@ def verzamel(id, code, isin, ververs):
 
         for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
+        # Sla elk rapport op zodra het binnenkomt. Houd tijdens het ophalen geen
+        # databasetransactie open en bewaar alleen de verwijzingen voor de levering.
+        bijlagen = []
         for bron, identificatie in jaarcijfers.bijlagen(kenmerken, bestanden).items():
-            bestanden.update(haal_aanvulling(bron, identificatie))
+            bijlagen.extend(starmap(Jaarcijfers.bewaar_bestand, haal_aanvulling(bron, identificatie)))
 
         with verbinding() as db:
             controleer_notering(db, id, code)
@@ -303,7 +307,8 @@ def verzamel(id, code, isin, ververs):
             jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
             opslag.vergrendel(sleutel)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden)
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen)
+            del bestanden  # De opgeslagen levering is vanaf hier de enige gegevensbron.
             opslag.koppel(id, sleutel, levering)
             db.commit()
             reeksen, actueel = werk_bij(db, sleutel)
