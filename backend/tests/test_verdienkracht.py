@@ -853,3 +853,19 @@ def test_kerncijfers_apple_en_grensgevallen():
     bijdrage = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]
     assert bijdrage["richting"] == {"marge": "hoger", "omloop": "gelijk"} and bijdrage["rendement"] == "stijging"
     assert Decimal(bijdrage["omloop"]) == 0 and Decimal(bijdrage["marge"]) == 1
+
+    # Een hiaat noemt het beschikbare jaarverslag; zonder verslag ontbreekt het boekjaar zelf.
+    reeks = [jaar(2024, 10, 100, 50, 50), jaar(2025), jaar(2026, 20, 100, 50, 50)]
+    reeks[1].update(verslag="het jaarverslag over 2025", kapitaal={m: {"reden": "Bedrijfsresultaat ontbreekt"} for m in
+                                                                   ("rendement", "marge", "omloop")})
+    reeks[1]["kas"] = {"reden": "Geen bruikbare kasopgave voor dit boekjaar.", "verslag": "het SEC-verslag van 2025-11-01"}
+    wissel = {"van": 2025, "tot": 2026, "uitleg": "2025 is gerapporteerd in EUR en 2026 in USD."}
+    for m in ("rendement", "omloop"):
+        reeks[2]["kapitaal"][m]["breuk"] = wissel
+    periode = kerncijfers(reeks, None)["perioden"]["5"]
+    assert periode["marge"]["verschil_reden"] == "Marge 2025: Bedrijfsresultaat ontbreekt (in het jaarverslag over 2025)."
+    assert "in het SEC-verslag van 2025-11-01" in periode["vrije_kasstroom"]["verschil_reden"]
+    assert periode["ontleding"]["beperkte_overgangen"] == [{
+        "van": 2025, "tot": 2026, "maten": ["rendement", "omzet per 100 aangewend kapitaal"], "uitleg": [wissel["uitleg"]]}]
+    leeg = kerncijfers([jaar(2025), jaar(2026, 20, 100, 50, 50)], None)["perioden"]["5"]
+    assert leeg["marge"]["verschil_reden"] == "Marge 2025: Geen jaarverslag met cijfers over 2025."

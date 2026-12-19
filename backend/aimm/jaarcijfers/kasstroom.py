@@ -4,7 +4,7 @@ import re
 from decimal import Decimal
 
 from .publicaties import actuele_opgaven
-from .xbrl import boekjaar, controleer_bedragen, tabelregels
+from .xbrl import boekjaar, controleer_bedragen, tabelregels, verslagnaam
 
 _IFRS = "ifrs-full:"
 _US = "us-gaap:"
@@ -493,5 +493,5 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, bruto_per_publicatie):
         del bedragen["leases"]
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
     return dict(gemeld=gemeld, start=start, datum=datum, valuta=valuta,
-                publicatie=pub.gepubliceerd, referentie=pub.referentie, basis=basis,
+                publicatie=pub.gepubliceerd, referentie=pub.referentie, verslag=verslagnaam(pub), basis=basis,
                 bedragen=bedragen, bronnen=bronnen, ontbreekt=ontbreekt, uitleg=uitleg)

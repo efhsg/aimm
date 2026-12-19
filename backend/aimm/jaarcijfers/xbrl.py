@@ -531,7 +531,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         groep = {p for k, pubs in actueel.items() if k not in maatvelden or omzet in maatvelden for p, _ in pubs}
         recent = laatste(groep or {p for p, _ in versies})
         refs = [p.referentie for p in recent]
-        rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs),
+        rij = dict(jaar=jaar, schaal=1, referentie=", ".join(refs), verslag=leesbaar(refs),
                    opgaven=list(versies.values()), bronnen={}, bronposten={})
         if len(recent) == 1:
             rij.update(publicatie=recent[0].gepubliceerd, bekend_op=recent[0].bekend_op)

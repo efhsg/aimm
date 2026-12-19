@@ -17,11 +17,21 @@ def afsluitmaand(jaren):
     return MAANDEN[(maand - 2) % 12 if dag <= 7 else maand - 1]
 
 
+def _hiaat(rij, reden, verslag=None):
+    """Noem bij een hiaat het beschikbare jaarverslag; zonder verslag ontbreekt het hele boekjaar."""
+    verslag = verslag or rij.get("verslag")
+    if not verslag:
+        return reden if reden and reden != "Boekjaar ontbreekt" else f'Geen jaarverslag met cijfers over {rij["jaar"]}.'
+    if "verslag" in reden:
+        return reden
+    return f'{reden.rstrip(". ")} (in {verslag}).'
+
+
 def _waarde(rij, maat):
     cijfer = rij.get("kapitaal", {}).get(maat, {})
     if "waarde" in cijfer:
         return Decimal(cijfer["waarde"]), None
-    return None, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt"
+    return None, _hiaat(rij, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt")
 
 
 def _marge(reeks):
@@ -71,7 +81,7 @@ def _vrije_kasstroom(reeks):
         kas = rij.get("kas", {})
         waarde = kas.get("bedragen", {}).get("na_investeringen")
         if waarde is None:
-            return None, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt"
+            return None, _hiaat(rij, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
         return {"bedrag": waarde, "valuta": kas["valuta"], "basis": kas["basis"]}, None
 
     huidig, reden = bedrag(nieuw)
@@ -146,9 +156,16 @@ def _ontleding(reeks):
         regel["ontbreekt"] = {str(rij["jaar"]): reden for rij in reeks if (reden := _waarde(rij, maat)[1])}
         uitkomst["maten"][maat] = regel
     uitkomst["bijdrage"] = _bijdrage(uitkomst["maten"], eerste, nieuw)
-    # Eén jaarovergang telt eenmaal, ook als meer maten erdoor beperkt zijn.
-    uitkomst["beperkte_overgangen"] = sorted(
-        {(w["van"], w["tot"]) for regel in uitkomst["maten"].values() for w in regel["waarschuwingen"]})
+    # Eén jaarovergang telt eenmaal, ook als meer maten erdoor beperkt zijn; de uitleg blijft concreet.
+    overgangen = {}
+    for maat, regel in uitkomst["maten"].items():
+        for w in regel["waarschuwingen"]:
+            overgang = overgangen.setdefault((w["van"], w["tot"]), {"van": w["van"], "tot": w["tot"],
+                                                                     "maten": [], "uitleg": []})
+            overgang["maten"].append(NAMEN[maat])
+            if w["uitleg"] not in overgang["uitleg"]:
+                overgang["uitleg"].append(w["uitleg"])
+    uitkomst["beperkte_overgangen"] = [overgangen[k] for k in sorted(overgangen)]
     return uitkomst
 
 

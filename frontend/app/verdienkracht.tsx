@@ -95,7 +95,7 @@ type Periodecijfers = {
       reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
       richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
     };
-    beperkte_overgangen: [number, number][];
+    beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
   };
 };
 type Uitkomst = { analyse: {
@@ -930,10 +930,10 @@ function zin({ maten, bijdrage, basisjaar, jaar, beperkte_overgangen: beperkt }:
   const { begin, eind } = maten.rendement;
   const verloop = begin && eind
     ? `Het rendement ging van ${percentage(Number(begin))}% in ${basisjaar} naar ${percentage(Number(eind))}% in ${jaar}. ` : "";
-  const voorbehoud = beperkt.length
-    ? ` Let op: ${beperkt.length === 1 ? "de jaarovergang" : "de jaarovergangen"} ${opsomming.format(beperkt.map(([van, tot]) => `${van}–${tot}`))}
-      ${beperkt.length === 1 ? "is" : "zijn"} niet zonder voorbehoud vergelijkbaar; de reden staat hieronder.
-      Dat deel van de verandering komt niet zonder meer uit de bedrijfsvoering.` : "";
+  // Per jaarovergang één voorbehoud, met de concrete beperking uit de analyse.
+  const voorbehoud = beperkt.map(({ van, tot, maten, uitleg }) =>
+    ` Let op: ${van}–${tot} beperkt de vergelijking van ${opsomming.format(maten)}. ${uitleg.join(" ")}`).join("")
+    + (beperkt.length ? " Dat deel van de verandering komt niet zonder meer uit de bedrijfsvoering." : "");
   if (bijdrage.reden || !bijdrage.richting) return verloop + (bijdrage.reden ?? "") + voorbehoud;
   const richting = bijdrage.richting;
   const namen = { omloop: "omloop", marge: "marge" } as const;
@@ -1000,10 +1000,38 @@ function Kasverschil({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Par
     return { jaar, waarde, klasse: waarde == null ? undefined : getal < 0 ? styles.negatief : styles.positief,
       tekst: waarde == null ? undefined : getal < 0 ? `▼ ${miljoen(waarde)}` : miljoen(waarde) };
   });
-  return <div>
+  // Bedraglabels vragen ongeveer 44 pixels per staaf; daaronder liggen de staven.
+  return <div className={`${styles.kasverschil}${staven.length > 5 ? ` ${styles.veel}` : ""}`}>
     <h3>Kasstroom min groepswinst <small className="muted">miljoenen {vergelijking.valuta}</small></h3>
-    {staven.some(s => s.waarde != null) && <Staven hoogte={80} eenRij staven={staven}/>}
+    {staven.some(s => s.waarde != null) && <>
+      <div className={styles.staand}><Staven hoogte={80} eenRij staven={staven}/></div>
+      <Liggend staven={staven}/>
+    </>}
     {perTekst(reeks.flatMap(({ jaar }) => uitgesloten[jaar] ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
       .map(([jaren, reden]) => <p key={reden}>{jaren} · Telt niet mee · {reden}</p>)}
   </div>;
+}
+
+/** Op een smal scherm: één rij per jaar, liggende staven vanaf één gedeelde nullijn. */
+function Liggend({ staven }: { staven: { jaar: number; waarde?: string | null; tekst?: string; klasse?: string }[] }) {
+  const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
+  const hoog = Math.max(0, ...waarden);
+  const laag = Math.min(0, ...waarden);
+  const breedte = hoog - laag || 1;
+  const nul = -laag / breedte * 100;
+  return <ol className={styles.liggend}>
+    {staven.map(({ jaar, waarde, tekst, klasse }) => {
+      const getal = waarde == null ? undefined : Number(waarde);
+      const lengte = Math.abs(getal ?? 0) / breedte * 100;
+      return <li key={jaar}>
+        <span>{jaar}</span>
+        <span className={styles.baan}>
+          <i className={styles.nul} style={{ left: `${nul}%` }}/>
+          {getal != null && <i className={`${styles.staaf} ${klasse ?? ""}`}
+            style={{ left: `${getal < 0 ? nul - lengte : nul}%`, width: `max(${lengte}%, 1px)` }}/>}
+        </span>
+        <span>{getal == null ? "—" : tekst}</span>
+      </li>;
+    })}
+  </ol>;
 }

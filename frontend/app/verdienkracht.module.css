@@ -505,3 +505,59 @@
     font-size: 10px;
   }
 }
+
+/* Kasverschil: staand vanaf 601 pixels, liggend op een smal scherm. Eén nullijn en één schaal. */
+.liggend {
+  display: none;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+}
+
+.liggend li {
+  display: grid;
+  grid-template-columns: 3rem 1fr 5.5rem;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 24px;
+}
+
+.liggend li:last-child {
+  font-weight: 600;
+}
+
+.liggend li > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.baan {
+  position: relative;
+  height: 14px;
+}
+
+.baan i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.baan .nul {
+  top: -5px;
+  bottom: -5px;
+  border-left: 1px solid var(--border-strong);
+}
+
+.kasverschil {
+  container-type: inline-size;
+}
+
+@container (max-width: 240px) {
+  .staand { display: none; }
+  .liggend { display: block; }
+}
+
+@container (max-width: 440px) {
+  .veel .staand { display: none; }
+  .veel .liggend { display: block; }
+}
