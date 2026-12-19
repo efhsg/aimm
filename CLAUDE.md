@@ -90,6 +90,23 @@ Gebruik in specs de PromptManager-koppen `## Resultaat` en `## Acceptatietest ei
 Implementeer in de toegewezen worktree. Vraag alleen als die ontbreekt via PromptManager
 een werkmap aan (project 36, `worktree/create`), ook buiten Loops. Meld pad en branch vóór bewerking.
 
+**Externe agents via MCP.** Gebruik voor werkmapbeheer rechtstreeks `promptmanager_execute`
+met `project_id: 36` in `arguments`. Open hiervoor geen opdracht met `promptmanager_open`.
+Zo ontstaat geen `ai_run`. Blijf in dezelfde clientsessie. Bij een al geopende opdracht
+gelden de aangeboden acties van die opdracht.
+
+1. Geef bij `worktree/create` ook `branch` en `purpose` mee (`feature`, `bugfix`, `refactor` of `spike`).
+   Bewaar `worktree.id`.
+   Werk op de host in `host_working_directory` of in de container in `required_working_directory`.
+   Volg de inrichting via `worktree/list` tot `setup_status` op `complete` staat.
+   Lees bij `failed` de `setup_message`. Gebruik voor een nieuwe poging `worktree/setup` met `worktree_id`.
+2. Ga voor een gevraagde release met `worktree/return` terug naar de hoofdmap.
+   Voer daar `sh scripts/release.sh <branch>` uit. Voor `worktree/merge` vereist PM een open opdracht.
+3. Ruim na de geslaagde release alleen de zelf aangemaakte worktree op met `worktree/remove`
+   en het bewaarde ID als `worktree_id`. Bij `removal_queued` ruimt de PM-runner ook Docker op.
+   Controleer met `worktree/list` tot het ID verdwijnt of `removal_status` op `failed` staat.
+   Meld bij een fout de `removal_message` of bij weigering de reden. Forceer geen verwijdering.
+
 Test geïsoleerd met echte gegevens in de eigen [worktree](README.md#testen-in-de-worktree),
 ook bij de [browserproef](README.md#browserproef-in-de-worktree). Ontgrendel alleen met de sleutel
 van die omgeving. Houd geheimen uit Git, logs en testbestanden.
