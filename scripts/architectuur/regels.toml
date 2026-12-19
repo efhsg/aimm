@@ -1,0 +1,43 @@
+# De norm van de architectuurcontrole: de enige plek met modules, rollen en begrippen.
+# Bron: CLAUDE.md, sectie Architectuur. Spec: .ai/features/09a-architectuurbewaking/spec.md.
+# Paden zijn relatief aan de gecontroleerde map, modulenamen absoluut.
+
+productiecode = "backend/aimm"
+pakket = "aimm"
+
+[modules]
+# A1: deze modules importeren elkaar niet, ook niet via een omweg.
+onafhankelijk = ["aimm.ophalen", "aimm.normalisatie", "aimm.opslag", "aimm.analyse"]
+# A1: de applicatie gebruikt van deze modules alleen het pakket zelf.
+applicatie = "aimm.app"
+# A2: binnen deze modules importeren de modellen elkaar niet.
+met_modellen = ["aimm.normalisatie", "aimm.analyse"]
+modellen = ["ondernemingen", "banken", "verzekeraars"]
+
+[rollen]
+# De enige mappen met een eigen rol. Een map die nog niet bestaat, levert niets op.
+strategieen = "strategieen"          # A2: elke map met deze naam onder de modellenmodules
+lezers = "normalisatie/lezers"       # A4: alleen hier mag normalisatie tekst ontleden
+tabellen = "normalisatie/tabellen"   # A5: alleen gegevens, geen code
+normalisatie = "normalisatie"        # A4: waar tekstinspectie buiten de lezers verboden is
+
+[begrippen]
+# A3 en A5: toegestane voorvoegsels van XBRL-begrippen.
+voorvoegsels = ["ifrs-full", "us-gaap", "srt", "dei"]
+# A3: een losse begripsnaam heeft minstens zoveel delen met een hoofdletter.
+minimale_delen = 3
+
+[tekst]
+# A4: modules en methodenamen voor tekstinspectie.
+modules = ["re", "fnmatch"]
+methoden = [
+    "search", "match", "fullmatch", "findall", "finditer", "sub",
+    "startswith", "endswith", "find", "rfind", "split", "rsplit", "splitlines",
+    "partition", "rpartition", "removeprefix", "removesuffix", "replace",
+    "strip", "lstrip", "rstrip", "lower", "upper", "casefold", "capitalize",
+    "title", "swapcase",
+]
+
+[tabellen]
+# A5: toegestane bestandstypen.
+extensies = [".json", ".toml"]
