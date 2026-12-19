@@ -12,7 +12,8 @@ else
     api=$(docker build -q backend)
     docker run --rm --network none "$api" sh -ec "$backend"
 fi
-# De frontend-types, met de afhankelijkheden uit het deps-image en de bron alleen-lezen.
+# De frontend-types, met de afhankelijkheden uit het deps-image. De bron gaat via stdin, want de
+# Docker-proxy van de Loop staat geen koppeling van mappen toe.
 deps=$(docker build -q --target deps frontend)
-docker run --rm --network none -v "$PWD/frontend:/bron:ro" "$deps" sh -ec \
-    'tar -C /bron --exclude=./node_modules --exclude=./.next -cf - . | tar -xf - && pnpm exec next typegen && pnpm exec tsc --noEmit'
+tar -C frontend --exclude=./node_modules --exclude=./.next -cf - . |
+    docker run -i --rm --network none "$deps" sh -ec 'tar -xf - && pnpm exec next typegen && pnpm exec tsc --noEmit'
