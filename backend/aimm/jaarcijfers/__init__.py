@@ -71,7 +71,7 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 58
+PUBLICATIEKEUZE = 59
 
 
 def verouderd(reeks):

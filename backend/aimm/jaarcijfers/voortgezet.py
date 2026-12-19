@@ -1,4 +1,4 @@
-"""Balans van voortgezette activiteiten na afzonderlijke presentatie onder US GAAP."""
+"""Balans van voortgezette activiteiten bij afstotingen en wijzigingen in leasegrondslag."""
 
 import re
 from collections import defaultdict
@@ -189,14 +189,64 @@ def _kwartaal(rij, feiten, peildatum):
             "bronposten": {"us-gaap:" + t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}}
 
 
-def _leasebreuk(rij, bewijs, samen):
+def _leasebreuk(rij, bewijs, eind):
     def waarde(ref, kant, tag):
         perioden, _ = bewijs(ref)
         return perioden.get((None, rij[kant]["datum"], rij["valuta"]), {}).get(tag, (None,))[0]
 
-    if not any(waarde(ref, "eind", _RECHT) and not waarde(ref, "begin", _RECHT) for ref in samen):
+    # ASC 842 laat de oude vergelijkende balans toe. Een nieuw contract
+    # alleen is geen breuk. Zoek ook de verplichtingen op de oude grondslag.
+    begin = rij["bronnen"]["begin"]
+    posten = (_RECHT, "us-gaap:OperatingLeaseLiability", "us-gaap:OperatingLeaseLiabilityCurrent")
+    if any(waarde(ref, "begin", t) for ref in begin for t in posten):
         return False
-    return any(waarde(ref, "begin", _MINIMUM) for ref in rij["bronnen"]["begin"])
+    return (any((v := waarde(ref, "begin", _MINIMUM)) is not None and v > 0 for ref in begin)
+            and any((v := waarde(ref, "eind", t)) is not None and v > 0 for ref in eind for t in posten))
+
+
+def toets_leases(rij, bewijs):
+    bronnen = rij.get("bronnen", {})
+    if "omloopbasis" in rij:
+        toets_leases(rij["omloopbasis"], bewijs)
+    if (bronnen.get("begin") and bronnen.get("eind") and not rij.get("balansbeperking")
+            and _leasebreuk(rij, bewijs, bronnen["eind"])):
+        rij["begin"] = {**rij["begin"], "leaseverschil": True}
+        rij["balansbeperking"] = (
+            "Er waren al leaseverplichtingen. De eindbalans verwerkt leases volgens de nieuwe regels. "
+            "Een vergelijkbare beginbalans met gebruiksrechten en kortlopende leaseverplichtingen ontbreekt.")
+
+
+def toets_afstoting(rij, opgaven):
+    # IFRS 5: een nagekomen bate of last alleen bewijst geen afstoting.
+    if "omloopbasis" in rij:
+        toets_afstoting(rij["omloopbasis"], opgaven)
+    bronnen = rij.get("bronnen", {})
+    if rij.get("balansbeperking") or not bronnen.get("begin"):
+        return
+    dossiers = set(bronnen.get("resultaat", ())).union(bronnen.get("omzet", ()))
+    verkoop = (
+        "ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
+        "EffectOfReclassificationOfDiscontinuedOperation",
+    )
+    for (pub, periode), (_, _, feiten) in opgaven.items():
+        if pub.referentie not in dossiers or periode != (rij["start"], rij["datum"], rij["valuta"]):
+            continue
+
+        def bedrag(tag):
+            return feiten.get("ifrs-full:" + tag, (None,))[0]
+
+        actief = (bedrag("CashFlowsFromUsedInOperatingActivitiesDiscontinuedOperations")
+                  and bedrag("CashFlowsFromUsedInFinancingActivitiesDiscontinuedOperations"))
+        # Een eigen begrip is hier alleen een waarschuwingssignaal naast twee
+        # standaardfeiten. Gebruik het bedrag nooit als balanscorrectie.
+        afrekening = (bedrag("IncreaseDecreaseInCashAndCashEquivalentsDiscontinuedOperations")
+                      and any(v and re.search(r":ReclassificationAdjustments.*Translation.*DiscontinuedOperations$", t)
+                              for t, (v, _) in feiten.items()))
+        if bedrag("ProfitLossFromDiscontinuedOperations") and (actief or afrekening or any(map(bedrag, verkoop))):
+            rij["balansbeperking"] = (
+                "Het verslag toont afzonderlijke resultaten en kasstromen of een afrekening voor beëindigde "
+                "activiteiten. Het is onzeker welk deel van het kapitaal bij de voortgezette activiteiten hoort.")
+            return
 
 
 def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None, controle=None):

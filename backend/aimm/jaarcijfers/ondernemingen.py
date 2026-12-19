@@ -105,8 +105,37 @@ def _groepstitel(rol) -> bool | None:
     return None  # Een onbekende titel laat de beoordeling aan de XBRL-relaties.
 
 
-def _groepsrelaties(rol, pre, cal, tags):
+def _volledige_staat(rol, pre, cal, feiten):
+    # Sommige ESEF-taxonomieën geven ook de volledige winst-en-verliesrekening
+    # het achtervoegsel Details. Verlang één hoofdkop en een sluitende keten
+    # van bedrijfsresultaat tot nettowinst, inclusief alle tussenposten.
+    zonder_details = re.sub(r"Details$", "", rol, flags=re.I)
+    kop = "ifrs-full:IncomeStatementAbstract"
+    if (zonder_details == rol or kop not in pre or _groepstitel(zonder_details) is False
+            or re.search("summary|supplement|otherinformation|parenthetical", zonder_details, re.I)):
+        return False
+    wortels = pre.keys() - {k for regels in pre.values() for k, _, _ in regels}
+    takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+    winst, bedrijf = "ifrs-full:ProfitLoss", "ifrs-full:ProfitLossFromOperatingActivities"
+    if wortels != {kop} or not {winst, bedrijf} <= bereik(takken, wortels):
+        return False
+    keten, volgorde = {}, [winst]
+    totaal = winst
+    while totaal != bedrijf:
+        delen = cal.get(totaal, {})
+        verder = [t for t in delen if bedrijf in bereik(cal, [t])]
+        if len(verder) != 1 or delen[verder[0]] != 1 or not delen.keys().isdisjoint(volgorde):
+            return False
+        keten[totaal] = delen
+        volgorde.extend(delen)
+        totaal = verder[0]
+    return not controleer_bedragen(keten, volgorde, {}, feiten)
+
+
+def _groepsrelaties(rol, pre, cal, tags, feiten):
     titel = _groepstitel(rol)
+    if titel is False and _volledige_staat(rol, pre, cal, feiten):
+        titel = None
     segmentrol = re.search("segment", rol, re.I)
     if titel is False and not (segmentrol and tags):
         return {}, {}, set(), False
@@ -356,7 +385,7 @@ def _bedrijfsresultaat(posten, feiten, staten):
     direct, gescheiden, vermengd = {}, {}, {}
     segment = False
     for rol, (pre, berekening) in staten.items():
-        pre, cal, regels, in_segment = _groepsrelaties(rol, pre, berekening, tags)
+        pre, cal, regels, in_segment = _groepsrelaties(rol, pre, berekening, tags, feiten)
         segment |= in_segment
         if not regels:
             continue
@@ -407,6 +436,14 @@ def _jaar(jaar, publicatie, posten, feiten, staten):
     if omzet is not None:
         rij["omzet"] = str(omzet)
         rij["bronposten"]["omzet"] = tags
+    elif resultaat is not None:
+        # Meerdere omzetbegrippen kunnen elk ongewijzigd zijn zonder dat
+        # vaststaat welk bedrag de netto-omzet is. Alleen voor de aansluiting.
+        gemeld = posten.keys() & {*_OMZET, _INCLUSIEF}
+        if (len(gemeld) > 1 and _INCLUSIEF not in gemeld and _bedrag(posten, gemeld) is None
+                and not any("excise" in t.lower() for t in posten)
+                and all(feiten.get(t, (None,))[0] is not None and posten[t] == {feiten[t][0]} for t in gemeld)):
+            rij["omzetposten"] = {t: str(feiten[t][0]) for t in gemeld}
     if resultaat is not None:
         rij["resultaat"] = str(resultaat)
         rij["bronposten"]["resultaat"] = list(keuze["posten"])
@@ -591,6 +628,9 @@ def normaliseer(kenmerken, bestanden):
         if reeks["bron"] == "SEC":
             _herziening(rij, kas[rij["jaar"]], bewijs, feiten,
                         bestanden["SEC"].opgehaald_op.date().isoformat(), controle)
+            voortgezet.toets_leases(rij, bewijs)
+        else:
+            voortgezet.toets_afstoting(rij, kas[rij["jaar"]])
         _kosten(rij, kas[rij["jaar"]])
         if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
