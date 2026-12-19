@@ -1005,32 +1005,38 @@ function Kasverschil({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Par
     <h3>Kasstroom min groepswinst <small className="muted">miljoenen {vergelijking.valuta}</small></h3>
     {staven.some(s => s.waarde != null) && <>
       <div className={styles.staand}><Staven hoogte={80} eenRij staven={staven}/></div>
-      <Liggend staven={staven}/>
+      <Smal staven={staven}/>
     </>}
     {perTekst(reeks.flatMap(({ jaar }) => uitgesloten[jaar] ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
       .map(([jaren, reden]) => <p key={reden}>{jaren} · Telt niet mee · {reden}</p>)}
   </div>;
 }
 
-/** Op een smal scherm: één rij per jaar, liggende staven vanaf één gedeelde nullijn. */
-function Liggend({ staven }: { staven: { jaar: number; waarde?: string | null; tekst?: string; klasse?: string }[] }) {
+/** Smalle grafiek: staande staven vanaf één nullijn; jaar- en bedraglabels staan verticaal en passen zo in elke kolom. */
+function Smal({ staven }: { staven: { jaar: number; waarde?: string | null; tekst?: string; klasse?: string }[] }) {
   const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
   const hoog = Math.max(0, ...waarden);
   const laag = Math.min(0, ...waarden);
-  const breedte = hoog - laag || 1;
-  const nul = -laag / breedte * 100;
-  return <ol className={styles.liggend}>
+  const [plot, label] = [120, 64];
+  const schaal = plot / (hoog - laag || 1);
+  const nul = label + hoog * schaal;
+  const totaal = nul + Math.abs(laag) * schaal + (laag < 0 ? label : 8);
+  return <ol className={styles.smal}>
     {staven.map(({ jaar, waarde, tekst, klasse }) => {
       const getal = waarde == null ? undefined : Number(waarde);
-      const lengte = Math.abs(getal ?? 0) / breedte * 100;
+      const lengte = Math.abs(getal ?? 0) * schaal;
+      const onder = getal != null && getal < 0;
       return <li key={jaar}>
-        <span>{jaar}</span>
-        <span className={styles.baan}>
-          <i className={styles.nul} style={{ left: `${nul}%` }}/>
+        <div className={styles.vak} style={{ height: totaal }}>
+          <i className={styles.nul} style={{ top: nul }}/>
           {getal != null && <i className={`${styles.staaf} ${klasse ?? ""}`}
-            style={{ left: `${getal < 0 ? nul - lengte : nul}%`, width: `max(${lengte}%, 1px)` }}/>}
-        </span>
-        <span>{getal == null ? "—" : tekst}</span>
+            style={{ top: onder ? nul : nul - lengte, height: Math.max(lengte, 1) }}/>}
+          {/* Een gedraaid ▼ wijst omhoog: hier geven de neerwaartse staaf en het minteken de richting. */}
+          {getal == null ? <span className={styles.leeg} style={{ top: nul - 20 }}>—</span>
+            : <span className={styles.staand_label} style={onder ? { top: nul + lengte + 4 } : { bottom: totaal - (nul - lengte) + 4 }}>
+              {tekst?.replace(/^[▲▼] /, "")}</span>}
+        </div>
+        <span className={styles.staand_label}>{jaar}</span>
       </li>;
     })}
   </ol>;

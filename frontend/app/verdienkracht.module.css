@@ -506,46 +506,51 @@
   }
 }
 
-/* Kasverschil: staand vanaf 601 pixels, liggend op een smal scherm. Eén nullijn en één schaal. */
-.liggend {
+/* Kasverschil in een smalle grafiek: dezelfde staande staven en één nullijn, met verticale labels. */
+.smal {
   display: none;
   margin: 0 0 var(--s4);
   padding: 0;
   list-style: none;
 }
 
-.liggend li {
-  display: grid;
-  grid-template-columns: 3rem 1fr 5.5rem;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 24px;
+.smal li {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
 }
 
-.liggend li:last-child {
-  font-weight: 600;
+.smal li:last-child {
+  font-weight: 700;
 }
 
-.liggend li > span:last-child {
-  text-align: right;
+.smal .vak .staaf {
+  right: 25%;
+  left: 25%;
+}
+
+/* Van onder naar boven leesbaar; de lengte van het label telt niet mee voor de kolombreedte. */
+.staand_label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
   white-space: nowrap;
+  font-size: var(--fs-1);
+  line-height: 1;
 }
 
-.baan {
-  position: relative;
-  height: 14px;
+.vak .staand_label {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
 }
 
-.baan i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+.smal .vak .leeg {
+  font-size: var(--fs-1);
 }
 
-.baan .nul {
-  top: -5px;
-  bottom: -5px;
-  border-left: 1px solid var(--border-strong);
+li > .staand_label {
+  display: inline-block;
+  margin-top: var(--s1);
 }
 
 .kasverschil {
@@ -554,10 +559,10 @@
 
 @container (max-width: 240px) {
   .staand { display: none; }
-  .liggend { display: block; }
+  .smal { display: flex; }
 }
 
 @container (max-width: 440px) {
   .veel .staand { display: none; }
-  .veel .liggend { display: block; }
+  .veel .smal { display: flex; }
 }

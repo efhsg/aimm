@@ -869,3 +869,20 @@ def test_kerncijfers_apple_en_grensgevallen():
         "van": 2025, "tot": 2026, "maten": ["rendement", "omzet per 100 aangewend kapitaal"], "uitleg": [wissel["uitleg"]]}]
     leeg = kerncijfers([jaar(2025), jaar(2026, 20, 100, 50, 50)], None)["perioden"]["5"]
     assert leeg["marge"]["verschil_reden"] == "Marge 2025: Geen jaarverslag met cijfers over 2025."
+
+
+def test_uitgesloten_tussenjaar_noemt_het_jaarverslag():
+    from aimm.verdienkracht.kasstroom import winstkwaliteit
+
+    def jaar(n, **extra):
+        bedragen = dict(groepswinst="10", operationeel="20", investeringen="4")
+        kas = dict(valuta="USD", basis="Hele groep", winstbasis="Hele groep", bedragen=bedragen,
+                   verslag=f"het jaarverslag over {n}")
+        return dict(jaar=n, verslag=f"het jaarverslag over {n}", kas=kas, **extra)
+
+    zonder_kas = dict(jaar=2023, verslag="het jaarverslag over 2023")
+    zonder_verslag = dict(jaar=2022, reden="Boekjaar ontbreekt")
+    reeks = [jaar(2021), zonder_verslag, zonder_kas, jaar(2024), jaar(2025)]
+    uitgesloten = winstkwaliteit(reeks)["perioden"]["5"]["operationeel"]["uitgesloten"]
+    assert uitgesloten == {"2023": "Geen bruikbare kasopgave (in het jaarverslag over 2023).",
+                           "2022": "Geen jaarverslag met cijfers over 2022."}

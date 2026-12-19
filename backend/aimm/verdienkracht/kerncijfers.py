@@ -17,7 +17,7 @@ def afsluitmaand(jaren):
     return MAANDEN[(maand - 2) % 12 if dag <= 7 else maand - 1]
 
 
-def _hiaat(rij, reden, verslag=None):
+def hiaat(rij, reden, verslag=None):
     """Noem bij een hiaat het beschikbare jaarverslag; zonder verslag ontbreekt het hele boekjaar."""
     verslag = verslag or rij.get("verslag")
     if not verslag:
@@ -31,7 +31,7 @@ def _waarde(rij, maat):
     cijfer = rij.get("kapitaal", {}).get(maat, {})
     if "waarde" in cijfer:
         return Decimal(cijfer["waarde"]), None
-    return None, _hiaat(rij, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt")
+    return None, hiaat(rij, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt")
 
 
 def _marge(reeks):
@@ -81,7 +81,7 @@ def _vrije_kasstroom(reeks):
         kas = rij.get("kas", {})
         waarde = kas.get("bedragen", {}).get("na_investeringen")
         if waarde is None:
-            return None, _hiaat(rij, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
+            return None, hiaat(rij, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
         return {"bedrag": waarde, "valuta": kas["valuta"], "basis": kas["basis"]}, None
 
     huidig, reden = bedrag(nieuw)
