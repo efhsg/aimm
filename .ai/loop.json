@@ -3,6 +3,16 @@
     [
       "sh",
       "scripts/check.sh"
+    ],
+    [
+      "sh",
+      "scripts/architectuur.sh"
+    ]
+  ],
+  "structure_checks": [
+    [
+      "sh",
+      "scripts/architectuur.sh"
     ]
   ],
   "release_command": [

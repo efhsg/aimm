@@ -49,12 +49,12 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
 | 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Gebouwd: op `6e227b4` geeft de controle status 0. |
 | 09e · Herkomst per bedrag | Bij elk bedrag zie ik waar het vandaan komt: AIMM-begrip, tabelregel, XBRL-feit en de vindplaats in het jaarverslag. | Elk bedrag in Verdienkracht klapt uit tot dat pad, met de leesbare naam uit de taxonomie en een link die het feit in het jaarverslag toont. Nog geen spec. |
 
-**Na 09d, door Erwin buiten de Loop.**
-
-- `scripts/check.sh` roept de architectuurcontrole aan en blokkeert een nieuwe schending.
-- De Loop krijgt een aparte refactorstap. Die draait alleen bij een falende architectuurcontrole, verandert
-  geen uitkomst van de bronproeven, wijzigt geen controle, tabellen of tests, en stuurt een inhoudelijke
-  schending met reden terug naar Build ([notitie 973](http://localhost:8503/note/view?id=973&p=36)).
+**Na 09d: de architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
+controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
+dan herstelt eerst de stap Refactor de structuur zonder uitkomsten, tabellen, strategieën of testverwachtingen
+te wijzigen. Lukt dat niet, dan herstelt Build met de reden van Refactor
+([PromptManager-spec](../../../pma/promptmanager/.ai/features/.archive/loop-refactorstap/spec.md),
+[notitie 973](http://localhost:8503/note/view?id=973&p=36)).
 
 **Wat 09d opende.** Zonder naamregel bleven deze bedragen open, met de reden in AIMM:
 Shell bedrijfsresultaat 2019–2025, Nordea inkomsten en kostenratio 2023–2025, Santander kostenratio en
