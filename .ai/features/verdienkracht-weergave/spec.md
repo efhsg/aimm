@@ -114,17 +114,17 @@ De laatste vijf jaren sluiten aan bij [Stock Analysis](https://stockanalysis.com
 | Wat ik zie | 10 jaar (2017–2026) | 5 jaar (2022–2026) |
 |---|---|---|
 | Operationele marge 2026 | 33,0%, +1,0 procentpunt, gemiddeld 28,9% | 33,0%, +1,0 procentpunt, gemiddeld 31,3% |
-| Rendement op aangewend kapitaal 2026 | 73,8%, in 2017 23,6% | 73,8%, in 2022 56,3% |
+| Rendement op aangewend kapitaal 2026 | 73,8%, in 2017 23,7% | 73,8%, in 2022 56,3% |
 | Operationele kasstroom / groepswinst | 118,0% bij 1.003.289 tegenover 849.948 | 113,6% bij 607.527 tegenover 534.719 |
 | Vrije kasstroom 2026 | 136.056 miljoen USD, +38% ten opzichte van 98.767 | gelijk |
-| Index 2026: rendement / omloop / marge | 312 / 253 / 123 | 131 / 120 / 109 |
-| Bijdrage aan de verandering van het rendement | omloop 81,6%, marge 18,4% | omloop 68,2%, marge 31,8% |
+| Index 2026: rendement / omloop / marge | 311 / 252 / 123 | 131 / 120 / 109 |
+| Bijdrage aan de verandering van het rendement | omloop 81,5%, marge 18,5% | omloop 68,2%, marge 31,8% |
 
 Controleer onafhankelijk van de index met de ongeronde broncijfers. Deel het bedrijfsresultaat
 door het gemiddelde kapitaal voor het rendement. Vermenigvuldig de margeverandering in
 procentpunten met het gemiddelde van beide omloopsnelheden (omzet per 1 kapitaal).
 Deel door de rendementsverandering in procentpunten. Deze controle, het gemiddelde van
-beide mogelijke volgorden, geeft voor marge en omloop 19,4% en 80,6% over tien jaar
+beide mogelijke volgorden, geeft voor marge en omloop 19,5% en 80,5% over tien jaar
 en 31,8% en 68,2% over vijf jaar. Het verschil van één procentpunt over tien jaar komt
 doordat deze controle het gezamenlijke effect van de twee veranderingen gelijk verdeelt.
 LMDI verdeelt het naar verhouding van de logveranderingen.

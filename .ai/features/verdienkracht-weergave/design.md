@@ -15,7 +15,7 @@ Opgehaald op … · SEC 10-K · US GAAP          [5 jaar] [10 jaar] 2017–2026 
 
 ┌ Operationele marge 2026 ┐┌ Rendement op aangewend ┐┌ Kasstroom / winst ┐┌ Vrije kasstroom 2026 ┐┌ Prijs             ┐
 │ 33,0%                   ││ kapitaal 2026  73,8%   ││ 118,0%            ││ 136,1 mld USD        ││ Nog niet berekend │
-│ +1,0 pp · gem. 28,9%    ││ 2017: 23,6%            ││ 2017–2026         ││ 2025: 98,8 · +38%    ││                   │
+│ +1,0 pp · gem. 28,9%    ││ 2017: 23,7%            ││ 2017–2026         ││ 2025: 98,8 · +38%    ││                   │
 └─────────────────────────┘└────────────────────────┘└───────────────────┘└──────────────────────┘└───────────────────┘
 
 Waar blijft elke 100 USD omzet?                         (gestapelde staaf per jaar, ongewijzigd)
@@ -23,13 +23,13 @@ Omzet                                                    (lage staafgrafiek)
 
 Rendement op kapitaal vóór belasting
 Welke factor draagt het rendement?   rendement = marge × omloop · index, 2017 = 100
-De hogere omloop verklaart 81,6% van de stijging en de hogere marge 18,4%.
-312 ┤                                         ━━━━━━━ rendement
-253 ┤                              ─ ─ ─ ─ ─ ─ ─ omloop
+De hogere omloop verklaart 81,5% van de stijging en de hogere marge 18,5%.
+311 ┤                                         ━━━━━━━ rendement
+252 ┤                              ─ ─ ─ ─ ─ ─ ─ omloop
 123 ┤ · · · · · · · · · · · · · · · · · · · · marge
 100 ┤╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 2017 = 100
      2017                                  2026
-━ Rendement 23,6% → 73,8%   ─ ─ Omloop 88,3 → 223,6   · · Marge 26,8% → 33,0% · gemiddeld 28,9%
+━ Rendement 23,7% → 73,8%   ─ ─ Omloop 88,6 → 223,6   · · Marge 26,8% → 33,0% · gemiddeld 28,9%
 
 Van winst naar kas                                Operationele kasstroom / groepswinst 2017–2026  118,0%
                                                   1.003.289 tegenover 849.948 miljoen USD
