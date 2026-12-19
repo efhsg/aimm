@@ -3,12 +3,14 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Beschikbaar tot en met 05.** In Mijn aandelen kiest de belegger een notering.
+**Beschikbaar tot en met 06.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
+Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vrije kasstroom.
 
-**Eerstvolgende stap is 06.** De volgorde daarna is een voorstel. Na elke stap
+**Klaar voor de bouw: 09 en 09a.** Hun specs zijn geaccepteerd. 07 en 08 zijn nog niet
+gebouwd. De volgorde daarna is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
 - Wat weet ik nu dat ik eerder niet wist?
@@ -32,6 +34,17 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
 | 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
+
+## Fundament onder de volgende stappen
+
+Stap 10 en 11 vragen nieuwe begrippen uit de jaarcijfers, zoals schuld, leases en aandelen.
+Die moeten voor EU- en VS-aandelen werken zonder uitzondering per onderneming.
+Daarom komen 09a en 09b vóór 10. Werk dat een stap niet zelf afrondt, krijgt hier een eigen stap.
+
+| Stap | Waarom voor de belegger | Wat ik kan controleren |
+|---|---|---|
+| 09a · [Architectuurbewaking](../.ai/features/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | Een controle meldt per schending regel, bestand en uitleg. De lijst op `main` is de nulmeting. Spec geaccepteerd. |
+| 09b · Herbouw normalisatie | Nieuwe begrippen voor 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | De nulmeting van 09a staat op 0 en de uitkomsten van Verdienkracht zijn ongewijzigd. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
 ## Wat veronderstelt de koers?
 

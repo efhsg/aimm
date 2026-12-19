@@ -1,4 +1,4 @@
-# Stap 10 — Architectuurbewaking
+# Stap 09a — Architectuurbewaking
 
 **Status:** accepted
 
@@ -9,7 +9,8 @@ wordt `normalisatie` en `verdienkracht` wordt `analyse`. Deze spec gebruikt de n
 
 **Houdt de code zich aan de [bewaakte opbouw](../../../CLAUDE.md#architectuur)?**
 
-Ik draai vanuit de projectmap `sh scripts/architectuur.sh`. De controle gebruikt geen database
+Ik draai vanuit de projectmap `sh scripts/architectuur.sh`. Met een map als argument controleert
+het script die map, die dezelfde opbouw heeft als de projectmap. De controle gebruikt geen database
 of netwerk en leest alleen de productiecode onder `backend/aimm` en de koppeltabellen.
 Tests vallen erbuiten. Per schending zie ik de regel, het bestand met regelnummer, de gevonden
 tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvolledig** met de reden.
@@ -49,9 +50,8 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
   en referenties. Ook die meldingen tellen. Alleen het ontleden van een opgeslagen bronbestand
   verhuist naar `lezers/`. Eigen tekst wordt gestructureerde gegevens met exacte vergelijking.
 
-**Twee voorbeelden die niet gemeld mogen worden.**
-- De hostcontrole in `toegang.py` valt buiten de reikwijdte van A4.
-- Het lidmaatschap `"ESEF-register" in bestanden` in `normalisatie` is een exacte vergelijking.
+**Voorbeeld dat niet gemeld mag worden.** Het lidmaatschap `"ESEF-register" in bestanden` in
+`normalisatie` is een exacte vergelijking.
 
 De controle kent geen uitzondering per bestand. Alleen `lezers/`, `tabellen/` en `strategieen/`
 hebben een eigen rol. Die rollen staan op één plek in de configuratie van de controle.
@@ -60,8 +60,8 @@ Deze stap vervangt in `CLAUDE.md` onder **Bewaakte opbouw van de normalisatie** 
 ‘uit ESEF- en SEC-bestanden’ door ‘uit de opgeslagen bronbestanden’.
 Deze stap wijzigt geen applicatiecode en geen uitkomsten. De controle zelf staat buiten
 `backend/aimm`. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog niets.
-De lijst op `main` is de nulmeting voor de volgende stap. Die meting hoort bij de gemeten
-revisie.
+De nulmeting voor de volgende stap is de uitvoer van het script op de commit van deze stap.
+Er wordt geen bestand opgeslagen.
 
 ## Bewezen oplossing
 
@@ -85,7 +85,7 @@ revisie.
 
 ## Acceptatietest eigenaar
 
-1. **De nulmeting.** Draai in de worktree `sh scripts/architectuur.sh`.
+1. **De nulmeting.** Draai `sh scripts/architectuur.sh`.
    - De status is niet 0.
    - A1 en A2 melden 0. Er is geen regel onvolledig.
    - De tellingen komen overeen met het aantal meldingen in de lijst.
@@ -102,8 +102,9 @@ revisie.
    | A4 | `normalisatie/ondernemingen/kasposten.py` | `_BREDE_AANKOOP.replace("PurchaseOf", "ProceedsFromDisposalsOf")` |
    | A4 | `normalisatie/__init__.py` | `vorige.startswith(("CIK:", "LEI:"))` |
 
-   De hostcontrole in `toegang.py` en `"ESEF-register" in bestanden` staan niet in de lijst.
-2. **De voorbeelden.**
+   `"ESEF-register" in bestanden` staat niet in de lijst.
+2. **De voorbeelden.** Dit zijn kleine bestanden voor deze proef, geen automatische test.
+   Ik draai het script met hun map als argument.
    - Bekijk per regel het kleine voorbeeld met een schending. Elk voorbeeld laat zijn regel afgaan.
    - Voor A1 hoort daarbij een import van `aimm.analyse.ondernemingen` in `app`.
    - Voor A5 wordt in `{"shel:InterestAndOtherIncome": "rente", "ifrs-full:Revenue": "omzet"}`
@@ -115,9 +116,12 @@ revisie.
      niet 0 is.
 4. **Geen gedragswijziging.** Controleer dat `sh scripts/check.sh` slaagt en dat de diff niets
    wijzigt onder `backend/aimm` of in `frontend`.
+5. **CLAUDE.md.** Onder **Bewaakte opbouw van de normalisatie** staat ‘uit de opgeslagen
+   bronbestanden’ in plaats van ‘uit ESEF- en SEC-bestanden’.
 
 ## Na de merge, buiten deze stap
 
 Erwin neemt het script en de configuratie van de controle op in `protected_paths` van
 `.ai/loop.json`. Zo kan de volgende bouwer de norm niet aanpassen. Pas na de herbouw van de
-normalisatie komt de aanroep in `scripts/check.sh` en de refactorstap in de Loop.
+normalisatie komt de aanroep in `scripts/check.sh` en de refactorstap in de Loop. Dat is
+[stap 09b](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) in de roadmap.
