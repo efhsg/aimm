@@ -2,7 +2,8 @@
 
 import re
 
-from ..xbrl import TOELICHTING, bereik, controleer_bedragen
+from ..gedeeld import TOELICHTING
+from ..xbrl import bereik, controleer_bedragen
 from .groepsstaat import _bedrag, _groepstitel
 
 _BALANS = {

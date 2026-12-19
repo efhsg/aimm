@@ -1,18 +1,17 @@
 """Modelkeuze en normalisatie van de lokaal bewaarde bronbestanden."""
 
-import json
-import re
 from dataclasses import replace
 from datetime import datetime
 
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
-from . import banken, ondernemingen, sec_xbrl, verzekeraars
+from .lezers import identificatie as lezer
+from . import banken, gedeeld, ondernemingen, verzekeraars
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
     try:
-        eodhd = json.loads(bestanden["EODHD"].inhoud)
+        eodhd = lezer.eodhd(bestanden["EODHD"].inhoud)
         kenmerken = identificatie(eodhd, isin, code)
     except (KeyError, ValueError):
         return Identificatie("", None, "Ongeldige bronidentificatie voor dit aandeel.")
@@ -23,27 +22,21 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
             return Identificatie(kenmerken.groep, None, str(fout))
     if "GLEIF" in bestanden and not kenmerken.fout:
         try:
-            records = json.loads(bestanden["GLEIF"].inhoud)["data"]
-            if records:
-                record, = records
-                lei = record["id"]
-                if record["attributes"]["lei"] != lei:
-                    raise ValueError
+            nummers = lezer.gleif(bestanden["GLEIF"].inhoud)
+            if nummers:
+                lei, = nummers
             elif "FIRDS" in bestanden:
-                algemeen = eodhd["General"]
-                isin = isin or algemeen.get("ISIN") or algemeen.get("Isin")
-                resultaat = json.loads(bestanden["FIRDS"].inhoud)["response"]
-                regels = resultaat["docs"]
-                if resultaat["numFound"] != len(regels) or any(r["isin"] != isin for r in regels):
+                vermeld = eodhd.isin
+                isin = isin or vermeld
+                regels = lezer.firds(bestanden["FIRDS"].inhoud)
+                if any(nummer != isin for nummer, _ in regels):
                     raise ValueError
-                nummers = {r["lei"] for r in regels if r.get("lei")}
+                nummers = {lei for _, lei in regels if lei}
                 if not nummers:
                     return kenmerken
                 lei, = nummers
             else:
                 return kenmerken
-            if not re.fullmatch("[A-Z0-9]{20}", lei):
-                raise ValueError
             return replace(kenmerken, lei=lei)
         except (KeyError, TypeError, ValueError, AttributeError):
             return Identificatie(kenmerken.groep, None, "Geen eenduidige LEI bij dit ISIN.")
@@ -51,7 +44,7 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
 
 
 def identificatiebronnen(kenmerken, isin):
-    if not kenmerken.fout and not isin.startswith("US"):
+    if not kenmerken.fout and lezer.land(isin) != "US":
         return {"GLEIF": isin}
     return {}
 
@@ -68,7 +61,7 @@ def bijlagen(kenmerken, bestanden):
     if "SEC" not in bestanden:
         return {}
     bron = sec_bron(bestanden["SEC"], kenmerken.cik)
-    dossiers = sec_xbrl.dossiers(bron["facts"].get("us-gaap", {}), kenmerken.model == "onderneming")
+    dossiers = gedeeld.dossiers(bron["facts"].get("us-gaap", {}), kenmerken.model == "onderneming")
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
@@ -159,5 +152,5 @@ def controleer_koppeling(vorige, nieuwe, kenmerken):
     if (not kenmerken.fout and kenmerken.lei and kenmerken.cik
             and vorige == f"CIK:{kenmerken.cik}" and nieuwe == f"LEI:{kenmerken.lei}"):
         return
-    if vorige and vorige.startswith(("CIK:", "LEI:")) and vorige != nieuwe:
+    if vorige and lezer.sleutelsoort(vorige) in ("CIK", "LEI") and vorige != nieuwe:
         raise ValueError(kenmerken.fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")

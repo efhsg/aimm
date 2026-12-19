@@ -2,7 +2,8 @@
 
 import re
 
-from ..xbrl import TOELICHTING
+from ..gedeeld import toelichtingsrol
+from ..lezers.xbrl import rolnaam
 
 
 def _bedrag(posten, tags):
@@ -13,10 +14,9 @@ def _bedrag(posten, tags):
 
 def _groepstitel(rol) -> bool | None:
     # Ook een toelichting kan de omzet en nettowinst van de groep bevatten.
-    rol = re.sub(r"[-_ ]", "", rol).lower()
-    if TOELICHTING.search(rol):
+    if toelichtingsrol(rol):
         return False
-    naam = rol.rstrip("/").rsplit("/", 1)[-1]
+    naam = re.sub(r"[-_ ]", "", rolnaam(rol)).lower()
     # Een rolnummer kan voor of achter de titel staan. Toets de volledige
     # resterende titel zodat een samenvatting geen groepsstaat wordt.
     if not re.fullmatch(r"(?:role)?[0-9]+", naam):

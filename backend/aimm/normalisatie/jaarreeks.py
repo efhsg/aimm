@@ -1,20 +1,23 @@
 """Kies per verslagperiode de bevestigde jaarbedragen en bijbehorende balansstanden."""
 
-import re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import cache
 
+from .lezers.xbrl import boekjaar, valuta as valutacode
 from .publicaties import actuele_opgaven, eerder, laatste
-from .xbrl import boekjaar, jaarperiode, verslagnaam
+from .xbrl import jaarperiode, verslagnaam
+
+# Leesbare namen van velden in uitleg; andere velden staan er onder hun eigen naam.
+_LEESBAAR = {"voor_belasting": "voor belasting"}
 
 
 def _perioden(feiten, peildatum, resultaatposten, standen, overige=None):
     # Houd alle posten van een publicatie en periode bijeen.
     perioden = {}
     for publicatie, start, einde, valuta, tag, waarde in feiten:
-        if not re.fullmatch("[A-Z]{3}", valuta):
+        if not valutacode(valuta):
             continue
         eind = date.fromisoformat(einde)
         if start and not jaarperiode(start, eind):
@@ -205,7 +208,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             for veld in set(r["gemeld"]) | r["bronposten"].keys():
                 per_veld[veld].append(p)
         if not per_veld:
-            return dict(jaar=jaar, bronposten={}, reden="Geen passende jaarbedragen.")
+            return dict(jaar=jaar, bronposten={}, reden="Geen passende jaarbedragen."), []
 
         actueel = {veld: actuele_opgaven(sleutels) for veld, sleutels in per_veld.items()}
         groep = {p for k, pubs in actueel.items() if k not in afzonderlijke_posten for p, _ in pubs}
@@ -231,7 +234,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             if not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
                 rij.setdefault("onzeker", {})[veld] = gedeelde_reden(veld, pubs) or (
-                    f"Bedrag, periode of valuta van {veld.replace('_', ' ')} is onzeker in "
+                    f"Bedrag, periode of valuta van {_LEESBAAR.get(veld, veld)} is onzeker in "
                     f"{leesbaar(p.referentie for p, _ in pubs)}.")
                 continue
             # Een herhaald onderdeel is geen nieuw totaal. Toets wel of
@@ -254,12 +257,12 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij["bronnen"][veld] = sorted(pub.referentie for pub, sleutel in per_veld[veld]
                                           if aantallen[pub] == 1 and gelijk(bron, versies[pub, sleutel], veld))
 
-        return rij
+        return rij, refs
 
     def kies(jaar, opties, vorige):
         versies = {(pub, sleutel): opgave(jaar, pub, sleutel, posten)
                    for pub, perioden in opties.items() for sleutel, posten in perioden.items()}
-        rij = jaarbedragen(jaar, versies)
+        rij, refs = jaarbedragen(jaar, versies)
         perioden = rij.get("perioden")
         if not perioden:
             return rij
@@ -267,12 +270,12 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         basis = perioden.get(resultaat) or baten or next(iter(perioden.values()))
         rij.update(basis)
         if baten and basis != baten:
-            refs = rij["bronnen"][omzet]
-            afzonderlijk = dict(baten, jaar=jaar, referentie=", ".join(refs), bronnen={omzet: refs})
+            omzetrefs = rij["bronnen"][omzet]
+            afzonderlijk = dict(baten, jaar=jaar, referentie=", ".join(omzetrefs), bronnen={omzet: omzetrefs})
             afzonderlijk[omzet] = rij[omzet]
-            rij["batenbasis"] = kies_balans(afzonderlijk, versies, vorige, {omzet})
-            return kies_balans(rij, versies, vorige, {resultaat})
-        return kies_balans(rij, versies, vorige, {resultaat, omzet} - {None})
+            rij["batenbasis"] = kies_balans(afzonderlijk, versies, vorige, {omzet}, omzetrefs)
+            return kies_balans(rij, versies, vorige, {resultaat}, refs)
+        return kies_balans(rij, versies, vorige, {resultaat, omzet} - {None}, refs)
 
     def aansluitbewijs(vorige, jaar, datum, valuta):
         # De vergelijkende post hoeft geen teller van de huidige maat te zijn.
@@ -287,7 +290,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
                 return slot, per_post
         return None, []
 
-    def kies_balans(rij, versies, vorige, tellers):
+    def kies_balans(rij, versies, vorige, tellers, referenties):
+        # De referentie van de rij noemt dezelfde dossiers als `referenties`.
         jaar, refs = rij["jaar"], rij["referentie"]
         datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
         for kant, dag in (("begin", datum), ("eind", rij["datum"])):
@@ -369,7 +373,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij["begin"] = dict(datum=begin["datum"], referentie=begin["referentie"], bronposten={},
                                 opgaven=begin.get("opgaven", []))
             bronnen.pop("begin", None)
-            bedragen, slot = (leesbaar(r.split(", ")) for r in (refs, rij["eind"]["referentie"]))
+            # Een bevestigde eindbalans komt uit één dossier.
+            bedragen, slot = leesbaar(referenties), leesbaar([rij["eind"]["referentie"]])
             rij["balansbeperking"] = (
                 f"De beginbalans van {jaar} is niet bevestigd in {bedragen}." if bedragen == slot else
                 f"De beginbalans van {jaar} is niet bevestigd: de jaarbedragen staan in {bedragen} "
@@ -378,7 +383,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             for veld in sorted(tellers - bewijs):
                 if rij.get(veld) is not None:
                     rij.setdefault("balansconflicten", {})[veld] = (
-                        f"De balansstanden zijn niet bevestigd voor {veld.replace('_', ' ')} "
+                        f"De balansstanden zijn niet bevestigd voor {_LEESBAAR.get(veld, veld)} "
                         f"uit {leesbaar(bronnen[veld])}.")
         return rij
 

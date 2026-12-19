@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from ..publicaties import actuele_opgaven
-from ..sec_xbrl import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
+from ..gedeeld import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
 from .kasposten import _IFRS, _IFRS_BRUTO, _KAS, _US, _US_KAS, _gecombineerd, _kas, _uitsplitsing, bruto_kasuitgaven
 
@@ -123,7 +123,8 @@ def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
             rij["bronnen"][veld] = {}
         if extra or bevestigd != kasbronnen:
             refs = _herkomst(sleutels)["referentie"]
-            rij["uitleg"][veld] = (rij["uitleg"].get(veld, "") + f" Gemeld in {refs}.").strip()
+            eerder = rij["uitleg"].get(veld)
+            rij["uitleg"][veld] = f"{eerder} Gemeld in {refs}." if eerder else f"Gemeld in {refs}."
     # Geen deeluitkomst uit een selectie van de actuele kasopgaven.
     if ("investeringen" in rij["bedragen"] or "materieel" not in rij["bedragen"]
             or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):

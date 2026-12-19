@@ -1,4 +1,4 @@
-from aimm.normalisatie import sec_xbrl
+from aimm.normalisatie import gedeeld
 from aimm.normalisatie.ondernemingen.bedrijfsresultaat import _ROUTE
 from aimm.normalisatie.ondernemingen.herzieningen import _pensioen
 
@@ -15,7 +15,7 @@ def test_alleen_herindeling_van_een_eerder_bevestigd_boekjaar(monkeypatch):
                                 dict(later, start="2021-10-01", accn="kwartaal", val=3)]}},
         "Assets": {"units": {"USD": [dict(later, val=100)]}},
     }
-    assert set(sec_xbrl.dossiers(feiten, True)) == {"oud", "nieuw"}
+    assert set(gedeeld.dossiers(feiten, True)) == {"oud", "nieuw"}
     instantie = {
         (begin, eind, "USD"): {"us-gaap:NetIncomeLoss": (10, 0), "us-gaap:" + kas: (11, 0)},
         (None, eind, "USD"): {"us-gaap:Assets": (100, 0)},
@@ -25,14 +25,14 @@ def test_alleen_herindeling_van_een_eerder_bevestigd_boekjaar(monkeypatch):
         ("IncomeStatementAbstract", "NetIncomeLoss"),
         ("StatementOfCashFlowsAbstract", kas),
     )}
-    monkeypatch.setattr(sec_xbrl, "indiening", lambda bestanden, *_: (instantie, staten) if bestanden else ({}, {}))
+    monkeypatch.setattr(gedeeld, "indiening", lambda bestanden, *_: (instantie, staten) if bestanden else ({}, {}))
 
     reeks = {}
-    assert not sec_xbrl.herzieningen(feiten, {}, 123, reeks)
+    assert not gedeeld.herzieningen(feiten, {}, 123, reeks)
     assert "nieuw" in reeks["waarschuwing"]
 
     def geldig():
-        return sec_xbrl.herzieningen(feiten, {"nieuw_htm.xml": b"", "nieuw_pre.xml": b""}, 123, {})
+        return gedeeld.herzieningen(feiten, {"nieuw_htm.xml": b"", "nieuw_pre.xml": b""}, 123, {})
 
     assert ("nieuw", later["filed"]) in geldig()
     staten["ProForma"] = staten.pop("IncomeStatementAbstract")

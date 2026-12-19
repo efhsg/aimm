@@ -5,7 +5,8 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from ..xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen
+from ..gedeeld import RESULTAATKOP, TOELICHTING, toelichtingsrol
+from ..xbrl import bereik, controleer_bedragen
 
 OMZET = "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue"
 RESULTAAT = "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
@@ -25,7 +26,7 @@ def afzonderlijk(feiten, staten):
     netto = "us-gaap:NetIncomeLoss"
     door = "us-gaap:IncomeLossFromContinuingOperations"
     for rol, (pre, cal) in staten.items():
-        if TOELICHTING.search(re.sub("[-_ ]", "", rol)) or cal.get(netto) != {door: 1, RESULTAAT: 1}:
+        if toelichtingsrol(rol) or cal.get(netto) != {door: 1, RESULTAAT: 1}:
             continue
         takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
         koppen = [t for t in takken if RESULTAATKOP.fullmatch(t)]
@@ -37,7 +38,7 @@ def afzonderlijk(feiten, staten):
 def _groepsbalans(staten):
     kop = "us-gaap:StatementOfFinancialPositionAbstract"
     for rol, (pre, cal) in staten.items():
-        if kop not in pre or TOELICHTING.search(re.sub("[-_ ]", "", rol)):
+        if kop not in pre or toelichtingsrol(rol):
             continue
         takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
         if "parenthetical" in rol.lower() or any(kop == k for tak in pre.values() for k, _, _ in tak):

@@ -4,10 +4,11 @@ import json
 import re
 from decimal import Decimal
 
+from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
-from .sec_xbrl import herzieningen, sec
 from .jaarreeks import jaarreeks
-from .xbrl import eigen_vermogen, esef, sluit_aan
+from .lezers.xbrl import IFRS, voorvoegsel
+from .xbrl import esef, sluit_aan
 
 
 _POSTEN = {
@@ -79,7 +80,7 @@ def _volledige_baten(staat, totaal, inkomsten, krediet):
             return True
         if not krediet.intersection(takken) or _KOSTEN not in dict(_onderdelen(staat, tak)):
             return False
-        return all(not post.startswith("ifrs-full:") and post not in staat
+        return all(voorvoegsel(post) != IFRS and post not in staat
                    and not re.search("Income|Revenue|Trading|Fee|Commission", post, re.I)
                    for post in daarnaast)
     return False
@@ -179,7 +180,7 @@ def _passend(staat, ankers):
     # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
     if (resultaat.get(_KOSTEN) == -1 and kosten.get(_PERSONEEL) == 1
             and any("Depreciation" in t and w == 1 for t, w in kosten.items())
-            and (apart or all(t.startswith("ifrs-full:") for t in kosten))
+            and (apart or all(voorvoegsel(t) == IFRS for t in kosten))
             and not krediet.intersection(kosten)
             and not any(re.search("Interest|FinanceCost|FinancingCost|BorrowingCost|IncomeTax", t, re.I)
                         for t in kosten)):

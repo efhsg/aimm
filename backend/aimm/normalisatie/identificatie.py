@@ -1,9 +1,9 @@
 """Bedrijfsgroep en bronidentificatie uit de opgeslagen leveringen."""
 
-import json
-import re
 from dataclasses import dataclass
-from decimal import Decimal
+
+from .lezers import identificatie as lezer
+from .lezers.sec import companyfacts
 
 
 _REGULIER = {
@@ -14,12 +14,6 @@ _REGULIER = {
     "Pharmaceuticals, Biotechnology & Life Sciences", "Software & Services", "Technology Hardware & Equipment",
     "Semiconductors & Semiconductor Equipment", "Telecommunication Services", "Media & Entertainment", "Utilities",
 }
-
-
-def cik(waarde):
-    tekst = str(waarde).strip()
-    if re.fullmatch(r"[0-9]{1,10}", tekst):
-        return int(tekst) or None
 
 
 @dataclass(frozen=True)
@@ -46,34 +40,29 @@ class Identificatie:
         return f"CIK:{self.cik}" if self.cik else None
 
 
-def identificatie(bron, isin=None, code=None) -> Identificatie:
-    if not isinstance(bron, dict):
-        raise ValueError("Ongeldige levering.")
-    algemeen = bron.get("General")
-    if not isinstance(algemeen, dict):
+def identificatie(algemeen: lezer.Eodhd | None, isin=None, code=None) -> Identificatie:
+    if algemeen is None:
         return Identificatie("", None)
-    groep = algemeen.get("GicGroup")
-    groep = groep.strip() if isinstance(groep, str) else ""
-    sector = algemeen.get("GicSector")
+    groep = algemeen.groep
+    sector = algemeen.sector
     if ((groep in ("Banks", "Insurance") and sector and sector != "Financials")
             or (groep in _REGULIER and sector in ("Financials", "Real Estate"))
-            or algemeen.get("GicIndustry") == "Industrial Conglomerates"):
+            or algemeen.industrie == "Industrial Conglomerates"):
         groep = "onduidelijke indeling"
     if isin:
-        nummers = {str(algemeen[k]).strip().upper() for k in ("ISIN", "Isin") if algemeen.get(k) is not None}
-        nummers.discard("")
+        nummers = algemeen.isins
         if nummers and nummers != {isin}:
             return Identificatie(groep, None, "Het ISIN bij EODHD wijkt af van de registratie.")
-        if not nummers and (not code or algemeen.get("PrimaryTicker") != code
-                            or algemeen.get("Code") != code.rsplit(".", 1)[0]):
+        if not nummers and (not code or algemeen.hoofdticker != code
+                            or algemeen.code != lezer.noteringscode(code)):
             return Identificatie(groep, None, "Het ISIN ontbreekt en EODHD bevestigt de notering niet.")
-    return Identificatie(groep, cik(algemeen.get("CIK")))
+    return Identificatie(groep, algemeen.cik)
 
 
 def sec_bron(sec, verwacht):
     try:
-        bron = json.loads(sec.inhoud, parse_float=Decimal)
-        if verwacht and cik(bron.get("cik")) == verwacht:
+        nummer, bron = companyfacts(sec.inhoud)
+        if verwacht and nummer == verwacht:
             return bron
     except (ValueError, AttributeError):
         pass

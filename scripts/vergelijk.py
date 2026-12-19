@@ -1,0 +1,144 @@
+"""Vergelijk de uitkomsten van twee versies van AIMM op dezelfde opgeslagen leveringen.
+
+Draait in het api-image (zie vergelijk.sh). Per versie speelt een eigen proces de stappen van
+`app.verzamel` na met alleen de bestanden die per stap beschikbaar waren, en normaliseert en
+analyseert elke volledige levering van de onderneming. Per onderdeel vergelijkt het de SHA-256
+van de JSON met gesorteerde sleutels. Status 0 alleen als alles gelijk is.
+
+    vergelijk.py <map>          <map>/referentie/aimm en <map>/huidig/aimm
+    vergelijk.py reken <map>    (intern) de uitkomsten van één versie als JSON
+"""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from dataclasses import asdict
+
+PROEFSET = [
+    ("Shell", "GB00BP6MXD84"), ("Ahold Delhaize", "NL0011794037"), ("Heineken", "NL0000009165"),
+    ("TotalEnergies", "FR0000120271"), ("ASML", "NL0010273215"), ("Airbus", "NL0000235190"),
+    ("ING", "NL0011821202"), ("ABN AMRO", "NL0011540547"), ("Nordea", "FI4000297767"),
+    ("Santander", "ES0113900J37"), ("NN Group", "NL0010773842"), ("Sampo", "FI4000552500"),
+    ("Tryg", "DK0060636678"), ("Apple", "US0378331005"), ("Alphabet", "US02079K3059"),
+    ("Nike", "US6541061031"), ("Bank of America", "US0605051046"), ("Travelers", "US89417E1091"),
+    ("Progressive", "US7433151039"),
+]
+ONDERDELEN = ["model", "identificatie", "jaarcijfers", "analyse",
+              "identificatiebronnen", "aanvullende_bronnen", "bijlagen"]
+# De bestanden die app.verzamel per bron ophaalt; de rest van een levering zijn bijlagen.
+PER_BRON = {"GLEIF": ("GLEIF", "FIRDS"), "SEC": ("SEC",)}
+
+
+def _hash(waarde):
+    tekst = json.dumps(waarde, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(tekst.encode()).hexdigest()
+
+
+def _kenmerken(normalisatie, k):
+    return {**asdict(k), "model": k.model, "onderneming": k.onderneming}
+
+
+def _levering(normalisatie, analyse, levering):
+    """Speel app.verzamel na voor één opgeslagen levering."""
+    alle, isin, code = levering.bestanden, levering.isin, levering.code
+    bestanden = {"EODHD": alle["EODHD"]}
+    k = normalisatie.identiteit(bestanden, isin, code)
+    stappen = [_kenmerken(normalisatie, k)]
+    identificatiebronnen = normalisatie.identificatiebronnen(k, isin)
+    for bron in identificatiebronnen:
+        bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
+        k = normalisatie.identiteit(bestanden, isin, code)
+        stappen.append(_kenmerken(normalisatie, k))
+    sleutel = normalisatie.onderneming(isin, [k])
+    aanvullend = normalisatie.aanvullende_bronnen(k)
+    for bron in aanvullend:
+        bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
+    bijlagen = normalisatie.bijlagen(k, bestanden)
+    reeks = normalisatie.normaliseer(levering)
+    return {
+        "model": {"identificatie": k.model, "jaarcijfers": reeks.get("model")},
+        "identificatie": {"stappen": stappen, "sleutel": sleutel},
+        "jaarcijfers": reeks,
+        "analyse": analyse.analyseer(reeks),
+        "identificatiebronnen": identificatiebronnen,
+        "aanvullende_bronnen": aanvullend,
+        "bijlagen": bijlagen,
+    }
+
+
+def reken(map_):
+    """De uitkomsten van de versie in `map_` per onderneming en onderdeel."""
+    import aimm
+    if not aimm.__file__.startswith(map_):
+        raise SystemExit(f"Verkeerde versie geladen: {aimm.__file__}")
+    import psycopg
+    from psycopg.rows import dict_row
+    from aimm import analyse, normalisatie
+    from aimm.opslag import Jaarcijfers
+
+    uitkomst = {}
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as db:
+        opslag = Jaarcijfers(db)
+        for naam, isin in PROEFSET:
+            rij = db.execute("""
+                SELECT r.onderneming FROM aandelen a JOIN registraties r ON r.aandeel = a.id WHERE a.isin = %s
+            """, (isin,)).fetchone()
+            leveringen = opslag.leveringen(rij["onderneming"]) if rij else []
+            if not leveringen:
+                uitkomst[naam] = {"ontbreekt": f"geen opgeslagen levering voor {isin}" if rij else
+                                  f"geen aandeel met ISIN {isin} in de database"}
+                continue
+            per_onderdeel = {o: {} for o in ONDERDELEN}
+            for id in leveringen:
+                try:
+                    resultaat = _levering(normalisatie, analyse, opslag.levering(id))
+                except Exception as fout:  # noqa: BLE001 - een fout is ook een uitkomst
+                    resultaat = dict.fromkeys(ONDERDELEN, {"fout": repr(fout)})
+                for onderdeel in ONDERDELEN:
+                    per_onderdeel[onderdeel][str(id)] = resultaat[onderdeel]
+            uitkomst[naam] = {"leveringen": leveringen,
+                              **{o: _hash(w) for o, w in per_onderdeel.items()}}
+    json.dump(uitkomst, sys.stdout)
+
+
+def _versie(map_, versie):
+    pad = os.path.join(map_, versie)
+    proces = subprocess.run([sys.executable, os.path.abspath(__file__), "reken", pad],
+                            env={**os.environ, "PYTHONPATH": pad}, cwd=pad,
+                            capture_output=True, text=True, check=False)
+    if proces.returncode:
+        raise SystemExit(f"{versie}: {proces.stderr.strip()}")
+    return json.loads(proces.stdout)
+
+
+def main(map_):
+    referentie, huidig = _versie(map_, "referentie"), _versie(map_, "huidig")
+    breedte = max(len(o) for o in ONDERDELEN)
+    gelijk = True
+    for naam, _ in PROEFSET:
+        oud, nieuw = referentie[naam], huidig[naam]
+        print(naam)
+        if "ontbreekt" in oud or "ontbreekt" in nieuw:
+            reden = oud.get("ontbreekt") or nieuw.get("ontbreekt")
+            for onderdeel in ONDERDELEN:
+                print(f"  {onderdeel:<{breedte}}  ontbreekt  {reden}")
+            gelijk = False
+            continue
+        print(f"  {'leveringen':<{breedte}}  {', '.join(map(str, oud['leveringen']))}")
+        for onderdeel in ONDERDELEN:
+            status = "gelijk" if oud[onderdeel] == nieuw[onderdeel] else "verschil"
+            gelijk &= status == "gelijk"
+            print(f"  {onderdeel:<{breedte}}  {status}  {nieuw[onderdeel][:16]}")
+    print("\nResultaat: " + ("alles gelijk" if gelijk else "niet alles gelijk"))
+    return 0 if gelijk else 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "reken":
+        reken(sys.argv[2])
+    elif len(sys.argv) == 2:
+        sys.exit(main(sys.argv[1]))
+    else:
+        raise SystemExit("Gebruik: vergelijk.py <map>")
