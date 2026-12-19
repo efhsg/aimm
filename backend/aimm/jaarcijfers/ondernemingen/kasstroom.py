@@ -5,7 +5,7 @@ from decimal import Decimal
 from ..publicaties import actuele_opgaven
 from ..sec_xbrl import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
-from .kasposten import _IFRS, _IFRS_BRUTO, _KAS, _US, _US_KAS, _gecombineerd, _kas, _uitsplitsing
+from .kasposten import _IFRS, _IFRS_BRUTO, _KAS, _US, _US_KAS, _gecombineerd, _kas, _uitsplitsing, bruto_kasuitgaven
 
 _NETTO = _US + "NetIncomeLoss"
 _MINDERHEID = _US + "NetIncomeLossAttributableToNoncontrollingInterest"
@@ -16,6 +16,32 @@ _WINST = {
     _US: (_US + "ProfitLoss", _US + "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"),
 }
 KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
+
+
+def kasopgaven(jaren, kas, ankers, inline, segmentgegevens):
+    """Laat alleen opgaven die tabelbewijs nodig hebben samen hun rapporten lezen."""
+    aanvragen = {}
+
+    def bron(publicatie):
+        if not publicatie.verslagperiode:
+            return segmentgegevens(publicatie)
+        if publicatie in inline:
+            aanvragen.setdefault(publicatie, set()).add(jaar)
+        return {}
+
+    for rij in jaren:
+        jaar = rij["jaar"]
+        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[jaar].values()):
+            rij["kas"] = kasopgave(kas[jaar], ankers, bron)
+
+    if not aanvragen:
+        return
+    bruto = bruto_kasuitgaven({pub: inline[pub] for pub in aanvragen})
+    # Zonder nieuw bewijs is de eerste uitkomst al definitief.
+    opnieuw = {jaar for pub, gevraagd in aanvragen.items() if bruto[pub] for jaar in gevraagd}
+    for rij in jaren:
+        if rij["jaar"] in opnieuw:
+            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, lambda p: bruto.get(p, {}))
 
 
 def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):

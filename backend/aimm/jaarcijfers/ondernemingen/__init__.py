@@ -12,8 +12,7 @@ from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _RESULTATENREKENING, _jaar, _kosten
 from .groepsstaat import _bedrag
 from .herzieningen import _herziening, bevestig_indeling
-from .kasposten import bruto_kasuitgaven
-from .kasstroom import KAS_EN_WINST, kasopgave
+from .kasstroom import KAS_EN_WINST, kasopgaven
 
 
 def normaliseer(kenmerken, bestanden):
@@ -79,10 +78,9 @@ def normaliseer(kenmerken, bestanden):
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
+
     @cache
-    def bruto_per_publicatie(publicatie):
-        if publicatie.verslagperiode:
-            return bruto_kasuitgaven(*inline[publicatie]) if publicatie in inline else {}
+    def segmentgegevens(publicatie):
         return {k: v for k, v in segmenten[publicatie.referentie].items() if len(k) == 2}
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
@@ -94,10 +92,9 @@ def normaliseer(kenmerken, bestanden):
         else:
             voortgezet.toets_afstoting(rij, kas[rij["jaar"]])
         _kosten(rij, kas[rij["jaar"]])
-        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
-            rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bruto_per_publicatie)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
+    kasopgaven(jaren, kas, ankers, inline, segmentgegevens)
     bevestig_indeling(jaren)
     return {**reeks, "jaren": jaren, "reden": None}

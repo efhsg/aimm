@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 RUN useradd --uid 1000 --create-home aimm && install -d -o aimm /app && install -d -o aimm -m 700 /data/codex
 USER aimm
 WORKDIR /app
+# Ook afzonderlijke Python-interpreters moeten de lokale AIMM-modules vinden.
+ENV PYTHONPATH=/app
 COPY --chown=aimm pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
 RUN mkdir /app/bronnen

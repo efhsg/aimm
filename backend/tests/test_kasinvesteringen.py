@@ -68,3 +68,35 @@ def test_voortgezette_aankopen_blijven_los_van_groepskasstroom():
     assert "investeringen" not in rij["bedragen"]
     assert rij["bronnen"]["investeringen"] == {aankoop: "30"}
     assert "voortgezette" in rij["ontbreekt"]["investeringen"]
+
+
+def test_onbeschikbare_werker_behoudt_tabelbewijs_per_feitenbron(monkeypatch):
+    from concurrent.futures import Future
+    from datetime import UTC, datetime
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from aimm.brondata import Bronbestand
+    from aimm.jaarcijfers.ondernemingen import kasposten
+
+    class Uitval:
+        def submit(self, *args):
+            taak = Future()
+            taak.set_exception(kasposten.NotShareableError("geen overdracht"))
+            return taak
+
+    monkeypatch.setattr(kasposten, "_AANTAL_LEZERS", 2)
+    monkeypatch.setattr(kasposten, "_lezers", Uitval)
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as z:
+        z.writestr("bijlage", bytes(1024 * 1024))
+        z.writestr("verslag.xhtml", """<table xmlns="http://www.w3.org/1999/xhtml"
+            xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+            <tr><th>EUR</th><th>2025</th></tr>
+            <tr><td>Gross CapEx (Purchase)</td><td>25</td></tr>
+            <tr><td>Purchase</td><td><ix:nonFraction id="f">25</ix:nonFraction></td></tr>
+            </table>""")
+    pakket = Bronbestand(datetime.now(UTC), buffer.getvalue())
+    sleutel = (("2025-01-01", "2025-12-31", "EUR"), "aankoop")
+    opgaven = {v: (pakket, {"f": (*sleutel, v)}, v) for v in ("25", "26")}
+    assert kasposten.bruto_kasuitgaven(opgaven) == {"25": {sleutel: "Gross CapEx (Purchase)"}, "26": {}}
