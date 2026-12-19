@@ -1,0 +1,108 @@
+"""Tegenproeven voor ontbrekende, gewijzigde en anders ingedeelde SEC-feiten."""
+from aimm.jaarcijfers.kasstroom import kasopgave
+from aimm.jaarcijfers.ondernemingen import _verplaatste_last
+from aimm.jaarcijfers.xbrl import Publicatie
+from aimm.verdienkracht.kasstroom import winstkwaliteit
+
+_JAAR = ("2023-01-01", "2023-12-31", "USD")
+_OUD = Publicatie(None, "2024-02-01", "oud", "2024-02-01")
+_NIEUW = Publicatie(None, "2025-02-01", "nieuw", "2025-02-01")
+_VOOR = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
+_NETTO = "us-gaap:NetIncomeLoss"
+_TAX = "us-gaap:IncomeTaxExpenseBenefit"
+_KAS = "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+
+
+def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
+    bedragen = {_VOOR: 12, _TAX: 2, _NETTO: 10, _KAS: 14}
+    posten = {t: {v} for t, v in bedragen.items()}
+    feiten = {t: (v, 0) for t, v in bedragen.items()}
+    kosten = "ext:Kosten"
+    staat = {_NETTO: {_VOOR: 1, _TAX: -1}, _KAS: {_NETTO: 1, kosten: 1}}
+    opties = {(_OUD, _JAAR): (posten, {"staat": ({}, staat)}, feiten)}
+
+    def winst():
+        return kasopgave(opties)["bedragen"].get("groepswinst")
+
+    assert winst() is None
+    feiten[kosten] = (4, 0)
+    assert winst() == "10"
+    opties[_NIEUW, _JAAR] = ({_NETTO: {60}}, {}, {})
+    assert winst() is None
+    later = Publicatie(None, "2025-03-01", "later", "2025-03-01")
+    opties[later, _JAAR] = ({"us-gaap:NetIncomeLossAttributableToNoncontrollingInterest": {0}}, {}, {})
+    assert winst() is None
+    del opties[later, _JAAR]
+    opties[_NIEUW, _JAAR] = ({_NETTO: {10}, "us-gaap:NetIncomeLossAttributableToNoncontrollingInterest": {4}}, {}, {})
+    assert winst() is None
+    del opties[_NIEUW, _JAAR]
+    rollen = opties[_OUD, _JAAR][1]
+    rollen["ParentCompanyDetails"] = rollen.pop("staat")
+    assert winst() is None
+    rollen["staat"] = rollen.pop("ParentCompanyDetails")
+    rollen["andereStaat"] = ({}, {_NETTO: {"ext:AndereGrondslag": 1}})
+    assert winst() is None
+    del rollen["andereStaat"]
+    posten[kosten] = {6}
+    assert winst() is None
+    del posten[kosten]
+    feiten[kosten] = (None, None)
+    assert winst() is None
+
+
+def test_tussenstand_is_geen_vrije_kasstroom_en_vervalt_bij_correctie():
+    aankoop = "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+    totaal = "us-gaap:NetCashProvidedByUsedInInvestingActivities"
+    overig = "ext:AcquisitionsAndPurchasesOfIntangibleAssets"
+    feiten = {_KAS: (100, 0), aankoop: (30, 0), totaal: (-50, 0), overig: (20, 0)}
+    staat = {totaal: {aankoop: -1, overig: -1}}
+    posten = {t: {v} for t, (v, _) in feiten.items() if t != overig}
+    opties = {(_OUD, _JAAR): (posten, {"kas": ({}, staat)}, feiten)}
+    jaren = [{"jaar": 2023, "kas": kasopgave(opties)}]
+    winstkwaliteit(jaren)
+    kas = jaren[0]["kas"]
+    assert kas["bedragen"]["na_materieel"] == "70"
+    assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+    opties[_NIEUW, _JAAR] = ({aankoop: {60}}, {}, {})
+    assert "materieel" not in kasopgave(opties)["bedragen"]
+
+
+def test_herindeling_vereist_sluitende_bronnen_en_ongewijzigde_overige_posten():
+    omzet, resultaat = "us-gaap:Revenues", "us-gaap:OperatingIncomeLoss"
+    lasten, overig = "us-gaap:CostsAndExpenses", "us-gaap:NonoperatingIncomeExpense"
+    kosten, apart = "us-gaap:GeneralAndAdministrativeExpense", "ext:Vergoeding"
+    rente, baten = "us-gaap:InterestExpense", "us-gaap:InterestIncomeOther"
+    opgaven, versies = {}, {}
+    for pub, v in ((_OUD, 0), (_NIEUW, 2)):
+        bedragen = {omzet: 100, kosten: 20-v, lasten: 20-v, resultaat: 80+v,
+                    rente: 1, baten: 6, overig: 5-v, _VOOR: 85, _NETTO: 70, _TAX: 15}
+        staat = {resultaat: {omzet: 1, lasten: -1}, lasten: {kosten: 1}, overig: {rente: -1, baten: 1},
+                 _VOOR: {resultaat: 1, overig: 1}, _NETTO: {_VOOR: 1, _TAX: -1}}
+        if v:
+            bedragen[apart] = v
+            staat[overig][apart] = -1
+        feiten = {t: (w, 0) for t, w in bedragen.items()}
+        posten = {t: {w} for t, w in bedragen.items()}
+        opgaven[pub, _JAAR] = posten, {"winst": ({}, staat)}, feiten
+        versies[pub.referentie] = pub, feiten
+    oud = {"omzet": "100", "resultaat": "80", "referentie": "oud",
+           "bronposten": {"omzet": [omzet], "resultaat": [resultaat]}}
+    nieuw = {**oud, "resultaat": "82", "opgaven": [], "bronnen": {"eind": ["oud"]}, "onderbouwing": {"resultaat": {"referentie": "nieuw"}}}
+
+    nieuw["opgaven"] = [{**nieuw, "referentie": "nieuw", "start": _JAAR[0], "datum": _JAAR[1], "valuta": _JAAR[2]}]
+
+    def bewijs():
+        return _verplaatste_last(oud, nieuw, opgaven, _JAAR, versies, "nieuw")
+
+    assert bewijs() == (kosten, apart, 2)
+    rollen = opgaven[_NIEUW, _JAAR][1]
+    rollen["UnauditedSegmentNote"] = rollen.pop("winst")
+    assert not bewijs()
+    rollen["winst"] = rollen.pop("UnauditedSegmentNote")
+    posten[kosten] = {99}
+    assert not bewijs()
+    posten[kosten] = {18}
+    for t in (rente, baten):
+        feiten[t] = (bedragen[t]+2, 0)
+        posten[t] = {bedragen[t]+2}
+    assert not bewijs()

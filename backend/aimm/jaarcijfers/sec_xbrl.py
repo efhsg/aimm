@@ -210,12 +210,20 @@ def dossiers(feiten, jaarverslagen):
     return sorted(nummers, reverse=True)
 
 
+VOOR_BELASTING = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+VOOR_BELASTING_OUD = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
+
+
+def groepsstaten(staten):
+    return {rol: gegevens for rol, gegevens in staten.items()
+            if not TOELICHTING.search(re.sub("[-_ ]", "", rol))
+            and not re.search("supplement|summary|parenthetical", rol, re.I)}
+
+
 def _jaarstaten(staten):
     # De drie totalen moeten onder de kop van hun eigen groepsstaat staan.
     posten = set()
-    for rol, (pre, _) in staten.items():
-        if TOELICHTING.search(re.sub("[-_ ]", "", rol)) or re.search("supplement|summary|parenthetical", rol, re.I):
-            continue
+    for pre, _ in groepsstaten(staten).values():
         wortels = pre.keys() - {t for regels in pre.values() for t, _, _ in regels}
         takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
         for kop in bereik(takken, wortels) & pre.keys():

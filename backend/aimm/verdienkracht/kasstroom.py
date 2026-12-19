@@ -8,6 +8,8 @@ _REGELS = {
     "groepswinst": "Groepswinst",
     "operationeel": "Operationele kasstroom",
     "verschil": "Verschil vóór investeringen",
+    "materieel": "Aankopen materiële vaste activa",
+    "na_materieel": "Kas na alleen materiële aankopen",
     "investeringen": "Bruto investeringen",
     "na_investeringen": "Vrije kasstroom volgens Morningstar",
     "leases": "Resterende leasebetalingen",
@@ -28,6 +30,8 @@ def _jaar(rij):
     gelijk = kas["basis"] == kas["winstbasis"]
     if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
         bedragen["verschil"] = bedragen["operationeel"] - bedragen["groepswinst"]
+    if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen:
+        bedragen["na_materieel"] = bedragen["operationeel"] - bedragen["materieel"]
     stand = "operationeel"
     for post, na in (("investeringen", "na_investeringen"), ("leases", "na_leases"), ("rente", "vrij")):
         if post not in bedragen or stand not in bedragen:
@@ -82,4 +86,6 @@ def winstkwaliteit(jaren):
         reeks = jaren[-n:]
         perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
                             "operationeel": _periode(reeks, "operationeel")}
-    return {"regels": list(_REGELS.items()), "perioden": perioden}
+    regels = [(k, v) for k, v in _REGELS.items() if k not in ("materieel", "na_materieel")
+              or any(k in r["kas"].get("bedragen", {}) for r in jaren)]
+    return {"regels": regels, "perioden": perioden}

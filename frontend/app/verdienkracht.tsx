@@ -56,6 +56,7 @@ type Jaar = Partial<Record<Post, string | null>> & {
   referentie?: string;
   onderbouwing?: { resultaat?: {
     status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
+    herindeling?: Record<string, string>; van?: string;
     methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
     berekening?: [string, number][];
     tegenproef?: [string, number][];
@@ -455,6 +456,9 @@ function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
       </div>)}
       {!naLeases && <p>Kas na leases en rente is onbekend. {reeks.some(r => r.kas?.bedragen?.na_investeringen != null)
         ? "De resterende leasebetalingen zijn niet vastgesteld." : "Zie de ontbrekende bedragen onder ‘Bekijk bedragen’."}</p>}
+      {reeks.some(r => r.kas?.bedragen?.na_materieel != null) &&
+        <p>Kas na alleen materiële aankopen is een tussenstand. Uitgaven aan bijvoorbeeld software
+          of andere immateriële activa kunnen de vrije kasstroom verder verlagen.</p>}
       <p>Vrije kasstroom is de operationele kasstroom min de bruto investeringen.
         Betalingen onder financiering zijn daar nog niet van afgetrokken.</p>
       <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
@@ -578,7 +582,9 @@ function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
   const bronnen = rij.bronnen?.[veld];
   const namen = rij.bronposten?.[veld];
   return <>
-    {keuze && <small className={styles.herkomst}>{keuze.status}</small>}
+    {keuze && <small className={styles.herkomst}>{keuze.status}{keuze.reden && <> · {keuze.reden}</>}</small>}
+    {keuze && keuze.van && Object.entries(keuze.herindeling ?? {}).map(([post, waarde]) =>
+      <small key={post} className={styles.herkomst}>{keuze.van} → {post} · {miljoen(waarde)} miljoen {rij.valuta}</small>)}
     {afwijkend && <small className={styles.herkomst}>{periode.valuta} · {periode.start} t/m {periode.datum}</small>}
     {bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)
       ? rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
@@ -1004,7 +1010,8 @@ function zin({ maten, bijdrage, basisjaar, jaar, beperkte_overgangen: beperkt }:
 function Waterval({ rij }: { rij: Jaar }) {
   const kas = rij.kas;
   const b = kas?.bedragen ?? {};
-  const [op, inv, vrij] = [b.operationeel, b.investeringen, b.na_investeringen];
+  const deel = b.na_investeringen == null && b.na_materieel != null;
+  const [op, inv, vrij] = [b.operationeel, deel ? b.materieel : b.investeringen, deel ? b.na_materieel : b.na_investeringen];
   const beloning = b.beloning != null && <p className={styles.beloning}>
     <strong>Aandelenbeloning {miljoen(b.beloning)} miljoen {kas?.valuta}</strong>
     {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>;
@@ -1021,11 +1028,11 @@ function Waterval({ rij }: { rij: Jaar }) {
   const y = (w: number) => 24 + (hoog - w) / (hoog - laag || 1) * hoogte;
   const staven: [string, number, number, string | undefined, string][] = [
     ["Operationele kasstroom", 0, Number(op), styles.kasstroom, miljoen(op)],
-    ["Bruto investeringen", Number(vrij), Number(op), styles.investering, `${MIN}${miljoen(inv).replace(MIN, "")}`],
-    ["Vrije kasstroom", 0, Number(vrij), styles.vrijekas, miljoen(vrij)],
+    [deel ? "Materiële aankopen" : "Bruto investeringen", Number(vrij), Number(op), styles.investering, `${MIN}${miljoen(inv).replace(MIN, "")}`],
+    [deel ? "Tussenstand" : "Vrije kasstroom", 0, Number(vrij), styles.vrijekas, miljoen(vrij)],
   ];
   return <div>
-    <h3>Wat blijft over na investeringen? {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
+    <h3>{deel ? "Kas na materiële aankopen" : "Wat blijft over na investeringen?"} {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
     <ol className={styles.waterval} style={{ height: hoogte + 72 }}>
       {staven.map(([naam, van, tot, soort, tekst]) => {
         const boven = y(Math.max(van, tot));
@@ -1038,6 +1045,7 @@ function Waterval({ rij }: { rij: Jaar }) {
       })}
     </ol>
     <p>{miljoen(op)} {MIN} {miljoen(inv).replace(MIN, "")} = {miljoen(vrij)} miljoen {kas?.valuta}</p>
+    {deel && <p>De volledige vrije kasstroom is onbekend. {kas?.ontbreekt?.investeringen}</p>}
     {beloning}
   </div>;
 }
