@@ -1,6 +1,6 @@
 # Stap 09c — Koppeltabellen
 
-**Status:** draft
+**Status:** accepted
 
 **Voorwaarde.** [09b](../.archive/09b-lezers/spec.md) staat op `main`. A5 van de controle toont bij
 elke melding het regelnummer van de gemelde sleutel of waarde zelf, ook als dezelfde naam eerder in
@@ -17,24 +17,28 @@ waar staat welk standaardbegrip bij welk AIMM-begrip hoort, verandert.
 - Per verslaggevingsgrondslag is er één JSON-bestand in `normalisatie/tabellen/`: één voor IFRS
   en één voor US GAAP. Elk bestand heeft een groep per model (`ondernemingen`, `banken`,
   `verzekeraars`) en een groep `gedeeld` voor wat de modellen met dezelfde betekenis delen.
-- Een tabelregel koppelt een AIMM-begrip aan standaardbegrippen, voluit als `prefix:Begrip` en in
-  de volgorde waarin de code ze nu probeert. Een verzameling zonder volgorde, zoals een lijst van
-  kostenposten, blijft een verzameling.
+- Een tabelregel vermeldt de standaardbegrippen voor een AIMM-begrip of voor het herkennen
+  van de structuur van een staat, voluit als `prefix:Begrip` en in de volgorde waarin de code
+  ze nu probeert. Een verzameling zonder volgorde blijft een verzameling.
 - Een begrip dat de code nu exact vergelijkt, verhuist naar een tabel. Dat geldt voor lijsten,
   verzamelingen, woordenboeken en gelijkheidstoetsen. De code leest het begrip daarna uit de tabel.
-  Vult de code een losse naam aan met een vast voorvoegsel, zoals `"us-gaap:" + tag` in
-  `banken.py`, dan komt het begrip voluit in de tabel.
-- Een begrip in een patroon, een voorvoegseltoets of een deeltekstvergelijking blijft staan.
-  Ook een vergelijking op alleen de naam, zonder voorvoegsel, blijft staan: die treft ook
-  extensiebegrippen. Dat zijn naamregels. 09d vervangt ze door verankering, rekenrelaties of strategieën.
-- Deze stap voegt geen begrip toe en laat er geen weg. Elk begrip in de tabellen stond op de
-  startcommit al in de code.
+  Schrijf alle varianten voluit die de code voor zo'n vergelijking uit vaste naamdelen vormt,
+  ook als de code een voorvoegsel apart toevoegt of tekst vervangt.
+  Ook vaste namen die de code uitsluitend binnen standaardtaxonomieën vergelijkt, komen
+  in de tabel met het voorvoegsel van de bijbehorende taxonomie. Voor US GAAP-sleutels
+  uit Companyfacts vormt de code de volledige naam met het bestaande `samengesteld(US_GAAP, tag)`.
+  Waar de SEC-lezer voor assen en leden uit US GAAP of SRT alleen de lokale naam levert,
+  vergelijkt de code die met de lokale naam uit de tabel.
+- **Naamregels** blijven staan. Dit zijn patronen, begin- of eindtoetsen op de naam,
+  deeltekstvergelijkingen en vergelijkingen op alleen de naam die ook extensiebegrippen
+  kunnen treffen. 09d vervangt ze door verankering, rekenrelaties of strategieën.
+- Deze stap voegt geen begrip toe en laat er geen weg. De code op de startcommit gebruikte
+  elk begrip in de tabellen al.
 
 **Wat de controle daarna meldt.**
 
 - A1, A2 en A5 melden 0. Geen regel is onvolledig.
-- A3 meldt alleen nog begripsnamen in naamregels: in een patroon, een voorvoegseltoets of een
-  deeltekstvergelijking.
+- A3 meldt alleen nog begripsnamen in de hierboven omschreven naamregels.
 - A4 meldt niet meer dan op de startcommit.
 - De uitvoer op de commit waarmee 09c op `main` komt, is de nulmeting van 09d. Er wordt geen
   bestand opgeslagen.
@@ -66,12 +70,17 @@ ophalen, analyse en rapportage. `scripts/check.sh` blijft ongewijzigd; de contro
 1. **De controle.** Draai `sh scripts/architectuur.sh`.
    - A1, A2 en A5 melden 0. Geen regel is onvolledig.
    - A4 meldt niet meer dan op de startcommit.
-   - Bekijk vijf A3-meldingen. Elk staat in een patroon, een voorvoegseltoets of een
-     deeltekstvergelijking.
+   - Bekijk vijf A3-meldingen. Elke melding valt onder de naamregels uit **Resultaat**.
 2. **De tabellen.** Open `normalisatie/tabellen/`.
    - Er is één bestand voor IFRS en één voor US GAAP, elk met de groepen `ondernemingen`,
      `banken`, `verzekeraars` en `gedeeld`.
-   - Elke begripsnaam in de tabellen kwam op de startcommit voor in de code.
+   - Vergelijk per koppeling de exacte standaardbegrippen in de code op de startcommit
+     met die in de tabellen. Controleer in beide richtingen dat er geen begrip ontbreekt
+     of is toegevoegd. Schrijf ook alle varianten uit die de code door samenvoeging of
+     vervanging vormt. Vul afzonderlijke of impliciete voorvoegsels aan en controleer bij
+     SEC-assen en -leden aan de hand van de brontaxonomie of `us-gaap:` of `srt:` klopt.
+     Gebruik de A3-nulmeting als vertrekpunt en controleer ook korte namen zoals `Assets`
+     die A3 kan missen.
    - Bij de omzet van ondernemingen staan de standaardbegrippen in dezelfde volgorde als
      op de startcommit in `bedrijfsresultaat.py`.
 3. **Gelijke uitkomsten.** Draai het vergelijkingshulpmiddel met de startcommit als referentie.
