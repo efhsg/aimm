@@ -257,16 +257,25 @@ def _regels(pakket, ids):
                     element.clear()
 
 
-def sec(feiten):
-    for tag, feit in feiten.items():
-        for valuta, regels in feit.get("units", {}).items():
-            for r in regels:
-                if r.get("form") not in ("10-K", "10-K/A") or not r.get("accn"):
-                    continue
-                if not r.get("filed") or not r.get("end"):
-                    continue
-                publicatie = Publicatie("", r["filed"], r["accn"], r["filed"])
-                yield publicatie, r.get("start"), r["end"], valuta, "us-gaap:" + tag, r.get("val")
+TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
+RESULTAATKOP = re.compile(r"ifrs-full:(IncomeStatement|StatementOf(ProfitOrLoss|ComprehensiveIncome).*)Abstract"
+                  r"|us-gaap:(IncomeStatement|StatementOf(Income|Operations|Earnings|ComprehensiveIncome))Abstract")
+
+
+def bereik(takken, wortels):
+    # Alleen van ouder naar kind. Een gedeelde post verbindt geen twee staten.
+    gezien = set()
+    stapel = list(wortels)
+    while stapel:
+        post = stapel.pop()
+        if post not in gezien:
+            gezien.add(post)
+            stapel.extend(takken.get(post, ()))
+    return gezien
+
+
+def jaarperiode(start, eind):
+    return (eind - date.fromisoformat(start)).days in (363, 364, 365, 370)
 
 
 def _perioden(feiten, peildatum, resultaatposten, standen, overige=None):
@@ -276,7 +285,7 @@ def _perioden(feiten, peildatum, resultaatposten, standen, overige=None):
         if not re.fullmatch("[A-Z]{3}", valuta):
             continue
         eind = date.fromisoformat(einde)
-        if start and (eind - date.fromisoformat(start)).days not in (363, 364, 365, 370):
+        if start and not jaarperiode(start, eind):
             continue
         if not eind <= date.fromisoformat(publicatie.bekend_op[:10]) <= peildatum:
             continue

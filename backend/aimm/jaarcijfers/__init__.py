@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from ..brondata import Bronbestand
 from .identificatie import Identificatie, identificatie, sec_bron
-from . import banken, ondernemingen, verzekeraars
+from . import banken, ondernemingen, sec_xbrl, verzekeraars
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
@@ -60,15 +60,18 @@ def aanvullende_bronnen(kenmerken):
         return {}
     if kenmerken.lei:
         return {"ESEF": kenmerken.lei}
-    if kenmerken.cik:
-        bronnen = {"SEC": kenmerken.cik}
-        if kenmerken.model == "onderneming":
-            bronnen["SEC-bijlagen"] = kenmerken.cik
-        return bronnen
-    return {}
+    return {"SEC": kenmerken.cik} if kenmerken.cik else {}
 
 
-PUBLICATIEKEUZE = 54
+def bijlagen(kenmerken, bestanden):
+    if "SEC" not in bestanden:
+        return {}
+    bron = sec_bron(bestanden["SEC"], kenmerken.cik)
+    dossiers = sec_xbrl.dossiers(bron["facts"].get("us-gaap", {}), kenmerken.model == "onderneming")
+    return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
+
+
+PUBLICATIEKEUZE = 55
 
 
 def verouderd(reeks):

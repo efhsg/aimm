@@ -303,6 +303,8 @@ def verzamel(id, code, isin, ververs):
 
         for bron, identificatie in jaarcijfers.aanvullende_bronnen(kenmerken).items():
             bestanden.update(haal_aanvulling(bron, identificatie))
+        for bron, identificatie in jaarcijfers.bijlagen(kenmerken, bestanden).items():
+            bestanden.update(haal_aanvulling(bron, identificatie))
 
         with verbinding() as db:
             controleer_notering(db, id, code)
