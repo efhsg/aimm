@@ -48,9 +48,23 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
 | 09c · [Koppeltabellen](../.ai/features/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Spec in concept. |
 | 09d · Naamregels | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
+**Voor de spec van 09d.** Besluiten uit [notitie 973](http://localhost:8503/note/view?id=973&p=36) van 19 december 2026:
+
+- Een begrip zonder analyse in het rekenkader van zijn model vervalt. Dat gebeurt in 09d, niet in 09c,
+  omdat 09c exact gelijke uitkomsten belooft.
+- De acceptatie meet aan de bronproeven, inclusief open bedragen: Shell, Ahold Delhaize, GPC en Apple,
+  ING en de verzekeraars uit de EU en de VS. Bij elk bedrag staat de tabelregel of strategie, of de reden
+  dat het open blijft.
+- Daarna blokkeert `scripts/check.sh` een schending, en krijgt de Loop een aparte refactorstap. Die draait
+  alleen bij een falende architectuurcontrole, verandert geen uitkomst van de bronproeven, wijzigt geen
+  controle, tabellen of tests, en stuurt een inhoudelijke schending met reden terug naar Build.
+- Ga vooraf na of Shell (vermengde baten) zonder naamregel als open bedrag uitkomt, en verifieer de bron
+  van Hoffman, *Fundamental Accounting Concepts*.
+- De notitie laat extensies tellen via verankering of reken- **en presentatierelaties**. CLAUDE.md noemt
+  alleen verankering of rekenrelaties. Erwin beslist dit vóór de spec.
+
 **Open.**
 
-- A5 kan bij overlappende namen een verkeerd regelnummer tonen. Voorwaarde van 09c.
 - Sampo en Tryg hebben ESEF-jaarcijfers ([bronproef](theorie/verzekeraars/rekenkader.md#europese-bronproef)),
   maar AIMM toont er geen. De reden is nog onbekend. Tot een herstel bewijst alleen NN Group de
   Europese verzekeraars in de proefset.
