@@ -1,15 +1,14 @@
 """Welke SEC-contexten per segment tellen: de consolidatie-uitsplitsing en de segmentstroom."""
 
 from .. import koppeltabellen
-from ..lezers.xbrl import lokale_naam
 
-# De SEC-lezer levert assen en leden uit US GAAP en SRT met alleen hun lokale naam.
+# De SEC-lezer levert assen en leden uit US GAAP en SRT als voorvoegsel:naam, getoetst aan de namespace.
 _TABEL = koppeltabellen.us_gaap("ondernemingen")["segmenten"]
-_SEGMENT = lokale_naam(_TABEL["segmentas"])
-_GEBIED = lokale_naam(_TABEL["gebiedsas"])
-_CONSOLIDATIE = lokale_naam(_TABEL["consolidatieas"])
-_BEDRIJFSSEGMENTEN = lokale_naam(_TABEL["bedrijfssegmenten"])
-_OVERIG = tuple(map(lokale_naam, _TABEL["overige_leden"]))
+_SEGMENT = _TABEL["segmentas"]
+_GEBIED = _TABEL["gebiedsas"]
+_CONSOLIDATIE = _TABEL["consolidatieas"]
+_BEDRIJFSSEGMENTEN = _TABEL["bedrijfssegmenten"]
+_OVERIG = tuple(_TABEL["overige_leden"])
 _STROOM = _TABEL["stroom"]
 _STANDEN = tuple(_TABEL["standen"])
 

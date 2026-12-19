@@ -11,8 +11,10 @@ def test_segmenten_bevestigen_de_betaling_voor_hetzelfde_jaar():
     belegging = "us-gaap:PaymentsForProceedsFromInvestments"
     posten = {"us-gaap:NetCashProvidedByUsedInOperatingActivities": {100},
               aankoop: {30}, belegging: {20}, saldo: {-50}}
-    pre = {"groep": [(aankoop, 1, None), ("us-gaap:Depreciation", 2, None)]}
-    staten = {"kas": ({}, {saldo: {aankoop: -1, belegging: -1}}), "CapitalExpendituresBySegment": (pre, {})}
+    # De segmentas in de presentatie maakt de toelichting een staat per segment; de rolnaam niet.
+    pre = {"groep": [("us-gaap:StatementBusinessSegmentsAxis", 1, None), (aankoop, 2, None),
+                     ("us-gaap:Depreciation", 3, None)]}
+    staten = {"kas": ({}, {saldo: {aankoop: -1, belegging: -1}}), "toelichting": (pre, {})}
 
     def uitkomst(delen, periode=jaar):
         bewijs = {(periode, aankoop): delen}

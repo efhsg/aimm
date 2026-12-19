@@ -3,6 +3,12 @@
 De tabellen in `tabellen/` zijn gegevens zonder code. Elk bestand heeft een groep per model en
 een groep `gedeeld`. Een lijst staat in de volgorde waarin de modelcode de begrippen probeert;
 bij een verzameling zet de modelcode de lijst om met `set`.
+
+Elk standaardbegrip staat één keer bij een AIMM-begrip. Een groep voor een afleiding of controle
+verwijst met de naam van die koppeling naar haar begrippen: eerst in de eigen modelgroep, anders
+in `gedeeld`. Een standaardbegrip heeft altijd een voorvoegsel en is dus nooit zo'n naam.
+In een lijst voegt een verwijzing naar een lijst al haar begrippen in; als sleutel van een
+gewogen opbouw (begrip met gewicht) verwijst ze naar één begrip.
 """
 
 import json
@@ -12,7 +18,44 @@ _MAP = Path(__file__).with_name("tabellen")
 
 
 def _lees(bestand):
-    return json.loads((_MAP / bestand).read_text(encoding="utf-8"))
+    tabel = json.loads((_MAP / bestand).read_text(encoding="utf-8"))
+    return {groep: _los_op(inhoud, (inhoud, tabel["gedeeld"])) for groep, inhoud in tabel.items()}
+
+
+def _verwijzing(waarde, bereik):
+    return isinstance(waarde, str) and any(waarde in groep for groep in bereik)
+
+
+def _koppeling(naam, bereik):
+    for groep in bereik:
+        waarde = groep.get(naam)
+        # Een verwijzing naar dezelfde naam leidt naar de volgende groep.
+        if waarde is not None and waarde != naam:
+            if isinstance(waarde, dict):
+                raise ValueError(f"Verwijzing naar een groep: {naam}")
+            return _los_op(waarde, bereik[bereik.index(groep):])
+    raise ValueError(f"Onbekende koppeling: {naam}")
+
+
+def _los_op(waarde, bereik):
+    if isinstance(waarde, str):
+        return _koppeling(waarde, bereik) if _verwijzing(waarde, bereik) else waarde
+    if isinstance(waarde, list):
+        uitkomst = []
+        for deel in waarde:
+            deel = _los_op(deel, bereik)
+            uitkomst.extend(deel if isinstance(deel, list) else [deel])
+        return uitkomst
+    if isinstance(waarde, dict):
+        uitkomst = {}
+        for sleutel, deel in waarde.items():
+            if isinstance(deel, int) and _verwijzing(sleutel, bereik):
+                sleutel = _koppeling(sleutel, bereik)
+                if not isinstance(sleutel, str):
+                    raise ValueError(f"Een gewogen opbouw verwijst naar één begrip: {sleutel}")
+            uitkomst[sleutel] = _los_op(deel, bereik)
+        return uitkomst
+    return waarde
 
 
 _IFRS = _lees("ifrs.json")

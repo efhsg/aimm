@@ -5,11 +5,13 @@ from decimal import Decimal
 from .. import koppeltabellen
 from ..publicaties import eerder
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD, groepsstaten
+from ..lezers.xbrl import US_GAAP, voorvoegsel
 from ..xbrl import controleer_bedragen
 from . import voortgezet
 from .bedrijfsresultaat import _BRUTO, _KOSTEN, _LASTEN, _OVERIG, _ROUTE
 
 _TABEL = koppeltabellen.us_gaap("ondernemingen")["herzieningen"]
+_STANDAARD = {US_GAAP}
 _PENSIOEN = _TABEL["pensioenlast"]
 _DIENSTTIJD = _TABEL["diensttijdkosten"]
 
@@ -110,8 +112,11 @@ def _verplaatste_last(oud, nieuw, opgaven, context, versies, nieuwref):
 
     # Vergelijk ook de resterende posten. Een tussenliggende publicatie
     # kan een andere uitsplitsing geven bij hetzelfde resultaat en slot.
+    # Een standaardbegrip moet gelijk blijven. Een extensie heeft per indiening
+    # een eigen begrip en telt alleen via haar plaats in deze rekenrelatie.
     def overige(regels, feiten, zonder=None):
-        return sorted((t.casefold(), w, feiten[t][0]) for t, w in regels.items() if t != zonder)
+        return sorted(((t if voorvoegsel(t) in _STANDAARD else "", w, feiten[t][0])
+                       for t, w in regels.items() if t != zonder), key=str)
 
     rest = overige(o2, nu, posten[0])
     if overige(o1, eerder_feiten) == rest:

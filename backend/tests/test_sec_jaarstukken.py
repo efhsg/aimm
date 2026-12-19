@@ -35,9 +35,11 @@ def test_alleen_herindeling_van_een_eerder_bevestigd_boekjaar(monkeypatch):
         return gedeeld.herzieningen(feiten, {"nieuw_htm.xml": b"", "nieuw_pre.xml": b""}, 123, {})
 
     assert ("nieuw", later["filed"]) in geldig()
-    staten["ProForma"] = staten.pop("IncomeStatementAbstract")
+    # Zonder standaardkop is een rol geen primaire staat, wat haar naam ook is.
+    staat = staten["IncomeStatementAbstract"]
+    staten["IncomeStatementAbstract"] = ({"ext:ProFormaAbstract": [("us-gaap:NetIncomeLoss", 1, None)]}, {})
     assert not geldig()
-    staten["IncomeStatementAbstract"] = staten.pop("ProForma")
+    staten["IncomeStatementAbstract"] = staat
     winst.append(dict(jaar, form="10-K/A", accn="correctie", filed="2022-03-01", val=8))
     assert not geldig()
 
@@ -129,8 +131,8 @@ def test_segmentactiva_zonder_kortlopende_verplichtingen_zijn_geen_kapitaal():
             for tag, af in ((v._ACTIVA, 20), (v._KORT, kort)):
                 if af is not None:
                     segmenten[dag, "USD", tag] = {
-                        ("OperatingSegmentsMember", "A"): feiten[tag][0] - af,
-                        ("SegmentDiscontinuedOperationsMember", ""): af,
+                        ("us-gaap:OperatingSegmentsMember", "A"): feiten[tag][0] - af,
+                        ("us-gaap:SegmentDiscontinuedOperationsMember", ""): af,
                     }
             v.segmentbalans(stand, feiten, segmenten, {}, controle)
             rij[kant] = {**stand, "opgaven": [stand]}

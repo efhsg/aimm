@@ -174,7 +174,7 @@ def _bevestigt_netto(posten, staten, feiten):
         return False
     if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
         return False
-    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS["operationeel"], {}, ()) or ({}, (), {})
+    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS["operationeel"], ()) or ({}, (), {})
     return delen.get(_NETTO) == 1
 
 

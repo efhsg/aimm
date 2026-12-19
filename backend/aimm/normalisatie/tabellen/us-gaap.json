@@ -7,27 +7,31 @@
     ],
     "omzetbasis": "us-gaap:Revenues",
     "omzet_inclusief_belasting": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
+    "accijnzen": [
+      "us-gaap:ExciseAndSalesTaxes"
+    ],
     "goederenomzet": "us-gaap:SalesRevenueGoodsNet",
     "bedrijfsresultaat": "us-gaap:OperatingIncomeLoss",
-    "kostprijs": ["us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue"],
+    "kostprijs": [
+      "us-gaap:CostOfGoodsAndServicesSold",
+      "us-gaap:CostOfRevenue"
+    ],
     "kostprijs_goederen_en_diensten": "us-gaap:CostOfGoodsAndServicesSold",
     "goederenkostprijs": "us-gaap:CostOfGoodsSold",
     "brutowinst": "us-gaap:GrossProfit",
-    "nettowinst": "us-gaap:NetIncomeLoss",
+    "nettowinst": "nettowinst",
     "bedrijfslasten": "us-gaap:OperatingExpenses",
     "overige_baten_en_lasten": "us-gaap:NonoperatingIncomeExpense",
     "winsttotalen": [
-      "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-      "us-gaap:NetIncomeLoss",
-      "us-gaap:ProfitLoss"
+      "voor_belasting",
+      "nettowinst",
+      "groepswinst"
     ],
     "verkoopkosten": "us-gaap:SellingGeneralAndAdministrativeExpense",
     "kosten_en_lasten": "us-gaap:CostsAndExpenses",
-    "onderzoek": "us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
-    "lopend_onderzoek": "us-gaap:ResearchAndDevelopmentInProcess",
     "bedrijfskosten": [
-      "us-gaap:SellingGeneralAndAdministrativeExpense",
-      "us-gaap:CostsAndExpenses",
+      "verkoopkosten",
+      "kosten_en_lasten",
       "us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
       "us-gaap:ResearchAndDevelopmentExpense",
       "us-gaap:ResearchAndDevelopmentInProcess",
@@ -35,7 +39,7 @@
       "us-gaap:RestructuringSettlementAndImpairmentProvisions"
     ],
     "buiten_bedrijfsresultaat": {
-      "us-gaap:NonoperatingIncomeExpense": 1,
+      "overige_baten_en_lasten": 1,
       "us-gaap:OtherNonoperatingIncomeExpense": 1,
       "us-gaap:InterestIncomeExpenseNonoperatingNet": 1,
       "us-gaap:InvestmentIncomeInterest": 1,
@@ -43,34 +47,64 @@
       "us-gaap:InterestExpenseNonoperating": -1,
       "us-gaap:IncomeLossFromEquityMethodInvestments": 1
     },
+    "rente_buiten_bedrijfsresultaat": [
+      "us-gaap:InterestIncomeExpenseNonoperatingNet",
+      "us-gaap:InvestmentIncomeInterest",
+      "us-gaap:InterestExpense",
+      "us-gaap:InterestExpenseNonoperating"
+    ],
+    "grens": {
+      "binnen": [
+        "omzet",
+        "goederenomzet",
+        "kostprijs",
+        "goederenkostprijs",
+        "brutowinst",
+        "bedrijfslasten",
+        "bedrijfskosten"
+      ],
+      "buiten": [
+        "rente_buiten_bedrijfsresultaat",
+        "us-gaap:NonoperatingIncomeExpense",
+        "us-gaap:OtherNonoperatingIncomeExpense",
+        "us-gaap:IncomeLossFromEquityMethodInvestments",
+        "us-gaap:InterestIncomeExpenseNet",
+        "us-gaap:InterestExpenseDebt",
+        "us-gaap:InterestAndDebtExpense",
+        "us-gaap:InvestmentIncomeInterestAndDividend",
+        "us-gaap:OtherNonoperatingIncome",
+        "us-gaap:OtherNonoperatingExpense",
+        "belasting"
+      ]
+    },
     "opbouw_kosten_en_lasten": {
-      "us-gaap:CostOfGoodsAndServicesSold": 1,
-      "us-gaap:SellingGeneralAndAdministrativeExpense": 1,
+      "kostprijs_goederen_en_diensten": 1,
+      "verkoopkosten": 1,
       "us-gaap:DepreciationDepletionAndAmortization": 1
     },
     "balans": {
-      "activa": "us-gaap:Assets",
-      "kortlopend": "us-gaap:LiabilitiesCurrent"
+      "activa": "activa",
+      "kortlopend": "kortlopend"
     },
     "herzieningen": {
       "pensioenlast": "us-gaap:DefinedBenefitPlanNetPeriodicBenefitCost",
       "diensttijdkosten": "us-gaap:DefinedBenefitPlanServiceCost",
-      "nettowinst": "us-gaap:NetIncomeLoss",
-      "bedrijfsresultaat": "us-gaap:OperatingIncomeLoss",
-      "belasting": "us-gaap:IncomeTaxExpenseBenefit"
+      "nettowinst": "nettowinst",
+      "bedrijfsresultaat": "bedrijfsresultaat",
+      "belasting": "belasting"
     },
     "kasstroom": {
-      "operationeel": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
-      "operationeel_voortgezet": "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+      "operationeel": "operationele_kasstroom",
+      "operationeel_voortgezet": "operationele_kasstroom_voortgezet",
       "investeringen": "us-gaap:NetCashProvidedByUsedInInvestingActivities",
       "investeringen_voortgezet": "us-gaap:NetCashProvidedByUsedInInvestingActivitiesContinuingOperations",
       "financiering": "us-gaap:NetCashProvidedByUsedInFinancingActivities",
       "financiering_voortgezet": "us-gaap:NetCashProvidedByUsedInFinancingActivitiesContinuingOperations",
-      "groepswinst": "us-gaap:ProfitLoss",
+      "groepswinst": "groepswinst",
       "groepswinst_voortgezet": "us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest",
-      "nettowinst": "us-gaap:NetIncomeLoss",
+      "nettowinst": "nettowinst",
       "minderheid": "us-gaap:NetIncomeLossAttributableToNoncontrollingInterest",
-      "belasting": "us-gaap:IncomeTaxExpenseBenefit"
+      "belasting": "belasting"
     },
     "kasposten": {
       "overige_investeringen": "us-gaap:PaymentsForProceedsFromOtherInvestingActivities",
@@ -93,10 +127,12 @@
         "us-gaap:ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities"
       ],
       "afschrijving": "us-gaap:Depreciation",
-      "materieel": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+      "materieel": "materieel",
       "immaterieel": "us-gaap:PaymentsToAcquireIntangibleAssets",
       "leases": "us-gaap:FinanceLeasePrincipalPayments",
-      "beloning": ["us-gaap:ShareBasedCompensation"],
+      "beloning": [
+        "us-gaap:ShareBasedCompensation"
+      ],
       "beleggingen": "us-gaap:PaymentsForProceedsFromInvestments",
       "investeringen_beeindigd": "us-gaap:CapitalExpenditureDiscontinuedOperations"
     },
@@ -104,74 +140,115 @@
       "segmentas": "us-gaap:StatementBusinessSegmentsAxis",
       "gebiedsas": "srt:StatementGeographicalAxis",
       "consolidatieas": "srt:ConsolidationItemsAxis",
-      "bedrijfssegmenten": "us-gaap:OperatingSegmentsMember",
+      "bedrijfssegmenten": "bedrijfssegmenten",
+      "afgestoten_segment": "afgestoten_segment",
       "overige_leden": [
         "us-gaap:CorporateNonSegmentMember",
         "us-gaap:MaterialReconcilingItemsMember",
-        "us-gaap:SegmentDiscontinuedOperationsMember"
+        "afgestoten_segment"
       ],
-      "stroom": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
-      "standen": ["us-gaap:Assets", "us-gaap:LiabilitiesCurrent"]
+      "stroom": "materieel",
+      "standen": [
+        "activa",
+        "kortlopend"
+      ]
     },
+    "materieel": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+    "kortlopend": "us-gaap:LiabilitiesCurrent",
+    "afgestoten_segment": "us-gaap:SegmentDiscontinuedOperationsMember",
+    "bedrijfssegmenten": "us-gaap:OperatingSegmentsMember",
     "voortgezet": {
       "afgestoten_omzet": "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue",
       "afgestoten_resultaat": "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
-      "activa": "us-gaap:Assets",
+      "activa": "activa",
       "vlottend": "us-gaap:AssetsCurrent",
-      "kortlopend": "us-gaap:LiabilitiesCurrent",
+      "kortlopend": "kortlopend",
       "afgestoten_activa": "us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperation",
       "afgestoten_vlottend": "us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperationCurrent",
       "afgestoten_vast": "us-gaap:DisposalGroupIncludingDiscontinuedOperationAssetsNoncurrent",
       "afgestoten_kortlopend": "us-gaap:LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
-      "nettowinst": "us-gaap:NetIncomeLoss",
+      "nettowinst": "nettowinst",
       "voortgezette_winst": "us-gaap:IncomeLossFromContinuingOperations",
       "balanskop": "us-gaap:StatementOfFinancialPositionAbstract",
-      "afgestoten_segment": "us-gaap:SegmentDiscontinuedOperationsMember",
-      "bedrijfssegmenten": "us-gaap:OperatingSegmentsMember",
-      "gebruiksrecht": "us-gaap:OperatingLeaseRightOfUseAsset",
-      "kortlopende_leaseverplichting": "us-gaap:OperatingLeaseLiabilityCurrent",
+      "afgestoten_segment": "afgestoten_segment",
+      "bedrijfssegmenten": "bedrijfssegmenten",
+      "gebruiksrecht": "gebruiksrecht",
+      "kortlopende_leaseverplichting": "kortlopende_leaseverplichting",
       "leaseposten": [
-        "us-gaap:OperatingLeaseRightOfUseAsset",
+        "gebruiksrecht",
         "us-gaap:OperatingLeaseLiability",
-        "us-gaap:OperatingLeaseLiabilityCurrent"
+        "kortlopende_leaseverplichting"
       ],
       "minimale_leasebetalingen": "us-gaap:OperatingLeasesFutureMinimumPaymentsDue",
-      "leaselasten": ["us-gaap:OperatingLeaseExpense", "us-gaap:OperatingLeasePayments"]
-    }
+      "leaselasten": [
+        "us-gaap:OperatingLeaseExpense",
+        "us-gaap:OperatingLeasePayments"
+      ]
+    },
+    "gebruiksrecht": "us-gaap:OperatingLeaseRightOfUseAsset",
+    "kortlopende_leaseverplichting": "us-gaap:OperatingLeaseLiabilityCurrent"
   },
   "banken": {
     "posten": {
       "rente": "us-gaap:InterestIncomeExpenseNet",
       "overig": "us-gaap:NoninterestIncome",
       "kosten": "us-gaap:NoninterestExpense",
-      "voor_belasting": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+      "voor_belasting": "voor_belasting"
     }
   },
   "verzekeraars": {
     "groep": {
-      "voor_belasting": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-      "belasting": "us-gaap:IncomeTaxExpenseBenefit",
-      "groepswinst": "us-gaap:ProfitLoss"
+      "voor_belasting": "voor_belasting",
+      "belasting": "belasting",
+      "groepswinst": "groepswinst"
     }
   },
   "gedeeld": {
+    "nettowinst": "us-gaap:NetIncomeLoss",
+    "groepswinst": "us-gaap:ProfitLoss",
+    "voor_belasting": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+    "voor_belasting_oud": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    "belasting": "us-gaap:IncomeTaxExpenseBenefit",
+    "activa": "us-gaap:Assets",
+    "operationele_kasstroom": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+    "operationele_kasstroom_voortgezet": "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
     "eigen_vermogen": {
       "totaal": "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
       "aandeelhouders": "us-gaap:StockholdersEquity",
-      "activa": "us-gaap:Assets",
+      "activa": "activa",
       "verplichtingen": "us-gaap:Liabilities",
       "passiva": "us-gaap:LiabilitiesAndStockholdersEquity",
       "minderheid": "us-gaap:MinorityInterest"
     },
-    "voor_belasting": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-    "voor_belasting_oud": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
-    "jaarwinst": ["us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss"],
-    "operationele_kasstroom": [
-      "us-gaap:NetCashProvidedByUsedInOperatingActivities",
-      "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
+    "jaarwinst": [
+      "nettowinst",
+      "groepswinst"
     ],
-    "balanstotaal": "us-gaap:Assets",
-    "balanskop": "us-gaap:StatementOfFinancialPositionAbstract",
-    "kasstroomkop": "us-gaap:StatementOfCashFlowsAbstract"
+    "operationele_kasstromen": [
+      "operationele_kasstroom",
+      "operationele_kasstroom_voortgezet"
+    ],
+    "balanstotaal": "activa",
+    "staatkoppen": {
+      "resultaat": [
+        "us-gaap:IncomeStatementAbstract",
+        "us-gaap:StatementOfIncomeAbstract",
+        "us-gaap:StatementOfOperationsAbstract",
+        "us-gaap:StatementOfEarningsAbstract",
+        "us-gaap:StatementOfComprehensiveIncomeAbstract"
+      ],
+      "balans": [
+        "us-gaap:StatementOfFinancialPositionAbstract"
+      ],
+      "kasstroom": [
+        "us-gaap:StatementOfCashFlowsAbstract"
+      ]
+    },
+    "segmentassen": [
+      "us-gaap:StatementBusinessSegmentsAxis"
+    ],
+    "enkelvoudige_leden": [
+      "srt:ParentCompanyMember"
+    ]
   }
 }

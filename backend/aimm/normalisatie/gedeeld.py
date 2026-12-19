@@ -1,10 +1,10 @@
 """Betekenisregels die voor alle financiële modellen gelijk zijn.
 
-Dit is modelcode. De standaardbegrippen staan in de koppeltabellen; de naamregels die staten en
-posten nog op naam herkennen, vervangt stap 09d. Het ontleden van de bronbestanden staat in `lezers`.
+Dit is modelcode. De standaardbegrippen staan in de koppeltabellen en het ontleden van de
+bronbestanden staat in `lezers`. Een staat herkent de code aan haar structuur: een standaardkop
+uit de koppeltabel en geen uitsplitsing naar segment of enkelvoudige jaarrekening.
 """
 
-import re
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
@@ -14,18 +14,40 @@ from .lezers.sec import indiening, regels as opgaven
 from .lezers.xbrl import US_GAAP, samengesteld
 from .xbrl import Publicatie, bereik, jaarperiode
 
-TOELICHTING = re.compile(r"segment|unconsolidated|parentonly|parentcompany|detail|disclosure|note|separate|proforma", re.I)
-RESULTAATKOP = re.compile(r"ifrs-full:(IncomeStatement|StatementOf(ProfitOrLoss|ComprehensiveIncome).*)Abstract"
-                  r"|us-gaap:(IncomeStatement|StatementOf(Income|Operations|Earnings|ComprehensiveIncome))Abstract")
-
-
-def toelichtingsrol(rol):
-    """Een rol voor een toelichting, segment of aparte jaarrekening, ongeacht scheidingstekens."""
-    return TOELICHTING.search(re.sub("[-_ ]", "", rol))
-
-
 _IFRS = koppeltabellen.ifrs("gedeeld")
 _US = koppeltabellen.us_gaap("gedeeld")
+
+# Per soort primaire staat de standaardkoppen van beide grondslagen.
+STAATKOPPEN = {soort: frozenset(_IFRS["staatkoppen"][soort]) | frozenset(_US["staatkoppen"][soort])
+               for soort in ("resultaat", "balans", "kasstroom")}
+_KOPPEN = frozenset().union(*STAATKOPPEN.values())
+# De dimensies die een toelichting per segment of een enkelvoudige jaarrekening aanwijzen.
+_SEGMENTASSEN = frozenset(_IFRS["segmentassen"]) | frozenset(_US["segmentassen"])
+_ENKELVOUDIG = frozenset(_IFRS["enkelvoudige_leden"]) | frozenset(_US["enkelvoudige_leden"])
+
+
+def staatkoppen(pre, soort=None):
+    """De standaardkoppen van primaire staten in deze presentatie, alle of van één soort."""
+    return pre.keys() & (STAATKOPPEN[soort] if soort else _KOPPEN)
+
+
+def _toont(pre, begrippen):
+    return any(t in begrippen for t in pre.keys() | {k for regels in pre.values() for k, _, _ in regels})
+
+
+def segmentstaat(pre):
+    """De presentatie toont de segmentas: een uitsplitsing per segment."""
+    return _toont(pre, _SEGMENTASSEN)
+
+
+def uitgesplitst(pre):
+    """De presentatie toont een segmentas of het lid van een enkelvoudige jaarrekening."""
+    return _toont(pre, _SEGMENTASSEN | _ENKELVOUDIG)
+
+
+def groepsstaat(pre, soort=None):
+    """Een primaire staat van de groep: een standaardkop en geen uitsplitsing per segment of entiteit."""
+    return bool(staatkoppen(pre, soort)) and not uitgesplitst(pre)
 
 
 def eigen_vermogen(stand, posten, ifrs):
@@ -69,7 +91,7 @@ def eigen_vermogen(stand, posten, ifrs):
 _JAAR = {"10-K", "10-K/A"}
 _BIJLAGE = {"8-K", "8-K/A"}
 _WINST = set(_US["jaarwinst"])
-_KAS = set(_US["operationele_kasstroom"])
+_KAS = set(_US["operationele_kasstromen"])
 _ACTIVA = _US["balanstotaal"]
 
 
@@ -90,9 +112,7 @@ VOOR_BELASTING_OUD = _US["voor_belasting_oud"]
 
 
 def groepsstaten(staten):
-    return {rol: gegevens for rol, gegevens in staten.items()
-            if not toelichtingsrol(rol)
-            and not re.search("supplement|summary|parenthetical", rol, re.I)}
+    return {rol: gegevens for rol, gegevens in staten.items() if groepsstaat(gegevens[0])}
 
 
 def _jaarstaten(staten):
@@ -100,13 +120,13 @@ def _jaarstaten(staten):
     posten = set()
     for pre, _ in groepsstaten(staten).values():
         wortels = pre.keys() - {t for regels in pre.values() for t, _, _ in regels}
-        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+        takken = {t: [k for k, _, _ in regels] for t, regels in pre.items()}
         for kop in bereik(takken, wortels) & pre.keys():
-            if kop == _US["balanskop"]:
+            if kop in STAATKOPPEN["balans"]:
                 tags = {_ACTIVA}
-            elif RESULTAATKOP.fullmatch(kop):
+            elif kop in STAATKOPPEN["resultaat"]:
                 tags = _WINST
-            elif kop == _US["kasstroomkop"]:
+            elif kop in STAATKOPPEN["kasstroom"]:
                 tags = _KAS
             else:
                 continue

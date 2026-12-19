@@ -91,7 +91,7 @@ def normaliseer(kenmerken, bestanden):
                         bestanden["SEC"].opgehaald_op.date().isoformat(), controle)
             voortgezet.toets_leases(rij, bewijs)
         else:
-            voortgezet.toets_afstoting(rij, kas[rij["jaar"]])
+            voortgezet.toets_afstoting(rij, kas[rij["jaar"]], ankers)
         _kosten(rij, kas[rij["jaar"]])
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")

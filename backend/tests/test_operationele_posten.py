@@ -44,14 +44,15 @@ def test_kortlopende_verplichtingen_vergen_bevestiging_op_de_groepsbalans():
            groep: [(deel, 1, None), (verkoop, 2, None)]}
     cal = {passief: {eigen: 1, lang: 1, deel: 1, verkoop: 1}}
 
-    def kort(rol="Balans"):
+    def kort(presentatie=pre):
         stand = dict(datum="2025-12-31", valuta="EUR", activa="100", bronposten={})
         marges = {("", stand["datum"], "EUR"): dict.fromkeys(posten, 0)}
-        _kortlopend(stand, posten, ({rol: (pre, cal)}, set(), marges))
+        _kortlopend(stand, posten, ({"Balans": (presentatie, cal)}, set(), marges))
         return stand.get("kortlopend")
 
     assert kort() == "50"
-    assert kort("ParentCompanyDetails") is None
+    # Het lid van de enkelvoudige jaarrekening maakt de balans geen groepsbalans; de rolnaam telt niet.
+    assert kort({**pre, kop: [*pre[kop], ("ifrs-full:SeparateMember", 9, None)]}) is None
     pre[kop].pop()
     pre[kop].extend(pre[groep])
     assert kort() is None
@@ -72,13 +73,26 @@ def test_kortlopende_verplichtingen_vergen_bevestiging_op_de_groepsbalans():
 
 def test_onderliggende_financiering_is_geen_bedrijfspost():
     ander = "ifrs-full:OtherIncome"
-    for tag in ("InterestIncome", "InterestExpense", "RevenueFromInterest"):
+    for tag in ("FinanceIncome", "InterestExpense", "RevenueFromInterest"):
         assert m._gemengde_posten({ander: {"ifrs-full:" + tag: 1}}, [ander])
     assert not m._gemengde_posten({ander: {"ifrs-full:OtherOperatingIncomeExpense": 1}}, [ander])
+    # Een eigen post telt via de verankering, nooit op naam.
+    eigen = {ander: {"ext:InterestIncome": 1}}
+    assert not m._gemengde_posten(eigen, [ander])
+    assert m._gemengde_posten(eigen, [ander], {("ifrs-full:FinanceIncome", "ext:InterestIncome")})
 
 
 def test_contractomzet_vergt_aansluiting_met_afzonderlijke_accijns():
-    posten = {m._CONTRACT: {100}, "ext:RevenueExcludingExcise": {90}, "ext:ExciseDuties": {10}}
-    assert m._omzet(posten, contract=True)[0] == 90
-    posten["ext:ExciseDuties"] = {9}
-    assert m._omzet(posten, contract=True)[0] is None
+    # De rekenrelatie van de groepsstaat en de verankering van de accijns bepalen het nettobedrag.
+    netto, accijns = "ext:Netto", "ext:Heffing"
+    posten = {m._CONTRACT: {100}, netto: {90}, accijns: {10}}
+    pre = {"ifrs-full:IncomeStatementAbstract": [(netto, 1, None)]}
+    staten = {"winst": (pre, {netto: {m._CONTRACT: 1, accijns: -1}})}
+    ankers = {("ifrs-full:TaxExpenseOtherThanIncomeTaxExpense", accijns)}
+    assert m._omzet(posten, staten, ankers, contract=True)[0] == 90
+    posten[accijns] = {9}
+    assert m._omzet(posten, staten, ankers, contract=True)[0] is None
+    # Een belastingpost die in de omzet zelf is opgenomen, laat de omzet open.
+    posten[accijns] = {10}
+    staten["winst"] = (pre, {m._CONTRACT: {netto: 1, accijns: 1}})
+    assert m._omzet(posten, staten, ankers, contract=True)[0] is None

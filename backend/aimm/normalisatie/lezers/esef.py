@@ -299,6 +299,66 @@ def _regels(inhoud, ids):
     return bouwer.regels
 
 
+def bruto_kasinvesteringen(inhoud, ids):
+    """Per feitsleutel de omschrijving waarmee het verslag een aankoopregel zelf als bruto kasinvestering definieert.
+
+    None als het pakket niet te lezen is.
+    """
+    regels = tabelregels(inhoud, ids)
+    return _bevestig_bruto(regels) if regels is not None else None
+
+
+def _bevestig_bruto(tabel):
+    """Het verslag kan de aankoopregel zelf expliciet als bruto kasinvestering definiëren."""
+    bruto = r"gross (?:cash )?(?:capex|capital expenditures?)"
+    definities, regels, aankopen, totalen = {}, {}, {}, {}
+    for titel, cellen, feiten in tabel:
+        definitie = re.fullmatch(bruto + r"\s*\(([^()]+)\)", titel, re.I)
+        if definitie:
+            definities.setdefault(definitie[1].casefold(), []).append((titel, cellen))
+        omschrijving = re.fullmatch(r"(.+?) \((cash capital expenditures?)\)", titel.casefold())
+        if omschrijving:
+            naam, begrip = omschrijving.groups()
+            if naam == "total cash capex":
+                totalen.setdefault(begrip, []).append((titel, cellen))
+            elif naam.startswith("purchase of "):
+                aankopen.setdefault(naam, []).append((begrip, cellen))
+        bedragen = tuple(waarde for _, waarde in feiten)
+        for sleutel, _ in feiten:
+            if sleutel:
+                regels.setdefault(sleutel, set()).add((titel.casefold(), bedragen))
+
+    def komt_overeen(cellen, bedragen, uitgaand=False):
+        if len(cellen) < len(bedragen):
+            return False
+        for (kop, eenheid, tekst), (einde, bron_eenheid, waarde) in zip(cellen, bedragen):
+            if not einde or not waarde or eenheid != bron_eenheid or kop not in (einde, boekjaar(einde)):
+                return False
+            if tekst != (f"({waarde})" if uitgaand else waarde):
+                return False
+        return True
+
+    bevestigd = {}
+    for sleutel, rijen in regels.items():
+        if len(rijen) != 1:
+            continue
+        (naam, bedragen), = rijen
+        bewijs = list(definities.get(naam, []))
+        # Een tweede tabel kan de aankoopregel en het totaal met dezelfde
+        # omschrijving verbinden. Controleer ook de uitgaande kasbedragen.
+        if len(aankopen.get(naam, [])) == 1:
+            (begrip, uitgaven), = aankopen[naam]
+            if komt_overeen(uitgaven, bedragen, uitgaand=True):
+                bewijs.extend(totalen.get(begrip, []))
+        # Vergelijk ook de afgedrukte jaarbedragen in dezelfde volgorde.
+        # Voor de berekening blijft uitsluitend het XBRL-feit leidend.
+        if len(bewijs) == 1:
+            titel, cellen = bewijs[0]
+            if komt_overeen(cellen, bedragen):
+                bevestigd[sleutel] = titel
+    return bevestigd
+
+
 def _eigen_begrippen(zipbestand, namen):
     # De locator verwijst naar een XML-id. Alleen het schema bepaalt de
     # begripsnaam en namespace, het JSON-verslag kiest zijn eigen prefix.

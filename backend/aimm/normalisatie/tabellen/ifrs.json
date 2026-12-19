@@ -1,21 +1,28 @@
 {
   "ondernemingen": {
-    "omzet": ["ifrs-full:Revenue"],
+    "omzet": [
+      "ifrs-full:Revenue"
+    ],
     "contractomzet": "ifrs-full:RevenueFromContractsWithCustomers",
     "bedrijfsresultaat": "ifrs-full:ProfitLossFromOperatingActivities",
-    "kostprijs": ["ifrs-full:CostOfSales"],
+    "kostprijs": [
+      "ifrs-full:CostOfSales"
+    ],
     "brutowinst": "ifrs-full:GrossProfit",
     "overige_belastingen": "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense",
     "bedrijfslasten": "ifrs-full:OperatingExpense",
     "rentelasten": "ifrs-full:InterestExpense",
-    "voor_belasting": "ifrs-full:ProfitLossBeforeTax",
-    "nettowinst": "ifrs-full:ProfitLoss",
-    "winsttotalen": ["ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"],
+    "voor_belasting": "voor_belasting",
+    "nettowinst": "nettowinst",
+    "winsttotalen": [
+      "voor_belasting",
+      "nettowinst"
+    ],
     "deelnemingen": "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod",
     "financieel_resultaat": "ifrs-full:FinanceIncomeCost",
     "winstbelasting": "ifrs-full:IncomeTaxExpenseContinuingOperations",
     "bedrijfskosten": [
-      "ifrs-full:CostOfSales",
+      "kostprijs",
       "ifrs-full:RawMaterialsAndConsumablesUsed",
       "ifrs-full:OtherExpenseByNature",
       "ifrs-full:SellingGeneralAndAdministrativeExpense",
@@ -31,12 +38,12 @@
       "ifrs-full:OtherExpenseByFunction": -1
     },
     "buiten_bedrijf_functioneel": {
-      "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod": 1,
+      "deelnemingen": 1,
       "ifrs-full:InvestmentIncome": 1
     },
     "buiten_bedrijf_naar_aard": {
-      "ifrs-full:IncomeTaxExpenseContinuingOperations": -1,
-      "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod": 1,
+      "winstbelasting": -1,
+      "deelnemingen": 1,
       "ifrs-full:OtherFinanceIncome": 1,
       "ifrs-full:OtherFinanceCost": -1
     },
@@ -45,6 +52,38 @@
       "ifrs-full:MiscellaneousOtherOperatingIncome": 1,
       "ifrs-full:MiscellaneousOtherOperatingExpense": -1
     },
+    "grens": {
+      "binnen": [
+        "omzet",
+        "contractomzet",
+        "brutowinst",
+        "bedrijfslasten",
+        "bedrijfskosten",
+        "ifrs-full:SellingExpense",
+        "ifrs-full:AdministrativeExpense",
+        "ifrs-full:OtherIncome",
+        "ifrs-full:OtherExpenseByFunction",
+        "ifrs-full:OtherOperatingIncomeExpense",
+        "ifrs-full:MiscellaneousOtherOperatingIncome",
+        "ifrs-full:MiscellaneousOtherOperatingExpense",
+        "ifrs-full:EmployeeBenefitsExpense",
+        "ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets"
+      ],
+      "buiten": [
+        "financieel_resultaat",
+        "rentelasten",
+        "winstbelasting",
+        "deelnemingen",
+        "ifrs-full:FinanceIncome",
+        "ifrs-full:FinanceCosts",
+        "ifrs-full:RevenueFromInterest",
+        "ifrs-full:InterestRevenueCalculatedUsingEffectiveInterestMethod",
+        "ifrs-full:InvestmentIncome",
+        "ifrs-full:OtherFinanceIncome",
+        "ifrs-full:OtherFinanceCost",
+        "ifrs-full:OtherFinanceIncomeCost"
+      ]
+    },
     "winstverdeling": {
       "ifrs-full:ProfitLossAttributableToOwnersOfParent": 1,
       "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1
@@ -52,17 +91,17 @@
     "resultaatkop": "ifrs-full:IncomeStatementAbstract",
     "winstkop": "ifrs-full:ProfitLossAbstract",
     "balans": {
-      "activa": "ifrs-full:Assets",
-      "kortlopend": "ifrs-full:CurrentLiabilities"
+      "activa": "activa",
+      "kortlopend": "kortlopende_verplichtingen"
     },
     "kortlopend": {
-      "totaal": "ifrs-full:CurrentLiabilities",
+      "totaal": "kortlopende_verplichtingen",
       "zonder_verkoopgroepen": "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale",
       "verkoopgroepen": "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale",
-      "activa": "ifrs-full:Assets",
-      "passiva": "ifrs-full:EquityAndLiabilities",
-      "eigen_vermogen": "ifrs-full:Equity",
-      "verplichtingen": "ifrs-full:Liabilities",
+      "activa": "activa",
+      "passiva": "passiva",
+      "eigen_vermogen": "eigen_vermogen_totaal",
+      "verplichtingen": "verplichtingen",
       "langlopend": "ifrs-full:NoncurrentLiabilities",
       "balanskop": "ifrs-full:StatementOfFinancialPositionAbstract",
       "groepskop": "ifrs-full:CurrentLiabilitiesAbstract"
@@ -74,12 +113,10 @@
       "investeringen_voortgezet": "ifrs-full:CashFlowsFromUsedInInvestingActivitiesContinuingOperations",
       "financiering": "ifrs-full:CashFlowsFromUsedInFinancingActivities",
       "financiering_voortgezet": "ifrs-full:CashFlowsFromUsedInFinancingActivitiesContinuingOperations",
-      "groepswinst": "ifrs-full:ProfitLoss",
+      "groepswinst": "nettowinst",
       "groepswinst_voortgezet": "ifrs-full:ProfitLossFromContinuingOperations"
     },
     "kasposten": {
-      "kortlopende_leningen": "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings",
-      "inkoop_eigen_aandelen": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
       "overige_aankopen": [
         "ifrs-full:CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
         "ifrs-full:OtherCashPaymentsToAcquireEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
@@ -134,11 +171,19 @@
       "operationeel": "ifrs-full:CashFlowsFromUsedInOperatingActivitiesDiscontinuedOperations",
       "financiering": "ifrs-full:CashFlowsFromUsedInFinancingActivitiesDiscontinuedOperations",
       "kasmutatie": "ifrs-full:IncreaseDecreaseInCashAndCashEquivalentsDiscontinuedOperations",
-      "resultaat": "ifrs-full:ProfitLossFromDiscontinuedOperations"
-    }
+      "resultaat": "ifrs-full:ProfitLossFromDiscontinuedOperations",
+      "herrubricering_omrekening": [
+        "ifrs-full:ReclassificationAdjustmentsOnExchangeDifferencesOnTranslationNetOfTax",
+        "ifrs-full:ReclassificationAdjustmentsOnExchangeDifferencesOnTranslationBeforeTax"
+      ]
+    },
+    "kortlopende_verplichtingen": "ifrs-full:CurrentLiabilities"
   },
   "banken": {
-    "inkomsten": ["ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"],
+    "inkomsten": [
+      "ifrs-full:Revenue",
+      "ifrs-full:RevenueAndOperatingIncome"
+    ],
     "kosten": "ifrs-full:OperatingExpense",
     "kredietverliezen": [
       "ifrs-full:ImpairmentLossOnFinancialAssets",
@@ -146,8 +191,8 @@
     ],
     "kredietverlies_leningen": "ifrs-full:ImpairmentLossRecognisedInProfitOrLossLoansAndAdvances",
     "nettorente": "ifrs-full:InterestRevenueExpense",
-    "voor_belasting": "ifrs-full:ProfitLossBeforeTax",
-    "nettowinst": "ifrs-full:ProfitLoss",
+    "voor_belasting": "voor_belasting",
+    "nettowinst": "nettowinst",
     "brutobaten": "ifrs-full:GrossProfit",
     "beheerskosten": "ifrs-full:AdministrativeExpense",
     "afschrijvingen": "ifrs-full:DepreciationAndAmortisationExpense",
@@ -158,11 +203,25 @@
     "extra_lasten": [
       "ifrs-full:Provisions",
       "ifrs-full:ImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+    ],
+    "afschrijvingsposten": [
+      "afschrijvingen",
+      "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+    ],
+    "financiering_en_belasting": [
+      "ifrs-full:InterestExpense",
+      "ifrs-full:FinanceCosts",
+      "ifrs-full:IncomeTaxExpenseContinuingOperations"
+    ],
+    "verkoopresultaten": [
+      "ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets",
+      "ifrs-full:GainsLossesOnDisposalsOfPropertyPlantAndEquipment",
+      "ifrs-full:GainsLossesOnDisposalsOfInvestments"
     ]
   },
   "verzekeraars": {
     "groep": {
-      "voor_belasting": "ifrs-full:ProfitLossBeforeTax"
+      "voor_belasting": "voor_belasting"
     },
     "diensten": {
       "verzekeringsresultaat": "ifrs-full:InsuranceServiceResult",
@@ -170,13 +229,37 @@
     }
   },
   "gedeeld": {
+    "nettowinst": "ifrs-full:ProfitLoss",
+    "voor_belasting": "ifrs-full:ProfitLossBeforeTax",
+    "activa": "ifrs-full:Assets",
+    "verplichtingen": "ifrs-full:Liabilities",
+    "passiva": "ifrs-full:EquityAndLiabilities",
     "eigen_vermogen": {
-      "totaal": "ifrs-full:Equity",
+      "totaal": "eigen_vermogen_totaal",
       "aandeelhouders": "ifrs-full:EquityAttributableToOwnersOfParent",
-      "activa": "ifrs-full:Assets",
-      "verplichtingen": "ifrs-full:Liabilities",
-      "passiva": "ifrs-full:EquityAndLiabilities",
+      "activa": "activa",
+      "verplichtingen": "verplichtingen",
+      "passiva": "passiva",
       "minderheid": "ifrs-full:NoncontrollingInterests"
-    }
+    },
+    "staatkoppen": {
+      "resultaat": [
+        "ifrs-full:IncomeStatementAbstract",
+        "ifrs-full:StatementOfComprehensiveIncomeAbstract"
+      ],
+      "balans": [
+        "ifrs-full:StatementOfFinancialPositionAbstract"
+      ],
+      "kasstroom": [
+        "ifrs-full:StatementOfCashFlowsAbstract"
+      ]
+    },
+    "segmentassen": [
+      "ifrs-full:SegmentsAxis"
+    ],
+    "enkelvoudige_leden": [
+      "ifrs-full:SeparateMember"
+    ],
+    "eigen_vermogen_totaal": "ifrs-full:Equity"
   }
 }

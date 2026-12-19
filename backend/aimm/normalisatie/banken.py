@@ -1,7 +1,6 @@
 """Geconsolideerde jaarbedragen uit ESEF en SEC Companyfacts."""
 
 import json
-import re
 from decimal import Decimal
 
 from . import koppeltabellen
@@ -59,24 +58,25 @@ def _onderdelen(staat, totaal, pad=()):
             yield post, gewicht * factor
 
 
-def _volledige_baten(staat, totaal, inkomsten, krediet):
+def _volledige_baten(staat, totaal, inkomsten, krediet, ankers):
     # Volg de baten naar het resultaat vóór belasting. Een afzonderlijke
     # batenpost naast het totaal maakt dat totaal onvolledig.
     if totaal == inkomsten:
         return True
     takken = staat.get(totaal, {})
     for tak, gewicht in takken.items():
-        if gewicht != 1 or not _volledige_baten(staat, tak, inkomsten, krediet):
+        if gewicht != 1 or not _volledige_baten(staat, tak, inkomsten, krediet, ankers):
             continue
         # Na een resultaat vóór kredietlasten kunnen nog eigen posten
         # bij de kredietlast staan. Dat is geen uitsplitsing van de baten.
+        # Alleen de verankering aan een kredietlast toont dat; de naam niet.
         daarnaast = {post for post, w in takken.items() if w > 0 and post != tak}
         if not daarnaast:
             return True
         if not krediet.intersection(takken) or _KOSTEN not in dict(_onderdelen(staat, tak)):
             return False
         return all(voorvoegsel(post) != IFRS and post not in staat
-                   and not re.search("Income|Revenue|Trading|Fee|Commission", post, re.I)
+                   and _ankers_van(post, ankers) and _ankers_van(post, ankers) <= _KREDIETANKERS
                    for post in daarnaast)
     return False
 
@@ -85,6 +85,9 @@ _BRUTO = _IFRS["brutobaten"]
 _BEHEER = _IFRS["beheerskosten"]
 _AFSCHRIJVING = _IFRS["afschrijvingen"]
 _PERSONEEL = _IFRS["personeelskosten"]
+_AFSCHRIJVINGEN = set(_IFRS["afschrijvingsposten"])
+_GEEN_BEDRIJFSKOSTEN = set(_IFRS["financiering_en_belasting"])
+_VERKOOPRESULTATEN = set(_IFRS["verkoopresultaten"])
 
 
 def _brutobaten(staat, ankers, delen):
@@ -100,9 +103,10 @@ def _brutobaten(staat, ankers, delen):
     for post, gewicht in resultaat.items():
         if gewicht == -1 or post in {_BRUTO, _IFRS["badwill"]}:
             continue
+        # Alleen een eigen post die smaller is dan een standaardbegrip voor verkoopresultaten.
         if not (gewicht == 1 and post not in staat
-                and re.search(r":(GainsLosses|Ganancias).*(Disposals|HeldForSale|Enajenaciones|Venta)", post)
-                and ((_NETTOWINST, post) in ankers or (_VOOR_BELASTING, post) in ankers)):
+                and ((_NETTOWINST, post) in ankers or (_VOOR_BELASTING, post) in ankers)
+                and _ankers_van(post, ankers) & _VERKOOPRESULTATEN):
             return False
     return True
 
@@ -110,6 +114,11 @@ def _brutobaten(staat, ankers, delen):
 def _ankers_van(post, ankers):
     # Een eigen begrip kan zowel breder als smaller zijn dan een standaardpost.
     return {b for a, b in ankers if a == post} | {a for a, b in ankers if b == post}
+
+
+def _is(post, begrippen, ankers):
+    """Het standaardbegrip zelf of een post die eraan is verankerd."""
+    return post in begrippen or bool(_ankers_van(post, ankers) & begrippen)
 
 
 def _afleiding(staat, ankers):
@@ -129,10 +138,10 @@ def _afleiding(staat, ankers):
         krediet = [post for post in eigen if any((post, t) in ankers for t in _KREDIETVERLIEZEN)]
         if len(krediet) == 1:
             overig, = eigen - set(krediet)
+            # De verankering bepaalt de indeling: de kredietlast alleen aan kredietverliezen
+            # en de bedrijfskosten, de overige post alleen aan de bedrijfskosten.
             if (_ankers_van(krediet[0], ankers) <= _KREDIETANKERS | {_KOSTEN}
-                    and _ankers_van(overig, ankers) == {_KOSTEN}
-                    and re.fullmatch(r"[^:]+:OtherOperatingExpenses?", overig)
-                    and re.search("CreditLoss|LoanLoss|LoanImpairment", krediet[0], re.I)):
+                    and _ankers_van(overig, ankers) == {_KOSTEN}):
                 return _KOSTEN, -1, krediet[0]
 
     if resultaat.get(_BEHEER) != -1 or resultaat.get(_AFSCHRIJVING) != -1:
@@ -143,9 +152,9 @@ def _afleiding(staat, ankers):
     if len(beheer) != 2 or beheer.get(_PERSONEEL) != 1 or _AFSCHRIJVING in staat:
         return
     overig, = beheer.keys() - {_PERSONEEL}
+    # Alleen verankerd aan de beheerskosten: geen afschrijving, rente of kredietlast.
     if (beheer[overig] != 1 or overig in staat or (_BEHEER, overig) not in ankers
-            or _ankers_van(overig, ankers) != {_BEHEER}
-            or re.search("Depreciation|Amortisation|Interest|CreditLoss|LoanLoss", overig)):
+            or _ankers_van(overig, ankers) != {_BEHEER}):
         return
     # Extra lasten mogen geen derde bedrijfskostenpost zijn.
     uitzonderingen = set(_IFRS["extra_lasten"])
@@ -159,26 +168,25 @@ def _afleiding(staat, ankers):
 def _passend(staat, ankers):
     # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
     resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
-    # Een naam kan op kredietverlies wijzen, maar bewijst geen afzonderlijke kredietlast.
+    # Alleen een standaardbegrip of de verankering wijst een kredietlast aan.
     apart = any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
-    krediet = {t for t in resultaat if t in _KREDIETANKERS
-               or _ankers_van(t, ankers) & _KREDIETANKERS
-               or re.search("IFRS9|CreditLoss|LoanLoss|LoanImpairment", t, re.I)}
+    krediet = {t for t in resultaat if t in _KREDIETANKERS or _ankers_van(t, ankers) & _KREDIETANKERS}
     for tag in (_INKOMSTEN | {_BRUTO}) & resultaat.keys():
         delen = dict(_onderdelen(staat, tag))
         if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
                 and len(staat[tag]) > 1 and not krediet.intersection(delen)
                 and (_brutobaten(staat, ankers, delen) if tag == _BRUTO else
-                     _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN))):
+                     _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN, ankers))):
             yield tag
     kosten = dict(_onderdelen(staat, _KOSTEN))
     # Bij eigen kostenbegrippen moet de staat kredietverliezen apart plaatsen.
+    # De kosten bevatten afschrijvingen en geen rente of winstbelasting, volgens
+    # standaardbegrip of verankering.
     if (resultaat.get(_KOSTEN) == -1 and kosten.get(_PERSONEEL) == 1
-            and any("Depreciation" in t and w == 1 for t, w in kosten.items())
+            and any(w == 1 and _is(t, _AFSCHRIJVINGEN, ankers) for t, w in kosten.items())
             and (apart or all(voorvoegsel(t) == IFRS for t in kosten))
             and not krediet.intersection(kosten)
-            and not any(re.search("Interest|FinanceCost|FinancingCost|BorrowingCost|IncomeTax", t, re.I)
-                        for t in kosten)):
+            and not any(_is(t, _GEEN_BEDRIJFSKOSTEN, ankers) for t in kosten)):
         yield _KOSTEN
 
 
