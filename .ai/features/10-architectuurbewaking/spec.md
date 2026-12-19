@@ -1,6 +1,6 @@
 # Stap 10 — Architectuurbewaking
 
-**Status:** draft
+**Status:** accepted
 
 **Voorwaarde.** De hernoeming staat op `main`: `koppelingen` wordt `ophalen`, `jaarcijfers`
 wordt `normalisatie` en `verdienkracht` wordt `analyse`. Deze spec gebruikt de nieuwe namen.
@@ -23,20 +23,28 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
 | Regel | Wat de controle afdwingt |
 |---|---|
 | **A1 Modulegrenzen** | `ophalen`, `normalisatie`, `opslag` en `analyse` importeren elkaar niet, ook niet via een omweg. `app` gebruikt alleen hun publieke ingang, dus het pakket zelf en geen onderliggende module zoals `aimm.analyse.ondernemingen`. Gedeelde gegevenstypen in `brondata` en `noteringen` blijven toegestaan. |
-| **A2 Modellen en strategieën** | Binnen `normalisatie` en binnen `analyse` importeren `ondernemingen`, `banken` en `verzekeraars` elkaar niet. Strategieën in een map `strategieen/` importeren elkaar niet. Gedeelde code zonder modelregels staat buiten die map. |
-| **A3 Taxonomiebegrippen** | De productiecode bevat geen begrip als tekst. Dat geldt voor een voorvoegsel met dubbele punt (`ifrs-full:`, `us-gaap:`, `srt:`, `dei:`) en voor elke tekst in de vorm `prefix:Begrip`. Het geldt ook voor een losse begripsnaam: één woord van minstens drie delen die elk met een hoofdletter beginnen, zoals `StatementBusinessSegmentsAxis`. Begrippen staan alleen in de koppeltabellen. |
-| **A4 Tekstinspectie** | Buiten `normalisatie/lezers/` bekijkt `normalisatie` geen delen van teksten. Dat betekent geen `re` of `fnmatch` en geen `startswith`, `endswith`, `find`, `split`, `partition`, `lower`, `upper` of `casefold`. Ook de varianten van deze methoden vallen eronder. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik is een aparte melding. |
-| **A5 Koppeltabellen** | `normalisatie/tabellen/` bevat alleen leesbare JSON- of TOML-bestanden, geen code. Elke tekstwaarde in de vorm `prefix:Begrip` heeft het voorvoegsel `ifrs-full`, `us-gaap`, `srt` of `dei`. Een extensiebegrip zoals `shel:InterestAndOtherIncome` is een schending. |
+| **A2 Modellen en strategieën** | Binnen `normalisatie` en binnen `analyse` importeren `ondernemingen`, `banken` en `verzekeraars` elkaar niet. Strategieën importeren elkaar niet. A2 omvat automatisch elke map `strategieen/` op elk niveau in beide modules en elke nieuwe strategie daarin. Gedeelde code zonder modelregels staat buiten die map. |
+| **A3 Taxonomiebegrippen** | A3 meldt in tekstliteralen van productiecode een voorvoegsel met dubbele punt (`ifrs-full:`, `us-gaap:`, `srt:`, `dei:`) en elke tekst in de vorm `prefix:Begrip`. A3 meldt ook losse begripsnamen in de vorm van één woord van minstens drie delen die elk met een hoofdletter beginnen, zoals `StatementBusinessSegmentsAxis`. Docstrings en commentaar tellen niet mee. |
+| **A4 Tekstinspectie** | Buiten `normalisatie/lezers/` meldt A4 binnen `normalisatie` elk gebruik van `re` of `fnmatch`. A4 meldt daarnaast uitsluitend aanroepen van `startswith`, `endswith`, `find`, `rfind`, `split`, `rsplit`, `splitlines`, `partition`, `rpartition`, `removeprefix`, `removesuffix`, `replace`, `strip`, `lstrip`, `rstrip`, `lower`, `upper`, `casefold`, `capitalize`, `title` en `swapcase`. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik is een aparte melding. |
+| **A5 Koppeltabellen** | `normalisatie/tabellen/` bevat alleen leesbare JSON- of TOML-bestanden, geen code. A5 controleert sleutels en tekstwaarden op elk niveau. Elk XBRL-begrip moet voluit als `prefix:Begrip` staan, ook binnen een taxonomiegroep. Toegestane voorvoegsels zijn `ifrs-full`, `us-gaap`, `srt` of `dei`. A5 meldt ook elke losse naam zonder voorvoegsel die met een hoofdletter begint, ongeacht het aantal delen. |
 
 **Grenzen van de belofte.**
+- Begripsnamen horen alleen in de koppeltabellen. A3 mist losse namen van één of twee delen
+  (`Assets`, `ProfitLoss`), korte naamdelen (`PurchaseOf`) en taxonomienamen zonder dubbele punt
+  (`us-gaap`). Die blijven reviewwerk, ook bij status 0.
+- A5 kan een losse naam met een kleine beginletter niet onderscheiden van een AIMM-naam
+  zoals `rente`. De review controleert ook die namen op ontbrekende voorvoegsels.
 - Nul meldingen bewijst niet dat een koppeling inhoudelijk klopt of dat een begrip bestaat.
-  Bij een typefout zoals `ifrs-full:Reveneu` blijft het bedrag open. Het wordt dus niet verkeerd.
+  Bij een typefout zoals `ifrs-full:Reveneu` kan een bedrag open blijven of verkeerd uitvallen
+  doordat de berekening terugvalt op een ander begrip of een uitsluiting wegvalt.
   Wie een tabelregel toevoegt, verantwoordt het standaardbegrip en de betekenis met bronbewijs.
   De review beoordeelt dat.
 - Een deeltekstvergelijking met `in` zonder tekstmethode is statisch niet te onderscheiden
-  van lidmaatschap. Die blijft reviewwerk.
-- Lezers halen alleen feiten en relaties uit de bestanden. Een betekenisregel die naar `lezers/`
-  verhuist, blijft een inhoudelijke schending, ook als de controle die niet meldt.
+  van lidmaatschap. Die blijft net als tekstinspectie via slices reviewwerk.
+- Lezers halen feiten en relaties uit alle opgeslagen bronbestanden (ESEF, SEC, EODHD, GLEIF
+  en FIRDS) en controleren de vorm van CIK, ISIN en LEI. Modelkeuze en vergelijking tussen
+  bronnen blijven buiten `lezers/` en gebruiken alleen exacte vergelijkingen. Een betekenisregel
+  in `lezers/` blijft een inhoudelijke schending, ook als de controle die niet meldt.
 
 **Twee voorbeelden die niet gemeld mogen worden.**
 - De hostcontrole in `toegang.py` valt buiten de reikwijdte van A4.
@@ -45,6 +53,8 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
 De controle kent geen uitzondering per bestand. Alleen `lezers/`, `tabellen/` en `strategieen/`
 hebben een eigen rol. Die rollen staan op één plek in de configuratie van de controle.
 
+Deze stap vervangt in `CLAUDE.md` onder **Bewaakte opbouw van de normalisatie** de woorden
+‘uit ESEF- en SEC-bestanden’ door ‘uit de opgeslagen bronbestanden’.
 Deze stap wijzigt geen applicatiecode en geen uitkomsten. De controle zelf staat buiten
 `backend/aimm`. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog niets.
 De lijst op `main` is de nulmeting voor de volgende stap. Die meting hoort bij de gemeten
@@ -86,13 +96,15 @@ revisie.
    | A3 | `normalisatie/sec_xbrl.py` | `StatementBusinessSegmentsAxis` |
    | A4 | `normalisatie/ondernemingen/bedrijfsresultaat.py` | het `re`-gebruik bij `_NIET_OPERATIONEEL` en `_GEMENGDE_BATEN` |
    | A4 | `normalisatie/ondernemingen/bedrijfsresultaat.py` | `"excise" in t.lower()` |
+   | A4 | `normalisatie/ondernemingen/kasposten.py` | `_BREDE_AANKOOP.replace("PurchaseOf", "ProceedsFromDisposalsOf")` |
 
    De hostcontrole in `toegang.py` en `"ESEF-register" in bestanden` staan niet in de lijst.
 2. **De voorbeelden.**
    - Bekijk per regel het kleine voorbeeld met een schending. Elk voorbeeld laat zijn regel afgaan.
    - Voor A1 hoort daarbij een import van `aimm.analyse.ondernemingen` in `app`.
-   - Voor A5 hoort daarbij een tabel met `shel:InterestAndOtherIncome` naast een geldige regel
-     met `ifrs-full:Revenue`. Alleen de Shell-regel wordt gemeld.
+   - Voor A5 wordt in `{"shel:InterestAndOtherIncome": "rente", "ifrs-full:Revenue": "omzet"}`
+     alleen de Shell-sleutel gemeld. In `{"shel": ["InterestAndOtherIncome", "Revenue"]}`
+     meldt A5 alleen de twee namen zonder voorvoegsel.
 3. **Schoon en onvolledig.**
    - Dezelfde voorbeelden zonder schending geven status 0 en vijf tellingen van 0.
    - Een voorbeeld met een onleesbaar tabelbestand toont A5 als onvolledig, met een status die
