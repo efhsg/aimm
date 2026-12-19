@@ -412,7 +412,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
 
 
 def test_esef_details_vergt_een_volledige_winststaat_en_rekenketen():
-    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+    from aimm.jaarcijfers.ondernemingen.bedrijfsresultaat import _bedrijfsresultaat
 
     bedrijf, winst = "ifrs-full:ProfitLossFromOperatingActivities", "ifrs-full:ProfitLoss"
     feiten = {bedrijf: (12, 0), winst: (12, 0)}
@@ -426,7 +426,7 @@ def test_esef_details_vergt_een_volledige_winststaat_en_rekenketen():
 
 
 def test_afstoting_bij_voortgezette_omzet_ook_zonder_resultaat():
-    from aimm.jaarcijfers.voortgezet import toets_afstoting
+    from aimm.jaarcijfers.ondernemingen.voortgezet import toets_afstoting
     from aimm.jaarcijfers.xbrl import Publicatie
 
     periode = ("2022-01-01", "2022-12-31", "EUR")
@@ -444,7 +444,7 @@ def test_afstoting_bij_voortgezette_omzet_ook_zonder_resultaat():
 
 
 def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
-    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+    from aimm.jaarcijfers.ondernemingen.bedrijfsresultaat import _bedrijfsresultaat
 
     omzet, lasten = "ifrs-full:Revenue", "ifrs-full:OperatingExpense"
     resultaat = "ifrs-full:ProfitLossFromOperatingActivities"
@@ -495,7 +495,7 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
 
 
 def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
-    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+    from aimm.jaarcijfers.ondernemingen.bedrijfsresultaat import _bedrijfsresultaat
 
     omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfRevenue"
     beheer, winst = "us-gaap:SellingGeneralAndAdministrativeExpense", "us-gaap:OperatingIncomeLoss"
@@ -506,7 +506,7 @@ def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
 
 
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
-    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat, _ROUTE
+    from aimm.jaarcijfers.ondernemingen.bedrijfsresultaat import _bedrijfsresultaat, _ROUTE
 
     bruto, lasten, voor, overig = _ROUTE
     regels = [bruto, "a", "b", "A", "c", "d", "B", lasten, overig, voor]
@@ -558,7 +558,7 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
 
 
 def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheidsbelang():
-    from aimm.jaarcijfers.kasstroom import kasopgave
+    from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
     from aimm.jaarcijfers.xbrl import Publicatie
 
     netto, kas = "us-gaap:NetIncomeLoss", "us-gaap:NetCashProvidedByUsedInOperatingActivities"
@@ -585,7 +585,7 @@ def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheids
 
 
 def test_kasopgave_met_afzonderlijke_investering_en_winstbron():
-    from aimm.jaarcijfers.kasstroom import kasopgave
+    from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
     from aimm.jaarcijfers.xbrl import Publicatie
 
     periode = ("2024-12-30", "2025-12-28", "EUR")

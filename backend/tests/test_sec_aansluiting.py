@@ -1,6 +1,6 @@
 """Tegenproeven voor ontbrekende, gewijzigde en anders ingedeelde SEC-feiten."""
-from aimm.jaarcijfers.kasstroom import kasopgave
-from aimm.jaarcijfers.ondernemingen import _verplaatste_last
+from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
+from aimm.jaarcijfers.ondernemingen.herzieningen import _verplaatste_last
 from aimm.jaarcijfers.xbrl import Publicatie
 from aimm.verdienkracht.kasstroom import winstkwaliteit
 
@@ -62,6 +62,8 @@ def test_tussenstand_is_geen_vrije_kasstroom_en_vervalt_bij_correctie():
     winstkwaliteit(jaren)
     kas = jaren[0]["kas"]
     assert kas["bedragen"]["na_materieel"] == "70"
+    assert kas["na_aankopen"]["status"] == "tussenstand"
+    assert kas["na_aankopen"]["saldo"] == "na_materieel"
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     opties[_NIEUW, _JAAR] = ({aankoop: {60}}, {}, {})
     assert "materieel" not in kasopgave(opties)["bedragen"]

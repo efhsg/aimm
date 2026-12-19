@@ -25,6 +25,17 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - `frontend`: het scherm, met de huisstijl in `app/globals.css`
 - `backend/aimm/koppelingen`: ophalen bij EODHD, ESEF, SEC en de AI-modellen. Alleen ophalen; het antwoord blijft
   ongewijzigd.
+- [Jaarcijfers](backend/aimm/jaarcijfers/__init__.py) normaliseert één levering. [Jaarreeks](backend/aimm/jaarcijfers/jaarreeks.py)
+  kiest de publicaties per post. De [ondernemingsregels](backend/aimm/jaarcijfers/ondernemingen/) toetsen onder meer
+  de balans, bedrijfsresultaten, herzieningen en kasopgaven.
+- [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
+  [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`.
+- [Verdienkracht](backend/aimm/verdienkracht/__init__.py) leest de opgeslagen reeks. Per jaar bevat
+  `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
+  `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde
+  herindeling met het voorgaande jaar. De analyse koppelt dit bewijs aan de maatstaven van het gekozen model.
+- [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
+  de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - `docs/theorie`: het kwaliteitskader, het rekenkader en de gegevens die daaruit volgen
 - `.ai/loop.json` en `.promptmanager`: de aansluiting op PromptManager. `/start-loop` start een lus via MCP.
 - `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.

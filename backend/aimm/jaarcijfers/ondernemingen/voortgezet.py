@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from .xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen
+from ..xbrl import RESULTAATKOP, TOELICHTING, bereik, controleer_bedragen
 
 OMZET = "us-gaap:DisposalGroupIncludingDiscontinuedOperationRevenue"
 RESULTAAT = "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
@@ -216,8 +216,8 @@ def _leasebreuk(rij, bewijs, eind):
 
 def toets_leases(rij, bewijs):
     bronnen = rij.get("bronnen", {})
-    if "omloopbasis" in rij:
-        toets_leases(rij["omloopbasis"], bewijs)
+    if "batenbasis" in rij:
+        toets_leases(rij["batenbasis"], bewijs)
     if (bronnen.get("begin") and bronnen.get("eind") and not rij.get("balansbeperking")
             and _leasebreuk(rij, bewijs, bronnen["eind"])):
         rij["begin"] = {**rij["begin"], "leaseverschil": True}
@@ -228,8 +228,8 @@ def toets_leases(rij, bewijs):
 
 def toets_afstoting(rij, opgaven):
     # IFRS 5: een nagekomen bate of last alleen bewijst geen afstoting.
-    if "omloopbasis" in rij:
-        toets_afstoting(rij["omloopbasis"], opgaven)
+    if "batenbasis" in rij:
+        toets_afstoting(rij["batenbasis"], opgaven)
     bronnen = rij.get("bronnen", {})
     if rij.get("balansbeperking") or not bronnen.get("begin"):
         return

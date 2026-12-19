@@ -3,6 +3,35 @@
 from decimal import Decimal
 
 
+def _maatcontext(rij, naam, velden):
+    perioden = rij["perioden"]
+    aanwezig = sorted(velden & perioden.keys())
+    if len(aanwezig) < 2:
+        return
+    context = perioden[aanwezig[0]]
+    if any(perioden[k] != context for k in aanwezig):
+        details = ", ".join(
+            f"{k.replace('_', ' ')} in {perioden[k]['valuta']} van {perioden[k]['start']} "
+            f"t/m {perioden[k]['datum']} ({', '.join(rij['bronnen'][k])})" for k in aanwezig)
+        rij[naam + "_reden"] = f"De jaarbedragen zijn niet vergelijkbaar ({details})."
+    elif any(context[k] != rij[k] for k in ("start", "datum", "valuta")):
+        rij.setdefault("afwijkende_perioden", {})[naam] = context
+
+
+def jaarcontext(rij, baten, **maten):
+    """Koppel de periode en balans van de bronposten aan de maten van dit model."""
+    rij = dict(rij)
+    if not rij.get("perioden"):
+        return rij
+    for naam, velden in maten.items():
+        _maatcontext(rij, naam, velden)
+    if "batenbasis" in rij:
+        rij["omloopbasis"] = rij.pop("batenbasis")
+        periode = rij["perioden"][baten]
+        rij.setdefault("afwijkende_perioden", {}).update({"omloop": periode, baten: periode})
+    return rij
+
+
 def procent(waarde, _valuta):
     return f"{Decimal(waarde):.2f}%".replace(".", ",")
 
@@ -50,14 +79,13 @@ def _uitleg(vorige, huidige, bereken, maten, posten):
                 yield veld, (f"De eindbalans van {vorige['jaar']} en de openingsbalans van {huidige['jaar']} "
                              f"sluiten niet aantoonbaar aan voor {naam}.")
                 continue
-            # De balans sluit aan. Eén herzien verslag kan beide tellers
-            # onder dezelfde kostenindeling bevestigen zonder beide balansen.
-            if veld == "rendement" and "resultaat" in posten[veld]:
-                links, rechts = (r.get("onderbouwing", {}).get("resultaat", {}) for r in (oud, nieuw))
-                if (links.get("van") and links["van"] == rechts.get("van")
-                        and links["herindeling"].keys() == rechts["herindeling"].keys()
-                        and set(links["bevestigd_in"]).intersection(rechts["bevestigd_in"])):
-                    continue
+            # Alleen bij een aansluitende balans kan afzonderlijk bewijs
+            # voor alle jaarbedragen de gezamenlijke publicatie vervangen.
+            velden = set(posten[veld]) - {"begin", "eind"}
+            bewijs = nieuw.get("zelfde_indeling", {})
+            if velden and all(bewijs.get(k, {}).get("jaar") == vorige["jaar"] and bewijs[k]["bronnen"]
+                              for k in velden):
+                continue
             samen.intersection_update(aansluiting)
         if samen.intersection(*(actueel.get(k, ()) for k in posten[veld])):
             continue

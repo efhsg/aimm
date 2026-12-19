@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .rendement import met_maten, rendement, vermogen
+from .vergelijking import jaarcontext
 
 
 def _marge(rij, amerikaans):
@@ -57,7 +58,7 @@ def analyseer(reeks):
             if veld in rij.get("onzeker", {}):
                 fout = rij["onzeker"][veld]
                 break
-        cijfers, _ = rendement(rij, vermogen, winst, fout)
+        cijfers, _ = rendement(rij, vermogen, "voor_belasting", fout)
         cijfers["marge"] = _marge(rij, amerikaans)
         return cijfers
 
@@ -67,6 +68,8 @@ def analyseer(reeks):
                  toelichting=("Het groepsrendement toont de winst vóór belasting per 100 gemiddeld eigen vermogen, inclusief beleggingen en andere activiteiten. "
                               "De marge laat zien wat per 100 verzekeringsopbrengsten overblijft na dienstverlening en "
                               "herverzekering. Ook winst uit eerder gesloten contracten kan meetellen."))
-    return met_maten({**reeks, "berekend": False, "jaren": [dict(r) for r in reeks["jaren"]]}, kaart, bereken,
+    jaren = [jaarcontext(r, None, marge={"verzekeringsresultaat", "verzekeringsopbrengsten"},
+                         rendement={"voor_belasting", "belasting", "groepswinst"}) for r in reeks["jaren"]]
+    return met_maten({**reeks, "berekend": False, "jaren": jaren}, kaart, bereken,
                     {"rendement": ("begin", "eind", "voor_belasting") + (("belasting", "groepswinst") if amerikaans else ()),
                      "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")})

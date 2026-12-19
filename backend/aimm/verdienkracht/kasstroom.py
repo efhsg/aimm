@@ -20,6 +20,23 @@ _REGELS = {
 }
 
 
+def _na_aankopen(bedragen, ontbreekt):
+    """De analyse bepaalt welke aftrek en welk saldo samen betekenis hebben."""
+    if "na_investeringen" in bedragen:
+        return dict(status="volledig", titel="Wat blijft over na investeringen?",
+                    uitgave="investeringen", aftrek=_REGELS["investeringen"],
+                    saldo="na_investeringen", naam="Vrije kasstroom")
+    if "na_materieel" in bedragen:
+        return dict(status="tussenstand", titel="Kas na materiële aankopen",
+                    uitgave="materieel", aftrek="Materiële aankopen",
+                    saldo="na_materieel", naam="Tussenstand",
+                    uitleg="De volledige vrije kasstroom is onbekend. " + ontbreekt.get("investeringen", ""))
+    mist = " en ".join(_REGELS[k].lower() for k in ("operationeel", "investeringen") if k not in bedragen)
+    reden = ontbreekt.get("investeringen")
+    return dict(status="onbekend", titel="Wat blijft over na investeringen?",
+                uitleg=f"{mist or 'vrije kasstroom'} ontbreekt" + (f" ({reden})" if reden else ""))
+
+
 def _jaar(rij):
     kas = rij.get("kas", {})
     if not kas.get("bedragen"):
@@ -80,12 +97,26 @@ def winstkwaliteit(jaren):
     if not all("jaar" in rij for rij in jaren):
         return None
     for rij in jaren:
-        rij["kas"] = _jaar(rij)
+        kas = _jaar(rij)
+        kas["na_aankopen"] = _na_aankopen(kas.get("bedragen", {}), kas.get("ontbreekt", {}))
+        rij["kas"] = kas
     perioden = {}
     for n in (5, 10):
         reeks = jaren[-n:]
-        perioden[str(n)] = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
-                            "operationeel": _periode(reeks, "operationeel")}
+        standen = {r["kas"]["na_aankopen"]["status"] for r in reeks}
+        na_leases = any("na_leases" in r["kas"].get("bedragen", {}) for r in reeks)
+        periode = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
+                   "operationeel": _periode(reeks, "operationeel")}
+        periode["na_leases_bekend"] = na_leases
+        if not na_leases:
+            periode["lease_uitleg"] = "Kas na leases en rente is onbekend. " + (
+                "De resterende leasebetalingen zijn niet vastgesteld." if "volledig" in standen else
+                "Zie de ontbrekende bedragen onder ‘Bekijk bedragen’.")
+        if "tussenstand" in standen:
+            periode["tussenstand_uitleg"] = (
+                "Kas na alleen materiële aankopen is een tussenstand. Uitgaven aan bijvoorbeeld software "
+                "of andere immateriële activa kunnen de vrije kasstroom verder verlagen.")
+        perioden[str(n)] = periode
     regels = [(k, v) for k, v in _REGELS.items() if k not in ("materieel", "na_materieel")
               or any(k in r["kas"].get("bedragen", {}) for r in jaren)]
     return {"regels": regels, "perioden": perioden}

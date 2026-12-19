@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from .rendement import met_rendement, vermogen
-from .vergelijking import markeer_breuken, procent
+from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
 def _kostenratio(rij):
@@ -23,7 +23,8 @@ def _kostenratio(rij):
 
 
 def analyseer(reeks):
-    jaren = [_kostenratio(rij) for rij in reeks["jaren"]]
+    jaren = [_kostenratio(jaarcontext(rij, "inkomsten", ratio={"inkomsten", "kosten"},
+                                     marge={"voor_belasting", "inkomsten"})) for rij in reeks["jaren"]]
     markeer_breuken(jaren, _kostenratio, [("ratio", "kostenratio", procent)], {"ratio": ("inkomsten", "kosten")})
     analyse = {**reeks, "jaren": jaren, "berekend": any("ratio" in rij for rij in jaren),
             "vraag": "Hoeveel kost de bedrijfsvoering per 100 aan inkomsten?",

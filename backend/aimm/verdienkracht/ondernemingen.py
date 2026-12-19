@@ -5,7 +5,7 @@ from decimal import Decimal
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
 from .rendement import met_rendement
-from .vergelijking import markeer_breuken, procent
+from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
 def _verdeling(rij):
@@ -59,7 +59,7 @@ def analyseer(reeks: dict) -> dict:
     if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
-    jaren = [_marge(rij) for rij in jaren]
+    jaren = [_marge(jaarcontext(rij, "omzet", marge={"omzet", "resultaat"})) for rij in jaren]
     valuta = jaren[-1].get("omloopbasis", jaren[-1]).get("valuta") if jaren else None
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],

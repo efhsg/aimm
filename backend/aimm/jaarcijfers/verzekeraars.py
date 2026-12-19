@@ -4,7 +4,8 @@ import json
 
 from .identificatie import sec_bron
 from .sec_xbrl import herzieningen, sec
-from .xbrl import eigen_vermogen, esef, jaarreeks
+from .jaarreeks import jaarreeks
+from .xbrl import eigen_vermogen, esef
 
 
 _IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
@@ -49,7 +50,7 @@ def normaliseer(kenmerken, bestanden):
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), set(groep.values()) | set(diensten.values()),
-                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, aparte_maat=("marge", set(diensten)))
+                          maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, afzonderlijke_posten=set(diensten))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
     return {**reeks, "jaren": jaren, "reden": None} if jaren else reeks

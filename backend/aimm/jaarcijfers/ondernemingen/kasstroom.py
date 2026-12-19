@@ -1,0 +1,209 @@
+"""Kies de kasopgave en bevestig de bijbehorende groepswinst over publicaties heen."""
+
+from decimal import Decimal
+
+from ..publicaties import actuele_opgaven
+from ..sec_xbrl import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
+from ..xbrl import controleer_bedragen
+from .kasposten import _IFRS, _IFRS_BRUTO, _KAS, _US, _US_KAS, _gecombineerd, _kas, _uitsplitsing
+
+_NETTO = _US + "NetIncomeLoss"
+_MINDERHEID = _US + "NetIncomeLossAttributableToNoncontrollingInterest"
+_KASPOSTEN = {_KAS, _KAS + "ContinuingOperations", _US_KAS, _US_KAS + "ContinuingOperations"}
+
+_WINST = {
+    _IFRS: (_IFRS + "ProfitLoss", _IFRS + "ProfitLossFromContinuingOperations"),
+    _US: (_US + "ProfitLoss", _US + "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"),
+}
+KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
+
+
+def kasopgave(opties, ankers_per_publicatie=None, bruto_per_publicatie=None):
+    # Companyfacts bevat geen eigen begrippen. Gebruik voor alle controles
+    # dezelfde bijlage van dit dossier, deze periode en deze munt. Vervang
+    # nooit een al gemeld (ook tegenstrijdig) bedrag.
+    opties = {k: (posten if k[0].verslagperiode else
+                  {**posten, **{t: {v} for t, (v, _) in feiten.items() if t not in posten}}, staten, feiten)
+              for k, (posten, staten, feiten) in opties.items()}
+    # Meng geen herzien resultaat met betalingen uit een oudere publicatie.
+    kasopties = [k for k, (posten, _, _) in opties.items() if posten.keys() & _KASPOSTEN]
+    if not kasopties:
+        kasopties = [k for k, (f, _, _) in opties.items() if f.keys() & KAS_EN_WINST]
+    kandidaten = actuele_opgaven(kasopties)
+    if len({(sleutel, bool(pub.verslagperiode)) for pub, sleutel in kandidaten}) != 1:
+        return {"reden": "Geen eenduidige periode, valuta of grondslag voor de kasstromen."}
+    opgaven = {k: _kas(*k, opties, ankers_per_publicatie, bruto_per_publicatie)
+               for k in opties}
+    kas = [opgaven[k] for k in kandidaten]
+    rij = kas[0].copy()
+    del rij["gemeld"]
+    for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
+        rij[naam] = rij[naam].copy()
+    if any(r["basis"] != rij["basis"] for r in kas):
+        return {"reden": "De kasopgaven betreffen verschillende activiteiten."}
+
+    rij.update(_herkomst(kandidaten))
+    _groepswinst(rij, opties, kandidaten)
+    # Een deelopgave kan een aftrek tegenspreken, maar bewijst op zichzelf
+    # niet dat die aftrek bij de operationele kasstroom hoort.
+    kasbronnen = set(kandidaten)
+    gezamenlijk = kasbronnen
+    for veld in ("operationeel", "investeringen", "materieel", "leases", "rente", "beloning"):
+        gemeld = [k for k, r in opgaven.items() if veld in r["gemeld"]]
+        actueel = actuele_opgaven(gemeld)
+        if not actueel:
+            continue
+        bevestigd = kasbronnen.intersection(gemeld)
+        extra = [k for k in actueel if k not in kandidaten]
+        sleutels = [k for k in kandidaten if k in bevestigd] + extra
+        if sleutels == kandidaten and len(kandidaten) == 1:
+            continue
+        rijen = [opgaven[k] for k in sleutels]
+        for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
+            rij[naam].pop(veld, None)
+            if veld in rijen[0][naam]:
+                rij[naam][veld] = rijen[0][naam][veld]
+        bronnen = [{t: Decimal(v) for t, v in r["bronnen"].get(veld, {}).items()} for r in rijen]
+        passend = all(s == kandidaten[0][1] and bool(p.verslagperiode) == bool(kandidaten[0][0].verslagperiode)
+                      and opgaven[p, s]["basis"] == rij["basis"] for p, s in extra)
+        gelijk = passend and all(b == bronnen[0] for b in bronnen)
+        waarden = {Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None for r in rijen}
+        # Twee volledige opgaven kunnen hetzelfde gecombineerde IFRS-begrip
+        # in verschillende talen benoemen. Bewaar de vindplaats van beide.
+        andere_naam = (veld == "investeringen" and passend and not gelijk and len(waarden) == 1 and None not in waarden
+                and all(len(b) == 1 and _gecombineerd(next(iter(b)), _IFRS_BRUTO, (ankers_per_publicatie or {}).get(p, ()))
+                        for (p, _), b in zip(sleutels, bronnen)))
+        if andere_naam:
+            gelijk = True
+            rij["bronnen"][veld], rij["uitleg"][veld] = _aankoopbronnen(sleutels, bronnen, opties)
+            rij["uitleg"][veld] += " Dezelfde aankoop onder verschillende namen, één keer meegeteld."
+        samen = gezamenlijk & bevestigd
+        if not gelijk or len(waarden) > 1 or not samen:
+            rij["bedragen"].pop(veld, None)
+            onderwerp = "De volledige investeringsuitgaven" if veld == "investeringen" else "De bedragen"
+            reden = (f"{onderwerp} staan bij onzekere publicatievolgorde niet vast" if len(actueel) > 1 and samen
+                     else "Geen gezamenlijke bevestiging met de operationele kasstroom")
+            rij["ontbreekt"][veld] = reden
+            rij["uitleg"].pop(veld, None)
+        else:
+            if veld in rij["bedragen"] and veld not in ("beloning", "materieel"):
+                gezamenlijk = samen
+            if not andere_naam and any(r["uitleg"].get(veld) != rij["uitleg"].get(veld) for r in rijen):
+                rij["uitleg"].pop(veld, None)
+        if not gelijk:
+            if veld == "investeringen" and passend:
+                rij["bronnen"][veld], rij["uitleg"][veld] = _aankoopbronnen(sleutels, bronnen, opties)
+                continue
+            rij["bronnen"][veld] = {}
+        if extra or bevestigd != kasbronnen:
+            refs = _herkomst(sleutels)["referentie"]
+            rij["uitleg"][veld] = (rij["uitleg"].get(veld, "") + f" Gemeld in {refs}.").strip()
+    # Geen deeluitkomst uit een selectie van de actuele kasopgaven.
+    if ("investeringen" in rij["bedragen"] or "materieel" not in rij["bedragen"]
+            or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):
+        for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
+            rij[naam].pop("materieel", None)
+    return rij
+
+
+def _aankoopbronnen(sleutels, bronnen, opties):
+    """Behoud bij een onzeker totaal elke onbetwiste aankoop met de eigen vindplaatsen."""
+    posten, uitleg = {}, []
+    for tag in sorted(set().union(*bronnen)):
+        # Een ongeldige melding telt wel mee, een ontbrekende post niet.
+        meldingen = {k: b.get(tag) for k, b in zip(sleutels, bronnen)
+                     if tag in b or tag in opties[k][0]}
+        bedragen = set(meldingen.values())
+        refs = _herkomst(meldingen)["referentie"]
+        if len(bedragen) == 1 and None not in bedragen:
+            posten[tag] = str(bedragen.pop())
+            uitleg.append(f"{tag} gemeld in {refs}.")
+        else:
+            uitleg.append(f"{tag} onzeker in {refs}.")
+    return posten, " ".join(uitleg)
+
+
+def _herkomst(kandidaten):
+    pubs = sorted({p for p, _ in kandidaten}, key=lambda p: p.referentie)
+    return dict(referentie=", ".join(p.referentie for p in pubs),
+                publicatie=pubs[0].gepubliceerd if len(pubs) == 1 else None)
+
+
+def _bevestigt_netto(posten, staten, feiten):
+    """NetIncomeLoss kan alleen bij aansluiting op beide groepsstaten de groepswinst vervangen."""
+    staten = groepsstaten(staten)
+    belasting = _US + "IncomeTaxExpenseBenefit"
+    if _NETTO not in posten or (_MINDERHEID in posten and posten[_MINDERHEID] != {0}):
+        return False
+    if _MINDERHEID in feiten and feiten[_MINDERHEID][0] != 0:
+        return False
+    # Ook het oudere begrip is alleen passend als de winststaat zelf
+    # rechtstreeks van dat subtotaal via belasting naar nettowinst loopt.
+    routes = {t for t in (VOOR_BELASTING, VOOR_BELASTING_OUD) for _, staat in staten.values()
+              if staat.get(_NETTO) == {t: 1, belasting: -1}}
+    if len(routes) != 1:
+        return False
+    voor, = routes
+    som = {voor: 1, belasting: -1}
+    if any(_NETTO in cal and cal[_NETTO] != som for _, cal in staten.values()):
+        return False
+    if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
+        return False
+    delen, _, _ = _uitsplitsing(posten, staten, feiten, _US_KAS, {}, ()) or ({}, (), {})
+    return delen.get(_NETTO) == 1
+
+
+def _groepswinst(rij, opties, kasbronnen):
+    pub, sleutel = kasbronnen[0]
+    winst, vervolg = _WINST[_IFRS if pub.verslagperiode else _US]
+    voorkeur = (vervolg, winst) if rij["basis"] == "Voortgezette activiteiten" else (winst, vervolg)
+    tag = next((t for t in voorkeur if any(t in f for f, _, _ in opties.values())), voorkeur[0])
+    rij["winstbasis"] = "Voortgezette activiteiten" if tag == vervolg else "Hele groep"
+    rij["afwijking"] = rij["winstbron"] = None
+    opgaven = {k: f[tag] for k, (f, _, _) in opties.items() if tag in f}
+    if not opgaven and not pub.verslagperiode and rij["basis"] == "Hele groep":
+        tag = _NETTO
+        opgaven = {k: f[tag] for k, (f, staten, feiten) in opties.items()
+                   if _bevestigt_netto(f, staten, feiten)}
+    actueel = actuele_opgaven(opgaven)
+    if not actueel:
+        rij["ontbreekt"]["groepswinst"] = (
+            "De nettowinst sluit niet aantoonbaar aan op de winststaat en de operationele kasstroom"
+            if tag == _NETTO and any(tag in f for f, _, _ in opties.values()) else "Geen afzonderlijke XBRL-post")
+        return
+    _, periode = actueel[0]
+    waarden = opgaven[actueel[0]]
+    if any(s != periode or opgaven[p, s] != waarden for p, s in actueel):
+        rij["ontbreekt"]["groepswinst"] = "Geen eenduidige groepswinst, periode of valuta"
+        return
+    if len(waarden) != 1 or None in waarden:
+        rij["ontbreekt"]["groepswinst"] = "Tegenstrijdig of ongeldig bedrag"
+        return
+    if tag == _NETTO:
+        # Een latere deelopgave zonder eigen kasstaat kan wel tegenspreken.
+        for post, verwacht in ((_NETTO, waarden), (_MINDERHEID, {0})):
+            gemeld = [k for k, (f, _, _) in opties.items() if post in f]
+            for k in actuele_opgaven(gemeld):
+                f, _, feiten = opties[k]
+                if (k[1] != periode or f[post] != verwacht
+                        or (post in feiten and {feiten[post][0]} != verwacht)):
+                    rij["ontbreekt"]["groepswinst"] = "Een andere opgave bevestigt de groepswinst niet"
+                    return
+    bedrag = str(next(iter(waarden)))
+    rij["bedragen"]["groepswinst"] = bedrag
+    rij["bronnen"]["groepswinst"] = {tag: bedrag}
+    if tag == _NETTO:
+        rij["uitleg"]["groepswinst"] = ("De nettowinst sluit aan op de groepswinst vóór belasting min "
+                                        "belasting en op de operationele kasstroom.")
+    if set(actueel) != set(kasbronnen):
+        rij["winstbron"] = dict(**_herkomst(actueel), start=periode[0], datum=periode[1], valuta=periode[2])
+
+    # Een losse herhaling van de kasstroom doet niets af aan een gezamenlijke
+    # bevestiging. Toets iedere winst die de kasbronnen wél vermelden.
+    samen = [opgaven[k] for k in kasbronnen if k in opgaven]
+    if periode != sleutel:
+        rij["afwijking"] = "Winst en kasstroom hebben een andere periode of valuta"
+    elif not samen:
+        rij["afwijking"] = "Geen gezamenlijke bevestiging van winst en kasstroom in dezelfde publicatie"
+    elif any(w != waarden for w in samen):
+        rij["afwijking"] = "De herziene groepswinst wijkt af van de winst in de kasopgave"

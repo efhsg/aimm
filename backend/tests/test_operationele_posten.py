@@ -1,6 +1,7 @@
 """Tegenproeven voor operationele subtotalen en de kortlopende balanspost."""
 
-from aimm.jaarcijfers import ondernemingen as m
+from aimm.jaarcijfers.ondernemingen import bedrijfsresultaat as m
+from aimm.jaarcijfers.ondernemingen.balans import _kortlopend
 
 
 def test_groepslasten_en_niet_operationele_baten_blijven_gescheiden():
@@ -46,7 +47,7 @@ def test_kortlopende_verplichtingen_vergen_bevestiging_op_de_groepsbalans():
     def kort(rol="Balans"):
         stand = dict(datum="2025-12-31", valuta="EUR", activa="100", bronposten={})
         marges = {("", stand["datum"], "EUR"): dict.fromkeys(posten, 0)}
-        m._kortlopend(stand, posten, ({rol: (pre, cal)}, set(), marges))
+        _kortlopend(stand, posten, ({rol: (pre, cal)}, set(), marges))
         return stand.get("kortlopend")
 
     assert kort() == "50"
@@ -65,7 +66,7 @@ def test_kortlopende_verplichtingen_vergen_bevestiging_op_de_groepsbalans():
     for waarden in ({20}, {20, 21}, {None}, {0}):
         posten[verkoop] = waarden
         stand = dict(datum="2025-12-31", valuta="EUR", activa="100", kortlopend="30", bronposten={})
-        m._kortlopend(stand, posten, ({"Balans": (pre, cal)}, set(), {}))
+        _kortlopend(stand, posten, ({"Balans": (pre, cal)}, set(), {}))
         assert ("kortlopend" in stand) == (waarden == {0})
 
 
