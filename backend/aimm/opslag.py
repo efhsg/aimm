@@ -9,7 +9,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from .brondata import Bronbestand
+from .brondata import Bronbestand, Levering
 from .noteringen import Notering
 
 
@@ -128,7 +128,7 @@ class Aandelen:
             END $$;
             CREATE TABLE IF NOT EXISTS leveringen (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                onderneming text NOT NULL, reeks jsonb, uitkomst jsonb
+                onderneming text NOT NULL, isin text, code text, volledig boolean NOT NULL, reeks jsonb
             );
             CREATE TABLE IF NOT EXISTS bestanden (
                 levering bigint REFERENCES leveringen, bron text,
@@ -143,6 +143,29 @@ class Aandelen:
                 onderneming text NOT NULL REFERENCES ondernemingen,
                 identificatie bigint REFERENCES leveringen
             );
+        """)
+
+        # Het verzoek bij de levering, en de uitkomst per reeks en per analyse.
+        self.db.execute("""
+            ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS isin text,
+                                   ADD COLUMN IF NOT EXISTS code text,
+                                   ADD COLUMN IF NOT EXISTS volledig boolean;
+            CREATE TABLE IF NOT EXISTS uitkomsten (
+                levering bigint REFERENCES leveringen, naam text, uitkomst jsonb NOT NULL,
+                PRIMARY KEY (levering, naam)
+            );
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'leveringen'::regclass
+                           AND attname = 'uitkomst' AND NOT attisdropped) THEN
+                    INSERT INTO uitkomsten
+                        SELECT id, 'verdienkracht', uitkomst FROM leveringen WHERE uitkomst IS NOT NULL;
+                    -- Alleen een levering voor identificatie bleef tot nu toe zonder reeks.
+                    -- Het verzoek van oudere leveringen is niet vastgelegd en blijft open.
+                    UPDATE leveringen SET volledig = reeks IS NOT NULL;
+                    ALTER TABLE leveringen DROP COLUMN uitkomst, ALTER COLUMN volledig SET NOT NULL;
+                END IF;
+            END $$;
         """)
 
         _verplaats_bronnen(self.db, "bronbestanden")
@@ -179,7 +202,10 @@ class Aandelen:
 
 
 class Jaarcijfers:
-    """De actuele levering blijft onafhankelijk van de aandelenlijst bestaan."""
+    """Levering, reeks, uitkomst per analyse en keuze, elk afzonderlijk bewaard.
+
+    De actuele levering blijft onafhankelijk van de aandelenlijst bestaan.
+    """
 
     def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
@@ -203,8 +229,8 @@ class Jaarcijfers:
         """, (aandeel, code))
         return {r["bron"]: _lees(r) for r in self.db}
 
-    def neem_over(self, sleutel, aandeel, code):
-        levering = self.nieuwe_levering(sleutel)
+    def neem_over(self, sleutel, aandeel, code, isin):
+        levering = self.nieuwe_levering(sleutel, isin, code)
         self.db.execute("""
             INSERT INTO bestanden SELECT %s, bron, opgehaald_op, sha256 FROM bronbestanden
             WHERE aandeel = %s AND code = %s
@@ -227,46 +253,56 @@ class Jaarcijfers:
                                                 identificatie = excluded.identificatie
         """, (aandeel, sleutel, levering))
 
-    def heeft_uitkomst(self, sleutel):
-        return self.db.execute("""
-            SELECT 1 FROM ondernemingen JOIN leveringen ON id = actueel
-            WHERE sleutel = %s AND uitkomst IS NOT NULL
-        """, (sleutel,)).fetchone() is not None
-
     def actuele_levering(self, sleutel):
         rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
         return rij["actueel"] if rij else None
 
-    def uitkomst(self, sleutel):
-        rij = self.db.execute("""
-            SELECT uitkomst FROM ondernemingen JOIN leveringen ON id = actueel
-            WHERE sleutel = %s
-        """, (sleutel,)).fetchone()
-        return rij["uitkomst"] if rij else None
-
-    def nieuwe_levering(self, sleutel):
+    def nieuwe_levering(self, sleutel, isin, code, volledig=True):
         return self.db.execute("""
-            INSERT INTO leveringen (onderneming) VALUES (%s) RETURNING id
-        """, (sleutel,)).fetchone()["id"]
+            INSERT INTO leveringen (onderneming, isin, code, volledig) VALUES (%s, %s, %s, %s) RETURNING id
+        """, (sleutel, isin, code, volledig)).fetchone()["id"]
 
-    def bewaar_levering(self, sleutel, bestanden):
-        levering = self.nieuwe_levering(sleutel)
+    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True):
+        levering = self.nieuwe_levering(sleutel, isin, code, volledig)
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
                             [(levering, naam, b.opgehaald_op, _bewaar(b.inhoud)) for naam, b in bestanden.items()])
         return levering
 
+    def leveringen(self, sleutel):
+        """De volledige leveringen van de onderneming. Een levering voor identificatie telt niet mee."""
+        rijen = self.db.execute("""
+            SELECT id FROM leveringen WHERE onderneming = %s AND volledig ORDER BY id
+        """, (sleutel,)).fetchall()
+        return [r["id"] for r in rijen]
+
     def levering(self, id):
+        rij = self.db.execute("SELECT onderneming, isin, code FROM leveringen WHERE id = %s", (id,)).fetchone()
         self.db.execute("SELECT * FROM bestanden WHERE levering = %s", (id,))
-        return {r["bron"]: _lees(r) for r in self.db}
+        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: _lees(r) for r in self.db})
 
     def bewaar_reeks(self, id, reeks):
-        self.db.execute("UPDATE leveringen SET reeks = %s, uitkomst = NULL WHERE id = %s", (Jsonb(reeks), id))
+        self.db.execute("UPDATE leveringen SET reeks = %s WHERE id = %s", (Jsonb(reeks), id))
 
     def reeks(self, id):
         return self.db.execute("SELECT reeks FROM leveringen WHERE id = %s", (id,)).fetchone()["reeks"]
 
-    def bewaar_analyse(self, id, analyse):
-        self.db.execute("UPDATE leveringen SET uitkomst = %s WHERE id = %s", (Jsonb(analyse), id))
+    def reeksen(self, sleutel):
+        rijen = self.db.execute("""
+            SELECT id, reeks FROM leveringen WHERE onderneming = %s AND volledig ORDER BY id
+        """, (sleutel,)).fetchall()
+        return {r["id"]: r["reeks"] for r in rijen}
+
+    def bewaar_uitkomst(self, levering, analyse, uitkomst):
+        self.db.execute("""
+            INSERT INTO uitkomsten VALUES (%s, %s, %s)
+            ON CONFLICT (levering, naam) DO UPDATE SET uitkomst = excluded.uitkomst
+        """, (levering, analyse, Jsonb(uitkomst)))
+
+    def uitkomst(self, levering, analyse):
+        rij = self.db.execute("""
+            SELECT uitkomst FROM uitkomsten WHERE levering = %s AND naam = %s
+        """, (levering, analyse)).fetchone()
+        return rij["uitkomst"] if rij else None
 
     def kies(self, sleutel, id):
         self.db.execute("UPDATE ondernemingen SET actueel = %s WHERE sleutel = %s", (id, sleutel))

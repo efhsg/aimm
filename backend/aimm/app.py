@@ -6,7 +6,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import datetime
 from uuid import UUID
 
 import psycopg
@@ -28,7 +27,7 @@ def verbinding():
 async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
-        overgang(Jaarcijfers(db))
+        overgang(db)
         db.execute("""
             CREATE TABLE IF NOT EXISTS opvragen (
                 aandeel bigint, code text, bezig boolean NOT NULL, fout text,
@@ -158,44 +157,46 @@ def verwijderen(id: int) -> None:
         db.execute("DELETE FROM opvragen WHERE aandeel = %s", (id,))
 
 
-def voorkeur(analyse):
-    return analyse["berekend"], bool(analyse["jaren"]), datetime.fromisoformat(analyse["opgehaald_op"])
+# Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.
+ANALYSES = {"verdienkracht": verdienkracht}
 
 
-def bereken(opslag, levering):
-    analyse = verdienkracht.analyseer(opslag.reeks(levering))
-    opslag.bewaar_analyse(levering, analyse)
-    return analyse
+def werk_bij(db, sleutel):
+    """Maak ontbrekend of verouderd werk van één onderneming af, zonder bronvraag.
+
+    Eén route voor import, verversen, overgang en openen. Elke stap legt haar resultaat
+    vast onder de vergrendeling van de onderneming en is herhaalbaar met dezelfde uitkomst.
+    """
+    db.commit()
+    opslag = Jaarcijfers(db)
+    for levering in opslag.leveringen(sleutel):
+        opslag.vergrendel(sleutel)
+        if jaarcijfers.verouderd(opslag.reeks(levering)):
+            opslag.bewaar_reeks(levering, jaarcijfers.normaliseer(opslag.levering(levering)))
+        db.commit()
+    # De gegevensbasis wisselt pas samen met haar uitkomsten.
+    opslag.vergrendel(sleutel)
+    reeksen = opslag.reeksen(sleutel)
+    actueel = jaarcijfers.gegevensbasis(reeksen)
+    if actueel:
+        for naam, analyse in ANALYSES.items():
+            if analyse.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
+                opslag.bewaar_uitkomst(actueel, naam, analyse.analyseer(reeksen[actueel]))
+    if actueel != opslag.actuele_levering(sleutel):
+        opslag.kies(sleutel, actueel)
+    db.commit()
+    return reeksen, actueel
 
 
-def verwerk(opslag, sleutel, levering, kenmerken, *, ververs=False, vorige_sleutel=None):
-    reeks = jaarcijfers.normaliseer(opslag.levering(levering), sleutel, kenmerken)
-    opslag.bewaar_reeks(levering, reeks)
-    analyse = bereken(opslag, levering)
-    vorige = opslag.uitkomst(sleutel)
-    if ververs:
-        bewaard = vorige
-        if vorige_sleutel and vorige_sleutel != sleutel and not (vorige and vorige["berekend"]):
-            bewaard = opslag.uitkomst(vorige_sleutel) or vorige
-        if bewaard and kenmerken.model_gewijzigd(sleutel, bewaard):
-            opslag.kies(sleutel, levering)
-            return
-        if not analyse["jaren"] or (bewaard and bewaard["berekend"] and not analyse["berekend"]):
-            reden = analyse["reden"] or "Voor geen enkel boekjaar is de maat berekenbaar."
-            raise ValueError(reden + (" De eerdere cijfers blijven staan." if bewaard else ""))
-    if not vorige or voorkeur(analyse) > voorkeur(vorige):
-        opslag.kies(sleutel, levering)
-
-
-def overgang(opslag):
+def overgang(db):
+    opslag = Jaarcijfers(db)
     for (id, isin), codes in opslag.oude_leveringen().items():
         kenmerken = {code: jaarcijfers.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
         sleutel, gekoppeld = jaarcijfers.koppelingen(isin, kenmerken)
         opslag.vergrendel(sleutel)
-        for code, identiteit in gekoppeld.items():
-            levering = opslag.neem_over(sleutel, id, code)
-            opslag.koppel(id, sleutel, levering)
-            verwerk(opslag, sleutel, levering, identiteit)
+        for code in gekoppeld:
+            opslag.koppel(id, sleutel, opslag.neem_over(sleutel, id, code, isin))
+        werk_bij(db, sleutel)
 
 
 def controleer_notering(db, id, code):
@@ -229,25 +230,14 @@ def status_verdienkracht(id: int, code: str):
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
+        opslag = Jaarcijfers(db)
+        analyse = None
+        if not ververs and (sleutel := opslag.onderneming(id)):
+            # Bij openen wordt onderbroken of verouderd werk ingehaald.
+            _, actueel = werk_bij(db, sleutel)
+            analyse = opslag.uitkomst(actueel, "verdienkracht")
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
-        opslag = Jaarcijfers(db)
-        sleutel = opslag.onderneming(id)
-        analyse = None
-        if sleutel and not ververs:
-            opslag.vergrendel(sleutel)
-            levering = opslag.actuele_levering(sleutel)
-            if levering:
-                reeks = opslag.reeks(levering)
-                if jaarcijfers.verouderd(reeks):
-                    nieuw = jaarcijfers.normaliseer(opslag.levering(levering), sleutel)
-                    if reeks:
-                        nieuw["opgehaald_op"] = reeks["opgehaald_op"]
-                    opslag.bewaar_reeks(levering, nieuw)
-                    reeks = nieuw
-                analyse = opslag.uitkomst(sleutel)
-                if verdienkracht.verouderd(analyse, reeks):
-                    analyse = bereken(opslag, levering)
         opvraag = db.execute("""
             SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken)
             FROM opvragen WHERE aandeel = %s AND code = %s
@@ -256,7 +246,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         nieuw = ververs and not bekend
         starten = not bezig and (nieuw or (opvraag is None and analyse is None))
         if starten:
-            eerdere_uitkomst = ververs and opslag.heeft_uitkomst(opslag.onderneming(id))
+            eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
             db.execute("""
                 INSERT INTO opvragen (aandeel, code, bezig, begonnen_op) VALUES (%s, %s, true, now())
                 ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, begonnen_op = now()
@@ -271,7 +261,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
-        app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere_uitkomst)
+        app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere)
     if ververs:
         return opvraagstatus(bezig, fout, seconden)
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
@@ -295,8 +285,9 @@ def verzamel(id, code, isin, ververs):
             controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
             jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
-            if not ververs and opslag.heeft_uitkomst(sleutel):
-                levering = opslag.bewaar_levering(sleutel, bestanden)
+            # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
+            if not ververs and opslag.actuele_levering(sleutel):
+                levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
                 opslag.koppel(id, sleutel, levering)
                 rond_af(db, id, code)
                 return
@@ -309,14 +300,19 @@ def verzamel(id, code, isin, ververs):
         with verbinding() as db:
             controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
-            vorige_sleutel = opslag.onderneming(id)
-            jaarcijfers.controleer_koppeling(vorige_sleutel, sleutel, kenmerken)
+            jaarcijfers.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
             opslag.vergrendel(sleutel)
-            levering = opslag.bewaar_levering(sleutel, bestanden)
+            # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden)
             opslag.koppel(id, sleutel, levering)
-            if ververs or not opslag.heeft_uitkomst(sleutel):
-                verwerk(opslag, sleutel, levering, kenmerken, ververs=ververs, vorige_sleutel=vorige_sleutel)
-            rond_af(db, id, code)
+            db.commit()
+            reeksen, actueel = werk_bij(db, sleutel)
+            fout = None
+            if ververs and actueel != levering:
+                fout = ((jaarcijfers.reden(reeksen[levering]) or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
+                        + " De eerdere cijfers blijven staan.")
+            controleer_notering(db, id, code)
+            rond_af(db, id, code, fout)
         return
     except ValueError as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."

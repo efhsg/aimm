@@ -65,10 +65,15 @@ def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
             db.execute(f"CREATE SCHEMA {schema}")
             db.execute(f"SET LOCAL search_path TO {schema}")
             db.execute("""
+                CREATE TABLE leveringen (id bigint PRIMARY KEY, onderneming text NOT NULL, reeks jsonb, uitkomst jsonb);
+                INSERT INTO leveringen VALUES (1, 'CIK:1', '{}', '{"model": null}'), (2, 'CIK:1', NULL, NULL);
                 CREATE TABLE bestanden (levering bigint, bron text, opgehaald_op timestamptz, inhoud bytea);
                 INSERT INTO bestanden VALUES (1, 'SEC', now(), 'abc'), (2, 'SEC', now(), 'abc')
             """)
             Aandelen(db).initialiseer()
             cijfers = opslag.Jaarcijfers(db)
-            assert cijfers.levering(1)["SEC"].inhoud == cijfers.levering(2)["SEC"].inhoud == b"abc"
+            assert cijfers.levering(1).bestanden["SEC"].inhoud == cijfers.levering(2).bestanden["SEC"].inhoud == b"abc"
             assert len(list(tmp_path.glob("*/*"))) == 1
+            # De uitkomst verhuist naar de eigen tabel. Alleen een levering met reeks was volledig.
+            assert cijfers.leveringen("CIK:1") == [1]
+            assert cijfers.uitkomst(1, "verdienkracht") == {"model": None}
