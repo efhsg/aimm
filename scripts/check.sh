@@ -1,17 +1,18 @@
 #!/bin/sh
 # De controle van AIMM: gebruikt door de lus van PromptManager en door release.sh.
+# Alles draait in de images van het project; de host heeft alleen Docker nodig.
 set -eu
 cd "$(dirname "$0")/.."
-# In de Loop draait dezelfde suite op het eigen Compose-netwerk, inclusief PostgreSQL.
 backend='uv run --locked python -m compileall -q aimm && uv run --locked pytest'
 if [ -f .git ] && grep -q '^COMPOSE_PROJECT_NAME=.' .env 2>/dev/null; then
+    # In de Loop draait dezelfde suite op het eigen Compose-netwerk, inclusief PostgreSQL.
     sh scripts/compose.sh run --build --rm -T api sh -ec "export AIMM_TEST_DATABASE_URL=\$DATABASE_URL; $backend"
 else
-    (cd backend && sh -ec "$backend")
+    # Elders zonder netwerk en zonder database; de databasetests slaan zichzelf dan over.
+    api=$(docker build -q backend)
+    docker run --rm --network none "$api" sh -ec "$backend"
 fi
-(
-    cd frontend
-    pnpm install --frozen-lockfile
-    pnpm exec next typegen
-    pnpm exec tsc --noEmit
-)
+# De frontend-types, met de afhankelijkheden uit het deps-image en de bron alleen-lezen.
+deps=$(docker build -q --target deps frontend)
+docker run --rm --network none -v "$PWD/frontend:/bron:ro" "$deps" sh -ec \
+    'tar -C /bron --exclude=./node_modules --exclude=./.next -cf - . | tar -xf - && pnpm exec next typegen && pnpm exec tsc --noEmit'
