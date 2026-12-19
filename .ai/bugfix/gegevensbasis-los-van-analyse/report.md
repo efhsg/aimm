@@ -224,3 +224,27 @@ twee keer opgehaald met de oude code (zes leveringen, dump bewaard):
 - Na een onderbroken verversing blijft de status van die klik "mislukt", ook als de volgende
   doorloop het werk afmaakt.
 - De alinea in spec 03a is niet aangepast. Dit rapport vervangt haar al.
+
+### Herstel R1-F1: versie na samenvoegen met main
+
+**Oorzaak.** Main had `PUBLICATIEKEUZE` voor de kasstroomregels al naar 61 verhoogd.
+Na het samenvoegen bleef de versie 61. Reeksen die main met versie 61 had opgeslagen,
+golden daardoor als actueel, al misten zij `bevestigd` en kwamen zij uit de oude route.
+`gegevensbasis()` gaf dan een `KeyError`.
+
+**Wijziging.** `PUBLICATIEKEUZE` is nu 62. Elke reeks van vóór deze wijziging, ook die
+van main met versie 61, wordt bij de volgende doorloop eenmaal uit de opgeslagen levering
+afgeleid.
+
+**Bewijs** in de eigen worktree, op de bestaande database met twaalf echte leveringen van
+`AAPL.US`, `JPM.US` en `INGA.AS`:
+- Nagebootste toestand van main: `bevestigd` verwijderd uit alle reeksen met versie 61.
+  Met versie 61 gaf openen voor alle drie HTTP 500 met `KeyError: 'bevestigd'`.
+- Met versie 62 normaliseerde openen alle leveringen opnieuw zonder bronvraag (AAPL 5,1 s,
+  banken 2,4 en 2,5 s). Alle reeksen hebben nu versie 62 en `bevestigd`. Ook na
+  **Opnieuw ophalen** zijn de cijfers gelijk aan de oorspronkelijke meting vóór de wijziging,
+  op ophaaltijd, versie en `bevestigd` na.
+- `sh scripts/check.sh`: 40 tests geslaagd, frontendtypes in orde.
+
+R1-F2, de overgang van CIK naar LEI, heeft een andere oorzaak en is in deze stap
+niet gewijzigd. Het punt staat al onder "Onzeker of gewijzigd gedrag".
