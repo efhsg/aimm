@@ -145,3 +145,24 @@ def test_segmentactiva_zonder_kortlopende_verplichtingen_zijn_geen_kapitaal():
     assert "balansbeperking" in bereken(5, {v._AF_KORT: {10}})
     assert "segmentactiva" not in bereken(None, {v._AF_ACTIVA: {25}})["begin"]
     assert "segmentactiva" not in bereken(None, {v._AF_VAST: {15}, v._AF_VLOTTEND: {10}})["begin"]
+
+
+def test_leaseovergang_ook_bij_afzonderlijk_bevestigde_opening():
+    from aimm.jaarcijfers import voortgezet
+
+    rij = dict(valuta="USD", bronnen={"begin": ["oud"], "eind": ["nieuw"]},
+               begin={"datum": "2022-12-31"}, eind={"datum": "2023-12-31"})
+    oud = {voortgezet._MINIMUM: (40, 0)}
+    standen = {"oud": {(None, "2022-12-31", "USD"): oud},
+               "nieuw": {(None, "2023-12-31", "USD"): {voortgezet._RECHT: (35, 0)}}}
+
+    def bewijs(ref):
+        return standen[ref], {}
+
+    vorig_slot = rij["begin"]
+    voortgezet.toets_leases(rij, bewijs)
+    assert "lease" in rij.pop("balansbeperking") and "leaseverschil" not in vorig_slot
+    oud[voortgezet._RECHT] = (32, 0)
+    rij["begin"] = vorig_slot
+    voortgezet.toets_leases(rij, bewijs)
+    assert "balansbeperking" not in rij

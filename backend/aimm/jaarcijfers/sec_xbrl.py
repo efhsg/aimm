@@ -162,8 +162,8 @@ def indiening(bestanden, nummer, cik, segmenten=None):
             return {}
 
     feiten = lees("_htm.xml", _feiten, cik, segmenten)
-    presentatie = lees("_pre.xml", _relaties, "presentation")
-    sommen = lees("_cal.xml", _relaties, "calculation")
+    presentatie = lees("_pre.xml" if nummer + "_pre.xml" in bestanden else ".xsd", _relaties, "presentation")
+    sommen = lees("_cal.xml" if nummer + "_cal.xml" in bestanden else ".xsd", _relaties, "calculation")
     return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
                     for rol in presentatie.keys() | sommen.keys()}
 

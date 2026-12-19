@@ -664,8 +664,14 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             # Het slot kan ook na de resultaatopgave een herziene omzet bevestigen.
             opgaven = [p for p, ander in passend.items() if omzet in ander["gemeld"]]
             bevestigd = laatste([p for p in opgaven if eerder(p, pub) or p.referentie in bronnen["eind"]])
+
+            def ongewijzigd(a, b):
+                links, rechts = a.get("omzetposten", {}), b.get("omzetposten", {})
+                return gelijk(a, b, omzet) or (links and links.keys() == rechts.keys() and gelijk(a, b, resultaat)
+                                               and all(Decimal(v) == Decimal(rechts[t]) for t, v in links.items()))
+
             return all(p.referentie in bronnen["eind"]
-                       or (bevestigd and all(gelijk(passend[q], passend[p], omzet) for q in bevestigd))
+                       or (bevestigd and all(ongewijzigd(passend[q], passend[p]) for q in bevestigd))
                        for p in laatste(opgaven) if not eerder(p, pub))
 
         # Bij een herzien slot zonder eigen opening moeten beide verslagen

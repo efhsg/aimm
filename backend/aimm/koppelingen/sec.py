@@ -38,6 +38,13 @@ class Sec:
             instanties = {naam for rij in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S)
                           if re.search(r">\s*EX-101\.INS\s*<", rij, re.I)
                           for naam in patroon.findall(rij)}
+            # Een SEC-schema kan de presentatie en berekeningen zelf bevatten.
+            if any(not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml")):
+                schemas = set(re.findall(r'href=["\']' + pad + r'([\w.-]+\.xsd)["\']', html, re.I))
+                if len(schemas) == 1:
+                    schema = self._archief(pad + schemas.pop())
+                    if schema.inhoud:
+                        bestanden[nummer + ".xsd"] = Bronbestand(schema.opgehaald_op, schema.inhoud)
             for soort in ("_cal.xml", "_pre.xml", "_htm.xml"):
                 namen = [naam for naam in links if naam.lower().endswith(soort)]
                 if soort == "_htm.xml" and not namen:

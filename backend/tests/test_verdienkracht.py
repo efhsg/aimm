@@ -250,7 +250,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
             nummer = r["accn"]
             rol = "SegmentInformation" if nummer == "segment" else "ConsolidatedStatementsOfIncome"
             extra = "".join(f'<g:{k} contextRef="c" unitRef="u" decimals="0">{feiten[k][0]["val"]}</g:{k}>'
-                            for k in ("Revenues", "CostOfRevenue", "GrossProfit") if k in feiten)
+                            for k in ("Revenues", "CostOfRevenue", "GrossProfit", "SalesRevenueNet") if k in feiten)
             bestanden[nummer + "_htm.xml"] = Bronbestand(nu, f"""
                 <xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:g="http://fasb.org/us-gaap/2025"
                       xmlns:i="http://www.xbrl.org/2003/iso4217">
@@ -260,7 +260,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
                   {extra}
                   <g:OperatingIncomeLoss contextRef="c" unitRef="u" decimals="0">{r['val']}</g:OperatingIncomeLoss>
                 </xbrl>""".encode())
-            bestanden[nummer + "_pre.xml"] = Bronbestand(nu, f"""
+            bestanden[nummer + (".xsd" if nummer == "schema" else "_pre.xml")] = Bronbestand(nu, f"""
                 <presentationLink xmlns="http://www.xbrl.org/2003/linkbase"
                                   xmlns:x="http://www.w3.org/1999/xlink" x:role="{rol}">
                   <loc x:label="a" x:href="#IncomeAbstract"/>
@@ -301,6 +301,17 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     # Ook als het tussenliggende slot volledig was, kan de oorspronkelijke stand weer aansluiten.
     feiten["LiabilitiesCurrent"][-1] = {**correctie, "val": 60}
     assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
+
+    # Twee verschillende omzetbegrippen kunnen ongewijzigd zijn. De omzet blijft onzeker.
+    feiten = {tag: list(regels) for tag, regels in origineel.items()}
+    feiten["SalesRevenueNet"] = [{**jaar, "val": 145}]
+    for tag in ("OperatingIncomeLoss", "Revenues", "SalesRevenueNet"):
+        feiten[tag].append({**feiten[tag][0], "accn": "schema", "filed": "2026-03-01"})
+    rij = uitkomst("Capital Goods")["jaren"][0]
+    assert rij["resultaat"] == "12" and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
+    assert "marge" not in rij and "reden" in rij["kapitaal"]["omloop"]
+    feiten["SalesRevenueNet"][-1]["val"] = 144
+    assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["rendement"]
 
     # Een latere bevestiging van resultaat en balansen dekt geen losse omzetcorrectie.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
@@ -394,6 +405,38 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     # Het verslagjaar van de indiening beperkt de stand niet tot de volgende opening.
     feiten["Assets"][-1].update(fy=2026, filed="2027-03-01")
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
+
+
+def test_esef_details_vergt_een_volledige_winststaat_en_rekenketen():
+    from aimm.jaarcijfers.ondernemingen import _bedrijfsresultaat
+
+    bedrijf, winst = "ifrs-full:ProfitLossFromOperatingActivities", "ifrs-full:ProfitLoss"
+    feiten = {bedrijf: (12, 0), winst: (12, 0)}
+    pre = {"ifrs-full:IncomeStatementAbstract": [(bedrijf, 1, None), (winst, 2, None)]}
+    cal = {winst: {bedrijf: 1}}
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)})[0] == 12
+    assert _bedrijfsresultaat({}, feiten, {"SegmentDetails": (pre, cal)})[0] is None
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, {})})[0] is None
+    feiten[winst] = (9, 0)
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)})[0] is None
+
+
+def test_afstoting_bij_voortgezette_omzet_ook_zonder_resultaat():
+    from aimm.jaarcijfers.voortgezet import toets_afstoting
+    from aimm.jaarcijfers.xbrl import Publicatie
+
+    periode = ("2022-01-01", "2022-12-31", "EUR")
+    rij = dict(start=periode[0], datum=periode[1], valuta="EUR", bronnen={"begin": ["a"], "omzet": ["b"]})
+    feiten = {"ifrs-full:ProfitLossFromDiscontinuedOperations": (9, 0)}
+    opgaven = {(Publicatie(periode[1], "2023-02-01", "b", None), periode): ({}, {}, feiten)}
+    toets_afstoting(rij, opgaven)
+    assert "balansbeperking" not in rij
+    feiten["ext:ReclassificationAdjustmentsOnTranslationInDiscontinuedOperations"] = (3, 0)
+    toets_afstoting(rij, opgaven)
+    assert "balansbeperking" not in rij
+    feiten["ifrs-full:IncreaseDecreaseInCashAndCashEquivalentsDiscontinuedOperations"] = (7, 0)
+    toets_afstoting(rij, opgaven)
+    assert "beëindigde" in rij["balansbeperking"]
 
 
 def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
