@@ -239,6 +239,7 @@ def a4_tekstinspectie(map_, code, norm):
         bron, boom = _boom(pad, map_)
         bestand = pad.relative_to(map_).as_posix()
         namen = set()  # lokale namen van re en fnmatch, ook met alias
+        functies = set()  # lokale namen uit `from re import ...`, ook met alias
         for knoop in ast.walk(boom):
             if isinstance(knoop, ast.Import):
                 for alias in knoop.names:
@@ -246,6 +247,7 @@ def a4_tekstinspectie(map_, code, norm):
                         namen.add(alias.asname or alias.name)
                         yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
             elif isinstance(knoop, ast.ImportFrom) and knoop.level == 0 and knoop.module in modules:
+                functies |= {alias.asname or alias.name for alias in knoop.names}
                 yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
 
         def is_module(n):
@@ -259,6 +261,8 @@ def a4_tekstinspectie(map_, code, norm):
                     knoop.func.attr in methoden or is_module(knoop.func.value)):
                 if is_module(knoop.func.value):
                     gemeld |= {id(n) for n in ast.walk(knoop) if is_module(n)}
+                yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+            elif isinstance(knoop, ast.Call) and isinstance(knoop.func, ast.Name) and knoop.func.id in functies:
                 yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
         ontvangers = {id(k.value) for k in ast.walk(boom) if isinstance(k, ast.Attribute)}
         for knoop in ast.walk(boom):

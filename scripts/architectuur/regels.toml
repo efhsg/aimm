@@ -1,5 +1,5 @@
 # De norm van de architectuurcontrole: de enige plek met modules, rollen en begrippen.
-# Bron: CLAUDE.md, sectie Architectuur. Spec: .ai/features/09a-architectuurbewaking/spec.md.
+# Bron: CLAUDE.md, sectie Architectuur. Spec: .ai/features/.archive/09a-architectuurbewaking/spec.md.
 # Paden zijn relatief aan de gecontroleerde map, modulenamen absoluut.
 
 productiecode = "backend/aimm"
@@ -31,7 +31,7 @@ minimale_delen = 3
 # A4: modules en methodenamen voor tekstinspectie.
 modules = ["re", "fnmatch"]
 methoden = [
-    "search", "match", "fullmatch", "findall", "finditer", "sub",
+    "search", "match", "fullmatch", "findall", "finditer", "sub", "subn",
     "startswith", "endswith", "find", "rfind", "split", "rsplit", "splitlines",
     "partition", "rpartition", "removeprefix", "removesuffix", "replace",
     "strip", "lstrip", "rstrip", "lower", "upper", "casefold", "capitalize",
