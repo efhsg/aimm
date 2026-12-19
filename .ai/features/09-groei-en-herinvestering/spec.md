@@ -48,7 +48,7 @@ werkkapitaalberekening of rendement op groei in deze stap.
 
 ## Acceptatietest eigenaar
 
-Open na **Opnieuw ophalen** de drie ondernemingen. Controleer in miljoenen
+Open na **Opnieuw ophalen** eerst de drie ondernemingen hieronder. Controleer in miljoenen
 de jaarbedragen en volg de afschrijvingen van 2025 terug naar de toelichting.
 De laatste kolom is een rekencontrole over alleen deze drie boekjaren,
 afgerond na berekening. Er is geen extra periodekeuze nodig.
@@ -83,3 +83,9 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
 
 Wissel tussen vijf en tien jaar. Controleer de gemiddelden aan de hand van de
 meetellende jaren. Het verschil heet nergens gerealiseerde uitbreidingsinvestering.
+
+Voer daarna de [aanvullende praktijkproef met zeven ondernemingen](../../../docs/onderzoek/groei-en-herinvestering.md)
+uit. Controleer vooral de leaseafschrijvingen bij Disney, de groepscijfers
+rond Kenvue bij Johnson & Johnson en de voortgezette activiteiten na de
+afsplitsing van Opella bij Sanofi. Gebruik Air Liquide voor de controle op
+bruto afschrijvingen en verschillende namen voor dezelfde aankoop.
