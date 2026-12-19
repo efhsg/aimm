@@ -1,0 +1,182 @@
+{
+  "ondernemingen": {
+    "omzet": ["ifrs-full:Revenue"],
+    "contractomzet": "ifrs-full:RevenueFromContractsWithCustomers",
+    "bedrijfsresultaat": "ifrs-full:ProfitLossFromOperatingActivities",
+    "kostprijs": ["ifrs-full:CostOfSales"],
+    "brutowinst": "ifrs-full:GrossProfit",
+    "overige_belastingen": "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense",
+    "bedrijfslasten": "ifrs-full:OperatingExpense",
+    "rentelasten": "ifrs-full:InterestExpense",
+    "voor_belasting": "ifrs-full:ProfitLossBeforeTax",
+    "nettowinst": "ifrs-full:ProfitLoss",
+    "winsttotalen": ["ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"],
+    "deelnemingen": "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod",
+    "financieel_resultaat": "ifrs-full:FinanceIncomeCost",
+    "winstbelasting": "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "bedrijfskosten": [
+      "ifrs-full:CostOfSales",
+      "ifrs-full:RawMaterialsAndConsumablesUsed",
+      "ifrs-full:OtherExpenseByNature",
+      "ifrs-full:SellingGeneralAndAdministrativeExpense",
+      "ifrs-full:ResearchAndDevelopmentExpense",
+      "ifrs-full:ExpenseArisingFromExplorationForAndEvaluationOfMineralResources",
+      "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+    ],
+    "functionele_lasten": {
+      "ifrs-full:SellingExpense": -1,
+      "ifrs-full:AdministrativeExpense": -1,
+      "ifrs-full:ResearchAndDevelopmentExpense": -1,
+      "ifrs-full:OtherIncome": 1,
+      "ifrs-full:OtherExpenseByFunction": -1
+    },
+    "buiten_bedrijf_functioneel": {
+      "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod": 1,
+      "ifrs-full:InvestmentIncome": 1
+    },
+    "buiten_bedrijf_naar_aard": {
+      "ifrs-full:IncomeTaxExpenseContinuingOperations": -1,
+      "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod": 1,
+      "ifrs-full:OtherFinanceIncome": 1,
+      "ifrs-full:OtherFinanceCost": -1
+    },
+    "overige_bedrijfsposten": {
+      "ifrs-full:OtherOperatingIncomeExpense": 1,
+      "ifrs-full:MiscellaneousOtherOperatingIncome": 1,
+      "ifrs-full:MiscellaneousOtherOperatingExpense": -1
+    },
+    "winstverdeling": {
+      "ifrs-full:ProfitLossAttributableToOwnersOfParent": 1,
+      "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1
+    },
+    "resultaatkop": "ifrs-full:IncomeStatementAbstract",
+    "winstkop": "ifrs-full:ProfitLossAbstract",
+    "balans": {
+      "activa": "ifrs-full:Assets",
+      "kortlopend": "ifrs-full:CurrentLiabilities"
+    },
+    "kortlopend": {
+      "totaal": "ifrs-full:CurrentLiabilities",
+      "zonder_verkoopgroepen": "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale",
+      "verkoopgroepen": "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale",
+      "activa": "ifrs-full:Assets",
+      "passiva": "ifrs-full:EquityAndLiabilities",
+      "eigen_vermogen": "ifrs-full:Equity",
+      "verplichtingen": "ifrs-full:Liabilities",
+      "langlopend": "ifrs-full:NoncurrentLiabilities",
+      "balanskop": "ifrs-full:StatementOfFinancialPositionAbstract",
+      "groepskop": "ifrs-full:CurrentLiabilitiesAbstract"
+    },
+    "kasstroom": {
+      "operationeel": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+      "operationeel_voortgezet": "ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations",
+      "investeringen": "ifrs-full:CashFlowsFromUsedInInvestingActivities",
+      "investeringen_voortgezet": "ifrs-full:CashFlowsFromUsedInInvestingActivitiesContinuingOperations",
+      "financiering": "ifrs-full:CashFlowsFromUsedInFinancingActivities",
+      "financiering_voortgezet": "ifrs-full:CashFlowsFromUsedInFinancingActivitiesContinuingOperations",
+      "groepswinst": "ifrs-full:ProfitLoss",
+      "groepswinst_voortgezet": "ifrs-full:ProfitLossFromContinuingOperations"
+    },
+    "kasposten": {
+      "kortlopende_leningen": "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings",
+      "inkoop_eigen_aandelen": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
+      "overige_aankopen": [
+        "ifrs-full:CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+        "ifrs-full:OtherCashPaymentsToAcquireEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
+        "ifrs-full:CashAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities"
+      ],
+      "ontvangsten": [
+        "ifrs-full:ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+        "ifrs-full:ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
+        "ifrs-full:ProceedsFromOtherLongtermAssetsClassifiedAsInvestingActivities",
+        "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
+        "ifrs-full:InterestReceivedClassifiedAsInvestingActivities",
+        "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
+        "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
+        "ifrs-full:OtherCashReceiptsFromSalesOfEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
+        "ifrs-full:ProceedsFromSalesOrMaturityOfFinancialInstrumentsClassifiedAsInvestingActivities",
+        "ifrs-full:ProceedsFromSalesOfInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:ProceedsFromSalesOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:CashReceiptsFromRepaymentOfAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities"
+      ],
+      "verkoop_bedrijf": "ifrs-full:CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+      "overig_investeringssaldo": "ifrs-full:OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities",
+      "materieel": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+      "immaterieel": "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities",
+      "brede_aankoop": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+      "brede_verkoop": "ifrs-full:ProceedsFromDisposalsOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+      "financiele_aankopen": [
+        "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities",
+        "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:PurchaseOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:OtherCashPaymentsToAcquireInterestsInJointVenturesClassifiedAsInvestingActivities"
+      ],
+      "investeringsinstroom": "ifrs-full:InflowsOfCashFromInvestingActivities",
+      "investeringsuitstroom": "ifrs-full:OutflowsOfCashFromInvestingActivities",
+      "overige_vaste_activa": "ifrs-full:PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities",
+      "financieel_naast_kapitaaluitgaven": [
+        "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities"
+      ],
+      "leases": "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities",
+      "rente_financiering": "ifrs-full:InterestPaidClassifiedAsFinancingActivities",
+      "rente_operationeel": "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
+      "beloning": [
+        "ifrs-full:ExpenseFromSharebasedPaymentTransactions",
+        "ifrs-full:AdjustmentsForSharebasedPayments"
+      ]
+    },
+    "afstoting": {
+      "verkoop": [
+        "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
+        "ifrs-full:EffectOfReclassificationOfDiscontinuedOperation"
+      ],
+      "operationeel": "ifrs-full:CashFlowsFromUsedInOperatingActivitiesDiscontinuedOperations",
+      "financiering": "ifrs-full:CashFlowsFromUsedInFinancingActivitiesDiscontinuedOperations",
+      "kasmutatie": "ifrs-full:IncreaseDecreaseInCashAndCashEquivalentsDiscontinuedOperations",
+      "resultaat": "ifrs-full:ProfitLossFromDiscontinuedOperations"
+    }
+  },
+  "banken": {
+    "inkomsten": ["ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"],
+    "kosten": "ifrs-full:OperatingExpense",
+    "kredietverliezen": [
+      "ifrs-full:ImpairmentLossOnFinancialAssets",
+      "ifrs-full:ImpairmentLossImpairmentGainAndReversalOfImpairmentLossDeterminedInAccordanceWithIFRS9"
+    ],
+    "kredietverlies_leningen": "ifrs-full:ImpairmentLossRecognisedInProfitOrLossLoansAndAdvances",
+    "nettorente": "ifrs-full:InterestRevenueExpense",
+    "voor_belasting": "ifrs-full:ProfitLossBeforeTax",
+    "nettowinst": "ifrs-full:ProfitLoss",
+    "brutobaten": "ifrs-full:GrossProfit",
+    "beheerskosten": "ifrs-full:AdministrativeExpense",
+    "afschrijvingen": "ifrs-full:DepreciationAndAmortisationExpense",
+    "personeelskosten": "ifrs-full:EmployeeBenefitsExpense",
+    "provisiebaten": "ifrs-full:FeeAndCommissionIncome",
+    "provisielasten": "ifrs-full:FeeAndCommissionExpense",
+    "badwill": "ifrs-full:GainRecognisedInBargainPurchaseTransaction",
+    "extra_lasten": [
+      "ifrs-full:Provisions",
+      "ifrs-full:ImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+    ]
+  },
+  "verzekeraars": {
+    "groep": {
+      "voor_belasting": "ifrs-full:ProfitLossBeforeTax"
+    },
+    "diensten": {
+      "verzekeringsresultaat": "ifrs-full:InsuranceServiceResult",
+      "verzekeringsopbrengsten": "ifrs-full:InsuranceRevenue"
+    }
+  },
+  "gedeeld": {
+    "eigen_vermogen": {
+      "totaal": "ifrs-full:Equity",
+      "aandeelhouders": "ifrs-full:EquityAttributableToOwnersOfParent",
+      "activa": "ifrs-full:Assets",
+      "verplichtingen": "ifrs-full:Liabilities",
+      "passiva": "ifrs-full:EquityAndLiabilities",
+      "minderheid": "ifrs-full:NoncontrollingInterests"
+    }
+  }
+}

@@ -3,27 +3,31 @@
 import re
 from collections import Counter
 
+from .. import koppeltabellen
 from ..publicaties import actuele_opgaven
 from ..gedeeld import RESULTAATKOP, TOELICHTING, VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD
 from ..lezers.xbrl import IFRS, US_GAAP, is_kop, naam as begripsnaam, voorvoegsel
 from ..xbrl import bereik, controleer_bedragen, sluit_aan
 from .groepsstaat import _bedrag, _groepstitel
 
-_OMZET = ("ifrs-full:Revenue", "us-gaap:Revenues",
-          "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet")
-_RESULTAAT = ("ifrs-full:ProfitLossFromOperatingActivities", "us-gaap:OperatingIncomeLoss")
-_KOSTPRIJS_US = ("us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfRevenue")
-_GOEDEREN = "us-gaap:SalesRevenueGoodsNet"
-_GOEDERENKOSTEN = "us-gaap:CostOfGoodsSold"
-_KOSTPRIJS = ("ifrs-full:CostOfSales", *_KOSTPRIJS_US)
-_BRUTO = "us-gaap:GrossProfit"
-_KOSTENPOSTEN = {*_KOSTPRIJS, _BRUTO, "ifrs-full:GrossProfit"}
-_BELASTING = "ifrs-full:TaxExpenseOtherThanIncomeTaxExpense"
-_INCLUSIEF = "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
+_IFRS = koppeltabellen.ifrs("ondernemingen")
+_US = koppeltabellen.us_gaap("ondernemingen")
+
+# De standaardbegrippen in de volgorde van de tabellen: eerst IFRS, dan US GAAP.
+_OMZET_US = tuple(_US["omzet"])
+_OMZET = (*_IFRS["omzet"], *_OMZET_US)
+_RESULTAAT = (_IFRS["bedrijfsresultaat"], _US["bedrijfsresultaat"])
+_KOSTPRIJS_US = tuple(_US["kostprijs"])
+_GOEDEREN = _US["goederenomzet"]
+_GOEDERENKOSTEN = _US["goederenkostprijs"]
+_KOSTPRIJS = (*_IFRS["kostprijs"], *_KOSTPRIJS_US)
+_BRUTO = _US["brutowinst"]
+_BRUTO_IFRS = _IFRS["brutowinst"]
+_KOSTENPOSTEN = {*_KOSTPRIJS, _BRUTO, _BRUTO_IFRS}
+_BELASTING = _IFRS["overige_belastingen"]
+_INCLUSIEF = _US["omzet_inclusief_belasting"]
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
-_RESULTATENREKENING = _JAARPOSTEN | {
-    "us-gaap:GrossProfit", "us-gaap:NetIncomeLoss", "ifrs-full:GrossProfit",
-}
+_RESULTATENREKENING = _JAARPOSTEN | {_BRUTO, _US["nettowinst"], _BRUTO_IFRS}
 
 
 def _omzet(posten, goederen=False, contract=False):
@@ -64,13 +68,12 @@ def _omzet(posten, goederen=False, contract=False):
     return omzet, tags, None
 
 
-_LASTEN = "us-gaap:OperatingExpenses"
-_OVERIG = "us-gaap:NonoperatingIncomeExpense"
+_LASTEN = _US["bedrijfslasten"]
+_OVERIG = _US["overige_baten_en_lasten"]
 _ROUTE = (_BRUTO, _LASTEN, _VOOR, _OVERIG)
 _NIET_OPERATIONEEL = re.compile(r"interest|nonoperating", re.I)
 
-_WINST = {_VOOR, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss",
-          "ifrs-full:ProfitLossBeforeTax", "ifrs-full:ProfitLoss"}
+_WINST = {*_US["winsttotalen"], *_IFRS["winsttotalen"]}
 
 
 def _volledige_staat(rol, pre, cal, feiten):
@@ -78,9 +81,9 @@ def _volledige_staat(rol, pre, cal, feiten):
     # het achtervoegsel Details. Verlang één hoofdkop en een sluitende keten
     # van bedrijfsresultaat tot nettowinst, inclusief alle tussenposten.
     zonder_details = re.sub(r"Details$", "", rol, flags=re.I)
-    kop = "ifrs-full:IncomeStatementAbstract"
-    if "ifrs-full:ProfitLossAbstract" in pre and kop not in pre:
-        kop = "ifrs-full:ProfitLossAbstract"
+    kop = _IFRS["resultaatkop"]
+    if _IFRS["winstkop"] in pre and kop not in pre:
+        kop = _IFRS["winstkop"]
     elif zonder_details == rol:
         return False
     if (kop not in pre or _groepstitel(zonder_details) is False
@@ -88,7 +91,7 @@ def _volledige_staat(rol, pre, cal, feiten):
         return False
     wortels = pre.keys() - {k for regels in pre.values() for k, _, _ in regels}
     takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
-    winst, bedrijf = "ifrs-full:ProfitLoss", "ifrs-full:ProfitLossFromOperatingActivities"
+    winst, bedrijf = _IFRS["nettowinst"], _IFRS["bedrijfsresultaat"]
     if wortels != {kop} or not {winst, bedrijf} <= bereik(takken, wortels):
         return False
     keten, volgorde = {}, [winst]
@@ -106,7 +109,7 @@ def _volledige_staat(rol, pre, cal, feiten):
 
 def _groepsrelaties(rol, pre, cal, tags, feiten):
     titel = _groepstitel(rol)
-    if (titel is False or "ifrs-full:ProfitLossAbstract" in pre) and _volledige_staat(rol, pre, cal, feiten):
+    if (titel is False or _IFRS["winstkop"] in pre) and _volledige_staat(rol, pre, cal, feiten):
         titel = True
     segmentrol = re.search("segment", rol, re.I)
     if titel is False and not (segmentrol and tags):
@@ -154,24 +157,24 @@ def _groepsrelaties(rol, pre, cal, tags, feiten):
         # Een los totaal uit de toelichting vraagt zelfstandig groepsbewijs.
         # De groepsomzet of brutowinst min de volledige operationele lasten
         # onderbouwt het bedrag ook als de presentatie het alleen daar herhaalt.
-        basis = {*_OMZET, _BRUTO, "ifrs-full:GrossProfit"}
+        basis = {*_OMZET, _BRUTO, _BRUTO_IFRS}
         for totaal in totalen.intersection(tags) - regels:
             delen = cal[totaal]
             posten = bereik(cal, delen)
             if posten & alleen_toelichting or any(_NIET_OPERATIONEEL.search(t) for t in posten):
                 continue
             if totaal in alleen_toelichting:
-                lasten = _LASTEN if totaal == "us-gaap:OperatingIncomeLoss" else "ifrs-full:OperatingExpense"
+                lasten = _LASTEN if totaal == _US["bedrijfsresultaat"] else _IFRS["bedrijfslasten"]
                 if any(delen == {post: 1, lasten: -1} for post in basis & regels):
                     begin.add(totaal)
             elif (-1 in delen.values() and any(delen.get(t) == 1 for t in basis)
                   and all(t in regels or voorvoegsel(t) in (US_GAAP, IFRS) for t in delen)):
                 begin.add(totaal)
     else:
-        voor = "ifrs-full:ProfitLossBeforeTax"
-        if (voor in cal.get("ifrs-full:ProfitLoss", {})
-                and any(t in cal.get(voor, {}) for t in ("ifrs-full:OperatingExpense", *_RESULTAAT))):
-            begin |= totalen & {"ifrs-full:ProfitLoss"}
+        voor, netto = _IFRS["voor_belasting"], _IFRS["nettowinst"]
+        if (voor in cal.get(netto, {})
+                and any(t in cal.get(voor, {}) for t in (_IFRS["bedrijfslasten"], *_RESULTAAT))):
+            begin |= totalen & {netto}
     sommen = bereik(cal, begin)
     cal = {t: cal[t] for t in cal.keys() & sommen}
     return pre, cal, regels | sommen, segment
@@ -267,20 +270,15 @@ def _indeling(presentatie, groepen):
     return regels.index(_VOOR) == regels.index(_OVERIG) + 1
 
 
-_OMZET_IFRS = "ifrs-full:Revenue"
-_LASTEN_IFRS = "ifrs-full:OperatingExpense"
-_RENTE = "ifrs-full:InterestExpense"
-_VOOR_IFRS = "ifrs-full:ProfitLossBeforeTax"
-_DEELNEMINGEN = "ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod"
+_OMZET_IFRS, = _IFRS["omzet"]
+_LASTEN_IFRS = _IFRS["bedrijfslasten"]
+_RENTE = _IFRS["rentelasten"]
+_VOOR_IFRS = _IFRS["voor_belasting"]
+_DEELNEMINGEN = _IFRS["deelnemingen"]
 _GEMENGDE_BATEN = re.compile(r":InterestAndOtherIncome$", re.I)
 
 
-_BEDRIJFSKOSTEN = {
-    "ifrs-full:CostOfSales", "ifrs-full:RawMaterialsAndConsumablesUsed", "ifrs-full:OtherExpenseByNature",
-    "ifrs-full:SellingGeneralAndAdministrativeExpense", "ifrs-full:ResearchAndDevelopmentExpense",
-    "ifrs-full:ExpenseArisingFromExplorationForAndEvaluationOfMineralResources",
-    "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
-}
+_BEDRIJFSKOSTEN = set(_IFRS["bedrijfskosten"])
 
 
 def _vermengd(posten, feiten, staten):
@@ -351,18 +349,13 @@ def _gescheiden(posten, feiten, staten):
     }
 
 
-_VERKOOP = "us-gaap:SellingGeneralAndAdministrativeExpense"
-_KOSTEN = "us-gaap:CostsAndExpenses"
-_ONDERZOEK = "us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"
-_BEDRIJF = {_VERKOOP, _KOSTEN, _ONDERZOEK, "us-gaap:ResearchAndDevelopmentExpense",
-            "us-gaap:ResearchAndDevelopmentInProcess", "us-gaap:RestructuringCharges",
-            "us-gaap:RestructuringSettlementAndImpairmentProvisions"}
-_BUITEN = {
-    _OVERIG: 1, "us-gaap:OtherNonoperatingIncomeExpense": 1,
-    "us-gaap:InterestIncomeExpenseNonoperatingNet": 1, "us-gaap:InvestmentIncomeInterest": 1,
-    "us-gaap:InterestExpense": -1, "us-gaap:InterestExpenseNonoperating": -1,
-    "us-gaap:IncomeLossFromEquityMethodInvestments": 1,
-}
+_VERKOOP = _US["verkoopkosten"]
+_KOSTEN = _US["kosten_en_lasten"]
+_ONDERZOEK = _US["onderzoek"]
+_LOPEND_ONDERZOEK = _US["lopend_onderzoek"]
+_BEDRIJF = set(_US["bedrijfskosten"])
+# Per post buiten het bedrijfsresultaat het teken in de winst vóór belasting.
+_BUITEN = _US["buiten_bedrijfsresultaat"]
 
 
 def _dubbele_berekening(rol, feiten, bedrijf, controle):
@@ -383,7 +376,7 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
     # De winst vóór belasting moet volledig zijn verdeeld. Laat geen restpost
     # stilzwijgend meetellen en neem ieder gerapporteerd subtotaal eenmaal.
     delen = cal[voor]
-    basis = _BRUTO if _BRUTO in delen else "us-gaap:Revenues"
+    basis = _BRUTO if _BRUTO in delen else _US["omzetbasis"]
     lasten = _VERKOOP if basis == _BRUTO else _KOSTEN
     if delen.get(basis) != 1 or delen.get(lasten) != -1:
         return
@@ -402,7 +395,7 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
                 re.fullmatch(r"[^:]+:ResearchAndDevelopmentInProcess[0-9]*", t)
                 and _ONDERZOEK in kosten and _ONDERZOEK in regels and t in regels
                 and regels.index(t) == regels.index(_ONDERZOEK) + 1
-                and "us-gaap:ResearchAndDevelopmentInProcess" not in feiten):
+                and _LOPEND_ONDERZOEK not in feiten):
             return
         if delen[t] != -1:
             return
@@ -412,10 +405,9 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
     # moet zelf in de instantie staan en in de winstberekening sluiten.
     if basis == _BRUTO:
         bruto = cal.get(_BRUTO, {})
-        if not any(bruto == {o: 1, k: -1} for o in (*_OMZET[1:], _GOEDEREN) for k in (*_KOSTPRIJS_US, _GOEDERENKOSTEN)):
+        if not any(bruto == {o: 1, k: -1} for o in (*_OMZET_US, _GOEDEREN) for k in (*_KOSTPRIJS_US, _GOEDERENKOSTEN)):
             return
-    elif cal.get(_KOSTEN) != {"us-gaap:CostOfGoodsAndServicesSold": 1, _VERKOOP: 1,
-                             "us-gaap:DepreciationDepletionAndAmortization": 1}:
+    elif cal.get(_KOSTEN) != _US["opbouw_kosten_en_lasten"]:
         return
     takken = {voor: delen}
     volgorde = [voor, *delen]
@@ -430,7 +422,7 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
             return
         if t != basis:
             getoond.update(tak)
-        kostprijs = "us-gaap:CostOfGoodsAndServicesSold"
+        kostprijs = _US["kostprijs_goederen_en_diensten"]
         if t == _KOSTEN and kostprijs not in feiten and kostprijs not in posten:
             volgorde.extend(tak.keys() - {kostprijs})
         else:
@@ -445,10 +437,10 @@ def _jaarposten(rol, pre, cal, voor, posten, feiten):
                                 {voor: 1, **{t: -w for t, w in buiten.items()}})
 
 
-_CONTRACT = "ifrs-full:RevenueFromContractsWithCustomers"
-_NETTO = "ifrs-full:ProfitLoss"
-_FINANCIEEL = "ifrs-full:FinanceIncomeCost"
-_TAKS = "ifrs-full:IncomeTaxExpenseContinuingOperations"
+_CONTRACT = _IFRS["contractomzet"]
+_NETTO = _IFRS["nettowinst"]
+_FINANCIEEL = _IFRS["financieel_resultaat"]
+_TAKS = _IFRS["winstbelasting"]
 
 
 def _gemengde_posten(staat, bedrijf):
@@ -468,15 +460,13 @@ def _voor_financiering(staat):
     if top != {totaal: 1, _FINANCIEEL: 1, _TAKS: -1}:
         return
     delen = staat.get(totaal, {})
-    bruto = "ifrs-full:GrossProfit"
+    bruto = _BRUTO_IFRS
     omzet = staat.get(bruto, {})
-    if not any(omzet == {o: 1, "ifrs-full:CostOfSales": -1} for o in (_OMZET_IFRS, _CONTRACT)):
+    kostprijs, = _IFRS["kostprijs"]
+    if not any(omzet == {o: 1, kostprijs: -1} for o in (_OMZET_IFRS, _CONTRACT)):
         return
-    buiten = {_DEELNEMINGEN: 1, "ifrs-full:InvestmentIncome": 1}
-    lasten = {"ifrs-full:SellingExpense": -1, "ifrs-full:AdministrativeExpense": -1,
-              "ifrs-full:ResearchAndDevelopmentExpense": -1, "ifrs-full:OtherIncome": 1,
-              "ifrs-full:OtherExpenseByFunction": -1}
-    bedrijf = {bruto: 1, **lasten}
+    buiten = _IFRS["buiten_bedrijf_functioneel"]
+    bedrijf = {bruto: 1, **_IFRS["functionele_lasten"]}
     if delen == bedrijf | buiten and not _gemengde_posten(staat, bedrijf):
         return bedrijf, {totaal: 1, **{t: -1 for t in buiten}}, next(t for t in omzet if omzet[t] == 1)
 
@@ -498,10 +488,9 @@ def _netto_omzet(staat, ankers, posten):
     # Een eigen kostenpost moet door de taxonomie als operationeel of
     # financieel zijn verankerd. Controleer ook de richting van de som.
     bedrijf = {omzet: 1}
-    buiten = {_TAKS: -1, _DEELNEMINGEN: 1, "ifrs-full:OtherFinanceIncome": 1, "ifrs-full:OtherFinanceCost": -1}
+    buiten = dict(_IFRS["buiten_bedrijf_naar_aard"])
     kosten = {t: -1 for t in _BEDRIJFSKOSTEN}
-    kosten.update({"ifrs-full:OtherOperatingIncomeExpense": 1, "ifrs-full:MiscellaneousOtherOperatingIncome": 1,
-                   "ifrs-full:MiscellaneousOtherOperatingExpense": -1})
+    kosten.update(_IFRS["overige_bedrijfsposten"])
     for t in delen.keys() - buiten.keys() - {omzet}:
         ouders = {h for h, kind in ankers if kind == t}
         tak = staat.get(t, {})
@@ -546,8 +535,7 @@ def _ifrs_indeling(rol, pre, cal, posten, feiten, ankers):
 def _winstketen(rol, pre, cal, staten, feiten):
     # Een tweede rekenrol kan de opbouw van de nettowinst bevatten waar
     # de primaire rol alleen de verdeling over de aandeelhouders toont.
-    verdeling = {"ifrs-full:ProfitLossAttributableToOwnersOfParent": 1,
-                  "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1}
+    verdeling = _IFRS["winstverdeling"]
     if not pre or cal.get(_NETTO) != verdeling:
         return cal
     opties = [som for naam, (boom, som) in staten.items() if not boom and som.keys() == {_NETTO}
@@ -571,7 +559,7 @@ def _bedrijfsresultaat(posten, feiten, staten, ankers=()):
         if not regels:
             continue
         if not re.search("parenthetical|summary|supplement", rol, re.I):
-            if _NETTO in cal and "ifrs-full:IncomeStatementAbstract" in pre:
+            if _NETTO in cal and _IFRS["resultaatkop"] in pre:
                 ifrs.append((rol, pre, cal))
             for voor in (_VOOR, _VOOR_OUD):
                 if voor in cal and any(RESULTAATKOP.fullmatch(t) for t in pre):
@@ -674,7 +662,7 @@ def _kosten(rij, opgaven):
         posten, _, feiten = opgaven[p, sleutel]
         opgave = per_bron[p.referentie]
         omzet = opgave["bronposten"]["omzet"][0]
-        bruto = "ifrs-full:GrossProfit" if p.verslagperiode else _BRUTO
+        bruto = _BRUTO_IFRS if p.verslagperiode else _BRUTO
         tags = (_GOEDERENKOSTEN,) if omzet == _GOEDEREN else _KOSTPRIJS
         kosten = [t for t in tags if t in posten]
         if len(kosten) != 1 or bruto not in posten:

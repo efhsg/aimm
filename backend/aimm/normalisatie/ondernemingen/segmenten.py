@@ -1,9 +1,17 @@
 """Welke SEC-contexten per segment tellen: de consolidatie-uitsplitsing en de segmentstroom."""
 
-_SEGMENT = "StatementBusinessSegmentsAxis"
-_GEBIED = "StatementGeographicalAxis"
-_CONSOLIDATIE = "ConsolidationItemsAxis"
-_OVERIG = ("CorporateNonSegmentMember", "MaterialReconcilingItemsMember", "SegmentDiscontinuedOperationsMember")
+from .. import koppeltabellen
+from ..lezers.xbrl import lokale_naam
+
+# De SEC-lezer levert assen en leden uit US GAAP en SRT met alleen hun lokale naam.
+_TABEL = koppeltabellen.us_gaap("ondernemingen")["segmenten"]
+_SEGMENT = lokale_naam(_TABEL["segmentas"])
+_GEBIED = lokale_naam(_TABEL["gebiedsas"])
+_CONSOLIDATIE = lokale_naam(_TABEL["consolidatieas"])
+_BEDRIJFSSEGMENTEN = lokale_naam(_TABEL["bedrijfssegmenten"])
+_OVERIG = tuple(map(lokale_naam, _TABEL["overige_leden"]))
+_STROOM = _TABEL["stroom"]
+_STANDEN = tuple(_TABEL["standen"])
 
 
 def lid(leden, stroom):
@@ -28,7 +36,7 @@ def lid(leden, stroom):
                 uitkomst.append(assen[asnaam].lid)
         return tuple(uitkomst)
     soort = assen[_CONSOLIDATIE].standaardlid if _CONSOLIDATIE in assen else None
-    if soort == "OperatingSegmentsMember":
+    if soort == _BEDRIJFSSEGMENTEN:
         if _SEGMENT in assen and assen[_SEGMENT].lid:
             return soort, assen[_SEGMENT].lid
     elif len(assen) == 1 and soort in _OVERIG:
@@ -38,8 +46,8 @@ def lid(leden, stroom):
 def telt(tag, stroom):
     """Per segment telt alleen de aankoop van materiële activa en de stand van activa en kortlopende schulden."""
     if stroom:
-        return tag == "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
-    return tag in ("us-gaap:Assets", "us-gaap:LiabilitiesCurrent")
+        return tag == _STROOM
+    return tag in _STANDEN
 
 
 REGELS = lid, telt

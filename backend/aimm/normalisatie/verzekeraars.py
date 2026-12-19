@@ -2,22 +2,16 @@
 
 import json
 
+from . import koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
 from .xbrl import esef
 
 
-_IFRS_GROEP = {"voor_belasting": "ifrs-full:ProfitLossBeforeTax"}
-_DIENSTEN = {
-    "verzekeringsresultaat": "ifrs-full:InsuranceServiceResult",
-    "verzekeringsopbrengsten": "ifrs-full:InsuranceRevenue",
-}
-_US_GAAP = {
-    "voor_belasting": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-    "belasting": "us-gaap:IncomeTaxExpenseBenefit",
-    "groepswinst": "us-gaap:ProfitLoss",
-}
+_IFRS_GROEP = koppeltabellen.ifrs("verzekeraars")["groep"]
+_DIENSTEN = koppeltabellen.ifrs("verzekeraars")["diensten"]
+_US_GAAP = koppeltabellen.us_gaap("verzekeraars")["groep"]
 
 
 def normaliseer(kenmerken, bestanden):

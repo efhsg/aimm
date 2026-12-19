@@ -4,6 +4,7 @@ import json
 import re
 from decimal import Decimal
 
+from . import koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
@@ -11,20 +12,16 @@ from .lezers.xbrl import IFRS, voorvoegsel
 from .xbrl import esef, sluit_aan
 
 
-_POSTEN = {
-    "InterestIncomeExpenseNet": "rente",
-    "NoninterestIncome": "overig",
-    "NoninterestExpense": "kosten",
-    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": "voor_belasting",
-}
+_IFRS = koppeltabellen.ifrs("banken")
+_POSTEN = koppeltabellen.us_gaap("banken")["posten"]
 
 
 def _rij(jaar, publicatie, sleutel, posten):
     """De bedragen van één boekjaar zoals één publicatie ze rapporteert."""
-    bedragen = dict.fromkeys(_POSTEN.values())
+    bedragen = dict.fromkeys(_POSTEN)
     gemeld = set()
-    for tag, veld in _POSTEN.items():
-        waarden = posten.get("us-gaap:" + tag)
+    for veld, tag in _POSTEN.items():
+        waarden = posten.get(tag)
         if waarden:
             gemeld.add(veld)
             if len(waarden) == 1 and None not in waarden:
@@ -36,23 +33,21 @@ def _rij(jaar, publicatie, sleutel, posten):
     bedragen["gemeld"] = sorted(gemeld)
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
-    bronposten = {naam: [f"us-gaap:{tag}"] for tag, naam in _POSTEN.items() if bedragen[naam] is not None}
+    bronposten = {naam: [tag] for naam, tag in _POSTEN.items() if bedragen[naam] is not None}
     if inkomsten is not None:
         bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
     return {"jaar": jaar, "publicatie": publicatie.gepubliceerd, "referentie": publicatie.referentie,
             "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen}
 
 
-_INKOMSTEN = {"ifrs-full:Revenue", "ifrs-full:RevenueAndOperatingIncome"}
-_KOSTEN = "ifrs-full:OperatingExpense"
-_KREDIETVERLIEZEN = {
-    "ifrs-full:ImpairmentLossOnFinancialAssets",
-    "ifrs-full:ImpairmentLossImpairmentGainAndReversalOfImpairmentLossDeterminedInAccordanceWithIFRS9",
-}
-_KREDIETANKERS = _KREDIETVERLIEZEN | {"ifrs-full:ImpairmentLossRecognisedInProfitOrLossLoansAndAdvances"}
-_NETTORENTE = "ifrs-full:InterestRevenueExpense"
-_VOOR_BELASTING = "ifrs-full:ProfitLossBeforeTax"
-_RESULTAATPOSTEN = _INKOMSTEN | {_KOSTEN, _NETTORENTE, _VOOR_BELASTING, "ifrs-full:ProfitLoss"}
+_INKOMSTEN = set(_IFRS["inkomsten"])
+_KOSTEN = _IFRS["kosten"]
+_KREDIETVERLIEZEN = set(_IFRS["kredietverliezen"])
+_KREDIETANKERS = _KREDIETVERLIEZEN | {_IFRS["kredietverlies_leningen"]}
+_NETTORENTE = _IFRS["nettorente"]
+_VOOR_BELASTING = _IFRS["voor_belasting"]
+_NETTOWINST = _IFRS["nettowinst"]
+_RESULTAATPOSTEN = _INKOMSTEN | {_KOSTEN, _NETTORENTE, _VOOR_BELASTING, _NETTOWINST}
 
 
 def _onderdelen(staat, totaal, pad=()):
@@ -86,10 +81,10 @@ def _volledige_baten(staat, totaal, inkomsten, krediet):
     return False
 
 
-_BRUTO = "ifrs-full:GrossProfit"
-_BEHEER = "ifrs-full:AdministrativeExpense"
-_AFSCHRIJVING = "ifrs-full:DepreciationAndAmortisationExpense"
-_PERSONEEL = "ifrs-full:EmployeeBenefitsExpense"
+_BRUTO = _IFRS["brutobaten"]
+_BEHEER = _IFRS["beheerskosten"]
+_AFSCHRIJVING = _IFRS["afschrijvingen"]
+_PERSONEEL = _IFRS["personeelskosten"]
 
 
 def _brutobaten(staat, ankers, delen):
@@ -98,16 +93,16 @@ def _brutobaten(staat, ankers, delen):
     resultaat = staat[_VOOR_BELASTING]
     baten = staat.get(_BRUTO, {})
     if not (resultaat.get(_BRUTO) == 1 and not {_BEHEER, _AFSCHRIJVING, _KOSTEN, _PERSONEEL}.intersection(delen)
-            and baten.get("ifrs-full:FeeAndCommissionIncome") == 1
-            and baten.get("ifrs-full:FeeAndCommissionExpense") == -1
+            and baten.get(_IFRS["provisiebaten"]) == 1
+            and baten.get(_IFRS["provisielasten"]) == -1
             and any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)):
         return False
     for post, gewicht in resultaat.items():
-        if gewicht == -1 or post in {_BRUTO, "ifrs-full:GainRecognisedInBargainPurchaseTransaction"}:
+        if gewicht == -1 or post in {_BRUTO, _IFRS["badwill"]}:
             continue
         if not (gewicht == 1 and post not in staat
                 and re.search(r":(GainsLosses|Ganancias).*(Disposals|HeldForSale|Enajenaciones|Venta)", post)
-                and (("ifrs-full:ProfitLoss", post) in ankers or (_VOOR_BELASTING, post) in ankers)):
+                and ((_NETTOWINST, post) in ankers or (_VOOR_BELASTING, post) in ankers)):
             return False
     return True
 
@@ -153,7 +148,7 @@ def _afleiding(staat, ankers):
             or re.search("Depreciation|Amortisation|Interest|CreditLoss|LoanLoss", overig)):
         return
     # Extra lasten mogen geen derde bedrijfskostenpost zijn.
-    uitzonderingen = {"ifrs-full:Provisions", "ifrs-full:ImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"}
+    uitzonderingen = set(_IFRS["extra_lasten"])
     for post, gewicht in resultaat.items():
         if gewicht == -1 and post not in _KREDIETVERLIEZEN | {_BEHEER, _AFSCHRIJVING}:
             if not _ankers_van(post, ankers) <= uitzonderingen or not any((t, post) in ankers for t in uitzonderingen):
@@ -263,7 +258,7 @@ def normaliseer(kenmerken, bestanden):
         feiten = bron["facts"]["us-gaap"]
         herzien = herzieningen(feiten, bestanden, verwacht_cik, reeks)
         jaren = jaarreeks([(None, sec(feiten, herzien))], bestand.opgehaald_op.date(),
-                          {"us-gaap:" + tag for tag in _POSTEN}, _rij, "voor_belasting",
+                          set(_POSTEN.values()), _rij, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (ValueError, KeyError, TypeError, AttributeError):
         jaren = []
