@@ -1,6 +1,7 @@
 """Jaarleveringen ophalen op basis van een bronidentificatie."""
 
 import os
+from collections.abc import Iterable
 
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
@@ -19,14 +20,14 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]]) -> dict[str, Bronbestand]:
+def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]]) -> Iterable[tuple[str, Bronbestand]]:
     if bron == "ESEF":
         return esef.levering(str(identificatie))
     if bron == "GLEIF":
-        return esef.identificatie(str(identificatie))
+        return esef.identificatie(str(identificatie)).items()
     if bron in ("SEC", "SEC-bijlagen"):
         sec = Sec(os.getenv("SEC_CONTACT", ""))
         if bron == "SEC-bijlagen":
-            return sec.bijlagen(*identificatie)
-        return sec.levering(int(identificatie))
+            return sec.bijlagen(*identificatie).items()
+        return sec.levering(int(identificatie)).items()
     raise ValueError(f"Onbekende bron: {bron}")

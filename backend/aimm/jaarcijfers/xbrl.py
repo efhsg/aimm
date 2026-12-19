@@ -6,7 +6,6 @@ import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from io import BytesIO
 from typing import NamedTuple
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
@@ -446,7 +445,7 @@ def berekeningen(pakket, namespaces, per_rol=False):
     staten = {} if per_rol else []
     ankers = set()
     try:
-        with ZipFile(BytesIO(pakket.inhoud)) as zipbestand:
+        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
             begrippen = _eigen_begrippen(zipbestand, namespaces)
             for info in zipbestand.infolist():
                 if not info.filename.lower().endswith(".xml"):

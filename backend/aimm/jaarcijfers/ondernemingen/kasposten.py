@@ -116,7 +116,7 @@ def bruto_kasuitgaven(pakketten):
                 _tabelbewijs.move_to_end(sleutel)
                 bewijs[sleutel] = dict(_tabelbewijs[sleutel])
             else:
-                nodig[sleutel] = pakket.inhoud, ids
+                nodig[sleutel] = pakket.buffer, ids
 
     # Kleine pakketten en een losse aanvraag rechtvaardigen geen extra interpreter.
     groot = [k for k, (inhoud, _) in nodig.items() if len(inhoud) >= 1024 * 1024]
