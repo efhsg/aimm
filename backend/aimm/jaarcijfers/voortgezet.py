@@ -74,6 +74,69 @@ def splitsing(stand, posten, bewijs):
     stand["afgestoten"] = {"activa": str(activa), "kortlopend": str(kort)}
 
 
+def segmentbalans(stand, feiten, segmenten, posten, controle):
+    """Eis per post dat de segmenten en aansluitposten het groepstotaal verklaren."""
+    # Ook een losse correctie zonder jaarteller of volledige groepsbalans telt.
+    toets = controle.setdefault((stand["datum"], stand["valuta"]), {})
+    for tag in (_AF_ACTIVA, _AF_KORT, _AF_VAST, _AF_VLOTTEND):
+        if tag in posten:
+            toets.setdefault(tag, set()).update(posten[tag])
+        if tag in feiten:
+            toets.setdefault(tag, set()).add(feiten[tag][0])
+    af = {}
+    for veld, tag, totaal in (("activa", _ACTIVA, _AF_ACTIVA), ("kortlopend", _KORT, _AF_KORT)):
+        delen = segmenten.get((stand["datum"], stand["valuta"], tag), {})
+        sleutel = ("SegmentDiscontinuedOperationsMember", "")
+        if sleutel not in delen:
+            continue
+        bedrag = delen[sleutel]
+        toets.setdefault(totaal, set()).add(bedrag)
+        if veld not in stand:
+            continue
+        groep = Decimal(stand[veld])
+        if (not any(lid == "OperatingSegmentsMember" for lid, _ in delen)
+                or None in delen.values() or not 0 <= bedrag <= groep
+                or feiten.get(tag, (None,))[0] != groep or sum(delen.values()) != groep
+                or (totaal in feiten and feiten[totaal][0] != bedrag)):
+            stand["segmentstrijd"] = True
+            return
+        af[veld] = str(bedrag)
+    if af:
+        stand["segment"] = af
+    # Een onvolledige of afgekeurde splitsing op de groepsbalans nooit omzeilen.
+    if len(af) == 2 and not feiten.keys() & {_AF_ACTIVA, _AF_KORT, _AF_VAST, _AF_VLOTTEND}:
+        stand["afgestoten"] = af
+        stand["via_segment"] = True
+
+
+def _strijdig(toets, af):
+    for veld, tag in (("activa", _AF_ACTIVA), ("kortlopend", _AF_KORT)):
+        if veld in af and tag in toets and toets[tag] != {Decimal(af[veld])}:
+            return True
+    if _AF_VAST in toets or _AF_VLOTTEND in toets:
+        delen = [toets.get(t, set()) for t in (_AF_VAST, _AF_VLOTTEND)]
+        if any(len(d) != 1 or None in d or min(d) < 0 for d in delen):
+            return True
+        return sum(min(d) for d in delen) != Decimal(af["activa"])
+    return False
+
+
+def _segmentactiva(stand, opgaven, publicaties, toets):
+    bronnen = [s for s in opgaven if s["referentie"] in publicaties and "activa" in s.get("segment", {})]
+    if not bronnen or any(s.get("segmentstrijd") for s in opgaven):
+        return
+    bron = max(bronnen, key=lambda s: (s["publicatie"], s["referentie"]))
+    if _strijdig(toets, bron["segment"]):
+        return
+    groep, af = Decimal(bron["activa"]), Decimal(bron["segment"]["activa"])
+    if any(("activa" in s and Decimal(s["activa"]) != groep)
+           or ("activa" in s.get("segment", {}) and Decimal(s["segment"]["activa"]) != af)
+           for s in opgaven):
+        return
+    stand["segmentactiva"] = {"groep": str(groep), "afgestoten": str(af), "voortgezet": str(groep - af),
+                              "referentie": bron["referentie"], "valuta": bron["valuta"]}
+
+
 def _kwartaal(rij, feiten, peildatum):
     """Gebruik alleen het eerste kwartaal van dit boekjaar als controle op de datering."""
     start, vorig = rij["start"], rij["begin"]["datum"]
@@ -136,22 +199,31 @@ def _leasebreuk(rij, bewijs, samen):
     return any(waarde(ref, "begin", _MINIMUM) for ref in rij["bronnen"]["begin"])
 
 
-def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None):
+def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None, controle=None):
     """Behoud de groepsbedragen. Toets iedere stand aan dezelfde jaaropgave als de teller."""
     bronnen = rij["bronnen"]
     bevestigd = {}
     for kant in ("begin", "eind"):
         stand = rij[kant]
         geldig = publicaties.intersection(bronnen.get(kant, ()))
-        kandidaten = [s for s in stand.get("opgaven", ()) if s["referentie"] in geldig and s.get("afgestoten")]
+        opgaven = [s for s in stand.get("opgaven", ()) if s["valuta"] == rij["valuta"]]
+        kandidaten = [s for s in opgaven if s["referentie"] in geldig and s.get("afgestoten")]
         waarden = {(s["afgestoten"]["activa"], s["afgestoten"]["kortlopend"]) for s in kandidaten}
         rij[kant] = {**stand, "voortgezet": None}
-        if len(waarden) != 1:
+        toets = (controle or {}).get((stand["datum"], rij["valuta"]), {})
+        if not kandidaten:
+            _segmentactiva(rij[kant], opgaven, publicaties, toets)
+            continue
+        if len(waarden) != 1 or any(s.get("segmentstrijd") for s in opgaven):
             continue
         bron = max(kandidaten, key=lambda s: (s["publicatie"], s["referentie"]))
         af = bron["afgestoten"]
+        if any(s.get("via_segment") for s in kandidaten) and _strijdig(toets, af):
+            continue
+        if any(Decimal(v) != Decimal(af[k]) for s in opgaven for k, v in s.get("segment", {}).items()):
+            continue
         rij[kant]["voortgezet"] = {
-            "referentie": bron["referentie"], "afgestoten": af,
+            "referentie": bron["referentie"], "afgestoten": af, "via_segment": bron.get("via_segment", False),
             **{k: str(Decimal(stand[k]) - Decimal(af[k])) for k in ("activa", "kortlopend")},
         }
         bevestigd[kant] = {s["referentie"] for s in kandidaten}
@@ -164,10 +236,16 @@ def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None):
                 deel = rij[kant]["voortgezet"] if opgave["referentie"] in bevestigd.get(kant, ()) else None
                 opgave[kant] = {**opgave[kant], "voortgezet": deel}
 
-    ontbreekt = [rij[k]["datum"] for k in ("begin", "eind") if k not in bevestigd]
-    if ontbreekt:
-        reden = ("Voor " + " en ".join(ontbreekt) + " is de splitsing van activa en kortlopende verplichtingen "
-                 "tussen voortgezette en afgestoten activiteiten niet bevestigd.")
+    ontbreekt = [rij[k]["datum"] for k in ("begin", "eind") if k not in bevestigd and "segmentactiva" not in rij[k]]
+    gedeeltelijk = [rij[k]["datum"] for k in ("begin", "eind") if "segmentactiva" in rij[k]]
+    if ontbreekt or gedeeltelijk:
+        redenen = []
+        if ontbreekt:
+            redenen.append("Voor " + " en ".join(ontbreekt) + " ontbreekt de bevestigde uitsplitsing van de balans.")
+        if gedeeltelijk:
+            redenen.append("Voor " + " en ".join(gedeeltelijk) + " zijn de activa van de voortgezette activiteiten "
+                           "bekend. De kortlopende verplichtingen zijn niet afzonderlijk bevestigd.")
+        reden = " ".join(redenen)
     elif not bevestigd["begin"] & bevestigd["eind"]:
         reden = "Geen jaarrekening bevestigt beide kapitaalstanden van de voortgezette activiteiten samen."
     elif _leasebreuk(rij, bewijs, bevestigd["begin"] & bevestigd["eind"]):
