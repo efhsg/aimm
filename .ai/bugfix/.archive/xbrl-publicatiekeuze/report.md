@@ -10,20 +10,20 @@ jaren maakt zo’n cijfer binnen het boekjaar niet betrouwbaar.
 
 Gereproduceerd op 18 december 2026 op `main` (`2ebaa53`, publicatiekeuze 6)
 met fictieve SEC Companyfacts via `normaliseer`, opslag en teruglezen als
-JSON en `analyseer`. De [vorige reparatie](../.archive/balans-zonder-bedrijfsresultaat/report.md)
+JSON en `analyseer`. De [vorige reparatie](../balans-zonder-bedrijfsresultaat/report.md)
 herstelde de omloop zonder bedrijfsresultaat. Die verbetering moet blijven.
 
 ## Oorzaak
 
-- [Overnemen van een opening](../../../backend/aimm/jaarcijfers/xbrl.py#L379)
+- [Overnemen van een opening](../../../../backend/aimm/jaarcijfers/xbrl.py#L379)
   controleert wijzigingen vanaf de publicatie die de jaarbedragen bevestigt.
   De overgenomen slotstand kan ouder zijn. Een tussenliggende correctie
   valt dan buiten beeld.
-- [Rangschikking](../../../backend/aimm/jaarcijfers/xbrl.py#L425) gebruikt de
+- [Rangschikking](../../../../backend/aimm/jaarcijfers/xbrl.py#L425) gebruikt de
   referentie bij gelijke indieningsdatums. Bij SEC kan die sortering de
   gekozen winst bepalen. Bij twee gedateerde ESEF-versies met hetzelfde
   tijdstip kan zelfs bij gelijke bedragen de hele reeks uitvallen.
-- [Losse correcties](../../../backend/aimm/jaarcijfers/xbrl.py#L245) kunnen
+- [Losse correcties](../../../../backend/aimm/jaarcijfers/xbrl.py#L245) kunnen
   op grond van het verslagjaar van de indiening als uitsluitend de opening
   van het volgende jaar gelden. Dan blijft een mogelijk herzien slot in gebruik.
 
@@ -47,7 +47,7 @@ een eerder onderbouwde balans op zichzelf ook niet in.
    en mogelijk latere correcties, ook losse posten en tussenliggende versies.
    Combineer geen delen van verschillende balansen. Neem een vorig slot
    alleen over bij een volledig ontbrekende opening en een bewezen aansluiting
-   volgens [Van balans naar rendement](../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement).
+   volgens [Van balans naar rendement](../../../features/.archive/04-rendement-op-kapitaal/spec.md#van-balans-naar-rendement).
 3. Onderscheid beschikbaarheid van bewezen volgorde. Gebruik alleen een
    onderbouwde opvolging. Bestandsvolgorde, importtijd en een lexicografisch
    groter [SEC-dossiernummer](https://www.sec.gov/about/webmaster-frequently-asked-questions)
@@ -63,13 +63,13 @@ een eerder onderbouwde balans op zichzelf ook niet in.
    gebruik de betwiste stand voor geen van beide kanten zonder nader bewijs.
    Dit geldt ook voor gebroken boekjaren en wekenjaren.
 
-Behoud de [financiële definities](../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht).
+Behoud de [financiële definities](../../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht).
 Geen uitzonderingen per onderneming, nieuwe databronnen, schattingen van
 ontbrekende bedragen, afleiding van bedrijfsresultaat of projecties.
 
 ## Onafhankelijke modules
 
-Volg [CLAUDE.md](../../../CLAUDE.md#architectuur). Elke stap werkt via de
+Volg [CLAUDE.md](../../../../CLAUDE.md#architectuur). Elke stap werkt via de
 eigen publieke API op bewaarde invoer. Alleen de applicatie coördineert.
 
 - **Ophalen** levert bronbestanden zonder financiële keuze.
@@ -89,7 +89,7 @@ eigen publieke API op bewaarde invoer. Alleen de applicatie coördineert.
 - **Rapportage** toont opgeslagen bedragen, herkomst, uitkomsten en beperkingen.
   Ontbrekend blijft onbekend. Een schatting of projectie hoort buiten de historie.
 
-Ontkoppel ook de [controle bij openen](../../../backend/aimm/app.py#L236).
+Ontkoppel ook de [controle bij openen](../../../../backend/aimm/app.py#L236).
 Normalisatie beoordeelt de versie van de opgeslagen reeks, analyse de eigen
 uitkomst en de gebruikte reeks. Een wijziging in alleen de analyse vergt
 geen nieuwe normalisatie. Werk bij de eerste opening de oude reeksen van
@@ -98,11 +98,11 @@ eenmaal bij uit de lokale bronbestanden, met behoud van de ophaaltijd.
 Een vervallen uitkomst mag ook bij een lege nieuwe reeks niet actueel lijken.
 Mislukt daarentegen **Opnieuw ophalen**, dan blijven de vorige bruikbare
 cijfers en uitkomst met hun oorspronkelijke ophaaltijd staan volgens
-[03a](../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md).
+[03a](../../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md).
 
 ## Acceptatie
 
-Gebruik geïsoleerd de [bestaande SEC-proef](../../../backend/tests/test_verdienkracht.py#L97)
+Gebruik geïsoleerd de [bestaande SEC-proef](../../../../backend/tests/test_verdienkracht.py#L97)
 als basis. Gebruik voor dezelfde groep en kalenderjaren fictieve bedragen
 in USD. Gebruik bij SEC US GAAP en `fp=FY`, bij ESEF dezelfde bedragen
 met de al ondersteunde IFRS-begrippen. Standen zijn activa min kortlopende
@@ -169,7 +169,7 @@ bronlevering expliciet aantoont dat uitsluitend de volgende opening wijzigt.
 
 ### Behoud en zelfstandigheid
 
-Controleer de [eerder bevestigde ESEF-uitkomst](../.archive/balans-zonder-bedrijfsresultaat/report.md#acceptatie)
+Controleer de [eerder bevestigde ESEF-uitkomst](../balans-zonder-bedrijfsresultaat/report.md#acceptatie)
 van 2021–2025 met omloop 85,13 · 120,95 · 100,11 · 94,24 · 91,95 zonder
 marge of ROCE. Hergebruik het bestaande bewijs voor ongewijzigde financiële
 modelregels, ook bij banken. Controleer dat heropening geen tweede bewerking

@@ -9,11 +9,11 @@ Over de volledige vijf jaar is de verhouding 86,4% in plaats van 103,6%.
 
 ## Oorzaak
 
-- [De kasopgave](../../../backend/aimm/jaarcijfers/kasstroom.py#L174) vereist één
+- [De kasopgave](../../../../backend/aimm/jaarcijfers/kasstroom.py#L174) vereist één
   kandidaat. Voor 2021–2023 ontbreekt in het ESEF-register bij minstens één
   verslag de publicatiedatum. De twee opgaven per jaar hebben dezelfde periode,
   valuta en zes bronbedragen. Toch verdwijnen alle bedragen.
-- [De controle van bruto-investeringen](../../../backend/aimm/jaarcijfers/kasstroom.py#L72)
+- [De controle van bruto-investeringen](../../../../backend/aimm/jaarcijfers/kasstroom.py#L72)
   verwacht een specifieke formulering met ‘gross’. Zo staat voor 2020 in
   **Bekijk bedragen** wel 2.659 miljoen, maar blijft de aftrek open.
   Het [jaarverslag 2021](https://media.aholddelhaize.com/media/fq2gzntx/strategic-report-annual-report-2021.pdf#page=105)
@@ -22,7 +22,7 @@ Over de volledige vijf jaar is de verhouding 86,4% in plaats van 103,6%.
 
 ## Gewenst gedrag
 
-1. Hergebruik de [publicatiekeuze per bedrag](../../../backend/aimm/jaarcijfers/xbrl.py#L412).
+1. Hergebruik de [publicatiekeuze per bedrag](../../../../backend/aimm/jaarcijfers/xbrl.py#L412).
    Bij onzekere volgorde blijft een gelijk bedrag met dezelfde betekenis, groep,
    activiteiten, periode en valuta bruikbaar met de bronverwijzingen. Verzin geen
    publicatiedatum. Laat bij strijdigheid alleen de betwiste post en afhankelijke
@@ -33,8 +33,8 @@ Over de volledige vijf jaar is de verhouding 86,4% in plaats van 103,6%.
    Een overeenkomend getal of een tagnaam alleen volstaat niet. Bij twijfel over
    volledigheid blijven de bronbedragen en onderbouwde tussenstanden zichtbaar.
 
-Beide keuzes horen in normalisatie. Behoud de [onafhankelijke modules](../../../CLAUDE.md#architectuur)
-en de [historische kasstroomberekening](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
+Beide keuzes horen in normalisatie. Behoud de [onafhankelijke modules](../../../../CLAUDE.md#architectuur)
+en de [historische kasstroomberekening](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
 Geen nieuwe bronnen, uitzonderingen per onderneming of wijzigingen aan projecties.
 
 ## Acceptatie

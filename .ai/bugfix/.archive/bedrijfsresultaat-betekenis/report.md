@@ -10,13 +10,13 @@ ontbreken bedrijfsresultaat en marge ondanks een sluitende resultatenrekening.
 
 ## Oorzaak
 
-- [Normalisatie](../../../backend/aimm/jaarcijfers/ondernemingen.py#L225) kiest
+- [Normalisatie](../../../../backend/aimm/jaarcijfers/ondernemingen.py#L225) kiest
   op aanwezigheid van een standaardtag. De regels voor verschillende
   verslagstructuren zitten samen in `_afgeleid`. Bij GPC 2016 staat
   `OperatingIncomeLoss` alleen in de segmenttoelichting. De [SEC-indiening](https://www.sec.gov/Archives/edgar/data/40987/000004098719000015/0000040987-19-000015-index.htm)
-  bevat een losse instantie (`EX-101.INS`) die [ophalen](../../../backend/aimm/koppelingen/sec.py#L48)
+  bevat een losse instantie (`EX-101.INS`) die [ophalen](../../../../backend/aimm/koppelingen/sec.py#L48)
   mist door de eis `_htm.xml`.
-- De [XBRL-lezer](../../../backend/aimm/jaarcijfers/sec_xbrl.py#L93) verwerpt
+- De [XBRL-lezer](../../../../backend/aimm/jaarcijfers/sec_xbrl.py#L93) verwerpt
   de hele presentatie als dezelfde ouder en post op twee posities staan.
   In beide indieningen volgt nettowinst na winst vóór belasting op posities
   8 en 14 met verschillende labels.
@@ -36,7 +36,7 @@ een zelfstandige functie met dezelfde invoer en uitvoer. Begin met twee.
   laat de operationele grens onzeker. Zonder passend groepsfeit blijft
   het resultaat open met de concrete reden.
 
-Deel één regel voor de voorrang van een passend [bedrijfsresultaat](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
+Deel één regel voor de voorrang van een passend [bedrijfsresultaat](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
 van de groep, ook als geen structuur herkenbaar is. Voor een rechtstreeks
 gerapporteerd bedrag volstaat een passende XBRL-context met een eenduidige
 plaats in de geconsolideerde resultatenrekening via presentatie of rekenrelaties.
@@ -63,7 +63,7 @@ valuta en bronprecisie.
 
 Ophalen levert ook de door de SEC geïdentificeerde losse instantie uit dezelfde
 indiening. Alleen normalisatie kiest de strategie en onderbouwt het bedrag.
-Opslag bewaart cijfers en onderbouwing via de [bestaande interfaces](../../../CLAUDE.md#architectuur).
+Opslag bewaart cijfers en onderbouwing via de [bestaande interfaces](../../../../CLAUDE.md#architectuur).
 Analyse gebruikt de herlezen cijfers. Rapportage toont de opgeslagen uitkomst.
 Balansselectie, aannames en projecties blijven buiten deze wijziging.
 
@@ -85,7 +85,7 @@ indieningen en boekjaren, ongeacht het actuele tienjaarsvenster.
   Afgeleid 4.599,607 − 3.550,973 = 1.074,340 − 25,706 = **1.048,634**. Marge **6,84%**.
 - [GPC 2017](https://www.sec.gov/Archives/edgar/data/40987/000004098720000010/gpc-12312019x10k.htm), indiening 21-02-2020.
   Afgeleid 4.906,398 − 3.907,856 = 1.009,268 − 10,726 = **998,542**. Marge **6,12%**.
-- Gebruik de indieningen uit de [proef voor 2025](../../features/.archive/bedrijfsresultaat-xbrl/spec.md#acceptatietest-eigenaar).
+- Gebruik de indieningen uit de [proef voor 2025](../../../features/.archive/bedrijfsresultaat-xbrl/spec.md#acceptatietest-eigenaar).
   GPC blijft op 960,651, marge 3,95%, ROCE 8,83% en omloop 223,29.
   Bij Shell blijven resultaat, marge en ROCE met uitleg open en de omloop 91,95.
 
