@@ -74,7 +74,8 @@ Gebruik in de eigen worktree de opgeslagen leveringen, zo nodig uit een
 Haal ontbrekende leveringen vooraf eenmaal op met AIMM op de startcommit.
 Het hulpmiddel onder `scripts/` draait in het api-image. Het krijgt de referentiecommit
 als invoer en rekent bij elke uitvoering beide versies door op dezelfde opgeslagen
-leveringen met dezelfde ophaaltijden. Zo kan 09c de uitkomsten per onderneming en jaar vergelijken.
+leveringen met dezelfde ophaaltijden. In 09b toont het hulpmiddel per onderneming en onderdeel
+**gelijk**, **verschil** of **ontbreekt**. Een uitsplitsing per jaar voegt 09c toe.
 
 Eén karakteriseringstest legt de drie gevallen van `controleer_koppeling` vast die de
 proefset niet dekt.
@@ -110,7 +111,7 @@ verwijzen. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog 
      controleert. De rolfilters, `TOELICHTING` en `RESULTAATKOP` staan in `gedeeld.py`
      en de duiding van bruto kasinvesteringen blijft bij `_bevestig_bruto` in de modelcode.
    - Controleer in de diff buiten `lezers/` dat tekstontleding uit eerdere A4-meldingen
-     niet is vervangen door slicing, `index` of `rindex`.
+     niet is vervangen door slicing, `in` op tekst, `count`, `index` of `rindex`.
 2. **Gelijke uitkomsten.** Draai het vergelijkingshulpmiddel met de startcommit als referentie.
    - Elke onderneming staat op **gelijk** voor model, identificatie, jaarcijfers, analyse
      en de keuze van identificatiebronnen, aanvullende bronnen en bijlagen.
