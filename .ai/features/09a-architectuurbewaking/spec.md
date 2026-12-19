@@ -26,7 +26,7 @@ tekst en één zin uitleg. Daarna volgt per regel de telling of het woord **onvo
 | **A1 Modulegrenzen** | `ophalen`, `normalisatie`, `opslag` en `analyse` importeren elkaar niet, ook niet via een omweg. `app` gebruikt alleen hun publieke ingang, dus het pakket zelf en geen onderliggende module zoals `aimm.analyse.ondernemingen`. Gedeelde gegevenstypen in `brondata` en `noteringen` blijven toegestaan. |
 | **A2 Modellen en strategieën** | Binnen `normalisatie` en binnen `analyse` importeren `ondernemingen`, `banken` en `verzekeraars` elkaar niet. Strategieën importeren elkaar niet. A2 omvat automatisch elke map `strategieen/` op elk niveau in beide modules en elke nieuwe strategie daarin. Gedeelde code zonder modelregels staat buiten die map. |
 | **A3 Taxonomiebegrippen** | A3 meldt in tekstliteralen van productiecode een voorvoegsel met dubbele punt (`ifrs-full:`, `us-gaap:`, `srt:`, `dei:`) en elke tekst in de vorm `prefix:Begrip`. A3 meldt ook losse begripsnamen in de vorm van één woord van minstens drie delen die elk met een hoofdletter beginnen, zoals `StatementBusinessSegmentsAxis`. Docstrings en commentaar tellen niet mee. |
-| **A4 Tekstinspectie** | Buiten de lezers leidt `normalisatie` niets af uit tekst. Buiten `normalisatie/lezers/` meldt A4 binnen `normalisatie` elk gebruik van `re` of `fnmatch`. A4 meldt daarnaast uitsluitend aanroepen van `startswith`, `endswith`, `find`, `rfind`, `split`, `rsplit`, `splitlines`, `partition`, `rpartition`, `removeprefix`, `removesuffix`, `replace`, `strip`, `lstrip`, `rstrip`, `lower`, `upper`, `casefold`, `capitalize`, `title` en `swapcase`. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik is een aparte melding. |
+| **A4 Tekstinspectie** | Buiten de lezers leidt `normalisatie` niets af uit tekst. Binnen `normalisatie` behalve in `normalisatie/lezers/` meldt A4 elk gebruik van `re` of `fnmatch` en elke methodeaanroep `x.naam(...)` met een van de volgende namen, ongeacht het type van `x` of waar het patroon is gedefinieerd. Het gaat om `search`, `match`, `fullmatch`, `findall`, `finditer`, `sub`, `startswith`, `endswith`, `find`, `rfind`, `split`, `rsplit`, `splitlines`, `partition`, `rpartition`, `removeprefix`, `removesuffix`, `replace`, `strip`, `lstrip`, `rstrip`, `lower`, `upper`, `casefold`, `capitalize`, `title` en `swapcase`. Exacte vergelijking en lidmaatschap blijven toegestaan. Elk gebruik telt één keer, ook bij `re.search(...)`. |
 | **A5 Koppeltabellen** | `normalisatie/tabellen/` bevat alleen leesbare JSON- of TOML-bestanden, geen code. A5 controleert sleutels en tekstwaarden op elk niveau. Elk XBRL-begrip moet voluit als `prefix:Begrip` staan, ook binnen een taxonomiegroep. Toegestane voorvoegsels zijn `ifrs-full`, `us-gaap`, `srt` of `dei`. A5 meldt ook elke losse naam zonder voorvoegsel die met een hoofdletter begint, ongeacht het aantal delen. |
 
 **Grenzen van de belofte.**
@@ -60,8 +60,11 @@ Deze stap vervangt in `CLAUDE.md` onder **Bewaakte opbouw van de normalisatie** 
 ‘uit ESEF- en SEC-bestanden’ door ‘uit de opgeslagen bronbestanden’.
 Deze stap wijzigt geen applicatiecode en geen uitkomsten. De controle zelf staat buiten
 `backend/aimm`. `scripts/check.sh` blijft ongewijzigd, dus de controle blokkeert nog niets.
-De nulmeting voor de volgende stap is de uitvoer van het script op de commit van deze stap.
-Er wordt geen bestand opgeslagen.
+De nulmeting is de uitvoer op de commit waarmee 09a op `main` komt. Er wordt geen bestand opgeslagen.
+
+Verduidelijk in de [roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
+dat ook 09 nieuwe begrippen voor afschrijvingen vraagt. Voor afronding van 09b moet het script
+op de dan actuele `main` status 0 geven. Dat omvat ook wijzigingen uit 09 als die al op `main` staan.
 
 ## Bewezen oplossing
 
@@ -102,11 +105,15 @@ Er wordt geen bestand opgeslagen.
    | A4 | `normalisatie/ondernemingen/kasposten.py` | `_BREDE_AANKOOP.replace("PurchaseOf", "ProceedsFromDisposalsOf")` |
    | A4 | `normalisatie/__init__.py` | `vorige.startswith(("CIK:", "LEI:"))` |
 
-   `"ESEF-register" in bestanden` staat niet in de lijst.
+   A4 meldt in `normalisatie/__init__.py` de losse functieaanroep `replace(kenmerken, lei=lei)`
+   niet. Ook `"ESEF-register" in bestanden` staat niet in de lijst.
 2. **De voorbeelden.** Dit zijn kleine bestanden voor deze proef, geen automatische test.
    Ik draai het script met hun map als argument.
    - Bekijk per regel het kleine voorbeeld met een schending. Elk voorbeeld laat zijn regel afgaan.
    - Voor A1 hoort daarbij een import van `aimm.analyse.ondernemingen` in `app`.
+   - Voor A4 staat `tekst.strip()` in `ophalen/`, in `normalisatie/lezers/` en in een strategie
+     onder `normalisatie/`. De strategie roept ook `patroon.search(tag)` aan met een patroon
+     uit `lezers/`. A4 meldt precies de twee aanroepen in de strategie.
    - Voor A5 wordt in `{"shel:InterestAndOtherIncome": "rente", "ifrs-full:Revenue": "omzet"}`
      alleen de Shell-sleutel gemeld. In `{"shel": ["InterestAndOtherIncome", "Revenue"]}`
      meldt A5 alleen de twee namen zonder voorvoegsel.
@@ -118,6 +125,8 @@ Er wordt geen bestand opgeslagen.
    wijzigt onder `backend/aimm` of in `frontend`.
 5. **CLAUDE.md.** Onder **Bewaakte opbouw van de normalisatie** staat ‘uit de opgeslagen
    bronbestanden’ in plaats van ‘uit ESEF- en SEC-bestanden’.
+6. **Roadmap.** Controleer dat de motivering ook de afschrijvingen van 09 noemt en dat
+   09b status 0 op de actuele `main` vereist, ook voor wijzigingen na de nulmeting van 09a.
 
 ## Na de merge, buiten deze stap
 
