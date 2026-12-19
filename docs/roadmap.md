@@ -37,14 +37,14 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 
 ## Fundament onder de volgende stappen
 
-Stap 10 en 11 vragen nieuwe begrippen uit de jaarcijfers, zoals schuld, leases en aandelen.
-Die moeten voor EU- en VS-aandelen werken zonder uitzondering per onderneming.
+Stap 09 vraagt nieuwe begrippen voor afschrijvingen, stap 10 en 11 nieuwe begrippen zoals
+schuld, leases en aandelen. Die moeten voor EU- en VS-aandelen werken zonder uitzondering per onderneming.
 Daarom komen 09a en 09b vóór 10. Werk dat een stap niet zelf afrondt, krijgt hier een eigen stap.
 
 | Stap | Waarom voor de belegger | Wat ik kan controleren |
 |---|---|---|
-| 09a · [Architectuurbewaking](../.ai/features/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | Een controle meldt per schending regel, bestand en uitleg. De lijst op `main` is de nulmeting. Spec geaccepteerd. |
-| 09b · Herbouw normalisatie | Nieuwe begrippen voor 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | De nulmeting van 09a staat op 0 en de uitkomsten van Verdienkracht zijn ongewijzigd. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
+| 09a · [Architectuurbewaking](../.ai/features/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. |
+| 09b · Herbouw normalisatie | Nieuwe begrippen voor 10 en 11 komen via koppeltabellen, voor EU en VS tegelijk. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`, dus ook voor wijzigingen na de nulmeting van 09a, zoals die uit 09. De uitkomsten van Verdienkracht zijn ongewijzigd. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Nog geen spec. |
 
 ## Wat veronderstelt de koers?
 

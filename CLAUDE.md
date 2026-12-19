@@ -45,7 +45,7 @@ gerapporteerde standaardbegrippen. Gebruik eigen begrippen of afleidingen alleen
 standaardbedrag ontbreekt en de publicatie de betekenis en samenhang eenduidig onderbouwt.
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
-**Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit ESEF- en SEC-bestanden.
+**Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit de opgeslagen bronbestanden.
 Koppeltabellen per verslaggevingsgrondslag wijzen standaardbegrippen toe aan AIMM-begrippen.
 Ze bevatten geen code en geen extensiebegrippen. Strategieën per presentatiewijze bepalen
 achter één interface wat uit een staat volgt. Een extensiebegrip telt alleen via de verankering

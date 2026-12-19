@@ -1,0 +1,331 @@
+"""Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A5.
+
+A1 en A2 gebruiken import-linter, A3 tot en met A5 de standaardmodules ast, json en tomllib.
+De norm staat in regels.toml naast dit script. De controle leest alleen bestanden,
+zonder database of netwerk, en voert de gecontroleerde code niet uit.
+"""
+
+import ast
+import json
+import re
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+NORM = Path(__file__).with_name("regels.toml")
+
+REGELS = {
+    "A1": "Modulegrenzen",
+    "A2": "Modellen en strategieën",
+    "A3": "Taxonomiebegrippen",
+    "A4": "Tekstinspectie",
+    "A5": "Koppeltabellen",
+}
+
+
+@dataclass(frozen=True)
+class Melding:
+    regel: str
+    bestand: str
+    regelnummer: int
+    tekst: str
+    uitleg: str
+
+
+class Onvolledig(Exception):
+    """Een regel kon niet volledig draaien; de telling blijft leeg."""
+
+
+def main(argv):
+    if len(argv) > 2:
+        print("Gebruik: architectuur.sh [map]", file=sys.stderr)
+        return 2
+    map_ = Path(argv[1] if len(argv) == 2 else ".").resolve()
+    norm = tomllib.loads(NORM.read_text(encoding="utf-8"))
+    code = map_ / norm["productiecode"]
+    print(f"Architectuurcontrole van {map_}")
+
+    controles = {"A1": a1_modulegrenzen, "A2": a2_modellen, "A3": a3_begrippen,
+                 "A4": a4_tekstinspectie, "A5": a5_koppeltabellen}
+    meldingen, tellingen = [], {}
+    for regel, controle in controles.items():
+        try:
+            if not (code / "__init__.py").is_file():
+                raise Onvolledig(f"{norm['productiecode']}/__init__.py ontbreekt")
+            gevonden = sorted(controle(map_, code, norm),
+                              key=lambda m: (m.bestand, m.regelnummer, m.tekst))
+        except Onvolledig as reden:
+            tellingen[regel] = f"onvolledig: {reden}"
+            continue
+        meldingen += gevonden
+        tellingen[regel] = len(gevonden)
+
+    for m in meldingen:
+        print(f"{m.regel} {m.bestand}:{m.regelnummer}  {m.tekst}\n    {m.uitleg}")
+    print("\nTelling per regel")
+    for regel, naam in REGELS.items():
+        print(f"  {regel} {naam:<25} {tellingen[regel]}")
+    volledig = all(isinstance(t, int) for t in tellingen.values())
+    schoon = volledig and not meldingen
+    print("\nResultaat: " + ("geen schendingen" if schoon else
+                             "schendingen gevonden" if volledig else "onvolledig"))
+    return 0 if schoon else 1
+
+
+# ---------------------------------------------------------------- A1 en A2: imports
+
+
+def _importgraaf(map_, code, norm):
+    """Bouw de importgraaf met import-linter (grimp), zonder cache en zonder code uit te voeren."""
+    try:
+        import grimp
+        from importlinter import configuration
+        from importlinter.contracts.forbidden import ForbiddenContract
+        from importlinter.contracts.independence import IndependenceContract
+    except ImportError as fout:
+        raise Onvolledig(f"ontwikkelafhankelijkheid import-linter ontbreekt ({fout.name})")
+    configuration.configure()
+    sys.path.insert(0, str(code.parent))
+    try:
+        graaf = grimp.build_graph(norm["pakket"], cache_dir=None)
+    except Exception as fout:  # noqa: BLE001 - elke fout maakt de regel onvolledig
+        raise Onvolledig(f"importgraaf niet te bouwen: {fout}")
+    finally:
+        sys.path.remove(str(code.parent))
+    return graaf, IndependenceContract, ForbiddenContract
+
+
+def _bestand(map_, code, norm, module):
+    pad = code.parent / Path(*module.split("."))
+    pad = pad / "__init__.py" if pad.is_dir() else pad.with_suffix(".py")
+    return pad.relative_to(map_).as_posix()
+
+
+def _contract(graaf, soort, naam, opties, pakket):
+    try:
+        uitkomst = soort(naam, {"root_packages": [pakket]}, opties).check(graaf, verbose=False)
+    except Exception as fout:  # noqa: BLE001 - bijvoorbeeld een module die ontbreekt
+        raise Onvolledig(f"contract '{naam}' niet uit te voeren: {fout}")
+    for groep in uitkomst.metadata["invalid_chains"]:
+        for keten in groep["chains"]:
+            yield keten["chain"] if isinstance(keten, dict) else keten
+
+
+def _meldingen(regel, ketens, uitleg, map_, code, norm):
+    for keten in ketens:
+        eerste = keten[0]
+        regels = [n for n in eerste["line_numbers"] if n] or [1]
+        route = " -> ".join([eerste["importer"]] + [stap["imported"] for stap in keten])
+        yield Melding(regel, _bestand(map_, code, norm, eerste["importer"]), min(regels), route, uitleg)
+
+
+def a1_modulegrenzen(map_, code, norm):
+    graaf, onafhankelijk, verboden = _importgraaf(map_, code, norm)
+    modules = norm["modules"]
+    yield from _meldingen("A1", _contract(graaf, onafhankelijk, "A1 modules", {
+        "modules": modules["onafhankelijk"]}, norm["pakket"]),
+        "Deze modules importeren elkaar niet, ook niet via een omweg; ze communiceren via de applicatie.",
+        map_, code, norm)
+    yield from _meldingen("A1", _contract(graaf, verboden, "A1 applicatie", {
+        "source_modules": [modules["applicatie"]],
+        "forbidden_modules": [f"{m}.**" for m in modules["onafhankelijk"]],
+        "allow_indirect_imports": "true", "as_packages": "false"}, norm["pakket"]),
+        "De applicatie gebruikt alleen de publieke ingang van een module, het pakket zelf.",
+        map_, code, norm)
+
+
+def a2_modellen(map_, code, norm):
+    graaf, onafhankelijk, _ = _importgraaf(map_, code, norm)
+    modules = norm["modules"]
+    for module in modules["met_modellen"]:
+        modellen = [f"{module}.{model}" for model in modules["modellen"]]
+        yield from _meldingen("A2", _contract(graaf, onafhankelijk, f"A2 modellen in {module}", {
+            "modules": modellen}, norm["pakket"]),
+            "Modellen binnen een module importeren elkaar niet; deel alleen code zonder modelregels.",
+            map_, code, norm)
+        basis = code.parent / Path(*module.split("."))
+        for map_strategieen in sorted(basis.rglob(norm["rollen"]["strategieen"])):
+            if not map_strategieen.is_dir():
+                continue
+            naam = ".".join(map_strategieen.relative_to(code.parent).parts)
+            strategieen = sorted(f"{naam}.{p.stem}" for p in map_strategieen.iterdir()
+                                 if p.name != "__init__.py" and p.name != "__pycache__"
+                                 and (p.suffix == ".py" or (p / "__init__.py").is_file()))
+            if len(strategieen) > 1:
+                yield from _meldingen("A2", _contract(graaf, onafhankelijk, f"A2 strategieën in {naam}", {
+                    "modules": strategieen}, norm["pakket"]),
+                    "Strategieën importeren elkaar niet; gedeelde code zonder modelregels staat buiten de map.",
+                    map_, code, norm)
+
+
+# ---------------------------------------------------------------- A3 en A4: broncode
+
+
+def _bronbestanden(code, onder=None, behalve=None):
+    for pad in sorted((onder or code).rglob("*.py")):
+        if "__pycache__" in pad.parts or (behalve and pad.is_relative_to(behalve)):
+            continue
+        yield pad
+
+
+def _boom(pad, map_):
+    try:
+        bron = pad.read_text(encoding="utf-8")
+        return bron, ast.parse(bron, filename=str(pad))
+    except (OSError, UnicodeDecodeError, SyntaxError) as fout:
+        raise Onvolledig(f"{pad.relative_to(map_).as_posix()} is niet te lezen: {fout}")
+
+
+def _docstrings(boom):
+    for knoop in ast.walk(boom):
+        if isinstance(knoop, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            eerste = knoop.body[0] if knoop.body else None
+            if (isinstance(eerste, ast.Expr) and isinstance(eerste.value, ast.Constant)
+                    and isinstance(eerste.value.value, str)):
+                yield eerste.value
+
+
+def _begrippatronen(norm):
+    voorvoegsels = "|".join(map(re.escape, norm["begrippen"]["voorvoegsels"]))
+    met_voorvoegsel = re.compile(
+        rf"(?<![\w-])(?:(?:{voorvoegsels}):[A-Za-z_]\w*|(?:{voorvoegsels}):|[a-z][\w.-]*:[A-Z]\w*)")
+    return met_voorvoegsel, re.compile(r"[A-Za-z0-9]+")
+
+
+def _delen(woord):
+    """Delen van een woord die met een hoofdletter beginnen, zoals bij CamelCase."""
+    return re.findall(r"[A-Z]+(?![a-z0-9])|[A-Z][a-z0-9]+", woord)
+
+
+def a3_begrippen(map_, code, norm):
+    met_voorvoegsel, woord = _begrippatronen(norm)
+    minimaal = norm["begrippen"]["minimale_delen"]
+    for pad in _bronbestanden(code):
+        _, boom = _boom(pad, map_)
+        uitgezonderd = {id(d) for d in _docstrings(boom)}
+        bestand = pad.relative_to(map_).as_posix()
+        for knoop in ast.walk(boom):
+            if not (isinstance(knoop, ast.Constant) and isinstance(knoop.value, str)) or id(knoop) in uitgezonderd:
+                continue
+            tekst, bezet = knoop.value, []
+            for treffer in met_voorvoegsel.finditer(tekst):
+                bezet.append(treffer.span())
+                yield Melding("A3", bestand, knoop.lineno, treffer.group(),
+                              "Een taxonomiebegrip hoort in een koppeltabel, niet in de code.")
+            for treffer in woord.finditer(tekst):
+                if any(a <= treffer.start() < b for a, b in bezet):
+                    continue
+                kandidaat = treffer.group()
+                if (kandidaat[0].isupper() and any(c.islower() for c in kandidaat)
+                        and "".join(_delen(kandidaat)) == kandidaat and len(_delen(kandidaat)) >= minimaal):
+                    yield Melding("A3", bestand, knoop.lineno, kandidaat,
+                                  "Een losse begripsnaam hoort in een koppeltabel, niet in de code.")
+
+
+def _fragment(bron, knoop, lengte=100):
+    tekst = " ".join((ast.get_source_segment(bron, knoop) or "").split())
+    return tekst if len(tekst) <= lengte else tekst[:lengte - 1] + "…"
+
+
+def a4_tekstinspectie(map_, code, norm):
+    rollen, tekstregels = norm["rollen"], norm["tekst"]
+    modules, methoden = set(tekstregels["modules"]), set(tekstregels["methoden"])
+    normalisatie = code / rollen["normalisatie"]
+    if not normalisatie.is_dir():
+        raise Onvolledig(f"{rollen['normalisatie']} ontbreekt")
+    uitleg = "Buiten de lezers leidt normalisatie niets af uit tekst; gebruik gestructureerde gegevens."
+    for pad in _bronbestanden(code, onder=normalisatie, behalve=code / rollen["lezers"]):
+        bron, boom = _boom(pad, map_)
+        bestand = pad.relative_to(map_).as_posix()
+        namen = set()  # lokale namen van re en fnmatch, ook met alias
+        for knoop in ast.walk(boom):
+            if isinstance(knoop, ast.Import):
+                for alias in knoop.names:
+                    if alias.name in modules:
+                        namen.add(alias.asname or alias.name)
+                        yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+            elif isinstance(knoop, ast.ImportFrom) and knoop.level == 0 and knoop.module in modules:
+                yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+
+        def is_module(n):
+            return isinstance(n, ast.Name) and n.id in namen
+
+        gemeld = set()
+        for knoop in ast.walk(boom):
+            # Een methodeaanroep x.naam(...) of een aanroep in re/fnmatch telt één keer,
+            # inclusief de verwijzingen naar die module in de argumenten (zoals re.I).
+            if isinstance(knoop, ast.Call) and isinstance(knoop.func, ast.Attribute) and (
+                    knoop.func.attr in methoden or is_module(knoop.func.value)):
+                if is_module(knoop.func.value):
+                    gemeld |= {id(n) for n in ast.walk(knoop) if is_module(n)}
+                yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+        ontvangers = {id(k.value) for k in ast.walk(boom) if isinstance(k, ast.Attribute)}
+        for knoop in ast.walk(boom):
+            if isinstance(knoop, ast.Attribute) and is_module(knoop.value) and id(knoop.value) not in gemeld:
+                yield Melding("A4", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+            elif is_module(knoop) and id(knoop) not in gemeld and id(knoop) not in ontvangers:
+                yield Melding("A4", bestand, knoop.lineno, knoop.id, uitleg)
+
+
+# ---------------------------------------------------------------- A5: koppeltabellen
+
+
+def _teksten(waarde):
+    """Alle sleutels en tekstwaarden op elk niveau, in documentvolgorde."""
+    if isinstance(waarde, dict):
+        for sleutel, inhoud in waarde.items():
+            yield sleutel
+            yield from _teksten(inhoud)
+    elif isinstance(waarde, list):
+        for inhoud in waarde:
+            yield from _teksten(inhoud)
+    elif isinstance(waarde, str):
+        yield waarde
+
+
+def a5_koppeltabellen(map_, code, norm):
+    tabellen = code / norm["rollen"]["tabellen"]
+    if not tabellen.exists():
+        return
+    voorvoegsels = set(norm["begrippen"]["voorvoegsels"])
+    extensies = set(norm["tabellen"]["extensies"])
+    begrip = re.compile(r"([A-Za-z][\w.-]*):([A-Za-z_]\w*)")
+    losse_naam = re.compile(r"[A-Z]\w*")
+    onleesbaar, meldingen = [], []
+    for pad in sorted(p for p in tabellen.rglob("*") if p.is_file()):
+        bestand = pad.relative_to(map_).as_posix()
+        if pad.suffix not in extensies:
+            meldingen.append(Melding("A5", bestand, 1, pad.name,
+                                     "Een koppeltabel is een JSON- of TOML-bestand, geen code."))
+            continue
+        try:
+            inhoud = pad.read_text(encoding="utf-8")
+            gegevens = json.loads(inhoud) if pad.suffix == ".json" else tomllib.loads(inhoud)
+        except (OSError, UnicodeDecodeError, ValueError) as fout:
+            onleesbaar.append(f"{bestand} is niet leesbaar: {fout}")
+            continue
+        regels, positie = inhoud.splitlines(), {}
+        for tekst in _teksten(gegevens):
+            # Regelnummer: het eerstvolgende voorkomen van deze tekst in het bestand.
+            start = positie.get(tekst, 0)
+            nummer = next((i for i in range(start, len(regels)) if tekst in regels[i]), start)
+            positie[tekst] = nummer + 1
+            treffer = begrip.fullmatch(tekst)
+            if treffer and treffer.group(1) in voorvoegsels and not treffer.group(2)[0].isupper():
+                uitleg = "Een XBRL-begrip staat voluit als prefix:Begrip, met de naam uit de taxonomie."
+            elif treffer and treffer.group(1) not in voorvoegsels:
+                uitleg = f"Voorvoegsel '{treffer.group(1)}' is geen standaardtaxonomie; " \
+                         "een extensiebegrip telt alleen via verankering of rekenrelaties."
+            elif not treffer and losse_naam.fullmatch(tekst):
+                uitleg = "Een XBRL-begrip staat voluit als prefix:Begrip, ook binnen een groep."
+            else:
+                continue
+            meldingen.append(Melding("A5", bestand, nummer + 1, tekst, uitleg))
+    if onleesbaar:
+        raise Onvolledig("; ".join(onleesbaar))
+    yield from meldingen
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
