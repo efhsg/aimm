@@ -91,7 +91,11 @@ type Periodecijfers = {
   };
   ontleding: {
     basisjaar: number; jaar: number; maten: Record<Maat, Indexmaat>;
-    bijdrage: { reden?: string; verandering?: string; marge?: string; omloop?: string };
+    bijdrage: {
+      reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
+      richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
+    };
+    beperkte_overgangen: [number, number][];
   };
 };
 type Uitkomst = { analyse: {
@@ -643,8 +647,9 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
 
 /** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
     Met een geheel staat elke staaf in een kader van die hoogte. */
-function Staven({ staven, hoogte = 64, geheel = 0 }: {
+function Staven({ staven, hoogte = 64, geheel = 0, eenRij = false }: {
   hoogte?: number;
+  eenRij?: boolean;
   geheel?: number;
   staven: { jaar: number; waarde?: string | null; tekst?: string; breuk?: boolean; klasse?: string }[];
 }) {
@@ -654,7 +659,7 @@ function Staven({ staven, hoogte = 64, geheel = 0 }: {
   const schaal = hoogte / (max - min || 1);
   const nul = 28 + max * schaal;
 
-  return <ol className={styles.staven}>
+  return <ol className={`${styles.staven}${eenRij ? ` ${styles.eenrij}` : ""}`}>
     {staven.map(({ jaar, waarde, tekst, breuk, klasse }) => {
       const getal = waarde == null ? undefined : Number(waarde);
       const lengte = Math.abs(getal ?? 0) * schaal;
@@ -796,7 +801,7 @@ function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       {marge.verschil != null
         ? <small>{metTeken(Number(marge.verschil), percentage(Math.abs(Number(marge.verschil))))} procentpunt
           ten opzichte van {marge.vorig_jaar} ({percentage(Number(marge.vorige))}%)</small>
-        : marge.verschil_reden && <small>Geen verschil met {marge.vorig_jaar}: {marge.verschil_reden}</small>}
+        : marge.verschil_reden && <small>Vergelijking met {marge.vorig_jaar} niet vast te stellen: {marge.verschil_reden}</small>}
       {marge.voorbehoud && <small className={styles.voorbehoud}>Let op: {marge.voorbehoud}</small>}
       {marge.gemiddeld && <small>Gemiddeld {percentage(Number(marge.gemiddeld))}% over {bereik(marge.gemiddeld_jaren)}
         {Object.keys(marge.ontbreekt).length > 0 && ` (zonder ${opsomming.format(Object.keys(marge.ontbreekt))})`}</small>}
@@ -807,7 +812,7 @@ function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       {rendement.waarde_reden && <small>{rendement.waarde_reden}</small>}
       {rendement.eerste_jaar !== rendement.jaar && (rendement.eerste
         ? <small>In {rendement.eerste_jaar}: {percentage(Number(rendement.eerste))}%</small>
-        : <small>Geen vergelijking: {rendement.eerste_reden}</small>)}
+        : <small>Vergelijking met {rendement.eerste_jaar} niet vast te stellen: {rendement.eerste_reden}</small>)}
     </li>
     <li className="card">
       <span className="muted">Operationele kasstroom / groepswinst {bereik(kas.jaren)}</span>
@@ -824,8 +829,8 @@ function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       {vrij.vorige && <small>{vrij.vorig_jaar}: {miljoen(vrij.vorige.bedrag)} miljoen {vrij.vorige.valuta}
         {vrij.verschil != null && <> · {metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
           {vrij.groei != null && ` (${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}</>}</small>}
-      {vrij.verschil_reden && <small>Geen verandering: {vrij.verschil_reden}</small>}
-      {vrij.groei_reden && <small>Geen groeipercentage: {vrij.groei_reden}</small>}
+      {vrij.verschil_reden && <small>Verandering ten opzichte van {vrij.vorig_jaar} niet vast te stellen: {vrij.verschil_reden}</small>}
+      {vrij.groei_reden && <small>Groeipercentage niet te berekenen: {vrij.groei_reden}</small>}
     </li>
     <li className={`card ${styles.prijs}`}>
       <span className="muted">Prijs</span>
@@ -921,24 +926,26 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
 }
 
 /** De verdeling van de rendementsverandering in één zin, met de beperkingen erbij. */
-function zin({ maten, bijdrage, basisjaar, jaar }: Periodecijfers["ontleding"]) {
+function zin({ maten, bijdrage, basisjaar, jaar, beperkte_overgangen: beperkt }: Periodecijfers["ontleding"]) {
   const { begin, eind } = maten.rendement;
   const verloop = begin && eind
     ? `Het rendement ging van ${percentage(Number(begin))}% in ${basisjaar} naar ${percentage(Number(eind))}% in ${jaar}. ` : "";
-  if (bijdrage.reden) return verloop + bijdrage.reden;
-  const richting = Number(bijdrage.verandering) > 0 ? "stijging" : "daling";
-  const delen = (["omloop", "marge"] as const)
-    .map(m => ({ m, aandeel: Number(bijdrage[m]), hoger: Number(maten[m].eind) > Number(maten[m].begin) }))
+  const voorbehoud = beperkt.length
+    ? ` Let op: ${beperkt.length === 1 ? "de jaarovergang" : "de jaarovergangen"} ${opsomming.format(beperkt.map(([van, tot]) => `${van}–${tot}`))}
+      ${beperkt.length === 1 ? "is" : "zijn"} niet zonder voorbehoud vergelijkbaar; de reden staat hieronder.
+      Dat deel van de verandering komt niet zonder meer uit de bedrijfsvoering.` : "";
+  if (bijdrage.reden || !bijdrage.richting) return verloop + (bijdrage.reden ?? "") + voorbehoud;
+  const richting = bijdrage.richting;
+  const namen = { omloop: "omloop", marge: "marge" } as const;
+  const gelijk = (["omloop", "marge"] as const).filter(m => richting[m] === "gelijk");
+  const delen = (["omloop", "marge"] as const).filter(m => richting[m] !== "gelijk")
+    .map(m => ({ m, aandeel: Number(bijdrage[m]) }))
     .sort((a, b) => Math.abs(b.aandeel) - Math.abs(a.aandeel))
-    .map(({ m, aandeel, hoger }) => `${percentage(100 * aandeel).replace(/^-/, MIN)}% uit de ${hoger ? "hogere" : "lagere"} ${m}`);
+    .map(({ m, aandeel }) => `${percentage(100 * aandeel).replace(/^-/, MIN)}% uit de ${richting[m]}e ${namen[m]}`);
   const tegen = (["omloop", "marge"] as const).some(m => Number(bijdrage[m]) < 0)
     ? " Een negatief aandeel betekent dat die factor de andere kant op werkte." : "";
-  const beperkt = (["rendement", "marge", "omloop"] as const).flatMap(m => maten[m].waarschuwingen);
-  const voorbehoud = beperkt.length
-    ? ` Let op: ${beperkt.length === 1 ? "één jaarovergang is" : `${beperkt.length} jaarovergangen zijn`} niet zonder voorbehoud
-      vergelijkbaar, bijvoorbeeld door een herziening, valutawissel of niet-aansluitende balans (zie hieronder).
-      Dat deel van de verandering komt niet zonder meer uit de bedrijfsvoering.` : "";
-  return `${verloop}Van de ${richting} komt ${delen.join(" en ")}.${tegen}${voorbehoud}`;
+  const stil = gelijk.map(m => ` De ${namen[m]} bleef gelijk.`).join("");
+  return `${verloop}Van de ${bijdrage.rendement} komt ${delen.join(" en ")}.${stil}${tegen}${voorbehoud}`;
 }
 
 /** Van operationele kasstroom via bruto investeringen naar vrije kasstroom voor het nieuwste jaar. */
@@ -946,11 +953,14 @@ function Waterval({ rij }: { rij: Jaar }) {
   const kas = rij.kas;
   const b = kas?.bedragen ?? {};
   const [op, inv, vrij] = [b.operationeel, b.investeringen, b.na_investeringen];
-  const beloning = b.beloning;
+  const beloning = b.beloning != null && <p className={styles.beloning}>
+    <strong>Aandelenbeloning {miljoen(b.beloning)} miljoen {kas?.valuta}</strong>
+    {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>;
   if (op == null || inv == null || vrij == null) return <div>
     <h3>Wat blijft over na investeringen? {rij.jaar}</h3>
     <p>Geen waterval voor {rij.jaar}: {[op == null && "operationele kasstroom", inv == null && "bruto investeringen"]
       .filter(Boolean).join(" en ") || "vrije kasstroom"} ontbreekt{kas?.ontbreekt?.investeringen && ` (${kas.ontbreekt.investeringen})`}.</p>
+    {beloning}
   </div>;
   const getallen = [Number(op), Number(vrij)];
   const hoog = Math.max(0, ...getallen);
@@ -976,8 +986,7 @@ function Waterval({ rij }: { rij: Jaar }) {
       })}
     </ol>
     <p>{miljoen(op)} {MIN} {miljoen(inv).replace(MIN, "")} = {miljoen(vrij)} miljoen {kas?.valuta}</p>
-    {beloning != null && <p className={styles.beloning}><strong>Aandelenbeloning {miljoen(beloning)} miljoen {kas?.valuta}</strong>
-      {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>}
+    {beloning}
   </div>;
 }
 
@@ -993,7 +1002,7 @@ function Kasverschil({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Par
   });
   return <div>
     <h3>Kasstroom min groepswinst <small className="muted">miljoenen {vergelijking.valuta}</small></h3>
-    {staven.some(s => s.waarde != null) && <Staven hoogte={80} staven={staven}/>}
+    {staven.some(s => s.waarde != null) && <Staven hoogte={80} eenRij staven={staven}/>}
     {perTekst(reeks.flatMap(({ jaar }) => uitgesloten[jaar] ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
       .map(([jaren, reden]) => <p key={reden}>{jaren} · Telt niet mee · {reden}</p>)}
   </div>;

@@ -847,3 +847,9 @@ def test_kerncijfers_apple_en_grensgevallen():
     # Dubbele marge bij halve omloop: rendement gelijk, geen procentuele aandelen.
     reeks = [jaar(2025, 10, 100, 50, 50), jaar(2026, 10, 50, 50, 50)]
     assert set(kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]) == {"reden"}
+
+    # Gelijke omloop bij hogere marge: de analyse noemt de omloop gelijk, niet lager.
+    reeks = [jaar(2025, 10, 100, 50, 50), jaar(2026, 20, 100, 50, 50)]
+    bijdrage = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]
+    assert bijdrage["richting"] == {"marge": "hoger", "omloop": "gelijk"} and bijdrage["rendement"] == "stijging"
+    assert Decimal(bijdrage["omloop"]) == 0 and Decimal(bijdrage["marge"]) == 1

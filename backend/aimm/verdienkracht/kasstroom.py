@@ -59,10 +59,11 @@ def _periode(jaren, maat):
         else:
             passend.append(rij)
     uitkomst = {"uitgesloten": uitgesloten, "jaren": [r["jaar"] for r in passend]}
+    if passend:
+        uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     if len(passend) >= 2:
         uitkomst["totalen"] = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
                                for k in ("groepswinst", maat)}
-        uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     return uitkomst
 
 

@@ -490,3 +490,18 @@
     font-size: 18px;
   }
 }
+
+/* Verschillen vanaf één nullijn: alle jaren blijven op één rij. */
+@media (max-width: 800px) {
+  .staven.eenrij {
+    flex-wrap: nowrap;
+  }
+
+  .staven.eenrij li {
+    flex: 1 1 0;
+  }
+
+  .staven.eenrij .vak span {
+    font-size: 10px;
+  }
+}

@@ -146,7 +146,14 @@ def _ontleding(reeks):
         regel["ontbreekt"] = {str(rij["jaar"]): reden for rij in reeks if (reden := _waarde(rij, maat)[1])}
         uitkomst["maten"][maat] = regel
     uitkomst["bijdrage"] = _bijdrage(uitkomst["maten"], eerste, nieuw)
+    # Eén jaarovergang telt eenmaal, ook als meer maten erdoor beperkt zijn.
+    uitkomst["beperkte_overgangen"] = sorted(
+        {(w["van"], w["tot"]) for regel in uitkomst["maten"].values() for w in regel["waarschuwingen"]})
     return uitkomst
+
+
+def _richting(begin, eind):
+    return "hoger" if eind > begin else "lager" if eind < begin else "gelijk"
 
 
 def _bijdrage(maten, eerste, nieuw):
@@ -165,7 +172,8 @@ def _bijdrage(maten, eerste, nieuw):
     if r0 == r1:
         return {"reden": "Het rendement is gelijk gebleven. Er is geen verandering om te verdelen."}
     totaal = (r1 / r0).ln()
-    return {"verandering": str(r1 - r0),
+    return {"verandering": str(r1 - r0), "rendement": "stijging" if r1 > r0 else "daling",
+            "richting": {maat: _richting(*map(Decimal, waarden[maat])) for maat in ("marge", "omloop")},
             **{maat: str((Decimal(waarden[maat][1]) / Decimal(waarden[maat][0])).ln() / totaal)
                for maat in ("marge", "omloop")}}
 
