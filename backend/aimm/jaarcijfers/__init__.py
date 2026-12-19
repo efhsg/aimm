@@ -3,8 +3,9 @@
 import json
 import re
 from dataclasses import replace
+from datetime import datetime
 
-from ..brondata import Bronbestand
+from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from . import banken, ondernemingen, sec_xbrl, verzekeraars
 
@@ -71,19 +72,59 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 61
+PUBLICATIEKEUZE = 62
 
 
 def verouderd(reeks):
     return not reeks or reeks.get("publicatiekeuze") != PUBLICATIEKEUZE
 
 
-def normaliseer(bestanden: dict[str, Bronbestand], sleutel=None, kenmerken=None) -> dict:
-    return {**_normaliseer(bestanden, sleutel, kenmerken), "publicatiekeuze": PUBLICATIEKEUZE}
+def normaliseer(levering: Levering) -> dict:
+    """De reeks volgt uitsluitend uit de opgeslagen levering en haar verzoek."""
+    bestanden, sleutel = levering.bestanden, levering.onderneming
+    kenmerken = identiteit(bestanden, levering.isin, levering.code)
+    # De keuze van de gegevensbasis weegt alleen een bevestigde onderneming met bekende indeling.
+    bevestigd = not kenmerken.fout and kenmerken.onderneming == sleutel and bool(kenmerken.groep)
+    try:
+        reeks = _normaliseer(bestanden, sleutel, kenmerken)
+    except ValueError as fout:
+        # Een onbruikbare levering blijft met haar reden bewaard en verdringt geen bruikbare reeks.
+        reeks = {"model": kenmerken.model, "jaren": [], "bron": " en ".join(sorted(bestanden)),
+                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
+                 "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
+    return {**reeks, "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE}
+
+
+def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
+    """Kies de actuele levering uit alle opgeslagen reeksen van één onderneming.
+
+    Alleen modelneutrale eigenschappen tellen: bevestigde identiteit, model, reden,
+    aanwezigheid van jaren en ophaaltijd. Analyse-uitkomsten tellen niet mee.
+    Hetzelfde stel reeksen geeft daardoor in elke volgorde dezelfde keuze.
+    """
+    geldig = {levering: r for levering, r in reeksen.items() if not verouderd(r)}
+
+    def tijd(levering):
+        # Het leveringsnummer beslist alleen bij gelijke ophaaltijd.
+        return datetime.fromisoformat(geldig[levering]["opgehaald_op"]), levering
+
+    kandidaten = [levering for levering, r in geldig.items() if r["bevestigd"]]
+    if kandidaten:
+        # De nieuwste bevestigde indeling bepaalt het model, ook als dat model geen jaren oplevert.
+        model = geldig[max(kandidaten, key=tijd)]["model"]
+        kandidaten = [levering for levering in kandidaten if geldig[levering]["model"] == model]
+    else:
+        kandidaten = list(geldig)
+    return max(kandidaten, default=None, key=lambda levering: (
+        bool(geldig[levering]["jaren"]), not geldig[levering]["reden"], *tijd(levering)))
+
+
+def reden(reeks):
+    """Waarom de reeks geen jaarcijfers geeft, of None."""
+    return reeks.get("reden") if reeks else None
 
 
 def _normaliseer(bestanden, sleutel, kenmerken):
-    kenmerken = kenmerken or identiteit(bestanden)
     if kenmerken.fout or (sleutel and kenmerken.onderneming and kenmerken.onderneming != sleutel):
         return {"model": None, "jaren": [], "bron": " en ".join(sorted(bestanden)) + " (identificatie)",
                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),

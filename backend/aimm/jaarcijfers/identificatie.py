@@ -39,10 +39,6 @@ class Identificatie:
             return "onderneming"
         return None
 
-    def model_gewijzigd(self, sleutel, vorige):
-        return (not self.fout and self.onderneming == sleutel and bool(self.groep)
-                and self.model != vorige["model"])
-
     @property
     def onderneming(self):
         if self.lei:

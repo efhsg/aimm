@@ -3,10 +3,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from aimm.brondata import Bronbestand
-from aimm.jaarcijfers import normaliseer
+from aimm import jaarcijfers
+from aimm.brondata import Bronbestand, Levering
 from aimm.jaarcijfers.sec_xbrl import _beste_feit
 from aimm.verdienkracht import analyseer
+
+
+def normaliseer(bestanden):
+    return jaarcijfers.normaliseer(Levering(None, None, None, bestanden))
 
 
 def test_dubbele_xbrl_bedragen():
