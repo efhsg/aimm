@@ -244,7 +244,7 @@ afgeleid.
   banken 2,4 en 2,5 s). Alle reeksen hebben nu versie 62 en `bevestigd`. Ook na
   **Opnieuw ophalen** zijn de cijfers gelijk aan de oorspronkelijke meting vóór de wijziging,
   op ophaaltijd, versie en `bevestigd` na.
-- `sh scripts/check.sh`: 40 tests geslaagd, frontendtypes in orde.
+- `sh scripts/check.sh`: 43 tests geslaagd, frontendtypes in orde.
 
 R1-F2, de overgang van CIK naar LEI, heeft een andere oorzaak en is in deze stap
 niet gewijzigd. Het punt staat al onder "Onzeker of gewijzigd gedrag".
