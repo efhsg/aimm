@@ -1,0 +1,140 @@
+# De gegevensbasis hangt aan de analyse en de stappen zijn niet zelfstandig
+
+## Symptoom
+
+Drie afwijkingen van de [Architectuur](../../../CLAUDE.md#architectuur),
+vastgesteld in de architectuurreview op `main` (`ddaa8da`).
+
+1. **Eén eigenaar per beslissing en één gegevensbasis per onderneming.**
+   Welke levering de actuele jaarcijfers levert, beslist de applicatie, op
+   velden uit de uitkomst van Verdienkracht. Een andere definitie van `berekend`
+   verandert daardoor de gegevensbasis van alle analyses. Opslag bewaart bovendien
+   één uitkomst per levering. Zo kan geen tweede analyse een eigen uitkomst bewaren.
+2. **Elke stap draait zelfstandig op wat de vorige stap heeft opgeslagen.**
+   Levering, reeks, uitkomst en keuze worden in één transactie vastgelegd.
+   Mislukt een latere stap, dan verdwijnt ook de levering. Niets haalt een
+   onderbroken stap later in.
+3. **Eenmaal normaliseren per publicatie.** Dezelfde opgeslagen levering wordt bij
+   import met ISIN en code genormaliseerd, en bij heropenen zonder. De uitkomst
+   hangt daardoor af van de route en niet alleen van de opgeslagen invoer.
+
+## Oorzaak
+
+- [`voorkeur` en `verwerk`](../../../backend/aimm/app.py#L161) rangschikken leveringen
+  op `berekend`, `jaren`, `reden` en `opgehaald_op` uit de analyse-uitkomst.
+  [`model_gewijzigd`](../../../backend/aimm/jaarcijfers/identificatie.py#L42) vergelijkt
+  met het model in die uitkomst. [`heeft_uitkomst`](../../../backend/aimm/opslag.py#L230)
+  bepaalt in [`verzamel`](../../../backend/aimm/app.py#L298) of er al een gegevensbasis is.
+- De keuze vergelijkt "nieuw tegenover actueel" op het moment van vastleggen.
+  De uitkomst hangt daardoor af van de volgorde van gebeurtenissen.
+  [`verwerk`](../../../backend/aimm/app.py#L171) heeft aparte takken voor import,
+  verversen (`ververs`, `vorige_sleutel`) en [overgang](../../../backend/aimm/app.py#L190).
+- [`leveringen`](../../../backend/aimm/opslag.py#L129) heeft één kolom `uitkomst`, en
+  [`bewaar_reeks`](../../../backend/aimm/opslag.py#L262) maakt die leeg.
+- [`verzamel`](../../../backend/aimm/app.py#L286) legt alle stappen vast binnen één
+  databaseverbinding.
+- [Heropenen](../../../backend/aimm/app.py#L243) normaliseert zonder ISIN en code,
+  waardoor de [identiteitscontrole](../../../backend/aimm/jaarcijfers/identificatie.py#L66)
+  vervalt. Daarna overschrijft de applicatie `opgehaald_op` in de reeks.
+- [Spec 03a](../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#L37)
+  schrijft de keuze op berekenbaarheid voor. Dat is strijdig met de Architectuur.
+  Dit rapport vervangt die alinea. De rest van 03a blijft gelden.
+
+## Gewenst gedrag
+
+Pas het bewezen patroon toe voor gelaagde gegevensverwerking:
+- een ruwe laag die na opslag niet meer wijzigt;
+- afgeleide lagen die elk een pure functie zijn van invoer en versie;
+- een coördinator die de opgeslagen toestand vergelijkt met de gewenste toestand
+  en alleen ontbrekend of verouderd werk start.
+
+Zo werken [`make`](https://www.gnu.org/software/make/manual/make.html#Overview),
+[Kubernetes-controllers](https://kubernetes.io/docs/concepts/architecture/controller/)
+en de [medallion-architectuur](https://www.databricks.com/glossary/medallion-architecture).
+AIMM heeft de bouwstenen al: versiestempels per module en herberekenen bij openen.
+
+1. **Levering.** Leg elke levering vast in een eigen transactie, met het verzoek
+   waarvoor zij is opgehaald (ISIN en notering). Daarna wijzigt zij niet meer.
+2. **Reeks.** De normalisatie leidt de reeks af uit uitsluitend de opgeslagen levering,
+   met versiestempel. Elke route geeft dezelfde invoer, dus ook dezelfde reeks.
+   De parameter `kenmerken` en het overschrijven van `opgehaald_op` vervallen.
+3. **Gegevensbasis.** Een pure publieke functie van `jaarcijfers` kiest uit **alle**
+   opgeslagen reeksen van de onderneming met de actuele versie. Zij gebruikt alleen
+   modelneutrale eigenschappen van de reeks: identiteit bevestigd, model, reden,
+   aanwezigheid van jaren en ophaaltijd. Hetzelfde stel reeksen geeft altijd dezelfde
+   keuze, ongeacht de volgorde van binnenkomst. Analyse-uitkomsten tellen niet mee.
+4. **Uitkomst.** Opslag bewaart de uitkomst per reeks en per analyse, met versie,
+   los van de levering. Een uitkomst beïnvloedt de keuze niet.
+5. **Coördinatie.** De applicatie werkt na elke stap en bij openen dezelfde route
+   af. Ontbreekt een reeks of is die verouderd, dan normaliseert zij. Daarna stelt
+   zij de gegevensbasis vast. Ontbreekt de uitkomst van de actuele reeks of is die
+   verouderd, dan rekent zij. Elke stap is herhaalbaar met hetzelfde resultaat en
+   onder de vergrendeling per onderneming. Een onderbroken stap wordt bij de volgende
+   doorloop ingehaald, zonder nieuwe bronvraag. Import, verversen en overgang
+   gebruiken deze ene route.
+6. **Rapportage** toont de uitkomst van de actuele reeks. Bedragen en uitkomst horen
+   zo altijd bij dezelfde levering.
+
+Neem bestaande leveringen, reeksen en uitkomsten mee zonder nieuwe bronvraag.
+Behoud de controle op notering en identiteit, de vergrendeling per onderneming en
+de regel dat de eerste identificatie van een nieuw aandeel de reeks niet ververst.
+Wijzig geen normalisatie- of analyseregels.
+
+**Gevolg voor het gedrag.** Dat een verversing zonder berekenbare maat als mislukt
+geldt, is een analyseregel. Die vervalt als criterium voor de keuze. Een reeks die
+de onderneming bevestigt en jaren bevat, wordt actueel. Ontbrekende maten blijven
+met reden zichtbaar.
+
+## Onafhankelijke modules
+
+| Module | Beslist | Kent niet |
+|---|---|---|
+| Ophalen | welke bestanden de bron levert | ongewijzigd |
+| Normalisatie | de reeks en welke reeks de gegevensbasis is | analyse-uitkomsten, database, applicatie |
+| Opslag | hoe levering, reeks, uitkomst per analyse en keuze bewaard blijven | waarom een levering gekozen is |
+| Analyse | de uitkomst uit één opgeslagen reeks | welke levering actueel is |
+| Applicatie | volgorde en inhalen van ontbrekend werk | de inhoud van reeks of uitkomst |
+| Rapportage | ongewijzigd | |
+
+## Acceptatie
+
+Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree),
+op opgeslagen echte leveringen. Gebruik de kleinste automatische test waar de browser
+het bewijs niet kan leveren.
+
+### A. Eén eigenaar en één route
+
+Uit de code blijkt het volgende:
+- `app.py` leest geen velden uit een reeks of uitkomst;
+- `opslag.py` selecteert niet op een uitkomst;
+- de keuze staat in één publieke functie van `jaarcijfers`;
+- import, verversen en overgang gebruiken dezelfde coördinatieroute.
+
+### B. Deterministische gegevensbasis
+
+Dezelfde opgeslagen reeksen geven in elke volgorde dezelfde actuele levering.
+Twee verversingen die in omgekeerde volgorde klaar zijn, eindigen bij dezelfde keuze.
+
+### C. Vervangbare analyse
+
+Een analyse die niets berekent, verandert de actuele levering niet. Een tweede,
+fictieve analyse bewaart een eigen uitkomst naast Verdienkracht. Daarvoor hoeven
+opslag en keuze niet te wijzigen.
+
+### D. Zelfstandig en herstelbaar
+
+Onderbreek een verversing na het opslaan van de levering, en daarna na het opslaan
+van de reeks. De volgende doorloop maakt het werk af zonder nieuwe bronvraag. Het
+resultaat is gelijk aan een verversing zonder onderbreking. Tot dan blijft de vorige
+gegevensbasis met haar uitkomst actueel.
+
+### E. Dezelfde invoer, dezelfde reeks
+
+Import, heropenen na een nieuwe `PUBLICATIEKEUZE` en overgang geven voor dezelfde
+opgeslagen levering een identieke reeks.
+
+### F. Geen regressie
+
+[Browserproef](../../../README.md#browserproef-in-de-worktree): **Opnieuw ophalen**
+voor `AAPL.US` en een bank uit de lijst geeft dezelfde cijfers als vóór de wijziging.
+Een bestaande database werkt na de migratie zonder nieuwe bronvraag.
