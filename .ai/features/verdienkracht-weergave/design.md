@@ -14,8 +14,8 @@ Apple Inc. · AAPL · Verenigde Staten · boekjaar loopt tot eind september
 Opgehaald op … · SEC 10-K · US GAAP          [5 jaar] [10 jaar] 2017–2026  [Opnieuw ophalen]
 
 ┌ Operationele marge 2026 ┐┌ Rendement op aangewend ┐┌ Kasstroom / winst ┐┌ Vrije kasstroom 2026 ┐┌ Prijs             ┐
-│ 33,0%                   ││ kapitaal 2026  73,8%   ││ 105%              ││ 136,1 mld USD        ││ Nog niet berekend │
-│ +1,0 pp · gem. 28,9%    ││ 2017: 23,7%            ││ 2017–2026         ││ 2025: 98,8 · +38%    ││                   │
+│ 33,0%                   ││ kapitaal 2026  73,8%   ││ 118,0%            ││ 136,1 mld USD        ││ Nog niet berekend │
+│ +1,0 pp · gem. 28,9%    ││ 2017: 23,6%            ││ 2017–2026         ││ 2025: 98,8 · +38%    ││                   │
 └─────────────────────────┘└────────────────────────┘└───────────────────┘└──────────────────────┘└───────────────────┘
 
 Waar blijft elke 100 USD omzet?                         (gestapelde staaf per jaar, ongewijzigd)
@@ -23,33 +23,40 @@ Omzet                                                    (lage staafgrafiek)
 
 Rendement op kapitaal vóór belasting
 Welke factor draagt het rendement?   rendement = marge × omloop · index, 2017 = 100
-Ruim 80% van de stijging komt uit de omloop, minder dan 20% uit de marge.
-311 ┤                                         ━━━━━━━ rendement
-252 ┤                              ─ ─ ─ ─ ─ ─ ─ omloop
+De hogere omloop verklaart 81,6% van de stijging en de hogere marge 18,4%.
+312 ┤                                         ━━━━━━━ rendement
+253 ┤                              ─ ─ ─ ─ ─ ─ ─ omloop
 123 ┤ · · · · · · · · · · · · · · · · · · · · marge
 100 ┤╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 2017 = 100
      2017                                  2026
-━ Rendement 23,7% → 73,8%   ─ ─ Omloop 88,6 → 223,6   · · Marge 26,8% → 33,0% · gemiddeld 28,9%
+━ Rendement 23,6% → 73,8%   ─ ─ Omloop 88,3 → 223,6   · · Marge 26,8% → 33,0% · gemiddeld 28,9%
 
-Van winst naar kas                                Operationele kasstroom / groepswinst 2017–2026  105%
+Van winst naar kas                                Operationele kasstroom / groepswinst 2017–2026  118,0%
+                                                  1.003.289 tegenover 849.948 miljoen USD
 Wat blijft over na investeringen? 2026            Kasstroom min groepswinst
- 145.097   −9.041   136.056 ┆ −13.789   122.267    ▲ 15.874 … 24.518        12.922
- ███████   ▀▀▀▀▀▀   ███████ ┆  ╌╌╌╌╌    ╎     ╎    ─────────────────────────────── 0
- kasstroom invest.  vrije   ┆  aandelen- na        ▼                  −528 (2025)
-                    kasstroom   beloning           
+ 145.097   −9.041   136.056                       ▲ 15.874 … 24.518        12.922
+ ███████   ▀▀▀▀▀▀   ███████                       ─────────────────────────────── 0
+ kasstroom invest.  vrije kasstroom               ▼                  −528 (2025)
+ Aandelenbeloning 13.789 drukt de winst zonder dezelfde kasuitgave.
 ▶ Bekijk bedragen per jaar
 ```
 
 - **Kerncijfers.** Eén rij tegels die op een smal scherm doorloopt naar meerdere rijen.
   Groot getal, daaronder het vergelijkingspunt in gewone tekst. Een richting staat in tekens
   (+, −), niet alleen in kleur. De prijstegel heeft de waarschuwingsstijl.
+  Bij een wissel van valuta of activiteiten toont de tegel voor vrije kasstroom beide
+  jaarbedragen met valuta en de reden waarom de jaarverandering ontbreekt.
 - **Index.** Doorgetrokken lijn voor rendement, gestreepte lijn voor omloop en gestippelde
   lijn voor marge. De referentielijn op 100 is gestreept en grijs. Labels staan rechts naast
-  het eindpunt. Het nieuwste jaar is vet. De schaal begint bij 0.
+  het eindpunt. Het nieuwste jaar is vet. De schaal omvat nul en eventuele negatieve indices.
+  Toon bij de lijnen de bestaande waarschuwingen per maat en jaar en in de zin het gevolg
+  voor de uitleg van de verandering. Behoud de werkelijke waarden ook zonder index.
 - **Waterval.** Bruto investeringen in de foutkleur, vrije kasstroom in de merkkleur.
-  De variant na aandelenbeloning staat rechts van een stippellijn en is alleen omlijnd.
+  Aandelenbeloning staat als toelichting onder de waterval.
 - **Verschil kasstroom en winst.** Staven vanaf één nullijn. Een positief verschil gaat
   omhoog in de merkkleur, een negatief naar beneden in de foutkleur met het getal eronder.
+  Gebruik de jaren uit de operationele vergelijking. Geef bij uitgesloten jaren de reden
+  in plaats van een staaf en behoud de bedragen met valuta onder **Bekijk bedragen**.
 - **Ontbrekend jaar.** De lijn onderbreekt, de staaf krijgt een streepje en de reden staat
   eronder in gewone taal.
 
@@ -60,13 +67,17 @@ Er komen geen nieuwe brongegevens bij. De [vijf stappen](../../../CLAUDE.md#arch
 | Getal op het scherm | Bron in de analyse |
 |---|---|
 | Marge, rendement, omloop, omzet per jaar | bestaande uitkomst van [Verdienkracht](../.archive/02-verdienkracht/spec.md) en [Rendement op kapitaal](../.archive/04-rendement-op-kapitaal/spec.md) |
-| Kasstroom, investeringen, vrije kasstroom, aandelenbeloning, totalen per periode | bestaande uitkomst van [Winstkwaliteit](../.archive/06-winstkwaliteit/spec.md) |
-| Verschil met vorig jaar, gemiddelde marge, kas / winst, verandering vrije kasstroom | nieuw, per periode |
+| Kasstroom, investeringen, vrije kasstroom, aandelenbeloning, totalen na investeringen en na leases en rente | bestaande uitkomst van [Winstkwaliteit](../.archive/06-winstkwaliteit/spec.md) |
+| Verschil met vorig jaar, gemiddelde marge, operationele kasstroom en groepswinst als totalen en verhouding, verandering vrije kasstroom | nieuw, per periode |
 | Index per maat en bijdrage van marge en omloop | nieuw, per periode |
 
 Analyse berekent de nieuwe waarden per periode van vijf en tien jaar, zoals bij Winstkwaliteit.
-De index begint bij het eerste jaar met een waarde. De bijdrage is de verhouding tussen
-`ln(marge eind / marge begin)` en `ln(rendement eind / rendement begin)`, en hetzelfde voor de omloop.
+Gebruik voor de operationele totalen dezelfde selectie als bij Winstkwaliteit met
+`operationeel` als kasmaat. Toon beide totalen, meegetelde jaren en uitsluitingen bij de vergelijking.
+Volg de [voorwaarden per verhouding](spec.md#afbakening). De index is 100 maal de jaarwaarde
+gedeeld door de waarde in het eerste getoonde jaar. Schuif het basisjaar nooit op.
+Het aandeel per factor is `ln(factor eind / factor begin) / ln(rendement eind / rendement begin)`.
+Bereken met ongeronde waarden en behoud het teken als de factoren elkaar tegenwerken.
 Rapportage toont die uitkomst, rondt af voor weergave en rekent niet zelf.
 
 ## Volgende stap
