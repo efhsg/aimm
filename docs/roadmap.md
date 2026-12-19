@@ -46,27 +46,20 @@ Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, 
 | 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. Gebouwd: op `ae885ea` telt die 485 schendingen (A3 305, A4 180). |
 | 09b · [Lezers](../.ai/features/.archive/09b-lezers/spec.md) | Alle bronbestanden worden op één plek gelezen. Mijn cijfers blijven exact gelijk. | Buiten de modelcode meldt A4 niets meer, en in `lezers/` meldt A3 niets. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `a78af1a` telt de nulmeting van 09c 370 schendingen (A3 293, A4 77). |
 | 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
-| 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Spec in concept. |
+| 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna blokkeert `scripts/check.sh` een nieuwe schending. Gebouwd: op `6e227b4` geeft de controle status 0. |
 | 09e · Herkomst per bedrag | Bij elk bedrag zie ik waar het vandaan komt: AIMM-begrip, tabelregel, XBRL-feit en de vindplaats in het jaarverslag. | Elk bedrag in Verdienkracht klapt uit tot dat pad, met de leesbare naam uit de taxonomie en een link die het feit in het jaarverslag toont. Nog geen spec. |
 
-**Voor de spec van 09d.** Besluiten uit [notitie 973](http://localhost:8503/note/view?id=973&p=36) van 19 december 2026:
+**Na 09d, door Erwin buiten de Loop.**
 
-- Een begrip zonder analyse in het rekenkader van zijn model vervalt. Dat gebeurt in 09d, niet in 09c,
-  omdat 09c exact gelijke uitkomsten belooft.
-- De acceptatie meet aan de bronproeven, inclusief open bedragen: Shell, Ahold Delhaize, GPC en Apple,
-  ING en de verzekeraars uit de EU en de VS. Bij elk bedrag staat de tabelregel of strategie, of de reden
-  dat het open blijft.
-- Na de merge van 09d, door Erwin buiten de Loop: `scripts/check.sh` blokkeert een schending, en de Loop krijgt een aparte refactorstap. Die draait
-  alleen bij een falende architectuurcontrole, verandert geen uitkomst van de bronproeven, wijzigt geen
-  controle, tabellen of tests, en stuurt een inhoudelijke schending met reden terug naar Build.
-- Ga vooraf na of Shell (vermengde baten) zonder naamregel als open bedrag uitkomt, en verifieer de bron
-  van Hoffman, *Fundamental Accounting Concepts*.
-- De tabellen van 09c groeperen naar codebestand, niet naar AIMM-begrip. Daardoor staat bijvoorbeeld
-  `us-gaap:NetIncomeLoss` zes keer in de tabel. Orden ze in 09d per begrip.
-- Bij SEC-assen en -leden is niet per publicatie gecontroleerd of `us-gaap:` of `srt:` klopt.
-- Een extensie telt alleen via verankering of rekenrelaties. De presentatie bepaalt alleen de structuur
-  (besluit 19 december 2026, CLAUDE.md). Een post die de code nu op positie indeelt, blijft open
-  zonder rekenrelatie; de acceptatie meet hoeveel bedragen dat raakt.
+- `scripts/check.sh` roept de architectuurcontrole aan en blokkeert een nieuwe schending.
+- De Loop krijgt een aparte refactorstap. Die draait alleen bij een falende architectuurcontrole, verandert
+  geen uitkomst van de bronproeven, wijzigt geen controle, tabellen of tests, en stuurt een inhoudelijke
+  schending met reden terug naar Build ([notitie 973](http://localhost:8503/note/view?id=973&p=36)).
+
+**Wat 09d opende.** Zonder naamregel bleven deze bedragen open, met de reden in AIMM:
+Shell bedrijfsresultaat 2019–2025, Nordea inkomsten en kostenratio 2023–2025, Santander kostenratio en
+Ahold Delhaize bruto investeringen en vrije kasstroom 2020–2025. Een later herstel vraagt bronbewijs via
+verankering of rekenrelaties, geen naamregel.
 
 **Voor de spec van 09e.** Onderzoek eerst:
 
