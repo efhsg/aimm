@@ -2,13 +2,16 @@
 
 Startcommit `f023764` (spec SHA-256 `4a90daa8…`). Werkmap `delivery/run-652-09d-naamregels`.
 Dit verslag beschrijft alleen wat deze bouwstap deed en mat. Ronde 2 herstelt R1-F1 tot en met R1-F4;
-zie *Herstelronde 2*. De cijfers in dit verslag gelden voor de werkmap na ronde 2.
+zie *Herstelronde 2*. Ronde 3 herstelt de versieherkenning; zie *Herstelronde 3*. De cijfers in dit
+verslag gelden voor de werkmap na ronde 3.
 
 ## Uitkomst in het kort
 
 - `sh scripts/architectuur.sh` op de werkmap: **A1 0, A2 0, A3 0, A4 0, A5 0**, "geen schendingen".
   Op de startcommit: 93 bevindingen (A3 17, A4 76).
 - `sh scripts/check.sh`: geslaagd (52 backendtests, frontend-typecontrole).
+- `normalisatie.PUBLICATIEKEUZE` is 65 (was 64). Bestaande reeksen en hun analyses worden bij openen
+  opnieuw berekend uit de opgeslagen leveringen (ronde 3).
 - De diff raakt onder `backend/aimm` alleen `normalisatie`. Verder wijzigen `backend/tests` en
   `scripts/vergelijk.py`. `frontend`, `scripts/architectuur*` en `scripts/check.sh` blijven ongewijzigd.
 - Alle vereiste bronproefuitkomsten gehaald (tabel hieronder).
@@ -25,11 +28,13 @@ leveringen zonder fout. Sampo en Tryg leveren geen jaarcijfers (op de startcommi
 **Haalbaarheid zonder naamregels.** Per proef getoetst aan de rekenrelaties en de ESEF-verankering
 van de publicatie zelf:
 
-- **Shell 2025.** `shel:InterestAndOtherIncome` staat in de rekenrelatie onder `shel:RevenueAndOtherIncome`
-  en is volgens de verankering smaller dan `ifrs-full:InvestmentIncome` (buiten de bedrijfsvoering),
-  `ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets` (binnen, IFRS 18 operationele categorie) en
-  `ifrs-full:GainsLossesOnExchangeDifferencesOnTranslationRecognisedInProfitOrLoss`. De post overspant
-  dus beide kanten van de operationele grens. Op de startcommit leidde de naamregel
+- **Shell 2025.** `shel:InterestAndOtherIncome` staat in de rekenrelatie onder `shel:RevenueAndOtherIncome`.
+  Volgens de verankering is de extensie **breder** dan `ifrs-full:InvestmentIncome` (buiten de
+  bedrijfsvoering), `ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets` (binnen, IFRS 18 operationele
+  categorie) en `ifrs-full:GainsLossesOnExchangeDifferencesOnTranslationRecognisedInProfitOrLoss`. Ze is
+  smaller dan `ifrs-full:ProfitLossBeforeTax`. De wider-narrower-bogen in het pakket
+  `21380068P1DRHMJ8KU70-2025-12-31-ESEF-GB-0` lopen van `shel:InterestAndOtherIncome` naar elk van de drie
+  standaardbegrippen. De post omvat dus delen aan beide kanten van de operationele grens. Op de startcommit leidde de naamregel
   `_GEMENGDE_BATEN = ":InterestAndOtherIncome$"` het resultaat toch af (27.582, methode
   `omzet_min_lasten_exclusief_rente`). Zonder naam is het **open**: vereiste uitkomst haalbaar.
 - **GPC 2025.** Groepsstaat `ConsolidatedStatementsofIncome` (kop `us-gaap:IncomeStatementAbstract`):
@@ -310,3 +315,46 @@ er geen. De uitkomsten zijn gelijk.
 **Geraakte uitkomsten ronde 2 ten opzichte van ronde 1:** alleen Ahold Delhaize, kasstroom 2020–2025
 (verschil 5). De overige negentien ondernemingen zijn op alle onderdelen gelijk. `sh scripts/architectuur.sh`:
 A1–A5 elk 0.
+
+## Herstelronde 3
+
+**Oorzaak.** De normalisatie herkent een verouderde reeks aan `publicatiekeuze`
+(`normalisatie.verouderd`). Ronde 1 en 2 wijzigden de normalisatie, maar verhoogden
+`PUBLICATIEKEUZE = 64` niet. Een reeks die vóór deze stap was opgeslagen, gold daardoor als actueel.
+Bij openen bleef Verdienkracht dan de oude uitkomst tonen, zoals voor Shell 2025 een bedrijfsresultaat
+van 27.582.
+
+**Wijziging.** `backend/aimm/normalisatie/__init__.py`: `PUBLICATIEKEUZE = 65`. Verder verandert er niets.
+`app.werk_bij` normaliseert bij openen elke levering met een andere versie opnieuw uit de opgeslagen
+bestanden. De analyse geldt als verouderd zodra haar `publicatiekeuze` afwijkt van die van de reeks
+(`analyse.verouderd`). Ze wordt daardoor in dezelfde stap opnieuw berekend. De analysecode wijzigde niet,
+dus `ANALYSEVERSIE` blijft 11. De normalisatieregels van ronde 1 en 2 zijn ongewijzigd. De uitkomsten zijn
+gelijk aan *Bronproeven* en *Veldverschillen*.
+
+**Proef met bestaande reeksen van versie 64.** In de worktree-database stonden de reeksen en de
+Verdienkracht-uitkomsten van vóór deze stap. Toestand vóór de proef:
+
+| Levering | Reeks | Bedrijfsresultaat 2025 in de reeks | Uitkomst |
+|---|---|---|---|
+| 1 Shell | 64 | 27582000000.0 | 64 |
+| 2 Ahold Delhaize | 64 | 3542000000.0 | 64 |
+| 20 GPC | 64 | 960651000 | 64 |
+
+Na het herstarten van de API met de nieuwe code bleef dit ongewijzigd. Herberekening gebeurt dus pas
+bij openen. Daarna heb ik in de browserproef van de worktree (`metBrowser`, ontgrendeld met de sleutel
+van deze omgeving) Verdienkracht van Shell (`/?verdienkracht=1`) en GPC (`/?verdienkracht=20`) gewoon
+geopend, zonder *Opnieuw ophalen*:
+
+- **Shell 2025.** "Operationele marge 2025: Ontbreekt" en "Rendement op aangewend kapitaal 2025" open,
+  met de uitleg "De post shel:InterestAndOtherIncome omvat volgens de ESEF-verankering baten binnen én
+  buiten de bedrijfsvoering. De operationele grens is daardoor onzeker." In de bedragentabel staat
+  netto-omzet 266.886 en bedrijfsresultaat "— onbekend" met dezelfde uitleg.
+- **GPC 2025.** Bedrijfsresultaat **960,651 afgeleid**, als "Brutowinst − operationele lasten
+  8.940,698 − (7.980,047)", met als controle "52,168 − (-908,483) = 960,651". Rol
+  `http://www.genpt.com/role/ConsolidatedStatementsofIncome`. Operationele marge 2025 4,0% en ROCE 8,8%.
+
+Toestand na het openen: Shell en GPC hebben reeks 65 en uitkomst 65. Bij Shell is het bedrijfsresultaat
+2025 in de reeks leeg, bij GPC blijft het 960651000. Ahold Delhaize, dat niet is geopend, staat nog op 64.
+Er kwam geen bronvraag bij. Het aantal leveringen bleef 20 en de laatste opvraag bleef die van 19-12-2026
+20:17 UTC. De pagina's tonen de oorspronkelijke ophaaltijd (Shell 19:36, GPC 20:17). De databasetabellen
+van vóór de proef zijn buiten Git bewaard om de toestand van versie 64 te kunnen herstellen.
