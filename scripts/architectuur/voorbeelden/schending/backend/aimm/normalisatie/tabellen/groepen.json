@@ -1,1 +1,4 @@
-{"shel": ["InterestAndOtherIncome", "Revenue"]}
+{
+  "ifrs-full": ["ifrs-full:Revenue"],
+  "shel": ["InterestAndOtherIncome", "Revenue"]
+}

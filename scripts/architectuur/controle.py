@@ -311,9 +311,11 @@ def a5_koppeltabellen(map_, code, norm):
             continue
         regels, positie = inhoud.splitlines(), {}
         for tekst in _teksten(gegevens):
-            # Regelnummer: het eerstvolgende voorkomen van deze tekst in het bestand.
+            # Regelnummer: het eerstvolgende voorkomen van deze tekst als geheel, dus niet als deel van
+            # een langere naam zoals Revenue in ifrs-full:Revenue.
+            los = re.compile(r"(?<![\w:.-])" + re.escape(tekst) + r"(?![\w:.-])")
             start = positie.get(tekst, 0)
-            nummer = next((i for i in range(start, len(regels)) if tekst in regels[i]), start)
+            nummer = next((i for i in range(start, len(regels)) if los.search(regels[i])), start)
             positie[tekst] = nummer + 1
             treffer = begrip.fullmatch(tekst)
             if treffer and treffer.group(1) in voorvoegsels and not treffer.group(2)[0].isupper():
