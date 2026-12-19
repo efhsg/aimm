@@ -864,7 +864,9 @@ def normaliseer(kenmerken, bestanden):
         return {**reeks, "reden": "Geen bruikbare geconsolideerde XBRL-jaarcijfers voor omzet en bedrijfsresultaat."}
     @cache
     def bruto_per_publicatie(publicatie):
-        return bruto_kasuitgaven(*inline[publicatie]) if publicatie in inline else {}
+        if publicatie.verslagperiode:
+            return bruto_kasuitgaven(*inline[publicatie]) if publicatie in inline else {}
+        return {k: v for k, v in segmenten[publicatie.referentie].items() if len(k) == 2}
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
     for rij in jaren:
