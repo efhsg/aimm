@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Drie afwijkingen van de [Architectuur](../../../CLAUDE.md#architectuur),
+Drie afwijkingen van de [Architectuur](../../../../CLAUDE.md#architectuur),
 vastgesteld in de architectuurreview op `main` (`ddaa8da`).
 
 1. **Eén eigenaar per beslissing en één gegevensbasis per onderneming.**
@@ -20,23 +20,23 @@ vastgesteld in de architectuurreview op `main` (`ddaa8da`).
 
 ## Oorzaak
 
-- [`voorkeur` en `verwerk`](../../../backend/aimm/app.py#L161) rangschikken leveringen
+- [`voorkeur` en `verwerk`](../../../../backend/aimm/app.py#L161) rangschikken leveringen
   op `berekend`, `jaren`, `reden` en `opgehaald_op` uit de analyse-uitkomst.
-  [`model_gewijzigd`](../../../backend/aimm/jaarcijfers/identificatie.py#L42) vergelijkt
-  met het model in die uitkomst. [`heeft_uitkomst`](../../../backend/aimm/opslag.py#L230)
-  bepaalt in [`verzamel`](../../../backend/aimm/app.py#L298) of er al een gegevensbasis is.
+  [`model_gewijzigd`](../../../../backend/aimm/jaarcijfers/identificatie.py#L42) vergelijkt
+  met het model in die uitkomst. [`heeft_uitkomst`](../../../../backend/aimm/opslag.py#L230)
+  bepaalt in [`verzamel`](../../../../backend/aimm/app.py#L298) of er al een gegevensbasis is.
 - De keuze vergelijkt "nieuw tegenover actueel" op het moment van vastleggen.
   De uitkomst hangt daardoor af van de volgorde van gebeurtenissen.
-  [`verwerk`](../../../backend/aimm/app.py#L171) heeft aparte takken voor import,
-  verversen (`ververs`, `vorige_sleutel`) en [overgang](../../../backend/aimm/app.py#L190).
-- [`leveringen`](../../../backend/aimm/opslag.py#L129) heeft één kolom `uitkomst`, en
-  [`bewaar_reeks`](../../../backend/aimm/opslag.py#L262) maakt die leeg.
-- [`verzamel`](../../../backend/aimm/app.py#L286) legt alle stappen vast binnen één
+  [`verwerk`](../../../../backend/aimm/app.py#L171) heeft aparte takken voor import,
+  verversen (`ververs`, `vorige_sleutel`) en [overgang](../../../../backend/aimm/app.py#L190).
+- [`leveringen`](../../../../backend/aimm/opslag.py#L129) heeft één kolom `uitkomst`, en
+  [`bewaar_reeks`](../../../../backend/aimm/opslag.py#L262) maakt die leeg.
+- [`verzamel`](../../../../backend/aimm/app.py#L286) legt alle stappen vast binnen één
   databaseverbinding.
-- [Heropenen](../../../backend/aimm/app.py#L243) normaliseert zonder ISIN en code,
-  waardoor de [identiteitscontrole](../../../backend/aimm/jaarcijfers/identificatie.py#L66)
+- [Heropenen](../../../../backend/aimm/app.py#L243) normaliseert zonder ISIN en code,
+  waardoor de [identiteitscontrole](../../../../backend/aimm/jaarcijfers/identificatie.py#L66)
   vervalt. Daarna overschrijft de applicatie `opgehaald_op` in de reeks.
-- [Spec 03a](../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#L37)
+- [Spec 03a](../../../features/.archive/03a-gemeenschappelijke-jaarcijfers/spec.md#L37)
   schrijft de keuze op berekenbaarheid voor. Dat is strijdig met de Architectuur.
   Dit rapport vervangt die alinea. De rest van 03a blijft gelden.
 
@@ -98,7 +98,7 @@ met reden zichtbaar.
 
 ## Acceptatie
 
-Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree),
+Lever het bewijs in de eigen [worktree](../../../../README.md#testen-in-de-worktree),
 op opgeslagen echte leveringen. Gebruik de kleinste automatische test waar de browser
 het bewijs niet kan leveren.
 
@@ -135,7 +135,7 @@ opgeslagen levering een identieke reeks.
 
 ### F. Geen regressie
 
-[Browserproef](../../../README.md#browserproef-in-de-worktree): **Opnieuw ophalen**
+[Browserproef](../../../../README.md#browserproef-in-de-worktree): **Opnieuw ophalen**
 voor `AAPL.US` en een bank uit de lijst geeft dezelfde cijfers als vóór de wijziging.
 Een bestaande database werkt na de migratie zonder nieuwe bronvraag.
 
@@ -248,3 +248,55 @@ afgeleid.
 
 R1-F2, de overgang van CIK naar LEI, heeft een andere oorzaak en is in deze stap
 niet gewijzigd. Het punt staat al onder "Onzeker of gewijzigd gedrag".
+
+<!-- promptmanager-loop-run-trace run=643 -->
+### Runspoor AIMM #48
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #48 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #48
+- Keten: `Bugfix`
+- Branch: `delivery/run-643-gegevensbasis-los-van-analyse` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `431bf9f308da`, spec `f280863556b0`
+
+#### Release
+
+- Releasecommit: `95a8140a9b5d`
+- Mergecommit: `cef378458a64`
+- Gedeployde commit: `cef378458a64`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `431bf9f308da`, spec `f280863556b0`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `5e37d38eb801` samengevoegd vóór de review: merge `9fcc3809bef8`
+- Controles op het samengevoegde resultaat (item #10952): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel FAIL, score 6, gecontroleerde versie inhoud `c454b0948754`, spec `f280863556b0`, bevindingen: 4
+  - hoog: Main's 6da559c had already raised PUBLICATIEKEUZE from 60 to 61 for the cash-flow rules, and the merge 9fcc380 left it at 61. A database that has run current main therefore holds reeksen at version 61 without 'bevestigd', built by the old route (ISIN/code, overwritten 'opgehaald\_op'). 'verouderd()'…
+  - middel: In a CIK→LEI transition the new registration is committed before normalisation. If the new delivery has no years, it is the only candidate under the LEI key and becomes current. The investor loses the previously visible figures without a 'mislukt' message (actueel == levering, so fout stays None). …
+  - middel: Every open reads the full reeks JSON of every complete delivery twice: once per delivery with a lock and commit just for the version check, and again through reeksen() for a choice that needs only five fields. After a version raise, the open request normalises all deliveries synchronously (about 2 …
+  - laag: The analysis is now read before the listing row lock, so the comment 'Dezelfde rijvergrendeling serialiseert openen, klikken en afronden' no longer applies to it. A concurrent finishing refresh can return an older analysis together with status 'gereed'. This recovers on the next open.
+  - Tegelijk met de controles (item #10952): controles green in 11 s, review in 83 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `claude`, model aangevraagd `claude-opus-5-5`, uitgevoerd claude-opus-5-5, oordeel PASS, score 8, gecontroleerde versie inhoud `431bf9f308da`, spec `f280863556b0`, bevindingen: 1
+  - middel: This is still unrepaired, and the repair report says so: in a CIK→LEI transition, the new registration is committed before normalisation, so a new delivery without years becomes the only current candidate under the LEI key, and the investor loses the previous figures with no 'mislukt' message (actu…
+  - Tegelijk met de controles (item #10959): controles green in 9 s, review in 13 s
+
+#### Acceptatieproeven
+
+- Versie `95a8140a9b5d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-19 11:19:52: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
