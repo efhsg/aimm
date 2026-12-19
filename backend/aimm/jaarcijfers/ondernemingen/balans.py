@@ -1,0 +1,76 @@
+"""Balansposten en de looptijd van verplichtingen."""
+
+import re
+
+from ..xbrl import TOELICHTING, bereik, controleer_bedragen
+from .groepsstaat import _bedrag, _groepstitel
+
+_BALANS = {
+    "activa": ("us-gaap:Assets", "ifrs-full:Assets"),
+    "kortlopend": ("us-gaap:LiabilitiesCurrent", "ifrs-full:CurrentLiabilities"),
+}
+
+
+def _kortlopend(stand, posten, pakket):
+    # IFRS 5: de apart gepresenteerde verplichtingen zijn alleen kortlopend
+    # als de groepsbalans dat bevestigt. Een expliciete nul volstaat ook.
+    kort = "ifrs-full:CurrentLiabilities"
+    deel = "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+    verkoop = "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+    if "activa" not in stand or not {kort, deel}.intersection(posten):
+        return
+    staten, _, marges = pakket
+    bedragen = marges.get(("", stand["datum"], stand["valuta"]), {})
+    feiten = {t: (_bedrag(posten, [t]), m) for t, m in bedragen.items()}
+    actief, passief = "ifrs-full:Assets", "ifrs-full:EquityAndLiabilities"
+    eigen, vreemd = "ifrs-full:Equity", "ifrs-full:Liabilities"
+    lang = "ifrs-full:NoncurrentLiabilities"
+    kop = "ifrs-full:StatementOfFinancialPositionAbstract"
+    opties = [(pre, cal) for rol, (pre, cal) in staten.items() if kop in pre and passief in cal
+              and _groepstitel(re.sub("Details$", "", rol, flags=re.I)) is not False
+              and not re.search("parenthetical|summary|supplement", rol, re.I)]
+    if len(opties) != 1:
+        return
+    pre, cal = opties[0]
+    takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+    if kort in posten:
+        # Een als totaal getagde post kan in de som zelf exclusief de
+        # verkoopgroep zijn. De looptijd van het losse deel is dan onzeker.
+        if (posten.get(verkoop) != {0} and any(
+                cal.get(t, {}).get(kort) == cal.get(t, {}).get(verkoop) == 1 for t in (passief, vreemd))):
+            stand.pop("kortlopend", None)
+            stand["onvolledig"] = True
+            stand["balansreden"] = ("De balans telt de verplichtingen van onderdelen die te koop staan apart op. "
+                                     "Het is onzeker welk deel kortlopend is.")
+        return
+    delen = {lang: 1, deel: 1, verkoop: 1}
+    if cal[passief] == {eigen: 1, **delen}:
+        staat = {passief: cal[passief]}
+    elif cal[passief] == {eigen: 1, vreemd: 1} and cal.get(vreemd) == delen:
+        staat = {passief: cal[passief], vreemd: delen}
+    else:
+        return
+    volgorde = [*staat, eigen, *delen, actief]
+    if (not set(volgorde) <= bereik(takken, [kop]) or controleer_bedragen(staat, volgorde, posten, feiten)
+            or feiten[actief][0] != feiten[passief][0] or any(feiten[t][0] < 0 for t in delen)):
+        return
+    groep = "ifrs-full:CurrentLiabilitiesAbstract"
+    if feiten[verkoop][0] and (groep not in bereik(takken, [kop]) or not {deel, verkoop} <= set(takken.get(groep, ()))):
+        stand["balansreden"] = ("De balans vermeldt verplichtingen van onderdelen die te koop staan. "
+                            "Het is onzeker welk deel kortlopend is.")
+        return
+    totaal = feiten[deel][0] + feiten[verkoop][0]
+    stand["kortlopend"] = str(totaal)
+    stand["bronposten"].update({t: str(feiten[t][0]) for t in (deel, verkoop)})
+    stand["afgeleid"] = {kort: str(totaal)}
+    return {kort: totaal, **{t: feiten[t][0] for t in staat}}
+
+
+def _balans(stand, posten, ifrs):
+    for veld, (us_gaap, ifrs_full) in _BALANS.items():
+        tag = ifrs_full if ifrs else us_gaap
+        waarde = _bedrag(posten, [tag])
+        if tag in posten and (waarde is None or waarde < 0):
+            stand["onvolledig"] = True
+        if waarde is not None and waarde >= 0:
+            stand[veld] = stand["bronposten"][tag] = str(waarde)

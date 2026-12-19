@@ -1,0 +1,102 @@
+import type { Jaar, Uitkomst } from "./model";
+import { bedragNotatie, miljoen, procent } from "./notatie";
+import styles from "../verdienkracht.module.css";
+
+/** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
+export function Breuken({ reeks }: { reeks: Jaar[] }) {
+  return reeks.slice(1).map(({ jaar, breuk, waarschuwing }) => {
+    const uitleg = breuk ? <><strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</> : waarschuwing;
+    return uitleg && <p key={jaar} className={styles.breukuitleg}>{uitleg}</p>;
+  });
+}
+
+export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
+
+export function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
+  const periode = rij.perioden?.[veld];
+  const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
+  const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
+  if (keuze && keuze.status !== "gerapporteerd") {
+    const tags = rij.bronposten?.[veld] ?? [];
+    const bedragen = tags.map(tag => keuze.posten?.[tag]);
+    const bedrag = bedragNotatie(bedragen);
+    const formule = (termen: [string, number][] = []) => termen.map(([tag, teken], i) => {
+      const waarde = keuze.posten?.[tag];
+      const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
+      return (teken < 0 ? " − " : i ? " + " : "") + getal;
+    }).join("");
+    return <small className={styles.herkomst}>
+      {keuze.status}
+      {keuze.reden && <> · {keuze.reden}</>}
+      {keuze.controle ? <>
+        {keuze.methode === "uitsplitsing" ? <>
+          <br/>Bedrijfsresultaat uit de operationele posten
+          <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
+          <br/>Controle vanuit de gerapporteerde winst
+          <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
+        </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
+          <br/>Omzet − totale lasten + rentelasten
+          <br/>{bedrag(bedragen[0])} − {bedrag(bedragen[1])} + {bedrag(bedragen[2])}
+          <br/>Vóór belasting + rentelasten − resultaat deelnemingen − rente en overige baten
+          <br/>{bedrag(bedragen[3])} + {bedrag(bedragen[2])} − ({bedrag(bedragen[4])}) − ({bedrag(bedragen[5])}) = {bedrag(keuze.controle)}
+        </> : <>
+          <br/>Brutowinst − operationele lasten
+          <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})
+          <br/>Vóór belasting − netto niet-operationeel
+          <br/>{bedrag(bedragen[2])} − ({bedrag(bedragen[3])}) = {bedrag(keuze.controle)}
+        </>}
+        <br/>{keuze.rol}
+        {tags.map(tag => <span key={tag}><br/>{tag} · {bedrag(keuze.posten?.[tag])}</span>)}
+      </> : tags.length > 0 && <> · {tags.join(", ")}</>}
+      {keuze.referentie && keuze.referentie !== rij.referentie && <><br/>{keuze.referentie} · {keuze.publicatie}</>}
+      {afwijkend && <><br/>{periode.valuta} · {periode.start} t/m {periode.datum}</>}
+    </small>;
+  }
+  const bronnen = rij.bronnen?.[veld];
+  const namen = rij.bronposten?.[veld];
+  return <>
+    {keuze && <small className={styles.herkomst}>{keuze.status}{keuze.reden && <> · {keuze.reden}</>}</small>}
+    {keuze && keuze.van && Object.entries(keuze.herindeling ?? {}).map(([post, waarde]) =>
+      <small key={post} className={styles.herkomst}>{keuze.van} → {post} · {miljoen(waarde)} miljoen {rij.valuta}</small>)}
+    {afwijkend && <small className={styles.herkomst}>{periode.valuta} · {periode.start} t/m {periode.datum}</small>}
+    {bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)
+      ? rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
+        <small key={o.referentie} className={styles.herkomst}>
+          {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
+        </small>)
+      : namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null}
+  </>;
+}
+
+/** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */
+export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
+  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string;
+}) {
+  const bron = analyse.verslag ?? "Publicatie";
+  return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
+      <table className={`table ${styles.tabel}`}>
+        <caption>Bedragen in miljoenen · {uitleg ?? analyse.uitleg}</caption>
+        <thead><tr>
+          <th scope="col">Boekjaar</th>
+          {kolommen.map(([naam]) => <th scope="col" className={styles.waarde} key={naam}>{naam}</th>)}
+          {!uitleg && <th scope="col" className={styles.waarde}>{analyse.maat}</th>}
+          <th scope="col">{bron}</th>
+        </tr></thead>
+        <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
+          <th scope="row">{r.jaar} {r.afwijkende_perioden && "Groep · "}{r.valuta}
+            {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}
+            {r.omloopbasis && r.omzet != null && <small className={styles.herkomst}>Omzet · {r.omloopbasis.valuta} ·
+              {" "}{r.omloopbasis.start} t/m {r.omloopbasis.datum}</small>}
+            {r.afwijkende_perioden?.ratio && <small className={styles.herkomst}>Inkomsten en kosten · {r.afwijkende_perioden.ratio.valuta} ·
+              {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
+            {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
+              {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
+          {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
+          {!uitleg && <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
+            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}</div></td>}
+          <td data-label={bron}><div>{r.referentie
+            ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
+        </tr>)}</tbody>
+      </table>
+    </div></details>;
+}

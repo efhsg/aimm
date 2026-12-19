@@ -39,10 +39,11 @@ def _standen(rij, stand):
     return uitkomst, rij.get("balansbeperking") or ". ".join(fouten)
 
 
-def rendement(rij, stand, resultaat, geen_resultaat):
+def rendement(rij, stand, veld, geen_resultaat):
     uitkomst, geen_basis = _standen(rij, stand)
     basis = uitkomst.get("gemiddeld")
-    uitkomst["rendement"] = _deling(resultaat, basis, geen_resultaat or rij.get("rendementsbeperking") or geen_basis)
+    conflict = rij.get("balansconflicten", {}).get(veld)
+    uitkomst["rendement"] = _deling(rij.get(veld), basis, geen_resultaat or conflict or geen_basis)
     return uitkomst, geen_basis
 
 
@@ -52,7 +53,7 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     geen_resultaat = None if resultaat is not None else kaart["teller"] + " ontbreekt of is tegenstrijdig"
     onzeker = rij.get("onzeker", {})
     geen_resultaat = onzeker.get(kaart["resultaat"], geen_resultaat)
-    uitkomst, geen_basis = rendement(rij, stand, resultaat, geen_resultaat)
+    uitkomst, geen_basis = rendement(rij, stand, kaart["resultaat"], geen_resultaat)
     geen_baten = None
     if baten is None:
         geen_baten = onzeker.get(kaart["baten"], "Ontbrekend of onzeker: " + kaart["inkomsten"].lower())
@@ -68,7 +69,8 @@ def _bereken(rij, kaart, stand, bestaande_marge):
         uitkomst["marge"] = {"waarde": rij["marge"]} if "marge" in rij else {"reden": rij["reden"]}
     else:
         uitkomst["marge"] = _deling(resultaat, baten, rij.get("marge_reden") or geen_baten or geen_resultaat)
-    uitkomst["omloop"] = _deling(baten, basis, geen_baten or omloop.get("omloopbeperking") or geen_basis)
+    conflict = omloop.get("balansconflicten", {}).get(kaart["baten"])
+    uitkomst["omloop"] = _deling(baten, basis, geen_baten or conflict or geen_basis)
     return uitkomst
 
 

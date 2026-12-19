@@ -1,0 +1,64 @@
+import type { Jaar } from "./model";
+
+export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
+export const opsomming = new Intl.ListFormat("nl");
+
+/** Volledige bedragen met overal evenveel decimalen, zodat de cijfers recht onder elkaar staan. */
+export function bedragNotatie(waarden: (string | null | undefined)[]) {
+  const decimalen = Math.max(0, ...waarden.map(w =>
+    w == null ? 0 : miljoenen.format(Number(w) / 1e6).split(",")[1]?.length ?? 0));
+  const notatie = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  return (waarde?: string | null) => waarde == null ? "—" : notatie.format(Number(waarde) / 1e6);
+}
+
+export function percentage(waarde: number, decimalen = 1) {
+  return waarde.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+}
+
+/** Kop en grafiek tonen één decimaal, de tabel twee. */
+export function procent({ marge, ratio }: Jaar, eenheid: string, decimalen?: number) {
+  const waarde = ratio ?? marge;
+  return waarde == null ? undefined : percentage(Number(waarde), decimalen) + eenheid;
+}
+
+/** Voegt jaren met dezelfde tekst samen tot één regel. */
+export function perTekst(regels: [string, string][]) {
+  const groepen = new Map<string, string[]>();
+  for (const [jaar, tekst] of regels) groepen.set(tekst, [...groepen.get(tekst) ?? [], jaar]);
+  return [...groepen].map(([tekst, jaren]) => [jarenreeks(jaren), tekst] as const);
+}
+
+/** Opeenvolgende boekjaren als bereik: 2017–2019 en 2021. */
+export function jarenreeks(jaren: (number | string)[]) {
+  const reeks = jaren.map(Number).toSorted((a, b) => a - b);
+  const delen: string[] = [];
+  for (let i = 0; i < reeks.length; i++) {
+    const begin = reeks[i]!;
+    while (reeks[i + 1] === reeks[i]! + 1) i++;
+    delen.push(reeks[i] === begin ? String(begin) : `${begin}–${reeks[i]}`);
+  }
+  return opsomming.format(delen);
+}
+
+/** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
+export function afgerond(waarde?: string | null) {
+  const miljoen = Number(waarde ?? 0) / 1e6;
+  return miljoen.toLocaleString("nl-NL", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0 });
+}
+
+export const MIN = "\u2212";
+
+/** Een richting staat in tekens, niet alleen in kleur. */
+export function metTeken(waarde: number, tekst: string) {
+  return waarde > 0 ? `+${tekst}` : waarde < 0 ? `${MIN}${tekst.replace(/^-/, "")}` : tekst;
+}
+
+export function bereik(jaren?: number[]) {
+  if (!jaren?.length) return "";
+  const [laag, hoog] = [Math.min(...jaren), Math.max(...jaren)];
+  return laag === hoog ? String(laag) : `${laag}–${hoog}`;
+}
+
+export function miljoen(waarde?: string | number) {
+  return afgerond(String(waarde)).replace(/^-/, MIN);
+}

@@ -1,5 +1,5 @@
 """Tegenproeven voor de gedeelde investeringspost van de praktijkproef."""
-from aimm.jaarcijfers.kasstroom import kasopgave
+from aimm.jaarcijfers.ondernemingen.kasstroom import kasopgave
 from aimm.jaarcijfers.xbrl import Publicatie
 
 

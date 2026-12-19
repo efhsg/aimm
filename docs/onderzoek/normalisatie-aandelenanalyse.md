@@ -182,7 +182,7 @@ Voor de [kwaliteit van de onderneming](../theorie/kwaliteitskader.md) blijft bov
 
 Ophalen bewaart de oorspronkelijke levering. Normalisatie kiest model, bronversie en betekenis en verantwoordt eventuele afleidingen. Opslag bewaart de gekozen cijfers en hun onderbouwing. Analyse bezit de delingen, de economische correcties, de aannames en de gevolgen van ontbrekende invoer. Rapportage toont de opgeslagen uitkomst. Een netto schuld uit een managementpresentatie mag dus niet ongemerkt de eigen kapitaalberekening vervangen.
 
-In de [huidige ondernemingscode](../../backend/aimm/jaarcijfers/ondernemingen.py) levert EODHD twee belangrijke bedragen rechtstreeks. Bij [banken](../../backend/aimm/jaarcijfers/banken.py) zijn publicatie en periode al explicieter en worden netto rente en overige baten gecombineerd. Een spellingverschil tussen leveranciers hoort bij normalisatie. De keuze of een eenmalige last in de toekomstige marge doorwerkt hoort bij analyse.
+In de [huidige ondernemingscode](../../backend/aimm/jaarcijfers/ondernemingen/__init__.py) levert EODHD twee belangrijke bedragen rechtstreeks. Bij [banken](../../backend/aimm/jaarcijfers/banken.py) zijn publicatie en periode al explicieter en worden netto rente en overige baten gecombineerd. Een spellingverschil tussen leveranciers hoort bij normalisatie. De keuze of een eenmalige last in de toekomstige marge doorwerkt hoort bij analyse.
 
 ## 6. Aanbevolen eerstvolgende proef
 

@@ -1,0 +1,116 @@
+export type Maat = "rendement" | "marge" | "omloop";
+export type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
+  "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
+export type Kaart = {
+  basis: string; toelichting: string;
+  maten: [Maat, string, string][];
+} & ({ titel: string; posten: [Post, string][]; uitleg: string } | {
+  teller: string; inkomsten: string;
+  resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
+});
+type Balansposten = { activa: string; kortlopend: string };
+type Stand = {
+  leaseverschil?: boolean;
+  kwartaal?: { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
+  segmentactiva?: { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
+  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
+  opgaven?: Stand[]; bekend_op?: string; valuta?: string;
+  datum: string; referentie: string; publicatie?: string;
+  vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
+  afgeleid?: Record<string, string>;
+};
+type Standen = { begin?: string; eind?: string; gemiddeld?: string };
+export type Jaar = Partial<Record<Post, string | null>> & {
+  kas?: {
+    na_aankopen: { titel: string; uitleg?: string } & (
+      { status: "onbekend" } |
+      { status: "volledig" | "tussenstand"; uitgave: string; aftrek: string; saldo: string; naam: string }
+    );
+    winstbron?: { referentie: string; publicatie?: string; start: string; datum: string; valuta: string };
+    basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
+    publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
+    bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
+  };
+  begin?: Stand;
+  eind?: Stand;
+  omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & Standen & { omloopbasis?: Standen };
+  jaar: number;
+  datum?: string;
+  valuta?: string;
+  kostprijs?: string | null;
+  brutowinst?: string | null;
+  marge?: string;
+  kostenpercentage?: string;
+  rente?: string | null;
+  overig?: string | null;
+  kosten?: string | null;
+  ratio?: string;
+  perioden?: Record<string, { start: string; datum: string; valuta: string }>;
+  afwijkende_perioden?: Partial<Record<"marge" | "ratio", { start: string; datum: string; valuta: string }>>;
+  start?: string;
+  publicatie?: string;
+  referentie?: string;
+  onderbouwing?: { resultaat?: {
+    status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
+    herindeling?: Record<string, string>; van?: string;
+    methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
+    berekening?: [string, number][];
+    tegenproef?: [string, number][];
+    referentie?: string; publicatie?: string;
+  } };
+  bronposten?: Record<string, string[]>;
+  bronnen?: Record<string, string[]>;
+  opgaven?: { referentie: string; publicatie?: string; bronposten: Record<string, string[]> }[];
+  waarschuwing?: string;
+  breuk?: { van: number; tot: number; uitleg: string };
+  verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
+  reden?: string;
+};
+export type Kasvergelijking = {
+  jaren: number[]; uitgesloten: Record<string, string>; totalen?: Record<string, string>; valuta?: string;
+};
+type Kasbedrag = { bedrag: string; valuta: string; basis: string };
+type Indexmaat = {
+  begin: string | null; eind: string | null; begin_reden?: string; eind_reden?: string;
+  index?: Record<string, string | null>; index_reden?: string;
+  waarschuwingen: { jaar: number; van: number; tot: number; uitleg: string }[];
+  ontbreekt: Record<string, string>;
+};
+export type Periodecijfers = {
+  jaren: [number, number];
+  marge: {
+    jaar: number; waarde?: string; reden?: string; vorig_jaar?: number; vorige?: string; verschil?: string;
+    verschil_reden?: string; voorbehoud?: string; gemiddeld?: string; gemiddeld_jaren?: number[];
+    ontbreekt: Record<string, string>;
+  };
+  rendement: { jaar: number; eerste_jaar: number; waarde?: string; waarde_reden?: string; eerste?: string; eerste_reden?: string };
+  kas_per_winst: Partial<Kasvergelijking> & { verhouding?: string; reden?: string };
+  vrije_kasstroom: Partial<Kasbedrag> & {
+    jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
+    verschil_reden?: string; groei?: string; groei_reden?: string;
+  };
+  ontleding: {
+    basisjaar: number; jaar: number; maten: Record<Maat, Indexmaat>;
+    bijdrage: {
+      reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
+      richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
+    };
+    beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
+  };
+};
+export type Uitkomst = { analyse: {
+  winstkwaliteit?: {
+    regels: [string, string][];
+    perioden: Record<number, Kasvergelijking & {
+      na_leases_bekend: boolean; lease_uitleg?: string; tussenstand_uitleg?: string;
+      aanvullend: Kasvergelijking; operationeel?: Kasvergelijking;
+    }>;
+  };
+  kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
+  kapitaal?: Kaart;
+  bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
+  toelichting?: string; waarschuwing?: string | null;
+  vraag?: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
+  model: string | null; reden: string | null; jaren: Jaar[];
+} };
