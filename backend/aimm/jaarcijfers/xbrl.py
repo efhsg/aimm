@@ -516,6 +516,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij[kant] = dict(datum=datum, referentie=dossiers, bronposten={}, opgaven=details)
             rij["balansbeperking"] = (f"De {'begin' if kant == 'begin' else 'eind'}balans van {rij['jaar']} "
                                       f"is onzeker in {leesbaar(s['referentie'] for s in details)}.")
+            if reden := next((s["balansreden"] for s in details if s.get("balansreden")), None):
+                rij["balansbeperking"] += " " + reden
         return set()
 
     def jaarbedragen(jaar, versies):

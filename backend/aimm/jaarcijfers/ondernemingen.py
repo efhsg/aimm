@@ -40,8 +40,10 @@ def _bedrag(posten, tags):
         return next(iter(waarden))
 
 
-def _omzet(posten, goederen=False):
+def _omzet(posten, goederen=False, contract=False):
     tags = [t for t in _OMZET if t in posten]
+    if not tags and contract:
+        tags = [_CONTRACT]
     if not tags and goederen:
         tags = [_GOEDEREN]
     omzet = _bedrag(posten, tags)
@@ -111,7 +113,11 @@ def _volledige_staat(rol, pre, cal, feiten):
     # van bedrijfsresultaat tot nettowinst, inclusief alle tussenposten.
     zonder_details = re.sub(r"Details$", "", rol, flags=re.I)
     kop = "ifrs-full:IncomeStatementAbstract"
-    if (zonder_details == rol or kop not in pre or _groepstitel(zonder_details) is False
+    if "ifrs-full:ProfitLossAbstract" in pre and kop not in pre:
+        kop = "ifrs-full:ProfitLossAbstract"
+    elif zonder_details == rol:
+        return False
+    if (kop not in pre or _groepstitel(zonder_details) is False
             or re.search("summary|supplement|otherinformation|parenthetical", zonder_details, re.I)):
         return False
     wortels = pre.keys() - {k for regels in pre.values() for k, _, _ in regels}
@@ -134,8 +140,8 @@ def _volledige_staat(rol, pre, cal, feiten):
 
 def _groepsrelaties(rol, pre, cal, tags, feiten):
     titel = _groepstitel(rol)
-    if titel is False and _volledige_staat(rol, pre, cal, feiten):
-        titel = None
+    if (titel is False or "ifrs-full:ProfitLossAbstract" in pre) and _volledige_staat(rol, pre, cal, feiten):
+        titel = True
     segmentrol = re.search("segment", rol, re.I)
     if titel is False and not (segmentrol and tags):
         return {}, {}, set(), False
@@ -379,16 +385,232 @@ def _gescheiden(posten, feiten, staten):
     }
 
 
-def _bedrijfsresultaat(posten, feiten, staten):
+_VOOR_OUD = "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
+_VERKOOP = "us-gaap:SellingGeneralAndAdministrativeExpense"
+_KOSTEN = "us-gaap:CostsAndExpenses"
+_ONDERZOEK = "us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"
+_BEDRIJF = {_VERKOOP, _KOSTEN, _ONDERZOEK, "us-gaap:ResearchAndDevelopmentExpense",
+            "us-gaap:ResearchAndDevelopmentInProcess", "us-gaap:RestructuringCharges",
+            "us-gaap:RestructuringSettlementAndImpairmentProvisions"}
+_BUITEN = {
+    _OVERIG: 1, "us-gaap:OtherNonoperatingIncomeExpense": 1,
+    "us-gaap:InterestIncomeExpenseNonoperatingNet": 1, "us-gaap:InvestmentIncomeInterest": 1,
+    "us-gaap:InterestExpense": -1, "us-gaap:InterestExpenseNonoperating": -1,
+    "us-gaap:IncomeLossFromEquityMethodInvestments": 1,
+}
+
+
+def _dubbele_berekening(rol, feiten, bedrijf, controle):
+    def som(termen):
+        return sum(feiten[t][0] * w for t, w in termen.items())
+
+    uitkomst = som(bedrijf)
+    if uitkomst != som(controle):
+        return None, {"status": "onbekend", "reden": "De twee berekeningen van het bedrijfsresultaat verschillen."}
+    return uitkomst, {
+        "status": "afgeleid", "rol": rol, "methode": "uitsplitsing",
+        "posten": {t: str(feiten[t][0]) for t in (*bedrijf, *controle)},
+        "berekening": list(bedrijf.items()), "tegenproef": list(controle.items()), "controle": str(uitkomst),
+    }
+
+
+def _jaarposten(rol, pre, cal, voor, posten, feiten):
+    # De winst vóór belasting moet volledig zijn verdeeld. Laat geen restpost
+    # stilzwijgend meetellen en neem ieder gerapporteerd subtotaal eenmaal.
+    delen = cal[voor]
+    basis = _BRUTO if _BRUTO in delen else "us-gaap:Revenues"
+    lasten = _VERKOOP if basis == _BRUTO else _KOSTEN
+    if delen.get(basis) != 1 or delen.get(lasten) != -1:
+        return
+    buiten = {t: w for t, w in _BUITEN.items() if t in delen}
+    if not buiten or any(delen[t] != w for t, w in buiten.items()):
+        return
+    kosten = delen.keys() - buiten.keys() - {basis}
+    regels = _presentatieregels(pre, basis, voor)
+    if (basis not in regels or voor not in regels or (_KOSTEN in delen and basis == _BRUTO)
+            or not any("Interest" in t for t in buiten)):
+        return
+    for t in kosten:
+        # Een apart gepresenteerde last voor lopend onderzoek moet naast
+        # de standaardpost staan die deze kosten uitdrukkelijk uitsluit.
+        if t not in _BEDRIJF and not (
+                re.fullmatch(r"[^:]+:ResearchAndDevelopmentInProcess[0-9]*", t)
+                and _ONDERZOEK in kosten and _ONDERZOEK in regels and t in regels
+                and regels.index(t) == regels.index(_ONDERZOEK) + 1
+                and "us-gaap:ResearchAndDevelopmentInProcess" not in feiten):
+            return
+        if delen[t] != -1:
+            return
+
+    # Controleer ook de samenstelling van de brede kostenpost. De groep
+    # kan de kostprijs alleen per product uitsplitsen. Het groepstotaal
+    # moet zelf in de instantie staan en in de winstberekening sluiten.
+    if basis == _BRUTO:
+        bruto = cal.get(_BRUTO, {})
+        if not any(bruto == {o: 1, k: -1} for o in (*_OMZET[1:], _GOEDEREN) for k in (*_KOSTPRIJS_US, _GOEDERENKOSTEN)):
+            return
+    elif cal.get(_KOSTEN) != {"us-gaap:CostOfGoodsAndServicesSold": 1, _VERKOOP: 1,
+                             "us-gaap:DepreciationDepletionAndAmortization": 1}:
+        return
+    takken = {voor: delen}
+    volgorde = [voor, *delen]
+    getoond = set(delen)
+    for t in (basis, *kosten):
+        if t not in cal:
+            continue
+        tak = cal[t]
+        if (not tak.keys().isdisjoint(volgorde) or not tak.keys().isdisjoint(cal)
+                or any(_NIET_OPERATIONEEL.search(k) for k in tak)
+                or any(k not in regels or t not in regels or regels.index(k) > regels.index(t) for k in tak)):
+            return
+        if t != basis:
+            getoond.update(tak)
+        kostprijs = "us-gaap:CostOfGoodsAndServicesSold"
+        if t == _KOSTEN and kostprijs not in feiten and kostprijs not in posten:
+            volgorde.extend(tak.keys() - {kostprijs})
+        else:
+            volgorde.extend(tak)
+            takken[t] = tak
+    venster = [t for t in regels[regels.index(basis):-1] if not t.endswith("Abstract")]
+    if Counter(venster) != Counter(getoond):
+        return
+    if reden := controleer_bedragen(takken, volgorde, posten, feiten):
+        return None, {"status": "onbekend", "reden": reden}
+    return _dubbele_berekening(rol, feiten, {basis: 1, **{t: -1 for t in venster if t in kosten}},
+                                {voor: 1, **{t: -w for t, w in buiten.items()}})
+
+
+_CONTRACT = "ifrs-full:RevenueFromContractsWithCustomers"
+_NETTO = "ifrs-full:ProfitLoss"
+_FINANCIEEL = "ifrs-full:FinanceIncomeCost"
+_TAKS = "ifrs-full:IncomeTaxExpenseContinuingOperations"
+
+
+def _gemengde_posten(staat, bedrijf):
+    # Toets ook onderliggende rekenregels op financiering en beleggingen.
+    patroon = r"InterestExpense|InterestIncome|RevenueFromInterest|Financ|InvestmentIncome|Nonoperating|IncomeTax"
+    return any(re.search(patroon, t.split(":")[-1], re.I) for t in bereik(staat, bedrijf))
+
+
+def _voor_financiering(staat):
+    # Een subtotaal vóór financiering en belasting kan ook beleggingsbaten
+    # omvatten. Scheid die expliciet van het resultaat uit bedrijfsvoering.
+    top = staat[_NETTO]
+    over = top.keys() - {_FINANCIEEL, _TAKS}
+    if len(over) != 1:
+        return
+    totaal, = over
+    if top != {totaal: 1, _FINANCIEEL: 1, _TAKS: -1}:
+        return
+    delen = staat.get(totaal, {})
+    bruto = "ifrs-full:GrossProfit"
+    omzet = staat.get(bruto, {})
+    if not any(omzet == {o: 1, "ifrs-full:CostOfSales": -1} for o in (_OMZET_IFRS, _CONTRACT)):
+        return
+    buiten = {_DEELNEMINGEN: 1, "ifrs-full:InvestmentIncome": 1}
+    lasten = {"ifrs-full:SellingExpense": -1, "ifrs-full:AdministrativeExpense": -1,
+              "ifrs-full:ResearchAndDevelopmentExpense": -1, "ifrs-full:OtherIncome": 1,
+              "ifrs-full:OtherExpenseByFunction": -1}
+    bedrijf = {bruto: 1, **lasten}
+    if delen == bedrijf | buiten and not _gemengde_posten(staat, bedrijf):
+        return bedrijf, {totaal: 1, **{t: -1 for t in buiten}}, next(t for t in omzet if omzet[t] == 1)
+
+
+def _netto_omzet(staat, ankers, posten):
+    # Alleen een gerapporteerd subtotaal met een afzonderlijke accijnspost.
+    delen = staat[_NETTO]
+    netto = [t for t in delen if re.search(r"(revenue|sales).*excludingexcise", t, re.I)]
+    if len(netto) != 1 or delen[netto[0]] != 1:
+        return
+    omzet, = netto
+    tak = staat.get(omzet, {})
+    belasting = [t for t in tak if (_BELASTING, t) in ankers and "excise" in t.lower()]
+    if len(belasting) != 1 or tak != {_CONTRACT: 1, belasting[0]: -1}:
+        return
+    accijns = _bedrag(posten, belasting)
+    if accijns is None or accijns <= 0:
+        return
+    # Een eigen kostenpost moet door de taxonomie als operationeel of
+    # financieel zijn verankerd. Controleer ook de richting van de som.
+    bedrijf = {omzet: 1}
+    buiten = {_TAKS: -1, _DEELNEMINGEN: 1, "ifrs-full:OtherFinanceIncome": 1, "ifrs-full:OtherFinanceCost": -1}
+    kosten = {t: -1 for t in _BEDRIJFSKOSTEN}
+    kosten.update({"ifrs-full:OtherOperatingIncomeExpense": 1, "ifrs-full:MiscellaneousOtherOperatingIncome": 1,
+                   "ifrs-full:MiscellaneousOtherOperatingExpense": -1})
+    for t in delen.keys() - buiten.keys() - {omzet}:
+        ouders = {h for h, kind in ankers if kind == t}
+        tak = staat.get(t, {})
+        if t in kosten:
+            bedrijf[t] = kosten[t]
+        elif ouders & {_LASTEN_IFRS, *_BEDRIJFSKOSTEN} and _FINANCIEEL not in ouders:
+            bedrijf[t] = -1
+        elif (len(tak) == 2 and sorted(tak.values()) == [-1, 1]
+              and any((_FINANCIEEL, k) in ankers for k in tak)
+              and all(re.search(r":(InterestExpense|FinanceIncomeCost)", k) for k in tak)):
+            buiten[t] = -1
+        else:
+            return
+    if delen == bedrijf | buiten and len(bedrijf) > 1 and not _gemengde_posten(staat, bedrijf):
+        return bedrijf, {_NETTO: 1, **{t: -w for t, w in buiten.items()}}, _CONTRACT
+
+
+def _ifrs_indeling(rol, pre, cal, posten, feiten, ankers):
+    indeling = _voor_financiering(cal) or _netto_omzet(cal, ankers, posten)
+    if not indeling:
+        return
+    bedrijf, controle, begin = indeling
+    # Iedere regel in de presentatie moet precies eenmaal in de rekenboom
+    # voorkomen. Controleer alle tussenbedragen tot aan de nettowinst.
+    volgorde = [_NETTO]
+    staat = {}
+    for t in volgorde:
+        if t in cal:
+            if not cal[t].keys().isdisjoint(volgorde):
+                return
+            staat[t] = cal[t]
+            volgorde.extend(cal[t])
+    regels = [t for t in _presentatieregels(pre, begin, _NETTO) if not t.endswith("Abstract")]
+    if (begin not in regels or Counter(regels[regels.index(begin):]) != Counter(volgorde)
+            or any(regels.index(k) >= regels.index(t) for t, delen in staat.items() for k in delen)):
+        return
+    if reden := controleer_bedragen(staat, volgorde, posten, feiten):
+        return None, {"status": "onbekend", "reden": reden}
+    return _dubbele_berekening(rol, feiten, {t: bedrijf[t] for t in regels if t in bedrijf}, controle)
+
+
+def _winstketen(rol, pre, cal, staten, feiten):
+    # Een tweede rekenrol kan de opbouw van de nettowinst bevatten waar
+    # de primaire rol alleen de verdeling over de aandeelhouders toont.
+    verdeling = {"ifrs-full:ProfitLossAttributableToOwnersOfParent": 1,
+                  "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1}
+    if not pre or cal.get(_NETTO) != verdeling:
+        return cal
+    opties = [som for naam, (boom, som) in staten.items() if not boom and som.keys() == {_NETTO}
+              and re.fullmatch(re.escape(rol) + r"(?:_[0-9]+|Alternate[0-9]+)", naam)]
+    if len(opties) != 1 or controleer_bedragen({_NETTO: verdeling}, [_NETTO, *verdeling], {}, feiten):
+        return cal
+    kandidaat = cal | opties[0]
+    return kandidaat if _volledige_staat(rol, pre, kandidaat, feiten) else cal
+
+
+def _bedrijfsresultaat(posten, feiten, staten, ankers=()):
     aanwezig = posten.keys() | feiten.keys()
     tags = [t for t in _RESULTAAT if t in aanwezig]
     direct, gescheiden, vermengd = {}, {}, {}
+    uitsplitsingen, ifrs = [], []
     segment = False
     for rol, (pre, berekening) in staten.items():
+        berekening = _winstketen(rol, pre, berekening, staten, feiten)
         pre, cal, regels, in_segment = _groepsrelaties(rol, pre, berekening, tags, feiten)
         segment |= in_segment
         if not regels:
             continue
+        if not re.search("parenthetical|summary|supplement", rol, re.I):
+            if _NETTO in cal and "ifrs-full:IncomeStatementAbstract" in pre:
+                ifrs.append((rol, pre, cal))
+            for voor in (_VOOR, _VOOR_OUD):
+                if voor in cal and any(RESULTAATKOP.fullmatch(t) for t in pre):
+                    uitsplitsingen.append((rol, pre, cal, voor))
         if not regels.isdisjoint(tags):
             direct[rol] = pre, cal
         lasten = (_RENTE in cal.get(_LASTEN_IFRS, {}) and {_LASTEN_IFRS, _RENTE} <= feiten.keys())
@@ -407,6 +629,17 @@ def _bedrijfsresultaat(posten, feiten, staten):
         return _vermengd(posten, feiten, vermengd)
     if gescheiden and aanwezig.issuperset(_ROUTE):
         return _gescheiden(posten, feiten, gescheiden)
+    if len(ifrs) == 1 and not tags:
+        afleiding = _ifrs_indeling(*ifrs[0], posten, feiten, ankers)
+        if afleiding is not None:
+            return afleiding
+    if len(uitsplitsingen) == 1 and (not tags or segment):
+        afleiding = _jaarposten(*uitsplitsingen[0], posten, feiten)
+        if afleiding is not None:
+            return afleiding
+    if (uitsplitsingen or ifrs) and not (aanwezig.issuperset(_ROUTE) or tags):
+        return None, {"status": "onbekend", "reden": (
+            "De groepsrekening scheidt bedrijfskosten, financiering en overige posten niet eenduidig.")}
     if tags and not segment:
         return None, {"status": "onbekend", "reden": "De XBRL-relaties bevestigen geen bedrijfsresultaat van de groep."}
     if aanwezig.issuperset(_ROUTE):
@@ -416,18 +649,21 @@ def _bedrijfsresultaat(posten, feiten, staten):
     return None, {"status": "onbekend", "reden": reden, "gemeld": False}
 
 
-def _jaar(jaar, publicatie, posten, feiten, staten):
+def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
-    resultaat, keuze = _bedrijfsresultaat(posten, feiten, staten)
+    resultaat, keuze = _bedrijfsresultaat(posten, feiten, staten, ankers)
     # Goederenomzet kan een deelpost zijn. Alleen de sluitende groepsstaat
     # mag deze oudere tag als de volledige omzet aanwijzen.
     goederen = (keuze.get("status") == "afgeleid" and _GOEDEREN in posten
                 and staten[keuze["rol"]][1].get(_BRUTO) == {_GOEDEREN: 1, _GOEDERENKOSTEN: -1})
     if goederen and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzet(posten, goederen)
+    contract = (keuze.get("methode") == "uitsplitsing" and _CONTRACT in posten and _NETTO in feiten)
+    if contract and "omzet" not in rij["gemeld"]:
+        rij["gemeld"].append("omzet")
+    omzet, tags, reden = _omzet(posten, goederen, contract)
     keuze.update(referentie=publicatie.referentie, publicatie=publicatie.gepubliceerd)
     if keuze.pop("gemeld", True):
         rij["gemeld"].append("resultaat")
@@ -587,9 +823,15 @@ def normaliseer(kenmerken, bestanden):
         segmenten[nummer] = {}
         return indiening(bestanden, nummer, kenmerken.cik, segmenten[nummer])
 
+    @cache
+    def per_nummer():
+        return {pub.referentie: pakket for pub, pakket in pakketten.items()}
+
     def balans(stand, posten, ifrs):
         _balans(stand, posten, ifrs)
-        if not ifrs:
+        if ifrs:
+            return _kortlopend(stand, posten, per_nummer()[stand["referentie"]])
+        else:
             voortgezet.splitsing(stand, posten, bewijs)
             if posten:
                 perioden, _ = bewijs(stand["referentie"])
@@ -610,7 +852,8 @@ def normaliseer(kenmerken, bestanden):
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         staten, feiten = kasgegevens(jaar, publicatie, sleutel, posten)
-        return _jaar(jaar, publicatie, posten, feiten, staten)
+        ankers = pakketten[publicatie][1] if publicatie in pakketten else ()
+        return _jaar(jaar, publicatie, posten, feiten, staten, ankers)
 
     try:
         jaren = jaarreeks(leveringen, tijd.date(), _RESULTATENREKENING | KAS_EN_WINST, maak_jaar, "resultaat",
@@ -638,6 +881,61 @@ def normaliseer(kenmerken, bestanden):
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     return {**reeks, "jaren": jaren, "reden": None}
+
+
+def _kortlopend(stand, posten, pakket):
+    # IFRS 5: de apart gepresenteerde verplichtingen zijn alleen kortlopend
+    # als de groepsbalans dat bevestigt. Een expliciete nul volstaat ook.
+    kort = "ifrs-full:CurrentLiabilities"
+    deel = "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+    verkoop = "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+    if "activa" not in stand or not {kort, deel}.intersection(posten):
+        return
+    staten, _, marges = pakket
+    bedragen = marges.get(("", stand["datum"], stand["valuta"]), {})
+    feiten = {t: (_bedrag(posten, [t]), m) for t, m in bedragen.items()}
+    actief, passief = "ifrs-full:Assets", "ifrs-full:EquityAndLiabilities"
+    eigen, vreemd = "ifrs-full:Equity", "ifrs-full:Liabilities"
+    lang = "ifrs-full:NoncurrentLiabilities"
+    kop = "ifrs-full:StatementOfFinancialPositionAbstract"
+    opties = [(pre, cal) for rol, (pre, cal) in staten.items() if kop in pre and passief in cal
+              and _groepstitel(re.sub("Details$", "", rol, flags=re.I)) is not False
+              and not re.search("parenthetical|summary|supplement", rol, re.I)]
+    if len(opties) != 1:
+        return
+    pre, cal = opties[0]
+    takken = {t: [k for k, _, _ in regels] for t, regels in pre.items() if not TOELICHTING.search(t)}
+    if kort in posten:
+        # Een als totaal getagde post kan in de som zelf exclusief de
+        # verkoopgroep zijn. De looptijd van het losse deel is dan onzeker.
+        if (posten.get(verkoop) != {0} and any(
+                cal.get(t, {}).get(kort) == cal.get(t, {}).get(verkoop) == 1 for t in (passief, vreemd))):
+            stand.pop("kortlopend", None)
+            stand["onvolledig"] = True
+            stand["balansreden"] = ("De balans telt de verplichtingen van onderdelen die te koop staan apart op. "
+                                     "Het is onzeker welk deel kortlopend is.")
+        return
+    delen = {lang: 1, deel: 1, verkoop: 1}
+    if cal[passief] == {eigen: 1, **delen}:
+        staat = {passief: cal[passief]}
+    elif cal[passief] == {eigen: 1, vreemd: 1} and cal.get(vreemd) == delen:
+        staat = {passief: cal[passief], vreemd: delen}
+    else:
+        return
+    volgorde = [*staat, eigen, *delen, actief]
+    if (not set(volgorde) <= bereik(takken, [kop]) or controleer_bedragen(staat, volgorde, posten, feiten)
+            or feiten[actief][0] != feiten[passief][0] or any(feiten[t][0] < 0 for t in delen)):
+        return
+    groep = "ifrs-full:CurrentLiabilitiesAbstract"
+    if feiten[verkoop][0] and (groep not in bereik(takken, [kop]) or not {deel, verkoop} <= set(takken.get(groep, ()))):
+        stand["balansreden"] = ("De balans vermeldt verplichtingen van onderdelen die te koop staan. "
+                            "Het is onzeker welk deel kortlopend is.")
+        return
+    totaal = feiten[deel][0] + feiten[verkoop][0]
+    stand["kortlopend"] = str(totaal)
+    stand["bronposten"].update({t: str(feiten[t][0]) for t in (deel, verkoop)})
+    stand["afgeleid"] = {kort: str(totaal)}
+    return {kort: totaal, **{t: feiten[t][0] for t in staat}}
 
 
 def _balans(stand, posten, ifrs):
