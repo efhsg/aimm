@@ -310,7 +310,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
                                     if len(posten[t]) == 1 and None not in posten[t]}
     else:
         neem("investeringen", *investeringen)
-        if _OVERIG_US in verantwoord and "investeringen" in bedragen:
+        if any(t in verantwoord for t in _ALGEMEEN_SALDO) and "investeringen" in bedragen:
             uitleg["investeringen"] = (uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
                                        + " Overige investeringskasstromen zijn niet meegeteld.")
     if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
