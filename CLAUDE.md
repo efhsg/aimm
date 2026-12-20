@@ -43,6 +43,19 @@ analyse-uitkomst in gedeelde grafieken en tabellen met de betekenis en eenheden 
 eenmaal per publicatie en periode. Alle analyses gebruiken dezelfde opgeslagen jaarcijfers
 en bewaren elk hun eigen uitkomst. Koersen en noteringsvaluta horen bij de beursnotering.
 
+**Gedeelde broncache voor alle aandelen.** Alleen Opslag leest, controleert en schrijft
+de cache. Via haar publieke API levert zij een volledige `Levering` per rapporterende
+onderneming, met het oorspronkelijke verzoek, de ophaaltijden en alle bronbestanden.
+Een vergelijking gebruikt uitsluitend de vastgelegde selectie via Opslag en haalt
+nooit gegevens op. Een proefselectie bepaalt niet welke cijfers de belegger ziet.
+
+**Eerst Opslag raadplegen.** Alleen de applicatie start vanuit één functie het ophalen
+van financiële bronleveringen. Ze vraagt vóór de eerste externe opvraag aan Opslag of
+de cache een bruikbare levering bevat. Ze hergebruikt die, behalve bij uitdrukkelijk
+verversen. Alleen bij bevestigd ontbreken mag ze zonder verversingsverzoek ophalen.
+Bij een leesfout of onzekere koppeling stopt ze de opvraag en meldt ze de oorzaak.
+A1 bewaakt de modulegrenzen. Een gedragstest bewaakt de volgorde en de uitzonderingen.
+
 **XBRL is verplicht voor financiële verslaggeving.** Gebruik ESEF/XBRL voor Europese en
 SEC/XBRL voor Amerikaanse verslaggeving. De verslaggevingsgrondslag bepaalt de taxonomie,
 ongeacht de notering. Geef bij normalisatie voorrang aan economisch passende, rechtstreeks
