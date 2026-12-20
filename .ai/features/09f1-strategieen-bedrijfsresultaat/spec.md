@@ -9,10 +9,19 @@ over marge en kapitaalrendement. In **Herkomst** kan ik elk bedrag controleren
 met dezelfde bronposten, berekening en tegenproef. Waar een bedrag open bleef,
 blijven de reden en de zelfstandig bruikbare cijfers staan.
 
-Alleen de interne opbouw van de normalisatie van het bedrijfsresultaat bij
-reguliere ondernemingen verandert. Alle financiële uitkomsten blijven gelijk.
+De normalisatie van het bedrijfsresultaat bij reguliere ondernemingen krijgt
+één interface voor de vijf bestaande routes. Alle financiële uitkomsten blijven gelijk.
 Voer 09f1 uit vóór [09g](../09g-bedrijfsresultaat/spec.md). De bronproef voor
 Shell gaat uit van de rekenregels van vóór die wijziging.
+
+Breid architectuurcontrole A2 uit zodat het ontbreken van de strategieën of
+een afwijkende ingang automatisch wordt gemeld. Wijzig hiervoor in deze stap
+uitsluitend de volgende twee beschermde bestanden.
+
+- `scripts/architectuur/regels.toml` legt vast voor welke strategiemap de twee extra controles gelden.
+- `scripts/architectuur/controle.py` voert beide controles uit binnen A2.
+
+De bescherming blijft tijdens en na deze stap volledig van kracht.
 
 ## Eén beslissing per strategie
 
@@ -41,13 +50,25 @@ specifieke reden. De opgeslagen statussen en velden blijven gelijk.
 
 ## Architectuurcontrole
 
-Plaats de zelfstandige strategiemodules in een map `strategieen/` onder
-`normalisatie/ondernemingen/`. De [bestaande A2-controle](../../../scripts/architectuur/controle.py#L139)
-bewaakt daar de importgrenzen tussen de modules.
+Behoud de [bestaande importgrenzen](../../../scripts/architectuur/controle.py#L139).
+Voeg alleen voor het bedrijfsresultaat twee statische controles toe.
+
+1. De map `backend/aimm/normalisatie/ondernemingen/strategieen/` bestaat en
+   bevat minstens twee zelfstandige strategiemodules.
+2. Elke strategiemodule biedt een ingang die met dezelfde argumenten kan
+   worden aangeroepen. De bouwer kiest de argumenten.
+
+Gebruik het [schone voorbeeld](../../../scripts/architectuur/voorbeelden/schoon)
+als positieve proef. Laat op afzonderlijke tijdelijke kopieën de strategiemap
+weg en geef één strategie een extra verplicht argument. A2 meldt in beide
+gevallen de betreffende schending en de controle eindigt met een exitstatus
+ongelijk aan nul. De beschermde voorbeelden en de Loop-configuratie blijven
+ongewijzigd.
 
 Laat de **review** controleren dat de aanroeper alle vijf routes voor het
 bedrijfsresultaat via dezelfde ingang gebruikt, de voorrang en stopvoorwaarden
-respecteert en geen formules herhaalt. De bouwer kiest de argumenten.
+respecteert en geen formules herhaalt. A2 hoeft de registratie of volgorde
+van de strategieën niet te ontleden.
 
 ## Bronproef en behoud van uitkomsten
 
@@ -84,7 +105,9 @@ voor het stoppen bij **Onzeker** ontbreekt.
 ## Acceptatietest eigenaar
 
 1. Controleer in het bouwverslag het bewijs van dezelfde versie. A1–A5 zijn
-   groen. De review bevestigt één ingang voor de vijf routes en het verslag
+   groen voor de productiecode en het schone voorbeeld. A2 meldt de ontbrekende
+   map en de afwijkende ingang in de twee foutproeven.
+   De review bevestigt één ingang voor de vijf routes en het verslag
    wijst per route het bewijs aan. De vergelijking met de vermelde startcommit
    van vóór 09g geeft voor alle 20 ondernemingen **gelijk** met exitstatus 0.
    De proef met twee identieke fouten geeft **verwerkingsfout** met een
