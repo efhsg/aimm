@@ -35,8 +35,6 @@ export function Herkomst({ rij, pad, bron, naam, eenheid }: {
 function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; eenheid?: string }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
-  // Teken 0: het feit verklaart het bedrag, maar telt niet mee.
-  const telt = feiten.filter(f => f.teken !== 0);
   return <div className={styles.herkomstblok}>
     <p><strong>{naam}</strong>{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>Open · {h.reden}</p>}
@@ -50,15 +48,46 @@ function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; e
           : <>{i.naam} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
-    {h.strategie && <p>Strategie · {h.strategie}
-      {telt.length > 0 && <><br/>Berekening · {term(telt, f => f.begrip)}
-        <br/>In miljoenen · {term(telt, f => inMiljoenen.format(Number(f.waarde) / 1e6))}</>}
-      {telt.length === 0 && <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>}</p>}
+    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten}/></p>}
     {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
     {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
-    {feiten.length > 0 && <ol className={styles.feiten}>{feiten.map(f => <li key={`${f.begrip}-${f.lid ?? ""}-${f.referentie}`}><Regel f={f}/><Bronfeit f={f}/></li>)}</ol>}
+    <Feiten feiten={feiten}/>
+    {h.tegenproef && <>
+      <p>Controle vanuit de gerapporteerde winst<Berekening feiten={h.tegenproef.feiten}
+        uitkomst={h.tegenproef.uitkomst}/></p>
+      <Feiten feiten={h.tegenproef.feiten}/>
+    </>}
     {h.bevestigd && h.bevestigd.length > 0 && <p>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
+}
+
+/** Rekentermen: teken +1 of −1. Teken 0 verklaart een nul; geen teken bevestigt een getelde term. */
+function rekentermen(feiten: Feit[]) {
+  const telt = feiten.filter(f => f.teken != null && f.teken !== 0);
+  return telt.length || !feiten.some(f => f.teken == null) ? telt : feiten.slice(0, 1);
+}
+
+function Berekening({ feiten, uitkomst }: { feiten: Feit[]; uitkomst?: string }) {
+  const telt = rekentermen(feiten);
+  const som = uitkomst != null ? ` = ${miljoenen(uitkomst)}` : "";
+  if (!telt.length) return <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>;
+  return <><br/>Berekening · {term(telt, f => f.begrip)}
+    <br/>In miljoenen · {term(telt, f => miljoenen(f.waarde, true))}{som}</>;
+}
+
+/** Een bedrag in miljoenen; als term staat een negatief bedrag tussen haakjes. */
+function miljoenen(waarde: string, term = false) {
+  const n = Number(waarde) / 1e6;
+  const tekst = inMiljoenen.format(Math.abs(n));
+  return n < 0 ? (term ? `(${MIN}${tekst})` : `${MIN}${tekst}`) : tekst;
+}
+
+function Feiten({ feiten }: { feiten: Feit[] }) {
+  if (!feiten.length) return null;
+  // Alleen naast een getelde term met teken is een feit zonder teken een bevestiging.
+  const gemengd = feiten.some(f => f.teken != null && f.teken !== 0);
+  return <ol className={styles.feiten}>{feiten.map(f => <li key={`${f.begrip}-${f.lid ?? ""}-${f.referentie}`}>
+    <Regel f={f}/><Bronfeit f={f} bevestigt={f.teken == null && gemengd}/></li>)}</ol>;
 }
 
 function term(feiten: Feit[], tekst: (f: Feit) => string) {
@@ -76,7 +105,7 @@ function Regel({ f }: { f: Feit }) {
   </p>;
 }
 
-function Bronfeit({ f }: { f: Feit }) {
+function Bronfeit({ f, bevestigt }: { f: Feit; bevestigt: boolean }) {
   const periode = f.start ? `${f.start} t/m ${f.eind}` : `per ${f.eind}`;
   const doel = f.link?.includes("filings.xbrl.org") ? "Open het feit in de iXBRL-viewer"
     : f.link?.includes("/ix?doc=") ? "Open het hoofddocument in de SEC-viewer"
@@ -84,6 +113,7 @@ function Bronfeit({ f }: { f: Feit }) {
   return <p>
     <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
     {f.teken === 0 && <><br/>Telt niet mee</>}
+    {bevestigt && <><br/>Bevestigt hetzelfde bedrag · telt niet mee</>}
     <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} zoals gerapporteerd
     <br/>Uit {f.referentie}{f.publicatie ? <> · gepubliceerd {f.publicatie.slice(0, 10)}</>
       : f.bekend_op && <> · bekend op {f.bekend_op.slice(0, 10)}</>}

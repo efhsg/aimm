@@ -9,6 +9,7 @@ export type Feit = {
 /** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
 export type Herkomst = {
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
+  tegenproef?: { uitkomst: string; feiten: Feit[] };
   formule?: string; invoer?: { naam: string; pad: string[] }[];
 };
 type MetHerkomst = { herkomst?: Record<string, Herkomst> };

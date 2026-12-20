@@ -20,7 +20,9 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
   function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
     const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
-    if (!stand) return "—";
+    // Ook een volledig ontbrekende stand toont de reden uit de analyse.
+    if (!stand) return <>—<Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
+      naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`}/></>;
     const deel = stand.voortgezet;
     const segment = stand.segmentactiva;
     const plaats = omloop ? ["omloopbasis", kant] : [kant];

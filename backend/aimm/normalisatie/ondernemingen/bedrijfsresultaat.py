@@ -373,6 +373,7 @@ def _vermengd(posten, feiten, staten, ankers=()):
         "status": "afgeleid", "rol": rol, "methode": "omzet_min_lasten_exclusief_rente",
         "posten": {t: str(feiten[t][0]) for t in tags},
         "controle": str(winst + rente - deelnemingen - overig),
+        "herkomst": {"tegenproef": [[tags[3], 1], [tags[2], 1], [tags[4], -1], [tags[5], -1]]},
     }
 
 
@@ -398,6 +399,7 @@ def _gescheiden(posten, feiten, staten):
     return waarden[_BRUTO] - waarden[_LASTEN], {
         "status": "afgeleid", "rol": rol, "posten": {t: str(waarden[t]) for t in _ROUTE},
         "controle": str(waarden[_VOOR] - waarden[_OVERIG] * staat[_VOOR][_OVERIG]),
+        "herkomst": {"tegenproef": [[_VOOR, 1], [_OVERIG, -int(staat[_VOOR][_OVERIG])]]},
     }
 
 
@@ -655,6 +657,8 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
     resultaat, keuze = _bedrijfsresultaat(posten, feiten, staten, ankers)
+    # De termen van de controle horen bij de herkomst, niet bij de onderbouwing.
+    tegenproef = keuze.pop("herkomst", {}).get("tegenproef")
     # Goederenomzet kan een deelpost zijn. Alleen de sluitende groepsstaat
     # mag deze oudere tag als de volledige omzet aanwijzen.
     goederen = (keuze.get("status") == "afgeleid" and _GOEDEREN in posten
@@ -686,7 +690,7 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
         rij["resultaat"] = str(resultaat)
         rij["bronposten"]["resultaat"] = list(keuze["posten"])
         if keuze["status"] == "afgeleid":
-            rij["herkomst"] = {"resultaat": _berekening(keuze)}
+            rij["herkomst"] = {"resultaat": _berekening(keuze, tegenproef)}
     else:
         redenen.append(keuze["reden"])
     if redenen:
@@ -694,8 +698,8 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     return rij
 
 
-def _berekening(keuze):
-    """De strategie en de termen waaruit het afgeleide bedrijfsresultaat bestaat."""
+def _berekening(keuze, tegenproef):
+    """De strategie en de termen waaruit het afgeleide bedrijfsresultaat bestaat, met de controle."""
     tags = list(keuze["posten"])
     if keuze.get("methode") == "uitsplitsing":
         termen = keuze["berekening"]
@@ -703,8 +707,13 @@ def _berekening(keuze):
         termen = [(tags[0], 1), (tags[1], -1), (tags[2], 1)]
     else:
         termen = [(_BRUTO, 1), (_LASTEN, -1)]
-    return {"strategie": keuze.get("methode", "brutowinst_min_bedrijfslasten"),
-            "termen": [[t, int(w)] for t, w in termen]}
+    if keuze.get("methode") == "uitsplitsing":
+        tegenproef = keuze["tegenproef"]
+    herkomst = {"strategie": keuze.get("methode", "brutowinst_min_bedrijfslasten"),
+                "termen": [[t, int(w)] for t, w in termen]}
+    if tegenproef and keuze.get("controle") is not None:
+        herkomst["tegenproef"] = {"uitkomst": keuze["controle"], "termen": [[t, int(w)] for t, w in tegenproef]}
+    return herkomst
 
 
 def _kosten(rij, opgaven):

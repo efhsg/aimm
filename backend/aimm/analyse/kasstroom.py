@@ -72,7 +72,9 @@ def _jaar(rij):
     if not kas.get("bedragen"):
         # Zonder verslag ontbreekt het boekjaar; anders noemt de reden het verslag zonder kasopgave.
         standaard = rij.get("reden") if not rij.get("verslag") else "Geen bruikbare kasopgave"
-        return {"reden": hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))}
+        reden = hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))
+        # Elke cel van het jaar toont dezelfde reden.
+        return {"reden": reden, "herkomst": {veld: {"reden": reden, "feiten": []} for veld in _REGELS}}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
     herkomst = dict(kas.get("herkomst", {}))
 

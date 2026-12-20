@@ -88,9 +88,11 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             gelijk = True
             rij["bronnen"][veld], rij["uitleg"][veld], plaatsen = _aankoopbronnen(sleutels, bronnen, opties)
             rij["uitleg"][veld] += " Dezelfde aankoop onder verschillende namen, één keer meegeteld."
-            # Elk begrip meldt hetzelfde bedrag, elk uit zijn eigen publicatie.
+            # Het begrip uit de gekozen opgave telt; de andere namen bevestigen hetzelfde bedrag,
+            # elk uit zijn eigen publicatie.
+            gebruikt = next(iter(bronnen[0]))
             rij["herkomst"][veld] = {"strategie": "zelfde_aankoop_andere_naam", "begrippen": plaatsen,
-                                     "termen": [[t, None] for t in rij["bronnen"][veld]]}
+                                     "termen": [[t, 1 if t == gebruikt else None] for t in rij["bronnen"][veld]]}
         samen = gezamenlijk & bevestigd
         if not gelijk or len(waarden) > 1 or not samen:
             rij["bedragen"].pop(veld, None)

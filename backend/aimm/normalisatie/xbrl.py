@@ -68,8 +68,9 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         onderbouwing[publicatie] = staten, ankers, marges
     ids = {}
     if vindplaatsen is not None:
+        # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
         vindplaatsen[publicatie.referentie] = Vindplaats(
-            bron.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
+            p.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
     eigen_feiten = False
     for feit in verslag.feiten:
         if feit.lei != lei:

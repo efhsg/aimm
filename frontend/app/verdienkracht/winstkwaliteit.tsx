@@ -61,8 +61,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar}>{bedrag(r.kas?.bedragen?.[veld])}
             {veld === "groepswinst" && r.kas?.winstbron && r.kas.winstbron.valuta !== r.kas.valuta && ` ${r.kas.winstbron.valuta}`}
-            {r.kas?.bedragen && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
-              eenheid={`miljoenen ${veld === "groepswinst" && r.kas.winstbron ? r.kas.winstbron.valuta : r.kas.valuta}`}/>}
+            {r.kas && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
+              eenheid={`miljoenen ${(veld === "groepswinst" && r.kas.winstbron ? r.kas.winstbron.valuta : r.kas.valuta) ?? r.valuta ?? ""}`}/>}
           </td>)}
         </tr>)}</tbody>
       </table>

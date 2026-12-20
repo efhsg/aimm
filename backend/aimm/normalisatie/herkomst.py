@@ -147,6 +147,12 @@ def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None
     }
     if ruw.get("uitleg"):
         herkomst["uitleg"] = ruw["uitleg"]
+    if proef := ruw.get("tegenproef"):
+        # De controle vanuit de gerapporteerde winst, met elk feit uit dezelfde publicatie.
+        herkomst["tegenproef"] = {
+            "uitkomst": proef["uitkomst"],
+            "feiten": [_term(bron, ruw, referentie, publicatie, periode, term) for term in proef["termen"]],
+        }
     return herkomst
 
 

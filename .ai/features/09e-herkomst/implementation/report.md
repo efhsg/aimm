@@ -21,6 +21,42 @@ Compose-project `pm36-wt572-8d2421`. Dit verslag beschrijft alleen wat deze bouw
 - Apple 2025 linkt naar `aapl-20260926.htm`, het hoofddocument van de gebruikte indiening, zoals de
   bronproeftabel nu vraagt. Zie *Apple: welke indiening*.
 
+## Herstel van R3-F1 tot en met R3-F4
+
+| Bevinding | Oorzaak | Herstel |
+|---|---|---|
+| R3-F1 · één aankoop onder twee namen | Beide begrippen hadden teken `None`. De weergave telde elk feit zonder teken als `+`. | `kasstroom.py` geeft het begrip uit de gekozen opgave teken 1 en de andere naam teken `None`. `herkomst.tsx` rekent alleen met termen met teken ±1. Een feit zonder teken naast zo'n term toont "Bevestigt hetzelfde bedrag · telt niet mee". De berekening wordt dus `ext:Achats` = 30, niet 30 + 30. |
+| R3-F2 · ontbrekende kasopgave of stand | Zonder kasbedragen keerde de analyse terug zonder herkomst, en de tabel sloeg de uitklap over. Een ontbrekende stand gaf alleen "—". | Zonder kasopgave geeft `analyse/kasstroom.py` elke kasregel van dat jaar de reden. `winstkwaliteit.tsx` toont de uitklap bij elk jaar met een kasdeel. `rendement.tsx` toont bij een ontbrekende stand "—" met de reden uit de kapitaalherkomst. |
+| R3-F3 · meerdere registervermeldingen | `viewer_url` kwam van de versie met het opgeslagen bestand, de referentie en de datum van de vroegste (gedateerde) vermelding. | `xbrl.py` neemt `viewer_url` van dezelfde vermelding als de referentie en de datum. Het pakket is hetzelfde, dus de feit-id's blijven geldig. Zonder `viewer_url` noemt AIMM de reden. |
+| R3-F4 · tegenproef bedrijfsresultaat | De controletermen stonden alleen als tekst in de bronregel. | `bedrijfsresultaat.py` legt bij elke afleiding de termen van de controle vast: vóór belasting min overige baten en lasten, met het teken uit de rekenstaat; of vóór belasting + rente − deelnemingen − overige baten; of de tegenproef van de uitsplitsing. Dit gebeurt onder `herkomst`, zodat de onderbouwing ongewijzigd blijft. `herkomst.py` maakt er feiten van, met publicatie en link. `herkomst.tsx` toont "Controle vanuit de gerapporteerde winst" met de berekening, de uitkomst en elk feit. |
+
+**Proeven na het herstel** (werkmapdatabase opnieuw genormaliseerd en geanalyseerd):
+
+- **R3-F4, GPC 2025.** Het bedrijfsresultaat toont de berekening 8.940,698 − 7.980,047 en "Controle vanuit de
+  gerapporteerde winst": `…BeforeIncomeTaxes…NoncontrollingInterest` − `us-gaap:NonoperatingIncomeExpense`,
+  52,168 − (−908,483) = 960,651. Beide feiten komen uit `0000040987-26-000003` en hebben een link naar
+  `gpc-20251231.htm`. Over de proefset hebben alle 45 afgeleide resultaten met een controle een tegenproef
+  (GPC 16, Nike 17, TotalEnergies 6, Airbus 6). Elk feit heeft een link en de som van de termen is gelijk aan de
+  getoonde uitkomst.
+- **R3-F3.** Van 3.057 ESEF-links over 12 ondernemingen begint elke link met het pad van de vermelde indiening
+  (`/LEI/datum/ESEF/land/nummer/`). Nordea heeft vijf pakketten met meerdere registervermeldingen (FI en NO).
+  Daar horen referentie, datum en viewerlink nu bij dezelfde vermelding. In deze opgeslagen leveringen viel de
+  vermelde indiening al samen met de opgehaalde. De wijziging is daar dus niet zichtbaar; ze sluit het verschil
+  wel uit.
+- **R3-F2.**
+  - Nordea 2022 mist begin- en eindstand. In de browser toont de rendementstabel "—" met de uitklap
+    "Open · geen vergelijkbaar eigen vermogen".
+  - Een onderneming zonder kasopgave in een jaar komt in de proefset niet voor.
+    `test_uitgesloten_tussenjaar_noemt_het_jaarverslag` toetst nu dat elke kasregel van zo'n jaar de reden
+    draagt, zonder feit.
+- **R3-F1.** Dit geval komt in de proefset niet voor. `test_twee_namen_een_gecombineerde_aankoop` toetst nu
+  de termen `[ext:Achats, 1]` en `[ext:Purchases, None]`: de investering telt eenmaal. De losse proef van
+  `herkomst._kas` uit de vorige ronde bevestigt de publicatie per feit. Deze weergave is niet in de browser
+  gezien.
+- **Vergelijking.** `sh scripts/vergelijk.sh 9abeda2` over alle 20 ondernemingen geeft opnieuw "Overige
+  verschillen na uitsluiting van publicatiekeuze en nieuwe herkomst: 0". `sh scripts/check.sh` slaagt
+  (52 tests, typegen, tsc). De architectuurcontrole meldt geen schendingen.
+
 ## Herstel van R2-F1 tot en met R2-F5
 
 | Bevinding | Oorzaak | Herstel |
@@ -171,8 +207,6 @@ Tryg heeft geen jaren: de publicaties bevatten geen geconsolideerde cijfers.
 
 ## Wat open blijft
 
-- R2-F6 (keuze van viewerlink bij meerdere registervermeldingen) en R2-F7 (feiten van de tegenproef bij het
-  afgeleide bedrijfsresultaat) zijn in deze ronde niet aangepakt.
 - De SEC-viewer is niet in de browser geopend (zie hierboven).
 - De ESEF-viewer opent het feit via het fragment alleen bij het laden van de pagina. Een tweede link naar
   dezelfde viewer in hetzelfde tabblad wisselt het feit niet; de links openen daarom in een nieuw tabblad.

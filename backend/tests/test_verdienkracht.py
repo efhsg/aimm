@@ -931,3 +931,6 @@ def test_uitgesloten_tussenjaar_noemt_het_jaarverslag():
     uitgesloten = winstkwaliteit(reeks)["perioden"]["5"]["operationeel"]["uitgesloten"]
     assert uitgesloten == {"2023": "Geen bruikbare kasopgave (in het jaarverslag over 2023).",
                            "2022": "Geen jaarverslag met cijfers over 2022."}
+    # Ook zonder kasopgave toont elke cel van dat jaar de reden, zonder feit.
+    assert {h["reden"] for h in zonder_kas["kas"]["herkomst"].values()} == {uitgesloten["2023"]}
+    assert not any(h["feiten"] for h in zonder_kas["kas"]["herkomst"].values())
