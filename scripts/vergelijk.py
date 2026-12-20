@@ -86,7 +86,9 @@ def reken(map_):
     from aimm.opslag import Jaarcijfers
 
     uitkomst = {}
-    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as db:
+    # Elke levering leest in een eigen transactie: een leesfout rolt alleen die terug, zodat
+    # volgende leveringen en ondernemingen gewoon gelezen worden.
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True) as db:
         opslag = Jaarcijfers(db)
         for naam, isin in PROEFSET:
             rij = db.execute("""
@@ -101,7 +103,9 @@ def reken(map_):
             fouten = {}
             for id in leveringen:
                 try:
-                    resultaat = _levering(normalisatie, analyse, opslag.levering(id))
+                    with db.transaction():
+                        levering = opslag.levering(id)
+                    resultaat = _levering(normalisatie, analyse, levering)
                 except Exception as fout:  # noqa: BLE001 - een fout maakt de vergelijking ongeldig
                     fouten[str(id)] = repr(fout)
                     continue

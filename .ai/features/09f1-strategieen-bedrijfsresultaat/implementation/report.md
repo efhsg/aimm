@@ -64,7 +64,7 @@ De uitkomst is daardoor gelijk, zoals de vergelijking bevestigt.
 - Een bijeffect: het beschermde voorbeeld `schending` meldt nu ook "ingang functie ontbreekt",
   naast zijn bestaande A2-meldingen. De voorbeelden zelf zijn niet gewijzigd.
 
-**Vergelijking** (`scripts/vergelijk.py`). Een uitzondering bij het verwerken van een levering wordt
+**Vergelijking** (`scripts/vergelijk.py`). Elke levering wordt in een eigen transactie gelezen (zie R1-F1). Een uitzondering bij het lezen of verwerken van een levering wordt
 niet meer als uitkomst vergeleken. De versie legt die vast onder `verwerkingsfout`. Per onderneming
 toont `main` dan `verwerkingsfout · <onderneming> · levering <n> · <versie>: <fout>`, voor elke getroffen versie.
 Het resultaat is "ongeldig door verwerkingsfouten" met exitstatus 1. **ontbreekt** blijft ongewijzigd.
@@ -96,6 +96,25 @@ Shell
 Resultaat: ongeldig door verwerkingsfouten
 exitstatus 1
 ```
+
+### Herstel R1-F1: leesfout in de database
+
+Oorzaak: `reken` las alle leveringen binnen één gedeelde PostgreSQL-transactie. Een SQL-fout in
+`opslag.levering(id)` liet die transactie afgebroken achter. De volgende onderneming faalde dan
+met `InFailedSqlTransaction`, het hele rekenproces stopte en de melding **verwerkingsfout** ging verloren.
+Herstel in `scripts/vergelijk.py`: de verbinding draait met `autocommit=True` en elke levering
+wordt gelezen in een eigen `db.transaction()`. Een leesfout rolt alleen die levering terug en wordt
+als verwerkingsfout vastgelegd. Volgende leveringen en ondernemingen worden gewoon gelezen.
+
+Leesproef: zoals `vergelijk.sh`, maar met een `sitecustomize.py` in beide versies die bij levering 1
+eerst `SELECT 1/0` uitvoert in dezelfde verbinding. Levering 1 is Shell.
+
+| Versie van `vergelijk.py` | Uitkomst | Exit |
+|---|---|---:|
+| vóór herstel | `referentie: … psycopg.errors.InFailedSqlTransaction` bij de volgende onderneming; geen vergelijking | 1 |
+| na herstel | `verwerkingsfout  Shell · levering 1 · referentie` en `· huidig: DivisionByZero('division by zero')`; de andere 19 ondernemingen elk 7× gelijk (133); "ongeldig door verwerkingsfouten" | 1 |
+
+Daarna gaf `sh scripts/vergelijk.sh 4240ea2` zonder ingreep opnieuw 140× **gelijk**, "alles gelijk", exitstatus 0.
 
 ### Vergelijking op echte leveringen
 
