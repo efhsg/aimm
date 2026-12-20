@@ -11,7 +11,10 @@ standaardbegrip, de verankering of de rekenrelaties, en blijft anders open met d
 jaarverslag openen?**
 
 In Verdienkracht klapt elk bedrag in *Bekijk bedragen* uit tot zijn herkomst. Dat geldt voor
-reguliere ondernemingen, banken en verzekeraars, voor elk boekjaar en voor elke maat. Dit omvat
+reguliere ondernemingen, banken en verzekeraars, voor elk boekjaar en voor elke maat. Het gaat om
+elke getalcel in de tabellen onder *Bekijk bedragen* van drie kaarten: de kaart met de vraag van
+het model (`rapport.tsx`), het rendement (`rendement.tsx`) en *Van winst naar kas*
+(`winstkwaliteit.tsx`), inclusief de kasbronnen en balansstanden daarin. Dit omvat
 posten uit de resultatenrekening, begin- en eindstanden van de balans, kasposten en uitkomsten
 van de analyse. De uitklapbare herkomst vult de bestaande bronregels aan. Bronposten, opgaven
 en onderbouwing blijven op één plek zichtbaar.
@@ -23,7 +26,9 @@ Per beschikbaar jaarcijfer ziet de belegger van boven naar beneden:
 1. **Het AIMM-begrip** met zijn betekenis en eenheid, zoals de analyse ze nu al meegeeft.
 2. **Hoe AIMM het bedrag vaststelt.** Bij een rechtstreeks gerapporteerd bedrag is dat de tabelregel:
    koppeltabel, modelgroep en AIMM-begrip, bijvoorbeeld `ifrs.json · ondernemingen.omzet`. Bij een
-   afgeleid bedrag zijn dat de strategie en de berekening met haar termen.
+   afgeleid bedrag zijn dat de strategie en de berekening met haar termen. Telt een extensiebegrip
+   mee via de verankering of de rekenrelaties (09d), dan is dat het bewijs: het anker
+   (extensie → standaardbegrip) of de rekenrelatie (post → totaal) uit de publicatie.
 3. **Elk gebruikt XBRL-feit**, ook elke term van een afleiding. Bij elk feit staan:
    - het begrip als `prefix:Begrip`;
    - de leesbare naam;
