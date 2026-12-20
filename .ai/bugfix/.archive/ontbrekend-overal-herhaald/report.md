@@ -28,15 +28,15 @@ http://aimm-dev.localhost:8504/?verdienkracht=26, opgehaald op dezelfde dag.
   **Herkomst**. Analyse geeft die reden ongewijzigd door aan elke afgeleide maat
   en elk jaar.
 - Rapportage toont elke ontvangen reden ter plekke:
-  [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx#L14),
-  [rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx#L105),
-  [rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx#L16) en
+  [kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx#L14),
+  [rendement.tsx](../../../../frontend/app/verdienkracht/rendement.tsx#L105),
+  [rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx#L16) en
   de tabel, die bij een ontbrekende marge vanzelf opengaat
-  ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx#L43)).
+  ([rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx#L43)).
 - Niemand beslist welke ontbrekende gegevens één gezamenlijke oorzaak hebben.
   Niemand vertaalt die oorzaak naar wat de belegger ermee moet.
 
-[Conceptspec 09g](../../features/09g-bedrijfsresultaat/spec.md) lost de oorzaak
+[Conceptspec 09g](../../../features/09g-bedrijfsresultaat/spec.md) lost de oorzaak
 bij Shell zelf op. Het herhalingspatroon blijft dan bestaan voor elke onderneming
 waarvan een bedrag open blijft, zoals volgens 09g ExxonMobil.
 
@@ -176,3 +176,55 @@ gedrag 1–4 en wijkt af van acceptatiepunt 5 (R1-F6).
 **Niet in deze stap.** R1-F4 is niet aangepakt: de indexgrafiek beoordeelt alleen de indices in
 het basisjaar. Andere oorzaken lopen nog via de reden met jaarverslag: een balansconflict, een
 niet-positief gemiddelde of een ontbrekend boekjaar. Ze kwamen bij Shell en Ahold niet voor.
+
+<!-- promptmanager-loop-run-trace run=658 -->
+### Runspoor AIMM #63
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #63 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #63
+- Keten: `Bugfix`
+- Branch: `delivery/run-658-ontbrekend-overal-herhaald` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `813fd05a1c87`, spec `1ed40acc030a`
+
+#### Release
+
+- Releasecommit: `3bb4c24f7682`
+- Mergecommit: `f57f6245c177`
+- Gedeployde commit: `f57f6245c177`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `813fd05a1c87`, spec `1ed40acc030a`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `813fd05a1c87`, spec `1ed40acc030a`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e7af35f5ca5b`, spec `1ed40acc030a`, bevindingen: 6
+  - hoog: De groepering behandelt uitsluitend bedrijfsresultaat en omzet, waardoor bij Shell na de keuze voor tien jaar de balansproblemen van 2019 en 2020 nog steeds afzonderlijke technische verklaringen met versie-aantallen onder de grafiek opleveren en de belegger zelf moet uitzoeken waarom de omloop ontb…
+  - hoog: Bij Shell 2025 bevat de opgeslagen herkomst van het bedrijfsresultaat alleen de technische reden en een lege feitenlijst, waardoor de verwijzing naar de twee versies van het jaarverslag met de verkorte redenteksten uit Herkomst verdwijnt en de belegger de onzekerheid daar niet volledig kan herleide…
+  - middel: Ook bij Shell over vijf jaar toont de geopende bedragentabel het opgeslagen XBRL-begrip ifrs-full:Revenue rechtstreeks naast de omzet buiten Herkomst, in strijd met acceptatiepunt 1.
+  - middel: De grafiek bepaalt uitsluitend aan de hand van de beschikbare basisjaarindices of zij de rendementsvraag kan beantwoorden en toont ontbrekende eindwaarden als een streepje, waardoor bij een ontbrekend recent bedrijfsresultaat de vraag kan blijven staan zonder berekenbare bijdrage en zonder de gevra…
+  - middel: De gedeelde rendementsberekening vervangt ook bij banken en verzekeraars de specifieke onzekerheidsreden door een korte verwijzing, terwijl alleen de ondernemingsanalyse de bijbehorende gezamenlijke melding levert, zodat bij die modellen de belegger uitleg verliest zonder dat de herhaling wordt opg…
+  - laag: Bij Ahold Delhaize over tien jaar vereist de ontbrekende beginbalans een aangepaste grafiektitel volgens punt 4 terwijl acceptatiepunt 5 iedere paginawijziging uitsluit, zodat de bouwer beide eisen voor deze periode niet tegelijk kan naleven.
+  - Tegelijk met de controles (item #11353): controles green in 23 s, review in 62 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `813fd05a1c87`, spec `1ed40acc030a`, bevindingen: 3
+  - middel: Bij een beschikbaar basisjaar en een ontbrekend bedrijfsresultaat in het eindjaar blijven alle drie de indexreeksen bestaan, waardoor de grafiek nog steeds vraagt welke factor het rendement draagt terwijl de analyse geen bijdrage kan berekenen en de legenda ontbrekende eindwaarden zonder verwijzing…
+  - middel: De nieuwe balansgroepering combineert alle getroffen jaren met alle getroffen maten, waardoor bij een afzonderlijke omloopbasis de melding ten onrechte kan zeggen dat ook het rendement ontbreekt in een jaar waarvoor de belegger wel een betrouwbaar rendement heeft.
+  - laag: De opgeslagen tienjaarsanalyse van Ahold Delhaize bevestigt een ontbrekende beginbalans in 2020, waardoor de vereiste gezamenlijke melding en passende grafiektitel botsen met de eis dat de pagina ongewijzigd blijft en een bedrijfsspecifieke uitzondering strijdig zou zijn met CLAUDE.md.
+  - Tegelijk met de controles (item #11360): controles green in 24 s, review in 52 s
+
+#### Acceptatieproeven
+
+- Versie `3bb4c24f7682`: AFKEUREN
+
+#### Eigenaarsbesluiten
+
+- 2026-12-20 21:00:44: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
