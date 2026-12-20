@@ -84,6 +84,24 @@ gemengde post `goog:AcquisitionsNetOfCashAcquiredAndPurchasesOfIntangibleAndOthe
 de materiële aankoop en de twee posten voor verhandelbare effecten. Al deze posten staan er met
 "Telt niet mee". De tussenstand blijft 73.266.
 
+## Herstelronde 4 (R3-F1)
+
+Herstelronde 3 maakte van de tweede uitkomst van `_investeringen` een lijst. Vier afwijspaden
+gaven nog `False` terug. Bij een negatief gerapporteerde aankoop met rekengewicht +1 brak
+`set(onverklaard)` daardoor de hele normalisatie af met een `TypeError`. Nu geven alle paden
+hetzelfde soort uitkomst: `(aankopen of None, onverklaarde posten)`, met `None, []` bij een
+niet-eenduidige indeling. De docstring legt dat vast. Het investeringstotaal blijft dan open met
+"Niet alle investeringsuitgaven zijn eenduidig ingedeeld", net als vóór 09f, en de aankooppost blijft
+in de bronnen vindbaar.
+
+De herstelproef in `test_bruto_investeringen_onder_een_kassaldo` dekt nu ook dit geval: materieel −2.200
+met gewicht +1. Operationeel (6.989) en het verschil (4.725) blijven staan, er is geen totaal,
+de reden noemt de indeling en de bron is `{materieel: −2200}`. Op de vorige versie faalt deze proef
+met `TypeError: 'bool' object is not iterable`, nu slaagt ze. De proef met 4.789 en 364 slaagt
+ongewijzigd. Ahold en Alphabet, opnieuw doorgerekend uit de opgeslagen leveringen, zijn na
+serialisatie identiek aan de opgeslagen uitkomst van versie 69. Er is geen versieverhoging nodig,
+want alleen een eerder crashend pad verandert.
+
 ## Bronproef in de eigen worktree
 
 Ahold Delhaize (`AD.AS`, levering 1) en Alphabet (`GOOG.US`, levering 2) opgehaald via AIMM zelf.

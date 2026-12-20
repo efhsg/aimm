@@ -848,6 +848,15 @@ def test_bruto_investeringen_onder_een_kassaldo():
     feiten = {f["begrip"]: f for f in kas["herkomst"]["investeringen"]["feiten"]}
     assert feiten[betaling]["teken"] == 0 and Decimal(feiten[betaling]["waarde"]) == 364
     assert feiten[betaling]["bewijs"]["ankers"] == [[saldo, betaling]] and feiten[materieel]["teken"] == 0
+    # Een negatief gerapporteerde aankoop met rekengewicht +1 is niet eenduidig ingedeeld:
+    # de normalisatie gaat door, zonder onbewezen totaal, met de aankoop vindbaar.
+    analyse = _esef_kas({**los, materieel: -2200, totaal: -2564},
+                        [(totaal, materieel, 1), (totaal, saldo, 1), *financiering])
+    kas = analyse["jaren"][0]["kas"]
+    assert kas["bedragen"]["operationeel"] == "6989" and kas["bedragen"]["verschil"] == "4725"
+    assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+    assert "eenduidig" in kas["ontbreekt"]["investeringen"]
+    assert kas["bronnen"]["investeringen"] == {materieel: "-2200"}
     controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

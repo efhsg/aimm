@@ -79,7 +79,10 @@ def _investeringsposten(posten, bruto, ankers):
 
 
 def _investeringen(delen, posten, bruto, kandidaten, ankers):
-    """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten."""
+    """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten.
+
+    Geeft (aankopen of None, onverklaarde posten); None betekent: niet eenduidig ingedeeld.
+    """
     aankopen = []
     # De posten die het totaal onzeker maken; ze tellen niet mee maar blijven vindbaar.
     onverklaard = []
@@ -88,7 +91,7 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
             continue
         if tag in _ONTVANGSTEN and tag not in kandidaten:
             if gewicht != 1 or next(iter(posten[tag])) < 0:
-                return None, False
+                return None, []
             continue
         if tag not in kandidaten:
             if _andere_kasstroom(tag, gewicht, next(iter(posten[tag])), ankers):
@@ -103,12 +106,12 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
             onverklaard.append(tag)
             continue
         if gewicht != -1:
-            return None, False
+            return None, []
         if _gecombineerd(tag, bruto, ankers):
             if kandidaten != {tag}:
-                return None, False
+                return None, []
         elif tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
-            return None, False
+            return None, []
         aankopen.append(tag)
     return aankopen, onverklaard
 
