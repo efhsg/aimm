@@ -1,6 +1,6 @@
 # Stap 09e — Herkomst per bedrag
 
-**Status:** draft
+**Status:** accepted
 
 **Voorwaarde.** [09d](../.archive/09d-naamregels/spec.md) staat op `main`. Elk bedrag loopt via een
 standaardbegrip, de verankering of de rekenrelaties, en blijft anders open met de reden.
@@ -11,55 +11,62 @@ standaardbegrip, de verankering of de rekenrelaties, en blijft anders open met d
 jaarverslag openen?**
 
 In Verdienkracht klapt elk bedrag in *Bekijk bedragen* uit tot zijn herkomst. Dat geldt voor
-reguliere ondernemingen, banken en verzekeraars, voor elk boekjaar en voor elke maat. De herkomst
-toont van boven naar beneden:
+reguliere ondernemingen, banken en verzekeraars, voor elk boekjaar en voor elke maat. Dit omvat
+posten uit de resultatenrekening, begin- en eindstanden van de balans, kasposten en uitkomsten
+van de analyse. De uitklapbare herkomst vult de bestaande bronregels aan. Bronposten, opgaven
+en onderbouwing blijven op één plek zichtbaar.
+
+Bij een berekende analyse-uitkomst ziet de belegger de bestaande formule en kan hij elke invoer
+uitklappen tot de gebruikte jaarcijfers. Elk open bedrag toont de reden zonder feit of link.
+Per beschikbaar jaarcijfer ziet de belegger van boven naar beneden:
 
 1. **Het AIMM-begrip** met zijn betekenis en eenheid, zoals de analyse ze nu al meegeeft.
 2. **Hoe AIMM het bedrag vaststelt.** Bij een rechtstreeks gerapporteerd bedrag is dat de tabelregel:
    koppeltabel, modelgroep en AIMM-begrip, bijvoorbeeld `ifrs.json · ondernemingen.omzet`. Bij een
-   afgeleid bedrag zijn dat de strategie en de berekening met haar termen. Bij een open bedrag is
-   dat de reden. Een open bedrag heeft geen feit en geen link.
+   afgeleid bedrag zijn dat de strategie en de berekening met haar termen.
 3. **Elk gebruikt XBRL-feit**, ook elke term van een afleiding. Bij elk feit staan:
    - het begrip als `prefix:Begrip`;
-   - de leesbare naam uit de publicatie;
+   - de leesbare naam;
    - periode, valuta en het bedrag zoals gerapporteerd;
-   - de publicatie;
-   - een link.
+   - de publicatie waaruit AIMM het feit heeft genomen en de link naar diezelfde publicatie.
+     Andere publicaties die het bedrag bevestigen noemt AIMM alleen.
 4. **De link.**
    - **ESEF:** de link opent de iXBRL-viewer van filings.xbrl.org met dat feit geselecteerd: het
-     `viewer_url` uit het register plus `#f-` en het id van het feit. Zonder `viewer_url` in het
-     register toont AIMM geen link en zegt waarom.
-   - **SEC:** de link opent het hoofddocument van de indiening in de Inline XBRL Viewer van de SEC.
+     `viewer_url` uit het register plus `#f-` en het id van het feit. Ontbreekt het id, dan opent de
+     viewer zonder selectie en vermeldt AIMM waarom. Zonder `viewer_url` toont AIMM geen link en zegt waarom.
+   - **SEC:** bij inline XBRL opent het hoofddocument in de Inline XBRL Viewer van de SEC.
+     Anders opent het hoofddocument rechtstreeks in het EDGAR-archief.
      Begrip, periode en bedrag staan ernaast, zodat de belegger het feit in het document vindt.
-     Is het hoofddocument onbekend, dan wijst de link naar de indexpagina van de indiening.
+     Is uit de opgeslagen levering niet af te leiden welk document het hoofddocument is, dan
+     opent de indexpagina van de indiening. Dit geldt ook voor oudere boekjaren.
 
-**De leesbare naam** komt uit de publicatie zelf:
+**De leesbare naam** komt uit de opgeslagen bronbestanden.
 - **ESEF:** het standaardlabel uit het labelbestand in het rapportpakket. Is er een Nederlands label,
   dan heeft dat voorrang. Anders kiest AIMM het Engelse label, en anders het eerste label dat er is.
-- **SEC:** het label uit Companyfacts.
+- **SEC:** het taxonomielabel uit Companyfacts.
 - Zonder label toont AIMM het begrip zelf. AIMM haalt geen taxonomie op.
 
 **Wie wat doet.** Dit volgt de modulegrenzen in CLAUDE.md:
-- **Ophalen** haalt per CIK de lijst met indieningen van de SEC op (`submissions`). Daarin staat per
-  dossiernummer het hoofddocument.
+- **Ophalen** bewaart bij nieuwe SEC-leveringen per indiening de beschikbare gegevens over
+  het hoofddocument en de inline-status.
 - **Normalisatie** legt per bedrag de herkomst vast bij de jaarcijfers: tabelregel of strategie,
   en per feit begrip, id, naam, periode, valuta, bedrag, publicatie en link. Het id is alleen bij
-  ESEF bekend. De lezers halen labels, ids en documenten uit de opgeslagen bronbestanden.
-- **Analyse** geeft de herkomst ongewijzigd door bij de uitkomst.
+  ESEF beschikbaar en kan ontbreken. De lezers halen labels, ids en documenten uit de opgeslagen bronbestanden.
+- **Analyse** geeft de herkomst van de jaarcijfers ongewijzigd door en koppelt haar eigen
+  uitkomsten aan de gebruikte formule en invoer.
 - **Rapportage** toont haar in de gedeelde tabel.
 
 Geen bedrag, maat of open plek verandert. Alleen de versie van de normalisatie gaat omhoog, zodat
 opgeslagen reeksen opnieuw worden doorgerekend.
 
-**Vóór de bouw.** Open voor elke bronproef de ESEF-link met de hand en noteer of de viewer het
-feit selecteert. Controleer voor de proefset of elk gebruikt ESEF-feit een id heeft. Een feit zonder
-id krijgt een link naar de viewer zonder selectie, met de reden.
-
 **Bouwverslag.** De bouwer legt het bewijs vast in `.ai/features/09e-herkomst/implementation/report.md`:
-- Per bronproef de getoonde herkomst en de uitkomst van de link.
-- De uitvoer van `scripts/vergelijk.py` voor dezelfde leveringen van startcommit en nieuwe versie.
-  Die toont geen verschil in bedragen, maten of open plekken.
-- Het aantal bedragen zonder label, zonder id of zonder link, per onderneming.
+- Per bronproef de getoonde herkomst en de uitkomst van de handmatige linkcontrole.
+  Noteer bij ESEF of de viewer het juiste feit selecteert.
+- Vergelijk startcommit en nieuwe versie met `scripts/vergelijk.py` op dezelfde opgeslagen
+  leveringen. Toon welke paden verschillen en hoeveel verschillen overblijven na uitsluiting
+  van uitsluitend de verhoging van `publicatiekeuze` en nieuw toegevoegde velden `herkomst`
+  met hun inhoud (afwezig → aanwezig). Er moeten nul verschillen overblijven.
+- Per onderneming het aantal bedragen zonder label of zonder link en bij ESEF ook zonder id.
 
 **Bronproeven.**
 
@@ -69,8 +76,10 @@ id krijgt een link naar de viewer zonder selectie, met de reden.
 | Shell | 2025 | Bedrijfsresultaat **open** | De reden over `shel:InterestAndOtherIncome`, geen feit en geen link. |
 | Ahold Delhaize | 2025 | Bedrijfsresultaat **3.542** | `ifrs-full:ProfitLossFromOperatingActivities`, `ifrs.json · ondernemingen.bedrijfsresultaat`, link naar het feit. |
 | Apple | 2025 | Bedrijfsresultaat **133.050** | `us-gaap:OperatingIncomeLoss` met het label uit Companyfacts. De link opent `aapl-20250927.htm` in de SEC-viewer. |
+| Apple | 2025 | Totale activa bij einde boekjaar | `us-gaap:Assets`, balansdatum 27 september 2025 en link naar de gebruikte indiening. |
+| Apple | 2025 | Operationele kasstroom | `us-gaap:NetCashProvidedByUsedInOperatingActivities`, boekjaar tot en met 27 september 2025 en link naar de gebruikte indiening. |
 | GPC | 2025 | Bedrijfsresultaat **960,651** afgeleid | De strategie en de berekening. Elke term heeft zijn begrip, naam, bedrag en een link naar het 10-K. |
-| ING | 2025 | Kostenratio **54,63%** | Kosten **12.583** en inkomsten **23.035**, elk met tabelregel en feiten met links. |
+| ING | 2025 | Kostenratio **54,63%** | Kosten **12.583** gedeeld door inkomsten **23.035**, beide uitklapbaar tot tabelregel en feiten met links. |
 | NN Group | 2025 | Opbrengsten **11.517** | Tabelregel en feiten met links. |
 
 **Wat niet verandert.** De bedragen, de koppeltabellen, de strategieën en de architectuurcontrole.
@@ -98,14 +107,16 @@ id krijgt een link naar de viewer zonder selectie, met de reden.
 
 ## Acceptatietest eigenaar
 
-1. **Herkomst.** Open in Verdienkracht *Bekijk bedragen* bij Shell, Apple, GPC, ING en NN Group.
-   Klap de bedragen uit de tabel van de bronproeven uit. Elk toont de vereiste herkomst. Het
-   AIMM-begrip, de tabelregel of strategie, en het feit met naam, periode en bedrag staan onder elkaar.
+1. **Herkomst.** Klap in Verdienkracht onder *Bekijk bedragen* alle bedragen uit de bronproeven uit.
+   Controleer bij Apple ook de balansdatum en de kasstroomperiode. Volg bij ING de formule tot de
+   feiten voor kosten en inkomsten. Controleer per feit naam, periode, bedrag en publicatie.
+   De bronregels staan er één keer en eventuele bevestigende publicaties blijven vermeld.
 2. **ESEF-link.** Klik bij Shell op de omzet en bij Ahold Delhaize op het bedrijfsresultaat. De
    viewer opent met het feit geselecteerd. Begrip, periode en bedrag zijn gelijk aan wat AIMM toont.
-3. **SEC-link.** Klik bij Apple op het bedrijfsresultaat. Het 10-K opent in de SEC-viewer. Zoek
+3. **SEC-link.** Gebruik een vernieuwde levering van Apple als de oude het hoofddocument niet
+   vermeldt. Klik op het bedrijfsresultaat van 2025. Het 10-K opent in de SEC-viewer. Zoek
    133.050 op en controleer dat de post klopt met het getoonde begrip.
 4. **Open bedrag.** Shell 2025 toont het bedrijfsresultaat open met de reden, zonder feit en
    zonder link.
-5. **Gelijke cijfers.** Het bouwverslag toont met `scripts/vergelijk.py` geen verschil in bedragen,
-   maten of open plekken.
+5. **Gelijke cijfers.** Controleer in het bouwverslag dat alleen de versie `publicatiekeuze`
+   en nieuw toegevoegde herkomst verschillen. Het aantal overige verschillen is nul.
