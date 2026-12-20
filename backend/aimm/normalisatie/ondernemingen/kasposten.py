@@ -92,9 +92,11 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
         if tag not in kandidaten:
             if _andere_kasstroom(tag, gewicht, next(iter(posten[tag])), ankers):
                 continue
-            # Volgens de verankering een deel van het algemene saldo, niet op naam.
+            # Volgens de verankering een deel van het algemene saldo, niet op naam. Alleen een
+            # ontvangst kan geen aankoop verbergen; een uitgaande betaling blijft onzeker.
             boven = {breed for breed, smal in ankers if smal == tag}
-            if boven and boven <= _ALGEMEEN_SALDO and not any(breed == tag for breed, _ in ankers):
+            if (boven and boven <= _ALGEMEEN_SALDO and not any(breed == tag for breed, _ in ankers)
+                    and gewicht * next(iter(posten[tag])) >= 0):
                 continue
             # Ook een positief of nul eigen saldo kan aankopen en verkopen bevatten.
             onverklaard = True

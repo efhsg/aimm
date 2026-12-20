@@ -834,6 +834,15 @@ def test_bruto_investeringen_onder_een_kassaldo():
         else:
             # Verankerd aan meer dan het algemene saldo: dan blijft het totaal onzeker.
             assert "vrij" not in kas["bedragen"] and kas["ontbreekt"]["investeringen"]
+    # Een afzonderlijke uitgaande betaling onder het algemene saldo kan een aankoop zijn:
+    # alleen een verklaarde tussenstand na materiële aankopen.
+    betaling = "ext:Betaling"
+    analyse = _esef_kas({**los, betaling: 364}, [*relaties[:1], (totaal, betaling, -1), *financiering],
+                        ankers={(saldo, betaling)})
+    kas = analyse["jaren"][0]["kas"]
+    assert kas["bedragen"]["na_materieel"] == "4789" and "investeringen" in kas["ontbreekt"]
+    assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+    assert analyse["winstkwaliteit"]["perioden"]["5"]["tussenstand_uitleg"]
     controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

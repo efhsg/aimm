@@ -7,7 +7,7 @@ Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 
 - `sh scripts/check.sh`: geslaagd (52 backendtests, frontend-typecontrole).
 - `sh scripts/architectuur.sh`: A1–A5 0, "geen schendingen".
-- `normalisatie.PUBLICATIEKEUZE` is 67 (was 66). Bestaande reeksen en analyses worden bij openen
+- `normalisatie.PUBLICATIEKEUZE` is 68 (was 66). Bestaande reeksen en analyses worden bij openen
   opnieuw berekend uit de opgeslagen leveringen.
 - De diff raakt onder `backend/aimm` alleen `normalisatie`. Analyse en rapportage tonen het herstelde
   bedrag zonder wijziging; de tussenstand voor alleen materiële aankopen bestond al.
@@ -33,7 +33,9 @@ Eén plek, `_investeringen` in `kasposten.py`, plus één tabelregel:
    De aparte blokkade op een niet-uitgesplitst IFRS-saldo vervalt. De bestaande uitleg
    "Overige investeringskasstromen zijn niet meegeteld." verschijnt nu ook onder IFRS.
 2. Een extensiebegrip dat volgens de verankering **alleen** onder dat algemene saldo valt,
-   en zelf geen delen heeft, hoort bij dat saldo. Geen naamregel.
+   zelf geen delen heeft **en per saldo kas ontvangt** (gewicht × waarde ≥ 0), hoort bij dat saldo.
+   Geen naamregel. Een uitgaande betaling onder het algemene saldo kan een aankoop zijn en blijft
+   onzeker (herstel R1-F1).
 3. `ifrs.json` → `kasposten.overige_aankopen` krijgt
    `ifrs-full:CashFlowsFromUsedInDecreaseIncreaseInShorttermDepositsAndInvestments`
    (financiële beleggingen, geen bedrijfsmiddelen; taxonomiedefinitie).
@@ -51,6 +53,19 @@ algemeen restsaldo berustten (een niet-gekoppelde post naast een ongesplitst sal
 2.220 na leases en rente. Een variant met extra verankering aan de aankoop blijft open.
 Het risico van de softwarebetaling en het eigen saldo blijft getoetst; alleen de vaste redentekst
 in de hulpcontrole is losgelaten.
+
+## Herstelronde 2 (R1-F1)
+
+De uitzondering uit punt 2 negeerde ook een afzonderlijke **uitgaande** betaling die alleen onder het
+algemene saldo was verankerd. Daardoor gaf de proef met 2.200 aan materiële aankopen en een betaling
+van 364 een volledige vrije kasstroom van 4.789. Nu geldt de uitzondering alleen voor een ontvangst.
+De nieuwe regressieproef in `test_bruto_investeringen_onder_een_kassaldo` gaat uit van 2.200 aan aankopen,
+`ext:Betaling` 364 met gewicht −1 en verankering (algemeen saldo, betaling). De verwachte uitkomst is
+een tussenstand na materiële aankopen van 4.789, investeringen open met reden en tussenstanduitleg, en
+geen vrije kasstroom. Op de vorige versie faalt deze proef (`KeyError: 'na_materieel'`), nu slaagt ze.
+Met de opgeslagen leveringen opnieuw doorgerekend (versie 68) zijn de uitkomsten voor Ahold
+(alle jaarbedragen, totalen 19.099/9.244 en 22.783/11.195, f-317) en Alphabet (tussenstand 73.266)
+ongewijzigd. Ahold's `LeasePaymentsReceivedOnLeaseReceivables` is een ontvangst en telt dus niet als blokkade.
 
 ## Bronproef in de eigen worktree
 
