@@ -144,3 +144,56 @@ Browserproef via `metBrowser` op **Verdienkracht → Van winst naar kas**:
 - Bij Alphabet staan ook de effectenposten tussen de onzekere posten. Ze blokkeren al sinds vóór 09f
   omdat ze niet in de koppeltabel staan. De reden noemt mogelijke aankopen, ook bij de ontvangst
   uit effecten.
+
+<!-- promptmanager-loop-run-trace run=657 -->
+## Runspoor AIMM #62
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #62 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #62
+- Keten: `Implementation`
+- Branch: `delivery/run-657-09f-bruto-kasinvesteringen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `8805af2ba4fa`, spec `327af1e0c40d`
+
+### Release
+
+- Releasecommit: `dfb3f66163ea`
+- Mergecommit: `7e351354f1e8`
+- Gedeployde commit: `7e351354f1e8`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8805af2ba4fa`, spec `327af1e0c40d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8805af2ba4fa`, spec `327af1e0c40d`
+- Eerdere controlerondes: 4
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `735e9f5eb104`, spec `327af1e0c40d`, bevindingen: 1
+  - hoog: De nieuwe uitzondering voor extensies onder het algemene saldo negeert ook afzonderlijke uitgaande betalingen waarvan de aard onzeker is, waardoor een gereproduceerde ESEF-proef met 2.200 aan materiële aankopen en een afzonderlijke betaling van 364 ten onrechte 4.789 als volledige vrije kasstroom t…
+  - Tegelijk met de controles (item #11309): controles green in 20 s, review in 29 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `0d4c25a636a3`, spec `327af1e0c40d`, bevindingen: 1
+  - middel: De herstelproef toont terecht 4.789 als tussenstand, maar de afzonderlijke betaling van 364 die het totaal onzeker maakt ontbreekt volledig in de analyse en Herkomst, waardoor de belegger deze betaling niet kan terugvinden of haar mogelijke invloed beoordelen.
+  - Tegelijk met de controles (item #11316): controles green in 20 s, review in 33 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `b73bd3c004c2`, spec `327af1e0c40d`, bevindingen: 1
+  - hoog: Vier afwijspaden van \_investeringen leveren nog False op, waardoor set(onverklaard) bij een gereproduceerde ESEF-opgave met een negatief gerapporteerde materiële aankoop en rekengewicht +1 de volledige normalisatie afbreekt met een TypeError en de belegger ook de betrouwbare jaarcijfers verliest.
+  - Tegelijk met de controles (item #11323): controles green in 20 s, review in 33 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `8d36fe781a52`, spec `327af1e0c40d`, bevindingen: 1
+  - middel: De vier herstelde afwijspaden wissen ook de onverklaarde betalingen, waardoor bij een gereproduceerde combinatie van een materiële aankoop van −2.200 met rekengewicht +1 en een afzonderlijke betaling van 364 die laatste betaling ondanks het open investeringstotaal volledig uit Herkomst verdwijnt.
+  - Tegelijk met de controles (item #11330): controles green in 25 s, review in 37 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `8805af2ba4fa`, spec `327af1e0c40d`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11337): controles green in 25 s, review in 33 s
+
+### Acceptatieproeven
+
+- Versie `dfb3f66163ea`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-20 18:38:20: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

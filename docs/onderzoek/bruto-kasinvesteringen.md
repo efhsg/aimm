@@ -1,6 +1,6 @@
 # Welke kasinvesteringen tellen mee voor de vrije kasstroom?
 
-Onderzoek voor [09f](../../.ai/features/09f-bruto-kasinvesteringen/spec.md), 20 december 2026.
+Onderzoek voor [09f](../../.ai/features/.archive/09f-bruto-kasinvesteringen/spec.md), 20 december 2026.
 Bedragen in miljoenen van de verslagvaluta.
 
 Voor de [historische vrije kasstroom](../theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)

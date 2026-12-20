@@ -11,7 +11,7 @@ Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vr
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Voorgesteld vóór 09** is [09f · Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/09f-bruto-kasinvesteringen/spec.md).
+**Voorgesteld vóór 09** is [09f · Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/.archive/09f-bruto-kasinvesteringen/spec.md).
 09f is een concept. De [spec voor Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md)
 is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
@@ -51,7 +51,7 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
 | 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | Het bouwverslag verantwoordt per onderneming en jaar welke bedragen veranderden of open bleven. Op `6e227b4` meldde de architectuurcontrole nul schendingen. |
 | 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Ik kan een bedrag via de tabelregel of berekening herleiden tot de gebruikte XBRL-feiten. | Bij ESEF opent de link het feit als de viewer en het feit-id beschikbaar zijn. Bij SEC opent de link het document of de index van de indiening. Zonder leesbare naam zie ik het XBRL-begrip. [Gebouwd en gedeployd op `5ef13f4`](../.ai/features/.archive/09e-herkomst/implementation/report.md). |
-| 09f · [Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Hoeveel van de groepswinst blijft in kas na investeringen, leases en rente? | Ik vergelijk de bedragen over dezelfde jaren. Als alleen een tussenstand vaststaat, zie ik de bekende betalingen en wat de vergelijking beperkt. |
+| 09f · [Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/.archive/09f-bruto-kasinvesteringen/spec.md) | Hoeveel van de groepswinst blijft in kas na investeringen, leases en rente? | Ik vergelijk de bedragen over dezelfde jaren. Als alleen een tussenstand vaststaat, zie ik de bekende betalingen en wat de vergelijking beperkt. |
 
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
