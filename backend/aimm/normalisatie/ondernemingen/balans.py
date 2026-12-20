@@ -64,6 +64,8 @@ def _kortlopend(stand, posten, pakket):
     stand["kortlopend"] = str(totaal)
     stand["bronposten"].update({t: str(feiten[t][0]) for t in (deel, verkoop)})
     stand["afgeleid"] = {kort: str(totaal)}
+    stand.setdefault("herkomst", {})["kortlopend"] = {
+        "strategie": "kortlopend_met_verkoopgroepen", "termen": [[deel, 1], [verkoop, 1]]}
     return {kort: totaal, **{t: feiten[t][0] for t in staat}}
 
 
@@ -75,3 +77,4 @@ def _balans(stand, posten, ifrs):
             stand["onvolledig"] = True
         if waarde is not None and waarde >= 0:
             stand[veld] = stand["bronposten"][tag] = str(waarde)
+            stand.setdefault("herkomst", {})[veld] = {"termen": [[tag, 1]]}

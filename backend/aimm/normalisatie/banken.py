@@ -3,7 +3,7 @@
 import json
 from decimal import Decimal
 
-from . import koppeltabellen
+from . import herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
@@ -33,10 +33,14 @@ def _rij(jaar, publicatie, sleutel, posten):
     rente, overig = bedragen["rente"], bedragen["overig"]
     inkomsten = str(Decimal(rente) + Decimal(overig)) if rente is not None and overig is not None else None
     bronposten = {naam: [tag] for naam, tag in _POSTEN.items() if bedragen[naam] is not None}
+    herkomst = {}
     if inkomsten is not None:
         bronposten["inkomsten"] = bronposten["rente"] + bronposten["overig"]
+        herkomst["inkomsten"] = {"strategie": "rente_plus_overige_baten",
+                                 "termen": [[_POSTEN["rente"], 1], [_POSTEN["overig"], 1]],
+                                 "waarden": {_POSTEN["rente"]: rente, _POSTEN["overig"]: overig}}
     return {"jaar": jaar, "publicatie": publicatie.gepubliceerd, "referentie": publicatie.referentie,
-            "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen}
+            "schaal": 1, "bronposten": bronposten, "inkomsten": inkomsten, **bedragen, "herkomst": herkomst}
 
 
 _INKOMSTEN = set(_IFRS["inkomsten"])
@@ -221,6 +225,9 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
                     and all(sluit_aan(s, eerste, posten, waarden, afronding) for s in staten)):
                 rij["kosten"] = str(waarden[eerste] + teken * waarden[tweede])
                 rij["bronposten"]["kosten"] = [eerste, tweede]
+                rij["herkomst"] = {"kosten": {"strategie": "kosten_volgens_verankering",
+                                              "termen": [[eerste, 1], [tweede, teken]],
+                                              "waarden": {t: str(waarden[t]) for t in (eerste, tweede)}}}
     ontbreekt = [label for veld, label in (("inkomsten", "inkomsten"), ("kosten", "bedrijfskosten"))
                  if rij[veld] is None]
     if ontbreekt:
@@ -230,13 +237,13 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
 
 def _esef_reeks(lei, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
-    staten = {}
+    staten, vindplaatsen = {}, {}
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])
 
     try:
-        jaren = jaarreeks(esef(bestanden, lei, staten), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
+        jaren = jaarreeks(esef(bestanden, lei, staten, vindplaatsen=vindplaatsen), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
@@ -244,6 +251,7 @@ def _esef_reeks(lei, bestanden):
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         jaren = []
         reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
+    herkomst.vul_aan(jaren, herkomst.esef("banken", vindplaatsen, staten))
     return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
                 opgehaald_op=tijd.isoformat(), reden=reden)
 
@@ -272,4 +280,5 @@ def normaliseer(kenmerken, bestanden):
         jaren = []
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
+    herkomst.vul_aan(jaren, herkomst.sec("banken", bestanden, verwacht_cik))
     return {**reeks, "reden": None, "jaren": jaren, "grondslag": "US GAAP", "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K"}

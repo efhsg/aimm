@@ -685,11 +685,26 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     if resultaat is not None:
         rij["resultaat"] = str(resultaat)
         rij["bronposten"]["resultaat"] = list(keuze["posten"])
+        if keuze["status"] == "afgeleid":
+            rij["herkomst"] = {"resultaat": _berekening(keuze)}
     else:
         redenen.append(keuze["reden"])
     if redenen:
         rij["reden"] = ". ".join(redenen)
     return rij
+
+
+def _berekening(keuze):
+    """De strategie en de termen waaruit het afgeleide bedrijfsresultaat bestaat."""
+    tags = list(keuze["posten"])
+    if keuze.get("methode") == "uitsplitsing":
+        termen = keuze["berekening"]
+    elif keuze.get("methode") == "omzet_min_lasten_exclusief_rente":
+        termen = [(tags[0], 1), (tags[1], -1), (tags[2], 1)]
+    else:
+        termen = [(_BRUTO, 1), (_LASTEN, -1)]
+    return {"strategie": keuze.get("methode", "brutowinst_min_bedrijfslasten"),
+            "termen": [[t, int(w)] for t, w in termen]}
 
 
 def _kosten(rij, opgaven):
@@ -730,3 +745,4 @@ def _kosten(rij, opgaven):
     for veld in ("kostprijs", "brutowinst"):
         bronnen[veld] = sorted(o["referentie"] for o in bewijs)
         rij["bronposten"][veld] = sorted({t for o in bewijs for t in o["bronposten"][veld]})
+        rij.setdefault("herkomst", {})[veld] = {"referentie": bewijs[0]["referentie"]}

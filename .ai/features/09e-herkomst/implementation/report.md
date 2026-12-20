@@ -1,0 +1,157 @@
+# Bouwverslag 09e · Herkomst per bedrag
+
+Startcommit `9abeda2` (spec SHA-256 `c6e65cef…`). Werkmap `delivery/run-654-09e-herkomst`,
+Compose-project `pm36-wt572-8d2421`. Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
+
+## Uitkomst in het kort
+
+- In Verdienkracht klapt elk bedrag onder *Bekijk bedragen* uit via **Herkomst**: in de vraagkaart
+  (`rapport.tsx`, ook de bankkaart), de rendementskaart (`rendement.tsx`: posten, begin- en eindstand,
+  elke balanspost per publicatie, gemiddelde en maten) en *Van winst naar kas* (`winstkwaliteit.tsx`:
+  elke tabelcel en elke kasbron).
+- Volgorde per bedrag: AIMM-begrip met eenheid; tabelregel (`ifrs.json · ondernemingen.omzet`) of
+  strategie met berekening; per feit `prefix:Begrip`, naam, periode, valuta, gerapporteerd bedrag,
+  publicatie en link. Een eigen begrip toont zijn ankers en rekenrelaties. Een open bedrag toont alleen
+  de reden. Een analyse-uitkomst toont de formule; elke invoer klapt uit tot de jaarcijfers.
+- `normalisatie.PUBLICATIEKEUZE` 65 → 66. `ANALYSEVERSIE` blijft 11.
+- `scripts/vergelijk.sh 9abeda2` op dezelfde 20 opgeslagen leveringen: **0 overige verschillen** na
+  uitsluiting van de verhoogde `publicatiekeuze` en nieuw toegevoegde `herkomst` (zie *Gelijke cijfers*).
+- `sh scripts/architectuur.sh`: A1–A5 elk 0, "geen schendingen". Backendtests 52 geslaagd,
+  frontend-typecontrole geslaagd.
+- Eén afwijking van de bronproeftabel: Apple 2025 linkt naar `aapl-20260926.htm`, niet naar
+  `aapl-20250927.htm`. Zie *Apple: welke indiening*.
+
+## Wie wat doet
+
+| Module | Wijziging |
+|---|---|
+| Ophalen (`ophalen/sec.py`) | Een nieuwe SEC-levering bewaart naast Companyfacts het bestand `SEC-indieningen` (SEC `submissions`, recente indieningen): per dossiernummer `primaryDocument` en `isInlineXBRL`. Mislukt dat verzoek, dan blijft de levering bruikbaar zonder dit bestand. |
+| Normalisatie, lezers | `lezers/esef.py`: `labels()` leest het standaardlabel uit de labelbestanden van het rapportpakket (nl, anders en, anders het eerste) en `viewer()` maakt `viewer_url#f-<id>`. `lezers/sec.py`: `labels()` uit Companyfacts, `hoofddocumenten()` uit `submissions`, `link()` naar SEC-viewer, archief of indexpagina. |
+| Normalisatie, ESEF-feiten (`xbrl.py`) | `esef(…, vindplaatsen=)` bewaart per publicatie `viewer_url`, het pakket en per feit (periode, valuta, begrip) het eerste id en bedrag. |
+| Normalisatie, koppeltabellen (`koppeltabellen.py`) | `regel(bestand, groep, begrip)` geeft de plaats van een standaardbegrip in de tabel, eerst in de modelgroep, dan in `gedeeld`. De tabellen zelf zijn ongewijzigd. |
+| Normalisatie, modelcode | Waar de keuze al viel, legt de code alleen vast wat ze besliste: de publicatie per bedrag (`jaarreeks`, `_kosten`, `kasopgave`), de termen van een afleiding (`_berekening` in `bedrijfsresultaat.py`, `banken.py`) en de begrippen achter activa, kortlopende verplichtingen en eigen vermogen (`balans.py`, `gedeeld.eigen_vermogen`). |
+| Normalisatie, `herkomst.py` | Zet dat om in de herkomst per bedrag: tabelregel of bewijs, en per feit naam, id, periode, bedrag, publicatie en link. Opgaven per publicatie houden geen herkomst; die noemen alleen bevestigende publicaties. |
+| Analyse (`analyse/herkomst.py` e.a.) | Geeft de herkomst van de jaarcijfers ongewijzigd door en voegt per eigen uitkomst `{formule, invoer}` toe: marge, kostenratio, aangewend kapitaal begin/eind/gemiddeld, rendement, omloop, marge op verzekeringsdiensten, na belasting (US-verzekeraar) en de kasverschillen. Een invoer is een pad naar de herkomst in dezelfde jaarrij. |
+| Rapportage (`verdienkracht/herkomst.tsx`) | Eén gedeelde uitklapcomponent, gebruikt in de drie kaarten. Periode, eenheid en status staan in tekst. |
+
+Alles wat nieuw is staat onder een sleutel `herkomst`. Geen bedrag, maat, open plek, koppeltabel,
+strategie of architectuurregel is gewijzigd.
+
+## Bronproeven
+
+Gemeten op de leveringen van deze werkmap, met de browser (Playwright, `scripts/compose.sh run e2e`)
+in de draaiende app van de werkmap. Links bij ESEF zijn geopend in de iXBRL-viewer van filings.xbrl.org;
+de tekst in de tabel is wat het inspectievenster bij het geselecteerde feit toont.
+
+| Onderneming | Boekjaar | Bedrag | Getoonde herkomst | Linkcontrole |
+|---|---|---|---|---|
+| Shell | 2025 | Omzet 266.886 | `ifrs.json · ondernemingen.omzet`; `ifrs-full:Revenue`, 2025-01-01 t/m 2025-12-31, USD 266.886.000.000, uit `…-ESEF-GB-0`, ook bevestigd in `…-ESEF-NL-0`. Link `…/reports/ixbrlviewer.html#f-f-1` | Viewer selecteert *(ifrs-full) Revenue*, 1 Jan 2025 to 31 Dec 2025, US $ 266,886,000,000. Juist feit. |
+| Shell | 2025 | Bedrijfsresultaat open | "Open · De post shel:InterestAndOtherIncome omvat volgens de ESEF-verankering baten binnen én buiten de bedrijfsvoering. De operationele grens is daardoor onzeker." Geen feit, geen link. | n.v.t. |
+| Ahold Delhaize | 2025 | Bedrijfsresultaat 3.542 | `ifrs.json · ondernemingen.bedrijfsresultaat`; `ifrs-full:ProfitLossFromOperatingActivities`, 2024-12-30 t/m 2025-12-28, EUR 3.542.000.000. Link `#f-f-13` | Viewer selecteert *(ifrs-full) Profit (loss) from operating activities*, 30 Dec 2024 to 28 Dec 2025, € 3,542,000,000. Juist feit. |
+| Apple | 2025 | Bedrijfsresultaat 133.050 | `us-gaap.json · ondernemingen.bedrijfsresultaat`; `us-gaap:OperatingIncomeLoss · Operating Income (Loss)`, 2024-09-29 t/m 2025-09-27, USD 133.050.000.000, uit `0000320193-26-000026`, ook bevestigd in `0000320193-25-000079`. Link `https://www.sec.gov/ix?doc=/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm` | Zie *Apple: welke indiening*. |
+| Apple | 2025 | Totale activa 359.241 | Eindstand: formule *Totale activa − kortlopende verplichtingen*, invoer *Totale activa*: `us-gaap.json · gedeeld.activa`; `us-gaap:Assets · Assets`, per 2025-09-27, USD 359.241.000.000, uit `0000320193-26-000026`, ook bevestigd in `0000320193-25-000079`. | Hoofddocument bevat 359,241 als `us-gaap:Assets`. |
+| Apple | 2025 | Operationele kasstroom 111.482 | `us-gaap.json · gedeeld.operationele_kasstroom`; `us-gaap:NetCashProvidedByUsedInOperatingActivities`, 2024-09-29 t/m 2025-09-27, USD 111.482.000.000, uit `0000320193-26-000026`. | Hoofddocument bevat 111,482 als `us-gaap:NetCashProvidedByUsedInOperatingActivities`. |
+| GPC | 2025 | Bedrijfsresultaat 960,651 afgeleid | Strategie `brutowinst_min_bedrijfslasten`, berekening `us-gaap:GrossProfit − us-gaap:OperatingExpenses`, in miljoenen 8.940,698 − 7.980,047. Elke term met tabelregel, naam (*Gross Profit*, *Operating Expenses*), bedrag en link naar `gpc-20251231.htm` (10-K `0000040987-26-000003`) in de SEC-viewer. | Hoofddocument: `us-gaap:GrossProfit` 8,940,698 en `us-gaap:OperatingExpenses` 7,980,047 (context `c-1`, duizenden). |
+| ING | 2025 | Kostenratio 54,63% | Formule *Bedrijfskosten / totale inkomsten × 100%*. Bedrijfskosten: strategie `kosten_volgens_verankering`, `ifrs-full:OperatingExpense − ing:AdditionToLoanLossProvision` = 13.887 − 1.304; tabelregel `ifrs.json · banken.kosten`; de extensie toont ankers (`ifrs-full:OperatingExpense → ing:AdditionToLoanLossProvision` en twee IFRS 9-ankers) en de rekenrelatie naar `ifrs-full:OperatingExpense`. Totale inkomsten: `ifrs.json · banken.inkomsten`, `ifrs-full:Revenue` 23.035. | Viewer: `#f-f-97` *(ifrs-full) Operating expense* € 13,887,000,000; `#f-f-82` *(ing) Addition To Loan Loss Provision* € 1,304,000,000; `#f-f-160` *(ifrs-full) Revenue* € 23,035,000,000. Alle drie juist. |
+| NN Group | 2025 | Opbrengsten 11.517 | `ifrs.json · verzekeraars.diensten.verzekeringsopbrengsten`; `ifrs-full:InsuranceRevenue`, EUR 11.517.000.000. Link `#f-insurance-income-2025-e59-i5466` | Viewer selecteert *(ifrs-full) Insurance revenue*, 1 Jan 2025 to 31 Dec 2025, € 11,517,000,000. Juist feit. |
+
+Aanvullend is per ESEF-link in het iXBRL-document uit het opgeslagen rapportpakket nagegaan dat het id
+bij het juiste `ix:nonFraction` hoort (Shell `f-1`, `f-140`, `f-405`; Ahold `f-13`; ING `f-97`, `f-82`,
+`f-160`; NN `insurance-income-2025-e59-i5466`).
+
+**SEC-viewer.** De SEC weigert een browser zonder gedeclareerde client (HTTP 403, ook via `web-fetch`).
+De SEC-viewer zelf is daarom niet in de browser geopend. Wel opgehaald met AIMM's eigen client
+(met contactadres): `aapl-20260926.htm` bevat 133,050 als `us-gaap:OperatingIncomeLoss`, 359,241 als
+`us-gaap:Assets` en 111,482 als `us-gaap:NetCashProvidedByUsedInOperatingActivities`; `aapl-20250927.htm`
+bevat 133,050 als `us-gaap:OperatingIncomeLoss`; `gpc-20251231.htm` zie hierboven. De link volgt het
+vaste patroon `https://www.sec.gov/ix?doc=/Archives/edgar/data/<cik>/<dossier>/<hoofddocument>`.
+Het openen in de SEC-viewer blijft voor acceptatietest 3.
+
+### Apple: welke indiening
+
+De bronproeftabel verwacht dat de link `aapl-20250927.htm` opent (10-K `0000320193-25-000079`). De
+levering van 20 december 2026 bevat ook het 10-K over boekjaar 2026 (`0000320193-26-000026`, ingediend
+2026-11-03, hoofddocument `aapl-20260926.htm`). Dat verslag herhaalt de cijfers van 2025 ongewijzigd.
+De normalisatie neemt een bedrag uit de laatste publicatie die het meldt (`jaarreeks.jaarbedragen`,
+`actuele_opgaven`); dat was al zo op de startcommit (`referentie` van Apple 2025 is daar ook
+`0000320193-26-000026`). De herkomst volgt de spec: de link wijst naar de publicatie waaruit AIMM het
+feit nam, en noemt `0000320193-25-000079` als bevestigende publicatie. Het bedrag 133.050 staat in beide
+documenten. Wil Erwin juist de oorspronkelijke publicatie van het boekjaar als vindplaats, dan is dat een
+keuze over de regel "publicatie waaruit AIMM het feit heeft genomen".
+
+## Gelijke cijfers
+
+`sh scripts/vergelijk.sh 9abeda2` speelt per onderneming van de proefset beide versies na op dezelfde
+opgeslagen leveringen. `vergelijk.py` telt nu na de bestaande uitvoer de overige verschillen: alles behalve
+de verhoging van `publicatiekeuze` en nieuw toegevoegde paden met een deel `herkomst` (afwezig → aanwezig).
+De toegevoegde paden staan per soort samengevat als `toegevoegd · …`.
+
+Uitkomst op alle 20 ondernemingen van de proefset (Tryg zonder jaren):
+
+- `model` en `identificatie` overal gelijk.
+- `jaarcijfers` en `analyse` verschillen in de hash alleen door toevoegingen: `herkomst` op de jaarrij, op
+  begin- en eindstand en hun opgaven, en bij `kas` (jaarcijfers); `herkomst` bij `kapitaal`, `kas`, de maten
+  en het rendement (analyse).
+- Laatste regel: "Overige verschillen na uitsluiting van publicatiekeuze en nieuwe herkomst: 0".
+  "Resultaat: niet alles gelijk" volgt uit de toegevoegde herkomst.
+
+## Bedragen zonder label, link of id
+
+Feiten in de herkomst van de actuele levering, uniek per publicatie, periode, valuta en begrip.
+"Indexpagina": de SEC-link opent de indexpagina omdat `submissions` (recente indieningen) het hoofddocument
+van die oudere indiening niet noemt.
+
+| Onderneming | Feiten | Zonder naam | Zonder link | Zonder id | Indexpagina | Bedragen open |
+|---|---:|---:|---:|---:|---:|---:|
+| Apple (SEC) | 230 | 0 | 0 | – | 73 | 27 |
+| Shell | 75 | 72 | 0 | 0 | – | 21 |
+| Ahold Delhaize | 80 | 80 | 0 | 0 | – | 0 |
+| ING | 42 | 37 | 0 | 0 | – | 2 |
+| NN Group | 28 | 28 | 0 | 0 | – | 1 |
+| GPC (SEC) | 235 | 0 | 0 | – | 99 | 30 |
+| Heineken | 68 | 62 | 0 | 0 | – | 6 |
+| TotalEnergies | 108 | 84 | 0 | 0 | – | 18 |
+| ASML | 90 | 83 | 0 | 0 | – | 7 |
+| Airbus | 102 | 96 | 0 | 0 | – | 12 |
+| ABN AMRO | 33 | 33 | 0 | 0 | – | 0 |
+| Nordea | 30 | 17 | 0 | 0 | – | 10 |
+| Santander | 68 | 68 | 0 | 0 | – | 8 |
+| Sampo | 47 | 47 | 0 | 0 | – | 2 |
+| Alphabet (SEC) | 128 | 0 | 0 | – | 82 | 11 |
+| Nike (SEC) | 194 | 0 | 0 | – | 51 | 24 |
+| Bank of America (SEC) | 254 | 0 | 0 | – | 232 | 0 |
+| Travelers (SEC) | 170 | 0 | 0 | – | 78 | 0 |
+| Progressive (SEC) | 186 | 0 | 0 | – | 142 | 0 |
+| Tryg | 0 | – | – | – | – | – |
+
+"Bedragen open": posten op de jaarrij en bij `kas` waarvan de herkomst een reden toont in plaats van feiten.
+Tryg heeft geen jaren: de publicaties bevatten geen geconsolideerde cijfers.
+
+- **Zonder naam (ESEF).** De labelbestanden in de pakketten van deze ondernemingen bevatten alleen labels
+  voor eigen begrippen (Shell: 21 labels, Ahold: 5). Voor IFRS-begrippen toont AIMM daarom het begrip zelf.
+  AIMM haalt geen taxonomie op (spec, *Niet in deze stap*).
+- **Zonder link of id:** nergens.
+- **Indexpagina (SEC).** `submissions` noemt de recentste 1.000 indieningen (Apple vanaf 2015-10-27,
+  GPC vanaf 2018-04-12, Bank of America vanaf 2025-12-19). Oudere boekjaren openen de indexpagina, zoals
+  de spec toestaat. De oudere pagina's ophalen kost bij Bank of America 22 extra bestanden (circa 7 MB) per
+  levering; dat is niet gedaan.
+
+## Wat open blijft
+
+- Bij GPC hebben in enkele jaren de bijzondere balansregels geen eigen herkomst: de groepsbalans van het
+  eerste kwartaal (1 stand), de afgeleide balans van voortgezette activiteiten (5) en segmentactiva (2).
+  De onderliggende bronposten van dezelfde stand en het aangewende kapitaal klappen wel uit. Elders in de
+  proefset komen deze regels niet voor.
+- De SEC-viewer is niet in de browser geopend (zie hierboven).
+- De ESEF-viewer opent het feit via het fragment alleen bij het laden van de pagina. Een tweede link naar
+  dezelfde viewer in hetzelfde tabblad wisselt het feit niet; de links openen daarom in een nieuw tabblad.
+
+## Controles
+
+- `sh scripts/architectuur.sh` op de werkmap: A1–A5 elk 0, "geen schendingen".
+- `sh scripts/check.sh` op de laatste stand: 52 backendtests geslaagd, `next typegen` en `tsc --noEmit` geslaagd.
+- Browserproef op 1400 en 390 pixels breed: de herkomst staat onder het bedrag en duwt op een smal scherm
+  het bedrag niet uit beeld.
+- Een publicatie zonder publicatiedatum in het register toont de datum waarop ze bekend was, als "bekend op".
+  Een voorbeeld is Shell 2025 `…-ESEF-GB-0`: "bekend op 2026-03-18". `…-ESEF-NL-0` heeft wel een publicatiedatum (2026-03-12).
+  Dit is na herberekening van de werkmapdatabase in de browser nagezien.

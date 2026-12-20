@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule, met
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
 from .rendement import met_rendement
@@ -45,6 +46,8 @@ def _marge(rij, *, enkele_opgave=False):
     if not enkele_opgave and set(bronnen.get("omzet", ())).isdisjoint(bronnen.get("resultaat", ())):
         return {**rij, "reden": "Geen publicatie bevestigt deze omzet en dit groepsresultaat samen."}
     marge = Decimal(rij["resultaat"]) / Decimal(rij["omzet"]) * 100
+    rij = met(rij, marge=formule("Bedrijfsresultaat / netto-omzet × 100%",
+                                 ("Bedrijfsresultaat", ["resultaat"]), ("Netto-omzet", ["omzet"])))
     return {**rij, "marge": str(marge), "kostenpercentage": str(100 - marge), "verdeling": _verdeling(rij)}
 
 
@@ -79,6 +82,7 @@ def analyseer(reeks: dict) -> dict:
 
 
 def _kapitaal(stand):
+    """Aangewend kapitaal: totale activa min kortlopende verplichtingen."""
     if "voortgezet" in stand:
         stand = stand["voortgezet"]
         if stand is None:
@@ -88,3 +92,7 @@ def _kapitaal(stand):
     if ontbreekt:
         return None, "ontbrekend of onzeker: " + ", ".join(ontbreekt)
     return Decimal(stand["activa"]) - Decimal(stand["kortlopend"]), None
+
+
+_kapitaal.herkomst = ("Totale activa − kortlopende verplichtingen",
+                      ("Totale activa", "activa"), ("Kortlopende verplichtingen", "kortlopend"))

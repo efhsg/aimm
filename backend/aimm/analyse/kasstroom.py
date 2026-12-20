@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule
 from .kerncijfers import hiaat
 
 _REGELS = {
@@ -44,16 +45,23 @@ def _jaar(rij):
         standaard = rij.get("reden") if not rij.get("verslag") else "Geen bruikbare kasopgave"
         return {"reden": hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
+    herkomst = dict(kas.get("herkomst", {}))
+
+    def verschil(uitkomst, van, af):
+        bedragen[uitkomst] = bedragen[van] - bedragen[af]
+        herkomst[uitkomst] = formule(f"{_REGELS[van]} − {_REGELS[af].lower()}",
+                                     (_REGELS[van], ["kas", van]), (_REGELS[af], ["kas", af]))
+
     gelijk = kas["basis"] == kas["winstbasis"]
     if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
-        bedragen["verschil"] = bedragen["operationeel"] - bedragen["groepswinst"]
+        verschil("verschil", "operationeel", "groepswinst")
     if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen:
-        bedragen["na_materieel"] = bedragen["operationeel"] - bedragen["materieel"]
+        verschil("na_materieel", "operationeel", "materieel")
     stand = "operationeel"
     for post, na in (("investeringen", "na_investeringen"), ("leases", "na_leases"), ("rente", "vrij")):
         if post not in bedragen or stand not in bedragen:
             break
-        bedragen[na] = bedragen[stand] - bedragen[post]
+        verschil(na, stand, post)
         stand = na
     redenen = [kas["afwijking"]] if kas.get("afwijking") else []
     for veld in ("groepswinst", "operationeel", "investeringen", "leases", "rente"):
@@ -63,7 +71,7 @@ def _jaar(rij):
     if not gelijk:
         redenen.append("Winst en kasstroom betreffen verschillende activiteiten")
     reden = hiaat(rij, ". ".join(redenen), kas.get("verslag")) if redenen else ""
-    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden}
+    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden, "herkomst": herkomst}
 
 
 def _periode(jaren, maat):

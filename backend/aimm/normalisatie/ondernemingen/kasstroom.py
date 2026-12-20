@@ -51,7 +51,9 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
         return {"reden": "De kasopgaven betreffen verschillende activiteiten."}
 
     rij.update(_herkomst(kandidaten))
-    _groepswinst(rij, opties, kandidaten)
+    # De publicatie waaruit elk kasbedrag komt.
+    bron = dict.fromkeys(rij["bronnen"], kandidaten[0][0].referentie)
+    bron["groepswinst"] = _groepswinst(rij, opties, kandidaten)
     # Een deelopgave kan een aftrek tegenspreken, maar bewijst op zichzelf
     # niet dat die aftrek bij de operationele kasstroom hoort.
     kasbronnen = set(kandidaten)
@@ -67,6 +69,7 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
         if sleutels == kandidaten and len(kandidaten) == 1:
             continue
         rijen = [opgaven[k] for k in sleutels]
+        bron[veld] = sleutels[0][0].referentie
         for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
             rij[naam].pop(veld, None)
             if veld in rijen[0][naam]:
@@ -112,6 +115,7 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):
         for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg"):
             rij[naam].pop("materieel", None)
+    rij["herkomst"] = {veld: {"referentie": bron[veld]} for veld in rij["bronnen"] if bron.get(veld)}
     return rij
 
 
@@ -179,15 +183,15 @@ def _groepswinst(rij, opties, kasbronnen):
         rij["ontbreekt"]["groepswinst"] = (
             "De nettowinst sluit niet aantoonbaar aan op de winststaat en de operationele kasstroom"
             if tag == _NETTO and any(tag in f for f, _, _ in opties.values()) else "Geen afzonderlijke XBRL-post")
-        return
+        return None
     _, periode = actueel[0]
     waarden = opgaven[actueel[0]]
     if any(s != periode or opgaven[p, s] != waarden for p, s in actueel):
         rij["ontbreekt"]["groepswinst"] = "Geen eenduidige groepswinst, periode of valuta"
-        return
+        return None
     if len(waarden) != 1 or None in waarden:
         rij["ontbreekt"]["groepswinst"] = "Tegenstrijdig of ongeldig bedrag"
-        return
+        return None
     if tag == _NETTO:
         # Een latere deelopgave zonder eigen kasstaat kan wel tegenspreken.
         for post, verwacht in ((_NETTO, waarden), (_MINDERHEID, {0})):
@@ -197,7 +201,7 @@ def _groepswinst(rij, opties, kasbronnen):
                 if (k[1] != periode or f[post] != verwacht
                         or (post in feiten and {feiten[post][0]} != verwacht)):
                     rij["ontbreekt"]["groepswinst"] = "Een andere opgave bevestigt de groepswinst niet"
-                    return
+                    return None
     bedrag = str(next(iter(waarden)))
     rij["bedragen"]["groepswinst"] = bedrag
     rij["bronnen"]["groepswinst"] = {tag: bedrag}
@@ -206,6 +210,7 @@ def _groepswinst(rij, opties, kasbronnen):
                                         "belasting en op de operationele kasstroom.")
     if set(actueel) != set(kasbronnen):
         rij["winstbron"] = dict(**_herkomst(actueel), start=periode[0], datum=periode[1], valuta=periode[2])
+    referentie = actueel[0][0].referentie
 
     # Een losse herhaling van de kasstroom doet niets af aan een gezamenlijke
     # bevestiging. Toets iedere winst die de kasbronnen wél vermelden.
@@ -216,3 +221,4 @@ def _groepswinst(rij, opties, kasbronnen):
         rij["afwijking"] = "Geen gezamenlijke bevestiging van winst en kasstroom in dezelfde publicatie"
     elif any(w != waarden for w in samen):
         rij["afwijking"] = "De herziene groepswinst wijkt af van de winst in de kasopgave"
+    return referentie

@@ -17,11 +17,20 @@ class Sec:
     def cijfers(self, cik: int) -> Antwoord:
         return haal(f"{_URL}/api/xbrl/companyfacts/CIK{cik:010}.json", "SEC", self._user_agent)
 
+    def indieningen(self, cik: int) -> Antwoord:
+        """Per indiening onder meer het hoofddocument en of het inline XBRL is (submissions)."""
+        return haal(f"{_URL}/submissions/CIK{cik:010}.json", "SEC", self._user_agent)
+
     def levering(self, cik):
         antwoord = self.cijfers(cik)
         if antwoord.inhoud is None:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
-        return {"SEC": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
+        bestanden = {"SEC": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
+        # Zonder deze gegevens verwijst de herkomst naar de indexpagina van de indiening.
+        indieningen = self.indieningen(cik)
+        if indieningen.inhoud is not None:
+            bestanden["SEC-indieningen"] = Bronbestand(indieningen.opgehaald_op, indieningen.inhoud)
+        return bestanden
 
     def bijlagen(self, cik, dossiers):
         bestanden = {}

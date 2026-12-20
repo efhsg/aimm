@@ -64,8 +64,33 @@ def _los_op(waarde, bereik):
     return waarde
 
 
+def _regels(bestand):
+    # Per groep de plaats waar een standaardbegrip in de tabel staat: de eerste vermelding.
+    tabel = json.loads((_MAP / bestand).read_text(encoding="utf-8"))
+    plaatsen = {}
+
+    def loop(groep, waarde, pad):
+        if isinstance(waarde, str):
+            if not _verwijzing(waarde, (tabel[groep], tabel["gedeeld"])):
+                plaatsen.setdefault((groep, waarde), ".".join(pad))
+        elif isinstance(waarde, list):
+            for deel in waarde:
+                loop(groep, deel, pad)
+        elif isinstance(waarde, dict):
+            for sleutel, deel in waarde.items():
+                if isinstance(deel, int):
+                    loop(groep, sleutel, pad)
+                else:
+                    loop(groep, deel, (*pad, sleutel))
+
+    for groep, inhoud in tabel.items():
+        loop(groep, inhoud, (groep,))
+    return plaatsen
+
+
 _IFRS = _lees("ifrs.json")
 _US_GAAP = _lees("us-gaap.json")
+_REGELS = {"ifrs.json": _regels("ifrs.json"), "us-gaap.json": _regels("us-gaap.json")}
 
 
 def ifrs(groep):
@@ -76,3 +101,11 @@ def ifrs(groep):
 def us_gaap(groep):
     """De koppelingen van één groep voor US GAAP (SEC)."""
     return _US_GAAP[groep]
+
+
+def regel(bestand, groep, begrip):
+    """De tabelregel van een standaardbegrip: bestand en pad, eerst in de modelgroep, dan in `gedeeld`."""
+    for deel in (groep, "gedeeld"):
+        if pad := _REGELS[bestand].get((deel, begrip)):
+            return {"tabel": bestand, "pad": pad}
+    return None

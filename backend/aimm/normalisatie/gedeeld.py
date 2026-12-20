@@ -82,6 +82,8 @@ def eigen_vermogen(stand, posten, ifrs):
         if minderheid in bedragen and bedragen[minderheid] != 0:
             return
     stand["vermogen"] = str(bedragen[totaal if totaal in posten else aandeelhouders])
+    stand.setdefault("herkomst", {})["vermogen"] = {"termen": [[totaal, 1]]} if totaal in posten else {
+        "strategie": "aandeelhouders_bij_sluitende_balans", "termen": [[aandeelhouders, 1]]}
     if totaal not in posten:
         # Ook een sluitende afleiding doet een uitspraak over het groepstotaal.
         stand["afgeleid"] = {totaal: stand["vermogen"]}

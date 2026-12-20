@@ -1,11 +1,13 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { MIN, bedragNotatie, opsomming, perTekst, percentage } from "./notatie";
 import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
+import { Herkomst } from "./herkomst";
 import { Staven, useBreedte } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
 export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
   const reeks = analyse.jaren;
+  const basisnaam = kaart.basis;
   const posten: [Post, string][] = "posten" in kaart ? kaart.posten :
     [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
@@ -21,10 +23,16 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
     if (!stand) return "—";
     const deel = stand.voortgezet;
     const segment = stand.segmentactiva;
+    const plaats = omloop ? ["omloopbasis", kant] : [kant];
+    const eenheid = `miljoenen ${stand.valuta ?? r.valuta ?? ""}`;
+    const post = (veld: string, naam: string) => <Herkomst rij={r} pad={[...plaats, veld]} naam={naam} eenheid={eenheid}/>;
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
+      <Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
+        naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`} eenheid={eenheid}/>
       <small className={styles.herkomst}>{stand.datum}</small>
-      {stand.vermogen != null && <small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>}
+      {stand.vermogen != null && <><small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>
+        {post("vermogen", "Eigen vermogen")}</>}
       {deel ? <small className={styles.herkomst}>
         Voortgezette activiteiten · groep min afgestoten activiteiten
         <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
@@ -38,10 +46,11 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
         <br/>us-gaap:Assets · SegmentDiscontinuedOperationsMember
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
-        {stand.activa != null && <small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>}
-        {stand.kortlopend != null && <small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
+        {stand.activa != null && <><small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>
+          {post("activa", "Totale activa")}</>}
+        {stand.kortlopend != null && <><small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
           {stand.afgeleid?.["ifrs-full:CurrentLiabilities"] && " · inclusief de afzonderlijk vermelde verplichtingen van onderdelen die te koop staan"}
-        </small>}
+        </small>{post("kortlopend", "Kortlopende verplichtingen")}</>}
       </>}
       {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
       {stand.kwartaal && <small className={styles.herkomst}>
@@ -53,23 +62,28 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
       {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
           (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>
-        {Object.entries(bron.bronposten).map(([naam, waarde]) =>
-          <small key={naam} className={styles.herkomst}>{naam} {Number.isFinite(Number(waarde)) ? bedrag(waarde) : waarde}</small>)}
+        {Object.entries(bron.bronposten).map(([naam, waarde]) => <div key={naam}>
+          <small className={styles.herkomst}>{naam} {Number.isFinite(Number(waarde)) ? bedrag(waarde) : waarde}</small>
+          <Herkomst rij={r} bron={bron.herkomst?.[naam]} naam={naam} eenheid={`miljoenen ${bron.valuta ?? ""}`}/></div>)}
       </div>)}
     </>;
   }
   const kolommen: Kolom[] = posten.map(([veld, naam]) =>
-    [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld}/></>]);
+    [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam}/></>]);
   kolommen.push(
     ["Beginstand", r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
     ["Eindstand", r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
     ["Gemiddelde", r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
-      {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}</div>}</>],
+      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={`Gemiddeld ${basisnaam}`} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
+      {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}
+        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`Gemiddeld ${basisnaam} voor de omloop`}
+          eenheid={`miljoenen ${r.omloopbasis.valuta}`}/></div>}</>],
   );
   for (const [veld, naam, eenheid] of kaart.maten) {
     kolommen.push([naam, r => {
       const waarde = r.kapitaal?.[veld].waarde;
-      return waarde == null ? "—" : <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>;
+      return waarde == null ? "—" : <><strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
+        <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
     }]);
   }
   return <div className="card">

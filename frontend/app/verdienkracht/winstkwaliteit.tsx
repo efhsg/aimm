@@ -1,6 +1,7 @@
 import type { Jaar, Kasvergelijking, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, bereik, jarenreeks, miljoen, perTekst, percentage } from "./notatie";
 import { Smal, Staven } from "./grafieken";
+import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -58,13 +59,15 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         </tr></thead>
         <tbody>{zichtbaar.map(([veld, naam]) => <tr key={veld} className={veld === "na_investeringen" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
-          {reeks.map(({ jaar, kas }) => <td className="num" key={jaar}>{bedrag(kas?.bedragen?.[veld])}
-            {veld === "groepswinst" && kas?.winstbron && kas.winstbron.valuta !== kas.valuta && ` ${kas.winstbron.valuta}`}
+          {reeks.map(r => <td className="num" key={r.jaar}>{bedrag(r.kas?.bedragen?.[veld])}
+            {veld === "groepswinst" && r.kas?.winstbron && r.kas.winstbron.valuta !== r.kas.valuta && ` ${r.kas.winstbron.valuta}`}
+            {r.kas?.bedragen?.[veld] != null && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
+              eenheid={`miljoenen ${veld === "groepswinst" && r.kas.winstbron ? r.kas.winstbron.valuta : r.kas.valuta}`}/>}
           </td>)}
         </tr>)}</tbody>
       </table>
     </div>
-      <div className="card-b">{reeks.toReversed().map(({ jaar, kas }) => kas?.bedragen &&
+      <div className="card-b">{reeks.toReversed().map(rij => [rij, rij.jaar, rij.kas] as const).map(([rij, jaar, kas]) => kas?.bedragen &&
         <section key={jaar} className={styles.kasbron}>
           <h3>{jaar} · {kas.basis} · {kas.valuta} · {kas.start} t/m {kas.datum}</h3>
           <p>{analyse.bron} · {analyse.grondslag} · {kas.publicatie} · {kas.referentie}</p>
@@ -78,6 +81,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
               {Object.entries(posten ?? {}).map(([tag, waarde]) =>
                 <span key={tag}>{tag} · {bedrag(waarde)} miljoen {bron ? bron.valuta : kas.valuta} </span>)}
               {kas.uitleg?.[veld]}
+              {posten && Object.keys(posten).length > 0 && <Herkomst rij={rij} pad={["kas", veld]} naam={`${naam} ${jaar}`}
+                eenheid={`miljoenen ${bron ? bron.valuta : kas.valuta}`}/>}
             </li>;
           })}</ul>
         </section>)}</div>

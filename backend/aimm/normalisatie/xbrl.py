@@ -17,17 +17,26 @@ class Publicatie(NamedTuple):
     ook_ongedateerd: bool = False
 
 
-def esef(bestanden, lei, onderbouwing=None, *, per_rol=False):
+class Vindplaats(NamedTuple):
+    """Waar de feiten van één ESEF-publicatie staan: viewer, rapportpakket en per feit id en bedrag."""
+    viewer_url: str | None
+    pakket: object
+    namen: dict
+    ids: dict
+
+
+def esef(bestanden, lei, onderbouwing=None, *, per_rol=False, vindplaatsen=None):
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol,
+                             vindplaatsen)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol, vindplaatsen=None):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -57,6 +66,10 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
     marges = defaultdict(dict)
     if onderbouwing is not None:
         onderbouwing[publicatie] = staten, ankers, marges
+    ids = {}
+    if vindplaatsen is not None:
+        vindplaatsen[publicatie.referentie] = Vindplaats(
+            bron.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
     eigen_feiten = False
     for feit in verslag.feiten:
         if feit.lei != lei:
@@ -77,6 +90,8 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
             decimalen = feit.decimalen
             marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
             periode[tag] = min(marge, periode.get(tag, marge))
+        # Het eerste feit in het verslag is de vindplaats; herhalingen in de toelichting niet.
+        ids.setdefault((start, einde.isoformat(), valuta, tag), (feit.id, feit.waarde))
         yield publicatie, start, einde.isoformat(), valuta, tag, feit.waarde
     if not eigen_feiten:
         raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")

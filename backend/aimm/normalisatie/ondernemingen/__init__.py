@@ -3,6 +3,7 @@
 import json
 from functools import cache
 
+from .. import herkomst
 from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..identificatie import sec_bron
 from ..jaarreeks import jaarreeks
@@ -19,9 +20,9 @@ from .kasstroom import KAS_EN_WINST, kasopgaven
 def normaliseer(kenmerken, bestanden):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten = {}
+    pakketten, vindplaatsen = {}, {}
     if "ESEF-register" in bestanden and kenmerken.lei:
-        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True)
+        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, vindplaatsen=vindplaatsen)
         reeks.update(bron="ESEF", grondslag="IFRS")
     elif "SEC" in bestanden:
         feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
@@ -98,4 +99,6 @@ def normaliseer(kenmerken, bestanden):
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     bevestig_indeling(jaren)
-    return {**reeks, "jaren": jaren, "reden": None}
+    bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
+            else herkomst.esef("ondernemingen", vindplaatsen, pakketten))
+    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "reden": None}

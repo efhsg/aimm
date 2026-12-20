@@ -5,7 +5,8 @@ Draait in het api-image (zie vergelijk.sh). Per versie speelt een eigen proces d
 analyseert elke volledige levering van de onderneming. Per onderdeel vergelijkt het de SHA-256
 van de JSON met gesorteerde sleutels. Bij jaarcijfers en analyse volgt per levering, boekjaar en veld
 elk verschil met de oude en nieuwe waarde; een lege waarde heet open, een ontbrekend veld afwezig.
-Status 0 alleen als alles gelijk is.
+Status 0 alleen als alles gelijk is. Daarna volgt het aantal overige verschillen: zonder de verhoging
+van `publicatiekeuze` en zonder nieuw toegevoegde velden `herkomst` met hun inhoud (afwezig → aanwezig).
 
     vergelijk.py <map>          <map>/referentie/aimm en <map>/huidig/aimm
     vergelijk.py reken <map>    (intern) de uitkomsten van één versie als JSON
@@ -169,10 +170,18 @@ def _veldverschillen(oud, nieuw):
                 yield onderdeel, levering, pad, a, b
 
 
+def toegevoegd(pad, a, b):
+    """Alleen de verhoogde versie of een nieuw veld `herkomst` met zijn inhoud."""
+    if pad and pad[-1] == "publicatiekeuze" and isinstance(a, int) and isinstance(b, int) and b > a:
+        return True
+    return a is _AFWEZIG and "herkomst" in pad
+
+
 def main(map_):
     referentie, huidig = _versie(map_, "referentie"), _versie(map_, "huidig")
     breedte = max(len(o) for o in ONDERDELEN)
     gelijk = True
+    overig = 0
     for naam, _ in PROEFSET:
         oud, nieuw = referentie[naam], huidig[naam]
         print(naam)
@@ -187,9 +196,20 @@ def main(map_):
             status = "gelijk" if oud[onderdeel] == nieuw[onderdeel] else "verschil"
             gelijk &= status == "gelijk"
             print(f"  {onderdeel:<{breedte}}  {status}  {nieuw[onderdeel][:16]}")
+        paden = {}
         for onderdeel, levering, pad, a, b in _veldverschillen(oud["velden"], nieuw["velden"]):
+            if toegevoegd(pad, a, b):
+                # Per soort pad één regel: het eerste deel tot en met `herkomst`, of de versie.
+                eind = pad.index("herkomst") + 1 if "herkomst" in pad else len(pad)
+                soort = (onderdeel, *(p for p in pad[:eind] if not p.startswith(("boekjaar ", "["))))
+                paden[soort] = paden.get(soort, 0) + 1
+                continue
+            overig += 1
             print(f"    {onderdeel} · levering {levering} · {' · '.join(pad)}: {_toon(a)} → {_toon(b)}")
+        for soort, aantal in sorted(paden.items()):
+            print(f"    toegevoegd · {' · '.join(soort)} · {aantal} bladen")
     print("\nResultaat: " + ("alles gelijk" if gelijk else "niet alles gelijk"))
+    print(f"Overige verschillen na uitsluiting van publicatiekeuze en nieuwe herkomst: {overig}")
     return 0 if gelijk else 1
 
 
