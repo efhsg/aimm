@@ -8,157 +8,104 @@ de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md).
 
 ## Resultaat
 
-**Hoeveel kas blijft er na investeringen over en hoe weet ik dat alle aankopen meetellen?**
+**Wat betaalde de onderneming voor bedrijfsmiddelen en hoeveel kas bleef er over?**
 
-In **Verdienkracht → Van winst naar kas** zie ik bij reguliere ondernemingen
-de bruto kasinvesteringen, de vrije kasstroom en de kas na leases en rente
-zodra de bijbehorende bedragen vaststaan. Onder **Bekijk bedragen → Herkomst**
-kan ik ook bij één gecombineerde betaling controleren welke activa zij omvat.
-Bij een onvolledige opgave zie ik de onderbouwde tussenstand en wat nog ontbreekt.
+In **Verdienkracht → Van winst naar kas** wil ik zien hoeveel operationele
+kasstroom na investeringen overblijft en hoe die zich verhoudt tot de
+groepswinst. Ik wil per jaar kunnen onderscheiden of de betalingen zijn
+veranderd of dat gegevens ontbreken. Via **Bekijk bedragen → Herkomst**
+kan ik de bedragen en de grenzen van de vergelijking herleiden tot de publicatie.
+
+Pas de [kernwaarde van AIMM](../../../CLAUDE.md#doel) toe. Een betrouwbaar
+totaal volstaat voor deze vraag. Hoe de onderneming dat totaal over gebouwen
+en software verdeelt, verandert de vrije kasstroom niet. Of de betaling voor
+software in het totaal zit, kan de uitkomst wél veranderen. Richt de bouw en
+de onafhankelijke beoordeling op dat onderscheid.
 
 Bij Ahold Delhaize 2025 zie ik in miljoenen euro **6.989 − 2.564 = 4.425**
 vrije kasstroom volgens Morningstar en **4.425 − 1.944 − 261 = 2.220**
-na leases en rente. Dezelfde betaling staat één keer in de berekening.
-De kaart noemt 2.564 geen afzonderlijk bewezen uitgave aan uitsluitend
-materiële activa. De oorspronkelijke XBRL-tag blijft zichtbaar bij de bron.
+na leases en rente. De betaling van 2.564 komt rechtstreeks uit de
+kasstroomstaat en telt één keer. De oorspronkelijke XBRL-tag blijft zichtbaar.
 
-## Wanneer de volledige betaling vaststaat
+## Wat de bron moet onderbouwen
 
 Volg de [architectuur](../../../CLAUDE.md#architectuur) en de [definitie van vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
-Het gaat om bruto betalingen voor bedrijfsmiddelen, inclusief immateriële activa.
-Verkoopontvangsten, overnames, financiële beleggingen en niet-betaalde toevoegingen
-blijven erbuiten. Dezelfde criteria gelden voor ESEF en SEC, ongeacht onderneming,
-taal, beurs, jaar en bestandsnaam.
+Bruto kasinvesteringen omvatten betalingen voor bedrijfsmiddelen, inclusief
+immateriële activa, vóór verkoopontvangsten. Overnames, financiële beleggingen
+en toevoegingen zonder betaling vallen erbuiten.
 
-1. **Behoud de bestaande routes.** Gebruik eerst een economisch passend direct
-   totaal of de bewezen samenstelling uit standaardfeiten, verankering en
-   rekenrelaties. Behoud de segmentcontrole. Een afzonderlijk bewezen aankoop,
-   tegenstrijdige publicaties of een afwijkende consolidatiekring mogen niet
-   door een aanvullende controle verdwijnen.
-2. **Beperk de aanvullende controle.** Pas haar toe als de kasstroomstaat een
-   eenduidige getagde aankoop bevat en alleen de volledigheid onzeker is.
-   De aankoop moet als uitgave in de investeringskasstroom zijn bevestigd.
-   Een onbekend overig saldo kan aankopen bevatten, ook als het nul of positief is.
-   Een extensie telt uitsluitend via verankering of rekenrelaties. Een naam,
-   positie, bedragsovereenkomst of tekstverklaring alleen is nooit bewijs.
-3. **Controleer de gepubliceerde berekening.** De onderneming verbindt de
-   aankoop uit de kasstroomstaat expliciet met haar bruto kasuitgave. Volg
-   in dezelfde publicatie de berekening van reguliere toevoegingen naar
-   betalingen. Controleer de uitsluiting van overnames, de correcties voor
-   gebruiksrechten, investeringscrediteuren en andere niet-kasmutaties voor
-   zover van toepassing. Elke gebruikte correctie moet afzonderlijk of als
-   duidelijk afgebakend totaal gepubliceerd zijn. Bereken nooit een ontbrekende
-   correctie als sluitpost. Controleer de bruto uitgave vóór verkoop en de
-   aansluiting met de verkoopontvangsten en het nettobedrag waar die staan.
-4. **Toets de reikwijdte onafhankelijk.** Sluit de investeringen vóór
-   betalingscorrecties aan op de mutatiestaten van de betrokken activa.
-   Controleer materiële én immateriële activa, vastgoed in eigendom waar van
-   toepassing en de uitsluiting van gebruiksrechten. Onderscheid toevoegingen
-   van overnames, interne overboekingen en herwaarderingen. Controleer de
-   gepubliceerde uitsplitsing van de gebruiksrechten. Een tweede weergave van
-   hetzelfde kasbedrag is geen onafhankelijke controle.
-5. **Beslis per boekjaar.** Alleen als beide controles sluiten en er geen
-   tegenbewijs is, krijgt het bestaande XBRL-bedrag de betekenis *bruto
-   kasinvesteringen, bevestigd via de toelichting*. Het overige saldo blijft
-   onverdeeld. Voeg het saldo of de toevoegingen nooit toe aan de betaling.
-   Een expliciete extra aankoop buiten het bevestigde bedrag, een gemengde
-   post met mogelijke extra aankopen of een onverklaard verschil blokkeert
-   deze route. Behoud dan het zekere deel met zijn eigen betekenis. Geef de
-   concrete reden bij het ontbrekende totaal en de afhankelijke uitkomsten.
+Gebruik het passende gerapporteerde XBRL-totaal of de onderbouwde som van
+afzonderlijke betalingen. Behoud de bestaande routes via standaardfeiten,
+verankering, rekenrelaties en de segmentcontrole. Dezelfde economische
+relatie heeft in ESEF en SEC dezelfde betekenis, ook bij een andere
+formulering, taal of volgorde.
 
-**Van broncel naar controle.** Bepaal eerst welke bedragen de publicatie met
-elkaar verbindt. Gebruik de expliciete definitie, de rij- en kolomkoppen en
-de bijbehorende voetnoten om de juiste cellen te vinden. Koppel de mutatiestaat
-via de standaardfeiten voor de activaklasse en de aansluiting van de boekwaarden
-op de balans. Dit geldt ook voor een oudere toelichting zonder tekstbloktag.
-Controleer de aansluiting op de kasstroomstaat met de aankoop en de andere
-gepubliceerde kasstromen, zoals de verkoopontvangst. Pas daarna volgen de
-rekencontroles. Als de betekenis of relatie meerduidig blijft, blijft het totaal
-open, ook als één combinatie van getallen past.
+**Bij een smalle tag** kan de aankoop als uitgave in de investeringskasstroom
+vaststaan terwijl onzeker is wat zij omvat. Onderzoek dan hoe de onderneming
+die betaling in dezelfde publicatie verbindt met haar totale bruto
+kasinvesteringen. Gebruik de gepubliceerde kasberekening om die relatie te
+toetsen. Koppen en voetnoten helpen de juiste broncellen te vinden. Een
+omschrijving, herhaald bedrag of passende som alleen bewijst de reikwijdte
+niet. Een berekening voor uitsluitend materiële activa kan evengoed sluiten.
 
-**Gelijke basis.** Alle controles betreffen dezelfde groep, activiteiten,
-periode, valuta en schaal. Koppel een vergelijkend cijfer aan zijn eigen
-jaarkolom. Respecteer de bestaande keuze bij herzieningen en bevestigingen.
-Vul een gat in de gekozen publicatie nooit met een bijpassende regel uit een
-andere. Meerdere geldige interpretaties laten het totaal open.
+**Bij tegenbewijs** zoals een mogelijke extra aankoop, een gemengde betaling
+of een afwijkend nettobedrag, zoek gericht uit wat het verschil verklaart.
+Een ongespecificeerd overig saldo op zichzelf ontkracht een onderbouwd
+totaal niet. Laat dat saldo onverdeeld. Als de reikwijdte onzeker blijft,
+toon dan de bekende betaling met haar eigen betekenis en de concrete
+beperking. Laat alleen de afhankelijke uitkomsten open. Behoud bruikbare
+tussenstanden. Toon per vergelijking de meetellende jaren en hiaten.
 
-**Afronding.** Vergelijk op de gepubliceerde nauwkeurigheid. Voor een op
-miljoenen afgeronde cel is de marge aan elke kant een half miljoen. Gebruik
-voor XBRL-feiten hun eigen nauwkeurigheid. Toets of dezelfde onderliggende
-bedragen alle betrokken sommen tegelijk kunnen verklaren. Geen vaste
-procentuele tolerantie. Reken verder met het oorspronkelijke XBRL-bedrag.
+**Voorbeeld uit de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize).**
+Ahold koppelt de aankoop van vaste activa expliciet aan de bruto
+kasinvesteringen. De getagde aankoop f-317 en verkoop f-319 sluiten in
+2025 aan op de gepubliceerde netto-investeringen, **2.564 − 82 = 2.482**.
+De verkoop verlaagt de bruto uitgave in AIMM niet. De mutatiestaten in
+het onderzoek onderbouwen de referentiewaarden. De normale berekening
+heeft die reconstructie niet nodig.
 
-## Verdeling van het werk
+## Inpassing in AIMM
 
-- **Ophalen en opslag** blijven gelijk. Gebruik uitsluitend de opgeslagen
-  publicatie. ESEF levert het Inline-rapportpakket. Bij SEC zijn de opgeslagen
-  feiten, relaties, dimensies en eventuele tekstblokken beschikbaar. Veronderstel
-  geen volledig HTML-document bij Companyfacts. Een pdf is geen rekenbron.
-- **Normalisatie** bewaart één uitkomst in de gedeelde jaarcijfers. De lezers
-  leveren brongetrouwe cellen, contexten, teken, schaal, koppen, voetnoten,
-  feit-id’s en vindplaatsen. Ondersteun ook eenduidig gegroepeerde tekstvakken.
-  Een lezer beslist nooit dat een rij een investering is. Koppeltabellen bevatten
-  alleen standaardbegrippen. De strategie voor de betreffende presentatiewijze
-  controleert de economische relaties achter de bestaande interface.
-  De presentatie lokaliseert de gegevens. De berekening en de onafhankelijke
-  aansluiting leveren het bewijs. Zoek geen passende combinatie van losse getallen.
-  Geen lijst met ondernemingen, tagfragmenten, herkenningszinnen of vaste celposities.
-- **Herkomst** onderscheidt het getagde kasfeit van de aanvullende controle.
-  Bewaar bij het feit de tabelregel, publicatie en bestaande link. Bewaar bij
-  elke controle de gebruikte termen met teken, jaar, eenheid, bron en uitkomst.
-  Een ongetagde cel in hetzelfde Inline-document dient uitsluitend ter controle.
-  Toon daarbij de vindplaats met tabel of noot, rij, kolom en zo nodig voetnoot.
-  Verzin geen feit-id. Benoem een afrondingsverschil en laat zien dat het
-  overige saldo buiten de berekening blijft.
-- **Analyse en rapportage** gebruiken de bestaande formules en dezelfde
-  opgeslagen jaarcijfers. Geef de bevestigde reikwijdte door aan de gedeelde
-  weergave. Behoud de oorspronkelijke tag in de herkomst zonder het gecombineerde
-  bedrag ook als afzonderlijke materiële aankoop te presenteren. Een open
-  bedrag toont zijn reden zonder feit of link. De tussenstand blijft beschikbaar
-  waar alleen de materiële aankopen bekend zijn. Verhoog de normalisatieversie
-  zodat bestaande leveringen bij openen opnieuw worden verwerkt.
+Gebruik de opgeslagen publicatie. Ophalen en opslag blijven gelijk.
+De lezer levert feiten, relaties, context en vindplaatsen. De aansluiting
+zelf kan in ongetagde tabelcellen of gegroepeerde tekstvakken staan. Bij
+SEC zijn alleen de opgeslagen feiten, relaties, dimensies en eventuele
+tekstblokken beschikbaar. Een pdf dient alleen als leeswijzer.
 
-## Bescherming van bewezen uitkomsten
+De strategie in de normalisatie beoordeelt de reikwijdte binnen dezelfde
+groep, activiteiten, periode, valuta en schaal. Volg de juiste jaarkolom
+en de bestaande keuze bij herzieningen. Respecteer de gerapporteerde
+nauwkeurigheid. Bewaar de oorspronkelijke betaling één keer in de gedeelde
+jaarcijfers. Verhoog de normalisatieversie voor de bestaande leveringen.
 
-Leg vóór de bouw de stand van [06](../.archive/06-winstkwaliteit/spec.md),
-de [bronproeven van 09d](../.archive/09d-naamregels/spec.md#resultaat) en de
-actuele werkelijke uitkomsten naast elkaar. Een eerder aangetoonde fout hoeft
-niet terug te keren. Gebruik in de geïsoleerde werkmap dezelfde opgeslagen
-leveringen vóór en na de wijziging. Leg ontbrekende of afwijkende leveringen vast.
+Analyse en rapportage gebruiken dezelfde jaarcijfers en de bestaande
+formules. De herkomst toont de tag, het bedrag en de vindplaats van de
+betaling en, waar nodig, de onderbouwing van de reikwijdte. Verwijs bij
+een ongetagde cel naar tabel, rij en jaarkolom. Toon een gecombineerde
+betaling nooit ook als afzonderlijk bewezen materiële aankoop.
 
-Behoud de bestaande negatieve proef met alleen tabeltekst. Voeg in de bestaande
-testsuite één kleine, bedrijfsonafhankelijke proef toe met een volledige
-aansluiting en een tegenproef waarin de materiële aankoop gelijk blijft,
-maar de immateriële toevoegingen de aansluiting verbreken. Controleer ook
-de afhankelijke kasuitkomst en de meetellende jaren. De uitkomst blijft gelijk
-bij een gelijkwaardige herformulering, andere volgorde en andere identificaties
-met behoud van betekenis en verwijzingen.
+## Behoud van bruikbare uitkomsten
 
-Gebruik `sh scripts/vergelijk.sh <startcommit>` voor de twintig ondernemingen.
-Maak in de vergelijking afzonderlijk zichtbaar welke eerder vastgestelde
-bedragen of vergelijkbare jaren verdwijnen, per onderneming, levering,
-boekjaar en maat. Onderscheid een vervangen tussenstand van verlies van
-informatie. Toon ook verschillen van open naar bedrag met hun bronbewijs.
-Laat de vergelijking ontbrekende leveringen en rekenfouten per versie en
-levering afzonderlijk melden en afkeuren, ook bij identieke fouten aan beide kanten.
+In [09d](../.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
+verdwenen zes eerder bekende kasuitkomsten. Een vergelijking met alleen
+de vorige versie kan zo'n verlies missen. Vergelijk met
+`sh scripts/vergelijk.sh <startcommit>` de twintig leveringen en betrek
+ook de onafhankelijk gecontroleerde bedragen uit de eigenaarstest.
+Houd de referenties bij de proefgegevens, buiten de productiecode.
+Vergelijk dezelfde bronversies. Maak zichtbaar welke uitkomsten veranderen,
+welke jaren wegvallen en wat door een gewijzigde of ontbrekende levering
+of een rekenfout niet kon worden getoetst.
 
-Laat de vergelijking ook na 09f de geaccepteerde kasuitkomsten uit de
-eigenaarstest toetsen, onafhankelijk van de gekozen startcommit. Bewaar
-alleen de verwachte waarden en de identificatie van de gebruikte bronversies
-bij de proefgegevens, buiten de productiecode. Toets op dezelfde broninhoud.
-Een nieuw of herzien verslag vraagt een nieuwe broncontrole en overschrijft
-de referentie nooit vanzelf. Meld afzonderlijk welke referenties niet konden
-worden getoetst. Neem deze vergelijking op in de review van latere wijzigingen
-aan de kasberekening. Dit is een controle op uitkomsten, geen regel voor het
-normaliseren van een bepaalde onderneming.
+Gebruik de bestaande negatieve proef met alleen tabeltekst en een kleine
+bedrijfsonafhankelijke proef met een onderbouwd totaal. Controleer of de
+uitkomst bij gelijkwaardige formuleringen behouden blijft en of een
+beperking tot materiële activa of een strijdig nettobedrag bij dezelfde
+aankoop terecht doorwerkt in de kasvergelijking.
 
-Leg dit in `implementation/report.md` naast de vaste bronproeven hieronder.
-Bij verlies of inhoudelijke wijziging van een bewezen uitkomst buiten de
-afgesproken verandering stopt de oplevering voor beoordeling door Erwin.
-Leg oud, nieuw, oorzaak, bron en gevolgen voor de belegger voor. De bouwer
-mag de verwachte uitkomst niet zelf laten vervallen. Laat de onafhankelijke
-review zowel de bronproeven als de verschillen beoordelen. Laat de
-architectuurcontrole, de beschermde scripts en de Loop-inrichting intact.
+Leg in `implementation/report.md` uit wat de verschillen betekenen voor de
+belegger. Laat de onafhankelijke review de bronproeven en verschillen wegen.
+Leg een inhoudelijke wijziging van een eerder bewezen uitkomst buiten de
+opdracht met bron, oorzaak en gevolgen aan Erwin voor.
 
 ## Acceptatietest eigenaar
 
@@ -181,12 +128,13 @@ architectuurcontrole, de beschermde scripts en de Loop-inrichting intact.
    **31.257 / 10.694 = 292,3%**. Alle vijf jaren tellen mee. Met 2020 erbij
    zijn de kastotalen **22.783** en **11.195**. Aholds eigen definitie van
    vrije kasstroom (2.600 in 2025) vervangt geen van de AIMM-uitkomsten.
-3. Klap bij 2025 de **Herkomst** van de bruto investeringen uit. Volg
-   **4.161 − 1.630 + 33 = 2.564** en **1.981 + 544 + 6 = 2.531** terug
-   naar de bron. Controleer f-317, de verkoop van 82 en het nettobedrag
-   2.482. Controleer de afronding bij de gebruiksrechten van 2020, 2021 en
-   2023, de toevoegingen van 2023 en de netto-investeringen van 2020.
-   Zonder de sluitende aansluiting blijft de bestaande proef met alleen tabeltekst open.
+3. Klap bij 2025 de **Herkomst** van de bruto investeringen uit. Volg de
+   gerapporteerde aankoop f-317 naar de koppeling met de bruto kasinvesteringen.
+   Controleer de verkoop f-319 en **2.564 − 82 = 2.482** netto. De 61 aan overige
+   kasstromen blijft apart. Controleer bij 2020 de afronding van **2.659 − 108**
+   tegenover de gepubliceerde **2.550**. Controleer dat de uitkomst behouden
+   blijft zonder uitsplitsing van de toevoegingen. Bij alleen tabeltekst
+   of een strijdig nettobedrag zie ik de bekende betaling en de beperking.
 4. Controleer in miljoenen USD bij **Alphabet 2025** dat de 91.447 aan
    materiële aankopen zichtbaar blijft en de gemengde 1.592 geen bewezen
    totaal oplevert. **Apple 2025** behoudt 12.715 en **Disney 2025** 8.024.

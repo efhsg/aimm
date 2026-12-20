@@ -51,7 +51,7 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
 | 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | Het bouwverslag verantwoordt per onderneming en jaar welke bedragen veranderden of open bleven. Op `6e227b4` meldde de architectuurcontrole nul schendingen. |
 | 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Ik kan een bedrag via de tabelregel of berekening herleiden tot de gebruikte XBRL-feiten. | Bij ESEF opent de link het feit als de viewer en het feit-id beschikbaar zijn. Bij SEC opent de link het document of de index van de indiening. Zonder leesbare naam zie ik het XBRL-begrip. [Gebouwd en gedeployd op `5ef13f4`](../.ai/features/.archive/09e-herkomst/implementation/report.md). |
-| 09f · [Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Omvat één betaling alle investeringen en hoeveel kas blijft over? | Ik volg de aansluiting van de toevoegingen aan vaste activa op de betaalde investering. Bij onvoldoende bewijs zie ik de tussenstand en de reden. Concept met [bronproef](onderzoek/bruto-kasinvesteringen.md). |
+| 09f · [Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Wat betaalde de onderneming voor bedrijfsmiddelen en hoeveel kas bleef over? | Ik zie de gerapporteerde XBRL-betaling. Bij een smalle tag volg ik de koppeling met de gepubliceerde bruto kasinvesteringen. Bij twijfel zie ik het bekende bedrag en de beperking. Concept met [bronproef](onderzoek/bruto-kasinvesteringen.md). |
 
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
@@ -68,7 +68,8 @@ Bij Ahold Delhaize draagt de post die het bedrijf als bruto kasinvesteringen rap
 het XBRL-begrip voor materiële aankopen. De overige investeringskasstromen zijn onvolledig
 uitgesplitst. Daardoor blijven de bruto kasinvesteringen en de vrije kasstroom in AIMM
 op `main` over 2020–2025 open. De [bronproef voor 09f](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
-laat zien hoe de betaling voor deze zes jaren langs een andere weg te controleren is.
+laat voor alle zes jaren zien hoe aankoop en verkoop aansluiten op de gerapporteerde
+netto-investeringen. De analyse gebruikt de bruto betaling rechtstreeks.
 Bij acceptatie van 09f verandert ook de [proef van 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
 voor de jaren waarin beide bedragen zijn onderbouwd.
 

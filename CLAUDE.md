@@ -6,6 +6,23 @@
 aandeel kunnen beoordelen en elk oordeel kunnen herleiden tot betrouwbare bronnen.
 Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) terug naar de berekening en de benodigde gegevens.
 
+**Kernwaarde.** Haal uit de beschikbare bronnen de beste gegevens, normalisatie en
+analyse voor de belegger. Goed genoeg betekent dat de belegger kan zien welke
+conclusie over kwaliteit of prijs standhoudt en waar de onzekerheid zit.
+De leidende vraag is wat de belegger anders zou kunnen concluderen als we meer wisten.
+Kan een aannemelijke andere uitleg van de bron het oordeel of het vertrouwen daarin
+wezenlijk veranderen, zoek dan gericht verder. Blijft de bron ontoereikend, behoud
+wat vaststaat en begrens de conclusie. Houd op zodra meer detail alleen de precisie
+verhoogt zonder de beoordeling te verbeteren.
+
+**Gedeeld doel van alle agents.** Samen leveren we een betrouwbare uitkomst voor de
+belegger. De spec beschrijft welke vraag hij wil beantwoorden. De bouwer lost de
+onderliggende oorzaak op voor vergelijkbare publicaties. De reviewer onderzoekt
+onafhankelijk waar de belegger een verkeerde indruk kan krijgen of bruikbare
+informatie verliest. Bij terugkerende bevindingen heroverwegen alle betrokkenen
+de aanpak en de aannames in de spec. De supervisor en triage wegen welke volgende
+stap het oordeel van de belegger werkelijk verbetert.
+
 | Model | Berekening | Gegevens |
 |---|---|---|
 | Reguliere ondernemingen | [Rekenkader](docs/theorie/ondernemingen/rekenkader.md) | [Doel en gegevens](docs/theorie/ondernemingen/doel-en-gegevens.md) |
@@ -66,10 +83,10 @@ Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven 
 Hergebruik bestaand onderzoek en neem een passende oplossing over. Onderbouw wezenlijke
 afwijkingen. Kies alleen een eigen methode als je aantoont waar bestaande oplossingen tekortschieten.
 
-**KISS, YAGNI, DRY.** Zoek de gedeelde oorzaak en kies de kleinste duurzame oplossing
-voor de huidige beleggersvraag. Zorg dat die voor EU- en VS-aandelen werkt zonder handwerk
-of stille overschrijving. Verzamel of reconstrueer alleen extra gegevens als dat het oordeel
-beïnvloedt. Verduidelijk bij terugkerende fouten eerst het doel.
+**KISS, YAGNI, DRY.** Kies de kleinste structurele oplossing die voor EU- en VS-aandelen
+werkt zonder handwerk of stille overschrijving. Als agents het doel missen, verbeter
+dan eerst het doel en de bedoeling van hun opdracht. Vertrouw op hun vakmanschap.
+Voeg alleen een regel of verplichte controle toe als het probleem anders onoplosbaar is.
 
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
 herkenbaar. Onderscheid feiten, schattingen, aannames en projecties. Rond alleen af voor weergave.

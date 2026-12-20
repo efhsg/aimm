@@ -35,8 +35,9 @@ gebruikt de onderverdeling van dezelfde betaling als tegenproef. Bij Ahold geven
 de segmenten juist **toevoegingen** inclusief overnames en gebruiksrechten.
 In 2025 staat in `DisclosureOfEntitysReportableSegmentsExplanatory` (f-406)
 6.166. De gewone investeringen bedragen 4.161 en de kasuitgave is 2.564.
-Daarom is een tweede manier van controleren nodig voor het geval waarin de
-publicatie zelf de stap van toevoegingen naar betalingen laat zien.
+Voor de aanvullende controle volstaat de gepubliceerde koppeling van de
+aankoop aan de bruto kasinvesteringen, getoetst aan de kasbedragen in
+dezelfde publicatie. Alleen een herhaling van het bedrag volstaat niet.
 
 ## Bronproef Ahold Delhaize
 
@@ -45,6 +46,18 @@ hieronder gebruikt de kasstroomstaat, het investeringsoverzicht en de
 mutatiestaten uit **dezelfde** publicatie. Voor de oudere jaren is ook de
 vergelijkende kolom van de volgende publicatie gebruikt. Volg de link per regel
 naar het pakket. De bedragen zijn in miljoenen euro.
+
+**Gebruik in AIMM.** Lees in de tabel hieronder eerst de drie rechterkolommen.
+De onderneming koppelt de aankoop in het kasstroomoverzicht aan de bruto
+kasinvesteringen. Controleer de getagde aankoop en verkoop tegen de
+gepubliceerde netto-investeringen. Gebruik voor de vrije kasstroom de
+oorspronkelijke bruto betaling. Een tegenstrijdige bronpost vraagt nader
+onderzoek. Laat bij blijvende twijfel de betaling met haar beperking zien.
+
+**Onafhankelijke bronproef.** De eerste twee cijferkolommen onderbouwen de
+referentiewaarden voor deze zes jaren. De volgende stappen beschrijven hoe
+die referenties zijn gecontroleerd. De normalisatie hoeft de mutatiestaten
+hiervoor niet te reconstrueren.
 
 1. Lees in de mutatiestaten de toevoegingen aan materiële vaste activa,
    immateriële activa en vastgoedbeleggingen in eigendom. Neem de bedragen
@@ -134,7 +147,8 @@ goodwill en vastgoedbeleggingen aan op de getagde balansstanden van respectievel
 
 **Conclusie.** De belegger heeft twee verschillende feiten nodig. Welk bedrag is
 betaald en welke activa vallen eronder? Het XBRL-feit levert het bedrag. Waar
-de gewone controles tekortschieten, kan een gepubliceerde aansluiting met
-een afzonderlijke controle van de activa de reikwijdte bevestigen. Dit is
+de gewone controles tekortschieten, kan een expliciete koppeling met het
+gerapporteerde brutototaal en de aansluiting op de overige kasbedragen
+de reikwijdte bevestigen. De mutatiestaten dienen hier als tegenproef. Dit is
 onderzocht op twee documentvormen bij één uitgever. De andere voorbeelden
 toetsen de grenzen en bestaande routes. Brede dekking is nog niet aangetoond.
