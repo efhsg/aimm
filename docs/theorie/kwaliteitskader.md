@@ -16,6 +16,14 @@ De drie oordelen blijven herkenbaar gescheiden. Een uitstekend bedrijf kan een d
 
 Een kwaliteitsoordeel beschrijft de sterkte en houdbaarheid van het bedrijf. De bewijskracht wordt apart benoemd: een onbekende kwaliteit is geen lage kwaliteit. Hetzelfde geldt voor prijs: onzekerheid maakt een aandeel niet automatisch fair of duur. Er komt geen verplichte totaalscore die verschillende zwaktes en sterke punten zonder economische reden tegen elkaar wegstreept.
 
+## Financiële modellen
+
+| Model | Berekening | Gegevens |
+|---|---|---|
+| Reguliere ondernemingen | [Rekenkader](ondernemingen/rekenkader.md) | [Doel en gegevens](ondernemingen/doel-en-gegevens.md) |
+| Banken | [Verdienkracht](banken/rekenkader.md) | [Doel en gegevens](banken/doel-en-gegevens.md) |
+| Verzekeraars | [Verdienkracht](verzekeraars/rekenkader.md) | [Bronproef EU](verzekeraars/rekenkader.md#europese-bronproef) en [VS](verzekeraars/rekenkader.md#bronproef-vs-boekjaar-2025) |
+
 ## Kwaliteit begint bij de klant
 
 De kwaliteitsbeoordeling draait om drie bedrijfsvragen, met bewijs en tegenbewijs.

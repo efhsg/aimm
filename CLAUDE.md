@@ -15,23 +15,11 @@ wezenlijk veranderen, zoek dan gericht verder. Blijft de bron ontoereikend, beho
 wat vaststaat en begrens de conclusie. Houd op zodra meer detail alleen de precisie
 verhoogt zonder de beoordeling te verbeteren.
 
-**Specificatiefase.** Begin bij de beleggersvraag en wat publiek toegankelijke
-bronnen en standaarden daarvoor al bieden.
-Als de gerapporteerde gegevens volstaan, gebruik ze rechtstreeks en laat verdere
-nabewerking achterwege.
-
-Lijkt nabewerking nodig, onderzoek dan eerst hoe anderen dezelfde informatiebehoefte
-al hebben opgelost. Benut bestaand onderzoek en hergebruik wat past. Weeg daarna
-wat extra bewerking nog oplevert voor de kwaliteits- of prijsanalyse tegen de kans
-op fouten en het onderhoud. Kies alleen voor het resterende probleem de eenvoudigste
-oplossing die bij vergelijkbare publicaties in de EU en de VS werkt zonder
-handwerk of stille overschrijving.
-
-| Model | Berekening | Gegevens |
-|---|---|---|
-| Reguliere ondernemingen | [Rekenkader](docs/theorie/ondernemingen/rekenkader.md) | [Doel en gegevens](docs/theorie/ondernemingen/doel-en-gegevens.md) |
-| Banken | [Verdienkracht](docs/theorie/banken/rekenkader.md) | [Doel en gegevens](docs/theorie/banken/doel-en-gegevens.md) |
-| Verzekeraars | [Verdienkracht](docs/theorie/verzekeraars/rekenkader.md) | [Bronproef EU](docs/theorie/verzekeraars/rekenkader.md#europese-bronproef) en [VS](docs/theorie/verzekeraars/rekenkader.md#bronproef-vs-boekjaar-2025) |
+**Bronnen.** Gebruik publiek toegankelijke bronnen en standaarden rechtstreeks zodra ze volstaan.
+Lijkt nabewerking nodig, onderzoek eerst hoe anderen de vraag al oplossen. Hergebruik wat past.
+Weeg pas daarna de meerwaarde van eigen bewerking af tegen de foutkans en het onderhoud.
+Kies de eenvoudigste oplossing die bij vergelijkbare publicaties in de EU en de VS werkt
+zonder handwerk of stille overschrijving.
 
 Lever per stap één zichtbaar, controleerbaar resultaat in de [huisstijl](frontend/app/globals.css).
 Maak periode, eenheid en status ook zonder kleur duidelijk. Erwin kiest de volgende stap.
@@ -83,14 +71,11 @@ Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven 
 
 ## Principes
 
-**KISS, YAGNI, DRY.** Alle agents bewaken eenvoud en betrouwbaarheid. De bouwer
-hergebruikt de gedeelde jaarcijfers en lost de oorzaak op waar de beslissing thuishoort.
-De reviewer onderzoekt of de wijziging de belegger kan misleiden of eerder onderbouwde
-uitkomsten laat verdwijnen en weegt wat extra complexiteit oplevert.
-Bij herhaling heroverwegen we samen de aanpak en de aannames in de spec.
-De supervisor en triage wegen wat de belegger met verder werk wint.
-Vereenvoudigen of weglaten kan de beste oplossing zijn. Als agents het
-doel missen, verduidelijk dan de bedoeling van hun opdracht. Voeg alleen een regel
+**KISS, YAGNI, DRY.** Los de gedeelde oorzaak op waar de beslissing thuishoort.
+Hergebruik wat werkt. Soms volstaat weglaten. Weeg wat extra complexiteit oplevert.
+Voorkom misleiding en behoud eerder onderbouwde uitkomsten, ook bij vereenvoudiging.
+Heroverweeg bij terugkerende problemen de aanpak en de aannames in de spec.
+Verduidelijk bij misverstanden eerst het doel van de opdracht. Voeg alleen een regel
 of verplichte controle toe als het probleem anders onoplosbaar is.
 
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
@@ -109,34 +94,17 @@ gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevindi
 Neem technische beslissingen zelf. Leg alleen keuzes over scope, risico of onomkeerbare
 gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
 
-Controleer werkmap en branch. Werk aan specs, bugfixrapporten en hun review op `main`.
-Gebruik in specs de PromptManager-koppen `## Resultaat` en `## Acceptatietest eigenaar`.
-Implementeer in de toegewezen worktree. Vraag alleen als die ontbreekt via PromptManager
-een werkmap aan (project 36, `worktree/create`), ook buiten Loops. Meld pad en branch vóór bewerking.
+In een Loop bepaalt PromptManager de werkmap voor elke stap.
+Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
+Werk dan aan specs, bugfixrapporten en hun review op `main` en implementeer in de toegewezen worktree.
+Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-en-release).
 
-**Externe agents via MCP.** Gebruik voor werkmapbeheer rechtstreeks `promptmanager_execute`
-met `project_id: 36` in `arguments`. Open hiervoor geen opdracht met `promptmanager_open`.
-Zo ontstaat geen `ai_run`. Blijf in dezelfde clientsessie. Bij een al geopende opdracht
-gelden de aangeboden acties van die opdracht.
+Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
+kan en waarop dat berust. Geef onder `## Acceptatietest eigenaar` een korte proef
+met een controleerbare uitkomst. Laat de technische invulling aan de bouwer.
 
-1. Geef bij `worktree/create` ook `branch` en `purpose` mee (`feature`, `bugfix`, `refactor` of `spike`).
-   Bewaar `worktree.id`.
-   Werk op de host in `host_working_directory` of in de container in `required_working_directory`.
-   Volg de inrichting via `worktree/list` tot `setup_status` op `complete` staat.
-   Lees bij `failed` de `setup_message`. Gebruik voor een nieuwe poging `worktree/setup` met `worktree_id`.
-2. Ga voor een gevraagde release met `worktree/return` terug naar de hoofdmap.
-   Voer daar `sh scripts/release.sh <branch>` uit. Voor `worktree/merge` vereist PM een open opdracht.
-3. Ruim na de geslaagde release alleen de zelf aangemaakte worktree op met `worktree/remove`
-   en het bewaarde ID als `worktree_id`. Bij `removal_queued` ruimt de PM-runner ook Docker op.
-   Controleer met `worktree/list` tot het ID verdwijnt of `removal_status` op `failed` staat.
-   Meld bij een fout de `removal_message` of bij weigering de reden. Forceer geen verwijdering.
+Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
+logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
 
-Test geïsoleerd met echte gegevens in de eigen [worktree](README.md#testen-in-de-worktree),
-ook bij de [browserproef](README.md#browserproef-in-de-worktree). Ontgrendel alleen met de sleutel
-van die omgeving. Houd geheimen uit Git, logs en testbestanden.
-In een Loop verzorgt PromptManager de standaardcontroles en acceptatieproef. Verzamel alleen
-aanvullend bewijs waar nodig. Controleer code buiten Loops met `sh scripts/check.sh`.
-Bij alleen Markdown volstaan syntax- en linkcontroles. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
-
-Meld wat is aangetoond, wat onzeker blijft, waar Erwin kan reviewen en wat op `main` staat.
+Meld wat vaststaat, wat onzeker blijft, waar Erwin kan reviewen en wat op `main` staat.
 Controleer Git vóór je een commit of push meldt. Meld een deployment apart.

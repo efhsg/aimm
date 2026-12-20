@@ -22,7 +22,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 
 ## Wat er staat
 
-- `frontend`: het scherm, met de huisstijl in `app/globals.css`
+- `frontend`: het scherm in de [huisstijl](frontend/app/globals.css).
 - `backend/aimm/ophalen`: ophalen bij EODHD, ESEF, SEC en de AI-modellen. Alleen ophalen; het antwoord blijft
   ongewijzigd.
 - [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
@@ -36,7 +36,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   herindeling met het voorgaande jaar. De analyse koppelt dit bewijs aan de maatstaven van het gekozen model.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
-- `docs/theorie`: het kwaliteitskader, het rekenkader en de gegevens die daaruit volgen
+- [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.
 - `.ai/loop.json` en `.promptmanager`: de aansluiting op PromptManager. `/start-loop` start een lus via MCP.
 - `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
 
@@ -44,19 +44,51 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 
 De eerste stap is [Mijn aandelen](.ai/features/.archive/01-mijn-aandelen/spec.md).
 Daarna volgt [Verdienkracht](.ai/features/.archive/02-verdienkracht/spec.md).
-Zie [CLAUDE.md](CLAUDE.md) voor de werkwijze.
+Zie [CLAUDE.md](CLAUDE.md) voor de projectafspraken.
 
 Zet lokaal `DB_WACHTWOORD` (hex) en `EODHD_API_KEY` in `.env`. Zet voor een nieuwe
 installatie zonder bestaand Codex-volume ook `CODEX_EXTERN=false`.
-Controleer de backend en de TypeScript-types met `sh scripts/check.sh`.
 De architectuurcontrole `sh scripts/architectuur.sh [map]` toetst de regels uit CLAUDE.md; de norm staat in
 `scripts/architectuur/regels.toml` en voorbeelden staan in `scripts/architectuur/voorbeelden/`.
-Beide controles draaien in de images van het project; de host heeft alleen Docker nodig.
+De controles draaien in de images van het project. De host heeft alleen Docker nodig.
 
 De PromptManager-runner voert geen programma’s uit vanuit `/tmp`. Maak tijdelijke builds en virtuele omgevingen
 in de worktree of onder `$HOME`.
 
+## Werkmap en release
+
+Ontbreekt bij een zelfstandige implementatie de toegewezen worktree, vraag dan
+een werkmap aan bij PromptManager voor AIMM (project 36).
+
+**Externe agents via MCP.** Gebruik voor werkmapbeheer rechtstreeks `promptmanager_execute`
+met `project_id: 36` in `arguments`. Open hiervoor geen opdracht met `promptmanager_open`.
+Zo ontstaat geen `ai_run`. Blijf in dezelfde clientsessie. Bij een al geopende opdracht
+gelden de aangeboden acties van die opdracht.
+
+1. Geef bij `worktree/create` ook `branch` en `purpose` mee (`feature`, `bugfix`, `refactor` of `spike`).
+   Bewaar `worktree.id`.
+   Werk op de host in `host_working_directory` of in de container in `required_working_directory`.
+   Volg de inrichting via `worktree/list` tot `setup_status` op `complete` staat.
+   Lees bij `failed` de `setup_message`. Gebruik voor een nieuwe poging `worktree/setup` met `worktree_id`.
+2. Gebruik voor een gevraagde handmatige release de [testresultaten](#testen-in-de-worktree)
+   van de vrij te geven versie. Ontbreken die, test dan eerst die versie in de worktree.
+   Ga met `worktree/return` terug naar de hoofdmap.
+   Voer daar `sh scripts/release.sh <branch>` uit. Voor `worktree/merge` vereist PM een open opdracht.
+3. Ruim na de geslaagde release alleen de zelf aangemaakte worktree op met `worktree/remove`
+   en het bewaarde ID als `worktree_id`. Bij `removal_queued` ruimt de PM-runner ook Docker op.
+   Controleer met `worktree/list` tot het ID verdwijnt of `removal_status` op `failed` staat.
+   Meld bij een fout de `removal_message` of bij weigering de reden. Forceer geen verwijdering.
+
 ## Testen in de worktree
+
+Buiten een Loop controleer je code met `sh scripts/check.sh` (backend en TypeScript).
+In implementatie- en bugfixloops verzorgt PromptManager de standaardcontroles en de acceptatieproef.
+Een specloop beoordeelt de tekst in een aparte kopie en voert geen builds of tests uit.
+Verzamel alleen aanvullend bewijs voor wat nog onzeker is. Bij alleen Markdown
+volstaan syntax- en linkcontroles.
+
+Test geïsoleerd met echte gegevens. Gebruik ook voor de [browserproef](#browserproef-in-de-worktree)
+de eigen worktree en ontgrendel uitsluitend met de sleutel van die omgeving.
 
 De Loop-runner heeft de juiste Docker-engine al. Op de host kies je die zoals bij
 [Starten](#starten). Gebruik vanaf de worktree-root `sh scripts/compose.sh` zodat de
