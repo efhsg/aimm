@@ -106,6 +106,63 @@ exit 1
 
 Docstring, commentaar en het losse woord `bronnen` gaven geen melding.
 
+## Herstel R1
+
+**Oorzaak.** A1 en het startscript vergeleken met een vaste, te smalle verzameling: A1 met een
+lijst lokale namen in plaats van de importketen, het startscript met `git diff` op twee paden in
+plaats van met wat het werkelijk kopieert en uitvoert, en `architectuur.sh` met door spaties
+gesplitste woorden in plaats van bestandsnamen.
+
+- **R1-F1** (`scripts/architectuur/controle.py`): elke import bindt een lokale naam aan een module;
+  een private attribuutketen wordt via die bindingen opgelost tot `aimm.opslag`. Zo vallen ook
+  `import aimm` + `aimm.opslag._lees`, `import aimm as a` + `a.opslag._pad`,
+  `from aimm import opslag as o` + `o._bewaar` en `import aimm.opslag as p` + `p._lees` onder A1.
+  Een object met de naam `opslag` telt zoals voorheen mee.
+- **R1-F2** (`scripts/vergelijk.sh`): de versievermelding gebruikt
+  `git status --untracked-files=all --ignored` over `backend/aimm` (zonder `__pycache__`, net als
+  de kopie), `scripts/vergelijk.py` en `scripts/vergelijk.sh`, en noemt elk gewijzigd bestand.
+  Daarnaast meldt een lege set nu **ontbreekt** ("Selectie loop-65 ontbreekt.") in plaats van een
+  `chmod`-fout in de container.
+- **R1-F3** (`scripts/architectuur.sh`): `find -print0` naar `tar --null -T -`; een ontbrekende
+  map `scripts/` levert niets op.
+
+### Tegenproeven herstel
+
+A1 op een tijdelijke kopie met de proeven van acceptatie 3, plus `scripts/r1f1.py` met de vier
+ketens hierboven en `scripts/met spatie.py` met `"/projects/aim/aimm-cache/"`:
+
+```
+A1 backend/aimm/app.py:334  opslag._bewaar
+A1 scripts/met spatie.py:1  "/projects/aim/aimm-cache/"
+A1 scripts/r1f1.py:7  aimm.opslag._lees
+A1 scripts/r1f1.py:8  a.opslag._pad
+A1 scripts/r1f1.py:9  o._bewaar
+A1 scripts/r1f1.py:10  p._lees
+A1 scripts/vergelijk.py:340  "/opt/dev/aim/aimm-cache/selecties/loop-65.json"
+  A1 Modulegrenzen             7
+exit 1
+```
+
+Geen melding voor `Broncache("x").selectie(...)`, `json._default_decoder`, `bronnen = "bronnen"`,
+docstrings en commentaar. Productiecode en `voorbeelden/schoon`: A1–A5 elk 0. `schending` en
+`onleesbaar` houden hun tellingen.
+
+Versievermelding (lege set, dus zonder datatransport):
+
+```
+… werkmap e7083b6… met lokale wijzigingen:
+  ?? backend/aimm/proef_nieuw.py
+… werkmap e7083b6… met lokale wijzigingen:
+   M scripts/vergelijk.sh
+```
+
+Volledige vergelijking op `2d9042a` (zonder lokale wijzigingen), lijst `6ff48256…cbdcd`: alles
+gelijk, 20 ondernemingen, 140 van 140, 20 van 20 leveringen per versie, 0 bronverzoeken,
+rekentijd 68 s, exitstatus 0. Shell 2025 omzet 266.886.000.000 USD (f-1), resultaat open met de
+reden over `shel:InterestAndOtherIncome`; Genuine Parts 2025 960.651.000 met tegenproef
+960.651.000, in beide versies. `vergelijk.py` en Opslag zijn sinds `44d3dd5` ongewijzigd; de
+tegenproeven voor beschadigd, ontbrekend en `9abeda2` gelden daarom ook voor deze versie.
+
 ## Wat onzeker blijft
 
 - De overdracht kopieert per run de 4,4 GB van de selectie via stdin in de container (circa
@@ -116,3 +173,6 @@ Docstring, commentaar en het losse woord `bronnen` gaven geen melding.
   draaien tegelijk. Op deze host (31 GB) gaf dat geen probleem; op een kleinere host is dat niet getest.
 - Op de ontwikkelhost (`/opt/dev/aim/aimm-cache`) is de vergelijking niet gedraaid; alleen in de
   runner via `/projects/aim/aimm-cache`.
+- `architectuur.sh` en `vergelijk.sh` draaien zonder `pipefail`: faalt `tar` bij het inpakken van
+  één bestand, dan ziet de container alleen een onvolledige set. Bij de cache meldt Opslag dat als
+  **ontbreekt**; bij A1 valt zo'n bestand weg zonder melding.
