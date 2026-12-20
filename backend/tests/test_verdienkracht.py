@@ -947,8 +947,11 @@ def test_kerncijfers_apple_en_grensgevallen():
         reeks[2]["kapitaal"][m]["breuk"] = wissel
     periode = kerncijfers(reeks, None)["perioden"]["5"]
     assert periode["marge"]["verschil_reden"] == "Marge 2025: Bedrijfsresultaat niet vast te stellen"
+    # Zonder gemiddeld kapitaal verwijst de omloop kort naar één melding; de balansreden blijft in de herkomst.
     assert periode["ontleding"]["maten"]["omloop"]["ontbreekt"] == {
-        "2025": "Geen vergelijkbare balans (in het jaarverslag over 2025)."}
+        "2025": "Gemiddeld aangewend kapitaal niet vast te stellen"}
+    assert [(m["invoer"], m["jaren"], m["maten"]) for m in periode["ontbrekend"]] == [
+        ("resultaat", [2025], ["marge", "rendement"]), ("kapitaal", [2025], ["rendement", "omloop"])]
     assert "in het SEC-verslag van 2025-11-01" in periode["vrije_kasstroom"]["verschil_reden"]
     assert periode["ontleding"]["beperkte_overgangen"] == [{
         "van": 2025, "tot": 2026, "maten": ["rendement", "omzet per 100 aangewend kapitaal"], "uitleg": [wissel["uitleg"]]}]

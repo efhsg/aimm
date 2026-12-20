@@ -4,10 +4,31 @@ De technische reden per bedrag blijft in de herkomst. Elders verwijst een open m
 de open invoer; de melding zegt het één keer in beleggerstaal.
 """
 
-# Per invoer: naam, wat het jaarverslag dan niet eenduidig vermeldt en de maten die wegvallen.
+
+def _gemiddeld_open(rij, maat):
+    """Geen gemiddeld kapitaal: de begin- of eindbalans staat niet vast. De omloop kan een eigen basis hebben."""
+    kapitaal = rij.get("kapitaal")
+    if not kapitaal:
+        return False
+    basis = kapitaal.get("omloopbasis", kapitaal) if maat == "omloop" else kapitaal
+    return "gemiddeld" not in basis
+
+
+# Per invoer: naam voor de verwijzing, de zin over de oorzaak (één jaar, meer jaren),
+# de maten die kunnen wegvallen en of de invoer in een jaar open is voor een maat.
 INVOER = {
-    "resultaat": ("Bedrijfsresultaat", "eenduidig bedrijfsresultaat", ("marge", "rendement")),
-    "omzet": ("Netto-omzet", "eenduidige netto-omzet", ("marge", "omloop")),
+    "resultaat": ("Bedrijfsresultaat",
+                  ("vermeldt het jaarverslag geen eenduidig bedrijfsresultaat",
+                   "vermelden de jaarverslagen geen eenduidig bedrijfsresultaat"),
+                  ("marge", "rendement"), lambda rij, maat: rij.get("resultaat") is None),
+    "omzet": ("Netto-omzet",
+              ("vermeldt het jaarverslag geen eenduidige netto-omzet",
+               "vermelden de jaarverslagen geen eenduidige netto-omzet"),
+              ("marge", "omloop"), lambda rij, maat: rij.get("omzet") is None),
+    "kapitaal": ("Gemiddeld aangewend kapitaal",
+                 ("staat de begin- of eindbalans niet eenduidig vast, en daarmee het gemiddeld aangewend kapitaal",
+                  "staan de begin- of eindbalansen niet eenduidig vast, en daarmee het gemiddeld aangewend kapitaal"),
+                 ("rendement", "omloop"), _gemiddeld_open),
 }
 NAMEN = {"marge": "operationele marge", "rendement": "rendement op aangewend kapitaal", "omloop": "omloop"}
 
@@ -16,12 +37,17 @@ def verwijzing(naam):
     return f"{naam} niet vast te stellen"
 
 
+def _open(rij, veld, maat):
+    _, _, maten, open_ = INVOER[veld]
+    return maat in maten and open_(rij, maat)
+
+
 def open_invoer(rij, maat=None):
     """De open invoer van een jaar met jaarverslag; een ontbrekend boekjaar heeft een eigen reden."""
     if not rij.get("verslag"):
         return []
-    return [veld for veld, (_, _, maten) in INVOER.items()
-            if rij.get(veld) is None and (maat is None or maat in maten)]
+    return [veld for veld, (_, _, maten, _) in INVOER.items()
+            if any(_open(rij, veld, m) for m in ((maat,) if maat else maten))]
 
 
 def reden(rij, maat=None):
@@ -60,16 +86,15 @@ def _vast(rijen, veld, maten):
 def meldingen(reeks):
     """Per open invoer één zin: wat ontbreekt, waarom, welke maten en jaren wegvallen en wat vaststaat."""
     uitkomst = []
-    for veld, (_, omschrijving, maten) in INVOER.items():
+    for veld, (_, (enkel, meer), alle, _) in INVOER.items():
         rijen = [r for r in reeks if veld in open_invoer(r)]
         if not rijen:
             continue
         jaren = [r["jaar"] for r in rijen]
-        onderwerp = ("Het jaarverslag over " if len(jaren) == 1 else "De jaarverslagen over ") + _jaren(jaren)
-        werkwoord = "vermeldt" if len(jaren) == 1 else "vermelden"
-        tekst = (f"{onderwerp} {werkwoord} geen {omschrijving}. Daardoor ontbreken "
+        maten = [m for m in alle if any(_open(r, veld, m) for r in rijen)]
+        tekst = (f"Voor {_jaren(jaren)} {enkel if len(jaren) == 1 else meer}. Daardoor ontbreken "
                  f"{_opsomming([NAMEN[m] for m in maten])} voor {'dat jaar' if len(jaren) == 1 else 'die jaren'}.")
         if vast := _vast(rijen, veld, maten):
             tekst += f" {_opsomming(vast).capitalize()} {'staat' if len(vast) == 1 else 'staan'} vast."
-        uitkomst.append({"invoer": veld, "jaren": jaren, "maten": list(maten), "tekst": tekst})
+        uitkomst.append({"invoer": veld, "jaren": jaren, "maten": maten, "tekst": tekst})
     return uitkomst

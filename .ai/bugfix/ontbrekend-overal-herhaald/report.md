@@ -130,3 +130,49 @@ via `verzamel`):
   Deze reparatie groepeert alleen open bedrijfsresultaat en netto-omzet.
 - Banken en verzekeraars krijgen voor een open teller of open baten nu ook de korte verwijzing
   in plaats van de reden uit `onzeker`. Dit is niet met een echte publicatie beproefd.
+
+### Herstel R1-F1: balans als eigen oorzaak
+
+**Oorzaak.** `ontbrekend.py` kende alleen open bedrijfsresultaat en open netto-omzet als oorzaak.
+Ontbrak het gemiddeld aangewend kapitaal omdat een begin- of eindbalans niet vaststond, dan viel
+`kerncijfers._waarde` terug op de technische reden uit de rendementsberekening, met jaarverslag
+en versie-aantallen. Die kwam per maat en jaar onder de indexgrafiek en in de vergelijking van de
+kerncijfers terecht. Dezelfde aanname, dat alleen resultaat en omzet open kunnen zijn, beperkte
+de groepering.
+
+**Herstel.** `ontbrekend.py` herkent nu ook "kapitaal" als open invoer: een jaar met jaarverslag
+zonder gemiddeld aangewend kapitaal. Voor de omloop telt een eigen omloopbasis als die er is.
+Elke oorzaak legt naast haar zin vast welke maten ze kan raken en hoe je ziet dat ze open is.
+Een melding noemt alleen de maten die in die jaren werkelijk wegvallen. De zinnen beginnen nu
+met de jaren ("Voor 2019–2020 …"), zodat elke oorzaak hetzelfde patroon volgt. `kerncijfers`,
+`rendement` en de rapportage zijn niet gewijzigd: ze vragen de verwijzing al via `ontbrekend`
+op. De technische balansreden blijft in **Herkomst** van het gemiddelde. De test voor een hiaat
+verwacht nu voor de omloop de korte verwijzing en twee meldingen: resultaat en kapitaal.
+
+**Bewijs** (dezelfde opgehaalde Shell- en Ahold-gegevens; de oude cache van analyseversie 13 is in
+deze omgeving gewist, zodat de pagina opnieuw rekent):
+
+- Shell, 10 jaar: twee meldingen. "Voor 2019–2025 vermelden de jaarverslagen geen eenduidig
+  bedrijfsresultaat. …" en "Voor 2019–2020 staan de begin- of eindbalansen niet eenduidig vast,
+  en daarmee het gemiddeld aangewend kapitaal. Daardoor ontbreken rendement op aangewend kapitaal
+  en omloop voor die jaren. Omzet en kasstromen staan vast."
+  Onder de grafiek staat "Netto-omzet per 100 aangewend kapitaal · 2019–2020 · Gemiddeld
+  aangewend kapitaal niet vast te stellen". Met alle tabellen open staan buiten **Herkomst** nul
+  keer "versies", "InterestAnd", "Beginstand:" en "beginbalans van". Voorheen stonden er drie
+  versie-aantallen.
+- Shell, 5 jaar: ongewijzigd ten opzichte van de vorige ronde. Er is één melding, geen
+  technische tekst en de pagina telt 404 woorden.
+- Oude tegen nieuwe analyse op dezelfde opgeslagen jaarcijfers: bij Shell en Ahold verschillen
+  alleen redenteksten, meldingen en de analyseversie, geen enkele waarde.
+- Ahold, 5 jaar: dezelfde koppen, geen melding, geen **Ontbreekt**.
+- `sh scripts/check.sh`: 52 backendtests geslaagd, TypeScript zonder fouten.
+
+**Gevolg voor Ahold, 10 jaar.** De open beginbalans van 2020 geeft daar nu ook één melding.
+De vergelijking in de kerncijfers en de lijst onder de grafiek tonen de korte verwijzing in
+plaats van "De beginbalans van 2020 is niet bevestigd in het jaarverslag over 2021." Daarmee
+verandert deze periodekeuze bij Ahold meer dan alleen de grafiektitel. Ook dat volgt gewenst
+gedrag 1–4 en wijkt af van acceptatiepunt 5 (R1-F6).
+
+**Niet in deze stap.** R1-F4 is niet aangepakt: de indexgrafiek beoordeelt alleen de indices in
+het basisjaar. Andere oorzaken lopen nog via de reden met jaarverslag: een balansconflict, een
+niet-positief gemiddelde of een ontbrekend boekjaar. Ze kwamen bij Shell en Ahold niet voor.
