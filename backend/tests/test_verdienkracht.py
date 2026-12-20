@@ -857,6 +857,20 @@ def test_bruto_investeringen_onder_een_kassaldo():
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     assert "eenduidig" in kas["ontbreekt"]["investeringen"]
     assert kas["bronnen"]["investeringen"] == {materieel: "-2200"}
+    # Samen met de onzekere betaling van 364: in elke volgorde blijven beide bronbedragen
+    # via Herkomst vindbaar, het totaal blijft open en de jaarcijfers blijven staan.
+    gemengd = [(totaal, materieel, 1), (totaal, betaling, -1)]
+    for volgorde in (gemengd, gemengd[::-1]):
+        analyse = _esef_kas({**los, materieel: -2200, betaling: 364, totaal: -2564},
+                            [*volgorde, *financiering], ankers={(saldo, betaling)})
+        kas = analyse["jaren"][0]["kas"]
+        assert kas["bedragen"]["operationeel"] == "6989" and kas["bedragen"]["verschil"] == "4725"
+        assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+        assert "eenduidig" in kas["ontbreekt"]["investeringen"]
+        assert kas["bronnen"]["investeringen"] == {materieel: "-2200", betaling: "364"}
+        feiten = {f["begrip"]: f for f in kas["herkomst"]["investeringen"]["feiten"]}
+        assert {t: (f["teken"], Decimal(f["waarde"])) for t, f in feiten.items()} == {
+            materieel: (0, -2200), betaling: (0, 364)}
     controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

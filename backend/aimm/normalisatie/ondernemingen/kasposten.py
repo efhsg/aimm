@@ -82,16 +82,19 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
     """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten.
 
     Geeft (aankopen of None, onverklaarde posten); None betekent: niet eenduidig ingedeeld.
+    Elke post wordt beoordeeld, zodat de onverklaarde posten ook bij een open totaal
+    en in elke volgorde vindbaar blijven.
     """
     aankopen = []
     # De posten die het totaal onzeker maken; ze tellen niet mee maar blijven vindbaar.
     onverklaard = []
+    eenduidig = True
     for tag, gewicht in delen.items():
         if tag in _OVERIGE_AANKOPEN or tag in _ALGEMEEN_SALDO or (tag == _VERKOOP_BEDRIJF and gewicht == 1):
             continue
         if tag in _ONTVANGSTEN and tag not in kandidaten:
             if gewicht != 1 or next(iter(posten[tag])) < 0:
-                return None, []
+                eenduidig = False
             continue
         if tag not in kandidaten:
             if _andere_kasstroom(tag, gewicht, next(iter(posten[tag])), ankers):
@@ -104,16 +107,17 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
                 continue
             # Ook een positief of nul eigen saldo kan aankopen en verkopen bevatten.
             onverklaard.append(tag)
-            continue
-        if gewicht != -1:
-            return None, []
-        if _gecombineerd(tag, bruto, ankers):
+        elif gewicht != -1:
+            eenduidig = False
+        elif _gecombineerd(tag, bruto, ankers):
             if kandidaten != {tag}:
-                return None, []
+                eenduidig = False
+            aankopen.append(tag)
         elif tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
-            return None, []
-        aankopen.append(tag)
-    return aankopen, onverklaard
+            eenduidig = False
+        else:
+            aankopen.append(tag)
+    return (aankopen if eenduidig else None), onverklaard
 
 
 def _kapitaaluitgave(staat, ankers):
@@ -280,7 +284,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
     if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
         investeringen = [aankoop]
         uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
-    elif onverklaard:
+    elif onverklaard and investeringen is not None:
         ontbreekt["investeringen"] = "Een andere investeringskasstroom kan aankopen van bedrijfsmiddelen bevatten"
     elif not investeringen or (not set(direct).issubset(investeringen)
                                and not (len(investeringen) == 1 and _gecombineerd(investeringen[0], bruto, ankers))):

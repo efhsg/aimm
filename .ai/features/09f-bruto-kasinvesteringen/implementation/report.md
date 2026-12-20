@@ -7,7 +7,7 @@ Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 
 - `sh scripts/check.sh`: geslaagd (52 backendtests, frontend-typecontrole).
 - `sh scripts/architectuur.sh`: A1–A5 0, "geen schendingen".
-- `normalisatie.PUBLICATIEKEUZE` is 69 (was 66) en `analyse.ANALYSEVERSIE` is 12 (was 11). Bestaande reeksen en analyses worden bij openen
+- `normalisatie.PUBLICATIEKEUZE` is 70 (was 66) en `analyse.ANALYSEVERSIE` is 12 (was 11). Bestaande reeksen en analyses worden bij openen
   opnieuw berekend uit de opgeslagen leveringen.
 - De diff raakt onder `backend/aimm` alleen `normalisatie`. Analyse en rapportage tonen het herstelde
   bedrag zonder wijziging; de tussenstand voor alleen materiële aankopen bestond al.
@@ -101,6 +101,25 @@ met `TypeError: 'bool' object is not iterable`, nu slaagt ze. De proef met 4.789
 ongewijzigd. Ahold en Alphabet, opnieuw doorgerekend uit de opgeslagen leveringen, zijn na
 serialisatie identiek aan de opgeslagen uitkomst van versie 69. Er is geen versieverhoging nodig,
 want alleen een eerder crashend pad verandert.
+
+## Herstelronde 5 (R4-F1)
+
+De afwijspaden van ronde 4 stopten de lus bij de eerste niet-eenduidige aankooppost. Een
+onverklaarde betaling die later in de rekenrelaties stond, verdween daardoor uit de bronnen en uit
+Herkomst. Het bewaren van betalingen hing zo af van de beslissing over het totaal en van de volgorde.
+Nu beoordeelt `_investeringen` altijd elke post. Een afwijzing zet alleen `eenduidig = False`, en
+pas aan het eind bepaalt dat of er een totaal komt. De onverklaarde posten komen dus altijd terug.
+In `_kas` gaat de reden "Niet alle investeringsuitgaven zijn eenduidig ingedeeld" bij een afwijzing
+voor op de reden voor onverklaarde posten, zoals vóór deze ronde.
+`PUBLICATIEKEUZE` gaat naar 70, omdat de bronnen in zulke gevallen veranderen.
+
+De herstelproef bevat nu de gecombineerde opgave: materieel −2.200 met gewicht +1 en `ext:Betaling` 364
+(gewicht −1, verankerd onder het algemene saldo), in beide volgorden van de rekenrelaties. Operationeel
+6.989 en het verschil 4.725 blijven staan. Er is geen totaal, de reden noemt de indeling, en de bronnen en
+Herkomst-feiten (teken 0) bevatten zowel −2.200 als 364. Op de vorige versie faalt de proef, omdat de 364
+ontbreekt. De tussenstand van 4.789 en de eerdere proeven slagen ongewijzigd. Ahold en Alphabet zijn
+identiek aan de opgeslagen uitkomst van versie 69 en na `werk_bij` op versie 70 opgeslagen
+(19.099/9.244, 22.783/11.195, f-317, Alphabet-tussenstand 73.266).
 
 ## Bronproef in de eigen worktree
 
