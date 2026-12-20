@@ -30,7 +30,8 @@ Eén plek, `_investeringen` in `kasposten.py`, plus één tabelregel:
 
 1. Het algemene overige saldo telt niet mee en blokkeert niet, onder IFRS
    (`overig_investeringssaldo`) net als al onder US GAAP (`overige_investeringen`).
-   De aparte blokkade op een niet-uitgesplitst IFRS-saldo vervalt.
+   De aparte blokkade op een niet-uitgesplitst IFRS-saldo vervalt. De bestaande uitleg
+   "Overige investeringskasstromen zijn niet meegeteld." verschijnt nu ook onder IFRS.
 2. Een extensiebegrip dat volgens de verankering **alleen** onder dat algemene saldo valt,
    en zelf geen delen heeft, hoort bij dat saldo. Geen naamregel.
 3. `ifrs.json` → `kasposten.overige_aankopen` krijgt
