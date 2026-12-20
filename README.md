@@ -103,6 +103,26 @@ op de draaiende database volstaat bijvoorbeeld
 sh scripts/compose.sh exec -T db psql -U aimm -d aimm -c 'SELECT current_database()'
 ```
 
+### Twee codeversies vergelijken
+
+`sh scripts/vergelijk.sh <startcommit>` vergelijkt de werkmap, inclusief lokale wijzigingen,
+met de startcommit op de vaste selectie `loop-65` uit de gedeelde broncache. Het script vindt
+de cache op de ontwikkelhost in `/opt/dev/aim/aimm-cache/` en in de Loop in
+`/projects/aim/aimm-cache/`; `AIMM_CACHE` kiest een andere map, zoals een tijdelijke kopie.
+Het geeft de bestanden uit `selecties/loop-65.sha256` via stdin aan een container zonder
+netwerk en database. Daar controleert de huidige Opslag de lijst tegen de afgesproken
+SHA-256 en elk bestand bij het lezen. Beide versies rekenen op dezelfde leveringen.
+
+De uitvoer noemt beide versies, de SHA-256 van de lijst, per onderneming en onderdeel
+gelijk of verschil, het aantal verwerkte leveringen, de bronverzoeken, de rekentijd en de
+exitstatus. Alleen **alles gelijk** geeft 0. Ontbreekt de set of een bestand, wijkt de lijst
+af of faalt een levering, dan stopt de vergelijking met een fout en haalt niets op.
+Hergebruik de uitvoer binnen de Loop zolang invoer, rekenwerk en vergelijkingscode gelijk blijven.
+Verlangt een opdracht de vergelijking, dan controleert de reviewer selectie en codeversies in
+deze uitvoer. Zonder die uitvoer blijft de vergelijking onbewezen. Een gewone bouwstap
+vergelijkt niet verplicht. Herstel van de cache staat in
+[de herstelinstructies](/opt/dev/aim/aimm-cache/LEESMIJ.md#herstel-op-de-ontwikkelhost).
+
 ## Toegang
 
 Open de webpagina op het adres van deze installatie. Ontgrendel AIMM met
