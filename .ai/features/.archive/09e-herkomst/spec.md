@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-**Voorwaarde.** [09d](../.archive/09d-naamregels/spec.md) staat op `main`. Elk bedrag loopt via een
+**Voorwaarde.** [09d](../09d-naamregels/spec.md) staat op `main`. Elk bedrag loopt via een
 standaardbegrip, de verankering of de rekenrelaties, en blijft anders open met de reden.
 
 ## Resultaat
@@ -65,7 +65,7 @@ Per beschikbaar jaarcijfer ziet de belegger van boven naar beneden:
 Geen bedrag, maat of open plek verandert. Alleen de versie van de normalisatie gaat omhoog, zodat
 opgeslagen reeksen opnieuw worden doorgerekend.
 
-**Bouwverslag.** De bouwer legt het bewijs vast in `.ai/features/09e-herkomst/implementation/report.md`:
+**Bouwverslag.** De bouwer legt het bewijs vast in `.ai/features/.archive/09e-herkomst/implementation/report.md`:
 - Per bronproef de getoonde herkomst en de uitkomst van de handmatige linkcontrole.
   Noteer bij ESEF of de viewer het juiste feit selecteert.
 - Vergelijk startcommit en nieuwe versie met `scripts/vergelijk.py` op dezelfde opgeslagen

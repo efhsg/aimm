@@ -220,3 +220,67 @@ Tryg heeft geen jaren: de publicaties bevatten geen geconsolideerde cijfers.
 - Een publicatie zonder publicatiedatum in het register toont de datum waarop ze bekend was, als "bekend op".
   Een voorbeeld is Shell 2025 `…-ESEF-GB-0`: "bekend op 2026-03-18". `…-ESEF-NL-0` heeft wel een publicatiedatum (2026-03-12).
   Dit is na herberekening van de werkmapdatabase in de browser nagezien.
+
+<!-- promptmanager-loop-run-trace run=654 -->
+## Runspoor AIMM #59
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #59 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #59
+- Keten: `Implementation`
+- Branch: `delivery/run-654-09e-herkomst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `e1402bdbd5fc`, spec `ad9e4c0f5fe6`
+
+### Release
+
+- Releasecommit: `a5ec45cf3a64`
+- Mergecommit: `5ef13f4de95a`
+- Gedeployde commit: `5ef13f4de95a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e1402bdbd5fc`, spec `ad9e4c0f5fe6`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e1402bdbd5fc`, spec `ad9e4c0f5fe6`
+- Eerdere controlerondes: 3
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `3d44f8ca1abf`, spec `c6e65cefe1cb`, bevindingen: 7
+  - hoog: Bij voortgezette activiteiten slaat de analyse de herkomst van de kapitaalstand expliciet over en ontbreken ook uitklapbare kwartaal- en segmentbedragen, waardoor de belegger bij de in het bouwverslag vastgestelde GPC-gevallen het rendement niet tot de gebruikte balansfeiten kan herleiden.
+  - hoog: De kasherkomst neemt uitsluitend bronposten over zonder de vaststellingsstrategie, waardoor bij samengestelde investeringen de optelling ontbreekt, bij reeds operationeel betaalde IFRS-rente een positief feit de resterende nul niet verklaart en bij US GAAP die nul helemaal geen herkomst krijgt, zod…
+  - hoog: Wanneer verschillende publicaties dezelfde investering onder verschillende extensiebegrippen melden, voegt de code de bronposten samen maar koppelt zij alle feiten aan de eerste publicatie, waardoor een belegger voor een post uit de tweede publicatie een verkeerde vindplaats en mogelijk een onterec…
+  - hoog: Open kasbedragen en rendementsmaten worden in de tabel als een streepje weergegeven zonder uitklapbare reden, terwijl de kasbron bij een onzeker totaal met resterende bronposten juist feiten en links onder datzelfde open totaal kan tonen doordat '\_kas' de reden met 'setdefault' toevoegt.
+  - hoog: De onbegrensde '@cache' op de instantiemethode '\_namen' houdt iedere nieuw aangemaakte ESEF-bron met alle rapportpakketten, feit-id’s en rekenrelaties vast zolang het proces draait, waardoor opeenvolgende verversingen steeds meer geheugen gebruiken en uiteindelijk de verwerking kunnen laten uitvall…
+  - middel: Bij meerdere registervermeldingen van hetzelfde rapportpakket komen de getoonde publicatiereferentie en datum uit 'p' en de viewerlink uit de onafhankelijk gekozen 'bron', zodat de link een andere indiening kan openen dan de belegger als gebruikte publicatie ziet.
+  - middel: De nieuwe herkomst bewaart alleen de termen van de primaire berekening van het afgeleide bedrijfsresultaat, waardoor de eveneens getoonde bedragen van de tegenproef bij onder meer GPC geen eigen feit en link krijgen en de belegger de aansluiting op de gerapporteerde winst niet volledig kan narekene…
+  - Tegelijk met de controles (item #11106): controles green in 17 s, review in 56 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `34a15d2c8e40`, spec `ad9e4c0f5fe6`, bevindingen: 7
+  - hoog: Bij voortgezette activiteiten ontbreekt de herkomst van de kapitaalstand en blijven kwartaal- en segmentbedragen zonder uitklapbare feiten, waardoor de belegger het rendement in de vastgestelde GPC-gevallen niet volledig kan narekenen.
+  - hoog: De kasherkomst mist de berekening van samengestelde investeringen en de verklaring van de resterende nul voor reeds operationeel betaalde rente, waardoor de belegger de aftrekken voor de vrije kasstroom niet kan controleren.
+  - hoog: Bij dezelfde investering onder verschillende extensiebegrippen uit meerdere publicaties krijgen alle feiten de eerste publicatiereferentie, waardoor de belegger voor een feit uit de andere publicatie een verkeerde vindplaats krijgt.
+  - hoog: Open kasbedragen en rendementsmaten missen een uitklapbare reden in de tabel en een onzeker investeringstotaal kan bij de kasbronnen alsnog feiten en links tonen, waardoor de belegger de onzekerheid verkeerd kan beoordelen.
+  - hoog: De onbegrensde cache op '\_namen' houdt iedere ESEF-bron inclusief rapportpakketten, feit-id’s en rekenrelaties vast gedurende de proceslevensduur, waardoor opeenvolgende verversingen het beschikbare geheugen kunnen uitputten.
+  - middel: Bij meerdere registervermeldingen van hetzelfde rapportpakket worden publicatiereferentie en viewerlink onafhankelijk gekozen, waardoor de belegger een andere indiening kan openen dan de vermelde publicatie.
+  - middel: De herkomst van het afgeleide bedrijfsresultaat mist de afzonderlijke feiten en links van de getoonde tegenproef, waardoor de belegger bij onder meer GPC de aansluiting op de gerapporteerde winst niet volledig kan controleren.
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `a4c79cb0e46e`, spec `ad9e4c0f5fe6`, bevindingen: 4
+  - hoog: Bij dezelfde investering onder twee extensiebegrippen toont de nieuwe berekening beide bedragen met een plusteken, waardoor de belegger bijvoorbeeld 30 + 30 ziet voor een investering van 30 ondanks de toelichting dat zij eenmaal meetelt.
+  - hoog: Bij een volledig ontbrekende kasopgave of balansstand blijft de tabel een streepje zonder uitklapbare reden tonen doordat de analyse vroeg terugkeert of de weergave de herkomst overslaat, waardoor de belegger het ontbrekende bedrag niet ter plaatse kan beoordelen.
+  - middel: Bij meerdere registervermeldingen van hetzelfde rapportpakket worden publicatiereferentie en viewerlink nog steeds onafhankelijk gekozen, waardoor de belegger een andere indiening kan openen dan de vermelde publicatie.
+  - middel: De herkomst van het afgeleide bedrijfsresultaat mist nog steeds de afzonderlijke feiten en links van de getoonde tegenproef, waardoor de belegger bij onder meer GPC de aansluiting op de gerapporteerde winst niet volledig kan narekenen.
+  - Tegelijk met de controles (item #11120): controles green in 17 s, review in 34 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `e1402bdbd5fc`, spec `ad9e4c0f5fe6`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11127): controles green in 16 s, review in 25 s
+
+### Acceptatieproeven
+
+- Versie `a5ec45cf3a64`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-20 03:14:34: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
