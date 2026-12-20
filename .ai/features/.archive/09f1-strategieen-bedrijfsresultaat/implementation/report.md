@@ -156,3 +156,47 @@ de tuple, en imports uit de nieuwe modules). Hun financiële verwachtingen zijn 
   is alleen aangetoond met de nieuwe synthetische test en ongewijzigd overgenomen uit `_vermengd`.
 - De browserproef (Verdienkracht → Bekijk bedragen → Herkomst) is niet in de browser gedaan.
   De getoonde gegevens zijn wel uit dezelfde opgeslagen uitkomsten vastgesteld (zie hierboven).
+
+<!-- promptmanager-loop-run-trace run=660 -->
+## Runspoor AIMM #65
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #65 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #65
+- Keten: `Implementation`
+- Branch: `delivery/run-660-09f1-strategieen-bedrijfsresultaat` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `01dabddedd0e`, spec `5b3f928d6596`
+
+### Release
+
+- Releasecommit: `1a4efa0fde7a`
+- Mergecommit: `f3cad48b7ecf`
+- Gedeployde commit: `f3cad48b7ecf`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `01dabddedd0e`, spec `5b3f928d6596`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `01dabddedd0e`, spec `5b3f928d6596`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `80c9f192a241`, spec `5b3f928d6596`, bevindingen: 1
+  - middel: Een SQL-fout tijdens opslag.levering(id) laat de gedeelde PostgreSQL-transactie afgebroken achter, waardoor de volgende onderneming InFailedSqlTransaction veroorzaakt en de verplichte melding verwerkingsfout met onderneming, levering en getroffen versies verloren gaat, zoals bevestigd met een leesp…
+  - Tegelijk met de controles (item #11373): controles green in 38 s, review in 70 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `01dabddedd0e`, spec `5b3f928d6596`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11380): controles green in 45 s, review in 39 s
+
+### Acceptatieproeven
+
+- Versie `1a4efa0fde7a`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-20 23:46:55: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -11,7 +11,7 @@ blijven de reden en de zelfstandig bruikbare cijfers staan.
 
 De normalisatie van het bedrijfsresultaat bij reguliere ondernemingen krijgt
 één interface voor de vijf bestaande routes. Alle financiële uitkomsten blijven gelijk.
-Voer 09f1 uit vóór [09g](../09g-bedrijfsresultaat/spec.md). De bronproef voor
+Voer 09f1 uit vóór [09g](../../09g-bedrijfsresultaat/spec.md). De bronproef voor
 Shell gaat uit van de rekenregels van vóór die wijziging.
 
 Breid architectuurcontrole A2 uit zodat het ontbreken van de strategieën of
@@ -26,14 +26,14 @@ De bescherming blijft tijdens en na deze stap volledig van kracht.
 ## Eén beslissing per strategie
 
 Pas het [Strategy Pattern](https://refactoring.guru/design-patterns/strategy)
-toe volgens [CLAUDE.md](../../../CLAUDE.md#architectuur). Elke strategie bepaalt
+toe volgens [CLAUDE.md](../../../../CLAUDE.md#architectuur). Elke strategie bepaalt
 zelf of de presentatie past en levert haar beslissing met de gebruikte posten,
 tekens en eventuele tegenproef. Zo hoeft de aanroeper de berekening niet meer
-[te reconstrueren](../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L701).
+[te reconstrueren](../../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L701).
 Behoud ook het bewijs waarop de keuze van de netto-omzet steunt.
 
 Roep de zelfstandige strategieën via één interface aan in de
-[bestaande volgorde](../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L627).
+[bestaande volgorde](../../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L627).
 Rechtstreeks gerapporteerd resultaat gaat voor, gevolgd door lasten met rente,
 gescheiden lasten, IFRS-uitsplitsing en US-GAAP-uitsplitsing.
 
@@ -50,7 +50,7 @@ specifieke reden. De opgeslagen statussen en velden blijven gelijk.
 
 ## Architectuurcontrole
 
-Behoud de [bestaande importgrenzen](../../../scripts/architectuur/controle.py#L139).
+Behoud de [bestaande importgrenzen](../../../../scripts/architectuur/controle.py#L139).
 Voeg alleen voor het bedrijfsresultaat twee statische controles toe.
 
 1. De map `backend/aimm/normalisatie/ondernemingen/strategieen/` bestaat en
@@ -58,7 +58,7 @@ Voeg alleen voor het bedrijfsresultaat twee statische controles toe.
 2. Elke strategiemodule biedt een ingang die met dezelfde argumenten kan
    worden aangeroepen. De bouwer kiest de argumenten.
 
-Gebruik het [schone voorbeeld](../../../scripts/architectuur/voorbeelden/schoon)
+Gebruik het [schone voorbeeld](../../../../scripts/architectuur/voorbeelden/schoon)
 als positieve proef. Laat op afzonderlijke tijdelijke kopieën de strategiemap
 weg en geef één strategie een extra verplicht argument. A2 meldt in beide
 gevallen de betreffende schending en de controle eindigt met een exitstatus
@@ -78,7 +78,7 @@ en exitstatus 0 vereisen dat beide versies alle leveringen succesvol verwerken
 en alle uitkomsten over alle beschikbare jaren exact overeenkomen, inclusief
 open velden, toelichtingen, bronverwijzingen en versienummers.
 
-Pas [het vergelijkingshulpmiddel](../../../scripts/vergelijk.py#L99) aan.
+Pas [het vergelijkingshulpmiddel](../../../../scripts/vergelijk.py#L99) aan.
 Een technische fout bij het lezen of verwerken van een levering maakt de
 vergelijking ongeldig, ook als beide versies dezelfde fout geven. Meld
 **verwerkingsfout** met onderneming, levering en getroffen versie. Een
