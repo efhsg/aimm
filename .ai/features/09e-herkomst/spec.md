@@ -53,7 +53,8 @@ Per beschikbaar jaarcijfer ziet de belegger van boven naar beneden:
   en per feit begrip, id, naam, periode, valuta, bedrag, publicatie en link. Het id is alleen bij
   ESEF beschikbaar en kan ontbreken. De lezers halen labels, ids en documenten uit de opgeslagen bronbestanden.
 - **Analyse** geeft de herkomst van de jaarcijfers ongewijzigd door en koppelt haar eigen
-  uitkomsten aan de gebruikte formule en invoer.
+  uitkomsten aan de gebruikte formule en invoer. Alle nieuwe gegevens over herkomst staan,
+  in jaarcijfers en analyse, onder een sleutel `herkomst`.
 - **Rapportage** toont haar in de gedeelde tabel.
 
 Geen bedrag, maat of open plek verandert. Alleen de versie van de normalisatie gaat omhoog, zodat
@@ -76,8 +77,8 @@ opgeslagen reeksen opnieuw worden doorgerekend.
 | Shell | 2025 | Bedrijfsresultaat **open** | De reden over `shel:InterestAndOtherIncome`, geen feit en geen link. |
 | Ahold Delhaize | 2025 | Bedrijfsresultaat **3.542** | `ifrs-full:ProfitLossFromOperatingActivities`, `ifrs.json · ondernemingen.bedrijfsresultaat`, link naar het feit. |
 | Apple | 2025 | Bedrijfsresultaat **133.050** | `us-gaap:OperatingIncomeLoss` met het label uit Companyfacts. De link opent `aapl-20250927.htm` in de SEC-viewer. |
-| Apple | 2025 | Totale activa bij einde boekjaar | `us-gaap:Assets`, balansdatum 27 september 2025 en link naar de gebruikte indiening. |
-| Apple | 2025 | Operationele kasstroom | `us-gaap:NetCashProvidedByUsedInOperatingActivities`, boekjaar tot en met 27 september 2025 en link naar de gebruikte indiening. |
+| Apple | 2025 | Totale activa **359.241** bij einde boekjaar | `us-gaap:Assets`, balansdatum 27 september 2025 en link naar de gebruikte indiening. |
+| Apple | 2025 | Operationele kasstroom **111.482** | `us-gaap:NetCashProvidedByUsedInOperatingActivities`, boekjaar tot en met 27 september 2025 en link naar de gebruikte indiening. |
 | GPC | 2025 | Bedrijfsresultaat **960,651** afgeleid | De strategie en de berekening. Elke term heeft zijn begrip, naam, bedrag en een link naar het 10-K. |
 | ING | 2025 | Kostenratio **54,63%** | Kosten **12.583** gedeeld door inkomsten **23.035**, beide uitklapbaar tot tabelregel en feiten met links. |
 | NN Group | 2025 | Opbrengsten **11.517** | Tabelregel en feiten met links. |
