@@ -40,7 +40,7 @@ export function Rapport({ analyse }: Uitkomst) {
       <Breuken reeks={reeks}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
     </div>
-    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonMarge}/>
+    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
   </>;
 }
 

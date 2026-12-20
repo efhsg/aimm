@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from .ontbrekend import meldingen, reden as open_reden
+
 MATEN = ("rendement", "marge", "omloop")
 NAMEN = {"rendement": "rendement", "marge": "operationele marge", "omloop": "omzet per 100 aangewend kapitaal"}
 MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
@@ -31,6 +33,9 @@ def _waarde(rij, maat):
     cijfer = rij.get("kapitaal", {}).get(maat, {})
     if "waarde" in cijfer:
         return Decimal(cijfer["waarde"]), None
+    # Open invoer: de melding noemt verslag en jaren al.
+    if reden := open_reden(rij, maat):
+        return None, reden
     return None, hiaat(rij, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt")
 
 
@@ -45,7 +50,8 @@ def _marge(reeks):
     if vorig:
         eerder, reden = _waarde(vorig, "marge")
         uitkomst["vorig_jaar"] = vorig["jaar"]
-        if eerder is None:
+        # Zonder eigen waarde valt er niets te vergelijken; dat herhaalt geen reden.
+        if eerder is None and waarde is not None:
             uitkomst["verschil_reden"] = f'Marge {vorig["jaar"]}: {reden}'
         elif waarde is not None:
             uitkomst["vorige"] = str(eerder)
@@ -66,10 +72,11 @@ def _rendement(reeks):
     uitkomst = {"jaar": nieuw["jaar"], "eerste_jaar": eerste["jaar"]}
     for sleutel, rij in (("waarde", nieuw), ("eerste", eerste)):
         waarde, reden = _waarde(rij, "rendement")
-        if waarde is None:
-            uitkomst[sleutel + "_reden"] = f'Rendement {rij["jaar"]}: {reden}'
-        else:
+        if waarde is not None:
             uitkomst[sleutel] = str(waarde)
+        # Zonder eigen waarde valt er niets te vergelijken; dat herhaalt geen reden.
+        elif sleutel == "waarde" or "waarde" in uitkomst:
+            uitkomst[sleutel + "_reden"] = f'Rendement {rij["jaar"]}: {reden}'
     return uitkomst
 
 
@@ -209,5 +216,6 @@ def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
             "kas_per_winst": _kas_per_winst(kas) if kas else {"reden": "Geen kasopgave."},
             "vrije_kasstroom": _vrije_kasstroom(reeks),
             "ontleding": _ontleding(reeks),
+            "ontbrekend": meldingen(reeks),
         }
     return {"afsluitmaand": afsluitmaand(jaren), "perioden": uitkomst}

@@ -89,7 +89,9 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
   for (const [veld, naam, eenheid] of kaart.maten) {
     kolommen.push([naam, r => {
       const waarde = r.kapitaal?.[veld].waarde;
-      return <>{waarde == null ? "—" : <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>}
+      // De reden staat per maat en jaar al één keer boven de tabel; de cel verwijst ernaar.
+      return <>{waarde != null ? <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
+        : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>reden hierboven</small></> : "—"}
         <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
     }]);
   }
@@ -164,12 +166,19 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   const naam = (m: Maat) => kaart.maten.find(([v]) => v === m)?.[1] ?? LIJNEN[m].naam;
   const waarde = (m: Maat, w: string | null) => w == null ? "—"
     : percentage(Number(w)).replace(/^-/, MIN) + LIJNEN[m].eenheid;
+  // Alleen met alle drie de lijnen beantwoordt de grafiek haar vraag; anders noemt de titel wat overblijft.
+  const getekend = volgorde.filter(m => maten[m].index);
+  const volledig = getekend.length === volgorde.length;
+  const getoond = opsomming.format(getekend.map(m => naam(m).toLowerCase()));
 
   return <>
-    <h3>Welke factor draagt het rendement? <small className="muted">rendement = marge × omloop · index, {basisjaar} = 100</small></h3>
-    <p>{zin(ontleding)}</p>
-    <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.index} role="img"
-      aria-label={`Index van rendement, omloop en marge, ${basisjaar} = 100`}>
+    {volledig
+      ? <h3>Welke factor draagt het rendement? <small className="muted">rendement = marge × omloop · index, {basisjaar} = 100</small></h3>
+      : <h3>{getekend.length ? getoond.charAt(0).toUpperCase() + getoond.slice(1) : "Rendement, marge en omloop"}
+        {getekend.length > 0 && <small className="muted"> index, {basisjaar} = 100</small>}</h3>}
+    {volledig && <p>{zin(ontleding)}</p>}
+    {getekend.length > 0 && <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.index} role="img"
+      aria-label={`Index van ${opsomming.format(getekend.map(m => LIJNEN[m].naam.toLowerCase()))}, ${basisjaar} = 100`}>
       {stappen.map(w => <g key={w}>
         <line x1={links} x2={breed - rechts} y1={y(w)} y2={y(w)}
           className={w === 100 ? styles.referentie : styles.raster}/>
@@ -197,10 +206,10 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
             {LIJNEN[m].naam.toLowerCase()} {Math.round(Number(index[eindjaar]))}</text>}
         </g>;
       })}
-    </svg>
+    </svg>}
     <ul className={styles.indexlegenda}>{volgorde.map(m => {
       const r = maten[m];
-      return <li key={m}><Lijnvoorbeeld maat={m}/> <strong>{naam(m)}</strong>{" "}
+      return <li key={m}>{r.index && <><Lijnvoorbeeld maat={m}/> </>}<strong>{naam(m)}</strong>{" "}
         {basisjaar} {waarde(m, r.begin)} → {eindjaar} {waarde(m, r.eind)}
         {r.index_reden && <> · geen index{r.begin == null ? `: ${basisjaar} ontbreekt (zie hieronder)` : `: ${r.index_reden}`}</>}
       </li>;

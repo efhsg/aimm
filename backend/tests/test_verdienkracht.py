@@ -345,8 +345,11 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
     feiten["Revenues"][-1]["val"] = 180
     rij = uitkomst("Capital Goods")["jaren"][0]
-    assert all(tekst in rij["reden"] for tekst in ("omzet", "resultaat", "2 versies van het SEC-verslag van 2026-03-01"))
-    assert "0000000123-26-000005" not in rij["reden"]
+    # De marge verwijst kort naar de open invoer; de technische reden staat in de herkomst.
+    assert rij["reden"] == "Bedrijfsresultaat niet vast te stellen. Netto-omzet niet vast te stellen"
+    technisch = " ".join(rij["herkomst"][veld]["reden"] for veld in ("omzet", "resultaat"))
+    assert all(tekst in technisch for tekst in ("omzet", "resultaat", "2 versies van het SEC-verslag van 2026-03-01"))
+    assert "0000000123-26-000005" not in technisch
 
     # Bij twee volledige standen beslist alleen de latere bevestiging van de betwiste post.
     feiten["Revenues"][-1]["val"] = 150
@@ -936,14 +939,16 @@ def test_kerncijfers_apple_en_grensgevallen():
 
     # Een hiaat noemt het beschikbare jaarverslag; zonder verslag ontbreekt het boekjaar zelf.
     reeks = [jaar(2024, 10, 100, 50, 50), jaar(2025), jaar(2026, 20, 100, 50, 50)]
-    reeks[1].update(verslag="het jaarverslag over 2025", kapitaal={m: {"reden": "Bedrijfsresultaat ontbreekt"} for m in
-                                                                   ("rendement", "marge", "omloop")})
+    reeks[1].update(verslag="het jaarverslag over 2025", omzet="100", kapitaal={
+        m: {"reden": "Geen vergelijkbare balans"} for m in ("rendement", "marge", "omloop")})
     reeks[1]["kas"] = {"reden": "Geen bruikbare kasopgave voor dit boekjaar.", "verslag": "het SEC-verslag van 2025-11-01"}
     wissel = {"van": 2025, "tot": 2026, "uitleg": "2025 is gerapporteerd in EUR en 2026 in USD."}
     for m in ("rendement", "omloop"):
         reeks[2]["kapitaal"][m]["breuk"] = wissel
     periode = kerncijfers(reeks, None)["perioden"]["5"]
-    assert periode["marge"]["verschil_reden"] == "Marge 2025: Bedrijfsresultaat ontbreekt (in het jaarverslag over 2025)."
+    assert periode["marge"]["verschil_reden"] == "Marge 2025: Bedrijfsresultaat niet vast te stellen"
+    assert periode["ontleding"]["maten"]["omloop"]["ontbreekt"] == {
+        "2025": "Geen vergelijkbare balans (in het jaarverslag over 2025)."}
     assert "in het SEC-verslag van 2025-11-01" in periode["vrije_kasstroom"]["verschil_reden"]
     assert periode["ontleding"]["beperkte_overgangen"] == [{
         "van": 2025, "tot": 2026, "maten": ["rendement", "omzet per 100 aangewend kapitaal"], "uitleg": [wissel["uitleg"]]}]

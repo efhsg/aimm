@@ -1,5 +1,6 @@
 import type { Periodecijfers } from "./model";
 import { bereik, metTeken, miljoen, opsomming, percentage } from "./notatie";
+import { Melding } from "../melding";
 import styles from "../verdienkracht.module.css";
 
 /** Bovenaan: elk kerncijfer met een vergelijkingspunt, zodat beter of slechter ook zonder kleur leesbaar is. */
@@ -7,7 +8,8 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
   const { marge, rendement, kas_per_winst: kas, vrije_kasstroom: vrij } = cijfers;
   const [eerste, laatste] = cijfers.jaren;
   const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
-  return <ul className={styles.kerncijfers} aria-label={`Kerncijfers ${eerste}–${laatste}`}>
+  return <>{cijfers.ontbrekend.map(m => <Melding key={m.invoer} soort="info" kop="Ontbreekt.">{m.tekst}</Melding>)}
+  <ul className={styles.kerncijfers} aria-label={`Kerncijfers ${eerste}–${laatste}`}>
     <li className="card">
       <span className="muted">Operationele marge {marge.jaar}</span>
       {marge.waarde ? <strong>{percentage(Number(marge.waarde))}%</strong> : ontbreekt}
@@ -26,7 +28,7 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       {rendement.waarde_reden && <small>{rendement.waarde_reden}</small>}
       {rendement.eerste_jaar !== rendement.jaar && (rendement.eerste
         ? <small>In {rendement.eerste_jaar}: {percentage(Number(rendement.eerste))}%</small>
-        : <small>Vergelijking met {rendement.eerste_jaar} niet vast te stellen: {rendement.eerste_reden}</small>)}
+        : rendement.eerste_reden && <small>Vergelijking met {rendement.eerste_jaar} niet vast te stellen: {rendement.eerste_reden}</small>)}
     </li>
     <li className="card">
       <span className="muted">Operationele kasstroom / groepswinst {bereik(kas.jaren)}</span>
@@ -51,5 +53,5 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       <strong className={styles.ontbreekt}>Nog niet berekend</strong>
       <small>Koers en waarde per aandeel volgen in een latere stap.</small>
     </li>
-  </ul>;
+  </ul></>;
 }
