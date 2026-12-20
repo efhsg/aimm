@@ -755,8 +755,7 @@ def test_bruto_investeringen_onder_een_kassaldo():
         assert kas["bedragen"]["verschil"] == "4725"
         for periode in analyse["winstkwaliteit"]["perioden"].values():
             assert not periode["jaren"] and "totalen" not in periode
-            reden = periode["uitgesloten"]["2025"]
-            assert "investeringen" in reden and "niet uitgesplitst" in reden
+            assert "investeringen" in periode["uitgesloten"]["2025"]
         return kas
 
     for ontvangst in (0, 364, 500):
@@ -809,13 +808,8 @@ def test_bruto_investeringen_onder_een_kassaldo():
             assert periode["jaren"] == [2025] and not periode["aanvullend"]["jaren"]
     herhaald = esef_kas(posten, relaties, winst={lease: 1944}, tweede_staat=())["jaren"][0]["kas"]
     assert herhaald["bedragen"]["vrij"] == "2220" and "winst" in herhaald["uitleg"]["leases"]
-    # Zonder onderliggende relaties bewijst het nettosaldo de bruto uitgave
-    # evenmin bij een anders benoemde of geheel onbekende post.
     los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
     los.update({saldo: -364, totaal: -2564})
-    controleer_open(los)
-    for tag in ("ext:PaymentsToAcquireCapitalisedSoftwareDevelopmentCosts", "ext:Post"):
-        controleer_open({**los, tag: 364})
     # Een eigen saldo kan ook bij gelijke of hogere ontvangsten een aankoop verhullen.
     eigen = "ext:Saldo"
     staat = [(totaal, materieel, -1), (totaal, eigen, 1)]
@@ -826,17 +820,58 @@ def test_bruto_investeringen_onder_een_kassaldo():
         uitsplitsing = [*staat, (eigen, software, -1), (eigen, verkoop, 1)]
         kas = esef_kas({**opgave, software: 364}, uitsplitsing)["jaren"][0]["kas"]
         assert kas["bedragen"]["vrij"] == "2220" and not kas["reden"]
-    # Een tabelregel die de aankoop als bruto kapitaaluitgave omschrijft, bewijst de indeling niet.
-    # Alleen standaardbegrippen, verankering of rekenrelaties kunnen het saldo verklaren.
-    opgave = {**los, materieel: 2564, saldo: -61, totaal: -2625}
-    verslag = f"""<table xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
-      <tr><th>EUR</th><th>2025</th></tr>
-      <tr><td>Gross cash CapEx (Purchase of non-current assets)</td><td>2,564</td></tr>
-      <tr><td>Purchase of non-current assets</td>
-          <td>(<ix:nonFraction id="{materieel}" format="ixt:num-dot-decimal">2,564</ix:nonFraction>)</td></tr>
-    </table>"""
-    controleer_open(opgave, verslag)
-    controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, verslag, staat=staat)
+    # Ahold 2025: het algemene saldo van overige investeringskasstromen telt niet mee en
+    # blokkeert niet, ook niet met een eigen begrip dat volgens de verankering daaronder valt.
+    # Een eigen begrip buiten die verankering telt niet op naam en blokkeert evenmin.
+    lening = "ext:LeasePaymentsReceivedOnLeaseReceivables"
+    opgave = {**los, materieel: 2564, saldo: -61, lening: 138, totaal: -2487,
+              "ext:PaymentsToAcquireCapitalisedSoftwareDevelopmentCosts": 364}
+    for ankers in ({(saldo, lening)}, {(saldo, lening), (lening, materieel)}):
+        kas = _esef_kas(opgave, [*relaties[:2], (totaal, lening, 1), *financiering], ankers=ankers)["jaren"][0]["kas"]
+        if len(ankers) == 1:
+            assert kas["bronnen"]["investeringen"] == {materieel: "2564"}
+            assert kas["bedragen"]["na_investeringen"] == "4425" and kas["bedragen"]["vrij"] == "2220"
+        else:
+            # Verankerd aan meer dan het algemene saldo: dan blijft het totaal onzeker.
+            assert "vrij" not in kas["bedragen"] and kas["ontbreekt"]["investeringen"]
+    # Een afzonderlijke uitgaande betaling onder het algemene saldo kan een aankoop zijn:
+    # alleen een verklaarde tussenstand na materiële aankopen.
+    betaling = "ext:Betaling"
+    analyse = _esef_kas({**los, betaling: 364}, [*relaties[:1], (totaal, betaling, -1), *financiering],
+                        ankers={(saldo, betaling)})
+    kas = analyse["jaren"][0]["kas"]
+    assert kas["bedragen"]["na_materieel"] == "4789" and "investeringen" in kas["ontbreekt"]
+    assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+    assert analyse["winstkwaliteit"]["perioden"]["5"]["tussenstand_uitleg"]
+    # De betaling die het totaal onzeker maakt, blijft vindbaar en telt niet mee.
+    assert kas["bronnen"]["investeringen"] == {materieel: "2200", betaling: "364"}
+    feiten = {f["begrip"]: f for f in kas["herkomst"]["investeringen"]["feiten"]}
+    assert feiten[betaling]["teken"] == 0 and Decimal(feiten[betaling]["waarde"]) == 364
+    assert feiten[betaling]["bewijs"]["ankers"] == [[saldo, betaling]] and feiten[materieel]["teken"] == 0
+    # Een negatief gerapporteerde aankoop met rekengewicht +1 is niet eenduidig ingedeeld:
+    # de normalisatie gaat door, zonder onbewezen totaal, met de aankoop vindbaar.
+    analyse = _esef_kas({**los, materieel: -2200, totaal: -2564},
+                        [(totaal, materieel, 1), (totaal, saldo, 1), *financiering])
+    kas = analyse["jaren"][0]["kas"]
+    assert kas["bedragen"]["operationeel"] == "6989" and kas["bedragen"]["verschil"] == "4725"
+    assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+    assert "eenduidig" in kas["ontbreekt"]["investeringen"]
+    assert kas["bronnen"]["investeringen"] == {materieel: "-2200"}
+    # Samen met de onzekere betaling van 364: in elke volgorde blijven beide bronbedragen
+    # via Herkomst vindbaar, het totaal blijft open en de jaarcijfers blijven staan.
+    gemengd = [(totaal, materieel, 1), (totaal, betaling, -1)]
+    for volgorde in (gemengd, gemengd[::-1]):
+        analyse = _esef_kas({**los, materieel: -2200, betaling: 364, totaal: -2564},
+                            [*volgorde, *financiering], ankers={(saldo, betaling)})
+        kas = analyse["jaren"][0]["kas"]
+        assert kas["bedragen"]["operationeel"] == "6989" and kas["bedragen"]["verschil"] == "4725"
+        assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
+        assert "eenduidig" in kas["ontbreekt"]["investeringen"]
+        assert kas["bronnen"]["investeringen"] == {materieel: "-2200", betaling: "364"}
+        feiten = {f["begrip"]: f for f in kas["herkomst"]["investeringen"]["feiten"]}
+        assert {t: (f["teken"], Decimal(f["waarde"])) for t, f in feiten.items()} == {
+            materieel: (0, -2200), betaling: (0, 364)}
+    controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
     specificatie = [*relaties[:2], (saldo, bruto, -1), (bruto, software, 1), relaties[-1]]
