@@ -1,75 +1,49 @@
-# Wanneer is een aankoopregel het volledige bedrag aan kasinvesteringen?
+# Welke kasinvesteringen tellen mee voor de vrije kasstroom?
 
 Onderzoek voor [09f](../../.ai/features/09f-bruto-kasinvesteringen/spec.md), 20 december 2026.
-Bedragen in miljoenen van de verslagvaluta. De bronproef hieronder controleert de
-publicaties. De nieuwe beslisregel is nog niet in AIMM gebouwd.
+Bedragen in miljoenen van de verslagvaluta.
 
-## Waar het misging
-
-De [proef van 06](../../.ai/features/.archive/06-winstkwaliteit/spec.md) laat voor Ahold in
-2025 een betaling van 2.564 zien. Het standaardbegrip in de kasstroomstaat beschrijft
-materiële activa. De onderneming omschrijft de aankoop van vaste activa breder.
-De oude code koppelde twee tabellen op omschrijving, jaren, eenheid en bedragen.
-Een sluitende uitsplitsing naar activa was geen voorwaarde. Zo kan een investering
-in software buiten beeld blijven en de vrije kasstroom te hoog uitvallen.
-
-In [09d, herstelronde 2](../../.ai/features/.archive/09d-naamregels/implementation/report.md#herstelronde-2)
-verviel die herkenning. De [test met alleen een omschrijving en hetzelfde bedrag](../../backend/tests/test_verdienkracht.py#L829)
-moet open blijven. De verplichte proef van 09d bij Ahold betrof het bedrijfsresultaat.
-Het [verlies van zes kasstroomjaren](../../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
-werd verklaard en geaccepteerd. De vergelijking van 09e vertrok vervolgens van die
-nieuwe stand. Een vergelijking met alleen de vorige versie kan zo een eerder
-bewezen uitkomst uit het oog verliezen.
+Voor de [historische vrije kasstroom](../theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
+volstaan bij Ahold de bruto betalingen uit de XBRL-kasstroomstaat. De belegger
+kan daarmee beoordelen hoeveel kas na investeringen, leases en rente overblijft.
+Een algemeen saldo van overige investeringskasstromen zegt op zichzelf niets
+over een ontbrekende aankoop.
 
 ## Bruikbare bestaande werkwijzen
 
-| Bron | Wat AIMM overneemt | Grens |
-|---|---|---|
-| [XBRL International over Inline XBRL](https://www.xbrl.org/guidance/xbrl-and-ixbrl/) en [EdgarTools over standaardisatie](https://edgartools.readthedocs.io/en/latest/xbrl/concepts/standardization/) | Bewaar het oorspronkelijke feit en de oorspronkelijke omschrijving naast de gestandaardiseerde betekenis. | Een leesbare tabel in hetzelfde document kan ook cellen zonder XBRL-tag bevatten. Een omschrijving bewijst geen volledigheid. |
-| [ESMA, APM-vraag 16](https://www.esma.europa.eu/print/pdf/node/204270#page=2) | Volg de door de onderneming gepubliceerde cijfermatige aansluiting van een alternatieve maatstaf op de jaarrekening. Controleer de aanpassingen afzonderlijk. | Een aansluiting op een ander begrip, zoals netto-investeringen, beantwoordt de vraag naar bruto uitgaven nog niet. |
-| [SEC, vraag 102.07](https://www.sec.gov/rules-regulations/staff-guidance/corporation-finance-interpretations/non-gaap-financial-measures) | Laat de definitie en berekening zien. De vrije kasstroom van de onderneming kan anders zijn samengesteld. | Neem de gepubliceerde vrije kasstroom nooit over als die van AIMM. |
-| [XBRL Calculations 1.1](https://www.xbrl.org/guidance/adopting-calc1-1/) | Toets aansluitingen met de gerapporteerde nauwkeurigheid. | Rekenkundige verenigbaarheid bewijst geen betekenis. Voor ongetagde cellen is de omgang met afronding een eigen controle van AIMM. |
+[Stap 06](../../.ai/features/.archive/06-winstkwaliteit/spec.md#bewezen-oplossing)
+volgt [Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow)
+voor de vrije kasstroom en [Stock Analysis](https://stockanalysis.com/quote/ams/AD/financials/cash-flow-statement/)
+voor de vergelijking na leases. AIMM laat ook zien wat na betaalde leningrente resteert.
+De [vergelijking voor Ahold in 2025](normalisatie-aandelenanalyse.md#van-kas-naar-waardering-bij-hetzelfde-bedrijf)
+laat zien waarom de definitie ertoe doet. Stap 06 en Stock Analysis komen op
+4.425 uit. Ahold rekent onder meer verkoopontvangsten mee en rapporteert 2.600.
 
-De bestaande [SEC-segmentcontrole](../../backend/aimm/normalisatie/ondernemingen/kasposten.py#L37)
-gebruikt de onderverdeling van dezelfde betaling als tegenproef. Bij Ahold geven
-de segmenten juist **toevoegingen** inclusief overnames en gebruiksrechten.
-In 2025 staat in `DisclosureOfEntitysReportableSegmentsExplanatory` (f-406)
-6.166. De gewone investeringen bedragen 4.161 en de kasuitgave is 2.564.
-Voor de aanvullende controle volstaat de gepubliceerde koppeling van de
-aankoop aan de bruto kasinvesteringen, getoetst aan de kasbedragen in
-dezelfde publicatie. Alleen een herhaling van het bedrag volstaat niet.
+## Waar het misging
+
+Toen [09d de herkenning op naam verwijderde](../../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden),
+bleef de aankoop van 2.564 beschikbaar. Door het overige saldo van −61
+liet AIMM het totaal aan investeringen open. Zo vielen bij Ahold alle zes
+jaren uit de vergelijking. De [normalisatie](../../backend/aimm/normalisatie/ondernemingen/kasposten.py#L84)
+laat bij US GAAP een algemeen overig saldo al buiten de berekening.
+
+De [oude test](../../backend/tests/test_verdienkracht.py#L812) verwacht ook
+[bij 2.564 en −61](../../backend/tests/test_verdienkracht.py#L829) dat de uitkomst
+openblijft. **Testverwachtingen die alleen op zo’n algemeen saldo berusten,
+mogen vervallen.** De aankoop is rechtstreeks gerapporteerd. De tekst van een
+tabel hoeft haar niet opnieuw te bevestigen.
+
+De [proef met een afzonderlijke softwarebetaling](../../backend/tests/test_verdienkracht.py#L743)
+illustreert een ander risico. Of die 364 al in het aankoopbedrag zit, verandert
+de vrije kasstroom met 364. Dat onderscheid blijft relevant.
 
 ## Bronproef Ahold Delhaize
 
-Ik heb de vijf rapportpakketten uit het ESEF-register vergeleken. Elke regel
-hieronder gebruikt de kasstroomstaat, het investeringsoverzicht en de
-mutatiestaten uit **dezelfde** publicatie. Voor de oudere jaren is ook de
-vergelijkende kolom van de volgende publicatie gebruikt. Volg de link per regel
-naar het pakket. De bedragen zijn in miljoenen euro.
-
-**Gebruik in AIMM.** Lees in de tabel hieronder eerst de drie rechterkolommen.
-De onderneming koppelt de aankoop in het kasstroomoverzicht aan de bruto
-kasinvesteringen. Controleer de getagde aankoop en verkoop tegen de
-gepubliceerde netto-investeringen. Gebruik voor de vrije kasstroom de
-oorspronkelijke bruto betaling. Een tegenstrijdige bronpost vraagt nader
-onderzoek. Laat bij blijvende twijfel de betaling met haar beperking zien.
-
-**Onafhankelijke bronproef.** De eerste twee cijferkolommen onderbouwen de
-referentiewaarden voor deze zes jaren. De volgende stappen beschrijven hoe
-die referenties zijn gecontroleerd. De normalisatie hoeft de mutatiestaten
-hiervoor niet te reconstrueren.
-
-1. Lees in de mutatiestaten de toevoegingen aan materiële vaste activa,
-   immateriële activa en vastgoedbeleggingen in eigendom. Neem de bedragen
-   vóór interne overboekingen. Laat toevoegingen uit bedrijfsovernames,
-   gebruiksrechten en herwaarderingen buiten deze som.
-2. Controleer deze som tegen de reguliere investeringen exclusief
-   gebruiksrechten. Volg de gepubliceerde correctie voor crediteuren en andere
-   niet-kasmutaties naar de bruto betaling. Een verschilpost zelf uitrekenen
-   zou deze controle zinloos maken.
-3. Vergelijk met de getagde aankoop in de kasstroomstaat. Controleer dat
-   verkoopontvangsten pas daarna van het brutobedrag afgaan. De nettokolom
-   hieronder bevat het door de onderneming getoonde saldo.
+In vijf openbare ESEF-pakketten komt de getagde aankoop van materiële activa
+voor alle zes boekjaren overeen met de gepubliceerde bruto kasinvesteringen.
+De tabel documenteert hoe we dat hebben vastgesteld. Het reconstrueren van
+mutatiestaten of het aansluiten op netto-investeringen in AIMM zou de uitkomst
+voor de belegger niet verbeteren.
 
 | Jaar en ESEF-pakket | Materieel + immaterieel + vastgoed | Regulier − gebruiksrechten + correctie | Bruto XBRL-uitgave | Verkoop | Netto gepubliceerd |
 |---|---:|---:|---:|---:|---:|
@@ -80,75 +54,49 @@ hiervoor niet te reconstrueren.
 | [2024 in 2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/724500C9GNBV20UYRX36-2025-12-28.xbri) | 1.756 + 531 + 11 = 2.298 | 3.673 − 1.375 + 1 | 2.299 | 250 | 2.049 |
 | [2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/724500C9GNBV20UYRX36-2025-12-28.xbri) | 1.981 + 544 + 6 = 2.531 | 4.161 − 1.630 + 33 | 2.564 | 82 | 2.482 |
 
-**Afronding bij de investeringen.** In 2023 geeft 4.051 − 1.683 een bedrag van 2.368
-tegenover 2.367 uit de mutatiestaten. In 2020 geeft 2.659 − 108 een bedrag van
-2.551 tegenover 2.550. Beide verschillen passen bij afronding op miljoenen.
-In alle zes jaren sluit de gepubliceerde berekening van de bruto betaling
-precies aan op het XBRL-feit. De uitgave blijft het oorspronkelijke feit.
+De bruto uitgave sluit in elk jaar exact aan. Bij de toevoegingen in 2023
+en de netto-investeringen in 2020 wijkt de som één miljoen af van het
+gepubliceerde bedrag. Dat past bij afronding op miljoenen.
 
-**Afzonderlijke controle op gebruiksrechten.** Neem in noten 12 en 13 per
-jaar de toevoegingen plus de netto herbeoordelingen en wijzigingen. Gebruik
-in noot 13 alleen de kolom gebruiksrechten. De vier termen geven in 2020
-630 + 1.102 + 18 + 5 = 1.755, in 2021 726 + 1.012 + 2 + 7 = 1.747,
-in 2022 559 + 1.035 + 2 − 5 = 1.591 en in 2023 588 + 1.080 + 5 + 11 = 1.684.
-Ook hier passen de afwijkingen van één miljoen in 2020, 2021 en 2023 binnen
-de afronding van de vier termen. In 2024 en 2025 sluiten de sommen exact.
+### Jaarbedragen Ahold
+
+De berekening uit stap 06 met de gerapporteerde betalingen in miljoenen euro.
+Uitgaven staan positief.
+
+| Jaar | Operationeel | Bruto aankopen | Vrij | Leases | Rente | Na leases en rente |
+|---|---:|---:|---:|---:|---:|---:|
+| 2020 | 6.343 | 2.659 | 3.684 | 1.584 | 149 | 1.951 |
+| 2021 | 5.468 | 2.371 | 3.097 | 1.569 | 138 | 1.390 |
+| 2022 | 6.110 | 2.490 | 3.620 | 1.755 | 174 | 1.691 |
+| 2023 | 6.466 | 2.434 | 4.032 | 1.815 | 226 | 1.991 |
+| 2024 | 6.224 | 2.299 | 3.925 | 1.743 | 230 | 1.952 |
+| 2025 | 6.989 | 2.564 | 4.425 | 1.944 | 261 | 2.220 |
 
 ### Hoe de proef van 2025 te herhalen
 
-- De [kasstroomstaat](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en/reports/ixbrlviewer.html#f-f-317)
-  bevat aankoop f-317 en verkoop f-319. De vergelijkende kolom bevat f-318
-  en f-320. De standaardbegrippen zijn respectievelijk
-  `ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities`
-  en `ifrs-full:ProceedsFromOtherLongtermAssetsClassifiedAsInvestingActivities`.
-- In de [XBRL-tekstblokken](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)
-  van noten 11, 14 en 13 staan de toevoegingen in f-458, f-467 en f-465.
-  Neem bij vastgoed de kolom in eigendom (6). Het totaal van 8 bevat ook 2
-  aan gebruiksrechten. De correctie voor gebruiksrechten volgt uit f-464
-  en f-465 samen, 485 + 1.147 + 2 − 4 = 1.630.
-- De tabellen met de [kasstromen](https://media.aholddelhaize.com/media/toibtcys/ahold-delhaize-annual-report-2025-interactive.pdf#page=56)
-  en [investeringen](https://media.aholddelhaize.com/media/toibtcys/ahold-delhaize-annual-report-2025-interactive.pdf#page=57)
-  staan ook in het XHTML-bestand in het pakket. De aansluitingsregels zijn
-  daar ongetagd. Ze verbinden de aankoop van vaste activa expliciet met de
-  bruto kasuitgave. De cijfers 6.989, −2.564 en +82 zijn terug te vinden in
-  beide kasstroomoverzichten. De pdf-links dienen alleen voor de lezer.
-- De toelichting op het overige saldo (f-539) verklaart 60 van de 61 aan
-  netto-uitstroom als mutatie in verstrekte leningen. Daaruit is geen bruto
-  aankoop af te leiden. Het overige saldo blijft onverdeeld. De onafhankelijke
-  aansluiting van de volledige uitgave maakt het overbodig dat saldo te schatten.
+In de [ESEF-kasstroomstaat](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en/reports/ixbrlviewer.html#f-f-317)
+staat 2.564 bij feit f-317, `ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities`.
+Van de operationele kasstroom van 6.989 blijft 4.425 over. Na 1.944 aan leases
+en 261 aan rente resteert 2.220.
 
-**Vormverschillen.** Het pakket over 2021 gebruikt gepositioneerde tekstvakken
-voor de tabellen. Latere pakketten bevatten tabelcellen. De omschrijving van
-de kasuitgave verschilt tussen de verslagen over 2023, 2024 en 2025. In het
-verslag over 2025 ontbreekt de vroegere tussenregel met overname-investeringen
-in de aansluiting. Vaste teksten, rijnummers en een vaste reeks correcties
-zijn daarom ongeschikt. In de eerste publicatie zijn de mutatiestaten ook
-zonder afzonderlijke tekstbloktag te controleren in hetzelfde Inline-document.
-Zo sluiten de boekwaarden van materiële activa, immateriële activa inclusief
-goodwill en vastgoedbeleggingen aan op de getagde balansstanden van respectievelijk
-11.838, 12.770 en 708 in 2021 en 10.696, 11.565 en 739 in 2020.
+Ahold koppelt in het [investeringsoverzicht](https://media.aholddelhaize.com/media/toibtcys/ahold-delhaize-annual-report-2025-interactive.pdf#page=57)
+dezelfde aankoop aan de bruto kasuitgave. De verkoopontvangst van 82 verklaart
+het nettobedrag van 2.482. De [toelichting](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)
+bij f-539 verklaart 60 van de 61 aan overige netto-uitstroom als mutatie in
+verstrekte leningen. Voor de vrije kasstroom volstaat de bruto aankoop.
 
 ## Tegenproeven
 
-- [Alphabet, 10-K 2025](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm)
-  meldt 91.447 aan materiële aankopen en 1.592 in één post voor overnames na
-  aftrek van verworven kas en aankopen van immateriële activa. Dat geeft noch
-  de volledige bruto uitgave noch het ontbrekende deel. Ook een herhaling van
-  91.447 onder de kop investeringen zou dat probleem niet oplossen.
-- [Disney, 10-K 2025](https://www.sec.gov/Archives/edgar/data/1744489/000174448925000155/dis-20250927.htm)
-  specificeert 8.024 naar onderdelen, 1.155 + 3 + 5.271 + 1.158 + 437.
-  Behoud de segmentcontrole. Tel een subtotaal en zijn delen nooit samen.
-  [Apple, 10-K 2025](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm)
-  blijft een controle op de bestaande route voor 12.715.
-- De [praktijkproef van 09](groei-en-herinvestering.md) onderscheidt ook
-  Sanofi (voortgezette activiteiten), Airbus (andere mogelijk relevante
-  betaalregel) en Air Liquide (dezelfde betaling onder twee begrippen).
-  Een sluitende berekening met een verkeerde groep of dubbeltelling valt af.
+Bij [Alphabet in 2025](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm)
+blijft na materiële aankopen 164.713 − 91.447 = 73.266 over. Een andere
+betaling van 1.592 omvat onder meer overnames en immateriële aankopen.
+De [tussenstand](xbrl-aansluiting.md#bronproef-alphabet) is bruikbaar.
+Voor de belegger volstaat de melding dat de totale kasinvesteringen onzeker
+zijn. AIMM hoeft de gemengde post niet te ontleden.
 
-**Conclusie.** De belegger heeft twee verschillende feiten nodig. Welk bedrag is
-betaald en welke activa vallen eronder? Het XBRL-feit levert het bedrag. Waar
-de gewone controles tekortschieten, kan een expliciete koppeling met het
-gerapporteerde brutototaal en de aansluiting op de overige kasbedragen
-de reikwijdte bevestigen. De mutatiestaten dienen hier als tegenproef. Dit is
-onderzocht op twee documentvormen bij één uitgever. De andere voorbeelden
-toetsen de grenzen en bestaande routes. Brede dekking is nog niet aangetoond.
+Bij [Disney](https://www.sec.gov/Archives/edgar/data/1744489/000174448925000155/dis-20250927.htm)
+verklaren de segmenten samen het bedrag van 8.024. Bij
+[Apple](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm)
+is de aankoop van 12.715 rechtstreeks beschikbaar.
+De [Europese voorbeelden uit 09](groei-en-herinvestering.md) laten zien
+waar verschillen in activiteiten of dubbeltellingen het oordeel wél veranderen.

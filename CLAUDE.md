@@ -6,20 +6,17 @@
 aandeel kunnen beoordelen en elk oordeel kunnen herleiden tot betrouwbare bronnen.
 Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) terug naar de berekening en de benodigde gegevens.
 
-**Kernwaarde.** Haal uit de beschikbare bronnen de beste gegevens, normalisatie en
-analyse voor de belegger. Goed genoeg betekent dat de belegger kan zien welke
-conclusie over kwaliteit of prijs standhoudt en waar de onzekerheid zit.
-De leidende vraag is wat de belegger anders zou kunnen concluderen als we meer wisten.
-Kan een aannemelijke andere uitleg van de bron het oordeel of het vertrouwen daarin
-wezenlijk veranderen, zoek dan gericht verder. Blijft de bron ontoereikend, behoud
-wat vaststaat en begrens de conclusie. Houd op zodra meer detail alleen de precisie
-verhoogt zonder de beoordeling te verbeteren.
+**Kernwaarde.** Wat kan de belegger dankzij betere gegevens, normalisatie of analyse
+anders of met meer vertrouwen concluderen over kwaliteit of prijs? Iedere agent
+weegt dit af, ook bij review en herstel. Behoud wat vaststaat, maak onzekerheid
+zichtbaar en begrens alleen de conclusies die ervan afhangen.
 
-**Bronnen.** Gebruik publiek toegankelijke bronnen en standaarden rechtstreeks zodra ze volstaan.
-Lijkt nabewerking nodig, onderzoek eerst hoe anderen de vraag al oplossen. Hergebruik wat past.
-Weeg pas daarna de meerwaarde van eigen bewerking af tegen de foutkans en het onderhoud.
-Kies de eenvoudigste oplossing die bij vergelijkbare publicaties in de EU en de VS werkt
-zonder handwerk of stille overschrijving.
+Gebruik publiek toegankelijke bronnen en standaarden rechtstreeks zodra ze volstaan.
+Lijkt nabewerking nodig, onderzoek eerst hoe anderen dezelfde vraag oplossen en
+hergebruik wat past. Weeg daarna pas de winst van eigen bewerking af tegen foutkans
+en onderhoud. Kies de eenvoudigste aanpak die ook bij vergelijkbare publicaties
+in de EU en de VS werkt zonder handwerk of stille overschrijving. Stop zodra meer
+detail het oordeel of het vertrouwen daarin niet wezenlijk verbetert.
 
 Lever per stap één zichtbaar, controleerbaar resultaat in de [huisstijl](frontend/app/globals.css).
 Maak periode, eenheid en status ook zonder kleur duidelijk. Erwin kiest de volgende stap.
@@ -72,11 +69,10 @@ Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven 
 ## Principes
 
 **KISS, YAGNI, DRY.** Los de gedeelde oorzaak op waar de beslissing thuishoort.
-Hergebruik wat werkt. Soms volstaat weglaten. Weeg wat extra complexiteit oplevert.
-Voorkom misleiding en behoud eerder onderbouwde uitkomsten, ook bij vereenvoudiging.
-Heroverweeg bij terugkerende problemen de aanpak en de aannames in de spec.
-Verduidelijk bij misverstanden eerst het doel van de opdracht. Voeg alleen een regel
-of verplichte controle toe als het probleem anders onoplosbaar is.
+Wat verliest de belegger als de gekozen bewerking vervalt? Bij terugkerende
+problemen helpt het om de aanpak en aannames uit de spec en eerdere reviews
+te heroverwegen. Soms verdwijnt de oorzaak door werk weg te laten. Voeg alleen
+een regel of verplichte controle toe als het probleem anders onoplosbaar is.
 
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
 herkenbaar. Onderscheid feiten, schattingen, aannames en projecties. Rond alleen af voor weergave.
@@ -101,8 +97,9 @@ Werk dan aan specs, bugfixrapporten en hun review op `main` en implementeer in d
 Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-en-release).
 
 Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
-kan en waarop dat berust. Geef onder `## Acceptatietest eigenaar` een korte proef
-met een controleerbare uitkomst. Laat de technische invulling aan de bouwer.
+kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
+welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
+een korte proef met een controleerbare uitkomst.
 
 Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
 logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.

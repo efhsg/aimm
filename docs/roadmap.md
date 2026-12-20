@@ -11,8 +11,8 @@ Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vr
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Voorgesteld vóór 09** is [09f · Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md).
-De spec van 09f is in concept. De [spec voor Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md)
+**Voorgesteld vóór 09** is [09f · Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/09f-bruto-kasinvesteringen/spec.md).
+09f is een concept. De [spec voor Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md)
 is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -51,7 +51,7 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
 | 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | Het bouwverslag verantwoordt per onderneming en jaar welke bedragen veranderden of open bleven. Op `6e227b4` meldde de architectuurcontrole nul schendingen. |
 | 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Ik kan een bedrag via de tabelregel of berekening herleiden tot de gebruikte XBRL-feiten. | Bij ESEF opent de link het feit als de viewer en het feit-id beschikbaar zijn. Bij SEC opent de link het document of de index van de indiening. Zonder leesbare naam zie ik het XBRL-begrip. [Gebouwd en gedeployd op `5ef13f4`](../.ai/features/.archive/09e-herkomst/implementation/report.md). |
-| 09f · [Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Wat betaalde de onderneming voor bedrijfsmiddelen en hoeveel kas bleef over? | Ik zie de gerapporteerde XBRL-betaling. Bij een smalle tag volg ik de koppeling met de gepubliceerde bruto kasinvesteringen. Bij twijfel zie ik het bekende bedrag en de beperking. Concept met [bronproef](onderzoek/bruto-kasinvesteringen.md). |
+| 09f · [Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Hoeveel van de groepswinst blijft in kas na investeringen, leases en rente? | Ik vergelijk de bedragen over dezelfde jaren. Als alleen een tussenstand vaststaat, zie ik de bekende betalingen en wat de vergelijking beperkt. |
 
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
@@ -60,20 +60,45 @@ te wijzigen. Lukt dat niet, dan herstelt Build met de reden van Refactor
 ([PromptManager-spec](../../../pma/promptmanager/.ai/features/.archive/loop-refactorstap/spec.md),
 [notitie 973](http://localhost:8503/note/view?id=973&p=36)).
 
-**Open bedragen na [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden).**
-Het bedrijfsresultaat van Shell (2019–2025), de inkomsten en kostenratio van Nordea (2023–2025)
-en de inkomsten, kosten en kostenratio van Santander (2018–2025) vragen aanvullend bewijs
-uit verankering of rekenrelaties.
-Bij Ahold Delhaize draagt de post die het bedrijf als bruto kasinvesteringen rapporteert
-het XBRL-begrip voor materiële aankopen. De overige investeringskasstromen zijn onvolledig
-uitgesplitst. Daardoor blijven de bruto kasinvesteringen en de vrije kasstroom in AIMM
-op `main` over 2020–2025 open. De [bronproef voor 09f](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
-laat voor alle zes jaren zien hoe aankoop en verkoop aansluiten op de gerapporteerde
-netto-investeringen. Met 09f gebruikt de analyse de bruto betaling rechtstreeks.
-De [proef van 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
-beschrijft de uitkomst vóór en na 09f. Alleen jaren met beide bedragen tellen mee.
+### Wat de normalisatie nog kan verbeteren
 
-**Na 09e.** De [vergelijking van 20 leveringen](../.ai/features/.archive/09e-herkomst/implementation/report.md#gelijke-cijfers)
+De audit van `main` (`75e9086`) laat zien dat de XBRL-lezers en koppeltabellen een
+bruikbare basis bieden. De grootste winst zit in de afweging wanneer een gerapporteerd
+bedrag volstaat. [Eerder onderzoek](onderzoek/normalisatie-aandelenanalyse.md) laat
+zien hoe anderen cijfers vergelijkbaar maken en waar hun definities uiteenlopen.
+
+**Eerst de kasstroom in 09f.** In de proef blokkeerde een algemene overige
+investeringspost bij IFRS de gerapporteerde aankoop, terwijl AIMM die aankoop bij
+US GAAP wel gebruikte. Bij [Ahold](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
+vallen daardoor op `main` alle zes jaren 2020–2025 uit de vergelijking.
+Bij [Alphabet](onderzoek/xbrl-aansluiting.md#bronproef-alphabet) is er wél een concrete
+beperking. Eén betaling omvat ook overnames. Sinds [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
+ontbreekt die uitleg. [Herkomst](../.ai/features/.archive/09e-herkomst/spec.md)
+toont bij een open totaal alleen de reden, ook als afzonderlijke betalingen bekend zijn.
+09f maakt die bedragen weer bruikbaar. In [stap 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen mee.
+
+**Andere vragen uit de audit, buiten 09f**
+
+- **Omzet en marge.** De [grens van 0,1%](../.ai/features/.archive/02-verdienkracht/bronnenonderzoek.md#aansluiting-binnen-de-jaarregel)
+  was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L99)
+  als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.
+  Wanneer verandert dat verschil het oordeel over de marge?
+- **Banken.** Na 09d ontbreken de inkomsten en kostenratio van Nordea (2023–2025)
+  en de inkomsten, kosten en kostenratio van Santander (2018–2025). Welke
+  [gepubliceerde totalen](onderzoek/normalisatie-aandelenanalyse.md#werkt-dezelfde-vertaling-ook-in-europa)
+  zijn vergelijkbaar vóór kredietverliezen?
+- **Bedrijfsresultaat en kapitaalrendement.** Welke afleidingen, publicatiekeuzes
+  en correcties voor [herzieningen](onderzoek/xbrl-aansluiting.md) en
+  [afgestoten activiteiten](onderzoek/groei-en-herinvestering.md#sanofi--opella)
+  verbeteren het oordeel? Bij [Genuine Parts](onderzoek/bedrijfsresultaat-gpc.md)
+  levert een eenvoudige aftrekking een bruikbaar bedrijfsresultaat op. Bij
+  [Shell](onderzoek/bedrijfsresultaat-xbrl.md) blijft het over 2019–2025 terecht open.
+  Twee mogelijke indelingen schelen in 2025 2,36 procentpunt rendement.
+
+### Stand na 09e
+
+De [vergelijking van 20 leveringen](../.ai/features/.archive/09e-herkomst/implementation/report.md#gelijke-cijfers)
 liet alle cijfers ongewijzigd. De architectuurcontrole vond geen schendingen.
 
 - De [bronproeven](../.ai/features/.archive/09e-herkomst/implementation/report.md#bronproeven) bevestigen
