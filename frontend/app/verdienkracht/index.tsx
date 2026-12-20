@@ -149,7 +149,8 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     </div>}
     {analyse?.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}/>}
     {(!analyse?.kapitaal || analyse.vraag) && <div className="card">
-      <div className="card-h"><h2>{analyse?.vraag ?? "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
+      {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
+      <div className="card-h"><h2>{analyse?.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden

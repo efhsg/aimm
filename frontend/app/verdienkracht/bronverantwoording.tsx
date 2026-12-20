@@ -18,6 +18,8 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
   const herkomst = <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/>;
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
+  // Een open bedrag toont zijn technische reden alleen in de herkomst.
+  if (keuze && keuze.status === "onbekend") return herkomst;
   if (keuze && keuze.status !== "gerapporteerd") {
     const tags = rij.bronposten?.[veld] ?? [];
     const bedragen = tags.map(tag => keuze.posten?.[tag]);
@@ -96,7 +98,8 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
           {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
           {!uitleg && <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
-            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
+            {r.reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.reden}</small></>
+              : <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
             <Herkomst rij={r} pad={[r.ratio != null ? "ratio" : "marge"]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
           <td data-label={bron}><div>{r.referentie
             ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>

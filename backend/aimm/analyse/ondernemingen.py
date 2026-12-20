@@ -5,6 +5,7 @@ from decimal import Decimal
 from .herkomst import formule, met
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
+from .ontbrekend import reden as open_reden
 from .rendement import met_rendement
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
@@ -25,6 +26,9 @@ def _verdeling(rij):
 
 
 def _marge(rij, *, enkele_opgave=False):
+    # Open invoer krijgt een korte verwijzing; de technische reden staat in de herkomst van het bedrag.
+    if reden := open_reden(rij, "marge"):
+        return {**rij, "reden": reden}
     if rij.get("marge_reden"):
         return {**rij, "reden": rij["marge_reden"]}
     if rij.get("onzeker"):

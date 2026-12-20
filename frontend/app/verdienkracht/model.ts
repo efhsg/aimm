@@ -94,6 +94,8 @@ type Indexmaat = {
 };
 export type Periodecijfers = {
   jaren: [number, number];
+  /** Eén melding per open invoer; elders staat alleen een korte verwijzing. */
+  ontbrekend: { invoer: string; jaren: number[]; maten: Maat[]; tekst: string }[];
   marge: {
     jaar: number; waarde?: string; reden?: string; vorig_jaar?: number; vorige?: string; verschil?: string;
     verschil_reden?: string; voorbehoud?: string; gemiddeld?: string; gemiddeld_jaren?: number[];
