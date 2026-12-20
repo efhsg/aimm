@@ -11,10 +11,11 @@ from ..lezers.sec import indiening
 from ..xbrl import esef
 from . import segmenten as segmentregels, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
-from .bedrijfsresultaat import _RESULTATENREKENING, _jaar, _kosten
+from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
 from .herzieningen import _herziening, bevestig_indeling
 from .kasstroom import KAS_EN_WINST, kasopgaven
+from .resultatenrekening import _RESULTATENREKENING
 
 
 def normaliseer(kenmerken, bestanden):

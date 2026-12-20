@@ -149,14 +149,64 @@ def a2_modellen(map_, code, norm):
             if not map_strategieen.is_dir():
                 continue
             naam = ".".join(map_strategieen.relative_to(code.parent).parts)
-            strategieen = sorted(f"{naam}.{p.stem}" for p in map_strategieen.iterdir()
-                                 if p.name != "__init__.py" and p.name != "__pycache__"
-                                 and (p.suffix == ".py" or (p / "__init__.py").is_file()))
+            strategieen = sorted(f"{naam}.{p.stem}" for p in _strategiemodules(map_strategieen))
             if len(strategieen) > 1:
                 yield from _meldingen("A2", _contract(graaf, onafhankelijk, f"A2 strategieën in {naam}", {
                     "modules": strategieen}, norm["pakket"]),
                     "Strategieën importeren elkaar niet; gedeelde code zonder modelregels staat buiten de map.",
                     map_, code, norm)
+    yield from _verplichte_strategieen(map_, code, norm)
+
+
+def _strategiemodules(map_strategieen):
+    """De strategiemodules in een map: elk .py-bestand behalve __init__.py, of een pakket."""
+    return sorted(p for p in map_strategieen.iterdir()
+                  if p.name != "__init__.py" and p.name != "__pycache__"
+                  and (p.suffix == ".py" or (p / "__init__.py").is_file()))
+
+
+def _ingang(pad, map_):
+    """De parameters van de functie met de naam van de module, of None als die ontbreekt."""
+    bestand = pad / "__init__.py" if pad.is_dir() else pad
+    _, boom = _boom(bestand, map_)
+    for knoop in boom.body:
+        if isinstance(knoop, (ast.FunctionDef, ast.AsyncFunctionDef)) and knoop.name == pad.stem:
+            a = knoop.args
+            positioneel = [*a.posonlyargs, *a.args]
+            verplicht = len(positioneel) - len(a.defaults)
+            return (tuple((p.arg, i < verplicht) for i, p in enumerate(positioneel)),
+                    tuple((p.arg, d is None) for p, d in zip(a.kwonlyargs, a.kw_defaults)),
+                    a.vararg is not None, a.kwarg is not None), knoop.lineno
+    return None, 1
+
+
+def _verplichte_strategieen(map_, code, norm):
+    """A2: elke verplichte strategiemap bestaat met genoeg strategieën en één gelijke ingang."""
+    regels = norm["strategieen"]
+    for relatief in regels["verplicht"]:
+        map_strategieen = code / relatief
+        plek = map_strategieen.relative_to(map_).as_posix()
+        modules = _strategiemodules(map_strategieen) if map_strategieen.is_dir() else []
+        if len(modules) < regels["minimaal"]:
+            yield Melding("A2", plek, 1, f"{len(modules)} strategiemodules" if map_strategieen.is_dir()
+                          else "strategiemap ontbreekt",
+                          f"Deze strategiemap bestaat en bevat minstens {regels['minimaal']} "
+                          "zelfstandige strategiemodules.")
+            continue
+        ingangen = {pad: _ingang(pad, map_) for pad in modules}
+        handtekeningen = [h for h, _ in ingangen.values() if h is not None]
+        # De handtekening van de meeste strategieën is de norm. Zonder zo'n meerderheid wijkt elke ingang af.
+        aantallen = sorted((handtekeningen.count(h) for h in set(handtekeningen)), reverse=True)
+        norm_ingang = (max(handtekeningen, key=handtekeningen.count)
+                       if aantallen and (len(aantallen) == 1 or aantallen[0] > aantallen[1]) else None)
+        for pad, (handtekening, regelnummer) in ingangen.items():
+            bestand = (pad / "__init__.py" if pad.is_dir() else pad).relative_to(map_).as_posix()
+            if handtekening is None:
+                yield Melding("A2", bestand, regelnummer, f"ingang {pad.stem} ontbreekt",
+                              "Elke strategie biedt een functie met de naam van de module als ingang.")
+            elif handtekening != norm_ingang:
+                yield Melding("A2", bestand, regelnummer, f"ingang {pad.stem} wijkt af",
+                              "Alle strategieën in deze map zijn met dezelfde argumenten aan te roepen.")
 
 
 # ---------------------------------------------------------------- A3 en A4: broncode

@@ -8,7 +8,7 @@ from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD, 
 from ..lezers.xbrl import US_GAAP, voorvoegsel
 from ..xbrl import controleer_bedragen
 from . import voortgezet
-from .bedrijfsresultaat import _BRUTO, _KOSTEN, _LASTEN, _OVERIG, _ROUTE
+from .resultatenrekening import _BRUTO, _KOSTEN, _LASTEN, _OVERIG, _ROUTE
 
 _TABEL = koppeltabellen.us_gaap("ondernemingen")["herzieningen"]
 _STANDAARD = {US_GAAP}

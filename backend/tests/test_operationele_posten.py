@@ -1,6 +1,7 @@
 """Tegenproeven voor operationele subtotalen en de kortlopende balanspost."""
 
-from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m
+from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m, resultatenrekening as r
+from aimm.normalisatie.ondernemingen.strategieen import ifrs_uitsplitsing, us_gaap_uitsplitsing as us
 from aimm.normalisatie.ondernemingen.balans import _kortlopend
 
 
@@ -9,20 +10,20 @@ def test_groepslasten_en_niet_operationele_baten_blijven_gescheiden():
     rente = "us-gaap:InterestIncomeExpenseNonoperatingNet"
     afschrijving = "us-gaap:DepreciationDepletionAndAmortization"
     kop = "us-gaap:IncomeStatementAbstract"
-    for voor in (m._VOOR_OUD, m._VOOR):
-        regels = [omzet, kost, m._VERKOOP, afschrijving, m._KOSTEN, rente, voor]
+    for voor in (r._VOOR_OUD, r._VOOR):
+        regels = [omzet, kost, us._VERKOOP, afschrijving, r._KOSTEN, rente, voor]
         pre = {kop: [(t, n, None) for n, t in enumerate(regels)]}
-        cal = {voor: {omzet: 1, m._KOSTEN: -1, rente: 1},
-               m._KOSTEN: {kost: 1, m._VERKOOP: 1, afschrijving: 1}}
+        cal = {voor: {omzet: 1, r._KOSTEN: -1, rente: 1},
+               r._KOSTEN: {kost: 1, us._VERKOOP: 1, afschrijving: 1}}
         feiten = {t: (v, 0) for t, v in zip(regels, (100, 35, 5, 10, 50, -5, 45), strict=True)}
 
         def resultaat():
-            return m._bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": (pre, cal)})[0]
+            return m._bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": (pre, cal)}).bedrag
 
         assert resultaat() == 50
-        cal[m._VERKOOP] = {rente: -1}
+        cal[us._VERKOOP] = {rente: -1}
         assert resultaat() is None
-        del cal[m._VERKOOP]
+        del cal[us._VERKOOP]
         del feiten[kost]  # de kostprijs kan alleen per product zijn gerapporteerd
         assert resultaat() == 50
         feiten[voor] = (44, 0)
@@ -74,12 +75,12 @@ def test_kortlopende_verplichtingen_vergen_bevestiging_op_de_groepsbalans():
 def test_onderliggende_financiering_is_geen_bedrijfspost():
     ander = "ifrs-full:OtherIncome"
     for tag in ("FinanceIncome", "InterestExpense", "RevenueFromInterest"):
-        assert m._gemengde_posten({ander: {"ifrs-full:" + tag: 1}}, [ander])
-    assert not m._gemengde_posten({ander: {"ifrs-full:OtherOperatingIncomeExpense": 1}}, [ander])
+        assert ifrs_uitsplitsing._gemengde_posten({ander: {"ifrs-full:" + tag: 1}}, [ander])
+    assert not ifrs_uitsplitsing._gemengde_posten({ander: {"ifrs-full:OtherOperatingIncomeExpense": 1}}, [ander])
     # Een eigen post telt via de verankering, nooit op naam.
     eigen = {ander: {"ext:InterestIncome": 1}}
-    assert not m._gemengde_posten(eigen, [ander])
-    assert m._gemengde_posten(eigen, [ander], {("ifrs-full:FinanceIncome", "ext:InterestIncome")})
+    assert not ifrs_uitsplitsing._gemengde_posten(eigen, [ander])
+    assert ifrs_uitsplitsing._gemengde_posten(eigen, [ander], {("ifrs-full:FinanceIncome", "ext:InterestIncome")})
 
 
 def test_contractomzet_vergt_aansluiting_met_afzonderlijke_accijns():
@@ -96,3 +97,59 @@ def test_contractomzet_vergt_aansluiting_met_afzonderlijke_accijns():
     posten[accijns] = {10}
     staten["winst"] = (pre, {m._CONTRACT: {netto: 1, accijns: 1}})
     assert m._omzet(posten, staten, ankers, contract=True)[0] is None
+
+
+def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten():
+    from decimal import Decimal
+
+    # IFRS-uitsplitsing: één winststaat met de keten tot de nettowinst geeft het resultaat met tegenproef.
+    i = r._IFRS
+    netto, voor, kop = i["nettowinst"], "ext:ResultaatVoorFinanciering", i["resultaatkop"]
+    bruto, kost, functioneel = i["brutowinst"], i["kostprijs"][0], i["functionele_lasten"]
+    buiten = i["buiten_bedrijf_functioneel"]
+    cal = {netto: {voor: 1, i["financieel_resultaat"]: 1, i["winstbelasting"]: -1},
+           voor: {bruto: 1, **functioneel, **buiten}, bruto: {r._OMZET_IFRS: 1, kost: -1}}
+    bedragen = dict(zip((r._OMZET_IFRS, kost, bruto, *functioneel, *buiten, voor,
+                         i["financieel_resultaat"], i["winstbelasting"], netto),
+                        (100, 60, 40, 5, 4, 3, 2, 1, 3, 1, 33, -2, 6, 25), strict=True))
+    feiten = {t: (Decimal(v), 0) for t, v in bedragen.items()}
+    pre = {kop: [(t, n, None) for n, t in enumerate(bedragen)]}
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, cal)})
+    assert beslissing.bedrag == 29 and beslissing.herkomst["tegenproef"]["uitkomst"] == "29"
+    assert beslissing.herkomst["strategie"] == "uitsplitsing" and beslissing.onderbouwing["rol"] == "R4"
+    # Twee passende staten: geen afleiding.
+    assert m._bedrijfsresultaat({}, feiten, {"R4": (pre, cal), "R5": (pre, cal)}).bedrag is None
+
+    # Lasten met rente: omzet min lasten plus de rente daarin, met tegenproef vanaf winst vóór belasting.
+    lasten, rente, voor_ifrs = r._LASTEN_IFRS, r._RENTE, r._VOOR_IFRS
+    deelnemingen, kosten, overig = i["deelnemingen"], sorted(i["bedrijfskosten"])[0], "ext:OverigeBaten"
+    baten = "ext:Baten"
+    staat = {voor_ifrs: {baten: 1, lasten: -1}, baten: {r._OMZET_IFRS: 1, deelnemingen: 1, overig: 1},
+             lasten: {kosten: 1, rente: 1}}
+    bedragen = dict(zip((r._OMZET_IFRS, deelnemingen, overig, baten, kosten, rente, lasten, voor_ifrs),
+                        (100, 5, 3, 108, 80, 4, 84, 24), strict=True))
+    feiten = {t: (v, 0) for t, v in bedragen.items()}
+    pre = {"ifrs-full:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(bedragen)]}
+    ankers = {(sorted(r._NIET_OPERATIONEEL)[0], overig)}
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}, ankers)
+    assert beslissing.bedrag == 20 and beslissing.herkomst["tegenproef"]["uitkomst"] == "20"
+    assert beslissing.herkomst["strategie"] == "omzet_min_lasten_exclusief_rente"
+    # Zonder verankering buiten de bedrijfsvoering stopt de route met een reden.
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
+    assert beslissing.bedrag is None and overig in beslissing.reden
+
+    # US-GAAP-uitsplitsing: dezelfde staat in twee rollen laat het resultaat open.
+    omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfGoodsAndServicesSold"
+    rente, afschrijving = "us-gaap:InterestIncomeExpenseNonoperatingNet", "us-gaap:DepreciationDepletionAndAmortization"
+    regels = [omzet, kostprijs, us._VERKOOP, afschrijving, r._KOSTEN, rente, r._VOOR]
+    pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
+    cal = {r._VOOR: {omzet: 1, r._KOSTEN: -1, rente: 1}, r._KOSTEN: {kostprijs: 1, us._VERKOOP: 1, afschrijving: 1}}
+    feiten = {t: (v, 0) for t, v in zip(regels, (100, 35, 5, 10, 50, -5, 45), strict=True)}
+    assert m._bedrijfsresultaat({}, feiten, {"R4": (pre, cal)}).bedrag == 50
+    assert m._bedrijfsresultaat({}, feiten, {"R4": (pre, cal), "R5": (pre, cal)}).bedrag is None
+
+    # Een tegenstrijdig gerapporteerd resultaat blijft open, ook al zou de uitsplitsing sluiten.
+    resultaat = "us-gaap:OperatingIncomeLoss"
+    pre["us-gaap:IncomeStatementAbstract"].append((resultaat, 9, None))
+    beslissing = m._bedrijfsresultaat({resultaat: {50, 51}}, feiten | {resultaat: (50, 0)}, {"R4": (pre, cal)})
+    assert beslissing.bedrag is None and "tegenstrijdig" in beslissing.reden
