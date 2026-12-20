@@ -426,13 +426,13 @@ def test_esef_details_vergt_een_volledige_winststaat_en_rekenketen():
     kop = "ifrs-full:ProfitLossAbstract"
     pre = {kop: [(bedrijf, 1, None), (winst, 2, None)]}
     cal = {winst: {bedrijf: 1}}
-    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)})[0] == 12
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)}).bedrag == 12
     # De segmentas, niet de rolnaam, maakt de staat een uitsplitsing per segment.
     segment = {kop: [*pre[kop], ("ifrs-full:SegmentsAxis", 3, None)]}
-    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (segment, cal)})[0] is None
-    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, {})})[0] is None
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (segment, cal)}).bedrag is None
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, {})}).bedrag is None
     feiten[winst] = (9, 0)
-    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)})[0] is None
+    assert _bedrijfsresultaat({}, feiten, {"StatementDetails": (pre, cal)}).bedrag is None
 
 
 def test_afstoting_bij_voortgezette_omzet_ook_zonder_resultaat():
@@ -470,7 +470,7 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     staten = {}
     for rol in ("NotesOnBusinessCombinations", "SummaryOfProFormaIncomeStatements", "210000-IncomeStatementSummary"):
         staten[rol] = presentatie, berekening
-        assert _bedrijfsresultaat({}, feiten, staten)[0] is None
+        assert _bedrijfsresultaat({}, feiten, staten).bedrag is None
     kop = "ifrs-full:IncomeStatementAbstract"
     segment = "ifrs-full:DisclosureOfOperatingSegmentsAbstract"
     noord, zuid, segmentkosten = "ext:NorthProfit", "ext:SouthProfit", "ext:Costs"
@@ -484,8 +484,8 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
         for som in ({}, {resultaat: {noord: 1, zuid: 1}}, {resultaat: {omzet: 1, segmentkosten: -1}},
                     {voor: {resultaat: 1, rente: -1}}):
             # Zonder segmentas blijft het een gemeld, maar onbevestigd resultaat.
-            bedrag, keuze = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
-            assert bedrag is None
+            beslissing = _bedrijfsresultaat({}, segmentfeiten, {rol: (takken, som)})
+            assert beslissing.bedrag is None
         # De som sluit, maar alleen de segmenttoelichting presenteert het totaal.
         alleen_segment = {kop: takken[kop], segment: [(resultaat, 1, None)]}
         for kosten, som in (
@@ -493,13 +493,13 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
             (120, berekening | {lasten: {segmentkosten: 1, rente: 1}}),
         ):
             posten = segmentfeiten | {lasten: (kosten, 0), segmentkosten: (115, 0)}
-            bedrag, keuze = _bedrijfsresultaat({}, posten, {rol: (alleen_segment, som)})
-            assert bedrag is None
-        bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
-        assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+            beslissing = _bedrijfsresultaat({}, posten, {rol: (alleen_segment, som)})
+            assert beslissing.bedrag is None
+        beslissing = _bedrijfsresultaat({}, feiten, {rol: (takken, berekening)})
+        assert beslissing.bedrag == 12 and beslissing.onderbouwing["status"] == "gerapporteerd"
         groep = takken | {kop: presentatie["Abstract"]}
-        bedrag, keuze = _bedrijfsresultaat({}, feiten, {rol: (groep, {})})
-        assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+        beslissing = _bedrijfsresultaat({}, feiten, {rol: (groep, {})})
+        assert beslissing.bedrag == 12 and beslissing.onderbouwing["status"] == "gerapporteerd"
 
     # De standaardkop maakt de rol de winst-en-verliesrekening van de groep, niet de rolnaam.
     groepsstaat = {kop: presentatie["Abstract"]}
@@ -507,8 +507,9 @@ def test_toelichting_met_omzet_en_winst_bewijst_geen_groepsresultaat():
     feiten.update({kosten: (5, 0), rente: (3, 0), overig: (2, 0)})
     financiering = {kosten: {rente: 1, overig: 1}}
     for bewijs in ((groepsstaat, {}), (groepsstaat, berekening), ({}, berekening | financiering)):
-        bedrag, keuze = _bedrijfsresultaat({}, feiten, staten | {"R2": bewijs})
-        assert bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == "R2"
+        beslissing = _bedrijfsresultaat({}, feiten, staten | {"R2": bewijs})
+        keuze = beslissing.onderbouwing
+        assert beslissing.bedrag == 12 and keuze["status"] == "gerapporteerd" and keuze["rol"] == "R2"
 
 
 def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
@@ -518,8 +519,8 @@ def test_gerapporteerd_resultaat_met_uitgesplitste_lasten_zonder_presentatie():
     beheer, winst = "us-gaap:SellingGeneralAndAdministrativeExpense", "us-gaap:OperatingIncomeLoss"
     feiten = {omzet: (150, 0), kostprijs: (100, 0), beheer: (38, 0), winst: (12, 0)}
     staat = {winst: {omzet: 1, kostprijs: -1, beheer: -1}}
-    bedrag, keuze = _bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": ({}, staat)})
-    assert bedrag == 12 and keuze["status"] == "gerapporteerd"
+    beslissing = _bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": ({}, staat)})
+    assert beslissing.bedrag == 12 and beslissing.onderbouwing["status"] == "gerapporteerd"
 
 
 def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
@@ -541,7 +542,7 @@ def test_afleiding_vereist_gelijktijdige_aansluiting_van_subtotalen():
         return _bedrijfsresultaat({}, feiten, {
             "R4": (presentatie, staat),
             "R9": ({kop: segment}, {}),
-        })[0]
+        }).bedrag
 
     # Afzonderlijk passen alle sommen, maar de details vereisen minstens 61 bij maximaal 60,5 lasten.
     assert resultaat(32, 6, 30) is None

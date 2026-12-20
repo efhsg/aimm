@@ -5,6 +5,8 @@ Draait in het api-image (zie vergelijk.sh). Per versie speelt een eigen proces d
 analyseert elke volledige levering van de onderneming. Per onderdeel vergelijkt het de SHA-256
 van de JSON met gesorteerde sleutels. Bij jaarcijfers en analyse volgt per levering, boekjaar en veld
 elk verschil met de oude en nieuwe waarde; een lege waarde heet open, een ontbrekend veld afwezig.
+Een technische fout bij het lezen of verwerken van een levering maakt de vergelijking ongeldig, ook als
+beide versies dezelfde fout geven: de onderneming krijgt dan verwerkingsfout met levering en versie.
 Status 0 alleen als alles gelijk is. Daarna volgt het aantal overige verschillen: zonder de verhoging
 van `publicatiekeuze` en zonder nieuw toegevoegde velden `herkomst` met hun inhoud (afwezig → aanwezig).
 
@@ -96,14 +98,16 @@ def reken(map_):
                                   f"geen aandeel met ISIN {isin} in de database"}
                 continue
             per_onderdeel = {o: {} for o in ONDERDELEN}
+            fouten = {}
             for id in leveringen:
                 try:
                     resultaat = _levering(normalisatie, analyse, opslag.levering(id))
-                except Exception as fout:  # noqa: BLE001 - een fout is ook een uitkomst
-                    resultaat = dict.fromkeys(ONDERDELEN, {"fout": repr(fout)})
+                except Exception as fout:  # noqa: BLE001 - een fout maakt de vergelijking ongeldig
+                    fouten[str(id)] = repr(fout)
+                    continue
                 for onderdeel in ONDERDELEN:
                     per_onderdeel[onderdeel][str(id)] = resultaat[onderdeel]
-            uitkomst[naam] = {"leveringen": leveringen,
+            uitkomst[naam] = {"leveringen": leveringen, "verwerkingsfout": fouten,
                               **{o: _hash(w) for o, w in per_onderdeel.items()},
                               "velden": {o: json.loads(json.dumps(per_onderdeel[o], default=str))
                                          for o in PER_VELD}}
@@ -181,6 +185,7 @@ def main(map_):
     referentie, huidig = _versie(map_, "referentie"), _versie(map_, "huidig")
     breedte = max(len(o) for o in ONDERDELEN)
     gelijk = True
+    ongeldig = False
     overig = 0
     for naam, _ in PROEFSET:
         oud, nieuw = referentie[naam], huidig[naam]
@@ -190,6 +195,15 @@ def main(map_):
             for onderdeel in ONDERDELEN:
                 print(f"  {onderdeel:<{breedte}}  ontbreekt  {reden}")
             gelijk = False
+            continue
+        fouten = {"referentie": oud.get("verwerkingsfout", {}), "huidig": nieuw.get("verwerkingsfout", {})}
+        if any(fouten.values()):
+            # Ook dezelfde fout in beide versies: er is dan niets vergeleken.
+            for levering in sorted(fouten["referentie"].keys() | fouten["huidig"].keys(), key=int):
+                for versie, per_levering in fouten.items():
+                    if levering in per_levering:
+                        print(f"  verwerkingsfout  {naam} · levering {levering} · {versie}: {per_levering[levering]}")
+            gelijk, ongeldig = False, True
             continue
         print(f"  {'leveringen':<{breedte}}  {', '.join(map(str, oud['leveringen']))}")
         for onderdeel in ONDERDELEN:
@@ -208,7 +222,8 @@ def main(map_):
             print(f"    {onderdeel} · levering {levering} · {' · '.join(pad)}: {_toon(a)} → {_toon(b)}")
         for soort, aantal in sorted(paden.items()):
             print(f"    toegevoegd · {' · '.join(soort)} · {aantal} bladen")
-    print("\nResultaat: " + ("alles gelijk" if gelijk else "niet alles gelijk"))
+    print("\nResultaat: " + ("alles gelijk" if gelijk else
+                             "ongeldig door verwerkingsfouten" if ongeldig else "niet alles gelijk"))
     print(f"Overige verschillen na uitsluiting van publicatiekeuze en nieuwe herkomst: {overig}")
     return 0 if gelijk else 1
 

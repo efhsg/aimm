@@ -21,6 +21,13 @@ lezers = "normalisatie/lezers"       # A4: alleen hier mag normalisatie tekst on
 tabellen = "normalisatie/tabellen"   # A5: alleen gegevens, geen code
 normalisatie = "normalisatie"        # A4: waar tekstinspectie buiten de lezers verboden is
 
+[strategieen]
+# A2: deze strategiemappen bestaan met minstens zoveel strategiemodules. Elke module biedt een ingang
+# met de naam van de module, en alle ingangen in een map zijn met dezelfde argumenten aan te roepen.
+# Spec: .ai/features/09f1-strategieen-bedrijfsresultaat/spec.md.
+verplicht = ["normalisatie/ondernemingen/strategieen"]
+minimaal = 2
+
 [begrippen]
 # A3 en A5: toegestane voorvoegsels van XBRL-begrippen.
 voorvoegsels = ["ifrs-full", "us-gaap", "srt", "dei"]
