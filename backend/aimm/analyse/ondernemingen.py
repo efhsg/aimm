@@ -94,5 +94,6 @@ def _kapitaal(stand):
     return Decimal(stand["activa"]) - Decimal(stand["kortlopend"]), None
 
 
+_kapitaal.deel = "voortgezet"
 _kapitaal.herkomst = ("Totale activa − kortlopende verplichtingen",
                       ("Totale activa", "activa"), ("Kortlopende verplichtingen", "kortlopend"))

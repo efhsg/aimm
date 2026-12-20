@@ -61,7 +61,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar}>{bedrag(r.kas?.bedragen?.[veld])}
             {veld === "groepswinst" && r.kas?.winstbron && r.kas.winstbron.valuta !== r.kas.valuta && ` ${r.kas.winstbron.valuta}`}
-            {r.kas?.bedragen?.[veld] != null && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
+            {r.kas?.bedragen && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
               eenheid={`miljoenen ${veld === "groepswinst" && r.kas.winstbron ? r.kas.winstbron.valuta : r.kas.valuta}`}/>}
           </td>)}
         </tr>)}</tbody>
@@ -81,7 +81,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
               {Object.entries(posten ?? {}).map(([tag, waarde]) =>
                 <span key={tag}>{tag} · {bedrag(waarde)} miljoen {bron ? bron.valuta : kas.valuta} </span>)}
               {kas.uitleg?.[veld]}
-              {posten && Object.keys(posten).length > 0 && <Herkomst rij={rij} pad={["kas", veld]} naam={`${naam} ${jaar}`}
+              {<Herkomst rij={rij} pad={["kas", veld]} naam={`${naam} ${jaar}`}
                 eenheid={`miljoenen ${bron ? bron.valuta : kas.valuta}`}/>}
             </li>;
           })}</ul>

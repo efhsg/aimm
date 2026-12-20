@@ -30,16 +30,20 @@ def _standen(rij, stand, bron=(), doel=("kapitaal",)):
     uitkomst, herkomst = {}, {}
     fouten = []
     tekst, *invoer = stand.herkomst
+    deel = getattr(stand, "deel", None)
     for kant in ("begin", "eind"):
         waarde, reden = stand(rij.get(kant, {}))
         if reden:
             fouten.append(f"{kant.capitalize()}stand: {reden}")
+            herkomst[kant] = {"reden": reden}
         else:
             uitkomst[kant] = str(waarde)
-            # Een afgeleide balans van voortgezette activiteiten heeft haar eigen opbouw.
-            if "voortgezet" not in rij.get(kant, {}):
-                herkomst[kant] = formule(tekst, *((naam, (*bron, kant, veld)) for naam, veld in invoer))
-    if not fouten and not rij.get("balansbeperking"):
+            # Een afgeleide balans, zoals die van voortgezette activiteiten, draagt haar eigen herkomst.
+            plaats = (*bron, kant, deel) if deel and deel in rij.get(kant, {}) else (*bron, kant)
+            herkomst[kant] = formule(tekst, *((naam, (*plaats, veld)) for naam, veld in invoer))
+    if fouten or rij.get("balansbeperking"):
+        herkomst["gemiddeld"] = {"reden": rij.get("balansbeperking") or ". ".join(fouten)}
+    else:
         gemiddelde = (Decimal(uitkomst["begin"]) + Decimal(uitkomst["eind"])) / 2
         uitkomst["gemiddeld"] = str(gemiddelde)
         herkomst["gemiddeld"] = formule("(beginstand + eindstand) / 2",
@@ -128,6 +132,10 @@ def met_maten(analyse, kaart, bereken, posten):
     vergelijking = []
     for rij in analyse["jaren"]:
         cijfers = bereken(rij, False)
+        # Een open maat toont haar reden ook in de herkomst.
+        for veld, _, _ in maten:
+            if "reden" in cijfers[veld]:
+                cijfers.setdefault("herkomst", {}).setdefault(veld, {"reden": cijfers[veld]["reden"]})
         rij["kapitaal"] = cijfers
         vergelijking.append({**rij, **waarden(cijfers)})
         if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):

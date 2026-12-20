@@ -2,13 +2,13 @@ export type Maat = "rendement" | "marge" | "omloop";
 export type Feit = {
   begrip: string; naam: string | null; id: string | null; start: string | null; eind: string; valuta: string;
   waarde: string; teken: number | null; referentie: string; publicatie: string | null; bekend_op: string | null;
-  link: string | null; link_reden: string | null;
+  link: string | null; link_reden: string | null; lid?: string;
   regel?: { tabel: string; pad: string };
   bewijs?: { ankers: [string, string][]; rekenrelaties: [string, string, string][] };
 };
 /** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
 export type Herkomst = {
-  reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[];
+  reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   formule?: string; invoer?: { naam: string; pad: string[] }[];
 };
 type MetHerkomst = { herkomst?: Record<string, Herkomst> };
@@ -24,9 +24,9 @@ export type Kaart = {
 type Balansposten = { activa: string; kortlopend: string };
 type Stand = MetHerkomst & {
   leaseverschil?: boolean;
-  kwartaal?: { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
-  segmentactiva?: { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
-  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
+  kwartaal?: MetHerkomst & { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
+  segmentactiva?: MetHerkomst & { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
+  voortgezet?: (MetHerkomst & Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;

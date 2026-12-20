@@ -38,6 +38,35 @@ def _na_aankopen(bedragen, ontbreekt):
                 uitleg=f"{mist or 'vrije kasstroom'} ontbreekt" + (f" ({reden})" if reden else ""))
 
 
+# Per uitkomst de invoer: aftrek van de vorige stand.
+_INVOER = {"verschil": ("operationeel", "groepswinst"), "na_materieel": ("operationeel", "materieel"),
+           "na_investeringen": ("operationeel", "investeringen"), "na_leases": ("na_investeringen", "leases"),
+           "vrij": ("na_leases", "rente")}
+
+
+def _open(kas, bedragen, herkomst, gelijk):
+    """Elk open bedrag in de tabel krijgt de reden in zijn herkomst."""
+    def reden(veld):
+        if veld in herkomst and "reden" in herkomst[veld]:
+            return herkomst[veld]["reden"]
+        if veld == "verschil" and not gelijk:
+            return "Winst en kasstroom betreffen verschillende activiteiten"
+        if veld == "verschil" and kas.get("afwijking"):
+            return kas["afwijking"]
+        if veld == "na_materieel" and "investeringen" in bedragen:
+            return "De bruto investeringen zijn bekend; zie de vrije kasstroom"
+        if veld == "materieel" and "investeringen" in bedragen:
+            return "Niet afzonderlijk nodig: de bruto investeringen zijn bekend"
+        if veld in _INVOER:
+            return ". ".join(f"{_REGELS[v]} ontbreekt ({reden(v)})" for v in _INVOER[veld]
+                             if v not in bedragen) or "Niet berekend"
+        return kas.get("ontbreekt", {}).get(veld, "Geen afzonderlijke XBRL-post")
+
+    for veld in _REGELS:
+        if veld not in bedragen:
+            herkomst[veld] = {"reden": reden(veld), "feiten": []}
+
+
 def _jaar(rij):
     kas = rij.get("kas", {})
     if not kas.get("bedragen"):
@@ -63,6 +92,7 @@ def _jaar(rij):
             break
         verschil(na, stand, post)
         stand = na
+    _open(kas, bedragen, herkomst, gelijk)
     redenen = [kas["afwijking"]] if kas.get("afwijking") else []
     for veld in ("groepswinst", "operationeel", "investeringen", "leases", "rente"):
         if veld not in bedragen:

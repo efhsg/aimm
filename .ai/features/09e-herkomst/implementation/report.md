@@ -1,6 +1,6 @@
 # Bouwverslag 09e · Herkomst per bedrag
 
-Startcommit `9abeda2` (spec SHA-256 `c6e65cef…`). Werkmap `delivery/run-654-09e-herkomst`,
+Startcommit `9abeda2` (spec SHA-256 `ad9e4c0f…`). Werkmap `delivery/run-654-09e-herkomst`,
 Compose-project `pm36-wt572-8d2421`. Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 
 ## Uitkomst in het kort
@@ -18,8 +18,41 @@ Compose-project `pm36-wt572-8d2421`. Dit verslag beschrijft alleen wat deze bouw
   uitsluiting van de verhoogde `publicatiekeuze` en nieuw toegevoegde `herkomst` (zie *Gelijke cijfers*).
 - `sh scripts/architectuur.sh`: A1–A5 elk 0, "geen schendingen". Backendtests 52 geslaagd,
   frontend-typecontrole geslaagd.
-- Eén afwijking van de bronproeftabel: Apple 2025 linkt naar `aapl-20260926.htm`, niet naar
-  `aapl-20250927.htm`. Zie *Apple: welke indiening*.
+- Apple 2025 linkt naar `aapl-20260926.htm`, het hoofddocument van de gebruikte indiening, zoals de
+  bronproeftabel nu vraagt. Zie *Apple: welke indiening*.
+
+## Herstel van R2-F1 tot en met R2-F5
+
+| Bevinding | Oorzaak | Herstel |
+|---|---|---|
+| R2-F1 · voortgezet, kwartaal, segment | De afgeleide standen hadden geen vastgelegde herkomst. De analyse sloeg de kapitaalstand van voortgezette activiteiten daarom over. | `voortgezet.py` legt bij de keuze de termen vast: groepsbedrag min afgestoten deel (`groep_min_afgestoten`), via het segmentlid `us-gaap:SegmentDiscontinuedOperationsMember` (`groep_min_afgestoten_segment`) of de kwartaalposten. `herkomst.py` neemt het groepsfeit over uit de opgave van dezelfde publicatie en voegt het feit van het afgestoten deel toe, met het lid erbij. De analyse verwijst bij een stand met `voortgezet` naar die afgeleide stand (`_kapitaal.deel`). |
+| R2-F2 · kas | Samengestelde investeringen en de nul voor rente hadden geen strategie. | `kasposten.py` legt `som_van_posten`, `al_in_operationele_kasstroom` (het feit telt met teken 0 niet mee) en `rente_in_operationele_kasstroom` (US GAAP, zonder feit) vast. De toelichting uit `uitleg` staat in de herkomst. |
+| R2-F3 · twee extensiebegrippen | `_aankoopbronnen` gaf geen publicatie per begrip mee. | Het geeft nu per begrip de publicatie terug; de herkomst (`zelfde_aankoop_andere_naam`) koppelt elk feit aan zijn eigen publicatie en link, en telt de begrippen niet op. |
+| R2-F4 · open bedragen | Open kasposten, kasuitkomsten, standen en maten hadden geen herkomst met reden; een open investeringstotaal toonde toch zijn feiten. | Een open kasbedrag houdt alleen de reden. De analyse geeft elke open kasregel, stand, gemiddelde en maat een reden. De tabel toont de uitklap ook bij "—". |
+| R2-F5 · geheugen | `functools.cache` op een methode hield elke ESEF-bron voor de hele proces vast. | De labels staan in een woordenboek op de bron, dat verdwijnt met de levering. |
+
+**Proeven na het herstel** (werkmapdatabase opnieuw genormaliseerd en geanalyseerd):
+
+- **GPC 2019, beginstand.** Aangewend kapitaal is 6.020,171. Het klapt uit tot activa 12.683,04 − 970,261 en
+  kortlopend 5.900,733 − 208,125, met `us-gaap:Assets`, `…AssetsOfDisposalGroupIncludingDiscontinuedOperation`,
+  `us-gaap:LiabilitiesCurrent` en `…LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent`, alle uit
+  `0000040987-20-000048`, met link. De kwartaalposten 953,553 en 262,229 klappen uit tot `0000040987-19-000023`
+  (`gpc0331201910q.htm`). Het open rendement toont zijn reden.
+- **GPC 2017, eindstand.** De segmentactiva 12.412,381 − 976,793 tonen `us-gaap:Assets` en
+  `us-gaap:Assets · lid us-gaap:SegmentDiscontinuedOperationsMember`. Het open kapitaal toont zijn reden.
+- **Telling over de proefset.**
+  - Alle 5 voortgezette standen, 2 segmentstanden en 1 kwartaalstand hebben herkomst.
+  - Elke kasregel, stand en maat heeft herkomst.
+  - Geen open bedrag toont feiten.
+- **Heineken 2025, rente.** De herkomst toont `al_in_operationele_kasstroom`, "Berekening · 0", de toelichting en
+  `ifrs-full:InterestPaidClassifiedAsOperatingActivities` 621 miljoen als "Telt niet mee", met link `#f-f-201`.
+- **Apple, rente.** De herkomst toont `rente_in_operationele_kasstroom`, "Berekening · 0" en de toelichting.
+- **Ahold Delhaize 2025.** Bruto investeringen en vrije kasstroom tonen alleen de reden, zonder feit of link.
+- **R2-F3.** Dit geval komt in de proefset niet voor.
+  - `test_twee_namen_een_gecombineerde_aankoop` legt nu de publicatie per begrip en teken `None` vast.
+  - Een losse proef van `herkomst._kas` geeft beide feiten elk hun eigen publicatie, datum en viewerlink.
+- **Vergelijking.** `sh scripts/vergelijk.sh 9abeda2` over alle 20 ondernemingen geeft opnieuw "Overige verschillen
+  na uitsluiting van publicatiekeuze en nieuwe herkomst: 0".
 
 ## Wie wat doet
 
@@ -138,10 +171,8 @@ Tryg heeft geen jaren: de publicaties bevatten geen geconsolideerde cijfers.
 
 ## Wat open blijft
 
-- Bij GPC hebben in enkele jaren de bijzondere balansregels geen eigen herkomst: de groepsbalans van het
-  eerste kwartaal (1 stand), de afgeleide balans van voortgezette activiteiten (5) en segmentactiva (2).
-  De onderliggende bronposten van dezelfde stand en het aangewende kapitaal klappen wel uit. Elders in de
-  proefset komen deze regels niet voor.
+- R2-F6 (keuze van viewerlink bij meerdere registervermeldingen) en R2-F7 (feiten van de tegenproef bij het
+  afgeleide bedrijfsresultaat) zijn in deze ronde niet aangepakt.
 - De SEC-viewer is niet in de browser geopend (zie hierboven).
 - De ESEF-viewer opent het feit via het fragment alleen bij het laden van de pagina. Een tweede link naar
   dezelfde viewer in hetzelfde tabblad wisselt het feit niet; de links openen daarom in een nieuw tabblad.

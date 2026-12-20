@@ -35,6 +35,8 @@ export function Herkomst({ rij, pad, bron, naam, eenheid }: {
 function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; eenheid?: string }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
+  // Teken 0: het feit verklaart het bedrag, maar telt niet mee.
+  const telt = feiten.filter(f => f.teken !== 0);
   return <div className={styles.herkomstblok}>
     <p><strong>{naam}</strong>{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>Open · {h.reden}</p>}
@@ -49,10 +51,12 @@ function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; e
       })}</ul>
     </>}
     {h.strategie && <p>Strategie · {h.strategie}
-      <br/>Berekening · {term(feiten, f => f.begrip)}
-      <br/>In miljoenen · {term(feiten, f => inMiljoenen.format(Number(f.waarde) / 1e6))}</p>}
+      {telt.length > 0 && <><br/>Berekening · {term(telt, f => f.begrip)}
+        <br/>In miljoenen · {term(telt, f => inMiljoenen.format(Number(f.waarde) / 1e6))}</>}
+      {telt.length === 0 && <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>}</p>}
+    {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
     {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
-    {feiten.length > 0 && <ol className={styles.feiten}>{feiten.map(f => <li key={f.begrip}><Regel f={f}/><Bronfeit f={f}/></li>)}</ol>}
+    {feiten.length > 0 && <ol className={styles.feiten}>{feiten.map(f => <li key={`${f.begrip}-${f.lid ?? ""}-${f.referentie}`}><Regel f={f}/><Bronfeit f={f}/></li>)}</ol>}
     {h.bevestigd && h.bevestigd.length > 0 && <p>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
 }
@@ -78,7 +82,8 @@ function Bronfeit({ f }: { f: Feit }) {
     : f.link?.includes("/ix?doc=") ? "Open het hoofddocument in de SEC-viewer"
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
   return <p>
-    <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}
+    <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
+    {f.teken === 0 && <><br/>Telt niet mee</>}
     <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} zoals gerapporteerd
     <br/>Uit {f.referentie}{f.publicatie ? <> · gepubliceerd {f.publicatie.slice(0, 10)}</>
       : f.bekend_op && <> · bekend op {f.bekend_op.slice(0, 10)}</>}

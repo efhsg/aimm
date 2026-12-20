@@ -6,8 +6,6 @@ voor een eigen begrip en per feit naam, id, periode, bedrag en link. Bedragen wi
 Alles staat onder de sleutel `herkomst`.
 """
 
-from functools import cache
-
 from . import koppeltabellen
 from .identificatie import sec_bron
 from .lezers import esef as esef_lezer, sec as sec_lezer
@@ -46,21 +44,25 @@ class _Esef(_Bron):
     def __init__(self, groep, vindplaatsen, onderbouwing=None):
         super().__init__(groep, onderbouwing)
         self.vindplaatsen = vindplaatsen
+        # De labels per publicatie, alleen zolang deze levering wordt verwerkt.
+        self._labels = {}
 
-    @cache
     def _namen(self, referentie):
-        plaats = self.vindplaatsen.get(referentie)
-        return esef_lezer.labels(plaats.pakket, plaats.namen) if plaats and plaats.pakket else {}
+        if referentie not in self._labels:
+            plaats = self.vindplaatsen.get(referentie)
+            self._labels[referentie] = (esef_lezer.labels(plaats.pakket, plaats.namen)
+                                        if plaats and plaats.pakket else {})
+        return self._labels[referentie]
 
     def naam(self, referentie, tag):
         return self._namen(referentie).get(tag)
 
-    def feit(self, referentie, start, eind, valuta, tag):
+    def feit(self, referentie, start, eind, valuta, tag, lid=None):
         """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link."""
         plaats = self.vindplaatsen.get(referentie)
         if plaats is None:
             return None, None, None, "De publicatie ontbreekt in de opgeslagen levering."
-        id, waarde = plaats.ids.get((start or "", eind, valuta, tag), (None, None))
+        id, waarde = (None, None) if lid else plaats.ids.get((start or "", eind, valuta, tag), (None, None))
         if not plaats.viewer_url:
             return id, waarde, None, "Het ESEF-register noemt geen viewer voor deze publicatie."
         reden = None if id else "Het feit heeft geen id. De viewer opent zonder selectie."
@@ -85,7 +87,7 @@ class _Sec(_Bron):
     def naam(self, referentie, tag):
         return self.namen.get(tag)
 
-    def feit(self, referentie, start, eind, valuta, tag):
+    def feit(self, referentie, start, eind, valuta, tag, lid=None):
         document, inline = self.documenten.get(referentie, (None, False))
         reden = None if document else (
             "De opgeslagen levering noemt het hoofddocument niet. De link opent de indexpagina van de indiening.")
@@ -105,14 +107,16 @@ def sec(groep, bestanden, cik):
     return _Sec(groep, bestanden, cik)
 
 
-def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag):
+def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None):
     start, eind, valuta = periode
-    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag)
+    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid)
     gepubliceerd, bekend_op = publicatie or (None, None)
     feit = {"begrip": tag, "naam": bron.naam(referentie, tag), "id": id, "start": start or None, "eind": eind,
             "valuta": valuta, "waarde": str(bedrag if waarde is None else waarde), "teken": teken,
             "referentie": referentie, "publicatie": gepubliceerd, "bekend_op": bekend_op,
             "link": link, "link_reden": reden}
+    if lid:
+        feit["lid"] = lid
     if regel := bron.regel(tag):
         feit["regel"] = regel
     elif (bewijs := bron.bewijs(referentie, tag)) is not None:
@@ -120,18 +124,30 @@ def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag):
     return feit
 
 
+def _term(bron, ruw, referentie, publicatie, periode, term):
+    """Eén term: [begrip, teken] of [begrip, teken, {referentie, lid, waarde}] met eigen vindplaats."""
+    tag, teken, *rest = term
+    extra = rest[0] if rest else {}
+    ref = extra.get("referentie") or ruw.get("begrippen", {}).get(tag) or referentie
+    pub = publicatie if ref == referentie else bron.bekend.get(ref)
+    waarde = extra["waarde"] if "waarde" in extra else ruw.get("waarden", {}).get(tag)
+    return _feit(bron, ref, pub, periode, tag, teken, waarde, extra.get("lid"))
+
+
 def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None):
     """Zet de vastgelegde keuze om in de herkomst van één bedrag."""
     if reden is not None:
         return {"reden": reden, "feiten": []}
-    termen = ruw.get("termen") or []
-    waarden = ruw.get("waarden", {})
-    return {
+    feiten = [_term(bron, ruw, referentie, publicatie, periode, term) for term in ruw.get("termen") or []]
+    gebruikt = {f["referentie"] for f in feiten} | {referentie}
+    herkomst = {
         "strategie": ruw.get("strategie"),
-        "feiten": [_feit(bron, referentie, publicatie, periode, tag, teken, waarden.get(tag))
-                   for tag, teken in termen],
-        "bevestigd": sorted(set(bevestigd) - {referentie}),
+        "feiten": feiten,
+        "bevestigd": sorted(set(bevestigd) - gebruikt),
     }
+    if ruw.get("uitleg"):
+        herkomst["uitleg"] = ruw["uitleg"]
+    return herkomst
 
 
 def _termen(tags, bedragen, enkel=None):
@@ -167,18 +183,59 @@ def _stand(bron, stand, gezien, bevestigd=()):
 def _kas(bron, kas):
     ruw = kas.pop("herkomst", {})
     herkomst = {}
-    for veld, posten in kas.get("bronnen", {}).items():
-        if not posten:
-            continue
+    # Een open bedrag toont alleen de reden, ook als de afzonderlijke posten bekend zijn.
+    for veld, reden in kas.get("ontbreekt", {}).items():
+        herkomst[veld] = {"reden": reden, "feiten": []}
+    for veld in kas.get("bedragen", {}):
+        posten = kas.get("bronnen", {}).get(veld) or {}
         r = ruw.get(veld, {})
+        if veld in herkomst or not (posten or r.get("strategie")):
+            continue
         winst = veld == "groepswinst" and kas.get("winstbron")
         bronrij = winst or kas
         referentie = r.get("referentie") or kas["referentie"]
         periode = bronrij["start"], bronrij["datum"], bronrij["valuta"]
-        herkomst[veld] = _bedrag(bron, _termen(posten, {}), referentie, bron.bekend.get(referentie), periode)
-    for veld, reden in kas.get("ontbreekt", {}).items():
-        herkomst.setdefault(veld, {"reden": reden, "feiten": []})
+        keuze = {**_termen(posten, {}), **r, "uitleg": kas.get("uitleg", {}).get(veld)}
+        herkomst[veld] = _bedrag(bron, keuze, referentie, bron.bekend.get(referentie), periode)
     kas["herkomst"] = herkomst
+
+
+def _deel(bron, deel, stand, publicatie=None):
+    """Een afgeleide stand binnen een balansstand: voortgezette activiteiten, segmentactiva of kwartaal."""
+    if not isinstance(deel, dict):
+        return
+    if id(deel) in bron.verwerkt:
+        return
+    bron.verwerkt.add(id(deel))
+    ruw = deel.pop("herkomst", None)
+    if ruw is None:
+        return
+    herkomst = {}
+    periode = None, deel.get("datum") or stand["datum"], deel.get("valuta") or stand.get("valuta")
+    for veld, r in ruw.items():
+        referentie = r.get("referentie") or deel["referentie"]
+        h = _bedrag(bron, r, referentie, publicatie or bron.bekend.get(referentie), periode)
+        # Het groepsbedrag staat al bij de opgave van dezelfde publicatie of bij de stand zelf.
+        bronnen = [s for s in stand.get("opgaven", ()) if s.get("referentie") == referentie] + [stand]
+        groep = next((g for s in bronnen if (g := (s.get("herkomst") or {}).get(r.get("groep")))
+                      and g.get("feiten")), None)
+        if r.get("groep"):
+            if not groep or not groep.get("feiten"):
+                h = {"reden": "De herkomst van het groepsbedrag ontbreekt.", "feiten": []}
+            else:
+                h["feiten"] = [*groep["feiten"], *h["feiten"]]
+        herkomst[veld] = h
+    deel["herkomst"] = herkomst
+
+
+def _delen(bron, stand):
+    if not isinstance(stand, dict):
+        return
+    _deel(bron, stand.get("voortgezet"), stand)
+    _deel(bron, stand.get("segmentactiva"), stand)
+    kwartaal = stand.get("kwartaal")
+    if isinstance(kwartaal, dict):
+        _deel(bron, kwartaal, stand, (kwartaal.get("publicatie"), kwartaal.get("publicatie")))
 
 
 def _rij(bron, rij):
@@ -223,6 +280,7 @@ def _publicaties(jaren):
 def vul_aan(jaren, bron):
     """Leg bij elk bedrag van de jaarreeks de herkomst vast."""
     bron.bekend = _publicaties(jaren)
+    bron.verwerkt = set()
     gezien = set()
     for rij in jaren:
         # Een bedrag noemt alleen de publicatie waaruit het komt; de opgaven zelf krijgen geen herkomst.
@@ -235,6 +293,7 @@ def vul_aan(jaren, bron):
                 _stand(bron, stand, gezien, deel.get("bronnen", {}).get(kant, ()))
                 for s in stand.get("opgaven", ()):
                     _stand(bron, s, gezien)
+                _delen(bron, stand)
         if rij.get("kas"):
             _kas(bron, rij["kas"])
     # Een stand die alleen in een opgave voorkomt, wordt niet getoond en houdt geen tussenstap.
@@ -244,4 +303,8 @@ def vul_aan(jaren, bron):
                 stand = opgave.get(kant)
                 if isinstance(stand, dict) and id(stand) not in gezien:
                     stand.pop("herkomst", None)
+                    for sleutel in ("voortgezet", "segmentactiva", "kwartaal"):
+                        deel = stand.get(sleutel)
+                        if isinstance(deel, dict) and id(deel) not in bron.verwerkt:
+                            deel.pop("herkomst", None)
     return jaren

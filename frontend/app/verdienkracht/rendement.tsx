@@ -25,7 +25,8 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
     const segment = stand.segmentactiva;
     const plaats = omloop ? ["omloopbasis", kant] : [kant];
     const eenheid = `miljoenen ${stand.valuta ?? r.valuta ?? ""}`;
-    const post = (veld: string, naam: string) => <Herkomst rij={r} pad={[...plaats, veld]} naam={naam} eenheid={eenheid}/>;
+    // `veld` mag een afgeleide stand noemen, zoals "voortgezet.activa".
+    const post = (veld: string, naam: string) => <Herkomst rij={r} pad={[...plaats, ...veld.split(".")]} naam={naam} eenheid={eenheid}/>;
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
@@ -36,13 +37,16 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
       {deel ? <small className={styles.herkomst}>
         Voortgezette activiteiten · groep min afgestoten activiteiten
         <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
-        <br/>Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
-        <br/>{deel.via_segment ? "SegmentDiscontinuedOperationsMember" : "Uitsplitsing"} · {deel.referentie}
+        {post("voortgezet.activa", "Activa voortgezette activiteiten")}
+        Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
+        {post("voortgezet.kortlopend", "Kortlopende verplichtingen voortgezette activiteiten")}
+        {deel.via_segment ? "SegmentDiscontinuedOperationsMember" : "Uitsplitsing"} · {deel.referentie}
       </small> : segment ? <small className={styles.herkomst}>
         Activa voortgezette activiteiten · {segment.valuta}
         <br/>Groep − afgestoten activiteiten
         <br/>{bedrag(segment.groep)} − {bedrag(segment.afgestoten)} = {bedrag(segment.voortgezet)}
-        <br/>Kortlopende verplichtingen onbekend
+        {post("segmentactiva.voortgezet", "Activa voortgezette activiteiten")}
+        Kortlopende verplichtingen onbekend
         <br/>us-gaap:Assets · SegmentDiscontinuedOperationsMember
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
@@ -57,7 +61,8 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
         Groepsbalans aan het einde van het eerste kwartaal · {stand.kwartaal.datum} · {stand.valuta}
         <br/>{stand.kwartaal.referentie} · {stand.kwartaal.publicatie}
         {Object.entries(stand.kwartaal.bronposten).map(([naam, waarde]) =>
-          <span key={naam}><br/>{naam} {bedrag(waarde)}</span>)}
+          <span key={naam}><br/>{naam} {bedrag(waarde)}
+            <Herkomst rij={r} bron={stand.kwartaal?.herkomst?.[naam]} naam={naam} eenheid={eenheid}/></span>)}
       </small>}
       {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
@@ -82,7 +87,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
   for (const [veld, naam, eenheid] of kaart.maten) {
     kolommen.push([naam, r => {
       const waarde = r.kapitaal?.[veld].waarde;
-      return waarde == null ? "—" : <><strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
+      return <>{waarde == null ? "—" : <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>}
         <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
     }]);
   }

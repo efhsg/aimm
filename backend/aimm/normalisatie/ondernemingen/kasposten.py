@@ -181,7 +181,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
     kas = stromen["operationeel"]
     voortgezet = kas not in posten and stromen["operationeel_voortgezet"] in posten
     basis = "Voortgezette activiteiten" if voortgezet else "Hele groep"
-    bedragen, bronnen, ontbreekt, uitleg = {}, {}, {}, {}
+    bedragen, bronnen, ontbreekt, uitleg, herkomst = {}, {}, {}, {}, {}
 
     gemeld = set()
 
@@ -198,6 +198,10 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         bedragen[veld] = "0" if verwerkt else str(sum(waarden))
         if verwerkt:
             uitleg[veld] = "Al betaald uit de operationele kasstroom."
+            # Het feit verklaart de nul; het telt niet mee.
+            herkomst[veld] = {"strategie": "al_in_operationele_kasstroom", "termen": [[t, 0] for t in tags]}
+        elif len(tags) > 1:
+            herkomst[veld] = {"strategie": "som_van_posten", "termen": [[t, 1] for t in tags]}
 
     if voortgezet:
         kas = stromen["operationeel_voortgezet"]
@@ -234,6 +238,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         # US GAAP verwerkt betaalde rente en operationele leases al in de bedrijfsvoering.
         bedragen["rente"] = "0"
         uitleg["rente"] = "Onder US GAAP valt betaalde rente in de operationele kasstroom."
+        herkomst["rente"] = {"strategie": "rente_in_operationele_kasstroom"}
     # De eerste gemelde post in de volgorde van de tabel, anders de laatste als ontbrekend.
     beloning = (_IFRS if ifrs else _US)["beloning"]
     neem("beloning", next((t for t in beloning if t in posten), beloning[-1]))
@@ -307,4 +312,4 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
     return dict(gemeld=gemeld, start=start, datum=datum, valuta=valuta,
                 publicatie=pub.gepubliceerd, referentie=pub.referentie, verslag=verslagnaam(pub), basis=basis,
-                bedragen=bedragen, bronnen=bronnen, ontbreekt=ontbreekt, uitleg=uitleg)
+                bedragen=bedragen, bronnen=bronnen, ontbreekt=ontbreekt, uitleg=uitleg, herkomst=herkomst)
