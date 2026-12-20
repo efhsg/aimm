@@ -558,3 +558,45 @@ li > .staand_label {
   .veel .staand { display: none; }
   .veel .smal { display: flex; }
 }
+
+/* De herkomst van één bedrag klapt uit onder dat bedrag; tekst en links staan links uitgelijnd. */
+.uitklap {
+  margin-top: var(--s1);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-align: left;
+}
+
+/* De knop staat onder het bedrag en breekt niet af; de uitgeklapte tekst staat links. */
+.uitklap > summary {
+  min-height: 24px;
+  color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.herkomstblok {
+  padding: var(--s1) 0 var(--s2) var(--s3);
+  border-left: 2px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.herkomstblok p, .herkomstblok ul, .herkomstblok ol {
+  margin: var(--s1) 0;
+}
+
+.herkomstblok .feiten {
+  padding-left: var(--s4);
+}
+
+.herkomstblok ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* In een smalle tabelcel staat het blok onder het bedrag, over de volle breedte van de cel. */
+@media (min-width: 801px) {
+  .herkomstblok {
+    min-width: 22rem;
+  }
+}

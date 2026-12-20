@@ -140,7 +140,19 @@ def _segmentactiva(stand, opgaven, publicaties, toets):
            for s in opgaven):
         return
     stand["segmentactiva"] = {"groep": str(groep), "afgestoten": str(af), "voortgezet": str(groep - af),
-                              "referentie": bron["referentie"], "valuta": bron["valuta"]}
+                              "referentie": bron["referentie"], "valuta": bron["valuta"],
+                              "herkomst": {"voortgezet": _min_afgestoten("activa", bron["referentie"], str(af), True)}}
+
+
+def _min_afgestoten(veld, referentie, bedrag, via_segment):
+    """Herkomst: het groepsbedrag van de stand min het afgestoten deel uit de gebruikte publicatie."""
+    tag = {"activa": _ACTIVA, "kortlopend": _KORT}[veld]
+    if via_segment:
+        term = [tag, -1, {"lid": _AFGESTOTEN_SEGMENT, "waarde": bedrag}]
+    else:
+        term = [{"activa": _AF_ACTIVA, "kortlopend": _AF_KORT}[veld], -1, {"waarde": bedrag}]
+    return {"strategie": "groep_min_afgestoten_segment" if via_segment else "groep_min_afgestoten",
+            "groep": veld, "referentie": referentie, "termen": [term]}
 
 
 def _kwartaal(rij, feiten, peildatum):
@@ -197,8 +209,9 @@ def _kwartaal(rij, feiten, peildatum):
             return
         if not 0 < next(iter(nieuw[deel])) <= next(iter(nieuw[totaal])):
             return
-    return {"datum": dag, "referentie": bron[1], "publicatie": bron[0],
-            "bronposten": {t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}}
+    posten = {t: str(next(iter(nieuw[t]))) for t in (recht, schuld)}
+    return {"datum": dag, "referentie": bron[1], "publicatie": bron[0], "bronposten": posten,
+            "herkomst": {t: {"termen": [[t, 1]], "waarden": {t: v}} for t, v in posten.items()}}
 
 
 def _leasebreuk(rij, bewijs, eind):
@@ -289,9 +302,11 @@ def pas_toe(rij, publicaties, bewijs, feiten=None, peildatum=None, controle=None
             continue
         if any(Decimal(v) != Decimal(af[k]) for s in opgaven for k, v in s.get("segment", {}).items()):
             continue
+        via_segment = bron.get("via_segment", False)
         rij[kant]["voortgezet"] = {
-            "referentie": bron["referentie"], "afgestoten": af, "via_segment": bron.get("via_segment", False),
+            "referentie": bron["referentie"], "afgestoten": af, "via_segment": via_segment,
             **{k: str(Decimal(stand[k]) - Decimal(af[k])) for k in ("activa", "kortlopend")},
+            "herkomst": {k: _min_afgestoten(k, bron["referentie"], af[k], via_segment) for k in ("activa", "kortlopend")},
         }
         bevestigd[kant] = {s["referentie"] for s in kandidaten}
 

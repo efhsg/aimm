@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule
 from .rendement import met_maten, rendement, vermogen
 from .vergelijking import jaarcontext
 
@@ -49,6 +50,9 @@ def analyseer(reeks):
                 netto = Decimal(winst) - Decimal(rij["belasting"])
                 if not eerder:
                     rij["na_belasting"] = str(netto)
+                    rij["herkomst"] = {**rij.get("herkomst", {}), "na_belasting": formule(
+                        "Winst vóór belasting − belasting",
+                        ("Winst vóór belasting", ["voor_belasting"]), ("Belasting", ["belasting"]))}
                 if rij.get("groepswinst") is None:
                     fout = "De totale groepswinst ontbreekt of is tegenstrijdig."
                 elif netto != Decimal(rij["groepswinst"]):
@@ -58,8 +62,13 @@ def analyseer(reeks):
             if veld in rij.get("onzeker", {}):
                 fout = rij["onzeker"][veld]
                 break
-        cijfers, _ = rendement(rij, vermogen, "voor_belasting", fout)
+        cijfers, _ = rendement(rij, vermogen, "voor_belasting", fout, posten[0][1], "eigen vermogen")
         cijfers["marge"] = _marge(rij, amerikaans)
+        if "waarde" in cijfers["marge"]:
+            cijfers["herkomst"]["marge"] = formule(
+                "100 × verzekeringsresultaat / verzekeringsopbrengsten",
+                ("Verzekeringsresultaat", ["verzekeringsresultaat"]),
+                ("Verzekeringsopbrengsten", ["verzekeringsopbrengsten"]))
         return cijfers
 
     kaart = dict(titel="Groep en verzekeringsdiensten", basis="eigen vermogen", posten=posten, uitleg=uitleg,

@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule
 from .kerncijfers import hiaat
 
 _REGELS = {
@@ -37,24 +38,63 @@ def _na_aankopen(bedragen, ontbreekt):
                 uitleg=f"{mist or 'vrije kasstroom'} ontbreekt" + (f" ({reden})" if reden else ""))
 
 
+# Per uitkomst de invoer: aftrek van de vorige stand.
+_INVOER = {"verschil": ("operationeel", "groepswinst"), "na_materieel": ("operationeel", "materieel"),
+           "na_investeringen": ("operationeel", "investeringen"), "na_leases": ("na_investeringen", "leases"),
+           "vrij": ("na_leases", "rente")}
+
+
+def _open(kas, bedragen, herkomst, gelijk):
+    """Elk open bedrag in de tabel krijgt de reden in zijn herkomst."""
+    def reden(veld):
+        if veld in herkomst and "reden" in herkomst[veld]:
+            return herkomst[veld]["reden"]
+        if veld == "verschil" and not gelijk:
+            return "Winst en kasstroom betreffen verschillende activiteiten"
+        if veld == "verschil" and kas.get("afwijking"):
+            return kas["afwijking"]
+        if veld == "na_materieel" and "investeringen" in bedragen:
+            return "De bruto investeringen zijn bekend; zie de vrije kasstroom"
+        if veld == "materieel" and "investeringen" in bedragen:
+            return "Niet afzonderlijk nodig: de bruto investeringen zijn bekend"
+        if veld in _INVOER:
+            return ". ".join(f"{_REGELS[v]} ontbreekt ({reden(v)})" for v in _INVOER[veld]
+                             if v not in bedragen) or "Niet berekend"
+        return kas.get("ontbreekt", {}).get(veld, "Geen afzonderlijke XBRL-post")
+
+    for veld in _REGELS:
+        if veld not in bedragen:
+            herkomst[veld] = {"reden": reden(veld), "feiten": []}
+
+
 def _jaar(rij):
     kas = rij.get("kas", {})
     if not kas.get("bedragen"):
         # Zonder verslag ontbreekt het boekjaar; anders noemt de reden het verslag zonder kasopgave.
         standaard = rij.get("reden") if not rij.get("verslag") else "Geen bruikbare kasopgave"
-        return {"reden": hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))}
+        reden = hiaat(rij, kas.get("reden") or standaard or "Boekjaar ontbreekt", kas.get("verslag"))
+        # Elke cel van het jaar toont dezelfde reden.
+        return {"reden": reden, "herkomst": {veld: {"reden": reden, "feiten": []} for veld in _REGELS}}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
+    herkomst = dict(kas.get("herkomst", {}))
+
+    def verschil(uitkomst, van, af):
+        bedragen[uitkomst] = bedragen[van] - bedragen[af]
+        herkomst[uitkomst] = formule(f"{_REGELS[van]} − {_REGELS[af].lower()}",
+                                     (_REGELS[van], ["kas", van]), (_REGELS[af], ["kas", af]))
+
     gelijk = kas["basis"] == kas["winstbasis"]
     if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
-        bedragen["verschil"] = bedragen["operationeel"] - bedragen["groepswinst"]
+        verschil("verschil", "operationeel", "groepswinst")
     if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen:
-        bedragen["na_materieel"] = bedragen["operationeel"] - bedragen["materieel"]
+        verschil("na_materieel", "operationeel", "materieel")
     stand = "operationeel"
     for post, na in (("investeringen", "na_investeringen"), ("leases", "na_leases"), ("rente", "vrij")):
         if post not in bedragen or stand not in bedragen:
             break
-        bedragen[na] = bedragen[stand] - bedragen[post]
+        verschil(na, stand, post)
         stand = na
+    _open(kas, bedragen, herkomst, gelijk)
     redenen = [kas["afwijking"]] if kas.get("afwijking") else []
     for veld in ("groepswinst", "operationeel", "investeringen", "leases", "rente"):
         if veld not in bedragen:
@@ -63,7 +103,7 @@ def _jaar(rij):
     if not gelijk:
         redenen.append("Winst en kasstroom betreffen verschillende activiteiten")
     reden = hiaat(rij, ". ".join(redenen), kas.get("verslag")) if redenen else ""
-    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden}
+    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden, "herkomst": herkomst}
 
 
 def _periode(jaren, maat):

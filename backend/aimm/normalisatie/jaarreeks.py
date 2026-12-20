@@ -252,6 +252,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             if veld in bron.get("onderbouwing", {}):
                 rij.setdefault("onderbouwing", {})[veld] = bron["onderbouwing"][veld]
             rij["bronposten"][veld] = bron["bronposten"][veld]
+            rij.setdefault("herkomst", {})[veld] = {**bron.get("herkomst", {}).get(veld, {}),
+                                                     "referentie": pubs[0][0].referentie}
             # Een herhaling laat eerdere gezamenlijke bevestigingen intact.
             aantallen = Counter(pub for pub, _ in per_veld[veld])
             rij["bronnen"][veld] = sorted(pub.referentie for pub, sleutel in per_veld[veld]

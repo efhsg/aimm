@@ -193,3 +193,29 @@ def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
     sommen = lees("_cal.xml" if nummer + "_cal.xml" in bestanden else ".xsd", _relaties, "calculation")
     return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
                     for rol in presentatie.keys() | sommen.keys()}
+
+
+def labels(feiten):
+    """Per US GAAP-begrip het taxonomielabel uit Companyfacts."""
+    return {samengesteld(US_GAAP, tag): feit["label"] for tag, feit in feiten.items()
+            if isinstance(feit, dict) and isinstance(feit.get("label"), str) and feit["label"]}
+
+
+def hoofddocumenten(inhoud):
+    """Per dossiernummer het hoofddocument en of het inline XBRL is (SEC submissions, recente indieningen)."""
+    recent = json.loads(inhoud)["filings"]["recent"]
+    return {nummer: (document or None, bool(inline)) for nummer, document, inline in
+            zip(recent["accessionNumber"], recent["primaryDocument"], recent["isInlineXBRL"], strict=True)}
+
+
+_ARCHIEF = "https://www.sec.gov/Archives/edgar/data"
+
+
+def link(cik, nummer, document=None, inline=False):
+    """Het hoofddocument in de Inline XBRL Viewer of het EDGAR-archief, anders de indexpagina."""
+    pad = f"{_ARCHIEF}/{cik}/{nummer.replace('-', '')}/"
+    if not document:
+        return pad + f"{nummer}-index.htm"
+    if inline:
+        return "https://www.sec.gov/ix?doc=" + pad.removeprefix("https://www.sec.gov") + document
+    return pad + document

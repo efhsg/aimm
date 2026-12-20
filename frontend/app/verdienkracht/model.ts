@@ -1,4 +1,18 @@
 export type Maat = "rendement" | "marge" | "omloop";
+export type Feit = {
+  begrip: string; naam: string | null; id: string | null; start: string | null; eind: string; valuta: string;
+  waarde: string; teken: number | null; referentie: string; publicatie: string | null; bekend_op: string | null;
+  link: string | null; link_reden: string | null; lid?: string;
+  regel?: { tabel: string; pad: string };
+  bewijs?: { ankers: [string, string][]; rekenrelaties: [string, string, string][] };
+};
+/** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
+export type Herkomst = {
+  reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
+  tegenproef?: { uitkomst: string; feiten: Feit[] };
+  formule?: string; invoer?: { naam: string; pad: string[] }[];
+};
+type MetHerkomst = { herkomst?: Record<string, Herkomst> };
 export type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
   "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
 export type Kaart = {
@@ -9,19 +23,19 @@ export type Kaart = {
   resultaat: "resultaat" | "voor_belasting"; baten: "omzet" | "inkomsten";
 });
 type Balansposten = { activa: string; kortlopend: string };
-type Stand = {
+type Stand = MetHerkomst & {
   leaseverschil?: boolean;
-  kwartaal?: { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
-  segmentactiva?: { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
-  voortgezet?: (Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
+  kwartaal?: MetHerkomst & { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
+  segmentactiva?: MetHerkomst & { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
+  voortgezet?: (MetHerkomst & Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
   afgeleid?: Record<string, string>;
 };
 type Standen = { begin?: string; eind?: string; gemiddeld?: string };
-export type Jaar = Partial<Record<Post, string | null>> & {
-  kas?: {
+export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
+  kas?: MetHerkomst & {
     na_aankopen: { titel: string; uitleg?: string } & (
       { status: "onbekend" } |
       { status: "volledig" | "tussenstand"; uitgave: string; aftrek: string; saldo: string; naam: string }
@@ -34,7 +48,8 @@ export type Jaar = Partial<Record<Post, string | null>> & {
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
-  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & Standen & { omloopbasis?: Standen };
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & Standen & MetHerkomst & {
+    omloopbasis?: Standen & MetHerkomst };
   jaar: number;
   datum?: string;
   valuta?: string;

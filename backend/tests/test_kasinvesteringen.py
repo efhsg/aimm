@@ -49,6 +49,10 @@ def test_twee_namen_een_gecombineerde_aankoop():
     assert rij["bedragen"]["investeringen"] == "30"
     assert set(rij["bronnen"]["investeringen"]) == {"ext:Achats", "ext:Purchases"}
     assert "één keer" in rij["uitleg"]["investeringen"]
+    # Eén begrip telt eenmaal; het andere bevestigt alleen. Elk houdt de publicatie die het meldt.
+    herkomst = rij["herkomst"]["investeringen"]
+    assert herkomst["begrippen"] == {"ext:Achats": "ext:Achats", "ext:Purchases": "ext:Purchases"}
+    assert sorted(herkomst["termen"], key=str) == [["ext:Achats", 1], ["ext:Purchases", None]]
     for conflict in ((breed, "ext:Effecten"), (naam, financieel)):
         ankers[pub].add(conflict)
         assert "investeringen" not in kasopgave(opties, ankers)["bedragen"]

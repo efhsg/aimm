@@ -81,7 +81,7 @@ opgeslagen reeksen opnieuw worden doorgerekend.
 | Shell | 2025 | Omzet **266.886** | `ifrs-full:Revenue`, `ifrs.json · ondernemingen.omzet`. De link `…/reports/ixbrlviewer.html#f-f-1` selecteert het feit met US $ 266.886 miljoen. |
 | Shell | 2025 | Bedrijfsresultaat **open** | De reden over `shel:InterestAndOtherIncome`, geen feit en geen link. |
 | Ahold Delhaize | 2025 | Bedrijfsresultaat **3.542** | `ifrs-full:ProfitLossFromOperatingActivities`, `ifrs.json · ondernemingen.bedrijfsresultaat`, link naar het feit. |
-| Apple | 2025 | Bedrijfsresultaat **133.050** | `us-gaap:OperatingIncomeLoss` met het label uit Companyfacts. De link opent `aapl-20250927.htm` in de SEC-viewer. |
+| Apple | 2025 | Bedrijfsresultaat **133.050** | `us-gaap:OperatingIncomeLoss` met het label uit Companyfacts. De link opent het hoofddocument van de gebruikte indiening in de SEC-viewer. Bij de levering van 20 december 2026 is dat `aapl-20260926.htm` met het vergelijkende cijfer voor het boekjaar tot en met 27 september 2025. |
 | Apple | 2025 | Totale activa **359.241** bij einde boekjaar | `us-gaap:Assets`, balansdatum 27 september 2025 en link naar de gebruikte indiening. |
 | Apple | 2025 | Operationele kasstroom **111.482** | `us-gaap:NetCashProvidedByUsedInOperatingActivities`, boekjaar tot en met 27 september 2025 en link naar de gebruikte indiening. |
 | GPC | 2025 | Bedrijfsresultaat **960,651** afgeleid | De strategie en de berekening. Elke term heeft zijn begrip, naam, bedrag en een link naar het 10-K. |

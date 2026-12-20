@@ -2,7 +2,7 @@
 
 import json
 
-from . import koppeltabellen
+from . import herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
@@ -18,9 +18,10 @@ def normaliseer(kenmerken, bestanden):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="EODHD (alleen identificatie)",
                  reden="Geen geconsolideerde XBRL-jaarcijfers voor deze verzekeraar.")
+    vindplaatsen = {}
     if kenmerken.lei and "ESEF-register" in bestanden:
         groep, diensten = _IFRS_GROEP, _DIENSTEN
-        leveringen = esef(bestanden, kenmerken.lei)
+        leveringen = esef(bestanden, kenmerken.lei, vindplaatsen=vindplaatsen)
         reeks.update(bron="ESEF", grondslag="IFRS", verslag="ESEF")
     elif "SEC" in bestanden:
         groep, diensten = _US_GAAP, {}
@@ -47,4 +48,8 @@ def normaliseer(kenmerken, bestanden):
                           maak_jaar, "voor_belasting", eigen_vermogen, {"vermogen"}, afzonderlijke_posten=set(diensten))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige XBRL-levering.") from fout
-    return {**reeks, "jaren": jaren, "reden": None} if jaren else reeks
+    if not jaren:
+        return reeks
+    bron = (herkomst.sec("verzekeraars", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
+            else herkomst.esef("verzekeraars", vindplaatsen))
+    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "reden": None}

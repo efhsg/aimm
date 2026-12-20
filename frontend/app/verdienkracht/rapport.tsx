@@ -19,15 +19,15 @@ export function Rapport({ analyse }: Uitkomst) {
   ]));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
   const kolommen: Kolom[] = [
-    ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost rij={r} veld="omzet"/></>],
+    ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost rij={r} veld="omzet" naam="Netto-omzet"/></>],
   ];
   if (reeks.some(r => r.brutowinst != null)) {
     kolommen.push(
-      ["Kostprijs", r => <>{bedrag(r.kostprijs)}<Bronpost rij={r} veld="kostprijs"/></>],
-      ["Brutowinst", r => <>{bedrag(r.brutowinst)}<Bronpost rij={r} veld="brutowinst"/></>],
+      ["Kostprijs", r => <>{bedrag(r.kostprijs)}<Bronpost rij={r} veld="kostprijs" naam="Kostprijs"/></>],
+      ["Brutowinst", r => <>{bedrag(r.brutowinst)}<Bronpost rij={r} veld="brutowinst" naam="Brutowinst"/></>],
     );
   }
-  kolommen.push(["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat"/></>]);
+  kolommen.push(["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat" naam="Bedrijfsresultaat"/></>]);
   return <>
     <div className="card-b">
       {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid}/>}
@@ -49,10 +49,10 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const toonGrafiek = reeks.some(r => r.ratio != null);
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.rente, r.overig, r.inkomsten, r.kosten]));
   const kolommen: Kolom[] = [
-    ["Netto rentebaten", r => <>{bedrag(r.rente)}<Bronpost rij={r} veld="rente"/></>],
-    ["Overige baten", r => <>{bedrag(r.overig)}<Bronpost rij={r} veld="overig"/></>],
-    ["Totale inkomsten", r => <>{bedrag(r.inkomsten)}<Bronpost rij={r} veld="inkomsten"/></>],
-    ["Bedrijfskosten", r => <>{bedrag(r.kosten)}<Bronpost rij={r} veld="kosten"/></>],
+    ["Netto rentebaten", r => <>{bedrag(r.rente)}<Bronpost rij={r} veld="rente" naam="Netto rentebaten"/></>],
+    ["Overige baten", r => <>{bedrag(r.overig)}<Bronpost rij={r} veld="overig" naam="Overige baten"/></>],
+    ["Totale inkomsten", r => <>{bedrag(r.inkomsten)}<Bronpost rij={r} veld="inkomsten" naam="Totale inkomsten"/></>],
+    ["Bedrijfskosten", r => <>{bedrag(r.kosten)}<Bronpost rij={r} veld="kosten" naam="Bedrijfskosten"/></>],
   ];
   return <>
     <div className="card-b">

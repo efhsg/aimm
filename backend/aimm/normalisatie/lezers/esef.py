@@ -228,3 +228,64 @@ def berekeningen(pakket, namespaces, per_rol=False):
     except (BadZipFile, ElementTree.ParseError, InvalidOperation, KeyError) as fout:
         raise ValueError("Onleesbare ESEF-rekenrelaties.") from fout
     return staten, ankers
+
+
+_STANDAARDLABEL = "http://www.xbrl.org/2003/role/label"
+
+
+def labels(pakket, namespaces):
+    """Per begrip het standaardlabel uit de labelbestanden van het rapportpakket.
+
+    Een Nederlands label gaat voor, dan een Engels label, dan het eerste label dat er is.
+    Begrippen zonder label in het pakket ontbreken; AIMM haalt geen taxonomie op.
+    """
+    x = "{http://www.w3.org/1999/xlink}"
+    taal = "{http://www.w3.org/XML/1998/namespace}lang"
+    gevonden = defaultdict(list)
+    try:
+        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
+            begrippen = _eigen_begrippen(zipbestand, namespaces)
+            for info in zipbestand.infolist():
+                if not info.filename.lower().endswith(".xml") or info.file_size > 64 * 1024 * 1024:
+                    continue
+                xml = zipbestand.read(info)
+                if b"labelLink" not in xml:
+                    continue
+                for link in ElementTree.fromstring(xml).iter("{http://www.xbrl.org/2003/linkbase}labelLink"):
+                    namen, teksten = {}, defaultdict(list)
+                    for loc in link.findall("{*}loc"):
+                        schema, _, tag = loc.attrib[x + "href"].partition("#")
+                        if ifrs_schema(schema):
+                            tag = _ifrs_fragment(tag)
+                        else:
+                            pad = posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema))
+                            tag = begrippen.get((pad, tag))
+                        if tag:
+                            namen[loc.attrib[x + "label"]] = tag
+                    for label in link.findall("{*}label"):
+                        if label.get(x + "role", _STANDAARDLABEL) == _STANDAARDLABEL and (label.text or "").strip():
+                            teksten[label.get(x + "label")].append(
+                                ((label.get(taal) or "").lower().partition("-")[0], label.text.strip()))
+                    for arc in link.findall("{*}labelArc"):
+                        if arc.get("use") != "prohibited" and arc.get(x + "from") in namen:
+                            gevonden[namen[arc.get(x + "from")]].extend(teksten.get(arc.get(x + "to"), ()))
+    except (BadZipFile, ElementTree.ParseError, KeyError):
+        return {}
+    keuze = {}
+    for tag, opties in gevonden.items():
+        if not opties:
+            continue
+        talen = dict(reversed(opties))
+        keuze[tag] = talen.get("nl") or talen.get("en") or opties[0][1]
+    return keuze
+
+
+_REGISTER = "https://filings.xbrl.org"
+
+
+def viewer(url, id=None):
+    """De iXBRL-viewer van filings.xbrl.org, met het feit geselecteerd als het id bekend is."""
+    if not url:
+        return None
+    adres = url if url.startswith("http") else _REGISTER + url
+    return f"{adres}#f-{id}" if id else adres

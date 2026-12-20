@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule
 from .vergelijking import breuken, procent
 
 
@@ -21,29 +22,51 @@ def vermogen(stand):
     return Decimal(stand["vermogen"]), None
 
 
-def _standen(rij, stand):
-    uitkomst = {}
+vermogen.herkomst = ("Eigen vermogen", ("Eigen vermogen", "vermogen"))
+
+
+def _standen(rij, stand, bron=(), doel=("kapitaal",)):
+    """Begin-, eind- en gemiddelde stand. `bron`: de plaats van de balans, `doel`: die van de uitkomst."""
+    uitkomst, herkomst = {}, {}
     fouten = []
+    tekst, *invoer = stand.herkomst
+    deel = getattr(stand, "deel", None)
     for kant in ("begin", "eind"):
         waarde, reden = stand(rij.get(kant, {}))
         if reden:
             fouten.append(f"{kant.capitalize()}stand: {reden}")
+            herkomst[kant] = {"reden": reden}
         else:
             uitkomst[kant] = str(waarde)
-    if not fouten and not rij.get("balansbeperking"):
+            # Een afgeleide balans, zoals die van voortgezette activiteiten, draagt haar eigen herkomst.
+            plaats = (*bron, kant, deel) if deel and deel in rij.get(kant, {}) else (*bron, kant)
+            herkomst[kant] = formule(tekst, *((naam, (*plaats, veld)) for naam, veld in invoer))
+    if fouten or rij.get("balansbeperking"):
+        herkomst["gemiddeld"] = {"reden": rij.get("balansbeperking") or ". ".join(fouten)}
+    else:
         gemiddelde = (Decimal(uitkomst["begin"]) + Decimal(uitkomst["eind"])) / 2
         uitkomst["gemiddeld"] = str(gemiddelde)
+        herkomst["gemiddeld"] = formule("(beginstand + eindstand) / 2",
+                                        ("Beginstand", (*doel, "begin")), ("Eindstand", (*doel, "eind")))
         if gemiddelde <= 0:
             fouten.append("Gemiddelde is niet positief")
-
+    uitkomst["herkomst"] = herkomst
     return uitkomst, rij.get("balansbeperking") or ". ".join(fouten)
 
 
-def rendement(rij, stand, veld, geen_resultaat):
+def _gedeeld(teller, noemer):
+    """100 × teller / noemer, met per invoer (naam, pad)."""
+    return formule(f"100 × {teller[0].lower()} / {noemer[0].lower()}", teller, noemer)
+
+
+def rendement(rij, stand, veld, geen_resultaat, teller="Resultaat", basis="kapitaal"):
     uitkomst, geen_basis = _standen(rij, stand)
-    basis = uitkomst.get("gemiddeld")
+    gemiddeld = uitkomst.get("gemiddeld")
     conflict = rij.get("balansconflicten", {}).get(veld)
-    uitkomst["rendement"] = _deling(rij.get(veld), basis, geen_resultaat or conflict or geen_basis)
+    uitkomst["rendement"] = _deling(rij.get(veld), gemiddeld, geen_resultaat or conflict or geen_basis)
+    if "waarde" in uitkomst["rendement"]:
+        uitkomst["herkomst"]["rendement"] = _gedeeld(
+            (teller, (veld,)), (f"Gemiddeld {basis}", ("kapitaal", "gemiddeld")))
     return uitkomst, geen_basis
 
 
@@ -53,24 +76,33 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     geen_resultaat = None if resultaat is not None else kaart["teller"] + " ontbreekt of is tegenstrijdig"
     onzeker = rij.get("onzeker", {})
     geen_resultaat = onzeker.get(kaart["resultaat"], geen_resultaat)
-    uitkomst, geen_basis = rendement(rij, stand, kaart["resultaat"], geen_resultaat)
+    uitkomst, geen_basis = rendement(rij, stand, kaart["resultaat"], geen_resultaat, kaart["teller"], kaart["basis"])
     geen_baten = None
     if baten is None:
         geen_baten = onzeker.get(kaart["baten"], "Ontbrekend of onzeker: " + kaart["inkomsten"].lower())
     elif Decimal(baten) <= 0:
         geen_baten = "Niet positief: " + kaart["inkomsten"].lower()
     omloop = rij.get("omloopbasis", rij)
-    standen = uitkomst
+    standen, gemiddeld = uitkomst, ("kapitaal", "gemiddeld")
     if "omloopbasis" in rij:
-        standen, geen_basis = _standen(omloop, stand)
+        standen, geen_basis = _standen(omloop, stand, ("omloopbasis",), ("kapitaal", "omloopbasis"))
         uitkomst["omloopbasis"] = standen
+        gemiddeld = ("kapitaal", "omloopbasis", "gemiddeld")
     basis = standen.get("gemiddeld")
+    herkomst = uitkomst["herkomst"]
+    teller, inkomsten = (kaart["teller"], (kaart["resultaat"],)), (kaart["inkomsten"], (kaart["baten"],))
     if bestaande_marge:
         uitkomst["marge"] = {"waarde": rij["marge"]} if "marge" in rij else {"reden": rij["reden"]}
+        if "marge" in rij.get("herkomst", {}):
+            herkomst["marge"] = rij["herkomst"]["marge"]
     else:
         uitkomst["marge"] = _deling(resultaat, baten, rij.get("marge_reden") or geen_baten or geen_resultaat)
+        if "waarde" in uitkomst["marge"]:
+            herkomst["marge"] = _gedeeld(teller, inkomsten)
     conflict = omloop.get("balansconflicten", {}).get(kaart["baten"])
     uitkomst["omloop"] = _deling(baten, basis, geen_baten or conflict or geen_basis)
+    if "waarde" in uitkomst["omloop"]:
+        herkomst["omloop"] = _gedeeld(inkomsten, (f"Gemiddeld {kaart['basis']}", gemiddeld))
     return uitkomst
 
 
@@ -100,6 +132,10 @@ def met_maten(analyse, kaart, bereken, posten):
     vergelijking = []
     for rij in analyse["jaren"]:
         cijfers = bereken(rij, False)
+        # Een open maat toont haar reden ook in de herkomst.
+        for veld, _, _ in maten:
+            if "reden" in cijfers[veld]:
+                cijfers.setdefault("herkomst", {}).setdefault(veld, {"reden": cijfers[veld]["reden"]})
         rij["kapitaal"] = cijfers
         vergelijking.append({**rij, **waarden(cijfers)})
         if any("waarde" in cijfers[veld] for veld, _, _ in kaart["maten"]):

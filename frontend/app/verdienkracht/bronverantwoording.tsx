@@ -1,5 +1,6 @@
 import type { Jaar, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, procent } from "./notatie";
+import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
@@ -12,8 +13,9 @@ export function Breuken({ reeks }: { reeks: Jaar[] }) {
 
 export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 
-export function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
+export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
   const periode = rij.perioden?.[veld];
+  const herkomst = <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/>;
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
   if (keuze && keuze.status !== "gerapporteerd") {
@@ -25,7 +27,7 @@ export function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
       const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
       return (teken < 0 ? " − " : i ? " + " : "") + getal;
     }).join("");
-    return <small className={styles.herkomst}>
+    return <><small className={styles.herkomst}>
       {keuze.status}
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
@@ -50,7 +52,7 @@ export function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
       </> : tags.length > 0 && <> · {tags.join(", ")}</>}
       {keuze.referentie && keuze.referentie !== rij.referentie && <><br/>{keuze.referentie} · {keuze.publicatie}</>}
       {afwijkend && <><br/>{periode.valuta} · {periode.start} t/m {periode.datum}</>}
-    </small>;
+    </small>{herkomst}</>;
   }
   const bronnen = rij.bronnen?.[veld];
   const namen = rij.bronposten?.[veld];
@@ -65,6 +67,7 @@ export function Bronpost({ rij, veld }: { rij: Jaar; veld: string }) {
           {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
         </small>)
       : namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null}
+    {herkomst}
   </>;
 }
 
@@ -93,7 +96,8 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
           {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
           {!uitleg && <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
-            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}</div></td>}
+            {r.reden ?? <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
+            <Herkomst rij={r} pad={[r.ratio != null ? "ratio" : "marge"]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
           <td data-label={bron}><div>{r.referentie
             ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
         </tr>)}</tbody>

@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herkomst import formule, met
 from .rendement import met_rendement, vermogen
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
@@ -19,6 +20,8 @@ def _kostenratio(rij):
     inkomsten = Decimal(rij["inkomsten"])
     if inkomsten <= 0:
         return {**rij, "reden": "Inkomsten niet positief"}
+    rij = met(rij, ratio=formule("Bedrijfskosten / totale inkomsten × 100%",
+                                 ("Bedrijfskosten", ["kosten"]), ("Totale inkomsten", ["inkomsten"])))
     return {**rij, "ratio": str(Decimal(rij["kosten"]) / inkomsten * 100)}
 
 
