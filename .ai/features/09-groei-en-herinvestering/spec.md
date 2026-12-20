@@ -52,11 +52,13 @@ Open na **Opnieuw ophalen** eerst de drie ondernemingen hieronder. Controleer in
 de jaarbedragen en volg de afschrijvingen van 2025 terug naar de toelichting.
 De laatste kolom is een rekencontrole over alleen deze drie boekjaren,
 afgerond na berekening. Er is geen extra periodekeuze nodig.
+De rij van Ahold toont de verwachte uitkomst na 09f voor de publicaties uit de
+[bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize).
 
 | Onderneming | Bruto 2023 / 2024 / 2025 | Vergelijkbare afschrijvingen 2023 / 2024 / 2025 | Gemiddeld verschil |
 |---|---:|---:|---:|
 | [Shell](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm) · USD | 22.993 / 19.601 / 18.947 | 18.367 / 17.702 / 16.918 | 2.851 |
-| [Ahold Delhaize](https://media.aholddelhaize.com/media/xiknotj4/financial-statements-and-sustainability-notes.pdf) · EUR | open voor alle drie jaren | 2.133 / 2.144 / 2.186 | — |
+| [Ahold Delhaize](https://media.aholddelhaize.com/media/xiknotj4/financial-statements-and-sustainability-notes.pdf) · EUR | 2.434 / 2.299 / 2.564 | 2.133 / 2.144 / 2.186 | 278 |
 | [Apple](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) · USD | 10.959 / 9.447 / 12.715 | onbekend voor alle drie jaren | — |
 
 **Bronproef.** De ESEF-verwijzingen zijn controlepunten voor deze proef.
@@ -77,19 +79,14 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
   `DisclosureOfLeasesExplanatory` (1.336 / 1.333 / 1.400) af. Het directe totaal
   gaat voor afgeronde deelbedragen. Controleer dat de schatting zichtbaar blijft.
 
-  Ahold rapporteert 2.434 / 2.299 / 2.564 als [bruto kasinvesteringen](https://media.aholddelhaize.com/media/toibtcys/ahold-delhaize-annual-report-2025-interactive.pdf#page=64).
-  Controleer onder **Van winst naar kas** dat AIMM deze bedragen bij de materiële
-  aankopen toont. Het XBRL-begrip is `ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities`
-  (2023 in f-318 van de publicatie van 2024, 2024 en 2025 in f-318 en f-317 van 2025).
-  De [rekenrelaties en verankering](../.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
-  bevestigen niet dat dit alle aankopen omvat. In [noot 28](https://media.aholddelhaize.com/media/toibtcys/ahold-delhaize-annual-report-2025-interactive.pdf#page=258)
-  schrijft Ahold €60 miljoen van de €61 miljoen netto-uitstroom onder overige
-  investeringskasstromen in 2025 toe aan de mutatie in verstrekte leningen (f-539).
+  Vergelijk de bruto bedragen met **Van winst naar kas**. Voor de drie onderbouwde
+  jaren zijn de verschillen **301 / 155 / 378** miljoen euro. Alle drie tellen mee.
 
-  Controleer dat AIMM bij de bruto kasinvesteringen vermeldt “De overige
-  investeringskasstromen zijn niet uitgesplitst”. De bruto kasinvesteringen,
-  het verschil en de vrije kasstroom van AIMM blijven voor 2023–2025 open.
-  Controleer dat AIMM deze jaren bij alle drie de gemiddelden uitsluit.
+  Zolang voor een jaar alleen de materiële aankopen vaststaan, zie ik de bekende
+  betaling, de geschatte vervangingsbehoefte en de reden voor de beperking.
+  De bruto kasinvesteringen, het verschil en de vrije kasstroom blijven dan open.
+  Alleen volledige paren tellen mee voor de drie gemiddelden. Vóór 09f kan AIMM
+  voor Ahold geen van de jaren 2023–2025 in die gemiddelden meenemen.
 - **Apple** — `us-gaap:Depreciation` in noot 5 geeft 8.500 / 8.200 / 8.000.
   Noot 8 vermeldt financiële gebruiksrechten binnen de materiële activa.
   Hun boekwaarde geeft geen afzonderlijke jaarlast. Toon de kasinvesteringen

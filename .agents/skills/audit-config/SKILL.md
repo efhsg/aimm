@@ -1,6 +1,6 @@
 ---
 name: audit-config
-description: On request, audit AIMM agent instructions and skills for conflicts, duplication and unnecessary rules.
+description: Beoordeel op verzoek hoe AIMM-instructies het gedrag van agents beïnvloeden en waar vereenvoudiging helpt.
 ---
 
-Follow `.claude/skills/audit-config.md` from the AIMM root with the optional scope.
+Volg `.claude/skills/audit-config.md` vanuit de AIMM-projectmap voor het opgegeven doel.

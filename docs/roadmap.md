@@ -69,9 +69,9 @@ het XBRL-begrip voor materiële aankopen. De overige investeringskasstromen zijn
 uitgesplitst. Daardoor blijven de bruto kasinvesteringen en de vrije kasstroom in AIMM
 op `main` over 2020–2025 open. De [bronproef voor 09f](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
 laat voor alle zes jaren zien hoe aankoop en verkoop aansluiten op de gerapporteerde
-netto-investeringen. De analyse gebruikt de bruto betaling rechtstreeks.
-Bij acceptatie van 09f verandert ook de [proef van 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
-voor de jaren waarin beide bedragen zijn onderbouwd.
+netto-investeringen. Met 09f gebruikt de analyse de bruto betaling rechtstreeks.
+De [proef van 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+beschrijft de uitkomst vóór en na 09f. Alleen jaren met beide bedragen tellen mee.
 
 **Na 09e.** De [vergelijking van 20 leveringen](../.ai/features/.archive/09e-herkomst/implementation/report.md#gelijke-cijfers)
 liet alle cijfers ongewijzigd. De architectuurcontrole vond geen schendingen.

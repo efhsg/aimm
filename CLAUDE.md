@@ -93,6 +93,7 @@ gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevindi
 
 Neem technische beslissingen zelf. Leg alleen keuzes over scope, risico of onomkeerbare
 gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
+Bij een versievergelijking helpen bestaande bronproeven om gedeelde fouten te herkennen.
 
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
 Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.

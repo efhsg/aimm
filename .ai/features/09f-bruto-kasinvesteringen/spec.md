@@ -77,7 +77,8 @@ in de [bestaande voorbeelden](../../../docs/onderzoek/bruto-kasinvesteringen.md#
    combineert overnames en immateriële aankopen. Ik zie waarom alleen een
    tussenstand mogelijk is en de volledige vrije kasstroom openblijft.
 
-**Vervolg in [09](../09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar).**
-Na acceptatie gebruikt 09 voor Ahold de bruto bedragen van 2023–2025.
-Het verschil met de afschrijvingen bedraagt gemiddeld 278 miljoen euro.
-De schatting van de vervangingsbehoefte en de waardering vallen buiten 09f.
+## Vervolg in 09
+
+[Groei en herinvestering](../09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+vergelijkt de onderbouwde bruto kasinvesteringen met de afschrijvingen.
+Die vergelijking, de schatting van de vervangingsbehoefte en de waardering vallen buiten 09f.
