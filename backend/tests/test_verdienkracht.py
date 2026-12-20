@@ -843,6 +843,11 @@ def test_bruto_investeringen_onder_een_kassaldo():
     assert kas["bedragen"]["na_materieel"] == "4789" and "investeringen" in kas["ontbreekt"]
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     assert analyse["winstkwaliteit"]["perioden"]["5"]["tussenstand_uitleg"]
+    # De betaling die het totaal onzeker maakt, blijft vindbaar en telt niet mee.
+    assert kas["bronnen"]["investeringen"] == {materieel: "2200", betaling: "364"}
+    feiten = {f["begrip"]: f for f in kas["herkomst"]["investeringen"]["feiten"]}
+    assert feiten[betaling]["teken"] == 0 and Decimal(feiten[betaling]["waarde"]) == 364
+    assert feiten[betaling]["bewijs"]["ankers"] == [[saldo, betaling]] and feiten[materieel]["teken"] == 0
     controleer_open({**basis, materieel: 2564, eigen: 136, totaal: -2428}, staat=staat)
     # Als de betaling ook onder een bruto standaardpost staat, telt alleen die post.
     bruto = "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"

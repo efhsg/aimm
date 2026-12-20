@@ -81,7 +81,8 @@ def _investeringsposten(posten, bruto, ankers):
 def _investeringen(delen, posten, bruto, kandidaten, ankers):
     """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten."""
     aankopen = []
-    onverklaard = False
+    # De posten die het totaal onzeker maken; ze tellen niet mee maar blijven vindbaar.
+    onverklaard = []
     for tag, gewicht in delen.items():
         if tag in _OVERIGE_AANKOPEN or tag in _ALGEMEEN_SALDO or (tag == _VERKOOP_BEDRIJF and gewicht == 1):
             continue
@@ -99,7 +100,7 @@ def _investeringen(delen, posten, bruto, kandidaten, ankers):
                     and gewicht * next(iter(posten[tag])) >= 0):
                 continue
             # Ook een positief of nul eigen saldo kan aankopen en verkopen bevatten.
-            onverklaard = True
+            onverklaard.append(tag)
             continue
         if gewicht != -1:
             return None, False
@@ -259,7 +260,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         gemeld.add("investeringen")
     delen, verantwoord, staat = controle("investeringen", bruto) or (None, (), {})
     direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
-    investeringen, onverklaard = None, False
+    investeringen, onverklaard = None, []
     if delen:
         beleggingen = _US["beleggingen"]
         if (not ifrs and delen.get(beleggingen) == -1 and kandidaten == {materieel}
@@ -308,7 +309,8 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
                 ontbreekt["investeringen"] = ("De aankooppost betreft voortgezette activiteiten, "
                                               "de operationele kasstroom de hele groep")
         # Bewaar de bedragen voor de bronweergave zonder een onzeker totaal te vormen.
-        bronnen["investeringen"] = {t: str(next(iter(posten[t]))) for t in sorted(kandidaten)
+        # Ook de posten die het totaal onzeker maken, zonder ze af te trekken.
+        bronnen["investeringen"] = {t: str(next(iter(posten[t]))) for t in sorted(kandidaten | set(onverklaard))
                                     if len(posten[t]) == 1 and None not in posten[t]}
     else:
         neem("investeringen", *investeringen)

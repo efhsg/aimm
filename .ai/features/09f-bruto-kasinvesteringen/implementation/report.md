@@ -7,7 +7,7 @@ Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 
 - `sh scripts/check.sh`: geslaagd (52 backendtests, frontend-typecontrole).
 - `sh scripts/architectuur.sh`: A1–A5 0, "geen schendingen".
-- `normalisatie.PUBLICATIEKEUZE` is 68 (was 66). Bestaande reeksen en analyses worden bij openen
+- `normalisatie.PUBLICATIEKEUZE` is 69 (was 66) en `analyse.ANALYSEVERSIE` is 12 (was 11). Bestaande reeksen en analyses worden bij openen
   opnieuw berekend uit de opgeslagen leveringen.
 - De diff raakt onder `backend/aimm` alleen `normalisatie`. Analyse en rapportage tonen het herstelde
   bedrag zonder wijziging; de tussenstand voor alleen materiële aankopen bestond al.
@@ -67,6 +67,23 @@ Met de opgeslagen leveringen opnieuw doorgerekend (versie 68) zijn de uitkomsten
 (alle jaarbedragen, totalen 19.099/9.244 en 22.783/11.195, f-317) en Alphabet (tussenstand 73.266)
 ongewijzigd. Ahold's `LeasePaymentsReceivedOnLeaseReceivables` is een ontvangst en telt dus niet als blokkade.
 
+## Herstelronde 3 (R2-F1)
+
+De tussenstand van 4.789 was terecht, maar de betaling van 364 die haar verklaart, was nergens te
+vinden. Nu legt `_investeringen` de posten vast die het totaal onzeker maken. Bij een open totaal
+staan ze samen met de aankopen in `bronnen.investeringen`. `normalisatie/herkomst.py` geeft bij elk
+open kasbedrag de bekende posten als feiten met teken 0 ("Telt niet mee"), met link en bewijs
+(anker of rekenrelatie). `analyse/kasstroom.py` overschreef de feiten van een open bedrag met een
+lege lijst en behoudt ze nu. Niets wordt afgetrokken. De aard van de betaling blijft open.
+
+De herstelproef in `test_bruto_investeringen_onder_een_kassaldo` toetst nu ook de bronnen
+`{materieel: 2200, ext:Betaling: 364}` en de feiten in Herkomst (teken 0, waarde 364, anker
+algemeen saldo → betaling). Ahold is ongewijzigd (alle jaren, totalen, f-317 met teken 1).
+Bij Alphabet 2025 toont Herkomst van de open bruto investeringen nu in de browser de
+gemengde post `goog:AcquisitionsNetOfCashAcquiredAndPurchasesOfIntangibleAndOtherAssets` (1.592),
+de materiële aankoop en de twee posten voor verhandelbare effecten. Al deze posten staan er met
+"Telt niet mee". De tussenstand blijft 73.266.
+
 ## Bronproef in de eigen worktree
 
 Ahold Delhaize (`AD.AS`, levering 1) en Alphabet (`GOOG.US`, levering 2) opgehaald via AIMM zelf.
@@ -87,3 +104,6 @@ Browserproef via `metBrowser` op **Verdienkracht → Van winst naar kas**:
   eigen begrip of de depositomutatie het blokkeerde. Overige onbekende standaardbegrippen blokkeren
   zoals voorheen.
 - De onderzoeksnotitie verwijst nog naar regelnummers in de oude test.
+- Bij Alphabet staan ook de effectenposten tussen de onzekere posten. Ze blokkeren al sinds vóór 09f
+  omdat ze niet in de koppeltabel staan. De reden noemt mogelijke aankopen, ook bij de ontvangst
+  uit effecten.

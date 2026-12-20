@@ -189,9 +189,16 @@ def _stand(bron, stand, gezien, bevestigd=()):
 def _kas(bron, kas):
     ruw = kas.pop("herkomst", {})
     herkomst = {}
-    # Een open bedrag toont alleen de reden, ook als de afzonderlijke posten bekend zijn.
+    # Een open bedrag toont de reden en de bekende posten; die tellen niet mee (teken 0).
     for veld, reden in kas.get("ontbreekt", {}).items():
-        herkomst[veld] = {"reden": reden, "feiten": []}
+        posten = {} if veld == "groepswinst" else kas.get("bronnen", {}).get(veld) or {}
+        r = ruw.get(veld, {})
+        referentie = r.get("referentie") or kas["referentie"]
+        termen = [[tag, 0, {"referentie": r.get("begrippen", {}).get(tag, referentie), "waarde": waarde}]
+                  for tag, waarde in posten.items()]
+        periode = kas["start"], kas["datum"], kas["valuta"]
+        herkomst[veld] = {"reden": reden, "feiten": [_term(bron, r, referentie, bron.bekend.get(referentie), periode, t)
+                                                     for t in termen]}
     for veld in kas.get("bedragen", {}):
         posten = kas.get("bronnen", {}).get(veld) or {}
         r = ruw.get(veld, {})

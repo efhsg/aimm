@@ -64,7 +64,8 @@ def _open(kas, bedragen, herkomst, gelijk):
 
     for veld in _REGELS:
         if veld not in bedragen:
-            herkomst[veld] = {"reden": reden(veld), "feiten": []}
+            # Bekende posten van een open bedrag blijven vindbaar; ze tellen niet mee.
+            herkomst[veld] = {"reden": reden(veld), "feiten": herkomst.get(veld, {}).get("feiten", [])}
 
 
 def _jaar(rij):
