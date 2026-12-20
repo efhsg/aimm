@@ -158,10 +158,14 @@ def _cachetoegang(map_, code, norm):
 
 
 def _private_opslag(boom, bron, bestand, module, opslag):
-    """Imports van private namen uit Opslag en attributen met een _ op een naam die Opslag aanduidt."""
+    """Imports van private namen uit Opslag en private attributen waarvan de ontvanger Opslag aanduidt.
+
+    Elke import bindt een lokale naam aan een module; een attribuutketen zoals `aimm.opslag._lees` of
+    `o._pad` wordt via die bindingen opgelost. Een object met de naam van de module telt ook mee.
+    """
     uitleg = "Gebruik alleen de publieke API van Opslag, geen private functie."
-    pakket, _, naam = opslag.rpartition(".")
-    namen = {naam}  # de module Opslag of een object met haar naam, ook bij een alias
+    naam = opslag.rpartition(".")[2]
+    bindingen = {naam: opslag}  # lokale naam -> module
     for knoop in ast.walk(boom):
         if isinstance(knoop, ast.ImportFrom):
             herkomst = knoop.module or ""
@@ -171,15 +175,24 @@ def _private_opslag(boom, bron, bestand, module, opslag):
             for alias in knoop.names:
                 if herkomst == opslag and alias.name.startswith("_"):
                     yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
-                elif herkomst == pakket and alias.name == naam:
-                    namen.add(alias.asname or alias.name)
+                bindingen[alias.asname or alias.name] = f"{herkomst}.{alias.name}"
         elif isinstance(knoop, ast.Import):
             for alias in knoop.names:
-                if alias.name == opslag:
-                    namen.add(alias.asname or opslag)
+                # `import a.b` bindt a; `import a.b as c` bindt c aan a.b.
+                lokaal = alias.asname or alias.name.partition(".")[0]
+                bindingen[lokaal] = alias.name if alias.asname else lokaal
+
+    def doel(knoop):
+        if isinstance(knoop, ast.Name):
+            return bindingen.get(knoop.id)
+        if isinstance(knoop, ast.Attribute):
+            basis = doel(knoop.value)
+            return basis and f"{basis}.{knoop.attr}"
+        return None
+
     for knoop in ast.walk(boom):
         if (isinstance(knoop, ast.Attribute) and knoop.attr.startswith("_") and not knoop.attr.startswith("__")
-                and ast.unparse(knoop.value) in namen):
+                and doel(knoop.value) == opslag):
             yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
 
 

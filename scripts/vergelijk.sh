@@ -27,7 +27,13 @@ mkdir -p "$map/referentie" "$map/huidig"
 git archive "$ref" backend/aimm | tar -x -C "$map/referentie" --strip-components=1
 tar -C backend --exclude=__pycache__ -cf - aimm | tar -x -C "$map/huidig"
 cp scripts/vergelijk.py "$map/"
-echo "Referentie $(git rev-parse "$ref"), werkmap $(git rev-parse HEAD)$(git diff --quiet HEAD -- backend/aimm scripts/vergelijk.py || echo ' met lokale wijzigingen')"
+# Alles wat de vergelijking van de werkmap gebruikt: dezelfde bestanden als hierboven gekopieerd,
+# ook nieuwe en door Git genegeerde, plus de vergelijkingscode en dit script.
+lokaal=$(git status --porcelain --untracked-files=all --ignored -- backend/aimm scripts/vergelijk.py \
+    scripts/vergelijk.sh ':(exclude,glob)backend/aimm/**/__pycache__/**')
+echo "Referentie $(git rev-parse "$ref"), werkmap $(git rev-parse HEAD)${lokaal:+ met lokale wijzigingen:}"
+[ -z "$lokaal" ] || printf '%s\n' "$lokaal" | sed 's/^/  /'
+
 echo "Broncache $cache"
 image=$(docker build -q backend)
 status=0

@@ -8,8 +8,8 @@ set -eu
 doel=$(cd "${1:-.}" && pwd)
 cd "$(dirname "$0")/.."
 image=$(docker build -q backend)
-scripts=$(cd "$doel" && find scripts -maxdepth 1 -type f -name '*.py' 2>/dev/null | sort) || true
-# shellcheck disable=SC2086 # scriptnamen zonder spaties, elk een eigen argument
-tar --exclude=__pycache__ -cf - -C scripts architectuur -C "$doel" backend/aimm $scripts |
+# De scriptnamen gaan met een nulteken gescheiden naar tar, zodat ook namen met spaties meegaan.
+{ [ ! -d "$doel/scripts" ] || (cd "$doel" && find scripts -maxdepth 1 -type f -name '*.py' -print0); } |
+    tar --exclude=__pycache__ -cf - -C scripts architectuur -C "$doel" backend/aimm --null -T - |
     docker run -i --rm --network none "$image" sh -ec \
     'mkdir /tmp/w && tar -xf - -C /tmp/w && exec .venv/bin/python -I /tmp/w/architectuur/controle.py /tmp/w'
