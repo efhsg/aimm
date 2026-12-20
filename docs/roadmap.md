@@ -3,14 +3,17 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Beschikbaar tot en met 06.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06 en 09a–09e staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
 Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vrije kasstroom.
+Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
+waarom het bedrag openblijft.
 
-**Klaar voor de bouw: 09.** De spec is geaccepteerd. 09a staat op `main`. 07 en 08 zijn nog niet
-gebouwd. De volgorde daarna is een voorstel. Na elke stap
+**Voorgesteld vóór 09** is [09f · Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md).
+De spec van 09f is in concept. De [spec voor Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md)
+is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
 - Wat weet ik nu dat ik eerder niet wist?
@@ -30,7 +33,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. |
-| 09 · Groei en herinvestering | Wat kost groei en wat levert ze op? | Ik vergelijk de investeringen en het extra werkkapitaal die aan groei zijn toe te schrijven met de latere ontwikkeling van de operationele winst. Ik zie wat ik over het rendement kan zeggen als opbrengsten vertraagd komen of onderhoud en groei moeilijk te scheiden zijn. |
+| 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
 | 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
 | 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
@@ -39,46 +42,50 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 
 Stap 09 vraagt nieuwe begrippen voor afschrijvingen, stap 10 en 11 nieuwe begrippen zoals
 schuld, leases en aandelen. Die moeten voor EU- en VS-aandelen werken zonder uitzondering per onderneming.
-Daarom komen 09a tot en met 09d vóór 10. Werk dat een stap niet zelf afrondt, krijgt hier een eigen stap.
+Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bedrag komt.
 
 | Stap | Waarom voor de belegger | Wat ik kan controleren |
 |---|---|---|
-| 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie of elk bedrag via standaardbegrippen en de opbouw van de publicatie loopt, niet via regels op naam. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De uitvoer op de commit waarmee 09a op `main` komt, is de nulmeting. Gebouwd: op `ae885ea` telt die 485 schendingen (A3 305, A4 180). |
+| 09a · [Architectuurbewaking](../.ai/features/.archive/09a-architectuurbewaking/spec.md) | Ik zie waar AIMM nog regels op naam gebruikt. | `sh scripts/architectuur.sh` meldt per schending regel, bestand, gevonden tekst en uitleg. De nulmeting op `ae885ea` telde 485 schendingen (A3 305, A4 180). |
 | 09b · [Lezers](../.ai/features/.archive/09b-lezers/spec.md) | Alle bronbestanden worden op één plek gelezen. Mijn cijfers blijven exact gelijk. | Buiten de modelcode meldt A4 niets meer, en in `lezers/` meldt A3 niets. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `a78af1a` telt de nulmeting van 09c 370 schendingen (A3 293, A4 77). |
 | 09c · [Koppeltabellen](../.ai/features/.archive/09c-koppeltabellen/spec.md) | Welk standaardbegrip bij welk AIMM-begrip hoort, staat in tabellen per grondslag. Mijn cijfers blijven exact gelijk. | A5 meldt 0 en A3 meldt alleen nog naamregels. Een vergelijking toont per onderneming gelijke jaarcijfers en analyses. Gebouwd: op `306dfdd` telt de nulmeting van 09d 93 schendingen (A3 17, A4 76). |
-| 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | `sh scripts/architectuur.sh` geeft status 0 op de dan actuele `main`. Elk verschoven of open bedrag is per onderneming en jaar verantwoord met bronbewijs. Daarna gaat een nieuwe schending in de Loop eerst naar Refactor. Gebouwd: op `6e227b4` geeft de controle status 0. |
-| 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Bij elk bedrag zie ik waar het vandaan komt: AIMM-begrip, tabelregel, XBRL-feit en de vindplaats in het jaarverslag. | Elk bedrag in Verdienkracht klapt uit tot dat pad, met de leesbare naam uit de taxonomie en een link die het feit in het jaarverslag toont. Bij SEC opent de link het document, niet het feit. Spec in concept. |
+| 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | Het bouwverslag verantwoordt per onderneming en jaar welke bedragen veranderden of open bleven. Op `6e227b4` meldde de architectuurcontrole nul schendingen. |
+| 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Ik kan een bedrag via de tabelregel of berekening herleiden tot de gebruikte XBRL-feiten. | Bij ESEF opent de link het feit als de viewer en het feit-id beschikbaar zijn. Bij SEC opent de link het document of de index van de indiening. Zonder leesbare naam zie ik het XBRL-begrip. [Gebouwd en gedeployd op `5ef13f4`](../.ai/features/.archive/09e-herkomst/implementation/report.md). |
+| 09f · [Bruto kasinvesteringen onderbouwen](../.ai/features/09f-bruto-kasinvesteringen/spec.md) | Omvat één betaling alle investeringen en hoeveel kas blijft over? | Ik volg de aansluiting van de toevoegingen aan vaste activa op de betaalde investering. Bij onvoldoende bewijs zie ik de tussenstand en de reden. Concept met [bronproef](onderzoek/bruto-kasinvesteringen.md). |
 
-**Na 09d: de architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
+**Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
 dan herstelt eerst de stap Refactor de structuur zonder uitkomsten, tabellen, strategieën of testverwachtingen
 te wijzigen. Lukt dat niet, dan herstelt Build met de reden van Refactor
 ([PromptManager-spec](../../../pma/promptmanager/.ai/features/.archive/loop-refactorstap/spec.md),
 [notitie 973](http://localhost:8503/note/view?id=973&p=36)).
 
-**Wat 09d opende.** Zonder naamregel bleven deze bedragen open, met de reden in AIMM:
-Shell bedrijfsresultaat 2019–2025, Nordea inkomsten en kostenratio 2023–2025, Santander kostenratio en
-Ahold Delhaize bruto investeringen en vrije kasstroom 2020–2025. Een later herstel vraagt bronbewijs via
-verankering of rekenrelaties, geen naamregel.
+**Open bedragen na [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden).**
+Het bedrijfsresultaat van Shell (2019–2025), de inkomsten en kostenratio van Nordea (2023–2025)
+en de inkomsten, kosten en kostenratio van Santander (2018–2025) vragen aanvullend bewijs
+uit verankering of rekenrelaties.
+Bij Ahold Delhaize draagt de post die het bedrijf als bruto kasinvesteringen rapporteert
+het XBRL-begrip voor materiële aankopen. De overige investeringskasstromen zijn onvolledig
+uitgesplitst. Daardoor blijven de bruto kasinvesteringen en de vrije kasstroom in AIMM
+op `main` over 2020–2025 open. De [bronproef voor 09f](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
+laat zien hoe de betaling voor deze zes jaren langs een andere weg te controleren is.
+Bij acceptatie van 09f verandert ook de [proef van 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+voor de jaren waarin beide bedragen zijn onderbouwd.
 
-**Voor de spec van 09e.** Onderzoek eerst:
+**Na 09e.** De [vergelijking van 20 leveringen](../.ai/features/.archive/09e-herkomst/implementation/report.md#gelijke-cijfers)
+liet alle cijfers ongewijzigd. De architectuurcontrole vond geen schendingen.
 
-- Of de iXBRL-viewer van Arelle (gebruikt door filings.xbrl.org voor ESEF) en de Inline XBRL Viewer van
-  de SEC met een link rechtstreeks één feit tonen, en hoe die link eruitziet.
-- Of de IFRS- en US GAAP-taxonomie labels leveren die AIMM kan tonen, ook in het Nederlands.
-- Hoe ver de link reikt bij SEC-bedragen: Companyfacts geeft geen identificatie per feit. Misschien is
-  dan de volledige indiening nodig.
-- Welk patroon Fiscal.ai en edgartools gebruiken om een gestandaardiseerd bedrag aan de oorspronkelijke
-  post te koppelen ([onderzoek](onderzoek/normalisatie-aandelenanalyse.md)).
+- De [bronproeven](../.ai/features/.archive/09e-herkomst/implementation/report.md#bronproeven) bevestigen
+  dat de ESEF-viewer de juiste feiten selecteert. De bedragen van Apple zijn in het hoofddocument
+  gecontroleerd. De browserproef met de SEC-viewer staat nog open wegens HTTP 403.
+- De [proefset van 09e](../.ai/features/.archive/09e-herkomst/implementation/report.md#bedragen-zonder-label-link-of-id)
+  bevat voor Sampo 47 feiten. Voor Tryg vond AIMM in de opgeslagen publicaties geen geconsolideerde
+  jaarcijfers. De [Europese bronproef](theorie/verzekeraars/rekenkader.md#europese-bronproef) vond die
+  wel in het ESEF-pakket van Tryg zelf. Het verschil tussen de bronnen vraagt nog onderzoek.
+- Een overzicht van de koppeltabellen blijft een afzonderlijke wens.
 
-Normalisatie legt per bedrag de tabelregel en de vindplaats van het feit vast; rapportage toont ze.
-Een overzicht van de koppeltabellen zelf volgt pas als 09d ze per AIMM-begrip heeft geordend.
-
-**Open.**
-
-- Sampo en Tryg hebben ESEF-jaarcijfers ([bronproef](theorie/verzekeraars/rekenkader.md#europese-bronproef)),
-  maar AIMM toont er geen. De reden is nog onbekend. Tot een herstel bewijst alleen NN Group de
-  Europese verzekeraars in de proefset.
+**Vervolgvraag buiten stap 09.** Hoeveel investeringen en extra werkkapitaal vraagt groei
+en hoeveel extra operationele winst levert die groei later op?
 
 ## Wat veronderstelt de koers?
 
