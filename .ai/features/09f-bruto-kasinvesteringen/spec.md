@@ -1,118 +1,60 @@
 # Stap 09f — Bruto kasinvesteringen onderbouwen
 
-**Status:** draft
-
-**Voorstel voor de volgorde.** Na [09e](../.archive/09e-herkomst/spec.md) en vóór
-[09](../09-groei-en-herinvestering/spec.md). Onderbouwing en vindplaatsen staan in
-de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md).
+**Status:** draft · Na [09e](../.archive/09e-herkomst/spec.md) en vóór [09](../09-groei-en-herinvestering/spec.md).
 
 ## Resultaat
 
-**Wat betaalde de onderneming voor bedrijfsmiddelen en hoeveel kas bleef er over?**
+**Hoeveel operationele kasstroom blijft na investeringen over en hoe verhoudt die zich tot de groepswinst?**
 
-In **Verdienkracht → Van winst naar kas** wil ik zien hoeveel operationele
-kasstroom na investeringen overblijft en hoe die zich verhoudt tot de
-groepswinst. Ik wil per jaar kunnen onderscheiden of de betalingen zijn
-veranderd of dat gegevens ontbreken. Via **Bekijk bedragen → Herkomst**
-kan ik de bedragen en de grenzen van de vergelijking herleiden tot de publicatie.
+Bij Ahold Delhaize bedroeg de operationele kasstroom over 2021–2025 **292,3%**
+van de groepswinst. Na investeringen, leases en rente resteerde een bedrag
+ter grootte van **86,4%** van de groepswinst. Sinds
+[09d](../.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
+ontbreekt die vergelijking, hoewel AIMM de betalingen al heeft ingelezen.
 
-Pas de [kernwaarde van AIMM](../../../CLAUDE.md#doel) toe. Een betrouwbaar
-totaal volstaat voor deze vraag. Hoe de onderneming dat totaal over gebouwen
-en software verdeelt, verandert de vrije kasstroom niet. Of de betaling voor
-software in het totaal zit, kan de uitkomst wél veranderen. Richt de bouw en
-de onafhankelijke beoordeling op dat onderscheid.
+In **Verdienkracht → Van winst naar kas** zie ik de [historische vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
+en de kas na leases en rente naast de groepswinst over dezelfde jaren.
+Ik zie welke jaren meetellen en waarom een jaar eventueel ontbreekt.
+Via **Bekijk bedragen → Herkomst** kan ik de betaling, de oorspronkelijke
+XBRL-tag en wat de betaling omvat terugvinden in de publicatie.
 
-Bij Ahold Delhaize 2025 zie ik in miljoenen euro **6.989 − 2.564 = 4.425**
-vrije kasstroom volgens Morningstar en **4.425 − 1.944 − 261 = 2.220**
-na leases en rente. De betaling van 2.564 komt rechtstreeks uit de
-kasstroomstaat en telt één keer. De oorspronkelijke XBRL-tag blijft zichtbaar.
+### Wanneer volstaat de bron?
 
-## Wat de bron moet onderbouwen
+Gebruik de gerapporteerde XBRL-betaling rechtstreeks als die de bruto aankopen
+van materiële en immateriële bedrijfsmiddelen dekt voor dezelfde groep,
+activiteiten en periode. Elke betaling telt één keer, vóór verkoopontvangsten.
+Overnames, financiële beleggingen en toevoegingen zonder betaling vallen erbuiten.
 
-Volg de [architectuur](../../../CLAUDE.md#architectuur) en de [definitie van vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
-Bruto kasinvesteringen omvatten betalingen voor bedrijfsmiddelen, inclusief
-immateriële activa, vóór verkoopontvangsten. Overnames, financiële beleggingen
-en toevoegingen zonder betaling vallen erbuiten.
+Bij Ahold beschrijft de tag alleen materiële aankopen. Het [jaarverslag](https://media.aholddelhaize.com/media/k0pnhvk5/ad-annual-report-2025-interactive.pdf#page=57)
+verbindt diezelfde aankoop expliciet met de totale bruto kasinvesteringen.
+[Stock Analysis](https://stockanalysis.com/quote/ams/AD/financials/cash-flow-statement/)
+gebruikt voor 2025 ook 2.564 miljoen euro en toont 4.425 miljoen vrije kasstroom.
+Bij een te smalle tag kan de [cijfermatige aansluiting die ESMA beschrijft](https://www.esma.europa.eu/print/pdf/node/204270#page=2)
+de betekenis van de betaling bevestigen. Bij Ahold sluiten aankoop en verkoop
+aan op de gepubliceerde netto-investeringen. Daarmee volstaat de oorspronkelijke
+XBRL-betaling voor de berekening.
 
-Gebruik het passende gerapporteerde XBRL-totaal of de onderbouwde som van
-afzonderlijke betalingen. Behoud de bestaande routes via standaardfeiten,
-verankering, rekenrelaties en de segmentcontrole. Dezelfde economische
-relatie heeft in ESEF en SEC dezelfde betekenis, ook bij een andere
-formulering, taal of volgorde.
+De vraag die ertoe doet is of bijvoorbeeld software al meetelt. Ontbreekt
+een betaling, dan overschatten we de vrije kasstroom. Staat het totaal vast,
+dan voegt een uitsplitsing naar gebouwen en software niets toe. De
+[bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
+volstaat voor de zes referentiejaren. AIMM hoeft de mutatiestaten niet na te bouwen.
 
-**Bij een smalle tag** kan de aankoop als uitgave in de investeringskasstroom
-vaststaan terwijl onzeker is wat zij omvat. Onderzoek dan hoe de onderneming
-die betaling in dezelfde publicatie verbindt met haar totale bruto
-kasinvesteringen. Gebruik de gepubliceerde kasberekening om die relatie te
-toetsen. Koppen en voetnoten helpen de juiste broncellen te vinden. Een
-omschrijving, herhaald bedrag of passende som alleen bewijst de reikwijdte
-niet. Een berekening voor uitsluitend materiële activa kan evengoed sluiten.
-
-**Bij tegenbewijs** zoals een mogelijke extra aankoop, een gemengde betaling
-of een afwijkend nettobedrag, zoek gericht uit wat het verschil verklaart.
-Een ongespecificeerd overig saldo op zichzelf ontkracht een onderbouwd
-totaal niet. Laat dat saldo onverdeeld. Als de reikwijdte onzeker blijft,
-toon dan de bekende betaling met haar eigen betekenis en de concrete
-beperking. Laat alleen de afhankelijke uitkomsten open. Behoud bruikbare
-tussenstanden. Toon per vergelijking de meetellende jaren en hiaten.
-
-**Voorbeeld uit de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize).**
-Ahold koppelt de aankoop van vaste activa expliciet aan de bruto
-kasinvesteringen. De getagde aankoop f-317 en verkoop f-319 sluiten in
-2025 aan op de gepubliceerde netto-investeringen, **2.564 − 82 = 2.482**.
-De verkoop verlaagt de bruto uitgave in AIMM niet. De mutatiestaten in
-het onderzoek onderbouwen de referentiewaarden. De normale berekening
-heeft die reconstructie niet nodig.
-
-## Inpassing in AIMM
-
-Gebruik de opgeslagen publicatie. Ophalen en opslag blijven gelijk.
-De lezer levert feiten, relaties, context en vindplaatsen. De aansluiting
-zelf kan in ongetagde tabelcellen of gegroepeerde tekstvakken staan. Bij
-SEC zijn alleen de opgeslagen feiten, relaties, dimensies en eventuele
-tekstblokken beschikbaar. Een pdf dient alleen als leeswijzer.
-
-De strategie in de normalisatie beoordeelt de reikwijdte binnen dezelfde
-groep, activiteiten, periode, valuta en schaal. Volg de juiste jaarkolom
-en de bestaande keuze bij herzieningen. Respecteer de gerapporteerde
-nauwkeurigheid. Bewaar de oorspronkelijke betaling één keer in de gedeelde
-jaarcijfers. Verhoog de normalisatieversie voor de bestaande leveringen.
-
-Analyse en rapportage gebruiken dezelfde jaarcijfers en de bestaande
-formules. De herkomst toont de tag, het bedrag en de vindplaats van de
-betaling en, waar nodig, de onderbouwing van de reikwijdte. Verwijs bij
-een ongetagde cel naar tabel, rij en jaarkolom. Toon een gecombineerde
-betaling nooit ook als afzonderlijk bewezen materiële aankoop.
-
-## Behoud van bruikbare uitkomsten
-
-In [09d](../.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
-verdwenen zes eerder bekende kasuitkomsten. Een vergelijking met alleen
-de vorige versie kan zo'n verlies missen. Vergelijk met
-`sh scripts/vergelijk.sh <startcommit>` de twintig leveringen en betrek
-ook de onafhankelijk gecontroleerde bedragen uit de eigenaarstest.
-Houd de referenties bij de proefgegevens, buiten de productiecode.
-Vergelijk dezelfde bronversies. Maak zichtbaar welke uitkomsten veranderen,
-welke jaren wegvallen en wat door een gewijzigde of ontbrekende levering
-of een rekenfout niet kon worden getoetst.
-
-Gebruik de bestaande negatieve proef met alleen tabeltekst en een kleine
-bedrijfsonafhankelijke proef met een onderbouwd totaal. Controleer of de
-uitkomst bij gelijkwaardige formuleringen behouden blijft en of een
-beperking tot materiële activa of een strijdig nettobedrag bij dezelfde
-aankoop terecht doorwerkt in de kasvergelijking.
-
-Leg in `implementation/report.md` uit wat de verschillen betekenen voor de
-belegger. Laat de onafhankelijke review de bronproeven en verschillen wegen.
-Leg een inhoudelijke wijziging van een eerder bewezen uitkomst buiten de
-opdracht met bron, oorzaak en gevolgen aan Erwin voor.
+Dezelfde afweging geldt voor vergelijkbare Europese en Amerikaanse publicaties.
+Een gelijk bedrag, een omschrijving of een kloppende som alleen zegt nog niet
+wat de betaling omvat. Blijft dat onzeker, toon de bekende betaling en de
+bruikbare tussenstand met de concrete beperking. Laat alleen de uitkomsten
+open die van het ontbrekende gegeven afhangen. Behoud de onderbouwde uitkomsten
+in de [bestaande voorbeelden](../../../docs/onderzoek/bruto-kasinvesteringen.md#tegenproeven).
 
 ## Acceptatietest eigenaar
 
-1. Open Ahold Delhaize in **Verdienkracht** zonder opnieuw op te halen.
-   Controleer de vijfjaarsweergave en kies daarna **10 jaar**. De proeflevering
-   heeft zes jaren. Vergelijk met de [publicaties](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize).
-   Bedragen in miljoenen euro, uitgaven positief.
+1. Open **Ahold Delhaize → Verdienkracht → Van winst naar kas** met de bestaande
+   levering. Over **2021–2025** zie ik in miljoenen euro **31.257** operationele
+   kasstroom, **19.099** vrije kasstroom en **9.244** na leases en rente tegenover
+   **10.694** groepswinst. De **292,3%** hoort bij de eerste vergelijking.
+   Kies **10 jaar**. Alle zes beschikbare jaren tellen mee, met **22.783** vrij
+   en **11.195** na leases en rente. Uitgaven staan hieronder positief.
 
    | Jaar | Operationeel | Bruto | Vrij volgens Morningstar | Leases | Rente | Na leases en rente |
    |---|---:|---:|---:|---:|---:|---:|
@@ -123,36 +65,19 @@ opdracht met bron, oorzaak en gevolgen aan Erwin voor.
    | 2024 | 6.224 | 2.299 | 3.925 | 1.743 | 230 | 1.952 |
    | 2025 | 6.989 | 2.564 | 4.425 | 1.944 | 261 | 2.220 |
 
-2. Controleer voor 2021–2025 de totalen **19.099** vrij en **9.244** na
-   leases en rente. Operationele kasstroom gedeeld door groepswinst blijft
-   **31.257 / 10.694 = 292,3%**. Alle vijf jaren tellen mee. Met 2020 erbij
-   zijn de kastotalen **22.783** en **11.195**. Aholds eigen definitie van
-   vrije kasstroom (2.600 in 2025) vervangt geen van de AIMM-uitkomsten.
-3. Klap bij 2025 de **Herkomst** van de bruto investeringen uit. Volg de
-   gerapporteerde aankoop f-317 naar de koppeling met de bruto kasinvesteringen.
-   Controleer de verkoop f-319 en **2.564 − 82 = 2.482** netto. De 61 aan overige
-   kasstromen blijft apart. Controleer bij 2020 de afronding van **2.659 − 108**
-   tegenover de gepubliceerde **2.550**. Controleer dat de uitkomst behouden
-   blijft zonder uitsplitsing van de toevoegingen. Bij alleen tabeltekst
-   of een strijdig nettobedrag zie ik de bekende betaling en de beperking.
-4. Controleer in miljoenen USD bij **Alphabet 2025** dat de 91.447 aan
-   materiële aankopen zichtbaar blijft en de gemengde 1.592 geen bewezen
-   totaal oplevert. **Apple 2025** behoudt 12.715 en **Disney 2025** 8.024.
-   Controleer bij [Sanofi en Air Liquide](../../../docs/onderzoek/groei-en-herinvestering.md)
-   respectievelijk de grens tussen groep en voortgezette activiteiten en
-   het eenmaal meetellen van dezelfde aankoop. Leg deze aanvullende proeven
-   apart vast als ze buiten de twintig leveringen vallen.
-5. Controleer het verschillenoverzicht en het oordeel van de onafhankelijke
-   review. Laat in de geïsoleerde proef zien dat een weggevallen bewezen
-   betaling ook wordt gemeld als beide vergeleken versies haar missen.
-   De bewaarde negatieve proef en de nieuwe positieve proef slagen
-   beide. `sh scripts/check.sh` slaagt en `sh scripts/architectuur.sh` meldt
-   nul schendingen.
+2. Volg bij **2025** in **Herkomst** de aankoop (f-317) naar de bruto
+   kasinvesteringen. De verkoop (f-319) verklaart het nettobedrag
+   **2.564 − 82 = 2.482**. Het overige saldo van 61 blijft apart. Het kerncijfer is
+   **6.989 − 2.564 = 4.425**. Na leases en rente resteert **4.425 − 1.944 − 261 = 2.220**.
+   [Aholds eigen vrije kasstroom](https://media.aholddelhaize.com/media/um1hqw4v/annual-report-2025.pdf#page=56)
+   van 2.600 heeft een andere definitie.
+3. Open in AIMM **Alphabet → Verdienkracht → Van winst naar kas** en vergelijk
+   2025 met de [kasstroomstaat bij de SEC](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm).
+   Ik zie 91.447 miljoen USD aan materiële aankopen. De post van 1.592 miljoen
+   combineert overnames en immateriële aankopen. Ik zie waarom alleen een
+   tussenstand mogelijk is en de volledige vrije kasstroom openblijft.
 
-**Overgang naar 09.** Bij acceptatie van 09f moet de eigenaarstest van 09
-weer uitgaan van de bewezen bruto bedragen voor 2023–2025. De eerdere
-verwachting *open* geldt voor de situatie zonder voldoende bewijs. Bij
-afschrijvingen van 2.133 / 2.144 / 2.186 zijn de verschillen 301 / 155 / 378
-en het gemiddelde 278. Deze vergelijking en de schatting van de vervangingsbehoefte
-blijven onderdeel van 09. Stap 09f verandert de winst, operationele kasstroom,
-waardering en andere financiële modellen niet.
+**Vervolg in [09](../09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar).**
+Na acceptatie gebruikt 09 voor Ahold de bruto bedragen van 2023–2025.
+Het verschil met de afschrijvingen bedraagt gemiddeld 278 miljoen euro.
+De schatting van de vervangingsbehoefte en de waardering vallen buiten 09f.

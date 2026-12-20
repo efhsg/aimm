@@ -15,13 +15,17 @@ wezenlijk veranderen, zoek dan gericht verder. Blijft de bron ontoereikend, beho
 wat vaststaat en begrens de conclusie. Houd op zodra meer detail alleen de precisie
 verhoogt zonder de beoordeling te verbeteren.
 
-**Gedeeld doel van alle agents.** Samen leveren we een betrouwbare uitkomst voor de
-belegger. De spec beschrijft welke vraag hij wil beantwoorden. De bouwer lost de
-onderliggende oorzaak op voor vergelijkbare publicaties. De reviewer onderzoekt
-onafhankelijk waar de belegger een verkeerde indruk kan krijgen of bruikbare
-informatie verliest. Bij terugkerende bevindingen heroverwegen alle betrokkenen
-de aanpak en de aannames in de spec. De supervisor en triage wegen welke volgende
-stap het oordeel van de belegger werkelijk verbetert.
+**Specificatiefase.** Begin bij de beleggersvraag en wat publiek toegankelijke
+bronnen en standaarden daarvoor al bieden.
+Als de gerapporteerde gegevens volstaan, gebruik ze rechtstreeks en laat verdere
+nabewerking achterwege.
+
+Lijkt nabewerking nodig, onderzoek dan eerst hoe anderen dezelfde informatiebehoefte
+al hebben opgelost. Benut bestaand onderzoek en hergebruik wat past. Weeg daarna
+wat extra bewerking nog oplevert voor de kwaliteits- of prijsanalyse tegen de kans
+op fouten en het onderhoud. Kies alleen voor het resterende probleem de eenvoudigste
+oplossing die bij vergelijkbare publicaties in de EU en de VS werkt zonder
+handwerk of stille overschrijving.
 
 | Model | Berekening | Gegevens |
 |---|---|---|
@@ -79,14 +83,15 @@ Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven 
 
 ## Principes
 
-**Bewezen oplossingen.** Onderzoek vóór het ontwerp hoe anderen het probleem oplossen.
-Hergebruik bestaand onderzoek en neem een passende oplossing over. Onderbouw wezenlijke
-afwijkingen. Kies alleen een eigen methode als je aantoont waar bestaande oplossingen tekortschieten.
-
-**KISS, YAGNI, DRY.** Kies de kleinste structurele oplossing die voor EU- en VS-aandelen
-werkt zonder handwerk of stille overschrijving. Als agents het doel missen, verbeter
-dan eerst het doel en de bedoeling van hun opdracht. Vertrouw op hun vakmanschap.
-Voeg alleen een regel of verplichte controle toe als het probleem anders onoplosbaar is.
+**KISS, YAGNI, DRY.** Alle agents bewaken eenvoud en betrouwbaarheid. De bouwer
+hergebruikt de gedeelde jaarcijfers en lost de oorzaak op waar de beslissing thuishoort.
+De reviewer onderzoekt of de wijziging de belegger kan misleiden of eerder onderbouwde
+uitkomsten laat verdwijnen en weegt wat extra complexiteit oplevert.
+Bij herhaling heroverwegen we samen de aanpak en de aannames in de spec.
+De supervisor en triage wegen wat de belegger met verder werk wint.
+Vereenvoudigen of weglaten kan de beste oplossing zijn. Als agents het
+doel missen, verduidelijk dan de bedoeling van hun opdracht. Voeg alleen een regel
+of verplichte controle toe als het probleem anders onoplosbaar is.
 
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
 herkenbaar. Onderscheid feiten, schattingen, aannames en projecties. Rond alleen af voor weergave.
