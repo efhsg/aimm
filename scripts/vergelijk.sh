@@ -39,7 +39,7 @@ image=$(docker build -q backend)
 status=0
 { tar -C "$map" -cf - . && cut -c67- "$lijst" | tar -C "$cache" --transform 's,^,cache/,' -cf - -T - ; } |
     docker run -i --rm --network none -e AIMM_REKENUITVOER "$image" sh -ec \
-    'mkdir /tmp/v && tar -C /tmp/v -xif - && chmod -R a-w /tmp/v/cache &&
+    'mkdir -p /tmp/v/cache && tar -C /tmp/v -xif - && chmod -R a-w /tmp/v/cache &&
      exec .venv/bin/python /tmp/v/vergelijk.py /tmp/v "$0" "$1"' "$selectie" "$sha256" || status=$?
 echo "Exitstatus $status"
 exit "$status"
