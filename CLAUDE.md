@@ -6,10 +6,9 @@
 aandeel kunnen beoordelen en elk oordeel kunnen herleiden tot betrouwbare bronnen.
 Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) terug naar de berekening en de benodigde gegevens.
 
-**Kernwaarde.** Wat kan de belegger dankzij betere gegevens, normalisatie of analyse
-anders of met meer vertrouwen concluderen over kwaliteit of prijs? Iedere agent
-weegt dit af, ook bij review en herstel. Behoud wat vaststaat, maak onzekerheid
-zichtbaar en begrens alleen de conclusies die ervan afhangen.
+**Kernwaarde.** Wat kan de belegger anders of met meer vertrouwen concluderen over
+kwaliteit of prijs? Behoud wat vaststaat, maak onzekerheid zichtbaar en begrens alleen de
+conclusies die ervan afhangen.
 
 Gebruik publiek toegankelijke bronnen en standaarden rechtstreeks zodra ze volstaan.
 Lijkt nabewerking nodig, onderzoek eerst hoe anderen dezelfde vraag oplossen en
@@ -68,11 +67,11 @@ Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven 
 
 ## Principes
 
-**KISS, YAGNI, DRY.** Los de gedeelde oorzaak op waar de beslissing thuishoort.
-Wat verliest de belegger als de gekozen bewerking vervalt? Bij terugkerende
-problemen helpt het om de aanpak en aannames uit de spec en eerdere reviews
-te heroverwegen. Soms verdwijnt de oorzaak door werk weg te laten. Voeg alleen
-een regel of verplichte controle toe als het probleem anders onoplosbaar is.
+**KISS, YAGNI, DRY.** Wat kan weg zonder verlies voor de belegger?
+Onderzoek bij herstel welke keuze de fout mogelijk maakte en waar die doorwerkt.
+Los de oorzaak op waar de beslissing thuishoort. Weeg de winst van verder herstel
+af tegen onderhoud en het risico dat betrouwbare uitkomsten verloren gaan.
+Voeg alleen een regel of verplichte controle toe als het anders niet lukt.
 
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
 herkenbaar. Onderscheid feiten, schattingen, aannames en projecties. Rond alleen af voor weergave.
@@ -89,7 +88,8 @@ gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevindi
 
 Neem technische beslissingen zelf. Leg alleen keuzes over scope, risico of onomkeerbare
 gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
-Bij een versievergelijking helpen bestaande bronproeven om gedeelde fouten te herkennen.
+Bij review wegen bronproeven met echte publicaties en het effect op het oordeel
+het zwaarst. Een bedacht voorbeeld helpt als het een aannemelijk risico blootlegt.
 
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
 Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
