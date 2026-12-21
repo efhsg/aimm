@@ -253,44 +253,50 @@ class Broncache:
                                  for item in items]
         return vermeldingen
 
-    @staticmethod
-    def _eerste(vermeldingen, onderneming, verzoek=None):
-        """De eerste levering van de onderneming; bij gelijke vindplaats gaat hetzelfde verzoek voor."""
+    def _eerste(self, vermeldingen, lijst, onderneming, verzoek=None):
+        """De levering van de onderneming uit de gekozen lijst; anders bij voorkeur hetzelfde verzoek."""
         kandidaten = [v for v in vermeldingen if v.item["onderneming"] == onderneming]
-        if not kandidaten:
-            return None
-        lijst = kandidaten[0].cache, kandidaten[0].lijst
-        return min((v for v in kandidaten if (v.cache, v.lijst) == lijst),
-                   key=lambda v: (v.item["isin"], v.item["code"]) != verzoek)
+        return min(kandidaten, default=None, key=lambda v: (
+            (v.cache, v.lijst) != (self, lijst), (v.item["isin"], v.item["code"]) != verzoek))
 
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
         """De registratie van het verzoek, een bruikbare levering van die onderneming of None, en de
-        bevestigd vervangen sleutels bij dit ISIN; geef die laatste mee aan `publiceer`.
+        bevestigd vervangen sleutels; geef die laatste mee aan `publiceer`.
 
-        Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming, en een sleutel die een
-        gepubliceerde levering bij dit ISIN als `vervangt` noemt telt niet meer mee: die overgang is
-        bij het ophalen met `controleer_koppeling` bevestigd. Oudere lijsten blijven ongewijzigd bestaan. Noemen de lijsten bij dit ISIN
-        verschillende bevestigde ondernemingen, dan is de koppeling tegenstrijdig (ValueError), ook als
-        de gekozen lijst er één noemt. Een onleesbare of beschadigde lijst, of een beschadigd bestand
-        van de gekozen levering, geeft Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt
-        een levering bevestigd.
+        Een overgang van sleutel geldt voor de onderneming, niet voor één notering: noemt een
+        gepubliceerde levering een sleutel als `vervangt`, dan telt bij elk ISIN haar eigen sleutel
+        in plaats daarvan. Die overgang is bij het ophalen met `controleer_koppeling` bevestigd.
+        Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming. Oudere lijsten blijven
+        ongewijzigd bestaan. Noemen de lijsten bij dit ISIN dan nog verschillende ondernemingen, dan
+        is de koppeling tegenstrijdig (ValueError), ook als de gekozen lijst er één noemt. Een
+        onleesbare of beschadigde lijst, of een beschadigd bestand van de gekozen levering, geeft
+        Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        bij_isin = [v.item for v in vermeldingen if v.item["isin"] == isin]
-        vervangen = {s for item in bij_isin for s in item.get("vervangt", ())}
-        sleutels = {item["onderneming"] for item in bij_isin}
-        sleutels = (sleutels - vervangen) or sleutels
+        opvolgers = {}
+        for v in vermeldingen:
+            for oud in v.item.get("vervangt", ()):
+                opvolgers.setdefault(oud, set()).add(v.item["onderneming"])
+
+        def huidig(sleutels):
+            for _ in range(len(opvolgers)):  # begrensd, ook bij een kringverwijzing
+                sleutels = {n for s in sleutels for n in opvolgers.get(s, {s})}
+            return sleutels
+
+        eerder = {v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin}
+        sleutels = huidig(eerder)
         sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
         if len(sleutels) > 1:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
         registratie = sleutels.pop() if sleutels else None
-        bestaand = registratie and self._gecontroleerd(self._eerste(vermeldingen, registratie, (isin, code)))
-        return registratie, bestaand, sorted(vervangen - {registratie})
+        bestaand = registratie and self._gecontroleerd(
+            self._eerste(vermeldingen, lijst, registratie, (isin, code)))
+        return registratie, bestaand, sorted(eerder - {registratie})
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
-        return self._gecontroleerd(self._eerste(self._vermeldingen(lijst, verwacht, lokaal), onderneming))
+        return self._gecontroleerd(self._eerste(self._vermeldingen(lijst, verwacht, lokaal), lijst, onderneming))
 
     @staticmethod
     def _gecontroleerd(vermelding):
@@ -328,15 +334,16 @@ class Broncache:
         ondernemingen waarvan de levering ook vervalt, zoals een eerdere registratie; `vervangt` noemt
         de bevestigd vervangen sleutels uit `beschikbaar`. De levering legt elke afwijkende vorige sleutel
         vast als `vervangt`, zodat de nieuwe lijst de bevestigde overgang zelfstandig draagt, ook zonder
-        de lijst of lokale cache waar die eerder stond. Pas na controle
+        de lijst of lokale cache waar die eerder stond. Leveringen onder een vorige sleutel vervallen,
+        ook bij een andere notering: één levering per onderneming. Pas na controle
         van de volledigheid, de ophaaltijden en de SHA-256 van elk bestand van de levering volgen eerst
         de bestandscontroles en dan de lijst. Een bestaande lijst wordt nooit overschreven.
         Geeft de SHA-256 van de nieuwe lijst.
         """
         pad, controles = self._lijstpad(naam), self._lijstpad(naam, ".sha256")
         basis = self.selectie(lijst, verwacht)
-        vervalt = {levering["onderneming"], *vervang}
         vorige = sorted({*levering.get("vervangt", ()), *vervang, *vervangt} - {levering["onderneming"]})
+        vervalt = {levering["onderneming"], *vorige}
         levering = {**levering, **({"vervangt": vorige} if vorige else {})}
         nieuw = {"id": max((item["id"] for item in basis), default=0) + 1, **levering, "volledig": True,
                  "bestanden": sorted(levering["bestanden"], key=lambda b: b["bron"])}

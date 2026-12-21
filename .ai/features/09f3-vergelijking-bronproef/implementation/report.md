@@ -400,6 +400,75 @@ Daarna gaf `find /projects/aim/aimm-cache -newer/-cnewer` 0 treffers en slaagde
 `vergelijk.py` en de vergelijking van 140 van 140 gebruiken de gewijzigde functies niet, en de
 overige gevallen van de gedragstest slagen ongewijzigd.
 
+## Herstel R5
+
+**Oorzaak.** R4 koppelde de vastgelegde overgang (`vervangt`) aan het ISIN van de levering die
+haar droeg. Een overgang van sleutel geldt echter voor de onderneming, niet voor één notering.
+Stond de LEI-levering met de overgang bij notering B en vroeg de belegger notering A, dan zag
+`beschikbaar` bij A alleen de oude CIK. Daar werkt dezelfde keuze op drie plaatsen door:
+
+- **Lokale overname van een levering bij een andere notering.** De nieuwe lijst kreeg de LEI bij
+  B, maar hield ook de oude CIK bij A. Daardoor stonden er 21 leveringen in en koos een herhaalde
+  aanvulling bij A weer de CIK.
+- **Een lokale cache die de overgang alleen bij B noemt.** Hierbij gebruikte `beschikbaar`
+  stilzwijgend de CIK.
+- **Een treffer in de gekozen lijst terwijl de overgang alleen lokaal stond.** Hierbij meldde de
+  beheeropdracht "Geen nieuwe lijst". Zonder lokale cache koos de volgende aanvraag weer de CIK.
+  Deze variant is tijdens deze stap gemeld.
+
+**Herstel.**
+
+- **R5-F1, Opslag (`beschikbaar`).**
+  - Elke `vervangt` in alle lijsten, ook die in de lokale cache, verwijst de oude sleutel naar
+    de sleutel van die levering, voor elke notering.
+  - De sleutels bij het ISIN worden zo naar hun huidige sleutel gevolgd. Daarna gelden de
+    bestaande regels: een `ISIN:`-sleutel wijkt, en twee ondernemingen blijven tegenstrijdig.
+  - De bevestigd vervangen sleutels gaan zoals in R4 mee naar `publiceer`.
+- **R5-F1, Opslag (`_eerste`).** De gekozen lijst gaat voor. Daarbuiten heeft een levering voor
+  hetzelfde verzoek (ISIN en code) voorrang op een andere notering. Elke levering behoudt haar
+  eigen verzoek.
+- **R5-F1, Opslag (`publiceer`).** Leveringen onder een vorige sleutel vervallen, ook bij een
+  andere notering. Een nieuwe lijst bevat zo één levering per onderneming.
+- **R5-F1, beheeropdracht (`scripts/broncache.py`).** "Geen nieuwe lijst" geldt met een lokale
+  cache alleen als de gedeelde cache zonder die lokale cache dezelfde onderneming vindt. Anders
+  publiceert de opdracht dezelfde levering opnieuw, nu met de overgang.
+- **Test.**
+  - Nieuw geval "aanvullen na een overgang die alleen bij een andere notering staat": de gekozen
+    lijst heeft `CIK:1` bij A en een andere lijst `LEI:A` bij B met `vervangt` `CIK:1`.
+  - De test controleert nu bij elk geslaagd geval de sleutel `LEI:A`, zodat een stille, onjuiste
+    identiteit faalt.
+  - Op de code van R4 faalt precies dit nieuwe geval; nu slagen alle 67 tests.
+
+### Praktijkproef herstel R5
+
+De proef draaide zonder netwerk in een nieuwe zelfstandige proefcache
+(`/projects/aim/proef-09f3-r5.N4kA`). Die bevat de echte GPC-bestanden als symbolische links naar
+de originelen, zonder harde links en zonder `chmod`, plus de lijsten `aangevuld` (GPC onder
+CIK 40987) en `naar-lei` uit de proeven van R3 en R4. Notering B is een tweede notering van
+dezelfde onderneming (`DE000GPC0001`, `GPC.DE`) met dezelfde bestanden. Identificatie,
+EODHD en ESEF zijn nagespeeld zoals in R4. Voor elke variant is eerst de code van R4 (`83a270d`)
+gedraaid en daarna de nieuwe code.
+
+| Variant | Oude code | Nieuwe code |
+|---|---|---|
+| V1. Lokaal: `a-notering` (LEI bij B, zonder overgang, alfabetisch eerst) en `naar-lei` (LEI bij A, `vervangt` CIK). Aanvullen A op `aangevuld` | overgenomen uit `a-notering`; lijst `over` met 21 leveringen: CIK bij A én LEI bij B; zonder lokaal hergebruikt de herhaling **CIK:40987** | overgenomen uit `naar-lei` (zelfde verzoek); `over` met 20 leveringen, alleen LEI bij A met `vervangt` CIK; zonder lokaal hergebruikt, "Geen nieuwe lijst", 0 opvragen |
+| V2. Lokaal alleen LEI bij B met `vervangt` CIK. Aanvullen A op `aangevuld` | hergebruikt **CIK:40987**, "Geen nieuwe lijst" | overgenomen; `over` met 20 leveringen, LEI bij B (eigen verzoek) met `vervangt` CIK; zonder lokaal hergebruikt op `over` en op `aangevuld` (lijst `oud-2`); verversen op `over` vraagt alleen EODHD en ESEF en `ververst` behoudt `vervangt` |
+| V3. Gekozen lijst `kies` heeft LEI bij B, gedeelde lijst `aangevuld` de CIK bij A, alleen lokaal LEI bij A met `vervangt` CIK. Aanvullen A op `kies` | "Geen nieuwe lijst"; zonder lokaal hergebruikt **CIK:40987** en publiceert 21 leveringen | "de bevestigde overgang … staat alleen in de lokale cache"; `kies-2` met LEI bij B (eigen verzoek) en `vervangt` CIK; zonder lokaal op `kies-2` en op `aangevuld` LEI; daarna ook met lokaal "Geen nieuwe lijst" |
+| V4. Omgekeerde volgorde: gekozen `aangevuld` (CIK bij A), gedeelde lijst `andere` (LEI bij B), lokaal LEI bij A. Aanvullen A op `aangevuld` | — | overgenomen uit de lokale levering bij A; `over` met LEI bij A en `vervangt` CIK; zonder lokaal LEI op `over`, `aangevuld` en `andere`; 0 opvragen |
+| Derde sleutel `CIK:99999` bij A zonder overgang, aanvullen en verversen | — | beide gestopt: "noemen verschillende ondernemingen: CIK:99999, LEI:…"; 0 opvragen; status 1 |
+
+**Uitkomst.**
+
+- Alle gelezen lijsten (`aangevuld`, `over`, `oud-2`, `ververst`, `kies`, `kies-2`, `andere`)
+  gaven 20 leveringen, met elk bestand gelezen en gecontroleerd.
+- Een overgenomen levering hield de bron, de ophaaltijd en de SHA-256 van het origineel.
+- Daarna gaf `find /projects/aim/aimm-cache -newer/-cnewer` 0 treffers en slaagde
+  `sha256sum --check` voor `loop-65`.
+- `sh scripts/check.sh` gaf 67 geslaagd en `sh scripts/architectuur.sh` "geen schendingen".
+- De vergelijking (140 van 140) en de proeven van R1 tot en met R4 voor GPC onder één notering
+  blijven gelden: `vergelijk.py` gebruikt de gewijzigde functies niet, en V1 en V2 herhalen de
+  stappen van R4 met het nieuwe gedrag.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),

@@ -42,6 +42,14 @@ class Gedeeld:
                 "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
 
 
+def _zelfstandig(cache, isin, code, lijst, verwacht, registratie):
+    """Of de gedeelde cache zonder lokale cache dezelfde onderneming bij het verzoek vindt."""
+    try:
+        return cache.beschikbaar(isin, code, lijst, verwacht)[0] == registratie
+    except ValueError:
+        return False
+
+
 def _ophaaltijden(bestanden):
     tijden = sorted(datetime.fromisoformat(b["opgehaald_op"]) for b in bestanden)
     return f"{tijden[0].isoformat()} t/m {tijden[-1].isoformat()}, {len(tijden)} bestanden"
@@ -69,8 +77,11 @@ def main(map_, opdracht, isin, code, lijst, verwacht, naar, lokaal=None):
         print(f"Opvragen bij bronnen: {', '.join(uitkomst.opgevraagd) or 'geen'}")
         if isinstance(levering, Vermelding):
             if levering.cache is cache and levering.lijst == lijst:
-                print(f"Geen nieuwe lijst: {lijst} bevat deze levering al.")
-                return 0
+                if opslag.lokaal is None or _zelfstandig(cache, isin, code, lijst, verwacht, opslag.registratie):
+                    print(f"Geen nieuwe lijst: {lijst} bevat deze levering al.")
+                    return 0
+                print("De bevestigde overgang van sleutel staat alleen in de lokale cache; "
+                      "de nieuwe lijst legt haar vast.")
             levering = {**{k: v for k, v in levering.item.items() if k not in ("id", "volledig")},
                         "bestanden": cache.neem_over(levering), "herkomst": herkomst}
         digest = cache.publiceer(naar, lijst, verwacht, levering, vervang={opslag.registratie} - {None},

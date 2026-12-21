@@ -89,6 +89,8 @@ GEVALLEN = {
         [("LEI:A", NL, "A.AS")], [(f"ISIN:{NL}", NL, "A.AS")], None, False, None, ["opslag"], "hergebruikt"),
     "aanvullen na een bevestigde overgang van CIK naar LEI": (
         [("LEI:A", NL, "A.AS", "CIK:1")], [("CIK:1", NL, "A.AS")], None, False, None, ["opslag"], "hergebruikt"),
+    "aanvullen na een overgang die alleen bij een andere notering staat": (
+        [("CIK:1", NL, "A.AS")], [("LEI:A", ANDER, "A.PA", "CIK:1")], None, False, None, ["opslag"], "hergebruikt"),
     "verversen, beschadigd bestand": (
         [("LEI:A", NL, "A.AS")], [], None, True, "A", ["opslag"], "fout"),
     "verversen, tegenstrijdige registratie in Opslag": (
@@ -135,6 +137,5 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         assert levering.soort == {"lokaal": "hergebruikt"}.get(uitkomst, uitkomst)
         if uitkomst == "lokaal":
             assert levering.levering.cache is lokaal
-        if uitkomst == "opgehaald":
-            assert levering.sleutel == "LEI:A"
+        assert levering.sleutel == "LEI:A"
     assert log == verwacht
