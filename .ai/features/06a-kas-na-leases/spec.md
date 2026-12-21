@@ -1,6 +1,6 @@
 # Stap 06a — Kas na leases en rente als hoofdmaat
 
-**Status:** accepted
+**Status:** concept
 
 ## Resultaat
 
@@ -25,8 +25,11 @@ Bij Ahold Delhaize staat nu groot 178,6% van de winst. Volgens deze maat is het 
    investeringen, leasebetalingen en het saldo van rente en dividend bij de eindstand kom.
    In de waterval en de periodebalk is een positief saldo zichtbaar als optelling.
 
-**Ik lees alleen een conclusie die standhoudt.** Ik zie de som van de bekende posten
-en wat ontbreekt. Voor elk jaar en de hele periode geldt dezelfde regel.
+**Ik zie één getal en lees alleen een conclusie die standhoudt.** Het getal is de som van
+de bekende posten. Eronder staat wat ontbreekt of niet is in te delen, bijvoorbeeld
+**vóór leasebetalingen**. Het scherm toont geen tweede percentage als bovengrens.
+De analyse gebruikt die alleen om te toetsen of de conclusie standhoudt.
+Voor elk jaar en de hele periode geldt dezelfde regel.
 
 - **Niet in te delen ontvangsten** blijven buiten de som. Ik zie hun bedrag. Gebruik de
   [indeling van 09f](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py).
@@ -35,13 +38,13 @@ en wat ontbreekt. Voor elk jaar en de hele periode geldt dezelfde regel.
   ontvangst nooit dubbel, ook niet via een subtotaal.
   Desinvesteringen en financiële beleggingen, waaronder depositomutaties en terugontvangen
   hoofdsommen, blijven buiten de maat en geven geen voorbehoud.
-- **Een betaling ontbreekt.** Ik zie welke. Ik zie **hooguit** bij de som van de bekende
-  posten plus alle mogelijke extra ontvangsten. Een jaarverschil betreft dan alleen de bekende posten.
+- **Een betaling ontbreekt.** Ik zie welke. Het verschil met vorig jaar betreft dan alleen
+  de bekende posten.
 - **Minder kas dan winst** houdt alleen stand als zelfs met alle mogelijke extra ontvangsten
   minder dan 100% wordt bereikt. Kan een ontbrekende betaling of onzekere ontvangst de
   vergelijking veranderen, dan blijft de conclusie open.
-- **De omvang van mogelijke extra ontvangsten is onbekend.** Dan vervalt **hooguit**
-  en blijft “minder kas dan winst” onbewezen. Dit geldt ook als uit de verslaggevingsregels of de
+- **De omvang van mogelijke extra ontvangsten is onbekend.** Dan blijft de conclusie open.
+  Dit geldt ook als uit de verslaggevingsregels of de
   uitgesplitste kasstroomstaat niet blijkt of ontvangen rente en dividend al operationeel
   zijn verwerkt, afzonderlijk zijn meegenomen of buiten de operationele kasstroom ontbreken.
 
@@ -193,13 +196,13 @@ Open **Verdienkracht** na **Opnieuw ophalen**. Bedragen in miljoenen.
    en eindigt op 2.378. De som toont 12.158, 8.826, 333 en 9.940, samen 31.257.
 2. **Ahold Delhaize → 10 jaar.** De tegel toont **98,7%** (11.931 tegenover 12.091) over
    2020–2025. De conclusie is open, omdat 700 aan ontvangsten niet is in te delen.
-3. **Shell → 5 en 10 jaar.** Ik zie **hooguit 140,6%** over 2021–2025, **hooguit 178,5%**
-   over 2019–2025 en **hooguit 24.393** voor 2025. Een lagere grens kan ik narekenen
-   door in de bronproef alleen het bedrag weg te laten dat volgens de XBRL-relaties
-   in **Herkomst** al is ingedeeld. De leasebetalingen ontbreken en het oordeel blijft open.
-4. **Nike → 5 jaar (2022–2026).** De tegel toont **hooguit 92,6%** en minder kas dan winst.
-   Ik zie de bekende 92,3%, de 60 aan mogelijke extra ontvangsten en dat de aflossing
-   van financiële leases ontbreekt.
+3. **Shell → 5 en 10 jaar.** De tegels tonen **126,6%** over 2021–2025, **158,5%** over
+   2019–2025 en **21.768** voor 2025, telkens **vóór leasebetalingen**. Ik zie dat 16.458
+   en 22.618 aan ontvangsten niet zijn in te delen, of minder als de XBRL-relaties een deel
+   aantoonbaar indelen. Het oordeel is open. Nergens staat dat er meer kas overbleef dan winst.
+4. **Nike → 5 jaar (2022–2026).** De tegel toont **92,3%**, vóór aflossing van financiële
+   leases, en minder kas dan winst. Die conclusie houdt stand, ook met de 60 aan mogelijke
+   extra ontvangsten (92,6%).
 5. Via **Bekijk bedragen → Herkomst** vind ik bij Ahold de ontvangen rente van 130 en het
    dividend van 28 in 2025 terug bij hun XBRL-post.
 6. Bij een bank en een verzekeraar verandert niets. Bij Ahold en Shell zijn namen en bedragen
