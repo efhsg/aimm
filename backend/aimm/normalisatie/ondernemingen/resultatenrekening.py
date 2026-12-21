@@ -183,6 +183,22 @@ def _kan_omzet_zijn(post, ankers):
     return voorvoegsel(post) in _STANDAARD and post not in (_OPERATIONEEL | _NIET_OPERATIONEEL)
 
 
+def bewezen_onderdelen(rol, posten, feiten, ankers):
+    """Per bewezen onderdeel de getoonde omzetpost waarin het volgens een sluitende omzetuitsplitsing valt.
+
+    Een omzetuitsplitsing: een getoonde post met een bedrag (niet het brede totaal) die de rekenrelaties van de
+    groepsstaat binnen de bronprecisie als optelling tonen van posten die elk omzet kunnen zijn, met ten minste
+    één omzetbegrip. Alleen die directe delen zitten aantoonbaar in de post.
+    """
+    staat = rol.berekening
+    getoond = {t for rij in rol.pre.values() for t, _, _ in rij}
+    sommen = sorted(t for t in getoond if t != _BREED and t in feiten and _kan_omzet_zijn(t, ankers)
+                    and (delen := staat.get(t)) and set(delen.values()) == {1}
+                    and not _OMZETBEGRIPPEN.isdisjoint(delen) and all(_kan_omzet_zijn(d, ankers) for d in delen)
+                    and not controleer_bedragen({t: delen}, [t, *delen], posten, feiten))
+    return {d: t for t in sommen for d in staat[t]}
+
+
 def batenstaat(rollen, ankers, posten=None, feiten=None):
     """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft.
 
@@ -218,15 +234,15 @@ def batenstaat(rollen, ankers, posten=None, feiten=None):
     feiten = feiten or {}
     getoond = {t for t in _presentatieregels(r.pre, None, totaal)
                if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)}
-    onderdelen = {d for t in getoond if (uitsplitsing := staat.get(t))
-                  and not controleer_bedragen({t: uitsplitsing}, [t, *uitsplitsing], posten or {}, feiten)
-                  for d in bereik(staat, uitsplitsing)}
-    getoond = sorted(getoond - onderdelen)
+    onderdelen = bewezen_onderdelen(r, posten or {}, feiten, ankers)
+    gesloten = set(onderdelen.values())
+    getoond = sorted(getoond - onderdelen.keys())
     if len(getoond) > 1:
         return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
                                     "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
     # De enige onafhankelijke omzetpost in de staat is de omzet; een onderdeel ervan nooit.
-    eigen = getoond[0] if getoond and getoond[0] in _OMZETBEGRIPPEN - {_BREED} else None
+    # Dat is een smal omzetbegrip of een bewezen totaal (een sluitende uitsplitsing), ongeacht het begrip.
+    eigen = getoond[0] if getoond and getoond[0] in (_OMZETBEGRIPPEN - {_BREED}) | gesloten else None
     if not omzet:
         return replace(basis, kandidaat=eigen)
     if len(omzet) != 1 or delen[omzet[0]] != 1:

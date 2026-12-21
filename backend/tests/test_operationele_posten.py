@@ -180,11 +180,17 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     staat[contract] = {goederen: 1, diensten: 1}
     assert omzet_en_resultaat(feiten3, {"R4": (pre3, staat)})[0] == 100
     del staat[contract]
-    # Zonder bogen vanaf het batentotaal blijft de onafhankelijke omzetpost de omzet, niet een onderdeel ervan.
-    zonder = {t: d for t, d in staat.items() if t != baten} | {goederen: {contract: 1, tweede: 1}}
-    feiten4 = {**feiten, goederen: (100, 0), contract: (90, 0), tweede: (10, 0)}
-    pre4 = {kop: [(goederen, -1, None), (tweede, 0.5, None), *rij] for kop, rij in pre.items()}
-    assert omzet_en_resultaat(feiten4, {"R4": (pre4, zonder)})[0] == 100
+    # Een bewezen onderdeel (contractomzet 90 in een sluitende 100) is bij geen enkele omzetkeuze de omzet:
+    # zonder bogen vanaf het batentotaal geldt het bewezen totaal, zonder Batenstaat blijft de omzet open.
+    for geheel in (goederen, diensten):
+        zonder = {t: d for t, d in staat.items() if t != baten} | {geheel: {contract: 1, tweede: 1}}
+        feiten4 = {**feiten, geheel: (100, 0), contract: (90, 0), tweede: (10, 0)}
+        pre4 = {kop: [(geheel, -1, None), (tweede, 0.5, None), *rij] for kop, rij in pre.items()}
+        assert omzet_en_resultaat(feiten4, {"R4": (pre4, zonder)})[0] == 100
+        zonder.pop(r._VOOR_OUD)
+        posten4 = {t: {v} for t, (v, _) in feiten4.items()}
+        invoer = m._invoer(posten4, feiten4, {"R4": (pre4, zonder)}, ())
+        assert invoer.baten is None and m._omzetuitkomst(invoer)[0] is None
     staat[baten] = delen
     # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
     staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}

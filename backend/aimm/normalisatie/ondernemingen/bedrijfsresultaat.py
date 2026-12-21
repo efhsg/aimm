@@ -12,7 +12,7 @@ from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, 
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
                                  _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
                                  Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
-                                 batenstaat)
+                                 batenstaat, bewezen_onderdelen)
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
 
@@ -235,6 +235,12 @@ def _onbewezen(invoer):
     if baten and baten.totaal:
         onbewezen[baten.totaal] = (f"{baten.totaal} is in de groepsstaat het totaal van alle baten vóór de lasten. "
                                    "De uitsplitsing wijst daarin geen netto-omzet aan")
+    # Een bewezen onderdeel van een getoonde omzetpost is nooit de volledige omzet, ook niet bij terugval
+    # en ook zonder Batenstaat.
+    for rol in invoer.rollen:
+        for deel, geheel in bewezen_onderdelen(rol, invoer.posten, invoer.feiten, invoer.ankers).items():
+            onbewezen.setdefault(deel, f"{deel} is een bewezen onderdeel van {geheel} en dus niet de volledige "
+                                       "netto-omzet")
     # Het brede begrip kan ook overige baten omvatten. Alleen de rekenrelaties van de groepsstaat
     # bevestigen het als omzet: als deel van de brutowinst of van het bedrijfsresultaat.
     if not any(delen.get(_BREED) == 1 for r in invoer.rollen for totaal, delen in r.berekening.items()
