@@ -162,3 +162,36 @@ De afbreekregel voor tabellen en **Herkomst** is ongewijzigd.
   raakt de lijn die tekst niet.
 - Op 375 pixels breekt **Onbekend** als "Onbe-kend" af binnen zijn smalle vak.
   Dat deed het vóór deze wijziging ook. Het is een woord, geen bedrag.
+
+### Herstel R1-F1: tekst in de staaf wijkt ook uit voor de gemiddelde lijn
+
+**Wat misging.** Alleen een label buiten de staaf toetste of de gemiddelde lijn het
+raakt. Tekst ín de staaf stond altijd onderaan, ook als de lijn erdoor liep. Bij
+marges van −12%, 4%, 4%, 4% en 5% ligt het gemiddelde van 1% op 11,8 pixels boven
+nul en liep de lijn door de bedrijfsresultaten van alle vier positieve staven.
+
+**Herstel** ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx)).
+Eén toets voor elke plek van de tekst: het gebied van de tekst moet vrij zijn van
+de lijn, inclusief haar witte rand. Tekst staat alleen in de staaf als ze daar past
+én de lijn haar niet raakt (onderaan, bij verlies bovenaan). Anders staat ze boven
+of onder de staaf, waar ze al uitwijkt voor de lijn en het vak er ruimte voor maakt.
+Voor labels buiten de staaf verandert er niets.
+
+**Bewijs.**
+- `sh scripts/check.sh`: 63 tests geslaagd, TypeScript zonder fouten.
+- Webcontainer opnieuw gebouwd.
+- Synthetisch geval uit de bevinding: Shell met een onderschept api-antwoord met
+  marges −12, 4, 4, 4, 5 en gemiddelde 1, op 1280 en 375 pixels, 5 jaar.
+  - 2022–2025 staan nu boven hun staaf, vrij van de lijn.
+  - 2021 (−12,0%) blijft in de verliesstaaf, ook vrij van de lijn.
+- Shell zonder aanpassing:
+  - 5 jaar (1280 en 375 pixels): alle teksten blijven in de staaf en vrij.
+  - 10 jaar (1280 pixels): de lijn van 6,9% ligt binnen de 44 pixels die voor de
+    tekst in de staven 2021–2025 gereserveerd zijn. Die labels staan nu boven de
+    staaf; 2020 blijft in de verliesstaaf. Niets raakt de lijn, en **6,7% · 22.946**
+    en de aslabels zijn leesbaar.
+
+**Grens.** De toets rekent met de gereserveerde 44 pixels en niet met de werkelijke
+teksthoogte van ongeveer 42. Bij een lijn die de tekst net niet zou raken, gaat de
+tekst dus ook naar buiten. Dat kost hooguit wat ruimte boven het vak. De meting van
+de monitor over tien ondernemingen liep op de code van vóór dit herstel.

@@ -90,19 +90,23 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
   const raster = Array.from({ length: Math.floor(hoog / stap) - Math.ceil(laag / stap) + 1 },
     (_, i) => (Math.ceil(laag / stap) + i) * stap);
   const y = (w: number) => (hoog - w) / (hoog - laag || 1) * PLOT;
-  // Past de tekst niet in de staaf, dan staat zij erboven of, bij verlies, eronder, en wijkt zij uit voor
-  // de gemiddelde lijn (2 pixels met een rand van 2 erboven); het vak maakt ruimte voor elk label.
+  // De tekst staat in de staaf als zij daar past en de gemiddelde lijn (2 pixels met een rand van 2 erboven)
+  // haar niet raakt. Anders staat zij erboven of, bij verlies, eronder, en wijkt zij uit voor de lijn.
+  // Het vak maakt ruimte voor elk label.
   const lijn = gemiddeld == null ? undefined : y(gemiddeld);
+  const vrij = (van: number, tot: number) => lijn == null || lijn - 3 >= tot || lijn + 1 <= van;
   const vorm = reeks.map(r => {
     const marge = r.marge == null ? undefined : Number(r.marge);
     const lengte = marge == null ? 0 : Math.abs(y(marge) - y(0));
     const top = y(Math.max(0, marge ?? 0));
     const onder = marge != null && marge < 0;
+    // In de staaf staat de tekst onderaan, bij verlies bovenaan.
+    const binnen = lengte >= LABEL && (onder ? vrij(top, top + LABEL) : vrij(top + lengte - LABEL, top + lengte));
     // Bij een label erboven is dit de onderkant, bij een label eronder de bovenkant.
     let rand = onder ? top + lengte + 4 : top - 2;
-    if (lijn != null && !onder && lijn - 3 < rand && lijn + 1 > rand - LABEL) rand = Math.min(rand, lijn - 5);
-    if (lijn != null && onder && lijn + 1 > rand && lijn - 3 < rand + LABEL) rand = Math.max(rand, lijn + 3);
-    return { marge, lengte, top, onder, rand, binnen: lengte >= LABEL };
+    if (!onder && !vrij(rand - LABEL, rand)) rand = Math.min(rand, lijn! - 5);
+    if (onder && !vrij(rand, rand + LABEL)) rand = Math.max(rand, lijn! + 3);
+    return { marge, lengte, top, onder, rand, binnen };
   });
   const buiten = vorm.filter(v => !v.binnen);
   const boven = Math.max(12, ...buiten.filter(v => !v.onder).map(v => LABEL - v.rand));
