@@ -58,7 +58,8 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
     # niet dat die aftrek bij de operationele kasstroom hoort.
     kasbronnen = set(kandidaten)
     gezamenlijk = kasbronnen
-    for veld in ("operationeel", "investeringen", "materieel", "leases", "rente", "beloning"):
+    for veld in ("operationeel", "investeringen", "materieel", "leases", "rente", "beloning",
+                 "rente_ontvangen", "dividend_ontvangen"):
         gemeld = [k for k, r in opgaven.items() if veld in r["gemeld"]]
         actueel = actuele_opgaven(gemeld)
         if not actueel:
@@ -115,6 +116,16 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             refs = _herkomst(sleutels)["referentie"]
             eerder = rij["uitleg"].get(veld)
             rij["uitleg"][veld] = f"{eerder} Gemeld in {refs}." if eerder else f"Gemeld in {refs}."
+    # Ontvangsten die een opgave zelf afleidt of indeelt, gelden alleen als elke actuele opgave
+    # hetzelfde vaststelt; anders hangt het bedrag af van een onzekere publicatievolgorde.
+    for veld in ("rente_ontvangen", "dividend_ontvangen", "overige_ontvangsten"):
+        if len({(Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None, veld in r["verwerkt"])
+                for r in kas}) > 1:
+            rij["bedragen"].pop(veld, None)
+            rij["uitleg"].pop(veld, None)
+            rij["herkomst"].pop(veld, None)
+            rij["verwerkt"] = [v for v in rij["verwerkt"] if v != veld]
+            rij["ontbreekt"][veld] = "De actuele opgaven delen dit bedrag verschillend in; de volgorde staat niet vast"
     # Geen deeluitkomst uit een selectie van de actuele kasopgaven.
     if ("investeringen" in rij["bedragen"] or "materieel" not in rij["bedragen"]
             or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):

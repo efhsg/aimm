@@ -3,18 +3,18 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06 en 09a–09g staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06a en 09a–09g staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
-Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vrije kasstroom.
+Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar
+[kas na leases en rente](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), met wat ontbreekt
+en welke conclusie over kas tegenover winst standhoudt.
 Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/features/.archive/verdienkracht-vergelijking-in-beeld/spec.md).
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Nu aan de beurt** is [06a · Kas na leases en rente als hoofdmaat](../.ai/features/06a-kas-na-leases/spec.md).
-Bij Ahold Delhaize toont het scherm nu 178,6% van de winst als kas, terwijl na leases
-en het saldo van rente en dividend 92,9% overblijft. Daarna volgt [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
+**Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
 waarvan de spec is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 

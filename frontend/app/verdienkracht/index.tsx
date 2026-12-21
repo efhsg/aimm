@@ -203,7 +203,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
       })));
     }
-    maten.set("Vergelijking winst en vrije kasstroom", new Map(analyse.jaren.map(({ jaar }) =>
+    maten.set("Vergelijking winst en kas na leases en rente", new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;

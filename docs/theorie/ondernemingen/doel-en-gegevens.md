@@ -136,17 +136,27 @@ groepsresultaat uit voortgezette activiteiten. De winst voor gewone aandeelhoude
 (5) heeft een eigen doel. Bij onzekere aansluiting blijven afzonderlijke bedragen
 zichtbaar met hun grondslag en blijft het verschil open.
 
-**Vrije kasstroom volgens [Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow)**
-= operationele kasstroom − gerapporteerde bruto kasinvesteringen. Dit is de
-hoofdmaat voor winstkwaliteit.
+**Kas na leases en rente** = operationele kasstroom − bruto investeringen − leasebetalingen
+− betaalde rente + ontvangen rente + ontvangen dividend. Dit is de hoofdmaat voor winstkwaliteit.
+De groepswinst houdt rekening met huur en met betaalde én ontvangen rente; de kas moet dat ook doen.
+De [vrije kasstroom volgens Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow)
+(operationele kasstroom − bruto investeringen) blijft zichtbaar als tussenstand.
 
-**Kas na leases en rente** = vrije kasstroom − resterende leasebetalingen
-− resterende betaalde leningrente. Deze aanvullende vergelijking maakt zichtbaar
-wat de indeling van betalingen onder financiering betekent voor de beschikbare kas.
+Leases, rente en dividend tellen alleen mee voor zover ze nog buiten de operationele kasstroom staan.
+Onder US GAAP zitten betaalde en ontvangen rente, dividend en operationele leases er al in
+(ASC 230-10-45-16); alleen de aflossing van financiële leases kan nog ontbreken. Onder IFRS volgt de
+plaats uit het standaardbegrip (IAS 7.31–33). Toont een uitgesplitste investeringskasstroom geen
+ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstroom. Betaalde rente
+telt naast de leasebetaling alleen als beide afzonderlijk onder financiering staan; zonder afgetrokken
+leasebetaling kan leaserente niet dubbel tellen.
 
-Trek alleen betalingen af die nog niet elders zijn verwerkt. Tel leaserente
-eenmaal en onderscheid betaalde rente van rentelasten. Bij een onbekend bedrag
-blijven de onderbouwde tussenstanden zichtbaar. Zie de [aansluiting voor Ahold](../../onderzoek/normalisatie-aandelenanalyse.md#van-kas-naar-waardering-bij-hetzelfde-bedrijf).
+Ontbreekt een betaling, dan is het getal de som van de bekende posten, met het voorbehoud
+"vóór" die betaling. Ontvangsten die de indeling niet kan toewijzen (alleen verankerd onder overige
+investeringskasstromen, of het positieve deel van dat algemene saldo) tellen niet mee. Ze bepalen
+alleen of een conclusie standhoudt: **minder kas dan winst** als de kas ook met die ontvangsten onder
+de groepswinst blijft, **meer kas dan winst** als de bekende posten al hoger uitkomen en geen betaling
+ontbreekt. Anders blijft de conclusie open, net als wanneer onbekend is of ontvangen rente en dividend
+al in de operationele kasstroom zitten. Desinvesteringen en financiële beleggingen tellen niet mee.
 
 Toon aandelenbeloning (11) apart. Een beloning in aandelen drukt de winst zonder
 dezelfde kasuitgave. Trek die kosten niet nogmaals van de kasstroom af.

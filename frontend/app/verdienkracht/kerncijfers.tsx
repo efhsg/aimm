@@ -1,16 +1,18 @@
 import type { ReactNode } from "react";
 import type { Gemiddelde, Periodecijfers } from "./model";
 import { bereik, jarenreeks, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
+import { conclusie, voorbehoud } from "./kasmaat";
 import { Melding } from "../melding";
 import styles from "../verdienkracht.module.css";
 
 /** Bovenaan: per kerncijfer het getal, één vergelijking, één statusregel en de kaart met het verloop. */
 export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
-  const { marge, rendement, kas_per_winst: kas, vrije_kasstroom: vrij } = cijfers;
+  const { marge, rendement, kas_per_winst: kas, kas_na_leases: vrij } = cijfers;
   const [eerste, laatste] = cijfers.jaren;
   const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
   const kasstatus = [
-    kas.totalen && `${miljoen(kas.totalen.na_investeringen)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}`,
+    kas.totalen && `${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}`,
+    ...voorbehoud(kas.kasmaat, kas.valuta, kas.jaren),
     kas.verliesjaren?.length && `met het groepsverlies van ${jarenreeks(kas.verliesjaren)}`,
     kas.uitgesloten && Object.keys(kas.uitgesloten).length > 0 && `telt niet mee: ${jarenreeks(Object.keys(kas.uitgesloten))}`,
   ];
@@ -22,17 +24,17 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
     <Tegel naam="Rendement op aangewend kapitaal" periode={rendement.jaar} link={["#rendement", "Rendement per jaar"]}
       getal={rendement.waarde ? <strong>{punt(rendement.waarde)}%</strong> : ontbreekt}
       vergelijking={vergelijking(rendement)} status={status(rendement)}/>
-    <Tegel naam="Vrije kasstroom / groepswinst" periode={bereik(kas.jaren)} link={["#kas", "Van winst naar kas"]}
+    <Tegel naam="Kas na leases en rente / groepswinst" periode={bereik(kas.jaren)} link={["#kas", "Van winst naar kas"]}
       getal={kas.verhouding ? <strong>{punt(kas.verhouding)}%</strong> : ontbreekt}
-      vergelijking={kas.plaats ? DEKKING[kas.plaats] : kas.reden} status={zin(kasstatus)}/>
-    <Tegel naam="Vrije kasstroom" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
+      vergelijking={conclusie(kas.kasmaat, kas.valuta) ?? kas.reden} status={zin(kasstatus)}/>
+    <Tegel naam="Kas na leases en rente" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
       getal={vrij.bedrag != null ? <strong>{miljoen(vrij.bedrag)} <small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
       vergelijking={vrij.verschil != null
         ? <>{metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
           {vrij.groei != null && ` (${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}
-          {" "}ten opzichte van {vrij.vorig_jaar}</>
+          {" "}ten opzichte van {vrij.vorig_jaar}{vrij.verschil_bekend && ", alleen de bekende posten"}</>
         : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`}
-      status={zin(["Volgens de definitie van Morningstar", vrij.reden,
+      status={zin([...voorbehoud(vrij.kasmaat, vrij.valuta), conclusie(vrij.kasmaat, vrij.valuta), vrij.reden,
         vrij.groei_reden && `Groeipercentage niet te berekenen: ${vrij.groei_reden}`])}/>
     <li className={`card ${styles.prijs}`}>
       <span className="muted">Prijs</span>
@@ -54,12 +56,6 @@ function Tegel({ naam, periode, getal, vergelijking, status, link }: {
     <a className={styles.tegellink} href={link[0]}>{link[1]} ›</a>
   </li>;
 }
-
-const DEKKING = {
-  boven: "Boven 100%: er bleef meer vrije kas over dan er winst was",
-  gelijk: "Op 100%: er bleef evenveel vrije kas over als er winst was",
-  onder: "Onder 100%: er bleef minder vrije kas over dan er winst was",
-} as const;
 
 /** Het nieuwste jaar tegenover het gemiddelde; zonder vergelijking de reden uit de analyse. */
 function vergelijking(c: Gemiddelde) {
