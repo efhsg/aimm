@@ -29,6 +29,9 @@ class Gedeeld:
         self.registratie, bestaand = self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
         return self.registratie, bestaand
 
+    def onderneming(self, sleutel, vervangt):
+        return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
+
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)

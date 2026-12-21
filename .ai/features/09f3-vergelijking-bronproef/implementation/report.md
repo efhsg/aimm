@@ -652,6 +652,103 @@ geschreven.
   slaagde voor `sha256sum --check`. `sh scripts/architectuur.sh` gaf "geen schendingen".
 - **Hergebruikt bewijs.** De vergelijking (140 van 140) en de eerdere proeven blijven gelden.
 
+## Herstel R9
+
+**Wat er misging.** Na een bevestigde overgang van CIK 40987 naar een LEI ging een nieuwe notering
+met dezelfde CIK mis:
+
+- **Zonder LEI.** Aanvullen hergebruikte de oude CIK-levering; verversen vroeg SEC op.
+- **Met een andere LEI.** Er volgde een ESEF-opvraag en een nieuwe lijst.
+
+De belegger kreeg zo stil een verouderde of verkeerde identiteit.
+
+**Oorzaak.** Na de identificatie toetste `lever` de sleutel alleen aan de registratie van het
+aangevraagde ISIN. Voor een nieuwe notering is die leeg. De vastgelegde koppelingen van Opslag
+werden daar niet gebruikt.
+
+**Beoordeling vooraf.** Volstaat de bestaande beslissing van Opslag na identificatie? Niet
+zonder aanpassing:
+
+- `deel`/`van` zoeken alleen op de letterlijke sleutel.
+- Bij verversen wordt Opslag na de identificatie helemaal niet geraadpleegd.
+
+Hergebruik is wel mogelijk zonder nieuwe regel. Dezelfde regel van `beschikbaar`
+(`_ondernemingen`) beantwoordt bij welke onderneming de geïdentificeerde sleutel nu hoort. De
+bestaande `controleer_koppeling` beslist daarna. Er komen geen eigen normalisatie, geen nieuwe
+overgangen en geen uitzondering per geval bij.
+
+**Herstel.**
+
+- **R9-F1, Opslag (`onderneming`, nieuw).** Volgt de geïdentificeerde sleutel en de door de
+  opvraag bevestigde sleutels via `_ondernemingen`. Geeft de huidige onderneming, of ValueError als
+  ze bij verschillende ondernemingen horen.
+- **R9-F1, applicatie (`lever`).** Roept direct na de bestaande controle
+  `controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)` aan, bij
+  aanvullen en verversen. Dat gebeurt vóór `deel` en vóór elke verdere opvraag.
+- **Aanroepers.**
+  - De beheeropdracht en de testadapter geven de vraag door aan `Broncache.onderneming`.
+  - Verdienkracht geeft `None`: daar registreert de database per aandeel en toetsen `deel` en
+    `bewaar` die registratie al.
+- **Gevolg.** Een nieuwe notering die alleen de oude CIK noemt, stopt nu met "De bron bevestigt de
+  eerder vastgestelde onderneming niet". Ze wordt niet aan de LEI-levering gekoppeld. Dat is de
+  veilige keuze bij een onzekere koppeling.
+- **Test.** Geen nieuwe test; alle 67 tests slagen.
+
+### Praktijkproef herstel R9
+
+`bronproef/matrix9.py` speelt de twee situaties uit de bevinding na. Daarnaast is er een controle
+met dezelfde LEI. De proef gebruikt de echte `identiteit()` op nagespeelde EODHD- en
+GLEIF-antwoorden, zonder netwerk en geïsoleerd zoals eerder. Uitvoer:
+`/projects/aim/proef-09f3-r5.N4kA/r9`.
+
+- **Gedeelde cache.** CIK 40987 bij A, en de gekozen lijst `lei` met de LEI bij A en `vervangt`
+  CIK.
+- **Nieuwe notering.** C (`DE000GPC0002`) noemt CIK 40987.
+
+| GLEIF voor C | Aanvullen | Verversen | Code van R8 (`2d70814`) |
+|---|---|---|---|
+| geen LEI | stopt na EODHD en GLEIF, geen lijst | idem | aanvullen hergebruikt de oude CIK-levering; verversen vraagt SEC op |
+| andere LEI | stopt na EODHD en GLEIF: "horen volgens de broncache bij verschillende ondernemingen" | idem | ESEF opgevraagd en nieuwe lijst gepubliceerd |
+| zelfde LEI | deelt na EODHD en GLEIF de LEI-levering | EODHD, GLEIF, ESEF; nieuwe levering | gelijk |
+
+**Uitkomst.**
+
+- **Nieuwe code:** 12 van 12. Na elke variant geeft A zonder lokale cache de LEI, zonder opvraag.
+- **Code van R8:** 8 van 12; de 4 fouten staan in de tabel.
+- **Regressie.** De eerdere matrices blijven goed: R6 72/72, R7 74/74, R8 144/144 en R8b 35/35.
+- **Originelen.** `find /projects/aim/aimm-cache -newer/-cnewer` gaf 0 treffers en `loop-65`
+  slaagde voor `sha256sum --check`. `sh scripts/architectuur.sh` gaf "geen schendingen".
+
+### Afweging na negen herstelrondes
+
+**Winst voor de belegger.** De belegger kan nu voor elk aandeel één onderneming aanvullen of
+verversen. Dat gebeurt zonder stille identiteitswissel, met één levering per onderneming in
+elke nieuwe lijst. Een onzekere koppeling stopt vóór verdere opvragen.
+
+**Kosten.** Sinds R4 ging elk herstel over dezelfde vraag: welke sleutels horen bij dezelfde
+onderneming, over lijsten, noteringen en caches heen? Opslag draagt daarvoor nu:
+
+- `vervangt` in elke levering;
+- één koppelregel (`_ondernemingen`);
+- `voorgangers` en `onderneming`;
+- de controle op een zelfstandige lijst in de beheeropdracht.
+
+Elk herstel vond een nieuwe ingang naar dezelfde vraag. Het herhalingsrisico blijft dus reëel.
+
+**Wat het oorspronkelijke doel nodig heeft.** De vraag uit de spec gaat over één nieuwe
+jaarrekening meenemen en de eerdere vergelijking kunnen herhalen. Daarvoor volstaan de
+bewezen gevallen: aanvullen, overnemen, verversen en een veilig stoppen bij twijfel. De
+overgangen tussen sleutels over noteringen en caches heen zijn randgevallen. Ze komen in de 20
+ondernemingen van #65 niet voor.
+
+**Advies aan de eigenaar.** Stop met verder uitbreiden van de koppelingslogica in 09f3. Als
+volgende bevindingen opnieuw over sleutelovergangen gaan, kies dan de eenvoudigere grens:
+stoppen met een melding zodra sleutels van een onderneming in de cache verschillen. Laat de
+eigenaar de keuze vastleggen, in plaats van dat de cache die overgangen zelf afleidt. Dat zou
+`vervangt`, `voorgangers` en de impliciete `ISIN:`-overgang overbodig maken en het onderhoud
+verkleinen. Het kost alleen gemak bij een zeldzame overgang van CIK naar LEI. Die keuze over
+scope ligt bij de eigenaar.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),

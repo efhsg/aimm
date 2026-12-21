@@ -300,6 +300,11 @@ class Verdienkracht:
             sleutel = opslag.onderneming(self.id)
             return sleutel, self._gecontroleerd(opslag, opslag.actuele_levering(sleutel) if sleutel else None)
 
+    @staticmethod
+    def onderneming(sleutel, vervangt):
+        # Verdienkracht registreert per aandeel; deel en bewaar toetsen die registratie zelf.
+        return None
+
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
         with verbinding() as db:
             controleer_notering(db, self.id, code)

@@ -156,7 +156,11 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
   hoort ook een geïsoleerde `ISIN:`-sleutel die bij hetzelfde ISIN voor de onderneming wijkt.
   Koppelingen die de opvraag zelf bevestigt (een geaccepteerde overgang van de registratie, of een
   CIK die EODHD naast de LEI uit GLEIF noemt) tellen daarbij mee, zodat de hele keten, zoals
-  `ISIN:` → CIK → LEI, in de nieuwe lijst staat. Zonder bevestigde CIK ontstaat geen koppeling. Elke volgende lijst van die onderneming, ook na
+  `ISIN:` → CIK → LEI, in de nieuwe lijst staat. Zonder bevestigde CIK ontstaat geen koppeling.
+  Na de identificatie toetst de opdracht de sleutel ook aan wat de cache al over de onderneming
+  weet. Wijst die op een andere of een tweede onderneming (bijvoorbeeld een CIK die al naar een
+  LEI is overgegaan, of een andere LEI bij dezelfde CIK), dan stopt de opdracht vóór elke verdere
+  opvraag. Elke volgende lijst van die onderneming, ook na
   overname uit een lokale cache, delen na identificatie of verversen, neemt de overgang over en
   blijft zo zonder de lijst of cache waar die eerst stond bruikbaar.
   Een nieuwe lijst bevat één levering per onderneming; leveringen onder de oude sleutel vervallen.

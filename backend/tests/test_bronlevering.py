@@ -45,6 +45,9 @@ class Opslag:
         self.log.append("opslag")
         return self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
 
+    def onderneming(self, sleutel, vervangt):
+        return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
+
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
 

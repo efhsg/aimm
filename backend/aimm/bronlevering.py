@@ -33,7 +33,7 @@ def lever(opslag, isin, code, *, ververs=False):
     hergebruikt, behalve bij uitdrukkelijk verversen. Daarna volgen de identificatie en de controle
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
-    `beschikbaar(isin, code)`, `deel(sleutel, isin, code, bestanden, kenmerken)`,
+    `beschikbaar(isin, code)`, `onderneming(sleutel, vervangt)`, `deel(sleutel, isin, code, bestanden, kenmerken)`,
     `bewaar_bestand(naam, bestand)` en `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken)`.
     """
     registratie, bestaand = opslag.beschikbaar(isin, code)
@@ -51,6 +51,8 @@ def lever(opslag, isin, code, *, ververs=False):
         sleutel = normalisatie.onderneming(isin, [kenmerken])
         normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
         vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
+        # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
+        normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
         if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):

@@ -320,6 +320,21 @@ class Broncache:
         vorige |= {s for s in alle if huidig({s}) == {onderneming}}
         return sorted(vorige - {onderneming})
 
+    def onderneming(self, sleutel, bevestigd, lijst, verwacht, lokaal=None):
+        """De bestaande onderneming van een zojuist geïdentificeerde sleutel volgens dezelfde regel
+        als `beschikbaar`, met de door de opvraag bevestigde sleutels erbij, of de sleutel zelf.
+
+        Leiden ze naar meer dan één onderneming, dan is de koppeling tegenstrijdig (ValueError).
+        """
+        _, huidig = self._ondernemingen(self._vermeldingen(lijst, verwacht, lokaal),
+                                        {s: sleutel for s in bevestigd if s != sleutel})
+        nu = huidig({sleutel, *bevestigd})
+        nu = {s for s in nu if not s.startswith("ISIN:")} or nu
+        if len(nu) > 1:
+            raise ValueError(f"De sleutels {', '.join(sorted({sleutel, *bevestigd}))} horen volgens de "
+                             f"broncache bij verschillende ondernemingen: {', '.join(sorted(nu))}.")
+        return nu.pop()
+
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
         return self._gecontroleerd(self._eerste(self._vermeldingen(lijst, verwacht, lokaal), lijst, onderneming))
