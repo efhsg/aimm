@@ -99,8 +99,10 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
   baten − totale lasten, dan bepaalt AIMM de netto-omzet eenmaal uit de batenkant,
   los van de kostensoorten in de lasten. Het batentotaal is zelf geen netto-omzet,
   ook niet als een uitsplitsing ontbreekt. Een smal omzetbegrip als totaal, zoals
-  contractomzet, is wel omzet, ongeacht zijn uitsplitsing. Anders moet de uitsplitsing
-  precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
+  contractomzet, is wel omzet, ongeacht zijn uitsplitsing. Een uitsplitsing in alleen
+  omzetposten bewijst het totaal alleen als ze sluit. Toont de groepsstaat onder de baten
+  meer dan één post die omzet kan zijn, dan blijft de omzet open, ook als een rekenrelatie
+  ontbreekt. Anders moet de uitsplitsing precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
   kan zijn, ook niet in de rekenrelaties onder een overige batenpost: een omzetbegrip,
   een eigen post die de verankering aan omzet koppelt of een standaardbegrip dat de
   koppeltabel niet buiten de omzet plaatst. Het brede US GAAP-begrip `Revenues` telt

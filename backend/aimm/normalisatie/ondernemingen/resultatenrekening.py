@@ -205,11 +205,19 @@ def batenstaat(rollen, ankers, posten=None, feiten=None):
         return replace(basis, omzet=totaal)
     delen = staat.get(totaal, {})
     omzet = [t for t in delen if t in _OMZETBEGRIPPEN]
-    if delen and len(omzet) == len(delen) and set(delen.values()) == {1}:
-        # Alle getoonde delen zijn omzet. Alleen als ze het totaal binnen de bronprecisie verklaren, is het totaal omzet.
-        if controleer_bedragen({totaal: delen}, [totaal, *delen], posten or {}, feiten or {}):
-            return basis
+    # Alleen een sluitende uitsplitsing in uitsluitend omzetposten bewijst het totaal als omzet. Sluit ze niet,
+    # dan gelden de gewone toetsen op de omzetposten, inclusief het tegenbewijs van meerdere omzetposten.
+    if (delen and len(omzet) == len(delen) and set(delen.values()) == {1}
+            and not controleer_bedragen({totaal: delen}, [totaal, *delen], posten or {}, feiten or {})):
         return replace(basis, omzet=totaal)
+    # Tegenbewijs uit dezelfde groepsstaat, vóór iedere terugval: toont ze onder de baten meer dan één post
+    # met een bedrag die omzet kan zijn, dan staat niet vast welke de volledige netto-omzet is.
+    feiten = feiten or {}
+    getoond = sorted({t for t in _presentatieregels(r.pre, None, totaal)
+                      if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)})
+    if len(getoond) > 1:
+        return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
+                                    "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
     if not omzet:
         return basis
     if len(omzet) != 1 or delen[omzet[0]] != 1:

@@ -168,6 +168,11 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     delen, staat[baten] = staat[baten], {contract: 1}
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert omzet == 100 and beslissing.bedrag is None
+    # Toont dezelfde groepsstaat nog een post die omzet kan zijn, dan blijft de omzet open, ook zonder rekenboog.
+    tweede = "us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome"
+    feiten2 = {(tweede if t == "ext:Overig" else t): v for t, v in feiten.items()}
+    pre2 = {kop: [(tweede if t == "ext:Overig" else t, n, x) for t, n, x in rij] for kop, rij in pre.items()}
+    assert omzet_en_resultaat(feiten2, {"R4": (pre2, staat)})[0] is None
     staat[baten] = delen
     # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
     staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}
