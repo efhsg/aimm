@@ -71,7 +71,7 @@ in tabellen en bij **Herkomst**.
 - 99,99% kasdekking toont als "100,0%" met de tekst "Onder 100%". De review van
   [AIMM #74](http://localhost:8503/template-chain-run/detail?id=669&p=36) vond
   dit aanvaardbaar, omdat de tekst en beide bedragen kloppen.
-- [06a](../../../features/06a-kas-na-leases/spec.md) vervangt het vak **Onbekend**
+- [06a](../../../features/.archive/06a-kas-na-leases/spec.md) vervangt het vak **Onbekend**
   door bedragen zodra die vaststaan. Waar ze open blijven, zoals bij Shell,
   blijft het vak nodig.
 

@@ -95,7 +95,7 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 - **Analyse (`analyse/kasstroom.py`, `kerncijfers.py`).** `vrij` is de som van de bekende posten. `saldo_rente` is −betaalde rente + ontvangen rente + ontvangen dividend. Per jaar en per periode geeft `kasmaat` wat ontbreekt (`voor`), de niet in te delen ontvangsten, wat onzeker is en de conclusie (minder, meer, gelijk of open met reden). De periode volgt de vergelijkbare jaren van de vrije kasstroom. `kas_na_leases` vervangt `vrije_kasstroom`, `aanvullend` en `na_leases` vervallen. `ANALYSEVERSIE` 17.
 - **Rapportage.** Tegels, waterval, jaarstaven, periodebalk en tabel tonen de maat met hetzelfde voorbehoud uit `kasmaat.ts`. Leases en rentesaldo hebben elk een eigen patroon. Een positief saldo staat als groene optelling. Een ontbrekende post is een leeg gestippeld vak. Op smalle schermen worden bedragen kleiner. Een vak zonder bedrag staat in de grootste vrije ruimte, buiten de winststreep.
 - **Tests.** Bestaande verwachtingen zijn bijgewerkt. Nieuw is één test van het oordeel met de bronproefgetallen en een controle van de niet in te delen ontvangst bij Ahold.
-- **Documentatie.** [Historische vrije kasstroom](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom) en de [roadmap](../../../../docs/roadmap.md) beschrijven de nieuwe maat.
+- **Documentatie.** [Historische vrije kasstroom](../../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom) en de [roadmap](../../../../../docs/roadmap.md) beschrijven de nieuwe maat.
 
 Eerste versie: `pytest` (62 geslaagd, 2 overgeslagen zonder database), de frontend-typecontrole en `sh scripts/architectuur.sh` (geen schendingen) zijn groen.
 
@@ -108,3 +108,65 @@ Eerste versie: `pytest` (62 geslaagd, 2 overgeslagen zonder database), de fronte
 
 - Een positief saldo van rente en dividend (optelling in waterval en periodebalk) komt in `loop-65` niet voor bij een onderneming met een volledige maat. De weergave is alleen ontworpen, niet met echte gegevens gezien.
 - Ontvangsten die onder een negatief algemeen saldo zijn weggesaldeerd, vallen buiten de bovengrens. Dat volgt uit de regel van de spec (alleen het positieve deel).
+
+<!-- promptmanager-loop-run-trace run=674 -->
+## Runspoor AIMM #79
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #79 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #79
+- Keten: `Implementation`
+- Branch: `delivery/run-674-06a-kas-na-leases` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `91680964a048`, spec `bbcc71e73ec8`
+
+### Release
+
+- Releasecommit: `5ce4a1b51e2c`
+- Mergecommit: `d98a37aec2f4`
+- Gedeployde commit: `d98a37aec2f4`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `91680964a048`, spec `bbcc71e73ec8`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `91680964a048`, spec `bbcc71e73ec8`
+- Eerdere controlerondes: 5
+
+### Hoofdbranch
+
+- Hoofdbranch `5f1446c5d118` samengevoegd vóór de review: merge `b762286dee43`
+- Controles op het samengevoegde resultaat (item #11737): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `0c59c1636eb3`, spec `bbcc71e73ec8`, bevindingen: 5
+  - hoog: Bij onbekende ontvangsten geeft de analyse toch ‘Meer kas dan winst’ zodra geen betaling ontbreekt, zoals gereproduceerd met een IFRS-publicatie met rechtstreeks gerapporteerde aankopen maar zonder uitgesplitste investeringsstaat (130 kas tegenover 110 winst), terwijl de spec bij deze onzekerheid e…
+  - hoog: Bij meerdere actuele publicaties met onzekere volgorde neemt de normalisatie overige ontvangsten ongecontroleerd uit de eerste opgave over, waardoor een herclassificatie tussen publicaties van 0 naar 20 bij 100 kas tegenover 110 winst in de ESEF-proef afhankelijk van de volgorde ‘Minder kas dan win…
+  - hoog: Wanneer een onderneming ontvangen dividend als IFRS-totaal met dividend van deelnemingen als onderliggende standaardpost rapporteert, verwerpt de normalisatie beide bedragen ondanks een sluitende rekenrelatie, waardoor de gereproduceerde ESEF-proef 100 kas tegenover 110 winst met open oordeel toont…
+  - middel: De jaarstaven verbergen onbekende ontvangsten doordat voorbehoud alleen ontbrekende betalingen en positieve bekende ontvangsten toont en open conclusies worden weggelaten, zodat een jaar zonder uitsplitsing van ontvangen rente en dividend dezelfde toelichting kan krijgen als een volledig vastgestel…
+  - middel: De periodesom zet ontbrekende leases en rentesaldi op nul en verwijdert nulbedragen uit de legenda, waardoor bij een negatieve eindstand zonder balk letterlijk ‘0 leasebetalingen’ kan verschijnen voor ontbrekende leases en bij een positieve eindstand een werkelijk nulsaldo niet te onderscheiden is …
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `ab48301547e6`, spec `bbcc71e73ec8`, bevindingen: 3
+  - middel: De nieuwe controle vergelijkt bedragen als tekst, waardoor twee actuele ESEF-opgaven met dezelfde ontvangen rente in verschillende precisie (20 en 20.0) in de gereproduceerde proef 100 kas en een open oordeel opleveren in plaats van 120 kas en ‘Minder kas dan winst’ tegenover 130 winst, terwijl bei…
+  - middel: De periodesom vervangt ontbrekende betalingen nog steeds door nul en verbergt nulsaldi in de legenda, waardoor bij twee investeringsjaren met samen 200 operationele kasstroom en 240 investeringen de belegger ondanks ontbrekende betaalgegevens ‘0 leasebetalingen’ en een rentesaldo van 0 leest, terwi…
+  - laag: De jaarstaven voegen ontbrekende betalingen en onbekende ontvangsten zowel via voorbehoud als via oordeel toe aan dezelfde tooltip en schermlezertekst, waardoor Shell bijvoorbeeld tweemaal ‘vóór leasebetalingen’ vermeldt en de nieuwe onzekerheidsmelding eveneens dubbel verschijnt.
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `d6f35bc934b3`, spec `bbcc71e73ec8`, bevindingen: 1
+  - middel: De nieuwe tekst voor een periode zonder balk verliest door Math.abs het minteken van een negatief rentesaldo, waardoor bij een onderneming in een investeringsfase met 200 miljoen operationele kasstroom, 240 miljoen investeringen en 10 miljoen netto betaalde rente de belegger een saldo van 10 leest …
+  - Tegelijk met de controles (item #11737): controles green in 45 s, review in 37 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `feec8a4a53e3`, spec `bbcc71e73ec8`, bevindingen: 1
+  - laag: De bijgewerkte Ahold-controle toont een onjuiste optelsom doordat het negatieve rentesaldo zonder omkering bij de uitgaven staat, terwijl 31.257 − 12.158 − 8.826 − 333 = 9.940 de juiste aansluiting geeft.
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `91680964a048`, spec `bbcc71e73ec8`, bevindingen: 1
+  - laag: Het bouwverslag koppelt de opslagfout uit stuurbericht #54 ten onrechte aan R4-F1, waardoor de herstelhistorie die fout verwart met de inmiddels correct herstelde Ahold-optelsom.
+
+### Acceptatieproeven
+
+- Versie `816c4b2f5753`: AFKEUREN
+- Versie `5ce4a1b51e2c`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-21 23:11:21: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

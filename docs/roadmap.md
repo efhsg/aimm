@@ -28,7 +28,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 06 · Winstkwaliteit | Hoeveel van de groepswinst zie ik terug in kas en waardoor verandert dat? | Ik volg de weg van groepswinst via operationele kasstroom naar [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), per jaar en opgeteld over vergelijkbare jaren. Aandelenbeloning staat apart. Ik zie wat investeringen, leases en betaalde leningrente verklaren. |
-| 06a · [Kas na leases](../.ai/features/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en het saldo van rente en dividend, waar het bedrijf die ook boekt. Ontbreekt een betaling, dan zie ik welke en welke conclusie wel standhoudt. |
+| 06a · [Kas na leases](../.ai/features/.archive/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en het saldo van rente en dividend, waar het bedrijf die ook boekt. Ontbreekt een betaling, dan zie ik welke en welke conclusie wel standhoudt. |
 | 07 · Huidige prijs | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 
 ## Hoe houdbaar is de verdienkracht?

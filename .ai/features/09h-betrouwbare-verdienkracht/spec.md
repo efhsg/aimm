@@ -91,7 +91,7 @@ en 170 miljoen EUR groepswinst. De 130 miljoen USD blijft afzonderlijk zichtbaar
 ## Afbakening
 
 De [architectuur](../../../CLAUDE.md#architectuur) blijft leidend. De wijziging
-van de kasmaat blijft bij [06a](../06a-kas-na-leases/spec.md). Deze stap vraagt geen
+van de kasmaat blijft bij [06a](../.archive/06a-kas-na-leases/spec.md). Deze stap vraagt geen
 volledige verwerking van nieuwe verslagvormen, valutaomrekening, algemene
 herbouw van de broncache of opschoning van normalisatie en tests.
 

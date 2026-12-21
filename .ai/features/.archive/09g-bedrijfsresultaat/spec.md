@@ -146,7 +146,7 @@ geven per boekjaar hetzelfde bedrag.
 ## Samenhang met 06a
 
 De stappen zijn onafhankelijk. 09g gebruikt **rentelasten** om de verdienkracht
-vóór financiering te bepalen. [06a](../../06a-kas-na-leases/spec.md) vergelijkt
+vóór financiering te bepalen. [06a](../06a-kas-na-leases/spec.md) vergelijkt
 kas na investeringen, leases en **betaalde rente** met de **groepswinst**.
 Die bedragen en de selectie van de kasjaren veranderen door 09g niet.
 Bij Shell blijft in 2025 42.863 − 18.947 = **23.916** vóór de betalingen onder

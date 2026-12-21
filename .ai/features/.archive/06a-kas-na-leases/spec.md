@@ -34,7 +34,7 @@ tegels. Ik kan een ontbrekende post onderscheiden van een nulbedrag en van een p
 die al in de operationele kasstroom zit.
 
 - **Niet in te delen ontvangsten** blijven buiten de som. Ik zie hun bedrag. Gebruik de
-  [indeling van 09f](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py).
+  [indeling van 09f](../../../../backend/aimm/normalisatie/ondernemingen/kasposten.py).
   Het voorbehoud omvat ontvangsten die alleen onder overige investeringskasstromen
   vallen en per jaar het positieve deel van het algemene overige saldo. Tel een
   ontvangst nooit dubbel, ook niet via een subtotaal.
@@ -84,7 +84,7 @@ Ahold rekent zelf ook leases, rente, onderverhuur en dividend van joint ventures
   winst, dus die maat valt te laag uit en verschilt per boekingswijze. Erwin koos op
   21 december 2026 voor de nettomaat.
 - *De vrije kasstroom van de onderneming zelf.* Elk bedrijf heeft een eigen definitie.
-- *Onderverhuur bij Ahold op naam herkennen.* De [architectuur](../../../CLAUDE.md#architectuur)
+- *Onderverhuur bij Ahold op naam herkennen.* De [architectuur](../../../../CLAUDE.md#architectuur)
   verbiedt dat. De publicatie verankert de post alleen aan overige investeringskasstromen.
 - *Ontbrekende bedragen op nul zetten of schatten.* Ontbrekend is geen nul.
 - *Verkoop van bedrijfsmiddelen meetellen.* De maat vergelijkt met bruto investeringen.
@@ -178,19 +178,19 @@ Lukt dat niet, dan blijft de conclusie ook om die reden open.
 
 ## Afbakening
 
-Volg de [architectuur](../../../CLAUDE.md#architectuur). Ontvangen rente en dividend zijn nieuwe
+Volg de [architectuur](../../../../CLAUDE.md#architectuur). Ontvangen rente en dividend zijn nieuwe
 begrippen in de normalisatie, alleen met standaardposten uit de koppeltabel. ASML en Airbus
 gebruiken voor dividend van deelnemingen andere standaardposten dan Ahold.
 De bestaande bedragen per jaar blijven gelijk, behalve de betaalde rente van Shell, die bekend
-wordt. De vormkeuzes van de [huidige weergave](../.archive/verdienkracht-vergelijking-in-beeld/design.md)
+wordt. De vormkeuzes van de [huidige weergave](../verdienkracht-vergelijking-in-beeld/design.md)
 blijven gelden.
 
-De stap staat los van [09 · Groei en herinvestering](../09-groei-en-herinvestering/spec.md)
+De stap staat los van [09 · Groei en herinvestering](../../09-groei-en-herinvestering/spec.md)
 en kan ervoor worden gebouwd. Buiten deze stap blijven het vinden van ontbrekende
 leasebetalingen en investeringen, waardering, banken en verzekeraars.
 
-Werk bij uitvoering [Historische vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
-en de [roadmap](../../../docs/roadmap.md) bij.
+Werk bij uitvoering [Historische vrije kasstroom](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
+en de [roadmap](../../../../docs/roadmap.md) bij.
 
 ## Acceptatietest eigenaar
 
