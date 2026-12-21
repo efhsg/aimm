@@ -116,7 +116,7 @@ Ter controle staan hieronder de jaarbedragen uit de gepubliceerde kasstroomstate
 | Boekjaren | Overig saldo | Mutatie kortlopende deposito’s |
 |---|---:|---:|
 | [2020 / 2021](https://media.aholddelhaize.com/media/l0vl1bkp/summary-report-q4-2021.pdf#page=16) | +3 / −2 | −60 / +44 |
-| [2022 / 2023](https://media.aholddelhaize.com/media/tbpm0n3o/interim-report-q4-2023.pdf#page=15) | −13 / −171 | geen afzonderlijke regel |
+| [2022 / 2023](https://media.aholddelhaize.com/media/b0xlnc2o/interim-report-q4-2023.pdf#page=15) | −13 / −171 | geen afzonderlijke regel |
 | [2024 / 2025](https://media.aholddelhaize.com/media/bdsnpbxm/ahold-delhaize-q4-2025-summary-report.pdf#page=17) | −16 / −61 | geen afzonderlijke regel |
 
 Over vijf jaar blijft 9.940 + 598 = 10.538 onder 10.694 (98,5%). Over zes jaar komt
@@ -165,9 +165,11 @@ voor [2022 en 2023](https://www.sec.gov/Archives/edgar/data/320187/0000320187230
 −19 en +52 en voor [2024–2026](https://www.sec.gov/Archives/edgar/data/320187/000032018726000088/nke-20260531.htm)
 −15, +8 en −65. Alleen de twee ontvangsten tellen mee voor de bovengrens.
 Over vijf jaar is dat (21.371 + 60) / 23.143 = **92,6%**.
-In [2017–2019](https://www.sec.gov/Archives/edgar/data/320187/000032018719000051/nke-531201910k.htm)
-was er geen positief saldo, in [2020 en 2021](https://www.sec.gov/Archives/edgar/data/320187/000032018722000038/nke-20220531.htm)
-kwam er 31 en 171 binnen. Over tien jaar is de bovengrens (40.184 + 262) / 41.611 =
+In het oorspronkelijke verslag over [2017–2019](https://www.sec.gov/Archives/edgar/data/320187/000032018719000051/nke-531201910k.htm)
+was er geen positief saldo. In de latere 10-K (`0000320187-21-000028`) verplaatste Nike
+voor 2019 een ontvangst van 5 van verkoop van bedrijfsmiddelen naar overige investeringen.
+AIMM volgt de nieuwste publicatie voor dat boekjaar. In [2020 en 2021](https://www.sec.gov/Archives/edgar/data/320187/000032018722000038/nke-20220531.htm)
+kwam er 31 en 171 binnen. Over tien jaar is de bovengrens (40.184 + 267) / 41.611 =
 **97,2%**. Beide blijven onder 100%.
 
 **Wat nog onzeker is.** Bij TotalEnergies meldt de publicatie geen rente of dividend buiten de
