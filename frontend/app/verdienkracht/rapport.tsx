@@ -1,10 +1,10 @@
-import type { Jaar, Uitkomst } from "./model";
-import { afgerond, bedragNotatie, perTekst, percentage, procent } from "./notatie";
+import type { Jaar, Periodecijfers, Uitkomst } from "./model";
+import { afgerond, bedragNotatie, bereik, perTekst, percentage, procent } from "./notatie";
 import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
 import { Staven } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
-export function Rapport({ analyse }: Uitkomst) {
+export function Rapport({ analyse, gemiddeld }: Uitkomst & { gemiddeld?: Periodecijfers["marge"] }) {
   const { jaren: reeks, model, eenheid } = analyse;
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
@@ -30,7 +30,7 @@ export function Rapport({ analyse }: Uitkomst) {
   kolommen.push(["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat" naam="Bedrijfsresultaat"/></>]);
   return <>
     <div className="card-b">
-      {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid}/>}
+      {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid} gemiddeld={gemiddeld}/>}
       {toonOmzet && <>
         <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
         <Staven hoogte={36} staven={reeks.map((r, i) => ({
@@ -73,7 +73,7 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
 }
 
 /** Per jaar een staaf van 100 omzet: kosten onderop, daarboven wat overblijft. Kosten boven 100 zijn het verlies. */
-function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
+function Verdeling({ reeks, eenheid, gemiddeld }: { reeks: Jaar[]; eenheid: string; gemiddeld?: Periodecijfers["marge"] }) {
   const bekend = reeks.filter(r => r.marge != null);
   const max = Math.max(100, ...bekend.map(r => Number(r.kostenpercentage)));
   const schaal = 240 / max;
@@ -85,10 +85,15 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
     ["over", "Blijft over", bekend.some(r => Number(r.marge) > 0)],
     ["verlies", "Verlies", max > 100],
   ] as const;
+  // Het vergelijkingspunt in de grafiek: bij een gemiddelde marge begint "blijft over" op deze hoogte.
+  // Een gemiddeld verlies krijgt geen lijn: die zou door de percentages boven de staven lopen.
+  const lijn = Number(gemiddeld?.gemiddeld) > 0 ? Number(gemiddeld?.gemiddeld) : undefined;
 
   return <>
     <p className={styles.legenda}>{legenda.map(([soort, naam, zichtbaar]) => zichtbaar &&
-      <span key={soort}><i className={styles[soort]}/>{naam}</span>)}</p>
+      <span key={soort}><i className={styles[soort]}/>{naam}</span>)}
+      {lijn != null && <span><i className={styles.gemiddeld}/>Gemiddeld blijft {percentage(lijn)}{eenheid} over
+        {" "}({bereik(gemiddeld?.gemiddeld_jaren)})</span>}</p>
     <ol className={styles.staven}>{reeks.map((r, i) => {
       const marge = Number(r.marge);
       const delen: [keyof typeof styles, string, number][] = r.verdeling
@@ -111,6 +116,7 @@ function Verdeling({ reeks, eenheid }: { reeks: Jaar[]; eenheid: string }) {
             style={{ top: 28 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal, height: (marge > 0 ? Math.min(100, marge) : -marge) * schaal }}/>}
           {max > 100 && <i className={styles.nul} style={{ top: 28 + (max - 100) * schaal }}/>}
           <i className={styles.nul} style={{ top: 268 }}/>
+          {lijn != null && <i className={styles.gemiddeld} style={{ top: 28 + (max - 100 + lijn) * schaal }}/>}
           <strong style={{ top: r.marge == null ? 243 : 3 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal }}>
             {procent(r, eenheid) ?? "—"}</strong>
         </div>

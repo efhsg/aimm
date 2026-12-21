@@ -1,6 +1,6 @@
 import type { Jaar, Kasvergelijking, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, bereik, jarenreeks, miljoen, perTekst, percentage } from "./notatie";
-import { Smal, Staven } from "./grafieken";
+import { useBreedte } from "./grafieken";
 import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
@@ -31,7 +31,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     {operationeel && nieuwste && <div className={`card-b ${styles.kaskaart}`}>
       <Waterval rij={nieuwste}/>
-      <Kasverschil reeks={reeks} vergelijking={operationeel}/>
+      <Kasjaren reeks={reeks} vergelijking={operationeel}/>
     </div>}
     <div className="card-b">
       {vergelijkingen.map(([maat, { jaren, uitgesloten, totalen, valuta }]) => <div key={maat}>
@@ -46,9 +46,9 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       {selectie.tussenstand_uitleg && <p>{selectie.tussenstand_uitleg}</p>}
       <p>Vrije kasstroom is de operationele kasstroom min de bruto investeringen.
         Betalingen onder financiering zijn daar nog niet van afgetrokken.</p>
-      <p>Het verschil is de operationele kasstroom min de groepswinst. Aandelenbeloning kan dit verschil
-        deels verklaren en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom
-        verlagen. De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>
+      <p>Aandelenbeloning kan het verschil tussen operationele kasstroom en groepswinst deels verklaren
+        en wordt niet opnieuw afgetrokken. Hogere investeringen kunnen de vrije kasstroom verlagen.
+        De cijfers alleen laten niet zien hoeveel daarvan voor groei is.</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box">
@@ -124,7 +124,7 @@ function Waterval({ rij }: { rij: Jaar }) {
           <span className={styles.wbedrag} style={{ top: boven - 20 }}>{tekst}</span>
           <i className={soort} style={{ top: boven, height: Math.max(1, Math.abs(y(van) - y(tot))) }}/>
           <i className={styles.nul} style={{ top: y(0) }}/>
-          <span className={styles.wnaam}>{naam}</span>
+          <span className={styles.wnaam} style={{ top: 24 + hoogte + 6 }}>{naam}</span>
         </li>;
       })}
     </ol>
@@ -134,24 +134,75 @@ function Waterval({ rij }: { rij: Jaar }) {
   </div>;
 }
 
-/** Operationele kasstroom min groepswinst per meegeteld jaar, vanaf één nullijn. */
-function Kasverschil({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partial<Kasvergelijking> }) {
+/** Per jaar: de operationele kasstroom, wat daarvan na investeringen overblijft en de groepswinst, vanaf één nullijn. */
+function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partial<Kasvergelijking> }) {
   const mee = new Set(vergelijking.jaren ?? []);
   const uitgesloten = vergelijking.uitgesloten ?? {};
-  const staven = reeks.map(({ jaar, kas }) => {
-    const waarde = mee.has(jaar) ? kas?.bedragen?.verschil : undefined;
-    const getal = Number(waarde);
-    return { jaar, waarde, klasse: waarde == null ? undefined : getal < 0 ? styles.negatief : styles.positief,
-      tekst: waarde == null ? undefined : getal < 0 ? `▼ ${miljoen(waarde)}` : miljoen(waarde) };
+  const valuta = reeks.findLast(r => r.kas?.bedragen && r.kas.valuta)?.kas?.valuta;
+  const getal = (w?: string) => w == null ? undefined : Number(w);
+  // Een andere valuta past niet op dezelfde schaal; de winst telt alleen in vergelijkbare jaren.
+  const kolommen = reeks.map(({ jaar, kas }) => {
+    const b = (kas?.valuta === valuta && kas?.bedragen) || {};
+    return { jaar, op: getal(b.operationeel), vrij: getal(b.na_investeringen), winst: mee.has(jaar) ? getal(b.groepswinst) : undefined };
   });
-  // Bedraglabels vragen ongeveer 44 pixels per staaf; daaronder liggen de staven.
-  return <div className={`${styles.kasverschil}${staven.length > 5 ? ` ${styles.veel}` : ""}`}>
-    <h3>Kasstroom min groepswinst <small className="muted">miljoenen {vergelijking.valuta}</small></h3>
-    {staven.some(s => s.waarde != null) && <>
-      <div className={styles.staand}><Staven hoogte={80} eenRij staven={staven}/></div>
-      <Smal staven={staven}/>
+  const waarden = kolommen.flatMap(k => [k.op, k.vrij, k.winst]).filter((w): w is number => w != null);
+  const [svg, breed] = useBreedte(520);
+  const hoog = Math.max(0, ...waarden);
+  const laag = Math.min(0, ...waarden);
+  const kolom = breed / kolommen.length;
+  // Beide bedragen staan boven de kolom, zodat geen bedrag wegvalt; in een smalle kolom staan ze verticaal.
+  const staand = kolom < 84;
+  const [kop, plot] = [staand ? 70 : 40, 150];
+  const hoogte = kop + plot + 30;
+  const y = (w: number) => kop + (hoog - w) / (hoog - laag || 1) * plot;
+  const bedrag = (w?: number) => w == null ? "—" : miljoen(w);
+  const zin = (naam: string, w?: number) => w == null ? `${naam} onbekend` : `${naam} ${miljoen(w)}`;
+  const perJaar = kolommen.map(({ jaar, op, vrij, winst }) =>
+    `${jaar}: ${zin("operationele kasstroom", op)}, ${zin("vrije kasstroom", vrij)}, ${zin("groepswinst", winst)}`);
+
+  return <div>
+    <h3>Kas en groepswinst per jaar {valuta && <small className="muted">miljoenen {valuta}</small>}</h3>
+    {waarden.length > 0 && <>
+      <p className={styles.legenda}>
+        <span><i className={styles.kasstroom}/>Operationele kasstroom</span>
+        <span><i className={styles.vrijekas}/><strong>Vrije kasstroom</strong></span>
+        {kolommen.some(k => (k.vrij ?? 0) < 0) && <span><i className={styles.investering}/>Negatieve vrije kasstroom</span>}
+        {kolommen.some(k => k.winst != null) && <span><i className={styles.winstmerk}/>Groepswinst</span>}
+      </p>
+      <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.kasjaren} role="img"
+        aria-label={`Kas en groepswinst per jaar in miljoenen ${valuta}. ${perJaar.join(". ")}.`}>
+        <defs><pattern id="kas-negatief" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" className={styles.arcering_grond}/><rect width="3" height="6" className={styles.arcering}/>
+        </pattern></defs>
+        {kolommen.map(({ jaar, op, vrij, winst }, i) => {
+          const midden = (i + 0.5) * kolom;
+          const nieuwste = i === kolommen.length - 1;
+          const [breedOp, breedVrij] = [kolom * 0.6, kolom * 0.3];
+          return <g key={jaar}>
+            <title>{perJaar[i]}</title>
+            {nieuwste && <rect x={i * kolom} y={0} width={kolom} height={hoogte} rx={8} className={styles.nieuwstejaar}/>}
+            {staand ? <>
+              <text transform={`translate(${midden - 3} ${kop - 8}) rotate(-90)`}>{bedrag(op)}</text>
+              <text transform={`translate(${midden + 11} ${kop - 8}) rotate(-90)`} className={styles.vet}>{bedrag(vrij)}</text>
+            </> : <>
+              <text x={midden} y={14} textAnchor="middle">{bedrag(op)}</text>
+              <text x={midden} y={30} textAnchor="middle" className={styles.vet}>{bedrag(vrij)}</text>
+            </>}
+            {op != null && <rect x={midden - breedOp / 2} y={y(Math.max(0, op))} width={breedOp}
+              height={Math.max(1, Math.abs(y(op) - y(0)))} className={styles.kas_op}/>}
+            {vrij != null && <rect x={midden - breedVrij / 2} y={y(Math.max(0, vrij))} width={breedVrij}
+              height={Math.max(1, Math.abs(y(vrij) - y(0)))} className={vrij < 0 ? styles.kas_negatief : styles.kas_vrij}/>}
+            {winst != null && <>
+              <line x1={midden - kolom * 0.42} x2={midden + kolom * 0.42} y1={y(winst)} y2={y(winst)} className={styles.winstrand}/>
+              <line x1={midden - kolom * 0.42} x2={midden + kolom * 0.42} y1={y(winst)} y2={y(winst)} className={styles.winstlijn}/>
+            </>}
+            <text x={midden} y={hoogte - 7} textAnchor="middle" className={nieuwste ? styles.vet : undefined}>{jaar}</text>
+          </g>;
+        })}
+        <line x1={0} x2={breed} y1={y(0)} y2={y(0)} className={styles.nullijn}/>
+      </svg>
     </>}
     {perTekst(reeks.flatMap(({ jaar }) => uitgesloten[jaar] ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
-      .map(([jaren, reden]) => <p key={reden}>{jaren} · Telt niet mee · {reden}</p>)}
+      .map(([jaren, reden]) => <p key={reden}>{jaren} · Groepswinst niet getoond · {reden}</p>)}
   </div>;
 }

@@ -155,7 +155,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden
         ? <div className="card-b">{analyse.reden}</div>
-        : <Rapport analyse={analyse}/>)}
+        : <Rapport analyse={analyse} gemiddeld={analyse.kerncijfers?.perioden[periode]?.marge}/>)}
     </div>}
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}

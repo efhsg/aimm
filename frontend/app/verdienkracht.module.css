@@ -448,7 +448,6 @@
 }
 
 .wnaam {
-  bottom: 0;
   font-size: var(--fs-2);
 }
 
@@ -474,89 +473,89 @@
   border-left: 3px solid var(--border-strong);
 }
 
-.staaf.positief {
-  background: var(--brand);
+/* Kas per jaar: brede lichte staaf, smalle donkere staaf en een streep; vorm onderscheidt, kleur is extra. */
+.kasjaren {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 12px;
 }
 
-.staaf.negatief {
-  background: repeating-linear-gradient(135deg, var(--err) 0 3px, var(--err-bg) 3px 6px);
-  border: 1px solid var(--err);
+.kasjaren text {
+  fill: var(--text-2);
 }
 
-/* Verschillen vanaf één nullijn: alle jaren blijven op één rij. */
-@media (max-width: 800px) {
-  .staven.eenrij {
-    flex-wrap: nowrap;
-  }
-
-  .staven.eenrij li {
-    flex: 1 1 0;
-  }
-
-  .staven.eenrij .vak span {
-    font-size: 10px;
-  }
-}
-
-/* Kasverschil in een smalle grafiek: dezelfde staande staven en één nullijn, met verticale labels. */
-.smal {
-  display: none;
-  margin: 0 0 var(--s4);
-  padding: 0;
-  list-style: none;
-}
-
-.smal li {
-  flex: 1 1 0;
-  min-width: 0;
-  text-align: center;
-}
-
-.smal li:last-child {
+.kasjaren .vet {
+  fill: var(--text);
   font-weight: 700;
 }
 
-.smal .vak .staaf {
-  right: 25%;
-  left: 25%;
+.nieuwstejaar {
+  fill: var(--page);
 }
 
-/* Van onder naar boven leesbaar; de lengte van het label telt niet mee voor de kolombreedte. */
-.staand_label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  white-space: nowrap;
-  font-size: var(--fs-1);
-  line-height: 1;
+.kas_op {
+  fill: var(--muted);
+  stroke: var(--border-strong);
 }
 
-.vak .staand_label {
-  right: auto;
-  left: 50%;
-  translate: -50% 0;
+.kas_vrij {
+  fill: var(--brand);
 }
 
-.smal .vak .leeg {
-  font-size: var(--fs-1);
+.kas_negatief {
+  fill: url(#kas-negatief);
+  stroke: var(--err);
 }
 
-li > .staand_label {
-  display: inline-block;
-  margin-top: var(--s1);
+.arcering_grond {
+  fill: var(--err-bg);
 }
 
-.kasverschil {
-  container-type: inline-size;
+.arcering {
+  fill: var(--err);
 }
 
-@container (max-width: 240px) {
-  .staand { display: none; }
-  .smal { display: flex; }
+.winstrand {
+  stroke: var(--surface);
+  stroke-width: 6;
 }
 
-@container (max-width: 440px) {
-  .veel .staand { display: none; }
-  .veel .smal { display: flex; }
+.winstlijn {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.nullijn {
+  stroke: var(--border-strong);
+}
+
+.legenda .kasstroom {
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.legenda .winstmerk {
+  height: 0;
+  width: 18px;
+  border-top: 2.5px solid var(--text);
+  border-radius: 0;
+  vertical-align: middle;
+}
+
+/* Gemiddelde marge: een streeplijn over alle jaren, met een lichte rand zodat ze ook over een donkere staaf zichtbaar blijft. */
+.gemiddeld {
+  border-top: 2px dashed var(--text);
+  box-shadow: 0 -2px 0 var(--surface);
+  pointer-events: none;
+}
+
+.legenda .gemiddeld {
+  width: 18px;
+  height: 0;
+  border-radius: 0;
+  box-shadow: none;
+  vertical-align: middle;
 }
 
 /* De herkomst van één bedrag klapt uit onder dat bedrag; tekst en links staan links uitgelijnd. */
