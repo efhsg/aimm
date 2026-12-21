@@ -3,7 +3,7 @@
 ## Symptoom
 
 Open **Verdienkracht** voor Shell en wissel van **5 jaar** naar **10 jaar**.
-Sinds [stap 09g](../../features/.archive/09g-bedrijfsresultaat/implementation/report.md)
+Sinds [stap 09g](../../../features/.archive/09g-bedrijfsresultaat/implementation/report.md)
 toont de vijfjaarsgrafiek rendement, operationele marge en omloop. Bij tien jaar
 blijft alleen de marge over. De legenda noemt nog alle drie. De belegger kan
 daardoor moeilijker zien hoe marge en omloop samen het rendement bepalen.
@@ -21,9 +21,9 @@ bij **10 jaar** overblijft.
 
 ## Oorzaak
 
-[Analyse](../../../backend/aimm/analyse/kerncijfers.py#L139) maakt alleen een
+[Analyse](../../../../backend/aimm/analyse/kerncijfers.py#L139) maakt alleen een
 index als de waarde in het eerste getoonde jaar positief is.
-[Rapportage](../../../frontend/app/verdienkracht/rendement.tsx#L173) tekent
+[Rapportage](../../../../frontend/app/verdienkracht/rendement.tsx#L173) tekent
 alleen geïndexeerde reeksen, terwijl de legenda alle maten noemt.
 Bij Shell ontbreekt het gemiddeld aangewend kapitaal in 2019 en 2020.
 Bij Airbus en TotalEnergies is bovendien de marge in het eerste jaar negatief.
@@ -128,3 +128,50 @@ elke lijn. Dat kan niet bij elke reeks, dus de grafiek moet ook zonder index wer
 
 **Grenzen.** De staafweergave zonder index is niet in de browser bekeken en komt in `loop-65`
 niet voor.
+
+<!-- promptmanager-loop-run-trace run=667 -->
+### Runspoor AIMM #72
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #72 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #72
+- Keten: `Bugfix`
+- Branch: `delivery/run-667-omloop-verdwijnt-bij-tien-jaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `a51e9c51c255`, spec `6c37a5f590b3`
+
+#### Release
+
+- Releasecommit: `b56f0db29bcf`
+- Mergecommit: `acb4ac56cded`
+- Gedeployde commit: `acb4ac56cded`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a51e9c51c255`, spec `6c37a5f590b3`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a51e9c51c255`, spec `6c37a5f590b3`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f03769d6d3e8`, spec `6c37a5f590b3`, bevindingen: 2
+  - hoog: De grafiek verliest nog steeds bekende reeksen wanneer geen gezamenlijk positief basisjaar bestaat, zoals in de gereproduceerde reeks met alleen 6% marge in 2023 en daarna verlies en nulresultaat in 2024–2025, waarin zelfs de bekende positieve omloop van 200 naar 180 verdwijnt en de belegger het he…
+  - middel: Bij een overgang van gerapporteerd naar afgeleid bedrijfsresultaat verschijnt dezelfde vergelijkbaarheidsbeperking driemaal op de kaart, eenmaal in de bijdragezin en opnieuw per getroffen maat, terwijl Analyse de waarschuwing al bundelt in beperkte\_overgangen en de herhaling de belegger meerdere af…
+  - Tegelijk met de controles (item #11638): controles green in 16 s, review in 47 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `a51e9c51c255`, spec `6c37a5f590b3`, bevindingen: 2
+  - middel: Wanneer vijf jaar alleen staven oplevert en tien jaar wel een gezamenlijke index heeft, wordt de ResizeObserver bij het wisselen niet aangesloten op de nieuwe SVG, waardoor de grafiek op een smal scherm met de standaardbreedte van 640 blijft rekenen en de jaarlabels voor de belegger moeilijk leesba…
+  - laag: Analyse bepaalt dezelfde waarde en ontbreekreden voor iedere maat en ieder jaar opnieuw bij het vullen van 'ontbreekt' en nogmaals voor de eindpunten, terwijl één verzameling van de uitkomsten van '\_waarde' alle benodigde informatie bevat.
+  - Tegelijk met de controles (item #11645): controles green in 14 s, review in 62 s
+
+#### Acceptatieproeven
+
+- Versie `b56f0db29bcf`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-21 14:17:29: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
