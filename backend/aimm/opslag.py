@@ -1,5 +1,6 @@
 """De lokale aandelenlijst. Elke opdracht gebruikt de transactie van de aanroeper."""
 
+import fcntl
 import json
 import mmap
 import os
@@ -265,16 +266,23 @@ class Broncache:
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
         """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
 
-        De registratie is de onderneming die de lijsten bij dit ISIN noemen. Noemen ze verschillende
-        ondernemingen, dan is de koppeling tegenstrijdig (ValueError). Een onleesbare of beschadigde
-        lijst, of een beschadigd bestand van de gekozen levering, geeft Ontbreekt, OSError of ValueError.
-        Zonder registratie ontbreekt een levering bevestigd.
+        Noemt de gekozen lijst het ISIN, dan geldt haar onderneming: een verversing vervangt een
+        eerdere sleutel en oudere lijsten blijven ongewijzigd bestaan. Anders gelden de andere
+        lijsten; een geïsoleerde `ISIN:`-sleutel wijkt daar voor een bevestigde onderneming.
+        Blijven er verschillende ondernemingen over, dan is de koppeling tegenstrijdig (ValueError).
+        Een onleesbare of beschadigde lijst, of een beschadigd bestand van de gekozen levering, geeft
+        Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        sleutels = sorted({v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin})
+        bij_isin = [v for v in vermeldingen if v.item["isin"] == isin]
+        sleutels = {v.item["onderneming"] for v in bij_isin if v.cache is self and v.lijst == lijst}
+        if not sleutels:
+            sleutels = {v.item["onderneming"] for v in bij_isin}
+            sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
         if len(sleutels) > 1:
-            raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: {', '.join(sleutels)}.")
-        registratie = sleutels[0] if sleutels else None
+            raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
+                             f"{', '.join(sorted(sleutels))}.")
+        registratie = sleutels.pop() if sleutels else None
         return registratie, registratie and self._gecontroleerd(self._eerste(vermeldingen, registratie, (isin, code)))
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):
@@ -320,8 +328,6 @@ class Broncache:
         Geeft de SHA-256 van de nieuwe lijst.
         """
         pad, controles = self._lijstpad(naam), self._lijstpad(naam, ".sha256")
-        if pad.exists():
-            raise ValueError(f"Selectie {naam} bestaat al; een lijst wordt nooit overschreven.")
         basis = self.selectie(lijst, verwacht)
         vervalt = {levering["onderneming"], *vervang}
         nieuw = {"id": max((item["id"] for item in basis), default=0) + 1, **levering, "volledig": True,
@@ -337,7 +343,11 @@ class Broncache:
         regels = [f"{digest}  selecties/{naam}.json"] + [f"{d}  bronnen/{d[:2]}/{d}" for d in bestanden]
         pad.parent.mkdir(exist_ok=True)
         # Tijdelijk werk blijft verborgen. De lijst wordt als laatste zichtbaar, en alleen als nieuwe naam.
-        with _schrijfbaar(pad.parent):
+        # Het slot houdt de naamcontrole en beide stappen samen; het vervalt vanzelf met het proces.
+        with _schrijfbaar(pad.parent), open(pad.parent / ".publiceren", "a") as slot:
+            fcntl.flock(slot, fcntl.LOCK_EX)
+            if pad.exists():
+                raise ValueError(f"Selectie {naam} bestaat al; een lijst wordt nooit overschreven.")
             _schrijf(controles, ("\n".join(regels) + "\n").encode(), overschrijf=True)
             _schrijf(pad, inhoud, overschrijf=False)
         return digest

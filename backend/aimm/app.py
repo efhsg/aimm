@@ -284,11 +284,21 @@ class Verdienkracht:
     def __init__(self, id):
         self.id = id
 
+    @staticmethod
+    def _gecontroleerd(opslag, levering):
+        """De levering pas na controle van elk bestand bij het lezen; een ontbrekend of beschadigd bestand stopt."""
+        if levering is not None:
+            try:
+                opslag.levering(levering)
+            except (OSError, ValueError) as fout:
+                raise ValueError(f"De bronbestanden van levering {levering} zijn onleesbaar of beschadigd: {fout}") from fout
+        return levering
+
     def beschikbaar(self, isin, code):
         with verbinding() as db:
             opslag = Jaarcijfers(db)
             sleutel = opslag.onderneming(self.id)
-            return sleutel, opslag.actuele_levering(sleutel) if sleutel else None
+            return sleutel, self._gecontroleerd(opslag, opslag.actuele_levering(sleutel) if sleutel else None)
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
         with verbinding() as db:
@@ -296,7 +306,7 @@ class Verdienkracht:
             opslag = Jaarcijfers(db)
             normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
-            if not opslag.actuele_levering(sleutel):
+            if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
                 return None
             levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
             opslag.koppel(self.id, sleutel, levering)

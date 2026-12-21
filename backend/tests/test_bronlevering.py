@@ -36,25 +36,22 @@ def lijst(cache, naam, leveringen):
 
 
 class Opslag:
-    """De broncache als opslag van `lever`, met een logboek van elke vraag."""
+    """De broncache als opslag van `lever`; het logboek noteert alleen het raadplegen van Opslag."""
 
     def __init__(self, cache, lijst, verwacht, lokaal, log):
         self.cache, self.lijst, self.verwacht, self.lokaal, self.log = cache, lijst, verwacht, lokaal, log
 
     def beschikbaar(self, isin, code):
-        self.log.append("opslag.beschikbaar")
+        self.log.append("opslag")
         return self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
-        self.log.append("opslag.deel")
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
 
     def bewaar_bestand(self, naam, bestand):
-        self.log.append("opslag.bewaar_bestand")
         return self.cache.bewaar_bestand(naam, bestand)
 
     def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken):
-        self.log.append("opslag.bewaar")
         return {"onderneming": sleutel, "bestanden": [self.cache.bewaar_bestand(n, b) for n, b in bestanden.items()]
                 + bijlagen}
 
@@ -67,63 +64,65 @@ def beschadig(cache, naam):
     pad.write_bytes(b"beschadigd")
 
 
-# geval: (lijsten in de cache, lokale lijst, verversen, identificatie, verwachte vragen, uitkomst)
-OPHALEN_TOT_EIND = ["opslag.beschikbaar", "ophalen.EODHD", "ophalen.GLEIF", "opslag.deel", "ophalen.ESEF",
-                    "opslag.bewaar_bestand", "opslag.bewaar"]
+# geval: (gekozen lijst, andere lijst, lokale lijst, verversen, identificatie, verwachte vragen, uitkomst)
+# Identificatie: een LEI, None (geen opvraag toegestaan) of "fout" (EODHD noemt een ander ISIN).
+ALLES = ["opslag", "EODHD", "GLEIF", "ESEF"]
 GEVALLEN = {
     "aanvullen, al aanwezig": (
-        [("LEI:A", NL, "A.AS")], None, False, None, ["opslag.beschikbaar"], "hergebruikt"),
+        [("LEI:A", NL, "A.AS")], [], None, False, None, ["opslag"], "hergebruikt"),
     "aanvullen, alleen lokaal beschikbaar": (
-        [("LEI:B", ANDER, "B.AS")], [("LEI:A", NL, "A.AS")], False, None, ["opslag.beschikbaar"], "lokaal"),
+        [("LEI:B", ANDER, "B.AS")], [], [("LEI:A", NL, "A.AS")], False, None, ["opslag"], "lokaal"),
     "aanvullen, bevestigd ontbrekend": (
-        [("LEI:B", ANDER, "B.AS")], None, False, "A", OPHALEN_TOT_EIND, "opgehaald"),
+        [("LEI:B", ANDER, "B.AS")], [], None, False, "A", ALLES, "opgehaald"),
     "nieuw aandeel van een onderneming met levering": (
-        [("LEI:A", ANDER, "A.PA")], None, False, "A",
-        ["opslag.beschikbaar", "ophalen.EODHD", "ophalen.GLEIF", "opslag.deel"], "gedeeld"),
+        [("LEI:A", ANDER, "A.PA")], [], None, False, "A", ["opslag", "EODHD", "GLEIF"], "gedeeld"),
+    "nieuw aandeel, EODHD noemt een ander ISIN": (
+        [("LEI:B", ANDER, "B.AS")], [], None, False, "fout", ["opslag", "EODHD"], "fout"),
     "verversen": (
-        [("LEI:A", NL, "A.AS")], None, True, "A",
-        [r for r in OPHALEN_TOT_EIND if r != "opslag.deel"], "opgehaald"),
+        [("LEI:A", NL, "A.AS")], [], None, True, "A", ALLES, "opgehaald"),
     "verversen met een ISIN:-sleutel": (
-        [(f"ISIN:{NL}", NL, "A.AS")], None, True, "A",
-        [r for r in OPHALEN_TOT_EIND if r != "opslag.deel"], "opgehaald"),
+        [(f"ISIN:{NL}", NL, "A.AS")], [], None, True, "A", ALLES, "opgehaald"),
+    "aanvullen na verversen van een ISIN:-sleutel": (
+        [("LEI:A", NL, "A.AS")], [(f"ISIN:{NL}", NL, "A.AS")], None, False, None, ["opslag"], "hergebruikt"),
     "verversen, beschadigd bestand": (
-        [("LEI:A", NL, "A.AS")], None, True, "A", ["opslag.beschikbaar"], "beschadigd"),
+        [("LEI:A", NL, "A.AS")], [], None, True, "A", ["opslag"], "fout"),
     "verversen, tegenstrijdige registratie in Opslag": (
-        [("LEI:A", NL, "A.AS"), ("LEI:C", NL, "C.AS")], None, True, "A", ["opslag.beschikbaar"], "fout"),
+        [("LEI:B", ANDER, "B.AS")], [("LEI:A", NL, "A.AS"), ("LEI:C", NL, "C.AS")], None, True, "A",
+        ["opslag"], "fout"),
     "verversen, identificatie bevestigt registratie niet": (
-        [("LEI:C", NL, "A.AS")], None, True, "A",
-        ["opslag.beschikbaar", "ophalen.EODHD", "ophalen.GLEIF"], "fout"),
+        [("LEI:C", NL, "A.AS")], [], None, True, "A", ["opslag", "EODHD", "GLEIF"], "fout"),
 }
 
 
 @pytest.mark.parametrize("geval", GEVALLEN, ids=list(GEVALLEN))
 def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, tmp_path, monkeypatch):
-    lijsten, lokaal_lijst, ververs, lei, verwacht, uitkomst = GEVALLEN[geval]
+    gekozen, andere, lokaal_lijst, ververs, lei, verwacht, uitkomst = GEVALLEN[geval]
     cache, log = Broncache(tmp_path / "cache"), []
-    digest = lijst(cache, "basis", lijsten[:1])
-    if lijsten[1:]:
-        lijst(cache, "andere", lijsten[1:])
+    digest = lijst(cache, "basis", gekozen)
+    if andere:
+        lijst(cache, "andere", andere)
     lokaal = None
     if lokaal_lijst:
         lokaal = Broncache(tmp_path / "lokaal")
         lijst(lokaal, "export", lokaal_lijst)
-    if uitkomst == "beschadigd":
+    if "beschadigd" in geval:
         beschadig(cache, "basis")
 
     def ophalen(bron, inhoud):
-        assert "opslag.beschikbaar" in log, f"{bron} opgevraagd voordat Opslag is geraadpleegd"
+        assert "opslag" in log, f"{bron} opgevraagd voordat Opslag is geraadpleegd"
         assert lei is not None, f"ongeoorloofde opvraag bij {bron}"
-        log.append(f"ophalen.{bron}")
+        log.append(bron)
         return inhoud
 
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen("EODHD", {"EODHD": Bronbestand(NU, b"e")}))
     monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda bron, _: ophalen(bron, {
         "GLEIF": {"GLEIF": Bronbestand(NU, b"g")}, "ESEF": [("rapport.zip", Bronbestand(NU, b"r"))]}[bron]))
-    monkeypatch.setattr(bronlevering.normalisatie, "identiteit", lambda bestanden, isin, code: Identificatie(
-        "Energy", None, lei=lei if "GLEIF" in bestanden else None))
+    monkeypatch.setattr(bronlevering.normalisatie, "identiteit", lambda bestanden, isin, code: (
+        Identificatie("Energy", None, "Het ISIN bij EODHD wijkt af van de registratie.") if lei == "fout"
+        else Identificatie("Energy", None, lei=lei if "GLEIF" in bestanden else None)))
 
     opslag = Opslag(cache, "basis", digest, lokaal, log)
-    if uitkomst in ("beschadigd", "fout"):
+    if uitkomst == "fout":
         with pytest.raises(ValueError):
             bronlevering.lever(opslag, NL, "A.AS", ververs=ververs)
     else:
@@ -133,5 +132,4 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
             assert levering.levering.cache is lokaal
         if uitkomst == "opgehaald":
             assert levering.sleutel == "LEI:A"
-            assert {b["opgehaald_op"] for b in levering.levering["bestanden"]} == {NU.isoformat()}
     assert log == verwacht

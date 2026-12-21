@@ -146,8 +146,13 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
   of de meegegeven lokale cache (zelfde opbouw, bijvoorbeeld een herstelde back-up) zonder
   bronverzoek. Alleen als Opslag bevestigt dat er geen levering is, haalt `lever` de onderneming op.
 - **Verversen** raadpleegt eerst Opslag en haalt daarna alleen deze onderneming opnieuw op.
-- Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, of noemen de
-  lijsten bij dit ISIN verschillende ondernemingen, dan stopt de opdracht vóór elke opvraag.
+- Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
+  opdracht vóór elke opvraag. De onderneming bij een ISIN volgt uit de gekozen lijst; noemt die het
+  ISIN niet, dan gelden de andere lijsten, waar een `ISIN:`-sleutel wijkt voor een bevestigde
+  onderneming. Blijven er verschillende ondernemingen over, dan stopt de opdracht ook.
+- Bevestigt de identificatie de onderneming niet (bijvoorbeeld een ander ISIN bij EODHD), dan
+  stopt de opdracht na de identificatie. Er wordt dan niets bewaard of gepubliceerd.
+- Bij een fout noemt de melding de bronnen die al waren opgevraagd.
 
 De uitvoer noemt de gebruikte levering, haar ophaaltijden, de bronnen die zijn opgevraagd en de
 nieuwe lijst met haar SHA-256 en het aantal ongewijzigde leveringen. Opslag publiceert de nieuwe

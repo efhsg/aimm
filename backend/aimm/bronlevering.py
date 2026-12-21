@@ -34,25 +34,31 @@ def lever(opslag, isin, code, *, ververs=False):
     registratie, bestaand = opslag.beschikbaar(isin, code)
     if bestaand is not None and not ververs:
         return Bronlevering("hergebruikt", registratie, bestaand)
-    opgevraagd = ["EODHD"]
-    bestanden = haal_jaarcijfers(code)
-    kenmerken = normalisatie.identiteit(bestanden, isin, code)
-    for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
-        opgevraagd.append(bron)
-        bestanden.update(haal_aanvulling(bron, identificatie))
+    opgevraagd = []
+    try:
+        opgevraagd.append("EODHD")
+        bestanden = haal_jaarcijfers(code)
         kenmerken = normalisatie.identiteit(bestanden, isin, code)
-    sleutel = normalisatie.onderneming(isin, [kenmerken])
-    normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
-    if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
-        return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd))
+        for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
+            opgevraagd.append(bron)
+            bestanden.update(haal_aanvulling(bron, identificatie))
+            kenmerken = normalisatie.identiteit(bestanden, isin, code)
+        sleutel = normalisatie.onderneming(isin, [kenmerken])
+        normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
+        if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
+            return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd))
 
-    for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
-        opgevraagd.append(bron)
-        bestanden.update(haal_aanvulling(bron, identificatie))
-    # Sla elk rapport op zodra het binnenkomt en bewaar alleen de verwijzingen voor de levering.
-    bijlagen = []
-    for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
-        opgevraagd.append(bron)
-        bijlagen.extend(starmap(opslag.bewaar_bestand, haal_aanvulling(bron, identificatie)))
-    levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken)
+        for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
+            opgevraagd.append(bron)
+            bestanden.update(haal_aanvulling(bron, identificatie))
+        # Sla elk rapport op zodra het binnenkomt en bewaar alleen de verwijzingen voor de levering.
+        bijlagen = []
+        for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
+            opgevraagd.append(bron)
+            bijlagen.extend(starmap(opslag.bewaar_bestand, haal_aanvulling(bron, identificatie)))
+        levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken)
+    except Exception as fout:
+        # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.
+        fout.add_note(f"Opgevraagd: {', '.join(opgevraagd) or 'geen'}.")
+        raise
     return Bronlevering("opgehaald", sleutel, levering, tuple(opgevraagd))

@@ -80,7 +80,9 @@ def main(map_, opdracht, isin, code, lijst, verwacht, naar, lokaal=None):
         print(f"Vergelijk met: sh scripts/vergelijk.sh <commit> {naar} {digest}")
         return 0
     except (Ontbreekt, OSError, ValueError) as fout:
-        print(f"Gestopt: {fout} De lijst {lijst} blijft ongewijzigd.", file=sys.stderr)
+        notities = " ".join(getattr(fout, "__notes__", []))
+        print(f"Gestopt: {fout} {notities + ' ' if notities else ''}De lijst {lijst} blijft ongewijzigd.",
+              file=sys.stderr)
         return 1
 
 

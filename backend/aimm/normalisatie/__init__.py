@@ -148,6 +148,9 @@ def koppelingen(isin, kenmerken):
 
 
 def controleer_koppeling(vorige, nieuwe, kenmerken):
+    # Een identificatie met een fout, zoals een ander ISIN bij EODHD, bevestigt nooit een onderneming.
+    if kenmerken.fout:
+        raise ValueError(kenmerken.fout)
     # Een bestaande CIK-registratie mag alleen bij bevestiging naar de LEI overgaan.
     if (not kenmerken.fout and kenmerken.lei and kenmerken.cik
             and vorige == f"CIK:{kenmerken.cik}" and nieuwe == f"LEI:{kenmerken.lei}"):

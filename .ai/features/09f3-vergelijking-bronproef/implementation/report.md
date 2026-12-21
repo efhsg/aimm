@@ -68,8 +68,8 @@ Bronproef met Genuine Parts (US3724601055 GPC.US):
     meldingen blijven gelijk.
 - **README**: lijstkeuze bij de vergelijking en de nieuwe sectie *Broncache aanvullen of
   verversen*.
-- **Test**: `backend/tests/test_bronlevering.py`, één test met 9 gevallen, uitgewerkt onder
-  acceptatie 3.
+- **Test**: `backend/tests/test_bronlevering.py`, één geparametriseerde test, uitgewerkt onder
+  acceptatie 3 en bijgewerkt in *Herstel R1*.
 
 ## Bewijs
 
@@ -137,7 +137,8 @@ Controle (`bronproef/controle.py`):
   per geval de exacte reeks vragen aan Opslag en Ophalen vast. Een opvraag vóór
   `opslag.beschikbaar`, of in een geval zonder opvragen, faalt direct.
   - Mutatieproef: met verversen zonder eerst Opslag falen alle 5 verversgevallen.
-  - `sh scripts/check.sh` op `0462bcf`: 62 geslaagd (was 53), typen in orde.
+  - `sh scripts/check.sh` op `0462bcf`: 62 geslaagd (was 53), typen in orde. Voor de stand na
+    herstel R1: zie hieronder.
 - **Architectuurcontrole** (`sh scripts/architectuur.sh`):
   - productiecode: A1–A5 elk 0, "geen schendingen";
   - `voorbeelden/schoon`: alle 0;
@@ -204,7 +205,7 @@ verwijderd. `verzamel` kreeg de opgeslagen GPC-bestanden als nagespeelde bron:
 ## Architectuur
 
 `lever` staat niet in `app.py` maar in `backend/aimm/bronlevering.py`. Dat is een
-applicatiemodule zonder webserver, op verzoek van Erwin tijdens de bouw. `app.py` bouwt bij het
+applicatiemodule zonder webserver, op voorstel van de monitor tijdens de bouw. `app.py` bouwt bij het
 laden de webserver en de toegangsinstellingen op en heeft fastapi en psycopg nodig. De
 beheeropdracht moet op de host draaien, want Docker kan de cache niet koppelen. Het eerdere
 alternatief was een eigen protocol tussen twee processen; dat is vervallen.
@@ -215,21 +216,75 @@ alternatief was een eigen protocol tussen twee processen; dat is vervallen.
 - **Eenvoudigste herstel.** Erwin vult die zin aan met "en `backend/aimm/bronlevering.py`". Ik
   heb CLAUDE.md niet gewijzigd.
 
+## Herstel R1
+
+**Oorzaak.** Drie beslissingen gingen uit van een aanname in plaats van een controle:
+
+1. `lever` hield een identificatie met fout voor een geldige onderneming;
+2. Opslag woog alle bewaarde lijsten als gelijkwaardige registratie;
+3. Verdienkracht vatte het nummer van de actuele levering op als bewijs dat zij bruikbaar is.
+
+Elk herstel staat bij de module die de beslissing neemt.
+
+- **R1-F1, normalisatie (`controleer_koppeling`).** Een identificatie met fout bevestigt nooit een
+  onderneming; `controleer_koppeling` stopt dan met die fout. `lever` stopt daardoor na de
+  identificatie. Er wordt niets bewaard of gepubliceerd. Verdienkracht krijgt de oorzaak als
+  melding van de opvraag; voorheen werd een levering met die reden bewaard.
+- **R1-F2, Opslag (`Broncache.beschikbaar`).** Noemt de gekozen lijst het ISIN, dan geldt haar
+  onderneming. Een verversing vervangt de sleutel in de nieuwe lijst, en oudere lijsten blijven
+  als geschiedenis bestaan. Noemt de gekozen lijst het ISIN niet, dan gelden de andere lijsten;
+  een `ISIN:`-sleutel wijkt daar voor een bevestigde onderneming. Twee bevestigde ondernemingen
+  bij één ISIN blijven tegenstrijdig.
+- **R1-F3, applicatie (`Verdienkracht` in `app.py`).** `beschikbaar` en `deel` lezen de
+  actuele levering via `Jaarcijfers.levering` en controleren daarbij elk bestand. Een ontbrekend
+  of beschadigd bestand stopt de opvraag met de oorzaak, vóór elke bronopvraag. Delen gebeurt
+  alleen met een gecontroleerde levering.
+- **R1-F4, Opslag (`publiceer`).** Een slot (`flock` op het verborgen `selecties/.publiceren`)
+  houdt de naamcontrole en beide schrijfstappen samen.
+- **R1-F5, `lever` en `scripts/broncache.py`.** Bij een fout krijgt de melding "Opgevraagd: …",
+  en de beheeropdracht toont die.
+- **Test.** Op verzoek is de test beperkt tot de stille risico's: Opslag vóór elke opvraag, geen
+  opvraag bij hergebruik, beschadiging, onjuiste identiteit en tegenstrijdige registratie. De
+  volgorde van de interne bewaarfuncties wordt niet meer vastgelegd. Er kwamen twee gevallen bij:
+  - "nieuw aandeel, EODHD noemt een ander ISIN";
+  - "aanvullen na verversen van een `ISIN:`-sleutel".
+
+  Het geval met de tegenstrijdige registratie staat nu in twee niet-gekozen lijsten. Zonder het
+  herstel van R1-F1 en R1-F2 falen precies de twee nieuwe gevallen. `sh scripts/check.sh`: 64
+  geslaagd, typen in orde. `sh scripts/architectuur.sh`: geen schendingen.
+
+### Praktijkproeven herstel
+
+Isolatie zoals hierboven: een nieuwe proefcache met symbolische links, geen harde links en geen
+`chmod`. Daarna gaf `find … -newer/-cnewer` 0 treffers in `/projects/aim/aimm-cache` en slaagde
+`sha256sum --check` voor `loop-65`.
+
+| Proef | Uitkomst |
+|---|---|
+| R1-F1: aanvullen US3724601055 GPC.US op `zonder-gpc`, EODHD geeft het opgeslagen antwoord van Apple (`loop-65 #14`) | "Gestopt: Het ISIN ontbreekt en EODHD bevestigt de notering niet. Opgevraagd: EODHD. De lijst zonder-gpc blijft ongewijzigd."; alleen EODHD opgevraagd; geen nieuwe lijst; status 1 |
+| R1-F3: Verdienkracht op een tijdelijke database. Na levering 1 is één eigen kopie van het SEC-bestand in de bronmap van de container vervangen; daarna verversen en opnieuw openen | beide: 0 opvragen; fout "De bronbestanden van levering 1 zijn onleesbaar of beschadigd: Beschadigd bronbestand."; levering 1 blijft actueel en de analyse aanwezig. Database daarna verwijderd |
+| R1-F4: vier processen publiceren tegelijk `gelijktijdig` | één gepubliceerd, drie "bestaat al"; `sha256sum --check` van `gelijktijdig.sha256` slaagt |
+| R1-F5: onderbroken verversen | "Gestopt: Verbinding verbroken tijdens de SEC-bijlagen (nagespeeld). Opgevraagd: EODHD, SEC, SEC-bijlagen. De lijst aangevuld blijft ongewijzigd." |
+
+R1-F2 is alleen in de gedragstest beproefd: de cache van #65 bevat geen `ISIN:`-sleutel.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
-  niet op de ontwikkelhost. Daar is volgens Erwin Python 3.14 aanwezig.
+  niet op de ontwikkelhost. Daar is volgens de monitor Python 3.14 aanwezig.
 - **Echte cache niet beschreven.** Het schrijven naar de echte cache, met mappen zonder
   schrijfrecht, is niet geprobeerd. `_schrijfbaar` geeft daar alleen tijdens het schrijven `u+w`
   en zet het daarna terug. Een eerste echte aanvulling laat zien of dat zo werkt.
 - **Geen echte download.** De verversing is nagespeeld met het opgeslagen bronantwoord. De echte
   opvraag gebruikt de bestaande code van Ophalen, maar is in deze stap niet uitgevoerd.
-- **Gelijktijdig publiceren.** Twee gelijktijdige publicaties onder dezelfde nieuwe naam kunnen
-  een `.sha256` achterlaten die niet bij de lijst past. `selectie` meldt dat dan als afwijkend.
-  Een lijst wordt nooit stil overschreven.
 - **Kleine verschuiving in `verzamel`.** Bij verversen controleert Verdienkracht de notering niet
   meer na de identificatie, alleen bij het bewaren. Een intussen verwijderd aandeel kost daardoor
   hooguit de SEC- of ESEF-opvraag en wordt daarna gemeld.
+- **Overgang van CIK naar LEI.** Noemt alleen een niet-gekozen lijst het ISIN, en noemen twee
+  zulke lijsten een CIK en een LEI, dan stopt `beschikbaar` als tegenstrijdig. Kies dan de nieuwste
+  lijst als basis.
+- **Gedrag van Verdienkracht bij een onjuiste identiteit.** De opvraag eindigt nu als mislukt met
+  de oorzaak, in plaats van een bewaarde levering met die reden. Dat is niet in de browser bekeken.
 - **Zoeken in alle lijsten.** `beschikbaar` leest elke lijst in de cache en controleert de
   aanwezigheid van haar bestanden. Eén beschadigde lijst blokkeert daardoor elke beheeropdracht
   tot herstel. Zo vraagt de tabel in de spec het. Bij veel lijsten kost het meer tijd.
