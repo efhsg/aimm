@@ -738,8 +738,10 @@ Elk herstel vond een nieuwe ingang naar dezelfde vraag. Het herhalingsrisico bli
 **Wat het oorspronkelijke doel nodig heeft.** De vraag uit de spec gaat over één nieuwe
 jaarrekening meenemen en de eerdere vergelijking kunnen herhalen. Daarvoor volstaan de
 bewezen gevallen: aanvullen, overnemen, verversen en een veilig stoppen bij twijfel. De
-overgangen tussen sleutels over noteringen en caches heen zijn randgevallen. Ze komen in de 20
-ondernemingen van #65 niet voor.
+overgangen tussen sleutels over noteringen en caches heen zijn randgevallen. In `loop-65` staat
+elke onderneming onder één sleutel (13 LEI, 7 CIK), zonder `ISIN:`-sleutels, `vervangt` of
+gedeelde noteringen. Een overgang ontstaat pas als een van de 7 CIK-ondernemingen later een LEI
+krijgt.
 
 **Advies aan de eigenaar.** Stop met verder uitbreiden van de koppelingslogica in 09f3. Als
 volgende bevindingen opnieuw over sleutelovergangen gaan, kies dan de eenvoudigere grens:
