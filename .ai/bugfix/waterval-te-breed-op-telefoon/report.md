@@ -93,3 +93,34 @@ overlappen en of een woord zonder afbreekstreepje over twee regels breekt.
 de huidige stapnamen en het lettertype Inter. Een veel langere stapnaam vraagt een nieuwe
 meting. Breedtes tussen 481 en 1279 pixels zijn niet afzonderlijk gemeten. Daar kiest
 dezelfde breedteregel de vorm. Andere browsers dan Chromium zijn niet geprobeerd.
+
+### Herstel R1-F1: meting na verversing
+
+**Oorzaak.** `useBreedte` zocht het element eenmalig, bij de eerste weergave
+(`useRef` met een effect zonder afhankelijkheden). `Waterval` houdt de grafiek terug
+zolang de kasstand onbekend is. Vervangt **Opnieuw ophalen** die stand door een volledige
+waterval, dan verschijnt het element pas later en start er geen meting. De breedte blijft
+dan op de standaard van 600 pixels, de staande vorm blijft gekozen en de waterval
+loopt opnieuw buiten de kaart. Dezelfde aanname gold voor `Kasjaren` (de svg verschijnt
+pas als er bedragen zijn).
+
+**Herstel.** In `useBreedte` (`frontend/app/verdienkracht/grafieken.tsx`) is de ref een
+callback die het element als state bewaart. De meting hangt van dat element af en start
+dus opnieuw zodra het verschijnt of wisselt. Dat geldt voor alle drie de gebruikers van
+de hook. De gebruikers zelf zijn niet gewijzigd.
+
+**Bewijs.** Een Chromium-proef met de Ahold-analyse uit dezelfde broncache-uitvoer.
+De eerste opvraag geeft voor 2025 de kasstand `onbekend`. Na een klik op **Opnieuw
+ophalen** volgt de volledige analyse. Gemeten zonder woordafbreking
+(`*{hyphens:manual !important}`):
+- Vóór dit herstel: 375 pixels → staande waterval, 336 pixels in 285 pixels.
+- Na dit herstel: 375 pixels → liggende waterval, 285 pixels in 285 pixels. Op 1280
+  pixels blijft de waterval staand en past hij (585 in 585).
+- De eerdere proef (5 ondernemingen × 360, 375, 480 en 1280 pixels, met en zonder
+  afbreking) is herhaald. Geen van de 40 metingen wijkt af en op 1280 pixels is de
+  geometrie gelijk aan de startversie. `next build` met TypeScript slaagt.
+  `sh scripts/architectuur.sh`: geen schendingen.
+
+**Grenzen.** De verversing is gesimuleerd met `page.route`. Het ophalen zelf is niet
+doorlopen. `Kasjaren` en de grafiek in `rendement.tsx` zijn na deze wijziging alleen via de
+build gecontroleerd, niet afzonderlijk gemeten na een verversing.

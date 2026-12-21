@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import styles from "../verdienkracht.module.css";
 
 /** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
@@ -36,11 +36,11 @@ export function Staven({ staven, hoogte = 64, geheel = 0 }: {
 
 /** Breedte van het element in pixels, zodat tekst op elk scherm even groot blijft. */
 export function useBreedte<T extends Element = SVGSVGElement>(standaard: number) {
-  const ref = useRef<T>(null);
+  // Het element als state: verschijnt het pas later, bijvoorbeeld na een verversing, dan start de meting alsnog.
+  const [element, ref] = useState<T | null>(null);
   const [breedte, zetBreedte] = useState(standaard);
   // Vóór de eerste weergave gemeten, zodat een smal scherm niet eerst de standaardbreedte toont.
   useLayoutEffect(() => {
-    const element = ref.current;
     if (!element) return;
     const meet = (w: number) => zetBreedte(Math.max(280, Math.round(w)));
     meet(element.getBoundingClientRect().width);
@@ -49,7 +49,7 @@ export function useBreedte<T extends Element = SVGSVGElement>(standaard: number)
     });
     waarnemer.observe(element);
     return () => waarnemer.disconnect();
-  }, []);
+  }, [element]);
   return [ref, breedte] as const;
 }
 
