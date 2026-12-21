@@ -9,7 +9,7 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 
 | Acceptatiepunt | Uitkomst van de bouw |
 |---|---|
-| 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 9.940 · 12.158 · 8.826 · −333 = 31.257; het saldo van rente en dividend staat met teken (zie Derde herstel). |
+| 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 31.257 − 12.158 − 8.826 − 333 = 9.940. In de legenda staat het saldo van rente en dividend met teken als −333 (zie Derde herstel). |
 | 2 · Ahold 10 jaar | **98,7%** (11.931 tegenover 12.091) over 2020–2025. Open: 700 aan ontvangsten is niet in te delen. |
 | 3 · Shell | **126,6%** (2021–2025), **158,5%** (2019–2025), 2025 **21.768**, telkens vóór leasebetalingen. In de waterval staat bij Leases een leeg vak **Ontbreekt** zonder hoogte, geen nul. In de periodebalk staat "Leasebetalingen ontbreekt, niet afgetrokken", zonder bedrag of percentage. Niet in te delen: 16.458 en 22.618, per jaar herleidbaar tot `shel:OtherInflowsOfCashClassifiedAsInvestingActivities`. Conclusie overal open. In 2020 alleen "vóór leasebetalingen". |
 | 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **Al verwerkt**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". In de periodelegenda staat "Saldo van rente en dividend al verwerkt in de operationele kasstroom". Eindstand **2.184**. |
@@ -62,6 +62,31 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 - **Nul naast al verwerkt.** "0 · 0%, al verwerkt in de operationele kasstroom in 2022–2025". Bij Nike zelf: "al verwerkt in de operationele kasstroom".
 
 `sh scripts/check.sh`: exit 0 (66 tests geslaagd, typen gegenereerd).
+
+## Vierde herstel
+
+**R4-F1 · Jaarcijfers konden niet worden opgeslagen.** Na het ophalen bewaarde de app de reeks niet. De gebruiker zag "Interne fout bij het ophalen of verwerken van de jaarcijfers". De oorzaak zat in deze wijziging, niet in het ophalen. In `kasposten.py` (`_niet_in_te_delen`) ging het XBRL-rekengewicht als `Decimal` de herkomst in, als teken van een niet in te delen ontvangst. JSON kent geen `Decimal`, dus Opslag kon de reeks niet bewaren. Dat raakte 6 van de 20 leveringen in `loop-65`: Shell, Ahold, Apple, Alphabet, Nike en Genuine Parts. Nu gaat het gewicht als `int` (±1) de herkomst in. Bedragen, tekens en bronverwijzingen blijven gelijk.
+
+**Waarom het onopgemerkt bleef.** `scripts/vergelijk.py` maakte met `default=str` van elke `Decimal` stil tekst. Nu doet de vergelijking per levering `json.dumps` zonder default over de reeks en de analyse, net zoals Opslag ze bewaart. Een ongeldige waarde wordt daardoor een verwerkingsfout en de uitkomst "ongeldig".
+
+**Bewijs.**
+- **Vergelijking tegen de vorige versie** (`vergelijk.sh 816c4b2`): de referentie faalt op precies die 6 leveringen met `TypeError('Object of type Decimal is not JSON serializable')`, uitkomst "ongeldig door verwerkingsfouten". Deze versie verwerkt alle 20 leveringen, zonder bronverzoeken.
+- **Vergelijking tegen de start** (`vergelijk.sh 2033acd`): alle 20 leveringen verwerkt, 0 bronverzoeken.
+- **Opslaan in de testomgeving.** Opnieuw ophalen was niet nodig; de leveringen 1–3 en 6 waren al opgehaald. Zonder default slagen `normaliseer` en `json.dumps` voor Nike (levering 1), Ahold (3) en Shell (6). `werk_bij` bewaart daarna de reeksen van Nike (19 jaren), Ahold (6) en Shell (7) en kiest de actuele levering.
+- **Echte route, zonder `page.route`.** De browser riep alleen `POST /api/v1/aandelen/<id>/verdienkracht` aan. Over vijf jaar:
+  - Ahold toont **92,9%**, minder kas dan winst, met een som 9.940 · 12.158 · 8.826 · −333 bij 31.257.
+  - Shell toont **126,6%**, vóór leasebetalingen; de conclusie is open.
+  - Nike toont **92,3%**, vóór aflossing van financiële leases, en minder kas dan winst.
+- **Herkomst in die route.**
+  - Ahold 2025: ontvangen rente 130 → `ifrs-full:InterestReceivedClassifiedAsInvestingActivities`; dividend 28 → `ifrs-full:DividendsReceivedClassifiedAsInvestingActivities`; niet in te delen 138 → `aholddelhaize:LeasePaymentsReceivedOnLeaseReceivables`, met anker en rekenrelatie (+1).
+  - Shell 2025: niet in te delen 2.625 → `shel:OtherInflowsOfCashClassifiedAsInvestingActivities` (+1).
+  - Nike 2026: rente en dividend 0, al in de operationele kasstroom (ASC 230).
+- `sh scripts/check.sh`: exit 0, 66 tests geslaagd.
+
+**Onbewezen.**
+- Het downloaden zelf is niet opnieuw uitgevoerd.
+- De schermproef op 375 pixels en de controles van R2 en R3 zijn hergebruikt (`page.route` met analyses uit de broncache).
+- Op de echte route is alleen 1280 pixels bekeken.
 
 ## Wat er veranderde
 

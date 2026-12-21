@@ -61,11 +61,14 @@ def _levering(normalisatie, analyse, levering):
         bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
     bijlagen = normalisatie.bijlagen(k, bestanden)
     reeks = normalisatie.normaliseer(levering)
+    uitkomst = analyse.analyseer(reeks)
+    # Opslag bewaart beide als JSON; een waarde die dat niet is, maakt de levering ongeldig.
+    json.dumps(reeks), json.dumps(uitkomst)
     return {
         "model": {"identificatie": k.model, "jaarcijfers": reeks.get("model")},
         "identificatie": {"stappen": stappen, "sleutel": sleutel},
         "jaarcijfers": reeks,
-        "analyse": analyse.analyseer(reeks),
+        "analyse": uitkomst,
         "identificatiebronnen": identificatiebronnen,
         "aanvullende_bronnen": aanvullend,
         "bijlagen": bijlagen,

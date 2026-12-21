@@ -233,7 +233,9 @@ def _niet_in_te_delen(ontvangsten, posten, bedragen, bronnen, ontbreekt, herkoms
     waarden = {t: next(iter(posten[t])) for t in ontvangsten}
     bedragen[veld] = str(sum(w * waarden[t] for t, w in ontvangsten.items()))
     bronnen[veld] = {t: str(v) for t, v in waarden.items()}
-    herkomst[veld] = {"strategie": "niet_in_te_delen_ontvangsten", "termen": [[t, w] for t, w in ontvangsten.items()]}
+    # Het gewicht is een XBRL-rekengewicht van ±1; als teken in de herkomst is het een int (JSON).
+    herkomst[veld] = {"strategie": "niet_in_te_delen_ontvangsten",
+                      "termen": [[t, int(w)] for t, w in ontvangsten.items()]}
 
 
 def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
