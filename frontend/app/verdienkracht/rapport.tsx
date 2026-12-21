@@ -74,6 +74,8 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
 }
 
 const PLOT = 200;
+/** Ruimte voor marge en bedrijfsresultaat, in of naast een staaf. */
+const LABEL = 44;
 
 /** Per jaar de marge als staaf vanaf nul met het gemiddelde als streeplijn, daaronder de kostensplitsing en de omzet. */
 function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
@@ -88,6 +90,27 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
   const raster = Array.from({ length: Math.floor(hoog / stap) - Math.ceil(laag / stap) + 1 },
     (_, i) => (Math.ceil(laag / stap) + i) * stap);
   const y = (w: number) => (hoog - w) / (hoog - laag || 1) * PLOT;
+  // De tekst staat in de staaf als zij daar past en de gemiddelde lijn (2 pixels met een rand van 2 erboven)
+  // haar niet raakt. Anders staat zij erboven of, bij verlies, eronder, en wijkt zij uit voor de lijn.
+  // Het vak maakt ruimte voor elk label.
+  const lijn = gemiddeld == null ? undefined : y(gemiddeld);
+  const vrij = (van: number, tot: number) => lijn == null || lijn - 3 >= tot || lijn + 1 <= van;
+  const vorm = reeks.map(r => {
+    const marge = r.marge == null ? undefined : Number(r.marge);
+    const lengte = marge == null ? 0 : Math.abs(y(marge) - y(0));
+    const top = y(Math.max(0, marge ?? 0));
+    const onder = marge != null && marge < 0;
+    // In de staaf staat de tekst onderaan, bij verlies bovenaan.
+    const binnen = lengte >= LABEL && (onder ? vrij(top, top + LABEL) : vrij(top + lengte - LABEL, top + lengte));
+    // Bij een label erboven is dit de onderkant, bij een label eronder de bovenkant.
+    let rand = onder ? top + lengte + 4 : top - 2;
+    if (!onder && !vrij(rand - LABEL, rand)) rand = Math.min(rand, lijn! - 5);
+    if (onder && !vrij(rand, rand + LABEL)) rand = Math.max(rand, lijn! + 3);
+    return { marge, lengte, top, onder, rand, binnen };
+  });
+  const buiten = vorm.filter(v => !v.binnen);
+  const boven = Math.max(12, ...buiten.filter(v => !v.onder).map(v => LABEL - v.rand));
+  const vak = boven + PLOT + Math.max(12, ...buiten.filter(v => v.onder).map(v => v.rand + LABEL - PLOT));
   // Een bedrag in een andere valuta dan de kop draagt zijn eigen valuta.
   const eenheid = (r: Jaar, veld: "omzet" | "resultaat") => munt(r, veld) === valuta ? "" : ` ${munt(r, veld) ?? ""}`.trimEnd();
   const omzetten = reeks.flatMap(r => r.omzet != null && zelfdeValuta(r) ? [Number(r.omzet)] : []);
@@ -109,13 +132,14 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
       <span key={naam}><i className={soort}/>{naam}</span>)}
       {gemiddeld != null && <span><i className={styles.gemiddeld}/>Gemiddelde marge <strong>{punt(gemiddeld)}%</strong>
         {" "}({jarenreeks(cijfers?.marge.gemiddeld_jaren ?? [])})</span>}</p>
+    <div className={styles.margegrafiek}>
+    {/* De as heeft een eigen strook, zodat staaflabels en de gemiddelde lijn haar niet raken. */}
+    <div className={styles.as} style={{ height: vak }}>
+      {raster.map(w => <small key={w} style={{ top: boven + y(w) }}>{punt(w, stap < 1 ? 1 : 0)}%</small>)}
+    </div>
     <ol className={`${styles.staven} ${styles.margestaven}`}>{reeks.map((r, i) => {
-      const marge = r.marge == null ? undefined : Number(r.marge);
+      const { marge, lengte, top, binnen, onder, rand } = vorm[i]!;
       const nieuw = r.jaar === nieuwste;
-      const top = marge == null ? y(0) : y(Math.max(0, marge));
-      const lengte = marge == null ? 0 : Math.abs(y(marge) - y(0));
-      // Past de tekst niet in de staaf, dan staat zij erboven of, bij verlies, eronder.
-      const binnen = lengte >= 44;
       const tekst = <span className={styles.margetekst}>
         <strong>{marge == null ? "—" : `${punt(marge)}%`}</strong>
         {r.resultaat != null && <small>{miljoen(r.resultaat)}{eenheid(r, "resultaat")}</small>}</span>;
@@ -124,15 +148,14 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
       const totaal = Math.max(100, ...(delen ? [delen.reduce((som, [, , w]) => som + Number(w), 0)] : []));
       const omzet = r.omzet != null && zelfdeValuta(r) ? Number(r.omzet) : undefined;
       return <li key={r.jaar} className={i > 0 && r.breuk ? styles.breuk : undefined}>
-        <div className={styles.vak} style={{ height: PLOT + 24 }}>
-          {raster.map(w => <i key={w} className={w === 0 ? styles.nul : styles.rasterlijn} style={{ top: 12 + y(w) }}/>)}
-          {i === 0 && raster.map(w => <small key={w} className={styles.as} style={{ top: 12 + y(w) - 16 }}>{punt(w, stap < 1 ? 1 : 0)}%</small>)}
-          {marge != null && <span className={`${styles.margestaaf} ${marge < 0 ? styles.verlies : nieuw ? styles.margeNieuw : styles.margeEerder}`}
-            style={{ top: 12 + top, height: Math.max(1, lengte) }}>{binnen && tekst}</span>}
-          {(!binnen || marge == null) && <span className={styles.margelabel}
-            style={marge != null && marge < 0 ? { top: 12 + y(0) + lengte + 2 } : { top: 12 + top - 38 }}>
+        <div className={styles.vak} style={{ height: vak }}>
+          {raster.map(w => <i key={w} className={w === 0 ? styles.nul : styles.rasterlijn} style={{ top: boven + y(w) }}/>)}
+          {marge != null && <span className={`${styles.margestaaf} ${onder ? styles.verlies : nieuw ? styles.margeNieuw : styles.margeEerder}`}
+            style={{ top: boven + top, height: Math.max(1, lengte) }}>{binnen && tekst}</span>}
+          {!binnen && <span className={styles.margelabel}
+            style={{ top: boven + rand, transform: onder ? undefined : "translateY(-100%)" }}>
             {marge == null ? <span className={styles.ontbreekt}>Ontbreekt</span> : tekst}</span>}
-          {gemiddeld != null && <i className={styles.gemiddeld} style={{ top: 12 + y(gemiddeld) - 1 }}/>}
+          {gemiddeld != null && <i className={styles.gemiddeld} style={{ top: boven + y(gemiddeld) - 1 }}/>}
         </div>
         {splitsing && <div className={styles.splitsing}>
           {delen ? <>
@@ -153,6 +176,7 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
         <small className={styles.groei}>{groei?.jaren[r.jaar] != null ? `${metTeken(Number(groei.jaren[r.jaar]), punt(Math.abs(Number(groei.jaren[r.jaar]))))}%` : "\u00a0"}</small>
       </li>;
     })}</ol>
+    </div>
     <p className={styles.omzetkop}>
       <span>Omzet in miljoenen {valuta} · onder het jaar de groei ten opzichte van het jaar ervoor</span>
       {groei?.periode && <span>{groei.periode.groei != null

@@ -228,7 +228,7 @@
 }
 
 @media (max-width: 800px) {
-  .margestaven .vak > .as { display: none; }
+  .margegrafiek > .as { display: none; }
   .margestaven .vak > .margestaaf { right: 8%; left: 8%; }
 }
 
@@ -507,10 +507,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--s1) 0;
   border: 1.5px dashed var(--border-strong);
   border-radius: 3px;
   color: var(--text-2);
   font-weight: 600;
+  transform: translateY(-50%);
 }
 
 /* De groepswinst als streep door de staven, met een lichte rand zodat ze op elke staaf zichtbaar blijft. */
@@ -636,13 +638,36 @@
 
 .margestaven li { padding: 0 2px; }
 
+/* Getallen in de grafiek breken nooit af; alleen de kostensplitsing breekt tussen haar twee cijfers. */
+.margestaven { overflow-wrap: normal; }
+
 .margestaven .vak > .rasterlijn { border-top: 1px solid var(--border-subtle); }
 
-.margestaven .vak > .as {
-  right: auto;
-  left: 2px;
+/* De as staat in een eigen strook links van de staven, elk label op de hoogte van zijn rasterlijn. */
+.margegrafiek {
+  display: flex;
+  align-items: flex-start;
+}
+
+.margegrafiek > .staven {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.margegrafiek > .as {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+}
+
+.as small {
+  position: absolute;
+  right: var(--s2);
   color: var(--text-2);
   font-size: var(--fs-1);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
 }
 
 .vak > .margestaaf {
@@ -660,9 +685,11 @@
   border-radius: 0 0 3px 3px;
 }
 
+/* Gecentreerde regels: een regel die breder is dan de staaf steekt aan beide kanten even ver uit. */
 .margetekst {
   display: flex;
   flex-direction: column;
+  align-items: center;
   padding: var(--s1) 0;
   line-height: 1.25;
 }
@@ -672,11 +699,13 @@
 /* Boven of onder een korte staaf blijft de tekst leesbaar, ook over de streeplijn. */
 .vak > .margelabel {
   z-index: 1;
-  right: 10%;
-  left: 10%;
+  display: flex;
+  justify-content: center;
 }
 
+/* Het witte vlak is niet breder dan de tekst, zodat de streeplijn ernaast zichtbaar blijft. */
 .margelabel .margetekst {
+  padding: var(--s1) 2px;
   background: var(--surface);
   border-radius: 2px;
 }
@@ -686,7 +715,8 @@
 
 /* Bij verlies staan de cijfers in een wit vakje in de gearceerde staaf. */
 .verlies .margetekst {
-  margin: var(--s1) auto;
+  align-self: center;
+  margin: var(--s1) 0;
   padding: 2px var(--s1);
   background: var(--surface);
   color: var(--text);
@@ -797,4 +827,10 @@
   .herkomstblok {
     min-width: 22rem;
   }
+}
+
+/* In een smalle kolom staan alle cijfers van de margegrafiek kleiner, zodat elk bedrag van zes cijfers in zijn kolom past. */
+@media (max-width: 480px) {
+  .margestaven :is(strong, small) { font-size: var(--fs-1); }
+  .margestaven .verlies .margetekst { padding: 2px 1px; }
 }

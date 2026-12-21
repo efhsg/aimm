@@ -129,6 +129,8 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten }: { rij: Jaar; winst
   const hoogte = 140;
   const y = (w: number) => 24 + (hoog - w) / (hoog - laag || 1) * hoogte;
   const vakken = staven.length + (onbekend ? 1 : 0);
+  // Het vak Onbekend zweeft midden in de grootste ruimte naast de nullijn: zonder hoogte die met een staaf te vergelijken is.
+  const midden = y(0) - 24 >= hoogte / 2 ? (24 + y(0)) / 2 : (y(0) + 24 + hoogte) / 2;
   return <div>
     <h3>{stand.titel} {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
     <ol className={styles.waterval} style={{ height: hoogte + 84 }}>
@@ -142,7 +144,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten }: { rij: Jaar; winst
         </li>;
       })}
       {onbekend && <li>
-        <span className={styles.onbekend} style={{ top: 24, height: hoogte }}>Onbekend</span>
+        <span className={styles.onbekend} style={{ top: midden }}>Onbekend</span>
         <i className={styles.nul} style={{ top: y(0) }}/>
         <span className={styles.wnaam} style={{ top: 24 + hoogte + 6 }}>{leases ? "Rente" : "Leases en rente"}</span>
       </li>}
