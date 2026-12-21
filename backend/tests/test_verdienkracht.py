@@ -545,7 +545,7 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
     analyse = analyseer(dict(model="onderneming", reden=None, jaren=reeks))
     perioden = analyse["winstkwaliteit"]["perioden"]
     assert perioden["5"]["jaren"] == [2025, 2021] and perioden["5"]["valuta"] == "USD"
-    assert perioden["5"]["totalen"] == {"groepswinst": "20", "na_investeringen": "32"}
+    assert perioden["5"]["totalen"] == {"groepswinst": "20", "na_investeringen": "32", "operationeel": "40", "investeringen": "8"}
     aanvullend = perioden["5"]["aanvullend"]
     assert aanvullend["jaren"] == [2024, 2023] and aanvullend["valuta"] == "EUR"
     assert aanvullend["totalen"] == {"groepswinst": "20", "vrij": "26"}
@@ -854,7 +854,6 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     for n, marge, omloop in (("10", "18.5", "81.5"), ("5", "31.8", "68.2")):
         bijdrage = uitkomst["perioden"][n]["ontleding"]["bijdrage"]
         assert [f"{100 * Decimal(bijdrage[k]):.1f}" for k in ("marge", "omloop")] == [marge, omloop]
-    assert round(Decimal(uitkomst["perioden"]["10"]["ontleding"]["maten"]["rendement"]["index"]["2026"])) == 311
     vrij = uitkomst["perioden"]["5"]["vrije_kasstroom"]
     assert "verschil" not in vrij and "EUR" in vrij["verschil_reden"] and vrij["vorige"]["valuta"] == "EUR"
 
@@ -871,22 +870,24 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     bijdrage = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]
     assert Decimal(bijdrage["omloop"]) == 0 and Decimal(bijdrage["marge"]) == 1
 
-    # Zonder kapitaal in het eerste jaar en met verlies daarna: één later basisjaar voor alle drie de lijnen,
-    # de verliesmarge blijft zichtbaar en de bijdrage blijft over de hele periode open.
-    reeks = [jaar(2019), jaar(2020), jaar(2021, 10, 100, 50, 50), jaar(2022, 12, 100, 50, 50)]
-    reeks[0]["kapitaal"] = {"marge": {"waarde": "6.7"}}
-    reeks[1]["kapitaal"] = {"marge": {"waarde": "-14.1"}}
-    ontleding = kerncijfers(reeks, None)["perioden"]["10"]["ontleding"]
-    assert (ontleding["eerste_jaar"], ontleding["basisjaar"]) == (2019, 2021)
-    assert all("index" in m for m in ontleding["maten"].values())
-    assert Decimal(ontleding["maten"]["marge"]["index"]["2020"]) == Decimal("-141")
-    assert ontleding["maten"]["marge"]["waarden"]["2020"] == "-14.1"
-    assert ontleding["maten"]["rendement"]["index"]["2019"] is None and "reden" in ontleding["bijdrage"]
-
-    # Geen jaar waarin elke bekende maat positief is: geen index, alle bekende waarden blijven over.
-    reeks = [jaar(2023), jaar(2024, -10, 100, 50, 50), jaar(2025, 0, 90, 50, 50)]
-    reeks[0]["kapitaal"] = {"marge": {"waarde": "6"}}
-    ontleding = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]
-    assert ontleding["basisjaar"] is None and not any("index" in m for m in ontleding["maten"].values())
-    assert ontleding["maten"]["omloop"]["waarden"] == {"2023": None, "2024": "200", "2025": "180"}
-    assert [Decimal(w) for w in ontleding["maten"]["rendement"]["waarden"].values() if w] == [-20, 0]
+    # Zonder kapitaal in de eerste jaren en met verlies: alle bekende waarden blijven, de bijdrage blijft open.
+    # Marge en rendement staan tegenover het gemiddelde van hun eigen bekende jaren, met de jaren die dat sterk
+    # beïnvloeden: hier het verlies van 2020 en de piek van 2022 (afgerond Shell 2019–2025).
+    marges = {2019: "6.7", 2020: "-14.1", 2021: "8.5", 2022: "16.6", 2023: "9.7", 2024: "10.5", 2025: "10.3"}
+    reeks = [jaar(n) for n in marges]
+    for rij, (n, marge) in zip(reeks, marges.items()):
+        rij["kapitaal"] = {"marge": {"waarde": marge}}
+        if n > 2020:
+            rij["kapitaal"]["rendement"] = {"waarde": {2021: "7.3", 2022: "20", 2023: "9.7"}.get(n, "9.5")}
+    perioden = kerncijfers(reeks, None)["perioden"]
+    marge, rendement = perioden["10"]["marge"], perioden["10"]["rendement"]
+    assert f'{Decimal(marge["verschil"]):.1f}' == "3.4" and marge["plaats"] == "boven"
+    assert [(i["jaar"], i["soort"]) for i in marge["invloed"]] == [(2020, "verlies"), (2022, "piek")]
+    assert rendement["gemiddeld_jaren"] == [2021, 2022, 2023, 2024, 2025] and set(rendement["ontbreekt"]) == {"2019", "2020"}
+    assert [(i["jaar"], i["soort"]) for i in rendement["invloed"]] == [(2022, "piek")]
+    assert [(i["jaar"], i["soort"]) for i in perioden["5"]["marge"]["invloed"]] == [(2022, "piek")]
+    ontleding = perioden["10"]["ontleding"]
+    assert ontleding["maten"]["marge"]["waarden"]["2020"] == "-14.1" and "reden" in ontleding["bijdrage"]
+    # Alleen het nieuwste jaar bekend: geen historische vergelijking.
+    eenmalig = kerncijfers(reeks[-1:], None)["perioden"]["5"]["marge"]
+    assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]

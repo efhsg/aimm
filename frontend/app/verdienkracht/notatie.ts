@@ -59,6 +59,11 @@ export function bereik(jaren?: number[]) {
   return laag === hoog ? String(laag) : `${laag}–${hoog}`;
 }
 
+/** Een percentage met een echt minteken. */
+export function punt(waarde: string | number, decimalen = 1) {
+  return percentage(Number(waarde), decimalen).replace(/^-/, MIN);
+}
+
 export function miljoen(waarde?: string | number) {
   return afgerond(String(waarde)).replace(/^-/, MIN);
 }

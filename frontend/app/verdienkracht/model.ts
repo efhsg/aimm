@@ -87,31 +87,39 @@ export type Kasvergelijking = {
   jaren: number[]; uitgesloten: Record<string, string>; totalen?: Record<string, string>; valuta?: string;
 };
 type Kasbedrag = { bedrag: string; valuta: string; basis: string };
-type Indexmaat = {
+type Reeksmaat = {
   begin: string | null; eind: string | null; begin_reden?: string; eind_reden?: string;
   waarden: Record<string, string | null>;
-  index?: Record<string, string | null>;
   waarschuwingen: { jaar: number; van: number; tot: number; uitleg: string }[];
   ontbreekt: Record<string, string>;
+};
+export type Plaats = "onder" | "gelijk" | "boven";
+/** Het nieuwste jaar tegenover het gemiddelde van alle bekende jaren van de periode. */
+export type Gemiddelde = {
+  jaar: number; waarde?: string; reden?: string; vergelijking_reden?: string;
+  gemiddeld?: string; gemiddeld_jaren?: number[]; verschil?: string; plaats?: Plaats;
+  ontbreekt: Record<string, string>; beperkt: { van: number; tot: number }[];
+  invloed?: { jaar: number; waarde: string; soort: "piek" | "laag" | "verlies" }[];
 };
 export type Periodecijfers = {
   jaren: [number, number];
   /** Eén melding per open invoer; elders staat alleen een korte verwijzing. */
   ontbrekend: { invoer: string; jaren: number[]; maten: Maat[]; tekst: string }[];
-  marge: {
-    jaar: number; waarde?: string; reden?: string; vorig_jaar?: number; vorige?: string; verschil?: string;
-    verschil_reden?: string; voorbehoud?: string; gemiddeld?: string; gemiddeld_jaren?: number[];
-    ontbreekt: Record<string, string>;
+  marge: Gemiddelde;
+  rendement: Gemiddelde;
+  kas_per_winst: Partial<Kasvergelijking> & {
+    verhouding?: string; plaats?: Plaats; reden?: string; verliesjaren?: number[];
+    /** Delen van de operationele kasstroom per 100. */
+    verdeling?: Record<"na_investeringen" | "investeringen" | "groepswinst", string>; verdeling_reden?: string;
   };
-  rendement: { jaar: number; eerste_jaar: number; waarde?: string; waarde_reden?: string; eerste?: string; eerste_reden?: string };
-  kas_per_winst: Partial<Kasvergelijking> & { verhouding?: string; reden?: string };
+  omzet: { jaren: Record<string, string>; redenen: Record<string, string>;
+    periode?: { van: number; tot: number; groei?: string; reden?: string } };
   vrije_kasstroom: Partial<Kasbedrag> & {
     jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
     verschil_reden?: string; groei?: string; groei_reden?: string;
   };
   ontleding: {
-    /** Het eerste jaar van de periode; `basisjaar` is het gemeenschappelijke basisjaar van de index. */
-    eerste_jaar: number; basisjaar: number | null; jaar: number; maten: Record<Maat, Indexmaat>;
+    eerste_jaar: number; jaar: number; maten: Record<Maat, Reeksmaat>;
     bijdrage: {
       reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
       richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;

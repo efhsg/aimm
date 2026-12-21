@@ -150,24 +150,6 @@
   white-space: nowrap;
 }
 
-.vak .deel {
-  right: 20%;
-  left: 20%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-top: 1px solid var(--surface);
-  font-weight: 400;
-}
-
-/* Boven de strepen van een verlies. */
-.deel .getal {
-  z-index: 1;
-  padding: 0 var(--s1);
-  background: inherit;
-}
-
 .legenda {
   display: flex;
   flex-wrap: wrap;
@@ -183,10 +165,6 @@
   border-radius: 2px;
 }
 
-.over {
-  background: var(--brand);
-}
-
 .verlies {
   background: repeating-linear-gradient(135deg, var(--brand) 0 3px, transparent 3px 7px);
 }
@@ -195,16 +173,11 @@
   background: var(--border);
 }
 
-.kosten {
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
 .overig {
-  background: color-mix(in srgb, var(--border-strong) 60%, var(--surface));
+  background: var(--border-strong);
 }
 
-.verschil, .vak .verschil {
+.verschil {
   border: 1px dashed var(--warn);
   background: var(--warn-bg);
   color: var(--warn);
@@ -252,6 +225,11 @@
   .vak :is(span, strong) {
     font-size: var(--fs-1);
   }
+}
+
+@media (max-width: 800px) {
+  .margestaven .vak > .as { display: none; }
+  .margestaven .vak > .margestaaf { right: 8%; left: 8%; }
 }
 
 @media (max-width: 800px) {
@@ -341,21 +319,34 @@
   font-weight: 400;
 }
 
-.prijs {
-  border-color: var(--warn-line);
-  background: var(--warn-bg);
+.tegelkop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-size: var(--fs-2);
 }
 
-.prijs strong {
-  color: var(--warn);
+.tegelkop span + span {
+  flex: none;
+  white-space: nowrap;
 }
 
-.voorbehoud {
-  padding-left: var(--s2);
-  border-left: 2px dashed var(--warn);
+.tegellink {
+  margin-top: auto;
+  padding-top: var(--s1);
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 
-/* Index: patroon en label onderscheiden de lijnen, kleur is extra. */
+/* Zolang de prijs ontbreekt, valt de tegel niet op: gestippeld, zonder vulling, gewone tekst. */
+.kerncijfers .prijs {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+/* Rendement en marge: patroon, puntvorm en label onderscheiden de lijnen, kleur is extra. */
 .index {
   display: block;
   width: 100%;
@@ -394,9 +385,39 @@
 .lijn_rendement { stroke: var(--brand); fill: var(--brand); }
 .lijn_omloop { stroke: var(--text-2); fill: var(--text-2); }
 .lijn_marge { stroke: var(--border-strong); fill: var(--border-strong); }
-.lijn_rendement polyline { stroke-width: 3; }
-.lijn_rendement text, .lijn_omloop text, .lijn_marge text { stroke: none; fill: var(--text); }
-.lijn_rendement text { font-weight: 700; }
+.lijn_rendement polyline, .lijn_rendement line { stroke-width: 3; }
+.lijn_marge polyline, .lijn_marge line { stroke-width: 1.5; stroke-dasharray: 1.5 4; }
+.index :is(.lijn_rendement, .lijn_omloop, .lijn_marge) text { stroke: none; fill: var(--text); }
+.index .klein text, .index.klein text { font-size: 10px; }
+.index .vet { fill: var(--text); font-weight: 700; }
+.index .dun { font-weight: 400; fill: var(--text-2); }
+
+/* Een ontbrekend jaar: een grijs vlak met de reden; de lijn begint of stopt erbij. */
+.ontbreekvlak { fill: var(--muted); opacity: 0.7; }
+.index .ontbreektekst { fill: var(--text-2); font-style: italic; }
+
+.bijdrage h3 { margin-bottom: var(--s2); }
+
+.bijdragebalk {
+  display: flex;
+  height: 18px;
+  margin: 0 0 var(--s2);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.bijdrage_marge { background: var(--brand); }
+.bijdrage_omloop { background: repeating-linear-gradient(135deg, var(--text-2) 0 3px, var(--surface) 3px 6px); }
+.bijdragebalk i + i { border-left: 2px solid var(--surface); }
+
+.blokje {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
 
 .indexlegenda {
   display: flex;
@@ -447,8 +468,19 @@
   border-top: 1px solid var(--border-strong);
 }
 
+/* Namen breken alleen tussen woorden of met een afbreekstreepje. */
+.waterval {
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+
 .wnaam {
   font-size: var(--fs-2);
+  line-height: 1.25;
+}
+
+@media (max-width: 480px) {
+  .wnaam, .waterval li > .onbekend { font-size: var(--fs-1); }
 }
 
 .wbedrag {
@@ -466,6 +498,61 @@
 
 .vrijekas {
   background: var(--brand);
+}
+
+/* Leases en rente staan niet vast: een leeg vak zonder hoogte die een bedrag suggereert. */
+.waterval li > .onbekend {
+  right: 12%;
+  left: 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 3px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* De groepswinst als streep door de staven, met een lichte rand zodat ze op elke staaf zichtbaar blijft. */
+.waterval > .wwinst {
+  position: absolute;
+  left: 0;
+  border-top: 2.5px solid var(--text);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  pointer-events: none;
+}
+
+.legendastreep {
+  display: inline-block;
+  width: 18px;
+  border-top: 2.5px solid var(--text);
+  vertical-align: middle;
+}
+
+.periodebalk h3 { margin-bottom: var(--s2); }
+
+.somvak {
+  position: relative;
+  margin: var(--s3) 0 var(--s2);
+}
+
+.som {
+  display: flex;
+  height: 28px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.som i { display: block; }
+.som .investering { border-radius: 0 3px 3px 0; }
+
+.somwinst {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  border-left: 3px solid var(--text);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  transform: translateX(-1.5px);
 }
 
 .beloning {
@@ -541,6 +628,118 @@
   border-top: 2.5px solid var(--text);
   border-radius: 0;
   vertical-align: middle;
+}
+
+/* Marge per jaar: staven vanaf nul op een eigen schaal; het nieuwste jaar is donker, eerdere jaren licht. */
+.margeNieuw { background: var(--brand); color: var(--on-brand); }
+.margeEerder { background: color-mix(in srgb, var(--border-strong) 45%, var(--surface)); color: var(--text); }
+
+.margestaven li { padding: 0 2px; }
+
+.margestaven .vak > .rasterlijn { border-top: 1px solid var(--border-subtle); }
+
+.margestaven .vak > .as {
+  right: auto;
+  left: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-1);
+}
+
+.vak > .margestaaf {
+  right: 22%;
+  left: 22%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-radius: 3px 3px 0 0;
+}
+
+.vak > .margestaaf.verlies {
+  justify-content: flex-start;
+  border: 1px solid var(--brand);
+  border-radius: 0 0 3px 3px;
+}
+
+.margetekst {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s1) 0;
+  line-height: 1.25;
+}
+
+.margetekst strong { font-size: var(--fs-3); }
+
+/* Boven of onder een korte staaf blijft de tekst leesbaar, ook over de streeplijn. */
+.vak > .margelabel {
+  z-index: 1;
+  right: 10%;
+  left: 10%;
+}
+
+.margelabel .margetekst {
+  background: var(--surface);
+  border-radius: 2px;
+}
+
+.staven li:last-child .margelabel .margetekst { background: var(--page); }
+.margetekst small { font-weight: 400; }
+
+/* Bij verlies staan de cijfers in een wit vakje in de gearceerde staaf. */
+.verlies .margetekst {
+  margin: var(--s1) auto;
+  padding: 2px var(--s1);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.splitsing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: var(--s2) 0 0;
+}
+
+.strook {
+  display: flex;
+  width: 70%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.strook i { display: block; height: 100%; }
+
+
+.omzetvak {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  height: 72px;
+  margin-top: var(--s3);
+}
+
+.omzetvak i {
+  display: block;
+  width: 56%;
+  border-radius: 2px 2px 0 0;
+}
+
+.jaarlabel { display: block; border-top: 1px solid var(--border-strong); }
+
+.groei {
+  display: block;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.omzetkop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  font-size: var(--fs-2);
 }
 
 /* Gemiddelde marge: een streeplijn over alle jaren, met een lichte rand zodat ze ook over een donkere staaf zichtbaar blijft. */

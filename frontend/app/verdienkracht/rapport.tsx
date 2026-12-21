@@ -1,22 +1,27 @@
 import type { Jaar, Periodecijfers, Uitkomst } from "./model";
-import { afgerond, bedragNotatie, bereik, perTekst, percentage, procent } from "./notatie";
+import { afgerond, bedragNotatie, jarenreeks, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
 import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
-import { Staven } from "./grafieken";
+import { Staven, rondeStap } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
-export function Rapport({ analyse, gemiddeld }: Uitkomst & { gemiddeld?: Periodecijfers["marge"] }) {
-  const { jaren: reeks, model, eenheid } = analyse;
+export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijfers }) {
+  const { jaren: reeks, model } = analyse;
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.filter(r => r.omzet != null).map(r => r.omloopbasis?.valuta ?? r.valuta).filter(Boolean).at(-1);
-  const zelfdeValuta = (r: Jaar) => !!valuta && (r.omloopbasis?.valuta ?? r.valuta) === valuta;
-  const toonMarge = reeks.some(r => r.marge != null);
-  const toonOmzet = reeks.some(r => r.omzet != null);
+  const zelfdeValuta = (r: Jaar) => !!valuta && munt(r, "omzet") === valuta;
   const opmerkingen = perTekst(reeks.flatMap(r => [
     ...(r.reden ? [[String(r.jaar), r.reden] as [string, string]] : []),
     ...(r.omzet != null && !zelfdeValuta(r)
-      ? [[String(r.jaar), `Omzet in ${r.omloopbasis?.valuta ?? r.valuta}, niet op deze schaal`] as [string, string]] : []),
+      ? [[String(r.jaar), `Omzet in ${munt(r, "omzet")}, niet op deze schaal`] as [string, string]] : []),
+    ...Object.entries(cijfers?.omzet.redenen ?? {}).filter(([jaar]) => Number(jaar) === r.jaar)
+      .map(([, reden]) => [String(r.jaar), `Omzetgroei niet vast te stellen: ${reden}`] as [string, string]),
   ]));
+  const status = perTekst(reeks.flatMap(r => {
+    const keuze = r.onderbouwing?.resultaat?.status;
+    return keuze && keuze !== "onbekend"
+      ? [[String(r.jaar), `bedrijfsresultaat ${keuze === "afgeleid" ? "afgeleid volgens AIMM" : keuze}`] as [string, string]] : [];
+  }));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
   const kolommen: Kolom[] = [
     ["Netto-omzet", r => <>{bedrag(r.omzet)}<Bronpost rij={r} veld="omzet" naam="Netto-omzet"/></>],
@@ -30,15 +35,11 @@ export function Rapport({ analyse, gemiddeld }: Uitkomst & { gemiddeld?: Periode
   kolommen.push(["Bedrijfsresultaat", r => <>{bedrag(r.resultaat)}<Bronpost rij={r} veld="resultaat" naam="Bedrijfsresultaat"/></>]);
   return <>
     <div className="card-b">
-      {toonMarge && <Verdeling reeks={reeks} eenheid={eenheid} gemiddeld={gemiddeld}/>}
-      {toonOmzet && <>
-        <h3>Omzet <small className="muted">miljoenen {valuta}</small></h3>
-        <Staven hoogte={36} staven={reeks.map((r, i) => ({
-          jaar: r.jaar, waarde: zelfdeValuta(r) ? r.omzet : null, tekst: afgerond(r.omzet), breuk: i > 0 && !!r.breuk,
-        }))}/>
-      </>}
+      <Marge reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
       <Breuken reeks={reeks}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
+      <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
+        Operationele marge = bedrijfsresultaat / netto-omzet × 100%. In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</p>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
   </>;
@@ -72,56 +73,96 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   </>;
 }
 
-/** Per jaar een staaf van 100 omzet: kosten onderop, daarboven wat overblijft. Kosten boven 100 zijn het verlies. */
-function Verdeling({ reeks, eenheid, gemiddeld }: { reeks: Jaar[]; eenheid: string; gemiddeld?: Periodecijfers["marge"] }) {
-  const bekend = reeks.filter(r => r.marge != null);
-  const max = Math.max(100, ...bekend.map(r => Number(r.kostenpercentage)));
-  const schaal = 240 / max;
+const PLOT = 200;
+
+/** Per jaar de marge als staaf vanaf nul met het gemiddelde als streeplijn, daaronder de kostensplitsing en de omzet. */
+function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
+  reeks: Jaar[]; cijfers?: Periodecijfers; valuta?: string; zelfdeValuta: (r: Jaar) => boolean;
+}) {
+  const marges = reeks.flatMap(r => r.marge == null ? [] : [Number(r.marge)]);
+  const gemiddeld = cijfers?.marge.gemiddeld == null ? undefined : Number(cijfers.marge.gemiddeld);
+  const hoog = Math.max(0, ...marges, gemiddeld ?? 0);
+  const laag = Math.min(0, ...marges, gemiddeld ?? 0);
+  // Rasterlijnen op een ronde stap; ze delen de schaal met de staven.
+  const stap = rondeStap((hoog - laag) / 4);
+  const raster = Array.from({ length: Math.floor(hoog / stap) - Math.ceil(laag / stap) + 1 },
+    (_, i) => (Math.ceil(laag / stap) + i) * stap);
+  const y = (w: number) => (hoog - w) / (hoog - laag || 1) * PLOT;
+  // Een bedrag in een andere valuta dan de kop draagt zijn eigen valuta.
+  const eenheid = (r: Jaar, veld: "omzet" | "resultaat") => munt(r, veld) === valuta ? "" : ` ${munt(r, veld) ?? ""}`.trimEnd();
+  const omzetten = reeks.flatMap(r => r.omzet != null && zelfdeValuta(r) ? [Number(r.omzet)] : []);
+  const maxOmzet = Math.max(1, ...omzetten);
+  const splitsing = reeks.some(r => r.verdeling);
+  const groei = cijfers?.omzet;
+  const nieuwste = reeks.at(-1)?.jaar;
   const legenda = [
-    ["kostprijs", "Kostprijs", bekend.some(r => r.verdeling)],
-    ["overig", "Overige kosten per saldo", bekend.some(r => r.verdeling)],
-    ["kosten", "Alle kosten", bekend.some(r => !r.verdeling)],
-    ["verschil", "Sluit niet aan", bekend.some(r => Number(r.verdeling?.verschil) > 0)],
-    ["over", "Blijft over", bekend.some(r => Number(r.marge) > 0)],
-    ["verlies", "Verlies", max > 100],
+    [styles.margeNieuw, "Blijft over · nieuwste jaar", marges.length > 0],
+    [styles.margeEerder, "Blijft over · eerdere jaren", reeks.length > 1 && marges.length > 0],
+    [styles.verlies, "Verlies", marges.some(m => m < 0)],
+    [styles.kostprijs, "Kostprijs", splitsing],
+    [styles.overig, "Overige kosten per saldo", splitsing],
+    [styles.verschil, "Sluit niet aan", reeks.some(r => Number(r.verdeling?.verschil) > 0)],
   ] as const;
-  // Het vergelijkingspunt in de grafiek: bij een gemiddelde marge begint "blijft over" op deze hoogte.
-  // Een gemiddeld verlies krijgt geen lijn: die zou door de percentages boven de staven lopen.
-  const lijn = Number(gemiddeld?.gemiddeld) > 0 ? Number(gemiddeld?.gemiddeld) : undefined;
 
   return <>
     <p className={styles.legenda}>{legenda.map(([soort, naam, zichtbaar]) => zichtbaar &&
-      <span key={soort}><i className={styles[soort]}/>{naam}</span>)}
-      {lijn != null && <span><i className={styles.gemiddeld}/>Gemiddeld blijft {percentage(lijn)}{eenheid} over
-        {" "}({bereik(gemiddeld?.gemiddeld_jaren)})</span>}</p>
-    <ol className={styles.staven}>{reeks.map((r, i) => {
-      const marge = Number(r.marge);
-      const delen: [keyof typeof styles, string, number][] = r.verdeling
-        ? [["kostprijs", "Kostprijs", Number(r.verdeling.kostprijs)], ["overig", "Overige kosten per saldo", Number(r.verdeling.overig)],
-          ["verschil", "Sluit niet aan", Number(r.verdeling.verschil)]]
-        : [["kosten", "Alle kosten", Math.max(0, Number(r.kostenpercentage))]];
-      let hoogte = 0;
+      <span key={naam}><i className={soort}/>{naam}</span>)}
+      {gemiddeld != null && <span><i className={styles.gemiddeld}/>Gemiddelde marge <strong>{punt(gemiddeld)}%</strong>
+        {" "}({jarenreeks(cijfers?.marge.gemiddeld_jaren ?? [])})</span>}</p>
+    <ol className={`${styles.staven} ${styles.margestaven}`}>{reeks.map((r, i) => {
+      const marge = r.marge == null ? undefined : Number(r.marge);
+      const nieuw = r.jaar === nieuwste;
+      const top = marge == null ? y(0) : y(Math.max(0, marge));
+      const lengte = marge == null ? 0 : Math.abs(y(marge) - y(0));
+      // Past de tekst niet in de staaf, dan staat zij erboven of, bij verlies, eronder.
+      const binnen = lengte >= 44;
+      const tekst = <span className={styles.margetekst}>
+        <strong>{marge == null ? "—" : `${punt(marge)}%`}</strong>
+        {r.resultaat != null && <small>{miljoen(r.resultaat)}{eenheid(r, "resultaat")}</small>}</span>;
+      const delen = r.verdeling && [["kostprijs", "Kostprijs", r.verdeling.kostprijs],
+        ["overig", "Overige kosten per saldo", r.verdeling.overig], ["verschil", "Sluit niet aan", r.verdeling.verschil]] as const;
+      const totaal = Math.max(100, ...(delen ? [delen.reduce((som, [, , w]) => som + Number(w), 0)] : []));
+      const omzet = r.omzet != null && zelfdeValuta(r) ? Number(r.omzet) : undefined;
       return <li key={r.jaar} className={i > 0 && r.breuk ? styles.breuk : undefined}>
-        <div className={styles.vak} style={{ height: 272 }}>
-          {r.marge != null && delen.map(([soort, naam, deel]) => {
-            const van = hoogte;
-            const tot = hoogte += deel;
-            return deel > 0 && <span key={soort} className={`${styles.deel} ${styles[soort]}`}
-              style={{ top: 28 + (max - tot) * schaal, height: (tot - van) * schaal }}>
-              <span className="visually-hidden">{naam} </span>
-              <span className={(tot - van) * schaal < 18 ? "visually-hidden" : styles.getal}>{percentage(deel)}</span>
-            </span>;
-          })}
-          {r.marge != null && marge !== 0 && <span className={`${styles.deel} ${marge > 0 ? styles.over : styles.verlies}`}
-            style={{ top: 28 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal, height: (marge > 0 ? Math.min(100, marge) : -marge) * schaal }}/>}
-          {max > 100 && <i className={styles.nul} style={{ top: 28 + (max - 100) * schaal }}/>}
-          <i className={styles.nul} style={{ top: 268 }}/>
-          {lijn != null && <i className={styles.gemiddeld} style={{ top: 28 + (max - 100 + lijn) * schaal }}/>}
-          <strong style={{ top: r.marge == null ? 243 : 3 + (max - Math.max(100, Number(r.kostenpercentage))) * schaal }}>
-            {procent(r, eenheid) ?? "—"}</strong>
+        <div className={styles.vak} style={{ height: PLOT + 24 }}>
+          {raster.map(w => <i key={w} className={w === 0 ? styles.nul : styles.rasterlijn} style={{ top: 12 + y(w) }}/>)}
+          {i === 0 && raster.map(w => <small key={w} className={styles.as} style={{ top: 12 + y(w) - 16 }}>{punt(w, stap < 1 ? 1 : 0)}%</small>)}
+          {marge != null && <span className={`${styles.margestaaf} ${marge < 0 ? styles.verlies : nieuw ? styles.margeNieuw : styles.margeEerder}`}
+            style={{ top: 12 + top, height: Math.max(1, lengte) }}>{binnen && tekst}</span>}
+          {(!binnen || marge == null) && <span className={styles.margelabel}
+            style={marge != null && marge < 0 ? { top: 12 + y(0) + lengte + 2 } : { top: 12 + top - 38 }}>
+            {marge == null ? <span className={styles.ontbreekt}>Ontbreekt</span> : tekst}</span>}
+          {gemiddeld != null && <i className={styles.gemiddeld} style={{ top: 12 + y(gemiddeld) - 1 }}/>}
         </div>
-        <span>{r.jaar}</span>
+        {splitsing && <div className={styles.splitsing}>
+          {delen ? <>
+            <span className={styles.strook} role="img" aria-label={`Per 100 omzet: ${delen.map(([, naam, w]) => `${naam} ${punt(w)}`).join(", ")}`}>
+              {delen.map(([soort, naam, w]) => Number(w) > 0 &&
+                <i key={soort} className={styles[soort]} title={naam} style={{ width: `${Number(w) / totaal * 100}%` }}/>)}
+              {marge != null && marge > 0 && <i className={nieuw ? styles.margeNieuw : styles.margeEerder}
+                style={{ width: `${marge / totaal * 100}%` }}/>}
+            </span>
+            <small>{punt(r.verdeling!.kostprijs)} · {punt(r.verdeling!.overig)}</small>
+          </> : <small>{marge == null ? "—" : "Geen splitsing"}</small>}
+        </div>}
+        <div className={styles.omzetvak}>
+          {omzet != null && <i className={nieuw ? styles.margeNieuw : styles.margeEerder} style={{ height: Math.max(1, omzet / maxOmzet * 48) }}/>}
+          <small>{r.omzet == null ? "—" : `${afgerond(r.omzet)}${eenheid(r, "omzet")}`}</small>
+        </div>
+        <span className={styles.jaarlabel}>{r.jaar}</span>
+        <small className={styles.groei}>{groei?.jaren[r.jaar] != null ? `${metTeken(Number(groei.jaren[r.jaar]), punt(Math.abs(Number(groei.jaren[r.jaar]))))}%` : "\u00a0"}</small>
       </li>;
     })}</ol>
+    <p className={styles.omzetkop}>
+      <span>Omzet in miljoenen {valuta} · onder het jaar de groei ten opzichte van het jaar ervoor</span>
+      {groei?.periode && <span>{groei.periode.groei != null
+        ? <><strong>{metTeken(Number(groei.periode.groei), punt(Math.abs(Number(groei.periode.groei))))}%</strong> {groei.periode.van} → {groei.periode.tot}</>
+        : <>Groei {groei.periode.van} → {groei.periode.tot} niet vast te stellen: {groei.periode.reden}</>}</span>}
+    </p>
   </>;
+}
+
+/** De valuta van een bronbedrag; de omzet kan een eigen basis hebben. */
+function munt(r: Jaar, veld: "omzet" | "resultaat") {
+  return r.perioden?.[veld]?.valuta ?? (veld === "omzet" ? r.omloopbasis?.valuta : undefined) ?? r.valuta;
 }

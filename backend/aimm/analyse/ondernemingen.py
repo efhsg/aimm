@@ -115,7 +115,7 @@ def analyseer(reeks: dict) -> dict:
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
     analyse = {**reeks, "jaren": jaren, "winstkwaliteit": winstkwaliteit(jaren),
             "berekend": any("marge" in rij for rij in jaren),
-            "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",
+            "vraag": f"Hoeveel blijft over van elke 100 {valuta} omzet?" if valuta else "Hoeveel blijft over van de omzet?",
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}
     analyse = met_rendement(

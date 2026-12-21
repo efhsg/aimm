@@ -49,3 +49,10 @@ export function useBreedte(standaard: number) {
   }, []);
   return [ref, breedte] as const;
 }
+
+/** 1, 2 of 5 maal een macht van tien, zodat de rasterlijnen op ronde waarden liggen. */
+export function rondeStap(ruw: number) {
+  if (!(ruw > 0)) return 1;
+  const macht = 10 ** Math.floor(Math.log10(ruw));
+  return [1, 2, 5, 10].map(f => f * macht).find(s => s >= ruw) ?? 10 * macht;
+}

@@ -1,57 +1,86 @@
-import type { Periodecijfers } from "./model";
-import { bereik, metTeken, miljoen, opsomming, percentage } from "./notatie";
+import type { ReactNode } from "react";
+import type { Gemiddelde, Periodecijfers } from "./model";
+import { bereik, jarenreeks, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
 import { Melding } from "../melding";
 import styles from "../verdienkracht.module.css";
 
-/** Bovenaan: elk kerncijfer met een vergelijkingspunt, zodat beter of slechter ook zonder kleur leesbaar is. */
+/** Bovenaan: per kerncijfer het getal, één vergelijking, één statusregel en de kaart met het verloop. */
 export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
   const { marge, rendement, kas_per_winst: kas, vrije_kasstroom: vrij } = cijfers;
   const [eerste, laatste] = cijfers.jaren;
   const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
+  const kasstatus = [
+    kas.totalen && `${miljoen(kas.totalen.na_investeringen)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}`,
+    kas.verliesjaren?.length && `met het groepsverlies van ${jarenreeks(kas.verliesjaren)}`,
+    kas.uitgesloten && Object.keys(kas.uitgesloten).length > 0 && `telt niet mee: ${jarenreeks(Object.keys(kas.uitgesloten))}`,
+  ];
   return <>{cijfers.ontbrekend.map(m => <Melding key={m.invoer} soort="info" kop="Ontbreekt.">{m.tekst}</Melding>)}
   <ul className={styles.kerncijfers} aria-label={`Kerncijfers ${eerste}–${laatste}`}>
-    <li className="card">
-      <span className="muted">Operationele marge {marge.jaar}</span>
-      {marge.waarde ? <strong>{percentage(Number(marge.waarde))}%</strong> : ontbreekt}
-      {marge.reden && <small>{marge.reden}</small>}
-      {marge.verschil != null
-        ? <small>{metTeken(Number(marge.verschil), percentage(Math.abs(Number(marge.verschil))))} procentpunt
-          ten opzichte van {marge.vorig_jaar} ({percentage(Number(marge.vorige))}%)</small>
-        : marge.verschil_reden && <small>Vergelijking met {marge.vorig_jaar} niet vast te stellen: {marge.verschil_reden}</small>}
-      {marge.voorbehoud && <small className={styles.voorbehoud}>Let op: {marge.voorbehoud}</small>}
-      {marge.gemiddeld && <small>Gemiddeld {percentage(Number(marge.gemiddeld))}% over {bereik(marge.gemiddeld_jaren)}
-        {Object.keys(marge.ontbreekt).length > 0 && ` (zonder ${opsomming.format(Object.keys(marge.ontbreekt))})`}</small>}
-    </li>
-    <li className="card">
-      <span className="muted">Rendement op aangewend kapitaal {rendement.jaar}</span>
-      {rendement.waarde ? <strong>{percentage(Number(rendement.waarde))}%</strong> : ontbreekt}
-      {rendement.waarde_reden && <small>{rendement.waarde_reden}</small>}
-      {rendement.eerste_jaar !== rendement.jaar && (rendement.eerste
-        ? <small>In {rendement.eerste_jaar}: {percentage(Number(rendement.eerste))}%</small>
-        : rendement.eerste_reden && <small>Vergelijking met {rendement.eerste_jaar} niet vast te stellen: {rendement.eerste_reden}</small>)}
-    </li>
-    <li className="card">
-      <span className="muted">Operationele kasstroom / groepswinst {bereik(kas.jaren)}</span>
-      {kas.verhouding ? <strong>{percentage(Number(kas.verhouding))}%</strong> : ontbreekt}
-      {kas.totalen && <small>{miljoen(kas.totalen.operationeel)} tegenover {miljoen(kas.totalen.groepswinst)} miljoen {kas.valuta}</small>}
-      {kas.reden && <small>{kas.reden}</small>}
-      {kas.uitgesloten && Object.keys(kas.uitgesloten).length > 0 &&
-        <small>Telt niet mee: {opsomming.format(Object.keys(kas.uitgesloten).sort())} (zie Van winst naar kas)</small>}
-    </li>
-    <li className="card">
-      <span className="muted">Vrije kasstroom volgens Morningstar {vrij.jaar}</span>
-      {vrij.bedrag != null ? <strong>{miljoen(vrij.bedrag)} <small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
-      {vrij.reden && <small>{vrij.reden}</small>}
-      {vrij.vorige && <small>{vrij.vorig_jaar}: {miljoen(vrij.vorige.bedrag)} miljoen {vrij.vorige.valuta}
-        {vrij.verschil != null && <> · {metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
-          {vrij.groei != null && ` (${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}</>}</small>}
-      {vrij.verschil_reden && <small>Verandering ten opzichte van {vrij.vorig_jaar} niet vast te stellen: {vrij.verschil_reden}</small>}
-      {vrij.groei_reden && <small>Groeipercentage niet te berekenen: {vrij.groei_reden}</small>}
-    </li>
+    <Tegel naam="Operationele marge" periode={marge.jaar} link={["#marge", "Marge per jaar"]}
+      getal={marge.waarde ? <strong>{punt(marge.waarde)}%</strong> : ontbreekt}
+      vergelijking={vergelijking(marge)} status={status(marge)}/>
+    <Tegel naam="Rendement op aangewend kapitaal" periode={rendement.jaar} link={["#rendement", "Rendement per jaar"]}
+      getal={rendement.waarde ? <strong>{punt(rendement.waarde)}%</strong> : ontbreekt}
+      vergelijking={vergelijking(rendement)} status={status(rendement)}/>
+    <Tegel naam="Vrije kasstroom / groepswinst" periode={bereik(kas.jaren)} link={["#kas", "Van winst naar kas"]}
+      getal={kas.verhouding ? <strong>{punt(kas.verhouding)}%</strong> : ontbreekt}
+      vergelijking={kas.plaats ? DEKKING[kas.plaats] : kas.reden} status={zin(kasstatus)}/>
+    <Tegel naam="Vrije kasstroom" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
+      getal={vrij.bedrag != null ? <strong>{miljoen(vrij.bedrag)} <small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
+      vergelijking={vrij.verschil != null
+        ? <>{metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
+          {vrij.groei != null && ` (${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}
+          {" "}ten opzichte van {vrij.vorig_jaar}</>
+        : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`}
+      status={zin(["Volgens de definitie van Morningstar", vrij.reden,
+        vrij.groei_reden && `Groeipercentage niet te berekenen: ${vrij.groei_reden}`])}/>
     <li className={`card ${styles.prijs}`}>
       <span className="muted">Prijs</span>
-      <strong className={styles.ontbreekt}>Nog niet berekend</strong>
-      <small>Koers en waarde per aandeel volgen in een latere stap.</small>
+      <span>Nog niet berekend</span>
+      <small className="muted">Koers en waarde per aandeel volgen in een latere stap.</small>
     </li>
   </ul></>;
+}
+
+function Tegel({ naam, periode, getal, vergelijking, status, link }: {
+  naam: string; periode: string | number; getal: ReactNode; vergelijking?: ReactNode;
+  status?: string; link: [string, string];
+}) {
+  return <li className="card">
+    <span className={`muted ${styles.tegelkop}`}><span>{naam}</span><span>{periode}</span></span>
+    {getal}
+    {vergelijking && <span>{vergelijking}</span>}
+    {status && <small className="muted">{status}</small>}
+    <a className={styles.tegellink} href={link[0]}>{link[1]} ›</a>
+  </li>;
+}
+
+const DEKKING = {
+  boven: "Boven 100%: er bleef meer vrije kas over dan er winst was",
+  gelijk: "Op 100%: er bleef evenveel vrije kas over als er winst was",
+  onder: "Onder 100%: er bleef minder vrije kas over dan er winst was",
+} as const;
+
+/** Het nieuwste jaar tegenover het gemiddelde; zonder vergelijking de reden uit de analyse. */
+function vergelijking(c: Gemiddelde) {
+  if (c.verschil == null || !c.gemiddeld) return c.vergelijking_reden ?? c.reden;
+  const gemiddeld = `het gemiddelde van ${punt(c.gemiddeld)}% over ${jarenreeks(c.gemiddeld_jaren ?? [])}`;
+  return c.plaats === "gelijk" ? `Gelijk aan ${gemiddeld}`
+    : `${percentage(Math.abs(Number(c.verschil)))} procentpunt ${c.plaats} ${gemiddeld}`;
+}
+
+/** Wat ontbreekt, welke jaren het gemiddelde sterk beïnvloeden en welke overgangen beperkt vergelijkbaar zijn. */
+function status(c: Gemiddelde) {
+  const open = Object.keys(c.ontbreekt);
+  const invloed = c.invloed?.map(i => `${i.soort} in ${i.jaar} (${punt(i.waarde)}%)`) ?? [];
+  return zin([
+    open.length > 0 && `${jarenreeks(open)} ${open.length === 1 ? "ontbreekt" : "ontbreken"}`,
+    invloed.length > 0 && opsomming.format(invloed),
+    c.beperkt.length > 0 && `beperkt vergelijkbaar: ${opsomming.format(c.beperkt.map(b => `${b.van}–${b.tot}`))}`,
+  ]);
+}
+
+function zin(delen: (string | false | 0 | undefined | null)[]) {
+  const tekst = delen.filter(Boolean).join(" · ");
+  return tekst ? tekst.charAt(0).toUpperCase() + tekst.slice(1) : undefined;
 }
