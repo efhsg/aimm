@@ -82,12 +82,51 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
 
-Bij totale lasten inclusief afzonderlijke rente volgt AIMM de definitie van
-[Morningstar Operating Income, veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25).
-Als de groepsrekening deze indeling bevestigt, nemen we omzet min totale lasten
-plus rentelasten. Resultaat uit deelnemingen en de hele post rente en overige
-baten blijven buiten de teller. Afwaarderingen blijven in de lasten.
-Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten.
+Een passend gerapporteerd bedrijfsresultaat gaat voor, ook bij nul of verlies.
+Ontbreekt dat en bevatten de totale lasten vóór winstbelasting ook rente, dan
+leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
+
+- **Bedrijfsresultaat = netto-omzet − (totale lasten vóór winstbelasting − uitgesloten lasten).**
+  Uitgesloten zijn de rentelasten en posten die de verslaggevingsstandaard
+  uitdrukkelijk buiten het bedrijfsresultaat plaatst, zoals onder US GAAP de
+  pensioen- en uitkeringskosten buiten de diensttijd
+  ([ASC 715-20-45-3A](https://storage.fasb.org/ASU%202017-07.pdf#page=12)).
+  Afschrijvingen, afwaarderingen en aandelenbeloning blijven in de lasten.
+- **Tegenproef.** Winst vóór belasting plus dezelfde uitgesloten lasten, min alle
+  baten buiten de netto-omzet met hun eigen teken, inclusief deelnemingen.
+  Beide routes moeten binnen de bronprecisie gelijk zijn.
+- **Afbakening van de omzet.** Heeft de groepsstaat winst vóór belasting = totale
+  baten − totale lasten, dan bepaalt AIMM de netto-omzet eenmaal uit de batenkant,
+  los van de kostensoorten in de lasten. Het batentotaal is zelf geen netto-omzet,
+  ook niet als een uitsplitsing ontbreekt. Een smal omzetbegrip als totaal, zoals
+  contractomzet, is wel omzet, ongeacht zijn uitsplitsing. Een uitsplitsing in alleen
+  omzetposten bewijst het totaal alleen als ze sluit. Toont de groepsstaat onder de baten
+  meer dan één onafhankelijke post die omzet kan zijn, dan blijft de omzet open, ook als
+  een rekenrelatie ontbreekt. Een onderdeel van een sluitende uitsplitsing van een andere
+  omzetpost is geen extra omzet. Een onderdeel is een direct deel van een getoonde, sluitende optelling
+  van een bewezen omzetpost, ook als het een eigen post is. Extra omzet telt alleen in de
+  regels vóór het batentotaal of het brede totaal. Toont de staat precies één onafhankelijke omzetpost, dan is die de omzet.
+  Een onderdeel is bij geen enkele omzetkeuze de volledige omzet; zonder ander bewijs
+  blijft de omzet open. Anders moet de uitsplitsing precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
+  kan zijn, ook niet in de rekenrelaties onder een overige batenpost: een omzetbegrip,
+  een eigen post die de verankering aan omzet koppelt of een standaardbegrip dat de
+  koppeltabel niet buiten de omzet plaatst. Het brede US GAAP-begrip `Revenues` telt
+  alleen als netto-omzet als de rekenrelaties van de groepsstaat het als deel van de
+  brutowinst of het bedrijfsresultaat bevestigen, of als de uitsplitsing van de baten
+  het aanwijst. Afleiding, marge en omloop gebruiken dezelfde uitkomst, inclusief de
+  gewone controle op accijnzen en verkoopbelastingen. Een afgewezen omzet krijgt geen
+  tweede schatting en laat het bedrijfsresultaat open.
+- **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
+  de koppeltabel. Is dat niet zo, dan blijft alleen het bedrijfsresultaat open.
+
+Morningstar Operating Income ([veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25))
+sluit beleggingsinkomsten uit. Alle baten buiten de netto-omzet weglaten is een
+keuze van AIMM; de samenstelling van een volledig weggelaten batenpost hoeft dan
+niet bekend te zijn. Dezelfde netto-omzet geldt voor afleiding, marge en omloop.
+Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten. Dat beperkt de
+vergelijkbaarheid met een bedrijf dat dezelfde activiteiten zelf uitvoert.
+Bij ROCE staat die beperking als voorbehoud. Een overgang tussen gerapporteerd en
+afgeleid in opeenvolgende jaren wordt bij de marge en bij ROCE gemeld.
 
 ## Historische vrije kasstroom
 

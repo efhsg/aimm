@@ -55,6 +55,48 @@ def _marge(rij, *, enkele_opgave=False):
     return {**rij, "marge": str(marge), "kostenpercentage": str(100 - marge), "verdeling": _verdeling(rij)}
 
 
+def _voeg_toe(deel, vorige, huidige, uitleg):
+    if "breuk" in deel:
+        deel["breuk"]["uitleg"] += " " + uitleg
+    else:
+        deel["breuk"] = {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
+
+
+def _status(rij):
+    return rij.get("onderbouwing", {}).get("resultaat", {}).get("status")
+
+
+def _markeer_overgang(jaren):
+    """Een gerapporteerd en een afgeleid bedrijfsresultaat in opeenvolgende jaren: marge en ROCE beperkt vergelijkbaar."""
+    label = {"gerapporteerd": "gerapporteerd", "afgeleid": "afgeleid volgens AIMM"}
+    for vorige, huidige in zip(jaren, jaren[1:]):
+        was, nu = _status(vorige), _status(huidige)
+        if {was, nu} != {"gerapporteerd", "afgeleid"} or huidige.get("jaar") != vorige.get("jaar", 0) + 1:
+            continue
+        uitleg = (f"Het bedrijfsresultaat is in {vorige['jaar']} {label[was]} en in {huidige['jaar']} {label[nu]}. "
+                  "Beide kunnen andere baten en lasten omvatten. De jaren zijn daardoor beperkt vergelijkbaar.")
+        if "marge" in vorige and "marge" in huidige:
+            _voeg_toe(huidige, vorige, huidige, uitleg)
+        for veld in ("rendement", "marge"):
+            oud, nieuw = (r.get("kapitaal", {}).get(veld, {}) for r in (vorige, huidige))
+            if "waarde" in oud and "waarde" in nieuw:
+                _voeg_toe(nieuw, vorige, huidige, uitleg)
+
+
+def _deelnemingen_voorbehoud(jaren):
+    """De ROCE-teller laat bij de afleiding alle baten buiten de netto-omzet weg, ook deelnemingswinst."""
+    getroffen = [r["jaar"] for r in jaren if r.get("onderbouwing", {}).get("resultaat", {}).get("buiten")
+                 and "waarde" in r.get("kapitaal", {}).get("rendement", {})]
+    if not getroffen:
+        return None
+    jaren_tekst = str(getroffen[0]) if len(getroffen) == 1 else f"{getroffen[0]}–{getroffen[-1]}"
+    if getroffen != list(range(getroffen[0], getroffen[-1] + 1)):
+        jaren_tekst = ", ".join(map(str, getroffen))
+    return (f"In {jaren_tekst} laat het afgeleide bedrijfsresultaat alle baten buiten de netto-omzet weg, ook een "
+            "resultaat uit deelnemingen. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
+            "daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
+
+
 def _miljoenen(bedrag, valuta):
     miljoen = Decimal(bedrag) / 10**6
     getal = f"{miljoen:,.{1 if abs(miljoen) < 100 else 0}f}"
@@ -81,6 +123,9 @@ def analyseer(reeks: dict) -> dict:
         baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
         toelichting="ROCE = bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%. Aangewend kapitaal = totale activa − kortlopende verplichtingen.",
     )
+    _markeer_overgang(analyse["jaren"])
+    if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"]):
+        analyse["kapitaal"]["voorbehoud"] = voorbehoud
     analyse["kerncijfers"] = kerncijfers(analyse["jaren"], analyse["winstkwaliteit"])
     return analyse
 

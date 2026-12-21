@@ -1,5 +1,8 @@
 """Omzet, bedrijfsresultaat en de onderliggende bedrijfskosten."""
 
+from dataclasses import replace
+
+
 from ..publicaties import actuele_opgaven
 from ..gedeeld import groepsstaat, segmentstaat, staatkoppen, uitgesplitst
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
@@ -7,8 +10,9 @@ from ..xbrl import bereik, controleer_bedragen
 from .groepsstaat import _bedrag
 from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, _CONTRACT, _GOEDEREN,
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
-                                 _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
-                                 Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd)
+                                 _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
+                                 Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
+                                 batenstaat, extra_omzet, omzetposten)
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
 
@@ -38,12 +42,20 @@ def _accijnsstructuur(staten, ankers):
     return netto, twijfel
 
 
-def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False):
-    tags = [t for t in _OMZET if t in posten]
-    if not tags and contract:
-        tags = [_CONTRACT]
-    if not tags and goederen:
-        tags = [_GOEDEREN]
+def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandidaat=None, onbewezen=None):
+    # `kandidaat`: de omzetpost uit de totale baten (Batenstaat). Ook die doorloopt de controles hieronder.
+    # `onbewezen`: per totaal dat het bronbewijs niet als netto-omzet bevestigt de reden.
+    if kandidaat:
+        tags = [kandidaat]
+    else:
+        onbewezen = onbewezen or {}
+        tags = [t for t in _OMZET if t in posten and t not in onbewezen]
+        if not tags and contract:
+            tags = [_CONTRACT]
+        if not tags and goederen:
+            tags = [_GOEDEREN]
+        if not tags and (redenen := [onbewezen[t] for t in onbewezen if t in posten and t in _OMZET]):
+            return None, [], redenen[0]
     omzet = _bedrag(posten, tags)
     # Een standaardbegrip voor omzet geldt als netto-omzet, tenzij de geconsolideerde staat twijfel wekt.
     netto, twijfel = _accijnsstructuur(staten, ankers)
@@ -200,11 +212,59 @@ def _invoer(posten, feiten, staten, ankers):
         segment |= in_segment
         if regels:
             rollen.append(Rol(rol, pre, cal, berekening, frozenset(regels)))
-    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment)
+    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment,
+                  _omzetkeuze(batenstaat(rollen, ankers, posten, feiten), posten, staten, ankers))
 
 
-def _bedrijfsresultaat(posten, feiten, staten, ankers=()):
-    invoer = _invoer(posten, feiten, staten, ankers)
+def _omzetkeuze(baten, posten, staten, ankers):
+    """Leg de definitieve omzetkeuze vast bij de Batenstaat: één uitkomst voor afleiding, marge en omloop."""
+    if baten is None or not (baten.omzet or baten.reden or baten.kandidaat):
+        return baten
+    if baten.reden:
+        return replace(baten, uitkomst=(None, [], baten.reden))
+    uitkomst = _omzet(posten, staten, ankers, kandidaat=baten.omzet or baten.kandidaat)
+    if uitkomst[0] is None:
+        return replace(baten, omzet=None, reden=uitkomst[2], uitkomst=uitkomst)
+    return replace(baten, uitkomst=uitkomst)
+
+
+def _onbewezen(invoer):
+    """Totalen die het bronbewijs niet als netto-omzet bevestigt, met de reden."""
+    onbewezen = {}
+    baten = invoer.baten
+    if baten and baten.totaal:
+        onbewezen[baten.totaal] = (f"{baten.totaal} is in de groepsstaat het totaal van alle baten vóór de lasten. "
+                                   "De uitsplitsing wijst daarin geen netto-omzet aan")
+    # Een bewezen onderdeel van een getoonde omzetpost is nooit de volledige omzet, ook niet bij terugval
+    # en ook zonder Batenstaat.
+    for rol in invoer.rollen:
+        for deel, geheel in omzetposten(rol, invoer.posten, invoer.feiten, invoer.ankers)[1].items():
+            onbewezen.setdefault(deel, f"{deel} is een bewezen onderdeel van {geheel} en dus niet de volledige "
+                                       "netto-omzet")
+    # Het brede begrip kan ook overige baten omvatten. Alleen de rekenrelaties van de groepsstaat
+    # bevestigen het als omzet: als deel van de brutowinst of van het bedrijfsresultaat.
+    if not any(delen.get(_BREED) == 1 for r in invoer.rollen for totaal, delen in r.berekening.items()
+               if totaal in (_BRUTO, *_RESULTAAT)):
+        onbewezen.setdefault(_BREED, f"De rekenrelaties van de groepsstaat bevestigen {_BREED} niet als netto-omzet "
+                                     "in de brutowinst of het bedrijfsresultaat. Het begrip kan ook overige baten omvatten")
+    return onbewezen
+
+
+def _omzetuitkomst(invoer, goederen=False, contract=False):
+    """De ene omzetkeuze voor marge en omloop: die van de Batenstaat, anders de gewone keuze zonder onbewezen totalen."""
+    if invoer.baten and invoer.baten.uitkomst:
+        return invoer.baten.uitkomst
+    # Zonder Batenstaat maar met het brede totaal in de groepsstaat: dezelfde toets op extra omzet vóór dat totaal.
+    for rol in invoer.rollen:
+        getoond = extra_omzet(rol, _BREED, invoer.posten, invoer.feiten, invoer.ankers)[0]
+        if len(getoond) > 1:
+            return None, [], (f"De groepsstaat toont vóór {_BREED} {' en '.join(getoond)}, die elk omzet kunnen zijn. "
+                              "Welke de volledige netto-omzet is, is onzeker")
+    return _omzet(invoer.posten, invoer.staten, invoer.ankers, goederen, contract, onbewezen=_onbewezen(invoer))
+
+
+def _bedrijfsresultaat(posten, feiten, staten, ankers=(), invoer=None):
+    invoer = invoer or _invoer(posten, feiten, staten, ankers)
     groepsrekening = False
     for strategie in _STRATEGIEEN:
         beslissing = strategie(invoer)
@@ -229,19 +289,24 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
-    beslissing = _bedrijfsresultaat(posten, feiten, staten, ankers)
+    invoer = _invoer(posten, feiten, staten, ankers)
+    beslissing = _bedrijfsresultaat(posten, feiten, staten, ankers, invoer)
     resultaat = beslissing.bedrag
     # Goederenomzet en contractomzet kunnen deelposten zijn. Alleen de afleiding
     # die ze als volledige omzet bevestigt, mag ze aanwijzen.
     goederen, contract = _GOEDEREN in beslissing.omzet, _CONTRACT in beslissing.omzet
-    if (goederen or contract) and "omzet" not in rij["gemeld"]:
+    baten = invoer.baten
+    if (goederen or contract or (baten and baten.totaal)) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract)
+    omzet, tags, reden = _omzetuitkomst(invoer, goederen, contract)
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")
     rij["onderbouwing"] = {"resultaat": keuze}
     redenen = [reden] if reden else []
+    if reden:
+        # De jaarreeks toont deze reden als alle actuele opgaven haar delen.
+        rij["onderbouwing"]["omzet"] = {"status": "onbekend", "reden": reden + "."}
     if omzet is not None:
         rij["omzet"] = str(omzet)
         rij["bronposten"]["omzet"] = tags

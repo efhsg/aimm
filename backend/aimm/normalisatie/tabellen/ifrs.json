@@ -62,6 +62,18 @@
       "diverse_bedrijfsbaten": 1,
       "diverse_bedrijfslasten": -1
     },
+    "lasten_met_rente": {
+      "voor_belasting": [
+        "voor_belasting"
+      ],
+      "lasten": "bedrijfslasten",
+      "uitgesloten": [
+        "rentelasten"
+      ],
+      "kosten": [
+        "bedrijfskosten"
+      ]
+    },
     "grens": {
       "binnen": [
         "omzet",

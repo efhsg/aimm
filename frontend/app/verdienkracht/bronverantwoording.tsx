@@ -1,5 +1,5 @@
 import type { Jaar, Uitkomst } from "./model";
-import { bedragNotatie, miljoen, procent } from "./notatie";
+import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
 import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
@@ -29,8 +29,12 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
       const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
       return (teken < 0 ? " − " : i ? " + " : "") + getal;
     }).join("");
+    // De namen uit de publicatie, zoals de herkomst ze vastlegt.
+    const h = rij.herkomst?.[veld];
+    const namen = new Map([...h?.feiten ?? [], ...h?.tegenproef?.feiten ?? []].map(f => [f.begrip, f.naam]));
+    const begripnaam = (tag: string) => namen.get(tag) ?? tag;
     return <><small className={styles.herkomst}>
-      {keuze.status}
+      {keuze.status === "afgeleid" ? "afgeleid volgens AIMM" : keuze.status}
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
         {keuze.methode === "uitsplitsing" ? <>
@@ -39,10 +43,13 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
           <br/>Controle vanuit de gerapporteerde winst
           <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
         </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
-          <br/>Omzet − totale lasten + rentelasten
-          <br/>{bedrag(bedragen[0])} − {bedrag(bedragen[1])} + {bedrag(bedragen[2])}
-          <br/>Vóór belasting + rentelasten − resultaat deelnemingen − rente en overige baten
-          <br/>{bedrag(bedragen[3])} + {bedrag(bedragen[2])} − ({bedrag(bedragen[4])}) − ({bedrag(bedragen[5])}) = {bedrag(keuze.controle)}
+          <br/>Geen afzonderlijk bedrijfsresultaat gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
+            (keuze.buiten ?? []).map(tag => `${begripnaam(tag)} van ${bedrag(keuze.posten?.[tag])} miljoen ${rij.valuta ?? ""}`))} buiten
+          de berekening.
+          <br/>Netto-omzet − totale lasten + uitgesloten lasten
+          <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
+          <br/>Vóór belasting + uitgesloten lasten − baten buiten de netto-omzet
+          <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
         </> : <>
           <br/>Brutowinst − operationele lasten
           <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})

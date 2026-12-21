@@ -81,7 +81,7 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
 **Andere vragen uit de audit, buiten 09f**
 
 - **Omzet en marge.** De [grens van 0,1%](../.ai/features/.archive/02-verdienkracht/bronnenonderzoek.md#aansluiting-binnen-de-jaarregel)
-  was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L99)
+  was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L88)
   als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.
   Wanneer verandert dat verschil het oordeel over de marge?
 - **Banken.** Na 09d ontbreken de inkomsten en kostenratio van Nordea (2023–2025)
@@ -93,8 +93,12 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   [afgestoten activiteiten](onderzoek/groei-en-herinvestering.md#sanofi--opella)
   verbeteren het oordeel? Bij [Genuine Parts](onderzoek/bedrijfsresultaat-gpc.md)
   levert een eenvoudige aftrekking een bruikbaar bedrijfsresultaat op. Bij
-  [Shell](onderzoek/bedrijfsresultaat-xbrl.md) blijft het over 2019–2025 terecht open.
-  Twee mogelijke indelingen schelen in 2025 2,36 procentpunt rendement.
+  [Shell](onderzoek/bedrijfsresultaat-xbrl.md) bleef het na 09d over 2019–2025 open.
+  Sinds [09g](../.ai/features/09g-bedrijfsresultaat/spec.md) leidt AIMM het af uit
+  netto-omzet min de lasten exclusief rente, met alle overige baten erbuiten
+  (Shell 2025: 27.582 miljoen USD, Chevron 2025: 16.674). ExxonMobil blijft open:
+  `Revenues` is daar het totaal van alle baten vóór de lasten, zonder uitsplitsing die
+  de netto-omzet aanwijst ([bronproef](onderzoek/bedrijfsresultaat-exxonmobil.md)).
 
 ### Stand na 09e
 

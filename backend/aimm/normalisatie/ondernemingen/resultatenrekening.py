@@ -4,10 +4,12 @@ De strategieën in `strategieen/` importeren alleen deze module, nooit elkaar of
 """
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .. import koppeltabellen
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD  # noqa: F401 - voor de strategieën
+from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
+from ..xbrl import bereik, controleer_bedragen
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")
 _US = koppeltabellen.us_gaap("ondernemingen")
@@ -48,6 +50,14 @@ _RENTE = _IFRS["rentelasten"]
 _VOOR_IFRS = _IFRS["voor_belasting"]
 _CONTRACT = _IFRS["contractomzet"]
 _NETTO = _IFRS["nettowinst"]
+# Alle begrippen die (een deel van) de omzet aanduiden.
+_OMZETBEGRIPPEN = {*_OMZET, _CONTRACT, _GOEDEREN, _INCLUSIEF}
+# Per grondslag: de winst vóór belasting, het lastentotaal, de lasten erin die buiten het
+# bedrijfsresultaat vallen en de erkende bedrijfskosten.
+_LASTEN_MET_RENTE = tuple({k: set(v) if isinstance(v, list) else v for k, v in g.items()}
+                          for g in (_IFRS["lasten_met_rente"], _US["lasten_met_rente"]))
+_BREED = _US["omzet_totaal"]  # breed totaal: omzet en mogelijk overige baten
+_STANDAARD = {IFRS, US_GAAP, SRT}
 
 
 # ---------------------------------------------------------------- invoer en beslissingen
@@ -73,6 +83,7 @@ class Invoer:
     tags: tuple  # de gerapporteerde standaardbegrippen voor het bedrijfsresultaat
     rollen: tuple  # alleen rollen met groepsrelaties, in publicatievolgorde
     segment: bool  # een rol toont het bedrijfsresultaat per segment
+    baten: object = None  # de netto-omzet volgens de staat met totale baten en lasten (Batenstaat), of None
 
     @property
     def aanwezig(self):
@@ -140,6 +151,125 @@ def _verankerd(post, begrippen, ankers):
 def _raakt_buiten(post, ankers=()):
     """Een standaardbegrip buiten het bedrijfsresultaat, of een post die in de verankering daaraan raakt."""
     return _verankerd(post, _NIET_OPERATIONEEL, ankers)
+
+
+@dataclass(frozen=True)
+class Batenstaat:
+    """De groepsstaat met winst vóór belasting = totale baten − totale lasten.
+
+    De netto-omzet volgt alleen uit de batenkant, onafhankelijk van iedere kostensoort: `omzet` is de
+    bewezen omzetpost, `reden` het tegenbewijs, `uitkomst` de definitieve omzetkeuze (bedrag, begrippen,
+    reden), inclusief de controle op belastingen. Afleiding, marge en omloop gebruiken die ene uitkomst;
+    een afgewezen omzet krijgt geen tweede schatting. `opzet` noemt waarom de staat zelf niet eenduidig is.
+    """
+    rol: object = None
+    grondslag: dict = field(default_factory=dict)
+    voor: str = ""
+    totaal: str = ""
+    omzet: str | None = None
+    overig: dict = field(default_factory=dict)
+    reden: str | None = None  # zonder slotpunt, zoals de andere omzetredenen
+    opzet: str | None = None
+    uitkomst: tuple | None = None
+    kandidaat: str | None = None  # de enige onafhankelijke omzetpost die de staat toont, zonder bewezen uitsplitsing
+
+
+def _kan_omzet_zijn(post, ankers):
+    """Een post naast de netto-omzet die zelf omzet kan zijn: een omzetbegrip, een eigen post die de
+    ESEF-verankering aan een omzetbegrip koppelt, of een standaardbegrip dat de koppeltabellen niet buiten
+    de omzet plaatsen. De aard van een uitgesloten eigen post hoeft verder niet bekend te zijn."""
+    if post in _OMZETBEGRIPPEN or any((o, post) in ankers for o in _OMZETBEGRIPPEN):
+        return True
+    return voorvoegsel(post) in _STANDAARD and post not in (_OPERATIONEEL | _NIET_OPERATIONEEL)
+
+
+def omzetposten(rol, posten, feiten, ankers):
+    """Bewezen omzetposten in de groepsstaat en per bewezen onderdeel de post waarin het valt.
+
+    Bewezen is een smal omzetbegrip, of een getoonde post die omzet kan zijn en volgens de rekenrelaties binnen
+    de bronprecisie optelt uit delen met ten minste één omzetbegrip. Zo'n sluitende optelling maakt haar directe delen
+    ondergeschikt, ook eigen posten; een onderdeel is zelf geen bewezen totaal. Winst vóór belasting, andere
+    winsttotalen en het brede totaal zijn geen omzetpost.
+    """
+    staat = rol.berekening
+    geen = {*_WINST, _BREED, *(v for g in _LASTEN_MET_RENTE for v in g["voor_belasting"])}
+    getoond = {t for rij in rol.pre.values() for t, _, _ in rij if t in feiten and t not in geen}
+
+    def sluit(t):
+        delen = staat.get(t)
+        return bool(delen) and set(delen.values()) == {1} and not controleer_bedragen(
+            {t: delen}, [t, *delen], posten, feiten)
+
+    bewezen = {t for t in getoond if t in _OMZETBEGRIPPEN
+               or (_kan_omzet_zijn(t, ankers) and sluit(t) and not _OMZETBEGRIPPEN.isdisjoint(staat[t]))}
+    onderdelen = {d: t for t in sorted(bewezen) if sluit(t) for d in staat[t]}
+    return bewezen - onderdelen.keys(), onderdelen
+
+
+def extra_omzet(rol, totaal, posten, feiten, ankers):
+    """De onafhankelijke posten vóór `totaal` in de presentatie die omzet kunnen zijn, met de bewezen posten en onderdelen.
+
+    Alleen de batenregels vóór het totaal tellen; een bewezen onderdeel is geen extra omzet.
+    """
+    bewezen, onderdelen = omzetposten(rol, posten, feiten, ankers)
+    getoond = sorted({t for t in _presentatieregels(rol.pre, None, totaal)
+                      if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)} - onderdelen.keys())
+    return getoond, bewezen, onderdelen
+
+
+def batenstaat(rollen, ankers, posten=None, feiten=None):
+    """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft.
+
+    Het batentotaal vóór alle lasten bewijst zelf geen netto-omzet, ook niet als een uitsplitsing ontbreekt.
+    Alleen het begrip of de uitsplitsing kan dat: een smal omzetbegrip als totaal is omzet, ongeacht zijn
+    delen; anders moet de uitsplitsing de netto-omzet aanwijzen. Zonder omzet en zonder `reden` stelt de
+    staat de omzet niet vast; de gewone keuze geldt dan, zonder het batentotaal.
+    """
+    # Alleen de vorm van de staat telt (winst vóór belasting = totale baten − totale lasten),
+    # niet welke kostensoorten de lasten bevatten.
+    kandidaten = [(r, g, voor, totaal) for r in rollen for g in _LASTEN_MET_RENTE for voor in g["voor_belasting"]
+                  for totaal in r.cal.get(voor, {}) if totaal != g["lasten"] and r.cal[voor] == {totaal: 1, g["lasten"]: -1}]
+    if not kandidaten:
+        return None
+    if len(kandidaten) != 1:
+        return Batenstaat(opzet="Geen eenduidige rekenstaat voor winst vóór belasting.")
+    (r, g, voor, totaal), = kandidaten
+    staat = r.berekening
+    basis = Batenstaat(r, g, voor, totaal)
+    if totaal in _OMZETBEGRIPPEN - {_BREED}:
+        return replace(basis, omzet=totaal)
+    delen = staat.get(totaal, {})
+    omzet = [t for t in delen if t in _OMZETBEGRIPPEN]
+    # Alleen een sluitende uitsplitsing in uitsluitend omzetposten bewijst het totaal als omzet. Sluit ze niet,
+    # dan gelden de gewone toetsen op de omzetposten, inclusief het tegenbewijs van meerdere omzetposten.
+    if (delen and len(omzet) == len(delen) and set(delen.values()) == {1}
+            and not controleer_bedragen({totaal: delen}, [totaal, *delen], posten or {}, feiten or {})):
+        return replace(basis, omzet=totaal)
+    # Tegenbewijs uit dezelfde groepsstaat, vóór iedere terugval: toont ze onder de baten meer dan één post
+    # met een bedrag die omzet kan zijn, dan staat niet vast welke de volledige netto-omzet is.
+    # Alleen onafhankelijke posten tellen: een onderdeel van een sluitende uitsplitsing van een andere
+    # omzetpost (bestaande rekenrelaties) zit aantoonbaar in die post en is geen extra omzet.
+    feiten = feiten or {}
+    getoond, bewezen, onderdelen = extra_omzet(r, totaal, posten or {}, feiten, ankers)
+    if len(getoond) > 1:
+        return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
+                                    "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
+    # De enige onafhankelijke, bewezen omzetpost in de staat is de omzet; een onderdeel ervan nooit.
+    eigen = getoond[0] if getoond and getoond[0] in bewezen else None
+    if not omzet:
+        return replace(basis, kandidaat=eigen)
+    if len(omzet) != 1 or delen[omzet[0]] != 1:
+        return replace(basis, reden="De totale baten bevatten niet precies één netto-omzet")
+    omzet, = omzet
+    if omzet in onderdelen or (eigen and omzet != eigen):
+        return replace(basis, kandidaat=eigen)
+    overig = {t: w for t, w in delen.items() if t != omzet}
+    # Ook de onderliggende rekenrelaties van een overige batenpost in dezelfde staat kunnen omzet tonen.
+    for t in sorted(bereik(staat, overig)):
+        if _kan_omzet_zijn(t, ankers):
+            return replace(basis, reden=f"De baten bevatten naast {omzet} ook {t}, dat omzet kan zijn. "
+                                        f"Of {omzet} de volledige bedrijfsomzet dekt, is onzeker")
+    return replace(basis, omzet=omzet, overig=overig)
 
 
 def _presentatieregels(presentatie, begin, einde):

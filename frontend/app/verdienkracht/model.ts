@@ -16,7 +16,7 @@ type MetHerkomst = { herkomst?: Record<string, Herkomst> };
 export type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
   "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
 export type Kaart = {
-  basis: string; toelichting: string;
+  basis: string; toelichting: string; voorbehoud?: string;
   maten: [Maat, string, string][];
 } & ({ titel: string; posten: [Post, string][]; uitleg: string } | {
   teller: string; inkomsten: string;
@@ -72,6 +72,7 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
     berekening?: [string, number][];
     tegenproef?: [string, number][];
+    buiten?: string[]; uitgesloten?: string[];
     referentie?: string; publicatie?: string;
   } };
   bronposten?: Record<string, string[]>;
