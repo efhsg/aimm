@@ -14,10 +14,10 @@ Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 | 5 · vergelijking | zie *Oude en nieuwe omzet en ROCE* |
 
 Ook de bronproeftabel klopt: Shell 2024 29.992, Chevron 2023 26.229 en Chevron 2024 18.917.
-`sh scripts/check.sh` (R8): 63 backendtests geslaagd, frontend-typecontrole geslaagd. `sh scripts/architectuur.sh`: geen schendingen.
+`sh scripts/check.sh` (R9): 63 backendtests geslaagd, frontend-typecontrole geslaagd. `sh scripts/architectuur.sh`: geen schendingen.
 `normalisatie.PUBLICATIEKEUZE` gaat van 70 naar 71.
 
-## Eén beslissing over de bewijskracht van de omzet (R3–R8)
+## Eén beslissing over de bewijskracht van de omzet (R3–R9)
 
 Bij R1, R2 en R3 lag dezelfde aanname onder de fouten: dat een rekenkundige uitsplitsing, of het ontbreken ervan, bepaalt wat een totaal betekent. Zonder uitsplitsing gold het brede `Revenues` als netto-omzet. Ontbraken de relaties helemaal, dan viel de keuze terug op `Revenues` (R3-F1, en Chevron zonder de drie rekenbogen onder `Revenues`: 189.031 en 21.273). Met een uitsplitsing gold juist een smalle contractomzet als batentotaal (R3-F2).
 
@@ -28,12 +28,14 @@ Nu beslist de betekenis van het begrip, samen met het positieve bronbewijs:
   - Een smal omzetbegrip als totaal (contractomzet, goederen, netto-omzet) is omzet, ongeacht zijn delen.
   - Een uitsplitsing in uitsluitend omzetposten bewijst het brede totaal alleen als ze het totaal binnen de bronprecisie verklaart (bestaande `controleer_bedragen`, R4-F1).
   - Daarna, vóór iedere terugval, geldt het tegenbewijs uit dezelfde groepsstaat één keer (R5-F1). Toont de presentatie onder de baten meer dan één post met een bedrag die omzet kan zijn (`_kan_omzet_zijn`), dan blijft de omzet open met reden. Dat geldt ook als een rekenboog naar een van die posten ontbreekt. Een niet-sluitende uitsplitsing laat dit tegenbewijs dus staan. Alleen onafhankelijke posten tellen (R6-F1). Een post zit aantoonbaar in een andere omzetpost als hij onder die post valt in een sluitende uitsplitsing volgens de bestaande rekenrelaties; dan is hij geen extra omzet. Dat geldt ook als de bogen vanaf het brede batentotaal ontbreken.
-  - **`bewezen_onderdelen()`** (R8-F1) bepaalt eenmaal per groepsrol welke posten aantoonbaar in een omzetpost zitten. Het gaat om een getoonde post met een bedrag die de rekenrelaties binnen de bronprecisie als optelling tonen. Alle delen moeten omzet kunnen zijn, en ten minste één deel is een omzetbegrip. Alleen die directe delen zijn onderdelen. Totaalresultaat en OCI-optellingen vallen er zo buiten; een eerdere, ruimere versie raakte daardoor Ahold.
-  - Blijft precies één onafhankelijke getoonde post over, dan is die de omzet. Dat geldt voor een smal omzetbegrip en voor een bewezen totaal, ongeacht het begrip (ook `SalesRevenueServicesNet`). Het geldt ook als de uitsplitsing van het batentotaal ontbreekt of een onderdeel aanwijst. De omzet doorloopt dezelfde belasting- en brutowinstcontroles. De afleiding blijft dan open, want de batenuitsplitsing wijst de omzet niet aan.
-  - `_onbewezen()` sluit dezelfde bewezen onderdelen uit bij iedere terugval, ook zonder Batenstaat. Blijft geen bewezen omzet over, dan blijft de omzet open met reden: "… is een bewezen onderdeel van … en dus niet de volledige netto-omzet".
-  - Anders moet de uitsplitsing precies één omzetpost aanwijzen. Overige posten en de posten onder hen mogen dan geen omzet kunnen zijn.
-  - Tegenbewijs geeft een `reden`. Dan volgt geen tweede schatting.
-- **`_onbewezen()`** (`bedrijfsresultaat.py`) noemt de totalen die het bewijs niet bevestigt:
+  - **`omzetposten()`** (R8-F1, R9-F1) bepaalt eenmaal per groepsrol de bewezen omzetposten en hun onderdelen.
+    - Bewezen is een smal omzetbegrip, of een getoonde post die omzet kan zijn en volgens de rekenrelaties binnen de bronprecisie optelt uit delen met ten minste één omzetbegrip.
+    - Zo'n sluitende optelling maakt haar directe delen ondergeschikt, ook eigen posten zoals `ext:Diensten`.
+    - Winst vóór belasting, andere winsttotalen en het brede totaal zijn geen omzetpost.
+    - Een onderdeel is zelf nooit een bewezen totaal.
+  - **`extra_omzet()`** toetst één regel. Als mogelijke extra omzet tellen alleen de getoonde regels vóór het batentotaal, of zonder Batenstaat vóór het getoonde brede totaal, voor zover ze omzet kunnen zijn. Bewezen onderdelen tellen niet mee. Staan er meer dan één, dan blijft de omzet open met reden. Ontbreekt zo'n totaal, dan geldt de gewone route. Een eerdere tussenversie zocht onder dezelfde presentatiekop. Die raakte bij Ahold de winstregels, en daarom is ze teruggebracht tot de regels vóór het totaal.
+  - Blijft in de Batenstaat precies één onafhankelijke, bewezen post over, dan is die de omzet. Dat geldt voor een smal begrip of een bewezen totaal zoals `SalesRevenueServicesNet`, ook als de uitsplitsing van het batentotaal ontbreekt of een onderdeel aanwijst. De omzet doorloopt dezelfde belasting- en brutowinstcontroles. De afleiding blijft dan open.
+  - **`_onbewezen()`** (`bedrijfsresultaat.py`) noemt de totalen die het bewijs niet bevestigt:
   - het batentotaal van die staat;
   - het brede `Revenues` (`omzet_totaal` in de koppeltabel), tenzij de rekenrelaties van de groepsstaat het met gewicht +1 in de brutowinst of het bedrijfsresultaat opnemen.
 
@@ -77,8 +79,11 @@ Geconstrueerde staten (test of kladscript buiten Git):
 | `Revenues` 103 met alleen de contractomzet 100 als deel (R4-F1) | 100 | open |
 | Idem, met daarnaast `RevenueNotFromContract…` als getoonde batenregel zonder rekenboog (R5-F1) | open | open |
 | Idem, met contractomzet = goederen 70 + diensten 30 als getoonde, sluitende onderregels (R6-F1) | 100 | — |
-| Goederen- of dienstenomzet 100 = contractomzet 90 + overige omzet 10, getoond en sluitend, zonder bogen vanaf het batentotaal (R7-F1, R8-F1) | 100 | — |
-| Idem, ook zonder rekenrelatie van winst vóór belasting (geen Batenstaat) | open (bewezen onderdeel) | — |
+| Contractomzet 100 = goederen 70 + diensten 30, als standaardbegrip of eigen begrip (R9-F1) | 100 | — |
+| Goederen- of dienstenomzet 100 = contractomzet 90 + overige omzet 10 (standaard of eigen), zonder bogen vanaf het batentotaal (R7–R9) | 100 | — |
+| Idem, ook zonder rekenrelatie van winst vóór belasting (geen Batenstaat) | nooit 90; open met reden als geen omzetbegrip overblijft | — |
+| Contractomzet 100 = goederen 90 + overige 10, met apart `SalesRevenueServicesNet` 5 vóór `Revenues` 105, zonder bogen vanaf het totaal en vanaf winst vóór belasting | open | — |
+| Idem zonder de aparte 5 | 100 | — |
 | Onbekend rentebegrip en onbekende kostenpost | 100 | open |
 | Daarnaast `…IncludingAssessedTax` 100 | open (verkoopbelasting) | open, dus ook ROCE |
 | Overige batenpost 8 met daaronder 7 `RevenueNotFromContract…` | open, met die post | open |
@@ -127,7 +132,7 @@ Bij ASML (2023–2025) en GPC (2010–2014) staat alleen een reden `onderbouwing
 
 De vetgedrukte bedragen bij ExxonMobil vallen weg. Dat waren de totale baten, inclusief het deelnemingsresultaat en de overige baten, getoond als omzet.
 
-**Na R3–R8.** R4 tot en met R8 veranderen niets op de gedeelde cache. Op de gedeelde cache verschilt ten opzichte van R2 alleen Alphabet (2013–2015). De publicatie `0001652044-16-000012` heeft geen bijlagen in de levering. Ze bevestigt `Revenues` daarom niet meer en telt niet meer mee als bevestigende opgave. De getoonde omzet en de analyse blijven gelijk. Chevron 2018–2025 en ExxonMobil 2017–2025 zijn gelijk aan R2.
+**Na R3–R9.** R4 tot en met R9 veranderen niets op de gedeelde cache. Op de gedeelde cache verschilt ten opzichte van R2 alleen Alphabet (2013–2015). De publicatie `0001652044-16-000012` heeft geen bijlagen in de levering. Ze bevestigt `Revenues` daarom niet meer en telt niet meer mee als bevestigende opgave. De getoonde omzet en de analyse blijven gelijk. Chevron 2018–2025 en ExxonMobil 2017–2025 zijn gelijk aan R2.
 
 Buiten de tabel hierboven:
 - **Chevron 2018 en 2019** krijgen een afgeleid resultaat: 14.446 en 100 met tegenproef, uit de 10-K's over 2020 en 2021.

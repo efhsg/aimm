@@ -173,24 +173,34 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     feiten2 = {(tweede if t == "ext:Overig" else t): v for t, v in feiten.items()}
     pre2 = {kop: [(tweede if t == "ext:Overig" else t, n, x) for t, n, x in rij] for kop, rij in pre.items()}
     assert omzet_en_resultaat(feiten2, {"R4": (pre2, staat)})[0] is None
-    # Onderdelen van een sluitende uitsplitsing van de contractomzet zijn geen extra omzet.
+    # Een sluitende uitsplitsing van een bewezen omzetpost maakt haar directe delen ondergeschikt, ook eigen
+    # posten: geen extra omzet, en een onderdeel is bij geen enkele omzetkeuze de volledige omzet. Zonder bogen
+    # vanaf het batentotaal geldt het bewezen totaal van 100; zonder Batenstaat nooit het onderdeel van 90.
     goederen, diensten = r._GOEDEREN, "us-gaap:SalesRevenueServicesNet"
-    feiten3 = {**feiten, goederen: (70, 0), diensten: (30, 0)}
-    pre3 = {kop: [*rij, (goederen, 0.5, None), (diensten, 0.6, None)] for kop, rij in pre.items()}
-    staat[contract] = {goederen: 1, diensten: 1}
-    assert omzet_en_resultaat(feiten3, {"R4": (pre3, staat)})[0] == 100
+    for eigen in (diensten, "ext:Diensten"):
+        feiten3 = {**feiten, goederen: (70, 0), eigen: (30, 0)}
+        pre3 = {kop: [*rij, (goederen, 0.5, None), (eigen, 0.6, None)] for kop, rij in pre.items()}
+        staat[contract] = {goederen: 1, eigen: 1}
+        assert omzet_en_resultaat(feiten3, {"R4": (pre3, staat)})[0] == 100
     del staat[contract]
-    # Een bewezen onderdeel (contractomzet 90 in een sluitende 100) is bij geen enkele omzetkeuze de omzet:
-    # zonder bogen vanaf het batentotaal geldt het bewezen totaal, zonder Batenstaat blijft de omzet open.
     for geheel in (goederen, diensten):
-        zonder = {t: d for t, d in staat.items() if t != baten} | {geheel: {contract: 1, tweede: 1}}
-        feiten4 = {**feiten, geheel: (100, 0), contract: (90, 0), tweede: (10, 0)}
-        pre4 = {kop: [(geheel, -1, None), (tweede, 0.5, None), *rij] for kop, rij in pre.items()}
-        assert omzet_en_resultaat(feiten4, {"R4": (pre4, zonder)})[0] == 100
-        zonder.pop(r._VOOR_OUD)
-        posten4 = {t: {v} for t, (v, _) in feiten4.items()}
-        invoer = m._invoer(posten4, feiten4, {"R4": (pre4, zonder)}, ())
-        assert invoer.baten is None and m._omzetuitkomst(invoer)[0] is None
+        for deel in (tweede, "ext:Overig10"):
+            zonder = {t: d for t, d in staat.items() if t != baten} | {geheel: {contract: 1, deel: 1}}
+            feiten4 = {**feiten, geheel: (100, 0), contract: (90, 0), deel: (10, 0)}
+            pre4 = {kop: [(geheel, -1, None), (deel, 0.5, None), *rij] for kop, rij in pre.items()}
+            assert omzet_en_resultaat(feiten4, {"R4": (pre4, zonder)})[0] == 100
+            zonder.pop(r._VOOR_OUD)
+            posten4 = {t: {v} for t, (v, _) in feiten4.items()}
+            invoer = m._invoer(posten4, feiten4, {"R4": (pre4, zonder)}, ())
+            assert invoer.baten is None and m._omzetuitkomst(invoer)[0] != 90
+    # Zonder Batenstaat maar met het brede totaal getoond: een aparte omzetpost vóór dat totaal laat de omzet open.
+    zonder = {t: d for t, d in staat.items() if t not in (baten, r._VOOR_OUD)} | {contract: {goederen: 1, tweede: 1}}
+    for extra, verwacht in ((None, 100), (diensten, None)):
+        feiten5 = {**feiten, contract: (100, 0), goederen: (90, 0), tweede: (10, 0)} | ({extra: (5, 0)} if extra else {})
+        pre5 = {kop: [(goederen, -2, None), (tweede, -1, None), *([(extra, 0.5, None)] if extra else []), *rij]
+                for kop, rij in pre.items()}
+        posten5 = {t: {v} for t, (v, _) in feiten5.items()}
+        assert m._omzetuitkomst(m._invoer(posten5, feiten5, {"R4": (pre5, zonder)}, ()))[0] == verwacht
     staat[baten] = delen
     # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
     staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}

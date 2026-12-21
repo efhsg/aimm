@@ -103,8 +103,9 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
   omzetposten bewijst het totaal alleen als ze sluit. Toont de groepsstaat onder de baten
   meer dan één onafhankelijke post die omzet kan zijn, dan blijft de omzet open, ook als
   een rekenrelatie ontbreekt. Een onderdeel van een sluitende uitsplitsing van een andere
-  omzetpost is geen extra omzet. Een onderdeel is een deel van een getoonde, sluitende optelling van
-  omzetposten. Toont de staat precies één onafhankelijke omzetpost, dan is die de omzet.
+  omzetpost is geen extra omzet. Een onderdeel is een direct deel van een getoonde, sluitende optelling
+  van een bewezen omzetpost, ook als het een eigen post is. Extra omzet telt alleen in de
+  regels vóór het batentotaal of het brede totaal. Toont de staat precies één onafhankelijke omzetpost, dan is die de omzet.
   Een onderdeel is bij geen enkele omzetkeuze de volledige omzet; zonder ander bewijs
   blijft de omzet open. Anders moet de uitsplitsing precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
   kan zijn, ook niet in de rekenrelaties onder een overige batenpost: een omzetbegrip,

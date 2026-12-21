@@ -12,7 +12,7 @@ from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, 
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
                                  _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
                                  Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
-                                 batenstaat, bewezen_onderdelen)
+                                 batenstaat, extra_omzet, omzetposten)
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
 
@@ -54,7 +54,7 @@ def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandi
             tags = [_CONTRACT]
         if not tags and goederen:
             tags = [_GOEDEREN]
-        if not tags and (redenen := [onbewezen[t] for t in onbewezen if t in posten]):
+        if not tags and (redenen := [onbewezen[t] for t in onbewezen if t in posten and t in _OMZET]):
             return None, [], redenen[0]
     omzet = _bedrag(posten, tags)
     # Een standaardbegrip voor omzet geldt als netto-omzet, tenzij de geconsolideerde staat twijfel wekt.
@@ -238,7 +238,7 @@ def _onbewezen(invoer):
     # Een bewezen onderdeel van een getoonde omzetpost is nooit de volledige omzet, ook niet bij terugval
     # en ook zonder Batenstaat.
     for rol in invoer.rollen:
-        for deel, geheel in bewezen_onderdelen(rol, invoer.posten, invoer.feiten, invoer.ankers).items():
+        for deel, geheel in omzetposten(rol, invoer.posten, invoer.feiten, invoer.ankers)[1].items():
             onbewezen.setdefault(deel, f"{deel} is een bewezen onderdeel van {geheel} en dus niet de volledige "
                                        "netto-omzet")
     # Het brede begrip kan ook overige baten omvatten. Alleen de rekenrelaties van de groepsstaat
@@ -254,6 +254,12 @@ def _omzetuitkomst(invoer, goederen=False, contract=False):
     """De ene omzetkeuze voor marge en omloop: die van de Batenstaat, anders de gewone keuze zonder onbewezen totalen."""
     if invoer.baten and invoer.baten.uitkomst:
         return invoer.baten.uitkomst
+    # Zonder Batenstaat maar met het brede totaal in de groepsstaat: dezelfde toets op extra omzet vóór dat totaal.
+    for rol in invoer.rollen:
+        getoond = extra_omzet(rol, _BREED, invoer.posten, invoer.feiten, invoer.ankers)[0]
+        if len(getoond) > 1:
+            return None, [], (f"De groepsstaat toont vóór {_BREED} {' en '.join(getoond)}, die elk omzet kunnen zijn. "
+                              "Welke de volledige netto-omzet is, is onzeker")
     return _omzet(invoer.posten, invoer.staten, invoer.ankers, goederen, contract, onbewezen=_onbewezen(invoer))
 
 

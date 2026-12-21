@@ -183,20 +183,38 @@ def _kan_omzet_zijn(post, ankers):
     return voorvoegsel(post) in _STANDAARD and post not in (_OPERATIONEEL | _NIET_OPERATIONEEL)
 
 
-def bewezen_onderdelen(rol, posten, feiten, ankers):
-    """Per bewezen onderdeel de getoonde omzetpost waarin het volgens een sluitende omzetuitsplitsing valt.
+def omzetposten(rol, posten, feiten, ankers):
+    """Bewezen omzetposten in de groepsstaat en per bewezen onderdeel de post waarin het valt.
 
-    Een omzetuitsplitsing: een getoonde post met een bedrag (niet het brede totaal) die de rekenrelaties van de
-    groepsstaat binnen de bronprecisie als optelling tonen van posten die elk omzet kunnen zijn, met ten minste
-    één omzetbegrip. Alleen die directe delen zitten aantoonbaar in de post.
+    Bewezen is een smal omzetbegrip, of een getoonde post die omzet kan zijn en volgens de rekenrelaties binnen
+    de bronprecisie optelt uit delen met ten minste één omzetbegrip. Zo'n sluitende optelling maakt haar directe delen
+    ondergeschikt, ook eigen posten; een onderdeel is zelf geen bewezen totaal. Winst vóór belasting, andere
+    winsttotalen en het brede totaal zijn geen omzetpost.
     """
     staat = rol.berekening
-    getoond = {t for rij in rol.pre.values() for t, _, _ in rij}
-    sommen = sorted(t for t in getoond if t != _BREED and t in feiten and _kan_omzet_zijn(t, ankers)
-                    and (delen := staat.get(t)) and set(delen.values()) == {1}
-                    and not _OMZETBEGRIPPEN.isdisjoint(delen) and all(_kan_omzet_zijn(d, ankers) for d in delen)
-                    and not controleer_bedragen({t: delen}, [t, *delen], posten, feiten))
-    return {d: t for t in sommen for d in staat[t]}
+    geen = {*_WINST, _BREED, *(v for g in _LASTEN_MET_RENTE for v in g["voor_belasting"])}
+    getoond = {t for rij in rol.pre.values() for t, _, _ in rij if t in feiten and t not in geen}
+
+    def sluit(t):
+        delen = staat.get(t)
+        return bool(delen) and set(delen.values()) == {1} and not controleer_bedragen(
+            {t: delen}, [t, *delen], posten, feiten)
+
+    bewezen = {t for t in getoond if t in _OMZETBEGRIPPEN
+               or (_kan_omzet_zijn(t, ankers) and sluit(t) and not _OMZETBEGRIPPEN.isdisjoint(staat[t]))}
+    onderdelen = {d: t for t in sorted(bewezen) if sluit(t) for d in staat[t]}
+    return bewezen - onderdelen.keys(), onderdelen
+
+
+def extra_omzet(rol, totaal, posten, feiten, ankers):
+    """De onafhankelijke posten vóór `totaal` in de presentatie die omzet kunnen zijn, met de bewezen posten en onderdelen.
+
+    Alleen de batenregels vóór het totaal tellen; een bewezen onderdeel is geen extra omzet.
+    """
+    bewezen, onderdelen = omzetposten(rol, posten, feiten, ankers)
+    getoond = sorted({t for t in _presentatieregels(rol.pre, None, totaal)
+                      if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)} - onderdelen.keys())
+    return getoond, bewezen, onderdelen
 
 
 def batenstaat(rollen, ankers, posten=None, feiten=None):
@@ -232,23 +250,18 @@ def batenstaat(rollen, ankers, posten=None, feiten=None):
     # Alleen onafhankelijke posten tellen: een onderdeel van een sluitende uitsplitsing van een andere
     # omzetpost (bestaande rekenrelaties) zit aantoonbaar in die post en is geen extra omzet.
     feiten = feiten or {}
-    getoond = {t for t in _presentatieregels(r.pre, None, totaal)
-               if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)}
-    onderdelen = bewezen_onderdelen(r, posten or {}, feiten, ankers)
-    gesloten = set(onderdelen.values())
-    getoond = sorted(getoond - onderdelen.keys())
+    getoond, bewezen, onderdelen = extra_omzet(r, totaal, posten or {}, feiten, ankers)
     if len(getoond) > 1:
         return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
                                     "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
-    # De enige onafhankelijke omzetpost in de staat is de omzet; een onderdeel ervan nooit.
-    # Dat is een smal omzetbegrip of een bewezen totaal (een sluitende uitsplitsing), ongeacht het begrip.
-    eigen = getoond[0] if getoond and getoond[0] in (_OMZETBEGRIPPEN - {_BREED}) | gesloten else None
+    # De enige onafhankelijke, bewezen omzetpost in de staat is de omzet; een onderdeel ervan nooit.
+    eigen = getoond[0] if getoond and getoond[0] in bewezen else None
     if not omzet:
         return replace(basis, kandidaat=eigen)
     if len(omzet) != 1 or delen[omzet[0]] != 1:
         return replace(basis, reden="De totale baten bevatten niet precies één netto-omzet")
     omzet, = omzet
-    if eigen and omzet != eigen:
+    if omzet in onderdelen or (eigen and omzet != eigen):
         return replace(basis, kandidaat=eigen)
     overig = {t: w for t, w in delen.items() if t != omzet}
     # Ook de onderliggende rekenrelaties van een overige batenpost in dezelfde staat kunnen omzet tonen.
