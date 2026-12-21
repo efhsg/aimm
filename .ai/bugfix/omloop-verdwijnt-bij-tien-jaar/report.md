@@ -59,3 +59,72 @@ kan de belegger het volgende aflezen.
 3. **Airbus** — De marge loopt van −1,3% in 2020 tot 7,8% in 2025.
    Rendement en omloop zijn alleen zichtbaar voor 2021 en 2022. De legenda
    noemt die jaren in plaats van twee lege eindpunten.
+
+## Reparatie
+
+**Oorzaak.** Analyse koos het eerste jaar van de periode vast als basisjaar van de index.
+Ontbrak een maat daar of was die niet positief, dan kreeg ze geen index en tekende
+Rapportage haar niet, terwijl de legenda haar met lege eindpunten bleef noemen.
+
+**Herstel.**
+- Analyse (`backend/aimm/analyse/kerncijfers.py`, `_ontleding`) kiest één gemeenschappelijk
+  basisjaar: het vroegste jaar met de meeste positieve maten. Elke maat die daar positief is,
+  krijgt een index over alle bekende jaren, ook vóór het basisjaar en bij nul of verlies.
+  Ontbrekende jaren blijven leeg. Nieuw zijn `eerste_jaar` (begin van de periode) en per maat
+  `waarden`. `begin`, `eind` en de bijdrage blijven op het eerste en laatste jaar van de periode;
+  hun voorwaarden zijn ongewijzigd. Een maat met bekende waarden die in het basisjaar niet
+  positief is, krijgt een `index_reden`. `ANALYSEVERSIE` gaat naar 14, zodat opgeslagen
+  uitkomsten opnieuw worden berekend.
+- Rapportage (`frontend/app/verdienkracht/rendement.tsx`) houdt de x-as op de gekozen periode,
+  noemt het basisjaar in kop en aria-label, beperkt de legenda tot getekende lijnen met hun eerste
+  en laatste jaar met een waarde, tekent één enkele lijn doorgetrokken en noemt elke beperking
+  die voor meer maten in dezelfde jaren geldt één keer.
+
+**Bewijs.** `sh scripts/vergelijk.sh a0379bf` met `AIMM_REKENUITVOER=1` op `loop-65`
+(SHA-256 `6ff48256…cdcd`), uitkomsten voor en na vergeleken:
+- Alle overige kerncijfers, `begin`/`eind`, ontbrekende jaren, waarschuwingen en de bijdrage
+  zijn bij alle ondernemingen en beide perioden gelijk. Bij 5 jaar blijven basisjaar en index gelijk.
+  Nieuw zijn alleen `eerste_jaar` en `waarden`.
+- Bij 10 jaar gaan Shell, Ahold Delhaize, Heineken, ASML, TotalEnergies en Airbus van één of
+  geen naar drie lijnen, met basisjaar 2021. Apple, Alphabet, Nike en Genuine Parts blijven gelijk.
+- Shell 2019–2025: marge 6,7% (2019), −14,1% (2020, index −166) tot 10,3% (2025); rendement
+  2021 7,3% → 2025 9,5%; omloop 85,1 → 91,9; 2019–2020 leeg. De bijdrage blijft open met de
+  bestaande reden over 2019 en 2025.
+- Ahold Delhaize: marge vanaf 2020, rendement en omloop vanaf 2021.
+- Airbus: marge 2020 −1,3% tot 2025 7,8%; rendement en omloop alleen 2021 en 2022
+  (8,7% → 8,4%; 87,0 → 95,9), zodat de legenda die jaren noemt.
+
+`sh scripts/check.sh` slaagt (63 backendtests, TypeScript). Een regressietest in
+`backend/tests/test_verdienkracht.py` bewaakt het latere basisjaar, de zichtbare verliesmarge
+en de open bijdrage.
+
+**Grenzen.** De grafiek is niet in de browser bekeken. Het precieze verliescijfer van 2020 is
+in de grafiek alleen als indexpunt te zien; het bedrag zelf staat in de jaartabel van dezelfde kaart.
+
+### Geen gezamenlijk positief basisjaar
+
+**Oorzaak.** De keuze "vroegste jaar met de meeste positieve maten" liet een maat vallen zodra
+die in dat jaar ontbrak of niet positief was. Voorbeeld: marge 6% alleen in 2023, daarna verlies
+en een nulresultaat in 2024–2025. Basisjaar werd 2023 met alleen de marge; de bekende omloop
+(200 → 180) en het rendement (−20% → 0%) verdwenen. Een index vraagt een positieve basis voor
+elke lijn. Dat kan niet bij elke reeks, dus de grafiek moet ook zonder index werken.
+
+**Herstel.**
+- Analyse kiest als basisjaar het vroegste jaar waarin elke maat met een bekende waarde positief
+  is. Dan krijgen al die maten een index. Bestaat zo'n jaar niet, dan is `basisjaar` leeg en heeft
+  geen enkele maat een index. `index_reden` is vervallen: geen bekende maat valt nog los weg.
+  `ANALYSEVERSIE` gaat naar 15.
+- Rapportage toont zonder index per maat de waarden zelf met de bestaande `Staven` over de
+  gekozen periode, inclusief nul en verlies; ontbrekende jaren krijgen een streepje. De kop meldt
+  dat er geen jaar is waarin elke bekende maat positief is en dat daarom de waarden zelf staan.
+
+**Bewijs.**
+- Regressietest in `backend/tests/test_verdienkracht.py` met het voorbeeld hierboven: geen
+  basisjaar en geen index; omloop 2024 200 en 2025 180, rendement −20 en 0 blijven in `waarden`.
+- `loop-65` opnieuw met `AIMM_REKENUITVOER=1`: de ontleding is bij alle ondernemingen en beide
+  perioden gelijk aan die van de vorige herstelstap. Daar bestaat steeds een gezamenlijk positief
+  basisjaar, dus de acceptatiegevallen Shell, Ahold Delhaize en Airbus blijven ongewijzigd.
+- `sh scripts/check.sh` slaagt (63 backendtests, TypeScript).
+
+**Grenzen.** De staafweergave zonder index is niet in de browser bekeken en komt in `loop-65`
+niet voor.
