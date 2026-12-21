@@ -148,7 +148,9 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
 - **Verversen** raadpleegt eerst Opslag en haalt daarna alleen deze onderneming opnieuw op.
 - Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
   opdracht vóór elke opvraag. Dat geldt ook als de lijsten bij het ISIN verschillende bevestigde
-  ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming.
+  ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming. Een
+  bevestigde overgang, zoals van CIK naar LEI, legt de nieuwe levering vast als `vervangt`; de
+  oude sleutel in eerdere lijsten telt daarna niet meer als tegenstrijdig.
 - Bevestigt de identificatie de onderneming niet (bijvoorbeeld een ander ISIN bij EODHD), dan
   stopt de opdracht na de identificatie. Dat geldt ook als de identificatie geen jaarstukken kan
   opleveren (geen rekenmodel, of geen LEI of CIK). Er wordt dan niets bewaard of gepubliceerd.

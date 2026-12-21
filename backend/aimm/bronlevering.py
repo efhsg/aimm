@@ -45,10 +45,10 @@ def lever(opslag, isin, code, *, ververs=False):
             kenmerken = normalisatie.identiteit(bestanden, isin, code)
         sleutel = normalisatie.onderneming(isin, [kenmerken])
         normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
-        if reden := normalisatie.zonder_jaarstukken(kenmerken):
-            raise ValueError(reden)
         if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd))
+        if reden := normalisatie.zonder_jaarstukken(kenmerken):
+            raise ValueError(reden)
 
         for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
             opgevraagd.append(bron)

@@ -312,6 +312,41 @@ en slaagde `sha256sum --check` voor `loop-65`.
 `vergelijk.py` gebruikt `lever`, `controleer_koppeling` en `zonder_jaarstukken` niet. De tekst over
 het ontbrekende rekenmodel is ongewijzigd. Het bewijs van `vergelijk.sh` blijft daarom geldig.
 
+## Herstel R3
+
+**Oorzaak.** Of een overgang van sleutel is toegestaan, beslist `controleer_koppeling` bij het
+ophalen. Opslag zag later alleen de bewaarde sleutels en wist niets van die bevestiging. Een
+toegestane overgang van CIK naar LEI leek daardoor tegenstrijdig met de eerdere lijst.
+
+- **R3-F1, Opslag (`publiceer`, `beschikbaar`).**
+  - Wijkt de registratie bij publicatie af van de nieuwe sleutel, dan legt de levering die vast
+    als `vervangt`. Dat gebeurt alleen na een door `lever` geaccepteerde koppeling.
+  - `beschikbaar` telt een sleutel die een levering bij hetzelfde ISIN als `vervangt` noemt niet
+    meer mee.
+  - Twee bevestigde ondernemingen zonder zo'n vastgelegde overgang blijven tegenstrijdig (R2-F1).
+  - `ISIN:`-sleutels wijken zoals eerder.
+- **R3-F2 (niet blokkerend), `lever`.** De controle op jaarstukken staat nu na `opslag.deel`. Een
+  nieuwe notering van een bevestigde onderneming met een bruikbare levering deelt die levering,
+  ook zonder bedrijfsgroep. Daarvoor is geen eigen test toegevoegd.
+- **Test.** Nieuw geval "aanvullen na een bevestigde overgang van CIK naar LEI": de gekozen lijst
+  heeft `LEI:A` met `vervangt` `CIK:1`, een andere lijst heeft `CIK:1`. Zonder herstel faalt
+  precies dit geval (13 gevallen, 12 slagen). Het geval met de tegenstrijdige registratie blijft
+  slagen.
+
+### Praktijkproef herstel R3
+
+De proef gebruikte echte GPC-bestanden in dezelfde zelfstandige proefcache: symbolische links,
+geen harde links en geen `chmod`. Alleen de identificatie is vervangen, zodat die naast CIK 40987
+ook een test-LEI noemt. Zo laat `controleer_koppeling` de overgang toe. Daarna gaf
+`find … -newer/-cnewer` 0 treffers in `/projects/aim/aimm-cache` en slaagde `sha256sum --check`
+voor `loop-65`.
+
+| Stap | Uitkomst |
+|---|---|
+| Verversen op `aangevuld` (CIK:40987) | nieuw opgehaald onder `LEI:TESTLEI0000000000040`; opgevraagd EODHD en ESEF; lijst `naar-lei` met 19 ongewijzigde leveringen; GPC `vervangt` `["CIK:40987"]`; status 0 |
+| Aanvullen op `naar-lei` | hergebruikt uit `naar-lei #21`; opvragen geen; "Geen nieuwe lijst"; status 0 (voorheen: tegenstrijdig) |
+| Verversen op de oude lijst `aangevuld` | registratie LEI; opgevraagd EODHD en ESEF; lijst `lei-opnieuw`; status 0 |
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
@@ -324,9 +359,6 @@ het ontbrekende rekenmodel is ongewijzigd. Het bewijs van `vergelijk.sh` blijft 
 - **Kleine verschuiving in `verzamel`.** Bij verversen controleert Verdienkracht de notering niet
   meer na de identificatie, alleen bij het bewaren. Een intussen verwijderd aandeel kost daardoor
   hooguit de SEC- of ESEF-opvraag en wordt daarna gemeld.
-- **Overgang van CIK naar LEI.** Noemen lijsten bij één ISIN zowel een CIK als een LEI, dan stopt
-  `beschikbaar` als tegenstrijdig, ook na een toegestane overgang (zie *Herstel R2*). Doorgaan kan
-  dan alleen door de lijst met de oude sleutel buiten de cache te bewaren.
 - **Gedrag van Verdienkracht bij een onjuiste identiteit of zonder jaarstukken.** De opvraag
   eindigt nu als mislukt met de oorzaak, in plaats van een bewaarde levering met die reden. Dat
   geldt ook voor een aandeel zonder rekenmodel, zoals vastgoed. Dat is niet in de browser bekeken.

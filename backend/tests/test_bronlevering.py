@@ -23,10 +23,10 @@ NL, ANDER = "NL0000000001", "NL0000000002"
 def lijst(cache, naam, leveringen):
     """Publiceer een lijst zoals de beheeropdracht dat doet, met haar controlebestand."""
     items = []
-    for i, (sleutel, isin, code) in enumerate(leveringen, 1):
+    for i, (sleutel, isin, code, *vervangt) in enumerate(leveringen, 1):
         bestand = cache.bewaar_bestand("EODHD", Bronbestand(TOEN, f"{sleutel} {isin} {code}".encode()))
         items.append({"id": i, "onderneming": sleutel, "isin": isin, "code": code, "volledig": True,
-                      "bestanden": [bestand]})
+                      "bestanden": [bestand], **({"vervangt": vervangt} if vervangt else {})})
     inhoud = json.dumps({"leveringen": items}).encode()
     (cache.map / "selecties").mkdir(exist_ok=True)
     (cache.map / "selecties" / f"{naam}.json").write_bytes(inhoud)
@@ -87,6 +87,8 @@ GEVALLEN = {
         [(f"ISIN:{NL}", NL, "A.AS")], [], None, True, "A", ALLES, "opgehaald"),
     "aanvullen na verversen van een ISIN:-sleutel": (
         [("LEI:A", NL, "A.AS")], [(f"ISIN:{NL}", NL, "A.AS")], None, False, None, ["opslag"], "hergebruikt"),
+    "aanvullen na een bevestigde overgang van CIK naar LEI": (
+        [("LEI:A", NL, "A.AS", "CIK:1")], [("CIK:1", NL, "A.AS")], None, False, None, ["opslag"], "hergebruikt"),
     "verversen, beschadigd bestand": (
         [("LEI:A", NL, "A.AS")], [], None, True, "A", ["opslag"], "fout"),
     "verversen, tegenstrijdige registratie in Opslag": (
