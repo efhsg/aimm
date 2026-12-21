@@ -26,24 +26,24 @@ http://aimm-dev.localhost:8504/?verdienkracht=30.
 ## Oorzaak
 
 1. De pagina staat overal toe dat tekst op elke plek afbreekt
-   ([verdienkracht.module.css](../../../frontend/app/verdienkracht.module.css#L2),
+   ([verdienkracht.module.css](../../../../frontend/app/verdienkracht.module.css#L2),
    `overflow-wrap: anywhere`). Dat is bedoeld voor lange codes. Het omzetbedrag
-   ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx#L150)) erft
+   ([rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx#L150)) erft
    dit. In een kolom van 57 pixels past "344.877" op 13 pixels niet, dus breekt
    het getal. De watervalnamen en de cijfers in de staaf hebben hier al een
    uitzondering op; het omzetbedrag niet.
 2. Het vak krijgt de volle hoogte van de grafiek
-   ([winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L145)).
+   ([winstkwaliteit.tsx](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L145)).
    Bij Shell is dat ook de hoogte van de hoogste staaf. Het vak staat bovendien
-   op dezelfde nullijn. Het [ontwerp](../../features/.archive/verdienkracht-vergelijking-in-beeld/design.md)
+   op dezelfde nullijn. Het [ontwerp](../../../features/.archive/verdienkracht-vergelijking-in-beeld/design.md)
    vroeg een vak zonder hoogte die een bedrag suggereert.
 3. Past de tekst niet in de staaf, dan staat ze erboven op een wit vlak van 80%
    van de kolombreedte
-   ([verdienkracht.module.css](../../../frontend/app/verdienkracht.module.css#L673)),
+   ([verdienkracht.module.css](../../../../frontend/app/verdienkracht.module.css#L673)),
    vóór de lijn en de aslabels. Dat vlak moet de tekst leesbaar houden over de
    streeplijn, maar is breder dan de tekst.
 4. De aslabels staan in de eerste jaarkolom, 16 pixels boven hun rasterlijn
-   ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx#L129)).
+   ([rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx#L129)).
    Ligt het gemiddelde vlak boven een rasterlijn, dan loopt de lijn door het
    label. Ook oorzaak 3 raakt de aslabels alleen doordat ze in die kolom staan.
 
@@ -71,7 +71,7 @@ in tabellen en bij **Herkomst**.
 - 99,99% kasdekking toont als "100,0%" met de tekst "Onder 100%". De review van
   [AIMM #74](http://localhost:8503/template-chain-run/detail?id=669&p=36) vond
   dit aanvaardbaar, omdat de tekst en beide bedragen kloppen.
-- [06a](../../features/06a-kas-na-leases/spec.md) vervangt het vak **Onbekend**
+- [06a](../../../features/06a-kas-na-leases/spec.md) vervangt het vak **Onbekend**
   door bedragen zodra die vaststaan. Waar ze open blijven, zoals bij Shell,
   blijft het vak nodig.
 
@@ -107,7 +107,7 @@ de waterval.
 Alleen rapportage (`frontend/app`); geen uitkomst is gewijzigd.
 
 - **As in een eigen strook** links van de staven
-  ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx)), elk label op de
+  ([rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx)), elk label op de
   hoogte van zijn rasterlijn. Gemiddelde lijn en staaflabels kunnen de as niet meer
   raken. Op een smal scherm blijft de as verborgen, zoals eerst.
 - **Ruimte voor labels.** Past de tekst niet in een staaf, dan staat ze erboven of,
@@ -120,7 +120,7 @@ Alleen rapportage (`frontend/app`); geen uitkomst is gewijzigd.
   tussen haar twee cijfers naar een tweede regel. Op ≤480 pixels staan alle cijfers
   in de grafiek op `--fs-1`. Regels die breder zijn dan hun staaf, steken aan beide
   kanten even ver uit in plaats van alleen rechts.
-- **Vak Onbekend** ([winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx))
+- **Vak Onbekend** ([winstkwaliteit.tsx](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx))
   is zo hoog als zijn tekst en staat midden in de grootste ruimte naast de nullijn.
   Het blijft de laatste kolom van de waterval.
 
@@ -170,7 +170,7 @@ raakt. Tekst ín de staaf stond altijd onderaan, ook als de lijn erdoor liep. Bi
 marges van −12%, 4%, 4%, 4% en 5% ligt het gemiddelde van 1% op 11,8 pixels boven
 nul en liep de lijn door de bedrijfsresultaten van alle vier positieve staven.
 
-**Herstel** ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx)).
+**Herstel** ([rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx)).
 Eén toets voor elke plek van de tekst: het gebied van de tekst moet vrij zijn van
 de lijn, inclusief haar witte rand. Tekst staat alleen in de staaf als ze daar past
 én de lijn haar niet raakt (onderaan, bij verlies bovenaan). Anders staat ze boven
@@ -195,3 +195,54 @@ Voor labels buiten de staaf verandert er niets.
 teksthoogte van ongeveer 42. Bij een lijn die de tekst net niet zou raken, gaat de
 tekst dus ook naar buiten. Dat kost hooguit wat ruimte boven het vak. De meting van
 de monitor over tien ondernemingen liep op de code van vóór dit herstel.
+
+<!-- promptmanager-loop-run-trace run=670 -->
+### Runspoor AIMM #75
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #75 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #75
+- Keten: `Bugfix`
+- Branch: `delivery/run-670-grafieklabels-misleiden` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `7f03720a4ed5`, spec `94260f8c9e36`
+
+#### Release
+
+- Releasecommit: `f815de376a66`
+- Mergecommit: `80312154c65f`
+- Gedeployde commit: `80312154c65f`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `7f03720a4ed5`, spec `94260f8c9e36`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `7f03720a4ed5`, spec `94260f8c9e36`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `291035060edd` samengevoegd na de acceptatie: merge `f815de376a66`
+- Controles op het samengevoegde resultaat (item #11698): overgenomen van item #11691, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `aec90cbbf9b9`, spec `94260f8c9e36`, bevindingen: 2
+  - hoog: Alleen labels buiten een staaf wijken uit voor de gemiddelde lijn, waardoor bij bijvoorbeeld vijf jaarmarges van −12%, 4%, 4%, 4% en 5% de lijn van 1% op 11,8 pixels boven nul door de bedrijfsresultaten in alle vier positieve staven loopt en de belegger die bedragen moeilijk kan aflezen.
+  - middel: De vaste vijf kolommen en minimale lettergrootte laten op een scherm van 320 pixels circa 46 pixels per jaar over voor een zes-cijferig omzetbedrag van circa 50 pixels, waardoor de nu onafbreekbare bedragen van Shell en vergelijkbare ondernemingen over buurbedragen kunnen vallen.
+  - Tegelijk met de controles (item #11684): controles green in 19 s, review in 47 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `7f03720a4ed5`, spec `94260f8c9e36`, bevindingen: 1
+  - laag: Het herstelverslag vermeldt alleen de eerdere monitormeting en mist de in stuurbericht #48 gevraagde bevestiging dat alle 52 metingen met onderschepte API-antwoorden op de herstelde versie van 20:22 slaagden, waardoor het beschikbare bewijs voor R1-F1 onvolledig is vastgelegd.
+  - Tegelijk met de controles (item #11691): controles green in 20 s, review in 22 s
+
+#### Acceptatieproeven
+
+- Versie `6453069ad724`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-21 20:27:50: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
