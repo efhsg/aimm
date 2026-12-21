@@ -15,7 +15,8 @@ operationele kasstroom / groepswinst en de vrije kasstroom volgens Morningstar.
 In **Van winst naar kas** loopt de grafiek **Wat blijft over?** door tot deze maat:
 operationele kasstroom − bruto investeringen − resterende leasebetalingen
 − resterende betaalde leningrente. De tussenstand na investeringen blijft zichtbaar
-in grafiek en tabel, met het label **vóór leasebetalingen**.
+in grafiek en tabel, met het label **vóór leasebetalingen**. In de waterval staat
+elke naam direct onder de nullijn bij de eigen staaf. De som staat daar los onder.
 
 Ontbreken de resterende leasebetalingen of de leningrente, dan blijft de hoofdmaat open.
 Het kerncijfer toont dan de tussenstand na investeringen, met in tekst welk deel
@@ -115,3 +116,8 @@ en eerdere jaarverslagen.
 **Shell** · USD. De leasebetalingen ontbreken. Het kerncijfer toont **23.916**
 voor 2025 (42.863 − 18.947) met de tekst dat leasebetalingen en leningrente niet
 zijn afgetrokken, en waarom. Er staat geen percentage na leases.
+
+Controleer **Wat blijft over?** bij beide ondernemingen op 1280 en 375 pixels breed.
+Ook bij namen van twee regels is er meer ruimte tussen de namen en de som dan
+tussen de nullijn en de namen. Bij Shell staan **42.863**, **−18.947** en **23.916**
+boven de bijbehorende staven.
