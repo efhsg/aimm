@@ -23,10 +23,11 @@ class Gedeeld:
 
     def __init__(self, cache, lijst, verwacht, lokaal=None):
         self.cache, self.lijst, self.verwacht, self.lokaal = cache, lijst, verwacht, lokaal
-        self.registratie = None
+        self.registratie, self.vervangen = None, []
 
     def beschikbaar(self, isin, code):
-        self.registratie, bestaand = self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
+        self.registratie, bestaand, self.vervangen = self.cache.beschikbaar(
+            isin, code, self.lijst, self.verwacht, self.lokaal)
         return self.registratie, bestaand
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
@@ -72,7 +73,8 @@ def main(map_, opdracht, isin, code, lijst, verwacht, naar, lokaal=None):
                 return 0
             levering = {**{k: v for k, v in levering.item.items() if k not in ("id", "volledig")},
                         "bestanden": cache.neem_over(levering), "herkomst": herkomst}
-        digest = cache.publiceer(naar, lijst, verwacht, levering, vervang={opslag.registratie} - {None})
+        digest = cache.publiceer(naar, lijst, verwacht, levering, vervang={opslag.registratie} - {None},
+                                 vervangt=opslag.vervangen)
         leveringen, basis = cache.selectie(naar, digest), cache.selectie(lijst, verwacht)
         print(f"Nieuwe lijst {naar}, SHA-256 {digest}")
         print(f"Leveringen: {len(leveringen)}, waarvan {sum(item in basis for item in leveringen)} "

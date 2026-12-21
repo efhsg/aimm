@@ -264,7 +264,8 @@ class Broncache:
                    key=lambda v: (v.item["isin"], v.item["code"]) != verzoek)
 
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
-        """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
+        """De registratie van het verzoek, een bruikbare levering van die onderneming of None, en de
+        bevestigd vervangen sleutels bij dit ISIN; geef die laatste mee aan `publiceer`.
 
         Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming, en een sleutel die een
         gepubliceerde levering bij dit ISIN als `vervangt` noemt telt niet meer mee: die overgang is
@@ -284,7 +285,8 @@ class Broncache:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
         registratie = sleutels.pop() if sleutels else None
-        return registratie, registratie and self._gecontroleerd(self._eerste(vermeldingen, registratie, (isin, code)))
+        bestaand = registratie and self._gecontroleerd(self._eerste(vermeldingen, registratie, (isin, code)))
+        return registratie, bestaand, sorted(vervangen - {registratie})
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
@@ -319,13 +321,14 @@ class Broncache:
                 raise ValueError(f"Bronbestand wijkt af tijdens overname. {vermelding.kenmerk} · {b['bron']}")
         return vermelding.item["bestanden"]
 
-    def publiceer(self, naam, lijst, verwacht, levering, vervang=()):
+    def publiceer(self, naam, lijst, verwacht, levering, vervang=(), vervangt=()):
         """Publiceer lijst `naam`: de gekozen lijst met `levering` in plaats van die van dezelfde onderneming.
 
         `levering` noemt onderneming, isin, code en bestanden, eventueel met herkomst; `vervang` noemt
-        ondernemingen waarvan de levering ook vervalt, zoals een eerdere registratie; de levering legt
-        een afwijkende vorige sleutel vast als `vervangt`, zodat `beschikbaar` die bevestigde overgang
-        later herkent. Pas na controle
+        ondernemingen waarvan de levering ook vervalt, zoals een eerdere registratie; `vervangt` noemt
+        de bevestigd vervangen sleutels uit `beschikbaar`. De levering legt elke afwijkende vorige sleutel
+        vast als `vervangt`, zodat de nieuwe lijst de bevestigde overgang zelfstandig draagt, ook zonder
+        de lijst of lokale cache waar die eerder stond. Pas na controle
         van de volledigheid, de ophaaltijden en de SHA-256 van elk bestand van de levering volgen eerst
         de bestandscontroles en dan de lijst. Een bestaande lijst wordt nooit overschreven.
         Geeft de SHA-256 van de nieuwe lijst.
@@ -333,7 +336,7 @@ class Broncache:
         pad, controles = self._lijstpad(naam), self._lijstpad(naam, ".sha256")
         basis = self.selectie(lijst, verwacht)
         vervalt = {levering["onderneming"], *vervang}
-        vorige = sorted({*levering.get("vervangt", ()), *vervang} - {levering["onderneming"]})
+        vorige = sorted({*levering.get("vervangt", ()), *vervang, *vervangt} - {levering["onderneming"]})
         levering = {**levering, **({"vervangt": vorige} if vorige else {})}
         nieuw = {"id": max((item["id"] for item in basis), default=0) + 1, **levering, "volledig": True,
                  "bestanden": sorted(levering["bestanden"], key=lambda b: b["bron"])}

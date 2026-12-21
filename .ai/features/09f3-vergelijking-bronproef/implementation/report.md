@@ -347,6 +347,59 @@ voor `loop-65`.
 | Aanvullen op `naar-lei` | hergebruikt uit `naar-lei #21`; opvragen geen; "Geen nieuwe lijst"; status 0 (voorheen: tegenstrijdig) |
 | Verversen op de oude lijst `aangevuld` | registratie LEI; opgevraagd EODHD en ESEF; lijst `lei-opnieuw`; status 0 |
 
+## Herstel R4
+
+**Oorzaak.** In R3 droeg alleen de levering die de overgang zelf ophaalde de vermelding
+`vervangt`. Een latere levering van dezelfde onderneming, zoals een verversing onder de LEI,
+had die niet. Werd zo'n latere levering uit een lokale cache overgenomen, dan kende de nieuwe
+gedeelde lijst de overgang niet meer. Zonder die lokale cache stuitte de volgende opdracht op
+"verschillende ondernemingen". `beschikbaar` kende de bevestiging wel, maar gaf haar niet door
+aan `publiceer`.
+
+- **R4-F1, Opslag (`beschikbaar`, `publiceer`).**
+  - `beschikbaar` geeft naast registratie en levering ook de bevestigd vervangen sleutels bij
+    het ISIN terug. Die komen uit alle lijsten, ook uit de lokale cache.
+  - `publiceer` legt ze met een eventuele afwijkende registratie vast als `vervangt` in de
+    nieuwe levering. Zo draagt elke nieuwe lijst de overgang zelf, na aanvullen, na overname en
+    na verversen.
+  - Een sleutel zonder vastgelegde overgang blijft tegenstrijdig.
+- **Beheeropdracht (`scripts/broncache.py`).** Geeft de vervangen sleutels uit `beschikbaar` door
+  aan `publiceer`. De adapter in de gedragstest volgt de nieuwe teruggave. Er is geen nieuw
+  testgeval toegevoegd; de proef hieronder dekt de situatie.
+
+### Praktijkproef herstel R4
+
+De proef draaide zonder netwerk in een nieuwe zelfstandige proefcache
+(`/projects/aim/proef-09f3-r4.4ntC`). Die bevat de echte GPC-bestanden en de lijst `aangevuld`
+uit de proef van R3, als symbolische links naar de originelen, zonder harde links en zonder
+`chmod`. Er waren twee gedeelde caches, voor de oude code (`b0e9fe1`) en de nieuwe code, plus een
+lokale cache. Zoals in R3 is alleen de identificatie vervangen, zodat die naast CIK 40987 een
+test-LEI noemt. EODHD en ESEF zijn nagespeeld met de opgeslagen bestanden.
+
+Voorbereiding in de lokale cache:
+
+- `naar-lei` is ververst vanuit `aangevuld` en heeft GPC onder de LEI met `vervangt`
+  `["CIK:40987"]`.
+- `lei-2` is daarna met de oude code ververst vanuit `naar-lei`. Daardoor heeft GPC daar geen
+  `vervangt`.
+
+| Stap | Uitkomst |
+|---|---|
+| Oude code: aanvullen op `aangevuld` met de lokale cache | overgenomen uit `lei-2 #22 (lokaal)`; opvragen geen; lijst `over` zonder `vervangt` |
+| Oude code: aanvullen op `over` zonder lokale cache | gestopt: "noemen verschillende ondernemingen: CIK:40987, LEI:…"; status 1 (de bevinding) |
+| Nieuwe code: aanvullen op `aangevuld` met de lokale cache | overgenomen uit `lei-2 #22 (lokaal)`; opvragen geen; lijst `over` met `vervangt` `["CIK:40987"]`; bron, ophaaltijd en SHA-256 gelijk aan `lei-2` |
+| Herhaald: aanvullen op `over` zonder lokale cache | hergebruikt uit `over #21`; opvragen geen; "Geen nieuwe lijst"; status 0 |
+| Aanvullen op de oude lijst `aangevuld` zonder lokale cache | hergebruikt uit `over #21`; opvragen geen; lijst `oud-2`; status 0 |
+| Verversen op `over` zonder lokale cache | opgevraagd EODHD en ESEF; lijst `ververst` met `vervangt` `["CIK:40987"]`; status 0 |
+| Lezen van oud en nieuw | `aangevuld` (GPC onder CIK, 57 bestanden), `over`, `oud-2` en `ververst`: elk 20 leveringen, elk bestand gelezen en gecontroleerd |
+| Derde sleutel `CIK:99999` voor hetzelfde ISIN, zonder overgang: aanvullen en verversen op `over` | beide gestopt: "noemen verschillende ondernemingen: CIK:99999, LEI:…"; opvragen geen; status 1 |
+
+Daarna gaf `find /projects/aim/aimm-cache -newer/-cnewer` 0 treffers en slaagde
+`sha256sum --check` voor `loop-65`. `sh scripts/check.sh` gaf 66 geslaagd en
+`sh scripts/architectuur.sh` "geen schendingen". De eerder bewezen uitkomsten blijven gelden:
+`vergelijk.py` en de vergelijking van 140 van 140 gebruiken de gewijzigde functies niet, en de
+overige gevallen van de gedragstest slagen ongewijzigd.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
