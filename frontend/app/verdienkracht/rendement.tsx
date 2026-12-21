@@ -179,7 +179,6 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   const beperkingen = new Map<string, Maat[]>();
   for (const m of volgorde) {
     const regels = perTekst(Object.entries(maten[m].ontbreekt)).map(([j, t]) => `${j} · ${t}`);
-    if (maten[m].index_reden) regels.push(`geen lijn · ${maten[m].index_reden}`);
     for (const regel of regels) beperkingen.set(regel, [...beperkingen.get(regel) ?? [], m]);
   }
   const namen = (ms: Maat[]) => { const t = opsomming.format(ms.map(m => naam(m).toLowerCase())); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -188,7 +187,8 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
     {volledig
       ? <h3>Welke factor draagt het rendement? <small className="muted">rendement = marge × omloop · index, {basisjaar} = 100</small></h3>
       : <h3>{getekend.length ? getoond.charAt(0).toUpperCase() + getoond.slice(1) : "Rendement, marge en omloop"}
-        {getekend.length > 0 && <small className="muted"> index, {basisjaar} = 100</small>}</h3>}
+        <small className="muted">{getekend.length > 0 ? ` index, ${basisjaar} = 100`
+          : " · geen jaar waarin elke bekende maat positief is, dus geen index maar de waarden zelf"}</small></h3>}
     {volledig && <p>{zin(ontleding)}</p>}
     {getekend.length > 0 && <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.index} role="img"
       aria-label={`Index van ${opsomming.format(getekend.map(m => LIJNEN[m].naam.toLowerCase()))}, ${basisjaar} = 100`}>
@@ -220,6 +220,15 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
         </g>;
       })}
     </svg>}
+    {/* Zonder gemeenschappelijk basisjaar blijven alle bekende waarden zichtbaar, ook nul en verlies. */}
+    {!getekend.length && volgorde.filter(m => bekend(m).length).map(m => <div key={m}>
+      <h4>{naam(m)}</h4>
+      <Staven staven={jaren.map(j => {
+        const w = maten[m].waarden[j];
+        return { jaar: j, waarde: w, tekst: w == null ? undefined : waarde(m, w),
+          breuk: maten[m].waarschuwingen.some(b => b.jaar === j) };
+      })}/>
+    </div>)}
     <ul className={styles.indexlegenda}>{getekend.map(m => {
       const reeks = bekend(m);
       const [[van, begin], [tot, eind]] = [reeks[0]!, reeks.at(-1)!];

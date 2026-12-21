@@ -100,3 +100,31 @@ en de open bijdrage.
 
 **Grenzen.** De grafiek is niet in de browser bekeken. Het precieze verliescijfer van 2020 is
 in de grafiek alleen als indexpunt te zien; het bedrag zelf staat in de jaartabel van dezelfde kaart.
+
+### Geen gezamenlijk positief basisjaar
+
+**Oorzaak.** De keuze "vroegste jaar met de meeste positieve maten" liet een maat vallen zodra
+die in dat jaar ontbrak of niet positief was. Voorbeeld: marge 6% alleen in 2023, daarna verlies
+en een nulresultaat in 2024–2025. Basisjaar werd 2023 met alleen de marge; de bekende omloop
+(200 → 180) en het rendement (−20% → 0%) verdwenen. Een index vraagt een positieve basis voor
+elke lijn. Dat kan niet bij elke reeks, dus de grafiek moet ook zonder index werken.
+
+**Herstel.**
+- Analyse kiest als basisjaar het vroegste jaar waarin elke maat met een bekende waarde positief
+  is. Dan krijgen al die maten een index. Bestaat zo'n jaar niet, dan is `basisjaar` leeg en heeft
+  geen enkele maat een index. `index_reden` is vervallen: geen bekende maat valt nog los weg.
+  `ANALYSEVERSIE` gaat naar 15.
+- Rapportage toont zonder index per maat de waarden zelf met de bestaande `Staven` over de
+  gekozen periode, inclusief nul en verlies; ontbrekende jaren krijgen een streepje. De kop meldt
+  dat er geen jaar is waarin elke bekende maat positief is en dat daarom de waarden zelf staan.
+
+**Bewijs.**
+- Regressietest in `backend/tests/test_verdienkracht.py` met het voorbeeld hierboven: geen
+  basisjaar en geen index; omloop 2024 200 en 2025 180, rendement −20 en 0 blijven in `waarden`.
+- `loop-65` opnieuw met `AIMM_REKENUITVOER=1`: de ontleding is bij alle ondernemingen en beide
+  perioden gelijk aan die van de vorige herstelstap. Daar bestaat steeds een gezamenlijk positief
+  basisjaar, dus de acceptatiegevallen Shell, Ahold Delhaize en Airbus blijven ongewijzigd.
+- `sh scripts/check.sh` slaagt (63 backendtests, TypeScript).
+
+**Grenzen.** De staafweergave zonder index is niet in de browser bekeken en komt in `loop-65`
+niet voor.

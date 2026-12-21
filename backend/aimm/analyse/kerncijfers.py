@@ -139,13 +139,15 @@ def _kas_per_winst(selectie):
 def _ontleding(reeks):
     """Index per maat op één gemeenschappelijk basisjaar en de logaritmische ontleding (LMDI) van het rendement.
 
-    Het basisjaar is het vroegste jaar met de meeste positieve maten; zo blijven alle bekende waarden
-    zichtbaar, ook nul en verlies. De bijdrage blijft over het eerste en laatste jaar van de periode gaan.
+    Het basisjaar is het vroegste jaar waarin elke maat met een bekende waarde positief is. Zonder zo'n jaar
+    is er geen index en blijven alleen de waarden zelf; zo valt geen bekende waarde weg, ook nul en verlies niet.
+    De bijdrage blijft over het eerste en laatste jaar van de periode gaan.
     """
     eerste, nieuw = reeks[0], reeks[-1]
     waarden = {maat: {rij["jaar"]: _waarde(rij, maat)[0] for rij in reeks} for maat in MATEN}
-    positief = {rij["jaar"]: [m for m in MATEN if (waarden[m][rij["jaar"]] or 0) > 0] for rij in reeks}
-    basisjaar = max(positief, key=lambda j: (len(positief[j]), -j))
+    bekend = [m for m in MATEN if any(w is not None for w in waarden[m].values())]
+    basisjaar = next((rij["jaar"] for rij in reeks
+                      if bekend and all((waarden[m][rij["jaar"]] or 0) > 0 for m in bekend)), None)
     uitkomst = {"eerste_jaar": eerste["jaar"], "basisjaar": basisjaar, "jaar": nieuw["jaar"], "maten": {}}
     for maat in MATEN:
         begin, begin_reden = _waarde(eerste, maat)
@@ -156,12 +158,9 @@ def _ontleding(reeks):
             regel["begin_reden"] = begin_reden
         if eind_reden:
             regel["eind_reden"] = eind_reden
-        basis = waarden[maat][basisjaar]
-        if maat in positief[basisjaar]:
+        if basisjaar is not None and maat in bekend:
+            basis = waarden[maat][basisjaar]
             regel["index"] = {str(j): None if w is None else str(100 * w / basis) for j, w in waarden[maat].items()}
-        elif any(w is not None for w in waarden[maat].values()):
-            regel["index_reden"] = (f'Geen waarde in {basisjaar}.' if basis is None
-                                    else f'Geen positieve waarde in {basisjaar}.')
         regel["waarschuwingen"] = [
             {"jaar": rij["jaar"], **breuk} for rij in reeks[1:]
             if (breuk := rij.get("kapitaal", {}).get(maat, {}).get("breuk"))]

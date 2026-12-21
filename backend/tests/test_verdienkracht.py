@@ -882,3 +882,11 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     assert Decimal(ontleding["maten"]["marge"]["index"]["2020"]) == Decimal("-141")
     assert ontleding["maten"]["marge"]["waarden"]["2020"] == "-14.1"
     assert ontleding["maten"]["rendement"]["index"]["2019"] is None and "reden" in ontleding["bijdrage"]
+
+    # Geen jaar waarin elke bekende maat positief is: geen index, alle bekende waarden blijven over.
+    reeks = [jaar(2023), jaar(2024, -10, 100, 50, 50), jaar(2025, 0, 90, 50, 50)]
+    reeks[0]["kapitaal"] = {"marge": {"waarde": "6"}}
+    ontleding = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]
+    assert ontleding["basisjaar"] is None and not any("index" in m for m in ontleding["maten"].values())
+    assert ontleding["maten"]["omloop"]["waarden"] == {"2023": None, "2024": "200", "2025": "180"}
+    assert [Decimal(w) for w in ontleding["maten"]["rendement"]["waarden"].values() if w] == [-20, 0]
