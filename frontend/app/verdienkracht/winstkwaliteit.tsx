@@ -92,6 +92,7 @@ type Staaf = { naam: string; van: number; tot: number; soort?: string; tekst: st
 function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   rij: Jaar; winst: boolean; uitgesloten?: string; namen: Record<string, string>;
 }) {
+  const [vlak, breed] = useBreedte<HTMLDivElement>(600);
   const kas = rij.kas;
   const b = kas?.bedragen ?? {};
   const stand = kas?.na_aankopen;
@@ -132,6 +133,10 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const getallen = staven.flatMap(({ van, tot }) => [van, tot]).concat(winst ?? []);
   const hoog = Math.max(0, ...getallen);
   const laag = Math.min(0, ...getallen);
+  // Een staande stap heeft 92 pixels nodig: het langste woord ("investeringen", 88) en een vak "Ontbreekt"
+  // op 76% van de kolom. Is het vlak smaller, dan staat elke stap op een eigen regel met een liggende staaf.
+  const liggend = breed / staven.length < 92;
+  const x = (w: number) => (w - laag) / (hoog - laag || 1) * 100;
   const hoogte = 140;
   const schaal = (w: number) => (hoog - w) / (hoog - laag || 1) * hoogte;
   // Een bedrag (18 pixels) staat boven zijn staaf en wijkt uit voor de winststreep (2,5 pixels met een rand);
@@ -152,9 +157,22 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const eind = volledig ? [...voorbehoud(maat, kas?.valuta), maat?.in_operationeel.length
     ? `${opsomming.format(maat.in_operationeel)} al in de operationele kasstroom` : undefined].filter(Boolean) : [];
   const oordeel = volledig && conclusie(maat, kas?.valuta);
-  return <div>
+  return <div ref={vlak}>
     <h3>{volledig ? "Wat blijft over na investeringen, leases en rente?" : stand.titel} {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
-    <ol className={styles.waterval}>
+    {liggend ? <ol className={styles.liggend}>
+      {staven.map(({ naam, van, tot, soort, tekst, vak }, i) => {
+        const eind = volledig && i === staven.length - 1 ? styles.weind : "";
+        return <li key={naam}>
+          <span className={`${styles.wnaam} ${eind}`}>{naam}</span>
+          {vak ? <span className={styles.onbekend}>{vak}</span> : <span className={`${styles.wbedrag} ${eind}`}>{tekst}</span>}
+          <span className={styles.spoor}>
+            {!vak && <i className={soort} style={{ left: `${x(Math.min(van, tot))}%`, width: `max(1px, ${x(Math.max(van, tot)) - x(Math.min(van, tot))}%)` }}/>}
+            <i className={styles.nul} style={{ left: `${x(0)}%` }}/>
+            {winst != null && <i className={styles.wwinst} style={{ left: `${x(winst)}%` }}/>}
+          </span>
+        </li>;
+      })}
+    </ol> : <ol className={styles.waterval}>
       {staven.map(({ naam, van, tot, soort, tekst, vak }, i) => {
         const boven = y(Math.max(van, tot));
         const laatste = volledig && i === staven.length - 1;
@@ -169,8 +187,8 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
         </li>;
       })}
       {winst != null && <i className={styles.wwinst} style={{ top: y(winst) - 1, right: 0 }}/>}
-    </ol>
-    <p>{winst != null ? <><i className={`${styles.legendastreep}`}/> Groepswinst <strong>{miljoen(winst)}</strong> miljoen {kas?.valuta}</>
+    </ol>}
+    <p>{winst != null ? <><i className={`${styles.legendastreep} ${liggend ? styles.rechtop : ""}`}/> Groepswinst <strong>{miljoen(winst)}</strong> miljoen {kas?.valuta}</>
       : b.groepswinst != null && uitgesloten && <>Groepswinst niet getoond: {uitgesloten}</>}</p>
     {volledig && <p><strong>{namen.vrij} {miljoen(b.vrij)} miljoen {kas?.valuta}</strong>
       {eind.length > 0 && `, ${eind.join(" · ")}`}{oordeel && <>. <strong>{oordeel}</strong></>}.</p>}

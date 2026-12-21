@@ -435,7 +435,7 @@
 /* Van winst naar kas: waterval naast het verschil per jaar. */
 .kaskaart {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   gap: var(--s5);
 }
 
@@ -481,11 +481,78 @@
   line-height: 1.25;
 }
 
+/* Te smal voor staande stappen: per regel de naam, het bedrag of de status en een liggende staaf vanaf één nullijn. */
+.liggend {
+  display: grid;
+  grid-template-columns: 6.5rem auto 1fr;
+  column-gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liggend li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.liggend .wnaam {
+  padding: var(--s1) 0;
+  font-size: var(--fs-2);
+  line-height: 1.25;
+}
+
+.liggend .wbedrag, .liggend .onbekend {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.liggend .weind {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.liggend .onbekend {
+  padding: 0 var(--s1);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 3px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* Staaf, nullijn en winststreep lopen over de volle hoogte van de regel, zodat de lijnen doorlopen. */
+.spoor {
+  position: relative;
+  align-self: stretch;
+  min-height: 1.75rem;
+  margin: 0 2px;
+}
+
+.spoor > i {
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+}
+
+.spoor > .nul {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--border-strong);
+}
+
+.spoor > .wwinst {
+  top: 0;
+  bottom: 0;
+  margin-left: -1px;
+  border-left: 2.5px solid var(--text);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  pointer-events: none;
+}
+
 @media (max-width: 480px) {
-  .waterval li > .wnaam, .wbedrag, .waterval li > .onbekend { font-size: var(--fs-1); }
-  /* Zes stappen naast elkaar: bedragen en namen houden een kleine tussenruimte, een leeg vak gebruikt de hele kolom. */
-  .wnaam, .wbedrag { padding: 0 1px; letter-spacing: -0.02em; }
-  .waterval li > .onbekend { right: 2%; left: 2%; }
+  .waterval li > .wnaam, .wbedrag, .waterval li > .onbekend, .liggend .wnaam, .liggend .onbekend { font-size: var(--fs-1); }
 }
 
 .wbedrag {
@@ -562,6 +629,13 @@
   width: 18px;
   border-top: 2.5px solid var(--text);
   vertical-align: middle;
+}
+
+.legendastreep.rechtop {
+  width: 0;
+  height: 14px;
+  border-top: 0;
+  border-left: 2.5px solid var(--text);
 }
 
 .periodebalk h3 { margin-bottom: var(--s2); }
