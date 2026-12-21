@@ -149,18 +149,31 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     regels = [contract, "ext:Deelnemingen", "ext:Overig", baten, kosten, rente, pensioen, r._KOSTEN, r._VOOR_OUD]
     feiten = {t: (v, 0) for t, v in zip(regels, (100, 5, -2, 103, 80, 4, 1, 85, 18), strict=True)}
     pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
-    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
-    assert beslissing.bedrag == 20 and beslissing.herkomst["tegenproef"]["uitkomst"] == "20"
-    assert contract in beslissing.omzet
-    posten = {t: {v} for t, (v, _) in feiten.items()}
-    assert m._omzet(posten, {"R4": (pre, staat)}, bevestigd=beslissing.omzet)[0] == 100
-    # Een tweede standaardpost die omzet kan zijn (buiten ASC 606): de afbakening van de omzet is onzeker.
+
+    def omzet_en_resultaat(feiten, staten):
+        # Eén beslissing over de netto-omzet voor afleiding, marge en omloop.
+        posten = {t: {v} for t, (v, _) in feiten.items()}
+        invoer = m._invoer(posten, feiten, staten, ())
+        beslissing = m._bedrijfsresultaat(posten, feiten, staten, (), invoer)
+        return m._omzet(posten, staten, baten=invoer.baten)[0], beslissing
+
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert (omzet, beslissing.bedrag, beslissing.herkomst["tegenproef"]["uitkomst"]) == (100, 20, "20")
+    # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
+    staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}
+    feiten["ext:Onbekend"] = feiten.pop(kosten)
+    regels[regels.index(kosten)] = "ext:Onbekend"
+    pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet == 100 and beslissing.bedrag is None
+    # Een tweede standaardpost die omzet kan zijn (buiten ASC 606): omzet en resultaat open,
+    # ook als niets anders dan de contractomzet als omzetbegrip in de posten staat.
     andere = "us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome"
     staat[baten] = {contract: 1, "ext:Deelnemingen": 1, andere: 1}
-    pre = {"us-gaap:IncomeStatementAbstract": [(andere if t == "ext:Overig" else t, n, None) for n, t in enumerate(regels)]}
     feiten[andere] = feiten.pop("ext:Overig")
-    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
-    assert beslissing.bedrag is None and andere in beslissing.reden
+    pre = {"us-gaap:IncomeStatementAbstract": [(andere if t == "ext:Overig" else t, n, None) for n, t in enumerate(regels)]}
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet is None and beslissing.bedrag is None and andere in beslissing.reden
 
     # Baten en omzet onder hetzelfde begrip, alleen gescheiden door eigen leden op de productas:
     # geen netto-omzet en geen afleiding uit de bredere baten.
@@ -171,13 +184,16 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     pre = {"us-gaap:IncomeStatementAbstract": [("ext:Tabel", 0, None)],
            "ext:Tabel": [(as_, 0, None), ("ext:Regels", 1, None)], as_: [(lid, 0, None)],
            "ext:Regels": [(t, n, None) for n, t in enumerate(regels)]}
-    staten = {"R4": (pre, staat)}
-    beslissing = m._bedrijfsresultaat({}, feiten, staten)
-    assert beslissing.bedrag is None and "productas" in beslissing.reden
-    assert m._omzet({baten: {108}}, staten)[0] is None
-    # Met alleen standaardleden (product en dienst) blijft het totaal de netto-omzet.
-    pre[as_] = [("us-gaap:ProductMember", 0, None)]
-    assert m._omzet({baten: {108}}, staten)[0] == 108
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet is None and beslissing.bedrag is None and "productas" in beslissing.reden
+    # Rapporteert de staat de netto-omzet afzonderlijk naast de overige baten, dan maakt een eigen lid haar niet onzeker.
+    totaal = "ext:TotaleBaten"
+    staat = {r._VOOR: {totaal: 1, r._KOSTEN: -1}, totaal: {baten: 1, "ext:Overig": 1}, r._KOSTEN: {kosten: 1, rente: 1}}
+    regels = [baten, "ext:Overig", totaal, kosten, rente, r._KOSTEN, r._VOOR]
+    feiten = {t: (v, 0) for t, v in zip(regels, (100, 8, 108, 80, 4, 84, 24), strict=True)}
+    pre["ext:Regels"] = [(t, n, None) for n, t in enumerate(regels)]
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert (omzet, beslissing.bedrag) == (100, 20)
 
     # US-GAAP-uitsplitsing: dezelfde staat in twee rollen laat het resultaat open.
     omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfGoodsAndServicesSold"

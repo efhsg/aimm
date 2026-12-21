@@ -7,52 +7,57 @@ Dit verslag beschrijft alleen wat deze bouwstap deed en mat.
 
 | Acceptatiepunt (2025) | Uitkomst van de bouw |
 |---|---|
-| 1 · Shell | 27.582 afgeleid, marge 10,33%, ROCE 9,50%, omloop 91,95 per 100, kas na investeringen 23.916 (ongewijzigd) |
+| 1 · Shell | 27.582 afgeleid, marge 10,33%, ROCE 9,50%, omloop 91,95 per 100, kas na investeringen 23.916 (ongewijzigd). Bij ROCE staat de beperking door deelnemingen. |
 | 2 · Chevron | 16.674 afgeleid, marge 9,04% op 184.432 omzet |
-| 3 · ExxonMobil | 2020–2025 (ook 2022 en 2025) open voor netto-omzet, bedrijfsresultaat, marge, ROCE en omloop. 332.238 verschijnt niet meer als omzet. Herkomst: "De groepsstaat onderscheidt omzet en overige baten onder us-gaap:Revenues alleen via eigen leden op de productas. De groepsdekking van de netto-omzet is onzeker." |
+| 3 · ExxonMobil | 2020–2025 open voor netto-omzet, bedrijfsresultaat, marge, ROCE en omloop. 332.238 verschijnt niet als omzet. Herkomst: "De groepsstaat onderscheidt omzet en overige baten onder us-gaap:Revenues alleen via eigen leden op de productas. De groepsdekking van de netto-omzet is onzeker." |
 | 4 · Ahold Delhaize | 3.542 gerapporteerd (ongewijzigd) |
 | 5 · vergelijking | zie *Oude en nieuwe omzet en ROCE* |
 
-Ook de bronproeftabel klopt: Shell 2024 29.992, Chevron 2023 26.229 (met −(−1.095)) en Chevron 2024 18.917.
-`sh scripts/check.sh`: 63 backendtests geslaagd, frontend-typecontrole geslaagd. `sh scripts/architectuur.sh`: A1–A5 elk 0.
+Ook de bronproeftabel klopt: Shell 2024 29.992, Chevron 2023 26.229 en Chevron 2024 18.917.
+`sh scripts/check.sh`: 63 backendtests geslaagd, frontend-typecontrole geslaagd. `sh scripts/architectuur.sh`: geen schendingen.
 `normalisatie.PUBLICATIEKEUZE` gaat van 70 naar 71.
 
-## Wat er veranderde, per beslissing
+## Eén beslissing over de netto-omzet
 
-- **Koppeltabellen** (`ifrs.json`, `us-gaap.json`). Per grondslag één groep `lasten_met_rente` met
-  - de winst vóór belasting;
-  - het lastentotaal (`ifrs-full:OperatingExpense`, `us-gaap:CostsAndExpenses`);
-  - de uitgesloten lasten. Dat zijn de rente en, onder US GAAP, de pensioen- en uitkeringskosten buiten de diensttijd (ASC 715-20-45-3A);
-  - de erkende bedrijfskosten.
+De vorige versie had twee beslissers over de omzet: de strategie en de omzetkeuze. Ze konden elkaar tegenspreken (R1-F1). Ook mochten sluitende sommen en de vorm van de staat de omzet bewijzen (R1-F1 tot en met R1-F3). Nu valt de beslissing één keer, vóór de toets van de lasten.
 
-  US GAAP krijgt daarnaast `productassen`. De begrippen die al elders in de tabel stonden (`InterestExpenseDebt`, `DepreciationDepletionAndAmortization`), staan er nu onder een naam en worden daarmee hergebruikt. Hun betekenis in de bestaande groepen blijft gelijk.
-- **Strategie `lasten_met_rente`.** Deze is nu één tabelgestuurde strategie voor IFRS en US GAAP. Ze vervangt de oude IFRS-route, die de overige baten via de verankering wilde indelen (09d). De strategie:
-  - laat alle baten naast de netto-omzet volledig buiten de berekening, met hun eigen teken;
-  - rekent beide routes uit en vraagt dat ze binnen de som van de bronmarges gelijk zijn;
-  - laat het bedrag open met reden als het lastentotaal een post bevat die geen erkende bedrijfskost is;
-  - doet hetzelfde als een batenpost volgens de ESEF-verankering bij de omzet hoort;
-  - doet hetzelfde bij een tweede standaardpost die omzet kan zijn (zie *Tegenproef van de monitor*).
-- **Omzetkeuze** (`bedrijfsresultaat._omzet`). Het omzetbegrip dat de afleiding als volledige netto-omzet bevestigt, gaat voor op bredere baten. Bij Chevron is dat `RevenueFromContractWithCustomerExcludingAssessedTax` en niet `Revenues` 189.031. Daardoor gebruiken afleiding, marge en omloop dezelfde netto-omzet.
-- **Hulpregel `omzet_via_eigen_leden`.** Deze regel staat in `resultatenrekening.py` en wordt gedeeld door de omzetkeuze en de strategie. De regel geldt als de groepsstaat een omzetbegrip alleen via eigen (niet-standaard) leden op de productas uitsplitst. Netto-omzet en bedrijfsresultaat blijven dan open. Met alleen standaardleden, zoals Apple met `ProductMember` en `ServiceMember`, blijft het totaal gewoon de netto-omzet.
-- **Reden van een open omzet.** Die staat in `onderbouwing.omzet`. Zo toont de jaarrij via Herkomst de inhoudelijke reden in plaats van "Bedrag, periode of valuta … onzeker".
-- **Analyse** (`analyse/ondernemingen.py`). Een overgang tussen gerapporteerd en afgeleid bedrijfsresultaat in opeenvolgende jaren komt als breuk bij de marge.
-- **Rapportage** (`bronverantwoording.tsx`). Bij de cijfers staat "afgeleid volgens AIMM". De vaste zes-posities-formule voor Shell is vervangen door een algemene weergave met drie regels:
-  - "Geen afzonderlijk bedrijfsresultaat gerapporteerd. AIMM laat in ‹jaar› ‹post› van ‹bedrag› miljoen ‹valuta› … buiten de berekening.";
-  - de berekening vanuit de netto-omzet;
-  - de tegenproef vanuit de winst vóór belasting.
-- **Documentatie.** De definitie in `docs/theorie/ondernemingen/doel-en-gegevens.md` en de roadmap zijn bijgewerkt. De verouderde regelverwijzing in de roadmap (L99) wijst nu naar L80.
-- **Test.** `test_operationele_posten.py` volgt nu de herziening van 09d: zonder verankering wordt de batenpost weggelaten. Het bestand bevat drie kleine gevallen:
-  - een US-GAAP-staat van het type Chevron;
-  - de tegenproef van de monitor;
-  - het type ExxonMobil met eigen leden op de productas, plus de tegenhanger met standaardleden.
+- **`batenstaat()`** in `resultatenrekening.py` leest de groepsstaat met winst vóór belasting = totale baten − totale lasten (met rente in de lasten). Het levert een `Batenstaat` met de netto-omzet, de overige baten, of de reden waarom de omzet open blijft. `_invoer` legt die uitkomst vast op `Invoer.baten`.
+- **`_omzet`** (marge en omloop) en de strategie **`lasten_met_rente`** gebruiken allebei die ene uitkomst. De strategie toetst daarna alleen nog de lasten, de presentatie en de twee routes. Een onzekere kostenpost laat dus alleen het bedrijfsresultaat open; de zelfstandig bewezen omzet blijft.
+- **Bewijs voor de omzet.** Naast de netto-omzet mag in de totale baten geen post staan die omzet kan zijn: een omzetbegrip, een eigen post die de ESEF-verankering aan omzet koppelt, of een standaardbegrip dat de koppeltabel niet buiten de omzet plaatst. Volgens het stuurbericht van de eigenaar hoeft de aard van een uitgesloten eigen post niet bekend te zijn (zie *Wat onzeker blijft*).
+- **Productas (R1-F3).** De regel geldt alleen als omzet en overige baten onder één begrip staan, zonder afzonderlijke uitsplitsing van de baten, zoals bij ExxonMobil. Rapporteert de staat de netto-omzet afzonderlijk, dan maakt een eigen productlid haar niet onzeker. De presentatietoets leest de regels vanaf de netto-omzet, zodat koppen, assen en leden van de tabel de uitsplitsing niet verstoren.
+
+## Varianten op de echte Chevron 2025
+
+Bewerkte kopieën van de SEC-levering van Chevron. Het gaat om de instantie, de reken- en presentatierelaties en Companyfacts van `0000093410-26-000078`.
+
+| Variant | Omzet | Bedrijfsresultaat | Marge | Omloop |
+|---|---:|---:|---:|---:|
+| Echte Chevron | 184.432 | 16.674 | 9,04% | 72,47 |
+| Contractomzet → `SalesRevenueGoodsNet` | 184.432 | 16.674 | 9,04% | 72,47 |
+| Stuurbericht 31: `cvx:NonoperatingIncome` → `RevenueNotFromContractWithCustomerExcludingInterestIncome` | open | open | open | open |
+| Idem, met daarnaast een eigen batentotaal in plaats van `us-gaap:Revenues` | open | open | open | open |
+| `ExplorationExpense` → onbekende eigen kostenpost | 184.432 | open | open | 72,47 |
+
+De reden bij de twee open varianten luidt: "De baten bevatten naast …RevenueFromContractWithCustomerExcludingAssessedTax ook …RevenueNotFromContractWithCustomerExcludingInterestIncome, dat omzet kan zijn. Of … de volledige bedrijfsomzet dekt, is onzeker."
+
+Het geval met een productlid naast een afzonderlijk gerapporteerde omzet staat als geconstrueerde staat in de test. Omzet 100 en resultaat 20 blijven daar staan; ExxonMobil blijft open.
+
+`test_operationele_posten.py` bevat de kleinste versie van deze gevallen via dezelfde route als de bouw (`_invoer` → `Batenstaat` → `_omzet` en de strategie):
+- Chevron-type;
+- onbekende kostenpost;
+- tweede omzetpost;
+- ExxonMobil-type;
+- productlid naast afzonderlijke omzet.
+
+## Weergave (R1-F4)
+
+- **Voorbehoud bij ROCE.** Leidt AIMM het resultaat af met weglating van baten, dan staat bij de ROCE-kaart: "In 2021–2025 laat het afgeleide bedrijfsresultaat alle baten buiten de netto-omzet weg, ook een resultaat uit deelnemingen. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert." Dit staat in `analyse.kapitaal.voorbehoud` en wordt getoond in `rendement.tsx`.
+- **Overgang gerapporteerd ↔ afgeleid.** Die markeert AIMM nu ook als breuk bij `kapitaal.rendement` en `kapitaal.marge`, naast de margekaart. Dat raakt de ROCE-grafiek, de breukuitleg per maat en het voorbehoud in de kerncijfers. Geen echte levering heeft zo'n overgang. In geheugen is daarom bij Shell 2023 op "gerapporteerd" gezet: 2023 en 2024 krijgen dan de uitleg bij marge en ROCE.
+- **Bronverantwoording.** Bij de cijfers staat "afgeleid volgens AIMM". Daarbij staan de weggelaten baten met hun bedrag, de berekening vanuit de netto-omzet en de tegenproef vanuit de winst vóór belasting.
 
 ## Oude en nieuwe omzet en ROCE
 
-**Gedeelde broncache, `sh scripts/vergelijk.sh 77638e5`** (selectie `loop-65`, SHA-256 `6ff48256…`).
-- 20 van de 20 leveringen verwerkt, 0 bronverzoeken.
-- 135 van 140 onderdelen zijn gelijk.
-
-Alleen Shell verandert in bedragen. De omzet van Shell blijft gelijk en geen eerder getoond bedrag valt weg.
+**Gedeelde broncache, `sh scripts/vergelijk.sh 77638e5`** (selectie `loop-65`, SHA-256 `6ff48256…`). 20 van de 20 leveringen zijn verwerkt, met 0 bronverzoeken. Alle ondernemingen verschillen in hash door de verhoogde `publicatiekeuze`. Daarnaast verandert inhoudelijk alleen Shell. De omzet van Shell blijft gelijk en geen eerder getoond bedrag valt weg.
 
 | Shell | Bedrijfsresultaat | Marge | ROCE |
 |---|---:|---:|---:|
@@ -64,9 +69,9 @@ Alleen Shell verandert in bedragen. De omzet van Shell blijft gelijk en geen eer
 | 2024 | open → 29.992 | open → 10,55% | open → 9,94% |
 | 2025 | open → 27.582 | open → 10,33% | open → 9,50% |
 
-Bij ASML (2023–2025) en GPC (2010–2014) ziet de vergelijking alleen de nieuwe reden `onderbouwing.omzet` in opgaven waarvan de omzet al open was. Er veranderen daar geen bedragen.
+Bij ASML (2023–2025) en GPC (2010–2014) staat alleen een reden `onderbouwing.omzet` in opgaven waarvan de omzet al open was. Er veranderen daar geen bedragen.
 
-**Chevron en ExxonMobil staan niet in de gedeelde cache.** Daarom is dezelfde vergelijking (oude code `77638e5` tegenover de werkmap) gedraaid op SEC-leveringen die op 21 december 2026 via `ophalen.Sec` zijn opgehaald. Het gaat om Companyfacts, de indieningen en de bijlagen van alle 10-K's. Die bestanden staan alleen in `/tmp`, buiten Git en buiten de cache. Bedragen in miljoenen USD.
+**Chevron en ExxonMobil staan niet in de gedeelde cache.** Daarom is de vergelijking gedraaid op SEC-leveringen die op 21 december 2026 via `ophalen.Sec` zijn opgehaald: Companyfacts, de indieningen en de bijlagen van alle 10-K's. Die bestanden staan buiten Git en buiten de cache. Bedragen in miljoenen USD.
 
 | Onderneming | Jaar | Omzet | Bedrijfsresultaat | ROCE | Omloop |
 |---|---|---:|---:|---:|---:|
@@ -83,26 +88,16 @@ Bij ASML (2023–2025) en GPC (2010–2014) ziet de vergelijking alleen de nieuw
 | ExxonMobil | 2024 | **349.585 → open** | open | open | **100,72 → open** |
 | ExxonMobil | 2025 | **332.238 → open** | open | open | **87,45 → open** |
 
-Bij Chevron was de omzet eerder open omdat `Revenues` (189.031) en de contractomzet (184.432) elkaar tegenspraken. De vetgedrukte bedragen bij ExxonMobil vallen weg. Dat waren de totale baten, inclusief het deelnemingsresultaat en de overige baten, getoond als omzet. Reden in Herkomst: "De groepsstaat onderscheidt omzet en overige baten onder us-gaap:Revenues alleen via eigen leden op de productas. De groepsdekking van de netto-omzet is onzeker." ExxonMobil 2018–2019 bleef open, nu ook met de reden dat de lasten eigen kostenbegrippen bevatten.
-
-## Tegenproef van de monitor
-
-De monitor bewerkte een kopie van Chevron 2025. De batenpost `cvx:NonoperatingIncome` (1.599) werd in de instantie, de reken- en presentatierelaties en Companyfacts vervangen door `us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome`.
-
-De eerste bouw toonde daarbij 184.432 omzet en 16.674 resultaat. Die trok de omzet buiten ASC 606 dus af als overige baten. De oorzaak: de controle wees alleen posten af die zelf een omzetbegrip zijn of daaraan verankerd zijn.
-
-Het herstel zit in dezelfde controle (`buiten_omzet`). Naast de netto-omzet mag een standaardbegrip alleen wegvallen als de koppeltabel het indeelt en het geen omzet is. Een eigen begrip blijft, zoals bij Chevron en Shell, alleen via rekenrelaties of verankering herkenbaar.
-
-Op dezelfde bewerkte kopie blijven 2023–2025 nu open:
-- resultaat: "De baten bevatten naast …RevenueFromContractWithCustomerExcludingAssessedTax ook …RevenueNotFromContractWithCustomerExcludingInterestIncome. Of … de volledige bedrijfsomzet dekt, is onzeker.";
-- omzet: "Geconsolideerde netto-omzet ontbreekt of is tegenstrijdig."
-
-De echte Chevron-cijfers blijven gelijk (tabel hierboven). De kleinste versie van dit geval staat in de unittest.
+De vetgedrukte bedragen bij ExxonMobil vallen weg. Dat waren de totale baten, inclusief het deelnemingsresultaat en de overige baten, getoond als omzet.
 
 ## Wat onzeker blijft
 
-- **De grens met eigen leden op de productas.** Een uitgever die zijn echte productomzet alleen met eigen leden op de productas uitsplitst, verliest de netto-omzet. In `loop-65` toont alleen Apple de productas in de winststaat, met standaardleden. Daar verandert niets. Bredere uitgevers zijn niet getoetst.
-- **Eigen batenposten in SEC-indieningen.** Die hebben geen verankering, zoals bij Chevron. Een eigen post die in werkelijkheid omzet is, telt dan als overige baten. De rekenrelaties sluiten in dat geval ook.
-- **Lijst van uitgesloten US-GAAP-lasten.** Die bevat alleen wat met bronbewijs is gezien: `InterestExpense`, `InterestExpenseNonoperating`, `InterestExpenseDebt` en `NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent`. Andere rente- of pensioenbegrippen laten het resultaat open met de reden dat het geen erkende bedrijfskost is.
-- **Namen in de Shell-zin.** Voor standaardbegrippen levert de lezer geen naam. De zin noemt dan het begrip, bijvoorbeeld `ifrs-full:ShareOfProfitLoss…`. Eigen begrippen krijgen hun naam uit de publicatie ("Interest And Other Income").
+- **R1-F2, eigen baten naast de netto-omzet.** Een eigen post naast de standaard-netto-omzet in de totale baten van een SEC-indiening telt als overige baten. SEC-indieningen hebben geen verankering. Bij de echte Chevron zijn f-84 en f-87 zulke posten.
+
+  De eigenaar heeft bepaald dat het bewijs voor de omzet zelf de vraag is, niet de aard van elke uitgesloten post. Een eigen post die in werkelijkheid omzet is, valt dus nog steeds stil weg. Strikter kan alleen met een regel die de echte Chevron open laat, of met een zoektocht naar gelijke bedragen elders. Bij Chevron is `cvx:EquityMethodInvestmentIncome` 3.000 gelijk aan `us-gaap:IncomeLossFromEquityMethodInvestments`, maar een gelijk bedrag bewijst de betekenis niet.
+
+  Dit conflict tussen R1-F2 en het stuurbericht ligt bij de Supervisor.
+- **Eigen leden op de productas.** Een uitgever die omzet en overige baten onder één begrip zet en alleen met eigen productleden uitsplitst, krijgt geen netto-omzet. Dat geldt ook als al die leden in werkelijkheid omzet zijn. In `loop-65` toont alleen Apple de productas in de winststaat, met standaardleden.
+- **Uitgesloten US-GAAP-lasten.** De lijst bevat alleen wat met bronbewijs is gezien. Andere rente- of pensioenbegrippen laten het resultaat open; de omzet blijft dan staan.
+- **Namen in de Shell-zin.** Voor standaardbegrippen levert de lezer geen naam. De zin noemt dan het begrip zelf.
 - **Geen browserproef.** In deze stap is de weergave niet in de browser gecontroleerd. De TypeScript-typecontrole is wel geslaagd.

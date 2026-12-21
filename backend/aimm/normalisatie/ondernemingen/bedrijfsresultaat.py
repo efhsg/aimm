@@ -9,7 +9,7 @@ from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, 
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
                                  _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
                                  Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
-                                 omzet_via_eigen_leden)
+                                 batenstaat)
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
 
@@ -39,15 +39,19 @@ def _accijnsstructuur(staten, ankers):
     return netto, twijfel
 
 
-def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, bevestigd=()):
-    # Een omzetbegrip dat de afleiding als volledige netto-omzet bevestigt, gaat voor op bredere baten.
-    tags = [t for t in _OMZET if t in posten and t in bevestigd] or [t for t in _OMZET if t in posten]
-    if not tags and contract:
-        tags = [_CONTRACT]
-    if not tags and goederen:
-        tags = [_GOEDEREN]
-    if reden := omzet_via_eigen_leden(staten, tags):
-        return None, [], reden
+def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, baten=None):
+    # Bij een staat met totale baten en lasten beslist de Batenstaat welke post de netto-omzet is, of
+    # waarom die open blijft. Dezelfde uitkomst geldt voor afleiding, marge en omloop.
+    if baten is not None and baten.reden:
+        return None, [], baten.reden
+    if baten is not None and baten.omzet:
+        tags = [baten.omzet]
+    else:
+        tags = [t for t in _OMZET if t in posten]
+        if not tags and contract:
+            tags = [_CONTRACT]
+        if not tags and goederen:
+            tags = [_GOEDEREN]
     omzet = _bedrag(posten, tags)
     # Een standaardbegrip voor omzet geldt als netto-omzet, tenzij de geconsolideerde staat twijfel wekt.
     netto, twijfel = _accijnsstructuur(staten, ankers)
@@ -204,11 +208,11 @@ def _invoer(posten, feiten, staten, ankers):
         segment |= in_segment
         if regels:
             rollen.append(Rol(rol, pre, cal, berekening, frozenset(regels)))
-    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment)
+    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment, batenstaat(rollen, staten, ankers))
 
 
-def _bedrijfsresultaat(posten, feiten, staten, ankers=()):
-    invoer = _invoer(posten, feiten, staten, ankers)
+def _bedrijfsresultaat(posten, feiten, staten, ankers=(), invoer=None):
+    invoer = invoer or _invoer(posten, feiten, staten, ankers)
     groepsrekening = False
     for strategie in _STRATEGIEEN:
         beslissing = strategie(invoer)
@@ -233,14 +237,16 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
-    beslissing = _bedrijfsresultaat(posten, feiten, staten, ankers)
+    invoer = _invoer(posten, feiten, staten, ankers)
+    beslissing = _bedrijfsresultaat(posten, feiten, staten, ankers, invoer)
     resultaat = beslissing.bedrag
     # Goederenomzet en contractomzet kunnen deelposten zijn. Alleen de afleiding
     # die ze als volledige omzet bevestigt, mag ze aanwijzen.
     goederen, contract = _GOEDEREN in beslissing.omzet, _CONTRACT in beslissing.omzet
-    if (goederen or contract) and "omzet" not in rij["gemeld"]:
+    baten = invoer.baten
+    if (goederen or contract or (baten and (baten.omzet or baten.reden))) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract, beslissing.omzet)
+    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract, invoer.baten)
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")

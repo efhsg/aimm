@@ -95,11 +95,16 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
 - **Tegenproef.** Winst vóór belasting plus dezelfde uitgesloten lasten, min alle
   baten buiten de netto-omzet met hun eigen teken, inclusief deelnemingen.
   Beide routes moeten binnen de bronprecisie gelijk zijn.
-- **Afbakening.** De resterende lasten zijn erkende bedrijfskosten uit de koppeltabel.
-  Naast de netto-omzet staan alleen baten die geen omzet kunnen zijn. Een tweede
-  standaardpost die omzet kan zijn, of een omzetbegrip dat alleen via eigen leden
-  op de productas van overige baten te onderscheiden is, laat netto-omzet en
-  bedrijfsresultaat open met reden.
+- **Afbakening van de omzet.** AIMM bepaalt de netto-omzet eenmaal uit de totale
+  baten van de groepsstaat, vóór de toets van de lasten. Afleiding, marge en omloop
+  gebruiken dezelfde uitkomst. Naast de netto-omzet mag geen post staan die omzet
+  kan zijn: een omzetbegrip, een eigen post die de verankering aan omzet koppelt of
+  een standaardbegrip dat de koppeltabel niet buiten de omzet plaatst. Staan omzet
+  en overige baten onder één begrip en zijn ze alleen via eigen leden op de productas
+  te onderscheiden, dan blijft de omzet ook open. Een open omzet laat het
+  bedrijfsresultaat open.
+- **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
+  de koppeltabel. Is dat niet zo, dan blijft alleen het bedrijfsresultaat open.
 
 Morningstar Operating Income ([veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25))
 sluit beleggingsinkomsten uit. Alle baten buiten de netto-omzet weglaten is een
@@ -107,7 +112,8 @@ keuze van AIMM; de samenstelling van een volledig weggelaten batenpost hoeft dan
 niet bekend te zijn. Dezelfde netto-omzet geldt voor afleiding, marge en omloop.
 Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten. Dat beperkt de
 vergelijkbaarheid met een bedrijf dat dezelfde activiteiten zelf uitvoert.
-Een overgang tussen gerapporteerd en afgeleid in opeenvolgende jaren wordt bij de marge gemeld.
+Bij ROCE staat die beperking als voorbehoud. Een overgang tussen gerapporteerd en
+afgeleid in opeenvolgende jaren wordt bij de marge en bij ROCE gemeld.
 
 ## Historische vrije kasstroom
 

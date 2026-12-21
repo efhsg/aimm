@@ -99,6 +99,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
     <div className="card-h"><h2>{"titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2></div>
     <div className="card-b">
       <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>
+      {kaart.voorbehoud && <p><strong>Let op:</strong> {kaart.voorbehoud}</p>}
       {ontleding ? <Index ontleding={ontleding} kaart={kaart}/> : kaart.maten.map(([veld, naam, eenheid]) => {
         const staven = reeks.map((r, i) => {
           const waarde = r.kapitaal?.[veld].waarde;
