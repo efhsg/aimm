@@ -6,14 +6,14 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from itertools import starmap
 from uuid import UUID
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .ophalen import haal_aanvulling, haal_jaarcijfers, zoek_noteringen
+from .bronlevering import lever
+from .ophalen import zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
 from .opslag import Aandelen, Jaarcijfers
 from . import analyse, normalisatie
@@ -274,48 +274,74 @@ def rond_af(db, id, code, fout=None):
     """, (fout, id, code))
 
 
-def verzamel(id, code, isin, ververs):
-    try:
-        bestanden = haal_jaarcijfers(code)
-        kenmerken = normalisatie.identiteit(bestanden, isin, code)
-        for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
-            bestanden.update(haal_aanvulling(bron, identificatie))
-            kenmerken = normalisatie.identiteit(bestanden, isin, code)
-        sleutel = normalisatie.onderneming(isin, [kenmerken])
+class Verdienkracht:
+    """De database van Verdienkracht als opslag van `lever` voor één aandeel.
+
+    Houd tijdens het ophalen geen databasetransactie open. Elke stap controleert onder de
+    vergrendeling van het aandeel opnieuw de notering en de koppeling.
+    """
+
+    def __init__(self, id):
+        self.id = id
+
+    @staticmethod
+    def _gecontroleerd(opslag, levering):
+        """De levering pas na controle van elk bestand bij het lezen; een ontbrekend of beschadigd bestand stopt."""
+        if levering is not None:
+            try:
+                opslag.levering(levering)
+            except (OSError, ValueError) as fout:
+                raise ValueError(f"De bronbestanden van levering {levering} zijn onleesbaar of beschadigd: {fout}") from fout
+        return levering
+
+    def beschikbaar(self, isin, code):
         with verbinding() as db:
-            controleer_notering(db, id, code)
             opslag = Jaarcijfers(db)
-            normalisatie.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
+            sleutel = opslag.onderneming(self.id)
+            return sleutel, self._gecontroleerd(opslag, opslag.actuele_levering(sleutel) if sleutel else None)
+
+    @staticmethod
+    def onderneming(sleutel, vervangt):
+        # Verdienkracht registreert per aandeel; deel en bewaar toetsen die registratie zelf.
+        return None
+
+    def deel(self, sleutel, isin, code, bestanden, kenmerken):
+        with verbinding() as db:
+            controleer_notering(db, self.id, code)
+            opslag = Jaarcijfers(db)
+            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
-            if not ververs and opslag.actuele_levering(sleutel):
-                levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
-                opslag.koppel(id, sleutel, levering)
-                rond_af(db, id, code)
-                return
+            if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
+                return None
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
+            opslag.koppel(self.id, sleutel, levering)
+            return levering
 
-        for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
-            bestanden.update(haal_aanvulling(bron, identificatie))
-        # Sla elk rapport op zodra het binnenkomt. Houd tijdens het ophalen geen
-        # databasetransactie open en bewaar alleen de verwijzingen voor de levering.
-        bijlagen = []
-        for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
-            bijlagen.extend(starmap(Jaarcijfers.bewaar_bestand, haal_aanvulling(bron, identificatie)))
+    bewaar_bestand = staticmethod(Jaarcijfers.bewaar_bestand)
 
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken):
         with verbinding() as db:
-            controleer_notering(db, id, code)
+            controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db)
-            normalisatie.controleer_koppeling(opslag.onderneming(id), sleutel, kenmerken)
+            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
             opslag.vergrendel(sleutel)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
             levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen)
-            del bestanden  # De opgeslagen levering is vanaf hier de enige gegevensbron.
-            opslag.koppel(id, sleutel, levering)
-            db.commit()
-            reeksen, actueel = werk_bij(db, sleutel)
+            opslag.koppel(self.id, sleutel, levering)
+        return levering
+
+
+def verzamel(id, code, isin, ververs):
+    try:
+        uitkomst = lever(Verdienkracht(id), isin, code, ververs=ververs)
+        with verbinding() as db:
             fout = None
-            if ververs and actueel != levering:
-                fout = ((normalisatie.reden(reeksen[levering]) or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
-                        + " De eerdere cijfers blijven staan.")
+            if uitkomst.soort == "opgehaald":
+                reeksen, actueel = werk_bij(db, uitkomst.sleutel)
+                if ververs and actueel != uitkomst.levering:
+                    fout = ((normalisatie.reden(reeksen[uitkomst.levering])
+                             or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
+                            + " De eerdere cijfers blijven staan.")
             controleer_notering(db, id, code)
             rond_af(db, id, code, fout)
         return

@@ -128,33 +128,74 @@ def a1_modulegrenzen(map_, code, norm):
         "Deze modules importeren elkaar niet, ook niet via een omweg; ze communiceren via de applicatie.",
         map_, code, norm)
     yield from _meldingen("A1", _contract(graaf, verboden, "A1 applicatie", {
-        "source_modules": [modules["applicatie"]],
+        "source_modules": [m for m in modules["applicatie"] if m in graaf.modules],
         "forbidden_modules": [f"{m}.**" for m in modules["onafhankelijk"]],
         "allow_indirect_imports": "true", "as_packages": "false"}, norm["pakket"]),
         "De applicatie gebruikt alleen de publieke ingang van een module, het pakket zelf.",
         map_, code, norm)
-    yield from _cachetoegang(map_, code, norm)
-
-
-def _cachetoegang(map_, code, norm):
-    """A1: buiten Opslag geen letterlijke verwijzing naar de broncache en geen private opslagfunctie."""
-    opslag = norm["modules"]["opslag"]
-    eigen = code.parent / Path(*opslag.split("."))
     scripts = map_ / norm["modules"]["scripts"]
-    bestanden = [(p, ".".join(p.relative_to(code.parent).with_suffix("").parts))
-                 for p in _bronbestanden(code) if not (p == eigen.with_suffix(".py") or p.is_relative_to(eigen))]
+    bestanden = [(p, _module(p, code)) for p in _bronbestanden(code)]
     bestanden += [(p, None) for p in sorted(scripts.glob("*.py")) if p.is_file()]
-    verwijzingen = norm["cache"]["verwijzingen"]
     for pad, module in bestanden:
         bron, boom = _boom(pad, map_)
         bestand = pad.relative_to(map_).as_posix()
-        uitgezonderd = {id(d) for d in _docstrings(boom)}
-        for knoop in ast.walk(boom):
-            if (isinstance(knoop, ast.Constant) and isinstance(knoop.value, str) and id(knoop) not in uitgezonderd
-                    and any(v in knoop.value for v in verwijzingen)):
-                yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
-                              "Alleen Opslag kent de broncache; vraag leveringen op via haar publieke API.")
-        yield from _private_opslag(boom, bron, bestand, module, opslag)
+        yield from _cachetoegang(boom, bron, bestand, module, norm)
+        yield from _ophaalaanroepen(boom, bron, bestand, module, norm)
+
+
+def _module(pad, code):
+    """De modulenaam zoals een relatieve import haar ziet; een pakket eindigt op `__init__`."""
+    return ".".join(pad.relative_to(code.parent).with_suffix("").parts)
+
+
+def _cachetoegang(boom, bron, bestand, module, norm):
+    """A1: buiten Opslag geen letterlijke verwijzing naar de broncache en geen private opslagfunctie."""
+    opslag = norm["modules"]["opslag"]
+    if module and (module == opslag or module.startswith(opslag + ".")):
+        return
+    verwijzingen = norm["cache"]["verwijzingen"]
+    uitgezonderd = {id(d) for d in _docstrings(boom)}
+    for knoop in ast.walk(boom):
+        if (isinstance(knoop, ast.Constant) and isinstance(knoop.value, str) and id(knoop) not in uitgezonderd
+                and any(v in knoop.value for v in verwijzingen)):
+            yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
+                          "Alleen Opslag kent de broncache; vraag leveringen op via haar publieke API.")
+    yield from _private_opslag(boom, bron, bestand, module, opslag)
+
+
+def _herkomst(knoop, module):
+    """De absolute module van een `from ... import`, ook als zij relatief is."""
+    herkomst = knoop.module or ""
+    if knoop.level and module:
+        basis = module.split(".")[:-knoop.level]
+        herkomst = ".".join(basis + ([herkomst] if herkomst else []))
+    return herkomst
+
+
+def _bindingen(boom, module):
+    """Elke import bindt een lokale naam aan een module of een naam daarin."""
+    bindingen = {}
+    for knoop in ast.walk(boom):
+        if isinstance(knoop, ast.ImportFrom):
+            herkomst = _herkomst(knoop, module)
+            for alias in knoop.names:
+                bindingen[alias.asname or alias.name] = f"{herkomst}.{alias.name}"
+        elif isinstance(knoop, ast.Import):
+            for alias in knoop.names:
+                # `import a.b` bindt a; `import a.b as c` bindt c aan a.b.
+                lokaal = alias.asname or alias.name.partition(".")[0]
+                bindingen[lokaal] = alias.name if alias.asname else lokaal
+    return bindingen
+
+
+def _doel(knoop, bindingen):
+    """De volledige naam van een naam of attribuutketen via de bindingen, of None."""
+    if isinstance(knoop, ast.Name):
+        return bindingen.get(knoop.id)
+    if isinstance(knoop, ast.Attribute):
+        basis = _doel(knoop.value, bindingen)
+        return basis and f"{basis}.{knoop.attr}"
+    return None
 
 
 def _private_opslag(boom, bron, bestand, module, opslag):
@@ -164,36 +205,39 @@ def _private_opslag(boom, bron, bestand, module, opslag):
     `o._pad` wordt via die bindingen opgelost. Een object met de naam van de module telt ook mee.
     """
     uitleg = "Gebruik alleen de publieke API van Opslag, geen private functie."
-    naam = opslag.rpartition(".")[2]
-    bindingen = {naam: opslag}  # lokale naam -> module
     for knoop in ast.walk(boom):
-        if isinstance(knoop, ast.ImportFrom):
-            herkomst = knoop.module or ""
-            if knoop.level and module:
-                basis = module.split(".")[:-knoop.level]
-                herkomst = ".".join(basis + ([herkomst] if herkomst else []))
+        if isinstance(knoop, ast.ImportFrom) and _herkomst(knoop, module) == opslag:
             for alias in knoop.names:
-                if herkomst == opslag and alias.name.startswith("_"):
+                if alias.name.startswith("_"):
                     yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
-                bindingen[alias.asname or alias.name] = f"{herkomst}.{alias.name}"
-        elif isinstance(knoop, ast.Import):
-            for alias in knoop.names:
-                # `import a.b` bindt a; `import a.b as c` bindt c aan a.b.
-                lokaal = alias.asname or alias.name.partition(".")[0]
-                bindingen[lokaal] = alias.name if alias.asname else lokaal
-
-    def doel(knoop):
-        if isinstance(knoop, ast.Name):
-            return bindingen.get(knoop.id)
-        if isinstance(knoop, ast.Attribute):
-            basis = doel(knoop.value)
-            return basis and f"{basis}.{knoop.attr}"
-        return None
-
+    bindingen = {opslag.rpartition(".")[2]: opslag, **_bindingen(boom, module)}
     for knoop in ast.walk(boom):
         if (isinstance(knoop, ast.Attribute) and knoop.attr.startswith("_") and not knoop.attr.startswith("__")
-                and doel(knoop.value) == opslag):
+                and _doel(knoop.value, bindingen) == opslag):
             yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+
+
+def _ophaalaanroepen(boom, bron, bestand, module, norm):
+    """A1: alleen de centrale applicatiefunctie roept de ingangen voor financiële bronleveringen aan.
+
+    Een aanroep telt via de importbindingen, ook met een alias of via het pakket. De controle leidt
+    geen volgorde of voorwaarden af; die bewaakt de gedragstest.
+    """
+    regels = norm["ophalen"]
+    eigenaar, _, functie = regels["functie"].rpartition(".")
+    ingangen = set(regels["ingangen"])
+    toegestaan = set()
+    if module == eigenaar:
+        for knoop in boom.body:
+            if isinstance(knoop, (ast.FunctionDef, ast.AsyncFunctionDef)) and knoop.name == functie:
+                toegestaan |= {id(n) for n in ast.walk(knoop)}
+    bindingen = _bindingen(boom, module)
+    for knoop in ast.walk(boom):
+        if (isinstance(knoop, ast.Call) and id(knoop) not in toegestaan
+                and _doel(knoop.func, bindingen) in ingangen):
+            yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
+                          f"Financiële bronleveringen worden alleen via {regels['functie']} opgehaald; "
+                          "die raadpleegt eerst Opslag.")
 
 
 def a2_modellen(map_, code, norm):

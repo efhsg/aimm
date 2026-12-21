@@ -55,6 +55,19 @@ def aanvullende_bronnen(kenmerken):
     return {"SEC": kenmerken.cik} if kenmerken.cik and not kenmerken.lei else {}
 
 
+def zonder_jaarstukken(kenmerken):
+    """Waarom deze identificatie geen jaarstukken oplevert, of None. Alleen identificatie volstaat niet."""
+    if not kenmerken.model:
+        return _geen_model(kenmerken)
+    if not (kenmerken.lei or kenmerken.cik):
+        return "De bronnen noemen geen LEI of CIK; zonder ESEF- of SEC-jaarstukken volstaat alleen identificatie niet."
+    return None
+
+
+def _geen_model(kenmerken):
+    return f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep or 'onzeker'})."
+
+
 def bijlagen(kenmerken, bestanden):
     if kenmerken.lei and not kenmerken.fout and kenmerken.model:
         return {"ESEF": kenmerken.lei}
@@ -125,7 +138,7 @@ def _normaliseer(bestanden, sleutel, kenmerken):
     if not kenmerken.model:
         return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
-                "reden": f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep or 'onzeker'})."}
+                "reden": _geen_model(kenmerken)}
     if kenmerken.model == "verzekeraar":
         return verzekeraars.normaliseer(kenmerken, bestanden)
     if kenmerken.model == "bank":
@@ -147,10 +160,20 @@ def koppelingen(isin, kenmerken):
     return sleutel, bevestigd or kenmerken
 
 
+def voorgangers(kenmerken):
+    """Sleutels die volgens deze identificatie dezelfde onderneming aanduiden als haar eigen sleutel:
+    de CIK uit EODHD naast de LEI uit GLEIF. Zonder die bevestiging, of bij een fout, geen."""
+    if not kenmerken.fout and kenmerken.lei and kenmerken.cik:
+        return {f"CIK:{kenmerken.cik}"}
+    return set()
+
+
 def controleer_koppeling(vorige, nieuwe, kenmerken):
+    # Een identificatie met een fout, zoals een ander ISIN bij EODHD, bevestigt nooit een onderneming.
+    if kenmerken.fout:
+        raise ValueError(kenmerken.fout)
     # Een bestaande CIK-registratie mag alleen bij bevestiging naar de LEI overgaan.
-    if (not kenmerken.fout and kenmerken.lei and kenmerken.cik
-            and vorige == f"CIK:{kenmerken.cik}" and nieuwe == f"LEI:{kenmerken.lei}"):
+    if vorige in voorgangers(kenmerken) and nieuwe == kenmerken.onderneming:
         return
     if vorige and lezer.sleutelsoort(vorige) in ("CIK", "LEI") and vorige != nieuwe:
         raise ValueError(kenmerken.fout or "De bron bevestigt de eerder vastgestelde onderneming niet.")
