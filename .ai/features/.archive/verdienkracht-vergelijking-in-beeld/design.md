@@ -2,17 +2,17 @@
 
 Hoort bij de [spec](spec.md). Het ontwerp staat op Erwins canvas
 [Verdienkracht – kerncijfers](https://claude.ai/artifact/V2DYhv9M8icUZBTweKiUXR).
-Dat canvas is privé. De map [ontwerp](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/) bevat daarom de bron van elk
+Dat canvas is privé. De map [ontwerp](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/) bevat daarom de bron van elk
 artboard als naslag voor maten, kleuren en teksten. Die bestanden zijn geen
 code om over te nemen en tonen in een browser alleen hun opmaak, zonder de
 canvasomgeving.
 
 | Rij | 5 jaar | 10 jaar |
 |---|---|---|
-| 1 Kerncijfers | [rij1-5jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij1-5jaar.html) | [rij1-10jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij1-10jaar.html) |
-| 2 Marge en omzet | [Shell](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-5jaar-shell.html) · [Ahold Delhaize](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-5jaar-ahold.html) | [rij2-10jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-10jaar.html) |
-| 3 Rendement | [rij3-5jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij3-5jaar.html) | [rij3-10jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij3-10jaar.html) |
-| 4 Van winst naar kas | [rij4-5jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij4-5jaar.html) | [rij4-10jaar](../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij4-10jaar.html) |
+| 1 Kerncijfers | [rij1-5jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij1-5jaar.html) | [rij1-10jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij1-10jaar.html) |
+| 2 Marge en omzet | [Shell](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-5jaar-shell.html) · [Ahold Delhaize](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-5jaar-ahold.html) | [rij2-10jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij2-10jaar.html) |
+| 3 Rendement | [rij3-5jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij3-5jaar.html) | [rij3-10jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij3-10jaar.html) |
+| 4 Van winst naar kas | [rij4-5jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij4-5jaar.html) | [rij4-10jaar](../../../../docs/ontwerp/verdienkracht-vergelijking-in-beeld/rij4-10jaar.html) |
 
 ## Vaste keuzes
 

@@ -50,7 +50,7 @@ vanaf dezelfde nullijn naar beneden. Een ontbrekend jaar onderbreekt de lijn.
 Kan de analyse een vergelijking niet maken, dan staat de reden op die plek.
 
 De bouwer beslist welke bewerking de software hiervoor nodig heeft. Volgens de
-[architectuur](../../../CLAUDE.md#architectuur) komt elke betekenis en elk
+[architectuur](../../../../CLAUDE.md#architectuur) komt elke betekenis en elk
 getal uit de analyse; de rapportage rekent niet zelf.
 
 ## Wat al staat

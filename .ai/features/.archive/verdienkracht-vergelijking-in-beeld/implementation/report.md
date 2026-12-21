@@ -48,3 +48,51 @@ De regel voor invloedrijke jaren is getoetst op alle tien ondernemingen in `loop
 - **Niet in de echte app bekeken.** De weergave is bekeken met de componenten en de opgeslagen analyse, niet via ophalen en ontgrendelen in de acceptatieomgeving.
 - **Smal scherm.** Op 375 pixels lopen de margestaven over twee rijen. De rendementsgrafiek toont dan geen as en geen eindlabels; de nieuwste waarden staan in een zin eronder.
 - **Gevallen buiten het ontwerp.** Volgens de vaste keuzes gekozen en niet met echte gegevens getoond: tegengestelde bijdragen, een negatieve vrije of operationele kasstroom in de periodebalk en vastgestelde leases en rente in de waterval.
+
+<!-- promptmanager-loop-run-trace run=669 -->
+## Runspoor AIMM #74
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #74 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #74
+- Keten: `Implementation`
+- Branch: `delivery/run-669-verdienkracht-vergelijking-in-beeld` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `336384d7fc3a`, spec `d69e15e5e6c9`
+
+### Release
+
+- Releasecommit: `d13ebbf8ff18`
+- Mergecommit: `a5e7e4d72892`
+- Gedeployde commit: `a5e7e4d72892`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `336384d7fc3a`, spec `d69e15e5e6c9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `336384d7fc3a`, spec `d69e15e5e6c9`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `64540aec5663`, spec `d69e15e5e6c9`, bevindingen: 4
+  - hoog: De rapportage voegt zelf een onjuiste financiële conclusie toe in strijd met ‘Eén eigenaar per beslissing’ uit CLAUDE.md: bij een verlieslatende onderneming met 15.000 omzet, −750 bedrijfsresultaat en 10.000 kapitaal berekent de analyse terecht een marge van −5%, een omloop van 150 en een rendement…
+  - hoog: Bij een wisseling van rapportagevaluta krijgen historische bedrijfsresultaten en omzetbedragen in de nieuwe grafiek de valuta van het nieuwste jaar mee, doordat alleen de omzetstaaf wordt onderdrukt en beide bedragen zichtbaar blijven onder één gemeenschappelijke eenheid, waardoor een belegger bijv…
+  - middel: De gedeelde gelijkheidsgrens van 0,1 procentpunt maakt de vergelijking soms strijdig met het getoonde getal: bij 999,2 miljoen vrije kasstroom op 1.000 miljoen groepswinst levert de analyse 99,92% met status ‘gelijk’, zodat de belegger op dezelfde tegel 99,9% en ‘Op 100%’ leest en een klein dekking…
+  - middel: Wanneer alleen materiële aankopen bekend zijn, onderdrukt de waterval ook een bekende vergelijkbare groepswinst doordat zij de selectie voor volledige vrije kasstroom gebruikt, terwijl de jaargrafiek dezelfde winst wel toont via de operationele selectie en de belegger daardoor de bekende tussenstan…
+  - Tegelijk met de controles (item #11660): controles green in 24 s, review in 78 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `336384d7fc3a`, spec `d69e15e5e6c9`, bevindingen: 1
+  - laag: Bij 9.999 miljoen vrije kasstroom op 10.000 miljoen groepswinst bepaalt de analyse terecht dat de dekking 99,99% bedraagt, maar door afronding leest de belegger op dezelfde tegel ‘100,0%’ en ‘Onder 100%’, waardoor een klein tekort alleen uit de tekst blijkt.
+  - Tegelijk met de controles (item #11669): controles green in 20 s, review in 43 s
+
+### Acceptatieproeven
+
+- Versie `d13ebbf8ff18`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-21 19:25:02: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
