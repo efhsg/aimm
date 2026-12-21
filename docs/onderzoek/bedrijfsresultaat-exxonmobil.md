@@ -1,6 +1,6 @@
 # ExxonMobil — welke omzet hoort bij het bedrijfsresultaat?
 
-Bronproef van 20 december 2026 voor [09g](../../.ai/features/09g-bedrijfsresultaat/spec.md).
+Bronproef van 20 december 2026 voor [09g](../../.ai/features/.archive/09g-bedrijfsresultaat/spec.md).
 Bedragen in miljoenen USD. Getoetst aan drie SEC/XBRL-indieningen, met de
 normalisatie van `018047c` als uitgangspunt.
 
@@ -56,7 +56,7 @@ geven voor 2025 de volgende aansluiting.
    deel van het buitenlandse bedrag. Het telt niet nogmaals mee.
 4. De lasten f-104 bevatten de rente f-98 en de overige pensioen- en
    uitkeringskosten f-95 buiten de diensttijdkosten, zoals bij
-   [Chevron](../../.ai/features/09g-bedrijfsresultaat/spec.md#onderbouwing-en-bronproef).
+   [Chevron](../../.ai/features/.archive/09g-bedrijfsresultaat/spec.md#onderbouwing-en-bronproef).
    Vanuit de omzet volgt **323.905 − 290.970 + 603 + 400 = 33.938**.
    Vanuit de winst vóór belasting volgt **41.268 + 603 + 400 − 5.064 − 3.269 = 33.938**.
 5. Gemiddeld aangewend kapitaal is ((453.475 − 70.307) + (448.980 − 72.330)) / 2

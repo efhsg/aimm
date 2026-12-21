@@ -152,3 +152,68 @@ Buiten de tabel hierboven:
 - **Uitgesloten US-GAAP-lasten.** De lijst bevat alleen wat met bronbewijs is gezien. Andere rente- of pensioenbegrippen laten het resultaat open; de omzet blijft dan staan.
 - **Namen in de Shell-zin.** Voor standaardbegrippen levert de lezer geen naam. De zin noemt dan het begrip zelf.
 - **Geen browserproef.** In deze stap is de weergave niet in de browser gecontroleerd. De TypeScript-typecontrole is wel geslaagd.
+
+<!-- promptmanager-loop-run-trace run=666 -->
+## Runspoor AIMM #71
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #71 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #71
+- Keten: `Implementation`
+- Branch: `delivery/run-666-09g-bedrijfsresultaat` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4a098a7b436e`, spec `2b4d93075cc6`
+
+### Release
+
+- Releasecommit: `de332adfee66`
+- Mergecommit: `39abed6a641e`
+- Gedeployde commit: `39abed6a641e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4a098a7b436e`, spec `2b4d93075cc6`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4a098a7b436e`, spec `2b4d93075cc6`
+- Eerdere controlerondes: 9
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `9ea6ba8d0a1e`, spec `2b4d93075cc6`, bevindingen: 4
+  - hoog: De afleiding en de omzetkeuze beslissen afzonderlijk over de netto-omzet, waardoor een geconstrueerde Chevron-staat met SalesRevenueGoodsNet 16.674 resultaat op 184.432 berekent maar 189.031 als omzet toont en 8,82% marge geeft in plaats van 9,04%, terwijl bij stuurbericht #31 met een eigen batento…
+  - hoog: buiten\_omzet accepteert ieder onbekend extensiebegrip automatisch als overige baten, zodat een afzonderlijke eigen omzetpost naast contractomzet zonder verankering bij sluitende sommen ongemerkt uit omzet en bedrijfsresultaat verdwijnt, hoewel de rekenrelatie uitsluitend bewijst dat beide posten to…
+  - middel: De productascontrole leidt uit ieder eigen lid onder dezelfde tabel af dat omzet en overige baten alleen via leden te onderscheiden zijn, waardoor toevoeging van één productlid aan de geconstrueerde Chevron-staat de afzonderlijk gerapporteerde en rekenkundig bevestigde netto-omzet van 184.432, het …
+  - middel: De belegger ziet bij Shell geen waarschuwing dat deelnemingen wel in het aangewende kapitaal kunnen zitten terwijl hun winst is uitgesloten, en een overgang tussen gerapporteerd en afgeleid bereikt alleen de margerapportage doordat de rendementsvergelijking haar waarschuwingen uit kapitaal per maat…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `6c1d8981291c`, spec `2b4d93075cc6`, bevindingen: 2
+  - hoog: De omzetbeslissing blijft afhankelijk van herkenning van een uitgesloten last en de afleiding omzeilt de netto-omzetcontrole, waardoor in twee gereproduceerde varianten een onbekend rentebegrip de omzet en daarmee de omloop van 100 naar 108 laat springen en omzet inclusief verkoopbelasting ondanks …
+  - hoog: De omzetkeuze negeert de beschikbare rekenrelaties van een eigen batensubtotaal, waardoor in een sluitende proef met 100 contractomzet en een extensie van 8 die aantoonbaar 7 RevenueNotFromContractWithCustomerExcludingInterestIncome en 1 overige baten bevat, de belegger nog steeds 100 als volledige…
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `4e079a960260`, spec `2b4d93075cc6`, bevindingen: 3
+  - hoog: Bij ontbrekende reken- of presentatierelaties valt de omzetkeuze terug op het brede Revenues zonder bewijs van netto-omzet, waardoor ExxonMobil 2025 opnieuw 332.238 miljoen USD omzet en 87,45 omloop toont terwijl de volledige levering beide terecht open laat.
+  - hoog: De verruimde herkenning behandelt ook een rechtstreeks gerapporteerde contractomzet van 100 als een breed batentotaal, waardoor een gereproduceerde uitsplitsing in 70 goederen en 30 diensten bij een eigen dienstenbegrip de omzet en omloop met 30% onderschat en bij SalesRevenueServicesNet beide laat…
+  - hoog: De verruimde herkenning bereikt nu ook staten zonder rekenkundige uitsplitsing van het lastentotaal, waarbij de directe toegang tot staat\[totaal\_lasten\] aantoonbaar een KeyError veroorzaakt en de volledige levering als ongeldig afwijst, zodat ook zelfstandig onderbouwde omzet en kas verloren gaan.
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `3579720ac7fa`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: Wanneer in een gereproduceerde Chevron-staat alleen de rekenbogen naar f-84 en f-87 ontbreken, geldt de resterende boog naar contractomzet ten onrechte als bewijs dat het volledige batentotaal omzet is en wordt de aansluiting daarvan overgeslagen, waardoor de belegger 189.031 omzet en 21.273 bedrij…
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `dd0b48260ffd`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: Bij een niet-sluitende uitsplitsing met meerdere expliciete omzetposten vervalt ook het tegenbewijs tegen de contractomzet, waardoor een gereproduceerde Chevron-variant met 184.432 contractomzet en 3.000 SalesRevenueGoodsNet na weglating van alleen de rekenboog naar 1.599 overige baten alsnog 184.4…
+- Reviewronde 6: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `c59fc3a25f6f`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: De nieuwe presentatiecontrole behandelt ook bewezen onderdelen van de contractomzet als concurrerende omzetposten, waardoor in een gereproduceerde Chevron-variant met een sluitende uitsplitsing van 184.432 in 150.000 goederen en 34.432 diensten de eerder beschikbare netto-omzet en omloop verdwijnen…
+- Reviewronde 7: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `e0d3e8798719`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: De reparatie verwijdert bewezen onderdelen alleen uit de presentatiecontrole, waardoor bij ontbrekende bovenliggende batenbogen de terugval alsnog een onderdeel als volledige omzet kiest: in een gereproduceerde sluitende uitsplitsing van SalesRevenueGoodsNet 100 in contractomzet 90 en overige omzet…
+- Reviewronde 8: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `27fc46af56f2`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: De reparatie kiest bij de nieuwe regressieproef terecht 100 goederenomzet, maar vervanging van uitsluitend het bovenliggende begrip door SalesRevenueServicesNet laat de terugval opnieuw de bewezen deelpost van 90 als volledige omzet opslaan zonder onzekerheidsmelding, waardoor de belegger een 10% t…
+  - Tegelijk met de controles (item #11601): controles green in 21 s, review in 41 s
+- Reviewronde 9: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `8e8763ae409e`, spec `2b4d93075cc6`, bevindingen: 1
+  - hoog: De nieuwe eis dat ieder onderdeel zelfstandig als mogelijke omzet herkenbaar is, verwerpt ook sluitende omzetuitsplitsingen met een eigen dienstenbegrip uit stuurbericht #39, waardoor bij 100 contractomzet uit 70 goederen en 30 eigen diensten de eerder beschikbare omzet en omloop verdwijnen en bij …
+- Reviewronde 10: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `4a098a7b436e`, spec `2b4d93075cc6`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `de332adfee66`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-21 13:18:46: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -36,7 +36,7 @@ http://aimm-dev.localhost:8504/?verdienkracht=26, opgehaald op dezelfde dag.
 - Niemand beslist welke ontbrekende gegevens één gezamenlijke oorzaak hebben.
   Niemand vertaalt die oorzaak naar wat de belegger ermee moet.
 
-[Conceptspec 09g](../../../features/09g-bedrijfsresultaat/spec.md) lost de oorzaak
+[Conceptspec 09g](../../../features/.archive/09g-bedrijfsresultaat/spec.md) lost de oorzaak
 bij Shell zelf op. Het herhalingspatroon blijft dan bestaan voor elke onderneming
 waarvan een bedrag open blijft, zoals volgens 09g ExxonMobil.
 

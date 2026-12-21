@@ -11,7 +11,7 @@ blijven de reden en de zelfstandig bruikbare cijfers staan.
 
 De normalisatie van het bedrijfsresultaat bij reguliere ondernemingen krijgt
 één interface voor de vijf bestaande routes. Alle financiële uitkomsten blijven gelijk.
-Voer 09f1 uit vóór [09g](../../09g-bedrijfsresultaat/spec.md). De bronproef voor
+Voer 09f1 uit vóór [09g](../09g-bedrijfsresultaat/spec.md). De bronproef voor
 Shell gaat uit van de rekenregels van vóór die wijziging.
 
 Breid architectuurcontrole A2 uit zodat het ontbreken van de strategieën of

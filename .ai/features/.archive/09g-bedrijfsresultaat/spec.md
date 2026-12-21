@@ -8,7 +8,7 @@
 aangewende kapitaal als ze zelf geen bedrijfsresultaat vermeldt?**
 
 In **Verdienkracht** zie ik ook dan de operationele marge en het
-[rendement op aangewend kapitaal vóór belasting](../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal)
+[rendement op aangewend kapitaal vóór belasting](../../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal)
 als de groepsrekening de berekening draagt. Ik kan nagaan welke omzet
 AIMM voor zowel de marge als de omloop gebruikt. Is zoals bij ExxonMobil
 de groepsdekking onzeker, dan zie ik per jaar waarom de netto-omzet en
@@ -24,14 +24,14 @@ vergelijkbaarheid met een bedrijf dat dezelfde activiteiten zelf uitvoert.
 
 ## Herziening van 09d
 
-[09d](../.archive/09d-naamregels/spec.md#acceptatietest-eigenaar) liet Shell open
+[09d](../09d-naamregels/spec.md#acceptatietest-eigenaar) liet Shell open
 omdat de overige baten ook operationele bestanddelen kunnen bevatten. Dat bezwaar
 blijft gelden voor een reconstructie van wat Shell zelf als operationeel zou
-presenteren. Voor de [afleiding van AIMM](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
+presenteren. Voor de [afleiding van AIMM](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens)
 volstaat het om de omzet en de bijbehorende lasten te kunnen afbakenen. De
 samenstelling van een volledig uitgesloten batenpost hoeft dan niet bekend te zijn.
 Dit vervangt de eerdere verwachting dat Shell open blijft. Het verbod op
-naamregels en de [architectuur](../../../CLAUDE.md#architectuur) blijven gelden.
+naamregels en de [architectuur](../../../../CLAUDE.md#architectuur) blijven gelden.
 
 Een passend gerapporteerd bedrijfsresultaat gaat voor, ook bij nul of verlies.
 De bestaande afleiding uit brutowinst en bedrijfslasten blijft geldig. Ontbreekt
@@ -70,7 +70,7 @@ of een algemene zoekfunctie over dimensies valt buiten deze stap.
 
 Maak een overgang tussen afgeleid en gerapporteerd zichtbaar als die de
 vergelijking beperkt.
-Werk bij uitvoering de definitie in de theorie en de [roadmap](../../../docs/roadmap.md)
+Werk bij uitvoering de definitie in de theorie en de [roadmap](../../../../docs/roadmap.md)
 bij. De historische bronproeven blijven terugvindbaar.
 
 ## Onderbouwing en bronproef
@@ -132,7 +132,7 @@ geven per boekjaar hetzelfde bedrag.
   overige baten verklaren de
   resterende 8.333. Bij 379.909 gemiddeld aangewend kapitaal daalt de
   berekende omloop daardoor van 87,45 naar 85,26 per 100.
-  De [bronproef over 2021–2025](../../../docs/onderzoek/bedrijfsresultaat-exxonmobil.md)
+  De [bronproef over 2021–2025](../../../../docs/onderzoek/bedrijfsresultaat-exxonmobil.md)
   toont de rekensommen in drie jaarverslagen en de vergelijking met andere
   dataleveranciers. 09g volgt het omzetadvies uit die proef niet. Ook één
   productgroep kan wereldwijd verkopen, dus de geografische optelsom
@@ -140,13 +140,13 @@ geven per boekjaar hetzelfde bedrag.
   Dat beperkt de vergelijkbaarheid van de marge en laat de ROCE intact.
 - **[Ahold Delhaize, ESEF](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)**.
   Het gerapporteerde bedrijfsresultaat van 3.542 miljoen EUR (f-13) gaat voor.
-  Een afleiding uit alleen de omzet zou hier [460 aan overige bedrijfsbaten](../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#ahold-delhaize-2025--eur--het-subtotaal-langs-twee-kanten-controleren)
+  Een afleiding uit alleen de omzet zou hier [460 aan overige bedrijfsbaten](../../../../docs/onderzoek/bedrijfsresultaat-xbrl.md#ahold-delhaize-2025--eur--het-subtotaal-langs-twee-kanten-controleren)
   kunnen missen.
 
 ## Samenhang met 06a
 
 De stappen zijn onafhankelijk. 09g gebruikt **rentelasten** om de verdienkracht
-vóór financiering te bepalen. [06a](../06a-kas-na-leases/spec.md) vergelijkt
+vóór financiering te bepalen. [06a](../../06a-kas-na-leases/spec.md) vergelijkt
 kas na investeringen, leases en **betaalde rente** met de **groepswinst**.
 Die bedragen en de selectie van de kasjaren veranderen door 09g niet.
 Bij Shell blijft in 2025 42.863 − 18.947 = **23.916** vóór de betalingen onder
@@ -168,7 +168,7 @@ de volgende uitkomsten voor 2025 en volg de bedragen via **Herkomst**.
    Via **Herkomst** zie ik waarom de groepsdekking onzeker is. De totale
    baten van 332.238 verschijnen in 2025 niet als netto-omzet.
 4. **Ahold Delhaize** behoudt 3.542 gerapporteerd.
-5. In het bouwverslag zie ik voor de [bestaande vergelijking](../../../scripts/vergelijk.py)
+5. In het bouwverslag zie ik voor de [bestaande vergelijking](../../../../scripts/vergelijk.py)
    op dezelfde leveringen per onderneming en boekjaar de oude en nieuwe
    omzet en ROCE waar die door 09g veranderen of open blijven, met de
    bronreden. Controleer vooral waar een eerder getoond bedrag wegvalt.

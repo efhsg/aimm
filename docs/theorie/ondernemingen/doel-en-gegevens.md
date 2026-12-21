@@ -84,7 +84,7 @@ Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de geto
 
 Een passend gerapporteerd bedrijfsresultaat gaat voor, ook bij nul of verlies.
 Ontbreekt dat en bevatten de totale lasten vóór winstbelasting ook rente, dan
-leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
+leidt AIMM het af ([09g](../../../.ai/features/.archive/09g-bedrijfsresultaat/spec.md)):
 
 - **Bedrijfsresultaat = netto-omzet − (totale lasten vóór winstbelasting − uitgesloten lasten).**
   Uitgesloten zijn de rentelasten en posten die de verslaggevingsstandaard

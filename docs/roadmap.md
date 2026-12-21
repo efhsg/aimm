@@ -94,7 +94,7 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   verbeteren het oordeel? Bij [Genuine Parts](onderzoek/bedrijfsresultaat-gpc.md)
   levert een eenvoudige aftrekking een bruikbaar bedrijfsresultaat op. Bij
   [Shell](onderzoek/bedrijfsresultaat-xbrl.md) bleef het na 09d over 2019–2025 open.
-  Sinds [09g](../.ai/features/09g-bedrijfsresultaat/spec.md) leidt AIMM het af uit
+  Sinds [09g](../.ai/features/.archive/09g-bedrijfsresultaat/spec.md) leidt AIMM het af uit
   netto-omzet min de lasten exclusief rente, met alle overige baten erbuiten
   (Shell 2025: 27.582 miljoen USD, Chevron 2025: 16.674). ExxonMobil blijft open:
   `Revenues` is daar het totaal van alle baten vóór de lasten, zonder uitsplitsing die
