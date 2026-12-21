@@ -107,7 +107,7 @@ def _jaar(rij):
     return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden, "herkomst": herkomst}
 
 
-def _periode(jaren, maat):
+def _periode(jaren, maat, delen=()):
     passend, uitgesloten = [], {}
     for rij in reversed(jaren):
         kas = rij["kas"]
@@ -130,7 +130,7 @@ def _periode(jaren, maat):
         uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     if len(passend) >= 2:
         uitkomst["totalen"] = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
-                               for k in ("groepswinst", maat)}
+                               for k in ("groepswinst", maat, *delen)}
     return uitkomst
 
 
@@ -146,7 +146,7 @@ def winstkwaliteit(jaren):
         reeks = jaren[-n:]
         standen = {r["kas"]["na_aankopen"]["status"] for r in reeks}
         na_leases = any("na_leases" in r["kas"].get("bedragen", {}) for r in reeks)
-        periode = {**_periode(reeks, "na_investeringen"), "aanvullend": _periode(reeks, "vrij"),
+        periode = {**_periode(reeks, "na_investeringen", ("operationeel", "investeringen")), "aanvullend": _periode(reeks, "vrij"),
                    "operationeel": _periode(reeks, "operationeel")}
         periode["na_leases_bekend"] = na_leases
         if not na_leases:

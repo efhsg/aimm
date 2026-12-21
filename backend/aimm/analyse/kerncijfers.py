@@ -1,4 +1,4 @@
-"""Vergelijkingspunten per gekozen periode: vorig jaar, gemiddelde, index en ontleding van het rendement."""
+"""Vergelijkingspunten per gekozen periode: gemiddelde, vorig jaar, kasdekking, omzetgroei en ontleding van het rendement."""
 
 from decimal import Decimal
 
@@ -39,44 +39,63 @@ def _waarde(rij, maat):
     return None, hiaat(rij, cijfer.get("reden") or rij.get("reden") or "Boekjaar ontbreekt")
 
 
-def _marge(reeks):
-    nieuw, vorig = reeks[-1], reeks[-2] if len(reeks) > 1 else None
-    waarde, reden = _waarde(nieuw, "marge")
-    uitkomst = {"jaar": nieuw["jaar"]}
+# Een verschil kleiner dan de getoonde precisie geldt als gelijk.
+GELIJK = Decimal("0.1")
+# Een jaar beïnvloedt het gemiddelde sterk als het minstens drie keer zo ver van het gemiddelde ligt als de
+# mediaan van alle afwijkingen. Daarna toetst de analyse de overige jaren opnieuw zonder dat jaar, zodat een
+# tweede uitschieter niet achter de eerste verdwijnt. Een jaar dat dicht bij het getoonde gemiddelde ligt,
+# trekt het niet weg en valt niet op. Onder vier jaren valt er niets uit te lichten.
+INVLOED = 3
+TEKST = {"marge": "Marge", "rendement": "Rendement"}
+
+
+def _plaats(verschil):
+    return "gelijk" if abs(verschil) < GELIJK else "boven" if verschil > 0 else "onder"
+
+
+def _mediaan(waarden):
+    reeks, midden = sorted(waarden), len(waarden) // 2
+    return reeks[midden] if len(reeks) % 2 else (reeks[midden - 1] + reeks[midden]) / 2
+
+
+def _invloed(bekend):
+    """De hoge of lage jaren die het gemiddelde sterk beïnvloeden, met dezelfde regel voor elk kengetal."""
+    gemiddeld = sum(bekend.values()) / len(bekend)
+    gewoon = _mediaan([abs(w - gemiddeld) for w in bekend.values()])
+    over, gevonden = dict(bekend), {}
+    while len(over) >= 4:
+        midden = sum(over.values()) / len(over)
+        afwijking = {j: abs(w - midden) for j, w in over.items()}
+        jaar = max(afwijking, key=afwijking.get)
+        if not afwijking[jaar] or afwijking[jaar] < INVLOED * _mediaan(afwijking.values()):
+            break
+        if abs(over.pop(jaar) - gemiddeld) > gewoon:
+            gevonden[jaar] = bekend[jaar]
+    return [{"jaar": j, "waarde": str(w), "soort": "verlies" if w < 0 else "piek" if w > gemiddeld else "laag"}
+            for j, w in sorted(gevonden.items())]
+
+
+def _tegenover_gemiddelde(reeks, maat):
+    """Het nieuwste jaar tegenover het gemiddelde van alle bekende jaarwaarden van de periode, inclusief dat jaar."""
+    nieuw = reeks[-1]
+    waarden = [(r["jaar"], _waarde(r, maat)) for r in reeks]
+    bekend = {j: w for j, (w, _) in waarden if w is not None}
+    uitkomst = {"jaar": nieuw["jaar"], "ontbreekt": {str(j): reden for j, (w, reden) in waarden if w is None},
+                "beperkt": [{"van": b["van"], "tot": b["tot"]} for r in reeks[1:]
+                            if (b := r.get("kapitaal", {}).get(maat, {}).get("breuk"))]}
+    waarde, reden = _waarde(nieuw, maat)
     if waarde is None:
-        uitkomst["reden"] = f'Marge {nieuw["jaar"]}: {reden}'
+        uitkomst["reden"] = f'{TEKST[maat]} {nieuw["jaar"]}: {reden}'
     else:
         uitkomst["waarde"] = str(waarde)
-    if vorig:
-        eerder, reden = _waarde(vorig, "marge")
-        uitkomst["vorig_jaar"] = vorig["jaar"]
-        # Zonder eigen waarde valt er niets te vergelijken; dat herhaalt geen reden.
-        if eerder is None and waarde is not None:
-            uitkomst["verschil_reden"] = f'Marge {vorig["jaar"]}: {reden}'
-        elif waarde is not None:
-            uitkomst["vorige"] = str(eerder)
-            uitkomst["verschil"] = str(waarde - eerder)
-            if breuk := nieuw.get("kapitaal", {}).get("marge", {}).get("breuk"):
-                uitkomst["voorbehoud"] = breuk["uitleg"]
-    marges = [(r["jaar"], _waarde(r, "marge")) for r in reeks]
-    bekend = [w for _, (w, _) in marges if w is not None]
-    if bekend:
-        uitkomst["gemiddeld"] = str(sum(bekend) / len(bekend))
-        uitkomst["gemiddeld_jaren"] = [j for j, (w, _) in marges if w is not None]
-    uitkomst["ontbreekt"] = {str(j): reden for j, (w, reden) in marges if w is None}
-    return uitkomst
-
-
-def _rendement(reeks):
-    eerste, nieuw = reeks[0], reeks[-1]
-    uitkomst = {"jaar": nieuw["jaar"], "eerste_jaar": eerste["jaar"]}
-    for sleutel, rij in (("waarde", nieuw), ("eerste", eerste)):
-        waarde, reden = _waarde(rij, "rendement")
+    if len(bekend) < 2:
         if waarde is not None:
-            uitkomst[sleutel] = str(waarde)
-        # Zonder eigen waarde valt er niets te vergelijken; dat herhaalt geen reden.
-        elif sleutel == "waarde" or "waarde" in uitkomst:
-            uitkomst[sleutel + "_reden"] = f'Rendement {rij["jaar"]}: {reden}'
+            uitkomst["vergelijking_reden"] = f'Alleen {nieuw["jaar"]} is bekend; er is geen eerder jaar om mee te vergelijken.'
+        return uitkomst
+    gemiddeld = sum(bekend.values()) / len(bekend)
+    uitkomst.update(gemiddeld=str(gemiddeld), gemiddeld_jaren=list(bekend), invloed=_invloed(bekend))
+    if waarde is not None:
+        uitkomst.update(verschil=str(waarde - gemiddeld), plaats=_plaats(waarde - gemiddeld))
     return uitkomst
 
 
@@ -123,32 +142,68 @@ def _vrije_kasstroom(reeks):
     return uitkomst
 
 
-def _kas_per_winst(selectie):
-    uitkomst = dict(selectie)
+def _kas_per_winst(selectie, reeks):
+    """Vrije kasstroom tegenover groepswinst over de vergelijkbare jaren, met de verdeling van de operationele kasstroom."""
+    uitkomst = {k: selectie[k] for k in ("jaren", "uitgesloten", "valuta", "totalen") if k in selectie}
     totalen = selectie.get("totalen")
     if not totalen:
         uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
                              else "Geen vergelijkbare jaren.")
-    elif Decimal(totalen["groepswinst"]) <= 0:
+        return uitkomst
+    winst, vrij, operationeel = (Decimal(totalen[k]) for k in ("groepswinst", "na_investeringen", "operationeel"))
+    mee = set(selectie["jaren"])
+    uitkomst["verliesjaren"] = [r["jaar"] for r in reeks if r["jaar"] in mee
+                                and Decimal(r["kas"]["bedragen"]["groepswinst"]) < 0]
+    if winst <= 0:
         uitkomst["reden"] = "Totale groepswinst is niet positief."
     else:
-        uitkomst["verhouding"] = str(Decimal(totalen["operationeel"]) / Decimal(totalen["groepswinst"]) * 100)
+        uitkomst["verhouding"] = str(vrij / winst * 100)
+        uitkomst["plaats"] = _plaats(vrij / winst * 100 - 100)
+    # Alleen een positieve operationele kasstroom met een vrije kasstroom van nul of meer past in één balk van 100.
+    if operationeel <= 0 or vrij < 0:
+        uitkomst["verdeling_reden"] = ("De operationele kasstroom is niet positief." if operationeel <= 0 else
+                                       "De investeringen zijn groter dan de operationele kasstroom.")
+    else:
+        uitkomst["verdeling"] = {k: str(Decimal(totalen[k]) / operationeel * 100)
+                                 for k in ("na_investeringen", "investeringen", "groepswinst")}
+    return uitkomst
+
+
+def _omzetvaluta(rij):
+    return rij.get("afwijkende_perioden", {}).get("omzet", rij).get("valuta")
+
+
+def _omzetgroei(reeks):
+    """Groei van de omzet per jaar en van het eerste naar het laatste jaar van de periode."""
+    def groei(van, tot):
+        if van.get("omzet") is None or tot.get("omzet") is None:
+            missend = [str(r["jaar"]) for r in (van, tot) if r.get("omzet") is None]
+            return None, f'Omzet {" en ".join(missend)} ontbreekt.'
+        if _omzetvaluta(van) != _omzetvaluta(tot):
+            return None, f'{van["jaar"]} is gerapporteerd in {_omzetvaluta(van)} en {tot["jaar"]} in {_omzetvaluta(tot)}.'
+        if Decimal(van["omzet"]) <= 0:
+            return None, f'Omzet {van["jaar"]} is niet positief.'
+        return str((Decimal(tot["omzet"]) / Decimal(van["omzet"]) - 1) * 100), None
+
+    uitkomst = {"jaren": {}, "redenen": {}}
+    for vorige, huidige in zip(reeks, reeks[1:]):
+        waarde, reden = groei(vorige, huidige)
+        if waarde is None:
+            uitkomst["redenen"][str(huidige["jaar"])] = reden
+        else:
+            uitkomst["jaren"][str(huidige["jaar"])] = waarde
+    if len(reeks) > 1:
+        waarde, reden = groei(reeks[0], reeks[-1])
+        uitkomst["periode"] = {"van": reeks[0]["jaar"], "tot": reeks[-1]["jaar"],
+                               **({"groei": waarde} if waarde is not None else {"reden": reden})}
     return uitkomst
 
 
 def _ontleding(reeks):
-    """Index per maat op één gemeenschappelijk basisjaar en de logaritmische ontleding (LMDI) van het rendement.
-
-    Het basisjaar is het vroegste jaar waarin elke maat met een bekende waarde positief is. Zonder zo'n jaar
-    is er geen index en blijven alleen de waarden zelf; zo valt geen bekende waarde weg, ook nul en verlies niet.
-    De bijdrage blijft over het eerste en laatste jaar van de periode gaan.
-    """
+    """De waarden per maat en de logaritmische ontleding (LMDI) van het rendement over het eerste en laatste jaar."""
     eerste, nieuw = reeks[0], reeks[-1]
     waarden = {maat: {rij["jaar"]: _waarde(rij, maat)[0] for rij in reeks} for maat in MATEN}
-    bekend = [m for m in MATEN if any(w is not None for w in waarden[m].values())]
-    basisjaar = next((rij["jaar"] for rij in reeks
-                      if bekend and all((waarden[m][rij["jaar"]] or 0) > 0 for m in bekend)), None)
-    uitkomst = {"eerste_jaar": eerste["jaar"], "basisjaar": basisjaar, "jaar": nieuw["jaar"], "maten": {}}
+    uitkomst = {"eerste_jaar": eerste["jaar"], "jaar": nieuw["jaar"], "maten": {}}
     for maat in MATEN:
         begin, begin_reden = _waarde(eerste, maat)
         eind, eind_reden = _waarde(nieuw, maat)
@@ -158,9 +213,6 @@ def _ontleding(reeks):
             regel["begin_reden"] = begin_reden
         if eind_reden:
             regel["eind_reden"] = eind_reden
-        if basisjaar is not None and maat in bekend:
-            basis = waarden[maat][basisjaar]
-            regel["index"] = {str(j): None if w is None else str(100 * w / basis) for j, w in waarden[maat].items()}
         regel["waarschuwingen"] = [
             {"jaar": rij["jaar"], **breuk} for rij in reeks[1:]
             if (breuk := rij.get("kapitaal", {}).get(maat, {}).get("breuk"))]
@@ -212,12 +264,13 @@ def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
     uitkomst = {}
     for n in perioden:
         reeks = jaren[-n:]
-        kas = (winstkwaliteit or {}).get("perioden", {}).get(str(n), {}).get("operationeel")
+        kas = (winstkwaliteit or {}).get("perioden", {}).get(str(n))
         uitkomst[str(n)] = {
             "jaren": [reeks[0]["jaar"], reeks[-1]["jaar"]],
-            "marge": _marge(reeks),
-            "rendement": _rendement(reeks),
-            "kas_per_winst": _kas_per_winst(kas) if kas else {"reden": "Geen kasopgave."},
+            "marge": _tegenover_gemiddelde(reeks, "marge"),
+            "rendement": _tegenover_gemiddelde(reeks, "rendement"),
+            "kas_per_winst": _kas_per_winst(kas, reeks) if kas else {"reden": "Geen kasopgave."},
+            "omzet": _omzetgroei(reeks),
             "vrije_kasstroom": _vrije_kasstroom(reeks),
             "ontleding": _ontleding(reeks),
             "ontbrekend": meldingen(reeks),
