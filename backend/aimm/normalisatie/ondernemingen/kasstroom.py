@@ -58,7 +58,8 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
     # niet dat die aftrek bij de operationele kasstroom hoort.
     kasbronnen = set(kandidaten)
     gezamenlijk = kasbronnen
-    for veld in ("operationeel", "investeringen", "materieel", "leases", "rente", "beloning"):
+    for veld in ("operationeel", "investeringen", "materieel", "leases", "rente", "beloning",
+                 "rente_ontvangen", "dividend_ontvangen"):
         gemeld = [k for k, r in opgaven.items() if veld in r["gemeld"]]
         actueel = actuele_opgaven(gemeld)
         if not actueel:

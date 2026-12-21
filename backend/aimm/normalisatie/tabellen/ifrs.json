@@ -143,9 +143,8 @@
         "ifrs-full:ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromOtherLongtermAssetsClassifiedAsInvestingActivities",
-        "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
-        "ifrs-full:InterestReceivedClassifiedAsInvestingActivities",
-        "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
+        "rente_ontvangen",
+        "dividend_ontvangen",
         "verkoop_aangehouden_activa",
         "ifrs-full:OtherCashReceiptsFromSalesOfEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromSalesOrMaturityOfFinancialInstrumentsClassifiedAsInvestingActivities",
@@ -175,6 +174,14 @@
       "leases": "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities",
       "rente_financiering": "ifrs-full:InterestPaidClassifiedAsFinancingActivities",
       "rente_operationeel": "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
+      "rente_ontvangen": "rente_ontvangen",
+      "rente_ontvangen_operationeel": [
+        "ifrs-full:InterestReceivedClassifiedAsOperatingActivities"
+      ],
+      "dividend_ontvangen": "dividend_ontvangen",
+      "dividend_ontvangen_operationeel": [
+        "ifrs-full:DividendsReceivedClassifiedAsOperatingActivities"
+      ],
       "beloning": [
         "ifrs-full:ExpenseFromSharebasedPaymentTransactions",
         "ifrs-full:AdjustmentsForSharebasedPayments"
@@ -197,7 +204,15 @@
     "kortlopende_verplichtingen": "ifrs-full:CurrentLiabilities",
     "verkoop_aangehouden_activa": "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
     "aankoop_financiele_instrumenten": "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities",
-    "aankoop_deelnemingen": "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod"
+    "aankoop_deelnemingen": "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+    "rente_ontvangen": [
+      "ifrs-full:InterestReceivedClassifiedAsInvestingActivities"
+    ],
+    "dividend_ontvangen": [
+      "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
+      "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
+      "ifrs-full:DividendsReceivedFromAssociatesClassifiedAsInvestingActivities"
+    ]
   },
   "banken": {
     "inkomsten": [

@@ -99,31 +99,32 @@ def _tegenover_gemiddelde(reeks, maat):
     return uitkomst
 
 
-def _vrije_kasstroom(reeks):
+def _kas_na_leases(reeks):
+    """Kas na leases en rente van het nieuwste jaar, met het verschil met het jaar ervoor."""
     nieuw = reeks[-1]
     uitkomst = {"jaar": nieuw["jaar"]}
 
     def bedrag(rij):
         kas = rij.get("kas", {})
-        waarde = kas.get("bedragen", {}).get("na_investeringen")
+        waarde = kas.get("bedragen", {}).get("vrij")
         if waarde is None:
             return None, hiaat(rij, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
-        return {"bedrag": waarde, "valuta": kas["valuta"], "basis": kas["basis"]}, None
+        return {"bedrag": waarde, "valuta": kas["valuta"], "basis": kas["basis"], "kasmaat": kas["kasmaat"]}, None
 
     huidig, reden = bedrag(nieuw)
     if huidig:
         uitkomst.update(huidig)
     else:
-        uitkomst["reden"] = f'Vrije kasstroom {nieuw["jaar"]}: {reden}'
+        uitkomst["reden"] = f'Kas na leases en rente {nieuw["jaar"]}: {reden}'
     if len(reeks) < 2:
         return uitkomst
     vorig = reeks[-2]
     uitkomst["vorig_jaar"] = vorig["jaar"]
     eerder, reden = bedrag(vorig)
     if not eerder:
-        uitkomst["verschil_reden"] = f'Vrije kasstroom {vorig["jaar"]}: {reden}'
+        uitkomst["verschil_reden"] = f'Kas na leases en rente {vorig["jaar"]}: {reden}'
         return uitkomst
-    uitkomst["vorige"] = eerder
+    uitkomst["vorige"] = {k: v for k, v in eerder.items() if k != "kasmaat"}
     if not huidig:
         return uitkomst
     if eerder["valuta"] != huidig["valuta"]:
@@ -135,22 +136,25 @@ def _vrije_kasstroom(reeks):
     else:
         verschil = Decimal(huidig["bedrag"]) - Decimal(eerder["bedrag"])
         uitkomst["verschil"] = str(verschil)
+        # Ontbreekt in een van beide jaren een betaling, dan betreft het verschil alleen de bekende posten.
+        uitkomst["verschil_bekend"] = bool(huidig["kasmaat"]["voor"] or eerder["kasmaat"]["voor"])
         if Decimal(eerder["bedrag"]) > 0:
             uitkomst["groei"] = str(verschil / Decimal(eerder["bedrag"]) * 100)
         else:
-            uitkomst["groei_reden"] = f'Vrije kasstroom {vorig["jaar"]} is niet positief.'
+            uitkomst["groei_reden"] = f'Kas na leases en rente {vorig["jaar"]} is niet positief.'
     return uitkomst
 
 
 def _kas_per_winst(selectie, reeks):
-    """Vrije kasstroom tegenover groepswinst over de vergelijkbare jaren, met de verdeling van de operationele kasstroom."""
-    uitkomst = {k: selectie[k] for k in ("jaren", "uitgesloten", "valuta", "totalen") if k in selectie}
+    """Kas na leases en rente tegenover groepswinst over de vergelijkbare jaren, met het oordeel en de opbouw
+    vanuit de operationele kasstroom."""
+    uitkomst = {k: selectie[k] for k in ("jaren", "uitgesloten", "valuta", "totalen", "kasmaat") if k in selectie}
     totalen = selectie.get("totalen")
     if not totalen:
         uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
                              else "Geen vergelijkbare jaren.")
         return uitkomst
-    winst, vrij, operationeel = (Decimal(totalen[k]) for k in ("groepswinst", "na_investeringen", "operationeel"))
+    winst, vrij, operationeel, saldo = (Decimal(totalen[k]) for k in ("groepswinst", "vrij", "operationeel", "saldo_rente"))
     mee = set(selectie["jaren"])
     uitkomst["verliesjaren"] = [r["jaar"] for r in reeks if r["jaar"] in mee
                                 and Decimal(r["kas"]["bedragen"]["groepswinst"]) < 0]
@@ -158,15 +162,15 @@ def _kas_per_winst(selectie, reeks):
         uitkomst["reden"] = "Totale groepswinst is niet positief."
     else:
         uitkomst["verhouding"] = str(vrij / winst * 100)
-        # Alleen precies 100% is dekking op 100%; een klein tekort of overschot blijft zichtbaar.
-        uitkomst["plaats"] = _plaats(vrij / winst * 100 - 100, gelijk=0)
-    # Alleen een positieve operationele kasstroom met een vrije kasstroom van nul of meer past in één balk van 100.
+    # Eén balk van 100: de operationele kasstroom, plus een positief saldo van rente en dividend als optelling.
+    basis = operationeel + max(saldo, 0)
     if operationeel <= 0 or vrij < 0:
         uitkomst["verdeling_reden"] = ("De operationele kasstroom is niet positief." if operationeel <= 0 else
-                                       "De investeringen zijn groter dan de operationele kasstroom.")
+                                       "De uitgaven zijn groter dan de operationele kasstroom.")
     else:
-        uitkomst["verdeling"] = {k: str(Decimal(totalen[k]) / operationeel * 100)
-                                 for k in ("na_investeringen", "investeringen", "groepswinst")}
+        delen = {"vrij": vrij, "investeringen": Decimal(totalen["investeringen"]), "leases": Decimal(totalen["leases"]),
+                 "saldo_rente": max(-saldo, 0), "optelling": max(saldo, 0), "groepswinst": winst}
+        uitkomst["verdeling"] = {k: str(w / basis * 100) for k, w in delen.items()}
     return uitkomst
 
 
@@ -272,7 +276,7 @@ def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
             "rendement": _tegenover_gemiddelde(reeks, "rendement"),
             "kas_per_winst": _kas_per_winst(kas, reeks) if kas else {"reden": "Geen kasopgave."},
             "omzet": _omzetgroei(reeks),
-            "vrije_kasstroom": _vrije_kasstroom(reeks),
+            "kas_na_leases": _kas_na_leases(reeks),
             "ontleding": _ontleding(reeks),
             "ontbrekend": meldingen(reeks),
         }

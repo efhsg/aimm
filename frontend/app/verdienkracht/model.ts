@@ -44,6 +44,9 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
     publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
     bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
+    /** Posten die al in de operationele kasstroom zitten en daarom als nul meetellen. */
+    verwerkt?: string[];
+    kasmaat?: Kasmaat;
   };
   begin?: Stand;
   eind?: Stand;
@@ -83,6 +86,18 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
+/** Kas na leases en rente: wat ontbreekt, wat niet is in te delen en welke conclusie standhoudt. */
+export type Kasmaat = {
+  /** Ontbrekende betalingen: het bedrag is vóór deze betalingen. */
+  voor: string[]; voor_jaren?: Record<string, number[]>;
+  /** Waarom de omvang van mogelijke extra ontvangsten onbekend is. */
+  onzeker: string[];
+  in_operationeel: string[];
+  /** Niet in te delen ontvangsten: buiten de som, wel in de toets van de conclusie. */
+  ontvangsten?: string;
+  conclusie?: "minder" | "meer" | "gelijk" | "open";
+  reden?: "onzeker" | "ontvangsten" | "betalingen";
+};
 export type Kasvergelijking = {
   jaren: number[]; uitgesloten: Record<string, string>; totalen?: Record<string, string>; valuta?: string;
 };
@@ -108,15 +123,18 @@ export type Periodecijfers = {
   marge: Gemiddelde;
   rendement: Gemiddelde;
   kas_per_winst: Partial<Kasvergelijking> & {
-    verhouding?: string; plaats?: Plaats; reden?: string; verliesjaren?: number[];
-    /** Delen van de operationele kasstroom per 100. */
-    verdeling?: Record<"na_investeringen" | "investeringen" | "groepswinst", string>; verdeling_reden?: string;
+    verhouding?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
+    /** Delen per 100 van de operationele kasstroom plus een positief saldo van rente en dividend. */
+    verdeling?: Record<"vrij" | "investeringen" | "leases" | "saldo_rente" | "optelling" | "groepswinst", string>;
+    verdeling_reden?: string;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>;
     periode?: { van: number; tot: number; groei?: string; reden?: string } };
-  vrije_kasstroom: Partial<Kasbedrag> & {
+  kas_na_leases: Partial<Kasbedrag> & {
     jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
-    verschil_reden?: string; groei?: string; groei_reden?: string;
+    verschil_reden?: string; groei?: string; groei_reden?: string; kasmaat?: Kasmaat;
+    /** Het verschil betreft alleen de bekende posten. */
+    verschil_bekend?: boolean;
   };
   ontleding: {
     eerste_jaar: number; jaar: number; maten: Record<Maat, Reeksmaat>;
@@ -131,8 +149,7 @@ export type Uitkomst = { analyse: {
   winstkwaliteit?: {
     regels: [string, string][];
     perioden: Record<number, Kasvergelijking & {
-      na_leases_bekend: boolean; lease_uitleg?: string; tussenstand_uitleg?: string;
-      aanvullend: Kasvergelijking; operationeel?: Kasvergelijking;
+      tussenstand_uitleg?: string; operationeel?: Kasvergelijking; kasmaat?: Kasmaat;
     }>;
   };
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };

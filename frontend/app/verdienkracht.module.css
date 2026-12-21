@@ -480,7 +480,10 @@
 }
 
 @media (max-width: 480px) {
-  .wnaam, .waterval li > .onbekend { font-size: var(--fs-1); }
+  .wnaam, .wbedrag, .waterval li > .onbekend { font-size: var(--fs-1); }
+  /* Zes stappen naast elkaar: bedragen en namen houden een kleine tussenruimte, een leeg vak gebruikt de hele kolom. */
+  .wnaam, .wbedrag { padding: 0 1px; letter-spacing: -0.02em; }
+  .waterval li > .onbekend { right: 2%; left: 2%; }
 }
 
 .wbedrag {
@@ -498,6 +501,34 @@
 
 .vrijekas {
   background: var(--brand);
+}
+
+/* Leases en het saldo van rente en dividend hebben elk een eigen patroon; een optelling is groen gestreept. */
+.lease {
+  background: repeating-linear-gradient(45deg, var(--warn) 0 2px, var(--warn-bg) 2px 6px);
+  border: 1px solid var(--warn);
+}
+
+.rentesaldo {
+  background: radial-gradient(circle, var(--text-2) 1px, transparent 1.5px) 0 0 / 5px 5px, var(--muted);
+  border: 1px solid var(--border-strong);
+}
+
+.optelling {
+  background: repeating-linear-gradient(90deg, var(--ok) 0 2px, var(--ok-bg) 2px 5px);
+  border: 1px solid var(--ok);
+}
+
+/* Een ontbrekende post: een leeg blokje, geen nul. */
+.leeg {
+  border: 1.5px dashed var(--border-strong);
+  background: none;
+}
+
+/* De eindstand van de waterval valt het meest op. */
+.waterval .weind {
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* Leases en rente staan niet vast: een leeg vak zonder hoogte die een bedrag suggereert. */
@@ -546,7 +577,7 @@
 }
 
 .som i { display: block; }
-.som .investering { border-radius: 0 3px 3px 0; }
+.som + .som { margin-top: 4px; }
 
 .somwinst {
   position: absolute;

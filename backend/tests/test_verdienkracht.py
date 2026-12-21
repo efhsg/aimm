@@ -545,13 +545,33 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
     analyse = analyseer(dict(model="onderneming", reden=None, jaren=reeks))
     perioden = analyse["winstkwaliteit"]["perioden"]
     assert perioden["5"]["jaren"] == [2025, 2021] and perioden["5"]["valuta"] == "USD"
-    assert perioden["5"]["totalen"] == {"groepswinst": "20", "na_investeringen": "32", "operationeel": "40", "investeringen": "8"}
-    aanvullend = perioden["5"]["aanvullend"]
-    assert aanvullend["jaren"] == [2024, 2023] and aanvullend["valuta"] == "EUR"
-    assert aanvullend["totalen"] == {"groepswinst": "20", "vrij": "26"}
-    assert perioden["10"]["aanvullend"]["totalen"] == {"groepswinst": "30", "vrij": "39"}
-    laatste = analyse["jaren"][-1]["kas"]["bedragen"]
-    assert laatste["na_leases"] == "14" and "vrij" not in laatste
+    # Kas na leases en rente is de som van de bekende posten; de ontbrekende rente van 2025 is een voorbehoud.
+    assert perioden["5"]["totalen"] == {"groepswinst": "20", "vrij": "27", "na_investeringen": "32", "operationeel": "40",
+                                        "investeringen": "8", "leases": "4", "saldo_rente": "-1"}
+    maat = perioden["5"]["kasmaat"]
+    assert maat["voor_jaren"] == {"betaalde rente": [2025]}
+    # Zonder bekende ontvangsten blijft de conclusie open.
+    assert maat["conclusie"] == "open" and maat["reden"] == "onzeker"
+    laatste = analyse["jaren"][-1]["kas"]
+    assert laatste["bedragen"]["vrij"] == "14" and laatste["kasmaat"]["voor"] == ["betaalde rente"]
+
+
+def test_kasoordeel_houdt_alleen_stand_met_alle_mogelijke_ontvangsten_en_zonder_ontbrekende_betaling():
+    from aimm.analyse.kasstroom import oordeel
+
+    def maat(ontvangsten, voor=(), onzeker=()):
+        return {"voor": list(voor), "onzeker": list(onzeker), "ontvangsten": ontvangsten}
+
+    d = Decimal
+    # Ahold 2021–2025 en 2020–2025, Shell 2021–2025 en 2020 (verlies), Nike 2022–2026; bedragen in miljoenen.
+    assert oordeel(d(9940), d(10694), maat("598")) == {"conclusie": "minder"}
+    assert oordeel(d(11931), d(12091), maat("700")) == {"conclusie": "open", "reden": "ontvangsten"}
+    assert oordeel(d(149133), d(117780), maat("16458", ["leasebetalingen"])) == {"conclusie": "open", "reden": "betalingen"}
+    assert oordeel(d(13947), d(-21534), maat("3239", ["leasebetalingen"]))["conclusie"] == "open"
+    assert oordeel(d(21371), d(23143), maat("60", ["aflossing van financiële leases"])) == {"conclusie": "minder"}
+    assert oordeel(d(2378), d(2264), maat("138")) == {"conclusie": "meer"}
+    # Onbekend of ontvangen rente al in de operationele kasstroom zit: ook een ruim tekort blijft open.
+    assert oordeel(d(1), d(100), maat("0", onzeker=["Onbekend"])) == {"conclusie": "open", "reden": "onzeker"}
 
 
 def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheidsbelang():
@@ -745,10 +765,12 @@ def test_bruto_investeringen_onder_een_kassaldo():
         analyse = esef_kas(posten, relaties, winst=deel, tweede_staat=())
         rij = analyse["jaren"][0]["kas"]
         assert rij["bedragen"]["na_investeringen"] == "4425" and rij["bedragen"]["rente"] == "261"
-        assert not {"leases", "na_leases", "vrij"} & rij["bedragen"].keys()
+        # Zonder leasebetaling: de som van de bekende posten, vóór leasebetalingen.
+        assert "leases" not in rij["bedragen"] and rij["bedragen"]["vrij"] == "4164"
+        assert rij["kasmaat"]["voor"] == ["leasebetalingen"]
         assert "publicatievolgorde" in rij["ontbreekt"]["leases"]
         for periode in analyse["winstkwaliteit"]["perioden"].values():
-            assert periode["jaren"] == [2025] and not periode["aanvullend"]["jaren"]
+            assert periode["jaren"] == [2025]
     herhaald = esef_kas(posten, relaties, winst={lease: 1944}, tweede_staat=())["jaren"][0]["kas"]
     assert herhaald["bedragen"]["vrij"] == "2220"
     los = {t: v for t, v in posten.items() if t not in (software, verkoop)}
@@ -774,6 +796,9 @@ def test_bruto_investeringen_onder_een_kassaldo():
         if len(ankers) == 1:
             assert kas["bronnen"]["investeringen"] == {materieel: "2564"}
             assert kas["bedragen"]["na_investeringen"] == "4425" and kas["bedragen"]["vrij"] == "2220"
+            # De ontvangst alleen onder het algemene saldo telt niet mee, maar begrenst de conclusie;
+            # het negatieve saldo zelf geeft geen voorbehoud.
+            assert kas["bedragen"]["overige_ontvangsten"] == "138" and kas["kasmaat"]["ontvangsten"] == "138"
         else:
             # Verankerd aan meer dan het algemene saldo: dan blijft het totaal onzeker.
             assert "vrij" not in kas["bedragen"] and kas["ontbreekt"]["investeringen"]
@@ -842,7 +867,7 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
             rij["kapitaal"] = {"rendement": {"waarde": str(100 * r / o)}, "marge": {"waarde": str(100 * r / m)},
                                "omloop": {"waarde": str(100 * m / o)}}
         if vrij is not None:
-            rij["kas"] = {"valuta": valuta, "basis": "Hele groep", "bedragen": {"na_investeringen": vrij}}
+            rij["kas"] = {"valuta": valuta, "basis": "Hele groep", "bedragen": {"vrij": vrij}, "kasmaat": {"voor": []}}
         return rij
 
     jaren = [jaar(2017, 61344, 229234, 321686 - 79006, 375319 - 100814)]
@@ -854,11 +879,11 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     for n, marge, omloop in (("10", "18.5", "81.5"), ("5", "31.8", "68.2")):
         bijdrage = uitkomst["perioden"][n]["ontleding"]["bijdrage"]
         assert [f"{100 * Decimal(bijdrage[k]):.1f}" for k in ("marge", "omloop")] == [marge, omloop]
-    vrij = uitkomst["perioden"]["5"]["vrije_kasstroom"]
+    vrij = uitkomst["perioden"]["5"]["kas_na_leases"]
     assert "verschil" not in vrij and "EUR" in vrij["verschil_reden"] and vrij["vorige"]["valuta"] == "EUR"
 
     jaren[-2:] = [jaar(2025, vrij="-100"), jaar(2026, 1, 100, 50, 50, "-50")]
-    vrij = kerncijfers(jaren, None)["perioden"]["5"]["vrije_kasstroom"]
+    vrij = kerncijfers(jaren, None)["perioden"]["5"]["kas_na_leases"]
     assert vrij["verschil"] == "50" and "groei" not in vrij and vrij["groei_reden"]
 
     # Dubbele marge bij halve omloop: rendement gelijk, geen procentuele aandelen.
