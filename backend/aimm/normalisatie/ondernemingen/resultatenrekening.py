@@ -8,7 +8,6 @@ from dataclasses import dataclass, field, replace
 
 from .. import koppeltabellen
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD  # noqa: F401 - voor de strategieën
-from ..gedeeld import groepsstaat
 from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
 from ..xbrl import bereik
 
@@ -57,7 +56,7 @@ _OMZETBEGRIPPEN = {*_OMZET, _CONTRACT, _GOEDEREN, _INCLUSIEF}
 # bedrijfsresultaat vallen en de erkende bedrijfskosten.
 _LASTEN_MET_RENTE = tuple({k: set(v) if isinstance(v, list) else v for k, v in g.items()}
                           for g in (_IFRS["lasten_met_rente"], _US["lasten_met_rente"]))
-_PRODUCTASSEN = set(_US["productassen"])
+_BREED = _US["omzet_totaal"]  # breed totaal: omzet en mogelijk overige baten
 _STANDAARD = {IFRS, US_GAAP, SRT}
 
 
@@ -159,10 +158,9 @@ class Batenstaat:
     """De groepsstaat met winst vóór belasting = totale baten − totale lasten.
 
     De netto-omzet volgt alleen uit de batenkant, onafhankelijk van iedere kostensoort: `omzet` is de
-    omzetpost in de totale baten, `uitkomst` de definitieve omzetkeuze daarover (bedrag, begrippen, reden),
-    inclusief de controle op belastingen. Afleiding, marge en omloop gebruiken die ene uitkomst; een
-    afgewezen omzet krijgt geen tweede schatting. `opzet` noemt waarom de staat zelf niet eenduidig is;
-    de omzet volgt dan de gewone keuze.
+    bewezen omzetpost, `reden` het tegenbewijs, `uitkomst` de definitieve omzetkeuze (bedrag, begrippen,
+    reden), inclusief de controle op belastingen. Afleiding, marge en omloop gebruiken die ene uitkomst;
+    een afgewezen omzet krijgt geen tweede schatting. `opzet` noemt waarom de staat zelf niet eenduidig is.
     """
     rol: object = None
     grondslag: dict = field(default_factory=dict)
@@ -184,26 +182,18 @@ def _kan_omzet_zijn(post, ankers):
     return voorvoegsel(post) in _STANDAARD and post not in (_OPERATIONEEL | _NIET_OPERATIONEEL)
 
 
-def _alleen_via_eigen_leden(staten, tag):
-    """De groepsstaat splitst `tag` alleen via eigen (niet-standaard) leden op de productas uit."""
-    for pre, _ in (staten or {}).values():
-        if not groepsstaat(pre, "resultaat"):
-            continue
-        kinderen = {kop: [t for t, _, _ in regels] for kop, regels in pre.items()}
-        for tabel, delen in kinderen.items():
-            assen = [t for t in delen if t in _PRODUCTASSEN]
-            leden = bereik(kinderen, assen) - set(assen)
-            if any(voorvoegsel(t) not in _STANDAARD for t in leden) and tag in bereik(kinderen, [tabel]):
-                return True
-    return False
+def batenstaat(rollen, ankers):
+    """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft.
 
-
-def batenstaat(rollen, staten, ankers):
-    """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft."""
+    Het batentotaal vóór alle lasten bewijst zelf geen netto-omzet, ook niet als een uitsplitsing ontbreekt.
+    Alleen het begrip of de uitsplitsing kan dat: een smal omzetbegrip als totaal is omzet, ongeacht zijn
+    delen; anders moet de uitsplitsing de netto-omzet aanwijzen. Zonder omzet en zonder `reden` stelt de
+    staat de omzet niet vast; de gewone keuze geldt dan, zonder het batentotaal.
+    """
     # Alleen de vorm van de staat telt (winst vóór belasting = totale baten − totale lasten),
     # niet welke kostensoorten de lasten bevatten.
     kandidaten = [(r, g, voor, totaal) for r in rollen for g in _LASTEN_MET_RENTE for voor in g["voor_belasting"]
-                  for totaal in r.cal.get(voor, {}) if r.cal[voor] == {totaal: 1, g["lasten"]: -1}]
+                  for totaal in r.cal.get(voor, {}) if totaal != g["lasten"] and r.cal[voor] == {totaal: 1, g["lasten"]: -1}]
     if not kandidaten:
         return None
     if len(kandidaten) != 1:
@@ -211,16 +201,14 @@ def batenstaat(rollen, staten, ankers):
     (r, g, voor, totaal), = kandidaten
     staat = r.berekening
     basis = Batenstaat(r, g, voor, totaal)
-    if totaal not in staat:
-        # Omzet en overige baten onder hetzelfde begrip: alleen standaardleden maken het totaal tot netto-omzet.
-        if totaal not in _OMZETBEGRIPPEN:
-            return replace(basis, reden="De groepsstaat vermeldt geen netto-omzet naast de totale baten")
-        if _alleen_via_eigen_leden(staten, totaal):
-            return replace(basis, reden=f"De groepsstaat onderscheidt omzet en overige baten onder {totaal} alleen "
-                                        "via eigen leden op de productas. De groepsdekking van de netto-omzet is onzeker")
+    if totaal in _OMZETBEGRIPPEN - {_BREED}:
         return replace(basis, omzet=totaal)
-    delen = staat[totaal]
+    delen = staat.get(totaal, {})
     omzet = [t for t in delen if t in _OMZETBEGRIPPEN]
+    if delen and len(omzet) == len(delen) and set(delen.values()) == {1}:
+        return replace(basis, omzet=totaal)  # alle delen zijn omzet
+    if not omzet:
+        return basis
     if len(omzet) != 1 or delen[omzet[0]] != 1:
         return replace(basis, reden="De totale baten bevatten niet precies één netto-omzet")
     omzet, = omzet

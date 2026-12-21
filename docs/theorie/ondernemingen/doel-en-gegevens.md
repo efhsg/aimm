@@ -97,14 +97,18 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
   Beide routes moeten binnen de bronprecisie gelijk zijn.
 - **Afbakening van de omzet.** Heeft de groepsstaat winst vóór belasting = totale
   baten − totale lasten, dan bepaalt AIMM de netto-omzet eenmaal uit de batenkant,
-  los van de kostensoorten in de lasten. Afleiding, marge en omloop gebruiken dezelfde
-  uitkomst, inclusief de gewone controle op accijnzen en verkoopbelastingen. Naast de
-  netto-omzet mag geen post staan die omzet kan zijn, ook niet in de rekenrelaties onder
-  een overige batenpost: een omzetbegrip, een eigen post die de verankering aan omzet
-  koppelt of een standaardbegrip dat de koppeltabel niet buiten de omzet plaatst. Staan
-  omzet en overige baten onder één begrip en zijn ze alleen via eigen leden op de
-  productas te onderscheiden, dan blijft de omzet ook open. Een afgewezen omzet krijgt
-  geen tweede schatting en laat het bedrijfsresultaat open.
+  los van de kostensoorten in de lasten. Het batentotaal is zelf geen netto-omzet,
+  ook niet als een uitsplitsing ontbreekt. Een smal omzetbegrip als totaal, zoals
+  contractomzet, is wel omzet, ongeacht zijn uitsplitsing. Anders moet de uitsplitsing
+  precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
+  kan zijn, ook niet in de rekenrelaties onder een overige batenpost: een omzetbegrip,
+  een eigen post die de verankering aan omzet koppelt of een standaardbegrip dat de
+  koppeltabel niet buiten de omzet plaatst. Het brede US GAAP-begrip `Revenues` telt
+  alleen als netto-omzet als de rekenrelaties van de groepsstaat het als deel van de
+  brutowinst of het bedrijfsresultaat bevestigen, of als de uitsplitsing van de baten
+  het aanwijst. Afleiding, marge en omloop gebruiken dezelfde uitkomst, inclusief de
+  gewone controle op accijnzen en verkoopbelastingen. Een afgewezen omzet krijgt geen
+  tweede schatting en laat het bedrijfsresultaat open.
 - **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
   de koppeltabel. Is dat niet zo, dan blijft alleen het bedrijfsresultaat open.
 

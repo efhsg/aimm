@@ -156,7 +156,11 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
         posten = {t: {v} for t, (v, _) in feiten.items()}
         invoer = m._invoer(posten, feiten, staten, ())
         beslissing = m._bedrijfsresultaat(posten, feiten, staten, (), invoer)
-        return invoer.baten.uitkomst[0], beslissing
+        nonlocal reden_omzet
+        omzet, _, reden_omzet = m._omzetuitkomst(invoer)
+        return omzet, beslissing
+
+    reden_omzet = None
 
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert (omzet, beslissing.bedrag, beslissing.herkomst["tegenproef"]["uitkomst"]) == (100, 20, "20")
@@ -188,17 +192,25 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert omzet is None and beslissing.bedrag is None and andere in beslissing.reden
 
-    # Baten en omzet onder hetzelfde begrip, alleen gescheiden door eigen leden op de productas:
-    # geen netto-omzet en geen afleiding uit de bredere baten.
-    as_, lid = r._US["productassen"][0], "ext:OverigeBatenMember"
+    # Het brede batentotaal zonder uitsplitsing bewijst geen netto-omzet (ExxonMobil, of Chevron zonder de
+    # rekenrelaties onder Revenues); zonder lastenuitsplitsing blijft de levering bruikbaar.
     staat = {r._VOOR: {baten: 1, r._KOSTEN: -1}, r._KOSTEN: {kosten: 1, rente: 1}}
     regels = [baten, kosten, rente, r._KOSTEN, r._VOOR]
     feiten = {t: (v, 0) for t, v in zip(regels, (108, 80, 4, 84, 24), strict=True)}
-    pre = {"us-gaap:IncomeStatementAbstract": [("ext:Tabel", 0, None)],
-           "ext:Tabel": [(as_, 0, None), ("ext:Regels", 1, None)], as_: [(lid, 0, None)],
+    pre = {"us-gaap:IncomeStatementAbstract": [("ext:Regels", 0, None)],
            "ext:Regels": [(t, n, None) for n, t in enumerate(regels)]}
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
-    assert omzet is None and beslissing.bedrag is None and "productas" in beslissing.reden
+    assert omzet is None and beslissing.bedrag is None and "totaal van alle baten" in reden_omzet
+    del staat[r._KOSTEN]
+    assert omzet_en_resultaat(feiten, {"R4": (pre, staat)})[0] is None
+    # Een smal omzetbegrip als totaal is omzet, ongeacht zijn uitsplitsing.
+    for diensten in ("ext:Diensten", "us-gaap:SalesRevenueServicesNet"):
+        staat = {r._VOOR: {contract: 1, r._KOSTEN: -1}, contract: {r._GOEDEREN: 1, diensten: 1},
+                 r._KOSTEN: {kosten: 1, rente: 1}}
+        regels = [r._GOEDEREN, diensten, contract, kosten, rente, r._KOSTEN, r._VOOR]
+        feiten = {t: (v, 0) for t, v in zip(regels, (70, 30, 100, 80, 4, 84, 16), strict=True)}
+        pre["ext:Regels"] = [(t, n, None) for n, t in enumerate(regels)]
+        assert omzet_en_resultaat(feiten, {"R4": (pre, staat)})[0] == 100
     # Rapporteert de staat de netto-omzet afzonderlijk naast de overige baten, dan maakt een eigen lid haar niet onzeker.
     totaal = "ext:TotaleBaten"
     staat = {r._VOOR: {totaal: 1, r._KOSTEN: -1}, totaal: {baten: 1, "ext:Overig": 1}, r._KOSTEN: {kosten: 1, rente: 1}}

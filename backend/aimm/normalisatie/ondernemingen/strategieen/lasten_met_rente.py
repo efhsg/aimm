@@ -19,19 +19,20 @@ def lasten_met_rente(invoer):
         return NietVanToepassing()
     if b.opzet:
         return Onzeker(b.opzet)
-    if b.reden:
-        return Onzeker(b.reden + ".")
-    if b.uitkomst[1] != [b.omzet]:
-        return Onzeker("De netto-omzet is niet de omzetpost in de totale baten.")
     r, grondslag, voor, totaal, omzet, overig = b.rol, b.grondslag, b.voor, b.totaal, b.omzet, b.overig
     feiten, staat, presentatie = invoer.feiten, r.berekening, r.pre
     totaal_lasten = grondslag["lasten"]
 
-    lasten = staat[totaal_lasten]
+    # Zonder uitsplitsing van de lasten of zonder rente daarin geldt deze presentatie niet.
+    lasten = staat.get(totaal_lasten, {})
     uitgesloten = sorted(lasten.keys() & grondslag["uitgesloten"])
     kosten = lasten.keys() - grondslag["uitgesloten"]
-    if not uitgesloten and not kosten - grondslag["kosten"]:
-        return NietVanToepassing()  # geen rente in de lasten: een andere presentatie
+    if not lasten or (not uitgesloten and not kosten - grondslag["kosten"]):
+        return NietVanToepassing()
+    if b.reden:
+        return Onzeker(b.reden + ".")
+    if not omzet or b.uitkomst[1] != [omzet]:
+        return Onzeker("De uitsplitsing van de totale baten wijst geen netto-omzet aan.")
     if any(w != 1 for w in lasten.values()) or not kosten:
         return Onzeker("De rentelasten zijn niet eenduidig te scheiden van de bedrijfskosten.")
     if vreemd := sorted(kosten - grondslag["kosten"]):
@@ -49,7 +50,9 @@ def lasten_met_rente(invoer):
             or len(set(regels)) != len(regels) or staat.keys() & (inkomsten.keys() | lasten.keys())):
         return Onzeker("De presentatie bevestigt de uitsplitsing van de baten en lasten niet.")
     volgorde = [voor, totaal, totaal_lasten, *inkomsten, *lasten]
-    if reden := controleer_bedragen(staat, volgorde, invoer.posten, feiten):
+    # Is het batentotaal zelf de omzet, dan telt zijn uitsplitsing niet mee in de afleiding.
+    sommen = staat if omzet != totaal else {t: d for t, d in staat.items() if t != totaal}
+    if reden := controleer_bedragen(sommen, volgorde, invoer.posten, feiten):
         return Onzeker(reden)
 
     berekening = [(omzet, 1), (totaal_lasten, -1), *((t, 1) for t in uitgesloten)]

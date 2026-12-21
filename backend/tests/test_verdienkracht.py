@@ -218,13 +218,15 @@ def test_twee_balansdata_per_verslag_volstaan_voor_de_jaarvergelijking():
 
 
 def test_roce_uit_xbrl_zonder_schuld_of_kas():
+    # Een smal omzetbegrip: het brede Revenues vraagt bevestiging door de rekenrelaties (09g).
+    omzetbegrip = "RevenueFromContractWithCustomerExcludingAssessedTax"
     nu = datetime(2027, 3, 1, tzinfo=UTC)
     verslag = {"form": "10-K", "accn": "jaar", "fy": 2025, "fp": "FY", "filed": "2026-02-01", "end": "2025-12-31"}
     jaar = {**verslag, "start": "2025-01-01"}
     opening = {**verslag, "end": "2024-12-31"}
     feiten = {
         "OperatingIncomeLoss": [{**jaar, "val": 12}],
-        "Revenues": [{**jaar, "val": 150}],
+        omzetbegrip: [{**jaar, "val": 150}],
         "Assets": [{**opening, "val": 140}, {**verslag, "val": 170}],
         "LiabilitiesCurrent": [{**opening, "val": 50}, {**verslag, "val": 60}],
     }
@@ -242,7 +244,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
             segment = ('<loc x:label="s" x:href="http://fasb.org/us-gaap/2025#us-gaap_StatementBusinessSegmentsAxis"/>'
                        '<presentationArc x:from="a" x:to="s"/>') if nummer == "segment" else ""
             extra = "".join(f'<g:{k} contextRef="c" unitRef="u" decimals="0">{feiten[k][0]["val"]}</g:{k}>'
-                            for k in ("Revenues", "CostOfRevenue", "GrossProfit", "SalesRevenueNet") if k in feiten)
+                            for k in (omzetbegrip, "CostOfRevenue", "GrossProfit", "SalesRevenueNet") if k in feiten)
             bestanden[nummer + "_htm.xml"] = Bronbestand(nu, f"""
                 <xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:g="http://fasb.org/us-gaap/2025"
                       xmlns:i="http://www.xbrl.org/2003/iso4217">
@@ -297,7 +299,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     # Twee verschillende omzetbegrippen kunnen ongewijzigd zijn. De omzet blijft onzeker.
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
     feiten["SalesRevenueNet"] = [{**jaar, "val": 145}]
-    for tag in ("OperatingIncomeLoss", "Revenues", "SalesRevenueNet"):
+    for tag in ("OperatingIncomeLoss", omzetbegrip, "SalesRevenueNet"):
         feiten[tag].append({**feiten[tag][0], "accn": "schema", "filed": "2026-03-01"})
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert rij["resultaat"] == "12" and Decimal(rij["kapitaal"]["rendement"]["waarde"]) == 12
@@ -309,7 +311,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     feiten = {tag: list(regels) for tag, regels in origineel.items()}
     feiten["OperatingIncomeLoss"].append({**jaar, "accn": "segment", "filed": "2026-03-01", "val": 30})
     assert uitkomst("Capital Goods")["jaren"][0]["kapitaal"] == maten
-    feiten["Revenues"].append({**jaar, "form": "10-K/A", "accn": "segment", "filed": "2026-03-01", "val": 180})
+    feiten[omzetbegrip].append({**jaar, "form": "10-K/A", "accn": "segment", "filed": "2026-03-01", "val": 180})
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert (rij["resultaat"], rij["omzet"]) == ("12", "180") and "marge" not in rij
     for tag in ("OperatingIncomeLoss", "Assets", "LiabilitiesCurrent"):
@@ -328,13 +330,13 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert rij["resultaat"] is None and "marge" not in rij and "reden" in rij["kapitaal"]["rendement"]
     assert Decimal(rij["kapitaal"]["omloop"]["waarde"]) == 150
-    feiten["Revenues"][-1]["val"] = 180
+    feiten[omzetbegrip][-1]["val"] = 180
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert rij["omzet"] is None and rij["resultaat"] is None and "marge" not in rij
     assert all(rij["herkomst"][veld]["reden"] for veld in ("omzet", "resultaat"))
 
     # Bij twee volledige standen beslist alleen de latere bevestiging van de betwiste post.
-    feiten["Revenues"][-1]["val"] = 150
+    feiten[omzetbegrip][-1]["val"] = 150
     feiten["OperatingIncomeLoss"][-1]["val"] = 12
     feiten["Assets"][-1]["val"] = 171
     assert "reden" in uitkomst("Capital Goods")["jaren"][0]["kapitaal"]["omloop"]
@@ -350,7 +352,7 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     feiten["LiabilitiesCurrent"].insert(0, {**opening, "val": 50})
     for regels in feiten.values():
         regels.append({**regels[-1], "accn": "later", "filed": "2026-02-20"})
-    feiten["Revenues"][-1]["val"] = 160
+    feiten[omzetbegrip][-1]["val"] = 160
     rij = uitkomst("Capital Goods")["jaren"][0]
     assert rij["omzet"] == "160" and rij["referentie"] == "later"
     assert rij["begin"]["referentie"] == "jaar" and rij["eind"]["referentie"] == "later"
@@ -364,24 +366,24 @@ def test_roce_uit_xbrl_zonder_schuld_of_kas():
     # Een herzien slot zonder eigen opening sluit aan via hetzelfde vorige jaar.
     basis = feiten
     feiten = {tag: list(regels) for tag, regels in basis.items()}
-    feiten["Revenues"][-1] = {**feiten["Revenues"][-1], "val": 150}
+    feiten[omzetbegrip][-1] = {**feiten[omzetbegrip][-1], "val": 150}
     feiten["Assets"][-1] = {**feiten["Assets"][-1], "val": 172}
     vorig = dict(start="2024-01-01", end="2024-12-31", val=130)
-    feiten["Revenues"].extend([{**r, **vorig} for r in feiten["Revenues"]])
+    feiten[omzetbegrip].extend([{**r, **vorig} for r in feiten[omzetbegrip]])
     rij = uitkomst("Capital Goods")["jaren"][-1]
     assert rij["bronnen"]["begin"] == ["jaar"] and rij["bronnen"]["eind"] == ["later"]
     assert rij["kapitaal"]["gemiddeld"] == "101"
     assert all("waarde" in rij["kapitaal"][k] for k in ("rendement", "omloop"))
-    feiten["Revenues"][-1]["val"] = 135
+    feiten[omzetbegrip][-1]["val"] = 135
     assert "reden" in uitkomst("Capital Goods")["jaren"][-1]["kapitaal"]["rendement"]
-    feiten["Revenues"][-1]["val"] = 130
+    feiten[omzetbegrip][-1]["val"] = 130
     feiten["Assets"].append({**feiten["Assets"][-1], "end": opening["end"], "val": 140})
     assert "reden" in uitkomst("Capital Goods")["jaren"][-1]["kapitaal"]["omloop"]
 
     # De oude standen onderbouwen de herhaalde omzet, maar niet het nieuwe resultaat.
     feiten = basis
     feiten["OperatingIncomeLoss"].pop(0)
-    feiten["Revenues"][-1]["val"] = 150
+    feiten[omzetbegrip][-1]["val"] = 150
     feiten["Assets"].pop()
     feiten["LiabilitiesCurrent"].pop()
     maten = uitkomst("Capital Goods")["jaren"][0]["kapitaal"]

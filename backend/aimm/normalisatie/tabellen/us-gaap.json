@@ -101,9 +101,6 @@
         "us-gaap:TaxesOther"
       ]
     },
-    "productassen": [
-      "srt:ProductOrServiceAxis"
-    ],
     "balans": {
       "activa": "activa",
       "kortlopend": "kortlopend"
