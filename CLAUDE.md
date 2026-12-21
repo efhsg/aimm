@@ -119,3 +119,15 @@ logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.
 
 Meld wat vaststaat, wat onzeker blijft, waar Erwin kan reviewen en wat op `main` staat.
 Controleer Git vóór je een commit of push meldt. Meld een deployment apart.
+
+### Vroeg toetsen in een Loop
+
+- Geef de specreview met `--focus` één toetsbare vraag over de belangrijkste belofte.
+  Erwins eigen focus gaat voor.
+- De monitor toetst die vraag tijdens de eerste bouw op oorspronkelijke invoer,
+  buiten de werkmap van de bouwer. Leid de vraag zo nodig af uit de spec of het
+  bugfixrapport. Meld een wezenlijke fout via `loop/steer` in één bericht met de
+  reproductie, verwachte en werkelijke uitkomst en verwante gevallen.
+- Bij een tweede fout in dezelfde regel heroverwegen bouwer en monitor eerst de
+  gedeelde aanname volgens [Doel](#doel) en [Principes](#principes). Toets het
+  herstel met dezelfde proef. Bewaar alleen de kleinste essentiële regressietest.
