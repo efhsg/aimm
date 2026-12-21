@@ -27,6 +27,7 @@ export function voorbehoud(maat: Kasmaat | undefined, valuta?: string, jaren?: n
   });
   return [
     voor.length > 0 && `vóór ${opsomming.format(voor)}`,
+    ...maat.onzeker.map(t => t.replace(/^./, c => c.toLowerCase())),
     maat.ontvangsten != null && Number(maat.ontvangsten) > 0 && `${ontvangsten(maat, valuta)} aan ontvangsten niet in te delen`,
   ].filter((t): t is string => !!t);
 }

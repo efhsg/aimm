@@ -474,13 +474,15 @@
   hyphens: auto;
 }
 
-.wnaam {
+.waterval li > .wnaam {
+  position: static;
+  display: block;
   font-size: var(--fs-2);
   line-height: 1.25;
 }
 
 @media (max-width: 480px) {
-  .wnaam, .wbedrag, .waterval li > .onbekend { font-size: var(--fs-1); }
+  .waterval li > .wnaam, .wbedrag, .waterval li > .onbekend { font-size: var(--fs-1); }
   /* Zes stappen naast elkaar: bedragen en namen houden een kleine tussenruimte, een leeg vak gebruikt de hele kolom. */
   .wnaam, .wbedrag { padding: 0 1px; letter-spacing: -0.02em; }
   .waterval li > .onbekend { right: 2%; left: 2%; }

@@ -150,14 +150,17 @@ def oordeel(kas, winst, maat):
     Bij een open conclusie noemt `reden` wat de vergelijking nog kan veranderen: onzekere ontvangsten,
     de niet in te delen ontvangsten of de ontbrekende betalingen.
     """
-    extra = None if maat["onzeker"] or "ontvangsten" not in maat else Decimal(maat["ontvangsten"])
-    if extra is not None and kas + extra < winst:
+    # Onbekend wat er buiten de som aan ontvangsten kan staan: geen enkele conclusie houdt dan stand.
+    if maat["onzeker"] or "ontvangsten" not in maat:
+        return {"conclusie": "open", "reden": "onzeker"}
+    extra = Decimal(maat["ontvangsten"])
+    if kas + extra < winst:
         return {"conclusie": "minder"}
     if not maat["voor"] and kas > winst:
         return {"conclusie": "meer"}
     if not maat["voor"] and kas == winst and extra == 0:
         return {"conclusie": "gelijk"}
-    reden = "onzeker" if extra is None else "ontvangsten" if kas <= winst else "betalingen"
+    reden = "ontvangsten" if kas <= winst else "betalingen"
     return {"conclusie": "open", "reden": reden}
 
 

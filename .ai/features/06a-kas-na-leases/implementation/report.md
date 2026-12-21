@@ -12,15 +12,28 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 | 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 9.940 · 12.158 · 8.826 · 333 = 31.257. |
 | 2 · Ahold 10 jaar | **98,7%** (11.931 tegenover 12.091) over 2020–2025. Open: 700 aan ontvangsten is niet in te delen. |
 | 3 · Shell | **126,6%** (2021–2025), **158,5%** (2019–2025), 2025 **21.768**, telkens vóór leasebetalingen. In de waterval staat bij Leases een leeg vak **Ontbreekt** zonder hoogte, geen nul. In de periodebalk staat "Leasebetalingen · ontbreekt, niet afgetrokken". Niet in te delen: 16.458 en 22.618, per jaar herleidbaar tot `shel:OtherInflowsOfCashClassifiedAsInvestingActivities`. Conclusie overal open. In 2020 alleen "vóór leasebetalingen". |
-| 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **In operationele kasstroom**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". Eindstand **2.184**. |
+| 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **Al verwerkt**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". Eindstand **2.184**. |
 | 5 · Herkomst Ahold 2025 | Ontvangen rente 130 → `ifrs-full:InterestReceivedClassifiedAsInvestingActivities`. Dividend 28 → `ifrs-full:DividendsReceivedClassifiedAsInvestingActivities`. Beide met tabelregel en iXBRL-link. |
 | 6 · Bank, verzekeraar, breedte | Bij banken en verzekeraars verandert alleen `analyseversie` (16 → 17). Ahold en Shell zijn op 1280 en 375 pixels zonder overlap leesbaar (zie Reproductie). |
 
 **Bestaande bedragen.** In `jaarcijfers` verandert van de bestaande velden alleen de betaalde rente van Shell. Die is in 2019–2025 nu bekend; voorheen gold "Leningrente niet afzonderlijk van de leasebetaling bevestigd". Verder komen alleen velden bij. De ASML-investeringen blijven open, ook nu `DividendsReceivedFromAssociatesClassifiedAsInvestingActivities` als ontvangst is ingedeeld.
 
-**Afwijking van de bronproef.** Bij Nike is over tien jaar **267** niet in te delen, niet 262. Nike verplaatste 5 uit boekjaar 2019 in latere 10-K's van verkoop van bedrijfsmiddelen naar *Other investing activities*. AIMM volgt het nieuwste verslag (`0000320187-21-000028`). De bovengrens blijft 97,2% en de conclusie gelijk.
+**Afwijking van de eerdere bronproef** (gemeld door de monitor; de geldende spec is aangepast). Bij Nike is over tien jaar **267** niet in te delen, niet 262. Nike verplaatste 5 uit boekjaar 2019 in latere 10-K's van verkoop van bedrijfsmiddelen naar *Other investing activities*. AIMM volgt het nieuwste verslag (`0000320187-21-000028`). De bovengrens blijft 97,2% en de conclusie gelijk.
 
 **TotalEnergies (open vraag uit de spec).** Er is geen ontvangen rente of dividend als standaardpost en de investeringskasstroom is uitgesplitst. Volgens IAS 7.31 staat er dus geen ontvangst buiten de operationele kasstroom. De periode blijft open, omdat leasebetalingen en betaalde rente ontbreken (112,1% en 127,3%).
+
+## Herstel na de eerste versie
+
+- **R1-F1 · Geen oordeel bij onbekende ontvangsten.** `oordeel` (`analyse/kasstroom.py`) gaf "meer kas dan winst" zodra geen betaling ontbrak, ook als niet vaststond wat er aan ontvangsten buiten de som kon staan. Nu volgt bij elke onzekerheid over ontvangsten een open conclusie, per jaar en per periode, ongeacht de richting. Tegel, kop en jaarstaven tonen die onzekerheid nu ook als voorbehoud (`kasmaat.ts`, `winstkwaliteit.tsx`).
+- **R1-F2 · Geen bedrag uit één van meerdere actuele opgaven.** `kasopgave` (`normalisatie/ondernemingen/kasstroom.py`) nam ontvangen rente, ontvangen dividend en niet in te delen ontvangsten ongetoetst over uit de eerste actuele opgave. De volgorde van die opgaven staat niet vast. Nu blijft zo'n bedrag open met de reden, tenzij elke actuele opgave hetzelfde bedrag en dezelfde verwerking vaststelt. De eigen proef (100 kas tegenover 110 winst, overige ontvangsten 0 of 20) geeft in beide volgorden een open bedrag en geen "minder kas dan winst".
+- **Weergave (verzoek van de monitor).**
+  - In de waterval wijken bedragen boven de staven uit voor de winststreep. De kop groeit mee, zodat een uitgeweken bedrag binnen de grafiek blijft.
+  - Het vak voor een post in de operationele kasstroom heet nu **Al verwerkt**.
+  - De namen onder de waterval staan in de gewone tekstloop, zodat lange namen niet over de regel "Groepswinst" vallen.
+  - De reeks niet in te delen ontvangsten per jaar onder de jaarstaven is vervallen; die bedragen staan onder Bekijk bedragen.
+  - In de periodelegenda staat het percentage direct achter het bedrag.
+  - De periodeconclusie staat alleen nog in de kop van de kaart.
+- **Bewijs.** `pytest` slaagt (63 geslaagd, 2 overgeslagen zonder database), met twee nieuwe regressiegevallen. `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 1c41db9` geeft **alles gelijk** voor alle 20 leveringen, met 0 bronverzoeken. De uitkomsten op echte publicaties veranderen dus niet; ook Shell met twee versies per jaarverslag blijft gelijk. Ook de frontend-typecontrole is groen. De schermproef is herhaald op 1280 en 375 pixels: Nike 2026 is leesbaar boven de winststreep, bij Ahold vallen de namen niet meer over de groepswinstregel, en er zijn geen overloopmeldingen.
 
 ## Wat er veranderde
 
@@ -31,7 +44,7 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 - **Tests.** Bestaande verwachtingen zijn bijgewerkt. Nieuw is één test van het oordeel met de bronproefgetallen en een controle van de niet in te delen ontvangst bij Ahold.
 - **Documentatie.** [Historische vrije kasstroom](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom) en de [roadmap](../../../../docs/roadmap.md) beschrijven de nieuwe maat.
 
-`pytest` (62 geslaagd, 2 overgeslagen zonder database), de frontend-typecontrole en `sh scripts/architectuur.sh` (geen schendingen) zijn groen.
+Eerste versie: `pytest` (62 geslaagd, 2 overgeslagen zonder database), de frontend-typecontrole en `sh scripts/architectuur.sh` (geen schendingen) zijn groen.
 
 ## Reproductie
 
@@ -41,5 +54,4 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 ## Onzeker of open
 
 - Een positief saldo van rente en dividend (optelling in waterval en periodebalk) komt in `loop-65` niet voor bij een onderneming met een volledige maat. De weergave is alleen ontworpen, niet met echte gegevens gezien.
-- Nike bij 1280 pixels: de groepswinst ligt boven alle staven. De winststreep loopt daardoor vlak langs de bedragen 2.868 en −684. Dat gedrag bestond al.
 - Ontvangsten die onder een negatief algemeen saldo zijn weggesaldeerd, vallen buiten de bovengrens. Dat volgt uit de regel van de spec (alleen het positieve deel).

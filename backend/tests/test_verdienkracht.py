@@ -570,8 +570,25 @@ def test_kasoordeel_houdt_alleen_stand_met_alle_mogelijke_ontvangsten_en_zonder_
     assert oordeel(d(13947), d(-21534), maat("3239", ["leasebetalingen"]))["conclusie"] == "open"
     assert oordeel(d(21371), d(23143), maat("60", ["aflossing van financiële leases"])) == {"conclusie": "minder"}
     assert oordeel(d(2378), d(2264), maat("138")) == {"conclusie": "meer"}
-    # Onbekend of ontvangen rente al in de operationele kasstroom zit: ook een ruim tekort blijft open.
+    # Onbekend of ontvangen rente al in de operationele kasstroom zit: een tekort én een overschot blijven open.
     assert oordeel(d(1), d(100), maat("0", onzeker=["Onbekend"])) == {"conclusie": "open", "reden": "onzeker"}
+    assert oordeel(d(130), d(110), maat("0", onzeker=["Onbekend"])) == {"conclusie": "open", "reden": "onzeker"}
+
+
+def test_niet_in_te_delen_ontvangsten_hangen_niet_af_van_een_onzekere_publicatievolgorde():
+    totaal = "ifrs-full:CashFlowsFromUsedInInvestingActivities"
+    materieel = "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+    saldo = "ifrs-full:OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities"
+    relaties = [(totaal, materieel, -1), (totaal, saldo, 1)]
+    basis = {"ifrs-full:ProfitLoss": 110, "ifrs-full:CashFlowsFromUsedInOperatingActivities": 150, materieel: 50}
+    zonder, met = {**basis, saldo: 0, totaal: -50}, {**basis, saldo: 20, totaal: -30}
+    # Dezelfde twee opgaven in beide volgorden: 100 kas tegenover 110 winst, en 0 of 20 overige ontvangsten.
+    for eerste, tweede in ((zonder, met), (met, zonder)):
+        analyse = _esef_kas(eerste, relaties, winst=tweede, tweede_staat=relaties)
+        kas = analyse["jaren"][0]["kas"]
+        assert kas["bedragen"]["vrij"] == "100" and "overige_ontvangsten" not in kas["bedragen"]
+        assert "volgorde" in kas["ontbreekt"]["overige_ontvangsten"]
+        assert kas["kasmaat"].get("conclusie") in (None, "open")
 
 
 def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheidsbelang():
@@ -735,7 +752,10 @@ def test_bruto_investeringen_onder_een_kassaldo():
     samen = esef_kas(posten, relaties, winst=posten, tweede_staat=relaties[:2])
     rij = samen["jaren"][0]["kas"]
     assert rij["publicatie"] is None
-    assert rij["bronnen"] == kas["bronnen"] and rij["bedragen"] == kas["bedragen"]
+    # Slechts één opgave deelt de ontvangsten in: die blijven open, de overige bedragen blijven gelijk.
+    assert rij["bronnen"] == kas["bronnen"]
+    assert rij["bedragen"] == {k: v for k, v in kas["bedragen"].items() if k != "overige_ontvangsten"}
+    assert "volgorde" in rij["ontbreekt"]["overige_ontvangsten"]
     for periode in samen["winstkwaliteit"]["perioden"].values():
         assert not periode["jaren"] and "publicatievolgorde" in periode["uitgesloten"]["2025"]
     gelijk = esef_kas(posten, relaties, winst=posten, tweede_staat=relaties)

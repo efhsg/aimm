@@ -120,7 +120,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
       na -= Number(b.leases);
     } else staven.push({ naam: "Leases", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     const verwerkt = ["rente", "rente_ontvangen", "dividend_ontvangen"].every(v => kas?.verwerkt?.includes(v));
-    if (verwerkt) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "In operationele kasstroom" });
+    if (verwerkt) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
     else if (b.saldo_rente == null) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     else {
       const saldo = Number(b.saldo_rente);
@@ -134,10 +134,20 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const hoog = Math.max(0, ...getallen);
   const laag = Math.min(0, ...getallen);
   const hoogte = 140;
-  const y = (w: number) => 24 + (hoog - w) / (hoog - laag || 1) * hoogte;
+  const schaal = (w: number) => (hoog - w) / (hoog - laag || 1) * hoogte;
+  // Een bedrag (18 pixels) staat boven zijn staaf en wijkt uit voor de winststreep (2,5 pixels met een rand);
+  // de kop groeit mee, zodat ook een uitgeweken bedrag binnen de grafiek blijft.
+  const LABEL = 18;
+  const lijn = winst == null ? undefined : schaal(winst);
+  const plaats = staven.map(({ van, tot }) => {
+    const onder = schaal(Math.max(van, tot)) - 2;
+    return lijn != null && onder - LABEL < lijn + 3 && onder > lijn - 3 ? Math.min(onder, lijn - 4) - LABEL : onder - LABEL;
+  });
+  const kop = Math.max(24, 4 - Math.min(...plaats));
+  const y = (w: number) => kop + schaal(w);
   // Een vak zonder bedrag zweeft midden in de grootste ruimte tussen rand, nullijn en winststreep:
   // zonder hoogte die met een staaf te vergelijken is en zonder dat de streep erdoor loopt.
-  const grenzen = [24, y(0), 24 + hoogte, ...(winst != null ? [y(winst)] : [])].toSorted((a, c) => a - c);
+  const grenzen = [kop, y(0), kop + hoogte, ...(winst != null ? [y(winst)] : [])].toSorted((a, c) => a - c);
   const ruimte = grenzen.slice(1).map((g, i) => [g - grenzen[i]!, (g + grenzen[i]!) / 2] as const);
   const midden = ruimte.reduce((a, c) => c[0] > a[0] ? c : a)[1];
   const eind = volledig ? [...voorbehoud(maat, kas?.valuta), maat?.in_operationeel.length
@@ -145,17 +155,18 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const oordeel = volledig && conclusie(maat, kas?.valuta);
   return <div>
     <h3>{volledig ? "Wat blijft over na investeringen, leases en rente?" : stand.titel} {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
-    <ol className={styles.waterval} style={{ height: hoogte + 84 }}>
+    <ol className={styles.waterval}>
       {staven.map(({ naam, van, tot, soort, tekst, vak }, i) => {
         const boven = y(Math.max(van, tot));
         const laatste = volledig && i === staven.length - 1;
-        return <li key={naam}>
+        // De naam staat in de gewone tekstloop onder de grafiek, zodat de lijst meegroeit met lange namen.
+        return <li key={naam} style={{ paddingTop: kop + hoogte + 6 }}>
           {vak ? <span className={styles.onbekend} style={{ top: midden }}>{vak}</span> : <>
-            <span className={`${styles.wbedrag} ${laatste ? styles.weind : ""}`} style={{ top: boven - 20 }}>{tekst}</span>
+            <span className={`${styles.wbedrag} ${laatste ? styles.weind : ""}`} style={{ top: kop + plaats[i]! }}>{tekst}</span>
             <i className={soort} style={{ top: boven, height: Math.max(1, Math.abs(y(van) - y(tot))) }}/>
           </>}
           <i className={styles.nul} style={{ top: y(0) }}/>
-          <span className={`${styles.wnaam} ${laatste ? styles.weind : ""}`} style={{ top: 24 + hoogte + 6 }}>{naam}</span>
+          <span className={`${styles.wnaam} ${laatste ? styles.weind : ""}`}>{naam}</span>
         </li>;
       })}
       {winst != null && <i className={styles.wwinst} style={{ top: y(winst) - 1, right: 0 }}/>}
@@ -196,9 +207,9 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const zin = (naam: string, w?: number) => w == null ? `${naam} onbekend` : `${naam} ${miljoen(w)}`;
   // Per jaar hetzelfde voorbehoud als bij de tegels; alleen een conclusie die standhoudt.
   const oordeel = (k: typeof kolommen[number]) => [k.maat?.voor.length ? `vóór ${opsomming.format(k.maat.voor)}` : undefined,
+    ...(k.maat?.onzeker ?? []).map(t => t.charAt(0).toLowerCase() + t.slice(1)),
     k.winst != null && k.maat?.conclusie !== "open" ? conclusie(k.maat)?.toLowerCase() : undefined].filter(Boolean).join(" · ");
   const bij = (k: typeof kolommen[number]) => voorbehoud(k.maat, valuta).concat(oordeel(k) || []).join(" · ");
-  const ontvangsten = kolommen.filter(k => k.vrij != null && Number(k.maat?.ontvangsten ?? 0) > 0);
   const perJaar = kolommen.map(k =>
     `${k.jaar}: ${zin("operationele kasstroom", k.op)}, ${zin("kas na leases en rente", k.vrij)}${bij(k) ? ` (${bij(k)})` : ""}, ${zin("groepswinst", k.winst)}`);
 
@@ -247,8 +258,6 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     </>}
     {perTekst(kolommen.flatMap(k => k.vrij != null && oordeel(k) ? [[String(k.jaar), oordeel(k)] as [string, string]] : []))
       .map(([jaren, tekst]) => <p key={tekst}>{jaren} · {tekst.charAt(0).toUpperCase() + tekst.slice(1)}</p>)}
-    {ontvangsten.length > 0 && <p>Niet in te delen ontvangsten · {ontvangsten.map(k =>
-      `${k.jaar} ${miljoen(k.maat?.ontvangsten)}`).join(" · ")} miljoen {valuta}</p>}
     {perTekst(reeks.flatMap(({ jaar }) => uitgesloten[jaar] ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
       .map(([jaren, reden]) => <p key={reden}>{jaren} · Groepswinst niet getoond · {reden}</p>)}
   </div>;
@@ -287,9 +296,9 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}
       </div>
       <ul className={styles.indexlegenda}>
-        {delen.map(([k, soort, naam, tekst]) => <li key={k}><i className={`${styles.blokje} ${soort}`}/> {k === "vrij"
-          ? <>{naam} <strong>{tekst}</strong>{eind.length > 0 && `, ${eind.join(" · ")}`}</> : <>{naam} {tekst}</>}
-          {" "}· {punt(verdeling[k as keyof typeof verdeling], 0)}%</li>)}
+        {delen.map(([k, soort, naam, tekst]) => <li key={k}><i className={`${styles.blokje} ${soort}`}/> {naam}
+          {" "}{k === "vrij" ? <strong>{tekst}</strong> : tekst} · {punt(verdeling[k as keyof typeof verdeling], 0)}%
+          {k === "vrij" && eind.length > 0 && `, ${eind.join(" · ")}`}</li>)}
         {kasmaat?.voor.map(naam => <li key={naam}><i className={`${styles.blokje} ${styles.leeg}`}/>
           {" "}{naam.charAt(0).toUpperCase() + naam.slice(1)} · ontbreekt, niet afgetrokken</li>)}
         {saldo > 0 && <li><i className={`${styles.blokje} ${styles.optelling}`}/> Saldo van rente en dividend +{miljoen(saldo)} · opgeteld
@@ -302,7 +311,6 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
     <p><i className={styles.legendastreep}/> Groepswinst <strong>{miljoen(totalen.groepswinst)}</strong>
       {dekking.verliesjaren?.length ? ` · met het groepsverlies van ${jarenreeks(dekking.verliesjaren)}` : ""}
       {dekking.verhouding && ` · ${namen.vrij?.toLowerCase()} is ${punt(dekking.verhouding)}% daarvan`}
-      {verdeling && !binnen && " · buiten de balk van de operationele kasstroom"}
-      {conclusie(kasmaat, valuta) && <> · <strong>{conclusie(kasmaat, valuta)}</strong></>}</p>
+      {verdeling && !binnen && " · buiten de balk van de operationele kasstroom"}</p>
   </div>;
 }
