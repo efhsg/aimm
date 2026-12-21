@@ -1,6 +1,6 @@
 # Verdienkracht — het vergelijkingspunt in beeld
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -16,6 +16,21 @@ Het [ontwerp](design.md) toont de opbouw per rij, voor 5 en voor 10 jaar.
    tegel toont **vrije kasstroom / groepswinst** in plaats van operationele
    kasstroom / groepswinst. De tegel **Prijs** valt niet meer op zolang hij
    leeg is.
+
+   Marge en rendement vergelijk ik elk met het gemiddelde van de bekende
+   jaarwaarden, inclusief het nieuwste jaar. Elke tegel noemt de meegetelde
+   jaren. Verschillen die tussen de tegels, dan zie ik bij welk kengetal
+   welke jaren ontbreken. De statusregel noemt ook de hoge of lage jaren
+   die het gemiddelde sterk beïnvloeden. De bouwer kiest hiervoor één vaste
+   regel die de analyse voor beide kengetallen en alle bedrijven toepast.
+   De afstand tot het gemiddelde zegt op zichzelf niets over de trend.
+   Is alleen het nieuwste jaar bekend, dan ontbreekt de historische vergelijking.
+
+   Bij positieve totale groepswinst zie ik of de totale vrije kasstroom
+   onder, op of boven 100% van die winst ligt. De tegel vermeldt verliesjaren
+   die de totale winst drukken. Ik beoordeel de dekking binnen de periode
+   en rangschik perioden niet op dit percentage.
+
 2. **Hoeveel blijft over van elke 100 omzet?** De marge staat als staaf vanaf
    nul, met het gemiddelde van de periode als streeplijn. In elke staaf staan
    de marge en het bedrijfsresultaat. De omzet staat in dezelfde jaarkolommen,
@@ -49,7 +64,7 @@ margestaven uit het ontwerp en laat de kasgrafiek per jaar ongewijzigd.
 
 - **Prijs.** Er komt geen vereiste marge als referentielijn en geen koers
   tegenover waarde. Dat hoort bij de prijsstap.
-- **Maatstaf voor het rendement.** De kaart zegt dat een maatstaf ontbreekt.
+- **Externe maatstaf voor het rendement.** De kaart vermeldt dat die ontbreekt.
   Een kapitaalkostenvoet of vergelijkbaar bedrijf valt buiten deze stap.
 - **Banken en verzekeraars.** Hun weergave verandert niet.
 - **Nieuwe gegevens.** Afschrijvingen, uitkeringen en kas na leases vragen
@@ -82,22 +97,30 @@ Bedragen in miljoenen.
 en 3,8% over 2021–2025, gemiddeld 3,8%. Kostprijs 72,6 tot 73,5 en overige
 kosten 22,4 tot 23,7 per 100 omzet.
 
-**Wat de analyse vandaag niet levert.** Deze cijfers staan in het ontwerp en
-zijn daar met de hand uit de tabel hierboven berekend:
+**Wat de analyse vandaag niet levert.** De voorbeelden hieronder
+volgen uit de tabel hierboven. De analyse rekent met ongeronde waarden.
 
 - het verschil tussen de marge en haar gemiddelde (−0,8 punt bij 5 jaar,
   +3,5 punt bij 10 jaar);
+- het gemiddelde rendement en het verschil daarmee (bij beide keuzes
+  alleen 2021–2025, circa 11,3% en −1,8 procentpunt op basis van de
+  afgeronde jaarwaarden);
 - vrije kasstroom / groepswinst (137,6% en 176,5%);
-- de omzetgroei per jaar en over de periode (+2,1% en −22,6%);
+- de omzetgroei per jaar (−6,1% in 2025 tegenover 2024) en over de periode
+  (+2,1% over 2021–2025 en −22,6% over 2019–2025);
 - het aandeel van vrije kasstroom en investeringen in de operationele
   kasstroom (61% en 39%; bij 10 jaar 58% en 42%);
 - de verandering van marge en omloop tussen het eerste en het laatste jaar.
 
 **Twee kanttekeningen bij de vorm.**
 
-- Een gemiddelde over een periode met een verliesjaar zegt weinig. Bij Shell
-  zakt het van 11,1% naar 6,9% door 2020 alleen. De tegel meldt dat het
-  gemiddelde het verliesjaar bevat. Een andere maatstaf valt buiten deze stap.
+- Zonder de piek van 2022 zou de gemiddelde marge over 2021–2025 van
+  11,1% naar 9,8% dalen. Zonder het verlies van 2020 zou die over
+  2019–2025 van 6,9% naar 10,4% stijgen. Ook de piek van 2022 telt daar
+  zwaar mee. Zonder die piek daalt het gemiddelde naar 5,3% en blijft
+  2025 erboven. Dit illustreert de invloed van die jaren. Een omslag is
+  geen voorwaarde voor vermelding. Tegel en streeplijn gebruiken hetzelfde
+  gemiddelde over alle bekende jaren.
 - De omschrijving "bovengrens" voor de vrije kasstroom zonder leases en rente
   komt uit het ontwerp, niet uit de analyse. De bouwer toetst of ze altijd
   klopt en schrapt haar anders.
@@ -110,12 +133,23 @@ bouwer bekijkt het resultaat op 1280 en 375 pixels breed.
 Open **Verdienkracht** en controleer de volgende uitkomsten.
 
 1. **Shell → 5 jaar.** De tegels tonen 10,3%, 9,5%, **137,6%** en 23.916, elk
-   met één vergelijking. De margekaart toont vijf staven vanaf nul met de lijn
+   met één vergelijking. Marge en rendement liggen respectievelijk **0,8**
+   en circa **1,8 procentpunt onder** hun gemiddelde over 2021–2025.
+   De tegels wijzen op de piek in 2022 (16,6% en 20,0%).
+   De margekaart toont vijf staven vanaf nul met de lijn
    op **11,1%** en in de staaf van 2025 "10,3%" en "27.582". De
    rendementskaart toont een lijn van **7,3%** naar **9,5%** en geen index.
    In de waterval ligt de winstlijn op 18.119 onder de vrije kasstroom van
    23.916, en staat een vak **Onbekend** voor leases en rente.
-2. **Shell → 10 jaar.** 2020 staat als staaf onder de nullijn met **−14,1%**.
+2. **Shell → 10 jaar.** De marge van **10,3%** ligt **3,5 procentpunt boven**
+   de streeplijn van **6,9%** over 2019–2025. De tegel benoemt het verlies
+   van 2020 (−14,1%) en de piek van 2022 (16,6%). De rendementstegel
+   vergelijkt **9,5%** nog steeds met circa **11,3%** over **alleen 2021–2025**.
+   De statusregel meldt dat 2019 en 2020 ontbreken en noemt de piek
+   van 2022 (20,0%).
+   De kasdekking is **176,5%**, boven 100% met het groepsverlies van 2020.
+   De vrije kasstroom is **23.916 miljoen USD**, 11.170 minder dan in 2024.
+   De margestaaf van 2020 loopt vanaf nul naar beneden tot **−14,1%**.
    De rendementslijn begint in 2021; 2019 en 2020 zijn zichtbaar leeg met de
    reden. De balk met de verdeling over marge en omloop is vervangen door
    "Niet vast te stellen" met de reden. De winststreep van 2020 ligt onder de

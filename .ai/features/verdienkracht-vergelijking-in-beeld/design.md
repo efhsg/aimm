@@ -41,10 +41,18 @@ Vier tegels en de tegel **Prijs**. Elke tegel heeft vier regels:
 
 | Tegel | Vergelijking |
 |---|---|
-| Operationele marge | verschil met het gemiddelde van de periode |
-| Rendement op aangewend kapitaal | verschil met het eerste jaar, of de reden waarom dat niet kan |
-| Vrije kasstroom / groepswinst | boven of onder 100% |
+| Operationele marge | verschil met de gemiddelde marge van de bekende jaren |
+| Rendement op aangewend kapitaal | verschil met het gemiddelde rendement van de bekende jaren |
+| Vrije kasstroom / groepswinst | onder, op of boven 100% bij positieve totale groepswinst |
 | Vrije kasstroom | verschil met het vorige jaar |
+
+Voor rij 1 gaan deze vergelijkingen voor op de voorbeelden op het canvas.
+Noem per gemiddelde de meegetelde jaren. Toon de voorbehouden uit de
+analyse in één statusregel per tegel. Bij Shell over 10 jaar zijn dat
+bijvoorbeeld “Verlies in 2020 (−14,1%) en piek in 2022 (16,6%)” bij de marge,
+“2019–2020 ontbreken · Piek in 2022 (20,0%)” bij het rendement en
+“Met het groepsverlies van 2020” bij de kasdekking.
+De vergelijking van begin- en eindjaar hoort bij de verdeling in rij 3.
 
 **Prijs** is een gestippeld vak zonder vulling, met gewone tekstgrootte.
 
@@ -77,7 +85,7 @@ Vier tegels en de tegel **Prijs**. Elke tegel heeft vier regels:
   stellen" met haar reden.
 - **Ontbrekende jaren** krijgen een grijs vlak met de reden. De lijn begint of
   stopt bij het vlak. Een lijn die wel vaststaat loopt door.
-- **Status:** "Zonder maatstaf" en het voorbehoud uit de analyse.
+- **Status:** "Zonder externe maatstaf" en het voorbehoud uit de analyse.
 
 ## Rij 4 — van winst naar kas
 
