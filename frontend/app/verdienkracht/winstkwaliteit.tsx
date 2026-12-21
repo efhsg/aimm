@@ -1,6 +1,6 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, jarenreeks, miljoen, opsomming, perTekst, punt } from "./notatie";
-import { conclusie, voorbehoud } from "./kasmaat";
+import { conclusie, poststand, voorbehoud } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
@@ -119,13 +119,12 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
       staven.push({ naam: "Leases", van: na - Number(b.leases), tot: na, soort: styles.lease, tekst: aftrek(b.leases) });
       na -= Number(b.leases);
     } else staven.push({ naam: "Leases", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
-    const verwerkt = ["rente", "rente_ontvangen", "dividend_ontvangen"].every(v => kas?.verwerkt?.includes(v));
-    if (verwerkt) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
+    if (maat?.posten?.saldo_rente === "verwerkt") staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
     else if (b.saldo_rente == null) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     else {
       const saldo = Number(b.saldo_rente);
       staven.push({ naam: "Rente en dividend", van: Math.min(na, na + saldo), tot: Math.max(na, na + saldo),
-        soort: saldo < 0 ? styles.rentesaldo : styles.optelling, tekst: saldo < 0 ? aftrek(b.saldo_rente) : `+${miljoen(b.saldo_rente)}` });
+        soort: saldo < 0 ? styles.rentesaldo : styles.optelling, tekst: saldo < 0 ? aftrek(b.saldo_rente) : saldo > 0 ? `+${miljoen(b.saldo_rente)}` : miljoen(0) });
     }
     staven.push({ naam: namen.vrij ?? "Kas na leases en rente", van: 0, tot: Number(b.vrij), soort: styles.vrijekas, tekst: miljoen(b.vrij) });
   }
@@ -206,10 +205,12 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const bedrag = (w?: number) => w == null ? "—" : miljoen(w);
   const zin = (naam: string, w?: number) => w == null ? `${naam} onbekend` : `${naam} ${miljoen(w)}`;
   // Per jaar hetzelfde voorbehoud als bij de tegels; alleen een conclusie die standhoudt.
+  const vast = (k: typeof kolommen[number]) =>
+    k.winst != null && k.maat?.conclusie !== "open" ? conclusie(k.maat)?.toLowerCase() : undefined;
   const oordeel = (k: typeof kolommen[number]) => [k.maat?.voor.length ? `vóór ${opsomming.format(k.maat.voor)}` : undefined,
-    ...(k.maat?.onzeker ?? []).map(t => t.charAt(0).toLowerCase() + t.slice(1)),
-    k.winst != null && k.maat?.conclusie !== "open" ? conclusie(k.maat)?.toLowerCase() : undefined].filter(Boolean).join(" · ");
-  const bij = (k: typeof kolommen[number]) => voorbehoud(k.maat, valuta).concat(oordeel(k) || []).join(" · ");
+    ...(k.maat?.onzeker ?? []).map(t => t.charAt(0).toLowerCase() + t.slice(1)), vast(k)].filter(Boolean).join(" · ");
+  // Tooltip en schermlezer: elk voorbehoud één keer, met het bedrag dat niet is in te delen.
+  const bij = (k: typeof kolommen[number]) => [...voorbehoud(k.maat, valuta), vast(k)].filter(Boolean).join(" · ");
   const perJaar = kolommen.map(k =>
     `${k.jaar}: ${zin("operationele kasstroom", k.op)}, ${zin("kas na leases en rente", k.vrij)}${bij(k) ? ` (${bij(k)})` : ""}, ${zin("groepswinst", k.winst)}`);
 
@@ -272,42 +273,49 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   const n = jaren.length;
   const winst = verdeling && Number(verdeling.groepswinst);
   const binnen = winst != null && winst >= 0 && winst <= 100;
-  const saldo = Number(totalen.saldo_rente);
-  const delen: [string, string, string, string][] = verdeling ? ([
-    ["vrij", styles.vrijekas, namen.vrij, miljoen(totalen.vrij)],
-    ["investeringen", styles.investering, namen.investeringen, miljoen(totalen.investeringen)],
-    ["leases", styles.lease, namen.leases, miljoen(totalen.leases)],
-    ["saldo_rente", styles.rentesaldo, "Saldo van rente en dividend", miljoen(-saldo)],
-  ] as [string, string, string, string][]).filter(([k]) => Number(verdeling[k as keyof typeof verdeling]) > 0) : [];
+  const deel = (k: keyof NonNullable<typeof verdeling>) => Number(verdeling?.[k] ?? 0);
+  const delen: [string, string | undefined][] = verdeling ? ([
+    ["vrij", styles.vrijekas], ["investeringen", styles.investering], ["leases", styles.lease], ["saldo_rente", styles.rentesaldo],
+  ] as [keyof typeof verdeling, string | undefined][]).filter(([k]) => deel(k) > 0) : [];
+  // Elke post met zijn betekenis uit de analyse: een bekend bedrag (ook nul), ontbrekend of al verwerkt.
+  const saldo = totalen.saldo_rente != null ? Number(totalen.saldo_rente) : undefined;
+  const status = (post: "leases" | "saldo_rente") => poststand(kasmaat, post);
+  const pct = (k: keyof NonNullable<typeof verdeling>) => verdeling ? ` · ${punt(verdeling[k] ?? "0", 0)}%` : "";
+  const leases = totalen.leases != null
+    ? [`${namen.leases} ${miljoen(totalen.leases)}${pct("leases")}`, ...status("leases")]
+    : [`${namen.leases} ontbreekt, niet afgetrokken`];
+  const rente = saldo == null ? [`Saldo van rente en dividend ${status("saldo_rente").join(", ")}`]
+    : [saldo > 0 ? `Saldo van rente en dividend +${miljoen(saldo)} · opgeteld bij de operationele kasstroom`
+      : `Saldo van rente en dividend ${miljoen(Math.abs(saldo))}${pct("saldo_rente")}`, ...status("saldo_rente")];
+  const blokje = (post: "leases" | "saldo_rente", soort?: string) =>
+    totalen[post] == null ? styles.leeg : post === "saldo_rente" && (saldo ?? 0) > 0 ? styles.optelling : soort;
   const eind = voorbehoud(kasmaat, valuta, jaren);
   return <div className={styles.periodebalk}>
     <h3>{AANTAL[n] ?? n} jaar opgeteld <small className="muted">{jarenreeks(jaren)} · miljoenen {valuta}</small></h3>
     {verdeling ? <>
       <div className={styles.somvak}>
         {Number(verdeling.optelling) > 0 && <div className={styles.som} role="img"
-          aria-label={`Operationele kasstroom plus saldo van rente en dividend ${punt(verdeling.optelling, 0)}%`}>
+          aria-label={`Operationele kasstroom plus saldo van rente en dividend ${punt(verdeling.optelling ?? 0, 0)}%`}>
           <i className={styles.kasstroom} style={{ width: `${100 - Number(verdeling.optelling)}%` }}/>
           <i className={styles.optelling} style={{ width: `${verdeling.optelling}%` }}/>
         </div>}
-        <div className={styles.som} role="img" aria-label={`Van de operationele kasstroom: ${delen.map(([k, , naam]) =>
-          `${naam} ${punt(verdeling[k as keyof typeof verdeling], 0)}%`).join(", ")}`}>
+        <div className={styles.som} role="img" aria-label={`Van de operationele kasstroom: ${delen.map(([k]) =>
+          `${k === "saldo_rente" ? "Saldo van rente en dividend" : namen[k]} ${punt(deel(k as keyof typeof verdeling), 0)}%`).join(", ")}`}>
           {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k as keyof typeof verdeling]}%` }}/>)}
         </div>
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}
       </div>
       <ul className={styles.indexlegenda}>
-        {delen.map(([k, soort, naam, tekst]) => <li key={k}><i className={`${styles.blokje} ${soort}`}/> {naam}
-          {" "}{k === "vrij" ? <strong>{tekst}</strong> : tekst} · {punt(verdeling[k as keyof typeof verdeling], 0)}%
-          {k === "vrij" && eind.length > 0 && `, ${eind.join(" · ")}`}</li>)}
-        {kasmaat?.voor.map(naam => <li key={naam}><i className={`${styles.blokje} ${styles.leeg}`}/>
-          {" "}{naam.charAt(0).toUpperCase() + naam.slice(1)} · ontbreekt, niet afgetrokken</li>)}
-        {saldo > 0 && <li><i className={`${styles.blokje} ${styles.optelling}`}/> Saldo van rente en dividend +{miljoen(saldo)} · opgeteld
-          {" "}bij de operationele kasstroom</li>}
-        <li>Operationele kasstroom {miljoen(totalen.operationeel)}{saldo > 0 && ` + saldo van rente en dividend ${miljoen(saldo)}`} = 100%</li>
+        <li><i className={`${styles.blokje} ${styles.vrijekas}`}/> {namen.vrij} <strong>{miljoen(totalen.vrij)}</strong>
+          {pct("vrij")}{eind.length > 0 && `, ${eind.join(" · ")}`}</li>
+        <li><i className={`${styles.blokje} ${styles.investering}`}/> {namen.investeringen} {miljoen(totalen.investeringen)}{pct("investeringen")}</li>
+        <li><i className={`${styles.blokje} ${blokje("leases", styles.lease)}`}/> {leases.join(", ")}</li>
+        <li><i className={`${styles.blokje} ${blokje("saldo_rente", styles.rentesaldo)}`}/> {rente.join(", ")}</li>
+        <li>Operationele kasstroom {miljoen(totalen.operationeel)}{(saldo ?? 0) > 0 && ` + saldo van rente en dividend ${miljoen(saldo)}`} = 100%</li>
       </ul>
     </> : <p>{miljoen(totalen.vrij)} {namen.vrij?.toLowerCase()}{eind.length > 0 && ` (${eind.join(" · ")})`} na
-      {" "}{miljoen(totalen.investeringen)} bruto investeringen, {miljoen(totalen.leases)} leasebetalingen en een saldo van rente en
-      {" "}dividend van {miljoen(totalen.saldo_rente)}, uit {miljoen(totalen.operationeel)} operationele kasstroom. Geen balk: {dekking.verdeling_reden}</p>}
+      {" "}{miljoen(totalen.investeringen)} bruto investeringen, {[...leases, ...rente].map(t => t.replace(/^./, c => c.toLowerCase())).join("; ")}, uit {miljoen(totalen.operationeel)} operationele kasstroom.
+      {" "}Geen balk: {dekking.verdeling_reden}</p>}
     <p><i className={styles.legendastreep}/> Groepswinst <strong>{miljoen(totalen.groepswinst)}</strong>
       {dekking.verliesjaren?.length ? ` · met het groepsverlies van ${jarenreeks(dekking.verliesjaren)}` : ""}
       {dekking.verhouding && ` · ${namen.vrij?.toLowerCase()} is ${punt(dekking.verhouding)}% daarvan`}

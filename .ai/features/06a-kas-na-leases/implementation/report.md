@@ -11,8 +11,8 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 |---|---|
 | 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 9.940 · 12.158 · 8.826 · 333 = 31.257. |
 | 2 · Ahold 10 jaar | **98,7%** (11.931 tegenover 12.091) over 2020–2025. Open: 700 aan ontvangsten is niet in te delen. |
-| 3 · Shell | **126,6%** (2021–2025), **158,5%** (2019–2025), 2025 **21.768**, telkens vóór leasebetalingen. In de waterval staat bij Leases een leeg vak **Ontbreekt** zonder hoogte, geen nul. In de periodebalk staat "Leasebetalingen · ontbreekt, niet afgetrokken". Niet in te delen: 16.458 en 22.618, per jaar herleidbaar tot `shel:OtherInflowsOfCashClassifiedAsInvestingActivities`. Conclusie overal open. In 2020 alleen "vóór leasebetalingen". |
-| 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **Al verwerkt**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". Eindstand **2.184**. |
+| 3 · Shell | **126,6%** (2021–2025), **158,5%** (2019–2025), 2025 **21.768**, telkens vóór leasebetalingen. In de waterval staat bij Leases een leeg vak **Ontbreekt** zonder hoogte, geen nul. In de periodebalk staat "Leasebetalingen ontbreekt, niet afgetrokken", zonder bedrag of percentage. Niet in te delen: 16.458 en 22.618, per jaar herleidbaar tot `shel:OtherInflowsOfCashClassifiedAsInvestingActivities`. Conclusie overal open. In 2020 alleen "vóór leasebetalingen". |
+| 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **Al verwerkt**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". In de periodelegenda staat "Saldo van rente en dividend al verwerkt in de operationele kasstroom". Eindstand **2.184**. |
 | 5 · Herkomst Ahold 2025 | Ontvangen rente 130 → `ifrs-full:InterestReceivedClassifiedAsInvestingActivities`. Dividend 28 → `ifrs-full:DividendsReceivedClassifiedAsInvestingActivities`. Beide met tabelregel en iXBRL-link. |
 | 6 · Bank, verzekeraar, breedte | Bij banken en verzekeraars verandert alleen `analyseversie` (16 → 17). Ahold en Shell zijn op 1280 en 375 pixels zonder overlap leesbaar (zie Reproductie). |
 
@@ -34,6 +34,22 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
   - In de periodelegenda staat het percentage direct achter het bedrag.
   - De periodeconclusie staat alleen nog in de kop van de kaart.
 - **Bewijs.** `pytest` slaagt (63 geslaagd, 2 overgeslagen zonder database), met twee nieuwe regressiegevallen. `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 1c41db9` geeft **alles gelijk** voor alle 20 leveringen, met 0 bronverzoeken. De uitkomsten op echte publicaties veranderen dus niet; ook Shell met twee versies per jaarverslag blijft gelijk. Ook de frontend-typecontrole is groen. De schermproef is herhaald op 1280 en 375 pixels: Nike 2026 is leesbaar boven de winststreep, bij Ahold vallen de namen niet meer over de groepswinstregel, en er zijn geen overloopmeldingen.
+
+## Tweede herstel
+
+**Gedeelde oorzaak (R1-F5, R2-F2).** De periodesom telde een ontbrekende of al verwerkte post als nul. De rapportage leidde de betekenis daarna opnieuw af uit dat bedrag, en dat lukt niet. Nu beslist de analyse eenmaal per jaar wat elke post is: `kasmaat.posten` geeft voor leases en voor het saldo van rente en dividend `bekend`, `ontbreekt` of `verwerkt`. Een al verwerkte post (bij Nike met bedrag 0) blijft `verwerkt`. Over de periode geeft `posten_jaren` per stand de jaren. De status is `deels` als niet elk jaar dezelfde stand heeft. Een post krijgt alleen een totaal en een aandeel in de balk als hij in minstens één jaar bekend is, en het totaal telt alleen die jaren. Waterval, periodelegenda en de tekst zonder balk lezen allemaal dezelfde status (`poststand` in `kasmaat.ts`). Daardoor verschijnt een ontbrekende post nergens als nul. Een werkelijk nulsaldo toont "0" en is te onderscheiden van "al verwerkt". Bij gedeeltelijke dekking staan de jaren erbij, bijvoorbeeld "100 · 0%, ontbreekt in 2022–2025".
+
+- **R2-F1 · Bedragen numeriek vergelijken.** De controle op gelijke actuele opgaven vergelijkt ontvangen rente, ontvangen dividend en niet in te delen ontvangsten nu als `Decimal`. De verwerkingsstatus vergelijkt ze apart. Dezelfde ontvangen rente als 20 en als 20.0 geeft 120 kas en "minder kas dan winst" tegenover 130 winst. Werkelijk verschillende opgaven (0 en 20) houden het bedrag en het oordeel open, in beide volgorden.
+- **R2-F3 · Jaarstaven.** Tooltip en schermlezertekst tonen elk voorbehoud één keer en daarna alleen een conclusie die standhoudt. Bij Shell staat "vóór leasebetalingen" nu nog één keer per jaar.
+- **Bewijs.**
+  - `pytest`: 64 geslaagd, 2 overgeslagen zonder database. `test_een_post_houdt_over_de_periode_zijn_betekenis` dekt 200 operationele kas en 240 investeringen zonder betaalgegevens, en een jaar "al verwerkt" naast een werkelijk nulsaldo met leases die één jaar ontbreken. De precisieproef staat in de bestaande volgordetest.
+  - `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh ee53912` (20 leveringen, 0 bronverzoeken): alle bedragen, percentages en oordelen blijven gelijk. Er verandert alleen dit:
+    - `posten` en `posten_jaren` komen erbij;
+    - periodetotaal en balkaandeel "0" van leases vervallen bij Shell, TotalEnergies, Apple en Nike, en die van het rentesaldo bij Apple en Nike.
+  - Typecontrole van de frontend en `sh scripts/architectuur.sh`: geen fouten of schendingen.
+  - Schermproef met `page.route`: Ahold, Shell en Nike op 5 en 10 jaar, de bank, en twee controles op Nike-basis. Op 1280 en 375 pixels zonder overloop.
+    - Controle 1: in 2026 een rentesaldo van 0 en leases van 100, eerdere jaren verwerkt of ontbrekend. Waterval "0"; legenda "Saldo van rente en dividend 0 · 0%, al verwerkt in de operationele kasstroom in 2022–2025".
+    - Controle 2: elk jaar 100 operationele kas en 120 investeringen, zonder betaalgegevens. De tekst zonder balk luidt "aflossing van financiële leases ontbreekt, niet afgetrokken; saldo van rente en dividend ontbreekt", zonder nul.
 
 ## Wat er veranderde
 

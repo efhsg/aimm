@@ -154,7 +154,8 @@ def _kas_per_winst(selectie, reeks):
         uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
                              else "Geen vergelijkbare jaren.")
         return uitkomst
-    winst, vrij, operationeel, saldo = (Decimal(totalen[k]) for k in ("groepswinst", "vrij", "operationeel", "saldo_rente"))
+    winst, vrij, operationeel = (Decimal(totalen[k]) for k in ("groepswinst", "vrij", "operationeel"))
+    saldo = Decimal(totalen.get("saldo_rente", 0))
     mee = set(selectie["jaren"])
     uitkomst["verliesjaren"] = [r["jaar"] for r in reeks if r["jaar"] in mee
                                 and Decimal(r["kas"]["bedragen"]["groepswinst"]) < 0]
@@ -168,8 +169,10 @@ def _kas_per_winst(selectie, reeks):
         uitkomst["verdeling_reden"] = ("De operationele kasstroom is niet positief." if operationeel <= 0 else
                                        "De uitgaven zijn groter dan de operationele kasstroom.")
     else:
-        delen = {"vrij": vrij, "investeringen": Decimal(totalen["investeringen"]), "leases": Decimal(totalen["leases"]),
-                 "saldo_rente": max(-saldo, 0), "optelling": max(saldo, 0), "groepswinst": winst}
+        # Alleen bekende posten krijgen een deel; hun status staat in de kasmaat.
+        delen = {"vrij": vrij, "investeringen": Decimal(totalen["investeringen"]), "groepswinst": winst,
+                 **({"leases": Decimal(totalen["leases"])} if "leases" in totalen else {}),
+                 **({"saldo_rente": max(-saldo, 0), "optelling": max(saldo, 0)} if "saldo_rente" in totalen else {})}
         uitkomst["verdeling"] = {k: str(w / basis * 100) for k, w in delen.items()}
     return uitkomst
 

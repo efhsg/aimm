@@ -86,6 +86,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
+export type Kaspost = "leases" | "saldo_rente";
+export type Poststand = "bekend" | "ontbreekt" | "verwerkt";
 /** Kas na leases en rente: wat ontbreekt, wat niet is in te delen en welke conclusie standhoudt. */
 export type Kasmaat = {
   /** Ontbrekende betalingen: het bedrag is vóór deze betalingen. */
@@ -93,6 +95,9 @@ export type Kasmaat = {
   /** Waarom de omvang van mogelijke extra ontvangsten onbekend is. */
   onzeker: string[];
   in_operationeel: string[];
+  /** Per post: bekend, ontbrekend of al operationeel verwerkt; over een periode met de jaren per stand. */
+  posten?: Partial<Record<Kaspost, Poststand | "deels">>;
+  posten_jaren?: Partial<Record<Kaspost, Partial<Record<Poststand, number[]>>>>;
   /** Niet in te delen ontvangsten: buiten de som, wel in de toets van de conclusie. */
   ontvangsten?: string;
   conclusie?: "minder" | "meer" | "gelijk" | "open";
@@ -125,7 +130,8 @@ export type Periodecijfers = {
   kas_per_winst: Partial<Kasvergelijking> & {
     verhouding?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
     /** Delen per 100 van de operationele kasstroom plus een positief saldo van rente en dividend. */
-    verdeling?: Record<"vrij" | "investeringen" | "leases" | "saldo_rente" | "optelling" | "groepswinst", string>;
+    verdeling?: Record<"vrij" | "investeringen" | "groepswinst", string>
+      & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
     verdeling_reden?: string;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>;

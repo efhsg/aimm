@@ -556,6 +556,35 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
     assert laatste["bedragen"]["vrij"] == "14" and laatste["kasmaat"]["voor"] == ["betaalde rente"]
 
 
+def test_een_post_houdt_over_de_periode_zijn_betekenis():
+    alles = ("rente", "rente_ontvangen", "dividend_ontvangen")
+    nul = dict.fromkeys(alles, "0")  # Zo levert de normalisatie al verwerkte posten, zoals bij Nike.
+
+    def jaar(n, verwerkt=(), operationeel="100", investeringen="120", **posten):
+        bedragen = dict(groepswinst="10", operationeel=operationeel, investeringen=investeringen, **posten)
+        return dict(jaar=n, valuta="EUR", kas=dict(valuta="EUR", basis="Groep", winstbasis="Groep",
+                                                   bedragen=bedragen, verwerkt=list(verwerkt)))
+
+    def periode(*jaren):
+        analyse = analyseer(dict(model="onderneming", reden=None, jaren=list(jaren)))
+        return analyse["winstkwaliteit"]["perioden"]["5"], analyse["kerncijfers"]["perioden"]["5"]["kas_per_winst"]
+
+    # 200 operationele kas en 240 investeringen zonder betaalgegevens: geen nul, maar ontbrekend.
+    som, _ = periode(jaar(2024), jaar(2025))
+    assert som["totalen"]["vrij"] == "-40" and not {"leases", "saldo_rente"} & som["totalen"].keys()
+    assert som["kasmaat"]["posten"] == {"leases": "ontbreekt", "saldo_rente": "ontbreekt"}
+    # Al verwerkt (Nike) naast een werkelijk nulsaldo en leases die één jaar ontbreken.
+    som, kas = periode(jaar(2024, alles, "150", "50", **nul),
+                       jaar(2025, (), "150", "50", leases="5", rente="3", rente_ontvangen="3", dividend_ontvangen="0"))
+    assert som["totalen"]["saldo_rente"] == "0" and som["totalen"]["leases"] == "5"
+    assert som["kasmaat"]["posten_jaren"] == {"leases": {"ontbreekt": [2024], "bekend": [2025]},
+                                              "saldo_rente": {"verwerkt": [2024], "bekend": [2025]}}
+    assert som["kasmaat"]["posten"] == {"leases": "deels", "saldo_rente": "deels"}
+    assert {"leases", "saldo_rente"} <= kas["verdeling"].keys()
+    som, kas = periode(jaar(2024, alles, "150", "50", **nul), jaar(2025, alles, "150", "50", **nul))
+    assert som["kasmaat"]["posten"]["saldo_rente"] == "verwerkt" and "saldo_rente" not in kas["verdeling"]
+
+
 def test_kasoordeel_houdt_alleen_stand_met_alle_mogelijke_ontvangsten_en_zonder_ontbrekende_betaling():
     from aimm.analyse.kasstroom import oordeel
 
@@ -589,6 +618,15 @@ def test_niet_in_te_delen_ontvangsten_hangen_niet_af_van_een_onzekere_publicatie
         assert kas["bedragen"]["vrij"] == "100" and "overige_ontvangsten" not in kas["bedragen"]
         assert "volgorde" in kas["ontbreekt"]["overige_ontvangsten"]
         assert kas["kasmaat"].get("conclusie") in (None, "open")
+    # Dezelfde ontvangen rente in een andere precisie is geen tegenspraak: 120 kas, minder dan 130 winst.
+    rente = "ifrs-full:InterestReceivedClassifiedAsInvestingActivities"
+    relaties = [(totaal, materieel, -1), (totaal, rente, 1)]
+    basis = {"ifrs-full:ProfitLoss": 130, "ifrs-full:CashFlowsFromUsedInOperatingActivities": 150, materieel: 50,
+             totaal: -30}
+    analyse = _esef_kas({**basis, rente: "20"}, relaties, winst={**basis, rente: "20.0"}, tweede_staat=relaties)
+    kas = analyse["jaren"][0]["kas"]
+    assert Decimal(kas["bedragen"]["rente_ontvangen"]) == 20 and Decimal(kas["bedragen"]["vrij"]) == 120
+    assert kas["kasmaat"]["conclusie"] == "minder"
 
 
 def test_us_nettowinst_vereist_beide_aansluitingen_en_geen_afwijkend_minderheidsbelang():

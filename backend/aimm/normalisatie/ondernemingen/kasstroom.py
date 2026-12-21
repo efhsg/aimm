@@ -119,7 +119,8 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
     # Ontvangsten die een opgave zelf afleidt of indeelt, gelden alleen als elke actuele opgave
     # hetzelfde vaststelt; anders hangt het bedrag af van een onzekere publicatievolgorde.
     for veld in ("rente_ontvangen", "dividend_ontvangen", "overige_ontvangsten"):
-        if len({(r["bedragen"].get(veld), veld in r["verwerkt"]) for r in kas}) > 1:
+        if len({(Decimal(r["bedragen"][veld]) if veld in r["bedragen"] else None, veld in r["verwerkt"])
+                for r in kas}) > 1:
             rij["bedragen"].pop(veld, None)
             rij["uitleg"].pop(veld, None)
             rij["herkomst"].pop(veld, None)

@@ -133,6 +133,10 @@ def _kasmaat(kas, bedragen, herkomst):
         "onzeker": [kas.get("ontbreekt", {}).get(v, f"{_REGELS[v]} onbekend") for v in _ONTVANGSTEN
                     if v not in bedragen],
         "in_operationeel": [_REGELS[v].lower() for v in _SALDO if v in verwerkt],
+        # Een rekenbijdrage van nul zegt niet waarom: bekend, ontbrekend of al operationeel verwerkt.
+        "posten": {"leases": "bekend" if "leases" in bedragen else "ontbreekt",
+                   "saldo_rente": "verwerkt" if verwerkt.issuperset(_SALDO)
+                   else "bekend" if "saldo_rente" in bedragen else "ontbreekt"},
     }
     if "overige_ontvangsten" in bedragen:
         maat["ontvangsten"] = str(bedragen["overige_ontvangsten"])
@@ -192,17 +196,29 @@ def _periode(jaren, maat):
 
 
 def _som(passend):
-    """De som van de bekende posten over de vergelijkbare jaren; elk voorbehoud uit die jaren geldt ervoor."""
-    totalen = {k: str(sum(Decimal(r["kas"]["bedragen"].get(k, 0)) for r in passend))
-               for k in ("operationeel", "investeringen", "na_investeringen", "leases", "saldo_rente", "vrij")}
+    """De som van de bekende posten over de vergelijkbare jaren; elk voorbehoud uit die jaren geldt ervoor.
+
+    Leases en het saldo van rente en dividend hebben alleen een totaal als ze in een jaar bekend zijn;
+    per post blijft zichtbaar in welke jaren ze bekend, ontbrekend of al operationeel verwerkt zijn.
+    """
+    totalen = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
+               for k in ("operationeel", "investeringen", "na_investeringen", "vrij")}
     maten = [r["kas"]["kasmaat"] for r in passend]
-    voor = {}
-    for m, rij in zip(maten, passend):
+    voor, posten = {}, {}
+    for m, rij in sorted(zip(maten, passend), key=lambda p: p[1]["jaar"]):
         for naam in m["voor"]:
             voor.setdefault(naam, []).append(rij["jaar"])
+        for post, stand in m["posten"].items():
+            posten.setdefault(post, {}).setdefault(stand, []).append(rij["jaar"])
+    for post, standen in posten.items():
+        if "bekend" in standen:
+            totalen[post] = str(sum(Decimal(r["kas"]["bedragen"][post]) for r in passend
+                                    if r["jaar"] in standen["bekend"]))
     maat = {"voor": list(voor), "voor_jaren": voor,
             "onzeker": list(dict.fromkeys(t for m in maten for t in m["onzeker"])),
-            "in_operationeel": list(dict.fromkeys(t for m in maten for t in m["in_operationeel"]))}
+            "in_operationeel": list(dict.fromkeys(t for m in maten for t in m["in_operationeel"])),
+            "posten": {p: next(iter(s)) if len(s) == 1 else "deels" for p, s in posten.items()},
+            "posten_jaren": posten}
     if all("ontvangsten" in m for m in maten):
         maat["ontvangsten"] = str(sum(Decimal(m["ontvangsten"]) for m in maten))
     return totalen, maat
