@@ -90,3 +90,75 @@ Open **Verdienkracht** voor Shell.
    **10%**.
 5. **Ahold Delhaize, 5 jaar.** De omzet van 2025 is **92.352** op één regel en
    de kostensplitsing **73,5 · 22,7** staat er nog.
+
+## Reparatie
+
+### Oorzaak
+
+De margegrafiek had geen eigen ruimte voor haar tekst. De aslabels stonden in de
+eerste jaarkolom, het label naast een korte staaf kreeg een vaste marge van 12 pixels
+in het vak, en de pagina liet elk getal op elke plek afbreken. Op 375 pixels gold
+bovendien een latere regel van 14 pixels voor de vette marge, zodat de bedoelde
+kleinere letter daar niet werkte. Het vak **Onbekend** kreeg de volle hoogte van
+de waterval.
+
+### Herstel
+
+Alleen rapportage (`frontend/app`); geen uitkomst is gewijzigd.
+
+- **As in een eigen strook** links van de staven
+  ([rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx)), elk label op de
+  hoogte van zijn rasterlijn. Gemiddelde lijn en staaflabels kunnen de as niet meer
+  raken. Op een smal scherm blijft de as verborgen, zoals eerst.
+- **Ruimte voor labels.** Past de tekst niet in een staaf, dan staat ze erboven of,
+  bij verlies, eronder. Ligt de gemiddelde lijn daar, dan wijkt het label uit tot
+  boven of onder de lijn. Het vak reserveert die ruimte voor alle jaren, zodat geen
+  label over de kostensplitsing valt (Airbus 2020). Het witte vlak is zo breed als
+  de tekst, zodat de lijn ernaast zichtbaar blijft.
+- **Getallen breken niet af.** De margegrafiek breekt alleen tussen woorden
+  (`overflow-wrap: normal`, zoals de waterval), dus alleen de kostensplitsing kan
+  tussen haar twee cijfers naar een tweede regel. Op ≤480 pixels staan alle cijfers
+  in de grafiek op `--fs-1`. Regels die breder zijn dan hun staaf, steken aan beide
+  kanten even ver uit in plaats van alleen rechts.
+- **Vak Onbekend** ([winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx))
+  is zo hoog als zijn tekst en staat midden in de grootste ruimte naast de nullijn.
+  Het blijft de laatste kolom van de waterval.
+
+De afbreekregel voor tabellen en **Herkomst** is ongewijzigd.
+
+### Bewijs
+
+- `sh scripts/check.sh`: 63 backendtests geslaagd, TypeScript zonder fouten.
+- Eigen worktree, opnieuw gebouwde webcontainer, Shell en Ahold Delhaize uit de
+  gedeelde broncache, Playwright op 1280 en 375 pixels:
+  - Shell 5 en 10 jaar: elk omzetbedrag op één regel (**344.877** voor 2019,
+    **266.886** voor 2025). Geen staaflabel raakt de gemiddelde lijn, een aslabel of
+    de kostensplitsing. Aslabels op 1280 pixels: 0% · 5% · 10% · 15% (5 jaar) en
+    −10% · 0% · 10% (10 jaar). Bij 10 jaar staat **6,7% · 22.946** boven de lijn van
+    6,9%, die doorloopt.
+  - Waterval Shell: vak **Onbekend** 31 pixels hoog (46 op 375 pixels) tegenover
+    140 pixels voor **42.863**. De onderkant ligt 55 pixels boven de nullijn.
+  - Ahold Delhaize 5 jaar: **92.352** op één regel, kostensplitsing
+    **73,5 · 22,7** aanwezig (op 375 pixels over twee regels, tussen de cijfers).
+  - Verliesstaaf Shell 2020 op 375 pixels: **−14,1%** en **−25.530** liggen
+    symmetrisch in hun kolom (5 en 3 pixels speling aan elke kant). Vóór het
+    centreren stak −25.530 2,2 pixels rechts buiten de kolom.
+- Meting van de monitor: Shell, Ahold, Heineken, TotalEnergies, ASML, Airbus,
+  Apple, Alphabet, Nike en GPC, elk over 5 en 10 jaar op 1280 en 375 pixels, met
+  onderschepte api-antwoorden uit analyses van de gedeelde broncache. Alle 40
+  metingen goed, ook Airbus 2020. Die meting liep op de code vóór het centreren van
+  overstekende regels in een staaf.
+
+### Grenzen
+
+- Playwright rondt tekstbreedtes af: een bedrag van zes cijfers meet 51 pixels op
+  zowel 12 als 13 pixels, en Chrome op dpr 2 meet 54,08 pixels op 13 pixels. De
+  speling is daarom met die Chrome-maat berekend. Op 12 pixels is dat ongeveer
+  49,9 pixels, en bij 6% bredere tekst 52,9 pixels. Dat past in de kolom van 57
+  pixels (53 zonder de binnenrand), ook met het witte vak in een verliesstaaf
+  (2 × 1 pixel rand). Een omzet van zeven cijfers past op 375 pixels niet meer en
+  steekt dan zonder afbreken uit.
+- Tekst ín een staaf wijkt niet uit voor de gemiddelde lijn. In de gemeten gevallen
+  raakt de lijn die tekst niet.
+- Op 375 pixels breekt **Onbekend** als "Onbe-kend" af binnen zijn smalle vak.
+  Dat deed het vóór deze wijziging ook. Het is een woord, geen bedrag.
