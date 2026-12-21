@@ -101,8 +101,9 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
   ook niet als een uitsplitsing ontbreekt. Een smal omzetbegrip als totaal, zoals
   contractomzet, is wel omzet, ongeacht zijn uitsplitsing. Een uitsplitsing in alleen
   omzetposten bewijst het totaal alleen als ze sluit. Toont de groepsstaat onder de baten
-  meer dan één post die omzet kan zijn, dan blijft de omzet open, ook als een rekenrelatie
-  ontbreekt. Anders moet de uitsplitsing precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
+  meer dan één onafhankelijke post die omzet kan zijn, dan blijft de omzet open, ook als
+  een rekenrelatie ontbreekt. Een onderdeel van een sluitende uitsplitsing van een andere
+  omzetpost is geen extra omzet. Anders moet de uitsplitsing precies één netto-omzet aanwijzen en mag naast die omzet geen post staan die omzet
   kan zijn, ook niet in de rekenrelaties onder een overige batenpost: een omzetbegrip,
   een eigen post die de verankering aan omzet koppelt of een standaardbegrip dat de
   koppeltabel niet buiten de omzet plaatst. Het brede US GAAP-begrip `Revenues` telt

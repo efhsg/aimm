@@ -173,6 +173,13 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     feiten2 = {(tweede if t == "ext:Overig" else t): v for t, v in feiten.items()}
     pre2 = {kop: [(tweede if t == "ext:Overig" else t, n, x) for t, n, x in rij] for kop, rij in pre.items()}
     assert omzet_en_resultaat(feiten2, {"R4": (pre2, staat)})[0] is None
+    # Onderdelen van een sluitende uitsplitsing van de contractomzet zijn geen extra omzet.
+    goederen, diensten = r._GOEDEREN, "us-gaap:SalesRevenueServicesNet"
+    feiten3 = {**feiten, goederen: (70, 0), diensten: (30, 0)}
+    pre3 = {kop: [*rij, (goederen, 0.5, None), (diensten, 0.6, None)] for kop, rij in pre.items()}
+    staat[contract] = {goederen: 1, diensten: 1}
+    assert omzet_en_resultaat(feiten3, {"R4": (pre3, staat)})[0] == 100
+    del staat[contract]
     staat[baten] = delen
     # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
     staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}

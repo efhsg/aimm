@@ -212,9 +212,15 @@ def batenstaat(rollen, ankers, posten=None, feiten=None):
         return replace(basis, omzet=totaal)
     # Tegenbewijs uit dezelfde groepsstaat, vóór iedere terugval: toont ze onder de baten meer dan één post
     # met een bedrag die omzet kan zijn, dan staat niet vast welke de volledige netto-omzet is.
+    # Alleen onafhankelijke posten tellen: een onderdeel van een sluitende uitsplitsing van een andere
+    # omzetpost (bestaande rekenrelaties) zit aantoonbaar in die post en is geen extra omzet.
     feiten = feiten or {}
-    getoond = sorted({t for t in _presentatieregels(r.pre, None, totaal)
-                      if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)})
+    getoond = {t for t in _presentatieregels(r.pre, None, totaal)
+               if t != totaal and t in feiten and _kan_omzet_zijn(t, ankers)}
+    onderdelen = {d for t in getoond if (uitsplitsing := staat.get(t))
+                  and not controleer_bedragen({t: uitsplitsing}, [t, *uitsplitsing], posten or {}, feiten)
+                  for d in bereik(staat, uitsplitsing)}
+    getoond = sorted(getoond - onderdelen)
     if len(getoond) > 1:
         return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
                                     "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
