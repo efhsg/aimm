@@ -12,9 +12,9 @@ Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/fea
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Nu aan de beurt** is [06a · Kas na leases als hoofdmaat](../.ai/features/06a-kas-na-leases/spec.md).
-Bij Ahold Delhaize toont het scherm nu 178,6% van de winst als kas, terwijl na leases en rente
-86,4% overblijft. Daarna volgt [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
+**Nu aan de beurt** is [06a · Kas na leases en rente als hoofdmaat](../.ai/features/06a-kas-na-leases/spec.md).
+Bij Ahold Delhaize toont het scherm nu 178,6% van de winst als kas, terwijl na leases
+en het saldo van rente en dividend 92,9% overblijft. Daarna volgt [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
 waarvan de spec is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -28,7 +28,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 06 · Winstkwaliteit | Hoeveel van de groepswinst zie ik terug in kas en waardoor verandert dat? | Ik volg de weg van groepswinst via operationele kasstroom naar [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), per jaar en opgeteld over vergelijkbare jaren. Aandelenbeloning staat apart. Ik zie wat investeringen, leases en betaalde leningrente verklaren. |
-| 06a · [Kas na leases](../.ai/features/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en rente. Ontbreken leasebetalingen, dan zie ik de vrije kasstroom als bovengrens en welke conclusie wel standhoudt. |
+| 06a · [Kas na leases](../.ai/features/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en het saldo van rente en dividend, waar het bedrijf die ook boekt. Ontbreekt een betaling, dan zie ik een bovengrens en welke conclusie wel standhoudt. |
 | 07 · Huidige prijs | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 
 ## Hoe houdbaar is de verdienkracht?
@@ -90,6 +90,9 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
 - **Leasebetalingen.** Van de vijf ondernemingen met een bekende vrije kasstroom over vijf jaar
   heeft alleen Ahold ook de leasebetalingen. Bij Shell, TotalEnergies, Apple en Nike
   ontbreekt een afzonderlijke XBRL-post. Welke standaardpost of toelichting vult dat aan?
+- **Overige investeringsontvangsten.** Ahold meldt ontvangen onderverhuur (138 miljoen EUR in 2025)
+  met een eigen begrip dat alleen aan overige investeringskasstromen is verankerd.
+  Welk bewijs uit de publicatie mag zo'n post indelen zonder op de naam af te gaan?
 - **Omzet en marge.** De [grens van 0,1%](../.ai/features/.archive/02-verdienkracht/bronnenonderzoek.md#aansluiting-binnen-de-jaarregel)
   was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L88)
   als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.
