@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import styles from "../verdienkracht.module.css";
 
 /** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
@@ -34,19 +34,22 @@ export function Staven({ staven, hoogte = 64, geheel = 0 }: {
   </ol>;
 }
 
-/** Breedte van het element in pixels, zodat tekst in een SVG op elk scherm even groot blijft. */
-export function useBreedte(standaard: number) {
-  const ref = useRef<SVGSVGElement>(null);
+/** Breedte van het element in pixels, zodat tekst op elk scherm even groot blijft. */
+export function useBreedte<T extends Element = SVGSVGElement>(standaard: number) {
+  // Het element als state: verschijnt het pas later, bijvoorbeeld na een verversing, dan start de meting alsnog.
+  const [element, ref] = useState<T | null>(null);
   const [breedte, zetBreedte] = useState(standaard);
-  useEffect(() => {
-    const element = ref.current;
+  // Vóór de eerste weergave gemeten, zodat een smal scherm niet eerst de standaardbreedte toont.
+  useLayoutEffect(() => {
     if (!element) return;
+    const meet = (w: number) => zetBreedte(Math.max(280, Math.round(w)));
+    meet(element.getBoundingClientRect().width);
     const waarnemer = new ResizeObserver(([meting]) => {
-      if (meting) zetBreedte(Math.max(280, Math.round(meting.contentRect.width)));
+      if (meting) meet(meting.contentRect.width);
     });
     waarnemer.observe(element);
     return () => waarnemer.disconnect();
-  }, []);
+  }, [element]);
   return [ref, breedte] as const;
 }
 
