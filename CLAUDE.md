@@ -86,6 +86,11 @@ Los de oorzaak op waar de beslissing thuishoort. Weeg de winst van verder herste
 af tegen onderhoud en het risico dat betrouwbare uitkomsten verloren gaan.
 Voeg alleen een regel of verplichte controle toe als het anders niet lukt.
 
+**SOLID.** Geef iedere component één duidelijke verantwoordelijkheid. Houd afhankelijkheden
+klein en werk via stabiele interfaces. Zorg dat implementaties uitwisselbaar zijn en
+bestaande beslisregels bij uitbreiding intact kunnen blijven. Introduceer alleen abstracties
+die aantoonbaar de eenvoud, zelfstandigheid of vervangbaarheid verbeteren.
+
 **Betrouwbaarheid.** Reken met genormaliseerde gegevens. Houd bron, begrip, periode en valuta
 herkenbaar. Onderscheid feiten, schattingen, aannames en projecties. Rond alleen af voor weergave.
 Laat onzekere bedragen open. Ontbrekend is geen nul. Toon wat ontbreekt, waarom en
@@ -93,7 +98,7 @@ welke conclusies standhouden.
 
 ### Automatische tests
 
-Hergebruik bewijs van dezelfde versie. Voor zichtbaar gedrag volstaat doorgaans Erwins proef.
+Alleen essentiële tests zijn toegestaan. Alle andere test zijn strict verboden en moeten actief worden verwijderd. Hergebruik bewijs van dezelfde versie. Voor zichtbaar gedrag volstaat doorgaans Erwins proef.
 Schrijf of verlang alleen de kleinste automatische test voor een ernstig risico dat anders
 gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevinding.
 
