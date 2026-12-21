@@ -19,7 +19,7 @@ bestaande proef. Nieuwe aandelen in de cache veranderen deze proef niet.
 Aanvullen en verversen horen bij 09f3. De financiële regels en de actuele
 gegevens in **Mijn aandelen** en **Verdienkracht** blijven gelijk.
 
-Breid A1 uit voor de [modulegrens van Opslag](../../../CLAUDE.md#architectuur).
+Breid A1 uit voor de [modulegrens van Opslag](../../../../CLAUDE.md#architectuur).
 Wijzig hiervoor in deze stap uitsluitend de volgende drie beschermde bestanden.
 
 - `scripts/architectuur.sh` geeft ook de Python-scripts direct onder `scripts/`
@@ -31,11 +31,11 @@ De bescherming blijft van kracht. De voorbeelden en de Loop-configuratie blijven
 
 ## Lokale opslag leest de cache
 
-**[Lokale opslag](../../../backend/aimm/opslag.py#L49) is de enige
+**[Lokale opslag](../../../../backend/aimm/opslag.py#L49) is de enige
 AIMM-module die de cache leest.** Via haar publieke API levert zij de
-gevraagde [Levering](../../../backend/aimm/brondata.py#L25) zonder database.
+gevraagde [Levering](../../../../backend/aimm/brondata.py#L25) zonder database.
 Hergebruik de bestaande bestandscontrole en opbouw van een
-[opgeslagen levering](../../../backend/aimm/opslag.py#L298).
+[opgeslagen levering](../../../../backend/aimm/opslag.py#L298).
 
 Opslag leest de lijst, controleert vóór het rekenen de afgesproken SHA-256
 en de aanwezigheid van de vereiste leveringen en controleert elk bestand
@@ -45,7 +45,7 @@ Een lokaal volgnummer bewijst de identiteit van een levering niet.
 
 ## A1 bewaakt de toegang tot de cache
 
-Behoud de [bestaande importgrenzen](../../../scripts/architectuur/controle.py#L123).
+Behoud de [bestaande importgrenzen](../../../../scripts/architectuur/controle.py#L123).
 Gebruik voor de uitbreiding de bestaande Python-parser. Meld in `backend/aimm/`
 en `scripts/*.py` buiten Opslag de volgende directe overtredingen.
 
@@ -58,15 +58,15 @@ Algemene bestandsfuncties, het losse woord `bronnen`, commentaar en
 docstrings zijn geen overtreding. Laat de review indirecte omwegen en
 de overdracht door het startscript beoordelen. A1 hoeft geen dynamisch
 samengestelde paden te reconstrueren. Alleen A1 krijgt de extra scripts
-als invoer. Het [schone voorbeeld](../../../scripts/architectuur/voorbeelden/schoon)
+als invoer. Het [schone voorbeeld](../../../../scripts/architectuur/voorbeelden/schoon)
 zonder scripts blijft geldig.
 
 ## De vergelijking gebruikt uitsluitend opgeslagen leveringen
 
-- De [startopdracht](../../../scripts/vergelijk.sh) maakt de set alleen-lezen
+- De [startopdracht](../../../../scripts/vergelijk.sh) maakt de set alleen-lezen
   beschikbaar aan de huidige Opslag. Alleen die leest en controleert de
   cachebestanden. Haar publieke API levert de geselecteerde leveringen
-  en vervangt de [vaste proefset en SQL-selectie](../../../scripts/vergelijk.py#L24).
+  en vervangt de [vaste proefset en SQL-selectie](../../../../scripts/vergelijk.py#L24).
 - Beide codeversies verwerken onafhankelijk dezelfde gecontroleerde invoer
   als hun eigen `Levering`, zonder netwerk, databaseverbinding of toegang
   tot de web-API. De startcommit heeft geen cache-API nodig. Normalisatie en analyse
@@ -74,7 +74,7 @@ zonder scripts blijft geldig.
 - Ontbreekt invoer of wijst opslag die af, dan stopt de vergelijking met
   een fout. De bouwer start geen ophaalscript, vult geen database en wacht
   niet op aanvulling.
-- Gebruik de [bestaande vergelijking](../../../scripts/vergelijk.py#L50) van
+- Gebruik de [bestaande vergelijking](../../../../scripts/vergelijk.py#L50) van
   identificatie, model, bronkeuze, bijlagen, jaarcijfers en analyse. Ook
   een wijziging in de gevraagde bronnen is een verschil. Meld per onderneming
   de voortgang. Vermeld per levering een kenmerk dat haar in de lijst
@@ -136,7 +136,7 @@ De vergelijking leest nooit uit de back-up. Verwijs in de README naar het herste
 
 Gebruik vanuit de normale Loop-omgeving een nieuwe, lege werkmap.
 Vergelijk met de startcommit van 09f2 op de set van #65. Het
-[bouwverslag van 09f1](../.archive/09f1-strategieen-bedrijfsresultaat/implementation/report.md#bronproeven-over-2025-genormaliseerd-en-geanalyseerd-uit-de-opgeslagen-leveringen)
+[bouwverslag van 09f1](../09f1-strategieen-bedrijfsresultaat/implementation/report.md#bronproeven-over-2025-genormaliseerd-en-geanalyseerd-uit-de-opgeslagen-leveringen)
 geeft de referentie voor de rekenregels van vóór 09g. Controleer in
 diezelfde proef twee uitkomsten over 2025.
 
@@ -145,7 +145,7 @@ diezelfde proef twee uitkomsten over 2025.
   blijft bij deze rekenregels open met de reden over gemengde baten.
 - [Genuine Parts, SEC](https://www.sec.gov/Archives/edgar/data/40987/000004098726000003/R5.htm)
   geeft in duizenden USD 8.940.698 − 7.980.047 = 960.651. De
-  [tegenproef](../../../docs/onderzoek/bedrijfsresultaat-gpc.md)
+  [tegenproef](../../../../docs/onderzoek/bedrijfsresultaat-gpc.md)
   geeft 52.168 − (−908.483) = 960.651.
 
 ## Acceptatietest eigenaar
@@ -160,7 +160,7 @@ diezelfde proef twee uitkomsten over 2025.
 2. Bekijk twee gerichte tegenproeven. Een beschadigd bestand op een
    tijdelijke kopie geeft **ongeldig** zonder download. Toon bij één
    onderneming een bekend verschil tussen twee echte codeversies, bijvoorbeeld
-   de toegevoegde [herkomst bij Genuine Parts in 09e](../.archive/09e-herkomst/implementation/report.md#uitkomst-in-het-kort)
+   de toegevoegde [herkomst bij Genuine Parts in 09e](../09e-herkomst/implementation/report.md#uitkomst-in-het-kort)
    ten opzichte van `9abeda2`. Hiervoor volstaat een gerichte proef.
    Beide geven een exitstatus ongelijk aan nul. Hergebruik het bewijs uit
    09f1 voor zover de foutafhandeling ongewijzigd blijft.

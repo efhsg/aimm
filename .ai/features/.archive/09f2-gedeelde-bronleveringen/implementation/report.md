@@ -176,3 +176,48 @@ tegenproeven voor beschadigd, ontbrekend en `9abeda2` gelden daarom ook voor dez
 - `architectuur.sh` en `vergelijk.sh` draaien zonder `pipefail`: faalt `tar` bij het inpakken van
   één bestand, dan ziet de container alleen een onvolledige set. Bij de cache meldt Opslag dat als
   **ontbreekt**; bij A1 valt zo'n bestand weg zonder melding.
+
+<!-- promptmanager-loop-run-trace run=662 -->
+## Runspoor AIMM #67
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #67 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #67
+- Keten: `Implementation`
+- Branch: `delivery/run-662-09f2-gedeelde-bronleveringen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4ffc03934c69`, spec `ef0fe2b47425`
+
+### Release
+
+- Releasecommit: `f7b4631bd4e2`
+- Mergecommit: `d1c091c6d8d0`
+- Gedeployde commit: `d1c091c6d8d0`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4ffc03934c69`, spec `ef0fe2b47425`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4ffc03934c69`, spec `ef0fe2b47425`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `4573e4c3099c`, spec `ef0fe2b47425`, bevindingen: 3
+  - middel: A1 mist rechtstreeks gebruik van 'aimm.opslag.\_lees(x)' na 'import aimm' en 'from aimm.opslag import Broncache', zoals onafhankelijk gereproduceerd met de nieuwe parser, waardoor uitvoerbare code de publieke opslaggrens ongemerkt kan passeren.
+  - middel: De vergelijking neemt nieuwe, nog niet door Git gevolgde bestanden uit 'backend/aimm' mee en voert het lokale startscript uit, terwijl de versiecontrole beide soorten lokale wijzigingen kan missen en daardoor bewijs ten onrechte aan een schone commit kan toeschrijven.
+  - laag: De ongequote expansie van '$scripts' splitst Python-bestandsnamen met spaties en kan ze daardoor buiten A1 laten vallen zonder dat de controle een onvolledige invoer meldt.
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `4ffc03934c69`, spec `ef0fe2b47425`, bevindingen: 1
+  - laag: A1 bewaart importnamen voor het hele bestand, waardoor 'import aimm.ophalen as o' in een tweede functie de binding van 'import aimm.opslag as o' in de eerste overschrijft en de eerder wel gemelde directe aanroep 'o.\_lees(x)' ongemerkt passeert.
+
+### Acceptatieproeven
+
+- Versie `f7b4631bd4e2`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-21 01:02:12: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
