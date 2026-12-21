@@ -1,0 +1,104 @@
+# Stap 09i — Proef op opgeslagen leveringen
+
+**Status:** concept
+
+## Resultaat
+
+**Krijg ik een nieuwe stap sneller op mijn scherm, zonder dat een fout in het
+opslaan pas bij de acceptatie opvalt?**
+
+Ik zie een stap pas als de Loop klaar is. In [AIMM #79](http://localhost:8503/template-chain-run/detail?id=674&p=36)
+duurde dat 110 minuten. Ongeveer 45 minuten daarvan kwamen door één fout: de
+jaarcijfers van 6 van de 20 ondernemingen konden niet worden opgeslagen.
+De fout zat er vanaf de eerste bouw in. Pas de acceptatietest van ronde 3 vond haar.
+Daarnaast haalde elke acceptatietest de jaarrekeningen opnieuw live op.
+
+Na deze stap merkt de Loop zo'n fout direct na de bouw. De acceptatietest gebruikt
+dan de leveringen uit de gedeelde broncache via de gewone route van opslaan en
+tonen. Mijn cijfers en conclusies veranderen niet.
+
+### 1. Elke bouw bewijst dat alle leveringen op te slaan zijn — hoogste prioriteit
+
+Na elke bouw verwerkt een servercontrole alle leveringen van de standaardlijst
+`loop-65` met de code van de werkmap. De controle normaliseert en analyseert
+elke levering en zet de uitkomst om zoals [Opslag](../../../backend/aimm/opslag.py#L630)
+haar bewaart. Dat moet lukken zonder stille omzetting naar tekst.
+
+- **Rood:** een levering kan niet worden gelezen, verwerkt of opgeslagen. De uitvoer
+  noemt per levering de notering, de fout en het pad naar de waarde.
+- **Groen:** alle leveringen zijn verwerkt, ook als bedragen veranderen. Of een
+  verandering klopt, blijft een vraag voor de review en de bronproef.
+- De controle haalt niets op en gebruikt geen database. Zoals
+  [de vergelijking](../../../README.md#twee-codeversies-vergelijken) leest zij de lijst via Opslag.
+- De controle duurt ongeveer een minuut.
+
+De Loop draait haar naast `scripts/check.sh` en `scripts/architectuur.sh`.
+Voeg daarvoor in deze stap één opdracht toe aan `check_commands` in
+[`.ai/loop.json`](../../loop.json). De beschermde bestanden blijven ongewijzigd.
+
+### 2. De testomgeving gebruikt de gedeelde broncache — hoge prioriteit
+
+Een verse testomgeving heeft een lege database en een leeg volume `bronnen`.
+De runner kan de [gedeelde broncache](../../../scripts/cachemap.sh) niet koppelen.
+Verdienkracht vindt in Opslag dus niets en haalt elke onderneming live op.
+
+Na deze stap kan de acceptatieagent in zijn eigen testomgeving gekozen ondernemingen
+uit de standaardlijst klaarzetten. De leveringen gaan via stdin naar de omgeving,
+zoals bij de vergelijking. Daarna volgen ze dezelfde weg als na het ophalen:
+Opslag bewaart de levering en [`werk_bij`](../../../backend/aimm/app.py#L165)
+normaliseert, analyseert en kiest de actuele levering.
+
+- Daarna toont Verdienkracht deze ondernemingen zonder dat AIMM een bron raadpleegt.
+- Normalisatie, opslag en weergave draaien met de nieuwe code, op dezelfde route als
+  na het ophalen. Een fout zoals die in #79 wordt bij het klaarzetten zichtbaar.
+- Een levering behoudt haar oorspronkelijke verzoek, bronbestanden en ophaaltijden.
+- Bij een ontbrekend of beschadigd bestand stopt het klaarzetten met de reden.
+  Het klaarzetten haalt dan niets op.
+
+Live ophalen blijft nodig als een wijziging het ophalen of de identificatie raakt.
+Haal dan één onderneming live op en vermeld de duur in het verslag.
+
+### 3. Geen schermproef meer langs de opslag heen
+
+[Schermproef zonder ophalen](../../../README.md#schermproef-zonder-ophalen) geeft
+de browser een vooraf berekende analyse. Daardoor viel het opslaan buiten elke
+proef. Vervang die werkwijze in de README door het klaarzetten uit punt 2.
+
+## Bronproef
+
+Meetwaarden uit #79, op de ontwikkelhost.
+
+| Gegeven | Waarde |
+|---|---|
+| Fout in de eerste bouw [`1c41db9`](../.archive/06a-kas-na-leases/implementation/report.md#vierde-herstel) | `herkomst["overige_ontvangsten"]["termen"]` bevat het XBRL-gewicht als `Decimal` |
+| Waarom de controles groen bleven | `check.sh` en `architectuur.sh` slaan geen levering op. `scripts/vergelijk.py` zette elke `Decimal` met `default=str` om naar tekst. |
+| Strenge proef op `816c4b2` | 6 van de 20 leveringen falen: Shell, Ahold, Apple, Alphabet, Nike en Genuine Parts. Pad: `jaren > kas > herkomst > overige_ontvangsten > feiten > teken`. |
+| Strenge proef op `5ce4a1b` | 20 van de 20 slagen |
+| Duur van de strenge proef | 49 tot 53 seconden, in 4 of 7 parallelle delen |
+| Live ophalen, eerste acceptatietest | ING en NN vanaf 22:25. Nike stopte op een interne fout. De test duurde 21 minuten. |
+| Live ophalen, tweede acceptatietest | Ahold, Shell en Nike vanaf 22:56. De wachtlus van de agent meldde ze pas rond 23:07 klaar. |
+| Omvang in `loop-65` | Ahold 366 MB, Shell 526 MB, Nike 66 MB, ING 291 MB, NN 108 MB. Alle 20 leveringen samen 4,4 GB in 450 bestanden. |
+
+`5ce4a1b` maakte `scripts/vergelijk.py` al streng. De vergelijking draait echter alleen
+als iemand haar start, en ze geeft ook rood als bedragen bedoeld veranderen.
+Daarom volstaat ze niet als vaste controle.
+
+## Afbakening
+
+De [architectuur](../../../CLAUDE.md#architectuur) blijft leidend. Alleen Opslag
+leest de broncache. De applicatie coördineert het klaarzetten en start geen ophalen.
+Klaarzetten werkt alleen in een testomgeving van een worktree. De database van de belegger
+krijgt nooit leveringen uit een proefselectie. De lijst `loop-65` en de cache blijven
+ongewijzigd.
+
+Deze stap wijzigt geen berekening, koppeltabel of weergave. Een vast script voor de
+schermproef en het inkorten van de reviewrondes vallen erbuiten.
+
+## Acceptatietest eigenaar
+
+1. Laat de bouwer de nieuwe controle draaien op `816c4b2`. Ze is rood en noemt de
+   zes ondernemingen uit de bronproef met hun pad. Op deze versie is ze groen,
+   binnen ongeveer een minuut.
+2. Laat de bouwer in een verse testomgeving Ahold, Shell en Nike klaarzetten. Open
+   ze daarna in Verdienkracht. Over vijf jaar staat er 92,9%, 126,6% en 92,3%,
+   met dezelfde conclusies als op `main`. Dat lukt ook als de API geen bron kan bereiken.
