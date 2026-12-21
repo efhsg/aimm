@@ -208,10 +208,12 @@ Open **Verdienkracht** na **Opnieuw ophalen**. Bedragen in miljoenen.
    Via **Bekijk bedragen → Herkomst** kan ik elk verschil met die totalen narekenen
    aan de hand van de via XBRL-relaties ingedeelde posten.
    Het oordeel is open. Nergens staat dat er meer kas overbleef dan winst.
-   In de 10-jaarsweergave blijft het oordeel ook voor het verliesjaar 2020 open.
+   Bij de jaarstaaf van 2020 staat geen conclusie over kas tegenover winst, alleen **vóór leasebetalingen**.
 4. **Nike → 5 jaar (2022–2026).** De tegel toont **92,3%**, vóór aflossing van financiële
    leases, en minder kas dan winst. Ik zie 60 aan niet in te delen ontvangsten.
    De bovengrens van 92,6% uit de bronproef staat niet op het scherm.
+   De waterval toont rente en dividend als al verwerkt in de operationele kasstroom en eindigt
+   op **2.184** voor 2026, vóór aflossing van financiële leases.
 5. Via **Bekijk bedragen → Herkomst** vind ik bij Ahold de ontvangen rente van 130 en het
    dividend van 28 in 2025 terug bij hun XBRL-post.
 6. Bij een bank en een verzekeraar verandert niets. Bij Ahold en Shell zijn namen en bedragen
