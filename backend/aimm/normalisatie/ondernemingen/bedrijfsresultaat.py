@@ -218,11 +218,11 @@ def _invoer(posten, feiten, staten, ankers):
 
 def _omzetkeuze(baten, posten, staten, ankers):
     """Leg de definitieve omzetkeuze vast bij de Batenstaat: één uitkomst voor afleiding, marge en omloop."""
-    if baten is None or not (baten.omzet or baten.reden):
+    if baten is None or not (baten.omzet or baten.reden or baten.kandidaat):
         return baten
     if baten.reden:
         return replace(baten, uitkomst=(None, [], baten.reden))
-    uitkomst = _omzet(posten, staten, ankers, kandidaat=baten.omzet)
+    uitkomst = _omzet(posten, staten, ankers, kandidaat=baten.omzet or baten.kandidaat)
     if uitkomst[0] is None:
         return replace(baten, omzet=None, reden=uitkomst[2], uitkomst=uitkomst)
     return replace(baten, uitkomst=uitkomst)

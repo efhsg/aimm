@@ -171,6 +171,7 @@ class Batenstaat:
     reden: str | None = None  # zonder slotpunt, zoals de andere omzetredenen
     opzet: str | None = None
     uitkomst: tuple | None = None
+    kandidaat: str | None = None  # de enige onafhankelijke omzetpost die de staat toont, zonder bewezen uitsplitsing
 
 
 def _kan_omzet_zijn(post, ankers):
@@ -224,11 +225,15 @@ def batenstaat(rollen, ankers, posten=None, feiten=None):
     if len(getoond) > 1:
         return replace(basis, reden=f"De groepsstaat toont onder de baten {' en '.join(getoond)}, die elk omzet "
                                     "kunnen zijn. Welke de volledige netto-omzet is, is onzeker")
+    # De enige onafhankelijke omzetpost in de staat is de omzet; een onderdeel ervan nooit.
+    eigen = getoond[0] if getoond and getoond[0] in _OMZETBEGRIPPEN - {_BREED} else None
     if not omzet:
-        return basis
+        return replace(basis, kandidaat=eigen)
     if len(omzet) != 1 or delen[omzet[0]] != 1:
         return replace(basis, reden="De totale baten bevatten niet precies één netto-omzet")
     omzet, = omzet
+    if eigen and omzet != eigen:
+        return replace(basis, kandidaat=eigen)
     overig = {t: w for t, w in delen.items() if t != omzet}
     # Ook de onderliggende rekenrelaties van een overige batenpost in dezelfde staat kunnen omzet tonen.
     for t in sorted(bereik(staat, overig)):
