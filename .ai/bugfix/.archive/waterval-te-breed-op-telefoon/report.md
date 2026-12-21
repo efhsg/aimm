@@ -3,7 +3,7 @@
 ## Symptoom
 
 Open **Verdienkracht** voor Ahold Delhaize of Shell op een scherm van 375 pixels breed
-en ga naar **Van winst naar kas**. Sinds [stap 06a](../../features/.archive/06a-kas-na-leases/spec.md)
+en ga naar **Van winst naar kas**. Sinds [stap 06a](../../../features/.archive/06a-kas-na-leases/spec.md)
 heeft de waterval zes stappen. Op `main` (`d98a37a`) is de waterval 47 tot 50 pixels
 breder dan zijn kaart. De laatste stap, **Kas na leases en rente**, valt half buiten
 beeld. Juist die staaf geeft de uitkomst. Haar naam staat in één smalle kolom van
@@ -18,7 +18,7 @@ Gemeten in de browser van de Claude-app (Chromium) op de live app, viewport 375 
 
 ## Oorzaak
 
-In [`verdienkracht.module.css`](../../../frontend/app/verdienkracht.module.css#L450)
+In [`verdienkracht.module.css`](../../../../frontend/app/verdienkracht.module.css#L450)
 krijgt elke stap `flex: 1 1 0`, maar houdt de standaard `min-width: auto`. Een stap
 wordt daardoor nooit smaller dan zijn langste woord. "Operationele" en "investeringen"
 duwen hun stap tot 72 en 75 pixels. De zes stappen passen dan niet meer.
@@ -124,3 +124,48 @@ ophalen** volgt de volledige analyse. Gemeten zonder woordafbreking
 **Grenzen.** De verversing is gesimuleerd met `page.route`. Het ophalen zelf is niet
 doorlopen. `Kasjaren` en de grafiek in `rendement.tsx` zijn na deze wijziging alleen via de
 build gecontroleerd, niet afzonderlijk gemeten na een verversing.
+
+<!-- promptmanager-loop-run-trace run=676 -->
+### Runspoor AIMM #81
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #81 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #81
+- Keten: `Bugfix`
+- Branch: `delivery/run-676-waterval-te-breed-op-telefoon` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `bf6d82efff3f`, spec `c89ae83d79c8`
+
+#### Release
+
+- Releasecommit: `4457d68d2bcc`
+- Mergecommit: `eb4c433ec85b`
+- Gedeployde commit: `eb4c433ec85b`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bf6d82efff3f`, spec `c89ae83d79c8`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bf6d82efff3f`, spec `c89ae83d79c8`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `ad2abf935a0c`, spec `c89ae83d79c8`, bevindingen: 2
+  - hoog: Als ‘Opnieuw ophalen’ een onbekende kasstand vervangt door een volledige waterval, blijft de breedtemeting achterwege doordat het eenmalige effect aanvankelijk geen element vindt; in een Chromium-proef met gesimuleerde verversing en de Ahold-bedragen op 375 px zonder woordafbreking mat ik 336 px bi…
+  - laag: Ook voor de liggende waterval berekent iedere weergave de verticale labelposities, kopruimte en vrije ruimte voor statusvakken, terwijl uitsluitend de staande variant die resultaten gebruikt.
+  - Tegelijk met de controles (item #11776): controles green in 24 s, review in 65 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `bf6d82efff3f`, spec `c89ae83d79c8`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11783): controles green in 23 s, review in 18 s
+
+#### Acceptatieproeven
+
+- Versie `4457d68d2bcc`: ONVOLLEDIG
+
+#### Eigenaarsbesluiten
+
+- 2026-12-22 00:23:36: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
