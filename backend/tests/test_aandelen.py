@@ -16,7 +16,7 @@ def test_een_aandeel_met_twee_noteringen():
         {"ISIN":"NL0000000001","Name":"Voorbeeld","Code":"VBD","Exchange":"AS","Currency":"EUR","isPrimary":true}
     ]""")
     keuzes = [t.notering for t in groep.treffers if not t.ontbreekt]
-    assert [(n.code, n.valuta) for n in keuzes] == [("VBD.AS", "EUR"), ("0VBD.LSE", "GBX")]
+    assert {(n.code, n.valuta) for n in keuzes} == {("VBD.AS", "EUR"), ("0VBD.LSE", "GBX")}
 
     url = os.getenv("AIMM_TEST_DATABASE_URL")
     if not url:
