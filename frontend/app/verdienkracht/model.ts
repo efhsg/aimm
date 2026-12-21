@@ -72,6 +72,7 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
     berekening?: [string, number][];
     tegenproef?: [string, number][];
+    buiten?: string[]; uitgesloten?: string[];
     referentie?: string; publicatie?: string;
   } };
   bronposten?: Record<string, string[]>;

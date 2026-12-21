@@ -82,12 +82,32 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
 
-Bij totale lasten inclusief afzonderlijke rente volgt AIMM de definitie van
-[Morningstar Operating Income, veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25).
-Als de groepsrekening deze indeling bevestigt, nemen we omzet min totale lasten
-plus rentelasten. Resultaat uit deelnemingen en de hele post rente en overige
-baten blijven buiten de teller. Afwaarderingen blijven in de lasten.
-Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten.
+Een passend gerapporteerd bedrijfsresultaat gaat voor, ook bij nul of verlies.
+Ontbreekt dat en bevatten de totale lasten vóór winstbelasting ook rente, dan
+leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
+
+- **Bedrijfsresultaat = netto-omzet − (totale lasten vóór winstbelasting − uitgesloten lasten).**
+  Uitgesloten zijn de rentelasten en posten die de verslaggevingsstandaard
+  uitdrukkelijk buiten het bedrijfsresultaat plaatst, zoals onder US GAAP de
+  pensioen- en uitkeringskosten buiten de diensttijd
+  ([ASC 715-20-45-3A](https://storage.fasb.org/ASU%202017-07.pdf#page=12)).
+  Afschrijvingen, afwaarderingen en aandelenbeloning blijven in de lasten.
+- **Tegenproef.** Winst vóór belasting plus dezelfde uitgesloten lasten, min alle
+  baten buiten de netto-omzet met hun eigen teken, inclusief deelnemingen.
+  Beide routes moeten binnen de bronprecisie gelijk zijn.
+- **Afbakening.** De resterende lasten zijn erkende bedrijfskosten uit de koppeltabel.
+  Naast de netto-omzet staan alleen baten die geen omzet kunnen zijn. Een tweede
+  standaardpost die omzet kan zijn, of een omzetbegrip dat alleen via eigen leden
+  op de productas van overige baten te onderscheiden is, laat netto-omzet en
+  bedrijfsresultaat open met reden.
+
+Morningstar Operating Income ([veld 20109](https://morningstardirect.morningstar.com/clientcomm/DataDefinitions-EquityandExecutive.pdf#page=25))
+sluit beleggingsinkomsten uit. Alle baten buiten de netto-omzet weglaten is een
+keuze van AIMM; de samenstelling van een volledig weggelaten batenpost hoeft dan
+niet bekend te zijn. Dezelfde netto-omzet geldt voor afleiding, marge en omloop.
+Het aangewende kapitaal voor ROCE kan wel deelnemingen bevatten. Dat beperkt de
+vergelijkbaarheid met een bedrijf dat dezelfde activiteiten zelf uitvoert.
+Een overgang tussen gerapporteerd en afgeleid in opeenvolgende jaren wordt bij de marge gemeld.
 
 ## Historische vrije kasstroom
 

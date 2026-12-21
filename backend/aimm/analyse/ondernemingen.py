@@ -55,6 +55,24 @@ def _marge(rij, *, enkele_opgave=False):
     return {**rij, "marge": str(marge), "kostenpercentage": str(100 - marge), "verdeling": _verdeling(rij)}
 
 
+def _markeer_overgang(jaren):
+    """Een gerapporteerd en een afgeleid bedrijfsresultaat in opeenvolgende jaren zijn beperkt vergelijkbaar."""
+    def status(rij):
+        return rij.get("onderbouwing", {}).get("resultaat", {}).get("status") if "marge" in rij else None
+
+    for vorige, huidige in zip(jaren, jaren[1:]):
+        was, nu = status(vorige), status(huidige)
+        if {was, nu} != {"gerapporteerd", "afgeleid"} or huidige.get("jaar") != vorige["jaar"] + 1:
+            continue
+        label = {"gerapporteerd": "gerapporteerd", "afgeleid": "afgeleid volgens AIMM"}
+        uitleg = (f"Het bedrijfsresultaat is in {vorige['jaar']} {label[was]} en in {huidige['jaar']} {label[nu]}. "
+                  "Beide kunnen andere baten en lasten omvatten. De marges zijn daardoor beperkt vergelijkbaar.")
+        if "breuk" in huidige:
+            huidige["breuk"]["uitleg"] += " " + uitleg
+        else:
+            huidige["breuk"] = {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
+
+
 def _miljoenen(bedrag, valuta):
     miljoen = Decimal(bedrag) / 10**6
     getal = f"{miljoen:,.{1 if abs(miljoen) < 100 else 0}f}"
@@ -71,6 +89,7 @@ def analyseer(reeks: dict) -> dict:
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
+    _markeer_overgang(jaren)
     analyse = {**reeks, "jaren": jaren, "winstkwaliteit": winstkwaliteit(jaren),
             "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Waar blijft elke 100 {valuta} omzet?" if valuta else "Waar blijft de omzet?",

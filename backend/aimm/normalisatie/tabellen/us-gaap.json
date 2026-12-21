@@ -67,7 +67,7 @@
         "buiten_bedrijfsresultaat",
         "rente_buiten_bedrijfsresultaat",
         "us-gaap:InterestIncomeExpenseNet",
-        "us-gaap:InterestExpenseDebt",
+        "rentelasten_schuld",
         "us-gaap:InterestAndDebtExpense",
         "us-gaap:InvestmentIncomeInterestAndDividend",
         "us-gaap:OtherNonoperatingIncome",
@@ -78,8 +78,32 @@
     "opbouw_kosten_en_lasten": {
       "kostprijs_goederen_en_diensten": 1,
       "verkoopkosten": 1,
-      "us-gaap:DepreciationDepletionAndAmortization": 1
+      "afschrijvingen": 1
     },
+    "lasten_met_rente": {
+      "voor_belasting": [
+        "voor_belasting",
+        "voor_belasting_oud"
+      ],
+      "lasten": "kosten_en_lasten",
+      "uitgesloten": [
+        "rentelasten",
+        "rentelasten_niet_operationeel",
+        "rentelasten_schuld",
+        "pensioenlasten_buiten_diensttijd"
+      ],
+      "kosten": [
+        "kostprijs",
+        "us-gaap:OperatingCostsAndExpenses",
+        "verkoopkosten",
+        "us-gaap:ExplorationExpense",
+        "afschrijvingen",
+        "us-gaap:TaxesOther"
+      ]
+    },
+    "productassen": [
+      "srt:ProductOrServiceAxis"
+    ],
     "balans": {
       "activa": "activa",
       "kortlopend": "kortlopend"
@@ -191,7 +215,10 @@
     "rentebaten_beleggingen": "us-gaap:InvestmentIncomeInterest",
     "rentelasten": "us-gaap:InterestExpense",
     "rentelasten_niet_operationeel": "us-gaap:InterestExpenseNonoperating",
-    "deelnemingen": "us-gaap:IncomeLossFromEquityMethodInvestments"
+    "deelnemingen": "us-gaap:IncomeLossFromEquityMethodInvestments",
+    "rentelasten_schuld": "us-gaap:InterestExpenseDebt",
+    "afschrijvingen": "us-gaap:DepreciationDepletionAndAmortization",
+    "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent"
   },
   "banken": {
     "posten": {

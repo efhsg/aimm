@@ -8,7 +8,8 @@ from .groepsstaat import _bedrag
 from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, _CONTRACT, _GOEDEREN,
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
                                  _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
-                                 Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd)
+                                 Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
+                                 omzet_via_eigen_leden)
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
 
@@ -38,12 +39,15 @@ def _accijnsstructuur(staten, ankers):
     return netto, twijfel
 
 
-def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False):
-    tags = [t for t in _OMZET if t in posten]
+def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, bevestigd=()):
+    # Een omzetbegrip dat de afleiding als volledige netto-omzet bevestigt, gaat voor op bredere baten.
+    tags = [t for t in _OMZET if t in posten and t in bevestigd] or [t for t in _OMZET if t in posten]
     if not tags and contract:
         tags = [_CONTRACT]
     if not tags and goederen:
         tags = [_GOEDEREN]
+    if reden := omzet_via_eigen_leden(staten, tags):
+        return None, [], reden
     omzet = _bedrag(posten, tags)
     # Een standaardbegrip voor omzet geldt als netto-omzet, tenzij de geconsolideerde staat twijfel wekt.
     netto, twijfel = _accijnsstructuur(staten, ankers)
@@ -236,12 +240,15 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     goederen, contract = _GOEDEREN in beslissing.omzet, _CONTRACT in beslissing.omzet
     if (goederen or contract) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract)
+    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract, beslissing.omzet)
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")
     rij["onderbouwing"] = {"resultaat": keuze}
     redenen = [reden] if reden else []
+    if reden:
+        # De jaarreeks toont deze reden als alle actuele opgaven haar delen.
+        rij["onderbouwing"]["omzet"] = {"status": "onbekend", "reden": reden + "."}
     if omzet is not None:
         rij["omzet"] = str(omzet)
         rij["bronposten"]["omzet"] = tags

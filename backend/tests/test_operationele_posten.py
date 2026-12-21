@@ -134,9 +134,50 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}, ankers)
     assert beslissing.bedrag == 20 and beslissing.herkomst["tegenproef"]["uitkomst"] == "20"
     assert beslissing.herkomst["strategie"] == "omzet_min_lasten_exclusief_rente"
-    # Zonder verankering buiten de bedrijfsvoering stopt de route met een reden.
-    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
+    # De volledige overige batenpost blijft buiten de berekening, ook zonder of met gemengde verankering (09g).
+    assert m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}).bedrag == 20
+    # Hoort de post volgens de verankering bij de omzet, dan is de netto-omzet onvolledig.
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}, {(r._OMZET_IFRS, overig)})
     assert beslissing.bedrag is None and overig in beslissing.reden
+
+    # US GAAP: omzet, deelnemingen en overige baten samen; rente en pensioenlasten buiten de diensttijd in de lasten.
+    g = r._US["lasten_met_rente"]
+    contract, baten, kosten = r._OMZET_US[1], r._US["omzet_totaal"], g["kosten"][0]
+    rente, pensioen = r._US["rentelasten"], r._US["pensioenlasten_buiten_diensttijd"]
+    staat = {r._VOOR_OUD: {baten: 1, r._KOSTEN: -1}, baten: {contract: 1, "ext:Deelnemingen": 1, "ext:Overig": 1},
+             r._KOSTEN: {kosten: 1, rente: 1, pensioen: 1}}
+    regels = [contract, "ext:Deelnemingen", "ext:Overig", baten, kosten, rente, pensioen, r._KOSTEN, r._VOOR_OUD]
+    feiten = {t: (v, 0) for t, v in zip(regels, (100, 5, -2, 103, 80, 4, 1, 85, 18), strict=True)}
+    pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
+    assert beslissing.bedrag == 20 and beslissing.herkomst["tegenproef"]["uitkomst"] == "20"
+    assert contract in beslissing.omzet
+    posten = {t: {v} for t, (v, _) in feiten.items()}
+    assert m._omzet(posten, {"R4": (pre, staat)}, bevestigd=beslissing.omzet)[0] == 100
+    # Een tweede standaardpost die omzet kan zijn (buiten ASC 606): de afbakening van de omzet is onzeker.
+    andere = "us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome"
+    staat[baten] = {contract: 1, "ext:Deelnemingen": 1, andere: 1}
+    pre = {"us-gaap:IncomeStatementAbstract": [(andere if t == "ext:Overig" else t, n, None) for n, t in enumerate(regels)]}
+    feiten[andere] = feiten.pop("ext:Overig")
+    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)})
+    assert beslissing.bedrag is None and andere in beslissing.reden
+
+    # Baten en omzet onder hetzelfde begrip, alleen gescheiden door eigen leden op de productas:
+    # geen netto-omzet en geen afleiding uit de bredere baten.
+    as_, lid = r._US["productassen"][0], "ext:OverigeBatenMember"
+    staat = {r._VOOR: {baten: 1, r._KOSTEN: -1}, r._KOSTEN: {kosten: 1, rente: 1}}
+    regels = [baten, kosten, rente, r._KOSTEN, r._VOOR]
+    feiten = {t: (v, 0) for t, v in zip(regels, (108, 80, 4, 84, 24), strict=True)}
+    pre = {"us-gaap:IncomeStatementAbstract": [("ext:Tabel", 0, None)],
+           "ext:Tabel": [(as_, 0, None), ("ext:Regels", 1, None)], as_: [(lid, 0, None)],
+           "ext:Regels": [(t, n, None) for n, t in enumerate(regels)]}
+    staten = {"R4": (pre, staat)}
+    beslissing = m._bedrijfsresultaat({}, feiten, staten)
+    assert beslissing.bedrag is None and "productas" in beslissing.reden
+    assert m._omzet({baten: {108}}, staten)[0] is None
+    # Met alleen standaardleden (product en dienst) blijft het totaal de netto-omzet.
+    pre[as_] = [("us-gaap:ProductMember", 0, None)]
+    assert m._omzet({baten: {108}}, staten)[0] == 108
 
     # US-GAAP-uitsplitsing: dezelfde staat in twee rollen laat het resultaat open.
     omzet, kostprijs = "us-gaap:Revenues", "us-gaap:CostOfGoodsAndServicesSold"

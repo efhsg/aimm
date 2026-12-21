@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 
 from .. import koppeltabellen
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD  # noqa: F401 - voor de strategieën
+from ..gedeeld import groepsstaat
+from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
+from ..xbrl import bereik
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")
 _US = koppeltabellen.us_gaap("ondernemingen")
@@ -48,6 +51,14 @@ _RENTE = _IFRS["rentelasten"]
 _VOOR_IFRS = _IFRS["voor_belasting"]
 _CONTRACT = _IFRS["contractomzet"]
 _NETTO = _IFRS["nettowinst"]
+# Alle begrippen die (een deel van) de omzet aanduiden.
+_OMZETBEGRIPPEN = {*_OMZET, _CONTRACT, _GOEDEREN, _INCLUSIEF}
+# Per grondslag: de winst vóór belasting, het lastentotaal, de lasten erin die buiten het
+# bedrijfsresultaat vallen en de erkende bedrijfskosten.
+_LASTEN_MET_RENTE = tuple({k: set(v) if isinstance(v, list) else v for k, v in g.items()}
+                          for g in (_IFRS["lasten_met_rente"], _US["lasten_met_rente"]))
+_PRODUCTASSEN = set(_US["productassen"])
+_STANDAARD = {IFRS, US_GAAP, SRT}
 
 
 # ---------------------------------------------------------------- invoer en beslissingen
@@ -113,13 +124,14 @@ def termen(paren):
     return [[t, int(w)] for t, w in paren]
 
 
-def afgeleid(invoer, rol, bedrag, onderbouwing, strategie, berekening, tegenproef, uitsplitsing=False):
+def afgeleid(invoer, rol, bedrag, onderbouwing, strategie, berekening, tegenproef, uitsplitsing=False, omzet=()):
     """Een afgeleid bedrag met de termen van de berekening en van de tegenproef.
 
     Een groepsstaat waarin de brutowinst precies goederenomzet min goederenkostprijs is, bevestigt
     goederenomzet als volledige omzet. Een dubbele berekening tot de nettowinst bevestigt de contractomzet.
+    `omzet` noemt het omzetbegrip dat de strategie zelf als volledige netto-omzet heeft bevestigd.
     """
-    omzet = set()
+    omzet = set(omzet)
     if _GOEDEREN in invoer.posten and invoer.staten[rol][1].get(_BRUTO) == {_GOEDEREN: 1, _GOEDERENKOSTEN: -1}:
         omzet.add(_GOEDEREN)
     if uitsplitsing and _CONTRACT in invoer.posten and _NETTO in invoer.feiten:
@@ -140,6 +152,33 @@ def _verankerd(post, begrippen, ankers):
 def _raakt_buiten(post, ankers=()):
     """Een standaardbegrip buiten het bedrijfsresultaat, of een post die in de verankering daaraan raakt."""
     return _verankerd(post, _NIET_OPERATIONEEL, ankers)
+
+
+def buiten_omzet(post):
+    """Een standaardbegrip dat volgens de koppeltabellen geen omzet is. Een eigen begrip telt alleen via
+    de verankering of de rekenrelaties; een onbekend standaardbegrip kan ook omzet zijn."""
+    return voorvoegsel(post) not in _STANDAARD or post in (_OPERATIONEEL | _NIET_OPERATIONEEL) - _OMZETBEGRIPPEN
+
+
+def omzet_via_eigen_leden(staten, tags):
+    """Waarom de netto-omzet open blijft als de groepsstaat een omzetbegrip alleen via eigen leden op de
+    productas uitsplitst, anders None.
+
+    Het totaal zonder dimensies kan dan ook overige baten bevatten. Zonder standaardlid
+    blijkt niet welke leden omzet zijn; een optelsom bewijst hun betekenis niet.
+    """
+    for pre, _ in (staten or {}).values():
+        if not groepsstaat(pre, "resultaat"):
+            continue
+        kinderen = {kop: [t for t, _, _ in regels] for kop, regels in pre.items()}
+        for tabel, delen in kinderen.items():
+            assen = [t for t in delen if t in _PRODUCTASSEN]
+            leden = bereik(kinderen, assen) - set(assen)
+            if any(voorvoegsel(t) not in _STANDAARD for t in leden):
+                for tag in sorted(bereik(kinderen, [tabel]) & set(tags)):
+                    return (f"De groepsstaat onderscheidt omzet en overige baten onder {tag} alleen via eigen "
+                            "leden op de productas. De groepsdekking van de netto-omzet is onzeker")
+    return None
 
 
 def _presentatieregels(presentatie, begin, einde):
