@@ -1,60 +1,61 @@
-# De keuze voor 10 jaar verbergt de omloop die vaststaat
+# Bij 10 jaar verdwijnen bekende reeksen uit de rendementskaart
 
 ## Symptoom
 
-Bij Shell toont **5 jaar** de netto-omzet per 100 aangewend kapitaal als lijn
-over 2021–2025, van 85,1 naar 91,9. Kies **10 jaar** en de hele grafiek
-verdwijnt. Van de vijf bekende waarden blijft alleen 91,9 voor 2025 over, in
-een legendaregel:
+Open **Verdienkracht** voor Shell en wissel van **5 jaar** naar **10 jaar**.
+Sinds [stap 09g](../../features/.archive/09g-bedrijfsresultaat/implementation/report.md)
+toont de vijfjaarsgrafiek rendement, operationele marge en omloop. Bij tien jaar
+blijft alleen de marge over. De legenda noemt nog alle drie. De belegger kan
+daardoor moeilijker zien hoe marge en omloop samen het rendement bepalen.
 
-- kop **Rendement, marge en omloop**, zonder grafiek eronder;
-- "Netto-omzet per 100 aangewend kapitaal 2019 — → 2025 91,9 · geen index:
-  2019 ontbreekt (zie hieronder)";
-- zeven regels tekst over wat ontbreekt.
+Na Loop #71 op `main` (`a0ea38c`) zijn de analyse-uitkomsten van tien reguliere
+ondernemingen uit de bronselectie `loop-65` opnieuw berekend en is de weergavecode
+gecontroleerd. Bij **5 jaar** hebben alle tien drie lijnen. De tabel toont wat
+bij **10 jaar** overblijft.
 
-De belegger die verder terug wil kijken, ziet dus minder dan met de korte
-periode. De waarden voor 2021–2024 zijn op het scherm nergens meer te vinden
-buiten **Bekijk bedragen**.
-
-Gezien op 21 december 2026 op `main` (`a7072e3`) via
-http://aimm-dev.localhost:8504/?verdienkracht=28, opgehaald op 20 december 2026.
+| Ondernemingen | Zichtbare lijnen |
+|---|---|
+| Shell, Ahold Delhaize, Heineken, ASML | Alleen marge |
+| TotalEnergies, Airbus | Geen |
+| Apple, Alphabet, Nike, Genuine Parts | Alle drie |
 
 ## Oorzaak
 
-- Analyse indexeert elke maat op het eerste getoonde jaar
-  ([kerncijfers.py](../../../backend/aimm/analyse/kerncijfers.py#L139),
-  `_ontleding`). Ontbreekt de waarde in dat jaar, dan krijgt de maat geen
-  index, ook niet voor de jaren die wel vaststaan.
-- Bij 10 jaar is 2019 het eerste jaar. Voor 2019–2020 staat het gemiddeld
-  aangewend kapitaal niet vast. De omloop heeft daardoor geen index.
-- Rapportage tekent alleen maten met een index
-  ([rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx#L163)).
-  Zonder index vervalt de lijn, en zonder lijnen de grafiek.
-
-De keuze om alleen op het eerste getoonde jaar te indexeren maakt elke bekende
-reeks afhankelijk van één jaar. Dat werkt door bij elke onderneming waarvan het
-oudste jaar een open bedrag heeft.
+[Analyse](../../../backend/aimm/analyse/kerncijfers.py#L139) maakt alleen een
+index als de waarde in het eerste getoonde jaar positief is.
+[Rapportage](../../../frontend/app/verdienkracht/rendement.tsx#L173) tekent
+alleen geïndexeerde reeksen, terwijl de legenda alle maten noemt.
+Bij Shell ontbreekt het gemiddeld aangewend kapitaal in 2019 en 2020.
+Bij Airbus en TotalEnergies is bovendien de marge in het eerste jaar negatief.
 
 ## Gewenst gedrag
 
-Wat in de korte periode vaststaat, blijft in de lange periode zichtbaar.
+- Houd alle bekende waarden zichtbaar, ook nul en verlies. Laat ontbrekende
+  jaren leeg en onderbreek de lijn. Toon de waarden zelf of vermeld voor
+  onderling vergeleken indexlijnen één gemeenschappelijk basisjaar.
+- Laat kaartkop, formule en legenda aansluiten bij de getoonde gegevens.
+  Beperk de legenda tot de getekende reeksen met hun werkelijke begin- en
+  eindjaar. Leg dezelfde beperking één keer uit. Gebruik bij één lijn met
+  vaststaande waarden een doorgetrokken lijnstijl.
+- Behoud de jaarcijfers en de bestaande voorwaarden voor de bijdrage van marge
+  en omloop. Een ander basisjaar voor de grafiek verschuift het begin van de
+  gekozen periode niet.
 
-1. Een maat met waarden in een deel van de periode blijft als lijn of staven
-   zichtbaar voor die jaren. De jaren zonder waarde blijven leeg.
-2. De grafiek zegt welk jaar de basis is als dat niet het eerste getoonde jaar
-   is, of toont de waarden zelf in plaats van een index. De bouwer kiest.
-3. Een ontbrekend jaar onderbreekt de lijn. Er komt geen verbinding over het
-   gat.
-
-Verander geen uitkomsten. De ontleding van het rendement blijft alleen staan
-als begin- en eindjaar beide een waarde hebben.
+De eerdere Shell-proef met alleen omzet op de kaart **Jaarcijfers** is na 09g
+vervallen. Die kaart blijft buiten deze reparatie.
 
 ## Acceptatie
 
-Open **Verdienkracht** voor Shell en kies **10 jaar**.
+Wissel in **Verdienkracht** van **5 jaar** naar **10 jaar** en terug.
+Bij **5 jaar** blijven de bestaande lijnen en waarden behouden. Bij **10 jaar**
+kan de belegger het volgende aflezen.
 
-1. De omloop voor 2021–2025 is in de grafiek afleesbaar: 85,1 in 2021 en 91,9
-   in 2025.
-2. 2019 en 2020 zijn zichtbaar leeg, met de reden één keer.
-3. Bij **5 jaar** verandert de grafiek niet.
-4. Bij Ahold Delhaize verandert niets aan de pagina.
+1. **Shell** — De marge blijft zichtbaar vanaf 2019, inclusief −14,1% in 2020.
+   Alleen rendement en omloop ontbreken in 2019–2020. Over 2021–2025 zijn
+   beide reeksen afleesbaar, met rendement van 7,3% naar 9,5% en netto-omzet
+   per 100 aangewend kapitaal van 85,1 naar 91,9. Er staat geen verdeling van
+   de rendementsverandering over 2019–2025.
+2. **Ahold Delhaize** — De marge begint in 2020, rendement en omloop in 2021.
+3. **Airbus** — De marge loopt van −1,3% in 2020 tot 7,8% in 2025.
+   Rendement en omloop zijn alleen zichtbaar voor 2021 en 2022. De legenda
+   noemt die jaren in plaats van twee lege eindpunten.
