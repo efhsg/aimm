@@ -1,6 +1,6 @@
 # Stap 09g — Bedrijfsresultaat afleiden als de lasten ook rente bevatten
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -9,9 +9,10 @@ aangewende kapitaal als ze zelf geen bedrijfsresultaat vermeldt?**
 
 In **Verdienkracht** zie ik ook dan de operationele marge en het
 [rendement op aangewend kapitaal vóór belasting](../../../docs/theorie/ondernemingen/rekenkader.md#rendement-op-kapitaal)
-als de groepsrekening de berekening draagt. Bij ExxonMobil zie ik dat de marge
-van 16,1% in 2022 naar 10,5% in 2025 daalde. Ik kan nagaan welke omzet
-AIMM voor zowel de marge als de omloop gebruikt.
+als de groepsrekening de berekening draagt. Ik kan nagaan welke omzet
+AIMM voor zowel de marge als de omloop gebruikt. Is zoals bij ExxonMobil
+de groepsdekking onzeker, dan zie ik per jaar waarom de netto-omzet en
+de daarvan afhankelijke cijfers open blijven.
 Bij de cijfers staat **afgeleid volgens AIMM**. Via **Bekijk bedragen → Herkomst**
 zie ik per jaar de berekening, de weggelaten posten, de bron en de valuta.
 
@@ -56,20 +57,15 @@ bij reguliere ondernemingen de volgende afleiding.
 ### Welke omzet telt mee?
 
 Gebruik de netto-omzet uit de groepsstaat als die eenduidig vaststaat.
-Staan omzet en overige baten onder hetzelfde XBRL-begrip op de productas,
-dan moet precies één omzetpost aan alle drie de voorwaarden voldoen.
-
-1. De XBRL-rekenrelaties in de toelichting verbinden de standaardposten
-   voor omzet binnen en buiten ASC 606 met diezelfde omzetpost in de
-   groepsstaat, met hetzelfde lid op de productas.
-2. De geografische opgave van **externe omzet van de hele groep** bevestigt
-   dat bedrag. Een uitsplitsing binnen één productgroep volstaat niet.
-3. De overige posten op de productas verklaren samen het verschil met de
-   totale baten. Tel een herhaald feit maar één keer.
+Anders volstaat een rechtstreeks gerapporteerd XBRL-totaal zonder dimensies
+voor de omzet aan externe klanten van dezelfde groep, periode en valuta.
+Zijn omzet en overige baten onder hetzelfde begrip alleen via leden op de
+productas te onderscheiden, dan blijven de netto-omzet en de daarvan
+afhankelijke cijfers open met reden.
 
 Gebruik dezelfde netto-omzet voor de afleiding, de marge en de omloop.
-Ontbreekt een eenduidige aansluiting, gebruik dan de bredere baten niet
-als vervanging. De bestaande bijlagen volstaan. Een optelsom van segmenten
+Gebruik de bredere baten nooit als vervanging voor netto-omzet.
+De bestaande bijlagen volstaan. Een optelsom van segmenten
 of een algemene zoekfunctie over dimensies valt buiten deze stap.
 
 Maak een overgang tussen afgeleid en gerapporteerd zichtbaar als die de
@@ -105,7 +101,7 @@ geven per boekjaar hetzelfde bedrag.
 | Chevron 2023 | 196.913 − 171.365 + 469 + 212 | 29.584 + 469 + 212 − 5.131 − (−1.095) | 26.229 | 13,32% |
 | Chevron 2024 | 193.414 − 175.286 + 594 + 195 | 27.506 + 594 + 195 − 4.596 − 4.782 | 18.917 | 9,78% |
 | Chevron 2025 | 184.432 − 169.288 + 1.217 + 313 | 19.743 + 1.217 + 313 − 3.000 − 1.599 | 16.674 | 9,04% |
-| ExxonMobil 2025 | 323.905 − 290.970 + 603 + 400 | 41.268 + 603 + 400 − 5.064 − 3.269 | 33.938 | 10,48% |
+| ExxonMobil 2025 (alleen rekenvoorbeeld) | 323.905 − 290.970 + 603 + 400 | 41.268 + 603 + 400 − 5.064 − 3.269 | 33.938 | 10,48% |
 
 - **[Shell, ESEF](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2025-12-31/ESEF/NL/0/21380068P1DRHMJ8KU70-2025-12-31.zip)**.
   In de groepsstaat zijn f-1, f-4 en f-7 samen f-10. Rente f-31 zit in de
@@ -123,14 +119,24 @@ geven per boekjaar hetzelfde bedrag.
   16.361 opleveren. De diensttijdkosten blijven staan.
 - **[ExxonMobil, SEC](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231.htm)**.
   De groepsstaat gebruikt `Revenues` voor alle drie de batenposten en hun
-  totaal. In noot 3 geven de contracten (226.909 + 96.996) en de geografische
-  groepsopgave (137.639 + 186.266) beide **323.905**. Canada zit al in de
-  omzet buiten de VS. Deelnemingsresultaat en overige baten verklaren de
+  totaal. In noot 3 geven de uitsplitsing naar contractsoort (226.909 + 96.996)
+  en de geografische opgave (137.639 + 186.266) beide **323.905**.
+  Volgens de bronproef hebben f-68 en f-1050 hetzelfde lid op
+  `srt:ProductOrServiceAxis`. Voor de VS (f-1054), de overige landen
+  (f-1057) en het totaal (f-1060) vermeldt de proef niet alle
+  [begrippen, assen en leden](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231_htm.xml)
+  of hun [domein-lidrelaties](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231_def.xml).
+  Uit f-1053 volgt de reikwijdte van die feiten niet. De berekening
+  hierboven is voor ExxonMobil daarom alleen een rekenvoorbeeld.
+  Canada zit al in de omzet buiten de VS. Deelnemingsresultaat en
+  overige baten verklaren de
   resterende 8.333. Bij 379.909 gemiddeld aangewend kapitaal daalt de
   berekende omloop daardoor van 87,45 naar 85,26 per 100.
   De [bronproef over 2021–2025](../../../docs/onderzoek/bedrijfsresultaat-exxonmobil.md)
-  toont de aansluiting in drie jaarverslagen en de vergelijking met andere
-  dataleveranciers. Sommige heffingen staan in zowel omzet als lasten.
+  toont de rekensommen in drie jaarverslagen en de vergelijking met andere
+  dataleveranciers. 09g volgt het omzetadvies uit die proef niet. Ook één
+  productgroep kan wereldwijd verkopen, dus de geografische optelsom
+  bewijst geen groepsdekking. Sommige heffingen staan in zowel omzet als lasten.
   Dat beperkt de vergelijkbaarheid van de marge en laat de ROCE intact.
 - **[Ahold Delhaize, ESEF](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)**.
   Het gerapporteerde bedrijfsresultaat van 3.542 miljoen EUR (f-13) gaat voor.
@@ -157,8 +163,12 @@ de volgende uitkomsten voor 2025 en volg de bedragen via **Herkomst**.
    **91,9** per 100. Ik zie welke baten buiten de berekening bleven. De
    kas na investeringen blijft **23.916**.
 2. **Chevron** toont 16.674 afgeleid en **9,0%** marge op 184.432 omzet.
-3. **ExxonMobil** toont **323.905** omzet, **33.938** afgeleid bedrijfsresultaat,
-   **10,5%** marge, **8,9%** ROCE en **85,3** omzet per 100 aangewend kapitaal.
-   Via **Herkomst** kan ik beide uitsplitsingen in noot 3 terugvinden en zien
-   waarom de totale baten van 332.238 hoger zijn dan de omzet.
+3. **ExxonMobil** blijft met het huidige bewijs voor 2025 en 2022 open
+   voor netto-omzet, afgeleid bedrijfsresultaat, marge, ROCE en omloop.
+   Via **Herkomst** zie ik waarom de groepsdekking onzeker is. De totale
+   baten van 332.238 verschijnen in 2025 niet als netto-omzet.
 4. **Ahold Delhaize** behoudt 3.542 gerapporteerd.
+5. In het bouwverslag zie ik voor de [bestaande vergelijking](../../../scripts/vergelijk.py)
+   op dezelfde leveringen per onderneming en boekjaar de oude en nieuwe
+   omzet en ROCE waar die door 09g veranderen of open blijven, met de
+   bronreden. Controleer vooral waar een eerder getoond bedrag wegvalt.
