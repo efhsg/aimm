@@ -133,6 +133,67 @@ def a1_modulegrenzen(map_, code, norm):
         "allow_indirect_imports": "true", "as_packages": "false"}, norm["pakket"]),
         "De applicatie gebruikt alleen de publieke ingang van een module, het pakket zelf.",
         map_, code, norm)
+    yield from _cachetoegang(map_, code, norm)
+
+
+def _cachetoegang(map_, code, norm):
+    """A1: buiten Opslag geen letterlijke verwijzing naar de broncache en geen private opslagfunctie."""
+    opslag = norm["modules"]["opslag"]
+    eigen = code.parent / Path(*opslag.split("."))
+    scripts = map_ / norm["modules"]["scripts"]
+    bestanden = [(p, ".".join(p.relative_to(code.parent).with_suffix("").parts))
+                 for p in _bronbestanden(code) if not (p == eigen.with_suffix(".py") or p.is_relative_to(eigen))]
+    bestanden += [(p, None) for p in sorted(scripts.glob("*.py")) if p.is_file()]
+    verwijzingen = norm["cache"]["verwijzingen"]
+    for pad, module in bestanden:
+        bron, boom = _boom(pad, map_)
+        bestand = pad.relative_to(map_).as_posix()
+        uitgezonderd = {id(d) for d in _docstrings(boom)}
+        for knoop in ast.walk(boom):
+            if (isinstance(knoop, ast.Constant) and isinstance(knoop.value, str) and id(knoop) not in uitgezonderd
+                    and any(v in knoop.value for v in verwijzingen)):
+                yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
+                              "Alleen Opslag kent de broncache; vraag leveringen op via haar publieke API.")
+        yield from _private_opslag(boom, bron, bestand, module, opslag)
+
+
+def _private_opslag(boom, bron, bestand, module, opslag):
+    """Imports van private namen uit Opslag en private attributen waarvan de ontvanger Opslag aanduidt.
+
+    Elke import bindt een lokale naam aan een module; een attribuutketen zoals `aimm.opslag._lees` of
+    `o._pad` wordt via die bindingen opgelost. Een object met de naam van de module telt ook mee.
+    """
+    uitleg = "Gebruik alleen de publieke API van Opslag, geen private functie."
+    naam = opslag.rpartition(".")[2]
+    bindingen = {naam: opslag}  # lokale naam -> module
+    for knoop in ast.walk(boom):
+        if isinstance(knoop, ast.ImportFrom):
+            herkomst = knoop.module or ""
+            if knoop.level and module:
+                basis = module.split(".")[:-knoop.level]
+                herkomst = ".".join(basis + ([herkomst] if herkomst else []))
+            for alias in knoop.names:
+                if herkomst == opslag and alias.name.startswith("_"):
+                    yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+                bindingen[alias.asname or alias.name] = f"{herkomst}.{alias.name}"
+        elif isinstance(knoop, ast.Import):
+            for alias in knoop.names:
+                # `import a.b` bindt a; `import a.b as c` bindt c aan a.b.
+                lokaal = alias.asname or alias.name.partition(".")[0]
+                bindingen[lokaal] = alias.name if alias.asname else lokaal
+
+    def doel(knoop):
+        if isinstance(knoop, ast.Name):
+            return bindingen.get(knoop.id)
+        if isinstance(knoop, ast.Attribute):
+            basis = doel(knoop.value)
+            return basis and f"{basis}.{knoop.attr}"
+        return None
+
+    for knoop in ast.walk(boom):
+        if (isinstance(knoop, ast.Attribute) and knoop.attr.startswith("_") and not knoop.attr.startswith("__")
+                and doel(knoop.value) == opslag):
+            yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
 
 
 def a2_modellen(map_, code, norm):

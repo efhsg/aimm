@@ -10,9 +10,18 @@ pakket = "aimm"
 onafhankelijk = ["aimm.ophalen", "aimm.normalisatie", "aimm.opslag", "aimm.analyse"]
 # A1: de applicatie gebruikt van deze modules alleen het pakket zelf.
 applicatie = "aimm.app"
+# A1: alleen deze module leest de gedeelde broncache en gebruikt haar private functies.
+opslag = "aimm.opslag"
+# A1: behalve de productiecode ook de Python-scripts direct in deze map.
+scripts = "scripts"
 # A2: binnen deze modules importeren de modellen elkaar niet.
 met_modellen = ["aimm.normalisatie", "aimm.analyse"]
 modellen = ["ondernemingen", "banken", "verzekeraars"]
+
+[cache]
+# A1: herkenbare verwijzingen naar de gedeelde broncache. Buiten Opslag staan ze niet in uitvoerbare code.
+# Spec: .ai/features/09f2-gedeelde-bronleveringen/spec.md.
+verwijzingen = ["aimm-cache", "selecties/"]
 
 [rollen]
 # De enige mappen met een eigen rol. Een map die nog niet bestaat, levert niets op.

@@ -1,7 +1,9 @@
 """De lokale aandelenlijst. Elke opdracht gebruikt de transactie van de aanroeper."""
 
+import json
 import mmap
 import os
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -17,10 +19,10 @@ from .noteringen import Notering
 BRONNEN = Path("/app/bronnen")
 
 
-def _pad(digest):
-    if len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
+def _pad(digest, basis=None):
+    if not isinstance(digest, str) or len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
         raise ValueError("Ongeldige bronverwijzing.")
-    return BRONNEN / digest[:2] / digest
+    return (basis or BRONNEN) / digest[:2] / digest
 
 
 def _bewaar(inhoud):
@@ -46,9 +48,9 @@ def _bewaar(inhoud):
     return digest
 
 
-def _lees(rij):
+def _lees(rij, basis=None):
     digest = rij["sha256"]
-    with _pad(digest).open("rb") as bron:
+    with _pad(digest, basis).open("rb") as bron:
         # De opslag publiceert complete bestanden en vervangt of wijzigt ze nooit.
         # Alleen grote archieven profiteren van selectief lezen. De JSON- en
         # XML-lezers hebben het hele bestand nodig en zouden een kopie maken.
@@ -82,6 +84,68 @@ def _verplaats_bronnen(db, tabel):
                 raise ValueError("Bronbestand wijkt af tijdens migratie.")
     db.execute(f"ALTER TABLE {tabel} ALTER COLUMN inhoud TYPE text USING encode(sha256(inhoud), 'hex')")
     db.execute(f"ALTER TABLE {tabel} RENAME COLUMN inhoud TO sha256")
+
+
+class Ontbreekt(LookupError):
+    """De gevraagde selectie of een bestand daarvan is niet in de broncache aanwezig."""
+
+
+class Broncache:
+    """De gedeelde broncache voor alle aandelen: alleen lezen, zonder database.
+
+    Een selectie `selecties/<naam>.json` noemt de leveringen met hun oorspronkelijke verzoek,
+    ophaaltijden en bestanden. Elk bestand staat eenmaal onder `bronnen/<eerste twee tekens>/<SHA-256>`.
+    """
+
+    def __init__(self, map_):
+        self.map = Path(map_)
+
+    def selectie(self, naam, verwacht):
+        """De leveringen van de selectie, na controle van haar SHA-256 en de aanwezigheid van elk bestand.
+
+        Ontbreekt bij een afwezige lijst of afwezig bestand, ValueError bij een afwijkende lijst.
+        Het `id` van een levering identificeert haar alleen binnen deze lijst.
+        """
+        pad = self.map / "selecties" / f"{naam}.json"
+        if "/" in naam or not pad.is_file():
+            raise Ontbreekt(f"Selectie {naam} ontbreekt.")
+        inhoud = pad.read_bytes()
+        if sha256(inhoud).hexdigest() != verwacht:
+            raise ValueError(f"Selectie {naam} wijkt af van de afgesproken SHA-256.")
+        try:
+            leveringen = json.loads(inhoud)["leveringen"]
+            for levering in leveringen:
+                if not (levering["volledig"] and isinstance(levering["onderneming"], str)
+                        and levering["bestanden"]):
+                    raise ValueError(f"Levering {levering['id']} is niet volledig.")
+                bronnen = [b["bron"] for b in levering["bestanden"]]
+                if len(set(bronnen)) != len(bronnen):
+                    raise ValueError(f"Levering {levering['id']} noemt een bron dubbel.")
+                for b in levering["bestanden"]:
+                    datetime.fromisoformat(b["opgehaald_op"])
+                    _pad(b["sha256"], self.map / "bronnen")
+        except (KeyError, TypeError, ValueError) as fout:
+            raise ValueError(f"Selectie {naam} is ongeldig: {fout!r}") from fout
+        if len({levering["id"] for levering in leveringen}) != len(leveringen):
+            raise ValueError(f"Selectie {naam} noemt een levering dubbel.")
+        afwezig = sorted({f"levering {levering['id']} · {b['bron']}" for levering in leveringen
+                          for b in levering["bestanden"]
+                          if not _pad(b["sha256"], self.map / "bronnen").is_file()})
+        if afwezig:
+            raise Ontbreekt(f"{len(afwezig)} bestanden van selectie {naam} ontbreken: " + "; ".join(afwezig))
+        return leveringen
+
+    def levering(self, levering):
+        """De levering uit de selectie met alle bestanden, elk bij het lezen gecontroleerd."""
+        basis = self.map / "bronnen"
+        bestanden = {}
+        for b in levering["bestanden"]:
+            try:
+                bestanden[b["bron"]] = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])},
+                                             basis)
+            except ValueError as fout:
+                raise ValueError(f"{fout} Levering {levering['id']} · {b['bron']}") from fout
+        return Levering(levering["onderneming"], levering["isin"], levering["code"], bestanden)
 
 
 class Aandelen:
