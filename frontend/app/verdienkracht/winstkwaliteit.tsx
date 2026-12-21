@@ -286,7 +286,8 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
     : [`${namen.leases} ontbreekt, niet afgetrokken`];
   const rente = saldo == null ? [`Saldo van rente en dividend ${status("saldo_rente").join(", ")}`]
     : [saldo > 0 ? `Saldo van rente en dividend +${miljoen(saldo)} · opgeteld bij de operationele kasstroom`
-      : `Saldo van rente en dividend ${miljoen(Math.abs(saldo))}${pct("saldo_rente")}`, ...status("saldo_rente")];
+      // Een saldo is netto: het teken toont de richting, ook naast uitgaven zonder teken.
+      : `Saldo van rente en dividend ${miljoen(saldo)}${pct("saldo_rente")}`, ...status("saldo_rente")];
   const blokje = (post: "leases" | "saldo_rente", soort?: string) =>
     totalen[post] == null ? styles.leeg : post === "saldo_rente" && (saldo ?? 0) > 0 ? styles.optelling : soort;
   const eind = voorbehoud(kasmaat, valuta, jaren);

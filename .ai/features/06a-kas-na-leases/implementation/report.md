@@ -9,7 +9,7 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
 
 | Acceptatiepunt | Uitkomst van de bouw |
 |---|---|
-| 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 9.940 · 12.158 · 8.826 · 333 = 31.257. |
+| 1 · Ahold 5 jaar | **92,9%** (9.940 tegenover 10.694), minder kas dan winst, 598 niet in te delen. 2025: **2.378**, +208 (+10%) ten opzichte van 2024, meer kas dan winst (groepswinst 2.264). Waterval 6.989 · −2.564 · 4.425 · −1.944 · −103 · 2.378. Som 9.940 · 12.158 · 8.826 · −333 = 31.257; het saldo van rente en dividend staat met teken (zie Derde herstel). |
 | 2 · Ahold 10 jaar | **98,7%** (11.931 tegenover 12.091) over 2020–2025. Open: 700 aan ontvangsten is niet in te delen. |
 | 3 · Shell | **126,6%** (2021–2025), **158,5%** (2019–2025), 2025 **21.768**, telkens vóór leasebetalingen. In de waterval staat bij Leases een leeg vak **Ontbreekt** zonder hoogte, geen nul. In de periodebalk staat "Leasebetalingen ontbreekt, niet afgetrokken", zonder bedrag of percentage. Niet in te delen: 16.458 en 22.618, per jaar herleidbaar tot `shel:OtherInflowsOfCashClassifiedAsInvestingActivities`. Conclusie overal open. In 2020 alleen "vóór leasebetalingen". |
 | 4 · Nike 5 jaar | **92,3%**, vóór aflossing van financiële leases, minder kas dan winst, 60 niet in te delen. In de waterval staat bij Rente en dividend het vak **Al verwerkt**, met de zin "betaalde rente, ontvangen rente en ontvangen dividend al in de operationele kasstroom". In de periodelegenda staat "Saldo van rente en dividend al verwerkt in de operationele kasstroom". Eindstand **2.184**. |
@@ -50,6 +50,18 @@ Gerekend op `loop-65` via `AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh 2033acd` 
   - Schermproef met `page.route`: Ahold, Shell en Nike op 5 en 10 jaar, de bank, en twee controles op Nike-basis. Op 1280 en 375 pixels zonder overloop.
     - Controle 1: in 2026 een rentesaldo van 0 en leases van 100, eerdere jaren verwerkt of ontbrekend. Waterval "0"; legenda "Saldo van rente en dividend 0 · 0%, al verwerkt in de operationele kasstroom in 2022–2025".
     - Controle 2: elk jaar 100 operationele kas en 120 investeringen, zonder betaalgegevens. De tekst zonder balk luidt "aflossing van financiële leases ontbreekt, niet afgetrokken; saldo van rente en dividend ontbreekt", zonder nul.
+
+## Derde herstel
+
+**R3-F1 · Teken van het saldo in de periodeweergave.** De legenda en de tekst zonder balk toonden een negatief saldo van rente en dividend zonder teken, zoals een uitgave. Een nettosaldo heeft echter een richting. Nu staat het saldo met zijn teken: −333 bij Ahold, +10 als optelling en 0 bij een werkelijk nulsaldo. Investeringen en leases blijven uitgaven zonder teken. De balkverdeling en de berekeningen zijn ongewijzigd; alleen de tekst in `winstkwaliteit.tsx` veranderde. Acceptatiepunt 1 noemt in de som "333"; het scherm toont nu "−333".
+
+**Bewijs.** De bronbedragen zijn niet opnieuw gemeten; de meting van de monitor geldt. In één schermproef (`page.route`, 1280 en 375 pixels, geen overloop) staan vier controles op Nike-basis:
+- **Negatief saldo.** 200 operationele kasstroom, 240 investeringen, 0 leases en een saldo van −10. Zonder balk: "−50 kas na leases en rente … na 240 bruto investeringen, aflossing van financiële leases 0; saldo van rente en dividend −10, uit 200 operationele kasstroom".
+- **Positief saldo.** Legenda: "Saldo van rente en dividend +10 · opgeteld bij de operationele kasstroom", met "750 + saldo van rente en dividend 10 = 100%".
+- **Ontbrekend.** "aflossing van financiële leases ontbreekt, niet afgetrokken; saldo van rente en dividend ontbreekt".
+- **Nul naast al verwerkt.** "0 · 0%, al verwerkt in de operationele kasstroom in 2022–2025". Bij Nike zelf: "al verwerkt in de operationele kasstroom".
+
+`sh scripts/check.sh`: exit 0 (66 tests geslaagd, typen gegenereerd).
 
 ## Wat er veranderde
 
