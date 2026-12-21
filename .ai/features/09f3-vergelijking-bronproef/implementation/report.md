@@ -1,0 +1,235 @@
+# Bouwverslag 09f3 · De gedeelde broncache per onderneming aanvullen en verversen
+
+## Uitkomst in het kort
+
+Met `sh scripts/broncache.sh aanvullen|verversen <ISIN> <code> <lijst> <sha256> <nieuwe lijst> [<lokale cache>]`
+vul ik buiten de Loop één onderneming aan of ververs ik haar levering. Er is geen database nodig.
+De uitvoer noemt de gebruikte levering met haar vindplaats, de ophaaltijden, de bronnen die zijn
+opgevraagd (of "geen") en de nieuwe lijst met haar SHA-256 en het aantal ongewijzigde leveringen.
+Verdienkracht en de beheeropdracht gebruiken dezelfde functie `lever`. Die raadpleegt altijd eerst
+Opslag. `sh scripts/vergelijk.sh <commit> [<lijst> <sha256>]` kiest optioneel een lijst. Zonder
+keuze gelden `loop-65` en `6ff48256…cbdcd`.
+
+Bronproef met Genuine Parts (US3724601055 GPC.US):
+
+- aanvullen uit de vaste set: 0 bronverzoeken;
+- opnieuw aanvullen: 0 bronverzoeken;
+- lokaal overnemen: 0 bronverzoeken, met ophaaltijden en SHA-256's gelijk aan het origineel;
+- gericht verversen: alleen GPC opgevraagd, de andere 19 leveringen zijn identiek;
+- onderbroken verversen: de vorige lijst blijft bruikbaar.
+
+`vergelijk.sh` geeft tegen `a7072e3` op de nieuwe lijst en op `loop-65` telkens 20 leveringen,
+140 van 140 gelijk, 0 bronverzoeken en exitstatus 0.
+
+## Wijziging
+
+- **Applicatie: `backend/aimm/bronlevering.py` (nieuw)** bevat `lever(opslag, isin, code, ververs=)`.
+  Dat is de enige ingang voor `haal_jaarcijfers` en `haal_aanvulling`. `lever` werkt zo:
+  1. Ze vraagt `opslag.beschikbaar(isin, code)`, ook bij verversen. Een fout van Opslag stopt hier.
+  2. Bij aanvullen hergebruikt ze een bruikbare levering.
+  3. Anders volgen identificatie (EODHD, GLEIF) en `controleer_koppeling`.
+  4. Daarna `opslag.deel(...)`, alleen bij aanvullen: heeft de onderneming al een levering via een
+     andere notering, dan stopt het hier.
+  5. Pas dan volgen SEC/ESEF, `bewaar_bestand` per bijlage en `bewaar`.
+
+  De module kent geen webframework en geen database. Zo draaien beide aanroepers dezelfde code.
+- **`backend/aimm/app.py`**: `verzamel` roept `lever(Verdienkracht(id), …)` aan. De klasse
+  `Verdienkracht` doet de bestaande databasestappen: controle van notering en koppeling onder
+  vergrendeling, identificatielevering, opslag van de levering en koppeling. `werk_bij`, de
+  verversingsmelding en `rond_af` zijn ongewijzigd.
+- **Opslag (`backend/aimm/opslag.py`)**, publieke API van `Broncache`:
+  - `beschikbaar(isin, code, lijst, sha256, lokaal=None)` zoekt achtereenvolgens in de gekozen
+    lijst, de andere lijsten (elk gecontroleerd tegen het eigen `.sha256`) en een lokale cache.
+    Noemen de lijsten bij één ISIN twee ondernemingen, dan is dat tegenstrijdig.
+  - `van(onderneming, …)` zoekt een levering van dezelfde onderneming.
+  - `beschikbaar` en `van` lezen elk bestand van de **gekozen** levering met de bestaande
+    `_lees`-controle vóór het antwoord. De andere 450 bestanden worden alleen op aanwezigheid
+    gecontroleerd.
+  - `bewaar_bestand`, `neem_over` (oorspronkelijke ophaaltijden) en `publiceer(naam, lijst,
+    sha256, levering, vervang)` vormen de schrijfkant.
+  - `publiceer` controleert eerst volledigheid, ophaaltijden en de SHA-256 van elk bestand. Daarna
+    schrijft ze eerst `<naam>.sha256` en als laatste `<naam>.json`, via `os.link`. Een bestaande
+    lijst wordt dus nooit overschreven. Tijdelijke bestanden zijn verborgen. Bestanden zijn `0400`.
+    Een map zonder schrijfrecht krijgt alleen tijdens Opslags eigen schrijfactie `u+w`.
+  - psycopg is optioneel geladen. Broncache werkt zo met alleen de standaardbibliotheek.
+- **`scripts/broncache.py` en `broncache.sh`**: de beheeropdracht op de host (`python3` ≥ 3.13). De
+  adapter `Gedeeld` geeft `lever` de broncache. Bronsleutels komen uit `.env`.
+  **`scripts/cachemap.sh`** is nu de enige plek die de cachelocatie bepaalt, voor beide scripts.
+- **`scripts/vergelijk.sh`**: neemt optioneel `<lijst> <sha256>` en leest symbolische links
+  (`tar --dereference`). Het script haalt nog steeds niets op en importeert `lever` niet.
+- **A1 (`regels.toml`, `controle.py`)**:
+  - `[ophalen]` noemt `functie = "aimm.bronlevering.lever"` en de twee ingangen. A1 meldt elke
+    aanroep daarvan buiten die functie. Dat geldt in `backend/aimm/` en `scripts/*.py`, ook via
+    een alias of het pakket. `zoek_noteringen` valt erbuiten.
+  - `applicatie` is een lijst (`aimm.app`, `aimm.bronlevering`). Het contract "alleen het pakket
+    zelf" geldt dus ook voor de nieuwe module. Een module die in een voorbeeld ontbreekt, levert
+    niets op.
+  - De gedeelde importbinding (`_bindingen`, `_doel`) is uit de opslagcontrole gehaald. De
+    meldingen blijven gelijk.
+- **README**: lijstkeuze bij de vergelijking en de nieuwe sectie *Broncache aanvullen of
+  verversen*.
+- **Test**: `backend/tests/test_bronlevering.py`, één test met 9 gevallen, uitgewerkt onder
+  acceptatie 3.
+
+## Bewijs
+
+Bronproef op de echte levering van Genuine Parts uit #65 (`loop-65 #20`, 57 bestanden). De
+lijst `zonder-gpc` is `loop-65` zonder die onderneming. De scripts staan in
+[`bronproef/`](bronproef/) en draaien `scripts/broncache.py` met tellende vervangers voor Ophalen.
+Elke netwerkverbinding wordt geweigerd en geteld.
+
+### Acceptatie 1
+
+| Stap | Uitvoer (kern) | Opvragen | Netwerk | Status |
+|---|---|---|---:|---:|
+| Aanvullen op `zonder-gpc` | hergebruikt uit `loop-65 #20`; nieuwe lijst `aangevuld` `388c5e5c…20728`, 20 leveringen, 19 ongewijzigd | geen | 0 | 0 |
+| Opnieuw aanvullen op `aangevuld` | hergebruikt uit `aangevuld #20`; "Geen nieuwe lijst" | geen | 0 | 0 |
+| Lokaal: cache B met alleen `zonder-gpc`, lokale cache met alleen GPC | hergebruikt uit `export-gpc #20 (lokaal)`; `lokaal-aangevuld` `7fea60af…cd722` | geen | 0 | 0 |
+| Verversen op `aangevuld` (nagespeeld antwoord, ophaaltijd 2026-12-21T12:00Z) | nieuw opgehaald, 57 bestanden; `ververst` `8c4aaaf8…1bca`, 19 ongewijzigd | EODHD GPC.US 1, SEC 40987 1, SEC-bijlagen 40987 1 | 0 | 0 |
+
+Controle (`bronproef/controle.py`):
+
+- **Lokaal overgenomen levering:** ophaaltijden en SHA-256's zijn gelijk aan `loop-65 #20`. De
+  57 bestanden in B zijn eigen kopieën en bij het lezen gecontroleerd.
+- **`ververst`:** de overige 19 leveringen zijn identiek aan `aangevuld`. GPC heeft overal
+  ophaaltijd `2026-12-21T12:00:00+00:00`, dezelfde inhoud en id 21. Er kwamen 0 nieuwe
+  bronbestanden bij, omdat de inhoud gelijk was.
+- **Echte route:** `AIMM_CACHE=<proefcache-a> sh scripts/broncache.sh aanvullen … zonder-gpc …
+  aangevuld-via-sh` draaide op host-`python3` zonder Docker. Uitkomst: "Opvragen bij bronnen:
+  geen", 20 leveringen, 19 ongewijzigd, exit 0.
+
+### Acceptatie 2
+
+- **Onderbroken verversen.** De verbinding valt weg bij de SEC-bijlagen. Uitvoer: "Gestopt:
+  Verbinding verbroken … De lijst aangevuld blijft ongewijzigd.", status 1. Er verscheen geen
+  nieuwe lijst; alleen eerder gepubliceerde namen staan in `selecties/`, zonder verborgen restanten.
+  `sha256sum --check --quiet` slaagt voor `loop-65`, `zonder-gpc`, `aangevuld`, `ververst` en
+  `lokaal-aangevuld`. Opnieuw publiceren onder `aangevuld` wordt geweigerd: "Selectie aangevuld
+  bestaat al; een lijst wordt nooit overschreven."
+- **Na geslaagde verversing.** `aangevuld #20` en `loop-65 #20` zijn nog leesbaar: 57 bestanden,
+  elk tegen de SHA-256 gecontroleerd, met de oorspronkelijke ophaaltijden.
+- **Beschadigde gekozen levering.** Eén GPC-bestand in cache B is een eigen kopie. Ik verving het
+  door een zelfstandig bestand met andere inhoud. Aanvullen en verversen stoppen beide vóór elke
+  opvraag: "Gestopt: Beschadigd bronbestand. Levering 20 · SEC (lokaal-aangevuld #20).", status 1,
+  opvragen geen, netwerk 0.
+- **`vergelijk.sh` tegen `a7072e3`**, werkmap `0462bcf`, zonder lokale wijzigingen:
+
+  | Aanroep | Lijst en SHA-256 | Leveringen | Gelijk | Bronverzoeken | Exit |
+  |---|---|---:|---:|---:|---:|
+  | `AIMM_CACHE=<proefcache-a> sh scripts/vergelijk.sh a7072e3 ververst 8c4aaaf8…` | `ververst`, `8c4aaaf860fefdb73eb07933e67e272949e06e438114b45d9b1a692b2c0e1bca`; GPC als `ververst #21` | 20 van 20 per versie | 140 van 140 | 0 en 0 | 0 |
+  | `sh scripts/vergelijk.sh a7072e3` | `loop-65`, `6ff48256e093c5b4eb25339391db2c4c37bacb023ad436536857ff88615cbdcd`; cache `/projects/aim/aimm-cache` | 20 van 20 per versie | 140 van 140 | 0 en 0 | 0 |
+
+### Acceptatie 3
+
+- **Gedragstest.** `test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald` heeft
+  9 gevallen:
+  - aanvullen, al aanwezig;
+  - aanvullen, alleen lokaal beschikbaar;
+  - aanvullen, bevestigd ontbrekend;
+  - nieuw aandeel van een onderneming met levering;
+  - verversen;
+  - verversen met een `ISIN:`-sleutel;
+  - verversen met een beschadigd bestand;
+  - verversen met een tegenstrijdige registratie in Opslag;
+  - verversen waarbij de identificatie de registratie niet bevestigt.
+
+  De test gebruikt een echte `Broncache` in `tmp_path`, zonder netwerk en zonder database. Hij legt
+  per geval de exacte reeks vragen aan Opslag en Ophalen vast. Een opvraag vóór
+  `opslag.beschikbaar`, of in een geval zonder opvragen, faalt direct.
+  - Mutatieproef: met verversen zonder eerst Opslag falen alle 5 verversgevallen.
+  - `sh scripts/check.sh` op `0462bcf`: 62 geslaagd (was 53), typen in orde.
+- **Architectuurcontrole** (`sh scripts/architectuur.sh`):
+  - productiecode: A1–A5 elk 0, "geen schendingen";
+  - `voorbeelden/schoon`: alle 0;
+  - `schending`: A1 2, A2 3, A3 2, A4 5, A5 3, gelijk aan 09f2;
+  - `onleesbaar`: A5 onvolledig, gelijk aan 09f2.
+- **A1-proef op een tijdelijke kopie.** Toegevoegd: in `app.py` een import van `haal_jaarcijfers`
+  en `def snel_ophalen(code): return haal_jaarcijfers(code)`, en in `bronlevering.py`
+  `from .normalisatie.identificatie import Identificatie`.
+
+  ```
+  A1 backend/aimm/app.py:345  haal_jaarcijfers(code)
+      Financiële bronleveringen worden alleen via aimm.bronlevering.lever opgehaald; die raadpleegt eerst Opslag.
+  A1 backend/aimm/bronlevering.py:12  aimm.bronlevering -> aimm.normalisatie.identificatie
+      De applicatie gebruikt alleen de publieke ingang van een module, het pakket zelf.
+    A1 Modulegrenzen             2
+  Resultaat: schendingen gevonden
+  exitstatus 1
+  ```
+
+  Een eerdere variant met een script `scripts/omweg.py` gaf ook meldingen voor
+  `o.haal_aanvulling(…)` na `import aimm.ophalen as o`, voor `ophalen.haal_jaarcijfers(…)` en voor
+  `h(…)` na `from aimm.ophalen import haal_aanvulling as h`. `zoek_noteringen` gaf geen melding.
+
+### Verdienkracht via dezelfde functie
+
+Losse proef in de eigen Compose-omgeving op een tijdelijke database. De database werd na afloop
+verwijderd. `verzamel` kreeg de opgeslagen GPC-bestanden als nagespeelde bron:
+
+| Stap | Opvragen | Uitkomst |
+|---|---|---|
+| Nieuw aandeel | EODHD, SEC, SEC-bijlagen | registratie `CIK:40987`, levering 1 actueel, analyse aanwezig, geen fout |
+| Verversen | EODHD, SEC, SEC-bijlagen | levering 2 actueel |
+| Opnieuw zonder verversen | geen | levering 2 blijft actueel |
+
+## Isolatie van de bronproef
+
+- **Originelen alleen als leesbron.** De proefcaches staan in `/projects/aim/proef-09f3.yLFa/`,
+  buiten Git en buiten de werkmap. Ze bevatten eigen mappen met per bestand een **symbolische
+  link** naar het origineel. Er zijn geen harde links en geen `chmod` op gedeelde bestanden of
+  mappen gebruikt. Lijsten en controlebestanden zijn eigen kleine kopieën (samen ±6 MB). Alleen
+  de lokale overname maakte echte kopieën: 60 MB voor GPC in cache B. Er is geen volledige kopie
+  van de cache gemaakt.
+- **Waarom de originelen veilig bleven.** Opslag opent een bestaand pad nooit om te schrijven.
+  `_bewaar` slaat een bestaand bestand over, ook als het een link is, en publiceert alleen via
+  nieuwe namen. De mappen in de proefcache zijn eigen en schrijfbaar, dus `_schrijfbaar` deed
+  daar niets. Beschadigd is alleen een eigen kopie in cache B; die kopie is vervangen, niet
+  bewerkt. `vergelijk.sh` volgt links bij het inpakken. Alleen de kopie in de container wordt
+  alleen-lezen gemaakt.
+- **Controle achteraf.** `find /projects/aim/aimm-cache -newer marker -o -cnewer marker` gaf
+  0 treffers, dus ook geen gewijzigde rechten. `sha256sum --check --quiet selecties/loop-65.sha256`
+  slaagde. De cache heeft nog 453 bestanden.
+- **Hergebruik door de acceptatietest.**
+  - Het bewijs staat in `/projects/aim/proef-09f3.yLFa/`: `vergelijk-ververst.log`,
+    `vergelijk-standaard.log` en `check.log`. De proefcaches zijn met `controle.py` opnieuw te
+    controleren.
+  - Een nieuwe proef: maak een lege map met `mktemp -d /projects/aim/proef-09f3.XXXX`. Daarin
+    `python3 bronproef/opzet.py <map>`, daarna de stappen met `bronproef/proef.py` en
+    `bronproef/controle.py <map>`.
+  - Een volledige herhaling in een lege map gaf dezelfde uitkomsten. Een proefmap is daarna veilig
+    te verwijderen met `rm -rf`: dat verwijdert alleen links, niet de doelen.
+  - Pak een proefcache niet uit, kopieer hem niet met `cp -L` of `-a` naar de cache terug, en
+    gebruik er geen `chmod -R` op.
+
+## Architectuur
+
+`lever` staat niet in `app.py` maar in `backend/aimm/bronlevering.py`. Dat is een
+applicatiemodule zonder webserver, op verzoek van Erwin tijdens de bouw. `app.py` bouwt bij het
+laden de webserver en de toegangsinstellingen op en heeft fastapi en psycopg nodig. De
+beheeropdracht moet op de host draaien, want Docker kan de cache niet koppelen. Het eerdere
+alternatief was een eigen protocol tussen twee processen; dat is vervallen.
+
+- **Bewaking.** A1 geeft de nieuwe module dezelfde regels als `app.py`.
+- **Strijdige bron.** De zin in CLAUDE.md "de applicatie `backend/aimm/app.py`" noemt dit
+  bestand nog niet.
+- **Eenvoudigste herstel.** Erwin vult die zin aan met "en `backend/aimm/bronlevering.py`". Ik
+  heb CLAUDE.md niet gewijzigd.
+
+## Wat onzeker blijft
+
+- **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
+  niet op de ontwikkelhost. Daar is volgens Erwin Python 3.14 aanwezig.
+- **Echte cache niet beschreven.** Het schrijven naar de echte cache, met mappen zonder
+  schrijfrecht, is niet geprobeerd. `_schrijfbaar` geeft daar alleen tijdens het schrijven `u+w`
+  en zet het daarna terug. Een eerste echte aanvulling laat zien of dat zo werkt.
+- **Geen echte download.** De verversing is nagespeeld met het opgeslagen bronantwoord. De echte
+  opvraag gebruikt de bestaande code van Ophalen, maar is in deze stap niet uitgevoerd.
+- **Gelijktijdig publiceren.** Twee gelijktijdige publicaties onder dezelfde nieuwe naam kunnen
+  een `.sha256` achterlaten die niet bij de lijst past. `selectie` meldt dat dan als afwijkend.
+  Een lijst wordt nooit stil overschreven.
+- **Kleine verschuiving in `verzamel`.** Bij verversen controleert Verdienkracht de notering niet
+  meer na de identificatie, alleen bij het bewaren. Een intussen verwijderd aandeel kost daardoor
+  hooguit de SEC- of ESEF-opvraag en wordt daarna gemeld.
+- **Zoeken in alle lijsten.** `beschikbaar` leest elke lijst in de cache en controleert de
+  aanwezigheid van haar bestanden. Eén beschadigde lijst blokkeert daardoor elke beheeropdracht
+  tot herstel. Zo vraagt de tabel in de spec het. Bij veel lijsten kost het meer tijd.
