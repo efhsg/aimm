@@ -1,6 +1,6 @@
 # Stap 06a — Kas na leases en rente als hoofdmaat
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -21,24 +21,32 @@ Bij Ahold Delhaize staat nu groot 178,6% van de winst. Volgens deze maat is het 
 2. **Waterval.** Na de vrije kasstroom volgen de leasebetalingen en het **saldo van
    rente en dividend**. De eindstand valt het meest op.
 3. **Kas en groepswinst per jaar.** De donkere staaf toont kas na leases en rente.
-4. **Som over de periode.** De balk verdeelt de operationele kasstroom in investeringen,
-   leasebetalingen, het saldo van rente en dividend en wat overblijft.
+4. **Som over de periode.** De balk toont hoe ik van de operationele kasstroom via
+   investeringen, leasebetalingen en het saldo van rente en dividend bij de eindstand kom.
+   In de waterval en de periodebalk is een positief saldo zichtbaar als optelling.
 
-**Ik lees alleen een conclusie die standhoudt.** AIMM kan niet elke post vinden of indelen:
+**Ik lees alleen een conclusie die standhoudt.** Ik zie de som van de bekende posten
+en wat ontbreekt. Voor elk jaar en de hele periode geldt dezelfde regel.
 
-- **Een betaling ontbreekt.** Alle bekende posten tellen mee. Het getal heet dan
-  **hooguit**, met de betaling die ontbreekt. Onder 100% houdt "minder kas dan winst"
-  stand. Vanaf 100% blijft de conclusie open.
-- **Een ontvangst is niet in te delen.** Meldt de publicatie een overige
-  investeringsontvangst die geen standaardpost voor rente, dividend of verkoop is,
-  dan telt zij niet mee en zie ik het bedrag. Zou zij het percentage tot 100% of
-  hoger brengen, dan blijft de conclusie open.
-- **Bij een bovengrens** zegt het verschil met vorig jaar alleen iets over de bekende
-  posten, niet over kas na leases en rente. Dat staat er dan bij.
+- **Niet in te delen ontvangsten** blijven buiten de som. Ik zie hun bedrag. Gebruik de
+  [indeling van 09f](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py).
+  Het voorbehoud omvat ontvangsten die alleen onder overige investeringskasstromen
+  vallen en per jaar het positieve deel van het algemene overige saldo. Tel een
+  ontvangst nooit dubbel, ook niet via een subtotaal.
+  Desinvesteringen en financiële beleggingen, waaronder depositomutaties en terugontvangen
+  hoofdsommen, blijven buiten de maat en geven geen voorbehoud.
+- **Een betaling ontbreekt.** Ik zie welke. Ik zie **hooguit** bij de som van de bekende
+  posten plus alle mogelijke extra ontvangsten. Een jaarverschil betreft dan alleen de bekende posten.
+- **Minder kas dan winst** houdt alleen stand als zelfs met alle mogelijke extra ontvangsten
+  minder dan 100% wordt bereikt. Kan een ontbrekende betaling of onzekere ontvangst de
+  vergelijking veranderen, dan blijft de conclusie open.
+- **De omvang van mogelijke extra ontvangsten is onbekend.** Dan vervalt **hooguit**
+  en blijft “minder kas dan winst” onbewezen. Dit geldt ook als uit de verslaggevingsregels of de
+  uitgesplitste kasstroomstaat niet blijkt of ontvangen rente en dividend al operationeel
+  zijn verwerkt, afzonderlijk zijn meegenomen of buiten de operationele kasstroom ontbreken.
 
 **Eén maat per periode.** De vergelijkbare jaren van de vrije kasstroom bepalen de periode.
-Ontbreekt in één van die jaren een betaling, dan is het hele percentage een bovengrens.
-Een som laat zo geen jaar stil weg. Ik zie welke jaren meetellen en waarom andere uitvallen.
+Alle voorbehouden uit die jaren gelden voor de som. Ik zie welke jaren meetellen en waarom andere uitvallen.
 De analyse levert de maat, de conclusie en de uitleg. De rapportage rekent niet.
 
 ## Waarom deze maat
@@ -84,42 +92,76 @@ en eerdere jaarverslagen
 
 | Boekjaar | Groepswinst | Operationele kasstroom | Bruto investeringen | Leases | Betaalde rente | Ontvangen rente | Ontvangen dividend | Kas na leases en rente | % van winst | Niet in te delen |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 2020 | 1.397 | 6.343 | 2.659 | 1.584 | 149 | 24 | 16 | 1.991 | 143% | 99 |
+| 2020 | 1.397 | 6.343 | 2.659 | 1.584 | 149 | 24 | 16 | 1.991 | 143% | 102 |
 | 2021 | 2.246 | 5.468 | 2.371 | 1.569 | 138 | 16 | 28 | 1.434 | 64% | 103 |
 | 2022 | 2.546 | 6.110 | 2.490 | 1.755 | 174 | 56 | 38 | 1.785 | 70% | 115 |
 | 2023 | 1.874 | 6.466 | 2.434 | 1.815 | 226 | 160 | 22 | 2.173 | 116% | 117 |
 | 2024 | 1.764 | 6.224 | 2.299 | 1.743 | 230 | 196 | 22 | 2.170 | 123% | 125 |
 | 2025 | 2.264 | 6.989 | 2.564 | 1.944 | 261 | 130 | 28 | 2.378 | 105% | 138 |
 | **2021–2025** | **10.694** | 31.257 | 12.158 | 8.826 | 1.029 | 558 | 138 | **9.940** | **92,9%** | 598 |
-| **2020–2025** | **12.091** | 37.600 | 14.817 | 10.410 | 1.178 | 582 | 154 | **11.931** | **98,7%** | 697 |
+| **2020–2025** | **12.091** | 37.600 | 14.817 | 10.410 | 1.178 | 582 | 154 | **11.931** | **98,7%** | 700 |
 
-De kolom **niet in te delen** is `aholddelhaize:LeasePaymentsReceivedOnLeaseReceivables`,
-verankerd aan `ifrs-full:OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities`.
-Met dat bedrag erbij is het over vijf jaar 98,5%: "minder kas dan winst" houdt stand.
-Over de langere periode is het 104,4%: de conclusie blijft open.
+De ontvangen onderhuur (598 over vijf jaar, 697 over zes) is
+`aholddelhaize:LeasePaymentsReceivedOnLeaseReceivables`, alleen verankerd aan
+`ifrs-full:OtherInflowsOutflowsOfCashClassifiedAsInvestingActivities`.
+Ter controle staan hieronder de jaarbedragen uit de gepubliceerde kasstroomstaten.
+
+| Boekjaren | Overig saldo | Mutatie kortlopende deposito’s |
+|---|---:|---:|
+| [2020 / 2021](https://media.aholddelhaize.com/media/l0vl1bkp/summary-report-q4-2021.pdf#page=16) | +3 / −2 | −60 / +44 |
+| [2022 / 2023](https://media.aholddelhaize.com/media/tbpm0n3o/interim-report-q4-2023.pdf#page=15) | −13 / −171 | geen afzonderlijke regel |
+| [2024 / 2025](https://media.aholddelhaize.com/media/bdsnpbxm/ahold-delhaize-q4-2025-summary-report.pdf#page=17) | −16 / −61 | geen afzonderlijke regel |
+
+Over vijf jaar blijft 9.940 + 598 = 10.538 onder 10.694 (98,5%). Over zes jaar komt
+er ook 3 uit 2020 bij. Met 700 extra bereikt de kas 104,5% van de winst en blijft
+de conclusie open.
 
 **Shell · USD.** De leasebetalingen ontbreken. Betaalde en ontvangen rente zijn standaardposten
 buiten de operationele kasstroom. Nu laat AIMM de betaalde rente weg, omdat zij ook leaserente
 kan bevatten. Zolang de leasebetalingen niet zijn afgetrokken, is dubbeltelling uitgesloten.
 
-| Periode | Vrije kasstroom | Ontvangen rente | Betaalde rente | Hooguit | Groepswinst | % van winst |
+| Periode | Vrije kasstroom | Ontvangen rente | Betaalde rente | Bekende posten | Groepswinst | % van winst |
 |---|---:|---:|---:|---:|---:|---:|
 | 2024 | 35.086 | 2.399 | 4.557 | 32.928 | 16.521 | 199% |
 | 2025 | 23.916 | 1.956 | 4.104 | 21.768 | 18.119 | 120% |
 | 2021–2025 | 162.118 | 7.808 | 20.793 | **149.133** | 117.780 | **126,6%** |
 | 2019–2025 | 198.845 | 9.251 | 29.547 | **178.549** | 112.678 | **158,5%** |
 
+Shell meldt onder *Other investing cash inflows* in [2019–2022](https://www.sec.gov/Archives/edgar/data/1306965/000130696523000011/a6-kshellannualaccounts2022.htm)
+respectievelijk 2.921, 3.239, 2.928 en 2.060 en in [2023–2025](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017027/shellannualreportandacco.htm)
+4.269, 4.576 en 2.625. Dat is 16.458 over vijf en 22.618 over zeven jaar.
+Dezelfde staten tonen ontvangen dividend van joint ventures en deelnemingen onder
+operationele kasstromen en ontvangen rente apart onder investeringen. De overige
+ontvangsten zijn dus in omvang begrensd. Zonder nadere indeling door de XBRL-relaties
+is de bovengrens (149.133 + 16.458) / 117.780 = **140,6%** over vijf jaar,
+(178.549 + 22.618) / 112.678 = **178,5%** over zeven jaar en 21.768 + 2.625 =
+**24.393** voor 2025. De vergelijking blijft ook zonder die ontvangsten open.
+
 **Andere ondernemingen, 5 / 10 jaar**
 
-| Onderneming | Percentage | Wat ontbreekt | Conclusie |
+| Onderneming | Bekende posten / groepswinst | Wat ontbreekt | Conclusie |
 |---|---:|---|---|
 | TotalEnergies | 112,1% / 127,3% | leasebetalingen; geen afzonderlijke rentepost | open |
 | Apple | 103,7% / 105,4% | aflossing van financiële leases | open |
 | Nike | 92,3% / 96,6% | aflossing van financiële leases | minder kas dan winst |
 | Heineken, ASML, Airbus, Alphabet, GPC | geen | investeringen in alle of bijna alle jaren | open, zoals nu |
 
-Onder US GAAP zitten rente, dividend en operationele leases al in de operationele kasstroom.
-Alleen de aflossing van financiële leases kan ontbreken.
+Voor [Nike](https://www.sec.gov/Archives/edgar/data/320187/000130817926000376/nke015577-ars.pdf#page=152)
+volstaat US GAAP. [ASC 230-10-45-16(b)](https://kpmg.com/kpmg-us/content/dam/kpmg/frv/pdf/2026/statement-cash-flows.pdf#page=48)
+rekent ontvangen rente en dividend tot de operationele kasstroom. Ook betaalde rente
+en operationele leases zitten daar al in.
+Alleen de aflossing van financiële leases kan als betaling ontbreken.
+
+Bij **Nike · USD** toont *Other investing activities*
+(`us-gaap:PaymentsForProceedsFromOtherInvestingActivities`) in kasstroomrichting
+voor [2022 en 2023](https://www.sec.gov/Archives/edgar/data/320187/000032018723000039/nke-20230531.htm)
+−19 en +52 en voor [2024–2026](https://www.sec.gov/Archives/edgar/data/320187/000032018726000088/nke-20260531.htm)
+−15, +8 en −65. Alleen de twee ontvangsten tellen mee voor de bovengrens.
+Over vijf jaar is dat (21.371 + 60) / 23.143 = **92,6%**.
+In [2017–2019](https://www.sec.gov/Archives/edgar/data/320187/000032018719000051/nke-531201910k.htm)
+was er geen positief saldo, in [2020 en 2021](https://www.sec.gov/Archives/edgar/data/320187/000032018722000038/nke-20220531.htm)
+kwam er 31 en 171 binnen. Over tien jaar is de bovengrens (40.184 + 262) / 41.611 =
+**97,2%**. Beide blijven onder 100%.
 
 **Wat nog onzeker is.** Bij TotalEnergies meldt de publicatie geen rente of dividend buiten de
 operationele kasstroom. De bouwer stelt vast of dat uit de kasstroomstaat zelf volgt.
@@ -150,12 +192,14 @@ Open **Verdienkracht** na **Opnieuw ophalen**. Bedragen in miljoenen.
    ontvangsten niet is in te delen. De waterval toont 6.989 − 2.564 = 4.425, dan −1.944 en −103,
    en eindigt op 2.378. De som toont 12.158, 8.826, 333 en 9.940, samen 31.257.
 2. **Ahold Delhaize → 10 jaar.** De tegel toont **98,7%** (11.931 tegenover 12.091) over
-   2020–2025. De conclusie is open, omdat 697 aan ontvangsten niet is in te delen.
-3. **Shell → 5 en 10 jaar.** De tegels tonen **hooguit 126,6%** en **hooguit 158,5%**, en
-   **hooguit 21.768** voor 2025. Ik lees dat de leasebetalingen ontbreken. Nergens staat dat er
-   meer kas overbleef dan winst.
-4. **Nike → 5 jaar (2022–2026).** De tegel toont **hooguit 92,3%** en concludeert dat er minder
-   kas overbleef dan winst. Ik lees dat de aflossing van financiële leases ontbreekt.
+   2020–2025. De conclusie is open, omdat 700 aan ontvangsten niet is in te delen.
+3. **Shell → 5 en 10 jaar.** Ik zie **hooguit 140,6%** over 2021–2025, **hooguit 178,5%**
+   over 2019–2025 en **hooguit 24.393** voor 2025. Een lagere grens kan ik narekenen
+   door in de bronproef alleen het bedrag weg te laten dat volgens de XBRL-relaties
+   in **Herkomst** al is ingedeeld. De leasebetalingen ontbreken en het oordeel blijft open.
+4. **Nike → 5 jaar (2022–2026).** De tegel toont **hooguit 92,6%** en minder kas dan winst.
+   Ik zie de bekende 92,3%, de 60 aan mogelijke extra ontvangsten en dat de aflossing
+   van financiële leases ontbreekt.
 5. Via **Bekijk bedragen → Herkomst** vind ik bij Ahold de ontvangen rente van 130 en het
    dividend van 28 in 2025 terug bij hun XBRL-post.
 6. Bij een bank en een verzekeraar verandert niets. Bij Ahold en Shell zijn namen en bedragen
