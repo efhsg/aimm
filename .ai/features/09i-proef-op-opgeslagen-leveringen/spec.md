@@ -1,6 +1,6 @@
 # Stap 09i — Proef op opgeslagen leveringen
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -17,14 +17,17 @@ Na deze stap merkt de Loop zo'n fout direct na de bouw. De acceptatietest gebrui
 dan de leveringen uit de gedeelde broncache via de gewone route van opslaan en
 tonen. Mijn cijfers en conclusies veranderen niet.
 
-### 1. Elke bouw bewijst dat alle leveringen op te slaan zijn — hoogste prioriteit
+### 1. Elke bouw controleert de JSON voor Opslag — hoogste prioriteit
 
 Na elke bouw verwerkt een servercontrole alle leveringen van de standaardlijst
 `loop-65` met de code van de werkmap. De controle normaliseert en analyseert
-elke levering en zet de uitkomst om zoals [Opslag](../../../backend/aimm/opslag.py#L630)
-haar bewaart. Dat moet lukken zonder stille omzetting naar tekst.
+elke levering en zet zowel de jaarcijfers als de analyse-uitkomst om naar geldige
+JSON voor [Opslag](../../../backend/aimm/opslag.py#L630), zonder waarden stilzwijgend
+in tekst te veranderen. Maak ook in de [roadmap](../../../docs/roadmap.md) bij
+09i het onderscheid duidelijk tussen de JSON-controle voor alle 20 leveringen
+en het schrijven in de database voor de gekozen ondernemingen in punt 2.
 
-- **Rood:** een levering kan niet worden gelezen, verwerkt of opgeslagen. De uitvoer
+- **Rood:** het lezen, verwerken of omzetten naar JSON mislukt. De uitvoer
   noemt per levering de notering, de fout en het pad naar de waarde.
 - **Groen:** alle leveringen zijn verwerkt, ook als bedragen veranderen. Of een
   verandering klopt, blijft een vraag voor de review en de bronproef.
@@ -44,8 +47,10 @@ Verdienkracht vindt in Opslag dus niets en haalt elke onderneming live op.
 
 Na deze stap kan de acceptatieagent in zijn eigen testomgeving gekozen ondernemingen
 uit de standaardlijst klaarzetten. De leveringen gaan via stdin naar de omgeving,
-zoals bij de vergelijking. Daarna volgen ze dezelfde weg als na het ophalen:
-Opslag bewaart de levering en [`werk_bij`](../../../backend/aimm/app.py#L165)
+zoals bij de vergelijking. Het klaarzetten zet het aandeel van het oorspronkelijke
+verzoek zonder Zoeken in de aandelenlijst. De applicatie koppelt het aan de
+onderneming van de levering na dezelfde [identificatie en koppelingscontrole](../../../backend/aimm/bronlevering.py#L46)
+als bij live ophalen. Opslag bewaart de levering en [`werk_bij`](../../../backend/aimm/app.py#L165)
 normaliseert, analyseert en kiest de actuele levering.
 
 - Daarna toont Verdienkracht deze ondernemingen zonder dat AIMM een bron raadpleegt.
@@ -87,18 +92,25 @@ Daarom volstaat ze niet als vaste controle.
 
 De [architectuur](../../../CLAUDE.md#architectuur) blijft leidend. Alleen Opslag
 leest de broncache. De applicatie coördineert het klaarzetten en start geen ophalen.
-Klaarzetten werkt alleen in een testomgeving van een worktree. De database van de belegger
-krijgt nooit leveringen uit een proefselectie. De lijst `loop-65` en de cache blijven
-ongewijzigd.
+Klaarzetten mag alleen in de eigen testomgeving van een worktree. Het weigert
+vóór de eerste schrijfactie in de [hoofdmap](../../../scripts/setup-env.sh#L24)
+of als Compose het project [`aimm`](../../../compose.yaml#L3) gebruikt, ook bij
+een ontbrekende projectnaam.
+De database van de belegger krijgt nooit leveringen uit een proefselectie.
+De lijst `loop-65` en de cache blijven ongewijzigd.
 
 Deze stap wijzigt geen berekening, koppeltabel of weergave. Een vast script voor de
 schermproef en het inkorten van de reviewrondes vallen erbuiten.
 
 ## Acceptatietest eigenaar
 
-1. Laat de bouwer de nieuwe controle draaien op `816c4b2`. Ze is rood en noemt de
-   zes ondernemingen uit de bronproef met hun pad. Op deze versie is ze groen,
-   binnen ongeveer een minuut.
-2. Laat de bouwer in een verse testomgeving Ahold, Shell en Nike klaarzetten. Open
-   ze daarna in Verdienkracht. Over vijf jaar staat er 92,9%, 126,6% en 92,3%,
-   met dezelfde conclusies als op `main`. Dat lukt ook als de API geen bron kan bereiken.
+1. Laat de bouwer de nieuwe controle draaien in een werkmap met `backend/aimm`
+   van `816c4b2`. Ze is rood en noemt de zes ondernemingen uit de bronproef met
+   hun pad. Met de nieuwe bouw is ze groen binnen ongeveer een minuut.
+   Controleer dat de roadmap de groene uitslag voor alle 20 leveringen
+   beschrijft als bewijs van geldige JSON.
+2. Laat de bouwer Ahold, Shell en Nike klaarzetten in een verse testomgeving
+   waarin de API vanaf het begin geen externe bron kan bereiken. Beperk die
+   afsluiting tot deze proef. Andere omgevingen behouden hun brontoegang. Open vanuit
+   de aandelenlijst voor elk aandeel Verdienkracht. Over vijf jaar staat er
+   92,9%, 126,6% en 92,3%, met dezelfde conclusies als op `main`.
