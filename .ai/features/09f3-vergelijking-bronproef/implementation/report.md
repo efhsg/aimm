@@ -268,6 +268,50 @@ Isolatie zoals hierboven: een nieuwe proefcache met symbolische links, geen hard
 
 R1-F2 is alleen in de gedragstest beproefd: de cache van #65 bevat geen `ISIN:`-sleutel.
 
+## Herstel R2
+
+**Oorzaak.** Twee beslissingen in herstel R1 waren te ruim:
+
+1. Opslag liet de gekozen lijst voorgaan op alle andere lijsten. Daarmee verviel ook de controle
+   op twee bevestigde ondernemingen bij één ISIN.
+2. `lever` bewaarde elke identificatie zonder fout als volledige levering, ook als er geen
+   jaarstukken konden volgen.
+
+- **R2-F1, Opslag (`Broncache.beschikbaar`, `publiceer`).**
+  - Alle lijsten tellen weer mee. Een `ISIN:`-sleutel wijkt voor een bevestigde onderneming.
+    Twee bevestigde ondernemingen bij één ISIN zijn tegenstrijdig, ook als de gekozen lijst er één
+    noemt. De opdracht stopt dan vóór elke opvraag.
+  - `publiceer` laat ook een eerdere levering met hetzelfde ISIN vervallen. Een verversing van een
+    `ISIN:`-sleutel naar een CIK of LEI laat dus geen twee leveringen voor één aandeel in de nieuwe
+    lijst achter.
+- **R2-F2, normalisatie (`zonder_jaarstukken`) en `lever`.**
+  - Normalisatie meldt wanneer een identificatie geen jaarstukken kan opleveren: zonder
+    rekenmodel, of zonder LEI en CIK. Die regels zijn dezelfde als die van `aanvullende_bronnen` en
+    `bijlagen`. De tekst over het ontbrekende rekenmodel komt uit één functie, die
+    `_normaliseer` ook gebruikt.
+  - `lever` stopt met die reden direct na `controleer_koppeling`. Er volgt dan geen deling, geen
+    bewaring en geen publicatie.
+- **Test.**
+  - Het geval met de tegenstrijdige registratie staat nu in de gekozen lijst plus een andere lijst.
+  - Nieuw geval: "nieuw aandeel, leeg EODHD-antwoord".
+  - Zonder dit herstel falen precies die twee gevallen (12 gevallen, 10 slagen).
+  - `sh scripts/check.sh`: 65 geslaagd. `sh scripts/architectuur.sh`: geen schendingen.
+
+### Praktijkproeven herstel R2
+
+De proeven draaiden in dezelfde zelfstandige proefcache als bij R1: symbolische links, geen harde
+links en geen `chmod`. Daarna gaf `find … -newer/-cnewer` 0 treffers in `/projects/aim/aimm-cache`
+en slaagde `sha256sum --check` voor `loop-65`.
+
+| Proef | Uitkomst |
+|---|---|
+| R2-F2: aanvullen US3724601055 GPC.US op `zonder-gpc`, EODHD antwoordt `{}` | "Gestopt: Geen passend rekenmodel voor deze bedrijfsgroep (onzeker). Opgevraagd: EODHD. De lijst zonder-gpc blijft ongewijzigd."; geen nieuwe lijst; status 1 |
+| R2-F1: een eigen tijdelijke lijst `strijdig` noemt het GPC-ISIN onder CIK:320193; verversen op `aangevuld` (CIK:40987) | "Gestopt: De leveringen voor US3724601055 noemen verschillende ondernemingen: CIK:320193, CIK:40987."; opvragen geen; netwerk 0; status 1 |
+| Daarna, zonder `strijdig`: verversen op `aangevuld` | EODHD, SEC en SEC-bijlagen opgevraagd; nieuwe lijst `ververst-r2`; status 0 |
+
+`vergelijk.py` gebruikt `lever`, `controleer_koppeling` en `zonder_jaarstukken` niet. De tekst over
+het ontbrekende rekenmodel is ongewijzigd. Het bewijs van `vergelijk.sh` blijft daarom geldig.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
@@ -280,11 +324,12 @@ R1-F2 is alleen in de gedragstest beproefd: de cache van #65 bevat geen `ISIN:`-
 - **Kleine verschuiving in `verzamel`.** Bij verversen controleert Verdienkracht de notering niet
   meer na de identificatie, alleen bij het bewaren. Een intussen verwijderd aandeel kost daardoor
   hooguit de SEC- of ESEF-opvraag en wordt daarna gemeld.
-- **Overgang van CIK naar LEI.** Noemt alleen een niet-gekozen lijst het ISIN, en noemen twee
-  zulke lijsten een CIK en een LEI, dan stopt `beschikbaar` als tegenstrijdig. Kies dan de nieuwste
-  lijst als basis.
-- **Gedrag van Verdienkracht bij een onjuiste identiteit.** De opvraag eindigt nu als mislukt met
-  de oorzaak, in plaats van een bewaarde levering met die reden. Dat is niet in de browser bekeken.
+- **Overgang van CIK naar LEI.** Noemen lijsten bij één ISIN zowel een CIK als een LEI, dan stopt
+  `beschikbaar` als tegenstrijdig, ook na een toegestane overgang (zie *Herstel R2*). Doorgaan kan
+  dan alleen door de lijst met de oude sleutel buiten de cache te bewaren.
+- **Gedrag van Verdienkracht bij een onjuiste identiteit of zonder jaarstukken.** De opvraag
+  eindigt nu als mislukt met de oorzaak, in plaats van een bewaarde levering met die reden. Dat
+  geldt ook voor een aandeel zonder rekenmodel, zoals vastgoed. Dat is niet in de browser bekeken.
 - **Zoeken in alle lijsten.** `beschikbaar` leest elke lijst in de cache en controleert de
   aanwezigheid van haar bestanden. Eén beschadigde lijst blokkeert daardoor elke beheeropdracht
   tot herstel. Zo vraagt de tabel in de spec het. Bij veel lijsten kost het meer tijd.

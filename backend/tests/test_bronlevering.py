@@ -65,7 +65,8 @@ def beschadig(cache, naam):
 
 
 # geval: (gekozen lijst, andere lijst, lokale lijst, verversen, identificatie, verwachte vragen, uitkomst)
-# Identificatie: een LEI, None (geen opvraag toegestaan) of "fout" (EODHD noemt een ander ISIN).
+# Identificatie: een LEI, None (geen opvraag toegestaan), "fout" (EODHD noemt een ander ISIN) of
+# "leeg" (EODHD levert geen kenmerken, zoals bij het antwoord {}).
 ALLES = ["opslag", "EODHD", "GLEIF", "ESEF"]
 GEVALLEN = {
     "aanvullen, al aanwezig": (
@@ -78,6 +79,8 @@ GEVALLEN = {
         [("LEI:A", ANDER, "A.PA")], [], None, False, "A", ["opslag", "EODHD", "GLEIF"], "gedeeld"),
     "nieuw aandeel, EODHD noemt een ander ISIN": (
         [("LEI:B", ANDER, "B.AS")], [], None, False, "fout", ["opslag", "EODHD"], "fout"),
+    "nieuw aandeel, leeg EODHD-antwoord": (
+        [("LEI:B", ANDER, "B.AS")], [], None, False, "leeg", ["opslag", "EODHD", "GLEIF"], "fout"),
     "verversen": (
         [("LEI:A", NL, "A.AS")], [], None, True, "A", ALLES, "opgehaald"),
     "verversen met een ISIN:-sleutel": (
@@ -87,8 +90,7 @@ GEVALLEN = {
     "verversen, beschadigd bestand": (
         [("LEI:A", NL, "A.AS")], [], None, True, "A", ["opslag"], "fout"),
     "verversen, tegenstrijdige registratie in Opslag": (
-        [("LEI:B", ANDER, "B.AS")], [("LEI:A", NL, "A.AS"), ("LEI:C", NL, "C.AS")], None, True, "A",
-        ["opslag"], "fout"),
+        [("LEI:A", NL, "A.AS")], [("LEI:C", NL, "C.AS")], None, True, "A", ["opslag"], "fout"),
     "verversen, identificatie bevestigt registratie niet": (
         [("LEI:C", NL, "A.AS")], [], None, True, "A", ["opslag", "EODHD", "GLEIF"], "fout"),
 }
@@ -119,6 +121,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         "GLEIF": {"GLEIF": Bronbestand(NU, b"g")}, "ESEF": [("rapport.zip", Bronbestand(NU, b"r"))]}[bron]))
     monkeypatch.setattr(bronlevering.normalisatie, "identiteit", lambda bestanden, isin, code: (
         Identificatie("Energy", None, "Het ISIN bij EODHD wijkt af van de registratie.") if lei == "fout"
+        else Identificatie("", None) if lei == "leeg"
         else Identificatie("Energy", None, lei=lei if "GLEIF" in bestanden else None)))
 
     opslag = Opslag(cache, "basis", digest, lokaal, log)

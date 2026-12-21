@@ -147,11 +147,11 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
   bronverzoek. Alleen als Opslag bevestigt dat er geen levering is, haalt `lever` de onderneming op.
 - **Verversen** raadpleegt eerst Opslag en haalt daarna alleen deze onderneming opnieuw op.
 - Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
-  opdracht vóór elke opvraag. De onderneming bij een ISIN volgt uit de gekozen lijst; noemt die het
-  ISIN niet, dan gelden de andere lijsten, waar een `ISIN:`-sleutel wijkt voor een bevestigde
-  onderneming. Blijven er verschillende ondernemingen over, dan stopt de opdracht ook.
+  opdracht vóór elke opvraag. Dat geldt ook als de lijsten bij het ISIN verschillende bevestigde
+  ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming.
 - Bevestigt de identificatie de onderneming niet (bijvoorbeeld een ander ISIN bij EODHD), dan
-  stopt de opdracht na de identificatie. Er wordt dan niets bewaard of gepubliceerd.
+  stopt de opdracht na de identificatie. Dat geldt ook als de identificatie geen jaarstukken kan
+  opleveren (geen rekenmodel, of geen LEI of CIK). Er wordt dan niets bewaard of gepubliceerd.
 - Bij een fout noemt de melding de bronnen die al waren opgevraagd.
 
 De uitvoer noemt de gebruikte levering, haar ophaaltijden, de bronnen die zijn opgevraagd en de

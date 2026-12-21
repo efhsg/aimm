@@ -266,19 +266,16 @@ class Broncache:
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
         """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
 
-        Noemt de gekozen lijst het ISIN, dan geldt haar onderneming: een verversing vervangt een
-        eerdere sleutel en oudere lijsten blijven ongewijzigd bestaan. Anders gelden de andere
-        lijsten; een geïsoleerde `ISIN:`-sleutel wijkt daar voor een bevestigde onderneming.
-        Blijven er verschillende ondernemingen over, dan is de koppeling tegenstrijdig (ValueError).
-        Een onleesbare of beschadigde lijst, of een beschadigd bestand van de gekozen levering, geeft
-        Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt een levering bevestigd.
+        Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming, zoals na een toegestane
+        verversing; oudere lijsten blijven ongewijzigd bestaan. Noemen de lijsten bij dit ISIN
+        verschillende bevestigde ondernemingen, dan is de koppeling tegenstrijdig (ValueError), ook als
+        de gekozen lijst er één noemt. Een onleesbare of beschadigde lijst, of een beschadigd bestand
+        van de gekozen levering, geeft Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt
+        een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        bij_isin = [v for v in vermeldingen if v.item["isin"] == isin]
-        sleutels = {v.item["onderneming"] for v in bij_isin if v.cache is self and v.lijst == lijst}
-        if not sleutels:
-            sleutels = {v.item["onderneming"] for v in bij_isin}
-            sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
+        sleutels = {v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin}
+        sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
         if len(sleutels) > 1:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
@@ -332,7 +329,9 @@ class Broncache:
         vervalt = {levering["onderneming"], *vervang}
         nieuw = {"id": max((item["id"] for item in basis), default=0) + 1, **levering, "volledig": True,
                  "bestanden": sorted(levering["bestanden"], key=lambda b: b["bron"])}
-        leveringen = [item for item in basis if item["onderneming"] not in vervalt] + [nieuw]
+        # Eén levering per aandeel: ook een eerdere levering voor hetzelfde ISIN onder een andere sleutel vervalt.
+        leveringen = [item for item in basis
+                      if item["onderneming"] not in vervalt and item["isin"] != levering["isin"]] + [nieuw]
         self._controleer(naam, leveringen)
         self.levering(nieuw)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
         inhoud = json.dumps({"project": "AIMM", "basis": lijst, "basis_sha256": verwacht,
