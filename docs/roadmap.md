@@ -3,17 +3,19 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06 en 09a–09e staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06 en 09a–09g staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
 Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar vrije kasstroom.
+Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/features/.archive/verdienkracht-vergelijking-in-beeld/spec.md).
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Voorgesteld vóór 09** is [09f · Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/.archive/09f-bruto-kasinvesteringen/spec.md).
-09f is een concept. De [spec voor Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md)
-is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
+**Nu aan de beurt** is [06a · Kas na leases als hoofdmaat](../.ai/features/06a-kas-na-leases/spec.md).
+Bij Ahold Delhaize toont het scherm nu 178,6% van de winst als kas, terwijl na leases en rente
+86,4% overblijft. Daarna volgt [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
+waarvan de spec is geaccepteerd. De stappen 07 en 08 zijn nog niet gebouwd. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
 - Wat weet ik nu dat ik eerder niet wist?
@@ -26,6 +28,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 06 · Winstkwaliteit | Hoeveel van de groepswinst zie ik terug in kas en waardoor verandert dat? | Ik volg de weg van groepswinst via operationele kasstroom naar [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), per jaar en opgeteld over vergelijkbare jaren. Aandelenbeloning staat apart. Ik zie wat investeringen, leases en betaalde leningrente verklaren. |
+| 06a · [Kas na leases](../.ai/features/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en rente. Ontbreken leasebetalingen, dan zie ik de vrije kasstroom als bovengrens en welke conclusie wel standhoudt. |
 | 07 · Huidige prijs | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 
 ## Hoe houdbaar is de verdienkracht?
@@ -52,6 +55,10 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09d · [Naamregels](../.ai/features/.archive/09d-naamregels/spec.md) | Een extensiebegrip telt alleen via verankering of rekenrelaties, nooit op naam. | Het bouwverslag verantwoordt per onderneming en jaar welke bedragen veranderden of open bleven. Op `6e227b4` meldde de architectuurcontrole nul schendingen. |
 | 09e · [Herkomst per bedrag](../.ai/features/.archive/09e-herkomst/spec.md) | Ik kan een bedrag via de tabelregel of berekening herleiden tot de gebruikte XBRL-feiten. | Bij ESEF opent de link het feit als de viewer en het feit-id beschikbaar zijn. Bij SEC opent de link het document of de index van de indiening. Zonder leesbare naam zie ik het XBRL-begrip. [Gebouwd en gedeployd op `5ef13f4`](../.ai/features/.archive/09e-herkomst/implementation/report.md). |
 | 09f · [Van bruto kasinvesteringen naar vrije kasstroom](../.ai/features/.archive/09f-bruto-kasinvesteringen/spec.md) | Hoeveel van de groepswinst blijft in kas na investeringen, leases en rente? | Ik vergelijk de bedragen over dezelfde jaren. Als alleen een tussenstand vaststaat, zie ik de bekende betalingen en wat de vergelijking beperkt. |
+| 09f1 · [Strategieën bedrijfsresultaat](../.ai/features/.archive/09f1-strategieen-bedrijfsresultaat/spec.md) | Mijn conclusies over marge en rendement blijven gelijk na de herstructurering. | De vijf routes naar het bedrijfsresultaat lopen via één interface, met dezelfde bronposten en tegenproef. |
+| 09f2 · [Gedeelde bronleveringen](../.ai/features/.archive/09f2-gedeelde-bronleveringen/spec.md) | Ik weet of een andere marge door de berekening komt of door een nieuwe jaarrekening. | `sh scripts/vergelijk.sh <startcommit>` rekent twee codeversies door op dezelfde publicaties. |
+| 09f3 · [Broncache aanvullen](../.ai/features/09f3-vergelijking-bronproef/spec.md) | Ik kan één jaarrekening toevoegen en de eerdere vergelijking blijven herhalen. | De overige ondernemingen houden exact dezelfde leveringen. |
+| 09g · [Bedrijfsresultaat afleiden](../.ai/features/.archive/09g-bedrijfsresultaat/spec.md) | Ik zie marge en rendement ook als de onderneming zelf geen bedrijfsresultaat vermeldt. | Bij de cijfers staat of ze zijn afgeleid. Via **Herkomst** zie ik de berekening en de weggelaten posten. |
 
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
@@ -67,19 +74,22 @@ bruikbare basis bieden. De grootste winst zit in de afweging wanneer een gerappo
 bedrag volstaat. [Eerder onderzoek](onderzoek/normalisatie-aandelenanalyse.md) laat
 zien hoe anderen cijfers vergelijkbaar maken en waar hun definities uiteenlopen.
 
-**Eerst de kasstroom in 09f.** In de proef blokkeerde een algemene overige
+**De kasstroom in 09f, gebouwd.** In de proef blokkeerde een algemene overige
 investeringspost bij IFRS de gerapporteerde aankoop, terwijl AIMM die aankoop bij
 US GAAP wel gebruikte. Bij [Ahold](onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
-vallen daardoor op `main` alle zes jaren 2020–2025 uit de vergelijking.
+vielen daardoor alle zes jaren 2020–2025 uit de vergelijking. Ze tellen nu mee.
 Bij [Alphabet](onderzoek/xbrl-aansluiting.md#bronproef-alphabet) is er wél een concrete
 beperking. Eén betaling omvat ook overnames. Sinds [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
 ontbreekt die uitleg. [Herkomst](../.ai/features/.archive/09e-herkomst/spec.md)
 toont bij een open totaal alleen de reden, ook als afzonderlijke betalingen bekend zijn.
-09f maakt die bedragen weer bruikbaar. In [stap 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+Bij Alphabet, Heineken, ASML en Airbus blijven de bruto investeringen in de broncache open. In [stap 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
 tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen mee.
 
-**Andere vragen uit de audit, buiten 09f**
+**Andere vragen aan de normalisatie**
 
+- **Leasebetalingen.** Van de vijf ondernemingen met een bekende vrije kasstroom over vijf jaar
+  heeft alleen Ahold ook de leasebetalingen. Bij Shell, TotalEnergies, Apple en Nike
+  ontbreekt een afzonderlijke XBRL-post. Welke standaardpost of toelichting vult dat aan?
 - **Omzet en marge.** De [grens van 0,1%](../.ai/features/.archive/02-verdienkracht/bronnenonderzoek.md#aansluiting-binnen-de-jaarregel)
   was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L88)
   als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.

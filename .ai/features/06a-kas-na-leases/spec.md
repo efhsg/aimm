@@ -6,95 +6,92 @@
 
 **Hoeveel van de groepswinst blijft over als kas, nadat het bedrijf zijn winkels, kantoren en installaties heeft betaald?**
 
-Bij een reguliere onderneming toont **Verdienkracht** één kerncijfer over kas:
-**Kas na leases en rente** van het nieuwste jaar, met de verandering ten opzichte
-van het vorige jaar. Eronder staat dezelfde maat als percentage van de groepswinst
-over de gekozen vijf of tien jaar. Dit kerncijfer vervangt de twee huidige:
-operationele kasstroom / groepswinst en de vrije kasstroom volgens Morningstar.
+Bij een reguliere onderneming beoordeel ik in **Verdienkracht** de kas op één maat:
+**kas na leases en rente** = operationele kasstroom − bruto investeringen
+− resterende leasebetalingen − resterende betaalde leningrente.
+Tegels, grafieken en som gebruiken binnen de gekozen periode dezelfde maat.
 
-In **Van winst naar kas** loopt de grafiek **Wat blijft over?** door tot deze maat:
-operationele kasstroom − bruto investeringen − resterende leasebetalingen
-− resterende betaalde leningrente. De tussenstand na investeringen blijft zichtbaar
-in grafiek en tabel, met het label **vóór leasebetalingen**. In de waterval staat
-elke naam direct onder de nullijn bij de eigen staaf. De som staat daar los onder.
+**Staat de maat vast, dan zie ik haar overal.** Bij Ahold Delhaize staat nu groot
+178,6% van de winst en "er bleef meer vrije kas over dan er winst was".
+Na leases en rente is het 86,4%. De conclusie draait dus om.
 
-Ontbreken de resterende leasebetalingen of de leningrente, dan blijft de hoofdmaat open.
-Het kerncijfer toont dan de tussenstand na investeringen, met in tekst welk deel
-ontbreekt en waarom. De belegger ziet zo zonder kleur dat het bedrag te hoog kan zijn.
+1. **Tegels.** *Kas na leases en rente / groepswinst* over de periode en
+   *Kas na leases en rente* van het nieuwste jaar vervangen de twee tegels over
+   vrije kasstroom. Opbouw en vergelijkingen blijven zoals ze zijn.
+2. **Waterval.** De stappen voor leases en rente staan er al. De tussenstand
+   na investeringen heet **vóór leasebetalingen** en valt minder op dan de eindstand.
+3. **Kas en groepswinst per jaar.** De donkere staaf toont kas na leases en rente.
+4. **Som over de periode.** De balk verdeelt de operationele kasstroom in
+   investeringen, leasebetalingen, leningrente en wat overblijft.
 
-**Waarop het berust.** De groepswinst is een bedrag na huur en rente. Een eerlijke
-vergelijking met kas trekt dezelfde betalingen af, waar ze ook in het kasstroomoverzicht
-staan. Zo meet dezelfde maat in de EU en de VS hetzelfde. Het
-[rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md) rekent al zo:
-`Cash_FCF = CFO − Capex − Leaseaflossing`.
+**Staat de maat niet vast, dan zie ik de vrije kasstroom als bovengrens.**
+De ontbrekende betalingen kunnen het bedrag alleen verlagen. Daarom geldt:
 
-## Bewezen oplossing
+- **Onder 100%** van de winst houdt de conclusie stand: er bleef minder kas over
+  dan er winst was.
+- **Op of boven 100%** blijft de conclusie open. Ik lees dat het percentage hooguit
+  zo hoog is en welke betaling ontbreekt, niet dat er meer kas overbleef dan winst.
+- Tegels, grafiek en som noemen het bedrag **vóór leasebetalingen**. Ik zie zonder
+  kleur dat het te hoog kan zijn.
 
-**De standaard volstaat niet zonder aanpassing.** Vrije kasstroom is geen IFRS-begrip.
-De gangbare definitie, ook van [Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow),
-is operationele kasstroom min investeringen. Die definitie veronderstelt dat huur en
-betaalde rente in de operationele kasstroom zitten. Onder US GAAP is dat voor operationele
-leases zo. Onder IFRS 16 staan leasebetalingen onder financiering.
+**Welke maat geldt?** Kas na leases en rente geldt als het nieuwste jaar haar heeft en
+de periode minstens twee vergelijkbare jaren telt. Jaren waarin zij ontbreekt, tellen
+dan niet mee en staan met hun reden genoemd. Anders geldt voor de hele periode de
+vrije kasstroom. Een som mengt nooit beide maten. De analyse kiest en geeft de keuze
+met de conclusie mee; de rapportage rekent niet.
 
-**De IFRS Foundation geeft zelf de oplossing.** [The Essentials nr. 5 (februari 2019)](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=4)
-noemt operationele kasstroom min investeringen voor een huurder niet vergelijkbaar.
-Het beschrijft als gangbaar alternatief operationele kasstroom min investeringen min
-aflossing van leaseverplichtingen (FCF2). Over de looptijd is FCF2 gelijk aan de vrije
-kasstroom van een bedrijf dat dezelfde activa koopt ([p. 9](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=9)).
-Per jaar kan de timing afwijken, vooral bij een snel groeiende huurder. Bij een
-stabiele huurportefeuille middelt dat over de vijf of tien jaar van AIMM grotendeels uit. Ahold rapporteert zelf ook een vrije kasstroom na
-leasebetalingen ([jaarverslag 2025, p. 56](https://media.aholddelhaize.com/media/um1hqw4v/annual-report-2025.pdf#page=56)).
+## Waarom deze maat
 
-**Betaalde rente.** De gangbare formules gaan uit van rente in de operationele kasstroom
-([The Essentials, p. 11, voetnoot 3](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=11)).
-IAS 7 laat de keuze vrij. Onder [IFRS 18](https://kpmg.com/us/en/articles/2026/ifrs-18-changes-statement-cash-flows.html)
-moeten de meeste ondernemingen vanaf 2027 betaalde rente onder financiering zetten.
-Zonder aftrek zou de vrije kasstroom van Europese ondernemingen dan stijgen,
-alleen door een andere indeling.
+De groepswinst is een bedrag na huur en rente. Een eerlijke vergelijking trekt dezelfde
+betalingen van de kas af, waar ze ook in het kasstroomoverzicht staan.
 
-## Afweging
+**De gangbare maat volstaat niet.** Vrije kasstroom is geen IFRS-begrip. De definitie,
+ook van [Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow), is
+operationele kasstroom min investeringen. Zij veronderstelt dat huur en betaalde rente
+in de operationele kasstroom zitten. Onder US GAAP is dat voor operationele leases zo.
+Onder IFRS 16 staat de aflossing van leases onder financiering.
 
-**Is nabewerking nodig?** Ja. Zonder aftrek is de conclusie voor Ahold omgekeerd:
-292% of 179% in plaats van 86% van de winst. Bij Amerikaanse ondernemingen ontstaat
-dat verschil niet.
+**De IFRS Foundation geeft de oplossing.** [The Essentials nr. 5](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=4)
+noemt die maat voor een huurder niet vergelijkbaar en trekt ook de aflossing van
+leaseverplichtingen af. Over de looptijd is de uitkomst gelijk aan die van een bedrijf
+dat dezelfde activa koopt ([p. 9](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=9)).
+Per jaar kan de timing afwijken, vooral bij een snel groeiende huurder.
+Ahold rapporteert zelf ook een vrije kasstroom na leasebetalingen
+([jaarverslag 2025, p. 56](https://media.aholddelhaize.com/media/um1hqw4v/annual-report-2025.pdf#page=56)).
 
-**Eenvoudigste generieke vorm.** Trek van de standaardmaat alleen de standaardposten af
-die nog onder financiering staan: `ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities`
-en `ifrs-full:InterestPaidClassifiedAsFinancingActivities`, of de US GAAP-tegenhanger
-`us-gaap:FinanceLeasePrincipalPayments`. Staat een betaling al in de operationele kasstroom,
-dan valt er niets af te trekken. Geen extensiebegrippen, geen regels per onderneming.
-AIMM berekent dit al per jaar ([stap 06](../.archive/06-winstkwaliteit/spec.md#bewezen-oplossing)).
-Deze stap verandert alleen de keuze van de hoofdmaat en de weergave.
+**Betaalde rente** mag onder IAS 7 op twee plaatsen staan. Onder
+[IFRS 18](https://kpmg.com/us/en/articles/2026/ifrs-18-changes-statement-cash-flows.html)
+komt zij vanaf 2027 bij de meeste ondernemingen onder financiering. Zonder aftrek zou
+de vrije kasstroom dan stijgen door alleen een andere indeling.
 
-**Afgewezen.**
-- *Alleen het label aanpassen.* Dan blijft 292% het opvallendste kasgetal.
-- *De vrije kasstroom van de onderneming zelf.* Dat is een eigen maat van het bedrijf,
-  met een definitie per bedrijf en vaak extensiebegrippen.
-- *Investeringen verhogen met nieuwe gebruiksrechten* ([The Essentials, p. 10](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=10)).
-  Dat is preciezer per jaar en vraagt een extra toelichtingspost. Pas dit pas toe als
-  een praktijkproef laat zien dat het de conclusie over vijf of tien jaar verandert.
+**Afgewezen**
+- *Alleen het label aanpassen.* Dan blijft bij Ahold 178,6% het opvallendste getal.
+- *De vrije kasstroom van de onderneming zelf.* Elk bedrijf heeft een eigen definitie.
+- *Investeringen verhogen met nieuwe gebruiksrechten* ([p. 10](https://www.ifrs.org/-/media/feature/resources-for/investors/the-essentials/the-essentials-feb-2019.pdf#page=10)).
+  Dat vraagt een extra toelichtingspost. Doe dit pas als een proef laat zien dat het de
+  conclusie over vijf of tien jaar verandert.
+- *Ontbrekende leasebetalingen op nul zetten of schatten.* Ontbrekend is geen nul.
 
-Werk [Historische vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
-bij: **Kas na leases en rente** wordt de hoofdmaat voor winstkwaliteit. De vrije
-kasstroom volgens Morningstar wordt de tussenstand vóór leasebetalingen.
+## Bronproef
 
-## Afbakening
+Op 21 december 2026 berekend met de analyse van `main` (`ed9b9ac`) op de gedeelde
+broncache (lijst `loop-65`, tien reguliere ondernemingen, geen bronverzoeken).
+AIMM leest de standaardposten al en berekent de maat al per jaar.
 
-Volg de [bestaande architectuur](../../../CLAUDE.md#architectuur). Analyse kiest
-de hoofdmaat en levert de status mee. Rapportage toont de opgeslagen uitkomst.
-Werk na [stap 09](../09-groei-en-herinvestering/spec.md). Die stap laat de vrije
-kasstroom ongewijzigd.
+| Onderneming | Vóór leases, 5 / 10 jaar | Na leases en rente | Wat ik mag concluderen |
+|---|---:|---:|---|
+| Ahold Delhaize | 178,6% / 188,4% | **86,4% / 92,6%** | minder kas dan winst |
+| Shell | 137,6% / 176,5% | leases en rente ontbreken | open, hooguit dit percentage |
+| TotalEnergies | 112,1% / 127,3% | leases en rente ontbreken | open, hooguit dit percentage |
+| Apple | 103,7% / 105,4% | leases ontbreken | open, hooguit dit percentage |
+| Nike | 92,3% / 96,6% | leases ontbreken | minder kas dan winst |
+| Heineken, ASML, Airbus, Alphabet, GPC | geen percentage | investeringen ontbreken in alle of bijna alle jaren | open, zoals nu |
 
-Buiten deze stap blijven: de ontbrekende leasebetalingen van Shell
-(geen afzonderlijke XBRL-post), de uitleg van het verschil tussen operationele
-kasstroom en groepswinst, en de waardering.
+De maat staat dus bij één van de tien vast. De bovengrens is de gewone situatie en
+bepaalt mee of deze stap de belegger helpt.
 
-## Acceptatietest eigenaar
-
-Open **Verdienkracht** na **Opnieuw ophalen**. Bedragen in miljoenen.
-
-**Ahold Delhaize** · EUR · [ESEF 2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)
-en eerdere jaarverslagen.
+**Ahold Delhaize · miljoenen EUR** · [ESEF 2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)
+en eerdere jaarverslagen
 
 | Boekjaar | Groepswinst | Operationele kasstroom | Bruto investeringen | Vóór leasebetalingen | Leasebetalingen | Leningrente | Kas na leases en rente | % van winst |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -103,21 +100,45 @@ en eerdere jaarverslagen.
 | 2023 | 1.874 | 6.466 | 2.434 | 4.032 | 1.815 | 226 | 1.991 | 106% |
 | 2024 | 1.764 | 6.224 | 2.299 | 3.925 | 1.743 | 230 | 1.952 | 111% |
 | 2025 | 2.264 | 6.989 | 2.564 | 4.425 | 1.944 | 261 | 2.220 | 98% |
-| **2021–2025** | **10.694** | 31.257 | 12.158 | 19.099 | 8.826 | 1.029 | **9.244** | **86%** |
+| **2021–2025** | **10.694** | 31.257 | 12.158 | 19.099 | 8.826 | 1.029 | **9.244** | **86,4%** |
 
-1. Het kerncijfer toont **2.220** voor 2025, 2024: 1.952 · +268 (+14%),
-   en **86%** van de groepswinst over 2021–2025.
-2. Bij tien jaar staat **93%** (11.195 tegenover 12.091, 2020–2025)
-   met de zes meetellende jaren.
-3. **Wat blijft over?** toont 6.989 − 2.564 − 1.944 − 261 = 2.220.
-   De tussenstand 4.425 heet **vóór leasebetalingen**.
-4. Het percentage 292% staat niet meer bij de kerncijfers.
+## Afbakening
 
-**Shell** · USD. De leasebetalingen ontbreken. Het kerncijfer toont **23.916**
-voor 2025 (42.863 − 18.947) met de tekst dat leasebetalingen en leningrente niet
-zijn afgetrokken, en waarom. Er staat geen percentage na leases.
+Volg de [architectuur](../../../CLAUDE.md#architectuur). De normalisatie en alle bedragen
+per jaar blijven gelijk. De vormkeuzes van de [huidige weergave](../.archive/verdienkracht-vergelijking-in-beeld/design.md)
+blijven gelden.
 
-Controleer **Wat blijft over?** bij beide ondernemingen op 1280 en 375 pixels breed.
-Ook bij namen van twee regels is er meer ruimte tussen de namen en de som dan
-tussen de nullijn en de namen. Bij Shell staan **42.863**, **−18.947** en **23.916**
-boven de bijbehorende staven.
+De stap staat los van [09 · Groei en herinvestering](../09-groei-en-herinvestering/spec.md)
+en kan ervoor worden gebouwd.
+
+Buiten deze stap:
+
+- **Ontbrekende leasebetalingen vinden.** Een proef per standaardpost kan de dekking
+  vergroten. Dat is een aparte vraag aan de normalisatie.
+- **Ontbrekende investeringen**, zoals bij Heineken en ASML.
+- **Waardering, banken en verzekeraars.**
+
+Werk bij uitvoering [Historische vrije kasstroom](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom)
+bij: kas na leases en rente wordt de hoofdmaat voor winstkwaliteit, de vrije kasstroom
+de tussenstand en bovengrens. Werk ook de [roadmap](../../../docs/roadmap.md) bij.
+
+## Acceptatietest eigenaar
+
+Open **Verdienkracht**. Bedragen in miljoenen.
+
+1. **Ahold Delhaize → 5 jaar.** De tegels tonen **86,4%** (9.244 tegenover 10.694, minder
+   kas dan winst) en **2.220** voor 2025 (+268, +14% ten opzichte van 2024).
+   De kop van **Van winst naar kas** toont ook 86,4%. In de jaargrafiek hoort bij 2025
+   de donkere staaf **2.220**. De som toont 12.158, 8.826, 1.029 en 9.244, samen 31.257.
+   Het percentage 178,6% staat nergens als conclusie.
+2. **Ahold Delhaize → 10 jaar.** De tegel toont **92,6%** (11.195 tegenover 12.091)
+   over 2020–2025.
+3. **Shell → 5 en 10 jaar.** De tegels tonen **137,6%** en **176,5%** als hoogst mogelijke
+   uitkomst en **23.916** voor 2025, alle vóór leasebetalingen. Ik lees dat de
+   leasebetalingen en leningrente ontbreken. Nergens staat dat er meer kas overbleef
+   dan winst.
+4. **Nike → 5 jaar** (of de analyse uit de broncache). De tegel toont **92,3%** en
+   concludeert dat er minder kas overbleef dan winst, ook al ontbreken de leasebetalingen.
+5. Alle bedragen onder **Bekijk bedragen** zijn gelijk aan vóór deze stap. Bij een bank
+   en een verzekeraar verandert niets.
+6. Bij Ahold en Shell zijn namen en bedragen volledig leesbaar op 1280 en 375 pixels breed.
