@@ -219,6 +219,16 @@ JS
 Voor de bestaande [toegangsproef](scripts/toegang.mjs) met vergrendelen en herladen
 gebruik je hetzelfde commando met `< scripts/toegang.mjs` in plaats van het JS-blok.
 
+### Schermproef zonder ophalen
+
+Het ophalen van één onderneming kan in een verse worktree langer dan tien minuten duren of
+mislukken. Gaat de proef over het scherm, gebruik dan de [gedeelde broncache](#twee-codeversies-vergelijken).
+`AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh <startcommit>` geeft in ongeveer een minuut de analyses
+van alle ondernemingen in de lijst. Ze staan op de regel `Rekenuitvoer:` onder `huidig`, per
+onderneming bij `analyse`. Geef zo'n analyse in de browserproef met `page.route` terug als antwoord op
+`POST /api/v1/aandelen/<id>/verdienkracht`, in de vorm `{code, analyse, fout: null, status: "gereed"}`.
+Vermeld in het verslag dat het ophalen zelf dan niet is bewezen.
+
 ## Back-up en herstel
 
 Het Compose-volume `bronnen` bevat elk origineel eenmaal onder `<eerste twee tekens>/<SHA-256>`.
