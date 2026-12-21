@@ -7,7 +7,7 @@ en ga naar **Van winst naar kas**. Sinds [stap 06a](../../features/.archive/06a-
 heeft de waterval zes stappen. Op `main` (`d98a37a`) is de waterval 47 tot 50 pixels
 breder dan zijn kaart. De laatste stap, **Kas na leases en rente**, valt half buiten
 beeld. Juist die staaf geeft de uitkomst. Haar naam staat in één smalle kolom van
-vier regels ("Kas / na / leases / en / rente").
+vijf regels ("Kas / na / leases / en / rente").
 
 | Onderneming | Breedte van de waterval | Ruimte in de kaart |
 |---|---|---|
@@ -15,9 +15,6 @@ vier regels ("Kas / na / leases / en / rente").
 | Shell | 338 px | 288 px |
 
 Gemeten in de browser van de Claude-app (Chromium) op de live app, viewport 375 × 812.
-
-Dezelfde browser breekt op 1024 pixels in de tegel ook "groepswinst" midden in het
-woord af, zonder streepje ("groepswin / st").
 
 ## Oorzaak
 
@@ -33,16 +30,20 @@ browser van de belegger.
 
 ## Gewenst gedrag
 
-- De waterval past op 375 pixels binnen zijn kaart, met of zonder woordafbreking door de browser.
-- Alle zes bedragen en namen blijven volledig leesbaar. De laatste staaf en haar bedrag staan geheel in beeld.
+- Bij schermbreedtes van 360 tot en met 480 pixels past de waterval binnen zijn kaart, met of zonder Nederlandse woordafbreking door de browser.
+- Bij elke stap blijven de naam en het bedrag of de status volledig leesbaar. De laatste staaf en haar bedrag staan geheel in beeld.
+- In elke browser breken stapnamen alleen tussen woorden of met een zichtbaar afbreekstreepje.
 - Op 1280 pixels verandert niets.
 
 ## Acceptatie
 
 Open **Verdienkracht** voor Ahold Delhaize en Shell op 375 pixels breed,
 in een browser zonder Nederlandse woordafbreking (zoals het browserpaneel van de Claude-app).
+Controleer bij beide watervallen dat namen, bedragen en statussen elkaar nergens
+overlappen en volledig in beeld staan. Breekt een woord in een stapnaam af, dan
+staat aan het einde van de regel een zichtbaar afbreekstreepje.
 
 1. **Ahold Delhaize 2025** — De waterval toont 6.989, −2.564, 4.425, −1.944, −103 en 2.378
-   binnen de kaart. Geen naam of bedrag wordt afgesneden of overlapt een buur.
+   binnen de kaart.
 2. **Shell 2025** — De stap Leases toont "Ontbreekt" en de laatste staaf 21.768, beide binnen de kaart.
-3. **1280 pixels** — Beide watervallen zien er hetzelfde uit als nu.
+3. **1280 pixels** — Beide watervallen zien er hetzelfde uit als op `main` bij `d98a37a`.
