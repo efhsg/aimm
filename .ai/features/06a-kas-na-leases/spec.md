@@ -1,6 +1,6 @@
 # Stap 06a — Kas na leases en rente als hoofdmaat
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -28,8 +28,10 @@ Bij Ahold Delhaize staat nu groot 178,6% van de winst. Volgens deze maat is het 
 **Ik zie één getal en lees alleen een conclusie die standhoudt.** Het getal is de som van
 de bekende posten. Eronder staat wat ontbreekt of niet is in te delen, bijvoorbeeld
 **vóór leasebetalingen**. Het scherm toont geen tweede percentage als bovengrens.
-De analyse gebruikt die alleen om te toetsen of de conclusie standhoudt.
-Voor elk jaar en de hele periode geldt dezelfde regel.
+De analyse vergelijkt voor elk jaar en de hele periode de kas en de groepswinst in bedragen.
+Waterval, periodebalk en jaarstaven tonen bij de eindstand hetzelfde voorbehoud als de
+tegels. Ik kan een ontbrekende post onderscheiden van een nulbedrag en van een post
+die al in de operationele kasstroom zit.
 
 - **Niet in te delen ontvangsten** blijven buiten de som. Ik zie hun bedrag. Gebruik de
   [indeling van 09f](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py).
@@ -40,13 +42,15 @@ Voor elk jaar en de hele periode geldt dezelfde regel.
   hoofdsommen, blijven buiten de maat en geven geen voorbehoud.
 - **Een betaling ontbreekt.** Ik zie welke. Het verschil met vorig jaar betreft dan alleen
   de bekende posten.
-- **Minder kas dan winst** houdt alleen stand als zelfs met alle mogelijke extra ontvangsten
-  minder dan 100% wordt bereikt. Kan een ontbrekende betaling of onzekere ontvangst de
-  vergelijking veranderen, dan blijft de conclusie open.
-- **De omvang van mogelijke extra ontvangsten is onbekend.** Dan blijft de conclusie open.
+- **De conclusie blijft open** als de vergelijking nog kan veranderen of de omvang
+  van mogelijke extra ontvangsten onbekend is.
   Dit geldt ook als uit de verslaggevingsregels of de
   uitgesplitste kasstroomstaat niet blijkt of ontvangen rente en dividend al operationeel
   zijn verwerkt, afzonderlijk zijn meegenomen of buiten de operationele kasstroom ontbreken.
+- **Minder kas dan winst** houdt stand als de kas zelfs met alle mogelijke extra
+  ontvangsten onder de groepswinst blijft.
+- **Meer kas dan winst** houdt stand als de bekende posten al boven de groepswinst
+  uitkomen, geen betaling ontbreekt en geen ontvangst mogelijk dubbel telt.
 
 **Eén maat per periode.** De vergelijkbare jaren van de vrije kasstroom bepalen de periode.
 Alle voorbehouden uit die jaren gelden voor de som. Ik zie welke jaren meetellen en waarom andere uitvallen.
@@ -193,16 +197,21 @@ Open **Verdienkracht** na **Opnieuw ophalen**. Bedragen in miljoenen.
 1. **Ahold Delhaize → 5 jaar.** De tegels tonen **92,9%** (9.940 tegenover 10.694), met minder
    kas dan winst, en **2.378** voor 2025 (+208, +10% ten opzichte van 2024). Ik zie dat 598 aan
    ontvangsten niet is in te delen. De waterval toont 6.989 − 2.564 = 4.425, dan −1.944 en −103,
-   en eindigt op 2.378. De som toont 12.158, 8.826, 333 en 9.940, samen 31.257.
+   en eindigt op 2.378. Voor 2025 zie ik **meer kas dan winst** (2.378 tegenover 2.264).
+   De som toont 12.158, 8.826, 333 en 9.940, samen 31.257.
 2. **Ahold Delhaize → 10 jaar.** De tegel toont **98,7%** (11.931 tegenover 12.091) over
    2020–2025. De conclusie is open, omdat 700 aan ontvangsten niet is in te delen.
 3. **Shell → 5 en 10 jaar.** De tegels tonen **126,6%** over 2021–2025, **158,5%** over
-   2019–2025 en **21.768** voor 2025, telkens **vóór leasebetalingen**. Ik zie dat 16.458
-   en 22.618 aan ontvangsten niet zijn in te delen, of minder als de XBRL-relaties een deel
-   aantoonbaar indelen. Het oordeel is open. Nergens staat dat er meer kas overbleef dan winst.
+   2019–2025 en **21.768** voor 2025, telkens **vóór leasebetalingen**. De waterval toont
+   dat de leasebetalingen ontbreken en eindigt op **21.768 vóór leasebetalingen**.
+   Van 16.458 en 22.618 aan overige ontvangsten zie ik welk bedrag niet is in te delen.
+   Via **Bekijk bedragen → Herkomst** kan ik elk verschil met die totalen narekenen
+   aan de hand van de via XBRL-relaties ingedeelde posten.
+   Het oordeel is open. Nergens staat dat er meer kas overbleef dan winst.
+   In de 10-jaarsweergave blijft het oordeel ook voor het verliesjaar 2020 open.
 4. **Nike → 5 jaar (2022–2026).** De tegel toont **92,3%**, vóór aflossing van financiële
-   leases, en minder kas dan winst. Die conclusie houdt stand, ook met de 60 aan mogelijke
-   extra ontvangsten (92,6%).
+   leases, en minder kas dan winst. Ik zie 60 aan niet in te delen ontvangsten.
+   De bovengrens van 92,6% uit de bronproef staat niet op het scherm.
 5. Via **Bekijk bedragen → Herkomst** vind ik bij Ahold de ontvangen rente van 130 en het
    dividend van 28 in 2025 terug bij hun XBRL-post.
 6. Bij een bank en een verzekeraar verandert niets. Bij Ahold en Shell zijn namen en bedragen
