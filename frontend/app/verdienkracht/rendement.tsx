@@ -128,16 +128,16 @@ const LIJNEN: Record<Maat, { naam: string; streep?: string; eenheid: string }> =
   marge: { naam: "Marge", streep: "1.5 4", eenheid: "%" },
 };
 
-function Lijnvoorbeeld({ maat }: { maat: Maat }) {
+function Lijnvoorbeeld({ maat, streep }: { maat: Maat; streep?: string }) {
   return <svg width="28" height="10" aria-hidden="true" className={styles[`lijn_${maat}`]}>
-    <line x1="1" y1="5" x2="27" y2="5" strokeDasharray={LIJNEN[maat].streep}/>
+    <line x1="1" y1="5" x2="27" y2="5" strokeDasharray={streep}/>
   </svg>;
 }
 
-/** Rendement, marge en omloop als index op het eerste getoonde jaar, met de ontleding van de verandering. */
+/** Rendement, marge en omloop als index op één gemeenschappelijk basisjaar, met de ontleding van de verandering. */
 function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; kaart: Kaart }) {
-  const { maten, basisjaar, jaar: eindjaar, bijdrage } = ontleding;
-  const jaren = Array.from({ length: eindjaar - basisjaar + 1 }, (_, i) => basisjaar + i);
+  const { maten, eerste_jaar: beginjaar, basisjaar, jaar: eindjaar, bijdrage } = ontleding;
+  const jaren = Array.from({ length: eindjaar - beginjaar + 1 }, (_, i) => beginjaar + i);
   const volgorde: Maat[] = ["rendement", "omloop", "marge"];
   const waarden = volgorde.flatMap(m => Object.values(maten[m].index ?? {}).flatMap(w => w == null ? [] : [Number(w)]));
   const [svg, breed] = useBreedte(640);
@@ -146,7 +146,7 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   const laag = Math.min(100, ...waarden);
   const rand = (hoog - laag) * 0.08 || 10;
   const [hoogte, links, rechts, boven, onder] = [240, 40, breed < 520 ? 110 : 150, 12, 28];
-  const x = (j: number) => links + (jaren.length > 1 ? (j - basisjaar) / (jaren.length - 1) : 0.5) * (breed - links - rechts);
+  const x = (j: number) => links + (jaren.length > 1 ? (j - beginjaar) / (jaren.length - 1) : 0.5) * (breed - links - rechts);
   const [top, bodem] = [hoog + rand, laag - rand];
   const y = (w: number) => boven + (top - w) / (top - bodem) * (hoogte - boven - onder);
   // Een schaalgetal dat te dicht bij een ander staat, vervalt; 100 en de hoogste waarde gaan voor.
@@ -163,7 +163,7 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   for (const { maat, w } of eindpunten) vorige = labelY[maat] = Math.max(y(w), vorige + 14);
   // Op een smal scherm krijgt niet elk jaar een label; het eerste en het nieuwste jaar blijven.
   const stap = Math.ceil(36 / ((breed - links - rechts) / Math.max(1, jaren.length - 1)));
-  const toonJaar = (j: number) => j === eindjaar || ((j - basisjaar) % stap === 0 && eindjaar - j >= stap);
+  const toonJaar = (j: number) => j === eindjaar || ((j - beginjaar) % stap === 0 && eindjaar - j >= stap);
   const naam = (m: Maat) => kaart.maten.find(([v]) => v === m)?.[1] ?? LIJNEN[m].naam;
   const waarde = (m: Maat, w: string | null) => w == null ? "—"
     : percentage(Number(w)).replace(/^-/, MIN) + LIJNEN[m].eenheid;
@@ -171,6 +171,18 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
   const getekend = volgorde.filter(m => maten[m].index);
   const volledig = getekend.length === volgorde.length;
   const getoond = opsomming.format(getekend.map(m => naam(m).toLowerCase()));
+  // Eén lijn hoeft zich niet van een andere te onderscheiden.
+  const streep = (m: Maat) => getekend.length > 1 ? LIJNEN[m].streep : undefined;
+  // Elke legendaregel noemt het eerste en laatste jaar met een waarde, ook als dat binnen de periode valt.
+  const bekend = (m: Maat) => Object.entries(maten[m].waarden).filter(([, w]) => w != null) as [string, string][];
+  // Een beperking die voor meer maten in dezelfde jaren geldt, staat één keer.
+  const beperkingen = new Map<string, Maat[]>();
+  for (const m of volgorde) {
+    const regels = perTekst(Object.entries(maten[m].ontbreekt)).map(([j, t]) => `${j} · ${t}`);
+    if (maten[m].index_reden) regels.push(`geen lijn · ${maten[m].index_reden}`);
+    for (const regel of regels) beperkingen.set(regel, [...beperkingen.get(regel) ?? [], m]);
+  }
+  const namen = (ms: Maat[]) => { const t = opsomming.format(ms.map(m => naam(m).toLowerCase())); return t.charAt(0).toUpperCase() + t.slice(1); };
 
   return <>
     {volledig
@@ -201,22 +213,21 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
         }
         return <g key={m} className={styles[`lijn_${m}`]}>
           {segmenten.filter(d => d.length > 1).map((d, i) =>
-            <polyline key={i} points={d.map(p => p.join(",")).join(" ")} strokeDasharray={LIJNEN[m].streep}/>)}
+            <polyline key={i} points={d.map(p => p.join(",")).join(" ")} strokeDasharray={streep(m)}/>)}
           {segmenten.filter(d => d.length === 1).map((d, i) => <circle key={i} cx={d[0]![0]} cy={d[0]![1]} r={3}/>)}
           {labelY[m] != null && <text x={breed - rechts + 6} y={labelY[m]! + 4}>
             {LIJNEN[m].naam.toLowerCase()} {Math.round(Number(index[eindjaar]))}</text>}
         </g>;
       })}
     </svg>}
-    <ul className={styles.indexlegenda}>{volgorde.map(m => {
-      const r = maten[m];
-      return <li key={m}>{r.index && <><Lijnvoorbeeld maat={m}/> </>}<strong>{naam(m)}</strong>{" "}
-        {basisjaar} {waarde(m, r.begin)} → {eindjaar} {waarde(m, r.eind)}
-        {r.index_reden && <> · geen index{r.begin == null ? `: ${basisjaar} ontbreekt (zie hieronder)` : `: ${r.index_reden}`}</>}
+    <ul className={styles.indexlegenda}>{getekend.map(m => {
+      const reeks = bekend(m);
+      const [[van, begin], [tot, eind]] = [reeks[0]!, reeks.at(-1)!];
+      return <li key={m}><Lijnvoorbeeld maat={m} streep={streep(m)}/> <strong>{naam(m)}</strong>{" "}
+        {van} {waarde(m, begin)}{tot !== van && <> → {tot} {waarde(m, eind)}</>}
       </li>;
     })}</ul>
-    {volgorde.map(m => perTekst(Object.entries(maten[m].ontbreekt)).map(([jaren, tekst]) =>
-      <p key={`${m}-${tekst}`}>{naam(m)} · {jaren} · {tekst}</p>))}
+    {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
     {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
       <p key={`${maat}-${tot}`} className={styles.breukuitleg}><strong>{naam(maat)} · {van}–{tot}</strong> · {uitleg}</p>)}
     {bijdrage.reden == null && <p className="muted">Dit verklaart de cijfers, niet de oorzaken.</p>}
@@ -224,10 +235,10 @@ function Index({ ontleding, kaart }: { ontleding: Periodecijfers["ontleding"]; k
 }
 
 /** De verdeling van de rendementsverandering in één zin, met de beperkingen erbij. */
-function zin({ maten, bijdrage, basisjaar, jaar, beperkte_overgangen: beperkt }: Periodecijfers["ontleding"]) {
+function zin({ maten, bijdrage, eerste_jaar: beginjaar, jaar, beperkte_overgangen: beperkt }: Periodecijfers["ontleding"]) {
   const { begin, eind } = maten.rendement;
   const verloop = begin && eind
-    ? `Het rendement ging van ${percentage(Number(begin))}% in ${basisjaar} naar ${percentage(Number(eind))}% in ${jaar}. ` : "";
+    ? `Het rendement ging van ${percentage(Number(begin))}% in ${beginjaar} naar ${percentage(Number(eind))}% in ${jaar}. ` : "";
   // Per jaarovergang één voorbehoud, met de concrete beperking uit de analyse.
   const voorbehoud = beperkt.map(({ van, tot, maten, uitleg }) =>
     ` Let op: ${van}–${tot} beperkt de vergelijking van ${opsomming.format(maten)}. ${uitleg.join(" ")}`).join("")

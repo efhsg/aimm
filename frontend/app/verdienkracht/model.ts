@@ -89,6 +89,7 @@ export type Kasvergelijking = {
 type Kasbedrag = { bedrag: string; valuta: string; basis: string };
 type Indexmaat = {
   begin: string | null; eind: string | null; begin_reden?: string; eind_reden?: string;
+  waarden: Record<string, string | null>;
   index?: Record<string, string | null>; index_reden?: string;
   waarschuwingen: { jaar: number; van: number; tot: number; uitleg: string }[];
   ontbreekt: Record<string, string>;
@@ -109,7 +110,8 @@ export type Periodecijfers = {
     verschil_reden?: string; groei?: string; groei_reden?: string;
   };
   ontleding: {
-    basisjaar: number; jaar: number; maten: Record<Maat, Indexmaat>;
+    /** Het eerste jaar van de periode; `basisjaar` is het gemeenschappelijke basisjaar van de index. */
+    eerste_jaar: number; basisjaar: number; jaar: number; maten: Record<Maat, Indexmaat>;
     bijdrage: {
       reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
       richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
