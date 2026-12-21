@@ -1,6 +1,6 @@
 # Stap 09i — Proef op opgeslagen leveringen
 
-**Status:** accepted
+**Status:** concept
 
 ## Resultaat
 
@@ -13,8 +13,9 @@ jaarcijfers van 6 van de 20 ondernemingen konden niet worden opgeslagen.
 De fout zat er vanaf de eerste bouw in. Pas de acceptatietest van ronde 3 vond haar.
 Daarnaast haalde elke acceptatietest de jaarrekeningen opnieuw live op.
 
-Na deze stap merkt de Loop zo'n fout direct na de bouw. De acceptatietest gebruikt
-dan de leveringen uit de gedeelde broncache via de gewone route van opslaan en
+Na deze stap merkt de Loop zo'n fout direct na de bouw. Elke stap van de Loop
+leest de gedeelde broncache rechtstreeks, alleen-lezen, zonder kopie. De
+acceptatietest toont de leveringen daaruit via de gewone route van opslaan en
 tonen. Mijn cijfers en conclusies veranderen niet.
 
 ### 1. Elke bouw controleert de JSON voor Opslag — hoogste prioriteit
@@ -32,26 +33,36 @@ en het schrijven in de database voor de gekozen ondernemingen in punt 2.
 - **Groen:** alle leveringen zijn verwerkt, ook als bedragen veranderen. Of een
   verandering klopt, blijft een vraag voor de review en de bronproef.
 - De controle haalt niets op en gebruikt geen database. Zoals
-  [de vergelijking](../../../README.md#twee-codeversies-vergelijken) leest zij de lijst via Opslag.
+  [de vergelijking](../../../README.md#twee-codeversies-vergelijken) leest zij de lijst via Opslag,
+  uit de alleen-lezen gekoppelde cache van punt 2.
 - De controle duurt ongeveer een minuut.
 
 De Loop draait haar naast `scripts/check.sh` en `scripts/architectuur.sh`.
 Voeg daarvoor in deze stap één opdracht toe aan `check_commands` in
 [`.ai/loop.json`](../../loop.json). De beschermde bestanden blijven ongewijzigd.
 
-### 2. De testomgeving gebruikt de gedeelde broncache — hoge prioriteit
+### 2. Elke stap leest de gedeelde broncache, zonder kopie — hoge prioriteit
 
 Een verse testomgeving heeft een lege database en een leeg volume `bronnen`.
-De runner kan de [gedeelde broncache](../../../scripts/cachemap.sh) niet koppelen.
 Verdienkracht vindt in Opslag dus niets en haalt elke onderneming live op.
+[De vergelijking](../../../README.md#twee-codeversies-vergelijken) stuurt bij elke
+start alle 4,4 GB van de [gedeelde broncache](../../../scripts/cachemap.sh) via stdin
+naar een container.
 
-Na deze stap kan de acceptatieagent in zijn eigen testomgeving gekozen ondernemingen
-uit de standaardlijst klaarzetten. De leveringen gaan via stdin naar de omgeving,
-zoals bij de vergelijking. Het klaarzetten zet het aandeel van het oorspronkelijke
+Sinds 22 december kunnen containers van de testengine de cache alleen-lezen koppelen
+(zie de bronproef). Na deze stap koppelt elke container die de cache nodig heeft haar
+zo: de testomgeving van bouwer, review en acceptatie, de controle uit punt 1 en de
+vergelijking. Niemand kopieert de cache, ook niet naar het volume `bronnen`.
+Een omgeving buiten een worktree, zoals die van de belegger, koppelt de cache niet.
+
+In zijn eigen testomgeving kan elke stap gekozen ondernemingen uit de
+standaardlijst klaarzetten. Het klaarzetten zet het aandeel van het oorspronkelijke
 verzoek zonder Zoeken in de aandelenlijst. De applicatie koppelt het aan de
 onderneming van de levering na dezelfde [identificatie en koppelingscontrole](../../../backend/aimm/bronlevering.py#L46)
-als bij live ophalen. Opslag bewaart de levering en [`werk_bij`](../../../backend/aimm/app.py#L165)
-normaliseert, analyseert en kiest de actuele levering.
+als bij live ophalen. Opslag legt de levering vast met haar bronbestanden uit de
+gekoppelde cache en [`werk_bij`](../../../backend/aimm/app.py#L165) normaliseert,
+analyseert en kiest de actuele levering. Hoe Opslag naar die bestanden verwijst
+zonder ze te kopiëren, beslist de bouwer.
 
 - Daarna toont Verdienkracht deze ondernemingen zonder dat AIMM een bron raadpleegt.
 - Normalisatie, opslag en weergave draaien met de nieuwe code, op dezelfde route als
@@ -83,6 +94,7 @@ Meetwaarden uit #79, op de ontwikkelhost.
 | Live ophalen, eerste acceptatietest | ING en NN vanaf 22:25. Nike stopte op een interne fout. De test duurde 21 minuten. |
 | Live ophalen, tweede acceptatietest | Ahold, Shell en Nike vanaf 22:56. De wachtlus van de agent meldde ze pas rond 23:07 klaar. |
 | Omvang in `loop-65` | Ahold 366 MB, Shell 526 MB, Nike 66 MB, ING 291 MB, NN 108 MB. Alle 20 leveringen samen 4,4 GB in 450 bestanden. |
+| Alleen-lezen koppelen, 22 december | De testengine draait rootless als `pma-docker`; de appgebruiker `aimm` (uid 1000) is op de host uid 166535. Na Erwins akkoord hebben beide via ACL `--x` op `/opt/dev` en `/opt/dev/aim` en `r-X`, ook als standaard, op `/opt/dev/aim/aimm-cache`. `docker run -v /opt/dev/aim/aimm-cache:/cache:ro` met het api-image leest als `aimm` de lijsten en bronbestanden; schrijven geeft `Read-only file system`. Vóór de ACL's faalde de koppeling met `permission denied`. |
 
 `5ce4a1b` maakte `scripts/vergelijk.py` al streng. De vergelijking draait echter alleen
 als iemand haar start, en ze geeft ook rood als bedragen bedoeld veranderen.
@@ -97,7 +109,8 @@ vóór de eerste schrijfactie in de [hoofdmap](../../../scripts/setup-env.sh#L24
 of als Compose het project [`aimm`](../../../compose.yaml#L3) gebruikt, ook bij
 een ontbrekende projectnaam.
 De database van de belegger krijgt nooit leveringen uit een proefselectie.
-De lijst `loop-65` en de cache blijven ongewijzigd.
+De lijst `loop-65` en de cache blijven ongewijzigd; geen container koppelt de cache
+schrijfbaar.
 
 Deze stap wijzigt geen berekening, koppeltabel of weergave. Een vast script voor de
 schermproef en het inkorten van de reviewrondes vallen erbuiten.
@@ -114,3 +127,6 @@ schermproef en het inkorten van de reviewrondes vallen erbuiten.
    afsluiting tot deze proef. Andere omgevingen behouden hun brontoegang. Open vanuit
    de aandelenlijst voor elk aandeel Verdienkracht. Over vijf jaar staat er
    92,9%, 126,6% en 92,3%, met dezelfde conclusies als op `main`.
+3. Controleer dat het volume `bronnen` van die testomgeving na het klaarzetten
+   geen bronbestanden van Ahold, Shell of Nike bevat, en dat de controle uit punt 1
+   en de vergelijking de cache koppelen in plaats van via stdin te sturen.
