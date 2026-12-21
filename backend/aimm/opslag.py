@@ -260,10 +260,17 @@ class Broncache:
             (v.cache, v.lijst) != (self, lijst), (v.item["isin"], v.item["code"]) != verzoek))
 
     @staticmethod
-    def _huidig(vermeldingen):
-        """Volgt sleutels via elke vastgelegde `vervangt` naar de huidige sleutel van de onderneming."""
-        opvolgers = {}
+    def _ondernemingen(vermeldingen):
+        """Eén regel voor `beschikbaar` en `voorgangers`: per ISIN de bewaarde sleutels en de
+        onderneming(en) waartoe ze nu behoren.
+
+        Een vastgelegde `vervangt` verwijst een sleutel door naar de sleutel van die levering, bij
+        elke notering. Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming bij
+        hetzelfde ISIN; dat is een impliciete overgang. Meer dan één onderneming is tegenstrijdig.
+        """
+        opvolgers, per_isin = {}, {}
         for v in vermeldingen:
+            per_isin.setdefault(v.item["isin"], set()).add(v.item["onderneming"])
             for oud in v.item.get("vervangt", ()):
                 opvolgers.setdefault(oud, set()).add(v.item["onderneming"])
 
@@ -271,36 +278,40 @@ class Broncache:
             for _ in range(len(opvolgers)):  # begrensd, ook bij een kringverwijzing
                 sleutels = {n for s in sleutels for n in opvolgers.get(s, {s})}
             return sleutels
-        return huidig
+
+        uitkomst = {}
+        for isin, sleutels in per_isin.items():
+            nu = huidig(sleutels)
+            uitkomst[isin] = sleutels, {s for s in nu if not s.startswith("ISIN:")} or nu
+        return uitkomst, huidig
 
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
         """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
 
-        Een overgang van sleutel geldt voor de onderneming, niet voor één notering: noemt een
-        gepubliceerde levering een sleutel als `vervangt`, dan telt bij elk ISIN haar eigen sleutel
-        in plaats daarvan. Die overgang is bij het ophalen met `controleer_koppeling` bevestigd.
-        Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming. Oudere lijsten blijven
-        ongewijzigd bestaan. Noemen de lijsten bij dit ISIN dan nog verschillende ondernemingen, dan
-        is de koppeling tegenstrijdig (ValueError), ook als de gekozen lijst er één noemt. Een
-        onleesbare of beschadigde lijst, of een beschadigd bestand van de gekozen levering, geeft
-        Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt een levering bevestigd.
+        De koppeling volgt `_ondernemingen`. Oudere lijsten blijven ongewijzigd bestaan. Noemen de
+        lijsten bij dit ISIN verschillende ondernemingen, dan is de koppeling tegenstrijdig
+        (ValueError), ook als de gekozen lijst er één noemt. Een onleesbare of beschadigde lijst, of
+        een beschadigd bestand van de gekozen levering, geeft Ontbreekt, OSError of ValueError.
+        Zonder registratie ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        sleutels = self._huidig(vermeldingen)({v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin})
-        sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
+        _, sleutels = self._ondernemingen(vermeldingen)[0].get(isin, (set(), set()))
         if len(sleutels) > 1:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
-        registratie = sleutels.pop() if sleutels else None
+        registratie = next(iter(sleutels), None)
         return registratie, registratie and self._gecontroleerd(
             self._eerste(vermeldingen, lijst, registratie, (isin, code)))
 
     def voorgangers(self, onderneming, lijst, verwacht, lokaal=None):
-        """Alle bevestigde vorige sleutels van de onderneming, bij welke notering ook; voor `publiceer`."""
+        """Alle vorige sleutels van de onderneming volgens dezelfde regel als `beschikbaar`, bij welke
+        notering ook, zodat een nieuwe lijst de koppeling zelf vastlegt; voor `publiceer`.
+        Een ISIN met tegenstrijdige ondernemingen draagt niets bij."""
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        huidig = self._huidig(vermeldingen)
-        alle = {s for v in vermeldingen for s in (v.item["onderneming"], *v.item.get("vervangt", ()))}
-        return sorted(s for s in alle - {onderneming} if huidig({s}) == {onderneming})
+        per_isin, huidig = self._ondernemingen(vermeldingen)
+        vorige = {s for sleutels, nu in per_isin.values() if nu == {onderneming} for s in sleutels}
+        vorige |= {s for v in vermeldingen for s in v.item.get("vervangt", ()) if huidig({s}) == {onderneming}}
+        return sorted(vorige - {onderneming})
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""

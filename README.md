@@ -152,7 +152,8 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
   bevestigde overgang, zoals van CIK naar LEI, legt de nieuwe levering vast als `vervangt`; de
   oude sleutel telt daarna bij elke notering van die onderneming niet meer als tegenstrijdig.
   Bij publicatie bepaalt Opslag alle bevestigde vorige sleutels van de uiteindelijke onderneming,
-  ook als die pas na identificatie bekend is. Elke volgende lijst van die onderneming, ook na
+  ook als die pas na identificatie bekend is, met dezelfde regel als bij het raadplegen. Daartoe
+  hoort ook een geïsoleerde `ISIN:`-sleutel die bij hetzelfde ISIN voor de onderneming wijkt. Elke volgende lijst van die onderneming, ook na
   overname uit een lokale cache, delen na identificatie of verversen, neemt de overgang over en
   blijft zo zonder de lijst of cache waar die eerst stond bruikbaar.
   Een nieuwe lijst bevat één levering per onderneming; leveringen onder de oude sleutel vervallen.

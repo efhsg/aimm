@@ -536,6 +536,61 @@ lijst houdt één levering per onderneming met haar oorspronkelijke verzoek. Een
 van zo'n notering doet daarom opnieuw alleen de identificatie (EODHD, GLEIF) en deelt daarna de
 levering. Zo werkt ook de bestaande regel voor een nieuw aandeel van een onderneming met levering.
 
+## Herstel R7
+
+**Oorzaak.** Dezelfde keuze als in R4 tot en met R6: alleen een uitdrukkelijke `vervangt` bleef
+in een nieuwe lijst bewaard. `beschikbaar` liet een geïsoleerde `ISIN:`-sleutel wel wijken voor
+een bevestigde onderneming bij hetzelfde ISIN; dat is een impliciete overgang. `voorgangers` kende
+die regel niet. De nieuwe lijst verloor de koppeling. Zonder lokale cache koos A daarna weer de
+voorlopige `ISIN:`-levering. In de code van R6 ging ook een echte botsing stil voorbij:
+`CIK:99999` bij A won van de `ISIN:`-sleutel, omdat de koppeling met de onderneming ontbrak. De
+variant met eerst een aanvraag voor B en een CIK als doel is tijdens deze stap ook gemeld.
+
+**Herstel.**
+
+- **R7-F1, Opslag (`_ondernemingen`, nieuw).** Eén regel voor `beschikbaar` en `voorgangers`.
+  Per ISIN bepaalt die de bewaarde sleutels en de onderneming(en) waartoe ze nu behoren:
+  uitdrukkelijke overgangen via `vervangt`, bij elke notering, en daarna de impliciete overgang
+  van een geïsoleerde `ISIN:`-sleutel.
+- **R7-F1, `beschikbaar`.** Gebruikt die regel voor het ISIN van het verzoek. Meer dan één
+  onderneming blijft tegenstrijdig.
+- **R7-F1, `voorgangers`.** Geeft alle sleutels van elk ISIN dat volgens dezelfde regel alleen
+  bij de onderneming hoort, plus de uitdrukkelijke voorgangers. Een ISIN met tegenstrijdige
+  ondernemingen draagt niets bij. De beheeropdracht gebruikt dit ongewijzigd bij publicatie en
+  bij de vraag of een nieuwe lijst nodig is.
+- **Test.** Geen nieuwe test. Alle 67 tests slagen; de gedragstest bevat al
+  "aanvullen na verversen van een ISIN:-sleutel".
+
+### Praktijkproef herstel R7
+
+`bronproef/matrix7.py` draait zonder netwerk via `broncache.main`, op dezelfde manier geïsoleerd
+als de matrix van R6. Uitvoer: `/projects/aim/proef-09f3-r5.N4kA/r7`. Alle lijsten zijn ruw
+geschreven, zonder `vervangt`, zodat de gezochte koppeling niet al in de invoer staat:
+
+- gedeeld: een voorlopige levering `ISIN:US3724601055` bij A;
+- lokaal: het doel bij A en bij B, in twee lijsten.
+
+Ophalen mag alleen identificeren (EODHD en GLEIF).
+
+| Groep | Combinaties | Controles per combinatie |
+|---|---|---|
+| Impliciete overgang | doel LEI of CIK; gekozen lijst de ruwe `ISIN:`-lijst, een lijst zonder GPC, of een lijst met het doel bij B; eerst A of eerst B met lokale cache (12) | eerste aanvraag geeft het doel zonder opvraag; de gebruikte lijst heeft één GPC-levering en geen `ISIN:`-levering; A en B zonder lokale cache geven het doel; A op de ruwe lijst `voorlopig` geeft het doel; een echte botsing (`CIK:99999` of een andere LEI) bij A stopt zonder opvraag |
+| Echte botsing vooraf | gedeeld een andere onderneming bij A, lokaal het doel bij A (2) | aanvullen van A stopt zonder opvraag en zonder nieuwe lijst |
+
+**Uitkomst.**
+
+- **Nieuwe code:** 74 van 74 controles goed. Een nieuwe lijst legt bijvoorbeeld vast:
+  `LEI:… · DE000GPC0001` met `vervangt` `["ISIN:US3724601055"]`.
+- **Code van R6 (`7fb66bd`):** 26 controles fout.
+  - In 8 van de 12 combinaties koos A zonder lokale cache weer de `ISIN:`-levering.
+  - Twee nieuwe lijsten hielden de `ISIN:`-levering naast het doel.
+  - In alle 8 combinaties met een fout ging ook de latere echte botsing stil voorbij.
+- **Regressie.** De matrix van R6 geeft op de nieuwe code opnieuw 72 van 72.
+- **Originelen.** `find /projects/aim/aimm-cache -newer/-cnewer` gaf 0 treffers en `loop-65`
+  slaagde voor `sha256sum --check`. `sh scripts/architectuur.sh` gaf "geen schendingen".
+- **Hergebruikt bewijs.** De vergelijking (140 van 140) en de eerdere proeven blijven gelden;
+  `vergelijk.py` gebruikt de gewijzigde functies niet.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),
