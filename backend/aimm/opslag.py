@@ -260,15 +260,16 @@ class Broncache:
             (v.cache, v.lijst) != (self, lijst), (v.item["isin"], v.item["code"]) != verzoek))
 
     @staticmethod
-    def _ondernemingen(vermeldingen):
+    def _ondernemingen(vermeldingen, overgang=None):
         """Eén regel voor `beschikbaar` en `voorgangers`: per ISIN de bewaarde sleutels en de
         onderneming(en) waartoe ze nu behoren.
 
         Een vastgelegde `vervangt` verwijst een sleutel door naar de sleutel van die levering, bij
         elke notering. Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming bij
         hetzelfde ISIN; dat is een impliciete overgang. Meer dan één onderneming is tegenstrijdig.
+        `overgang` voegt een zojuist bevestigde, nog niet gepubliceerde overgang toe (oud → nieuw).
         """
-        opvolgers, per_isin = {}, {}
+        opvolgers, per_isin = {oud: {nieuw} for oud, nieuw in (overgang or {}).items()}, {}
         for v in vermeldingen:
             per_isin.setdefault(v.item["isin"], set()).add(v.item["onderneming"])
             for oud in v.item.get("vervangt", ()):
@@ -303,14 +304,20 @@ class Broncache:
         return registratie, registratie and self._gecontroleerd(
             self._eerste(vermeldingen, lijst, registratie, (isin, code)))
 
-    def voorgangers(self, onderneming, lijst, verwacht, lokaal=None):
+    def voorgangers(self, onderneming, lijst, verwacht, lokaal=None, bevestigd=()):
         """Alle vorige sleutels van de onderneming volgens dezelfde regel als `beschikbaar`, bij welke
         notering ook, zodat een nieuwe lijst de koppeling zelf vastlegt; voor `publiceer`.
+
+        `bevestigd` noemt sleutels waarvan de opvraag zojuist heeft bevestigd dat ze dezelfde
+        onderneming aanduiden (`Bronlevering.vervangt`). Opslag beoordeelt die nieuwe koppelingen
+        samen met de bestaande, zodat ook de keten ervoor (zoals ISIN → CIK → LEI) behouden blijft.
         Een ISIN met tegenstrijdige ondernemingen draagt niets bij."""
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        per_isin, huidig = self._ondernemingen(vermeldingen)
+        overgang = {s: onderneming for s in bevestigd if s != onderneming}
+        per_isin, huidig = self._ondernemingen(vermeldingen, overgang)
         vorige = {s for sleutels, nu in per_isin.values() if nu == {onderneming} for s in sleutels}
-        vorige |= {s for v in vermeldingen for s in v.item.get("vervangt", ()) if huidig({s}) == {onderneming}}
+        alle = {s for v in vermeldingen for s in v.item.get("vervangt", ())} | set(overgang)
+        vorige |= {s for s in alle if huidig({s}) == {onderneming}}
         return sorted(vorige - {onderneming})
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):

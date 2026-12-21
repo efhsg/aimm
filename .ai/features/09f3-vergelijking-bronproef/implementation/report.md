@@ -591,6 +591,67 @@ Ophalen mag alleen identificeren (EODHD en GLEIF).
 - **Hergebruikt bewijs.** De vergelijking (140 van 140) en de eerdere proeven blijven gelden;
   `vergelijk.py` gebruikt de gewijzigde functies niet.
 
+## Herstel R8
+
+**Oorzaak.** `voorgangers` beoordeelde alleen de koppelingen die al in lijsten stonden. Een
+koppeling die de opvraag zelf bevestigt, komt pas bij deze publicatie in een lijst. De keten
+daarvoor brak dus af:
+
+- **Verversing (de bevinding).** Gedeeld `ISIN:A` bij A en CIK bij B, lokaal dezelfde CIK bij A.
+  Bij het verversen van B bevestigt de bron de overgang CIK → LEI. De nieuwe lijst noemde alleen
+  de CIK als voorganger. `ISIN:A` bleef daardoor staan en A koos zonder lokale cache weer de
+  voorlopige levering.
+- **Nieuwe notering (tijdens deze stap gemeld).** Gedeeld alleen CIK 40987 bij A; de nieuwe
+  notering B identificeert CIK 40987 (EODHD) en een LEI (GLEIF). Zonder registratie gaf de
+  beheeropdracht geen overgang mee. De nieuwe lijst hield twee leveringen en A koos de CIK.
+
+**Herstel.** Wie welke koppeling bevestigt, ligt nu op één plaats per module:
+
+- **Normalisatie (`voorgangers`, nieuw).** Bepaalt welke sleutels volgens de identificatie
+  dezelfde onderneming aanduiden: de CIK uit EODHD naast de LEI uit GLEIF, zonder fout.
+  `controleer_koppeling` gebruikt dezelfde regel voor de toegestane overgang CIK → LEI. Zonder die
+  bevestiging ontstaat geen koppeling.
+- **Applicatie (`lever`, `Bronlevering.vervangt`).** Geeft na een geslaagde
+  `controleer_koppeling` de afwijkende registratie en de voorgangers uit Normalisatie mee. Bij
+  hergebruik zonder identificatie is die verzameling leeg.
+- **Opslag (`voorgangers`, `_ondernemingen`).** Beoordeelt die nieuw bevestigde koppelingen samen
+  met de bestaande in dezelfde regel als `beschikbaar`. Daaruit volgt de volledige verzameling
+  voorgangers, ook de keten `ISIN:` → CIK → LEI. Een ISIN met tegenstrijdige ondernemingen draagt
+  niets bij.
+- **Beheeropdracht.**
+  - Geeft `Bronlevering.vervangt` door aan `voorgangers`.
+  - "Geen nieuwe lijst" geldt nu ook zonder lokale cache alleen als de gedeelde cache, zonder de
+    nieuwe koppelingen, dezelfde voorgangers kent. Bovendien moet ze het verzoek bij deze
+    onderneming vinden of het verzoek nog niet kennen.
+- **Test.** Geen nieuwe test; alle 67 tests slagen.
+
+### Praktijkproef herstel R8
+
+Beide proeven draaien zonder netwerk via `broncache.main`, op dezelfde manier geïsoleerd als
+R6 en R7. Uitvoer: `/projects/aim/proef-09f3-r5.N4kA/r8` en `r8b`. Alle lijsten zijn ruw
+geschreven.
+
+| Proef | Combinaties | Controles per combinatie |
+|---|---|---|
+| `bronproef/matrix8.py`, keten `ISIN:P` → CIK bij Q → LEI | verversen of aanvullen; aanvraag Q of een nieuwe notering R die de sleutel pas na identificatie kent; P/Q = A/B of B/A; `ISIN:P` → CIK impliciet of uitdrukkelijk (16) | aanvraag met lokale cache geeft de LEI met alleen de toegestane opvragen; één GPC-levering met `ISIN:P` en CIK in `vervangt`; de overige 19 ondernemingen ongewijzigd; P en Q zonder lokale cache geven de LEI uit dezelfde levering, zonder opvraag; P op de ruwe lijsten `voorlopig` en `cik` geeft de LEI; een echte derde sleutel `CIK:99999` bij P stopt zonder opvraag |
+| `bronproef/matrix8b.py`, nieuwe notering B met de echte `identiteit()` op nagespeelde EODHD- en GLEIF-antwoorden; gedeeld alleen CIK 40987 bij A | CIK en LEI bevestigd (verversen, aanvullen); geen LEI (aanvullen); EODHD zonder CIK (verversen, aanvullen) (5) | juiste sleutel en opvragen; overige 19 ongewijzigd; bij bevestiging één levering met `vervangt` `["CIK:40987"]`, zonder bevestigde CIK geen koppeling (CIK en LEI blijven gescheiden); A en B zonder lokale cache; A op de oude lijst; echte derde sleutel stopt |
+
+**Uitkomst.**
+
+- **Nieuwe code.** `matrix8.py` 144 van 144 en `matrix8b.py` 35 van 35 goed. De matrices van
+  R6 (72 van 72) en R7 (74 van 74) blijven goed.
+- **Code van R7 (`17dae30`).**
+  - `matrix8.py`: 24 controles fout, in alle 4 combinaties met verversen van Q. De lijst hield
+    `ISIN:P` naast de LEI en P koos weer `ISIN:P`. Ook ging de echte derde sleutel stil voorbij.
+  - `matrix8b.py`: 6 controles fout, bij verversen en aanvullen met bevestigde CIK en LEI. Er
+    stonden twee leveringen in de lijst en A koos `CIK:40987`.
+- **Aanvullen van een nieuwe notering met een LEI.** Zonder LEI-levering in de cache haalt dit
+  ook ESEF op ("bevestigd ontbrekend"). Een levering onder de CIK wordt niet als LEI-levering
+  gedeeld; de bronnen verschillen (SEC tegenover ESEF).
+- **Originelen.** `find /projects/aim/aimm-cache -newer/-cnewer` gaf 0 treffers en `loop-65`
+  slaagde voor `sha256sum --check`. `sh scripts/architectuur.sh` gaf "geen schendingen".
+- **Hergebruikt bewijs.** De vergelijking (140 van 140) en de eerdere proeven blijven gelden.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),

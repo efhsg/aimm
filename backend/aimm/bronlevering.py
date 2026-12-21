@@ -13,11 +13,16 @@ from . import normalisatie
 
 @dataclass(frozen=True)
 class Bronlevering:
-    """Wat `lever` deed: een levering hergebruikt, na identificatie gedeeld of opgehaald."""
+    """Wat `lever` deed: een levering hergebruikt, na identificatie gedeeld of opgehaald.
+
+    `vervangt` noemt de sleutels die volgens deze opvraag dezelfde onderneming aanduiden als `sleutel`:
+    de door `controleer_koppeling` geaccepteerde registratie en wat Normalisatie uit de identificatie
+    bevestigt. Opslag legt ze bij publicatie vast."""
     soort: str
     sleutel: str | None
     levering: object
     opgevraagd: tuple[str, ...] = ()
+    vervangt: tuple[str, ...] = ()
 
 
 def lever(opslag, isin, code, *, ververs=False):
@@ -45,8 +50,9 @@ def lever(opslag, isin, code, *, ververs=False):
             kenmerken = normalisatie.identiteit(bestanden, isin, code)
         sleutel = normalisatie.onderneming(isin, [kenmerken])
         normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
+        vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
         if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
-            return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd))
+            return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
 
@@ -63,4 +69,4 @@ def lever(opslag, isin, code, *, ververs=False):
         # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.
         fout.add_note(f"Opgevraagd: {', '.join(opgevraagd) or 'geen'}.")
         raise
-    return Bronlevering("opgehaald", sleutel, levering, tuple(opgevraagd))
+    return Bronlevering("opgehaald", sleutel, levering, tuple(opgevraagd), vervangt)

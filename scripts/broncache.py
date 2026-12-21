@@ -42,9 +42,10 @@ class Gedeeld:
 
 
 def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
-    """Of de gedeelde cache zonder lokale cache dezelfde onderneming en dezelfde voorgangers kent."""
+    """Of de gedeelde cache, zonder lokale cache en zonder de zojuist bevestigde koppelingen, deze
+    onderneming bij het verzoek al vindt (of het verzoek nog niet kent) met dezelfde voorgangers."""
     try:
-        return (cache.beschikbaar(isin, code, lijst, verwacht)[0] == sleutel
+        return (cache.beschikbaar(isin, code, lijst, verwacht)[0] in (sleutel, None)
                 and cache.voorgangers(sleutel, lijst, verwacht) == voorgangers)
     except ValueError:
         return False
@@ -75,15 +76,16 @@ def main(map_, opdracht, isin, code, lijst, verwacht, naar, lokaal=None):
             print(f"Levering: {levering['onderneming']} · {isin} {code} · nieuw opgehaald")
             print(f"Opgehaald: {_ophaaltijden(levering['bestanden'])}")
         print(f"Opvragen bij bronnen: {', '.join(uitkomst.opgevraagd) or 'geen'}")
-        # De voorgangers horen bij de uiteindelijke sleutel, ook als die pas na identificatie bekend is.
+        # De voorgangers horen bij de uiteindelijke sleutel, ook als die pas na identificatie bekend is;
+        # Opslag beoordeelt de zojuist bevestigde koppelingen samen met de bestaande.
         sleutel = levering.item["onderneming"] if isinstance(levering, Vermelding) else levering["onderneming"]
-        voorgangers = cache.voorgangers(sleutel, lijst, verwacht, opslag.lokaal)
+        voorgangers = cache.voorgangers(sleutel, lijst, verwacht, opslag.lokaal, uitkomst.vervangt)
         if isinstance(levering, Vermelding):
             if levering.cache is cache and levering.lijst == lijst:
-                if opslag.lokaal is None or _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
+                if _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
                     print(f"Geen nieuwe lijst: {lijst} bevat deze levering al.")
                     return 0
-                print("Een bevestigde overgang van sleutel staat alleen in de lokale cache; "
+                print("Een bevestigde koppeling van sleutels staat nog niet in de gedeelde cache; "
                       "de nieuwe lijst legt haar vast.")
             levering = {**{k: v for k, v in levering.item.items() if k not in ("id", "volledig")},
                         "bestanden": cache.neem_over(levering), "herkomst": herkomst}
