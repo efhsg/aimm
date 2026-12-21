@@ -213,7 +213,7 @@ def _invoer(posten, feiten, staten, ankers):
         if regels:
             rollen.append(Rol(rol, pre, cal, berekening, frozenset(regels)))
     return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment,
-                  _omzetkeuze(batenstaat(rollen, ankers), posten, staten, ankers))
+                  _omzetkeuze(batenstaat(rollen, ankers, posten, feiten), posten, staten, ankers))
 
 
 def _omzetkeuze(baten, posten, staten, ankers):

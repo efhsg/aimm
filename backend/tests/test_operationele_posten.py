@@ -164,6 +164,11 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
 
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert (omzet, beslissing.bedrag, beslissing.herkomst["tegenproef"]["uitkomst"]) == (100, 20, "20")
+    # Een onvolledige uitsplitsing (alleen de contractomzet) bewijst het brede totaal niet als omzet.
+    delen, staat[baten] = staat[baten], {contract: 1}
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet == 100 and beslissing.bedrag is None
+    staat[baten] = delen
     # Een onbekende kostenpost laat alleen het resultaat open; de zelfstandig bewezen omzet blijft.
     staat[r._KOSTEN] = {"ext:Onbekend": 1, rente: 1, pensioen: 1}
     feiten["ext:Onbekend"] = feiten.pop(kosten)

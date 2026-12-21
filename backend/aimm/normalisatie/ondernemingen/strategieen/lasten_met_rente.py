@@ -49,9 +49,9 @@ def lasten_met_rente(invoer):
             or Counter(regels[:grens]) != Counter(inkomsten) or Counter(regels[grens + 1:-2]) != Counter(lasten)
             or len(set(regels)) != len(regels) or staat.keys() & (inkomsten.keys() | lasten.keys())):
         return Onzeker("De presentatie bevestigt de uitsplitsing van de baten en lasten niet.")
-    volgorde = [voor, totaal, totaal_lasten, *inkomsten, *lasten]
-    # Is het batentotaal zelf de omzet, dan telt zijn uitsplitsing niet mee in de afleiding.
-    sommen = staat if omzet != totaal else {t: d for t, d in staat.items() if t != totaal}
+    # De bedragcontrole dekt altijd de uitsplitsing van baten en lasten, ook als het batentotaal zelf de omzet is.
+    volgorde = [voor, totaal, totaal_lasten, *staat.get(totaal, {}), *lasten]
+    sommen = {t: staat[t] for t in (voor, totaal, totaal_lasten) if t in staat}
     if reden := controleer_bedragen(sommen, volgorde, invoer.posten, feiten):
         return Onzeker(reden)
 

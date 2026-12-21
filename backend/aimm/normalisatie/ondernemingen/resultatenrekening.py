@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 from .. import koppeltabellen
 from ..gedeeld import VOOR_BELASTING as _VOOR, VOOR_BELASTING_OUD as _VOOR_OUD  # noqa: F401 - voor de strategieën
 from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
-from ..xbrl import bereik
+from ..xbrl import bereik, controleer_bedragen
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")
 _US = koppeltabellen.us_gaap("ondernemingen")
@@ -182,7 +182,7 @@ def _kan_omzet_zijn(post, ankers):
     return voorvoegsel(post) in _STANDAARD and post not in (_OPERATIONEEL | _NIET_OPERATIONEEL)
 
 
-def batenstaat(rollen, ankers):
+def batenstaat(rollen, ankers, posten=None, feiten=None):
     """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft.
 
     Het batentotaal vóór alle lasten bewijst zelf geen netto-omzet, ook niet als een uitsplitsing ontbreekt.
@@ -206,7 +206,10 @@ def batenstaat(rollen, ankers):
     delen = staat.get(totaal, {})
     omzet = [t for t in delen if t in _OMZETBEGRIPPEN]
     if delen and len(omzet) == len(delen) and set(delen.values()) == {1}:
-        return replace(basis, omzet=totaal)  # alle delen zijn omzet
+        # Alle getoonde delen zijn omzet. Alleen als ze het totaal binnen de bronprecisie verklaren, is het totaal omzet.
+        if controleer_bedragen({totaal: delen}, [totaal, *delen], posten or {}, feiten or {}):
+            return basis
+        return replace(basis, omzet=totaal)
     if not omzet:
         return basis
     if len(omzet) != 1 or delen[omzet[0]] != 1:
