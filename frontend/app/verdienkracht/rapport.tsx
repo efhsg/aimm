@@ -9,11 +9,11 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   if (model === "bank") return <Bankrapport reeks={reeks} analyse={analyse}/>;
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.filter(r => r.omzet != null).map(r => r.omloopbasis?.valuta ?? r.valuta).filter(Boolean).at(-1);
-  const zelfdeValuta = (r: Jaar) => !!valuta && (r.omloopbasis?.valuta ?? r.valuta) === valuta;
+  const zelfdeValuta = (r: Jaar) => !!valuta && munt(r, "omzet") === valuta;
   const opmerkingen = perTekst(reeks.flatMap(r => [
     ...(r.reden ? [[String(r.jaar), r.reden] as [string, string]] : []),
     ...(r.omzet != null && !zelfdeValuta(r)
-      ? [[String(r.jaar), `Omzet in ${r.omloopbasis?.valuta ?? r.valuta}, niet op deze schaal`] as [string, string]] : []),
+      ? [[String(r.jaar), `Omzet in ${munt(r, "omzet")}, niet op deze schaal`] as [string, string]] : []),
     ...Object.entries(cijfers?.omzet.redenen ?? {}).filter(([jaar]) => Number(jaar) === r.jaar)
       .map(([, reden]) => [String(r.jaar), `Omzetgroei niet vast te stellen: ${reden}`] as [string, string]),
   ]));
@@ -39,7 +39,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       <Breuken reeks={reeks}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
       <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
-        Operationele marge = bedrijfsresultaat / netto-omzet × 100%. In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}.</p>
+        Operationele marge = bedrijfsresultaat / netto-omzet × 100%. In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</p>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
   </>;
@@ -88,6 +88,8 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
   const raster = Array.from({ length: Math.floor(hoog / stap) - Math.ceil(laag / stap) + 1 },
     (_, i) => (Math.ceil(laag / stap) + i) * stap);
   const y = (w: number) => (hoog - w) / (hoog - laag || 1) * PLOT;
+  // Een bedrag in een andere valuta dan de kop draagt zijn eigen valuta.
+  const eenheid = (r: Jaar, veld: "omzet" | "resultaat") => munt(r, veld) === valuta ? "" : ` ${munt(r, veld) ?? ""}`.trimEnd();
   const omzetten = reeks.flatMap(r => r.omzet != null && zelfdeValuta(r) ? [Number(r.omzet)] : []);
   const maxOmzet = Math.max(1, ...omzetten);
   const splitsing = reeks.some(r => r.verdeling);
@@ -116,7 +118,7 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
       const binnen = lengte >= 44;
       const tekst = <span className={styles.margetekst}>
         <strong>{marge == null ? "—" : `${punt(marge)}%`}</strong>
-        {r.resultaat != null && <small>{miljoen(r.resultaat)}</small>}</span>;
+        {r.resultaat != null && <small>{miljoen(r.resultaat)}{eenheid(r, "resultaat")}</small>}</span>;
       const delen = r.verdeling && [["kostprijs", "Kostprijs", r.verdeling.kostprijs],
         ["overig", "Overige kosten per saldo", r.verdeling.overig], ["verschil", "Sluit niet aan", r.verdeling.verschil]] as const;
       const totaal = Math.max(100, ...(delen ? [delen.reduce((som, [, , w]) => som + Number(w), 0)] : []));
@@ -145,7 +147,7 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
         </div>}
         <div className={styles.omzetvak}>
           {omzet != null && <i className={nieuw ? styles.margeNieuw : styles.margeEerder} style={{ height: Math.max(1, omzet / maxOmzet * 48) }}/>}
-          <small>{r.omzet == null ? "—" : afgerond(r.omzet)}</small>
+          <small>{r.omzet == null ? "—" : `${afgerond(r.omzet)}${eenheid(r, "omzet")}`}</small>
         </div>
         <span className={styles.jaarlabel}>{r.jaar}</span>
         <small className={styles.groei}>{groei?.jaren[r.jaar] != null ? `${metTeken(Number(groei.jaren[r.jaar]), punt(Math.abs(Number(groei.jaren[r.jaar]))))}%` : "\u00a0"}</small>
@@ -158,4 +160,9 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
         : <>Groei {groei.periode.van} → {groei.periode.tot} niet vast te stellen: {groei.periode.reden}</>}</span>}
     </p>
   </>;
+}
+
+/** De valuta van een bronbedrag; de omzet kan een eigen basis hebben. */
+function munt(r: Jaar, veld: "omzet" | "resultaat") {
+  return r.perioden?.[veld]?.valuta ?? (veld === "omzet" ? r.omloopbasis?.valuta : undefined) ?? r.valuta;
 }

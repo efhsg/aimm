@@ -49,8 +49,8 @@ INVLOED = 3
 TEKST = {"marge": "Marge", "rendement": "Rendement"}
 
 
-def _plaats(verschil):
-    return "gelijk" if abs(verschil) < GELIJK else "boven" if verschil > 0 else "onder"
+def _plaats(verschil, gelijk=GELIJK):
+    return "gelijk" if not verschil or abs(verschil) < gelijk else "boven" if verschil > 0 else "onder"
 
 
 def _mediaan(waarden):
@@ -158,7 +158,8 @@ def _kas_per_winst(selectie, reeks):
         uitkomst["reden"] = "Totale groepswinst is niet positief."
     else:
         uitkomst["verhouding"] = str(vrij / winst * 100)
-        uitkomst["plaats"] = _plaats(vrij / winst * 100 - 100)
+        # Alleen precies 100% is dekking op 100%; een klein tekort of overschot blijft zichtbaar.
+        uitkomst["plaats"] = _plaats(vrij / winst * 100 - 100, gelijk=0)
     # Alleen een positieve operationele kasstroom met een vrije kasstroom van nul of meer past in één balk van 100.
     if operationeel <= 0 or vrij < 0:
         uitkomst["verdeling_reden"] = ("De operationele kasstroom is niet positief." if operationeel <= 0 else

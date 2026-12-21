@@ -32,7 +32,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       </p>}
     </div>
     {dekking && nieuwste && <div className={`card-b ${styles.kaskaart}`}>
-      <Waterval rij={nieuwste} winst={selectie.jaren.includes(nieuwste.jaar)} uitgesloten={selectie.uitgesloten[nieuwste.jaar]}/>
+      <Waterval rij={nieuwste} winst={!!selectie.operationeel?.jaren.includes(nieuwste.jaar)}
+        uitgesloten={selectie.operationeel?.uitgesloten[nieuwste.jaar]}/>
       <Kasjaren reeks={reeks} vergelijking={selectie.operationeel ?? {}}/>
     </div>}
     <div className="card-b">

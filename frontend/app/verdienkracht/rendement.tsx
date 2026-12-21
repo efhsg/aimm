@@ -248,7 +248,7 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
     </svg>
     {smal && <p className="muted">Nieuwste jaar {eindjaar}: {(["rendement", "marge", "omloop"] as const).map(m =>
       `${LIJNEN[m].naam.toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. Gestippelde lijn bij de omloop: 100.</p>}
-    <p>Rendement = marge × omloop. Ligt de omloop boven 100, dan ligt het rendement boven de marge.</p>
+    <p>Rendement = marge × omloop / 100.</p>
     {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
     {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
       <p key={`${maat}-${tot}`} className={styles.breukuitleg}><strong>{naam(maat)} · {van}–{tot}</strong> · {uitleg}</p>)}
