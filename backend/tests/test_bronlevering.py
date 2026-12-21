@@ -43,7 +43,7 @@ class Opslag:
 
     def beschikbaar(self, isin, code):
         self.log.append("opslag")
-        return self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)[:2]
+        return self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)

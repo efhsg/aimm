@@ -469,6 +469,73 @@ gedraaid en daarna de nieuwe code.
   blijven gelden: `vergelijk.py` gebruikt de gewijzigde functies niet, en V1 en V2 herhalen de
   stappen van R4 met het nieuwe gedrag.
 
+## Herstel R6
+
+**Oorzaak.** R5 volgde de overgang al per onderneming, maar bepaalde de vervangen sleutels nog
+op twee plaatsen te smal:
+
+- **Alleen bij het aangevraagde ISIN.** Vroeg de opdracht notering B, terwijl de oude CIK bij A
+  stond en de overgang alleen lokaal bij A, dan ging er geen vorige sleutel mee. De nieuwe lijst
+  hield CIK bij A naast de LEI bij B. Zonder lokale cache koos A weer de CIK.
+- **Vóór de identificatie.** Bij een nieuwe notering is de sleutel pas na de identificatie
+  bekend. `beschikbaar` kende dan geen registratie en gaf geen voorgangers mee. Na delen of
+  verversen miste de lijst de overgang. Zonder lokale cache stopte A op een conflict, of de lijst
+  hield twee leveringen van dezelfde onderneming.
+
+Beide gevallen zijn tijdens deze stap ook gemeld, met 8 van 24 eigen proeven fout.
+
+**Herstel.**
+
+- **R6-F1, Opslag (`voorgangers`, nieuw).** Geeft alle bevestigde vorige sleutels van een
+  onderneming, bij welke notering ook, uit alle lijsten en de lokale cache. Het volgen van
+  `vervangt` staat in `_huidig` en wordt door `beschikbaar` en `voorgangers` gedeeld.
+  `beschikbaar` geeft weer alleen de registratie en de levering terug.
+- **R6-F1, beheeropdracht (`scripts/broncache.py`).**
+  - Bepaalt de voorgangers bij publicatie voor de uiteindelijke sleutel van de levering. Dat
+    geldt bij hergebruik, bij lokale overname, bij delen na identificatie en bij verversen.
+    `publiceer` legt ze vast als `vervangt` en laat leveringen onder die sleutels vervallen.
+  - "Geen nieuwe lijst" geldt met een lokale cache alleen als de gedeelde cache zonder die cache
+    dezelfde onderneming én dezelfde voorgangers kent.
+- **Test.** Geen nieuwe test. De gedragstest uit R5 ("overgang die alleen bij een andere notering
+  staat") blijft de minimale regressie voor `beschikbaar`. Alle 67 tests slagen.
+
+### Praktijkproef herstel R6
+
+`bronproef/matrix.py` draait zonder netwerk via `broncache.main`. Elke combinatie krijgt eigen
+gedeelde en lokale proefcaches onder `/projects/aim/proef-09f3-r5.N4kA/r6`. Die bevatten de echte
+GPC-bestanden via één symbolische link naar de bronnen van de R5-proefcache, die zelf naar de
+originelen linkt. Er zijn geen harde links en geen `chmod` gebruikt.
+
+- **Opvragen.** Ophalen is nagespeeld. Bij aanvullen is alleen de identificatie (EODHD, GLEIF)
+  toegestaan, en alleen voor een notering die de gedeelde cache nog niet kent. Elke andere opvraag
+  laat de proef falen.
+- **Combinaties.** A is GPC (`US3724601055`). B (`DE000GPC0001`) en C (`DE000GPC0002`) zijn
+  verzonnen tweede noteringen van dezelfde onderneming.
+
+| Groep | Combinaties | Controles per combinatie |
+|---|---|---|
+| Registratie bekend | gekozen lijst `aangevuld` (CIK bij A) of `kies` (LEI bij B, `aangevuld` als andere lijst); overgang lokaal bij A of bij B; eerst A of eerst B met lokale cache; 8 combinaties | eerste aanvraag LEI zonder opvraag; nieuwe lijst met één GPC-levering; daarna A en B zonder lokale cache LEI; A op de oude lijst `aangevuld` LEI; strijdige `CIK:99999` bij A stopt zonder opvraag |
+| LEI pas na identificatie | lokaal lijst `a` met LEI bij A of bij C zonder overgang, lijst `z` met LEI bij A en `vervangt` CIK; nieuwe notering B aanvullen of verversen; 4 combinaties | B met lokale cache: alleen EODHD en GLEIF (verversen ook ESEF); nieuwe lijst met één GPC-levering met `vervangt` `["CIK:40987"]`; daarna A en B zonder lokale cache LEI; A op `aangevuld` LEI; strijdige derde sleutel stopt |
+
+**Uitkomst.**
+
+- **Nieuwe code:** 72 van 72 controles goed.
+- **Code van R5 (`0475f33`):** 19 controles fout, 12 daarvan in de groep "na identificatie". De
+  fouten zijn twee leveringen van GPC in één lijst (CIK bij A en LEI bij B of C), een lijst zonder
+  `vervangt`, A die zonder lokale cache weer `CIK:40987` kiest, of A die op een conflict stopt.
+- **Eigen verzoek.** Elke gepubliceerde levering behield haar eigen verzoek: A, B of C, afhankelijk
+  van waar zij vandaan kwam.
+- **Originelen.** Daarna gaf `find /projects/aim/aimm-cache -newer/-cnewer` 0 treffers en slaagde
+  `sha256sum --check` voor `loop-65`. `sh scripts/architectuur.sh` gaf "geen schendingen".
+- **Hergebruikt bewijs.** De vergelijking (140 van 140) en de proeven van R1 tot en met R5 met één
+  notering blijven gelden: `vergelijk.py` gebruikt de gewijzigde functies niet, en de matrix dekt
+  de stappen van R4 en R5 met het nieuwe gedrag.
+
+**Wat dit betekent.** Een notering die alleen jaarstukken deelt, staat niet zelf in de lijst; de
+lijst houdt één levering per onderneming met haar oorspronkelijke verzoek. Een volgende aanvulling
+van zo'n notering doet daarom opnieuw alleen de identificatie (EODHD, GLEIF) en deelt daarna de
+levering. Zo werkt ook de bestaande regel voor een nieuw aandeel van een onderneming met levering.
+
 ## Wat onzeker blijft
 
 - **Ontwikkelhost niet getest.** De beheeropdracht draaide alleen in de runner (Python 3.13.5),

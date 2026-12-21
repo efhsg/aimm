@@ -259,9 +259,22 @@ class Broncache:
         return min(kandidaten, default=None, key=lambda v: (
             (v.cache, v.lijst) != (self, lijst), (v.item["isin"], v.item["code"]) != verzoek))
 
+    @staticmethod
+    def _huidig(vermeldingen):
+        """Volgt sleutels via elke vastgelegde `vervangt` naar de huidige sleutel van de onderneming."""
+        opvolgers = {}
+        for v in vermeldingen:
+            for oud in v.item.get("vervangt", ()):
+                opvolgers.setdefault(oud, set()).add(v.item["onderneming"])
+
+        def huidig(sleutels):
+            for _ in range(len(opvolgers)):  # begrensd, ook bij een kringverwijzing
+                sleutels = {n for s in sleutels for n in opvolgers.get(s, {s})}
+            return sleutels
+        return huidig
+
     def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
-        """De registratie van het verzoek, een bruikbare levering van die onderneming of None, en de
-        bevestigd vervangen sleutels; geef die laatste mee aan `publiceer`.
+        """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
 
         Een overgang van sleutel geldt voor de onderneming, niet voor één notering: noemt een
         gepubliceerde levering een sleutel als `vervangt`, dan telt bij elk ISIN haar eigen sleutel
@@ -273,26 +286,21 @@ class Broncache:
         Ontbreekt, OSError of ValueError. Zonder registratie ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        opvolgers = {}
-        for v in vermeldingen:
-            for oud in v.item.get("vervangt", ()):
-                opvolgers.setdefault(oud, set()).add(v.item["onderneming"])
-
-        def huidig(sleutels):
-            for _ in range(len(opvolgers)):  # begrensd, ook bij een kringverwijzing
-                sleutels = {n for s in sleutels for n in opvolgers.get(s, {s})}
-            return sleutels
-
-        eerder = {v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin}
-        sleutels = huidig(eerder)
+        sleutels = self._huidig(vermeldingen)({v.item["onderneming"] for v in vermeldingen if v.item["isin"] == isin})
         sleutels = {s for s in sleutels if not s.startswith("ISIN:")} or sleutels
         if len(sleutels) > 1:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
         registratie = sleutels.pop() if sleutels else None
-        bestaand = registratie and self._gecontroleerd(
+        return registratie, registratie and self._gecontroleerd(
             self._eerste(vermeldingen, lijst, registratie, (isin, code)))
-        return registratie, bestaand, sorted(eerder - {registratie})
+
+    def voorgangers(self, onderneming, lijst, verwacht, lokaal=None):
+        """Alle bevestigde vorige sleutels van de onderneming, bij welke notering ook; voor `publiceer`."""
+        vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
+        huidig = self._huidig(vermeldingen)
+        alle = {s for v in vermeldingen for s in (v.item["onderneming"], *v.item.get("vervangt", ()))}
+        return sorted(s for s in alle - {onderneming} if huidig({s}) == {onderneming})
 
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
@@ -332,7 +340,7 @@ class Broncache:
 
         `levering` noemt onderneming, isin, code en bestanden, eventueel met herkomst; `vervang` noemt
         ondernemingen waarvan de levering ook vervalt, zoals een eerdere registratie; `vervangt` noemt
-        de bevestigd vervangen sleutels uit `beschikbaar`. De levering legt elke afwijkende vorige sleutel
+        de bevestigde vorige sleutels uit `voorgangers`. De levering legt elke afwijkende vorige sleutel
         vast als `vervangt`, zodat de nieuwe lijst de bevestigde overgang zelfstandig draagt, ook zonder
         de lijst of lokale cache waar die eerder stond. Leveringen onder een vorige sleutel vervallen,
         ook bij een andere notering: één levering per onderneming. Pas na controle

@@ -23,11 +23,10 @@ class Gedeeld:
 
     def __init__(self, cache, lijst, verwacht, lokaal=None):
         self.cache, self.lijst, self.verwacht, self.lokaal = cache, lijst, verwacht, lokaal
-        self.registratie, self.vervangen = None, []
+        self.registratie = None
 
     def beschikbaar(self, isin, code):
-        self.registratie, bestaand, self.vervangen = self.cache.beschikbaar(
-            isin, code, self.lijst, self.verwacht, self.lokaal)
+        self.registratie, bestaand = self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
         return self.registratie, bestaand
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken):
@@ -42,10 +41,11 @@ class Gedeeld:
                 "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
 
 
-def _zelfstandig(cache, isin, code, lijst, verwacht, registratie):
-    """Of de gedeelde cache zonder lokale cache dezelfde onderneming bij het verzoek vindt."""
+def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
+    """Of de gedeelde cache zonder lokale cache dezelfde onderneming en dezelfde voorgangers kent."""
     try:
-        return cache.beschikbaar(isin, code, lijst, verwacht)[0] == registratie
+        return (cache.beschikbaar(isin, code, lijst, verwacht)[0] == sleutel
+                and cache.voorgangers(sleutel, lijst, verwacht) == voorgangers)
     except ValueError:
         return False
 
@@ -75,17 +75,20 @@ def main(map_, opdracht, isin, code, lijst, verwacht, naar, lokaal=None):
             print(f"Levering: {levering['onderneming']} · {isin} {code} · nieuw opgehaald")
             print(f"Opgehaald: {_ophaaltijden(levering['bestanden'])}")
         print(f"Opvragen bij bronnen: {', '.join(uitkomst.opgevraagd) or 'geen'}")
+        # De voorgangers horen bij de uiteindelijke sleutel, ook als die pas na identificatie bekend is.
+        sleutel = levering.item["onderneming"] if isinstance(levering, Vermelding) else levering["onderneming"]
+        voorgangers = cache.voorgangers(sleutel, lijst, verwacht, opslag.lokaal)
         if isinstance(levering, Vermelding):
             if levering.cache is cache and levering.lijst == lijst:
-                if opslag.lokaal is None or _zelfstandig(cache, isin, code, lijst, verwacht, opslag.registratie):
+                if opslag.lokaal is None or _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
                     print(f"Geen nieuwe lijst: {lijst} bevat deze levering al.")
                     return 0
-                print("De bevestigde overgang van sleutel staat alleen in de lokale cache; "
+                print("Een bevestigde overgang van sleutel staat alleen in de lokale cache; "
                       "de nieuwe lijst legt haar vast.")
             levering = {**{k: v for k, v in levering.item.items() if k not in ("id", "volledig")},
                         "bestanden": cache.neem_over(levering), "herkomst": herkomst}
         digest = cache.publiceer(naar, lijst, verwacht, levering, vervang={opslag.registratie} - {None},
-                                 vervangt=opslag.vervangen)
+                                 vervangt=voorgangers)
         leveringen, basis = cache.selectie(naar, digest), cache.selectie(lijst, verwacht)
         print(f"Nieuwe lijst {naar}, SHA-256 {digest}")
         print(f"Leveringen: {len(leveringen)}, waarvan {sum(item in basis for item in leveringen)} "
