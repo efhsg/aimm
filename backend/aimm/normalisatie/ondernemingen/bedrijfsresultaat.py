@@ -1,5 +1,8 @@
 """Omzet, bedrijfsresultaat en de onderliggende bedrijfskosten."""
 
+from dataclasses import replace
+
+
 from ..publicaties import actuele_opgaven
 from ..gedeeld import groepsstaat, segmentstaat, staatkoppen, uitgesplitst
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
@@ -39,13 +42,10 @@ def _accijnsstructuur(staten, ankers):
     return netto, twijfel
 
 
-def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, baten=None):
-    # Bij een staat met totale baten en lasten beslist de Batenstaat welke post de netto-omzet is, of
-    # waarom die open blijft. Dezelfde uitkomst geldt voor afleiding, marge en omloop.
-    if baten is not None and baten.reden:
-        return None, [], baten.reden
-    if baten is not None and baten.omzet:
-        tags = [baten.omzet]
+def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandidaat=None):
+    # `kandidaat`: de omzetpost uit de totale baten (Batenstaat). Ook die doorloopt de controles hieronder.
+    if kandidaat:
+        tags = [kandidaat]
     else:
         tags = [t for t in _OMZET if t in posten]
         if not tags and contract:
@@ -208,7 +208,20 @@ def _invoer(posten, feiten, staten, ankers):
         segment |= in_segment
         if regels:
             rollen.append(Rol(rol, pre, cal, berekening, frozenset(regels)))
-    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment, batenstaat(rollen, staten, ankers))
+    return Invoer(posten, feiten, staten, ankers, tags, tuple(rollen), segment,
+                  _omzetkeuze(batenstaat(rollen, staten, ankers), posten, staten, ankers))
+
+
+def _omzetkeuze(baten, posten, staten, ankers):
+    """Leg de definitieve omzetkeuze vast bij de Batenstaat: één uitkomst voor afleiding, marge en omloop."""
+    if baten is None or not (baten.omzet or baten.reden):
+        return baten
+    if baten.reden:
+        return replace(baten, uitkomst=(None, [], baten.reden))
+    uitkomst = _omzet(posten, staten, ankers, kandidaat=baten.omzet)
+    if uitkomst[0] is None:
+        return replace(baten, omzet=None, reden=uitkomst[2], uitkomst=uitkomst)
+    return replace(baten, uitkomst=uitkomst)
 
 
 def _bedrijfsresultaat(posten, feiten, staten, ankers=(), invoer=None):
@@ -246,7 +259,10 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     baten = invoer.baten
     if (goederen or contract or (baten and (baten.omzet or baten.reden))) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract, invoer.baten)
+    if baten and baten.uitkomst:
+        omzet, tags, reden = baten.uitkomst
+    else:
+        omzet, tags, reden = _omzet(posten, staten, ankers, goederen, contract)
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")

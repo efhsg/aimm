@@ -95,14 +95,16 @@ leidt AIMM het af ([09g](../../../.ai/features/09g-bedrijfsresultaat/spec.md)):
 - **Tegenproef.** Winst vóór belasting plus dezelfde uitgesloten lasten, min alle
   baten buiten de netto-omzet met hun eigen teken, inclusief deelnemingen.
   Beide routes moeten binnen de bronprecisie gelijk zijn.
-- **Afbakening van de omzet.** AIMM bepaalt de netto-omzet eenmaal uit de totale
-  baten van de groepsstaat, vóór de toets van de lasten. Afleiding, marge en omloop
-  gebruiken dezelfde uitkomst. Naast de netto-omzet mag geen post staan die omzet
-  kan zijn: een omzetbegrip, een eigen post die de verankering aan omzet koppelt of
-  een standaardbegrip dat de koppeltabel niet buiten de omzet plaatst. Staan omzet
-  en overige baten onder één begrip en zijn ze alleen via eigen leden op de productas
-  te onderscheiden, dan blijft de omzet ook open. Een open omzet laat het
-  bedrijfsresultaat open.
+- **Afbakening van de omzet.** Heeft de groepsstaat winst vóór belasting = totale
+  baten − totale lasten, dan bepaalt AIMM de netto-omzet eenmaal uit de batenkant,
+  los van de kostensoorten in de lasten. Afleiding, marge en omloop gebruiken dezelfde
+  uitkomst, inclusief de gewone controle op accijnzen en verkoopbelastingen. Naast de
+  netto-omzet mag geen post staan die omzet kan zijn, ook niet in de rekenrelaties onder
+  een overige batenpost: een omzetbegrip, een eigen post die de verankering aan omzet
+  koppelt of een standaardbegrip dat de koppeltabel niet buiten de omzet plaatst. Staan
+  omzet en overige baten onder één begrip en zijn ze alleen via eigen leden op de
+  productas te onderscheiden, dan blijft de omzet ook open. Een afgewezen omzet krijgt
+  geen tweede schatting en laat het bedrijfsresultaat open.
 - **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
   de koppeltabel. Is dat niet zo, dan blijft alleen het bedrijfsresultaat open.
 

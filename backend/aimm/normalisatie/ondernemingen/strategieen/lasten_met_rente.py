@@ -21,6 +21,8 @@ def lasten_met_rente(invoer):
         return Onzeker(b.opzet)
     if b.reden:
         return Onzeker(b.reden + ".")
+    if b.uitkomst[1] != [b.omzet]:
+        return Onzeker("De netto-omzet is niet de omzetpost in de totale baten.")
     r, grondslag, voor, totaal, omzet, overig = b.rol, b.grondslag, b.voor, b.totaal, b.omzet, b.overig
     feiten, staat, presentatie = invoer.feiten, r.berekening, r.pre
     totaal_lasten = grondslag["lasten"]
@@ -28,6 +30,8 @@ def lasten_met_rente(invoer):
     lasten = staat[totaal_lasten]
     uitgesloten = sorted(lasten.keys() & grondslag["uitgesloten"])
     kosten = lasten.keys() - grondslag["uitgesloten"]
+    if not uitgesloten and not kosten - grondslag["kosten"]:
+        return NietVanToepassing()  # geen rente in de lasten: een andere presentatie
     if any(w != 1 for w in lasten.values()) or not kosten:
         return Onzeker("De rentelasten zijn niet eenduidig te scheiden van de bedrijfskosten.")
     if vreemd := sorted(kosten - grondslag["kosten"]):

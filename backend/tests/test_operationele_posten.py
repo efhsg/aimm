@@ -129,15 +129,16 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     bedragen = dict(zip((r._OMZET_IFRS, deelnemingen, overig, baten, kosten, rente, lasten, voor_ifrs),
                         (100, 5, 3, 108, 80, 4, 84, 24), strict=True))
     feiten = {t: (v, 0) for t, v in bedragen.items()}
+    posten = {t: {v} for t, (v, _) in feiten.items()}
     pre = {"ifrs-full:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(bedragen)]}
     ankers = {(sorted(r._NIET_OPERATIONEEL)[0], overig)}
-    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}, ankers)
+    beslissing = m._bedrijfsresultaat(posten, feiten, {"R4": (pre, staat)}, ankers)
     assert beslissing.bedrag == 20 and beslissing.herkomst["tegenproef"]["uitkomst"] == "20"
     assert beslissing.herkomst["strategie"] == "omzet_min_lasten_exclusief_rente"
     # De volledige overige batenpost blijft buiten de berekening, ook zonder of met gemengde verankering (09g).
-    assert m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}).bedrag == 20
+    assert m._bedrijfsresultaat(posten, feiten, {"R4": (pre, staat)}).bedrag == 20
     # Hoort de post volgens de verankering bij de omzet, dan is de netto-omzet onvolledig.
-    beslissing = m._bedrijfsresultaat({}, feiten, {"R4": (pre, staat)}, {(r._OMZET_IFRS, overig)})
+    beslissing = m._bedrijfsresultaat(posten, feiten, {"R4": (pre, staat)}, {(r._OMZET_IFRS, overig)})
     assert beslissing.bedrag is None and overig in beslissing.reden
 
     # US GAAP: omzet, deelnemingen en overige baten samen; rente en pensioenlasten buiten de diensttijd in de lasten.
@@ -155,7 +156,7 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
         posten = {t: {v} for t, (v, _) in feiten.items()}
         invoer = m._invoer(posten, feiten, staten, ())
         beslissing = m._bedrijfsresultaat(posten, feiten, staten, (), invoer)
-        return m._omzet(posten, staten, baten=invoer.baten)[0], beslissing
+        return invoer.baten.uitkomst[0], beslissing
 
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert (omzet, beslissing.bedrag, beslissing.herkomst["tegenproef"]["uitkomst"]) == (100, 20, "20")
@@ -166,9 +167,21 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
     assert omzet == 100 and beslissing.bedrag is None
+    # Ook als de lasten geen erkende rentepost meer bevatten: de batenkant beslist over de omzet.
+    staat[r._KOSTEN] = {"ext:Onbekend": 1, "ext:Rente": 1, pensioen: 1}
+    feiten["ext:Rente"] = feiten.pop(rente)
+    regels[regels.index(rente)] = "ext:Rente"
+    pre = {"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate(regels)]}
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet == 100 and beslissing.bedrag is None
+    # Een omzetpost diep in een overige batenpost maakt de netto-omzet onzeker.
+    andere = "us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome"
+    staat["ext:Overig"] = {andere: 1, "ext:Rest": 1}
+    omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
+    assert omzet is None and andere in beslissing.reden
+    del staat["ext:Overig"]
     # Een tweede standaardpost die omzet kan zijn (buiten ASC 606): omzet en resultaat open,
     # ook als niets anders dan de contractomzet als omzetbegrip in de posten staat.
-    andere = "us-gaap:RevenueNotFromContractWithCustomerExcludingInterestIncome"
     staat[baten] = {contract: 1, "ext:Deelnemingen": 1, andere: 1}
     feiten[andere] = feiten.pop("ext:Overig")
     pre = {"us-gaap:IncomeStatementAbstract": [(andere if t == "ext:Overig" else t, n, None) for n, t in enumerate(regels)]}

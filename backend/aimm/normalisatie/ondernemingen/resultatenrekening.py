@@ -156,11 +156,13 @@ def _raakt_buiten(post, ankers=()):
 
 @dataclass(frozen=True)
 class Batenstaat:
-    """De groepsstaat met winst vóór belasting = totale baten − totale lasten, waarin de lasten ook rente bevatten.
+    """De groepsstaat met winst vóór belasting = totale baten − totale lasten.
 
-    Hier valt de enige beslissing over de netto-omzet bij deze presentatie: `omzet` of de `reden` waarom die
-    open blijft. Afleiding, marge en omloop gebruiken dezelfde uitkomst. `opzet` noemt waarom de staat zelf
-    niet eenduidig is; de omzet volgt dan de gewone keuze.
+    De netto-omzet volgt alleen uit de batenkant, onafhankelijk van iedere kostensoort: `omzet` is de
+    omzetpost in de totale baten, `uitkomst` de definitieve omzetkeuze daarover (bedrag, begrippen, reden),
+    inclusief de controle op belastingen. Afleiding, marge en omloop gebruiken die ene uitkomst; een
+    afgewezen omzet krijgt geen tweede schatting. `opzet` noemt waarom de staat zelf niet eenduidig is;
+    de omzet volgt dan de gewone keuze.
     """
     rol: object = None
     grondslag: dict = field(default_factory=dict)
@@ -170,6 +172,7 @@ class Batenstaat:
     overig: dict = field(default_factory=dict)
     reden: str | None = None  # zonder slotpunt, zoals de andere omzetredenen
     opzet: str | None = None
+    uitkomst: tuple | None = None
 
 
 def _kan_omzet_zijn(post, ankers):
@@ -197,18 +200,16 @@ def _alleen_via_eigen_leden(staten, tag):
 
 def batenstaat(rollen, staten, ankers):
     """De Batenstaat van deze periode, of None als de groepsrekening deze presentatie niet heeft."""
-    kandidaten = [(r, g, voor) for r in rollen for g in _LASTEN_MET_RENTE for voor in g["voor_belasting"]
-                  if g["lasten"] in r.cal.get(voor, {}) and not g["uitgesloten"].isdisjoint(r.berekening.get(g["lasten"], {}))]
+    # Alleen de vorm van de staat telt (winst vóór belasting = totale baten − totale lasten),
+    # niet welke kostensoorten de lasten bevatten.
+    kandidaten = [(r, g, voor, totaal) for r in rollen for g in _LASTEN_MET_RENTE for voor in g["voor_belasting"]
+                  for totaal in r.cal.get(voor, {}) if r.cal[voor] == {totaal: 1, g["lasten"]: -1}]
     if not kandidaten:
         return None
     if len(kandidaten) != 1:
         return Batenstaat(opzet="Geen eenduidige rekenstaat voor winst vóór belasting.")
-    (r, g, voor), = kandidaten
-    staat, lasten = r.berekening, g["lasten"]
-    baten = [t for t in staat[voor] if t != lasten]
-    if len(baten) != 1 or staat[voor] != {baten[0]: 1, lasten: -1}:
-        return Batenstaat(r, g, voor, opzet="De totale baten en lasten zijn niet afzonderlijk bevestigd.")
-    totaal, = baten
+    (r, g, voor, totaal), = kandidaten
+    staat = r.berekening
     basis = Batenstaat(r, g, voor, totaal)
     if totaal not in staat:
         # Omzet en overige baten onder hetzelfde begrip: alleen standaardleden maken het totaal tot netto-omzet.
@@ -224,7 +225,8 @@ def batenstaat(rollen, staten, ankers):
         return replace(basis, reden="De totale baten bevatten niet precies één netto-omzet")
     omzet, = omzet
     overig = {t: w for t, w in delen.items() if t != omzet}
-    for t in sorted(overig):
+    # Ook de onderliggende rekenrelaties van een overige batenpost in dezelfde staat kunnen omzet tonen.
+    for t in sorted(bereik(staat, overig)):
         if _kan_omzet_zijn(t, ankers):
             return replace(basis, reden=f"De baten bevatten naast {omzet} ook {t}, dat omzet kan zijn. "
                                         f"Of {omzet} de volledige bedrijfsomzet dekt, is onzeker")
