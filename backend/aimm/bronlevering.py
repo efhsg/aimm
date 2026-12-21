@@ -1,0 +1,58 @@
+"""De centrale opvraag van financiële bronleveringen: onderdeel van de applicatie, los van de webserver.
+
+Zonder webframework en zonder database, zodat zowel Verdienkracht (app.py) als de beheeropdracht voor
+de gedeelde broncache (scripts/broncache.py) dezelfde beslissing over hergebruik of ophalen gebruiken.
+"""
+
+from dataclasses import dataclass
+from itertools import starmap
+
+from .ophalen import haal_aanvulling, haal_jaarcijfers
+from . import normalisatie
+
+
+@dataclass(frozen=True)
+class Bronlevering:
+    """Wat `lever` deed: een levering hergebruikt, na identificatie gedeeld of opgehaald."""
+    soort: str
+    sleutel: str | None
+    levering: object
+    opgevraagd: tuple[str, ...] = ()
+
+
+def lever(opslag, isin, code, *, ververs=False):
+    """De enige ingang voor het ophalen van financiële bronleveringen, voor één verzoek.
+
+    Eerst vraagt zij Opslag wat beschikbaar is voor het verzoek en een bestaande registratie, ook bij
+    verversen. Een lees- of koppelingsfout stopt daar, zonder opvraag. Een bruikbare levering wordt
+    hergebruikt, behalve bij uitdrukkelijk verversen. Daarna volgen de identificatie en de controle
+    van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
+    Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
+    `beschikbaar(isin, code)`, `deel(sleutel, isin, code, bestanden, kenmerken)`,
+    `bewaar_bestand(naam, bestand)` en `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken)`.
+    """
+    registratie, bestaand = opslag.beschikbaar(isin, code)
+    if bestaand is not None and not ververs:
+        return Bronlevering("hergebruikt", registratie, bestaand)
+    opgevraagd = ["EODHD"]
+    bestanden = haal_jaarcijfers(code)
+    kenmerken = normalisatie.identiteit(bestanden, isin, code)
+    for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
+        opgevraagd.append(bron)
+        bestanden.update(haal_aanvulling(bron, identificatie))
+        kenmerken = normalisatie.identiteit(bestanden, isin, code)
+    sleutel = normalisatie.onderneming(isin, [kenmerken])
+    normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
+    if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken)) is not None:
+        return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd))
+
+    for bron, identificatie in normalisatie.aanvullende_bronnen(kenmerken).items():
+        opgevraagd.append(bron)
+        bestanden.update(haal_aanvulling(bron, identificatie))
+    # Sla elk rapport op zodra het binnenkomt en bewaar alleen de verwijzingen voor de levering.
+    bijlagen = []
+    for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
+        opgevraagd.append(bron)
+        bijlagen.extend(starmap(opslag.bewaar_bestand, haal_aanvulling(bron, identificatie)))
+    levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken)
+    return Bronlevering("opgehaald", sleutel, levering, tuple(opgevraagd))

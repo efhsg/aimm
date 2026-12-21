@@ -105,11 +105,15 @@ sh scripts/compose.sh exec -T db psql -U aimm -d aimm -c 'SELECT current_databas
 
 ### Twee codeversies vergelijken
 
-`sh scripts/vergelijk.sh <startcommit>` vergelijkt de werkmap, inclusief lokale wijzigingen,
-met de startcommit op de vaste selectie `loop-65` uit de gedeelde broncache. Het script vindt
-de cache op de ontwikkelhost in `/opt/dev/aim/aimm-cache/` en in de Loop in
-`/projects/aim/aimm-cache/`; `AIMM_CACHE` kiest een andere map, zoals een tijdelijke kopie.
-Het geeft de bestanden uit `selecties/loop-65.sha256` via stdin aan een container zonder
+`sh scripts/vergelijk.sh <startcommit> [<lijst> <sha256>]` vergelijkt de werkmap, inclusief
+lokale wijzigingen, met de startcommit op een lijst uit de gedeelde broncache. Zonder lijstkeuze
+gelden `loop-65` en haar oorspronkelijke SHA-256
+`6ff48256e093c5b4eb25339391db2c4c37bacb023ad436536857ff88615cbdcd`. Een eerdere of nieuwe lijst
+kies je met haar naam en de SHA-256 die [de beheeropdracht](#broncache-aanvullen-of-verversen)
+meldde. Een verversing verandert de standaard nooit. `scripts/cachemap.sh` vindt de cache op de
+ontwikkelhost in `/opt/dev/aim/aimm-cache/` en in de Loop in `/projects/aim/aimm-cache/`;
+`AIMM_CACHE` kiest een andere map, zoals een tijdelijke proefcache.
+Het geeft de bestanden uit `selecties/<lijst>.sha256` via stdin aan een container zonder
 netwerk en database. Daar controleert de huidige Opslag de lijst tegen de afgesproken
 SHA-256 en elk bestand bij het lezen. Beide versies rekenen op dezelfde leveringen.
 
@@ -122,6 +126,36 @@ Verlangt een opdracht de vergelijking, dan controleert de reviewer selectie en c
 deze uitvoer. Zonder die uitvoer blijft de vergelijking onbewezen. Een gewone bouwstap
 vergelijkt niet verplicht. Herstel van de cache staat in
 [de herstelinstructies](/opt/dev/aim/aimm-cache/LEESMIJ.md#herstel-op-de-ontwikkelhost).
+
+### Broncache aanvullen of verversen
+
+Buiten de Loop, op de ontwikkelhost, voor één rapporterende onderneming per opdracht:
+
+```sh
+sh scripts/broncache.sh aanvullen <ISIN> <noteringscode> <lijst> <sha256> <nieuwe lijst> [<lokale cache>]
+sh scripts/broncache.sh verversen <ISIN> <noteringscode> <lijst> <sha256> <nieuwe lijst>
+```
+
+De opdracht draait op de host met `python3` (3.13 of nieuwer) en alleen de standaardbibliotheek;
+Docker kan de cache niet koppelen. De centrale functie `lever` (`backend/aimm/bronlevering.py`)
+beslist over hergebruik of ophalen, zoals voor **Verdienkracht**. Opslag leest, controleert en
+schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig en
+**Verdienkracht** verandert niet.
+
+- **Aanvullen** hergebruikt een levering van de onderneming uit de gekozen lijst, een andere lijst
+  of de meegegeven lokale cache (zelfde opbouw, bijvoorbeeld een herstelde back-up) zonder
+  bronverzoek. Alleen als Opslag bevestigt dat er geen levering is, haalt `lever` de onderneming op.
+- **Verversen** raadpleegt eerst Opslag en haalt daarna alleen deze onderneming opnieuw op.
+- Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, of noemen de
+  lijsten bij dit ISIN verschillende ondernemingen, dan stopt de opdracht vóór elke opvraag.
+
+De uitvoer noemt de gebruikte levering, haar ophaaltijden, de bronnen die zijn opgevraagd en de
+nieuwe lijst met haar SHA-256 en het aantal ongewijzigde leveringen. Opslag publiceert de nieuwe
+lijst pas na controle van de levering en nooit onder een bestaande naam; de gekozen en eerdere
+lijsten blijven leesbaar. Een onderbroken opdracht laat hooguit verborgen tijdelijke bestanden of
+ongebruikte bronbestanden achter. Controleer een lijst vóór gebruik vanuit de cache met
+`sha256sum --check --quiet selecties/<lijst>.sha256` en vergelijk daarna met
+`sh scripts/vergelijk.sh <startcommit> <lijst> <sha256>`.
 
 ## Toegang
 
