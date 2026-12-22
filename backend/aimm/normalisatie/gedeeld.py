@@ -45,6 +45,11 @@ def uitgesplitst(pre):
     return _toont(pre, _SEGMENTASSEN | _ENKELVOUDIG)
 
 
+def enkelvoudig(pre):
+    """De presentatie toont het lid van een enkelvoudige jaarrekening."""
+    return _toont(pre, _ENKELVOUDIG)
+
+
 def groepsstaat(pre, soort=None):
     """Een primaire staat van de groep: een standaardkop en geen uitsplitsing per segment of entiteit."""
     return bool(staatkoppen(pre, soort)) and not uitgesplitst(pre)

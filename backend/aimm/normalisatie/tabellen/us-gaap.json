@@ -6,6 +6,10 @@
       "us-gaap:SalesRevenueNet"
     ],
     "omzetbasis": "omzet_totaal",
+    "omzet_gereguleerd_en_vrij": "us-gaap:RegulatedAndUnregulatedOperatingRevenue",
+    "omzet_exclusief_belasting": [
+      "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
     "omzet_inclusief_belasting": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
     "accijnzen": [
       "us-gaap:ExciseAndSalesTaxes"
@@ -134,7 +138,16 @@
         "us-gaap:PaymentsToAcquireAvailableForSaleSecurities",
         "us-gaap:PaymentsToAcquireAvailableForSaleSecuritiesDebt",
         "us-gaap:PaymentsToAcquireOtherInvestments",
-        "us-gaap:PaymentsToAcquireInvestments"
+        "us-gaap:PaymentsToAcquireInvestments",
+        "us-gaap:PaymentsToAcquireMarketableSecurities",
+        "us-gaap:PaymentsToAcquireShortTermInvestments",
+        "us-gaap:PaymentsToAcquireInterestInSubsidiariesAndAffiliates",
+        "us-gaap:CashDivestedFromDeconsolidation",
+        "us-gaap:PaymentsForProceedsFromDerivativeInstrumentInvestingActivities",
+        "us-gaap:PaymentsForProceedsFromHedgeInvestingActivities",
+        "us-gaap:ProceedsFromHedgeInvestingActivities",
+        "us-gaap:ProceedsFromPaymentsForSecuritiesPurchasedUnderAgreementsToResell",
+        "us-gaap:IncreaseDecreaseInCollateralHeldUnderSecuritiesLending"
       ],
       "ontvangsten": [
         "us-gaap:ProceedsFromSaleOfPropertyPlantAndEquipment",
@@ -143,11 +156,24 @@
         "us-gaap:ProceedsFromSaleOfAvailableForSaleSecurities",
         "us-gaap:ProceedsFromSaleOfAvailableForSaleSecuritiesDebt",
         "us-gaap:ProceedsFromSaleAndMaturityOfOtherInvestments",
-        "us-gaap:ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities"
+        "us-gaap:ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities",
+        "us-gaap:ProceedsFromSaleAndMaturityOfAvailableForSaleSecurities",
+        "us-gaap:ProceedsFromSaleAndMaturityOfMarketableSecurities",
+        "us-gaap:ProceedsFromSaleOfEquitySecuritiesFvNi",
+        "us-gaap:ProceedsFromSaleOfShortTermInvestments",
+        "us-gaap:ProceedsFromMaturitiesPrepaymentsAndCallsOfShorttermInvestments",
+        "us-gaap:ProceedsFromDivestitureOfBusinesses",
+        "us-gaap:ProceedsFromDivestitureOfBusinessesNetOfCashDivested",
+        "us-gaap:ProceedsFromDivestitureOfInterestInConsolidatedSubsidiaries",
+        "us-gaap:CashAcquiredFromAcquisition",
+        "us-gaap:ProceedsFromCollectionOfNotesReceivable",
+        "us-gaap:ProceedsFromCollectionOfFinanceReceivables",
+        "us-gaap:ProceedsFromEquityMethodInvestmentDividendsOrDistributionsReturnOfCapital"
       ],
       "afschrijving": "us-gaap:Depreciation",
       "materieel": "materieel",
       "immaterieel": "us-gaap:PaymentsToAcquireIntangibleAssets",
+      "bedrijfsmiddelen": "us-gaap:PaymentsToAcquireProductiveAssets",
       "leases": "us-gaap:FinanceLeasePrincipalPayments",
       "beloning": [
         "us-gaap:ShareBasedCompensation"

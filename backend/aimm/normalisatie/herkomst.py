@@ -12,6 +12,7 @@ from .lezers import esef as esef_lezer, sec as sec_lezer
 from .lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
 
 _STANDAARD = {IFRS, US_GAAP, SRT}
+_TOELICHTEND = ("onderdelen", "niet_gebruikt")
 
 
 class _Bron:
@@ -135,7 +136,8 @@ def _term(bron, ruw, referentie, publicatie, periode, term):
     ref = extra.get("referentie") or ruw.get("begrippen", {}).get(tag) or referentie
     pub = publicatie if ref == referentie else bron.bekend.get(ref)
     waarde = extra["waarde"] if "waarde" in extra else ruw.get("waarden", {}).get(tag)
-    return _feit(bron, ref, pub, periode, tag, teken, waarde, extra.get("lid"), extra.get("tabel"))
+    feit = _feit(bron, ref, pub, extra.get("periode") or periode, tag, teken, waarde, extra.get("lid"), extra.get("tabel"))
+    return {**feit, "reden": extra["reden"]} if extra.get("reden") else feit
 
 
 def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None):
@@ -152,6 +154,12 @@ def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None
     for veld in ("uitleg", "status"):
         if ruw.get(veld):
             herkomst[veld] = ruw[veld]
+    # Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de posten die niet meetellen.
+    if voorbehoud := ruw.get("voorbehoud"):
+        herkomst["voorbehoud"] = voorbehoud
+    for veld in _TOELICHTEND:
+        if ruw.get(veld):
+            herkomst[veld] = [_term(bron, ruw, referentie, publicatie, periode, term) for term in ruw[veld]]
     if proef := ruw.get("tegenproef"):
         # De controle vanuit de gerapporteerde winst, met elk feit uit dezelfde publicatie.
         herkomst["tegenproef"] = {
@@ -194,16 +202,24 @@ def _stand(bron, stand, gezien, bevestigd=()):
 def _kas(bron, kas):
     ruw = kas.pop("herkomst", {})
     herkomst = {}
-    # Een open bedrag toont de reden en de bekende posten; die tellen niet mee (teken 0).
+    # Een open bedrag toont de reden en de bekende posten; die tellen niet mee (teken 0). Bij een grens tellen de
+    # vaststaande posten wel mee en staat apart wat niet is opgeteld.
+    periode = kas["start"], kas["datum"], kas["valuta"]
     for veld, reden in kas.get("ontbreekt", {}).items():
         posten = {} if veld == "groepswinst" else kas.get("bronnen", {}).get(veld) or {}
         r = ruw.get(veld, {})
         referentie = r.get("referentie") or kas["referentie"]
+        niet = r.get("niet_gebruikt", [])
+        apart = {term[0] for term in (*niet, *r.get("termen", ()))}
         termen = r.get("bekend") or [[tag, 0, {"referentie": r.get("begrippen", {}).get(tag, referentie),
-                                               "waarde": waarde}] for tag, waarde in posten.items()]
-        periode = kas["start"], kas["datum"], kas["valuta"]
-        herkomst[veld] = {"reden": reden, "feiten": [_term(bron, r, referentie, bron.bekend.get(referentie), periode, t)
-                                                     for t in termen]}
+                                               "waarde": waarde}] for tag, waarde in posten.items() if tag not in apart]
+        if veld in kas.get("grenzen", {}):
+            termen = [[tag, teken, {"waarde": posten[tag]}] for tag, teken in r["termen"]]
+        elif veld == "leases":
+            niet, termen = [[tag, 0, {**extra, "reden": reden}] for tag, _, extra in termen], []
+        feiten, apart = ([_term(bron, r, referentie, bron.bekend.get(referentie), periode, t) for t in lijst]
+                         for lijst in (termen, niet))
+        herkomst[veld] = {"reden": reden, "feiten": feiten, **({"niet_gebruikt": apart} if apart else {})}
     for veld in kas.get("bedragen", {}):
         posten = kas.get("bronnen", {}).get(veld) or {}
         r = ruw.get(veld, {})
@@ -272,6 +288,11 @@ def _rij(bron, rij):
     for veld, reden in rij.get("onzeker", {}).items():
         if rij.get(veld) is None:
             herkomst[veld] = {"reden": reden, "feiten": []}
+    # Alleen een open bedrag noemt de gemelde posten die het niet vullen.
+    for veld, r in ruw.items():
+        if rij.get(veld) is None and r.get("niet_gebruikt"):
+            deel = herkomst.setdefault(veld, {"reden": rij.get("reden") or "Geen eenduidig bedrag", "feiten": []})
+            deel["niet_gebruikt"] = [_term(bron, r, None, None, None, t) for t in r["niet_gebruikt"]]
     if herkomst:
         rij["herkomst"] = herkomst
 

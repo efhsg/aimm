@@ -132,7 +132,10 @@ met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
   onderneming in het register de levering die Normalisatie kiest, met de code
   van de werkmap, zonder netwerk en zonder database, en zet jaarcijfers en analyse streng om naar JSON
   zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde.
-  Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer tien seconden.
+  Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer een halve minuut.
+  Als informatie noemt ze per onderneming hoeveel omzet, bedrijfsresultaat, investeringen en leases over de laatste
+  vijf boekjaren beschikbaar zijn, het nieuwste jaar waarin zo'n bedrag open is terwijl een post wel is gemeld, en
+  wie geen jaarcijfers heeft. Dat maakt de controle niet rood. Ze ziet alleen posten die AIMM via de koppeltabellen herkent.
 - **Testomgeving.** In de eigen testomgeving van een worktree voegt `sh scripts/compose.sh`
   `compose.broncache.yaml` toe: de API koppelt de cache. Een eigen projectnaam staat in `.env` op precies
   één regel `COMPOSE_PROJECT_NAME=<naam>`, letterlijk, zonder aanhalingstekens, commentaar of `export`, en is

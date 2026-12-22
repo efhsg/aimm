@@ -1,5 +1,6 @@
 import type { Jaar, Uitkomst } from "./model";
 import { MIN, bedragNotatie, jarenreeks, miljoen, perTekst } from "./notatie";
+import { kasbedrag } from "./kasmaat";
 import { Herkomst, Status } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
@@ -10,11 +11,11 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   if (!regels || !selectie) return null;
   const reeks = analyse.jaren;
   const waarde = ({ kas, herinvestering }: Jaar, veld: string) =>
-    veld === "verschil" ? herinvestering?.verschil : kas?.bedragen?.[veld];
+    veld === "verschil" ? herinvestering?.verschil : kasbedrag(kas, veld);
   const notatie = bedragNotatie(reeks.flatMap(r => regels.map(([veld]) => waarde(r, veld))));
   const bedrag = (w?: string) => notatie(w).replace(/^-/, MIN);
-  const grens = ({ herinvestering }: Jaar, veld: string) => !herinvestering?.grens ? ""
-    : veld === "vervanging" ? "hoogstens " : veld === "verschil" ? "minstens " : "";
+  const grens = ({ herinvestering }: Jaar, veld: string) =>
+    herinvestering?.grenzen?.[veld] ? `${herinvestering.grenzen[veld]} ` : "";
   const valutas = [...new Set(reeks.flatMap(r => r.kas?.bedragen && r.kas.valuta ? [r.kas.valuta] : []))];
   const { gemiddelden, jaren } = selectie;
   return <div className="card" id="herinvestering">

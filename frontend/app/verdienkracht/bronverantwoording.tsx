@@ -1,6 +1,6 @@
 import type { Jaar, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
-import { Herkomst } from "./herkomst";
+import { Herkomst, Status } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
@@ -15,7 +15,8 @@ export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
 
 export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
   const periode = rij.perioden?.[veld];
-  const herkomst = <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/>;
+  const herkomst = <><Status tekst={rij.herkomst?.[veld]?.voorbehoud && "met voorbehoud"}/>
+    <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/></>;
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
   // Een open bedrag toont zijn technische reden alleen in de herkomst.

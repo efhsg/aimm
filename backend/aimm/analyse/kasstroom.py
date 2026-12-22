@@ -25,14 +25,26 @@ _REGELS = {
 # Zo tellen de posten buiten de vrije kasstroom mee in kas na leases en rente.
 _SALDO = {"rente": -1, "rente_ontvangen": 1, "dividend_ontvangen": 1}
 _ONTVANGSTEN = ("rente_ontvangen", "dividend_ontvangen")
+# Een ondergrens voor de investeringen begrenst elke uitkomst die erop rust.
+_GRENSSOORT = {"investeringen": "minstens", "na_investeringen": "hoogstens", "vrij": "hoogstens"}
 
 
-def _na_aankopen(bedragen, ontbreekt):
+def waarde(kas, veld):
+    """Het bedrag of anders de grens van een veld, of None."""
+    bedrag = kas.get("bedragen", {}).get(veld)
+    return bedrag if bedrag is not None else kas.get("grenzen", {}).get(veld, {}).get("bedrag")
+
+
+def _na_aankopen(bedragen, ontbreekt, grenzen):
     """De analyse bepaalt welke aftrek en welk saldo samen betekenis hebben."""
     if "na_investeringen" in bedragen:
         return dict(status="volledig", titel="Wat blijft over na investeringen?",
                     uitgave="investeringen", aftrek=_REGELS["investeringen"],
                     saldo="na_investeringen", naam="Vrije kasstroom")
+    if "na_investeringen" in grenzen:
+        return dict(status="grens", titel="Wat blijft over na investeringen?",
+                    uitgave="investeringen", aftrek=_REGELS["investeringen"],
+                    saldo="na_investeringen", naam="Vrije kasstroom", uitleg=grenzen["investeringen"]["reden"])
     if "na_materieel" in bedragen:
         return dict(status="tussenstand", titel="Kas na materiële aankopen",
                     uitgave="materieel", aftrek="Materiële aankopen",
@@ -50,7 +62,7 @@ _INVOER = {"verschil": ("operationeel", "groepswinst"), "na_materieel": ("operat
            "saldo_rente": tuple(_SALDO)}
 
 
-def _open(kas, bedragen, herkomst, gelijk):
+def _open(kas, bedragen, grenzen, herkomst, gelijk):
     """Elk open bedrag in de tabel krijgt de reden in zijn herkomst."""
     def reden(veld):
         if veld in herkomst and "reden" in herkomst[veld]:
@@ -59,19 +71,29 @@ def _open(kas, bedragen, herkomst, gelijk):
             return "Winst en kasstroom betreffen verschillende activiteiten"
         if veld == "verschil" and kas.get("afwijking"):
             return kas["afwijking"]
+        if veld in ("materieel", "na_materieel") and "investeringen" in grenzen:
+            return "De vaststaande aankopen staan bij de bruto investeringen; zie de vrije kasstroom"
         if veld == "na_materieel" and "investeringen" in bedragen:
             return "De bruto investeringen zijn bekend; zie de vrije kasstroom"
         if veld == "materieel" and "investeringen" in bedragen:
             return "Niet afzonderlijk nodig: de bruto investeringen zijn bekend"
+        if veld == "vrij" and "investeringen" in grenzen:
+            return grenzen["investeringen"].get("extra_ontvangsten", "Geen bovengrens vast te stellen")
         if veld in _INVOER:
             return ". ".join(f"{_REGELS[v]} ontbreekt ({reden(v)})" for v in _INVOER[veld]
-                             if v not in bedragen) or "Niet berekend"
+                             if v not in bedragen and v not in grenzen) or "Niet berekend"
         return kas.get("ontbreekt", {}).get(veld, "Geen afzonderlijke XBRL-post")
 
     for veld in _REGELS:
-        if veld not in bedragen:
+        if veld not in bedragen and veld not in grenzen:
             # Bekende posten van een open bedrag blijven vindbaar; ze tellen niet mee.
-            herkomst[veld] = {"reden": reden(veld), "feiten": herkomst.get(veld, {}).get("feiten", [])}
+            eerder = herkomst.get(veld, {})
+            herkomst[veld] = {"reden": reden(veld), "feiten": eerder.get("feiten", []),
+                              **({"niet_gebruikt": eerder["niet_gebruikt"]} if "niet_gebruikt" in eerder else {})}
+
+
+def _formule_verschil(van, af):
+    return formule(f"{_REGELS[van]} − {_REGELS[af].lower()}", (_REGELS[van], ["kas", van]), (_REGELS[af], ["kas", af]))
 
 
 def _jaar(rij):
@@ -83,17 +105,17 @@ def _jaar(rij):
         # Elke cel van het jaar toont dezelfde reden.
         return {"reden": reden, "herkomst": {veld: {"reden": reden, "feiten": []} for veld in _REGELS}}
     bedragen = {k: Decimal(v) for k, v in kas["bedragen"].items()}
+    grenzen = dict(kas.get("grenzen", {}))
     herkomst = dict(kas.get("herkomst", {}))
 
     def verschil(uitkomst, van, af):
         bedragen[uitkomst] = bedragen[van] - bedragen[af]
-        herkomst[uitkomst] = formule(f"{_REGELS[van]} − {_REGELS[af].lower()}",
-                                     (_REGELS[van], ["kas", van]), (_REGELS[af], ["kas", af]))
+        herkomst[uitkomst] = _formule_verschil(van, af)
 
     gelijk = kas["basis"] == kas["winstbasis"]
     if gelijk and not kas.get("afwijking") and {"operationeel", "groepswinst"} <= bedragen.keys():
         verschil("verschil", "operationeel", "groepswinst")
-    if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen:
+    if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen.keys() | grenzen.keys():
         verschil("na_materieel", "operationeel", "materieel")
     if saldo := [v for v in _SALDO if v in bedragen]:
         bedragen["saldo_rente"] = sum(_SALDO[v] * bedragen[v] for v in saldo)
@@ -103,24 +125,44 @@ def _jaar(rij):
     if {"operationeel", "investeringen"} <= bedragen.keys():
         verschil("na_investeringen", "operationeel", "investeringen")
         _kasmaat(kas, bedragen, herkomst)
-    _open(kas, bedragen, herkomst, gelijk)
+    elif "operationeel" in bedragen and "investeringen" in grenzen:
+        # Reken met de ondergrens en bewaar de uitkomsten als bovengrens, nooit als volledig bedrag.
+        grens = grenzen["investeringen"]
+        begrensd = {**bedragen, "investeringen": Decimal(grens["bedrag"])}
+        begrensd["na_investeringen"] = bedragen["operationeel"] - begrensd["investeringen"]
+        herkomst["na_investeringen"] = _formule_verschil("operationeel", "investeringen")
+        velden = ["na_investeringen"]
+        if "extra_ontvangsten" not in grens:
+            _kasmaat(kas, begrensd, herkomst, "hoogstens")
+            if kas["kasmaat"]["onzeker"]:
+                # Een onbekende ontvangst kan het saldo verhogen: dan is het geen bovengrens.
+                del kas["kasmaat"], herkomst["vrij"]
+                grenzen["investeringen"] = {**grens, "extra_ontvangsten": "Niet bekend is of er nog andere ontvangsten zijn"}
+            else:
+                velden.append("vrij")
+        grenzen.update({v: {"soort": _GRENSSOORT[v], "bedrag": str(begrensd[v]), "reden": grens["reden"]} for v in velden})
+    _open(kas, bedragen, grenzen, herkomst, gelijk)
     redenen = [kas["afwijking"]] if kas.get("afwijking") else []
     for veld in ("groepswinst", "operationeel", "investeringen"):
-        if veld not in bedragen:
+        if veld not in bedragen and veld not in grenzen:
             reden = kas.get("ontbreekt", {}).get(veld, "Bedrag ontbreekt")
             redenen.append(f"{_REGELS[veld]} ({reden})")
     if not gelijk:
         redenen.append("Winst en kasstroom betreffen verschillende activiteiten")
     reden = hiaat(rij, ". ".join(redenen), kas.get("verslag")) if redenen else ""
-    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "reden": reden, "herkomst": herkomst}
+    return {**kas, "bedragen": {k: str(v) for k, v in bedragen.items()}, "grenzen": grenzen, "reden": reden,
+            "herkomst": herkomst}
 
 
 def _naam(kas, veld):
     return kas.get("namen", {}).get(veld, _REGELS[veld])
 
 
-def _kasmaat(kas, bedragen, herkomst):
-    """Kas na leases en rente als som van de bekende posten, met wat ontbreekt en het oordeel."""
+def _kasmaat(kas, bedragen, herkomst, grens=None):
+    """Kas na leases en rente als som van de bekende posten, met wat ontbreekt en het oordeel.
+
+    `grens`: `bedragen` bevat een ondergrens voor de investeringen, dus de som is een bovengrens.
+    """
     delen = ["na_investeringen"] + [v for v in ("leases", "saldo_rente") if v in bedragen]
     bedragen["vrij"] = bedragen["na_investeringen"] - bedragen.get("leases", 0) + bedragen.get("saldo_rente", 0)
     tekst = _REGELS["na_investeringen"] + "".join(
@@ -138,6 +180,8 @@ def _kasmaat(kas, bedragen, herkomst):
                    "saldo_rente": "verwerkt" if verwerkt.issuperset(_SALDO)
                    else "bekend" if "saldo_rente" in bedragen else "ontbreekt"},
     }
+    if grens:
+        maat["grens"] = grens
     # Hoe de aflossing is vastgesteld, geldt ook voor het saldo en het oordeel die erop rusten.
     if markeringen := kas.get("markeringen", {}).get("leases"):
         maat["markeringen"] = markeringen
@@ -163,6 +207,9 @@ def oordeel(kas, winst, maat):
     extra = Decimal(maat["ontvangsten"])
     if kas + extra < winst:
         return {"conclusie": "minder"}
+    # Een bovengrens boven de winst bewijst geen overschot.
+    if "grens" in maat:
+        return {"conclusie": "open", "reden": "grens"}
     if not maat["voor"] and kas > winst:
         return {"conclusie": "meer"}
     if not maat["voor"] and kas == winst and extra == 0:
@@ -172,13 +219,33 @@ def oordeel(kas, winst, maat):
 
 
 def _periode(jaren, maat):
+    """De vergelijkbare jaren van een maat, met hun totalen.
+
+    Twee volledige jaren volstaan; jaren met alleen een grens staan er dan apart naast. Anders tellen die mee en
+    zijn ook de totalen een grens.
+    """
+    uitkomst = _vergelijkbaar(jaren, maat)
+    begrensd = {str(r["jaar"]): f"Alleen een bovengrens bekend. {r['kas']['grenzen'][maat]['reden']}" for r in jaren
+                if "verschil" in r["kas"].get("bedragen", {}) and maat in r["kas"].get("grenzen", {})}
+    if not begrensd:
+        return uitkomst
+    if "totalen" not in uitkomst:
+        ruim = _vergelijkbaar(jaren, maat, begrensd)
+        mee = [j for j in ruim["jaren"] if str(j) in begrensd]
+        return {**ruim, "grens": {"soort": "hoogstens", "jaren": sorted(mee), "velden": dict(_GRENSSOORT)}} if mee else ruim
+    uitkomst["uitgesloten"] = {j: r for j, r in uitkomst["uitgesloten"].items() if j not in begrensd}
+    return {**uitkomst, "grensjaren": begrensd}
+
+
+def _vergelijkbaar(jaren, maat, begrensd=()):
     passend, uitgesloten = [], {}
     for rij in reversed(jaren):
         kas = rij["kas"]
-        reden = kas["reden"]
         # Het verschil bewijst dat winst en operationele kasstroom vergelijkbaar zijn.
-        if {"verschil", maat} <= kas.get("bedragen", {}).keys():
+        if {"verschil", maat} <= kas.get("bedragen", {}).keys() or str(rij["jaar"]) in begrensd:
             reden = None
+        else:
+            reden = kas["reden"] or kas.get("herkomst", {}).get(maat, {}).get("reden") or "Bedrag ontbreekt"
         if not reden and passend:
             anker = passend[0]["kas"]
             if kas["valuta"] != anker["valuta"]:
@@ -193,7 +260,7 @@ def _periode(jaren, maat):
     if passend:
         uitkomst["valuta"] = passend[0]["kas"]["valuta"]
     if len(passend) >= 2:
-        uitkomst["totalen"] = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
+        uitkomst["totalen"] = {k: str(sum(Decimal(waarde(r["kas"], k)) for r in passend))
                                for k in ("groepswinst", maat)}
     return uitkomst
 
@@ -204,7 +271,7 @@ def _som(passend):
     Leases en het saldo van rente en dividend hebben alleen een totaal als ze in een jaar bekend zijn;
     per post blijft zichtbaar in welke jaren ze bekend, ontbrekend of al operationeel verwerkt zijn.
     """
-    totalen = {k: str(sum(Decimal(r["kas"]["bedragen"][k]) for r in passend))
+    totalen = {k: str(sum(Decimal(waarde(r["kas"], k)) for r in passend))
                for k in ("operationeel", "investeringen", "na_investeringen", "vrij")}
     maten = [r["kas"]["kasmaat"] for r in passend]
     voor, posten = {}, {}
@@ -222,6 +289,8 @@ def _som(passend):
             "in_operationeel": list(dict.fromkeys(t for m in maten for t in m["in_operationeel"])),
             "posten": {p: next(iter(s)) if len(s) == 1 else "deels" for p, s in posten.items()},
             "posten_jaren": posten}
+    if any("grens" in m for m in maten):
+        maat["grens"] = "hoogstens"
     if markeringen := samen(*maten):
         maat["markeringen"] = markeringen
     if all("ontvangsten" in m for m in maten):
@@ -234,7 +303,7 @@ def winstkwaliteit(jaren):
         return None
     for rij in jaren:
         kas = _jaar(rij)
-        kas["na_aankopen"] = _na_aankopen(kas.get("bedragen", {}), kas.get("ontbreekt", {}))
+        kas["na_aankopen"] = _na_aankopen(kas.get("bedragen", {}), kas.get("ontbreekt", {}), kas.get("grenzen", {}))
         rij["kas"] = kas
     perioden = {}
     for n in (5, 10):

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
-import { markering, winstvaluta } from "./kasmaat";
+import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { afgerond, miljoenen, ophaaldatum, percentage, procent } from "./notatie";
@@ -149,17 +149,18 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     const selectie = kas.perioden[periode];
     for (const [veld, naam] of kas.regels) {
       maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
-        const waarde = kas?.bedragen?.[veld];
+        const waarde = kasbedrag(kas, veld);
+        const grens = kasgrens(kas, veld);
         const munt = veld === "groepswinst" ? winstvaluta(kas) : kas?.valuta;
         const bij = markering(veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld]);
-        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
+        return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
     if (analyse.herinvestering) maten.set("Geschatte vervangingsbehoefte in miljoenen", new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
-        : `${herinvestering?.grens ? "hoogstens " : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
+        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
     maten.set("Vergelijking winst en kas na leases en rente", new Map(analyse.jaren.map(({ jaar }) =>
-      [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
+      [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;
 }

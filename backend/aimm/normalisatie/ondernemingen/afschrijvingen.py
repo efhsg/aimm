@@ -17,6 +17,7 @@ from .. import koppeltabellen
 from ..lezers.toelichting import mutatiestaten, tabellen
 from ..lezers.xbrl import boekjaar
 from ..publicaties import eerder, laatste
+from .kasposten import vaste_aankoop
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["vervanging"]
 _US = koppeltabellen.us_gaap("ondernemingen")["vervanging"]
@@ -83,7 +84,7 @@ def _bekende_totalen(posten_per_publicatie, tags):
 
 
 def _toets_aankoop(kas, bekend):
-    if "investeringen" not in kas["bedragen"]:
+    if vaste_aankoop(kas) is None:
         raise _Open("De bruto kasinvesteringen staan niet volledig vast. Daardoor is onbekend op welke activa de "
                     "afschrijvingen moeten slaan", bekend)
     if kas["basis"] != "Hele groep":
@@ -100,6 +101,10 @@ def _us_gaap(kas, passend):
     # Een latere publicatie kan een post anders indelen; alleen die van de kasopgave zelf telt.
     pub, posten = next((p, f) for p, f in passend.items() if p.referentie == referentie)
     bekend = _bekende_totalen({pub: posten}, (materieel, totaal))
+    if "investeringen" in kas["grenzen"]:
+        # De materiële afschrijving dekt niet de soorten die in de niet ingedeelde post kunnen zitten.
+        raise _Open("Een niet ingedeelde betaling kan ook andere activa dan materiële omvatten, zoals immateriële. "
+                    "Passende afschrijvingen op al die activa zijn niet bevestigd", bekend)
     if set(kas["bronnen"]["investeringen"]) != {_US_KAS["materieel"]}:
         raise _Open("De aankopen omvatten meer dan materiële activa. Een passende afschrijving daarop is niet "
                     "bevestigd", bekend)

@@ -259,7 +259,20 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             rij["bronnen"][veld] = sorted(pub.referentie for pub, sleutel in per_veld[veld]
                                           if aantallen[pub] == 1 and gelijk(bron, versies[pub, sleutel], veld))
 
+        for veld in filter(None, (omzet, resultaat)):
+            if rij.get(veld) is None and (niet := niet_gebruikt(veld, actueel.get(veld) or [
+                    k for k in versies if k[0] in recent], versies)):
+                rij.setdefault("herkomst", {})[veld] = {"niet_gebruikt": niet}
         return rij, refs
+
+    def niet_gebruikt(veld, sleutels, versies):
+        """De gemelde posten uit de actuele opgaven, elk met de publicatie en periode waaruit zij komt."""
+        posten = {}
+        for pub, sleutel in sleutels:
+            for tag, teken, extra in versies[pub, sleutel].get("herkomst", {}).get(veld, {}).get("niet_gebruikt", ()):
+                posten.setdefault((tag, extra["waarde"], sleutel),
+                                  [tag, teken, {**extra, "referentie": pub.referentie, "periode": sleutel}])
+        return list(posten.values())
 
     def kies(jaar, opties, vorige):
         versies = {(pub, sleutel): opgave(jaar, pub, sleutel, posten)

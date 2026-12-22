@@ -56,7 +56,7 @@ def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
     assert winst() is None
 
 
-def test_tussenstand_is_geen_vrije_kasstroom_en_vervalt_bij_correctie():
+def test_ondergrens_is_geen_volledig_bedrag_en_vervalt_bij_correctie():
     aankoop = "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
     totaal = "us-gaap:NetCashProvidedByUsedInInvestingActivities"
     overig = "ext:AcquisitionsAndPurchasesOfIntangibleAssets"
@@ -67,12 +67,13 @@ def test_tussenstand_is_geen_vrije_kasstroom_en_vervalt_bij_correctie():
     jaren = [{"jaar": 2023, "kas": kasopgave(opties)}]
     winstkwaliteit(jaren)
     kas = jaren[0]["kas"]
-    assert kas["bedragen"]["na_materieel"] == "70"
-    assert kas["na_aankopen"]["status"] == "tussenstand"
-    assert kas["na_aankopen"]["saldo"] == "na_materieel"
+    assert {v: (g["soort"], g["bedrag"]) for v, g in kas["grenzen"].items()} == {
+        "investeringen": ("minstens", "30"), "na_investeringen": ("hoogstens", "70"), "vrij": ("hoogstens", "70")}
+    assert kas["na_aankopen"]["status"] == "grens"
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     opties[_NIEUW, _JAAR] = ({aankoop: {60}}, {}, {})
-    assert "materieel" not in kasopgave(opties)["bedragen"]
+    herzien = kasopgave(opties)
+    assert "materieel" not in herzien["bedragen"] and "investeringen" not in herzien["grenzen"]
 
 
 def test_herindeling_vereist_sluitende_bronnen_en_ongewijzigde_overige_posten():

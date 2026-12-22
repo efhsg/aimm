@@ -26,6 +26,12 @@ def _verdeling(rij):
     return {naam: str(deel / omzet * 100) for naam, deel in delen.items()}
 
 
+def _met_voorbehoud(rij):
+    """Een voorbehoud bij de omzet geldt voor het jaar en voor elke maat die op de omzet rust."""
+    voorbehoud = rij.get("herkomst", {}).get("omzet", {}).get("voorbehoud")
+    return {**rij, "voorbehoud": voorbehoud["tekst"]} if voorbehoud else rij
+
+
 def _marge(rij, *, enkele_opgave=False):
     # Open invoer krijgt een korte verwijzing; de technische reden staat in de herkomst van het bedrag.
     if reden := open_reden(rij, "marge"):
@@ -109,7 +115,7 @@ def analyseer(reeks: dict) -> dict:
     if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
-    jaren = [_marge(jaarcontext(rij, "omzet", marge={"omzet", "resultaat"})) for rij in jaren]
+    jaren = [_marge(jaarcontext(_met_voorbehoud(rij), "omzet", marge={"omzet", "resultaat"})) for rij in jaren]
     valuta = jaren[-1].get("omloopbasis", jaren[-1]).get("valuta") if jaren else None
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
@@ -125,6 +131,10 @@ def analyseer(reeks: dict) -> dict:
         baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
         toelichting="ROCE = bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%. Aangewend kapitaal = totale activa − kortlopende verplichtingen.",
     )
+    for rij in analyse["jaren"]:
+        for veld in ("marge", "omloop"):
+            if rij.get("voorbehoud") and "waarde" in rij["kapitaal"][veld]:
+                rij["kapitaal"][veld]["voorbehoud"] = rij["voorbehoud"]
     _markeer_overgang(analyse["jaren"])
     if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"]):
         analyse["kapitaal"]["voorbehoud"] = voorbehoud

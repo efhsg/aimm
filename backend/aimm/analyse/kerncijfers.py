@@ -97,6 +97,9 @@ def _tegenover_gemiddelde(reeks, maat):
     uitkomst = {"jaar": nieuw["jaar"], "ontbreekt": {str(j): reden for j, (w, reden) in waarden if w is None},
                 "beperkt": [{"van": b["van"], "tot": b["tot"]} for r in reeks[1:]
                             if (b := r.get("kapitaal", {}).get(maat, {}).get("breuk"))]}
+    # De omzet zit in de marge en niet in het rendement.
+    if maat == "marge" and (voorbehoud := _voorbehoud([r for r in reeks if r["jaar"] in bekend])):
+        uitkomst["voorbehoud"] = voorbehoud
     waarde, reden = _waarde(nieuw, maat)
     if waarde is None:
         uitkomst["reden"] = f'{TEKST[maat]} {nieuw["jaar"]}: {reden}'
@@ -126,9 +129,13 @@ def _kas_na_leases(reeks):
     def bedrag(rij):
         kas = rij.get("kas", {})
         waarde = kas.get("bedragen", {}).get("vrij")
-        if waarde is None:
-            return None, hiaat(rij, kas.get("reden") or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
-        return {"bedrag": waarde, "valuta": kas["valuta"], "basis": kas["basis"], "kasmaat": kas["kasmaat"]}, None
+        grens = kas.get("grenzen", {}).get("vrij") if waarde is None else None
+        if waarde is None and not grens:
+            # Zonder reden voor het hele jaar noemt de herkomst van het bedrag waarom het open blijft.
+            reden = kas.get("reden") or kas.get("herkomst", {}).get("vrij", {}).get("reden")
+            return None, hiaat(rij, reden or rij.get("reden") or "Boekjaar ontbreekt", kas.get("verslag"))
+        return {"bedrag": grens["bedrag"] if grens else waarde, "valuta": kas["valuta"], "basis": kas["basis"],
+                "kasmaat": kas["kasmaat"], **({"grens": grens["soort"], "grens_reden": grens["reden"]} if grens else {})}, None
 
     huidig, reden = bedrag(nieuw)
     if huidig:
@@ -152,6 +159,8 @@ def _kas_na_leases(reeks):
     elif eerder["basis"] != huidig["basis"]:
         uitkomst["verschil_reden"] = (f'{vorig["jaar"]} en {nieuw["jaar"]} betreffen verschillende activiteiten '
                                       f'({eerder["basis"]} tegenover {huidig["basis"]}).')
+    elif begrensd := [str(j) for j, d in ((vorig["jaar"], eerder), (nieuw["jaar"], huidig)) if "grens" in d]:
+        uitkomst["verschil_reden"] = (f'Voor {" en ".join(begrensd)} is alleen een bovengrens bekend')
     else:
         verschil = Decimal(huidig["bedrag"]) - Decimal(eerder["bedrag"])
         uitkomst["verschil"] = str(verschil)
@@ -169,7 +178,8 @@ def _kas_na_leases(reeks):
 def _kas_per_winst(selectie, reeks):
     """Kas na leases en rente tegenover groepswinst over de vergelijkbare jaren, met het oordeel en de opbouw
     vanuit de operationele kasstroom."""
-    uitkomst = {k: selectie[k] for k in ("jaren", "uitgesloten", "valuta", "totalen", "kasmaat") if k in selectie}
+    uitkomst = {k: selectie[k] for k in ("jaren", "uitgesloten", "grensjaren", "grens", "valuta", "totalen", "kasmaat")
+                if k in selectie}
     totalen = selectie.get("totalen")
     if not totalen:
         uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
@@ -198,6 +208,12 @@ def _kas_per_winst(selectie, reeks):
     return uitkomst
 
 
+def _voorbehoud(reeks):
+    """Het voorbehoud bij de omzet van een of meer jaren waarop een uitkomst rust, of None."""
+    jaren = {r["jaar"]: r["voorbehoud"] for r in reeks if r.get("voorbehoud")}
+    return {"jaren": list(jaren), "tekst": next(iter(jaren.values()))} if jaren else None
+
+
 def _omzetvaluta(rij):
     return rij.get("afwijkende_perioden", {}).get("omzet", rij).get("valuta")
 
@@ -221,10 +237,16 @@ def _omzetgroei(reeks):
             uitkomst["redenen"][str(huidige["jaar"])] = reden
         else:
             uitkomst["jaren"][str(huidige["jaar"])] = waarde
+    # Eén van beide jaren met een voorbehoud volstaat voor een voorbehoud bij de groei.
+    geraakt = [h for v, h in zip(reeks, reeks[1:]) if str(h["jaar"]) in uitkomst["jaren"] and _voorbehoud((v, h))]
+    if geraakt:
+        uitkomst["voorbehoud"] = {"jaren": [r["jaar"] for r in geraakt], "tekst": _voorbehoud(reeks)["tekst"]}
     if len(reeks) > 1:
         waarde, reden = groei(reeks[0], reeks[-1])
+        voorbehoud = _voorbehoud((reeks[0], reeks[-1])) if waarde is not None else None
         uitkomst["periode"] = {"van": reeks[0]["jaar"], "tot": reeks[-1]["jaar"],
-                               **({"groei": waarde} if waarde is not None else {"reden": reden})}
+                               **({"groei": waarde} if waarde is not None else {"reden": reden}),
+                               **({"voorbehoud": voorbehoud["tekst"]} if voorbehoud else {})}
     return uitkomst
 
 
@@ -248,6 +270,8 @@ def _ontleding(reeks):
         regel["ontbreekt"] = {str(rij["jaar"]): reden for rij in reeks if (reden := _waarde(rij, maat)[1])}
         uitkomst["maten"][maat] = regel
     uitkomst["bijdrage"] = _bijdrage(uitkomst["maten"], eerste, nieuw)
+    if voorbehoud := _voorbehoud(reeks):
+        uitkomst["voorbehoud"] = voorbehoud
     # Eén jaarovergang telt eenmaal, ook als meer maten erdoor beperkt zijn; de uitleg blijft concreet.
     overgangen = {}
     for maat, regel in uitkomst["maten"].items():

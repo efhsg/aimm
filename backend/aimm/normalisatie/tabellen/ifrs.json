@@ -143,6 +143,8 @@
         "ifrs-full:ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromOtherLongtermAssetsClassifiedAsInvestingActivities",
+        "brede_verkoop_bedrijfsmiddelen",
+        "ifrs-full:ProceedsFromGovernmentGrantsClassifiedAsInvestingActivities",
         "rente_ontvangen",
         "dividend_ontvangen",
         "verkoop_aangehouden_activa",
@@ -157,7 +159,7 @@
       "materieel": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
       "immaterieel": "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities",
       "brede_aankoop": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
-      "brede_verkoop": "ifrs-full:ProceedsFromDisposalsOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+      "brede_verkoop": "brede_verkoop_bedrijfsmiddelen",
       "financiele_aankopen": [
         "aankoop_financiele_instrumenten",
         "aankoop_deelnemingen",
@@ -237,6 +239,7 @@
     },
     "kortlopende_verplichtingen": "ifrs-full:CurrentLiabilities",
     "verkoop_aangehouden_activa": "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
+    "brede_verkoop_bedrijfsmiddelen": "ifrs-full:ProceedsFromDisposalsOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
     "aankoop_financiele_instrumenten": "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities",
     "aankoop_deelnemingen": "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
     "rente_ontvangen": [
