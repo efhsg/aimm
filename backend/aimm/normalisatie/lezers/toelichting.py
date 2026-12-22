@@ -782,14 +782,31 @@ _ENIGE_SOORT = {
     "fr": re.compile(r"(?:^|(?<=[.!?] ))Les actions composant le capital d[^.\n]{1,60} sont des actions ordinaires"
                      r"\.(?= |$)", re.M),
 }
-# Elke vermelding van een andere soort, klasse of serie aandelen. "Geen preferente aandelen" is er geen.
+# Elke aanduiding van een andere soort, klasse of serie aandelen, vóór of achter de aandelennaam. Bij twijfel telt een
+# aanduiding: het bewijs blijft dan open. "Geen preferente aandelen" is er geen.
 _GEEN_PREFERENT = re.compile(r"\bno (?:cumulative )?(?:preferred|preference)(?: financing)? shares\b", re.I)
-_ANDERE_SOORT = re.compile(
-    r"\b(?i:preferred|preference|priority|golden|deferred|founders?['\u2019]?|non-voting|(?:multiple|super)[- ]voting)"
-    r"(?: \w+)?(?i: shares?| stock)\b"
-    r"|\b(?i:class|category|series|s[ée]rie|classe|cat[ée]gorie) (?:[A-Z]|\d{1,2}|[IVX]+)\b|\b[A-Z][- ](?i:shares?|stock)\b"
-    r"|\b(?i:classes|categories|series|kinds|types) of (?:\w+ ){0,3}(?i:shares|stock)\b"
-    r"|\b(?i:actions?) [A-Z]\b(?!['\u2019])|\b(?i:actions? de (?:pr[ée]f[ée]rence|priorit[ée])|cat[ée]gories d['\u2019]actions)")
+_AANDEEL = r"(?i:shares?|stock|actions?)"
+_KLASSE = r"(?i:class|category|series|type|classe|cat[ée]gorie|s[ée]rie)"
+_LETTER = r"[\"'(\u2018\u201c\u00ab]*(?:[A-Z]|[IVX]{2,4})[\"')\u2019\u201d\u00bb]*"
+_ANDERE_SOORT = re.compile("|".join((
+    # Een soortnaam: preference shares, non-voting ordinary shares, actions de préférence.
+    r"\b(?i:preferred|preference|priority|golden|deferred|founders?['\u2019]?|savings|participating|redeemable|convertible"
+    r"|management|special|privileged|(?:non|multiple|super|limited|subordinate|high|low)[- ]?(?:voting|vote))"
+    r"(?: [\w-]+){0,3}?(?i: shares?| stock)\b",
+    r"\b(?i:actions?) (?i:de pr[ée]f[ée]rence|de priorit[ée]|privil[ée]gi[ée]es?|[àa] dividende prioritaire|sans droit de vote)",
+    # Een klasse met een letter of cijfer: class A, series “B”, B-class.
+    rf"\b{_KLASSE} (?:{_LETTER}|\d{{1,2}})(?!\w)",
+    rf"\b(?:[A-Z]-|[B-Z] ){_KLASSE}\b",
+    # Een letter bij de aandelennaam: A shares, B ordinary share, ordinary shares A, shares of type B, actions A.
+    # "A share" kan het lidwoord zijn.
+    rf"(?<![\w'\u2019.]){_LETTER}(?:[- ]|(?:,| and| or| et| ou| &) {_LETTER} )(?:[a-z]+ )?(?i:shares|actions)\b",
+    r"(?<![\w'\u2019.])[B-Z][- ](?:[a-z]+ )?(?i:share|stock|action)\b",
+    rf"\b{_AANDEEL}\b[:,]? ?(?:(?:of|de) )?{_LETTER}(?![\w'\u2019&-]|\.\w)",
+    # Meer klassen, of meer stemmen per aandeel, zonder dat de tekst ze benoemt.
+    rf"\b(?i:classes|categories|series|kinds|types|cat[ée]gories)\b.*\b{_AANDEEL}\b",
+    rf"\b{_AANDEEL}\b.*\b(?i:classes|categories|kinds|types|cat[ée]gories)\b",
+    r"\b(?i:two|three|four|five|ten|twenty|[2-9]|\d{2,}) votes\b",
+)))
 _MAANDEN = {m: i % 12 + 1 for i, m in enumerate(
     "january february march april may june july august september october november december "
     "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split())}

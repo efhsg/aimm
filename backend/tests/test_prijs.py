@@ -83,15 +83,20 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
 
 
+AHOLD = "As of December 28, 2025, and December 29, 2024, the common shares comprise 100% of the issued share capital."
+
+
 @pytest.mark.parametrize("tekst, bewezen", [
-    ("As of December 28, 2025, and December 29, 2024, the common shares comprise 100% of the issued share capital.", True),
+    (f"{AHOLD} Ahold Delhaize had no cumulative preferred shares outstanding. A common share has one vote.", True),
     ("As of December 29, 2024, the common shares comprise 100% of the issued share capital.", False),
     ("The common shares comprise 100% of the issued share capital.", False),
     ("As of December 28, 2025, the share capital was \u20ac5. There is only one category of shares.", True),
     ("As of December 29, 2024, the share capital was \u20ac5. There is only one category of shares.", False),
-    ("There is only one class of shares.</p><p>In 2026 preference shares were issued.", False),
-    ("As of December 28, 2025, the common shares comprise 100% of the issued share capital.</p>"
-     "<table><tr><td>Class A common shares</td><td>5</td></tr></table><p>", False),
+    (f"{AHOLD}</p><p>In 2026 preference shares were issued.", False),
+    (f"{AHOLD} The issued capital comprises 60 million ordinary shares A and 40 million ordinary shares B.", False),
+    (f"{AHOLD} The A and B ordinary shares carry different rights.", False),
+    (f"{AHOLD}</p><table><tr><td>Common shares \u201cB\u201d</td><td>5</td></tr></table><p>", False),
+    (f"{AHOLD} The shares are divided into two classes.", False),
 ])
 def test_alleen_een_verklaring_over_het_verslageinde_zonder_andere_soort_bewijst_een_soort(tekst, bewezen):
     html = f"<p>{tekst}</p>"
@@ -136,18 +141,23 @@ def test_beide_jaren_komen_uit_dezelfde_indiening(herpublicatie, vorige):
 
 
 @pytest.mark.parametrize("preferent, stand", [
-    ({"PreferredStockValue": ("USD", 0)}, "open"),  # een afgeronde nominale waarde
-    ({"PreferredStockSharesOutstanding": ("shares", 0), "PreferredStockValue": ("USD", 0)}, "bewezen"),
-    ({"PreferredStockSharesOutstanding": ("shares", 0), "PreferredStockValue": ("USD", 5)}, "meer"),
+    ([("Value", "USD", "2025-12-31", 0)], "open"),  # een afgeronde nominale waarde
+    ([("SharesOutstanding", "shares", "2025-12-31", 0)], "bewezen"),
+    ([("SharesOutstanding", "shares", "2025-12-31", 0), ("Value", "USD", "2025-12-31", 5)], "meer"),
+    # Een vergelijkend aantal van een jaar eerder in de nieuwste indiening.
+    ([("SharesOutstanding", "shares", "2024-12-31", 0), ("Value", "USD", "2025-12-31", 0)], "open"),
+    ([("SharesOutstanding", "shares", "2024-12-31", 7), ("SharesOutstanding", "shares", "2025-12-31", 0)], "bewezen"),
 ])
-def test_alleen_nul_aandelen_bewijst_dat_er_geen_preferente_aandelen_uitstaan(preferent, stand):
-    def opgave(eenheid, waarde):
-        return {"units": {eenheid: [{"accn": "1", "filed": "2026-01-23", "form": "10-K", "end": "2025-12-31", "val": waarde}]}}
+def test_alleen_nul_aandelen_op_het_verslageinde_bewijst_dat_er_geen_preferente_uitstaan(preferent, stand):
+    def opgave(waarde, eind="2025-12-31", **extra):
+        return {"accn": "1", "filed": "2026-01-23", "form": "10-K", "end": eind, "val": waarde, **extra}
 
     xml = (b'<x xmlns="http://www.xbrl.org/2003/instance" xmlns:d="http://xbrl.sec.gov/dei/2025">'
            b'<context id="c"/><d:EntityCommonStockSharesOutstanding contextRef="c">9</d:EntityCommonStockSharesOutstanding></x>')
-    feiten = {"dei": {"EntityCommonStockSharesOutstanding": opgave("shares", 9)},
-              "us-gaap": {naam: opgave(*w) for naam, w in preferent.items()}}
+    gaap = {"NetIncomeLoss": {"units": {"USD": [opgave(1, start="2025-01-01")]}}}
+    for naam, eenheid, eind, waarde in preferent:
+        gaap.setdefault(f"PreferredStock{naam}", {"units": {eenheid: []}})["units"][eenheid].append(opgave(waarde, eind))
+    feiten = {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [opgave(9)]}}}, "us-gaap": gaap}
     soort = per_aandeel._voorblad(feiten, {"1_htm.xml": Bronbestand(NU, xml)}, Bron())["enige_soort"]
     assert soort["stand"] == stand
     if stand == "bewezen":

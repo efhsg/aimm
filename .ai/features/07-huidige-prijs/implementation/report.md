@@ -15,7 +15,7 @@ vaststaat, blijft zichtbaar.
 | Bronbestanden, genormaliseerde gegevens en uitkomst, elk apart bewaard en leesbaar | `Prijzen` in `opslag.py`; `lees_prijs` geeft het scherm de bewaarde uitkomst |
 | Scherm en gedeelde waarschuwing over het jaarverslag | `prijs.tsx`, `verslagmelding.tsx` |
 
-De nieuwe versie van de normalisatie (87) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
+De nieuwe versie van de normalisatie (88) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
 
 ## Bewijs
 
@@ -36,16 +36,21 @@ De nieuwe versie van de normalisatie (87) laat AIMM opgeslagen leveringen opnieu
 
 **Welke bron bewijst dat er één soort uitstaat?** Dezelfde regels gelden voor elke onderneming.
 
-- ESEF: een volledige zin in het tekstblok moet voor het verslageinde gelden. Noemt het tekstblok ook een andere soort
-  of klasse, dan blijft het open.
-- SEC: het voorblad moet één totaal zonder uitsplitsing geven en de verslagen moeten nul preferente **aandelen** melden.
-  Een preferent kapitaal van nul dollar volstaat niet.
+- Eén regel (`_oordeel` in `per_aandeel.py`): bewezen als een stand op of na het verslageinde alleen gewone aandelen
+  aanwijst en geen stand op of na die dag een andere soort. Een vergelijkend cijfer van eerder telt niet.
+- ESEF: een volledige zin in het tekstblok moet voor het verslageinde gelden. Tekst en tabellen van het hele blok
+  worden getoetst op een andere soort of klasse, ook met een letter achter de aandelennaam.
+- SEC: het voorblad moet één totaal zonder uitsplitsing geven en de verslagen moeten nul preferente **aandelen** melden
+  op een peildatum vanaf het verslageinde. Een preferent kapitaal van nul dollar volstaat niet.
 - Ahold Delhaize: ja. De zin over 28 december 2025 staat onder **Herkomst**.
 - Netflix: ja. **Herkomst** toont "Uitstaande preferente aandelen", 0 aandelen per 31 december 2025.
 - Shell en Sligro: nee. Het tekstblok is gelezen, maar zegt niet uitdrukkelijk dat alleen gewone aandelen uitstaan.
 
 **Aangepaste invoer**
 
+- Ahold, met in de echte publicatie de zin "60 million ordinary shares A and 40 million ordinary shares B" erbij, en
+  Netflix, met alleen het aantal preferente aandelen van eind 2024 en nul dollar eind 2025: de beurswaarde blijft open met
+  de reden. Koers / winst blijft 14,3 en 24,9. De ongewijzigde publicaties geven in dezelfde proef 31.167 en 258.986 miljoen.
 - Volkswagen, nagebootst door in de Ahold-publicatie de winst per aandeel over twee soorten te verdelen (13,29 en 13,35)
   met gelijke aantallen: elke soort krijgt haar eigen winst en de beurswaarde blijft open. Zonder koppeling aan de soort
   blijft koers / winst open. Het ESEF-register gaf voor Volkswagen geen publicatie, dus de echte is niet verwerkt.
@@ -55,7 +60,7 @@ De nieuwe versie van de normalisatie (87) laat AIMM opgeslagen leveringen opnieu
   open met de reden. De koers met datum en de winst van 2,53 USD blijven staan.
 - `backend/tests/test_prijs.py` bewaakt splitsingen vóór en na de controledatum, een koers die ouder is dan de winst of
   het aantal, een onzekere publicatiedatum, een splitsingshistorie die te vroeg stopt, pence, een mislukte
-  koersopvraag, beide jaren uit één indiening en verklaringen over een eerder jaar, andere klassen of nul dollar.
+  koersopvraag, beide jaren uit één indiening en verklaringen of aantallen over een eerder jaar, andere klassen en nul dollar.
 
 **Live in de browser** op 22 december 2026, op 1280 en 375 pixels:
 
@@ -84,7 +89,8 @@ verschillen hierboven.
   tekstblok levert alleen dit bewijs, nooit een bedrag.
 - **Tot het verslageinde.** Het bewijs van één soort geldt voor het einde van het verslag, bij Netflix en Ahold eind 2025.
   Een uitgifte van een nieuwe soort daarna blijft onzichtbaar tot een volgend verslag die meldt.
-- **Klassen in tekst.** AIMM herkent gangbare Engelse en Franse aanduidingen van andere soorten. Een ongebruikelijke
-  naam kan worden gemist.
+- **Klassen in tekst.** AIMM herkent soortnamen, klasseletters en afwijkend stemrecht in het Engels en Frans. Een
+  ongebruikelijke naam zonder zo'n kenmerk kan worden gemist. Bij twijfel, ook over alleen toegestaan kapitaal, blijft
+  de beurswaarde open.
 - **Aantal bij EODHD.** Beide aantallen komen van dezelfde bron. Een latere inkoop of intrekking, zoals bij Sligro, blijft
   onzichtbaar. De tegel meldt dat.
