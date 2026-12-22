@@ -27,39 +27,56 @@ def vervanging(jaar, posten, blokken, taal="en"):
     return bedrag and float(bedrag) / MILJOEN
 
 
-def test_onderdelen_jaar_en_voetnoot():
-    def lasten(terug="Impairment reversals", erna="Interest expense"):
+NOOT = "<div>[A] Includes impairment losses (€5 million).</div>"
+
+
+def leases(*rijen, noot=""):
+    return "The right-of-use assets are as follows:" + tabel(*rijen) + noot
+
+
+def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
+    def lasten(*onderdelen, erna="Interest expense"):
         return tabel(("€ million", "2025", "2024"),
                      ("Depreciation, depletion and amortisation charge, of which:", "100", "120"),
-                     ("Impairment losses", "10", "20"), (terug, "(1)", "(4)"), (erna, "7", "8"))
+                     *(onderdelen or (verlies, terug)), (erna, "7", "8"))
 
-    def leases(merk="", noot=""):
-        return "The right-of-use assets are as follows:" + tabel(
-            ("€ million", "2025", "2024"), (f"Depreciation of right-of-use assets{merk}", "30", "25")) + noot
+    def uitkomst(jaar, last=None, lease=None):
+        return vervanging(jaar, {TOTAAL: {2025: 100, 2024: 120}[jaar]},
+                          {LAST: last or lasten(), LEASES: lease or leases(kop, rij)})
 
-    def uitkomst(jaar, last=lasten(), lease=leases()):
-        return vervanging(jaar, {TOTAAL: {2025: 100, 2024: 120}[jaar]}, {LAST: last, LEASES: lease})
+    verlies, terug = ("Impairment losses", "10", "20"), ("Impairment reversals", "(1)", "(4)")
+    kop, rij = ("€ million", "2025", "2024"), ("Depreciation of right-of-use assets", "30", "25")
+    assert (uitkomst(2025), uitkomst(2024)) == (91 - 30, 104 - 25)
+    # Een subtotaal telt niet nog eens mee, waar het ook staat. Een regel die niet aansluit, laat het bedrag open.
+    netto = "Net impairment losses", "9", "16"
+    assert [uitkomst(2025, lasten(*r)) for r in (
+        (verlies, ("Reversals", "(1)", "(4)")), (verlies, terug, netto), (netto, verlies, terug))] == [61, 61, 61]
+    assert [uitkomst(2025, lasten(*r)) for r in (
+        (verlies, ("Write-backs", "(1)", "(4)")), (verlies, terug, ("Net impairment losses", "8", "16")),
+        (verlies, ("Impairment of goodwill", "4", "4")), (("Impairment losses<sup>A</sup>", "10", "20"), terug)
+    )] == [None] * 4
+    assert uitkomst(2025, lasten(verlies, terug, erna="Other")) is None
 
-    assert (uitkomst(2025), uitkomst(2024)) == (100 - 10 + 1 - 30, 120 - 20 + 4 - 25)
-    # Een verkorte terugneming telt mee; een regel die een onderdeel kan zijn, laat het bedrag open.
-    assert uitkomst(2024, lasten("Reversals")) == 79
-    assert uitkomst(2024, lasten("Write-backs")) is None
-    assert uitkomst(2024, lasten(erna="Other")) is None
-    # Een voetnoot bij een regel met twee jaren bewijst niet bij welk jaar zij hoort.
-    noot = "<div>[A] Includes impairment losses (€5 million).</div>"
-    assert [uitkomst(j, lease=leases("<sup>A</sup>", noot)) for j in (2025, 2024)] == [None, None]
-    een_jaar = "The right-of-use assets are as follows:" + tabel(
-        ("€ million", "2025"), ("Depreciation of right-of-use assets<sup>A</sup>", "30")) + noot
+    # Een kop die een deel van de groep noemt, valt niet weg; alleen de sluitende kolom Total geldt voor de groep.
+    delen = "", "Buildings", "Vehicles", "Total"
+    assert uitkomst(2025, lease=leases(("€ million", "2025", "", ""), delen, (rij[0], "30", "25", "55"))) == 91 - 55
+    for lease in (leases(("", "Buildings", ""), kop, rij), leases(("", "", "Buildings"), kop, rij),
+                  leases(("Buildings", "2025", "2024"), ("€ million", "", ""), rij),
+                  leases(kop, ("Buildings", "", ""), rij), "<p>Buildings</p>" + tabel(kop, rij)):
+        assert uitkomst(2025, lease=lease) is None
+
+    # Een voetnoot telt alleen in het jaar waar het merk bij staat; elk ander merk laat het bedrag open.
+    bij_jaar = leases(("€ million", "2025<sup>A</sup>", "2024"), rij, noot=NOOT)
+    assert (uitkomst(2025, lease=bij_jaar), uitkomst(2024, lease=bij_jaar)) == (91 - 25, 104 - 25)
+    een_jaar = leases(("€ million", "2025"), (rij[0] + "<sup>A</sup>", "30"), noot=NOOT)
     assert uitkomst(2025, lease=een_jaar) == 91 - 25
-    # Het jaar staat alleen boven de eerste kolom; het groepstotaal is de som van alle kolommen.
-    kolommen = "The right-of-use assets are as follows:" + tabel(
-        ("€ million", "2025", "", ""), ("", "Buildings", "Vehicles", "{}"),
-        ("Depreciation of right-of-use assets", "30", "25", "55"))
-    assert uitkomst(2025, lease=kolommen.format("Total")) == 91 - 55
-    assert uitkomst(2025, lease=kolommen.format("Other")) is None
+    for lease in (leases(kop, (rij[0] + "<sup>A</sup>", "30", "25"), noot=NOOT),
+                  leases(("€ million<sup>A</sup>", "2025", "2024"), rij, noot=NOOT),
+                  leases(("€ million", "2025<sup>(1)</sup>", "2024"), rij)):
+        assert uitkomst(2025, lease=lease) is None
 
 
-def test_directe_post_en_franse_mutatiestaat():
+def test_directe_post_en_mutatiestaat():
     direct, lease = IFRS + "DepreciationAndAmortisationExpense", IFRS + "DepreciationRightofuseAssets"
     assert vervanging(2024, {direct: 90, lease: 25}, {}) == 65
     # Gelijk aan het totaal met waardeverminderingen: dan bewijst het begrip niet dat die erbuiten vallen.
@@ -68,19 +85,24 @@ def test_directe_post_en_franse_mutatiestaat():
     # Nagebouwd met de totalen van Air Liquide 2024; de overige bedragen zijn bedacht.
     kop = ("En millions d’euros", "Au 1er janvier 2024", "Amortissements de la période", "Pertes de valeur",
            "Cessions", "Au 31 décembre 2024")
-    def staten(totaal="(2 310,9)", recht="Droits d’utilisation"):
+
+    def staten(totaal="(2 310,9)", recht="Droits d’utilisation", subsidie=None):
         materieel = tabel(kop, ("Constructions", "(1 000,0)", "(2 071,2)", "(10,0)", "50,0", "(3 031,2)"),
                           (recht, "(500,0)", "(239,7)", "-", "20,0", "(719,7)"),
                           ("Total immobilisations corporelles", "(1 500,0)", totaal, "(10,0)", "70,0", "(3 750,9)"))
         immaterieel = tabel(kop, ("Logiciels", "(100,0)", "(150,1)", "-", "5,0", "(245,1)"),
                             ("Autres", "(50,0)", "(53,0)", "-", "-", "(103,0)"),
                             ("Total immobilisations incorporelles", "(150,0)", "(203,1)", "-", "5,0", "(348,1)"))
+        toelichting = {LAST: tabel(("En millions d’euros", "2024"), ("Reprises de subventions", subsidie))} if subsidie else {}
         return {IFRS + "DisclosureOfPropertyPlantAndEquipmentExplanatory": materieel,
-                IFRS + "DisclosureOfIntangibleAssetsExplanatory": immaterieel}
+                IFRS + "DisclosureOfIntangibleAssetsExplanatory": immaterieel, **toelichting}
 
-    assert vervanging(2024, {}, staten(), "fr") == 2274.3
-    # Een directe post na verrekening van subsidies wijkt voor de bruto last op dezelfde activa.
-    assert vervanging(2024, {direct: 2480, lease: 239}, staten(), "fr") == 2274.3
-    assert vervanging(2024, {}, staten("(2 310,0)"), "fr") is None
-    assert vervanging(2024, {}, staten(recht="Autres immobilisations"), "fr") is None
-    assert vervanging(2023, {}, staten(), "fr") is None
+    def frans(posten=(), **anders):
+        return vervanging(2024, dict(posten), staten(**anders), "fr")
+
+    assert (frans(), frans({direct: 2514, lease: 240})) == (2274.3, 2274)
+    # Een verschil met een directe post telt alleen als de genoemde subsidies het precies verklaren.
+    assert frans({direct: 2480, lease: 240}, subsidie="34,0") == 2274
+    assert [frans({direct: 2480, lease: 240}), frans({direct: 2480, lease: 240}, subsidie="20,0"),
+            frans({direct: 2514, lease: 220})] == [None] * 3
+    assert [frans(totaal="(2 310,0)"), frans(recht="Autres immobilisations")] == [None] * 2

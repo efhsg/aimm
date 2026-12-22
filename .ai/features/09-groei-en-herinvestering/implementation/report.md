@@ -11,7 +11,7 @@ voetnoot en berekening.
 - **Normalisatie** neemt een passende directe XBRL-post, of een Engelse of Franse tabel uit een
   XBRL-tekstblok die zelf boekjaar, groepstotaal en betekenis bewijst en sluit.
 - **Analyse** bepaalt het verschil, de grenzen en de gemiddelden. Rapportage toont die uitkomst.
-- `PUBLICATIEKEUZE` (76) en `ANALYSEVERSIE` (20) zijn verhoogd, zodat opgeslagen cijfers opnieuw
+- `PUBLICATIEKEUZE` (77) en `ANALYSEVERSIE` (20) zijn verhoogd, zodat opgeslagen cijfers opnieuw
   worden berekend.
 
 ## Bewijs
@@ -33,28 +33,33 @@ De jaarbedragen zijn gelijk aan die in de spec. Over alleen 2023–2025 is het g
   Shell en Apple ook op 380 pixels breed. Er waren geen fouten in de browserconsole.
 - **Controles.** De architectuurcontrole vond geen schendingen en `opslagcontrole.sh` verwerkte 20 van
   de 20 leveringen. `check.sh` is in deze stap niet gedraaid.
-- **Test.** `test_afschrijvingen.py` bevat twee tests voor de leesfouten hieronder. Beide slagen.
+- **Test.** `test_afschrijvingen.py` bevat twee tests met de varianten uit beide reviews. Beide slagen.
 
-## Herstel van R1-F1 t/m R1-F4
+## Herstel na beide reviews
 
-De gedeelde fout: een herkenbaar label of een eerste kolom gold als bewijs voor de betekenis van een
-bedrag. Nu moet de tabel die betekenis zelf aantonen. Anders blijft alleen het afhankelijke bedrag open.
+De gedeelde fout: de lezer liet tabelcontext die hij niet gebruikte stil vallen en rekende door. Nu geldt op
+alle routes één regel. Elke kopcel, elk voetnootmerk en elke onderdeelregel die een bedrag raakt, is
+verklaard, of dat bedrag blijft open met de reden.
 
-| Bevinding | Nu | Proef |
+| Bevinding | Regel | Proef met 91 afschrijvingen en 30 leaselast |
 |---|---|---|
-| R1-F1 | Ook een kale “Reversals” telt als onderdeel. De opsomming eindigt alleen bij een herkende andere post, zoals rente of belasting, of bij het einde van de tabel. | Shells echte tabel voor 2024 geeft 22.703, ook met “Reversals”. Met “Write-backs” of “Other items” blijft het bedrag open. |
-| R1-F2 | Kolommen zonder eigen kop rechts van een jaar horen bij dat jaar. Alleen een sluitend totaal of een kolom zonder deelnaam is een groepsbedrag. | Gebouwen 30, voertuigen 25, totaal 55: aftrek 55. Zonder kolom Total blijft het open. |
-| R1-F3 | Een voetnoot telt alleen bij het jaar van haar bedrag. Bij een regel met meer jaren en één merk achter de tekst blijven die jaren open. | Leaselasten 30 en 25 met één voetnoot: beide jaren open. In een tabel met één jaar telt de voetnoot mee. |
-| R1-F4 | Directe posten voor afschrijvingen en leaselast gaan voor. Franse tabellen en mutatiestaten worden gelezen. | De totalen van Air Liquide 2024 in een nagebouwde Franse staat geven 2.274,3. |
+| R1-F1, R2-F1 | Een onderdeel gelijk aan de som van zijn buren is een subtotaal en telt niet opnieuw mee. Een onbekende of niet sluitende regel laat het bedrag open. | Extra nettoregel van 9: 61. Nettoregel van 8, “Write-backs” of een los tweede verlies: open. |
+| R1-F2, R2-F2 | Alle koplagen, titels en tussenkoppen blijven bewaard. Een woord dat een deel kan noemen, sluit het groepsbedrag uit. | Gebouwen 30, voertuigen 25, totaal 55: 36. Alleen “Buildings” boven de jaren, ernaast of als titel: open. |
+| R1-F3, R2-F3 | Een merk telt alleen in het jaar waar het bij staat. Elk ander merk laat het bedrag open. | Merk bij 2025 met een verlies van 5: 66 in 2025, en 2024 blijft ongewijzigd. Merk bij de eenheid of achter een regel met twee jaren: open. |
+| R1-F4, R2-F4 | De directe post gaat per bedrag voor. De mutatiestaat vult alleen aan wat ontbreekt. | Zie hieronder. |
 
-- **Directe post.** Hij telt niet als hij gelijk is aan het totaal met waardeverminderingen. De kasstroompost
-  `AdjustmentsForDepreciationAndAmortisationExpense` telt alleen als de publicatie waardeverminderingen
-  apart meldt. Shell (2021) en Airbus gebruiken haar voor bedragen met waardeverminderingen.
-- **Mutatiestaat.** Hij telt alleen met een eigen kolom voor waardeverminderingen, een eigen regel voor
-  gebruiksrechten en optellingen die in elke richting sluiten. Wijkt een directe post af, dan gaat de
-  bruto last uit de staat voor. De directe post blijft zichtbaar als bedrag dat niet meetelt.
-- **Behouden.** Bij alle 20 leveringen zijn alle bedragen en redenen van vóór het herstel gelijk gebleven,
-  ook de kasstromen.
+- **Shell op echte tabellen.** 2024 geeft 22.703 vóór leaseaftrek, ook met “Reversals”. Een toegevoegde
+  nettoregel van 3.133 laat 2025 op 16.918. Shells voetnoten bij de onderdelen verdelen alleen het bedrag
+  zelf; AIMM controleert dat aan de som.
+- **Directe post en mutatiestaat.** Bij gelijke bedragen telt de directe post. Bij een verschil blijft het
+  bedrag open, tenzij de toelichting een bedrag aan subsidies noemt dat het verschil precies verklaart. Pas
+  dan is bewezen dat groep en activa gelijk zijn en alleen de grondslag verschilt. In de nagebouwde Franse
+  proef geeft 2.480 naast 2.514 met 34 subsidies en een directe leaselast van 240 een uitkomst van 2.274.
+  Zonder die 34, met een ander subsidiebedrag of met een afwijkende leaselast blijft de uitkomst open.
+- **Kaspost.** `AdjustmentsForDepreciationAndAmortisationExpense` telt alleen als de publicatie
+  waardeverminderingen apart meldt. Shell (2021) en Airbus gebruiken haar voor bedragen met waardeverminderingen.
+- **Behouden.** Bij alle 20 leveringen zijn alle bedragen gelijk gebleven, ook de kasstromen. Alleen de
+  reden bij Shell 2021 is anders; dat jaar was al open.
 - **Frans op echte tekst.** De Franse en Engelse tekstblokken van TotalEnergies (2023–2025) geven dezelfde
   bedragen. Voor deze proef is alleen “dollars” door “euros” vervangen, omdat “dollars” geen eenduidige
   valuta noemt.
@@ -63,13 +68,13 @@ bedrag. Nu moet de tabel die betekenis zelf aantonen. Anders blijft alleen het a
 
 - **Niet beproefd:** Disney, Johnson & Johnson, Sanofi en Air Liquide. Hun leveringen ontbreken in de
   broncache.
-- **Air Liquide.** De opbouw van de echte tabellen en hun XBRL-begrip zijn niet gezien. De proef gebruikt de
-  kolomnaam en totalen uit het [onderzoek](../../../../docs/onderzoek/groei-en-herinvestering.md); de rest is
-  nagebouwd. Het gemiddelde verschil van 1.143,5 is dus niet bevestigd op de publicatie. Wijkt de opbouw af,
-  dan blijft de schatting open.
+- **Air Liquide.** Verwacht open. Het [onderzoek](../../../../docs/onderzoek/groei-en-herinvestering.md) meldt
+  dat noot 4.5 vrijgevallen subsidies verrekent, maar noemt het bedrag niet. Zonder dat bedrag in de publicatie
+  is de bruto grondslag niet bewezen. Ook de opbouw van de echte tabellen is niet gezien. Het gemiddelde
+  verschil van 1.143,5 is dus niet bevestigd.
+- **Strenge koppen.** Een publicatie met een onbekend woord in een kop blijft open, ook als het bedrag klopt.
 - **Taal.** Alleen Engels en Frans. Tabellen in andere talen blijven open.
-- **Shell 2019–2021.** In 2021 kan de leaselast bijzondere waardeverminderingen bevatten zonder
-  gekoppeld bedrag. Voor 2019 en 2020 ontbreekt een bruikbare tabel.
+- **Shell 2019–2021.** Voor 2021 noemt geen publicatie een leaselast zonder mogelijke waardeverminderingen. Voor 2019 en 2020 ontbreekt een bruikbare tabel.
 - **Ahold 2020.** Er is geen leesbare tabel over de afschrijvingen.
 - **TotalEnergies.** Geen tabelregel sluit aan op het gerapporteerde totaal.
 - **Nike 2023–2026.** Alleen een gecombineerd totaal is gemeld. 2017–2022 geven een grens.

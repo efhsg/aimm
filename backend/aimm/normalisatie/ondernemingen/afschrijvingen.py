@@ -9,6 +9,7 @@ en het aansluit: op het gerapporteerde XBRL-totaal, of binnen een mutatiestaat d
 
 from datetime import date
 from decimal import Decimal
+from typing import NamedTuple
 
 from .. import koppeltabellen
 from ..lezers.toelichting import mutatiestaten, tabellen
@@ -136,17 +137,35 @@ def _term(plaats, regel, kolom, eenheid, bewijs, teken, waarde, referentie):
         "blok": blok, "regel": regel, "kolom": kolom, "eenheid": eenheid, **bewijs}}]
 
 
+def _eenmaal(delen, jaar):
+    """Dezelfde onderdelen zonder overlap: een regel gelijk aan de som van zijn buren is hun subtotaal en vervangt ze."""
+    delen = list(delen)
+    for lengte in range(len(delen) - 1, 1, -1):
+        for i, regel in enumerate(delen):
+            for buren in (delen[max(0, i - lengte):i], delen[i + 1:i + 1 + lengte]):
+                if len(buren) == lengte and sum(b.bedragen[jaar][0] for b in buren) == regel.bedragen[jaar][0]:
+                    return _eenmaal([d for d in delen if d not in buren], jaar)
+    return delen
+
+
 def _onderdelen(tabel, i, jaar):
-    """De waardeverminderingen direct onder een totaal, of None als niet vaststaat waar die opsomming eindigt."""
+    """De waardeverminderingen direct onder een totaal, elk eenmaal, of None als dat niet vaststaat."""
     delen = []
     for regel in tabel[i + 1:]:
-        if regel.soort & {"waardevermindering", "terugneming"}:
-            # Een onderdeel met eigen onderdelen of met ook afschrijvingen telt niet eenduidig mee.
-            if regel.soort & {"waarvan", "afschrijving"} or jaar not in regel.bedragen:
+        if not regel.soort & {"waardevermindering", "terugneming"}:
+            if "apart" not in regel.soort:
                 return None
-            delen.append(regel)
-        else:
-            return delen if "apart" in regel.soort else None
+            break
+        # Een onderdeel met eigen onderdelen, met ook afschrijvingen of met een open voetnoot telt niet eenduidig mee.
+        if regel.soort & {"waarvan", "afschrijving"} or jaar not in regel.bedragen or (
+                jaar in regel.noten and not regel.noten[jaar].verdeelt):
+            return None
+        delen.append(regel)
+    delen = _eenmaal(delen, jaar)
+    terug = ["terugneming" in d.soort for d in delen]
+    # Zonder sluitend subtotaal kunnen twee verliezen of een nettoregel elkaar overlappen.
+    if len(delen) > 1 and (len(set(terug)) != len(terug) or any("netto" in d.soort for d in delen)):
+        return None
     return delen
 
 
@@ -169,10 +188,12 @@ def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
                 sluit = bedrag == totaal
                 if sluit and delen is None:
                     redenen.append("Niet elke regel onder het totaal aan afschrijvingen is eenduidig als bijzondere "
-                                   "waardevermindering of terugneming te herkennen")
+                                   "waardevermindering of terugneming te verklaren")
             else:
-                delen, teken = [r for r in tabel if "waardevermindering" in r.soort and "afschrijving" not in r.soort], 0
-                volledig = all(jaar in r.bedragen for r in delen)
+                delen, teken = [r for r in tabel if r.soort & {"waardevermindering", "terugneming"}
+                                and "afschrijving" not in r.soort], 0
+                volledig = all(jaar in r.bedragen and (jaar not in r.noten or r.noten[jaar].verdeelt) for r in delen)
+                delen = _eenmaal(delen, jaar) if volledig else delen
                 # Elk gedrukt bedrag kan een halve eenheid zijn afgerond.
                 sluit = volledig and abs(bedrag + sum(r.bedragen[jaar][0] for r in delen) - totaal) <= (
                     regel.stap * (len(delen) + 1) / 2)
@@ -222,7 +243,7 @@ def _leaselast(posten, regels, jaar, valuta, referentie):
     if (bedrag := _enkel(posten, tag)) is not None and bedrag >= 0:
         return bedrag, [[tag, -1, {"referentie": referentie, "waarde": str(bedrag)}]]
     kandidaten = [((begrip, blok), regel) for begrip, blok, tabel in regels for regel in tabel
-                  if jaar in regel.bedragen and regel.valuta == valuta]
+                  if jaar in regel.bedragen and regel.valuta == valuta and not regel.deel]
     direct = [k for k in kandidaten if "directe_leaselast" in k[1].soort]
     staat = [k for k in kandidaten if k[1].in_leasetabel and {"jaarlast", "afschrijving"} <= k[1].soort]
     gekozen = direct or staat
@@ -251,8 +272,21 @@ def _leaselast(posten, regels, jaar, valuta, referentie):
     return bedrag - verlies + terug, termen
 
 
+class _Staat(NamedTuple):
+    last: Decimal
+    termen: list
+    lease: Decimal
+    leasetermen: list
+    stap: Decimal
+
+    def gelijk(self, eigen, bedrag, erbij=0):
+        """Of het directe bedrag, met `erbij`, binnen de afronding van beide gelijk is aan dat van de staat."""
+        korrel = next(Decimal(10) ** m for m in (6, 5, 4, 3, 2, 1, 0) if m == 0 or bedrag % 10 ** m == 0)
+        return abs(eigen - bedrag - erbij) <= (korrel + self.stap) / 2
+
+
 def _uit_mutatiestaten(staten, jaar, valuta, referentie):
-    """(afschrijvingen, termen, leaselast, termen) uit sluitende staten van materiële én immateriële activa, of None."""
+    """De last uit sluitende staten van materiële én immateriële activa, of None."""
     per_soort = {}
     for begrip, blok, staat in staten:
         if staat.jaar == jaar and staat.valuta == valuta:
@@ -275,36 +309,70 @@ def _uit_mutatiestaten(staten, jaar, valuta, referentie):
                                    teken, bedrag, referentie))
         last += staat.afschrijving[0]
         lease += sum(g[0] for g in staat.gebruiksrechten)
-    return last, termen, lease, leasetermen
+    return _Staat(last, termen, lease, leasetermen, sum(lijst[0][1].stap for lijst in per_soort.values()))
+
+
+def _subsidie(regels, jaar, valuta):
+    """(plaats, regel) van de subsidies die de toelichting op de afschrijvingen eenduidig noemt, of None."""
+    gevonden = [((begrip, blok), r) for begrip, blok, tabel in regels for r in tabel if "subsidie" in r.soort
+                and jaar in r.bedragen and r.valuta == valuta and not r.deel and jaar not in r.noten]
+    return gevonden[0] if len({abs(r.bedragen[jaar][0]) for _, r in gevonden}) == 1 else None
+
+
+def _last(posten, tabelregels, staat, jaar, valuta, ref):
+    """De afschrijvingen: de directe post, anders een sluitende tabel, anders de mutatiestaat."""
+    totalen = {_enkel(posten, t) for t in _IFRS["totaal_met_waardeverminderingen"] if t in posten}
+    if direct := _directe_last(posten, totalen, ref):
+        bedrag, termen = direct
+        if not staat or staat.gelijk(staat.last, bedrag):
+            return direct
+        # Een verschil bewijst niets. Alleen als de genoemde subsidies het precies verklaren, betreffen beide dezelfde
+        # groep en activa en is de staat de bruto last.
+        if gevonden := _subsidie(tabelregels, jaar, valuta):
+            plaats, regel = gevonden
+            subsidie = abs(regel.bedragen[jaar][0])
+            if staat.gelijk(staat.last, bedrag, subsidie):
+                return staat.last, [*staat.termen, *([t, 0, extra] for t, _, extra in termen),
+                                    _tabelterm(plaats, regel, jaar, 0, subsidie, ref)]
+        raise _Open("De directe post en de mutatiestaat noemen verschillende afschrijvingen. De publicatie verklaart "
+                    "dat verschil niet", [[t, 0, extra] for t, _, extra in termen + staat.termen])
+    try:
+        if len(totalen) != 1 or None in totalen:
+            raise _Open("De publicatie meldt geen eenduidig XBRL-totaal aan afschrijvingen")
+        return _totale_afschrijving(tabelregels, jaar, *totalen, valuta, ref)
+    except _Open:
+        if staat:
+            return staat.last, staat.termen
+        raise
 
 
 def _uit_publicatie(pub, posten, lees, sleutel):
     """(afschrijvingen, termen, leaselast, termen, reden) uit één publicatie; wat ontbreekt is None."""
     _, eind, valuta = sleutel
     jaar, ref = boekjaar(date.fromisoformat(eind)), pub.referentie
-    totalen = {_enkel(posten, t) for t in _IFRS["totaal_met_waardeverminderingen"] if t in posten}
-    direct = _directe_last(posten, totalen, ref)
+    staat = _uit_mutatiestaten(lees(mutatiestaten, pub, _IFRS["mutatiestaten"]), jaar, valuta, ref)
+    tabelregels = list(lees(tabellen, pub, _IFRS["toelichting_afschrijvingen"]))
     uitkomst, reden = [], None
 
-    def last():
-        if direct:
-            return direct
-        if len(totalen) != 1 or None in totalen:
-            raise _Open("De publicatie meldt geen eenduidig XBRL-totaal aan afschrijvingen")
-        return _totale_afschrijving(lees(tabellen, pub, _IFRS["toelichting_afschrijvingen"]), jaar, *totalen, valuta, ref)
+    def lease():
+        try:
+            bedrag, termen = _leaselast(posten, lees(tabellen, pub, _IFRS["toelichting_leases"]), jaar, valuta, ref)
+        except _Open as fout:
+            # De staat vult de leaselast alleen aan als zij ook de gebruikte afschrijvingen bevestigt.
+            if staat and not fout.bekend and uitkomst[0] is not None and staat.gelijk(staat.last, uitkomst[0]):
+                return staat.lease, staat.leasetermen
+            raise
+        if staat and not staat.gelijk(staat.lease, bedrag):
+            raise _Open("De mutatiestaat en de toelichting noemen verschillende jaarlasten op gebruiksrechten",
+                        [[t, 0, extra] for t, _, extra in termen + staat.leasetermen])
+        return bedrag, termen
 
-    for deel in (last, lambda: _leaselast(posten, lees(tabellen, pub, _IFRS["toelichting_leases"]), jaar, valuta, ref)):
+    for deel in (lambda: _last(posten, tabelregels, staat, jaar, valuta, ref), lease):
         try:
             uitkomst.extend(deel())
         except _Open as fout:
             uitkomst.extend((None, fout.bekend))
             reden = reden or fout.reden
-    # De mutatiestaten vullen aan wat ontbreekt. Ze toetsen ook een directe post, die bijvoorbeeld al met
-    # vrijgevallen subsidies verrekend kan zijn; de staat geeft dan de bruto last op dezelfde activa.
-    if (direct or reden) and (staat := _uit_mutatiestaten(lees(mutatiestaten, pub, _IFRS["mutatiestaten"]), jaar, valuta, ref)):
-        if reden or staat[0] != uitkomst[0]:
-            bruto, termen, *lease = staat
-            return bruto, termen + [[t, 0, extra] for t, _, extra in direct[1]] if direct else termen, *lease, None
     return *uitkomst, reden
 
 

@@ -86,8 +86,9 @@ levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten 
 - **IFRS.** Alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten. Een
   directe XBRL-post gaat voor, zolang niets in de publicatie op meegetelde waardeverminderingen wijst. Anders
   telt een Engelse of Franse tabel in een XBRL-tekstblok die aansluit op het XBRL-totaal, of een mutatiestaat
-  waarvan alle kolommen en regels sluiten. Zo'n staat gaat ook voor een directe post met een ander bedrag:
-  hij geeft de bruto last op dezelfde activa, zonder verrekening van bijvoorbeeld subsidies.
+  waarvan alle kolommen en regels sluiten. Elke kop, voetnoot en onderdeelregel die het bedrag raakt, moet
+  verklaard zijn. Spreekt de staat een directe post tegen, dan blijft het bedrag open, tenzij de genoemde
+  subsidies het verschil precies verklaren.
 - **US GAAP.** `us-gaap:Depreciation` bij alleen materiële aankopen. Staat niet vast dat een last op financiële
   gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens.
 
