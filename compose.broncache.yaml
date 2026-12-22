@@ -1,0 +1,11 @@
+# Alleen voor de eigen testomgeving van een worktree: scripts/compose.sh voegt dit bestand dan toe.
+# De gedeelde broncache, alleen-lezen; het pad op de host bepaalt scripts/cachemap.sh. Opslag kent het koppelpunt.
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ${AIMM_BRONCACHE:?alleen via scripts/compose.sh}
+        target: /broncache
+        read_only: true
+        bind:
+          create_host_path: false

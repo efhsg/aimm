@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from .bronlevering import lever
 from .ophalen import zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Jaarcijfers
+from .opslag import BRONCACHE, Aandelen, Broncache, Jaarcijfers, Ontbreekt
 from . import analyse, normalisatie
 from .toegang import beveilig
 
@@ -353,3 +353,64 @@ def verzamel(id, code, isin, ververs):
         reden = "Interne fout bij het ophalen of verwerken van de jaarcijfers."
     with verbinding() as db:
         rond_af(db, id, code, reden)
+
+
+def zet_klaar(lijst, verwacht, *codes):
+    """Zet in een testomgeving leveringen uit de gekoppelde broncache klaar, zonder bronvraag.
+
+    Per noteringscode uit de lijst: het aandeel van het oorspronkelijke verzoek in de aandelenlijst, de
+    levering met verwijzingen naar haar bestanden en daarna dezelfde route als na het ophalen (`werk_bij`).
+    Alleen de eigen testomgeving van een worktree koppelt de cache (scripts/klaarzetten.sh). Zonder koppeling,
+    of bij een ontbrekend of beschadigd bestand of een onzekere koppeling, stopt het vóór de eerste schrijfactie
+    voor die levering. Status 0 als alles is klaargezet.
+    """
+    cache = Broncache(BRONCACHE)
+    try:
+        leveringen = {item["code"]: item for item in cache.selectie(lijst, verwacht)}
+    except (Ontbreekt, OSError, ValueError) as fout:
+        print(f"Geweigerd: lijst {lijst} is niet bruikbaar in de gekoppelde broncache {BRONCACHE}: {fout} "
+              "Er is niets gewijzigd.")
+        return 1
+    if onbekend := [code for code in codes if code not in leveringen]:
+        print(f"Geweigerd: lijst {lijst} bevat {', '.join(onbekend)} niet. Er is niets gewijzigd.")
+        return 1
+    for code in codes:
+        try:
+            print(_zet_klaar(cache, lijst, leveringen[code]), flush=True)
+        except Exception as fout:  # noqa: BLE001 - ook een fout bij het opslaan moet hier zichtbaar worden
+            print(f"Gestopt bij {code}: {type(fout).__name__}: {fout}")
+            return 1
+    return 0
+
+
+def _zet_klaar(cache, lijst, item):
+    levering = cache.levering(item)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
+    isin, code = levering.isin, levering.code
+    # Dezelfde identificatie en koppelingscontrole als bij het ophalen, op de bestanden van de levering.
+    kenmerken = normalisatie.identiteit(levering.bestanden, isin, code)
+    sleutel = normalisatie.onderneming(isin, [kenmerken])
+    normalisatie.controleer_koppeling(None, sleutel, kenmerken)
+    if sleutel != levering.onderneming:
+        raise ValueError(f"De identificatie geeft {sleutel}; de levering noemt {levering.onderneming}.")
+    if reden := normalisatie.zonder_jaarstukken(kenmerken):
+        raise ValueError(reden)
+    naam, valuta = normalisatie.notering(levering.bestanden)
+    ticker, _, beurs = code.rpartition(".")
+    with verbinding() as db:
+        aandeel, nieuw = Aandelen(db).voeg_toe(Notering(isin, naam, ticker, beurs, valuta))
+        if not nieuw:
+            db.rollback()
+            raise ValueError(f"{isin} staat al in de aandelenlijst; er is niets gewijzigd.")
+        opslag = Jaarcijfers(db)
+        opslag.vergrendel(sleutel)
+        id_ = opslag.bewaar_levering(sleutel, isin, code, {}, bijlagen=cache.verwijs(item))
+        opslag.koppel(aandeel["id"], sleutel, id_)
+        # Vanaf hier dezelfde route als na het ophalen; werk_bij legt eerst het bovenstaande vast.
+        reeksen, actueel = werk_bij(db, sleutel)
+        uitkomst = opslag.uitkomst(actueel, "verdienkracht") if actueel else None
+    tijden = sorted(b["opgehaald_op"] for b in item["bestanden"])
+    stand = ("geen bruikbare jaarcijfers: " + (normalisatie.reden(reeksen[id_]) or "onbekend") if actueel != id_
+             else f"{len(uitkomst['jaren'])} boekjaren in de analyse")
+    return (f"Klaargezet: {naam} · {isin} {code} · {sleutel} · aandeel {aandeel['id']}, levering {id_} "
+            f"uit {lijst} #{item['id']} · {len(tijden)} bestanden opgehaald {tijden[0]} t/m "
+            f"{tijden[-1]} · {stand}")

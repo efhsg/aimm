@@ -93,7 +93,8 @@ de eigen worktree en ontgrendel uitsluitend met de sleutel van die omgeving.
 De Loop-runner heeft de juiste Docker-engine al. Op de host kies je die zoals bij
 [Starten](#starten). Gebruik vanaf de worktree-root `sh scripts/compose.sh` zodat de
 projectnaam van de runner de eigen omgeving niet overschrijft. Docker ziet de paden
-van de runner niet. Gebruik het Compose-netwerk en geef scripts via stdin door.
+van de runner niet. Gebruik het Compose-netwerk en geef scripts via stdin door. Alleen de
+[gedeelde broncache](#de-broncache-koppelen) koppelt een container rechtstreeks, alleen-lezen.
 
 In een door PromptManager ingerichte worktree draait `sh scripts/check.sh` de backendtests
 in de API-container met de eigen PostgreSQL-service `db`. Voor een aanvullende SQL-proef
@@ -103,6 +104,54 @@ op de draaiende database volstaat bijvoorbeeld
 sh scripts/compose.sh exec -T db psql -U aimm -d aimm -c 'SELECT current_database()'
 ```
 
+### De broncache koppelen
+
+Elke container die de gedeelde broncache nodig heeft, koppelt haar alleen-lezen op `/broncache`;
+niemand kopieert haar, ook niet naar het volume `bronnen`. Alleen `scripts/cachemap.sh` bepaalt het pad.
+Dat pad geldt op de host van de testengine: `/opt/dev/aim/aimm-cache`. De Loop-runner ziet dezelfde map
+als `/projects/aim/aimm-cache`, maar dat pad kent de engine niet; geef het dus nooit mee.
+`AIMM_CACHE` kiest een andere map, als absoluut pad op de host van de engine. De rootless engine
+(`pma-docker`) en de appgebruiker `aimm` in haar containers lezen alleen waar de ACL's dat toestaan,
+nu alleen `/opt/dev/aim/aimm-cache`. Kan de engine de gekozen map niet koppelen, dan stopt de opdracht
+met de reden van Docker, zonder terug te vallen op de standaardcache. Ook de standaardlijst (`loop-65`
+met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
+
+- **Bouwcontrole.** `sh scripts/opslagcontrole.sh` draait in de Loop naast `check.sh` en
+  `architectuur.sh`. Ze normaliseert en analyseert elke levering van de standaardlijst met de code
+  van de werkmap, zonder netwerk en zonder database, en zet jaarcijfers en analyse streng om naar JSON
+  zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde.
+  Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer tien seconden.
+- **Testomgeving.** In de eigen testomgeving van een worktree voegt `sh scripts/compose.sh`
+  `compose.broncache.yaml` toe: de API koppelt de cache. De hoofdmap, of een map zonder eigen
+  `COMPOSE_PROJECT_NAME` in `.env` (leeg, ontbrekend of `aimm`), koppelt haar niet
+  (`scripts/testomgeving.sh`).
+- **Vergelijking.** Zie hieronder.
+
+### Ondernemingen klaarzetten
+
+In de eigen testomgeving van een worktree, met een draaiende API:
+
+```sh
+sh scripts/klaarzetten.sh AD.AS SHEL.LSE NKE.US
+```
+
+Per noteringscode uit de standaardlijst zet de applicatie het aandeel van het oorspronkelijke
+verzoek in de aandelenlijst, zonder **Zoeken**. ISIN en noteringscode komen uit het verzoek;
+Normalisatie levert naam en noteringsvaluta uit het EODHD-bestand van de levering. Daarna volgen
+dezelfde identificatie en koppelingscontrole als bij het ophalen. Opslag legt de levering vast met
+haar oorspronkelijke verzoek en ophaaltijden en verwijst in het volume `bronnen` met een symbolische
+link naar elk bestand in de gekoppelde cache. `werk_bij` normaliseert, analyseert en kiest de actuele
+levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zonder bronvraag.
+
+- Een fout bij het opslaan, zoals een waarde die geen JSON is, wordt hier zichtbaar.
+- Bij een ontbrekend of beschadigd bestand, een onzekere koppeling of een aandeel dat al in de lijst
+  staat, stopt het klaarzetten met de reden. Het haalt nooit iets op.
+- In de hoofdmap of zonder eigen projectnaam stopt de opdracht zonder Compose aan te roepen. Zonder
+  gekoppelde cache weigert de applicatie vóór de eerste schrijfactie.
+- Klaarzetten toetst het bewaren en teruglezen van lokale bronbestanden niet. Raakt een wijziging
+  die stappen, het ophalen of de identificatie, haal dan één onderneming live op via **Zoeken** en
+  vermeld de duur in het verslag.
+
 ### Twee codeversies vergelijken
 
 `sh scripts/vergelijk.sh <startcommit> [<lijst> <sha256>]` vergelijkt de werkmap, inclusief
@@ -110,12 +159,10 @@ lokale wijzigingen, met de startcommit op een lijst uit de gedeelde broncache. Z
 gelden `loop-65` en haar oorspronkelijke SHA-256
 `6ff48256e093c5b4eb25339391db2c4c37bacb023ad436536857ff88615cbdcd`. Een eerdere of nieuwe lijst
 kies je met haar naam en de SHA-256 die [de beheeropdracht](#broncache-aanvullen-of-verversen)
-meldde. Een verversing verandert de standaard nooit. `scripts/cachemap.sh` vindt de cache op de
-ontwikkelhost in `/opt/dev/aim/aimm-cache/` en in de Loop in `/projects/aim/aimm-cache/`;
-`AIMM_CACHE` kiest een andere map, zoals een tijdelijke proefcache.
-Het geeft de bestanden uit `selecties/<lijst>.sha256` via stdin aan een container zonder
-netwerk en database. Daar controleert de huidige Opslag de lijst tegen de afgesproken
-SHA-256 en elk bestand bij het lezen. Beide versies rekenen op dezelfde leveringen.
+meldde. Een verversing verandert de standaard nooit. Beide codeversies gaan via stdin naar een
+container zonder netwerk en database, die [de broncache koppelt](#de-broncache-koppelen). Daar
+controleert de huidige Opslag de lijst tegen de afgesproken SHA-256 en elk bestand bij het lezen.
+Beide versies rekenen op dezelfde leveringen.
 
 De uitvoer noemt beide versies, de SHA-256 van de lijst, per onderneming en onderdeel
 gelijk of verschil, het aantal verwerkte leveringen, de bronverzoeken, de rekentijd en de
@@ -136,8 +183,8 @@ sh scripts/broncache.sh aanvullen <ISIN> <noteringscode> <lijst> <sha256> <nieuw
 sh scripts/broncache.sh verversen <ISIN> <noteringscode> <lijst> <sha256> <nieuwe lijst>
 ```
 
-De opdracht draait op de host met `python3` (3.13 of nieuwer) en alleen de standaardbibliotheek;
-Docker kan de cache niet koppelen. De centrale functie `lever` (`backend/aimm/bronlevering.py`)
+De opdracht draait op de host met `python3` (3.13 of nieuwer) en alleen de standaardbibliotheek:
+alleen zij schrijft in de cache, die containers uitsluitend alleen-lezen koppelen. De centrale functie `lever` (`backend/aimm/bronlevering.py`)
 beslist over hergebruik of ophalen, zoals voor **Verdienkracht**. Opslag leest, controleert en
 schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig en
 **Verdienkracht** verandert niet.
@@ -219,15 +266,11 @@ JS
 Voor de bestaande [toegangsproef](scripts/toegang.mjs) met vergrendelen en herladen
 gebruik je hetzelfde commando met `< scripts/toegang.mjs` in plaats van het JS-blok.
 
-### Schermproef zonder ophalen
+### Schermproef op klaargezette ondernemingen
 
 Het ophalen van één onderneming kan in een verse worktree langer dan tien minuten duren of
-mislukken. Gaat de proef over het scherm, gebruik dan de [gedeelde broncache](#twee-codeversies-vergelijken).
-`AIMM_REKENUITVOER=1 sh scripts/vergelijk.sh <startcommit>` geeft in ongeveer een minuut de analyses
-van alle ondernemingen in de lijst. Ze staan op de regel `Rekenuitvoer:` onder `huidig`, per
-onderneming bij `analyse`. Geef zo'n analyse in de browserproef met `page.route` terug als antwoord op
-`POST /api/v1/aandelen/<id>/verdienkracht`, in de vorm `{code, analyse, fout: null, status: "gereed"}`.
-Vermeld in het verslag dat het ophalen zelf dan niet is bewezen.
+mislukken. Gaat de proef over het scherm, [zet de ondernemingen dan klaar](#ondernemingen-klaarzetten)
+en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 
 ## Back-up en herstel
 

@@ -12,8 +12,8 @@ beide versies dezelfde fout geven: de onderneming krijgt dan verwerkingsfout met
 Met AIMM_REKENUITVOER volgen ook de velden van beide versies. Status 0 alleen als alles gelijk is. Daarna volgt het aantal overige verschillen: zonder de verhoging
 van `publicatiekeuze` en zonder nieuw toegevoegde velden `herkomst` met hun inhoud (afwezig → aanwezig).
 
-    vergelijk.py <map> <selectie> <sha256>        <map>/referentie/aimm, <map>/huidig/aimm en de set in <map>/cache
-    vergelijk.py lever <map> <selectie> <sha256>  (intern) de huidige Opslag levert de selectie
+    vergelijk.py <map> <cache> <selectie> <sha256>        <map>/referentie/aimm en <map>/huidig/aimm; <cache> alleen-lezen
+    vergelijk.py lever <map> <cache> <selectie> <sha256>  (intern) de huidige Opslag levert de selectie
     vergelijk.py reken <versiemap>                (intern) de uitkomsten van één versie als JSON
 """
 
@@ -86,7 +86,7 @@ def _zonder_netwerk():
     socket.socket.connect = socket.socket.connect_ex = weiger
 
 
-def lever(map_, selectie, verwacht):
+def lever(map_, cache, selectie, verwacht):
     """Lever de gecontroleerde selectie via de publieke API van Opslag als stroom van eenvoudige waarden.
 
     Eerst de lijst of de reden waarom zij ontbreekt of ongeldig is, daarna per levering haar inhoud
@@ -95,7 +95,7 @@ def lever(map_, selectie, verwacht):
     _zonder_netwerk()
     from aimm.opslag import Broncache, Ontbreekt
     uit = sys.stdout.buffer
-    cache = Broncache(os.path.join(map_, "cache"))
+    cache = Broncache(cache)
     try:
         leveringen = cache.selectie(selectie, verwacht)
     except Ontbreekt as fout:
@@ -183,10 +183,10 @@ def _onderneming(items, per_levering):
             "velden": {o: json.loads(json.dumps(per_onderdeel[o], default=str)) for o in PER_VELD}}
 
 
-def _start(map_, versie, selectie, verwacht):
+def _start(map_, versie, cache, selectie, verwacht):
     """Start voor één versie de levering door de huidige Opslag en het rekenproces van die versie."""
     script, huidig, pad = os.path.abspath(__file__), os.path.join(map_, "huidig"), os.path.join(map_, versie)
-    leverancier = subprocess.Popen([sys.executable, script, "lever", map_, selectie, verwacht],
+    leverancier = subprocess.Popen([sys.executable, script, "lever", map_, cache, selectie, verwacht],
                                    env={**os.environ, "PYTHONPATH": huidig}, cwd=huidig, stdout=subprocess.PIPE)
     rekenaar = subprocess.Popen([sys.executable, script, "reken", pad],
                                 env={**os.environ, "PYTHONPATH": pad}, cwd=pad,
@@ -195,8 +195,8 @@ def _start(map_, versie, selectie, verwacht):
     return leverancier, rekenaar
 
 
-def _versies(map_, selectie, verwacht):
-    processen = {v: _start(map_, v, selectie, verwacht) for v in ("referentie", "huidig")}
+def _versies(map_, cache, selectie, verwacht):
+    processen = {v: _start(map_, v, cache, selectie, verwacht) for v in ("referentie", "huidig")}
     uitkomst = {}
     for versie, (leverancier, rekenaar) in processen.items():
         uit, _ = rekenaar.communicate()
@@ -265,9 +265,9 @@ def toegevoegd(pad, a, b):
     return a is _AFWEZIG and "herkomst" in pad
 
 
-def main(map_, selectie, verwacht):
+def main(map_, cache, selectie, verwacht):
     begin = time.monotonic()
-    referentie, huidig = _versies(map_, selectie, verwacht)
+    referentie, huidig = _versies(map_, cache, selectie, verwacht)
     print(f"Selectie {selectie}, SHA-256 {verwacht}")
     for invoer in (referentie["invoer"], huidig["invoer"]):
         if invoer != "gecontroleerd":
@@ -327,11 +327,11 @@ def main(map_, selectie, verwacht):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 5 and sys.argv[1] == "lever":
+    if len(sys.argv) == 6 and sys.argv[1] == "lever":
         lever(*sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "reken":
         reken(sys.argv[2])
-    elif len(sys.argv) == 4:
+    elif len(sys.argv) == 5:
         sys.exit(main(*sys.argv[1:]))
     else:
-        raise SystemExit("Gebruik: vergelijk.py <map> <selectie> <sha256>")
+        raise SystemExit("Gebruik: vergelijk.py <map> <cache> <selectie> <sha256>")

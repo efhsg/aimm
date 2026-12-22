@@ -84,6 +84,18 @@ def eodhd(inhoud):
                  algemeen.get("PrimaryTicker"), algemeen.get("Code"), cik(algemeen.get("CIK")))
 
 
+def notering(inhoud):
+    """Naam en noteringsvaluta zoals EODHD ze bij de notering vermeldt; None voor een ontbrekend veld."""
+    algemeen = json.loads(inhoud).get("General")
+    if not isinstance(algemeen, dict):
+        return None, None
+
+    def tekst(veld):
+        waarde = algemeen.get(veld)
+        return waarde.strip() or None if isinstance(waarde, str) else None
+    return tekst("Name"), tekst("CurrencyCode")
+
+
 def gleif(inhoud):
     """Het LEI van elk GLEIF-record. ValueError als een record zijn eigen LEI niet bevestigt."""
     nummers = []

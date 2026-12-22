@@ -1,8 +1,14 @@
-# Alleen dit fragment bepaalt waar de gedeelde broncache staat; vergelijk.sh en broncache.sh lezen het in.
-# De ontwikkelhost en de PromptManager-runner lezen dezelfde cache via een eigen pad; AIMM_CACHE kiest
-# een andere map, bijvoorbeeld een tijdelijke proefcache.
-cache=${AIMM_CACHE:-}
-for kandidaat in /opt/dev/aim/aimm-cache /projects/aim/aimm-cache; do
-    [ -n "$cache" ] || [ ! -d "$kandidaat" ] || cache=$kandidaat
-done
-[ -n "$cache" ] && [ -d "$cache" ] || { echo "Ontbreekt: de gedeelde broncache is niet bereikbaar" >&2; exit 1; }
+# Alleen dit fragment bepaalt waar de gedeelde broncache staat, hoe een container haar koppelt en welke
+# lijst standaard geldt. Het pad geldt op de host van de testengine: /opt/dev/aim/aimm-cache. De Loop-runner
+# ziet dezelfde map als /projects/aim/aimm-cache, maar dat pad kent de engine niet. AIMM_CACHE kiest een andere
+# map op de host van de engine. Kan de engine die niet koppelen, dan stopt Docker met de reden; er is geen
+# terugval op de standaardcache. Een container koppelt de cache altijd alleen-lezen op $koppelpunt.
+cache=${AIMM_CACHE:-/opt/dev/aim/aimm-cache}
+case $cache in
+    *,*|[!/]*) echo "Ongeldig: AIMM_CACHE moet een absoluut pad zonder komma op de host van de testengine zijn" >&2
+        exit 2 ;;
+esac
+koppelpunt=/broncache
+koppeling="type=bind,source=$cache,target=$koppelpunt,readonly"
+standaardlijst=loop-65
+standaardsha=6ff48256e093c5b4eb25339391db2c4c37bacb023ad436536857ff88615cbdcd

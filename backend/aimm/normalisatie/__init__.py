@@ -43,6 +43,20 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
     return kenmerken
 
 
+def notering(bestanden: dict[str, Bronbestand]):
+    """Naam en noteringsvaluta van de notering van het verzoek, uit het EODHD-bestand van de levering.
+
+    De identificatie bevestigt dat het bestand bij die notering hoort. ValueError als een van beide ontbreekt.
+    """
+    try:
+        naam, valuta = lezer.notering(bestanden["EODHD"].inhoud)
+    except (KeyError, AttributeError, ValueError):
+        naam = valuta = None
+    if not (naam and valuta):
+        raise ValueError("Het EODHD-bestand noemt geen naam of noteringsvaluta voor deze notering.")
+    return naam, valuta
+
+
 def identificatiebronnen(kenmerken, isin):
     if not kenmerken.fout and lezer.land(isin) != "US":
         return {"GLEIF": isin}
