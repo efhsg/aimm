@@ -6,10 +6,30 @@ from datetime import datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, gedeeld, ondernemingen, verzekeraars
+from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars
 
 
-def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
+def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestiging: Levering | None = None):
+    """De identificatie uit de bestanden van het verzoek. Met een bevestigende levering geeft die, getoetst
+    aan haar eigen verzoek, de LEI bij dezelfde CIK; anders is de koppeling onzeker."""
+    kenmerken = _identiteit(bestanden, isin, code)
+    if not bevestiging or kenmerken.fout:
+        return kenmerken
+    koppeling = _identiteit(bevestiging.bestanden, bevestiging.isin, bevestiging.code)
+    if koppeling.fout or not koppeling.lei or not kenmerken.cik or kenmerken.lei or koppeling.cik != kenmerken.cik:
+        return Identificatie(kenmerken.groep, None,
+                             "De vastgelegde koppeling van de CIK aan een LEI bevestigt deze identificatie niet.")
+    return replace(kenmerken, lei=koppeling.lei)
+
+
+def bevestigt(levering: Levering):
+    """De sleutels die de eigen identificatie van deze levering naast haar onderneming bevestigt.
+    Een overgenomen bevestiging is geen nieuw bewijs."""
+    kenmerken = _identiteit(levering.bestanden, levering.isin, levering.code)
+    return sorted(voorgangers(kenmerken)) if kenmerken.onderneming == levering.onderneming else []
+
+
+def _identiteit(bestanden, isin=None, code=None):
     try:
         eodhd = lezer.eodhd(bestanden["EODHD"].inhoud)
         kenmerken = identificatie(eodhd, isin, code)
@@ -63,10 +83,17 @@ def identificatiebronnen(kenmerken, isin):
     return {}
 
 
-def aanvullende_bronnen(kenmerken):
+def aanvullende_bronnen(kenmerken, bestanden=None):
+    """De volgende bron voor de keuze van de publicatie, of leeg: eerst het ESEF-register van de LEI,
+    dan SEC voor de bevestigde CIK als dat register geen verslag noemt."""
+    bestanden = bestanden or {}
     if kenmerken.fout or not kenmerken.model:
         return {}
-    return {"SEC": kenmerken.cik} if kenmerken.cik and not kenmerken.lei else {}
+    if kenmerken.lei and "ESEF-register" not in bestanden:
+        return {"ESEF-register": kenmerken.lei}
+    if kenmerken.cik and "SEC" not in bestanden and not grondslag.esef(kenmerken, bestanden):
+        return {"SEC": kenmerken.cik}
+    return {}
 
 
 def zonder_jaarstukken(kenmerken):
@@ -83,16 +110,19 @@ def _geen_model(kenmerken):
 
 
 def bijlagen(kenmerken, bestanden):
-    if kenmerken.lei and not kenmerken.fout and kenmerken.model:
-        return {"ESEF": kenmerken.lei}
-    if "SEC" not in bestanden:
+    if kenmerken.fout or not kenmerken.model:
         return {}
-    bron = sec_bron(bestanden["SEC"], kenmerken.cik)
-    dossiers = gedeeld.dossiers(bron["facts"].get("us-gaap", {}), kenmerken.model == "onderneming")
+    if grondslag.esef(kenmerken, bestanden):
+        return {"ESEF": (kenmerken.lei, bestanden["ESEF-register"].inhoud)}
+    publicaties = grondslag.sec(kenmerken, bestanden)
+    if not publicaties or grondslag.niet_verwerkt(publicaties):
+        return {}
+    feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
+    dossiers = gedeeld.dossiers(feiten, kenmerken.model == "onderneming")
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 72
+PUBLICATIEKEUZE = 74
 
 
 def verouderd(reeks):
@@ -102,17 +132,19 @@ def verouderd(reeks):
 def normaliseer(levering: Levering) -> dict:
     """De reeks volgt uitsluitend uit de opgeslagen levering en haar verzoek."""
     bestanden, sleutel = levering.bestanden, levering.onderneming
-    kenmerken = identiteit(bestanden, levering.isin, levering.code)
+    kenmerken = identiteit(bestanden, levering.isin, levering.code, levering.bevestiging)
     # De keuze van de gegevensbasis weegt alleen een bevestigde onderneming met bekende indeling.
     bevestigd = not kenmerken.fout and kenmerken.onderneming == sleutel and bool(kenmerken.groep)
+    # Per publicatie het bewijs voor haar grondslag; de ESEF-lezer vult het aan bij elk gelezen verslag.
+    publicaties = {}
     try:
-        reeks = _normaliseer(bestanden, sleutel, kenmerken)
+        reeks = _normaliseer(bestanden, sleutel, kenmerken, publicaties)
     except ValueError as fout:
         # Een onbruikbare levering blijft met haar reden bewaard en verdringt geen bruikbare reeks.
         reeks = {"model": kenmerken.model, "jaren": [], "bron": " en ".join(sorted(bestanden)),
                  "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
-    return {**reeks, "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE}
+    return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE}
 
 
 def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
@@ -144,7 +176,7 @@ def reden(reeks):
     return reeks.get("reden") if reeks else None
 
 
-def _normaliseer(bestanden, sleutel, kenmerken):
+def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
     if kenmerken.fout or (sleutel and kenmerken.onderneming and kenmerken.onderneming != sleutel):
         return {"model": None, "jaren": [], "bron": " en ".join(sorted(bestanden)) + " (identificatie)",
                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
@@ -153,11 +185,12 @@ def _normaliseer(bestanden, sleutel, kenmerken):
         return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
                 "reden": _geen_model(kenmerken)}
-    if kenmerken.model == "verzekeraar":
-        return verzekeraars.normaliseer(kenmerken, bestanden)
-    if kenmerken.model == "bank":
-        return banken.normaliseer(kenmerken, bestanden)
-    return ondernemingen.normaliseer(kenmerken, bestanden)
+    publicaties.update(grondslag.sec(kenmerken, bestanden))
+    if reden := grondslag.niet_verwerkt(publicaties):
+        return {"model": kenmerken.model, "jaren": [], "bron": "SEC",
+                "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": reden}
+    model = {"verzekeraar": verzekeraars, "bank": banken}.get(kenmerken.model, ondernemingen)
+    return model.normaliseer(kenmerken, bestanden, publicaties)
 
 
 def onderneming(isin, identificaties):
@@ -180,6 +213,26 @@ def voorgangers(kenmerken):
     if not kenmerken.fout and kenmerken.lei and kenmerken.cik:
         return {f"CIK:{kenmerken.cik}"}
     return set()
+
+
+def bevestigde_koppeling(bewijs, kenmerken):
+    """Toets een identificatie met een CIK aan alle eerdere bevestigingen: één CIK hoort bij één LEI.
+
+    `bewijs` noemt per levering (verwijzing, onderneming, bevestigde sleutels). ValueError als de CIK of de
+    LEI eerder met een andere is bevestigd. Levert de identificatie zelf geen LEI, dan is de uitkomst de
+    verwijzing naar de levering die haar bevestigt; anders None.
+    """
+    if kenmerken.fout or not kenmerken.cik:
+        return None
+    cik = f"CIK:{kenmerken.cik}"
+    paren = [(verwijzing, lei, sleutel) for verwijzing, lei, sleutels in bewijs for sleutel in sleutels
+             if lezer.sleutelsoort(lei) == "LEI" and lezer.sleutelsoort(sleutel) == "CIK"]
+    leis = {lei for _, lei, sleutel in paren if sleutel == cik} | ({kenmerken.onderneming} - {cik})
+    ciks = {sleutel for _, lei, sleutel in paren if lei in leis} | {cik}
+    if len(leis) > 1 or len(ciks) > 1:
+        raise ValueError(f"De koppeling is strijdig met een eerdere bevestiging: {', '.join(sorted(ciks))} bij "
+                         f"{', '.join(sorted(leis))}. Er zijn geen jaarstukken opgehaald of cijfers gewijzigd.")
+    return None if kenmerken.lei else next((v for v, _, sleutel in paren if sleutel == cik), None)
 
 
 def controleer_koppeling(vorige, nieuwe, kenmerken):

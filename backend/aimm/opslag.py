@@ -20,7 +20,7 @@ except ModuleNotFoundError:
     # De broncache heeft alleen de standaardbibliotheek nodig; de beheeropdracht draait zo op de host.
     Connection = dict_row = Jsonb = None
 
-from .brondata import Bronbestand, Levering
+from .brondata import IDENTIFICATIE, Bronbestand, Levering
 from .noteringen import Notering
 
 
@@ -337,6 +337,11 @@ class Broncache:
                              f"broncache bij verschillende ondernemingen: {', '.join(sorted(nu))}.")
         return nu.pop()
 
+    def bevestigingen(self, lijst, verwacht, lokaal=None):
+        """Per levering met een vastgelegde overgang haar kenmerk, onderneming en vorige sleutels."""
+        return [(v.kenmerk, v.item["onderneming"], v.item["vervangt"])
+                for v in self._vermeldingen(lijst, verwacht, lokaal) if v.item.get("vervangt")]
+
     def van(self, onderneming, lijst, verwacht, lokaal=None):
         """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
         return self._gecontroleerd(self._eerste(self._vermeldingen(lijst, verwacht, lokaal), lijst, onderneming))
@@ -530,6 +535,15 @@ class Aandelen:
             END $$;
         """)
 
+        # `opvolger`: de sleutel duidt dezelfde onderneming aan als haar opvolger. `bevestigt`: de sleutels
+        # die de identificatie van de levering bevestigt, NULL zolang dat niet is beoordeeld. `bevestiging`:
+        # de levering die de LEI bevestigde van een notering die zelf alleen een CIK opleverde.
+        self.db.execute("""
+            ALTER TABLE ondernemingen ADD COLUMN IF NOT EXISTS opvolger text REFERENCES ondernemingen;
+            ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS bevestigt text[],
+                                   ADD COLUMN IF NOT EXISTS bevestiging bigint REFERENCES leveringen;
+        """)
+
         _verplaats_bronnen(self.db, "bronbestanden")
         _verplaats_bronnen(self.db, "bestanden")
 
@@ -566,7 +580,8 @@ class Aandelen:
 class Jaarcijfers:
     """Levering, reeks, uitkomst per analyse en keuze, elk afzonderlijk bewaard.
 
-    De actuele levering blijft onafhankelijk van de aandelenlijst bestaan.
+    De actuele levering blijft onafhankelijk van de aandelenlijst bestaan. Na een bevestigde overgang
+    (`leg_overgang_vast`) horen de leveringen van de vorige sleutel bij de gegevensbasis van haar opvolger.
     """
 
     def __init__(self, database: Connection):
@@ -619,19 +634,20 @@ class Jaarcijfers:
         rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
         return rij["actueel"] if rij else None
 
-    def nieuwe_levering(self, sleutel, isin, code, volledig=True):
+    def nieuwe_levering(self, sleutel, isin, code, volledig=True, bevestiging=None):
         return self.db.execute("""
-            INSERT INTO leveringen (onderneming, isin, code, volledig) VALUES (%s, %s, %s, %s) RETURNING id
-        """, (sleutel, isin, code, volledig)).fetchone()["id"]
+            INSERT INTO leveringen (onderneming, isin, code, volledig, bevestiging)
+            VALUES (%s, %s, %s, %s, %s) RETURNING id
+        """, (sleutel, isin, code, volledig, bevestiging)).fetchone()["id"]
 
     @staticmethod
     def bewaar_bestand(naam, bestand):
         """Leg de inhoud vast zonder een gedeeltelijke levering zichtbaar te maken."""
         return naam, bestand.opgehaald_op, _bewaar(bestand.buffer)
 
-    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=()):
+    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=(), bevestiging=None):
         """`bijlagen` noemt al vastgelegde bestanden als (bron, ophaaltijd, SHA-256)."""
-        levering = self.nieuwe_levering(sleutel, isin, code, volledig)
+        levering = self.nieuwe_levering(sleutel, isin, code, volledig, bevestiging)
         bronnen = [self.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
         bronnen.extend(bijlagen)
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
@@ -639,16 +655,53 @@ class Jaarcijfers:
         return levering
 
     def leveringen(self, sleutel):
-        """De volledige leveringen van de onderneming. Een levering voor identificatie telt niet mee."""
+        """De volledige leveringen van de onderneming, ook onder een vorige sleutel. Een levering voor
+        identificatie telt niet mee."""
+        return list(self.reeksen(sleutel))
+
+    def levering(self, id, bronnen=None):
+        """De levering met haar bestanden, elk bij het lezen gecontroleerd; met `bronnen` alleen die bestanden."""
+        rij = self.db.execute("""
+            SELECT onderneming, isin, code, bevestiging FROM leveringen WHERE id = %s
+        """, (id,)).fetchone()
+        bevestiging = self.identificatie(rij["bevestiging"]) if rij["bevestiging"] is not None else None
+        self.db.execute("SELECT * FROM bestanden WHERE levering = %s AND (%s::text[] IS NULL OR bron = ANY(%s))",
+                        (id, bronnen, bronnen))
+        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: _lees(r) for r in self.db},
+                        bevestiging)
+
+    def identificatie(self, id):
+        """De levering met haar verzoek en alleen haar identificatiebestanden."""
+        try:
+            return self.levering(id, list(IDENTIFICATIE))
+        except (OSError, ValueError) as fout:
+            raise ValueError(f"De identificatie van levering {id} is onleesbaar of beschadigd: {fout}") from fout
+
+    def onbeoordeeld(self):
+        """De leveringen onder een LEI waarvan nog niet vastligt welke sleutels hun identificatie bevestigt,
+        ook die van vóór deze vastlegging."""
         rijen = self.db.execute("""
-            SELECT id FROM leveringen WHERE onderneming = %s AND volledig ORDER BY id
-        """, (sleutel,)).fetchall()
+            SELECT id FROM leveringen WHERE bevestigt IS NULL AND starts_with(onderneming, 'LEI:') ORDER BY id
+        """).fetchall()
         return [r["id"] for r in rijen]
 
-    def levering(self, id):
-        rij = self.db.execute("SELECT onderneming, isin, code FROM leveringen WHERE id = %s", (id,)).fetchone()
-        self.db.execute("SELECT * FROM bestanden WHERE levering = %s", (id,))
-        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: _lees(r) for r in self.db})
+    def bewaar_bevestigt(self, id, sleutels):
+        self.db.execute("UPDATE leveringen SET bevestigt = %s WHERE id = %s", (sleutels, id))
+
+    def bevestigingen(self):
+        """Per bevestigende levering haar id, onderneming en de sleutels die haar identificatie bevestigt."""
+        rijen = self.db.execute("""
+            SELECT id, onderneming, bevestigt FROM leveringen WHERE cardinality(bevestigt) > 0 ORDER BY id
+        """).fetchall()
+        return [(r["id"], r["onderneming"], r["bevestigt"]) for r in rijen]
+
+    def leg_overgang_vast(self, sleutel, voorgangers):
+        """Laat elk aandeel van de bevestigde voorgangers `sleutel` volgen, zodat alle noteringen van de
+        onderneming dezelfde gegevensbasis tonen. De aanroeper heeft de koppeling getoetst."""
+        for oud in sorted(voorgangers):
+            self.vergrendel(oud)
+            self.db.execute("UPDATE ondernemingen SET opvolger = %s WHERE sleutel = %s", (sleutel, oud))
+            self.db.execute("UPDATE registraties SET onderneming = %s WHERE onderneming = %s", (sleutel, oud))
 
     def bewaar_reeks(self, id, reeks):
         self.db.execute("UPDATE leveringen SET reeks = %s WHERE id = %s", (Jsonb(reeks), id))
@@ -658,8 +711,9 @@ class Jaarcijfers:
 
     def reeksen(self, sleutel):
         rijen = self.db.execute("""
-            SELECT id, reeks FROM leveringen WHERE onderneming = %s AND volledig ORDER BY id
-        """, (sleutel,)).fetchall()
+            SELECT l.id, l.reeks FROM leveringen l LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming
+            WHERE (l.onderneming = %s OR o.opvolger = %s) AND l.volledig ORDER BY l.id
+        """, (sleutel, sleutel)).fetchall()
         return {r["id"]: r["reeks"] for r in rijen}
 
     def bewaar_uitkomst(self, levering, analyse, uitkomst):

@@ -22,10 +22,18 @@ class Bronbestand:
         return sha256(self.buffer).hexdigest()
 
 
+# De bestanden die een notering aan een onderneming koppelen.
+IDENTIFICATIE = ("EODHD", "GLEIF", "FIRDS")
+
+
 @dataclass(frozen=True)
 class Levering:
-    """Een opgeslagen levering en het verzoek waarvoor zij is opgehaald. Zij wijzigt niet meer."""
+    """Een opgeslagen levering en het verzoek waarvoor zij is opgehaald. Zij wijzigt niet meer.
+
+    Leverde de notering alleen een CIK op, dan is `bevestiging` de eerdere levering die de LEI bij die CIK
+    bevestigde, met haar eigen verzoek en alleen haar identificatiebestanden."""
     onderneming: str
     isin: str | None
     code: str | None
     bestanden: dict[str, Bronbestand]
+    bevestiging: "Levering | None" = None

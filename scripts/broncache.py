@@ -32,14 +32,22 @@ class Gedeeld:
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken):
+    def bevestigingen(self):
+        return self.cache.bevestigingen(self.lijst, self.verwacht, self.lokaal)
+
+    @staticmethod
+    def bevestiging(kenmerk):
+        # Een lijst legt alleen de overgang vast, niet het verzoek dat haar bevestigde.
+        raise ValueError(f"Deze notering levert alleen een CIK op. Ververs de notering van {kenmerk}.")
+
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
         return {"onderneming": sleutel, "isin": isin, "code": code,
                 "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
 

@@ -2,9 +2,8 @@
 
 import json
 
-from . import herkomst, koppeltabellen
+from . import grondslag, herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
-from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
 from .xbrl import esef
 
@@ -14,21 +13,21 @@ _DIENSTEN = koppeltabellen.ifrs("verzekeraars")["diensten"]
 _US_GAAP = koppeltabellen.us_gaap("verzekeraars")["groep"]
 
 
-def normaliseer(kenmerken, bestanden):
+def normaliseer(kenmerken, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="EODHD (alleen identificatie)",
                  reden="Geen geconsolideerde XBRL-jaarcijfers voor deze verzekeraar.")
     vindplaatsen = {}
-    if kenmerken.lei and "ESEF-register" in bestanden:
+    if grondslag.esef(kenmerken, bestanden):
         groep, diensten = _IFRS_GROEP, _DIENSTEN
-        leveringen = esef(bestanden, kenmerken.lei, vindplaatsen=vindplaatsen)
-        reeks.update(bron="ESEF", grondslag="IFRS", verslag="ESEF")
+        leveringen = esef(bestanden, kenmerken.lei, publicaties, vindplaatsen=vindplaatsen)
+        reeks.update(bron="ESEF", verslag="ESEF")
     elif "SEC" in bestanden:
         groep, diensten = _US_GAAP, {}
-        feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
+        feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
         herzien = herzieningen(feiten, bestanden, kenmerken.cik, reeks)
         leveringen = [(None, sec(feiten, herzien))]
-        reeks.update(bron="SEC", grondslag="US GAAP", verslag="SEC 10-K en 8-K" if herzien else "SEC 10-K")
+        reeks.update(bron="SEC", verslag="SEC 10-K en 8-K" if herzien else "SEC 10-K")
     else:
         return reeks
 

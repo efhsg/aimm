@@ -32,7 +32,7 @@ ONDERDELEN = ["model", "identificatie", "jaarcijfers", "analyse",
 # Van deze onderdelen toont de vergelijking ook elk veldverschil.
 PER_VELD = ["jaarcijfers", "analyse"]
 # De bestanden die app.verzamel per bron ophaalt; de rest van een levering zijn bijlagen.
-PER_BRON = {"GLEIF": ("GLEIF", "FIRDS"), "SEC": ("SEC",)}
+PER_BRON = {"GLEIF": ("GLEIF", "FIRDS"), "SEC": ("SEC",), "ESEF-register": ("ESEF-register",)}
 
 
 def _hash(waarde):

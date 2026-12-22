@@ -5,8 +5,9 @@ from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
+from . import grondslag
 from .lezers import esef as lezer
-from .lezers.xbrl import boekjaar
+from .lezers.xbrl import IFRS, boekjaar
 
 
 class Publicatie(NamedTuple):
@@ -25,18 +26,20 @@ class Vindplaats(NamedTuple):
     ids: dict
 
 
-def esef(bestanden, lei, onderbouwing=None, *, per_rol=False, vindplaatsen=None):
+def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None):
+    """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
+    een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten."""
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
         einde = date.fromisoformat(p["period_end"])
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), onderbouwing, per_rol,
-                             vindplaatsen)
+        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
+                             per_rol, vindplaatsen)
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per_rol, vindplaatsen=None):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -56,6 +59,14 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
     publicatie = Publicatie(p["period_end"], bekend.isoformat(), p["fxo_id"], datum, len(gedateerd) < len(versies))
     if lezer.eigenaar(pad) != lei:
         raise ValueError("Het verslag hoort bij een andere onderneming.")
+    feiten = [feit for feit in verslag.feiten if feit.lei == lei]
+    if not feiten:
+        raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
+    taxonomieen = {feit.taxonomie for feit in feiten} - {None}
+    publicaties[publicatie.referentie] = grondslag.publicatie(
+        "ESEF", publicatie.referentie, publicatie.bekend_op, boekjaar(einde_verslag), taxonomieen)
+    if taxonomieen != {IFRS}:
+        return
     pakket = bestanden.get(bron.get("package_url")) if onderbouwing is not None else None
     staten, ankers = ({} if per_rol else []), set()
     if pakket:
@@ -71,11 +82,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
         vindplaatsen[publicatie.referentie] = Vindplaats(
             p.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
-    eigen_feiten = False
-    for feit in verslag.feiten:
-        if feit.lei != lei:
-            continue
-        eigen_feiten = True
+    for feit in feiten:
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
         if not feit.zonder_dimensies or feit.valuta is None or feit.periode is None:
             continue
@@ -94,8 +101,6 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, onderbouwing, per
         # Het eerste feit in het verslag is de vindplaats; herhalingen in de toelichting niet.
         ids.setdefault((start, einde.isoformat(), valuta, tag), (feit.id, feit.waarde))
         yield publicatie, start, einde.isoformat(), valuta, tag, feit.waarde
-    if not eigen_feiten:
-        raise ValueError("ESEF-jaarverslag zonder feiten voor deze onderneming.")
 
 
 def verslagnaam(pub):

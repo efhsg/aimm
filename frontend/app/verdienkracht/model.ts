@@ -86,6 +86,11 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
 };
+/** De grondslag van één publicatie volgens de taxonomie van haar XBRL-feiten, en waarom zij eventueel niet meetelt. */
+export type Publicatiebewijs = {
+  verslag: string; referentie: string; ingediend: string; boekjaar?: number | null;
+  taxonomieen: string[]; grondslag: string | null; uitgesloten: string | null;
+};
 export type Kaspost = "leases" | "saldo_rente";
 export type Poststand = "bekend" | "ontbreekt" | "verwerkt";
 /** Kas na leases en rente: wat ontbreekt, wat niet is in te delen en welke conclusie standhoudt. */
@@ -160,7 +165,9 @@ export type Uitkomst = { analyse: {
   };
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
-  bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
+  bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;
+  grondslagbewijs?: Publicatiebewijs[];
+  ontbrekend?: string | null;
   toelichting?: string; waarschuwing?: string | null;
   vraag?: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
   model: string | null; reden: string | null; jaren: Jaar[];

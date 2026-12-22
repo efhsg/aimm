@@ -20,9 +20,11 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]]) -> Iterable[tuple[str, Bronbestand]]:
+def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]] | tuple[str, bytes]) -> Iterable[tuple[str, Bronbestand]]:
     if bron == "ESEF":
-        return esef.levering(str(identificatie))
+        return esef.levering(*identificatie)
+    if bron == "ESEF-register":
+        return esef.register(str(identificatie)).items()
     if bron == "GLEIF":
         return esef.identificatie(str(identificatie)).items()
     if bron in ("SEC", "SEC-bijlagen"):
