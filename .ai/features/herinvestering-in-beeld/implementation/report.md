@@ -20,17 +20,15 @@ Keuzes binnen de spec:
 - **Tekort.** De bedragen staan aan de buitenkant van de band. Bij een tekort staat de investering dus onder haar punt.
 - **Grens van de investering.** De reden van “minstens” staat onder het beeld als het verschil open is.
 
-## Afwijking van de bronproef in de spec
+## Bedragen bij ASML, Sligro en Netflix
 
-De huidige analyse geeft bij drie aandelen meer bedragen dan de bronproef. Vermoedelijk komt dat door stap 09k, die al
-op deze branch staat. De kaart toont ze, want ze komen uit de opgeslagen analyse. Stap 6 van de acceptatietest klopt
-daardoor niet meer.
+De analyse levert bij deze drie alleen investeringen. De kaart toont dus één lijn, zonder band en zonder gemiddelde.
 
-| Aandeel | Spec | Nu |
-|---|---|---|
-| ASML | geen bedrag, geen grafiek | Investeringen 2021–2025: minstens 1.626 · minstens 2.212 · minstens 3.142 · 3.206 · 2.710. Eén lijn, geen band |
-| Sligro | geen bedrag, geen grafiek | Investeringen 2022–2024: minstens 61 · 83 · 52. Eén lijn, geen band |
-| Netflix | 2022–2025 | Ook 2021: minstens 525. Daarna 408 · 349 · 440 · 688 |
+| Aandeel | Bruto kasinvesteringen, 5 jaar |
+|---|---|
+| ASML | 2021–2025: minstens 1.626 · minstens 2.212 · minstens 3.142 · 3.206 · 2.710 |
+| Sligro | 2022–2024: minstens 61 · minstens 83 · minstens 52 |
+| Netflix | 2021–2025: minstens 525 · 408 · 349 · 440 · 688 |
 
 ## Bewijs
 
@@ -46,6 +44,20 @@ Beproefd in de eigen testomgeving met leveringen uit de gedeelde broncache, zond
   grafiek, bij twee valuta staan de bedragen in tekst.
 - **Leesbaarheid.** Negen aandelen met 5 en 10 jaar op 1280, 768 en 375 pixels, deels in donker, en negen bedachte
   gevallen op 1280 en 375. Geen overlappende of afgesneden tekst in de grafiek en geen fouten in de browserconsole.
+- **Gelijke bedragen (R1-F1).** De rasterstap volgde het verschil tussen het hoogste en laagste bedrag, ook als de
+  schaal bij nul begon. Bij één bedrag was de stap daardoor één euro. Nu volgt de stap het getoonde bereik. In de browser, op 1280 en 375
+  pixels, met bedachte jaren door de echte analyse berekend:
+
+  | Invoer | Rasterlijnen op 1280 | Punten in beeld |
+  |---|---:|---:|
+  | Eén bedrag van 61, vier jaren open | 2 | 1 van 1 |
+  | Vijf keer 61 | 2 | 5 van 5 |
+  | Twee jaren met 700 tegenover 700 | 2 | 4 van 4 |
+  | Twee keer 0 | 1 | 2 van 2 |
+  | Ahold Delhaize, schaal vanaf 1.500 en verschillen ongewijzigd | 3 | 10 van 10 |
+
+  Zonder enkel bedrag blijft de grafiek weg en staan de redenen er. De twee andere grafieken met `rondeStap` hebben
+  deze fout niet: hun bereik telt nul altijd mee.
 - TypeScript en `scripts/architectuur.sh` geven geen fouten. `scripts/check.sh` is niet gedraaid.
 
 ## Wat open blijft

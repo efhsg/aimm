@@ -22,9 +22,10 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   const laatste = kolommen.length - 1;
   const waarden = kolommen.flatMap(k => REEKSEN.flatMap(r => k[r] ?? []));
   const [laag, hoog] = [Math.min(...waarden), Math.max(...waarden)];
-  const stap = rondeStap((hoog - laag) / 3);
-  // Eén waarde heeft geen verloop om uit te vergroten; dan begint de schaal op nul.
-  const bodem = hoog === laag ? Math.min(0, laag) : Math.floor(laag / stap) * stap;
+  // Eén waarde heeft geen verloop om uit te vergroten; dan begint de schaal op nul. De stap volgt het getoonde bereik.
+  const begin = hoog === laag ? Math.min(0, laag) : laag;
+  const stap = rondeStap((hoog - begin) / 3);
+  const bodem = Math.floor(begin / stap) * stap;
   const bereik = hoog - bodem || 1;
   const metGrens = kolommen.some(k => REEKSEN.some(r => k.grenzen[r]));
   const cijfers = (tekst: string[], breedte: number) => Math.max(0, ...tekst.map(t => t.length)) * breedte;
@@ -183,7 +184,7 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
         <rect width="6" height="6" className={styles.band}/><rect width="2" height="6" className={styles.tekortstreep}/>
       </pattern></defs>
       {liggend ? <line x1={schaal(bodem)} x2={schaal(bodem)} y1={4} y2={boven + laatste * RIJ + 18} className={styles.nullijn}/>
-        : Array.from({ length: Math.floor(bereik / stap) + 1 }, (_, n) => bodem + n * stap).map(w => <g key={w}>
+        : Array.from({ length: Math.floor((hoog - bodem) / stap) + 1 }, (_, n) => bodem + n * stap).map(w => <g key={w}>
           <line x1={bedragbreed + 10} x2={naamx - AF} y1={schaal(w)} y2={schaal(w)} className={w === bodem ? styles.nullijn : styles.raster}/>
           <text x={bedragbreed + 2} y={schaal(w) + 4} textAnchor="end">{miljoen(w)}</text>
         </g>)}
