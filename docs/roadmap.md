@@ -16,8 +16,8 @@ waarom het bedrag openblijft.
 
 **Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
 waarvan de spec is geaccepteerd. In de broncache geven alleen Shell en Ahold Delhaize naar verwachting een
-volledig verschil. Van [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) en
-[07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) liggen de specs in concept klaar.
+volledig verschil. De spec van [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) is geaccepteerd,
+die van [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) ligt in concept klaar.
 Na 09 volgt eerst 06b en dan 07. 06b wacht op 09, omdat beide het scherm Verdienkracht wijzigen.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
