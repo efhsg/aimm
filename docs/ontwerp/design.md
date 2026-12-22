@@ -97,6 +97,21 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 
 Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje met een i.
 
+### Kop en tabbladen
+
+Nog niet gebouwd. Dit volgt met [stap 06b](../../.ai/features/06b-navigatie-per-aandeel/spec.md).
+
+Elke pagina van een aandeel begint met dezelfde kop: kruimelpad, naam van het aandeel als
+paginatitel en één regel met de notering in `--text-2`. Daaronder staan de tabbladen.
+
+- Een tabblad is één vraag van de belegger. Het is een link met een eigen adres, geen knop.
+- De rij heeft onderaan een lijn in `--border`, met `--s2` tussen de tabbladen.
+- Een tabblad is minstens 44 px hoog, met `--s3` links en rechts, en is niet onderstreept.
+- Het actieve tabblad is halfvet in `--text`, met een lijn van 3 px in `--text` eronder en
+  `aria-current="page"`. De andere staan in `--text-2`.
+- Op een telefoon blijft het één rij. Past die niet, dan schuift alleen de rij opzij.
+- Een pagina heeft hooguit één periodekeuze. Die staat onder de tabbladen of in haar kaart.
+
 ### Opbouw van een tegel
 
 De regels staan in een vaste volgorde onder elkaar:
