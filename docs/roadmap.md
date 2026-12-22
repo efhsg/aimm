@@ -21,7 +21,7 @@ De spec [Het verschil in beeld](../.ai/features/.archive/herinvestering-in-beeld
 vervangt de tabel door twee lijnen met het verschil als band. De stap staat op `main` en
 raakt alleen de rapportage.
 
-De spec [Verloop in de tegels, status één keer](../.ai/features/verdienkracht-verloop-en-status/spec.md)
+De spec [Verloop in de tegels, status één keer](../.ai/features/.archive/verdienkracht-verloop-en-status/spec.md)
 geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
 bij een getal door `≈`. Ze is geaccepteerd en raakt alleen de rapportage. De stap is nog niet gebouwd.
 

@@ -2,7 +2,7 @@
 
 ## Resultaat
 
-Alleen de rapportage in `frontend/app` en het [ontwerp van AIMM](../../../../docs/ontwerp/design.md) zijn gewijzigd.
+Alleen de rapportage in `frontend/app` en het [ontwerp van AIMM](../../../../../docs/ontwerp/design.md) zijn gewijzigd.
 Elk onderdeel van de spec rust op de opgeslagen analyse-uitkomst; geen onderdeel vroeg een nieuwe uitkomst.
 
 | Onderdeel | Waar |
@@ -59,3 +59,51 @@ Sligro, Netflix en Disney staan niet in de standaardlijst. Voeg ze toe via **Zoe
 - In de liggende vorm van de herinvestering kan een lijn nog achter het lichtere bedrag bij een punt lopen. Gezien op een
   telefoon bij Shell over tien jaar (16.585) en Sligro (≥ 52), en bij 900 pixels bij Netflix (253, 408 en 440) en
   Disney (5.412) over tien jaar. Het bedrag heeft daar een rand in de kleur van de kaart.
+
+<!-- promptmanager-loop-run-trace run=703 -->
+## Runspoor AIMM #108
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #108 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #108
+- Keten: `Implementation`
+- Branch: `delivery/run-703-verdienkracht-verloop-en-status` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `269313a6f51a`, spec `4a0fd83b341a`
+
+### Release
+
+- Releasecommit: `bef8d4ecc533`
+- Mergecommit: `0cc20642e4a5`
+- Gedeployde commit: `0cc20642e4a5`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `269313a6f51a`, spec `4a0fd83b341a`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `269313a6f51a`, spec `4a0fd83b341a`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `269313a6f51a`, spec `4a0fd83b341a`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `d90bddf6c783`, spec `4a0fd83b341a`, bevindingen: 3
+  - hoog: Bij Disney over tien jaar verdwijnt het bekende rendement van 8,7% in 2019 uit de minigrafiek doordat een geïsoleerd jaar zonder aangrenzende lijn geen punt krijgt, waardoor de belegger alleen de stijging vanaf 1,7% in 2021 ziet terwijl 2019 wel meetelt in het gemiddelde van 5,6% en in het aria-lab…
+  - middel: De liggende herinvesteringsgrafiek controleert de verschilbedragen onvoldoende op lijncontact, waardoor op 375 pixels bij Shell de labels +1.899 en +2.029 beide reeksen overlappen en bij Disney vier grensbedragen hetzelfde probleem hebben, in strijd met de vastgelegde plaatsingsregel.
+  - middel: De vierde tegel laat het vaststaande jaaroordeel weg doordat alleen begrenzing() wordt weergegeven, waardoor bij vijf jaar onder meer Ahold Delhaize het oordeel ‘Meer kas dan winst’ en Disney ‘Minder kas dan winst’ uit de bronproef verliezen en de belegger daarvoor de kaskaart moet openen.
+  - Tegelijk met de controles (item #12174): controles green in 61 s, review in 109 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `269313a6f51a`, spec `4a0fd83b341a`, bevindingen: 1
+  - laag: Bij Ahold Delhaize raakt de lijn nog het tekstvak van +301 bij vijf jaar en 390 pixels en van +155 bij tien jaar en 480 pixels, doordat de plaatsing met 14 pixels hoogte rekent terwijl de browser 18 pixels meet.
+  - Tegelijk met de controles (item #12181): controles green in 50 s, review in 140 s
+
+### Acceptatieproeven
+
+- Versie `bef8d4ecc533`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 18:30:29: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

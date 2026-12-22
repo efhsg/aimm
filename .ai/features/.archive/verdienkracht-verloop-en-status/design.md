@@ -2,7 +2,7 @@
 
 Hoort bij de [spec](spec.md). Het ontwerp is op 22 december 2026 met Erwin op het canvas
 gemaakt, met de cijfers van Shell over 2021–2025 zoals ze die dag op het scherm stonden.
-De [schets](../../../docs/ontwerp/verdienkracht-verloop-en-status/shell-5jaar.html) bevat
+De [schets](../../../../docs/ontwerp/verdienkracht-verloop-en-status/shell-5jaar.html) bevat
 de drie onderdelen onder elkaar. Ze is naslag voor vorm en maten. Voor tekst en
 schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
 
@@ -44,13 +44,13 @@ schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
 
 ## Wat verandert in het ontwerp van AIMM
 
-De bouwer werkt [design.md](../../../docs/ontwerp/design.md) in dezelfde stap bij.
+De bouwer werkt [design.md](../../../../docs/ontwerp/design.md) in dezelfde stap bij.
 
 | Deel | Nu | Wordt |
 |---|---|---|
-| [Opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) | Vijf regels | Zes regels: de minigrafiek komt tussen het getal en de vergelijking |
-| [Grafieken](../../../docs/ontwerp/design.md#4-grafieken), labels | Elk punt draagt zijn waarde | Geldt niet voor een minigrafiek. Voor lijngrafieken komen de drie plaatsingsregels erbij |
-| [Onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid), geschat | "geschat" bij het bedrag en bij elke uitkomst die erop rust | `≈` vóór het getal, en één uitleg per kaart |
+| [Opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) | Vijf regels | Zes regels: de minigrafiek komt tussen het getal en de vergelijking |
+| [Grafieken](../../../../docs/ontwerp/design.md#4-grafieken), labels | Elk punt draagt zijn waarde | Geldt niet voor een minigrafiek. Voor lijngrafieken komen de drie plaatsingsregels erbij |
+| [Onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid), geschat | "geschat" bij het bedrag en bij elke uitkomst die erop rust | `≈` vóór het getal, en één uitleg per kaart |
 | Onzekerheid, afgeleid | Bij de grafiek en bij het bedrag | Eén keer per tegel of kaart |
 
 ## Niet getekend

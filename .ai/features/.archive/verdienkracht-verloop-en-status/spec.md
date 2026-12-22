@@ -46,9 +46,9 @@ buiten deze stap. De bouwer meldt het en bouwt de rest.
 ## Weergave
 
 Volg het [ontwerp van deze stap](design.md) en de
-[schets voor Shell](../../../docs/ontwerp/verdienkracht-verloop-en-status/shell-5jaar.html).
+[schets voor Shell](../../../../docs/ontwerp/verdienkracht-verloop-en-status/shell-5jaar.html).
 De vaste keuzes staan in het ontwerp. De bouwer werkt het
-[ontwerp van AIMM](../../../docs/ontwerp/design.md) bij zoals het ontwerp van deze stap beschrijft.
+[ontwerp van AIMM](../../../../docs/ontwerp/design.md) bij zoals het ontwerp van deze stap beschrijft.
 
 ### Tegels
 
