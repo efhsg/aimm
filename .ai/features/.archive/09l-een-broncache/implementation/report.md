@@ -5,7 +5,7 @@
 - De app leest en bewaart bronbestanden in de gedeelde broncache. Het volume `bronnen` en de symbolische links zijn weg.
 - Een onderneming die al in de cache staat, verschijnt zonder jaarverslagen op te halen, met haar oorspronkelijke ophaaldatum.
 - De bouwcontrole toetst naast de 20 vaste leveringen ook de gekozen leveringen uit het register en noemt ze met naam.
-- De overgang op de host is nog niet uitgevoerd. De opdrachten staan in de [README](../../../../README.md#overgang).
+- De overgang op de host is nog niet uitgevoerd. De opdrachten staan in de [README](../../../../../README.md#overgang).
 
 ## Hoe het werkt
 
@@ -149,3 +149,61 @@ herstelproef, het inrichten van de rechten en het herstel gebruiken die. Proef o
 - **Volume `aimm_bronnen`.** Blijft staan tot de herstelproef is geslaagd en Erwin uitdrukkelijk akkoord geeft.
 - **Worktrees** verwijzen naar gedeelde bestanden. Ruimt `main` zo'n levering op, dan meldt de worktree het ontbreken en
   houdt zij haar opgeslagen cijfers.
+
+<!-- promptmanager-loop-run-trace run=688 -->
+## Runspoor AIMM #93
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #93 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #93
+- Keten: `Implementation`
+- Branch: `delivery/run-688-09l-een-broncache` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `acd66d0269d1`, spec `8274a07d8ea2`
+
+### Release
+
+- Releasecommit: `9c354168223c`
+- Mergecommit: `32e9be1fafa6`
+- Gedeployde commit: `32e9be1fafa6`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `acd66d0269d1`, spec `8274a07d8ea2`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `acd66d0269d1`, spec `8274a07d8ea2`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `acd66d0269d1`, spec `8274a07d8ea2`
+- Eerdere controlerondes: 4
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `0ac38d4459cf`, spec `8274a07d8ea2`, bevindingen: 5
+  - hoog: De app kiest uit alle vaste lijsten en het register terwijl de bouwcontrole alleen uit het register kiest en opruimen uitsluitend de databasekeuze beschermt, waardoor bij een nieuwere levering in een aanvullende proeflijst mijn geheugenproef levering 2 voor de belegger koos, levering 1 voor de bouw…
+  - hoog: Bij verversen legt beschikbaar de andere cacheleveringen al definitief in de database vast vóór de externe opvraag, zodat na bijvoorbeeld een mislukte SEC-opvraag de volgende opening via werk\_bij een nieuwere levering van de beheeropdracht kan kiezen en de belegger ondanks de foutmelding andere jaa…
+  - hoog: De overgang vergelijkt na ingebruikname van de gedeelde cache uitsluitend met de dan actuele database, telt aandelen zonder actuele levering als gelijk en meldt bij verschil ten onrechte dat de oude opslag in gebruik blijft, waardoor een tussentijds gewijzigde of verdwenen keuze onopgemerkt kan bli…
+  - hoog: De back-up inventariseert en controleert de cache buiten Opslag om en toetst alleen aangetroffen bestanden, waardoor een vóór de eerste back-up verdwenen bronbestand of een beschadigde vaste lijst met een bestaande goede kopie ongemeld een geslaagde dump kan opleveren die de herstelproef voor regis…
+  - middel: De rechtenopdracht maakt ook het door de bestaande beheeropdracht achtergelaten bestand selecties/.publiceren alleen-lezen, waarna de hostgebruiker het bij de volgende publicatie niet meer in append-modus kan openen en geen nieuwe vaste lijst kan publiceren.
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `8f88b3e49cd0`, spec `8274a07d8ea2`, bevindingen: 2
+  - hoog: Bij voorbereiden schrijft de overgang de volledige persoonlijke aandelenlijst met naam, ISIN, notering en actuele leveringskeuze naar het voor alle testomgevingen leesbare overgang.json in de gedeelde cache, in strijd met de expliciete scheiding van appgegevens en broncache in de spec.
+  - middel: Een verdwenen bronbestand dat uitsluitend de database noemt, zoals bij de actuele Ahold-levering zonder bekend verzoek, levert met een goede bestaande back-up in mijn geheugenproef (0, \[\], \[\]) op doordat verwacht de dumpverwijzingen uitsluit, waardoor de dagelijkse back-up ongemeld slaagt terwijl d…
+  - Tegelijk met de controles (item #11945): controles green in 24 s, review in 53 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e718bd1640fa`, spec `8274a07d8ea2`, bevindingen: 1
+  - hoog: De aangescherpte back-upcontrole blokkeert de herstelproef vóór het opruimen doordat de database dan nog alle 83 leveringen noemt terwijl alleen de te behouden leveringen zijn overgenomen: mijn geheugenproef met een uitsluitend door de database genoemd oud bestand en een goede back-upkopie geeft ee…
+  - Tegelijk met de controles (item #11952): controles green in 26 s, review in 34 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `609537ac4616`, spec `8274a07d8ea2`, bevindingen: 1
+  - hoog: De nieuwe herstelproef controleert rechtstreeks het interne cachebestand 'overgang', terwijl CLAUDE.md uitsluitend Opslag de cache laat lezen en controleren en de spec alleen Opslag haar indeling laat kennen, zodat deze controle via de publieke API van Opslag moet verlopen.
+  - Tegelijk met de controles (item #11959): controles green in 22 s, review in 39 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `acd66d0269d1`, spec `8274a07d8ea2`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11968): controles green in 22 s, review in 40 s
+
+### Acceptatieproeven
+
+- Versie `9c354168223c`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 10:14:02: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

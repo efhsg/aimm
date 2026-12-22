@@ -15,9 +15,9 @@ Zo merken we een fout als bij Disney eerder dan ik. Disney stond wel in de app, 
 
 ## Waarom er nu twee zijn
 
-[Stap 09f3](../09f3-vergelijking-bronproef/spec.md) hield de cache bewust buiten de app, zodat proeven
+[Stap 09f3](../../09f3-vergelijking-bronproef/spec.md) hield de cache bewust buiten de app, zodat proeven
 herhaalbaar bleven. Daarvoor is geen tweede opslag nodig. Een vaste lijst binnen één cache volstaat.
-De [architectuur](../../../CLAUDE.md#architectuur) vraagt al om één gedeelde broncache voor alle aandelen.
+De [architectuur](../../../../CLAUDE.md#architectuur) vraagt al om één gedeelde broncache voor alle aandelen.
 
 Stand op 22 december 2026, alleen gelezen:
 
@@ -40,7 +40,7 @@ zonder de database van de app. Het register bewaart ook de levering die de onder
 de vorige sleutels van die onderneming. Zonder dat bewijs kunnen jaarcijfers wegvallen. De database houdt wat bij de app hoort: mijn aandelenlijst, welke levering
 actueel is, de jaarcijfers en de analyses. Die komen niet in de cache.
 
-**Eerst de cache.** [`lever`](../../../backend/aimm/bronlevering.py) blijft de enige ingang voor ophalen. Zij
+**Eerst de cache.** [`lever`](../../../../backend/aimm/bronlevering.py) blijft de enige ingang voor ophalen. Zij
 vindt voortaan ook leveringen die een andere omgeving heeft bewaard. De regels voor
 identificatie, koppeling, verversen en leesfouten blijven gelijk.
 
@@ -56,8 +56,8 @@ het ISIN en een bevestigde. De bevestigde sleutel gaat voor. Leveringen met alle
 zijn geen jaarcijfers. Zij gaan alleen mee als bewijs bij een levering die ernaar verwijst.
 
 **Vaste lijsten blijven vast.** Een nieuwe levering wijzigt geen bestaande lijst. `loop-65` blijft de
-standaard voor het [vergelijken van twee versies](../../../README.md#twee-codeversies-vergelijken).
-De [bouwcontrole](../../../README.md#de-broncache-koppelen) neemt daarnaast van elke onderneming de gekozen
+standaard voor het [vergelijken van twee versies](../../../../README.md#twee-codeversies-vergelijken).
+De [bouwcontrole](../../../../README.md#de-broncache-koppelen) neemt daarnaast van elke onderneming de gekozen
 levering uit het register mee, als die niet al in de vaste lijst staat. Dat geldt ook voor de 20 vaste
 bedrijven, zodra ik er een ververs. De controle noemt welke leveringen dat zijn.
 
@@ -71,7 +71,7 @@ Die regel verandert niet in deze stap.
 | Beheeropdracht op de host | Gedeelde cache | Gedeelde cache |
 | Worktree en Loop | Gedeelde cache, alleen-lezen | Tijdelijk, in de eigen omgeving. Verdwijnt met de worktree |
 
-**Plaats.** Alleen [Opslag](../../../backend/aimm/opslag.py) kent de indeling van de cache.
+**Plaats.** Alleen [Opslag](../../../../backend/aimm/opslag.py) kent de indeling van de cache.
 Normalisatie, Analyse en Rapportage veranderen niet. De bouwer kiest de vorm van het register.
 
 ## Betrouwbaar bewaren
@@ -151,7 +151,7 @@ houdt oude leveringen herstelbaar.
 - Geen andere bedragen, rekenregels of schermindeling.
 - Vaste lijsten en back-ups worden niet opgeschoond.
 - Koersen horen bij de beursnotering en vallen buiten deze cache.
-- De dekkingstabel per bedrijf hoort bij [09k](../09k-gemelde-posten-gebruiken/spec.md). Beide stappen kunnen los van elkaar.
+- De dekkingstabel per bedrijf hoort bij [09k](../../09k-gemelde-posten-gebruiken/spec.md). Beide stappen kunnen los van elkaar.
 
 ## Acceptatietest eigenaar
 
