@@ -22,8 +22,9 @@ vast, dan staat er **minstens** of **hoogstens** met de reden. Blijft een bedrag
 
 - **Omzet.** `omzetketen.py` volgt de rekenrelaties van omzet naar brutowinst of bedrijfsresultaat. De route werkt
   alleen als de bestaande keuze open blijft. Bestaande bedragen kunnen daardoor niet wijzigen. Een post die los
-  meetelt en omzet kan zijn, houdt de omzet open tot en met het bedrijfsresultaat, ook na de brutowinst. Een
-  onverklaarde last telt alleen tot de brutowinst als tegenspraak.
+  meetelt en omzet kan zijn, houdt de omzet open tot en met het bedrijfsresultaat, ook na de brutowinst
+  of een eigen tussentotaal dat aan het bedrijfsresultaat is verankerd. Alleen het gemelde standaardbegrip is het
+  eindpunt. Posten daarna tellen niet mee. Een onverklaarde last telt alleen tot de brutowinst als tegenspraak.
 - **Investeringen.** `kasposten.py` geeft een volledig bedrag, een ondergrens of open. Analyse rekent met de grens
   en bewaart die apart onder `grenzen`, nooit tussen de volledige bedragen. Of er nog extra rente of dividend mogelijk
   is, volgt pas nadat vaststaat wat al in de operationele kasstroom zit. Ook de percentages in de periodebalk en de
@@ -68,8 +69,10 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
 - Schermproef in de testomgeving met negen ondernemingen, breed en op 390 pixels.
 - Backendtests: 86 geslaagd, 4 databasetests overgeslagen in deze losse proef. TypeScript foutloos.
   Architectuurcontrole zonder schendingen. `opslagcontrole.sh`: 33 van 33 groen.
-- Losse omzet na de brutowinst, via `_jaar`: 100 contractomzet, 60 kostprijs, 40 brutowinst, 25 verkoopomzet en 45
-  lasten laten omzet en marge open. Zonder de losse 25 is de omzet 100.
+- Losse omzet, via `_jaar` op sluitende IFRS-staten met 100 contractomzet en 60 kostprijs. Beide laten omzet en marge
+  open: 40 brutowinst, 25 verkoopomzet en 45 lasten; en 30 beheerskosten, 10 eigen kernresultaat en daarna 10
+  huuromzet, met en zonder gemelde brutowinst. Zonder losse omzet, of met een losse bate ná het bedrijfsresultaat,
+  is de omzet 100.
 - `test_gemelde_posten.py` bewaakt twee risico's die in het scherm niet opvallen: een te hoge omzet en een grens die
   als volledig bedrag of overschot telt. Twee bestaande tests volgen nu de grens in plaats van de tussenstand.
 

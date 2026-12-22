@@ -135,18 +135,28 @@ def _toets(begrip, keten, tot_bruto, staat, invoer):
 
 def _losse_baten(begrip, staat, ankers):
     """De posten die naast de omzet positief meetellen in het bedrijfsresultaat en zelf omzet kunnen zijn."""
-    los, gezien, stapel = [], {begrip}, [begrip]
-    while stapel:
-        onder = stapel.pop()
-        # Voorbij het bedrijfsresultaat staan geen bedrijfsopbrengsten meer.
-        if _verankerd(onder, _RESULTAAT, ankers):
-            continue
-        for totaal in (t for t, delen in staat.items() if onder in delen and t not in gezien):
-            gezien.add(totaal)
-            stapel.append(totaal)
-            los += [p for post, gewicht in staat[totaal].items() if post not in gezien
-                    for p in _positief(post, gewicht * staat[totaal][onder], staat, ankers)]
-    return los
+    return _tot_resultaat(begrip, (begrip,), staat, ankers)[0]
+
+
+def _tot_resultaat(onder, pad, staat, ankers):
+    """De losse baten boven `onder`, en of die weg het bedrijfsresultaat bereikt.
+
+    Alleen het standaardbegrip is het eindpunt. Een eigen post die eraan is verankerd kan een tussentotaal zijn: zij
+    sluit de weg alleen af als er geen later bedrijfsresultaat volgt.
+    """
+    if onder in _RESULTAAT:
+        return [], True
+    wegen = []
+    for totaal, delen in staat.items():
+        if onder in delen and totaal not in pad:
+            los = [p for post, gewicht in delen.items() if post not in pad
+                   for p in _positief(post, gewicht * delen[onder], staat, ankers)]
+            verder, bereikt = _tot_resultaat(totaal, (*pad, totaal), staat, ankers)
+            wegen.append((los + verder, bereikt))
+    raak = [los for los, bereikt in wegen if bereikt]
+    if not raak and _verankerd(onder, _RESULTAAT, ankers):
+        return [], True
+    return [p for los in raak or [los for los, _ in wegen] for p in los], bool(raak)
 
 
 def _positief(post, teken, staat, ankers):

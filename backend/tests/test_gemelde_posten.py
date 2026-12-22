@@ -11,7 +11,7 @@ from aimm.normalisatie.ondernemingen.omzetketen import omzet_uit_staat
 CONTRACT = "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
 ANDER, TOTAAL = "us-gaap:OtherIncome", "ext:TotalRevenues"
 VERKOOP = "us-gaap:SalesRevenueGoodsNet"
-BRUTO, RESULTAAT = "us-gaap:GrossProfit", "us-gaap:OperatingIncomeLoss"
+BRUTO, RESULTAAT, KERN = "us-gaap:GrossProfit", "us-gaap:OperatingIncomeLoss", "ext:CoreOperatingProfit"
 KOSTPRIJS, ONBEKEND, ACCIJNS = "us-gaap:CostOfRevenue", "ext:Levy", "us-gaap:ExciseAndSalesTaxes"
 
 
@@ -24,16 +24,18 @@ KOSTPRIJS, ONBEKEND, ACCIJNS = "us-gaap:CostOfRevenue", "ext:Levy", "us-gaap:Exc
      {CONTRACT: 100, ACCIJNS: 10, KOSTPRIJS: 50, RESULTAAT: 40}, None, False),
     # Een onverklaarde aftrek: vóór de brutowinst tegenspraak, anders een voorbehoud.
     ({BRUTO: {CONTRACT: 1, ONBEKEND: -1}}, {CONTRACT: 100, ONBEKEND: 60, BRUTO: 40}, None, False),
-    # Afzonderlijke omzet na de brutowinst telt mee in het resultaat; een onverklaarde last daar niet.
-    ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, RESULTAAT: {BRUTO: 1, VERKOOP: 1, ONBEKEND: -1}},
-     {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, VERKOOP: 25, ONBEKEND: 45, RESULTAAT: 20}, None, False),
+    # Afzonderlijke omzet telt mee tot en met het gemelde resultaat, ook na de brutowinst en een eigen tussentotaal
+    # dat aan het resultaat is verankerd. Een onverklaarde last na de brutowinst is geen tegenspraak.
+    ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, KERN: {BRUTO: 1, ONBEKEND: -1}, RESULTAAT: {KERN: 1, VERKOOP: 1}},
+     {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, ONBEKEND: 30, KERN: 10, VERKOOP: 10, RESULTAAT: 20}, None, False),
     ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, RESULTAAT: {BRUTO: 1, ONBEKEND: -1}},
      {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, ONBEKEND: 20, RESULTAAT: 20}, CONTRACT, False),
     ({RESULTAAT: {CONTRACT: 1, ONBEKEND: -1}}, {CONTRACT: 100, ONBEKEND: 60, RESULTAAT: 40}, CONTRACT, True),
 ])
 def test_omzet_alleen_als_de_groepsstaat_haar_bevestigt(staat, bedragen, omzet, voorbehoud):
     rol = SimpleNamespace(pre={"staat": []}, cal=staat, berekening=staat, regels=frozenset(bedragen))
-    keuze = omzet_uit_staat(SimpleNamespace(rollen=(rol,), ankers=set(), posten={t: {v} for t, v in bedragen.items()},
+    keuze = omzet_uit_staat(SimpleNamespace(rollen=(rol,), ankers={(RESULTAAT, KERN)},
+                                            posten={t: {v} for t, v in bedragen.items()},
                                             feiten={t: (v, 0) for t, v in bedragen.items()}))
     assert (keuze.begrip, bool(keuze.voorbehoud)) == (omzet, voorbehoud)
 

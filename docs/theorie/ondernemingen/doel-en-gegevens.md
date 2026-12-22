@@ -133,7 +133,8 @@ leidt AIMM het af ([09g](../../../.ai/features/.archive/09g-bedrijfsresultaat/sp
   rekenrelaties optelt in de gemelde brutowinst of het gemelde bedrijfsresultaat, rechtstreeks of via tussentotalen die
   sluiten. Een onderdeel van een sluitend omzettotaal is nooit de volledige omzet. De omzet blijft open bij tegenspraak:
   de staat trekt accijns of verkoopbelasting af, tussen omzet en brutowinst staat een aftrek die AIMM niet als kosten
-  kan verklaren, een andere post die omzet kan zijn telt los mee in het bedrijfsresultaat, ook na de brutowinst, of de controle op accijnzen faalt.
+  kan verklaren, een andere post die omzet kan zijn telt los mee tot en met het gemelde
+  bedrijfsresultaat, ook na de brutowinst of een eigen tussentotaal, of de controle op accijnzen faalt.
   Ontbreekt de brutowinst en is alleen een aftrek vóór het bedrijfsresultaat onverklaard, dan telt de omzet met het
   voorbehoud dat de aftrek ook belasting kan zijn. Dat geldt ook voor marge, omloop en omzetgroei.
 - **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
