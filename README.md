@@ -39,7 +39,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
   `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde
   herindeling met het voorgaande jaar. De analyse koppelt dit bewijs aan de maatstaven van het gekozen model.
-- [Prijs](backend/aimm/analyse/prijs.py) berekent koers / winst en beurswaarde per notering. Koers, wisselkoers,
+- [Prijs](backend/aimm/analyse/prijs.py) berekent per notering koers / winst, ook aan het eind van
+  de laatste vijf boekjaren, beurswaarde en kasrendement. Koers, wisselkoers,
   splitsingen en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
   **Prijs** hoogstens eenmaal per dag op; een ontbrekende wisselkoers vraagt ze bij elk openen opnieuw.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen

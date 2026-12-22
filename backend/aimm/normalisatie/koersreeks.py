@@ -119,6 +119,15 @@ def _correctie(dag):
     return dag[0] / dag[1] if dag[1] else None
 
 
+def verwerkt(dagen, splitsing):
+    """Of alle geleverde koersen van vóór deze splitsing haar al bevatten; None als dat onzeker is."""
+    voor, na = (max((d for d in dagen if d < splitsing["datum"]), default=None),
+                min((d for d in dagen if d >= splitsing["datum"]), default=None))
+    if voor is None or na is None:
+        return False  # de reeks reikt nog niet tot over de splitsing
+    return _verwerkt(dagen[voor], dagen[na], float(splitsing["nieuw"]) / float(splitsing["oud"]))
+
+
 def _verwerkt(voor, na, factor):
     """Of de geleverde koersen een splitsing al bevatten; None als koers en correctie dat niet allebei uitwijzen."""
     sprongen = [_verhouding(voor[0], na[0])]

@@ -3,6 +3,8 @@
 De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor komt uit dezelfde publicatie en
 onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
 waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
+`verslagen` geeft daarnaast per jaarverslag wat elke versie over haar eigen en eerdere boekjaren meldt. Welk bedrag bij
+een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent.
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
@@ -12,12 +14,12 @@ verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag 
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
+from ...boekjaren import PRIJSJAREN
 from .. import koppeltabellen
 from ..lezers import identificatie as eodhd_lezer
 from ..lezers.sec import regels, voorblad
 from ..lezers.toelichting import enige_soort
 from ..lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
-from ..xbrl import jaarperiode
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["per_aandeel"]
 _US = koppeltabellen.us_gaap("ondernemingen")["per_aandeel"]
@@ -43,24 +45,42 @@ def _getal(waarde):
     return getal if getal is not None and getal.is_finite() else None
 
 
-def _winst(opgaven, eind, begrippen, controle):
-    """Kies het begrip en beide jaren. `opgaven` zijn (begrip, start, eind, valuta, soort, waarde, feit)."""
+def _jaarlang(start, eind):
+    """Een heel boekjaar. De overgang van een wekenjaar naar een kalenderjaar duurt enkele dagen langer dan 52 weken."""
+    return 363 <= (date.fromisoformat(eind) - date.fromisoformat(start)).days <= 370
+
+
+def _jaren(opgaven, eind, begrippen):
+    """Kies het begrip en geef het boekjaar en elk aansluitend eerder jaar, of de reden waarom dat niet kan.
+    `opgaven` zijn (begrip, start, eind, valuta, soort, waarde, feit)."""
     jaar = boekjaar(date.fromisoformat(eind))
-    open_ = {"boekjaar": jaar, "eind": eind}
     for voortgezet, groep in enumerate((begrippen["winst"], begrippen["winst_voortgezet"])):
         for begrip in groep:
             laatste = [o for o in opgaven if o[0] == begrip and o[2] == eind]
             if not laatste:
                 continue
             if len({(o[1], o[3]) for o in laatste}) > 1:
-                return {**open_, "reden": f"De winst per aandeel over {jaar} staat in meer dan één periode of valuta."}
-            start, munt = laatste[0][1], laatste[0][3]
-            vorige = [o for o in opgaven if o[0] == begrip and o[2] == _dag_ervoor(start) and o[3] == munt]
-            jaren = [{"jaar": jaar, "bedragen": _per_soort(laatste)}]
-            if vorige:
-                jaren.append({"jaar": boekjaar(date.fromisoformat(vorige[0][2])), "bedragen": _per_soort(vorige)})
-            return {**open_, "valuta": munt, "voortgezet": bool(voortgezet), "jaren": jaren, **controle(laatste)}
-    return {**open_, "reden": f"Het jaarverslag over {jaar} meldt geen verwaterde winst per aandeel als XBRL-bedrag."}
+                return {"reden": f"De winst per aandeel over {jaar} staat in meer dan één periode of valuta."}
+            munt, jaren, rijen = laatste[0][3], [], laatste
+            while rijen:
+                start, dag = rijen[0][1:3]
+                jaren.append({"jaar": boekjaar(date.fromisoformat(dag)), "eind": dag, "bedragen": _per_soort(rijen)})
+                rijen = [o for o in opgaven if o[0] == begrip and o[2] == _dag_ervoor(start) and o[3] == munt]
+            return {"valuta": munt, "voortgezet": bool(voortgezet), "jaren": jaren}
+    return {"reden": f"Het jaarverslag over {jaar} meldt geen verwaterde winst per aandeel als XBRL-bedrag."}
+
+
+def _winst(jaren, eind, controle):
+    """Het laatste boekjaar en het jaar ervoor uit de uitkomst van `_jaren`, met hun controleperiode."""
+    open_ = {"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind}
+    if "reden" in jaren:
+        return {**open_, **jaren}
+    twee = [{k: v for k, v in j.items() if k != "eind"} for j in jaren["jaren"][:2]]
+    return {**open_, **jaren, "jaren": twee, **controle}
+
+
+def _verslag(eind, versies):
+    return {"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind, "versies": versies}
 
 
 def _per_soort(opgaven):
@@ -89,15 +109,22 @@ def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenh
 
 def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel."""
-    eind = max(p.verslagperiode for p in publicaties)
-    recent = sorted((p for p in publicaties if p.verslagperiode == eind), key=lambda p: p.referentie)
-    opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pub in recent}
-    winsten = [_winst(o, eind, _IFRS, lambda _, pub=pub: _controle(pub, eind, bestanden)) for pub, o in opgaven.items()]
-    soorten = {soort for per_pub in opgaven.values() for _, _, dag, _, soort, *_ in per_pub if dag == eind}
+    # Naast de getoonde boekjaren het verslag ervoor: dat laat zien op welke aandelenbasis het oudste jaar staat.
+    einden = sorted({p.verslagperiode for p in publicaties})[-PRIJSJAREN - 1:]
+    eind = einden[-1]
+    per_eind = {e: sorted((p for p in publicaties if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
+    recent = per_eind[eind]
+    opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
+    jaren = {pub: _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
+    winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in recent]
+    verslagen = [_verslag(e, [{**jaren[pub], "referentie": pub.referentie, "soort": "ESEF",
+                               "bekend_op": _controle(pub, e, bestanden)["bekend_op"]} for pub in pubs])
+                 for e, pubs in per_eind.items()]
+    soorten = {soort for pub in recent for _, _, dag, _, soort, *_ in opgaven[pub] if dag == eind}
     verklaard = [(pub, v) for pub in recent if (v := bron.verklaringen(pub.referentie, eind))]
     vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
                  for pub, v in verklaard if v.vervanging]
-    return {"winst": _uit_een_indiening(winsten), "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
+    return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
             "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
@@ -110,6 +137,7 @@ def begrens(aandeel, onbereikbaar):
     if nieuwer := next((b for b in onbereikbaar if b["soort"] == "jaarverslag" and b["eind"] > eind), None):
         reden = f"Het jaarverslag over {nieuwer['boekjaar']} is gepubliceerd, maar was niet op te halen."
         return {**aandeel, "winst": {"boekjaar": nieuwer["boekjaar"], "eind": nieuwer["eind"], "reden": reden},
+                "verslagen": [*aandeel["verslagen"], _verslag(nieuwer["eind"], [{"reden": reden}])],
                 "aantal": {**aantal, "enige_soort": {"stand": "open", "reden": reden, "bronnen": []}}}
     gemist = next((b for b in onbereikbaar if b["eind"] == eind), None)
     if gemist and aantal["enige_soort"]["stand"] != "meer":
@@ -126,7 +154,7 @@ def _opgaven(pub, feiten, bron):
         if not valuta(f.valuta_per_aandeel) or f.periode is None or not f.uitsplitsing.keys() <= {_IFRS["soortas"]}:
             continue
         start, dag = f.periode
-        if not start or not jaarperiode(start, dag):
+        if not start or not _jaarlang(start, dag.isoformat()):
             continue
         lid = next(iter(f.uitsplitsing.values()), None)
         soort = "alle" if not f.uitsplitsing else _SOORTEN.get(lid, "onbekend")
@@ -224,20 +252,35 @@ def sec(feiten, alle, bestanden, bron):
     begrippen = {*_US["winst"], *_US["winst_voortgezet"]}
     gemeld = [(samengesteld(US_GAAP, tag), munt, r) for tag, eenheid, r in jaarfeiten
               if samengesteld(US_GAAP, tag) in begrippen and (munt := per_aandeel(eenheid))]
-    nummer = max(((r["filed"], r["accn"]) for _, _, r in gemeld if r["end"] == eind), default=(None, None))[1]
-    opgaven = [(begrip, r["start"], r["end"], munt, "alle", _getal(r.get("val")),
-                _feit(bron, nummer, r["filed"], r["filed"], (r["start"], r["end"]), begrip, r.get("val"), munt))
-               for begrip, munt, r in gemeld if r["accn"] == nummer]
-    winst = _winst(opgaven, eind, _US, lambda laatste: {
-        "controle_vanaf": laatste[0][-1]["publicatie"], "controle_soort": "publicatie",
-        "bekend_op": laatste[0][-1]["publicatie"]})
-    return {"winst": winst, "aantal": _voorblad(alle, bestanden, bron)}
+    # Het boekjaar van een indiening is het laatste jaar waarover zij iets meldt; eerdere jaren zijn vergelijkende cijfers.
+    slot, ingediend = {}, {}
+    for _, _, r in jaarfeiten:
+        slot[r["accn"]] = max(r["end"], slot.get(r["accn"], ""))
+        ingediend[r["accn"]] = r["filed"]
+
+    def lees(nummer):
+        return _jaren([(begrip, r["start"], r["end"], munt, "alle", _getal(r.get("val")),
+                        _feit(bron, nummer, r["filed"], r["filed"], (r["start"], r["end"]), begrip, r.get("val"), munt))
+                       for begrip, munt, r in gemeld if r["accn"] == nummer], slot[nummer], _US)
+
+    verslagen = []
+    for e in sorted(set(slot.values()))[-PRIJSJAREN - 1:]:
+        nummers = sorted((ingediend[n], n) for n in slot if slot[n] == e)
+        # Een aanvulling zonder jaarrekening is geen tweede versie van de winst.
+        met_winst = [n for n in nummers if any(r["accn"] == n[1] and r["end"] == e for _, _, r in gemeld)]
+        verslagen.append(_verslag(e, [{**lees(n), "referentie": n, "soort": "SEC", "bekend_op": dag}
+                                      for dag, n in met_winst or nummers[-1:]]))
+    laatste = verslagen[-1]["versies"][-1]
+    dag = laatste["bekend_op"]
+    winst = _winst({k: laatste[k] for k in ("valuta", "voortgezet", "jaren", "reden") if k in laatste}, eind,
+                   {"controle_vanaf": dag, "controle_soort": "publicatie", "bekend_op": dag})
+    return {"winst": winst, "verslagen": verslagen, "aantal": _voorblad(alle, bestanden, bron)}
 
 
 def _jaarfeiten(feiten):
     return [(tag, eenheid, r) for tag, eenheid, r in regels(feiten)
             if r.get("form") in _JAARVERSLAG and r.get("start") and r["end"] <= r["filed"]
-            and jaarperiode(r["start"], date.fromisoformat(r["end"]))]
+            and _jaarlang(r["start"], r["end"])]
 
 
 def _voorblad(alle, bestanden, bron):

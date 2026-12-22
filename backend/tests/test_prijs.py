@@ -19,6 +19,7 @@ from aimm.normalisatie.ondernemingen import per_aandeel
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
 ISIN = "GB00BP6MXD84"
+ONDERNEMING = {"model": "onderneming", "reden": "Geen jaarrekening in deze proef."}
 
 
 def bestand(inhoud, moment=NU):
@@ -27,7 +28,7 @@ def bestand(inhoud, moment=NU):
 
 def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", soort="publicatie", cfi="ESVUFR",
           valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", bedragen=None):
-    reeks = {"model": "onderneming", "per_aandeel": {
+    reeks = {**ONDERNEMING, "per_aandeel": {
         "winst": {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False,
                   "controle_vanaf": vanaf, "controle_soort": soort, "bekend_op": "2026-03-18",
                   "jaren": [{"jaar": 2025, "bedragen": bedragen or {"alle": {"waarde": winst, "feit": {}}}}]},
@@ -218,7 +219,7 @@ def test_zonder_dagwisselkoers_geldt_alleen_een_eerdere_dag_met_beide_koersen(wi
     winst = {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False, "controle_vanaf": "2026-03-12",
              "controle_soort": "publicatie", "bekend_op": "2026-03-18",
              "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "3.00", "feit": {}}}}]}
-    reeks = {"model": "onderneming", "per_aandeel": {"winst": winst}}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": winst}}
     koersen = {"2026-03-18": 40, "2026-12-18": 44, "2026-12-21": 44.62, "2026-12-22": 45.675}
     bronnen = {
         "koers": bestand([{"date": d, "close": k, "adjusted_close": k} for d, k in koersen.items()]),
@@ -290,3 +291,44 @@ def test_zonder_firds_telt_de_vervanging_uit_het_jaarverslag(vervanging, eerste)
 ])
 def test_alleen_een_voltooide_vervanging_met_datum_telt(zin, datum):
     assert (jaarverslag._vervanging(zin) or {}).get("datum") == datum
+
+
+def verslag(jaar, bekend, jaren, soort="SEC"):
+    """Eén versie van een jaarverslag met de winst per aandeel over opeenvolgende boekjaren."""
+    return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
+        "valuta": "USD", "voortgezet": False, "referentie": bekend, "soort": soort, "bekend_op": bekend, "jaren": [
+            {"jaar": jaar - n, "eind": f"{jaar - n}-12-31", "bedragen": {"alle": {"waarde": w}}} for n, w in enumerate(jaren)]}]}
+
+
+def dubbel(verslag, *jaren):
+    """Hetzelfde verslag met een tweede versie."""
+    versie = verslag["versies"][0]
+    ander = [{**j, "bedragen": {"alle": {"waarde": w}}} for j, w in zip(versie["jaren"], jaren)]
+    return {**verslag, "versies": [versie, {**versie, "jaren": ander}]}
+
+
+@pytest.mark.parametrize("verslagen, verwacht", [
+    # Walmart: de splitsing viel na het boekjaareinde en zit al in de winst, nog niet in de koers.
+    ([verslag(2023, "2024-03-15", ["2.00", "1.00"])], "20.0"),
+    # Netflix: het eigen verslag is van vóór de splitsing; een later verslag rekent om en verandert daar niets aan.
+    ([verslag(2023, "2024-01-26", ["6.00", "3.00"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    # Bij ESEF bewijst een registratie na de splitsing niets; vergelijkende cijfers wel.
+    ([verslag(2023, "2024-03-15", ["2.00", "1.00"], "ESEF")], None),
+    ([verslag(2022, "2023-03-15", ["3.00"], "ESEF"), verslag(2023, "2024-03-15", ["2.00", "1.00"], "ESEF")], "20.0"),
+    # TotalEnergies: het volgende verslag beslist tussen twee versies en wijst bij één versie een schaalfout aan.
+    ([dubbel(verslag(2023, "2024-01-26", ["6.00"]), "0.06"), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    ([dubbel(verslag(2023, "2024-01-26", ["6.00"]), "0.06")], None),
+    ([verslag(2023, "2024-01-26", ["0.06"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], None),
+    # Air Liquide: een kleinere omrekening achteraf vervangt het oorspronkelijke bedrag niet.
+    ([verslag(2023, "2024-01-26", ["6.00"]), verslag(2024, "2025-01-26", ["2.50", "1.82"])], "20.0"),
+])
+def test_koers_en_winst_van_een_boekjaar_staan_op_dezelfde_aandelenbasis(verslagen, verwacht):
+    bronnen = {
+        "koers": bestand([{"date": d, "close": k, "adjusted_close": c} for d, k, c in (
+            ("2023-12-28", 120, 40), ("2023-12-29", 120, 40), ("2024-02-23", 120, 40), ("2024-02-26", 40, 40), ("2024-02-27", 40, 40))]),
+        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}]),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
+    historie = analyse.prijs(reeks, normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD"))["historie"]
+    jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)
+    assert jaar.get("waarde") and f"{float(jaar['waarde']):.1f}" == verwacht if verwacht else jaar["reden"] and "waarde" not in jaar
