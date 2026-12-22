@@ -80,34 +80,33 @@ def register(lei):
 
 
 def levering(lei, register):
-    """Lever de bestanden die dit al ontvangen register noemt één voor één, identieke pakketten eenmaal."""
-    bestanden = set()
+    """Lever de bestanden die dit al ontvangen register noemt één voor één, identieke pakketten eenmaal.
+
+    Per pakket volstaan één feitenbestand en één rapportpakket. Is een bestand onbereikbaar, dan volgt dat van de
+    volgende indiening van hetzelfde pakket. Normalisatie ziet aan het register wat daarna nog ontbreekt."""
     try:
         lijst = json.loads(register)
         regels = lijst["data"]
         if lijst.get("links", {}).get("next") or lijst.get("meta", {}).get("count", len(regels)) != len(regels):
             raise ValueError("Het ESEF-register is onvolledig.")
-        ontvangen = set()
+        pakketten = {}
         for regel in regels:
             p = regel["attributes"]
-            sleutel = (p["period_end"], p.get("sha256") or p.get("json_url"))
-            if sleutel in ontvangen:
-                continue
-            paden = [p.get("json_url")]
-            if p.get("package_url"):
-                paden.append(p["package_url"])
-            # Alleen normalisatie weet welke ontbrekende bestanden nodig zijn.
-            for pad in paden:
-                if not isinstance(pad, str) or not pad.startswith(f"/{lei}/") or ".." in pad:
-                    break
-                if pad not in bestanden:
-                    antwoord = jaarverslag(pad)
-                    if antwoord.inhoud is None:
+            pakketten.setdefault((p["period_end"], p.get("sha256") or p.get("json_url")), []).append(p)
+        ontvangen = set()
+        for versies in pakketten.values():
+            for soort in ("json_url", "package_url"):
+                for pad in dict.fromkeys(p.get(soort) for p in versies):
+                    if not isinstance(pad, str) or not pad.startswith(f"/{lei}/") or ".." in pad:
+                        continue
+                    if pad in ontvangen:
                         break
-                    yield pad, Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
-                    bestanden.add(pad)
-                    del antwoord
-            else:
-                ontvangen.add(sleutel)
+                    antwoord = jaarverslag(pad)
+                    if antwoord.inhoud is not None:
+                        ontvangen.add(pad)
+                        yield pad, Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+                        break
+                else:
+                    break  # zonder feitenbestand is het rapportpakket niet te gebruiken
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout

@@ -81,10 +81,22 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
 
     monkeypatch.setattr(app, "haal_prijsbron", haal)
     vorige = {"koers": bestand([{"date": "2026-12-18", "close": 44.1}], datetime(2026, 12, 19, 8, tzinfo=UTC))}
-    nieuw, fouten = app._haal_prijsbronnen({"koers": ("koersen", "SHELL.AS")}, vorige)
+    nieuw, fouten = app._haal_prijsbronnen({"koers": ("koersen", "SHELL.AS")}, vorige, ISIN, "SHELL.AS")
     assert (nieuw, fouten) == ({}, {"koers": "EODHD is niet bereikbaar."})
     koers = normalisatie.normaliseer_prijs({**vorige, **nieuw}, None, ISIN, "SHELL.AS", "EUR")["koers"]
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
+
+
+def test_een_leeg_firds_antwoord_na_een_storing_wist_de_bevestigde_begindatum_niet(monkeypatch):
+    def firds(*mics):
+        return bestand({"response": {"numFound": len(mics), "docs": [
+            {"isin": ISIN, "mic": mic, "gnr_cfi_code": "ESVUFR", "mrkt_trdng_start_date": "2022-01-31T00:01:00Z"} for mic in mics]}})
+
+    vorige = {"handel": Bronbestand(datetime(2026, 12, 19, 8, tzinfo=UTC), firds("XAMS").inhoud)}
+    for antwoord, bewaard in ((firds(), False), (firds("XETB"), False), (firds("XAMS", "XETB"), True)):
+        monkeypatch.setattr(app, "haal_prijsbron", lambda *_, antwoord=antwoord: antwoord)
+        nieuw, fouten = app._haal_prijsbronnen({"handel": ("handel", ISIN)}, vorige, ISIN, "SHELL.AS")
+        assert (bool(nieuw), bool(fouten)) == (bewaard, not bewaard)
 
 
 @pytest.mark.parametrize("tekst, bewezen", [

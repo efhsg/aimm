@@ -1,12 +1,12 @@
 """Verdienkracht volgens het opgeslagen model, en de prijs van een notering (`prijs`)."""
 
+from ..boekjaren import MAX_BOEKJAREN
 from . import banken, ondernemingen, verzekeraars
 from .prijs import prijs as prijs
 from .prijs import verouderd as prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 
-MAX_BOEKJAREN = 10
 ANALYSEVERSIE = 23
 # Per model de uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
 _UITKOMSTEN = {"onderneming": "operationele marge, ROCE en kas tegenover groepswinst",

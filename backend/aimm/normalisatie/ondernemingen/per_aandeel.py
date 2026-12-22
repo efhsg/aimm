@@ -103,6 +103,23 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
                 [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
 
 
+def begrens(aandeel, onbereikbaar):
+    """Laat open wat op een onbereikbaar bestand rust. Bij een nieuwer jaarverslag zijn dat de winst en het bewijs voor
+    één soort aandelen. Over hetzelfde boekjaar is het alleen dat bewijs: elke indiening van het verslag telt daarvoor mee."""
+    eind, aantal = aandeel["winst"]["eind"], aandeel["aantal"]
+    if nieuwer := next((b for b in onbereikbaar if b["soort"] == "jaarverslag" and b["eind"] > eind), None):
+        reden = f"Het jaarverslag over {nieuwer['boekjaar']} is gepubliceerd, maar was niet op te halen."
+        return {**aandeel, "winst": {"boekjaar": nieuwer["boekjaar"], "eind": nieuwer["eind"], "reden": reden},
+                "aantal": {**aantal, "enige_soort": {"stand": "open", "reden": reden, "bronnen": []}}}
+    gemist = next((b for b in onbereikbaar if b["eind"] == eind), None)
+    if gemist and aantal["enige_soort"]["stand"] != "meer":
+        landen = f" ({', '.join(gemist['landen'])})" if gemist["landen"] else ""
+        reden = (f"Het {gemist['soort']} over {gemist['boekjaar']}{landen} was niet op te halen. Dit bewijs geldt pas als elke "
+                 "indiening van het verslag is gelezen.")
+        return {**aandeel, "aantal": {**aantal, "enige_soort": {**aantal["enige_soort"], "stand": "open", "reden": reden}}}
+    return aandeel
+
+
 def _opgaven(pub, feiten, bron):
     uit = []
     for f in feiten:

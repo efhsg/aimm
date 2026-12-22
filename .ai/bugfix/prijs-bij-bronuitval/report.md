@@ -98,3 +98,72 @@ Erwin controleert in het scherm per storing één melding, de getroffen
 uitkomsten, waar van toepassing de datum van de behouden gegevens en de
 mogelijkheid om opnieuw te proberen. Na succesvol verversen verdwijnt
 de melding, bij Shell op beide tabbladen.
+
+## Reparatie
+
+### Oorzaak
+
+- **ESEF.** De levering bewaart het register, maar niemand vergeleek het met de ontvangen
+  bestanden. Een ontbrekend feitenbestand liet de hele reeks vervallen onder de naam
+  "verslag ontbreekt". Een ontbrekend rapportpakket bleef onopgemerkt, waardoor de
+  nieuwere, slechter onderbouwde levering won.
+- **FIRDS.** Elke bron had een eigen melding, ook als dezelfde dienst faalde. Een leeg of
+  gedeeltelijk antwoord na de storing kon bovendien de bevestigde begindatum vervangen.
+
+### Herstel
+
+- **Ophalen** zoekt per pakket één feitenbestand en één rapportpakket, zo nodig via een
+  andere indiening van hetzelfde pakket.
+- **Normalisatie** leidt uit register en levering af welke nodige bestanden ontbreken
+  (`onbereikbaar`). Verslagen van vóór de tien getoonde boekjaren tellen niet, en bij een
+  verzekeraar telt het rapportpakket niet. De keuze van de gegevensbasis geeft voorrang aan
+  de levering waaraan het minste ontbreekt. Zonder vorige levering blijven de leesbare
+  cijfers staan. Het bewijs voor één aandelenklasse blijft open zolang een indiening van
+  dat verslag ontbreekt. Is een nieuwer jaarverslag onbereikbaar, dan blijft ook de winst
+  per aandeel open.
+- **Prijsbronnen.** Een FIRDS-antwoord dat minder bevestigt dan het bewaarde bestand,
+  vervangt dat bestand niet.
+- **Scherm.** Per dienst één melding met de gevolgen, de datum van behouden gegevens en een
+  knop. Verdienkracht en Prijs delen de melding over de jaarcijfers. Het voorbehoud over de
+  begindatum staat direct bij het percentage.
+
+`PUBLICATIEKEUZE` is 96. Opgeslagen reeksen worden bij het openen opnieuw genormaliseerd.
+
+### Bewijs
+
+Proef in de browser op de echte app van deze werkmap, op 22 december 2026. FIRDS, GLEIF,
+de fundamentele EODHD-gegevens en het ESEF-register waren nagebootst. De ESEF-bestanden
+kwamen uit de twee Shell-leveringen in de broncache, met 23 en 16 bestanden. Koersen,
+wisselkoersen en splitsingen kwamen rechtstreeks van EODHD.
+
+| Geval | Uitkomst |
+|---|---|
+| Ahold, HTTP 502 zonder bevestiging | Eén melding. 35,97 EUR, lijn vanaf 13 mei 1998 (+45,5%) met voorbehoud bij het percentage. Koers / winst en beurswaarde open |
+| Ahold, HTTP 502 met bevestiging | Eén melding met de datum van de behouden gegevens. Lijn vanaf 18 juli 2016 (+68,5%) |
+| Ahold, leeg antwoord en daarna herstel | De grens blijft 18 juli 2016. Na herstel is de melding weg |
+| Shell, verversing met 16 van 23 bestanden | Melding op beide tabbladen. Levering van 20 december 03.20 uur actief, 3,00 USD, 15,9 en 255.983 miljoen EUR |
+| Shell, verversing zonder het Nederlandse pakket over 2025 | Dezelfde uitkomsten, de melding noemt alleen dat pakket |
+| Shell, volledige verversing via de knop op Prijs | Melding weg op beide tabbladen, nieuwe ophaaltijd |
+| Shell, eerste opvraag zonder dat pakket | 3,00 USD en 15,9 zichtbaar, beurswaarde open met de reden |
+
+- De automatische tests (157), typecontrole, architectuurcontrole en opslagcontrole (33 van 33) slagen.
+- Nieuwe tests dekken het pakket via een andere indiening, een verslag buiten de reeks, de
+  keuze van de gegevensbasis en een leeg FIRDS-antwoord. De eerste twee gebruiken een
+  bedacht register, omdat geen opgeslagen levering die gevallen bevat.
+- Alle 20 leveringen uit `loop-65` geven dezelfde jaarcijfers en analyse als `aa2dff5`,
+  afgezien van het nieuwe veld en het versienummer.
+- Na de browserproef is in de melding bij een gedeeltelijke eerste opvraag nog één zin
+  aangepast. Die is alleen op types gecontroleerd.
+
+### Grenzen
+
+- Het Britse pakket over 2025 bevat dezelfde verklaring over één klasse als het Nederlandse.
+  Zonder het Nederlandse pakket blijft de beurswaarde open omdat elke indiening van het
+  verslag meetelt, niet omdat elk bewijs ontbreekt.
+- Bij een eerste opvraag zonder dat pakket toont Verdienkracht de vrije kasstroom vóór
+  leases en betaalde rente (25.872 in plaats van 16.507 miljoen USD over 2025). Die
+  aanduiding volgt de bestaande regels.
+- Blijft een nodig bestand blijvend onbereikbaar, dan wachten ook nieuwe verslagen.
+- De levering bewaart niet waarom een download mislukte, alleen welk bestand ontbreekt.
+- Beurswaarde van Ahold blijft ook met CFI-code open: één aandelenklasse is niet bewezen.
+- SEC-bijlagen die niet binnenkomen, vallen buiten dit herstel.

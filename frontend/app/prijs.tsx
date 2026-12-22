@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
 import { Beginbron, Koersgrafiek, type Begin, type Verloop } from "./koersgrafiek";
 import { Melding } from "./melding";
-import { Verslagmelding, achterstand } from "./verslagmelding";
+import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { dag, miljoen, miljoenen, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
@@ -31,7 +31,7 @@ type Koersdeel = {
 type Prijsanalyse = Koersdeel & {
   reden: null;
   eenheid: { isin: string; soort: string | null; cfi?: string[]; reden?: string; opgehaald_op?: string };
-  splitsingen: { tot?: string; reden?: string };
+  splitsingen: { tot?: string; reden?: string; opgehaald_op?: string };
   wisselkoers: { van?: string; naar?: string; datum?: string; waarde?: string; opgehaald_op?: string; reden?: string } | null;
   winst: {
     boekjaar?: number; valuta?: string; voortgezet?: boolean; reden?: string; jaar?: Jaarwinst; vorige?: Jaarwinst;
@@ -103,7 +103,7 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
       knop={<button onClick={() => opnieuw(n => n + 1)}>Opnieuw proberen</button>}>{fout}</Melding>}
     {!fout && (!a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
     {a && <>
-      <Mislukt fouten={antwoord!.fouten} koers={a.koers}/>
+      <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={() => opnieuw(n => n + 1)}>Opnieuw proberen</button>}/>
       {a.verloop.punten.length > 0
         ? <Koersgrafiek verloop={a.verloop} begin={a.begin} valuta={a.koers.valuta!} bronvaluta={a.koers.bronvaluta!}
             herkomst={<><Slotkoersbron a={a}/><Beginbron begin={a.begin} isin={a.notering.isin}/></>}/>
@@ -112,8 +112,8 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
     {a && a.reden !== null && <Melding soort="info" kop="Nog niet voor deze onderneming.">{a.reden}</Melding>}
     {a && a.reden === null && <>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
-      {!bezig && cijfers.fout && <Melding soort="fout" kop="Jaarcijfers ophalen mislukt.">{cijfers.fout}{" "}
-        Opnieuw ophalen kan op <a href={verdienkracht}>Verdienkracht</a>.</Melding>}
+      {!bezig && <Ophaalmelding cijfers={cijfers} getroffen="Koers / winst en beurswaarde rekenen"
+        knop={<button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>}
       {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
       <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")}/>
       <Bedragen a={a}/>
@@ -121,18 +121,35 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
   </section>;
 }
 
-const bronnaam: Record<string, string> = {
-  koers: "De slotkoers", splitsingen: "De splitsingshistorie", eenheid: "De CFI-code", handel: "Het begin van de notering", wisselkoers: "De wisselkoers",
-};
+/** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. */
+function Mislukt({ fouten, a, knop }: { fouten: Record<string, string>; a: NonNullable<Antwoord["analyse"]>; knop: ReactNode }) {
+  const mislukt = Object.entries(fouten).map(([bron, reden]) => ({ bron: bron.split(" ")[0]!, reden: reden.replace(/\.$/, "") }));
+  const diensten = Map.groupBy(mislukt, ({ bron }) => bron === "eenheid" || bron === "handel" ? "ESMA FIRDS" : "EODHD");
+  return [...diensten].map(([dienst, storing]) => <Melding key={dienst} soort="fout" kop={`${dienst} ophalen mislukt.`} knop={knop}>
+    {[...new Set(storing.map(({ reden }) => reden))].join(". ")}. {storing.map(({ bron }) => gevolg(bron, a)).filter(Boolean).join(" ")}
+  </Melding>);
+}
 
-/** Een mislukte opvraag laat het vorige gegeven staan, met zijn eigen datum. */
-function Mislukt({ fouten, koers }: { fouten: Record<string, string>; koers: Prijsanalyse["koers"] }) {
-  const mislukt = Object.entries(fouten);
-  if (!mislukt.length) return null;
-  return <Melding soort="fout" kop={fouten.koers ? "Koers ophalen mislukt." : "Ophalen deels mislukt."}>
-    {mislukt.map(([bron, reden]) => `${bronnaam[bron.split(" ")[0]!] ?? bron}: ${reden.replace(/\.$/, "")}.`).join(" ")}
-    {fouten.koers && koers.datum && <> Je ziet nog de slotkoers van {dag(koers.datum)}.</>}
-  </Melding>;
+/** Wat een mislukte bron betekent voor de uitkomsten op het scherm. */
+function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
+  const { koers, begin } = a;
+  const van = (moment: string) => `van ${ophaaldatum(moment)}`;
+  if (bron === "koers") return koers.datum ? `Je ziet nog de slotkoers van ${dag(koers.datum)}, opgehaald op ${ophaaldatum(koers.opgehaald_op!)}.`
+    : "Zonder slotkoers blijven de grafiek, koers / winst en beurswaarde open.";
+  if (bron === "handel") return begin.soort === "onbevestigd" ? "Het begin van de koerslijn is niet bevestigd."
+    : begin.opgehaald_op ? `Het begin van de koerslijn volgt uit de gegevens ${van(begin.opgehaald_op)}.`
+      : "Het begin van de koerslijn volgt uit het jaarverslag.";
+  if (bron === "splitsingen") {
+    if (a.reden !== null) return "De koerslijn is mogelijk niet volledig op splitsingen gecontroleerd.";
+    return a.splitsingen.opgehaald_op ? `De controle op splitsingen gebruikt de gegevens ${van(a.splitsingen.opgehaald_op)}.`
+      : "Zonder splitsingshistorie blijven koers / winst en beurswaarde open en kan de koerslijn korter zijn.";
+  }
+  if (a.reden !== null) return "";
+  if (bron === "eenheid") return a.eenheid.opgehaald_op
+    ? `Koers / winst en beurswaarde gebruiken de CFI-code ${van(a.eenheid.opgehaald_op)}.`
+    : "Zonder CFI-code blijven koers / winst en beurswaarde open.";
+  return a.wisselkoers?.opgehaald_op ? `Koers / winst gebruikt de wisselkoersen ${van(a.wisselkoers.opgehaald_op)}.`
+    : "Zonder wisselkoers blijft koers / winst open.";
 }
 
 function Tegels({ a, achterstand }: { a: Prijsanalyse; achterstand?: string }) {

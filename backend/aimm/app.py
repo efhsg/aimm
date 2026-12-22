@@ -275,6 +275,8 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
             _, actueel = werk_bij(db, sleutel)
             analyse = opslag.uitkomst(actueel, "verdienkracht")
             melding = ontbrekende_bestanden(opslag, actueel)
+            if analyse and analyse.get("onbereikbaar"):
+                melding = melding or f"{normalisatie.reden(analyse)} Alleen uitkomsten die daarop rusten, blijven open."
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opvraag = db.execute("""
@@ -335,7 +337,7 @@ def open_prijs(id: int, code: str):
         reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code)
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
-    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering), bestanden)
+    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering), bestanden, *notering[:2])
     with verbinding() as db:
         controleer_notering(db, id, code)
         prijzen = Prijzen(db)
@@ -355,7 +357,7 @@ def _actuele_reeks(db, id):
     return opslag.reeks(actueel) if actueel is not None else None
 
 
-def _haal_prijsbronnen(bronnen, bestanden):
+def _haal_prijsbronnen(bronnen, bestanden, isin, code):
     """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een wisselkoers die
     de koersdatum nog mist. Na een mislukte opvraag geldt het vorige bestand."""
     vandaag = datetime.now(TIJDZONE).date()
@@ -368,7 +370,7 @@ def _haal_prijsbronnen(bronnen, bestanden):
         soort, identificatie = bronnen[bron]
         try:
             bestand = haal_prijsbron(soort, identificatie)
-            normalisatie.controleer_prijsbron(soort, bestand)
+            normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
             return bron, bestand, None
         except (KeyError, TypeError, ValueError) as fout:
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
@@ -538,9 +540,8 @@ def verzamel(id, code, isin, ververs):
                 fout = None
                 reeksen, actueel = werk_bij(db, uitkomst.sleutel)
                 if uitkomst.soort == "opgehaald" and ververs and actueel != uitkomst.levering:
-                    fout = ((normalisatie.reden(reeksen[uitkomst.levering])
-                             or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
-                            + " De eerdere cijfers blijven staan.")
+                    fout = (normalisatie.reden(reeksen[uitkomst.levering])
+                            or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
                 controleer_notering(db, id, code)
                 rond_af(db, id, code, fout)
     except (ValueError, Ontbreekt) as fout:

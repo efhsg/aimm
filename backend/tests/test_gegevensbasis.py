@@ -15,6 +15,8 @@ def test_keuze_hangt_alleen_af_van_de_opgeslagen_reeksen():
         4: reeks(4, model=None, bevestigd=False, reden="ISIN wijkt af."),
         5: reeks(5, versie=PUBLICATIEKEUZE - 1),
         6: None,
+        # Leesbare jaren, maar een nodig verslag of rapportpakket was onbereikbaar.
+        7: {**reeks(7), "onbereikbaar": [{"soort": "rapportpakket", "boekjaar": 2025}]},
     }
     for nummer, kandidaat in onbruikbaar.items():
         assert gegevensbasis({**basis, nummer: kandidaat}) == 2

@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
+from ..boekjaren import MAX_BOEKJAREN
 from . import grondslag
 from .lezers import esef as lezer
 from .lezers.xbrl import IFRS, boekjaar
@@ -26,6 +27,32 @@ class Vindplaats(NamedTuple):
     ids: dict
 
 
+def _groepen(register):
+    """De opgaven in het register per verslagperiode en pakket: hetzelfde pakket kan vaker zijn ingediend."""
+    groepen = defaultdict(list)
+    for p in lezer.register(register.inhoud):
+        groepen[date.fromisoformat(p["period_end"]), p.get("sha256") or p.get("json_url")].append(p)
+    return groepen
+
+
+def onbereikbaar(bestanden, *, pakketten):
+    """De bestanden die het register noemt en die de levering mist, voor zover de getoonde reeks erop kan rusten.
+    `pakketten`: of het model uitkomsten met het rapportpakket onderbouwt. Een verslag van vóór het eerste getoonde
+    boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans."""
+    groepen = _groepen(bestanden["ESEF-register"])
+    eerste = max((boekjaar(einde) for einde, _ in groepen), default=0) + 1 - MAX_BOEKJAREN
+    uit = []
+    for (einde, _), versies in groepen.items():
+        for soort, veld in (("jaarverslag", "json_url"), ("rapportpakket", "package_url")):
+            if soort == "rapportpakket" and not (pakketten and any(p.get(veld) for p in versies)):
+                continue
+            if boekjaar(einde) >= eerste and not any(p.get(veld) in bestanden for p in versies):
+                uit.append({"soort": soort, "boekjaar": boekjaar(einde), "eind": einde.isoformat(),
+                            "landen": sorted({p["country"] for p in versies if p.get("country")})})
+                break  # zonder jaarverslag zegt het pakket niets extra
+    return sorted(uit, key=lambda b: (b["eind"], b["soort"], b["landen"]), reverse=True)
+
+
 def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None,
          per_aandeel=None):
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
@@ -33,11 +60,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
     `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel, ook met een uitsplitsing."""
     bestand = bestanden["ESEF-register"]
-    groepen = defaultdict(list)
-    for p in lezer.register(bestand.inhoud):
-        einde = date.fromisoformat(p["period_end"])
-        groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
-    for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
+    for (einde, _), versies in sorted(_groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True):
         yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
                              per_rol, vindplaatsen, toelichtingen or {}, per_aandeel)
 
@@ -48,7 +71,9 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
     if bron is None:
-        raise ValueError(f"Noodzakelijk ESEF-verslag voor {einde_verslag} ontbreekt.")
+        return  # `onbereikbaar` meldt wat hierdoor ontbreekt
+    # Een pakket met dezelfde hash onderbouwt de feiten ook als het via een andere indiening binnenkwam.
+    rapport = next((bestanden[r["package_url"]] for r in (bron, *versies) if r.get("package_url") in bestanden), None)
     pad = bron["json_url"]
     verslag = lezer.Verslag(bestanden[pad].inhoud)
     # Hetzelfde pakket kan in meerdere landen zijn ingediend.
@@ -71,7 +96,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         "ESEF", publicatie.referentie, publicatie.bekend_op, boekjaar(einde_verslag), taxonomieen)
     if taxonomieen != {IFRS}:
         return
-    pakket = bestanden.get(bron.get("package_url")) if onderbouwing is not None else None
+    pakket = rapport if onderbouwing is not None else None
     staten, ankers = ({} if per_rol else []), set()
     if pakket:
         try:
@@ -85,7 +110,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     if vindplaatsen is not None:
         # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
         vindplaatsen[publicatie.referentie] = Vindplaats(
-            p.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
+            p.get("viewer_url"), rapport, namen, ids)
     for feit in feiten:
         if feit.tekstblok:
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:

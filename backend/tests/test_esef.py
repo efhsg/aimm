@@ -1,6 +1,14 @@
+import json
+from datetime import UTC, datetime
+
+import pytest
+
+from aimm.brondata import Bronbestand
 from aimm.normalisatie.banken import _esef_jaar
 from aimm.normalisatie.publicaties import laatste
-from aimm.normalisatie.xbrl import Publicatie
+from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
+from aimm.ophalen import esef
+from aimm.ophalen.web import Antwoord
 
 
 def test_registratie_voor_afsluiting_volgend_boekjaar_bewijst_volgorde():
@@ -107,3 +115,21 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
     del posten[ander]
     del staat[beheer]
     assert jaar(posten, staat, {(beheer, ander)})["kosten"] is None
+
+
+@pytest.mark.parametrize("weg, gemist", [
+    ((), []),
+    (("NL25.zip",), []),                    # hetzelfde pakket komt via de Britse indiening binnen
+    (("NL25.json", "GB25.zip"), []),        # feiten en pakket uit verschillende indieningen van hetzelfde pakket
+    (("NL25.zip", "GB25.zip"), [("rapportpakket", 2025)]),
+    (("NL24.json",), [("jaarverslag", 2024)]),
+    (("NL15.json",), []),                   # buiten de getoonde tien boekjaren
+])
+def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
+    nu = datetime(2026, 12, 22, tzinfo=UTC)
+    register = json.dumps({"data": [{"attributes": {
+        "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "country": naam[:2],
+        "json_url": f"/LEI/{naam}.json", "package_url": f"/LEI/{naam}.zip"}} for naam in ("NL25", "GB25", "NL24", "NL15")]}).encode()
+    monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
+    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register))}
+    assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
