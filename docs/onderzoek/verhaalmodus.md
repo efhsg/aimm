@@ -1,0 +1,155 @@
+# Twee modi: de cijfers en het verhaal
+
+Verslag van een brainstorm met Erwin en een proef voor Shell op 22 december 2026.
+Dit is onderzoek, geen spec. Er is niets gebouwd.
+
+## Het idee
+
+AIMM krijgt per aandeel twee modi.
+
+| | Modus 1 · de cijfers | Modus 2 · het verhaal |
+|---|---|---|
+| Wat | Wat gebeurde, per vraag van de belegger | Wat het betekent, over de vragen heen |
+| Hoe | Vaste regels: dezelfde invoer geeft dezelfde uitkomst | Interpretatie door AI, vanuit meerdere gezichtspunten |
+| Bron | XBRL-bedragen en gepubliceerde verwachtingen | De cijfers van modus 1, met context |
+| Status | Feit, afgeleid of geschat | Altijd een lezing, nooit een feit |
+
+Modus 1 is wat Verdienkracht en Prijs nu zijn. Modus 2 is nieuw: specialisten kijken elk
+vanuit hun vak naar het bedrijf, en een generalist smeedt hun stukken tot één verhaal.
+Te veel verhalen is niet het doel. De synthese is het product; de specialisten zijn de
+onderbouwing erachter.
+
+## De keten
+
+1. **Cijfers** uit modus 1, als vast pakket met hun status.
+2. **Specialisten** die de belegger kiest. Ze schrijven los van elkaar, in hetzelfde korte format.
+3. **Generalist** die er één volledig en samenhangend verhaal van maakt. Hij benoemt
+   consensus en strijd en middelt niet.
+4. **Eén nalezer** op een ander model. Hij toetst feiten en redenering in één keer.
+   De generalist verbetert één keer.
+
+Drie regels:
+
+- Geen getal over het bedrijf dat niet in het pakket staat.
+- Een feit over de wereld heeft een gelezen bron met datum. Zonder bron vervalt het.
+- Een botsing die niet te beslechten is, blijft onbeslist.
+
+Eén stukje code zoekt elk getal uit het verhaal op in het pakket.
+
+De specialisten uit de brainstorm: fundamentele belegger, geopolitiek analist, technisch
+specialist, sectorkenner, forensisch accountant, kredietanalist, waarderingsspecialist en
+een tegenstem die het sterkste tegenargument zoekt.
+
+## Het scherm
+
+Op het canvas getekend, niet in de werkmap bewaard:
+
+- Het verhaal staat voorop. De specialisten staan eronder, ingeklapt.
+- Een dragende vraag en een kern van drie zinnen openen het verhaal.
+- De kantlijn toont per alinea de status: consensus, strijd of volgen, met de hardheid van het bewijs.
+- Onder elke alinea staat wie haar draagt, met `↔` tussen partijen die botsen.
+- Naast elke alinea staat een minigrafiek uit modus 1, met de jaren uitgelicht waar de alinea over gaat.
+- Het verhaal staat in een schreefletter, de cijfers niet. Zo is de modus zonder label herkenbaar.
+- Wat niet is bekeken, staat erbij.
+
+## De proef
+
+**Opzet.** Vijf specialisten (fundamenteel, geopolitiek, sector, forensisch, tegenstem)
+kregen hetzelfde [cijferpakket](verhaalmodus-proef-shell/pakket-shell.md). Alleen de
+geopolitiek analist mocht het web gebruiken, voor context over de wereld. De tegenstem en
+de nalezer draaiden op een ander model dan de rest.
+
+| Stap | Uitkomst | Bestand |
+|---|---|---|
+| Specialisten | Vijf stukken van hooguit 240 woorden | [fundamenteel](verhaalmodus-proef-shell/fundamenteel.md) · [geopolitiek](verhaalmodus-proef-shell/geopolitiek.md) · [sector](verhaalmodus-proef-shell/sector.md) · [forensisch](verhaalmodus-proef-shell/forensisch.md) · [tegenstem](verhaalmodus-proef-shell/tegenstem.md) |
+| Synthese | Vraag, kern en vijf alinea's | [synthese](verhaalmodus-proef-shell/synthese.md) |
+| Nalezing | 7 fouten, waarvan 1 zwaar, plus 2 opmerkingen | [nalezing](verhaalmodus-proef-shell/nalezing.md) |
+| Herschrijven | Alle 9 punten verwerkt | [synthese 2](verhaalmodus-proef-shell/synthese-2.md) |
+| Getallentoets | Elk getal staat in het pakket, behalve één wereldfeit met bron | — |
+| Tweede nalezing | "Bijna": 5 nieuwe punten, geen zware, geen onjuist feit | [nalezing 2](verhaalmodus-proef-shell/nalezing-2.md) |
+
+**De dragende vraag** die de generalist koos: "Draagt Shells verdienkracht de koers, of
+alleen de schok van 2026?"
+
+**Wat het verhaal vond dat de cijferpagina niet geeft.**
+
+- De koers / winst van 15,9 ligt boven de band van 5,0 tot 12,4 over vijf jaar. De prijs
+  rekent al op de hoge omzet die analisten voor 2026 verwachten.
+- De toegezegde aandeleninkoop van 12 miljard USD per jaar neemt bijna driekwart van de
+  kas na leases en rente van ≈ 16.507 in 2025, vóór dividend.
+- De dekking van ≈ 105,0% over vijf jaar is zachter dan zij lijkt: de geschatte leases en
+  de niet in te delen ontvangsten zijn elk groter dan het verschil waarop zij rust.
+- Twee specialisten kwamen los van elkaar op dezelfde drempel: de kas van 2026 boven of
+  onder ≈ 27.759.
+
+**Wat de geopolitiek analist toevoegde.** De hoge verwachting voor 2026 volgt uit een
+aanvoerschok: de Straat van Hormuz ging begin maart 2026 feitelijk dicht en Brent steeg
+van 60,72 naar boven 109 dollar. Erwin bevestigde dat dit klopt. De analist las alleen
+zoeksamenvattingen, niet de artikelen. Zijn bronnen:
+[IEA, Gas Market Report Q2 2026](https://www.iea.org/reports/gas-market-report-q2-2026/executive-summary),
+[Engine, Recap 2026](https://engine.online/news/recap-2026-the-year-in-crude-oil-858b) en
+[Gulf News, december 2026](https://gulfnews.com/business/energy/oil-prices-mixed-as-brent-and-wti-slip-as-murban-crude-jumps-42-outlook-for-2027-1.500788318).
+
+**Kosten.** Negen modelaanroepen, ongeveer 700.000 tokens en zo'n zes minuten rekentijd.
+
+## Wat we leerden
+
+- **Het levert inzicht.** De specialisten waren specifiek, noemden cijfers uit het pakket
+  en gaven een toetsbare drempel.
+- **De generalist is de zwakste schakel.** Alle getallen klopten. De fouten zaten in
+  verbanden en stelligheid: een verzonnen verband ("hier raakt de prijsschok de
+  belegger", terwijl de kas in 2025 zakte en de schok in 2026 kwam), een strijd die de
+  opening al besliste, en specialisten in het verkeerde kamp.
+- **De nalezing is verplicht.** Zonder haar had een overtuigend en deels onjuist verhaal
+  op het scherm gestaan.
+- **Eén herschrijfronde volstaat.** Alle eerdere fouten verdwenen en er kwam geen zware bij.
+- **Een verse nalezer vindt altijd iets.** De stopregel moet simpel zijn: geen zware bevinding, dan klaar.
+- **De woordgrens kost voorbehouden.** Bij 65 woorden per alinea schrapte de generalist
+  bijzinnen. Twee van de vijf nieuwe punten waren zo'n geschrapt voorbehoud.
+- **"Consensus" vraagt een scherpere betekenis.** Eens zijn is iets anders dan niet tegenspreken.
+- **Het pakket bepaalt de kwaliteit.** Alle vijf misten schuld, segmentcijfers en de winst
+  over 2026. Stap 10 en 11 maken modus 2 direct beter.
+- **Een actuele bron is een voorwaarde.** Een eerder voorbeeldverhaal zonder panel ging
+  ervan uit dat de piek van 2022 het laatste hoofdstuk was.
+
+## Outlook
+
+Het verhaal moet ook vooruitkijken, met de verwachting van het bedrijf zelf en die van
+buitenstaanders. Het [kwaliteitskader](../theorie/kwaliteitskader.md) geeft de regel: een
+gepubliceerde verwachting is een brongegeven, geen eigen prognose.
+
+Voor Shell is op 22 december 2026 nagegaan wat er is.
+
+| Bron | Wat | Bruikbaar |
+|---|---|---|
+| Analisten, via EODHD | Omzet en winst per aandeel voor het lopende en het volgende boekjaar, met laagste, hoogste, aantal analisten en bijstellingen. Historie terug tot 2017 | Omzet: ja. Winst per aandeel: de eenheid klopt niet tussen de jaren en moet eerst worden uitgezocht |
+| Analisten | Marge, kas, investeringen | Niet beschikbaar |
+| Het bedrijf, jaarverslag 2025 | Geen prognose voor omzet of marge. Wel doelen: investeringen van 20 tot 22 miljard USD per jaar over 2025–2028, kostenverlaging van 5 tot 7 miljard USD eind 2028, dividend +4% per jaar | Alleen als tekst, met de passage erbij |
+
+De verwachting van analisten kan deterministisch in modus 1, met bron en datum en
+zichtbaar gescheiden van de historie. De doelen van het bedrijf zijn tekst en horen bij
+een specialist in modus 2. Het model voorspelt zelf niets. De bandbreedte tussen de
+laagste en hoogste analist hoort in beeld: voor 2026 loopt zij van 269.555 tot 441.652.
+
+Niet nagegaan: kwartaalberichten, andere bedrijven, en of EODHD voor kleine aandelen genoeg analisten heeft.
+
+## Bewust nog niet
+
+Ideeën uit de brainstorm die niet nodig waren om bij Shell tot een bruikbaar verhaal te komen:
+
+- meerdere verhalen per bedrijf en vaste vragen;
+- twee aparte feitenchecks en een markering bij elke bewering;
+- trefzekerheid van specialisten door de jaren heen;
+- een eigen these van de belegger laten toetsen, en doorvragen aan een specialist;
+- gewichten per specialist en een ronde waarin specialisten op elkaar reageren;
+- aantekeningen van specialisten in de grafieken van modus 1.
+
+## Open, en aan Erwin
+
+- **Tekst als bron.** De doelen van het bedrijf en het "waardoor" staan in tekst. De
+  architectuur laat tekst alleen toe als Erwin dat per stap toestaat.
+- **Een model in de analyse.** Modus 2 brengt een AI-model binnen. Waar dat in de vijf modules thuishoort, is niet besproken.
+- **De verhouding tot stap 08 tot en met 12.** De synthese is in feite het kwaliteitsoordeel in verhaalvorm.
+- **De technisch specialist.** Hij beantwoordt de vraag naar het moment, naast kwaliteit en prijs.
+- **Wanneer een verhaal oud is.** Het jaarverslag, de wereld en de koers hebben elk een eigen klok.
+- **De proef is één bedrijf.** Ahold Delhaize heeft een ander patroon: een dip in 2023–2024 en herstel in 2025. Daar is geen panel op gedraaid.
