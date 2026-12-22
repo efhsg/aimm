@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06b, 09, 09a–09j (op 09f3 na), 09l en 09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06b, 09, 09a–09j, 09l en 09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
