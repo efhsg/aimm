@@ -41,6 +41,11 @@ if [ "$#" -gt 0 ]; then
     fi
 
     aanvullen COMPOSE_PROJECT_NAME "$naam"
+    # PromptManager controleert de projectnaam met docker compose config, buiten scripts/compose.sh.
+    # Laat ook die opdracht de worktreeconfiguratie met alleen-lezen broncache gebruiken.
+    . scripts/cachemap.sh
+    aanvullen COMPOSE_FILE compose.yaml:compose.broncache.yaml
+    aanvullen AIMM_BRONCACHE "$cache"
     if [ -z "$(waarde DB_WACHTWOORD .env)" ]; then
         # PostgreSQL gebruikt het ingestelde wachtwoord alleen bij de eerste initialisatie.
         volume=$(docker volume ls -q --filter "label=com.docker.compose.project=$naam" --filter label=com.docker.compose.volume=db-data)
