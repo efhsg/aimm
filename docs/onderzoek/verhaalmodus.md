@@ -1,4 +1,4 @@
-# Twee modi: de cijfers en het verhaal
+# De cijfers, het verhaal en de dialoog
 
 Verslag van een brainstorm met Erwin en twee proeven op 22 december 2026: Shell en Ahold Delhaize.
 Dit is onderzoek, geen spec. Er is niets gebouwd.
@@ -72,6 +72,48 @@ zelf kiest. Erwin stelde dit op 22 december 2026, na de tweede proef.
 - De generalist levert één ding extra: per alinea de zin voor laag 2.
 
 Nog niet beslist: of bij het openen alles dicht staat, of één alinea open, bijvoorbeeld de eerste strijd.
+
+## De dialoog
+
+Naast de twee modi komt een derde onderdeel: een losse dialoog met één specialist. Erwin
+omschreef het op 22 december 2026 als een "aanvulling op modus 1 en 2, gericht op het
+bedrijf en de expertise van de AI rol". Zijn voorbeeld: de belegger kiest bij Shell de
+geopolitiek duider en vraagt of de spanningen in het Midden-Oosten en Oekraïne een
+stijging of juist een daling van de olieprijs waarschijnlijk maken.
+
+| | Modus 1 · de cijfers | Modus 2 · het verhaal | De dialoog |
+|---|---|---|---|
+| Vraag | Wat gebeurde er? | Wat betekent het? | Wat wil ík weten? |
+| Wie | Regels | Panel en generalist | Eén specialist |
+| Aard | Feit, afgeleid of geschat | Lezing | Mening van een vakman |
+| Voorspellen | Nee | Nee | Ja, als zijn verwachting |
+| Bewaard | Ja | Ja, per jaarverslag | Nee |
+
+**Voorspellen mag hier.** AIMM voorspelt zelf niet, in modus 1 noch in het vaste verhaal.
+In de dialoog mag de specialist wel een verwachting uitspreken. Het is zijn mening in
+gesprek, geen uitkomst van AIMM. Zij komt niet in een grafiek en niet in het vaste verhaal.
+
+**Gericht** betekent twee grenzen:
+
+- **Op het bedrijf.** Een vraag over de olieprijs hoort erbij omdat het antwoord uitkomt
+  bij Shell: wat doet zo'n beweging met omzet, marge en kas.
+- **Op de expertise van de rol.** De geopolitiek duider praat over de wereld en wat die
+  voor het bedrijf betekent. Bij een vraag over leases verwijst hij naar de forensisch accountant.
+
+**De opdracht aan de rol.**
+
+- Hij kent het cijferpakket, zijn eigen stuk en de synthese.
+- Hij blijft bij het bedrijf en bij zijn vak, en verwijst anders door.
+- Een verwachting heeft een redenering, een mate van zekerheid en wat hem ongelijk geeft.
+- Een feit over de wereld heeft een gelezen bron met datum.
+- Hij geeft geen advies over kopen of verkopen.
+
+Het gesprek vertrekt vanaf een plek op het scherm: een cijfer in modus 1 of een alinea in
+modus 2. De specialist weet dan waar de vraag bij hoort. In de lagen van het verhaal is
+dit laag 4: van "wat zei de specialist" naar "wat wil je hem vragen".
+
+Twee risico's: een sturende vraag krijgt snel gelijk, en "moet ik nu kopen?" ligt één
+vraag verderop. De dialoog is niet beproefd.
 
 ## Eerste proef: Shell
 
@@ -265,7 +307,8 @@ Ideeën uit de brainstorm die niet nodig waren om bij Shell tot een bruikbaar ve
 - meerdere verhalen per bedrijf en vaste vragen;
 - twee aparte feitenchecks en een markering bij elke bewering;
 - trefzekerheid van specialisten door de jaren heen;
-- een eigen these van de belegger laten toetsen, en doorvragen aan een specialist;
+- een eigen these van de belegger laten toetsen;
+- geheugen tussen gesprekken in de dialoog, en een knop "wat zegt de tegenstem hierop?";
 - gewichten per specialist en een ronde waarin specialisten op elkaar reageren;
 - aantekeningen van specialisten in de grafieken van modus 1.
 
