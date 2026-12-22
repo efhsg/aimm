@@ -29,21 +29,37 @@ keten Profi. De aankoop van een onderneming valt buiten de kasinvesteringen.
 
 Volg de [bestaande architectuur](../../../CLAUDE.md#architectuur). Normalisatie
 behoudt de [totale afschrijvingen](../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
-en levert voor deze vergelijking de afschrijvingen op de betrokken activa,
-inclusief uitputting, zonder bijzondere waardeverminderingen, terugnemingen
-en afschrijvingen op gebruiksrechten buiten de kasinvesteringen. Gebruik de
-passende directe post of een sluitende uitsplitsing uit dezelfde ESEF- of
-SEC/XBRL-publicatie. Gebruik in een XBRL-tekstblok alleen een eenduidige
-combinatie van boekjaar, rij, kolom en eventuele gekoppelde voetnoot.
+en levert voor deze vergelijking afschrijvingen inclusief uitputting, zonder
+bijzondere waardeverminderingen en terugnemingen. Neem alleen activasoorten
+mee waarvan de aankopen in de bruto kasinvesteringen vallen. Sluit ook
+afschrijvingen op gebruiksrechten buiten die investeringen uit. Maak binnen
+een passende activasoort geen onderscheid naar herkomst. Kunnen de meegetelde
+afschrijvingen ook betrekking hebben op bij overnames verkregen immateriële
+activa, meld dan dat de vervangingsbehoefte te hoog en het verschil te laag
+kan zijn geschat.
+
+Gebruik de passende directe post of een sluitende uitsplitsing uit dezelfde
+ESEF- of SEC/XBRL-publicatie. Voor afschrijvingen kan ook een XBRL-tekstblok
+de bedragen leveren. Uit de toelichting moeten betekenis, boekjaar, valuta,
+schaal, rij, kolom en eventuele bijbehorende voetnoot eenduidig blijken.
+Een uitsplitsing moet aansluiten op het bijbehorende totaal.
 De periode van het tekstblok alleen bewijst het jaar van een vergelijkend
 bedrag niet. Geen regels per onderneming.
 
 Analyse vergelijkt per boekjaar dezelfde groep, periode, valuta en grondslag.
+Is bij verder gelijke afbakening alleen onzeker of een uit te sluiten
+leaselast in de afschrijvingen zit, toon dan op basis van de gerapporteerde
+bedragen de schatting als **hoogstens** en het verschil als **minstens**.
+Leg uit dat aftrek van de leaselast het verschil alleen kan vergroten.
+Een negatieve ondergrens bewijst geen tekort. Jaren met alleen grenzen
+tellen voor geen van de gemiddelden mee.
+
 Bereken alle drie de rekenkundige gemiddelden over dezelfde volledige paren
 op de grondslag en in de valuta van het recentste geldige paar. Toon de
 meetellende jaren. Bij minder dan twee paren volstaan jaarbedragen. Bij
 onzekerheid blijven de bekende bedragen zichtbaar met de reden voor het
-ontbrekende deel. Rapportage toont de opgeslagen uitkomst. Geen prognose,
+ontbrekende deel. Staat alleen een deel van de aankopen vast, dan blijven
+het brutototaal en het verschil open. Rapportage toont de opgeslagen uitkomst. Geen prognose,
 werkkapitaalberekening of rendement op groei in deze stap.
 
 ## Acceptatietest eigenaar
@@ -52,16 +68,15 @@ Open na **Opnieuw ophalen** eerst de drie ondernemingen hieronder. Controleer in
 de jaarbedragen en volg de afschrijvingen van 2025 terug naar de toelichting.
 De laatste kolom is een rekencontrole over alleen deze drie boekjaren,
 afgerond na berekening. Er is geen extra periodekeuze nodig.
-De rij van Ahold toont de verwachte uitkomst na 09f voor de publicaties uit de
-[bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize).
 
 | Onderneming | Bruto 2023 / 2024 / 2025 | Vergelijkbare afschrijvingen 2023 / 2024 / 2025 | Gemiddeld verschil |
 |---|---:|---:|---:|
 | [Shell](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm) · USD | 22.993 / 19.601 / 18.947 | 18.367 / 17.702 / 16.918 | 2.851 |
 | [Ahold Delhaize](https://media.aholddelhaize.com/media/xiknotj4/financial-statements-and-sustainability-notes.pdf) · EUR | 2.434 / 2.299 / 2.564 | 2.133 / 2.144 / 2.186 | 278 |
-| [Apple](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) · USD | 10.959 / 9.447 / 12.715 | onbekend voor alle drie jaren | — |
+| [Apple](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) · USD | 10.959 / 9.447 / 12.715 | hoogstens 8.500 / 8.200 / 8.000 | — |
 
-**Bronproef.** De ESEF-verwijzingen zijn controlepunten voor deze proef.
+**Bronproef.** Controleer bij Shell en Ahold in **Bekijk bedragen** ook het
+boekjaar, de valuta en de schaal van de gebruikte tabelbedragen.
 Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
 
 - **Shell** — [2024](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2024-12-31/ESEF/NL/0/shel-2024-12-31-en.json)
@@ -72,6 +87,8 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
   de jaarlast op gebruiksrechten af, op dezelfde manier gecorrigeerd via de
   voetnoot bij de jaarlast. Dat is 4.738 / 5.001 / 5.248. In 2025 geeft
   25.299 − 3.175 + 42 − (5.600 − 352) dus 16.918.
+  Zonder eenduidige koppeling van de 352 aan de 5.600 blijven schatting
+  en verschil voor 2025 open met die reden.
 - **Ahold Delhaize** — [2024](https://filings.xbrl.org/724500C9GNBV20UYRX36/2024-12-29/ESEF/NL/0/aholddelhaize-2024-12-29-en.json)
   (f-420, f-466) en [2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json)
   (f-418, f-464). Trek van de afschrijvingen uit `DisclosureOfExpensesByNatureExplanatory`
@@ -79,24 +96,25 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
   `DisclosureOfLeasesExplanatory` (1.336 / 1.333 / 1.400) af. Het directe totaal
   gaat voor afgeronde deelbedragen. Controleer dat de schatting zichtbaar blijft.
 
-  Vergelijk de bruto bedragen met **Van winst naar kas**. Voor de drie onderbouwde
-  jaren zijn de verschillen **301 / 155 / 378** miljoen euro. Alle drie tellen mee.
-
-  Zolang voor een jaar alleen de materiële aankopen vaststaan, zie ik de bekende
-  betaling, de geschatte vervangingsbehoefte en de reden voor de beperking.
-  De bruto kasinvesteringen, het verschil en de vrije kasstroom blijven dan open.
-  Alleen volledige paren tellen mee voor de drie gemiddelden. Vóór 09f kan AIMM
-  voor Ahold geen van de jaren 2023–2025 in die gemiddelden meenemen.
+  Vergelijk de bruto bedragen uit de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
+  met **Van winst naar kas**. De verschillen zijn **301 / 155 / 378** miljoen
+  euro. Alle drie tellen mee.
 - **Apple** — `us-gaap:Depreciation` in noot 5 geeft 8.500 / 8.200 / 8.000.
   Noot 8 vermeldt financiële gebruiksrechten binnen de materiële activa.
-  Hun boekwaarde geeft geen afzonderlijke jaarlast. Toon de kasinvesteringen
-  en die beperking. Laat de schatting en het verschil voor deze jaren open.
+  Hun boekwaarde geeft geen afzonderlijke jaarlast. Controleer dat de
+  verschillen **minstens 2.459 / 1.247 / 4.715** miljoen dollar bedragen
+  op basis van de gepubliceerde cijfers. Noot 5 rondt af op 0,1 miljard.
+  Geen van deze jaren telt mee voor de gemiddelden.
 
 Wissel tussen vijf en tien jaar. Controleer de gemiddelden aan de hand van de
 meetellende jaren. Het verschil heet nergens gerealiseerde uitbreidingsinvestering.
 
 Voer daarna de [aanvullende praktijkproef met zeven ondernemingen](../../../docs/onderzoek/groei-en-herinvestering.md)
-uit. Controleer vooral de leaseafschrijvingen bij Disney, de groepscijfers
+uit. Voor Disney 2025 vervangt deze controle de open uitkomst in de proef.
+Vergelijk de materiële aankopen van 8.024 met de materiële afschrijvingen
+van 3.859, zonder de 1.467 aan immateriële afschrijvingen. Zolang alleen de
+opname van de leaselast van 23 onzeker is, blijft het verschil minstens
+**4.165** miljoen dollar. Controleer de groepscijfers
 rond Kenvue bij Johnson & Johnson en de voortgezette activiteiten na de
 afsplitsing van Opella bij Sanofi. Gebruik Air Liquide voor de controle op
 bruto afschrijvingen en verschillende namen voor dezelfde aankoop.
