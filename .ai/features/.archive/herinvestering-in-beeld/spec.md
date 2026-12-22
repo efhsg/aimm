@@ -27,15 +27,15 @@ Na deze stap zie ik het antwoord in één beeld.
    dezelfde soorten activa. Daarna staat wat dat niet bewijst.
 
 Alle getallen, statussen en redenen komen uit de opgeslagen analyse van
-[stap 09](../.archive/09-groei-en-herinvestering/spec.md). Deze stap verandert geen
+[stap 09](../09-groei-en-herinvestering/spec.md). Deze stap verandert geen
 berekening en geen betekenis. De bouwer beslist welke bewerking de software nodig heeft.
 
 ## Weergave
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[grafieken](../../../docs/ontwerp/design.md#4-grafieken) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De
-[schets voor Ahold Delhaize](../../../docs/ontwerp/herinvestering-in-beeld/ahold-5jaar.html)
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[grafieken](../../../../docs/ontwerp/design.md#4-grafieken) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). De
+[schets voor Ahold Delhaize](../../../../docs/ontwerp/herinvestering-in-beeld/ahold-5jaar.html)
 toont de opbouw. Ze is naslag voor vorm en tekst, geen code om over te nemen.
 
 **Waarom lijnen.** Het ontwerp gebruikt staven voor bedragen per jaar. Hier gaat de vraag
@@ -84,7 +84,7 @@ bedrag. De grafiek heeft een `aria-label` met alle jaren en waarden.
 De bedragen hieronder komen uit de gedeelde broncache op 22 december 2026. Voor Netflix,
 Sligro en ASML geldt de actuele analyse uit de [bouwproef](implementation/report.md).
 Bedragen in miljoenen. De herkomst per bedrag staat in **Bekijk bedragen**. Zie ook
-[stap 09](../.archive/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar).
+[stap 09](../09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar).
 
 | Onderneming | Jaren | Bruto kasinvesteringen | Geschatte vervangingsbehoefte | Verschil | Gemiddeld |
 |---|---|---|---|---|---|

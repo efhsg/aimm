@@ -84,3 +84,58 @@ Beproefd in de eigen testomgeving met leveringen uit de gedeelde broncache, zond
 - Een tekort en meer dan één valuta zijn alleen met bedachte jaren beproefd.
 - De andere kaarten zijn niet beeld voor beeld vergeleken. Hun code en stijlregels zijn niet gewijzigd.
 - Er is geen automatische test toegevoegd.
+
+<!-- promptmanager-loop-run-trace run=701 -->
+## Runspoor AIMM #106
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #106 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #106
+- Keten: `Implementation`
+- Branch: `delivery/run-701-herinvestering-in-beeld` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `09565d2abed0`, spec `d02a27db3b84`
+
+### Release
+
+- Releasecommit: `7e85115dd14f`
+- Mergecommit: `0bd36aec1162`
+- Gedeployde commit: `0bd36aec1162`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - Release (item #12160), 2026-12-22 17:20:48, uitkomst: refused: The release command refused; nothing changed.
+  - Release (item #12160), 2026-12-22 17:22:23, uitkomst: refused: The release command refused; nothing changed.
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `09565d2abed0`, spec `d02a27db3b84`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `09565d2abed0`, spec `d02a27db3b84`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `09565d2abed0`, spec `d02a27db3b84`
+- Eerdere controlerondes: 3
+
+### Hoofdbranch
+
+- Hoofdbranch `8e1619a8954f` samengevoegd na de acceptatie: merge `7e85115dd14f`
+- Controles op het samengevoegde resultaat (item #12166): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `b486a42d3a20`, spec `b7b009bef480`, bevindingen: 1
+  - hoog: Bij één bekend positief bedrag of uitsluitend gelijke bedragen wordt de rasterstap één euro terwijl de schaal bij nul begint, waardoor een proef met slechts 61 miljoen aan bekende investeringen 61.000.001 rasterlijnen oplevert en Verdienkracht kan vastlopen zodra bijvoorbeeld alleen het nieuwste ja…
+  - Tegelijk met de controles (item #12135): controles green in 49 s, review in 84 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `47dbb4a7ccd8`, spec `d02a27db3b84`, bevindingen: 1
+  - middel: Bij een omslag van een klein overschot naar een groot tekort kan het positieve verschil in de gearceerde tekortband van het volgende jaar belanden: met tien jaren, 700 pixels grafiekbreedte, investeringen van 850, 900, 800, 850, 900, 800, 850, 800, 720 en 420 tegenover telkens 700 vervanging staat …
+  - Tegelijk met de controles (item #12144): controles green in 43 s, review in 62 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `09565d2abed0`, spec `d02a27db3b84`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12151): controles green in 42 s, review in 36 s
+
+### Acceptatieproeven
+
+- Versie `a2045747fa6b`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 17:20:44: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
