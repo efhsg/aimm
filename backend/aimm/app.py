@@ -6,7 +6,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -375,12 +375,16 @@ def _actuele_reeks(db, id):
 
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):
     """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een wisselkoers die
-    de koersdatum nog mist. Na een mislukte opvraag geldt het vorige bestand."""
-    vandaag = datetime.now(TIJDZONE).date()
+    de koersdatum nog mist: de bron levert die dag soms pas later, dus die vraagt AIMM na een uur opnieuw.
+    Na een mislukte opvraag geldt het vorige bestand."""
+    nu = datetime.now(TIJDZONE)
 
     def nodig(bron):
-        return (bron not in bestanden or bestanden[bron].opgehaald_op.astimezone(TIJDZONE).date() != vandaag
-                or normalisatie.prijsbron_onvolledig(bron, bestanden))
+        if bron not in bestanden:
+            return True
+        opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
+        return (opgehaald_op.date() != nu.date()
+                or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden))
 
     def haal(bron):
         soort, identificatie = bronnen[bron]
