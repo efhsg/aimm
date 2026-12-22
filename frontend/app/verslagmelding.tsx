@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import type { Uitkomst } from "./verdienkracht/model";
 import { ophaaldatum } from "./verdienkracht/notatie";
 import { Melding } from "./melding";
@@ -8,6 +10,21 @@ type Verslag = NonNullable<Uitkomst["analyse"]["jaarverslag"]>;
 export function Uitgesloten({ verslag, pagina = "" }: { verslag: Verslag; pagina?: string }) {
   return verslag.uitgesloten ? <> Een verslag over {verslag.boekjaar} staat al onder{" "}
     <a href={`${pagina}#uitgesloten-${verslag.boekjaar}`}>Niet in de vergelijking</a>, met de reden.</> : null;
+}
+
+/** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte. `getroffen`: wat op dit
+    tabblad op de getoonde cijfers rust. */
+export function Ophaalmelding({ cijfers: { fout, volledig }, getroffen, knop }: {
+  cijfers: Jaarcijfers; getroffen: string; knop?: ReactNode;
+}) {
+  if (!fout) return null;
+  const laatste = volledig?.jaren.at(-1)?.jaar;
+  const deels = !!volledig?.onbereikbaar?.length;
+  return <Melding soort="fout" kop={!laatste ? "Jaarcijfers ophalen mislukt." : deels ? "Jaarcijfers deels opgehaald."
+    : "Jaarcijfers vernieuwen mislukt."} knop={knop}>
+    {fout}{volledig && laatste && <> {deels ? "Je ziet" : `${getroffen} met`} de jaarcijfers tot en met {laatste}, opgehaald op{" "}
+      {ophaaldatum(volledig.opgehaald_op, "short")}.{!deels && " Nieuwe verslagen volgen na een geslaagde verversing."}</>}
+  </Melding>;
 }
 
 /** De kop van de waarschuwing als de jaarcijfers achterlopen. */

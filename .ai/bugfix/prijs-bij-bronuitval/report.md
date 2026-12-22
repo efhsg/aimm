@@ -98,3 +98,99 @@ Erwin controleert in het scherm per storing één melding, de getroffen
 uitkomsten, waar van toepassing de datum van de behouden gegevens en de
 mogelijkheid om opnieuw te proberen. Na succesvol verversen verdwijnt
 de melding, bij Shell op beide tabbladen.
+
+## Reparatie
+
+### Oorzaak
+
+- **ESEF.** De levering bewaart het register, maar niemand vergeleek het met de ontvangen
+  bestanden. Een ontbrekend feitenbestand liet de hele reeks vervallen onder de naam
+  "verslag ontbreekt". Een ontbrekend rapportpakket bleef onopgemerkt, waardoor de
+  nieuwere, slechter onderbouwde levering won.
+- **FIRDS.** Elke bron had een eigen melding, ook als dezelfde dienst faalde. Een leeg of
+  gedeeltelijk antwoord na de storing kon bovendien de bevestigde begindatum vervangen.
+
+### Herstel
+
+- **Ophalen** zoekt per pakket één feitenbestand en één rapportpakket, zo nodig via een
+  andere indiening van hetzelfde pakket.
+- **Normalisatie** leidt uit register en levering af welke nodige bestanden ontbreken
+  (`onbereikbaar`). Verslagen van vóór de tien getoonde boekjaren tellen niet, en bij een
+  verzekeraar telt het rapportpakket niet. De keuze van de gegevensbasis geeft voorrang aan
+  de levering waaraan het minste ontbreekt. Zonder vorige levering blijven de leesbare
+  cijfers staan. Het bewijs voor één aandelenklasse blijft open zolang een indiening van
+  dat verslag ontbreekt. Is een nieuwer jaarverslag onbereikbaar, dan blijft ook de winst
+  per aandeel open.
+- **Prijsbronnen.** Een FIRDS-antwoord dat minder bevestigt dan het bewaarde bestand,
+  vervangt dat bestand niet.
+- **Scherm.** Per dienst één melding met de gevolgen, de datum van behouden gegevens en een
+  knop. Verdienkracht en Prijs delen de melding over de jaarcijfers. Het voorbehoud over de
+  begindatum staat direct bij het percentage.
+
+`PUBLICATIEKEUZE` is 96. Opgeslagen reeksen worden bij het openen opnieuw genormaliseerd.
+
+### Bewijs
+
+Proef in de browser op de echte app van deze werkmap, op 22 december 2026. FIRDS, GLEIF,
+de fundamentele EODHD-gegevens en het ESEF-register waren nagebootst. De ESEF-bestanden
+kwamen uit de twee Shell-leveringen in de broncache, met 23 en 16 bestanden. Koersen,
+wisselkoersen en splitsingen kwamen rechtstreeks van EODHD.
+
+| Geval | Uitkomst |
+|---|---|
+| Ahold, HTTP 502 zonder bevestiging | Eén melding. 35,97 EUR, lijn vanaf 13 mei 1998 (+45,5%) met voorbehoud bij het percentage. Koers / winst en beurswaarde open |
+| Ahold, HTTP 502 met bevestiging | Eén melding met de datum van de behouden gegevens. Lijn vanaf 18 juli 2016 (+68,5%) |
+| Ahold, leeg antwoord en daarna herstel | De grens blijft 18 juli 2016. Na herstel is de melding weg |
+| Shell, verversing met 16 van 23 bestanden | Melding op beide tabbladen. Levering van 20 december 03.20 uur actief, 3,00 USD, 15,9 en 255.983 miljoen EUR |
+| Shell, verversing zonder het Nederlandse pakket over 2025 | Dezelfde uitkomsten, de melding noemt alleen dat pakket |
+| Shell, volledige verversing via de knop op Prijs | Melding weg op beide tabbladen, nieuwe ophaaltijd |
+| Shell, eerste opvraag zonder dat pakket | 3,00 USD en 15,9 zichtbaar, beurswaarde open met de reden |
+
+- De automatische tests (157), typecontrole, architectuurcontrole en opslagcontrole (33 van 33) slagen.
+- Nieuwe tests dekken het pakket via een andere indiening, een verslag buiten de reeks, de
+  keuze van de gegevensbasis en een leeg FIRDS-antwoord. De eerste twee gebruiken een
+  bedacht register, omdat geen opgeslagen levering die gevallen bevat.
+- Alle 20 leveringen uit `loop-65` geven dezelfde jaarcijfers en analyse als `aa2dff5`,
+  afgezien van het nieuwe veld en het versienummer.
+- Na de browserproef is in de melding bij een gedeeltelijke eerste opvraag nog één zin
+  aangepast. Die is alleen op types gecontroleerd.
+
+### Grenzen
+
+- Het Britse pakket over 2025 bevat dezelfde verklaring over één klasse als het Nederlandse.
+  Zonder het Nederlandse pakket blijft de beurswaarde open omdat elke indiening van het
+  verslag meetelt, niet omdat elk bewijs ontbreekt.
+- Bij een eerste opvraag zonder dat pakket toont Verdienkracht de vrije kasstroom vóór
+  leases en betaalde rente (25.872 in plaats van 16.507 miljoen USD over 2025). Die
+  aanduiding volgt de bestaande regels.
+- Blijft een nodig bestand blijvend onbereikbaar, dan wachten ook nieuwe verslagen.
+- De levering bewaart niet waarom een download mislukte, alleen welk bestand ontbreekt.
+- Beurswaarde van Ahold blijft ook met CFI-code open: één aandelenklasse is niet bewezen.
+- SEC-bijlagen die niet binnenkomen, vallen buiten dit herstel.
+
+### Vervolg: verouderde fout bij openen (R1-F1)
+
+**Oorzaak.** De reden waarom een nieuwe levering niet was gekozen, stond als vaste tekst in
+`opvragen.fout` en ging voor op de herberekende reeksen. Een oude fout bleef zo staan, ook
+nadat een ander aandeel van dezelfde onderneming was ververst.
+
+**Herstel.** `melding` in [app.py](../../../backend/aimm/app.py) bepaalt bij elk openen wat er
+nu mis is. Een vastgelegde fout geldt alleen zolang er na het begin van die opvraag geen
+levering is opgehaald. Daarna volgt de reden uit de opgeslagen reeksen. `opvragen.fout`
+bewaart alleen nog fouten van de opvraag zelf. Bestaande rijen vragen geen overgang.
+
+**Tweede fout, gevonden bij de proef.** Waren alle ESEF-verslagen onbereikbaar, dan gaf het
+eerdere herstel "Interne fout", door een overschaduwde naam in Normalisatie. De melding noemt
+nu de verslagen. De vorige levering bleef in dat geval wel staan.
+
+**Bewijs.**
+
+- De startversie `aa2dff5` ververste Shell in een eigen testdatabase met de 16 bestanden en
+  legde de gemelde tekst over 31 december 2025 vast. De nieuwe versie opende datzelfde aandeel
+  in de browser. De oude tekst stond nog in de database, maar beide tabbladen noemden de
+  onbereikbare bestanden en de cijfers tot en met 2025 van 20 december 03.20 uur.
+- Na een verversing met alle bestanden gaf de route voor openen geen melding meer.
+- `proef_overgang.sh onbruikbaar` toont de reden nu bij beide aandelen van de onderneming.
+- De tests (161), typecontrole, architectuurcontrole en opslagcontrole (33 van 33) slagen.
+  Nieuwe tests dekken de verouderde fout en het geval zonder enig bereikbaar verslag, voor
+  elk van de drie modellen.

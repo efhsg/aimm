@@ -42,12 +42,12 @@ export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
       <p><strong>{verandering == null ? "Verandering open" : `${metTeken(Number(verandering), percentage(Math.abs(Number(verandering))))}%`}</strong>
         {" "}zonder dividend · van {perAandeel(venster.begin[1], valuta)} op {dag(venster.begin[0])} tot{" "}
         {perAandeel(venster.eind[1], valuta)} op {dag(venster.eind[0])}
-        {verandering == null && ". Met één vergelijkbare koers is er geen verandering te berekenen."}</p>
+        {verandering == null ? ". Met één vergelijkbare koers is er geen verandering te berekenen."
+          : begin.soort === "onbevestigd" && <>. <strong>Let op.</strong> Dit percentage betreft de getoonde reeks. Het begin van
+            deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen.</>}</p>
       {punten.length > 1 && <Lijn key={keuze} punten={punten} valuta={valuta}/>}
       {venster.korter && <p>Kortere reeks: er zijn geen {uitleg.length > 0 && "vergelijkbare "}koersen over de hele {keuze} jaar.</p>}
       {uitleg.map(tekst => <p key={tekst}>{tekst}</p>)}
-      {begin.soort === "onbevestigd" && <p><strong>Let op.</strong> Het begin van deze notering is niet bevestigd. Oudere koersen
-        kunnen bij een eerder effect horen.{begin.reden && ` ${begin.reden}`}</p>}
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van de koersgrafiek</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
@@ -88,7 +88,7 @@ function grenstekst(g: Grens, begin: Begin) {
     begin.handelsplaatsen} andere handelsplaatsen ${oud}. De eerste handelsdag op deze beurs zelf is niet bevestigd; daarom tellen koersen tot en met ${
     dag(begin.datum!)} niet mee.`;
   if (g.soort === "verslag") return `De lijn begint op ${dag(g.vanaf)}. Volgens het jaarverslag zijn de aandelen op ${dag(begin.datum!)} door andere vervangen. ${
-    begin.reden ? "ESMA FIRDS is nog niet geraadpleegd" : "ESMA FIRDS geeft geen datum"}; de eerste handelsdag op deze beurs is niet bevestigd. Daarom tellen ook de koersen van de week erna niet mee.`;
+    begin.reden ? "ESMA FIRDS heeft nog geen gegevens geleverd" : "ESMA FIRDS geeft geen datum"}; de eerste handelsdag op deze beurs is niet bevestigd. Daarom tellen ook de koersen van de week erna niet mee.`;
   if (g.soort === "vervangen") return `Alleen de laatste koers telt. Op deze beurs is eerder ${oud} verhandeld en de dag van de wisseling is niet bekend.`;
   if (g.soort === "onderbreking") return `De lijn begint op ${dag(g.vanaf)}. Daarvoor zit een onderbreking of een sprong die geen splitsing verklaart; oudere koersen zijn niet aantoonbaar vergelijkbaar.`;
   if (g.soort === "splitsing") return `De lijn begint op ${dag(g.vanaf)}. Niet vast te stellen of de geleverde koersen de splitsing van ${

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
-import { Uitgesloten, Verslagmelding } from "../verslagmelding";
+import { Ophaalmelding, Uitgesloten, Verslagmelding } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
@@ -15,7 +15,7 @@ import styles from "../verdienkracht.module.css";
 export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   cijfers: Jaarcijfers; periode: number; kiesPeriode: (periode: number) => void;
 }) {
-  const { volledig, vorigeAnalyse, status, fout, begin, ververs, onderbroken } = cijfers;
+  const { volledig, vorigeAnalyse, status, begin, ververs, onderbroken } = cijfers;
 
   function weergave(bron?: Uitkomst["analyse"]) {
     return bron && { ...bron, jaren: bron.jaren.slice(-periode) };
@@ -66,7 +66,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     </div>
     {onderbroken &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
-    {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
+    <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
     {analyse && <Verslagmelding analyse={analyse} verslag={verslag}/>}
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
       {[5, 10].map(n => <button key={n} aria-pressed={periode === n}

@@ -50,17 +50,25 @@ def onvolledig(bron, bestanden):
     return kort or max(koersdagen) not in dagen
 
 
-def controleer(soort, bestand):
-    """ValueError als een zojuist opgehaald bestand niet bruikbaar is; het vervangt dan geen eerder bestand."""
+# Hoeveel FIRDS over het begin van de notering bevestigt.
+_ZEKERHEID = {"onbevestigd": 0, "vervangen": 1, "wisseling": 1, "beurs": 2}
+
+
+def controleer(soort, bestand, vorige, isin, code):
+    """ValueError als een zojuist opgehaald bestand niet bruikbaar is of een eerdere bevestiging van FIRDS mist; het
+    vervangt dan het vorige bestand niet."""
     if soort == "koersen":
         if not slotkoersen(bestand.inhoud):
             raise ValueError("EODHD noemt geen slotkoers.")
     elif soort == "splitsingen":
         splitsingen(bestand.inhoud)
     elif soort == "handel":
-        lezer.handel(bestand.inhoud)
-    else:
-        lezer.cfi(bestand.inhoud)
+        nu, eerder = (_ZEKERHEID[koersreeks.begin(lezer.handel(b.inhoud), isin, lezer.beurscode(code))["soort"]] if b else 0
+                      for b in (bestand, vorige))
+        if nu < eerder:
+            raise ValueError("ESMA FIRDS bevestigt het begin van de notering nu niet.")
+    elif not lezer.cfi(bestand.inhoud) and vorige and lezer.cfi(vorige.inhoud):
+        raise ValueError("ESMA FIRDS noemt de CFI-code nu niet.")
 
 
 def normaliseer(bestanden, reeks, isin, code, valuta):
@@ -88,7 +96,7 @@ def _koers(bestand, valuta):
 def _begin(bestand, isin, code, vervanging):
     """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag."""
     if bestand is None:
-        begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS is nog niet geraadpleegd, dus ook een eerdere ISIN is niet uitgesloten."}
+        begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS heeft nog geen gegevens geleverd, dus ook een eerdere ISIN is niet uitgesloten."}
     else:
         begin = {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
                  "opgehaald_op": bestand.opgehaald_op.isoformat()}

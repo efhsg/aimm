@@ -6,7 +6,7 @@ from datetime import datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars
+from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 
@@ -124,7 +124,7 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 95
+PUBLICATIEKEUZE = 96
 
 
 def verouderd(reeks):
@@ -153,7 +153,8 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
     """Kies de actuele levering uit alle opgeslagen reeksen van één onderneming.
 
     Alleen modelneutrale eigenschappen tellen: bevestigde identiteit, model, reden,
-    aanwezigheid van jaren en ophaaltijd. Analyse-uitkomsten tellen niet mee.
+    aanwezigheid van jaren, onbereikbare bestanden en ophaaltijd. Analyse-uitkomsten tellen niet mee.
+    Een levering waaraan een nodig bestand ontbreekt, verdringt dus geen vollediger levering, ook als haar cijfers leesbaar zijn.
     Hetzelfde stel reeksen geeft daardoor in elke volgorde dezelfde keuze.
     """
     geldig = {levering: r for levering, r in reeksen.items() if not verouderd(r)}
@@ -170,12 +171,19 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
     else:
         kandidaten = list(geldig)
     return max(kandidaten, default=None, key=lambda levering: (
-        bool(geldig[levering]["jaren"]), not geldig[levering]["reden"], *tijd(levering)))
+        bool(geldig[levering]["jaren"]), not geldig[levering]["reden"],
+        -len(geldig[levering].get("onbereikbaar", ())), *tijd(levering)))
 
 
 def reden(reeks):
-    """Waarom de reeks geen jaarcijfers geeft, of None."""
-    return reeks.get("reden") if reeks else None
+    """Waarom de reeks geen of geen volledig onderbouwde jaarcijfers geeft, of None."""
+    if not reeks:
+        return None
+    if not (bestanden := reeks.get("onbereikbaar")):
+        return reeks.get("reden")
+    namen = [f"{b['soort']} {b['boekjaar']}" + (f" ({', '.join(b['landen'])})" if b["landen"] else "") for b in bestanden]
+    return ("Wel gepubliceerd, maar niet op te halen bij het ESEF-register: "
+            f"{', '.join(namen[:-1]) + ' en ' + namen[-1] if len(namen) > 1 else namen[0]}.")
 
 
 def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
@@ -188,11 +196,20 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
                 "reden": _geen_model(kenmerken)}
     publicaties.update(grondslag.sec(kenmerken, bestanden))
-    if reden := grondslag.niet_verwerkt(publicaties):
+    if niet_verwerkt := grondslag.niet_verwerkt(publicaties):
         return {"model": kenmerken.model, "jaren": [], "bron": "SEC",
-                "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": reden}
+                "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": niet_verwerkt}
     model = {"verzekeraar": verzekeraars, "bank": banken}.get(kenmerken.model, ondernemingen)
-    return model.normaliseer(kenmerken, bestanden, publicaties)
+    reeks = model.normaliseer(kenmerken, bestanden, publicaties)
+    if not grondslag.esef(kenmerken, bestanden):
+        return reeks
+    # Een verzekeraar rekent alleen met rechtstreeks gemelde feiten.
+    reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=kenmerken.model != "verzekeraar")
+    if reeks["onbereikbaar"] and not reeks["jaren"]:
+        reeks["reden"] = reden(reeks)
+    if reeks.get("per_aandeel"):
+        reeks["per_aandeel"] = ondernemingen.per_aandeel.begrens(reeks["per_aandeel"], reeks["onbereikbaar"])
+    return reeks
 
 
 def onderneming(isin, identificaties):

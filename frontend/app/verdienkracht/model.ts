@@ -199,6 +199,8 @@ export type Uitkomst = { analyse: {
   } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
+  /** Gepubliceerde bestanden die deze levering mist. */
+  onbereikbaar?: { soort: string; boekjaar: number }[];
   bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;
   grondslagbewijs?: Publicatiebewijs[];
   jaarverslag: {

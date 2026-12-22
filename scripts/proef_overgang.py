@@ -155,10 +155,11 @@ def toon():
                 continue
             uitkomst = opslag.uitkomst(opslag.actuele_levering(sleutel), "verdienkracht")
             jaren = [r for r in uitkomst["jaren"] if r.get("marge")]
-            fout = db.execute("SELECT fout FROM opvragen WHERE aandeel = %s AND code = %s", (id_, code)).fetchone()
+            opvraag = db.execute("SELECT fout, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s", (id_, code)).fetchone()
+            melding = app.melding(opslag, opslag.reeksen(sleutel), opslag.actuele_levering(sleutel), *(opvraag or ()))
             print(f"{naam} · {sleutel} · {uitkomst['bron']} · {uitkomst.get('grondslag')} · boekjaren {jaren[0]['jaar']}–"
                   f"{jaren[-1]['jaar']} · marge {float(jaren[-1]['marge']):.2f}% · opgehaald {uitkomst['opgehaald_op'][:19]} UTC"
-                  + (f"\n  Melding: {fout[0]}" if fout and fout[0] else ""))
+                  + (f"\n  Melding: {melding}" if melding else ""))
 
 
 def main(lijst, verwacht, stap):
