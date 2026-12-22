@@ -173,8 +173,8 @@ def _uit_tekstblok(publicaties, toelichtingen, bron, jaar, soorten):
         publicaties[0].verslagperiode, bewijs, andere, gelezen,
         f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} zegt niet uitdrukkelijk dat er op het "
         "verslageinde alleen gewone aandelen uitstaan.",
-        f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} noemt ook een andere soort of klasse "
-        "aandelen.", "open")
+        f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} sluit een andere soort of klasse "
+        "aandelen niet uit.", "open")
 
 
 def _oordeel(eind, bewijs, andere, gelezen, geen_bewijs, wel_andere, stand_andere):

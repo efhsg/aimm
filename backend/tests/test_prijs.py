@@ -83,6 +83,10 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
 
 
+def tabel(*rijen):
+    return "<table>" + "".join(f"<tr>{''.join(f'<td>{c}</td>' for c in rij.split('|'))}</tr>" for rij in rijen) + "</table>"
+
+
 AHOLD = "As of December 28, 2025, and December 29, 2024, the common shares comprise 100% of the issued share capital."
 
 
@@ -97,6 +101,12 @@ AHOLD = "As of December 28, 2025, and December 29, 2024, the common shares compr
     (f"{AHOLD} The A and B ordinary shares carry different rights.", False),
     (f"{AHOLD}</p><table><tr><td>Common shares \u201cB\u201d</td><td>5</td></tr></table><p>", False),
     (f"{AHOLD} The shares are divided into two classes.", False),
+    # Een tabel zegt pas met haar koppen of zij het verloop toont of het kapitaal over soorten verdeelt.
+    (AHOLD + tabel("|Issued|Treasury", "As of December 29, 2024|920|7", "Cancellation|(29)|(3)", "As of December 28, 2025|891|4"), True),
+    (AHOLD + tabel("Class|Number|Dividend rights", "A|60 million|Full", "B|40 million|None"), False),
+    (AHOLD + tabel("|2025|2024", "Ordinary|60|60", "Founders|40|40", "Total|100|100"), False),
+    (AHOLD + tabel("|Number|Dividend rights", "Ordinary|60 million|Full", "Founders|40 million|None"), False),
+    (AHOLD + tabel("|A|B", "As of December 28, 2025|60|40", "As of December 29, 2024|60|40"), False),
 ])
 def test_alleen_een_verklaring_over_het_verslageinde_zonder_andere_soort_bewijst_een_soort(tekst, bewezen):
     html = f"<p>{tekst}</p>"

@@ -835,12 +835,44 @@ def enige_soort(html, taalcode, eind):
     return None
 
 
+# Een cel of regelbegin met alleen een aanduiding: A, "B", II. En een kop die per soort of als totaal optelt.
+_CODE = re.compile(rf"{_LETTER}\d?")
+_REGELCODE = re.compile(rf"{_LETTER}\d?(?: ?[:=\u2013\u2014-]| \d)")
+_VERDEELKOP = re.compile(rf"(?:.*\b{_KLASSE}\b.*|(?i:totale?|sum|somme)\b.*)")
+
+
 def andere_soort(html):
-    """De eerste zin of cel met een andere soort of klasse aandelen, in tekst of tabel, of None. Zij kan ook over het
-    toegestane kapitaal gaan; of er zulke aandelen uitstaan, blijft dan onzeker."""
+    """De eerste zin of tabelregel die een andere soort of klasse aandelen noemt of openlaat, of None. Zij kan ook over
+    het toegestane kapitaal gaan; of er zulke aandelen uitstaan, blijft dan onzeker."""
     lezer = _Html()
     lezer.feed(html)
     lezer.close()
-    cellen = (t for tabel in lezer.delen[1::2] for rij in _raster(tabel) for t in rij.values())
-    zinnen = (zin for deel in _lopend(html) for zin in re.split(r"(?<=[.!?])\s|\n", deel))
-    return next((zin for zin in (*zinnen, *cellen) if _ANDERE_SOORT.search(_GEEN_PREFERENT.sub(" ", zin))), None)
+    zinnen = [zin for deel in _lopend(html) for zin in re.split(r"(?<=[.!?])\s|\n", deel)]
+    rasters = [[{k: _los(t)[0] for k, t in rij.items() if _los(t)[0]} for rij in _raster(tabel)]
+               for tabel in lezer.delen[1::2]]
+    for zin in (*zinnen, *(t for raster in rasters for rij in raster for t in rij.values())):
+        if _ANDERE_SOORT.search(_GEEN_PREFERENT.sub(" ", zin)) or _REGELCODE.match(zin):
+            return zin
+    return next(filter(None, (_verdeling([rij for rij in raster if rij]) for raster in rasters)), None)
+
+
+def _verdeling(raster):
+    """De tabelregel die het kapitaal over soorten kan verdelen, of None.
+
+    Een tabel zegt pas samen met haar koppen iets over soorten. Zij is alleen onschuldig als haar rijen of kolommen
+    het verloop in de tijd tonen en geen kop of aanduiding op een verdeling wijst; elke andere tabel blijft een twijfel."""
+    for r, rij in enumerate(raster):
+        for k, tekst in rij.items():
+            onder = any(k in lager and lager[k] != tekst for lager in raster[r + 1:])
+            naast = any(kolom > k and t != tekst for kolom, t in rij.items())
+            if _CODE.fullmatch(tekst) or (_VERDEELKOP.fullmatch(tekst) and (onder or naast)):
+                return _regel(rij)
+    if len(raster) < 2 or all(len(set(rij.values())) == 1 for rij in raster):
+        return None  # opmaak, geen gegevens onder een kop
+    rijen = sum(bool(_jaren(rij[min(rij)])) for rij in raster)
+    kolommen = max(len({t for k, t in rij.items() if k and _jaren(t)}) for rij in raster)
+    return None if max(rijen, kolommen) > 1 else _regel(raster[0])
+
+
+def _regel(rij):
+    return " | ".join(dict.fromkeys(t for _, t in sorted(rij.items())))

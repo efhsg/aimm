@@ -15,7 +15,7 @@ vaststaat, blijft zichtbaar.
 | Bronbestanden, genormaliseerde gegevens en uitkomst, elk apart bewaard en leesbaar | `Prijzen` in `opslag.py`; `lees_prijs` geeft het scherm de bewaarde uitkomst |
 | Scherm en gedeelde waarschuwing over het jaarverslag | `prijs.tsx`, `verslagmelding.tsx` |
 
-De nieuwe versie van de normalisatie (88) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
+De nieuwe versie van de normalisatie (89) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
 
 ## Bewijs
 
@@ -38,8 +38,10 @@ De nieuwe versie van de normalisatie (88) laat AIMM opgeslagen leveringen opnieu
 
 - Eén regel (`_oordeel` in `per_aandeel.py`): bewezen als een stand op of na het verslageinde alleen gewone aandelen
   aanwijst en geen stand op of na die dag een andere soort. Een vergelijkend cijfer van eerder telt niet.
-- ESEF: een volledige zin in het tekstblok moet voor het verslageinde gelden. Tekst en tabellen van het hele blok
-  worden getoetst op een andere soort of klasse, ook met een letter achter de aandelennaam.
+- ESEF: een volledige zin in het tekstblok moet voor het verslageinde gelden. De rest van het blok
+  mag geen andere soort of klasse noemen. Een tabel wordt met haar koppen gelezen en is alleen onschuldig als haar rijen
+  of kolommen het verloop in de tijd tonen, zonder klassekop, losse aanduiding zoals A en B, of totaalkop. Elke andere
+  tabel laat het bewijs open. **Herkomst** toont de zin of tabelregel die de twijfel geeft.
 - SEC: het voorblad moet één totaal zonder uitsplitsing geven en de verslagen moeten nul preferente **aandelen** melden
   op een peildatum vanaf het verslageinde. Een preferent kapitaal van nul dollar volstaat niet.
 - Ahold Delhaize: ja. De zin over 28 december 2025 staat onder **Herkomst**.
@@ -48,8 +50,8 @@ De nieuwe versie van de normalisatie (88) laat AIMM opgeslagen leveringen opnieu
 
 **Aangepaste invoer**
 
-- Ahold, met in de echte publicatie de zin "60 million ordinary shares A and 40 million ordinary shares B" erbij, en
-  Netflix, met alleen het aantal preferente aandelen van eind 2024 en nul dollar eind 2025: de beurswaarde blijft open met
+- Ahold, met in de echte publicatie óf de zin "60 million ordinary shares A and 40 million ordinary shares B", óf een
+  tabel met kop "Class", rijen A en B en verschillende dividendrechten, en Netflix, met alleen het aantal preferente aandelen van eind 2024 en nul dollar eind 2025: de beurswaarde blijft open met
   de reden. Koers / winst blijft 14,3 en 24,9. De ongewijzigde publicaties geven in dezelfde proef 31.167 en 258.986 miljoen.
 - Volkswagen, nagebootst door in de Ahold-publicatie de winst per aandeel over twee soorten te verdelen (13,29 en 13,35)
   met gelijke aantallen: elke soort krijgt haar eigen winst en de beurswaarde blijft open. Zonder koppeling aan de soort
@@ -89,8 +91,8 @@ verschillen hierboven.
   tekstblok levert alleen dit bewijs, nooit een bedrag.
 - **Tot het verslageinde.** Het bewijs van één soort geldt voor het einde van het verslag, bij Netflix en Ahold eind 2025.
   Een uitgifte van een nieuwe soort daarna blijft onzichtbaar tot een volgend verslag die meldt.
-- **Klassen in tekst.** AIMM herkent soortnamen, klasseletters en afwijkend stemrecht in het Engels en Frans. Een
-  ongebruikelijke naam zonder zo'n kenmerk kan worden gemist. Bij twijfel, ook over alleen toegestaan kapitaal, blijft
-  de beurswaarde open.
+- **Klassen in tekst en tabel.** Een ongebruikelijke soortnaam in een zin kan worden gemist. Dat geldt ook voor een
+  tabel met boekjaren die zo'n naam gebruikt zonder klassekop, letter of totaal. Omgekeerd laat elke tabel zonder verloop
+  in de tijd, zoals een lijst grootaandeelhouders, de beurswaarde open.
 - **Aantal bij EODHD.** Beide aantallen komen van dezelfde bron. Een latere inkoop of intrekking, zoals bij Sligro, blijft
   onzichtbaar. De tegel meldt dat.
