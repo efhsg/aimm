@@ -17,6 +17,15 @@ def onderneming(isin: str) -> Antwoord:
     return haal(f"{_GLEIF}?{urlencode({'filter[isin]': isin})}", "GLEIF")
 
 
+def effect(isin: str, **opties) -> Antwoord:
+    """De regels van ESMA FIRDS bij dit ISIN: per handelsplaats de LEI en de CFI-code."""
+    if not re.fullmatch("[A-Z0-9]{12}", isin):
+        raise ValueError("Ongeldig ISIN.")
+    query = urlencode({"q": f"isin:{isin} AND latest_received_flag:1", "fl": "isin,lei,gnr_cfi_code",
+                       "rows": 500, "wt": "json"}, quote_via=quote)
+    return haal(f"{_FIRDS}?{query}", "ESMA FIRDS", **opties)
+
+
 def identificatie(isin):
     antwoord = onderneming(isin)
     if antwoord.inhoud is None:
@@ -24,9 +33,7 @@ def identificatie(isin):
     bestanden = {"GLEIF": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
     # Niet alle nationale ISIN-registers leveren de koppeling aan GLEIF.
     if json.loads(antwoord.inhoud).get("data") == [] and re.fullmatch("[A-Z0-9]{12}", isin):
-        query = urlencode({"q": f"isin:{isin} AND latest_received_flag:1", "fl": "isin,lei",
-                           "rows": 500, "wt": "json"}, quote_via=quote)
-        firds = haal(f"{_FIRDS}?{query}", "ESMA FIRDS")
+        firds = effect(isin)
         if firds.inhoud is None:
             raise ValueError(firds.fout or "FIRDS kon geen gegevens leveren.")
         bestanden["FIRDS"] = Bronbestand(firds.opgehaald_op, firds.inhoud)

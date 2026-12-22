@@ -767,3 +767,31 @@ def _lopend(html):
 def _laatste_zin(tekst):
     """De zin die een tabel inleidt; eerdere zinnen kunnen over iets anders gaan."""
     return re.split(r"(?<=[.!?])\s", tekst)[-1]
+
+
+# Een volledig gelezen zin die zegt dat er één soort aandelen is, zoals een publicatie haar heeft laten zien. "Alleen
+# gewone aandelen" volstaat niet: gewone aandelen kunnen klassen met verschillende rechten en koersen hebben.
+_ENIGE_SOORT = re.compile(r"(?:^|(?<=[.!?] ))There is only one (?:category|class) of shares\.(?= |$)", re.M)
+_MAANDEN = {m: i for i, m in enumerate("january february march april may june july august september october november "
+                                       "december".split(), 1)}
+_MOMENT = re.compile(r"\b(?:([A-Z][a-z]+) (\d{1,2}), |(\d{1,2}) ([A-Z][a-z]+) )?((?:19|20)\d\d)\b")
+
+
+def _op(moment, eind):
+    """Of een genoemde datum of een los jaar het verslageinde is."""
+    maand, dag = (moment[1], moment[2]) if moment[1] else (moment[4], moment[3])
+    nummer = _MAANDEN.get((maand or "").lower())
+    return f"{moment[5]}-{nummer:02}-{int(dag):02}" == eind if nummer else moment[5] == eind[:4]
+
+
+def enige_soort(html, eind):
+    """De zin die verklaart dat er op het verslageinde één soort aandelen is, of None.
+
+    Het laatst genoemde moment ervoor moet het verslageinde zijn; zonder zo'n moment geldt een zin in de
+    tegenwoordige tijd voor de periode van het tekstblok, het verslagjaar."""
+    tekst = "\n".join(_lopend(html))
+    for m in _ENIGE_SOORT.finditer(tekst):
+        momenten = list(_MOMENT.finditer(tekst[:m.start()]))
+        if not momenten or _op(momenten[-1], eind):
+            return m[0]
+    return None

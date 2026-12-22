@@ -9,6 +9,17 @@ export function ophaaldatum(moment: string, tijd?: "short") {
     .format(new Date(moment));
 }
 
+/** Een kalenderdag voluit: 21 december 2026. */
+export function dag(datum: string) {
+  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
+}
+
+/** Een bedrag per aandeel: twee decimalen en de valutacode, in de tabel met alle decimalen uit de bron. */
+export function perAandeel(waarde: string | number, valuta: string, decimalen = 2) {
+  const getal = Number(waarde).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: decimalen });
+  return `${getal.replace(/^-/, MIN)} ${valuta}`;
+}
+
 /** Volledige bedragen met overal evenveel decimalen, zodat de cijfers recht onder elkaar staan. */
 export function bedragNotatie(waarden: (string | null | undefined)[]) {
   const decimalen = Math.max(0, ...waarden.map(w =>

@@ -1,6 +1,8 @@
-"""Verdienkracht volgens het opgeslagen model."""
+"""Verdienkracht volgens het opgeslagen model, en de prijs van een notering (`prijs`)."""
 
 from . import banken, ondernemingen, verzekeraars
+from .prijs import prijs as prijs
+from .prijs import verouderd as prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 
@@ -20,6 +22,8 @@ def verouderd(analyse, reeks):
 
 
 def analyseer(reeks: dict) -> dict:
+    # De winst per aandeel hoort bij Prijs.
+    reeks = {k: v for k, v in reeks.items() if k != "per_aandeel"}
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     if reeks["reden"]:
         return {**reeks, "berekend": False, "ontbrekend": _UITKOMSTEN.get(reeks["model"])}

@@ -29,10 +29,10 @@ export function Kerncijfers({ cijfers, reeks, voorbehoud }: { cijfers: Periodeci
   </ul></>;
 }
 
-function Tegel({ naam, periode, getal, beeld, vergelijking, status, link }: {
-  naam: string; periode: string | number; getal: ReactNode; beeld?: ReactNode; vergelijking?: ReactNode;
+export function Tegel({ naam, periode, getal, beeld, vergelijking, status, link }: {
+  naam: string; periode?: ReactNode; getal: ReactNode; beeld?: ReactNode; vergelijking?: ReactNode;
   /** Alleen wat het getal, de vergelijking of het oordeel begrenst, elk feit één keer. */
-  status: Delen; link: [string, string];
+  status: Delen; link?: [string, string];
 }) {
   const regel = groot(status.filter(Boolean).join(" · "));
   return <li className="card">
@@ -42,7 +42,7 @@ function Tegel({ naam, periode, getal, beeld, vergelijking, status, link }: {
     {vergelijking && <span>{vergelijking}</span>}
     {regel && <small className={`muted ${styles.tegelstatus}`}>{regel}</small>}
     {/* Via Next, anders werkt de terugknop van de browser niet meer tussen de tabbladen. */}
-    <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>
+    {link && <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>}
   </li>;
 }
 

@@ -1,0 +1,283 @@
+"""De winst per aandeel en het aantal aandelen, rechtstreeks uit de publicatie.
+
+De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor komt uit dezelfde publicatie en
+onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
+waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
+
+Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
+de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
+verslageinde één soort noemt. Zonder dat bewijs blijft `enige_soort` open.
+"""
+
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+
+from .. import koppeltabellen
+from ..lezers import identificatie as eodhd_lezer
+from ..lezers.sec import regels, voorblad
+from ..lezers.toelichting import enige_soort
+from ..lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
+from ..xbrl import jaarperiode
+
+_IFRS = koppeltabellen.ifrs("ondernemingen")["per_aandeel"]
+_US = koppeltabellen.us_gaap("ondernemingen")["per_aandeel"]
+TOELICHTING = _IFRS["aandelenkapitaal"]
+_SOORTEN = {_IFRS["gewoon"]: "gewoon", _IFRS["preferent"]: "preferent"}
+# Elk SEC-begrip over preferente aandelen met de naam voor de belegger.
+_PREFERENT = {_US["preferent_uitstaand"]: "Uitstaande preferente aandelen",
+              _US["preferent_uitgegeven"]: "Uitgegeven preferente aandelen",
+              **dict.fromkeys(_US["preferent_kapitaal"], "Preferent aandelenkapitaal")}
+_JAARVERSLAG = {"10-K", "10-K/A"}
+_VERSLAG = _JAARVERSLAG | {"10-Q", "10-Q/A"}
+
+
+def _dag_ervoor(start):
+    return (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+
+
+def _getal(waarde):
+    try:
+        getal = Decimal(waarde) if type(waarde) in (str, int, Decimal) else None
+    except InvalidOperation:
+        return None
+    return getal if getal is not None and getal.is_finite() else None
+
+
+def _winst(opgaven, eind, begrippen, controle):
+    """Kies het begrip en beide jaren. `opgaven` zijn (begrip, start, eind, valuta, soort, waarde, feit)."""
+    jaar = boekjaar(date.fromisoformat(eind))
+    open_ = {"boekjaar": jaar, "eind": eind}
+    for voortgezet, groep in enumerate((begrippen["winst"], begrippen["winst_voortgezet"])):
+        for begrip in groep:
+            laatste = [o for o in opgaven if o[0] == begrip and o[2] == eind]
+            if not laatste:
+                continue
+            if len({(o[1], o[3]) for o in laatste}) > 1:
+                return {**open_, "reden": f"De winst per aandeel over {jaar} staat in meer dan één periode of valuta."}
+            start, munt = laatste[0][1], laatste[0][3]
+            vorige = [o for o in opgaven if o[0] == begrip and o[2] == _dag_ervoor(start) and o[3] == munt]
+            jaren = [{"jaar": jaar, "bedragen": _per_soort(laatste)}]
+            if vorige:
+                jaren.append({"jaar": boekjaar(date.fromisoformat(vorige[0][2])), "bedragen": _per_soort(vorige)})
+            return {**open_, "valuta": munt, "voortgezet": bool(voortgezet), "jaren": jaren, **controle(laatste)}
+    return {**open_, "reden": f"Het jaarverslag over {jaar} meldt geen verwaterde winst per aandeel als XBRL-bedrag."}
+
+
+def _per_soort(opgaven):
+    uit = {}
+    for *_, soort, waarde, feit in opgaven:
+        uit.setdefault(soort, []).append((waarde, feit))
+    return {soort: {"waarde": str(waarden[0][0]), "feit": waarden[0][1]}
+            if len({w for w, _ in waarden}) == 1 and waarden[0][0] is not None
+            else {"waarde": None, "reden": "De publicatie meldt tegenstrijdige bedragen per aandeel."}
+            for soort, waarden in uit.items()}
+
+
+def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenheid, id=None):
+    start, eind = periode
+    _, _, link, reden = bron.feit(referentie, start, eind, eenheid, begrip, blok=id)
+    feit = {"begrip": begrip, "naam": bron.naam(referentie, begrip), "start": start or None, "eind": eind,
+            "eenheid": eenheid, "waarde": str(waarde), "referentie": referentie, "publicatie": publicatie,
+            "bekend_op": bekend_op, "link": link, "link_reden": reden}
+    if regel := bron.regel(begrip):
+        feit["regel"] = regel
+    return feit
+
+
+# ---------------------------------------------------------------- ESEF
+
+
+def esef(publicaties, feiten, toelichtingen, bron, bestanden):
+    """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel."""
+    eind = max(p.verslagperiode for p in publicaties)
+    recent = sorted((p for p in publicaties if p.verslagperiode == eind), key=lambda p: p.referentie)
+    opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pub in recent}
+    winsten = [_winst(o, eind, _IFRS, lambda _, pub=pub: _controle(pub, eind, bestanden)) for pub, o in opgaven.items()]
+    soorten = {soort for per_pub in opgaven.values() for _, _, dag, _, soort, *_ in per_pub if dag == eind}
+    return {"winst": _uit_een_indiening(winsten), "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _uit_tekstblok(
+        recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten)}}
+
+
+def _opgaven(pub, feiten, bron):
+    uit = []
+    for f in feiten:
+        if not valuta(f.valuta_per_aandeel) or f.periode is None or not f.uitsplitsing.keys() <= {_IFRS["soortas"]}:
+            continue
+        start, dag = f.periode
+        if not start or not jaarperiode(start, dag):
+            continue
+        lid = next(iter(f.uitsplitsing.values()), None)
+        soort = "alle" if not f.uitsplitsing else _SOORTEN.get(lid, "onbekend")
+        dag = dag.isoformat()
+        uit.append((f.begrip, start, dag, f.valuta_per_aandeel, soort, _getal(f.waarde),
+                    _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (start, dag), f.begrip, f.waarde,
+                          f.valuta_per_aandeel, f.id)))
+    return uit
+
+
+def _controle(pub, eind, bestanden):
+    """Vanaf en tot wanneer een splitsing de basis van deze indiening kan raken. Is de publicatiedag onzeker, dan ligt
+    die tussen het boekjaareinde en de dag waarop het register of de levering de indiening kende."""
+    if pub.gepubliceerd and not pub.ook_ongedateerd:
+        dag = pub.gepubliceerd[:10]
+        return {"controle_vanaf": dag, "controle_soort": "publicatie", "bekend_op": dag}
+    bekend = pub.bekend_op or bestanden["ESEF-register"].opgehaald_op.isoformat()
+    return {"controle_vanaf": eind, "controle_soort": "boekjaareinde", "bekend_op": bekend[:10]}
+
+
+def _uit_een_indiening(winsten):
+    """Beide jaren uit dezelfde indiening, bij voorkeur een met het vorige jaar. Spreken indieningen over hetzelfde
+    boekjaar elkaar tegen, dan blijft dat jaar open: welke aandelenbasis geldt, staat dan niet vast."""
+    bruikbaar = [w for w in winsten if "jaren" in w]
+    if not bruikbaar:
+        return winsten[0]
+
+    def bedragen(w, i):
+        return {soort: b["waarde"] and Decimal(b["waarde"]) for soort, b in w["jaren"][i]["bedragen"].items()}
+
+    volledig = [w for w in bruikbaar if len(w["jaren"]) > 1]
+    keuze = (volledig or bruikbaar)[0]
+    reden = "Meer indieningen over boekjaar {} melden verschillende bedragen per aandeel."
+    if any((w["valuta"], w["voortgezet"], bedragen(w, 0)) != (keuze["valuta"], keuze["voortgezet"], bedragen(keuze, 0))
+           for w in bruikbaar):
+        return {"boekjaar": keuze["boekjaar"], "eind": keuze["eind"], "reden": reden.format(keuze["boekjaar"])}
+    if any(bedragen(w, 1) != bedragen(keuze, 1) for w in volledig):
+        jaar, vorige = keuze["jaren"]
+        open_ = {"waarde": None, "reden": reden.format(keuze["boekjaar"])}
+        return {**keuze, "jaren": [jaar, {**vorige, "bedragen": {soort: open_ for soort in vorige["bedragen"]}}]}
+    return keuze
+
+
+def _uit_tekstblok(publicaties, toelichtingen, bron, jaar, soorten):
+    if "preferent" in soorten or len(soorten - {"alle"}) > 1:
+        return {"stand": "meer", "reden": f"Het jaarverslag over {jaar} meldt winst per aandeel voor meer soorten aandelen.",
+                "bronnen": []}
+    if "onbekend" in soorten:
+        return {"stand": "open", "bronnen": [],
+                "reden": f"Het jaarverslag over {jaar} meldt winst per aandeel voor een onbekende soort aandelen."}
+    gelezen = []
+    for pub in publicaties:
+        for blok, _, html in toelichtingen.get(pub, ()):
+            _, _, link, _ = bron.feit(pub.referentie, None, pub.verslagperiode, None, TOELICHTING, blok=blok)
+            gelezen.append({"naam": "Tekstblok over het aandelenkapitaal", "begrip": TOELICHTING,
+                            "referentie": pub.referentie, "datum": pub.verslagperiode, "link": link})
+            if zin := enige_soort(html, pub.verslagperiode):
+                return {"stand": "bewezen", "bronnen": [{**gelezen[-1], "citaat": zin}]}
+    return {"stand": "open", "bronnen": gelezen, "reden": (
+        f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} zegt niet uitdrukkelijk dat er op het "
+        "verslageinde één soort aandelen is. Ook gewone aandelen kunnen verschillende rechten hebben."
+        if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
+
+
+def _eodhd(bestand):
+    """Het aantal bij EODHD met zijn controlecijfer. Het hoort bij het effect waarvoor de levering is opgehaald."""
+    algemeen = eodhd_lezer.eodhd(bestand.inhoud)
+    isin = algemeen and algemeen.isin
+    try:
+        aantal, kwartaal = eodhd_lezer.aandelen(bestand.inhoud)
+    except (AttributeError, TypeError, ValueError):
+        aantal = kwartaal = None
+    return {"bron": "EODHD", "isin": isin if isinstance(isin, str) else None,
+            "opgehaald_op": bestand.opgehaald_op.isoformat(), "waarde": aantal and str(aantal),
+            "controle": kwartaal and {"datum": kwartaal[0], "waarde": str(kwartaal[1])}}
+
+
+# ---------------------------------------------------------------- SEC
+
+
+def sec(feiten, alle, bestanden, bron):
+    """Uit het laatste 10-K. `feiten`: de us-gaap-feiten met een vastgestelde grondslag, `alle`: elke taxonomie."""
+    jaarfeiten = _jaarfeiten(feiten)
+    if not jaarfeiten:
+        return None
+    eind = max(r["end"] for _, _, r in jaarfeiten)
+    begrippen = {*_US["winst"], *_US["winst_voortgezet"]}
+    gemeld = [(samengesteld(US_GAAP, tag), munt, r) for tag, eenheid, r in jaarfeiten
+              if samengesteld(US_GAAP, tag) in begrippen and (munt := per_aandeel(eenheid))]
+    nummer = max(((r["filed"], r["accn"]) for _, _, r in gemeld if r["end"] == eind), default=(None, None))[1]
+    opgaven = [(begrip, r["start"], r["end"], munt, "alle", _getal(r.get("val")),
+                _feit(bron, nummer, r["filed"], r["filed"], (r["start"], r["end"]), begrip, r.get("val"), munt))
+               for begrip, munt, r in gemeld if r["accn"] == nummer]
+    winst = _winst(opgaven, eind, _US, lambda laatste: {
+        "controle_vanaf": laatste[0][-1]["publicatie"], "controle_soort": "publicatie",
+        "bekend_op": laatste[0][-1]["publicatie"]})
+    return {"winst": winst, "aantal": _voorblad(alle, bestanden, bron)}
+
+
+def _jaarfeiten(feiten):
+    return [(tag, eenheid, r) for tag, eenheid, r in regels(feiten)
+            if r.get("form") in _JAARVERSLAG and r.get("start") and r["end"] <= r["filed"]
+            and jaarperiode(r["start"], date.fromisoformat(r["end"]))]
+
+
+def _voorblad(alle, bestanden, bron):
+    """Het totaal op het voorblad van de nieuwste verslagen, en het bewijs dat alleen die soort uitstaat."""
+    def feit(begrip, r, eenheid):
+        return _feit(bron, r["accn"], r["filed"], r["filed"], (None, r["end"]), begrip, r["val"], eenheid)
+
+    verslagen = {(r["filed"], r["accn"]): r["form"] for groep in alle.values() for _, _, r in regels(groep)
+                 if r.get("form") in _VERSLAG}
+    nieuwste = max(verslagen)
+    jaarverslag = max((v for v, vorm in verslagen.items() if vorm in _JAARVERSLAG), default=None)
+    begrip = _US["uitstaand"]
+    gemeld = sorted(((r["filed"], r["end"], r["accn"], r) for tag, _, r in regels(alle.get(DEI, {}))
+                     if samengesteld(DEI, tag) == begrip and r.get("form") in _VERSLAG and _getal(r.get("val"))),
+                    key=lambda g: g[:3])
+    opgaven = [{"waarde": str(r["val"]), "peildatum": eind, "feit": feit(begrip, r, "aandelen")}
+               for _, eind, _, r in gemeld[-4:]]
+    uit = {"bron": "SEC", "opgaven": opgaven}
+
+    # Het voorblad noemt het aantal van elke soort gewone aandelen. Een totaal zonder uitsplitsing is er één.
+    leden = _soorten_op_voorblad(bestanden, jaarverslag)
+    if leden and any(leden):
+        return {**uit, "enige_soort": {"stand": "meer", "bronnen": [],
+                "reden": "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen."}}
+    if not gemeld or gemeld[-1][0] < nieuwste[0]:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": [],
+                "reden": "Het voorblad van het nieuwste SEC-verslag meldt geen totaal aantal aandelen."}}
+    bronnen = [{**opgaven[-1]["feit"], "naam": f"Voorblad {gemeld[-1][3]['form']}: één totaal, zonder uitsplitsing naar soort"}]
+    if not leden:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
+                "reden": "Het voorblad van het laatste 10-K ontbreekt in de levering of noemt geen aantal."}}
+
+    # Per begrip de nieuwste stand op haar eigen peildatum. Alleen een aantal van nul aandelen bewijst dat er geen
+    # uitstaan; een kapitaal van nul dollar kan afgerond zijn. Elke stand boven nul wijst wel op een tweede soort.
+    eind = max((r["end"] for _, _, r in _jaarfeiten(alle.get(US_GAAP, {}))), default=jaarverslag[0])
+    standen = {}
+    for tag, eenheid, r in regels(alle.get(US_GAAP, {})):
+        begrip = samengesteld(US_GAAP, tag)
+        if (begrip in _PREFERENT and r.get("form") in _VERSLAG
+                and (begrip in _US["preferent_kapitaal"] or eenheid == "shares")):
+            standen.setdefault(begrip, []).append((r["end"], r["filed"], r["val"], eenheid, r))
+    nul, andere = [], []
+    for begrip, naam in _PREFERENT.items():
+        if begrip in standen:
+            dag = max(s[0] for s in standen[begrip])
+            # Tegenstrijdige opgaven op dezelfde dag: een stand boven nul gaat voor.
+            *_, waarde, eenheid, r = max((s for s in standen[begrip] if s[0] == dag), key=lambda s: (s[2] != 0, s[1]))
+            bewijs = {**feit(begrip, r, "aandelen" if eenheid == "shares" else eenheid), "naam": naam}
+            if waarde:
+                andere.append(bewijs)
+            elif eenheid == "shares":
+                nul.append(bewijs)
+    # Alleen een stand op of na het verslageinde telt; een vergelijkend cijfer van eerder zegt niets over nu.
+    nul, andere = ([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
+    if andere:
+        return {**uit, "enige_soort": {"stand": "meer", "bronnen": bronnen + andere,
+                "reden": "De SEC-verslagen melden ook preferente aandelen."}}
+    if not nul:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
+                "reden": "De SEC-verslagen melden geen aantal preferente aandelen op of na het einde van boekjaar "
+                         f"{boekjaar(date.fromisoformat(eind))}."}}
+    return {**uit, "enige_soort": {"stand": "bewezen", "bronnen": bronnen + nul[:1]}}
+
+
+def _soorten_op_voorblad(bestanden, jaarverslag):
+    """Per aantal op het voorblad van het laatste 10-K de leden van zijn context, of leeg zonder leesbare bijlage."""
+    bestand = bestanden.get(f"{jaarverslag[1]}_htm.xml") if jaarverslag else None
+    if bestand is None:
+        return []
+    try:
+        return voorblad(bestand.inhoud, lokale_naam(_US["uitstaand"]))
+    except SyntaxError:  # ook elke fout van de XML-lezer
+        return []

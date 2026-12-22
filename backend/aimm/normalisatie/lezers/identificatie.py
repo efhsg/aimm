@@ -2,6 +2,8 @@
 
 import json
 import re
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
 
@@ -112,8 +114,44 @@ def firds(inhoud):
 
     ValueError als het aantal regels niet klopt.
     """
+    return [(isin(r["isin"]), lei(r["lei"]) if r.get("lei") else None) for r in _firdsregels(inhoud)]
+
+
+def _firdsregels(inhoud):
     resultaat = json.loads(inhoud)["response"]
     regels = resultaat["docs"]
     if resultaat["numFound"] != len(regels):
         raise ValueError("Onvolledige FIRDS-levering.")
-    return [(isin(r["isin"]), lei(r["lei"]) if r.get("lei") else None) for r in regels]
+    return regels
+
+
+def cfi(inhoud, verwacht=None):
+    """De CFI-codes (veld `gnr_cfi_code`) die FIRDS vermeldt, elk eenmaal. ValueError bij een onvolledige levering
+    of een ander ISIN dan `verwacht`."""
+    regels = _firdsregels(inhoud)
+    if verwacht and any(r["isin"] != verwacht for r in regels):
+        raise ValueError("FIRDS noemt een ander ISIN.")
+    return sorted({r["gnr_cfi_code"] for r in regels if r.get("gnr_cfi_code")})
+
+
+def effectsoort(code):
+    """De soort van een effect volgens de eerste twee letters van zijn CFI-code (ISO 10962), of None."""
+    return {"ES": "gewoon", "EP": "preferent", "ED": "certificaat"}.get(code[:2])
+
+
+def aandelen(inhoud):
+    """(het aantal uitstaande aandelen, het nieuwste gedateerde kwartaalcijfer als (datum, aantal)) bij EODHD.
+    Elk None als EODHD het niet levert."""
+    bron = json.loads(inhoud, parse_float=Decimal)
+
+    def aantal(waarde):
+        try:
+            getal = Decimal(str(waarde))
+        except InvalidOperation:
+            return None
+        return getal if getal.is_finite() and getal > 0 else None
+
+    kwartalen = ((bron.get("Financials") or {}).get("Balance_Sheet") or {}).get("quarterly") or {}
+    gemeld = [(date.fromisoformat(dag).isoformat(), getal) for dag, stand in kwartalen.items()
+              if (getal := aantal(stand.get("commonStockSharesOutstanding"))) is not None]
+    return aantal((bron.get("SharesStats") or {}).get("SharesOutstanding")), max(gemeld, default=None)

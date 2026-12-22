@@ -26,10 +26,12 @@ class Vindplaats(NamedTuple):
     ids: dict
 
 
-def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None):
+def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None,
+         per_aandeel=None):
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
     een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
-    per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst)."""
+    per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
+    `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel, ook met een uitsplitsing."""
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
@@ -37,11 +39,11 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
         yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
-                             per_rol, vindplaatsen, toelichtingen or {})
+                             per_rol, vindplaatsen, toelichtingen or {}, per_aandeel)
 
 
 def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen,
-            toelichtingen):
+            toelichtingen, per_aandeel):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -89,6 +91,8 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
                 toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
             continue
+        if per_aandeel is not None and feit.valuta_per_aandeel:
+            per_aandeel.setdefault(publicatie, []).append(feit)
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
         if not feit.zonder_dimensies or feit.valuta is None or feit.periode is None:
             continue

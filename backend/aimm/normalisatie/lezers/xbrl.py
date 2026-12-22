@@ -15,6 +15,9 @@ _FASB = {
 _FASB_SCHEMA = re.compile(r"https?://(?:xbrl\.)?fasb\.org/us-gaap/")
 ISO4217 = "http://www.xbrl.org/2003/iso4217"
 LEI = "http://standards.iso.org/iso/17442"
+INSTANTIE = "http://www.xbrl.org/2003/instance"
+DEI = "dei"
+_DEI_NAMESPACE = re.compile(r"https?://xbrl\.sec\.gov/dei/\d{4}(?:q\d)?(?:-\d\d-\d\d)?")
 
 
 def samengesteld(voorvoegsel, naam):
@@ -59,6 +62,16 @@ def laatste_paddeel(rol):
 def valuta(eenheid):
     """De valutacode uit een eenheid, of None als de eenheid geen valutacode van drie letters is."""
     return eenheid if re.fullmatch("[A-Z]{3}", eenheid) else None
+
+
+def per_aandeel(eenheid):
+    """De valutacode uit de eenheid van Companyfacts voor een bedrag per aandeel (`USD/shares`), of None."""
+    munt, _, deler = eenheid.partition("/")
+    return valuta(munt) if deler == "shares" else None
+
+
+def dei_namespace(namespace):
+    return bool(_DEI_NAMESPACE.fullmatch(namespace))
 
 
 def ifrs_namespace(namespace):

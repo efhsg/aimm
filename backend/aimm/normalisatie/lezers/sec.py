@@ -8,7 +8,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import SRT, US_GAAP, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
+from .xbrl import SRT, US_GAAP, dei_namespace, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -193,6 +193,19 @@ def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
     sommen = lees("_cal.xml" if nummer + "_cal.xml" in bestanden else ".xsd", _relaties, "calculation")
     return feiten, {rol: (presentatie.get(rol, {}), sommen.get(rol, {}))
                     for rol in presentatie.keys() | sommen.keys()}
+
+
+def voorblad(inhoud, naam):
+    """Per feit met deze dei-naam op het voorblad de leden van zijn context: leeg betekent zonder uitsplitsing."""
+    wortel = ET.fromstring(inhoud)
+    leden = {c.get("id"): [(lid.text or "").strip() for lid in c.iter("{http://xbrl.org/2006/xbrldi}explicitMember")]
+             for c in wortel.findall(_I + "context")}
+    uit = []
+    for feit in wortel:
+        uri, _, lokaal = feit.tag.removeprefix("{").partition("}")
+        if lokaal == naam and dei_namespace(uri):
+            uit.append(leden.get(feit.get("contextRef"), []))
+    return uit
 
 
 def labels(feiten):

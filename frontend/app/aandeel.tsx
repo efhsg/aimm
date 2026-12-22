@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import { Prijs } from "./prijs";
 import { Verdienkracht } from "./verdienkracht";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
 import styles from "./aandeel.module.css";
@@ -33,7 +34,7 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
       </nav>
     </header>
     {tabblad === "prijs"
-      ? <p className={styles.leeg}>Nog niet berekend. Koers en waarde per aandeel volgen in een latere stap.</p>
+      ? <Prijs aandeel={aandeel} cijfers={cijfers} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={kiesPeriode}/>}
   </>;
 }

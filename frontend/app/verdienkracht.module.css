@@ -340,6 +340,19 @@
   white-space: nowrap;
 }
 
+/* Bij de beurswaarde is de periode een zin; die loopt door naar een volgende regel. */
+.prijstegels .tegelkop span:first-child { flex: none; }
+
+.prijstegels .tegelkop span + span {
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: right;
+}
+
+@media (min-width: 801px) {
+  .prijstabel :is(th, td) { width: 50%; }
+}
+
 /* Alleen wat het getal, de vergelijking of het oordeel begrenst. */
 .tegelstatus {
   padding-left: var(--s2);

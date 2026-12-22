@@ -114,6 +114,14 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 - Op een telefoon blijft het één rij. Past die niet, dan schuift alleen de rij opzij.
 - Een pagina heeft hooguit één periodekeuze. Die staat onder de tabbladen of in haar kaart.
 
+### Prijs
+
+[Prijs](../../frontend/app/prijs.tsx) heeft drie tegels: koers / winst, winst per aandeel en beurswaarde. Daaronder staat
+**Bekijk bedragen**, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen grafiek,
+periodekeuze of oordeel. De tegels hebben geen link, want er is geen kaart met een verloop. Een uitkomst zonder
+betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
+De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
+
 ### Opbouw van een tegel
 
 De regels staan in een vaste volgorde onder elkaar:
@@ -192,6 +200,10 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
   [notatie.ts](../../frontend/app/verdienkracht/notatie.ts).
 - **Notatie.** Nederlands: 21.768 en 10,3%. Een verandering krijgt een teken: +45,8% of
   −6,1%. Een verschil tussen percentages heet “procentpunt”.
+- **Per aandeel.** Koers en winst per aandeel hebben in beeld twee decimalen, met de valutacode erachter: 44,62 EUR.
+  De tabel toont alle decimalen van de bron. Pence staan in beeld als pond (37,23 GBP), in de tabel ook als 3.722,5 GBX.
+  Winst per aandeel blijft in de valuta van het jaarverslag. Alleen de vergelijking bij koers / winst rekent haar om.
+  Een koersdatum staat voluit: 21 december 2026. Koers / winst heeft één decimaal en geen eenheid.
 - **Scheiding.** Korte feiten op één regel staan los met ` · `.
 - **Toon.** Korte, gewone zinnen in de tegenwoordige tijd. AIMM meldt wat het ziet en
   geeft geen advies: “0,8 procentpunt onder het gemiddelde van 11,1% over 2021–2025”.
@@ -212,7 +224,6 @@ Ontbrekend is nooit nul. Wat wel vaststaat, blijft staan.
 | **Voorbehoud** | “Voorbehoud” met de jaren en de reden, open in beeld bij het bedrag en elke uitkomst die erop rust. | Dezelfde staaf, met het voorbehoud onder de grafiek. |
 | **Open conclusie** | “Conclusie open:” met de reden: het getal is er, maar wat het betekent staat niet vast. | Een open punt in de tegel, “open” onder het jaartal en één regel per reden onder de grafiek. |
 | **Beperkt vergelijkbaar** | De jaren en de uitleg, met een gestreepte streep links. | Gestreepte lijn tussen de twee jaren, in `--warn`. |
-| **Nog niet gebouwd** | AIMM heeft het hele cijfer nog niet: “Nog niet berekend” in een gestippeld vak zonder vulling, zonder groot getal. | Geen grafiek. |
 
 In tabellen en bij jaarwaarden staat `—` voor een ontbrekend bedrag. Verlies en
 negatieve kas zijn gearceerd en liggen onder de nullijn, zodat ze ook zonder kleur opvallen.
@@ -245,12 +256,11 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Gaten voor het prijsscherm
 
-1. **Geen vorm voor de prijs.** Het [kwaliteitskader](../theorie/kwaliteitskader.md) vraagt koers,
-   economische waarde en vereiste prestatie. Het tabblad **Prijs** toont alleen “Nog niet berekend” (`aandeel.tsx`).
+1. **Geen vorm voor de waardering.** Het [kwaliteitskader](../theorie/kwaliteitskader.md) vraagt koers,
+   economische waarde en vereiste prestatie. Voor de laatste twee is er nog geen vorm.
 2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
    toekomstig jaar eruitziet naast een feit.
-3. **Geen notatie per aandeel.** `notatie.ts:44` toont alles in miljoenen. Decimalen, volledige
-   datum, “EUR” of “euro” en GBX liggen niet vast. Ook niet waarmee een koers wordt vergeleken. Shell noteert in EUR en rapporteert in USD.
+3. **Geen vergelijking voor de koers.** Waarmee een koers of koers / winst wordt vergeleken, ligt niet vast.
 4. **Koersgrafiek zonder scherm.** De klassen `price-*` in `globals.css:520-564` worden nergens gebruikt.
    Ze komen uit de koerskaart in het [archief van AIMM](https://github.com/efhsg/aimm-archief).
 

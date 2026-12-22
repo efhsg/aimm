@@ -832,6 +832,23 @@ class Aandelen:
                                    ADD COLUMN IF NOT EXISTS bevestiging bigint REFERENCES leveringen;
         """)
 
+        # Koers, splitsingen, wisselkoers en CFI-code horen bij de notering, los van de jaarcijfers en de broncache.
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS prijsbronnen (
+                aandeel bigint REFERENCES aandelen ON DELETE CASCADE, code text, bron text,
+                opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL,
+                PRIMARY KEY (aandeel, code, bron)
+            );
+            CREATE TABLE IF NOT EXISTS prijsgegevens (
+                aandeel bigint REFERENCES aandelen ON DELETE CASCADE, code text, gegevens jsonb NOT NULL,
+                PRIMARY KEY (aandeel, code)
+            );
+            CREATE TABLE IF NOT EXISTS prijzen (
+                aandeel bigint REFERENCES aandelen ON DELETE CASCADE, code text, uitkomst jsonb NOT NULL,
+                PRIMARY KEY (aandeel, code)
+            );
+        """)
+
         _verplaats_bronnen(self.db, "bronbestanden", broncache())
         _verplaats_bronnen(self.db, "bestanden", broncache())
 
@@ -863,6 +880,52 @@ class Aandelen:
 
     def verwijder(self, id: int):
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
+
+
+class Prijzen:
+    """Per notering de laatst geslaagde bestanden van haar prijsbronnen, de genormaliseerde gegevens en de uitkomst
+    van Prijs, elk afzonderlijk bewaard en leesbaar."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def bronnen(self, aandeel, code):
+        rijen = self.db.execute("""
+            SELECT bron, opgehaald_op, inhoud FROM prijsbronnen WHERE aandeel = %s AND code = %s
+        """, (aandeel, code))
+        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in rijen}
+
+    def bewaar_bron(self, aandeel, code, bron, bestand):
+        """Vervang het bestand van deze bron, behalve als intussen een nieuwer bestand is bewaard."""
+        self.db.execute("""
+            INSERT INTO prijsbronnen VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (aandeel, code, bron) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud
+            WHERE prijsbronnen.opgehaald_op <= excluded.opgehaald_op
+        """, (aandeel, code, bron, bestand.opgehaald_op, bestand.inhoud))
+
+    def bewaar_gegevens(self, aandeel, code, gegevens):
+        self.db.execute("""
+            INSERT INTO prijsgegevens VALUES (%s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET gegevens = excluded.gegevens
+        """, (aandeel, code, Jsonb(gegevens)))
+
+    def gegevens(self, aandeel, code):
+        rij = self.db.execute("""
+            SELECT gegevens FROM prijsgegevens WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone()
+        return rij["gegevens"] if rij else None
+
+    def uitkomst(self, aandeel, code):
+        rij = self.db.execute("""
+            SELECT uitkomst FROM prijzen WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone()
+        return rij["uitkomst"] if rij else None
+
+    def bewaar_uitkomst(self, aandeel, code, uitkomst):
+        self.db.execute("""
+            INSERT INTO prijzen VALUES (%s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET uitkomst = excluded.uitkomst
+        """, (aandeel, code, Jsonb(uitkomst)))
 
 
 class Jaarcijfers:

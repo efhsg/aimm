@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Iterable
+from datetime import date, timedelta
 
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
@@ -18,6 +19,22 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     if antwoord.inhoud is None:
         raise ValueError("EODHD kon geen jaarcijfers leveren.")
     return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
+
+
+def haal_prijsbron(soort: str, identificatie: str) -> Bronbestand:
+    """Eén klein bestand bij de notering. ValueError met de reden als de bron niets levert."""
+    eodhd = Eodhd(os.environ["EODHD_API_KEY"])
+    if soort == "koersen":
+        antwoord = eodhd.koersen(identificatie, date.today() - timedelta(days=30))
+    elif soort == "splitsingen":
+        antwoord = eodhd.splitsingen(identificatie)
+    elif soort == "effect":
+        antwoord = esef.effect(identificatie, seconden=10)
+    else:
+        raise ValueError(f"Onbekende bron: {soort}")
+    if antwoord.inhoud is None:
+        raise ValueError(antwoord.fout or "De bron kon geen gegevens leveren.")
+    return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
 def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]] | tuple[str, bytes]) -> Iterable[tuple[str, Bronbestand]]:

@@ -17,7 +17,8 @@ class Antwoord:
     fout: str | None = None
 
 
-def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "application/json") -> Antwoord:
+def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "application/json",
+         seconden: int = 60) -> Antwoord:
     """Eén verzoek, met één herhaling als de verbinding wegvalt. De fout noemt nooit de URL,
     want daar kan een sleutel in staan."""
     nu = datetime.now(UTC)
@@ -25,7 +26,7 @@ def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "applic
     fout = ""
     for poging in range(2):
         try:
-            with urlopen(verzoek, timeout=60) as antwoord:
+            with urlopen(verzoek, timeout=seconden) as antwoord:
                 inhoud = antwoord.read(MAX_BYTES + 1)
                 if rest := getattr(antwoord, "length", None):
                     raise IncompleteRead(inhoud, rest)

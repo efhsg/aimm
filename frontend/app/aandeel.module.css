@@ -43,12 +43,3 @@
 .tabbladen a:focus-visible {
   outline-offset: -3px;
 }
-
-/* Wat nog niet gebouwd is, valt niet op: gestippeld, zonder vulling, gewone tekst. */
-.leeg {
-  margin: 0;
-  padding: var(--s5);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-card);
-  color: var(--text-2);
-}
