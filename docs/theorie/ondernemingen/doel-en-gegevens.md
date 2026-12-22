@@ -83,8 +83,11 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 Voor **Groei en herinvestering** ([stap 09](../../../.ai/features/09-groei-en-herinvestering/spec.md))
 levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten als de aankopen onder 8:
 
-- **IFRS.** Alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten. De
-  bedragen komen uit Engelstalige tabellen in XBRL-tekstblokken en moeten aansluiten op het XBRL-totaal.
+- **IFRS.** Alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten. Een
+  directe XBRL-post gaat voor, zolang niets in de publicatie op meegetelde waardeverminderingen wijst. Anders
+  telt een Engelse of Franse tabel in een XBRL-tekstblok die aansluit op het XBRL-totaal, of een mutatiestaat
+  waarvan alle kolommen en regels sluiten. Zo'n staat gaat ook voor een directe post met een ander bedrag:
+  hij geeft de bruto last op dezelfde activa, zonder verrekening van bijvoorbeeld subsidies.
 - **US GAAP.** `us-gaap:Depreciation` bij alleen materiële aankopen. Staat niet vast dat een last op financiële
   gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens.
 

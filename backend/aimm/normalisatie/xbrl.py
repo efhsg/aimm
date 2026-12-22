@@ -29,7 +29,7 @@ class Vindplaats(NamedTuple):
 def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None):
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
     een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
-    per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, tekst)."""
+    per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst)."""
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
@@ -87,7 +87,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     for feit in feiten:
         if feit.tekstblok:
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
-                toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.waarde))
+                toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
             continue
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
         if not feit.zonder_dimensies or feit.valuta is None or feit.periode is None:

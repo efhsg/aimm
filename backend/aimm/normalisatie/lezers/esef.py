@@ -52,6 +52,11 @@ class Feit:
         """Een tekst van de groep zonder uitsplitsing; een getal heeft een eenheid in plaats van een taal."""
         return set(self._d) == self._TEKST
 
+    @property
+    def taal(self):
+        """De taalcode van een tekst, of None bij een getal."""
+        return self._d.get("language")
+
     @cached_property
     def valuta(self):
         """De ISO 4217-code van de eenheid, of None bij een andere eenheid."""
