@@ -18,8 +18,12 @@ Voor [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinv
 geven in de broncache alleen Shell en Ahold Delhaize een volledig verschil. Dat rust op
 tabeltekst en is gemarkeerd als "afgeleid uit tabel".
 De spec [Het verschil in beeld](../.ai/features/.archive/herinvestering-in-beeld/spec.md)
-vervangt de tabel door twee lijnen met het verschil als band. Ze is geaccepteerd en raakt
-alleen de rapportage. De stap is nog niet gebouwd.
+vervangt de tabel door twee lijnen met het verschil als band. De stap staat op `main` en
+raakt alleen de rapportage.
+
+De conceptspec [Verloop in de tegels, status één keer](../.ai/features/verdienkracht-verloop-en-status/spec.md)
+geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
+bij een getal door `≈`. Ze raakt alleen de rapportage en is nog niet gereviewd of gebouwd.
 
 **Nu aan de beurt** is [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md),
 waarvan de spec is geaccepteerd. De stap is nog niet gebouwd.
