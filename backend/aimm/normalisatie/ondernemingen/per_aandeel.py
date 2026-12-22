@@ -6,7 +6,7 @@ waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soo
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
-verslageinde geldt, zonder vermelding van een andere soort. Zonder dat bewijs blijft `enige_soort` open.
+verslageinde één soort noemt. Zonder dat bewijs blijft `enige_soort` open.
 """
 
 from datetime import date, timedelta
@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from .. import koppeltabellen
 from ..lezers import identificatie as eodhd_lezer
 from ..lezers.sec import regels, voorblad
-from ..lezers.toelichting import andere_soort, enige_soort
+from ..lezers.toelichting import enige_soort
 from ..lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
 from ..xbrl import jaarperiode
 
@@ -152,40 +152,21 @@ def _uit_tekstblok(publicaties, toelichtingen, bron, jaar, soorten):
     if "preferent" in soorten or len(soorten - {"alle"}) > 1:
         return {"stand": "meer", "reden": f"Het jaarverslag over {jaar} meldt winst per aandeel voor meer soorten aandelen.",
                 "bronnen": []}
-    gelezen, bewijs, andere = [], [], []
-    for pub in publicaties:
-        for blok, taal, html in toelichtingen.get(pub, ()):
-            _, _, link, _ = bron.feit(pub.referentie, None, pub.verslagperiode, None, TOELICHTING, blok=blok)
-            stuk = {"naam": "Tekstblok over het aandelenkapitaal", "begrip": TOELICHTING,
-                    "referentie": pub.referentie, "datum": pub.verslagperiode, "link": link}
-            gelezen.append(stuk)
-            if zin := enige_soort(html, taal, pub.verslagperiode):
-                bewijs.append({**stuk, "citaat": zin})
-            if vermelding := andere_soort(html):
-                andere.append({**stuk, "citaat": vermelding})
-    if not gelezen:
-        return {"stand": "open", "bronnen": [],
-                "reden": f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal."}
     if "onbekend" in soorten:
-        return {"stand": "open", "bronnen": gelezen,
+        return {"stand": "open", "bronnen": [],
                 "reden": f"Het jaarverslag over {jaar} meldt winst per aandeel voor een onbekende soort aandelen."}
-    return _oordeel(
-        publicaties[0].verslagperiode, bewijs, andere, gelezen,
+    gelezen = []
+    for pub in publicaties:
+        for blok, _, html in toelichtingen.get(pub, ()):
+            _, _, link, _ = bron.feit(pub.referentie, None, pub.verslagperiode, None, TOELICHTING, blok=blok)
+            gelezen.append({"naam": "Tekstblok over het aandelenkapitaal", "begrip": TOELICHTING,
+                            "referentie": pub.referentie, "datum": pub.verslagperiode, "link": link})
+            if zin := enige_soort(html, pub.verslagperiode):
+                return {"stand": "bewezen", "bronnen": [{**gelezen[-1], "citaat": zin}]}
+    return {"stand": "open", "bronnen": gelezen, "reden": (
         f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} zegt niet uitdrukkelijk dat er op het "
-        "verslageinde alleen gewone aandelen uitstaan.",
-        f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} sluit een andere soort of klasse "
-        "aandelen niet uit.", "open")
-
-
-def _oordeel(eind, bewijs, andere, gelezen, geen_bewijs, wel_andere, stand_andere):
-    """De ene regel voor elke bron: bewezen als een stand op of na het verslageinde alleen gewone aandelen aanwijst en
-    geen stand op of na die dag een andere soort. Een vergelijkend cijfer van eerder zegt niets over nu."""
-    bewijs, andere = ([b for b in bronnen if (b.get("datum") or b["eind"]) >= eind] for bronnen in (bewijs, andere))
-    if andere:
-        return {"stand": stand_andere, "bronnen": [*bewijs[:1], *andere], "reden": wel_andere}
-    if not bewijs:
-        return {"stand": "open", "bronnen": gelezen, "reden": geen_bewijs}
-    return {"stand": "bewezen", "bronnen": bewijs[:1]}
+        "verslageinde één soort aandelen is. Ook gewone aandelen kunnen verschillende rechten hebben."
+        if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
 
 
 def _eodhd(bestand):
@@ -279,11 +260,16 @@ def _voorblad(alle, bestanden, bron):
                 andere.append(bewijs)
             elif eenheid == "shares":
                 nul.append(bewijs)
-    soort = _oordeel(eind, nul, andere, [],
-                     "De SEC-verslagen melden geen aantal preferente aandelen op of na het einde van boekjaar "
-                     f"{boekjaar(date.fromisoformat(eind))}.",
-                     "De SEC-verslagen melden ook preferente aandelen.", "meer")
-    return {**uit, "enige_soort": {**soort, "bronnen": bronnen + soort["bronnen"]}}
+    # Alleen een stand op of na het verslageinde telt; een vergelijkend cijfer van eerder zegt niets over nu.
+    nul, andere = ([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
+    if andere:
+        return {**uit, "enige_soort": {"stand": "meer", "bronnen": bronnen + andere,
+                "reden": "De SEC-verslagen melden ook preferente aandelen."}}
+    if not nul:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
+                "reden": "De SEC-verslagen melden geen aantal preferente aandelen op of na het einde van boekjaar "
+                         f"{boekjaar(date.fromisoformat(eind))}."}}
+    return {**uit, "enige_soort": {"stand": "bewezen", "bronnen": bronnen + nul[:1]}}
 
 
 def _soorten_op_voorblad(bestanden, jaarverslag):

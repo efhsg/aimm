@@ -769,48 +769,12 @@ def _laatste_zin(tekst):
     return re.split(r"(?<=[.!?])\s", tekst)[-1]
 
 
-# Volledig gelezen zinnen die zeggen dat het geplaatste kapitaal uit één soort aandelen bestaat. Alleen in de talen en
-# de formuleringen die een publicatie heeft laten zien; elke andere zin geeft geen treffer.
-_DATUM_EN = r"[A-Z][a-z]+ \d{1,2}, \d{4}"
-_ENIGE_SOORT = {
-    "en": re.compile(r"(?:^|(?<=[.!?] ))(?:"
-                     rf"As (?:of|at) {_DATUM_EN}(?: ?,? and {_DATUM_EN})? ?, the (?:common|ordinary) shares comprise "
-                     r"100 ?% of the issued share capital"
-                     r"|There is only one (?:category|class) of shares"
-                     r"|The Company['\u2019]s shares are exclusively ordinary shares"
-                     r"(?: with a (?:par|nominal) value of \S+ ?[\d.,]*\d)?)\.(?= |$)", re.M),
-    "fr": re.compile(r"(?:^|(?<=[.!?] ))Les actions composant le capital d[^.\n]{1,60} sont des actions ordinaires"
-                     r"\.(?= |$)", re.M),
-}
-# Elke aanduiding van een andere soort, klasse of serie aandelen, vóór of achter de aandelennaam. Bij twijfel telt een
-# aanduiding: het bewijs blijft dan open. "Geen preferente aandelen" is er geen.
-_GEEN_PREFERENT = re.compile(r"\bno (?:cumulative )?(?:preferred|preference)(?: financing)? shares\b", re.I)
-_AANDEEL = r"(?i:shares?|stock|actions?)"
-_KLASSE = r"(?i:class|category|series|type|classe|cat[ée]gorie|s[ée]rie)"
-_LETTER = r"[\"'(\u2018\u201c\u00ab]*(?:[A-Z]|[IVX]{2,4})[\"')\u2019\u201d\u00bb]*"
-_ANDERE_SOORT = re.compile("|".join((
-    # Een soortnaam: preference shares, non-voting ordinary shares, actions de préférence.
-    r"\b(?i:preferred|preference|priority|golden|deferred|founders?['\u2019]?|savings|participating|redeemable|convertible"
-    r"|management|special|privileged|(?:non|multiple|super|limited|subordinate|high|low)[- ]?(?:voting|vote))"
-    r"(?: [\w-]+){0,3}?(?i: shares?| stock)\b",
-    r"\b(?i:actions?) (?i:de pr[ée]f[ée]rence|de priorit[ée]|privil[ée]gi[ée]es?|[àa] dividende prioritaire|sans droit de vote)",
-    # Een klasse met een letter of cijfer: class A, series “B”, B-class.
-    rf"\b{_KLASSE} (?:{_LETTER}|\d{{1,2}})(?!\w)",
-    rf"\b(?:[A-Z]-|[B-Z] ){_KLASSE}\b",
-    # Een letter bij de aandelennaam: A shares, B ordinary share, ordinary shares A, shares of type B, actions A.
-    # "A share" kan het lidwoord zijn.
-    rf"(?<![\w'\u2019.]){_LETTER}(?:[- ]|(?:,| and| or| et| ou| &) {_LETTER} )(?:[a-z]+ )?(?i:shares|actions)\b",
-    r"(?<![\w'\u2019.])[B-Z][- ](?:[a-z]+ )?(?i:share|stock|action)\b",
-    rf"\b{_AANDEEL}\b[:,]? ?(?:(?:of|de) )?{_LETTER}(?![\w'\u2019&-]|\.\w)",
-    # Meer klassen, of meer stemmen per aandeel, zonder dat de tekst ze benoemt.
-    rf"\b(?i:classes|categories|series|kinds|types|cat[ée]gories)\b.*\b{_AANDEEL}\b",
-    rf"\b{_AANDEEL}\b.*\b(?i:classes|categories|kinds|types|cat[ée]gories)\b",
-    r"\b(?i:two|three|four|five|ten|twenty|[2-9]|\d{2,}) votes\b",
-)))
-_MAANDEN = {m: i % 12 + 1 for i, m in enumerate(
-    "january february march april may june july august september october november december "
-    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split())}
-_MOMENT = re.compile(r"\b(?:([A-Z][a-z]+) (\d{1,2}), |(\d{1,2})(?:er)? ([A-Za-zéû]+) )?((?:19|20)\d\d)\b")
+# Een volledig gelezen zin die zegt dat er één soort aandelen is, zoals een publicatie haar heeft laten zien. "Alleen
+# gewone aandelen" volstaat niet: gewone aandelen kunnen klassen met verschillende rechten en koersen hebben.
+_ENIGE_SOORT = re.compile(r"(?:^|(?<=[.!?] ))There is only one (?:category|class) of shares\.(?= |$)", re.M)
+_MAANDEN = {m: i for i, m in enumerate("january february march april may june july august september october november "
+                                       "december".split(), 1)}
+_MOMENT = re.compile(r"\b(?:([A-Z][a-z]+) (\d{1,2}), |(\d{1,2}) ([A-Z][a-z]+) )?((?:19|20)\d\d)\b")
 
 
 def _op(moment, eind):
@@ -820,59 +784,14 @@ def _op(moment, eind):
     return f"{moment[5]}-{nummer:02}-{int(dag):02}" == eind if nummer else moment[5] == eind[:4]
 
 
-def enige_soort(html, taalcode, eind):
-    """De zin die verklaart dat op het verslageinde alleen gewone aandelen of één soort zijn geplaatst, of None.
+def enige_soort(html, eind):
+    """De zin die verklaart dat er op het verslageinde één soort aandelen is, of None.
 
-    Noemt de zin zelf data, dan hoort het verslageinde daarbij. Anders telt het laatst genoemde moment ervoor; zonder
-    zo'n moment geldt een zin in de tegenwoordige tijd voor de periode van het tekstblok, het verslagjaar."""
-    patroon = _ENIGE_SOORT.get((taalcode or "").lower().partition("-")[0])
+    Het laatst genoemde moment ervoor moet het verslageinde zijn; zonder zo'n moment geldt een zin in de
+    tegenwoordige tijd voor de periode van het tekstblok, het verslagjaar."""
     tekst = "\n".join(_lopend(html))
-    for m in patroon.finditer(tekst) if patroon else ():
-        eigen = list(_MOMENT.finditer(m[0]))
-        momenten = eigen or list(_MOMENT.finditer(tekst[:m.start()]))[-1:]
-        if not momenten or any(_op(moment, eind) for moment in momenten):
+    for m in _ENIGE_SOORT.finditer(tekst):
+        momenten = list(_MOMENT.finditer(tekst[:m.start()]))
+        if not momenten or _op(momenten[-1], eind):
             return m[0]
     return None
-
-
-# Een cel of regelbegin met alleen een aanduiding: A, "B", II. En een kop die per soort of als totaal optelt.
-_CODE = re.compile(rf"{_LETTER}\d?")
-_REGELCODE = re.compile(rf"{_LETTER}\d?(?: ?[:=\u2013\u2014-]| \d)")
-_VERDEELKOP = re.compile(rf"(?:.*\b{_KLASSE}\b.*|(?i:totale?|sum|somme)\b.*)")
-
-
-def andere_soort(html):
-    """De eerste zin of tabelregel die een andere soort of klasse aandelen noemt of openlaat, of None. Zij kan ook over
-    het toegestane kapitaal gaan; of er zulke aandelen uitstaan, blijft dan onzeker."""
-    lezer = _Html()
-    lezer.feed(html)
-    lezer.close()
-    zinnen = [zin for deel in _lopend(html) for zin in re.split(r"(?<=[.!?])\s|\n", deel)]
-    rasters = [[{k: _los(t)[0] for k, t in rij.items() if _los(t)[0]} for rij in _raster(tabel)]
-               for tabel in lezer.delen[1::2]]
-    for zin in (*zinnen, *(t for raster in rasters for rij in raster for t in rij.values())):
-        if _ANDERE_SOORT.search(_GEEN_PREFERENT.sub(" ", zin)) or _REGELCODE.match(zin):
-            return zin
-    return next(filter(None, (_verdeling([rij for rij in raster if rij]) for raster in rasters)), None)
-
-
-def _verdeling(raster):
-    """De tabelregel die het kapitaal over soorten kan verdelen, of None.
-
-    Een tabel zegt pas samen met haar koppen iets over soorten. Zij is alleen onschuldig als haar rijen of kolommen
-    het verloop in de tijd tonen en geen kop of aanduiding op een verdeling wijst; elke andere tabel blijft een twijfel."""
-    for r, rij in enumerate(raster):
-        for k, tekst in rij.items():
-            onder = any(k in lager and lager[k] != tekst for lager in raster[r + 1:])
-            naast = any(kolom > k and t != tekst for kolom, t in rij.items())
-            if _CODE.fullmatch(tekst) or (_VERDEELKOP.fullmatch(tekst) and (onder or naast)):
-                return _regel(rij)
-    if len(raster) < 2 or all(len(set(rij.values())) == 1 for rij in raster):
-        return None  # opmaak, geen gegevens onder een kop
-    rijen = sum(bool(_jaren(rij[min(rij)])) for rij in raster)
-    kolommen = max(len({t for k, t in rij.items() if k and _jaren(t)}) for rij in raster)
-    return None if max(rijen, kolommen) > 1 else _regel(raster[0])
-
-
-def _regel(rij):
-    return " | ".join(dict.fromkeys(t for _, t in sorted(rij.items())))

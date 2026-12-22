@@ -10,7 +10,7 @@ import pytest
 
 from aimm import analyse, app, normalisatie
 from aimm.brondata import Bronbestand
-from aimm.normalisatie.lezers.toelichting import andere_soort, enige_soort
+from aimm.normalisatie.lezers.toelichting import enige_soort
 from aimm.normalisatie.ondernemingen import per_aandeel
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
@@ -83,34 +83,14 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
 
 
-def tabel(*rijen):
-    return "<table>" + "".join(f"<tr>{''.join(f'<td>{c}</td>' for c in rij.split('|'))}</tr>" for rij in rijen) + "</table>"
-
-
-AHOLD = "As of December 28, 2025, and December 29, 2024, the common shares comprise 100% of the issued share capital."
-
-
 @pytest.mark.parametrize("tekst, bewezen", [
-    (f"{AHOLD} Ahold Delhaize had no cumulative preferred shares outstanding. A common share has one vote.", True),
-    ("As of December 29, 2024, the common shares comprise 100% of the issued share capital.", False),
-    ("The common shares comprise 100% of the issued share capital.", False),
     ("As of December 28, 2025, the share capital was \u20ac5. There is only one category of shares.", True),
     ("As of December 29, 2024, the share capital was \u20ac5. There is only one category of shares.", False),
-    (f"{AHOLD}</p><p>In 2026 preference shares were issued.", False),
-    (f"{AHOLD} The issued capital comprises 60 million ordinary shares A and 40 million ordinary shares B.", False),
-    (f"{AHOLD} The A and B ordinary shares carry different rights.", False),
-    (f"{AHOLD}</p><table><tr><td>Common shares \u201cB\u201d</td><td>5</td></tr></table><p>", False),
-    (f"{AHOLD} The shares are divided into two classes.", False),
-    # Een tabel zegt pas met haar koppen of zij het verloop toont of het kapitaal over soorten verdeelt.
-    (AHOLD + tabel("|Issued|Treasury", "As of December 29, 2024|920|7", "Cancellation|(29)|(3)", "As of December 28, 2025|891|4"), True),
-    (AHOLD + tabel("Class|Number|Dividend rights", "A|60 million|Full", "B|40 million|None"), False),
-    (AHOLD + tabel("|2025|2024", "Ordinary|60|60", "Founders|40|40", "Total|100|100"), False),
-    (AHOLD + tabel("|Number|Dividend rights", "Ordinary|60 million|Full", "Founders|40 million|None"), False),
-    (AHOLD + tabel("|A|B", "As of December 28, 2025|60|40", "As of December 29, 2024|60|40"), False),
+    # Gewone aandelen kunnen klassen met verschillende rechten hebben.
+    ("As of December 28, 2025, the common shares comprise 100% of the issued share capital.", False),
 ])
-def test_alleen_een_verklaring_over_het_verslageinde_zonder_andere_soort_bewijst_een_soort(tekst, bewezen):
-    html = f"<p>{tekst}</p>"
-    assert bool(enige_soort(html, "en", "2025-12-28") and not andere_soort(html)) == bewezen
+def test_alleen_een_uitdrukkelijke_verklaring_over_het_verslageinde_bewijst_een_soort(tekst, bewezen):
+    assert bool(enige_soort(f"<p>{tekst}</p>", "2025-12-28")) == bewezen
 
 
 class Indiening(NamedTuple):

@@ -243,7 +243,7 @@ function Aantalbron({ a: { aantal } }: { a: Prijsanalyse }) {
       <br/>Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.
       <br/>Het kwartaalcijfer kan een gemiddelde of verwaterd aantal zijn en dient alleen ter controle. Beide cijfers
       komen van EODHD, dus de controle is niet onafhankelijk.</p>}
-    {soort && <><p><strong>{soort.stand === "bewezen" ? "Alleen gewone aandelen"
+    {soort && <><p><strong>{soort.stand === "bewezen" ? "Eén soort aandelen"
       : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>
       {soort.reden && <><br/>{soort.reden}</>}</p>
       {soort.bronnen.map(b => <p key={b.begrip + b.referentie}>{b.naam} · <code>{b.begrip}</code>
