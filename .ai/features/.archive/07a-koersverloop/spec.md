@@ -8,7 +8,7 @@
 
 Op **Prijs** zie ik eerst de koersgrafiek met de laatste slotkoers, datum en
 valuta, ook als koers / winst of beurswaarde ontbreekt. Daaronder staan de
-tegels van [stap 07](../.archive/07-huidige-prijs/spec.md). Bij Shell Amsterdam
+tegels van [stap 07](../07-huidige-prijs/spec.md). Bij Shell Amsterdam
 kan ik op 22 december 2026 drie verschillende conclusies controleren.
 
 - De koers eindigde op **45,68 EUR op 22 december**.
@@ -24,7 +24,7 @@ geen oordeel over de hoogte van de prijs.
 
 ## Koersgrafiek
 
-Volg de [huisstijl](../../../docs/ontwerp/design.md#4-grafieken). Toon de lijn
+Volg de [huisstijl](../../../../docs/ontwerp/design.md#4-grafieken). Toon de lijn
 direct, ook op een telefoon. Ik kies **Alles, 10, 5, 3 of 1 jaar**. Begin met
 één jaar tot en met de laatste slotkoers. Alles begint bij de eerste beschikbare
 koers van de gekozen notering. Vermeld het werkelijke begin en einde, beide
@@ -101,7 +101,7 @@ bewijs blijft de beurswaarde open met uitleg. Geen handwerk per onderneming.
 ## Bronproef
 
 **Begin van de notering.** Op 22 december 2026 heb ik de publieke ESMA
-FIRDS-dienst uit [Ophalen](../../../backend/aimm/ophalen/esef.py) rechtstreeks
+FIRDS-dienst uit [Ophalen](../../../../backend/aimm/ophalen/esef.py) rechtstreeks
 bevraagd. Onderstaande links herhalen de proef zonder sleutel. Elke opvraag
 gaf één regel in `response.docs` bij `latest_received_flag:1`. De beurs
 staat in `mic`, de eerste handelsdag in `mrkt_trdng_start_date`.
@@ -143,7 +143,7 @@ de laatste 45,675 EUR. Zonder splitsing in dit tijdvak is de stijging **6,6%**.
 Dit is een controlevenster binnen de grafiek, geen volledig jaar.
 EURUSD.FOREX eindigde op 21 december. Op die dag geven 44,62 EUR × 1,07044 USD
 per EUR / 3,00 USD uit voortgezette activiteiten **15,9**. De dag erna is
-alleen de slotkoers nieuwer. Zie ook de [bronproef van 07](../.archive/07-huidige-prijs/spec.md#bronproef).
+alleen de slotkoers nieuwer. Zie ook de [bronproef van 07](../07-huidige-prijs/spec.md#bronproef).
 
 In de Londense levering van Shell in selectie `loop-65` staat in het Nederlandse
 ESEF-pakket over 2025, `reports/shel-2025-12-31-en.xhtml`, onder *Nature of
@@ -192,4 +192,4 @@ percentage blijven zichtbaar met voorbehoud. Verander de grafiekperiode
 zonder de financiële bronlevering opnieuw op te halen.
 
 De historische waarderingsvergelijking en het kasrendement blijven bij
-[07b](../07b-prijs-in-perspectief/spec.md).
+[07b](../../07b-prijs-in-perspectief/spec.md).
