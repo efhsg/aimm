@@ -1,29 +1,40 @@
 #!/bin/sh
-# Zet een geaccepteerde branch live: samenvoegen, controleren, pushen, starten.
+# Zet een geaccepteerde branch live: main bijwerken, samenvoegen, controleren, pushen, starten.
 # PromptManager roept dit aan in de hoofdmap en leest de regel DEPLOY GESLAAGD uit het log.
-# Exit: 0 live, 1 mislukt, 2 geweigerd en niets gewijzigd, 3 werk de branch bij met main.
+# Exit: 0 live, 1 mislukt, 2 geweigerd en niets live gezet, 3 werk de branch bij met main.
 set -eu
 branch=${1:?Gebruik: sh scripts/release.sh <branch>}
 cd "$(dirname "$0")/.."
 
 weiger() { echo "Geweigerd: $*" >&2; exit 2; }
+# Git kan bij een rebase of merge genegeerde bestanden stil overschrijven.
+bescherm() {
+    beschermd=$(git diff -z --name-only HEAD..."$1" | xargs -0 -r git ls-files -o -i --exclude-standard --)
+    [ -z "$beschermd" ] || weiger "lokale bestanden zouden worden overschreven: $beschermd"
+}
 [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] ||
     weiger "dit is een worktree, niet de hoofdmap"
 [ "$(git symbolic-ref -q --short HEAD)" = main ] || weiger "de hoofdmap staat niet op main"
 doel=$(git rev-parse --verify -q "refs/heads/$branch^{commit}") || weiger "branch $branch bestaat niet"
 git fetch -q origin main || weiger "GitHub is niet bereikbaar"
-git merge-base --is-ancestor origin/main HEAD || weiger "main loopt achter op GitHub"
 sh scripts/setup-env.sh
 sh scripts/compose.sh exec -T db true </dev/null || weiger "de database van AIMM draait niet op deze Docker-engine"
 
 # PromptManager verwacht de laatste geslaagde back-up in het releaselog.
 [ -s artifacts/laatste-backup ] || weiger "start eerst aimm-backup.service"
 backup=$(cat artifacts/laatste-backup)
+if ! git merge-base --is-ancestor origin/main HEAD; then
+    bescherm origin/main
+    # Lokale mergecommits blijven behouden, zodat eerdere branches samengevoegd blijven.
+    if ! git rebase -q --rebase-merges origin/main; then
+        git rebase --abort 2>/dev/null || true
+        weiger "main loopt achter op GitHub en rebasen lukt niet; main is niet gewijzigd"
+    fi
+    echo "main is gerebased op GitHub."
+fi
 voor=$(git rev-parse HEAD)
 if ! git merge-base --is-ancestor "$doel" HEAD; then
-    # Git kan genegeerde bestanden stil overschrijven.
-    beschermd=$(git diff -z --name-only HEAD..."$doel" | xargs -0 -r git ls-files -o -i --exclude-standard --)
-    [ -z "$beschermd" ] || weiger "de merge zou lokale bestanden overschrijven: $beschermd"
+    bescherm "$doel"
     git diff --quiet --diff-filter=U || weiger "er zijn al onopgeloste conflicten"
     if ! git merge --no-ff -m "Merge branch '$branch'" "$doel"; then
         conflicten=$(git diff --name-only --diff-filter=U)
