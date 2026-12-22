@@ -25,9 +25,11 @@ KOSTPRIJS, ONBEKEND, ACCIJNS = "us-gaap:CostOfRevenue", "ext:Levy", "us-gaap:Exc
     # Een onverklaarde aftrek: vóór de brutowinst tegenspraak, anders een voorbehoud.
     ({BRUTO: {CONTRACT: 1, ONBEKEND: -1}}, {CONTRACT: 100, ONBEKEND: 60, BRUTO: 40}, None, False),
     # Afzonderlijke omzet telt mee tot en met het gemelde resultaat, ook na de brutowinst en een eigen tussentotaal
-    # dat aan het resultaat is verankerd. Een onverklaarde last na de brutowinst is geen tegenspraak.
-    ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, KERN: {BRUTO: 1, ONBEKEND: -1}, RESULTAAT: {KERN: 1, VERKOOP: 1}},
-     {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, ONBEKEND: 30, KERN: 10, VERKOOP: 10, RESULTAAT: 20}, None, False),
+    # dat aan het resultaat is verankerd, en ook als onderdeel van bekende overige baten. Een onverklaarde last na de brutowinst is geen tegenspraak.
+    ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, KERN: {BRUTO: 1, ONBEKEND: -1}, RESULTAAT: {KERN: 1, ANDER: 1},
+      ANDER: {VERKOOP: 1}},
+     {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, ONBEKEND: 30, KERN: 10, ANDER: 10, VERKOOP: 10, RESULTAAT: 20},
+     None, False),
     ({BRUTO: {CONTRACT: 1, KOSTPRIJS: -1}, RESULTAAT: {BRUTO: 1, ONBEKEND: -1}},
      {CONTRACT: 100, KOSTPRIJS: 60, BRUTO: 40, ONBEKEND: 20, RESULTAAT: 20}, CONTRACT, False),
     ({RESULTAAT: {CONTRACT: 1, ONBEKEND: -1}}, {CONTRACT: 100, ONBEKEND: 60, RESULTAAT: 40}, CONTRACT, True),

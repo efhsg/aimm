@@ -160,8 +160,10 @@ def _tot_resultaat(onder, pad, staat, ankers):
 
 
 def _positief(post, teken, staat, ankers):
-    if teken > 0:
-        return [] if _bekend(post, ankers) else [post]
+    """De post zelf als zij meetelt en omzet kan zijn, en anders elk zulk onderdeel. De betekenis van een totaal, zoals
+    overige baten of lasten, bewijst niet waaruit het bestaat."""
+    if teken > 0 and not _bekend(post, ankers):
+        return [post]
     return [p for deel, gewicht in staat.get(post, {}).items() for p in _positief(deel, teken * gewicht, staat, ankers)]
 
 

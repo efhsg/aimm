@@ -23,7 +23,8 @@ vast, dan staat er **minstens** of **hoogstens** met de reden. Blijft een bedrag
 - **Omzet.** `omzetketen.py` volgt de rekenrelaties van omzet naar brutowinst of bedrijfsresultaat. De route werkt
   alleen als de bestaande keuze open blijft. Bestaande bedragen kunnen daardoor niet wijzigen. Een post die los
   meetelt en omzet kan zijn, houdt de omzet open tot en met het bedrijfsresultaat, ook na de brutowinst
-  of een eigen tussentotaal dat aan het bedrijfsresultaat is verankerd. Alleen het gemelde standaardbegrip is het
+  of een eigen tussentotaal dat aan het bedrijfsresultaat is verankerd, en ook als onderdeel van bekende overige
+  baten. Alleen het gemelde standaardbegrip is het
   eindpunt. Posten daarna tellen niet mee. Een onverklaarde last telt alleen tot de brutowinst als tegenspraak.
 - **Investeringen.** `kasposten.py` geeft een volledig bedrag, een ondergrens of open. Analyse rekent met de grens
   en bewaart die apart onder `grenzen`, nooit tussen de volledige bedragen. Of er nog extra rente of dividend mogelijk
@@ -71,7 +72,8 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
   Architectuurcontrole zonder schendingen. `opslagcontrole.sh`: 33 van 33 groen.
 - Losse omzet, via `_jaar` op sluitende IFRS-staten met 100 contractomzet en 60 kostprijs. Beide laten omzet en marge
   open: 40 brutowinst, 25 verkoopomzet en 45 lasten; en 30 beheerskosten, 10 eigen kernresultaat en daarna 10
-  huuromzet, met en zonder gemelde brutowinst. Zonder losse omzet, of met een losse bate ná het bedrijfsresultaat,
+  huuromzet. Dat geldt ook voor 10 huuromzet binnen 12 overige baten, met en zonder gemelde brutowinst. Met alleen
+  een boekwinst in de overige baten, zonder losse omzet, of met een losse bate ná het bedrijfsresultaat,
   is de omzet 100.
 - `test_gemelde_posten.py` bewaakt twee risico's die in het scherm niet opvallen: een te hoge omzet en een grens die
   als volledig bedrag of overschot telt. Twee bestaande tests volgen nu de grens in plaats van de tussenstand.
@@ -87,6 +89,8 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
   bevatten.
 - De controle op losse omzet geldt alleen voor de nieuwe route. De bestaande omzetkeuze bleef gelijk, zoals de spec
   vraagt. In de 29 leveringen wijst de controle daar geen losse omzetpost aan.
+- De voorbeelden met losse omzet zijn geconstrueerd; in de echte leveringen komt het geval niet voor. AIMM ziet
+  alleen onderdelen die de rekenrelaties van de groepsstaat zelf tonen, niet die in een aparte toelichting.
 - Een eigen post zonder verankering en een begrip buiten de koppeltabellen meldt AIMM niet als gemeld bij omzet of
   resultaat.
 - In de rendementsgrafiek kan het label van een negatief rendement het jaartal raken. Dat bestond al en is nu bij
