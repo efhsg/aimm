@@ -309,14 +309,15 @@ def rond_af(db, id, code, fout=None):
 class Verdienkracht:
     """De database van Verdienkracht en de broncache als opslag van `lever` voor één aandeel.
 
-    De keuze in de database gaat voor. Zonder die keuze, en bij verversen, komen eerst de leveringen erbij die
-    een andere omgeving in de broncache bewaarde. Daarna kiest Normalisatie de gegevensbasis (`werk_bij`).
+    De keuze in de database gaat voor. Alleen zonder die keuze komen de leveringen erbij die een andere omgeving
+    in de broncache bewaarde; daaruit kiest Normalisatie de gegevensbasis (`werk_bij`). Verversen voegt alleen de
+    zelf opgehaalde levering toe, zodat een mislukte verversing ook later de getoonde cijfers niet wijzigt.
     Houd tijdens het ophalen geen databasetransactie open. Elke stap controleert onder de
     vergrendeling van het aandeel opnieuw de notering en de koppeling.
     """
 
-    def __init__(self, id, ververs=False):
-        self.id, self.ververs, self.cache = id, ververs, broncache()
+    def __init__(self, id):
+        self.id, self.cache = id, broncache()
 
     @staticmethod
     def _gecontroleerd(opslag, levering):
@@ -333,19 +334,18 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             registratie = opslag.onderneming(self.id)
             actueel = self._gecontroleerd(opslag, opslag.actuele_levering(registratie) if registratie else None)
-            if actueel is not None and not self.ververs:
-                return registratie, actueel
             try:
+                # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.
                 sleutel, vermeldingen = self.cache.beschikbaar(
                     isin, registratie=registratie, vorige=opslag.voorgangers(registratie))
             except OSError as fout:
                 raise ValueError(f"De broncache is onleesbaar: {fout}") from fout
-            if not vermeldingen:
+            if actueel is not None or not vermeldingen:
                 return registratie, actueel
             controleer_notering(db, self.id, code)
             gedeeld = self.neem_op(opslag, sleutel, vermeldingen)
-            if actueel is not None or gedeeld is None:
-                return registratie, actueel
+            if gedeeld is None:
+                return registratie, None
             opslag.koppel(self.id, sleutel, gedeeld)
             return sleutel, gedeeld
 
@@ -353,7 +353,8 @@ class Verdienkracht:
         """Leg leveringen uit de broncache vast in de database, met hun eigen verzoek en ophaaltijden.
 
         Elk bestand wordt gelezen en de identificatie opnieuw getoetst, zoals na het ophalen. Leveringen onder een
-        vorige sleutel volgen alleen als die identificatie de overgang bevestigt. Geeft de eerste levering of None.
+        vorige sleutel volgen alleen als die identificatie de overgang bevestigt. Een levering uit een vaste lijst komt
+        daarbij in het register, zodat de bouwcontrole haar toetst. Geeft de eerste levering of None.
         """
         eerste, voorgangers = None, set()
         for v in sorted(vermeldingen, key=lambda v: v.item["onderneming"] != sleutel):
@@ -366,6 +367,8 @@ class Verdienkracht:
             if levering.onderneming == sleutel:
                 self._toets(opslag, sleutel, kenmerken)
                 voorgangers |= normalisatie.voorgangers(kenmerken)
+            if v.lijst is not None:
+                self.cache.registreer(v.item)
             id_ = opslag.neem_op(v.item)
             eerste = eerste or id_
         opslag.leg_overgang_vast(sleutel, voorgangers)
@@ -445,7 +448,7 @@ class Verdienkracht:
 
 
 def verzamel(id, code, isin, ververs):
-    opslag = Verdienkracht(id, ververs)
+    opslag = Verdienkracht(id)
     try:
         # Zolang deze taak bewaart, ruimt geen andere op. Is de broncache onbereikbaar, dan volgt geen opvraag.
         with opslag.cache.bewaren():

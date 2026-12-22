@@ -28,7 +28,9 @@ bestanden="u::r--,u:$host:r--,u:$app:r--,u:$root:r--,g::---,m::r--,o::---"
 standaard=$(echo "$mappen" | sed 's/\([^,]*\)/d:\1/g')
 # Alleen de eigenaar wijzigt rechten; wat de app zelf bewaarde, erfde ze al.
 find "$cache" -path "$proef" -prune -o -type d -user "$host" -exec setfacl -b -m "$mappen,$standaard" {} +
-find "$cache" -path "$proef" -prune -o -type f -user "$host" -exec setfacl -b -m "$bestanden" {} +
+find "$cache" -path "$proef" -prune -o -type f ! -name .publiceren -user "$host" -exec setfacl -b -m "$bestanden" {} +
+# Het publicatieslot is geen bronbestand: ook een oudere beheeropdracht op de host opent het om te schrijven.
+[ ! -e "$cache/selecties/.publiceren" ] || setfacl -b -m "u::rw-,u:$app:r--,u:$root:r--,g::---,m::r--,o::---" "$cache/selecties/.publiceren"
 cp docs/broncache.md "$cache/.leesmij.tmp"
 setfacl -b -m "$bestanden" "$cache/.leesmij.tmp"
 mv -f "$cache/.leesmij.tmp" "$cache/LEESMIJ.md"

@@ -11,10 +11,15 @@
 
 - **Register.** Eén onveranderlijk bestand per levering, `register/<SHA-256>.json`, met verzoek, ophaaltijden, bestanden,
   zo nodig de bevestigende levering en de vorige sleutels. Bewaarders schrijven nooit in hetzelfde bestand.
-- **Ophalen.** `lever` blijft de enige ingang. De keuze in de database gaat voor. Zonder keuze, en bij verversen, neemt de
-  app eerst de leveringen uit de cache op in de database. Daarna kiest `gegevensbasis`.
+- **Ophalen.** `lever` blijft de enige ingang. De keuze in de database gaat voor. Zonder keuze neemt de
+  app de leveringen uit de cache op in de database en kiest `gegevensbasis`. Bij verversen komt alleen de nieuwe levering erbij.
+- **Keuze.** Opslag geeft de leveringen uit het register. Alleen als dat de onderneming niet kent, tellen de vaste lijsten.
+  App, bouwcontrole en opruimen gebruiken zo dezelfde keuze. Opruimen beschermt daarnaast de keuze van de database.
 - **Bewaren en opruimen.** Een gedeeld slot laat meerdere bewaarders tegelijk toe en opruimen alleen als niemand
   bewaart. De volgorde is bestanden, register, database. `backend/aimm/opruimen.py` bevat de bewaarregels.
+- **Overgang.** `voorbereiden` legt per aandeel keuze, jaarcijfers en analyse vast. Een verschil na de release start de
+  vorige versie met het oude volume. Zolang de overgang niet is afgerond, ruimt de app niets op.
+- **Back-up.** Opslag bepaalt welke bestanden nodig zijn en toetst elke kopie, ook tegen de databasedump.
 - **Worktree.** De cache is alleen-lezen gekoppeld. Eigen leveringen staan in het volume `eigen`.
 - **Rechten.** `scripts/cacherechten.sh` stelt standaardrechten in. Opslag wijzigt geen rechten van mappen meer.
 
@@ -50,12 +55,34 @@ de gevallen van `main` nagebootst: onbekend verzoek, een oude `ISIN:`-sleutel, o
 Er is één test bij, `test_opruimen.py`: opruimen kan ongemerkt betrouwbare cijfers of bewijs wissen.
 De aanwijzingen tijdens de bouw over `te_gaan.pop()` en over onderdrukte leesfouten zijn verwerkt en nagespeeld.
 
+### Herstelronde R1
+
+Proef met de echte hostscripts op een eigen kopie van de cache, via een echte map op de engine met echte ACL's. De
+nagemaakte app draaide op `76155ca` met Shell, Apple, Nike, Bank of America, live Disney en een aandeel zonder cijfers.
+
+| Geval | Uitkomst |
+|---|---|
+| R1-F1 · Nieuwere Disney alleen in een extra lijst | App en bouwcontrole kiezen de levering uit het register, opgevraagd: geen |
+| R1-F1 · Host ververst Disney | De registerkeuze blijft naast de keuze van de database; bij een nog nieuwere levering verdwijnen beide oude |
+| R1-F2 · SEC geeft 503 bij verversen, nieuwere levering in het register | Zelfde levering en cijfers, ook na heropenen |
+| R1-F3 · Keuze verdwenen, analyse gewijzigd, aandeel weg, of Disney intussen ververst | Verschil, de vorige versie draait op `bronnen`, opruimen weigert |
+| R1-F3 · Bestand ontbreekt in het oude volume | Bij terugkeer aangevuld; de oude versie leest de levering volledig |
+| R1-F3 · Aandeel zonder cijfers | Gemeld als `zonder cijfers`, niet als gelijk |
+| R1-F4 · Bestand weg vóór de eerste back-up | Genoemd, geen dump. Met goede kopie: genoemd, kopie blijft, foutstatus |
+| R1-F4 · Lijst beschadigd, of lijst en controlebestand weg | Genoemd, goede kopie blijft, foutstatus |
+| R1-F4 · Levering buiten de aandelenlijst onvolledig in de back-up | Herstelproef mislukt en noemt haar; volledig: 5 aandelen gelijk |
+| R1-F5 · Publiceren na `cacherechten.sh` | De host ververst Disney en publiceert; ook de oude open-modus werkt |
+| Behouden | Nike zonder opvraag 46.398 miljoen USD, `vergelijk.sh 76155ca` zonder verschil en zonder bronverzoeken, onleesbaar register stopt, overgang van CIK naar LEI |
+
+De bestaande test van het opruimen bewaakt nu ook de onafhankelijke registerkeuze.
+
 ## Wat nog open is
 
 - **De telling op `main`.** De verwachting van 83 naar 8 leveringen en 111 bestanden is niet nageteld, omdat de bouwlus de
   app niet mag raken. `overnemen` en `opruimen` tonen de echte aantallen vóór er iets verdwijnt.
-- **De hostopdrachten zelf.** De scripts zijn beproefd met volumes in plaats van de hostmap. De rechtenproef draaide in één
-  container met een nagebootste `docker`. `systemctl` en de koppeling met schrijfrecht zijn niet beproefd.
+- **De hostopdrachten zelf.** De scripts zijn beproefd op een kopie van de cache, met een nagebootste `systemctl`.
+  De echte cachemap en `aimm-backup.service` zijn niet geraakt. Na terugkeer blijft de database zoals zij is; de oude
+  versie kiest daaruit. Een eerdere stand komt alleen uit de back-up.
   `cacherechten.sh` stopt als de toegang niet klopt.
 - **ROCE van Disney (9,0%)** is niet apart afgelezen. De analyse is wel gelijk aan die van de oude code.
 - **Oude back-upaanvulling.** Verwijder na de overgang `bronproeven.conf` op de host (README). Anders blijft de oude

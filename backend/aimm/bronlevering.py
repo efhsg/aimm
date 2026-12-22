@@ -50,26 +50,22 @@ def gekozen(vermeldingen):
 class Gedeeld:
     """De gedeelde broncache als opslag van `lever`, zonder database, voor de beheeropdracht op de host.
 
-    De gekozen lijst gaat voor. Anders beslist `gekozen` over de leveringen in de gedeelde cache, en daarna pas
-    over die in een lokaal meegegeven cache. Alleen leveringen onder de huidige sleutel tellen, omdat de nieuwe
-    lijst één levering per onderneming onder die sleutel noemt."""
+    Opslag bepaalt uit welke vindplaats te kiezen is; daarbinnen beslist `gekozen`. Alleen leveringen onder de
+    huidige sleutel tellen, omdat de nieuwe lijst één levering per onderneming onder die sleutel noemt."""
 
     def __init__(self, cache, lijst, verwacht, lokaal=None):
         self.cache, self.zoek, self.registratie = cache, (lijst, verwacht, lokaal), None
 
-    def _gekozen(self, sleutel, vermeldingen):
-        eigen = [v for v in vermeldingen if v.item["onderneming"] == sleutel]
-        for groep in ([v for v in eigen if v.cache is self.cache and v.lijst == self.zoek[0]],
-                      [v for v in eigen if v.cache is self.cache], eigen):
-            if groep:
-                keuze = gekozen(groep)
-                keuze.cache.levering(keuze.item)  # elk bestand gelezen; een beschadiging stopt hier
-                return keuze
-        return None
+    @staticmethod
+    def _gekozen(vermeldingen):
+        keuze = gekozen(vermeldingen)
+        if keuze is not None:
+            keuze.cache.levering(keuze.item)  # elk bestand gelezen; een beschadiging stopt hier
+        return keuze
 
     def beschikbaar(self, isin, code):
-        self.registratie, vermeldingen = self.cache.beschikbaar(isin, *self.zoek)
-        return self.registratie, self._gekozen(self.registratie, vermeldingen)
+        self.registratie, vermeldingen = self.cache.beschikbaar(isin, *self.zoek, alleen_huidig=True)
+        return self.registratie, self._gekozen(vermeldingen)
 
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, *self.zoek)
@@ -83,7 +79,7 @@ class Gedeeld:
 
     def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
-        return self._gekozen(sleutel, self.cache.van(sleutel, *self.zoek))
+        return self._gekozen(self.cache.van(sleutel, *self.zoek, alleen_huidig=True))
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Herstel de laatste back-up van database en broncache samen in een lege omgeving en controleer elke levering.
+# Herstel de laatste back-up van database en broncache samen in een lege omgeving en controleer elke levering,
+# ook die alleen in het register of een vaste lijst staat.
 # Gebruik: sh scripts/herstelproef.sh   Raakt de app, haar database en de broncache niet aan; ruimt de proef zelf op.
 set -eu
 cd "$(dirname "$0")/.."
@@ -24,6 +25,6 @@ for _ in $(seq 60); do docker exec "$proef-db" pg_isready -q -h 127.0.0.1 -U aim
 docker exec "$proef-db" pg_restore --exit-on-error -U aimm -d aimm "/backup/$dump"
 status=0
 docker run -i --rm --network "$proef" -e DATABASE_URL=postgresql://aimm@db:5432/aimm \
-    -v "$proef:/broncache" "$image" .venv/bin/python - vergelijken < scripts/overgang.py || status=$?
+    -v "$proef:/broncache" "$image" .venv/bin/python - herstelcontrole < scripts/overgang.py || status=$?
 [ "$status" = 0 ] && echo "Herstel geslaagd: database en broncache horen bij elkaar." || echo "Herstel mislukt." >&2
 exit "$status"

@@ -8,16 +8,17 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from aimm import normalisatie
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import PUBLICATIEKEUZE
 from aimm.noteringen import Notering
 from aimm.opruimen import ruim_op
-from aimm.opslag import Aandelen, Broncache, Jaarcijfers
+from aimm.opslag import Aandelen, Broncache, Jaarcijfers, kenmerk
 
 LEI = "LEI:" + "0" * 19 + "1"
 
 
-def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path):
+def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
     url = os.getenv("AIMM_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Voor het opruimen is AIMM_TEST_DATABASE_URL nodig")
@@ -76,5 +77,20 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path):
                 assert not opslag.ontbrekend(id_) and opslag.levering(id_).bestanden
             assert len(cache.register()) == 2
             assert not ruim_op(db, opslag).weg
+
+            # Een andere omgeving bewaarde nieuwere leveringen, die alleen het register kent. De keuze uit het register
+            # blijft naast die van de database; alleen wat geen van beide nodig heeft, verdwijnt.
+            tussen, nieuwste = levering("CIK:1", 5, 1), levering("CIK:1", 6, 1)
+            keuze = kenmerk(opslag.item(nieuwste))
+            opslag.kies("CIK:1", gekozen)
+            opslag.verwijder([tussen, nieuwste])
+            monkeypatch.setattr(normalisatie, "normaliseer", lambda levering: {
+                "model": "onderneming", "jaren": [{"jaar": 2025}], "bevestigd": True, "reden": None, "publicatiekeuze": PUBLICATIEKEUZE,
+                "opgehaald_op": levering.bestanden["SEC"].opgehaald_op.isoformat()})
+            oordeel = ruim_op(db, opslag)
+            assert not oordeel.weg and len(oordeel.uit_register) == 1
+            assert keuze in {kenmerk(v.item) for v in cache.register()} and len(cache.register()) == 3
+            for v in cache.register():
+                cache.levering(v.item)
         finally:
             db.execute(f"DROP SCHEMA {schema} CASCADE")

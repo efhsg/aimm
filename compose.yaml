@@ -32,6 +32,16 @@ services:
       PGUSER: aimm
       PGDATABASE: aimm
       PGPASSWORD: ${DB_WACHTWOORD:?}
+    volumes: ["${AIMM_BACKUP_DIR:-backups}:/backup"]
+
+  # Kopieert de broncache voor de back-up, met Opslag uit de image van de API (scripts/backup.sh).
+  broncopie:
+    profiles: [tools]
+    image: ${COMPOSE_PROJECT_NAME:-aimm}-api
+    pull_policy: never
+    user: root
+    network_mode: none
+    cap_drop: [ALL]
     volumes:
       - "${AIMM_BACKUP_DIR:-backups}:/backup"
       - type: bind

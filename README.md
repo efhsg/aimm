@@ -313,10 +313,10 @@ en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 
 ## Back-up en herstel
 
-De dagelijkse back-up bewaart de database en de gedeelde broncache. Zij controleert de SHA-256 van elk
-bestand en overschrijft nooit een goede kopie. Is een bestand in de cache beschadigd, dan blijft de goede
-kopie staan en eindigt de opdracht met een fout. Ontbreekt een goede kopie, of is een map onleesbaar, dan
-verschijnt geen nieuwe dump. Opgeruimde leveringen blijven in de back-up herstelbaar.
+De dagelijkse back-up bewaart de database en de gedeelde broncache. Opslag controleert de SHA-256 van elk
+bestand dat in de cache staat of dat het register, een vaste lijst of de dump noemt, en overschrijft nooit een
+goede kopie. Ontbreekt een bestand in de cache of is het beschadigd, dan blijft de goede kopie staan en eindigt
+de opdracht met een fout. Ontbreekt een goede kopie, of is een map onleesbaar, dan verschijnt geen nieuwe dump. Opgeruimde leveringen blijven in de back-up herstelbaar.
 
 Op de ontwikkelhost draait `aimm-backup.timer` dagelijks om 00.30 uur lokale tijd.
 Installeer op main met `systemctl --user link "$PWD/scripts/aimm-backup.service"`
@@ -324,16 +324,19 @@ en `systemctl --user enable --now "$PWD/scripts/aimm-backup.timer"`.
 Gebruik `systemctl --user start aimm-backup.service` voor de eerste of een extra kopie.
 De bestaande uursynchronisatie neemt `/srv/aimm-backups` mee naar Google Drive.
 De release vermeldt de laatste back-up in het log. In een worktree bewaart
-`sh scripts/backup.sh` de eigen database en het volume `eigen` in het volume `backups`.
+`sh scripts/backup.sh` de eigen database, het volume `eigen` en de gedeelde bestanden die haar database noemt in
+het volume `backups`.
 
 Herstel met de API gestopt: eerst de cache volgens [de uitleg bij de cache](docs/broncache.md#herstel-op-de-ontwikkelhost),
 daarna de gekozen dump met `pg_restore` in een lege database. Start dan de API. Dat werkt ook met oudere
-back-ups. `sh scripts/herstelproef.sh` beproeft de laatste back-up in een lege, tijdelijke omgeving.
+back-ups. `sh scripts/herstelproef.sh` beproeft de laatste back-up in een lege, tijdelijke omgeving:
+elk aandeel en elke levering in het register en de vaste lijsten.
 
 ## Opruimen
 
 De app op `main` ruimt na elke geslaagde verversing de oude leveringen van die onderneming op. Wat blijft en
-waarom, staat op één plek: [`beoordeel`](backend/aimm/opruimen.py). Bewaart op dat moment een andere
+waarom, staat op één plek: [`beoordeel`](backend/aimm/opruimen.py). De keuze van de database en die van het
+register blijven allebei. Bewaart op dat moment een andere
 omgeving, dan gaat dat voor en ruimt een volgende verversing op. Mist een gekozen levering een bestand, dan
 verdwijnt er niets. Het log van de API noemt het aantal verwijderde leveringen en bestanden.
 `sh scripts/overgang.sh opruimen` toont op de host zonder iets te wijzigen wat over alle ondernemingen zou verdwijnen.
@@ -341,19 +344,27 @@ verdwijnt er niets. Het log van de API noemt het aantal verwijderde leveringen e
 ## Overgang
 
 Eenmalig op de host, naar één broncache (stap 09l). Elke opdracht kan opnieuw draaien en stopt met de reden.
+`voorbereiden` legt per aandeel de gekozen levering, jaarcijfers en analyse vast. Tot de overgang is afgerond, ruimt de
+app zelf niets op. Wijkt een aandeel na de release daarvan af, dan start de opdracht zelf de vorige versie met de oude
+opslag en ruimt niets op. Dat kan ook met `sh scripts/overgang.sh terug`. Ververs of wijzig daarom geen aandeel tussen
+`voorbereiden` en het afronden.
 
 | Wanneer | Opdracht | Resultaat |
 |---|---|---|
-| Vóór de release, vanuit de vrij te geven werkmap | `sh scripts/overgang.sh voorbereiden` | Back-up, daarna mappen, rechten en bewijs van toegang in beide richtingen |
+| Vóór de release, vanuit de vrij te geven werkmap | `sh scripts/overgang.sh voorbereiden` | Back-up, rechten met bewijs van toegang, de vorige versie bewaard en de uitgangssituatie per aandeel |
 | | `sh scripts/overgang.sh overnemen` | De bestanden van de leveringen die blijven staan in de cache; de app merkt niets |
+| | `sh scripts/overgang.sh vergelijken` | De cijfers zijn uit de cache te herleiden. Geef bij een verschil niet vrij |
 | Direct na de release, op `main` | `sh scripts/overgang.sh overnemen` | Ook wat intussen is bijgekomen |
 | | `sh scripts/overgang.sh registreren` | Elke actuele levering met bekend verzoek in het register; de rest met reden |
-| | `sh scripts/overgang.sh vergelijken` | Per aandeel gelijk of verschil. Bij een verschil: stop en ruim niets op |
+| | `sh scripts/overgang.sh vergelijken` | Per aandeel gelijk, zonder cijfers, nieuw of verschil met de uitgangssituatie. Bij een verschil: terug naar de oude opslag |
 | | `sh scripts/overgang.sh herstelproef` | Een nieuwe back-up, hersteld in een lege omgeving |
 | | `sh scripts/overgang.sh opruimen` | De lijst van wat verdwijnt, zonder iets te wijzigen |
-| Na akkoord op die lijst | `sh scripts/overgang.sh opruimen akkoord` | Opgeruimd. Draai daarna nog eens `vergelijken` |
+| Na akkoord op die lijst | `sh scripts/overgang.sh opruimen akkoord` | Vergeleken, opgeruimd, opnieuw vergeleken en afgerond |
 
 Verwijder daarna de oude aanvullende kopie van de cache uit de back-up: het bestand
 `~/.config/systemd/user/aimm-backup.service.d/bronproeven.conf`, gevolgd door `systemctl --user daemon-reload`.
 De bestaande kopieën in `/srv/aimm-backups/bronproeven/` blijven staan. Het oude volume `aimm_bronnen` verdwijnt pas
-na uitdrukkelijk akkoord van Erwin, met `docker volume rm aimm_bronnen`. Tot dan kan de vorige versie terug.
+na uitdrukkelijk akkoord van Erwin, met `docker volume rm aimm_bronnen`. Verwijder dan ook `aimm-api:voor-overgang` en `compose.terug.yaml`.
+
+Staat de vorige versie weer aan, draai dan na een verversing eerst `overnemen`: de back-up kopieert de cache, niet het
+oude volume. Een volgende release zet de nieuwe versie weer aan; begin dan opnieuw met `voorbereiden`.

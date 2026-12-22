@@ -4,11 +4,12 @@ import fcntl
 import json
 import mmap
 import os
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from pathlib import Path
+from shutil import copyfile
 from tempfile import NamedTemporaryFile
 
 try:
@@ -48,6 +49,28 @@ def _inhoud(map_, *, optioneel=False):
         if optioneel:
             return []
         raise
+
+
+@contextmanager
+def _open_slot(pad):
+    """Open een slotbestand alleen om te lezen: dat volstaat voor flock, wie het bestand ook maakte."""
+    try:
+        fd = os.open(pad, os.O_RDONLY)
+    except FileNotFoundError:
+        fd = os.open(pad, os.O_RDONLY | os.O_CREAT, 0o444)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def _klopt(pad, digest):
+    """Of het bestand bestaat en de inhoud met deze SHA-256 heeft. Een leesfout gaat door naar de aanroeper."""
+    try:
+        with pad.open("rb") as bron:
+            return file_digest(bron, "sha256").hexdigest() == digest
+    except FileNotFoundError:
+        return False
 
 
 def _synchroniseer(map_):
@@ -345,8 +368,8 @@ class Broncache:
 
         return {isin: (sleutels, bevestigd(sleutels)) for isin, sleutels in per_isin.items()}, bevestigd
 
-    def beschikbaar(self, isin, lijst=None, verwacht=None, lokaal=None, *, registratie=None, vorige=()):
-        """De onderneming bij het ISIN en haar volledige leveringen, ook onder een vorige sleutel.
+    def beschikbaar(self, isin, lijst=None, verwacht=None, lokaal=None, *, registratie=None, vorige=(), alleen_huidig=False):
+        """De onderneming bij het ISIN en de leveringen waaruit te kiezen is, volgens `_van`.
 
         De koppeling volgt `_ondernemingen`. `registratie` is de sleutel die de aanroeper zelf bij dit ISIN
         bewaart en `vorige` noemt haar bevestigde vorige sleutels. Noemen zij, het register en de lijsten
@@ -361,21 +384,28 @@ class Broncache:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
         onderneming = next(iter(sleutels), None)
-        return onderneming, self._van(vermeldingen, onderneming, bevestigd)
+        return onderneming, self._van(vermeldingen, onderneming, bevestigd, lijst, alleen_huidig)
 
-    def van(self, onderneming, lijst=None, verwacht=None, lokaal=None, *, vorige=()):
-        """De volledige leveringen van de onderneming, van elke notering en ook onder een vorige sleutel."""
+    def van(self, onderneming, lijst=None, verwacht=None, lokaal=None, *, vorige=(), alleen_huidig=False):
+        """De leveringen van de onderneming waaruit te kiezen is, van elke notering, volgens `_van`."""
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        return self._van(vermeldingen, onderneming,
-                         self._ondernemingen(vermeldingen, {s: onderneming for s in vorige})[1])
+        return self._van(vermeldingen, onderneming, self._ondernemingen(
+            vermeldingen, {s: onderneming for s in vorige})[1], lijst, alleen_huidig)
 
-    @staticmethod
-    def _van(vermeldingen, onderneming, bevestigd):
-        uit = {}
+    def _van(self, vermeldingen, onderneming, bevestigd, lijst, alleen_huidig):
+        """De volledige leveringen uit de eerste vindplaats die de onderneming kent: een uitdrukkelijk gekozen
+        lijst, het register, de andere vaste lijsten en dan een lokaal meegegeven cache.
+
+        Zo bepaalt een proeflijst nooit de keuze voor een onderneming in het register. Leveringen onder een vorige
+        sleutel tellen mee, behalve met `alleen_huidig`.
+        """
+        groepen = {}
         for v in vermeldingen:
-            if v.item["volledig"] and bevestigd({v.item["onderneming"]}) == {onderneming}:
-                uit.setdefault(kenmerk(v.item), v)  # dezelfde levering kan in register en lijsten staan
-        return list(uit.values())
+            sleutel = v.item["onderneming"]
+            if v.item["volledig"] and (sleutel == onderneming if alleen_huidig else bevestigd({sleutel}) == {onderneming}):
+                rang = (3 if v.cache is not self else 1 if v.lijst is None else 0 if v.lijst == lijst else 2)
+                groepen.setdefault(rang, {}).setdefault(kenmerk(v.item), v)
+        return list(groepen[min(groepen)].values()) if groepen else []
 
     def geregistreerd(self):
         """Per onderneming in het register haar volledige leveringen daarin, voor de keuze van Normalisatie."""
@@ -433,11 +463,8 @@ class Broncache:
     @contextmanager
     def _slot(self):
         """Het gedeelde slot van de cache, voor elke omgeving en gebruiker; het vervalt vanzelf met het proces."""
-        fd = os.open(self._schrijfmap / ".slot", os.O_RDONLY | os.O_CREAT, 0o444)
-        try:
+        with _open_slot(self._schrijfmap / ".slot") as fd:
             yield fd
-        finally:
-            os.close(fd)
 
     @contextmanager
     def bewaren(self):
@@ -521,8 +548,10 @@ class Broncache:
     # ------------------------------------------------------------ opruimen, alleen door de app op main
 
     @contextmanager
-    def opruimen(self):
-        """Geeft True als niemand bewaart en er dus mag worden opgeruimd; bewaren gaat voor."""
+    def opruimen(self, *, in_overgang=False):
+        """Geeft None als er mag worden opgeruimd, en anders de reden waarom niet.
+
+        Bewaren gaat voor. Tot de overgang is afgerond, ruimt alleen de overgang zelf op."""
         if self.eigen:
             raise ValueError("Een testomgeving ruimt de gedeelde broncache niet op.")
         if not (self.map / "register").is_dir():
@@ -531,9 +560,24 @@ class Broncache:
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                yield False
+                yield "Een andere omgeving bewaart op dit moment een levering."
             else:
-                yield True
+                yield (None if in_overgang or self.uitgangssituatie() is None else
+                       "De overgang naar één broncache is nog niet afgerond (scripts/overgang.sh).")
+
+    def leg_uitgangssituatie_vast(self, stand):
+        """Bewaar wat de app vóór de overgang toont. Zolang dit er staat, is de overgang niet afgerond."""
+        _schrijf(self.map / "overgang.json", json.dumps(stand, ensure_ascii=False, indent=2).encode(), overschrijf=True)
+
+    def uitgangssituatie(self):
+        try:
+            return json.loads((self.map / "overgang.json").read_bytes())
+        except FileNotFoundError:
+            return None
+
+    def rond_overgang_af(self):
+        (self.map / "overgang.json").unlink(missing_ok=True)
+        _synchroniseer(self.map)
 
     def verwijder_vermeldingen(self, kenmerken):
         """Haal deze leveringen uit het register. Hun bestanden blijven tot `verwijder_bestanden`."""
@@ -557,6 +601,83 @@ class Broncache:
         for pad in paden:
             pad.unlink(missing_ok=True)
         return paden
+
+    # ------------------------------------------------------------ back-up en herstel
+
+    def maak_back_up(self, doel, nodig):
+        """Vul de back-up in `doel` aan en controleer dat elke levering daaruit te herstellen is.
+
+        De back-up bewaart bronbestanden onder `documents/`, en `register/` en `selecties/` zoals de cache. `nodig`
+        noemt de SHA-256's waarnaar de databasedump verwijst. Elk bestand dat de cache bevat, of dat het register, een
+        lijst of de dump noemt, heeft na afloop een goede kopie; een goede kopie wordt nooit overschreven. Een
+        testomgeving bewaart alleen wat zij zelf toevoegde en wat haar dump nodig heeft.
+
+        Geeft het aantal nieuwe kopieën, de afwijkingen in de cache waarvoor een goede kopie bestaat, en wat niet te
+        herstellen is. Een onleesbare map of een onleesbaar bestand is een fout van de aanroeper.
+        """
+        doel, bron = Path(doel), self._schrijfmap
+        nieuw, afwijkingen, verloren = 0, [], []
+
+        def zeker(van, naar, digest, naam, *, verwacht=True):
+            """Zorg voor een goede kopie; `verwacht`: de cache hoort dit bestand ook zelf goed te bevatten."""
+            nonlocal nieuw
+            goed, bron_goed = _klopt(naar, digest), _klopt(van, digest)
+            if not goed and bron_goed:
+                naar.parent.mkdir(parents=True, exist_ok=True)
+                tijdelijk = naar.parent / ".kopie.tmp"
+                copyfile(van, tijdelijk)
+                if _klopt(tijdelijk, digest):
+                    os.replace(tijdelijk, naar)
+                    nieuw, goed = nieuw + 1, True
+            if not goed:
+                verloren.append(naam)
+            elif verwacht and not bron_goed:
+                afwijkingen.append(naam)
+            return goed
+
+        # Zolang ruimt de app niets op. In een testomgeving ruimt niemand op.
+        with nullcontext() if self.eigen else self._slot() as fd:
+            if fd is not None:
+                fcntl.flock(fd, fcntl.LOCK_SH)
+            items = []
+            for pad in _inhoud(bron / "register", optioneel=True):
+                if not pad.name.startswith("."):
+                    kopie = doel / "register" / pad.name
+                    if zeker(pad, kopie, pad.stem, f"registervermelding {pad.stem}"):
+                        items.append((f"register #{pad.stem[:12]}", json.loads(kopie.read_bytes())))
+            if not self.eigen:
+                # Een lijst wijzigt of verdwijnt nooit. Een lijst die de back-up al kent, hoort dus ook in de cache.
+                namen = {pad.name.rpartition(".")[0] for map_ in (bron, doel)
+                         for pad in _inhoud(map_ / "selecties", optioneel=map_ == doel)
+                         if not pad.name.startswith(".")}
+                for naam in sorted(namen):
+                    controles = [map_ / "selecties" / f"{naam}.sha256" for map_ in (doel, bron)]
+                    bekend = next((pad for pad in controles if pad.is_file()), None)
+                    try:
+                        digest = Broncache(bekend.parents[1])._controlegetal(naam) if bekend else None
+                    except ValueError:
+                        digest = None
+                    kopie = doel / "selecties" / f"{naam}.json"
+                    if digest is None:
+                        verloren.append(f"controlebestand van lijst {naam}")
+                    elif zeker(bron / "selecties" / f"{naam}.json", kopie, digest, f"lijst {naam}"):
+                        zeker(controles[1], controles[0], sha256(bekend.read_bytes()).hexdigest(), f"controlebestand van lijst {naam}")
+                        items += [(f"{naam} #{i['id']}", i) for i in json.loads(kopie.read_bytes())["leveringen"]]
+            genoemd = {b["sha256"]: f"{naam} · {b['bron']}" for naam, item in items for b in _bestanden(item)}
+            aanwezig = {pad.name for map_ in _inhoud(bron / "bronnen", optioneel=bool(self.eigen))
+                        for pad in _inhoud(map_) if not pad.name.startswith(".")}
+            for digest in sorted({*genoemd, *aanwezig, *nodig}):
+                zeker(self._bronpad(digest), _pad(digest, doel / "documents"), digest,
+                      f"bronbestand {digest} ({genoemd.get(digest, 'genoemd door de database' if digest in nodig else 'zonder vermelding')})",
+                      verwacht=digest in genoemd or digest in aanwezig)
+        return nieuw, afwijkingen, verloren
+
+    def controleer_alles(self):
+        """Lees elke levering uit register en lijsten met al haar bestanden; geeft hun aantal. Een afwijking is een fout."""
+        vermeldingen = self.register() + self.lijsten()
+        for v in vermeldingen:
+            self.levering(v.item)
+        return len(vermeldingen)
 
     # ------------------------------------------------------------ vaste lijsten
 
@@ -594,7 +715,7 @@ class Broncache:
         pad.parent.mkdir(exist_ok=True)
         # Tijdelijk werk blijft verborgen. De lijst wordt als laatste zichtbaar, en alleen als nieuwe naam.
         # Het slot houdt de naamcontrole en beide stappen samen; het vervalt vanzelf met het proces.
-        with open(pad.parent / ".publiceren", "a") as slot:
+        with _open_slot(pad.parent / ".publiceren") as slot:
             fcntl.flock(slot, fcntl.LOCK_EX)
             if pad.exists():
                 raise ValueError(f"Selectie {naam} bestaat al; een lijst wordt nooit overschreven.")

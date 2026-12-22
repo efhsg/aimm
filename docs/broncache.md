@@ -8,6 +8,9 @@ host en elke testomgeving. `sh scripts/cacherechten.sh` plaatst deze uitleg vanu
 | `bronnen/<eerste twee tekens>/<SHA-256>` | Elk bronbestand eenmaal. De naam is de SHA-256 van de inhoud |
 | `register/<SHA-256>.json` | Eén volledige levering met haar oorspronkelijke verzoek, ophaaltijden en bestanden. Zo nodig ook de levering die de onderneming bevestigde (`bevestiging`) en haar vorige sleutels (`vervangt`) |
 | `selecties/<naam>.json` en `.sha256` | Een vaste lijst voor herhaalbare proeven, met haar controles |
+| `overgang.json` | Alleen tijdens de overgang van stap 09l: wat de app per aandeel toonde. Zolang ruimt de app niets op |
+
+Staat een onderneming in het register, dan bepaalt een vaste lijst nooit welke cijfers de app toont.
 
 Een bestand of lijst wijzigt nooit. Alleen Opslag (`backend/aimm/opslag.py`) schrijft hier. De app op `main` en de
 hostgebruiker vullen aan; een testomgeving leest alleen. Alleen de app op `main` ruimt oude leveringen op.
