@@ -1,0 +1,160 @@
+# Stap 07c — Hoe actueel is de winst?
+
+**Status:** draft
+
+## Resultaat
+
+**Hoe oud is de winst onder koers / winst, en houdt de vergelijking met eerdere jaren dan stand?**
+
+[Stap 07b](../.archive/07b-prijs-in-perspectief/spec.md) zet koers / winst op de laatste slotkoers naast
+die aan het eind van eerdere boekjaren. Die vergelijking is scheef. Nu deel ik de koers door
+een winst die bijna een jaar oud kan zijn. Aan het eind van een boekjaar deel ik door de winst
+van dat jaar zelf. Na deze stap zie ik op **Prijs** twee dingen.
+
+1. **De leeftijd van de winst.** Bij koers / winst staat hoeveel maanden geleden de
+   winstperiode eindigde. Bij Shell Amsterdam is dat op 21 december 2026 elf maanden.
+2. **De vergelijking op gelijke voet.** Bij elk boekjaareinde zie ik koers / winst twee keer:
+   op de winst van het jaar ervoor, die toen even oud was als de laatste winst nu kan zijn,
+   en op de winst van het jaar zelf. Zo zie ik ook hoeveel het getal verschoof toen het
+   nieuwe jaarverslag kwam.
+
+Bij Shell betaal ik 15,9 keer de winst over 2025. Op de winst van het jaar ervoor was dat
+aan het eind van 2022–2025 achtereenvolgens 11,0 · 5,8 · 11,0 · 14,6. Met de winst van het
+jaar zelf bleek het 5,0 · 11,5 · 12,4 · 12,3. Twee conclusies kan ik nu trekken.
+
+- **Wat standhoudt.** 15,9 is ook op gelijke voet hoger dan in elk van de vier jaren.
+- **Wat begrensd is.** Eind 2022 stond er 11,0 en bleek het 5,0. Een jaar later was het
+  andersom: 5,8 werd 11,5. De laatste koers / winst kan dus even sterk verschuiven
+  zodra de winst over 2026 bekend is.
+
+Er komt geen oordeel en geen kleur bij. Of de prijs goedkoop of duur is, beoordeel ik bij stap 14.
+De bouwer beslist welke bewerking de software nodig heeft.
+
+## Uitgangspunt
+
+Deze stap gebruikt alleen wat 07, 07a en 07b al bewaren: de slotkoers en wisselkoers per
+boekjaareinde, de winst per aandeel per boekjaar en de aandelenbasis. Er komt geen bron,
+geen opvraag en geen nieuw begrip bij. De tegels en de punten van 07b houden hun waarde.
+
+De werkelijke winst sinds het jaarverslag is een andere vraag. Die beantwoordt
+[stap 07d](../07d-winst-sinds-het-jaarverslag/spec.md) waar een XBRL-bron bestaat.
+
+## Weergave
+
+Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
+Erwin koos daarin op 23 december 2026 de brede tegel voor koers / winst. De tekst hieronder volgt die keuze.
+
+Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
+[Prijs](../../../docs/ontwerp/design.md#prijs), de [grafieken](../../../docs/ontwerp/design.md#4-grafieken)
+en [onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
+
+**Tegel koers / winst.** Dit is de brede tegel van het ontwerp. De periode rechtsboven noemt de jaarwinst en haar leeftijd, met Shell als voorbeeld:
+`winst 2025 · 11 maanden oud`. Is de winst ouder dan twaalf maanden, dan staat de leeftijd
+ook in de statusregel met de reden die 07 al geeft, zoals bij Sligro: "2025 ontbreekt in de jaarcijfers".
+
+**Kaart "Is deze prijs hoog voor dit bedrijf?"** Elk boekjaar heeft twee punten met hun waarde,
+verbonden door een lijn: een open punt voor de winst van het jaar ervoor en een dicht punt
+voor de winst van het jaar zelf. De legenda noemt beide in woorden. Het laatste punt
+houdt de datum van zijn slotkoers als kop, zoals "21 dec 2026", en krijgt de leeftijd van zijn winst erbij.
+Het woord "vandaag" komt niet terug: de slotkoers kan van een eerdere dag zijn. Onder de grafiek staan twee zinnen, zoals:
+
+> Op 21 december 2026: 15,9 op de winst over 2025, die 11 maanden oud is.
+> Aan het eind van de boekjaren 2022–2025 lag koers / winst op de winst van het jaar ervoor
+> tussen 5,8 en 14,6, met ongeveer 11,0 in het midden. Op de winst van het jaar zelf was dat 5,0 tot 12,4, met ongeveer 11,9 in het midden.
+
+De zin kiest geen van beide reeksen. De leeftijd laat zien welke het best past.
+
+**Bekijk bedragen** toont per boekjaar ook de gebruikte winst van het jaar ervoor met haar
+herkomst, en de uitkomst. Op een telefoon houdt elk jaar beide waarden.
+
+## Methode
+
+**Leeftijd.** Tel de hele maanden tussen het einde van de winstperiode en de rekendatum
+van koers / winst. Rond naar beneden af.
+
+**Koers / winst op de winst van het jaar ervoor.** Deel de slotkoers van 07b aan het eind
+van boekjaar *t* door de verwaterde winst per aandeel over boekjaar *t − 1*. Gebruik dezelfde
+koers, wisselkoers en dag als 07b voor dat boekjaareinde. Kies de winst over *t − 1* volgens
+de regels van 07b: het bedrag uit het jaarverslag over dat jaar en anders het vergelijkende
+cijfer uit het volgende verslag. Koers en winst staan op dezelfde aandelenbasis, ook volgens 07b.
+
+**Laagste, middelste en hoogste.** Bepaal ze voor deze reeks zoals 07b dat voor de andere
+doet: de mediaan, vanaf drie jaren.
+
+**Geen grens.** AIMM kiest niet bij welke leeftijd welke reeks geldt. Beide blijven staan.
+
+**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Analyse rekent en bewaart
+de uitkomst bij Prijs, Rapportage toont. Openen haalt niets op en verandert Verdienkracht niet.
+
+## Wanneer een uitkomst open blijft
+
+| Situatie | Wat ik zie |
+|---|---|
+| Verlies of nul winst in het jaar ervoor | "verlies" met het bedrag, zonder open punt. Het dichte punt blijft staan |
+| Winst van het jaar ervoor ontbreekt | Dat punt open met de reden. De andere jaren blijven staan |
+| Aandelenbasis van koers en winst van het jaar ervoor onzeker | Alleen dat punt open, met de reden uit 07b |
+| Het boekjaar zelf is open in 07b | Beide punten open met de reden uit 07b |
+| Minder dan drie jaren op de winst van het jaar ervoor | De punten blijven staan, zonder laagste, middelste en hoogste |
+| De laatste koers / winst is open | De leeftijd vervalt. De datum van de slotkoers staat bij de reden. De historie blijft staan |
+| Banken en verzekeraars | De melding van 07 |
+
+## Bronproef
+
+Gedaan op 22 december 2026 met de bedragen die **Prijs** per boekjaar toont onder
+**Bekijk bedragen**, bij Shell, Ahold Delhaize, Sligro en Netflix.
+
+**Shell Amsterdam.** Reken het eind van 2025 na: 31,475 EUR × 1,17566 / 2,53 USD = 14,6.
+De winst over 2024 is 2,53 USD. Met de winst over 2025 (3,00 USD) is het 12,3.
+
+**De verschuiving is groot bij wisselende winst.** Sligro stond eind 2023 op 18,2 keer de winst
+over 2022. Met de winst over 2023 van 0,14 EUR bleek het 113,3. Eind 2024 was het omgekeerd:
+79,6 werd 20,6. Bij Ahold Delhaize is het verschil kleiner: 16,2 tegenover 16,6 eind 2024.
+
+**De oudste winst uit het vergelijkende cijfer.** Het jaarverslag van Ahold Delhaize over 2021
+geeft voor 2020 een verwaterde winst van 1,30 EUR
+([filings.xbrl.org](https://filings.xbrl.org/724500C9GNBV20UYRX36/2022-01-02/ESEF/NL/0/aholddelhaize-2022-01-02-en.json),
+`ifrs-full:DilutedEarningsLossPerShare`). Daarmee is eind 2021: 30,135 / 1,30 = 23,2.
+Netflix meldt over 2020 een winst van 6,08 USD in het
+[10-K over 2021](https://data.sec.gov/api/xbrl/companyconcept/CIK0001065280/us-gaap/EarningsPerShareDiluted.json).
+
+**Splitsing.** Netflix splitste in 2025 tien voor één. Eind 2025 is de koers 93,76 USD en de
+winst over 2024 19,83 USD op de oude basis. Op dezelfde basis is dat 937,60 / 19,83 = 47,3.
+
+**De winst liep werkelijk op.** Shells halfjaarbericht over 2026 meldt 2,91 USD winst per aandeel
+tegenover 1,39 USD een jaar eerder. Dat bevestigt dat een oude winst het beeld kan vertekenen.
+De cijfers zelf horen bij [07d](../07d-winst-sinds-het-jaarverslag/spec.md).
+
+## Acceptatietest eigenaar
+
+Open in **Mijn aandelen** de vier aandelen uit 07 en kies **Prijs**. De laatste koers / winst en de
+leeftijd gelden bij de slotkoersen van 21 december 2026. Toont het scherm een latere datum, dan kunnen beide
+afwijken. De waarden per boekjaar veranderen
+niet door een nieuwere koers.
+
+| Aandeel | Winst en leeftijd | Koers / winst op 21 december 2026 | Op de winst van het jaar ervoor | Laagste · midden · hoogste | Op de winst van het jaar zelf (07b) |
+|---|---|---:|---|---|---|
+| Shell · Amsterdam | 2025 · 11 maanden | 15,9 | 2022–2025: 11,0 · 5,8 · 11,0 · 14,6 | 5,8 · ≈ 11,0 · 14,6 | 5,0 · 11,5 · 12,4 · 12,3 |
+| Ahold Delhaize · Amsterdam | 2025 · 11 maanden | 14,3 | 2021–2025: 23,2 · 12,4 · 10,2 · 16,2 · 18,3 | 10,2 · 16,2 · 23,2 | 13,9 · 10,6 · 13,4 · 16,6 · 13,8 |
+| Sligro · Amsterdam | 2024 · 23 maanden | 16,9 | 2022–2024: 36,1 · 18,2 · 79,6 | 18,2 · 36,1 · 79,6 | 47,3 · 18,7 · 113,3 · 20,6 |
+| Netflix · VS | 2025 · 11 maanden | 24,9 | 2021–2025: 99,1 · 26,2 · 48,9 · 74,1 · 47,3 | 26,2 · 48,9 · 99,1 | 53,6 · 29,6 · 40,5 · 44,9 · 37,1 |
+
+1. **Shell.** De twee zinnen onder de grafiek noemen de datum van de slotkoers, 15,9, de leeftijd van elf maanden en beide
+   reeksen. Ik zie dat 15,9 in beide reeksen de hoogste waarde is. Bij 2022 zie ik 11,0 en 5,0
+   en begrijp ik dat de winst over 2022 het getal halveerde.
+2. **Sligro.** De leeftijd is 23 maanden en de statusregel noemt dat 2025 ontbreekt. Bij 2021
+   staat "verlies" met −1,58 EUR in plaats van een open punt.
+3. **Netflix.** Bij 2025 staat 47,3 naast 37,1. In **Bekijk bedragen** zie ik de omrekening
+   voor de splitsing van tien voor één.
+4. **Disney.** Het boekjaar loopt tot eind september. De leeftijd is hooguit drie maanden.
+5. Bekijk Prijs op een telefoon. Elk jaar houdt beide waarden en zijn winst per aandeel.
+
+Controleer dat Verdienkracht, de andere tegels en de punten van 07b gelijk blijven.
+
+## Buiten deze stap
+
+- De winst sinds het jaarverslag. Dat is [stap 07d](../07d-winst-sinds-het-jaarverslag/spec.md).
+- Koers / winst op elke dag van de koersgrafiek.
+- Verwachte winst van analisten of van het bedrijf.
+- Een oordeel of grens voor "te oud".
+- Banken en verzekeraars.
