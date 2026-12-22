@@ -16,7 +16,9 @@ waarom het bedrag openblijft.
 
 **Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
 waarvan de spec is geaccepteerd. In de broncache geven alleen Shell en Ahold Delhaize naar verwachting een
-volledig verschil. Van [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) ligt de spec in concept klaar.
+volledig verschil. De spec van [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) is geaccepteerd,
+die van [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) ligt in concept klaar.
+Na 09 volgt eerst 06b en dan 07. 06b wacht op 09, omdat beide het scherm Verdienkracht wijzigen.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -31,7 +33,21 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 |---|---|---|
 | 06 · Winstkwaliteit | Hoeveel van de groepswinst zie ik terug in kas en waardoor verandert dat? | Ik volg de weg van groepswinst via operationele kasstroom naar [vrije kasstroom](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), per jaar en opgeteld over vergelijkbare jaren. Aandelenbeloning staat apart. Ik zie wat investeringen, leases en betaalde leningrente verklaren. |
 | 06a · [Kas na leases](../.ai/features/.archive/06a-kas-na-leases/spec.md) | Hoeveel van de groepswinst blijft over als kas, nadat ook huur en rente zijn betaald? | Ik beoordeel de kas op één maat, na investeringen, leases en het saldo van rente en dividend, waar het bedrijf die ook boekt. Ontbreekt een betaling, dan zie ik welke en welke conclusie wel standhoudt. |
-| 07 · [Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Ik zie de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
+| 06b · [Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) | Waar vind ik het antwoord op mijn vraag over dit aandeel? | Elk aandeel heeft één kop met de tabbladen **Verdienkracht** en **Prijs**. Ik wissel met één klik. Geen cijfer verandert. Prijs meldt "Nog niet berekend" tot stap 07. |
+| 07 · [Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Op het tabblad **Prijs** zie ik de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
+| 07a · Koersverloop | Hoe verliep de koers tot vandaag? | Op Prijs zie ik de slotkoersen van mijn beursnotering over alles, 10, 5, 3 of 1 jaar, met de verandering sinds het begin, zonder dividend. Koersen van vóór een aandelensplitsing zijn omgerekend. De grafiek zegt niet of het aandeel duur is. |
+
+### Pagina's per aandeel
+
+Elke pagina beantwoordt één vraag en heeft hooguit één periodekeuze. Een tabblad komt er pas
+als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op vooruit.
+
+| Tabblad | Vraag | Stappen |
+|---|---|---|
+| Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
+| Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
+| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a, 13 en 14 |
+| Beslissing | Wat past bij mij? | 15–17 |
 
 ## Hoe houdbaar is de verdienkracht?
 

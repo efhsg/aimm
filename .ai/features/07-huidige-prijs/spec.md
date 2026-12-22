@@ -6,8 +6,8 @@
 
 **Hoeveel keer de jaarwinst per aandeel betaal ik vandaag?**
 
-Bij een reguliere onderneming vervangt een tegel in **Verdienkracht** de tekst
-"Nog niet berekend". De tegel linkt naar een nieuwe kaart met de onderbouwing. Ik zie:
+Deze stap vult het tabblad **Prijs** uit [stap 06b](../06b-navigatie-per-aandeel/spec.md)
+en vervangt daar "Nog niet berekend". Bij een reguliere onderneming zie ik:
 
 1. **Koers / winst** als hoofdgetal, met het boekjaar van de winst.
 2. **Koers**: de laatste slotkoers van mijn beursnotering, met datum en valuta.
@@ -15,35 +15,46 @@ Bij een reguliere onderneming vervangt een tegel in **Verdienkracht** de tekst
    Zo zie ik of ik met een uitzonderlijk jaar vergelijk.
 4. **Beurswaarde**: koers maal het aantal uitstaande aandelen, met de datum van dat aantal.
 
-In de kaart volg ik via **Herkomst** de winst per aandeel naar de publicatie. Daar staan
-ook de bron van de koers, het aantal aandelen en een eventuele wisselkoers.
+Onder **Bekijk bedragen** volg ik via **Herkomst** de winst per aandeel naar de publicatie.
+Daar staan ook de bron van de koers, het aantal aandelen en een eventuele wisselkoers.
 
-De tegel zegt wat ik betaal, niet of dat goedkoop of duur is. Dat oordeel volgt
+De pagina zegt wat ik betaal, niet of dat goedkoop of duur is. Dat oordeel volgt
 in stap 14. Er staat daarom geen "laag", "hoog" of kleuroordeel bij.
 
 ## Weergave
 
 Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
 [opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). Voorbeeld voor Shell:
+[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). Het
+[canvas](https://claude.ai/artifact/XnGnafvYJYenryHNtWsKbG) toont de schermen. Het koersverloop
+daarop hoort bij [stap 07a](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
+Bij verschil geldt deze spec. De kop, de tabbladen en Verdienkracht veranderen niet.
 
-| Regel van de tegel | Inhoud |
-|---|---|
-| Naam en periode | Koers / winst · winst 2025 |
-| Getal | **15,9** |
-| Vergelijking | Koers 44,62 EUR op 21 december 2026. Winst per aandeel 3,00 USD, in 2024 2,53 USD |
-| Status | Alleen een voorbehoud, zoals "Winst uit voortgezette activiteiten" |
-| Link | Prijs en beurswaarde › |
+### Pagina Prijs
 
-De kaart heet **Wat betaal ik voor dit aandeel?** Zij toont koers, winst per aandeel,
-wisselkoers en beurswaarde in een tabel. Er is geen grafiek.
+Drie tegels, met Shell als voorbeeld:
+
+| Regel van de tegel | Koers / winst | Winst per aandeel | Beurswaarde |
+|---|---|---|---|
+| Periode | winst 2025 | 2025 | datum van het aantal aandelen |
+| Getal | **15,9** | **3,00** USD | **250.070** miljoen EUR |
+| Vergelijking | Koers 44,62 EUR op 21 december 2026, tegenover 2,80 EUR winst per aandeel | In 2024 2,53 USD | Koers maal het aantal uitstaande aandelen |
+| Status | Alleen een voorbehoud, zoals "Winst uit voortgezette activiteiten" | Hetzelfde voorbehoud | Alleen een voorbehoud |
+
+Daaronder staat **Bekijk bedragen**, ingeklapt. De tabel volgt de berekening: koers, winst
+per aandeel van beide jaren, wisselkoers, winst in de valuta van de koers, koers / winst,
+aantal aandelen en beurswaarde. Er is geen grafiek en geen periodekeuze.
+
+Bij een bank of verzekeraar meldt Prijs dat deze stap alleen reguliere ondernemingen dekt.
+
+### Notatie
 
 Het ontwerp legt nog geen notatie per aandeel vast. Voor deze stap geldt:
 
 - Koers en winst per aandeel hebben twee decimalen en de valutacode erachter.
-  Een koers met meer decimalen in de bron behoudt die in de kaart.
+  Een koers met meer decimalen in de bron behoudt die onder **Bekijk bedragen**.
 - Koers / winst heeft één decimaal en geen eenheid.
-- Een koers in pence staat in ponden: 37,23 GBP. De kaart noemt ook 3.722,5 GBX.
+- Een koers in pence staat in ponden: 37,23 GBP. **Bekijk bedragen** noemt ook 3.722,5 GBX.
 - De koersdatum staat voluit. De beurswaarde staat in miljoenen, zoals andere bedragen.
 
 ## Methode
@@ -56,7 +67,7 @@ zoals Shell, gebruik dan die en zeg dat erbij. Neem het vorige jaar uit dezelfde
 publicatie, zodat beide jaren dezelfde aandelen tellen.
 
 **Koers.** Gebruik de slotkoers van de gekozen notering, zonder correctie voor dividend.
-Londen noteert in pence: 3.722,5 GBX is 37,225 GBP. Bij het openen haalt de applicatie
+Londen noteert in pence: 3.722,5 GBX is 37,225 GBP. Bij het openen van Prijs haalt de applicatie
 een nieuwe koers op als de bewaarde koers niet van vandaag is opgehaald.
 Mislukt dat, dan blijft de vorige koers staan, met haar datum en de melding.
 De jaarcijfers worden daarvoor niet opnieuw opgehaald.
@@ -112,7 +123,7 @@ De 20 leveringen uit de broncache en de vier aandelen in de app leverden de rest
 
 ## Acceptatietest eigenaar
 
-Open de vier aandelen in **Mijn aandelen**. De koers verandert elke dag. Controleer
+Open de vier aandelen in **Mijn aandelen** en kies **Prijs**. De koers verandert elke dag. Controleer
 daarom de winst per aandeel exact en reken koers / winst na met de getoonde koers.
 De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
 
@@ -127,9 +138,9 @@ De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
    dan 2,80 EUR per aandeel. Ik zie dat het om voortgezette activiteiten gaat.
 2. **Sligro.** Ik zie de waarschuwing dat de jaarrekening over 2025 ontbreekt.
 3. **Netflix.** Het vorige jaar is 1,98 en niet 19,83.
-4. Open een aandeel nogmaals. De koersdatum klopt en **Opgehaald op** van de
-   jaarcijfers is niet veranderd.
-5. Bekijk de tegel en de kaart op een telefoon. Koersdatum, valuta en boekjaar blijven leesbaar.
+4. Open een aandeel nogmaals. De koersdatum klopt en **Opgehaald op** in Verdienkracht
+   is niet veranderd.
+5. Bekijk Prijs op een telefoon. Koersdatum, valuta en boekjaar blijven leesbaar.
 
 **Proef in de Loop.** De broncache bevat geen koersen. Reken daarom met deze vaste
 slotkoersen van 21 december en haal ze niet op.
@@ -151,6 +162,8 @@ een certificaat en een mislukte koersopvraag.
 - Winst over de laatste vier kwartalen en verwachte winst. Europese kwartaalcijfers
   staan niet in ESEF. Hierdoor kan koers / winst afwijken van andere sites:
   zij gebruiken vaak de laatste twaalf maanden.
-- Koersgrafiek, dividendrendement, ondernemingswaarde en een oordeel over de prijs.
+- Het koersverloop met periodekeuze. Dat volgt in
+  [stap 07a](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
+- Dividendrendement, ondernemingswaarde en een oordeel over de prijs.
 - Banken en verzekeraars.
 - Beurswaarde bij meer soorten aandelen en de omrekening van certificaten.
