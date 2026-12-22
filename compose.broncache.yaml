@@ -1,11 +1,31 @@
 # Alleen voor de eigen testomgeving van een worktree: scripts/compose.sh voegt dit bestand dan toe.
-# De gedeelde broncache, alleen-lezen; het pad op de host bepaalt scripts/cachemap.sh. Opslag kent het koppelpunt.
+# De gedeelde broncache is hier alleen-lezen. Wat de testomgeving bewaart, staat in haar eigen, tijdelijke volume
+# en verdwijnt met de worktree. De back-up van een testomgeving omvat haar database, dat volume en elk
+# gedeeld bronbestand waarnaar haar database verwijst.
 services:
   api:
+    environment:
+      AIMM_EIGEN_OPSLAG: /app/eigen
     volumes:
       - type: bind
         source: ${AIMM_BRONCACHE:?alleen via scripts/compose.sh}
         target: /broncache
         read_only: true
-        bind:
-          create_host_path: false
+        bind: { create_host_path: false }
+      - eigen:/app/eigen
+  backup:
+    volumes: !override ["backups:/backup"]
+  broncopie:
+    environment:
+      AIMM_EIGEN_OPSLAG: /app/eigen
+    volumes: !override
+      - "backups:/backup"
+      - type: bind
+        source: ${AIMM_BRONCACHE:?alleen via scripts/compose.sh}
+        target: /broncache
+        read_only: true
+        bind: { create_host_path: false }
+      - eigen:/app/eigen:ro
+
+volumes:
+  eigen:

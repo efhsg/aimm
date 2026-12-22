@@ -6,16 +6,18 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from datetime import UTC, datetime
 from uuid import UUID
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .bronlevering import lever
+from .bronlevering import bevestigingen, lever
 from .ophalen import zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import BRONCACHE, Aandelen, Broncache, Jaarcijfers, Ontbreekt
+from .opslag import Aandelen, Jaarcijfers, Ontbreekt, bewijs, broncache
+from .opruimen import ruim_op
 from . import analyse, normalisatie
 from .toegang import beveilig
 
@@ -44,6 +46,11 @@ async def levensduur(app: FastAPI):
                 fout = 'Ophalen onderbroken. Kies Opnieuw ophalen om het nogmaals te proberen.'
             WHERE bezig
         """)
+        opslag = Jaarcijfers(db)
+        for aandeel in Aandelen(db).lijst():
+            sleutel = opslag.onderneming(aandeel["id"])
+            if melding := sleutel and ontbrekende_bestanden(opslag, opslag.actuele_levering(sleutel)):
+                print(f"{aandeel['naam']}: {melding}", flush=True)
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
         app.state.uitvoerder = uitvoerder
         yield
@@ -167,26 +174,48 @@ def werk_bij(db, sleutel):
 
     Eén route voor import, verversen, overgang en openen. Elke stap legt haar resultaat
     vast onder de vergrendeling van de onderneming en is herhaalbaar met dezelfde uitkomst.
+    Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan.
     """
     db.commit()
     opslag = Jaarcijfers(db)
+    onleesbaar = set()
     for levering in opslag.leveringen(sleutel):
         opslag.vergrendel(sleutel)
-        if normalisatie.verouderd(opslag.reeks(levering)):
-            opslag.bewaar_reeks(levering, normalisatie.normaliseer(opslag.levering(levering)))
+        if opslag.bestaat(levering) and normalisatie.verouderd(opslag.reeks(levering)):
+            try:
+                bron = opslag.levering(levering)
+            except (OSError, ValueError):
+                onleesbaar.add(levering)
+            else:
+                opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron))
         db.commit()
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     opslag.vergrendel(sleutel)
     reeksen = opslag.reeksen(sleutel)
-    actueel = normalisatie.gegevensbasis(reeksen)
+    actueel, vorige = normalisatie.gegevensbasis(reeksen), opslag.actuele_levering(sleutel)
+    if vorige in onleesbaar and (actueel is None or _tijd(reeksen[actueel]) <= _tijd(reeksen[vorige])):
+        # Alleen een nieuwere levering verdringt cijfers die nu niet opnieuw te berekenen zijn.
+        return reeksen, vorige
     if actueel:
         for naam, module in ANALYSES.items():
             if module.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
                 opslag.bewaar_uitkomst(actueel, naam, module.analyseer(reeksen[actueel]))
-    if actueel != opslag.actuele_levering(sleutel):
+    if actueel != vorige:
         opslag.kies(sleutel, actueel)
     db.commit()
     return reeksen, actueel
+
+
+def _tijd(reeks):
+    return datetime.fromisoformat(reeks["opgehaald_op"]) if reeks else datetime.min.replace(tzinfo=UTC)
+
+
+def ontbrekende_bestanden(opslag, levering):
+    """De melding als bronbestanden van de gekozen levering niet in de broncache staan, of None."""
+    if levering is not None and (bronnen := opslag.ontbrekend(levering)):
+        return (f"{len(bronnen)} bronbestanden van de gekozen levering ontbreken in de broncache, waaronder "
+                f"{bronnen[0]}. De opgeslagen cijfers blijven staan.")
+    return None
 
 
 def overgang(db):
@@ -232,11 +261,12 @@ def status_verdienkracht(id: int, code: str):
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
         opslag = Jaarcijfers(db)
-        analyse = None
+        analyse = melding = None
         if not ververs and (sleutel := opslag.onderneming(id)):
             # Bij openen wordt onderbroken of verouderd werk ingehaald.
             _, actueel = werk_bij(db, sleutel)
             analyse = opslag.uitkomst(actueel, "verdienkracht")
+            melding = ontbrekende_bestanden(opslag, actueel)
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opvraag = db.execute("""
@@ -265,6 +295,8 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere)
     if ververs:
         return opvraagstatus(bezig, fout, seconden)
+    if not bezig:
+        fout = fout or melding
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
 
 
@@ -275,14 +307,17 @@ def rond_af(db, id, code, fout=None):
 
 
 class Verdienkracht:
-    """De database van Verdienkracht als opslag van `lever` voor één aandeel.
+    """De database van Verdienkracht en de broncache als opslag van `lever` voor één aandeel.
 
+    De keuze in de database gaat voor. Alleen zonder die keuze komen de leveringen erbij die een andere omgeving
+    in de broncache bewaarde; daaruit kiest Normalisatie de gegevensbasis (`werk_bij`). Verversen voegt alleen de
+    zelf opgehaalde levering toe, zodat een mislukte verversing ook later de getoonde cijfers niet wijzigt.
     Houd tijdens het ophalen geen databasetransactie open. Elke stap controleert onder de
     vergrendeling van het aandeel opnieuw de notering en de koppeling.
     """
 
     def __init__(self, id):
-        self.id = id
+        self.id, self.cache = id, broncache()
 
     @staticmethod
     def _gecontroleerd(opslag, levering):
@@ -296,30 +331,74 @@ class Verdienkracht:
 
     def beschikbaar(self, isin, code):
         with verbinding() as db:
-            opslag = Jaarcijfers(db)
-            sleutel = opslag.onderneming(self.id)
-            return sleutel, self._gecontroleerd(opslag, opslag.actuele_levering(sleutel) if sleutel else None)
+            opslag = Jaarcijfers(db, self.cache)
+            registratie = opslag.onderneming(self.id)
+            actueel = self._gecontroleerd(opslag, opslag.actuele_levering(registratie) if registratie else None)
+            try:
+                # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.
+                sleutel, vermeldingen = self.cache.beschikbaar(
+                    isin, registratie=registratie, vorige=opslag.voorgangers(registratie))
+            except OSError as fout:
+                raise ValueError(f"De broncache is onleesbaar: {fout}") from fout
+            if actueel is not None or not vermeldingen:
+                return registratie, actueel
+            controleer_notering(db, self.id, code)
+            gedeeld = self.neem_op(opslag, sleutel, vermeldingen)
+            if gedeeld is None:
+                return registratie, None
+            opslag.koppel(self.id, sleutel, gedeeld)
+            return sleutel, gedeeld
+
+    def neem_op(self, opslag, sleutel, vermeldingen):
+        """Leg leveringen uit de broncache vast in de database, met hun eigen verzoek en ophaaltijden.
+
+        Elk bestand wordt gelezen en de identificatie opnieuw getoetst, zoals na het ophalen. Leveringen onder een
+        vorige sleutel volgen alleen als die identificatie de overgang bevestigt. Een levering uit een vaste lijst komt
+        daarbij in het register, zodat de bouwcontrole haar toetst. Geeft de eerste levering of None.
+        """
+        eerste, voorgangers = None, set()
+        for v in sorted(vermeldingen, key=lambda v: v.item["onderneming"] != sleutel):
+            if v.item["onderneming"] not in {sleutel} | voorgangers:
+                continue
+            levering = self.cache.levering(v.item)
+            kenmerken = normalisatie.identiteit(levering.bestanden, levering.isin, levering.code, levering.bevestiging)
+            if (nu := normalisatie.onderneming(levering.isin, [kenmerken])) != levering.onderneming:
+                raise ValueError(f"De identificatie geeft {nu}; de levering in de broncache noemt {levering.onderneming}.")
+            if levering.onderneming == sleutel:
+                self._toets(opslag, sleutel, kenmerken)
+                voorgangers |= normalisatie.voorgangers(kenmerken)
+            if v.lijst is not None:
+                self.cache.registreer(v.item)
+            id_ = opslag.neem_op(v.item)
+            eerste = eerste or id_
+        opslag.leg_overgang_vast(sleutel, voorgangers)
+        return eerste
 
     @staticmethod
     def onderneming(sleutel, vervangt):
         # Verdienkracht registreert per aandeel; deel en bewaar toetsen die registratie zelf.
         return None
 
-    @staticmethod
-    def _bevestigingen(opslag):
+    def _bevestigingen(self, opslag):
         """Alle eerdere bevestigingen, uit het oorspronkelijke bewijs van elke levering, hoe oud ook."""
         for levering in opslag.onbeoordeeld():
             opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(opslag.identificatie(levering)))
-        return opslag.bevestigingen()
+        return opslag.bevestigingen() + bevestigingen(self.cache)
 
     def bevestigingen(self):
         with verbinding() as db:
-            return self._bevestigingen(Jaarcijfers(db))
+            return self._bevestigingen(Jaarcijfers(db, self.cache))
+
+    def bevestiging(self, verwijzing):
+        """Een levering in de database, of een vermelding in de broncache."""
+        if not isinstance(verwijzing, int):
+            return self.cache.levering(verwijzing.item)
+        with verbinding() as db:
+            return Jaarcijfers(db, self.cache).identificatie(verwijzing)
 
     @staticmethod
-    def bevestiging(levering):
-        with verbinding() as db:
-            return Jaarcijfers(db).identificatie(levering)
+    def _vastgelegd(opslag, verwijzing):
+        return verwijzing if verwijzing is None or isinstance(verwijzing, int) else opslag.neem_op(verwijzing.item)
 
     def _toets(self, opslag, sleutel, kenmerken):
         """Dezelfde koppelingstoets als vóór het ophalen, nu onder de vergrendeling van elke betrokken sleutel."""
@@ -332,70 +411,99 @@ class Verdienkracht:
     def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
-            opslag = Jaarcijfers(db)
+            opslag = Jaarcijfers(db, self.cache)
             self._toets(opslag, sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
             if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
-                return None
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False, bevestiging=bevestiging)
+                vorige = normalisatie.voorgangers(kenmerken)
+                if self.neem_op(opslag, sleutel, self.cache.van(sleutel, vorige=vorige)) is None:
+                    return None
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False,
+                                              bevestiging=self._vastgelegd(opslag, bevestiging))
             opslag.koppel(self.id, sleutel, levering)
             opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
             return levering
 
-    bewaar_bestand = staticmethod(Jaarcijfers.bewaar_bestand)
+    def bewaar_bestand(self, naam, bestand):
+        return self.cache.bewaar_bestand(naam, bestand)
 
     def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
-            opslag = Jaarcijfers(db)
+            opslag = Jaarcijfers(db, self.cache)
             self._toets(opslag, sleutel, kenmerken)
+            registratie = opslag.onderneming(self.id)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen, bevestiging=bevestiging)
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen,
+                                              bevestiging=self._vastgelegd(opslag, bevestiging))
             opslag.koppel(self.id, sleutel, levering)
             # In dezelfde transactie volgen alle aandelen van een bevestigde vorige sleutel. Hun vorige
             # leveringen blijven in de gegevensbasis, zodat een onbruikbare nieuwe levering niets verdringt.
             opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
+            # Eerst de bestanden, dan het register, dan de database. Na een onderbreking hiertussen vindt de
+            # volgende verversing de levering in het register.
+            self.cache.registreer(opslag.item(levering),
+                                  {*opslag.voorgangers(sleutel), registratie} - {None, sleutel})
         return levering
 
 
 def verzamel(id, code, isin, ververs):
+    opslag = Verdienkracht(id)
     try:
-        uitkomst = lever(Verdienkracht(id), isin, code, ververs=ververs)
-        with verbinding() as db:
-            fout = None
-            if uitkomst.soort == "opgehaald":
+        # Zolang deze taak bewaart, ruimt geen andere op. Is de broncache onbereikbaar, dan volgt geen opvraag.
+        with opslag.cache.bewaren():
+            uitkomst = lever(opslag, isin, code, ververs=ververs)
+            print(f"{code} {uitkomst.sleutel}: {uitkomst.soort}, opgevraagd: "
+                  f"{', '.join(uitkomst.opgevraagd) or 'geen'}", flush=True)
+            with verbinding() as db:
+                fout = None
                 reeksen, actueel = werk_bij(db, uitkomst.sleutel)
-                if ververs and actueel != uitkomst.levering:
+                if uitkomst.soort == "opgehaald" and ververs and actueel != uitkomst.levering:
                     fout = ((normalisatie.reden(reeksen[uitkomst.levering])
                              or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
                             + " De eerdere cijfers blijven staan.")
-            controleer_notering(db, id, code)
-            rond_af(db, id, code, fout)
-        return
-    except ValueError as fout:
+                controleer_notering(db, id, code)
+                rond_af(db, id, code, fout)
+    except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:
         reden = fout.detail
     except Exception:
         reden = "Interne fout bij het ophalen of verwerken van de jaarcijfers."
+    else:
+        if ververs and not fout and not opslag.cache.eigen:
+            _ruim_onderneming_op(uitkomst.sleutel)
+        return
     with verbinding() as db:
         rond_af(db, id, code, reden)
+
+
+def _ruim_onderneming_op(sleutel):
+    """De nieuwe levering is gekozen en vastgelegd; een fout bij het opruimen raakt haar niet meer."""
+    try:
+        with verbinding() as db:
+            oordeel = ruim_op(db, Jaarcijfers(db), sleutel)
+        print(f"{sleutel}: niets opgeruimd. {oordeel.gestopt}" if oordeel.gestopt else
+              f"{sleutel}: {len(oordeel.weg)} oude leveringen en {len(oordeel.bestanden)} bestanden opgeruimd.", flush=True)
+    except Exception as fout:  # noqa: BLE001 - alleen melden; een volgende verversing ruimt alsnog op
+        print(f"{sleutel}: opruimen mislukt: {fout!r}", flush=True)
 
 
 def zet_klaar(lijst, verwacht, *codes):
     """Zet in een testomgeving leveringen uit de gekoppelde broncache klaar, zonder bronvraag.
 
     Per noteringscode uit de lijst: het aandeel van het oorspronkelijke verzoek in de aandelenlijst, de
-    levering met verwijzingen naar haar bestanden en daarna dezelfde route als na het ophalen (`werk_bij`).
-    Alleen de eigen testomgeving van een worktree koppelt de cache (scripts/klaarzetten.sh). Zonder koppeling,
-    of bij een ontbrekend of beschadigd bestand of een onzekere koppeling, stopt het vóór de eerste schrijfactie
-    voor die levering. Status 0 als alles is klaargezet.
+    levering uit de lijst en daarna dezelfde route als na het ophalen (`werk_bij`). Alleen de eigen testomgeving
+    van een worktree gebruikt dit (scripts/klaarzetten.sh). Zonder koppeling, of bij een ontbrekend of
+    beschadigd bestand of een onzekere koppeling, stopt het vóór de eerste schrijfactie voor die levering.
+    Status 0 als alles is klaargezet.
     """
-    cache = Broncache(BRONCACHE)
+    cache = broncache()
     try:
-        leveringen = {item["code"]: item for item in cache.selectie(lijst, verwacht)}
+        leveringen = {v.item["code"]: v for v in cache.lijsten() if v.lijst == lijst}
+        cache.selectie(lijst, verwacht)
     except (Ontbreekt, OSError, ValueError) as fout:
-        print(f"Geweigerd: lijst {lijst} is niet bruikbaar in de gekoppelde broncache {BRONCACHE}: {fout} "
+        print(f"Geweigerd: lijst {lijst} is niet bruikbaar in de gekoppelde broncache {cache.map}: {fout} "
               "Er is niets gewijzigd.")
         return 1
     if onbekend := [code for code in codes if code not in leveringen]:
@@ -403,35 +511,27 @@ def zet_klaar(lijst, verwacht, *codes):
         return 1
     for code in codes:
         try:
-            print(_zet_klaar(cache, lijst, leveringen[code]), flush=True)
+            with cache.bewaren():
+                print(_zet_klaar(cache, leveringen[code]), flush=True)
         except Exception as fout:  # noqa: BLE001 - ook een fout bij het opslaan moet hier zichtbaar worden
             print(f"Gestopt bij {code}: {type(fout).__name__}: {fout}")
             return 1
     return 0
 
 
-def _zet_klaar(cache, lijst, item):
-    levering = cache.levering(item)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
-    isin, code = levering.isin, levering.code
-    # Dezelfde identificatie en koppelingscontrole als bij het ophalen, op de bestanden van de levering.
-    kenmerken = normalisatie.identiteit(levering.bestanden, isin, code)
-    sleutel = normalisatie.onderneming(isin, [kenmerken])
-    if sleutel != levering.onderneming:
-        raise ValueError(f"De identificatie geeft {sleutel}; de levering noemt {levering.onderneming}.")
-    if reden := normalisatie.zonder_jaarstukken(kenmerken):
-        raise ValueError(reden)
-    naam, valuta = normalisatie.notering(levering.bestanden)
+def _zet_klaar(cache, vermelding):
+    item = vermelding.item
+    isin, code, sleutel = item["isin"], item["code"], item["onderneming"]
+    naam, valuta = normalisatie.notering(cache.levering(bewijs(item)).bestanden)
     ticker, _, beurs = code.rpartition(".")
     with verbinding() as db:
         aandeel, nieuw = Aandelen(db).voeg_toe(Notering(isin, naam, ticker, beurs, valuta))
         if not nieuw:
             db.rollback()
             raise ValueError(f"{isin} staat al in de aandelenlijst; er is niets gewijzigd.")
-        opslag = Jaarcijfers(db)
-        Verdienkracht(aandeel["id"])._toets(opslag, sleutel, kenmerken)
-        id_ = opslag.bewaar_levering(sleutel, isin, code, {}, bijlagen=cache.verwijs(item))
+        opslag = Jaarcijfers(db, cache)
+        id_ = Verdienkracht(aandeel["id"]).neem_op(opslag, sleutel, [vermelding])
         opslag.koppel(aandeel["id"], sleutel, id_)
-        opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
         # Vanaf hier dezelfde route als na het ophalen; werk_bij legt eerst het bovenstaande vast.
         reeksen, actueel = werk_bij(db, sleutel)
         uitkomst = opslag.uitkomst(actueel, "verdienkracht") if actueel else None
@@ -439,5 +539,5 @@ def _zet_klaar(cache, lijst, item):
     stand = ("geen bruikbare jaarcijfers: " + (normalisatie.reden(reeksen[id_]) or "onbekend") if actueel != id_
              else f"{len(uitkomst['jaren'])} boekjaren in de analyse")
     return (f"Klaargezet: {naam} · {isin} {code} · {sleutel} · aandeel {aandeel['id']}, levering {id_} "
-            f"uit {lijst} #{item['id']} · {len(tijden)} bestanden opgehaald {tijden[0]} t/m "
+            f"uit {vermelding.kenmerk} · {len(tijden)} bestanden opgehaald {tijden[0]} t/m "
             f"{tijden[-1]} · {stand}")

@@ -18,7 +18,7 @@ from urllib.parse import unquote, urlsplit
 from aimm import app
 from aimm.noteringen import Notering
 from aimm.ophalen import web
-from aimm.opslag import BRONCACHE, Aandelen, Broncache, Jaarcijfers
+from aimm.opslag import Aandelen, Jaarcijfers, broncache, kenmerk
 
 CIK, LEI, AHOLD = 40987, "PROEF09HOVERGANG0001", "724500C9GNBV20UYRX36"
 A = ("USPROEF09HA1", "PROEFA.US", "Overgangsproef A")
@@ -119,7 +119,13 @@ def ververs(notering, bronnen):
 
 
 def herstel_beginstand():
-    """Verwijder alleen de vorige uitkomst van deze proef: de fictieve aandelen en hun leveringen."""
+    """Verwijder alleen de vorige uitkomst van deze proef: de fictieve aandelen en hun leveringen, ook uit het
+    register in de eigen opslag van deze testomgeving."""
+    cache = broncache()
+    if not cache.eigen:
+        sys.exit("Geweigerd: deze proef bewaart alleen in de eigen opslag van een testomgeving.")
+    with cache.bewaren():
+        cache.verwijder_vermeldingen({kenmerk(v.item) for v in cache.register() if v.item["isin"] in (A[0], B[0])})
     sleutels = [f"CIK:{CIK}", f"LEI:{LEI}"]
     with app.verbinding() as db:
         vreemd = db.execute("""SELECT a.naam FROM registraties r JOIN aandelen a ON a.id = r.aandeel
@@ -156,7 +162,7 @@ def toon():
 
 
 def main(lijst, verwacht, stap):
-    cache = Broncache(BRONCACHE)
+    cache = broncache()
     items = {item["code"]: item for item in cache.selectie(lijst, verwacht)}
     if stap == "begin":
         herstel_beginstand()

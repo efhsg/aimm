@@ -58,7 +58,8 @@ def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
     url = os.getenv("AIMM_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Voor migratie is AIMM_TEST_DATABASE_URL nodig")
-    monkeypatch.setattr(opslag, "BRONNEN", tmp_path)
+    monkeypatch.setattr(opslag, "BRONCACHE", tmp_path)
+    monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
     with psycopg.connect(url) as db:
         with db.transaction(force_rollback=True):
             schema = "proef_" + uuid4().hex
@@ -73,7 +74,7 @@ def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
             Aandelen(db).initialiseer()
             cijfers = opslag.Jaarcijfers(db)
             assert cijfers.levering(1).bestanden["SEC"].inhoud == cijfers.levering(2).bestanden["SEC"].inhoud == b"abc"
-            assert len(list(tmp_path.glob("*/*"))) == 1
+            assert len(list(tmp_path.glob("bronnen/*/*"))) == 1
             # De uitkomst verhuist naar de eigen tabel. Alleen een levering met reeks was volledig.
             assert cijfers.leveringen("CIK:1") == [1]
             assert cijfers.uitkomst(1, "verdienkracht") == {"model": None}

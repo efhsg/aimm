@@ -1,0 +1,13 @@
+# Alleen voor `sh scripts/overgang.sh terug`: de versie van vóór de overgang op haar eigen, oude volume.
+# `voorbereiden` bewaarde haar image onder dit label. De volgende gewone start of release gebruikt dit bestand niet.
+services:
+  api:
+    build: !reset null
+    image: ${COMPOSE_PROJECT_NAME}-api:voor-overgang
+    pull_policy: never
+    volumes: !override
+      - codex:/data/codex
+      - bronnen:/app/bronnen
+
+volumes:
+  bronnen:

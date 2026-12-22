@@ -42,7 +42,10 @@ def test_eerder_bewijs_beslist_over_elke_nieuwe_koppeling(tmp_path, monkeypatch)
     url = os.getenv("AIMM_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Voor de opslag van een overgang is AIMM_TEST_DATABASE_URL nodig")
-    monkeypatch.setattr("aimm.opslag.BRONNEN", tmp_path)
+    for map_ in ("bronnen", "selecties"):
+        (tmp_path / map_).mkdir()
+    monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)
+    monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
     schema = "proef_" + uuid4().hex
     with psycopg.connect(url, autocommit=True) as db:
         db.execute(f"CREATE SCHEMA {schema}")

@@ -49,12 +49,12 @@ def _levering(normalisatie, analyse, levering):
     """Speel app.verzamel na voor één opgeslagen levering."""
     alle, isin, code = levering.bestanden, levering.isin, levering.code
     bestanden = {"EODHD": alle["EODHD"]}
-    k = normalisatie.identiteit(bestanden, isin, code)
+    k = normalisatie.identiteit(bestanden, isin, code, levering.bevestiging)
     stappen = [_kenmerken(normalisatie, k)]
     identificatiebronnen = normalisatie.identificatiebronnen(k, isin)
     for bron in identificatiebronnen:
         bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
-        k = normalisatie.identiteit(bestanden, isin, code)
+        k = normalisatie.identiteit(bestanden, isin, code, levering.bevestiging)
         stappen.append(_kenmerken(normalisatie, k))
     sleutel = normalisatie.onderneming(isin, [k])
     aanvullend = normalisatie.aanvullende_bronnen(k)
@@ -107,15 +107,18 @@ def lever(map_, cache, selectie, verwacht):
     for item in leveringen:
         try:
             levering = cache.levering(item)
-            bestanden = {naam: (b.opgehaald_op, pickle.PickleBuffer(b.buffer))
-                         for naam, b in levering.bestanden.items()}
+            def inhoud(van):
+                return {naam: (b.opgehaald_op, pickle.PickleBuffer(b.buffer)) for naam, b in van.bestanden.items()}
+
+            bestanden, bewijs = inhoud(levering), levering.bevestiging
             record = {"id": item["id"], "onderneming": levering.onderneming, "isin": levering.isin,
-                      "code": levering.code, "bestanden": bestanden}
+                      "code": levering.code, "bestanden": bestanden,
+                      "bevestiging": bewijs and (bewijs.onderneming, bewijs.isin, bewijs.code, inhoud(bewijs))}
         except Exception as fout:  # noqa: BLE001 - een leesfout maakt de levering ongeldig
             record = {"id": item["id"], "fout": repr(fout)}
         pickle.dump(record, uit, protocol=5)
         uit.flush()
-        record = levering = None
+        record = levering = bewijs = None
     pickle.dump({"bronverzoeken": len(_POGINGEN)}, uit)
 
 
@@ -152,8 +155,12 @@ def reken(map_):
             per_levering[id_] = {"fout": record["fout"]}
         else:
             try:
-                levering = Levering(record["onderneming"], record["isin"], record["code"],
-                                    {n: Bronbestand(op, inhoud) for n, (op, inhoud) in record["bestanden"].items()})
+                def bouw(onderneming, isin, code, bestanden, bevestiging=None):
+                    return Levering(onderneming, isin, code,
+                                    {n: Bronbestand(op, inhoud) for n, (op, inhoud) in bestanden.items()}, bevestiging)
+
+                levering = bouw(record["onderneming"], record["isin"], record["code"], record["bestanden"],
+                                record["bevestiging"] and bouw(*record["bevestiging"]))
                 per_levering[id_] = _levering(normalisatie, analyse, levering)
                 verwerkt += 1
             except Exception as fout:  # noqa: BLE001 - een fout maakt de vergelijking ongeldig

@@ -4,12 +4,12 @@ import fcntl
 import json
 import mmap
 import os
-import stat
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from hashlib import sha256
+from datetime import UTC, datetime
+from hashlib import file_digest, sha256
 from pathlib import Path
+from shutil import copyfile
 from tempfile import NamedTemporaryFile
 
 try:
@@ -24,29 +24,53 @@ from .brondata import IDENTIFICATIE, Bronbestand, Levering
 from .noteringen import Notering
 
 
-BRONNEN = Path("/app/bronnen")
-# Alleen in de testomgeving van een worktree koppelt Compose hier de gedeelde broncache, alleen-lezen.
+# Compose koppelt hier de gedeelde broncache: voor de app op main met schrijfrecht, in de testomgeving van een
+# worktree alleen-lezen. Die testomgeving noemt in AIMM_EIGEN_OPSLAG haar eigen, tijdelijke map om te bewaren.
 BRONCACHE = Path("/broncache")
 
 
-def _pad(digest, basis=None):
+def broncache():
+    """De broncache van deze omgeving."""
+    return Broncache(BRONCACHE, os.environ.get("AIMM_EIGEN_OPSLAG"))
+
+
+def _pad(digest, basis):
     if not isinstance(digest, str) or len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
         raise ValueError("Ongeldige bronverwijzing.")
-    return (basis or BRONNEN) / digest[:2] / digest
+    return basis / digest[:2] / digest
+
+
+def _inhoud(map_, *, optioneel=False):
+    """Elk pad in de map. Een leesfout gaat door naar de aanroeper: een onleesbare map is nooit een lege map.
+    Alleen een map die met `optioneel` mag ontbreken, telt dan als leeg. (Path.glob onderdrukt beide.)"""
+    try:
+        return sorted(map_ / naam for naam in os.listdir(map_))
+    except FileNotFoundError:
+        if optioneel:
+            return []
+        raise
 
 
 @contextmanager
-def _schrijfbaar(map_):
-    """Hef de schrijfbeveiliging van een eigen map op voor één schrijfactie en herstel haar daarna."""
-    modus = stat.S_IMODE(map_.stat().st_mode)
-    if modus & stat.S_IWUSR:
-        yield
-        return
-    os.chmod(map_, modus | stat.S_IWUSR)
+def _open_slot(pad):
+    """Open een slotbestand alleen om te lezen: dat volstaat voor flock, wie het bestand ook maakte."""
     try:
-        yield
+        fd = os.open(pad, os.O_RDONLY)
+    except FileNotFoundError:
+        fd = os.open(pad, os.O_RDONLY | os.O_CREAT, 0o444)
+    try:
+        yield fd
     finally:
-        os.chmod(map_, modus)
+        os.close(fd)
+
+
+def _klopt(pad, digest):
+    """Of het bestand bestaat en de inhoud met deze SHA-256 heeft. Een leesfout gaat door naar de aanroeper."""
+    try:
+        with pad.open("rb") as bron:
+            return file_digest(bron, "sha256").hexdigest() == digest
+    except FileNotFoundError:
+        return False
 
 
 def _synchroniseer(map_):
@@ -57,14 +81,20 @@ def _synchroniseer(map_):
         os.close(fd)
 
 
-def _schrijf(doel, inhoud, *, overschrijf):
-    """Maak een volledig, alleen-lezen bestand zichtbaar; zonder `overschrijf` alleen onder een nieuwe naam."""
+def _schrijf(doel, inhoud, *, overschrijf=False):
+    """Maak een volledig, alleen-lezen bestand zichtbaar; zonder `overschrijf` alleen onder een nieuwe naam.
+
+    Wie het mag lezen, bepalen de standaardrechten van de map (scripts/cacherechten.sh). De leesrechten op het
+    bestand laten die toe: met 0400 zou het masker elke andere gebruiker uitsluiten."""
+    if not doel.parent.is_dir():
+        doel.parent.mkdir(exist_ok=True)
+        _synchroniseer(doel.parent.parent)
     tmp = NamedTemporaryFile(dir=doel.parent, prefix=".", delete=False)
     try:
         with tmp:
             tmp.write(inhoud)
             tmp.flush()
-            os.fchmod(tmp.fileno(), 0o400)
+            os.fchmod(tmp.fileno(), 0o444)
             os.fsync(tmp.fileno())
         if overschrijf:
             os.replace(tmp.name, doel)
@@ -75,31 +105,24 @@ def _schrijf(doel, inhoud, *, overschrijf):
         Path(tmp.name).unlink(missing_ok=True)
 
 
-def _bewaar(inhoud, basis=None, modus=0o644):
+def _bewaar(inhoud, basis):
+    """Leg een bronbestand eenmaal vast. Een bestaand bestand wijzigt nooit; het telt alleen met de juiste inhoud."""
     digest = sha256(inhoud).hexdigest()
     pad = _pad(digest, basis)
-    # Een bestaand bestand wordt nooit geopend of gewijzigd; gelijke inhoud wordt hergebruikt.
     if not pad.exists():
-        if not pad.parent.is_dir():
-            with _schrijfbaar(pad.parent.parent):
-                pad.parent.mkdir(exist_ok=True)
-        # Alleen complete bestanden zijn zichtbaar, ook bij gelijktijdige leveringen.
-        with _schrijfbaar(pad.parent), NamedTemporaryFile(dir=pad.parent, prefix=".") as tmp:
-            tmp.write(inhoud)
-            tmp.flush()
-            os.fchmod(tmp.fileno(), modus)
-            os.fsync(tmp.fileno())
-            try:
-                os.link(tmp.name, pad)
-            except FileExistsError:
-                pass
-            _synchroniseer(pad.parent)
+        try:
+            _schrijf(pad, inhoud)
+            return digest
+        except FileExistsError:
+            pass  # een andere omgeving bewaarde tegelijk dezelfde inhoud
+    if sha256(pad.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"Beschadigd bronbestand {digest} in de broncache.")
     return digest
 
 
-def _lees(rij, basis=None):
+def _lees(rij, pad):
     digest = rij["sha256"]
-    with _pad(digest, basis).open("rb") as bron:
+    with pad.open("rb") as bron:
         # De opslag publiceert complete bestanden en vervangt of wijzigt ze nooit.
         # Alleen grote archieven profiteren van selectief lezen. De JSON- en
         # XML-lezers hebben het hele bestand nodig en zouden een kopie maken.
@@ -117,7 +140,7 @@ def _lees(rij, basis=None):
     return bestand
 
 
-def _verplaats_bronnen(db, tabel):
+def _verplaats_bronnen(db, tabel, cache):
     if not db.execute("""
         SELECT 1 FROM pg_attribute WHERE attrelid = %s::regclass
         AND attname = 'inhoud' AND NOT attisdropped
@@ -129,39 +152,87 @@ def _verplaats_bronnen(db, tabel):
         cursor.itersize = 1
         cursor.execute(f"SELECT inhoud FROM {tabel}")
         for (inhoud,) in cursor:
-            if _pad(_bewaar(inhoud)).read_bytes() != inhoud:
-                raise ValueError("Bronbestand wijkt af tijdens migratie.")
+            cache.bewaar_inhoud(inhoud)
     db.execute(f"ALTER TABLE {tabel} ALTER COLUMN inhoud TYPE text USING encode(sha256(inhoud), 'hex')")
     db.execute(f"ALTER TABLE {tabel} RENAME COLUMN inhoud TO sha256")
 
 
 class Ontbreekt(LookupError):
-    """De gevraagde selectie of een bestand daarvan is niet in de broncache aanwezig."""
+    """De broncache, de gevraagde selectie of een bestand daarvan is niet aanwezig."""
 
 
 @dataclass(frozen=True)
 class Vermelding:
-    """Een levering zoals een gepubliceerde lijst van een broncache haar noemt."""
+    """Een levering zoals het register (zonder `lijst`) of een vaste lijst van een broncache haar noemt."""
     cache: "Broncache"
-    lijst: str
+    lijst: str | None
     item: dict
+    pad: Path | None = None
 
     @property
     def kenmerk(self):
-        return f"{self.lijst} #{self.item['id']}"
+        return f"{self.lijst or 'register'} #{self.item['id']}"
+
+
+def _moment(tekst):
+    """Eén schrijfwijze voor een ophaaltijd, uit de database of uit een lijst."""
+    return datetime.fromisoformat(tekst).astimezone(UTC).isoformat()
+
+
+def _bestanden(item):
+    """De bestanden van een levering en van de levering die haar onderneming bevestigde."""
+    return [*item["bestanden"], *item.get("bevestiging", {}).get("bestanden", ())]
+
+
+def bewijs(item):
+    """Alleen het verzoek en de identificatiebestanden van een levering, als bewijs voor haar onderneming."""
+    return {"onderneming": item["onderneming"], "isin": item["isin"], "code": item["code"], "volledig": False,
+            "bestanden": [b for b in item["bestanden"] if b["bron"] in IDENTIFICATIE]}
+
+
+def kenmerk(item):
+    """Hetzelfde kenmerk voor dezelfde levering in de database, het register en een lijst.
+
+    Het volgt uit de onderneming, het verzoek, de ophaaltijden en de bestanden, ook die van de bevestiging."""
+    def kern(i):
+        return [i["onderneming"], i["isin"], i["code"],
+                sorted([b["bron"], _moment(b["opgehaald_op"]), b["sha256"]] for b in i["bestanden"])]
+    bevestiging = item.get("bevestiging")
+    return sha256(json.dumps([kern(item), bevestiging and kern(bevestiging)]).encode()).hexdigest()
 
 
 class Broncache:
-    """De gedeelde broncache voor alle aandelen, zonder database.
+    """De gedeelde broncache voor alle aandelen, zonder database. Alleen deze klasse kent haar indeling.
 
-    Een lijst `selecties/<naam>.json` noemt de leveringen met hun oorspronkelijke verzoek,
-    ophaaltijden en bestanden. Elk bestand staat eenmaal onder `bronnen/<eerste twee tekens>/<SHA-256>`.
-    `selecties/<naam>.sha256` bevat de controles van de lijst en haar bestanden, in de opmaak van
-    sha256sum. Lezen kan altijd; alleen de beheeropdracht schrijft. Een gepubliceerde lijst wijzigt nooit.
+    - `bronnen/<eerste twee tekens>/<SHA-256>`: elk bronbestand eenmaal.
+    - `register/<SHA-256 van de inhoud>.json`: één volledige levering per bestand, met haar oorspronkelijke
+      verzoek, ophaaltijden en bestanden, zo nodig de levering die de onderneming bevestigde (`bevestiging`)
+      en de vorige sleutels (`vervangt`). Gelijktijdig bewaren raakt daardoor nooit dezelfde vermelding.
+    - `selecties/<naam>.json`: een vaste lijst van leveringen; `selecties/<naam>.sha256` bevat haar controles
+      in de opmaak van sha256sum. Een gepubliceerde lijst wijzigt nooit.
+
+    `eigen` is de tijdelijke map van een testomgeving: zij leest de gedeelde cache en bewaart alleen daar.
     """
 
-    def __init__(self, map_):
+    def __init__(self, map_, eigen=None):
         self.map = Path(map_)
+        self.eigen = Path(eigen) if eigen else None
+
+    @property
+    def _schrijfmap(self):
+        return self.eigen or self.map
+
+    def _bronpad(self, digest):
+        if self.eigen and (pad := _pad(digest, self.eigen / "bronnen")).is_file():
+            return pad
+        return _pad(digest, self.map / "bronnen")
+
+    def heeft(self, digest):
+        return self._bronpad(digest).is_file()
+
+    def lees(self, rij):
+        """Eén bronbestand, bij het lezen gecontroleerd tegen zijn SHA-256."""
+        return _lees(rij, self._bronpad(rij["sha256"]))
 
     def _lijstpad(self, naam, soort=".json"):
         if not isinstance(naam, str) or not naam or "/" in naam or naam.startswith("."):
@@ -184,45 +255,44 @@ class Broncache:
             leveringen = json.loads(inhoud)["leveringen"]
         except (KeyError, TypeError, ValueError) as fout:
             raise ValueError(f"Selectie {naam} is ongeldig: {fout!r}") from fout
-        return self._controleer(naam, leveringen)
+        return self._controleer(f"Selectie {naam}", leveringen)
 
-    def _controleer(self, naam, leveringen):
+    def _controleer(self, naam, leveringen, *, ook_bewijs=False):
         """Volledigheid, ophaaltijden, verwijzingen en aanwezigheid van elk bestand van de leveringen."""
         try:
             for levering in leveringen:
-                if not (levering["volledig"] and isinstance(levering["onderneming"], str)
+                if not ((levering["volledig"] or ook_bewijs) and isinstance(levering["onderneming"], str)
                         and levering["bestanden"]):
                     raise ValueError(f"Levering {levering['id']} is niet volledig.")
                 bronnen = [b["bron"] for b in levering["bestanden"]]
                 if len(set(bronnen)) != len(bronnen):
                     raise ValueError(f"Levering {levering['id']} noemt een bron dubbel.")
-                for b in levering["bestanden"]:
-                    datetime.fromisoformat(b["opgehaald_op"])
-                    _pad(b["sha256"], self.map / "bronnen")
+                kenmerk(levering)  # elk veld aanwezig, elke ophaaltijd geldig
+                for b in _bestanden(levering):
+                    self._bronpad(b["sha256"])
         except (KeyError, TypeError, ValueError) as fout:
-            raise ValueError(f"Selectie {naam} is ongeldig: {fout!r}") from fout
+            raise ValueError(f"{naam} is ongeldig: {fout!r}") from fout
         if len({levering["id"] for levering in leveringen}) != len(leveringen):
-            raise ValueError(f"Selectie {naam} noemt een levering dubbel.")
+            raise ValueError(f"{naam} noemt een levering dubbel.")
         afwezig = sorted({f"levering {levering['id']} · {b['bron']}" for levering in leveringen
-                          for b in levering["bestanden"]
-                          if not _pad(b["sha256"], self.map / "bronnen").is_file()})
+                          for b in _bestanden(levering) if not self.heeft(b["sha256"])})
         if afwezig:
-            raise Ontbreekt(f"{len(afwezig)} bestanden van selectie {naam} ontbreken: " + "; ".join(afwezig))
+            raise Ontbreekt(f"{naam}: {len(afwezig)} bestanden ontbreken: " + "; ".join(afwezig))
         return leveringen
 
-    def levering(self, levering):
-        """De levering uit de selectie met alle bestanden, elk bij het lezen gecontroleerd."""
-        basis = self.map / "bronnen"
+    def levering(self, item):
+        """De levering met alle bestanden, elk bij het lezen gecontroleerd, en zo nodig haar bevestiging."""
         bestanden = {}
-        for b in levering["bestanden"]:
+        for b in item["bestanden"]:
             try:
-                bestanden[b["bron"]] = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])},
-                                             basis)
+                bestanden[b["bron"]] = self.lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])})
             except ValueError as fout:
-                raise ValueError(f"{fout} Levering {levering['id']} · {b['bron']}") from fout
-        return Levering(levering["onderneming"], levering["isin"], levering["code"], bestanden)
+                raise ValueError(f"{fout} Levering {item.get('id', item['onderneming'])} · {b['bron']}") from fout
+        bevestiging = item.get("bevestiging")
+        return Levering(item["onderneming"], item["isin"], item["code"], bestanden,
+                        self.levering(bevestiging) if bevestiging else None)
 
-    # ------------------------------------------------------------ zoeken over alle lijsten
+    # ------------------------------------------------------------ zoeken in register en lijsten
 
     def _controlegetal(self, naam):
         """De SHA-256 van de lijst volgens haar eigen controlebestand."""
@@ -236,30 +306,40 @@ class Broncache:
                 return digest
         raise ValueError(f"Het controlebestand van selectie {naam} noemt de lijst niet.")
 
-    def _lijsten(self, behalve=None):
-        """Elke gepubliceerde lijst, gecontroleerd tegen haar controlebestand."""
+    def lijsten(self, behalve=None):
+        """De vermeldingen van elke vaste lijst, gecontroleerd tegen haar controlebestand."""
         map_ = self.map / "selecties"
         if not map_.is_dir():
-            raise Ontbreekt(f"De broncache {self.map} heeft geen selecties.")
-        for pad in sorted(map_.glob("*.json")):
-            naam = pad.name.removesuffix(".json")
-            if naam != behalve and not naam.startswith("."):
-                yield naam, self.selectie(naam, self._controlegetal(naam))
+            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.")
+        namen = [pad.name.removesuffix(".json") for pad in _inhoud(map_) if pad.name.endswith(".json")]
+        return [Vermelding(self, naam, item) for naam in namen if naam != behalve and not naam.startswith(".")
+                for item in self.selectie(naam, self._controlegetal(naam))]
 
-    def _vermeldingen(self, lijst, verwacht, lokaal):
-        """Eerst de gekozen lijst, dan de andere lijsten van de cache, dan een lokaal meegegeven cache."""
-        vermeldingen = [Vermelding(self, lijst, item) for item in self.selectie(lijst, verwacht)]
-        for cache, behalve in ((self, lijst), (lokaal, None)):
-            if cache is not None:
-                vermeldingen += [Vermelding(cache, naam, item) for naam, items in cache._lijsten(behalve)
-                                 for item in items]
-        return vermeldingen
+    def register(self):
+        """De vermeldingen van elke afzonderlijk bewaarde levering, gecontroleerd tegen hun naam."""
+        if not (self.map / "bronnen").is_dir():
+            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.")
+        paden = {pad.name: pad for map_ in (self.map, self.eigen) if map_
+                 for pad in _inhoud(map_ / "register", optioneel=True)
+                 if pad.name.endswith(".json") and not pad.name.startswith(".")}
+        uit = []
+        for naam, pad in sorted(paden.items()):
+            try:
+                inhoud = pad.read_bytes()
+            except FileNotFoundError:
+                continue  # intussen opgeruimd
+            digest = sha256(inhoud).hexdigest()
+            if naam != f"{digest}.json":
+                raise ValueError(f"De registervermelding {naam} is beschadigd.")
+            uit.append(Vermelding(self, None, {"id": digest[:12], **json.loads(inhoud)}, pad))
+        self._controleer("Het register", [v.item for v in uit], ook_bewijs=True)
+        return uit
 
-    def _eerste(self, vermeldingen, lijst, onderneming, verzoek=None):
-        """De levering van de onderneming uit de gekozen lijst; anders bij voorkeur hetzelfde verzoek."""
-        kandidaten = [v for v in vermeldingen if v.item["onderneming"] == onderneming]
-        return min(kandidaten, default=None, key=lambda v: (
-            (v.cache, v.lijst) != (self, lijst), (v.item["isin"], v.item["code"]) != verzoek))
+    def _vermeldingen(self, lijst=None, verwacht=None, lokaal=None):
+        """Eerst een gekozen lijst, dan het register, de andere lijsten en een lokaal meegegeven cache."""
+        vermeldingen = [Vermelding(self, lijst, item) for item in self.selectie(lijst, verwacht)] if lijst else []
+        vermeldingen += self.register() + self.lijsten(lijst)
+        return vermeldingen + (lokaal._vermeldingen() if lokaal else [])
 
     @staticmethod
     def _ondernemingen(vermeldingen, overgang=None):
@@ -269,7 +349,7 @@ class Broncache:
         Een vastgelegde `vervangt` verwijst een sleutel door naar de sleutel van die levering, bij
         elke notering. Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming bij
         hetzelfde ISIN; dat is een impliciete overgang. Meer dan één onderneming is tegenstrijdig.
-        `overgang` voegt een zojuist bevestigde, nog niet gepubliceerde overgang toe (oud → nieuw).
+        `overgang` voegt een bevestigde overgang toe die de cache nog niet noemt (oud → nieuw).
         """
         opvolgers, per_isin = {oud: {nieuw} for oud, nieuw in (overgang or {}).items()}, {}
         for v in vermeldingen:
@@ -282,33 +362,64 @@ class Broncache:
                 sleutels = {n for s in sleutels for n in opvolgers.get(s, {s})}
             return sleutels
 
-        uitkomst = {}
-        for isin, sleutels in per_isin.items():
+        def bevestigd(sleutels):
             nu = huidig(sleutels)
-            uitkomst[isin] = sleutels, {s for s in nu if not s.startswith("ISIN:")} or nu
-        return uitkomst, huidig
+            return {s for s in nu if not s.startswith("ISIN:")} or nu
 
-    def beschikbaar(self, isin, code, lijst, verwacht, lokaal=None):
-        """De registratie van het verzoek en een bruikbare levering van die onderneming, of None.
+        return {isin: (sleutels, bevestigd(sleutels)) for isin, sleutels in per_isin.items()}, bevestigd
 
-        De koppeling volgt `_ondernemingen`. Oudere lijsten blijven ongewijzigd bestaan. Noemen de
-        lijsten bij dit ISIN verschillende ondernemingen, dan is de koppeling tegenstrijdig
-        (ValueError), ook als de gekozen lijst er één noemt. Een onleesbare of beschadigde lijst, of
-        een beschadigd bestand van de gekozen levering, geeft Ontbreekt, OSError of ValueError.
-        Zonder registratie ontbreekt een levering bevestigd.
+    def beschikbaar(self, isin, lijst=None, verwacht=None, lokaal=None, *, registratie=None, vorige=(), alleen_huidig=False):
+        """De onderneming bij het ISIN en de leveringen waaruit te kiezen is, volgens `_van`.
+
+        De koppeling volgt `_ondernemingen`. `registratie` is de sleutel die de aanroeper zelf bij dit ISIN
+        bewaart en `vorige` noemt haar bevestigde vorige sleutels. Noemen zij, het register en de lijsten
+        verschillende ondernemingen, dan is de koppeling tegenstrijdig (ValueError), ook als de gekozen
+        lijst er één noemt. Een onleesbaar register of onleesbare lijst geeft Ontbreekt, OSError of
+        ValueError. Zonder onderneming ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
-        _, sleutels = self._ondernemingen(vermeldingen)[0].get(isin, (set(), set()))
+        per_isin, bevestigd = self._ondernemingen(vermeldingen, {s: registratie for s in vorige})
+        sleutels = bevestigd(per_isin.get(isin, (set(), None))[0] | ({registratie} - {None}))
         if len(sleutels) > 1:
             raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
                              f"{', '.join(sorted(sleutels))}.")
-        registratie = next(iter(sleutels), None)
-        return registratie, registratie and self._gecontroleerd(
-            self._eerste(vermeldingen, lijst, registratie, (isin, code)))
+        onderneming = next(iter(sleutels), None)
+        return onderneming, self._van(vermeldingen, onderneming, bevestigd, lijst, alleen_huidig)
 
-    def voorgangers(self, onderneming, lijst, verwacht, lokaal=None, bevestigd=()):
+    def van(self, onderneming, lijst=None, verwacht=None, lokaal=None, *, vorige=(), alleen_huidig=False):
+        """De leveringen van de onderneming waaruit te kiezen is, van elke notering, volgens `_van`."""
+        vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
+        return self._van(vermeldingen, onderneming, self._ondernemingen(
+            vermeldingen, {s: onderneming for s in vorige})[1], lijst, alleen_huidig)
+
+    def _van(self, vermeldingen, onderneming, bevestigd, lijst, alleen_huidig):
+        """De volledige leveringen uit de eerste vindplaats die de onderneming kent: een uitdrukkelijk gekozen
+        lijst, het register, de andere vaste lijsten en dan een lokaal meegegeven cache.
+
+        Zo bepaalt een proeflijst nooit de keuze voor een onderneming in het register. Leveringen onder een vorige
+        sleutel tellen mee, behalve met `alleen_huidig`.
+        """
+        groepen = {}
+        for v in vermeldingen:
+            sleutel = v.item["onderneming"]
+            if v.item["volledig"] and (sleutel == onderneming if alleen_huidig else bevestigd({sleutel}) == {onderneming}):
+                rang = (3 if v.cache is not self else 1 if v.lijst is None else 0 if v.lijst == lijst else 2)
+                groepen.setdefault(rang, {}).setdefault(kenmerk(v.item), v)
+        return list(groepen[min(groepen)].values()) if groepen else []
+
+    def geregistreerd(self):
+        """Per onderneming in het register haar volledige leveringen daarin, voor de keuze van Normalisatie."""
+        register = self.register()
+        bevestigd = self._ondernemingen(register + self.lijsten())[1]
+        uit = {}
+        for v in register:
+            if v.item["volledig"]:
+                uit.setdefault(min(bevestigd({v.item["onderneming"]})), []).append(v)
+        return uit
+
+    def voorgangers(self, onderneming, lijst=None, verwacht=None, lokaal=None, bevestigd=()):
         """Alle vorige sleutels van de onderneming volgens dezelfde regel als `beschikbaar`, bij welke
-        notering ook, zodat een nieuwe lijst de koppeling zelf vastlegt; voor `publiceer`.
+        notering ook, zodat een nieuwe vermelding de koppeling zelf vastlegt.
 
         `bevestigd` noemt sleutels waarvan de opvraag zojuist heeft bevestigd dat ze dezelfde
         onderneming aanduiden (`Bronlevering.vervangt`). Opslag beoordeelt die nieuwe koppelingen
@@ -322,7 +433,7 @@ class Broncache:
         vorige |= {s for s in alle if huidig({s}) == {onderneming}}
         return sorted(vorige - {onderneming})
 
-    def onderneming(self, sleutel, bevestigd, lijst, verwacht, lokaal=None):
+    def onderneming(self, sleutel, bevestigd, lijst=None, verwacht=None, lokaal=None):
         """De bestaande onderneming van een zojuist geïdentificeerde sleutel volgens dezelfde regel
         als `beschikbaar`, met de door de opvraag bevestigde sleutels erbij, of de sleutel zelf.
 
@@ -331,69 +442,270 @@ class Broncache:
         _, huidig = self._ondernemingen(self._vermeldingen(lijst, verwacht, lokaal),
                                         {s: sleutel for s in bevestigd if s != sleutel})
         nu = huidig({sleutel, *bevestigd})
-        nu = {s for s in nu if not s.startswith("ISIN:")} or nu
         if len(nu) > 1:
             raise ValueError(f"De sleutels {', '.join(sorted({sleutel, *bevestigd}))} horen volgens de "
                              f"broncache bij verschillende ondernemingen: {', '.join(sorted(nu))}.")
         return nu.pop()
 
-    def bevestigingen(self, lijst, verwacht, lokaal=None):
-        """Per levering met een vastgelegde overgang haar kenmerk, onderneming en vorige sleutels."""
-        return [(v.kenmerk, v.item["onderneming"], v.item["vervangt"])
-                for v in self._vermeldingen(lijst, verwacht, lokaal) if v.item.get("vervangt")]
+    def identificaties(self, lijst=None, verwacht=None, lokaal=None):
+        """Per vermelding van een onderneming met een LEI haar bewijs en vorige sleutels, en het bewijs van de
+        levering die haar bevestigde. Normalisatie beoordeelt wat elk daarvan bevestigt."""
+        uit = {}
+        for v in self._vermeldingen(lijst, verwacht, lokaal):
+            if v.item["onderneming"].startswith("LEI:"):
+                for item, vorige in ((v.item, v.item.get("vervangt", ())), (v.item.get("bevestiging"), ())):
+                    if item:
+                        uit.setdefault(kenmerk(bewijs(item)), (v.cache, bewijs(item), set()))[2].update(vorige)
+        return list(uit.values())
 
-    def van(self, onderneming, lijst, verwacht, lokaal=None):
-        """Een bruikbare levering van de onderneming, ook van een andere notering, of None."""
-        return self._gecontroleerd(self._eerste(self._vermeldingen(lijst, verwacht, lokaal), lijst, onderneming))
+    # ------------------------------------------------------------ bewaren
 
-    @staticmethod
-    def _gecontroleerd(vermelding):
-        """De gekozen levering pas na controle van elk bestand bij het lezen; een beschadiging stopt hier."""
-        if vermelding is not None:
+    @contextmanager
+    def _slot(self):
+        """Het gedeelde slot van de cache, voor elke omgeving en gebruiker; het vervalt vanzelf met het proces."""
+        with _open_slot(self._schrijfmap / ".slot") as fd:
+            yield fd
+
+    @contextmanager
+    def bewaren(self):
+        """Omvat het bewaren, van vóór de eerste opvraag tot en met de keuze. Zolang ruimt niemand op.
+
+        Een onbereikbare of niet-schrijfbare cache stopt hier (Ontbreekt). Meerdere omgevingen kunnen tegelijk
+        bewaren. Is er zeker geen andere, dan verdwijnen eerst de half geschreven bestanden van een onderbreking.
+        """
+        if not all((self.map / m).is_dir() for m in ("bronnen", "selecties")):
+            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar. Er is niets opgehaald.")
+        try:
+            for map_ in (self._schrijfmap / "bronnen", self._schrijfmap / "register"):
+                map_.mkdir(exist_ok=True)
+                if not os.access(map_, os.R_OK | os.W_OK | os.X_OK):
+                    raise PermissionError(map_)
+            slot = self._slot()
+            fd = slot.__enter__()
+        except OSError as fout:
+            raise Ontbreekt(f"De broncache {self._schrijfmap} is niet leesbaar en schrijfbaar. Er is niets opgehaald.") from fout
+        try:
             try:
-                vermelding.cache.levering(vermelding.item)
-            except ValueError as fout:
-                raise ValueError(f"{fout} ({vermelding.kenmerk}).") from fout
-        return vermelding
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                for map_ in [*_inhoud(self._schrijfmap / "bronnen"), self._schrijfmap / "register"]:
+                    for pad in _inhoud(map_):
+                        if pad.name.startswith("."):
+                            pad.unlink(missing_ok=True)
+            except BlockingIOError:
+                pass
+            fcntl.flock(fd, fcntl.LOCK_SH)
+            yield
+        finally:
+            slot.__exit__(None, None, None)
 
-    # ------------------------------------------------------------ aanvullen en publiceren
+    def bewaar_inhoud(self, inhoud):
+        (self._schrijfmap / "bronnen").mkdir(parents=True, exist_ok=True)
+        if self.eigen and self.heeft(digest := sha256(inhoud).hexdigest()):
+            self.lees({"sha256": digest, "opgehaald_op": None})  # al in de gedeelde cache, met de juiste inhoud
+            return digest
+        return _bewaar(inhoud, self._schrijfmap / "bronnen")
 
     def bewaar_bestand(self, naam, bestand):
-        """Leg één bronbestand vast. Pas een gecontroleerde lijst maakt het deel van een levering."""
-        (self.map / "bronnen").mkdir(parents=True, exist_ok=True)
+        """Leg één bronbestand vast. Pas een vermelding maakt het deel van een levering."""
         return {"bron": naam, "opgehaald_op": bestand.opgehaald_op.isoformat(),
-                "sha256": _bewaar(bestand.buffer, self.map / "bronnen", 0o400)}
+                "sha256": self.bewaar_inhoud(bestand.buffer)}
 
-    def verwijs(self, levering):
-        """Leg de bestanden van een levering uit deze cache vast in de lokale opslag als verwijzing, zonder kopie.
+    def registreer(self, levering, bevestigd=()):
+        """Zet een levering waarvan alle bestanden vaststaan in het register; opnieuw registreren wijzigt niets.
 
-        Een bestand dat er al staat, blijft ongewijzigd; bij het lezen telt alleen de SHA-256. Geeft per bestand
-        bron, ophaaltijd en SHA-256, voor `Jaarcijfers.bewaar_levering`.
-        """
-        for b in levering["bestanden"]:
-            pad = _pad(b["sha256"])
-            if os.path.lexists(pad):
-                continue
-            if not pad.parent.is_dir():
-                with _schrijfbaar(pad.parent.parent):
-                    pad.parent.mkdir(exist_ok=True)
-            with _schrijfbaar(pad.parent):
-                try:
-                    os.symlink(_pad(b["sha256"], self.map / "bronnen"), pad)
-                except FileExistsError:
-                    pass
-        return [(b["bron"], datetime.fromisoformat(b["opgehaald_op"]), b["sha256"]) for b in levering["bestanden"]]
+        De vermelding noemt ook alle vorige sleutels van de onderneming, met de zojuist `bevestigd`e erbij."""
+        vorige = self.voorgangers(levering["onderneming"], bevestigd=bevestigd)
+
+        def bestanden(item):
+            return sorted(({"bron": b["bron"], "opgehaald_op": _moment(b["opgehaald_op"]), "sha256": b["sha256"]}
+                           for b in item["bestanden"]), key=lambda b: b["bron"])
+
+        item = {"onderneming": levering["onderneming"], "isin": levering["isin"], "code": levering["code"],
+                "volledig": levering.get("volledig", True), "bestanden": bestanden(levering)}
+        if bevestiging := levering.get("bevestiging"):
+            item["bevestiging"] = {**bewijs(bevestiging), "bestanden": bestanden(bewijs(bevestiging))}
+        if vorige:
+            item["vervangt"] = vorige
+        if any(kenmerk(v.item) == kenmerk(item) and set(vorige) <= set(v.item.get("vervangt", ()))
+               for v in self.register()):
+            return
+        self.levering(item)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
+        inhoud = json.dumps(item, ensure_ascii=False, indent=2).encode() + b"\n"
+        try:
+            _schrijf(self._schrijfmap / "register" / f"{sha256(inhoud).hexdigest()}.json", inhoud)
+        except FileExistsError:
+            pass
 
     def neem_over(self, vermelding):
         """De bestanden van een levering uit een andere cache, met hun oorspronkelijke ophaaltijden."""
-        if vermelding.cache.map == self.map:
+        if vermelding.cache is self:
             return vermelding.item["bestanden"]
-        levering = vermelding.cache.levering(vermelding.item)
-        (self.map / "bronnen").mkdir(parents=True, exist_ok=True)
-        for b in vermelding.item["bestanden"]:
-            if _bewaar(levering.bestanden[b["bron"]].buffer, self.map / "bronnen", 0o400) != b["sha256"]:
-                raise ValueError(f"Bronbestand wijkt af tijdens overname. {vermelding.kenmerk} · {b['bron']}")
+        for b in _bestanden(vermelding.item):
+            bestand = vermelding.cache.lees({**b, "opgehaald_op": None})
+            self.bewaar_inhoud(bestand.buffer)
         return vermelding.item["bestanden"]
+
+    def richt_in(self):
+        """Maak de mappen en het slot van een nieuwe of bestaande cache; wat er staat, blijft."""
+        for naam in ("bronnen", "register", "selecties"):
+            (self.map / naam).mkdir(parents=True, exist_ok=True)
+        with self._slot():
+            pass
+
+    # ------------------------------------------------------------ opruimen, alleen door de app op main
+
+    @contextmanager
+    def opruimen(self, *, in_overgang=False):
+        """Geeft None als er mag worden opgeruimd, en anders de reden waarom niet.
+
+        Bewaren gaat voor. Tot de overgang is afgerond, ruimt alleen de overgang zelf op."""
+        if self.eigen:
+            raise ValueError("Een testomgeving ruimt de gedeelde broncache niet op.")
+        if not (self.map / "register").is_dir():
+            raise Ontbreekt(f"Het register van de broncache {self.map} ontbreekt. Er is niets opgeruimd.")
+        with self._slot() as fd:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield "Een andere omgeving bewaart op dit moment een levering."
+            else:
+                yield (None if in_overgang or not self.overgang_loopt() else
+                       "De overgang naar één broncache is nog niet afgerond (scripts/overgang.sh).")
+
+    def blokkeer_opruimen(self):
+        """Zolang dit lege bestand er staat, is de overgang niet afgerond. Wat zij vergelijkt, bewaart de app zelf
+        (`Uitgangssituatie`): elke testomgeving leest deze cache."""
+        _schrijf(self.map / "overgang", b"", overschrijf=True)
+
+    def overgang_loopt(self):
+        """Of de overgang naar één broncache is begonnen en nog niet afgerond."""
+        try:
+            return bool((self.map / "overgang").stat())
+        except FileNotFoundError:
+            return False
+
+    def geef_opruimen_vrij(self):
+        (self.map / "overgang").unlink(missing_ok=True)
+        _synchroniseer(self.map)
+
+    def verwijder_vermeldingen(self, kenmerken):
+        """Haal deze leveringen uit het register. Hun bestanden blijven tot `verwijder_bestanden`."""
+        for v in self.register():
+            if kenmerk(v.item) in kenmerken:
+                v.pad.unlink(missing_ok=True)
+        _synchroniseer(self._schrijfmap / "register")
+
+    def ongebruikt(self, elders, zonder=()):
+        """De bronbestanden met hun omvang die register, lijsten en `elders` (SHA-256's) niet gebruiken.
+
+        `zonder` noemt kenmerken van registervermeldingen die niet meetellen, voor een lijst vooraf."""
+        gebruikt = set(elders)
+        for v in self.lijsten() + [v for v in self.register() if kenmerk(v.item) not in zonder]:
+            gebruikt.update(b["sha256"] for b in _bestanden(v.item))
+        return {pad: pad.stat().st_size for map_ in _inhoud(self.map / "bronnen") for pad in _inhoud(map_)
+                if not pad.name.startswith(".") and pad.name not in gebruikt}
+
+    def verwijder_bestanden(self, elders):
+        paden = self.ongebruikt(elders)
+        for pad in paden:
+            pad.unlink(missing_ok=True)
+        return paden
+
+    # ------------------------------------------------------------ back-up en herstel
+
+    def maak_back_up(self, doel, nodig):
+        """Vul de back-up in `doel` aan en controleer dat elke levering daaruit te herstellen is.
+
+        De back-up bewaart bronbestanden onder `documents/`, en `register/` en `selecties/` zoals de cache. `nodig`
+        noemt de SHA-256's waarnaar de databasedump verwijst. Elk bestand dat de cache bevat, of dat het register, een
+        lijst of de dump noemt, heeft na afloop een goede kopie; een goede kopie wordt nooit overschreven. Een
+        testomgeving bewaart alleen wat zij zelf toevoegde en wat haar dump nodig heeft.
+
+        Geeft het aantal nieuwe kopieën, de afwijkingen in de cache waarvoor een goede kopie bestaat, en wat niet te
+        herstellen is. Een onleesbare map of een onleesbaar bestand is een fout van de aanroeper.
+        """
+        doel, bron = Path(doel), self._schrijfmap
+        nieuw, afwijkingen, verloren = 0, [], []
+
+        def zeker(van, naar, digest, naam):
+            """Zorg voor een goede kopie, en meld het als de cache dit vereiste bestand niet zelf goed bevat."""
+            nonlocal nieuw
+            goed, bron_goed = _klopt(naar, digest), _klopt(van, digest)
+            if not goed and bron_goed:
+                naar.parent.mkdir(parents=True, exist_ok=True)
+                tijdelijk = naar.parent / ".kopie.tmp"
+                copyfile(van, tijdelijk)
+                if _klopt(tijdelijk, digest):
+                    os.replace(tijdelijk, naar)
+                    nieuw, goed = nieuw + 1, True
+            if not goed:
+                verloren.append(naam)
+            elif not bron_goed:
+                afwijkingen.append(naam)
+            return goed
+
+        # Zolang ruimt de app niets op. In een testomgeving ruimt niemand op.
+        with nullcontext() if self.eigen else self._slot() as fd:
+            if fd is not None:
+                fcntl.flock(fd, fcntl.LOCK_SH)
+            items = []
+            for pad in _inhoud(bron / "register", optioneel=True):
+                if not pad.name.startswith("."):
+                    kopie = doel / "register" / pad.name
+                    if zeker(pad, kopie, pad.stem, f"registervermelding {pad.stem}"):
+                        items.append((f"register #{pad.stem[:12]}", json.loads(kopie.read_bytes())))
+            if not self.eigen:
+                # Een lijst wijzigt of verdwijnt nooit. Een lijst die de back-up al kent, hoort dus ook in de cache.
+                namen = {pad.name.rpartition(".")[0] for map_ in (bron, doel)
+                         for pad in _inhoud(map_ / "selecties", optioneel=map_ == doel)
+                         if not pad.name.startswith(".")}
+                for naam in sorted(namen):
+                    controles = [map_ / "selecties" / f"{naam}.sha256" for map_ in (doel, bron)]
+                    bekend = next((pad for pad in controles if pad.is_file()), None)
+                    try:
+                        digest = Broncache(bekend.parents[1])._controlegetal(naam) if bekend else None
+                    except ValueError:
+                        digest = None
+                    kopie = doel / "selecties" / f"{naam}.json"
+                    if digest is None:
+                        verloren.append(f"controlebestand van lijst {naam}")
+                    elif zeker(bron / "selecties" / f"{naam}.json", kopie, digest, f"lijst {naam}"):
+                        zeker(controles[1], controles[0], sha256(bekend.read_bytes()).hexdigest(), f"controlebestand van lijst {naam}")
+                        items += [(f"{naam} #{i['id']}", i) for i in json.loads(kopie.read_bytes())["leveringen"]]
+            genoemd = {b["sha256"]: f"{naam} · {b['bron']}" for naam, item in items for b in _bestanden(item)}
+            aanwezig = {pad.name for map_ in _inhoud(bron / "bronnen", optioneel=bool(self.eigen))
+                        for pad in _inhoud(map_) if not pad.name.startswith(".")}
+            for digest in sorted({*genoemd, *aanwezig, *nodig}):
+                zeker(self._bronpad(digest), _pad(digest, doel / "documents"), digest,
+                      f"bronbestand {digest} ({genoemd.get(digest, 'genoemd door de database' if digest in nodig else 'zonder vermelding')})")
+        return nieuw, afwijkingen, verloren
+
+    def zet_terug(self, back_up):
+        """Herstel de cache uit een back-up van `maak_back_up`, of een oudere zonder register. Geeft het aantal
+        bronbestanden. Een beschadigde kopie stopt het herstel; `controleer_alles` toetst daarna elke levering."""
+        back_up, aantal = Path(back_up), 0
+        self.richt_in()
+        for map_ in _inhoud(back_up / "documents"):
+            for pad in (p for p in _inhoud(map_) if not p.name.startswith(".")):
+                doel = _pad(pad.name, self.map / "bronnen")
+                doel.parent.mkdir(exist_ok=True)
+                copyfile(pad, doel)
+                if not _klopt(doel, pad.name):
+                    raise ValueError(f"Beschadigd bronbestand in de back-up: {pad.name}.")
+                aantal += 1
+        for naam in ("register", "selecties"):
+            for pad in (p for p in _inhoud(back_up / naam, optioneel=True) if not p.name.startswith(".")):
+                copyfile(pad, self.map / naam / pad.name)
+        return aantal
+
+    def controleer_alles(self):
+        """Lees elke levering uit register en lijsten met al haar bestanden; geeft hun aantal. Een afwijking is een fout."""
+        vermeldingen = self.register() + self.lijsten()
+        for v in vermeldingen:
+            self.levering(v.item)
+        return len(vermeldingen)
+
+    # ------------------------------------------------------------ vaste lijsten
 
     def publiceer(self, naam, lijst, verwacht, levering, vervang=(), vervangt=()):
         """Publiceer lijst `naam`: de gekozen lijst met `levering` in plaats van die van dezelfde onderneming.
@@ -418,23 +730,23 @@ class Broncache:
         # Eén levering per aandeel: ook een eerdere levering voor hetzelfde ISIN onder een andere sleutel vervalt.
         leveringen = [item for item in basis
                       if item["onderneming"] not in vervalt and item["isin"] != levering["isin"]] + [nieuw]
-        self._controleer(naam, leveringen)
+        self._controleer(f"Selectie {naam}", leveringen)
         self.levering(nieuw)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
         inhoud = json.dumps({"project": "AIMM", "basis": lijst, "basis_sha256": verwacht,
-                             "gemaakt_op": datetime.now(timezone.utc).isoformat(), "leveringen": leveringen},
+                             "gemaakt_op": datetime.now(UTC).isoformat(), "leveringen": leveringen},
                             ensure_ascii=False, indent=2).encode() + b"\n"
         digest = sha256(inhoud).hexdigest()
-        bestanden = sorted({b["sha256"] for item in leveringen for b in item["bestanden"]})
+        bestanden = sorted({b["sha256"] for item in leveringen for b in _bestanden(item)})
         regels = [f"{digest}  selecties/{naam}.json"] + [f"{d}  bronnen/{d[:2]}/{d}" for d in bestanden]
         pad.parent.mkdir(exist_ok=True)
         # Tijdelijk werk blijft verborgen. De lijst wordt als laatste zichtbaar, en alleen als nieuwe naam.
         # Het slot houdt de naamcontrole en beide stappen samen; het vervalt vanzelf met het proces.
-        with _schrijfbaar(pad.parent), open(pad.parent / ".publiceren", "a") as slot:
+        with _open_slot(pad.parent / ".publiceren") as slot:
             fcntl.flock(slot, fcntl.LOCK_EX)
             if pad.exists():
                 raise ValueError(f"Selectie {naam} bestaat al; een lijst wordt nooit overschreven.")
             _schrijf(controles, ("\n".join(regels) + "\n").encode(), overschrijf=True)
-            _schrijf(pad, inhoud, overschrijf=False)
+            _schrijf(pad, inhoud)
         return digest
 
 
@@ -544,8 +856,8 @@ class Aandelen:
                                    ADD COLUMN IF NOT EXISTS bevestiging bigint REFERENCES leveringen;
         """)
 
-        _verplaats_bronnen(self.db, "bronbestanden")
-        _verplaats_bronnen(self.db, "bestanden")
+        _verplaats_bronnen(self.db, "bronbestanden", broncache())
+        _verplaats_bronnen(self.db, "bestanden", broncache())
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -577,15 +889,38 @@ class Aandelen:
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
 
 
+class Uitgangssituatie:
+    """Wat de app vóór de overgang naar één broncache per aandeel toonde; alleen in haar eigen database."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def bewaar(self, stand):
+        self.db.execute("CREATE TABLE IF NOT EXISTS uitgangssituatie (stand jsonb NOT NULL)")
+        self.db.execute("DELETE FROM uitgangssituatie")
+        self.db.execute("INSERT INTO uitgangssituatie VALUES (%s)", (Jsonb(stand),))
+
+    def lees(self):
+        if self.db.execute("SELECT to_regclass('uitgangssituatie') AS tabel").fetchone()["tabel"] is None:
+            return None
+        rij = self.db.execute("SELECT stand FROM uitgangssituatie").fetchone()
+        return rij and rij["stand"]
+
+    def verwijder(self):
+        self.db.execute("DROP TABLE IF EXISTS uitgangssituatie")
+
+
 class Jaarcijfers:
     """Levering, reeks, uitkomst per analyse en keuze, elk afzonderlijk bewaard.
 
     De actuele levering blijft onafhankelijk van de aandelenlijst bestaan. Na een bevestigde overgang
     (`leg_overgang_vast`) horen de leveringen van de vorige sleutel bij de gegevensbasis van haar opvolger.
+    De bronbestanden zelf staan in de broncache; de database verwijst ernaar met hun SHA-256.
     """
 
-    def __init__(self, database: Connection):
+    def __init__(self, database: Connection, cache: Broncache | None = None):
         self.db = database.cursor(row_factory=dict_row)
+        self.cache = cache or broncache()
 
     def oude_leveringen(self):
         rijen = self.db.execute("""
@@ -604,7 +939,7 @@ class Jaarcijfers:
             SELECT bron, opgehaald_op, sha256 FROM bronbestanden
             WHERE aandeel = %s AND code = %s
         """, (aandeel, code))
-        return {r["bron"]: _lees(r) for r in self.db}
+        return {r["bron"]: self.cache.lees(r) for r in self.db}
 
     def neem_over(self, sleutel, aandeel, code, isin):
         levering = self.nieuwe_levering(sleutel, isin, code)
@@ -640,19 +975,49 @@ class Jaarcijfers:
             VALUES (%s, %s, %s, %s, %s) RETURNING id
         """, (sleutel, isin, code, volledig, bevestiging)).fetchone()["id"]
 
-    @staticmethod
-    def bewaar_bestand(naam, bestand):
-        """Leg de inhoud vast zonder een gedeeltelijke levering zichtbaar te maken."""
-        return naam, bestand.opgehaald_op, _bewaar(bestand.buffer)
-
     def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=(), bevestiging=None):
-        """`bijlagen` noemt al vastgelegde bestanden als (bron, ophaaltijd, SHA-256)."""
+        """`bijlagen` noemt al vastgelegde bestanden, zoals `Broncache.bewaar_bestand` ze teruggeeft."""
         levering = self.nieuwe_levering(sleutel, isin, code, volledig, bevestiging)
-        bronnen = [self.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
-        bronnen.extend(bijlagen)
-        self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
-                            [(levering, *bron) for bron in bronnen])
+        bronnen = [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
+        self._verwijs(levering, [*bronnen, *bijlagen])
         return levering
+
+    def _verwijs(self, levering, bestanden):
+        self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
+                            [(levering, b["bron"], b["opgehaald_op"], b["sha256"]) for b in bestanden])
+
+    def item(self, id):
+        """De levering zoals de broncache haar vermeldt."""
+        rij = self.db.execute("""
+            SELECT onderneming, isin, code, volledig, bevestiging FROM leveringen WHERE id = %s
+        """, (id,)).fetchone()
+        self.db.execute("SELECT bron, opgehaald_op, sha256 FROM bestanden WHERE levering = %s ORDER BY bron", (id,))
+        bestanden = [{**b, "opgehaald_op": b["opgehaald_op"].isoformat()} for b in self.db]
+        bevestiging = rij.pop("bevestiging")
+        return {**rij, "bestanden": bestanden,
+                **({"bevestiging": bewijs(self.item(bevestiging))} if bevestiging is not None else {})}
+
+    def neem_op(self, item):
+        """Leg een levering uit de broncache vast met haar eigen verzoek en ophaaltijden, zonder kopie.
+        Staat zij er al, dan volgt haar bestaande id."""
+        zelfde = self.db.execute("""
+            SELECT id FROM leveringen WHERE onderneming = %s AND isin = %s AND code = %s ORDER BY id
+        """, (item["onderneming"], item["isin"], item["code"])).fetchall()
+        for r in zelfde:
+            if kenmerk(self.item(r["id"])) == kenmerk(item):
+                return r["id"]
+        bevestiging = self.neem_op(item["bevestiging"]) if item.get("bevestiging") else None
+        levering = self.nieuwe_levering(item["onderneming"], item["isin"], item["code"], item["volledig"], bevestiging)
+        self._verwijs(levering, item["bestanden"])
+        return levering
+
+    def bestaat(self, id):
+        return self.db.execute("SELECT 1 FROM leveringen WHERE id = %s", (id,)).fetchone() is not None
+
+    def ontbrekend(self, id):
+        """De bronnen van de levering waarvan het bestand niet in de broncache staat."""
+        self.db.execute("SELECT bron, sha256 FROM bestanden WHERE levering = %s ORDER BY bron", (id,))
+        return [r["bron"] for r in self.db if not self.cache.heeft(r["sha256"])]
 
     def leveringen(self, sleutel):
         """De volledige leveringen van de onderneming, ook onder een vorige sleutel. Een levering voor
@@ -667,7 +1032,7 @@ class Jaarcijfers:
         bevestiging = self.identificatie(rij["bevestiging"]) if rij["bevestiging"] is not None else None
         self.db.execute("SELECT * FROM bestanden WHERE levering = %s AND (%s::text[] IS NULL OR bron = ANY(%s))",
                         (id, bronnen, bronnen))
-        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: _lees(r) for r in self.db},
+        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: self.cache.lees(r) for r in self.db},
                         bevestiging)
 
     def identificatie(self, id):
@@ -703,6 +1068,11 @@ class Jaarcijfers:
             self.db.execute("UPDATE ondernemingen SET opvolger = %s WHERE sleutel = %s", (sleutel, oud))
             self.db.execute("UPDATE registraties SET onderneming = %s WHERE onderneming = %s", (sleutel, oud))
 
+    def voorgangers(self, sleutel):
+        """De bevestigde vorige sleutels van de onderneming."""
+        rijen = self.db.execute("SELECT sleutel FROM ondernemingen WHERE opvolger = %s ORDER BY 1", (sleutel,))
+        return [r["sleutel"] for r in rijen]
+
     def bewaar_reeks(self, id, reeks):
         self.db.execute("UPDATE leveringen SET reeks = %s WHERE id = %s", (Jsonb(reeks), id))
 
@@ -730,3 +1100,51 @@ class Jaarcijfers:
 
     def kies(self, sleutel, id):
         self.db.execute("UPDATE ondernemingen SET actueel = %s WHERE sleutel = %s", (id, sleutel))
+
+    # ------------------------------------------------------------ opruimen
+
+    def overzicht(self):
+        """Elke levering met haar huidige onderneming, wat ernaar verwijst en wat de bewaarregels wegen."""
+        return self.db.execute("""
+            SELECT l.id, l.onderneming, coalesce(o.opvolger, l.onderneming) AS huidig, l.isin, l.code, l.volledig,
+                   l.bevestiging, l.bevestigt, coalesce(jsonb_array_length(l.reeks -> 'jaren'), 0) > 0 AS jaarcijfers,
+                   coalesce((SELECT max(opgehaald_op) FROM bestanden WHERE levering = l.id), to_timestamp(0))
+                       AS opgehaald_op,
+                   (SELECT actueel FROM ondernemingen WHERE sleutel = coalesce(o.opvolger, l.onderneming)) = l.id
+                       AS actueel,
+                   EXISTS (SELECT FROM registraties WHERE identificatie = l.id) AS registratie,
+                   EXISTS (SELECT FROM registraties WHERE onderneming = coalesce(o.opvolger, l.onderneming)) AS in_lijst
+            FROM leveringen l LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming ORDER BY l.id
+        """).fetchall()
+
+    def vergrendel_alles(self):
+        self.db.execute("SELECT sleutel FROM ondernemingen ORDER BY sleutel FOR UPDATE").fetchall()
+
+    def verwijder(self, ids):
+        """Verwijder leveringen met hun jaarcijfers en analyses."""
+        self.db.execute("UPDATE ondernemingen SET actueel = NULL WHERE actueel = ANY(%s)", (ids,))
+        self.db.execute("DELETE FROM uitkomsten WHERE levering = ANY(%s)", (ids,))
+        self.db.execute("DELETE FROM bestanden WHERE levering = ANY(%s)", (ids,))
+        self.db.execute("DELETE FROM leveringen WHERE id = ANY(%s)", (ids,))
+
+    def beperk_tot_bewijs(self, ids):
+        """Houd van deze leveringen alleen het verzoek en de identificatiebestanden."""
+        self.db.execute("UPDATE ondernemingen SET actueel = NULL WHERE actueel = ANY(%s)", (ids,))
+        self.db.execute("DELETE FROM uitkomsten WHERE levering = ANY(%s)", (ids,))
+        self.db.execute("DELETE FROM bestanden WHERE levering = ANY(%s) AND NOT bron = ANY(%s)",
+                        (ids, list(IDENTIFICATIE)))
+        self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL WHERE id = ANY(%s)", (ids,))
+
+    def oude_bestanden(self):
+        """De SHA-256 van elk bestand van vóór de leveringen dat een aandeel zonder registratie nog nodig heeft."""
+        return {r["sha256"] for r in self.db.execute("""
+            SELECT sha256 FROM bronbestanden b WHERE NOT EXISTS (SELECT FROM registraties WHERE aandeel = b.aandeel)
+        """)}
+
+    def verwijder_oude_bestanden(self):
+        """Wis de verwijzingen van vóór de leveringen: een aandeel met registratie gebruikt zijn leveringen."""
+        self.db.execute("DELETE FROM bronbestanden b USING registraties r WHERE r.aandeel = b.aandeel")
+
+    def bronbestanden(self):
+        """De SHA-256 van elk bestand waarnaar de database verwijst."""
+        return {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bestanden UNION SELECT sha256 FROM bronbestanden")}

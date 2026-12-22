@@ -1,6 +1,6 @@
 #!/bin/sh
 # Controleer na een bouw dat Opslag de jaarcijfers en analyse-uitkomst van elke levering van de standaardlijst
-# als JSON kan bewaren, met de code van de werkmap. Gebruik: sh scripts/opslagcontrole.sh [<lijst> <sha256>]
+# en van de gekozen leveringen uit het register als JSON kan bewaren, met de code van de werkmap. Gebruik: sh scripts/opslagcontrole.sh [<lijst> <sha256>]
 # Draait in het api-image zonder netwerk en zonder database; de cache is alleen-lezen gekoppeld (cachemap.sh).
 # Groen betekent verwerkt en omzetbaar, ook als bedragen veranderen; of dat klopt, beoordelen review en bronproef.
 set -eu

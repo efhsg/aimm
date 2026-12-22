@@ -35,36 +35,16 @@ def lijst(cache, naam, leveringen):
     return digest
 
 
-class Opslag:
-    """De broncache als opslag van `lever`; het logboek noteert alleen het raadplegen van Opslag."""
+class Opslag(bronlevering.Gedeeld):
+    """De opslag van de beheeropdracht; het logboek noteert alleen het raadplegen van Opslag."""
 
-    def __init__(self, cache, lijst, verwacht, lokaal, log):
-        self.cache, self.lijst, self.verwacht, self.lokaal, self.log = cache, lijst, verwacht, lokaal, log
+    def __init__(self, log, *cache):
+        super().__init__(*cache)
+        self.log = log
 
     def beschikbaar(self, isin, code):
         self.log.append("opslag")
-        return self.cache.beschikbaar(isin, code, self.lijst, self.verwacht, self.lokaal)
-
-    def onderneming(self, sleutel, vervangt):
-        return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
-
-    def bevestigingen(self):
-        return self.cache.bevestigingen(self.lijst, self.verwacht, self.lokaal)
-
-    @staticmethod
-    def bevestiging(kenmerk):
-        # Een lijst legt alleen de overgang vast, niet het verzoek dat haar bevestigde.
-        raise ValueError(f"Deze notering levert alleen een CIK op. Ververs de notering van {kenmerk}.")
-
-    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging):
-        return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
-
-    def bewaar_bestand(self, naam, bestand):
-        return self.cache.bewaar_bestand(naam, bestand)
-
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging):
-        return {"onderneming": sleutel, "bestanden": [self.cache.bewaar_bestand(n, b) for n, b in bestanden.items()]
-                + bijlagen}
+        return super().beschikbaar(isin, code)
 
 
 def beschadig(cache, naam):
@@ -140,7 +120,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         else Identificatie("", None) if lei == "leeg"
         else Identificatie("Energy", None, lei=lei if "GLEIF" in bestanden else None)))
 
-    opslag = Opslag(cache, "basis", digest, lokaal, log)
+    opslag = Opslag(log, cache, "basis", digest, lokaal)
     if uitkomst == "fout":
         with pytest.raises(ValueError):
             bronlevering.lever(opslag, NL, "A.AS", ververs=ververs)

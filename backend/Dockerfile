@@ -15,6 +15,7 @@ WORKDIR /app
 ENV PYTHONPATH=/app
 COPY --chown=aimm pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
-RUN mkdir /app/bronnen
+# Het koppelpunt voor de tijdelijke opslag van een testomgeving; op main blijft het leeg en ongebruikt.
+RUN mkdir /app/eigen
 COPY --chown=aimm . .
 CMD [".venv/bin/uvicorn", "aimm.app:app", "--host", "0.0.0.0", "--port", "8000"]
