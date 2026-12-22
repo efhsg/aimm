@@ -18,8 +18,20 @@ en vervangt daar "Nog niet berekend". Bij een reguliere onderneming zie ik:
 Onder **Bekijk bedragen** volg ik via **Herkomst** de winst per aandeel naar de publicatie.
 Daar staan ook de bron van de koers, het aantal aandelen en een eventuele wisselkoers.
 
-De pagina zegt wat ik betaal, niet of dat goedkoop of duur is. Dat oordeel volgt
-in stap 14. Er staat daarom geen "laag", "hoog" of kleuroordeel bij.
+Het oordeel of die prijs aantrekkelijk is volgt in stap 14. Er staat daarom
+geen "laag", "hoog" of kleuroordeel bij.
+
+## Uitgangspunt
+
+Op `main` (`23c3cd6`) staat "Nog niet berekend" in een
+[tegel op Verdienkracht](../../../frontend/app/verdienkracht/kerncijfers.tsx).
+[Stap 06b](../06b-navigatie-per-aandeel/spec.md) verplaatst die tekst naar **Prijs**
+en voegt de gedeelde kop en de tabbladen toe. Stap 07 bouwt daarop voort.
+
+[Ophalen](../../../backend/aimm/ophalen/eodhd.py) kan al slotkoersen opvragen.
+De [applicatie](../../../backend/aimm/app.py) bewaart nu alleen de analyse
+Verdienkracht. De koers van de gekozen notering en de winst per aandeel uit de
+opgeslagen publicatie komen op **Prijs** bij elkaar.
 
 ## Weergave
 
@@ -54,7 +66,9 @@ Het ontwerp legt nog geen notatie per aandeel vast. Voor deze stap geldt:
 - Koers en winst per aandeel hebben twee decimalen en de valutacode erachter.
   Een koers met meer decimalen in de bron behoudt die onder **Bekijk bedragen**.
 - Koers / winst heeft één decimaal en geen eenheid.
-- Een koers in pence staat in ponden: 37,23 GBP. **Bekijk bedragen** noemt ook 3.722,5 GBX.
+- Bij Shell in Londen blijft in de kop **noteert in GBX** staan. De tegel toont
+  37,23 GBP en **Bekijk bedragen** toont ook de oorspronkelijke 3.722,5 GBX.
+  Reken met 37,225 GBP. De winst per aandeel blijft zichtbaar in USD.
 - De koersdatum staat voluit. De beurswaarde staat in miljoenen, zoals andere bedragen.
 
 ## Methode
@@ -81,9 +95,11 @@ Ontbreekt die dag, dan blijft koers / winst open.
 Dat heeft geen eigen datum. Toon dan wanneer het is opgehaald.
 
 De koers hoort bij de notering, de winst per aandeel bij de onderneming.
-Normalisatie, Opslag, Analyse en Rapportage houden hun
-[eigen taak](../../../CLAUDE.md#architectuur). De bestaande jaarcijfers en
-uitkomsten van Verdienkracht blijven gelijk.
+Gebruik de [gedeelde jaarcijfers](../../../CLAUDE.md#architectuur) van die
+onderneming. Normalisatie voegt de winst per aandeel uit de opgeslagen
+publicatie toe. De applicatie kan die levering opnieuw laten verwerken
+zonder de jaarstukken op te halen. Prijs krijgt een eigen analyse-uitkomst.
+De bestaande jaarcijfers en uitkomsten van Verdienkracht blijven gelijk.
 
 ## Wanneer een uitkomst open blijft
 
@@ -123,8 +139,9 @@ De 20 leveringen uit de broncache en de vier aandelen in de app leverden de rest
 
 ## Acceptatietest eigenaar
 
-Open de vier aandelen in **Mijn aandelen** en kies **Prijs**. De koers verandert elke dag. Controleer
-daarom de winst per aandeel exact en reken koers / winst na met de getoonde koers.
+Open de vier aandelen in **Mijn aandelen** en kies **Prijs**. Controleer de winst
+per aandeel voor het genoemde boekjaar. Reken koers / winst na met de ongeronde
+koers en zo nodig de wisselkoers uit **Bekijk bedragen**.
 De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
 
 | Aandeel | Koers | Winst per aandeel (jaar ervoor) | Koers / winst | Beurswaarde, miljoen |
@@ -138,12 +155,17 @@ De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
    dan 2,80 EUR per aandeel. Ik zie dat het om voortgezette activiteiten gaat.
 2. **Sligro.** Ik zie de waarschuwing dat de jaarrekening over 2025 ontbreekt.
 3. **Netflix.** Het vorige jaar is 1,98 en niet 19,83.
-4. Open een aandeel nogmaals. De koersdatum klopt en **Opgehaald op** in Verdienkracht
-   is niet veranderd.
+4. Kies bij Shell **10 jaar** op Verdienkracht. Noteer **Opgehaald op** en het
+   verschil over 2025 in **Groei en herinvestering**. Open **Prijs** opnieuw.
+   Controleer de datum van de laatste slotkoers en ga terug naar Verdienkracht.
+   De periode, de ophaaltijd, het verschil en de aanduiding **afgeleid uit tabel**
+   zijn gelijk gebleven.
 5. Bekijk Prijs op een telefoon. Koersdatum, valuta en boekjaar blijven leesbaar.
 
-**Proef in de Loop.** De broncache bevat geen koersen. Reken daarom met deze vaste
-slotkoersen van 21 december en haal ze niet op.
+**Proef in de Loop.** De [standaardselectie](../../../README.md#de-broncache-koppelen)
+bevat de jaarstukken van Shell bij de Londense notering. Gebruik die notering
+voor de proef in pence. De selectie bevat geen reeks slotkoersen. Reken met de
+volgende vaste slotkoersen van 21 december 2026 zonder ze op te halen.
 
 | Aandeel | Koers | Winst per aandeel | Verwacht |
 |---|---:|---:|---|
@@ -153,6 +175,11 @@ slotkoersen van 21 december en haal ze niet op.
 | Nike | 32,39 USD | 2026: 2,10 USD | 15,4, beurswaarde open |
 | Alphabet | 290,16 USD | 2025: 10,81 USD | 26,8, beurswaarde open |
 | Genuine Parts | 116,85 USD | 2025: 0,47 USD (6,47) | 248,6; het vorige jaar laat zien dat 2025 uitzonderlijk is |
+
+Bij Shell levert 37,225 × 1,27725 / 3,00 afgerond **15,8** op. Wie eerst
+afrondt op 37,23 GBP komt op **15,9**. Controleer ook dat bij
+[ING en NN](../06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
+op Prijs staat en hun eigen maatstaven op Verdienkracht behouden blijven.
 
 Beproef met aangepaste invoer ook een verlies, een splitsing na publicatie,
 een certificaat en een mislukte koersopvraag.

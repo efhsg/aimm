@@ -2,6 +2,10 @@
 
 **Status:** accepted
 
+Deze stap staat op `main`. Zie het [bouwverslag](implementation/report.md),
+de [beheeropdracht](../../../README.md#broncache-aanvullen-of-verversen)
+en de [vergelijking van twee codeversies](../../../README.md#twee-codeversies-vergelijken).
+
 ## Resultaat
 
 **Kan ik één nieuwe jaarrekening meenemen en de eerdere vergelijking nog
@@ -20,8 +24,8 @@ kan zelf geen aanvulling of verversing starten. Ik kan in [vergelijk.sh](../../.
 een lijst met haar verwachte SHA-256 kiezen. Zonder die keuze blijven
 `loop-65` en haar oorspronkelijke SHA-256 de standaard.
 
-Breid A1 uit voor de [centrale opvraag van financiële bronleveringen](../../../CLAUDE.md#architectuur).
-Wijzig hiervoor in deze stap uitsluitend de volgende twee beschermde bestanden.
+A1 bewaakt de [centrale opvraag van financiële bronleveringen](../../../CLAUDE.md#architectuur).
+Van de beschermde bestanden veranderden er voor 09f3 twee.
 
 - `scripts/architectuur/regels.toml` benoemt de centrale applicatiefunctie
   en de ingangen voor het ophalen van financiële bronleveringen.
@@ -31,14 +35,15 @@ De bescherming blijft van kracht. De voorbeelden en de Loop-configuratie blijven
 
 ## Eén onderneming per opdracht
 
-Eén applicatiefunctie beslist over hergebruik of ophalen. De aanroeper
-bepaalt waar de levering wordt gebruikt.
+De applicatiefunctie [`lever`](../../../backend/aimm/bronlevering.py)
+beslist over hergebruik of ophalen. De aanroeper bepaalt waar de levering wordt gebruikt.
 
-- Verdienkracht leest en bewaart via [Jaarcijfers](../../../backend/aimm/opslag.py#L281)
-  in de database met `/app/bronnen`. De bestaande verwerking in
-  [verzamel](../../../backend/aimm/app.py#L277) bepaalt welke cijfers
-  actueel worden. De gedeelde proefcache is hiervoor niet nodig.
-- De beheeropdracht gebruikt [Broncache](../../../backend/aimm/opslag.py#L93)
+- Verdienkracht leest en bewaart via [Jaarcijfers](../../../backend/aimm/opslag.py)
+  in de database met `/app/bronnen`. Na het ophalen roept de
+  [applicatie](../../../backend/aimm/app.py) vanuit `verzamel` de functie
+  `werk_bij` aan. Normalisatie kiest de actuele gegevensbasis. De gedeelde
+  proefcache is hiervoor niet nodig.
+- De beheeropdracht gebruikt [Broncache](../../../backend/aimm/opslag.py)
   om de gedeelde cache te lezen en aan te vullen. Ook een levering uit
   een andere lijst telt mee. ‘Alleen lokaal’ betekent dat de levering
   buiten de gedeelde cache via Opslag aan de beheeropdracht is meegegeven.
@@ -57,9 +62,10 @@ Ophalen raadpleegt de cache niet en Opslag start geen download.
 | Aanvullen, alleen lokaal beschikbaar | Neem de volledige AIMM-levering met de oorspronkelijke ophaaltijden over. Geen bronverzoeken. |
 | Aanvullen, bevestigd ontbrekend | Haal uitsluitend de aangewezen onderneming op via de bestaande AIMM-opvraag. |
 | Verversen | Haal uitsluitend de aangewezen onderneming opnieuw op. |
-| Opslag onleesbaar of beschadigd, of een bestaande koppeling blijkt tegenstrijdig of kan niet worden bevestigd | Meld de oorzaak. Behoud de vorige keuze. Geen bronverzoeken, ook niet bij verversen. |
+| Opslag meldt bij de eerste controle een leesfout, beschadiging of onzekere koppeling | Meld de oorzaak en behoud de vorige keuze. Geen bronverzoeken, ook niet bij verversen. |
+| Pas de opgehaalde identificatie blijkt de registratie niet te bevestigen | Stop na de identificatie. Meld de oorzaak en behoud de vorige keuze. Vraag geen jaarstukken meer op. |
 
-Gebruik de [bestaande identificatie](../../../backend/aimm/normalisatie/__init__.py#L136).
+Gebruik de [bestaande identificatie](../../../backend/aimm/normalisatie/__init__.py).
 Controleer na identificatie de koppeling met `controleer_koppeling`.
 Bij strijd met de registratie stopt de verwerking met een melding.
 Blijkt bij aanvullen dat de onderneming al een bruikbare levering heeft,
@@ -76,13 +82,12 @@ Gebruik het bereik van A1 uit 09f2. Meld directe aanroepen van
 Het zoeken naar een beursnotering valt hierbuiten. Laat A1 geen
 uitvoeringsvolgorde of voorwaarden uit de broncode afleiden.
 
-Voeg voor de gevallen uit de tabel één geparametriseerde test toe aan
-de bestaande backendtests. Neem ook het toevoegen van een nieuw aandeel
-en verversen met een `ISIN:`-sleutel mee.
-Leg zonder netwerk vast wat de centrale functie
-aan Opslag en Ophalen vraagt. Controleer dat Opslag vóór de eerste externe
-opvraag wordt geraadpleegd, ook bij verversen. Laat de test direct falen
-bij een voortijdige of ongeoorloofde aanroep van Ophalen.
+De [gedragstest](../../../backend/tests/test_bronlevering.py) controleert zonder
+netwerk dat de applicatie Opslag vóór de eerste externe opvraag raadpleegt,
+ook bij verversen, en alleen ophaalt wanneer dat mag. De proef omvat een
+nieuw aandeel en verversen met een `ISIN:`-sleutel. Bij tegenstrijdige
+registraties in Opslag telt ze nul opvragen. Blijkt de tegenspraak pas
+bij identificatie, dan eindigt de proef na EODHD en GLEIF.
 
 Voor de vergelijking geldt altijd nul externe opvragen, ook bij ontbrekende
 invoer. Voer de netwerkloze proef uit 09f2 uit met het gewijzigde script.

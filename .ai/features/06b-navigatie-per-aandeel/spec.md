@@ -8,9 +8,10 @@
 
 Kwaliteit en prijs zijn twee vragen. Elk aandeel krijgt daarom twee tabbladen:
 
-1. **Verdienkracht**: is dit een goed bedrijf? Hier staan alle cijfers en kaarten van nu.
-2. **Prijs**: wat betaal ik? Hier staat nu alleen "Nog niet berekend".
-   [Stap 07](../07-huidige-prijs/spec.md) vult deze pagina en volgt direct hierop.
+1. **Verdienkracht** beantwoordt de vraag of dit een goed bedrijf is. Ik houd alle
+   cijfers, voorbehouden en bronverwijzingen die ik nu zie.
+2. **Prijs** beantwoordt straks de vraag wat ik betaal. Tot
+   [stap 07](../07-huidige-prijs/spec.md) lees ik hier alleen "Nog niet berekend".
 
 Boven beide tabbladen staat dezelfde kop. Ik zie altijd over welk aandeel het gaat
 en kom met één klik bij de andere vraag. Wisselen verandert geen cijfers.
@@ -35,8 +36,12 @@ De inhoud van Prijs op het canvas hoort bij latere stappen. Bij verschil geldt d
 
 Is het einde van het boekjaar niet bekend, dan valt dat deel weg, zoals nu.
 
-**Verdienkracht.** De tegel Prijs verdwijnt; vier tegels blijven over. De periodekeuze,
-**Opnieuw ophalen**, de meldingen en de kaarten blijven gelijk.
+**Verdienkracht.** Bij reguliere ondernemingen verhuist de inhoud van de tegel
+Prijs naar het nieuwe tabblad. De vier financiële tegels blijven staan. Onder
+**Van winst naar kas** blijft de tabel [Groei en herinvestering](../.archive/09-groei-en-herinvestering/spec.md)
+met de meetellende jaren, de gemiddelden en **Herkomst**. Banken en verzekeraars
+houden hun eigen maatstaven en krijgen geen rij tegels.
+De periodekeuze, **Opnieuw ophalen** en de meldingen blijven gelijk.
 
 **Prijs.** De pagina toont de tekst die nu in de tegel staat: "Nog niet berekend.
 Koers en waarde per aandeel volgen in een latere stap." Dat geldt ook voor banken en
@@ -50,7 +55,10 @@ verzekeraars. Er staat geen periodekeuze en geen **Opnieuw ophalen**.
 - Wisselen van tabblad haalt geen jaarcijfers op bij de bron. Loopt er een
   ophaalbeurt, dan gaat die door en zie ik haar stand als ik terugkom.
   Is de beurt op Prijs afgerond, dan zie ik bij terugkomst dezelfde melding als
-  wanneer ik op Verdienkracht was gebleven, met per gewijzigde uitkomst de oude en nieuwe waarde.
+  wanneer ik op Verdienkracht was gebleven. Voor elke wijziging die de
+  [bestaande vergelijking](../../../frontend/app/verdienkracht/index.tsx) meldt,
+  zie ik het boekjaar en de oude en nieuwe waarde. Dat geldt ook voor de
+  geschatte vervangingsbehoefte.
 - De keuze voor 5 of 10 jaar blijft staan als ik naar Prijs ga en terugkom.
 
 Deze stap raakt alleen Rapportage. Ophalen, normalisatie, opslag en analyse veranderen niet.
@@ -66,24 +74,43 @@ Deze stap raakt alleen Rapportage. Ophalen, normalisatie, opslag en analyse vera
 
 1. Open **Shell** in **Mijn aandelen**. De kop volgt de tabel hierboven met de ticker,
    beurs en noteringsvaluta uit de gekozen rij. Verdienkracht is actief.
-   Er staan vier tegels. Bij 5 jaar tonen ze nog steeds
-   10,3%, 9,5%, 126,6% en 21.768 miljoen USD.
+   Noteer **Opgehaald op** en vergelijk de vier financiële tegels bij **5 jaar**
+   met de [nulmeting](#proef-in-de-loop) voor dezelfde jaarstukken.
 2. Kies **10 jaar**, dan **Prijs**. De kop blijft gelijk en ik lees "Nog niet berekend".
-   Ga terug naar **Verdienkracht**: 10 jaar staat nog aan.
-3. Herlaad op **Prijs**. Ik blijf op Prijs bij Shell. Terug en vooruit in de browser
+   Ga terug naar **Verdienkracht**. **10 jaar** staat nog aan, ook bij
+   **Groei en herinvestering**. Kies weer **5 jaar** en vergelijk de vier tegels
+   en hun voorbehouden met stap 1.
+3. Kies **Prijs** en herlaad de pagina. Ik blijf op Prijs bij Shell. Terug en vooruit in de browser
    wisselen tussen de tabbladen.
 4. Open `/?verdienkracht=<nummer van Shell in deze omgeving>` met het nummer uit
    de bestaande link naar Shell. Ik zie dezelfde notering op Verdienkracht.
    **Opgehaald op** is sinds stap 1 gelijk gebleven.
-5. Bekijk beide tabbladen op een telefoon. Alleen de rij tabbladen mag opzij schuiven,
-   niet de pagina. Het actieve tabblad herken ik ook zonder kleur.
+5. Bekijk beide tabbladen op een telefoon. De pagina past in beeld. De rij
+   tabbladen en brede tabellen kunnen elk binnen hun eigen vak opzij schuiven.
+   Het actieve tabblad herken ik ook zonder kleur.
 6. Kies **Opnieuw ophalen** op Verdienkracht. Ga naar **Prijs** en kom tijdens het
    ophalen terug. Ik zie de voortgang. Ga weer naar **Prijs** en kom na afloop terug.
    Ik zie welke uitkomsten zijn gewijzigd met hun oude en nieuwe waarden, of de
    melding dat de uitkomsten gelijk zijn gebleven.
 
-**Proef in de Loop.** Mijn lijst bevat geen bank of verzekeraar. Open er van elk één uit de
-broncache. De kop en de tabbladen zijn er ook, en Verdienkracht toont dezelfde cijfers als vóór deze stap.
+## Proef in de Loop
+
+Vergelijk op dezelfde leveringen vóór en na de wijziging. Zet in de
+[eigen testomgeving](../../../README.md#ondernemingen-klaarzetten) met
+`sh scripts/klaarzetten.sh SHEL.LSE INGA.AS NN.AS` de drie bedrijfsmodellen klaar.
+Bij alle drie blijven de kop en de gekozen notering gelijk bij het wisselen.
+
+| Aandeel in `loop-65` | Controle op Verdienkracht bij 5 en 10 jaar |
+|---|---|
+| Shell · Londen | De kop vermeldt GBX. De jaarcijfers blijven in USD. In **Groei en herinvestering** is het verschil in 2025 2.029 miljoen USD, **afgeleid uit tabel**. Alleen 2022–2025 tellen mee voor het gemiddelde van 3.252 miljoen USD. |
+| ING · Amsterdam | De kostenratio en het rendement op eigen vermogen blijven gelijk. |
+| NN · Amsterdam | Het groepsrendement vóór belasting en de marge op verzekeringsdiensten blijven gelijk. |
+
+Op `main` (`23c3cd6`) toont Shell bij **5 jaar** 10,3% marge, 9,5% rendement,
+126,6% kas tegenover groepswinst over 2021–2025 en 21.768 miljoen USD kas in 2025.
+Beide kasuitkomsten zijn **vóór leasebetalingen**. De conclusie blijft open.
+Deze nulmeting geldt voor die versie. Vergelijk bij een latere wijziging van de
+berekening met de uitkomsten bij de start van 06b.
 
 ## Buiten deze stap
 
