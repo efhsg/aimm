@@ -25,6 +25,8 @@ from .noteringen import Notering
 
 
 BRONNEN = Path("/app/bronnen")
+# Alleen in de testomgeving van een worktree koppelt Compose hier de gedeelde broncache, alleen-lezen.
+BRONCACHE = Path("/broncache")
 
 
 def _pad(digest, basis=None):
@@ -357,6 +359,26 @@ class Broncache:
         return {"bron": naam, "opgehaald_op": bestand.opgehaald_op.isoformat(),
                 "sha256": _bewaar(bestand.buffer, self.map / "bronnen", 0o400)}
 
+    def verwijs(self, levering):
+        """Leg de bestanden van een levering uit deze cache vast in de lokale opslag als verwijzing, zonder kopie.
+
+        Een bestand dat er al staat, blijft ongewijzigd; bij het lezen telt alleen de SHA-256. Geeft per bestand
+        bron, ophaaltijd en SHA-256, voor `Jaarcijfers.bewaar_levering`.
+        """
+        for b in levering["bestanden"]:
+            pad = _pad(b["sha256"])
+            if os.path.lexists(pad):
+                continue
+            if not pad.parent.is_dir():
+                with _schrijfbaar(pad.parent.parent):
+                    pad.parent.mkdir(exist_ok=True)
+            with _schrijfbaar(pad.parent):
+                try:
+                    os.symlink(_pad(b["sha256"], self.map / "bronnen"), pad)
+                except FileExistsError:
+                    pass
+        return [(b["bron"], datetime.fromisoformat(b["opgehaald_op"]), b["sha256"]) for b in levering["bestanden"]]
+
     def neem_over(self, vermelding):
         """De bestanden van een levering uit een andere cache, met hun oorspronkelijke ophaaltijden."""
         if vermelding.cache.map == self.map:
@@ -608,6 +630,7 @@ class Jaarcijfers:
         return naam, bestand.opgehaald_op, _bewaar(bestand.buffer)
 
     def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=()):
+        """`bijlagen` noemt al vastgelegde bestanden als (bron, ophaaltijd, SHA-256)."""
         levering = self.nieuwe_levering(sleutel, isin, code, volledig)
         bronnen = [self.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
         bronnen.extend(bijlagen)
