@@ -122,9 +122,9 @@ De regels staan in een vaste volgorde onder elkaar:
 2. Het getal, in `--fs-6` en vet. Een percentage staat er direct achter. Bij een
    bedrag volgt de eenheid klein en niet vet: **21.768** miljoen USD.
 3. Een [minigrafiek](../../frontend/app/verdienkracht/minigrafiek.tsx) over de gekozen periode, met het
-   vergelijkingspunt erin. Bij minder dan twee waarden valt zij weg.
+   vergelijkingspunt erin. Bij minder dan twee waarden valt zij weg. Een jaar zonder lijn naar een buurjaar krijgt een punt.
 4. Eén vergelijking in woorden, in gewone tekst: “… ten opzichte van 2024”. Ontbreekt
-   het getal of de vergelijking, dan staat hier de reden.
+   het getal of de vergelijking, dan staat hier de reden. Staat het oordeel over kas en winst vast, dan sluit het hier af.
 5. Eén statusregel in `--fs-2` en `--text-2`, met een gestreepte streep links en zonder punt aan het eind.
    Daarin staat alleen wat het getal, de vergelijking of het oordeel begrenst, elk feit één keer: hoe het getal
    is vastgesteld, welke jaren ontbreken, welke betaling nog niet is afgetrokken of waarom een conclusie open is.
@@ -164,6 +164,8 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
   - Per jaar staat de hoogste waarde boven haar punt en de laagste eronder. Gelijke waarden krijgen één label.
   - Het nieuwste jaar staat alleen in het eindlabel; op een smal scherm in de regel onder de grafiek.
   - Het eerste punt houdt afstand tot de as.
+  - Een verschil staat alleen in de band waar de hele tekst past, met “minstens” erbij. Anders gaat de grafiek liggen
+    en staat het daar onder zijn jaartal.
 - **Zekerheid.** Een doorgetrokken lijn, dicht punt of dicht vak is gerapporteerd. Een stippellijn of open punt is
   geschat of open; de tegel of legenda zegt welke van de twee. Een lijn draagt geen `≈` bij elk punt.
 - **Nieuwste jaar.** Altijd rechts, met een vlak in `--page` en vette cijfers.
@@ -266,7 +268,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 10. **Verlies heeft twee kleuren:** arcering in `--brand` bij de marge (`module.css:168`), in `--err` bij kas (`module.css:665`).
 11. **Twee soorten bedragentabel.** Marge en rendement: jaren als rijen, nieuwste boven, Inter
     (`bronverantwoording.tsx:97`). Kas: jaren als kolommen, nieuwste rechts, Plex Mono (`winstkwaliteit.tsx:55`).
-12. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:139`), één in de grafiek (`rapport.tsx:176`).
+12. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:133`), één in de grafiek (`rapport.tsx:176`).
 13. **“Let op” met punt of dubbele punt:** `rendement.tsx:287` tegenover `rendement.tsx:105` en `index.tsx:91`.
 14. **De voetnoot staat los op de pagina** (`index.tsx:87`), terwijl `.card-note` als onderrand van een
     kaart is gemaakt (`globals.css:325`).

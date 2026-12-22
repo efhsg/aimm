@@ -128,17 +128,20 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
   const andereValuta = elders(metBedrag.filter(r => !inBeeld.includes(r)));
   const andereBasis = elders(inBeeld.filter(r => r.kas?.basis !== anker?.basis));
   const deel = circa(vrij.verschil_markeringen);
+  const verandering = vrij.bedrag == null ? vrij.reden : vrij.verschil != null
+    ? <>{deel}{metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
+      {vrij.groei != null && ` (${deel}${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}
+      {" "}ten opzichte van {vrij.vorig_jaar}{vrij.verschil_bekend && ", alleen de bekende posten"}</>
+    : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`;
+  // Het oordeel over dit jaar; blijft het open, dan staat de reden in de statusregel.
+  const oordeel = conclusie(vrij.kasmaat);
   return <Tegel naam="Kas na leases en rente" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
     getal={vrij.bedrag != null ? <strong>{vrij.grens && <small>{vrij.grens} </small>}{circa(vrij.kasmaat?.markeringen)}{miljoen(vrij.bedrag)}
       {" "}<small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
     beeld={verloop && <Minigrafiek allePunten jaren={jaren} label={`Kas na leases en rente per jaar in miljoenen ${anker?.valuta}. ${jaren.map(j =>
       `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `${miljoen(j.waarde)}${j.open ? " (geschat)" : ""}${
         j.voor.length ? `, vóór ${opsomming.format(j.voor)}` : ""}`}`).join(". ")}.`}/>}
-    vergelijking={vrij.bedrag == null ? vrij.reden : vrij.verschil != null
-      ? <>{deel}{metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
-        {vrij.groei != null && ` (${deel}${metTeken(Number(vrij.groei), percentage(Math.abs(Number(vrij.groei)), 0))}%)`}
-        {" "}ten opzichte van {vrij.vorig_jaar}{vrij.verschil_bekend && ", alleen de bekende posten"}</>
-      : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`}
+    vergelijking={oordeel ? <>{verandering}{verandering && " · "}{oordeel}</> : verandering}
     status={[
       schatting([(geschat(vrij.kasmaat?.markeringen) || geschat(vrij.verschil_markeringen)) && "≈", verloop && jaren.some(j => j.open && j.waarde != null) && "open punt"], markeringen),
       ontbrekend(elders(reeks.filter(r => !metBedrag.includes(r) && !r.kas?.grenzen?.vrij))),

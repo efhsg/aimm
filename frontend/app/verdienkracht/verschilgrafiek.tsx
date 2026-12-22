@@ -1,5 +1,5 @@
 import { afgerond, metTeken, miljoen } from "./notatie";
-import { rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
+import { raaktLijn, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
 type Reeks = "investeringen" | "vervanging";
@@ -50,6 +50,19 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
     const [vorige, volgende] = buren(i);
     const [voor, na] = [vorige ? omslag(kolommen[i]!, kolommen[i - 1]!) : 1, volgende ? omslag(kolommen[i]!, kolommen[i + 1]!) : 1];
     return Math.abs(d) < 0.5 && (na === 1 || d + half <= na) && (voor === 1 || half - d <= voor);
+  };
+
+  /** De getekende lijnstukken van beide reeksen, met de plaats van een waarde volgens `op`. */
+  const lijnstukken = (op: (i: number, w: number) => Punt): Punt[][] => REEKSEN.flatMap(r => kolommen.slice(0, -1).flatMap((k, i) => {
+    const volgend = kolommen[i + 1]![r];
+    return k[r] == null || volgend == null || !sluitAan(i) ? [] : [[op(i, k[r]), op(i + 1, volgend)]];
+  }));
+  /** Waar het midden van de band ligt op `d` jaren van jaar `i`. */
+  const bandmidden = (i: number, d: number) => {
+    const [vorige, volgende] = buren(i);
+    const k = kolommen[i]!;
+    const buur = volgende && d > 0 ? kolommen[i + 1]! : vorige && d < 0 ? kolommen[i - 1]! : k;
+    return midden(k) + Math.abs(d) * (midden(buur) - midden(k));
   };
 
   // Staand: jaren naast elkaar. Passen de bedragen dan niet, dan liggend: jaren onder elkaar.
@@ -121,10 +134,7 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   /** Staand: elk bedrag buiten de band, vrij van lijnen, punten en andere bedragen; gelijke bedragen krijgen één label. */
   function staandeBedragen() {
     const y = (w: number) => (hoog - w) / bereik * plot;
-    const lijnen: Punt[][] = REEKSEN.flatMap(r => kolommen.slice(0, -1).flatMap((k, i) => {
-      const volgend = kolommen[i + 1]![r];
-      return k[r] == null || volgend == null || !sluitAan(i) ? [] : [[[i * kolom, y(k[r])], [(i + 1) * kolom, y(volgend)]] as Punt[]];
-    }));
+    const lijnen = lijnstukken((i, w) => [i * kolom, y(w)]);
     const bezet: Vak[] = kolommen.flatMap((k, i) => REEKSEN.flatMap(r => k[r] == null ? [] : [{ x: i * kolom, y: y(k[r]), b: 10, h: 10 }]));
     return kolommen.slice(0, -1).flatMap((k, i) => REEKSEN.flatMap(r => {
       if (k[r] == null) return [];
@@ -143,7 +153,8 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   function staandePlaatsen() {
     if (kolom < Math.max(labelbreed + 4, 40)) return undefined;
     const y = (w: number) => (hoog - w) / bereik * plot;
-    const bezet: (readonly [x: number, y: number, breedte: number, hoogte: number])[] = bedragen.map(v => [v.x, v.y, v.b, v.h]);
+    const lijnen = lijnstukken((i, w) => [i * kolom, y(w)]);
+    const bezet: Vak[] = [...bedragen];
     const plaats: number[] = [];
     // Wie tussen zijn punten past, gaat voor; de rest zoekt een vrije plek ernaast.
     for (const i of [...kolommen.keys()].filter(i => volledig(kolommen[i])).toSorted((a, b) => ruimte(b, plot) - ruimte(a, plot))) {
@@ -155,9 +166,8 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
       const kanten = [...volgende ? [1] : [], ...vorige ? [-1] : [], ...!volgende && !vorige ? [i < laatste ? 1 : -1] : []];
       const keuze = [...ruimte(i, plot) >= regels + 20 ? [0] : [], ...kanten.flatMap(kant => naast.map(d => kant * d))].find(d => {
         if (!bijEigenJaar(i, d / kolom, breedte / 2 / kolom)) return false;
-        const buur = volgende && d > 0 ? kolommen[i + 1]! : vorige && d < 0 ? kolommen[i - 1]! : k;
-        const vak = [i * kolom + d, y(midden(k) + Math.abs(d) / kolom * (midden(buur) - midden(k))), breedte, regels] as const;
-        if (bezet.some(b => Math.abs(b[0] - vak[0]) < (b[2] + vak[2]) / 2 && Math.abs(b[1] - vak[1]) < (b[3] + vak[3]) / 2)) return false;
+        const vak = { x: i * kolom + d, y: y(bandmidden(i, d / kolom)), b: breedte, h: regels };
+        if (raaktLijn(vak, lijnen) || bezet.some(v => Math.abs(v.x - vak.x) < (v.b + vak.b) / 2 && Math.abs(v.y - vak.y) < (v.h + vak.h) / 2)) return false;
         bezet.push(vak);
         return true;
       });
@@ -167,12 +177,18 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
     return plaats;
   }
 
-  /** Liggend staat het verschil tussen de punten of tussen twee regels. Past dat niet, dan is er geen plek in de band. */
+  /** Liggend staat het verschil tussen de punten of tussen twee regels. Past dat niet of loopt er een lijn door,
+      dan is er geen plek in de band. */
   function liggendePlaats(i: number) {
     const breedte = tekstbreed(kolommen[i]!, false);
     const [vorige, volgende] = buren(i);
+    const lijnen = lijnstukken(plek);
     const naast = [...volgende || (!vorige && i < laatste) ? [17 / RIJ] : [], ...vorige || i === laatste ? [-17 / RIJ] : []];
-    return [...ruimte(i, lengte) >= breedte + 20 ? [0] : [], ...naast].find(d => bijEigenJaar(i, d, 7 / RIJ));
+    return [...ruimte(i, lengte) >= breedte + 20 ? [0] : [], ...naast]
+      .find(d => {
+        const [x, y] = plek(i + d, bandmidden(i, d));
+        return bijEigenJaar(i, d, 7 / RIJ) && !raaktLijn({ x, y, b: breedte, h: 14 }, lijnen);
+      });
   }
 
   function verschil(k: Verschiljaar, i: number) {
@@ -183,9 +199,7 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
     // Zonder plek in de band staat het verschil onder zijn eigen jaartal, links van de schaal.
     if (deel == null) return <text key={k.jaar} x={0} y={boven + i * RIJ + 19} className={styles.verschilbedrag}>
       {grens && <tspan className={styles.grenswoord}>{grens} </tspan>}<tspan x={0} dy={grens ? 13 : 0}>{tekst}</tspan></text>;
-    const [vorige, volgende] = buren(i);
-    const buur = volgende && deel > 0 ? kolommen[i + 1]! : vorige && deel < 0 ? kolommen[i - 1]! : k;
-    const [x, y] = plek(i + deel, midden(k) + Math.abs(deel) * (midden(buur) - midden(k)));
+    const [x, y] = plek(i + deel, bandmidden(i, deel));
     return <text key={k.jaar} textAnchor="middle" x={x} y={y + 5} className={styles.verschilbedrag}>
       {grens && !liggend ? <><tspan x={x} y={y - 4} className={styles.grenswoord}>{grens} </tspan><tspan x={x} y={y + 11}>{tekst}</tspan></>
         : <>{grens && <tspan className={styles.grenswoord}>{grens} </tspan>}{tekst}</>}</text>;

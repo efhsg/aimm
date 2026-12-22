@@ -64,21 +64,31 @@ export type Punt = readonly [x: number, y: number];
 /** Een rechthoek om zijn midden. */
 export type Vak = { x: number; y: number; b: number; h: number };
 
+/** Tussen welke hoogten een lijnstuk loopt binnen de breedte van een vak; niets als het ernaast ligt. */
+function binnenBreedte(vak: Vak, een: Punt, ander: Punt) {
+  const [p, q] = een[0] <= ander[0] ? [een, ander] : [ander, een];
+  const [a, c] = [Math.max(vak.x - vak.b / 2, p[0]), Math.min(vak.x + vak.b / 2, q[0])];
+  if (a > c) return [];
+  const op = (x: number) => p[1] + (x - p[0]) / (q[0] - p[0]) * (q[1] - p[1]);
+  const [y1, y2] = p[0] === q[0] ? [p[1], q[1]] : [op(a), op(c)];
+  return [[Math.min(y1, y2), Math.max(y1, y2)] as const];
+}
+
+const hoogten = (vak: Vak, lijnen: Punt[][]) =>
+  lijnen.flatMap(lijn => lijn.slice(1).flatMap((q, i) => binnenBreedte(vak, lijn[i]!, q)));
+
+const overlapt = (vak: Vak, y: number, [boven, onder]: readonly [number, number]) => boven < y + vak.h / 2 && onder > y - vak.h / 2;
+
+/** Of een lijn door het vak loopt. */
+export const raaktLijn = (vak: Vak, lijnen: Punt[][]) => hoogten(vak, lijnen).some(h => overlapt(vak, vak.y, h));
+
 /** Schuift een label langs zijn eigen kolom naar buiten (-1 omhoog, 1 omlaag) tot het geen lijn, punt of ander label raakt. */
 export function vrijePlek<T extends Vak>(vak: T, kant: -1 | 1, lijnen: Punt[][], vakken: Vak[]): T {
-  const [van, tot] = [vak.x - vak.b / 2, vak.x + vak.b / 2];
-  // Per lijnstuk de hoogste en laagste plek binnen de breedte van het label.
   const bezet = [
     ...vakken.filter(v => Math.abs(v.x - vak.x) < (v.b + vak.b) / 2).map(v => [v.y - v.h / 2, v.y + v.h / 2] as const),
-    ...lijnen.flatMap(lijn => lijn.slice(1).flatMap((q, i) => {
-      const p = lijn[i]!;
-      const [a, c] = [Math.max(van, p[0]), Math.min(tot, q[0])];
-      if (a > c) return [];
-      const op = (x: number) => p[1] + (x - p[0]) / (q[0] - p[0] || 1) * (q[1] - p[1]);
-      return [[Math.min(op(a), op(c)), Math.max(op(a), op(c))] as const];
-    })),
+    ...hoogten(vak, lijnen),
   ];
   let y = vak.y;
-  while (bezet.some(([boven, onder]) => boven < y + vak.h / 2 && onder > y - vak.h / 2)) y += kant;
+  while (bezet.some(h => overlapt(vak, y, h))) y += kant;
   return { ...vak, y };
 }

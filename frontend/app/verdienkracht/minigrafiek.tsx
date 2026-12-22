@@ -28,6 +28,8 @@ export function Minigrafiek({ jaren, gemiddeld, uitschieters = [], allePunten, l
   const stukken = paren ? [] : punten.slice(1).flatMap((p, n) => p.sluitAan && punten[n]!.i === p.i - 1 ? [[punten[n]!, p] as const] : []);
   const lijnen: Punt[][] = stukken.map(([a, b]) => [[a.x, a.y], [b.x, b.y]]);
   const straal = Math.min(4, kolom * 0.3);
+  /** Een jaar zonder lijn naar een buurjaar is alleen als punt te zien. */
+  const los = (p: typeof punten[number]) => !stukken.some(([a, b]) => a === p || b === p);
 
   // Het jaartal van een uitschieter staat aan de buitenkant van zijn punt, het gemiddelde waar het dicht bij zijn lijn past.
   const bezet: Vak[] = punten.map(p => ({ x: p.x, y: p.y, b: 2 * straal, h: 2 * straal }));
@@ -65,7 +67,7 @@ export function Minigrafiek({ jaren, gemiddeld, uitschieters = [], allePunten, l
           <line x1={p.x} x2={p.x} y1={p.y} y2={y(p.winst)} className={`${styles.miniverschil} ${p.open ? styles.gestippeld : ""}`}/>
           <line x1={p.x - straal * 1.8} x2={p.x + straal * 1.8} y1={y(p.winst)} y2={y(p.winst)} className={styles.miniwinst}/>
         </>}
-        {(paren || allePunten || p.i === jaren.length - 1) && <circle cx={p.x} cy={p.y} r={straal}
+        {(allePunten || p.i === jaren.length - 1 || los(p)) && <circle cx={p.x} cy={p.y} r={straal}
           className={p.open ? styles.openpunt : styles.dichtpunt}/>}
       </g>)}
       {labels.map(l => <text key={l.tekst} x={l.x} y={l.y + 4} textAnchor="middle" className={styles.minilabel}>{l.tekst}</text>)}
