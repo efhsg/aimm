@@ -6,7 +6,7 @@
 
 **Is deze prijs hoog of laag voor dit bedrijf?**
 
-[Stap 07](../07-huidige-prijs/spec.md) laat zien hoeveel keer de jaarwinst ik betaal.
+[Stap 07](../.archive/07-huidige-prijs/spec.md) laat zien hoeveel keer de jaarwinst ik betaal.
 Deze stap zet dat getal op het tabblad **Prijs** naast twee vergelijkingen.
 
 1. **Eigen historie.** Ik zie koers / winst aan het eind van de laatste vijf boekjaren,
@@ -142,7 +142,7 @@ de vrije kasstroom vóór leases en rente uit Shells kasstroomoverzicht, 42.863 
 Verdienkracht schat de leaseaflossing op 7.127 aan leasebetalingen (noot 22) min 1.866
 aan leaserentelasten (noot 10), zodat rente maar één keer meetelt.
 Na betaalde en ontvangen rente resteert 23.916 − 5.261 − 4.104 + 1.956 = **16.507**.
-Met de [wisselkoers en beurswaarde van 07](../07-huidige-prijs/spec.md#acceptatietest-eigenaar)
+Met de [wisselkoers en beurswaarde van 07](../.archive/07-huidige-prijs/spec.md#acceptatietest-eigenaar)
 op 21 december 2026 geeft dat **6,2%**.
 
 **Drie valkuilen in echte verslagen**

@@ -11,7 +11,7 @@ Kwaliteit en prijs zijn twee vragen. Elk aandeel krijgt daarom twee tabbladen:
 1. **Verdienkracht** beantwoordt de vraag of dit een goed bedrijf is. Ik houd alle
    cijfers, voorbehouden en bronverwijzingen die ik nu zie.
 2. **Prijs** beantwoordt straks de vraag wat ik betaal. Tot
-   [stap 07](../../07-huidige-prijs/spec.md) lees ik hier alleen "Nog niet berekend".
+   [stap 07](../07-huidige-prijs/spec.md) lees ik hier alleen "Nog niet berekend".
 
 Boven beide tabbladen staat dezelfde kop. Ik zie altijd over welk aandeel het gaat
 en kom met één klik bij de andere vraag. Wisselen verandert geen cijfers.
@@ -122,6 +122,6 @@ verversingsverzoek.
 
 ## Buiten deze stap
 
-- Koers, koers / winst en beurswaarde. Dat is [stap 07](../../07-huidige-prijs/spec.md).
+- Koers, koers / winst en beurswaarde. Dat is [stap 07](../07-huidige-prijs/spec.md).
 - De tabbladen Overzicht en Beslissing. Die volgen als er een oordeel is om te tonen.
 - Een slotkoers in de kop en een andere indeling van **Mijn aandelen**.

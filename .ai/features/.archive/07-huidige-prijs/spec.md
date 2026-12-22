@@ -6,7 +6,7 @@
 
 **Hoeveel keer de jaarwinst per aandeel betaal ik vandaag?**
 
-Deze stap vult het tabblad **Prijs** uit [stap 06b](../.archive/06b-navigatie-per-aandeel/spec.md)
+Deze stap vult het tabblad **Prijs** uit [stap 06b](../06b-navigatie-per-aandeel/spec.md)
 en vervangt daar "Nog niet berekend". Bij een reguliere onderneming zie ik:
 
 1. **Koers / winst** als hoofdgetal, met het boekjaar van de winst.
@@ -26,23 +26,23 @@ geen "laag", "hoog" of kleuroordeel bij.
 
 ## Uitgangspunt
 
-[Prijs](../../../frontend/app/aandeel.tsx) toont al "Nog niet berekend".
-[Stap 09m](../../../backend/aimm/analyse/verwachting.py) bepaalt bij het bekijken
+[Prijs](../../../../frontend/app/aandeel.tsx) toont al "Nog niet berekend".
+[Stap 09m](../../../../backend/aimm/analyse/verwachting.py) bepaalt bij het bekijken
 of de jaarcijfers nog actueel zijn. Prijs gebruikt diezelfde stand van vandaag.
 Die hoort niet in de opgeslagen analyse-uitkomst.
 
-[Ophalen](../../../backend/aimm/ophalen/eodhd.py) kan al slotkoersen opvragen.
-De [applicatie](../../../backend/aimm/app.py) bewaart nu alleen de analyse
+[Ophalen](../../../../backend/aimm/ophalen/eodhd.py) kan al slotkoersen opvragen.
+De [applicatie](../../../../backend/aimm/app.py) bewaart nu alleen de analyse
 Verdienkracht. De koers van de gekozen notering en de winst per aandeel uit de
 opgeslagen publicatie komen op **Prijs** bij elkaar.
 
 ## Weergave
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). Het
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). Het
 [canvas](https://claude.ai/artifact/XnGnafvYJYenryHNtWsKbG) toont de schermen. Het koersverloop
-daarop hoort bij [stap 07a](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
+daarop hoort bij [stap 07a](../../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
 Bij verschil geldt deze spec. De kop, de tabbladen en Verdienkracht veranderen niet.
 
 ### Pagina Prijs
@@ -99,7 +99,7 @@ Ontbreekt die dag, dan blijft koers / winst open.
 **Eenheid en soort.** Gebruik de CFI-code uit ESMA FIRDS voor de ISIN van
 de gekozen notering. De eerste twee letters onderscheiden onder meer gewone
 aandelen (`ES`), preferente aandelen (`EP`) en certificaten (`ED`).
-[Ophalen](../../../backend/aimm/ophalen/esef.py) bevraagt FIRDS nu alleen
+[Ophalen](../../../../backend/aimm/ophalen/esef.py) bevraagt FIRDS nu alleen
 als terugval voor de LEI. Ook bij een bekende LEI moet de soort van het
 gekozen effect herkenbaar zijn. De code zegt niet hoeveel soorten de
 onderneming heeft.
@@ -123,7 +123,7 @@ aantallen volstaan daarvoor niet.
   Beide cijfers komen van EODHD, dus de controle is niet onafhankelijk.
 
 De koers hoort bij de notering, de winst per aandeel bij de onderneming en de aandelensoort.
-Gebruik de [gedeelde jaarcijfers](../../../CLAUDE.md#architectuur) van die
+Gebruik de [gedeelde jaarcijfers](../../../../CLAUDE.md#architectuur) van die
 onderneming. Normalisatie voegt de winst per aandeel uit de opgeslagen
 publicatie toe. De applicatie kan die levering opnieuw laten verwerken
 zonder de jaarstukken op te halen. Prijs krijgt een eigen analyse-uitkomst.
@@ -150,7 +150,7 @@ gebleven tot en met de koersdatum, ook bij een koers die nieuwer is dan de lever
 
 - **Winst per aandeel.** Controleer vanaf publicatie. Is de publicatiedatum
   onzeker, controleer dan vanaf het boekjaareinde. Bij ESEF is
-  [`date_added`](../../../backend/aimm/normalisatie/lezers/esef.py) alleen de registratiedatum.
+  [`date_added`](../../../../backend/aimm/normalisatie/lezers/esef.py) alleen de registratiedatum.
 - **Aantal.** Controleer bij SEC na de peildatum van het aantal en bij
   EODHD na de datum van het kwartaalcijfer.
 
@@ -265,7 +265,7 @@ Bij Shell en Ahold zie ik 30 september 2026 als controledatum, bij Sligro
    zijn gelijk gebleven.
 5. Bekijk Prijs op een telefoon. Koersdatum, valuta en boekjaar blijven leesbaar.
 
-**Proef in de Loop.** De [standaardselectie](../../../README.md#de-broncache-koppelen)
+**Proef in de Loop.** De [standaardselectie](../../../../README.md#de-broncache-koppelen)
 bevat de jaarstukken van Shell bij de Londense notering. Gebruik die notering
 voor de proef in pence. De selectie bevat geen reeks slotkoersen. Reken met de
 volgende vaste slotkoersen van 21 december 2026 zonder ze op te halen.
@@ -281,7 +281,7 @@ volgende vaste slotkoersen van 21 december 2026 zonder ze op te halen.
 
 Bij Shell levert 37,225 × 1,27725 / 3,00 afgerond **15,8** op. Wie eerst
 afrondt op 37,23 GBP komt op **15,9**. Controleer ook dat bij
-[ING en NN](../.archive/06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
+[ING en NN](../06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
 op Prijs staat en hun eigen maatstaven op Verdienkracht behouden blijven.
 
 Controleer vóór acceptatie dat AIMM bij de vier aandelen en **Shell · New York**
@@ -322,7 +322,7 @@ na de splitsing blijft bruikbaar voor de beurswaarde.
   staan niet in ESEF. Hierdoor kan koers / winst afwijken van andere sites:
   zij gebruiken vaak de laatste twaalf maanden.
 - Het koersverloop met periodekeuze. Dat volgt in
-  [stap 07a](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
+  [stap 07a](../../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
 - Dividendrendement, ondernemingswaarde en een oordeel over de prijs.
 - Banken en verzekeraars.
 - Beurswaarde bij meer soorten aandelen en de omrekening van certificaten.

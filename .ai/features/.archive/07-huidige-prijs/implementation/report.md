@@ -95,3 +95,72 @@ verschillen hierboven.
   Een uitgifte van een nieuwe soort daarna blijft onzichtbaar tot een volgend verslag die meldt.
 - **Aantal bij EODHD.** Beide aantallen komen van dezelfde bron. Een latere inkoop of intrekking, zoals bij Sligro, blijft
   onzichtbaar. De tegel meldt dat.
+
+<!-- promptmanager-loop-run-trace run=705 -->
+## Runspoor AIMM #110
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #110 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #110
+- Keten: `Implementation`
+- Branch: `delivery/run-705-07-huidige-prijs` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ee21b58e6855`, spec `8a94e9935a16`
+
+### Release
+
+- Releasecommit: `ae4a399efc12`
+- Mergecommit: `dd9275345f15`
+- Gedeployde commit: `dd9275345f15`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b46dff325dc1`, spec `297b2468148e`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b46dff325dc1`, spec `297b2468148e`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b46dff325dc1`, spec `297b2468148e`
+- Eerdere controlerondes: 6
+
+### Hoofdbranch
+
+- Hoofdbranch `6a19912fca0e` samengevoegd vóór de review: merge `86e5359f7a42`
+- Controles op het samengevoegde resultaat (item #12203): uitkomst green
+- Hoofdbranch `5b7c467c0e06` samengevoegd vóór de review: merge `ae4a399efc12`
+- Controles op het samengevoegde resultaat (item #12245): overgenomen van item #12242, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `feb9057f9541`, spec `297b2468148e`, bevindingen: 6
+  - hoog: Het bewijs voor één aandelensoort accepteert ook een verklaring over een eerder jaar of over 100% gewone aandelen met verschillende aandelenklassen, waardoor bijvoorbeeld een onderneming die inmiddels preferente aandelen heeft uitgegeven toch een overtuigende maar onvolledige beurswaarde kan krijge…
+  - hoog: Een preferent aandelenkapitaal van nul dollar geldt zelfstandig als bewijs voor nul uitstaande preferente aandelen, zoals de proef met Netflix zonder beide aantalsposten bevestigt, terwijl een afgeronde nominale waarde van nul bij daadwerkelijk uitgegeven preferente aandelen een onvolledige beurswa…
+  - hoog: De ESEF-normalisatie verzamelt beide jaren over alle publicaties met hetzelfde boekjaareinde, waardoor bij een ontbrekend vergelijkingsbedrag in een herpublicatie de winst uit een andere indiening kan komen en een gewijzigde aandelenbasis ten onrechte als winstgroei of winstdaling verschijnt.
+  - hoog: Wanneer na een mislukte koersverversing de bewaarde koers ouder is dan de nieuwe winstpublicatie of EODHD-controledatum, slaagt de splitsingscontrole over een omgekeerd tijdvak vanzelf, waardoor de proef met een Netflix-koers van 1.000 USD vóór de echte tien-voor-één-splitsing en de nieuwe winst va…
+  - hoog: De prijsroute bewaart de ruwe bestanden en de uiteindelijke uitkomst, maar biedt geen opgeslagen genormaliseerde prijsgegevens voor zelfstandige analyse en geen leesroute voor de opgeslagen prijsuitkomst, zodat rapportage bij elk openen opnieuw de ophaal-, normalisatie- en analysestappen moet doorl…
+  - middel: Bij Netflix overschrijft de uitgepakte bronpost de verklarende naam van het bewijs en toont Herkomst daardoor een naamloze SEC-post en PreferredStockValue zonder de nulwaarde, terwijl de echte publicatie expliciet nul uitstaande preferente aandelen vermeldt en de belegger juist die onderbouwing moe…
+  - Tegelijk met de controles (item #12203): controles green in 40 s, review in 83 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `bae9d74b26d2`, spec `297b2468148e`, bevindingen: 2
+  - hoog: De echte verklaring van Ahold aangevuld met ‘The issued capital comprises 60 million ordinary shares A and 40 million ordinary shares B.’ levert nog steeds ‘bewezen’ en bij 10 EUR een beurswaarde van 1.000 miljoen EUR op, hoewel zulke gewone aandelen verschillende rechten en koersen kunnen hebben e…
+  - hoog: Een 10-K over 2025 met uitsluitend een vergelijkend aantal van nul preferente aandelen per eind 2024 en een afgerond preferent kapitaal van nul dollar per eind 2025 levert in de proef ‘bewezen’ op, doordat de selectie de indieningsdatum toetst en een oude aantalspost accepteert, waardoor een nieuwe…
+  - Tegelijk met de controles (item #12210): controles green in 48 s, review in 52 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `26524ca04c41`, spec `297b2468148e`, bevindingen: 1
+  - hoog: De controle beoordeelt tabelcellen afzonderlijk en accepteert daardoor de verklaring van Ahold over 100% gewone aandelen ook naast een kapitaaltabel met kolomkop ‘Class’, afzonderlijke rijen A en B en verschillende dividendrechten, waardoor de proef bij 60 miljoen A- en 40 miljoen B-aandelen en een…
+  - Tegelijk met de controles (item #12217): controles green in 47 s, review in 68 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `63fba91b4ad1`, spec `297b2468148e`, bevindingen: 1
+  - hoog: De oorspronkelijke A/B-proef slaagt nu, maar de verklaring van Ahold naast een gebruikelijke vergelijkingstabel met boekjaren 2025 en 2024 en afzonderlijke rijen Voting (60 miljoen) en Non-voting (40 miljoen) levert nog steeds ‘bewezen’ en bij 10 EUR een beurswaarde van 1.000 miljoen EUR op, waardo…
+  - Tegelijk met de controles (item #12224): controles green in 44 s, review in 64 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `b46dff325dc1`, spec `297b2468148e`, bevindingen: geen bevindingen
+- Reviewronde 6: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `ee21b58e6855`, spec `8a94e9935a16`, bevindingen: 1
+  - laag: Bekijk bedragen toont koers / winst met twee decimalen, bijvoorbeeld 24,93 bij Netflix, terwijl de spec ook voor deze verhouding één decimaal voorschrijft en de tegel correct 24,9 toont.
+
+### Acceptatieproeven
+
+- Versie `b11f7aa1d39b`: AFKEUREN
+- Versie `ae4a399efc12`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 19:46:57: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
