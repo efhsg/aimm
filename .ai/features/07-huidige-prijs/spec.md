@@ -1,6 +1,6 @@
 # Stap 07 — Huidige prijs
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -13,7 +13,10 @@ en vervangt daar "Nog niet berekend". Bij een reguliere onderneming zie ik:
 2. **Koers**: de laatste slotkoers van mijn beursnotering, met datum en valuta.
 3. **Winst per aandeel** van dat boekjaar en van het jaar ervoor.
    Zo zie ik of ik met een uitzonderlijk jaar vergelijk.
-4. **Beurswaarde**: koers maal het aantal uitstaande aandelen, met de datum van dat aantal.
+4. **Beurswaarde** bij alle vier de voorbeelden. Ik zie met hoeveel aandelen
+   AIMM rekent en welke peil- of controledatum erbij hoort. Als de controle
+   niet slaagt, zie ik waarom de beurswaarde open blijft. Dat verandert op
+   zichzelf niets aan koers / winst.
 
 Onder **Bekijk bedragen** volg ik via **Herkomst** de winst per aandeel naar de publicatie.
 Daar staan ook de bron van de koers, het aantal aandelen en een eventuele wisselkoers.
@@ -23,10 +26,10 @@ geen "laag", "hoog" of kleuroordeel bij.
 
 ## Uitgangspunt
 
-Op `main` (`23c3cd6`) staat "Nog niet berekend" in een
-[tegel op Verdienkracht](../../../frontend/app/verdienkracht/kerncijfers.tsx).
-[Stap 06b](../.archive/06b-navigatie-per-aandeel/spec.md) verplaatst die tekst naar **Prijs**
-en voegt de gedeelde kop en de tabbladen toe. Stap 07 bouwt daarop voort.
+[Prijs](../../../frontend/app/aandeel.tsx) toont al "Nog niet berekend".
+[Stap 09m](../../../backend/aimm/analyse/verwachting.py) bepaalt bij het bekijken
+of de jaarcijfers nog actueel zijn. Prijs gebruikt diezelfde stand van vandaag.
+Die hoort niet in de opgeslagen analyse-uitkomst.
 
 [Ophalen](../../../backend/aimm/ophalen/eodhd.py) kan al slotkoersen opvragen.
 De [applicatie](../../../backend/aimm/app.py) bewaart nu alleen de analyse
@@ -44,14 +47,14 @@ Bij verschil geldt deze spec. De kop, de tabbladen en Verdienkracht veranderen n
 
 ### Pagina Prijs
 
-Drie tegels, met Shell als voorbeeld:
+Drie tegels met Shell Amsterdam als voorbeeld bij de levering voor `SHELL.AS`.
 
 | Regel van de tegel | Koers / winst | Winst per aandeel | Beurswaarde |
 |---|---|---|---|
-| Periode | winst 2025 | 2025 | datum van het aantal aandelen |
+| Periode | winst 2025 | 2025 | Controle met kwartaalcijfer van 30 september 2026 |
 | Getal | **15,9** | **3,00** USD | **250.070** miljoen EUR |
-| Vergelijking | Koers 44,62 EUR op 21 december 2026, tegenover 2,80 EUR winst per aandeel | In 2024 2,53 USD | Koers maal het aantal uitstaande aandelen |
-| Status | Alleen een voorbehoud, zoals "Winst uit voortgezette activiteiten" | Hetzelfde voorbehoud | Alleen een voorbehoud |
+| Vergelijking | Koers 44,62 EUR op 21 december 2026, tegenover 2,80 EUR winst per aandeel | In 2024 2,53 USD | 44,62 EUR × 5.604.436.725 aandelen |
+| Status | Alleen een voorbehoud, zoals "Winst uit voortgezette activiteiten" | Hetzelfde voorbehoud | Peildatum van het gebruikte aantal onbekend |
 
 Daaronder staat **Bekijk bedragen**, ingeklapt. De tabel volgt de berekening: koers, winst
 per aandeel van beide jaren, wisselkoers, winst in de valuta van de koers, koers / winst,
@@ -78,7 +81,8 @@ boekjaar rechtstreeks uit de ESEF- of SEC/XBRL-publicatie
 (`DilutedEarningsLossPerShare`, `EarningsPerShareDiluted`). Reken haar niet zelf uit.
 Meldt een publicatie alleen de winst per aandeel uit voortgezette activiteiten,
 zoals Shell, gebruik dan die en zeg dat erbij. Neem het vorige jaar uit dezelfde
-publicatie, zodat beide jaren dezelfde aandelen tellen.
+publicatie, zodat beide jaren op dezelfde basis staan. Gebruik per jaar alleen
+een bedrag dat voor alle soorten geldt of aantoonbaar bij de gekozen soort hoort.
 
 **Koers.** Gebruik de slotkoers van de gekozen notering, zonder correctie voor dividend.
 Londen noteert in pence: 3.722,5 GBX is 37,225 GBP. Bij het openen van Prijs haalt de applicatie
@@ -90,11 +94,30 @@ De jaarcijfers worden daarvoor niet opnieuw opgehaald.
 naar de valuta van de koers. Gebruik de wisselkoers van de koersdatum en toon die.
 Ontbreekt die dag, dan blijft koers / winst open.
 
-**Beurswaarde.** Gebruik bij SEC-publicaties het gedateerde aantal
-`dei:EntityCommonStockSharesOutstanding`. Gebruik anders het aantal van EODHD.
-Dat heeft geen eigen datum. Toon dan wanneer het is opgehaald.
+**Eenheid en soort.** Gebruik de CFI-code uit ESMA FIRDS voor de ISIN van
+de gekozen notering. De eerste twee letters onderscheiden onder meer gewone
+aandelen (`ES`), preferente aandelen (`EP`) en certificaten (`ED`).
+[Ophalen](../../../backend/aimm/ophalen/esef.py) bevraagt FIRDS nu alleen
+als terugval voor de LEI. Ook bij een bekende LEI moet de soort van het
+gekozen effect herkenbaar zijn. De code zegt niet hoeveel soorten de
+onderneming heeft.
 
-De koers hoort bij de notering, de winst per aandeel bij de onderneming.
+**Beurswaarde.** Vermenigvuldig de koers met het actuele aantal uitstaande
+aandelen uit de levering.
+
+- Bij SEC geldt het laatste `dei:EntityCommonStockSharesOutstanding` met
+  een peildatum tot en met de koersdatum. Gebruik geen deel van het totaal.
+- Gebruik anders [EODHD](https://eodhd.com/financial-academy/financial-faq/fundamentals-glossary-common-stock)
+  `SharesStats.SharesOutstanding`. Vergelijk dit met het nieuwste gedateerde
+  `commonStockSharesOutstanding` in `Financials.Balance_Sheet.quarterly`.
+  Liggen de aantallen dicht bij elkaar en is er sindsdien geen splitsing
+  geweest, dan volstaat die controle. Toon de kwartaaldatum als controledatum.
+  De peildatum van het gebruikte aantal blijft onbekend. Onder **Herkomst**
+  zie ik beide aantallen en de ophaaldatum. Het kwartaalcijfer kan een
+  gemiddelde of verwaterd aantal zijn en dient alleen ter controle.
+  Beide cijfers komen van EODHD, dus de controle is niet onafhankelijk.
+
+De koers hoort bij de notering, de winst per aandeel bij de onderneming en de aandelensoort.
 Gebruik de [gedeelde jaarcijfers](../../../CLAUDE.md#architectuur) van die
 onderneming. Normalisatie voegt de winst per aandeel uit de opgeslagen
 publicatie toe. De applicatie kan die levering opnieuw laten verwerken
@@ -103,34 +126,73 @@ De bestaande jaarcijfers en uitkomsten van Verdienkracht blijven gelijk.
 
 ## Wanneer een uitkomst open blijft
 
-Koers, koers / winst en beurswaarde staan los van elkaar. Ontbreekt er één,
-dan blijven de andere staan en zie ik waarom.
+Onder **Herkomst** kan ik nagaan welke eenheid ik op mijn beurs verhandel.
+Gegevens van een andere notering in de gedeelde levering bewijzen dat niet.
+Bij twijfel zie ik de reden en blijven de koers en alle zelfstandig bruikbare
+bedragen zichtbaar, met hun eigen eenheid.
 
 | Situatie | Wat ik zie |
 |---|---|
-| Verlies of nul winst | Het verlies per aandeel. Koers / winst is dan niet zinvol |
-| Laatste boekjaar eindigde meer dan 16 maanden vóór de koersdatum | Koers / winst met de waarschuwing dat een nieuwere jaarrekening ontbreekt |
-| Aandelensplitsing na publicatie van de winst | Koers / winst open, met de datum van de splitsing |
-| Mijn notering is een certificaat (ADR) | Koers / winst open: één certificaat kan meer aandelen vertegenwoordigen |
-| Meer soorten aandelen, zoals bij Alphabet | Beurswaarde open: het aantal kan één soort betreffen. Koers / winst blijft staan |
+| Verlies of nul winst | Het verlies of de nulwinst per aandeel. Koers / winst is dan niet zinvol |
+| 09m meldt een waarschijnlijk nieuw verslag of een ontbrekend boekjaar | Bij koers / winst dezelfde waarschuwing als op Verdienkracht |
+| Certificaat (ADR) of niet vast te stellen dat ik één aandeel verhandel | Koers / winst en beurswaarde open |
+| Splitsing in de controleperiode van de winst | Koers / winst open, met de splitsingsdatum |
+| Splitsing in de controleperiode van het aantal | Beurswaarde open, met de splitsingsdatum |
+| Meer soorten aandelen, een onvolledig aantal of een ontbrekend of te sterk afwijkend controlecijfer bij EODHD | Beurswaarde open. Koers / winst kan blijven staan als de winst bij mijn soort past |
 
-**Soorten aandelen herkennen.** Deel de beurswaarde van EODHD door het aantal van
-EODHD. Wijkt de uitkomst duidelijk af van de koers waarop die beurswaarde berust,
-dan dekt het aantal niet alle aandelen. Geen lijst met namen van ondernemingen.
+Controleer voor beide berekeningen afzonderlijk of de aandelenbasis gelijk is
+gebleven tot en met de koersdatum, ook bij een koers die nieuwer is dan de levering.
+
+- **Winst per aandeel.** Controleer vanaf publicatie. Is de publicatiedatum
+  onzeker, controleer dan vanaf het boekjaareinde. Bij ESEF is
+  [`date_added`](../../../backend/aimm/normalisatie/lezers/esef.py) alleen de registratiedatum.
+- **Aantal.** Controleer bij SEC na de peildatum van het aantal en bij
+  EODHD na de datum van het kwartaalcijfer.
+
+Ontbreekt voor een berekening uitsluitsel, laat die open met de reden.
+[EODHD](https://eodhd.com/financial-apis-blog/new-api-economic-financial-calendar-feed)
+biedt de splitsingshistorie apart van de jaarcijfers aan.
 
 ## Bronproef
 
 Gedaan op 22 december 2026 met de slotkoersen van 21 december.
-De 20 leveringen uit de broncache en de vier aandelen in de app leverden de rest.
+De proef met 20 leveringen en vier aandelen in de app is aangevuld met de hieronder gelinkte publicaties.
 
 - Alle tien reguliere ondernemingen in de broncache melden een verwaterde winst
   per aandeel als los XBRL-bedrag. Er is geen tekstherkenning nodig.
-- **Aandelensoorten.** De deling hierboven geeft bij Alphabet 590 tegenover een koers
-  van 282, bij Novo Nordisk 361 tegenover 273 en bij Volkswagen 158 tegenover 65.
-  Ook Nike valt op. Bij de overige acht ondernemingen in de cache klopt zij.
-- **`outstandingShares` van EODHD is onbruikbaar** voor de beurswaarde. Het is een
-  gewogen verwaterd gemiddelde. Dat bleek ook in het
-  [archief van AIMM](https://github.com/efhsg/aimm-archief).
+- **CFI per ISIN.** Erwin vond in FIRDS `ES` bij Shell Amsterdam, Ahold,
+  Sligro, ASML, TotalEnergies, Heineken, Netflix en het gewone aandeel
+  Volkswagen. Shell New York (`US7802593050`) en Novo Nordisk (`US6701002056`)
+  gaven `ED`, Volkswagen preferent (`DE0007664039`) gaf `EP`. Of FIRDS alle
+  Amerikaanse aandelen dekt is niet getoetst.
+- **Aantallen in de broncache** (opgave van de eigenaar). De Amsterdamse
+  leveringen bevatten de volgende actuele EODHD-aantallen en kwartaalcijfers.
+
+  | Levering | Actueel aantal | Kwartaalcijfer | Controledatum | Verschil |
+  |---|---:|---:|---|---:|
+  | Shell (`SHELL.AS`) | 5.604.436.725 | 5.651.300.000 | 30 september 2026 | 0,8% |
+  | Ahold Delhaize | 873.011.999 | 881.000.000 | 30 september 2026 | 0,9% |
+  | Sligro | 44.016.815 | 44.016.815 | 30 juni 2026 | 0,0% |
+
+  De Londense levering van Shell bevat afgerond 5.602 miljoen aandelen.
+  Bij ASML was de vergelijking in miljoenen 385 tegenover 384 en bij
+  TotalEnergies 2.180 tegenover 2.258. Bij alle tien reguliere Europese
+  ondernemingen bleef het verschil binnen 3,5%. De bouwer kiest de marge
+  die deze gevallen doorlaat en Nike (1.204 tegenover 1.487) en Alphabet
+  (5.888 tegenover 12.368) afwijst. Die laatste twee illustreren het risico
+  van een deel van het totaal. Bij SEC blijft het SEC-aantal bepalend.
+  Bij Nike en Alphabet blijft de beurswaarde open wegens meerdere soorten.
+- **[Volkswagen 2025](https://annualreport2025.volkswagen-group.com/notes/income-statement-disclosures/earnings-per-share.html)**
+  meldt verwaterd 13,29 EUR per gewoon aandeel en 13,35 EUR per preferent aandeel.
+  Zonder koppeling aan de soort blijven de bijbehorende winst per aandeel en
+  koers / winst open.
+- **SEC-voorblad.** [Netflix](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/R1.htm)
+  meldt voor NFLX op Nasdaq gewoon aandeel en op 30 september 2026 één
+  totaal van 4.106.325.903 uitstaande aandelen. De
+  [balans](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/nflx-20260930.htm)
+  bevestigt dat totaal voor de enige uitstaande soort. Bij 63,07 USD is dat
+  258.986 miljoen USD. [Shell](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/R1.htm)
+  vermeldt voor SHEL op de NYSE een certificaat voor twee gewone aandelen.
 - **Splitsing.** Netflix splitste op 17 november 2025 tien voor één. De publicatie over
   2025 meldt 2024 als 1,98. De oude publicatie meldt 19,83. Daarom komt het vorige
   jaar uit dezelfde publicatie.
@@ -142,7 +204,13 @@ De 20 leveringen uit de broncache en de vier aandelen in de app leverden de rest
 Open de vier aandelen in **Mijn aandelen** en kies **Prijs**. Controleer de winst
 per aandeel voor het genoemde boekjaar. Reken koers / winst na met de ongeronde
 koers en zo nodig de wisselkoers uit **Bekijk bedragen**.
-De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
+Bij alle vier de aandelen verwacht ik koers / winst en beurswaarde. De tabel
+geldt voor de slotkoersen van 21 december 2026 en de aantallen uit de bronproef.
+Controleer onder **Herkomst** de CFI-code en reken de beurswaarde na met
+de getoonde koers en het volledige aantal uit de gebruikte levering. Dat geldt
+ook bij een nieuwere koers of als Shell Amsterdam de Londense levering deelt.
+Bij Shell en Ahold zie ik 30 september 2026 als controledatum, bij Sligro
+30 juni 2026. Bij Netflix zie ik de peildatum 30 september 2026.
 
 | Aandeel | Koers | Winst per aandeel (jaar ervoor) | Koers / winst | Beurswaarde, miljoen |
 |---|---:|---:|---:|---:|
@@ -153,7 +221,7 @@ De tabel geeft de uitkomst bij de slotkoers van 21 december 2026.
 
 1. **Shell.** De wisselkoers van 21 december is 1,07044 USD per EUR. De winst is
    dan 2,80 EUR per aandeel. Ik zie dat het om voortgezette activiteiten gaat.
-2. **Sligro.** Ik zie de waarschuwing dat de jaarrekening over 2025 ontbreekt.
+2. **Sligro.** Bij de cijfers tot 2024 zie ik voor 2025 dezelfde waarschuwing als op Verdienkracht.
 3. **Netflix.** Het vorige jaar is 1,98 en niet 19,83.
 4. Kies bij Shell **10 jaar** op Verdienkracht. Noteer **Opgehaald op** en het
    verschil over 2025 in **Groei en herinvestering**. Open **Prijs** opnieuw.
@@ -181,8 +249,23 @@ afrondt op 37,23 GBP komt op **15,9**. Controleer ook dat bij
 [ING en NN](../.archive/06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
 op Prijs staat en hun eigen maatstaven op Verdienkracht behouden blijven.
 
-Beproef met aangepaste invoer ook een verlies, een splitsing na publicatie,
-een certificaat en een mislukte koersopvraag.
+Controleer vóór acceptatie dat AIMM bij de vier aandelen en **Shell · New York**
+de CFI-code automatisch uit FIRDS haalt voor de ISIN van de gekozen notering.
+Wijs het gebruikte veld aan bij **Herkomst**. Gebruik voor beide Shell-noteringen
+dezelfde Londense jaarstukken. In Amsterdam verwacht ik **15,9** bij de genoemde
+invoer. In New York blijven beide berekeningen open wegens het certificaat.
+Een handmatig ingevoerde of onbekende eenheid volstaat voor deze proef niet.
+
+Gebruik voor de vaste koersen vastgelegde brongegevens over de eenheid en
+splitsingen tot en met de koersdatum. Beproef met aangepaste invoer een verlies,
+een mislukte koersopvraag en een splitsing na publicatie en na het ophalen van
+het aantal. Bij een levering van vóór de splitsing en een koers erna zie ik
+de koers en de gepubliceerde winst per aandeel. Koers / winst en beurswaarde
+blijven open met de splitsingsdatum, of met de reden als de splitsingshistorie
+niet tot de koersdatum reikt.
+Laat bij ESEF de publicatiedatum weg en zet de splitsing na het boekjaareinde
+maar vóór registratie. Koers / winst blijft open. Een EODHD-aantal met een passend kwartaalcijfer van
+na de splitsing blijft bruikbaar voor de beurswaarde.
 
 ## Buiten deze stap
 
