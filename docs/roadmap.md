@@ -37,6 +37,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 06b · [Navigatie per aandeel](../.ai/features/.archive/06b-navigatie-per-aandeel/spec.md) | Waar vind ik het antwoord op mijn vraag over dit aandeel? | Elk aandeel heeft één kop met de tabbladen **Verdienkracht** en **Prijs**. Ik wissel met één klik. Geen cijfer verandert. Prijs meldt "Nog niet berekend" tot stap 07. |
 | 07 · [Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) | Hoeveel keer de jaarwinst per gewoon aandeel betaal ik vandaag? | Op het tabblad **Prijs** zie ik de koers met datum en valuta, de beurswaarde op basis van de actuele aandelenstand en de koers-winstverhouding op basis van de historische winst per aandeel met winstperiode. Bij verlies zie ik het verlies per aandeel. Of de prijs aantrekkelijk is, beoordeel ik bij stap 14. |
 | 07a · Koersverloop | Hoe verliep de koers tot vandaag? | Op Prijs zie ik de slotkoersen van mijn beursnotering over alles, 10, 5, 3 of 1 jaar, met de verandering sinds het begin, zonder dividend. Koersen van vóór een aandelensplitsing zijn omgerekend. De grafiek zegt niet of het aandeel duur is. |
+| 07b · [Prijs in perspectief](../.ai/features/07b-prijs-in-perspectief/spec.md) | Is deze prijs hoog of laag voor dit bedrijf? | Op Prijs zie ik koers / winst van vandaag naast die aan het eind van de laatste vijf boekjaren, met de laagste, middelste en hoogste waarde. Het kasrendement laat zien of ook de kas de prijs draagt. Bij Shell is dat 15,9 tegenover 11,5 in het midden, en 6,2% kas. Bouwt voort op 07. Concept, nog niet gebouwd. |
 
 ### Pagina's per aandeel
 
@@ -47,7 +48,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a, 13 en 14 |
+| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a, 07b, 13 en 14 |
 | Beslissing | Wat past bij mij? | 15–17 |
 
 ## Hoe houdbaar is de verdienkracht?
