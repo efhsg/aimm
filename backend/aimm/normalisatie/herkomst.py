@@ -58,10 +58,10 @@ class _Esef(_Bron):
     def naam(self, referentie, tag):
         return self._namen(referentie).get(tag)
 
-    def klassen(self, referentie, eind):
-        """Wat het volledige jaarverslag over de uitstaande soorten aandelen zegt, of None."""
+    def verklaringen(self, referentie, eind):
+        """Wat het volledige jaarverslag over de aandelen verklaart, of None zonder opgeslagen pakket."""
         plaats = self.vindplaatsen.get(referentie)
-        return jaarverslag.klassen(plaats.pakket, eind) if plaats and plaats.pakket else None
+        return jaarverslag.verklaringen(plaats.pakket, eind) if plaats and plaats.pakket else None
 
     def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
         """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link. `blok` is het id van

@@ -1,4 +1,5 @@
-"""Het volledige ESEF-jaarverslag als tekst: wat de onderneming zegt over de soorten aandelen die uitstaan.
+"""Het volledige ESEF-jaarverslag als tekst: wat de onderneming zegt over de soorten aandelen die uitstaan, en of zij
+haar aandelen op een genoemde dag door andere verving.
 
 Alleen een uitdrukkelijke verklaring in de tegenwoordige tijd telt. Eén klasse gewone aandelen sluit alleen andere
 gewone klassen uit; daarnaast moet een tabel over het geplaatste kapitaal op het verslageinde gewone aandelen als enige
@@ -6,15 +7,17 @@ regel met 100% noemen. Wat elders in het verslag op een andere uitstaande soort 
 """
 
 import re
+from datetime import date
 from html import unescape
 from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
 from .esef import _Pakket
-from .toelichting import _MOMENT, _Html, _op, _raster
+from .toelichting import _MAANDEN, _MOMENT, _Html, _op, _raster
 
 _BLOK = re.compile(rb"(?i)</?(?:p|div|td|th|tr|table|h[1-6]|li|br)\b[^>]*>")
 _OPMAAK = re.compile(rb"(?is)<(style|script)\b.*?</\1\s*>")
+_PUNT = re.compile(r"\.(?!\d)")
 _MAX = 512 * 1024 * 1024
 
 # Een zin loopt tot een punt die geen decimaalpunt is; in een opgemaakt verslag kan hij over meer regels lopen.
@@ -27,11 +30,33 @@ _MEER_KLASSEN = re.compile(r"(?:^|(?<=[.!?]\s))The\s+Company(?:['\u2019]s\s+(?:i
                            r"divided\s+into)\s+(?:two|three|four|five|several|multiple|different)\s+(?:\w+\s+)?class(?:es)?\s+of\s+"
                            r"(?:\w+\s+)?shares?\b" + _REST, re.M)
 _ANDERE_SOORT = re.compile(r"\b(?:preference|preferred|deferred)\s+shares\b", re.I)
-_UITSTAAND = re.compile(r"\b(?:in\s+issue|outstanding|(?:are|were|has|have|had)\s+(?:been\s+)?issued)\b", re.I)
-# Een ontkenning, een bevoegdheid, een eerdere stand of een belang in een andere onderneming zegt niets over nu.
-_GEEN_STAND = re.compile(r"\b(?:no|not|none|nil|never|without|may|might|could|would|can|if|when|upon|authori[sz]\w+|option|"
-                         r"rights?|redeemed|cancel\w+|converted|former\w*|subsidiar\w+|associates?|ventures?|ownership|held\s+in|"
-                         r"investments?|interests?)\b", re.I)
+_PREF = r"(?:preference|preferred|deferred)\s+shares"
+# De onderneming heeft ze: wat verder in de zin staat, zoals ontbrekend stemrecht, verandert dat niet.
+_HEEFT = re.compile(r"\b(?:The\s+Company|We)\s+(?:(?:also|currently|still)\s+)*ha(?:s|ve)\s+(?:(?!no\b|not\b|never\b|may\b|rights?\b|power\b|option\b|"
+                    r"authori|redeemed\b|cancel|converted\b|repurchased\b|ceased\b)[\w,.%\u20ac\u00a3$-]+\s+){0,12}?" + _PREF, re.I)
+# Of ze staan uitdrukkelijk uit, ook als dezelfde zin iets anders ontkent of toestaat.
+_STAAT_UIT = re.compile(r"(?P<geen>\b(?:no|any|nil|zero|neither|if|when)\s+(?:[\w-]+\s+){0,4}?)?" + _PREF
+                        + r"(?:\s+(?:that|which))?\s+(?:(?:is|are|were|remain|remained)\s+)?"
+                        r"(?:(?:currently|also|still|fully|paid|and)\s+){0,3}(?:outstanding|in\s+issue)\b", re.I)
+_UITSTAAND = re.compile(r"\b(?:in\s+issue|outstanding|issued|capital\s+(?:also\s+)?(?:consists|comprises|includes|is\s+divided))\b", re.I)
+# Alleen een ontkenning, bevoegdheid of beëindiging van de aandelen zelf, of een belang elders, neemt de melding weg.
+_GEEN_STAND = re.compile("|".join((
+    r"\b(?:no|nil|zero|neither|without(?:\s+any)?|not\s+have)\s+(?:[\w-]+\s+){0,4}?" + _PREF,
+    _PREF + r"\s+(?:\w+\s+){0,3}?(?:not|never)\s+(?:\w+\s+){0,2}?(?:issued|outstanding|in\s+issue)\b",
+    r"\b(?:has|have)\s+(?:not|never)\s+(?:\w+\s+){0,2}?issued\b", r"\bnone\s+(?:of\s+\w+\s+)?(?:is|are|was|were|has|have)\b",
+    r"\b(?:may|might|could|would|can|if|when|upon|to\s+be)\s+(?:\w+\s+){0,3}?issued?\b",
+    r"\b(?:authori[sz]\w+|power|option|right)\s+(?:\w+\s+){0,5}?to\s+(?:issue|allot|acquire|subscribe)\b",
+    r"\bauthori[sz]ed\s+(?:share\s+)?capital\b", _PREF + r"\s+(?:\w+\s+){0,3}?(?:were|was|been)\s+(?:\w+\s+)?(?:redeemed|cancell?ed|converted|repurchased)\b",
+    r"\b(?:subsidiar\w+|associates?|joint\s+ventures?|ownership\s+held)\b")), re.I)
+# Aandelen of certificaten van de onderneming die op een genoemde dag door andere zijn vervangen.
+_EFFECT = r"\b(?:shares?|receipts?|certificates?)\b"
+_VERVANGEN = re.compile(r"\b(?:assimilation|unification|reclassification|consolidation|conversion|exchange|replacement)\s+of\s+[^.]{0,80}?" + _EFFECT
+                        + r"[^.]{0,40}?\b(?:into|for|by)\s+(?:one|a|the|new|\d+)\b[^.]{0,60}?(?:\bclass\b|" + _EFFECT + ")|"
+                        + _EFFECT + r"\s+(?:were|was)\s+(?:\w+\s+)?(?:assimilated|unified|reclassified|consolidated|converted|exchanged|replaced)\s+"
+                        r"(?:into|for|by)\s+(?:one|a|the|new|\d+)\b[^.]{0,60}?(?:\bclass\b|" + _EFFECT + ")", re.I)
+_VOLTOOID = re.compile(r"\b(?:completed|effected|implemented|became\s+effective|took\s+effect|was|were)\b", re.I)
+_GEEN_VERVANGING = re.compile(r"\b(?:may|might|could|would|will|if|propos\w+|authori[sz]\w+|options?|awards?|bonds?|notes?|treasury|subsidiar\w+|"
+                              r"bearer|registered)\b", re.I)
 _KLASSENKOP = re.compile(r"(?i)(?:share class|class(?:es)? of shares?)")
 _KOPCEL = re.compile(rb"(?i)>\s*(?:share\s+class|class(?:es)?\s+of\s+shares?)\s*<")
 _KAPITAAL = re.compile(r"(?i)\b(?:issued\s+)?share\s+capital\b")
@@ -67,17 +92,53 @@ def verslagen(pakket):
         return
 
 
-def klassen(pakket, eind):
-    """Wat het jaarverslag in dit pakket over de uitstaande soorten aandelen op het verslageinde zegt, of None als het
-    geen verklaring over één klasse bevat."""
+class Verklaringen(NamedTuple):
+    """Wat één jaarverslag over de aandelen verklaart; None waar het niets herkenbaars zegt."""
+    klassen: Klassen | None
+    vervanging: dict | None
+
+
+def verklaringen(pakket, eind):
+    """De verklaringen over de aandelen in het jaarverslag in dit pakket; `eind` is het verslageinde."""
+    klassen = vervanging = None
     for pad, html in verslagen(pakket):
-        if oordeel := _klassen(pad, html, eind):
-            return oordeel
-    return None
+        tekst = _tekst(html)
+        klassen = klassen or _klassen(pad, html, tekst, eind)
+        vervanging = max(filter(None, (vervanging, _vervanging(tekst))), key=lambda v: v["datum"], default=None)
+    return Verklaringen(klassen, vervanging)
 
 
-def _klassen(pad, html, eind):
-    tekst = _tekst(html)
+def _zin(tekst, begin, eind):
+    """De hele zin om een vindplaats."""
+    start = max(tekst.rfind(". ", 0, begin), tekst.rfind(".\n", 0, begin)) + 1
+    slot = _PUNT.search(tekst, eind)
+    return tekst[start:slot.end() if slot else len(tekst)]
+
+
+def _vervanging(tekst):
+    """De laatst gemelde voltooide vervanging als datum en citaat, of None."""
+    gevonden = []
+    for m in _VERVANGEN.finditer(tekst):
+        zin = _schoon(_zin(tekst, m.start(), m.end()))
+        kern = zin.find(_schoon(m[0]))
+        dagen = [(d.start(), dag) for d in _MOMENT.finditer(zin) if (dag := _dag(d))]
+        if len(zin) < 600 and dagen and _VOLTOOID.search(zin) and not _GEEN_VERVANGING.search(zin):
+            # De datum van de vervanging staat meestal ervoor; een latere datum kan over iets anders gaan.
+            ervoor = [dag for plek, dag in dagen if plek < kern]
+            gevonden.append({"datum": ervoor[-1] if ervoor else dagen[0][1], "citaat": zin})
+    return max(gevonden, key=lambda v: v["datum"], default=None)
+
+
+def _dag(moment):
+    maand, dag = (moment[1], moment[2]) if moment[1] else (moment[4], moment[3])
+    nummer = _MAANDEN.get((maand or "").lower())
+    try:
+        return date(int(moment[5]), nummer, int(dag)).isoformat() if nummer else None
+    except ValueError:
+        return None
+
+
+def _klassen(pad, html, tekst, eind):
     verklaring = next((m for m in _VERKLARING.finditer(tekst) if not _VOORBEHOUD.search(m["rest"])), None)
     if verklaring is None:
         return None
@@ -103,11 +164,10 @@ def _strijdig(tekst):
     if meer := _MEER_KLASSEN.search(tekst):
         return _schoon(meer[0])
     for m in _ANDERE_SOORT.finditer(tekst):
-        begin = max(tekst.rfind(". ", 0, m.start()), tekst.rfind(".\n", 0, m.start())) + 1
-        einde = re.compile(r"\.(?!\d)").search(tekst, m.end())
-        zin = _schoon(tekst[begin:einde.end() if einde else len(tekst)])
-        if len(zin) < 600 and _UITSTAAND.search(zin) and not _GEEN_STAND.search(zin):
-            return zin
+        zin = _schoon(_zin(tekst, m.start(), m.end()))
+        if (_HEEFT.search(zin) or any(not u["geen"] for u in _STAAT_UIT.finditer(zin))
+                or len(zin) < 600 and _UITSTAAND.search(zin) and not _GEEN_STAND.search(zin)):
+            return zin[-600:]
     return None
 
 

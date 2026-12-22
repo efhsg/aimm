@@ -36,7 +36,7 @@ def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", s
                    "enige_soort": {"stand": soorten, "reden": "Reden.", "bronnen": []}}}}
     bronnen = {
         "koers": bestand([{"date": dag, "close": koers}]),
-        "splitsingen": bestand([{"date": splitsing, "split": "2/1"}] if splitsing else [], geteld),
+        "splitsingen 1900-01-01": bestand([{"date": splitsing, "split": "2/1"}] if splitsing else [], geteld),
         "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": cfi}]}}),
         "wisselkoers EURUSD": bestand([{"date": dag, "close": 1.07044}]),
         "wisselkoers GBPUSD": bestand([{"date": "2026-12-21", "close": 1.27}]),
@@ -112,7 +112,7 @@ class Bron:
     def naam(self, *_):
         return None
 
-    klassen = naam
+    verklaringen = naam
 
     regel = naam
 
@@ -192,7 +192,7 @@ def test_een_eerder_effect_telt_niet_als_begin_van_de_lijn(regels, beurs, soort,
 def test_een_splitsing_geeft_geen_daling_en_geen_dubbele_correctie(voor, tot, eerste):
     dagen = {d: (Decimal(str(k)), Decimal(str(c))) for d, k, c in (
         ("2025-11-14", *voor), ("2025-11-17", 110.29, 110.29), ("2025-11-18", 114.09, 114.09))}
-    splitsingen = {"tot": tot, "lijst": [{"datum": "2025-11-17", "nieuw": "10", "oud": "1"}]} if tot else {"reden": "Ontbreekt."}
+    splitsingen = {"vanaf": "1900-01-01", "tot": tot, "lijst": [{"datum": "2025-11-17", "nieuw": "10", "oud": "1"}]} if tot else {"reden": "Ontbreekt."}
     reeks = koersreeks.vergelijkbaar(dagen, 1, {"soort": "onbevestigd"}, splitsingen)
     assert (reeks["punten"][0][1], bool(reeks["grenzen"])) == (eerste, eerste == "110.29")
 
@@ -211,7 +211,7 @@ def test_zonder_dagwisselkoers_geldt_alleen_een_eerdere_dag_met_beide_koersen(wi
     bronnen = {
         "koers": bestand([{"date": d, "close": k, "adjusted_close": k} for d, k in koersen.items()]),
         "wisselkoers EURUSD": bestand([{"date": d, "close": k} for d, k in wisselkoersen.items()]),
-        "splitsingen": bestand([]),
+        "splitsingen 1900-01-01": bestand([]),
         "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
     # Geen onderbreking van de reeks door de paar proefdagen.
     gegevens = normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "EUR")
@@ -233,10 +233,40 @@ KAPITAAL = ("<p>The percentage of the total issued share capital is given below.
     (KAPITAAL.format(2025, 100, ""), None),
     (KLASSE + KAPITAAL.format(2025, 60, "<tr><td>Preference</td><td>40</td></tr>"), "meer"),
     (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Company has 1,000 preference shares in issue.</p>", "meer"),
+    # Ontbrekend stemrecht ontkent het aandeel niet.
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Company has 10 million preference shares outstanding with no voting rights.</p>", "meer"),
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>Preference shares that may be converted and carry no rights are outstanding.</p>", "meer"),
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Board is authorised to issue ordinary shares and 10 million preference shares are outstanding.</p>", "meer"),
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>No cumulative preference shares have been issued.</p>", "bewezen"),
     # Een bevoegdheid en een belang in een dochter zeggen niets over wat uitstaat.
     (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Board may issue preference shares. Ownership held in issued preference shares.</p>",
      "bewezen"),
 ])
 def test_een_klasse_vraagt_een_verklaring_en_bewijs_dat_er_geen_andere_soort_uitstaat(html, stand):
-    oordeel = jaarverslag._klassen("reports/verslag.xhtml", html.encode(), "2025-12-31")
+    oordeel = jaarverslag._klassen("reports/verslag.xhtml", html.encode(), jaarverslag._tekst(html.encode()), "2025-12-31")
     assert (oordeel and oordeel.stand) == stand
+
+
+def test_een_splitsing_buiten_de_opgevraagde_periode_geeft_geen_schijndaling():
+    dagen = {d: (Decimal(k), Decimal(50)) for d, k in (("1985-05-01", 100), ("1985-05-02", 50), ("1985-05-03", 50))}
+    for vanaf in ("1990-01-01", "1900-01-01"):  # niet opgevraagd, en opgevraagd maar niet gemeld
+        reeks = koersreeks.vergelijkbaar(dagen, 1, {"soort": "onbevestigd"}, {"vanaf": vanaf, "tot": "2026-12-22", "lijst": []})
+        assert [p[1] for p in reeks["punten"]] == ["50", "50"] and reeks["grenzen"]
+
+
+@pytest.mark.parametrize("vervanging, eerste", [({"datum": "2022-01-29", "citaat": "Zin."}, "2022-02-07"), (None, "2022-01-28")])
+def test_zonder_firds_telt_de_vervanging_uit_het_jaarverslag(vervanging, eerste):
+    dagen = ("2022-01-28", "2022-01-31", "2022-02-07", "2022-02-08")
+    bronnen = {"koers": bestand([{"date": d, "close": 22, "adjusted_close": 22} for d in dagen]), "splitsingen 1900-01-01": bestand([])}
+    reeks = {"model": "onderneming", "per_aandeel": {"winst": {}, "vervanging": vervanging}}
+    gegevens = normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "EUR")
+    assert gegevens["reeks"]["punten"][0][0] == eerste
+
+
+@pytest.mark.parametrize("zin, datum", [
+    ("On January 29, 2022, the Company completed the assimilation of A and B shares into a single class of share, following the "
+     "change in tax residence with effect from December 31, 2021.", "2022-01-29"),
+    ("On May 5, 2025, the Company was authorised to effect a conversion of B shares into A shares.", None),
+])
+def test_alleen_een_voltooide_vervanging_met_datum_telt(zin, datum):
+    assert (jaarverslag._vervanging(zin) or {}).get("datum") == datum

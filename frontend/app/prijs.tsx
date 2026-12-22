@@ -182,8 +182,8 @@ function Bedragen({ a }: { a: Prijsanalyse }) {
         {kw.terugval && <Rij naam="Koers op de rekendatum" bij={`slotkoers ${dag(kw.datum!)}`} bedrag={perAandeel(kw.koers!, kw.valuta!, 8)}>
           <p>De laatste dag met een slotkoers én een wisselkoers waarop deze winst al bekend was. De nieuwste koers en de beurswaarde
             gebruiken deze dag niet.</p></Rij>}
-        {wissel && <Rij naam="Wisselkoers" bij={dag(kw.datum ?? wissel.datum!)}
-          reden={kw.terugval ? `Die van ${dag(wissel.datum!)} ontbreekt nog.` : wissel.reden}
+        {wissel && <Rij naam="Wisselkoers" bij={wissel.datum && dag(kw.datum ?? wissel.datum)}
+          reden={kw.terugval && wissel.datum ? `Die van ${dag(wissel.datum)} ontbreekt nog.` : wissel.reden}
           bedrag={kw.wisselkoers && `${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`}>
           {wissel.opgehaald_op && <p>Slotkoers van {wissel.van}{wissel.naar} bij EODHD, opgehaald op {ophaaldatum(wissel.opgehaald_op, "short")}.</p>}
         </Rij>}

@@ -19,8 +19,8 @@ class Eodhd:
         """Alle dagelijkse slotkoersen, ook van een valutapaar (`EURUSD.FOREX`)."""
         return self._haal(f"eod/{quote(code, safe='')}", {"from": "1900-01-01"}, seconden=20)
 
-    def splitsingen(self, code: str) -> Antwoord:
-        return self._haal(f"splits/{quote(code, safe='')}", {"from": "1990-01-01"}, seconden=10)
+    def splitsingen(self, code: str, vanaf: str) -> Antwoord:
+        return self._haal(f"splits/{quote(code, safe='')}", {"from": vanaf}, seconden=10)
 
     def zoek(self, tekst: str, beurs: str | None = None) -> Antwoord:
         vraag = {"type": "stock", "limit": "50"}

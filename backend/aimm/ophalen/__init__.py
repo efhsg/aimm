@@ -20,13 +20,13 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def haal_prijsbron(soort: str, identificatie: str) -> Bronbestand:
+def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbestand:
     """Eén klein bestand bij de notering. ValueError met de reden als de bron niets levert."""
     eodhd = Eodhd(os.environ["EODHD_API_KEY"])
     if soort == "koersen":
         antwoord = eodhd.koersen(identificatie)
     elif soort == "splitsingen":
-        antwoord = eodhd.splitsingen(identificatie)
+        antwoord = eodhd.splitsingen(*identificatie)
     elif soort == "effect":
         antwoord = esef.effect(identificatie, seconden=10)
     elif soort == "handel":

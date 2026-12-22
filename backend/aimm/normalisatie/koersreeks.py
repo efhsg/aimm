@@ -14,6 +14,8 @@ _OPVOLGING = timedelta(days=7)
 # Een langere onderbreking, of een sprong die geen splitsing verklaart, kan een ander effect of een andere eenheid zijn.
 _ONDERBREKING = timedelta(days=60)
 _SPRONG = log(5)
+# Een dividend verandert de verhouding met de gecorrigeerde koers zelden zoveel; zonder gemelde splitsing is dat onzeker.
+_CORRECTIE = log(1.2)
 
 
 def begin(regels, isin, beurs):
@@ -45,6 +47,13 @@ def begin(regels, isin, beurs):
     return {"soort": "onbevestigd"}
 
 
+def na_vervanging(begin, vervanging):
+    """Het begin als alleen het jaarverslag een vervanging van aandelen meldt. Die datum is geen eerste handelsdag: een beurs
+    kan enkele dagen later overgaan. Daarom telt pas een koers van na de termijn waarbinnen handelsplaatsen opvolgen."""
+    vanaf = date.fromisoformat(vervanging["datum"]) + _OPVOLGING + timedelta(days=1)
+    return {**begin, "soort": "verslag", "vanaf": vanaf.isoformat(), **vervanging}
+
+
 def vergelijkbaar(dagen, deler, begin, splitsingen):
     """De punten op de basis van de laatste koers, met de splitsingen en waarom de reeks later begint dan geleverd.
 
@@ -66,9 +75,10 @@ def vergelijkbaar(dagen, deler, begin, splitsingen):
     lijst = splitsingen.get("lijst", [])
     if vanaf := _onderbroken(dagen, data, {s["datum"] for s in lijst}):
         begrens(vanaf, "onderbreking")
-    # Na de laatste opvraag van de splitsingen telt alleen wat EODHD's eigen correctie en de koers zelf uitsluiten.
-    if vanaf := _ongedekt(dagen, data, splitsingen.get("tot", "")):
-        begrens(vanaf, "splitsingshistorie", tot=splitsingen.get("tot"))
+    # Buiten de opgevraagde periode van de splitsingen telt alleen wat EODHD's eigen correctie en de koers zelf uitsluiten.
+    dekking = splitsingen.get("vanaf"), splitsingen.get("tot")
+    if vanaf := _ongedekt(dagen, data, *dekking):
+        begrens(vanaf, "splitsingshistorie", van=dekking[0], tot=dekking[1])
 
     toegepast = []
     for s in sorted(lijst, key=lambda s: s["datum"], reverse=True):
@@ -112,8 +122,8 @@ def _correctie(dag):
 def _verwerkt(voor, na, factor):
     """Of de geleverde koersen een splitsing al bevatten; None als koers en correctie dat niet allebei uitwijzen."""
     sprongen = [_verhouding(voor[0], na[0])]
-    if voor[1] and na[1]:
-        sprongen.append(_verhouding(_correctie(voor), _correctie(na)))
+    if (sprong := _correctiesprong(voor, na)) is not None:
+        sprongen.append(sprong)
     delen = [sprong / log(factor) for sprong in sprongen]
     if all(2 / 3 <= deel <= 4 / 3 for deel in delen):
         return False
@@ -125,16 +135,22 @@ def _onderbroken(dagen, data, splitsdagen):
     for voor, na in zip(data[-2::-1], data[:0:-1]):
         gesplitst = any(voor < s <= na for s in splitsdagen)
         if (date.fromisoformat(na) - date.fromisoformat(voor) > _ONDERBREKING
-                or not gesplitst and abs(_verhouding(dagen[voor][0], dagen[na][0])) > _SPRONG):
+                or not gesplitst and (abs(_verhouding(dagen[voor][0], dagen[na][0])) > _SPRONG
+                                      or abs(_correctiesprong(dagen[voor], dagen[na]) or 0) > _CORRECTIE)):
             return na
 
 
-def _ongedekt(dagen, data, tot):
+def _correctiesprong(voor, na):
+    """Hoeveel de verhouding met de gecorrigeerde koers verandert, of None zonder die koers."""
+    return _verhouding(_correctie(voor), _correctie(na)) if voor[1] and na[1] else None
+
+
+def _ongedekt(dagen, data, van, tot):
     """De eerste dag na de laatste mogelijke splitsing die de opgehaalde historie niet dekt, of None."""
     for voor, na in zip(data[-2::-1], data[:0:-1]):
-        if na <= tot:
-            return None
-        oud, nieuw = _correctie(dagen[voor]), _correctie(dagen[na])
-        if (oud is None or nieuw is None or abs(_verhouding(oud, nieuw)) > 0.005
+        if van and van <= voor and na <= tot:
+            continue
+        sprong = _correctiesprong(dagen[voor], dagen[na])
+        if (sprong is None or abs(sprong) > 0.005
                 or abs(_verhouding(dagen[voor][0], dagen[na][0])) > log(1.25)):
             return na

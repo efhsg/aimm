@@ -6,12 +6,14 @@ import styles from "./verdienkracht.module.css";
 type Punt = [datum: string, koers: string];
 type Zijde = { datum: string; geleverd: string; vergelijkbaar: string };
 type Splitsing = { datum: string; nieuw: string; oud: string; verwerkt: boolean; voor: Zijde; na: Zijde };
-type Grens = { vanaf: string; soort: string; tot?: string | null; datum?: string; nieuw?: string; oud?: string };
+type Grens = { vanaf: string; soort: string; van?: string | null; tot?: string | null; datum?: string; nieuw?: string; oud?: string };
 type Venster = { begin: Punt; eind: Punt; punten: number; verandering: string | null; korter: boolean };
 export type Verloop = { punten: Punt[]; splitsingen: Splitsing[]; grenzen: Grens[]; perioden: Record<string, Venster> };
 export type Begin = {
-  soort: "beurs" | "wisseling" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
+  soort: "beurs" | "wisseling" | "verslag" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
   handelsplaatsen?: number; eerder?: string[]; reden?: string; opgehaald_op?: string;
+  /** Uit het jaarverslag, als FIRDS geen datum geeft. */
+  citaat?: string; referentie?: string; link?: string | null;
 };
 
 const KEUZES = [["alles", "Alles"], ["10", "10 jaar"], ["5", "5 jaar"], ["3", "3 jaar"], ["1", "1 jaar"]] as const;
@@ -85,11 +87,13 @@ function grenstekst(g: Grens, begin: Begin) {
   if (g.soort === "wisseling") return `De lijn begint op ${dag(g.vanaf)}. Op ${dag(begin.datum!)} verving deze ISIN op ${
     begin.handelsplaatsen} andere handelsplaatsen ${oud}. De eerste handelsdag op deze beurs zelf is niet bevestigd; daarom tellen koersen tot en met ${
     dag(begin.datum!)} niet mee.`;
+  if (g.soort === "verslag") return `De lijn begint op ${dag(g.vanaf)}. Volgens het jaarverslag zijn de aandelen op ${dag(begin.datum!)} door andere vervangen. ${
+    begin.reden ? "ESMA FIRDS is nog niet geraadpleegd" : "ESMA FIRDS geeft geen datum"}; de eerste handelsdag op deze beurs is niet bevestigd. Daarom tellen ook de koersen van de week erna niet mee.`;
   if (g.soort === "vervangen") return `Alleen de laatste koers telt. Op deze beurs is eerder ${oud} verhandeld en de dag van de wisseling is niet bekend.`;
   if (g.soort === "onderbreking") return `De lijn begint op ${dag(g.vanaf)}. Daarvoor zit een onderbreking of een sprong die geen splitsing verklaart; oudere koersen zijn niet aantoonbaar vergelijkbaar.`;
   if (g.soort === "splitsing") return `De lijn begint op ${dag(g.vanaf)}. Niet vast te stellen of de geleverde koersen de splitsing van ${
     getalOfDeel(g.nieuw!)} voor ${getalOfDeel(g.oud!)} op ${dag(g.datum!)} al bevatten.`;
-  return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.tot ? `loopt tot ${dag(g.tot)}` : "ontbreekt"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
+  return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.van && g.tot ? `dekt ${dag(g.van)} tot en met ${dag(g.tot)}` : "ontbreekt"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
 }
 
 /** Waaruit het begin van de notering blijkt. */
@@ -98,6 +102,9 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
     {begin.soort === "beurs" && <>Eerste handelsdag {dag(begin.vanaf!)} op <code>{begin.mic}</code></>}
     {begin.soort === "wisseling" && <>{opsomming.format(begin.eerder!)} eindigde en {isin} begon op {begin.handelsplaatsen} handelsplaatsen,
       op {dag(begin.datum!)}. Deze beurs zelf staat er niet bij</>}
+    {begin.soort === "verslag" && <>Vervanging van aandelen op {dag(begin.datum!)}: “{begin.citaat}”
+      <br/>Uit {begin.referentie}{begin.link && <> · <a href={begin.link} target="_blank" rel="noopener noreferrer">open de publicatie</a></>}
+      {begin.reden && <><br/>{begin.reden}</>}</>}
     {begin.soort === "vervangen" && <>Op deze beurs staat alleen {opsomming.format(begin.eerder!)}</>}
     {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
     {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS.

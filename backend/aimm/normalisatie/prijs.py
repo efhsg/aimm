@@ -10,13 +10,16 @@ from . import koersreeks
 from .lezers import identificatie as lezer
 from .lezers.prijs import dagkoersen, slotkoersen, splitsingen
 
-KOERS, SPLITSINGEN, EENHEID, HANDEL = "koers", "splitsingen", "eenheid", "handel"
+# Het antwoord zelf zegt niet vanaf welke dag de splitsingen zijn opgevraagd; de naam van de bron legt dat vast.
+_SPLITSINGEN_VANAF, _EERDER_VANAF = "1900-01-01", "1990-01-01"
+KOERS, SPLITSINGEN, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "eenheid", "handel"
+_EERDERE_SPLITSINGEN = "splitsingen"
 _NIET_GEDEKT = ("bank", "verzekeraar")
 
 
 def bronnen(reeks, isin, code, valuta):
     """Per bron van deze notering haar soort en identificatie. Zonder koers / winst volstaat wat de koersgrafiek vraagt."""
-    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", code), HANDEL: ("handel", isin)}
+    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)), HANDEL: ("handel", isin)}
     if reeks and reeks["model"] in _NIET_GEDEKT:
         return uit
     uit[EENHEID] = "effect", isin
@@ -63,8 +66,8 @@ def controleer(soort, bestand):
 def normaliseer(bestanden, reeks, isin, code, valuta):
     """De bewaarde bestanden van één notering in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
-    paar, splits = _paar(reeks, valuta), _splitsingen(bestanden.get(SPLITSINGEN))
-    begin = _begin(bestanden.get(HANDEL), isin, code)
+    paar, splits = _paar(reeks, valuta), _splitsingen(bestanden)
+    begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
@@ -82,11 +85,14 @@ def _koers(bestand, valuta):
             "datum": datum, "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _begin(bestand, isin, code):
+def _begin(bestand, isin, code, vervanging):
+    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag."""
     if bestand is None:
-        return {"soort": "onbevestigd", "reden": "ESMA FIRDS is nog niet geraadpleegd, dus ook een eerdere ISIN is niet uitgesloten."}
-    return {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
-            "opgehaald_op": bestand.opgehaald_op.isoformat()}
+        begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS is nog niet geraadpleegd, dus ook een eerdere ISIN is niet uitgesloten."}
+    else:
+        begin = {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
+                 "opgehaald_op": bestand.opgehaald_op.isoformat()}
+    return koersreeks.na_vervanging(begin, vervanging) if vervanging and begin["soort"] == "onbevestigd" else begin
 
 
 def _wisselkoers(bestand, koers, paar, boekjaareinde):
@@ -104,10 +110,14 @@ def _wisselkoers(bestand, koers, paar, boekjaareinde):
     return {**stand, "waarde": str(waarde), "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _splitsingen(bestand):
+def _splitsingen(bestanden):
+    vanaf, bestand = _SPLITSINGEN_VANAF, bestanden.get(SPLITSINGEN)
+    if bestand is None:
+        # Een bestand van een eerdere versie blijft bruikbaar voor de periode die het dekt.
+        vanaf, bestand = _EERDER_VANAF, bestanden.get(_EERDERE_SPLITSINGEN)
     if bestand is None:
         return {"reden": "De splitsingshistorie is niet opgehaald."}
-    return {"tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
+    return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
             "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
                       for datum, nieuw, oud in splitsingen(bestand.inhoud)]}
 
