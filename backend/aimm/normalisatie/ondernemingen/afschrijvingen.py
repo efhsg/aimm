@@ -24,6 +24,8 @@ _US_KAS = koppeltabellen.us_gaap("ondernemingen")["kasposten"]
 TOELICHTINGEN = (*_IFRS["toelichting_afschrijvingen"], *_IFRS["toelichting_leases"], *_IFRS["mutatiestaten"])
 
 _UIT_TABEL = "afgeleid uit tabel"
+_SLUIT_NIET = ("Geen tabelregel met afschrijvingen zonder bijzondere waardeverminderingen sluit eenduidig aan op het "
+               "gerapporteerde totaal")
 
 
 class _Open(Exception):
@@ -154,24 +156,26 @@ def _eenmaal(delen, jaar):
 
 
 def _onderdelen(tabel, i, jaar):
-    """(delen, reden): de waardeverminderingen direct onder een totaal, elk eenmaal, of waarom dat niet vaststaat."""
-    delen = []
+    """(delen, reden): de waardeverminderingen direct onder een totaal, met de reden als zij niet elk eenmaal meetellen."""
+    delen, reden = [], None
     for regel in tabel[i + 1:]:
         if not regel.soort & {"waardevermindering", "terugneming"}:
             if "apart" not in regel.soort:
-                return None, (f"De regel \u2018{regel.tekst or regel.kop}\u2019 onder het totaal aan afschrijvingen is niet "
-                              "eenduidig te verklaren")
+                reden = reden or (f"De regel \u2018{regel.tekst or regel.kop}\u2019 onder het totaal aan afschrijvingen is "
+                                  "niet eenduidig te verklaren")
             break
         # Een onderdeel met eigen onderdelen of met ook afschrijvingen telt niet eenduidig mee.
         if regel.soort & {"waarvan", "afschrijving"} or not _telt(regel, jaar):
-            return None, _waarom(regel, jaar)
+            reden = reden or _waarom(regel, jaar)
         delen.append(regel)
+    if reden:
+        return delen, reden
     delen = _eenmaal(delen, jaar)
     terug = ["terugneming" in d.soort for d in delen]
     # Zonder sluitend subtotaal kunnen twee verliezen of een nettoregel elkaar overlappen.
     if len(delen) > 1 and (len(set(terug)) != len(terug) or any("netto" in d.soort for d in delen)):
-        return None, "De bijzondere waardeverminderingen onder het totaal aan afschrijvingen kunnen elkaar overlappen"
-    return delen, None
+        reden = "De bijzondere waardeverminderingen onder het totaal aan afschrijvingen kunnen elkaar overlappen"
+    return delen, reden
 
 
 def _telt(regel, jaar):
@@ -179,7 +183,39 @@ def _telt(regel, jaar):
 
 
 def _waarom(regel, jaar):
+    if jaar in regel.correcties:
+        return f"De voetnoot bij \u2018{regel.tekst}\u2019 noemt bijzondere waardeverminderingen in dit bedrag"
     return regel.open.get(jaar) or f"AIMM kan de regel \u2018{regel.tekst or regel.kop}\u2019 niet eenduidig lezen"
+
+
+def _uitsplitsing(tabel, i, jaar, totaal):
+    """(delen, teken, sluit, reden) voor de afschrijvingen in regel i. Met een reden telt de uitsplitsing niet mee."""
+    regel = tabel[i]
+    bedrag = regel.bedragen[jaar][0]
+    if "waarvan" in regel.soort:
+        (delen, reden), teken, sluit = _onderdelen(tabel, i, jaar), -1, bedrag == totaal
+    else:
+        delen, teken = [r for r in tabel if r.soort & {"waardevermindering", "terugneming"}
+                        and "afschrijving" not in r.soort], 0
+        reden = next((_waarom(r, jaar) for r in delen if not _telt(r, jaar)), None)
+        delen = delen if reden else _eenmaal(delen, jaar)
+        # Elk gedrukt bedrag kan een halve eenheid zijn afgerond.
+        sluit = abs(bedrag + sum(r.bedragen[jaar][0] for r in delen if jaar in r.bedragen) - totaal) <= (
+            regel.stap * (len(delen) + 1) / 2)
+    if not delen:
+        reden = ("Het gerapporteerde totaal bevat ook bijzondere waardeverminderingen, zonder bruikbare uitsplitsing"
+                 if bedrag == totaal else _SLUIT_NIET)
+    elif not reden and not sluit:
+        reden = _SLUIT_NIET
+    elif not reden and not _telt(regel, jaar):
+        reden = _waarom(regel, jaar)
+    elif not reden and not teken and "waardevermindering" in regel.soort:
+        reden = f"De kop boven \u2018{regel.tekst}\u2019 noemt ook bijzondere waardeverminderingen"
+    # Een terugneming verlaagt de last en een verlies verhoogt haar; anders is het teken onduidelijk.
+    elif not reden and teken and any((r.bedragen[jaar][0] > 0) if "terugneming" in r.soort else (r.bedragen[jaar][0] < 0)
+                                     for r in delen):
+        reden = "Het teken van een bijzondere waardevermindering is niet eenduidig"
+    return delen, teken, sluit, reden
 
 
 def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
@@ -187,7 +223,7 @@ def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
 
     Een publicatie meldt het totaal met de waardeverminderingen eronder ("of which"), of beide naast elkaar.
     """
-    gevonden, redenen = {}, []
+    gevonden, afgewezen = {}, []
     toelichting = False
     for begrip, blok, tabel in regels:
         plaats, toelichting = (begrip, blok), True
@@ -196,49 +232,25 @@ def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
                     or jaar not in regel.bedragen or regel.valuta != valuta):
                 continue
             bedrag = regel.bedragen[jaar][0]
-            if "waarvan" in regel.soort:
-                (delen, reden), teken = _onderdelen(tabel, i, jaar), -1
-                sluit = bedrag == totaal
-                if sluit and reden:
-                    redenen.append(reden)
-            else:
-                delen, teken = [r for r in tabel if r.soort & {"waardevermindering", "terugneming"}
-                                and "afschrijving" not in r.soort], 0
-                volledig = all(_telt(r, jaar) for r in delen)
-                delen = _eenmaal(delen, jaar) if volledig else delen
-                # Elk gedrukt bedrag kan een halve eenheid zijn afgerond.
-                sluit = volledig and abs(bedrag + sum(r.bedragen[jaar][0] for r in delen) - totaal) <= (
-                    regel.stap * (len(delen) + 1) / 2)
-                if bedrag == totaal and not delen:
-                    redenen.append("Het gerapporteerde totaal bevat ook bijzondere waardeverminderingen, zonder "
-                                   "bruikbare uitsplitsing")
-            if not sluit or not delen:
-                continue
-            if not _telt(regel, jaar):
-                redenen.append(_waarom(regel, jaar))
-                continue
-            if not teken and "waardevermindering" in regel.soort:
-                redenen.append(f"De kop boven \u2018{regel.tekst}\u2019 noemt ook bijzondere waardeverminderingen")
-                continue
-            # Een terugneming verlaagt de last en een verlies verhoogt haar; anders is het teken onduidelijk.
-            if teken and any((r.bedragen[jaar][0] > 0) if "terugneming" in r.soort else (r.bedragen[jaar][0] < 0)
-                             for r in delen):
-                redenen.append("Het teken van een bijzondere waardevermindering is niet eenduidig")
-                continue
-            waarde = bedrag + teken * sum(r.bedragen[jaar][0] for r in delen)
+            delen, teken, sluit, reden = _uitsplitsing(tabel, i, jaar, totaal)
             termen = [_tabelterm(plaats, regel, jaar, 1, bedrag, referentie)]
             for deel in delen:
-                b = deel.bedragen[jaar][0]
-                termen.append(_tabelterm(plaats, deel, jaar, teken * (-1 if b < 0 else 1), abs(b), referentie))
-            gevonden.setdefault(waarde, termen)
+                if jaar in deel.bedragen:
+                    b = deel.bedragen[jaar][0]
+                    termen.append(_tabelterm(plaats, deel, jaar, teken * (-1 if b < 0 else 1), abs(b), referentie))
+            if reden:
+                afgewezen.append((sluit, reden, termen if delen or sluit else []))
+            else:
+                gevonden.setdefault(bedrag + teken * sum(r.bedragen[jaar][0] for r in delen), termen)
     if len(gevonden) == 1:
         return next(iter(gevonden.items()))
     if gevonden:
-        raise _Open("De toelichting noemt verschillende bedragen aan afschrijvingen")
-    raise _Open("De publicatie bevat geen leesbare tabel over de afschrijvingen in een XBRL-tekstblok" if not toelichting
-                else redenen[0] if redenen
-                else "Geen tabelregel met afschrijvingen zonder bijzondere waardeverminderingen sluit "
-                     "eenduidig aan op het gerapporteerde totaal")
+        raise _Open("De toelichting noemt verschillende bedragen aan afschrijvingen",
+                    [t for termen in gevonden.values() for t in termen])
+    # Een uitsplitsing die wel op het totaal aansluit, geeft de bruikbaarste reden en bekende bedragen.
+    _, reden, termen = max(afgewezen, key=lambda a: (a[0], bool(a[2])), default=(False, _SLUIT_NIET, []))
+    raise _Open(reden if toelichting else "De publicatie bevat geen leesbare tabel over de afschrijvingen in een "
+                "XBRL-tekstblok", termen)
 
 
 def _directe_last(posten, totalen, referentie):
@@ -389,7 +401,7 @@ def _ifrs(kas, passend, bevestigd, lees):
         last, lease = (max((gelezen[pub][n] for pub in laatste(gelezen)), key=lambda d: (d[0] is not None, bool(d[1])))
                        for n in (0, 1))
         raise _Open(last[2] or lease[2] or "Geen publicatie noemt zowel de afschrijvingen als de jaarlast op gebruiksrechten",
-                    [[t, 0, extra] for t, _, extra in last[1] + lease[1]] or bekend)
+                    [[t, 0, extra] for t, _, extra in (last[1] or bekend) + lease[1]])
     bron = volledig[0]
     (last, termen, _), (lease, leasetermen, _) = gelezen[bron]
     for pub, posten in passend.items():

@@ -396,7 +396,7 @@ def _merken_van_delen(r, cellen, kop, merken, jaren, jaar, kolom):
     return {m for k in delen for m in (*merken.get((r, k), ()), *(m for _, ms in kop.kolommen[k] for m in ms))}
 
 
-def _voetnoot(raakt, van_delen, bedrag, voetnoten, valuta, macht, taal):
+def _voetnoot(raakt, van_delen, bedrag, voetnoten, herhaald, valuta, macht, taal):
     """(Correctie of None, reden of None) uit alle merken die een bedrag kunnen raken."""
     for merk in van_delen:
         # Een voetnoot bij een deelkolom laat het totaal staan als zij aantoonbaar niet over deze last gaat.
@@ -412,6 +412,9 @@ def _voetnoot(raakt, van_delen, bedrag, voetnoten, valuta, macht, taal):
     if uitleg and _verdeelt(uitleg, bedrag, macht, valuta):
         return None, None
     if uitleg and (correctie := _correctie(uitleg, valuta)):
+        if enig & herhaald:
+            return None, (f"Voetnoot [{next(iter(enig))}] staat bij meer bedragen of jaren. Haar correctie hoort niet "
+                          "aantoonbaar bij \u00e9\u00e9n ervan")
         return Correctie(*correctie, f"[{next(iter(enig))}] {uitleg}"), None
     return None, f"Het gevolg van voetnoot {', '.join(f'[{m}]' for m in sorted(enig))} voor dit bedrag staat niet vast"
 
@@ -437,6 +440,9 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
     zin = _laatste_zin(inleiding)
     # Alles boven een regel dat voor elk bedrag erin geldt, als (tekst, merken).
     boven = [_los(titel), ("", _los(zin)[1]), *kop.titels]
+    # Een merk op meer plaatsen in de tabel bewijst niet bij welk bedrag of jaar een correctie hoort.
+    plaatsen = [*merken.values(), *(ms for _, ms in boven[:2])]
+    herhaald = {m for ms in plaatsen for m in ms if sum(m in ander for ander in plaatsen) > 1}
     waarde = taal.woorden["waardevermindering"]
     lasten = sum(bool(_soort(rij[min(rij)], taal) & {"afschrijving", "waardevermindering", "jaarlast"})
                  for rij in raster[koprijen:] if rij)
@@ -481,7 +487,7 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
                 raakt += [(m, False) for m in (*in_kop, *(m for _, ms in boven for m in ms))]
                 correctie, bij_merk = _voetnoot(
                     raakt, _merken_van_delen(r, cellen, kop, merken, jaren, jaar, kolom), van_jaar[kolom], voetnoten,
-                    valuta, macht, taal)
+                    herhaald, valuta, macht, taal)
                 if correctie:
                     correcties[jaar] = correctie
                 reden = reden or bij_merk

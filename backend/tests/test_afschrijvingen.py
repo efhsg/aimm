@@ -14,8 +14,8 @@ def tabel(*rijen):
         "<tr>" + "".join(f"<td>{cel}</td>" for cel in rij) + "</tr>" for rij in rijen) + "</table>"
 
 
-def vervanging(jaar, posten, blokken, taal="en"):
-    """De vergelijkbare afschrijvingen in miljoenen, of None."""
+def vervanging(jaar, posten, blokken, taal="en", bekend=None):
+    """De vergelijkbare afschrijvingen in miljoenen, of None. `bekend` ontvangt de bedragen die niet meetellen."""
     pub = Publicatie("2025-12-31", "2026-03-01", "verslag", "2026-03-01")
     sleutel = f"{jaar}-01-01", f"{jaar}-12-31", "EUR"
     kas = dict(zip(("start", "datum", "valuta"), sleutel), basis="Hele groep", bedragen={"investeringen": "9"},
@@ -23,6 +23,8 @@ def vervanging(jaar, posten, blokken, taal="en"):
     teksten = {b: {pub: [("f", taal, blokken[b])]} if b in blokken else {} for b in afschrijvingen.TOELICHTINGEN}
     feiten = {tag: {bedrag * MILJOEN} for tag, bedrag in posten.items()}
     afschrijvingen.vergelijkbaar([{"jaar": jaar, "kas": kas}], {jaar: {(pub, sleutel): (feiten, {}, {})}}, teksten)
+    if bekend is not None:
+        bekend += [int(extra["waarde"]) / MILJOEN for _, teken, extra in kas["herkomst"]["vervanging"]["bekend"] if not teken]
     bedrag = kas["bedragen"].get("vervanging")
     return bedrag and float(bedrag) / MILJOEN
 
@@ -56,6 +58,10 @@ def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
         (verlies, ("Impairment of goodwill", "4", "4")), (("Impairment losses", "10 [A]", "20"), terug)
     )] == [None] * 4
     assert uitkomst(2025, lasten(verlies, terug, erna="Other")) is None
+    # Wat bij een afgewezen uitsplitsing is gelezen, blijft zichtbaar als bedrag dat niet meetelt.
+    bekend, gemerkt = [], lasten(("Impairment losses", "10 [A]", "20"), terug)
+    vervanging(2025, {TOTAAL: 100}, {LAST: gemerkt, LEASES: leases(kop, rij)}, bekend=bekend)
+    assert bekend == [100, 10, 1, 30]
 
     # Een kop die een deel van de groep noemt, valt niet weg; alleen de sluitende kolom Total geldt voor de groep.
     delen = "", "Buildings", "Vehicles", "Total"
@@ -76,6 +82,10 @@ def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
                   leases(("€ million<sup>A</sup>", "2025", "2024"), rij, noot=NOOT),
                   leases(("€ million", "2025<sup>(1)</sup>", "2024"), rij)):
         assert uitkomst(2025, lease=lease) is None
+    # Hetzelfde merk op twee plaatsen bewijst niet bij welk jaar de ene correctie hoort.
+    for lease in (leases(kop, (rij[0], "30 [A]", "25 [A]"), noot=NOOT),
+                  leases(("€ million", "2025 [A]", "2024 [A]"), rij, noot=NOOT)):
+        assert (uitkomst(2025, lease=lease), uitkomst(2024, lease=lease)) == (None, None)
 
 
 def test_directe_post_en_mutatiestaat():
