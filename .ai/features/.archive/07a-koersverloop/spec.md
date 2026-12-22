@@ -192,4 +192,4 @@ percentage blijven zichtbaar met voorbehoud. Verander de grafiekperiode
 zonder de financiële bronlevering opnieuw op te halen.
 
 De historische waarderingsvergelijking en het kasrendement blijven bij
-[07b](../../07b-prijs-in-perspectief/spec.md).
+[07b](../07b-prijs-in-perspectief/spec.md).

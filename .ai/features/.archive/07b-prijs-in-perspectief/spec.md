@@ -6,7 +6,7 @@
 
 **Is deze prijs hoog of laag voor dit bedrijf?**
 
-[Stap 07](../.archive/07-huidige-prijs/spec.md) laat zien hoeveel keer de jaarwinst ik betaal.
+[Stap 07](../07-huidige-prijs/spec.md) laat zien hoeveel keer de jaarwinst ik betaal.
 Deze stap zet dat getal op het tabblad **Prijs** naast twee vergelijkingen.
 
 1. **Eigen historie.** Ik zie koers / winst aan het eind van de laatste vijf boekjaren,
@@ -20,7 +20,7 @@ Bij Shell Amsterdam betaal ik 15,9 keer de winst. Dat is meer dan aan het eind v
 elk van de vier vergelijkbare boekjaren (2022–2025). De huidige notering begon pas
 op 31 januari 2022. De kas over 2025 is 6,2% van de beurswaarde.
 
-Werk het Shell-voorbeeld in de [roadmap](../../../docs/roadmap.md) bij met deze vier
+Werk het Shell-voorbeeld in de [roadmap](../../../../docs/roadmap.md) bij met deze vier
 boekjaren en hun mediaan (ongeveer 11,9).
 
 De eigen historie bewijst niet dat een prijs terecht is. Of het aandeel goedkoop of duur is,
@@ -30,15 +30,15 @@ beoordeel ik bij stap 14. Er staat geen kleuroordeel bij.
 
 Deze stap bouwt voort op 07: dezelfde koers, winst per aandeel, wisselkoers, aandelensoort
 en beurswaarde. De kas komt uit **Kas na leases en rente** van
-[Verdienkracht](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
+[Verdienkracht](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom).
 Het [archief van AIMM](https://github.com/efhsg/aimm-archief) toonde ook een historische band
 en een kasrendement. Alleen de vraag en de les over splitsingen gaan mee, niet de code.
 
 ## Weergave
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[grafieken](../../../docs/ontwerp/design.md#4-grafieken) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De tegels van 07 blijven gelijk.
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[grafieken](../../../../docs/ontwerp/design.md#4-grafieken) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). De tegels van 07 blijven gelijk.
 
 **Tegel Kasrendement**, met Shell Amsterdam als voorbeeld.
 
@@ -118,13 +118,13 @@ Gebruik van de laatste vijf
 jaren alleen de jaren die volgens Verdienkracht vergelijkbaar zijn met het laatste boekjaar,
 in dezelfde valuta. Noem de gebruikte jaren. Bij minder dan drie blijft alleen de vergelijking
 open. Neem elk voorbehoud van de kasmaat over. Geeft
-[stap 09k](../.archive/09k-gemelde-posten-gebruiken/spec.md) een bovengrens, toon dan **hoogstens**.
+[stap 09k](../09k-gemelde-posten-gebruiken/spec.md) een bovengrens, toon dan **hoogstens**.
 De kas is van de hele groep, dus ook van aandeelhouders in deels eigen dochters.
 Aandelenbeloning is er niet van afgetrokken. Beide staan bij de uitleg in de kaart.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
 winst per aandeel per boekjaar, Analyse rekent en bewaart de uitkomst bij Prijs, Rapportage toont.
-Gebruik de koers- en wisselkoersreeksen die [07a](../.archive/07a-koersverloop/spec.md)
+Gebruik de koers- en wisselkoersreeksen die [07a](../07a-koersverloop/spec.md)
 al bewaart, zonder extra opvraag. Ga voor de historische koers uit van de geleverde
 slotkoers. De grafiekpunten van 07a staan al op de huidige aandelenbasis.
 Openen haalt geen jaarstukken op en verandert Verdienkracht niet.
@@ -150,7 +150,7 @@ Gedaan op 22 december 2026 met de jaarverslagen in de broncache en slotkoersen v
 bij zestien reguliere ondernemingen.
 
 **De historie.** Alle zestien hebben ten minste drie winstjaren. Bij Shell Amsterdam
-begint de handel onder de huidige ISIN volgens [07a](../.archive/07a-koersverloop/spec.md)
+begint de handel onder de huidige ISIN volgens [07a](../07a-koersverloop/spec.md)
 op 31 januari 2022. Daardoor valt 2021 af voor koers / winst en blijft het meetellen
 voor de gemiddelde kas. Bij Sligro ontbreekt 2025 en was 2020 een verliesjaar. Daar blijven vier jaren over.
 
@@ -164,7 +164,7 @@ de vrije kasstroom vóór leases en rente uit Shells kasstroomoverzicht, 42.863 
 Verdienkracht schat de leaseaflossing op 7.127 aan leasebetalingen (noot 22) min 1.866
 aan leaserentelasten (noot 10), zodat rente maar één keer meetelt.
 Na betaalde en ontvangen rente resteert 23.916 − 5.261 − 4.104 + 1.956 = **16.507**.
-Met de [wisselkoers en beurswaarde van 07](../.archive/07-huidige-prijs/spec.md#acceptatietest-eigenaar)
+Met de [wisselkoers en beurswaarde van 07](../07-huidige-prijs/spec.md#acceptatietest-eigenaar)
 op 21 december 2026 geeft dat **6,2%**.
 
 **Drie valkuilen in echte verslagen**
@@ -184,10 +184,10 @@ op 21 december 2026 geeft dat **6,2%**.
 
 **De kas is bij de helft bekend.** Acht van de zestien hebben kas over het laatste boekjaar:
 Shell, Ahold Delhaize, Netflix, Disney, TotalEnergies, Apple, Nike en Air Liquide.
-In de [proef van 07](../.archive/07-huidige-prijs/implementation/report.md) bleef de
+In de [proef van 07](../07-huidige-prijs/implementation/report.md) bleef de
 beurswaarde open bij onder meer Nike, Apple, Air Liquide en Ahold Delhaize.
-[07a](../.archive/07a-koersverloop/implementation/report.md) bewijst inmiddels één
-aandelenklasse bij Shell. Bij Ahold [ontbreekt dat bewijs nog](../../bugfix/.archive/prijs-bij-bronuitval/report.md).
+[07a](../07a-koersverloop/implementation/report.md) bewijst inmiddels één
+aandelenklasse bij Shell. Bij Ahold [ontbreekt dat bewijs nog](../../../bugfix/.archive/prijs-bij-bronuitval/report.md).
 
 Bij ASML, Alphabet, LVMH, Sligro, Genuine Parts, Airbus, Heineken en Walmart
 zijn de bruto investeringen onzeker. 09k lost dat voor een deel op. Deze stap wacht daar niet op.
@@ -210,7 +210,7 @@ De historie verandert niet door een nieuwere koers.
    De regel voor 07b in de roadmap noemt dezelfde vier jaren en dezelfde mediaan.
    Reken 2025 na: 31,475 EUR × 1,17566 / 3,00 USD = 12,3. Het kasrendement is
    16.507 miljoen USD / 1,07044 / 250.070 miljoen EUR = 6,2%.
-   Ontbreekt in de [proef van 07a](../.archive/07a-koersverloop/spec.md) de wisselkoers
+   Ontbreekt in de [proef van 07a](../07a-koersverloop/spec.md) de wisselkoers
    van 22 december, dan blijven 15,9 en 6,2% zichtbaar met datum 21 december.
    De tegel Beurswaarde toont de waarde van 22 december.
 2. **Sligro.** Bij 113,3 zie ik ook de winst van 0,14 EUR per aandeel. Zo begrijp ik dat de
@@ -236,7 +236,7 @@ Controleer dat Verdienkracht en de drie tegels van 07 gelijk blijven.
 ## Buiten deze stap
 
 - Een periodekeuze van tien jaar en het koersverloop zelf. Dat laatste is
-  [stap 07a](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
+  [stap 07a](../../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken).
 - Een historische reeks van het kasrendement. Daarvoor is per jaar een betrouwbaar aantal aandelen nodig.
 - Vergelijking met andere bedrijven, verwachte winst, EV/EBITDA en dividendrendement.
 - Banken en verzekeraars.

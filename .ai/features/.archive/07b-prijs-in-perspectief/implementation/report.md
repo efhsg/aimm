@@ -72,3 +72,53 @@ Gerekend met de leveringen uit de broncache en vastgelegde koersen tot en met 21
   boekjaar kan dan een te hoge koers / winst tonen.
 - Een schaalfout in het nieuwste verslag valt pas op als het volgende verslag er is.
 - Er is geen architectuurconflict gevonden.
+
+<!-- promptmanager-loop-run-trace run=712 -->
+## Runspoor AIMM #117
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #117 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #117
+- Keten: `Implementation`
+- Branch: `delivery/run-712-07b-prijs-in-perspectief` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `24f500799474`, spec `def9bba81b1d`
+
+### Release
+
+- Releasecommit: `f18a9203a3f0`
+- Mergecommit: `8cf011ff0d01`
+- Gedeployde commit: `8cf011ff0d01`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `24f500799474`, spec `def9bba81b1d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `24f500799474`, spec `def9bba81b1d`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `24f500799474`, spec `def9bba81b1d`
+- Eerdere controlerondes: 2
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `7f2db7e3ecea`, spec `def9bba81b1d`, bevindingen: 4
+  - hoog: Een herzien vergelijkend cijfer kan een toekomstige splitsing ten onrechte aan een al gepubliceerd verslag toeschrijven. In een gereproduceerde proef veranderde de vergelijkende winst van 0,03 naar 0,01 USD, bijvoorbeeld door een winstherziening, en volgde vier maanden na publicatie een splitsing v…
+  - hoog: Een gerapporteerde nulwinst laat het volledige tabblad Prijs uitvallen. Bij 0,00 retourneert 'waarde and str(waarde)' een Decimal die de JSON-opslag in 'opslag.py:910' niet kan verwerken. De proef met de publieke prijsnormalisatie reproduceert de serialisatiefout. Een onderneming die rond het break…
+  - hoog: De afrondingsmarge behandelt twee verschillende bedragen op dezelfde aandelenbasis als gelijk wanneer ze precies één cent verschillen. Bij twee versies met 0,01 en 0,02 USD en een volgend verslag dat 0,02 bevestigt, leverde omkeren van de versievolgorde respectievelijk 0,01 en 0,02 op. Bij een bedr…
+  - middel: Een splitsingsrecord met verhouding 1/1 veroorzaakt bij historische koersen een gereproduceerde ZeroDivisionError door deling door log(1). De bestaande koersgrafiek slaat zulke neutrale records al over, maar de nieuwe historie verwerkt ze alsnog. Een administratief record zonder wijziging van het a…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `72450abe09f6`, spec `def9bba81b1d`, bevindingen: 1
+  - hoog: De nieuwe exacte vergelijking voor tegenstrijdige versies wordt ook gebruikt om de aandelenbasis af te leiden, waardoor bij een ESEF-verslag dat na een splitsing van twee voor één is geregistreerd een wijziging in rapportageprecisie van 0,014 naar 0,01 USD ten onrechte de splitsing bewijst, terwijl…
+  - Tegelijk met de controles (item #12347): controles green in 58 s, review in 90 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `24f500799474`, spec `def9bba81b1d`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12354): controles green in 56 s, review in 50 s
+
+### Acceptatieproeven
+
+- Versie `f18a9203a3f0`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 23:18:41: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
