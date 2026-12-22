@@ -184,6 +184,9 @@ export type Uitkomst = { analyse: {
   kapitaal?: Kaart;
   bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;
   grondslagbewijs?: Publicatiebewijs[];
+  jaarverslag: {
+    stand: "actueel" | "nieuw" | "ontbreekt"; boekjaar: number; laatste: number; uiterlijk: string; uitgesloten: boolean;
+  } | null;
   ontbrekend?: string | null;
   toelichting?: string; waarschuwing?: string | null;
   vraag?: string; maat: string; eenheid: string; uitleg: string; duiding?: string;

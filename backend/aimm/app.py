@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
@@ -165,6 +166,9 @@ def verwijderen(id: int) -> None:
         db.execute("DELETE FROM opvragen WHERE aandeel = %s", (id,))
 
 
+# De datum van vandaag en de ophaaldatum volgen de klok van de belegger.
+TIJDZONE = ZoneInfo("Europe/Amsterdam")
+
 # Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.
 ANALYSES = {"verdienkracht": analyse}
 
@@ -297,6 +301,9 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         return opvraagstatus(bezig, fout, seconden)
     if not bezig:
         fout = fout or melding
+    if analyse:
+        # Hangt af van vandaag, dus bij elk openen bepaald en nooit opgeslagen.
+        analyse = {**analyse, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(analyse, datetime.now(TIJDZONE))}
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
 
 
