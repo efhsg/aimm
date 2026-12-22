@@ -79,7 +79,8 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
       <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
         {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
     </div>}
-    {analyse?.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}/>}
+    {analyse?.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
+      reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/>}
     {(!analyse?.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
       <div className="card-h"><h2>{analyse?.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>

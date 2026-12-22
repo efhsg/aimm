@@ -1,5 +1,5 @@
 import type { Jaar, Kasmaat, Kaspost } from "./model";
-import { jarenreeks, miljoen, opsomming } from "./notatie";
+import { jarenreeks, klein, miljoen, opsomming } from "./notatie";
 
 const CONCLUSIE = {
   minder: "Minder kas dan winst",
@@ -17,36 +17,59 @@ export const kasbedrag = (kas: Jaar["kas"], veld: string) => kas?.bedragen?.[vel
 export const kasgrens = (kas: Jaar["kas"], veld: string) =>
   kas?.bedragen?.[veld] == null ? kas?.grenzen?.[veld]?.soort : undefined;
 
-/** De conclusie uit de analyse in woorden; bij een open conclusie wat de vergelijking nog kan veranderen. */
-export function conclusie(maat: Kasmaat | undefined, valuta?: string) {
-  if (!maat?.conclusie) return undefined;
-  if (maat.conclusie !== "open") return CONCLUSIE[maat.conclusie];
-  const reden = maat.reden === "grens" ? "alleen een bovengrens is bekend"
-    : maat.reden === "ontvangsten"
-    ? `${ontvangsten(maat, valuta)} aan ontvangsten is niet in te delen`
-    : maat.reden === "betalingen" ? `de ${opsomming.format(maat.voor)} ontbreken`
-    : maat.onzeker[0]?.replace(/^./, c => c.toLowerCase());
-  return `Conclusie open: ${reden}`;
+/** De conclusie uit de analyse in woorden, als zij standhoudt. */
+export const conclusie = (maat?: Kasmaat) =>
+  maat?.conclusie && maat.conclusie !== "open" ? CONCLUSIE[maat.conclusie] : undefined;
+
+/** Bij een open conclusie wat de vergelijking nog kan veranderen. */
+export function openReden(maat: Kasmaat | undefined, valuta?: string, betalingen = maat?.voor ?? [], grensjaren?: number[]) {
+  if (maat?.conclusie !== "open") return undefined;
+  if (maat.reden === "grens") return `alleen een bovengrens is bekend${grensjaren ? ` (${jarenreeks(grensjaren)})` : ""}`;
+  if (maat.reden === "ontvangsten") return `${ontvangsten(maat, valuta)} aan ontvangsten is niet in te delen`;
+  if (maat.reden === "betalingen") return `de ${opsomming.format(betalingen)} ${
+    maat.voor.length > 1 || maat.voor[0]?.endsWith("betalingen") ? "ontbreken" : "ontbreekt"}`;
+  return maat.onzeker.map(klein).join("; ");
 }
 
-/** Hoe een bedrag of uitkomst is vastgesteld, overal met dezelfde woorden. */
+/** Wat het getal en het oordeel in een tegel begrenst, elk feit één keer: ontbreekt een betaling en blijft de conclusie
+    daardoor open, dan staat zij alleen bij die conclusie. `perBetaling` noemt de jaren, `aantal` alle getoonde jaren. */
+export function begrenzing(maat: Kasmaat | undefined, valuta: string | undefined, perBetaling: Record<string, number[]>,
+  aantal: number, grensjaren?: number[]) {
+  const naam = (n: string) => metJaren(n, perBetaling[n], aantal);
+  const inReden = maat?.conclusie === "open" && maat.reden === "betalingen" ? maat.voor : [];
+  const voor = Object.keys(perBetaling).filter(n => !inReden.includes(n)).map(naam);
+  const reden = openReden(maat, valuta, inReden.map(naam), grensjaren);
+  return [voor.length > 0 && `vóór ${opsomming.format(voor)}`, reden && `Conclusie open: ${reden}`,
+    ...(maat?.conclusie ? [] : maat?.onzeker.map(klein) ?? [])];
+}
+
+const metJaren = (naam: string, jaren: number[] | undefined, aantal: number) =>
+  jaren && jaren.length < aantal ? `${naam} (${jarenreeks(jaren)})` : naam;
+
+/** `≈` staat vóór elk geschat getal en vóór elke uitkomst die erop rust. */
+export const geschat = (lijst?: string[]) => !!lijst?.includes("geschat");
+export const circa = (lijst?: string[]) => geschat(lijst) ? "≈ " : "";
+/** Waar een bedrag vandaan komt; dat zegt `≈` niet. */
+export const afleiding = (lijst?: string[]) => lijst?.filter(m => m !== "geschat").join(" · ") || undefined;
+
+/** Hoe een bedrag of uitkomst is vastgesteld, voluit: in de bedragen en in de tekst bij een grafiek. */
 export const markering = (lijst?: string[]) => lijst?.length ? lijst.join(" · ") : undefined;
 
-/** Wat ontbreekt en wat niet is in te delen, bij elk getal hetzelfde. Jaren alleen als niet alle jaren meetellen. */
-export function voorbehoud(maat: Kasmaat | undefined, valuta?: string, jaren?: number[]) {
+/** Wat ontbreekt en wat niet is in te delen, voluit voor de tekst bij een grafiek. */
+export function voorbehoud(maat: Kasmaat | undefined, valuta?: string) {
   if (!maat) return [];
-  const voor = maat.voor.map(naam => {
-    const bij = maat.voor_jaren?.[naam];
-    return bij && jaren && bij.length < jaren.length ? `${naam} (${jarenreeks(bij)})` : naam;
-  });
   return [
-    voor.length > 0 && `vóór ${opsomming.format(voor)}`,
-    ...maat.onzeker.map(t => t.replace(/^./, c => c.toLowerCase())),
+    maat.voor.length > 0 && `vóór ${opsomming.format(maat.voor)}`,
+    ...maat.onzeker.map(klein),
     maat.ontvangsten != null && Number(maat.ontvangsten) > 0 && `${ontvangsten(maat, valuta)} aan ontvangsten niet in te delen`,
   ].filter((t): t is string => !!t);
 }
 
-function ontvangsten(maat: Kasmaat, valuta?: string) {
+/** Ontbrekende betalingen over een periode; jaren alleen als niet alle jaren meetellen. */
+export const ontbrekendeBetalingen = (maat: Kasmaat | undefined, aantal: number) =>
+  maat?.voor.length ? `vóór ${opsomming.format(maat.voor.map(n => metJaren(n, maat.voor_jaren?.[n], aantal)))}` : undefined;
+
+export function ontvangsten(maat: Kasmaat, valuta?: string) {
   return `${miljoen(maat.ontvangsten)} miljoen${valuta ? ` ${valuta}` : ""}`;
 }
 

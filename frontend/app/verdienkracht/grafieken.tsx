@@ -35,21 +35,21 @@ export function Staven({ staven, hoogte = 64, geheel = 0 }: {
 }
 
 /** Breedte van het element in pixels, zodat tekst op elk scherm even groot blijft. */
-export function useBreedte<T extends Element = SVGSVGElement>(standaard: number) {
+export function useBreedte<T extends Element = SVGSVGElement>(standaard: number, minimum = 280) {
   // Het element als state: verschijnt het pas later, bijvoorbeeld na een verversing, dan start de meting alsnog.
   const [element, ref] = useState<T | null>(null);
   const [breedte, zetBreedte] = useState(standaard);
   // Vóór de eerste weergave gemeten, zodat een smal scherm niet eerst de standaardbreedte toont.
   useLayoutEffect(() => {
     if (!element) return;
-    const meet = (w: number) => zetBreedte(Math.max(280, Math.round(w)));
+    const meet = (w: number) => zetBreedte(Math.max(minimum, Math.round(w)));
     meet(element.getBoundingClientRect().width);
     const waarnemer = new ResizeObserver(([meting]) => {
       if (meting) meet(meting.contentRect.width);
     });
     waarnemer.observe(element);
     return () => waarnemer.disconnect();
-  }, [element]);
+  }, [element, minimum]);
   return [ref, breedte] as const;
 }
 
@@ -58,4 +58,27 @@ export function rondeStap(ruw: number) {
   if (!(ruw > 0)) return 1;
   const macht = 10 ** Math.floor(Math.log10(ruw));
   return [1, 2, 5, 10].map(f => f * macht).find(s => s >= ruw) ?? 10 * macht;
+}
+
+export type Punt = readonly [x: number, y: number];
+/** Een rechthoek om zijn midden. */
+export type Vak = { x: number; y: number; b: number; h: number };
+
+/** Schuift een label langs zijn eigen kolom naar buiten (-1 omhoog, 1 omlaag) tot het geen lijn, punt of ander label raakt. */
+export function vrijePlek<T extends Vak>(vak: T, kant: -1 | 1, lijnen: Punt[][], vakken: Vak[]): T {
+  const [van, tot] = [vak.x - vak.b / 2, vak.x + vak.b / 2];
+  // Per lijnstuk de hoogste en laagste plek binnen de breedte van het label.
+  const bezet = [
+    ...vakken.filter(v => Math.abs(v.x - vak.x) < (v.b + vak.b) / 2).map(v => [v.y - v.h / 2, v.y + v.h / 2] as const),
+    ...lijnen.flatMap(lijn => lijn.slice(1).flatMap((q, i) => {
+      const p = lijn[i]!;
+      const [a, c] = [Math.max(van, p[0]), Math.min(tot, q[0])];
+      if (a > c) return [];
+      const op = (x: number) => p[1] + (x - p[0]) / (q[0] - p[0] || 1) * (q[1] - p[1]);
+      return [[Math.min(op(a), op(c)), Math.max(op(a), op(c))] as const];
+    })),
+  ];
+  let y = vak.y;
+  while (bezet.some(([boven, onder]) => boven < y + vak.h / 2 && onder > y - vak.h / 2)) y += kant;
+  return { ...vak, y };
 }

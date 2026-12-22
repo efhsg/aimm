@@ -2,7 +2,7 @@ import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model"
 import { bedragNotatie, jarenreeks, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status } from "./herkomst";
-import { Staven, rondeStap, useBreedte } from "./grafieken";
+import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
 export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
@@ -151,15 +151,12 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
     (_, i) => (Math.ceil(laag / stap) + i) * stap);
   const open = (m: Maat) => jaren.filter(j => getal(m, j) == null);
   const vlakken = jarenblokken(open("rendement"));
-  // Bovenaan een eigen regel voor de naam van een ontbrekend vlak, zodat die geen waarde raakt.
-  const [boven, plot] = [vlakken.length ? 42 : 24, 190];
-  const y = (w: number) => boven + (hoog - w) / (hoog - laag || 1) * plot;
+  const [plot, oPlot] = [190, 70];
+  const hoofd = (w: number) => (hoog - w) / (hoog - laag || 1) * plot;
   const omlopen = jaren.flatMap(j => getal("omloop", j) ?? []);
   const [oHoog, oLaag] = [Math.max(100, ...omlopen), Math.min(100, ...omlopen)];
   const oRand = (oHoog - oLaag) * 0.15 || 10;
-  const [oBoven, oPlot] = [boven + plot + 72, 70];
-  const oy = (w: number) => oBoven + (oHoog + oRand - w) / (oHoog - oLaag + 2 * oRand) * oPlot;
-  const hoogte = oBoven + oPlot + 22;
+  const omloop = (w: number) => (oHoog + oRand - w) / (oHoog - oLaag + 2 * oRand) * oPlot;
   const naam = (m: Maat) => kaart.maten.find(([v]) => v === m)?.[1] ?? LIJNEN[m].naam;
   const waarde = (m: Maat, w: number) => punt(w) + LIJNEN[m].eenheid;
   const waarschuwingen = (["rendement", "marge", "omloop"] as const).flatMap(m => maten[m].waarschuwingen.map(w => ({ ...w, maat: m })));
@@ -174,36 +171,65 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
   const namen = (ms: Maat[]) => { const t = opsomming.format(ms.map(m => naam(m).toLowerCase())); return t.charAt(0).toUpperCase() + t.slice(1); };
   const eind = getal("rendement", eindjaar);
 
-  function lijn(m: Maat, schaal: (w: number) => number) {
+  function segmenten(m: Maat, schaal: (w: number) => number) {
     // Een ontbrekend jaar onderbreekt de lijn.
-    const segmenten: [number, number][][] = [[]];
+    const delen: Punt[][] = [[]];
     for (const j of jaren) {
       const w = getal(m, j);
-      if (w == null) segmenten.push([]);
-      else segmenten.at(-1)!.push([x(j), schaal(w)]);
+      if (w == null) delen.push([]);
+      else delen.at(-1)!.push([x(j), schaal(w)]);
     }
-    return segmenten.filter(d => d.length > 1).map((d, i) =>
-      <polyline key={i} points={d.map(p => p.join(",")).join(" ")}/>);
+    return delen.filter(d => d.length > 1);
   }
-  function punten(m: Maat, schaal: (w: number) => number, plaats: (j: number) => "boven" | "onder") {
-    return jaren.map(j => {
+  const lijn = (m: Maat, schaal: (w: number) => number) => segmenten(m, schaal).map((d, i) =>
+    <polyline key={i} points={d.map(p => p.join(",")).join(" ")}/>);
+  const punten = (m: Maat, schaal: (w: number) => number) => jaren.map(j => {
+    const w = getal(m, j);
+    if (w == null) return null;
+    const [px, py] = [x(j), schaal(w)];
+    return m === "marge" ? <rect key={j} x={px - 3} y={py - 3} width={6} height={6}/>
+      : <circle key={j} cx={px} cy={py} r={m === "rendement" ? 4 : 3}/>;
+  });
+
+  /** De waarden bij de punten van één grafiek: `boven` kiest de kant en elk label wijkt uit voor lijnen, punten en labels.
+      Het nieuwste jaar staat alleen in het eindlabel, en op een smal scherm in de regel onder de grafiek. */
+  function waardelabels(maten: Maat[], schaal: (w: number) => number, nullijn: number, boven: (m: Maat, j: number) => boolean) {
+    const lijnen: Punt[][] = [...maten.flatMap(m => segmenten(m, schaal)), [[links, nullijn], [breed - rechts, nullijn]]];
+    const bezet: Vak[] = maten.flatMap(m => jaren.flatMap(j => {
       const w = getal(m, j);
-      if (w == null) return null;
-      const [px, py] = [x(j), schaal(w)];
-      const nieuw = j === eindjaar;
-      return <g key={j}>
-        {m === "marge" ? <rect x={px - 3} y={py - 3} width={6} height={6}/> : <circle cx={px} cy={py} r={m === "rendement" ? 4 : 3}/>}
-        <text x={px} y={plaats(j) === "boven" ? py - 9 : py + 17} textAnchor="middle"
-          fontWeight={nieuw || m === "rendement" ? 700 : 400}>{waarde(m, w)}</text>
-      </g>;
-    });
+      return w == null ? [] : [{ x: x(j), y: schaal(w), b: 8, h: 8 }];
+    }));
+    return jaren.filter(j => j !== eindjaar).flatMap(j => maten.flatMap((m, i) => {
+      const w = getal(m, j);
+      if (w == null) return [];
+      // In een smalle kolom past geen procentteken; de as en de legenda noemen de eenheid.
+      const tekst = klein ? punt(w) : waarde(m, w);
+      // Gelijke waarden krijgen één label.
+      if (maten.slice(0, i).some(a => getal(a, j) != null && punt(getal(a, j)!) === punt(w))) return [];
+      const kant = boven(m, j) ? -1 : 1;
+      const vak = vrijePlek({ m, j, tekst, x: x(j), y: schaal(w) + kant * 13, b: tekst.length * (klein ? 6.2 : 7.6), h: 12 }, kant, lijnen, bezet);
+      bezet.push(vak);
+      return [vak];
+    }));
   }
+  const teksten = (labels: ReturnType<typeof waardelabels>, top: number) => labels.map(l => <text key={`${l.m}${l.j}`} x={l.x}
+    y={top + l.y + 4} textAnchor="middle" className={`${styles.waardelabel} ${l.m === "rendement" ? styles.vet : ""}`}>{l.tekst}</text>);
   // Van rendement en marge staat de hoogste waarde boven en de laagste onder het punt.
-  const plaats = (m: "rendement" | "marge") => (j: number) => {
-    const ander = getal(m === "rendement" ? "marge" : "rendement", j);
-    const w = getal(m, j)!;
-    return ander == null || w >= ander ? "boven" : "onder";
-  };
+  const hoofdlabels = waardelabels(["rendement", "marge"], hoofd, hoofd(0), (m, j) => {
+    const [r, g] = [getal("rendement", j), getal("marge", j)];
+    return r == null || g == null || punt(r) === punt(g) || (m === "rendement") === (r > g);
+  });
+  const omlooplabels = waardelabels(["omloop"], omloop, omloop(100), (_, j) => getal("omloop", j)! >= 100);
+  const uitstek = (labels: Vak[]) => Math.max(0, ...labels.map(l => l.h / 2 - l.y));
+  const diepste = (labels: Vak[], onder: number) => Math.max(0, ...labels.map(l => l.y + l.h / 2 - onder));
+  // De grafiek groeit mee met uitgeweken labels; de naam van een ontbrekend vlak houdt bovenaan een eigen regel.
+  const boven = Math.max(24, uitstek(hoofdlabels) + 4) + (vlakken.length ? 18 : 0);
+  const jaarregel = boven + plot + 26 + Math.max(0, diepste(hoofdlabels, plot) - 12);
+  const omloopkop = jaarregel + 32;
+  const oBoven = omloopkop + 14 + Math.max(0, uitstek(omlooplabels) - 8);
+  const hoogte = oBoven + oPlot + Math.max(22, diepste(omlooplabels, oPlot) + 6);
+  const y = (w: number) => boven + hoofd(w);
+  const oy = (w: number) => oBoven + omloop(w);
 
   // De labels rechts naast het nieuwste jaar schuiven uit elkaar als ze elkaar raken.
   const eindlabels = (["rendement", "marge"] as const).flatMap(m => {
@@ -223,10 +249,11 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
     <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={`${styles.index}${klein ? ` ${styles.klein}` : ""}`} role="img"
       aria-label={`Rendement en marge per jaar in procenten, omloop per 100 ${valuta ?? ""} kapitaal. ${jaren.map(j =>
         `${j}: ${(["rendement", "marge", "omloop"] as const).map(m => `${LIJNEN[m].naam.toLowerCase()} ${getal(m, j) == null ? "ontbreekt" : waarde(m, getal(m, j)!)}`).join(", ")}`).join(". ")}.`}>
-      {vlakken.map(([van, tot]) => <g key={van}>
+      {vlakken.map(([van, tot], i) => <g key={van}>
         <rect x={x(van) - kolom / 2} width={(tot - van + 1) * kolom} y={0} height={hoogte} className={styles.ontbreekvlak}/>
         <text x={x(van) - kolom / 2 + 6} y={13} className={styles.ontbreektekst}>
-          {klein ? "Ontbreekt" : `${vlaknaam.charAt(0).toUpperCase() + vlaknaam.slice(1)} ${vlaknaam.includes(" en ") ? "ontbreken" : "ontbreekt"}`}</text>
+          {/* De volledige naam alleen als zij het volgende vlak en de rand niet raakt. */}
+          {(vlakken[i + 1] ? x(vlakken[i + 1]![0]) - x(van) : breed - x(van) + kolom / 2) < 190 ? "Ontbreekt" : `${vlaknaam.charAt(0).toUpperCase() + vlaknaam.slice(1)} ${vlaknaam.includes(" en ") ? "ontbreken" : "ontbreekt"}`}</text>
       </g>)}
       {raster.map(w => <g key={w}>
         <line x1={links} x2={breed - rechts} y1={y(w)} y2={y(w)} className={w === 0 ? styles.nullijn : styles.raster}/>
@@ -234,21 +261,23 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
       </g>)}
       {waarschuwingen.map(({ jaar, maat }) => <line key={`${maat}-${jaar}`} x1={x(jaar) - kolom / 2} x2={x(jaar) - kolom / 2}
         y1={boven} y2={hoogte - 20} className={styles.waarschuwing}/>)}
-      <g className={styles.lijn_marge}>{lijn("marge", y)}{punten("marge", y, plaats("marge"))}</g>
-      <g className={styles.lijn_rendement}>{lijn("rendement", y)}{punten("rendement", y, plaats("rendement"))}</g>
+      <g className={styles.lijn_marge}>{lijn("marge", y)}{punten("marge", y)}</g>
+      <g className={styles.lijn_rendement}>{lijn("rendement", y)}{punten("rendement", y)}</g>
+      {teksten(hoofdlabels, boven)}
       {!smal && eindlabels.map(({ m, w, ly }) => <text key={m} x={breed - rechts + 14} y={ly + 4}
         className={styles.vet}>{LIJNEN[m].naam} {waarde(m, w)}</text>)}
-      {jaren.map(j => <text key={j} x={x(j)} y={boven + plot + 26} textAnchor="middle"
+      {jaren.map(j => <text key={j} x={x(j)} y={jaarregel} textAnchor="middle"
         className={j === eindjaar ? styles.vet : undefined}>{klein && j !== eindjaar && j !== beginjaar ? String(j).slice(2) : j}</text>)}
-      <text x={links} y={oBoven - 14} className={styles.vet}>Omloop <tspan className={styles.dun}>· {naam("omloop").toLowerCase()}{valuta && ` · ${valuta}`}</tspan></text>
+      <text x={links} y={omloopkop} className={styles.vet}>Omloop <tspan className={styles.dun}>· {naam("omloop").toLowerCase()}{valuta && ` · ${valuta}`}</tspan></text>
       <line x1={links} x2={breed - rechts} y1={oy(100)} y2={oy(100)} className={styles.referentie}/>
       {!smal && <text x={links - 6} y={oy(100) + 4} textAnchor="end">100</text>}
-      <g className={styles.lijn_omloop}>{lijn("omloop", oy)}{punten("omloop", oy, j => getal("omloop", j)! >= 100 ? "boven" : "onder")}</g>
+      <g className={styles.lijn_omloop}>{lijn("omloop", oy)}{punten("omloop", oy)}</g>
+      {teksten(omlooplabels, oBoven)}
       {!smal && getal("omloop", eindjaar) != null && <text x={breed - rechts + 14} y={oy(getal("omloop", eindjaar)!) + 4}
         className={styles.vet}>Omloop {waarde("omloop", getal("omloop", eindjaar)!)}</text>}
     </svg>
     {smal && <p className="muted">Nieuwste jaar {eindjaar}: {(["rendement", "marge", "omloop"] as const).map(m =>
-      `${LIJNEN[m].naam.toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. Gestippelde lijn bij de omloop: 100.</p>}
+      `${LIJNEN[m].naam.toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. {klein && "Rendement en marge in procenten. "}Gestippelde lijn bij de omloop: 100.</p>}
     <p>Rendement = marge × omloop / 100.</p>
     {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
     {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
