@@ -26,9 +26,10 @@ class Vindplaats(NamedTuple):
     ids: dict
 
 
-def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None):
+def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None):
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
-    een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten."""
+    een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
+    per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst)."""
     bestand = bestanden["ESEF-register"]
     groepen = defaultdict(list)
     for p in lezer.register(bestand.inhoud):
@@ -36,10 +37,11 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
         groepen[einde, p.get("sha256") or p.get("json_url")].append(p)
     for (einde, _), versies in sorted(groepen.items(), key=lambda paar: paar[0][0], reverse=True):
         yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
-                             per_rol, vindplaatsen)
+                             per_rol, vindplaatsen, toelichtingen or {})
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen):
+def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen,
+            toelichtingen):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
@@ -83,6 +85,10 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         vindplaatsen[publicatie.referentie] = Vindplaats(
             p.get("viewer_url"), bestanden.get(bron.get("package_url")), namen, ids)
     for feit in feiten:
+        if feit.tekstblok:
+            if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
+                toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
+            continue
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.
         if not feit.zonder_dimensies or feit.valuta is None or feit.periode is None:
             continue

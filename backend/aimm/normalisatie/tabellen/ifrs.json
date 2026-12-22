@@ -187,6 +187,31 @@
         "ifrs-full:AdjustmentsForSharebasedPayments"
       ]
     },
+    "vervanging": {
+      "afschrijvingen": "afschrijvingen",
+      "afschrijvingen_kas": "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense",
+      "waardeverminderingen_apart": [
+        "ifrs-full:AdjustmentsForImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+        "ifrs-full:ImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+      ],
+      "leaselast": "ifrs-full:DepreciationRightofuseAssets",
+      "totaal_met_waardeverminderingen": [
+        "afschrijvingen_en_waardeverminderingen",
+        "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+      ],
+      "toelichting_afschrijvingen": [
+        "ifrs-full:DisclosureOfDepreciationAndAmortisationExpenseExplanatory",
+        "ifrs-full:DisclosureOfExpensesByNatureExplanatory"
+      ],
+      "toelichting_leases": [
+        "ifrs-full:DisclosureOfLeasesExplanatory"
+      ],
+      "mutatiestaten": [
+        "ifrs-full:DisclosureOfPropertyPlantAndEquipmentExplanatory",
+        "ifrs-full:DisclosureOfIntangibleAssetsExplanatory",
+        "ifrs-full:DisclosureOfNotesAndOtherExplanatoryInformationExplanatory"
+      ]
+    },
     "afstoting": {
       "verkoop": [
         "verkoop_aangehouden_activa",
@@ -230,7 +255,7 @@
     "nettowinst": "nettowinst",
     "brutobaten": "ifrs-full:GrossProfit",
     "beheerskosten": "beheerskosten",
-    "afschrijvingen": "ifrs-full:DepreciationAndAmortisationExpense",
+    "afschrijvingen": "afschrijvingen",
     "personeelskosten": "personeelskosten",
     "provisiebaten": "ifrs-full:FeeAndCommissionIncome",
     "provisielasten": "ifrs-full:FeeAndCommissionExpense",
@@ -301,6 +326,7 @@
     "winstbelasting": "ifrs-full:IncomeTaxExpenseContinuingOperations",
     "personeelskosten": "ifrs-full:EmployeeBenefitsExpense",
     "beheerskosten": "ifrs-full:AdministrativeExpense",
+    "afschrijvingen": "ifrs-full:DepreciationAndAmortisationExpense",
     "afschrijvingen_en_waardeverminderingen": "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
     "verkoopresultaat_vaste_activa": "ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets",
     "resultaatkop": "ifrs-full:IncomeStatementAbstract",

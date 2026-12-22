@@ -8,7 +8,7 @@ from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import segmenten as segmentregels, voortgezet
+from . import afschrijvingen, segmenten as segmentregels, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -20,9 +20,10 @@ from .resultatenrekening import _RESULTATENREKENING
 def normaliseer(kenmerken, bestanden, publicaties):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten, vindplaatsen = {}, {}
+    pakketten, vindplaatsen, toelichtingen = {}, {}, {begrip: {} for begrip in afschrijvingen.TOELICHTINGEN}
     if grondslag.esef(kenmerken, bestanden):
-        leveringen = esef(bestanden, kenmerken.lei, publicaties, pakketten, per_rol=True, vindplaatsen=vindplaatsen)
+        leveringen = esef(bestanden, kenmerken.lei, publicaties, pakketten, per_rol=True, vindplaatsen=vindplaatsen,
+                           toelichtingen=toelichtingen)
         reeks.update(bron="ESEF", verslag="ESEF")
     elif "SEC" in bestanden:
         feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
@@ -98,6 +99,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
+    afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
             else herkomst.esef("ondernemingen", vindplaatsen, pakketten))

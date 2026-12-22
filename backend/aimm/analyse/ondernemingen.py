@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
@@ -114,6 +115,7 @@ def analyseer(reeks: dict) -> dict:
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
     analyse = {**reeks, "jaren": jaren, "winstkwaliteit": winstkwaliteit(jaren),
+            "herinvestering": herinvestering(jaren),
             "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Hoeveel blijft over van elke 100 {valuta} omzet?" if valuta else "Hoeveel blijft over van de omzet?",
             "maat": "Operationele marge", "eenheid": "%",

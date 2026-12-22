@@ -80,6 +80,18 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 | Totale activa | `ifrs-full:Assets` | `us-gaap:Assets` |
 | Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
+Voor **Groei en herinvestering** ([stap 09](../../../.ai/features/09-groei-en-herinvestering/spec.md))
+levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten als de aankopen onder 8:
+
+- **IFRS.** Alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten. Een
+  directe XBRL-post gaat voor, zolang niets in de publicatie op meegetelde waardeverminderingen wijst. Anders
+  telt een Engelse of Franse tabel in een XBRL-tekstblok die aansluit op het XBRL-totaal, of een mutatiestaat
+  waarvan alle kolommen en regels sluiten. Elke kop, voetnoot en onderdeelregel die het bedrag raakt, moet
+  verklaard zijn. Spreekt de staat een directe post tegen, dan blijft het bedrag open. Een bedrag uit een tabel
+  heet overal “afgeleid uit tabel”. Alleen deze stap gebruikt tabeltekst.
+- **US GAAP.** `us-gaap:Depreciation` bij alleen materiële aankopen. Staat niet vast dat een last op financiële
+  gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens.
+
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
 
 Een passend gerapporteerd bedrijfsresultaat gaat voor, ook bij nul of verlies.
