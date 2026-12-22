@@ -101,7 +101,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen)
-    leasebetalingen.vul_aan(jaren, kas, toelichtingen)
+    leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
             else herkomst.esef("ondernemingen", vindplaatsen, pakketten))

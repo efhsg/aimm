@@ -51,6 +51,7 @@ class Taal(NamedTuple):
     kasuitstroom: re.Pattern | None = None   # de totale kasstroom van leases in één regel
     lease: re.Pattern | None = None          # het woord dat een inleiding over leases laat gaan
     leasebetaling: re.Pattern | None = None  # de hele zin met inhoud, bedragen en plaats in de kasstroomstaat
+    betaalde_rente: re.Pattern | None = None  # rente als kasstroom; ruim, want een treffer houdt een schatting tegen
 
 
 def _woorden(**patronen):
@@ -73,6 +74,12 @@ _LEASEBETALING = (
     r",? (?:recogni[sz]ed|presented|included|reported) (?:in|within|under) "
     rf"(?:{_KASSTAAT},? (?:within|in|under) (?:the )?(?:[Cc]ash flows from )?financing activities"
     rf"|[Rr]epayments?(?: of (?:debt|borrowings))? and [Ii]nterest paid in {_KASSTAAT})\.(?= |$)")
+_LEASE = re.compile(r"\bleas(?:es?|ing)\b", re.I)
+_BETAALD = r"(?:paid|payments?|cash (?:out)?flows?)"
+_RENTE = r"\binterest\b(?! (?:expenses?|costs?|charges?|income|rates?)\b)"
+# Er mag iets tussen staan, ook het bedrag zelf: "interest of $150 million was paid".
+_TUSSEN = r"(?:[ :,]+[$\u20ac\u00a3]?[\w-][\w.,-]*){0,8}?[ :,]+"
+_BETAALDE_RENTE = rf"{_RENTE}{_TUSSEN}{_BETAALD}\b|\b{_BETAALD}{_TUSSEN}{_RENTE}"
 _JAARLAST = r"(?:" + _LAST + r"|charge)(?: for the (?:year|period))?"
 _JAARLAST_FR = _LAST_FR + r"(?: de (?:la p[ée]riode|l['\u2019](?:exercice|ann[ée]e)))?"
 
@@ -103,7 +110,8 @@ TALEN = {
         re.compile(r"interest expenses? (?:on|for|relating to|related to) (?:leases|lease (?:liabilities|obligations))", re.I),
         re.compile(r"total cash (?:out)?flows?(?: (?:for|in respect of|relating to|related to) (?:the )?"
                    r"(?:leases|lease liabilities))?", re.I),
-        re.compile(r"\blease(?:s| liabilities)\b", re.I), re.compile(_LEASEBETALING, re.M)),
+        re.compile(r"\blease(?:s| liabilities)\b", re.I), re.compile(_LEASEBETALING, re.M),
+        re.compile(_BETAALDE_RENTE, re.I)),
     "fr": Taal(
         re.compile(r"\(?(?:\d{1,3}(?: \d{3})+|\d{1,3})(?:,\d+)?\)?"), " ", ",",
         {"millier": 3, "million": 6, "milliard": 9}, frozenset({"total", "groupe", "total groupe"}),
@@ -140,7 +148,7 @@ class Regel(NamedTuple):
     """Eén tabelregel. Een rij zonder leesbaar bedrag blijft een regel, zodat zij nooit ongemerkt wegvalt."""
     tekst: str
     kop: str
-    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente" en "leasebetaling"
+    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente", "leasebetaling" en "betaalde_leaserente"
     in_leasetabel: bool   # de tabel gaat volgens haar inleiding over gebruiksrechten
     deel: str             # waarom een titel of tussenkop een deel van de groep kan aanwijzen, of leeg
     bedragen: dict        # boekjaar -> (bedrag in hele valuta, zoals gedrukt, kolomkop)
@@ -501,6 +509,11 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
             soort.add("waardevermindering")
         if taal.kasuitstroom and taal.kasuitstroom.fullmatch(tekst.rstrip(": ")) and taal.lease.search(f"{tekst} {zin}"):
             soort.add("leasebetaling")
+        # De rente kan pas door haar kop een betaling zijn; de regel zelf moet de rente of de betaling noemen.
+        if taal.betaalde_rente and _LEASE.search(f"{tekst} {tussenkop} {titel} {zin}") and any(
+                m.end() > len(voor) for voor in ("", f"{tussenkop} ", f"{titel} ")
+                for m in taal.betaalde_rente.finditer(voor + tekst)):
+            soort.add("betaalde_leaserente")
         onverklaard = next((t for t, _ in boven if not _verklaard(t, taal)), None)
         bedragen, open_, correcties = {}, {}, {}
         for jaar in {jaren[k] for k in cellen if k in jaren} if valuta else ():
@@ -688,14 +701,8 @@ def leasebetalingen(html, taalcode):
     taal = _taal(taalcode)
     if not taal or not taal.leasebetaling:
         return []
-    lezer = _Html()
-    lezer.feed(html)
-    lezer.close()
     gevonden = []
-    for deel in lezer.delen[::2]:
-        # Een zin kan over meer blokken lopen. Een nieuw blok begint alleen een zin als de tekst dat zelf laat zien.
-        regels = [r for r in map(_schoon, deel.split("\n")) if r]
-        tekst = "".join(("\n" if r[0].isupper() else " ") + r for r in regels)
+    for tekst in _lopend(html):
         for m in taal.leasebetaling.finditer(tekst):
             jaren = [(m["jaar"], *m.groups()[2:5]), *re.findall(rf"(\d{{4}}) ?: ?{_BEDRAG}", m["eerder"] or "")]
             munten = {_valutacode(teken) for _, teken, _, _ in jaren}
@@ -705,6 +712,28 @@ def leasebetalingen(html, taalcode):
                 gevonden.append(Leasebetaling(m["onderwerp"], m[0], munten.pop(), {
                     jaar: (b * 10 ** _SCHAAL[schaal], gedrukt) for jaar, (b, schaal, gedrukt) in bedragen.items()}))
     return gevonden
+
+
+def betaalde_leaserente(html, taalcode):
+    """De zinnen met een bedrag aan betaalde leaserente, als (genoemde jaren, zin).
+
+    Een verklaarde leasebetaling telt niet mee: die noemt de rente zonder haar bedrag."""
+    taal = _taal(taalcode)
+    if not taal or not taal.betaalde_rente:
+        return []
+    zinnen = [zin.strip() for tekst in _lopend(html)
+              for zin in re.split(r"(?<=[.!?;])\s|\n", taal.leasebetaling.sub("\n", tekst))]
+    return [(_jaren(zin), zin) for zin in zinnen
+            if _LEASE.search(zin) and taal.betaalde_rente.search(zin) and re.search(_BEDRAG, zin)]
+
+
+def _lopend(html):
+    """De tekst tussen de tabellen. Een zin kan over meer blokken lopen; alleen een hoofdletter begint een nieuwe."""
+    lezer = _Html()
+    lezer.feed(html)
+    lezer.close()
+    for deel in lezer.delen[::2]:
+        yield "".join(("\n" if r[0].isupper() else " ") + r for r in map(_schoon, deel.split("\n")) if r)
 
 
 def _laatste_zin(tekst):

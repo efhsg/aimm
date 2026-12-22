@@ -223,7 +223,7 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     const b = schaal ? bekend : {};
     return { jaar, op: getal(b.operationeel), vrij: getal(b.vrij), winst: mee.has(jaar) ? getal(b.groepswinst) : undefined,
       groepswinst: getal(bekend.groepswinst), winstvaluta: winstvaluta(kas) ?? "onbekende valuta", maat: schaal ? kas?.kasmaat : undefined,
-      buiten: !schaal && Object.keys(bekend).length > 0 ? { valuta: kas?.valuta ?? "onbekende valuta", bekend } : undefined };
+      buiten: !schaal && Object.keys(bekend).length > 0 ? { valuta: kas?.valuta ?? "onbekende valuta", bekend, bij: vaststelling(kas, "vrij") } : undefined };
   });
   const waarden = kolommen.flatMap(k => [k.op, k.vrij, k.winst]).filter((w): w is number => w != null);
   const [svg, breed] = useBreedte(520);
@@ -244,7 +244,8 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     : `${winstbedrag(k)}, niet in de vergelijking (${uitgesloten[k.jaar] ?? "niet vergelijkbaar"})`;
   const buiten = (k: typeof kolommen[number]) => k.buiten && [
     ...([["operationele kasstroom", "operationeel"], ["kas na leases en rente", "vrij"]] as const)
-      .map(([naam, veld]) => zin(naam, getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)),
+      .map(([naam, veld]) => zin(naam, getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)
+        + (veld === "vrij" && k.buiten!.bij ? ` (${k.buiten!.bij})` : "")),
     winstbedrag(k)].join(", ");
   // De uitgesloten winst van de getoonde kasjaren, per reden met elk bekend bedrag in zijn eigen valuta.
   const nietGetoond = (jaren: string, reden: string) => {

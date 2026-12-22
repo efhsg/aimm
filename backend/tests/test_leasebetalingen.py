@@ -16,13 +16,13 @@ def zin(betaald, eerder, plaats=ONDER_FINANCIERING, inhoud="repayment of princip
             f"<div>(2021: ${eerder} million), recognised in {plaats}.</div>")
 
 
-def tabel(rente, eerder):
+def tabel(rente, eerder, extra=""):
     return ("<div>10. Interest expense</div><table><tr><td></td><td>$ million</td><td>$ million</td></tr>"
             "<tr><td></td><td>2022</td><td>2021</td></tr>"
-            f"<tr><td>Interest expense related to leases</td><td>{rente}</td><td>{eerder}</td></tr></table>")
+            f"<tr><td>Interest expense related to leases</td><td>{rente}</td><td>{eerder}</td></tr>{extra}</table>")
 
 
-def aflossing(*verslagen, betaalde_rente=400):
+def aflossing(*verslagen, betaalde_rente=400, eigen_post=False):
     """De aflossing over 2021 in miljoenen, of None. Per verslag (boekjaar, zin, tabel); de kasopgave ligt vast."""
     sleutel = "2021-01-01", "2021-12-31", "USD"
     kas = dict(zip(("start", "datum", "valuta"), sleutel), basis="Hele groep", verwerkt=[], uitleg={}, herkomst={},
@@ -36,7 +36,9 @@ def aflossing(*verslagen, betaalde_rente=400):
         for begrip, html in ((BETALING, betaling), (RENTELAST, rente)):
             if html:
                 teksten[begrip][pub] = [("f", "en", html)]
-    leasebetalingen.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, teksten)
+    ankers = {pub: {(RENTE, "eigen:Leaserente")} for pub, _ in opties}
+    posten |= {"eigen:Leaserente": {150 * MILJOEN}} if eigen_post else {}
+    leasebetalingen.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, teksten, ankers)
     assert ("leases" in kas["bedragen"]) == ("leases" in kas.get("markeringen", {})) == ("leases" not in kas["ontbreekt"])
     return "leases" in kas["bedragen"] and int(kas["bedragen"]["leases"]) / MILJOEN or None
 
@@ -56,3 +58,13 @@ def test_leaserente_telt_een_keer_en_alleen_met_bewijs_uit_een_verslag():
             ([goed, (2023, zin("620", "680"), None)], 400),
             ([(2022, goed[1] + zin("620", "680"), goed[2])], 400)):
         assert aflossing(*verslagen, betaalde_rente=rente) is None
+
+
+def test_afzonderlijk_betaalde_leaserente_houdt_de_schatting_tegen():
+    goed = 2022, zin("620", "670"), tabel("170", "190")
+    betaald = "<tr><td>Interest paid on lease liabilities</td><td>140</td><td>150</td></tr>"
+    los = "<div>Interest paid on lease liabilities was $140 million (2021: $150 million).</div>"
+    for verslagen in ([(*goed[:2], tabel("170", "190", betaald))], [(2022, goed[1] + los, goed[2])],
+                      [goed, (2023, los, None)]):
+        assert aflossing(*verslagen) is None
+    assert aflossing(goed, eigen_post=True) is None

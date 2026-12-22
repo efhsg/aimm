@@ -2,7 +2,8 @@
 
 Uitdrukkelijke toestemming van stap 09j, alleen voor IFRS. De leasebetaling telt als de publicatie verklaart dat zij
 aflossing en rente omvat en onder financiering staat. De rente daarin zit al in de betaalde rente die AIMM aftrekt.
-Daarom telt alleen de betaling min de rentelast op leases extra mee; die last benadert de betaalde leaserente.
+Daarom telt alleen de betaling min de rentelast op leases extra mee; die last benadert de betaalde leaserente. Meldt
+een publicatie de betaalde leaserente afzonderlijk, dan vervalt die benadering en blijft de aflossing open.
 Beide posten komen uit dezelfde publicatie en periode, per post het XBRL-bedrag als dat er is. Een later verslag laat
 de toelichting op een ouder jaar vaak weg; elk verslag met dezelfde kasopgave mag haar daarom leveren.
 """
@@ -13,7 +14,7 @@ from functools import cache
 from typing import NamedTuple
 
 from .. import koppeltabellen
-from ..lezers.toelichting import leasebetalingen, tabellen
+from ..lezers.toelichting import betaalde_leaserente, leasebetalingen, tabellen
 from ..lezers.xbrl import boekjaar
 from ..publicaties import eerder, laatste
 from .groepsstaat import _bedrag
@@ -39,7 +40,7 @@ class _Opgave(NamedTuple):
     reden: str | None
 
 
-def vul_aan(jaren, opties, toelichtingen):
+def vul_aan(jaren, opties, toelichtingen, ankers):
     """Vul de open leasebetaling aan met de geschatte aflossing, of met de reden waarom zij open blijft."""
     @cache
     def zinnen(publicatie):
@@ -51,6 +52,21 @@ def vul_aan(jaren, opties, toelichtingen):
         return [(begrip, blok, regel) for begrip in TOELICHTINGEN
                 for blok, taal, html in toelichtingen[begrip].get(publicatie, ())
                 for tabel in tabellen(html, taal) for regel in tabel]
+
+    @cache
+    def rentezinnen(publicatie):
+        return [zin for begrip in TOELICHTINGEN for _, taal, html in toelichtingen[begrip].get(publicatie, ())
+                for zin in betaalde_leaserente(html, taal)]
+
+    def afzonderlijk(jaar, publicatie, posten):
+        """Hoe een publicatie de betaalde leaserente of een deel van de betaalde rente zelf meldt."""
+        eigen = [smal for breed, smal in ankers.get(publicatie, ())
+                 if breed in (_POSTEN["rente_financiering"], _POSTEN["leases"]) and smal in posten]
+        # Een zin zonder jaartal gaat over het boekjaar van het verslag.
+        return [*eigen, *(r.tekst for _, _, r in regels(publicatie)
+                          if "betaalde_leaserente" in r.soort and (jaar in r.bedragen or jaar in r.open)),
+                *(zin for genoemd, zin in rentezinnen(publicatie)
+                  if jaar in (genoemd or {boekjaar(date.fromisoformat(publicatie.verslagperiode))}))]
 
     for rij in jaren:
         kas = rij.get("kas") or {}
@@ -64,10 +80,10 @@ def vul_aan(jaren, opties, toelichtingen):
         for (pub, s), (posten, staten, _) in gemeld.items():
             if s == sleutel and (opgave := _lees(kas, posten, staten, zinnen(pub), regels(pub), pub.referentie)):
                 opgaven[pub] = opgave
-        _kies(kas, opgaven)
+        _kies(kas, opgaven, [m for (pub, _), (posten, _, _) in gemeld.items() for m in afzonderlijk(rij["jaar"], pub, posten)])
 
 
-def _kies(kas, opgaven):
+def _kies(kas, opgaven, afzonderlijk):
     volledig = {pub: o for pub, o in opgaven.items() if o.reden is None}
     betalingen = {pub: o for pub, o in opgaven.items() if o.betaling is not None}
     if not betalingen:
@@ -78,6 +94,9 @@ def _kies(kas, opgaven):
     if any(None not in (waarde, eigen) and waarde != eigen for pub, o in opgaven.items() if not eerder(pub, actueel[0])
            for waarde, eigen in zip(o[:2], keuze[:2])):
         reden = "De publicaties noemen verschillende bedragen voor de leasebetaling of de rentelast op leases"
+    if not reden and afzonderlijk:
+        reden = (f"Een publicatie meldt betaalde rente op leases afzonderlijk: \u201c{afzonderlijk[0]}\u201d. De rentelast mag haar "
+                 "dan niet benaderen, en dit bedrag is niet als bron toegestaan")
     if reden:
         kas["ontbreekt"]["leases"] = reden
         kas["herkomst"]["leases"] = {"bekend": [[tag, 0, extra] for tag, _, extra in keuze.termen]}
