@@ -34,7 +34,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
   De bronbestanden en het register van leveringen staan in één [gedeelde broncache](docs/broncache.md), de aandelenlijst,
   de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
-  [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`.
+  [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`. Na een start werkt ze
+  op de achtergrond bij wat een nieuwe versie anders berekent.
 - [Analyse](backend/aimm/analyse/__init__.py) berekent Verdienkracht uit de opgeslagen reeks. Per jaar bevat
   `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
   `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde

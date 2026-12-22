@@ -54,6 +54,7 @@ async def levensduur(app: FastAPI):
                 print(f"{aandeel['naam']}: {melding}", flush=True)
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
         app.state.uitvoerder = uitvoerder
+        uitvoerder.submit(werk_alles_bij)
         yield
 
 
@@ -199,6 +200,7 @@ def werk_bij(db, sleutel):
     actueel, vorige = normalisatie.gegevensbasis(reeksen), opslag.actuele_levering(sleutel)
     if vorige in onleesbaar and (actueel is None or _tijd(reeksen[actueel]) <= _tijd(reeksen[vorige])):
         # Alleen een nieuwere levering verdringt cijfers die nu niet opnieuw te berekenen zijn.
+        db.commit()
         return reeksen, vorige
     if actueel:
         for naam, module in ANALYSES.items():
@@ -208,6 +210,24 @@ def werk_bij(db, sleutel):
         opslag.kies(sleutel, actueel)
     db.commit()
     return reeksen, actueel
+
+
+def werk_alles_bij():
+    """Reken na een start alles bij wat een nieuwe versie anders berekent, zodat openen daar niet op wacht. Zonder bronvraag."""
+    with verbinding() as db:
+        aandelen = Aandelen(db).lijst()
+    for aandeel in aandelen:
+        id, code = aandeel["id"], aandeel["code"]
+        try:
+            with verbinding() as db:
+                if sleutel := Jaarcijfers(db).onderneming(id):
+                    werk_bij(db, sleutel)
+                notering = lees_notering(db, id, code)
+                if Prijzen(db).uitkomst(id, code):
+                    _bereken_prijs(db, id, notering["isin"], code, notering["valuta"])
+        except Exception as fout:
+            # Eén aandeel houdt de rest niet tegen; bij het openen volgt een nieuwe poging met de fout op het scherm.
+            print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
 def _tijd(reeks):
@@ -360,11 +380,16 @@ def open_prijs(id: int, code: str):
         for bron, bestand in nieuw.items():
             prijzen.bewaar_bron(id, code, bron, bestand)
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
-        reeks = _actuele_reeks(db, id)
-        prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(prijzen.bronnen(id, code), reeks, *notering))
-        prijzen.bewaar_uitkomst(id, code, analyse.prijs(reeks, prijzen.gegevens(id, code)))
-        uitkomst = prijzen.uitkomst(id, code)
+        uitkomst = _bereken_prijs(db, id, *notering)
     return {"code": code, "analyse": uitkomst, "fouten": fouten}
+
+
+def _bereken_prijs(db, id, isin, code, valuta):
+    """Bereken en bewaar Prijs uit de opgeslagen bestanden en jaarcijfers, zonder bronvraag."""
+    prijzen, reeks = Prijzen(db), _actuele_reeks(db, id)
+    prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(prijzen.bronnen(id, code), reeks, isin, code, valuta))
+    prijzen.bewaar_uitkomst(id, code, analyse.prijs(reeks, prijzen.gegevens(id, code)))
+    return prijzen.uitkomst(id, code)
 
 
 def _actuele_reeks(db, id):
