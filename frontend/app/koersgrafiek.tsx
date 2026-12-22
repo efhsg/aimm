@@ -77,7 +77,7 @@ export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
   </div>;
 }
 
-const getalOfDeel = (w: string) => Number(w).toLocaleString("nl-NL", { maximumFractionDigits: 6 });
+export const getalOfDeel = (w: string) => Number(w).toLocaleString("nl-NL", { maximumFractionDigits: 6 });
 
 /** Waarom de lijn later begint dan de geleverde koersen. */
 function grenstekst(g: Grens, begin: Begin) {

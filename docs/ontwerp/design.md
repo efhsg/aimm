@@ -118,8 +118,10 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 
 [Prijs](../../frontend/app/prijs.tsx) begint met de kaart “Hoe verliep de koers?”
 ([koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx)): de laatste slotkoers in de kop, de periodekeuze, de verandering in woorden,
-de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan drie tegels: koers / winst, winst per aandeel en beurswaarde. Daaronder staat
-**Bekijk bedragen**, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
+de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels: koers / winst, winst per aandeel,
+beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
+([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met koers / winst per boekjaar en nu, één zin over laagste, middelste en hoogste, en per
+open jaar de reden. Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
 De tegels hebben geen link. Is koers / winst van een eerdere dag, dan heet de tegel “laatst berekenbaar”, met de datum in beeld. Een uitkomst zonder
 betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
@@ -158,6 +160,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
+| Hoe verhoudt nu zich tot eerdere jaren? | Losse punten vanaf nul met de middelste waarde als streeplijn, onder elk jaartal de winst per aandeel en zo nodig de splitsing. Een jaar zonder punt is een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
 
@@ -263,7 +266,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
    economische waarde en vereiste prestatie. Voor de laatste twee is er nog geen vorm.
 2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
    toekomstig jaar eruitziet naast een feit.
-3. **Geen vergelijking voor de koers.** Waarmee een koers of koers / winst wordt vergeleken, ligt niet vast.
+3. **Alleen vergelijking met de eigen historie.** Koers / winst staat naast eerdere boekjaren. Een vergelijking met andere bedrijven heeft nog geen vorm.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 
 ### Tegenstrijdig in de code

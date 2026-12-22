@@ -6,7 +6,7 @@ Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen
 from datetime import date
 
 from ..noteringen import hoofdvaluta
-from . import koersreeks
+from . import historie, koersreeks
 from .lezers import identificatie as lezer
 from .lezers.prijs import dagkoersen, slotkoersen, splitsingen
 
@@ -77,10 +77,17 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     paar, splits = _paar(reeks, valuta), _splitsingen(bestanden)
     begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
+    hoofd, deler = hoofdvaluta(valuta)
+    verloop = koersreeks.vergelijkbaar(dagen, deler, begin, splits)
+
+    def wisselkoersen(naar):
+        return bestanden.get(_wisselbron((hoofd, naar)))
+
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
-            "reeks": koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], begin, splits),
+            "reeks": verloop,
+            "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
 
 
@@ -126,8 +133,9 @@ def _splitsingen(bestanden):
     if bestand is None:
         return {"reden": "De splitsingshistorie is niet opgehaald."}
     return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
+            # Een regel van 1 voor 1 verandert het aantal aandelen niet en is voor geen enkele uitkomst een splitsing.
             "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
-                      for datum, nieuw, oud in splitsingen(bestand.inhoud)]}
+                      for datum, nieuw, oud in splitsingen(bestand.inhoud) if nieuw != oud]}
 
 
 def _eenheid(bestand, isin):

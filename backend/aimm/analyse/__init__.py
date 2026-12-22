@@ -2,8 +2,8 @@
 
 from ..boekjaren import MAX_BOEKJAREN
 from . import banken, ondernemingen, verzekeraars
-from .prijs import prijs as prijs
-from .prijs import verouderd as prijs_verouderd
+from .prijs import prijs as _prijs
+from .prijs import verouderd as _prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 
@@ -19,6 +19,16 @@ def verouderd(analyse, reeks):
             or analyse.get("max_boekjaren") != MAX_BOEKJAREN
             or analyse.get("publicatiekeuze") != reeks.get("publicatiekeuze")
             or analyse.get("opgehaald_op") != reeks.get("opgehaald_op"))
+
+
+def prijs(reeks: dict | None, gegevens: dict) -> dict:
+    """Het kasrendement rust op dezelfde kas, met dezelfde voorbehouden, als Verdienkracht."""
+    verdienkracht = analyseer(reeks) if reeks and reeks["model"] == "onderneming" else {}
+    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE)
+
+
+def prijs_verouderd(uitkomst, reeks, gegevens):
+    return _prijs_verouderd(uitkomst, reeks, gegevens, ANALYSEVERSIE)
 
 
 def analyseer(reeks: dict) -> dict:

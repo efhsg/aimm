@@ -225,8 +225,7 @@ def _periode(jaren, maat):
     zijn ook de totalen een grens.
     """
     uitkomst = _vergelijkbaar(jaren, maat)
-    begrensd = {str(r["jaar"]): f"Alleen een bovengrens bekend. {r['kas']['grenzen'][maat]['reden']}" for r in jaren
-                if "verschil" in r["kas"].get("bedragen", {}) and maat in r["kas"].get("grenzen", {})}
+    begrensd = _begrensd(jaren, maat)
     if not begrensd:
         return uitkomst
     if "totalen" not in uitkomst:
@@ -235,6 +234,28 @@ def _periode(jaren, maat):
         return {**ruim, "grens": {"soort": "hoogstens", "jaren": sorted(mee), "velden": dict(_GRENSSOORT)}} if mee else ruim
     uitkomst["uitgesloten"] = {j: r for j, r in uitkomst["uitgesloten"].items() if j not in begrensd}
     return {**uitkomst, "grensjaren": begrensd}
+
+
+def _begrensd(jaren, maat):
+    return {str(r["jaar"]): f"Alleen een bovengrens bekend. {r['kas']['grenzen'][maat]['reden']}" for r in jaren
+            if "verschil" in r["kas"].get("bedragen", {}) and maat in r["kas"].get("grenzen", {})}
+
+
+def gemiddelde(jaren, minimum=3):
+    """Kas na leases en rente gemiddeld over de jaren die vergelijkbaar zijn met het laatste, met elk voorbehoud.
+
+    Genoeg volledige jaren gaan voor. Anders tellen ook jaren met alleen een bovengrens mee en is het gemiddelde er een.
+    """
+    laatste = jaren[-1]["jaar"]
+    for begrensd in ((), _begrensd(jaren, "vrij")):
+        periode = _vergelijkbaar(jaren, "vrij", begrensd)
+        if laatste in periode["jaren"] and len(periode["jaren"]) >= minimum:
+            passend = [r for r in jaren if r["jaar"] in periode["jaren"]]
+            totalen, maat = _som(passend)
+            return {"jaren": sorted(periode["jaren"]), "bedrag": str(Decimal(totalen["vrij"]) / len(passend)),
+                    "kasmaat": maat, "uitgesloten": periode["uitgesloten"]}
+    return {"reden": f"Er zijn geen {minimum} boekjaren met kas die vergelijkbaar is met {laatste}.",
+            "uitgesloten": periode["uitgesloten"]}
 
 
 def _vergelijkbaar(jaren, maat, begrensd=()):

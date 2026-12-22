@@ -84,7 +84,7 @@ def vergelijkbaar(dagen, deler, begin, splitsingen):
     for s in sorted(lijst, key=lambda s: s["datum"], reverse=True):
         voor, na = (max((d for d in data if d < s["datum"]), default=None),
                     min((d for d in data if d >= s["datum"]), default=None))
-        if voor is None or na is None or s["nieuw"] == s["oud"]:
+        if voor is None or na is None:
             continue
         verwerkt = _verwerkt(dagen[voor], dagen[na], float(s["nieuw"]) / float(s["oud"]))
         if verwerkt is None:
@@ -117,6 +117,15 @@ def _verhouding(voor, na):
 def _correctie(dag):
     """De koers gedeeld door de gecorrigeerde koers: verandert alleen door een splitsing of dividend."""
     return dag[0] / dag[1] if dag[1] else None
+
+
+def verwerkt(dagen, splitsing):
+    """Of alle geleverde koersen van vóór deze splitsing haar al bevatten; None als dat onzeker is."""
+    voor, na = (max((d for d in dagen if d < splitsing["datum"]), default=None),
+                min((d for d in dagen if d >= splitsing["datum"]), default=None))
+    if voor is None or na is None:
+        return False  # de reeks reikt nog niet tot over de splitsing
+    return _verwerkt(dagen[voor], dagen[na], float(splitsing["nieuw"]) / float(splitsing["oud"]))
 
 
 def _verwerkt(voor, na, factor):
