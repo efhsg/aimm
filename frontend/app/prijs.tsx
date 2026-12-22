@@ -64,7 +64,7 @@ type Antwoord = { analyse: Prijsanalyse | (Koersdeel & { reden: string }) | null
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
 const aandelen = (waarde: string) => Number(waarde).toLocaleString("nl-NL");
 
-/** De prijs van vandaag. Staat los van een lopende ophaalbeurt; nieuwe jaarcijfers geven een nieuwe berekening. */
+/** De prijs op de laatste slotkoers. Staat los van een lopende ophaalbeurt; nieuwe jaarcijfers geven een nieuwe berekening. */
 export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
   aandeel: { id: number; code: string }; cijfers: Jaarcijfers;
   /** Het adres van het tabblad met de jaarcijfers. */
@@ -126,7 +126,7 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
         knop={<button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>}
       {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
       <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")}/>
-      <Perspectief a={a} vers={!fout && !antwoord!.fouten.koers}/>
+      <Perspectief a={a}/>
       <Bedragen a={a} verdienkracht={verdienkracht}/>
     </>}
   </section>;
@@ -213,9 +213,9 @@ function Kasrendement({ k, koersdag }: { k: Prijsanalyse["kasrendement"]; koersd
 }
 
 /** Koers / winst van nu naast die aan het eind van de laatste boekjaren. Zonder oordeel: dat volgt pas bij de waardering. */
-function Perspectief({ a, vers }: { a: Prijsanalyse; /** Of de koers van de laatste opvraag is. */ vers: boolean }) {
-  const { historie: h, koers_winst: kw, winst, kasrendement: kas } = a;
-  const actueel: Actueel | undefined = kw.waarde == null ? undefined : { waarde: kw.waarde, datum: kw.datum!, vandaag: vers && !kw.terugval,
+function Perspectief({ a }: { a: Prijsanalyse }) {
+  const { koers, historie: h, koers_winst: kw, winst, kasrendement: kas } = a;
+  const actueel: Actueel | undefined = kw.waarde == null ? undefined : { waarde: kw.waarde, datum: kw.datum!,
     winst: winst.jaar!.waarde!, valuta: winst.valuta!, jaar: winst.boekjaar! };
   const winstjaren = h.reden === undefined && winstvaluta(h.jaren);
   return <div className="card">
@@ -224,12 +224,12 @@ function Perspectief({ a, vers }: { a: Prijsanalyse; /** Of de koers van de laat
       {h.reden !== undefined ? <p><strong>Historie open.</strong> {h.reden}</p> : <>
         <p className={styles.legenda}>
           {h.mediaan && <span><i className={styles.middenlijn}/>Middelste waarde van de boekjaren: {percentage(Number(h.mediaan))}</span>}
-          {winstjaren && <span>Onder elk jaartal: winst per aandeel in {winstjaren}{actueel && `, bij ${actueel.vandaag ? "vandaag" : dag(actueel.datum)} die over ${actueel.jaar}`}</span>}
+          {winstjaren && <span>Onder elk jaartal: winst per aandeel in {winstjaren}{actueel && `, bij ${dag(actueel.datum)} die over ${actueel.jaar}`}</span>}
         </p>
         <Historiegrafiek historie={h} actueel={actueel}/>
         <p>{historiezin(h, actueel)}</p>
         {zonderPunt(h.jaren).map(([jaren, reden]) => <p key={reden}><strong>{jaren}</strong> · {reden}</p>)}
-        {!actueel && <p><strong>Vandaag</strong> · {kw.reden}</p>}
+        {!actueel && <p><strong>{koers.datum ? dag(koers.datum) : "Laatste koers"}</strong> · {kw.reden}</p>}
         {a.begin.soort === "onbevestigd" && h.jaren.some(j => j.waarde) && <p><strong>Let op.</strong> Het begin van deze notering is
           niet bevestigd; oudere koersen kunnen bij een voorganger horen.</p>}
         <p className="muted">Een hoge waarde kan ook door een lage winst komen. De eigen historie bewijst niet dat een prijs terecht is.</p>

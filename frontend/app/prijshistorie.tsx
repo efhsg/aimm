@@ -17,8 +17,8 @@ export type Boekjaar<Feit = unknown> = {
 export type Historie<Feit = unknown> = { reden: string } | {
   reden?: undefined; jaren: Boekjaar<Feit>[]; laagste?: string; mediaan?: string; hoogste?: string;
 };
-/** Het punt van nu; zonder `vandaag` hoort het bij een eerdere dag en staat die erbij. */
-export type Actueel = { waarde: string; datum: string; vandaag: boolean; winst: string; valuta: string; jaar: number };
+/** De laatste koers / winst, met de dag van haar slotkoers: die kan ouder zijn dan vandaag. */
+export type Actueel = { waarde: string; datum: string; winst: string; valuta: string; jaar: number };
 
 export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${getalOfDeel(s.oud)}`;
 const getal = (w: string | number) => percentage(Number(w));
@@ -31,10 +31,10 @@ export function Historiegrafiek({ historie: { jaren, mediaan }, actueel }: { his
   const kolommen = [
     ...jaren.map(j => ({ sleutel: String(j.jaar), kop: [String(j.jaar)], waarde: j.waarde, winst: j.winst?.waarde, overgang: j.overgang,
       leeg: !j.niet_zinvol ? "open" : Number(j.winst!.waarde) < 0 ? "verlies" : "geen winst" })),
-    ...actueel ? [{ sleutel: "nu", kop: actueel.vandaag ? ["vandaag"] : kort(actueel.datum), waarde: actueel.waarde, winst: actueel.winst,
+    ...actueel ? [{ sleutel: "nu", kop: kort(actueel.datum), waarde: actueel.waarde, winst: actueel.winst,
       overgang: undefined, leeg: "" }] : [],
   ];
-  // In de laatste kolom past ook op een telefoon het woord "vandaag".
+  // In de laatste kolom past ook op een telefoon de datum.
   const laatste = actueel ? Math.max(58, breed / kolommen.length) : 0;
   const kolom = (breed - laatste) / jaren.length;
   const x = (i: number) => i < jaren.length ? (i + 0.5) * kolom : breed - laatste / 2;
@@ -52,7 +52,7 @@ export function Historiegrafiek({ historie: { jaren, mediaan }, actueel }: { his
       j.waarde ? getal(j.waarde) : j.niet_zinvol ? "niet zinvol" : "open"}${
       j.winst?.waarde != null ? `, winst per aandeel ${perAandeel(j.winst.waarde, j.winst.valuta!)}` : ""}${
       j.overgang ? `, na splitsing ${opsomming.format(j.overgang.map(verhouding))}` : ""}`).join(". ")}.${
-      actueel ? ` ${actueel.vandaag ? "Vandaag" : dag(actueel.datum)}: ${getal(actueel.waarde)}, winst per aandeel ${perAandeel(actueel.winst, actueel.valuta)}.` : ""}${
+      actueel ? ` ${dag(actueel.datum)}: ${getal(actueel.waarde)}, winst per aandeel ${perAandeel(actueel.winst, actueel.valuta)}.` : ""}${
       mediaan ? ` Middelste waarde van de boekjaren: ${getal(mediaan)}.` : ""}`}>
     {actueel && <rect x={breed - laatste} width={laatste} height={hoogte} className={styles.nieuwstejaar}/>}
     <line x1={0} x2={breed} y1={y(0)} y2={y(0)} className={styles.nullijn}/>
@@ -90,7 +90,7 @@ function kort(datum: string) {
 
 /** Wat de grafiek laat zien, in één zin. */
 export function historiezin({ jaren, laagste, mediaan, hoogste }: Exclude<Historie, { reden: string }>, actueel?: Actueel) {
-  const nu = actueel && `${actueel.vandaag ? "Vandaag" : `Op ${dag(actueel.datum)}`} ${getal(actueel.waarde)}.`;
+  const nu = actueel && `Op ${dag(actueel.datum)}: ${getal(actueel.waarde)}.`;
   const berekend = jaren.filter(j => j.waarde).map(j => j.jaar);
   const toen = mediaan ? `Aan het eind van de boekjaren ${jarenreeks(berekend)} lag koers / winst tussen ${getal(laagste!)} en ${
     getal(hoogste!)}, met ongeveer ${getal(mediaan)} in het midden.`
