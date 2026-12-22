@@ -35,13 +35,14 @@ def publicatie(verslag, referentie, ingediend, boekjaar, taxonomieen):
 
 
 def sec(kenmerken, bestanden):
-    """Elke SEC-indiening in Companyfacts, per dossiernummer. Leeg als ESEF de publicatie levert."""
+    """Elke SEC-indiening in Companyfacts, per dossiernummer, ook zonder feiten die haar grondslag bewijzen.
+    Leeg als ESEF de publicatie levert."""
     if esef(kenmerken, bestanden) or "SEC" not in bestanden or not kenmerken.cik:
         return {}
     feiten = sec_bron(bestanden["SEC"], kenmerken.cik).get("facts", {})
     indieningen = {}
-    for taxonomie in TAXONOMIEEN:
-        for _, _, r in regels(feiten.get(taxonomie, {})):
+    for taxonomie, begrippen in feiten.items():
+        for _, _, r in regels(begrippen):
             indieningen.setdefault(r["accn"], (r, set()))[1].add(taxonomie)
     return {nummer: publicatie(f"SEC {r.get('form')}", nummer, r["filed"], r.get("fy"), taxonomieen)
             for nummer, (r, taxonomieen) in indieningen.items()}
@@ -50,11 +51,16 @@ def sec(kenmerken, bestanden):
 def us_gaap(bestanden, cik, publicaties):
     """De us-gaap-feiten van Companyfacts zonder indieningen waarvan de grondslag strijdig is."""
     feiten = sec_bron(bestanden["SEC"], cik)["facts"].get("us-gaap", {})
-    if all(p["grondslag"] for p in publicaties.values()):
+    strijdig = {nummer for nummer, p in publicaties.items() if _strijdig(p)}
+    if not strijdig:
         return feiten
-    return {tag: {**feit, "units": {munt: [r for r in opgaven if publicaties.get(r.get("accn"), {}).get("grondslag")]
+    return {tag: {**feit, "units": {munt: [r for r in opgaven if r.get("accn") not in strijdig]
                                     for munt, opgaven in feit.get("units", {}).items()}}
             for tag, feit in feiten.items()}
+
+
+def _strijdig(p):
+    return len(p["taxonomieen"]) > 1
 
 
 def _nieuwste(publicaties):
@@ -82,7 +88,7 @@ def niet_verwerkt(publicaties):
 def _uitsluiting(p, grondslag):
     if not p["grondslag"]:
         return ("De publicatie bevat feiten van zowel us-gaap als ifrs-full. De grondslag is strijdig."
-                if p["taxonomieen"] else "De publicatie bevat geen XBRL-feiten van IFRS of US GAAP.")
+                if _strijdig(p) else "De publicatie bevat geen XBRL-feiten van IFRS of US GAAP.")
     if p["grondslag"] != grondslag:
         return f"De publicatie volgt {p['grondslag']}; de vergelijking gebruikt alleen {grondslag}."
     if p["verslag"] in _JAARVERSLAGEN and not _verwerkt(p):
@@ -97,7 +103,7 @@ def vastgesteld(publicaties):
                       or [p for p in jaarverslagen if p["grondslag"]])
     grondslag = basis and basis["grondslag"]
     bewijs = [{**p, "uitgesloten": _uitsluiting(p, grondslag)} for p in publicaties.values()
-              if p["verslag"] in _JAARVERSLAGEN or (p["verslag"] in _HERZIENINGEN and not p["grondslag"])]
+              if p["verslag"] in _JAARVERSLAGEN or (p["verslag"] in _HERZIENINGEN and _strijdig(p))]
     bewijs.sort(key=lambda p: (p["ingediend"], p["referentie"]), reverse=True)
     uitkomst = {"grondslag": grondslag, "grondslagbewijs": bewijs}
     if grondslag:

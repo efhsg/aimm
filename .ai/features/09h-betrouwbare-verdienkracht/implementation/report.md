@@ -18,7 +18,8 @@ van de gegevensbasis. Een nieuwe levering zonder bruikbare jaarcijfers verdringt
 **§2 De publicatie bewijst de grondslag.** Elke publicatie krijgt een eigen grondslag uit de taxonomie van
 al haar XBRL-feiten, los van het financiële model (`normalisatie/grondslag.py`). Een publicatie met
 strijdig of ontbrekend bewijs levert geen feiten, ook niet als ze ouder is. Het scherm noemt haar, met de
-reden. Het bewijs per publicatie staat onder Verdienkracht. Een SEC-jaarverslag dat AIMM niet verwerkt
+reden. Een SEC-indiening telt mee in deze lijst zodra Companyfacts haar noemt, ook met alleen DEI-feiten.
+Het bewijs per publicatie staat onder Verdienkracht. Een SEC-jaarverslag dat AIMM niet verwerkt
 (alles behalve us-gaap 10-K) toont IFRS of US GAAP en welke uitkomsten ontbreken.
 
 **§3 Bekend bedrag buiten de vergelijking.** De kasgrafiek volgt de valuta van de vergelijking. Een
@@ -45,6 +46,8 @@ FIRDS geeft de LEI. C is Apple (CIK 320193).
 | Aantal aanvragen bij verversen | ESEF-register 1, ESEF-verslagen 10 |
 | Publicaties van Ahold met de indeling bank en verzekeraar | IFRS, bewezen door vijf ESEF-verslagen |
 | Genuine Parts met een toegevoegd `ifrs-full`-feit in de 10-K over 2022 | Alleen die indiening is uitgesloten, met de reden; US GAAP en tien boekjaren blijven staan |
+| Apple met alleen DEI-feiten voor de nieuwste 10-K `0000320193-26-000026` | De 10-K over 2026 staat op het scherm als "Niet in de vergelijking … grondslag open. De publicatie bevat geen XBRL-feiten van IFRS of US GAAP." US GAAP en 2016–2025 blijven staan. Met daarnaast een toegevoegd `ifrs-full`-feit in de 10-K over 2022 blijft ook die uitgesloten als strijdig. In beide gevallen is de analyse buiten de bewijslijst gelijk aan `b7a36be` |
+| Apple met alleen DEI-feiten in alle indieningen | Geen jaarcijfers, grondslag open, met dezelfde reden |
 | Ahold met een toegevoegd `us-gaap`-feit in het ESEF-verslag over 2023 | Alleen dat verslag is uitgesloten; 2023 komt uit de vergelijkende cijfers van het verslag over 2024 |
 | Novartis (20-F `0001114448-26-000004`) en Shell-SEC (20-F `0001628280-26-017024`), opgeslagen leveringen | SEC, IFRS, "AIMM verwerkt IFRS-jaarcijfers uit een SEC 20-F nog niet", met de ontbrekende uitkomsten |
 | Browser: kas 2025 in USD en groepswinst in EUR; 2021 en 2022 kas in EUR en winst in USD (fictief) | "groepswinst 95 miljoen EUR", "2021: 70 miljoen USD" en "2022: 0 miljoen USD", ook voor schermlezers |
@@ -72,6 +75,8 @@ omdat de proef de cijfers van twee echte ondernemingen combineert.
 
 ## Beperkingen
 
+- **Indiening buiten Companyfacts.** Ontbreekt een SEC-indiening geheel in Companyfacts, dan staat zij niet in de
+  bewijslijst.
 - **Opnieuw ophalen** in het scherm bevraagt echte bronnen. Die kennen A en B niet.
 - **Beschadigd bewijs.** Is een nog niet beoordeeld identificatiebestand onder een LEI onleesbaar, dan
   stopt elke opvraag die ophaalt, met het nummer van die levering. Een strijdige koppeling is dan niet uit

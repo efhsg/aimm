@@ -179,7 +179,7 @@ function Grondslag({ analyse }: { analyse: Uitkomst["analyse"] }) {
   const overig = bewijs.filter(p => !uitgesloten.includes(p));
   return <>
     {analyse.grondslag_reden && <><br/>Grondslag open: {analyse.grondslag_reden}</>}
-    {uitgesloten.map(p => <span key={p.referentie}><br/>Niet in de vergelijking: {naam(p)}. {p.uitgesloten}</span>)}
+    {uitgesloten.map(p => <span key={p.referentie}><br/>Niet in de vergelijking: {naam(p)} · {p.grondslag ?? "grondslag open"}. {p.uitgesloten}</span>)}
     {overig.length > 0 && <details><summary>Bewijs voor de grondslag per publicatie</summary><ul>
       {overig.map(p => <li key={p.referentie}>{naam(p)} · {p.taxonomieen.length
         ? `XBRL-feiten in ${p.taxonomieen.join(" en ")}` : "geen XBRL-feiten van IFRS of US GAAP"} · {p.grondslag ?? "grondslag open"}</li>)}
