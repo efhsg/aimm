@@ -6,7 +6,7 @@
 
 **Hoeveel keer de jaarwinst per aandeel betaal ik vandaag?**
 
-Deze stap vult het tabblad **Prijs** uit [stap 06b](../06b-navigatie-per-aandeel/spec.md)
+Deze stap vult het tabblad **Prijs** uit [stap 06b](../.archive/06b-navigatie-per-aandeel/spec.md)
 en vervangt daar "Nog niet berekend". Bij een reguliere onderneming zie ik:
 
 1. **Koers / winst** als hoofdgetal, met het boekjaar van de winst.
@@ -25,7 +25,7 @@ geen "laag", "hoog" of kleuroordeel bij.
 
 Op `main` (`23c3cd6`) staat "Nog niet berekend" in een
 [tegel op Verdienkracht](../../../frontend/app/verdienkracht/kerncijfers.tsx).
-[Stap 06b](../06b-navigatie-per-aandeel/spec.md) verplaatst die tekst naar **Prijs**
+[Stap 06b](../.archive/06b-navigatie-per-aandeel/spec.md) verplaatst die tekst naar **Prijs**
 en voegt de gedeelde kop en de tabbladen toe. Stap 07 bouwt daarop voort.
 
 [Ophalen](../../../backend/aimm/ophalen/eodhd.py) kan al slotkoersen opvragen.
@@ -178,7 +178,7 @@ volgende vaste slotkoersen van 21 december 2026 zonder ze op te halen.
 
 Bij Shell levert 37,225 × 1,27725 / 3,00 afgerond **15,8** op. Wie eerst
 afrondt op 37,23 GBP komt op **15,9**. Controleer ook dat bij
-[ING en NN](../06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
+[ING en NN](../.archive/06b-navigatie-per-aandeel/spec.md#proef-in-de-loop) de melding
 op Prijs staat en hun eigen maatstaven op Verdienkracht behouden blijven.
 
 Beproef met aangepaste invoer ook een verlies, een splitsing na publicatie,

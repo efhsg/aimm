@@ -46,3 +46,45 @@ Per geval ging er precies één verversingsverzoek uit.
   ophaalbeurt, net als bij het openen van Verdienkracht. De kop gebruikt dezelfde gegevens.
 - Er is geen blijvende test toegevoegd. `check.sh` en `architectuur.sh` zijn niet gedraaid;
   de productiebouw met typecontrole slaagde.
+
+<!-- promptmanager-loop-run-trace run=687 -->
+## Runspoor AIMM #92
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #92 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #92
+- Keten: `Implementation`
+- Branch: `delivery/run-687-06b-navigatie-per-aandeel` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `48c3aa8078e4`, spec `8f3e50a2fb62`
+
+### Release
+
+- Releasecommit: `edaef72313a8`
+- Mergecommit: `4d2f33bb771d`
+- Gedeployde commit: `4d2f33bb771d`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `48c3aa8078e4`, spec `8f3e50a2fb62`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `48c3aa8078e4`, spec `8f3e50a2fb62`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `48c3aa8078e4`, spec `8f3e50a2fb62`
+- Eerdere controlerondes: 0
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `48c3aa8078e4`, spec `8f3e50a2fb62`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #11922): controles green in 28 s, review in 109 s
+
+### Acceptatieproeven
+
+- Versie `edaef72313a8`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 05:48:55: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

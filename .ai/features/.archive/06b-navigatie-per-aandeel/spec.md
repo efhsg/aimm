@@ -11,17 +11,17 @@ Kwaliteit en prijs zijn twee vragen. Elk aandeel krijgt daarom twee tabbladen:
 1. **Verdienkracht** beantwoordt de vraag of dit een goed bedrijf is. Ik houd alle
    cijfers, voorbehouden en bronverwijzingen die ik nu zie.
 2. **Prijs** beantwoordt straks de vraag wat ik betaal. Tot
-   [stap 07](../07-huidige-prijs/spec.md) lees ik hier alleen "Nog niet berekend".
+   [stap 07](../../07-huidige-prijs/spec.md) lees ik hier alleen "Nog niet berekend".
 
 Boven beide tabbladen staat dezelfde kop. Ik zie altijd over welk aandeel het gaat
 en kom met één klik bij de andere vraag. Wisselen verandert geen cijfers.
 De beursvaluta hoort bij de notering, de jaarcijfers houden de valuta van het jaarverslag.
-Pas de regel over beursvaluta in [Cijfers en taal](../../../docs/ontwerp/design.md#5-cijfers-en-taal)
+Pas de regel over beursvaluta in [Cijfers en taal](../../../../docs/ontwerp/design.md#5-cijfers-en-taal)
 aan zodat die ook de notering in de kop omvat.
 
 ## Weergave
 
-Volg [Kop en tabbladen](../../../docs/ontwerp/design.md#kop-en-tabbladen) in het ontwerp.
+Volg [Kop en tabbladen](../../../../docs/ontwerp/design.md#kop-en-tabbladen) in het ontwerp.
 Het [canvas](https://claude.ai/artifact/XnGnafvYJYenryHNtWsKbG) toont de kop en de tabbladen.
 De inhoud van Prijs op het canvas hoort bij latere stappen. Bij verschil geldt deze spec.
 
@@ -38,7 +38,7 @@ Is het einde van het boekjaar niet bekend, dan valt dat deel weg, zoals nu.
 
 **Verdienkracht.** Bij reguliere ondernemingen verhuist de inhoud van de tegel
 Prijs naar het nieuwe tabblad. De vier financiële tegels blijven staan. Onder
-**Van winst naar kas** blijft de tabel [Groei en herinvestering](../.archive/09-groei-en-herinvestering/spec.md)
+**Van winst naar kas** blijft de tabel [Groei en herinvestering](../09-groei-en-herinvestering/spec.md)
 met de meetellende jaren, de gemiddelden en **Herkomst**. Banken en verzekeraars
 houden hun eigen maatstaven en krijgen geen rij tegels.
 De periodekeuze, **Opnieuw ophalen** en de meldingen blijven gelijk.
@@ -56,7 +56,7 @@ verzekeraars. Er staat geen periodekeuze en geen **Opnieuw ophalen**.
   ophaalbeurt, dan gaat die door en zie ik haar stand als ik terugkom.
   Is de beurt op Prijs afgerond, dan zie ik bij terugkomst dezelfde melding als
   wanneer ik op Verdienkracht was gebleven. Voor elke wijziging die de
-  [bestaande vergelijking](../../../frontend/app/verdienkracht/index.tsx) meldt,
+  [bestaande vergelijking](../../../../frontend/app/verdienkracht/index.tsx) meldt,
   zie ik het boekjaar en de oude en nieuwe waarde. Dat geldt ook voor de
   geschatte vervangingsbehoefte.
 - De keuze voor 5 of 10 jaar blijft staan als ik naar Prijs ga en terugkom.
@@ -65,8 +65,8 @@ Deze stap raakt alleen Rapportage. Ophalen, normalisatie, opslag en analyse vera
 
 ## Onderbouwing
 
-- De [roadmap](../../../docs/roadmap.md#paginas-per-aandeel) verdeelt de vragen over de tabbladen.
-  Het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md) houdt kwaliteit en prijs gescheiden.
+- De [roadmap](../../../../docs/roadmap.md#paginas-per-aandeel) verdeelt de vragen over de tabbladen.
+  Het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md) houdt kwaliteit en prijs gescheiden.
 - Het [archief van AIMM](https://github.com/efhsg/aimm-archief) gebruikte dezelfde vorm: één kop
   per aandeel met tabbladen als links. Die verving daar één lange pagina.
 
@@ -96,7 +96,7 @@ Deze stap raakt alleen Rapportage. Ophalen, normalisatie, opslag en analyse vera
 ## Proef in de Loop
 
 Vergelijk op dezelfde leveringen vóór en na de wijziging. Zet in de
-[eigen testomgeving](../../../README.md#ondernemingen-klaarzetten) met
+[eigen testomgeving](../../../../README.md#ondernemingen-klaarzetten) met
 `sh scripts/klaarzetten.sh SHEL.LSE INGA.AS NN.AS` de drie bedrijfsmodellen klaar.
 Bij alle drie blijven de kop en de gekozen notering gelijk bij het wisselen.
 
@@ -122,6 +122,6 @@ verversingsverzoek.
 
 ## Buiten deze stap
 
-- Koers, koers / winst en beurswaarde. Dat is [stap 07](../07-huidige-prijs/spec.md).
+- Koers, koers / winst en beurswaarde. Dat is [stap 07](../../07-huidige-prijs/spec.md).
 - De tabbladen Overzicht en Beslissing. Die volgen als er een oordeel is om te tonen.
 - Een slotkoers in de kop en een andere indeling van **Mijn aandelen**.
