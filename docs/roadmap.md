@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06b, 09, 09a–09j, 09l en 09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06b, 09 en 09a–09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -21,9 +21,9 @@ De spec [Het verschil in beeld](../.ai/features/.archive/herinvestering-in-beeld
 vervangt de tabel door twee lijnen met het verschil als band. De stap staat op `main` en
 raakt alleen de rapportage.
 
-De conceptspec [Verloop in de tegels, status één keer](../.ai/features/verdienkracht-verloop-en-status/spec.md)
+De spec [Verloop in de tegels, status één keer](../.ai/features/verdienkracht-verloop-en-status/spec.md)
 geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
-bij een getal door `≈`. Ze raakt alleen de rapportage en is nog niet gereviewd of gebouwd.
+bij een getal door `≈`. Ze is geaccepteerd en raakt alleen de rapportage. De stap is nog niet gebouwd.
 
 **Nu aan de beurt** is [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md),
 waarvan de spec is geaccepteerd. De stap is nog niet gebouwd.
@@ -89,7 +89,7 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09h · [Betrouwbare jaarcijfers in Verdienkracht](../.ai/features/.archive/09h-betrouwbare-verdienkracht/spec.md) | Zie ik na verversen bij elk aandeel van dezelfde onderneming dezelfde cijfers en kan ik nagaan welke jaren mijn oordeel dragen? | Na verversen tonen alle aandelen van een onderneming één jaarreeks. De publicatie bewijst de grondslag, ook bij een SEC-indiening in IFRS. Een later jaar in een andere valuta laat de vergelijkbare jaren in de kasgrafiek staan en blijft apart leesbaar, met jaar, valuta en reden. |
 | 09i · [Proef op opgeslagen leveringen](../.ai/features/.archive/09i-proef-op-opgeslagen-leveringen/spec.md) | Ik krijg een stap sneller, zonder dat een fout in het opslaan pas bij de acceptatie opvalt. | Na elke bouw verwerkt `scripts/opslagcontrole.sh` alle 20 leveringen van `loop-65` zonder database. Groen bewijst alleen dat elke levering is gelezen, verwerkt en als geldige JSON voor Opslag is omgezet; of bedragen kloppen, toetsen review en bronproef. Pas het klaarzetten schrijft in de database, en alleen voor de gekozen ondernemingen in de eigen testomgeving van een worktree. Elke stap van de Loop koppelt de broncache daarvoor alleen-lezen, zonder kopie, en toont ze via de gewone route van opslaan en tonen in plaats van ze live op te halen. |
 | 09j · [Leasebetalingen uit de toelichting](../.ai/features/.archive/09j-leasebetalingen-uit-toelichting/spec.md) | Ik zie hoeveel kas na leases overblijft en wanneer de aflossing is geschat. | Bij Shell daalt kas tegenover winst over 2021–2025 van 126,6% naar 105,0%. De verhouding en het oordeel “Meer kas dan winst” tonen “afgeleid uit toelichting” en “geschat”. Gebouwd. |
-| 09k · [Gemelde posten gebruiken en tonen](../.ai/features/.archive/09k-gemelde-posten-gebruiken/spec.md) | Staat een bedrag in het jaarverslag, dan zie ik het, of ik zie waarom AIMM het niet gebruikt. | Walmart, Philip Morris en ASML krijgen hun omzet terug; bij negen ondernemingen uit de proef vult dit open bedragen. Bestaande bedragen blijven gelijk. Concept, nog niet gebouwd. |
+| 09k · [Gemelde posten gebruiken en tonen](../.ai/features/.archive/09k-gemelde-posten-gebruiken/spec.md) | Staat een bedrag in het jaarverslag, dan zie ik het, of ik zie waarom AIMM het niet gebruikt. | Walmart, Philip Morris en ASML krijgen hun omzet terug; bij negen ondernemingen uit de proef vult dit open bedragen. Bestaande bedragen blijven gelijk. Gebouwd. |
 | 09l · [Eén broncache](../.ai/features/.archive/09l-een-broncache/spec.md) | Rekent en toetst AIMM met dezelfde jaarverslagen als die ik op het scherm zie? | Elk aandeel dat ik toevoeg, wordt vanaf dan bij elke bouw meegetoetst. Staat een onderneming al in de cache, dan toont AIMM haar zonder de jaarverslagen opnieuw op te halen. Mijn cijfers blijven gelijk. Gebouwd; de overgang op de host is op 22 december 2026 afgerond. |
 | 09m · [Nieuw jaarverslag](../.ai/features/.archive/09m-nieuw-jaarverslag/spec.md) | Reken ik met het nieuwste jaarverslag, of is er waarschijnlijk een nieuwer? | Bij elk aandeel zie ik wanneer het volgende jaarverslag er uiterlijk hoort te zijn, en een melding als die maand voorbij is. Bij Sligro staat dat 2025 ontbreekt in de jaarcijfers. Gebouwd. |
 

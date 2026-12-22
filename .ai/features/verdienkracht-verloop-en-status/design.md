@@ -31,6 +31,8 @@ schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
 - **Een oordeel is een plaats in het beeld.** In de tegel kas / groepswinst staat per jaar
   een punt voor de kas en een streep voor de winst. Ligt het punt boven de streep, dan
   was er meer kas dan winst. De rapportage plaatst twee opgeslagen bedragen en rekent geen verschil uit.
+  In deze tegel betekent een open punt alleen een open conclusie. Dat de kas is geschat,
+  meldt de `≈` bij de verhouding.
 - **Een tegel heeft één statusregel.** Daarin staat alleen wat het getal, de vergelijking
   of het oordeel begrenst, en elk feit één keer. Bedragen die het oordeel niet veranderen,
   staan in de kaart.
