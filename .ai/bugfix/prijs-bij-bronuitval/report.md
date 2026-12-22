@@ -1,0 +1,100 @@
+# Prijs bij uitval van FIRDS en een onvolledige ESEF-verversing
+
+## Symptoom
+
+Op 22 december 2026 op de gedeployde versie van 07a (500be15) gaf
+[Ahold Amsterdam](http://aimm-dev.localhost:8504/?prijs=31) twee meldingen
+over HTTP 502 bij ESMA FIRDS. De slotkoers van 35,97 EUR was beschikbaar.
+Zonder CFI-code bleven koers / winst en beurswaarde open. Bij Alles begon
+de opgeslagen reeks op 13 mei 1998 met een onbevestigde begindatum.
+De [bronproef van 07a](../../features/.archive/07a-koersverloop/spec.md#bronproef)
+bevestigt de huidige ISIN op XAMS pas vanaf 18 juli 2016.
+
+Bij [Shell Amsterdam](http://aimm-dev.localhost:8504/?verdienkracht=32)
+meldde Verdienkracht dat het noodzakelijke verslag voor 31 december 2025
+ontbrak. Prijs herhaalde dezelfde verversingsfout. De actieve levering van
+20 december om 03.20 uur bevat wel de jaarcijfers over 2025. De opgeslagen
+prijsanalyse gaf 15,9 keer de winst en 255.983 miljoen EUR beurswaarde.
+
+## Oorzaak
+
+**Ahold.** De ESMA-gateway gaf zowel vanuit de API als vanaf de host HTTP
+502, ook voor een kleine opvraag op ISIN en XAMS. In deze omgeving waren
+voor AD.AS alleen koersen en splitsingen opgeslagen. In
+[Ophalen](../../../backend/aimm/ophalen/esef.py) begint de handelsopvraag
+met dezelfde effectopvraag als de CFI-code. Eén storing verschijnt daardoor
+tweemaal. Zonder bevestiging kan de koerslijn voorgangers meenemen.
+De terugval met voorbehoud volgt 07a, maar dit voorbeeld toont het risico.
+
+**Shell.** De nieuwe levering bevatte 16 van de eerdere 23 bestanden.
+Het Nederlandse verslag over 2025 was aanwezig. De Britse JSON ontbrak,
+evenals zes andere bestanden verspreid over 2021, 2024 en 2025.
+[Ophalen](../../../backend/aimm/ophalen/esef.py) slaat een mislukte
+download over zonder de fout door te geven. [Normalisatie](../../../backend/aimm/normalisatie/xbrl.py)
+mist daardoor een afzonderlijk geregistreerde publicatie. Bij een herproef
+was het Britse bestand onbereikbaar. De oorspronkelijke transportfout is onbekend.
+
+In een geïsoleerde proef via Opslag gaven beide Shell-registers dezelfde
+JSON-paden, pakketpaden en pakket-hashes. De nieuwe levering alleen gaf de
+gemelde fout. Met de zeven eerdere bestanden in het geheugen gaf dezelfde
+normalisatie weer 3,00 USD verwaterde winst per aandeel over 2025.
+Een pakket-hash bewijst op zichzelf geen identieke afgeleide JSON.
+
+Ontbreekt alleen het rapportpakket, dan kan Normalisatie de directe
+JSON-feiten nog lezen. De [keuze van de gegevensbasis](../../../backend/aimm/normalisatie/__init__.py)
+kan daardoor ongemerkt op de nieuwere levering vallen, terwijl het bewijs
+voor één aandelenklasse en daarmee Shells beurswaarde kan wegvallen.
+
+## Gewenst gedrag
+
+Laat per storing één begrijpelijke melding zien met de getroffen uitkomsten,
+de datum van behouden gegevens en een mogelijkheid om opnieuw te proberen.
+Laat zien dat bij Shell het vernieuwen mislukte en dat 2025 wel beschikbaar is.
+Onderscheid een onbereikbare publicatie van een ontbrekend boekjaar.
+
+Behoud bij FIRDS-uitval de bevestigde gegevens voor dezelfde notering.
+Laat de laatste koers en de bruikbare grafiek staan. Volg voor de
+koersverandering [07a](../../features/.archive/07a-koersverloop/spec.md).
+Is het begin onbevestigd en ontbreekt een aanwijzing voor een wisseling,
+vermeld dan direct bij het percentage dat het de getoonde reeks betreft
+en dat oudere koersen bij een voorganger kunnen horen.
+
+Volg bij ESEF de [verversingsregels van 03b](../../features/.archive/03b-europese-banken-esef/spec.md).
+Een mislukte download blokkeert de verversing alleen als daardoor een
+bestand ontbreekt dat nodig is voor de getoonde reeks of de onderbouwing
+van een uitkomst. Dat geldt ook als de jaarcijfers zelf nog leesbaar zijn.
+Meld dan wat ontbreekt. Houd de vorige geldige levering in haar geheel
+actief met haar eigen herkomst en ophaaltijden en vermeld dat nieuwe
+verslagen op een geslaagde verversing wachten. Is er geen vorige geldige
+levering, toon dan de betrouwbare cijfers en laat alleen de uitkomsten
+open waarvoor de onderbouwing ontbreekt.
+
+## Acceptatie
+
+De bouwer toont in de Loop met vastgelegde invoer beide storingen en
+het herstel na een geslaagde verversing.
+
+1. **Ahold Amsterdam.** Bij FIRDS-uitval zonder eerdere bevestiging blijft
+   de slotkoers 35,97 EUR. Bij Alles begint de lijn op 13 mei 1998 en staat
+   het voorbehoud direct bij het percentage. Zonder CFI-code blijven
+   koers / winst en beurswaarde open. Met eerder bevestigde gegevens
+   beginnen lijn en verandering ook tijdens de storing niet vóór 18 juli
+   2016. Die grens geldt ook na herstel.
+2. **Shell Amsterdam.** Herhaal de verversing met 16 van de 23 bestanden.
+   Laat daarna alleen het Nederlandse rapportpakket over 2025 weg.
+   Dat pakket bewijst volgens [07a](../../features/.archive/07a-koersverloop/spec.md#bronproef)
+   dat er één aandelenklasse uitstaat. In beide gevallen melden
+   Verdienkracht en Prijs de mislukte verversing en blijft de levering
+   van 20 december om 03.20 uur actief.
+   Controleer bij Verdienkracht de verwaterde winst per aandeel over 2025
+   van 3,00 USD met dezelfde herkomst en bij Prijs de beurswaarde van
+   255.983 miljoen EUR. Ontbreekt alleen dat pakket bij de eerste opvraag,
+   dan blijven de zelfstandig verifieerbare JSON-cijfers zichtbaar en
+   blijft de beurswaarde open met de reden. De verversing slaagt wel als hetzelfde
+   pakket via een andere indiening binnenkomt of als alleen een verslag
+   buiten de reeks onbereikbaar is.
+
+Erwin controleert in het scherm per storing één melding, de getroffen
+uitkomsten, waar van toepassing de datum van de behouden gegevens en de
+mogelijkheid om opnieuw te proberen. Na succesvol verversen verdwijnt
+de melding, bij Shell op beide tabbladen.
