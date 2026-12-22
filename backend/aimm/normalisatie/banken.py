@@ -3,7 +3,7 @@
 import json
 from decimal import Decimal
 
-from . import herkomst, koppeltabellen
+from . import grondslag, herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .identificatie import sec_bron
 from .jaarreeks import jaarreeks
@@ -252,12 +252,12 @@ def _esef_reeks(lei, bestanden):
         jaren = []
         reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
     herkomst.vul_aan(jaren, herkomst.esef("banken", vindplaatsen, staten))
-    return dict(model="bank", bron="ESEF", grondslag="IFRS", verslag="ESEF", jaren=jaren,
+    return dict(model="bank", bron="ESEF", verslag="ESEF", jaren=jaren,
                 opgehaald_op=tijd.isoformat(), reden=reden)
 
 
 def normaliseer(kenmerken, bestanden):
-    if kenmerken.lei and "ESEF-register" in bestanden:
+    if grondslag.esef(kenmerken, bestanden):
         return _esef_reeks(kenmerken.lei, bestanden)
     verwacht_cik = kenmerken.cik
     bestand = bestanden.get("SEC")
@@ -281,4 +281,4 @@ def normaliseer(kenmerken, bestanden):
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
     herkomst.vul_aan(jaren, herkomst.sec("banken", bestanden, verwacht_cik))
-    return {**reeks, "reden": None, "jaren": jaren, "grondslag": "US GAAP", "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K"}
+    return {**reeks, "reden": None, "jaren": jaren, "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K"}

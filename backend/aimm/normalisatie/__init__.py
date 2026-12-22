@@ -6,10 +6,39 @@ from datetime import datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, gedeeld, ondernemingen, verzekeraars
+from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars
+
+# De identificatiebestanden van de levering die de overgang van een CIK naar een LEI bevestigde,
+# met hun naam in een latere levering voor een notering die zelf alleen die CIK oplevert.
+KOPPELING = {"EODHD": "Koppeling EODHD", "GLEIF": "Koppeling GLEIF", "FIRDS": "Koppeling FIRDS"}
+IDENTIFICATIE = tuple(KOPPELING)
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None):
+    """De identificatie uit de bestanden van het verzoek. Bevatten ze de bestanden van een bevestigde
+    koppeling, dan geeft die de LEI bij dezelfde CIK; anders is de koppeling onzeker."""
+    kenmerken = _identiteit(bestanden, isin, code)
+    bewijs = {bron: bestanden[naam] for bron, naam in KOPPELING.items() if naam in bestanden}
+    if not bewijs or kenmerken.fout:
+        return kenmerken
+    koppeling = _identiteit(bewijs)
+    if koppeling.fout or not koppeling.lei or not kenmerken.cik or kenmerken.lei or koppeling.cik != kenmerken.cik:
+        return Identificatie(kenmerken.groep, None,
+                             "De vastgelegde koppeling van de CIK aan een LEI bevestigt deze identificatie niet.")
+    return replace(kenmerken, lei=koppeling.lei)
+
+
+def opvolging(kenmerken):
+    """De sleutel waarvan Opslag een bevestigde opvolger kan kennen: een CIK zonder eigen LEI, of None."""
+    return kenmerken.onderneming if not kenmerken.fout and kenmerken.cik and not kenmerken.lei else None
+
+
+def koppelbestanden(bevestiging: Levering):
+    """De identificatiebestanden van de bevestigende levering, onder hun naam in de nieuwe levering."""
+    return {naam: bevestiging.bestanden[bron] for bron, naam in KOPPELING.items() if bron in bevestiging.bestanden}
+
+
+def _identiteit(bestanden, isin=None, code=None):
     try:
         eodhd = lezer.eodhd(bestanden["EODHD"].inhoud)
         kenmerken = identificatie(eodhd, isin, code)
@@ -63,10 +92,17 @@ def identificatiebronnen(kenmerken, isin):
     return {}
 
 
-def aanvullende_bronnen(kenmerken):
+def aanvullende_bronnen(kenmerken, bestanden=None):
+    """De volgende bron voor de keuze van de publicatie, of leeg: eerst het ESEF-register van de LEI,
+    dan SEC voor de bevestigde CIK als dat register geen verslag noemt."""
+    bestanden = bestanden or {}
     if kenmerken.fout or not kenmerken.model:
         return {}
-    return {"SEC": kenmerken.cik} if kenmerken.cik and not kenmerken.lei else {}
+    if kenmerken.lei and "ESEF-register" not in bestanden:
+        return {"ESEF-register": kenmerken.lei}
+    if kenmerken.cik and "SEC" not in bestanden and not grondslag.esef(kenmerken, bestanden):
+        return {"SEC": kenmerken.cik}
+    return {}
 
 
 def zonder_jaarstukken(kenmerken):
@@ -83,16 +119,19 @@ def _geen_model(kenmerken):
 
 
 def bijlagen(kenmerken, bestanden):
-    if kenmerken.lei and not kenmerken.fout and kenmerken.model:
+    if kenmerken.fout or not kenmerken.model:
+        return {}
+    if grondslag.esef(kenmerken, bestanden):
         return {"ESEF": kenmerken.lei}
-    if "SEC" not in bestanden:
+    bewijs = grondslag.sec(kenmerken, bestanden)
+    if not bewijs or not grondslag.verwerkt(bewijs):
         return {}
     bron = sec_bron(bestanden["SEC"], kenmerken.cik)
     dossiers = gedeeld.dossiers(bron["facts"].get("us-gaap", {}), kenmerken.model == "onderneming")
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 72
+PUBLICATIEKEUZE = 73
 
 
 def verouderd(reeks):
@@ -153,11 +192,13 @@ def _normaliseer(bestanden, sleutel, kenmerken):
         return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
                 "reden": _geen_model(kenmerken)}
-    if kenmerken.model == "verzekeraar":
-        return verzekeraars.normaliseer(kenmerken, bestanden)
-    if kenmerken.model == "bank":
-        return banken.normaliseer(kenmerken, bestanden)
-    return ondernemingen.normaliseer(kenmerken, bestanden)
+    # Dezelfde publicatie heeft voor elk model dezelfde grondslag.
+    bewijs = grondslag.sec(kenmerken, bestanden)
+    if bewijs and not grondslag.verwerkt(bewijs):
+        return grondslag.niet_verwerkt(kenmerken, bestanden, bewijs)
+    model = {"verzekeraar": verzekeraars, "bank": banken}.get(kenmerken.model, ondernemingen)
+    reeks = model.normaliseer(kenmerken, bestanden)
+    return {**reeks, **grondslag.vastgesteld(reeks["jaren"], bewijs)}
 
 
 def onderneming(isin, identificaties):
@@ -180,6 +221,15 @@ def voorgangers(kenmerken):
     if not kenmerken.fout and kenmerken.lei and kenmerken.cik:
         return {f"CIK:{kenmerken.cik}"}
     return set()
+
+
+def controleer_voorgangers(vastgelegd, kenmerken):
+    """Een onderneming heeft één CIK. Bevestigt deze identificatie een CIK naast de LEI terwijl Opslag
+    bij die LEI al een andere CIK heeft vastgelegd (`vastgelegd`), dan is de koppeling strijdig."""
+    eigen = voorgangers(kenmerken)
+    if eigen and any(lezer.sleutelsoort(s) == "CIK" and s not in eigen for s in vastgelegd):
+        raise ValueError("De LEI is eerder bevestigd met een andere CIK. De koppeling is strijdig; "
+                         "er is niets opgehaald of gewijzigd.")
 
 
 def controleer_koppeling(vorige, nieuwe, kenmerken):

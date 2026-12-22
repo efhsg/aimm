@@ -154,18 +154,29 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
       {analyse && (analyse.reden
-        ? <div className="card-b">{analyse.reden}</div>
+        ? <div className="card-b">{analyse.reden}{analyse.ontbrekend && <> Daardoor ontbreekt: {analyse.ontbrekend}.</>}</div>
         : <Rapport analyse={analyse} cijfers={analyse.kerncijfers?.perioden[periode]}/>)}
     </div>}
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}
     {analyse?.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
     {analyse && <div className="card-note">
-      {[analyse.bron, analyse.grondslag].filter(Boolean).join(" · ")}
+      {analyse.verslag ?? analyse.bron} · {analyse.grondslag ?? "Grondslag open"}
+      <Grondslag analyse={analyse}/>
       {analyse.toelichting && <><br/>{analyse.toelichting}</>}
       {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
     </div>}
   </section>;
+}
+
+/** Waaruit de grondslag blijkt: het SEC-jaarverslag en de taxonomie van de gebruikte XBRL-feiten, of waarom zij open blijft. */
+function Grondslag({ analyse }: { analyse: Uitkomst["analyse"] }) {
+  const bewijs = analyse.grondslagbewijs;
+  if (analyse.grondslag_reden) return <><br/>Grondslag open: {analyse.grondslag_reden}</>;
+  if (!bewijs?.taxonomieen.length) return null;
+  return <><br/>Grondslag volgens {bewijs.indiening
+    ? `${bewijs.verslag} ${bewijs.indiening}${bewijs.boekjaar ? ` (boekjaar ${bewijs.boekjaar})` : ""} met XBRL-feiten`
+    : "de gebruikte XBRL-posten"} in {bewijs.taxonomieen.join(" en ")}</>;
 }
 
 /** Loopt elke seconde op, zodat zichtbaar blijft dat het ophalen doorgaat. */

@@ -302,32 +302,57 @@ class Verdienkracht:
 
     @staticmethod
     def onderneming(sleutel, vervangt):
-        # Verdienkracht registreert per aandeel; deel en bewaar toetsen die registratie zelf.
-        return None
-
-    def deel(self, sleutel, isin, code, bestanden, kenmerken):
         with verbinding() as db:
-            controleer_notering(db, self.id, code)
+            return Jaarcijfers(db).huidige_onderneming(sleutel, vervangt)
+
+    @staticmethod
+    def voorgangers(sleutel):
+        with verbinding() as db:
+            return Jaarcijfers(db).voorgangers(sleutel)
+
+    @classmethod
+    def bevestiging(cls, sleutel):
+        """De identificatiebestanden van de levering die de overgang van deze sleutel bevestigde, of None."""
+        with verbinding() as db:
             opslag = Jaarcijfers(db)
-            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
-            # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
-            if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
+            if (levering := opslag.bevestiging(sleutel)) is None:
                 return None
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
-            opslag.koppel(self.id, sleutel, levering)
-            return levering
+            try:
+                return opslag.levering(levering, normalisatie.IDENTIFICATIE)
+            except (OSError, ValueError) as fout:
+                raise ValueError(f"De bevestiging van de koppeling van {sleutel} (levering {levering}) is "
+                                 f"onleesbaar of beschadigd: {fout}") from fout
 
-    bewaar_bestand = staticmethod(Jaarcijfers.bewaar_bestand)
-
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken):
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, vervangt=()):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db)
             normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
             opslag.vergrendel(sleutel)
+            normalisatie.controleer_voorgangers(opslag.voorgangers(sleutel), kenmerken)
+            # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
+            if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
+                return None
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
+            opslag.koppel(self.id, sleutel, levering)
+            opslag.leg_overgang_vast(sleutel, vervangt, levering)
+            return levering
+
+    bewaar_bestand = staticmethod(Jaarcijfers.bewaar_bestand)
+
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt=()):
+        with verbinding() as db:
+            controleer_notering(db, self.id, code)
+            opslag = Jaarcijfers(db)
+            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
+            opslag.vergrendel(sleutel)
+            normalisatie.controleer_voorgangers(opslag.voorgangers(sleutel), kenmerken)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
             levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen)
             opslag.koppel(self.id, sleutel, levering)
+            # In dezelfde transactie volgen alle aandelen van een bevestigde vorige sleutel. Hun vorige
+            # leveringen blijven in de gegevensbasis, zodat een onbruikbare nieuwe levering niets verdringt.
+            opslag.leg_overgang_vast(sleutel, vervangt, levering)
         return levering
 
 

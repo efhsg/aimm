@@ -4,7 +4,11 @@ from . import banken, ondernemingen, verzekeraars
 
 
 MAX_BOEKJAREN = 10
-ANALYSEVERSIE = 17
+ANALYSEVERSIE = 18
+# Per model de uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
+_UITKOMSTEN = {"onderneming": "operationele marge, ROCE en kas tegenover groepswinst",
+               "bank": "kostenratio en rendement op eigen vermogen",
+               "verzekeraar": "groepsrendement en de marge op verzekeringsdiensten"}
 
 
 def verouderd(analyse, reeks):
@@ -17,7 +21,7 @@ def verouderd(analyse, reeks):
 def analyseer(reeks: dict) -> dict:
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     if reeks["reden"]:
-        return {**reeks, "berekend": False}
+        return {**reeks, "berekend": False, "ontbrekend": _UITKOMSTEN.get(reeks["model"])}
     jaren = reeks["jaren"]
     if jaren and "jaar" in jaren[-1]:
         per_jaar = {r["jaar"]: r for r in jaren}

@@ -32,14 +32,22 @@ class Gedeeld:
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken):
+    def voorgangers(self, sleutel):
+        return self.cache.voorgangers(sleutel, self.lijst, self.verwacht, self.lokaal)
+
+    @staticmethod
+    def bevestiging(sleutel):
+        # De gedeelde cache legt een overgang vast in de lijst (`vervangt`), niet de bevestigende bestanden.
+        return None
+
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, vervangt=()):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt=()):
         return {"onderneming": sleutel, "isin": isin, "code": code,
                 "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
 

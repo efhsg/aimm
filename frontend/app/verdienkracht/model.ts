@@ -160,7 +160,9 @@ export type Uitkomst = { analyse: {
   };
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
-  bron: string; opgehaald_op: string; grondslag?: string; verslag?: string;
+  bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;
+  grondslagbewijs?: { verslag?: string; indiening?: string; boekjaar?: number | null; taxonomieen: string[] };
+  ontbrekend?: string | null;
   toelichting?: string; waarschuwing?: string | null;
   vraag?: string; maat: string; eenheid: string; uitleg: string; duiding?: string;
   model: string | null; reden: string | null; jaren: Jaar[];
