@@ -5,7 +5,6 @@ from functools import cache
 
 from .. import grondslag, herkomst
 from ..gedeeld import herzieningen as sec_herzieningen, sec
-from ..identificatie import sec_bron
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
@@ -18,15 +17,15 @@ from .kasstroom import KAS_EN_WINST, kasopgaven
 from .resultatenrekening import _RESULTATENREKENING
 
 
-def normaliseer(kenmerken, bestanden):
+def normaliseer(kenmerken, bestanden, publicaties):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
     pakketten, vindplaatsen = {}, {}
     if grondslag.esef(kenmerken, bestanden):
-        leveringen = esef(bestanden, kenmerken.lei, pakketten, per_rol=True, vindplaatsen=vindplaatsen)
+        leveringen = esef(bestanden, kenmerken.lei, publicaties, pakketten, per_rol=True, vindplaatsen=vindplaatsen)
         reeks.update(bron="ESEF", verslag="ESEF")
     elif "SEC" in bestanden:
-        feiten = sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get("us-gaap", {})
+        feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
         herzien = sec_herzieningen(feiten, bestanden, kenmerken.cik, reeks)
         leveringen = [(None, sec(feiten, herzien))]
         reeks.update(bron="SEC", verslag="SEC 10-K en 8-K" if herzien else "SEC 10-K")

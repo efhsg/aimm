@@ -32,13 +32,13 @@ def lever(opslag, isin, code, *, ververs=False):
     hergebruikt, behalve bij uitdrukkelijk verversen. Daarna volgen de identificatie en de controle
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
-    `beschikbaar(isin, code)`, `bevestiging(sleutel)`, `onderneming(sleutel, vervangt)`, `voorgangers(sleutel)`,
-    `deel(sleutel, isin, code, bestanden, kenmerken, vervangt)`, `bewaar_bestand(naam, bestand)` en
-    `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt)`.
+    `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
+    `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
+    `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
 
-    Levert een notering alleen een CIK op waarvan Opslag een bevestigde overgang naar een LEI kent, dan
-    neemt de levering de identificatiebestanden van die bevestiging over (`bevestiging`); Normalisatie
-    toetst ze en de publicatiekeuze volgt dezelfde LEI.
+    Normalisatie toetst een CIK aan alle eerdere bevestigingen in Opslag. Levert een notering alleen een CIK
+    op waarbij eerder een LEI is bevestigd, dan verwijst de levering naar die bevestiging en volgt de
+    publicatiekeuze dezelfde LEI.
     """
     registratie, bestaand = opslag.beschikbaar(isin, code)
     if bestaand is not None and not ververs:
@@ -52,16 +52,15 @@ def lever(opslag, isin, code, *, ververs=False):
             opgevraagd.append(bron)
             bestanden.update(haal_aanvulling(bron, identificatie))
             kenmerken = normalisatie.identiteit(bestanden, isin, code)
-        if (vorige := normalisatie.opvolging(kenmerken)) and (bevestiging := opslag.bevestiging(vorige)):
-            bestanden.update(normalisatie.koppelbestanden(bevestiging))
-            kenmerken = normalisatie.identiteit(bestanden, isin, code)
+        bevestiging = normalisatie.bevestigde_koppeling(opslag.bevestigingen(), kenmerken)
+        if bevestiging is not None:
+            kenmerken = normalisatie.identiteit(bestanden, isin, code, opslag.bevestiging(bevestiging))
         sleutel = normalisatie.onderneming(isin, [kenmerken])
         normalisatie.controleer_koppeling(registratie, sleutel, kenmerken)
         vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
         # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
         normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
-        normalisatie.controleer_voorgangers(opslag.voorgangers(sleutel), kenmerken)
-        if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken, vervangt)) is not None:
+        if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
@@ -78,9 +77,7 @@ def lever(opslag, isin, code, *, ververs=False):
             opgevraagd.append(bron)
             for naam, bestand in haal_aanvulling(bron, identificatie):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
-                # Een bijlage vervangt een eerder bestand met dezelfde naam, zoals het register bij zijn pakketten.
-                bestanden.pop(naam, None)
-        levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt)
+        levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)
     except Exception as fout:
         # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.
         fout.add_note(f"Opgevraagd: {', '.join(opgevraagd) or 'geen'}.")

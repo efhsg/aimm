@@ -1,19 +1,20 @@
 """Publicatiekeuze en verslaggevingsgrondslag, gelijk voor elk model.
 
-De grondslag volgt uit de taxonomie van de XBRL-feiten van de publicatie, nooit uit notering,
-valuta of aanleverkanaal. De jaarcijfers komen uit ESEF als het register een publicatie van de LEI
-noemt, anders uit SEC Companyfacts van de bevestigde CIK.
+De grondslag volgt per publicatie uit de taxonomie van al haar XBRL-feiten, nooit uit notering, valuta,
+aanleverkanaal of de posten die een model gebruikt. Een publicatie met strijdig of ontbrekend bewijs telt
+niet mee. De jaarcijfers komen uit ESEF als het register een publicatie van de LEI noemt, anders uit
+SEC Companyfacts van de bevestigde CIK.
 """
 
 from .identificatie import sec_bron
 from .lezers.esef import register
 from .lezers.sec import regels
-from .lezers.xbrl import voorvoegsel
 
 TAXONOMIEEN = {"ifrs-full": "IFRS", "us-gaap": "US GAAP"}
-_JAARVERSLAGEN = {"10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"}
-# De SEC-jaarverslagen die AIMM verwerkt, met hun taxonomie.
-_VERWERKT = {("us-gaap",): {"SEC 10-K", "SEC 10-K/A"}}
+_JAARVERSLAGEN = {"ESEF", "SEC 10-K", "SEC 10-K/A", "SEC 20-F", "SEC 20-F/A", "SEC 40-F", "SEC 40-F/A"}
+_HERZIENINGEN = {"SEC 8-K", "SEC 8-K/A"}
+# De jaarverslagen die AIMM verwerkt.
+_VERWERKT = {("ESEF", "IFRS"), ("SEC 10-K", "US GAAP"), ("SEC 10-K/A", "US GAAP")}
 
 
 def esef(kenmerken, bestanden):
@@ -26,56 +27,80 @@ def esef(kenmerken, bestanden):
         return True  # een onleesbaar register stopt in de ESEF-lezer, met haar reden
 
 
-def sec(kenmerken, bestanden):
-    """Het nieuwste SEC-jaarverslag in Companyfacts met de taxonomie van zijn feiten, of None.
+def publicatie(verslag, referentie, ingediend, boekjaar, taxonomieen):
+    """Eén publicatie met de grondslag die haar taxonomie bewijst; None bij strijdig of ontbrekend bewijs."""
+    taxonomieen = sorted(taxonomieen & TAXONOMIEEN.keys())
+    return {"verslag": verslag, "referentie": referentie, "ingediend": ingediend, "boekjaar": boekjaar,
+            "taxonomieen": taxonomieen, "grondslag": TAXONOMIEEN[taxonomieen[0]] if len(taxonomieen) == 1 else None}
 
-    Alleen als ESEF de publicatie niet levert. Feiten van us-gaap én ifrs-full in hetzelfde
-    verslag laten de grondslag open.
-    """
+
+def sec(kenmerken, bestanden):
+    """Elke SEC-indiening in Companyfacts, per dossiernummer. Leeg als ESEF de publicatie levert."""
     if esef(kenmerken, bestanden) or "SEC" not in bestanden or not kenmerken.cik:
-        return None
+        return {}
     feiten = sec_bron(bestanden["SEC"], kenmerken.cik).get("facts", {})
-    verslagen = {}
+    indieningen = {}
     for taxonomie in TAXONOMIEEN:
         for _, _, r in regels(feiten.get(taxonomie, {})):
-            if r.get("form") in _JAARVERSLAGEN:
-                verslag = verslagen.setdefault(r["accn"], {
-                    "verslag": f"SEC {r['form']}", "indiening": r["accn"], "ingediend": r["filed"],
-                    "boekjaar": r.get("fy"), "taxonomieen": set()})
-                verslag["taxonomieen"].add(taxonomie)
-    if not verslagen:
-        return None
-    bewijs = max(verslagen.values(), key=lambda v: (v["ingediend"], v["indiening"]))
-    return {**bewijs, "taxonomieen": sorted(bewijs["taxonomieen"])}
+            indieningen.setdefault(r["accn"], (r, set()))[1].add(taxonomie)
+    return {nummer: publicatie(f"SEC {r.get('form')}", nummer, r["filed"], r.get("fy"), taxonomieen)
+            for nummer, (r, taxonomieen) in indieningen.items()}
 
 
-def verwerkt(bewijs):
-    """Of AIMM dit SEC-jaarverslag met deze taxonomie verwerkt."""
-    return bewijs["verslag"] in _VERWERKT.get(tuple(bewijs["taxonomieen"]), ())
+def us_gaap(bestanden, cik, publicaties):
+    """De us-gaap-feiten van Companyfacts zonder indieningen waarvan de grondslag strijdig is."""
+    feiten = sec_bron(bestanden["SEC"], cik)["facts"].get("us-gaap", {})
+    if all(p["grondslag"] for p in publicaties.values()):
+        return feiten
+    return {tag: {**feit, "units": {munt: [r for r in opgaven if publicaties.get(r.get("accn"), {}).get("grondslag")]
+                                    for munt, opgaven in feit.get("units", {}).items()}}
+            for tag, feit in feiten.items()}
 
 
-def niet_verwerkt(kenmerken, bestanden, bewijs):
-    """De reeks voor een SEC-jaarverslag dat AIMM (nog) niet verwerkt, met de bewezen of open grondslag."""
-    taxonomieen = bewijs["taxonomieen"]
-    grondslag = TAXONOMIEEN[taxonomieen[0]] if len(taxonomieen) == 1 else None
+def _nieuwste(publicaties):
+    return max(publicaties, default=None, key=lambda p: (p["ingediend"], p["referentie"]))
+
+
+def _jaarverslagen(publicaties):
+    return [p for p in publicaties.values() if p["verslag"] in _JAARVERSLAGEN]
+
+
+def _verwerkt(p):
+    return (p["verslag"], p["grondslag"]) in _VERWERKT
+
+
+def niet_verwerkt(publicaties):
+    """Waarom het nieuwste SEC-jaarverslag geen jaarcijfers geeft, of None als AIMM het verwerkt."""
+    jaarverslagen = _jaarverslagen(publicaties)
+    nieuwste = _nieuwste(p for p in jaarverslagen if p["grondslag"])
+    if nieuwste:
+        return None if _verwerkt(nieuwste) else (
+            f"AIMM verwerkt {nieuwste['grondslag']}-jaarcijfers uit een {nieuwste['verslag']} nog niet.")
+    return _uitsluiting(_nieuwste(jaarverslagen), None) if jaarverslagen else None
+
+
+def _uitsluiting(p, grondslag):
+    if not p["grondslag"]:
+        return ("De publicatie bevat feiten van zowel us-gaap als ifrs-full. De grondslag is strijdig."
+                if p["taxonomieen"] else "De publicatie bevat geen XBRL-feiten van IFRS of US GAAP.")
+    if p["grondslag"] != grondslag:
+        return f"De publicatie volgt {p['grondslag']}; de vergelijking gebruikt alleen {grondslag}."
+    if p["verslag"] in _JAARVERSLAGEN and not _verwerkt(p):
+        return f"AIMM verwerkt {p['grondslag']}-jaarcijfers uit een {p['verslag']} nog niet."
+    return None
+
+
+def vastgesteld(publicaties):
+    """De grondslag van de reeks, met per publicatie het bewijs en de reden van een uitsluiting."""
+    jaarverslagen = _jaarverslagen(publicaties)
+    basis = _nieuwste([p for p in jaarverslagen if p["verslag"] == "ESEF" and _verwerkt(p)]
+                      or [p for p in jaarverslagen if p["grondslag"]])
+    grondslag = basis and basis["grondslag"]
+    bewijs = [{**p, "uitgesloten": _uitsluiting(p, grondslag)} for p in publicaties.values()
+              if p["verslag"] in _JAARVERSLAGEN or (p["verslag"] in _HERZIENINGEN and not p["grondslag"])]
+    bewijs.sort(key=lambda p: (p["ingediend"], p["referentie"]), reverse=True)
+    uitkomst = {"grondslag": grondslag, "grondslagbewijs": bewijs}
     if grondslag:
-        reden = f"AIMM verwerkt {grondslag}-jaarcijfers uit een {bewijs['verslag']} nog niet."
-    else:
-        reden = (f"Het {bewijs['verslag']} {bewijs['indiening']} bevat feiten van zowel us-gaap als ifrs-full. "
-                 "De grondslag blijft open.")
-    return {"model": kenmerken.model, "jaren": [], "bron": "SEC", "verslag": bewijs["verslag"],
-            "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": reden,
-            **vastgesteld([], bewijs)}
-
-
-def vastgesteld(jaren, bewijs=None):
-    """De grondslag uit de taxonomie van de gebruikte bronposten en, bij SEC, van het jaarverslag."""
-    taxonomieen = {voorvoegsel(tag) for rij in jaren for tags in (rij.get("bronposten") or {}).values()
-                   if isinstance(tags, list) for tag in tags} & TAXONOMIEEN.keys()
-    taxonomieen |= set(bewijs["taxonomieen"]) if bewijs else set()
-    uitkomst = {"grondslagbewijs": {**(bewijs or {}), "taxonomieen": sorted(taxonomieen)}}
-    if len(taxonomieen) == 1:
-        return {**uitkomst, "grondslag": TAXONOMIEEN[taxonomieen.pop()]}
-    reden = ("De XBRL-feiten volgen zowel US GAAP als IFRS." if taxonomieen
-             else "Geen XBRL-feiten van IFRS of US GAAP waaruit de grondslag blijkt.")
-    return {**uitkomst, "grondslag": None, "grondslag_reden": reden}
+        return uitkomst
+    return {**uitkomst, "grondslag_reden": bewijs[0]["uitgesloten"] if bewijs
+            else "Er is geen jaarverslag met XBRL-feiten waaruit de grondslag blijkt."}

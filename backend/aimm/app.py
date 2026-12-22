@@ -302,57 +302,59 @@ class Verdienkracht:
 
     @staticmethod
     def onderneming(sleutel, vervangt):
-        with verbinding() as db:
-            return Jaarcijfers(db).huidige_onderneming(sleutel, vervangt)
+        # Verdienkracht registreert per aandeel; deel en bewaar toetsen die registratie zelf.
+        return None
 
     @staticmethod
-    def voorgangers(sleutel):
-        with verbinding() as db:
-            return Jaarcijfers(db).voorgangers(sleutel)
+    def _bevestigingen(opslag):
+        """Alle eerdere bevestigingen, uit het oorspronkelijke bewijs van elke levering, hoe oud ook."""
+        for levering in opslag.onbeoordeeld():
+            opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(opslag.identificatie(levering)))
+        return opslag.bevestigingen()
 
-    @classmethod
-    def bevestiging(cls, sleutel):
-        """De identificatiebestanden van de levering die de overgang van deze sleutel bevestigde, of None."""
+    def bevestigingen(self):
         with verbinding() as db:
-            opslag = Jaarcijfers(db)
-            if (levering := opslag.bevestiging(sleutel)) is None:
-                return None
-            try:
-                return opslag.levering(levering, normalisatie.IDENTIFICATIE)
-            except (OSError, ValueError) as fout:
-                raise ValueError(f"De bevestiging van de koppeling van {sleutel} (levering {levering}) is "
-                                 f"onleesbaar of beschadigd: {fout}") from fout
+            return self._bevestigingen(Jaarcijfers(db))
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken, vervangt=()):
+    @staticmethod
+    def bevestiging(levering):
+        with verbinding() as db:
+            return Jaarcijfers(db).identificatie(levering)
+
+    def _toets(self, opslag, sleutel, kenmerken):
+        """Dezelfde koppelingstoets als vóór het ophalen, nu onder de vergrendeling van elke betrokken sleutel."""
+        normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
+        for betrokken in sorted({sleutel} | normalisatie.voorgangers(kenmerken)):
+            opslag.vergrendel(betrokken)
+        if normalisatie.bevestigde_koppeling(self._bevestigingen(opslag), kenmerken) is not None:
+            raise ValueError("De onderneming kreeg tijdens het ophalen een bevestigde LEI. Haal opnieuw op.")
+
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db)
-            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
-            opslag.vergrendel(sleutel)
-            normalisatie.controleer_voorgangers(opslag.voorgangers(sleutel), kenmerken)
+            self._toets(opslag, sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
             if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
                 return None
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False)
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False, bevestiging=bevestiging)
             opslag.koppel(self.id, sleutel, levering)
-            opslag.leg_overgang_vast(sleutel, vervangt, levering)
+            opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
             return levering
 
     bewaar_bestand = staticmethod(Jaarcijfers.bewaar_bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt=()):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db)
-            normalisatie.controleer_koppeling(opslag.onderneming(self.id), sleutel, kenmerken)
-            opslag.vergrendel(sleutel)
-            normalisatie.controleer_voorgangers(opslag.voorgangers(sleutel), kenmerken)
+            self._toets(opslag, sleutel, kenmerken)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen)
+            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen, bevestiging=bevestiging)
             opslag.koppel(self.id, sleutel, levering)
             # In dezelfde transactie volgen alle aandelen van een bevestigde vorige sleutel. Hun vorige
             # leveringen blijven in de gegevensbasis, zodat een onbruikbare nieuwe levering niets verdringt.
-            opslag.leg_overgang_vast(sleutel, vervangt, levering)
+            opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
         return levering
 
 
@@ -414,7 +416,6 @@ def _zet_klaar(cache, lijst, item):
     # Dezelfde identificatie en koppelingscontrole als bij het ophalen, op de bestanden van de levering.
     kenmerken = normalisatie.identiteit(levering.bestanden, isin, code)
     sleutel = normalisatie.onderneming(isin, [kenmerken])
-    normalisatie.controleer_koppeling(None, sleutel, kenmerken)
     if sleutel != levering.onderneming:
         raise ValueError(f"De identificatie geeft {sleutel}; de levering noemt {levering.onderneming}.")
     if reden := normalisatie.zonder_jaarstukken(kenmerken):
@@ -427,9 +428,10 @@ def _zet_klaar(cache, lijst, item):
             db.rollback()
             raise ValueError(f"{isin} staat al in de aandelenlijst; er is niets gewijzigd.")
         opslag = Jaarcijfers(db)
-        opslag.vergrendel(sleutel)
+        Verdienkracht(aandeel["id"])._toets(opslag, sleutel, kenmerken)
         id_ = opslag.bewaar_levering(sleutel, isin, code, {}, bijlagen=cache.verwijs(item))
         opslag.koppel(aandeel["id"], sleutel, id_)
+        opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
         # Vanaf hier dezelfde route als na het ophalen; werk_bij legt eerst het bovenstaande vast.
         reeksen, actueel = werk_bij(db, sleutel)
         uitkomst = opslag.uitkomst(actueel, "verdienkracht") if actueel else None

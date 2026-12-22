@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Melding } from "../melding";
 import { update } from "../versie";
 import { haal } from "../toegang";
-import type { Uitkomst } from "./model";
+import { winstvaluta } from "./kasmaat";
+import type { Publicatiebewijs, Uitkomst } from "./model";
 import { afgerond, miljoenen, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
@@ -169,14 +170,21 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   </section>;
 }
 
-/** Waaruit de grondslag blijkt: het SEC-jaarverslag en de taxonomie van de gebruikte XBRL-feiten, of waarom zij open blijft. */
+/** Per publicatie het XBRL-bewijs voor haar grondslag. Een publicatie die een getoonde reeks mist, staat zichtbaar met de reden. */
 function Grondslag({ analyse }: { analyse: Uitkomst["analyse"] }) {
-  const bewijs = analyse.grondslagbewijs;
-  if (analyse.grondslag_reden) return <><br/>Grondslag open: {analyse.grondslag_reden}</>;
-  if (!bewijs?.taxonomieen.length) return null;
-  return <><br/>Grondslag volgens {bewijs.indiening
-    ? `${bewijs.verslag} ${bewijs.indiening}${bewijs.boekjaar ? ` (boekjaar ${bewijs.boekjaar})` : ""} met XBRL-feiten`
-    : "de gebruikte XBRL-posten"} in {bewijs.taxonomieen.join(" en ")}</>;
+  const bewijs = analyse.grondslagbewijs ?? [];
+  const naam = (p: Publicatiebewijs) => `${p.verslag} ${p.referentie}${p.boekjaar ? ` (boekjaar ${p.boekjaar})` : ""}`;
+  // Zonder jaarcijfers staat de reden al bovenaan; dan volstaat het bewijs per publicatie.
+  const uitgesloten = analyse.reden ? [] : bewijs.filter(p => p.uitgesloten);
+  const overig = bewijs.filter(p => !uitgesloten.includes(p));
+  return <>
+    {analyse.grondslag_reden && <><br/>Grondslag open: {analyse.grondslag_reden}</>}
+    {uitgesloten.map(p => <span key={p.referentie}><br/>Niet in de vergelijking: {naam(p)}. {p.uitgesloten}</span>)}
+    {overig.length > 0 && <details><summary>Bewijs voor de grondslag per publicatie</summary><ul>
+      {overig.map(p => <li key={p.referentie}>{naam(p)} · {p.taxonomieen.length
+        ? `XBRL-feiten in ${p.taxonomieen.join(" en ")}` : "geen XBRL-feiten van IFRS of US GAAP"} · {p.grondslag ?? "grondslag open"}</li>)}
+    </ul></details>}
+  </>;
 }
 
 /** Loopt elke seconde op, zodat zichtbaar blijft dat het ophalen doorgaat. */
@@ -210,7 +218,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     for (const [veld, naam] of kas.regels) {
       maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
         const waarde = kas?.bedragen?.[veld];
-        const munt = veld === "groepswinst" ? kas?.winstbron?.valuta ?? kas?.valuta : kas?.valuta;
+        const munt = veld === "groepswinst" ? winstvaluta(kas) : kas?.valuta;
         return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
       })));
     }

@@ -156,6 +156,29 @@ levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zo
   die stappen, het ophalen of de identificatie, haal dan één onderneming live op via **Zoeken** en
   vermeld de duur in het verslag.
 
+### Een overgang naspelen
+
+In de eigen testomgeving van een worktree, met een draaiende API, speelt deze opdracht een overgang van CIK
+naar LEI na met de gewone route van **Verdienkracht**. Alleen de bronantwoorden zijn nagebootst, uit de broncache:
+
+```sh
+sh scripts/proef_overgang.sh begin
+sh scripts/proef_overgang.sh ververs-b
+```
+
+| Stap | Verwacht |
+|---|---|
+| `begin` | Zet de proef terug: aandelen A en B tonen SEC, US GAAP, 2020–2024. C is Apple |
+| `ververs-b` | B bevestigt CIK 40987 en een LEI: A en B tonen ESEF, IFRS, 2020–2025, dezelfde ophaaltijd |
+| `ververs-a` | A levert alleen de CIK: beide tonen dezelfde ESEF-reeks met een nieuwe ophaaltijd |
+| `strijdig` | B krijgt CIK 320193 en daarna 999: niets wijzigt bij A, B en C; de reden staat bij B |
+| `onbruikbaar` | De ESEF-verslagen zijn onbereikbaar: A en B houden hun reeks; de reden staat bij B |
+| `toon` | De huidige stand |
+
+`strijdig` en `onbruikbaar` werken zowel direct na `begin` als na `ververs-b`. Open de aandelen daarna in
+**Verdienkracht**, zo nodig na `sh scripts/compose.sh restart api`. **Opnieuw ophalen** in het scherm bevraagt
+de echte bronnen. Die kennen de fictieve aandelen A en B niet, dus gebruik daarvoor de opdracht.
+
 ### Twee codeversies vergelijken
 
 `sh scripts/vergelijk.sh <startcommit> [<lijst> <sha256>]` vergelijkt de werkmap, inclusief

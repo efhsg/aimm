@@ -55,15 +55,11 @@ def register(lei):
     return {"ESEF-register": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def levering(lei):
-    """Lever het register en de bestanden één voor één, identieke pakketten eenmaal."""
-    verslagen = jaarverslagen(lei)
-    if verslagen.inhoud is None:
-        raise ValueError(verslagen.fout or "ESEF-register niet bereikbaar.")
-    yield "ESEF-register", Bronbestand(verslagen.opgehaald_op, verslagen.inhoud)
-    bestanden = {"ESEF-register"}
+def levering(lei, register):
+    """Lever de bestanden die dit al ontvangen register noemt één voor één, identieke pakketten eenmaal."""
+    bestanden = set()
     try:
-        lijst = json.loads(verslagen.inhoud)
+        lijst = json.loads(register)
         regels = lijst["data"]
         if lijst.get("links", {}).get("next") or lijst.get("meta", {}).get("count", len(regels)) != len(regels):
             raise ValueError("Het ESEF-register is onvolledig.")

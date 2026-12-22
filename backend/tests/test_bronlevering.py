@@ -48,20 +48,21 @@ class Opslag:
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, self.lijst, self.verwacht, self.lokaal)
 
-    def voorgangers(self, sleutel):
-        return self.cache.voorgangers(sleutel, self.lijst, self.verwacht, self.lokaal)
+    def bevestigingen(self):
+        return self.cache.bevestigingen(self.lijst, self.verwacht, self.lokaal)
 
     @staticmethod
-    def bevestiging(sleutel):
-        return None
+    def bevestiging(kenmerk):
+        # Een lijst legt alleen de overgang vast, niet het verzoek dat haar bevestigde.
+        raise ValueError(f"Deze notering levert alleen een CIK op. Ververs de notering van {kenmerk}.")
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken, vervangt):
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging):
         return self.cache.van(sleutel, self.lijst, self.verwacht, self.lokaal)
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, vervangt):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging):
         return {"onderneming": sleutel, "bestanden": [self.cache.bewaar_bestand(n, b) for n, b in bestanden.items()]
                 + bijlagen}
 
@@ -133,7 +134,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen("EODHD", {"EODHD": Bronbestand(NU, b"e")}))
     monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda bron, _: ophalen(bron, {
         "GLEIF": {"GLEIF": Bronbestand(NU, b"g")}, "ESEF-register": {"ESEF-register": Bronbestand(NU, b"r")},
-        "ESEF": [("ESEF-register", Bronbestand(NU, b"r")), ("rapport.zip", Bronbestand(NU, b"r"))]}[bron]))
+        "ESEF": [("rapport.zip", Bronbestand(NU, b"r"))]}[bron]))
     monkeypatch.setattr(bronlevering.normalisatie, "identiteit", lambda bestanden, isin, code: (
         Identificatie("Energy", None, "Het ISIN bij EODHD wijkt af van de registratie.") if lei == "fout"
         else Identificatie("", None) if lei == "leeg"

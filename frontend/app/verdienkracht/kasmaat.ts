@@ -1,4 +1,4 @@
-import type { Kasmaat, Kaspost } from "./model";
+import type { Jaar, Kasmaat, Kaspost } from "./model";
 import { jarenreeks, miljoen, opsomming } from "./notatie";
 
 const CONCLUSIE = {
@@ -6,6 +6,9 @@ const CONCLUSIE = {
   meer: "Meer kas dan winst",
   gelijk: "Evenveel kas als winst",
 } as const;
+
+/** De groepswinst kan uit een andere publicatie komen dan de kasstroom en houdt dan haar eigen valuta. */
+export const winstvaluta = (kas: Jaar["kas"]) => kas?.winstbron?.valuta ?? kas?.valuta;
 
 /** De conclusie uit de analyse in woorden; bij een open conclusie wat de vergelijking nog kan veranderen. */
 export function conclusie(maat: Kasmaat | undefined, valuta?: string) {

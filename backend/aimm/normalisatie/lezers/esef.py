@@ -9,7 +9,7 @@ from functools import cached_property
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-from .xbrl import IFRS, ISO4217, LEI, US_GAAP, samengesteld, ifrs_namespace, ifrs_schema
+from .xbrl import IFRS, ISO4217, LEI, US_GAAP, fasb_namespace, samengesteld, ifrs_namespace, ifrs_schema
 
 
 def register(inhoud):
@@ -72,6 +72,12 @@ class Feit:
         if voorvoegsel in (IFRS, US_GAAP):
             return None
         return self._d["concept"]
+
+    @cached_property
+    def taxonomie(self):
+        """De standaardtaxonomie van het begrip volgens de namespace: ifrs-full, us-gaap of None."""
+        namespace = self._namen[self._d["concept"].split(":", 1)[0]]
+        return IFRS if ifrs_namespace(namespace) else US_GAAP if fasb_namespace(namespace, US_GAAP) else None
 
     @property
     def waarde(self):

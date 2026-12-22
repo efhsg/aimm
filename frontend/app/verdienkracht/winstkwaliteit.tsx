@@ -1,6 +1,6 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, jarenreeks, miljoen, opsomming, perTekst, punt } from "./notatie";
-import { conclusie, poststand, voorbehoud } from "./kasmaat";
+import { conclusie, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
@@ -56,9 +56,9 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar}>{bedrag(r.kas?.bedragen?.[veld])}
             {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in operationele kasstroom</small>}
-            {veld === "groepswinst" && r.kas?.winstbron && r.kas.winstbron.valuta !== r.kas.valuta && ` ${r.kas.winstbron.valuta}`}
+            {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             {r.kas && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`}
-              eenheid={`miljoenen ${(veld === "groepswinst" && r.kas.winstbron ? r.kas.winstbron.valuta : r.kas.valuta) ?? r.valuta ?? ""}`}/>}
+              eenheid={`miljoenen ${(veld === "groepswinst" ? winstvaluta(r.kas) : r.kas.valuta) ?? r.valuta ?? ""}`}/>}
           </td>)}
         </tr>)}</tbody>
       </table>
@@ -189,7 +189,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
       {winst != null && <i className={styles.wwinst} style={{ top: y(winst) - 1, right: 0 }}/>}
     </ol>}
     <p>{winst != null ? <><i className={`${styles.legendastreep} ${liggend ? styles.rechtop : ""}`}/> Groepswinst <strong>{miljoen(winst)}</strong> miljoen {kas?.valuta}</>
-      : b.groepswinst != null && uitgesloten && <>Groepswinst niet getoond: {uitgesloten}</>}</p>
+      : b.groepswinst != null && uitgesloten && <>Groepswinst {miljoen(b.groepswinst)} miljoen {winstvaluta(kas)} niet in de grafiek: {uitgesloten}</>}</p>
     {volledig && <p><strong>{namen.vrij} {miljoen(b.vrij)} miljoen {kas?.valuta}</strong>
       {eind.length > 0 && `, ${eind.join(" · ")}`}{oordeel && <>. <strong>{oordeel}</strong></>}.</p>}
     {stand.uitleg && <p>{stand.uitleg}</p>}
@@ -211,7 +211,7 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     const schaal = kas?.valuta === valuta;
     const b = schaal ? bekend : {};
     return { jaar, op: getal(b.operationeel), vrij: getal(b.vrij), winst: mee.has(jaar) ? getal(b.groepswinst) : undefined,
-      groepswinst: getal(b.groepswinst), maat: schaal ? kas?.kasmaat : undefined,
+      groepswinst: getal(bekend.groepswinst), winstvaluta: winstvaluta(kas) ?? "onbekende valuta", maat: schaal ? kas?.kasmaat : undefined,
       buiten: !schaal && Object.keys(bekend).length > 0 ? { valuta: kas?.valuta ?? "onbekende valuta", bekend } : undefined };
   });
   const waarden = kolommen.flatMap(k => [k.op, k.vrij, k.winst]).filter((w): w is number => w != null);
@@ -228,11 +228,19 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const bedrag = (w?: number) => w == null ? "—" : miljoen(w);
   const zin = (naam: string, w?: number, munt = "") => w == null ? `${naam} ontbreekt` : `${naam} ${miljoen(w)}${munt}`;
   // Een bekende groepswinst buiten de vergelijking is iets anders dan een ontbrekende.
+  const winstbedrag = (k: typeof kolommen[number]) => zin("groepswinst", k.groepswinst, ` miljoen ${k.winstvaluta}`);
   const winstzin = (k: typeof kolommen[number]) => k.winst != null || k.groepswinst == null ? zin("groepswinst", k.winst)
-    : `groepswinst ${miljoen(k.groepswinst)}, niet in de vergelijking (${uitgesloten[k.jaar] ?? "niet vergelijkbaar"})`;
-  const buiten = (k: typeof kolommen[number]) => k.buiten && ([["operationele kasstroom", "operationeel"],
-    ["kas na leases en rente", "vrij"], ["groepswinst", "groepswinst"]] as const)
-    .map(([naam, veld]) => zin(naam, getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)).join(", ");
+    : `${winstbedrag(k)}, niet in de vergelijking (${uitgesloten[k.jaar] ?? "niet vergelijkbaar"})`;
+  const buiten = (k: typeof kolommen[number]) => k.buiten && [
+    ...([["operationele kasstroom", "operationeel"], ["kas na leases en rente", "vrij"]] as const)
+      .map(([naam, veld]) => zin(naam, getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)),
+    winstbedrag(k)].join(", ");
+  // De uitgesloten winst van de getoonde kasjaren, per reden met elk bekend bedrag in zijn eigen valuta.
+  const nietGetoond = (jaren: string, reden: string) => {
+    const bekend = kolommen.filter(k => !k.buiten && k.groepswinst != null && uitgesloten[k.jaar] === reden);
+    return `${jaren} · Groepswinst niet in de grafiek · ${reden}${bekend.length ? ` · ${bekend.map(k =>
+      `${k.jaar}: ${miljoen(k.groepswinst)} miljoen ${k.winstvaluta}`).join(", ")}` : ""}`;
+  };
   // Per jaar hetzelfde voorbehoud als bij de tegels; alleen een conclusie die standhoudt.
   const vast = (k: typeof kolommen[number]) =>
     k.winst != null && k.maat?.conclusie !== "open" ? conclusie(k.maat)?.toLowerCase() : undefined;
@@ -292,7 +300,7 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     {kolommen.filter(k => k.buiten).map(k => <p key={k.jaar}>{k.jaar} · Buiten de schaal, andere valuta dan {valuta} · {buiten(k)}
       {uitgesloten[k.jaar] && ` · Niet in de vergelijking · ${uitgesloten[k.jaar]}`}</p>)}
     {perTekst(kolommen.flatMap(({ jaar, buiten }) => uitgesloten[jaar] && !buiten ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
-      .map(([jaren, reden]) => <p key={reden}>{jaren} · Groepswinst niet getoond · {reden}</p>)}
+      .map(([jaren, reden]) => <p key={reden}>{nietGetoond(jaren, reden)}</p>)}
   </div>;
 }
 
