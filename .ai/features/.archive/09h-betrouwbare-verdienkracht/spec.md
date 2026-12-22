@@ -12,13 +12,13 @@ zie ik welke conclusie openblijft en welke bedragen ik nog wel kan gebruiken.
 
 ### 1. Eén jaarreeks na verversen — hoogste prioriteit
 
-Nu koppelt [Verdienkracht](../../../backend/aimm/app.py#L326) bij verversen
+Nu koppelt [Verdienkracht](../../../../backend/aimm/app.py#L326) bij verversen
 alleen het geopende aandeel aan de nieuwe code. Een tweede aandeel kan daardoor
 de oude reeks blijven tonen.
 
 Als de bron bevestigt dat de oude ondernemingscode (CIK) en de nieuwe code (LEI)
 bij dezelfde rapporterende onderneming horen, geldt de keuze van de jaarreeks
-volgens [03a](../.archive/03a-gemeenschappelijke-jaarcijfers/spec.md) voor **alle**
+volgens [03a](../03a-gemeenschappelijke-jaarcijfers/spec.md) voor **alle**
 gekoppelde aandelen, ook als ik maar één aandeel ververs. Levert een andere
 ISIN later alleen diezelfde bevestigde CIK op, dan kan ik ook dat aandeel
 verversen. De keuze van de publicatie blijft dan dezelfde als bij verversen
@@ -37,7 +37,7 @@ nooit samengevoegd om gaten te vullen.
 
 ### 2. De publicatie bewijst de grondslag — hoogste prioriteit
 
-Nu sluit een LEI [de SEC als bron uit](../../../backend/aimm/normalisatie/__init__.py#L69).
+Nu sluit een LEI [de SEC als bron uit](../../../../backend/aimm/normalisatie/__init__.py#L69).
 Als het ESEF-register geen publicatie voor de onderneming bevat, kan ik in
 Verdienkracht de SEC-publicatie voor de bevestigde CIK beoordelen. Ook een
 SEC-indiening in dollars kan IFRS volgen.
@@ -57,8 +57,8 @@ taxonomie al toont, volstaat dat.
 
 ### 3. Bekend bedrag buiten de vergelijking — hoge prioriteit
 
-De [grafiek](../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L164)
-kiest nu de valuta van het laatste jaar met bedragen. De [analyse](../../../backend/aimm/analyse/kasstroom.py#L171)
+De [grafiek](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L164)
+kiest nu de valuta van het laatste jaar met bedragen. De [analyse](../../../../backend/aimm/analyse/kasstroom.py#L171)
 gebruikt het laatste vergelijkbare jaar. In **Kas en groepswinst per jaar**
 volg ik de vergelijking van de analyse. Een later, onvolledig jaar in een
 andere valuta mag de vergelijkbare jaren niet uit de grafiek laten verdwijnen.
@@ -70,7 +70,7 @@ De periode telt alleen de door de analyse geselecteerde jaren mee.
 
 ## Bronproef
 
-**Koppeling.** De [broncacheproef van 09f3](../09f3-vergelijking-bronproef/implementation/report.md#praktijkproef-herstel-r8)
+**Koppeling.** De [broncacheproef van 09f3](../../09f3-vergelijking-bronproef/implementation/report.md#praktijkproef-herstel-r8)
 gebruikte CIK 40987 met nagebootste identificatie. Herhaal die overgang in
 Verdienkracht met twee proefaandelen A en B met verschillende ISIN's. Beide
 beginnen met de oude reeks. Laat zowel ESEF als SEC bruikbare cijfers bieden.
@@ -95,8 +95,8 @@ bij Shell de SEC-indiening zelf, ook als er een Europese publicatie is.
 | Publicatie | Controleerbaar bronfeit | Verwachting |
 |---|---|---|
 | [Shell 20-F 2025](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm), indiening `0001628280-26-017024` | [`ifrs-full:Revenue`](https://data.sec.gov/api/xbrl/companyconcept/CIK0001306965/ifrs-full/Revenue.json) over 2025, 266.886 miljoen USD | IFRS. Bij ontbrekende ondersteuning voor 20-F is die beperking zichtbaar. |
-| [Apple 10-K 2025](../.archive/09e-herkomst/implementation/report.md#bronproeven) | `us-gaap:OperatingIncomeLoss` | Bedrijfsresultaat 133.050 miljoen USD onder US GAAP. |
-| [Ahold Delhaize ESEF 2025](../.archive/09e-herkomst/implementation/report.md#bronproeven) | `ifrs-full:ProfitLossFromOperatingActivities` | Bedrijfsresultaat 3.542 miljoen EUR onder IFRS. |
+| [Apple 10-K 2025](../09e-herkomst/implementation/report.md#bronproeven) | `us-gaap:OperatingIncomeLoss` | Bedrijfsresultaat 133.050 miljoen USD onder US GAAP. |
+| [Ahold Delhaize ESEF 2025](../09e-herkomst/implementation/report.md#bronproeven) | `ifrs-full:ProfitLossFromOperatingActivities` | Bedrijfsresultaat 3.542 miljoen EUR onder IFRS. |
 
 **Valuta.** Gebruik deze fictieve reeks voor dezelfde activiteiten, met alle
 overige benodigde posten beschikbaar. Bedragen in miljoenen.
@@ -112,8 +112,8 @@ en 170 miljoen EUR groepswinst. De 130 miljoen USD blijft afzonderlijk zichtbaar
 
 ## Afbakening
 
-De [architectuur](../../../CLAUDE.md#architectuur) blijft leidend. De wijziging
-van de kasmaat blijft bij [06a](../.archive/06a-kas-na-leases/spec.md). Deze stap vraagt geen
+De [architectuur](../../../../CLAUDE.md#architectuur) blijft leidend. De wijziging
+van de kasmaat blijft bij [06a](../06a-kas-na-leases/spec.md). Deze stap vraagt geen
 volledige verwerking van nieuwe verslagvormen, valutaomrekening, algemene
 herbouw van de broncache of opschoning van normalisatie en tests.
 
