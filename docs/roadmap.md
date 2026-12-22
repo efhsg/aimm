@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06b, 09 en 09a–09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–07, 09 en 09a–09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -25,8 +25,13 @@ De spec [Verloop in de tegels, status één keer](../.ai/features/.archive/verdi
 geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
 bij een getal door `≈`. De stap staat op `main` en raakt alleen de rapportage.
 
-**Nu aan de beurt** is [07 · Huidige prijs](../.ai/features/.archive/07-huidige-prijs/spec.md),
-waarvan de spec is geaccepteerd. De stap is nog niet gebouwd.
+[07 · Huidige prijs](../.ai/features/.archive/07-huidige-prijs/spec.md) staat op `main`.
+
+**Nu aan de beurt** is [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
+cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
+Erwin koos op 22 december 2026 om dit eerst te bouwen, omdat de vondsten uit die
+gesprekken modus 1 verbeteren. Daarna volgen 07a en 07b, waarvan de specs zijn
+geaccepteerd, en stap 10 en 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -170,6 +175,23 @@ en hoeveel extra operationele winst levert die groei later op?
 |---|---|---|
 | 13 · Reverse DCF | Welke groei of marge vraagt de koers? | Ik zie de onderbouwing van de kapitaalkosten en welke prestatie bij de overige aannames de koers verklaart. Ik vergelijk die met de historie en zie of de benodigde groei financierbaar is. |
 | 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | In hetzelfde model vergelijk ik de koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
+
+## Duiding: in gesprek met een specialist
+
+AIMM krijgt drie lagen: de cijfers (modus 1), het verhaal (modus 2) en de dialoog met een
+specialist. De [onderzoeksnotitie](onderzoek/verhaalmodus.md) beschrijft het idee, twee
+proeven en de beslissingen. Versie 1 is licht: er komt geen AI-model in AIMM. Het
+[plan](onderzoek/duiding-versie-1-plan.md) werkt de stappen uit.
+
+| Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
+|---|---|---|
+| D1 · Cijferpakket | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. |
+| D2 · Rollen en opdracht | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. |
+| D3 · Oogst | Wat hebben de specialisten gevonden dat de cijfers nog niet tonen? | Geen scherm. In `docs/onderzoek` staat per ronde wat een regel voor modus 1 kan worden en wat de specialisten misten. De eerste kandidaat is de herkomst van een margeverandering. |
+
+Later, in deze volgorde: verwachtingen van analisten en van het bedrijf in modus 1,
+zichtbaar gescheiden van de feiten; het gesprek in AIMM zelf, met een zesde module
+duiding; en als laatste de synthese tot één verhaal. Geen van deze heeft een spec.
 
 ## Wat past bij mij?
 
