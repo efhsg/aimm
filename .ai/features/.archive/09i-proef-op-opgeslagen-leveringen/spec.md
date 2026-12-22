@@ -23,8 +23,8 @@ de gewone route. Mijn cijfers en conclusies veranderen niet.
 Na elke bouw verwerkt een servercontrole alle leveringen van de standaardlijst
 `loop-65` met de code van de werkmap. De controle normaliseert en analyseert
 elke levering en zet zowel de jaarcijfers als de analyse-uitkomst om naar geldige
-JSON voor [Opslag](../../../backend/aimm/opslag.py#L630), zonder waarden stilzwijgend
-in tekst te veranderen. Maak ook in de [roadmap](../../../docs/roadmap.md) bij
+JSON voor [Opslag](../../../../backend/aimm/opslag.py#L630), zonder waarden stilzwijgend
+in tekst te veranderen. Maak ook in de [roadmap](../../../../docs/roadmap.md) bij
 09i het onderscheid duidelijk tussen de JSON-controle voor alle 20 leveringen
 en het schrijven in de database voor de gekozen ondernemingen in punt 2.
 
@@ -33,20 +33,20 @@ en het schrijven in de database voor de gekozen ondernemingen in punt 2.
 - **Groen:** alle leveringen zijn verwerkt, ook als bedragen veranderen. Of een
   verandering klopt, blijft een vraag voor de review en de bronproef.
 - De controle haalt niets op en gebruikt geen database. Zoals
-  [de vergelijking](../../../README.md#twee-codeversies-vergelijken) leest zij de lijst via Opslag,
+  [de vergelijking](../../../../README.md#twee-codeversies-vergelijken) leest zij de lijst via Opslag,
   uit de alleen-lezen gekoppelde cache van punt 2.
 - De controle duurt ongeveer een minuut.
 
 De Loop draait haar naast `scripts/check.sh` en `scripts/architectuur.sh`.
 Voeg daarvoor in deze stap één opdracht toe aan `check_commands` in
-[`.ai/loop.json`](../../loop.json). De beschermde bestanden blijven ongewijzigd.
+[`.ai/loop.json`](../../../loop.json). De beschermde bestanden blijven ongewijzigd.
 
 ### 2. Elke stap leest de gedeelde broncache, zonder kopie — hoge prioriteit
 
 Een verse testomgeving heeft een lege database en een leeg volume `bronnen`.
 Verdienkracht vindt in Opslag dus niets en haalt elke onderneming live op.
-[De vergelijking](../../../README.md#twee-codeversies-vergelijken) stuurt bij elke
-start alle 4,4 GB van de [gedeelde broncache](../../../scripts/cachemap.sh) via stdin
+[De vergelijking](../../../../README.md#twee-codeversies-vergelijken) stuurt bij elke
+start alle 4,4 GB van de [gedeelde broncache](../../../../scripts/cachemap.sh) via stdin
 naar een container.
 
 Sinds 22 december kunnen containers van de testengine de cache alleen-lezen koppelen
@@ -67,9 +67,9 @@ standaardlijst klaarzetten. Het klaarzetten zet het aandeel van het oorspronkeli
 verzoek zonder Zoeken in de aandelenlijst. ISIN en noteringscode komen uit het
 verzoek. Normalisatie levert naam en noteringsvaluta voor die notering uit het
 EODHD-bestand van de levering. De applicatie koppelt het aandeel aan de
-onderneming van de levering na dezelfde [identificatie en koppelingscontrole](../../../backend/aimm/bronlevering.py#L46)
+onderneming van de levering na dezelfde [identificatie en koppelingscontrole](../../../../backend/aimm/bronlevering.py#L46)
 als bij live ophalen. Opslag legt de levering vast met haar bronbestanden uit de
-gekoppelde cache en [`werk_bij`](../../../backend/aimm/app.py#L165) normaliseert,
+gekoppelde cache en [`werk_bij`](../../../../backend/aimm/app.py#L165) normaliseert,
 analyseert en kiest de actuele levering. Hoe Opslag naar die bestanden verwijst
 zonder ze te kopiëren, beslist de bouwer.
 
@@ -86,7 +86,7 @@ Raakt een wijziging die stappen, het ophalen of de identificatie, haal dan
 
 ### 3. Geen schermproef meer langs de opslag heen
 
-[Schermproef zonder ophalen](../../../README.md#schermproef-zonder-ophalen) geeft
+[Schermproef zonder ophalen](../../../../README.md#schermproef-zonder-ophalen) geeft
 de browser een vooraf berekende analyse. Daardoor viel het opslaan buiten elke
 proef. Vervang die werkwijze in de README door het klaarzetten uit punt 2.
 
@@ -96,7 +96,7 @@ Meetwaarden uit #79, op de ontwikkelhost.
 
 | Gegeven | Waarde |
 |---|---|
-| Fout in de eerste bouw [`1c41db9`](../.archive/06a-kas-na-leases/implementation/report.md#vierde-herstel) | `herkomst["overige_ontvangsten"]["termen"]` bevat het XBRL-gewicht als `Decimal` |
+| Fout in de eerste bouw [`1c41db9`](../06a-kas-na-leases/implementation/report.md#vierde-herstel) | `herkomst["overige_ontvangsten"]["termen"]` bevat het XBRL-gewicht als `Decimal` |
 | Waarom de controles groen bleven | `check.sh` en `architectuur.sh` slaan geen levering op. `scripts/vergelijk.py` zette elke `Decimal` met `default=str` om naar tekst. |
 | Strenge proef op `816c4b2` | 6 van de 20 leveringen falen: Shell, Ahold, Apple, Alphabet, Nike en Genuine Parts. Pad: `jaren > kas > herkomst > overige_ontvangsten > feiten > teken`. |
 | Strenge proef op `5ce4a1b` | 20 van de 20 slagen |
@@ -115,12 +115,12 @@ Daarom volstaat ze niet als vaste controle.
 
 ## Afbakening
 
-De [architectuur](../../../CLAUDE.md#architectuur) blijft leidend. Alleen Opslag
+De [architectuur](../../../../CLAUDE.md#architectuur) blijft leidend. Alleen Opslag
 leest de broncache. De applicatie coördineert het klaarzetten en start geen ophalen.
 Klaarzetten mag alleen in de eigen testomgeving van een worktree. In de
-[hoofdmap](../../../scripts/setup-env.sh#L24) stopt de opdracht zonder Compose aan te roepen.
-Dat geldt ook als `COMPOSE_PROJECT_NAME` in de [lokale `.env`](../../../scripts/compose.sh)
-ontbreekt, leeg is of [`aimm`](../../../compose.yaml#L3) is.
+[hoofdmap](../../../../scripts/setup-env.sh#L24) stopt de opdracht zonder Compose aan te roepen.
+Dat geldt ook als `COMPOSE_PROJECT_NAME` in de [lokale `.env`](../../../../scripts/compose.sh)
+ontbreekt, leeg is of [`aimm`](../../../../compose.yaml#L3) is.
 Zonder gekoppelde cache weigert de applicatie het klaarzetten vóór de eerste schrijfactie.
 De database van de belegger krijgt nooit leveringen uit een proefselectie.
 De lijst `loop-65` en de cache blijven ongewijzigd; geen container koppelt de cache

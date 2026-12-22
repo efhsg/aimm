@@ -87,3 +87,49 @@ De gedeelde oorzaak van R1-F1 en R1-F2: de scripts leidden zelf af wat Compose o
   aandelen (Ahold, Shell, Nike en ING).
 - **Strengere projectnaam.** Een worktree waarvan `.env` de naam met aanhalingstekens of commentaar schrijft,
   koppelt de cache niet meer. `setup-env.sh` schrijft de naam letterlijk.
+
+<!-- promptmanager-loop-run-trace run=679 -->
+## Runspoor AIMM #84
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #84 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #84
+- Keten: `Implementation`
+- Branch: `delivery/run-679-09i-proef-op-opgeslagen-leveringen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `0b9cf4a18ea7`, spec `8791cbc5e67a`
+
+### Release
+
+- Releasecommit: `c2453fc13498`
+- Mergecommit: `70f92716d3e8`
+- Gedeployde commit: `70f92716d3e8`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0b9cf4a18ea7`, spec `8791cbc5e67a`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0b9cf4a18ea7`, spec `8791cbc5e67a`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `d829fb51668f`, spec `8791cbc5e67a`, bevindingen: 3
+  - hoog: De projectcontrole accepteert geldige .env-waarden zoals 'COMPOSE\_PROJECT\_NAME="aimm"', 'aimm # hoofdmap' en '""', terwijl Compose die aantoonbaar als project 'aimm' interpreteert en de cache koppelt, waardoor een gekopieerde configuratie proefleveringen in de beleggersdatabase kan laten belanden.
+  - hoog: Bij een draaiende API negeert 'compose exec' een gewijzigde 'AIMM\_CACHE' en gebruikt het de bestaande koppeling, waardoor mijn proef met '\[pad weggelaten\]' toch de standaardlijst las en een ontbrekende of beschadigde proefcache ongemerkt een geslaagde acceptatie kan opleveren.
+  - middel: De JSON-controle accepteert een nulkarakter in een tekstveld terwijl dezelfde waarde via psycopg 'Jsonb' aantoonbaar door PostgreSQL wordt geweigerd, waardoor een dergelijk teken uit een JSON-bron opnieuw pas bij het opslaan zichtbaar wordt.
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `0b9cf4a18ea7`, spec `8791cbc5e67a`, bevindingen: 1
+  - laag: Met 'AIMM\_CACHE=\[pad weggelaten\]' weigert klaarzetten aantoonbaar de correct alleen-lezen gekoppelde standaardcache doordat de letterlijke padvergelijking de afsluitende slash als een andere map behandelt.
+  - Tegelijk met de controles (item #11813): controles green in 26 s, review in 36 s
+
+### Acceptatieproeven
+
+- Versie `c2453fc13498`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 01:36:45: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
