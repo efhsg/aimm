@@ -41,8 +41,16 @@ Gerekend met de leveringen uit de broncache en vastgelegde koersen tot en met 21
 - **Terugval.** Zonder wisselkoers van 22 december rekenen koers / winst en kasrendement met 21 december;
   de beurswaarde blijft van 22 december.
 - **Schaalfout.** Met alleen de versie van TotalEnergies 2022 die 0,0785 meldt, blijven 2021 en 2022 open.
-- **Tests.** Eén nieuwe test met acht gevallen in `backend/tests/test_prijs.py` bewaakt de aandelenbasis, tegenstrijdige
-  versies en de schaalfout. Een fout daarin geeft een aannemelijk maar verkeerd getal.
+- **Tests.** Eén nieuwe test met dertien gevallen in `backend/tests/test_prijs.py` bewaakt de aandelenbasis, tegenstrijdige
+  versies, de schaalfout en nulwinst, telkens met een neutrale splitsing van 1 voor 1 erbij. Een fout daarin geeft een
+  aannemelijk maar verkeerd getal of maakt Prijs onbereikbaar.
+- **Latere splitsing.** Een verslag kan alleen splitsingen tot en met zijn publicatie bevatten. Met een herzien vergelijkend
+  cijfer van 0,03 naar 0,01 en een splitsing van 3 voor 1 erna blijft 120 / 6 gelijk aan 20,0.
+- **Eén cent verschil.** Op dezelfde aandelenbasis moeten bedragen exact gelijk zijn. Bij versies van 0,01 en 0,02 en een
+  volgend verslag met 0,02 telt in beide volgordes 0,02. Afrondingsruimte is er alleen na omrekening voor een splitsing;
+  passen dan beide bedragen, dan blijft het jaar open.
+- **Nulwinst en 1 voor 1.** Nulwinst blijft een bedrag zonder verhouding. Normalisatie laat een splitsing van 1 voor 1 weg
+  vóór koersgrafiek, historie en de controles van 07. De overige prijsinformatie blijft staan.
 - **Scherm.** Bekeken op 1280 en 375 px, ook donker. Shell Londen liep via de echte API. De andere aandelen gebruikten
   het scherm met vooraf berekende uitkomsten.
 
@@ -57,5 +65,7 @@ Gerekend met de leveringen uit de broncache en vastgelegde koersen tot en met 21
 
 - Een aandelenbasis die alleen in de tekst van een verslag staat, leest AIMM niet. Zonder bewijs uit datums of
   vergelijkende cijfers blijft dat jaar open.
+- Verwerkt een verslag een aangekondigde splitsing die pas na zijn publicatie ingaat, dan ziet AIMM dat niet. Het
+  boekjaar kan dan een te hoge koers / winst tonen.
 - Een schaalfout in het nieuwste verslag valt pas op als het volgende verslag er is.
 - Er is geen architectuurconflict gevonden.

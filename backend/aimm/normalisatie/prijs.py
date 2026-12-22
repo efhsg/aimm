@@ -133,8 +133,9 @@ def _splitsingen(bestanden):
     if bestand is None:
         return {"reden": "De splitsingshistorie is niet opgehaald."}
     return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
+            # Een regel van 1 voor 1 verandert het aantal aandelen niet en is voor geen enkele uitkomst een splitsing.
             "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
-                      for datum, nieuw, oud in splitsingen(bestand.inhoud)]}
+                      for datum, nieuw, oud in splitsingen(bestand.inhoud) if nieuw != oud]}
 
 
 def _eenheid(bestand, isin):

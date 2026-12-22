@@ -10,6 +10,7 @@ splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers
 
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import combinations
 
 from ..boekjaren import PRIJSJAREN
 from . import koersreeks
@@ -50,6 +51,9 @@ class _Winsten:
         alle = [(i, v) for i, versies in enumerate(self.versies) for v in versies]
         datums = {id(v): self._volgens_datums(i, v) for i, v in alle}
         self.basis = {id(v): self._aandelenbasis(i, v, datums, alle) for i, v in alle}
+        # Melden versies hetzelfde, dan telt een bekende aandelenbasis eerst, los van de volgorde waarin zij binnenkwamen.
+        for versies in self.versies:
+            versies.sort(key=lambda v: (self.basis[id(v)] is None, self.basis[id(v)] or 0, v["bekend_op"], v["referentie"]))
 
     def jaar(self, jaar):
         """(einddatum, bedrag per soort, reden als het verslag zelf geen bedrag meldt)."""
@@ -64,7 +68,7 @@ class _Winsten:
             versie, waarde, reden = self._kies(bron, jaar, soort)
             versie = versie or self._opgaven(bron, jaar, soort)[0][0]
             bedragen[soort] = {
-                "waarde": waarde and str(waarde), **({"reden": reden} if reden else {}), "valuta": versie["valuta"],
+                "waarde": None if waarde is None else str(waarde), **({"reden": reden} if reden else {}), "valuta": versie["valuta"],
                 "voortgezet": versie["voortgezet"], "verslag": self.verslagen[bron]["boekjaar"],
                 "feit": self._bedrag(versie, jaar, soort).get("feit"), "bekend_op": versie["bekend_op"],
                 "basis": self.basis[id(versie)]}
@@ -76,7 +80,7 @@ class _Winsten:
 
     def _opgaven(self, i, jaar, soort):
         """Elke versie van dit verslag met haar bedrag over het jaar, of None als zij zichzelf tegenspreekt."""
-        return [(v, b["waarde"] and Decimal(b["waarde"])) for v in self.versies[i] if (b := self._bedrag(v, jaar, soort))]
+        return [(v, None if b["waarde"] is None else Decimal(b["waarde"])) for v in self.versies[i] if (b := self._bedrag(v, jaar, soort))]
 
     def _volgende(self, i, jaar, soort=None):
         return next((n for n in range(i + 1, len(self.versies)) if self.verslagen[n]["boekjaar"] > jaar and any(
@@ -93,11 +97,12 @@ class _Winsten:
             later = [(versie, waarde)] if waarde is not None else self._opgaven(volgende, jaar, soort)
             bevestigd = later[0] if waarde is not None else None
         verslag = f"het jaarverslag over {self.verslagen[i]['boekjaar']}"
-        if not all(self._gelijk(opgaven[0], o) for o in opgaven):
+        if not self._eensluidend(opgaven):
             passend = [o for o in opgaven if bevestigd and self._gelijk(o, bevestigd)]
-            if not passend:
+            # Na omrekening voor een splitsing kunnen beide bedragen binnen de afronding passen; dan is er geen uitsluitsel.
+            if not passend or not self._eensluidend(passend):
                 bedragen = " en ".join(dict.fromkeys(_getoond(v, w) for v, w in opgaven))
-                slot = "Het volgende verslag bevestigt geen van beide." if volgende is not None else "Een volgend verslag ontbreekt nog."
+                slot = "Het volgende verslag geeft geen uitsluitsel." if volgende is not None else "Een volgend verslag ontbreekt nog."
                 return None, None, f"Twee versies van {verslag} melden {bedragen} per aandeel. {slot}"
             return *passend[0], None
         for ander in later:
@@ -108,13 +113,16 @@ class _Winsten:
 
     def _factor(self, van, tot):
         """Hoeveel nieuwe aandelen één aandeel op basis `van` op basis `tot` is."""
-        factor = Decimal(1)
+        nieuw = oud = Decimal(1)
         for s in self.splitsingen[min(van, tot):max(van, tot)]:
-            factor *= Decimal(s["nieuw"]) / Decimal(s["oud"])
-        return factor if van <= tot else 1 / factor
+            nieuw, oud = nieuw * Decimal(s["nieuw"]), oud * Decimal(s["oud"])
+        return nieuw / oud if van <= tot else oud / nieuw
+
+    def _eensluidend(self, opgaven):
+        return all(self._gelijk(een, ander) for een, ander in combinations(opgaven, 2))
 
     def _gelijk(self, een, ander):
-        """Hetzelfde begrip en, op dezelfde aandelenbasis en binnen de afronding, hetzelfde bedrag."""
+        """Hetzelfde begrip en, zo nodig omgerekend naar dezelfde aandelenbasis, hetzelfde bedrag."""
         (a, x), (b, y) = een, ander
         if (a["valuta"], a["voortgezet"]) != (b["valuta"], b["voortgezet"]) or None in (x, y):
             return False
@@ -135,9 +143,12 @@ class _Winsten:
         return tuple(sum(s["datum"] <= dag for s in self.splitsingen) for dag in (self.verslagen[i]["eind"], versie["bekend_op"]))
 
     def _aandelenbasis(self, i, versie, datums, alle):
-        """Hoeveel splitsingen de bedragen van deze versie bevatten, of None. Vergelijkende cijfers gaan voor op datums."""
+        """Hoeveel splitsingen de bedragen van deze versie bevatten, of None.
+
+        Alleen over splitsingen tussen het verslageinde en de publicatie is twijfel mogelijk. Daar gaan vergelijkende cijfers
+        voor op datums. Een latere splitsing kon er nog niet in zitten, ook als een herzien bedrag daar toevallig bij past."""
         laag, hoog = datums[id(versie)]
-        if laag == len(self.splitsingen):
+        if laag == hoog:
             return laag
         gevonden = {"eerder": set(), "later": set()}
         for n, ander in alle:
@@ -147,23 +158,25 @@ class _Winsten:
             for j in versie["jaren"]:
                 for soort, b in j["bedragen"].items():
                     x, y = b["waarde"], self._bedrag(ander, j["jaar"], soort).get("waarde")
-                    passend = [k for k in range(laag, len(self.splitsingen) + 1)
+                    passend = [k for k in range(laag, hoog + 1)
                                if x and y and _sluit_aan(Decimal(x), Decimal(y), self._factor(k, zeker))]
                     if len(passend) == 1:
                         gevonden["eerder" if n < i else "later"].add(passend[0])
         eerder, later = (next(iter(g)) if len(g) == 1 else None for g in gevonden.values())
         # Bij SEC verwerkt een verslag van na de splitsing haar ook. Bij ESEF bewijst een latere registratie dat niet.
         op_de_dag = any(s["datum"] == versie["bekend_op"] for s in self.splitsingen[laag:hoog])
-        datum = hoog if laag == hoog or versie["soort"] == "SEC" and not op_de_dag else None
+        datum = hoog if versie["soort"] == "SEC" and not op_de_dag else None
         if eerder is not None and later is not None and eerder != later:
-            return laag if laag == hoog else None
-        if eerder is not None:
-            return eerder
-        return later if later is not None and laag < hoog else datum
+            return None
+        return next((basis for basis in (eerder, later) if basis is not None), datum)
 
 
 def _sluit_aan(x, y, factor):
-    """Of x gedeeld door de splitsingsfactor y geeft, met de afronding van beide. Een weggelaten nul maakt niet ruimer."""
+    """Of x gedeeld door de splitsingsfactor y geeft. Alleen een omrekening krijgt de afrondingsruimte van beide bedragen;
+    een weggelaten nul maakt die niet ruimer."""
+    if factor == 1:
+        return x == y
+
     def marge(getal):
         return Decimal("0.5").scaleb(min(getal.as_tuple().exponent, -2))
     return abs(x / factor - y) <= marge(y) + marge(x) / factor

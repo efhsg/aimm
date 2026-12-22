@@ -321,14 +321,25 @@ def dubbel(verslag, *jaren):
     ([verslag(2023, "2024-01-26", ["0.06"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], None),
     # Air Liquide: een kleinere omrekening achteraf vervangt het oorspronkelijke bedrag niet.
     ([verslag(2023, "2024-01-26", ["6.00"]), verslag(2024, "2025-01-26", ["2.50", "1.82"])], "20.0"),
+    # Een herzien vergelijkend cijfer dat bij de latere splitsing past, brengt die niet in een ouder verslag.
+    ([verslag(2022, "2023-01-26", ["0.03"]), verslag(2023, "2024-01-26", ["6.00", "0.01"])], "20.0"),
+    # Eén cent verschil op dezelfde basis is een tegenspraak; de volgorde van de versies beslist niet.
+    ([dubbel(verslag(2023, "2024-03-15", ["0.01"]), "0.02"), verslag(2024, "2025-01-26", ["2.50", "0.02"])], "2000.0"),
+    ([dubbel(verslag(2023, "2024-03-15", ["0.02"]), "0.01"), verslag(2024, "2025-01-26", ["2.50", "0.02"])], "2000.0"),
+    # Na omrekening voor de splitsing passen beide bedragen binnen de afronding: geen uitsluitsel.
+    ([dubbel(verslag(2023, "2024-01-26", ["0.03"]), "0.04"), verslag(2024, "2025-01-26", ["2.50", "0.01"])], None),
+    # Nulwinst blijft een bedrag dat Opslag kan bewaren.
+    ([verslag(2023, "2024-01-26", ["0.00"])], None),
 ])
 def test_koers_en_winst_van_een_boekjaar_staan_op_dezelfde_aandelenbasis(verslagen, verwacht):
     bronnen = {
         "koers": bestand([{"date": d, "close": k, "adjusted_close": c} for d, k, c in (
             ("2023-12-28", 120, 40), ("2023-12-29", 120, 40), ("2024-02-23", 120, 40), ("2024-02-26", 40, 40), ("2024-02-27", 40, 40))]),
-        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}]),
+        # De regel van 1 voor 1 is administratief en mag niets veranderen.
+        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}, {"date": "2024-02-27", "split": "1/1"}]),
         "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
     reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
-    historie = analyse.prijs(reeks, normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD"))["historie"]
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
+    historie = analyse.prijs(reeks, gegevens)["historie"]
     jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)
     assert jaar.get("waarde") and f"{float(jaar['waarde']):.1f}" == verwacht if verwacht else jaar["reden"] and "waarde" not in jaar

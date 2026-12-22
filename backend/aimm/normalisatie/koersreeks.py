@@ -84,7 +84,7 @@ def vergelijkbaar(dagen, deler, begin, splitsingen):
     for s in sorted(lijst, key=lambda s: s["datum"], reverse=True):
         voor, na = (max((d for d in data if d < s["datum"]), default=None),
                     min((d for d in data if d >= s["datum"]), default=None))
-        if voor is None or na is None or s["nieuw"] == s["oud"]:
+        if voor is None or na is None:
             continue
         verwerkt = _verwerkt(dagen[voor], dagen[na], float(s["nieuw"]) / float(s["oud"]))
         if verwerkt is None:
