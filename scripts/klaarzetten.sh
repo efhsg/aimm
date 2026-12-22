@@ -13,6 +13,16 @@ testomgeving || {
     exit 1
 }
 . scripts/cachemap.sh
-exec sh scripts/compose.sh exec -T api .venv/bin/python -c \
+# Een draaiende container houdt de koppeling van haar start. Klaarzetten gebruikt alleen een API die de
+# gekozen cache alleen-lezen koppelt, en draait in precies die container.
+api=$(sh scripts/compose.sh ps -q api)
+[ -n "$api" ] || { echo "Ontbreekt: de API draait niet. Start haar met sh scripts/compose.sh up -d --wait." >&2; exit 1; }
+gekoppeld=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$koppelpunt\"}}{{.Source}} {{.RW}}{{end}}{{end}}" "$api")
+[ "$gekoppeld" = "$cache false" ] || {
+    echo "Geweigerd: de draaiende API koppelt ${gekoppeld:-geen broncache} op $koppelpunt, gekozen is $cache" \
+         "(alleen-lezen). Start haar opnieuw met sh scripts/compose.sh up -d --wait. Er is niets gewijzigd." >&2
+    exit 1
+}
+exec docker exec -i "$api" .venv/bin/python -c \
     'import sys; from aimm.app import zet_klaar; sys.exit(zet_klaar(*sys.argv[1:]))' \
     "$standaardlijst" "$standaardsha" "$@"

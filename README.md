@@ -122,9 +122,10 @@ met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
   zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde.
   Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer tien seconden.
 - **Testomgeving.** In de eigen testomgeving van een worktree voegt `sh scripts/compose.sh`
-  `compose.broncache.yaml` toe: de API koppelt de cache. De hoofdmap, of een map zonder eigen
-  `COMPOSE_PROJECT_NAME` in `.env` (leeg, ontbrekend of `aimm`), koppelt haar niet
-  (`scripts/testomgeving.sh`).
+  `compose.broncache.yaml` toe: de API koppelt de cache. Een eigen projectnaam staat in `.env` op precies
+  één regel `COMPOSE_PROJECT_NAME=<naam>`, letterlijk, zonder aanhalingstekens, commentaar of `export`, en is
+  niet `aimm`. `compose.sh` geeft die naam met `-p` aan Compose. De hoofdmap, of een map zonder zo'n
+  eenduidige eigen naam, koppelt de cache niet (`scripts/testomgeving.sh`).
 - **Vergelijking.** Zie hieronder.
 
 ### Ondernemingen klaarzetten
@@ -146,8 +147,11 @@ levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zo
 - Een fout bij het opslaan, zoals een waarde die geen JSON is, wordt hier zichtbaar.
 - Bij een ontbrekend of beschadigd bestand, een onzekere koppeling of een aandeel dat al in de lijst
   staat, stopt het klaarzetten met de reden. Het haalt nooit iets op.
-- In de hoofdmap of zonder eigen projectnaam stopt de opdracht zonder Compose aan te roepen. Zonder
-  gekoppelde cache weigert de applicatie vóór de eerste schrijfactie.
+- In de hoofdmap of zonder eigen projectnaam stopt de opdracht zonder Compose aan te roepen. Een
+  draaiende container houdt de koppeling van haar start. Koppelt de API niet alleen-lezen precies de
+  gekozen cache (bijvoorbeeld na een andere `AIMM_CACHE`), dan stopt de opdracht met de koppeling die
+  zij wel heeft. Start de API dan opnieuw met `sh scripts/compose.sh up -d --wait`. Zonder gekoppelde
+  cache weigert de applicatie vóór de eerste schrijfactie.
 - Klaarzetten toetst het bewaren en teruglezen van lokale bronbestanden niet. Raakt een wijziging
   die stappen, het ophalen of de identificatie, haal dan één onderneming live op via **Zoeken** en
   vermeld de duur in het verslag.

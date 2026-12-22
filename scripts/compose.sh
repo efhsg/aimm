@@ -9,6 +9,6 @@ unset AIMM_API_KEY AIMM_HOSTNAME AIMM_PRIVATE_ORIGIN AIMM_LOCAL_TRUST AIMM_SESSI
 if testomgeving; then
     . scripts/cachemap.sh
     export AIMM_BRONCACHE="$cache"
-    exec docker compose -f compose.yaml -f compose.broncache.yaml "$@"
+    exec docker compose -p "$project" -f compose.yaml -f compose.broncache.yaml "$@"
 fi
 exec docker compose "$@"

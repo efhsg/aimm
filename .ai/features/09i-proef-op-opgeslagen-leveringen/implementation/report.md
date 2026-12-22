@@ -6,17 +6,18 @@
   `architectuur.sh`. In het api-image van de werkmap, zonder netwerk en zonder database, leest Opslag
   `loop-65` uit de alleen-lezen gekoppelde cache. Daarna normaliseert en analyseert de controle elke
   levering in 7 parallelle delen en zet ze beide om met `json.dumps(..., allow_nan=False)`, zonder
-  `default`. Dat is de omzetting van psycopg `Jsonb`, en PostgreSQL weigert daarbij ook NaN.
+  `default`. Dat is de omzetting van psycopg `Jsonb`. Daarnaast weigert de controle wat PostgreSQL in jsonb
+  weigert: NaN, oneindig en het nulkarakter in tekst of sleutel.
   Rood noemt per levering notering, ISIN, onderneming, de fout en het pad.
 - **Koppelen.** `scripts/cachemap.sh` bepaalt het hostpad (`/opt/dev/aim/aimm-cache`, of `AIMM_CACHE`
   als absoluut pad), het koppelpunt `/broncache` en de standaardlijst met haar SHA-256. Er is geen
   terugval: een map die de engine niet kan koppelen, geeft de fout van Docker. `scripts/compose.sh` voegt
   `compose.broncache.yaml` alleen toe als `scripts/testomgeving.sh` een worktree met een eigen projectnaam
-  ziet. De vergelijking koppelt de cache in plaats van 4,4 GB via stdin te sturen; alleen beide codeversies
+  ziet, en dan met `-p <naam>`. De vergelijking koppelt de cache in plaats van 4,4 GB via stdin te sturen; alleen beide codeversies
   gaan nog via stdin.
 - **Klaarzetten.** `sh scripts/klaarzetten.sh <code>...` weigert in de hoofdmap en bij een lege,
-  ontbrekende of `aimm`-projectnaam vóór elke Compose-aanroep. Daarna roept het `app.zet_klaar` aan in de
-  draaiende API. De volgorde daar: Opslag leest en controleert de levering, Normalisatie identificeert en
+  ontbrekende of `aimm`-projectnaam vóór elke Compose-aanroep. Daarna controleert het dat de draaiende
+  API-container precies de gekozen cache alleen-lezen koppelt, en roept het `app.zet_klaar` in die container aan. De volgorde daar: Opslag leest en controleert de levering, Normalisatie identificeert en
   `controleer_koppeling` toetst, en `normalisatie.notering` levert naam en valuta uit EODHD. Daarna volgen
   in één transactie het aandeel en de levering. `Broncache.verwijs` legt symlinks in `bronnen` naar
   `/broncache/bronnen/…`. Ten slotte doet `werk_bij` hetzelfde als na het ophalen.
@@ -45,6 +46,27 @@
 Ik heb niet live opgehaald: de route van ophalen, bewaren en identificeren is niet gewijzigd. Nieuw zijn
 alleen `Broncache.verwijs`, `normalisatie.notering` en `app.zet_klaar`.
 
+## Herstel na de eerste review
+
+De gedeelde oorzaak van R1-F1 en R1-F2: de scripts leidden zelf af wat Compose of Docker anders beslist.
+
+- **R1-F1.** `testomgeving.sh` las de projectnaam met `sed`, maar Compose leest `.env` anders: aanhalingstekens,
+  commentaar, `export` en dubbele regels. Nu telt alleen precies één regel `COMPOSE_PROJECT_NAME=<naam>`, in de
+  vorm van een Compose-projectnaam en niet `aimm`. `compose.sh` geeft diezelfde naam met `-p` door. Proef in
+  een tijdelijke repo met worktree, met een nep-`docker` voor het klaarzetten en de echte `compose config`:
+  `"aimm"`, `aimm # hoofdmap`, `""`, `'aimm'`, `export …=pm36-x`, twee regels en `pm36-x # eigen` stoppen met
+  0 Docker-aanroepen, en Compose koppelt dan geen cache. Alleen `COMPOSE_PROJECT_NAME=pm36-x` koppelt, als
+  project `pm36-x`.
+- **R1-F2.** Een draaiende container houdt de koppeling van haar start, dus `compose exec` negeerde een
+  nieuwe `AIMM_CACHE`. `klaarzetten.sh` vergelijkt nu bron en `RW` van de koppeling op `/broncache`
+  (`docker inspect`) met de gekozen cache en draait in precies die container. Proef in deze testomgeving:
+  `AIMM_CACHE=/onbestaande-cache-679` geeft `Geweigerd: de draaiende API koppelt /opt/dev/aim/aimm-cache
+  false …`, en de database bleef 3 aandelen en 3 leveringen. Zonder `AIMM_CACHE` werd INGA.AS klaargezet
+  (5,7 s, 7 boekjaren). Een herstart met de onbestaande cache stopt met `bind source path does not exist`.
+- **R1-F3.** Een nulkarakter in tekst of sleutel maakt de controle nu rood, bijvoorbeeld
+  `jaarcijfers > jaren[0] > kas > naam: tekst met nulkarakter`. Op dezelfde waarde gaf PostgreSQL via
+  `Jsonb` `UntranslatableCharacter`. Op deze bouw blijft de controle groen voor 20 van 20.
+
 ## Risico's en grenzen
 
 - **Duur.** De controle duurt ongeveer 10 s, niet een minuut. Ze rekent één versie en speelt de
@@ -61,5 +83,7 @@ alleen `Broncache.verwijs`, `normalisatie.notering` en `app.zet_klaar`.
   (`analyse/kasstroom.py:148`, `kas["kasmaat"] = maat`). De rekenuitvoer van de vergelijking toont
   `kasmaat` daardoor ook onder jaarcijfers. De opgeslagen reeks heeft het veld niet. Voor de belegger
   verandert er niets, maar wie jaarcijfers uit de rekenuitvoer vergelijkt, moet dit weten.
-- **Testomgeving.** `pm36-wt589-13a886` draait weer met gewone netwerktoegang en bevat de drie klaargezette
-  aandelen.
+- **Testomgeving.** `pm36-wt589-13a886` draait weer met gewone netwerktoegang en bevat vier klaargezette
+  aandelen (Ahold, Shell, Nike en ING).
+- **Strengere projectnaam.** Een worktree waarvan `.env` de naam met aanhalingstekens of commentaar schrijft,
+  koppelt de cache niet meer. `setup-env.sh` schrijft de naam letterlijk.

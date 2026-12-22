@@ -3,7 +3,8 @@
 Draait in het api-image van de werkmap, zonder netwerk en zonder database, met de gedeelde broncache
 alleen-lezen gekoppeld (zie opslagcontrole.sh). Opslag leest en controleert de lijst en elke levering;
 Normalisatie en Analyse verwerken haar met de code van de werkmap. Opslag bewaart beide uitkomsten als jsonb
-via `json.dumps` zonder omzetting van andere waarden; PostgreSQL weigert daarbij ook NaN en oneindig. Deze
+via `json.dumps` zonder omzetting van andere waarden; PostgreSQL weigert daarbij ook NaN, oneindig en het
+nulkarakter in tekst. Deze
 controle gebruikt dezelfde strenge omzetting. Een veranderd bedrag telt niet: dat beoordelen review en bronproef.
 
     opslagcontrole.py <cache> <lijst> <sha256>
@@ -33,15 +34,20 @@ def _zonder_netwerk():
 
 
 def _pad(waarde, pad=()):
-    """Het pad naar de eerste waarde die geen JSON-waarde is, met haar type; None als alles klopt."""
-    if waarde is None or isinstance(waarde, (str, bool, int)):
+    """Het pad naar de eerste waarde die Opslag niet als jsonb kan bewaren, met haar type; None als alles klopt.
+
+    PostgreSQL weigert in jsonb ook het nulkarakter, dat `json.dumps` wel omzet."""
+    if isinstance(waarde, str):
+        return (pad, "tekst met nulkarakter") if "\x00" in waarde else None
+    if waarde is None or isinstance(waarde, (bool, int)):
         return None
     if isinstance(waarde, float):
         return None if math.isfinite(waarde) else (pad, f"float {waarde}")
     if isinstance(waarde, dict):
         for sleutel, inhoud in waarde.items():
-            if not isinstance(sleutel, str):
-                return (*pad, repr(sleutel)), f"sleutel van type {type(sleutel).__name__}"
+            if not isinstance(sleutel, str) or "\x00" in sleutel:
+                soort = "met nulkarakter" if isinstance(sleutel, str) else f"van type {type(sleutel).__name__}"
+                return (*pad, repr(sleutel)), f"sleutel {soort}"
             if gevonden := _pad(inhoud, (*pad, sleutel)):
                 return gevonden
         return None
@@ -60,9 +66,12 @@ class GeenJson(ValueError):
 def _als_json(onderdeel, waarde):
     try:
         json.dumps(waarde, allow_nan=False)
-    except (TypeError, ValueError) as fout:
-        pad, soort = _pad(waarde) or ((), repr(fout))
-        raise GeenJson(f"{onderdeel} > {' > '.join(pad)}: {soort}") from None
+        fout = _pad(waarde)
+    except (TypeError, ValueError) as reden:
+        fout = _pad(waarde) or ((), repr(reden))
+    if fout:
+        pad, soort = fout
+        raise GeenJson(f"{onderdeel} > {' > '.join(pad)}: {soort}")
 
 
 def controleer(cache, item):
