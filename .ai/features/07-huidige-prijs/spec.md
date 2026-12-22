@@ -226,8 +226,12 @@ De proef met 20 leveringen en vier aandelen in de app is aangevuld met de hieron
 Open de vier aandelen in **Mijn aandelen** en kies **Prijs**. Controleer de winst
 per aandeel voor het genoemde boekjaar. Reken koers / winst na met de ongeronde
 koers en zo nodig de wisselkoers uit **Bekijk bedragen**.
-Bij alle vier de aandelen verwacht ik koers / winst. Controleer de CFI-code
-onder **Herkomst**. Ontbreekt automatisch bewijs dat alleen de gekozen soort
+Bij de slotkoersen en wisselkoers van 21 december 2026 verwacht ik bij alle vier
+de aandelen de koers / winst uit de tabel. Bij een nieuwere slotkoers verwacht
+ik eveneens koers / winst als de benodigde wisselkoers van de koersdatum beschikbaar
+is. Ontbreekt die wisselkoers, dan blijft koers / winst open met de reden en zie
+ik de gedateerde koers en de winst per aandeel in hun eigen valuta.
+Controleer de CFI-code onder **Herkomst**. Ontbreekt automatisch bewijs dat alleen de gekozen soort
 uitstaat, dan blijft de beurswaarde open en zie ik waarom.
 
 Met dat bewijs verwacht ik bij de slotkoersen van 21 december 2026 en de
