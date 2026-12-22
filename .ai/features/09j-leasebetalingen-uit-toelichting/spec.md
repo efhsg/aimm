@@ -1,6 +1,6 @@
 # Stap 09j — Leasebetalingen uit de toelichting
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -13,8 +13,10 @@ benadert het rentedeel dat al in de betaalde rente zit.
 
 Onder **Bekijk bedragen** kan de belegger per jaar beide bronposten en het verschil
 controleren. Bij gebruik van tekst toont AIMM **afgeleid uit toelichting** bij het bedrag
-en de uitkomsten die erop rusten. Bij een schatting krijgen ook de aflossing, de verhouding
-en het oordeel de aanduiding **geschat**, volgens het [ontwerp](../../../docs/ontwerp/design.md#6-onzekerheid).
+en de uitkomsten die erop rusten. Benadert de rentelast de betaalde leaserente, dan krijgen
+de aflossing en elke uitkomst die erop rust ook de aanduiding **geschat**, volgens het
+[ontwerp](../../../docs/ontwerp/design.md#6-onzekerheid). Dezelfde regel vervangt de opsomming
+in [Doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md) onder **Leaserente telt één keer**.
 
 Het voorbehoud **vóór leasebetalingen** vervalt alleen voor de jaren met een onderbouwde
 aflossing. Bij Shell blijven in de tienjaarsweergave 2019 en 2020 open.
@@ -99,8 +101,12 @@ de rentelast op leases uit een XBRL-tekstblok te gebruiken.
 ## Acceptatietest eigenaar
 
 1. Open **Verdienkracht** van Shell over 2021–2025. Controleer **105,0%** en
-   **Meer kas dan winst**, met **afgeleid uit toelichting** en **geschat** bij
-   verhouding en oordeel. Kies tien jaar en controleer **vóór leasebetalingen (2019–2020)**.
+   **Meer kas dan winst**. De tegel **Kas na leases en rente** en de waterval tonen
+   voor 2025 **16.507 miljoen USD**. Controleer dat **afgeleid uit toelichting** en
+   **geschat** gelden voor verhouding, oordeel, beide weergaven van het bedrag en de
+   verandering sinds 2024. Controleer in **Doel en gegevens** dat de regel voor
+   **geschat** alle uitkomsten omvat die op de geschatte aflossing rusten.
+   Kies tien jaar en controleer **vóór leasebetalingen (2019–2020)**.
 2. Volg onder **Bekijk bedragen** per jaar de twee ESEF-bronverwijzingen naar de posten
    in de tabel. Controleer voor 2025 de **geschatte** aflossing van 7.127 − 1.866 =
    **5.261 miljoen USD** en het open oordeel wegens de 2.625 aan oningedeelde ontvangsten.
