@@ -22,9 +22,9 @@ def tabel(rente, eerder, extra=""):
             f"<tr><td>Interest expense related to leases</td><td>{rente}</td><td>{eerder}</td></tr>{extra}</table>")
 
 
-def aflossing(*verslagen, betaalde_rente=400, eigen_post=False):
-    """De aflossing over 2021 in miljoenen, of None. Per verslag (boekjaar, zin, tabel); de kasopgave ligt vast."""
-    sleutel = "2021-01-01", "2021-12-31", "USD"
+def aflossing(*verslagen, betaalde_rente=400, eigen_post=False, boekjaar=2021):
+    """De aflossing over het boekjaar in miljoenen, of None. Per verslag (boekjaar, zin, tabel); de kasopgave ligt vast."""
+    sleutel = f"{boekjaar}-01-01", f"{boekjaar}-12-31", "USD"
     kas = dict(zip(("start", "datum", "valuta"), sleutel), basis="Hele groep", verwerkt=[], uitleg={}, herkomst={},
                bedragen={"operationeel": str(900 * MILJOEN), "rente": str(400 * MILJOEN)}, ontbreekt={"leases": "Geen post"})
     posten = {OPERATIONEEL: {900 * MILJOEN}, RENTE: {betaalde_rente * MILJOEN}}
@@ -38,7 +38,7 @@ def aflossing(*verslagen, betaalde_rente=400, eigen_post=False):
                 teksten[begrip][pub] = [("f", "en", html)]
     ankers = {pub: {(RENTE, "eigen:Leaserente")} for pub, _ in opties}
     posten |= {"eigen:Leaserente": {150 * MILJOEN}} if eigen_post else {}
-    leasebetalingen.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, teksten, ankers)
+    leasebetalingen.vul_aan([{"jaar": boekjaar, "kas": kas}], {boekjaar: opties}, teksten, ankers)
     assert ("leases" in kas["bedragen"]) == ("leases" in kas.get("markeringen", {})) == ("leases" not in kas["ontbreekt"])
     return "leases" in kas["bedragen"] and int(kas["bedragen"]["leases"]) / MILJOEN or None
 
@@ -64,7 +64,10 @@ def test_afzonderlijk_betaalde_leaserente_houdt_de_schatting_tegen():
     goed = 2022, zin("620", "670"), tabel("170", "190")
     betaald = "<tr><td>Interest paid on lease liabilities</td><td>140</td><td>150</td></tr>"
     los = "<div>Interest paid on lease liabilities was $140 million (2021: $150 million).</div>"
-    for verslagen in ([(*goed[:2], tabel("170", "190", betaald))], [(2022, goed[1] + los, goed[2])],
-                      [goed, (2023, los, None)]):
-        assert aflossing(*verslagen) is None
+    # Een vergelijkend jaar tussen haakjes dateert alleen zijn eigen bedrag; het hoofdbedrag hoort bij het verslagjaar.
+    for jaar, geschat in ((2022, 620 - 170), (2021, 670 - 190)):
+        assert aflossing(goed, boekjaar=jaar) == geschat
+        for verslag in ((*goed[:2], tabel("170", "190", betaald)), (2022, goed[1] + los, goed[2])):
+            assert aflossing(verslag, boekjaar=jaar) is None
+    assert aflossing(goed, (2023, los, None)) is None
     assert aflossing(goed, eigen_post=True) is None

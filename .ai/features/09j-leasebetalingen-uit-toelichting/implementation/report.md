@@ -18,8 +18,10 @@ aan niet in te delen ontvangsten. Verhouding, oordeel, bedrag, verandering, wate
   operationele kasstroom en betaalde rente melden als de kasopgave.
 - **Betaalde leaserente gemeld.** De rentelast mag de betaalde leaserente alleen benaderen als die ontbreekt.
   Meldt een verslag over dat boekjaar haar toch, in een tabelregel, in een zin met bedrag of als eigen XBRL-post die aan
-  de betaalde rente of de leasebetaling is verankerd, dan blijft de aflossing open met die vindplaats als reden. Eerder
-  werd dit niet getoetst en kon uitgestelde of elders geboekte rente te veel kas tonen.
+  de betaalde rente of de leasebetaling is verankerd, dan blijft de aflossing open met die vindplaats als reden.
+  Zo'n tekst is alleen een aanwijzing; haar bedrag telt nergens mee. Een zin raakt altijd het verslagjaar en elk
+  genoemd jaar, want een jaartal kan alleen het vergelijkende bedrag dateren. Zij raakt ook het jaar ervoor als zij
+  daarnaar verwijst of meer bedragen dan jaren noemt. Een tabelregel zonder zeker boekjaar raakt beide jaren.
 - **Meer verslagen.** De kasopgave over 2021, 2022 en 2023 komt uit de verslagen over 2023, 2024 en 2025. Die noemen de
   leasebetaling van dat jaar niet. Daarom telt elk verslag met dezelfde kasopgave. De kasopgave zelf wijzigt niet.
   Noemt een actueel verslag een ander bedrag, dan blijft de aflossing open.
@@ -44,9 +46,11 @@ Leveringen uit `loop-65`, met de code van deze werkmap.
   bedragen. Bij ASML verandert alleen de reden bij de open leasebetaling, met de 88,7 miljoen EUR als bekende post die
   niet meetelt. Ahold Delhaize houdt 1.944 miljoen EUR zonder markering.
 - **Betaalde leaserente.** Geen van de Shell-verslagen meldt haar afzonderlijk; de vijf bedragen hierboven blijven gelijk.
-  Een extra rij "Interest paid on lease liabilities" van 150 miljoen maakt de aflossing in de proef open in plaats van 480.
+  In de proef geeft het verslag over 2022 zonder zo'n vermelding 450 (2022) en 480 (2021). Met de rij "Interest paid on
+  lease liabilities" van 140 en 150, of met de zin "… was $140 million (2021: $150 million)", blijven beide jaren open.
 - **Regressietest.** `test_leasebetalingen.py` bewaakt het vergelijkende cijfer uit een ander verslag, zes gevallen die
-  open moeten blijven en vier vindplaatsen van afzonderlijk gemelde leaserente.
+  open moeten blijven en afzonderlijk gemelde leaserente in een tabelrij, een zin, een
+  ander verslag en een eigen XBRL-post.
 
 ## Grenzen
 
@@ -55,6 +59,7 @@ Leveringen uit `loop-65`, met de code van deze werkmap.
 - Een betaalde leaserente uit tekst levert geen bedrag op. Rekenen met zo'n bedrag, in de proef 670 − 150 = 520, kan pas
   als Erwin tekst ook voor die post toestaat; nu geldt dat alleen voor de leasebetaling en de rentelast.
 - De herkenning van betaalde leaserente werkt op Engelse tekst. Een onbekende formulering kan worden gemist.
+  Bij twijfel over het boekjaar blijft de aflossing open, ook als de zin achteraf alleen over een ander jaar gaat.
 - De rentelast benadert de betaalde leaserente. Hoe groot de afwijking per jaar is, blijkt niet uit de bronnen.
 - Shell diende hetzelfde verslag in Nederland en het Verenigd Koninkrijk in. De bronverwijzing opent de Britse
   indiening, zoals bij Shells andere bedragen. De feit-id's zijn gelijk aan die in de spec.
