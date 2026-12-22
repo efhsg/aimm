@@ -120,18 +120,39 @@ def _toets(begrip, keten, tot_bruto, staat, invoer):
             if any(_verankerd(t, _BELASTINGEN, invoer.ankers) for t in _getoond(post, staat)):
                 return Keuze(reden="De groepsstaat trekt accijns of verkoopbelasting van de omzet af. Een eenduidige "
                                    "netto-omzet ontbreekt")
-            if gewicht > 0:
-                if not _bekend(post, invoer.ankers):
-                    return Keuze(reden=f"Naast {begrip} telt {post} los mee in het resultaat. Die post kan ook omzet "
-                                       "zijn")
-            else:
+            if gewicht < 0:
                 onverklaard += _onverklaard(post, staat, invoer.ankers)
         onder = totaal
+    # Afzonderlijke omzet kan ook pas na de brutowinst in het resultaat meetellen.
+    if los := _losse_baten(begrip, staat, invoer.ankers):
+        return Keuze(reden=f"Naast {begrip} telt {los[0]} los mee in het resultaat. Die post kan ook omzet zijn")
     if not onverklaard:
         return Keuze(begrip)
     if tot_bruto:
         return Keuze(reden=f"Tussen {begrip} en de brutowinst staat een aftrek die AIMM niet als kosten kan verklaren")
     return Keuze(begrip, {"tekst": VOORBEHOUD, "posten": onverklaard})
+
+
+def _losse_baten(begrip, staat, ankers):
+    """De posten die naast de omzet positief meetellen in het bedrijfsresultaat en zelf omzet kunnen zijn."""
+    los, gezien, stapel = [], {begrip}, [begrip]
+    while stapel:
+        onder = stapel.pop()
+        # Voorbij het bedrijfsresultaat staan geen bedrijfsopbrengsten meer.
+        if _verankerd(onder, _RESULTAAT, ankers):
+            continue
+        for totaal in (t for t, delen in staat.items() if onder in delen and t not in gezien):
+            gezien.add(totaal)
+            stapel.append(totaal)
+            los += [p for post, gewicht in staat[totaal].items() if post not in gezien
+                    for p in _positief(post, gewicht * staat[totaal][onder], staat, ankers)]
+    return los
+
+
+def _positief(post, teken, staat, ankers):
+    if teken > 0:
+        return [] if _bekend(post, ankers) else [post]
+    return [p for deel, gewicht in staat.get(post, {}).items() for p in _positief(deel, teken * gewicht, staat, ankers)]
 
 
 def _getoond(post, staat):

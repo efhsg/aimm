@@ -343,7 +343,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   // Elke post met zijn betekenis uit de analyse: een bekend bedrag (ook nul), ontbrekend of al verwerkt.
   const saldo = totalen.saldo_rente != null ? Number(totalen.saldo_rente) : undefined;
   const status = (post: "leases" | "saldo_rente") => poststand(kasmaat, post);
-  const pct = (k: keyof NonNullable<typeof verdeling>) => verdeling ? ` · ${punt(verdeling[k] ?? "0", 0)}%` : "";
+  const pct = (k: keyof NonNullable<typeof verdeling>) => verdeling ? ` · ${grens(k)}${punt(verdeling[k] ?? "0", 0)}%` : "";
   const bij = markering(kasmaat?.markeringen);
   const leases = totalen.leases != null
     ? [`${namen.leases} ${miljoen(totalen.leases)}${pct("leases")}`, ...status("leases"), ...(bij ? [bij] : [])]
@@ -365,7 +365,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
           <i className={styles.optelling} style={{ width: `${verdeling.optelling}%` }}/>
         </div>}
         <div className={styles.som} role="img" aria-label={`Van de operationele kasstroom: ${delen.map(([k]) =>
-          `${k === "saldo_rente" ? "Saldo van rente en dividend" : namen[k]} ${punt(deel(k as keyof typeof verdeling), 0)}%`).join(", ")}`}>
+          `${k === "saldo_rente" ? "Saldo van rente en dividend" : namen[k]} ${grens(k)}${punt(deel(k as keyof typeof verdeling), 0)}%`).join(", ")}`}>
           {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k as keyof typeof verdeling]}%` }}/>)}
         </div>
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}

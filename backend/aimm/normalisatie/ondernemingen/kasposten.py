@@ -444,8 +444,6 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         if onzeker and _materieel_bekend(investeringen, bruto, ankers) and min(bedragen_) >= 0:
             grenzen["investeringen"] = {"soort": "minstens", "bedrag": str(sum(bedragen_)), "posten": onzeker,
                                         "reden": ontbreekt["investeringen"]}
-            if extra := _extra_ontvangsten(onverklaard, posten, verwerkt, ankers):
-                grenzen["investeringen"]["extra_ontvangsten"] = extra
     if materieel in posten:
         gemeld.add("materieel")
         if (delen and delen.get(materieel) == -1 and next(iter(posten[materieel])) >= 0
@@ -487,6 +485,9 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
         ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
     if ifrs:
         _ontvangen(neem, posten, delen, bedragen, ontbreekt, uitleg, herkomst, verwerkt)
+    # Pas nu staat vast welke rente en welk dividend al in de operationele kasstroom zitten.
+    if "investeringen" in grenzen and (extra := _extra_ontvangsten(onverklaard, posten, verwerkt, ankers)):
+        grenzen["investeringen"]["extra_ontvangsten"] = extra
     _niet_in_te_delen(ontvangsten, posten, bedragen, bronnen, ontbreekt, herkomst)
     namen = {} if ifrs else {"leases": "Aflossing van financiële leases"}
     return dict(gemeld=gemeld, verwerkt=sorted(verwerkt), namen=namen, start=start, datum=datum, valuta=valuta,

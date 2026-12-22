@@ -876,6 +876,12 @@ def test_bruto_investeringen_onder_een_kassaldo():
         "investeringen": "2200", "na_investeringen": "4789"}
     # De betaling kan per saldo ook ontvangen rente of dividend bevatten: dan is ook de bovengrens onzeker.
     assert "dividend" in kas["herkomst"]["vrij"]["reden"]
+    # Staan rente en dividend al in de operationele kasstroom, dan kan dat niet meer.
+    verwerkt = {"ifrs-full:DividendsReceivedClassifiedAsOperatingActivities": 0,
+                "ifrs-full:InterestReceivedClassifiedAsOperatingActivities": 0}
+    kas = _esef_kas({**los, betaling: 364, **verwerkt}, [*relaties[:1], (totaal, betaling, -1), *financiering],
+                    ankers={(saldo, betaling)})["jaren"][0]["kas"]
+    assert kas["grenzen"]["vrij"]["bedrag"] == "2584"
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     # De betaling die het totaal onzeker maakt, blijft vindbaar en telt niet mee.
     assert kas["bronnen"]["investeringen"] == {materieel: "2200", betaling: "364"}

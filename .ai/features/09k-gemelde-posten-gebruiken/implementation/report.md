@@ -15,14 +15,19 @@ vast, dan staat er **minstens** of **hoogstens** met de reden. Blijft een bedrag
 | Air Liquide 2024, EUR | Omzet 27.058, marge 18,3%, met voorbehoud |
 | ASML 2025, EUR | Omzet 32.667, marge 36,9%, investeringen 2.710 |
 | Philip Morris 2021–2025, USD | Omzet 31.405, 31.762, 35.174, 37.878 en 40.648 |
+| Iberdrola 2024 en 2025, EUR | Kas na leases en rente hoogstens 3.884 en 3.536, tegenover 5.948 en 6.790 groepswinst: minder kas dan winst |
 | Ford 2025, USD | −9.169 op 187.267 is −4,9%; investeringen minstens 8.815 |
 
 ## Hoe het werkt
 
 - **Omzet.** `omzetketen.py` volgt de rekenrelaties van omzet naar brutowinst of bedrijfsresultaat. De route werkt
-  alleen als de bestaande keuze open blijft. Bestaande bedragen kunnen daardoor niet wijzigen.
+  alleen als de bestaande keuze open blijft. Bestaande bedragen kunnen daardoor niet wijzigen. Een post die los
+  meetelt en omzet kan zijn, houdt de omzet open tot en met het bedrijfsresultaat, ook na de brutowinst. Een
+  onverklaarde last telt alleen tot de brutowinst als tegenspraak.
 - **Investeringen.** `kasposten.py` geeft een volledig bedrag, een ondergrens of open. Analyse rekent met de grens
-  en bewaart die apart onder `grenzen`, nooit tussen de volledige bedragen.
+  en bewaart die apart onder `grenzen`, nooit tussen de volledige bedragen. Of er nog extra rente of dividend mogelijk
+  is, volgt pas nadat vaststaat wat al in de operationele kasstroom zit. Ook de percentages in de periodebalk en de
+  schermlezertekst dragen de grens: bij Alphabet 2021–2025 minstens 40% investeringen en hoogstens 59% resterende kas.
 - **Ford.** Het bedrijfsresultaat telt nu ook als de winststaat kolommen per onderdeel toont.
 - **Koppeltabellen.** De SEC omschrijft `PaymentsToAcquireProductiveAssets` als aankopen van materiële activa, software
   en andere immateriële activa, en `RegulatedAndUnregulatedOperatingRevenue` als het totaal van de operationele omzet.
@@ -61,8 +66,10 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
 - Herhaal de telling met `Broncache.selectie("proef-09k-28", …)` en de SHA-256 uit de bronproef, via `normaliseer`
   en `analyseer`, op de startversie en op deze versie.
 - Schermproef in de testomgeving met negen ondernemingen, breed en op 390 pixels.
-- Backendtests: 84 geslaagd, 4 databasetests overgeslagen in deze losse proef. TypeScript foutloos.
+- Backendtests: 86 geslaagd, 4 databasetests overgeslagen in deze losse proef. TypeScript foutloos.
   Architectuurcontrole zonder schendingen. `opslagcontrole.sh`: 33 van 33 groen.
+- Losse omzet na de brutowinst, via `_jaar`: 100 contractomzet, 60 kostprijs, 40 brutowinst, 25 verkoopomzet en 45
+  lasten laten omzet en marge open. Zonder de losse 25 is de omzet 100.
 - `test_gemelde_posten.py` bewaakt twee risico's die in het scherm niet opvallen: een te hoge omzet en een grens die
   als volledig bedrag of overschot telt. Twee bestaande tests volgen nu de grens in plaats van de tussenstand.
 
@@ -73,8 +80,10 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
   verankerd. AIMM kan niet uitsluiten dat daar belasting in zit.
 - **Investeringen blijven open** bij LVMH (geen afzonderlijke aankooppost), Disney 2022, Iberdrola 2023 en Philip
   Morris 2021–2022. De gemelde posten staan in beeld.
-- **Kas na leases en rente blijft open** bij Iberdrola, omdat een niet ingedeelde post ook ontvangen dividend kan
+- **Kas na leases en rente blijft open** bij Sligro 2022–2024, omdat een niet ingedeelde post ook ontvangen rente kan
   bevatten.
+- De controle op losse omzet geldt alleen voor de nieuwe route. De bestaande omzetkeuze bleef gelijk, zoals de spec
+  vraagt. In de 29 leveringen wijst de controle daar geen losse omzetpost aan.
 - Een eigen post zonder verankering en een begrip buiten de koppeltabellen meldt AIMM niet als gemeld bij omzet of
   resultaat.
 - In de rendementsgrafiek kan het label van een negatief rendement het jaartal raken. Dat bestond al en is nu bij
