@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
-import { winstvaluta } from "./kasmaat";
+import { markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { afgerond, miljoenen, percentage, procent } from "./notatie";
@@ -141,7 +141,8 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
       maten.set(naam + " in miljoenen", new Map(analyse.jaren.map(({ jaar, kas }) => {
         const waarde = kas?.bedragen?.[veld];
         const munt = veld === "groepswinst" ? winstvaluta(kas) : kas?.valuta;
-        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
+        const bij = markering(veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld]);
+        return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
     if (analyse.herinvestering) maten.set("Geschatte vervangingsbehoefte in miljoenen", new Map(analyse.jaren.map(

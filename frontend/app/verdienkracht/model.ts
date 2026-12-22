@@ -3,8 +3,9 @@ export type Feit = {
   begrip: string; naam: string | null; id: string | null; start: string | null; eind: string; valuta: string;
   waarde: string; teken: number | null; referentie: string; publicatie: string | null; bekend_op: string | null;
   link: string | null; link_reden: string | null; lid?: string;
-  /** De plaats van een bedrag in de tabel van een XBRL-tekstblok; een deelbedrag kan in de voetnoot staan. */
-  tabel?: { regel: string; kolom: string; eenheid: string; status: string; gedrukt?: string; voetnoot?: string };
+  /** De plaats van een bedrag in een tabel of zin van een XBRL-tekstblok; een deelbedrag kan in de voetnoot staan. */
+  tabel?: { regel: string; status: string; gedrukt?: string; voetnoot?: string }
+    & ({ kolom: string; eenheid: string; zin?: undefined } | { zin: string });
   regel?: { tabel: string; pad: string };
   bewijs?: { ankers: [string, string][]; rekenrelaties: [string, string, string][] };
 };
@@ -48,6 +49,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     bronnen?: Record<string, Record<string, string>>; ontbreekt?: Record<string, string>; uitleg?: Record<string, string>;
     /** Posten die al in de operationele kasstroom zitten en daarom als nul meetellen. */
     verwerkt?: string[];
+    /** Per post hoe een bedrag is vastgesteld, zoals "afgeleid uit toelichting" en "geschat". */
+    markeringen?: Record<string, string[]>;
     kasmaat?: Kasmaat;
   };
   /** Bruto kasinvesteringen min vergelijkbare afschrijvingen; met `grens` is het verschil een ondergrens. `status` per regel. */
@@ -103,6 +106,8 @@ export type Kasmaat = {
   voor: string[]; voor_jaren?: Record<string, number[]>;
   /** Waarom de omvang van mogelijke extra ontvangsten onbekend is. */
   onzeker: string[];
+  /** Wat voor een post geldt, geldt ook voor het saldo, de verhouding en het oordeel die erop rusten. */
+  markeringen?: string[];
   in_operationeel: string[];
   /** Per post: bekend, ontbrekend of al operationeel verwerkt; over een periode met de jaren per stand. */
   posten?: Partial<Record<Kaspost, Poststand | "deels">>;
@@ -150,6 +155,7 @@ export type Periodecijfers = {
     verschil_reden?: string; groei?: string; groei_reden?: string; kasmaat?: Kasmaat;
     /** Het verschil betreft alleen de bekende posten. */
     verschil_bekend?: boolean;
+    verschil_markeringen?: string[];
   };
   ontleding: {
     eerste_jaar: number; jaar: number; maten: Record<Maat, Reeksmaat>;

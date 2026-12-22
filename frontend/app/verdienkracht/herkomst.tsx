@@ -9,6 +9,11 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
 }
 
+/** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
+export function Status({ tekst }: { tekst?: string }) {
+  return tekst ? <small className={styles.status}>{tekst}</small> : null;
+}
+
 const gerapporteerd = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 const inMiljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 3 });
 
@@ -21,18 +26,18 @@ function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
 }
 
 /** Eén bedrag uitgeklapt tot zijn herkomst: begrip, vaststelling, feiten en links. */
-export function Herkomst({ rij, pad, bron, naam, eenheid }: {
-  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string;
+export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst }: {
+  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string;
 }) {
   const h = bron ?? (pad && vind(rij, pad));
   if (!h) return null;
   return <details className={styles.uitklap}>
     <summary>Herkomst<span className="visually-hidden"> van {naam}</span></summary>
-    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid}/>
+    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst}/>
   </details>;
 }
 
-function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; eenheid?: string }) {
+function Inhoud({ rij, h, naam, eenheid, uitkomst }: { rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
   return <div className={styles.herkomstblok}>
@@ -48,7 +53,7 @@ function Inhoud({ rij, h, naam, eenheid }: { rij: Jaar; h: Bron; naam: string; e
           : <>{i.naam} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
-    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten}/></p>}
+    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst}/></p>}
     {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
     {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
     <Feiten feiten={feiten}/>
@@ -112,11 +117,12 @@ function Bronfeit({ f, bevestigt }: { f: Feit; bevestigt: boolean }) {
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
   return <p>
     <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
-    {f.tabel && <><br/>Tabel in het tekstblok · {f.tabel.status} · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}
+    {f.tabel && <><br/>{f.tabel.zin != null ? <>Zin in het tekstblok · {f.tabel.status} · “{f.tabel.zin}”</>
+      : <>Tabel in het tekstblok · {f.tabel.status} · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}</>}
       <br/>{f.tabel.voetnoot ? <>Voetnoot · {f.tabel.voetnoot}</> : <>Gedrukt als {f.tabel.gedrukt}</>}</>}
     {f.teken === 0 && <><br/>Telt niet mee</>}
     {bevestigt && <><br/>Bevestigt hetzelfde bedrag · telt niet mee</>}
-    <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} {f.tabel ? "volgens de schaal van de tabel" : "zoals gerapporteerd"}
+    <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} {f.tabel ? `volgens de schaal van de ${f.tabel.zin != null ? "zin" : "tabel"}` : "zoals gerapporteerd"}
     <br/>Uit {f.referentie}{f.publicatie ? <> · gepubliceerd {f.publicatie.slice(0, 10)}</>
       : f.bekend_op && <> · bekend op {f.bekend_op.slice(0, 10)}</>}
     {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">{doel}</a></>}

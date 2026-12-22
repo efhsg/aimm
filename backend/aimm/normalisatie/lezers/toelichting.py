@@ -1,4 +1,5 @@
 """Tabellen in een XBRL-tekstblok: per regel het groepsbedrag per boekjaar, in de eenheid van de tabel.
+Daarnaast de ene zin die de leasebetaling met haar inhoud en haar plaats in de kasstroomstaat noemt.
 
 Een tekstblok zegt zelf niet waar een bedrag bij hoort. Twee poorten beslissen of een bedrag telt. Merken: elk
 voetnootmerk wordt eerst uit de cellen gehaald en telt alleen als het zeker bij één bedrag en één jaar hoort.
@@ -22,7 +23,8 @@ _CELMERK = re.compile(r"\s*(?:\[([^\[\]]{1,6})\]|(?<=\S)\((\d{1,2}|[a-z]|[ivx]{2
 _VALUTATEKEN = {"\u20ac": "EUR", "\u00a3": "GBP", "$": "USD", "US$": "USD"}
 _VALUTA = re.compile(r"[A-Z]*\$|[\u20ac\u00a3]|\b(?:EUR|USD|GBP|CHF|SEK|DKK|NOK|PLN)\b|\b(?i:euros?)\b")
 _VERWIJZING = re.compile(r"\(\s*see notes?[^)]*\)", re.I)
-_GELD = r"\(\s*((?:US)?\$|\u20ac|\u00a3|[A-Z]{3})\s?([\d,.]*\d)\s(thousand|million|billion)\s*\)"
+_BEDRAG = r"((?:US)?\$|\u20ac|\u00a3|[A-Z]{3})\s?([\d,.]*\d)\s(thousand|million|billion)"
+_GELD = rf"\(\s*{_BEDRAG}\s*\)"
 _CORRECTIE = re.compile(r"includes impairment (?:losses|charges) " + _GELD
                         + r"(?: and (?:impairment )?reversals " + _GELD + r")?", re.I)
 
@@ -44,6 +46,11 @@ class Taal(NamedTuple):
     apart: re.Pattern      # een post die zeker geen deel van de afschrijvingen is
     datum: re.Pattern      # een jaar of datum in een kop, met zijn voorzetsel
     formuleringen: re.Pattern  # volledige koppen die in elke publicatie geen deel van de groep aanwijzen
+    # Alleen in de talen waarvoor een publicatie de formulering heeft laten zien.
+    rentelast: re.Pattern | None = None      # de rentelast op alle leases in één regel
+    kasuitstroom: re.Pattern | None = None   # de totale kasstroom van leases in één regel
+    lease: re.Pattern | None = None          # het woord dat een inleiding over leases laat gaan
+    leasebetaling: re.Pattern | None = None  # de hele zin met inhoud, bedragen en plaats in de kasstroomstaat
 
 
 def _woorden(**patronen):
@@ -53,6 +60,19 @@ def _woorden(**patronen):
 _LAST = (r"(?:depreciation|amorti[sz]ation|depletion)(?:(?:,| and|, and)? (?:depreciation|amorti[sz]ation|depletion))*"
          r"(?: charges?| expenses?)?")
 _LAST_FR = r"(?:dotations? aux )?amortissements?"
+# Volledig gelezen: de betaling omvat aflossing en rente, en staat onder financiering of in de regels voor
+# aflossing en betaalde rente. Elke andere inhoud of plaats geeft geen treffer.
+_KASSTAAT = r"(?:the )?(?:Consolidated )?(?:Statement of Cash Flows|cash flow statement)"
+_JAARBEDRAG = (r"(?:19|20)\d\d ?: ?(?:(?:US)?\$|\u20ac|\u00a3|[A-Z]{3})\s?[\d,.]*\d\s"
+               r"(?:thousand|million|billion)")
+_LEASEBETALING = (
+    r"(?:^|(?<=[.!?] ))(?P<onderwerp>(?:The t|T)otal cash outflows? (?:for|in respect of|relating to|related to) "
+    r"(?:leases|lease liabilities)),? (?:representing|comprising) "
+    r"(?:the )?repayments? of (?:the )?principal and (?:the )?payments? of (?:the )?interest,? "
+    r"in (?P<jaar>(?:19|20)\d\d) was " + _BEDRAG + rf"(?: \( ?(?P<eerder>{_JAARBEDRAG}(?:[;,] {_JAARBEDRAG})*) ?\))?"
+    r",? (?:recogni[sz]ed|presented|included|reported) (?:in|within|under) "
+    rf"(?:{_KASSTAAT},? (?:within|in|under) (?:the )?(?:[Cc]ash flows from )?financing activities"
+    rf"|[Rr]epayments?(?: of (?:debt|borrowings))? and [Ii]nterest paid in {_KASSTAAT})\.(?= |$)")
 _JAARLAST = r"(?:" + _LAST + r"|charge)(?: for the (?:year|period))?"
 _JAARLAST_FR = _LAST_FR + r"(?: de (?:la p[ée]riode|l['\u2019](?:exercice|ann[ée]e)))?"
 
@@ -78,7 +98,12 @@ TALEN = {
         _datum("(?:as )?at|(?:for the )?year ended", "january|february|march|april|may|june|july|august|september|october|"
                "november|december", r"\d{1,2}"),
         re.compile(r"(?:total )?group|total|cost|" + _JAARLAST + r"(?:,? including impairments?)?"
-                   r"|amounts recogni[sz]ed in (?:the income statement|profit or loss)", re.I)),
+                   r"|amounts recogni[sz]ed in (?:the income statement|profit or loss)"
+                   r"|(?:\d{1,2} ?\. ?)?interest expenses?", re.I),
+        re.compile(r"interest expenses? (?:on|for|relating to|related to) (?:leases|lease (?:liabilities|obligations))", re.I),
+        re.compile(r"total cash (?:out)?flows?(?: (?:for|in respect of|relating to|related to) (?:the )?"
+                   r"(?:leases|lease liabilities))?", re.I),
+        re.compile(r"\blease(?:s| liabilities)\b", re.I), re.compile(_LEASEBETALING, re.M)),
     "fr": Taal(
         re.compile(r"\(?(?:\d{1,3}(?: \d{3})+|\d{1,3})(?:,\d+)?\)?"), " ", ",",
         {"millier": 3, "million": 6, "milliard": 9}, frozenset({"total", "groupe", "total groupe"}),
@@ -115,7 +140,7 @@ class Regel(NamedTuple):
     """Eén tabelregel. Een rij zonder leesbaar bedrag blijft een regel, zodat zij nooit ongemerkt wegvalt."""
     tekst: str
     kop: str
-    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast" en "apart"
+    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente" en "leasebetaling"
     in_leasetabel: bool   # de tabel gaat volgens haar inleiding over gebruiksrechten
     deel: str             # waarom een titel of tussenkop een deel van de groep kan aanwijzen, of leeg
     bedragen: dict        # boekjaar -> (bedrag in hele valuta, zoals gedrukt, kolomkop)
@@ -428,6 +453,8 @@ def _soort(tekst, taal):
         soort.add("jaarlast")
     if taal.apart.fullmatch(kaal):
         soort.add("apart")
+    if taal.rentelast and taal.rentelast.fullmatch(kaal):
+        soort.add("leaserente")
     return frozenset(soort)
 
 
@@ -472,6 +499,8 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
         if soort & {"afschrijving", "jaarlast"} and any(map(waarde.search, (
                 zin, titel, *(t for t, _ in boven), *(t for koppen in kop.kolommen.values() for t, _ in koppen)))):
             soort.add("waardevermindering")
+        if taal.kasuitstroom and taal.kasuitstroom.fullmatch(tekst.rstrip(": ")) and taal.lease.search(f"{tekst} {zin}"):
+            soort.add("leasebetaling")
         onverklaard = next((t for t, _ in boven if not _verklaard(t, taal)), None)
         bedragen, open_, correcties = {}, {}, {}
         for jaar in {jaren[k] for k in cellen if k in jaren} if valuta else ():
@@ -644,6 +673,38 @@ def mutatiestaten(html, taalcode):
         return []
     return [m for raster, merken, titeljaar, _, titel, _ in _lees(html, taal)
             for m in _mutaties(raster, merken, titeljaar, titel, taal)]
+
+
+class Leasebetaling(NamedTuple):
+    """De zin met de totale leasebetaling: aflossing plus rente, onder financiering in de kasstroomstaat."""
+    onderwerp: str
+    zin: str
+    valuta: str | None
+    bedragen: dict   # boekjaar -> (bedrag in hele valuta, zoals gedrukt)
+
+
+def leasebetalingen(html, taalcode):
+    """De zinnen die leasebetaling, inhoud en plaats volledig verklaren; een andere formulering geeft niets."""
+    taal = _taal(taalcode)
+    if not taal or not taal.leasebetaling:
+        return []
+    lezer = _Html()
+    lezer.feed(html)
+    lezer.close()
+    gevonden = []
+    for deel in lezer.delen[::2]:
+        # Een zin kan over meer blokken lopen. Een nieuw blok begint alleen een zin als de tekst dat zelf laat zien.
+        regels = [r for r in map(_schoon, deel.split("\n")) if r]
+        tekst = "".join(("\n" if r[0].isupper() else " ") + r for r in regels)
+        for m in taal.leasebetaling.finditer(tekst):
+            jaren = [(m["jaar"], *m.groups()[2:5]), *re.findall(rf"(\d{{4}}) ?: ?{_BEDRAG}", m["eerder"] or "")]
+            munten = {_valutacode(teken) for _, teken, _, _ in jaren}
+            bedragen = {int(jaar): (_bedrag(getal, taal), schaal, f"{teken}{getal} {schaal}")
+                        for jaar, teken, getal, schaal in jaren}
+            if len(munten) == 1 and len(bedragen) == len(jaren) and all(b is not None for b, _, _ in bedragen.values()):
+                gevonden.append(Leasebetaling(m["onderwerp"], m[0], munten.pop(), {
+                    jaar: (b * 10 ** _SCHAAL[schaal], gedrukt) for jaar, (b, schaal, gedrukt) in bedragen.items()}))
+    return gevonden
 
 
 def _laatste_zin(tekst):

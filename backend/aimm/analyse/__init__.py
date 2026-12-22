@@ -4,7 +4,7 @@ from . import banken, ondernemingen, verzekeraars
 
 
 MAX_BOEKJAREN = 10
-ANALYSEVERSIE = 21
+ANALYSEVERSIE = 22
 # Per model de uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
 _UITKOMSTEN = {"onderneming": "operationele marge, ROCE en kas tegenover groepswinst",
                "bank": "kostenratio en rendement op eigen vermogen",

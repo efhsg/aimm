@@ -21,6 +21,9 @@ export function conclusie(maat: Kasmaat | undefined, valuta?: string) {
   return `Conclusie open: ${reden}`;
 }
 
+/** Hoe een bedrag of uitkomst is vastgesteld, overal met dezelfde woorden. */
+export const markering = (lijst?: string[]) => lijst?.length ? lijst.join(" · ") : undefined;
+
 /** Wat ontbreekt en wat niet is in te delen, bij elk getal hetzelfde. Jaren alleen als niet alle jaren meetellen. */
 export function voorbehoud(maat: Kasmaat | undefined, valuta?: string, jaren?: number[]) {
   if (!maat) return [];

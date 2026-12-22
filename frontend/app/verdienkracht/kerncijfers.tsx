@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Periodecijfers } from "./model";
 import { bereik, jarenreeks, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
-import { conclusie, voorbehoud } from "./kasmaat";
+import { conclusie, markering, voorbehoud } from "./kasmaat";
 import { Melding } from "../melding";
+import { Status } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
 /** Bovenaan: per kerncijfer het getal, één vergelijking, één statusregel en de kaart met het verloop. */
@@ -27,7 +28,8 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
       vergelijking={vergelijking(rendement)} status={status(rendement)}/>
     <Tegel naam="Kas na leases en rente / groepswinst" periode={bereik(kas.jaren)} link={["#kas", "Van winst naar kas"]}
       getal={kas.verhouding ? <strong>{punt(kas.verhouding)}%</strong> : ontbreekt}
-      vergelijking={conclusie(kas.kasmaat, kas.valuta) ?? kas.reden} status={zin(kasstatus)}/>
+      vergelijking={conclusie(kas.kasmaat, kas.valuta) ?? kas.reden} status={zin(kasstatus)}
+      vaststelling={markering(kas.kasmaat?.markeringen)} geldt={kas.kasmaat?.conclusie ? "Verhouding en oordeel" : "Verhouding"}/>
     <Tegel naam="Kas na leases en rente" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
       getal={vrij.bedrag != null ? <strong>{miljoen(vrij.bedrag)} <small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
       vergelijking={vrij.verschil != null
@@ -36,18 +38,24 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
           {" "}ten opzichte van {vrij.vorig_jaar}{vrij.verschil_bekend && ", alleen de bekende posten"}</>
         : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`}
       status={zin([...voorbehoud(vrij.kasmaat, vrij.valuta), conclusie(vrij.kasmaat, vrij.valuta), vrij.reden,
-        vrij.groei_reden && `Groeipercentage niet te berekenen: ${vrij.groei_reden}`])}/>
+        vrij.groei_reden && `Groeipercentage niet te berekenen: ${vrij.groei_reden}`])}
+      vaststelling={markering(vrij.kasmaat?.markeringen ?? vrij.verschil_markeringen)}
+      geldt={opsomming.format([vrij.kasmaat?.markeringen && "bedrag", vrij.verschil_markeringen && "verandering",
+        vrij.kasmaat?.markeringen && vrij.kasmaat.conclusie && "oordeel"].filter((t): t is string => !!t)).replace(/^./, c => c.toUpperCase())}/>
   </ul></>;
 }
 
-function Tegel({ naam, periode, getal, vergelijking, status, link }: {
+function Tegel({ naam, periode, getal, vergelijking, status, link, vaststelling, geldt }: {
   naam: string; periode: string | number; getal: ReactNode; vergelijking?: ReactNode;
   status?: string; link: [string, string];
+  /** Hoe de uitkomsten in deze tegel zijn vastgesteld, en voor welke dat geldt. */
+  vaststelling?: string; geldt?: string;
 }) {
   return <li className="card">
     <span className={`muted ${styles.tegelkop}`}><span>{naam}</span><span>{periode}</span></span>
     {getal}
     {vergelijking && <span>{vergelijking}</span>}
+    {vaststelling && <Status tekst={`${geldt}: ${vaststelling}`}/>}
     {status && <small className="muted">{status}</small>}
     {/* Via Next, anders werkt de terugknop van de browser niet meer tussen de tabbladen. */}
     <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>

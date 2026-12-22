@@ -1,0 +1,58 @@
+"""Een leasebetaling uit tekst telt alleen met bewezen inhoud en plaats en de rentelast uit hetzelfde verslag."""
+from aimm.normalisatie.ondernemingen import leasebetalingen
+from aimm.normalisatie.xbrl import Publicatie
+
+IFRS = "ifrs-full:"
+BETALING, RENTELAST = IFRS + "DisclosureOfLeasesExplanatory", IFRS + "DisclosureOfInterestExpenseExplanatory"
+OPERATIONEEL, FINANCIERING = IFRS + "CashFlowsFromUsedInOperatingActivities", IFRS + "CashFlowsFromUsedInFinancingActivities"
+AFLOSSING = IFRS + "RepaymentsOfBorrowingsClassifiedAsFinancingActivities"
+RENTE = IFRS + "InterestPaidClassifiedAsFinancingActivities"
+MILJOEN = 10 ** 6
+ONDER_FINANCIERING = "the Consolidated Statement of Cash Flows within Cash flows from financing activities"
+
+
+def zin(betaald, eerder, plaats=ONDER_FINANCIERING, inhoud="repayment of principal and payment of interest"):
+    return (f"<div>The total cash outflow in respect of leases representing {inhoud} in 2022 was ${betaald} million</div>"
+            f"<div>(2021: ${eerder} million), recognised in {plaats}.</div>")
+
+
+def tabel(rente, eerder):
+    return ("<div>10. Interest expense</div><table><tr><td></td><td>$ million</td><td>$ million</td></tr>"
+            "<tr><td></td><td>2022</td><td>2021</td></tr>"
+            f"<tr><td>Interest expense related to leases</td><td>{rente}</td><td>{eerder}</td></tr></table>")
+
+
+def aflossing(*verslagen, betaalde_rente=400):
+    """De aflossing over 2021 in miljoenen, of None. Per verslag (boekjaar, zin, tabel); de kasopgave ligt vast."""
+    sleutel = "2021-01-01", "2021-12-31", "USD"
+    kas = dict(zip(("start", "datum", "valuta"), sleutel), basis="Hele groep", verwerkt=[], uitleg={}, herkomst={},
+               bedragen={"operationeel": str(900 * MILJOEN), "rente": str(400 * MILJOEN)}, ontbreekt={"leases": "Geen post"})
+    posten = {OPERATIONEEL: {900 * MILJOEN}, RENTE: {betaalde_rente * MILJOEN}}
+    staten = {"kas": ({}, {FINANCIERING: {AFLOSSING: -1, RENTE: -1}})}
+    opties, teksten = {}, {b: {} for b in leasebetalingen.TOELICHTINGEN}
+    for jaar, betaling, rente in verslagen:
+        pub = Publicatie(f"{jaar}-12-31", f"{jaar + 1}-03-01", str(jaar), f"{jaar + 1}-03-01")
+        opties[pub, sleutel] = posten, staten, {}
+        for begrip, html in ((BETALING, betaling), (RENTELAST, rente)):
+            if html:
+                teksten[begrip][pub] = [("f", "en", html)]
+    leasebetalingen.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, teksten)
+    assert ("leases" in kas["bedragen"]) == ("leases" in kas.get("markeringen", {})) == ("leases" not in kas["ontbreekt"])
+    return "leases" in kas["bedragen"] and int(kas["bedragen"]["leases"]) / MILJOEN or None
+
+
+def test_leaserente_telt_een_keer_en_alleen_met_bewijs_uit_een_verslag():
+    goed = 2022, zin("620", "670"), tabel("170", "190")
+    # Het vergelijkende cijfer telt, ook als een later verslag met dezelfde kasopgave de toelichting niet meer heeft.
+    assert aflossing(goed, (2023, None, None)) == 670 - 190
+    regels = "Repayment and interest paid in the Consolidated Statement of Cash Flows"
+    assert aflossing((2022, zin("620", "670", regels), goed[2])) == 670 - 190
+    # Onbewezen inhoud of plaats, rente uit een ander verslag, een andere kasopgave of tegenspraak: open.
+    for verslagen, rente in (
+            ([(2022, zin("620", "670", "the Consolidated Statement of Cash Flows"), goed[2])], 400),
+            ([(2022, zin("620", "670", inhoud="repayment of principal and short-term leases"), goed[2])], 400),
+            ([(2022, goed[1], None), (2023, None, goed[2])], 400),
+            ([goed], 390),
+            ([goed, (2023, zin("620", "680"), None)], 400),
+            ([(2022, goed[1] + zin("620", "680"), goed[2])], 400)):
+        assert aflossing(*verslagen, betaalde_rente=rente) is None
