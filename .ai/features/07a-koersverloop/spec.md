@@ -38,8 +38,18 @@ Londen dezelfde omzetting van pence naar ponden als in 07. Rond pas bij weergave
 De eerste handelsdag binnen de periode geeft de beginwaarde. Reken met
 (eindwaarde / beginwaarde − 1) × 100%. Bij één punt blijft de verandering open.
 Meld een kortere beschikbare reeks of een mislukte verversing. Behoud de
-bruikbare koersen, ook zonder jaarcijfers. Bij banken en verzekeraars verandert
-de begrenzing van de berekeningen van 07 niet.
+bruikbare koersen, ook zonder jaarcijfers. Ook banken en verzekeraars krijgen
+de grafiek. Voor koers / winst en beurswaarde blijft de melding van 07 staan.
+
+**Waar begint de lijn?** Stel automatisch uit publieke gegevens vast wanneer
+de handel onder de huidige ISIN op de gekozen beurs begon. Toon de bron en
+de grens bij **Herkomst**. De lijn en de verandering beginnen op zijn vroegst
+op die dag. Sluit een eerdere ISIN ook uit bij een gelijk gebleven ticker of
+een ISIN-wijziging door splitsing of samenvoeging. Meld waarom de reeks korter is.
+Ontbreekt een betrouwbare begindatum zonder aanwijzing voor een wisseling,
+toon dan de beschikbare reeks en het percentage met het zichtbare voorbehoud
+dat het begin van de notering niet is bevestigd. Bij aanwijzingen voor een
+wisseling toon ik alleen het aantoonbaar vergelijkbare deel met uitleg.
 
 Gebruik de slotkoers zonder dividendcorrectie. Maak oudere koersen vergelijkbaar
 met de laatste koers door alleen nog niet verwerkte splitsingen toe te passen.
@@ -72,7 +82,10 @@ een eerdere wisselkoers nooit bij de nieuwste koers of beurswaarde.
 Beoordeel ook expliciete verklaringen over de verhandelde aandelen in het
 volledige, opgeslagen ESEF-jaarverslag. Een actuele verklaring van de uitgevende
 onderneming dat er slechts één klasse uitstaat, gekoppeld aan de gekozen gewone
-aandelen, kan ook buiten de kapitaalnoot uitsluitsel geven. Gebruik die tekst
+aandelen, kan ook buiten de kapitaalnoot uitsluitsel geven. Eén klasse gewone
+aandelen sluit alleen andere gewone klassen uit. Hetzelfde verslag moet ook
+aantonen dat er geen andere soort uitstaat. Onderscheid uitstaande aandelen
+van een bevoegdheid om ze uit te geven en van belangen in dochters. Gebruik die tekst
 uitsluitend voor de soort. De aantallen en alle overige controles blijven die
 van 07. Behoud ook de bewezen gevallen uit ESEF en SEC.
 
@@ -80,12 +93,33 @@ Toon bij **Herkomst** de publicatie, vindplaats, relevante verklaring, koppeling
 de notering, bron van het aantal en controle- of peildatum. Onderscheid meerdere
 noteringen van meerdere klassen. Een historische fusie van klassen, 100% gewone
 aandelen, één CFI-code of twee overeenkomende aantallen bewijzen op zichzelf
-geen enkele klasse. Bij tegenstrijdig, onvolledig of niet automatisch te koppelen
+niet dat er maar één klasse uitstaat. Bij tegenstrijdig, onvolledig of niet automatisch te koppelen
 bewijs blijft de beurswaarde open met uitleg. Geen handwerk per onderneming.
 
 ## Bronproef
 
-Op 22 december 2026 bevatte de opgeslagen EODHD-levering van SHELL.AS 22
+**Begin van de notering.** Op 22 december 2026 heb ik de publieke ESMA
+FIRDS-dienst uit [Ophalen](../../../backend/aimm/ophalen/esef.py) rechtstreeks
+bevraagd. Onderstaande links herhalen de proef zonder sleutel. Elke opvraag
+gaf één regel in `response.docs` bij `latest_received_flag:1`. De beurs
+staat in `mic`, de eerste handelsdag in `mrkt_trdng_start_date`.
+
+| Notering en opvraag | isin | mic | mrkt_trdng_start_date |
+|---|---|---|---|
+| [Shell Amsterdam](https://registers.esma.europa.eu/solr/esma_registers_firds/select?q=isin%3AGB00BP6MXD84%20AND%20latest_received_flag%3A1%20AND%20mic%3AXAMS&fl=isin,mic,mrkt_trdng_start_date&wt=json) | GB00BP6MXD84 | XAMS | 2022-01-31T00:01:00Z |
+| [Ahold Delhaize Amsterdam](https://registers.esma.europa.eu/solr/esma_registers_firds/select?q=isin%3ANL0011794037%20AND%20latest_received_flag%3A1%20AND%20mic%3AXAMS&fl=isin,mic,mrkt_trdng_start_date&wt=json) | NL0011794037 | XAMS | 2016-07-18T00:01:00Z |
+
+De CFI-opvraag van 07 vraagt het datumveld nog niet op. Een gelijkwaardige
+bron volstaat. De datum van een andere handelsplaats of de ingangsdatum van
+een registerwijziging bewijst de begindag op XAMS niet.
+
+De lange EODHD-reeks voor SHELL.AS uit de bronproef van AIMM #111 begint al
+op 2 januari 1986. Shell meldt in het jaarverslag dat de A- en B-aandelen op
+29 januari 2022 zijn samengevoegd. De eerste slotkoers van de huidige notering
+op XAMS is **22,57 EUR op 31 januari 2022**. Tot 45,675 EUR op 22 december
+2026 is de verandering **+102,4%**. Koersen van vóór de wisseling tellen niet mee.
+
+**Laatste maand.** Op 22 december 2026 bevatte de opgeslagen EODHD-levering van SHELL.AS 22
 slotkoersen van 23 november tot en met 22 december. De eerste was 42,83 EUR,
 de laatste 45,675 EUR. Zonder splitsing in dit tijdvak is de stijging **6,6%**.
 Dit is een controlevenster binnen de grafiek, geen volledig jaar.
@@ -97,7 +131,11 @@ In de Londense levering van Shell in selectie `loop-65` staat in het Nederlandse
 ESEF-pakket over 2025, `reports/shel-2025-12-31-en.xhtml`, onder *Nature of
 trading market* de zin “The Company has one single class of ordinary shares”.
 Daarna noemt Shell Amsterdam en Londen als markten voor diezelfde aandelen en
-New York voor certificaten. Noot 27 alleen geeft dit uitsluitsel niet.
+New York voor certificaten. De tabel *Share capital percentage as at December
+31, 2025* in hetzelfde bestand vermeldt voor het volledige geplaatste kapitaal
+één regel, *Ordinary 100*. Samen bewijzen deze passages dat alleen die klasse
+uitstaat. Noot 27 alleen geeft dit uitsluitsel niet. Het aantal blijft afkomstig
+uit de levering van 07.
 Met de Amsterdamse levering is 45,675 × 5.604.436.725 afgerond **255.983 miljoen
 EUR**, gecontroleerd tegen 5.651.300.000 per 30 september 2026. Bij een gedeelde
 Londense levering reken ik met het werkelijk gebruikte aantal uit die levering.
@@ -105,8 +143,9 @@ Londense levering reken ik met het werkelijk gebruikte aantal uit die levering.
 ## Acceptatietest eigenaar
 
 1. Open Shell Amsterdam op **Prijs**, ook op een telefoon. Ik zie meteen de
-   grafiek en de laatste koers. Wissel van één jaar naar Alles. Controleer
-   begin- en eindkoers en reken de verandering na. De tegels blijven gelijk.
+   grafiek en de laatste koers. Wissel van één jaar naar Alles. De lijn begint
+   op 31 januari 2022 bij 22,57 EUR. Controleer de bron voor XAMS en reken de
+   verandering tot de laatste slotkoers na. De tegels blijven gelijk.
 2. Controleer de datum van koers / winst en beide koersen via **Bekijk bedragen**.
    Bij een ontbrekende dagwisselkoers zie ik de laatste geldige dag met uitleg.
 3. Volg de beurswaarde naar de verklaring over één klasse, het aantal en de
@@ -115,14 +154,19 @@ Londense levering reken ik met het werkelijk gebruikte aantal uit die levering.
 **Proef in de Loop.** Herhaal de bronproef met de vaste invoer, onafhankelijk
 van nieuwere leveringen. Voeg voor 22 december als proef 1,07000 USD per EUR
 toe. Dan wordt de verhouding **16,3** op 22 december. Laat alle passende
-wisselkoersen weg. Alleen koers / winst valt weg. Laat alleen het bewijs voor
-één klasse weg. Alleen de beurswaarde valt weg. Controleer dat Shell New York
+wisselkoersen weg. Alleen koers / winst valt weg. Herstel de oorspronkelijke
+invoer en laat om beurten elk van de twee bewijzen voor de aandelenklasse weg.
+Alleen de beurswaarde valt weg. Hetzelfde geldt bij één gewone klasse met
+daarnaast uitstaande preferente aandelen. Controleer dat Shell New York
 wel een eigen koerslijn krijgt en beide berekeningen openlaat. Bij een
 onderneming met twee klassen blijft de beurswaarde ook bij gelijke aantallen open.
+Bij ING zie ik de grafiek en de melding van 07.
 
 Toon met Netflix rond de splitsing van tien voor één in november 2025 de
 geleverde en getoonde koersen en de factor. Controleer dat de grafiek geen
-kunstmatige daling van 90% of dubbele correctie bevat. Verander de grafiekperiode
+kunstmatige daling van 90% of dubbele correctie bevat. Laat bij gelijkblijvende
+ISIN de begindatum weg zonder aanwijzing voor een wisseling. De lijn en het
+percentage blijven zichtbaar met voorbehoud. Verander de grafiekperiode
 zonder de financiële bronlevering opnieuw op te halen.
 
 De historische waarderingsvergelijking en het kasrendement blijven bij
