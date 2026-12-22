@@ -166,7 +166,7 @@ def verwijderen(id: int) -> None:
         db.execute("DELETE FROM opvragen WHERE aandeel = %s", (id,))
 
 
-# De datum van vandaag en de ophaaldatum volgen de klok van de belegger.
+# Vandaag en de ophaaldatum gelden in Nederlandse tijd; het scherm toont dezelfde (ophaaldatum in notatie.ts).
 TIJDZONE = ZoneInfo("Europe/Amsterdam")
 
 # Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.

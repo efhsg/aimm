@@ -3,7 +3,7 @@ import { Melding } from "../melding";
 import { markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { afgerond, miljoenen, percentage, procent } from "./notatie";
+import { afgerond, miljoenen, ophaaldatum, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Kerncijfers } from "./kerncijfers";
@@ -24,7 +24,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   const laden = status !== "gereed" && status !== "mislukt";
   const bezig = status === "bezig" || status === "onbekend";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
-    {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" })}
+    {ophaaldatum(analyse.opgehaald_op, "short")}
   </time>;
   const verslag = laden ? undefined : analyse?.jaarverslag;
   const uitgesloten = verslag?.uitgesloten && <> Een verslag over {verslag.boekjaar} staat al onder{" "}
@@ -71,7 +71,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     {verslag?.stand === "nieuw" && <Melding soort="info" kop="Waarschijnlijk is er een nieuw jaarverslag.">
       Kies ‘Opnieuw ophalen’ voor de cijfers over {verslag.boekjaar}.{uitgesloten}</Melding>}
     {analyse && verslag?.stand === "ontbreekt" && <Melding soort="info" kop={`${verslag.boekjaar} ontbreekt in de jaarcijfers.`}>
-      De op {new Date(analyse.opgehaald_op).toLocaleDateString("nl-NL", { dateStyle: "long" })} opgehaalde
+      De op {ophaaldatum(analyse.opgehaald_op)} opgehaalde
       cijfers lopen tot en met {verslag.laatste}.{uitgesloten}</Melding>}
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
       {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
