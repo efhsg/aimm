@@ -18,4 +18,6 @@ RUN uv sync --frozen --no-install-project
 # Het koppelpunt voor de tijdelijke opslag van een testomgeving; op main blijft het leeg en ongebruikt.
 RUN mkdir /app/eigen
 COPY --chown=aimm . .
+# De back-up draait als root zonder extra rechten en moet deze code kunnen lezen, ook na een bouw met krappe bestandsrechten.
+RUN chmod -R go+rX aimm
 CMD [".venv/bin/uvicorn", "aimm.app:app", "--host", "0.0.0.0", "--port", "8000"]
