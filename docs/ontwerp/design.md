@@ -2,7 +2,7 @@
 
 Voor wie een nieuw scherm ontwerpt of bouwt. Dit document legt de keuzes uit.
 De waarden staan alleen in [globals.css](../../frontend/app/globals.css).
-Het beschrijft de app van december 2026: **Mijn aandelen** en **Verdienkracht**.
+Het beschrijft de app van december 2026: **Mijn aandelen** en per aandeel **Verdienkracht** en **Prijs**.
 Spreekt een ouder ontwerp de code tegen, dan geldt de code.
 De spec van een nieuw scherm verwijst hiernaar.
 
@@ -12,9 +12,9 @@ AIMM is een rustig werkblad, geen handelsscherm. Witte kaarten liggen op een
 lichtgrijsgroene pagina. Er is één merkkleur, diep blauwgroen. Er zijn geen
 verlopen, foto's of versierende pictogrammen. Beweging is er alleen bij het laden.
 
-De belegger ziet van boven naar beneden:
+Op **Verdienkracht** ziet de belegger van boven naar beneden:
 
-1. **Waar ben ik?** Terugknop, titel, en één regel met naam, ticker, beurs en boekjaar.
+1. **Waar ben ik?** De [kop met tabbladen](#kop-en-tabbladen), gelijk op elk tabblad van het aandeel.
 2. **Hoe vers is dit?** Ophaaldatum en de knop **Opnieuw ophalen**.
 3. **Welke periode?** 5 of 10 jaar, met de getoonde jaren ernaast.
 4. **Wat is het antwoord?** Een rij tegels met kerncijfers. Dit valt als eerste op.
@@ -80,6 +80,7 @@ en melding. `--shadow` hoort alleen bij de kaart.
 ## 3. Onderdelen
 
 Klassen uit `globals.css` werken overal. De andere horen bij één scherm en staan in
+[aandeel.module.css](../../frontend/app/aandeel.module.css),
 [verdienkracht.module.css](../../frontend/app/verdienkracht.module.css) of
 [aandelen.module.css](../../frontend/app/aandelen.module.css).
 
@@ -99,10 +100,9 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 
 ### Kop en tabbladen
 
-Nog niet gebouwd. Dit volgt met [stap 06b](../../.ai/features/06b-navigatie-per-aandeel/spec.md).
-
 Elke pagina van een aandeel begint met dezelfde kop: kruimelpad, naam van het aandeel als
 paginatitel en één regel met de notering in `--text-2`. Daaronder staan de tabbladen.
+Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../frontend/app/aandeel.module.css).
 
 - Een tabblad is één vraag van de belegger. Het is een link met een eigen adres, geen knop.
 - De rij heeft onderaan een lijn in `--border`, met `--s2` tussen de tabbladen.
@@ -165,7 +165,8 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 
 - **Eenheid.** Bedragen zijn in miljoenen, met de valuta erbij: “miljoen USD” bij één
   bedrag, “miljoenen USD” bij een kop of tabel. Jaarcijfers staan in de
-  valuta van het jaarverslag. De beursvaluta staat alleen in **Mijn aandelen**.
+  valuta van het jaarverslag. De beursvaluta hoort bij de notering
+  en staat in **Mijn aandelen** en in de kop van het aandeel: “noteert in EUR”.
 - **Periode.** Elk cijfer heeft een jaar of reeks: “2025”, “2021–2025”. Een gat blijft
   zichtbaar: “2017–2019 en 2021”.
 - **Afronding.** Alleen bij het tonen. In beeld heeft een percentage één decimaal, in de
@@ -191,7 +192,7 @@ Ontbrekend is nooit nul. Wat wel vaststaat, blijft staan.
 | **Afgeleid** | “afgeleid volgens AIMM” onder de grafiek en bij het bedrag. De berekening staat onder **Herkomst**. Komt het bedrag uit tabeltekst, dan staat er “afgeleid uit tabel”. | Ziet eruit als elk ander cijfer. |
 | **Open conclusie** | “Conclusie open:” met de reden: het getal is er, maar wat het betekent staat niet vast. | Tekst onder de grafiek, zoals “Vóór leasebetalingen”. |
 | **Beperkt vergelijkbaar** | De jaren en de uitleg, met een gestreepte streep links. | Gestreepte lijn tussen de twee jaren, in `--warn`. |
-| **Nog niet gebouwd** | AIMM heeft het hele cijfer nog niet: “Nog niet berekend” in een gestippelde tegel zonder vulling, zonder groot getal. | Geen grafiek. |
+| **Nog niet gebouwd** | AIMM heeft het hele cijfer nog niet: “Nog niet berekend” in een gestippeld vak zonder vulling, zonder groot getal. | Geen grafiek. |
 
 In tabellen en bij jaarwaarden staat `—` voor een ontbrekend bedrag. Verlies en
 negatieve kas zijn gearceerd en liggen onder de nullijn, zodat ze ook zonder kleur opvallen.
@@ -224,7 +225,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 ### Gaten voor het prijsscherm
 
 1. **Geen vorm voor de prijs.** Het [kwaliteitskader](../theorie/kwaliteitskader.md) vraagt koers,
-   economische waarde en vereiste prestatie. De app heeft alleen een lege tegel (`kerncijfers.tsx:39`).
+   economische waarde en vereiste prestatie. Het tabblad **Prijs** toont alleen “Nog niet berekend” (`aandeel.tsx`).
 2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
    toekomstig jaar eruitziet naast een feit.
 3. **Geen notatie per aandeel.** `notatie.ts:44` toont alles in miljoenen. Decimalen, volledige
@@ -235,24 +236,24 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 ### Tegenstrijdig in de code
 
 5. **De reden heeft twee plekken.** Bij marge, rendement en kasverhouding staat de reden op regel 3 van de tegel
-   (`kerncijfers.tsx:29`, `:62`), bij kas na leases en rente op regel 4 (`kerncijfers.tsx:37`).
+   (`kerncijfers.tsx:30`, `:51`), bij kas na leases en rente op regel 4 (`kerncijfers.tsx:38`).
 6. **Kostensplitsing leunt op tint.** Kostprijs en overige kosten verschillen alleen in licht en donker
    grijs (`module.css:172-178`). De twee cijfers eronder hebben geen eigen naam.
 7. **Twee mintekens.** Grafieken gebruiken `−` (`notatie.ts:49`), de tabellen een koppelteken (`notatie.ts:11`).
 8. **Lettergroottes buiten de tokens.** `globals.css:73` staat alleen `--fs-1` tot `--fs-6` toe;
-   `module.css:355`, `:391` en `:677` gebruiken losse pixels, tot 10 px.
+   `module.css:356`, `:392` en `:678` gebruiken losse pixels, tot 10 px.
 9. **Operationele kasstroom ziet er twee keer anders uit** binnen één kaart: donker in de waterval
-   (`module.css:562`), licht met een rand per jaar (`module.css:693`).
+   (`module.css:563`), licht met een rand per jaar (`module.css:694`).
 10. **De merkkleur wisselt van betekenis** in de rendementskaart: eerst rendement
-   (`module.css:385`), daaronder de marge (`module.css:410`).
-11. **Verlies heeft twee kleuren:** arcering in `--brand` bij de marge (`module.css:168`), in `--err` bij kas (`module.css:702`).
+   (`module.css:386`), daaronder de marge (`module.css:411`).
+11. **Verlies heeft twee kleuren:** arcering in `--brand` bij de marge (`module.css:168`), in `--err` bij kas (`module.css:703`).
 12. **Twee soorten bedragentabel.** Marge en rendement: jaren als rijen, nieuwste boven, Inter
     (`bronverantwoording.tsx:97`). Kas: jaren als kolommen, nieuwste rechts, Plex Mono (`winstkwaliteit.tsx:52`).
-13. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:34`), één in de grafiek (`rapport.tsx:176`).
-14. **“Let op” met punt of dubbele punt:** `rendement.tsx:258` tegenover `rendement.tsx:105` en `index.tsx:168`.
+13. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:35`), één in de grafiek (`rapport.tsx:176`).
+14. **“Let op” met punt of dubbele punt:** `rendement.tsx:258` tegenover `rendement.tsx:105` en `index.tsx:90`.
 15. **Alleen de kaskaart herhaalt haar kerncijfer in de kop** (`winstkwaliteit.tsx:21`); de margekaart doet dat
-    juist niet als er tegels zijn (`index.tsx:154`).
-16. **De voetnoot staat los op de pagina** (`index.tsx:164`), terwijl `.card-note` als onderrand van een
+    juist niet als er tegels zijn (`index.tsx:75`).
+16. **De voetnoot staat los op de pagina** (`index.tsx:86`), terwijl `.card-note` als onderrand van een
     kaart is gemaakt (`globals.css:325`).
 
 ### Zichtbaar bij Shell
@@ -266,9 +267,9 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Toegankelijkheid en restanten
 
-21. **Kleine raakvlakken.** Tegellinks zijn 24 px hoog (`module.css:334`), de terugknop 17 px (`index.tsx:103`).
-    **Herkomst** heeft een minimum van 24 px (`module.css:907`).
-22. **Lichte staven hebben weinig contrast** met de kaart: 1,6 op 1 in licht, 1,8 in donker (`module.css:744`). De waarde staat er wel bij.
+21. **Kleine raakvlakken.** Tegellinks zijn 24 px hoog (`module.css:343`).
+    **Herkomst** heeft een minimum van 24 px (`module.css:908`).
+22. **Lichte staven hebben weinig contrast** met de kaart: 1,6 op 1 in licht, 1,8 in donker (`module.css:745`). De waarde staat er wel bij.
 23. **Ongebruikt in `globals.css`:** `--brand-dark` (`:9`), `--warn-line` (`:24`), `--err-line` (`:25`), `--info` (`:32`), `.btn` (`:342`) en `.btn-secondary` (`:393`).
 24. **Klasse zonder stijl:** `field-label` (`frontend/app/toegang.tsx:117`).
 

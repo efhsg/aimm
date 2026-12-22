@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Verdienkracht } from "./verdienkracht";
+import { Aandeelpagina, adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
@@ -52,7 +52,9 @@ export default function Start() {
 }
 
 function Aandelen() {
-  const selectie = useSearchParams().get("verdienkracht");
+  const adresdelen = useSearchParams();
+  const tabblad = adresdelen.has("prijs") ? "prijs" : "verdienkracht";
+  const selectie = adresdelen.get(tabblad);
   const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
   const [poging, zetPoging] = useState(0);
@@ -94,12 +96,12 @@ function Aandelen() {
       zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
     }
     zetBestaand(nieuw === false ? aandeel : undefined);
-    if (nieuw) router.push(`/?verdienkracht=${aandeel.id}`);
+    if (nieuw) router.push(adres("verdienkracht", aandeel.id));
     sluit();
   }
 
   const gekozen = lijst?.find(a => String(a.id) === selectie);
-  if (gekozen) return <Verdienkracht key={gekozen.id + ":" + gekozen.code} aandeel={gekozen}/>;
+  if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad}/>;
 
   return (
     <section>
@@ -124,7 +126,7 @@ function Aandelen() {
           </tr></thead>
           <tbody>{lijst.map((a) => (
             <tr key={a.id}>
-              <th scope="row"><Link href={`/?verdienkracht=${a.id}`}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
+              <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
               <td data-label="Ticker">{a.ticker}</td>
               <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
