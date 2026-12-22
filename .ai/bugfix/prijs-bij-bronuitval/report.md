@@ -167,3 +167,30 @@ wisselkoersen en splitsingen kwamen rechtstreeks van EODHD.
 - De levering bewaart niet waarom een download mislukte, alleen welk bestand ontbreekt.
 - Beurswaarde van Ahold blijft ook met CFI-code open: één aandelenklasse is niet bewezen.
 - SEC-bijlagen die niet binnenkomen, vallen buiten dit herstel.
+
+### Vervolg: verouderde fout bij openen (R1-F1)
+
+**Oorzaak.** De reden waarom een nieuwe levering niet was gekozen, stond als vaste tekst in
+`opvragen.fout` en ging voor op de herberekende reeksen. Een oude fout bleef zo staan, ook
+nadat een ander aandeel van dezelfde onderneming was ververst.
+
+**Herstel.** `melding` in [app.py](../../../backend/aimm/app.py) bepaalt bij elk openen wat er
+nu mis is. Een vastgelegde fout geldt alleen zolang er na het begin van die opvraag geen
+levering is opgehaald. Daarna volgt de reden uit de opgeslagen reeksen. `opvragen.fout`
+bewaart alleen nog fouten van de opvraag zelf. Bestaande rijen vragen geen overgang.
+
+**Tweede fout, gevonden bij de proef.** Waren alle ESEF-verslagen onbereikbaar, dan gaf het
+eerdere herstel "Interne fout", door een overschaduwde naam in Normalisatie. De melding noemt
+nu de verslagen. De vorige levering bleef in dat geval wel staan.
+
+**Bewijs.**
+
+- De startversie `aa2dff5` ververste Shell in een eigen testdatabase met de 16 bestanden en
+  legde de gemelde tekst over 31 december 2025 vast. De nieuwe versie opende datzelfde aandeel
+  in de browser. De oude tekst stond nog in de database, maar beide tabbladen noemden de
+  onbereikbare bestanden en de cijfers tot en met 2025 van 20 december 03.20 uur.
+- Na een verversing met alle bestanden gaf de route voor openen geen melding meer.
+- `proef_overgang.sh onbruikbaar` toont de reden nu bij beide aandelen van de onderneming.
+- De tests (161), typecontrole, architectuurcontrole en opslagcontrole (33 van 33) slagen.
+  Nieuwe tests dekken de verouderde fout en het geval zonder enig bereikbaar verslag, voor
+  elk van de drie modellen.

@@ -3,7 +3,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from aimm.brondata import Bronbestand
+from aimm import normalisatie
+from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.banken import _esef_jaar
 from aimm.normalisatie.publicaties import laatste
 from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
@@ -133,3 +134,15 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
     bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register))}
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
+
+
+@pytest.mark.parametrize("groep, sector", [("Energy", "Energy"), ("Banks", "Financials"), ("Insurance", "Financials")])
+def test_zonder_enig_bereikbaar_verslag_blijft_de_reden_zichtbaar(groep, sector):
+    lei, isin = "0" * 19 + "1", "NL0000000001"
+    bestanden = {naam: Bronbestand(datetime(2026, 12, 22, tzinfo=UTC), json.dumps(inhoud).encode()) for naam, inhoud in {
+        "EODHD": {"General": {"ISIN": isin, "GicGroup": groep, "GicSector": sector}},
+        "GLEIF": {"data": [{"id": lei, "attributes": {"lei": lei}}]},
+        "ESEF-register": {"data": [{"attributes": {"period_end": "2025-12-31", "sha256": "a", "country": "NL",
+                                                   "json_url": f"/{lei}/a.json", "package_url": f"/{lei}/a.zip"}}]}}.items()}
+    reeks = normalisatie.normaliseer(Levering(f"LEI:{lei}", isin, "A.AS", bestanden))
+    assert reeks["jaren"] == [] and "jaarverslag 2025 (NL)" in reeks["reden"]

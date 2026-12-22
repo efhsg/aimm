@@ -196,9 +196,9 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
                 "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
                 "reden": _geen_model(kenmerken)}
     publicaties.update(grondslag.sec(kenmerken, bestanden))
-    if reden := grondslag.niet_verwerkt(publicaties):
+    if niet_verwerkt := grondslag.niet_verwerkt(publicaties):
         return {"model": kenmerken.model, "jaren": [], "bron": "SEC",
-                "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": reden}
+                "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": niet_verwerkt}
     model = {"verzekeraar": verzekeraars, "bank": banken}.get(kenmerken.model, ondernemingen)
     reeks = model.normaliseer(kenmerken, bestanden, publicaties)
     if not grondslag.esef(kenmerken, bestanden):

@@ -222,6 +222,25 @@ def ontbrekende_bestanden(opslag, levering):
     return None
 
 
+def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None):
+    """Wat er nu mis is met de jaarcijfers van een onderneming, of None.
+
+    De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
+    volgt de reden steeds uit de opgeslagen reeksen, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
+    """
+    nieuwste = max(reeksen, key=lambda levering: _tijd(reeksen[levering]), default=None)
+    tijd = _tijd(reeksen.get(nieuwste))
+    if fout and (begonnen_op is None or tijd <= begonnen_op):
+        return fout
+    if ontbreekt := ontbrekende_bestanden(opslag, actueel):
+        return ontbreekt
+    if tijd > _tijd(reeksen.get(actueel)):
+        return normalisatie.reden(reeksen[nieuwste]) or "De nieuwe levering bevat geen bruikbare jaarcijfers."
+    if (reeks := reeksen.get(actueel)) and reeks.get("onbereikbaar"):
+        return f"{normalisatie.reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open."
+    return None
+
+
 def overgang(db):
     opslag = Jaarcijfers(db)
     for (id, isin), codes in opslag.oude_leveringen().items():
@@ -269,21 +288,18 @@ def status_verdienkracht(id: int, code: str):
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
         opslag = Jaarcijfers(db)
-        analyse = melding = None
+        analyse, reeksen, actueel = None, {}, None
         if not ververs and (sleutel := opslag.onderneming(id)):
             # Bij openen wordt onderbroken of verouderd werk ingehaald.
-            _, actueel = werk_bij(db, sleutel)
+            reeksen, actueel = werk_bij(db, sleutel)
             analyse = opslag.uitkomst(actueel, "verdienkracht")
-            melding = ontbrekende_bestanden(opslag, actueel)
-            if analyse and analyse.get("onbereikbaar"):
-                melding = melding or f"{normalisatie.reden(analyse)} Alleen uitkomsten die daarop rusten, blijven open."
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opvraag = db.execute("""
-            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken)
+            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken), begonnen_op
             FROM opvragen WHERE aandeel = %s AND code = %s
         """, (klik, id, code)).fetchone()
-        bezig, fout, seconden, bekend = opvraag or (False, None, None, False)
+        bezig, fout, seconden, bekend, begonnen_op = opvraag or (False, None, None, False, None)
         nieuw = ververs and not bekend
         starten = not bezig and (nieuw or (opvraag is None and analyse is None))
         if starten:
@@ -299,14 +315,14 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
                 UPDATE opvragen SET klikken = array_append(klikken, %s)
                 WHERE aandeel = %s AND code = %s
             """, (klik, id, code))
+        if not bezig and not ververs:
+            fout = melding(opslag, reeksen, actueel, fout, begonnen_op)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
         app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere)
     if ververs:
         return opvraagstatus(bezig, fout, seconden)
-    if not bezig:
-        fout = fout or melding
     if analyse:
         # Hangt af van vandaag, dus bij elk openen bepaald en nooit opgeslagen.
         analyse = {**analyse, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(analyse, datetime.now(TIJDZONE))}
@@ -537,13 +553,10 @@ def verzamel(id, code, isin, ververs):
             print(f"{code} {uitkomst.sleutel}: {uitkomst.soort}, opgevraagd: "
                   f"{', '.join(uitkomst.opgevraagd) or 'geen'}", flush=True)
             with verbinding() as db:
-                fout = None
-                reeksen, actueel = werk_bij(db, uitkomst.sleutel)
-                if uitkomst.soort == "opgehaald" and ververs and actueel != uitkomst.levering:
-                    fout = (normalisatie.reden(reeksen[uitkomst.levering])
-                            or "De nieuwe levering bevat geen bruikbare jaarcijfers.")
+                # Waarom een nieuwe levering niet is gekozen, volgt bij het openen uit de reeksen (`melding`).
+                _, actueel = werk_bij(db, uitkomst.sleutel)
                 controleer_notering(db, id, code)
-                rond_af(db, id, code, fout)
+                rond_af(db, id, code)
     except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:
@@ -551,7 +564,7 @@ def verzamel(id, code, isin, ververs):
     except Exception:
         reden = "Interne fout bij het ophalen of verwerken van de jaarcijfers."
     else:
-        if ververs and not fout and not opslag.cache.eigen:
+        if ververs and actueel == uitkomst.levering and not opslag.cache.eigen:
             _ruim_onderneming_op(uitkomst.sleutel)
         return
     with verbinding() as db:
