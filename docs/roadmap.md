@@ -23,7 +23,7 @@ raakt alleen de rapportage.
 
 De spec [Verloop in de tegels, status één keer](../.ai/features/.archive/verdienkracht-verloop-en-status/spec.md)
 geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
-bij een getal door `≈`. Ze is geaccepteerd en raakt alleen de rapportage. De stap is nog niet gebouwd.
+bij een getal door `≈`. De stap staat op `main` en raakt alleen de rapportage.
 
 **Nu aan de beurt** is [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md),
 waarvan de spec is geaccepteerd. De stap is nog niet gebouwd.
