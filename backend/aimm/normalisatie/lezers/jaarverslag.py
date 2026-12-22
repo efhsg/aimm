@@ -12,6 +12,7 @@ from html import unescape
 from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
+from . import aandelensoort
 from .esef import _Pakket
 from .toelichting import _MAANDEN, _MOMENT, _Html, _op, _raster
 
@@ -29,25 +30,6 @@ _VOORBEHOUD = re.compile(r"(?i)\b(?:prefer\w+|deferred|special|authori[sz]\w+|(?
 _MEER_KLASSEN = re.compile(r"(?:^|(?<=[.!?]\s))The\s+Company(?:['\u2019]s\s+(?:issued\s+)?share\s+capital)?\s+(?:has|consists\s+of|comprises|is\s+"
                            r"divided\s+into)\s+(?:two|three|four|five|several|multiple|different)\s+(?:\w+\s+)?class(?:es)?\s+of\s+"
                            r"(?:\w+\s+)?shares?\b" + _REST, re.M)
-_ANDERE_SOORT = re.compile(r"\b(?:preference|preferred|deferred)\s+shares\b", re.I)
-_PREF = r"(?:preference|preferred|deferred)\s+shares"
-# De onderneming heeft ze: wat verder in de zin staat, zoals ontbrekend stemrecht, verandert dat niet.
-_HEEFT = re.compile(r"\b(?:The\s+Company|We)\s+(?:(?:also|currently|still)\s+)*ha(?:s|ve)\s+(?:(?!no\b|not\b|never\b|may\b|rights?\b|power\b|option\b|"
-                    r"authori|redeemed\b|cancel|converted\b|repurchased\b|ceased\b)[\w,.%\u20ac\u00a3$-]+\s+){0,12}?" + _PREF, re.I)
-# Of ze staan uitdrukkelijk uit, ook als dezelfde zin iets anders ontkent of toestaat.
-_STAAT_UIT = re.compile(r"(?P<geen>\b(?:no|any|nil|zero|neither|if|when)\s+(?:[\w-]+\s+){0,4}?)?" + _PREF
-                        + r"(?:\s+(?:that|which))?\s+(?:(?:is|are|were|remain|remained)\s+)?"
-                        r"(?:(?:currently|also|still|fully|paid|and)\s+){0,3}(?:outstanding|in\s+issue)\b", re.I)
-_UITSTAAND = re.compile(r"\b(?:in\s+issue|outstanding|issued|capital\s+(?:also\s+)?(?:consists|comprises|includes|is\s+divided))\b", re.I)
-# Alleen een ontkenning, bevoegdheid of beëindiging van de aandelen zelf, of een belang elders, neemt de melding weg.
-_GEEN_STAND = re.compile("|".join((
-    r"\b(?:no|nil|zero|neither|without(?:\s+any)?|not\s+have)\s+(?:[\w-]+\s+){0,4}?" + _PREF,
-    _PREF + r"\s+(?:\w+\s+){0,3}?(?:not|never)\s+(?:\w+\s+){0,2}?(?:issued|outstanding|in\s+issue)\b",
-    r"\b(?:has|have)\s+(?:not|never)\s+(?:\w+\s+){0,2}?issued\b", r"\bnone\s+(?:of\s+\w+\s+)?(?:is|are|was|were|has|have)\b",
-    r"\b(?:may|might|could|would|can|if|when|upon|to\s+be)\s+(?:\w+\s+){0,3}?issued?\b",
-    r"\b(?:authori[sz]\w+|power|option|right)\s+(?:\w+\s+){0,5}?to\s+(?:issue|allot|acquire|subscribe)\b",
-    r"\bauthori[sz]ed\s+(?:share\s+)?capital\b", _PREF + r"\s+(?:\w+\s+){0,3}?(?:were|was|been)\s+(?:\w+\s+)?(?:redeemed|cancell?ed|converted|repurchased)\b",
-    r"\b(?:subsidiar\w+|associates?|joint\s+ventures?|ownership\s+held)\b")), re.I)
 # Aandelen of certificaten van de onderneming die op een genoemde dag door andere zijn vervangen.
 _EFFECT = r"\b(?:shares?|receipts?|certificates?)\b"
 _VERVANGEN = re.compile(r"\b(?:assimilation|unification|reclassification|consolidation|conversion|exchange|replacement)\s+of\s+[^.]{0,80}?" + _EFFECT
@@ -139,7 +121,7 @@ def _dag(moment):
 
 
 def _klassen(pad, html, tekst, eind):
-    verklaring = next((m for m in _VERKLARING.finditer(tekst) if not _VOORBEHOUD.search(m["rest"])), None)
+    verklaring = next((m for m in _VERKLARING.finditer(tekst) if not _VOORBEHOUD.search(aandelensoort.zonder_ontkende(m["rest"]))), None)
     if verklaring is None:
         return None
     vervolg = _VERVOLG.match(tekst, verklaring.end())
@@ -148,7 +130,7 @@ def _klassen(pad, html, tekst, eind):
     passages = [("Verklaring over één klasse aandelen", pad, kop if len(kop) < 100 and not kop.endswith(".") else None, citaat)]
 
     tabellen = list(_klassentabellen(html, eind))
-    if strijd := _strijdig(tekst) or next((t[1] for t in tabellen if not t[0]), None):
+    if strijd := _strijdig(tekst, eind) or next((t[1] for t in tabellen if not t[0]), None):
         return Klassen("meer", "Het jaarverslag noemt ook een andere uitstaande soort aandelen.",
                        [*passages, ("Andere soort aandelen", pad, None, strijd)])
     if not verklaring["gewoon"]:
@@ -159,14 +141,13 @@ def _klassen(pad, html, tekst, eind):
     return Klassen("bewezen", None, [*passages, ("Alleen gewone aandelen in het geplaatste kapitaal", pad, None, tabellen[0][1])])
 
 
-def _strijdig(tekst):
+def _strijdig(tekst, eind):
     """Een zin die zegt dat er meer klassen of ook preferente of uitgestelde aandelen uitstaan, of None."""
     if meer := _MEER_KLASSEN.search(tekst):
         return _schoon(meer[0])
-    for m in _ANDERE_SOORT.finditer(tekst):
+    for m in aandelensoort.SOORT.finditer(tekst):
         zin = _schoon(_zin(tekst, m.start(), m.end()))
-        if (_HEEFT.search(zin) or any(not u["geen"] for u in _STAAT_UIT.finditer(zin))
-                or len(zin) < 600 and _UITSTAAND.search(zin) and not _GEEN_STAND.search(zin)):
+        if aandelensoort.staat_uit(zin, eind):
             return zin[-600:]
     return None
 

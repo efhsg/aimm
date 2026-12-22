@@ -224,23 +224,26 @@ def test_zonder_dagwisselkoers_geldt_alleen_een_eerdere_dag_met_beide_koersen(wi
 KLASSE = "<p>The Company has one single class of ordinary shares, each having a nominal value of \u20ac0.07.</p>"
 KAPITAAL = ("<p>The percentage of the total issued share capital is given below.</p><p>Share capital percentage as at December 31, {}</p>"
             "<table><tr><td>Share class</td><td>%</td></tr><tr><td>Ordinary</td><td>{}</td></tr>{}</table>")
+VOLLEDIG = KLASSE + KAPITAAL.format(2025, 100, "")
 
 
 @pytest.mark.parametrize("html, stand", [
-    (KLASSE + KAPITAAL.format(2025, 100, ""), "bewezen"),
+    (VOLLEDIG, "bewezen"),
     (KLASSE, "open"),
     (KLASSE + KAPITAAL.format(2024, 100, ""), "open"),
     (KAPITAAL.format(2025, 100, ""), None),
     (KLASSE + KAPITAAL.format(2025, 60, "<tr><td>Preference</td><td>40</td></tr>"), "meer"),
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Company has 1,000 preference shares in issue.</p>", "meer"),
-    # Ontbrekend stemrecht ontkent het aandeel niet.
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Company has 10 million preference shares outstanding with no voting rights.</p>", "meer"),
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>Preference shares that may be converted and carry no rights are outstanding.</p>", "meer"),
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Board is authorised to issue ordinary shares and 10 million preference shares are outstanding.</p>", "meer"),
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>No cumulative preference shares have been issued.</p>", "bewezen"),
-    # Een bevoegdheid en een belang in een dochter zeggen niets over wat uitstaat.
-    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Board may issue preference shares. Ownership held in issued preference shares.</p>",
-     "bewezen"),
+    (VOLLEDIG + "<p>The Company has 1,000 preference shares in issue.</p>", "meer"),
+    # Ontbrekend stemrecht ontkent het aandeel niet, hoe het ook is opgeschreven.
+    (VOLLEDIG + "<p>The Company has 10 million preference shares outstanding with no voting rights.</p>", "meer"),
+    (VOLLEDIG + "<p>No voting rights attach to preference shares in issue.</p>", "meer"),
+    (VOLLEDIG + "<p>No preference shares in issue carry voting rights.</p>", "meer"),
+    (VOLLEDIG + "<p>The Board is authorised to issue ordinary shares and 10 million preference shares are outstanding.</p>", "meer"),
+    (VOLLEDIG + "<p>The Company and its subsidiaries have 10 million preference shares outstanding.</p>", "meer"),
+    # Een ontkend aandeel, een dochter en een bevoegdheid zeggen niet dat de onderneming zelf een andere soort heeft uitstaan.
+    (VOLLEDIG + "<p>No preference shares are outstanding.</p>", "bewezen"),
+    (VOLLEDIG + "<p>The subsidiary has 10 million preference shares outstanding.</p>", "bewezen"),
+    (VOLLEDIG + "<p>The Board may issue preference shares. Ownership held in issued preference shares.</p>", "bewezen"),
 ])
 def test_een_klasse_vraagt_een_verklaring_en_bewijs_dat_er_geen_andere_soort_uitstaat(html, stand):
     oordeel = jaarverslag._klassen("reports/verslag.xhtml", html.encode(), jaarverslag._tekst(html.encode()), "2025-12-31")
