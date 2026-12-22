@@ -129,12 +129,16 @@ def afgeleid(invoer, rol, bedrag, onderbouwing, strategie, berekening, tegenproe
 
     Een groepsstaat waarin de brutowinst precies goederenomzet min goederenkostprijs is, bevestigt
     goederenomzet als volledige omzet. Een dubbele berekening tot de nettowinst bevestigt de contractomzet.
+    Begint een sluitende uitsplitsing bij het brede omzetbegrip, zonder herkende niet-operationele baten daarin,
+    dan is dat de omzet.
     """
     omzet = set()
     if _GOEDEREN in invoer.posten and invoer.staten[rol][1].get(_BRUTO) == {_GOEDEREN: 1, _GOEDERENKOSTEN: -1}:
         omzet.add(_GOEDEREN)
     if uitsplitsing and _CONTRACT in invoer.posten and _NETTO in invoer.feiten:
         omzet.add(_CONTRACT)
+    if uitsplitsing and dict(berekening).get(_BREED) == 1:
+        omzet.add(_BREED)
     herkomst = {"strategie": strategie, "termen": termen(berekening),
                 "tegenproef": {"uitkomst": onderbouwing["controle"], "termen": termen(tegenproef)}}
     return Vastgesteld(bedrag, onderbouwing, herkomst, frozenset(omzet))

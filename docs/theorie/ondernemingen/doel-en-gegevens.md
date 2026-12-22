@@ -124,8 +124,9 @@ leidt AIMM het af ([09g](../../../.ai/features/.archive/09g-bedrijfsresultaat/sp
   een eigen post die de verankering aan omzet koppelt of een standaardbegrip dat de
   koppeltabel niet buiten de omzet plaatst. Het brede US GAAP-begrip `Revenues` telt
   alleen als netto-omzet als de rekenrelaties van de groepsstaat het als deel van de
-  brutowinst of het bedrijfsresultaat bevestigen, of als de uitsplitsing van de baten
-  het aanwijst. Afleiding, marge en omloop gebruiken dezelfde uitkomst, inclusief de
+  brutowinst of het bedrijfsresultaat bevestigen, als de sluitende afleiding van het
+  bedrijfsresultaat ermee begint en er geen herkende niet-operationele baten in zitten,
+  of als de uitsplitsing van de baten het aanwijst. Afleiding, marge en omloop gebruiken dezelfde uitkomst, inclusief de
   gewone controle op accijnzen en verkoopbelastingen. Een afgewezen omzet krijgt geen
   tweede schatting en laat het bedrijfsresultaat open.
 - **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit

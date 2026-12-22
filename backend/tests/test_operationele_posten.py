@@ -1,5 +1,7 @@
 """Tegenproeven voor operationele subtotalen en de kortlopende balanspost."""
 
+from types import SimpleNamespace
+
 from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m, resultatenrekening as r
 from aimm.normalisatie.ondernemingen.strategieen import ifrs_uitsplitsing, us_gaap_uitsplitsing as us
 from aimm.normalisatie.ondernemingen.balans import _kortlopend
@@ -20,9 +22,15 @@ def test_groepslasten_en_niet_operationele_baten_blijven_gescheiden():
         def resultaat():
             return m._bedrijfsresultaat({}, feiten, {"ConsolidatedStatementsOfIncome": (pre, cal)}).bedrag
 
-        assert resultaat() == 50
+        def netto_omzet():
+            pub = SimpleNamespace(gepubliceerd="2026-01-01", referentie="a")
+            staten = {"ConsolidatedStatementsOfIncome": (pre, cal)}
+            return m._jaar(2025, pub, {omzet: {100}}, feiten, staten)["omzet"]
+
+        # De sluitende afleiding bevestigt ook haar omzet; zonder die afleiding blijft de omzet open.
+        assert resultaat() == 50 and netto_omzet() == "100"
         cal[us._VERKOOP] = {rente: -1}
-        assert resultaat() is None
+        assert resultaat() is None and netto_omzet() is None
         del cal[us._VERKOOP]
         del feiten[kost]  # de kostprijs kan alleen per product zijn gerapporteerd
         assert resultaat() == 50

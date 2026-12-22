@@ -228,7 +228,7 @@ def _omzetkeuze(baten, posten, staten, ankers):
     return replace(baten, uitkomst=uitkomst)
 
 
-def _onbewezen(invoer):
+def _onbewezen(invoer, breed=False):
     """Totalen die het bronbewijs niet als netto-omzet bevestigt, met de reden."""
     onbewezen = {}
     baten = invoer.baten
@@ -242,15 +242,16 @@ def _onbewezen(invoer):
             onbewezen.setdefault(deel, f"{deel} is een bewezen onderdeel van {geheel} en dus niet de volledige "
                                        "netto-omzet")
     # Het brede begrip kan ook overige baten omvatten. Alleen de rekenrelaties van de groepsstaat
-    # bevestigen het als omzet: als deel van de brutowinst of van het bedrijfsresultaat.
-    if not any(delen.get(_BREED) == 1 for r in invoer.rollen for totaal, delen in r.berekening.items()
+    # bevestigen het als omzet: als deel van de brutowinst, van het bedrijfsresultaat of van de
+    # sluitende afleiding daarvan (`breed`).
+    if not breed and not any(delen.get(_BREED) == 1 for r in invoer.rollen for totaal, delen in r.berekening.items()
                if totaal in (_BRUTO, *_RESULTAAT)):
         onbewezen.setdefault(_BREED, f"De rekenrelaties van de groepsstaat bevestigen {_BREED} niet als netto-omzet "
                                      "in de brutowinst of het bedrijfsresultaat. Het begrip kan ook overige baten omvatten")
     return onbewezen
 
 
-def _omzetuitkomst(invoer, goederen=False, contract=False):
+def _omzetuitkomst(invoer, goederen=False, contract=False, breed=False):
     """De ene omzetkeuze voor marge en omloop: die van de Batenstaat, anders de gewone keuze zonder onbewezen totalen."""
     if invoer.baten and invoer.baten.uitkomst:
         return invoer.baten.uitkomst
@@ -260,7 +261,8 @@ def _omzetuitkomst(invoer, goederen=False, contract=False):
         if len(getoond) > 1:
             return None, [], (f"De groepsstaat toont vóór {_BREED} {' en '.join(getoond)}, die elk omzet kunnen zijn. "
                               "Welke de volledige netto-omzet is, is onzeker")
-    return _omzet(invoer.posten, invoer.staten, invoer.ankers, goederen, contract, onbewezen=_onbewezen(invoer))
+    return _omzet(invoer.posten, invoer.staten, invoer.ankers, goederen, contract,
+                  onbewezen=_onbewezen(invoer, breed))
 
 
 def _bedrijfsresultaat(posten, feiten, staten, ankers=(), invoer=None):
@@ -298,7 +300,7 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     baten = invoer.baten
     if (goederen or contract or (baten and baten.totaal)) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
-    omzet, tags, reden = _omzetuitkomst(invoer, goederen, contract)
+    omzet, tags, reden = _omzetuitkomst(invoer, goederen, contract, _BREED in beslissing.omzet)
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")
