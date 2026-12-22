@@ -32,7 +32,13 @@ services:
       PGUSER: aimm
       PGDATABASE: aimm
       PGPASSWORD: ${DB_WACHTWOORD:?}
-    volumes: [bronnen:/bronnen:ro, "${AIMM_BACKUP_DIR:-backups}:/backup"]
+    volumes:
+      - "${AIMM_BACKUP_DIR:-backups}:/backup"
+      - type: bind
+        source: ${AIMM_BRONCACHE:?alleen via scripts/compose.sh}
+        target: /broncache
+        read_only: true
+        bind: { create_host_path: false }
 
   api:
     <<: *veilig
@@ -47,7 +53,14 @@ services:
       EODHD_API_KEY: ${EODHD_API_KEY:?ontbreekt in .env}
       SEC_CONTACT: ${SEC_CONTACT:-}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
-    volumes: [codex:/data/codex, bronnen:/app/bronnen]
+    volumes:
+      - codex:/data/codex
+      # De gedeelde broncache. Het pad bepaalt scripts/cachemap.sh; Opslag kent het koppelpunt.
+      # Alleen de app op main mag schrijven: compose.broncache.yaml maakt dit in een worktree alleen-lezen.
+      - type: bind
+        source: ${AIMM_BRONCACHE:?alleen via scripts/compose.sh}
+        target: /broncache
+        bind: { create_host_path: false }
     depends_on:
       db: { condition: service_healthy }
     healthcheck:
@@ -86,7 +99,6 @@ services:
 
 volumes:
   db-data:
-  bronnen:
   backups:
   # De Codex-login van Erwin; bestaat al. Een worktree krijgt een eigen, lege map.
   codex:

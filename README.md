@@ -15,7 +15,8 @@ We bouwen in [kleine, controleerbare stappen](docs/roadmap.md). Elke stap is zic
 ```bash
 sh scripts/setup-env.sh
 export DOCKER_HOST=unix:///run/pma-docker/docker.sock
-docker compose up -d --build --wait
+mkdir -p /opt/dev/aim/aimm-cache && sh scripts/cacherechten.sh
+sh scripts/compose.sh up -d --build --wait
 ```
 
 Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in Git).
@@ -29,6 +30,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   kiest de publicaties per post. De [ondernemingsregels](backend/aimm/normalisatie/ondernemingen/) toetsen onder meer
   de balans, bedrijfsresultaten, herzieningen en kasopgaven.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
+  De bronbestanden en het register van leveringen staan in één [gedeelde broncache](docs/broncache.md), de aandelenlijst,
+  de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
   [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`.
 - [Analyse](backend/aimm/analyse/__init__.py) berekent Verdienkracht uit de opgeslagen reeks. Per jaar bevat
   `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
@@ -106,26 +109,35 @@ sh scripts/compose.sh exec -T db psql -U aimm -d aimm -c 'SELECT current_databas
 
 ### De broncache koppelen
 
-Elke container die de gedeelde broncache nodig heeft, koppelt haar alleen-lezen op `/broncache`;
-niemand kopieert haar, ook niet naar het volume `bronnen`. Alleen `scripts/cachemap.sh` bepaalt het pad.
+Elke container koppelt de [gedeelde broncache](docs/broncache.md) op `/broncache`; niemand kopieert haar.
+
+| Omgeving | Lezen | Bewaren |
+|---|---|---|
+| App op `main` | Gedeelde cache | Gedeelde cache |
+| Beheeropdracht op de host | Gedeelde cache | Gedeelde cache |
+| Worktree en Loop | Gedeelde cache, alleen-lezen | Eigen volume `eigen`, verdwijnt met de worktree |
+
+Alleen `scripts/cachemap.sh` bepaalt het pad en alleen `scripts/cacherechten.sh` de toegangsrechten.
 Dat pad geldt op de host van de testengine: `/opt/dev/aim/aimm-cache`. De Loop-runner ziet dezelfde map
 als `/projects/aim/aimm-cache`, maar dat pad kent de engine niet; geef het dus nooit mee.
 `AIMM_CACHE` kiest een andere map, als absoluut pad op de host van de engine. De rootless engine
 (`pma-docker`) en de appgebruiker `aimm` in haar containers lezen alleen waar de ACL's dat toestaan,
 nu alleen `/opt/dev/aim/aimm-cache`. Kan de engine de gekozen map niet koppelen, dan stopt de opdracht
-met de reden van Docker, zonder terug te vallen op de standaardcache. Ook de standaardlijst (`loop-65`
+met de reden van Docker, zonder terug te vallen op de standaardcache. `scripts/compose.sh` weigert elke map die niet de hoofdmap is
+en geen eigen testomgeving heeft, want alleen de alleen-lezen koppeling houdt een worktree tegen. Ook de standaardlijst (`loop-65`
 met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
 
 - **Bouwcontrole.** `sh scripts/opslagcontrole.sh` draait in de Loop naast `check.sh` en
-  `architectuur.sh`. Ze normaliseert en analyseert elke levering van de standaardlijst met de code
+  `architectuur.sh`. Ze normaliseert en analyseert elke levering van de standaardlijst, en daarnaast van elke
+  onderneming in het register de levering die Normalisatie kiest, met de code
   van de werkmap, zonder netwerk en zonder database, en zet jaarcijfers en analyse streng om naar JSON
   zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde.
   Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer tien seconden.
 - **Testomgeving.** In de eigen testomgeving van een worktree voegt `sh scripts/compose.sh`
   `compose.broncache.yaml` toe: de API koppelt de cache. Een eigen projectnaam staat in `.env` op precies
   één regel `COMPOSE_PROJECT_NAME=<naam>`, letterlijk, zonder aanhalingstekens, commentaar of `export`, en is
-  niet `aimm`. `compose.sh` geeft die naam met `-p` aan Compose. De hoofdmap, of een map zonder zo'n
-  eenduidige eigen naam, koppelt de cache niet (`scripts/testomgeving.sh`).
+  niet `aimm`. `compose.sh` geeft die naam met `-p` aan Compose. De hoofdmap koppelt de cache met schrijfrecht; elke
+  andere map zonder zo'n eenduidige eigen naam wordt geweigerd (`scripts/testomgeving.sh`).
 - **Vergelijking.** Zie hieronder.
 
 ### Ondernemingen klaarzetten
@@ -139,9 +151,8 @@ sh scripts/klaarzetten.sh AD.AS SHEL.LSE NKE.US
 Per noteringscode uit de standaardlijst zet de applicatie het aandeel van het oorspronkelijke
 verzoek in de aandelenlijst, zonder **Zoeken**. ISIN en noteringscode komen uit het verzoek;
 Normalisatie levert naam en noteringsvaluta uit het EODHD-bestand van de levering. Daarna volgen
-dezelfde identificatie en koppelingscontrole als bij het ophalen. Opslag legt de levering vast met
-haar oorspronkelijke verzoek en ophaaltijden en verwijst in het volume `bronnen` met een symbolische
-link naar elk bestand in de gekoppelde cache. `werk_bij` normaliseert, analyseert en kiest de actuele
+dezelfde identificatie en koppelingscontrole als bij het ophalen. De database legt de levering vast met haar
+oorspronkelijke verzoek en ophaaltijden; de bestanden blijven in de cache. `werk_bij` normaliseert, analyseert en kiest de actuele
 levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zonder bronvraag.
 
 - Een fout bij het opslaan, zoals een waarde die geen JSON is, wordt hier zichtbaar.
@@ -152,9 +163,10 @@ levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zo
   gekozen cache (bijvoorbeeld na een andere `AIMM_CACHE`), dan stopt de opdracht met de koppeling die
   zij wel heeft. Start de API dan opnieuw met `sh scripts/compose.sh up -d --wait`. Zonder gekoppelde
   cache weigert de applicatie vóór de eerste schrijfactie.
-- Klaarzetten toetst het bewaren en teruglezen van lokale bronbestanden niet. Raakt een wijziging
-  die stappen, het ophalen of de identificatie, haal dan één onderneming live op via **Zoeken** en
-  vermeld de duur in het verslag.
+- Klaarzetten toetst het bewaren van bronbestanden niet. Raakt een wijziging die stap, het ophalen of de
+  identificatie, haal dan één onderneming live op via **Zoeken** en vermeld de duur in het verslag.
+- Staat een aandeel al in het register of een lijst, dan toont ook **Zoeken** en **Toevoegen** het zonder jaarverslagen
+  op te halen. Het log van de API noemt per opvraag wat is hergebruikt en welke bronnen zijn bevraagd.
 
 ### Een overgang naspelen
 
@@ -210,8 +222,8 @@ sh scripts/broncache.sh aanvullen <ISIN> <noteringscode> <lijst> <sha256> <nieuw
 sh scripts/broncache.sh verversen <ISIN> <noteringscode> <lijst> <sha256> <nieuwe lijst>
 ```
 
-De opdracht draait op de host met `python3` (3.13 of nieuwer) en alleen de standaardbibliotheek:
-alleen zij schrijft in de cache, die containers uitsluitend alleen-lezen koppelen. De centrale functie `lever` (`backend/aimm/bronlevering.py`)
+De opdracht draait op de host met `python3` (3.13 of nieuwer) en alleen de standaardbibliotheek.
+De levering komt in het register, waar de app haar vindt, en in een nieuwe vaste lijst. De centrale functie `lever` (`backend/aimm/bronlevering.py`)
 beslist over hergebruik of ophalen, zoals voor **Verdienkracht**. Opslag leest, controleert en
 schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig en
 **Verdienkracht** verandert niet.
@@ -269,7 +281,7 @@ De sleutel vervangen en de API opnieuw starten maakt bestaande sessies ongeldig.
   Vul de exacte HTTPS-origin uit `tailscale serve status` in bij `AIMM_PRIVATE_ORIGIN`,
   inclusief een afwijkende poort en zonder pad of afsluitende slash. Via deze ingang blijft
   de sleutel nodig. Gebruik geen publieke Funnel. Herstart na aanpassing met
-  `docker compose up -d --wait api` op dezelfde Docker-engine.
+  `sh scripts/compose.sh up -d --wait api` op dezelfde Docker-engine.
 - Een API-client gebruikt de sleutel als bearer-token. De interne gezondheidscontrole loopt
   rechtstreeks naar de API. Alleen `/api/v1/` gaat via de webserver.
 
@@ -301,20 +313,47 @@ en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 
 ## Back-up en herstel
 
-Het Compose-volume `bronnen` bevat elk origineel eenmaal onder `<eerste twee tekens>/<SHA-256>`.
-PostgreSQL bewaart per levering de bron, ophaaltijd en hash. Bij de eerste start
-verplaatst de API bestaande bestanden binnen de databasetransactie. Bewaar de
-laatste volledige dump voor een eventuele terugkeer naar de oude versie.
+De dagelijkse back-up bewaart de database en de gedeelde broncache. Zij controleert de SHA-256 van elk
+bestand en overschrijft nooit een goede kopie. Is een bestand in de cache beschadigd, dan blijft de goede
+kopie staan en eindigt de opdracht met een fout. Ontbreekt een goede kopie, of is een map onleesbaar, dan
+verschijnt geen nieuwe dump. Opgeruimde leveringen blijven in de back-up herstelbaar.
 
 Op de ontwikkelhost draait `aimm-backup.timer` dagelijks om 00.30 uur lokale tijd.
 Installeer op main met `systemctl --user link "$PWD/scripts/aimm-backup.service"`
 en `systemctl --user enable --now "$PWD/scripts/aimm-backup.timer"`.
 Gebruik `systemctl --user start aimm-backup.service` voor de eerste of een extra kopie.
 De bestaande uursynchronisatie neemt `/srv/aimm-backups` mee naar Google Drive.
-De release vermeldt de laatste back-up in het log. In een worktree gebruikt
-`sh scripts/backup.sh` standaard het eigen volume `backups`.
+De release vermeldt de laatste back-up in het log. In een worktree bewaart
+`sh scripts/backup.sh` de eigen database en het volume `eigen` in het volume `backups`.
 
-Herstel met de API gestopt. Zet de gekozen dump met `pg_restore` terug in een
-lege database en kopieer de inhoud van `documents/` met de submappen naar het
-bijbehorende volume `bronnen`. Houd de mappen schrijfbaar voor de API (uid 1000).
-Start daarna de API. Bewaar de gedeelde bestanden zolang een dump ernaar kan verwijzen.
+Herstel met de API gestopt: eerst de cache volgens [de uitleg bij de cache](docs/broncache.md#herstel-op-de-ontwikkelhost),
+daarna de gekozen dump met `pg_restore` in een lege database. Start dan de API. Dat werkt ook met oudere
+back-ups. `sh scripts/herstelproef.sh` beproeft de laatste back-up in een lege, tijdelijke omgeving.
+
+## Opruimen
+
+De app op `main` ruimt na elke geslaagde verversing de oude leveringen van die onderneming op. Wat blijft en
+waarom, staat op één plek: [`beoordeel`](backend/aimm/opruimen.py). Bewaart op dat moment een andere
+omgeving, dan gaat dat voor en ruimt een volgende verversing op. Mist een gekozen levering een bestand, dan
+verdwijnt er niets. Het log van de API noemt het aantal verwijderde leveringen en bestanden.
+`sh scripts/overgang.sh opruimen` toont op de host zonder iets te wijzigen wat over alle ondernemingen zou verdwijnen.
+
+## Overgang
+
+Eenmalig op de host, naar één broncache (stap 09l). Elke opdracht kan opnieuw draaien en stopt met de reden.
+
+| Wanneer | Opdracht | Resultaat |
+|---|---|---|
+| Vóór de release, vanuit de vrij te geven werkmap | `sh scripts/overgang.sh voorbereiden` | Back-up, daarna mappen, rechten en bewijs van toegang in beide richtingen |
+| | `sh scripts/overgang.sh overnemen` | De bestanden van de leveringen die blijven staan in de cache; de app merkt niets |
+| Direct na de release, op `main` | `sh scripts/overgang.sh overnemen` | Ook wat intussen is bijgekomen |
+| | `sh scripts/overgang.sh registreren` | Elke actuele levering met bekend verzoek in het register; de rest met reden |
+| | `sh scripts/overgang.sh vergelijken` | Per aandeel gelijk of verschil. Bij een verschil: stop en ruim niets op |
+| | `sh scripts/overgang.sh herstelproef` | Een nieuwe back-up, hersteld in een lege omgeving |
+| | `sh scripts/overgang.sh opruimen` | De lijst van wat verdwijnt, zonder iets te wijzigen |
+| Na akkoord op die lijst | `sh scripts/overgang.sh opruimen akkoord` | Opgeruimd. Draai daarna nog eens `vergelijken` |
+
+Verwijder daarna de oude aanvullende kopie van de cache uit de back-up: het bestand
+`~/.config/systemd/user/aimm-backup.service.d/bronproeven.conf`, gevolgd door `systemctl --user daemon-reload`.
+De bestaande kopieën in `/srv/aimm-backups/bronproeven/` blijven staan. Het oude volume `aimm_bronnen` verdwijnt pas
+na uitdrukkelijk akkoord van Erwin, met `docker volume rm aimm_bronnen`. Tot dan kan de vorige versie terug.

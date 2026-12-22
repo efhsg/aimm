@@ -7,6 +7,7 @@ de gedeelde broncache (scripts/broncache.py) dezelfde beslissing over hergebruik
 from dataclasses import dataclass
 
 from .ophalen import haal_aanvulling, haal_jaarcijfers
+from .opslag import Vermelding
 from . import normalisatie
 
 
@@ -22,6 +23,79 @@ class Bronlevering:
     levering: object
     opgevraagd: tuple[str, ...] = ()
     vervangt: tuple[str, ...] = ()
+
+
+def bevestigingen(cache, *zoek):
+    """Alle bevestigingen in de broncache voor `normalisatie.bevestigde_koppeling`: per levering haar bewijs, haar
+    onderneming en de sleutels die haar eigen identificatie bevestigt. Een vastgelegde overgang waarvan het
+    bewijs niet meer in de cache staat, telt daarna mee, zodat zij een strijdige koppeling blijft tegenhouden."""
+    bewijzen, overgangen = [], []
+    for bron, item, vervangt in cache.identificaties(*zoek):
+        bevestigd = normalisatie.bevestigt(bron.levering(item))
+        verwijzing = Vermelding(bron, None, item)
+        bewijzen.append((verwijzing, item["onderneming"], bevestigd))
+        overgangen.append((verwijzing, item["onderneming"], sorted(vervangt - set(bevestigd))))
+    return [b for b in bewijzen + overgangen if b[2]]
+
+
+def gekozen(vermeldingen):
+    """De levering die telt als niemand eerder koos: de gegevensbasis van Normalisatie, niet vanzelf de nieuwste."""
+    if len(vermeldingen) < 2:
+        return next(iter(vermeldingen), None)
+    keuze = normalisatie.gegevensbasis({i: normalisatie.normaliseer(v.cache.levering(v.item))
+                                        for i, v in enumerate(vermeldingen)})
+    return vermeldingen[keuze]
+
+
+class Gedeeld:
+    """De gedeelde broncache als opslag van `lever`, zonder database, voor de beheeropdracht op de host.
+
+    De gekozen lijst gaat voor. Anders beslist `gekozen` over de leveringen in de gedeelde cache, en daarna pas
+    over die in een lokaal meegegeven cache. Alleen leveringen onder de huidige sleutel tellen, omdat de nieuwe
+    lijst één levering per onderneming onder die sleutel noemt."""
+
+    def __init__(self, cache, lijst, verwacht, lokaal=None):
+        self.cache, self.zoek, self.registratie = cache, (lijst, verwacht, lokaal), None
+
+    def _gekozen(self, sleutel, vermeldingen):
+        eigen = [v for v in vermeldingen if v.item["onderneming"] == sleutel]
+        for groep in ([v for v in eigen if v.cache is self.cache and v.lijst == self.zoek[0]],
+                      [v for v in eigen if v.cache is self.cache], eigen):
+            if groep:
+                keuze = gekozen(groep)
+                keuze.cache.levering(keuze.item)  # elk bestand gelezen; een beschadiging stopt hier
+                return keuze
+        return None
+
+    def beschikbaar(self, isin, code):
+        self.registratie, vermeldingen = self.cache.beschikbaar(isin, *self.zoek)
+        return self.registratie, self._gekozen(self.registratie, vermeldingen)
+
+    def onderneming(self, sleutel, vervangt):
+        return self.cache.onderneming(sleutel, vervangt, *self.zoek)
+
+    def bevestigingen(self):
+        return bevestigingen(self.cache, *self.zoek)
+
+    @staticmethod
+    def bevestiging(verwijzing):
+        return verwijzing.cache.levering(verwijzing.item)
+
+    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
+        # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
+        return self._gekozen(sleutel, self.cache.van(sleutel, *self.zoek))
+
+    def bewaar_bestand(self, naam, bestand):
+        return self.cache.bewaar_bestand(naam, bestand)
+
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
+        levering = {"onderneming": sleutel, "isin": isin, "code": code, "volledig": True,
+                    "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
+        if bevestiging is not None:
+            self.cache.neem_over(bevestiging)
+            levering["bevestiging"] = bevestiging.item
+        self.cache.registreer(levering, {self.registratie, *normalisatie.voorgangers(kenmerken)} - {None})
+        return levering
 
 
 def lever(opslag, isin, code, *, ververs=False):
