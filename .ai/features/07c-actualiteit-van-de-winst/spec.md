@@ -1,6 +1,6 @@
 # Stap 07c — Hoe actueel is de winst?
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -8,21 +8,22 @@
 
 [Stap 07b](../.archive/07b-prijs-in-perspectief/spec.md) zet koers / winst op de laatste slotkoers naast
 die aan het eind van eerdere boekjaren. Die vergelijking is scheef. Nu deel ik de koers door
-een winst die bijna een jaar oud kan zijn. Aan het eind van een boekjaar deel ik door de winst
+een winst die al meer dan een jaar oud kan zijn. Aan het eind van een boekjaar deel ik door de winst
 van dat jaar zelf. Na deze stap zie ik op **Prijs** twee dingen.
 
 1. **De leeftijd van de winst.** Bij koers / winst staat hoeveel maanden geleden de
    winstperiode eindigde. Bij Shell Amsterdam is dat op 21 december 2026 elf maanden.
-2. **De vergelijking op gelijke voet.** Bij elk boekjaareinde zie ik koers / winst twee keer:
-   op de winst van het jaar ervoor, die toen even oud was als de laatste winst nu kan zijn,
-   en op de winst van het jaar zelf. Zo zie ik ook hoeveel het getal verschoof toen het
-   nieuwe jaarverslag kwam.
+2. **De vergelijking naar leeftijd.** Bij elk boekjaareinde zie ik koers / winst op de winst
+   van het jaar ervoor en op die van het jaar zelf. Ik zie hoe de uitkomst met de nieuwe
+   jaarwinst verschoof en kan nagaan of de winst nu ongeveer even oud is als toen in
+   een van beide reeksen.
 
 Bij Shell betaal ik 15,9 keer de winst over 2025. Op de winst van het jaar ervoor was dat
 aan het eind van 2022–2025 achtereenvolgens 11,0 · 5,8 · 11,0 · 14,6. Met de winst van het
 jaar zelf bleek het 5,0 · 11,5 · 12,4 · 12,3. Twee conclusies kan ik nu trekken.
 
-- **Wat standhoudt.** 15,9 is ook op gelijke voet hoger dan in elk van de vier jaren.
+- **Wat standhoudt.** Ook bij vergelijkbare leeftijd (elf maanden tegenover ongeveer twaalf)
+  ligt 15,9 boven alle vier de waarden.
 - **Wat begrensd is.** Eind 2022 stond er 11,0 en bleek het 5,0. Een jaar later was het
   andersom: 5,8 werd 11,5. De laatste koers / winst kan dus even sterk verschuiven
   zodra de winst over 2026 bekend is.
@@ -51,7 +52,8 @@ en [onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt
 
 **Tegel koers / winst.** Dit is de brede tegel van het ontwerp. Deze stap brengt de schaal:
 zij begint bij nul en draagt de band van koers / winst aan het eind van eerdere boekjaren, op
-de winst van het jaar zelf, met een streeplijn voor het midden. Bij Shell loopt de band van
+de winst van het jaar zelf, met een streeplijn voor het midden. De tegel vermeldt
+"Band op de winst van het jaar zelf". Bij Shell loopt de band van
 5,0 tot 12,4 met 11,9 in het midden. Op de schaal staat het punt van de jaarwinst met zijn
 waarde erboven en eronder de winst en haar leeftijd: "jaarwinst 2025" en "11 maanden oud".
 Er is geen groot getal. Onder de naam staat de dag van de gebruikte koers: "koers van 21 december 2026".
@@ -64,15 +66,22 @@ het bedrag per aandeel en het boekjaar, zoals 07. De band van eerdere boekjaren 
 **Kaart "Is deze prijs hoog voor dit bedrijf?"** Elk boekjaar heeft twee punten met hun waarde,
 verbonden door een lijn: een open punt voor de winst van het jaar ervoor en een dicht punt
 voor de winst van het jaar zelf. Een pijl wijst van het open naar het dichte punt als daar
-ruimte voor is. De legenda noemt beide punten en de pijl in woorden. Het laatste punt
-houdt de datum van zijn slotkoers als kop, zoals "21 dec 2026", en krijgt de leeftijd van zijn winst erbij.
+ruimte voor is. De legenda noemt beide punten en de pijl in woorden en legt uit hoe oud de
+winst bij het boekjaareinde was. Bij het open punt was de winst ongeveer twaalf maanden oud,
+bij het dichte punt was het boekjaar net afgelopen.
+
+Het laatste punt is in de kaart open, net als de winst van het jaar ervoor. Die vorm
+duidt de laatst bekende jaarwinst aan en zegt niets over haar leeftijd. In de tegel is
+dit punt dicht, zoals in het ontwerp. Op de kaart houdt het de datum van zijn slotkoers
+als kop, zoals "21 dec 2026", en krijgt het de leeftijd van zijn winst erbij.
 Het woord "vandaag" komt niet terug: de slotkoers kan van een eerdere dag zijn. Onder de grafiek staat één zin, zoals:
 
 > Aan het eind van de boekjaren 2022–2025 lag koers / winst op de winst van het jaar ervoor
 > tussen 5,8 en 14,6, met ongeveer 11,0 in het midden; op de winst van het jaar zelf tussen 5,0 en 12,4, met ongeveer 11,9.
 
 De laatste koers / winst en haar leeftijd staan in de brede tegel en niet nog eens in de zin.
-De zin kiest geen van beide reeksen. De leeftijd laat zien welke het best past.
+De zin kiest geen van beide reeksen. Is de laatste winst door een ontbrekend jaarverslag
+ouder dan in beide reeksen, dan staat dat bij de leeftijd op de kaart.
 
 **Bekijk bedragen** toont per boekjaar ook de gebruikte winst van het jaar ervoor met haar
 herkomst, en de uitkomst. Op een telefoon houdt elk jaar beide waarden.
@@ -86,7 +95,9 @@ van koers / winst. Rond naar beneden af.
 van boekjaar *t* door de verwaterde winst per aandeel over boekjaar *t − 1*. Gebruik dezelfde
 koers, wisselkoers en dag als 07b voor dat boekjaareinde. Kies de winst over *t − 1* volgens
 de regels van 07b: het bedrag uit het jaarverslag over dat jaar en anders het vergelijkende
-cijfer uit het volgende verslag. Koers en winst staan op dezelfde aandelenbasis, ook volgens 07b.
+cijfer uit het volgende verslag. Breng koers en winst op dezelfde aandelenbasis
+zoals in 07b. Reken voor deze reeks ook om als een splitsing al in de koers zit en nog
+niet in de gekozen winst per aandeel.
 
 **Laagste, middelste en hoogste.** Bepaal ze voor deze reeks zoals 07b dat voor de andere
 doet: de mediaan, vanaf drie jaren.
@@ -151,15 +162,21 @@ niet door een nieuwere koers.
 | Netflix · VS | 2025 · 11 maanden | 24,9 | 2021–2025: 99,1 · 26,2 · 48,9 · 74,1 · 47,3 | 26,2 · 48,9 · 99,1 | 53,6 · 29,6 · 40,5 · 44,9 · 37,1 |
 
 1. **Shell.** De brede tegel noemt 15,9 en de leeftijd van elf maanden. De ene zin onder de
-   grafiek noemt beide reeksen. Ik zie dat 15,9 in beide reeksen de hoogste waarde is.
+   grafiek noemt beide reeksen. Ik zie dat 15,9 boven beide reeksen ligt.
    De pijl bij 2022 wijst omlaag, die bij 2023 omhoog. Bij 2022 zie ik 11,0 en 5,0
    en begrijp ik dat de winst over 2022 het getal halveerde.
-2. **Sligro.** De leeftijd is 23 maanden en de statusregel noemt dat 2025 ontbreekt. Bij 2021
-   staat "verlies" met −1,58 EUR in plaats van een open punt.
+2. **Sligro.** De leeftijd is 23 maanden en de statusregel noemt dat 2025 ontbreekt.
+   De kaart vermeldt dat de winst ouder is dan in beide reeksen. Zo zie ik dat 16,9
+   wel onder beide reeksen ligt, maar dat een vergelijking bij gelijke leeftijd ontbreekt.
+   Bij 2021 staat "verlies" met −1,58 EUR in plaats van een open punt.
 3. **Netflix.** Bij 2025 staat 47,3 naast 37,1. In **Bekijk bedragen** zie ik de omrekening
    voor de splitsing van tien voor één.
 4. **Disney.** Het boekjaar loopt tot eind september. De leeftijd is hooguit drie maanden.
-5. Bekijk Prijs op een telefoon. Elk jaar houdt beide waarden en zijn winst per aandeel.
+5. **Ahold Delhaize.** De tegel noemt de winst van het jaar zelf als basis van de band.
+   Op 21 december 2026 ligt 14,3 boven het midden van die band (13,8) en onder het
+   midden op de winst van het jaar ervoor (16,2). Aan de legenda zie ik waarom die
+   tweede vergelijking beter past bij elf maanden.
+6. Bekijk Prijs op een telefoon. Elk jaar houdt beide waarden en zijn winst per aandeel.
 
 Controleer dat Verdienkracht, de andere tegels en de punten van 07b gelijk blijven.
 
