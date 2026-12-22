@@ -14,7 +14,7 @@
 Ik krijg daardoor marge, rendement en vrije kasstroom bij ondernemingen waar die nu zonder goede
 reden ontbreken. Waar iets echt ontbreekt, kan ik dat zelf nagaan.
 
-**Wanneer is het goed genoeg?** Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md).
+**Wanneer is het goed genoeg?** Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md).
 Kan ik de houdbaarheid van marges en rendement beoordelen en inschatten welke kasstroom
 de prijs kan dragen? Stop het onderzoek zodra meer precisie die beoordeling of het vertrouwen
 erin niet wezenlijk verandert. Toon een onderbouwd bedrag met een voorbehoud of grens
@@ -86,7 +86,7 @@ en operationele kasstroom verschillen in groep, activiteiten, periode, valuta of
 Toon de vaststaande bruto aankopen zonder dubbeltelling. Kan een andere post nog een aankoop
 van bedrijfsmiddelen bevatten, toon dan **minstens** met die post en haar bedrag. Ook een
 positief nettosaldo of een nulsaldo kan aankopen bevatten. Een aantoonbare verkoopontvangst
-en het [algemene overige saldo uit 09f](../../../docs/onderzoek/bruto-kasinvesteringen.md)
+en het [algemene overige saldo uit 09f](../../../../docs/onderzoek/bruto-kasinvesteringen.md)
 tellen niet mee en maken de aankopen niet onzeker. Zo blijft Ahold in 2025 op 2.564 miljoen
 EUR zonder voorbehoud bij een overig saldo van −61.
 
@@ -108,7 +108,7 @@ met de groepswinst over dezelfde jaren. Is alleen een bovengrens bekend, dan sta
 of over de periode alleen vast dat er minder kas dan winst is als die grens onder de winst ligt.
 Een bovengrens boven de winst bewijst geen kasoverschot.
 
-Bij [herinvestering](../.archive/09-groei-en-herinvestering/spec.md) vervangt de ondergrens
+Bij [herinvestering](../09-groei-en-herinvestering/spec.md) vervangt de ondergrens
 het open brutototaal. Toon **minstens** bij het verschil met de afschrijvingen alleen als
 die voor dezelfde activasoorten bekend of naar boven begrensd zijn. Daaronder vallen ook
 de soorten die in de niet ingedeelde post kunnen zitten. Laat anders het verschil open
@@ -116,7 +116,7 @@ en vermeld waarom.
 Jaren met alleen grenzen blijven buiten alle drie de gemiddelden.
 
 De bouwer werkt de regels voor omzet en investeringen in
-[doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md) overeenkomstig bij.
+[doel en gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md) overeenkomstig bij.
 
 **Bedrijfsresultaat.** Een gemeld bedrijfsresultaat in de winststaat van de groep telt ook als die
 staat daarnaast kolommen per onderdeel toont. Voorwaarde is dat het bedrag voor de hele groep geldt
@@ -133,8 +133,8 @@ met per post de leesbare naam, het bedrag, de publicatie en de reden. Een eigen 
 staat er alleen als de publicatie haar aan het standaardbegrip verankert. Bij een gebruikt bedrag noemt de eerste regel de koppeling
 in gewone taal. Bijvoorbeeld "Netto-omzet komt uit de post Revenues van het jaarverslag". De verwijzing naar de
 koppeltabel blijft eronder staan. Een voorbehoud bij een gebruikt bedrag staat open in beeld.
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid).
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid).
 
 **In de controle na elke bouw.** `scripts/opslagcontrole.sh` noemt per levering het nieuwste boekjaar
 waarin omzet, bedrijfsresultaat, investeringen of leases open zijn terwijl een post wel is gemeld.
@@ -142,7 +142,7 @@ Ze toont ook welk deel van de kernbedragen over de laatste vijf boekjaren beschi
 ondernemingen geen jaarcijfers hebben. Dat is informatie en maakt de controle niet rood. Ze vindt alleen begrippen uit de koppeltabellen.
 Is de omzet open zonder herkende post, terwijl er een winststaat is, dan meldt ze dat apart.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Alleen Normalisatie beslist en legt
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Alleen Normalisatie beslist en legt
 gemelde maar niet gebruikte posten vast onder de bestaande sleutel `herkomst`. Analyse geeft ze
 ongewijzigd door en beoordeelt of een conclusie standhoudt. Rapportage toont ze.
 
@@ -157,7 +157,7 @@ ongewijzigd door en beoordeelt of een conclusie standhoudt. Rapportage toont ze.
   die LVMH aan het standaardbegrip verankert.
 - Siemens heeft in het gebruikte register geen XBRL-jaarverslag. ExxonMobil heeft een nieuwe holding
   met een nieuw SEC-nummer, zonder jaarverslagen. Beide vragen een andere oplossing.
-- Leasebetalingen uit de toelichting horen bij [09j](../.archive/09j-leasebetalingen-uit-toelichting/spec.md).
+- Leasebetalingen uit de toelichting horen bij [09j](../09j-leasebetalingen-uit-toelichting/spec.md).
 - Een leesbare lijst van alle koppelingen in de app volgt pas als de belegger haar mist.
 - Banken en verzekeraars blijven gelijk.
 

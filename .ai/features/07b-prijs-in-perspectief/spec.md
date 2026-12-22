@@ -103,7 +103,7 @@ vergelijking de gemiddelde kas door diezelfde beurswaarde. Gebruik van de laatst
 jaren alleen de jaren die volgens Verdienkracht vergelijkbaar zijn met het laatste boekjaar,
 in dezelfde valuta. Noem de gebruikte jaren. Bij minder dan drie blijft alleen de vergelijking
 open. Neem elk voorbehoud van de kasmaat over. Geeft
-[stap 09k](../09k-gemelde-posten-gebruiken/spec.md) een bovengrens, toon dan **hoogstens**.
+[stap 09k](../.archive/09k-gemelde-posten-gebruiken/spec.md) een bovengrens, toon dan **hoogstens**.
 De kas is van de hele groep, dus ook van aandeelhouders in deels eigen dochters.
 Aandelenbeloning is er niet van afgetrokken. Beide staan bij de uitleg in de kaart.
 
