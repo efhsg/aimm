@@ -32,9 +32,9 @@ De regel geldt gelijk voor ondernemingen, banken en verzekeraars, en voor ESEF e
 
 ## Weergave
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral [Onderdelen](../../../docs/ontwerp/design.md#3-onderdelen).
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral [Onderdelen](../../../../docs/ontwerp/design.md#3-onderdelen).
 De stand Actueel staat als gewone tekst onder **Opgehaald op**. De andere twee zijn een informatiemelding
-zonder kader, op de plek van de bestaande [meldingen](../../../frontend/app/verdienkracht/index.tsx).
+zonder kader, op de plek van de bestaande [meldingen](../../../../frontend/app/verdienkracht/index.tsx).
 Alleen tijdens laden en ophalen blijft de stand verborgen. Na een mislukte opvraag zie ik naast de foutmelding
 de stand op basis van de getoonde cijfers en hun eigen ophaaldatum.
 

@@ -46,3 +46,48 @@ Er is één test bij, `test_verwachting.py`, alleen voor de datumregel.
   alleen met een nagebootst geval getoond.
 - Het scherm noemt bij de ophaaltijd niet dat het Nederlandse tijd is.
 - Blijft een pagina zonder handeling openstaan, dan verandert de stand pas bij opnieuw openen of ophalen.
+
+<!-- promptmanager-loop-run-trace run=695 -->
+## Runspoor AIMM #100
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #100 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #100
+- Keten: `Implementation`
+- Branch: `delivery/run-695-09m-nieuw-jaarverslag` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `cbe83b867abe`, spec `2a38c1ea947c`
+
+### Release
+
+- Releasecommit: `2aaff88102a2`
+- Mergecommit: `9d54604498c6`
+- Gedeployde commit: `9d54604498c6`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cbe83b867abe`, spec `2a38c1ea947c`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cbe83b867abe`, spec `2a38c1ea947c`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cbe83b867abe`, spec `2a38c1ea947c`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `ea9bad5ab7bd`, spec `2a38c1ea947c`, bevindingen: 1
+  - middel: De datumregel rekent in Nederlandse tijd terwijl ‘Opgehaald op’ de browsertijd gebruikt, waardoor een belegger in Londen bij een levering van 30 april 2027 om 23.30 uur op 2 mei ‘2026 ontbreekt’ ziet in plaats van ‘Waarschijnlijk nieuw’ en daardoor mogelijk afziet van opnieuw ophalen.
+  - Tegelijk met de controles (item #12053): controles green in 33 s, review in 62 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `cbe83b867abe`, spec `2a38c1ea947c`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12060): controles green in 43 s, review in 106 s
+
+### Acceptatieproeven
+
+- Versie `2aaff88102a2`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 15:48:23: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
