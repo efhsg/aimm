@@ -19,7 +19,59 @@ vanuit hun vak naar het bedrijf, en een generalist smeedt hun stukken tot één 
 Te veel verhalen is niet het doel. De synthese is het product; de specialisten zijn de
 onderbouwing erachter.
 
+## Beslissingen
+
+Erwin nam deze beslissingen op 22 december 2026, na de twee proeven en een kritische
+doorloop van het ontwerp. Waar een latere sectie hiermee botst, gaat deze lijst voor.
+
+1. **Drie lagen met oplopende vrijheid.**
+   - Modus 1: feiten, plus verwachtingen van anderen als die herleidbaar zijn tot een
+     betrouwbare bron. Feiten en verwachtingen zijn duidelijk onderscheiden.
+   - Modus 2: "interpretatie van de feiten en ruime context als projecties", in Erwins woorden.
+   - Dialoog: verdieping binnen 1 en 2, gericht op betere of nieuwe inzichten over het bedrijf.
+2. **Het web mag** in modus 2 en de dialoog, met een geopende en gelezen bron met naam,
+   datum en link. Het komt nooit in modus 1.
+3. **Een zesde module, duiding,** zodra dit voor de belegger wordt gebouwd. Zij leest
+   alleen de opgeslagen analyse-uitkomst via Opslag, schrijft alleen haar eigen uitkomst
+   en bewaart de gelezen bronnen. Analyse en normalisatie kennen haar niet. Dit vraagt
+   een wijziging van de architectuur in `CLAUDE.md`; die is nog niet gedaan.
+4. **Eerst het werktuig, dan modus 1 verbeteren.** Het panel is het eerste wat we bouwen,
+   als werktuig voor ons en niet als scherm voor de belegger. Daarna stap 07, 10 en 11.
+5. **Volledig vrije keuze van specialisten.** Later mogelijk slimme voorkeuzes op basis
+   van de analyse-uitkomst.
+6. **Geen poort in versie 1.** Er is geen regel die een uitkomst tegenhoudt.
+7. **Eerst de stukken en de dialoog, de synthese later.** De stukken van de specialisten
+   waren in de proeven betrouwbaar; de synthese was de zwakste schakel.
+8. **AIMM draait zonder PromptManager.** De bewezen vorm gaat wel mee: rollen en
+   sjablonen, als bestanden in AIMM.
+9. **De eerste versie is licht:** rollen en sjablonen om een dialoog te starten.
+
+### Versie 1
+
+| Onderdeel | Inhoud |
+|---|---|
+| Rollen | Eén bestand per specialist, in de opbouw van PromptManager: focus, hoe je denkt, principes, zonder bijdrage |
+| Sjablonen | Een opdracht met velden voor het bedrijf, het cijferpakket en de vraag |
+| Cijferpakket | Deterministisch uit de opgeslagen analyse, met de status per cijfer |
+
+Samen geven ze een kant-en-klare opdracht waarmee een dialoog met één specialist begint.
+Het gesprek loopt in een AI-sessie, niet in AIMM. Er komt geen model, geen sleutel en
+geen nieuwe module in het product. De oogst voor modus 1 komt uit die gesprekken.
+
+In elk sjabloon staan drie regels: geen getal over het bedrijf buiten het pakket, een
+feit over de wereld met een gelezen bron, en geen advies over kopen of verkopen.
+
+Aannames en risico's:
+
+- Waar het gesprek loopt, ligt niet vast. Een sessie volstaat voor versie 1.
+- De vijf rollen van de proeven zijn het begin: fundamenteel, geopolitiek, sector, forensisch en tegenstem.
+- Een vrij gesprek oogst minder vanzelf dan een vast stuk. Een vaste openingsvraag in het sjabloon vangt dat op.
+- Bij vrije keuze kan de belegger de tegenstem en de forensisch accountant weglaten.
+- Een specialist die voorspelt, is een model met een rol. Het scherm moet dat blijven tonen.
+
 ## De keten
+
+De keten hieronder is beproefd en geldt voor de synthese, die volgens beslissing 7 later komt.
 
 1. **Cijfers** uit modus 1, als vast pakket met hun status.
 2. **Specialisten** die de belegger kiest. Ze schrijven los van elkaar, in hetzelfde korte format.
@@ -86,7 +138,7 @@ stijging of juist een daling van de olieprijs waarschijnlijk maken.
 | Vraag | Wat gebeurde er? | Wat betekent het? | Wat wil ík weten? |
 | Wie | Regels | Panel en generalist | Eén specialist |
 | Aard | Feit, afgeleid of geschat | Lezing | Mening van een vakman |
-| Voorspellen | Nee | Nee | Ja, als zijn verwachting |
+| Voorspellen | Nee | Projecties als context | Ja, als zijn verwachting |
 | Bewaard | Ja | Ja, per jaarverslag | Nee |
 
 **Voorspellen mag hier.** AIMM voorspelt zelf niet, in modus 1 noch in het vaste verhaal.
@@ -293,9 +345,10 @@ Voor Shell is op 22 december 2026 nagegaan wat er is.
 | Analisten | Marge, kas, investeringen | Niet beschikbaar |
 | Het bedrijf, jaarverslag 2025 | Geen prognose voor omzet of marge. Wel doelen: investeringen van 20 tot 22 miljard USD per jaar over 2025–2028, kostenverlaging van 5 tot 7 miljard USD eind 2028, dividend +4% per jaar | Alleen als tekst, met de passage erbij |
 
-De verwachting van analisten kan deterministisch in modus 1, met bron en datum en
-zichtbaar gescheiden van de historie. De doelen van het bedrijf zijn tekst en horen bij
-een specialist in modus 2. Het model voorspelt zelf niets. De bandbreedte tussen de
+Volgens beslissing 1 mag een verwachting in modus 1 als zij herleidbaar is tot een
+betrouwbare bron, zichtbaar gescheiden van de feiten. Dat geldt voor analisten met
+aanbieder en datum, en voor de vooruitblik van het bedrijf met de passage uit het
+jaarverslag. AIMM voorspelt zelf niets. De bandbreedte tussen de
 laagste en hoogste analist hoort in beeld: voor 2026 loopt zij van 269.555 tot 441.652.
 
 Niet nagegaan: kwartaalberichten, andere bedrijven, en of EODHD voor kleine aandelen genoeg analisten heeft.
@@ -314,9 +367,13 @@ Ideeën uit de brainstorm die niet nodig waren om bij Shell tot een bruikbaar ve
 
 ## Open, en aan Erwin
 
-- **Tekst als bron.** De doelen van het bedrijf en het "waardoor" staan in tekst. De
-  architectuur laat tekst alleen toe als Erwin dat per stap toestaat.
-- **Een model in de analyse.** Modus 2 brengt een AI-model binnen. Waar dat in de vijf modules thuishoort, is niet besproken.
+- **Analisten als betrouwbare bron.** Het gemiddelde via EODHD is herleidbaar tot een
+  aanbieder, niet tot de analisten zelf. Of dat genoeg is voor modus 1, is niet beslist.
+- **Feit en verwachting op het scherm.** Hoe modus 1 ze onderscheidt, is één keer geschetst.
+- **Projecties in modus 2.** Of het vaste verhaal zelf een verwachting uitspreekt, of
+  alleen verwachtingen van anderen als context gebruikt, is niet uitgesproken.
+- **Het sjabloon.** Welke velden het krijgt, en of er één is of één per rol.
+- **Wat de dialoog bewaart.**
 - **De verhouding tot stap 08 tot en met 12.** De synthese is in feite het kwaliteitsoordeel in verhaalvorm.
 - **De technisch specialist.** Hij beantwoordt de vraag naar het moment, naast kwaliteit en prijs.
 - **Wanneer een verhaal oud is.** Het jaarverslag, de wereld en de koers hebben elk een eigen klok.
