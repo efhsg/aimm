@@ -42,6 +42,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 | `--text-2` | Naam, periode, status, aslabel en definitie. |
 | `--brand` | De belangrijkste knop, de gekozen periode en de hoofdreeks of het nieuwste jaar in een grafiek. |
 | `--on-brand` | Tekst op `--brand` en op de rode knop. |
+| `--logo-accent` | Lichte vulling van de band tussen twee lijnen. Verder alleen in het logo. |
 | `--border` | Rand van kaart, tegel en venster. |
 | `--border-subtle` | Lijnen binnen een kaart, tabelregels en rasterlijnen. |
 | `--border-strong` | Rand van knop en veld, nullijn, tweede reeks en stippelrand van iets dat ontbreekt. |
@@ -141,12 +142,14 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 |---|---|---|
 | Hoeveel per jaar? | Staven vanaf nul | Marge en omzet in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
 | Hoe ontwikkelt een verhouding zich? | Lijn met een punt per jaar | Rendement, marge en omloop in [rendement.tsx](../../frontend/app/verdienkracht/rendement.tsx) |
+| Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe komt een bedrag tot stand? | Waterval van het nieuwste jaar | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | Jaren opgeteld in hetzelfde bestand |
 
 - **Nullijn.** Staven beginnen altijd op nul. Positief gaat omhoog, negatief omlaag
   vanaf dezelfde lijn. De nullijn is `--border-strong`, het raster `--border-subtle`.
   Alleen de omloop heeft een as rond 100 in plaats van nul; daar staat elke waarde bij het punt.
+  Twee lijnen met een band mogen hoger dan nul beginnen; de beginwaarde staat dan bij de schaal.
 - **Vergelijkingspunt.** Eén per grafiek, als lijn door de staven: het gemiddelde
   gestreept, de groepswinst doorgetrokken, 100 dun gestreept. Waarde en periode
   staan in de legenda of direct eronder.
@@ -200,13 +203,15 @@ Ontbrekend is nooit nul. Wat wel vaststaat, blijft staan.
 
 In tabellen en bij jaarwaarden staat `—` voor een ontbrekend bedrag. Verlies en
 negatieve kas zijn gearceerd en liggen onder de nullijn, zodat ze ook zonder kleur opvallen.
+Ook een band met een tekort is gearceerd. Een negatieve ondergrens niet, want die bewijst geen tekort.
 
 ## 7. Smal scherm, donker en toegankelijkheid
 
 **Smal scherm.** Er verdwijnt geen cijfer. Tegels komen onder elkaar. Tot 800 px wordt de
 tabel met jaarcijfers een lijst met de kolomnaam voor elk bedrag; de kastabel schuift
 opzij en houdt haar eerste kolom vast. De waterval gaat liggen als de stappen te smal
-worden. Assen vallen weg, want de waarden staan al bij de staven en punten.
+worden. Twee lijnen met een band gaan liggen, met een regel per jaar, zodra een bedrag een ander
+zou raken. Assen vallen weg, want de waarden staan al bij de staven en punten.
 
 **Donker.** Volgt het systeem; er is geen schakelaar. De tokens wisselen, de opmaak niet.
 `--brand` wordt dan licht met donkere tekst erop. Gebruik je alleen tokens, dan werkt donker vanzelf.
