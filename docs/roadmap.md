@@ -17,6 +17,8 @@ waarom het bedrag openblijft.
 Voor [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinvestering/spec.md)
 geven in de broncache alleen Shell en Ahold Delhaize een volledig verschil. Dat rust op
 tabeltekst en is gemarkeerd als "afgeleid uit tabel".
+De conceptspec [Het verschil in beeld](../.ai/features/herinvestering-in-beeld/spec.md)
+vervangt de tabel door twee lijnen met het verschil als band. Ze is nog niet gereviewd of gebouwd.
 
 **Nu aan de beurt** is [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md),
 waarvan de spec is geaccepteerd. De stap is nog niet gebouwd.
