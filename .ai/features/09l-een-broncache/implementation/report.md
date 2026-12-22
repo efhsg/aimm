@@ -17,9 +17,11 @@
   App, bouwcontrole en opruimen gebruiken zo dezelfde keuze. Opruimen beschermt daarnaast de keuze van de database.
 - **Bewaren en opruimen.** Een gedeeld slot laat meerdere bewaarders tegelijk toe en opruimen alleen als niemand
   bewaart. De volgorde is bestanden, register, database. `backend/aimm/opruimen.py` bevat de bewaarregels.
-- **Overgang.** `voorbereiden` legt per aandeel keuze, jaarcijfers en analyse vast. Een verschil na de release start de
+- **Overgang.** `voorbereiden` legt per aandeel keuze, jaarcijfers en analyse vast in de database van de app. In de
+  gedeelde cache staat zolang alleen een leeg bestand `overgang`. Een verschil na de release start de
   vorige versie met het oude volume. Zolang de overgang niet is afgerond, ruimt de app niets op.
-- **Back-up.** Opslag bepaalt welke bestanden nodig zijn en toetst elke kopie, ook tegen de databasedump.
+- **Back-up.** Elk bestand dat het register, een vaste lijst of de databasedump noemt, hoort goed in de cache te staan.
+  Een goede kopie herstelt het, maar verzwijgt het gebrek niet.
 - **Worktree.** De cache is alleen-lezen gekoppeld. Eigen leveringen staan in het volume `eigen`.
 - **Rechten.** `scripts/cacherechten.sh` stelt standaardrechten in. Opslag wijzigt geen rechten van mappen meer.
 
@@ -76,6 +78,24 @@ nagemaakte app draaide op `76155ca` met Shell, Apple, Nike, Bank of America, liv
 
 De bestaande test van het opruimen bewaakt nu ook de onafhankelijke registerkeuze.
 
+### Herstelronde R2
+
+Privékopie met 19 leveringen uit `loop-65`. Alleen het oude volume en de database kenden Ahold Delhaize, zonder bekend
+verzoek. De nagemaakte app op `76155ca` toonde daarnaast Shell, Apple, Bank of America en een aandeel zonder cijfers.
+
+| Geval | Uitkomst |
+|---|---|
+| R2-F1 · `voorbereiden` | 5 aandelen vastgelegd in de database; in de cache alleen het lege bestand `overgang` |
+| R2-F1 · Vergelijken vóór en na de release | 4 gelijk, 1 zonder cijfers. Ahold komt niet in het register |
+| R2-F1 · Keuze verdwenen | Status 3, vorige versie op de oude opslag, blokkering blijft |
+| R2-F1 · Afronden, ook na een onderbreking ertussen | Vergeleken, vastlegging en blokkering weg |
+| R2-F2 · Ahold-bestand weg of beschadigd, goede kopie | Genoemd, status 1, kopie blijft. Herstel in een lege omgeving: 4 aandelen gelijk |
+| R2-F2 · Ahold-bestand weg, kopie beschadigd | Genoemd, geen nieuwe dump, de eerdere dump blijft |
+| Registerbestand weg en vaste lijst beschadigd | Beide genoemd, status 1, goede kopieën blijven |
+| Nike | 46.398 miljoen USD in 2026, geen opvraag |
+
+De herstelproef leest nu ook elke levering uit de database volledig, niet alleen de gekozen leveringen.
+
 ## Wat nog open is
 
 - **De telling op `main`.** De verwachting van 83 naar 8 leveringen en 111 bestanden is niet nageteld, omdat de bouwlus de
@@ -87,6 +107,8 @@ De bestaande test van het opruimen bewaakt nu ook de onafhankelijke registerkeuz
 - **ROCE van Disney (9,0%)** is niet apart afgelezen. De analyse is wel gelijk aan die van de oude code.
 - **Oude back-upaanvulling.** Verwijder na de overgang `bronproeven.conf` op de host (README). Anders blijft de oude
   kopieerstap naast de nieuwe draaien.
+- **Opruimen tijdens de back-up.** Ruimt de app op tussen de dump en de controle, dan meldt die back-up onnodig een
+  ontbrekend bestand. De kopie en de dump zijn dan goed; de volgende back-up slaagt.
 - **Volume `aimm_bronnen`.** Blijft staan tot Erwin uitdrukkelijk akkoord geeft.
 - **Worktrees** verwijzen naar gedeelde bestanden. Ruimt `main` zo'n levering op, dan meldt de worktree het ontbreken en
   houdt zij haar opgeslagen cijfers.

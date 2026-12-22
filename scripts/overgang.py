@@ -21,7 +21,7 @@ import psycopg
 
 from aimm import analyse, normalisatie
 from aimm.opruimen import beoordeel, ruim_op
-from aimm.opslag import Aandelen, Broncache, Jaarcijfers, Ontbreekt, Vermelding, bewijs, broncache, kenmerk
+from aimm.opslag import Aandelen, Broncache, Jaarcijfers, Ontbreekt, Uitgangssituatie, Vermelding, bewijs, broncache, kenmerk
 
 
 def _naam(item):
@@ -111,8 +111,7 @@ def _stand(opslag, aandeel):
 
 
 def vastleggen(db, cache, _):
-    """Leg vóór de overgang per aandeel vast wat de app toont. Daarna ruimt de app niets op tot de overgang klaar is."""
-    db.execute("SET TRANSACTION READ ONLY")
+    """Leg vóór de overgang per aandeel in de eigen database vast wat de app toont. Daarna ruimt de app niets op tot de overgang klaar is."""
     opslag, standen = Jaarcijfers(db, cache), []
     for aandeel in Aandelen(db).lijst():
         stand, actueel = _stand(opslag, aandeel)
@@ -122,7 +121,9 @@ def vastleggen(db, cache, _):
         standen.append(stand)
         print(f"  {stand['naam']} {stand['code']}: " + ("geen gekozen levering" if actueel is None else
               f"levering #{actueel}, {stand['boekjaren']} boekjaren, opgehaald {stand['opgehaald'][:10]}"))
-    cache.leg_uitgangssituatie_vast(standen)
+    cache.blokkeer_opruimen()
+    Uitgangssituatie(db).bewaar(standen)
+    db.commit()
     print(f"Uitgangssituatie vastgelegd: {len(standen)} aandelen, waarvan "
           f"{sum(s['keuze'] is None for s in standen)} zonder gekozen levering")
     return 0
@@ -171,7 +172,7 @@ def _vergelijk(db, cache, voor):
 
 
 def vergelijken(db, cache, _):
-    voor = cache.uitgangssituatie()
+    voor = Uitgangssituatie(db).lees()
     if voor is None:
         raise ValueError("Er is geen uitgangssituatie vastgelegd. Begin met voorbereiden.")
     return VERSCHIL if _vergelijk(db, cache, voor) else 0
@@ -193,17 +194,22 @@ def terugzetten(db, cache, oud):
 
 
 def herstelcontrole(db, cache, _):
-    """Controleer een herstelde back-up: elke levering in register en lijsten, elk bestand uit de dump en elk aandeel."""
+    """Controleer een herstelde back-up: elke levering in register en lijsten, elke levering uit de dump en elk aandeel."""
     aantal, opslag = cache.controleer_alles(), Jaarcijfers(db, cache)
     print(f"Register en lijsten: {aantal} leveringen volledig gelezen en gecontroleerd")
-    gemist = {i: bronnen for i in (r["id"] for r in opslag.overzicht()) if (bronnen := opslag.ontbrekend(i))}
-    for id_, bronnen in gemist.items():
-        print(f"  mist {len(bronnen)} bestanden  #{id_} {_naam(opslag.item(id_))}")
-    return VERSCHIL if _vergelijk(db, cache, None) or gemist else 0
+    fouten, ids = 0, [r["id"] for r in opslag.overzicht()]
+    for item in map(opslag.item, ids):
+        try:
+            cache.levering(item)
+        except (Ontbreekt, OSError, ValueError) as fout:
+            fouten += 1
+            print(f"  onvolledig  {_naam(item)}: {fout}")
+    print(f"Database: {len(ids) - fouten} van {len(ids)} leveringen volledig gelezen en gecontroleerd")
+    return VERSCHIL if _vergelijk(db, cache, None) or fouten else 0
 
 
 def opruimen(db, cache, _, akkoord=""):
-    uitvoeren, voor = akkoord == "akkoord", cache.uitgangssituatie()
+    uitvoeren, voor = akkoord == "akkoord", Uitgangssituatie(db).lees()
     if voor is None and uitvoeren:
         raise ValueError("Er is geen uitgangssituatie vastgelegd; de overgang is al afgerond of nog niet begonnen.")
     if voor is not None and _vergelijk(db, cache, voor):
@@ -239,7 +245,10 @@ def opruimen(db, cache, _, akkoord=""):
     if uitvoeren:
         if _vergelijk(db, cache, voor):
             return VERSCHIL
-        cache.rond_overgang_af()
+        # Eerst de blokkering: na een onderbreking hier kan de stap opnieuw.
+        cache.geef_opruimen_vrij()
+        Uitgangssituatie(db).verwijder()
+        db.commit()
         print("De overgang is afgerond.")
     return 0
 

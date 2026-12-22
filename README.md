@@ -344,7 +344,8 @@ verdwijnt er niets. Het log van de API noemt het aantal verwijderde leveringen e
 ## Overgang
 
 Eenmalig op de host, naar één broncache (stap 09l). Elke opdracht kan opnieuw draaien en stopt met de reden.
-`voorbereiden` legt per aandeel de gekozen levering, jaarcijfers en analyse vast. Tot de overgang is afgerond, ruimt de
+`voorbereiden` legt per aandeel de gekozen levering, jaarcijfers en analyse vast in de database van de app; in de
+gedeelde cache komt alleen een leeg bestand `overgang`. Tot de overgang is afgerond, ruimt de
 app zelf niets op. Wijkt een aandeel na de release daarvan af, dan start de opdracht zelf de vorige versie met de oude
 opslag en ruimt niets op. Dat kan ook met `sh scripts/overgang.sh terug`. Ververs of wijzig daarom geen aandeel tussen
 `voorbereiden` en het afronden.

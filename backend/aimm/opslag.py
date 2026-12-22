@@ -562,21 +562,22 @@ class Broncache:
             except BlockingIOError:
                 yield "Een andere omgeving bewaart op dit moment een levering."
             else:
-                yield (None if in_overgang or self.uitgangssituatie() is None else
+                yield (None if in_overgang or not self._geblokkeerd() else
                        "De overgang naar één broncache is nog niet afgerond (scripts/overgang.sh).")
 
-    def leg_uitgangssituatie_vast(self, stand):
-        """Bewaar wat de app vóór de overgang toont. Zolang dit er staat, is de overgang niet afgerond."""
-        _schrijf(self.map / "overgang.json", json.dumps(stand, ensure_ascii=False, indent=2).encode(), overschrijf=True)
+    def blokkeer_opruimen(self):
+        """Zolang dit lege bestand er staat, is de overgang niet afgerond. Wat zij vergelijkt, bewaart de app zelf
+        (`Uitgangssituatie`): elke testomgeving leest deze cache."""
+        _schrijf(self.map / "overgang", b"", overschrijf=True)
 
-    def uitgangssituatie(self):
+    def _geblokkeerd(self):
         try:
-            return json.loads((self.map / "overgang.json").read_bytes())
+            return bool((self.map / "overgang").stat())
         except FileNotFoundError:
-            return None
+            return False
 
-    def rond_overgang_af(self):
-        (self.map / "overgang.json").unlink(missing_ok=True)
+    def geef_opruimen_vrij(self):
+        (self.map / "overgang").unlink(missing_ok=True)
         _synchroniseer(self.map)
 
     def verwijder_vermeldingen(self, kenmerken):
@@ -618,8 +619,8 @@ class Broncache:
         doel, bron = Path(doel), self._schrijfmap
         nieuw, afwijkingen, verloren = 0, [], []
 
-        def zeker(van, naar, digest, naam, *, verwacht=True):
-            """Zorg voor een goede kopie; `verwacht`: de cache hoort dit bestand ook zelf goed te bevatten."""
+        def zeker(van, naar, digest, naam):
+            """Zorg voor een goede kopie, en meld het als de cache dit vereiste bestand niet zelf goed bevat."""
             nonlocal nieuw
             goed, bron_goed = _klopt(naar, digest), _klopt(van, digest)
             if not goed and bron_goed:
@@ -631,7 +632,7 @@ class Broncache:
                     nieuw, goed = nieuw + 1, True
             if not goed:
                 verloren.append(naam)
-            elif verwacht and not bron_goed:
+            elif not bron_goed:
                 afwijkingen.append(naam)
             return goed
 
@@ -668,8 +669,7 @@ class Broncache:
                         for pad in _inhoud(map_) if not pad.name.startswith(".")}
             for digest in sorted({*genoemd, *aanwezig, *nodig}):
                 zeker(self._bronpad(digest), _pad(digest, doel / "documents"), digest,
-                      f"bronbestand {digest} ({genoemd.get(digest, 'genoemd door de database' if digest in nodig else 'zonder vermelding')})",
-                      verwacht=digest in genoemd or digest in aanwezig)
+                      f"bronbestand {digest} ({genoemd.get(digest, 'genoemd door de database' if digest in nodig else 'zonder vermelding')})")
         return nieuw, afwijkingen, verloren
 
     def controleer_alles(self):
@@ -861,6 +861,27 @@ class Aandelen:
 
     def verwijder(self, id: int):
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
+
+
+class Uitgangssituatie:
+    """Wat de app vóór de overgang naar één broncache per aandeel toonde; alleen in haar eigen database."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def bewaar(self, stand):
+        self.db.execute("CREATE TABLE IF NOT EXISTS uitgangssituatie (stand jsonb NOT NULL)")
+        self.db.execute("DELETE FROM uitgangssituatie")
+        self.db.execute("INSERT INTO uitgangssituatie VALUES (%s)", (Jsonb(stand),))
+
+    def lees(self):
+        if self.db.execute("SELECT to_regclass('uitgangssituatie') AS tabel").fetchone()["tabel"] is None:
+            return None
+        rij = self.db.execute("SELECT stand FROM uitgangssituatie").fetchone()
+        return rij and rij["stand"]
+
+    def verwijder(self):
+        self.db.execute("DROP TABLE IF EXISTS uitgangssituatie")
 
 
 class Jaarcijfers:
