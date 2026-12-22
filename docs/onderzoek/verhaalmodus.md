@@ -52,6 +52,27 @@ Op het canvas getekend, niet in de werkmap bewaard:
 - Het verhaal staat in een schreefletter, de cijfers niet. Zo is de modus zonder label herkenbaar.
 - Wat niet is bekeken, staat erbij.
 
+### Top-down
+
+Het verhaal is volledig, maar de belegger leest van overzicht naar de verdieping die hij
+zelf kiest. Erwin stelde dit op 22 december 2026, na de tweede proef.
+
+| Laag | Wat | Leestijd |
+|---|---|---|
+| 1 | De dragende vraag en de kern in drie zinnen | 15 seconden |
+| 2 | Per alinea één regel: status, kop en één zin | 30 seconden |
+| 3 | De alinea, met haar beeld en wie haar draagt | per alinea |
+| 4 | Wat elke specialist letterlijk zei | op aanvraag |
+| 5 | Het cijfer in modus 1, met zijn herkomst | op aanvraag |
+
+- Wie na laag 2 stopt, kent het verhaal. Wie alles opent, mist niets.
+- De kantlijn met consensus of strijd staat al in laag 2. De belegger ziet waar het verhaal onzeker is en kan daar eerst openen.
+- De toeschrijving zakt naar laag 4. De alinea leest daardoor als verhaal; namen staan alleen in de tekst waar specialisten botsen.
+- Het is hetzelfde patroon als modus 1: tegel, kaart, bedragen, herkomst. De onderste laag van modus 2 is de bovenkant van modus 1.
+- De generalist levert één ding extra: per alinea de zin voor laag 2.
+
+Nog niet beslist: of bij het openen alles dicht staat, of één alinea open, bijvoorbeeld de eerste strijd.
+
 ## Eerste proef: Shell
 
 **Opzet.** Vijf specialisten (fundamenteel, geopolitiek, sector, forensisch, tegenstem)
@@ -183,6 +204,39 @@ Uit de tweede proef:
   Het bevestigt dat de belegger kiest wie meekijkt.
 - **Bronnen lezen werkte.** De analist las drie bronnen en meldde welke hij niet kon openen.
 
+## Modus 2 als ontdekker voor modus 1
+
+Veel vondsten van het panel bleken geen interpretatie, maar een vergelijking van cijfers
+uit het pakket. Zo'n vondst kan een vaste regel in modus 1 worden: het panel ziet het
+verband één keer, daarna toont modus 1 het bij elk bedrijf, zonder model.
+
+| Vondst | Bij | Regel of lezing | Hoort bij |
+|---|---|---|---|
+| Waar de verandering van de marge vandaan komt | Ahold Delhaize | Regel; de cijfers staan al op de pagina | De margekaart |
+| De winst groeit niet mee met de omzet | Ahold Delhaize, Shell | Regel | Nieuwe kaart |
+| Onzekere bedragen zijn groter dan de marge waar het oordeel op rust | Shell | Regel | De kasdekking |
+| Uitkeringen tegenover de kas | Shell | Regel; vraagt dividend en inkoop | Stap 11 |
+| Verwachting tegenover wat het werd | Ahold Delhaize | Regel; vraagt analistencijfers | Outlook |
+| De eigen marge van het bedrijf is een ander begrip | Beide | Tekst | Blijft modus 2 |
+| Herstel of nieuwe piek | Shell | Lezing | Blijft modus 2 |
+
+Voor Ahold Delhaize, in procentpunten van de omzet:
+
+| Periode | Marge begin | Kostprijs | Overige kosten | Marge eind |
+|---|---:|---:|---:|---:|
+| 2024 → 2025 | 3,1% | −0,1 | +0,8 | 3,8% |
+| 2021 → 2025 | 4,4% | −0,9 | +0,3 | 3,8% |
+
+De werkwijze blijft simpel. Na een panelronde loopt iemand de vondsten langs met één
+vraag: is dit een vergelijking van cijfers uit het pakket? Komt zo'n vondst bij een tweede
+bedrijf terug, dan wordt het een spec. Een nieuwe kaart moet een oordeel kunnen
+veranderen; de pagina is al lang.
+
+De specialisten meldden ook wat zij misten. In beide proeven: schuld en rentedekking
+(stap 10), cijfers per segment of land (nog geen stap), een kapitaalkostenvoet of
+vergelijkbaar bedrijf (stap 13) en de aansluiting tussen eigen en gerapporteerde begrippen
+van het bedrijf (nog geen stap).
+
 ## Outlook
 
 Het verhaal moet ook vooruitkijken, met de verwachting van het bedrijf zelf en die van
@@ -223,5 +277,5 @@ Ideeën uit de brainstorm die niet nodig waren om bij Shell tot een bruikbaar ve
 - **De verhouding tot stap 08 tot en met 12.** De synthese is in feite het kwaliteitsoordeel in verhaalvorm.
 - **De technisch specialist.** Hij beantwoordt de vraag naar het moment, naast kwaliteit en prijs.
 - **Wanneer een verhaal oud is.** Het jaarverslag, de wereld en de koers hebben elk een eigen klok.
-- **Juist of leesbaar.** De spanning tussen strenge toeschrijving en een verhaal dat leest, is niet opgelost.
+- **Juist of leesbaar.** De opbouw in lagen moet de spanning tussen strenge toeschrijving en een leesbaar verhaal oplossen. Dat is getekend, niet met een panel beproefd.
 - **Twee bedrijven is weinig.** Een bank, een verzekeraar en een bedrijf met veel open cijfers, zoals Sligro, zijn niet beproefd.
