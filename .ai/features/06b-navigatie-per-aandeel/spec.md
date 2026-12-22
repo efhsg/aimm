@@ -112,6 +112,14 @@ Beide kasuitkomsten zijn **vóór leasebetalingen**. De conclusie blijft open.
 Deze nulmeting geldt voor die versie. Vergelijk bij een latere wijziging van de
 berekening met de uitkomsten bij de start van 06b.
 
+Doe één browserproef met gecontroleerde antwoorden waarin de geschatte
+vervangingsbehoefte en minstens één andere uitkomst veranderen. Kies **Opnieuw
+ophalen** met dezelfde begin- en eindwaarden in twee gevallen. Blijf eerst op
+**Verdienkracht**. Laat de tweede keer de ophaalbeurt op **Prijs** afronden en
+keer terug. Beide keren toont de melding voor beide wijzigingen hetzelfde
+boekjaar en de juiste oude en nieuwe waarde. Per keer is er precies één
+verversingsverzoek.
+
 ## Buiten deze stap
 
 - Koers, koers / winst en beurswaarde. Dat is [stap 07](../07-huidige-prijs/spec.md).
