@@ -1,6 +1,6 @@
 # Stap 09f — Van bruto kasinvesteringen naar vrije kasstroom
 
-**Status:** draft · Na [09e](../09e-herkomst/spec.md) en vóór [09](../../09-groei-en-herinvestering/spec.md).
+**Status:** draft · Na [09e](../09e-herkomst/spec.md) en vóór [09](../09-groei-en-herinvestering/spec.md).
 
 ## Resultaat
 

@@ -14,7 +14,7 @@ Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/fea
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/09-groei-en-herinvestering/spec.md),
+**Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinvestering/spec.md),
 waarvan de spec is geaccepteerd. In de broncache geven alleen Shell en Ahold Delhaize naar verwachting een
 volledig verschil. De spec van [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) is geaccepteerd,
 die van [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) ligt in concept klaar.
@@ -102,7 +102,7 @@ Bij [Alphabet](onderzoek/xbrl-aansluiting.md#bronproef-alphabet) is er wél een 
 beperking. Eén betaling omvat ook overnames. Sinds [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
 ontbreekt die uitleg. [Herkomst](../.ai/features/.archive/09e-herkomst/spec.md)
 toont bij een open totaal alleen de reden, ook als afzonderlijke betalingen bekend zijn.
-Bij Alphabet, Heineken, ASML en Airbus blijven de bruto investeringen in de broncache open. In [stap 09](../.ai/features/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+Bij Alphabet, Heineken, ASML en Airbus blijven de bruto investeringen in de broncache open. In [stap 09](../.ai/features/.archive/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
 tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen mee.
 
 **Andere vragen aan de normalisatie**

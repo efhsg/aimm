@@ -80,7 +80,7 @@ Voor ROCE volstaan drie rechtstreeks gerapporteerde XBRL-begrippen.
 | Totale activa | `ifrs-full:Assets` | `us-gaap:Assets` |
 | Kortlopende verplichtingen | `ifrs-full:CurrentLiabilities` | `us-gaap:LiabilitiesCurrent` |
 
-Voor **Groei en herinvestering** ([stap 09](../../../.ai/features/09-groei-en-herinvestering/spec.md))
+Voor **Groei en herinvestering** ([stap 09](../../../.ai/features/.archive/09-groei-en-herinvestering/spec.md))
 levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten als de aankopen onder 8:
 
 - **IFRS.** Alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten. Een

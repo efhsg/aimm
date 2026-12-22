@@ -1,6 +1,6 @@
 # Praktijkproef Groei en herinvestering
 
-Aanvulling op [stap 09](../../.ai/features/09-groei-en-herinvestering/spec.md).
+Aanvulling op [stap 09](../../.ai/features/.archive/09-groei-en-herinvestering/spec.md).
 Peildatum 19 december 2026 UTC. Gebruik de geconsolideerde SEC- en ESEF-jaarstukken.
 Bedragen in miljoenen van de vermelde valuta. De controles over drie jaar hieronder
 zijn deelberekeningen binnen de bestaande keuze voor vijf of tien jaar.

@@ -19,9 +19,9 @@ het verklaren. Een tekort kan tijdelijk zijn. Het verschil bewijst geen groei
 of onderinvestering. Via **Bekijk bedragen** zie ik de publicatie, bronposten,
 periode, valuta en berekening. De vrije kasstroom blijft ongewijzigd.
 
-Volg voor de weergave het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
-[cijfers en taal](../../../docs/ontwerp/design.md#5-cijfers-en-taal) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid).
+Volg voor de weergave het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral
+[cijfers en taal](../../../../docs/ontwerp/design.md#5-cijfers-en-taal) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid).
 
 ## Methode en afbakening
 
@@ -31,8 +31,8 @@ betrouwbaarheid. De omzetmethode viel in de praktijkproef af. Bij Ahold kwam
 in 2025 €2.867 miljoen van de €2.996 miljoen extra omzet van de overgenomen
 keten Profi. De aankoop van een onderneming valt buiten de kasinvesteringen.
 
-Volg de [bestaande architectuur](../../../CLAUDE.md#architectuur). Normalisatie
-behoudt de [totale afschrijvingen](../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
+Volg de [bestaande architectuur](../../../../CLAUDE.md#architectuur). Normalisatie
+behoudt de [totale afschrijvingen](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
 en levert voor deze vergelijking afschrijvingen inclusief uitputting, zonder
 bijzondere waardeverminderingen en terugnemingen. Neem alleen activasoorten
 mee waarvan de aankopen in de bruto kasinvesteringen vallen. Sluit ook
@@ -119,7 +119,7 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
   `DisclosureOfLeasesExplanatory` (1.336 / 1.333 / 1.400) af. Het directe totaal
   gaat voor afgeronde deelbedragen. Controleer dat de schatting zichtbaar blijft.
 
-  Vergelijk de bruto bedragen uit de [bronproef](../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
+  Vergelijk de bruto bedragen uit de [bronproef](../../../../docs/onderzoek/bruto-kasinvesteringen.md#bronproef-ahold-delhaize)
   met **Van winst naar kas**. De verschillen zijn **301 / 155 / 378** miljoen
   euro. Alle drie tellen mee.
 - **Apple** — `us-gaap:Depreciation` in noot 5 geeft 8.500 / 8.200 / 8.000.
@@ -132,7 +132,7 @@ Boekjaar 2023 staat als vergelijkend jaar in de publicatie van 2024.
 Wissel tussen vijf en tien jaar. Controleer de gemiddelden aan de hand van de
 meetellende jaren. Het verschil heet nergens gerealiseerde uitbreidingsinvestering.
 
-Voer daarna de [aanvullende praktijkproef met zeven ondernemingen](../../../docs/onderzoek/groei-en-herinvestering.md)
+Voer daarna de [aanvullende praktijkproef met zeven ondernemingen](../../../../docs/onderzoek/groei-en-herinvestering.md)
 uit. Voor Disney 2025 vervangt deze controle de open uitkomst in de proef.
 Vergelijk de materiële aankopen van 8.024 met de materiële afschrijvingen
 van 3.859, zonder de 1.467 aan immateriële afschrijvingen. Zolang alleen de

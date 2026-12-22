@@ -185,7 +185,7 @@ De bestaande bedragen per jaar blijven gelijk, behalve de betaalde rente van She
 wordt. De vormkeuzes van de [huidige weergave](../verdienkracht-vergelijking-in-beeld/design.md)
 blijven gelden.
 
-De stap staat los van [09 · Groei en herinvestering](../../09-groei-en-herinvestering/spec.md)
+De stap staat los van [09 · Groei en herinvestering](../09-groei-en-herinvestering/spec.md)
 en kan ervoor worden gebouwd. Buiten deze stap blijven het vinden van ontbrekende
 leasebetalingen en investeringen, waardering, banken en verzekeraars.
 
