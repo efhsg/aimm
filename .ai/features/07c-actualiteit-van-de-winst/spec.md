@@ -54,8 +54,12 @@ zij begint bij nul en draagt de band van koers / winst aan het eind van eerdere 
 de winst van het jaar zelf, met een streeplijn voor het midden. Bij Shell loopt de band van
 5,0 tot 12,4 met 11,9 in het midden. Op de schaal staat het punt van de jaarwinst met zijn
 waarde erboven en eronder de winst en haar leeftijd: "jaarwinst 2025" en "11 maanden oud".
-Er is geen groot getal. Is de winst ouder dan twaalf maanden, dan staat de leeftijd
-ook in de statusregel met de reden die 07 al geeft, zoals bij Sligro: "2025 ontbreekt in de jaarcijfers".
+Er is geen groot getal. Onder de naam staat de dag van de gebruikte koers: "koers van 21 december 2026".
+De bedragen van koers en winst per aandeel staan onder **Bekijk bedragen**. De statusregel noemt de reden voor een
+eerdere dag of een ontbrekend jaarverslag alleen als 07 die geeft, zoals bij Sligro: "2025 ontbreekt in de jaarcijfers".
+
+Bij verlies of nul winst in het laatste boekjaar ontbreekt het punt. De tegel meldt dan "Niet zinvol" met
+het bedrag per aandeel en het boekjaar, zoals 07. De band van eerdere boekjaren blijft staan.
 
 **Kaart "Is deze prijs hoog voor dit bedrijf?"** Elk boekjaar heeft twee punten met hun waarde,
 verbonden door een lijn: een open punt voor de winst van het jaar ervoor en een dicht punt
@@ -99,9 +103,11 @@ de uitkomst bij Prijs, Rapportage toont. Openen haalt niets op en verandert Verd
 | Verlies of nul winst in het jaar ervoor | "verlies" met het bedrag, zonder open punt. Het dichte punt blijft staan |
 | Winst van het jaar ervoor ontbreekt | Dat punt open met de reden. De andere jaren blijven staan |
 | Aandelenbasis van koers en winst van het jaar ervoor onzeker | Alleen dat punt open, met de reden uit 07b |
-| Het boekjaar zelf is open in 07b | Beide punten open met de reden uit 07b |
+| Verlies, nul winst of een onbruikbare winst in het jaar zelf | Alleen het dichte punt vervalt, met de reden uit 07b. Het open punt blijft staan en telt mee in zijn reeks |
+| Koers, wisselkoers of notering aan het boekjaareinde ontbreekt | Beide punten open met de reden uit 07b |
 | Minder dan drie jaren op de winst van het jaar ervoor | De punten blijven staan, zonder laagste, middelste en hoogste |
-| De laatste koers / winst is open | De leeftijd vervalt. De datum van de slotkoers staat bij de reden. De historie blijft staan |
+| Verlies of nul winst in het laatste boekjaar | "Niet zinvol" met het bedrag en het boekjaar. De band en de historie blijven staan |
+| De laatste koers / winst is open door ontbrekende gegevens | De leeftijd vervalt. De datum van de slotkoers staat bij de reden. De historie blijft staan |
 | Banken en verzekeraars | De melding van 07 |
 
 ## Bronproef
