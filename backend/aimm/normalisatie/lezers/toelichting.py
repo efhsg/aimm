@@ -10,6 +10,7 @@ tekst, haar kop en haar voetnoot. Welke regel telt, beslist de modelcode.
 
 import re
 from decimal import Decimal
+from functools import lru_cache
 from html.parser import HTMLParser
 from typing import NamedTuple
 
@@ -245,6 +246,22 @@ class _Html(HTMLParser):
             self.delen[-1] += tekst
         elif self._open[-1] and self._open[-1][-1]:
             self._open[-1][-1][-1][0] += tekst
+
+
+# Tags waar `_Html` niets mee doet, vooral opmaak: weghalen halveert het ontleden ruim.
+_ONGEBRUIKT = re.compile(r"""</?(?!(?:table|tr|td|th|sup|div|p|br|li|h[1-6])[\s/>])[a-z][^\s/<>"']*(?:[^<>"']|"[^"<]*"|'[^'<]*')*>""", re.I)
+# Commentaar, tekst die geen HTML is, een los kleinerdanteken of een open karakterverwijzing vóór een tag: daar kan
+# weghalen de tekst eromheen veranderen, dus leest `_Html` het hele blok.
+_ONZEKER = re.compile(r"<[!?]|</?<|<(?:script|style|textarea|title|xmp|iframe|noembed|noframes|plaintext)\b|&#?\w+<", re.I)
+
+
+@lru_cache(maxsize=16)
+def _delen(html):
+    """Tekst en tabellen om en om. Meerdere vragen lezen hetzelfde blok; het ontleden kost de meeste tijd."""
+    lezer = _Html()
+    lezer.feed(html if _ONZEKER.search(html) else _ONGEBRUIKT.sub("", html))
+    lezer.close()
+    return tuple(lezer.delen)
 
 
 def _raster(rijen):
@@ -636,10 +653,7 @@ def _mutaties(raster, merken, titeljaar, titel, taal):
 
 def _lees(html, taal):
     """Per tabel met bedragen: schoon raster, merken, jaar uit de titel, inleiding, korte titel erboven en voetnoten."""
-    lezer = _Html()
-    lezer.feed(html)
-    lezer.close()
-    delen = lezer.delen
+    delen = _delen(html)
     titeljaar, tussen, inleiding, titel, vorige_koppen = None, "", "", "", None
     # Tekst en tabel wisselen elkaar af; het laatste deel is altijd tekst.
     for i in range(1, len(delen), 2):
@@ -734,11 +748,9 @@ def _rentezinnen(html, taal):
 
 def _renterijen(html, taal):
     """Elke gevulde rij met betaalde leaserente, met de tekst van haar hele tabel."""
-    lezer = _Html()
-    lezer.feed(html)
-    lezer.close()
+    delen = _delen(html)
     inleiding = titel = ""
-    for voor, tabel in zip(lezer.delen[::2], lezer.delen[1::2]):
+    for voor, tabel in zip(delen[::2], delen[1::2]):
         if regels := [t for t in map(_schoon, voor.split("\n")) if t]:
             inleiding, titel = _laatste_zin(" ".join(regels)), regels[-1]
         raster, _ = _zonder_merken(_raster(tabel), taal)
@@ -757,10 +769,7 @@ def _renterijen(html, taal):
 
 def _lopend(html):
     """De tekst tussen de tabellen. Een zin kan over meer blokken lopen; alleen een hoofdletter begint een nieuwe."""
-    lezer = _Html()
-    lezer.feed(html)
-    lezer.close()
-    for deel in lezer.delen[::2]:
+    for deel in _delen(html)[::2]:
         yield "".join(("\n" if r[0].isupper() else " ") + r for r in map(_schoon, deel.split("\n")) if r)
 
 

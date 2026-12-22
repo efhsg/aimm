@@ -3,6 +3,8 @@
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+from types import MappingProxyType
 
 
 def _rijen(inhoud):
@@ -12,14 +14,15 @@ def _rijen(inhoud):
     return rijen
 
 
+@lru_cache(maxsize=4)
 def dagkoersen(inhoud):
     """Per dag, oudste eerst, de slotkoers (`close`), niet gecorrigeerd voor dividend, en de voor splitsingen en dividend
     gecorrigeerde koers van EODHD (`adjusted_close`) of None. Een dag zonder slotkoers valt weg."""
     def getal(waarde):
         return Decimal(waarde) if type(waarde) in (int, Decimal) and waarde > 0 else None
 
-    return dict(sorted((date.fromisoformat(r["date"]).isoformat(), (koers, getal(r.get("adjusted_close"))))
-                       for r in _rijen(inhoud) if (koers := getal(r.get("close"))) is not None))
+    return MappingProxyType(dict(sorted((date.fromisoformat(r["date"]).isoformat(), (koers, getal(r.get("adjusted_close"))))
+                       for r in _rijen(inhoud) if (koers := getal(r.get("close"))) is not None)))
 
 
 def slotkoersen(inhoud):

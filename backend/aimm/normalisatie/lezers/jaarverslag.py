@@ -53,9 +53,8 @@ class Klassen(NamedTuple):
 
 
 def _tekst(html):
-    regels = (re.sub(r"[ \t\u00a0\u200b]+", " ", r).strip() for r in
-              unescape(re.sub(rb"<[^>]*>", b"", _BLOK.sub(b"\n", html)).decode("utf-8", "replace")).splitlines())
-    return "\n".join(r for r in regels if r)
+    tekst = unescape(re.sub(rb"<[^>]*>", b"", _BLOK.sub(b"\n", html)).decode("utf-8", "replace"))
+    return "\n".join(r for regel in re.sub(r"[ \t\u00a0\u200b]+", " ", tekst).splitlines() if (r := regel.strip()))
 
 
 def _schoon(tekst):
