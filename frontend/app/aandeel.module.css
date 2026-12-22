@@ -1,0 +1,54 @@
+.kop {
+  overflow-wrap: anywhere;
+}
+
+.kruimelpad a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Eén rij; past die niet, dan schuift alleen de rij opzij. */
+.tabbladen {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabbladen a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 3px var(--s3) 0;
+  border-bottom: 3px solid transparent;
+  color: var(--text-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabbladen a:hover {
+  color: var(--text);
+}
+
+.tabbladen a[aria-current] {
+  border-color: var(--text);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Binnen het schuifvak, anders valt de focusrand weg. */
+.tabbladen a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Wat nog niet gebouwd is, valt niet op: gestippeld, zonder vulling, gewone tekst. */
+.leeg {
+  margin: 0;
+  padding: var(--s5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  color: var(--text-2);
+}

@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
-import { update } from "../versie";
-import { haal } from "../toegang";
 import { winstvaluta } from "./kasmaat";
+import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { afgerond, miljoenen, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
@@ -13,78 +11,10 @@ import { Winstkwaliteit } from "./winstkwaliteit";
 import { Herinvestering } from "./herinvestering";
 import styles from "../verdienkracht.module.css";
 
-type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
-
-export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
-  const [periode, kiesPeriode] = useState(5);
-  const [volledig, toon] = useState<Uitkomst["analyse"]>();
-  const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
-  const [klik, vernieuw] = useState<string>();
-  const [status, zetStatus] = useState("controleren");
-  const [fout, meld] = useState("");
-  const [begin, start] = useState<number>();
-  const { id, code } = aandeel;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const url = `/api/v1/aandelen/${id}/verdienkracht`;
-    // Wat de belegger vóór deze ophaalbeurt zag; zonder ophaalbeurt valt er niets te vergelijken.
-    let vorige = klik ? volledig : undefined;
-    let gestart = false;
-    let stap = klik ? "verversen" : "openen";
-    let query = new URLSearchParams({ code });
-    if (klik) {
-      query.set("ververs", "true");
-      query.set("klik", klik);
-    }
-
-    async function open() {
-      try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-        const antwoord = stap === "status"
-          ? await haal(`${url}/status?${query}`, { signal })
-          : await haal(`${url}?${query}`, { method: "POST", signal },
-              stap === "verversen" ? "verversen" : undefined);
-        if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
-        const data = await antwoord.json();
-        if (controller.signal.aborted) return;
-        if (!antwoord.ok) {
-          zetStatus("mislukt");
-          meld(typeof data.detail === "string" ? data.detail : "Probeer het opnieuw.");
-          return;
-        }
-        if (stap === "verversen") query = new URLSearchParams({ code });
-        if (stap === "openen") {
-          toon(data.analyse);
-          if (data.status === "gereed") onthoud(vorige);
-          else vorige ??= data.analyse ?? undefined;
-        } else if (data.status === "gereed") {
-          stap = "openen";
-          open();
-          return;
-        }
-        zetStatus(data.status);
-        // Eenmaal per ophaalbeurt, anders verspringt de teller bij elke statuscontrole.
-        if (data.status === "bezig" && data.seconden != null && !gestart) {
-          gestart = true;
-          start(Date.now() - data.seconden * 1000);
-        }
-        meld(data.fout ?? "");
-        if (data.status !== "bezig") return;
-        stap = "status";
-      } catch {
-        if (controller.signal.aborted) return;
-        zetStatus("onbekend");
-      }
-      timer = setTimeout(open, 2000);
-    }
-    open();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [id, code, klik]);
+export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
+  cijfers: Jaarcijfers; periode: number; kiesPeriode: (periode: number) => void;
+}) {
+  const { volledig, vorigeAnalyse, status, fout, begin, ververs, onderbroken } = cijfers;
 
   function weergave(bron?: Uitkomst["analyse"]) {
     return bron && { ...bron, jaren: bron.jaren.slice(-periode) };
@@ -101,10 +31,6 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
-    <p><Link href="/">← Mijn aandelen</Link></p>
-    <h1>Verdienkracht</h1>
-    <p>{aandeel.naam} · {aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs}
-      {volledig?.kerncijfers?.afsluitmaand && ` · boekjaar loopt tot eind ${volledig.kerncijfers.afsluitmaand}`}</p>
     <div className={`card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}`}>
       <div className={styles.bron}>
         <div>
@@ -119,13 +45,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
           {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
-        {!laden && <button onClick={() => {
-          meld("");
-          onthoud(undefined);
-          start(undefined);
-          zetStatus("bezig");
-          vernieuw(crypto.randomUUID());
-        }}>Opnieuw ophalen</button>}
+        {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
       </div>
       {status === "bezig" && <div className={styles.balk} aria-hidden="true"><i/></div>}
       {bezig && <div className="muted">
@@ -140,7 +60,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
       {verschillen && eerder && analyse && JSON.stringify(eerder.jaren) !== JSON.stringify(analyse.jaren) && !aantal &&
         <p className={styles.verschillen}>De onderliggende gegevens zijn wel gewijzigd. Zie ‘Bekijk bedragen’.</p>}
     </div>
-    {!klik && update?.actie === "verversen" && update.url === location.href &&
+    {onderbroken &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">

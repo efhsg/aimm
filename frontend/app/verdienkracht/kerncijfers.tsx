@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Periodecijfers } from "./model";
 import { bereik, jarenreeks, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
@@ -36,11 +37,6 @@ export function Kerncijfers({ cijfers }: { cijfers: Periodecijfers }) {
         : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`}
       status={zin([...voorbehoud(vrij.kasmaat, vrij.valuta), conclusie(vrij.kasmaat, vrij.valuta), vrij.reden,
         vrij.groei_reden && `Groeipercentage niet te berekenen: ${vrij.groei_reden}`])}/>
-    <li className={`card ${styles.prijs}`}>
-      <span className="muted">Prijs</span>
-      <span>Nog niet berekend</span>
-      <small className="muted">Koers en waarde per aandeel volgen in een latere stap.</small>
-    </li>
   </ul></>;
 }
 
@@ -53,7 +49,8 @@ function Tegel({ naam, periode, getal, vergelijking, status, link }: {
     {getal}
     {vergelijking && <span>{vergelijking}</span>}
     {status && <small className="muted">{status}</small>}
-    <a className={styles.tegellink} href={link[0]}>{link[1]} ›</a>
+    {/* Via Next, anders werkt de terugknop van de browser niet meer tussen de tabbladen. */}
+    <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>
   </li>;
 }
 

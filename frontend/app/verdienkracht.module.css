@@ -347,14 +347,6 @@
   font-weight: 600;
 }
 
-/* Zolang de prijs ontbreekt, valt de tegel niet op: gestippeld, zonder vulling, gewone tekst. */
-.kerncijfers .prijs {
-  border: 1px dashed var(--border-strong);
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-2);
-}
-
 /* Rendement en marge: patroon, puntvorm en label onderscheiden de lijnen, kleur is extra. */
 .index {
   display: block;
