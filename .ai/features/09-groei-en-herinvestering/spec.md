@@ -19,6 +19,10 @@ het verklaren. Een tekort kan tijdelijk zijn. Het verschil bewijst geen groei
 of onderinvestering. Via **Bekijk bedragen** zie ik de publicatie, bronposten,
 periode, valuta en berekening. De vrije kasstroom blijft ongewijzigd.
 
+Volg voor de weergave het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
+[cijfers en taal](../../../docs/ontwerp/design.md#5-cijfers-en-taal) en
+[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid).
+
 ## Methode en afbakening
 
 [Morgan Stanley, p. 26–27](https://www.morganstanley.com/im/publication/insights/articles/article_capitalallocation.pdf#page=26)
@@ -46,6 +50,17 @@ Een uitsplitsing moet aansluiten op het bijbehorende totaal.
 De periode van het tekstblok alleen bewijst het jaar van een vergelijkend
 bedrag niet. Geen regels per onderneming.
 
+**Twee fouten die onopgemerkt blijven.** In een bronproef op 22 december 2026 las een
+eenvoudige tabellezer twee bedragen verkeerd, zonder foutmelding:
+
+- **Verkeerd jaar.** Heineken zet twee jaren naast elkaar, elk met een eigen totaal.
+  De lezer nam voor 2025 de 1.493 van 2024. Juist is 1.483.
+- **Bijzondere verliezen meegeteld.** Bij Shell bevat de post van 25.299 ook 3.175 aan
+  bijzondere verliezen en 42 aan terugnemingen, in de regels eronder.
+
+Is het jaar, de kolom of de inhoud van een post niet eenduidig, laat het bedrag dan
+open met de reden. Een open bedrag is beter dan een verkeerd bedrag.
+
 Analyse vergelijkt per boekjaar dezelfde groep, periode, valuta en grondslag.
 Is bij verder gelijke afbakening alleen onzeker of een uit te sluiten
 leaselast in de afschrijvingen zit, toon dan op basis van de gerapporteerde
@@ -61,6 +76,14 @@ onzekerheid blijven de bekende bedragen zichtbaar met de reden voor het
 ontbrekende deel. Staat alleen een deel van de aankopen vast, dan blijven
 het brutototaal en het verschil open. Rapportage toont de opgeslagen uitkomst. Geen prognose,
 werkkapitaalberekening of rendement op groei in deze stap.
+
+## Proef in de Loop
+
+Gebruik de opgeslagen leveringen uit de broncache, zonder iets op te halen. Shell,
+Ahold Delhaize en Apple zitten daarin, net als Nike, TotalEnergies en Airbus uit de
+aanvullende praktijkproef. Disney, Johnson & Johnson, Sanofi en Air Liquide ontbreken.
+Meld die als niet beproefd. Erwin controleert ze bij de acceptatie.
+Een volledig verschil wordt in de cache alleen bij Shell en Ahold Delhaize verwacht.
 
 ## Acceptatietest eigenaar
 
