@@ -5,6 +5,7 @@
     registreren  zet elke actuele volledige levering met bekend verzoek in het register
     vergelijken  vergelijk elk aandeel met die uitgangssituatie, en de getoonde cijfers met een herberekening uit de cache
     terugzetten  vul bij een verschil het oude volume en de cache met elkaar aan, zodat de vorige versie en haar back-up verder kunnen
+    afgerond     stop zolang de overgang nog niet is afgerond, vóór de herstelproef
     herstelcontrole  controleer een herstelde back-up (herstelproef.sh)
     opruimen     noem welke leveringen en bestanden verdwijnen; met `akkoord` verdwijnen ze
 
@@ -205,6 +206,14 @@ def terugzetten(db, cache, oud):
     return 1 if weg else 0
 
 
+def afgerond(db, cache, _):
+    """Tot het opruimen noemt de database ook oude leveringen die bewust niet zijn overgenomen. De back-up voor de
+    herstelproef keurt dat terecht af."""
+    if cache.overgang_loopt():
+        raise ValueError("De overgang is niet afgerond; doe eerst opruimen akkoord.")
+    return 0
+
+
 def herstelcontrole(db, cache, _):
     """Controleer een herstelde back-up: elke levering in register en lijsten, elke levering uit de dump en elk aandeel."""
     aantal, opslag = cache.controleer_alles(), Jaarcijfers(db, cache)
@@ -267,7 +276,8 @@ def opruimen(db, cache, _, akkoord=""):
 
 VERSCHIL = 3  # overgang.sh zet hierop de vorige versie met de oude opslag terug
 STAPPEN = {"vastleggen": vastleggen, "overnemen": overnemen, "registreren": registreren, "vergelijken": vergelijken,
-           "terugzetten": terugzetten, "opruimen": opruimen, "herstelcontrole": herstelcontrole}
+           "terugzetten": terugzetten, "opruimen": opruimen, "afgerond": afgerond,
+           "herstelcontrole": herstelcontrole}
 
 if __name__ == "__main__":
     try:

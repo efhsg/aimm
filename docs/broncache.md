@@ -25,14 +25,11 @@ Controleer vanuit deze map met `sha256sum --check --quiet selecties/loop-65.sha2
 ## Herstel op de ontwikkelhost
 
 De dagelijkse back-up staat in `/srv/aimm-backups`: de dump, `documents/` met de bronbestanden, `register/` en
-`selecties/`. Herstel de cache met de API gestopt in een lege map en controleer elke SHA-256:
+`selecties/`. Herstel de cache met de API gestopt in een lege map, vanuit de hoofdmap van AIMM. Opslag controleert elke SHA-256:
 
 ```sh
 backup=/srv/aimm-backups cache=/opt/dev/aim/aimm-cache
-mkdir -p "$cache/bronnen"
-cp -r "$backup/documents/." "$cache/bronnen/"
-cp -r "$backup/register" "$backup/selecties" "$cache/"
-(cd "$cache/bronnen" && find . -type f | sed 's|.*/\(.*\)|\1  &|' | sha256sum --check --quiet)
+PYTHONPATH=backend python3 -c 'import sys; from aimm.opslag import Broncache; print(Broncache(sys.argv[1]).zet_terug(sys.argv[2]), "bestanden hersteld")' "$cache" "$backup"
 sh scripts/cacherechten.sh
 ```
 

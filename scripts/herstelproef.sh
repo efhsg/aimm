@@ -14,10 +14,8 @@ docker network create --internal "$proef" >/dev/null
 docker volume create "$proef" >/dev/null
 echo "Herstel van $dump uit $backup"
 # De bestanden komen onder de gebruiker van de app te staan, in dezelfde indeling als de broncache.
-docker run --rm --network none --user 0 --mount "type=$soort,source=$backup,target=/backup,readonly" -v "$proef:/broncache" postgres:18.6-trixie sh -ec '
-    mkdir -p /broncache/bronnen /broncache/register /broncache/selecties
-    cp -r /backup/documents/. /broncache/bronnen/
-    for m in register selecties; do [ ! -d "/backup/$m" ] || cp -r "/backup/$m" /broncache/; done
+docker run --rm --network none --user 0 --mount "type=$soort,source=$backup,target=/backup,readonly" -v "$proef:/broncache" "$image" sh -ec '
+    .venv/bin/python -c "from aimm.opslag import broncache; broncache().zet_terug(\"/backup\")"
     chown -R 1000:1000 /broncache'
 docker run -d --name "$proef-db" --network "$proef" --network-alias db -e POSTGRES_USER=aimm -e POSTGRES_DB=aimm -e POSTGRES_HOST_AUTH_METHOD=trust \
     --mount "type=$soort,source=$backup,target=/backup,readonly" postgres:18.6-trixie >/dev/null

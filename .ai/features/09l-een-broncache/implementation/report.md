@@ -119,6 +119,20 @@ Twee verwante oorzaken zijn meegenomen. Verwijzingen in `bronbestanden` van vó�
 zodra het aandeel een registratie heeft; anders bleef elke back-up daarop falen. Een extra back-up op dezelfde dag
 overschreef de dump van vóór de overgang; de naam bevat nu de tijd.
 
+### Herstelronde R4
+
+Hostscripts kenden de indeling van de cache. Opslag biedt daarvoor nu `overgang_loopt`, `richt_in` en `zet_terug`; de
+herstelproef, het inrichten van de rechten en het herstel gebruiken die. Proef op een privékopie met Nike en Ahold:
+
+| Geval | Uitkomst |
+|---|---|
+| Herstelproef terwijl de overgang loopt | Geweigerd met de reden, geen back-up gestart |
+| Cache onleesbaar voor de app | Leesfout gemeld, geen back-up gestart |
+| Herstelproef na het afronden | Geslaagd, beide aandelen gelijk, ook de leveringen in register en lijst gelezen |
+| Beschadigde kopie in de back-up | Herstel stopt en noemt het bestand |
+| `cacherechten.sh` op een lege en een gevulde map | Ingericht; het publicatieslot blijft te openen op de oude manier |
+| Nike | 46.398 miljoen USD in 2026, geen opvraag |
+
 ## Wat nog open is
 
 - **De telling op `main`.** De verwachting van 83 naar 8 leveringen en 111 bestanden is niet nageteld, omdat de bouwlus de

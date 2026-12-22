@@ -28,6 +28,9 @@ python() {
         "$image" .venv/bin/python - "$1" < scripts/overgang.py
 }
 
+# Eén stap van overgang.py met de cache en de database die de app zelf gebruikt.
+in_app() { docker exec -i "$api" .venv/bin/python - "$@" < scripts/overgang.py; }
+
 # De uitgangssituatie blijft staan. Daardoor ruimt ook een latere start van de nieuwe versie niets op.
 terug() {
     docker image inspect "$vorige" >/dev/null || stop "de vorige versie $vorige ontbreekt"
@@ -61,12 +64,10 @@ vergelijken) bewaakt python "$stap" ;;
 opruimen)
     # Alleen de app op main ruimt op, met de cache en de database die zij zelf gebruikt.
     nieuwe_versie
-    in_app() { docker exec -i "$api" .venv/bin/python - opruimen "$1" < scripts/overgang.py; }
-    bewaakt in_app "${2:-}" ;;
+    bewaakt in_app opruimen "${2:-}" ;;
 herstelproef)
     nieuwe_versie
-    # Tot het opruimen noemt de database ook oude leveringen die bewust niet zijn overgenomen. De back-up keurt dat terecht af.
-    [ ! -e "$cache/overgang" ] || stop "de overgang is niet afgerond; doe eerst opruimen akkoord"
+    in_app afgerond
     systemctl --user start aimm-backup.service || stop "de back-up is mislukt"
     exec sh scripts/herstelproef.sh ;;
 terug) op_broncache || stop "$api draait al op de oude opslag"; terug ;;

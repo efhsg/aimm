@@ -545,6 +545,13 @@ class Broncache:
             self.bewaar_inhoud(bestand.buffer)
         return vermelding.item["bestanden"]
 
+    def richt_in(self):
+        """Maak de mappen en het slot van een nieuwe of bestaande cache; wat er staat, blijft."""
+        for naam in ("bronnen", "register", "selecties"):
+            (self.map / naam).mkdir(parents=True, exist_ok=True)
+        with self._slot():
+            pass
+
     # ------------------------------------------------------------ opruimen, alleen door de app op main
 
     @contextmanager
@@ -562,7 +569,7 @@ class Broncache:
             except BlockingIOError:
                 yield "Een andere omgeving bewaart op dit moment een levering."
             else:
-                yield (None if in_overgang or not self._geblokkeerd() else
+                yield (None if in_overgang or not self.overgang_loopt() else
                        "De overgang naar één broncache is nog niet afgerond (scripts/overgang.sh).")
 
     def blokkeer_opruimen(self):
@@ -570,7 +577,8 @@ class Broncache:
         (`Uitgangssituatie`): elke testomgeving leest deze cache."""
         _schrijf(self.map / "overgang", b"", overschrijf=True)
 
-    def _geblokkeerd(self):
+    def overgang_loopt(self):
+        """Of de overgang naar één broncache is begonnen en nog niet afgerond."""
         try:
             return bool((self.map / "overgang").stat())
         except FileNotFoundError:
@@ -671,6 +679,24 @@ class Broncache:
                 zeker(self._bronpad(digest), _pad(digest, doel / "documents"), digest,
                       f"bronbestand {digest} ({genoemd.get(digest, 'genoemd door de database' if digest in nodig else 'zonder vermelding')})")
         return nieuw, afwijkingen, verloren
+
+    def zet_terug(self, back_up):
+        """Herstel de cache uit een back-up van `maak_back_up`, of een oudere zonder register. Geeft het aantal
+        bronbestanden. Een beschadigde kopie stopt het herstel; `controleer_alles` toetst daarna elke levering."""
+        back_up, aantal = Path(back_up), 0
+        self.richt_in()
+        for map_ in _inhoud(back_up / "documents"):
+            for pad in (p for p in _inhoud(map_) if not p.name.startswith(".")):
+                doel = _pad(pad.name, self.map / "bronnen")
+                doel.parent.mkdir(exist_ok=True)
+                copyfile(pad, doel)
+                if not _klopt(doel, pad.name):
+                    raise ValueError(f"Beschadigd bronbestand in de back-up: {pad.name}.")
+                aantal += 1
+        for naam in ("register", "selecties"):
+            for pad in (p for p in _inhoud(back_up / naam, optioneel=True) if not p.name.startswith(".")):
+                copyfile(pad, self.map / naam / pad.name)
+        return aantal
 
     def controleer_alles(self):
         """Lees elke levering uit register en lijsten met al haar bestanden; geeft hun aantal. Een afwijking is een fout."""
