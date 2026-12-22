@@ -51,7 +51,7 @@ wisselkoers van de koersdatum erbij.
 | 7 | Operationele kasstroom | Kas uit bedrijfsvoering en het bedrag aan betaalde leningrente dat daar nog buiten valt | Geen historische kasbrug |
 | 8 | Investeringen | Bruto uitgaven voor materiële en immateriële activa, zonder overnames of verrekening van verkoopopbrengsten | Geen vrije kasstroom op deze basis |
 | 9 | Afschrijvingen | Afschrijvingen inclusief gebruiksrechten, los van bijzondere waardeverminderingen | Geen vergelijking van investeringen met afschrijvingen |
-| 10 | Leasebetalingen | Betaalde leasehoofdsom en leaserente, met vermelding van het deel buiten de operationele kasstroom | Geen kas na leases als het resterende bedrag onzeker is |
+| 10 | Leasebetalingen | Leasebetalingen buiten de operationele kasstroom, na aftrek van al meegetelde leaserente | Bij onduidelijke overlap blijft de aflossing open. Bij een bekende kasmaat geldt dan “vóór leasebetalingen”. |
 | 11 | Aandelenbeloning | In het resultaat verwerkte kosten over het jaar | Toelichting ontbreekt, kasstroom blijft bruikbaar |
 | 12 | Dividend | Uitgekeerd bedrag aan gewone aandeelhouders | Uitkering onbekend |
 | 13 | Inkoop en uitgifte | Betaalde inkoop vóór verrekening van emissies. Voor verwatering ook aantallen ingekochte en uitgegeven aandelen op dezelfde splitbasis | Zonder bedrag blijft de inkoopsom open, zonder aantallen het effect op verwatering |
@@ -88,7 +88,7 @@ levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten 
   telt een Engelse of Franse tabel in een XBRL-tekstblok die aansluit op het XBRL-totaal, of een mutatiestaat
   waarvan alle kolommen en regels sluiten. Elke kop, voetnoot en onderdeelregel die het bedrag raakt, moet
   verklaard zijn. Spreekt de staat een directe post tegen, dan blijft het bedrag open. Een bedrag uit een tabel
-  heet overal “afgeleid uit tabel”. Alleen deze stap gebruikt tabeltekst.
+  heet overal “afgeleid uit tabel”. Deze toestemming geldt voor de afschrijvingen in stap 09.
 - **US GAAP.** `us-gaap:Depreciation` bij alleen materiële aankopen. Staat niet vast dat een last op financiële
   gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens.
 
@@ -159,9 +159,19 @@ Leases, rente en dividend tellen alleen mee voor zover ze nog buiten de operatio
 Onder US GAAP zitten betaalde en ontvangen rente, dividend en operationele leases er al in
 (ASC 230-10-45-16); alleen de aflossing van financiële leases kan nog ontbreken. Onder IFRS volgt de
 plaats uit het standaardbegrip (IAS 7.31–33). Toont een uitgesplitste investeringskasstroom geen
-ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstroom. Betaalde rente
-telt naast de leasebetaling alleen als beide afzonderlijk onder financiering staan; zonder afgetrokken
-leasebetaling kan leaserente niet dubbel tellen.
+ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstroom.
+
+**Leaserente telt één keer.** Gebruik de gerapporteerde aflossing als die beschikbaar is.
+Bevat de leasebetaling rente die al is afgetrokken, dan telt alleen de resterende aflossing
+extra mee. Trek daarvoor de betaalde leaserente van de leasebetaling af.
+
+Voor [stap 09j](../../../.ai/features/09j-leasebetalingen-uit-toelichting/spec.md) (concept)
+staat Erwin bij Europese IFRS-verslaggeving tekst uit een XBRL-tekstblok toe voor de
+leasebetaling en de rentelast op leases, per post alleen als een passend XBRL-bedrag ontbreekt.
+De rentelast uit dezelfde publicatie en periode mag alleen bij bewezen overlap de ontbrekende
+betaalde leaserente benaderen. Toon beide bronposten en markeer de aflossing, verhouding
+en het oordeel als geschat. Blijft de overlap of de indeling onder financiering onduidelijk,
+dan blijft de aflossing open met de reden.
 
 Ontbreekt een betaling, dan is het getal de som van de bekende posten, met het voorbehoud
 "vóór" die betaling. Ontvangsten die de indeling niet kan toewijzen (alleen verankerd onder overige
