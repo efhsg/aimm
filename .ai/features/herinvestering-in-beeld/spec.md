@@ -10,15 +10,20 @@ De kaart **Groei en herinvestering** in Verdienkracht toont nu een tabel. Ik moe
 aftrekken om het patroon te zien, en "afgeleid uit tabel" staat er bij Ahold Delhaize twaalf keer.
 Na deze stap zie ik het antwoord in één beeld.
 
-1. **Kerncijfer.** Bovenaan staat het gemiddelde verschil over de periode, met de twee
+1. **De titel stelt de vraag.** De kaart heet "Investeert het bedrijf meer dan vervanging
+   vraagt?", net als de andere kaarten van Verdienkracht.
+2. **Kerncijfer.** Bovenaan staat het gemiddelde verschil over de periode, met de twee
    gemiddelden waaruit het volgt. Bij Ahold Delhaize: **+338** miljoen EUR per jaar over
    2021–2025, 2.432 geïnvesteerd tegenover 2.094 geschatte vervangingsbehoefte.
-2. **Twee lijnen met de ruimte ertussen.** De bruto kasinvesteringen en de geschatte
+3. **Twee lijnen met de ruimte ertussen.** De bruto kasinvesteringen en de geschatte
    vervangingsbehoefte staan als lijnen op dezelfde jaren. De band ertussen is het
-   verschil. Elk punt draagt zijn bedrag, elke band zijn verschil.
-3. **Feit en schatting zien er anders uit.** De investering is een doorgetrokken lijn.
-   De vervangingsbehoefte is een stippellijn met open punten en het woord "geschat".
-4. **Eén voorbehoud.** Onder het beeld staat wat het verschil niet bewijst.
+   verschil. Het verschil valt het meest op; de bedragen bij de punten zijn lichter.
+4. **Feit en schatting zien er anders uit.** De investering is een doorgetrokken lijn.
+   De vervangingsbehoefte is een stippellijn met open punten. Erbij staat dat zij is
+   geschat uit afschrijvingen, zodat ik weet waar de schatting op rust.
+5. **Eerst wat vaststaat, dan het voorbehoud.** Onder het beeld staat het feit dat
+   standhoudt: het bedrijf investeerde gemiddeld meer of minder dan het afschreef op
+   dezelfde soorten activa. Daarna staat wat dat niet bewijst.
 
 Alle getallen, statussen en redenen komen uit de opgeslagen analyse van
 [stap 09](../.archive/09-groei-en-herinvestering/spec.md). Deze stap verandert geen
@@ -39,12 +44,15 @@ vorm erbij als eigen regel in de tabel van de grafieken.
 
 | Onderdeel | Inhoud |
 |---|---|
+| Titel | "Investeert het bedrijf meer dan vervanging vraagt?" De verwijzing `#herinvestering` blijft werken. |
 | Kerncijfer | Het gemiddelde verschil met teken, eenheid, periode en "geschat". Daaronder de twee gemiddelden. |
 | Investeringen | Doorgetrokken lijn in `--brand` met dichte punten. Het bedrag staat boven het punt. |
 | Vervangingsbehoefte | Stippellijn in de tekstkleur met open punten. Het bedrag staat onder het punt. |
-| Verschil | De band tussen de lijnen, met het verschil en zijn teken erin. |
-| Namen | Rechts van het nieuwste jaar, bij de eigen lijn: de naam en "gerapporteerd" of "geschat". |
+| Verschil | De band tussen de lijnen, met het verschil en zijn teken erin, vet en in `--text`. |
+| Bedragen bij de punten | In `--text-2` en niet vet. Alleen het nieuwste jaar is vet en in `--text`. |
+| Namen | Rechts van het nieuwste jaar, bij de eigen lijn. De analyse levert de naam. Eronder staat "gerapporteerd" of "geschat uit afschrijvingen". |
 | Schaal | Begint de schaal niet op nul, dan staat de beginwaarde erbij. |
+| Wat vaststaat | Eén zin met het gemiddelde verschil uit de analyse, bijvoorbeeld: "Over 2021–2025 investeerde het bedrijf gemiddeld 338 miljoen EUR per jaar meer dan het afschreef op dezelfde soorten activa." Zonder gemiddelde vervalt de zin. |
 | Voorbehoud | Eén regel met **Let op**. Het voorbehoud van de analyse over immateriële activa hoort daarin zodra het geldt. |
 | Status | Geldt één status voor alle jaren, dan staat zij één keer onder het beeld. Anders per reeks van jaren. |
 
@@ -90,17 +98,19 @@ Bij Ahold Delhaize en Shell is de status van vervangingsbehoefte en verschil in 
 
 ## Acceptatietest eigenaar
 
-Open **Verdienkracht** en ga naar **Groei en herinvestering**.
+Open **Verdienkracht** en ga naar **Investeert het bedrijf meer dan vervanging vraagt?**
 
 1. **Ahold Delhaize, 5 jaar.** Het kerncijfer is **+338** miljoen EUR per jaar over
    2021–2025, met 2.432 tegenover 2.094. De band toont +498, +357, +301, +155 en +378.
+   Mijn oog valt eerst op die vijf verschillen. Bij de stippellijn staat "geschat uit
+   afschrijvingen". Onder het beeld staat eerst wat vaststaat, dan **Let op**.
    "afgeleid uit tabel" staat één keer onder het beeld.
 2. **Ahold Delhaize, 10 jaar.** 2020 toont alleen de investering van 2.659. De stippellijn
    begint in 2021. Het kerncijfer blijft +338 over 2021–2025.
 3. **Shell, 5 jaar.** Het kerncijfer is **+3.252** miljoen USD per jaar over 2022–2025,
    met 21.035 tegenover 17.783. 2021 toont alleen 19.000, met de reden eronder.
 4. **Disney.** Bij de punten staat "hoogstens", bij de band "minstens 4.165" voor 2025.
-   Er is geen kerncijfer, wel de reden.
+   Er is geen kerncijfer en geen zin over wat vaststaat, wel de reden.
 5. **Netflix.** Ik zie één lijn van 408 naar 688 en geen band.
 6. **Sligro en ASML.** Ik zie geen grafiek, wel per jaar waarom de bedragen open zijn.
 7. Bekijk Ahold Delhaize op een telefoon en in donker. Elk bedrag en elk verschil staat er.
@@ -114,6 +124,9 @@ ligt onder de stippellijn, is gearceerd en draagt een minteken.
 ## Buiten deze stap
 
 - **Een maatstaf voor de omvang.** Of 338 veel is, blijkt pas tegenover de omzet of de
-  investering zelf. Dat is een nieuwe uitkomst van de analyse.
+  investering zelf. Dat is een nieuwe uitkomst van de analyse. Zonder die maatstaf
+  vergroot een schaal die niet op nul begint het verschil voor het oog.
+- **Een andere naam voor de vervangingsbehoefte.** De analyse beslist over de naam.
+  Deze stap voegt alleen toe waaruit zij is geschat.
 - **De berekening.** Bedragen, grenzen, statussen en redenen blijven zoals stap 09 ze levert.
 - **Banken en verzekeraars.** Hun weergave verandert niet.
