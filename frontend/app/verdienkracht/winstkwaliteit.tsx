@@ -1,6 +1,7 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
-import { MIN, bedragNotatie, bereik, jarenreeks, miljoen, opsomming, perTekst, punt } from "./notatie";
-import { conclusie, kasbedrag, kasgrens, markering, poststand, voorbehoud, winstvaluta } from "./kasmaat";
+import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsomming, perTekst, punt } from "./notatie";
+import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
+  poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Herkomst, Status } from "./herkomst";
 import styles from "../verdienkracht.module.css";
@@ -17,40 +18,41 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     ...Object.values(selectie.totalen ?? {})]);
   const dekking = analyse.kerncijfers?.perioden[periode]?.kas_per_winst;
   const nieuwste = reeks.at(-1);
-  const hoogstens = dekking?.grens && <small>{dekking.grens.soort} </small>;
+  const getoond = reeks.filter(r => jaaroordeel(r, selectie.operationeel));
+  // De vraag staat er alleen als minstens één getoond jaar haar beantwoordt.
+  const beantwoord = !!dekking && getoond.some(r => r.kas?.kasmaat?.conclusie !== "open");
   return <div className="card" id="kas">
-    <div className="card-h"><h2>Van winst naar kas</h2>
-      {dekking && <p className={styles.nieuwste}>
-        <span className="muted">{namen.vrij} / groepswinst {bereik(dekking.jaren)}</span>{" "}
-        {dekking.verhouding ? <strong>{hoogstens}{punt(dekking.verhouding)}%</strong>
-          : <span className={styles.ontbreekt}>Ontbreekt</span>}
-        {dekking.totalen ? <><br/><small>{[`${dekking.grens ? `${dekking.grens.soort} ` : ""}${miljoen(dekking.totalen.vrij)} tegenover ${miljoen(dekking.totalen.groepswinst)} miljoen ${dekking.valuta}`,
-          ...voorbehoud(dekking.kasmaat, dekking.valuta, dekking.jaren), conclusie(dekking.kasmaat, dekking.valuta),
-          markering(dekking.kasmaat?.markeringen)]
-          .filter(Boolean).join(" · ")}</small></>
-          : dekking.reden && <><br/><small>{dekking.reden}</small></>}
-      </p>}
-    </div>
-    {dekking && nieuwste && <div className={`card-b ${styles.kaskaart}`}>
-      <Waterval rij={nieuwste} winst={!!selectie.operationeel?.jaren.includes(nieuwste.jaar)}
-        uitgesloten={selectie.operationeel?.uitgesloten[nieuwste.jaar]} namen={namen}/>
-      <Kasjaren reeks={reeks} vergelijking={selectie.operationeel ?? {}}/>
-    </div>}
+    <div className="card-h"><h2>{beantwoord ? "Wordt de winst ook kas?" : "Van winst naar kas"}</h2></div>
     <div className="card-b">
-      {dekking && <Periode dekking={dekking} namen={namen}/>}
+      {dekking && <><Kerncijfer dekking={dekking} naam={namen.vrij}/>
+      {nieuwste && <div className={styles.kaskaart}>
+        <Waterval rij={nieuwste} winst={!!selectie.operationeel?.jaren.includes(nieuwste.jaar)}
+          uitgesloten={selectie.operationeel?.uitgesloten[nieuwste.jaar]} namen={namen}/>
+        <Kasjaren reeks={reeks} vergelijking={selectie.operationeel ?? {}}/>
+      </div>}
+      <Periode dekking={dekking} namen={namen}/>
+      <Begrenzing reeks={reeks} getoond={getoond} dekking={dekking} namen={namen}/></>}
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de som · {reden}</p>)}
       {perTekst(Object.entries(selectie.grensjaren ?? {})).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Apart, telt niet mee in de som · {reden}.</p>)}
       {selectie.tussenstand_uitleg && <p>{selectie.tussenstand_uitleg}</p>}
+    </div>
+    <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+    <div className="card-b">
       <p className="muted">Kas na leases en rente = operationele kasstroom − bruto investeringen − leasebetalingen − betaalde
         rente + ontvangen rente + ontvangen dividend. Wat al in de operationele kasstroom zit, telt niet opnieuw mee. Ontbreekt
         een betaling, dan is het getal de som van de bekende posten, vóór die betaling. Niet in te delen ontvangsten tellen
         niet mee; ze bepalen alleen of een conclusie standhoudt. Desinvesteringen en financiële beleggingen tellen niet mee.
         Aandelenbeloning kan het verschil met de groepswinst deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
         laten niet zien welk deel van de investeringen voor groei is.</p>
+      {dekking?.totalen && <p>Opgeteld over {jarenreeks(dekking.jaren ?? [])}, in miljoenen {dekking.valuta}: {regels
+        .filter(([veld]) => dekking.totalen?.[veld] != null).map(([veld, naam]) => {
+          const bij = veld === "vrij" || veld === "leases" ? markering(dekking.kasmaat?.markeringen) : undefined;
+          const grens = dekking.grens?.velden[veld];
+          return `${klein(naam)} ${grens ? `${grens} ` : ""}${bedrag(dekking.totalen?.[veld]).replace(/^-/, MIN)}${bij ? ` (${bij})` : ""}`;
+        }).join(" · ")}.</p>}
     </div>
-    <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box">
       <table className={`table ${styles.kas}`}>
         <caption>Bedragen in miljoenen · Uitgaven positief weergegeven</caption>
@@ -94,22 +96,83 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
 }
 
 /** Hoe een post of het saldo is vastgesteld: van de post zelf, of van de uitkomst die erop rust. */
-const vaststelling = (kas: Jaar["kas"], veld: string) =>
-  markering(veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld]);
+const markeringen = (kas: Jaar["kas"], veld: string) => veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld];
+const vaststelling = (kas: Jaar["kas"], veld: string) => markering(markeringen(kas, veld));
 /** Het verschil van de bronposten staat bij een bedrag dat uit meer posten is geschat. */
 const vastgesteld = (kas: Jaar["kas"], veld: string) => kas?.markeringen?.[veld] ? kas.bedragen?.[veld] : undefined;
 
-type Staaf = { naam: string; van: number; tot: number; soort?: string; tekst: string; vak?: string; status?: string };
+const OORDEEL = { meer: "meer kas", minder: "minder kas", gelijk: "gelijk", open: "open" } as const;
+/** Het oordeel van een jaar waarvan winst en kas in de vergelijking staan. */
+const jaaroordeel = ({ jaar, kas }: Jaar, vergelijking?: Partial<Kasvergelijking>) =>
+  vergelijking?.jaren?.includes(jaar) && kas?.kasmaat?.conclusie ? OORDEEL[kas.kasmaat.conclusie] : undefined;
 
-/** Van operationele kasstroom via investeringen, leases en het saldo van rente en dividend naar de eindstand van het nieuwste jaar. */
+/** Bovenaan zoals in een tegel: het getal, het oordeel en de twee bedragen. */
+function Kerncijfer({ dekking, naam }: { dekking: Periodecijfers["kas_per_winst"]; naam?: string }) {
+  const { totalen, kasmaat, jaren = [], verliesjaren, grens } = dekking;
+  const teken = circa(kasmaat?.markeringen);
+  const oordeel = conclusie(kasmaat) ?? (kasmaat?.conclusie && "Conclusie open");
+  return <div className={styles.kerncijfer}>
+    <div className="muted">{[`${naam} / groepswinst`, bereik(jaren)].filter(Boolean).join(" · ")}</div>
+    <div>{dekking.verhouding ? <strong>{grens && <small>{grens.soort} </small>}{teken}{punt(dekking.verhouding)}%</strong>
+      : <span className={styles.ontbreekt}>Ontbreekt</span>}{oordeel && ` ${oordeel}`}</div>
+    {dekking.reden && <div>{dekking.reden}</div>}
+    {totalen && <div className="muted">{[`${grens ? `${grens.soort} ` : ""}${teken}${miljoen(totalen.vrij)} tegenover ${miljoen(totalen.groepswinst)} miljoen ${dekking.valuta}`,
+      ontbrekendeBetalingen(kasmaat, jaren.length),
+      verliesjaren?.length && `met het groepsverlies van ${jarenreeks(verliesjaren)}`].filter(Boolean).join(" · ")}</div>}
+  </div>;
+}
+
+/** Onder de beelden, elk feit één keer: wat `≈` betekent, waarom een conclusie open is en welke betalingen ontbreken. */
+function Begrenzing({ reeks, getoond, dekking, namen }: {
+  reeks: Jaar[]; getoond: Jaar[]; dekking: Periodecijfers["kas_per_winst"]; namen: Record<string, string>;
+}) {
+  const { kasmaat, valuta, jaren = [] } = dekking;
+  const metMaat = reeks.filter(r => r.kas?.kasmaat);
+  const perJaar = (regels: (r: Jaar) => string[]) => perTekst(metMaat.flatMap(r => regels(r).map(t => [String(r.jaar), t] as [string, string])));
+  const posten = (zeker: boolean) => perJaar(r => Object.entries(r.kas?.markeringen ?? {}).filter(([, m]) => geschat(m) !== zeker)
+    .map(([veld, m]) => [klein(namen[veld] ?? veld), afleiding(m)].filter(Boolean).join(", ")));
+  const schatting = posten(false);
+  // Per reden de jaren; het bedrag aan ontvangsten verschilt per jaar en staat erachter.
+  const reden = (maat: NonNullable<typeof kasmaat>) => maat.reden === "ontvangsten" ? "ontvangsten zijn niet in te delen" : openReden(maat) ?? "";
+  const open = new Map<string, Jaar[]>();
+  for (const r of getoond) {
+    const maat = r.kas?.kasmaat;
+    if (maat?.conclusie === "open") open.set(reden(maat), [...open.get(reden(maat)) ?? [], r]);
+  }
+  const som = kasmaat?.conclusie === "open" ? reden(kasmaat) : undefined;
+  if (som != null && !open.has(som)) open.set(som, []);
+  const periode = jarenreeks(jaren);
+  const opgeteld = !!kasmaat && Number(kasmaat.ontvangsten ?? 0) > 0 && `${ontvangsten(kasmaat, valuta)}`;
+  return <>
+    {schatting.length > 0 && <p>≈ is geschat: {opsomming.format(schatting.map(([bij, tekst]) => `${tekst} (${bij})`))}. Dat geldt ook
+      voor kas na leases en rente en voor elke uitkomst die daarop rust.</p>}
+    {posten(true).map(([bij, tekst]) => <p key={tekst}>{groot(tekst)} ({bij}).</p>)}
+    {[...open].map(([tekst, rijen]) => {
+      const bedragen = [...rijen.filter(r => r.kas?.kasmaat?.reden === "ontvangsten").map(r => `${ontvangsten(r.kas!.kasmaat!, r.kas?.valuta)} in ${r.jaar}`),
+        ...som === tekst && kasmaat?.reden === "ontvangsten" && opgeteld ? [rijen.length ? `${opgeteld} over ${periode} opgeteld` : opgeteld] : []];
+      return <p key={tekst}>Conclusie open {[rijen.length > 0 && `voor ${jarenreeks(rijen.map(r => r.jaar))}`,
+        som === tekst && `over ${periode} opgeteld`].filter(Boolean).join(" en ")}: {tekst}{bedragen.length > 0 && ` (${opsomming.format(bedragen)})`}.</p>;
+    })}
+    {opgeteld && kasmaat.reden !== "ontvangsten" && <p>Over {periode} is {opgeteld} aan ontvangsten niet in te
+      delen{kasmaat.conclusie && kasmaat.conclusie !== "open" && "; die conclusie houdt stand"}.</p>}
+    {perJaar(r => r.kas!.kasmaat!.voor.length ? [opsomming.format(r.kas!.kasmaat!.voor)] : []).map(([bij, naam]) =>
+      <p key={naam}>Vóór {naam} in {bij}: niet bekend en niet afgetrokken.</p>)}
+    {perJaar(r => r.kas?.grenzen?.vrij && !dekking.grensjaren?.[r.jaar] ? [klein(r.kas.grenzen.vrij.reden)] : []).map(([bij, tekst]) =>
+      <p key={tekst}>Hoogstens in {bij}: {tekst}.</p>)}
+  </>;
+}
+
+type Staaf = { naam: string; van: number; tot: number; soort?: string; tekst: string; vak?: string; grens?: string };
+
+/** Van operationele kasstroom via investeringen, leases en het saldo van rente en dividend naar de eindstand van het nieuwste jaar:
+    elke stap op een eigen regel met een liggende staaf vanaf één nullijn. */
 function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   rij: Jaar; winst: boolean; uitgesloten?: string; namen: Record<string, string>;
 }) {
-  const [vlak, breed] = useBreedte<HTMLDivElement>(600);
   const kas = rij.kas;
   // Een grens staat als bedrag in de grafiek, met "minstens" of "hoogstens" onder de naam.
   const b: Record<string, string> = { ...Object.fromEntries(Object.entries(kas?.grenzen ?? {}).map(([veld, g]) => [veld, g.bedrag])), ...kas?.bedragen };
-  const bijpost = (veld: string) => [kasgrens(kas, veld), vaststelling(kas, veld)].filter(Boolean).join(" · ") || undefined;
+  const teken = (veld: string) => circa(markeringen(kas, veld));
   const stand = kas?.na_aankopen;
   const maat = kas?.kasmaat;
   const beloning = b.beloning != null && <p className={styles.beloning}>
@@ -124,15 +187,15 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const aftrek = (w?: string) => `${MIN}${miljoen(w).replace(MIN, "")}`;
   const staven: Staaf[] = [
     { naam: "Operationele kasstroom", van: 0, tot: Number(b.operationeel), soort: styles.kasstroom, tekst: miljoen(b.operationeel) },
-    { naam: stand.aftrek, van: Number(b[stand.saldo]), tot: Number(b.operationeel), soort: styles.investering, tekst: aftrek(b[stand.uitgave]), status: bijpost(stand.uitgave) },
-    { naam: stand.naam, van: 0, tot: Number(b[stand.saldo]), soort: styles.vrijekas, tekst: miljoen(b[stand.saldo]), status: bijpost(stand.saldo) },
+    { naam: stand.aftrek, van: Number(b[stand.saldo]), tot: Number(b.operationeel), soort: styles.investering, tekst: teken(stand.uitgave) + aftrek(b[stand.uitgave]), grens: kasgrens(kas, stand.uitgave) },
+    { naam: stand.naam, van: 0, tot: Number(b[stand.saldo]), soort: styles.vrijekas, tekst: teken(stand.saldo) + miljoen(b[stand.saldo]), grens: kasgrens(kas, stand.saldo) },
   ];
   const volledig = stand.status !== "tussenstand" && b.vrij != null;
   if (volledig) {
     // Na de vrije kasstroom de leasebetalingen en het saldo; een ontbrekende of al verwerkte post is een vak zonder hoogte.
     let na = Number(b.na_investeringen);
     if (b.leases != null) {
-      staven.push({ naam: "Leases", van: na - Number(b.leases), tot: na, soort: styles.lease, tekst: aftrek(b.leases), status: vaststelling(kas, "leases") });
+      staven.push({ naam: "Leases", van: na - Number(b.leases), tot: na, soort: styles.lease, tekst: teken("leases") + aftrek(b.leases) });
       na -= Number(b.leases);
     } else staven.push({ naam: "Leases", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     if (maat?.posten?.saldo_rente === "verwerkt") staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
@@ -142,44 +205,20 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
       staven.push({ naam: "Rente en dividend", van: Math.min(na, na + saldo), tot: Math.max(na, na + saldo),
         soort: saldo < 0 ? styles.rentesaldo : styles.optelling, tekst: saldo < 0 ? aftrek(b.saldo_rente) : saldo > 0 ? `+${miljoen(b.saldo_rente)}` : miljoen(0) });
     }
-    staven.push({ naam: namen.vrij ?? "Kas na leases en rente", van: 0, tot: Number(b.vrij), soort: styles.vrijekas, tekst: miljoen(b.vrij), status: bijpost("vrij") });
+    staven.push({ naam: namen.vrij ?? "Kas na leases en rente", van: 0, tot: Number(b.vrij), soort: styles.vrijekas, tekst: teken("vrij") + miljoen(b.vrij), grens: kasgrens(kas, "vrij") });
   }
   const winst = vergelijkbaar && b.groepswinst != null ? Number(b.groepswinst) : undefined;
   const getallen = staven.flatMap(({ van, tot }) => [van, tot]).concat(winst ?? []);
   const hoog = Math.max(0, ...getallen);
   const laag = Math.min(0, ...getallen);
-  // Een staande stap heeft 92 pixels nodig: het langste woord ("investeringen", 88) en een vak "Ontbreekt"
-  // op 76% van de kolom. Is het vlak smaller, dan staat elke stap op een eigen regel met een liggende staaf.
-  const liggend = breed / staven.length < 92;
   const x = (w: number) => (w - laag) / (hoog - laag || 1) * 100;
-  const hoogte = 140;
-  const schaal = (w: number) => (hoog - w) / (hoog - laag || 1) * hoogte;
-  // Een bedrag (18 pixels) staat boven zijn staaf en wijkt uit voor de winststreep (2,5 pixels met een rand);
-  // de kop groeit mee, zodat ook een uitgeweken bedrag binnen de grafiek blijft.
-  const LABEL = 18;
-  const lijn = winst == null ? undefined : schaal(winst);
-  const plaats = staven.map(({ van, tot }) => {
-    const onder = schaal(Math.max(van, tot)) - 2;
-    return lijn != null && onder - LABEL < lijn + 3 && onder > lijn - 3 ? Math.min(onder, lijn - 4) - LABEL : onder - LABEL;
-  });
-  const kop = Math.max(24, 4 - Math.min(...plaats));
-  const y = (w: number) => kop + schaal(w);
-  // Een vak zonder bedrag zweeft midden in de grootste ruimte tussen rand, nullijn en winststreep:
-  // zonder hoogte die met een staaf te vergelijken is en zonder dat de streep erdoor loopt.
-  const grenzen = [kop, y(0), kop + hoogte, ...(winst != null ? [y(winst)] : [])].toSorted((a, c) => a - c);
-  const ruimte = grenzen.slice(1).map((g, i) => [g - grenzen[i]!, (g + grenzen[i]!) / 2] as const);
-  const midden = ruimte.reduce((a, c) => c[0] > a[0] ? c : a)[1];
-  const eind = volledig ? [...voorbehoud(maat, kas?.valuta), maat?.in_operationeel.length
-    ? `${opsomming.format(maat.in_operationeel)} al in de operationele kasstroom` : undefined].filter(Boolean) : [];
-  const bij = markering(maat?.markeringen);
-  const oordeel = volledig && conclusie(maat, kas?.valuta);
-  return <div ref={vlak}>
-    <h3>{volledig ? "Wat blijft over na investeringen, leases en rente?" : stand.titel} {rij.jaar} <small className="muted">miljoenen {kas?.valuta}</small></h3>
-    {liggend ? <ol className={styles.liggend}>
-      {staven.map(({ naam, van, tot, soort, tekst, vak, status }, i) => {
+  return <div>
+    <h3>{volledig ? `Wat blijft over in ${rij.jaar}?` : `${stand.titel} ${rij.jaar}`} <small className="muted">miljoenen {kas?.valuta}</small></h3>
+    <ol className={styles.waterval}>
+      {staven.map(({ naam, van, tot, soort, tekst, vak, grens }, i) => {
         const eind = volledig && i === staven.length - 1 ? styles.weind : "";
         return <li key={naam}>
-          <span className={`${styles.wnaam} ${eind}`}>{naam}<Status tekst={status}/></span>
+          <span className={`${styles.wnaam} ${eind}`}>{naam}<Status tekst={grens}/></span>
           {vak ? <span className={styles.onbekend}>{vak}</span> : <span className={`${styles.wbedrag} ${eind}`}>{tekst}</span>}
           <span className={styles.spoor}>
             {!vak && <i className={soort} style={{ left: `${x(Math.min(van, tot))}%`, width: `max(1px, ${x(Math.max(van, tot)) - x(Math.min(van, tot))}%)` }}/>}
@@ -188,27 +227,9 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
           </span>
         </li>;
       })}
-    </ol> : <ol className={styles.waterval}>
-      {staven.map(({ naam, van, tot, soort, tekst, vak, status }, i) => {
-        const boven = y(Math.max(van, tot));
-        const laatste = volledig && i === staven.length - 1;
-        // De naam staat in de gewone tekstloop onder de grafiek, zodat de lijst meegroeit met lange namen.
-        return <li key={naam} style={{ paddingTop: kop + hoogte + 6 }}>
-          {vak ? <span className={styles.onbekend} style={{ top: midden }}>{vak}</span> : <>
-            <span className={`${styles.wbedrag} ${laatste ? styles.weind : ""}`} style={{ top: kop + plaats[i]! }}>{tekst}</span>
-            <i className={soort} style={{ top: boven, height: Math.max(1, Math.abs(y(van) - y(tot))) }}/>
-          </>}
-          <i className={styles.nul} style={{ top: y(0) }}/>
-          <span className={`${styles.wnaam} ${laatste ? styles.weind : ""}`}>{naam}<Status tekst={status}/></span>
-        </li>;
-      })}
-      {winst != null && <i className={styles.wwinst} style={{ top: y(winst) - 1, right: 0 }}/>}
-    </ol>}
-    <p>{winst != null ? <><i className={`${styles.legendastreep} ${liggend ? styles.rechtop : ""}`}/> Groepswinst <strong>{miljoen(winst)}</strong> miljoen {kas?.valuta}</>
+    </ol>
+    <p>{winst != null ? <><i className={`${styles.legendastreep} ${styles.rechtop}`}/> Groepswinst <strong>{miljoen(winst)}</strong> miljoen {kas?.valuta}</>
       : b.groepswinst != null && uitgesloten && <>Groepswinst {miljoen(b.groepswinst)} miljoen {winstvaluta(kas)} niet in de grafiek: {uitgesloten}</>}</p>
-    {volledig && <p><strong>{namen.vrij} {kasgrens(kas, "vrij") && `${kasgrens(kas, "vrij")} `}{miljoen(b.vrij)} miljoen {kas?.valuta}</strong>
-      {eind.length > 0 && `, ${eind.join(" · ")}`}{oordeel && <>. <strong>{oordeel}</strong></>}.
-      {bij && <> Bedrag{oordeel && " en oordeel"}: {bij}.</>}</p>}
     {stand.uitleg && <p>{stand.uitleg}{stand.status === "grens" && "."}</p>}
     {stand.status === "grens" && !volledig && <p><strong>{namen.vrij} ontbreekt.</strong> {kas?.herkomst?.vrij?.reden}.</p>}
     {beloning}
@@ -224,14 +245,15 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const getal = (w?: string) => w == null ? undefined : Number(w);
   // Een andere valuta past niet op dezelfde schaal; haar bekende bedragen staan apart. De winst telt alleen
   // in de vergelijkbare jaren van de analyse.
-  const kolommen = reeks.map(({ jaar, kas }) => {
+  const kolommen = reeks.map(r => {
+    const { jaar, kas } = r;
     const bekend: Record<string, string> = kas?.bedragen ?? {};
     const schaal = kas?.valuta === valuta;
     const b = schaal ? bekend : {};
-    return { jaar, op: getal(b.operationeel), vrij: schaal ? getal(kasbedrag(kas, "vrij")) : undefined,
+    return { jaar, oordeel: jaaroordeel(r, vergelijking), op: getal(b.operationeel), vrij: schaal ? getal(kasbedrag(kas, "vrij")) : undefined,
       grens: schaal && kasgrens(kas, "vrij") ? kas?.grenzen?.vrij : undefined, winst: mee.has(jaar) ? getal(b.groepswinst) : undefined,
       groepswinst: getal(bekend.groepswinst), winstvaluta: winstvaluta(kas) ?? "onbekende valuta", maat: schaal ? kas?.kasmaat : undefined,
-      buiten: !schaal && Object.keys(bekend).length > 0 ? { valuta: kas?.valuta ?? "onbekende valuta", bekend, bij: vaststelling(kas, "vrij") } : undefined };
+      buiten: !schaal && Object.keys(bekend).length > 0 ? { valuta: kas?.valuta ?? "onbekende valuta", bekend, kas } : undefined };
   });
   const waarden = kolommen.flatMap(k => [k.op, k.vrij, k.winst]).filter((w): w is number => w != null);
   const [svg, breed] = useBreedte(520);
@@ -242,7 +264,11 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const staand = kolom < 84;
   const [kop, plot] = [staand ? 70 : 40, 150];
   // Een groepsverlies krijgt zijn bedrag onder de streep.
-  const hoogte = kop + plot + (kolommen.some(k => (k.winst ?? 0) < 0) ? 46 : 30);
+  const jaarregel = kop + plot + (kolommen.some(k => (k.winst ?? 0) < 0) ? 39 : 23);
+  // Onder het jaartal het oordeel; past "minder kas" niet in de kolom, dan staat ook dat verticaal.
+  const metOordeel = kolommen.some(k => k.oordeel);
+  const oordeelStaand = kolom < 68;
+  const hoogte = jaarregel + 7 + (!metOordeel ? 0 : oordeelStaand ? 68 : 17);
   const y = (w: number) => kop + (hoog - w) / (hoog - laag || 1) * plot;
   const bedrag = (w?: number) => w == null ? "—" : miljoen(w);
   const zin = (naam: string, w?: number, munt = "") => w == null ? `${naam} ontbreekt` : `${naam} ${miljoen(w)}${munt}`;
@@ -250,10 +276,13 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   const winstbedrag = (k: typeof kolommen[number]) => zin("groepswinst", k.groepswinst, ` miljoen ${k.winstvaluta}`);
   const winstzin = (k: typeof kolommen[number]) => k.winst != null || k.groepswinst == null ? zin("groepswinst", k.winst)
     : `${winstbedrag(k)}, niet in de vergelijking (${uitgesloten[k.jaar] ?? "niet vergelijkbaar"})`;
-  const buiten = (k: typeof kolommen[number]) => k.buiten && [
+  const buiten = (k: typeof kolommen[number], voluit: boolean) => k.buiten && [
     ...([["operationele kasstroom", "operationeel"], ["kas na leases en rente", "vrij"]] as const)
-      .map(([naam, veld]) => zin(naam, getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)
-        + (veld === "vrij" && k.buiten!.bij ? ` (${k.buiten!.bij})` : "")),
+      .map(([naam, veld]) => {
+        const bij = markeringen(k.buiten!.kas, veld);
+        return zin(voluit ? naam : `${naam} ${circa(bij)}`.trim(), getal(k.buiten!.bekend[veld]), ` miljoen ${k.buiten!.valuta}`)
+          + (voluit && bij ? ` (${markering(bij)})` : "");
+      }),
     winstbedrag(k)].join(", ");
   // De uitgesloten winst van de getoonde kasjaren, per reden met elk bekend bedrag in zijn eigen valuta.
   const nietGetoond = (jaren: string, reden: string) => {
@@ -261,15 +290,11 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
     return `${jaren} · Groepswinst niet in de grafiek · ${reden}${bekend.length ? ` · ${bekend.map(k =>
       `${k.jaar}: ${miljoen(k.groepswinst)} miljoen ${k.winstvaluta}`).join(", ")}` : ""}`;
   };
-  // Per jaar hetzelfde voorbehoud als bij de tegels; alleen een conclusie die standhoudt.
-  const vast = (k: typeof kolommen[number]) =>
-    k.winst != null && k.maat?.conclusie !== "open" ? conclusie(k.maat)?.toLowerCase() : undefined;
-  const oordeel = (k: typeof kolommen[number]) => [k.grens && `${k.grens.soort}: ${k.grens.reden.charAt(0).toLowerCase()}${k.grens.reden.slice(1)}`, k.maat?.voor.length ? `vóór ${opsomming.format(k.maat.voor)}` : undefined,
-    ...(k.maat?.onzeker ?? []).map(t => t.charAt(0).toLowerCase() + t.slice(1)), vast(k), markering(k.maat?.markeringen)].filter(Boolean).join(" · ");
-  // Tooltip en schermlezer: elk voorbehoud één keer, met het bedrag dat niet is in te delen.
-  const bij = (k: typeof kolommen[number]) => [...voorbehoud(k.maat, valuta), vast(k), markering(k.maat?.markeringen)].filter(Boolean).join(" · ");
+  // Tooltip en schermlezer: elk voorbehoud en het oordeel voluit.
+  const bij = (k: typeof kolommen[number]) => [...voorbehoud(k.maat, valuta),
+    k.oordeel && (conclusie(k.maat)?.toLowerCase() ?? "conclusie open"), markering(k.maat?.markeringen)].filter(Boolean).join(" · ");
   const perJaar = kolommen.map(k => k.buiten
-    ? `${k.jaar}: buiten de schaal, in ${k.buiten.valuta}: ${buiten(k)}`
+    ? `${k.jaar}: buiten de schaal, in ${k.buiten.valuta}: ${buiten(k, true)}`
     : `${k.jaar}: ${zin("operationele kasstroom", k.op)}, ${zin(`kas na leases en rente${k.grens ? ` ${k.grens.soort}` : ""}`, k.vrij)}${bij(k) ? ` (${bij(k)})` : ""}, ${winstzin(k)}`);
 
   return <div id="kasjaren">
@@ -287,7 +312,7 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
         <defs><pattern id="kas-negatief" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6" height="6" className={styles.arcering_grond}/><rect width="3" height="6" className={styles.arcering}/>
         </pattern></defs>
-        {kolommen.map(({ jaar, op, vrij, grens, winst, buiten: anders }, i) => {
+        {kolommen.map(({ jaar, op, vrij, grens, winst, maat, oordeel, buiten: anders }, i) => {
           const midden = (i + 0.5) * kolom;
           const nieuwste = i === kolommen.length - 1;
           const [breedOp, breedVrij] = [kolom * 0.6, kolom * 0.3];
@@ -296,10 +321,10 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
             {nieuwste && <rect x={i * kolom} y={0} width={kolom} height={hoogte} rx={8} className={styles.nieuwstejaar}/>}
             {anders ? <text x={midden} y={30} textAnchor="middle">{anders.valuta}</text> : staand ? <>
               <text transform={`translate(${midden - 3} ${kop - 8}) rotate(-90)`}>{bedrag(op)}</text>
-              <text transform={`translate(${midden + 11} ${kop - 8}) rotate(-90)`} className={styles.vet}>{grens && "≤ "}{bedrag(vrij)}</text>
+              <text transform={`translate(${midden + 11} ${kop - 8}) rotate(-90)`} className={styles.vet}>{grens && "≤ "}{circa(maat?.markeringen)}{bedrag(vrij)}</text>
             </> : <>
               <text x={midden} y={14} textAnchor="middle">{bedrag(op)}</text>
-              <text x={midden} y={30} textAnchor="middle" className={styles.vet}>{grens && "≤ "}{bedrag(vrij)}</text>
+              <text x={midden} y={30} textAnchor="middle" className={styles.vet}>{grens && "≤ "}{circa(maat?.markeringen)}{bedrag(vrij)}</text>
             </>}
             {op != null && <rect x={midden - breedOp / 2} y={y(Math.max(0, op))} width={breedOp}
               height={Math.max(1, Math.abs(y(op) - y(0)))} className={styles.kas_op}/>}
@@ -310,81 +335,72 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
               <line x1={midden - kolom * 0.42} x2={midden + kolom * 0.42} y1={y(winst)} y2={y(winst)} className={styles.winstlijn}/>
               {winst < 0 && <text x={midden} y={y(winst) + 16} textAnchor="middle" className={styles.vet}>{bedrag(winst)}</text>}
             </>}
-            <text x={midden} y={hoogte - 7} textAnchor="middle" className={nieuwste ? styles.vet : undefined}>{jaar}</text>
+            <text x={midden} y={jaarregel} textAnchor="middle" className={nieuwste ? styles.vet : undefined}>{kolom < 34 && i > 0 && !nieuwste ? String(jaar).slice(2) : jaar}</text>
+            {metOordeel && (oordeelStaand && oordeel
+              ? <text transform={`translate(${midden + 4} ${jaarregel + 7}) rotate(-90)`} textAnchor="end" className={styles.oordeel}>{oordeel}</text>
+              : <text x={midden} y={jaarregel + 17} textAnchor="middle" className={styles.oordeel}>{oordeel ?? "—"}</text>)}
           </g>;
         })}
         <line x1={0} x2={breed} y1={y(0)} y2={y(0)} className={styles.nullijn}/>
       </svg>
     </>}
-    {perTekst(kolommen.flatMap(k => k.vrij != null && oordeel(k) ? [[String(k.jaar), oordeel(k)] as [string, string]] : []))
-      .map(([jaren, tekst]) => <p key={tekst}>{jaren} · {tekst.charAt(0).toUpperCase() + tekst.slice(1)}</p>)}
-    {kolommen.filter(k => k.buiten).map(k => <p key={k.jaar}>{k.jaar} · Buiten de schaal, andere valuta dan {valuta} · {buiten(k)}
+    {kolommen.filter(k => k.buiten).map(k => <p key={k.jaar}>{k.jaar} · Buiten de schaal, andere valuta dan {valuta} · {buiten(k, false)}
       {uitgesloten[k.jaar] && ` · Niet in de vergelijking · ${uitgesloten[k.jaar]}`}</p>)}
     {perTekst(kolommen.flatMap(({ jaar, buiten }) => uitgesloten[jaar] && !buiten ? [[String(jaar), uitgesloten[jaar]] as [string, string]] : []))
       .map(([jaren, reden]) => <p key={reden}>{nietGetoond(jaren, reden)}</p>)}
   </div>;
 }
 
-const AANTAL = ["nul", "Eén", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven", "Acht", "Negen", "Tien"];
-
 /** De som over de periode als één balk van 100: van de operationele kasstroom via de uitgaven naar de eindstand. */
 function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"]; namen: Record<string, string> }) {
   const { totalen, verdeling, valuta, jaren = [], kasmaat } = dekking;
   if (!totalen) return null;
-  const n = jaren.length;
+  type Deel = keyof NonNullable<typeof verdeling>;
   // Tellen jaren met een bovengrens mee, dan zijn ook de totalen en hun aandelen een grens.
   const grens = (veld: string) => dekking.grens?.velden[veld] ? `${dekking.grens.velden[veld]} ` : "";
+  const teken = (veld: string) => veld === "vrij" || veld === "leases" ? circa(kasmaat?.markeringen) : "";
   const winst = verdeling && Number(verdeling.groepswinst);
   const binnen = winst != null && winst >= 0 && winst <= 100;
-  const deel = (k: keyof NonNullable<typeof verdeling>) => Number(verdeling?.[k] ?? 0);
-  const delen: [string, string | undefined][] = verdeling ? ([
-    ["vrij", styles.vrijekas], ["investeringen", styles.investering], ["leases", styles.lease], ["saldo_rente", styles.rentesaldo],
-  ] as [keyof typeof verdeling, string | undefined][]).filter(([k]) => deel(k) > 0) : [];
-  // Elke post met zijn betekenis uit de analyse: een bekend bedrag (ook nul), ontbrekend of al verwerkt.
-  const saldo = totalen.saldo_rente != null ? Number(totalen.saldo_rente) : undefined;
-  const status = (post: "leases" | "saldo_rente") => poststand(kasmaat, post);
-  const pct = (k: keyof NonNullable<typeof verdeling>) => verdeling ? ` · ${grens(k)}${punt(verdeling[k] ?? "0", 0)}%` : "";
-  const bij = markering(kasmaat?.markeringen);
-  const leases = totalen.leases != null
-    ? [`${namen.leases} ${miljoen(totalen.leases)}${pct("leases")}`, ...status("leases"), ...(bij ? [bij] : [])]
-    : [`${namen.leases} ontbreekt, niet afgetrokken`];
-  const rente = saldo == null ? [`Saldo van rente en dividend ${status("saldo_rente").join(", ")}`]
-    : [saldo > 0 ? `Saldo van rente en dividend +${miljoen(saldo)} · opgeteld bij de operationele kasstroom`
-      // Een saldo is netto: het teken toont de richting, ook naast uitgaven zonder teken.
-      : `Saldo van rente en dividend ${miljoen(saldo)}${pct("saldo_rente")}`, ...status("saldo_rente")];
-  const blokje = (post: "leases" | "saldo_rente", soort?: string) =>
-    totalen[post] == null ? styles.leeg : post === "saldo_rente" && (saldo ?? 0) > 0 ? styles.optelling : soort;
-  const eind = [...voorbehoud(kasmaat, valuta, jaren), ...(bij ? [bij] : [])];
+  const deel = (k: Deel) => Number(verdeling?.[k] ?? 0);
+  const pct = (k: Deel) => `${punt(deel(k), 0)}%`;
+  const saldo = Number(totalen.saldo_rente ?? 0);
+  const naam = (k: string) => k === "saldo_rente" ? "saldo van rente en dividend" : klein(namen[k] ?? k);
+  const soorten: [Deel, string | undefined][] = [["vrij", styles.vrijekas], ["investeringen", styles.investering], ["leases", styles.lease],
+    ["saldo_rente", styles.rentesaldo]];
+  const delen = soorten.filter(([k]) => deel(k) > 0);
+  // Elke post met zijn betekenis uit de analyse: een aandeel (ook nul), ontbrekend of al verwerkt.
+  const legenda = soorten.map(([k, soort]) => {
+    const stand = k === "leases" || k === "saldo_rente" ? poststand(kasmaat, k).join(", ") : "";
+    if (totalen[k] == null) return { k, soort: styles.leeg, tekst: `${naam(k)} ${stand || "ontbreekt"}` };
+    const opgeteld = k === "saldo_rente" && saldo > 0;
+    return { k, soort: opgeteld ? styles.optelling : soort,
+      tekst: `${naam(k)} ${opgeteld ? `+${pct("optelling")} opgeteld` : `${grens(k)}${teken(k)}${pct(k)}`}${stand && ` (${stand})`}` };
+  });
   return <div className={styles.periodebalk}>
-    <h3>{AANTAL[n] ?? n} jaar opgeteld <small className="muted">{jarenreeks(jaren)} · miljoenen {valuta}</small></h3>
+    <h3>Waar ging de operationele kasstroom heen? <small className="muted">{jarenreeks(jaren)} · {miljoen(totalen.operationeel)} miljoen {valuta}
+      {saldo > 0 && ` plus ${miljoen(saldo)} saldo van rente en dividend`}</small></h3>
     {verdeling ? <>
       <div className={styles.somvak}>
-        {Number(verdeling.optelling) > 0 && <div className={styles.som} role="img"
-          aria-label={`Operationele kasstroom plus saldo van rente en dividend ${punt(verdeling.optelling ?? 0, 0)}%`}>
-          <i className={styles.kasstroom} style={{ width: `${100 - Number(verdeling.optelling)}%` }}/>
+        {deel("optelling") > 0 && <div className={styles.som} role="img"
+          aria-label={`Operationele kasstroom plus saldo van rente en dividend ${pct("optelling")}`}>
+          <i className={styles.kasstroom} style={{ width: `${100 - deel("optelling")}%` }}/>
           <i className={styles.optelling} style={{ width: `${verdeling.optelling}%` }}/>
         </div>}
         <div className={styles.som} role="img" aria-label={`Van de operationele kasstroom: ${delen.map(([k]) =>
-          `${k === "saldo_rente" ? "Saldo van rente en dividend" : namen[k]} ${grens(k)}${punt(deel(k as keyof typeof verdeling), 0)}%`).join(", ")}`}>
-          {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k as keyof typeof verdeling]}%` }}/>)}
+          `${naam(k)} ${grens(k)}${pct(k)}${teken(k) && " (geschat)"}`).join(", ")}`}>
+          {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k]}%` }}/>)}
         </div>
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}
       </div>
-      <ul className={styles.indexlegenda}>
-        <li><i className={`${styles.blokje} ${styles.vrijekas}`}/> {namen.vrij} <strong>{grens("vrij")}{miljoen(totalen.vrij)}</strong>
-          {pct("vrij")}{eind.length > 0 && `, ${eind.join(" · ")}`}</li>
-        <li><i className={`${styles.blokje} ${styles.investering}`}/> {namen.investeringen} {grens("investeringen")}{miljoen(totalen.investeringen)}{pct("investeringen")}</li>
-        <li><i className={`${styles.blokje} ${blokje("leases", styles.lease)}`}/> {leases.join(", ")}</li>
-        <li><i className={`${styles.blokje} ${blokje("saldo_rente", styles.rentesaldo)}`}/> {rente.join(", ")}</li>
-        <li>Operationele kasstroom {miljoen(totalen.operationeel)}{(saldo ?? 0) > 0 && ` + saldo van rente en dividend ${miljoen(saldo)}`} = 100%</li>
+      <ul className={styles.somlegenda}>
+        {legenda.map(({ k, soort, tekst }) => <li key={k}><i className={`${styles.blokje} ${soort}`}/> {groot(tekst)}</li>)}
+        <li><i className={`${styles.legendastreep} ${styles.rechtop}`}/> Groepswinst {pct("groepswinst")}{!binnen && ", buiten de balk"}</li>
       </ul>
-    </> : <p>{grens("vrij")}{miljoen(totalen.vrij)} {namen.vrij?.toLowerCase()}{eind.length > 0 && ` (${eind.join(" · ")})`} na
-      {" "}{grens("investeringen")}{miljoen(totalen.investeringen)} bruto investeringen, {[...leases, ...rente].map(t => t.replace(/^./, c => c.toLowerCase())).join("; ")}, uit {miljoen(totalen.operationeel)} operationele kasstroom.
-      {" "}Geen balk: {dekking.verdeling_reden}</p>}
-    <p><i className={styles.legendastreep}/> Groepswinst <strong>{miljoen(totalen.groepswinst)}</strong>
-      {dekking.verliesjaren?.length ? ` · met het groepsverlies van ${jarenreeks(dekking.verliesjaren)}` : ""}
-      {dekking.verhouding && ` · ${namen.vrij?.toLowerCase()} is ${grens("vrij")}${punt(dekking.verhouding)}% daarvan${bij ? ` (${bij})` : ""}`}
-      {verdeling && !binnen && " · buiten de balk van de operationele kasstroom"}</p>
+    </> : <p>{grens("vrij")}{teken("vrij")}{miljoen(totalen.vrij)} {naam("vrij")} na {grens("investeringen")}{miljoen(totalen.investeringen)}
+      {" "}bruto investeringen, {(["leases", "saldo_rente"] as const).map(k => {
+        const stand = poststand(kasmaat, k).join(", ");
+        return totalen[k] == null ? `${naam(k)} ${stand || "ontbreekt"}` : `${teken(k)}${miljoen(totalen[k])} ${naam(k)}${stand && ` (${stand})`}`;
+      }).join(" en ")}. Geen balk: {dekking.verdeling_reden}</p>}
     {dekking.grens && <p>Alleen een bovengrens bekend in {jarenreeks(dekking.grens.jaren)}. Daarom zijn de som en het percentage hoogstens.</p>}
   </div>;
 }

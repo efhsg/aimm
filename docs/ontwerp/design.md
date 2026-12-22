@@ -121,11 +121,14 @@ De regels staan in een vaste volgorde onder elkaar:
 1. Naam links en periode rechts, in `--fs-2` en `--text-2`.
 2. Het getal, in `--fs-6` en vet. Een percentage staat er direct achter. Bij een
    bedrag volgt de eenheid klein en niet vet: **21.768** miljoen USD.
-3. Eén vergelijking in woorden, in gewone tekst: “… ten opzichte van 2024”. Ontbreekt
-   het getal of de vergelijking, dan staat hier de reden.
-4. Eén statusregel in `--fs-2` en `--text-2`, zonder punt aan het eind: welke jaren
-   ontbreken, wat het beeld vertekent of welk voorbehoud geldt.
-5. Een halfvette link in `--fs-2` naar de kaart met het verloop, met `›` erachter.
+3. Een [minigrafiek](../../frontend/app/verdienkracht/minigrafiek.tsx) over de gekozen periode, met het
+   vergelijkingspunt erin. Bij minder dan twee waarden valt zij weg. Een jaar zonder lijn naar een buurjaar krijgt een punt.
+4. Eén vergelijking in woorden, in gewone tekst: “… ten opzichte van 2024”. Ontbreekt
+   het getal of de vergelijking, dan staat hier de reden. Staat het oordeel over kas en winst vast, dan sluit het hier af.
+5. Eén statusregel in `--fs-2` en `--text-2`, met een gestreepte streep links en zonder punt aan het eind.
+   Daarin staat alleen wat het getal, de vergelijking of het oordeel begrenst, elk feit één keer: hoe het getal
+   is vastgesteld, welke jaren ontbreken, welke betaling nog niet is afgetrokken of waarom een conclusie open is.
+6. Een halfvette link in `--fs-2` naar de kaart met het verloop, met `›` erachter.
 
 Een regel zonder inhoud valt weg, ook de link. De tegel noemt geen bron; die staat in
 de kaart waar de link heen gaat. Bedrijf en beurs staan in de regel onder de paginatitel.
@@ -143,8 +146,9 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoeveel per jaar? | Staven vanaf nul | Marge en omzet in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
 | Hoe ontwikkelt een verhouding zich? | Lijn met een punt per jaar | Rendement, marge en omloop in [rendement.tsx](../../frontend/app/verdienkracht/rendement.tsx) |
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
-| Hoe komt een bedrag tot stand? | Waterval van het nieuwste jaar | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
-| Welk deel gaat waarheen? | Eén liggende balk van 100 | Jaren opgeteld in hetzelfde bestand |
+| Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
+| Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
+| Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
 
 - **Nullijn.** Staven beginnen altijd op nul. Positief gaat omhoog, negatief omlaag
   vanaf dezelfde lijn. De nullijn is `--border-strong`, het raster `--border-subtle`.
@@ -155,6 +159,15 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
   staan in de legenda of direct eronder.
 - **Labels.** Elke staaf en elk punt draagt zijn waarde. De belegger hoeft niets van
   een as af te lezen of aan te wijzen met de muis. Past de tekst niet in de staaf, dan staat ze ernaast.
+  Een minigrafiek heeft geen waarden bij de punten; die staan in de kaart en in het `aria-label`.
+- **Labels in een lijngrafiek** raken elkaar, een punt of een lijn niet:
+  - Per jaar staat de hoogste waarde boven haar punt en de laagste eronder. Gelijke waarden krijgen één label.
+  - Het nieuwste jaar staat alleen in het eindlabel; op een smal scherm in de regel onder de grafiek.
+  - Het eerste punt houdt afstand tot de as.
+  - Een verschil staat alleen in de band waar de hele tekst past, met “minstens” erbij. Anders gaat de grafiek liggen
+    en staat het daar onder zijn jaartal.
+- **Zekerheid.** Een doorgetrokken lijn, dicht punt of dicht vak is gerapporteerd. Een stippellijn of open punt is
+  geschat of open; de tegel of legenda zegt welke van de twee. Een lijn draagt geen `≈` bij elk punt.
 - **Nieuwste jaar.** Altijd rechts, met een vlak in `--page` en vette cijfers.
   Bij de marge en omzet is ook de staaf donker; eerdere jaren zijn licht.
 - **Legenda.** Boven de grafiek, met alleen de soorten die er echt in staan.
@@ -193,11 +206,11 @@ Ontbrekend is nooit nul. Wat wel vaststaat, blijft staan.
 | Situatie | In een tegel of tekst | In een grafiek |
 |---|---|---|
 | **Ontbreekt** | “Ontbreekt” in `--fs-4`, kleiner dan een cijfer, met de reden eronder. | Geen staaf, wel het woord “Ontbreekt”. Een lijn stopt; een grijs vlak met schuine tekst noemt wat ontbreekt. In de waterval een gestippeld vak zonder hoogte. |
-| **Afgeleid** | “afgeleid volgens AIMM” onder de grafiek en bij het bedrag. De berekening staat onder **Herkomst**. Komt het bedrag uit tabeltekst, dan staat er “afgeleid uit tabel”; uit een zin of tabel in de toelichting op leases “afgeleid uit toelichting”. | Ziet eruit als elk ander cijfer. |
-| **Geschat** | “geschat” bij het bedrag en bij elke uitkomst die erop rust, ook een verhouding, verandering of oordeel. Onder **Herkomst** staat wat waarmee is benaderd. | Dezelfde staaf, met “geschat” onder de naam of in de tekst eronder. |
+| **Afgeleid** | “afgeleid volgens AIMM”, één keer per tegel of kaart, en in de tabel bij het bedrag. De berekening staat onder **Herkomst**. Komt het bedrag uit tabeltekst, dan staat er “afgeleid uit tabel”; uit een zin of tabel in de toelichting op leases “afgeleid uit toelichting”. | Ziet eruit als elk ander cijfer. |
+| **Geschat** | `≈` vóór het getal en vóór elke uitkomst die erop rust, ook een verhouding of verandering. Elke tegel of kaart met `≈` legt één keer uit wat het daar betekent. `≈` zegt niet waar een bedrag vandaan komt; “afgeleid uit …” blijft in woorden staan. Het woord “geschat” blijft in die uitleg, in **Bekijk bedragen**, in het `aria-label` en in de naam van de vervangingsbehoefte. | Dezelfde staaf met `≈` vóór het bedrag. In een lijn een stippellijn en een open punt. |
 | **Grens** | “minstens” of “hoogstens” vóór het bedrag, met de reden. Onder **Herkomst** staat welke post niet meetelt. | “minstens” of “hoogstens” onder de naam. In een smalle kolom “≤” met uitleg in de legenda en een gestreepte rand om een lichtere staaf. |
 | **Voorbehoud** | “Voorbehoud” met de jaren en de reden, open in beeld bij het bedrag en elke uitkomst die erop rust. | Dezelfde staaf, met het voorbehoud onder de grafiek. |
-| **Open conclusie** | “Conclusie open:” met de reden: het getal is er, maar wat het betekent staat niet vast. | Tekst onder de grafiek, zoals “Vóór leasebetalingen”. |
+| **Open conclusie** | “Conclusie open:” met de reden: het getal is er, maar wat het betekent staat niet vast. | Een open punt in de tegel, “open” onder het jaartal en één regel per reden onder de grafiek. |
 | **Beperkt vergelijkbaar** | De jaren en de uitleg, met een gestreepte streep links. | Gestreepte lijn tussen de twee jaren, in `--warn`. |
 | **Nog niet gebouwd** | AIMM heeft het hele cijfer nog niet: “Nog niet berekend” in een gestippeld vak zonder vulling, zonder groot getal. | Geen grafiek. |
 
@@ -209,8 +222,7 @@ Ook een band met een tekort is gearceerd. Een negatieve ondergrens niet, want di
 
 **Smal scherm.** Er verdwijnt geen cijfer. Tegels komen onder elkaar. Tot 800 px wordt de
 tabel met jaarcijfers een lijst met de kolomnaam voor elk bedrag; de kastabel schuift
-opzij en houdt haar eerste kolom vast. De waterval gaat liggen als de stappen te smal
-worden. Twee lijnen met een band gaan liggen, met een regel per jaar, zodra een bedrag een ander
+opzij en houdt haar eerste kolom vast. In smalle jaarkolommen staan bedragen en oordelen verticaal. Twee lijnen met een band gaan liggen, met een regel per jaar, zodra een bedrag een ander
 zou raken. Assen vallen weg, want de waarden staan al bij de staven en punten.
 
 **Donker.** Volgt het systeem; er is geen schakelaar. De tokens wisselen, de opmaak niet.
@@ -244,43 +256,36 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Tegenstrijdig in de code
 
-5. **De reden heeft twee plekken.** Bij marge, rendement en kasverhouding staat de reden op regel 3 van de tegel
-   (`kerncijfers.tsx:30`, `:51`), bij kas na leases en rente op regel 4 (`kerncijfers.tsx:38`).
-6. **Kostensplitsing leunt op tint.** Kostprijs en overige kosten verschillen alleen in licht en donker
+5. **Kostensplitsing leunt op tint.** Kostprijs en overige kosten verschillen alleen in licht en donker
    grijs (`module.css:172-178`). De twee cijfers eronder hebben geen eigen naam.
-7. **Twee mintekens.** Grafieken gebruiken `−` (`notatie.ts:49`), de tabellen een koppelteken (`notatie.ts:11`).
-8. **Lettergroottes buiten de tokens.** `globals.css:73` staat alleen `--fs-1` tot `--fs-6` toe;
-   `module.css:356`, `:392` en `:678` gebruiken losse pixels, tot 10 px.
-9. **Operationele kasstroom ziet er twee keer anders uit** binnen één kaart: donker in de waterval
-   (`module.css:563`), licht met een rand per jaar (`module.css:694`).
-10. **De merkkleur wisselt van betekenis** in de rendementskaart: eerst rendement
-   (`module.css:386`), daaronder de marge (`module.css:411`).
-11. **Verlies heeft twee kleuren:** arcering in `--brand` bij de marge (`module.css:168`), in `--err` bij kas (`module.css:703`).
-12. **Twee soorten bedragentabel.** Marge en rendement: jaren als rijen, nieuwste boven, Inter
-    (`bronverantwoording.tsx:97`). Kas: jaren als kolommen, nieuwste rechts, Plex Mono (`winstkwaliteit.tsx:52`).
-13. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:35`), één in de grafiek (`rapport.tsx:176`).
-14. **“Let op” met punt of dubbele punt:** `rendement.tsx:258` tegenover `rendement.tsx:105` en `index.tsx:90`.
-15. **Alleen de kaskaart herhaalt haar kerncijfer in de kop** (`winstkwaliteit.tsx:21`); de margekaart doet dat
-    juist niet als er tegels zijn (`index.tsx:75`).
-16. **De voetnoot staat los op de pagina** (`index.tsx:86`), terwijl `.card-note` als onderrand van een
+6. **Twee mintekens.** Grafieken gebruiken `−` (`notatie.ts:53`), de tabellen een koppelteken (`notatie.ts:11`).
+7. **Lettergroottes buiten de tokens.** `globals.css:73` staat alleen `--fs-1` tot `--fs-6` toe;
+   `module.css:374`, `:410` en `:638` gebruiken losse pixels, tot 10 px.
+8. **Operationele kasstroom ziet er twee keer anders uit** binnen één kaart: donker in de waterval
+   (`module.css:541`), licht met een rand per jaar (`module.css:656`).
+9. **De merkkleur wisselt van betekenis** in de rendementskaart: eerst rendement
+   (`module.css:404`), daaronder de marge (`module.css:430`).
+10. **Verlies heeft twee kleuren:** arcering in `--brand` bij de marge (`module.css:168`), in `--err` bij kas (`module.css:665`).
+11. **Twee soorten bedragentabel.** Marge en rendement: jaren als rijen, nieuwste boven, Inter
+    (`bronverantwoording.tsx:97`). Kas: jaren als kolommen, nieuwste rechts, Plex Mono (`winstkwaliteit.tsx:55`).
+12. **Groei met en zonder decimaal:** nul in de tegel (`kerncijfers.tsx:133`), één in de grafiek (`rapport.tsx:176`).
+13. **“Let op” met punt of dubbele punt:** `rendement.tsx:287` tegenover `rendement.tsx:105` en `index.tsx:91`.
+14. **De voetnoot staat los op de pagina** (`index.tsx:87`), terwijl `.card-note` als onderrand van een
     kaart is gemaakt (`globals.css:325`).
 
 ### Zichtbaar bij Shell
 
-17. **Label over de titel.** Bij 5 jaar raakt “120,9” de regel “Omloop · …” (`rendement.tsx:242`).
-    Op 375 px valt het eind van die regel weg.
-18. **Lijnen lopen door labels,** zoals −14,1% in 2020 bij 10 jaar (`rendement.tsx:204`).
-19. **10 jaar op 375 px breekt de margegrafiek** in rijen van vijf (`module.css:241`). De lijn- en kasgrafiek blijven één rij.
-20. **Technische codes overheersen de tabel.** Onder **Bekijk bedragen** staan begrippen en
+15. **10 jaar op 375 px breekt de margegrafiek** in rijen van vijf (`module.css:241`). De lijn- en kasgrafiek blijven één rij.
+16. **Technische codes overheersen de tabel.** Onder **Bekijk bedragen** staan begrippen en
     dossiernummers al open, ook als **Herkomst** dicht is (`bronverantwoording.tsx:36`).
 
 ### Toegankelijkheid en restanten
 
-21. **Kleine raakvlakken.** Tegellinks zijn 24 px hoog (`module.css:343`).
-    **Herkomst** heeft een minimum van 24 px (`module.css:908`).
-22. **Lichte staven hebben weinig contrast** met de kaart: 1,6 op 1 in licht, 1,8 in donker (`module.css:745`). De waarde staat er wel bij.
-23. **Ongebruikt in `globals.css`:** `--brand-dark` (`:9`), `--warn-line` (`:24`), `--err-line` (`:25`), `--info` (`:32`), `.btn` (`:342`) en `.btn-secondary` (`:393`).
-24. **Klasse zonder stijl:** `field-label` (`frontend/app/toegang.tsx:117`).
+17. **Kleine raakvlakken.** Tegellinks zijn 24 px hoog (`module.css:361`).
+    **Herkomst** heeft een minimum van 24 px (`module.css:870`).
+18. **Lichte staven hebben weinig contrast** met de kaart: 1,6 op 1 in licht, 1,8 in donker (`module.css:707`). De waarde staat er wel bij.
+19. **Ongebruikt in `globals.css`:** `--brand-dark` (`:9`), `--warn-line` (`:24`), `--err-line` (`:25`), `--info` (`:32`), `.btn` (`:342`) en `.btn-secondary` (`:393`).
+20. **Klasse zonder stijl:** `field-label` (`frontend/app/toegang.tsx:117`).
 
 Niet in de app bekeken, alleen in de code: banken, foutmeldingen, vensters,
 kostensplitsing, negatieve kas en jaren in een andere valuta.

@@ -340,6 +340,24 @@
   white-space: nowrap;
 }
 
+/* Alleen wat het getal, de vergelijking of het oordeel begrenst. */
+.tegelstatus {
+  padding-left: var(--s2);
+  border-left: 2px dashed var(--border-strong);
+}
+
+/* Het verloop in een tegel: dicht is gerapporteerd, open of gestippeld is geschat of open. */
+.mini { display: block; width: 100%; margin: var(--s1) 0; font-size: var(--fs-1); }
+.mini text { fill: var(--text-2); }
+.mini .minilabel { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.minilijn, .miniverschil { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; }
+.miniverschil { stroke-width: 1.5; }
+.gestippeld { stroke-dasharray: 2 4; }
+.minigemiddeld { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.miniwinst { stroke: var(--text); stroke-width: 2; }
+.dichtpunt { fill: var(--brand); }
+.openpunt { fill: var(--surface); stroke: var(--brand); stroke-width: 1.75; }
+
 .tegellink {
   margin-top: auto;
   padding-top: var(--s1);
@@ -391,6 +409,7 @@
 .index :is(.lijn_rendement, .lijn_omloop, .lijn_marge) text { stroke: none; fill: var(--text); }
 .index .klein text, .index.klein text { font-size: 10px; }
 .index .vet { fill: var(--text); font-weight: 700; }
+.index .waardelabel { fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .index .dun { font-weight: 400; fill: var(--text-2); }
 
 /* Een ontbrekend jaar: een grijs vlak met de reden; de lijn begint of stopt erbij. */
@@ -440,82 +459,41 @@
   gap: var(--s5);
 }
 
+/* Per regel de naam, het bedrag of de status en een liggende staaf vanaf één nullijn. */
 .waterval {
-  position: relative;
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.waterval li {
-  position: relative;
-  flex: 1 1 0;
-}
-
-.waterval li > * {
-  position: absolute;
-  right: 0;
-  left: 0;
-  text-align: center;
-}
-
-.waterval li > i:not(.nul) {
-  right: 22%;
-  left: 22%;
-}
-
-.waterval .nul {
-  border-top: 1px solid var(--border-strong);
-}
-
-/* Namen breken alleen tussen woorden of met een afbreekstreepje. */
-.waterval {
-  overflow-wrap: normal;
-  hyphens: auto;
-}
-
-.waterval li > .wnaam {
-  position: static;
-  display: block;
-  font-size: var(--fs-2);
-  line-height: 1.25;
-}
-
-/* Te smal voor staande stappen: per regel de naam, het bedrag of de status en een liggende staaf vanaf één nullijn. */
-.liggend {
   display: grid;
-  grid-template-columns: 6.5rem auto 1fr;
+  grid-template-columns: max-content auto 1fr;
   column-gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.liggend li {
+.waterval li {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: center;
 }
 
-.liggend .wnaam {
+.waterval .wnaam {
   padding: var(--s1) 0;
   font-size: var(--fs-2);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
-.liggend .wbedrag, .liggend .onbekend {
+.waterval .wbedrag, .waterval .onbekend {
   justify-self: end;
   font-variant-numeric: tabular-nums;
 }
 
-.liggend .weind {
+.waterval .weind {
   font-weight: 700;
   color: var(--text);
 }
 
-.liggend .onbekend {
+.waterval .onbekend {
   padding: 0 var(--s1);
   border: 1.5px dashed var(--border-strong);
   border-radius: 3px;
@@ -553,7 +531,7 @@
 }
 
 @media (max-width: 480px) {
-  .waterval li > .wnaam, .wbedrag, .waterval li > .onbekend, .liggend .wnaam, .liggend .onbekend { font-size: var(--fs-1); }
+  .waterval :is(.wnaam, .wbedrag, .onbekend) { font-size: var(--fs-1); }
 }
 
 .wbedrag {
@@ -595,36 +573,6 @@
   background: none;
 }
 
-/* De eindstand van de waterval valt het meest op. */
-.waterval .weind {
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* Leases en rente staan niet vast: een leeg vak zonder hoogte die een bedrag suggereert. */
-.waterval li > .onbekend {
-  right: 12%;
-  left: 12%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--s1) 0;
-  border: 1.5px dashed var(--border-strong);
-  border-radius: 3px;
-  color: var(--text-2);
-  font-weight: 600;
-  transform: translateY(-50%);
-}
-
-/* De groepswinst als streep door de staven, met een lichte rand zodat ze op elke staaf zichtbaar blijft. */
-.waterval > .wwinst {
-  position: absolute;
-  left: 0;
-  border-top: 2.5px solid var(--text);
-  box-shadow: 0 0 0 1.5px var(--surface);
-  pointer-events: none;
-}
-
 .legendastreep {
   display: inline-block;
   width: 18px;
@@ -639,6 +587,18 @@
   border-left: 2.5px solid var(--text);
 }
 
+/* Eén regel met naam en aandeel per deel; op een smal scherm loopt zij door. */
+.somlegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0 0 var(--s3);
+  padding: 0;
+  font-size: var(--fs-2);
+  list-style: none;
+}
+
+.periodebalk { margin-top: var(--s5); }
 .periodebalk h3 { margin-bottom: var(--s2); }
 
 .somvak {
@@ -681,6 +641,8 @@
 .kasjaren text {
   fill: var(--text-2);
 }
+
+.kasjaren .oordeel { fill: var(--text); }
 
 .kasjaren .vet {
   fill: var(--text);

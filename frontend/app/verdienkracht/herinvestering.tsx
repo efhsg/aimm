@@ -45,8 +45,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <div className={styles.kerncijfer}>
         <div className="muted">Gemiddeld {namen.verschil?.toLowerCase()}{gemiddelden && ` · ${jarenreeks(jaren)}`}</div>
         {gemiddelden ? <>
-          <div><strong>{metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar · geschat</div>
-          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover {miljoen(gemiddelden.vervanging)} {namen.vervanging?.toLowerCase()}</div>
+          <div><strong>≈ {metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
+          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover ≈ {miljoen(gemiddelden.vervanging)} {namen.vervanging?.toLowerCase()}</div>
         </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{selectie.reden}</div></>}
       </div>
       {grafiek ? <>
@@ -56,6 +56,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
         : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
+      {gemiddelden && <p>≈ is geschat: de vervangingsbehoefte, uit de afschrijvingen. Dat geldt ook voor het verschil.</p>}
       {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het verschil bewijst geen
         groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk
         zijn.{selectie.voorbehoud && ` ${selectie.voorbehoud}`}</p>}

@@ -46,6 +46,10 @@ export function jarenreeks(jaren: (number | string)[]) {
   return opsomming.format(delen);
 }
 
+/** De eerste letter klein of groot, voor een tekst uit de analyse binnen of aan het begin van een zin. */
+export const klein = (tekst: string) => tekst.charAt(0).toLowerCase() + tekst.slice(1);
+export const groot = (tekst: string) => tekst.charAt(0).toUpperCase() + tekst.slice(1);
+
 /** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
 export function afgerond(waarde?: string | null) {
   const miljoen = Number(waarde ?? 0) / 1e6;
