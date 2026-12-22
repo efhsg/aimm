@@ -4,17 +4,30 @@ from dataclasses import replace
 
 
 from ..publicaties import actuele_opgaven
-from ..gedeeld import groepsstaat, segmentstaat, staatkoppen, uitgesplitst
+from ..gedeeld import enkelvoudig, groepsstaat, segmentstaat, staatkoppen, uitgesplitst
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
 from ..xbrl import bereik, controleer_bedragen
 from .groepsstaat import _bedrag
 from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, _CONTRACT, _GOEDEREN,
                                  _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
-                                 _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _US, _WINST,
+                                 _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _STANDAARD, _US, _WINST,
                                  Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
                                  batenstaat, extra_omzet, omzetposten)
+from .omzetketen import OMZET_UIT_STAAT, omzet_uit_staat, onderdelen
 from .strategieen import (gerapporteerd, gescheiden_lasten, ifrs_uitsplitsing, lasten_met_rente,
                           us_gaap_uitsplitsing)
+
+
+# De winst van de hele groep, inclusief minderheidsbelangen, of de nettowinst.
+_GROEPSWINST = {_IFRS["nettowinst"], _US["nettowinst"], _US["kasstroom"]["groepswinst"]}
+# Omzetbegrippen die belasting volgens hun eigen omschrijving uitsluiten.
+_EXCLUSIEF = set(_US["omzet_exclusief_belasting"])
+# Alle standaardposten die een open omzet of bedrijfsresultaat kunnen toelichten.
+_GEMELD = {"omzet": OMZET_UIT_STAAT | {_GOEDEREN, _INCLUSIEF}, "resultaat": set(_RESULTAAT)}
+
+
+_EIGEN_POST = ("Dit is een eigen post van de onderneming. De publicatie koppelt haar aan de standaardpost, maar bewijst "
+               "niet dat zij precies hetzelfde omvat")
 
 
 def _accijnsstructuur(staten, ankers):
@@ -42,8 +55,10 @@ def _accijnsstructuur(staten, ankers):
     return netto, twijfel
 
 
-def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandidaat=None, onbewezen=None):
+def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandidaat=None, onbewezen=None,
+           in_staat=False):
     # `kandidaat`: de omzetpost uit de totale baten (Batenstaat). Ook die doorloopt de controles hieronder.
+    # `in_staat`: de groepsstaat telt de kandidaat aantoonbaar op in het resultaat (omzetketen).
     # `onbewezen`: per totaal dat het bronbewijs niet als netto-omzet bevestigt de reden.
     if kandidaat:
         tags = [kandidaat]
@@ -80,7 +95,10 @@ def _omzet(posten, staten=None, ankers=(), goederen=False, contract=False, kandi
     belasting = _bedrag(posten, accijnzen)
     inclusief = _bedrag(posten, [_INCLUSIEF])
     bevestigd = belasting and belasting > 0 and inclusief == omzet + belasting
-    if omzet in posten.get(_INCLUSIEF, ()) or (not bevestigd and any(v for t in accijnzen for v in posten[t])):
+    # Accijns uit de toelichting spreekt een post niet tegen die belasting volgens het begrip zelf uitsluit.
+    exclusief = in_staat and set(tags) <= _EXCLUSIEF
+    if omzet in posten.get(_INCLUSIEF, ()) or (
+            not bevestigd and not exclusief and any(v for t in accijnzen for v in posten[t])):
         return None, [], "Geen eenduidige netto-omzet exclusief accijnzen en verkoopbelastingen"
 
     kostprijs = _bedrag(posten, _KOSTPRIJS_US)
@@ -104,6 +122,11 @@ def _volledige_staat(pre, cal, feiten):
     winst, bedrijf = _IFRS["nettowinst"], _IFRS["bedrijfsresultaat"]
     if wortels != {kop} or not {winst, bedrijf} <= bereik(takken, wortels):
         return False
+    return _keten_sluit(cal, winst, bedrijf, feiten)
+
+
+def _keten_sluit(cal, winst, bedrijf, feiten):
+    """De rekenrelaties lopen eenduidig en sluitend van de winst naar het bedrijfsresultaat, met alle tussenposten."""
     keten, volgorde = {}, [winst]
     totaal = winst
     while totaal != bedrijf:
@@ -115,6 +138,20 @@ def _volledige_staat(pre, cal, feiten):
         volgorde.extend(delen)
         totaal = verder[0]
     return not controleer_bedragen(keten, volgorde, {}, feiten)
+
+
+def _groepstotaal(pre, cal, tags, feiten):
+    """Een winststaat met ook kolommen per onderdeel, waarin het bedrijfsresultaat voor de hele groep geldt.
+
+    De feiten hebben geen dimensie. Het bedrag moet vanaf de groepswinst sluitend zijn opgebouwd en zelf
+    sluitend zijn uitgesplitst; anders kan het een segmentbedrag zijn.
+    """
+    if not staatkoppen(pre, "resultaat") or enkelvoudig(pre):
+        return False
+    regels = {t for rij in pre.values() for t, _, _ in rij}
+    return any(cal.get(bedrijf) and _keten_sluit(cal, winst, bedrijf, feiten)
+               and not controleer_bedragen({bedrijf: cal[bedrijf]}, [bedrijf, *cal[bedrijf]], {}, feiten)
+               for bedrijf in regels.intersection(tags) for winst in regels & _GROEPSWINST)
 
 
 def _groepsrelaties(pre, cal, tags, feiten, ankers=()):
@@ -129,7 +166,7 @@ def _groepsrelaties(pre, cal, tags, feiten, ankers=()):
     wortels = kinderen.keys() - {t for tak in kinderen.values() for t in tak}
     if not koppen and len(wortels) == 1 and _volledige_staat(pre, cal, feiten):
         koppen = wortels
-    if pre and (not koppen or uitgesplitst(pre)):
+    if pre and (not koppen or (uitgesplitst(pre) and not _groepstotaal(pre, cal, tags, feiten))):
         return {}, {}, set(), segment
 
     koppen &= bereik(kinderen, wortels)
@@ -287,6 +324,23 @@ def _bedrijfsresultaat(posten, feiten, staten, ankers=(), invoer=None):
     return Onzeker(reden, gemeld=False)
 
 
+def _gemelde_posten(veld, invoer):
+    """De gemelde posten voor een open bedrag: standaardposten en eigen posten die de publicatie eraan verankert."""
+    standaard = _GEMELD[veld]
+    eigen = {t for t in invoer.aanwezig - standaard if voorvoegsel(t) not in _STANDAARD
+             and _verankerd(t, standaard, invoer.ankers)}
+    for tag in sorted(standaard & invoer.aanwezig) + sorted(eigen):
+        waarde = _bedrag(invoer.posten, [tag]) if tag in invoer.posten else invoer.feiten[tag][0]
+        if waarde is not None:
+            yield tag, waarde, tag in eigen
+
+
+def _niet_gebruikt(veld, invoer, reden):
+    """Leg per gemelde post vast waarom zij het open bedrag niet vult."""
+    return [[tag, 0, {"waarde": str(waarde), "reden": _EIGEN_POST if eigen else reden}]
+            for tag, waarde, eigen in _gemelde_posten(veld, invoer)]
+
+
 def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     rij = dict(jaar=jaar, publicatie=publicatie.gepubliceerd, referentie=publicatie.referentie,
                schaal=1, bronposten={}, omzet=None, resultaat=None)
@@ -301,10 +355,20 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     if (goederen or contract or (baten and baten.totaal)) and "omzet" not in rij["gemeld"]:
         rij["gemeld"].append("omzet")
     omzet, tags, reden = _omzetuitkomst(invoer, goederen, contract, _BREED in beslissing.omzet)
+    voorbehoud = None
+    if omzet is None:
+        keten = omzet_uit_staat(invoer)
+        if keten.begrip:
+            omzet, tags, reden = _omzet(posten, staten, ankers, kandidaat=keten.begrip, in_staat=True)
+            voorbehoud = keten.voorbehoud
+            if omzet is not None and "omzet" not in rij["gemeld"]:
+                rij["gemeld"].append("omzet")
+        reden = reden if omzet is not None else keten.reden or reden
     keuze = {**beslissing.onderbouwing, "referentie": publicatie.referentie, "publicatie": publicatie.gepubliceerd}
     if beslissing.gemeld:
         rij["gemeld"].append("resultaat")
     rij["onderbouwing"] = {"resultaat": keuze}
+    herkomst = {}
     redenen = [reden] if reden else []
     if reden:
         # De jaarreeks toont deze reden als alle actuele opgaven haar delen.
@@ -312,6 +376,9 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     if omzet is not None:
         rij["omzet"] = str(omzet)
         rij["bronposten"]["omzet"] = tags
+        herkomst["omzet"] = {
+            **({"voorbehoud": voorbehoud} if voorbehoud else {}),
+            "onderdelen": [[t, 0, {"waarde": str(feiten[t][0])}] for t in onderdelen(tags[0], invoer)]}
     elif resultaat is not None:
         # Meerdere omzetbegrippen kunnen elk ongewijzigd zijn zonder dat
         # vaststaat welk bedrag de netto-omzet is. Alleen voor de aansluiting.
@@ -325,9 +392,14 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
         rij["resultaat"] = str(resultaat)
         rij["bronposten"]["resultaat"] = list(keuze["posten"])
         if beslissing.herkomst:
-            rij["herkomst"] = {"resultaat": beslissing.herkomst}
+            herkomst["resultaat"] = beslissing.herkomst
     else:
         redenen.append(beslissing.reden)
+    for veld, open_reden in (("omzet", reden), ("resultaat", beslissing.reden if resultaat is None else None)):
+        if rij[veld] is None and (niet := _niet_gebruikt(veld, invoer, open_reden)):
+            herkomst[veld] = {"niet_gebruikt": niet}
+    if herkomst:
+        rij["herkomst"] = herkomst
     if redenen:
         rij["reden"] = ". ".join(redenen)
     return rij

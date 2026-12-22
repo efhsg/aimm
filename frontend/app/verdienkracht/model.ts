@@ -7,14 +7,22 @@ export type Feit = {
   tabel?: { regel: string; status: string; gedrukt?: string; voetnoot?: string }
     & ({ kolom: string; eenheid: string; zin?: undefined } | { zin: string });
   regel?: { tabel: string; pad: string };
+  /** Waarom AIMM een gemelde post niet gebruikt. */
+  reden?: string;
   bewijs?: { ankers: [string, string][]; rekenrelaties: [string, string, string][] };
 };
 /** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
 export type Herkomst = {
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   tegenproef?: { uitkomst: string; feiten: Feit[] };
+  /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
+  voorbehoud?: { tekst: string; posten: string[] }; onderdelen?: Feit[]; niet_gebruikt?: Feit[];
   formule?: string; invoer?: { naam: string; pad: string[] }[];
 };
+/** Een grens telt nooit als volledig bedrag: `minstens` of `hoogstens`, met de reden. */
+export type Grens = { soort: "minstens" | "hoogstens"; bedrag: string; reden: string };
+type Grenssoorten = Record<string, Grens["soort"]>;
+type Voorbehoud = { jaren: number[]; tekst: string };
 type MetHerkomst = { herkomst?: Record<string, Herkomst> };
 export type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
   "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
@@ -41,7 +49,7 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
     na_aankopen: { titel: string; uitleg?: string } & (
       { status: "onbekend" } |
-      { status: "volledig" | "tussenstand"; uitgave: string; aftrek: string; saldo: string; naam: string }
+      { status: "volledig" | "tussenstand" | "grens"; uitgave: string; aftrek: string; saldo: string; naam: string }
     );
     winstbron?: { referentie: string; publicatie?: string; start: string; datum: string; valuta: string };
     basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
@@ -52,13 +60,17 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     /** Per post hoe een bedrag is vastgesteld, zoals "afgeleid uit toelichting" en "geschat". */
     markeringen?: Record<string, string[]>;
     kasmaat?: Kasmaat;
+    /** Bedragen waarvan alleen een grens vaststaat; die staan niet in `bedragen`. */
+    grenzen?: Record<string, Grens>;
   };
-  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen; met `grens` is het verschil een ondergrens. `status` per regel. */
-  herinvestering?: MetHerkomst & { verschil?: string; grens?: string; reden?: string; status?: Record<string, string> };
+  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
+  herinvestering?: MetHerkomst & { verschil?: string; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
-  kapitaal?: Record<Maat, { waarde?: string; reden?: string; breuk?: Jaar["breuk"] }> & Standen & MetHerkomst & {
+  /** Het voorbehoud bij de omzet; het geldt ook voor de marge en de omloop. */
+  voorbehoud?: string;
+  kapitaal?: Record<Maat, { waarde?: string; reden?: string; voorbehoud?: string; breuk?: Jaar["breuk"] }> & Standen & MetHerkomst & {
     omloopbasis?: Standen & MetHerkomst };
   jaar: number;
   datum?: string;
@@ -115,12 +127,15 @@ export type Kasmaat = {
   /** Niet in te delen ontvangsten: buiten de som, wel in de toets van de conclusie. */
   ontvangsten?: string;
   conclusie?: "minder" | "meer" | "gelijk" | "open";
-  reden?: "onzeker" | "ontvangsten" | "betalingen";
+  grens?: Grens["soort"];
+  reden?: "grens" | "onzeker" | "ontvangsten" | "betalingen";
 };
 export type Kasvergelijking = {
   jaren: number[]; uitgesloten: Record<string, string>; totalen?: Record<string, string>; valuta?: string;
+  /** Jaren met alleen een bovengrens: apart naast volledige jaren, of meegeteld en dan zijn ook de totalen een grens. */
+  grensjaren?: Record<string, string>; grens?: { soort: Grens["soort"]; jaren: number[]; velden: Grenssoorten };
 };
-type Kasbedrag = { bedrag: string; valuta: string; basis: string };
+type Kasbedrag = { bedrag: string; valuta: string; basis: string; grens?: Grens["soort"]; grens_reden?: string };
 type Reeksmaat = {
   begin: string | null; eind: string | null; begin_reden?: string; eind_reden?: string;
   waarden: Record<string, string | null>;
@@ -133,6 +148,7 @@ export type Gemiddelde = {
   jaar: number; waarde?: string; reden?: string; vergelijking_reden?: string;
   gemiddeld?: string; gemiddeld_jaren?: number[]; verschil?: string; plaats?: Plaats;
   ontbreekt: Record<string, string>; beperkt: { van: number; tot: number }[];
+  voorbehoud?: Voorbehoud;
   invloed?: { jaar: number; waarde: string; soort: "piek" | "laag" | "verlies" }[];
 };
 export type Periodecijfers = {
@@ -148,8 +164,8 @@ export type Periodecijfers = {
       & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
     verdeling_reden?: string;
   };
-  omzet: { jaren: Record<string, string>; redenen: Record<string, string>;
-    periode?: { van: number; tot: number; groei?: string; reden?: string } };
+  omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
+    periode?: { van: number; tot: number; groei?: string; reden?: string; voorbehoud?: string } };
   kas_na_leases: Partial<Kasbedrag> & {
     jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
     verschil_reden?: string; groei?: string; groei_reden?: string; kasmaat?: Kasmaat;
@@ -163,6 +179,7 @@ export type Periodecijfers = {
       reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
       richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
     };
+    voorbehoud?: Voorbehoud;
     beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
   };
 };

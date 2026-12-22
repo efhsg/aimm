@@ -8,6 +8,10 @@ via `json.dumps` zonder omzetting van andere waarden; PostgreSQL weigert daarbij
 nulkarakter in tekst. Deze
 controle gebruikt dezelfde strenge omzetting. Een veranderd bedrag telt niet: dat beoordelen review en bronproef.
 
+Daarnaast meldt zij per onderneming welk deel van de kernbedragen over de laatste vijf boekjaren beschikbaar is en
+het nieuwste boekjaar waarin een kernbedrag open is terwijl een post wel is gemeld. Dat is informatie: het maakt de
+controle niet rood. Zij ziet alleen posten die Normalisatie via de koppeltabellen herkent.
+
     opslagcontrole.py <cache> <lijst> <sha256>
 
 Status 0 alleen als elke levering is gelezen, verwerkt en omgezet. Anders noemt de uitvoer per levering de
@@ -26,6 +30,7 @@ from aimm import analyse, normalisatie
 from aimm.opslag import Broncache, kenmerk
 
 DELEN = 7
+KERN = {"omzet": "omzet", "resultaat": "bedrijfsresultaat", "investeringen": "investeringen", "leases": "leases"}
 
 
 def _zonder_netwerk():
@@ -75,6 +80,30 @@ def _als_json(onderdeel, waarde):
         raise GeenJson(f"{onderdeel} > {' > '.join(pad)}: {soort}")
 
 
+def _dekking(reeks):
+    """Per kernbedrag de volledige bedragen en grenzen over de laatste vijf boekjaren, en waar het bij open bedragen
+    aan ligt; None zonder jaarcijfers van een onderneming."""
+    if reeks["model"] != "onderneming" or not reeks["jaren"]:
+        return None
+    jaren = sorted(reeks["jaren"], key=lambda rij: rij["jaar"])[-5:]
+    telling, gemeld, onherkend = {}, {}, None
+    for veld in KERN:
+        volledig = grens = 0
+        for rij in jaren:
+            deel = rij if veld in ("omzet", "resultaat") else rij.get("kas") or {}
+            if (deel if deel is rij else deel.get("bedragen", {})).get(veld) is not None:
+                volledig += 1
+            elif veld in deel.get("grenzen", {}):
+                grens += 1
+            elif posten := deel.get("herkomst", {}).get(veld, {}).get("niet_gebruikt"):
+                gemeld[veld] = rij["jaar"], sorted({feit["begrip"] for feit in posten})
+            elif veld == "omzet" and (rij.get("resultaat") is not None or "resultaat" in rij.get("herkomst", {})
+                                      or "groepswinst" in (rij.get("kas") or {}).get("bedragen", {})):
+                onherkend = rij["jaar"]
+        telling[veld] = volledig, grens, len(jaren)
+    return telling, gemeld, onherkend
+
+
 def controleer(cache, item):
     """Lees, normaliseer, analyseer en zet één levering om; de foutmelding of None, de duur en wat de keuze weegt."""
     _zonder_netwerk()
@@ -92,7 +121,7 @@ def controleer(cache, item):
         return f"geen geldige JSON voor Opslag bij {fout}", time.monotonic() - begin, None
     except Exception as fout:  # noqa: BLE001 - een verwerkingsfout maakt de levering rood
         return f"verwerken: {fout!r}", time.monotonic() - begin, None
-    return None, time.monotonic() - begin, {**reeks, "jaren": bool(reeks["jaren"])}
+    return None, time.monotonic() - begin, {**reeks, "jaren": bool(reeks["jaren"]), "dekking": _dekking(reeks)}
 
 
 def _naam(cache, item):
@@ -107,6 +136,33 @@ def _naam(cache, item):
 def _toon(item, vindplaats, fout, duur, naam=None):
     notering = f"{f'{naam} · ' if naam else ''}{item['code']} ({item['isin']}, {item['onderneming']}, {vindplaats})"
     print(f"  {'fout' if fout else 'goed'}  {notering}, {duur:.0f} s{f': {fout}' if fout else ''}", flush=True)
+
+
+def _deel(volledig, grens, jaren):
+    return f"{volledig} van {jaren}" + (f" en {grens} als grens" if grens else "")
+
+
+def _toon_dekking(reeks):
+    if not reeks["dekking"]:
+        return
+    telling, gemeld, onherkend = reeks["dekking"]
+    print("        " + " · ".join(f"{KERN[veld]} {_deel(*aantal)}" for veld, aantal in telling.items()))
+    for veld, (jaar, posten) in gemeld.items():
+        print(f"        {KERN[veld]} open in {jaar}, wel gemeld: {', '.join(posten)}")
+    if onherkend:
+        print(f"        omzet open in {onherkend} zonder herkende post, terwijl er een winststaat is")
+
+
+def _toon_totaal(uitkomsten):
+    """Informatie over alle getoonde ondernemingen samen; dit bepaalt de uitslag niet."""
+    dekkingen = [reeks["dekking"][0] for _, reeks in uitkomsten if reeks["dekking"]]
+    print(f"\nBeschikbare kernbedragen in de laatste vijf boekjaren van {len(dekkingen)} ondernemingen (informatie):")
+    for veld, naam in KERN.items():
+        print(f"  {naam}: {_deel(*(sum(d[veld][i] for d in dekkingen) for i in range(3)))}")
+    zonder = [f"{naam}: {reeks['reden']}" for naam, reeks in uitkomsten if not reeks["jaren"]]
+    print(f"Zonder jaarcijfers: {len(zonder) or 'geen'}")
+    for regel in zonder:
+        print(f"  {regel}")
 
 
 def main(cache, lijst, verwacht):
@@ -126,14 +182,17 @@ def main(cache, lijst, verwacht):
                   if len(vermeldingen) > 1 or kenmerk(vermeldingen[0].item) not in vast}
     # De grootste leveringen eerst, zodat de delen gelijk eindigen. Elk deel leest één levering tegelijk.
     volgorde = sorted(leveringen + [item for items in kandidaten.values() for item in items], key=lambda i: -len(i["bestanden"]))
-    fouten = 0
+    fouten, getoond = 0, []
     # Fork: het script komt via stdin en is in een nieuw proces niet opnieuw te laden.
     with multiprocessing.get_context("fork").Pool(min(DELEN, os.cpu_count() or 1), maxtasksperchild=1) as delen:
         taken = {str(item["id"]): delen.apply_async(controleer, (cache, item)) for item in volgorde}
         for item in leveringen:
-            fout, duur, _ = taken[str(item["id"])].get()
+            fout, duur, reeks = taken[str(item["id"])].get()
             fouten += fout is not None
             _toon(item, f"{lijst} #{item['id']}", fout, duur)
+            if reeks:
+                getoond.append((item["code"], reeks))
+                _toon_dekking(reeks)
         uit_register = 0
         print(f"Register: {len(geregistreerd)} ondernemingen; daarnaast getoetst:", flush=True)
         for items in kandidaten.values():
@@ -144,12 +203,16 @@ def main(cache, lijst, verwacht):
                 keuze = normalisatie.gegevensbasis({i: reeks for i, (_, _, reeks) in uitkomsten.items()})
                 getoetst = [] if kenmerk(items[keuze]) in vast else [keuze]
             for i in getoetst:
-                fout, duur, _ = uitkomsten[i]
+                fout, duur, reeks = uitkomsten[i]
                 fouten += fout is not None
                 uit_register += 1
                 _toon(items[i], f"register #{items[i]['id']}", fout, duur, _naam(broncache, items[i]))
+                if reeks:
+                    getoond.append((items[i]["code"], reeks))
+                    _toon_dekking(reeks)
         if not uit_register:
             print("  geen")
+    _toon_totaal(getoond)
     totaal = len(leveringen) + uit_register
     print(f"\nResultaat: {'groen' if not fouten else 'rood'}, {totaal - fouten} van {totaal} leveringen "
           f"verwerkt en als geldige JSON voor Opslag omgezet ({len(leveringen)} uit {lijst}, {uit_register} uit het register)")

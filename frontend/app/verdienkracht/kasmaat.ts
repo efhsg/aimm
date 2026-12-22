@@ -10,11 +10,19 @@ const CONCLUSIE = {
 /** De groepswinst kan uit een andere publicatie komen dan de kasstroom en houdt dan haar eigen valuta. */
 export const winstvaluta = (kas: Jaar["kas"]) => kas?.winstbron?.valuta ?? kas?.valuta;
 
+/** Het bedrag van een kaspost, of de grens als alleen die vaststaat. */
+export const kasbedrag = (kas: Jaar["kas"], veld: string) => kas?.bedragen?.[veld] ?? kas?.grenzen?.[veld]?.bedrag;
+
+/** "minstens" of "hoogstens" bij een kaspost waarvan alleen een grens vaststaat. */
+export const kasgrens = (kas: Jaar["kas"], veld: string) =>
+  kas?.bedragen?.[veld] == null ? kas?.grenzen?.[veld]?.soort : undefined;
+
 /** De conclusie uit de analyse in woorden; bij een open conclusie wat de vergelijking nog kan veranderen. */
 export function conclusie(maat: Kasmaat | undefined, valuta?: string) {
   if (!maat?.conclusie) return undefined;
   if (maat.conclusie !== "open") return CONCLUSIE[maat.conclusie];
-  const reden = maat.reden === "ontvangsten"
+  const reden = maat.reden === "grens" ? "alleen een bovengrens is bekend"
+    : maat.reden === "ontvangsten"
     ? `${ontvangsten(maat, valuta)} aan ontvangsten is niet in te delen`
     : maat.reden === "betalingen" ? `de ${opsomming.format(maat.voor)} ontbreken`
     : maat.onzeker[0]?.replace(/^./, c => c.toLowerCase());

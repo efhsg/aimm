@@ -129,6 +129,14 @@ leidt AIMM het af ([09g](../../../.ai/features/.archive/09g-bedrijfsresultaat/sp
   of als de uitsplitsing van de baten het aanwijst. Afleiding, marge en omloop gebruiken dezelfde uitkomst, inclusief de
   gewone controle op accijnzen en verkoopbelastingen. Een afgewezen omzet krijgt geen
   tweede schatting en laat het bedrijfsresultaat open.
+- **Omzet uit de groepsstaat.** Blijft de omzet zo open, dan telt een gemelde standaardpost voor omzet als zij in de
+  rekenrelaties optelt in de gemelde brutowinst of het gemelde bedrijfsresultaat, rechtstreeks of via tussentotalen die
+  sluiten. Een onderdeel van een sluitend omzettotaal is nooit de volledige omzet. De omzet blijft open bij tegenspraak:
+  de staat trekt accijns of verkoopbelasting af, tussen omzet en brutowinst staat een aftrek die AIMM niet als kosten
+  kan verklaren, een andere post die omzet kan zijn telt los mee tot en met het gemelde
+  bedrijfsresultaat, ook na de brutowinst of een eigen tussentotaal, of de controle op accijnzen faalt.
+  Ontbreekt de brutowinst en is alleen een aftrek vóór het bedrijfsresultaat onverklaard, dan telt de omzet met het
+  voorbehoud dat de aftrek ook belasting kan zijn. Dat geldt ook voor marge, omloop en omzetgroei.
 - **Afbakening van de lasten.** De resterende lasten zijn erkende bedrijfskosten uit
   de koppeltabel. Is dat niet zo, dan blijft alleen het bedrijfsresultaat open.
 
@@ -154,6 +162,17 @@ zichtbaar met hun grondslag en blijft het verschil open.
 De groepswinst houdt rekening met huur en met betaalde én ontvangen rente; de kas moet dat ook doen.
 De [vrije kasstroom volgens Morningstar](https://www.morningstar.com/investing-terms/free-cash-flow)
 (operationele kasstroom − bruto investeringen) blijft zichtbaar als tussenstand.
+
+**Bruto investeringen zijn volledig, een ondergrens of open.** Tel de vaststaande aankopen zonder dubbeltelling.
+Kan een andere post nog een aankoop van bedrijfsmiddelen bevatten, dan geldt **minstens**, met die post en haar bedrag.
+Een aantoonbare verkoopontvangst en het algemene overige saldo tellen niet mee en maken de aankopen niet onzeker.
+Zonder herkenbare materiële aankoop, of als publicaties elkaar tegenspreken, blijven de investeringen open.
+
+Bij een ondergrens geldt **hoogstens** voor de vrije kasstroom en voor kas na leases en rente. Die laatste blijft open
+als er nog extra ontvangen rente of dividend mogelijk is. Een verschil of groei met zo'n jaar blijft open.
+Een bovengrens kan alleen bewijzen dat er minder kas dan winst is, nooit een overschot. Bij de herinvestering geldt
+**minstens** voor het verschil, alleen als de afschrijvingen op dezelfde soorten activa bekend of naar boven begrensd zijn.
+Jaren met alleen een grens blijven buiten de gemiddelden.
 
 Leases, rente en dividend tellen alleen mee voor zover ze nog buiten de operationele kasstroom staan.
 Onder US GAAP zitten betaalde en ontvangen rente, dividend en operationele leases er al in
@@ -191,6 +210,8 @@ De reeks op zichzelf bewijst geen slechte winstkwaliteit of duurzame uitkeerbaar
 
 Tel per vergelijking groepswinst en kasstroom op over **dezelfde vergelijkbare boekjaren**
 binnen de gekozen periode, in dezelfde valuta en op dezelfde grondslag.
+Zijn er minstens twee jaren met volledige bedragen, dan tellen alleen die mee en staan jaren met een grens apart.
+Anders tellen jaren met een bovengrens mee en geldt **hoogstens** voor de som en het percentage.
 Vermeld de meegetelde jaren en verklaar de hiaten. Bij minder dan twee passende
 jaren volstaan de jaarbedragen. Een ontbrekende toelichting op aandelenbeloning
 verandert de jaarselectie niet.

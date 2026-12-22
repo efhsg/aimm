@@ -192,6 +192,8 @@ Ontbrekend is nooit nul. Wat wel vaststaat, blijft staan.
 | **Ontbreekt** | “Ontbreekt” in `--fs-4`, kleiner dan een cijfer, met de reden eronder. | Geen staaf, wel het woord “Ontbreekt”. Een lijn stopt; een grijs vlak met schuine tekst noemt wat ontbreekt. In de waterval een gestippeld vak zonder hoogte. |
 | **Afgeleid** | “afgeleid volgens AIMM” onder de grafiek en bij het bedrag. De berekening staat onder **Herkomst**. Komt het bedrag uit tabeltekst, dan staat er “afgeleid uit tabel”; uit een zin of tabel in de toelichting op leases “afgeleid uit toelichting”. | Ziet eruit als elk ander cijfer. |
 | **Geschat** | “geschat” bij het bedrag en bij elke uitkomst die erop rust, ook een verhouding, verandering of oordeel. Onder **Herkomst** staat wat waarmee is benaderd. | Dezelfde staaf, met “geschat” onder de naam of in de tekst eronder. |
+| **Grens** | “minstens” of “hoogstens” vóór het bedrag, met de reden. Onder **Herkomst** staat welke post niet meetelt. | “minstens” of “hoogstens” onder de naam. In een smalle kolom “≤” met uitleg in de legenda en een gestreepte rand om een lichtere staaf. |
+| **Voorbehoud** | “Voorbehoud” met de jaren en de reden, open in beeld bij het bedrag en elke uitkomst die erop rust. | Dezelfde staaf, met het voorbehoud onder de grafiek. |
 | **Open conclusie** | “Conclusie open:” met de reden: het getal is er, maar wat het betekent staat niet vast. | Tekst onder de grafiek, zoals “Vóór leasebetalingen”. |
 | **Beperkt vergelijkbaar** | De jaren en de uitleg, met een gestreepte streep links. | Gestreepte lijn tussen de twee jaren, in `--warn`. |
 | **Nog niet gebouwd** | AIMM heeft het hele cijfer nog niet: “Nog niet berekend” in een gestippeld vak zonder vulling, zonder groot getal. | Geen grafiek. |

@@ -5,7 +5,7 @@ from decimal import Decimal
 from ..publicaties import actuele_opgaven
 from ..gedeeld import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten
 from ..xbrl import controleer_bedragen
-from .kasposten import _IFRS_BRUTO, _IFRS_KAS, _US_KAS, _gecombineerd, _kas, _uitsplitsing
+from .kasposten import _IFRS_BRUTO, _IFRS_KAS, _US_KAS, _gecombineerd, _kas, _uitsplitsing, vaste_aankoop
 
 _NETTO = _US_KAS["nettowinst"]
 _MINDERHEID = _US_KAS["minderheid"]
@@ -14,6 +14,10 @@ _KASPOSTEN = {s[t] for s in (_IFRS_KAS, _US_KAS) for t in ("operationeel", "oper
 # Per grondslag de groepswinst en die van de voortgezette activiteiten; True is IFRS.
 _WINST = {ifrs: (s["groepswinst"], s["groepswinst_voortgezet"]) for ifrs, s in ((True, _IFRS_KAS), (False, _US_KAS))}
 KAS_EN_WINST = _KASPOSTEN.union(*_WINST.values())
+
+
+# Wat een kasopgave per veld vastlegt.
+_PER_VELD = ("bronnen", "bedragen", "grenzen", "ontbreekt", "uitleg", "herkomst")
 
 
 def kasopgaven(jaren, kas, ankers, segmentgegevens):
@@ -45,7 +49,7 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
     kas = [opgaven[k] for k in kandidaten]
     rij = kas[0].copy()
     del rij["gemeld"]
-    for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg", "herkomst"):
+    for naam in _PER_VELD:
         rij[naam] = rij[naam].copy()
     if any(r["basis"] != rij["basis"] for r in kas):
         return {"reden": "De kasopgaven betreffen verschillende activiteiten."}
@@ -71,7 +75,7 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             continue
         rijen = [opgaven[k] for k in sleutels]
         bron[veld] = sleutels[0][0].referentie
-        for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg", "herkomst"):
+        for naam in _PER_VELD:
             rij[naam].pop(veld, None)
             if veld in rijen[0][naam]:
                 rij[naam][veld] = rijen[0][naam][veld]
@@ -94,9 +98,13 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             gebruikt = next(iter(bronnen[0]))
             rij["herkomst"][veld] = {"strategie": "zelfde_aankoop_andere_naam", "begrippen": plaatsen,
                                      "termen": [[t, 1 if t == gebruikt else None] for t in rij["bronnen"][veld]]}
+        # Een grens geldt alleen als elke actuele opgave haar bevestigt.
+        if not gelijk or any(r["grenzen"].get(veld) != rij["grenzen"].get(veld) for r in rijen):
+            rij["grenzen"].pop(veld, None)
         samen = gezamenlijk & bevestigd
         if not gelijk or len(waarden) > 1 or not samen:
             rij["bedragen"].pop(veld, None)
+            rij["grenzen"].pop(veld, None)
             onderwerp = "De volledige investeringsuitgaven" if veld == "investeringen" else "De bedragen"
             reden = (f"{onderwerp} staan bij onzekere publicatievolgorde niet vast" if len(actueel) > 1 and samen
                      else "Geen gezamenlijke bevestiging met de operationele kasstroom")
@@ -127,18 +135,32 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             rij["verwerkt"] = [v for v in rij["verwerkt"] if v != veld]
             rij["ontbreekt"][veld] = "De actuele opgaven delen dit bedrag verschillend in; de volgorde staat niet vast"
     # Geen deeluitkomst uit een selectie van de actuele kasopgaven.
-    if ("investeringen" in rij["bedragen"] or "materieel" not in rij["bedragen"]
+    if (vaste_aankoop(rij) is not None or "materieel" not in rij["bedragen"]
             or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):
-        for naam in ("bronnen", "bedragen", "ontbreekt", "uitleg", "herkomst"):
+        for naam in _PER_VELD:
             rij[naam].pop("materieel", None)
     rij["herkomst"] = {veld: {**rij["herkomst"].get(veld, {}), **({"referentie": bron[veld]} if bron.get(veld) else {})}
                        for veld in rij["bronnen"].keys() | rij["herkomst"].keys()}
-    # Elke publicatie die voor dezelfde groep en periode dezelfde bruto aankoop meldt.
-    if (aankoop := rij["bedragen"].get("investeringen")) is not None:
+    if "investeringen" in rij["ontbreekt"] and "investeringen" not in rij["grenzen"]:
+        _open_aankoop(rij)
+    # Elke publicatie die voor dezelfde groep en periode dezelfde bruto aankoop of dezelfde ondergrens meldt.
+    if (aankoop := vaste_aankoop(rij)) is not None:
         rij["aankoop_bevestigd"] = sorted({
             p.referentie for (p, sleutel), r in opgaven.items() if sleutel == kandidaten[0][1]
-            and r["basis"] == rij["basis"] and Decimal(r["bedragen"].get("investeringen", "NaN")) == Decimal(aankoop)})
+            and r["basis"] == rij["basis"] and vaste_aankoop(r) == aankoop})
     return rij
+
+
+def _open_aankoop(rij):
+    """Zonder totaal en zonder grens telt geen enkele aankooppost; elk onbetwist bedrag blijft met reden vindbaar."""
+    herkomst, bronnen = rij["herkomst"].get("investeringen"), rij["bronnen"].get("investeringen", {})
+    if not herkomst:
+        return
+    reden = rij["ontbreekt"]["investeringen"]
+    redenen = {t: reden for t, _ in herkomst.pop("termen", ())} | {
+        t: extra["reden"] for t, _, extra in herkomst.get("niet_gebruikt", ())}
+    herkomst["niet_gebruikt"] = [[t, 0, {"waarde": bronnen[t], "reden": redenen[t]}] for t in sorted(redenen)
+                                 if t in bronnen]
 
 
 def _aankoopbronnen(sleutels, bronnen, opties):

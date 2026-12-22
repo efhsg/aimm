@@ -10,6 +10,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   // Omzet in een andere valuta past niet op dezelfde schaal.
   const valuta = reeks.filter(r => r.omzet != null).map(r => r.omloopbasis?.valuta ?? r.valuta).filter(Boolean).at(-1);
   const zelfdeValuta = (r: Jaar) => !!valuta && munt(r, "omzet") === valuta;
+  const groei = cijfers?.omzet;
   const opmerkingen = perTekst(reeks.flatMap(r => [
     ...(r.reden ? [[String(r.jaar), r.reden] as [string, string]] : []),
     ...(r.omzet != null && !zelfdeValuta(r)
@@ -38,6 +39,9 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       <Marge reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
       <Breuken reeks={reeks}/>
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
+      {perTekst(reeks.flatMap(r => r.voorbehoud ? [[String(r.jaar), r.voorbehoud] as [string, string]] : [])).map(([jaren, tekst]) =>
+        <p key={tekst}><strong>Voorbehoud</strong> bij de omzet en de marge van {jaren}{groei?.voorbehoud && ` en bij de omzetgroei in ${jarenreeks(groei.voorbehoud.jaren)}`}
+          {groei?.periode?.voorbehoud && ` en over ${groei.periode.van}–${groei.periode.tot}`} · {tekst}.</p>)}
       <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
         Operationele marge = bedrijfsresultaat / netto-omzet × 100%. In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</p>
     </div>

@@ -26,30 +26,48 @@ function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
 }
 
 /** Eén bedrag uitgeklapt tot zijn herkomst: begrip, vaststelling, feiten en links. */
-export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst }: {
-  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string;
+export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
+  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
 }) {
   const h = bron ?? (pad && vind(rij, pad));
   if (!h) return null;
   return <details className={styles.uitklap}>
     <summary>Herkomst<span className="visually-hidden"> van {naam}</span></summary>
-    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst}/>
+    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst} verslag={verslag}/>
   </details>;
 }
 
-function Inhoud({ rij, h, naam, eenheid, uitkomst }: { rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string }) {
+/** De naam uit de publicatie; zonder label de naam van het begrip in losse woorden. */
+const postnaam = (f: Feit) => f.naam ?? f.begrip.replace(/^.*:/, "").replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, "$1$2 ");
+
+/** In gewone taal waar een gebruikt bedrag vandaan komt, of niets als geen post meetelt. */
+function koppeling(naam: string, feiten: Feit[], verslag: string) {
+  const telt = rekentermen(feiten);
+  if (!telt.length) return undefined;
+  const meervoud = /(investeringen|betalingen|afschrijvingen|verplichtingen|inkomsten|activa|kosten|baten|lasten)( \d{4})?$/i.test(naam);
+  const bron = telt.some(f => f.tabel) ? `de toelichting in het ${verslag}` : `het ${verslag}`;
+  const posten = [...new Set(telt.map(postnaam))];
+  if (posten.length === 1) return `${meervoud ? "komen" : "komt"} uit de post ${posten[0]} van ${bron}`;
+  return `${meervoud ? "zijn" : "is"} berekend uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
+}
+
+function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
+  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
+}) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
   return <div className={styles.herkomstblok}>
-    <p><strong>{naam}</strong>{eenheid && <> · {eenheid}</>}</p>
-    {h.reden != null && <p>Open · {h.reden}</p>}
+    <p><strong>{naam}</strong> {koppeling(naam, feiten, verslag)}{eenheid && <> · {eenheid}</>}</p>
+    {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
+    {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}
     {h.formule && <>
       <p>Berekening · {h.formule}</p>
       <ul>{h.invoer?.map(i => {
         const invoer = vind(rij, i.pad);
         return <li key={i.pad.join(".")}>{invoer
           ? <details><summary>{i.naam}</summary>
-            <Inhoud rij={rij} h={invoer} naam={i.naam} eenheid={eenheidVan(rij, invoer)}/></details>
+            <Inhoud rij={rij} h={invoer} naam={i.naam} eenheid={eenheidVan(rij, invoer)}
+              verslag={i.pad.includes("kwartaal") ? "kwartaalbericht" : undefined}/></details>
           : <>{i.naam} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
@@ -62,8 +80,21 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst }: { rij: Jaar; h: Bron; naam:
         uitkomst={h.tegenproef.uitkomst}/></p>
       <Feiten feiten={h.tegenproef.feiten}/>
     </>}
+    <Posten kop="Zit al in dit bedrag" feiten={h.onderdelen}/>
+    <Posten kop="Gemeld, niet gebruikt" feiten={h.niet_gebruikt}/>
     {h.bevestigd && h.bevestigd.length > 0 && <p>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
+}
+
+/** Gemelde posten naast het bedrag: de leesbare naam met het bedrag, de reden en de publicatie. */
+function Posten({ kop, feiten }: { kop: string; feiten?: Feit[] }) {
+  if (!feiten?.length) return null;
+  return <>
+    <p><strong>{kop}</strong></p>
+    <ul>{feiten.map((f, i) => <li key={`${f.begrip}-${f.referentie}-${i}`}>
+      <p>{postnaam(f)} · <strong>{miljoenen(f.waarde)}</strong> miljoen {f.valuta}{f.reden && <><br/>{f.reden}.</>}</p>
+      <Regel f={f}/><Bronfeit f={f} kort/></li>)}</ul>
+  </>;
 }
 
 /** Rekentermen: teken +1 of −1. Teken 0 verklaart een nul; geen teken bevestigt een getelde term. */
@@ -110,17 +141,17 @@ function Regel({ f }: { f: Feit }) {
   </p>;
 }
 
-function Bronfeit({ f, bevestigt }: { f: Feit; bevestigt: boolean }) {
+function Bronfeit({ f, bevestigt, kort }: { f: Feit; bevestigt?: boolean; kort?: boolean }) {
   const periode = f.start ? `${f.start} t/m ${f.eind}` : `per ${f.eind}`;
   const doel = f.link?.includes("filings.xbrl.org") ? "Open het feit in de iXBRL-viewer"
     : f.link?.includes("/ix?doc=") ? "Open het hoofddocument in de SEC-viewer"
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
   return <p>
-    <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
+    <code>{f.begrip}</code>{f.naam && !kort ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
     {f.tabel && <><br/>{f.tabel.zin != null ? <>Zin in het tekstblok · {f.tabel.status} · “{f.tabel.zin}”</>
       : <>Tabel in het tekstblok · {f.tabel.status} · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}</>}
       <br/>{f.tabel.voetnoot ? <>Voetnoot · {f.tabel.voetnoot}</> : <>Gedrukt als {f.tabel.gedrukt}</>}</>}
-    {f.teken === 0 && <><br/>Telt niet mee</>}
+    {f.teken === 0 && !kort && <><br/>Telt niet mee</>}
     {bevestigt && <><br/>Bevestigt hetzelfde bedrag · telt niet mee</>}
     <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} {f.tabel ? `volgens de schaal van de ${f.tabel.zin != null ? "zin" : "tabel"}` : "zoals gerapporteerd"}
     <br/>Uit {f.referentie}{f.publicatie ? <> · gepubliceerd {f.publicatie.slice(0, 10)}</>

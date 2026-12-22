@@ -1,7 +1,7 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
-import { bedragNotatie, opsomming, perTekst, percentage, punt } from "./notatie";
+import { bedragNotatie, jarenreeks, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
-import { Herkomst } from "./herkomst";
+import { Herkomst, Status } from "./herkomst";
 import { Staven, rondeStap, useBreedte } from "./grafieken";
 import styles from "../verdienkracht.module.css";
 
@@ -64,7 +64,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
         <br/>{stand.kwartaal.referentie} · {stand.kwartaal.publicatie}
         {Object.entries(stand.kwartaal.bronposten).map(([naam, waarde]) =>
           <span key={naam}><br/>{naam} {bedrag(waarde)}
-            <Herkomst rij={r} bron={stand.kwartaal?.herkomst?.[naam]} naam={naam} eenheid={eenheid}/></span>)}
+            <Herkomst rij={r} bron={stand.kwartaal?.herkomst?.[naam]} verslag="kwartaalbericht" naam={naam} eenheid={eenheid}/></span>)}
       </small>}
       {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
@@ -92,6 +92,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
       // De reden staat per maat en jaar al één keer boven de tabel; de cel verwijst ernaar.
       return <>{waarde != null ? <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
         : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>reden hierboven</small></> : "—"}
+        {r.kapitaal?.[veld].voorbehoud && <Status tekst="met voorbehoud, zie hierboven"/>}
         <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
     }]);
   }
@@ -252,6 +253,7 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
     {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
     {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
       <p key={`${maat}-${tot}`} className={styles.breukuitleg}><strong>{naam(maat)} · {van}–{tot}</strong> · {uitleg}</p>)}
+    {ontleding.voorbehoud && <p><strong>Voorbehoud bij marge en omloop</strong> · {jarenreeks(ontleding.voorbehoud.jaren)} · {ontleding.voorbehoud.tekst}.</p>}
     <Bijdrage ontleding={ontleding}/>
     <p><strong>Zonder maatstaf.</strong> Er is nog geen kapitaalkostenvoet of vergelijkbaar bedrijf om
       {" "}{eind == null ? "het rendement" : `${punt(eind)}%`} tegen af te zetten.</p>

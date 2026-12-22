@@ -705,6 +705,19 @@
   stroke: var(--err);
 }
 
+/* Alleen een bovengrens: een gestreepte rand, zodat de staaf niet als een vaststaand bedrag leest. */
+.kas_grens {
+  fill-opacity: 0.35;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.legenda .kasgrens {
+  background: none;
+  border: 1.5px dashed var(--brand);
+}
+
 .arcering_grond {
   fill: var(--err-bg);
 }
