@@ -39,6 +39,15 @@ BEURSNAMEN = {
 ZOEKBEURZEN = ("AS", "BR", "PA", "LSE", "XETRA", "F", "STU", "US")
 
 
+# Valuta waarin een beurs in honderdsten noteert: Londen in pence.
+_HONDERDSTEN = {"GBX": "GBP"}
+
+
+def hoofdvaluta(valuta: str) -> tuple[str, int]:
+    """De valuta van een bedrag en het aantal noteringseenheden daarin: GBX geeft (GBP, 100)."""
+    return (_HONDERDSTEN[valuta], 100) if valuta in _HONDERDSTEN else (valuta, 1)
+
+
 def beursnaam(code: str) -> str | None:
     """De leesbare beursnaam; None bij een onbekende code."""
     return BEURSNAMEN.get(code)

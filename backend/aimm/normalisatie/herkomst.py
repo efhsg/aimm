@@ -76,9 +76,10 @@ class _Sec(_Bron):
 
     def __init__(self, groep, bestanden, cik):
         super().__init__(groep)
-        feiten = sec_bron(bestanden["SEC"], cik)["facts"].get("us-gaap", {})
+        # Elke taxonomie van Companyfacts, ook het voorblad (dei).
+        self.feiten = sec_bron(bestanden["SEC"], cik)["facts"]
         self.cik = cik
-        self.namen = sec_lezer.labels(feiten)
+        self.namen = sec_lezer.labels(self.feiten.get("us-gaap", {}))
         self.documenten = {}
         if "SEC-indieningen" in bestanden:
             try:

@@ -23,6 +23,22 @@
     "kostprijs_goederen_en_diensten": "us-gaap:CostOfGoodsAndServicesSold",
     "goederenkostprijs": "us-gaap:CostOfGoodsSold",
     "brutowinst": "us-gaap:GrossProfit",
+    "per_aandeel": {
+      "winst": [
+        "us-gaap:EarningsPerShareDiluted",
+        "us-gaap:EarningsPerShareBasicAndDiluted"
+      ],
+      "winst_voortgezet": [
+        "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
+      ],
+      "uitstaand": "dei:EntityCommonStockSharesOutstanding",
+      "preferente_aandelen": [
+        "us-gaap:PreferredStockSharesOutstanding",
+        "us-gaap:PreferredStockSharesIssued",
+        "us-gaap:PreferredStockValue",
+        "us-gaap:PreferredStockValueOutstanding"
+      ]
+    },
     "nettowinst": "nettowinst",
     "bedrijfslasten": "us-gaap:OperatingExpenses",
     "overige_baten_en_lasten": "us-gaap:NonoperatingIncomeExpense",

@@ -767,3 +767,23 @@ def _lopend(html):
 def _laatste_zin(tekst):
     """De zin die een tabel inleidt; eerdere zinnen kunnen over iets anders gaan."""
     return re.split(r"(?<=[.!?])\s", tekst)[-1]
+
+
+# Volledig gelezen zinnen die zeggen dat het geplaatste kapitaal uit één soort aandelen bestaat. Alleen in de talen en
+# de formuleringen die een publicatie heeft laten zien; elke andere zin geeft geen treffer.
+_OP_DATUM = r"(?:As (?:of|at) [A-Z][a-z]+ \d{1,2}, \d{4}(?: ?,? and [A-Z][a-z]+ \d{1,2}, \d{4})? ?, )"
+_ENIGE_SOORT = {
+    "en": re.compile(r"(?:^|(?<=[.!?] ))(?:"
+                     + _OP_DATUM + r"?[Tt]he (?:common|ordinary) shares comprise 100 ?% of the issued share capital"
+                     r"|There is only one (?:category|class) of shares"
+                     r"|The Company['\u2019]s shares are exclusively ordinary shares"
+                     r"(?: with a (?:par|nominal) value of \S+ ?[\d.,]*\d)?)\.(?= |$)", re.M),
+    "fr": re.compile(r"(?:^|(?<=[.!?] ))Les actions composant le capital d[^.\n]{1,60} sont des actions ordinaires"
+                     r"\.(?= |$)", re.M),
+}
+
+
+def enige_soort(html, taalcode):
+    """De zin die verklaart dat alleen gewone aandelen of één soort aandelen zijn geplaatst, of None."""
+    patroon = _ENIGE_SOORT.get((taalcode or "").lower().partition("-")[0])
+    return next((m[0] for tekst in _lopend(html) for m in patroon.finditer(tekst)), None) if patroon else None

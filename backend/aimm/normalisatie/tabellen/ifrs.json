@@ -106,6 +106,18 @@
     },
     "resultaatkop": "resultaatkop",
     "winstkop": "ifrs-full:ProfitLossAbstract",
+    "per_aandeel": {
+      "winst": [
+        "ifrs-full:DilutedEarningsLossPerShare"
+      ],
+      "winst_voortgezet": [
+        "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations"
+      ],
+      "aandelenkapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
+      "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
+      "gewoon": "ifrs-full:OrdinarySharesMember",
+      "preferent": "ifrs-full:PreferenceSharesMember"
+    },
     "balans": {
       "activa": "activa",
       "kortlopend": "kortlopende_verplichtingen"

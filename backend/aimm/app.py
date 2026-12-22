@@ -15,9 +15,9 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .bronlevering import bevestigingen, lever
-from .ophalen import zoek_noteringen
+from .ophalen import haal_prijsbron, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Jaarcijfers, Ontbreekt, bewijs, broncache
+from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, bewijs, broncache
 from .opruimen import ruim_op
 from . import analyse, normalisatie
 from .toegang import beveilig
@@ -233,11 +233,15 @@ def overgang(db):
         werk_bij(db, sleutel)
 
 
-def controleer_notering(db, id, code):
+def lees_notering(db, id, code):
     aandeel = Aandelen(db).lees(id, vergrendel=True)
     if not aandeel or aandeel["code"] != code:
         raise HTTPException(409, "De notering is gewijzigd of verwijderd.")
-    return aandeel["isin"]
+    return aandeel
+
+
+def controleer_notering(db, id, code):
+    return lees_notering(db, id, code)["isin"]
 
 
 def opvraagstatus(bezig, fout, seconden=None):
@@ -305,6 +309,54 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Hangt af van vandaag, dus bij elk openen bepaald en nooit opgeslagen.
         analyse = {**analyse, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(analyse, datetime.now(TIJDZONE))}
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
+
+
+@app.post("/api/v1/aandelen/{id}/prijs")
+def open_prijs(id: int, code: str):
+    """De prijs van de notering. Haalt alleen de kleine bronnen bij de notering op, nooit jaarstukken."""
+    with verbinding() as db:
+        aandeel = lees_notering(db, id, code)
+        opslag, reeks = Jaarcijfers(db), None
+        if sleutel := opslag.onderneming(id):
+            reeksen, actueel = werk_bij(db, sleutel)
+            reeks = reeksen.get(actueel)
+        bestanden = Prijzen(db).bronnen(id, code)
+    notering = aandeel["isin"], code, aandeel["valuta"]
+    # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
+    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering), bestanden)
+    with verbinding() as db:
+        controleer_notering(db, id, code)
+        prijzen = Prijzen(db)
+        for bron, bestand in nieuw.items():
+            prijzen.bewaar_bron(id, code, bron, bestand)
+        gegevens = normalisatie.normaliseer_prijs({**bestanden, **nieuw}, reeks, *notering)
+        uitkomst = analyse.prijs(reeks, gegevens)
+        prijzen.bewaar_uitkomst(id, code, uitkomst)
+    return {"code": code, "analyse": uitkomst, "fouten": fouten}
+
+
+def _haal_prijsbronnen(bronnen, bestanden):
+    """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een wisselkoers die
+    de koersdatum nog mist. Na een mislukte opvraag geldt het vorige bestand."""
+    vandaag = datetime.now(TIJDZONE).date()
+
+    def nodig(bron):
+        return (bron not in bestanden or bestanden[bron].opgehaald_op.astimezone(TIJDZONE).date() != vandaag
+                or normalisatie.prijsbron_onvolledig(bron, bestanden))
+
+    def haal(bron):
+        soort, identificatie = bronnen[bron]
+        try:
+            bestand = haal_prijsbron(soort, identificatie)
+            normalisatie.controleer_prijsbron(soort, bestand)
+            return bron, bestand, None
+        except (KeyError, TypeError, ValueError) as fout:
+            return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
+
+    with ThreadPoolExecutor(max_workers=4) as uitvoerder:
+        uitkomsten = list(uitvoerder.map(haal, filter(nodig, bronnen)))
+    return ({bron: bestand for bron, bestand, _ in uitkomsten if bestand},
+            {bron: fout for bron, _, fout in uitkomsten if fout})
 
 
 def rond_af(db, id, code, fout=None):

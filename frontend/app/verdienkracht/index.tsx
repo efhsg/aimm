@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
+import { Uitgesloten, Verslagmelding } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
@@ -27,8 +28,6 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     {ophaaldatum(analyse.opgehaald_op, "short")}
   </time>;
   const verslag = laden ? undefined : analyse?.jaarverslag;
-  const uitgesloten = verslag?.uitgesloten && <> Een verslag over {verslag.boekjaar} staat al onder{" "}
-    <a href={`#uitgesloten-${verslag.boekjaar}`}>Niet in de vergelijking</a>, met de reden.</>;
   const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
@@ -47,7 +46,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
           </div>
           {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
           {verslag?.stand === "actueel" && <div>Jaarverslag over {verslag.boekjaar} verwacht uiterlijk
-            eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.{uitgesloten}</div>}
+            eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>}
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
         {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
@@ -68,11 +67,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     {onderbroken &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
-    {verslag?.stand === "nieuw" && <Melding soort="info" kop="Waarschijnlijk is er een nieuw jaarverslag.">
-      Kies ‘Opnieuw ophalen’ voor de cijfers over {verslag.boekjaar}.{uitgesloten}</Melding>}
-    {analyse && verslag?.stand === "ontbreekt" && <Melding soort="info" kop={`${verslag.boekjaar} ontbreekt in de jaarcijfers.`}>
-      De op {ophaaldatum(analyse.opgehaald_op)} opgehaalde
-      cijfers lopen tot en met {verslag.laatste}.{uitgesloten}</Melding>}
+    {analyse && <Verslagmelding analyse={analyse} verslag={verslag}/>}
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
       {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
         className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}

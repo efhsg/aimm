@@ -9,7 +9,7 @@ from functools import cached_property
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-from .xbrl import IFRS, ISO4217, LEI, US_GAAP, fasb_namespace, samengesteld, ifrs_namespace, ifrs_schema
+from .xbrl import IFRS, INSTANTIE, ISO4217, LEI, US_GAAP, fasb_namespace, samengesteld, ifrs_namespace, ifrs_schema
 
 
 def register(inhoud):
@@ -64,6 +64,24 @@ class Feit:
         return code if self._namen.get(voorvoegsel) == ISO4217 else None
 
     @cached_property
+    def valuta_per_aandeel(self):
+        """De ISO 4217-code van een bedrag per aandeel, of None bij een andere eenheid."""
+        teller, _, noemer = self._d.get("unit", "").partition("/")
+        munt, _, code = teller.partition(":")
+        deler, _, naam = noemer.partition(":")
+        gedeeld = naam == "shares" and self._namen.get(deler) == INSTANTIE
+        return code if gedeeld and self._namen.get(munt) == ISO4217 else None
+
+    @cached_property
+    def uitsplitsing(self):
+        """Per dimensie haar lid, met IFRS-begrippen onder hun standaardvoorvoegsel. Leeg voor de hele groep."""
+        def standaard(begrip):
+            verklaard = isinstance(begrip, str) and begrip.partition(":")[0] in self._namen and ":" in begrip
+            return self._standaard(begrip) if verklaard else begrip
+
+        return {standaard(as_): standaard(lid) for as_, lid in self._d.items() if as_ not in self._KERN}
+
+    @cached_property
     def periode(self):
         """Begindatum ('' bij een stand) en laatste dag, of None als de periode niet op hele dagen valt."""
         start, _, grens = self._d["period"].rpartition("/")
@@ -77,12 +95,13 @@ class Feit:
 
         None als het voorvoegsel een standaardtaxonomie noemt die de namespace niet bevestigt.
         """
-        voorvoegsel, naam = self._d["concept"].split(":", 1)
+        return self._standaard(self._d["concept"])
+
+    def _standaard(self, begrip):
+        voorvoegsel, naam = begrip.split(":", 1)
         if ifrs_namespace(self._namen[voorvoegsel]):
             return samengesteld(IFRS, naam)
-        if voorvoegsel in (IFRS, US_GAAP):
-            return None
-        return self._d["concept"]
+        return None if voorvoegsel in (IFRS, US_GAAP) else begrip
 
     @cached_property
     def taxonomie(self):

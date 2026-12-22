@@ -7,6 +7,8 @@ from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars
+from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
+                    onvolledig as prijsbron_onvolledig)
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestiging: Levering | None = None):
@@ -122,7 +124,7 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 85
+PUBLICATIEKEUZE = 86
 
 
 def verouderd(reeks):

@@ -17,7 +17,11 @@ class Eodhd:
         return self._haal(f"fundamentals/{quote(code, safe='')}")
 
     def koersen(self, code: str, vanaf: date) -> Antwoord:
-        return self._haal(f"eod/{quote(code, safe='')}", {"from": vanaf.isoformat()})
+        """Slotkoersen, ook van een valutapaar (`EURUSD.FOREX`)."""
+        return self._haal(f"eod/{quote(code, safe='')}", {"from": vanaf.isoformat()}, seconden=10)
+
+    def splitsingen(self, code: str) -> Antwoord:
+        return self._haal(f"splits/{quote(code, safe='')}", {"from": "1990-01-01"}, seconden=10)
 
     def zoek(self, tekst: str, beurs: str | None = None) -> Antwoord:
         vraag = {"type": "stock", "limit": "50"}
@@ -25,9 +29,9 @@ class Eodhd:
             vraag["exchange"] = beurs
         return self._haal(f"search/{quote(tekst, safe='')}", vraag)
 
-    def _haal(self, pad: str, vraag: dict[str, str] | None = None) -> Antwoord:
+    def _haal(self, pad: str, vraag: dict[str, str] | None = None, **opties) -> Antwoord:
         query = urlencode({**(vraag or {}), "fmt": "json", "api_token": self._sleutel})
-        antwoord = haal(f"{_URL}/{pad}?{query}", "EODHD")
+        antwoord = haal(f"{_URL}/{pad}?{query}", "EODHD", **opties)
         if antwoord.inhoud is None:
             return antwoord
         # Een antwoord mag de sleutel niet meedragen naar de database.
