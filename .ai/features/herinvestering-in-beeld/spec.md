@@ -68,10 +68,10 @@ Ontbrekend is geen nul. Wat vaststaat, blijft staan.
 | Situatie | Wat ik zie | Voorbeeld in de broncache |
 |---|---|---|
 | Vervangingsbehoefte ontbreekt in een jaar | Het punt van de investering staat er. De stippellijn en de band beginnen of stoppen. De reden staat onder het beeld. | Shell 2021, Ahold Delhaize 2020 |
-| Vervangingsbehoefte ontbreekt in alle jaren | Alleen de lijn van de investeringen, zonder band en zonder kerncijfer. De reden staat erbij. | Netflix |
+| Vervangingsbehoefte ontbreekt in alle jaren | Alleen de lijn van de investeringen, zonder band en zonder kerncijfer. De reden staat erbij. | Netflix, Sligro, ASML |
 | Alleen een grens bekend | Het punt van de vervangingsbehoefte heet "hoogstens", het verschil "minstens". Een negatieve ondergrens houdt het minteken en krijgt geen tekortarcering. De uitleg van de analyse blijft staan. | Disney |
 | Geen gemiddelde | Op de plek van het kerncijfer staat "Ontbreekt" met de reden van de analyse. | Disney, Netflix |
-| Geen enkel bedrag | Geen grafiek. De redenen per jaar staan als tekst. | Sligro, ASML |
+| Geen enkel bedrag | Geen grafiek. De redenen per jaar staan als tekst. | Niet gezien bij de zes aandelen, zie proef in de Loop |
 | Negatief verschil zonder grens | De band onder de stippellijn is gearceerd en het verschil krijgt een minteken. | Niet gezien bij de zes aandelen |
 | Jaar telt niet mee in het gemiddelde | De regel "Telt niet mee in de gemiddelden" met de reden blijft staan. | Shell 2021 |
 | Meer dan één valuta | De bedragen staan in tekst, niet op één schaal. | Niet gezien |
@@ -81,8 +81,9 @@ bedrag. De grafiek heeft een `aria-label` met alle jaren en waarden.
 
 ## Bronproef
 
-De bedragen hieronder stonden op 22 december 2026 op het scherm van de ontwikkelomgeving,
-uit de gedeelde broncache. Bedragen in miljoenen. De herkomst per bedrag staat in
+De bedragen hieronder komen uit de gedeelde broncache op 22 december 2026. Voor Netflix,
+Sligro en ASML geldt de actuele analyse uit de [bouwproef](implementation/report.md).
+Bedragen in miljoenen. De herkomst per bedrag staat in **Bekijk bedragen**. Zie ook
 [stap 09](../.archive/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar).
 
 | Onderneming | Jaren | Bruto kasinvesteringen | Geschatte vervangingsbehoefte | Verschil | Gemiddeld |
@@ -91,8 +92,9 @@ uit de gedeelde broncache. Bedragen in miljoenen. De herkomst per bedrag staat i
 | Ahold Delhaize · EUR | 2020 | 2.659 | open | open | telt niet mee |
 | Shell · USD | 2021–2025 | 19.000 · 22.600 · 22.993 · 19.601 · 18.947 | open · 18.145 · 18.367 · 17.702 · 16.918 | open · 4.455 · 4.626 · 1.899 · 2.029 | 21.035 · 17.783 · 3.252 over 2022–2025 |
 | Disney · USD | 2023–2026 | 4.969 · 5.412 · 8.024 · 8.698 | hoogstens 3.626 · 3.434 · 3.859 · 4.419 | minstens 1.343 · 1.978 · 4.165 · 4.279 | geen |
-| Netflix · USD | 2022–2025 | 408 · 349 · 440 · 688 | open | open | geen |
-| Sligro · EUR, ASML · EUR | alle jaren | open | open | open | geen |
+| Netflix · USD | 2021–2025 | minstens 525 · 408 · 349 · 440 · 688 | open | open | geen |
+| Sligro · EUR | 2022–2024 | minstens 61 · 83 · 52 | open | open | geen |
+| ASML · EUR | 2021–2025 | minstens 1.626 · minstens 2.212 · minstens 3.142 · 3.206 · 2.710 | open | open | geen |
 
 Bij Ahold Delhaize en Shell is de status van vervangingsbehoefte en verschil in elk jaar
 "afgeleid uit tabel".
@@ -114,8 +116,11 @@ Open **Verdienkracht** en ga naar `#herinvestering`. Bij Ahold Delhaize heet de 
    met 21.035 tegenover 17.783. 2021 toont alleen 19.000, met de reden eronder.
 4. **Disney.** Bij de punten staat "hoogstens", bij de band "minstens 4.165" voor 2025.
    Er is geen kerncijfer en geen zin over wat vaststaat, wel de reden.
-5. **Netflix.** Ik zie één lijn van 408 naar 688 en geen band.
-6. **Sligro en ASML.** Ik zie geen grafiek, wel per jaar waarom de bedragen open zijn.
+5. **Netflix.** Ik zie één lijn met minstens 525 in 2021, gevolgd door 408, 349, 440 en 688.
+   Er is geen band.
+6. **Sligro en ASML.** Ik zie alleen de investeringslijn, bij Sligro van minstens 61 naar
+   52 en bij ASML van minstens 1.626 naar 2.710. De grenzen uit de bronproef blijven
+   zichtbaar. Ik zie geen band of gemiddeld verschil, wel waarom de overige bedragen open zijn.
 7. Bekijk Ahold Delhaize op een telefoon en in donker. Elk bedrag en elk verschil staat er.
 
 Vergelijk bij Ahold Delhaize en Shell elk bedrag met **Bekijk bedragen**. Controleer dat
@@ -124,6 +129,8 @@ de andere kaarten van Verdienkracht gelijk blijven.
 **Proef in de Loop.** Vergelijk twee bedachte jaren met elk 700 aan investeringen.
 Bij een geschatte vervangingsbehoefte van 740 zie ik **−40** in een gearceerde band
 onder de stippellijn. Bij **hoogstens 740** zie ik **minstens −40** zonder arcering.
+Controleer ook een periode waarin de analyse voor geen enkel jaar een bedrag levert.
+Ik zie dan geen grafiek, wel per jaar waarom de bedragen open zijn.
 
 ## Buiten deze stap
 
