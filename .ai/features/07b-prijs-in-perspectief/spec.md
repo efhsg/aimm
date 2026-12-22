@@ -16,8 +16,12 @@ Deze stap zet dat getal op het tabblad **Prijs** naast twee vergelijkingen.
    boekjaar aan kas overhield, en hoeveel dat is met de gemiddelde kas van vijf jaar.
    Zo zie ik of ook de kas de prijs draagt.
 
-Bij Shell betaal ik 15,9 keer de winst. Dat is meer dan aan het eind van elk van de
-vijf boekjaren. De kas over 2025 is 6,2% van de beurswaarde.
+Bij Shell Amsterdam betaal ik 15,9 keer de winst. Dat is meer dan aan het eind van
+elk van de vier vergelijkbare boekjaren (2022–2025). De huidige notering begon pas
+op 31 januari 2022. De kas over 2025 is 6,2% van de beurswaarde.
+
+Werk het Shell-voorbeeld in de [roadmap](../../../docs/roadmap.md) bij met deze vier
+boekjaren en hun mediaan (ongeveer 11,9).
 
 De eigen historie bewijst niet dat een prijs terecht is. Of het aandeel goedkoop of duur is,
 beoordeel ik bij stap 14. Er staat geen kleuroordeel bij.
@@ -45,11 +49,14 @@ Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
 | Vergelijking | 9,2% met de gemiddelde kas over 2021–2025 |
 | Status | Het voorbehoud van de kas, bij Shell "geschat" en "afgeleid uit toelichting" |
 
-**Kaart "Is deze prijs hoog voor dit bedrijf?"** De grafiek heeft één punt per boekjaar en
-rechts het punt van vandaag. De middelste waarde is een gestreepte lijn. Elk punt draagt
+**Kaart "Is deze prijs hoog voor dit bedrijf?"** De grafiek heeft één punt per berekenbaar boekjaar en
+rechts het actuele punt van 07a. De middelste waarde is een gestreepte lijn. Elk punt draagt
 zijn waarde. Onder de grafiek staat één zin, zoals:
 
-> Vandaag 15,9. Aan het eind van 2021–2025 lag koers / winst tussen 5,0 en 12,4, met 11,5 in het midden.
+> Vandaag 15,9. Aan het eind van de boekjaren 2022–2025 lag koers / winst tussen 5,0 en 12,4, met ongeveer 11,9 in het midden.
+
+Valt 07a terug op een eerdere koersdag, vermeld dan bij het rechterpunt en in de zin
+de werkelijke rekendatum in plaats van ‘vandaag’.
 
 Een hoge waarde kan ook door een lage winst komen. Daarom staat bij elk punt onder de
 jaartallen de winst per aandeel van dat jaar. Bij verlies is er geen punt, wel het verlies.
@@ -58,15 +65,19 @@ aandelenbasis, bijvoorbeeld ‘splitsing 10 voor 1’.
 
 **Bekijk bedragen** toont per boekjaar koers en datum, winst per aandeel, wisselkoers en
 koers / winst. Is de koers omgerekend voor een splitsing, toon dan ook de toegepaste factor.
-Voor het kasrendement staan er kas, wisselkoers en beurswaarde.
+Voor het kasrendement staan er kas, rekendatum, wisselkoers en gebruikte beurswaarde.
 Er is geen periodekeuze. Banken en verzekeraars houden de melding van 07.
 
 ## Methode
 
 **Koers / winst per boekjaar.** Deel de slotkoers van de laatste handelsdag op of vóór het
-boekjaareinde door de verwaterde winst per aandeel over dat jaar. Gebruik de gekozen
-notering, zonder correctie voor dividend. Reken bij een andere valuta om met de
-wisselkoers van die handelsdag.
+boekjaareinde door de verwaterde winst per aandeel over dat jaar. Gebruik de slotkoers
+zonder dividendcorrectie. Reken bij een andere valuta om met de wisselkoers van die handelsdag.
+
+Volg de grenzen van 07a voor het begin en de continuïteit van de gekozen notering.
+Is het begin onbevestigd zonder aanwijzing voor een wisseling, behoud dan de historie
+met het voorbehoud van 07a. Bij onzekerheid over alleen een splitsing telt per boekjaar
+of koers en winst op dezelfde aandelenbasis staan.
 
 **Winst per aandeel per boekjaar.** Gebruik het bedrag uit het jaarverslag over dat jaar.
 Ontbreekt dat verslag, gebruik dan het vergelijkende cijfer uit het volgende verslag.
@@ -97,9 +108,13 @@ Het gemiddelde is ongeschikt: één jaar met bijna geen winst trekt het scheef.
 Toon het laagste, middelste en hoogste getal vanaf drie jaren. Noem de jaren die ontbreken.
 Bij minder dan drie jaren blijven alleen de punten staan.
 
-**Kasrendement.** Deel **Kas na leases en rente** van het laatste boekjaar door de beurswaarde
-van 07. Reken de kas om met dezelfde wisselkoers als bij koers / winst. Deel voor de
-vergelijking de gemiddelde kas door diezelfde beurswaarde. Gebruik van de laatste vijf
+**Kasrendement.** Deel **Kas na leases en rente** van het laatste boekjaar en de gemiddelde
+kas door dezelfde beurswaarde. Gebruik de slotkoers en het aantal aandelen van 07.
+Is omrekening nodig, volg dan de datumkeuze van 07a voor koers / winst. Gebruik de
+wisselkoers en de slotkoers van diezelfde dag. Toon bij terugval de rekendatum op de
+tegel Kasrendement. De tegel Beurswaarde behoudt de nieuwste koers.
+
+Gebruik van de laatste vijf
 jaren alleen de jaren die volgens Verdienkracht vergelijkbaar zijn met het laatste boekjaar,
 in dezelfde valuta. Noem de gebruikte jaren. Bij minder dan drie blijft alleen de vergelijking
 open. Neem elk voorbehoud van de kasmaat over. Geeft
@@ -109,18 +124,23 @@ Aandelenbeloning is er niet van afgetrokken. Beide staan bij de uitleg in de kaa
 
 **Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
 winst per aandeel per boekjaar, Analyse rekent en bewaart de uitkomst bij Prijs, Rapportage toont.
-Koersen en wisselkoersen van afgesloten boekjaren hoeven maar één keer te worden opgehaald.
+Gebruik de koers- en wisselkoersreeksen die [07a](../.archive/07a-koersverloop/spec.md)
+al bewaart, zonder extra opvraag. Ga voor de historische koers uit van de geleverde
+slotkoers. De grafiekpunten van 07a staan al op de huidige aandelenbasis.
 Openen haalt geen jaarstukken op en verandert Verdienkracht niet.
 
 ## Wanneer een uitkomst open blijft
 
 | Situatie | Wat ik zie |
 |---|---|
+| Boekjaareinde vóór de begindatum van 07a | Dat jaar blijft open met de reden en de begindatum van de notering |
+| 07a sluit de slotkoers uit wegens een eerdere ISIN zonder bekende wisseldatum, een onderbreking of een onverklaarde sprong | Dat jaar blijft open met de reden uit 07a |
 | Verlies of nul winst in een boekjaar | Het verlies per aandeel, zonder punt. Dat jaar telt niet mee in de mediaan |
 | Koers, wisselkoers of winst van een jaar ontbreekt | Dat jaar open met de reden, de andere jaren blijven staan |
-| Koers / winst van vandaag is open | De historie blijft staan, zonder punt voor vandaag |
+| Actuele koers / winst is open | De historie blijft staan, zonder actueel punt |
 | Kas van het laatste jaar ontbreekt | Kasrendement ontbreekt, met de reden van Verdienkracht |
 | Beurswaarde is open | Kasrendement open met de reden uit 07 |
+| Omrekening van kas nodig en geen geschikte dag met beide koersen | Kasrendement open met de reden |
 | Negatieve kas | Een negatief percentage |
 | Certificaat of onbekende eenheid | Historie en kasrendement open |
 
@@ -129,8 +149,10 @@ Openen haalt geen jaarstukken op en verandert Verdienkracht niet.
 Gedaan op 22 december 2026 met de jaarverslagen in de broncache en slotkoersen van EODHD,
 bij zestien reguliere ondernemingen.
 
-**De historie is te maken.** Alle zestien hebben genoeg jaren met winst om drie waarden te
-berekenen. Bij Sligro ontbreekt 2025 en was 2020 een verliesjaar; daar blijven vier jaren over.
+**De historie.** Alle zestien hebben ten minste drie winstjaren. Bij Shell Amsterdam
+begint de handel onder de huidige ISIN volgens [07a](../.archive/07a-koersverloop/spec.md)
+op 31 januari 2022. Daardoor valt 2021 af voor koers / winst en blijft het meetellen
+voor de gemiddelde kas. Bij Sligro ontbreekt 2025 en was 2020 een verliesjaar. Daar blijven vier jaren over.
 
 **Shell Amsterdam 2025.** [TradeDirect, EAM](https://cug.tradedirect.ch/td/details/overview/115606002%2C38%2C814?lang=en_GB)
 bevestigt de slotkoers van 31,475 EUR op 31 december. Het [jaarverslag, winst-en-verliesrekening en noot 31](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm)
@@ -161,8 +183,13 @@ op 21 december 2026 geeft dat **6,2%**.
 261,6. De mediaan over 2021–2025 blijft 20,9; het gemiddelde zou 67,6 zijn.
 
 **De kas is bij de helft bekend.** Acht van de zestien hebben kas over het laatste boekjaar:
-Shell, Ahold Delhaize, Netflix, Disney, TotalEnergies, Apple, Nike en Air Liquide. Bij Nike is de
-beurswaarde open. Bij ASML, Alphabet, LVMH, Sligro, Genuine Parts, Airbus, Heineken en Walmart
+Shell, Ahold Delhaize, Netflix, Disney, TotalEnergies, Apple, Nike en Air Liquide.
+In de [proef van 07](../.archive/07-huidige-prijs/implementation/report.md) bleef de
+beurswaarde open bij onder meer Nike, Apple, Air Liquide en Ahold Delhaize.
+[07a](../.archive/07a-koersverloop/implementation/report.md) bewijst inmiddels één
+aandelenklasse bij Shell. Bij Ahold [ontbreekt dat bewijs nog](../../bugfix/.archive/prijs-bij-bronuitval/report.md).
+
+Bij ASML, Alphabet, LVMH, Sligro, Genuine Parts, Airbus, Heineken en Walmart
 zijn de bruto investeringen onzeker. 09k lost dat voor een deel op. Deze stap wacht daar niet op.
 
 ## Acceptatietest eigenaar
@@ -173,13 +200,19 @@ De historie verandert niet door een nieuwere koers.
 
 | Aandeel | Vandaag | Koers / winst per boekjaar | Laagste · midden · hoogste | Kasrendement (gemiddelde kas) |
 |---|---:|---|---|---:|
-| Shell · Amsterdam | 15,9 | 2021–2025: 8,5 · 5,0 · 11,5 · 12,4 · 12,3 | 5,0 · 11,5 · 12,4 | 6,2% (9,2%) |
-| Ahold Delhaize · Amsterdam | 14,3 | 2021–2025: 13,9 · 10,6 · 13,4 · 16,6 · 13,8 | 10,6 · 13,8 · 16,6 | 7,6% (6,4%) |
+| Shell · Amsterdam | 15,9 | 2022–2025: 5,0 · 11,5 · 12,4 · 12,3 | 5,0 · ≈ 11,9 · 12,4 | 6,2% (9,2%) |
+| Ahold Delhaize · Amsterdam | 14,3 | 2021–2025: 13,9 · 10,6 · 13,4 · 16,6 · 13,8 | 10,6 · 13,8 · 16,6 | Open met de reden uit 07 (één aandelenklasse is niet bewezen) |
 | Sligro · Amsterdam | 16,9 | 2021–2024: 47,3 · 18,7 · 113,3 · 20,6 | 18,7 · 34,0 · 113,3 | Ontbreekt, met reden |
 | Netflix · VS | 24,9 | 2021–2025: 53,6 · 29,6 · 40,5 · 44,9 · 37,1 | 29,6 · 40,5 · 53,6 | 3,7% (2,4%) |
 
-1. **Shell.** Reken 2025 na: 31,475 EUR × 1,17566 / 3,00 USD = 12,3. Het kasrendement is
+1. **Shell.** Bij 2021 zie ik waarom het punt ontbreekt. De huidige notering begon op
+   31 januari 2022. Controleer de mediaan met de onafgeronde waarden van 2023 en 2025.
+   De regel voor 07b in de roadmap noemt dezelfde vier jaren en dezelfde mediaan.
+   Reken 2025 na: 31,475 EUR × 1,17566 / 3,00 USD = 12,3. Het kasrendement is
    16.507 miljoen USD / 1,07044 / 250.070 miljoen EUR = 6,2%.
+   Ontbreekt in de [proef van 07a](../.archive/07a-koersverloop/spec.md) de wisselkoers
+   van 22 december, dan blijven 15,9 en 6,2% zichtbaar met datum 21 december.
+   De tegel Beurswaarde toont de waarde van 22 december.
 2. **Sligro.** Bij 113,3 zie ik ook de winst van 0,14 EUR per aandeel. Zo begrijp ik dat de
    lage winst dit getal verklaart. 2020 staat er als verliesjaar, zonder punt. Voor 2025 blijft de waarschuwing uit 07 staan.
 3. **Netflix.** Tussen 19,83 USD per aandeel in 2024 en 2,53 USD in 2025 zie ik de splitsing
