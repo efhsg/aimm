@@ -4,7 +4,7 @@ export type Feit = {
   waarde: string; teken: number | null; referentie: string; publicatie: string | null; bekend_op: string | null;
   link: string | null; link_reden: string | null; lid?: string;
   /** De plaats van een bedrag in de tabel van een XBRL-tekstblok; een deelbedrag kan in de voetnoot staan. */
-  tabel?: { regel: string; kolom: string; eenheid: string; gedrukt?: string; voetnoot?: string };
+  tabel?: { regel: string; kolom: string; eenheid: string; status: string; gedrukt?: string; voetnoot?: string };
   regel?: { tabel: string; pad: string };
   bewijs?: { ankers: [string, string][]; rekenrelaties: [string, string, string][] };
 };
@@ -50,8 +50,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     verwerkt?: string[];
     kasmaat?: Kasmaat;
   };
-  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen; met `grens` is het verschil een ondergrens. */
-  herinvestering?: MetHerkomst & { verschil?: string; grens?: string; reden?: string };
+  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen; met `grens` is het verschil een ondergrens. `status` per regel. */
+  herinvestering?: MetHerkomst & { verschil?: string; grens?: string; reden?: string; status?: Record<string, string> };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -171,7 +171,7 @@ export type Uitkomst = { analyse: {
     regels: [string, string][];
     perioden: Record<number, {
       jaren: number[]; uitgesloten: Record<string, string>; valuta?: string; gemiddelden?: Record<string, string>;
-      reden?: string; grens_uitleg?: string; voorbehoud?: string;
+      status?: Record<string, string>; reden?: string; grens_uitleg?: string; voorbehoud?: string;
     }>;
   } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };

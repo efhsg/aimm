@@ -282,6 +282,15 @@
   left: 0;
 }
 
+.status {
+  display: block;
+  font-family: var(--font);
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
 .kas tbody .vrij :is(th, td) {
   font-weight: 700;
   background: var(--elevated);

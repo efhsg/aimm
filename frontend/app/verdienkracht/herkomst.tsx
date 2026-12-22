@@ -112,7 +112,7 @@ function Bronfeit({ f, bevestigt }: { f: Feit; bevestigt: boolean }) {
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
   return <p>
     <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
-    {f.tabel && <><br/>Tabel in het tekstblok · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}
+    {f.tabel && <><br/>Tabel in het tekstblok · {f.tabel.status} · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}
       <br/>{f.tabel.voetnoot ? <>Voetnoot · {f.tabel.voetnoot}</> : <>Gedrukt als {f.tabel.gedrukt}</>}</>}
     {f.teken === 0 && <><br/>Telt niet mee</>}
     {bevestigt && <><br/>Bevestigt hetzelfde bedrag · telt niet mee</>}

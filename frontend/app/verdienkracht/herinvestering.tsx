@@ -3,6 +3,11 @@ import { MIN, bedragNotatie, jarenreeks, miljoen, perTekst } from "./notatie";
 import { Herkomst } from "./herkomst";
 import styles from "../verdienkracht.module.css";
 
+/** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
+function Status({ tekst }: { tekst?: string }) {
+  return tekst ? <small className={styles.status}>{tekst}</small> : null;
+}
+
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte, per jaar en gemiddeld over de periode. */
 export function Herinvestering({ analyse, periode }: Uitkomst & { periode: number }) {
   const { regels, perioden } = analyse.herinvestering ?? {};
@@ -29,8 +34,9 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "verschil" ? styles.vrij : undefined}>
           <th scope="row">{naam.replace("vervangings", "vervangings\u00AD")}</th>
           {reeks.map(r => <td className="num" key={r.jaar}>
-            {waarde(r, veld) != null && grens(r, veld) && <><small>{grens(r, veld)}</small><br/></>}{bedrag(waarde(r, veld))}</td>)}
-          {gemiddelden && <td className="num">{miljoen(gemiddelden[veld])}</td>}
+            {waarde(r, veld) != null && grens(r, veld) && <><small>{grens(r, veld)}</small><br/></>}{bedrag(waarde(r, veld))}
+            <Status tekst={r.herinvestering?.status?.[veld]}/></td>)}
+          {gemiddelden && <td className="num">{miljoen(gemiddelden[veld])}<Status tekst={selectie.status?.[veld]}/></td>}
         </tr>)}</tbody>
       </table>
     </div>
@@ -51,7 +57,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <div className="card-b">{reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
         <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
         <ul>{regels.map(([veld, naam]) => <li key={veld}>{naam} · {waarde(rij, veld) == null ? "—"
-          : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}
+          : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}
           <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}
             eenheid={rij.kas?.valuta && `miljoenen ${rij.kas.valuta}`}/></li>)}</ul>
       </section>)}</div>

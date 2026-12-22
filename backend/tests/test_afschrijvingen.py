@@ -31,7 +31,7 @@ NOOT = "<div>[A] Includes impairment losses (€5 million).</div>"
 
 
 def leases(*rijen, noot=""):
-    return "The right-of-use assets are as follows:" + tabel(*rijen) + noot
+    return "Right-of-use assets are included in property, plant and equipment for the following amounts:" + tabel(*rijen) + noot
 
 
 def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
@@ -53,7 +53,7 @@ def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
         (verlies, ("Reversals", "(1)", "(4)")), (verlies, terug, netto), (netto, verlies, terug))] == [61, 61, 61]
     assert [uitkomst(2025, lasten(*r)) for r in (
         (verlies, ("Write-backs", "(1)", "(4)")), (verlies, terug, ("Net impairment losses", "8", "16")),
-        (verlies, ("Impairment of goodwill", "4", "4")), (("Impairment losses<sup>A</sup>", "10", "20"), terug)
+        (verlies, ("Impairment of goodwill", "4", "4")), (("Impairment losses", "10 [A]", "20"), terug)
     )] == [None] * 4
     assert uitkomst(2025, lasten(verlies, terug, erna="Other")) is None
 
@@ -62,12 +62,14 @@ def test_elke_kop_voetnoot_en_onderdeelregel_is_verklaard():
     assert uitkomst(2025, lease=leases(("€ million", "2025", "", ""), delen, (rij[0], "30", "25", "55"))) == 91 - 55
     for lease in (leases(("", "Buildings", ""), kop, rij), leases(("", "", "Buildings"), kop, rij),
                   leases(("Buildings", "2025", "2024"), ("€ million", "", ""), rij),
+                  leases(kop, ("", "Depreciation including impairment losses", ""), rij),
                   leases(kop, ("Buildings", "", ""), rij), "<p>Buildings</p>" + tabel(kop, rij)):
         assert uitkomst(2025, lease=lease) is None
 
     # Een voetnoot telt alleen in het jaar waar het merk bij staat; elk ander merk laat het bedrag open.
-    bij_jaar = leases(("€ million", "2025<sup>A</sup>", "2024"), rij, noot=NOOT)
-    assert (uitkomst(2025, lease=bij_jaar), uitkomst(2024, lease=bij_jaar)) == (91 - 25, 104 - 25)
+    for bij_jaar in (leases(("€ million", "2025<sup>A</sup>", "2024"), rij, noot=NOOT),
+                     leases(("€ million", "2025", "[A]", "2024"), (rij[0], "30", "", "25"), noot=NOOT)):
+        assert (uitkomst(2025, lease=bij_jaar), uitkomst(2024, lease=bij_jaar)) == (91 - 25, 104 - 25)
     een_jaar = leases(("€ million", "2025"), (rij[0] + "<sup>A</sup>", "30"), noot=NOOT)
     assert uitkomst(2025, lease=een_jaar) == 91 - 25
     for lease in (leases(kop, (rij[0] + "<sup>A</sup>", "30", "25"), noot=NOOT),
@@ -86,23 +88,20 @@ def test_directe_post_en_mutatiestaat():
     kop = ("En millions d’euros", "Au 1er janvier 2024", "Amortissements de la période", "Pertes de valeur",
            "Cessions", "Au 31 décembre 2024")
 
-    def staten(totaal="(2 310,9)", recht="Droits d’utilisation", subsidie=None):
+    def staten(totaal="(2 310,9)", recht="Droits d’utilisation"):
         materieel = tabel(kop, ("Constructions", "(1 000,0)", "(2 071,2)", "(10,0)", "50,0", "(3 031,2)"),
                           (recht, "(500,0)", "(239,7)", "-", "20,0", "(719,7)"),
                           ("Total immobilisations corporelles", "(1 500,0)", totaal, "(10,0)", "70,0", "(3 750,9)"))
         immaterieel = tabel(kop, ("Logiciels", "(100,0)", "(150,1)", "-", "5,0", "(245,1)"),
                             ("Autres", "(50,0)", "(53,0)", "-", "-", "(103,0)"),
                             ("Total immobilisations incorporelles", "(150,0)", "(203,1)", "-", "5,0", "(348,1)"))
-        toelichting = {LAST: tabel(("En millions d’euros", "2024"), ("Reprises de subventions", subsidie))} if subsidie else {}
         return {IFRS + "DisclosureOfPropertyPlantAndEquipmentExplanatory": materieel,
-                IFRS + "DisclosureOfIntangibleAssetsExplanatory": immaterieel, **toelichting}
+                IFRS + "DisclosureOfIntangibleAssetsExplanatory": immaterieel}
 
     def frans(posten=(), **anders):
         return vervanging(2024, dict(posten), staten(**anders), "fr")
 
     assert (frans(), frans({direct: 2514, lease: 240})) == (2274.3, 2274)
-    # Een verschil met een directe post telt alleen als de genoemde subsidies het precies verklaren.
-    assert frans({direct: 2480, lease: 240}, subsidie="34,0") == 2274
-    assert [frans({direct: 2480, lease: 240}), frans({direct: 2480, lease: 240}, subsidie="20,0"),
-            frans({direct: 2514, lease: 220})] == [None] * 3
+    # Een staat die een directe post tegenspreekt, vervangt haar nooit.
+    assert [frans({direct: 2480, lease: 240}), frans({direct: 2514, lease: 220})] == [None] * 2
     assert [frans(totaal="(2 310,0)"), frans(recht="Autres immobilisations")] == [None] * 2

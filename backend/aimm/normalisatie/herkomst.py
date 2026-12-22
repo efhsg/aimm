@@ -149,8 +149,9 @@ def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None
         "feiten": feiten,
         "bevestigd": sorted(set(bevestigd) - gebruikt),
     }
-    if ruw.get("uitleg"):
-        herkomst["uitleg"] = ruw["uitleg"]
+    for veld in ("uitleg", "status"):
+        if ruw.get(veld):
+            herkomst[veld] = ruw[veld]
     if proef := ruw.get("tegenproef"):
         # De controle vanuit de gerapporteerde winst, met elk feit uit dezelfde publicatie.
         herkomst["tegenproef"] = {

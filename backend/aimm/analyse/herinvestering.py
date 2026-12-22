@@ -26,6 +26,9 @@ def _jaar(kas):
         return {"reden": reden, "herkomst": {"verschil": {"reden": reden, "feiten": []}}}
     uitkomst = {"verschil": str(Decimal(bedragen["investeringen"]) - Decimal(bedragen["vervanging"])),
                 "herkomst": {"verschil": formule(_VERSCHIL, *((naam, ["kas", v]) for v, naam in _VELDEN.items()))}}
+    # Normalisatie bepaalt de status; het verschil rust op hetzelfde bedrag.
+    if status := herkomst["vervanging"].get("status"):
+        uitkomst["status"] = dict.fromkeys(("vervanging", "verschil"), status)
     if "bovengrens" in kas:
         uitkomst["grens"] = kas["bovengrens"]
     return uitkomst
@@ -61,6 +64,8 @@ def _periode(jaren):
                "verschil": [r["herinvestering"]["verschil"] for r in paren]}
     periode["valuta"] = paren[0]["kas"]["valuta"]
     periode["gemiddelden"] = {v: str(sum(map(Decimal, reeks)) / len(paren)) for v, reeks in reeksen.items()}
+    if status := {v: s for r in paren for v, s in r["herinvestering"].get("status", {}).items()}:
+        periode["status"] = status
     return periode
 
 
