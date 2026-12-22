@@ -1,6 +1,6 @@
 # Stap 07a — Koersverloop
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -48,8 +48,10 @@ op die dag. Sluit een eerdere ISIN ook uit bij een gelijk gebleven ticker of
 een ISIN-wijziging door splitsing of samenvoeging. Meld waarom de reeks korter is.
 Ontbreekt een betrouwbare begindatum zonder aanwijzing voor een wisseling,
 toon dan de beschikbare reeks en het percentage met het zichtbare voorbehoud
-dat het begin van de notering niet is bevestigd. Bij aanwijzingen voor een
-wisseling toon ik alleen het aantoonbaar vergelijkbare deel met uitleg.
+dat het begin van de notering niet is bevestigd. Een bron die de vroegere
+aandelen of certificaten op die beurs aan een andere ISIN koppelt of hun
+vervanging meldt, is zo'n aanwijzing. Toon dan alleen aantoonbaar vergelijkbare
+koersen met uitleg. Zonder twee zulke koersen blijft de verandering open.
 
 Gebruik de slotkoers zonder dividendcorrectie. Maak oudere koersen vergelijkbaar
 met de laatste koers door alleen nog niet verwerkte splitsingen toe te passen.
@@ -113,11 +115,27 @@ De CFI-opvraag van 07 vraagt het datumveld nog niet op. Een gelijkwaardige
 bron volstaat. De datum van een andere handelsplaats of de ingangsdatum van
 een registerwijziging bewijst de begindag op XAMS niet.
 
-De lange EODHD-reeks voor SHELL.AS uit de bronproef van AIMM #111 begint al
-op 2 januari 1986. Shell meldt in het jaarverslag dat de A- en B-aandelen op
-29 januari 2022 zijn samengevoegd. De eerste slotkoers van de huidige notering
-op XAMS is **22,57 EUR op 31 januari 2022**. Tot 45,675 EUR op 22 december
-2026 is de verandering **+102,4%**. Koersen van vóór de wisseling tellen niet mee.
+[Shell bevestigt op 31 januari 2022](https://www.shell.com/news-and-insights/newsroom/news-and-media-releases/_jcr_content/root/main/section/simple_1285915735/call_to_action_copy__876059154/links/item0.stream/1742566955507/e7fdc6470f3fac2d5279ce45b136e5d54038947e/2022-press-releases.pdf#page=19)
+de samenvoeging van A en B op 29 januari en de handelsstart op 31 januari
+in Amsterdam en Londen (gewone aandelen) en New York (certificaten).
+Volgens [Shells tijdschema en nieuwe identificatiecodes](https://www.shell.com/investors/shareholder-meetings/_jcr_content/root/main/section/simple/list/list_item.multi.stream/1663830592240/854b0775d99b00a688d41375a7bf7542615dcd80/rns-20-december-2021.pdf)
+was 28 januari de laatste handelsdag van A en B. In New York begon de handel
+onder US7802593050 voorwaardelijk als SHEL WI op 31 januari en regulier als
+SHEL op 1 februari.
+
+Vaste EODHD-dagkoersen rond de wisseling (`close` zonder dividendcorrectie,
+niet `adjusted_close`), in de geleverde eenheid:
+
+| Notering | 28 januari 2022 (uitsluiten) | 31 januari 2022 | 1 februari 2022 |
+|---|---:|---:|---:|
+| SHELL.AS (EUR) | 22,795 | 22,57 | 23,375 |
+| SHEL.LSE (pence) | 1.895,2 | 1.886,6 | 1.946,6 |
+| SHEL.US (USD) | 51,04 | 51,40 | 52,68 |
+
+[Beursgenoten, bron ShareCompany/BIQH](https://www.beursgenoten.nl/koersen/euronext-aandelen-amsterdam/shell/adviezen/21)
+bevestigt de Amsterdamse slotkoers van **22,57 EUR op 31 januari 2022**.
+EODHD (`splits`, SHELL.AS) meldt van die dag tot en met 22 december 2026
+geen splitsing. Tot 45,675 EUR is de verandering dus **+102,4%**.
 
 **Laatste maand.** Op 22 december 2026 bevatte de opgeslagen EODHD-levering van SHELL.AS 22
 slotkoersen van 23 november tot en met 22 december. De eerste was 42,83 EUR,
@@ -157,9 +175,13 @@ toe. Dan wordt de verhouding **16,3** op 22 december. Laat alle passende
 wisselkoersen weg. Alleen koers / winst valt weg. Herstel de oorspronkelijke
 invoer en laat om beurten elk van de twee bewijzen voor de aandelenklasse weg.
 Alleen de beurswaarde valt weg. Hetzelfde geldt bij één gewone klasse met
-daarnaast uitstaande preferente aandelen. Controleer dat Shell New York
-wel een eigen koerslijn krijgt en beide berekeningen openlaat. Bij een
-onderneming met twee klassen blijft de beurswaarde ook bij gelijke aantallen open.
+daarnaast uitstaande preferente aandelen. Kies **Alles** bij Shell Londen en
+New York. Controleer per beurs dat de lijn en het percentage geen koersen
+van vóór 31 januari 2022 bevatten en dat de reden zichtbaar is. Tel in
+New York 31 januari alleen mee als de koers aan de nieuwe certificaten te
+koppelen is. De eigen koerslijn blijft zichtbaar, koers / winst en beurswaarde
+blijven daar open. Bij een onderneming met twee klassen blijft de beurswaarde
+ook bij gelijke aantallen open.
 Bij ING zie ik de grafiek en de melding van 07.
 
 Toon met Netflix rond de splitsing van tien voor één in november 2025 de
