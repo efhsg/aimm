@@ -12,7 +12,6 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from aimm.app import Verdienkracht
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import PUBLICATIEKEUZE, bevestigde_koppeling, gegevensbasis, identiteit
 from aimm.noteringen import Notering
@@ -42,6 +41,8 @@ def test_eerder_bewijs_beslist_over_elke_nieuwe_koppeling(tmp_path, monkeypatch)
     url = os.getenv("AIMM_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Voor de opslag van een overgang is AIMM_TEST_DATABASE_URL nodig")
+    from aimm.app import Verdienkracht  # vraagt de instellingen van de API, die er zonder database niet zijn
+
     for map_ in ("bronnen", "selecties"):
         (tmp_path / map_).mkdir()
     monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)

@@ -3,7 +3,7 @@
 # ziet dezelfde map als /projects/aim/aimm-cache, maar dat pad kent de engine niet. AIMM_CACHE kiest een andere
 # map op de host van de engine. Kan de engine die niet koppelen, dan stopt Docker met de reden; er is geen
 # terugval op de standaardcache. Een container koppelt de cache op $koppelpunt, alleen-lezen behalve voor de app op
-# main en de overgang.
+# main.
 cache=${AIMM_CACHE:-/opt/dev/aim/aimm-cache}
 case $cache in
     *,*|[!/]*) echo "Ongeldig: AIMM_CACHE moet een absoluut pad zonder komma op de host van de testengine zijn" >&2

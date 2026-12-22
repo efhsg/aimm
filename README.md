@@ -339,38 +339,3 @@ waarom, staat op één plek: [`beoordeel`](backend/aimm/opruimen.py). De keuze v
 register blijven allebei. Bewaart op dat moment een andere
 omgeving, dan gaat dat voor en ruimt een volgende verversing op. Mist een gekozen levering een bestand, dan
 verdwijnt er niets. Het log van de API noemt het aantal verwijderde leveringen en bestanden.
-`sh scripts/overgang.sh opruimen` toont op de host zonder iets te wijzigen wat over alle ondernemingen zou verdwijnen.
-
-## Overgang
-
-Eenmalig op de host, naar één broncache (stap 09l). Elke opdracht kan opnieuw draaien en stopt met de reden.
-`voorbereiden` legt per aandeel de gekozen levering, jaarcijfers en analyse vast in de database van de app; in de
-gedeelde cache komt alleen een leeg bestand `overgang`. Tot de overgang is afgerond, ruimt de
-app zelf niets op. Wijkt een aandeel na de release daarvan af, dan start de opdracht zelf de vorige versie met de oude
-opslag en ruimt niets op. Dat kan ook met `sh scripts/overgang.sh terug`. Ververs of wijzig daarom geen aandeel tussen
-`voorbereiden` en het afronden.
-
-Doorloop de stappen na de release op één dag. Tot `opruimen akkoord` noemt de database ook oude leveringen waarvan de
-bestanden bewust niet in de cache staan. Een dagelijkse back-up meldt die dan als fout en behoudt de goede kopieën. De
-back-up van `voorbereiden` (haar dump met `documents/`) houdt de oude leveringen herstelbaar en wordt
-niet overschreven.
-
-| Wanneer | Opdracht | Resultaat |
-|---|---|---|
-| Vóór de release, vanuit de vrij te geven werkmap | `sh scripts/overgang.sh voorbereiden` | Back-up, rechten met bewijs van toegang, de vorige versie bewaard en de uitgangssituatie per aandeel |
-| | `sh scripts/overgang.sh overnemen` | De bestanden van de leveringen die blijven staan in de cache; de app merkt niets |
-| | `sh scripts/overgang.sh vergelijken` | De cijfers zijn uit de cache te herleiden. Geef bij een verschil niet vrij |
-| Direct na de release, op `main` | `sh scripts/overgang.sh overnemen` | Ook wat intussen is bijgekomen |
-| | `sh scripts/overgang.sh registreren` | Elke actuele levering met bekend verzoek in het register; de rest met reden |
-| | `sh scripts/overgang.sh vergelijken` | Per aandeel gelijk, zonder cijfers, nieuw of verschil met de uitgangssituatie. Bij een verschil: terug naar de oude opslag |
-| | `sh scripts/overgang.sh opruimen` | De lijst van wat verdwijnt, zonder iets te wijzigen |
-| Na akkoord op die lijst | `sh scripts/overgang.sh opruimen akkoord` | Vergeleken, opgeruimd, opnieuw vergeleken en afgerond |
-| | `sh scripts/overgang.sh herstelproef` | Een nieuwe back-up van alleen wat blijft, hersteld in een lege omgeving |
-
-Verwijder daarna de oude aanvullende kopie van de cache uit de back-up: het bestand
-`~/.config/systemd/user/aimm-backup.service.d/bronproeven.conf`, gevolgd door `systemctl --user daemon-reload`.
-De bestaande kopieën in `/srv/aimm-backups/bronproeven/` blijven staan. Het oude volume `aimm_bronnen` verdwijnt pas
-na een geslaagde `herstelproef` en uitdrukkelijk akkoord van Erwin, met `docker volume rm aimm_bronnen`. Verwijder dan ook `aimm-api:voor-overgang` en `compose.terug.yaml`.
-
-Bij de terugkeer krijgt de cache ook de oude leveringen, zodat de back-up blijft slagen. Draai na een verversing in de
-vorige versie eerst `overnemen`: de back-up kopieert de cache, niet het oude volume. Een volgende release zet de nieuwe versie weer aan; begin dan opnieuw met `voorbereiden`.

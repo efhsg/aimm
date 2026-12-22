@@ -555,10 +555,8 @@ class Broncache:
     # ------------------------------------------------------------ opruimen, alleen door de app op main
 
     @contextmanager
-    def opruimen(self, *, in_overgang=False):
-        """Geeft None als er mag worden opgeruimd, en anders de reden waarom niet.
-
-        Bewaren gaat voor. Tot de overgang is afgerond, ruimt alleen de overgang zelf op."""
+    def opruimen(self):
+        """Geeft None als er mag worden opgeruimd, en anders de reden waarom niet: bewaren gaat voor."""
         if self.eigen:
             raise ValueError("Een testomgeving ruimt de gedeelde broncache niet op.")
         if not (self.map / "register").is_dir():
@@ -569,24 +567,7 @@ class Broncache:
             except BlockingIOError:
                 yield "Een andere omgeving bewaart op dit moment een levering."
             else:
-                yield (None if in_overgang or not self.overgang_loopt() else
-                       "De overgang naar één broncache is nog niet afgerond (scripts/overgang.sh).")
-
-    def blokkeer_opruimen(self):
-        """Zolang dit lege bestand er staat, is de overgang niet afgerond. Wat zij vergelijkt, bewaart de app zelf
-        (`Uitgangssituatie`): elke testomgeving leest deze cache."""
-        _schrijf(self.map / "overgang", b"", overschrijf=True)
-
-    def overgang_loopt(self):
-        """Of de overgang naar één broncache is begonnen en nog niet afgerond."""
-        try:
-            return bool((self.map / "overgang").stat())
-        except FileNotFoundError:
-            return False
-
-    def geef_opruimen_vrij(self):
-        (self.map / "overgang").unlink(missing_ok=True)
-        _synchroniseer(self.map)
+                yield None
 
     def verwijder_vermeldingen(self, kenmerken):
         """Haal deze leveringen uit het register. Hun bestanden blijven tot `verwijder_bestanden`."""
@@ -595,18 +576,13 @@ class Broncache:
                 v.pad.unlink(missing_ok=True)
         _synchroniseer(self._schrijfmap / "register")
 
-    def ongebruikt(self, elders, zonder=()):
-        """De bronbestanden met hun omvang die register, lijsten en `elders` (SHA-256's) niet gebruiken.
-
-        `zonder` noemt kenmerken van registervermeldingen die niet meetellen, voor een lijst vooraf."""
-        gebruikt = set(elders)
-        for v in self.lijsten() + [v for v in self.register() if kenmerk(v.item) not in zonder]:
-            gebruikt.update(b["sha256"] for b in _bestanden(v.item))
-        return {pad: pad.stat().st_size for map_ in _inhoud(self.map / "bronnen") for pad in _inhoud(map_)
-                if not pad.name.startswith(".") and pad.name not in gebruikt}
-
     def verwijder_bestanden(self, elders):
-        paden = self.ongebruikt(elders)
+        """Verwijder en noem de bronbestanden die register, lijsten en `elders` (SHA-256's) niet gebruiken."""
+        gebruikt = set(elders)
+        for v in self.lijsten() + self.register():
+            gebruikt.update(b["sha256"] for b in _bestanden(v.item))
+        paden = [pad for map_ in _inhoud(self.map / "bronnen") for pad in _inhoud(map_)
+                 if not pad.name.startswith(".") and pad.name not in gebruikt]
         for pad in paden:
             pad.unlink(missing_ok=True)
         return paden
@@ -889,27 +865,6 @@ class Aandelen:
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
 
 
-class Uitgangssituatie:
-    """Wat de app vóór de overgang naar één broncache per aandeel toonde; alleen in haar eigen database."""
-
-    def __init__(self, database: Connection):
-        self.db = database.cursor(row_factory=dict_row)
-
-    def bewaar(self, stand):
-        self.db.execute("CREATE TABLE IF NOT EXISTS uitgangssituatie (stand jsonb NOT NULL)")
-        self.db.execute("DELETE FROM uitgangssituatie")
-        self.db.execute("INSERT INTO uitgangssituatie VALUES (%s)", (Jsonb(stand),))
-
-    def lees(self):
-        if self.db.execute("SELECT to_regclass('uitgangssituatie') AS tabel").fetchone()["tabel"] is None:
-            return None
-        rij = self.db.execute("SELECT stand FROM uitgangssituatie").fetchone()
-        return rij and rij["stand"]
-
-    def verwijder(self):
-        self.db.execute("DROP TABLE IF EXISTS uitgangssituatie")
-
-
 class Jaarcijfers:
     """Levering, reeks, uitkomst per analyse en keuze, elk afzonderlijk bewaard.
 
@@ -1134,12 +1089,6 @@ class Jaarcijfers:
         self.db.execute("DELETE FROM bestanden WHERE levering = ANY(%s) AND NOT bron = ANY(%s)",
                         (ids, list(IDENTIFICATIE)))
         self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL WHERE id = ANY(%s)", (ids,))
-
-    def oude_bestanden(self):
-        """De SHA-256 van elk bestand van vóór de leveringen dat een aandeel zonder registratie nog nodig heeft."""
-        return {r["sha256"] for r in self.db.execute("""
-            SELECT sha256 FROM bronbestanden b WHERE NOT EXISTS (SELECT FROM registraties WHERE aandeel = b.aandeel)
-        """)}
 
     def verwijder_oude_bestanden(self):
         """Wis de verwijzingen van vóór de leveringen: een aandeel met registratie gebruikt zijn leveringen."""

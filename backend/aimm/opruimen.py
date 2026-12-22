@@ -1,7 +1,7 @@
 """Welke leveringen blijven en welke verdwijnen: onderdeel van de applicatie, los van de webserver.
 
 Een levering blijft zolang één reden uit `beoordeel` geldt. Alleen de app op main ruimt op: na elke geslaagde
-verversing die ene onderneming, en bij de overgang naar één broncache alles (scripts/overgang.py).
+verversing die ene onderneming.
 """
 
 from dataclasses import dataclass, field
@@ -20,7 +20,7 @@ class Oordeel:
     weg: list = field(default_factory=list)
     uit_register: dict = field(default_factory=dict)  # per kenmerk een levering die alleen het register kent
     gemist: dict = field(default_factory=dict)
-    bestanden: dict = field(default_factory=dict)
+    bestanden: list = field(default_factory=list)
     gestopt: str | None = None
 
 
@@ -55,13 +55,12 @@ def _registerkeuzes(opslag, cache, vermeldingen, rijen, kenmerken):
     return leveringen, reeksen, normalisatie.gegevensbasis(reeksen)
 
 
-def beoordeel(opslag, cache, sleutel=None, geregistreerd=()):
+def beoordeel(opslag, cache, sleutel=None):
     """Weeg elke levering in de database en het register, of alleen die van `sleutel`, aan de bewaarregels.
 
     De keuze in de database en die uit het register staan los van elkaar: een andere omgeving kan een nieuwere
-    levering hebben bewaard. Beide blijven, met wat hun keuze nodig heeft. `geregistreerd` noemt ondernemingen die
-    nog in het register komen. Zou een van beide keuzes zonder de oude leveringen anders uitvallen, dan blijft
-    alles waaruit zij is gekozen.
+    levering hebben bewaard. Beide blijven, met wat hun keuze nodig heeft. Zou een van beide keuzes zonder
+    de oude leveringen anders uitvallen, dan blijft alles waaruit zij is gekozen.
     """
     rijen = opslag.overzicht()
     per_id = {r["id"]: r for r in rijen}
@@ -79,7 +78,7 @@ def beoordeel(opslag, cache, sleutel=None, geregistreerd=()):
         per_onderneming.setdefault(r["huidig"], []).append(r)
     for onderneming, groep in per_onderneming.items():
         volledig = [r for r in groep if r["volledig"]]
-        if not volledig or not (groep[0]["in_lijst"] or onderneming in register or onderneming in geregistreerd):
+        if not volledig or not (groep[0]["in_lijst"] or onderneming in register):
             continue
         actueel = next((kenmerken[r["id"]] for r in volledig if r["actueel"]), None)
         if actueel is None:
@@ -136,14 +135,14 @@ def beoordeel(opslag, cache, sleutel=None, geregistreerd=()):
     return oordeel
 
 
-def ruim_op(db, opslag, sleutel=None, *, uitvoeren=True, in_overgang=False):
+def ruim_op(db, opslag, sleutel=None):
     """Verwijder wat `beoordeel` niet laat blijven: eerst de vermeldingen, dan de bestanden.
 
-    Bewaart op dit moment een omgeving, is de overgang niet afgerond, of mist een gekozen levering een bestand, dan
-    verdwijnt er niets. Bij `sleutel` telt elk ontbrekend bestand van die onderneming: haar leveringen zijn dan nog niet overgenomen.
+    Bewaart op dit moment een omgeving, of mist een gekozen levering een bestand, dan verdwijnt er niets.
+    Bij `sleutel` telt elk ontbrekend bestand van die onderneming.
     """
     cache = opslag.cache
-    with cache.opruimen(in_overgang=in_overgang) as bezwaar:
+    with cache.opruimen() as bezwaar:
         if bezwaar:
             return Oordeel(gestopt=bezwaar)
         opslag.vergrendel_alles()
@@ -159,11 +158,6 @@ def ruim_op(db, opslag, sleutel=None, *, uitvoeren=True, in_overgang=False):
         oude = {i: items[i] for i in oordeel.weg + oordeel.als_bewijs}
         vervallen = ({kenmerk(item) for item in oude.values()} - {kenmerk(items[i]) for i in items.keys() - oude.keys()}
                      - {kenmerk(bewijs(oude[i])) for i in oordeel.als_bewijs}) | oordeel.uit_register.keys()
-        if not uitvoeren:
-            blijvend = {b["sha256"] for i, item in items.items() if i not in oordeel.weg
-                        for b in (bewijs(item) if i in oordeel.als_bewijs else item)["bestanden"]}
-            oordeel.bestanden = cache.ongebruikt(blijvend | opslag.oude_bestanden(), vervallen)
-            return oordeel
         geregistreerd = {kenmerk(v.item) for v in cache.register()}
         for i in oordeel.als_bewijs:
             if kenmerk(oude[i]) in geregistreerd:

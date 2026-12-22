@@ -23,6 +23,6 @@ for _ in $(seq 60); do docker exec "$proef-db" pg_isready -q -h 127.0.0.1 -U aim
 docker exec "$proef-db" pg_restore --exit-on-error -U aimm -d aimm "/backup/$dump"
 status=0
 docker run -i --rm --network "$proef" -e DATABASE_URL=postgresql://aimm@db:5432/aimm \
-    -v "$proef:/broncache" "$image" .venv/bin/python - herstelcontrole < scripts/overgang.py || status=$?
+    -v "$proef:/broncache" "$image" .venv/bin/python - < scripts/herstelproef.py || status=$?
 [ "$status" = 0 ] && echo "Herstel geslaagd: database en broncache horen bij elkaar." || echo "Herstel mislukt." >&2
 exit "$status"

@@ -2,7 +2,7 @@
 # Dagelijks vanuit de hoofdmap: de database en de gedeelde broncache. In een worktree blijft de kopie op een eigen volume.
 set -eu
 cd "$(dirname "$0")/.."
-# Met de tijd in de naam vervangt een extra back-up nooit een eerdere, zoals die van vóór de overgang.
+# Met de tijd in de naam vervangt een extra back-up nooit een eerdere.
 naam=aimm-$(date +%Y%m%d-%H%M).dump
 bronnen() { sh scripts/compose.sh run --rm --no-deps -T broncopie .venv/bin/python - "$@" < scripts/backup.py; }
 # Eerst de cache en dan pas de dump: wat de app daartussen opruimt, heeft zo al een kopie.
