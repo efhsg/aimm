@@ -35,6 +35,15 @@ BEURSNAMEN = {
     "XETRA": "Xetra",
     "ZSE": "Zagreb",
 }
+# De handelsplaatsen (MIC) van een beurs zoals ESMA FIRDS ze noemt. Zonder regel levert FIRDS die beurs niet:
+# de VS en Zwitserland nooit, Londen alleen tot en met 2020.
+HANDELSPLAATSEN = {
+    "AS": ("XAMS",), "AT": ("XATH",), "BR": ("XBRU",), "BUD": ("XBUD",), "CO": ("XCSE",), "DU": ("DUSA", "DUSB"),
+    "F": ("FRAA", "FRAB"), "HA": ("HANA", "HANB"), "HE": ("XHEL",), "HM": ("HAMA", "HAMB"), "IR": ("XMSM",),
+    "LS": ("XLIS",), "LSE": ("XLON",), "LU": ("XLUX",), "MC": ("XMAD",), "MU": ("MUNA", "MUNB"), "OL": ("XOSL",),
+    "PA": ("XPAR",), "PR": ("XPRA",), "RO": ("XBSE",), "ST": ("XSTO",), "STU": ("STUA", "STUB"), "VI": ("WBAH", "WBDM"),
+    "WAR": ("XWAR",), "XETRA": ("XETA", "XETB"), "ZSE": ("XZAG",),
+}
 # De korte keuzelijst bij het zoeken, in deze volgorde; de rest vind je via alle beurzen.
 ZOEKBEURZEN = ("AS", "BR", "PA", "LSE", "XETRA", "F", "STU", "US")
 

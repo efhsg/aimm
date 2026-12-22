@@ -1,0 +1,140 @@
+"""De slotkoersen van één notering op de basis van de laatste koers: hetzelfde effect en hetzelfde aandeel.
+
+Alleen aantoonbaar vergelijkbare koersen blijven over. Waar de reeks korter wordt, staat de reden erbij.
+"""
+
+from collections import Counter
+from datetime import date, timedelta
+from math import log
+
+from ..noteringen import HANDELSPLAATSEN
+
+# Een handelsplaats die een ISIN vervangt, begint binnen deze termijn met de opvolger.
+_OPVOLGING = timedelta(days=7)
+# Een langere onderbreking, of een sprong die geen splitsing verklaart, kan een ander effect of een andere eenheid zijn.
+_ONDERBREKING = timedelta(days=60)
+_SPRONG = log(5)
+
+
+def begin(regels, isin, beurs):
+    """Wanneer de handel onder dit ISIN op deze beurs begon, of wat daarover vaststaat.
+
+    `beurs`: de eerste handelsdag op de beurs zelf. `wisseling`: andere handelsplaatsen vervingen op één dag een eerder
+    ISIN van dezelfde soort door dit ISIN. Dat bewijst de eerste dag op deze beurs niet; daarom telt pas de dag erna.
+    `vervangen`: de beurs noemt alleen een ander ISIN. `onbevestigd`: geen datum en geen aanwijzing voor een wisseling.
+    """
+    eigen = {r.mic: r for r in regels if r.isin == isin}
+    plaatsen = HANDELSPLAATSEN.get(beurs, ())
+    if direct := [eigen[mic] for mic in plaatsen if mic in eigen]:
+        eerste = min(direct, key=lambda r: r.start)
+        return {"soort": "beurs", "vanaf": eerste.start.isoformat(), "mic": eerste.mic}
+
+    soorten = {r.soort for r in eigen.values()}
+    ander = [r for r in regels if r.isin != isin and r.soort in soorten]
+    wissels = [(eigen[r.mic].start, r) for r in ander if r.eind and r.mic in eigen
+               and timedelta(0) <= eigen[r.mic].start - r.eind <= _OPVOLGING]
+    if wissels:
+        aantallen = Counter(dag for dag, _ in {(dag, r.mic) for dag, r in wissels})
+        dag, aantal = max(aantallen.items(), key=lambda paar: (paar[1], paar[0]))
+        # Handelde dit ISIN al op meer plaatsen, dan bestond het naast het andere en verving het dat niet.
+        if aantal > sum(r.start < dag for r in eigen.values()):
+            return {"soort": "wisseling", "vanaf": (dag + timedelta(days=1)).isoformat(), "datum": dag.isoformat(),
+                    "handelsplaatsen": aantal, "eerder": sorted({r.isin for d, r in wissels if d == dag})}
+    if oud := sorted({r.isin for r in ander if r.mic in plaatsen}):
+        return {"soort": "vervangen", "eerder": oud}
+    return {"soort": "onbevestigd"}
+
+
+def vergelijkbaar(dagen, deler, begin, splitsingen):
+    """De punten op de basis van de laatste koers, met de splitsingen en waarom de reeks later begint dan geleverd.
+
+    `dagen`: per dag de geleverde slotkoers en de door EODHD gecorrigeerde koers."""
+    if not dagen:
+        return {"punten": [], "splitsingen": [], "grenzen": []}
+    data = list(dagen)
+    laatste = data[-1]
+    grenzen = []
+
+    def begrens(vanaf, soort, **extra):
+        nonlocal data
+        if data[0] < vanaf:
+            data = [d for d in data if d >= vanaf] or [laatste]
+            grenzen.append({"vanaf": data[0], "soort": soort, **extra})
+
+    if begin["soort"] != "onbevestigd":
+        begrens(begin.get("vanaf", laatste), begin["soort"])
+    lijst = splitsingen.get("lijst", [])
+    if vanaf := _onderbroken(dagen, data, {s["datum"] for s in lijst}):
+        begrens(vanaf, "onderbreking")
+    # Na de laatste opvraag van de splitsingen telt alleen wat EODHD's eigen correctie en de koers zelf uitsluiten.
+    if vanaf := _ongedekt(dagen, data, splitsingen.get("tot", "")):
+        begrens(vanaf, "splitsingshistorie", tot=splitsingen.get("tot"))
+
+    toegepast = []
+    for s in sorted(lijst, key=lambda s: s["datum"], reverse=True):
+        voor, na = (max((d for d in data if d < s["datum"]), default=None),
+                    min((d for d in data if d >= s["datum"]), default=None))
+        if voor is None or na is None or s["nieuw"] == s["oud"]:
+            continue
+        verwerkt = _verwerkt(dagen[voor], dagen[na], float(s["nieuw"]) / float(s["oud"]))
+        if verwerkt is None:
+            begrens(na, "splitsing", datum=s["datum"], nieuw=s["nieuw"], oud=s["oud"])
+            break
+        toegepast.append({**s, "verwerkt": verwerkt, "voor": {"datum": voor, "geleverd": str(dagen[voor][0])},
+                          "na": {"datum": na, "geleverd": str(dagen[na][0])}})
+
+    nog = [s for s in toegepast if not s["verwerkt"]]
+
+    def koers(dag):
+        waarde = dagen[dag][0] / deler
+        for s in nog:
+            if dag < s["datum"]:
+                waarde = waarde * type(waarde)(s["oud"]) / type(waarde)(s["nieuw"])
+        return str(waarde)
+
+    punten = [[d, koers(d)] for d in data]
+    per_dag = dict(punten)
+    for s in toegepast:
+        for kant in (s["voor"], s["na"]):
+            kant["vergelijkbaar"] = per_dag[kant["datum"]]
+    return {"punten": punten, "splitsingen": toegepast[::-1], "grenzen": grenzen}
+
+
+def _verhouding(voor, na):
+    return log(voor / na)
+
+
+def _correctie(dag):
+    """De koers gedeeld door de gecorrigeerde koers: verandert alleen door een splitsing of dividend."""
+    return dag[0] / dag[1] if dag[1] else None
+
+
+def _verwerkt(voor, na, factor):
+    """Of de geleverde koersen een splitsing al bevatten; None als koers en correctie dat niet allebei uitwijzen."""
+    sprongen = [_verhouding(voor[0], na[0])]
+    if voor[1] and na[1]:
+        sprongen.append(_verhouding(_correctie(voor), _correctie(na)))
+    delen = [sprong / log(factor) for sprong in sprongen]
+    if all(2 / 3 <= deel <= 4 / 3 for deel in delen):
+        return False
+    return True if all(abs(deel) <= 1 / 3 for deel in delen) else None
+
+
+def _onderbroken(dagen, data, splitsdagen):
+    """De eerste dag na de laatste onderbreking of onverklaarde sprong, of None."""
+    for voor, na in zip(data[-2::-1], data[:0:-1]):
+        gesplitst = any(voor < s <= na for s in splitsdagen)
+        if (date.fromisoformat(na) - date.fromisoformat(voor) > _ONDERBREKING
+                or not gesplitst and abs(_verhouding(dagen[voor][0], dagen[na][0])) > _SPRONG):
+            return na
+
+
+def _ongedekt(dagen, data, tot):
+    """De eerste dag na de laatste mogelijke splitsing die de opgehaalde historie niet dekt, of None."""
+    for voor, na in zip(data[-2::-1], data[:0:-1]):
+        if na <= tot:
+            return None
+        oud, nieuw = _correctie(dagen[voor]), _correctie(dagen[na])
+        if (oud is None or nieuw is None or abs(_verhouding(oud, nieuw)) > 0.005
+                or abs(_verhouding(dagen[voor][0], dagen[na][0])) > log(1.25)):
+            return na

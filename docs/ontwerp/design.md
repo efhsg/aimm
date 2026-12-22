@@ -116,9 +116,11 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 
 ### Prijs
 
-[Prijs](../../frontend/app/prijs.tsx) heeft drie tegels: koers / winst, winst per aandeel en beurswaarde. Daaronder staat
-**Bekijk bedragen**, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen grafiek,
-periodekeuze of oordeel. De tegels hebben geen link, want er is geen kaart met een verloop. Een uitkomst zonder
+[Prijs](../../frontend/app/prijs.tsx) begint met de kaart “Hoe verliep de koers?”
+([koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx)): de laatste slotkoers in de kop, de periodekeuze, de verandering in woorden,
+de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan drie tegels: koers / winst, winst per aandeel en beurswaarde. Daaronder staat
+**Bekijk bedragen**, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
+De tegels hebben geen link. Is koers / winst van een eerdere dag, dan heet de tegel “laatst berekenbaar”, met de datum in beeld. Een uitkomst zonder
 betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
@@ -155,6 +157,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe ontwikkelt een verhouding zich? | Lijn met een punt per jaar | Rendement, marge en omloop in [rendement.tsx](../../frontend/app/verdienkracht/rendement.tsx) |
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
+| Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
 
@@ -165,7 +168,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 - **Vergelijkingspunt.** Eén per grafiek, als lijn door de staven: het gemiddelde
   gestreept, de groepswinst doorgetrokken, 100 dun gestreept. Waarde en periode
   staan in de legenda of direct eronder.
-- **Labels.** Elke staaf en elk punt draagt zijn waarde. De belegger hoeft niets van
+- **Labels.** Behalve in de koersgrafiek draagt elke staaf en elk punt zijn waarde. De belegger hoeft niets van
   een as af te lezen of aan te wijzen met de muis. Past de tekst niet in de staaf, dan staat ze ernaast.
   Een minigrafiek heeft geen waarden bij de punten; die staan in de kaart en in het `aria-label`.
 - **Labels in een lijngrafiek** raken elkaar, een punt of een lijn niet:
@@ -261,8 +264,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
    toekomstig jaar eruitziet naast een feit.
 3. **Geen vergelijking voor de koers.** Waarmee een koers of koers / winst wordt vergeleken, ligt niet vast.
-4. **Koersgrafiek zonder scherm.** De klassen `price-*` in `globals.css:520-564` worden nergens gebruikt.
-   Ze komen uit de koerskaart in het [archief van AIMM](https://github.com/efhsg/aimm-archief).
+4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 
 ### Tegenstrijdig in de code
 

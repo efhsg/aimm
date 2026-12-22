@@ -1,7 +1,8 @@
-"""Prijs: hoeveel keer de jaarwinst per aandeel de belegger betaalt, en de beurswaarde.
+"""Prijs: het koersverloop, hoeveel keer de jaarwinst per aandeel de belegger betaalt, en de beurswaarde.
 
 De koers hoort bij de notering, de winst per aandeel bij de onderneming en de soort aandelen. Beide uitkomsten
 hebben hun eigen voorwaarden: blijft de ene open, dan blijft de andere staan. Wat vaststaat, blijft altijd zichtbaar.
+Ontbreekt alleen de wisselkoers van de laatste koersdag, dan geldt koers / winst van de laatste dag die wel te rekenen is.
 Rekent met onafgeronde bedragen.
 """
 
@@ -13,7 +14,8 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 1
+PRIJSVERSIE = 2
+PERIODEN = (10, 5, 3, 1)
 _ONGEDEKT = {"bank": "een bank", "verzekeraar": "een verzekeraar"}
 
 
@@ -27,7 +29,7 @@ def _herkomst(reeks, gegevens):
     return {"prijsversie": PRIJSVERSIE, "publicatiekeuze": reeks and reeks.get("publicatiekeuze"),
             "jaarcijfers": reeks and reeks.get("opgehaald_op"), "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
-                         for naam in ("koers", "wisselkoers", "splitsingen", "eenheid")}}
+                         for naam in ("koers", "wisselkoers", "splitsingen", "eenheid", "begin")}}
 
 
 def prijs(reeks: dict | None, gegevens: dict) -> dict:
@@ -37,17 +39,44 @@ def prijs(reeks: dict | None, gegevens: dict) -> dict:
 
 def _uitkomst(reeks, gegevens):
     model = reeks and reeks["model"]
+    gegevens = dict(gegevens)
+    verloop = _verloop(gegevens.pop("reeks"))
     if model in _ONGEDEKT:
-        return {"model": model, "reden": "Koers / winst en beurswaarde zijn er alleen voor reguliere ondernemingen. "
+        return {"model": model, **{k: gegevens[k] for k in ("notering", "koers", "begin")}, "verloop": verloop,
+                "reden": "Koers / winst en beurswaarde zijn er alleen voor reguliere ondernemingen. "
                                          f"Dit is {_ONGEDEKT[model]}."}
     koers, eenheid = gegevens["koers"], gegevens["eenheid"]
     aandeel = (reeks or {}).get("per_aandeel") or {}
     zonder = {"reden": (reeks and reeks.get("reden")) or "Er zijn nog geen jaarcijfers met winst per aandeel."}
     winst = _winst(aandeel.get("winst") or zonder, eenheid)
     aantal = _aantal(aandeel.get("aantal"), koers, eenheid) or zonder
-    return {"model": model, "reden": None, **gegevens, "winst": winst,
-            "koers_winst": _koers_winst(koers, eenheid, winst, gegevens),
+    koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
+    if wissel := gegevens["wisselkoers"]:
+        gegevens["wisselkoers"] = {k: v for k, v in wissel.items() if k != "eerder"}
+    return {"model": model, "reden": None, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst,
             "aantal": aantal, "beurswaarde": _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])}
+
+
+def _verloop(reeks):
+    """De vergelijkbare koersen met per periode begin, einde en de verandering zonder dividend."""
+    punten = reeks["punten"]
+    if not punten:
+        return {**reeks, "perioden": {}}
+    laatste = date.fromisoformat(punten[-1][0])
+    vensters = {"alles": punten}
+    for jaren in PERIODEN:
+        # 29 februari bestaat niet elk jaar; dan geldt 28 februari.
+        dag = min(laatste.day, 28) if laatste.month == 2 else laatste.day
+        vanaf = laatste.replace(year=laatste.year - jaren, day=dag).isoformat()
+        vensters[str(jaren)] = [p for p in punten if p[0] >= vanaf]
+    perioden = {}
+    for naam, venster in vensters.items():
+        begin, eind = venster[0], venster[-1]
+        perioden[naam] = {"begin": begin, "eind": eind, "punten": len(venster), "verandering":
+                          str((Decimal(eind[1]) / Decimal(begin[1]) - 1) * 100) if len(venster) > 1 else None,
+                          # Loopt de reeks niet tot vóór het venster, dan is zij korter dan de gekozen periode.
+                          "korter": naam != "alles" and len(venster) == len(punten)}
+    return {**reeks, "perioden": perioden}
 
 
 def _dag(iso):
@@ -110,7 +139,7 @@ def _eenheid(eenheid):
     return None
 
 
-def _koers_winst(koers, eenheid, winst, gegevens):
+def _koers_winst(koers, eenheid, winst, gegevens, punten):
     bedrag = winst.get("jaar") or {}
     reden = koers.get("reden") or _eenheid(eenheid) or winst.get("reden") or bedrag.get("reden")
     if reden:
@@ -123,15 +152,24 @@ def _koers_winst(koers, eenheid, winst, gegevens):
     periode, reden = _basis(gegevens["splitsingen"], winst["controle_vanaf"], winst["bekend_op"], wat, koers["datum"])
     if reden:
         return {"reden": reden}
-    wissel = Decimal(1)
+    dag, prijs_, wissel, terugval = koers["datum"], koers["waarde"], None, {}
     if winst["valuta"] != koers["valuta"]:
         stand = gegevens["wisselkoers"] or {"reden": "De wisselkoers op de koersdatum ontbreekt."}
-        if "reden" in stand:
-            return {"reden": stand["reden"]}
-        wissel = Decimal(stand["waarde"])
+        wissel = stand.get("waarde")
+        if wissel is None:
+            # De controles hierboven gelden tot en met de laatste koersdag, dus ook voor elke dag ervoor. Alleen een dag
+            # na die waarop de publicatie aantoonbaar bekend was telt.
+            eerder = stand.get("eerder", {})
+            paar = next(((d, w) for d, w in reversed(punten) if d in eerder and d > winst["bekend_op"]), None)
+            if paar is None:
+                return {"reden": f"{stand['reden']} Ook een eerdere dag met beide koersen sinds de publicatie van de winst ontbreekt."}
+            dag, prijs_ = paar
+            wissel, terugval = eerder[dag], {"terugval": stand["reden"]}
     # Pas als laatste delen, zodat een afgeronde omrekening de uitkomst niet raakt.
-    return {"waarde": str(Decimal(koers["waarde"]) * wissel / Decimal(bedrag["waarde"])),
-            "winst": str(Decimal(bedrag["waarde"]) / wissel), "valuta": koers["valuta"], "controle": periode}
+    factor = Decimal(wissel or 1)
+    return {"waarde": str(Decimal(prijs_) * factor / Decimal(bedrag["waarde"])), "datum": dag, "koers": prijs_,
+            "wisselkoers": wissel, "winst": str(Decimal(bedrag["waarde"]) / factor), "valuta": koers["valuta"],
+            "controle": periode, **terugval}
 
 
 def _aantal(aantal, koers, eenheid):

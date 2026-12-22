@@ -1,7 +1,6 @@
 """EODHD: jaarcijfers, koersen en het zoeken van aandelen."""
 
 from dataclasses import replace
-from datetime import date
 from urllib.parse import quote, urlencode
 
 from aimm.ophalen.web import Antwoord, haal
@@ -16,9 +15,9 @@ class Eodhd:
     def jaarcijfers(self, code: str) -> Antwoord:
         return self._haal(f"fundamentals/{quote(code, safe='')}")
 
-    def koersen(self, code: str, vanaf: date) -> Antwoord:
-        """Slotkoersen, ook van een valutapaar (`EURUSD.FOREX`)."""
-        return self._haal(f"eod/{quote(code, safe='')}", {"from": vanaf.isoformat()}, seconden=10)
+    def koersen(self, code: str) -> Antwoord:
+        """Alle dagelijkse slotkoersen, ook van een valutapaar (`EURUSD.FOREX`)."""
+        return self._haal(f"eod/{quote(code, safe='')}", {"from": "1900-01-01"}, seconden=20)
 
     def splitsingen(self, code: str) -> Antwoord:
         return self._haal(f"splits/{quote(code, safe='')}", {"from": "1990-01-01"}, seconden=10)

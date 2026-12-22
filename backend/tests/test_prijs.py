@@ -3,6 +3,7 @@ aantal, pence als ponden, en een mislukte opvraag die een ouder gegeven zou wiss
 
 import json
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import NamedTuple
 
@@ -10,6 +11,9 @@ import pytest
 
 from aimm import analyse, app, normalisatie
 from aimm.brondata import Bronbestand
+from aimm.normalisatie import koersreeks
+from aimm.normalisatie.lezers import jaarverslag
+from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
 from aimm.normalisatie.ondernemingen import per_aandeel
 
@@ -108,6 +112,8 @@ class Bron:
     def naam(self, *_):
         return None
 
+    klassen = naam
+
     regel = naam
 
 
@@ -152,3 +158,85 @@ def test_alleen_nul_aandelen_op_het_verslageinde_bewijst_dat_er_geen_preferente_
     assert soort["stand"] == stand
     if stand == "bewezen":
         assert [(b["naam"], b["waarde"]) for b in soort["bronnen"]][1] == ("Uitstaande preferente aandelen", "0")
+
+
+def handel(*regels):
+    return [Handel(isin, mic, "gewoon", date.fromisoformat(start), eind and date.fromisoformat(eind))
+            for isin, mic, start, eind in regels]
+
+
+OUD = [("OUD", mic, "2005-07-20", "2022-01-28") for mic in ("XETB", "MUNB", "XLON")]
+NIEUW = [("NU", mic, "2022-01-31", None) for mic in ("XETB", "MUNB")]
+
+
+@pytest.mark.parametrize("regels, beurs, soort, vanaf", [
+    ([*OUD, *NIEUW, ("NU", "XAMS", "2022-01-31", None)], "AS", "beurs", "2022-01-31"),
+    # Andere handelsplaatsen bewijzen de wisseling, niet de eerste dag op deze beurs zelf.
+    ([*OUD, *NIEUW], "US", "wisseling", "2022-02-01"),
+    ([*OUD, ("NU", "XETB", "2024-05-01", None)], "LSE", "vervangen", None),
+    # Twee klassen naast elkaar: een klasse die ergens eindigt, vervangt de andere niet.
+    ([("OUD", "XETB", "2010-01-01", "2016-12-30"), ("NU", "XETB", "2017-01-02", None), ("NU", "MUNB", "2010-01-01", None)],
+     "US", "onbevestigd", None),
+])
+def test_een_eerder_effect_telt_niet_als_begin_van_de_lijn(regels, beurs, soort, vanaf):
+    begin = koersreeks.begin(handel(*regels), "NU", beurs)
+    assert (begin["soort"], begin.get("vanaf")) == (soort, vanaf)
+
+
+@pytest.mark.parametrize("voor, tot, eerste", [
+    ((1112, 111.2), "2025-11-18", "111.2"),     # nog niet verwerkt: één keer delen
+    ((111.2, 111.2), "2025-11-18", "111.2"),    # al verwerkt: niet nog eens delen
+    ((111.2, 11.12), "2025-11-18", "110.29"),   # koers en correctie spreken elkaar tegen: alleen het deel erna
+    ((1112, 111.2), None, "110.29"),            # zonder splitsingshistorie
+])
+def test_een_splitsing_geeft_geen_daling_en_geen_dubbele_correctie(voor, tot, eerste):
+    dagen = {d: (Decimal(str(k)), Decimal(str(c))) for d, k, c in (
+        ("2025-11-14", *voor), ("2025-11-17", 110.29, 110.29), ("2025-11-18", 114.09, 114.09))}
+    splitsingen = {"tot": tot, "lijst": [{"datum": "2025-11-17", "nieuw": "10", "oud": "1"}]} if tot else {"reden": "Ontbreekt."}
+    reeks = koersreeks.vergelijkbaar(dagen, 1, {"soort": "onbevestigd"}, splitsingen)
+    assert (reeks["punten"][0][1], bool(reeks["grenzen"])) == (eerste, eerste == "110.29")
+
+
+@pytest.mark.parametrize("wisselkoersen, datum", [
+    ({"2026-12-18": 1.06, "2026-12-21": 1.07044}, "2026-12-21"),
+    ({"2026-12-21": 1.07044, "2026-12-22": 1.07}, "2026-12-22"),
+    ({"2026-03-18": 1.06}, None),  # de dag waarop de publicatie pas bekend werd
+])
+def test_zonder_dagwisselkoers_geldt_alleen_een_eerdere_dag_met_beide_koersen(wisselkoersen, datum):
+    winst = {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False, "controle_vanaf": "2026-03-12",
+             "controle_soort": "publicatie", "bekend_op": "2026-03-18",
+             "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "3.00", "feit": {}}}}]}
+    reeks = {"model": "onderneming", "per_aandeel": {"winst": winst}}
+    koersen = {"2026-03-18": 40, "2026-12-18": 44, "2026-12-21": 44.62, "2026-12-22": 45.675}
+    bronnen = {
+        "koers": bestand([{"date": d, "close": k, "adjusted_close": k} for d, k in koersen.items()]),
+        "wisselkoers EURUSD": bestand([{"date": d, "close": k} for d, k in wisselkoersen.items()]),
+        "splitsingen": bestand([]),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    # Geen onderbreking van de reeks door de paar proefdagen.
+    gegevens = normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "EUR")
+    gegevens["reeks"]["punten"] = [[d, str(k)] for d, k in koersen.items()]
+    uit = analyse.prijs(reeks, gegevens)
+    assert uit["koers"]["datum"] == "2026-12-22"
+    assert (uit["koers_winst"].get("datum"), "terugval" in uit["koers_winst"]) == (datum, datum == "2026-12-21")
+
+
+KLASSE = "<p>The Company has one single class of ordinary shares, each having a nominal value of \u20ac0.07.</p>"
+KAPITAAL = ("<p>The percentage of the total issued share capital is given below.</p><p>Share capital percentage as at December 31, {}</p>"
+            "<table><tr><td>Share class</td><td>%</td></tr><tr><td>Ordinary</td><td>{}</td></tr>{}</table>")
+
+
+@pytest.mark.parametrize("html, stand", [
+    (KLASSE + KAPITAAL.format(2025, 100, ""), "bewezen"),
+    (KLASSE, "open"),
+    (KLASSE + KAPITAAL.format(2024, 100, ""), "open"),
+    (KAPITAAL.format(2025, 100, ""), None),
+    (KLASSE + KAPITAAL.format(2025, 60, "<tr><td>Preference</td><td>40</td></tr>"), "meer"),
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Company has 1,000 preference shares in issue.</p>", "meer"),
+    # Een bevoegdheid en een belang in een dochter zeggen niets over wat uitstaat.
+    (KLASSE + KAPITAAL.format(2025, 100, "") + "<p>The Board may issue preference shares. Ownership held in issued preference shares.</p>",
+     "bewezen"),
+])
+def test_een_klasse_vraagt_een_verklaring_en_bewijs_dat_er_geen_andere_soort_uitstaat(html, stand):
+    oordeel = jaarverslag._klassen("reports/verslag.xhtml", html.encode(), "2025-12-31")
+    assert (oordeel and oordeel.stand) == stand

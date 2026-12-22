@@ -2,7 +2,6 @@
 
 import os
 from collections.abc import Iterable
-from datetime import date, timedelta
 
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
@@ -25,11 +24,13 @@ def haal_prijsbron(soort: str, identificatie: str) -> Bronbestand:
     """Eén klein bestand bij de notering. ValueError met de reden als de bron niets levert."""
     eodhd = Eodhd(os.environ["EODHD_API_KEY"])
     if soort == "koersen":
-        antwoord = eodhd.koersen(identificatie, date.today() - timedelta(days=30))
+        antwoord = eodhd.koersen(identificatie)
     elif soort == "splitsingen":
         antwoord = eodhd.splitsingen(identificatie)
     elif soort == "effect":
         antwoord = esef.effect(identificatie, seconden=10)
+    elif soort == "handel":
+        antwoord = esef.handel(identificatie, seconden=20)
     else:
         raise ValueError(f"Onbekende bron: {soort}")
     if antwoord.inhoud is None:
