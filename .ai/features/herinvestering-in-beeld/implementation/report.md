@@ -14,7 +14,10 @@ Keuzes binnen de spec:
 
 - **Titel.** Een ondergrens beantwoordt de vraag alleen boven nul. Twee jaren met “minstens −40” houden de titel
   “Groei en herinvestering”.
-- **Smal.** Zodra een bedrag een ander zou raken, staan de jaren onder elkaar, elk op een eigen regel. De namen staan
+- **Plek van het verschil.** Een verschil staat tussen zijn punten of ernaast, dichter bij het eigen jaar dan bij het
+  volgende. Het komt nooit voorbij het punt waar overschot en tekort wisselen. Past het liggend nergens in de eigen
+  band, dan staat het onder het eigen jaartal, buiten de grafiek.
+- **Smal.** Zodra een bedrag een ander zou raken of een verschil geen plek heeft, staan de jaren onder elkaar, elk op een eigen regel. De namen staan
   dan in een legenda en “hoogstens” bij een punt wordt “≤” met uitleg. Dat gebeurt op een telefoon, en bij Apple met tien
   jaar ook op een breed scherm.
 - **Tekort.** De bedragen staan aan de buitenkant van de band. Bij een tekort staat de investering dus onder haar punt.
@@ -58,6 +61,21 @@ Beproefd in de eigen testomgeving met leveringen uit de gedeelde broncache, zond
 
   Zonder enkel bedrag blijft de grafiek weg en staan de redenen er. De twee andere grafieken met `rondeStap` hebben
   deze fout niet: hun bereik telt nul altijd mee.
+- **Omslag tussen overschot en tekort (R2-F1).** De plek van een verplaatst verschil hield geen rekening met het
+  kruisen van de lijnen. Dezelfde grens bepaalt nu de kleur van de band en de plek van het bedrag. Proef: tien jaren
+  met investeringen 850, 900, 800, 850, 900, 800, 850, 800, 720 en 420 tegenover steeds 700. Ook gespiegeld (−20 naast
+  +280) en beide in omgekeerde volgorde, op 700 pixels grafiekbreedte en op telefoon. In de browser is per verschil gemeten of
+  de tekst een band met de andere betekenis raakt.
+
+  | Proef | Vóór | Nu |
+  |---|---|---|
+  | Vier omslagreeksen, 700 pixels | +20 of −20 in de verkeerde band | geen |
+  | Review en gespiegeld, telefoon | +20 of −20 in de verkeerde band | geen |
+  | Eén klein verschil tussen twee grote van de andere soort | verkeerde band | geen, staat onder het jaartal |
+  | Tien jaren die steeds wisselen | tot zes bedragen raken de verkeerde band | geen |
+
+  Ahold Delhaize blijft op 700 pixels staand, met dezelfde verschillen. −40 blijft gearceerd en minstens −40 niet, ook
+  samen in één grafiek. Ahold, Shell, Disney, Apple en Nike met tien jaar tonen geen overlappende of afgesneden tekst.
 - TypeScript en `scripts/architectuur.sh` geven geen fouten. `scripts/check.sh` is niet gedraaid.
 
 ## Wat open blijft
