@@ -172,6 +172,7 @@
         "aankoop_financiele_instrumenten"
       ],
       "leases": "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities",
+      "aflossing_financiering": "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
       "rente_financiering": "ifrs-full:InterestPaidClassifiedAsFinancingActivities",
       "rente_operationeel": "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
       "rente_ontvangen": "rente_ontvangen",
@@ -185,6 +186,14 @@
       "beloning": [
         "ifrs-full:ExpenseFromSharebasedPaymentTransactions",
         "ifrs-full:AdjustmentsForSharebasedPayments"
+      ]
+    },
+    "leasebetalingen": {
+      "betaling": "ifrs-full:CashOutflowForLeases",
+      "rentelast": "ifrs-full:InterestExpenseOnLeaseLiabilities",
+      "toelichting_rentelast": [
+        "ifrs-full:DisclosureOfInterestExpenseExplanatory",
+        "ifrs-full:DisclosureOfFinanceCostExplanatory"
       ]
     },
     "vervanging": {

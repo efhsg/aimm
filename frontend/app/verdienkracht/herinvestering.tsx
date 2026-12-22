@@ -1,12 +1,7 @@
 import type { Jaar, Uitkomst } from "./model";
 import { MIN, bedragNotatie, jarenreeks, miljoen, perTekst } from "./notatie";
-import { Herkomst } from "./herkomst";
+import { Herkomst, Status } from "./herkomst";
 import styles from "../verdienkracht.module.css";
-
-/** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
-function Status({ tekst }: { tekst?: string }) {
-  return tekst ? <small className={styles.status}>{tekst}</small> : null;
-}
 
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte, per jaar en gemiddeld over de periode. */
 export function Herinvestering({ analyse, periode }: Uitkomst & { periode: number }) {

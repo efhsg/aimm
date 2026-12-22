@@ -3,9 +3,9 @@
 US GAAP: de aankoop betreft materiële activa, dus telt alleen de afschrijving daarop. IFRS: het volledige
 brutototaal omvat materiële en immateriële activa. Dan tellen alle afschrijvingen zonder bijzondere
 waardeverminderingen, min de last op gebruiksrechten, want die activa zijn niet met deze kasuitgave gekocht.
-Een directe XBRL-post gaat voor. Alleen deze module gebruikt de tabellezer, als uitdrukkelijke uitzondering van stap 09
-voor de afschrijvingen en de leaselast. Zo'n bedrag heet overal "afgeleid uit tabel". Geen ander cijfer mag
-uit tabeltekst komen. Een tabelbedrag telt alleen als de tabel zelf boekjaar, groep en betekenis bewijst
+Een directe XBRL-post gaat voor. De tabellezer is hier een uitdrukkelijke uitzondering van stap 09
+voor de afschrijvingen en de leaselast. Zo'n bedrag heet overal "afgeleid uit tabel". Buiten deze module mag alleen
+`leasebetalingen` (stap 09j) een bedrag uit tekst gebruiken. Een tabelbedrag telt alleen als de tabel zelf boekjaar, groep en betekenis bewijst
 en het aansluit: op het gerapporteerde XBRL-totaal, of binnen een mutatiestaat die in elke richting sluit.
 """
 

@@ -99,6 +99,11 @@ def _tegenover_gemiddelde(reeks, maat):
     return uitkomst
 
 
+def samen(*maten):
+    """De markeringen van een uitkomst die op meer jaren rust: elke markering van een van die jaren, één keer."""
+    return list(dict.fromkeys(m for maat in maten for m in maat.get("markeringen", ())))
+
+
 def _kas_na_leases(reeks):
     """Kas na leases en rente van het nieuwste jaar, met het verschil met het jaar ervoor."""
     nieuw = reeks[-1]
@@ -138,6 +143,8 @@ def _kas_na_leases(reeks):
         uitkomst["verschil"] = str(verschil)
         # Ontbreekt in een van beide jaren een betaling, dan betreft het verschil alleen de bekende posten.
         uitkomst["verschil_bekend"] = bool(huidig["kasmaat"]["voor"] or eerder["kasmaat"]["voor"])
+        if markeringen := samen(huidig["kasmaat"], eerder["kasmaat"]):
+            uitkomst["verschil_markeringen"] = markeringen
         if Decimal(eerder["bedrag"]) > 0:
             uitkomst["groei"] = str(verschil / Decimal(eerder["bedrag"]) * 100)
         else:

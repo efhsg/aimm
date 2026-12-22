@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from .herkomst import formule
-from .kerncijfers import hiaat
+from .kerncijfers import hiaat, samen
 
 _REGELS = {
     "groepswinst": "Groepswinst",
@@ -138,6 +138,9 @@ def _kasmaat(kas, bedragen, herkomst):
                    "saldo_rente": "verwerkt" if verwerkt.issuperset(_SALDO)
                    else "bekend" if "saldo_rente" in bedragen else "ontbreekt"},
     }
+    # Hoe de aflossing is vastgesteld, geldt ook voor het saldo en het oordeel die erop rusten.
+    if markeringen := kas.get("markeringen", {}).get("leases"):
+        maat["markeringen"] = markeringen
     if "overige_ontvangsten" in bedragen:
         maat["ontvangsten"] = str(bedragen["overige_ontvangsten"])
     else:
@@ -219,6 +222,8 @@ def _som(passend):
             "in_operationeel": list(dict.fromkeys(t for m in maten for t in m["in_operationeel"])),
             "posten": {p: next(iter(s)) if len(s) == 1 else "deels" for p, s in posten.items()},
             "posten_jaren": posten}
+    if markeringen := samen(*maten):
+        maat["markeringen"] = markeringen
     if all("ontvangsten" in m for m in maten):
         maat["ontvangsten"] = str(sum(Decimal(m["ontvangsten"]) for m in maten))
     return totalen, maat

@@ -165,13 +165,15 @@ ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstr
 Bevat de leasebetaling rente die al is afgetrokken, dan telt alleen de resterende aflossing
 extra mee. Trek daarvoor de betaalde leaserente van de leasebetaling af.
 
-Voor [stap 09j](../../../.ai/features/09j-leasebetalingen-uit-toelichting/spec.md) (concept)
+Voor [stap 09j](../../../.ai/features/09j-leasebetalingen-uit-toelichting/spec.md)
 staat Erwin bij Europese IFRS-verslaggeving tekst uit een XBRL-tekstblok toe voor de
 leasebetaling en de rentelast op leases, per post alleen als een passend XBRL-bedrag ontbreekt.
 De rentelast uit dezelfde publicatie en periode mag alleen bij bewezen overlap de ontbrekende
-betaalde leaserente benaderen. Toon beide bronposten en markeer de aflossing, verhouding
-en het oordeel als geschat. Blijft de overlap of de indeling onder financiering onduidelijk,
-dan blijft de aflossing open met de reden.
+betaalde leaserente benaderen. Toon beide bronposten. Bij gebruik van tekst staat “afgeleid uit
+toelichting” bij het bedrag en bij elke uitkomst die erop rust. Benadert de rentelast de betaalde
+leaserente, dan zijn de aflossing en elke uitkomst die erop rust ook “geschat”. Meldt een
+publicatie de betaalde leaserente afzonderlijk, dan benadert de rentelast haar niet meer. Dan, of als de overlap
+of de indeling onder financiering onduidelijk is, blijft de aflossing open met de reden.
 
 Ontbreekt een betaling, dan is het getal de som van de bekende posten, met het voorbehoud
 "vóór" die betaling. Ontvangsten die de indeling niet kan toewijzen (alleen verankerd onder overige

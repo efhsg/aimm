@@ -8,7 +8,7 @@ from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import afschrijvingen, segmenten as segmentregels, voortgezet
+from . import afschrijvingen, leasebetalingen, segmenten as segmentregels, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -20,7 +20,8 @@ from .resultatenrekening import _RESULTATENREKENING
 def normaliseer(kenmerken, bestanden, publicaties):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    pakketten, vindplaatsen, toelichtingen = {}, {}, {begrip: {} for begrip in afschrijvingen.TOELICHTINGEN}
+    pakketten, vindplaatsen, toelichtingen = {}, {}, {
+        begrip: {} for begrip in (*afschrijvingen.TOELICHTINGEN, *leasebetalingen.TOELICHTINGEN)}
     if grondslag.esef(kenmerken, bestanden):
         leveringen = esef(bestanden, kenmerken.lei, publicaties, pakketten, per_rol=True, vindplaatsen=vindplaatsen,
                            toelichtingen=toelichtingen)
@@ -100,6 +101,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen)
+    leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
             else herkomst.esef("ondernemingen", vindplaatsen, pakketten))
