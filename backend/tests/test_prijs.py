@@ -233,17 +233,22 @@ VOLLEDIG = KLASSE + KAPITAAL.format(2025, 100, "")
     (KLASSE + KAPITAAL.format(2024, 100, ""), "open"),
     (KAPITAAL.format(2025, 100, ""), None),
     (KLASSE + KAPITAAL.format(2025, 60, "<tr><td>Preference</td><td>40</td></tr>"), "meer"),
-    (VOLLEDIG + "<p>The Company has 1,000 preference shares in issue.</p>", "meer"),
-    # Ontbrekend stemrecht ontkent het aandeel niet, hoe het ook is opgeschreven.
-    (VOLLEDIG + "<p>The Company has 10 million preference shares outstanding with no voting rights.</p>", "meer"),
-    (VOLLEDIG + "<p>No voting rights attach to preference shares in issue.</p>", "meer"),
-    (VOLLEDIG + "<p>No preference shares in issue carry voting rights.</p>", "meer"),
-    (VOLLEDIG + "<p>The Board is authorised to issue ordinary shares and 10 million preference shares are outstanding.</p>", "meer"),
-    (VOLLEDIG + "<p>The Company and its subsidiaries have 10 million preference shares outstanding.</p>", "meer"),
-    # Een ontkend aandeel, een dochter en een bevoegdheid zeggen niet dat de onderneming zelf een andere soort heeft uitstaan.
-    (VOLLEDIG + "<p>No preference shares are outstanding.</p>", "bewezen"),
-    (VOLLEDIG + "<p>The subsidiary has 10 million preference shares outstanding.</p>", "bewezen"),
-    (VOLLEDIG + "<p>The Board may issue preference shares. Ownership held in issued preference shares.</p>", "bewezen"),
+    # Een vermelding van preferente aandelen laat de vraag open, ook zonder stemrecht, zonder nieuwe uitgifte of met een percentage.
+    *((VOLLEDIG + f"<p>{zin}</p>", "open") for zin in (
+        "The Company has 10 million preference shares outstanding with no voting rights.",
+        "No voting rights attach to preference shares in issue.",
+        "The Company has 10 million preference shares, none of which were issued during the year.",
+        "The Company has 10 million 6% cumulative preference shares.",
+        "No preference shares were issued during the year.",
+        "The Company and its subsidiaries have 10 million preference shares outstanding.",
+        "The Board is authorised to issue ordinary shares and 10 million preference shares are outstanding.")),
+    # Behalve bij een andere onderneming, een nulstand of alleen een bevoegdheid.
+    *((VOLLEDIG + f"<p>{zin}</p>", "bewezen") for zin in (
+        "The subsidiary has 10 million preference shares outstanding.",
+        "ABC, a wholly owned subsidiary of the Company, has 10 million preference shares outstanding.",
+        "Ownership held in Ordinary shares (99.99%) and Redeemable Preference Shares (0.01%).",
+        "No preference shares are outstanding.",
+        "The Board may issue preference shares.")),
 ])
 def test_een_klasse_vraagt_een_verklaring_en_bewijs_dat_er_geen_andere_soort_uitstaat(html, stand):
     oordeel = jaarverslag._klassen("reports/verslag.xhtml", html.encode(), jaarverslag._tekst(html.encode()), "2025-12-31")

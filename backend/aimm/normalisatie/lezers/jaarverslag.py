@@ -26,7 +26,7 @@ _REST = r"(?:[^.]|\.(?=\d)){0,600}\."
 _VERKLARING = re.compile(r"(?:^|(?<=[.!?]\s))The\s+Company\s+has\s+(?:only\s+)?(?:one|a)\s+(?:single\s+)?class\s+of\s+"
                          r"(?P<gewoon>(?:ordinary|common)\s+)?shares?\b(?P<rest>" + _REST + ")", re.M)
 _VERVOLG = re.compile(r"\s+(All\s+(?:the\s+)?shares\s+are\s+(?:listed|traded|admitted)" + _REST + ")")
-_VOORBEHOUD = re.compile(r"(?i)\b(?:prefer\w+|deferred|special|authori[sz]\w+|(?:an)?other|second|two|except|and\s+(?:one|a))\b")
+_VOORBEHOUD = re.compile(r"(?i)\b(?:special|authori[sz]\w+|(?:an)?other|second|two|except|and\s+(?:one|a))\b")
 _MEER_KLASSEN = re.compile(r"(?:^|(?<=[.!?]\s))The\s+Company(?:['\u2019]s\s+(?:issued\s+)?share\s+capital)?\s+(?:has|consists\s+of|comprises|is\s+"
                            r"divided\s+into)\s+(?:two|three|four|five|several|multiple|different)\s+(?:\w+\s+)?class(?:es)?\s+of\s+"
                            r"(?:\w+\s+)?shares?\b" + _REST, re.M)
@@ -121,7 +121,7 @@ def _dag(moment):
 
 
 def _klassen(pad, html, tekst, eind):
-    verklaring = next((m for m in _VERKLARING.finditer(tekst) if not _VOORBEHOUD.search(aandelensoort.zonder_ontkende(m["rest"]))), None)
+    verklaring = next((m for m in _VERKLARING.finditer(tekst) if not _VOORBEHOUD.search(m["rest"])), None)
     if verklaring is None:
         return None
     vervolg = _VERVOLG.match(tekst, verklaring.end())
@@ -130,9 +130,13 @@ def _klassen(pad, html, tekst, eind):
     passages = [("Verklaring over één klasse aandelen", pad, kop if len(kop) < 100 and not kop.endswith(".") else None, citaat)]
 
     tabellen = list(_klassentabellen(html, eind))
-    if strijd := _strijdig(tekst, eind) or next((t[1] for t in tabellen if not t[0]), None):
+    meer = _MEER_KLASSEN.search(tekst)
+    if strijd := _schoon(meer[0]) if meer else next((t[1] for t in tabellen if not t[0]), None):
         return Klassen("meer", "Het jaarverslag noemt ook een andere uitstaande soort aandelen.",
                        [*passages, ("Andere soort aandelen", pad, None, strijd)])
+    if zin := _onverklaard(tekst):
+        return Klassen("open", "Het jaarverslag noemt ook preferente of uitgestelde aandelen. Daarvan staat niet vast dat de "
+                       "onderneming ze niet heeft uitstaan.", [*passages, ("Preferente of uitgestelde aandelen", pad, None, zin)])
     if not verklaring["gewoon"]:
         return Klassen("bewezen", None, passages)
     if not tabellen:
@@ -141,13 +145,11 @@ def _klassen(pad, html, tekst, eind):
     return Klassen("bewezen", None, [*passages, ("Alleen gewone aandelen in het geplaatste kapitaal", pad, None, tabellen[0][1])])
 
 
-def _strijdig(tekst, eind):
-    """Een zin die zegt dat er meer klassen of ook preferente of uitgestelde aandelen uitstaan, of None."""
-    if meer := _MEER_KLASSEN.search(tekst):
-        return _schoon(meer[0])
-    for m in aandelensoort.SOORT.finditer(tekst):
+def _onverklaard(tekst):
+    """De eerste zin met preferente of uitgestelde aandelen die de vraag openlaat, of None."""
+    for m in aandelensoort.vermeldingen(tekst):
         zin = _schoon(_zin(tekst, m.start(), m.end()))
-        if aandelensoort.staat_uit(zin, eind):
+        if aandelensoort.onverklaard(zin):
             return zin[-600:]
     return None
 

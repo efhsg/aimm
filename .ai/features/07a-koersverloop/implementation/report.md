@@ -30,9 +30,10 @@ uitwijzen: nog niet verwerkt of al verwerkt. Anders begint de lijn na de splitsi
 koersen vanaf 1900. Buiten de gedekte periode, of als EODHD's correctie zonder gemelde splitsing meer dan een factor 1,2
 verspringt, begint de lijn erna. Een eerder opgeslagen splitsingsbestand telt pas vanaf 1990 als gedekt.
 
-**Eén klasse.** Per uitspraak telt of de onderneming zelf op het verslageinde een andere soort heeft uitstaan
-(`normalisatie/lezers/aandelensoort.py`). Een vermelding vervalt alleen als juist die aandelen worden ontkend, nog uitgegeven
-moeten worden, beëindigd zijn of van een dochter zijn. Ontbrekend stemrecht ontkent niets. Bij twijfel blijft de beurswaarde open.
+**Eén klasse.** Het bewijs is de verklaring over één klasse plus de kapitaaltabel op het verslageinde. Noemt het verslag
+preferente of uitgestelde aandelen, dan blijft de beurswaarde open, behalve in drie vormen: ze zijn van een dochter of deelneming,
+er staan er nul uit, of er is alleen een bevoegdheid tot uitgifte (`normalisatie/lezers/aandelensoort.py`). De lezer hoeft dus geen
+bezit te herkennen. Een onbekende formulering levert geen bewijs op.
 
 ## Bewijs
 
@@ -64,17 +65,21 @@ De koersen van 28 januari 2022 vallen in Londen en New York weg, en ook die van 
   verklaring, met de tabel over 2024, met een preferente regel, met uitstaande preferente aandelen in een zin, ook
   zonder stemrecht, of met twee klassen bewijzen haar niet. Alleen een bevoegdheid om preferente aandelen uit te geven verandert niets.
   TotalEnergies blijft bewezen; Ahold, Heineken, ASML en Airbus blijven open.
-- **Vergelijkende proef** op het echte verslag van Shell, met steeds dezelfde verklaring en tabel en één toegevoegde zin:
+- **Echte vermeldingen.** Beide pakketten van Shell over 2025 (GB en NL) noemen zulke aandelen vijftien keer: dertien keer bij
+  deelnemingen, eenmaal in de legenda daarvan en eenmaal als bevoegdheid. Alle vijftien zijn verklaard; de stand is bewezen.
+- **Vergelijkende proef** met de tekst van dat verslag, dezelfde verklaring en tabel en één toegevoegde zin:
 
   | Toegevoegde zin | Beurswaarde |
   |---|---|
   | geen | 255.880 miljoen EUR |
-  | The Company has 10 million preference shares outstanding with no voting rights. | open, met reden en citaat |
-  | No voting rights attach to preference shares in issue. | open, met reden en citaat |
+  | The Company has 10 million preference shares outstanding with no voting rights. | open, met reden |
+  | No voting rights attach to preference shares in issue. | open, met reden |
+  | The Company has 10 million preference shares, none of which were issued during the year. | open, met reden |
+  | The Company has 10 million 6% cumulative preference shares. | open, met reden |
   | The subsidiary has 10 million preference shares outstanding. | 255.880 miljoen EUR |
+  | ABC, a wholly owned subsidiary of the Company, has 10 million preference shares outstanding. | 255.880 miljoen EUR |
   | No preference shares are outstanding. | 255.880 miljoen EUR |
-
-  Het verslag van Shell over 2021, met uitstaande `Sterling deferred shares`, wordt eveneens als andere soort herkend.
+  | The Board may issue preference shares. | 255.880 miljoen EUR |
 - **Netflix** bij de splitsing van tien voor één: geleverd 1.112,17 en 110,29, in de lijn 111,217 en 110,29. Met al verwerkte
   koersen volgt geen tweede deling. Zonder splitsingshistorie begint de lijn op 17 november 2025.
 - **Scherm** op 1280 en 375 pixels: geen overloop, de tegels blijven gelijk en een andere periode geeft nul verzoeken.
@@ -90,7 +95,9 @@ Herhalen: `sh scripts/klaarzetten.sh SHEL.LSE INGA.AS`, wijzig Shell naar Amster
   voorbehoud staat dan in beeld, tenzij het jaarverslag een vervanging meldt.
 - **Vervanging uit het jaarverslag.** Alleen het nieuwste Engelstalige ESEF-verslag telt, en niet bij banken en verzekeraars.
   Antwoordt FIRDS niet, dan vraagt een volgende keer openen het opnieuw.
-- **Bewijs van één klasse blijft streng en Engelstalig.** Een andere formulering laat de beurswaarde open.
+- **Bewijs van één klasse blijft streng en Engelstalig.** Een andere formulering laat de beurswaarde open, ook als er niets uitstaat. Voorbeelden:
+  "has not issued any preference shares", ingetrokken aandelen en een dochter die alleen bij naam wordt genoemd. Soorten met een
+  andere naam, zoals prioriteitsaandelen, herkent de lezer alleen in de kapitaaltabel.
 - **Kleine splitsingen.** Bij een splitsing als negen voor acht kan de gewone dagbeweging de controle vertroebelen. Dan wordt de
   lijn korter, zoals bij Air Liquide in 2002.
 - **Zwaardere bestanden.** De volledige koersreeks en wisselkoersen zijn elk ongeveer 1 MB per opvraag. Zolang de
