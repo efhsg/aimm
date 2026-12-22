@@ -955,3 +955,42 @@
   .margestaven :is(strong, small) { font-size: var(--fs-1); }
   .margestaven .verlies .margetekst { padding: 2px 1px; }
 }
+
+/* Groei en herinvestering: twee lijnen met het verschil als band. Lijnsoort en puntvorm onderscheiden feit en schatting. */
+.kerncijfer { margin-bottom: var(--s4); }
+.kerncijfer strong { font-size: var(--fs-6); line-height: 1.3; }
+
+.verschilgrafiek {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--s4);
+  font-size: var(--fs-1);
+}
+
+.verschilgrafiek text { fill: var(--text-2); }
+.verschilgrafiek .nu { fill: var(--text); font-weight: 700; }
+.verschilgrafiek .reeksnaam { fill: var(--text); }
+
+/* Een rand in de kleur van de kaart houdt een bedrag leesbaar waar een lijn erachter loopt. */
+.verschilgrafiek :is(.puntbedrag, .verschilbedrag) {
+  font-family: var(--font-mono);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.verschilgrafiek .verschilbedrag { fill: var(--text); font-size: var(--fs-3); font-weight: 700; }
+.verschilgrafiek .grenswoord { font-family: var(--font); font-size: var(--fs-1); font-weight: 400; }
+
+.band { fill: var(--logo-accent); fill-opacity: 0.28; }
+.bandkleur { background: color-mix(in srgb, var(--logo-accent) 28%, var(--surface)); }
+.tekortstreep { fill: var(--text-2); }
+
+.lijn_investeringen { fill: var(--brand); stroke: var(--brand); }
+.lijn_vervanging { fill: var(--surface); stroke: var(--text); }
+:is(.lijn_investeringen, .lijn_vervanging) polyline { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lijn_vervanging polyline { stroke-dasharray: 2 5; }
+.lijn_investeringen circle { stroke: var(--surface); stroke-width: 1.5; }
+.lijn_vervanging circle { stroke-width: 1.5; }
