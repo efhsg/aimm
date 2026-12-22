@@ -102,7 +102,7 @@ ongewijzigd door en beoordeelt of een conclusie standhoudt. Rapportage toont ze.
   die LVMH aan het standaardbegrip verankert.
 - Siemens heeft in het gebruikte register geen XBRL-jaarverslag. ExxonMobil heeft een nieuwe holding
   met een nieuw SEC-nummer, zonder jaarverslagen. Beide vragen een andere oplossing.
-- Leasebetalingen uit de toelichting horen bij [09j](../09j-leasebetalingen-uit-toelichting/spec.md).
+- Leasebetalingen uit de toelichting horen bij [09j](../.archive/09j-leasebetalingen-uit-toelichting/spec.md).
 - Een leesbare lijst van alle koppelingen in de app volgt pas als de belegger haar mist.
 - Banken en verzekeraars blijven gelijk.
 

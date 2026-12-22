@@ -64,3 +64,52 @@ Leveringen uit `loop-65`, met de code van deze werkmap.
 - De rentelast benadert de betaalde leaserente. Hoe groot de afwijking per jaar is, blijkt niet uit de bronnen.
 - Shell diende hetzelfde verslag in Nederland en het Verenigd Koninkrijk in. De bronverwijzing opent de Britse
   indiening, zoals bij Shells andere bedragen. De feit-id's zijn gelijk aan die in de spec.
+
+<!-- promptmanager-loop-run-trace run=692 -->
+## Runspoor AIMM #97
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #97 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #97
+- Keten: `Implementation`
+- Branch: `delivery/run-692-09j-leasebetalingen-uit-toelichting` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `abd14bbbd135`, spec `07710f2cec7e`
+
+### Release
+
+- Releasecommit: `ea60a5efb740`
+- Mergecommit: `ea19305b5f3a`
+- Gedeployde commit: `ea19305b5f3a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abd14bbbd135`, spec `07710f2cec7e`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abd14bbbd135`, spec `07710f2cec7e`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abd14bbbd135`, spec `07710f2cec7e`
+- Eerdere controlerondes: 3
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `ced55b572039`, spec `07710f2cec7e`, bevindingen: 2
+  - hoog: De normalisatie gebruikt de rentelast zonder te controleren of de betaalde leaserente afzonderlijk is vermeld of daadwerkelijk in de afgetrokken rente zit: met de bestaande proefgegevens en een aanvullende tabelrij ‘Interest paid on lease liabilities’ van 150 miljoen blijft de aflossing 480 in plaa…
+  - middel: Bij een wijziging van verslagvaluta verliest een jaar buiten de grafiekschaal zijn kasmaat en toont de afzonderlijke tekst het geschatte kassaldo zonder ‘afgeleid uit toelichting’ en ‘geschat’, waardoor de belegger dat bedrag als rechtstreeks gerapporteerd kan interpreteren.
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `a090c3c86d45`, spec `07710f2cec7e`, bevindingen: 1
+  - hoog: De bestaande proefzin ‘Interest paid on lease liabilities was $140 million (2021: $150 million)’ blokkeert de schatting alleen voor het vergelijkende jaar, waardoor AIMM voor verslagjaar 2022 toch 450 miljoen aflossing berekent en bij uitgestelde rentebetaling 30 miljoen te veel beschikbare kas kan…
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `54ab310d1c9a`, spec `07710f2cec7e`, bevindingen: 1
+  - hoog: De bestaande proef met de rij ‘Interest paid on lease liabilities’ geeft bij de gebruikelijke tabelopmaak met $140 en $150 in de bedragcellen toch 450 en 480 miljoen geschatte aflossing, omdat de lezer beide cellen overslaat en daardoor ook de aanwijzing voor afzonderlijk betaalde rente verliest, z…
+  - Tegelijk met de controles (item #12015): controles green in 19 s, review in 75 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `abd14bbbd135`, spec `07710f2cec7e`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `ea60a5efb740`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 14:32:47: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

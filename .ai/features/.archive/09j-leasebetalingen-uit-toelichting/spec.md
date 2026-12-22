@@ -15,15 +15,15 @@ Onder **Bekijk bedragen** kan de belegger per jaar beide bronposten en het versc
 controleren. Bij gebruik van tekst toont AIMM **afgeleid uit toelichting** bij het bedrag
 en de uitkomsten die erop rusten. Benadert de rentelast de betaalde leaserente, dan krijgen
 de aflossing en elke uitkomst die erop rust ook de aanduiding **geschat**, volgens het
-[ontwerp](../../../docs/ontwerp/design.md#6-onzekerheid). Dezelfde regel vervangt de opsomming
-in [Doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md) onder **Leaserente telt één keer**.
+[ontwerp](../../../../docs/ontwerp/design.md#6-onzekerheid). Dezelfde regel vervangt de opsomming
+in [Doel en gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md) onder **Leaserente telt één keer**.
 
 Het voorbehoud **vóór leasebetalingen** vervalt alleen voor de jaren met een onderbouwde
 aflossing. Bij Shell blijven in de tienjaarsweergave 2019 en 2020 open.
 
 ## Bronproef Shell
 
-De vier Nederlandse ESEF-publicaties in [bronselectie `loop-65`](../../../docs/broncache.md)
+De vier Nederlandse ESEF-publicaties in [bronselectie `loop-65`](../../../../docs/broncache.md)
 (levering 1) bevatten beide posten. Zoek in de gekoppelde XBRL-JSON onder `facts` op
 `dimensions.concept`. De feit-id’s hieronder verwijzen naar de tekstblokken.
 Voor 2022 staan de laatste twaalf tekens van de lange id’s vermeld.
@@ -55,7 +55,7 @@ de volledige leasebetaling onder financiering, ook voor het vergelijkende jaar 2
 in het verslag over 2022. De kasstroomstaat splitst daar aflossingen en betaalde
 rente. In 2024 en 2025 verwijst de toelichting op leases expliciet naar beide regels. De betaalde
 rente (`ifrs-full:InterestPaidClassifiedAsFinancingActivities`) bedraagt achtereenvolgens
-4.014, 3.677, 4.441, 4.557 en 4.104. [Stap 06a](../.archive/06a-kas-na-leases/spec.md#bronproef)
+4.014, 3.677, 4.441, 4.557 en 4.104. [Stap 06a](../06a-kas-na-leases/spec.md#bronproef)
 trekt deze 20.793 al af. Een extra aftrek van de volledige leasebetaling zou de leaserente
 dubbel tellen. In deze ESEF-publicaties is geen afzonderlijke leaseaflossing of betaalde
 leaserente gevonden.
@@ -72,8 +72,8 @@ Het oordeel over dat jaar blijft open.
 
 ## Methode
 
-Normalisatie bepaalt de extra aftrek volgens de [architectuur](../../../CLAUDE.md#architectuur)
-en [Doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md).
+Normalisatie bepaalt de extra aftrek volgens de [architectuur](../../../../CLAUDE.md#architectuur)
+en [Doel en gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md).
 Een passend XBRL-bedrag gaat per post voor. Erwin staat op 22 december 2026 alleen voor
 09j toe om bij ontbreken daarvan de leasebetaling en, onder de volgende voorwaarden,
 de rentelast op leases uit een XBRL-tekstblok te gebruiken.
