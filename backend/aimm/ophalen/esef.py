@@ -21,8 +21,25 @@ def effect(isin: str, **opties) -> Antwoord:
     """De regels van ESMA FIRDS bij dit ISIN: per handelsplaats de LEI en de CFI-code."""
     if not re.fullmatch("[A-Z0-9]{12}", isin):
         raise ValueError("Ongeldig ISIN.")
-    query = urlencode({"q": f"isin:{isin} AND latest_received_flag:1", "fl": "isin,lei,gnr_cfi_code",
-                       "rows": 500, "wt": "json"}, quote_via=quote)
+    return _firds(f"isin:{isin}", "isin,lei,gnr_cfi_code", **opties)
+
+
+def handel(isin: str, **opties) -> Antwoord:
+    """De FIRDS-regels van alle aandelen en certificaten van de onderneming bij dit ISIN: per handelsplaats de eerste
+    en de laatste handelsdag, ook van een vervallen ISIN. Zonder LEI in FIRDS alleen het antwoord bij het ISIN."""
+    antwoord = effect(isin, **opties)
+    if antwoord.inhoud is None:
+        return antwoord
+    leis = sorted({r["lei"] for r in json.loads(antwoord.inhoud)["response"]["docs"]
+                   if re.fullmatch("[A-Z0-9]{20}", r.get("lei") or "")})
+    if not leis:
+        return antwoord
+    return _firds(f"lei:({' OR '.join(leis)}) AND gnr_cfi_code:(ES* OR EP* OR ED*)",
+                  "isin,mic,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", **opties)
+
+
+def _firds(vraag, velden, **opties):
+    query = urlencode({"q": f"{vraag} AND latest_received_flag:1", "fl": velden, "rows": 5000, "wt": "json"}, quote_via=quote)
     return haal(f"{_FIRDS}?{query}", "ESMA FIRDS", **opties)
 
 

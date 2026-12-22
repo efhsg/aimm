@@ -2,9 +2,10 @@
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 
 def cik(waarde):
@@ -50,6 +51,11 @@ def land(isin):
 def noteringscode(code):
     """De code zonder beursachtervoegsel: `AAPL` uit `AAPL.US`."""
     return code.rsplit(".", 1)[0]
+
+
+def beurscode(code):
+    """Het beursachtervoegsel: `US` uit `AAPL.US`."""
+    return code.rpartition(".")[2]
 
 
 def sleutelsoort(tekst):
@@ -132,6 +138,26 @@ def cfi(inhoud, verwacht=None):
     if verwacht and any(r["isin"] != verwacht for r in regels):
         raise ValueError("FIRDS noemt een ander ISIN.")
     return sorted({r["gnr_cfi_code"] for r in regels if r.get("gnr_cfi_code")})
+
+
+class Handel(NamedTuple):
+    """De handel in één effect op één handelsplaats volgens FIRDS."""
+    isin: str
+    mic: str
+    soort: str | None
+    start: date
+    eind: date | None     # None zolang de handel loopt
+
+
+def handel(inhoud):
+    """Elke FIRDS-regel met een eerste handelsdag. ValueError als het aantal regels niet klopt."""
+    def dag(moment):
+        # Een middernacht in Europa staat in FIRDS soms als de avond ervoor in UTC. Het jaar 9999 betekent onbepaald.
+        if moment and not moment.startswith("9999"):
+            return datetime.fromisoformat(moment).astimezone(ZoneInfo("Europe/Amsterdam")).date()
+
+    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), start, dag(r.get("mrkt_trdng_trmination_date")))
+            for r in _firdsregels(inhoud) if r.get("mic") and (start := dag(r.get("mrkt_trdng_start_date")))]
 
 
 def effectsoort(code):

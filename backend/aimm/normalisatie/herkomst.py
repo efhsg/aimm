@@ -8,7 +8,7 @@ Alles staat onder de sleutel `herkomst`.
 
 from . import koppeltabellen
 from .identificatie import sec_bron
-from .lezers import esef as esef_lezer, sec as sec_lezer
+from .lezers import esef as esef_lezer, jaarverslag, sec as sec_lezer
 from .lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
 
 _STANDAARD = {IFRS, US_GAAP, SRT}
@@ -57,6 +57,11 @@ class _Esef(_Bron):
 
     def naam(self, referentie, tag):
         return self._namen(referentie).get(tag)
+
+    def verklaringen(self, referentie, eind):
+        """Wat het volledige jaarverslag over de aandelen verklaart, of None zonder opgeslagen pakket."""
+        plaats = self.vindplaatsen.get(referentie)
+        return jaarverslag.verklaringen(plaats.pakket, eind) if plaats and plaats.pakket else None
 
     def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
         """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link. `blok` is het id van

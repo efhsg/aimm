@@ -1,0 +1,174 @@
+import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
+import { dag, metTeken, opsomming, perAandeel, percentage } from "./verdienkracht/notatie";
+import styles from "./verdienkracht.module.css";
+
+type Punt = [datum: string, koers: string];
+type Zijde = { datum: string; geleverd: string; vergelijkbaar: string };
+type Splitsing = { datum: string; nieuw: string; oud: string; verwerkt: boolean; voor: Zijde; na: Zijde };
+type Grens = { vanaf: string; soort: string; van?: string | null; tot?: string | null; datum?: string; nieuw?: string; oud?: string };
+type Venster = { begin: Punt; eind: Punt; punten: number; verandering: string | null; korter: boolean };
+export type Verloop = { punten: Punt[]; splitsingen: Splitsing[]; grenzen: Grens[]; perioden: Record<string, Venster> };
+export type Begin = {
+  soort: "beurs" | "wisseling" | "verslag" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
+  handelsplaatsen?: number; eerder?: string[]; reden?: string; opgehaald_op?: string;
+  /** Uit het jaarverslag, als FIRDS geen datum geeft. */
+  citaat?: string; referentie?: string; link?: string | null;
+};
+
+const KEUZES = [["alles", "Alles"], ["10", "10 jaar"], ["5", "5 jaar"], ["3", "3 jaar"], ["1", "1 jaar"]] as const;
+
+/** De slotkoersen van de gekozen notering over de gekozen periode, met begin, einde en verandering uit de analyse. */
+export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
+  verloop: Verloop; begin: Begin; valuta: string; bronvaluta: string; herkomst: ReactNode;
+}) {
+  const [keuze, kies] = useState("1");
+  const venster = verloop.perioden[keuze]!;
+  const punten = useMemo(() => verloop.punten.filter(p => p[0] >= venster.begin[0]), [verloop, venster]);
+  const [datum, koers] = verloop.punten.at(-1)!;
+  const { verandering } = venster;
+  const uitleg = keuze === "alles" || venster.korter ? verloop.grenzen.map(g => grenstekst(g, begin)) : [];
+  const splitsingen = verloop.splitsingen.filter(s => s.datum > venster.begin[0]);
+
+  return <div className="card" id="koers">
+    <div className="card-h"><h2>Hoe verliep de koers?</h2>
+      <p className={styles.nieuwste}><strong>{perAandeel(koers, valuta)}</strong>{" "}
+        <span className="muted">slotkoers {dag(datum)}</span></p></div>
+    <div className="card-b">
+      <div className={`${styles.periode} ${styles.koersperiode}`} role="group" aria-label="Periode van de koersgrafiek">
+        {KEUZES.map(([naam, tekst]) => <button key={naam} aria-pressed={keuze === naam}
+          className={keuze === naam ? "btn-primary" : undefined} onClick={() => kies(naam)}>{tekst}</button>)}
+      </div>
+      <p><strong>{verandering == null ? "Verandering open" : `${metTeken(Number(verandering), percentage(Math.abs(Number(verandering))))}%`}</strong>
+        {" "}zonder dividend · van {perAandeel(venster.begin[1], valuta)} op {dag(venster.begin[0])} tot{" "}
+        {perAandeel(venster.eind[1], valuta)} op {dag(venster.eind[0])}
+        {verandering == null && ". Met één vergelijkbare koers is er geen verandering te berekenen."}</p>
+      {punten.length > 1 && <Lijn key={keuze} punten={punten} valuta={valuta}/>}
+      {venster.korter && <p>Kortere reeks: er zijn geen {uitleg.length > 0 && "vergelijkbare "}koersen over de hele {keuze} jaar.</p>}
+      {uitleg.map(tekst => <p key={tekst}>{tekst}</p>)}
+      {begin.soort === "onbevestigd" && <p><strong>Let op.</strong> Het begin van deze notering is niet bevestigd. Oudere koersen
+        kunnen bij een eerder effect horen.{begin.reden && ` ${begin.reden}`}</p>}
+    </div>
+    <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van de koersgrafiek</span></summary>
+      <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
+        <caption>Van begin naar einde van de lijn</caption>
+        <tbody>
+          <tr><th scope="row">Begin <small className={`muted ${styles.herkomst}`}>{dag(venster.begin[0])}</small></th>
+            <td className={styles.waarde}><strong>{perAandeel(venster.begin[1], valuta, 8)}</strong></td></tr>
+          {splitsingen.map(s => <tr key={s.datum}>
+            <th scope="row">Splitsing {getalOfDeel(s.nieuw)} voor {getalOfDeel(s.oud)}
+              <small className={`muted ${styles.herkomst}`}>{dag(s.datum)}</small></th>
+            <td className={styles.waarde}><strong>{s.verwerkt ? "al verwerkt door EODHD"
+              : `oudere koersen × ${getalOfDeel(s.oud)} ÷ ${getalOfDeel(s.nieuw)}`}</strong>
+              {[s.voor, s.na].map(z => <small key={z.datum} className={styles.herkomst}>{dag(z.datum)}: geleverd{" "}
+                {perAandeel(z.geleverd, bronvaluta, 8)}, in de lijn {perAandeel(z.vergelijkbaar, valuta, 4)}</small>)}</td>
+          </tr>)}
+          <tr><th scope="row">Einde <small className={`muted ${styles.herkomst}`}>{dag(venster.eind[0])}</small></th>
+            <td className={styles.waarde}><strong>{perAandeel(venster.eind[1], valuta, 8)}</strong></td></tr>
+          <tr><th scope="row">Verandering <small className={`muted ${styles.herkomst}`}>(einde ÷ begin − 1) × 100%</small></th>
+            <td className={styles.waarde}><strong>{verandering == null ? "—"
+              : `${metTeken(Number(verandering), percentage(Math.abs(Number(verandering)), 2))}%`}</strong>
+              {!splitsingen.length && <small className={styles.herkomst}>Geen splitsing toegepast in deze periode.</small>}
+              <details className={styles.uitklap}><summary>Herkomst<span className="visually-hidden"> van de koerslijn</span></summary>
+                <div className={styles.herkomstblok}>{herkomst}</div></details></td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>;
+}
+
+const getalOfDeel = (w: string) => Number(w).toLocaleString("nl-NL", { maximumFractionDigits: 6 });
+
+/** Waarom de lijn later begint dan de geleverde koersen. */
+function grenstekst(g: Grens, begin: Begin) {
+  const oud = begin.eerder && `ISIN ${opsomming.format(begin.eerder)}`;
+  if (g.soort === "beurs") return `De lijn begint op ${dag(g.vanaf)}: de handel onder deze ISIN op deze beurs begon op ${
+    dag(begin.vanaf!)}. Oudere koersen horen bij een eerder effect en tellen niet mee.`;
+  if (g.soort === "wisseling") return `De lijn begint op ${dag(g.vanaf)}. Op ${dag(begin.datum!)} verving deze ISIN op ${
+    begin.handelsplaatsen} andere handelsplaatsen ${oud}. De eerste handelsdag op deze beurs zelf is niet bevestigd; daarom tellen koersen tot en met ${
+    dag(begin.datum!)} niet mee.`;
+  if (g.soort === "verslag") return `De lijn begint op ${dag(g.vanaf)}. Volgens het jaarverslag zijn de aandelen op ${dag(begin.datum!)} door andere vervangen. ${
+    begin.reden ? "ESMA FIRDS is nog niet geraadpleegd" : "ESMA FIRDS geeft geen datum"}; de eerste handelsdag op deze beurs is niet bevestigd. Daarom tellen ook de koersen van de week erna niet mee.`;
+  if (g.soort === "vervangen") return `Alleen de laatste koers telt. Op deze beurs is eerder ${oud} verhandeld en de dag van de wisseling is niet bekend.`;
+  if (g.soort === "onderbreking") return `De lijn begint op ${dag(g.vanaf)}. Daarvoor zit een onderbreking of een sprong die geen splitsing verklaart; oudere koersen zijn niet aantoonbaar vergelijkbaar.`;
+  if (g.soort === "splitsing") return `De lijn begint op ${dag(g.vanaf)}. Niet vast te stellen of de geleverde koersen de splitsing van ${
+    getalOfDeel(g.nieuw!)} voor ${getalOfDeel(g.oud!)} op ${dag(g.datum!)} al bevatten.`;
+  return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.van && g.tot ? `dekt ${dag(g.van)} tot en met ${dag(g.tot)}` : "ontbreekt"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
+}
+
+/** Waaruit het begin van de notering blijkt. */
+export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
+  return <p><strong>Begin van de notering</strong><br/>
+    {begin.soort === "beurs" && <>Eerste handelsdag {dag(begin.vanaf!)} op <code>{begin.mic}</code></>}
+    {begin.soort === "wisseling" && <>{opsomming.format(begin.eerder!)} eindigde en {isin} begon op {begin.handelsplaatsen} handelsplaatsen,
+      op {dag(begin.datum!)}. Deze beurs zelf staat er niet bij</>}
+    {begin.soort === "verslag" && <>Vervanging van aandelen op {dag(begin.datum!)}: “{begin.citaat}”
+      <br/>Uit {begin.referentie}{begin.link && <> · <a href={begin.link} target="_blank" rel="noopener noreferrer">open de publicatie</a></>}
+      {begin.reden && <><br/>{begin.reden}</>}</>}
+    {begin.soort === "vervangen" && <>Op deze beurs staat alleen {opsomming.format(begin.eerder!)}</>}
+    {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
+    {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS.
+      <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
+        q: `isin:(${[isin, ...begin.eerder ?? []].join(" OR ")}) AND latest_received_flag:1${begin.mic ? ` AND mic:${begin.mic}` : ""}`,
+        fl: "isin,mic,mrkt_trdng_start_date,mrkt_trdng_trmination_date", rows: "500", wt: "json" })}`}
+        target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p>;
+}
+
+const [BOVEN, PLOT, ONDER] = [12, 220, 24];
+
+function Lijn({ punten, valuta }: { punten: Punt[]; valuta: string }) {
+  const [svg, breed] = useBreedte(640);
+  const [actief, wijs] = useState<number>();
+  const { tijden, waarden } = useMemo(() => ({ tijden: punten.map(p => Date.parse(p[0])), waarden: punten.map(p => Number(p[1])) }), [punten]);
+  const [laag, hoog] = useMemo(() => waarden.reduce(([l, h], w) => [Math.min(l, w), Math.max(h, w)], [Infinity, -Infinity]), [waarden]);
+  const stap = rondeStap((hoog - laag || hoog) / 4);
+  const [onder, boven] = [Math.floor(laag / stap) * stap, Math.ceil(hoog / stap) * stap || stap];
+  const decimalen = Math.max(0, -Math.floor(Math.log10(stap)));
+  const schaal = Array.from({ length: Math.round((boven - onder) / stap) + 1 }, (_, i) => (onder + i * stap)
+    .toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen }));
+  const links = Math.max(...schaal.map(s => s.length)) * 8 + 8;
+  const [eerste, laatste] = [tijden[0]!, tijden.at(-1)!];
+  const x = (t: number) => links + (t - eerste) / (laatste - eerste) * (breed - links - 8);
+  const y = (w: number) => BOVEN + (boven - w) / (boven - onder || 1) * PLOT;
+  const pad = useMemo(() => punten.map((_, i) => `${i ? "L" : "M"}${x(tijden[i]!).toFixed(1)} ${y(waarden[i]!).toFixed(1)}`).join(""),
+    [punten, breed]);
+  const hoogte = BOVEN + PLOT + ONDER;
+
+  function zoek({ clientX, currentTarget }: PointerEvent) {
+    const t = eerste + (clientX - currentTarget.getBoundingClientRect().left - links) / (breed - links - 8) * (laatste - eerste);
+    let [a, b] = [0, tijden.length - 1];
+    while (b - a > 1) {
+      const m = (a + b) >> 1;
+      if (tijden[m]! < t) a = m; else b = m;
+    }
+    wijs(t - tijden[a]! < tijden[b]! - t ? a : b);
+  }
+  function toets(e: KeyboardEvent) {
+    const sprong = { ArrowLeft: -1, ArrowRight: 1, PageDown: -20, PageUp: 20, Home: -Infinity, End: Infinity }[e.key];
+    if (!sprong) return;
+    e.preventDefault();
+    wijs(Math.min(Math.max((actief ?? punten.length - 1) + sprong, 0), punten.length - 1));
+  }
+
+  const i = actief ?? punten.length - 1;
+  const tekst = `${dag(punten[i]![0])} · ${perAandeel(waarden[i]!, valuta)}`;
+  const kort = (t: number) => new Intl.DateTimeFormat("nl-NL", { month: "short", year: "numeric", timeZone: "UTC" }).format(t);
+  const midden = x(tijden[i]!);
+  return <div className={`price-chart ${styles.koerslijn}`} role="slider" tabIndex={0} aria-label="Slotkoers per dag; pijltjes kiezen een dag"
+    aria-valuemin={0} aria-valuemax={punten.length - 1} aria-valuenow={i} aria-valuetext={tekst}
+    onPointerMove={zoek} onPointerDown={zoek} onPointerLeave={e => e.pointerType === "mouse" && wijs(undefined)} onKeyDown={toets}>
+    <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} width="100%" aria-hidden="true">
+      {schaal.map((label, n) => <g key={label}>
+        <line x1={links} x2={breed} y1={y(onder + n * stap)} y2={y(onder + n * stap)} className="price-grid"/>
+        <text x={links - 8} y={y(onder + n * stap) + 4} textAnchor="end" className="price-axis">{label}</text>
+      </g>)}
+      <path d={pad} className="price-path"/>
+      {actief != null && <line x1={midden} x2={midden} y1={BOVEN} y2={BOVEN + PLOT} className={styles.wijslijn}/>}
+      <circle cx={midden} cy={y(waarden[i]!)} r={4} className="price-dot"/>
+      <text x={links} y={hoogte - 4} className="price-axis">{kort(eerste)}</text>
+      <text x={breed - 8} y={hoogte - 4} textAnchor="end" className="price-axis">{kort(laatste)}</text>
+    </svg>
+    {actief != null && <span className={styles.aanwijzer}
+      style={midden > breed / 2 ? { right: breed - midden + 8 } : { left: midden + 8 }}>{tekst}</span>}
+  </div>;
+}

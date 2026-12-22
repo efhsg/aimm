@@ -6,7 +6,7 @@ waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soo
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
-verslageinde één soort noemt. Zonder dat bewijs blijft `enige_soort` open.
+verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag die samen hetzelfde bewijzen. Zonder dat bewijs blijft `enige_soort` open.
 """
 
 from datetime import date, timedelta
@@ -94,8 +94,13 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pub in recent}
     winsten = [_winst(o, eind, _IFRS, lambda _, pub=pub: _controle(pub, eind, bestanden)) for pub, o in opgaven.items()]
     soorten = {soort for per_pub in opgaven.values() for _, _, dag, _, soort, *_ in per_pub if dag == eind}
-    return {"winst": _uit_een_indiening(winsten), "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _uit_tekstblok(
-        recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten)}}
+    verklaard = [(pub, v) for pub in recent if (v := bron.verklaringen(pub.referentie, eind))]
+    vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
+                 for pub, v in verklaard if v.vervanging]
+    return {"winst": _uit_een_indiening(winsten), "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
+            "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _enige_soort(
+                recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
+                [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
 
 
 def _opgaven(pub, feiten, bron):
@@ -148,7 +153,7 @@ def _uit_een_indiening(winsten):
     return keuze
 
 
-def _uit_tekstblok(publicaties, toelichtingen, bron, jaar, soorten):
+def _enige_soort(publicaties, toelichtingen, bron, jaar, soorten, oordelen):
     if "preferent" in soorten or len(soorten - {"alle"}) > 1:
         return {"stand": "meer", "reden": f"Het jaarverslag over {jaar} meldt winst per aandeel voor meer soorten aandelen.",
                 "bronnen": []}
@@ -163,9 +168,17 @@ def _uit_tekstblok(publicaties, toelichtingen, bron, jaar, soorten):
                             "referentie": pub.referentie, "datum": pub.verslagperiode, "link": link})
             if zin := enige_soort(html, pub.verslagperiode):
                 return {"stand": "bewezen", "bronnen": [{**gelezen[-1], "citaat": zin}]}
+    # Elke indiening van hetzelfde verslag telt mee: spreekt er een tegen, dan is er geen bewijs.
+    if oordelen:
+        pub, oordeel = min(oordelen, key=lambda o: ("meer", "open", "bewezen").index(o[1].stand))
+        _, _, link, _ = bron.feit(pub.referentie, None, pub.verslagperiode, None, None)
+        passages = [{"naam": naam, "begrip": bestand, "onder": kop, "citaat": citaat, "referentie": pub.referentie,
+                     "datum": pub.verslagperiode, "link": link} for naam, bestand, kop, citaat in oordeel.passages]
+        return {"stand": oordeel.stand, "bronnen": passages, **({"reden": oordeel.reden} if oordeel.reden else {})}
     return {"stand": "open", "bronnen": gelezen, "reden": (
         f"Het tekstblok over het aandelenkapitaal in het jaarverslag over {jaar} zegt niet uitdrukkelijk dat er op het "
-        "verslageinde één soort aandelen is. Ook gewone aandelen kunnen verschillende rechten hebben."
+        "verslageinde één soort aandelen is. Ook elders in het verslag staat geen herkende verklaring over één klasse. Gewone "
+        "aandelen kunnen verschillende rechten hebben."
         if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
 
 

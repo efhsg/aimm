@@ -3,19 +3,26 @@
 Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen` noemt en bewaart ze per notering.
 """
 
-from ..noteringen import hoofdvaluta
-from .lezers import identificatie as lezer
-from .lezers.prijs import slotkoersen, splitsingen
+from datetime import date
 
-KOERS, SPLITSINGEN, EENHEID = "koers", "splitsingen", "eenheid"
+from ..noteringen import hoofdvaluta
+from . import koersreeks
+from .lezers import identificatie as lezer
+from .lezers.prijs import dagkoersen, slotkoersen, splitsingen
+
+# Het antwoord zelf zegt niet vanaf welke dag de splitsingen zijn opgevraagd; de naam van de bron legt dat vast.
+_SPLITSINGEN_VANAF, _EERDER_VANAF = "1900-01-01", "1990-01-01"
+KOERS, SPLITSINGEN, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "eenheid", "handel"
+_EERDERE_SPLITSINGEN = "splitsingen"
 _NIET_GEDEKT = ("bank", "verzekeraar")
 
 
 def bronnen(reeks, isin, code, valuta):
-    """Per bron van deze notering haar soort en identificatie. Leeg bij een model dat Prijs niet dekt."""
+    """Per bron van deze notering haar soort en identificatie. Zonder koers / winst volstaat wat de koersgrafiek vraagt."""
+    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)), HANDEL: ("handel", isin)}
     if reeks and reeks["model"] in _NIET_GEDEKT:
-        return {}
-    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", code), EENHEID: ("effect", isin)}
+        return uit
+    uit[EENHEID] = "effect", isin
     if paar := _paar(reeks, valuta):
         uit[_wisselbron(paar)] = ("koersen", f"{''.join(paar)}.FOREX")
     return uit
@@ -34,19 +41,24 @@ def _wisselbron(paar):
 
 
 def onvolledig(bron, bestanden):
-    """Of een bewaarde wisselkoers de koersdatum mist. De bron kan die dag later alsnog leveren."""
-    if bron in (KOERS, SPLITSINGEN, EENHEID) or not {KOERS, bron} <= bestanden.keys():
+    """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of een wisselkoers
+    de koersdatum mist. De bron kan die dag later alsnog leveren."""
+    if bron in (SPLITSINGEN, EENHEID, HANDEL) or not {KOERS, bron} <= bestanden.keys():
         return False
-    return max(slotkoersen(bestanden[KOERS].inhoud)) not in slotkoersen(bestanden[bron].inhoud)
+    dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
+    kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31
+    return kort or max(koersdagen) not in dagen
 
 
 def controleer(soort, bestand):
     """ValueError als een zojuist opgehaald bestand niet bruikbaar is; het vervangt dan geen eerder bestand."""
     if soort == "koersen":
         if not slotkoersen(bestand.inhoud):
-            raise ValueError("EODHD noemt geen slotkoers in de laatste 30 dagen.")
+            raise ValueError("EODHD noemt geen slotkoers.")
     elif soort == "splitsingen":
         splitsingen(bestand.inhoud)
+    elif soort == "handel":
+        lezer.handel(bestand.inhoud)
     else:
         lezer.cfi(bestand.inhoud)
 
@@ -54,10 +66,13 @@ def controleer(soort, bestand):
 def normaliseer(bestanden, reeks, isin, code, valuta):
     """De bewaarde bestanden van één notering in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
-    paar = _paar(reeks, valuta)
+    paar, splits = _paar(reeks, valuta), _splitsingen(bestanden)
+    begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
+    dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
-            "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar) if paar else None,
-            "splitsingen": _splitsingen(bestanden.get(SPLITSINGEN)),
+            "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
+            "splitsingen": splits, "begin": begin,
+            "reeks": koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], begin, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
 
 
@@ -70,21 +85,39 @@ def _koers(bestand, valuta):
             "datum": datum, "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _wisselkoers(bestand, koers, paar):
+def _begin(bestand, isin, code, vervanging):
+    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag."""
+    if bestand is None:
+        begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS is nog niet geraadpleegd, dus ook een eerdere ISIN is niet uitgesloten."}
+    else:
+        begin = {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
+                 "opgehaald_op": bestand.opgehaald_op.isoformat()}
+    return koersreeks.na_vervanging(begin, vervanging) if vervanging and begin["soort"] == "onbevestigd" else begin
+
+
+def _wisselkoers(bestand, koers, paar, boekjaareinde):
     if "reden" in koers:
         return {"reden": koers["reden"]}
     van, naar = paar
+    dagen = slotkoersen(bestand.inhoud) if bestand else {}
+    waarde = dagen.get(koers["datum"])
     stand = {"van": van, "naar": naar, "datum": koers["datum"]}
-    waarde = slotkoersen(bestand.inhoud).get(koers["datum"]) if bestand else None
     if waarde is None:
-        return {**stand, "reden": f"De wisselkoers van {van} naar {naar} op de koersdatum ontbreekt."}
+        # Alleen dan zoekt de analyse een eerdere dag met een koers en een wisselkoers, na het boekjaar van de winst.
+        eerder = {dag: str(w) for dag, w in dagen.items() if boekjaareinde < dag < koers["datum"]}
+        return {**stand, "reden": f"De wisselkoers van {van} naar {naar} op de koersdatum ontbreekt.", "eerder": eerder,
+                **({"opgehaald_op": bestand.opgehaald_op.isoformat()} if bestand else {})}
     return {**stand, "waarde": str(waarde), "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _splitsingen(bestand):
+def _splitsingen(bestanden):
+    vanaf, bestand = _SPLITSINGEN_VANAF, bestanden.get(SPLITSINGEN)
+    if bestand is None:
+        # Een bestand van een eerdere versie blijft bruikbaar voor de periode die het dekt.
+        vanaf, bestand = _EERDER_VANAF, bestanden.get(_EERDERE_SPLITSINGEN)
     if bestand is None:
         return {"reden": "De splitsingshistorie is niet opgehaald."}
-    return {"tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
+    return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
             "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
                       for datum, nieuw, oud in splitsingen(bestand.inhoud)]}
 

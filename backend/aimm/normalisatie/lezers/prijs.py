@@ -12,14 +12,19 @@ def _rijen(inhoud):
     return rijen
 
 
+def dagkoersen(inhoud):
+    """Per dag, oudste eerst, de slotkoers (`close`), niet gecorrigeerd voor dividend, en de voor splitsingen en dividend
+    gecorrigeerde koers van EODHD (`adjusted_close`) of None. Een dag zonder slotkoers valt weg."""
+    def getal(waarde):
+        return Decimal(waarde) if type(waarde) in (int, Decimal) and waarde > 0 else None
+
+    return dict(sorted((date.fromisoformat(r["date"]).isoformat(), (koers, getal(r.get("adjusted_close"))))
+                       for r in _rijen(inhoud) if (koers := getal(r.get("close"))) is not None))
+
+
 def slotkoersen(inhoud):
-    """Per dag de slotkoers (`close`), niet gecorrigeerd voor dividend. Een dag zonder slotkoers valt weg."""
-    uit = {}
-    for r in _rijen(inhoud):
-        koers = r.get("close")
-        if type(koers) in (int, Decimal) and koers > 0:
-            uit[date.fromisoformat(r["date"]).isoformat()] = Decimal(koers)
-    return uit
+    """Per dag alleen de slotkoers."""
+    return {datum: koers for datum, (koers, _) in dagkoersen(inhoud).items()}
 
 
 def splitsingen(inhoud):
