@@ -40,14 +40,17 @@ def _wisselbron(paar):
     return f"wisselkoers {''.join(paar)}"
 
 
-def onvolledig(bron, bestanden):
-    """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of een wisselkoers
-    de koersdatum mist. De bron kan die dag later alsnog leveren."""
-    if bron in (SPLITSINGEN, EENHEID, HANDEL) or not {KOERS, bron} <= bestanden.keys():
+def onvolledig(bron, bestanden, vandaag):
+    """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
+    vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren."""
+    if bron == SPLITSINGEN:
+        # Een nieuwe koers kan al gesplitst zijn; de splitsingen moeten dan even nieuw zijn.
+        bron = KOERS
+    if bron in (EENHEID, HANDEL) or not {KOERS, bron} <= bestanden.keys():
         return False
     dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
     kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31
-    return kort or max(koersdagen) not in dagen
+    return kort or max(koersdagen) not in dagen or vandaag.weekday() < 5 and max(dagen) < vandaag.isoformat()
 
 
 # Hoeveel FIRDS over het begin van de notering bevestigt.

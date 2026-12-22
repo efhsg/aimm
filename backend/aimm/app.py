@@ -399,8 +399,8 @@ def _actuele_reeks(db, id):
 
 
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):
-    """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een wisselkoers die
-    de koersdatum nog mist: de bron levert die dag soms pas later, dus die vraagt AIMM na een uur opnieuw.
+    """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een slotkoers of
+    wisselkoers waarin de nieuwste dag nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw.
     Na een mislukte opvraag geldt het vorige bestand."""
     nu = datetime.now(TIJDZONE)
 
@@ -409,7 +409,7 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
             return True
         opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
         return (opgehaald_op.date() != nu.date()
-                or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden))
+                or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
 
     def haal(bron):
         soort, identificatie = bronnen[bron]
