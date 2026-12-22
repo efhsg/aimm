@@ -15,7 +15,8 @@ verlopen, foto's of versierende pictogrammen. Beweging is er alleen bij het lade
 Op **Verdienkracht** ziet de belegger van boven naar beneden:
 
 1. **Waar ben ik?** De [kop met tabbladen](#kop-en-tabbladen), gelijk op elk tabblad van het aandeel.
-2. **Hoe vers is dit?** Ophaaldatum en de knop **Opnieuw ophalen**.
+2. **Hoe vers is dit?** Ophaaldatum, de uiterste maand voor het volgende jaarverslag en de knop **Opnieuw ophalen**.
+   Lopen de cijfers achter, dan staat daar een melding.
 3. **Welke periode?** 5 of 10 jaar, met de getoonde jaren ernaast.
 4. **Wat is het antwoord?** Een rij tegels met kerncijfers. Dit valt als eerste op.
 5. **Hoe kwam dat zo?** Per vraag een kaart met een grafiek.

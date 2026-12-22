@@ -3,6 +3,12 @@ import type { Jaar } from "./model";
 export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 export const opsomming = new Intl.ListFormat("nl");
 
+/** Een ophaalmoment in Nederlandse tijd, ongeacht de browser: de datumregel (TIJDZONE in app.py) rekent daar ook mee. */
+export function ophaaldatum(moment: string, tijd?: "short") {
+  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeStyle: tijd, timeZone: "Europe/Amsterdam" })
+    .format(new Date(moment));
+}
+
 /** Volledige bedragen met overal evenveel decimalen, zodat de cijfers recht onder elkaar staan. */
 export function bedragNotatie(waarden: (string | null | undefined)[]) {
   const decimalen = Math.max(0, ...waarden.map(w =>

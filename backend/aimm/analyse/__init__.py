@@ -1,6 +1,7 @@
 """Verdienkracht volgens het opgeslagen model."""
 
 from . import banken, ondernemingen, verzekeraars
+from .verwachting import jaarverslag as jaarverslag
 
 
 MAX_BOEKJAREN = 10

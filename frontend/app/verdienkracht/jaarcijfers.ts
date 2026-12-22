@@ -51,7 +51,8 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
           toon(data.analyse);
           if (data.status === "gereed") onthoud(vorige);
           else vorige ??= data.analyse ?? undefined;
-        } else if (data.status === "gereed") {
+        } else if (data.status !== "bezig") {
+          // Ook na een mislukte opvraag: de getoonde stand hoort bij de cijfers en de datum van nu.
           stap = "openen";
           open();
           return;

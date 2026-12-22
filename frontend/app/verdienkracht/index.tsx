@@ -3,7 +3,7 @@ import { Melding } from "../melding";
 import { markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { afgerond, miljoenen, percentage, procent } from "./notatie";
+import { afgerond, miljoenen, ophaaldatum, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Kerncijfers } from "./kerncijfers";
@@ -24,8 +24,11 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   const laden = status !== "gereed" && status !== "mislukt";
   const bezig = status === "bezig" || status === "onbekend";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
-    {new Date(analyse.opgehaald_op).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" })}
+    {ophaaldatum(analyse.opgehaald_op, "short")}
   </time>;
+  const verslag = laden ? undefined : analyse?.jaarverslag;
+  const uitgesloten = verslag?.uitgesloten && <> Een verslag over {verslag.boekjaar} staat al onder{" "}
+    <a href={`#uitgesloten-${verslag.boekjaar}`}>Niet in de vergelijking</a>, met de reden.</>;
   const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
   const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
@@ -43,6 +46,8 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
               : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
           </div>
           {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
+          {verslag?.stand === "actueel" && <div>Jaarverslag over {verslag.boekjaar} verwacht uiterlijk
+            eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.{uitgesloten}</div>}
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
         {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
@@ -63,6 +68,11 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     {onderbroken &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     {fout && <Melding soort="fout" kop="Ophalen mislukt.">{fout}{opgehaald && <> De cijfers hieronder zijn van {opgehaald}.</>}</Melding>}
+    {verslag?.stand === "nieuw" && <Melding soort="info" kop="Waarschijnlijk is er een nieuw jaarverslag.">
+      Kies ‘Opnieuw ophalen’ voor de cijfers over {verslag.boekjaar}.{uitgesloten}</Melding>}
+    {analyse && verslag?.stand === "ontbreekt" && <Melding soort="info" kop={`${verslag.boekjaar} ontbreekt in de jaarcijfers.`}>
+      De op {ophaaldatum(analyse.opgehaald_op)} opgehaalde
+      cijfers lopen tot en met {verslag.laatste}.{uitgesloten}</Melding>}
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
       {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
         className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}
@@ -101,7 +111,7 @@ function Grondslag({ analyse }: { analyse: Uitkomst["analyse"] }) {
   const overig = bewijs.filter(p => !uitgesloten.includes(p));
   return <>
     {analyse.grondslag_reden && <><br/>Grondslag open: {analyse.grondslag_reden}</>}
-    {uitgesloten.map(p => <span key={p.referentie}><br/>Niet in de vergelijking: {naam(p)} · {p.grondslag ?? "grondslag open"}. {p.uitgesloten}</span>)}
+    {uitgesloten.map(p => <span key={p.referentie} id={p.boekjaar ? `uitgesloten-${p.boekjaar}` : undefined}><br/>Niet in de vergelijking: {naam(p)} · {p.grondslag ?? "grondslag open"}. {p.uitgesloten}</span>)}
     {overig.length > 0 && <details><summary>Bewijs voor de grondslag per publicatie</summary><ul>
       {overig.map(p => <li key={p.referentie}>{naam(p)} · {p.taxonomieen.length
         ? `XBRL-feiten in ${p.taxonomieen.join(" en ")}` : "geen XBRL-feiten van IFRS of US GAAP"} · {p.grondslag ?? "grondslag open"}</li>)}

@@ -1,5 +1,6 @@
 """Vergelijkingspunten per gekozen periode: gemiddelde, vorig jaar, kasdekking, omzetgroei en ontleding van het rendement."""
 
+from datetime import date
 from decimal import Decimal
 
 from .ontbrekend import meldingen, reden as open_reden
@@ -10,13 +11,26 @@ MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augu
            "september", "oktober", "november", "december")
 
 
-def afsluitmaand(jaren):
-    """Een boekjaar van 52 of 53 weken dat in de eerste week eindigt, hoort bij de maand ervoor."""
-    datum = next((r["datum"] for r in reversed(jaren) if r.get("datum")), None)
-    if not datum:
+def maandnummer(dag):
+    """Doorlopend genummerde maanden: `divmod(nummer, 12)` geeft het kalenderjaar en de plaats in MAANDEN."""
+    return 12 * dag.year + dag.month - 1
+
+
+def afsluiting(jaren):
+    """Het nieuwste boekjaar met een bekende einddatum en het nummer van zijn afsluitmaand, of None.
+
+    Een boekjaar van 52 of 53 weken dat in de eerste week eindigt, hoort bij de maand ervoor.
+    """
+    rij = next((r for r in reversed(jaren) if r.get("datum")), None)
+    if not rij:
         return None
-    maand, dag = int(datum[5:7]), int(datum[8:10])
-    return MAANDEN[(maand - 2) % 12 if dag <= 7 else maand - 1]
+    datum = date.fromisoformat(rij["datum"])
+    return rij["jaar"], maandnummer(datum) - (datum.day <= 7)
+
+
+def afsluitmaand(jaren):
+    slot = afsluiting(jaren)
+    return MAANDEN[slot[1] % 12] if slot else None
 
 
 def hiaat(rij, reden, verslag=None):
