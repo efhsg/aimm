@@ -9,7 +9,8 @@ de SHA-256 van de JSON met gesorteerde sleutels. Bij jaarcijfers en analyse volg
 en veld elk verschil met de oude en nieuwe waarde; een lege waarde heet open, een ontbrekend veld afwezig.
 Een technische fout bij het lezen of verwerken van een levering maakt de vergelijking ongeldig, ook als
 beide versies dezelfde fout geven: de onderneming krijgt dan verwerkingsfout met levering en versie.
-Met AIMM_REKENUITVOER volgen ook de velden van beide versies. Status 0 alleen als alles gelijk is. Daarna volgt het aantal overige verschillen: zonder de verhoging
+Met AIMM_REKENUITVOER volgen ook de velden van beide versies; is alles gelijk, dan alleen die van
+`huidig`, met de melding dat de referentie gelijk is. Status 0 alleen als alles gelijk is. Daarna volgt het aantal overige verschillen: zonder de verhoging
 van `publicatiekeuze` en zonder nieuw toegevoegde velden `herkomst` met hun inhoud (afwezig → aanwezig).
 
     vergelijk.py <map> <cache> <selectie> <sha256>        <map>/referentie/aimm en <map>/huidig/aimm; <cache> alleen-lezen
@@ -319,10 +320,13 @@ def main(map_, cache, selectie, verwacht):
     print(f"Overige verschillen na uitsluiting van publicatiekeuze en nieuwe herkomst: {overig}")
     print(f"Rekentijd: {time.monotonic() - begin:.0f} s")
     if os.environ.get("AIMM_REKENUITVOER"):
-        # Voor een bronproef uit dezelfde vergelijking: de jaarcijfers en analyse van beide versies.
+        # Voor een bronproef uit dezelfde vergelijking: de jaarcijfers en analyse. Gelijke uitvoer
+        # staat er één keer in, want beide versies samen zijn tientallen MB.
+        versies = {"huidig": huidig} if gelijk else {"referentie": referentie, "huidig": huidig}
+        if gelijk:
+            print("Let op: alles is gelijk, dus de rekenuitvoer hieronder bevat alleen `huidig`; die geldt ook voor de referentie.")
         print("Rekenuitvoer: " + json.dumps({v: {n: o["velden"] for n, o in u["ondernemingen"].items()}
-                                             for v, u in (("referentie", referentie), ("huidig", huidig))},
-                                            ensure_ascii=False))
+                                             for v, u in versies.items()}, ensure_ascii=False))
     return 0 if gelijk else 1
 
 

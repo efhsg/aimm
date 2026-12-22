@@ -6,6 +6,7 @@
 # Beide codeversies gaan via stdin mee en verdwijnen met de container. Alleen de huidige Opslag leest en
 # controleert de selectie.
 # Met AIMM_REKENUITVOER=1 volgt aan het eind ook de rekenuitvoer van beide versies, voor een bronproef.
+# Is alles gelijk, dan staat alleen `huidig` erin; die geldt dan ook voor de referentie.
 set -eu
 gebruik="Gebruik: sh scripts/vergelijk.sh <referentiecommit> [<lijst> <sha256>]"
 ref=${1:?$gebruik}
