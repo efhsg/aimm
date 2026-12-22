@@ -323,6 +323,8 @@ def dubbel(verslag, *jaren):
     ([verslag(2023, "2024-01-26", ["6.00"]), verslag(2024, "2025-01-26", ["2.50", "1.82"])], "20.0"),
     # Een herzien vergelijkend cijfer dat bij de latere splitsing past, brengt die niet in een ouder verslag.
     ([verslag(2022, "2023-01-26", ["0.03"]), verslag(2023, "2024-01-26", ["6.00", "0.01"])], "20.0"),
+    # Een grovere afronding (0,015 naar 0,01) past met en zonder splitsing en bewijst dus geen van beide.
+    ([verslag(2022, "2023-03-15", ["0.015"], "ESEF"), verslag(2023, "2024-03-15", ["6.00", "0.01"], "ESEF")], None),
     # Eén cent verschil op dezelfde basis is een tegenspraak; de volgorde van de versies beslist niet.
     ([dubbel(verslag(2023, "2024-03-15", ["0.01"]), "0.02"), verslag(2024, "2025-01-26", ["2.50", "0.02"])], "2000.0"),
     ([dubbel(verslag(2023, "2024-03-15", ["0.02"]), "0.01"), verslag(2024, "2025-01-26", ["2.50", "0.02"])], "2000.0"),

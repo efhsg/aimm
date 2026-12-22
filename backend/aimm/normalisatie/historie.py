@@ -122,12 +122,14 @@ class _Winsten:
         return all(self._gelijk(een, ander) for een, ander in combinations(opgaven, 2))
 
     def _gelijk(self, een, ander):
-        """Hetzelfde begrip en, zo nodig omgerekend naar dezelfde aandelenbasis, hetzelfde bedrag."""
+        """Hetzelfde begrip en hetzelfde bedrag. Op dezelfde aandelenbasis telt elk verschil; alleen een omrekening voor een
+        splitsing krijgt afrondingsruimte."""
         (a, x), (b, y) = een, ander
         if (a["valuta"], a["voortgezet"]) != (b["valuta"], b["voortgezet"]) or None in (x, y):
             return False
         van, tot = self.basis[id(a)], self.basis[id(b)]
-        return x == y if None in (van, tot) else _sluit_aan(x, y, self._factor(van, tot))
+        factor = 1 if None in (van, tot) else self._factor(van, tot)
+        return x == y if factor == 1 else _sluit_aan(x, y, factor)
 
     def _schaalfout(self, een, ander):
         """Een verschil van een macht van tien dat geen splitsing verklaart. Een herziening of bonusaandeel wijkt kleiner af."""
@@ -146,7 +148,8 @@ class _Winsten:
         """Hoeveel splitsingen de bedragen van deze versie bevatten, of None.
 
         Alleen over splitsingen tussen het verslageinde en de publicatie is twijfel mogelijk. Daar gaan vergelijkende cijfers
-        voor op datums. Een latere splitsing kon er nog niet in zitten, ook als een herzien bedrag daar toevallig bij past."""
+        voor op datums, maar alleen als er één basis past, met voor elke basis dezelfde afrondingsruimte. Een latere splitsing
+        kon er nog niet in zitten, ook als een herzien bedrag daar toevallig bij past."""
         laag, hoog = datums[id(versie)]
         if laag == hoog:
             return laag
@@ -172,11 +175,7 @@ class _Winsten:
 
 
 def _sluit_aan(x, y, factor):
-    """Of x gedeeld door de splitsingsfactor y geeft. Alleen een omrekening krijgt de afrondingsruimte van beide bedragen;
-    een weggelaten nul maakt die niet ruimer."""
-    if factor == 1:
-        return x == y
-
+    """Of x gedeeld door de splitsingsfactor y geeft, met de afronding van beide. Een weggelaten nul maakt niet ruimer."""
     def marge(getal):
         return Decimal("0.5").scaleb(min(getal.as_tuple().exponent, -2))
     return abs(x / factor - y) <= marge(y) + marge(x) / factor

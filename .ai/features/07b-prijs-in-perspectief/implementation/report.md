@@ -41,7 +41,7 @@ Gerekend met de leveringen uit de broncache en vastgelegde koersen tot en met 21
 - **Terugval.** Zonder wisselkoers van 22 december rekenen koers / winst en kasrendement met 21 december;
   de beurswaarde blijft van 22 december.
 - **Schaalfout.** Met alleen de versie van TotalEnergies 2022 die 0,0785 meldt, blijven 2021 en 2022 open.
-- **Tests.** Eén nieuwe test met dertien gevallen in `backend/tests/test_prijs.py` bewaakt de aandelenbasis, tegenstrijdige
+- **Tests.** Eén nieuwe test met veertien gevallen in `backend/tests/test_prijs.py` bewaakt de aandelenbasis, tegenstrijdige
   versies, de schaalfout en nulwinst, telkens met een neutrale splitsing van 1 voor 1 erbij. Een fout daarin geeft een
   aannemelijk maar verkeerd getal of maakt Prijs onbereikbaar.
 - **Latere splitsing.** Een verslag kan alleen splitsingen tot en met zijn publicatie bevatten. Met een herzien vergelijkend
@@ -49,6 +49,9 @@ Gerekend met de leveringen uit de broncache en vastgelegde koersen tot en met 21
 - **Eén cent verschil.** Op dezelfde aandelenbasis moeten bedragen exact gelijk zijn. Bij versies van 0,01 en 0,02 en een
   volgend verslag met 0,02 telt in beide volgordes 0,02. Afrondingsruimte is er alleen na omrekening voor een splitsing;
   passen dan beide bedragen, dan blijft het jaar open.
+- **Grovere afronding.** Vergelijkende cijfers wijzen alleen een aandelenbasis aan als er één past, met voor elke basis
+  dezelfde afrondingsruimte. Gaat een bedrag van 0,014 naar 0,01 rond een mogelijke splitsing van 2 voor 1, dan passen
+  beide en blijft het ESEF-jaar open.
 - **Nulwinst en 1 voor 1.** Nulwinst blijft een bedrag zonder verhouding. Normalisatie laat een splitsing van 1 voor 1 weg
   vóór koersgrafiek, historie en de controles van 07. De overige prijsinformatie blijft staan.
 - **Scherm.** Bekeken op 1280 en 375 px, ook donker. Shell Londen liep via de echte API. De andere aandelen gebruikten
