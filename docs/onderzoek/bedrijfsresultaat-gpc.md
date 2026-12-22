@@ -22,6 +22,11 @@ De drie jaren staan in dezelfde indiening. De twee berekeningen toetsen
 dezelfde identiteit. De indeling van de posten door de onderneming is het
 doorslaggevende bewijs voor hun betekenis.
 
+**Eerdere jaren.** Tot en met 2018 meldt GPC wel `us-gaap:OperatingIncomeLoss`.
+Dat bedrag ligt steeds boven de winst vóór belasting plus rente: in 2017 is het
+1.260 miljoen tegen 1.009 + 41 = 1.051 miljoen. Het past dus niet als
+bedrijfsresultaat van de groep. AIMM behandelt het als segmentwinst en gebruikt 910 miljoen.
+
 ## Controle
 
 Gebruik de [XBRL-bestanden van de uitgever](https://www.genpt.com/sec-filings?filer=Ticker%3AGPC&item=995017&action=download&pagetemplate=popup).

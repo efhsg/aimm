@@ -61,6 +61,7 @@ SEC/XBRL voor Amerikaanse verslaggeving. De verslaggevingsgrondslag bepaalt de t
 ongeacht de notering. Geef bij normalisatie voorrang aan economisch passende, rechtstreeks
 gerapporteerde standaardbegrippen. Gebruik eigen begrippen of afleidingen alleen als zo'n
 standaardbedrag ontbreekt en de publicatie de betekenis en samenhang eenduidig onderbouwt.
+Tekst in een XBRL-tekstblok is geen XBRL-bedrag en telt alleen als Erwin dat per stap toestaat.
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
 **Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit de opgeslagen bronbestanden.

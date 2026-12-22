@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–06a, 09a–09i staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–06a, 09 en 09a–09i staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -14,11 +14,13 @@ Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/fea
 Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
 waarom het bedrag openblijft.
 
-**Nu aan de beurt** is [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinvestering/spec.md),
-waarvan de spec is geaccepteerd. In de broncache geven alleen Shell en Ahold Delhaize naar verwachting een
-volledig verschil. De spec van [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md) is geaccepteerd,
-die van [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md) ligt in concept klaar.
-Na 09 volgt eerst 06b en dan 07. 06b wacht op 09, omdat beide het scherm Verdienkracht wijzigen.
+Voor [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinvestering/spec.md)
+geven in de broncache alleen Shell en Ahold Delhaize een volledig verschil. Dat rust op
+tabeltekst en is gemarkeerd als "afgeleid uit tabel".
+
+**Nu aan de beurt** is [06b · Navigatie per aandeel](../.ai/features/06b-navigatie-per-aandeel/spec.md),
+waarvan de spec is geaccepteerd. Daarna volgt [07 · Huidige prijs](../.ai/features/07-huidige-prijs/spec.md),
+waarvan de spec in concept klaarligt.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 

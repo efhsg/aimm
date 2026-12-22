@@ -42,11 +42,19 @@ afschrijvingen ook betrekking hebben op bij overnames verkregen immateriële
 activa, meld dan dat de vervangingsbehoefte te hoog en het verschil te laag
 kan zijn geschat.
 
-Gebruik de passende directe post of een sluitende uitsplitsing uit dezelfde
-ESEF- of SEC/XBRL-publicatie. Voor afschrijvingen kan ook een XBRL-tekstblok
-de bedragen leveren. Uit de toelichting moeten betekenis, boekjaar, valuta,
+Gebruik in deze volgorde, steeds uit dezelfde ESEF- of SEC/XBRL-publicatie:
+
+1. **Directe post.** Een passende rechtstreeks gerapporteerde XBRL-post gaat altijd voor.
+2. **Uitsplitsing.** Ontbreekt die post of blijkt uit de publicatie dat zij iets
+   anders omvat, dan telt een uitsplitsing die aansluit op het bijbehorende totaal.
+3. **Open.** Anders blijft het bedrag open met de reden, ook als een andere tabel
+   de directe post tegenspreekt.
+
+**Uitzondering voor tabeltekst.** Tekst in een XBRL-tekstblok is geen XBRL-bedrag.
+Erwin staat haar op 22 december 2026 alleen in stap 09 toe, voor afschrijvingen en de
+leaselast. Zo'n bedrag, het verschil en het gemiddelde dat erop rust tonen
+**afgeleid uit tabel**. Uit de toelichting moeten betekenis, boekjaar, valuta,
 schaal, rij, kolom en eventuele bijbehorende voetnoot eenduidig blijken.
-Een uitsplitsing moet aansluiten op het bijbehorende totaal.
 De periode van het tekstblok alleen bewijst het jaar van een vergelijkend
 bedrag niet. Geen regels per onderneming.
 
@@ -140,4 +148,5 @@ opname van de leaselast van 23 onzeker is, blijft het verschil minstens
 **4.165** miljoen dollar. Controleer de groepscijfers
 rond Kenvue bij Johnson & Johnson en de voortgezette activiteiten na de
 afsplitsing van Opella bij Sanofi. Gebruik Air Liquide voor de controle op
-bruto afschrijvingen en verschillende namen voor dezelfde aankoop.
+verschillende namen voor dezelfde aankoop. Een open schatting is daar ook goed:
+de directe post en de mutatiestaat kunnen elkaar door verrekende subsidies tegenspreken.

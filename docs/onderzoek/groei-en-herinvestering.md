@@ -99,8 +99,10 @@ inclusief bijzondere waardeverminderingen volstaat niet.
   (f-364) en 2024 (f-360). Gebruik in noten 11.2 en 12.2 de kolom
   *Amortissements de la période*. De kolom voor waardeverminderingen valt
   erbuiten. Noot 12.1 sluit gebruiksrechten uit van de betaalde investeringen.
-  Noot 4.5 verrekent ook vrijgevallen subsidies. Gebruik voor de vergelijking
-  met bruto kasinvesteringen de afschrijving vóór die verrekening.
+  Noot 4.5 verrekent ook vrijgevallen subsidies. De afschrijving vóór die
+  verrekening past het best bij bruto kasinvesteringen. Een passende directe
+  XBRL-post gaat voor. Spreekt de mutatiestaat haar tegen, dan blijft de schatting
+  open. De tabel hieronder is een controlewaarde, geen verplichte uitkomst.
 
 | Air Liquide, EUR | Investeringen | Materieel + immaterieel − gebruiksrechten | Geschatte vervanging | Verschil |
 |---|---:|---|---:|---:|
