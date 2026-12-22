@@ -13,11 +13,29 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
+PRIJSVERSIE = 1
 _ONGEDEKT = {"bank": "een bank", "verzekeraar": "een verzekeraar"}
+
+
+def verouderd(uitkomst, reeks, gegevens):
+    """Of de opgeslagen uitkomst niet op deze analyse, jaarcijfers en gegevens rust."""
+    return not uitkomst or uitkomst["basis"] != _herkomst(reeks, gegevens)
+
+
+def _herkomst(reeks, gegevens):
+    """De versies en ophaaltijden waarop een uitkomst rust, zoals Opslag ze als JSON teruggeeft."""
+    return {"prijsversie": PRIJSVERSIE, "publicatiekeuze": reeks and reeks.get("publicatiekeuze"),
+            "jaarcijfers": reeks and reeks.get("opgehaald_op"), "notering": gegevens["notering"],
+            "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
+                         for naam in ("koers", "wisselkoers", "splitsingen", "eenheid")}}
 
 
 def prijs(reeks: dict | None, gegevens: dict) -> dict:
     """De uitkomst voor één notering uit de opgeslagen jaarcijfers en de genormaliseerde gegevens bij de notering."""
+    return {**_uitkomst(reeks, gegevens), "basis": _herkomst(reeks, gegevens)}
+
+
+def _uitkomst(reeks, gegevens):
     model = reeks and reeks["model"]
     if model in _ONGEDEKT:
         return {"model": model, "reden": "Koers / winst en beurswaarde zijn er alleen voor reguliere ondernemingen. "
@@ -41,18 +59,25 @@ def _kaal(getal):
     return f"{Decimal(getal).normalize():f}"
 
 
-def _splitsing(splitsingen, vanaf, koersdatum, *, na=False):
-    """Waarom de aandelenbasis tot en met de koersdatum niet gelijk of niet zeker is, of None. Met `na` telt een
-    splitsing op de begindatum zelf niet mee."""
+def _basis(splitsingen, vanaf, bekend, wat, koersdatum, *, na=False):
+    """(controleperiode, reden): of de koers en het gegeven op dezelfde aandelenbasis staan.
+
+    `vanaf` is de vroegste dag van de basis van het gegeven, `bekend` de dag waarop het uiterlijk vastlag. De periode
+    loopt tot en met de laatste van die dag en de koersdatum, zodat ook een splitsing na een oudere koers telt. Met `na`
+    telt een splitsing op de begindatum zelf niet mee."""
+    if koersdatum < vanaf:
+        return None, (f"De koers van {_dag(koersdatum)} is ouder dan {wat} van {_dag(vanaf)}. "
+                      "Niet vast te stellen dat beide op dezelfde aandelenbasis staan.")
+    tot = max(koersdatum, bekend)
     if "reden" in splitsingen:
-        return f"Niet vast te stellen of het aandeel is gesplitst. {splitsingen['reden']}"
+        return None, f"Niet vast te stellen of het aandeel is gesplitst. {splitsingen['reden']}"
     for s in splitsingen["lijst"]:
-        if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= koersdatum:
-            return f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
-    if splitsingen["tot"] < koersdatum:
-        return (f"De splitsingshistorie loopt tot {_dag(splitsingen['tot'])} en reikt niet tot de koersdatum. "
-                "Een latere splitsing is niet uitgesloten.")
-    return None
+        if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= tot:
+            return None, f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
+    if splitsingen["tot"] < tot:
+        return None, (f"De splitsingshistorie loopt tot {_dag(splitsingen['tot'])} en reikt niet tot {_dag(tot)}. "
+                      "Een latere splitsing is niet uitgesloten.")
+    return {"vanaf": vanaf, "tot": tot}, None
 
 
 def _winst(winst, eenheid):
@@ -94,7 +119,9 @@ def _koers_winst(koers, eenheid, winst, gegevens):
         soort = "verlies" if Decimal(bedrag["waarde"]) < 0 else "geen winst"
         return {"reden": f"Over {bedrag['jaar']} is er {soort} per aandeel. Koers / winst is dan niet zinvol.",
                 "niet_zinvol": True}
-    if reden := _splitsing(gegevens["splitsingen"], winst["controle_vanaf"], koers["datum"]):
+    wat = "de publicatie van de winst" if winst["controle_soort"] == "publicatie" else "het boekjaareinde"
+    periode, reden = _basis(gegevens["splitsingen"], winst["controle_vanaf"], winst["bekend_op"], wat, koers["datum"])
+    if reden:
         return {"reden": reden}
     wissel = Decimal(1)
     if winst["valuta"] != koers["valuta"]:
@@ -104,7 +131,7 @@ def _koers_winst(koers, eenheid, winst, gegevens):
         wissel = Decimal(stand["waarde"])
     # Pas als laatste delen, zodat een afgeronde omrekening de uitkomst niet raakt.
     return {"waarde": str(Decimal(koers["waarde"]) * wissel / Decimal(bedrag["waarde"])),
-            "winst": str(Decimal(bedrag["waarde"]) / wissel), "valuta": koers["valuta"]}
+            "winst": str(Decimal(bedrag["waarde"]) / wissel), "valuta": koers["valuta"], "controle": periode}
 
 
 def _aantal(aantal, koers, eenheid):
@@ -142,7 +169,11 @@ def _beurswaarde(koers, eenheid, aantal, splitsingen):
         reden = "Het aantal aandelen betreft gewone aandelen, niet de soort van deze notering."
     if reden := reden or aantal.get("reden"):
         return {"reden": reden}
-    vanaf = aantal["peildatum"] if aantal["bron"] == "SEC" else aantal["controle"]["datum"]
-    if reden := _splitsing(splitsingen, vanaf, koers["datum"], na=True):
+    vanaf, bekend, wat = ((aantal["peildatum"], aantal["feit"]["publicatie"], "de peildatum van het aantal")
+                          if aantal["bron"] == "SEC" else
+                          (aantal["controle"]["datum"], aantal["opgehaald_op"][:10], "de controledatum van het aantal"))
+    periode, reden = _basis(splitsingen, vanaf, bekend, wat, koers["datum"], na=True)
+    if reden:
         return {"reden": reden}
-    return {"waarde": str(Decimal(koers["waarde"]) * Decimal(aantal["waarde"])), "valuta": koers["valuta"]}
+    return {"waarde": str(Decimal(koers["waarde"]) * Decimal(aantal["waarde"])), "valuta": koers["valuta"],
+            "controle": periode}

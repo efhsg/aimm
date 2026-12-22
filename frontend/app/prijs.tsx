@@ -12,9 +12,14 @@ type Feit = {
   referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
 };
 type Jaarwinst = { jaar: number; waarde?: string | null; reden?: string; feit?: Feit };
-type Uitkomst = { waarde?: string; valuta?: string; reden?: string };
+type Uitkomst = {
+  waarde?: string; valuta?: string; reden?: string;
+  /** De dagen waarover een splitsing is uitgesloten. */
+  controle?: { vanaf: string; tot: string };
+};
 type Bewijs = {
   naam: string; begrip: string; referentie: string; datum?: string; eind?: string; link?: string | null; citaat?: string;
+  waarde?: string; eenheid?: string;
 };
 type Prijsanalyse = {
   model: string | null; reden: string | null;
@@ -25,7 +30,7 @@ type Prijsanalyse = {
   wisselkoers: { van?: string; naar?: string; datum?: string; waarde?: string; opgehaald_op?: string; reden?: string } | null;
   winst: {
     boekjaar?: number; valuta?: string; voortgezet?: boolean; reden?: string; jaar?: Jaarwinst; vorige?: Jaarwinst;
-    controle_vanaf?: string; controle_soort?: string;
+    controle_soort?: string;
   };
   koers_winst: Uitkomst & { winst?: string; niet_zinvol?: boolean };
   aantal: {
@@ -35,7 +40,7 @@ type Prijsanalyse = {
   };
   beurswaarde: Uitkomst;
 };
-type Antwoord = { analyse: Prijsanalyse; fouten: Record<string, string> };
+type Antwoord = { analyse: Prijsanalyse | null; fouten: Record<string, string> };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
 const aandelen = (waarde: string) => Number(waarde).toLocaleString("nl-NL");
@@ -48,6 +53,7 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
 }) {
   const [antwoord, toon] = useState<Antwoord>();
   const [fout, meld] = useState("");
+  const [werkt, zetBezig] = useState(false);
   const [poging, opnieuw] = useState(0);
   // Verdienkracht werkt bij het openen de opgeslagen jaarcijfers bij; daarna volgt één berekening.
   const gereed = cijfers.status !== "controleren";
@@ -56,18 +62,25 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
   useEffect(() => {
     if (!gereed) return;
     const controller = new AbortController();
+    async function vraag(method: "GET" | "POST") {
+      const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code })}`,
+        { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
+      const data = await reactie.json();
+      if (controller.signal.aborted) return;
+      if (reactie.ok && data.analyse) toon(data);
+      else if (!reactie.ok) meld(typeof data.detail === "string" ? data.detail : "De server gaf een fout.");
+    }
     async function open() {
       meld("");
+      zetBezig(true);
       try {
-        const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code })}`,
-          { method: "POST", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
-        const data = await reactie.json();
-        if (controller.signal.aborted) return;
-        if (reactie.ok) toon(data);
-        else meld(typeof data.detail === "string" ? data.detail : "De server gaf een fout.");
+        // Eerst wat al is opgeslagen; het bijwerken kan op een trage bron wachten.
+        await vraag("GET");
+        await vraag("POST");
       } catch {
         if (!controller.signal.aborted) meld("Geen verbinding met AIMM.");
       }
+      if (!controller.signal.aborted) zetBezig(false);
     }
     open();
     return () => controller.abort();
@@ -77,15 +90,15 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
   const verslag = gereed && !bezig ? cijfers.volledig?.jaarverslag : undefined;
   const a = antwoord?.analyse;
   return <section className={styles.pagina}>
-    {fout && <Melding soort="fout" kop="Prijs laden mislukt."
+    {fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}
       knop={<button onClick={() => opnieuw(n => n + 1)}>Opnieuw proberen</button>}>{fout}</Melding>}
-    {!a && !fout && <p role="status">Koers laden…</p>}
+    {!fout && (!a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
     {a?.reden && <Melding soort="info" kop="Nog niet voor deze onderneming.">{a.reden}</Melding>}
     {a && !a.reden && <>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
       {!bezig && cijfers.fout && <Melding soort="fout" kop="Jaarcijfers ophalen mislukt.">{cijfers.fout}{" "}
         Opnieuw ophalen kan op <a href={verdienkracht}>Verdienkracht</a>.</Melding>}
-      <Mislukt fouten={antwoord.fouten} koers={a.koers}/>
+      <Mislukt fouten={antwoord!.fouten} koers={a.koers}/>
       {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
       <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")}/>
       <Bedragen a={a}/>
@@ -158,9 +171,9 @@ function Bedragen({ a }: { a: Prijsanalyse }) {
           <p>Winst per aandeel ÷ wisselkoers.</p></Rij>}
         <Rij naam="Koers / winst" reden={kw.reden} bedrag={kw.waarde && percentage(Number(kw.waarde), 2)}>
           {kw.waarde && <p>Koers{wissel && " × wisselkoers"} ÷ winst per aandeel, met onafgeronde bedragen.</p>}
-          {winst.controle_vanaf && koers.datum && !a.splitsingen.reden && !kw.reden && <p>Geen splitsing bij EODHD van{" "}
-            {dag(winst.controle_vanaf)} ({winst.controle_soort === "publicatie" ? "publicatie van het jaarverslag"
-              : "einde van het boekjaar; de publicatiedatum is onzeker"}) tot en met {dag(koers.datum)}.</p>}
+          {kw.controle && <p>Geen splitsing bij EODHD van{" "}
+            {dag(kw.controle.vanaf)} ({winst.controle_soort === "publicatie" ? "publicatie van het jaarverslag"
+              : "einde van het boekjaar; de publicatiedatum is onzeker"}) tot en met {dag(kw.controle.tot)}.</p>}
         </Rij>
         <Rij naam="Aantal aandelen" bij={aantal.waarde && (aantal.bron === "SEC" ? `per ${dag(aantal.peildatum!)}` : "peildatum onbekend")}
           reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
@@ -168,7 +181,8 @@ function Bedragen({ a }: { a: Prijsanalyse }) {
         </Rij>
         <Rij naam="Beurswaarde" reden={bw.reden}
           bedrag={bw.waarde && `${(Number(bw.waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 })} miljoen ${bw.valuta}`}>
-          {bw.waarde && <p>Koers × aantal aandelen, met onafgeronde bedragen.</p>}
+          {bw.controle && <p>Koers × aantal aandelen, met onafgeronde bedragen.
+            <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
         </Rij>
       </tbody>
     </table></div>
@@ -233,6 +247,7 @@ function Aantalbron({ a: { aantal } }: { a: Prijsanalyse }) {
       : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>
       {soort.reden && <><br/>{soort.reden}</>}</p>
       {soort.bronnen.map(b => <p key={b.begrip + b.referentie}>{b.naam} · <code>{b.begrip}</code>
+        {b.waarde != null && <> · {b.eenheid === "aandelen" ? aandelen(b.waarde) : miljoenen.format(Number(b.waarde))} {b.eenheid} gemeld</>}
         {b.citaat && <><br/>“{b.citaat}”</>}
         <br/>Per {dag((b.datum ?? b.eind)!)} · uit {b.referentie}
         {b.link && <><br/><a href={b.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}</p>)}</>}

@@ -771,19 +771,59 @@ def _laatste_zin(tekst):
 
 # Volledig gelezen zinnen die zeggen dat het geplaatste kapitaal uit één soort aandelen bestaat. Alleen in de talen en
 # de formuleringen die een publicatie heeft laten zien; elke andere zin geeft geen treffer.
-_OP_DATUM = r"(?:As (?:of|at) [A-Z][a-z]+ \d{1,2}, \d{4}(?: ?,? and [A-Z][a-z]+ \d{1,2}, \d{4})? ?, )"
+_DATUM_EN = r"[A-Z][a-z]+ \d{1,2}, \d{4}"
 _ENIGE_SOORT = {
     "en": re.compile(r"(?:^|(?<=[.!?] ))(?:"
-                     + _OP_DATUM + r"?[Tt]he (?:common|ordinary) shares comprise 100 ?% of the issued share capital"
+                     rf"As (?:of|at) {_DATUM_EN}(?: ?,? and {_DATUM_EN})? ?, the (?:common|ordinary) shares comprise "
+                     r"100 ?% of the issued share capital"
                      r"|There is only one (?:category|class) of shares"
                      r"|The Company['\u2019]s shares are exclusively ordinary shares"
                      r"(?: with a (?:par|nominal) value of \S+ ?[\d.,]*\d)?)\.(?= |$)", re.M),
     "fr": re.compile(r"(?:^|(?<=[.!?] ))Les actions composant le capital d[^.\n]{1,60} sont des actions ordinaires"
                      r"\.(?= |$)", re.M),
 }
+# Elke vermelding van een andere soort, klasse of serie aandelen. "Geen preferente aandelen" is er geen.
+_GEEN_PREFERENT = re.compile(r"\bno (?:cumulative )?(?:preferred|preference)(?: financing)? shares\b", re.I)
+_ANDERE_SOORT = re.compile(
+    r"\b(?i:preferred|preference|priority|golden|deferred|founders?['\u2019]?|non-voting|(?:multiple|super)[- ]voting)"
+    r"(?: \w+)?(?i: shares?| stock)\b"
+    r"|\b(?i:class|category|series|s[ée]rie|classe|cat[ée]gorie) (?:[A-Z]|\d{1,2}|[IVX]+)\b|\b[A-Z][- ](?i:shares?|stock)\b"
+    r"|\b(?i:classes|categories|series|kinds|types) of (?:\w+ ){0,3}(?i:shares|stock)\b"
+    r"|\b(?i:actions?) [A-Z]\b(?!['\u2019])|\b(?i:actions? de (?:pr[ée]f[ée]rence|priorit[ée])|cat[ée]gories d['\u2019]actions)")
+_MAANDEN = {m: i % 12 + 1 for i, m in enumerate(
+    "january february march april may june july august september october november december "
+    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split())}
+_MOMENT = re.compile(r"\b(?:([A-Z][a-z]+) (\d{1,2}), |(\d{1,2})(?:er)? ([A-Za-zéû]+) )?((?:19|20)\d\d)\b")
 
 
-def enige_soort(html, taalcode):
-    """De zin die verklaart dat alleen gewone aandelen of één soort aandelen zijn geplaatst, of None."""
+def _op(moment, eind):
+    """Of een genoemde datum of een los jaar het verslageinde is."""
+    maand, dag = (moment[1], moment[2]) if moment[1] else (moment[4], moment[3])
+    nummer = _MAANDEN.get((maand or "").lower())
+    return f"{moment[5]}-{nummer:02}-{int(dag):02}" == eind if nummer else moment[5] == eind[:4]
+
+
+def enige_soort(html, taalcode, eind):
+    """De zin die verklaart dat op het verslageinde alleen gewone aandelen of één soort zijn geplaatst, of None.
+
+    Noemt de zin zelf data, dan hoort het verslageinde daarbij. Anders telt het laatst genoemde moment ervoor; zonder
+    zo'n moment geldt een zin in de tegenwoordige tijd voor de periode van het tekstblok, het verslagjaar."""
     patroon = _ENIGE_SOORT.get((taalcode or "").lower().partition("-")[0])
-    return next((m[0] for tekst in _lopend(html) for m in patroon.finditer(tekst)), None) if patroon else None
+    tekst = "\n".join(_lopend(html))
+    for m in patroon.finditer(tekst) if patroon else ():
+        eigen = list(_MOMENT.finditer(m[0]))
+        momenten = eigen or list(_MOMENT.finditer(tekst[:m.start()]))[-1:]
+        if not momenten or any(_op(moment, eind) for moment in momenten):
+            return m[0]
+    return None
+
+
+def andere_soort(html):
+    """De eerste zin of cel met een andere soort of klasse aandelen, in tekst of tabel, of None. Zij kan ook over het
+    toegestane kapitaal gaan; of er zulke aandelen uitstaan, blijft dan onzeker."""
+    lezer = _Html()
+    lezer.feed(html)
+    lezer.close()
+    cellen = (t for tabel in lezer.delen[1::2] for rij in _raster(tabel) for t in rij.values())
+    zinnen = (zin for deel in _lopend(html) for zin in re.split(r"(?<=[.!?])\s|\n", deel))
+    return next((zin for zin in (*zinnen, *cellen) if _ANDERE_SOORT.search(_GEEN_PREFERENT.sub(" ", zin))), None)

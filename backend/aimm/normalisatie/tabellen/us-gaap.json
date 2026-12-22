@@ -32,9 +32,9 @@
         "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
       ],
       "uitstaand": "dei:EntityCommonStockSharesOutstanding",
-      "preferente_aandelen": [
-        "us-gaap:PreferredStockSharesOutstanding",
-        "us-gaap:PreferredStockSharesIssued",
+      "preferent_uitstaand": "us-gaap:PreferredStockSharesOutstanding",
+      "preferent_uitgegeven": "us-gaap:PreferredStockSharesIssued",
+      "preferent_kapitaal": [
         "us-gaap:PreferredStockValue",
         "us-gaap:PreferredStockValueOutstanding"
       ]

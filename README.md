@@ -40,6 +40,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Prijs](backend/aimm/analyse/prijs.py) berekent koers / winst en beurswaarde per notering. Koers, wisselkoers,
   splitsingen en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
   **Prijs** hoogstens eenmaal per dag op; een ontbrekende wisselkoers vraagt ze bij elk openen opnieuw.
+  Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen
+  de bewaarde uitkomst.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

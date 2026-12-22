@@ -2,6 +2,7 @@
 
 from . import banken, ondernemingen, verzekeraars
 from .prijs import prijs as prijs
+from .prijs import verouderd as prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 

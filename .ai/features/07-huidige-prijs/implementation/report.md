@@ -11,10 +11,11 @@ vaststaat, blijft zichtbaar.
 | Winst per aandeel, aantal aandelen en bewijs van één soort | `normalisatie/ondernemingen/per_aandeel.py`, begrippen in de koppeltabellen |
 | Koers, wisselkoers, splitsingen en verhandelde eenheid | `normalisatie/prijs.py` |
 | Wanneer een uitkomst telt, marge van 5% voor het aantal bij EODHD | `analyse/prijs.py` |
-| Wat wordt opgehaald en wanneer | `open_prijs` in `app.py`; bewaard door `Prijzen` in `opslag.py` |
+| Wat wordt opgehaald en wanneer | `open_prijs` in `app.py` |
+| Bronbestanden, genormaliseerde gegevens en uitkomst, elk apart bewaard en leesbaar | `Prijzen` in `opslag.py`; `lees_prijs` geeft het scherm de bewaarde uitkomst |
 | Scherm en gedeelde waarschuwing over het jaarverslag | `prijs.tsx`, `verslagmelding.tsx` |
 
-De nieuwe versie van de normalisatie (86) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
+De nieuwe versie van de normalisatie (87) laat AIMM opgeslagen leveringen opnieuw verwerken, zonder jaarstukken op te halen.
 
 ## Bewijs
 
@@ -35,8 +36,12 @@ De nieuwe versie van de normalisatie (86) laat AIMM opgeslagen leveringen opnieu
 
 **Welke bron bewijst dat er één soort uitstaat?** Dezelfde regels gelden voor elke onderneming.
 
-- Ahold Delhaize: ja. Het tekstblok over het aandelenkapitaal zegt het in een volledige zin, die onder **Herkomst** staat.
-- Netflix: ja. Het SEC-voorblad geeft één totaal zonder uitsplitsing en de verslagen melden nul preferente aandelen.
+- ESEF: een volledige zin in het tekstblok moet voor het verslageinde gelden. Noemt het tekstblok ook een andere soort
+  of klasse, dan blijft het open.
+- SEC: het voorblad moet één totaal zonder uitsplitsing geven en de verslagen moeten nul preferente **aandelen** melden.
+  Een preferent kapitaal van nul dollar volstaat niet.
+- Ahold Delhaize: ja. De zin over 28 december 2025 staat onder **Herkomst**.
+- Netflix: ja. **Herkomst** toont "Uitstaande preferente aandelen", 0 aandelen per 31 december 2025.
 - Shell en Sligro: nee. Het tekstblok is gelezen, maar zegt niet uitdrukkelijk dat alleen gewone aandelen uitstaan.
 
 **Aangepaste invoer**
@@ -46,14 +51,19 @@ De nieuwe versie van de normalisatie (86) laat AIMM opgeslagen leveringen opnieu
   blijft koers / winst open. Het ESEF-register gaf voor Volkswagen geen publicatie, dus de echte is niet verwerkt.
 - Shell Amsterdam met bewijs: 250.070 miljoen EUR, controledatum 30 september 2026. Zonder bewijs: open. Beide keren 15,9.
 - Verlies, nagebootst en bij Ford echt: het verlies staat er en koers / winst is niet zinvol.
-- `backend/tests/test_prijs.py` bewaakt splitsingen vóór en na de controledatum, een onzekere publicatiedatum, een
-  splitsingshistorie die te vroeg stopt, pence en een mislukte koersopvraag.
+- Netflix met een koers van 1.000 USD van 14 november 2025, van vóór de splitsing: koers / winst en beurswaarde blijven
+  open met de reden. De koers met datum en de winst van 2,53 USD blijven staan.
+- `backend/tests/test_prijs.py` bewaakt splitsingen vóór en na de controledatum, een koers die ouder is dan de winst of
+  het aantal, een onzekere publicatiedatum, een splitsingshistorie die te vroeg stopt, pence, een mislukte
+  koersopvraag, beide jaren uit één indiening en verklaringen over een eerder jaar, andere klassen of nul dollar.
 
 **Live in de browser** op 22 december 2026, op 1280 en 375 pixels:
 
 - De CFI-code kwam uit het veld `gnr_cfi_code` in FIRDS bij het ISIN van de gekozen notering. Alle vier de aandelen
   gaven een gewoon aandeel, Shell New York een certificaat.
 - Sligro toont op Prijs dezelfde waarschuwing over 2025 als Verdienkracht. ING en NN tonen de melding.
+- Voor acht aandelen geeft de leesroute na het bijwerken precies de bewaarde uitkomst. Met geblokkeerd bijwerken toont
+  het scherm bij Netflix de bewaarde uitkomst, met de melding.
 - Shell, 10 jaar: de volledige tekst van Verdienkracht is vóór en na een bezoek aan Prijs gelijk, met periode en ophaaltijd.
 
 **Verdienkracht gelijk.** Bij alle 20 leveringen van de standaardlijst verschilt de analyse met `383cced` alleen in het
@@ -72,5 +82,9 @@ verschillen hierboven.
   winst per aandeel ontbreekt dan ook; met de Londense jaarstukken staat zij er wel.
 - **Bewijs van één soort is streng.** Een andere formulering dan de herkende zinnen laat de beurswaarde open. Het
   tekstblok levert alleen dit bewijs, nooit een bedrag.
+- **Tot het verslageinde.** Het bewijs van één soort geldt voor het einde van het verslag, bij Netflix en Ahold eind 2025.
+  Een uitgifte van een nieuwe soort daarna blijft onzichtbaar tot een volgend verslag die meldt.
+- **Klassen in tekst.** AIMM herkent gangbare Engelse en Franse aanduidingen van andere soorten. Een ongebruikelijke
+  naam kan worden gemist.
 - **Aantal bij EODHD.** Beide aantallen komen van dezelfde bron. Een latere inkoop of intrekking, zoals bij Sligro, blijft
   onzichtbaar. De tegel meldt dat.

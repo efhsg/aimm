@@ -311,16 +311,28 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
     return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
 
 
+@app.get("/api/v1/aandelen/{id}/prijs")
+def lees_prijs(id: int, code: str):
+    """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Leeg als zij ontbreekt of niet meer
+    bij de opgeslagen gegevens past; openen maakt haar dan opnieuw."""
+    with verbinding() as db:
+        controleer_notering(db, id, code)
+        prijzen = Prijzen(db)
+        uitkomst, gegevens = prijzen.uitkomst(id, code), prijzen.gegevens(id, code)
+        if not gegevens or analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id), gegevens):
+            uitkomst = None
+    return {"code": code, "analyse": uitkomst, "fouten": {}}
+
+
 @app.post("/api/v1/aandelen/{id}/prijs")
 def open_prijs(id: int, code: str):
-    """De prijs van de notering. Haalt alleen de kleine bronnen bij de notering op, nooit jaarstukken."""
+    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering op, nooit jaarstukken.
+    Elke stap rekent met wat de vorige heeft opgeslagen."""
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
-        opslag, reeks = Jaarcijfers(db), None
-        if sleutel := opslag.onderneming(id):
-            reeksen, actueel = werk_bij(db, sleutel)
-            reeks = reeksen.get(actueel)
-        bestanden = Prijzen(db).bronnen(id, code)
+        if sleutel := Jaarcijfers(db).onderneming(id):
+            werk_bij(db, sleutel)
+        reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code)
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
     nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering), bestanden)
@@ -329,10 +341,18 @@ def open_prijs(id: int, code: str):
         prijzen = Prijzen(db)
         for bron, bestand in nieuw.items():
             prijzen.bewaar_bron(id, code, bron, bestand)
-        gegevens = normalisatie.normaliseer_prijs({**bestanden, **nieuw}, reeks, *notering)
-        uitkomst = analyse.prijs(reeks, gegevens)
-        prijzen.bewaar_uitkomst(id, code, uitkomst)
+        # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
+        reeks = _actuele_reeks(db, id)
+        prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(prijzen.bronnen(id, code), reeks, *notering))
+        prijzen.bewaar_uitkomst(id, code, analyse.prijs(reeks, prijzen.gegevens(id, code)))
+        uitkomst = prijzen.uitkomst(id, code)
     return {"code": code, "analyse": uitkomst, "fouten": fouten}
+
+
+def _actuele_reeks(db, id):
+    opslag = Jaarcijfers(db)
+    actueel = opslag.actuele_levering(opslag.onderneming(id))
+    return opslag.reeks(actueel) if actueel is not None else None
 
 
 def _haal_prijsbronnen(bronnen, bestanden):

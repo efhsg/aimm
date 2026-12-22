@@ -839,6 +839,10 @@ class Aandelen:
                 opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL,
                 PRIMARY KEY (aandeel, code, bron)
             );
+            CREATE TABLE IF NOT EXISTS prijsgegevens (
+                aandeel bigint REFERENCES aandelen ON DELETE CASCADE, code text, gegevens jsonb NOT NULL,
+                PRIMARY KEY (aandeel, code)
+            );
             CREATE TABLE IF NOT EXISTS prijzen (
                 aandeel bigint REFERENCES aandelen ON DELETE CASCADE, code text, uitkomst jsonb NOT NULL,
                 PRIMARY KEY (aandeel, code)
@@ -879,7 +883,8 @@ class Aandelen:
 
 
 class Prijzen:
-    """Per notering de laatst geslaagde bestanden van haar prijsbronnen en de uitkomst van Prijs."""
+    """Per notering de laatst geslaagde bestanden van haar prijsbronnen, de genormaliseerde gegevens en de uitkomst
+    van Prijs, elk afzonderlijk bewaard en leesbaar."""
 
     def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
@@ -897,6 +902,24 @@ class Prijzen:
             ON CONFLICT (aandeel, code, bron) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud
             WHERE prijsbronnen.opgehaald_op <= excluded.opgehaald_op
         """, (aandeel, code, bron, bestand.opgehaald_op, bestand.inhoud))
+
+    def bewaar_gegevens(self, aandeel, code, gegevens):
+        self.db.execute("""
+            INSERT INTO prijsgegevens VALUES (%s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET gegevens = excluded.gegevens
+        """, (aandeel, code, Jsonb(gegevens)))
+
+    def gegevens(self, aandeel, code):
+        rij = self.db.execute("""
+            SELECT gegevens FROM prijsgegevens WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone()
+        return rij["gegevens"] if rij else None
+
+    def uitkomst(self, aandeel, code):
+        rij = self.db.execute("""
+            SELECT uitkomst FROM prijzen WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone()
+        return rij["uitkomst"] if rij else None
 
     def bewaar_uitkomst(self, aandeel, code, uitkomst):
         self.db.execute("""
