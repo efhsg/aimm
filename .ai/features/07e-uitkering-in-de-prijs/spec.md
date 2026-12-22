@@ -8,17 +8,20 @@
 
 Op **Prijs** staat het kasrendement van [stap 07b](../.archive/07b-prijs-in-perspectief/spec.md):
 de kas die het bedrijf overhield tegenover de beurswaarde. Wat de aandeelhouder daarvan kreeg,
-staat er niet. De koersgrafiek meldt een verandering "zonder dividend". Na deze stap zie ik twee dingen.
+staat er niet. De koersgrafiek meldt een verandering "zonder dividend". Na deze stap zie ik drie dingen.
 
 1. **Uitkeringsrendement.** Ik zie hoeveel procent van de beurswaarde het bedrijf in het
    laatste boekjaar uitkeerde, gesplitst in dividend en inkoop van eigen aandelen. Daarnaast
    staat hoeveel procent van de kas na leases en rente dat was.
-2. **Koersverloop met dividend.** Bij de verandering van de koers staat ook de verandering
+2. **Kas en uitkering per jaar.** Ik zie per boekjaar of de kas na leases en rente de
+   uitkering droeg, en hoeveel er over was of tekortkwam.
+3. **Koersverloop met dividend.** Bij de verandering van de koers staat ook de verandering
    met het dividend dat ik in die periode per aandeel ontving.
 
 Bij Shell Amsterdam is de uitkering over 2025 ≈ 8,4% van de beurswaarde: 3,2% dividend en
-5,2% inkoop. Dat is ≈ 135% van de kas na leases en rente. Shell keerde dus meer uit dan
-die kas. Over het jaar tot 22 december 2026 steeg de koers 47,3%. Met 1,35 EUR dividend is dat 51,6%.
+5,2% inkoop. Dat is ≈ 135% van de kas na leases en rente. Shell keerde in 2025 dus meer uit
+dan die kas. Over 2021–2025 was het ≈ 83%: in de vier jaren ervoor bleef er kas over.
+Over het jaar tot 22 december 2026 steeg de koers 47,3%. Met 1,35 EUR dividend is dat 51,6%.
 
 AIMM meldt dat de uitkering groter is dan de kas, niet waar het verschil vandaan kwam.
 Er komt geen oordeel bij. De bouwer beslist welke bewerking de software nodig heeft.
@@ -31,7 +34,7 @@ en rente komen uit 07, 07a en 07b. De tegels van 07 en 07b blijven gelijk.
 
 [Stap 11](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht) beoordeelt later het
 dividend per aandeel door de jaren en het effect van inkoop op het aantal aandelen.
-Deze stap zet alleen de uitkering van één jaar naast de prijs.
+Deze stap zet de uitkering van het laatste jaar naast de prijs en de uitkering per jaar naast de kas.
 
 ## Weergave
 
@@ -56,6 +59,19 @@ Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
 Het rendement zelf steunt op gerapporteerde bedragen en de beurswaarde. Alleen de verhouding
 tot de kas neemt het voorbehoud van de kas over, bij Shell `≈`. Is de beurswaarde open, dan
 blijven de bedragen en de verhouding tot de kas staan.
+
+In de tegel staat onder het getal een balk in twee delen, dividend donker en inkoop licht.
+Twee streeplijnen op dezelfde schaal tonen het kasrendement van het jaar en dat met de
+gemiddelde kas van 07b: bij Shell ≈ 6,2% en ≈ 9,2%.
+
+**Kaart "Draagt de kas de uitkering?"** Per boekjaar één staaf: kas na leases en rente min
+dividend en inkoop. Een overschot loopt vanaf de nullijn omhoog. Een tekort loopt gearceerd
+omlaag, zodat het ook zonder kleur opvalt. Bij elke staaf staat het verschil, onder elk jaar
+staan kas en uitkering. Onder de grafiek staat één zin, zoals:
+
+> Over 2021–2025 keerde Shell ≈ 83% van de kas uit: 102.911 van ≈ 123.617. In 2025 was de uitkering groter dan de kas.
+
+Daaronder staat het voorbehoud van de kas en dat AIMM het verschil meldt, niet de herkomst.
 
 **Kaart "Hoe verliep de koers?"** De regel onder de periodekeuze noemt beide veranderingen:
 
@@ -88,6 +104,13 @@ het kasrendement berekent, met dezelfde rekendatum en wisselkoers.
 **Verhouding tot de kas.** Deel de som door **Kas na leases en rente** van hetzelfde boekjaar.
 Neem elk voorbehoud van die kas over.
 
+**Kas en uitkering per jaar.** Neem de boekjaren die Verdienkracht voor de kas toont, standaard
+vijf. Bepaal dividend en inkoop per boekjaar volgens de volgorde hierboven, uit het jaarverslag
+over dat jaar en anders uit het vergelijkende cijfer van het volgende verslag. Het verschil is
+kas min dividend min inkoop, in de valuta van het jaarverslag. De verhouding over de periode is
+de som van de uitkeringen gedeeld door de som van de kas, over de jaren waarin beide bekend zijn.
+Neem per jaar het voorbehoud van de kas over. Deze kaart heeft geen beurswaarde nodig.
+
 **Koersverloop met dividend.** Tel de dividenden per aandeel van de gekozen notering op waarvan
 de ex-datum na de begindag en uiterlijk op de einddag van de lijn valt. Reken met
 (eindkoers + dividend) / beginkoers − 1. Er is geen herbelegging. Gebruik de dividendreeks
@@ -106,6 +129,8 @@ Rapportage toont. Het ophalen van de dividendreeks loopt via de applicatie en ee
 | Beurswaarde is open | Rendement open met de reden uit 07. Bedragen en verhouding tot de kas blijven staan |
 | Kas van het boekjaar ontbreekt | Rendement blijft staan, zonder verhouding tot de kas |
 | Kas is nul of negatief | De bedragen naast elkaar, zonder percentage van de kas |
+| Dividend, inkoop of kas van een jaar ontbreekt | In de kaart dat jaar open met de reden. De andere jaren blijven staan en de verhouding telt alleen de volledige jaren |
+| Minder dan twee volledige jaren | De staven blijven staan, zonder verhouding over de periode |
 | Dividend in een andere valuta dan de koers | Verandering met dividend open met de reden |
 | Dividendreeks ontbreekt of is niet opgehaald | Alleen de verandering zonder dividend, met de reden |
 | Geen dividend in de periode | "geen dividend in deze periode" |
@@ -140,6 +165,26 @@ dividendreeksen van EODHD.
 - **Sligro.** Het jaarverslag 2024 meldt 13 aan dividend. De inkoop staat in een eigen begrip
   samen met de verkoop van eigen aandelen. Zonder verankering blijft zij open.
 
+**Kas en uitkering per jaar, Shell, miljoenen USD**
+
+| | 2021 | 2022 | 2023 | 2024 | 2025 | 2021–2025 |
+|---|---:|---:|---:|---:|---:|---:|
+| Dividend | 6.253 | 7.405 | 8.393 | 8.668 | 8.472 | 39.191 |
+| Inkoop | 2.889 | 18.437 | 14.617 | 13.898 | 13.879 | 63.720 |
+| Uitkering | 9.142 | 25.842 | 23.010 | 22.566 | 22.351 | 102.911 |
+| Kas na leases en rente | ≈ 17.723 | ≈ 38.487 | ≈ 23.141 | ≈ 27.759 | ≈ 16.507 | ≈ 123.617 |
+| Kas min uitkering | ≈ +8.581 | ≈ +12.645 | ≈ +131 | ≈ +5.193 | ≈ −5.844 | ≈ +20.706 |
+
+Dividend en inkoop komen uit de jaarverslagen bij de SEC, elk bedrag uit het verslag over dat jaar
+([dividend](https://data.sec.gov/api/xbrl/companyconcept/CIK0001306965/ifrs-full/DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities.json),
+[inkoop](https://data.sec.gov/api/xbrl/companyconcept/CIK0001306965/ifrs-full/PaymentsToAcquireOrRedeemEntitysShares.json)).
+Latere verslagen melden dezelfde bedragen. De kas is die van Verdienkracht.
+102.911 / 123.617 = 83%. Over 2023–2025 alleen is het 67.927 / 67.407 = 101%.
+
+Bij Ahold Delhaize geeft het jaarverslag over 2025 twee jaren. In miljoenen EUR: 2024 kas 2.170
+en uitkering 2.037, dus +133. 2025 kas 2.378 en uitkering 2.078, dus +300. De eerdere jaren
+zijn in deze proef niet nagegaan.
+
 **De koersgrafiek, één jaar tot 22 december 2026**
 
 | Aandeel | Zonder dividend | Dividend per aandeel | Met dividend |
@@ -169,10 +214,15 @@ slotkoersen van 21 december 2026, de koersgrafiek bij één jaar tot 22 december
    In **Bekijk bedragen** van de koersgrafiek staan vier dividenden met hun ex-datum.
    (45,675 + 1,34765) / 31,01 − 1 = 51,6%.
 2. **Ahold Delhaize.** Het rendement is open, de bedragen en 87% staan er wel.
+   In de kaart staan bij 2024 en 2025 de overschotten +133 en +300 miljoen EUR.
 3. **Netflix.** Ik zie waarom dividend nul is, of dat het open is en de som "minstens" heet.
    Het voorbehoud "vóór aflossing van financiële leases" staat bij de verhouding tot de kas.
 4. Kies **5 jaar**. De verandering met dividend telt alle dividenden van die periode.
-5. Bekijk Prijs op een telefoon. De tegel houdt beide delen en de verhouding tot de kas.
+5. **Shell, kaart "Draagt de kas de uitkering?".** Ik zie vijf staven: ≈ +8.581 · ≈ +12.645 ·
+   ≈ +131 · ≈ +5.193 · ≈ −5.844 miljoen USD. Alleen die van 2025 ligt gearceerd onder de nullijn.
+   De zin noemt ≈ 83% over 2021–2025. In de tegel staan de streeplijnen op ≈ 6,2% en ≈ 9,2%.
+6. Bekijk Prijs op een telefoon. De tegel houdt beide delen en de verhouding tot de kas.
+   In de kaart houdt elk jaar zijn staaf, verschil en beide bedragen.
 
 Controleer dat Verdienkracht en de bestaande tegels gelijk blijven.
 

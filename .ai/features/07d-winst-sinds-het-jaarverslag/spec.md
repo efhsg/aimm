@@ -57,16 +57,24 @@ Erwin koos daarin op 23 december 2026 de brede tegel voor koers / winst. De teks
 Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
 [Prijs](../../../docs/ontwerp/design.md#prijs) en [onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid).
 
-**Tegel koers / winst.** Het getal van 07 blijft staan. Deze stap voegt aan de schaal van de
+**Tegel koers / winst.** Het punt van de jaarwinst blijft staan. Deze stap voegt aan de schaal van de
 brede tegel één punt toe: open, gestreept en met `≈`. Bij Netflix staat erboven `≈ 18,2` en
 eronder "12 maanden t/m september 2026" met de leeftijd, "2 maanden oud".
 De statusregel legt `≈` één keer uit.
 
 **Kaart "Is deze prijs hoog voor dit bedrijf?"** Rechts staat in de kolom met de datum van
-de slotkoers, zoals "21 dec 2026", een tweede punt op de laatste twaalf maanden, met `≈`, zijn einddatum en zijn leeftijd. De zinnen
-van 07c noemen beide getallen.
+de slotkoers, zoals "21 dec 2026", een tweede punt op de laatste twaalf maanden, met `≈`, zijn einddatum en zijn leeftijd. Een gestreepte pijl
+wijst van de jaarwinst naar dit punt.
 
-**Zonder tussentijds bericht** staat in de statusregel van de tegel één reden, zoals
+**Tegel "Verwaterde winst per aandeel".** Naast de staven per boekjaar staan in een eigen vlak
+twee staven: de winst van het lopende boekjaar tot en met het laatste bericht en dezelfde
+periode een jaar eerder. Het vlak noemt de periode, zoals "eerste halfjaar". De statusregel
+noemt beide bedragen en dat ze niet op jaarbasis staan. Het zijn
+twee van de drie bedragen van de optelling. Bij Shell: "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
+Bij Netflix: "eerste negen maanden 2026: 2,90 tegen 1,97 USD". Erwin koos dit op 23 december 2026.
+
+**Zonder tussentijds bericht** ontbreekt die regel en staat in de statusregel van de tegel
+koers / winst één reden, zoals
 "geen tussentijdse cijfers in XBRL" of "geen bericht na het jaarverslag".
 
 **Bekijk bedragen** toont de drie bedragen van de optelling met hun periode, publicatie en
@@ -185,9 +193,11 @@ slotkoersen van 21 december 2026.
 
 1. **Netflix.** In **Bekijk bedragen** reken ik na: 2,53 + 2,90 − 1,97 = 3,46 en
    63,07 / 3,46 = 18,2. Bij 1,97 zie ik dat het uit het 10-Q van oktober 2026 komt.
+   De tegel winst per aandeel noemt "eerste negen maanden 2026: 2,90 tegen 1,97 USD".
 2. **Shell.** In **Bekijk bedragen** reken ik na: 3,00 + 2,91 − 1,39 = 4,52 en
    44,62 × 1,07044 / 4,52 = 10,6. Bij 3,00 staat het ESEF-jaarverslag, bij 2,91 en 1,39 het
    halfjaarbericht bij de SEC. Ik zie waarmee de koppeling is bevestigd.
+   De tegel winst per aandeel noemt "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
 3. De tegel van 07 en de punten van 07b en 07c houden hun waarde.
 4. Bekijk Prijs op een telefoon. Beide getallen blijven leesbaar met hun datum.
 

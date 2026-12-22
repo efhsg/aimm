@@ -49,20 +49,25 @@ Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
 [Prijs](../../../docs/ontwerp/design.md#prijs), de [grafieken](../../../docs/ontwerp/design.md#4-grafieken)
 en [onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
 
-**Tegel koers / winst.** Dit is de brede tegel van het ontwerp. De periode rechtsboven noemt de jaarwinst en haar leeftijd, met Shell als voorbeeld:
-`winst 2025 · 11 maanden oud`. Is de winst ouder dan twaalf maanden, dan staat de leeftijd
+**Tegel koers / winst.** Dit is de brede tegel van het ontwerp. Deze stap brengt de schaal:
+zij begint bij nul en draagt de band van koers / winst aan het eind van eerdere boekjaren, op
+de winst van het jaar zelf, met een streeplijn voor het midden. Bij Shell loopt de band van
+5,0 tot 12,4 met 11,9 in het midden. Op de schaal staat het punt van de jaarwinst met zijn
+waarde erboven en eronder de winst en haar leeftijd: "jaarwinst 2025" en "11 maanden oud".
+Er is geen groot getal. Is de winst ouder dan twaalf maanden, dan staat de leeftijd
 ook in de statusregel met de reden die 07 al geeft, zoals bij Sligro: "2025 ontbreekt in de jaarcijfers".
 
 **Kaart "Is deze prijs hoog voor dit bedrijf?"** Elk boekjaar heeft twee punten met hun waarde,
 verbonden door een lijn: een open punt voor de winst van het jaar ervoor en een dicht punt
-voor de winst van het jaar zelf. De legenda noemt beide in woorden. Het laatste punt
+voor de winst van het jaar zelf. Een pijl wijst van het open naar het dichte punt als daar
+ruimte voor is. De legenda noemt beide punten en de pijl in woorden. Het laatste punt
 houdt de datum van zijn slotkoers als kop, zoals "21 dec 2026", en krijgt de leeftijd van zijn winst erbij.
-Het woord "vandaag" komt niet terug: de slotkoers kan van een eerdere dag zijn. Onder de grafiek staan twee zinnen, zoals:
+Het woord "vandaag" komt niet terug: de slotkoers kan van een eerdere dag zijn. Onder de grafiek staat één zin, zoals:
 
-> Op 21 december 2026: 15,9 op de winst over 2025, die 11 maanden oud is.
 > Aan het eind van de boekjaren 2022–2025 lag koers / winst op de winst van het jaar ervoor
-> tussen 5,8 en 14,6, met ongeveer 11,0 in het midden. Op de winst van het jaar zelf was dat 5,0 tot 12,4, met ongeveer 11,9 in het midden.
+> tussen 5,8 en 14,6, met ongeveer 11,0 in het midden; op de winst van het jaar zelf tussen 5,0 en 12,4, met ongeveer 11,9.
 
+De laatste koers / winst en haar leeftijd staan in de brede tegel en niet nog eens in de zin.
 De zin kiest geen van beide reeksen. De leeftijd laat zien welke het best past.
 
 **Bekijk bedragen** toont per boekjaar ook de gebruikte winst van het jaar ervoor met haar
@@ -139,8 +144,9 @@ niet door een nieuwere koers.
 | Sligro · Amsterdam | 2024 · 23 maanden | 16,9 | 2022–2024: 36,1 · 18,2 · 79,6 | 18,2 · 36,1 · 79,6 | 47,3 · 18,7 · 113,3 · 20,6 |
 | Netflix · VS | 2025 · 11 maanden | 24,9 | 2021–2025: 99,1 · 26,2 · 48,9 · 74,1 · 47,3 | 26,2 · 48,9 · 99,1 | 53,6 · 29,6 · 40,5 · 44,9 · 37,1 |
 
-1. **Shell.** De twee zinnen onder de grafiek noemen de datum van de slotkoers, 15,9, de leeftijd van elf maanden en beide
-   reeksen. Ik zie dat 15,9 in beide reeksen de hoogste waarde is. Bij 2022 zie ik 11,0 en 5,0
+1. **Shell.** De brede tegel noemt 15,9 en de leeftijd van elf maanden. De ene zin onder de
+   grafiek noemt beide reeksen. Ik zie dat 15,9 in beide reeksen de hoogste waarde is.
+   De pijl bij 2022 wijst omlaag, die bij 2023 omhoog. Bij 2022 zie ik 11,0 en 5,0
    en begrijp ik dat de winst over 2022 het getal halveerde.
 2. **Sligro.** De leeftijd is 23 maanden en de statusregel noemt dat 2025 ontbreekt. Bij 2021
    staat "verlies" met −1,58 EUR in plaats van een open punt.

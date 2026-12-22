@@ -42,7 +42,7 @@ Het hoort bij de prijs die de gewone aandeelhouder betaalt. Beide namen maken he
 
 Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
 in de [schets voor Bank of America](../../../docs/ontwerp/prijs-07c-07g/bank-of-america.html), samen met de andere stappen.
-Het is een voorstel met open keuzes voor Erwin. Tot hij kiest, geldt de tekst hieronder.
+Erwin koos daarin op 23 december 2026 voor alleen de drie tegels, zonder extra kaart.
 
 Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
 [Prijs](../../../docs/ontwerp/design.md#prijs), de
