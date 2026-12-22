@@ -1,6 +1,6 @@
 # Twee modi: de cijfers en het verhaal
 
-Verslag van een brainstorm met Erwin en een proef voor Shell op 22 december 2026.
+Verslag van een brainstorm met Erwin en twee proeven op 22 december 2026: Shell en Ahold Delhaize.
 Dit is onderzoek, geen spec. Er is niets gebouwd.
 
 ## Het idee
@@ -52,7 +52,7 @@ Op het canvas getekend, niet in de werkmap bewaard:
 - Het verhaal staat in een schreefletter, de cijfers niet. Zo is de modus zonder label herkenbaar.
 - Wat niet is bekeken, staat erbij.
 
-## De proef
+## Eerste proef: Shell
 
 **Opzet.** Vijf specialisten (fundamenteel, geopolitiek, sector, forensisch, tegenstem)
 kregen hetzelfde [cijferpakket](verhaalmodus-proef-shell/pakket-shell.md). Alleen de
@@ -92,6 +92,62 @@ zoeksamenvattingen, niet de artikelen. Zijn bronnen:
 
 **Kosten.** Negen modelaanroepen, ongeveer 700.000 tokens en zo'n zes minuten rekentijd.
 
+## Tweede proef: Ahold Delhaize
+
+Shell had in 2026 een groot verhaal. Ahold Delhaize is de tegenproef: een bedrijf met een
+dip in 2023–2024 en herstel in 2025, zonder schok van buiten.
+
+**Opzet.** Dezelfde vijf specialisten en dezelfde keten, op een eigen
+[cijferpakket](verhaalmodus-proef-ahold/pakket.md). Drie dingen waren aangescherpt na Shell:
+
+- de geopolitiek analist moest een bron openen en lezen voordat hij haar aanhaalde;
+- een alinea kreeg 90 woorden in plaats van 65;
+- "consensus" gold alleen als elke genoemde specialist het zelf zei.
+
+| Stap | Uitkomst | Bestand |
+|---|---|---|
+| Specialisten | Vijf stukken | [fundamenteel](verhaalmodus-proef-ahold/fundamenteel.md) · [geopolitiek](verhaalmodus-proef-ahold/geopolitiek.md) · [sector](verhaalmodus-proef-ahold/sector.md) · [forensisch](verhaalmodus-proef-ahold/forensisch.md) · [tegenstem](verhaalmodus-proef-ahold/tegenstem.md) |
+| Synthese | Vraag, kern en vijf alinea's | [synthese](verhaalmodus-proef-ahold/synthese.md) |
+| Nalezing | "Bijna": 4 fouten, waarvan 1 zwaar, plus 2 opmerkingen | [nalezing](verhaalmodus-proef-ahold/nalezing.md) |
+| Herschrijven | Alle punten verwerkt, één deels | [synthese 2](verhaalmodus-proef-ahold/synthese-2.md) |
+| Getallentoets | Elk getal staat in het pakket, behalve één wereldfeit met bron | — |
+
+Er is geen tweede nalezing gedraaid. De stopregel was "geen zware bevinding", en de ene
+zware fout was verholpen.
+
+**De dragende vraag:** "Draagt besparen de marge van Ahold Delhaize ook na 2025?"
+
+**Wat het verhaal vond dat de cijferpagina niet geeft.**
+
+- Het margeherstel van 2025, van 3,1% naar 3,8%, komt uit lagere overige kosten (23,5
+  naar 22,7 per 100 omzet). De kostprijs liep juist op, van 72,6 in 2021 naar 73,5. Drie
+  specialisten vonden dit los van elkaar. Beide regels staan al op de cijferpagina;
+  niemand had ze zo gelezen.
+- De omzet groeide in vijf jaar 22,2%, de groepswinst bleef vrijwel gelijk: 2.246 tegenover 2.264.
+- De marge "rond 4%" uit de vooruitblik van het bedrijf is een eigen, aangepaste marge.
+  Zij is niet te vergelijken met de gerapporteerde 3,8%.
+- "Minder kas dan winst" hangt van het tijdvak af: 92,9% over vijf jaar, maar sinds 2023
+  elk jaar meer kas dan winst.
+
+**De zware fout.** De generalist maakte van de omzetmisser van 2025 een strijd, "dollar
+of bedrijf?". Die strijd bestond niet: alleen de geopolitiek analist gaf een verklaring.
+
+**De vooruitblik van het bedrijf.** Anders dan Shell geeft Ahold Delhaize in het
+jaarverslag 2025 een uitdrukkelijke vooruitblik voor 2026: marge rond 4%, vrije kasstroom
+van minstens 2,3 miljard EUR, investeringen rond 2,7 miljard EUR en een besparing van
+1,25 miljard EUR. Analisten liggen dicht bij elkaar: voor de omzet van 2026 tussen 92.516 en 94.636.
+
+## Wat de twee proeven naast elkaar laten zien
+
+| | Shell | Ahold Delhaize |
+|---|---|---|
+| Echte strijd in het verhaal | Twee | Eén |
+| Waarde van de geopolitiek analist | Groot: verklaart 2026 | Klein, en dat zei hij zelf |
+| Zware fout van de generalist | Een verzonnen verband | Een verzonnen strijd |
+| Na één herschrijfronde | Geen zware fout meer | Geen zware fout meer |
+| Inhoud | Scherp | Scherp |
+| Leest als een verhaal | Ja | Minder: een reeks toeschrijvingen |
+
 ## Wat we leerden
 
 - **Het levert inzicht.** De specialisten waren specifiek, noemden cijfers uit het pakket
@@ -111,6 +167,21 @@ zoeksamenvattingen, niet de artikelen. Zijn bronnen:
   over 2026. Stap 10 en 11 maken modus 2 direct beter.
 - **Een actuele bron is een voorwaarde.** Een eerder voorbeeldverhaal zonder panel ging
   ervan uit dat de piek van 2022 het laatste hoofdstuk was.
+
+Uit de tweede proef:
+
+- **Het werkt ook zonder groot verhaal.** Modus 2 gaf bij Ahold Delhaize betekenis aan
+  cijfers die al op de pagina stonden.
+- **De generalist maakt de fout waar de opdracht om vraagt.** Moest hij verbanden leggen,
+  dan verzon hij er één. Moest hij strijd benoemen, dan verzon hij er één.
+- **Strengere toeschrijving maakt het juister en droger.** De tekst werd "Fundamenteel: …
+  Sector: … Tegenstem: …", en de laatste alinea een lijst van vijf drempels. De dragers
+  staan al onder de alinea; de namen kunnen waarschijnlijk uit de zinnen.
+- **Er is een derde status: één stem.** Een verklaring die maar één specialist geeft, is
+  geen consensus en geen strijd. De generalist bedacht de status zelf.
+- **Een specialist mag zeggen dat hij weinig toevoegt.** De geopolitiek analist deed dat.
+  Het bevestigt dat de belegger kiest wie meekijkt.
+- **Bronnen lezen werkte.** De analist las drie bronnen en meldde welke hij niet kon openen.
 
 ## Outlook
 
@@ -152,4 +223,5 @@ Ideeën uit de brainstorm die niet nodig waren om bij Shell tot een bruikbaar ve
 - **De verhouding tot stap 08 tot en met 12.** De synthese is in feite het kwaliteitsoordeel in verhaalvorm.
 - **De technisch specialist.** Hij beantwoordt de vraag naar het moment, naast kwaliteit en prijs.
 - **Wanneer een verhaal oud is.** Het jaarverslag, de wereld en de koers hebben elk een eigen klok.
-- **De proef is één bedrijf.** Ahold Delhaize heeft een ander patroon: een dip in 2023–2024 en herstel in 2025. Daar is geen panel op gedraaid.
+- **Juist of leesbaar.** De spanning tussen strenge toeschrijving en een verhaal dat leest, is niet opgelost.
+- **Twee bedrijven is weinig.** Een bank, een verzekeraar en een bedrijf met veel open cijfers, zoals Sligro, zijn niet beproefd.
