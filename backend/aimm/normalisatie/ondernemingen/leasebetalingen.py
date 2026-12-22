@@ -54,23 +54,16 @@ def vul_aan(jaren, opties, toelichtingen, ankers):
                 for tabel in tabellen(html, taal) for regel in tabel]
 
     @cache
-    def rentezinnen(publicatie):
-        return [zin for begrip in TOELICHTINGEN for _, taal, html in toelichtingen[begrip].get(publicatie, ())
-                for zin in betaalde_leaserente(html, taal, verslagjaar(publicatie))]
-
-    def verslagjaar(publicatie):
-        return boekjaar(date.fromisoformat(publicatie.verslagperiode))
+    def betaalde_rente(publicatie):
+        verslagjaar = boekjaar(date.fromisoformat(publicatie.verslagperiode))
+        return [melding for begrip in TOELICHTINGEN for _, taal, html in toelichtingen[begrip].get(publicatie, ())
+                for melding in betaalde_leaserente(html, taal, verslagjaar)]
 
     def afzonderlijk(jaar, publicatie, posten):
         """Hoe een publicatie de betaalde leaserente of een deel van de betaalde rente zelf meldt."""
         eigen = [smal for breed, smal in ankers.get(publicatie, ())
                  if breed in (_POSTEN["rente_financiering"], _POSTEN["leases"]) and smal in posten]
-        # Zonder zeker boekjaar kan een regel over beide jaren van het verslag gaan.
-        in_verslag = jaar in (verslagjaar(publicatie), verslagjaar(publicatie) - 1)
-        return [*eigen, *(r.tekst for _, _, r in regels(publicatie)
-                          if "betaalde_leaserente" in r.soort and (
-                              jaar in r.bedragen or jaar in r.open or in_verslag and "boekjaar_onzeker" in r.soort)),
-                *(zin for geraakt, zin in rentezinnen(publicatie) if jaar in geraakt)]
+        return [*eigen, *(tekst for geraakt, tekst in betaalde_rente(publicatie) if jaar in geraakt)]
 
     for rij in jaren:
         kas = rij.get("kas") or {}

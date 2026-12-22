@@ -62,12 +62,14 @@ def test_leaserente_telt_een_keer_en_alleen_met_bewijs_uit_een_verslag():
 
 def test_afzonderlijk_betaalde_leaserente_houdt_de_schatting_tegen():
     goed = 2022, zin("620", "670"), tabel("170", "190")
-    betaald = "<tr><td>Interest paid on lease liabilities</td><td>140</td><td>150</td></tr>"
+    betaald = "<tr><td>Interest paid on lease liabilities</td><td>{0}140</td><td>{0}150</td></tr>"
     los = "<div>Interest paid on lease liabilities was $140 million (2021: $150 million).</div>"
     # Een vergelijkend jaar tussen haakjes dateert alleen zijn eigen bedrag; het hoofdbedrag hoort bij het verslagjaar.
     for jaar, geschat in ((2022, 620 - 170), (2021, 670 - 190)):
         assert aflossing(goed, boekjaar=jaar) == geschat
-        for verslag in ((*goed[:2], tabel("170", "190", betaald)), (2022, goed[1] + los, goed[2])):
+        # De vermelding telt ook als de bedraglezer de cellen niet kan lezen, zelfs in een tabel zonder leesbaar bedrag.
+        for verslag in (*((*goed[:2], tabel("170", "190", betaald.format(teken))) for teken in ("", "$")),
+                        (2022, goed[1] + f"<table>{betaald.format('$')}</table>", goed[2]), (2022, goed[1] + los, goed[2])):
             assert aflossing(verslag, boekjaar=jaar) is None
     assert aflossing(goed, (2023, los, None)) is None
     assert aflossing(goed, eigen_post=True) is None

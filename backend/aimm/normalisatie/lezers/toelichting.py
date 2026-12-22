@@ -80,9 +80,8 @@ _RENTE = r"\binterest\b(?! (?:expenses?|costs?|charges?|income|rates?)\b)"
 # Er mag iets tussen staan, ook het bedrag zelf: "interest of $150 million was paid".
 _TUSSEN = r"(?:[ :,]+[$\u20ac\u00a3]?[\w-][\w.,-]*){0,8}?[ :,]+"
 _BETAALDE_RENTE = rf"{_RENTE}{_TUSSEN}{_BETAALD}\b|\b{_BETAALD}{_TUSSEN}{_RENTE}"
-# Ruimer dan een leesbaar bedrag: als aanwijzing volstaat "$140m".
-_GELDBEDRAG = re.compile(r"[$\u20ac\u00a3]\s?\d[\d,.]*|\d[\d,.]*\s?(?:thousand|million|billion|mln|bn|m)\b", re.I)
-_VORIG_JAAR = re.compile(r"\b(?:prior|previous|preceding|last)(?: financial| fiscal)? (?:year|period)\b", re.I)
+# Een nummer dat geen bedrag is; elk ander getal buiten een datum onderscheidt een melding van een beleidszin.
+_NUMMER = re.compile(r"\b(?:IFRS|IAS|IFRIC|notes?|pages?|sections?|paragraphs?) \d[\d.]*", re.I)
 _JAARLAST = r"(?:" + _LAST + r"|charge)(?: for the (?:year|period))?"
 _JAARLAST_FR = _LAST_FR + r"(?: de (?:la p[ée]riode|l['\u2019](?:exercice|ann[ée]e)))?"
 
@@ -151,7 +150,7 @@ class Regel(NamedTuple):
     """Eén tabelregel. Een rij zonder leesbaar bedrag blijft een regel, zodat zij nooit ongemerkt wegvalt."""
     tekst: str
     kop: str
-    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente", "leasebetaling", "betaalde_leaserente" en "boekjaar_onzeker"
+    soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente" en "leasebetaling"
     in_leasetabel: bool   # de tabel gaat volgens haar inleiding over gebruiksrechten
     deel: str             # waarom een titel of tussenkop een deel van de groep kan aanwijzen, of leeg
     bedragen: dict        # boekjaar -> (bedrag in hele valuta, zoals gedrukt, kolomkop)
@@ -512,13 +511,6 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
             soort.add("waardevermindering")
         if taal.kasuitstroom and taal.kasuitstroom.fullmatch(tekst.rstrip(": ")) and taal.lease.search(f"{tekst} {zin}"):
             soort.add("leasebetaling")
-        # De rente kan pas door haar kop een betaling zijn; de regel zelf moet de rente of de betaling noemen.
-        if taal.betaalde_rente and _LEASE.search(f"{tekst} {tussenkop} {titel} {zin}") and any(
-                m.end() > len(voor) for voor in ("", f"{tussenkop} ", f"{titel} ")
-                for m in taal.betaalde_rente.finditer(voor + tekst)):
-            soort.add("betaalde_leaserente")
-            if cellen and (not valuta or vreemd or any(k not in jaren for k in cellen)):
-                soort.add("boekjaar_onzeker")
         onverklaard = next((t for t, _ in boven if not _verklaard(t, taal)), None)
         bedragen, open_, correcties = {}, {}, {}
         for jaar in {jaren[k] for k in cellen if k in jaren} if valuta else ():
@@ -720,25 +712,47 @@ def leasebetalingen(html, taalcode):
 
 
 def betaalde_leaserente(html, taalcode, verslagjaar):
-    """De zinnen met een bedrag aan betaalde leaserente, als (boekjaren die de zin kan raken, zin).
+    """Waar een tekstblok betaalde leaserente afzonderlijk meldt, als (boekjaren die de vermelding kan raken, tekst).
 
-    Een genoemd jaar kan alleen het vergelijkende bedrag dateren. Het verslagjaar telt daarom altijd mee, en het jaar
-    ervoor als de zin daarnaar verwijst of meer bedragen dan jaren noemt.
-    Een verklaarde leasebetaling telt niet mee: die noemt de rente zonder haar bedrag."""
+    Een aanwijzing, geen bedrag: zij hangt niet af van de notatie van bedragen of van hun plaats bij een jaar. Zij raakt
+    daarom altijd beide jaren van het verslag, en elk ander jaar dat de zin of tabel noemt. Een verklaarde leasebetaling
+    telt niet mee: die noemt de rente zonder haar bedrag."""
     taal = _taal(taalcode)
     if not taal or not taal.betaalde_rente:
         return []
-    zinnen = [zin.strip() for tekst in _lopend(html)
-              for zin in re.split(r"(?<=[.!?])\s|\n", taal.leasebetaling.sub("\n", tekst))]
-    gevonden = []
-    for zin in zinnen:
-        bedragen = _GELDBEDRAG.findall(zin)
-        if bedragen and _LEASE.search(zin) and taal.betaalde_rente.search(zin):
-            jaren = _jaren(zin) | {verslagjaar}
-            if len(bedragen) > len(jaren) or _VORIG_JAAR.search(zin):
-                jaren.add(verslagjaar - 1)
-            gevonden.append((jaren, zin))
-    return gevonden
+    return [(_jaren(omgeving) | {verslagjaar, verslagjaar - 1}, tekst)
+            for omgeving, tekst in (*_rentezinnen(html, taal), *_renterijen(html, taal))]
+
+
+def _rentezinnen(html, taal):
+    for tekst in _lopend(html):
+        for zin in re.split(r"(?<=[.!?])\s|\n", taal.leasebetaling.sub("\n", tekst)):
+            getal = re.search(r"\d", taal.datum.sub(" ", _NUMMER.sub(" ", zin)))
+            if getal and _LEASE.search(zin) and taal.betaalde_rente.search(zin):
+                yield zin, zin.strip()
+
+
+def _renterijen(html, taal):
+    """Elke gevulde rij met betaalde leaserente, met de tekst van haar hele tabel."""
+    lezer = _Html()
+    lezer.feed(html)
+    lezer.close()
+    inleiding = titel = ""
+    for voor, tabel in zip(lezer.delen[::2], lezer.delen[1::2]):
+        if regels := [t for t in map(_schoon, voor.split("\n")) if t]:
+            inleiding, titel = _laatste_zin(" ".join(regels)), regels[-1]
+        raster, _ = _zonder_merken(_raster(tabel), taal)
+        geheel = " ".join(t for rij in raster for t in rij.values())
+        tussenkop = ""
+        for rij in filter(None, raster):
+            tekst = rij[min(rij)]
+            if all(t == tekst or _jaren(t) for t in rij.values()):
+                tussenkop = " ".join(dict.fromkeys(rij.values()))
+            # De rente kan pas door haar kop een betaling zijn; de rij zelf moet de rente of de betaling noemen.
+            elif _LEASE.search(f"{tekst} {tussenkop} {titel} {inleiding}") and any(
+                    m.end() > len(kop) for kop in ("", f"{tussenkop} ", f"{titel} ")
+                    for m in taal.betaalde_rente.finditer(kop + tekst)):
+                yield geheel, tekst
 
 
 def _lopend(html):
