@@ -1,6 +1,6 @@
 # Groei en herinvestering — het verschil in beeld
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -10,8 +10,9 @@ De kaart **Groei en herinvestering** in Verdienkracht toont nu een tabel. Ik moe
 aftrekken om het patroon te zien, en "afgeleid uit tabel" staat er bij Ahold Delhaize twaalf keer.
 Na deze stap zie ik het antwoord in één beeld.
 
-1. **De titel stelt de vraag.** De kaart heet "Investeert het bedrijf meer dan vervanging
-   vraagt?", net als de andere kaarten van Verdienkracht.
+1. **Titel.** Beantwoordt de grafiek voor minstens één getoond jaar de vraag
+   "Investeert het bedrijf meer dan vervanging vraagt?", dan is dat de titel.
+   Anders heet de kaart "Groei en herinvestering".
 2. **Kerncijfer.** Bovenaan staat het gemiddelde verschil over de periode, met de twee
    gemiddelden waaruit het volgt. Bij Ahold Delhaize: **+338** miljoen EUR per jaar over
    2021–2025, 2.432 geïnvesteerd tegenover 2.094 geschatte vervangingsbehoefte.
@@ -44,7 +45,7 @@ vorm erbij als eigen regel in de tabel van de grafieken.
 
 | Onderdeel | Inhoud |
 |---|---|
-| Titel | "Investeert het bedrijf meer dan vervanging vraagt?" De verwijzing `#herinvestering` blijft werken. |
+| Verwijzing | `#herinvestering` blijft werken bij beide titels. |
 | Kerncijfer | Het gemiddelde verschil met teken, eenheid, periode en "geschat". Daaronder de twee gemiddelden. |
 | Investeringen | Doorgetrokken lijn in `--brand` met dichte punten. Het bedrag staat boven het punt. |
 | Vervangingsbehoefte | Stippellijn in de tekstkleur met open punten. Het bedrag staat onder het punt. |
@@ -68,10 +69,10 @@ Ontbrekend is geen nul. Wat vaststaat, blijft staan.
 |---|---|---|
 | Vervangingsbehoefte ontbreekt in een jaar | Het punt van de investering staat er. De stippellijn en de band beginnen of stoppen. De reden staat onder het beeld. | Shell 2021, Ahold Delhaize 2020 |
 | Vervangingsbehoefte ontbreekt in alle jaren | Alleen de lijn van de investeringen, zonder band en zonder kerncijfer. De reden staat erbij. | Netflix |
-| Alleen een grens bekend | Het punt van de vervangingsbehoefte heet "hoogstens", het verschil "minstens". De uitleg van de analyse blijft staan. | Disney |
+| Alleen een grens bekend | Het punt van de vervangingsbehoefte heet "hoogstens", het verschil "minstens". Een negatieve ondergrens houdt het minteken en krijgt geen tekortarcering. De uitleg van de analyse blijft staan. | Disney |
 | Geen gemiddelde | Op de plek van het kerncijfer staat "Ontbreekt" met de reden van de analyse. | Disney, Netflix |
 | Geen enkel bedrag | Geen grafiek. De redenen per jaar staan als tekst. | Sligro, ASML |
-| Tekort | De lijnen kruisen. De band onder de stippellijn is gearceerd en het verschil krijgt een minteken. | Niet gezien bij de zes aandelen |
+| Negatief verschil zonder grens | De band onder de stippellijn is gearceerd en het verschil krijgt een minteken. | Niet gezien bij de zes aandelen |
 | Jaar telt niet mee in het gemiddelde | De regel "Telt niet mee in de gemiddelden" met de reden blijft staan. | Shell 2021 |
 | Meer dan één valuta | De bedragen staan in tekst, niet op één schaal. | Niet gezien |
 
@@ -98,7 +99,9 @@ Bij Ahold Delhaize en Shell is de status van vervangingsbehoefte en verschil in 
 
 ## Acceptatietest eigenaar
 
-Open **Verdienkracht** en ga naar **Investeert het bedrijf meer dan vervanging vraagt?**
+Open **Verdienkracht** en ga naar `#herinvestering`. Bij Ahold Delhaize heet de kaart
+**Investeert het bedrijf meer dan vervanging vraagt?**, bij Netflix, Sligro en ASML
+**Groei en herinvestering**.
 
 1. **Ahold Delhaize, 5 jaar.** Het kerncijfer is **+338** miljoen EUR per jaar over
    2021–2025, met 2.432 tegenover 2.094. De band toont +498, +357, +301, +155 en +378.
@@ -118,8 +121,9 @@ Open **Verdienkracht** en ga naar **Investeert het bedrijf meer dan vervanging v
 Vergelijk bij Ahold Delhaize en Shell elk bedrag met **Bekijk bedragen**. Controleer dat
 de andere kaarten van Verdienkracht gelijk blijven.
 
-**Proef in de Loop.** Toon met een bedacht voorbeeld een jaar met een tekort: de band
-ligt onder de stippellijn, is gearceerd en draagt een minteken.
+**Proef in de Loop.** Vergelijk twee bedachte jaren met elk 700 aan investeringen.
+Bij een geschatte vervangingsbehoefte van 740 zie ik **−40** in een gearceerde band
+onder de stippellijn. Bij **hoogstens 740** zie ik **minstens −40** zonder arcering.
 
 ## Buiten deze stap
 
