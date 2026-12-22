@@ -1,6 +1,6 @@
 # Stap 09m — Nieuw jaarverslag
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -11,9 +11,9 @@ wanneer dat zin heeft. Na deze stap zie ik bij elk aandeel met jaarcijfers één
 
 | Stand | Wanneer | Wat ik zie |
 |---|---|---|
-| Actueel | De uiterste maand voor het volgende jaarverslag is nog niet voorbij | Jaarverslag over 2026 verwacht uiterlijk eind april 2027 |
-| Waarschijnlijk nieuw | Die maand is voorbij en ik heb sindsdien niet opgehaald | **Waarschijnlijk is er een nieuw jaarverslag.** Kies ‘Opnieuw ophalen’ voor de cijfers over 2026. |
-| Niet gevonden | Die maand is voorbij en ook daarna leverde ophalen het verslag niet op | **Jaarverslag over 2025 niet gevonden.** Bij het ophalen op 22 december 2026 was het er niet. De cijfers lopen tot en met 2024. |
+| Actueel | De uiterste maand voor het volgende jaarverslag is nog niet voorbij | Jaarverslag over 2026 verwacht uiterlijk eind april 2027. Het kan eerder beschikbaar zijn. |
+| Waarschijnlijk nieuw | Mijn laatste boekjaar ligt vóór het verwachte en de ophaaldatum valt vóór of in de uiterste maand van het verwachte boekjaar | **Waarschijnlijk is er een nieuw jaarverslag.** Kies ‘Opnieuw ophalen’ voor de cijfers over 2026. |
+| Cijfers ontbreken | Mijn laatste boekjaar ligt vóór het verwachte en de ophaaldatum valt na die maand | **2025 ontbreekt in de jaarcijfers.** De op 22 december 2026 opgehaalde cijfers lopen tot en met 2024. |
 
 De belegger beslist. AIMM haalt niets vanzelf op en de cijfers veranderen niet.
 
@@ -22,8 +22,8 @@ De belegger beslist. AIMM haalt niets vanzelf op en de cijfers veranderen niet.
 - **Uiterste maand:** vier maanden na de maand waarin het boekjaar eindigt. Een boekjaar dat in de eerste
   week van een maand eindigt, hoort bij de maand ervoor, zoals nu in de kop van het aandeel.
 - **Verwacht boekjaar:** het nieuwste boekjaar waarvan de uiterste maand voorbij is. Heb ik dat boekjaar
-  al, dan geldt de stand Actueel voor het eerstvolgende. Zo verschijnt een jaar later opnieuw een melding,
-  ook als een eerder verslag nooit is gevonden.
+  al of is mijn laatste boekjaar nieuwer, dan geldt Actueel voor het boekjaar na mijn laatste.
+  Zo verschijnt een jaar later opnieuw een melding, ook als een eerder boekjaar ontbreekt.
 - **Laatste boekjaar en ophaaldatum:** het nieuwste jaar in de opgeslagen jaarcijfers en de datum die nu
   bij **Opgehaald op** staat. Ook een jaar met open bedragen telt als aanwezig.
 - Is het einde van het boekjaar onbekend, dan verschijnt er niets.
@@ -35,7 +35,11 @@ De regel geldt gelijk voor ondernemingen, banken en verzekeraars, en voor ESEF e
 Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral [Onderdelen](../../../docs/ontwerp/design.md#3-onderdelen).
 De stand Actueel staat als gewone tekst onder **Opgehaald op**. De andere twee zijn een informatiemelding
 zonder kader, op de plek van de bestaande [meldingen](../../../frontend/app/verdienkracht/index.tsx).
-Tijdens het ophalen en bij een mislukte opvraag blijft alleen de bestaande tekst staan.
+Alleen tijdens laden en ophalen blijft de stand verborgen. Na een mislukte opvraag zie ik naast de foutmelding
+de stand op basis van de getoonde cijfers en hun eigen ophaaldatum.
+
+Bij **Cijfers ontbreken** blijft open of het bedrijf het verslag heeft gepubliceerd. Staat het verslag
+voor dat boekjaar al onder **Niet in de vergelijking**, verwijs dan naar de reden die daar staat.
 
 ## Grenzen
 
@@ -66,14 +70,16 @@ De einddatum van het laatste boekjaar is bekend bij alle 22 ondernemingen, ook b
 
 ## Acceptatietest eigenaar
 
-1. Open **ASML**. Onder **Opgehaald op** staat "Jaarverslag over 2026 verwacht uiterlijk eind april 2027".
+1. Open **ASML**. Onder **Opgehaald op** staat dat het jaarverslag over 2026 uiterlijk eind april 2027
+   wordt verwacht en eerder beschikbaar kan zijn.
 2. Open **Disney**, met een boekjaar tot eind september. Er staat 2027 en eind januari 2028.
-3. Open **Sligro**. De melding zegt dat het jaarverslag over 2025 niet is gevonden en dat de cijfers
-   tot en met 2024 lopen.
+3. Open **Sligro**. De melding zegt dat 2025 ontbreekt in de op 22 december 2026 opgehaalde jaarcijfers
+   en dat die tot en met 2024 lopen. Ze doet geen uitspraak over publicatie door Sligro.
 4. De cijfers en ophaaldata van de drie aandelen zijn gelijk gebleven.
 
 ## Proef in de Loop
 
 Toon met ASML en 1 mei 2027 als datum van vandaag de stand Waarschijnlijk nieuw voor 2026, en met Sligro op
-diezelfde dag ook voor 2026. Toon ook één bank in de stand Actueel. Gebruik de broncache,
+diezelfde dag ook voor 2026. Toon bij ASML dat na een mislukte verversing op 1 mei diezelfde stand
+naast de foutmelding staat, ook na heropenen. Toon ook één bank in de stand Actueel. Gebruik de broncache,
 zonder externe opvraag. Een test is alleen nodig voor de datumregel zelf.
