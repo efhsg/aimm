@@ -151,7 +151,7 @@ houdt oude leveringen herstelbaar.
 - Geen andere bedragen, rekenregels of schermindeling.
 - Vaste lijsten en back-ups worden niet opgeschoond.
 - Koersen horen bij de beursnotering en vallen buiten deze cache.
-- De dekkingstabel per bedrijf hoort bij [09k](../../09k-gemelde-posten-gebruiken/spec.md). Beide stappen kunnen los van elkaar.
+- De dekkingstabel per bedrijf hoort bij [09k](../09k-gemelde-posten-gebruiken/spec.md). Beide stappen kunnen los van elkaar.
 
 ## Acceptatietest eigenaar
 

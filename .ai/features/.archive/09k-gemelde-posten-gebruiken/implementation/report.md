@@ -95,3 +95,65 @@ De marge van AIMM is dus bij TotalEnergies de marge na afschrijvingen. Bij Disne
   resultaat.
 - In de rendementsgrafiek kan het label van een negatief rendement het jaartal raken. Dat bestond al en is nu bij
   Ford 2025 zichtbaar.
+
+<!-- promptmanager-loop-run-trace run=698 -->
+## Runspoor AIMM #103
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #103 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #103
+- Keten: `Implementation`
+- Branch: `delivery/run-698-09k-gemelde-posten-gebruiken` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `a6e553765a1c`, spec `829c6cd1c625`
+
+### Release
+
+- Releasecommit: `779a9e3ced48`
+- Mergecommit: `d27638b498ed`
+- Gedeployde commit: `d27638b498ed`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a6e553765a1c`, spec `829c6cd1c625`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a6e553765a1c`, spec `829c6cd1c625`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a6e553765a1c`, spec `829c6cd1c625`
+- Eerdere controlerondes: 3
+
+### Hoofdbranch
+
+- Hoofdbranch `ca93adeb4833` samengevoegd vóór de review: merge `47eb5496c716`
+- Controles op het samengevoegde resultaat (item #12092): uitkomst green
+- Hoofdbranch `3d1e128a5f34` samengevoegd vóór de review: merge `505ce8700ff3`
+- Controles op het samengevoegde resultaat (item #12108): uitkomst green
+- Hoofdbranch `0af7285ddbdd` samengevoegd vóór de review: merge `dc7f2b687927`
+- Controles op het samengevoegde resultaat (item #12116): uitkomst green
+- Hoofdbranch `4b8e2605661f` samengevoegd na de acceptatie: merge `779a9e3ced48`
+- Controles op het samengevoegde resultaat (item #12130): overgenomen van item #12116, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `46ef4d43bdd4`, spec `829c6cd1c625`, bevindingen: 3
+  - hoog: Bij een gemelde brutowinst stopt de nieuwe omzetcontrole daar en negeert zij afzonderlijke omzet verderop in het bedrijfsresultaat: een sluitende groepsstaat met 100 contractomzet, 60 kostprijs, 40 brutowinst, 25 afzonderlijke verkoopomzet en 45 bedrijfslasten geeft in '\_jaar' ten onrechte 100 omze…
+  - hoog: De controle op extra ontvangsten loopt vóór de verwerking van IFRS-dividenden en houdt daardoor bij Iberdrola 2024 en 2025 de kasvergelijking ten onrechte open wegens mogelijk extra dividend, hoewel de groepsstaat 61 en 63 miljoen EUR dividend al operationeel verwerkt en de rente afzonderlijk meldt…
+  - middel: De periodebalk presenteert de verdelingspercentages zonder grens in de legenda en de schermlezertekst, waardoor bij Alphabet 2021–2025 de aandelen van investeringen en resterende kas als 40% en 59% verschijnen terwijl de opgeslagen analyse voor deze bedragen respectievelijk minstens en hoogstens vo…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `fc6768d9f1ca`, spec `829c6cd1c625`, bevindingen: 1
+  - hoog: De controle stopt ook bij een eigen tussentotaal dat aan bedrijfsresultaat is verankerd, waardoor '\_jaar' bij een sluitende IFRS-groepsstaat met 100 contractomzet, 60 kostprijs, 30 beheerskosten, 10 kernbedrijfsresultaat en daarna 10 afzonderlijke huuromzet ten onrechte 100 omzet en 20% marge oplev…
+  - Tegelijk met de controles (item #12100): controles green in 41 s, review in 101 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `fc74593a6f13`, spec `829c6cd1c625`, bevindingen: 1
+  - hoog: De reparatie volgt het eigen kernresultaat nu correct, maar '\_positief' stopt bij een bekende overige batenpost zonder haar onderdelen te controleren: bij een sluitende IFRS-groepsstaat met 100 contractomzet, 60 kostprijs, 30 beheerskosten en daarnaast 12 overige baten bestaande uit 10 aan omzet ve…
+  - Tegelijk met de controles (item #12108): controles green in 50 s, review in 77 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `a6e553765a1c`, spec `829c6cd1c625`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `dc7f2b687927`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-22 16:50:44: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

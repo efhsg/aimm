@@ -71,8 +71,8 @@ De kasstroomstaat bepaalt wat meetelt. Een gelijk bedrag bewijst niet dat alle a
 | ASML 2025, EUR | 1.573,6 materieel + 1.136,8 immaterieel (`f-545`, `f-548`) | 1.573,6 | 2.710,4 bruto. Alleen materiële aankopen aftrekken overschat de vrije kasstroom. |
 | Heineken 2025, EUR | 2.133 + 269 (`f-151`, `f-155`) | 2.402 | Beide soorten aankopen tellen mee. |
 | Iberdrola 2025, EUR | 7.607 + 711 (`f-633`, `f-627`) | 7.607 | De [kasstroomstaat](https://www.iberdrola.com/documents/20125/5613162/gsm26-annual-accounts-consolidated-2025-acc.pdf#page=20) noemt ook 9 voor vastgoedbeleggingen. De 8.318 betreft de eerste twee posten. |
-| Alphabet 2025, USD | 91.447 materieel plus een gemengde betaling van 1.592 (`f-384`, `f-399`) | 91.447 | De [onafhankelijke vergelijking](../../../docs/onderzoek/xbrl-aansluiting.md#bronproef-alphabet) bevestigt de kas na materiële aankopen. Het immateriële deel blijft onzeker. |
-| Airbus 2025, EUR | 3.964 (`reg-ix-219`) | 3.964 | [Een andere betaling](../../../docs/onderzoek/groei-en-herinvestering.md) kan aankopen bevatten. Gebruik een ondergrens. |
+| Alphabet 2025, USD | 91.447 materieel plus een gemengde betaling van 1.592 (`f-384`, `f-399`) | 91.447 | De [onafhankelijke vergelijking](../../../../docs/onderzoek/xbrl-aansluiting.md#bronproef-alphabet) bevestigt de kas na materiële aankopen. Het immateriële deel blijft onzeker. |
+| Airbus 2025, EUR | 3.964 (`reg-ix-219`) | 3.964 | [Een andere betaling](../../../../docs/onderzoek/groei-en-herinvestering.md) kan aankopen bevatten. Gebruik een ondergrens. |
 
 De materiële aankopen bij Walmart (26.642 in 2026), Philip Morris (1.569 in 2025) en
 UnitedHealth (3.622 in 2025) komen overeen met EODHD, in miljoenen USD. Controleer bij
