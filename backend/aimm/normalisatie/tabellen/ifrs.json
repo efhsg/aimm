@@ -187,6 +187,19 @@
         "ifrs-full:AdjustmentsForSharebasedPayments"
       ]
     },
+    "vervanging": {
+      "totaal_met_waardeverminderingen": [
+        "afschrijvingen_en_waardeverminderingen",
+        "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
+      ],
+      "toelichting_afschrijvingen": [
+        "ifrs-full:DisclosureOfDepreciationAndAmortisationExpenseExplanatory",
+        "ifrs-full:DisclosureOfExpensesByNatureExplanatory"
+      ],
+      "toelichting_leases": [
+        "ifrs-full:DisclosureOfLeasesExplanatory"
+      ]
+    },
     "afstoting": {
       "verkoop": [
         "verkoop_aangehouden_activa",

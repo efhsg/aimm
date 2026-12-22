@@ -28,6 +28,7 @@ class Feit:
     """Eén xBRL-JSON-feit in de vorm van het OIM (§ 3.2). Elk onderdeel wordt pas bij gebruik ontleed."""
 
     _KERN = {"entity", "period", "concept", "unit"}
+    _TEKST = {"entity", "period", "concept", "language"}
 
     def __init__(self, id, feit, namen):
         self.id = id
@@ -45,6 +46,11 @@ class Feit:
     def zonder_dimensies(self):
         """Alleen begrip, entiteit, periode en eenheid, zonder uitsplitsing."""
         return set(self._d) == self._KERN
+
+    @cached_property
+    def tekstblok(self):
+        """Een tekst van de groep zonder uitsplitsing; een getal heeft een eenheid in plaats van een taal."""
+        return set(self._d) == self._TEKST
 
     @cached_property
     def valuta(self):

@@ -10,6 +10,7 @@ import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
+import { Herinvestering } from "./herinvestering";
 import styles from "../verdienkracht.module.css";
 
 type Aandeel = { id: number; code: string; naam: string; ticker: string; beurs: string; beursnaam: string | null };
@@ -161,6 +162,7 @@ export function Verdienkracht({ aandeel }: { aandeel: Aandeel }) {
     {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}
     {analyse?.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
+    {analyse?.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>}
     {analyse && <div className="card-note">
       {analyse.verslag ?? analyse.bron} · {analyse.grondslag ?? "Grondslag open"}
       <Grondslag analyse={analyse}/>
@@ -222,6 +224,9 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${miljoenen.format(Number(waarde) / 1e6)} ${munt}`];
       })));
     }
+    if (analyse.herinvestering) maten.set("Geschatte vervangingsbehoefte in miljoenen", new Map(analyse.jaren.map(
+      ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
+        : `${herinvestering?.grens ? "hoogstens " : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
     maten.set("Vergelijking winst en kas na leases en rente", new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }

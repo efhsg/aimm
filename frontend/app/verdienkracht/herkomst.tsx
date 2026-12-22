@@ -71,7 +71,7 @@ function Berekening({ feiten, uitkomst }: { feiten: Feit[]; uitkomst?: string })
   const telt = rekentermen(feiten);
   const som = uitkomst != null ? ` = ${miljoenen(uitkomst)}` : "";
   if (!telt.length) return <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>;
-  return <><br/>Berekening · {term(telt, f => f.begrip)}
+  return <><br/>Berekening · {term(telt, f => f.tabel ? `${f.tabel.regel}${f.tabel.voetnoot ? " (voetnoot)" : ""}` : f.begrip)}
     <br/>In miljoenen · {term(telt, f => miljoenen(f.waarde, true))}{som}</>;
 }
 
@@ -86,7 +86,7 @@ function Feiten({ feiten }: { feiten: Feit[] }) {
   if (!feiten.length) return null;
   // Alleen naast een getelde term met teken is een feit zonder teken een bevestiging.
   const gemengd = feiten.some(f => f.teken != null && f.teken !== 0);
-  return <ol className={styles.feiten}>{feiten.map(f => <li key={`${f.begrip}-${f.lid ?? ""}-${f.referentie}`}>
+  return <ol className={styles.feiten}>{feiten.map((f, i) => <li key={`${f.begrip}-${f.lid ?? ""}-${f.referentie}-${f.tabel ? i : ""}`}>
     <Regel f={f}/><Bronfeit f={f} bevestigt={f.teken == null && gemengd}/></li>)}</ol>;
 }
 
@@ -112,9 +112,11 @@ function Bronfeit({ f, bevestigt }: { f: Feit; bevestigt: boolean }) {
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
   return <p>
     <code>{f.begrip}</code>{f.naam ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
+    {f.tabel && <><br/>Tabel in het tekstblok · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}
+      <br/>{f.tabel.voetnoot ? <>Voetnoot · {f.tabel.voetnoot}</> : <>Gedrukt als {f.tabel.gedrukt}</>}</>}
     {f.teken === 0 && <><br/>Telt niet mee</>}
     {bevestigt && <><br/>Bevestigt hetzelfde bedrag · telt niet mee</>}
-    <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} zoals gerapporteerd
+    <br/>{periode} · {f.valuta} {gerapporteerd.format(Number(f.waarde))} {f.tabel ? "volgens de schaal van de tabel" : "zoals gerapporteerd"}
     <br/>Uit {f.referentie}{f.publicatie ? <> · gepubliceerd {f.publicatie.slice(0, 10)}</>
       : f.bekend_op && <> · bekend op {f.bekend_op.slice(0, 10)}</>}
     {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">{doel}</a></>}

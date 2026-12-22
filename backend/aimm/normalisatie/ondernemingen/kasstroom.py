@@ -133,6 +133,11 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             rij[naam].pop("materieel", None)
     rij["herkomst"] = {veld: {**rij["herkomst"].get(veld, {}), **({"referentie": bron[veld]} if bron.get(veld) else {})}
                        for veld in rij["bronnen"].keys() | rij["herkomst"].keys()}
+    # Elke publicatie die voor dezelfde groep en periode dezelfde bruto aankoop meldt.
+    if (aankoop := rij["bedragen"].get("investeringen")) is not None:
+        rij["aankoop_bevestigd"] = sorted({
+            p.referentie for (p, sleutel), r in opgaven.items() if sleutel == kandidaten[0][1]
+            and r["basis"] == rij["basis"] and Decimal(r["bedragen"].get("investeringen", "NaN")) == Decimal(aankoop)})
     return rij
 
 

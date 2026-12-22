@@ -57,12 +57,13 @@ class _Esef(_Bron):
     def naam(self, referentie, tag):
         return self._namen(referentie).get(tag)
 
-    def feit(self, referentie, start, eind, valuta, tag, lid=None):
-        """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link."""
+    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
+        """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link. `blok` is het id van
+        het tekstblok waaruit een tabelbedrag komt."""
         plaats = self.vindplaatsen.get(referentie)
         if plaats is None:
             return None, None, None, "De publicatie ontbreekt in de opgeslagen levering."
-        id, waarde = (None, None) if lid else plaats.ids.get((start or "", eind, valuta, tag), (None, None))
+        id, waarde = (blok, None) if lid or blok else plaats.ids.get((start or "", eind, valuta, tag), (None, None))
         if not plaats.viewer_url:
             return id, waarde, None, "Het ESEF-register noemt geen viewer voor deze publicatie."
         reden = None if id else "Het feit heeft geen id. De viewer opent zonder selectie."
@@ -87,7 +88,7 @@ class _Sec(_Bron):
     def naam(self, referentie, tag):
         return self.namen.get(tag)
 
-    def feit(self, referentie, start, eind, valuta, tag, lid=None):
+    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
         document, inline = self.documenten.get(referentie, (None, False))
         reden = None if document else (
             "De opgeslagen levering noemt het hoofddocument niet. De link opent de indexpagina van de indiening.")
@@ -107,9 +108,9 @@ def sec(groep, bestanden, cik):
     return _Sec(groep, bestanden, cik)
 
 
-def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None):
+def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None, tabel=None):
     start, eind, valuta = periode
-    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid)
+    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid, tabel and tabel["blok"])
     gepubliceerd, bekend_op = publicatie or (None, None)
     feit = {"begrip": tag, "naam": bron.naam(referentie, tag), "id": id, "start": start or None, "eind": eind,
             "valuta": valuta, "waarde": str(bedrag if waarde is None else waarde), "teken": teken,
@@ -117,6 +118,9 @@ def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None):
             "link": link, "link_reden": reden}
     if lid:
         feit["lid"] = lid
+    if tabel:
+        # De plaats van een bedrag in de tabel van een tekstblok.
+        feit["tabel"] = {k: v for k, v in tabel.items() if k != "blok"}
     if regel := bron.regel(tag):
         feit["regel"] = regel
     elif (bewijs := bron.bewijs(referentie, tag)) is not None:
@@ -125,13 +129,13 @@ def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None):
 
 
 def _term(bron, ruw, referentie, publicatie, periode, term):
-    """Eén term: [begrip, teken] of [begrip, teken, {referentie, lid, waarde}] met eigen vindplaats."""
+    """Eén term: [begrip, teken] of [begrip, teken, {referentie, lid, waarde, tabel}] met eigen vindplaats."""
     tag, teken, *rest = term
     extra = rest[0] if rest else {}
     ref = extra.get("referentie") or ruw.get("begrippen", {}).get(tag) or referentie
     pub = publicatie if ref == referentie else bron.bekend.get(ref)
     waarde = extra["waarde"] if "waarde" in extra else ruw.get("waarden", {}).get(tag)
-    return _feit(bron, ref, pub, periode, tag, teken, waarde, extra.get("lid"))
+    return _feit(bron, ref, pub, periode, tag, teken, waarde, extra.get("lid"), extra.get("tabel"))
 
 
 def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None):
@@ -194,8 +198,8 @@ def _kas(bron, kas):
         posten = {} if veld == "groepswinst" else kas.get("bronnen", {}).get(veld) or {}
         r = ruw.get(veld, {})
         referentie = r.get("referentie") or kas["referentie"]
-        termen = [[tag, 0, {"referentie": r.get("begrippen", {}).get(tag, referentie), "waarde": waarde}]
-                  for tag, waarde in posten.items()]
+        termen = r.get("bekend") or [[tag, 0, {"referentie": r.get("begrippen", {}).get(tag, referentie),
+                                               "waarde": waarde}] for tag, waarde in posten.items()]
         periode = kas["start"], kas["datum"], kas["valuta"]
         herkomst[veld] = {"reden": reden, "feiten": [_term(bron, r, referentie, bron.bekend.get(referentie), periode, t)
                                                      for t in termen]}
