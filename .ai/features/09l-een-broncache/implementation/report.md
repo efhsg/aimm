@@ -19,7 +19,8 @@
   bewaart. De volgorde is bestanden, register, database. `backend/aimm/opruimen.py` bevat de bewaarregels.
 - **Overgang.** `voorbereiden` legt per aandeel keuze, jaarcijfers en analyse vast in de database van de app. In de
   gedeelde cache staat zolang alleen een leeg bestand `overgang`. Een verschil na de release start de
-  vorige versie met het oude volume. Zolang de overgang niet is afgerond, ruimt de app niets op.
+  vorige versie met het oude volume. De nieuwe back-up en de herstelproef volgen pas op het goedgekeurde opruimen: tot dan
+  noemt de database ook leveringen die bewust niet zijn overgenomen. Zolang de overgang niet is afgerond, ruimt de app niets op.
 - **Back-up.** Elk bestand dat het register, een vaste lijst of de databasedump noemt, hoort goed in de cache te staan.
   Een goede kopie herstelt het, maar verzwijgt het gebrek niet.
 - **Worktree.** De cache is alleen-lezen gekoppeld. Eigen leveringen staan in het volume `eigen`.
@@ -96,6 +97,28 @@ verzoek. De nagemaakte app op `76155ca` toonde daarnaast Shell, Apple, Bank of A
 
 De herstelproef leest nu ook elke levering uit de database volledig, niet alleen de gekozen leveringen.
 
+### Herstelronde R3
+
+Privékopie met 17 leveringen uit `loop-65`. De nagemaakte app op `76155ca` toonde Shell, Apple en Ahold (verzoek onbekend).
+Haar database noemde ook een oude levering van ABN Amro en een oud bestand in `bronbestanden`, samen 14 bestanden die
+`overnemen` bewust oversloeg.
+
+| Stap | Uitkomst |
+|---|---|
+| Back-up, overnemen, release, registreren, vergelijken | 3 gelijk; Ahold komt niet in het register |
+| Herstelproef vóór het opruimen | Geweigerd met de reden |
+| Dagelijkse back-up vóór het opruimen | Status 1, de 14 bestanden genoemd, goede kopieën blijven |
+| Opruimen na akkoord | ABN Amro weg, 3 gelijk, overgang afgerond |
+| Herstelproef daarna | Geslaagd, 3 van 3 leveringen gelezen, cijfers gelijk |
+| Back-up van vóór de overgang hersteld | 4 van 4 leveringen gelezen, ook ABN Amro |
+| Actueel Ahold-bestand weg, goede kopie | Genoemd, status 1 |
+| Verschil vóór het opruimen | Terug naar de oude opslag; de cache krijgt de 14 bestanden, zodat een nieuwe `voorbereiden` en de hele volgorde slagen |
+| Nike | 46.398 miljoen USD in 2026, geen opvraag |
+
+Twee verwante oorzaken zijn meegenomen. Verwijzingen in `bronbestanden` van vóór de leveringen vervallen bij het opruimen
+zodra het aandeel een registratie heeft; anders bleef elke back-up daarop falen. Een extra back-up op dezelfde dag
+overschreef de dump van vóór de overgang; de naam bevat nu de tijd.
+
 ## Wat nog open is
 
 - **De telling op `main`.** De verwachting van 83 naar 8 leveringen en 111 bestanden is niet nageteld, omdat de bouwlus de
@@ -109,6 +132,6 @@ De herstelproef leest nu ook elke levering uit de database volledig, niet alleen
   kopieerstap naast de nieuwe draaien.
 - **Opruimen tijdens de back-up.** Ruimt de app op tussen de dump en de controle, dan meldt die back-up onnodig een
   ontbrekend bestand. De kopie en de dump zijn dan goed; de volgende back-up slaagt.
-- **Volume `aimm_bronnen`.** Blijft staan tot Erwin uitdrukkelijk akkoord geeft.
+- **Volume `aimm_bronnen`.** Blijft staan tot de herstelproef is geslaagd en Erwin uitdrukkelijk akkoord geeft.
 - **Worktrees** verwijzen naar gedeelde bestanden. Ruimt `main` zo'n levering op, dan meldt de worktree het ontbreken en
   houdt zij haar opgeslagen cijfers.

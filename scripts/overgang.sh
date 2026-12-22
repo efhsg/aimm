@@ -1,8 +1,8 @@
 #!/bin/sh
 # De eenmalige overgang van het eigen volume van de app naar de gedeelde broncache, op de host (README, "Overgang").
-# Gebruik: sh scripts/overgang.sh voorbereiden|overnemen|registreren|vergelijken|herstelproef|opruimen [akkoord]|terug
+# Gebruik: sh scripts/overgang.sh voorbereiden|overnemen|registreren|vergelijken|opruimen [akkoord]|herstelproef|terug
 # Vóór de release: voorbereiden, overnemen en vergelijken; de draaiende app merkt daar niets van.
-# Direct na de release: overnemen, registreren, vergelijken, herstelproef, opruimen en na akkoord `opruimen akkoord`.
+# Direct na de release: overnemen, registreren, vergelijken, opruimen, na akkoord `opruimen akkoord` en dan herstelproef.
 # Wijkt een aandeel dan af van de vastgelegde uitgangssituatie, dan start de vorige versie met de oude opslag (`terug`).
 set -eu
 stap=${1:-}
@@ -65,6 +65,8 @@ opruimen)
     bewaakt in_app "${2:-}" ;;
 herstelproef)
     nieuwe_versie
+    # Tot het opruimen noemt de database ook oude leveringen die bewust niet zijn overgenomen. De back-up keurt dat terecht af.
+    [ ! -e "$cache/overgang" ] || stop "de overgang is niet afgerond; doe eerst opruimen akkoord"
     systemctl --user start aimm-backup.service || stop "de back-up is mislukt"
     exec sh scripts/herstelproef.sh ;;
 terug) op_broncache || stop "$api draait al op de oude opslag"; terug ;;

@@ -4,7 +4,7 @@
     overnemen    neem de bestanden van de leveringen die blijven over uit het oude volume (/oud); alleen lezen in de database
     registreren  zet elke actuele volledige levering met bekend verzoek in het register
     vergelijken  vergelijk elk aandeel met die uitgangssituatie, en de getoonde cijfers met een herberekening uit de cache
-    terugzetten  vul bij een verschil het oude volume aan, zodat de vorige versie ermee verder kan
+    terugzetten  vul bij een verschil het oude volume en de cache met elkaar aan, zodat de vorige versie en haar back-up verder kunnen
     herstelcontrole  controleer een herstelde back-up (herstelproef.sh)
     opruimen     noem welke leveringen en bestanden verdwijnen; met `akkoord` verdwijnen ze
 
@@ -66,6 +66,12 @@ def overnemen(db, cache, oud):
                     cache.neem_over(Vermelding(oud, "app", {**item, "bestanden": [b], "bevestiging": {}}))
             cache.levering(item)  # elk bestand uit de cache gelezen en tegen zijn SHA-256 gecontroleerd
             print(f"  gecontroleerd  {_naam(item)}, {len(item['bestanden'])} bestanden")
+        for digest in opslag.oude_bestanden() - totaal:
+            totaal.add(digest)
+            if not cache.heeft(digest):
+                nieuw.add(digest)
+                omvang += len(oud.lees({"bron": digest, "sha256": digest, "opgehaald_op": None}).buffer)
+                cache.neem_over(Vermelding(oud, "app", {"bestanden": [{"bron": digest, "sha256": digest}]}))
     print(f"Leveringen in de app: {len(oordeel.blijft) + len(oordeel.als_bewijs) + len(oordeel.weg)}, blijven: "
           f"{len(oordeel.blijft)}, alleen als bewijs: {len(oordeel.als_bewijs)}, vervallen later: {len(oordeel.weg)}")
     print(f"Bestanden: {len(totaal)} nodig, {len(nieuw)} nieuw in de cache ({omvang / 1e9:.2f} GB)")
@@ -179,17 +185,23 @@ def vergelijken(db, cache, _):
 
 
 def terugzetten(db, cache, oud):
-    """Vul het oude volume aan met wat sinds de release alleen in de broncache staat, zodat de vorige versie alles heeft."""
-    opslag, nieuw, weg = Jaarcijfers(db, cache), 0, set()
-    for r in opslag.overzicht():
-        for b in opslag.item(r["id"])["bestanden"]:
-            if not oud.heeft(b["sha256"]):
-                if cache.heeft(b["sha256"]):
-                    oud.neem_over(Vermelding(cache, None, {"bestanden": [b]}))
-                    nieuw += 1
-                else:
-                    weg.add(b["sha256"])
-    print(f"Oude opslag aangevuld met {nieuw} bestanden; {len(weg)} ontbreken in beide")
+    """Maak het oude volume en de broncache voor elk bestand uit de database gelijk.
+
+    De vorige versie heeft zo ook wat sinds de release is bewaard. De back-up kopieert de cache en vindt daar ook
+    de oude leveringen die `overnemen` bewust oversloeg."""
+    nodig = sorted(Jaarcijfers(db, cache).bronbestanden())
+
+    def vul_aan(doel, bron):
+        nieuw = [s for s in nodig if not doel.heeft(s) and bron.heeft(s)]
+        for s in nieuw:
+            doel.neem_over(Vermelding(bron, None, {"bestanden": [{"bron": s, "sha256": s}]}))
+        return len(nieuw)
+
+    print(f"Oude opslag aangevuld met {vul_aan(oud, cache)} bestanden", flush=True)
+    with cache.bewaren():
+        print(f"Broncache aangevuld met {vul_aan(cache, oud)} bestanden")
+    weg = [s for s in nodig if not oud.heeft(s)]
+    print(f"{len(weg)} bestanden ontbreken in beide")
     return 1 if weg else 0
 
 

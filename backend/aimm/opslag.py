@@ -1110,9 +1110,15 @@ class Jaarcijfers:
         self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL WHERE id = ANY(%s)", (ids,))
 
     def oude_bestanden(self):
-        """De SHA-256 van elk bestand van vóór de leveringen, waarnaar alleen `bronbestanden` verwijst."""
-        return {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bronbestanden")}
+        """De SHA-256 van elk bestand van vóór de leveringen dat een aandeel zonder registratie nog nodig heeft."""
+        return {r["sha256"] for r in self.db.execute("""
+            SELECT sha256 FROM bronbestanden b WHERE NOT EXISTS (SELECT FROM registraties WHERE aandeel = b.aandeel)
+        """)}
+
+    def verwijder_oude_bestanden(self):
+        """Wis de verwijzingen van vóór de leveringen: een aandeel met registratie gebruikt zijn leveringen."""
+        self.db.execute("DELETE FROM bronbestanden b USING registraties r WHERE r.aandeel = b.aandeel")
 
     def bronbestanden(self):
         """De SHA-256 van elk bestand waarnaar de database verwijst."""
-        return self.oude_bestanden() | {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bestanden")}
+        return {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bestanden UNION SELECT sha256 FROM bronbestanden")}
