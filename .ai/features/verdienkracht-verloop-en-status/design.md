@@ -3,7 +3,8 @@
 Hoort bij de [spec](spec.md). Het ontwerp is op 22 december 2026 met Erwin op het canvas
 gemaakt, met de cijfers van Shell over 2021–2025 zoals ze die dag op het scherm stonden.
 De [schets](../../../docs/ontwerp/verdienkracht-verloop-en-status/shell-5jaar.html) bevat
-de drie onderdelen onder elkaar. Ze is naslag voor vorm, maten en tekst, geen code om over te nemen.
+de drie onderdelen onder elkaar. Ze is naslag voor vorm en maten. Voor tekst en
+schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
 
 | Onderdeel | In de schets |
 |---|---|
@@ -14,8 +15,9 @@ de drie onderdelen onder elkaar. Ze is naslag voor vorm, maten en tekst, geen co
 ## Vaste keuzes
 
 - **`≈` vervangt het woord "geschat" bij een getal.** Erwin koos dit op 22 december 2026.
-  Elke kaart legt één keer uit wat `≈` daar betekent. Het woord blijft staan in die
-  uitleg, in **Bekijk bedragen** en in het `aria-label` van een grafiek.
+  Elke kaart met `≈` legt één keer uit wat `≈` daar betekent. Het woord blijft staan in die
+  uitleg, in **Bekijk bedragen** en in het `aria-label` van een grafiek. Ook de naam en
+  reeksaanduiding van de vervangingsbehoefte blijven staan.
 - **`≈` zegt niet waar een bedrag vandaan komt.** "Afgeleid volgens AIMM", "afgeleid uit
   tabel" en "afgeleid uit toelichting" blijven woorden, één keer per tegel of kaart.
 - **Eén beeldtaal voor zekerheid.** Een doorgetrokken lijn, dicht punt of dicht vak is
@@ -29,11 +31,11 @@ de drie onderdelen onder elkaar. Ze is naslag voor vorm, maten en tekst, geen co
 - **Een oordeel is een plaats in het beeld.** In de tegel kas / groepswinst staat per jaar
   een punt voor de kas en een streep voor de winst. Ligt het punt boven de streep, dan
   was er meer kas dan winst. De rapportage plaatst twee opgeslagen bedragen en rekent geen verschil uit.
-- **Een tegel heeft één statusregel.** Daarin staat alleen wat het getal of het oordeel
-  van de tegel begrenst, en elk feit één keer. Bedragen die het oordeel niet veranderen,
+- **Een tegel heeft één statusregel.** Daarin staat alleen wat het getal, de vergelijking
+  of het oordeel begrenst, en elk feit één keer. Bedragen die het oordeel niet veranderen,
   staan in de kaart.
-- **De kaart van winst naar kas houdt haar drie beelden.** De titel wordt een vraag, het
-  kerncijfer staat bovenaan zoals in een tegel, en het oordeel per jaar staat onder het jaartal.
+- **De kaart van winst naar kas houdt haar drie beelden.** De titel wordt een vraag
+  zodra minstens één getoond jaar die beantwoordt. Het kerncijfer staat bovenaan zoals in een tegel, en het oordeel per jaar staat onder het jaartal.
 - **Labels in een lijngrafiek raken elkaar niet.** Per jaar staat de hoogste waarde boven
   haar punt en de laagste eronder. Gelijke waarden krijgen één label. Het nieuwste jaar
   staat alleen in het eindlabel. Het eerste punt houdt afstand tot de as.
