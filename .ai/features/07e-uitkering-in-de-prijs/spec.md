@@ -1,6 +1,6 @@
 # Stap 07e — Uitkering in de prijs
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -14,13 +14,14 @@ staat er niet. De koersgrafiek meldt een verandering "zonder dividend". Na deze 
    laatste boekjaar uitkeerde, gesplitst in dividend en inkoop van eigen aandelen. Daarnaast
    staat hoeveel procent van de kas na leases en rente dat was.
 2. **Kas en uitkering per jaar.** Ik zie per boekjaar of de kas na leases en rente de
-   uitkering droeg, en hoeveel er over was of tekortkwam.
+   uitkering droeg en hoe groot het verschil was.
 3. **Koersverloop met dividend.** Bij de verandering van de koers staat ook de verandering
    met het dividend dat ik in die periode per aandeel ontving.
 
 Bij Shell Amsterdam is de uitkering over 2025 ≈ 8,4% van de beurswaarde: 3,2% dividend en
 5,2% inkoop. Dat is ≈ 135% van de kas na leases en rente. Shell keerde in 2025 dus meer uit
-dan die kas. Over 2021–2025 was het ≈ 83%: in de vier jaren ervoor bleef er kas over.
+dan die kas. Over 2021–2025 was het ≈ 83%. In 2023 lag de groepskas slechts ≈ 131 miljoen USD
+boven de uitkering aan aandeelhouders van de moeder, vóór dividend aan minderheidsaandeelhouders.
 Over het jaar tot 22 december 2026 steeg de koers 47,3%. Met 1,35 EUR dividend is dat 51,6%.
 
 AIMM meldt dat de uitkering groter is dan de kas, niet waar het verschil vandaan kwam.
@@ -54,11 +55,11 @@ Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
 | Periode | uitkering 2025 |
 | Getal | **≈ 8,4%** |
 | Vergelijking | 3,2% dividend en 5,2% inkoop · ≈ 135% van de kas na leases en rente |
-| Status | De rekendatum bij terugval, zoals bij het kasrendement, en het voorbehoud van de kas |
+| Status | De rekendatum bij terugval, zoals bij het kasrendement, en de relevante voorbehouden |
 
-Het rendement zelf steunt op gerapporteerde bedragen en de beurswaarde. Alleen de verhouding
-tot de kas neemt het voorbehoud van de kas over, bij Shell `≈`. Is de beurswaarde open, dan
-blijven de bedragen en de verhouding tot de kas staan.
+Een schatting van de kas raakt alleen de vergelijking met de kas, bij Shell `≈`.
+Bij de verhouding in de tegel en op de kaart staat dat de kas van de hele groep is.
+Dividend aan minderheidsaandeelhouders is er niet van afgetrokken.
 
 In de tegel staat onder het getal een balk in twee delen, dividend donker en inkoop licht.
 Twee streeplijnen op dezelfde schaal tonen het kasrendement van het jaar en dat met de
@@ -95,21 +96,33 @@ Meldt de publicatie alleen een totaal dat ook dividend aan minderheidsaandeelhou
 bevatten, dan heet het bedrag "hoogstens". Inkoop is het bruto betaalde bedrag, vóór
 verrekening van uitgifte. Een eigen begrip telt alleen via de verankering of de rekenrelaties.
 
-**Geen post is niet vanzelf nul.** Dividend of inkoop is alleen nul als de
-financieringskasstroom zonder die post volgens de rekenrelaties sluit op haar totaal.
+**Een ontbrekende post is alleen nul** als de financieringskasstroom volgens de
+rekenrelaties sluit én de XBRL-begrippen en relaties de betaling in alle andere posten
+uitsluiten. Kan een eigen, gecombineerde of overige post de betaling bevatten, dan blijft
+het bedrag open.
 
 **Uitkeringsrendement.** Deel dividend, inkoop en hun som door de beurswaarde waarmee 07b
 het kasrendement berekent, met dezelfde rekendatum en wisselkoers.
 
 **Verhouding tot de kas.** Deel de som door **Kas na leases en rente** van hetzelfde boekjaar.
-Neem elk voorbehoud van die kas over.
+Behoud de reden voor elk voorbehoud, zoals "vóór aflossing van financiële leases".
 
 **Kas en uitkering per jaar.** Neem de boekjaren die Verdienkracht voor de kas toont, standaard
 vijf. Bepaal dividend en inkoop per boekjaar volgens de volgorde hierboven, uit het jaarverslag
 over dat jaar en anders uit het vergelijkende cijfer van het volgende verslag. Het verschil is
 kas min dividend min inkoop, in de valuta van het jaarverslag. De verhouding over de periode is
-de som van de uitkeringen gedeeld door de som van de kas, over de jaren waarin beide bekend zijn.
-Neem per jaar het voorbehoud van de kas over. Deze kaart heeft geen beurswaarde nodig.
+de som van de uitkeringen gedeeld door de som van de kas over dezelfde jaren. Tel jaren mee
+met een bedrag of bruikbare grens voor beide. Hebben minstens twee van die jaren een
+kasbedrag, houd dan net als bij Verdienkracht jaren met alleen een bovengrens voor de kas
+apart. Hun staven blijven staan. Noem onder de grafiek welke jaren meetellen en welke apart staan.
+Deze kaart heeft geen beurswaarde nodig.
+
+**Grenzen.** Reken per jaar en over de periode alleen percentages bij een positieve noemer.
+Een grens op de uitkering geldt in dezelfde richting voor het rendement en het aandeel
+van de kas, en omgekeerd voor kas min uitkering. Bij kas "hoogstens" is het aandeel
+"minstens" als de kas positief is, en het verschil "hoogstens". Zo bewijst een positieve
+bovengrens geen overschot. Werken grenzen elkaar tegen of staat een positieve noemer
+niet vast, laat dan alleen de betrokken uitkomst open met de reden.
 
 **Koersverloop met dividend.** Tel de dividenden per aandeel van de gekozen notering op waarvan
 de ex-datum na de begindag en uiterlijk op de einddag van de lijn valt. Reken met
@@ -125,16 +138,16 @@ Rapportage toont. Het ophalen van de dividendreeks loopt via de applicatie en ee
 
 | Situatie | Wat ik zie |
 |---|---|
-| Dividend of inkoop ontbreekt | Dat deel open met de reden. Het andere deel blijft staan en de som heet "minstens" |
+| Dividend of inkoop ontbreekt | Dat deel open met de reden. Het andere deel blijft staan. Een bekend bedrag geeft een minimum ("minstens"). Een bovengrens alleen volstaat daarvoor niet |
 | Beurswaarde is open | Rendement open met de reden uit 07. Bedragen en verhouding tot de kas blijven staan |
 | Kas van het boekjaar ontbreekt | Rendement blijft staan, zonder verhouding tot de kas |
 | Kas is nul of negatief | De bedragen naast elkaar, zonder percentage van de kas |
-| Dividend, inkoop of kas van een jaar ontbreekt | In de kaart dat jaar open met de reden. De andere jaren blijven staan en de verhouding telt alleen de volledige jaren |
-| Minder dan twee volledige jaren | De staven blijven staan, zonder verhouding over de periode |
+| Dividend, inkoop of kas van een jaar ontbreekt | De staaf toont de grens voor het verschil met "hoogstens" of "minstens". Alleen zonder bruikbare grens blijft het verschil open met de reden. De andere jaren blijven staan |
+| Minder dan twee jaren tellen mee | De staven blijven staan, zonder verhouding over de periode |
 | Dividend in een andere valuta dan de koers | Verandering met dividend open met de reden |
-| Dividendreeks ontbreekt of is niet opgehaald | Alleen de verandering zonder dividend, met de reden |
-| Geen dividend in de periode | "geen dividend in deze periode" |
-| Banken en verzekeraars | De tegel ontbreekt met de melding van 07. De koersgrafiek toont wel het dividend |
+| Dividendreeks ontbreekt of dekt niet de hele gekozen periode tot en met de einddag | Verandering met dividend open met de reden. De koersverandering blijft staan |
+| De levering dekt de hele periode en bevat daarin geen ex-datum na de begindag | "geen dividend in deze periode" |
+| Banken en verzekeraars | Geen tegel Uitkeringsrendement en geen kaart "Draagt de kas de uitkering?". De drie tegels van [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md) blijven gelijk. De koersgrafiek toont wel het dividend |
 
 ## Bronproef
 
@@ -147,8 +160,8 @@ dividendreeksen van EODHD.
 |---|---:|---:|---:|---:|
 | Shell 2025, miljoen USD | 8.472 | 13.879 | ≈ 16.507 | ≈ 135% |
 | Ahold Delhaize 2025, miljoen EUR | 1.070 | 1.008 | 2.378 | 87% |
-| Netflix 2025, miljoen USD | geen post | 9.127 | 9.461 | 96% |
-| Sligro 2024, miljoen EUR | 13 | eigen begrip | open | open |
+| Netflix 2025, miljoen USD | open | 9.127 | 9.461 | minstens 96% |
+| Sligro 2024, miljoen EUR | hoogstens 13 | open (gecombineerde post) | open | open |
 
 - **Shell.** [Jaarverslag 2025](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2025-12-31/ESEF/GB/0/21380068P1DRHMJ8KU70-2025-12-31-T01.json):
   `DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities` 8.472 en
@@ -156,14 +169,27 @@ dividendreeksen van EODHD.
   bevat 147 aan minderheidsaandeelhouders. De beurswaarde van 07b is
   249.969,509 miljoen EUR × 1,07044 = 267.577 miljoen USD. Dat geeft 3,2%, 5,2% en samen 8,4%.
 - **Ahold Delhaize.** [Jaarverslag 2025](https://filings.xbrl.org/724500C9GNBV20UYRX36/2025-12-28/ESEF/NL/0/aholddelhaize-2025-12-28-en.json):
-  `DividendsPaidClassifiedAsFinancingActivities` 1.070 en inkoop 1.008. De toelichting noemt
-  hetzelfde bedrag als dividend op gewone aandelen. De beurswaarde is open, dus het rendement ook.
+  `DividendsPaidClassifiedAsFinancingActivities` en `PaymentsToAcquireOrRedeemEntitysShares`
+  geven respectievelijk 1.070 en 1.008 in 2025 en 1.037 en 1.000 in de vergelijkende kolom 2024.
+  In beide jaren bevestigt `DividendsPaid` op `ComponentsOfEquityAxis` met
+  `EquityAttributableToOwnersOfParentMember` het volledige dividend voor de aandeelhouders
+  van de moeder. In 2025 is de uitkering dus 2.078, afgerond 87% van de kas.
+  De beurswaarde is open, dus het rendement ook.
 - **Netflix.** De SEC kent voor Netflix geen dividendpost en wel
   [`PaymentsForRepurchaseOfCommonStock`](https://data.sec.gov/api/xbrl/companyconcept/CIK0001065280/us-gaap/PaymentsForRepurchaseOfCommonStock.json)
   van 9.127 miljoen USD. Bij 63,07 USD en 4.106.325.903 aandelen is dat 3,5% van de beurswaarde.
-  Of dividend nul is, volgt uit de rekenrelaties. Dat is in deze proef niet nagegaan.
-- **Sligro.** Het jaarverslag 2024 meldt 13 aan dividend. De inkoop staat in een eigen begrip
-  samen met de verkoop van eigen aandelen. Zonder verankering blijft zij open.
+  De [financieringskasstroom](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm)
+  sluit inclusief 5.806 duizend USD aan uitgaven onder `Other financing activities`.
+  Die post sluit dividend niet uit. De inkoop alleen geeft dus een minimum van 3,5%
+  van de beurswaarde en 96% van de kas. De afzonderlijke dividendreeks bij de koers
+  bewijst geen nul in het jaarverslag.
+- **Sligro.** Het [jaarverslag 2024](https://filings.xbrl.org/724500YLB8OA6WK5CH48/2024-12-31/ESEF/NL/0/724500YLB8OA6WK5CH48-2024-12-31-0-nl.json)
+  meldt 13 onder `DividendsPaidClassifiedAsFinancingActivities`. Ook `DividendsPaid`
+  met `RetainedEarningsMember` is 13. Dat geeft de vermogenspost aan, maar benoemt
+  de ontvangers niet afzonderlijk. Aan aandeelhouders van de moeder is dus hoogstens
+  13 miljoen EUR betaald. De inkoop staat in een eigen begrip
+  samen met de verkoop van eigen aandelen. Zelfs bij een sluitend totaal bewijst het saldo
+  noch de bruto inkoop noch dat die nul was. De inkoop blijft open.
 
 **Kas en uitkering per jaar, Shell, miljoenen USD**
 
@@ -175,15 +201,29 @@ dividendreeksen van EODHD.
 | Kas na leases en rente | ≈ 17.723 | ≈ 38.487 | ≈ 23.141 | ≈ 27.759 | ≈ 16.507 | ≈ 123.617 |
 | Kas min uitkering | ≈ +8.581 | ≈ +12.645 | ≈ +131 | ≈ +5.193 | ≈ −5.844 | ≈ +20.706 |
 
-Dividend en inkoop komen uit de jaarverslagen bij de SEC, elk bedrag uit het verslag over dat jaar
-([dividend](https://data.sec.gov/api/xbrl/companyconcept/CIK0001306965/ifrs-full/DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities.json),
-[inkoop](https://data.sec.gov/api/xbrl/companyconcept/CIK0001306965/ifrs-full/PaymentsToAcquireOrRedeemEntitysShares.json)).
-Latere verslagen melden dezelfde bedragen. De kas is die van Verdienkracht.
+De ESEF-verslagen over
+[2021](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2021-12-31/ESEF/GB/0/21380068P1DRHMJ8KU70-2021-12-31-T01.json),
+[2022](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2022-12-31/ESEF/GB/0/21380068P1DRHMJ8KU70-2022-12-31.json),
+[2023](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2023-12-31/ESEF/GB/0/21380068P1DRHMJ8KU70-2023-12-31.json),
+[2024](https://filings.xbrl.org/21380068P1DRHMJ8KU70/2024-12-31/ESEF/GB/0/21380068P1DRHMJ8KU70-2024-12-31-T01.json)
+en 2025 melden de twee bedragen per jaar rechtstreeks onder dezelfde twee IFRS-begrippen
+als bij de tegel van Shell. De kas is die van Verdienkracht.
 102.911 / 123.617 = 83%. Over 2023–2025 alleen is het 67.927 / 67.407 = 101%.
 
-Bij Ahold Delhaize geeft het jaarverslag over 2025 twee jaren. In miljoenen EUR: 2024 kas 2.170
-en uitkering 2.037, dus +133. 2025 kas 2.378 en uitkering 2.078, dus +300. De eerdere jaren
-zijn in deze proef niet nagegaan.
+Shell meldt over 2023 onder `DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities`
+764 miljoen USD dividend aan minderheidsaandeelhouders.
+Dat is meer dan ≈ +131. Het verschil op de kaart is dus geen vrij restant na alle dividenden.
+
+Bij Ahold Delhaize is het verschil in 2024 +133 miljoen EUR (2.170 − 2.037)
+en in 2025 +300 (2.378 − 2.078). De eerdere jaren zijn in deze proef niet nagegaan.
+
+Bij Netflix sluit de [financieringskasstroom van 2022](https://www.sec.gov/Archives/edgar/data/1065280/000106528023000035/nflx-20221231.htm)
+met alleen schuldaflossing en aandelenuitgifte (−700.000 + 35.746 = −664.254 duizend USD).
+Bij bevestiging door de XBRL-rekenrelaties zijn dividend en inkoop nul. De inkoop over
+[2023 en 2024](https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm)
+en 2025 bedraagt afgerond 6.045 + 6.264 + 9.127 = 21.436 miljoen USD. Met de kas uit de
+[schets voor Netflix](../../../docs/ontwerp/prijs-07c-07g/netflix.html) is dat over
+2022–2025 minstens 86% van 24.928 miljoen USD.
 
 **De koersgrafiek, één jaar tot 22 december 2026**
 
@@ -206,23 +246,34 @@ slotkoersen van 21 december 2026, de koersgrafiek bij één jaar tot 22 december
 | Aandeel | Uitkeringsrendement | Dividend · inkoop | Van de kas | Koers zonder · met dividend |
 |---|---:|---|---:|---|
 | Shell · Amsterdam | ≈ 8,4% | 3,2% · 5,2% | ≈ 135% | +47,3% · +51,6% |
-| Ahold Delhaize · Amsterdam | Open met de reden uit 07 | 1.070 · 1.008 miljoen EUR | 87% | +3,7% · +7,2% |
-| Sligro · Amsterdam | Open | 13 miljoen EUR · open (2024) | open | −5,7% · −1,6% |
-| Netflix · VS | 3,5% of minstens 3,5% | dividend nul of open · 3,5% | 96% | −32,2% · geen dividend |
+| Ahold Delhaize · Amsterdam | Open met de reden uit 07 | hoogstens 1.070 · 1.008 miljoen EUR | hoogstens 87% | +3,7% · +7,2% |
+| Sligro · Amsterdam | Open | hoogstens 13 miljoen EUR · bruto inkoop open (2024) | open | −5,7% · −1,6% |
+| Netflix · VS | 3,5% of minstens 3,5% | dividend nul of open · 3,5% | 96% bij nul, anders minstens 96% | −32,2% · geen dividend |
 
 1. **Shell.** Reken na: (8.472 + 13.879) / 267.577 = 8,4% en 22.351 / 16.507 = 135%.
    In **Bekijk bedragen** van de koersgrafiek staan vier dividenden met hun ex-datum.
    (45,675 + 1,34765) / 31,01 − 1 = 51,6%.
-2. **Ahold Delhaize.** Het rendement is open, de bedragen en 87% staan er wel.
-   In de kaart staan bij 2024 en 2025 de overschotten +133 en +300 miljoen EUR.
+2. **Ahold Delhaize.** Met de bevestiging uit de bronproef zijn de grenzen in de tabel
+   bereikt (1.070 miljoen EUR en afgerond 87%). De kaart toont +133 miljoen EUR in 2024 en +300 miljoen EUR in 2025.
+   Ontbreekt afzonderlijk XBRL-bewijs voor dividend aan aandeelhouders van de moeder,
+   dan volstaan hoogstens 1.070 miljoen EUR dividend en hoogstens 87% in 2025 en
+   overschotten van minstens 133 miljoen EUR in 2024 en minstens 300 miljoen EUR in 2025.
 3. **Netflix.** Ik zie waarom dividend nul is, of dat het open is en de som "minstens" heet.
+   Bij open dividend toont de staaf voor 2025 hoogstens +334 miljoen USD (9.461 − 9.127).
+   Dat bewijst geen overschot. Het jaar telt mee met minstens 9.127 miljoen USD aan uitkering.
+   Bij bevestigde nul in 2022 lees ik minstens 86% over 2022–2025. Ontbreekt voor 2022
+   ook een bruikbare grens, dan lees ik minstens 92% over 2023–2025 (21.436 / 23.309).
+   De kaart noemt 2021
+   apart met hoogstens −132 miljoen USD kas en 600 miljoen USD inkoop. De staaf blijft staan.
    Het voorbehoud "vóór aflossing van financiële leases" staat bij de verhouding tot de kas.
 4. Kies **5 jaar**. De verandering met dividend telt alle dividenden van die periode.
+   Reikt de levering niet tot de einddag, dan zie ik alleen de koersverandering en de reden.
 5. **Shell, kaart "Draagt de kas de uitkering?".** Ik zie vijf staven: ≈ +8.581 · ≈ +12.645 ·
    ≈ +131 · ≈ +5.193 · ≈ −5.844 miljoen USD. Alleen die van 2025 ligt gearceerd onder de nullijn.
+   De kaart en de tegel vermelden de groepskas vóór dividend aan minderheidsaandeelhouders.
    De zin noemt ≈ 83% over 2021–2025. In de tegel staan de streeplijnen op ≈ 6,2% en ≈ 9,2%.
 6. Bekijk Prijs op een telefoon. De tegel houdt beide delen en de verhouding tot de kas.
-   In de kaart houdt elk jaar zijn staaf, verschil en beide bedragen.
+   In de kaart blijven per jaar de staaf, het verschil en beide bedragen of hun voorbehoud zichtbaar.
 
 Controleer dat Verdienkracht en de bestaande tegels gelijk blijven.
 
