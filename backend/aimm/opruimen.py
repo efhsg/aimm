@@ -13,7 +13,7 @@ from .opslag import bewijs, kenmerk
 
 @dataclass
 class Oordeel:
-    """Per levering de reden waarom zij blijft, blijft als bewijs of verdwijnt; `gemist` noemt ontbrekende bestanden."""
+    """Per levering de reden waarom zij blijft, blijft als bewijs of verdwijnt; `gemist` noemt wat ontbreekt of onleesbaar is."""
     blijft: dict = field(default_factory=dict)
     als_bewijs: list = field(default_factory=list)
     weg: list = field(default_factory=list)
@@ -136,8 +136,8 @@ def beoordeel(opslag, cache, sleutel=None):
 def ruim_op(db, opslag, sleutel=None):
     """Verwijder wat `beoordeel` niet laat blijven: eerst de vermeldingen, dan de bestanden.
 
-    Bewaart op dit moment een omgeving, of mist een gekozen levering een bestand, dan verdwijnt er niets.
-    Bij `sleutel` telt elk ontbrekend bestand van die onderneming.
+    Bewaart op dit moment een omgeving, of is een bestand van een gekozen levering er niet zeker, dan verdwijnt er niets.
+    Bij `sleutel` telt elk zo'n bestand van die onderneming.
     """
     cache = opslag.cache
     with cache.opruimen() as bezwaar:
@@ -149,10 +149,10 @@ def ruim_op(db, opslag, sleutel=None):
         nodig = {*oordeel.blijft, *oordeel.als_bewijs} | {
             r["id"] for r in rijen if r["actueel"] and r["in_lijst"] or sleutel and r["huidig"] == sleutel}
         items = {r["id"]: opslag.item(r["id"]) for r in rijen}
-        gemist = {i: plekken for i in sorted(nodig) if (
-            plekken := cache.ontbrekend(bewijs(items[i]) if i in oordeel.als_bewijs else items[i]))}
+        gemist = {i: gebreken for i in sorted(nodig) if (
+            gebreken := cache.gebreken(bewijs(items[i]) if i in oordeel.als_bewijs else items[i]))}
         if gemist:
-            return Oordeel(gemist=gemist, gestopt="Bestanden van bewaarde leveringen ontbreken in de broncache.")
+            return Oordeel(gemist=gemist, gestopt=f"Een bewaarde levering is niet volledig. {next(iter(gemist.values()))[0]}")
         oude = {i: items[i] for i in oordeel.weg + oordeel.als_bewijs}
         vervallen = ({kenmerk(item) for item in oude.values()} - {kenmerk(items[i]) for i in items.keys() - oude.keys()}
                      - {kenmerk(bewijs(oude[i])) for i in oordeel.als_bewijs}) | oordeel.uit_register.keys()

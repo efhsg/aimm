@@ -70,3 +70,50 @@ en wat er misging. De beheerder kan de juiste bron herstellen.
    dat bij normale invoer dezelfde leveringen en analyses beschikbaar zijn.
    Rapporteer wat de tegenproeven aantonen en welke risico’s overblijven.
    Hergebruik bestaande tests volgens [CLAUDE.md](../../../CLAUDE.md).
+
+## Reparatie
+
+**Oorzaak.** `melding` koos één reden waar er meer konden gelden. Opslag vroeg met `is_file`, `is_dir` en `exists`
+of iets bestaat. Die geven ook bij geweigerde toegang ‘nee’, waardoor de oorzaak verdween en een terugval kon volgen.
+
+**Herstel bij de bestaande eigenaren.**
+
+- [Opslag](../../../backend/aimm/opslag.py) kent één bestaanscontrole. Alleen bevestigd ontbreken telt als afwezig,
+  ook bij de terugval van de eigen naar de gedeelde cache en vóór het bewaren of publiceren. Elke leesfout wordt een
+  `Bronfout` met levering, bron, begin van de SHA-256 en oorzaak. `gebreken` vervangt `ontbrekend`.
+- [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) noemt eerst wat aan de getoonde cijfers ontbreekt en
+  daarna waarom de nieuwste levering is afgevallen, met alleen het verschil als dat duidelijk is. De keuze is gelijk.
+- [De applicatie](../../../backend/aimm/app.py) voegt voorbehoud, opvraagfout en actuele bronfouten samen. Een
+  opvraagfout staat er met haar tijdstip en in de verleden tijd; wat nu geldt, volgt na ‘Op dit moment’. Alleen
+  hetzelfde bestand met dezelfde oorzaak wordt ingekort. Bij een andere oorzaak staan beide er.
+- Openen start geen bronvraag voor een levering die er is maar niet te lezen is. Een onleesbare levering van vóór de
+  registratie houdt de start niet tegen en gaat voor een nieuwe opvraag.
+- Opruimen stopt ook bij een onzeker bestand. De beheeropdracht ziet een leesfout niet aan voor een ontbrekende koppeling.
+  De schermen en het cijferpakket gebruiken dezelfde melding en zijn niet gewijzigd.
+
+**Bewijs.** Invoer: Shell `7012c9d6e20c`, GLEIF `6f00f17620e8`. De gedeelde cache was alleen-lezen gekoppeld.
+
+| Proef | Uitkomst |
+|---|---|
+| `os.stat` nagebootst: aanwezig, afwezig, geweigerd | Aanwezig: geen melding. Afwezig en geweigerd: elk de eigen oorzaak bij register, start, openen en verversen. De app start, de analyse blijft gelijk, geen bronvraag |
+| Map met echte rechten gesloten in de eigen testopslag, in de browser | De cijfers en de oorzaak blijven zichtbaar. Dit bracht een resterende ‘Interne fout’ bij het opschonen vóór een opvraag aan het licht; die is hersteld en opnieuw beproefd |
+| Voorbehoud en leesfout, apart, samen en na herstel van de toegang | Beide blijven naast elkaar staan, ook in het cijferpakket. Zonder voorbehoud blijft alleen de leesfout |
+| Getoond mist 2025, nieuwer mist ook 2024 | ‘Daarin ontbreekt ook jaarverslag 2024 (NL). De getoonde cijfers bevatten 2024 wel.’ Alleen wat op 2025 rust, blijft open |
+| Verversing strandt, toegang hersteld, opnieuw geopend | Alleen ‘De opvraag van … is mislukt’ met de oorzaak; zij vervalt bij een levering van na het begin van die opvraag |
+| Eerst ontbrekend, daarna geweigerd, en omgekeerd | Beide oorzaken staan er; bij een gelijke oorzaak staat zij er eenmaal |
+| Bevestiging van A in de overgangsproef, map gesloten | `Bevestiging NLPROEF09HB1 PROEFB.AS van levering 5 · EODHD …` met de oorzaak |
+| Eigen map geweigerd, bestand wel in de gedeelde cache | Geen terugval en geen overschrijving |
+| Opslagcontrole op `5c41a4a` en op de reparatie | 35 van 35 groen; zelfde uitvoer, op de rekentijden na |
+| `check.sh` en `architectuur.sh` | 279 tests geslaagd, geen schendingen |
+
+De bestaande meldingstest bewaakt nu ook de combinatie en de wisselende oorzaak. Er kwam geen test bij.
+
+**Grenzen.**
+
+- De leveringen met een ontbrekend jaarverslag zijn nagebootst op de echte reeks van Shell. Er is niets live opgehaald.
+- Openen controleert of bestanden er zijn, niet of elke inhoud leesbaar is. Een bestand met alleen gesloten
+  leesrechten valt daarom pas op bij bijwerken of verversen.
+- De overname van leveringen van vóór de registratie bij een leesfout is niet apart beproefd.
+- Een leesfout in het register stopt, net als een ontbrekend bestand voorheen, het ophalen voor elk aandeel.
+- De opslagcontrole kan bij uitvoer naar een bestand een informatieregel dubbel tonen. Zonder uitvoerbuffer trad dat
+  niet op. Het script is niet gewijzigd.

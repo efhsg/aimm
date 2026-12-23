@@ -40,6 +40,16 @@ def _pad(digest, basis):
     return basis / digest[:2] / digest
 
 
+def _bestaat(pad):
+    """Of het pad er is. Alleen bevestigd ontbreken geeft False; elke andere fout gaat door naar de aanroeper.
+    (Path.exists, is_file en is_dir geven ook bij geweigerde toegang False.)"""
+    try:
+        pad.stat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def _inhoud(map_, *, optioneel=False):
     """Elk pad in de map. Een leesfout gaat door naar de aanroeper: een onleesbare map is nooit een lege map.
     Alleen een map die met `optioneel` mag ontbreken, telt dan als leeg. (Path.glob onderdrukt beide.)"""
@@ -86,7 +96,7 @@ def _schrijf(doel, inhoud, *, overschrijf=False):
 
     Wie het mag lezen, bepalen de standaardrechten van de map (scripts/cacherechten.sh). De leesrechten op het
     bestand laten die toe: met 0400 zou het masker elke andere gebruiker uitsluiten."""
-    if not doel.parent.is_dir():
+    if not _bestaat(doel.parent):
         doel.parent.mkdir(exist_ok=True)
         _synchroniseer(doel.parent.parent)
     tmp = NamedTemporaryFile(dir=doel.parent, prefix=".", delete=False)
@@ -109,13 +119,17 @@ def _bewaar(inhoud, basis):
     """Leg een bronbestand eenmaal vast. Een bestaand bestand wijzigt nooit; het telt alleen met de juiste inhoud."""
     digest = sha256(inhoud).hexdigest()
     pad = _pad(digest, basis)
-    if not pad.exists():
+    with _lezen("het bewaarde bestand", digest):
+        aanwezig = _bestaat(pad)
+    if not aanwezig:
         try:
             _schrijf(pad, inhoud)
             return digest
         except FileExistsError:
             pass  # een andere omgeving bewaarde tegelijk dezelfde inhoud
-    if sha256(pad.read_bytes()).hexdigest() != digest:
+    with _lezen("het bewaarde bestand", digest):
+        bewaard = pad.read_bytes()
+    if sha256(bewaard).hexdigest() != digest:
         raise ValueError(f"Beschadigd bronbestand {digest} in de broncache.")
     return digest
 
@@ -159,6 +173,42 @@ def _verplaats_bronnen(db, tabel, cache):
 
 class Ontbreekt(LookupError):
     """De broncache, de gevraagde selectie of een bestand daarvan is niet aanwezig."""
+
+
+class Leesfout(ValueError):
+    """De broncache is niet te lezen of te controleren. Dat zegt niets over wat er staat of over een koppeling."""
+
+
+class Bronfout(Leesfout):
+    """Wat de broncache noemt, is niet te lezen: het ontbreekt, is beschadigd of de toegang mislukt.
+
+    `plek` wijst levering en bron aan, met het begin van de SHA-256 als het om een bronbestand gaat. `ontbreekt` geldt
+    alleen bij bevestigde afwezigheid."""
+
+    def __init__(self, plek, fout, digest=None):
+        bestand = f"(bestand {digest[:12]})" if digest else ""
+        self.plek = f"{plek[0].upper()}{plek[1:]} {bestand}".rstrip()
+        self.ontbreekt = isinstance(fout, FileNotFoundError)
+        self.oorzaak = ("Het bestand ontbreekt in de broncache." if self.ontbreekt
+                        else f"Geen toegang ({fout.strerror or fout})." if isinstance(fout, PermissionError)
+                        else f"Leesfout: {fout.strerror or fout}." if isinstance(fout, OSError) else str(fout))
+        self._kern = f"{bestand or self.plek} kon niet worden gelezen: {self.oorzaak}"
+        super().__init__(f"{self.plek} kon niet worden gelezen: {self.oorzaak}")
+
+    def genoemd_in(self, tekst):
+        """Of een eerdere melding dit bestand al met dezelfde oorzaak noemt, ook als zij het via een andere levering vond."""
+        return self._kern in tekst
+
+
+@contextmanager
+def _lezen(plek, digest=None):
+    """Geef een leesfout door als Bronfout, met wat er werd gelezen."""
+    try:
+        yield
+    except Bronfout:
+        raise
+    except (OSError, ValueError) as fout:
+        raise Bronfout(plek, fout, digest) from fout
 
 
 @dataclass(frozen=True)
@@ -239,12 +289,13 @@ class Broncache:
         return self.eigen or self.map
 
     def _bronpad(self, digest):
-        if self.eigen and (pad := _pad(digest, self.eigen / "bronnen")).is_file():
+        """Waar het bestand staat. Alleen als het in de eigen map zeker ontbreekt, telt de gedeelde cache."""
+        if self.eigen and _bestaat(pad := _pad(digest, self.eigen / "bronnen")):
             return pad
         return _pad(digest, self.map / "bronnen")
 
     def heeft(self, digest):
-        return self._bronpad(digest).is_file()
+        return _bestaat(self._bronpad(digest))
 
     def _lijstpad(self, naam, soort=".json"):
         if not isinstance(naam, str) or not naam or "/" in naam or naam.startswith("."):
@@ -254,13 +305,17 @@ class Broncache:
     def selectie(self, naam, verwacht):
         """De leveringen van de selectie, na controle van haar SHA-256 en de aanwezigheid van elk bestand.
 
-        Ontbreekt bij een afwezige lijst of afwezig bestand, ValueError bij een afwijkende lijst.
+        Ontbreekt bij een afwezige lijst of afwezig bestand, ValueError bij een afwijkende of onleesbare lijst.
         Het `id` van een levering identificeert haar alleen binnen deze lijst.
         """
         pad = self.map / "selecties" / f"{naam}.json"
-        if "/" in naam or not pad.is_file():
+        if "/" in naam:
             raise Ontbreekt(f"Selectie {naam} ontbreekt.")
-        inhoud = pad.read_bytes()
+        with _lezen(f"selectie {naam}"):
+            try:
+                inhoud = pad.read_bytes()
+            except FileNotFoundError:
+                raise Ontbreekt(f"Selectie {naam} ontbreekt.") from None
         if sha256(inhoud).hexdigest() != verwacht:
             raise ValueError(f"Selectie {naam} wijkt af van de afgesproken SHA-256.")
         try:
@@ -281,32 +336,36 @@ class Broncache:
                     raise ValueError(f"Levering {levering['id']} noemt een bron dubbel.")
                 kenmerk(levering)  # elk veld aanwezig, elke ophaaltijd geldig
                 for b in _bestanden(levering):
-                    self._bronpad(b["sha256"])
+                    _pad(b["sha256"], self.map)
         except (KeyError, TypeError, ValueError) as fout:
             raise ValueError(f"{naam} is ongeldig: {fout!r}") from fout
         if len({levering["id"] for levering in leveringen}) != len(leveringen):
             raise ValueError(f"{naam} noemt een levering dubbel.")
-        afwezig = sorted({plek for levering in leveringen for plek in self.ontbrekend(levering)})
-        if afwezig:
-            raise Ontbreekt(f"{naam}: {len(afwezig)} bestanden ontbreken: " + "; ".join(afwezig))
+        if gebreken := [g for levering in leveringen for g in self.gebreken(levering)]:
+            soort = Ontbreekt if all(g.ontbreekt for g in gebreken) else Leesfout
+            raise soort(f"{naam}: {' '.join(sorted({str(g) for g in gebreken}))}")
         return leveringen
 
-    def ontbrekend(self, item):
-        """De plek van elk bestand van de levering en haar bevestiging dat niet in de broncache staat."""
-        return [f"{_plek(deel)} · {b['bron']}" for deel in _delen(item) for b in deel["bestanden"]
-                if not self.heeft(b["sha256"])]
+    def gebreken(self, item):
+        """Een Bronfout per bestand van de levering en haar bevestiging dat ontbreekt, of waarvan dat niet vaststaat
+        omdat de controle mislukte. De inhoud blijft ongelezen."""
+        uit = []
+        for deel in _delen(item):
+            for b in deel["bestanden"]:
+                try:
+                    fout = None if self.heeft(b["sha256"]) else FileNotFoundError()
+                except OSError as reden:
+                    fout = reden
+                if fout:
+                    uit.append(Bronfout(f"{_plek(deel)} · {b['bron']}", fout, b["sha256"]))
+        return uit
 
     def _gelezen(self, deel):
         """Elk bestand met zijn bron, één tegelijk gelezen en tegen zijn SHA-256 gecontroleerd. Alleen hier beslist
-        Opslag of een bestand leesbaar is, voor controle, cache en database. ValueError noemt plek, bron en oorzaak."""
+        Opslag of een bestand leesbaar is, voor controle, cache en database. Bronfout noemt plek, bron en oorzaak."""
         for b in deel["bestanden"]:
-            try:
+            with _lezen(f"{_plek(deel)} · {b['bron']}", b["sha256"]):
                 bestand = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])}, self._bronpad(b["sha256"]))
-            except (OSError, ValueError) as fout:
-                oorzaak = ("Het bestand ontbreekt in de broncache." if isinstance(fout, FileNotFoundError)
-                           else f"Leesfout: {fout.strerror or fout}." if isinstance(fout, OSError) else fout)
-                plek = f"{_plek(deel)} · {b['bron']}"
-                raise ValueError(f"{plek[0].upper()}{plek[1:]} is onleesbaar of beschadigd: {oorzaak}") from fout
             yield b["bron"], bestand
 
     def levering(self, item):
@@ -341,26 +400,38 @@ class Broncache:
 
     def lijsten(self, behalve=None):
         """De vermeldingen van elke vaste lijst, gecontroleerd tegen haar controlebestand."""
-        map_ = self.map / "selecties"
-        if not map_.is_dir():
-            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.")
-        namen = [pad.name.removesuffix(".json") for pad in _inhoud(map_) if pad.name.endswith(".json")]
-        return [Vermelding(self, naam, item) for naam in namen if naam != behalve and not naam.startswith(".")
-                for item in self.selectie(naam, self._controlegetal(naam))]
+        self._vereis("selecties")
+        with _lezen("de map met lijsten"):
+            namen = [pad.name.removesuffix(".json") for pad in _inhoud(self.map / "selecties") if pad.name.endswith(".json")]
+        uit = []
+        for naam in namen:
+            if naam != behalve and not naam.startswith("."):
+                with _lezen(f"het controlebestand van selectie {naam}"):
+                    digest = self._controlegetal(naam)
+                uit += [Vermelding(self, naam, item) for item in self.selectie(naam, digest)]
+        return uit
+
+    def _vereis(self, *mappen, gevolg=""):
+        """Ontbreekt als een map van de gedeelde cache er niet is, Bronfout als dat niet vast te stellen is."""
+        for naam in mappen:
+            with _lezen(f"de map {naam} van de broncache"):
+                if not _bestaat(self.map / naam):
+                    raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.{gevolg}")
 
     def register(self):
         """De vermeldingen van elke afzonderlijk bewaarde levering, gecontroleerd tegen hun naam."""
-        if not (self.map / "bronnen").is_dir():
-            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.")
-        paden = {pad.name: pad for map_ in (self.map, self.eigen) if map_
-                 for pad in _inhoud(map_ / "register", optioneel=True)
-                 if pad.name.endswith(".json") and not pad.name.startswith(".")}
+        self._vereis("bronnen")
+        with _lezen("het register van de broncache"):
+            paden = {pad.name: pad for map_ in (self.map, self.eigen) if map_
+                     for pad in _inhoud(map_ / "register", optioneel=True)
+                     if pad.name.endswith(".json") and not pad.name.startswith(".")}
         uit = []
         for naam, pad in sorted(paden.items()):
-            try:
-                inhoud = pad.read_bytes()
-            except FileNotFoundError:
-                continue  # intussen opgeruimd
+            with _lezen(f"levering {naam[:12]} in het register"):
+                try:
+                    inhoud = pad.read_bytes()
+                except FileNotFoundError:
+                    continue  # intussen opgeruimd
             digest = sha256(inhoud).hexdigest()
             if naam != f"{digest}.json":
                 raise ValueError(f"De registervermelding {naam} is beschadigd.")
@@ -416,7 +487,7 @@ class Broncache:
         De koppeling volgt `_ondernemingen`. `registratie` is de sleutel die de aanroeper zelf bij dit ISIN
         bewaart en `vorige` noemt haar bevestigde vorige sleutels. Noemen zij, het register en de lijsten
         verschillende ondernemingen, dan is de koppeling tegenstrijdig (ValueError), ook als de gekozen
-        lijst er één noemt. Een onleesbaar register of onleesbare lijst geeft Ontbreekt, OSError of
+        lijst er één noemt. Een onleesbaar register of onleesbare lijst geeft Ontbreekt of
         ValueError. Zonder onderneming ontbreekt een levering bevestigd.
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
@@ -528,8 +599,7 @@ class Broncache:
         Een onbereikbare of niet-schrijfbare cache stopt hier (Ontbreekt). Meerdere omgevingen kunnen tegelijk
         bewaren. Is er zeker geen andere, dan verdwijnen eerst de half geschreven bestanden van een onderbreking.
         """
-        if not all((self.map / m).is_dir() for m in ("bronnen", "selecties")):
-            raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar. Er is niets opgehaald.")
+        self._vereis("bronnen", "selecties", gevolg=" Er is niets opgehaald.")
         try:
             for map_ in (self._schrijfmap / "bronnen", self._schrijfmap / "register"):
                 map_.mkdir(exist_ok=True)
@@ -538,14 +608,18 @@ class Broncache:
             slot = self._slot()
             fd = slot.__enter__()
         except OSError as fout:
-            raise Ontbreekt(f"De broncache {self._schrijfmap} is niet leesbaar en schrijfbaar. Er is niets opgehaald.") from fout
+            raise Ontbreekt(f"De broncache {self._schrijfmap} is niet leesbaar en schrijfbaar "
+                            f"({fout.strerror or 'geen toegang'}). Er is niets opgehaald.") from fout
         try:
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                for map_ in [*_inhoud(self._schrijfmap / "bronnen"), self._schrijfmap / "register"]:
-                    for pad in _inhoud(map_):
-                        if pad.name.startswith("."):
-                            pad.unlink(missing_ok=True)
+                with _lezen("de map bronnen van de broncache"):
+                    mappen = [*_inhoud(self._schrijfmap / "bronnen"), self._schrijfmap / "register"]
+                for map_ in mappen:
+                    with _lezen(f"de map {map_.relative_to(self._schrijfmap)} van de broncache"):
+                        for pad in _inhoud(map_):
+                            if pad.name.startswith("."):
+                                pad.unlink(missing_ok=True)
             except BlockingIOError:
                 pass
             fcntl.flock(fd, fcntl.LOCK_SH)
@@ -555,9 +629,12 @@ class Broncache:
 
     def bewaar_inhoud(self, inhoud):
         (self._schrijfmap / "bronnen").mkdir(parents=True, exist_ok=True)
-        if self.eigen and self.heeft(digest := sha256(inhoud).hexdigest()):
-            _lees({"sha256": digest, "opgehaald_op": None}, self._bronpad(digest))  # al in de gedeelde cache, met de juiste inhoud
-            return digest
+        if self.eigen:
+            digest = sha256(inhoud).hexdigest()
+            with _lezen("het bewaarde bestand", digest):
+                if self.heeft(digest):
+                    _lees({"sha256": digest, "opgehaald_op": None}, self._bronpad(digest))  # al bewaard, met de juiste inhoud
+                    return digest
         return _bewaar(inhoud, self._schrijfmap / "bronnen")
 
     def bewaar_bestand(self, naam, bestand):
@@ -614,7 +691,9 @@ class Broncache:
         """Geeft None als er mag worden opgeruimd, en anders de reden waarom niet: bewaren gaat voor."""
         if self.eigen:
             raise ValueError("Een testomgeving ruimt de gedeelde broncache niet op.")
-        if not (self.map / "register").is_dir():
+        with _lezen("het register van de broncache"):
+            aanwezig = _bestaat(self.map / "register")
+        if not aanwezig:
             raise Ontbreekt(f"Het register van de broncache {self.map} ontbreekt. Er is niets opgeruimd.")
         with self._slot() as fd:
             try:
@@ -692,7 +771,7 @@ class Broncache:
                          if not pad.name.startswith(".")}
                 for naam in sorted(namen):
                     controles = [map_ / "selecties" / f"{naam}.sha256" for map_ in (doel, bron)]
-                    bekend = next((pad for pad in controles if pad.is_file()), None)
+                    bekend = next((pad for pad in controles if _bestaat(pad)), None)
                     try:
                         digest = Broncache(bekend.parents[1])._controlegetal(naam) if bekend else None
                     except ValueError:
@@ -774,7 +853,9 @@ class Broncache:
         # Het slot houdt de naamcontrole en beide stappen samen; het vervalt vanzelf met het proces.
         with _open_slot(pad.parent / ".publiceren") as slot:
             fcntl.flock(slot, fcntl.LOCK_EX)
-            if pad.exists():
+            with _lezen(f"selectie {naam}"):
+                bestaat = _bestaat(pad)
+            if bestaat:
                 raise ValueError(f"Selectie {naam} bestaat al; een lijst wordt nooit overschreven.")
             _schrijf(controles, ("\n".join(regels) + "\n").encode(), overschrijf=True)
             _schrijf(pad, inhoud)
@@ -1098,9 +1179,9 @@ class Jaarcijfers:
     def bestaat(self, id):
         return self.db.execute("SELECT 1 FROM leveringen WHERE id = %s", (id,)).fetchone() is not None
 
-    def ontbrekend(self, id):
-        """De plek van elk bestand van de levering en haar bevestiging dat niet in de broncache staat."""
-        return self.cache.ontbrekend(self.item(id))
+    def gebreken(self, id):
+        """Een Bronfout per bestand van de levering en haar bevestiging dat ontbreekt of niet te controleren is."""
+        return self.cache.gebreken(self.item(id))
 
     def leveringen(self, sleutel):
         """De volledige leveringen van de onderneming, ook onder een vorige sleutel. Een levering voor

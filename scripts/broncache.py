@@ -16,7 +16,7 @@ from datetime import datetime
 
 from aimm import normalisatie
 from aimm.bronlevering import Gedeeld, lever
-from aimm.opslag import Broncache, Ontbreekt, Vermelding
+from aimm.opslag import Broncache, Leesfout, Ontbreekt, Vermelding
 
 
 def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
@@ -25,6 +25,8 @@ def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
     try:
         return (cache.beschikbaar(isin, lijst, verwacht)[0] in (sleutel, None)
                 and cache.voorgangers(sleutel, lijst, verwacht) == voorgangers)
+    except Leesfout:
+        raise
     except ValueError:
         return False
 

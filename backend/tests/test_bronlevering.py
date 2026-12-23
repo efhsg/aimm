@@ -58,7 +58,7 @@ def lijst(cache, naam, leveringen):
 # De zoekopdracht naar tussentijdse berichten komt na de jaarstukken en mislukt hier steeds.
 ALLES = ["EODHD", "GLEIF", "ESEF-register", "ESEF", "SEC-namen"]
 HERKEND = ["EODHD", "GLEIF"]
-BESCHADIGD = "Levering 1 · rapport.zip is onleesbaar of beschadigd: Beschadigd bronbestand"
+BESCHADIGD = r"Levering 1 · rapport.zip \(bestand \w+\) kon niet worden gelezen: Beschadigd bronbestand"
 GEVALLEN = {
     "eigen keuze": (A, None, [], False, NL, [], "hergebruikt"),
     "alleen in de broncache": (None, None, [(A, NL)], False, NL, [], "hergebruikt"),

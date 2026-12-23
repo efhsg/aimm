@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
+from .opslag import Aandelen, Bronfout, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, normalisatie
 from .toegang import beveilig
@@ -55,8 +55,8 @@ async def levensduur(app: FastAPI):
         opslag = Jaarcijfers(db)
         for aandeel in Aandelen(db).lijst():
             sleutel = opslag.onderneming(aandeel["id"])
-            if melding := sleutel and ontbrekende_bestanden(opslag, opslag.actuele_levering(sleutel)):
-                print(f"{aandeel['naam']}: {melding}", flush=True)
+            for regel in sleutel and bronmeldingen(opslag, opslag.actuele_levering(sleutel)) or ():
+                print(f"{aandeel['naam']}: {regel}", flush=True)
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
         app.state.uitvoerder = uitvoerder
         uitvoerder.submit(werk_alles_bij)
@@ -185,7 +185,7 @@ def werk_bij(db, sleutel):
     Eén route voor import, verversen, overgang en openen. Elke stap legt haar resultaat
     vast onder de vergrendeling van de onderneming en is herhaalbaar met dezelfde uitkomst.
     Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan. Geeft de reeksen, de
-    gekozen levering en per onleesbare levering de reden.
+    gekozen levering en per onleesbare levering de Bronfout.
     """
     db.commit()
     opslag = Jaarcijfers(db)
@@ -195,8 +195,8 @@ def werk_bij(db, sleutel):
         if opslag.bestaat(levering) and normalisatie.verouderd(opslag.reeks(levering)):
             try:
                 bron = opslag.levering(levering)
-            except ValueError as fout:
-                onleesbaar[levering] = str(fout)
+            except Bronfout as fout:
+                onleesbaar[levering] = fout
             else:
                 opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron))
         db.commit()
@@ -235,33 +235,63 @@ def werk_alles_bij():
             print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
-def ontbrekende_bestanden(opslag, levering):
-    """De melding als bronbestanden van de gekozen levering niet in de broncache staan, of None."""
-    if levering is not None and (bronnen := opslag.ontbrekend(levering)):
-        return (f"{len(bronnen)} bronbestanden van de gekozen levering ontbreken in de broncache, waaronder "
-                f"{bronnen[0]}. De opgeslagen cijfers blijven staan.")
-    return None
+def bronmeldingen(opslag, actueel, onleesbaar=None, opvraagfout=""):
+    """Wat er nu mis is met de bronbestanden: van leveringen die `werk_bij` niet kon bijwerken (`onleesbaar`) en van de
+    gekozen levering. Elk bestand telt eenmaal. Noemt `opvraagfout` bestand en oorzaak al, dan volgt alleen dat het nog zo is."""
+    onleesbaar, groepen = onleesbaar or {}, {}
+    for levering, fout in [*onleesbaar.items(),
+                           *((actueel, fout) for fout in (opslag.gebreken(actueel) if actueel is not None else ()))]:
+        groepen.setdefault((levering, fout.oorzaak), {}).setdefault(fout.plek, fout)
+    uit, gemeld = [], set()
+    for (levering, _), fouten in groepen.items():
+        eerste, *rest = fouten.values()
+        regel = (f"{eerste.plek} {'ontbreekt nog steeds' if eerste.ontbreekt else 'is nog steeds niet te lezen'}."
+                 if eerste.genoemd_in(opvraagfout) else str(eerste))
+        if rest:
+            regel += f" Dat geldt ook voor {len(rest)} {'andere bronbestanden' if len(rest) > 1 else 'ander bronbestand'} van deze levering."
+        if levering in onleesbaar and levering not in gemeld:
+            regel += " Daardoor is deze levering niet bijgewerkt."
+            gemeld.add(levering)
+        uit.append(regel)
+    return uit
 
 
 def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
-    """Wat er nu mis is met de jaarcijfers van een onderneming, of None.
+    """Alles wat de belegger over de jaarcijfers van een onderneming moet weten, of None: eerst het voorbehoud bij de
+    getoonde cijfers, dan de mislukte opvraag en wat er nu aan de bronbestanden mankeert.
 
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
-    volgt de reden steeds uit de opgeslagen reeksen, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
-    `onleesbaar` noemt per levering die `werk_bij` niet kon bijwerken de reden; die blijft ook naast een andere fout zichtbaar.
+    vervalt zij. Zij staat er met haar tijdstip: haar oorzaak kan intussen zijn hersteld. De rest volgt steeds uit de
+    opgeslagen reeksen en de broncache, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
     """
-    redenen = " ".join((onleesbaar or {}).values())
-    bijwerken = redenen and f"{redenen} Daardoor is het bijwerken mislukt. De opgeslagen cijfers blijven staan."
     opgehaald_op = normalisatie.laatst_opgehaald(reeksen)
-    if fout and (begonnen_op is None or opgehaald_op is None or opgehaald_op <= begonnen_op):
-        return f"{fout} {bijwerken}" if bijwerken and redenen not in fout else fout
-    return bijwerken or ontbrekende_bestanden(opslag, actueel) or normalisatie.voorbehoud(reeksen, actueel)
+    if begonnen_op is not None and opgehaald_op is not None and opgehaald_op > begonnen_op:
+        fout = None
+    delen = [normalisatie.voorbehoud(reeksen, actueel)]
+    if fout:
+        moment = f"De opvraag van {begonnen_op.astimezone(TIJDZONE):%d-%m-%Y om %H.%M} uur" if begonnen_op else "De laatste opvraag"
+        delen.append(f"{moment} is mislukt: {fout}")
+    if bronnen := bronmeldingen(opslag, actueel, onleesbaar, fout or ""):
+        delen += ["Op dit moment:", *bronnen] if fout else bronnen
+        if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
+            delen.append("De opgeslagen cijfers blijven staan.")
+    return " ".join(filter(None, delen)) or None
 
 
-def overgang(db):
+def overgang(db, alleen=None):
+    """Neem leveringen van vóór de registratie over. Een leesfout houdt de start en de andere aandelen niet tegen;
+    bij `alleen` één aandeel, vlak voor een opvraag, gaat zij door naar de aanroeper."""
     opslag = Jaarcijfers(db)
     for (id, isin), codes in opslag.oude_leveringen().items():
-        kenmerken = {code: normalisatie.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
+        if alleen not in (None, id):
+            continue
+        try:
+            kenmerken = {code: normalisatie.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
+        except Bronfout as fout:
+            if alleen is not None:
+                raise
+            print(f"{isin}: oude levering niet overgenomen. {fout}", flush=True)
+            continue
         sleutel, gekoppeld = normalisatie.koppelingen(isin, kenmerken)
         opslag.vergrendel(sleutel)
         for code in gekoppeld:
@@ -318,7 +348,8 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         """, (klik, id, code)).fetchone()
         bezig, fout, seconden, bekend, begonnen_op = opvraag or (False, None, None, False, None)
         nieuw = ververs and not bekend
-        starten = not bezig and (nieuw or (opvraag is None and analyse is None))
+        # Een levering die nu niet te lezen is, is er wel: openen vraagt haar niet opnieuw op.
+        starten = not bezig and (nieuw or (opvraag is None and analyse is None and not onleesbaar))
         if starten:
             eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
             db.execute("""
@@ -446,14 +477,13 @@ class Verdienkracht:
     def beschikbaar(self, isin, code):
         with verbinding() as db:
             opslag = Jaarcijfers(db, self.cache)
+            if opslag.onderneming(self.id) is None:
+                overgang(db, self.id)  # wat bij de start onleesbaar was, gaat voor een bronvraag
             registratie = opslag.onderneming(self.id)
             actueel = opslag.leesbare_levering(registratie) if registratie else None
-            try:
-                # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.
-                sleutel, vermeldingen = self.cache.beschikbaar(
-                    isin, registratie=registratie, vorige=opslag.voorgangers(registratie))
-            except OSError as fout:
-                raise ValueError(f"De broncache is onleesbaar: {fout}") from fout
+            # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.
+            sleutel, vermeldingen = self.cache.beschikbaar(
+                isin, registratie=registratie, vorige=opslag.voorgangers(registratie))
             if actueel is not None or not vermeldingen:
                 return registratie, actueel
             controleer_notering(db, self.id, code)
