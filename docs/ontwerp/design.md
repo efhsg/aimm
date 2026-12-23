@@ -128,6 +128,11 @@ Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van
 Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
+Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast elkaar: koers / boekwaarde, rendement op boekwaarde en
+koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. De statusregel noemt
+het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
+link naar Verdienkracht. De kaart “Is deze prijs hoog voor dit bedrijf?” ontbreekt.
+
 #### De brede tegel koers / winst
 
 Uitzondering op de vaste opbouw van een tegel: er is geen groot getal, want dat gaf de oudste winst de meeste nadruk.

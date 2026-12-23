@@ -51,6 +51,10 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   **Prijs** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen
   de bewaarde uitkomst.
+  Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
+  [Normalisatie](backend/aimm/normalisatie/boekwaarde.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
+  aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook
+  de XBRL-instantie met rekenrelaties van het laatste 10-K bij de levering.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

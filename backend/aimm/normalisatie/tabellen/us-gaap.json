@@ -23,22 +23,6 @@
     "kostprijs_goederen_en_diensten": "us-gaap:CostOfGoodsAndServicesSold",
     "goederenkostprijs": "us-gaap:CostOfGoodsSold",
     "brutowinst": "us-gaap:GrossProfit",
-    "per_aandeel": {
-      "winst": [
-        "us-gaap:EarningsPerShareDiluted",
-        "us-gaap:EarningsPerShareBasicAndDiluted"
-      ],
-      "winst_voortgezet": [
-        "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
-      ],
-      "uitstaand": "dei:EntityCommonStockSharesOutstanding",
-      "preferent_uitstaand": "us-gaap:PreferredStockSharesOutstanding",
-      "preferent_uitgegeven": "us-gaap:PreferredStockSharesIssued",
-      "preferent_kapitaal": [
-        "us-gaap:PreferredStockValue",
-        "us-gaap:PreferredStockValueOutstanding"
-      ]
-    },
     "nettowinst": "nettowinst",
     "bedrijfslasten": "us-gaap:OperatingExpenses",
     "overige_baten_en_lasten": "us-gaap:NonoperatingIncomeExpense",
@@ -330,6 +314,57 @@
       "srt:ParentCompanyMember"
     ],
     "segmentas": "us-gaap:StatementBusinessSegmentsAxis",
-    "balanskop": "us-gaap:StatementOfFinancialPositionAbstract"
+    "balanskop": "us-gaap:StatementOfFinancialPositionAbstract",
+    "preferent_kapitaal": [
+      "us-gaap:PreferredStockValue",
+      "us-gaap:PreferredStockValueOutstanding"
+    ],
+    "per_aandeel": {
+      "winst": [
+        "us-gaap:EarningsPerShareDiluted",
+        "us-gaap:EarningsPerShareBasicAndDiluted"
+      ],
+      "winst_voortgezet": [
+        "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
+      ],
+      "uitstaand": "dei:EntityCommonStockSharesOutstanding",
+      "preferent_uitstaand": "us-gaap:PreferredStockSharesOutstanding",
+      "preferent_uitgegeven": "us-gaap:PreferredStockSharesIssued",
+      "preferent_kapitaal": "preferent_kapitaal"
+    },
+    "boekwaarde": {
+      "gewoon_kapitaal": [
+        "us-gaap:CommonStockValue",
+        "us-gaap:CommonStockValueOutstanding",
+        "us-gaap:CommonStocksIncludingAdditionalPaidInCapital",
+        "us-gaap:AdditionalPaidInCapitalCommonStock",
+        "us-gaap:TreasuryStockCommonValue"
+      ],
+      "algemeen_kapitaal": [
+        "us-gaap:AdditionalPaidInCapital",
+        "us-gaap:TreasuryStockValue"
+      ],
+      "reserves": [
+        "us-gaap:RetainedEarningsAccumulatedDeficit",
+        "us-gaap:RetainedEarningsAppropriated",
+        "us-gaap:RetainedEarningsUnappropriated",
+        "us-gaap:AccumulatedOtherComprehensiveIncomeLossNetOfTax"
+      ],
+      "preferent": [
+        "us-gaap:PreferredStockIncludingAdditionalPaidInCapital",
+        "us-gaap:PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
+        "preferent_kapitaal"
+      ],
+      "immaterieel_totaal": "us-gaap:IntangibleAssetsNetIncludingGoodwill",
+      "immaterieel_delen": [
+        "us-gaap:Goodwill",
+        "us-gaap:IntangibleAssetsNetExcludingGoodwill"
+      ],
+      "winst_gewoon": "us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic",
+      "vergoeding": [
+        "us-gaap:PreferredStockDividendsAndOtherAdjustments",
+        "us-gaap:PreferredStockDividendsIncomeStatementImpact"
+      ]
+    }
   }
 }

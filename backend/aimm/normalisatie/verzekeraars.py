@@ -2,7 +2,7 @@
 
 import json
 
-from . import grondslag, herkomst, koppeltabellen
+from . import boekwaarde, grondslag, herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .jaarreeks import jaarreeks
 from .xbrl import esef
@@ -17,10 +17,10 @@ def normaliseer(kenmerken, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="EODHD (alleen identificatie)",
                  reden="Geen geconsolideerde XBRL-jaarcijfers voor deze verzekeraar.")
-    vindplaatsen = {}
+    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling()
     if grondslag.esef(kenmerken, bestanden):
         groep, diensten = _IFRS_GROEP, _DIENSTEN
-        leveringen = esef(bestanden, kenmerken.lei, publicaties, vindplaatsen=vindplaatsen)
+        leveringen = esef(bestanden, kenmerken.lei, publicaties, staten, vindplaatsen=vindplaatsen, **verzameling)
         reeks.update(bron="ESEF", verslag="ESEF")
     elif "SEC" in bestanden:
         groep, diensten = _US_GAAP, {}
@@ -49,6 +49,10 @@ def normaliseer(kenmerken, bestanden, publicaties):
         raise ValueError("Ongeldige XBRL-levering.") from fout
     if not jaren:
         return reeks
-    bron = (herkomst.sec("verzekeraars", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
-            else herkomst.esef("verzekeraars", vindplaatsen))
-    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "reden": None}
+    if reeks["bron"] == "SEC":
+        bron = herkomst.sec("verzekeraars", bestanden, kenmerken.cik)
+        prijs = boekwaarde.sec(feiten, bestanden, kenmerken.cik, bron)
+    else:
+        bron = herkomst.esef("verzekeraars", vindplaatsen)
+        prijs = boekwaarde.esef(verzameling, staten, bron, bestanden)
+    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "reden": None, **prijs}

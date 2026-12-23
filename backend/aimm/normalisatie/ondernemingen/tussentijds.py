@@ -13,19 +13,20 @@ bericht en staan in het begrip van de jaarwinst. Wat een stand betekent voor de 
 from datetime import date, timedelta
 from typing import NamedTuple
 
-from .. import grondslag, herkomst
+from .. import grondslag, herkomst, koppeltabellen, per_aandeel as jaarwinst
 from ..identificatie import sec_bron
 from ..lezers import identificatie as naamlezer
 from ..lezers.esef import register
 from ..lezers.sec import indieningen, naamgenoten, regels, verslagfeiten
 from ..lezers.xbrl import US_GAAP, boekjaar, per_aandeel as per_stuk, samengesteld
-from . import per_aandeel as jaarwinst
-from .per_aandeel import _IFRS, _US, _getal
+from ..per_aandeel import _IFRS, _US, _getal
 
 NAMEN, INDIENINGEN, BERICHTEN, ZOEKFOUT = "SEC-namen", "SEC-indieningen", "SEC-berichten", "SEC-zoekfout"
 _KWARTAALBERICHT, _JAARVERSLAG = {"10-Q", "10-Q/A"}, {"10-K", "10-K/A"}
 _BUITENLANDS, _BUITENLANDS_JAARVERSLAG = {"6-K", "6-K/A"}, {"20-F", "20-F/A", "40-F", "40-F/A"}
 _WINST = {b for tabel in (_IFRS, _US) for groep in ("winst", "winst_voortgezet") for b in tabel[groep]}
+# De winst waarmee een jaarverslag bij de SEC aan ESEF is te koppelen.
+_KOPPELING = koppeltabellen.ifrs("ondernemingen")["winstkoppeling"]
 # Van meer SEC-kandidaten telt de eerste stand in deze volgorde.
 _VOLGORDE = ("gevonden", "mislukt", "koppeling", "geen_nieuwer", "geen")
 # Korter is geen verslagperiode, zoals de dagen na het einde van een kwartaal.
@@ -188,7 +189,7 @@ def _jaarfeiten(winst, vindplaatsen=None):
                 perioden.add((f["start"], f["eind"]))
                 referentie = f["referentie"]
     for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[referentie].ids.items() if vindplaatsen and referentie else ():
-        if begrip in _IFRS["koppeling"] and munt == winst["valuta"] and (start, eind) in perioden:
+        if begrip in _KOPPELING and munt == winst["valuta"] and (start, eind) in perioden:
             uit[begrip, start, eind, munt, "alle"] = _getal(waarde)
     return uit
 

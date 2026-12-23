@@ -2,7 +2,8 @@
 over de laatste boekjaren de belegger betaalt, ook aan het eind van eerdere boekjaren, de beurswaarde en het kasrendement.
 
 De koers hoort bij de notering, de winst per aandeel bij de onderneming en de soort aandelen. Beide uitkomsten
-hebben hun eigen voorwaarden: blijft de ene open, dan blijft de andere staan. Wat vaststaat, blijft altijd zichtbaar.
+hebben hun eigen voorwaarden: blijft de ene open, dan blijft de andere staan. Een bank of verzekeraar krijgt naast koers / winst
+de koers tegenover de boekwaarde. Wat vaststaat, blijft altijd zichtbaar.
 Ontbreekt alleen de wisselkoers van de laatste koersdag, dan geldt koers / winst van de laatste dag die wel te rekenen is.
 Rekent met onafgeronde bedragen.
 """
@@ -14,19 +15,20 @@ from statistics import median
 
 from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
+from .boekwaarde import verhoudingen
 from .kasstroom import gemiddelde
 from .kerncijfers import MAANDEN
 
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 10
+PRIJSVERSIE = 11
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
 OUDSTE = 12
 PERIODEN = (10, 5, 3, 1)
-_ONGEDEKT = {"bank": "een bank", "verzekeraar": "een verzekeraar"}
+_MET_BOEKWAARDE = ("bank", "verzekeraar")
 
 
 def verouderd(uitkomst, reeks, gegevens, analyseversie):
@@ -54,24 +56,26 @@ def _uitkomst(reeks, gegevens, verdienkracht):
     model = reeks and reeks["model"]
     gegevens = dict(gegevens)
     verloop = _verloop(gegevens.pop("reeks"))
-    if model in _ONGEDEKT:
-        return {"model": model, **{k: gegevens[k] for k in ("notering", "koers", "begin")}, "verloop": verloop,
-                "reden": "Koers / winst en beurswaarde zijn er alleen voor reguliere ondernemingen. "
-                                         f"Dit is {_ONGEDEKT[model]}."}
     koers, eenheid = gegevens["koers"], gegevens["eenheid"]
     aandeel = (reeks or {}).get("per_aandeel") or {}
     zonder = {"reden": (reeks and reeks.get("reden")) or "Er zijn nog geen jaarcijfers met winst per aandeel."}
     winst = _winst(aandeel.get("winst") or zonder, eenheid)
     aantal = _aantal(aandeel.get("aantal"), koers, eenheid) or zonder
     koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
+    wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
+    if model in _MET_BOEKWAARDE:
+        boekwaarde = _boekwaarde(reeks.get("boekwaarde") or zonder, aantal, koers, eenheid, gegevens, verloop["punten"])
+        if {"waarde", "datum"} <= koers_winst.keys() and "waarde" in boekwaarde["op_de_koers"] and koers_winst["datum"] == boekwaarde["beurswaarde"]["datum"]:
+            boekwaarde["op_de_koers"]["omgekeerd"] = str(100 / Decimal(koers_winst["waarde"]))
+        return {"model": model, **{k: gegevens[k] for k in ("notering", "koers", "begin", "eenheid", "splitsingen")}, "wisselkoers": wissel,
+                "verloop": verloop, "winst": winst, "koers_winst": koers_winst, **boekwaarde}
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
     twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
     gemiddeld = _gemiddelde_winst(gegevens["historie"], winst, koers, eenheid, gegevens, verloop["punten"])
     historie = _historie(gegevens.pop("historie"), koers, eenheid, gegevens["splitsingen"])
-    if wissel := gegevens["wisselkoers"]:
-        gegevens["wisselkoers"] = {k: v for k, v in wissel.items() if k != "eerder"}
-    return {"model": model, "reden": None, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
+    gegevens["wisselkoers"] = wissel
+    return {"model": model, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
             "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas}
 
 
@@ -400,6 +404,24 @@ def _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, geg
         uit["gemiddeld"] = {**gemiddeld, "waarde": str(Decimal(gemiddeld["bedrag"]) / noemer * 100)}
     return {**uit, "waarde": str(Decimal(kas["bedrag"]) / noemer * 100), **dag,
             "beurswaarde": op_dag["waarde"], "koersvaluta": koers["valuta"]}
+
+
+def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):
+    """De beurswaarde van de gewone aandelen tegenover hun boekwaarde en winst uit het laatste jaarverslag."""
+    soort = aantal.get("enige_soort") or {}
+    if soort.get("alleen_preferent") and any(a["preferent"] for a in cijfers.get("aftrek", ())):
+        # Alleen preferente aandelen stonden het bewijs in de weg, en die tellen in de boekwaarde niet meer mee.
+        aantal = {**aantal, "enige_soort": {**soort, "stand": "bewezen", "reden": (
+            "Naast de gewone aandelen staan alleen preferente aandelen uit. Hun boekwaarde is van het eigen vermogen afgetrokken.")}}
+    dag, beurswaarde = {}, _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
+    if "waarde" in beurswaarde and "waarde" in cijfers:
+        dag = _rekendag(koers, cijfers["valuta"], cijfers["bekend_op"], gegevens["wisselkoers"], punten)
+        # Dezelfde controles op het aantal, nu voor de rekendag.
+        beurswaarde = dag if "reden" in dag else {**_beurswaarde(
+            {**koers, "datum": dag["datum"], "waarde": dag["koers"]}, eenheid, aantal, gegevens["splitsingen"]), **dag}
+    noemer = beurswaarde if "reden" in beurswaarde else {
+        "waarde": str(Decimal(beurswaarde["waarde"]) * Decimal(dag.get("wisselkoers") or 1))}
+    return {"aantal": aantal, "beurswaarde": beurswaarde, "boekwaarde": cijfers, **verhoudingen(cijfers, noemer)}
 
 
 def _historie(jaren, koers, eenheid, splitsingen):

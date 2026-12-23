@@ -6,7 +6,7 @@ from datetime import datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, gedeeld, grondslag, ondernemingen, verzekeraars, xbrl
+from . import banken, boekwaarde, gedeeld, grondslag, ondernemingen, per_aandeel, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 
@@ -121,6 +121,9 @@ def bijlagen(kenmerken, bestanden):
         return {}
     feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
     dossiers = gedeeld.dossiers(feiten, kenmerken.model == "onderneming")
+    if kenmerken.model != "onderneming" and (laatste := boekwaarde.dossier(feiten)):
+        # Prijs vraagt bij een bank of verzekeraar alleen het voorblad en de rekenrelaties van het laatste jaarverslag.
+        dossiers = sorted({*dossiers, laatste[0]}, reverse=True)
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
@@ -130,7 +133,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 99
+PUBLICATIEKEUZE = 100
 
 
 def verouderd(reeks):
@@ -231,7 +234,9 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
     if reeks["onbereikbaar"] and not reeks["jaren"]:
         reeks["reden"] = reden(reeks)
     if reeks.get("per_aandeel"):
-        reeks["per_aandeel"] = ondernemingen.per_aandeel.begrens(reeks["per_aandeel"], reeks["onbereikbaar"])
+        reeks["per_aandeel"] = per_aandeel.begrens(reeks["per_aandeel"], reeks["onbereikbaar"])
+    if reeks.get("boekwaarde"):
+        reeks["boekwaarde"] = boekwaarde.begrens(reeks["boekwaarde"], reeks["onbereikbaar"])
     return reeks
 
 

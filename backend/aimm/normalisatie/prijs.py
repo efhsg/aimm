@@ -14,24 +14,22 @@ from .lezers.prijs import dagkoersen, slotkoersen, splitsingen
 _SPLITSINGEN_VANAF, _EERDER_VANAF = "1900-01-01", "1990-01-01"
 KOERS, SPLITSINGEN, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "eenheid", "handel"
 _EERDERE_SPLITSINGEN = "splitsingen"
-_NIET_GEDEKT = ("bank", "verzekeraar")
 
 
 def bronnen(reeks, isin, code, valuta):
-    """Per bron van deze notering haar soort en identificatie. Zonder koers / winst volstaat wat de koersgrafiek vraagt."""
-    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)), HANDEL: ("handel", isin)}
-    if reeks and reeks["model"] in _NIET_GEDEKT:
-        return uit
-    uit[EENHEID] = "effect", isin
+    """Per bron van deze notering haar soort en identificatie."""
+    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)), HANDEL: ("handel", isin),
+           EENHEID: ("effect", isin)}
     if paar := _paar(reeks, valuta):
         uit[_wisselbron(paar)] = ("koersen", f"{''.join(paar)}.FOREX")
     return uit
 
 
 def _paar(reeks, valuta):
-    """(koersvaluta, winstvaluta) als die verschillen: de wisselkoers geeft één koersvaluta in de winstvaluta."""
-    van = hoofdvaluta(valuta)[0]
-    naar = ((reeks or {}).get("per_aandeel") or {}).get("winst", {}).get("valuta")
+    """(koersvaluta, winstvaluta) als die verschillen: de wisselkoers geeft één koersvaluta in de winstvaluta. Zonder
+    winst per aandeel telt de valuta van de boekwaarde."""
+    van, reeks = hoofdvaluta(valuta)[0], reeks or {}
+    naar = (reeks.get("per_aandeel") or {}).get("winst", {}).get("valuta") or (reeks.get("boekwaarde") or {}).get("valuta")
     return (van, naar) if naar and naar != van else None
 
 

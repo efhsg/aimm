@@ -40,10 +40,10 @@ rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmet
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
-Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07e en 07g zijn nog niet gebouwd.
+Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07g is gebouwd, 07e nog niet.
 
-**Voorstel voor de volgende stap** is [07e · Uitkering in de prijs](../.ai/features/07e-uitkering-in-de-prijs/spec.md),
-daarna 07g. Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
+**Voorstel voor de volgende stap** is [07e · Uitkering in de prijs](../.ai/features/07e-uitkering-in-de-prijs/spec.md).
+Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
 cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren. Daarna volgen stap 10 en 11.
@@ -69,7 +69,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 07d · [Winst sinds het jaarverslag](../.ai/features/.archive/07d-winst-sinds-het-jaarverslag/spec.md) | Wat verdiende het bedrijf in de laatste twaalf maanden waarover het heeft gerapporteerd? | Bij een onderneming met tussentijdse XBRL-cijfers bij de SEC zie ik koers / winst ook op de laatste twaalf maanden. Bij Netflix is dat ≈ 18,2 tegenover 24,9 op de jaarwinst. ESEF kent geen tussentijds bericht; daar blijft de jaarwinst met haar leeftijd. Erwin stond op 22 december 2026 toe dat ook Shells halfjaarbericht bij de SEC telt: ≈ 10,6 tegenover 15,9. De koppeling moet dan uit gelijke jaarbedragen blijken. Na 07c. Gebouwd. |
 | 07e · [Uitkering in de prijs](../.ai/features/07e-uitkering-in-de-prijs/spec.md) | Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat? | Ik zie dividend en inkoop van het laatste boekjaar als percentage van de beurswaarde en van de kas na leases en rente. Per boekjaar zie ik of de kas de uitkering droeg. De koersgrafiek toont de verandering ook met dividend. Bij Shell Amsterdam is de uitkering ≈ 8,4% van de beurswaarde en ≈ 135% van de kas over 2025, en ≈ 83% over 2021–2025; de koers steeg 47,3%, met dividend 51,6%. Concept. |
 | 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. |
-| 07g · [Koers tegenover boekwaarde](../.ai/features/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Concept. |
+| 07g · [Koers tegenover boekwaarde](../.ai/features/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Gebouwd. |
 
 ### Pagina's per aandeel
 
