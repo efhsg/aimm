@@ -1,0 +1,143 @@
+# Opslag, applicatie en gedeelde code kennen regels van een andere eigenaar
+
+## Symptoom
+
+Drie afwijkingen van de [Architectuur](../../../CLAUDE.md#architectuur), vastgesteld
+in de architectuurreview op `main` (`7292dda`). De review las de code en draaide niets.
+Er is geen fout bedrag gevonden. Het gevolg is onderhoudsrisico: dezelfde regel moet
+op meer plekken tegelijk wijzigen, en geen controle merkt het op als dat misgaat.
+
+1. **Opslag en opruimen kennen regels van Normalisatie.** De norm: "Wijzig een regel
+   alleen bij de module die erover beslist." Normalisatie maakt de sleutel van een
+   onderneming en de opbouw van de reeks. Opslag, opruimen en de applicatie lezen
+   beide rechtstreeks. Een nieuwe sleutelsoort of andere reeksopbouw vraagt daardoor
+   wijzigingen in vier bestanden bij een gelijke interface.
+2. **De applicatie kiest mee over de gegevensbasis.** Normalisatie kiest de
+   gegevensbasis. In één geval legt de applicatie die keuze naast zich neer.
+   Het gedrag beschermt de belegger, maar staat bij de verkeerde eigenaar.
+3. **Modelregels staan in gedeelde code.** De norm: "Binnen beide modules blijven
+   modelregels gescheiden achter de publieke API." Vier voorwaarden op bank,
+   verzekeraar of onderneming staan buiten de modelmodules.
+
+De andere twee afwijkingen uit dezelfde review staan in
+[rapportage-beslist-zelf](../rapportage-beslist-zelf/report.md). Dat rapport gaat voor.
+
+## Oorzaak
+
+De architectuurcontrole ziet imports en namen. Een regel die een grens oversteekt
+als tekstvoorvoegsel, veldnaam of SQL, ziet zij niet. Zo'n regel belandde telkens
+op de plek waar het antwoord het eerst nodig was.
+
+**1. Opslag en opruimen**
+
+- **Sleutelvorm.** Normalisatie maakt `LEI:`, `CIK:` en `ISIN:`
+  ([identificatie.py](../../../backend/aimm/normalisatie/identificatie.py#L36)).
+  Opslag beslist dat een `ISIN:`-sleutel wijkt en filtert op `LEI:`
+  ([opslag.py](../../../backend/aimm/opslag.py#L367), ook regel 455 en 1067).
+  [opruimen.py](../../../backend/aimm/opruimen.py#L111) doet dat op regel 111, 118 en 131.
+- **Reeksopbouw.** Opslag leest in SQL `reeks -> 'jaren'`
+  ([opslag.py](../../../backend/aimm/opslag.py#L1128)).
+  [opruimen.py](../../../backend/aimm/opruimen.py#L54) leest `reeks["jaren"]`.
+  De applicatie leest `opgehaald_op` en `onbereikbaar`
+  ([app.py](../../../backend/aimm/app.py#L233), ook regel 259). Het rapport
+  [gegevensbasis-los-van-analyse](../.archive/gegevensbasis-los-van-analyse/report.md#L108)
+  eiste al dat `app.py` geen velden uit een reeks leest.
+
+**2. Applicatie**
+
+[`werk_bij`](../../../backend/aimm/app.py#L201) laat een onleesbare actuele levering
+alleen wijken voor een nieuwere. Die regel staat buiten
+[`gegevensbasis`](../../../backend/aimm/normalisatie/__init__.py#L161).
+
+**3. Modelregels**
+
+De verdeling naar model in de publieke ingang is in orde. Deze vier plekken bevatten
+een modelregel:
+
+- welke dossiers een bank of verzekeraar extra nodig heeft
+  ([normalisatie/\_\_init\_\_.py](../../../backend/aimm/normalisatie/__init__.py#L123));
+- dat een verzekeraar geen rapportpakketten gebruikt
+  ([normalisatie/\_\_init\_\_.py](../../../backend/aimm/normalisatie/__init__.py#L233));
+- dat alleen een bank de toelichting op de winst per aandeel meetelt
+  ([boekwaarde.py](../../../backend/aimm/normalisatie/boekwaarde.py#L56));
+- welke modellen een kasrendement of een boekwaarde krijgen
+  ([analyse/\_\_init\_\_.py](../../../backend/aimm/analyse/__init__.py#L26),
+  [analyse/prijs.py](../../../backend/aimm/analyse/prijs.py#L33)).
+
+## Gewenst gedrag
+
+Elke regel staat bij haar eigenaar. Geen bedrag, melding of schermbeeld wijzigt.
+De bouwer kiest de bewerking en zoekt per deel naar verwante gevallen. De delen
+zijn onafhankelijk; lever en bewijs ze per deel.
+
+1. **Normalisatie beantwoordt vragen over sleutel en reeks.** Opslag, opruimen en
+   de applicatie herkennen geen sleutelvoorvoegsel en lezen geen veld van de reeks.
+   Ze krijgen het antwoord via de publieke API van Normalisatie. Opslag blijft
+   onafhankelijk van Normalisatie; de applicatie geeft het antwoord door.
+   Een bestaande database werkt zonder nieuwe bronvraag.
+2. **Eén keuze van de gegevensbasis.** `gegevensbasis` weegt zelf mee dat een
+   levering nu onleesbaar is. De applicatie volgt de uitkomst. Het gedrag blijft:
+   alleen een nieuwere levering verdringt cijfers die nu niet opnieuw te berekenen zijn.
+3. **Modelregels bij het model.** Elke modelmodule biedt de vier keuzes zelf aan.
+   De gedeelde code vraagt ernaar en bevat geen voorwaarde op een modelnaam, behalve
+   de verdeling naar model in de publieke ingang.
+
+Voeg geen nieuwe architectuurregel toe. De beschermde bestanden blijven ongewijzigd.
+
+## Onafhankelijke modules
+
+| Module | Beslist na dit herstel | Kent niet |
+|---|---|---|
+| Normalisatie | sleutelsoort, opbouw van de reeks, gegevensbasis inclusief onleesbare leveringen | database, applicatie |
+| Opslag | hoe levering, reeks en keuze bewaard blijven | de vorm van een sleutel, de velden van een reeks |
+| Applicatie en opruimen | volgorde, doorgeven, bewaarregels | de vorm van een sleutel, de velden van een reeks |
+| Modelmodules | wat hun model extra vraagt of weglaat | elkaars regels |
+| Ophalen, Rapportage | ongewijzigd | |
+
+## Buiten dit rapport
+
+Deze punten uit dezelfde review vragen een besluit van Erwin of een eigen stap.
+
+- **Normvraag over vaste lijsten.** Is een vaste lijst als terugval een proefselectie?
+  Kent het register een onderneming niet, dan neemt de applicatie haar leveringen uit
+  elke vaste lijst over ([opslag.py](../../../backend/aimm/opslag.py#L395)).
+- **Vereenvoudigingen.**
+  - [ophalen/ai.py](../../../backend/aimm/ophalen/ai.py) heeft geen aanroeper.
+  - Het veld `schaal=1` wordt geschreven en nergens gelezen.
+  - De oude migratie kan weg zodra vaststaat dat `main` is gemigreerd
+    ([opslag.py](../../../backend/aimm/opslag.py#L750), [app.py](../../../backend/aimm/app.py#L264)).
+  - `Verdienkracht.onderneming` doet niets ([app.py](../../../backend/aimm/app.py#L504))
+    en `Gedeeld.deel` negeert vijf van zijn zes argumenten
+    ([bronlevering.py](../../../backend/aimm/bronlevering.py#L82)).
+  - `zet_klaar` is testomgevingscode in [app.py](../../../backend/aimm/app.py#L615).
+  - [vergelijk.py](../../../scripts/vergelijk.py#L53) speelt `lever` na met een eigen
+    brontabel.
+
+## Acceptatie
+
+Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree), op
+opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendingen.
+[`sh scripts/vergelijk.sh <startcommit>`](../../../README.md#twee-codeversies-vergelijken)
+meldt voor elk deel alles gelijk.
+
+### A. Sleutel en reeks bij Normalisatie
+
+- Buiten `backend/aimm/normalisatie` staat in `backend/aimm` geen uitvoerbare code die
+  `LEI:`, `CIK:` of `ISIN:` herkent, ook niet in SQL.
+- `opslag.py`, `opruimen.py`, `app.py` en `bronlevering.py` lezen geen veld van een reeks.
+- `sh scripts/opslagcontrole.sh` slaagt.
+- Een kopie van de bestaande database opent na de wijziging zonder nieuwe bronvraag,
+  met dezelfde actuele levering per onderneming.
+
+### B. Eén keuze
+
+`app.py` vergelijkt geen leveringen meer. Met een onleesbare actuele levering en een
+oudere leesbare blijft de actuele staan; met een nieuwere leesbare wordt die actueel.
+De kleinste automatische test bewaakt die twee gevallen bij `gegevensbasis`.
+
+### C. Modelregels
+
+De vier plekken onder Oorzaak 3 bevatten geen voorwaarde op een modelnaam.
+Het rapport noemt welke banken en verzekeraars de gebruikte lijst bevat.
+De vergelijking dekt Prijs niet: Prijs toont voor een bank en een verzekeraar
+hetzelfde als vóór de wijziging.
