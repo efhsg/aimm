@@ -9,11 +9,11 @@ tussentijdse cijfers in XBRL indient bij de SEC. Anders staat er één reden, me
 |---|---|
 | Ophalen | Namenlijst, indieningen en XBRL-instanties bij de SEC |
 | Applicatie | De zoekopdracht na de jaarstukken, binnen de bestaande functie `lever`. Een fout wordt bewaard en houdt de jaarcijfers niet tegen |
-| Normalisatie | De perioden uit het nieuwste bericht, het koppelbewijs voor een Europese onderneming ([tussentijds.py](../../../../backend/aimm/normalisatie/ondernemingen/tussentijds.py)) en de aandelenbasis |
+| Normalisatie | De perioden uit het nieuwste bericht, het koppelbewijs voor een Europese onderneming ([tussentijds.py](../../../../../backend/aimm/normalisatie/ondernemingen/tussentijds.py)) en de aandelenbasis |
 | Analyse | De som, koers / winst daarop, de leeftijd en de reden als iets open blijft |
 | Rapportage | Het gestreepte punt in de brede tegel en in de historiekaart, het vlak met twee staven bij de winst per aandeel, en de rijen onder **Bekijk bedragen** |
 
-Het [ontwerp](../../../../docs/ontwerp/design.md) en de [README](../../../../README.md) zijn bijgewerkt.
+Het [ontwerp](../../../../../docs/ontwerp/design.md) en de [README](../../../../../README.md) zijn bijgewerkt.
 
 ## Bewijs
 
@@ -93,3 +93,51 @@ die bij andere jaarcijfers hoort (ook na een eerdere bevestiging), en een misluk
 - De drie live verversingen duurden 6 tot 14 minuten, tegelijk gestart. In een aparte proef kostte het zoeken bij de SEC,
   met normaliseren, 3 tot 17 seconden; de rest is het ophalen uit ESEF.
 - Een echte storing bij de SEC is niet uitgelokt; het bewaren van de fout is getest met een nagebootste storing.
+
+<!-- promptmanager-loop-run-trace run=720 -->
+## Runspoor AIMM #125
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #125 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #125
+- Keten: `Implementation`
+- Branch: `delivery/run-720-07d-winst-sinds-het-jaarverslag` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `69a7d44dace0`, spec `0d50ca533a2b`
+
+### Release
+
+- Releasecommit: `669b966f8a29`
+- Mergecommit: `ccbc7cda51fa`
+- Gedeployde commit: `ccbc7cda51fa`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `69a7d44dace0`, spec `0d50ca533a2b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `69a7d44dace0`, spec `0d50ca533a2b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `69a7d44dace0`, spec `0d50ca533a2b`
+- Eerdere controlerondes: 2
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `bf995ee5ad68`, spec `0d50ca533a2b`, bevindingen: 2
+  - hoog: Een mislukte of onvolledige controle van de nieuwste Amerikaanse indiening kan een verouderde twaalfmaandswinst als geslaagd zoekresultaat tonen. Bij de vastgelegde levering van NextEra Energy ontbreekt het 10-Q van september in Companyfacts. Na simulatie van een storing door alleen SEC-indieningen…
+  - hoog: Bij hergebruik van een oudere volledige levering vergelijkt prijsreeks uitsluitend einddatum, valuta en numerieke winst per aandeel, waardoor het SEC-koppelbewijs en de tussentijdse bedragen bij een ander winstbegrip of afwijkende ESEF-winst kunnen horen. Shell gebruikt daadwerkelijk levering 7 voo…
+  - Tegelijk met de controles (item #12428): controles green in 56 s, review in 151 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `029fe87167bb`, spec `0d50ca533a2b`, bevindingen: 1
+  - hoog: Een eerdere geslaagde koppeling maskeert een afwijking bij een volgende verversing doordat hergebruik eerst op gelijke jaarbasis filtert en daarna de nieuwste zoekopdracht kiest. Met de opgeslagen Shell-leveringen 7 en 11 en een gesimuleerde derde levering waarin de ESEF-aandeelhouderswinst over 20…
+  - Tegelijk met de controles (item #12435): controles green in 57 s, review in 83 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `69a7d44dace0`, spec `0d50ca533a2b`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `669b966f8a29`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 02:49:08: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

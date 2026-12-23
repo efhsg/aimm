@@ -1,12 +1,12 @@
 # Stap 07d — Winst sinds het jaarverslag
 
-**Status:** accepted · Na [07c](../.archive/07c-actualiteit-van-de-winst/spec.md).
+**Status:** accepted · Na [07c](../07c-actualiteit-van-de-winst/spec.md).
 
 ## Resultaat
 
 **Wat verdiende het bedrijf in de laatste twaalf maanden waarover het heeft gerapporteerd?**
 
-[Stap 07c](../.archive/07c-actualiteit-van-de-winst/spec.md) laat zien hoe oud de jaarwinst onder
+[Stap 07c](../07c-actualiteit-van-de-winst/spec.md) laat zien hoe oud de jaarwinst onder
 koers / winst is. Deze stap vervangt die leeftijd waar dat kan door een actueler cijfer.
 Dient een onderneming haar tussentijdse cijfers in XBRL in bij de SEC, dan zie ik op **Prijs**
 naast koers / winst op de jaarwinst ook koers / winst op de laatste twaalf maanden.
@@ -28,7 +28,7 @@ Er komt geen oordeel bij. De bouwer beslist welke bewerking de software nodig he
 ## Europese onderneming met een bericht bij de SEC
 
 Shell dient elk jaar een halfjaarbericht in XBRL in bij de SEC, als formulier 6-K. Het
-jaarverslag komt bij AIMM uit ESEF. De [architectuur](../../../CLAUDE.md#architectuur) noemt
+jaarverslag komt bij AIMM uit ESEF. De [architectuur](../../../../CLAUDE.md#architectuur) noemt
 ESEF voor Europese verslaggeving. **Erwin stond op 22 december 2026 uitdrukkelijk toe** dat
 AIMM voor deze stap het tussentijdse XBRL-bericht bij de SEC gebruikt. De jaarcijfers blijven
 uit ESEF komen. De toestemming geldt alleen voor tussentijdse berichten in deze stap.
@@ -50,12 +50,12 @@ onderneming blijft de jaarwinst het bedrag uit ESEF.
 
 ## Weergave
 
-Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
-in de [schets voor Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
+Het [ontwerp voor Prijs na 07c–07g](../../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Shell](../../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
 Erwin koos daarin op 23 december 2026 de brede tegel voor koers / winst. De tekst hieronder volgt die keuze.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
-[Prijs](../../../docs/ontwerp/design.md#prijs) en [onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid).
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral
+[Prijs](../../../../docs/ontwerp/design.md#prijs) en [onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid).
 
 **Tegel koers / winst.** Waar 07 het jaarpunt toont, blijft het staan. Deze stap voegt aan de schaal van de
 brede tegel één punt toe: open, gestreept en met `≈`. Bij Netflix staat erboven `≈ 18,2` en
@@ -73,7 +73,7 @@ periode een jaar eerder. Het vlak noemt de periode, zoals "eerste halfjaar". De 
 noemt beide bedragen en dat ze niet op jaarbasis staan. Het zijn
 twee van de drie bedragen van de optelling. Bij Shell: "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
 Bij Netflix: "eerste negen maanden 2026: 2,90 tegen 1,97 USD". Erwin koos dit op 23 december 2026.
-De staven per boekjaar uit de schets horen bij [07f](../07f-koers-tegenover-gemiddelde-winst/spec.md).
+De staven per boekjaar uit de schets horen bij [07f](../../07f-koers-tegenover-gemiddelde-winst/spec.md).
 
 **Zonder tussentijds bericht** ontbreekt die regel en staat in de statusregel van de tegel
 koers / winst één reden, zoals
@@ -101,7 +101,7 @@ hetzelfde begrip als in 07 op:
     − winst per aandeel over dezelfde periode een jaar eerder
 
 Neem de vergelijkende periode uit het nieuwste bericht. Zo staan beide perioden op dezelfde
-aandelenbasis. Bepaal volgens [07b](../.archive/07b-prijs-in-perspectief/spec.md) welke
+aandelenbasis. Bepaal volgens [07b](../07b-prijs-in-perspectief/spec.md) welke
 splitsingen al zijn verwerkt. Reken voor de som de jaarwinst zo nodig om naar de basis
 van het tussentijdse bericht. Breng voor koers / winst de som en de koers op dezelfde
 basis. Toon de toegepaste factor bij **Bekijk bedragen**.
@@ -118,7 +118,7 @@ laatste boekjaar eindigt. Anders blijft de jaarwinst het enige cijfer.
 Beoordeel beide perioden afzonderlijk. Ook bij verlies of nul winst over het boekjaar
 krijgt een positieve twaalfmaandswinst een eigen punt.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
 drie bedragen per publicatie en periode, Analyse rekent en bewaart de uitkomst bij Prijs,
 Rapportage toont. Het ophalen loopt via de applicatie en eerst via Opslag.
 

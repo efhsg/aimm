@@ -72,7 +72,7 @@ Open **Prijs** bij Shell Amsterdam, Ahold Delhaize en Netflix.
 ## Buiten deze stap
 
 - Nieuwe cijfers of vergelijkingen. Die staan in
-  [07d](../../07d-winst-sinds-het-jaarverslag/spec.md) en [07e](../../07e-uitkering-in-de-prijs/spec.md).
+  [07d](../07d-winst-sinds-het-jaarverslag/spec.md) en [07e](../../07e-uitkering-in-de-prijs/spec.md).
 - De keuze van de publicatie. Bij Shell komt dezelfde winst over 2025 (3,00 USD) in de tegel uit de Britse
   indiening, bekend op 18 maart 2026, en per boekjaar uit de Nederlandse, van 12 maart 2026. Dat bepaalt de analyse
   en niet de rapportage. Het bedrag is gelijk, dus het oordeel verandert er niet door.

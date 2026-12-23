@@ -38,7 +38,7 @@ boekjaareinde, de winst per aandeel per boekjaar en de aandelenbasis. Er komt ge
 geen opvraag en geen nieuw begrip bij. De tegels en de punten van 07b houden hun waarde.
 
 De werkelijke winst sinds het jaarverslag is een andere vraag. Die beantwoordt
-[stap 07d](../../07d-winst-sinds-het-jaarverslag/spec.md) waar een XBRL-bron bestaat.
+[stap 07d](../07d-winst-sinds-het-jaarverslag/spec.md) waar een XBRL-bron bestaat.
 
 ## Weergave
 
@@ -145,7 +145,7 @@ winst over 2024 19,83 USD op de oude basis. Op dezelfde basis is dat 937,60 / 19
 
 **De winst liep werkelijk op.** Shells halfjaarbericht over 2026 meldt 2,91 USD winst per aandeel
 tegenover 1,39 USD een jaar eerder. Dat bevestigt dat een oude winst het beeld kan vertekenen.
-De cijfers zelf horen bij [07d](../../07d-winst-sinds-het-jaarverslag/spec.md).
+De cijfers zelf horen bij [07d](../07d-winst-sinds-het-jaarverslag/spec.md).
 
 ## Acceptatietest eigenaar
 
@@ -182,7 +182,7 @@ Controleer dat Verdienkracht, de andere tegels en de punten van 07b gelijk blijv
 
 ## Buiten deze stap
 
-- De winst sinds het jaarverslag. Dat is [stap 07d](../../07d-winst-sinds-het-jaarverslag/spec.md).
+- De winst sinds het jaarverslag. Dat is [stap 07d](../07d-winst-sinds-het-jaarverslag/spec.md).
 - Koers / winst op elke dag van de koersgrafiek.
 - Verwachte winst van analisten of van het bedrijf.
 - Een oordeel of grens voor "te oud".
