@@ -485,5 +485,9 @@ def test_een_zoekuitkomst_uit_een_andere_levering_telt_alleen_bij_dezelfde_jaarc
         ids = {(feit["start"], "2025-12-31", "USD", "ifrs-full:ProfitLoss"): (None, "18120" if afwijking == "winst" else "18119")}
         return tussentijds.jaarbasis(winst, {"esef": SimpleNamespace(ids=ids)})
 
-    uit = tussentijds.hergebruik({"stand": "niet_gezocht", "jaarbasis": basis()}, [{"stand": "gevonden", "jaarbasis": basis(anders)}])
-    assert uit["stand"] == ("koppeling" if anders else "gevonden")
+    # Ook een eerdere geslaagde koppeling mag de afwijking in de nieuwste zoekopdracht niet verbergen.
+    bevestigd = {"stand": "gevonden", "gezocht_op": "oud", "jaarbasis": basis()}
+    nieuwste = {"stand": "gevonden", "gezocht_op": "nieuw", "jaarbasis": basis(anders)}
+    for eigen in ({"stand": "niet_gezocht", "jaarbasis": basis()}, bevestigd):
+        uit = tussentijds.hergebruik(eigen, [eigen, bevestigd, nieuwste])
+        assert (uit["stand"], uit["gezocht_op"]) == ("koppeling" if anders else "gevonden", "nieuw")

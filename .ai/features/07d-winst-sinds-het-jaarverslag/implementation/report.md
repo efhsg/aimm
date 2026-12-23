@@ -51,13 +51,22 @@ koers / winst wijkt bij de Amerikaanse aandelen, Ahold Delhaize en Sligro iets a
 - **Shell met hergebruik** (jaarcijfers uit levering 7, zoekopdracht uit levering 11): 4,52 USD en ≈ 10,6 blijven staan. Wijkt in levering 11
   het begrip, de periode of het bedrag af, van de winst per aandeel of van de winst voor de koppeling, dan blijft alleen de
   twaalfmaandsuitkomst open met "koppeling aan de SEC niet bevestigd". De 15,9 blijft staan.
+- **Een volgende verversing van Shell** (leveringen 7 en 11 plus een nagebootste derde, een dag later). De jaarcijfers blijven steeds uit
+  levering 7 komen en koers / winst op de jaarwinst blijft 15,9:
+
+  | Derde levering | Kiest de nieuwste passende | Kiest de nieuwste, toetst daarna |
+  |---|---|---|
+  | Ongewijzigd | 4,52 USD | 4,52 USD, met de nieuwe zoekdatum |
+  | ESEF-aandeelhouderswinst 2025 van 17.837 naar 17.839 miljoen, winst per aandeel gelijk | 4,52 USD met de oude zoekdatum | Open: "koppeling aan de SEC niet bevestigd", met de nieuwe zoekdatum |
+  | Ander winstbegrip, zelfde bedrag | 4,52 USD met de oude zoekdatum | Open, dezelfde reden en de nieuwe zoekdatum |
+
 - **Scherm** bekeken op 1280 en 390 px; de pagina loopt niet over. Verlies over twaalf maanden, een jaarverlies met een positieve
   twaalfmaandswinst en een mislukte zoekopdracht zijn bekeken met nagebootste antwoorden, omdat geen van deze aandelen dat nu heeft.
 - **Controles:** `check.sh` 209 geslaagd en typecheck zonder fouten, `architectuur.sh` zonder schendingen, `opslagcontrole.sh` 33 van 33 leveringen.
 
 Nieuwe tests dekken de risico's die ongemerkt een verkeerd getal kunnen geven: een splitsing tussen jaarverslag en bericht,
 een SEC-jaarverslag dat afwijkt of ontbreekt, een ouder kwartaal terwijl het nieuwste bericht niet is gelezen, een zoekuitkomst
-die bij andere jaarcijfers hoort, en een mislukte zoekopdracht die de jaarcijfers zou tegenhouden (in een bestaande test).
+die bij andere jaarcijfers hoort (ook na een eerdere bevestiging), en een mislukte zoekopdracht die de jaarcijfers zou tegenhouden (in een bestaande test).
 
 **Herhalen:** voeg de aandelen toe via **Zoeken**, open **Prijs** en kies voor de Europese aandelen eerst **Opnieuw ophalen**.
 
@@ -69,10 +78,14 @@ die bij andere jaarcijfers hoort, en een mislukte zoekopdracht die de jaarcijfer
 - **Een onvolledige verversing gooit de zoekopdracht niet weg.** Bij alle drie de live verversingen gaf het ESEF-register één
   ouder jaarrapport niet terug. AIMM houdt dan de oudere, volledige jaarcijfers. Het scherm bleef daardoor eerst "nog niet bij de
   SEC gezocht" melden. Prijs gebruikt nu de nieuwste zoekopdracht. Elke zoekuitkomst bewaart daarvoor de winstfeiten uit het jaarverslag waarop zij rust:
-  begrip, periode, valuta en bedrag. Alleen als die gelijk zijn aan die van de gebruikte jaarcijfers, telt zij.
+  begrip, periode, valuta en bedrag. De nieuwste zoekopdracht beslist altijd, ook boven die van de
+  gekozen levering. Wijken haar winstfeiten af van de gebruikte jaarcijfers, dan blijft de uitkomst open en telt geen oudere bevestiging.
 
 ## Resterende risico's
 
+- Ontbreekt bij een verversing juist het nieuwste ESEF-jaarrapport, dan blijft de twaalfmaandswinst open tot een volgende geslaagde
+  verversing. Levert een verversing helemaal geen bruikbare jaarcijfers, dan is er geen nieuwe uitkomst om te toetsen; de vorige blijft
+  met haar eigen zoekdatum staan, naast de melding dat vernieuwen is mislukt.
 - Een oudere Amerikaanse levering zonder lijst met indieningen (Alphabet) of zonder het nieuwste bericht (NextEra) toont de
   twaalfmaandswinst pas na **Opnieuw ophalen**. Ook een terecht bedrag blijft tot dan open.
 - Een Europese onderneming wordt bij de SEC op naam gevonden. Staat zij daar onder een andere naam, dan meldt AIMM "geen

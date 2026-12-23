@@ -200,15 +200,16 @@ def jaarbasis(winst, vindplaatsen=None):
 
 
 def hergebruik(eigen, eerdere):
-    """De nieuwste zoekuitkomst voor de jaarcijfers van `eigen`, uit `eerdere` van oud naar nieuw. Zij telt alleen bij dezelfde
-    begrippen, perioden en bedragen; de koppeling en de aansluiting zijn alleen daarvoor bewezen."""
-    gezocht = [t for t in eerdere if t["stand"] != "niet_gezocht"]
-    if passend := [t for t in gezocht if t["jaarbasis"] == eigen["jaarbasis"]]:
-        return passend[-1]
-    if eigen["stand"] != "niet_gezocht" or not gezocht:
-        return eigen
+    """De zoekuitkomst voor de jaarcijfers van `eigen`: de nieuwste uit `eerdere`, van oud naar nieuw.
+
+    Bedragen en koppeling zijn alleen bewezen voor de begrippen, perioden en bedragen van haar eigen jaarverslag. Wijken die
+    af, dan blijft de uitkomst open: een oudere bevestiging zou die afwijking verbergen."""
+    nieuwste = next((t for t in reversed(eerdere) if t["stand"] != "niet_gezocht"), eigen)
+    # Een mislukte zoekopdracht en een zonder berichten rusten niet op de jaarcijfers.
+    if nieuwste["stand"] in ("mislukt", "geen") or nieuwste["jaarbasis"] == eigen["jaarbasis"]:
+        return nieuwste
     return {"stand": "koppeling", "koppeling": {"ontbreekt": "zelfde_jaarcijfers"}, "jaarbasis": eigen["jaarbasis"],
-            **{k: gezocht[-1][k] for k in ("gezocht_op",) if k in gezocht[-1]}}
+            "gezocht_op": nieuwste["gezocht_op"]}
 
 
 def _koppeling(winst, vindplaatsen, jaarverslagen, bron):
