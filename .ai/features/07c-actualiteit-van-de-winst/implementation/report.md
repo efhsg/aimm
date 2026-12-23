@@ -38,27 +38,42 @@ Via de API van de eigen testomgeving, met jaarcijfers uit de broncache en koerse
   koers / winst zijn nagebootst door de uitkomst in de browser aan te passen. ING houdt de melding van 07.
 - **Test.** Eén nieuwe test met drie gevallen in `backend/tests/test_prijs.py` bewaakt de omrekening als een splitsing al in
   de koers en nog niet in de winst zit. Een fout daar geeft een aannemelijk getal dat een factor tien verkeerd is.
-  `test_prijs.py` slaagt met het herstel hieronder (84 gevallen).
+  `test_prijs.py` slaagt met het herstel hieronder (90 gevallen).
 
-## Aandelen vervangen tussen twee jaareinden (R1-F1)
+## Aandelen vervangen tussen twee jaareinden (R1-F1 en R2-F1)
 
-**Oorzaak.** De winst van het jaar ervoor kan van vóór een aandelenvervanging zijn, terwijl de koers van erna is. Alleen de
-splitsingslijst van de nieuwe notering toetste of beide op dezelfde aandelenbasis staan. Die lijst kent de vervanging niet.
-Worden twee aandelen één, dan gaf een koers van 40 en een oude winst van 2 ten onrechte 20,0.
+**Oorzaak.** De winst van het jaar ervoor kan van vóór een aandelenvervanging zijn, terwijl de koers van erna is. De
+splitsingslijst noemt zo'n vervanging niet altijd. De begindatum van de notering bewijst evenmin dat de aandelenbasis daarna
+gelijk bleef. Een vervanging uit het jaarverslag telde alleen als FIRDS over het begin zweeg. Worden twee aandelen één, dan
+gaf een koers van 40 en een oude winst van 2 ten onrechte 20,0 tegenover 10,0.
 
-**Herstel.** Tellen de koersen pas vanaf een dag na het boekjaar van die winst, dan telt de winst alleen als het volgende
-jaarverslag hetzelfde bedrag over dat jaar meldt. Anders blijft alleen het open punt weg, met de reden. Dat geldt voor elk
-begin en elke onderbreking van de koersreeks: uit FIRDS, uit het jaarverslag of door een sprong in de koers.
+**Regel.** `_vervanging` in `normalisatie/historie.py` zoekt per boekjaar elke aanwijzing na het vorige boekjaareinde en tot en
+met de koersdatum: de opgeslagen vervanging uit het jaarverslag, ongeacht FIRDS, en elk begin of elke onderbreking van de
+koersreeks. Is er een, dan telt de eerdere winst alleen als het volgende jaarverslag hetzelfde bedrag over dat jaar meldt.
+Anders blijft alleen het open punt weg, met de reden. De koersgrenzen en het dichte punt van 07b veranderen niet.
 
-**Bewijs.** Een test met drie gevallen, elk met een begin uit FIRDS en uit het jaarverslag. Een gelijk vergelijkend bedrag
-geeft een uitkomst. Een ander bedrag (4 tegenover 2) of geen bedrag laat het punt open. Het dichte punt blijft 10,0. Op de
-vorige versie faalden de vier onzekere gevallen. Bij de negen aandelen in de testomgeving is de hele uitkomst van Prijs vóór
-en na het herstel gelijk. Shell eind 2022 blijft 11,0: de notering begon op 31 januari 2022 en het verslag over 2022
+**Bewijs.** Eén test met koers 40 en oude winst 2, voor vier situaties: zonder FIRDS, met een begin rond de vervanging, met een
+notering sinds 2021 en met alleen een begin zonder melding in het jaarverslag.
+
+| Winst van het jaar ervoor in het volgende verslag | Open punt | Dicht punt |
+|---|---|---|
+| 2, dus bevestigd | 20,0 | 10,0 |
+| 4, omgerekend | open, met reden | 10,0 |
+| ontbreekt | open, met reden | 10,0 |
+
+Op de vorige versie faalden de twee onzekere gevallen met een notering sinds 2021. Nu slaagt heel `test_prijs.py` (90 gevallen).
+Bij de negen aandelen in de testomgeving is de hele uitkomst van Prijs vóór en na het herstel gelijk. Netflix eind 2025 blijft
+47,3 en 37,1. Shell eind 2022 blijft 11,0: het jaarverslag meldt een vervanging op 29 januari 2022 en het verslag over 2022
 bevestigt de winst over 2021.
 
-**Grens.** Het punt blijft ook open als het volgende verslag de winst om een andere reden herzag. AIMM kan dat verschil niet
-van een omruil onderscheiden. De tegel koers / winst van 07 toetst een vervanging na het laatste boekjaar nog steeds alleen
-aan de splitsingslijst. Die regel is hier niet gewijzigd.
+**Grenzen**
+
+- Het punt blijft ook open als het volgende verslag de winst om een andere reden herzag. AIMM kan dat verschil niet van een
+  omruil onderscheiden.
+- De jaarcijfers bewaren alleen de laatste vervanging die het nieuwste ESEF-jaarverslag meldt. Een oudere vervanging, of een
+  bij een SEC-verslag, ziet AIMM alleen aan de koersreeks of de splitsingslijst.
+- De tegel koers / winst van 07 toetst een vervanging na het laatste boekjaar nog steeds alleen aan de splitsingslijst. Die
+  regel is hier niet gewijzigd.
 
 ## Keuzes en grenzen
 

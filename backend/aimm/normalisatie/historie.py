@@ -8,9 +8,9 @@ splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers
 `onzeker` noemt de soort en zo nodig de splitsing. De analyse maakt daar tekst van.
 
 `voor` geeft bij dezelfde slotkoers de winst van het boekjaar ervoor. Daar kan een splitsing tussen de twee jaren al in de
-koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst. Begon de notering
-tussen die twee jaareinden, dan kunnen de aandelen zijn vervangen in een verhouding die geen splitsingslijst noemt. Alleen
-hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
+koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst. Zijn de
+aandelen tussen die twee jaareinden mogelijk vervangen, dan kan dat in een verhouding zijn die geen splitsingslijst noemt.
+Alleen hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
 """
 
 from datetime import date, timedelta
@@ -35,6 +35,7 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
     winsten = _Winsten(verslagen, splitsingen.get("lijst", []))
     gemist = {b["boekjaar"]: f"Het jaarverslag over {b['boekjaar']} is gepubliceerd, maar was niet op te halen."
               for b in reeks.get("onbereikbaar", ()) if b["soort"] == "jaarverslag"}
+    gemeld = (reeks["per_aandeel"].get("vervanging") or {}).get("datum")
     uit = []
     for jaar in range(verslagen[-1]["boekjaar"] - PRIJSJAREN + 1, verslagen[-1]["boekjaar"] + 1):
         eind, bedragen, reden = winsten.jaar(jaar)
@@ -43,16 +44,24 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
             continue
         koers = _koers(dagen, deler, eind, begin, grenzen)
         vorig_eind, eerdere, geen = winsten.jaar(jaar - 1)
-        # Alleen een koers van na de laatste grens komt hier door; die grens ligt dus altijd vóór de koersdatum.
-        wissel = max((g["vanaf"] for g in (begin, *grenzen) if "vanaf" in g and g["soort"] not in _ALLEEN_SPLITSING), default="")
-        if vorig_eind and vorig_eind < wissel:
-            eerdere = {soort: b if b["bevestigd"] or b["verslag"] >= jaar else {**b, "onzeker": {"soort": "vervanging", "vanaf": wissel}}
-                       for soort, b in eerdere.items()}
+        if vorig_eind and "datum" in koers and (wissel := _vervanging(vorig_eind, koers["datum"], gemeld, begin, grenzen)):
+            eerdere = {soort: b if b["bevestigd"] or b["verslag"] >= jaar else {**b, "onzeker": wissel} for soort, b in eerdere.items()}
         uit.append({"jaar": jaar, "eind": eind, "koers": koers, **({"reden": reden} if reden else {}), "bedragen": {
             soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen) for soort, b in bedragen.items()},
             "voor": {"jaar": jaar - 1, **({"reden": gemist.get(jaar - 1, geen)} if geen else {}), "bedragen": {
                 soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen, terug=True) for soort, b in eerdere.items()}}})
     return uit
+
+
+def _vervanging(na, tot, gemeld, begin, grenzen):
+    """De aanwijzing dat de aandelen na dag `na` en tot en met dag `tot` zijn vervangen, of None.
+
+    Een vervanging die het jaarverslag meldt, telt ook als de notering al eerder begon: een begindatum bewijst niet dat de
+    aandelenbasis daarna gelijk bleef. Zonder melding telt een begin of onderbreking van de koersreeks in die periode."""
+    if gemeld and na < gemeld <= tot:
+        return {"soort": "vervanging", "gemeld": gemeld}
+    dagen = [g["vanaf"] for g in (begin, *grenzen) if "vanaf" in g and g["soort"] not in _ALLEEN_SPLITSING and na < g["vanaf"] <= tot]
+    return {"soort": "vervanging", "vanaf": max(dagen)} if dagen else None
 
 
 class _Winsten:
