@@ -5,11 +5,11 @@
 Bij Air Liquide Parijs (AI.PA, FR0000120073) geeft Prijs op 22 december 2026 over tien jaar
 +156,5% zonder dividend. De vergelijkbare koersen geven +182,2%. Met dividend blijft de
 verandering ten onrechte open. Ook Alles begint met een 10% te hoge koers.
-Zie de [proef van 07e](../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md).
+Zie de [proef van 07e](../../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md).
 
 ## Oorzaak
 
-[Normalisatie](../../../backend/aimm/normalisatie/koersreeks.py) beoordeelt de twee koersen
+[Normalisatie](../../../../backend/aimm/normalisatie/koersreeks.py) beoordeelt de twee koersen
 rond de gemelde splitsingsdatum. EODHD meldt 11 voor 10 op 7 oktober 2019. Daar verandert
 de verhouding tussen slotkoers en gecorrigeerde koers nauwelijks. AIMM concludeert dat de
 oude koersen al zijn aangepast. De reeks verandert echter twee handelsdagen later van basis.
@@ -67,7 +67,7 @@ genoeg zijn voor het oordeel over kwaliteit en prijs. Geen uitzonderingen per aa
 **Oorzaak.** De gemelde datum gold overal als de dag waarop de koersreeks van basis verandert. Zonder sprong op
 die dag gold de splitsing als al verwerkt, ook als de sprong later kwam.
 
-**Herstel.** `overgangen` in [koersreeks.py](../../../backend/aimm/normalisatie/koersreeks.py) bepaalt eenmaal per
+**Herstel.** `overgangen` in [koersreeks.py](../../../../backend/aimm/normalisatie/koersreeks.py) bepaalt eenmaal per
 splitsing de eerste koersdag op de nieuwe basis. Koersverloop, dividend, historie en analyse gebruiken die `datum`;
 wijkt de melding af, dan blijft zij bewaard als `gemeld`.
 
@@ -117,7 +117,7 @@ De melding van 7 oktober gold daardoor als al verwerkt in de koers, maar telde n
 
 **Herstel.** In `overgangen` telt de zichtbare overgang van een andere melding met dezelfde factor nu als passend, ook op een
 ex-dividenddag. Beide meldingen zijn dan `meerduidig`. De omrekening van de jaarwinst voor de laatste twaalf maanden in
-[historie.py](../../../backend/aimm/normalisatie/historie.py) keek niet naar die status en blijft nu ook open.
+[historie.py](../../../../backend/aimm/normalisatie/historie.py) keek niet naar die status en blijft nu ook open.
 
 **Bewijs**, 23 december 2026, vóór (f2c7461) en na dit herstel, met de echte koersen van AI.PA. De winst van 11 EUR over
 2018 en het tussentijdse bericht zijn proefinvoer.
@@ -132,3 +132,51 @@ ex-dividenddag. Beide meldingen zijn dan `meerduidig`. De omrekening van de jaar
 - 262 backendtests, typecontrole, architectuur en opslagcontrole (35 leveringen) zijn groen. De bestaande test kreeg dit geval erbij.
 
 **Grens.** Een dubbele melding die meer dan 31 dagen van de overgang ligt of een andere factor noemt, herkent AIMM niet als dubbel.
+
+<!-- promptmanager-loop-run-trace run=728 -->
+### Runspoor AIMM #133
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #133 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #133
+- Keten: `Bugfix`
+- Branch: `delivery/run-728-koerscorrectie-splitsingsdatum` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `1639d9fdd1b2`, spec `f8bf3a6d8b2d`
+
+#### Release
+
+- Releasecommit: `f22f3b764dcf`
+- Mergecommit: `204f155088c1`
+- Gedeployde commit: `204f155088c1`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1639d9fdd1b2`, spec `f8bf3a6d8b2d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1639d9fdd1b2`, spec `f8bf3a6d8b2d`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1639d9fdd1b2`, spec `f8bf3a6d8b2d`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e93d97282370`, spec `f8bf3a6d8b2d`, bevindingen: 3
+  - hoog: Bij een tweede melding van 11 voor 10 op de werkelijke overgangsdag 9 oktober naast die van 7 oktober sluit 'bezet' de gedeelde sprong uit van de ambiguïteitscontrole, waardoor de historische winst per aandeel in mijn proef met de echte AI.PA-koersen tweemaal wordt omgerekend van 11 naar 9,09 in pl…
+  - hoog: Bij twee passende correctiesprongen waarvan één op de gemelde datum valt, slaat de vroege terugkeer de gevraagde controle op meerduidigheid over, waardoor mijn proef met slotkoersen 121, 110, 110 en 100 en een constante gecorrigeerde koers een schijnbaar betrouwbare daling van 9,1% toont terwijl de…
+  - middel: Wanneer de gecorrigeerde koers ontbreekt, accepteert 'verwerkt' een passende slotkoersbeweging op de gemelde datum als voldoende bewijs voor omrekening, waardoor een gewone koersdaling van 121 naar 110 bij een melding van 11 voor 10 in mijn proef volledig verdwijnt zonder onzekerheidsmelding.
+  - Tegelijk met de controles (item #12578): controles green in 63 s, review in 62 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `1639d9fdd1b2`, spec `f8bf3a6d8b2d`, bevindingen: 1
+  - middel: Bij de dubbele melding van 7 en 9 oktober blijft de winstvergelijking terecht open, maar de koers/winstgrafiek presenteert beide meerduidige meldingen als twee vaststaande splitsingen van 11 voor 10, waardoor de belegger de verandering van de winst per aandeel verkeerd kan verklaren.
+  - Tegelijk met de controles (item #12585): controles green in 60 s, review in 70 s
+
+#### Acceptatieproeven
+
+- Versie `f22f3b764dcf`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-23 13:43:40: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
