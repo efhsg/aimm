@@ -1,6 +1,6 @@
 # 07h — Prijs van Europese banken
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
