@@ -131,7 +131,8 @@ Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heef
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
 Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast elkaar: koers / boekwaarde, rendement op boekwaarde en
-koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. De statusregel noemt
+koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. Een bedrag uit een
+toelichting heet in Bekijk bedragen “tabelbedrag”; Herkomst noemt dan regel, kolom, verklaring en aansluiting. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
 link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
 

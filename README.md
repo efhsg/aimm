@@ -60,6 +60,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   [Normalisatie](backend/aimm/normalisatie/boekwaarde.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
   aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook
   de XBRL-instantie met rekenrelaties van het laatste 10-K bij de levering.
+  Bij een Europese bank mag de toelichting op de winst per aandeel de winst voor gewone aandeelhouders preciezer maken.
+  De [lezer](backend/aimm/normalisatie/lezers/banktoelichting.py) neemt alleen wat de bank zelf aanwijst; het
+  [bewijs](backend/aimm/normalisatie/toelichtingsbewijs.py) beslist of het aansluit op de XBRL-feiten. Tegenspraak of een onbegrepen eenheid laat de grens staan.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

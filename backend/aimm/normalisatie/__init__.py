@@ -133,7 +133,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 104
+PUBLICATIEKEUZE = 106
 
 
 def verouderd(reeks):
