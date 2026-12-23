@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Drie afwijkingen van de [Architectuur](../../../CLAUDE.md#architectuur), vastgesteld
+Drie afwijkingen van de [Architectuur](../../../../CLAUDE.md#architectuur), vastgesteld
 in de architectuurreview op `main` (`7292dda`). De review las de code en draaide niets.
 Er is geen fout bedrag gevonden. Het gevolg is onderhoudsrisico: dezelfde regel moet
 op meer plekken tegelijk wijzigen, en geen controle merkt het op als dat misgaat.
@@ -20,7 +20,7 @@ op meer plekken tegelijk wijzigen, en geen controle merkt het op als dat misgaat
    verzekeraar of onderneming staan buiten de modelmodules.
 
 De andere twee afwijkingen uit dezelfde review staan in
-[rapportage-beslist-zelf](../.archive/rapportage-beslist-zelf/report.md). Dat rapport gaat voor.
+[rapportage-beslist-zelf](../rapportage-beslist-zelf/report.md). Dat rapport gaat voor.
 
 ## Oorzaak
 
@@ -31,23 +31,23 @@ op de plek waar het antwoord het eerst nodig was.
 **1. Opslag en opruimen**
 
 - **Sleutelvorm.** Normalisatie maakt `LEI:`, `CIK:` en `ISIN:`
-  ([identificatie.py](../../../backend/aimm/normalisatie/identificatie.py#L36)).
+  ([identificatie.py](../../../../backend/aimm/normalisatie/identificatie.py#L36)).
   Opslag beslist dat een `ISIN:`-sleutel wijkt en filtert op `LEI:`
-  ([opslag.py](../../../backend/aimm/opslag.py#L367), ook regel 455 en 1067).
-  [opruimen.py](../../../backend/aimm/opruimen.py#L111) doet dat op regel 111, 118 en 131.
+  ([opslag.py](../../../../backend/aimm/opslag.py#L367), ook regel 455 en 1067).
+  [opruimen.py](../../../../backend/aimm/opruimen.py#L111) doet dat op regel 111, 118 en 131.
 - **Reeksopbouw.** Opslag leest in SQL `reeks -> 'jaren'`
-  ([opslag.py](../../../backend/aimm/opslag.py#L1128)).
-  [opruimen.py](../../../backend/aimm/opruimen.py#L54) leest `reeks["jaren"]`.
+  ([opslag.py](../../../../backend/aimm/opslag.py#L1128)).
+  [opruimen.py](../../../../backend/aimm/opruimen.py#L54) leest `reeks["jaren"]`.
   De applicatie leest `opgehaald_op` en `onbereikbaar`
-  ([app.py](../../../backend/aimm/app.py#L233), ook regel 259). Het rapport
-  [gegevensbasis-los-van-analyse](../.archive/gegevensbasis-los-van-analyse/report.md#L108)
+  ([app.py](../../../../backend/aimm/app.py#L233), ook regel 259). Het rapport
+  [gegevensbasis-los-van-analyse](../gegevensbasis-los-van-analyse/report.md#L108)
   eiste al dat `app.py` geen velden uit een reeks leest.
 
 **2. Applicatie**
 
-[`werk_bij`](../../../backend/aimm/app.py#L201) laat een onleesbare actuele levering
+[`werk_bij`](../../../../backend/aimm/app.py#L201) laat een onleesbare actuele levering
 alleen wijken voor een nieuwere. Die regel staat buiten
-[`gegevensbasis`](../../../backend/aimm/normalisatie/__init__.py#L161).
+[`gegevensbasis`](../../../../backend/aimm/normalisatie/__init__.py#L161).
 
 **3. Modelregels**
 
@@ -55,14 +55,14 @@ De verdeling naar model in de publieke ingang is in orde. Deze vier plekken beva
 een modelregel:
 
 - welke dossiers een bank of verzekeraar extra nodig heeft
-  ([normalisatie/\_\_init\_\_.py](../../../backend/aimm/normalisatie/__init__.py#L123));
+  ([normalisatie/\_\_init\_\_.py](../../../../backend/aimm/normalisatie/__init__.py#L123));
 - dat een verzekeraar geen rapportpakketten gebruikt
-  ([normalisatie/\_\_init\_\_.py](../../../backend/aimm/normalisatie/__init__.py#L233));
+  ([normalisatie/\_\_init\_\_.py](../../../../backend/aimm/normalisatie/__init__.py#L233));
 - dat alleen een bank de toelichting op de winst per aandeel meetelt
-  ([boekwaarde.py](../../../backend/aimm/normalisatie/boekwaarde.py#L56));
+  ([boekwaarde.py](../../../../backend/aimm/normalisatie/boekwaarde.py#L56));
 - welke modellen een kasrendement of een boekwaarde krijgen
-  ([analyse/\_\_init\_\_.py](../../../backend/aimm/analyse/__init__.py#L26),
-  [analyse/prijs.py](../../../backend/aimm/analyse/prijs.py#L33)).
+  ([analyse/\_\_init\_\_.py](../../../../backend/aimm/analyse/__init__.py#L26),
+  [analyse/prijs.py](../../../../backend/aimm/analyse/prijs.py#L33)).
 
 ## Gewenst gedrag
 
@@ -101,24 +101,24 @@ Deze punten uit dezelfde review vragen een besluit van Erwin of een eigen stap.
 
 - **Normvraag over vaste lijsten.** Is een vaste lijst als terugval een proefselectie?
   Kent het register een onderneming niet, dan neemt de applicatie haar leveringen uit
-  elke vaste lijst over ([opslag.py](../../../backend/aimm/opslag.py#L395)).
+  elke vaste lijst over ([opslag.py](../../../../backend/aimm/opslag.py#L395)).
 - **Vereenvoudigingen.**
-  - [ophalen/ai.py](../../../backend/aimm/ophalen/ai.py) heeft geen aanroeper.
+  - [ophalen/ai.py](../../../../backend/aimm/ophalen/ai.py) heeft geen aanroeper.
   - Het veld `schaal=1` wordt geschreven en nergens gelezen.
   - De oude migratie kan weg zodra vaststaat dat `main` is gemigreerd
-    ([opslag.py](../../../backend/aimm/opslag.py#L750), [app.py](../../../backend/aimm/app.py#L264)).
-  - `Verdienkracht.onderneming` doet niets ([app.py](../../../backend/aimm/app.py#L504))
+    ([opslag.py](../../../../backend/aimm/opslag.py#L750), [app.py](../../../../backend/aimm/app.py#L264)).
+  - `Verdienkracht.onderneming` doet niets ([app.py](../../../../backend/aimm/app.py#L504))
     en `Gedeeld.deel` negeert vijf van zijn zes argumenten
-    ([bronlevering.py](../../../backend/aimm/bronlevering.py#L82)).
-  - `zet_klaar` is testomgevingscode in [app.py](../../../backend/aimm/app.py#L615).
-  - [vergelijk.py](../../../scripts/vergelijk.py#L53) speelt `lever` na met een eigen
+    ([bronlevering.py](../../../../backend/aimm/bronlevering.py#L82)).
+  - `zet_klaar` is testomgevingscode in [app.py](../../../../backend/aimm/app.py#L615).
+  - [vergelijk.py](../../../../scripts/vergelijk.py#L53) speelt `lever` na met een eigen
     brontabel.
 
 ## Acceptatie
 
-Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree), op
+Lever het bewijs in de eigen [worktree](../../../../README.md#testen-in-de-worktree), op
 opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendingen.
-[`sh scripts/vergelijk.sh <startcommit>`](../../../README.md#twee-codeversies-vergelijken)
+[`sh scripts/vergelijk.sh <startcommit>`](../../../../README.md#twee-codeversies-vergelijken)
 meldt voor elk deel alles gelijk. Deze vergelijking dekt vooral deel 3
 (Normalisatie en Verdienkracht). Ze toetst het opruimen, `werk_bij` en Prijs niet.
 
@@ -231,3 +231,47 @@ Travelers, ABN AMRO, NN en Tryg uit `loop-65`. Hun prijsbronnen zijn eenmaal opg
   is niet gewijzigd.
 - `zet_klaar` leest `jaren` uit de analyse-uitkomst, niet uit de reeks. Die testomgevingscode valt
   buiten dit rapport en is niet gewijzigd.
+
+<!-- promptmanager-loop-run-trace run=740 -->
+### Runspoor AIMM #145
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #145 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #145
+- Keten: `Bugfix`
+- Branch: `delivery/run-740-regels-bij-hun-eigenaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `42d8cdafe82d`, spec `2c527b9dd75b`
+
+#### Release
+
+- Releasecommit: `83bbbc491c38`
+- Mergecommit: `50fa3b62f5c0`
+- Gedeployde commit: `50fa3b62f5c0`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `42d8cdafe82d`, spec `2c527b9dd75b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `42d8cdafe82d`, spec `2c527b9dd75b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `42d8cdafe82d`, spec `2c527b9dd75b`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `42d8cdafe82d`, spec `2c527b9dd75b`, bevindingen: 2
+  - middel: De opslagcontrole maakt Broncache zonder 'voorlopig' en stopt daardoor bij een voorlopige en bevestigde sleutel voor hetzelfde ISIN met een TypeError, terwijl de startversie het register gewoon beoordeelt en de huidige echte cache met één sleutel per ISIN deze regressie niet blootlegt.
+  - laag: Bij iedere gewone melding zoekt Normalisatie tweemaal de nieuwste levering en verwerkt zij alle ophaaltijden opnieuw, terwijl 'laatst\_opgehaald' alleen nodig is wanneer een vastgelegde opvraagfout tegen een begintijd moet worden afgewogen.
+  - Tegelijk met de controles (item #12810): controles green in 61 s, review in 66 s
+
+#### Acceptatieproeven
+
+- Versie `83bbbc491c38`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-23 23:41:07: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

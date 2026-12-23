@@ -18,7 +18,7 @@ en geen controle merkt dat op.
    A1 behandelt `opruimen.py` niet als applicatie.
 
 De andere drie afwijkingen uit dezelfde review staan in
-[regels-bij-hun-eigenaar](../../regels-bij-hun-eigenaar/report.md).
+[regels-bij-hun-eigenaar](../regels-bij-hun-eigenaar/report.md).
 
 ## Oorzaak
 
