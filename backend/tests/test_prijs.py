@@ -210,6 +210,19 @@ def test_een_splitsing_geeft_geen_daling_en_geen_dubbele_correctie(voor, tot, ee
     assert (reeks["punten"][0][1], bool(reeks["grenzen"])) == (eerste, eerste == "110.29")
 
 
+@pytest.mark.parametrize("gemeld, punten", [
+    (["2019-10-07"], ["115.45", "117.00", "115.05", "116.20"]),
+    (["2019-10-07", "2019-10-08"], ["116.20"]),  # één overgang onderbouwt geen twee omrekeningen
+])
+def test_een_splitsing_telt_vanaf_de_dag_waarop_de_koersreeks_overgaat(gemeld, punten):
+    # Air Liquide: EODHD meldt 7 oktober, koers en correctie gaan op 9 oktober over.
+    dagen = {d: (Decimal(k), Decimal(c)) for d, k, c in (("2019-10-04", "127.0001", "75.7910"), ("2019-10-07", "128.7", "76.8055"),
+                                                         ("2019-10-08", "126.5551", "75.5254"), ("2019-10-09", "116.2", "76.2804"))}
+    lijst = koersreeks.overgangen(dagen, [{"datum": d, "nieuw": "11", "oud": "10"} for d in gemeld], ())
+    reeks = koersreeks.vergelijkbaar(dagen, 1, {"soort": "onbevestigd"}, {"vanaf": "1900-01-01", "tot": "2026-12-22", "lijst": lijst})
+    assert [round(Decimal(k), 2) for _, k in reeks["punten"]] == [Decimal(k) for k in punten]
+
+
 @pytest.mark.parametrize("wisselkoersen, datum", [
     ({"2026-12-18": 1.06, "2026-12-21": 1.07044}, "2026-12-21"),
     ({"2026-12-21": 1.07044, "2026-12-22": 1.07}, "2026-12-22"),

@@ -61,3 +61,48 @@ genoeg zijn voor het oordeel over kwaliteit en prijs. Geen uitzonderingen per aa
 3. Vergelijk voor en na met dezelfde vastgelegde invoer van de beschikbare EU- en VS-noteringen.
    Meld de dekking, andere getroffen aandelen en het effect van verschillen. Controleer ook een
    reeds verwerkte splitsing en een onzekere overgang. Hergebruik het bewijs uit de bronproef.
+
+## Reparatie
+
+**Oorzaak.** De gemelde datum gold overal als de dag waarop de koersreeks van basis verandert. Zonder sprong op
+die dag gold de splitsing als al verwerkt, ook als de sprong later kwam.
+
+**Herstel.** `overgangen` in [koersreeks.py](../../../backend/aimm/normalisatie/koersreeks.py) bepaalt eenmaal per
+splitsing de eerste koersdag op de nieuwe basis. Koersverloop, dividend, historie en analyse gebruiken die `datum`;
+wijkt de melding af, dan blijft zij bewaard als `gemeld`.
+
+- Een splitsing die op de gemelde datum niet zichtbaar is, verschuift alleen naar een dag binnen 31 dagen waarop de
+  correctie van EODHD tot op de afronding met de factor verandert, zonder dividend of andere splitsing. De bestaande toets
+  beslist daarna of ook de koers past. Zo niet, dan begint de lijn bij die overgang, met de reden.
+- Eén overgang onderbouwt één omrekening. Passen meer sprongen bij een melding of meer meldingen bij een koersdag,
+  dan begint de lijn daar, met de reden. Een letterlijk herhaalde bronregel telt eenmaal.
+- `PRIJSVERSIE` 18 werkt opgeslagen uitkomsten bij. De tabel onder de koersgrafiek toont beide datums en de gebruikte koersen.
+
+**Bewijs**, 23 december 2026, met koersen tot en met 22 december. Voor (965b214) en na rekenen op dezelfde eenmalig
+vastgelegde invoer.
+
+| Air Liquide Parijs | Begin voor | Begin na | Zonder dividend voor → na | Met dividend voor → na |
+|---|---:|---:|---|---|
+| Alles, vanaf 17 juni 2002 | 29,5286 | 26,8441 | +523,3% → +585,7% | open → +729,3% |
+| 10 jaar | 71,7506 | 65,2278 | +156,5% → +182,2% | open → +217,4% |
+| 5 jaar | 112,9527 | gelijk | +63,0% | +75,0% |
+| 3 jaar | 146,5785 | gelijk | +25,6% | +31,7% |
+| 1 jaar | 145,4545 | gelijk | +26,5% | +28,9% |
+
+- **Scherm.** Alle vijf perioden tonen deze waarden. De onderbouwing toont 8 oktober 2019 126,5551 → 86,4388 en
+  9 oktober 116,20 → 87,3028, met de melding van 7 oktober.
+- **Dekking.** 33 noteringen (18 EU en Londen, 15 VS), de volledige uitkomst van Prijs inclusief historische waarderingen. Alleen AI.PA
+  verschilt, en daar alleen het koersverloop en de splitsingsdatum. De andere 32 zijn gelijk.
+- **Al verwerkt en onzeker.** Ahold Delhaize 2007, 2014 en 2016 en ASML 2007 blijven verwerkt; ASML 26 november 2012 blijft onzeker.
+- **Kunstmatig verschoven meldingen** (2 en 7 dagen eerder en later) op de echte reeksen: 201 van 208 komen op de juiste
+  koersdag uit. De overige 7 betreffen Heineken 2001 en TotalEnergies 2006, waar de overgang op een ex-dividenddag valt.
+- **Dubbele melding bij AI.PA.** Dezelfde regel tweemaal geeft 65,2278. Met een tweede melding op 8 oktober begint de lijn op
+  9 oktober 2019, met de reden. De perioden van 1, 3 en 5 jaar blijven gelijk.
+- **Bijwerken.** Na een herstart stonden alle 32 opgeslagen uitkomsten op versie 18; bij de drie nagekeken aandelen was de ophaaltijd ongewijzigd.
+- **Controles.** 261 backendtests, typecontrole, architectuur en opslagcontrole (35 leveringen) zijn groen. Eén nieuwe test
+  met twee gevallen bewaakt de verschoven overgang en de dubbele melding.
+
+**Grenzen.** Valt een verschoven overgang samen met een dividend, dan herkent AIMM haar niet. Bij een factor boven circa 1,2
+begint de lijn dan meestal later, met de reden; bij een kleinere factor kan de lijn onopgemerkt afwijken, al toetst AIMM de verandering
+met dividend apart. Dit kwam in de 33 reeksen niet voor. Is een gemelde splitsing aan het eind van de reeks nog niet
+zichtbaar, dan geldt zij als verwerkt tot de overgang in de koersen staat.

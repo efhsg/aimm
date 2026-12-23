@@ -5,8 +5,9 @@ import styles from "./verdienkracht.module.css";
 
 type Punt = [datum: string, koers: string];
 type Zijde = { datum: string; geleverd: string; vergelijkbaar: string };
-type Splitsing = { datum: string; nieuw: string; oud: string; verwerkt: boolean; voor: Zijde; na: Zijde };
-type Grens = { vanaf: string; soort: string; van?: string | null; tot?: string | null; datum?: string; nieuw?: string; oud?: string };
+/** `datum` is de eerste koersdag op de nieuwe basis, `gemeld` de datum bij EODHD als die afwijkt. */
+type Splitsing = { datum: string; gemeld?: string; nieuw: string; oud: string; verwerkt: boolean; voor: Zijde; na: Zijde };
+type Grens = { vanaf: string; soort: string; van?: string | null; tot?: string | null; datum?: string; gemeld?: string; nieuw?: string; oud?: string };
 type Venster = { begin: Punt; eind: Punt; punten: number; verandering: string | null; korter: boolean;
   /** Ontbreekt bij minder dan twee koersen. */
   dividend?: { som: string; verandering: string; reden?: undefined } | { reden: string } };
@@ -64,7 +65,8 @@ export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
             <td className={styles.waarde}><strong>{perAandeel(venster.begin[1], valuta, 8)}</strong></td></tr>
           {splitsingen.map(s => <tr key={s.datum}>
             <th scope="row">Splitsing {getalOfDeel(s.nieuw)} voor {getalOfDeel(s.oud)}
-              <small className={`muted ${styles.herkomst}`}>{dag(s.datum)}</small></th>
+              <small className={`muted ${styles.herkomst}`}>{dag(s.datum)}{
+                s.gemeld && <><br/>EODHD meldt {dag(s.gemeld)}; koers en correctie gaan hier over</>}</small></th>
             <td className={styles.waarde}><strong>{s.verwerkt ? "al verwerkt door EODHD"
               : `oudere koersen × ${getalOfDeel(s.oud)} ÷ ${getalOfDeel(s.nieuw)}`}</strong>
               {[s.voor, s.na].map(z => <small key={z.datum} className={styles.herkomst}>{dag(z.datum)}: geleverd{" "}
@@ -109,7 +111,8 @@ function grenstekst(g: Grens, begin: Begin) {
   if (g.soort === "vervangen") return `Alleen de laatste koers telt. Op deze beurs is eerder ${oud} verhandeld en de dag van de wisseling is niet bekend.`;
   if (g.soort === "onderbreking") return `De lijn begint op ${dag(g.vanaf)}. Daarvoor zit een onderbreking of een sprong die geen splitsing verklaart; oudere koersen zijn niet aantoonbaar vergelijkbaar.`;
   if (g.soort === "splitsing") return `De lijn begint op ${dag(g.vanaf)}. Niet vast te stellen of de geleverde koersen de splitsing van ${
-    getalOfDeel(g.nieuw!)} voor ${getalOfDeel(g.oud!)} op ${dag(g.datum!)} al bevatten.`;
+    getalOfDeel(g.nieuw!)} voor ${getalOfDeel(g.oud!)} op ${dag(g.datum!)}${
+    g.gemeld ? ` (door EODHD gemeld op ${dag(g.gemeld)})` : ""} al bevatten.`;
   return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.van && g.tot ? `dekt ${dag(g.van)} tot en met ${dag(g.tot)}` : "ontbreekt"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
 }
 
