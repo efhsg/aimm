@@ -20,7 +20,7 @@ op meer plekken tegelijk wijzigen, en geen controle merkt het op als dat misgaat
    verzekeraar of onderneming staan buiten de modelmodules.
 
 De andere twee afwijkingen uit dezelfde review staan in
-[rapportage-beslist-zelf](../rapportage-beslist-zelf/report.md). Dat rapport gaat voor.
+[rapportage-beslist-zelf](../.archive/rapportage-beslist-zelf/report.md). Dat rapport gaat voor.
 
 ## Oorzaak
 

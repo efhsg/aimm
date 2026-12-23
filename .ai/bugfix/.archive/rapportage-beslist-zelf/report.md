@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Twee afwijkingen van de [Architectuur](../../../CLAUDE.md#architectuur), vastgesteld
+Twee afwijkingen van de [Architectuur](../../../../CLAUDE.md#architectuur), vastgesteld
 in de architectuurreview op `main` (`7292dda`). De review las de code en draaide niets.
 Er is geen fout bedrag gevonden en niets is op het scherm gezien. Het gevolg is
 onderhoudsrisico: een regel kan op de ene plek wijzigen en op de andere blijven staan,
@@ -18,7 +18,7 @@ en geen controle merkt dat op.
    A1 behandelt `opruimen.py` niet als applicatie.
 
 De andere drie afwijkingen uit dezelfde review staan in
-[regels-bij-hun-eigenaar](../regels-bij-hun-eigenaar/report.md).
+[regels-bij-hun-eigenaar](../../regels-bij-hun-eigenaar/report.md).
 
 ## Oorzaak
 
@@ -30,36 +30,36 @@ het eerst nodig was.
 
 - **Onzekerheid.** Het scherm leidt uit de naam van de bron af dat het
   uitkeringsrendement `≈` krijgt
-  ([prijs.tsx](../../../frontend/app/prijs.tsx#L183),
-  [uitkering.tsx](../../../frontend/app/uitkering.tsx#L64)). De analyse levert die
+  ([prijs.tsx](../../../../frontend/app/prijs.tsx#L183),
+  [uitkering.tsx](../../../../frontend/app/uitkering.tsx#L64)). De analyse levert die
   markering niet mee. De uitkomst zelf is een aanvaarde keuze uit
-  [07e](../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md#L94).
+  [07e](../../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md#L94).
 - **Classificatie.** Het scherm bepaalt of een jaar overschot, ondergrens of tekort is
-  ([verschilgrafiek.tsx](../../../frontend/app/verdienkracht/verschilgrafiek.tsx#L41)).
+  ([verschilgrafiek.tsx](../../../../frontend/app/verdienkracht/verschilgrafiek.tsx#L41)).
   De analyse levert alleen de bedragen en grenzen
-  ([herinvestering.py](../../../backend/aimm/analyse/herinvestering.py#L24)).
+  ([herinvestering.py](../../../../backend/aimm/analyse/herinvestering.py#L24)).
 - **Periodesoort.** Het scherm maakt uit dagdrempels kwartaal, halfjaar of negen
   maanden, en neemt aan dat het lopende boekjaar het boekjaar plus één is
-  ([twaalfmaanden.tsx](../../../frontend/app/twaalfmaanden.tsx#L28)).
+  ([twaalfmaanden.tsx](../../../../frontend/app/twaalfmaanden.tsx#L28)).
 - **Naam van de post.** De waterval noemt de post altijd "Leases"
-  ([winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L196)).
+  ([winstkwaliteit.tsx](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx#L196)).
   De analyse noemt haar "Leasebetalingen" en bij US GAAP "Aflossing van financiële
-  leases" ([kasstroom.py](../../../backend/aimm/analyse/kasstroom.py#L157)).
+  leases" ([kasstroom.py](../../../../backend/aimm/analyse/kasstroom.py#L157)).
 - **Taxonomiebegrippen.** Schermcode noemt en zoekt XBRL-begrippen op naam
-  ([rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx#L45), regel 45 tot 58).
+  ([rendement.tsx](../../../../frontend/app/verdienkracht/rendement.tsx#L45), regel 45 tot 58).
 
 **2. Bewaking**
 
-- [De gedragstest](../../../backend/tests/test_bronlevering.py#L95) toetst `lever` met
+- [De gedragstest](../../../../backend/tests/test_bronlevering.py#L95) toetst `lever` met
   de adapter `Gedeeld`. De belegger volgt
-  [`Verdienkracht.beschikbaar`](../../../backend/aimm/app.py#L459). Volgens de code
+  [`Verdienkracht.beschikbaar`](../../../../backend/aimm/app.py#L459). Volgens de code
   stopt die route wel bij een leesfout of strijdige koppeling.
-- De leescontrole staat dubbel: in [app.py](../../../backend/aimm/app.py#L449) en in
-  [bronlevering.py](../../../backend/aimm/bronlevering.py#L61). Daardoor bewijst de test
+- De leescontrole staat dubbel: in [app.py](../../../../backend/aimm/app.py#L449) en in
+  [bronlevering.py](../../../../backend/aimm/bronlevering.py#L61). Daardoor bewijst de test
   van de ene niets over de andere.
-- [regels.toml](../../../scripts/architectuur/regels.toml#L13) noemt `aimm.opruimen`
+- [regels.toml](../../../../scripts/architectuur/regels.toml#L13) noemt `aimm.opruimen`
   niet als applicatie, terwijl de module zichzelf zo noemt
-  ([opruimen.py](../../../backend/aimm/opruimen.py#L1)).
+  ([opruimen.py](../../../../backend/aimm/opruimen.py#L1)).
 
 ## Gewenst gedrag
 
@@ -76,11 +76,11 @@ ze per deel.
    de analyse al in `regels` levert, ook als het bedrag ontbreekt. Op 375 pixels
    breed mag de naam alleen tussen woorden afbreken.
    Zoek verwante gevallen in de schermcode. Eén is bekend: welke jaren een lijn verbindt
-   ([kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx#L114)).
+   ([kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx#L114)).
 2. **De bewaking dekt de route van de belegger.** De leescontrole staat op één plek,
    en de gedragstest bewijst volgorde en uitzonderingen voor de route die de belegger
    gebruikt. A1 behandelt `aimm.opruimen` als applicatie. Dit rapport staat daarvoor
-   uitdrukkelijk toe dat [regels.toml](../../../scripts/architectuur/regels.toml#L13)
+   uitdrukkelijk toe dat [regels.toml](../../../../scripts/architectuur/regels.toml#L13)
    op die ene regel wijzigt. De andere beschermde bestanden blijven ongewijzigd.
    Voeg geen nieuwe architectuurregel toe.
 
@@ -100,21 +100,21 @@ Deze punten uit dezelfde review vragen een besluit van Erwin of een eigen stap.
 
 - **`≈` bij het kasrendement.** Het kasrendement rust op dezelfde beurswaarde als het
   uitkeringsrendement, maar krijgt geen `≈` bij een aantal zonder peildatum
-  ([prijs.tsx](../../../frontend/app/prijs.tsx#L198)). Dat volgt
-  [07b](../../features/.archive/07b-prijs-in-perspectief/spec.md#L203) en
-  [07e](../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md#L94).
+  ([prijs.tsx](../../../../frontend/app/prijs.tsx#L198)). Dat volgt
+  [07b](../../../features/.archive/07b-prijs-in-perspectief/spec.md#L203) en
+  [07e](../../../features/.archive/07e-uitkering-in-de-prijs/implementation/report.md#L94).
   Gelijktrekken is een zichtbare keuze voor Erwin.
 - **Normvragen over de bewaking.**
   - Vallen prijsbronnen onder "Eerst Opslag raadplegen"?
-    [`_haal_prijsbronnen`](../../../backend/aimm/app.py#L402) is een tweede plek die
+    [`_haal_prijsbronnen`](../../../../backend/aimm/app.py#L402) is een tweede plek die
     ophalen start. Zij raadpleegt eerst Opslag, maar staat niet in de A1-ingangen en
     niet in de gedragstest.
   - De Architectuur noemt `opruimen.py` niet als deel van de applicatie.
 - **Bewaking buiten A1.** De gedeelde modules `noteringen.py`, `brondata.py`,
   `boekjaren.py` en `aandelensoort.py` hebben geen regel. De frontend en SQL in scripts
-  vallen buiten de controle; [proef_overgang.py](../../../scripts/proef_overgang.py#L131)
+  vallen buiten de controle; [proef_overgang.py](../../../../scripts/proef_overgang.py#L131)
   schrijft rechtstreeks in tabellen van Opslag.
-- **Geen bronproef voor Prijs.** [vergelijk.py](../../../scripts/vergelijk.py#L31)
+- **Geen bronproef voor Prijs.** [vergelijk.py](../../../../scripts/vergelijk.py#L31)
   vergelijkt Prijs niet.
 - **Tests.** 95 testfuncties in 22 bestanden tegenover de eis "alleen essentiële tests".
   Veel tests lopen via private namen. Overlap die weg kan na een bronproef op dezelfde
@@ -123,7 +123,7 @@ Deze punten uit dezelfde review vragen een besluit van Erwin of een eigen stap.
 
 ## Acceptatie
 
-Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree), op
+Lever het bewijs in de eigen [worktree](../../../../README.md#testen-in-de-worktree), op
 opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendingen.
 
 ### A. Rapportage toont
@@ -131,7 +131,7 @@ opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendin
 - De vijf vindplaatsen onder Oorzaak 1 bevatten geen drempel, classificatie, vaste
   naam voor de leasepost of begripsnaam meer. Het rapport noemt de verwante gevallen die zijn
   gevonden en wat ermee is gedaan.
-- [`sh scripts/vergelijk.sh <startcommit>`](../../../README.md#twee-codeversies-vergelijken):
+- [`sh scripts/vergelijk.sh <startcommit>`](../../../../README.md#twee-codeversies-vergelijken):
   de jaarcijfers zijn gelijk. Naast nieuwe velden is de hogere `analyseversie`
   het enige verschil in de analyse.
 - Open Verdienkracht en Prijs voor een aandeel met opgeslagen uitkomsten van vóór
@@ -245,3 +245,46 @@ De analyse levert de vijf uitkomsten nu mee. De schermcode toont ze alleen nog.
   staat er ‘Uitsplitsing’.
 - De beheeropdracht meldt een beschadigd bestand nu met dezelfde zin als de belegger ziet. Is alleen
   de bevestigende identificatie van een levering beschadigd, dan noemt de melding de levering zelf.
+
+<!-- promptmanager-loop-run-trace run=739 -->
+### Runspoor AIMM #144
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #144 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #144
+- Keten: `Bugfix`
+- Branch: `delivery/run-739-rapportage-beslist-zelf` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `f3707bca23e8`, spec `4ff7a58e395b`
+
+#### Release
+
+- Releasecommit: `7bf5f648c577`
+- Mergecommit: `ce85fa09c45f`
+- Gedeployde commit: `ce85fa09c45f`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f3707bca23e8`, spec `4ff7a58e395b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f3707bca23e8`, spec `4ff7a58e395b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f3707bca23e8`, spec `4ff7a58e395b`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `f3707bca23e8`, spec `4ff7a58e395b`, bevindingen: 1
+  - middel: Broncache.controleer herhaalt de leeslus van Broncache.levering, die de beleggersroute bij cachehergebruik nog rechtstreeks gebruikt, waardoor een gesimuleerde beschadiging van GLEIF in de echte Shell-levering via controleer de bronnaam verliest en via levering behoudt: deel de leescontrole met beh…
+  - Tegelijk met de controles (item #12793): controles green in 69 s, review in 82 s
+
+#### Acceptatieproeven
+
+- Versie `7bf5f648c577`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-23 22:35:54: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
