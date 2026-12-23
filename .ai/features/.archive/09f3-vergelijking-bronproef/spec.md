@@ -3,28 +3,31 @@
 **Status:** accepted
 
 Deze stap staat op `main`. Zie het [bouwverslag](implementation/report.md),
-de [beheeropdracht](../../../README.md#broncache-aanvullen-of-verversen)
-en de [vergelijking van twee codeversies](../../../README.md#twee-codeversies-vergelijken).
+de [beheeropdracht](../../../../README.md#broncache-aanvullen-of-verversen)
+en de [vergelijking van twee codeversies](../../../../README.md#twee-codeversies-vergelijken).
+
+Sinds [09l](../09l-een-broncache/spec.md) delen de app en de beheeropdracht dezelfde
+broncache en bewaren beide daarin. Waar deze spec en 09l verschillen, geldt 09l.
 
 ## Resultaat
 
 **Kan ik één nieuwe jaarrekening meenemen en de eerdere vergelijking nog
 steeds herhalen?**
 
-Na [09f2](../.archive/09f2-gedeelde-bronleveringen/spec.md) kan ik buiten de Loop
+Na [09f2](../09f2-gedeelde-bronleveringen/spec.md) kan ik buiten de Loop
 voor één aangewezen rapporterende onderneming de ontbrekende levering
 aanvullen of bewust een nieuwe levering ophalen. Ik zie welke levering is
 gebruikt, wanneer de bronnen zijn opgehaald en of er een externe opvraag was.
 De overige ondernemingen houden exact dezelfde leveringen.
 
 Dit werkt voor elk aandeel, ook buiten de 20 ondernemingen van #65.
-De [oorspronkelijke selectie](/opt/dev/aim/aimm-cache/selecties/loop-65.json)
+De [oorspronkelijke selectie](../../../../docs/broncache.md) `loop-65`
 blijft intact. Het vergelijkingscommando van 09f2 blijft alleen lezen en
-kan zelf geen aanvulling of verversing starten. Ik kan in [vergelijk.sh](../../../scripts/vergelijk.sh)
+kan zelf geen aanvulling of verversing starten. Ik kan in [vergelijk.sh](../../../../scripts/vergelijk.sh)
 een lijst met haar verwachte SHA-256 kiezen. Zonder die keuze blijven
 `loop-65` en haar oorspronkelijke SHA-256 de standaard.
 
-A1 bewaakt de [centrale opvraag van financiële bronleveringen](../../../CLAUDE.md#architectuur).
+A1 bewaakt de [centrale opvraag van financiële bronleveringen](../../../../CLAUDE.md#architectuur).
 Van de beschermde bestanden veranderden er voor 09f3 twee.
 
 - `scripts/architectuur/regels.toml` benoemt de centrale applicatiefunctie
@@ -35,19 +38,21 @@ De bescherming blijft van kracht. De voorbeelden en de Loop-configuratie blijven
 
 ## Eén onderneming per opdracht
 
-De applicatiefunctie [`lever`](../../../backend/aimm/bronlevering.py)
+De applicatiefunctie [`lever`](../../../../backend/aimm/bronlevering.py)
 beslist over hergebruik of ophalen. De aanroeper bepaalt waar de levering wordt gebruikt.
 
-- Verdienkracht leest en bewaart via [Jaarcijfers](../../../backend/aimm/opslag.py)
-  in de database met `/app/bronnen`. Na het ophalen roept de
-  [applicatie](../../../backend/aimm/app.py) vanuit `verzamel` de functie
-  `werk_bij` aan. Normalisatie kiest de actuele gegevensbasis. De gedeelde
-  proefcache is hiervoor niet nodig.
-- De beheeropdracht gebruikt [Broncache](../../../backend/aimm/opslag.py)
+- Verdienkracht bewaart de keuze, de jaarcijfers en de analyses via
+  [Jaarcijfers](../../../../backend/aimm/opslag.py) in de database. De bronbestanden
+  en het register van leveringen staan in de gedeelde broncache. Na het ophalen roept de
+  [applicatie](../../../../backend/aimm/app.py) vanuit `verzamel` de functie
+  `werk_bij` aan. Normalisatie kiest de actuele gegevensbasis.
+- De beheeropdracht gebruikt [Broncache](../../../../backend/aimm/opslag.py)
   om de gedeelde cache te lezen en aan te vullen. Ook een levering uit
   een andere lijst telt mee. ‘Alleen lokaal’ betekent dat de levering
   buiten de gedeelde cache via Opslag aan de beheeropdracht is meegegeven.
-  De opdracht vereist geen databaseverbinding en wijzigt Verdienkracht niet.
+  De opdracht vereist geen databaseverbinding. Zij zet de levering ook in het
+  register. De app neemt die alleen over voor een onderneming zonder eigen
+  keuze in de database. Een bestaande keuze in Verdienkracht blijft staan.
 
 Vraag ook bij verversen eerst aan Opslag wat beschikbaar is voor het
 verzoek (ISIN en noteringscode) en een eventuele bestaande registratie.
@@ -65,7 +70,7 @@ Ophalen raadpleegt de cache niet en Opslag start geen download.
 | Opslag meldt bij de eerste controle een leesfout, beschadiging of onzekere koppeling | Meld de oorzaak en behoud de vorige keuze. Geen bronverzoeken, ook niet bij verversen. |
 | Pas de opgehaalde identificatie blijkt de registratie niet te bevestigen | Stop na de identificatie. Meld de oorzaak en behoud de vorige keuze. Vraag geen jaarstukken meer op. |
 
-Gebruik de [bestaande identificatie](../../../backend/aimm/normalisatie/__init__.py).
+Gebruik de [bestaande identificatie](../../../../backend/aimm/normalisatie/__init__.py).
 Controleer na identificatie de koppeling met `controleer_koppeling`.
 Bij strijd met de registratie stopt de verwerking met een melding.
 Blijkt bij aanvullen dat de onderneming al een bruikbare levering heeft,
@@ -82,7 +87,7 @@ Gebruik het bereik van A1 uit 09f2. Meld directe aanroepen van
 Het zoeken naar een beursnotering valt hierbuiten. Laat A1 geen
 uitvoeringsvolgorde of voorwaarden uit de broncode afleiden.
 
-De [gedragstest](../../../backend/tests/test_bronlevering.py) controleert zonder
+De [gedragstest](../../../../backend/tests/test_bronlevering.py) controleert zonder
 netwerk dat de applicatie Opslag vóór de eerste externe opvraag raadpleegt,
 ook bij verversen, en alleen ophaalt wanneer dat mag. De proef omvat een
 nieuw aandeel en verversen met een `ISIN:`-sleutel. Bij tegenstrijdige
@@ -94,10 +99,10 @@ invoer. Voer de netwerkloze proef uit 09f2 uit met het gewijzigde script.
 
 ## Eén cache voor alle aandelen
 
-Gebruik de [vaste opslag, back-up en controles van 09f2](../.archive/09f2-gedeelde-bronleveringen/spec.md#vaste-opslag-en-herstel).
+Gebruik de [vaste opslag, back-up en controles van 09f2](../09f2-gedeelde-bronleveringen/spec.md#vaste-opslag-en-herstel).
 Alleen Opslag leest en
-schrijft de [cache](/opt/dev/aim/aimm-cache/LEESMIJ.md). Alleen de
-beheeropdracht krijgt via die API schrijfrechten. Opslag bewaart nieuwe
+schrijft de [cache](../../../../docs/broncache.md). De app op `main` en de
+beheeropdracht bewaren via die API. Een testomgeving leest alleen. Opslag bewaart nieuwe
 inhoud onder `bronnen/` en lijsten onder `selecties/` en hergebruikt
 identieke inhoud via SHA-256. Een lijst blijft bruikbaar onder beide paden.
 De gekozen proef bepaalt welke ondernemingen meedoen.
@@ -122,7 +127,7 @@ jaarcijfers of analyses op. Laat de actuele keuze in **Verdienkracht** intact.
 
 ## Bronproef
 
-Gebruik de echte levering van [Genuine Parts](../../../docs/onderzoek/bedrijfsresultaat-gpc.md)
+Gebruik de echte levering van [Genuine Parts](../../../../docs/onderzoek/bedrijfsresultaat-gpc.md)
 uit #65. Laat op een tijdelijke lijst alleen die onderneming weg. Vul
 haar via de opslag-API aan uit de cache. Verifieer dat de oorspronkelijke
 ophaaltijden en SEC-bijlagen behouden zijn. Speel voor de verversing een

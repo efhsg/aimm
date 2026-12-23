@@ -70,7 +70,7 @@ De periode telt alleen de door de analyse geselecteerde jaren mee.
 
 ## Bronproef
 
-**Koppeling.** De [broncacheproef van 09f3](../../09f3-vergelijking-bronproef/implementation/report.md#praktijkproef-herstel-r8)
+**Koppeling.** De [broncacheproef van 09f3](../09f3-vergelijking-bronproef/implementation/report.md#praktijkproef-herstel-r8)
 gebruikte CIK 40987 met nagebootste identificatie. Herhaal die overgang in
 Verdienkracht met twee proefaandelen A en B met verschillende ISIN's. Beide
 beginnen met de oude reeks. Laat zowel ESEF als SEC bruikbare cijfers bieden.

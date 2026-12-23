@@ -33,7 +33,8 @@ De applicatie coördineert de stappen. Modules communiceren via interfaces, star
 niet, wachten niet op elkaar en lezen elkaars tabellen niet.
 In de code: ophalen `backend/aimm/ophalen`, normalisatie `backend/aimm/normalisatie`,
 opslag `backend/aimm/opslag.py`, analyse `backend/aimm/analyse`, rapportage `frontend/app`
-en de applicatie `backend/aimm/app.py`.
+en de applicatie `backend/aimm/app.py` met de centrale opvraag van financiële
+bronleveringen in `backend/aimm/bronlevering.py`.
 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
 De rekenkern kent geen database, webframework of netwerk. Rapportage toont de opgeslagen

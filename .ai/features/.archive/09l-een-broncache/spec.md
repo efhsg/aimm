@@ -15,7 +15,7 @@ Zo merken we een fout als bij Disney eerder dan ik. Disney stond wel in de app, 
 
 ## Waarom er nu twee zijn
 
-[Stap 09f3](../../09f3-vergelijking-bronproef/spec.md) hield de cache bewust buiten de app, zodat proeven
+[Stap 09f3](../09f3-vergelijking-bronproef/spec.md) hield de cache bewust buiten de app, zodat proeven
 herhaalbaar bleven. Daarvoor is geen tweede opslag nodig. Een vaste lijst binnen één cache volstaat.
 De [architectuur](../../../../CLAUDE.md#architectuur) vraagt al om één gedeelde broncache voor alle aandelen.
 

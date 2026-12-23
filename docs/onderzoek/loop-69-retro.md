@@ -10,7 +10,7 @@
 
 ## 1. Wat de belegger eraan heeft
 
-De [specificatie](../../.ai/features/09f3-vergelijking-bronproef/spec.md) vraagt om één nieuwe jaarrekening te kunnen meenemen en de oude vergelijking nog te kunnen herhalen. Een analist kan nu vaststellen of een uitkomst verandert door nieuwe brongegevens of door gewijzigde software. De bestaande cijfers in Verdienkracht blijven buiten de beheeropdracht. Deze stap levert geen nieuw beleggingsadvies op.
+De [specificatie](../../.ai/features/.archive/09f3-vergelijking-bronproef/spec.md) vraagt om één nieuwe jaarrekening te kunnen meenemen en de oude vergelijking nog te kunnen herhalen. Een analist kan nu vaststellen of een uitkomst verandert door nieuwe brongegevens of door gewijzigde software. De bestaande cijfers in Verdienkracht blijven buiten de beheeropdracht. Deze stap levert geen nieuw beleggingsadvies op.
 
 | Vraag | Aangetoond bij vrijgave |
 |---|---|
@@ -90,7 +90,7 @@ De beslissende proef had eerder kunnen beginnen bij de ruwe invoer. Vul via de e
 
 De Supervisor verhoogde zelfstandig het budget van 6 naar 7, van 7 naar 8 en van 8 naar 9. De eigenaar nam geen van die budgetbesluiten. Bij de laatste verhoging woog voor de Supervisor mee dat de bestaande koppelregel kon worden hergebruikt. Hij adviseerde te stoppen als uitbreiding nodig zou blijken. De eigenaar nam het uiteindelijke acceptatiebesluit.
 
-De automatische PromptManager-retro miste een deel van het latere verloop doordat het meegegeven overzicht van stappen was afgekapt. De volledige MCP-historie bevestigt de drie besluiten. Het [bouwverslag](../../.ai/features/09f3-vergelijking-bronproef/implementation/report.md) bevat bij R9 wel degelijk een expliciete afweging van kosten en nut. Die kwam pas na de negende reparatie.
+De automatische PromptManager-retro miste een deel van het latere verloop doordat het meegegeven overzicht van stappen was afgekapt. De volledige MCP-historie bevestigt de drie besluiten. Het [bouwverslag](../../.ai/features/.archive/09f3-vergelijking-bronproef/implementation/report.md) bevat bij R9 wel degelijk een expliciete afweging van kosten en nut. Die kwam pas na de negende reparatie.
 
 ## 5. Werkte live bijsturing?
 
@@ -130,6 +130,6 @@ Mijn advies voor de Supervisor is om bij herhaling expliciet af te wegen of een 
 
 ## Verantwoording
 
-De tijdlijn, overdrachten en besluiten komen uit de MCP-historie van [#68](http://localhost:8503/template-chain-run/detail?id=663&p=36) en [#69](http://localhost:8503/template-chain-run/detail?id=664&p=36). Het verbruik komt uit de efficiëntiegegevens van de automatische retro, gemeten om 03.02.09. Die gebruikt 6.377 seconden tot het planningsmoment van de retro. De looptijd hierboven gebruikt de 6.372 seconden tot de terminale status van #69. De beoordelingsscores komen uit het runspoor. De bronproeven staan in het [bouwverslag](../../.ai/features/09f3-vergelijking-bronproef/implementation/report.md).
+De tijdlijn, overdrachten en besluiten komen uit de MCP-historie van [#68](http://localhost:8503/template-chain-run/detail?id=663&p=36) en [#69](http://localhost:8503/template-chain-run/detail?id=664&p=36). Het verbruik komt uit de efficiëntiegegevens van de automatische retro, gemeten om 03.02.09. Die gebruikt 6.377 seconden tot het planningsmoment van de retro. De looptijd hierboven gebruikt de 6.372 seconden tot de terminale status van #69. De beoordelingsscores komen uit het runspoor. De bronproeven staan in het [bouwverslag](../../.ai/features/.archive/09f3-vergelijking-bronproef/implementation/report.md).
 
 Git bevestigt het traject van `a7072e3` via de geaccepteerde versie `e7f9522` en de samenvoeging `551b600` naar `dc22f9c`. De hoofdbranch bracht bij die samenvoeging uitsluitend Markdown mee. De server hergebruikte daarom de groene controles. Bij verificatie wezen `main`, `origin/main` en de gedeployde commit naar `dc22f9c`. Dit verslag is na die verificatie geschreven.

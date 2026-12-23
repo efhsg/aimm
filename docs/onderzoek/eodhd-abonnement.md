@@ -29,7 +29,7 @@ Alle aanroepen lopen via [eodhd.py](../../backend/aimm/ophalen/eodhd.py). Er zij
 
 - **Jaarcijfers** komen uit ESEF en SEC, niet van EODHD. De aandeelsoort en de begindatum
   van een notering komen van ESMA FIRDS, het LEI van GLEIF.
-- **[09f3](../../.ai/features/09f3-vergelijking-bronproef/spec.md)** is gebouwd en voegt geen endpoint toe.
+- **[09f3](../../.ai/features/.archive/09f3-vergelijking-bronproef/spec.md)** is gebouwd en voegt geen endpoint toe.
 - **Nog zonder spec:** stap 08 en 10–17, zie [Toets aan de roadmap](#toets-aan-de-roadmap).
   Het [onderzoek naar de verhaalmodus](verhaalmodus.md) noemt analistenverwachtingen. In de proef
   zaten die (`Earnings.Trend`) in hetzelfde `fundamentals`-antwoord.

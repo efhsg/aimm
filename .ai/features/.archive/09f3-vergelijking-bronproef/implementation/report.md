@@ -74,9 +74,13 @@ Bronproef met Genuine Parts (US3724601055 GPC.US):
 ## Bewijs
 
 Bronproef op de echte levering van Genuine Parts uit #65 (`loop-65 #20`, 57 bestanden). De
-lijst `zonder-gpc` is `loop-65` zonder die onderneming. De scripts staan in
-[`bronproef/`](bronproef/) en draaien `scripts/broncache.py` met tellende vervangers voor Ophalen.
+lijst `zonder-gpc` is `loop-65` zonder die onderneming. De scripts stonden in
+`bronproef/` en draaiden `scripts/broncache.py` met tellende vervangers voor Ophalen.
 Elke netwerkverbinding wordt geweigerd en geteld.
+
+Bij het archiveren op 23 december 2026 zijn de acht proefscripts uit de map verwijderd. Ze staan
+in de geaccepteerde versie: `git show e7f9522:.ai/features/09f3-vergelijking-bronproef/implementation/bronproef/<naam>`.
+Ze zijn geschreven voor de code van vóór 09l; of ze op latere code draaien, is niet beproefd.
 
 ### Acceptatie 1
 
