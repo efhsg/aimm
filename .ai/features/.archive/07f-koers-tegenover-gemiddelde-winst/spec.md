@@ -1,12 +1,12 @@
 # Stap 07f — Koers tegenover gemiddelde winst
 
-**Status:** accepted · Na [07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md).
+**Status:** accepted · Na [07d](../07d-winst-sinds-het-jaarverslag/spec.md).
 
 ## Resultaat
 
 **Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik?**
 
-Koers / winst van [stap 07](../.archive/07-huidige-prijs/spec.md) rust op één jaarwinst.
+Koers / winst van [stap 07](../07-huidige-prijs/spec.md) rust op één jaarwinst.
 Bij een bedrijf waarvan de winst sterk wisselt, zegt één jaar weinig. Na deze stap zie ik op
 **Prijs** in de tegel koers / winst een punt erbij: de koers gedeeld door de gemiddelde winst
 per aandeel over de laatste vijf boekjaren. Ik zie de jaren, het gemiddelde en de laagste en
@@ -20,7 +20,7 @@ en dat beide getallen dicht bij elkaar liggen.
 Het gemiddelde zegt niet wat het bedrijf gaat verdienen. Bij een groeiend bedrijf ligt het
 onder de laatste winst en is het getal hoger: bij Netflix 40,2 tegenover 24,9. Dat is groei,
 geen dure koers. Er komt geen oordeel en geen kleur bij.
-Werk de [roadmap](../../../docs/roadmap.md) en de [Netflix-schets](../../../docs/ontwerp/prijs-07c-07g/netflix.html)
+Werk de [roadmap](../../../../docs/roadmap.md) en de [Netflix-schets](../../../../docs/ontwerp/prijs-07c-07g/netflix.html)
 bij naar 40,2 zonder `≈`. De splitsing blijft apart vermeld bij de winst per aandeel.
 De bouwer beslist welke bewerking de software nodig heeft.
 
@@ -29,7 +29,7 @@ De bouwer beslist welke bewerking de software nodig heeft.
 Deze stap gebruikt alleen wat 07, 07a en 07b al bewaren: de koers met rekendatum en
 wisselkoers, de winst per aandeel per boekjaar en de aandelenbasis. Er komt geen bron en
 geen opvraag bij. De andere tegels, de punten van 07b en 07c en de twaalfmaandswinst van
-[07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md) blijven gelijk.
+[07d](../07d-winst-sinds-het-jaarverslag/spec.md) blijven gelijk.
 
 De methode is een vereenvoudiging van de bekende koers-winstverhouding over tien jaar met
 inflatiecorrectie. AIMM heeft bij Europese ondernemingen zelden tien jaar XBRL-cijfers.
@@ -37,13 +37,13 @@ Vijf jaar zonder correctie is voor elk aandeel in AIMM dezelfde, herleidbare maa
 
 ## Weergave
 
-Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
-in de [schets voor Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
+Het [ontwerp voor Prijs na 07c–07g](../../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Shell](../../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
 Erwin koos daarin op 23 december 2026 de brede tegel voor koers / winst. De tekst hieronder volgt die keuze.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
 
 Er komt geen eigen tegel. Met Shell Amsterdam als voorbeeld:
 
@@ -73,7 +73,7 @@ factor, het gemiddelde, de koers, de wisselkoers en de uitkomst.
 
 ## Methode
 
-**Jaren.** Gebruik het venster van [07b](../.archive/07b-prijs-in-perspectief/spec.md),
+**Jaren.** Gebruik het venster van [07b](../07b-prijs-in-perspectief/spec.md),
 de vijf boekjaren tot en met het boekjaar van de tegel koers / winst. Een ontbrekend of
 afgevallen jaar wordt niet vervangen door een ouder jaar.
 
@@ -95,7 +95,7 @@ gemiddelde wel: het doel is juist om goede en slechte jaren samen te nemen.
 rekendatum en wisselkoers als koers / winst. Is het gemiddelde nul of negatief, dan is de
 uitkomst "Niet zinvol", met het gemiddelde erbij.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Analyse rekent en bewaart
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Analyse rekent en bewaart
 de uitkomst bij Prijs, Rapportage toont. Openen haalt niets op en verandert Verdienkracht niet.
 
 ## Wanneer een uitkomst open blijft
@@ -128,8 +128,8 @@ Gedaan op 22 december 2026 met de winst per aandeel die **Prijs** per boekjaar t
   De verwaterde winst per aandeel in Shells [20-F over 2023](https://www.sec.gov/Archives/edgar/data/1306965/000130696524000026/R3.htm)
   en [20-F over 2025](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm)
   komt voor alle vijf jaren overeen met [Stock Analysis](https://stockanalysis.com/quote/lon/SHEL/financials/).
-  Zie voor 2025 ook de bronproeven van [07b](../.archive/07b-prijs-in-perspectief/spec.md)
-  en [07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md).
+  Zie voor 2025 ook de bronproeven van [07b](../07b-prijs-in-perspectief/spec.md)
+  en [07d](../07d-winst-sinds-het-jaarverslag/spec.md).
 - **Netflix.** De winst over 2021–2024 is gemeld vóór de splitsing van tien voor één:
   11,24 · 9,95 · 12,03 · 19,83 USD volgens de 10-K over [2023](https://www.sec.gov/Archives/edgar/data/1065280/000106528024000030/R3.htm)
   en [2024](https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/R3.htm).

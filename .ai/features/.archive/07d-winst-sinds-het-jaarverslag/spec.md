@@ -73,7 +73,7 @@ periode een jaar eerder. Het vlak noemt de periode, zoals "eerste halfjaar". De 
 noemt beide bedragen en dat ze niet op jaarbasis staan. Het zijn
 twee van de drie bedragen van de optelling. Bij Shell: "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
 Bij Netflix: "eerste negen maanden 2026: 2,90 tegen 1,97 USD". Erwin koos dit op 23 december 2026.
-De staven per boekjaar uit de schets horen bij [07f](../../07f-koers-tegenover-gemiddelde-winst/spec.md).
+De staven per boekjaar uit de schets horen bij [07f](../07f-koers-tegenover-gemiddelde-winst/spec.md).
 
 **Zonder tussentijds bericht** ontbreekt die regel en staat in de statusregel van de tegel
 koers / winst één reden, zoals

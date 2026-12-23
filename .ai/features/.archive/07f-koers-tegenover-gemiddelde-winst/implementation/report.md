@@ -14,7 +14,7 @@ Er is geen nieuwe bron of opvraag.
 | Welke jaren meetellen, het gemiddelde, `≈` en de verhouding | `_gemiddelde_winst` in `backend/aimm/analyse/prijs.py` |
 | Punt, staven en teksten | `frontend/app/gemiddeldewinst.tsx`, `winststaven.tsx` en `winstschaal.tsx` |
 
-README, [ontwerp](../../../../docs/ontwerp/design.md), roadmap en Netflix-schets zijn bijgewerkt; de laatste twee naar 40,2 zonder `≈`.
+README, [ontwerp](../../../../../docs/ontwerp/design.md), roadmap en Netflix-schets zijn bijgewerkt; de laatste twee naar 40,2 zonder `≈`.
 
 ## Bewijs
 
@@ -69,3 +69,49 @@ Eén nieuwe test met zes gevallen bewaakt de aandelenbasis: een fout daarin geef
 - Een bonusuitgifte na het laatste jaarverslag die niet in de splitsingslijst staat, ziet AIMM niet. Dat geldt ook voor koers / winst van 07.
 - Mist bij Shell, Ahold Delhaize of Sligro de zoekopdracht bij de SEC, dan ontbreekt het punt over twaalf maanden tot **Opnieuw ophalen**.
 - Er is geen architectuurconflict gevonden.
+
+<!-- promptmanager-loop-run-trace run=722 -->
+## Runspoor AIMM #127
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #127 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #127
+- Keten: `Implementation`
+- Branch: `delivery/run-722-07f-koers-tegenover-gemiddelde-winst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `df33027e4d4d`, spec `71bca9f598a0`
+
+### Release
+
+- Releasecommit: `91c20ac07e18`
+- Mergecommit: `f98b1dd9a130`
+- Gedeployde commit: `f98b1dd9a130`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `df33027e4d4d`, spec `71bca9f598a0`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `df33027e4d4d`, spec `71bca9f598a0`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `df33027e4d4d`, spec `71bca9f598a0`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `ad19a4fbc3d2`, spec `71bca9f598a0`, bevindingen: 2
+  - hoog: De controle op een gewijzigde aandelenbasis vergelijkt uitsluitend identieke soortcodes, terwijl de analyse zowel ‘alle’ als ‘gewoon’ voor een gewoon aandeel accepteert: bij de opgeslagen Air Liquide-cijfers met de bonusuitgifte van 2024 verwijderd en vanaf dat verslag expliciete uitsplitsing naar …
+  - middel: Bekijk bedragen vervangt de bron van de actuele jaarwinst volledig door de historische selectie, waardoor bij een gecorrigeerde SEC-indiening met afwijkende bedragen de belegger de nog getoonde jaarverhouding niet meer kan herleiden: een nagebootste Netflix-correctie van 2,53 naar 2,40 USD leverde …
+  - Tegelijk met de controles (item #12462): controles green in 30 s, review in 102 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `df33027e4d4d`, spec `71bca9f598a0`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12469): controles green in 31 s, review in 34 s
+
+### Acceptatieproeven
+
+- Versie `91c20ac07e18`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 03:49:35: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
