@@ -43,3 +43,53 @@
 .tabbladen a:focus-visible {
   outline-offset: -3px;
 }
+
+.pakketknop {
+  margin-bottom: var(--s3);
+}
+
+.pakket {
+  width: min(56rem, 96vw);
+  max-height: 94dvh;
+  padding: var(--s5);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.pakket[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.pakket::backdrop {
+  background: var(--backdrop);
+}
+
+.pakket textarea {
+  flex: 1 1 70dvh;
+  min-height: 8rem;
+  width: 100%;
+  padding: var(--s3);
+  background: var(--elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: none;
+}
+
+.knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+@media (max-width: 480px) {
+  .pakket {
+    padding: var(--s3);
+  }
+}

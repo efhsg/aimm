@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { reeksregel, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 /** Eén staaf per jaar op een gedeelde schaal vanaf nul; zonder waarde staat er een streepje.
@@ -8,6 +9,8 @@ export function Staven({ staven, hoogte = 64, geheel = 0 }: {
   geheel?: number;
   staven: { jaar: number; waarde?: string | null; tekst?: string; breuk?: boolean; klasse?: string }[];
 }) {
+  const alsTekst = useTekstvorm();
+  if (alsTekst) return <p>{reeksregel(staven.map(s => [s.jaar, s.tekst ?? "open"]))}</p>;
   const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
   const max = Math.max(geheel, ...waarden);
   const min = Math.min(0, ...waarden);

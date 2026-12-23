@@ -1,9 +1,10 @@
-import { Rij, Winstbron, miljoenbedrag, type Feit } from "./prijstabel";
+import { Rij, Winstbron, miljoenbedrag, uitPosten, type Feit } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { AlleenScherm, AlleenTekst } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 type Grens = "minstens" | "hoogstens";
@@ -147,18 +148,22 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
     return reden !== j?.kas.reden && reden !== j?.som.reden;
   });
   const stil = Object.keys(p.uitgesloten).filter(jaar => !buiten.some(([b]) => b === jaar));
+  const afgeleid = SOORTEN.flatMap(s => {
+    const welke = jaren.filter(j => uitPosten(j[s].feiten)).map(j => j.jaar);
+    return welke.length ? [`${s} (${jarenreeks(welke)})`] : [];
+  });
   const kasregels = maat ? [geschat(maat.markeringen) && "≈: de kas is geschat", afleiding(maat.markeringen),
     p.kas ? ontbrekendeBetalingen(maat, p.jaren.length) : ontbrekendeBetalingen(maat, 1), ...voorbehoud({ ...maat, voor: [] }, valuta)].filter(Boolean) : [];
   return <>
     <div className="card-b">
       {valuta ? <>
-        <p className={styles.legenda}>
+        <AlleenScherm><p className={styles.legenda}>
           {jaren.some(j => j.verschil.bewijst === "overschot") && <span><i className={styles.vrijekas}/>Overschot</span>}
           {jaren.some(j => j.verschil.bewijst === "tekort") && <span><i className={styles.investering}/>Tekort</span>}
           {jaren.some(j => j.verschil.grens && !j.verschil.bewijst) && <span><i className={styles.kasgrens}/>Geen bewezen overschot of tekort</span>}
           {jaren.some(j => j.verschil.grens) && <span>{opsomming.format([...new Set(jaren.flatMap(j => j.verschil.grens ?
             [`${TEKEN[j.verschil.grens]}${j.verschil.grens}`] : []))])}: alleen een grens bekend</span>}
-        </p>
+        </p></AlleenScherm>
         <Verschilstaven jaren={jaren} valuta={valuta}/>
         <p>{p.waarde != null ? `Over ${jarenreeks(p.jaren)} keerde ${naam} ${vanDeKas(p, p.kas!)} van de kas uit: ${
           met(p.som!.grens, miljoen(p.som!.waarde))} van ${met(p.kas!.grens, kasgetal(p.kas!))}.` : <><strong>Verhouding over de periode open.</strong> {p.reden}
@@ -175,6 +180,7 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
       {valuta && stil.length > 0 && p.jaren.length > 0 && <p><strong>{jarenreeks(stil)}</strong> · {stil.length > 1 ? "tellen" : "telt"} niet mee in de som.</p>}
       {perTekst(buiten).map(([welke, reden]) => <p key={reden}><strong>{welke}</strong> · telt niet mee in de som: {klein(reden)}</p>)}
       {regels.map(([welke, reden]) => <p key={reden} className="muted"><strong>{welke}</strong> · {reden}</p>)}
+      {afgeleid.length > 0 && <AlleenTekst><p>Afgeleid uit meerdere posten van het verslag: {afgeleid.join("; ")}.</p></AlleenTekst>}
       <p className="muted">{[...kasregels.map(t => groot(t as string)), GROEP, "AIMM meldt het verschil, niet waar het vandaan kwam"].join(". ")}.</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>
@@ -298,7 +304,7 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
 
 /** De beurswaarde waartegen kasrendement en uitkeringsrendement zijn berekend. */
 export function Rekendagrij({ r, valuta }: { r: Rekendag; valuta?: string }) {
-  return r.beurswaarde && <Rij naam="Beurswaarde voor het kas- en uitkeringsrendement" bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
+  return r.beurswaarde && <Rij grondslag naam="Beurswaarde voor het kas- en uitkeringsrendement" bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
     bedrag={`${miljoenbedrag(r.beurswaarde)} ${r.koersvaluta}`} stappen={[
       `slotkoers ${perAandeel(r.koers!, r.koersvaluta!, 8)}`,
       r.wisselkoers && `wisselkoers ${miljoenen.format(Number(r.wisselkoers))} ${valuta} per ${r.koersvaluta}`]}/>;

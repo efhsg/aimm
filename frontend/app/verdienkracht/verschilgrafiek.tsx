@@ -1,5 +1,6 @@
 import { afgerond, metTeken, miljoen } from "./notatie";
 import { raaktLijn, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
+import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 type Reeks = "investeringen" | "vervanging";
@@ -237,13 +238,13 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   }
 
   return <>
-    {liggend && <ul className={styles.indexlegenda}>
+    {liggend && <AlleenScherm><ul className={styles.indexlegenda}>
       {getoond.map(r => <li key={r}><svg width="28" height="12" aria-hidden="true" className={styles[`lijn_${r}`]}>
         <polyline points="1,6 27,6"/><circle cx="14" cy="6" r="4"/></svg> {namen[r]} <small className="muted">{BASIS[r]}</small></li>)}
       {metBand && <li><i className={`${styles.blokje} ${styles.bandkleur}`}/> {namen.verschil}</li>}
       {(["hoogstens", "minstens"] as const).filter(g => kolommen.some(k => REEKSEN.some(r => k.grenzen[r] === g)))
         .map(g => <li key={g}>{g === "hoogstens" ? "≤" : "≥"} {g}</li>)}
-    </ul>}
+    </ul></AlleenScherm>}
     <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.verschilgrafiek} role="img" aria-label={label}
       style={{ maxWidth: Math.max(520, staandLinks + staandRechts + laatste * 140) }}>
       <defs><pattern id="herinvestering-tekort" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

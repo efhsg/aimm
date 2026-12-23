@@ -1,6 +1,7 @@
-import type { Jaar, Uitkomst } from "./model";
+import type { Jaar, Post, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
-import { Herkomst, Status } from "./herkomst";
+import { Herkomst, Status, uitPosten } from "./herkomst";
+import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
@@ -11,7 +12,22 @@ export function Breuken({ reeks }: { reeks: Jaar[] }) {
   });
 }
 
-export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode];
+/** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. */
+export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string];
+
+/** Een bedrag uit het verslag met zijn herkomst. */
+export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string): Kolom {
+  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam}/></>, (r, valuta) => {
+    const h = r.herkomst?.[veld];
+    const { reden, voorbehoud } = h ?? {};
+    // De reden bij het jaar staat al bij de maatstaf.
+    if (r[veld] == null) return openTekst(r.reden ? undefined : reden);
+    const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
+    return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${uitPosten(h) || h?.formule ? " (afgeleid)" : ""}${
+      voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
+  }];
+}
+type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
 export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
   const periode = rij.perioden?.[veld];
@@ -86,6 +102,16 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
   reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string;
 }) {
   const bron = analyse.verslag ?? "Publicatie";
+  if (useTekstvorm()) {
+    const valuta = reeks.findLast(r => r.valuta)?.valuta;
+    // Een post zonder één bedrag en zonder reden zegt niets.
+    const posten = kolommen.flatMap(([naam, , tekst]) => tekst && reeks.some(r => tekst(r) !== openTekst()) ? [[naam, tekst] as const] : []);
+    return <>
+      {posten.length > 0 && <p>Bedragen per boekjaar in miljoenen {valuta}</p>}
+      <ul>{posten.map(([naam, tekst]) => <li key={naam}>{naam} · {reeksregel(reeks.map(r => [r.jaar, tekst(r, valuta)]))}</li>)}
+        {!uitleg && <li>{analyse.maat} · {reeksregel(reeks.map(r => [r.jaar, procent(r, analyse.eenheid) ?? openTekst(r.reden)]))}</li>}</ul>
+    </>;
+  }
   return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
         <caption>Bedragen in miljoenen · {uitleg ?? analyse.uitleg}</caption>

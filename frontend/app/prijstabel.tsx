@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
 import { dag, dagen, gemeld, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
+import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 export type Feit = {
@@ -9,6 +10,9 @@ export type Feit = {
   lid?: string;
   referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
 };
+/** Of een bedrag op Prijs uit meer dan één post is berekend. `feiten` noemt alleen wat meetelt, opgeteld of afgetrokken;
+    wat een bedrag bevestigt of kan bevatten, staat in eigen velden. */
+export const uitPosten = (feiten?: Feit[]) => (feiten?.length ?? 0) > 1;
 type Jaarwinst = { jaar: number; waarde?: string | null; reden?: string; feit?: Feit };
 type Uitkomst = {
   waarde?: string; valuta?: string; reden?: string;
@@ -22,6 +26,8 @@ type Bewijs = {
 /** Wat elke notering krijgt, ook zonder jaarcijfers. */
 export type Koersdeel = {
   model: string | null; begin: Begin; verloop: Verloop;
+  /** Waarop de uitkomst rust: het ophaalmoment van de gebruikte jaarcijfers. */
+  basis: { jaarcijfers: string | null };
   notering: { isin: string; code: string; valuta: string };
   koers: { waarde?: string; valuta?: string; bronwaarde?: string; bronvaluta?: string; datum?: string; opgehaald_op?: string; reden?: string };
 };
@@ -61,11 +67,26 @@ export const afwijking = (verschil: string) => Number(verschil) === 0 ? "gelijk 
 export const miljoenbedrag = (waarde: string) =>
   `${(Number(waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 }).replace(/^-/, MIN)} miljoen`;
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], children }: {
+/** De tabel van koers naar uitkomst, dichtgeklapt onder de tegels. Als tekst blijven alleen de grondslagen over. */
+export function Prijsbedragen({ titel, children }: { titel: string; children: ReactNode }) {
+  if (useTekstvorm()) return <><h2>Grondslagen</h2><ul>{children}</ul></>;
+  return <div className="card"><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+    <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
+      <caption>{titel}</caption>
+      <tbody>{children}</tbody>
+    </table></div>
+  </details></div>;
+}
+
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
+  /** Een bedrag waarop een maatstaf rust en dat nergens anders open in beeld staat: ook in de tekstvorm. */
+  grondslag?: boolean;
 }) {
+  if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
+    {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
   return <tr>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>

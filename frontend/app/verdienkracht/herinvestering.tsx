@@ -1,8 +1,9 @@
 import type { Jaar, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, jarenreeks, metTeken, miljoen, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
-import { Herkomst } from "./herkomst";
+import { Afgeleid, Herkomst } from "./herkomst";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
+import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte: het verschil per jaar en gemiddeld over de periode. */
@@ -50,7 +51,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
         </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{selectie.reden}</div></>}
       </div>
       {grafiek ? <>
-        <p className="muted">Bedragen in miljoenen {[...valutas][0]}</p>
+        <AlleenScherm><p className="muted">Bedragen in miljoenen {[...valutas][0]}</p></AlleenScherm>
         <Verschilgrafiek kolommen={kolommen} namen={namen}
           label={`Bedragen in miljoenen ${[...valutas][0]}. ${reeks.map(jaarzin).join(". ")}.`}/>
       </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
@@ -68,6 +69,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de gemiddelden · {reden}</p>)}
       {statussen.map(([jaar, tekst]) => <p key={tekst} className="muted">{jaar !== metStatus && `${jaar} · `}{tekst}</p>)}
+      <Afgeleid reeks={reeks} posten={regels}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">
