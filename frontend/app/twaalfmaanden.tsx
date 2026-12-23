@@ -1,5 +1,6 @@
 import { type Splitsing } from "./prijshistorie";
-import { dag, groot, klein, MIN, ophaaldatum, perAandeel } from "./verdienkracht/notatie";
+import { Winststaven, eps } from "./winststaven";
+import { dag, groot, klein, MIN, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
 type Term<Feit> = { start: string; eind: string; waarde?: string | null; feit?: Feit };
@@ -22,7 +23,6 @@ export type Twaalfmaanden<Feit = unknown> = {
 };
 
 const DAG = 86_400_000;
-const getal = (w: string) => perAandeel(w, "").trim();
 
 /** De verslagperiode vanaf het begin van het boekjaar. Een kwartaal van een wekenjaar kan een week afwijken. */
 function periodenaam({ start, eind }: Term<unknown>) {
@@ -45,14 +45,14 @@ export function tussentijds<Feit>(t: Twaalfmaanden<Feit> | null | undefined, boe
 type Tussentijds = NonNullable<ReturnType<typeof tussentijds>>;
 
 export const tussenregel = ({ naam, lopend, vorig, valuta }: Tussentijds) =>
-  `${naam} ${lopend.jaar}: ${getal(lopend.waarde)} tegen ${perAandeel(vorig.waarde, valuta)}`;
+  `${naam} ${lopend.jaar}: ${eps(lopend.waarde)} tegen ${perAandeel(vorig.waarde, valuta)}`;
 
 /** Wat de tegel koers / winst over de laatste twaalf maanden zegt. `bekend`: een reden die er al staat. */
 export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
   if (!t) return [];
   const { koers_winst: kw } = t;
   return [
-    kw?.waarde ? "≈: geschat, som van drie gemelde perioden"
+    kw?.waarde ? `≈ ${percentage(Number(kw.waarde))}: geschat, som van drie gemelde perioden`
       : t.waarde != null ? `${twaalfTot(t.eind!)}: ≈ ${perAandeel(t.waarde, t.valuta!)} per aandeel${
         kw?.niet_zinvol ? ", koers / winst is dan niet zinvol" : kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
         : `${t.eind ? `${twaalfTot(t.eind)} open: ` : ""}${t.reden!.replace(/\.$/, "")}`,
@@ -61,34 +61,12 @@ export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
 }
 export const zoekdatum = (moment: string) => `SEC doorzocht op ${ophaaldatum(moment)}`;
 
-const [HOOG, TOP, BREED, STAAF] = [66, 18, 132, 40];
-
 /** Twee staven in een eigen vlak: een deel van een jaar staat zo niet naast een heel boekjaar. */
-export function Tussenwinst({ winst }: { winst: Tussentijds }) {
-  const { naam, lopend, vorig, valuta } = winst;
-  const staven = [{ ...vorig, soort: styles.kas_op }, { ...lopend, soort: styles.kas_vrij }];
-  const waarden = staven.map(s => Number(s.waarde));
-  const [laag, hoog] = [Math.min(0, ...waarden), Math.max(0, ...waarden)];
-  const y = (w: number) => TOP + (hoog - w) / (hoog - laag || 1) * HOOG;
-  // Een waarde onder de nullijn heeft daar ook haar getal; het jaartal schuift dan op.
-  const onder = TOP + HOOG + (laag < 0 ? 16 : 0) + 16;
+export function Tussenwinst({ winst: { naam, lopend, vorig, valuta } }: { winst: Tussentijds }) {
   return <figure className={styles.tussenwinst}>
     <figcaption>{groot(naam)}</figcaption>
-    <svg viewBox={`0 0 ${BREED} ${onder + 5}`} width={BREED} height={onder + 5} className={styles.index} role="img"
-      aria-label={`Verwaterde winst per aandeel, ${naam}. ${staven.map(s => `${s.jaar}: ${perAandeel(s.waarde, valuta)}`).join("; ")}.`}>
-      <defs><pattern id="tussenwinst-verlies" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="3" height="6" className={styles.kas_vrij}/></pattern></defs>
-      {staven.map((s, i) => {
-        const [w, midden] = [waarden[i]!, BREED * (i + 0.5) / 2];
-        return <g key={s.jaar} textAnchor="middle">
-          <rect x={midden - STAAF / 2} width={STAAF} y={Math.min(y(0), y(w))} height={Math.abs(y(w) - y(0))}
-            className={w < 0 ? undefined : s.soort} fill={w < 0 ? "url(#tussenwinst-verlies)" : undefined}/>
-          <text x={midden} y={w < 0 ? y(w) + 14 : y(w) - 5} className={styles.waardelabel}>{getal(s.waarde).replace("-", MIN)}</text>
-          <text x={midden} y={onder}>{s.jaar}</text>
-        </g>;
-      })}
-      <line x1={0} x2={BREED} y1={y(0)} y2={y(0)} className={styles.nullijn}/>
-    </svg>
+    <Winststaven id="tussenwinst-verlies" staven={[vorig, lopend]} breed={132}
+      label={`Verwaterde winst per aandeel, ${naam}. ${[vorig, lopend].map(s => `${s.jaar}: ${perAandeel(s.waarde, valuta)}`).join("; ")}.`}/>
   </figure>;
 }
 

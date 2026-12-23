@@ -383,6 +383,7 @@
 .dichtpunt { fill: var(--brand); }
 .openpunt { fill: var(--surface); stroke: var(--brand); stroke-width: 1.75; }
 .geschatpunt { fill: var(--surface); stroke: var(--brand); stroke-width: 1.75; stroke-dasharray: 3 2; }
+.gemiddeldpunt { fill: color-mix(in srgb, var(--border-strong) 45%, var(--surface)); stroke: var(--brand); stroke-width: 1.75; }
 .verschuiving { stroke: var(--brand); }
 .schaalband { fill: var(--muted); }
 .index .naam { fill: var(--text); }
@@ -396,7 +397,7 @@
 .schaalregel :is(svg, b) { flex: none; }
 .schaalregel b { font-size: var(--fs-5); }
 
-/* De jaarwinst links, een deel van een jaar in een eigen vlak ernaast; op een smalle tegel eronder. */
+/* De boekjaren links, een deel van een jaar in een eigen vlak ernaast; op een smalle tegel eronder. */
 .metvlak {
   display: flex;
   flex-wrap: wrap;
@@ -409,7 +410,18 @@
   flex: 1 1 7rem;
   flex-direction: column;
   gap: var(--s1);
+  min-width: 0;
 }
+
+.gemiddeldlegenda {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.gemiddeldlegenda svg { flex: none; }
 
 .tussenwinst {
   margin: 0;
@@ -471,6 +483,8 @@
 .index .klein text, .index.klein text { font-size: 10px; }
 .index .vet { fill: var(--text); font-weight: 700; }
 .index .waardelabel { fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.index .opdonker { fill: var(--on-brand); }
+.index .oplicht { fill: var(--text); }
 .index .dun { font-weight: 400; fill: var(--text-2); }
 
 /* Een ontbrekend jaar: een grijs vlak met de reden; de lijn begint of stopt erbij. */

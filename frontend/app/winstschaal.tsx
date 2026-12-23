@@ -4,13 +4,17 @@ import styles from "./verdienkracht.module.css";
 
 /** Koers / winst aan het eind van eerdere boekjaren, op de winst van het jaar zelf. */
 export type Band = { laagste: string; mediaan: string; hoogste: string; jaren: number[] };
-export type Schaalpunt = { waarde: string; naam: string; leeftijd: string;
-  /** Een som van gemelde perioden: open, gestreept en met een ongeveerteken. */
-  geschat?: boolean };
+export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
+  /** `twaalf`: een som van gemelde perioden, open en gestreept; `gemiddeld`: licht gevuld; anders dicht. */
+  soort: "jaar" | "twaalf" | "gemiddeld";
+  /** Met een ongeveerteken. */
+  geschat?: boolean;
+  /** De waarde en de naam in woorden, als die afwijken van wat hier vanzelf volgt. */
+  getal?: string; voluit?: string };
 
 const getal = (w: string | number) => percentage(Number(w));
-const metCirca = (p: Schaalpunt) => `${p.geschat ? "≈ " : ""}${getal(p.waarde)}`;
-const soort = (p: Schaalpunt) => p.geschat ? styles.geschatpunt : styles.dichtpunt;
+const metCirca = (p: Schaalpunt) => `${p.geschat ? "≈ " : ""}${p.getal ?? getal(p.waarde)}`;
+const soort = (p: Schaalpunt) => ({ jaar: styles.dichtpunt, twaalf: styles.geschatpunt, gemiddeld: styles.gemiddeldpunt })[p.soort];
 const [RAND, LIJN, STRAAL] = [12, 80, 8];
 
 /** De laatste koers / winst op een schaal vanaf nul, met een punt per winst, naast de band van de eigen historie. */
@@ -33,7 +37,7 @@ export function Winstschaal({ punten, band }: { punten: Schaalpunt[]; band?: Ban
 
   return <>
     <svg ref={svg} viewBox={`0 ${boven} ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
-      aria-label={`Koers / winst op een schaal vanaf nul.${punten.map(p => ` ${metCirca(p)} op de ${p.naam}, ${p.leeftijd}.`).join("")}${
+      aria-label={`Koers / winst op een schaal vanaf nul.${punten.map(p => ` ${metCirca(p)} op de ${p.voluit ?? p.naam}${p.leeftijd ? `, ${p.leeftijd}` : ""}.`).join("")}${
         band ? ` De ${historie}, met ${getal(band.mediaan)} in het midden.` : ""}`}>
       {band && <>
         <rect x={x(band.laagste)} width={x(band.hoogste) - x(band.laagste)} y={LIJN - 18} height={36} rx={4} className={styles.schaalband}/>
@@ -52,32 +56,43 @@ export function Winstschaal({ punten, band }: { punten: Schaalpunt[]; band?: Ban
       {inBeeld.map(p => <g key={p.naam} textAnchor="middle">
         <text x={p.boven} y={32} fontSize={20} className={styles.vet}>{metCirca(p)}</text>
         <text x={p.onder} y={LIJN + 58 + p.zakt} className={styles.naam}>{p.naam}</text>
-        <text x={p.onder} y={LIJN + 74 + p.zakt}>{p.leeftijd}</text>
+        {p.leeftijd && <text x={p.onder} y={LIJN + 74 + p.zakt}>{p.leeftijd}</text>}
       </g>)}
     </svg>
     {smal && punten.map(p => <span key={p.naam} className={styles.schaalregel}>
       <svg width={18} height={18} aria-hidden="true"><circle cx={9} cy={9} r={7} className={soort(p)}/></svg>
-      <b>{metCirca(p)}</b> <span>{p.naam}<br/><small className="muted">{p.leeftijd}</small></span>
+      <b>{metCirca(p)}</b> <span>{p.naam}{p.leeftijd && <><br/><small className="muted">{p.leeftijd}</small></>}</span>
     </span>)}
   </>;
 }
 
-/** Van links naar rechts de plek van waarde en naam. Waarden wijken opzij uit; raken twee namen elkaar, dan zakt de tweede. */
+const TUSSEN = 12;
+
+/** Van links naar rechts de plek van waarde en naam. Waarden wijken opzij uit; een naam zakt tot hij geen andere naam raakt. */
 function plaats(punten: Schaalpunt[], x: (w: string) => number, binnen: (plek: number, breedte: number) => number) {
-  const uit: (Schaalpunt & { boven: number; onder: number; zakt: number; naambreedte: number; waardebreedte: number })[] = [];
-  for (const p of punten.toSorted((a, b) => Number(a.waarde) - Number(b.waarde))) {
-    const [naambreedte, waardebreedte] = [Math.max(p.naam.length, p.leeftijd.length) * 7, metCirca(p).length * 12.5];
-    const nieuw = { ...p, naambreedte, waardebreedte, zakt: 0, boven: binnen(x(p.waarde), waardebreedte), onder: binnen(x(p.waarde), naambreedte) };
-    const vorig = uit.at(-1);
-    if (vorig) {
-      const afstand = (vorig.waardebreedte + waardebreedte) / 2 + 12;
-      if (nieuw.boven - vorig.boven < afstand) {
-        nieuw.boven = binnen(binnen((vorig.boven + nieuw.boven - afstand) / 2, vorig.waardebreedte) + afstand, waardebreedte);
-        vorig.boven = nieuw.boven - afstand;
-      }
-      if (nieuw.onder - vorig.onder < (vorig.naambreedte + naambreedte) / 2 + 12) nieuw.zakt = vorig.zakt ? 0 : 36;
+  const rij = punten.toSorted((a, b) => Number(a.waarde) - Number(b.waarde)).map(p => ({ ...p,
+    naambreedte: Math.max(p.naam.length, p.leeftijd?.length ?? 0) * 7, waardebreedte: metCirca(p).length * 12.5 }));
+  // Elke waarde minus de ruimte van haar voorgangers: waar die daalt, raken buren elkaar en delen zij hun gemiddelde plek.
+  const ruimte = rij.map((_, i) => rij.slice(1, i + 1).reduce((som, p, n) => som + (rij[n]!.waardebreedte + p.waardebreedte) / 2 + TUSSEN, 0));
+  const groepen: { som: number; aantal: number }[] = [];
+  rij.forEach((p, i) => {
+    let groep = { som: x(p.waarde) - ruimte[i]!, aantal: 1 };
+    for (let vorig = groepen.at(-1); vorig && vorig.som / vorig.aantal > groep.som / groep.aantal; vorig = groepen.at(-1)) {
+      groep = { som: vorig.som + groep.som, aantal: vorig.aantal + groep.aantal };
+      groepen.pop();
     }
-    uit.push(nieuw);
-  }
-  return uit;
+    groepen.push(groep);
+  });
+  const plekken = groepen.flatMap(g => Array.from({ length: g.aantal }, () => g.som / g.aantal));
+  // Binnen de tegel: links tellen de eerste waarden, rechts de laatste, telkens met hun onderlinge ruimte.
+  const eerste = (rij[0]?.waardebreedte ?? 0) / 2;
+  const laatste = binnen(Infinity, rij.at(-1)?.waardebreedte ?? 0) - (ruimte.at(-1) ?? 0);
+  const rechts: number[] = [];
+  return rij.map((p, i) => {
+    const onder = binnen(x(p.waarde), p.naambreedte);
+    const vrij = rechts.findIndex(r => onder - p.naambreedte / 2 >= r + TUSSEN);
+    const regel = vrij < 0 ? rechts.length : vrij;
+    rechts[regel] = onder + p.naambreedte / 2;
+    return { ...p, boven: Math.max(eerste, Math.min(plekken[i]!, laatste)) + ruimte[i]!, onder, zakt: regel * 36 };
+  });
 }

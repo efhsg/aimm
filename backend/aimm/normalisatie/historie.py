@@ -11,12 +11,17 @@ splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers
 koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst. Zijn de
 aandelen tussen die twee jaareinden mogelijk vervangen, dan kan dat in een verhouding zijn die geen splitsingslijst noemt.
 Alleen hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
+
+`nu` zegt per bedrag welke splitsingen het op de aandelenbasis van de laatste koers brengen. Meldt een volgend verslag over
+dezelfde jaren alleen andere bedragen die geen splitsing verklaart, zoals na bonusaandelen, dan is die basis onzeker voor
+elk bedrag uit het eerdere verslag en alle verslagen daarvoor.
 """
 
 from datetime import date, timedelta
 from decimal import Decimal
 from itertools import combinations
 
+from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
 from . import koersreeks
 from .lezers.prijs import slotkoersen
@@ -36,6 +41,13 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
     gemist = {b["boekjaar"]: f"Het jaarverslag over {b['boekjaar']} is gepubliceerd, maar was niet op te halen."
               for b in reeks.get("onbereikbaar", ()) if b["soort"] == "jaarverslag"}
     gemeld = (reeks["per_aandeel"].get("vervanging") or {}).get("datum")
+    dag = max(dagen, default=splitsingen.get("tot"))
+
+    def vervangen(na, tot):
+        # Na het laatste verslag kan geen vergelijkend cijfer meer uitsluitsel geven. Alleen een nieuwe notering bewijst dan geen vervanging.
+        aanwijzingen = [g for g in (begin, *grenzen) if tot or g["soort"] != "beurs"]
+        return _vervanging(na, tot or dag or na, gemeld, {}, aanwijzingen)
+
     uit = []
     for jaar in range(verslagen[-1]["boekjaar"] - PRIJSJAREN + 1, verslagen[-1]["boekjaar"] + 1):
         eind, bedragen, reden = winsten.jaar(jaar)
@@ -47,7 +59,9 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
         if vorig_eind and "datum" in koers and (wissel := _vervanging(vorig_eind, koers["datum"], gemeld, begin, grenzen)):
             eerdere = {soort: b if b["bevestigd"] or b["verslag"] >= jaar else {**b, "onzeker": wissel} for soort, b in eerdere.items()}
         uit.append({"jaar": jaar, "eind": eind, "koers": koers, **({"reden": reden} if reden else {}), "bedragen": {
-            soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen) for soort, b in bedragen.items()},
+            soort: {**_op_basis(b, koers, dagen, splitsingen, wisselkoersen),
+                    "nu": _naar_nu(b, winsten.breuk(winsten.bron(jaar), soort, vervangen), dag, dagen, splitsingen)}
+            for soort, b in bedragen.items()},
             "voor": {"jaar": jaar - 1, **({"reden": gemist.get(jaar - 1, geen)} if geen else {}), "bedragen": {
                 soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen, terug=True) for soort, b in eerdere.items()}}})
     return uit
@@ -107,18 +121,21 @@ class _Winsten:
         self.verslagen, self.splitsingen = verslagen, splitsingen
         self.versies = [[v for v in verslag["versies"] if "jaren" in v] for verslag in verslagen]
         alle = [(i, v) for i, versies in enumerate(self.versies) for v in versies]
-        datums = {id(v): self._volgens_datums(i, v) for i, v in alle}
-        self.basis = {id(v): self._aandelenbasis(i, v, datums, alle) for i, v in alle}
+        self.datums = {id(v): self._volgens_datums(i, v) for i, v in alle}
+        self.basis = {id(v): self._aandelenbasis(i, v, self.datums, alle) for i, v in alle}
         # Melden versies hetzelfde, dan telt een bekende aandelenbasis eerst, los van de volgorde waarin zij binnenkwamen.
         for versies in self.versies:
             versies.sort(key=lambda v: (self.basis[id(v)] is None, self.basis[id(v)] or 0, v["bekend_op"], v["referentie"]))
 
+    def bron(self, jaar):
+        """Het verslag waaruit het bedrag over dit jaar komt: dat over het jaar zelf, anders het eerste latere dat het noemt."""
+        return next((i for i in range(len(self.verslagen) - 1, -1, -1) if self.verslagen[i]["boekjaar"] == jaar), self._volgende(-1, jaar))
+
     def jaar(self, jaar):
         """(einddatum, bedrag per soort, reden als het verslag zelf geen bedrag meldt)."""
-        eigen = [i for i, v in enumerate(self.verslagen) if v["boekjaar"] == jaar]
-        if eigen and not self.versies[eigen[-1]]:
-            return self.verslagen[eigen[-1]]["eind"], {}, self.verslagen[eigen[-1]]["versies"][0]["reden"]
-        bron = eigen[-1] if eigen else self._volgende(-1, jaar)
+        bron = self.bron(jaar)
+        if bron is not None and not self.versies[bron]:
+            return self.verslagen[bron]["eind"], {}, self.verslagen[bron]["versies"][0]["reden"]
         if bron is None or not (gemeld := [j for v in self.versies[bron] for j in v["jaren"] if j["jaar"] == jaar]):
             return None, {}, f"Geen jaarverslag met winst per aandeel over {jaar}."
         bedragen = {}
@@ -134,7 +151,7 @@ class _Winsten:
 
     @staticmethod
     def _bedrag(versie, jaar, soort):
-        return next((j["bedragen"][soort] for j in versie["jaren"] if j["jaar"] == jaar and soort in j["bedragen"]), {})
+        return next((b for j in versie["jaren"] if j["jaar"] == jaar and (b := voor_soort(j["bedragen"], soort))), {})
 
     def _opgaven(self, i, jaar, soort):
         """Elke versie van dit verslag met haar bedrag over het jaar, of None als zij zichzelf tegenspreekt."""
@@ -142,7 +159,7 @@ class _Winsten:
 
     def _volgende(self, i, jaar, soort=None):
         return next((n for n in range(i + 1, len(self.versies)) if self.verslagen[n]["boekjaar"] > jaar and any(
-            j["jaar"] == jaar and (soort is None or soort in j["bedragen"]) for v in self.versies[n] for j in v["jaren"])), None)
+            j["jaar"] == jaar and (soort is None or voor_soort(j["bedragen"], soort)) for v in self.versies[n] for j in v["jaren"])), None)
 
     def _bevestigd(self, i, jaar, soort, opgave):
         """Of het verslag na verslag `i` hetzelfde bedrag over dit jaar meldt, een splitsing daargelaten."""
@@ -151,6 +168,38 @@ class _Winsten:
             return False
         versie, waarde, _ = self._kies(volgende, jaar, soort)
         return waarde is not None and self._gelijk(opgave, (versie, waarde))
+
+    def breuk(self, i, soort, vervangen):
+        """De laatste onverklaarde wijziging van de aandelenbasis na verslag `i`, of None.
+
+        Een wijziging raakt elk vergelijkend cijfer. Eén gelijk bedrag in het volgende verslag met een gedeeld jaar bewijst dus dat
+        de basis gelijk bleef. Zonder gedeeld jaar telt alleen een aanwijzing volgens `vervangen(na, tot)` dat aandelen zijn vervangen."""
+        gedeeld = ((n, paren) for n in range(i + 1, len(self.verslagen)) if (paren := self._paren(i, n, soort)))
+        n, paren = next(gedeeld, (i + 1, []))
+        later = self.breuk(n, soort, vervangen) if n < len(self.verslagen) else None
+        if later or any(self._verklaard(een, ander) for _, een, ander in paren):
+            return later
+        if paren:
+            jaar, (_, van), (versie, naar) = paren[0]
+            return {"soort": "vergelijking", "verslag": self.verslagen[n]["boekjaar"], "jaar": jaar, "van": str(van),
+                    "naar": str(naar), "valuta": versie["valuta"]}
+        return vervangen(self.verslagen[i]["eind"], self.verslagen[n]["eind"] if n < len(self.verslagen) else None)
+
+    def _paren(self, i, n, soort):
+        """(jaar, opgave, opgave) voor elk jaar waarover beide verslagen onder hetzelfde begrip een bedrag melden. Nul zegt niets."""
+        jaren = dict.fromkeys(j["jaar"] for versie in self.versies[i] for j in versie["jaren"])
+        return [(jaar, (a, x), (b, y)) for jaar in jaren for a, x in self._opgaven(i, jaar, soort) for b, y in self._opgaven(n, jaar, soort)
+                if x and y and (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
+
+    def _verklaard(self, een, ander):
+        """Of beide bedragen gelijk zijn op een aandelenbasis die voor elke versie mogelijk is."""
+        (a, x), (b, y) = een, ander
+        return any(self._zelfde(x, y, self._factor(van, tot)) for van in self._mogelijk(a) for tot in self._mogelijk(b))
+
+    def _mogelijk(self, versie):
+        laag, hoog = self.datums[id(versie)]
+        basis = self.basis[id(versie)]
+        return range(laag, hoog + 1) if basis is None else (basis,)
 
     def _kies(self, i, jaar, soort):
         """(versie, bedrag, reden): het bedrag dat verslag `i` over dit jaar meldt, getoetst aan het volgende verslag."""
@@ -194,7 +243,10 @@ class _Winsten:
         if (a["valuta"], a["voortgezet"]) != (b["valuta"], b["voortgezet"]) or None in (x, y):
             return False
         van, tot = self.basis[id(a)], self.basis[id(b)]
-        factor = 1 if None in (van, tot) else self._factor(van, tot)
+        return self._zelfde(x, y, 1 if None in (van, tot) else self._factor(van, tot))
+
+    @staticmethod
+    def _zelfde(x, y, factor):
         return x == y if factor == 1 else _sluit_aan(x, y, factor)
 
     def _schaalfout(self, een, ander):
@@ -264,19 +316,39 @@ def _koers(dagen, deler, eind, begin, grenzen):
     return {"datum": dag, "waarde": str(dagen[dag][0] / deler), "bronwaarde": str(dagen[dag][0])}
 
 
+def _onzeker(bedrag, dag, splitsingen):
+    """Waarom de aandelenbasis van dit bedrag zelf niet vaststaat, of None."""
+    if "reden" in splitsingen or splitsingen["tot"] < max(bedrag["bekend_op"], dag):
+        return {"soort": "splitsingshistorie", "tot": splitsingen.get("tot")}
+    if bedrag["basis"] is None:
+        # De laatste splitsing tot en met de bekendmaking valt altijd in de onzekere periode.
+        return {"soort": "winst", **next(s for s in reversed(splitsingen["lijst"]) if s["datum"] <= bedrag["bekend_op"])}
+    return None
+
+
+def _naar_nu(bedrag, breuk, dag, dagen, splitsingen):
+    """De splitsingen die dit bedrag op de aandelenbasis van dag `dag` brengen, of wat daaraan onzeker is."""
+    if bedrag["waarde"] is None:
+        return {}
+    if onzeker := _onzeker(bedrag, dag, splitsingen) or breuk:
+        return {"onzeker": onzeker}
+    lijst, basis = splitsingen["lijst"], bedrag["basis"]
+    nu = sum(s["datum"] <= dag for s in lijst)
+    stappen = lijst[basis:nu] or [{**s, "terug": True} for s in lijst[nu:basis]]
+    # Spreken koers en correctie elkaar bij een splitsing tegen, dan staat ook haar verhouding niet vast.
+    tegenspraak = next((s for s in stappen if koersreeks.verwerkt(dagen, s) is None), None)
+    return {"onzeker": {"soort": "koers", "verwerkt": None, **tegenspraak}} if tegenspraak else {"splitsingen": stappen}
+
+
 def _op_basis(bedrag, koers, dagen, splitsingen, wisselkoersen, terug=False):
     """Het bedrag met de koers op dezelfde aandelenbasis en de wisselkoers van die dag, of wat daaraan onzeker is.
 
     Met `terug` rekent ook een splitsing om die al in de koers en nog niet in de winst zit; anders blijft het jaar dan open."""
     if "datum" not in koers or bedrag["waarde"] is None or "onzeker" in bedrag:
         return bedrag
-    if "reden" in splitsingen or splitsingen["tot"] < max(bedrag["bekend_op"], koers["datum"]):
-        return {**bedrag, "onzeker": {"soort": "splitsingshistorie", "tot": splitsingen.get("tot")}}
+    if onzeker := _onzeker(bedrag, koers["datum"], splitsingen):
+        return {**bedrag, "onzeker": onzeker}
     lijst, basis = splitsingen["lijst"], bedrag["basis"]
-    if basis is None:
-        # De laatste splitsing tot en met de bekendmaking valt altijd in de onzekere periode.
-        open_ = next(s for s in reversed(lijst) if s["datum"] <= bedrag["bekend_op"])
-        return {**bedrag, "onzeker": {"soort": "winst", **open_}}
     waarde, toegepast = Decimal(koers["waarde"]), []
     for n, s in enumerate(lijst):
         in_winst, voorbij = n < basis, s["datum"] <= koers["datum"]
