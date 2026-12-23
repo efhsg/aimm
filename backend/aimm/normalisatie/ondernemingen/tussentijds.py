@@ -1,6 +1,7 @@
 """De winst per aandeel sinds het jaarverslag, uit het laatste tussentijdse XBRL-bericht bij de SEC.
 
-Bij een SEC-levering is dat het 10-Q uit Companyfacts, of uit het bericht zelf als Companyfacts het nog mist. Een
+Bij een SEC-levering is dat het 10-Q uit Companyfacts, of uit het bericht zelf als Companyfacts de winst erin nog mist. De
+lijst met indieningen bepaalt welk bericht het nieuwste is; zonder die lijst of dat bericht telt geen ouder kwartaal. Een
 Europese onderneming heeft haar jaarcijfers in ESEF. Haar 6-K telt alleen als haar jaarverslag bij de SEC over hetzelfde
 boekjaar dezelfde winst meldt: ESEF kent de LEI en de SEC een eigen nummer, dus een naam levert alleen een kandidaat op.
 
@@ -13,6 +14,7 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 from .. import grondslag, herkomst
+from ..identificatie import sec_bron
 from ..lezers import identificatie as naamlezer
 from ..lezers.esef import register
 from ..lezers.sec import indieningen, naamgenoten, regels, verslagfeiten
@@ -46,8 +48,13 @@ def bronnen(kenmerken, bestanden):
     if kenmerken.fout or kenmerken.model != "onderneming":
         return {}
     if not grondslag.esef(kenmerken, bestanden):
-        gemist = _achterstand(kenmerken, bestanden)
-        return {BERICHTEN: {kenmerken.cik: [gemist.nummer]}} if gemist else {}
+        if not kenmerken.cik or not {"SEC", INDIENINGEN} <= bestanden.keys():
+            return {}
+        lijst = indieningen(bestanden[INDIENINGEN].inhoud)
+        laatste = max((i.periode for i in lijst if i.vorm in _JAARVERSLAG), default="")
+        gemist = _zonder_winst(lijst, laatste, _uit_companyfacts(
+            sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get(US_GAAP, {})))
+        return {BERICHTEN: {kenmerken.cik: [i.nummer for i in gemist]}} if gemist else {}
     if not kenmerken.cik and NAMEN not in bestanden:
         return {NAMEN: None}
     kandidaten = _kandidaten(kenmerken, bestanden)
@@ -88,15 +95,25 @@ def _nodig(lijst, eind):
             [i for i in lijst if i.vorm in _BUITENLANDS_JAARVERSLAG and i.periode == eind])
 
 
-def _achterstand(kenmerken, bestanden):
-    """Het nieuwste 10-Q van na het laatste 10-K als Companyfacts het nog niet bevat, of None."""
-    if not kenmerken.cik or not {"SEC", INDIENINGEN} <= bestanden.keys():
-        return None
-    lijst = [i for i in indieningen(bestanden[INDIENINGEN].inhoud) if i.xbrl]
-    nieuwste = max((i for i in lijst if i.vorm in _KWARTAALBERICHT), key=lambda i: (i.periode, i.ingediend), default=None)
-    if nieuwste is None or nieuwste.periode <= max((i.periode for i in lijst if i.vorm in _JAARVERSLAG), default=""):
-        return None
-    return None if nieuwste.nummer in grondslag.sec(kenmerken, bestanden) else nieuwste
+def _uit_companyfacts(feiten):
+    """Per dossiernummer het 10-Q zoals Companyfacts het bevat. Dat kan achterlopen of alleen een deel van een bericht hebben."""
+    per_bericht = {}
+    for tag, eenheid, r in regels(feiten):
+        if r.get("form") in _KWARTAALBERICHT and r.get("start"):
+            per_bericht.setdefault((r["accn"], r["form"], r["filed"]), []).append(
+                (samengesteld(US_GAAP, tag), r["start"], r["end"], per_stuk(eenheid), "alle", _getal(r.get("val"))))
+    return {sleutel[0]: _bericht(*sleutel, opgaven) for sleutel, opgaven in per_bericht.items()}
+
+
+def _zonder_winst(lijst, eind, berichten):
+    """De 10-Q's over de nieuwste periode na `eind` waarvan Companyfacts de winst per aandeel over die periode mist."""
+    lijst = [i for i in lijst if i.xbrl and i.vorm in _KWARTAALBERICHT and i.periode > eind]
+    nieuwste = max((i.periode for i in lijst), default=None)
+
+    def gemeld(i):
+        return i.nummer in berichten and any(abs(_dag(o[2]) - _dag(nieuwste)) <= _WEEK for o in berichten[i.nummer].winst)
+
+    return [i for i in lijst if i.periode == nieuwste and not gemeld(i)]
 
 
 # ---------------------------------------------------------------- de zoekopdracht
@@ -115,17 +132,14 @@ def _leesbaar(zoek):
 @_leesbaar
 def sec(kenmerken, winst, feiten, bestanden, bron):
     """Uit de 10-Q's van een SEC-levering. `feiten`: de us-gaap-feiten van Companyfacts."""
-    per_bericht = {}
-    for tag, eenheid, r in regels(feiten):
-        if r.get("form") in _KWARTAALBERICHT and r.get("start"):
-            per_bericht.setdefault((r["accn"], r["form"], r["filed"]), []).append(
-                (samengesteld(US_GAAP, tag), r["start"], r["end"], per_stuk(eenheid), "alle", _getal(r.get("val"))))
-    berichten = [_bericht(*sleutel, opgaven) for sleutel, opgaven in per_bericht.items()]
-    if gemist := _achterstand(kenmerken, bestanden):
-        if _instantie(gemist.nummer) not in bestanden:
-            return _onbereikbaar(gemist)
-        berichten.append(_lees(gemist, bestanden, kenmerken.cik))
-    return {"gezocht_op": bestanden["SEC"].opgehaald_op.isoformat(), **_uitkomst(berichten, winst, bron)}
+    if INDIENINGEN not in bestanden:
+        return {"stand": "mislukt", "fout": "De lijst met indieningen ontbreekt."}
+    berichten = _uit_companyfacts(feiten)
+    for i in _zonder_winst(indieningen(bestanden[INDIENINGEN].inhoud), winst["eind"], berichten):
+        if _instantie(i.nummer) not in bestanden:
+            return _onbereikbaar(i)
+        berichten[i.nummer] = _lees(i, bestanden, kenmerken.cik)
+    return {"gezocht_op": bestanden["SEC"].opgehaald_op.isoformat(), **_uitkomst(list(berichten.values()), winst, bron)}
 
 
 @_leesbaar
@@ -164,21 +178,45 @@ def _kandidaat(cik, winst, vindplaatsen, bestanden):
     return {**uitkomst, "koppeling": koppeling} if "bedragen" in koppeling else {"stand": "koppeling", "koppeling": koppeling}
 
 
+def _jaarfeiten(winst, vindplaatsen=None):
+    """De winst uit het jaarverslag waarop een zoekuitkomst rust: per aandeel, en bij ESEF ook de winstbedragen voor de koppeling."""
+    uit, perioden, referentie = {}, set(), None
+    for j in winst.get("jaren", []):
+        for soort, bedrag in j["bedragen"].items():
+            if f := bedrag.get("feit"):
+                uit[f["begrip"], f["start"], f["eind"], winst["valuta"], soort] = _getal(bedrag["waarde"])
+                perioden.add((f["start"], f["eind"]))
+                referentie = f["referentie"]
+    for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[referentie].ids.items() if vindplaatsen and referentie else ():
+        if begrip in _IFRS["koppeling"] and munt == winst["valuta"] and (start, eind) in perioden:
+            uit[begrip, start, eind, munt, "alle"] = _getal(waarde)
+    return uit
+
+
+def jaarbasis(winst, vindplaatsen=None):
+    """Waarop een zoekuitkomst rust, om haar alleen bij dezelfde jaarcijfers te hergebruiken."""
+    return {"eind": winst.get("eind"), "feiten": sorted(
+        [*sleutel, None if waarde is None else f"{waarde.normalize():f}"] for sleutel, waarde in _jaarfeiten(winst, vindplaatsen).items())}
+
+
+def hergebruik(eigen, eerdere):
+    """De nieuwste zoekuitkomst voor de jaarcijfers van `eigen`, uit `eerdere` van oud naar nieuw. Zij telt alleen bij dezelfde
+    begrippen, perioden en bedragen; de koppeling en de aansluiting zijn alleen daarvoor bewezen."""
+    gezocht = [t for t in eerdere if t["stand"] != "niet_gezocht"]
+    if passend := [t for t in gezocht if t["jaarbasis"] == eigen["jaarbasis"]]:
+        return passend[-1]
+    if eigen["stand"] != "niet_gezocht" or not gezocht:
+        return eigen
+    return {"stand": "koppeling", "koppeling": {"ontbreekt": "zelfde_jaarcijfers"}, "jaarbasis": eigen["jaarbasis"],
+            **{k: gezocht[-1][k] for k in ("gezocht_op",) if k in gezocht[-1]}}
+
+
 def _koppeling(winst, vindplaatsen, jaarverslagen, bron):
     """Het bewijs dat deze SEC-onderneming ook het ESEF-verslag indiende: hun jaarverslagen over hetzelfde boekjaar melden
     dezelfde winst per aandeel en dezelfde winst, in elk winstbegrip en elk van beide jaren dat zij allebei noemen.
 
     Andere posten tellen niet: Shell gebruikt hetzelfde begrip voor bedrijfslasten in beide verslagen voor een ander totaal."""
-    hier, perioden = {}, set()
-    for j in winst["jaren"]:
-        for soort, bedrag in j["bedragen"].items():
-            if f := bedrag.get("feit"):
-                hier[f["begrip"], f["start"], f["eind"], winst["valuta"], soort] = _getal(bedrag["waarde"])
-                perioden.add((f["start"], f["eind"]))
-                referentie = f["referentie"]
-    for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[referentie].ids.items():
-        if begrip in _IFRS["koppeling"] and munt == winst["valuta"] and (start, eind) in perioden:
-            hier[begrip, start, eind, munt, "alle"] = _getal(waarde)
+    hier = _jaarfeiten(winst, vindplaatsen)
     jaar = boekjaar(_dag(winst["eind"]))
     for indiening, daar in jaarverslagen:
         samen = [s for s in hier if s in daar]
@@ -217,12 +255,13 @@ def _per_sleutel(feiten):
 def _lees(indiening, bestanden, cik):
     feiten = verslagfeiten(bestanden[_instantie(indiening.nummer)].inhoud, cik)
     return _bericht(indiening.nummer, indiening.vorm, indiening.ingediend,
-                    [(*sleutel, waarde) for sleutel, waarde in _per_sleutel(feiten).items()])
+                    [(*sleutel, waarde) for sleutel, waarde in _per_sleutel(feiten).items()], indiening.periode)
 
 
-def _bericht(nummer, vorm, ingediend, opgaven):
+def _bericht(nummer, vorm, ingediend, opgaven, gemeld=""):
+    """`gemeld`: het einde volgens de lijst met indieningen, voor een bericht dat zelf geen verslagperiode met bedragen heeft."""
     perioden = {(o[1], o[2]) for o in opgaven}
-    eind = max((e for s, e in perioden if e <= ingediend and _dag(e) - _dag(s) >= _KORTST), default="")
+    eind = max((e for s, e in perioden if e <= ingediend and _dag(e) - _dag(s) >= _KORTST), default=gemeld)
     return _Bericht(nummer, vorm, ingediend, eind, [o for o in opgaven if o[0] in _WINST and o[3]])
 
 

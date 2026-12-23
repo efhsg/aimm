@@ -19,7 +19,7 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 7
+PRIJSVERSIE = 8
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -192,7 +192,8 @@ def _twaalf_maanden(bericht, basis, winst, koers, eenheid, gegevens, punten):
         return None
     uit = {k: bericht[k] for k in ("gezocht_op", "bericht") if k in bericht}
     if bericht["stand"] != "gevonden":
-        return {**uit, "reden": _zoekreden(bericht), "ophalen": bericht["stand"] in ("niet_gezocht", "mislukt")}
+        return {**uit, "reden": _zoekreden(bericht), "ophalen": bericht["stand"] in ("niet_gezocht", "mislukt")
+                or bericht.get("koppeling", {}).get("ontbreekt") == "zelfde_jaarcijfers"}
     uit = {**uit, "eind": bericht["bericht"]["eind"], **({"koppeling": bericht["koppeling"]} if "koppeling" in bericht else {})}
     jaar, soort = winst.get("jaar") or {}, _soort(eenheid)
     if jaar.get("waarde") is None or "lopend" not in bericht:
@@ -280,6 +281,8 @@ def _zoekreden(bericht):
             return f"{getal.replace('.', ',')} {a['valuta']}"
         return (f"{begin}{'winst per aandeel' if a['per_aandeel'] else 'winst'} over {a['jaar']} is {bedrag(a['esef'])} in ESEF en "
                 f"{bedrag(a['sec'])} in het {k['soort']}")
+    if k["ontbreekt"] == "zelfde_jaarcijfers":
+        return f"{begin}de zoekopdracht hoort bij jaarcijfers met een ander winstbegrip, een andere periode of een ander bedrag"
     if k["ontbreekt"] == "winst":
         return f"{begin}het {k['soort']} over {k['jaar']} meldt geen winst in hetzelfde begrip als ESEF"
     return f"{begin}een SEC-jaarverslag over {k['jaar']} met winst per aandeel in XBRL ontbreekt"

@@ -45,7 +45,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   winst over de laatste twaalf maanden. Dat bericht hoort bij de levering van de jaarcijfers: de applicatie zoekt het na de jaarstukken,
   en een mislukte zoekopdracht houdt de jaarcijfers niet tegen. Bij een Europese onderneming telt een 6-K alleen als
   [Normalisatie](backend/aimm/normalisatie/ondernemingen/tussentijds.py) in het SEC-jaarverslag dezelfde winst vindt als in ESEF.
-  Blijft na een verversing de oudere, vollediger levering gelden, dan houdt Prijs bij dezelfde jaarwinst wel de nieuwste zoekopdracht aan. Koers, wisselkoers,
+  Blijft na een verversing de oudere, vollediger levering gelden, dan houdt Prijs de nieuwste zoekopdracht aan als winstbegrip, perioden en bedragen van het jaarverslag gelijk zijn. Koers, wisselkoers,
   splitsingen en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
   **Prijs** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen

@@ -36,12 +36,28 @@ koers / winst wijkt bij de Amerikaanse aandelen, Ahold Delhaize en Sligro iets a
   in ESEF en 3,05 USD in het 20-F". De jaarwinst blijft staan.
 - **Algemeen, niet alleen Shell:** TotalEnergies wordt met dezelfde regels gekoppeld (5,06 en 2,85 USD over het eerste halfjaar;
   beide jaren gelijk in ESEF en 20-F). ASML heeft bij de SEC geen XBRL-bericht van na 2025 en krijgt "geen bericht na het jaarverslag".
+- **Een ouder kwartaal telt niet ongemerkt mee.** De lijst met indieningen bepaalt welk 10-Q het nieuwste is; AIMM moet de winst
+  daaruit hebben gelezen. Proeven op de vastgelegde leveringen, telkens vóór en na deze regel:
+
+  | Proef | Zonder de regel | Met de regel |
+  |---|---|---|
+  | NextEra, zonder lijst met indieningen | 3,94 USD t/m maart | "zoeken bij de SEC mislukt", met Opnieuw ophalen |
+  | Netflix, van het oktoberbericht alleen het voorblad in Companyfacts | 3,18 USD t/m juni | "zoeken bij de SEC mislukt"; AIMM vraagt het bericht zelf op |
+  | Netflix, hetzelfde, met het opgehaalde bericht | 3,18 USD | 3,46 USD t/m september |
+  | Netflix en Walmart, ongewijzigd | 3,46 en 2,62 USD | Gelijk |
+
+- **NextEra na ophalen van het septemberbericht:** 5,55 USD. Zijn index bij de SEC verwijst naar het nummer van een mede-indiener;
+  Ophalen herkende die links niet, waardoor het bericht ook na verversen zou ontbreken. Dat is hersteld.
+- **Shell met hergebruik** (jaarcijfers uit levering 7, zoekopdracht uit levering 11): 4,52 USD en ≈ 10,6 blijven staan. Wijkt in levering 11
+  het begrip, de periode of het bedrag af, van de winst per aandeel of van de winst voor de koppeling, dan blijft alleen de
+  twaalfmaandsuitkomst open met "koppeling aan de SEC niet bevestigd". De 15,9 blijft staan.
 - **Scherm** bekeken op 1280 en 390 px; de pagina loopt niet over. Verlies over twaalf maanden, een jaarverlies met een positieve
   twaalfmaandswinst en een mislukte zoekopdracht zijn bekeken met nagebootste antwoorden, omdat geen van deze aandelen dat nu heeft.
-- **Controles:** `check.sh` 201 geslaagd en typecheck zonder fouten, `architectuur.sh` zonder schendingen, `opslagcontrole.sh` 33 van 33 leveringen.
+- **Controles:** `check.sh` 209 geslaagd en typecheck zonder fouten, `architectuur.sh` zonder schendingen, `opslagcontrole.sh` 33 van 33 leveringen.
 
-Nieuwe tests dekken drie risico's die ongemerkt een verkeerd getal kunnen geven: een splitsing tussen jaarverslag en bericht,
-een SEC-jaarverslag dat afwijkt of ontbreekt, en een mislukte zoekopdracht die de jaarcijfers zou tegenhouden (in een bestaande test).
+Nieuwe tests dekken de risico's die ongemerkt een verkeerd getal kunnen geven: een splitsing tussen jaarverslag en bericht,
+een SEC-jaarverslag dat afwijkt of ontbreekt, een ouder kwartaal terwijl het nieuwste bericht niet is gelezen, een zoekuitkomst
+die bij andere jaarcijfers hoort, en een mislukte zoekopdracht die de jaarcijfers zou tegenhouden (in een bestaande test).
 
 **Herhalen:** voeg de aandelen toe via **Zoeken**, open **Prijs** en kies voor de Europese aandelen eerst **Opnieuw ophalen**.
 
@@ -52,10 +68,13 @@ een SEC-jaarverslag dat afwijkt of ontbreekt, en een mislukte zoekopdracht die d
   (243.975 en 35.675 miljoen USD over 2025).
 - **Een onvolledige verversing gooit de zoekopdracht niet weg.** Bij alle drie de live verversingen gaf het ESEF-register één
   ouder jaarrapport niet terug. AIMM houdt dan de oudere, volledige jaarcijfers. Het scherm bleef daardoor eerst "nog niet bij de
-  SEC gezocht" melden. Prijs gebruikt nu de nieuwste zoekopdracht, als de jaarwinst in beide leveringen gelijk is.
+  SEC gezocht" melden. Prijs gebruikt nu de nieuwste zoekopdracht. Elke zoekuitkomst bewaart daarvoor de winstfeiten uit het jaarverslag waarop zij rust:
+  begrip, periode, valuta en bedrag. Alleen als die gelijk zijn aan die van de gebruikte jaarcijfers, telt zij.
 
 ## Resterende risico's
 
+- Een oudere Amerikaanse levering zonder lijst met indieningen (Alphabet) of zonder het nieuwste bericht (NextEra) toont de
+  twaalfmaandswinst pas na **Opnieuw ophalen**. Ook een terecht bedrag blijft tot dan open.
 - Een Europese onderneming wordt bij de SEC op naam gevonden. Staat zij daar onder een andere naam, dan meldt AIMM "geen
   tussentijdse cijfers in XBRL" terwijl ze er wel kunnen zijn. Een verkeerde naam geeft geen verkeerd bedrag, want de koppeling moet kloppen.
 - De drie live verversingen duurden 6 tot 14 minuten, tegelijk gestart. In een aparte proef kostte het zoeken bij de SEC,

@@ -58,14 +58,16 @@ class Sec:
             if not index.inhoud:
                 continue
             html = index.inhoud.decode(errors="replace")
-            patroon = re.compile(r'href=["\']' + pad + r'([\w.-]+\.xml)["\']', re.I)
+            # Bij een gezamenlijke indiening verwijst de index naar het nummer van een van de andere indieners.
+            map_ = rf'href=["\']/Archives/edgar/data/\d+/{nummer.replace("-", "")}/'
+            patroon = re.compile(map_ + r'([\w.-]+\.xml)["\']', re.I)
             links = set(patroon.findall(html))
             instanties = {naam for rij in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S)
                           if re.search(r">\s*EX-101\.INS\s*<", rij, re.I)
                           for naam in patroon.findall(rij)}
             # Een SEC-schema kan de presentatie en berekeningen zelf bevatten.
             if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml")):
-                schemas = set(re.findall(r'href=["\']' + pad + r'([\w.-]+\.xsd)["\']', html, re.I))
+                schemas = set(re.findall(map_ + r'([\w.-]+\.xsd)["\']', html, re.I))
                 if len(schemas) == 1:
                     schema = self._archief(pad + schemas.pop())
                     if schema.inhoud:

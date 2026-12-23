@@ -130,7 +130,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 98
+PUBLICATIEKEUZE = 99
 
 
 def verouderd(reeks):
@@ -182,25 +182,20 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
 
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
-    """De reeks van de actuele levering, met de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarwinst.
+    """De reeks van de actuele levering, met de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers.
 
     Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Haar zoekopdracht bij de SEC
     hangt niet van dat rapport af en blijft daarom gelden."""
+    def bericht(r):
+        return (r.get("per_aandeel") or {}).get("tussentijds")
+
     reeks = reeksen.get(actueel)
-    if not reeks or "tussentijds" not in (reeks.get("per_aandeel") or {}):
+    if not reeks or verouderd(reeks) or not bericht(reeks):
         return reeks
-
-    def winst(r):
-        w = r["per_aandeel"]["winst"]
-        return w.get("eind"), w.get("valuta"), [{soort: b.get("waarde") for soort, b in j["bedragen"].items()} for j in w.get("jaren", [])]
-
-    gezocht = [r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]
-               and ((r.get("per_aandeel") or {}).get("tussentijds") or {}).get("stand", "niet_gezocht") != "niet_gezocht"
-               and winst(r) == winst(reeks)]
-    if not gezocht:
-        return reeks
-    nieuwste = max(gezocht, key=lambda r: datetime.fromisoformat(r["opgehaald_op"]))
-    return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": nieuwste["per_aandeel"]["tussentijds"]}}
+    eerdere = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"] and bericht(r)),
+                     key=lambda r: datetime.fromisoformat(r["opgehaald_op"]))
+    gekozen = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in eerdere])
+    return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": gekozen}}
 
 
 def reden(reeks):

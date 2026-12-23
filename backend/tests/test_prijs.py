@@ -453,3 +453,37 @@ def test_een_sec_bericht_telt_bij_esef_alleen_na_een_gelijk_jaarverslag(jaarvers
     vindplaatsen = {"esef": SimpleNamespace(ids={(*boekjaar, "USD", "ifrs-full:ProfitLoss"): (None, "18119")})}
     uit = tussentijds.esef(SimpleNamespace(cik=1), winst, vindplaatsen, bestanden)
     assert (uit["stand"], "lopend" in uit) == (stand, stand == "gevonden"), uit
+
+
+@pytest.mark.parametrize("lijst, delen, stand, eind", [
+    (True, ("juni", "september"), "gevonden", "2026-09-30"),
+    (False, ("juni",), "mislukt", None),   # NextEra: zonder lijst is niet te zien dat er een nieuwer bericht is
+    (True, ("juni",), "mislukt", None),    # Netflix: van het nieuwste bericht heeft Companyfacts alleen het voorblad
+])
+def test_een_ouder_kwartaal_telt_niet_als_het_nieuwste_bericht_niet_is_gelezen(lijst, delen, stand, eind):
+    einden = {"juni": "2026-06-30", "september": "2026-09-30"}
+    opgaven = [{"accn": naam, "form": "10-Q", "filed": "2026-10-21", "start": f"{jaar}-01-01", "end": einden[naam].replace("2026", str(jaar)),
+                "val": 1} for naam in delen for jaar in (2025, 2026)]
+    feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": opgaven}}}
+    indieningen = bestand({"filings": {"recent": {
+        "accessionNumber": [*einden], "form": ["10-Q"] * 2, "filingDate": ["2026-07-21", "2026-10-21"], "reportDate": [*einden.values()],
+        "isXBRL": [1, 1], "primaryDocument": ["", ""], "isInlineXBRL": [1, 1]}}})
+    feit = {"begrip": "us-gaap:EarningsPerShareDiluted", "start": "2025-01-01", "eind": "2025-12-31"}
+    winst = {"eind": "2025-12-31", "valuta": "USD", "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "2", "feit": feit}}}]}
+    bestanden = {"SEC": bestand({}), **({"SEC-indieningen": indieningen} if lijst else {})}
+    uit = tussentijds.sec(SimpleNamespace(cik=1), winst, feiten, bestanden, Bron())
+    assert (uit["stand"], uit.get("bericht", {}).get("eind")) == (stand, eind), uit
+
+
+@pytest.mark.parametrize("anders", [None, "begrip", "start", "waarde", "winst"])
+def test_een_zoekuitkomst_uit_een_andere_levering_telt_alleen_bij_dezelfde_jaarcijfers(anders):
+    def basis(afwijking=None):
+        feit = {"begrip": "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations", "start": "2025-01-01", "eind": "2025-12-31",
+                "referentie": "esef", **({afwijking: "anders"} if afwijking in ("begrip", "start") else {})}
+        winst = {"eind": "2025-12-31", "valuta": "USD", "jaren": [{"jaar": 2025, "bedragen": {
+            "alle": {"waarde": "3.05" if afwijking == "waarde" else "3.00", "feit": feit}}}]}
+        ids = {(feit["start"], "2025-12-31", "USD", "ifrs-full:ProfitLoss"): (None, "18120" if afwijking == "winst" else "18119")}
+        return tussentijds.jaarbasis(winst, {"esef": SimpleNamespace(ids=ids)})
+
+    uit = tussentijds.hergebruik({"stand": "niet_gezocht", "jaarbasis": basis()}, [{"stand": "gevonden", "jaarbasis": basis(anders)}])
+    assert uit["stand"] == ("koppeling" if anders else "gevonden")
