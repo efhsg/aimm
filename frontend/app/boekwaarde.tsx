@@ -26,7 +26,7 @@ export type Boekanalyse = Aandeeldeel & {
     boekjaar?: number; eind?: string; valuta?: string; waarde?: string; reden?: string;
     /** `minderheid`: het verslag meldt alleen het groepstotaal; dit belang van anderen is daar afgetrokken. */
     eigen_vermogen?: { waarde: string; feit: Feit; minderheid?: { waarde: string; feit: Feit } };
-    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: string; preferent: boolean; toelichting?: Toelichting & { totaal: Tabelbedrag } }[];
+    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: string; preferent: boolean }[];
     immaterieel?: { waarde?: string; feiten?: Feit[]; reden?: string };
     winst?: Grens & { waarde?: string; feiten?: (Feit & { teken?: number })[]; reden?: string; toelichting?: Winsttoelichting };
     /** De levering mist de XBRL-bijlagen van het laatste 10-K; opnieuw ophalen vult ze aan. */
@@ -134,8 +134,6 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
           <Winstbron feit={p.feit}/>
           <p><strong>Zit in het eigen vermogen</strong><br/>{p.opname}</p>
           <p><strong>Geen gewoon aandeel</strong><br/>{p.bewijs}</p>
-          {p.toelichting && <Tabelbron t={p.toelichting}>
-            <br/>De tabel telt op tot {`\u201c${p.toelichting.totaal.regel}\u201d`}: {p.toelichting.totaal.gedrukt}. Dat is het XBRL-bedrag van het eigen vermogen.</Tabelbron>}
         </Rij>)}
         {b.waarde && <Rij naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}>
           <p>Eigen vermogen van de aandeelhouders min wat niet aan gewone aandeelhouders toekomt.</p></Rij>}
@@ -169,12 +167,12 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
 }
 
 /** De plaats van een tabelbedrag in het verslag. */
-function Tabelbron({ t, children }: { t: Toelichting; children?: ReactNode }) {
+function Tabelbron({ t }: { t: Toelichting }) {
   return <p><strong>{t.naam}</strong><br/><code>{t.begrip}</code> · tabel in een tekstblok, geen XBRL-bedrag
     <br/>Regel {`\u201c${t.regel}\u201d`} · kolom {`\u201c${t.kolom}\u201d`} · gedrukt {t.gedrukt}
     <br/>Uit {t.referentie}
     {t.link && <><br/><a href={t.link} target="_blank" rel="noopener noreferrer">Open de toelichting</a></>}
-    {t.link_reden && <><br/>{t.link_reden}</>}{children}</p>;
+    {t.link_reden && <><br/>{t.link_reden}</>}</p>;
 }
 
 /** Waarom dit de teller is, wat ervan af is en hoe hij op de XBRL-feiten aansluit. */

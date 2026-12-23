@@ -102,6 +102,11 @@ _SUBTOTAAL = _toelichting(_GENOEMD, ["Payments on AT1", "(217)"], ["", "2,035"])
     ([_SUBTOTAAL, _toelichting(_GENOEMD, ["Payments on AT1", "(216)"], ["", "2,036"])], "2.45", None),
     ([_SUBTOTAAL + "<table><tr><td>(in EUR million)</td><td>2025</td></tr>"
       "<tr><td>Profit attributable to ordinary shareholders</td><td>2,036</td></tr></table>"], "2.45", None),
+    # Teken, onbekende valuta en een vergelijkingsjaar blijven meetellen.
+    ([_SUBTOTAAL + "<table><tr><td>(in EUR million)</td><td>2025</td></tr>"
+      "<tr><td>Profit attributable to ordinary shareholders</td><td>(2,035)</td></tr></table>"], "2.45", None),
+    ([_SUBTOTAAL.replace("(in EUR million)", "(in CZK million)")], "2.45", None),
+    ([_SUBTOTAAL + "<p>Basic earnings in 2025 were EUR 2,036 million (2024: EUR 2,035 million).</p>"], "2.45", None),
     # Een andere winst zegt niets over de teller.
     ([_SUBTOTAAL + "<table><tr><td>(in EUR million)</td><td>2025</td></tr>"
       "<tr><td>Profit from continuing operations</td><td>2,036</td></tr></table>"], "2.45", 2035),
@@ -135,23 +140,3 @@ def test_een_afwijkend_rechtstreeks_bedrag_telt_uit_elke_indiening(waarde, strij
     bewijs = toelichtingsbewijs.Winstbewijs(Decimal(6327), Decimal("0.5"), {}, genoemd=(teller,))
     for volgorde in (versies, versies[::-1]):
         assert bool(boekwaarde._strijdig(dict(enumerate(volgorde)), "2025-12-31", bewijs)) == strijdig
-
-
-@pytest.mark.parametrize("eenheid, erbij, bewezen", [
-    ("", "", True),
-    ("USD ", "", False),
-    ("", "<p>At 31 December 2025, AT1 capital securities amounted to EUR 2,000 million.</p>", False),
-])
-def test_een_ander_instrument_gaat_alleen_af_als_stand_en_valuta_onbestreden_zijn(eenheid, erbij, bewezen):
-    pub = Publicatie("verslag", None, None, "2025-12-31")
-    totaal, at1, rest = "ifrs-full:EquityAttributableToOwnersOfParent", "x:AT1", "x:Rest"
-    html = (f"<table><tr><td>(in {eenheid}millions)</td><td>31 December 2025</td></tr><tr><td>Other reserves</td><td>23,807</td></tr>"
-            "<tr><td>AT1 capital securities</td><td>3,233</td></tr>"
-            f"<tr><td>Equity attributable to owners of the parent company</td><td>27,040</td></tr></table>{erbij}")
-    verzameling = {"toelichtingen": {b: {} for b in toelichtingsbewijs.VERMOGEN}}
-    verzameling["toelichtingen"][toelichtingsbewijs.VERMOGEN[0]][pub] = [("b", "en", html)]
-    boeken = {pub: {(b, "", "2025-12-31", "EUR", None): (Decimal(w * 10**6), Decimal(500000), "f")
-                    for b, w in ((totaal, 27040), (at1, 3233), (rest, 23807))}}
-    bron = SimpleNamespace(feit=lambda *_, **__: (None, None, None, None))
-    uit = toelichtingsbewijs.instrumenten([pub], verzameling, boeken, {pub: ([{totaal: {at1: 1, rest: 1}}],)}, "2025-12-31", bron)
-    assert list(uit.get(pub, {})) == ([at1] if bewezen else [])

@@ -1,6 +1,6 @@
-"""Wat de toelichtingen van een bank bewijzen, getoetst aan de XBRL-feiten van hetzelfde verslag.
+"""Welke teller de toelichting op de winst per aandeel van een bank bewijst, getoetst aan de XBRL-feiten van hetzelfde verslag.
 
-Alleen voor Europese banken en alleen over winst en eigen vermogen. De lezer geeft het bedrag dat de bank zelf aanwijst; hier
+Alleen voor Europese banken. De lezer geeft het bedrag dat de bank zelf aanwijst; hier
 telt het pas als groep, jaar, valuta en teken kloppen en het binnen de afronding aansluit. De winst per aandeel controleert
 de teller en wijst hem nooit aan. Elke indiening van hetzelfde verslag telt mee: spreekt een taalversie, een tweede tabel of
 een XBRL-feit het bedrag tegen, dan geeft de toelichting geen bedrag, met de reden.
@@ -14,12 +14,11 @@ from typing import NamedTuple
 from . import koppeltabellen, xbrl
 from .lezers import banktoelichting as lezer
 from .lezers.xbrl import beste_feit
-from .per_aandeel import TOELICHTING, _IFRS as _AANDEEL, _feit, _getal, _jaarlang
+from .per_aandeel import _IFRS as _AANDEEL, _feit, _getal, _jaarlang
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["boekwaarde"]
 _MOEDERWINST = koppeltabellen.ifrs("gedeeld")["winst_aandeelhouders"]
-_AANDEELHOUDERS = koppeltabellen.ifrs("gedeeld")["eigen_vermogen"]["aandeelhouders"]
-WINST, VERMOGEN = _IFRS["toelichting_winst"], (*_IFRS["toelichting_vermogen"], TOELICHTING)
+WINST = _IFRS["toelichting_winst"]
 _HALF = Decimal("0.5")
 
 
@@ -114,51 +113,6 @@ def _bewijs(publicaties, verzameling, boeken, eind, bron, bestanden, gelezen):
     return Winstbewijs(waarde, marge, {pub: {**t, "versies": [
         {k: ander[k] for k in ("referentie", "gedrukt", "regel", "link")} for p, ander in toelichtingen.items() if p != pub]}
         for pub, t in toelichtingen.items()})
-
-
-def instrumenten(publicaties, verzameling, boeken, staten, eind, bron):
-    """Per publicatie de eigen begrippen van het verslag die aantoonbaar een ander instrument dan een gewoon aandeel zijn.
-
-    De tabel in de toelichting noemt het instrument met zijn stand op de balansdatum, binnen een optelling die sluit op het eigen
-    vermogen van de aandeelhouders. Het begrip is het enige onderdeel met dat bedrag in de rekenrelaties van hetzelfde totaal.
-    Noemt een toelichting, taalversie of XBRL-feit een andere stand of valuta, dan bewijzen zij samen niets."""
-    munten = {k[3] for pub in publicaties for k in boeken[pub] if (k[0], k[2], k[4]) == (_AANDEELHOUDERS, eind, None)}
-    if len(munten) != 1:
-        return {}
-    valuta, = munten
-    gevonden, genoemd = {}, []
-    for pub in publicaties:
-        for begrip in VERMOGEN:
-            for blok, taal, html in verzameling["toelichtingen"][begrip].get(pub, ()):
-                gelezen = lezer.andere_instrumenten(html, taal, eind, valuta)
-                if not gelezen.leesbaar:
-                    return {}
-                gevonden.setdefault(pub, []).extend((begrip, blok, r) for r in gelezen.instrumenten)
-                genoemd += gelezen.genoemd
-    standen_van = {r.bedrag.waarde for regels in gevonden.values() for *_, r in regels}
-    if len(standen_van) != 1:
-        return {}
-    stand = next(r.bedrag for regels in gevonden.values() for *_, r in regels)
-    if not all(stand.past(b.waarde, b.stap / 2) for b in genoemd):
-        return {}
-    bekend = {b for groep in ("gewoon_kapitaal", "algemeen_kapitaal", "reserves", "andere_instrumenten") for b in _IFRS[groep]}
-    standen = {pub: {b: (w, m) for (b, start, dag, munt, lid), (w, m, _) in boeken[pub].items()
-                     if (start, dag, munt, lid) == ("", eind, valuta, None)} for pub in publicaties}
-    uit = {}
-    for pub, regels in gevonden.items():
-        hier = {b: s for b, s in standen[pub].items() if s[0] is not None}
-        if not regels or _AANDEELHOUDERS not in hier or not all(r.totaal.past(*hier[_AANDEELHOUDERS]) for *_, r in regels):
-            continue
-        begripblok, blok, regel = regels[0]
-        delen = {d: w for staat in staten[pub][0] for d, w in staat.get(_AANDEELHOUDERS, {}).items()}
-        zelfde = [d for d in delen if d in hier and stand.past(*hier[d])]
-        if len(zelfde) == 1 and zelfde[0] not in bekend and delen[zelfde[0]] == 1:
-            uit[pub] = {zelfde[0]: {**_vindplaats(bron, pub, "Toelichting op het eigen vermogen", begripblok, blok, regel.bedrag),
-                                    "totaal": _gedrukt(regel.totaal)}}
-    # Een indiening die hetzelfde begrip met een andere stand meldt, spreekt het bewijs van alle indieningen tegen.
-    if any(s[b][0] is None or not stand.past(*s[b]) for s in standen.values() for t in uit.values() for b in t if b in s):
-        return {}
-    return uit
 
 
 def _gedrukt(bedrag):
