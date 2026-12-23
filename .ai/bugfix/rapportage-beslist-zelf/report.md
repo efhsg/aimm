@@ -69,11 +69,12 @@ ze per deel.
 
 1. **Rapportage toont, Analyse beslist.** De uitkomst van de analyse bevat de
    markering van het uitkeringsrendement, de classificatie per jaar, de naam van de
-   periode met het bijbehorende boekjaar, de naam van elke post en de begrippen die
+   periode met het bijbehorende boekjaar, de naam van de leasepost en de begrippen die
    het scherm toont. De schermcode leidt ze niet meer zelf af. Opgeslagen uitkomsten
    worden opnieuw berekend zonder nieuwe bronvraag.
-   **Enige zichtbare wijziging:** de staaf in de waterval krijgt de naam uit de
-   analyse. Die naam blijft op 375 pixels leesbaar en ongebroken.
+   **Enige zichtbare wijziging:** de leasestaaf in de waterval krijgt de naam die
+   de analyse al in `regels` levert, ook als het bedrag ontbreekt. Op 375 pixels
+   breed mag de naam alleen tussen woorden afbreken.
    Zoek verwante gevallen in de schermcode. Eén is bekend: welke jaren een lijn verbindt
    ([kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx#L114)).
 2. **De bewaking dekt de route van de belegger.** De leescontrole staat op één plek,
@@ -87,7 +88,7 @@ ze per deel.
 
 | Module | Beslist na dit herstel | Kent niet |
 |---|---|---|
-| Analyse | markering, classificatie, periodenaam, postnaam, getoonde begrippen | het scherm |
+| Analyse | markering, classificatie, periodenaam en boekjaar, naam van de leasepost, getoonde begrippen | het scherm |
 | Rapportage | opmaak en plaatsing | drempels, classificaties, begripsnamen |
 | Opslag | of een levering leesbaar is | welke route erom vraagt |
 | Applicatie | volgorde en doorgeven | hoe een bestand wordt gecontroleerd |
@@ -128,17 +129,26 @@ opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendin
 ### A. Rapportage toont
 
 - De vijf vindplaatsen onder Oorzaak 1 bevatten geen drempel, classificatie, vaste
-  postnaam of begripsnaam meer. Het rapport noemt de verwante gevallen die zijn
+  naam voor de leasepost of begripsnaam meer. Het rapport noemt de verwante gevallen die zijn
   gevonden en wat ermee is gedaan.
 - [`sh scripts/vergelijk.sh <startcommit>`](../../../README.md#twee-codeversies-vergelijken):
-  de jaarcijfers zijn gelijk. In de analyse zijn alleen velden toegevoegd; elk
-  bestaand veld heeft dezelfde waarde.
+  de jaarcijfers zijn gelijk. Naast nieuwe velden is de hogere `analyseversie`
+  het enige verschil in de analyse.
+- Open Verdienkracht en Prijs voor een aandeel met opgeslagen uitkomsten van vóór
+  de wijziging en volledige, nog actuele bronbestanden. Beide uitkomsten zijn
+  daarna opnieuw opgeslagen met de nieuwe velden, zonder nieuwe bronvraag.
 - De vergelijking dekt Prijs niet. Voor Prijs geldt de proef van Erwin: bij een
   aandeel met een aantal van EODHD (Shell, Amsterdam) staat `≈` nog steeds bij het
   uitkeringsrendement met dezelfde toelichting, en bij een aandeel met een
-  SEC-voorblad (Netflix) ontbreekt het.
+  SEC-voorblad (Netflix) ontbreekt het. Vergelijk bij een aandeel met een
+  tussentijds bericht de winst per aandeel voor dezelfde periode in twee boekjaren.
+  In de tegel en onder ‘Bekijk bedragen’ zijn de periodenaam, beide boekjaren
+  en het bedrag per boekjaar gelijk aan die van vóór de wijziging.
 - Verdienkracht toont voor een Europese en een Amerikaanse onderneming hetzelfde
-  als vóór de wijziging, op de naam van de leasestaaf na.
+  als vóór de wijziging, op de naam van de leasestaaf na. Kies voor de Amerikaanse
+  onderneming een bekende leaseaflossing onder US GAAP. Op 375 pixels breed zijn
+  ‘Aflossing van financiële leases’ en het bedrag volledig leesbaar binnen de kaart
+  en blijven de lengtes van de staven onderling vergelijkbaar.
 
 ### B. Bewaking
 
