@@ -55,3 +55,64 @@ De typecontrole en de productiebuild slagen. Er is geen automatische test toegev
   boekwaarde na aftrek is de aanduiding niet beproefd.
 - Een notering in Britse pence is niet in het pakket beproefd.
 - De periode kiest de belegger op Verdienkracht; het venster zelf heeft geen periodekeuze.
+
+<!-- promptmanager-loop-run-trace run=736 -->
+## Runspoor AIMM #141
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #141 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #141
+- Keten: `Implementation`
+- Branch: `delivery/run-736-d1-cijferpakket` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `560035ab6d08`, spec `991569f243a9`
+
+### Release
+
+- Releasecommit: `56856ef81888`
+- Mergecommit: `1b7ceb55e8eb`
+- Gedeployde commit: `1b7ceb55e8eb`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `560035ab6d08`, spec `991569f243a9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `560035ab6d08`, spec `991569f243a9`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `560035ab6d08`, spec `991569f243a9`
+- Eerdere controlerondes: 4
+
+### Hoofdbranch
+
+- Hoofdbranch `9f7574d5973a` samengevoegd vóór de review: merge `a655f92da5cb`
+- Controles op het samengevoegde resultaat (item #12753): uitkomst green
+- Hoofdbranch `009072ad1b1d` samengevoegd vóór de review: merge `c112b73e010f`
+- Controles op het samengevoegde resultaat (item #12768): uitkomst green
+- Hoofdbranch `f1ac985e2d7a` samengevoegd vóór de review: merge `878aa82645fd`
+- Controles op het samengevoegde resultaat (item #12774): overgenomen van item #12768, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `b9c0e4005736`, spec `991569f243a9`, bevindingen: 3
+  - hoog: Bij heropenen blijft een eerdere prijs kopieerbaar wanneer de server de opgeslagen prijs inmiddels ongeldig verklaart, zoals gereproduceerd met Shell en een tweede GET met analyse=null waarbij 45,73 EUR bleef staan, waardoor een verversing vanuit een andere sessie ongemerkt tot een waardering op ac…
+  - middel: Tijdens een nagebootste verversing van Sligro verdwijnen de waarschuwingen dat 2025 ontbreekt en dat de winst ouder is dan in beide historische reeksen, terwijl de koers-winstverhouding van 17,4 op de winst van 2024 kopieerbaar blijft zonder melding dat de verversing loopt, wat de beoordeling van d…
+  - middel: De tekst herkent een afleiding uitsluitend bij bedrijfsresultaat en verliest daardoor bij Bank of America de opgeslagen herkomst van de totale inkomsten van 113.097 miljoen USD in 2025, die AIMM volgens strategie rente\_plus\_overige\_baten afleidt uit 60.096 en 53.001 miljoen USD en die de specialist…
+  - Tegelijk met de controles (item #12745): controles green in 69 s, review in 153 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `72654dc046ec`, spec `991569f243a9`, bevindingen: 1
+  - hoog: Rapportage beslist in strijd met ‘Eén eigenaar per beslissing’ zelf dat een bedrag met een reden geen afleiding kan zijn, waardoor de tekst bij Sligro in 2024 de ondergrens van 52 miljoen EUR behoudt maar verzwijgt dat AIMM hiervoor 10 en 42 miljoen optelt, en bij ASML dezelfde afleiding voor 2019–…
+  - Tegelijk met de controles (item #12753): controles green in 77 s, review in 66 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `64447d7a0ba4`, spec `991569f243a9`, bevindingen: 1
+  - hoog: Rapportage beslist in strijd met ‘Eén eigenaar per beslissing’ dat alleen een aftrekking een afleiding is: bij een nagebootst Amerikaans verslag met 2.307 miljoen gewoon en 100 miljoen preferent dividend ontbreekt in het pakket de aanduiding dat 2.407 miljoen uit meerdere posten is berekend, terwij…
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `560035ab6d08`, spec `991569f243a9`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12780): controles green in 66 s, review in 44 s
+
+### Acceptatieproeven
+
+- Versie `56856ef81888`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 21:52:23: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

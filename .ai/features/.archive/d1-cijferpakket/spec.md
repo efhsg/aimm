@@ -11,7 +11,7 @@ bekijken en als leesbare tekst kopiëren. Ook buiten AIMM begrijp ik bij welk
 bedrijf, welke notering en welke periode een bedrag hoort en welke conclusies
 de gegevens toelaten. Ik hoef niets over te typen. Ik kies zelf waar ik de tekst plak.
 
-Dit is de eerste stap van [Duiding](../../../docs/onderzoek/duiding-versie-1-plan.md).
+Dit is de eerste stap van [Duiding](../../../../docs/onderzoek/duiding-versie-1-plan.md).
 Eén herkenbare ingang bij het aandeel volstaat. Toon wat ik ga kopiëren, laat
 weten of kopiëren lukt en houd de tekst ook met de hand kopieerbaar. De bestaande
 schermen blijven bruikbaar, ook op een telefoon.
@@ -45,7 +45,7 @@ schermen blijven bruikbaar, ook op een telefoon.
 ## Eén gegevensbasis
 
 Rapportage geeft de bestaande analyse-uitkomsten een tweede vorm volgens de
-[architectuur](../../../CLAUDE.md#architectuur). Gebruik dezelfde betekenis,
+[architectuur](../../../../CLAUDE.md#architectuur). Gebruik dezelfde betekenis,
 selectie en weergave van cijfers als op het scherm. Laat een gewijzigde maatstaf
 via dezelfde definitie doorwerken. Voorkom dubbele beslisregels, aparte berekeningen
 en uitzonderingen per bedrijf. Waar een benodigde betekenis nu alleen in de
@@ -63,8 +63,8 @@ gebruiken. D1 staat op zichzelf.
 
 ## Bronproef
 
-De eerdere handmatige pakketten voor [Shell](../../../docs/onderzoek/verhaalmodus-proef-shell/pakket-shell.md)
-en [Ahold Delhaize](../../../docs/onderzoek/verhaalmodus-proef-ahold/pakket.md)
+De eerdere handmatige pakketten voor [Shell](../../../../docs/onderzoek/verhaalmodus-proef-shell/pakket-shell.md)
+en [Ahold Delhaize](../../../../docs/onderzoek/verhaalmodus-proef-ahold/pakket.md)
 laten zien welke jaarcijfers en voorbehouden de specialist nodig heeft. De
 handmatig toegevoegde verwachtingen vallen buiten D1. De opgeslagen analyse
 bij de gekozen notering is leidend.
@@ -79,7 +79,7 @@ Shell Amsterdam en Sligro uit het register.
 | Shell Amsterdam | In 2025 is het bedrijfsresultaat 27.582 USD, afgeleid. Over 2021–2025 is de kas na leases en rente geschat op 123.617 USD. De koers noteert in EUR. |
 | Ahold Delhaize | In 2025 is het bedrijfsresultaat 3.542 EUR, gerapporteerd. De operationele marge is 3,8%. |
 | Sligro | De beginbalans van 2023 is niet bevestigd in het verslag over 2024. Het kapitaalrendement blijft daar open. De marge van 2023 blijft beschikbaar. |
-| ABN AMRO | De kostenratio over 2025 is 64,4%. [07h](../.archive/07h-prijs-europese-banken/implementation/report.md) geeft minstens 7,5% rendement op boekwaarde. Koers / boekwaarde blijft open. |
+| ABN AMRO | De kostenratio over 2025 is 64,4%. [07h](../07h-prijs-europese-banken/implementation/report.md) geeft minstens 7,5% rendement op boekwaarde. Koers / boekwaarde blijft open. |
 | NN Group | In 2025 bedraagt het verzekeringsresultaat 1.369 EUR en de winst vóór belasting 1.509 EUR. |
 
 ## Acceptatietest eigenaar
