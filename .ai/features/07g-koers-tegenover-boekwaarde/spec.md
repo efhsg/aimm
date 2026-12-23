@@ -1,6 +1,6 @@
 # Stap 07g — Koers tegenover boekwaarde bij banken en verzekeraars
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -24,7 +24,12 @@ is dat 9,0%. Koers / winst is 12,3.
 Een hoge koers / boekwaarde is niet vanzelf duur. Progressive kost 4,3 keer de boekwaarde en
 verdient er 37,3% op: 8,7% op de koers. NN Group kost 1,1 keer de boekwaarde en verdient
 5,8%: 5,2% op de koers. Er komt geen oordeel en geen kleur bij.
-De bouwer beslist welke bewerking de software nodig heeft.
+De voorbeelden veronderstellen dat de bronbedragen en de beurswaarde vaststaan.
+
+Ontbreken in een oudere levering de XBRL-bijlagen van het laatste 10-K, dan zie ik bij
+de getroffen uitkomsten dat ik op **Verdienkracht** kan kiezen voor **Opnieuw ophalen**.
+Bij ophalen horen ook voor banken en verzekeraars het voorblad en de benodigde
+XBRL-relaties van dat verslag bij de levering. De bouwer beslist welke bewerking nodig is.
 
 ## Uitgangspunt
 
@@ -61,7 +66,10 @@ als voorbeeld.
 **Bekijk bedragen** toont in de volgorde van de berekening: koers, aantal aandelen, beurswaarde
 van de gewone aandelen, eigen vermogen van de aandeelhouders, wat daarvan niet aan gewone
 aandeelhouders toekomt, de boekwaarde, goodwill en immateriële activa, de winst en de drie
-uitkomsten, elk met **Herkomst**.
+uitkomsten, elk met **Herkomst**. Hier zie ik waarom het rendement op de koers kan afwijken
+van het omgekeerde van koers / winst. Het eerste deelt de hele jaarwinst voor gewone
+aandeelhouders door de beurswaarde met het aantal aandelen van 07. De verwaterde winst per
+aandeel gebruikt het gewogen gemiddelde aantal aandelen na verwatering over het boekjaar.
 
 ## Methode
 
@@ -71,10 +79,11 @@ jaarbalans. De volgorde is die van de [architectuur](../../../CLAUDE.md#architec
 1. Het rechtstreeks gerapporteerde eigen vermogen van de aandeelhouders van de moedermaatschappij.
 2. Trek daarvan af wat erin zit en niet aan gewone aandeelhouders toekomt: preferente aandelen
    en andere eigenvermogensinstrumenten, zoals eeuwigdurende achtergestelde leningen.
-   Dat mag alleen met een gemeld bedrag dat volgens de balans of haar rekenrelaties in het
-   totaal zit.
-3. Staat niet vast of zulke instrumenten in het totaal zitten, dan heet de boekwaarde
-   "hoogstens" en koers / boekwaarde "minstens", met de reden.
+   Trek alleen gemelde bedragen af waarvan de XBRL-feiten en relaties opname in het totaal bewijzen.
+3. De boekwaarde staat vast als het restant aantoonbaar aan gewone aandeelhouders toekomt.
+   Zo volstaat een volledige uitsplitsing in XBRL die aansluit op het totaal en na aftrek alleen
+   gewoon aandelenkapitaal, agio en bijbehorende reserves en resultaten bevat. Een ontbrekende
+   post of de plaats van een post op de balans bewijst dat niet. Bij twijfel geldt "hoogstens".
 
 Minderheidsbelangen tellen niet mee.
 
@@ -91,7 +100,11 @@ en rekendatum van 07a als de valuta verschillen.
 
 **Winst voor gewone aandeelhouders.** Het rechtstreeks gerapporteerde bedrag. Ontbreekt dat,
 dan de winst van de aandeelhouders van de moedermaatschappij min de gemelde vergoeding op de
-instrumenten van regel 2. Staat die vergoeding niet vast, dan heet de winst "hoogstens".
+andere eigenvermogensinstrumenten, ook als die al buiten het bedrag van regel 1 staan.
+Er hoeft geen vergoeding af als bijvoorbeeld uit de XBRL-uitsplitsing volgens regel 3
+en het verloop van het totale eigen vermogen blijkt dat er gedurende het boekjaar alleen
+gewoon eigen vermogen en eventuele minderheidsbelangen waren. Een ontbrekende post
+bewijst geen nul. Staat de vergoeding niet vast, dan heet de afgeleide winst "hoogstens".
 
 **Rendement op boekwaarde.** Winst voor gewone aandeelhouders gedeeld door de boekwaarde van
 dezelfde balansdatum. **Op de koers** is dezelfde winst gedeeld door de beurswaarde.
@@ -106,11 +119,15 @@ betekenis heeft. Openen haalt geen jaarstukken op.
 
 ## Wanneer een uitkomst open blijft
 
+De grenzen gelden alleen bij een positieve noemer en met vermelding van de reden.
+Ze gelden ook voor de tastbare vergelijking.
+
 | Situatie | Wat ik zie |
 |---|---|
 | Aantal aandelen of soort onzeker volgens 07 | Koers / boekwaarde en rendement op de koers open met de reden uit 07. Rendement op boekwaarde en koers / winst blijven staan |
-| Onzeker of het eigen vermogen andere instrumenten bevat | Boekwaarde "hoogstens", koers / boekwaarde "minstens", rendement "minstens" |
-| Vergoeding op andere instrumenten onbekend | Winst "hoogstens" en rendement "hoogstens" |
+| Alleen boekwaarde "hoogstens" | Koers / boekwaarde "minstens". Rendement op boekwaarde bij winst "minstens", bij verlies "hoogstens", bij nulresultaat 0% |
+| Alleen winst "hoogstens" | Rendement op boekwaarde en op de koers beide "hoogstens" |
+| Boekwaarde en winst beide "hoogstens" | Rendement op boekwaarde open omdat beide bedragen onzeker zijn. Koers / boekwaarde "minstens" en rendement op de koers "hoogstens" |
 | Goodwill en immateriële activa niet gemeld | Geen tastbare vergelijking, met de reden |
 | Boekwaarde nul of negatief | "Niet zinvol", met het bedrag |
 | Verlies | Negatief rendement. Koers / winst toont het verlies, zoals 07 |
@@ -120,7 +137,10 @@ betekenis heeft. Openen haalt geen jaarstukken op.
 ## Bronproef
 
 Gedaan op 22 december 2026 met de jaarverslagen over 2025 en de slotkoersen van 21 december 2026.
-Bedragen in miljoenen van de valuta van het jaarverslag.
+Bedragen in miljoenen van de valuta van het jaarverslag. De tabel geeft rekenvoorbeelden.
+Voor ING en NN Group is de volledige opbouw van het gewone eigen vermogen in XBRL niet
+geverifieerd, evenmin als de grondslag van de 6.327 winst bij ING. De pdf's dienen
+alleen ter vergelijking.
 
 | | Bank of America (USD) | ING (EUR) | NN Group (EUR) | Progressive (USD) |
 |---|---:|---:|---:|---:|
@@ -144,10 +164,25 @@ Bedragen in miljoenen van de valuta van het jaarverslag.
   `Goodwill` 69.021, `IntangibleAssetsNetExcludingGoodwill` 1.800 en
   `NetIncomeLossAvailableToCommonStockholdersBasic` 29.055. Het aantal aandelen staat op het
   voorblad van het 10-Q van 30 oktober 2026. Er staan 3.991.164 preferente aandelen uit.
-  Daarom zegt deze stap uitdrukkelijk dat zij het bewijs van één soort gewone aandelen niet breken.
+  De [eigen vergelijking van de bank, bijlage A](https://www.sec.gov/Archives/edgar/data/70858/000119312526118929/d43888ddef14a1.pdf#page=94)
+  geeft op 31 december 2025 dezelfde 38,44 USD per aandeel (277.251 / 7.212 miljoen aandelen).
+  Tastbaar meldt de bank 28,73 USD tegen 28,62 bij AIMM (206.430 / 7.212). De bank trekt
+  1.841 in plaats van 1.800 aan overige immateriële activa af en telt 825 aan latente
+  belastingverplichtingen terug. Dat geeft 207.214 in plaats van 206.430. Beide geven 1,6
+  bij de beurswaarde uit de proef. De bank rapporteert 10,59% op het gemiddelde gewone
+  eigen vermogen, AIMM 10,5% op de eindstand.
 - **ING.** [Jaarverslag 2025](https://filings.xbrl.org/549300NYKK9MWM7GGW15/2025-12-31/ESEF/NL/0/ing-2025-12-31-en.json):
-  `EquityAttributableToOwnersOfParent` 49.698. De achtergestelde leningen van 18.100 staan
-  bij de verplichtingen en dus niet in het eigen vermogen.
+  `EquityAttributableToOwnersOfParent` 49.698. De [uitsplitsing van ING](https://ing.com/binaries/content/assets/documents/fixed-income-group/2026-03-11---ing-group-registration-document.pdf#page=55)
+  sluit aan met aandelenkapitaal 30 + agio 17.116 + herwaardering 413 − pensioenherwaardering 345
+  − valutaomrekening 2.774 + overige reserves 35.258 = 49.698. ING meldt
+  [17,12 EUR per aandeel eind 2025](https://ing.com/binaries/content/assets/documents/results/4qfy2025/4qfy2025-ing-press-release.pdf#page=6).
+  Met het aantal van EODHD is dat 17,59 EUR. Dat aantal heeft geen bevestigde balansdatum.
+- **HSBC Holdings.** De [IFRS-jaarrekening 2025](https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2025/annual/pdfs/hsbc-holdings-plc/260225-annual-report-and-accounts-2025.pdf)
+  bevat in 198.225 miljoen USD aandeelhoudersvermogen 20.716 aan andere eigenvermogensinstrumenten
+  (eeuwigdurende achtergestelde converteerbare effecten). De aansluiting bij *Net asset value
+  and tangible net asset value per ordinary share* bevestigt 177.509 voor gewone aandeelhouders.
+  Dit is een vergelijking met de pdf. Of AIMM de 198.225 en 20.716 via het ESEF-register
+  als XBRL-feiten kan krijgen, is niet vastgesteld.
 - **NN Group.** [Jaarverslag 2025](https://filings.xbrl.org/724500OHYNDT9OY6Q215/2025-12-31/ESEF/NL/0/724500OHYNDT9OY6Q215-2025-12-31-1-en.json):
   het totale eigen vermogen van 21.155 bestaat uit 19.078 voor de aandeelhouders, 1.984 aan
   eeuwigdurende achtergestelde leningen en 93 aan minderheidsbelangen. De leningen staan dus
@@ -155,7 +190,7 @@ Bedragen in miljoenen van de valuta van het jaarverslag.
   De vergoeding staat in een eigen begrip en telt alleen via de verankering of de rekenrelaties.
 - **Progressive.** De [SEC](https://data.sec.gov/api/xbrl/companyfacts/CIK0000080661.json)
   meldt 30.323 eigen vermogen, 11.308 winst voor gewone aandeelhouders en nul dividend op
-  preferente aandelen.
+  preferente aandelen. Dat dividend bewijst niet dat er nul preferente aandelen uitstaan.
 
 **Het aantal aandelen komt niet uit de jaarbalans.** ING en NN Group melden in XBRL geen
 aantal uitstaande aandelen. Een boekwaarde per aandeel op de balansdatum kan daardoor niet
@@ -168,30 +203,56 @@ aandelen bewijst, is in deze proef niet nagegaan.
 
 ## Acceptatietest eigenaar
 
-Open **Prijs** bij Bank of America. De waarden gelden bij de slotkoers van 21 december 2026.
+Open **Prijs** bij Bank of America. Ontbreken de 10-K-bijlagen, controleer dan de melding,
+kies op **Verdienkracht** eenmaal **Opnieuw ophalen** en open **Prijs** opnieuw.
+Controleer via **Herkomst** het voorblad voor de aandelensoort en de opname van de
+preferente aandelen in het eigen vermogen. De waarden gelden bij de slotkoers van 21 december 2026.
 
 1. De melding "Nog niet voor deze onderneming" is weg. Er staan drie tegels: 1,2 · 10,5% · 12,3.
 2. Reken na in **Bekijk bedragen**: 303.243 − 25.992 = 277.251 miljoen USD.
    46,90 × 6.900.209.006 = 323.620 miljoen USD. 323.620 / 277.251 = 1,2.
 3. Zonder goodwill en immateriële activa: 277.251 − 70.821 = 206.430, en 323.620 / 206.430 = 1,6.
 4. 29.055 / 277.251 = 10,5% en 29.055 / 323.620 = 9,0%. 46,90 / 3,81 = 12,3.
+   **Bekijk bedragen** verklaart het verschil tussen 9,0% en 3,81 / 46,90 = 8,1% met het
+   aantal van 29 oktober 2026 tegenover het verwaterde jaargemiddelde over 2025.
 5. De statusregel noemt de preferente aandelen en de datum van het aantal aandelen.
 6. Op Verdienkracht staat nog steeds 12,6% rendement vóór belasting over 2025. De naam op
    Prijs maakt duidelijk waarom daar 10,5% staat.
 7. Open Prijs bij Shell. De tegels zijn gelijk gebleven en deze drie ontbreken.
 8. Bekijk Prijs op een telefoon. Elke tegel houdt getal, vergelijking en statusregel.
 
-**Proef in de Loop.** Reken met vastgelegde bronleveringen en koersen, zonder ze op te halen.
+**Proef in de Loop.** Leg vooraf ontbrekende leveringen vast en ververs
+zo nodig die van Bank of America en Progressive voor de 10-K-bijlagen. Reken daarna
+uitsluitend met vastgelegde leveringen en koersen, zonder iets op te halen.
+
+Bij ING, NN Group en Progressive gelden de verhoudingen met de beurswaarde alleen als
+07 die vaststelt. Anders blijven ze open met de reden uit 07. Dat geldt bij Progressive
+ook zonder gemeld aantal van nul preferente aandelen op of na het verslageinde.
+
+Pas bij onvolledig XBRL-bewijs de tabel onder **Wanneer een uitkomst open blijft** toe.
+Blijft volgens regel 3 onzeker wat aan gewone aandeelhouders toekomt, dan is de boekwaarde
+bij ING hoogstens 49.698 en bij NN Group hoogstens 19.078. Bij bewezen beurswaarde is
+koers / boekwaarde dan respectievelijk minstens 1,5 en minstens 1,1.
+Is bij ING 6.327 alleen bewezen als winst van de aandeelhouders van de moedermaatschappij
+en staat de vergoeding niet vast, dan is de winst hoogstens 6.327. Bij vaste boekwaarde
+is het rendement dan hoogstens 12,7%. Zijn beide bedragen onzeker, dan blijft dat rendement open.
 
 | Onderneming | Verwacht |
 |---|---|
-| ING | 1,5 · 12,7% · 12,6, of koers / boekwaarde open met de reden uit 07 |
-| NN Group | 1,1 · 5,8% · 19,5. De eeuwigdurende leningen zijn niet afgetrokken van 19.078. De winst is 1.102, of "hoogstens 1.188" als de vergoeding niet vaststaat |
+| ING | 1,5 · 12,7% · 12,6 |
+| NN Group | 1,1 · 5,8% · 19,5. De eeuwigdurende leningen zijn niet afgetrokken van 19.078. Zonder bewezen vergoeding geldt winst hoogstens 1.188 en bij vaststaande boekwaarde rendement hoogstens 6,2% |
 | Progressive | 4,3 · 37,3% · 11,7 |
-| Een bank met eeuwigdurende leningen binnen het eigen vermogen van de aandeelhouders | De boekwaarde zonder die leningen, of "hoogstens" met de reden |
+| HSBC Holdings 2025 (alleen bij een XBRL-totaal van 198.225 miljoen USD) | 198.225 − 20.716 = 177.509 miljoen USD. Zonder bewijs van opname van de 20.716 hoogstens 198.225 met de reden |
+
+Controleer met een echte ESEF-levering dat de eeuwigdurende instrumenten binnen het
+aandeelhoudersvermogen precies één keer zijn afgetrokken. Bewijst de levering van HSBC
+dat niet of ontbreekt ze, gebruik dan een andere bank en vermeld de publicatie, de
+XBRL-feiten en de aansluiting op de boekwaarde. Zonder zo'n voorbeeld blijft dit deel
+van de proef open. Meld welk bewijs ontbreekt.
 
 ## Buiten deze stap
 
+- Verwerking van IFRS-jaarverslagen op formulier 20-F.
 - De historie van koers / boekwaarde en de vergelijkingen van 07b tot en met 07f.
 - Kapitaalratio's, solvabiliteit en de kwaliteit van de kredietportefeuille.
 - Een waarde uit het rendement boven de kapitaalkosten. Dat vraagt de kapitaalkosten van stap 13.
