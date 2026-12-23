@@ -118,13 +118,26 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 
 [Prijs](../../frontend/app/prijs.tsx) begint met de kaart “Hoe verliep de koers?”
 ([koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx)): de laatste slotkoers in de kop, de periodekeuze, de verandering in woorden,
-de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels: koers / winst, winst per aandeel,
-beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
-([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met koers / winst per boekjaar en nu, één zin over laagste, middelste en hoogste, en per
-open jaar de reden. Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
-De tegels hebben geen link. Is koers / winst van een eerdere dag, dan heet de tegel “laatst berekenbaar”, met de datum in beeld. Een uitkomst zonder
-betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
+de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels in twee rijen: koers / winst (de
+[brede tegel](#de-brede-tegel-koers--winst)) en winst per aandeel, dan beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
+([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
+het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst als open punt, met de datum van haar slotkoers en de leeftijd van haar winst.
+Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
+Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
+De tegels hebben geen link. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
+
+#### De brede tegel koers / winst
+
+Uitzondering op de vaste opbouw van een tegel: er is geen groot getal, want dat gaf de oudste winst de meeste nadruk.
+Zie [winstschaal.tsx](../../frontend/app/winstschaal.tsx).
+
+- Onder de naam staat de dag van de gebruikte koers. Is dat een eerdere dag, dan noemt de statusregel de reden.
+- De schaal begint bij nul, loopt door tot het verste punt en wordt niet onderbroken. Zij draagt de band van de eigen historie op de winst van het
+  jaar zelf (`--muted`), met een streeplijn voor het midden. Een getal op de as dat “midden” zou raken, valt weg.
+- Een dicht punt is de jaarwinst: de waarde erboven, eronder welke winst het is en hoeveel maanden oud.
+- Bij verlies of een ontbrekend gegeven vervalt het punt en blijft de band staan. Zonder drie berekende boekjaren is er geen band.
+- De tegel is twee derde van de rij breed, onder 800 px de hele rij. Op een telefoon staan waarde en naam in een regel onder de schaal.
 
 ### Opbouw van een tegel
 
@@ -160,7 +173,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
-| Hoe verhoudt nu zich tot eerdere jaren? | Losse punten vanaf nul met de middelste waarde als streeplijn, onder elk jaartal de winst per aandeel en zo nodig de splitsing. Een jaar zonder punt is een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
+| Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
 
@@ -181,7 +194,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
   - Een verschil staat alleen in de band waar de hele tekst past, met “minstens” erbij. Anders gaat de grafiek liggen
     en staat het daar onder zijn jaartal.
 - **Zekerheid.** Een doorgetrokken lijn, dicht punt of dicht vak is gerapporteerd. Een stippellijn of open punt is
-  geschat of open; de tegel of legenda zegt welke van de twee. Een lijn draagt geen `≈` bij elk punt.
+  geschat of open; de tegel of legenda zegt welke van de twee. Bij de historie van koers / winst is open de laatst bekende winst op dat moment. Een lijn draagt geen `≈` bij elk punt.
 - **Nieuwste jaar.** Altijd rechts, met een vlak in `--page` en vette cijfers.
   Bij de marge en omzet is ook de staaf donker; eerdere jaren zijn licht.
 - **Legenda.** Boven de grafiek, met alleen de soorten die er echt in staan.
@@ -240,7 +253,7 @@ Ook een band met een tekort is gearceerd. Een negatieve ondergrens niet, want di
 **Smal scherm.** Er verdwijnt geen cijfer. Tegels komen onder elkaar. Tot 800 px wordt de
 tabel met jaarcijfers een lijst met de kolomnaam voor elk bedrag; de kastabel schuift
 opzij en houdt haar eerste kolom vast. In smalle jaarkolommen staan bedragen en oordelen verticaal. Twee lijnen met een band gaan liggen, met een regel per jaar, zodra een bedrag een ander
-zou raken. Assen vallen weg, want de waarden staan al bij de staven en punten.
+zou raken. Ook de historie van koers / winst gaat liggen, met beide punten van een jaar op één regel. Assen vallen weg, want de waarden staan al bij de staven en punten.
 
 **Donker.** Volgt het systeem; er is geen schakelaar. De tokens wisselen, de opmaak niet.
 `--brand` wordt dan licht met donkere tekst erop. Gebruik je alleen tokens, dan werkt donker vanzelf.

@@ -345,3 +345,25 @@ def test_koers_en_winst_van_een_boekjaar_staan_op_dezelfde_aandelenbasis(verslag
     historie = analyse.prijs(reeks, gegevens)["historie"]
     jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)
     assert jaar.get("waarde") and f"{float(jaar['waarde']):.1f}" == verwacht if verwacht else jaar["reden"] and "waarde" not in jaar
+
+
+@pytest.mark.parametrize("verslagen, verwacht", [
+    # Netflix: de splitsing tussen de twee jaareinden zit in de koers, niet in de winst van het jaar ervoor.
+    ([verslag(2023, "2024-01-26", ["6.00"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    # Zit zij al in die winst, dan is er niets om te rekenen.
+    ([verslag(2023, "2024-03-15", ["2.00"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    # Bij ESEF is dat zonder vergelijkend cijfer onzeker.
+    ([verslag(2023, "2024-03-15", ["2.00"], "ESEF"), verslag(2024, "2025-01-26", ["2.50"], "ESEF")], None),
+])
+def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit(verslagen, verwacht):
+    bronnen = {
+        "koers": bestand([{"date": d, "close": k, "adjusted_close": 40} for d, k in (
+            ("2024-02-23", 120), ("2024-02-26", 40), ("2024-04-22", 40), ("2024-06-17", 40), ("2024-08-12", 40),
+            ("2024-10-07", 40), ("2024-12-02", 40), ("2024-12-31", 40), ("2025-01-27", 40))]),
+        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}]),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
+    jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
+    assert f"{float(jaar['waarde']):.1f}" == "16.0"
+    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]

@@ -6,6 +6,9 @@ noemt. Dat volgende verslag beslist ook tussen twee versies die elkaar tegenspre
 De aandelenbasis van een versie is het aantal splitsingen dat haar bedragen bevatten, geteld vanaf de oudste. Alleen
 splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers om. Wat onzeker is, blijft per jaar open:
 `onzeker` noemt de soort en zo nodig de splitsing. De analyse maakt daar tekst van.
+
+`voor` geeft bij dezelfde slotkoers de winst van het boekjaar ervoor. Daar kan een splitsing tussen de twee jaren al in de
+koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst.
 """
 
 from datetime import date, timedelta
@@ -37,8 +40,11 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
             uit.append({"jaar": jaar, "reden": gemist.get(jaar, reden)})
             continue
         koers = _koers(dagen, deler, eind, begin, grenzen)
+        _, eerdere, geen = winsten.jaar(jaar - 1)
         uit.append({"jaar": jaar, "eind": eind, "koers": koers, **({"reden": reden} if reden else {}), "bedragen": {
-            soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen) for soort, b in bedragen.items()}})
+            soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen) for soort, b in bedragen.items()},
+            "voor": {"jaar": jaar - 1, **({"reden": gemist.get(jaar - 1, geen)} if geen else {}), "bedragen": {
+                soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen, terug=True) for soort, b in eerdere.items()}}})
     return uit
 
 
@@ -199,26 +205,34 @@ def _koers(dagen, deler, eind, begin, grenzen):
     return {"datum": dag, "waarde": str(dagen[dag][0] / deler), "bronwaarde": str(dagen[dag][0])}
 
 
-def _op_basis(bedrag, koers, dagen, splitsingen, wisselkoersen):
-    """Het bedrag met de koers op dezelfde aandelenbasis en de wisselkoers van die dag, of wat daaraan onzeker is."""
+def _op_basis(bedrag, koers, dagen, splitsingen, wisselkoersen, terug=False):
+    """Het bedrag met de koers op dezelfde aandelenbasis en de wisselkoers van die dag, of wat daaraan onzeker is.
+
+    Met `terug` rekent ook een splitsing om die al in de koers en nog niet in de winst zit; anders blijft het jaar dan open."""
     if "datum" not in koers or bedrag["waarde"] is None:
         return bedrag
-    if "reden" in splitsingen or splitsingen["tot"] < bedrag["bekend_op"]:
+    if "reden" in splitsingen or splitsingen["tot"] < max(bedrag["bekend_op"], koers["datum"]):
         return {**bedrag, "onzeker": {"soort": "splitsingshistorie", "tot": splitsingen.get("tot")}}
     lijst, basis = splitsingen["lijst"], bedrag["basis"]
-    later = [(n, s) for n, s in enumerate(lijst) if s["datum"] > koers["datum"]]
     if basis is None:
         # De laatste splitsing tot en met de bekendmaking valt altijd in de onzekere periode.
-        open_ = next(s for _, s in reversed(later) if s["datum"] <= bedrag["bekend_op"])
+        open_ = next(s for s in reversed(lijst) if s["datum"] <= bedrag["bekend_op"])
         return {**bedrag, "onzeker": {"soort": "winst", **open_}}
     waarde, toegepast = Decimal(koers["waarde"]), []
-    for n, s in later:
-        in_winst, in_koers = n < basis, koersreeks.verwerkt(dagen, s)
-        if in_koers is None or in_koers and not in_winst:
-            return {**bedrag, "onzeker": {"soort": "koers", "verwerkt": in_koers, **s}}
+    for n, s in enumerate(lijst):
+        in_winst, voorbij = n < basis, s["datum"] <= koers["datum"]
+        if in_winst and voorbij:
+            continue
+        verwerkt = koersreeks.verwerkt(dagen, s)
+        in_koers = voorbij or verwerkt
+        if verwerkt is None or in_koers and not in_winst and not terug:
+            return {**bedrag, "onzeker": {"soort": "koers", "verwerkt": verwerkt, **s}}
         if in_winst and not in_koers:
             waarde = waarde * Decimal(s["oud"]) / Decimal(s["nieuw"])
             toegepast.append(s)
+        elif in_koers and not in_winst:
+            waarde = waarde * Decimal(s["nieuw"]) / Decimal(s["oud"])
+            toegepast.append({**s, "terug": True})
     uit = {**bedrag, "koers": str(waarde), "splitsingen": toegepast}
     if bestand := wisselkoersen(bedrag["valuta"]):
         dagkoers = slotkoersen(bestand.inhoud).get(koers["datum"])

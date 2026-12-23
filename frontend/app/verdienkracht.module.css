@@ -157,6 +157,11 @@
   font-size: var(--fs-2);
 }
 
+.legenda svg {
+  margin-right: var(--s1);
+  vertical-align: text-bottom;
+}
+
 .legenda i {
   display: inline-block;
   width: 12px;
@@ -349,7 +354,14 @@
   text-align: right;
 }
 
+/* Koers / winst krijgt de volle rij, op een breed scherm naast de winst per aandeel. */
+.prijstegels > li:first-child { grid-column: 1 / -1; }
+
 @media (min-width: 801px) {
+  .prijstegels { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .prijstegels > li { grid-column: span 3; }
+  .prijstegels > li:first-child { grid-column: span 4; }
+  .prijstegels > li:nth-child(2) { grid-column: span 2; }
   .prijstabel :is(th, td) { width: 50%; }
 }
 
@@ -370,6 +382,17 @@
 .miniwinst { stroke: var(--text); stroke-width: 2; }
 .dichtpunt { fill: var(--brand); }
 .openpunt { fill: var(--surface); stroke: var(--brand); stroke-width: 1.75; }
+.verschuiving { stroke: var(--brand); }
+.schaalband { fill: var(--muted); }
+.index .naam { fill: var(--text); }
+
+.schaalregel {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.schaalregel b { font-size: var(--fs-5); }
 
 .tegellink {
   margin-top: auto;
@@ -990,13 +1013,4 @@
 @media (max-width: 480px) {
   .koersperiode { gap: var(--s1); }
   .koersperiode button { padding-inline: var(--s2); }
-}
-
-/* De gestreepte lijn van de middelste waarde in de historie van koers / winst. */
-.legenda .middenlijn {
-  width: 18px;
-  height: 0;
-  border-radius: 0;
-  border-top: 1.5px dashed var(--text-2);
-  vertical-align: middle;
 }
