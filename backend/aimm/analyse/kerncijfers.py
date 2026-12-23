@@ -125,6 +125,8 @@ def _kas_na_leases(reeks):
     """Kas na leases en rente van het nieuwste jaar, met het verschil met het jaar ervoor."""
     nieuw = reeks[-1]
     uitkomst = {"jaar": nieuw["jaar"]}
+    if verloop := _kasverloop(reeks):
+        uitkomst["verloop"] = verloop
 
     def bedrag(rij):
         kas = rij.get("kas", {})
@@ -173,6 +175,23 @@ def _kas_na_leases(reeks):
         else:
             uitkomst["groei_reden"] = f'Kas na leases en rente {vorig["jaar"]} is niet positief.'
     return uitkomst
+
+
+def _kasverloop(reeks):
+    """De jaren die samen op één schaal passen, in de valuta van het nieuwste jaar met een bedrag. `verbonden`: de jaren die op het
+    jaar ervoor aansluiten, omdat beide bedragen dezelfde activiteiten betreffen en vóór dezelfde betalingen zijn."""
+    kas = {r["jaar"]: r["kas"] for r in reeks if r.get("kas", {}).get("bedragen", {}).get("vrij") is not None}
+    nieuwste = reeks[-1].get("kas", {})
+    # Ook een nieuwste jaar met alleen een grens bepaalt de valuta en de activiteiten.
+    anker = nieuwste if "vrij" in nieuwste.get("grenzen", {}) else next(reversed(kas.values()), None)
+    if anker is None:
+        return None
+    passend = {jaar: (k["basis"], sorted(k["kasmaat"]["voor"])) for jaar, k in kas.items() if k["valuta"] == anker["valuta"]}
+    eerder = [jaar for jaar in kas if jaar != reeks[-1]["jaar"]]
+    return {"valuta": anker["valuta"], "jaren": list(passend),
+            "verbonden": [jaar for jaar in passend if passend.get(jaar - 1) == passend[jaar]],
+            "andere_valuta": [jaar for jaar in eerder if jaar not in passend],
+            "andere_activiteiten": [jaar for jaar in eerder if jaar in passend and passend[jaar][0] != anker["basis"]]}
 
 
 def _kas_per_winst(selectie, reeks):

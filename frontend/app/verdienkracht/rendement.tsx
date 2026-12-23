@@ -26,6 +26,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
       naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`}/></>;
     const deel = stand.voortgezet;
     const segment = stand.segmentactiva;
+    const toelichting = cijfers?.toelichting?.[kant];
     const plaats = omloop ? ["omloopbasis", kant] : [kant];
     const eenheid = `miljoenen ${stand.valuta ?? r.valuta ?? ""}`;
     // `veld` mag een afgeleide stand noemen, zoals "voortgezet.activa".
@@ -43,20 +44,20 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
         {post("voortgezet.activa", "Activa voortgezette activiteiten")}
         Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
         {post("voortgezet.kortlopend", "Kortlopende verplichtingen voortgezette activiteiten")}
-        {deel.via_segment ? "SegmentDiscontinuedOperationsMember" : "Uitsplitsing"} · {deel.referentie}
+        {toelichting?.uitsplitsing} · {deel.referentie}
       </small> : segment ? <small className={styles.herkomst}>
         Activa voortgezette activiteiten · {segment.valuta}
         <br/>Groep − afgestoten activiteiten
         <br/>{bedrag(segment.groep)} − {bedrag(segment.afgestoten)} = {bedrag(segment.voortgezet)}
         {post("segmentactiva.voortgezet", "Activa voortgezette activiteiten")}
         Kortlopende verplichtingen onbekend
-        <br/>us-gaap:Assets · SegmentDiscontinuedOperationsMember
+        <br/>{toelichting?.uitsplitsing}
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
         {stand.activa != null && <><small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>
           {post("activa", "Totale activa")}</>}
         {stand.kortlopend != null && <><small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
-          {stand.afgeleid?.["ifrs-full:CurrentLiabilities"] && " · inclusief de afzonderlijk vermelde verplichtingen van onderdelen die te koop staan"}
+          {toelichting?.kortlopend && ` · ${toelichting.kortlopend}`}
         </small>{post("kortlopend", "Kortlopende verplichtingen")}</>}
       </>}
       {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}

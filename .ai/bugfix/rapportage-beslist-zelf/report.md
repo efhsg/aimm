@@ -159,3 +159,89 @@ opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendin
   bewijst, vervalt.
 - `regels.toml` noemt `aimm.opruimen` bij `applicatie`. De diff van de beschermde
   bestanden bevat alleen die regel.
+
+## Reparatie
+
+### A. Rapportage toont, Analyse beslist
+
+De analyse levert de vijf uitkomsten nu mee. De schermcode toont ze alleen nog.
+
+| Beslissing | Staat nu in | Veld |
+|---|---|---|
+| `≈` bij het uitkeringsrendement, met reden | `prijs.py`, `uitkering.py` | `rendement.geschat` |
+| Overschot, ondergrens of tekort per jaar | `herinvestering.py` | `betekenis` |
+| Periodenaam en boekjaar van beide perioden | `prijs.py` | `periode`, `termen.*.jaar` |
+| Naam van de leasepost | `kasstroom.py` (bestond al) | `regels` |
+| Getoonde begrippen bij een balans | `ondernemingen.py` | `kapitaal.toelichting` |
+
+- De begripsnamen komen uit de herkomst van het bedrag, niet uit een vaste tekst in de analyse.
+- `ANALYSEVERSIE` is 24 en `PRIJSVERSIE` 19. Oude uitkomsten worden daardoor opnieuw berekend.
+- De waterval noemt de leasepost zoals `regels`, ook bij ‘Ontbreekt’ en in het cijferpakket.
+  Een lange naam breekt alleen tussen woorden af.
+
+**Verwante gevallen, ook hersteld**
+
+- Welke jaren een lijn verbindt, welke valuta de schaal bepaalt en welke jaren andere valuta of
+  activiteiten hebben: `kas_na_leases.verloop`.
+- Of een jaar de vraag van ‘Groei en herinvestering’ beantwoordt: `beantwoord` per periode.
+- Vijf plekken in `prijs.tsx` en `boekwaarde.tsx` leidden uit de bronnaam af of het aantal een
+  peildatum heeft. Zij kijken nu naar de peildatum zelf.
+
+**Verwante gevallen, gevonden en niet gewijzigd**
+
+- ‘Rente en dividend’ in de waterval heet in `regels` ‘Saldo van rente en dividend’. Gelijktrekken
+  is een tweede zichtbare wijziging.
+- De teksten bij een mislukte prijsbron (`prijs.tsx`, `gevolg`), de drempel ‘meer dan 1%’ in de
+  toelichting van de gemiddelde winst en ‘afgeleid uit meerdere posten’ staan nog in schermcode.
+  Zij wijzigen geen uitkomst.
+- De schaalvaluta van ‘Kas en groepswinst per jaar’ valt zonder vergelijkbaar jaar terug op het
+  nieuwste jaar met bedragen. Dat is plaatsing op een schaal.
+
+**Bewijs**
+
+- `vergelijk.sh` tegen `21342f7`, 20 leveringen: de jaarcijfers zijn gelijk. In de analyse
+  verschillen alleen `analyseversie` (23 → 24) en nieuwe velden. De exitstatus is daarom 1.
+- Schermvergelijking van de startversie met deze versie, op de volledige HTML van Verdienkracht
+  (5 en 10 jaar) en Prijs met alle details open, op 1280 en 375 pixels, plus het cijferpakket.
+  Twaalf ondernemingen: Shell, Ahold Delhaize, Airbus, Heineken, TotalEnergies, ABN AMRO, Genuine
+  Parts, Nike, Travelers, Apple, Alphabet en Walmart. Het enige verschil is de naam van de leasestaaf.
+  - Shell in Amsterdam (aantal van EODHD) houdt `≈` met dezelfde toelichting. Nike en Genuine
+    Parts (SEC-voorblad) hebben het niet.
+  - Nike (eerste kwartaal 2027 tegen 2026) en Genuine Parts (eerste negen maanden 2026 tegen 2025)
+    tonen in de tegel en onder ‘Bekijk bedragen’ dezelfde periodenaam, boekjaren en bedragen.
+- Oude uitkomsten van negen ondernemingen teruggezet terwijl de nieuwe versie draaide en daarna
+  geopend: Verdienkracht ging van 23 naar 24 en Prijs van 18 naar 19. Het aantal leveringen en de
+  ophaaltijd van elk prijsbestand bleven gelijk.
+- Walmart, met een bekende leaseaflossing onder US GAAP (891 miljoen USD), op 375 pixels:
+  ‘Aflossing van financiële leases’ staat op twee regels en is met het bedrag volledig leesbaar
+  binnen de kaart. Alle staven delen één schaal en nullijn; de operationele kasstroom is 50 pixels lang.
+
+### B. Bewaking
+
+- Opslag beslist nu op één plek of een levering leesbaar is: `Broncache.controleer`. De route van de
+  belegger en die van de beheeropdracht roepen haar allebei aan.
+- De gedragstest doorloopt `Verdienkracht` met een eigen databaseschema, een echte broncache en de
+  echte identificatie. Dertien gevallen dekken Opslag vóór de eerste opvraag, hergebruik, verversen,
+  bevestigd ontbreken en stoppen met oorzaak bij een leesfout of onzekere koppeling. Van de
+  beheeropdracht bleef één geval over: hergebruik uit een lokale cache.
+- `regels.toml` noemt `aimm.opruimen` bij `applicatie`. Dat is de enige gewijzigde regel in de
+  beschermde bestanden.
+
+**Bewijs**
+
+- De test faalt als de leescontrole of de koppelingscontrole ontbreekt, als verversen wordt
+  genegeerd en als de broncache wordt overgeslagen. Elk is apart geprobeerd.
+- `check.sh`: 278 tests geslaagd, frontend-types in orde. `architectuur.sh`: geen schendingen.
+  `opslagcontrole.sh`: 35 van 35 leveringen verwerkt.
+
+### Grenzen
+
+- De gedragstest vraagt PostgreSQL. In de Loop draait hij mee; `check.sh` buiten een worktree slaat
+  hem over, zoals `test_overgang.py`.
+- Netflix staat niet in de gebruikte leveringen; Nike en Genuine Parts volgen dezelfde regel. De
+  koersen zijn voor de proef in de eigen testomgeving opgehaald.
+- Een uitsplitsing van zowel activa als verplichtingen via een segment komt in de 20 leveringen
+  niet voor. De naam daarvan is alleen in code nagegaan. Noemt de herkomst geen segment, dan
+  staat er ‘Uitsplitsing’.
+- De beheeropdracht meldt een beschadigd bestand nu met dezelfde zin als de belegger ziet. Is alleen
+  de bevestigende identificatie van een levering beschadigd, dan noemt de melding de levering zelf.

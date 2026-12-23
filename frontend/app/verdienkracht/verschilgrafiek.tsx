@@ -4,7 +4,7 @@ import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 type Reeks = "investeringen" | "vervanging";
-export type Verschiljaar = { jaar: number; grenzen: Record<string, string | undefined> }
+export type Verschiljaar = { jaar: number; grenzen: Record<string, string | undefined>; betekenis?: "overschot" | "ondergrens" | "tekort" }
   & Partial<Record<Reeks | "verschil", number>>;
 
 const REEKSEN = ["investeringen", "vervanging"] as const;
@@ -38,12 +38,10 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   const sluitAan = (i: number) => kolommen[i + 1]?.jaar === kolommen[i]!.jaar + 1;
   const buren = (i: number) => [i > 0 && sluitAan(i - 1) && volledig(kolommen[i - 1]), sluitAan(i) && volledig(kolommen[i + 1])] as const;
 
-  /** Wat de band bij een jaar betekent. Een ondergrens onder nul bewijst geen tekort en krijgt geen arcering. */
-  const betekenis = (k: Verschiljaar) => k.investeringen! >= k.vervanging! ? "overschot" : k.grenzen.verschil ? "ondergrens" : "tekort";
   /** Welk deel van de afstand tussen twee jaren nog bij het eerste hoort: tot de lijnen kruisen, anders tot halverwege. */
   const omslag = (a: Verschiljaar, b: Verschiljaar) => {
     const [da, db] = [a.investeringen! - a.vervanging!, b.investeringen! - b.vervanging!];
-    return betekenis(a) === betekenis(b) ? 1 : (da >= 0) !== (db >= 0) ? da / (da - db) : 0.5;
+    return a.betekenis === b.betekenis ? 1 : (da >= 0) !== (db >= 0) ? da / (da - db) : 0.5;
   };
   /** Of een verschil bij zijn eigen jaar blijft en niet in een band met een andere betekenis komt.
       `d` is de verschuiving langs de jaren en `half` de halve maat van de tekst, als deel van de afstand tussen twee jaren. */
@@ -121,7 +119,8 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   };
   kolommen.forEach((a, i) => {
     if (!volledig(a)) return;
-    const soort = (k: Verschiljaar) => betekenis(k) === "tekort" ? "tekort" : "band";
+    // Alleen een bewezen tekort krijgt arcering.
+    const soort = (k: Verschiljaar) => k.betekenis === "tekort" ? "tekort" : "band";
     const [vorige, volgende] = buren(i);
     if (volgende) {
       const b = kolommen[i + 1]!;

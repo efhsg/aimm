@@ -38,13 +38,14 @@ type Stand = MetHerkomst & {
   leaseverschil?: boolean;
   kwartaal?: MetHerkomst & { datum: string; referentie: string; publicatie: string; bronposten: Record<string, string> };
   segmentactiva?: MetHerkomst & { groep: string; afgestoten: string; voortgezet: string; referentie: string; valuta: string };
-  voortgezet?: (MetHerkomst & Balansposten & { referentie: string; afgestoten: Balansposten; via_segment?: boolean }) | null;
+  voortgezet?: (MetHerkomst & Balansposten & { referentie: string; afgestoten: Balansposten}) | null;
   opgaven?: Stand[]; bekend_op?: string; valuta?: string;
   datum: string; referentie: string; publicatie?: string;
   vermogen?: string; activa?: string; kortlopend?: string; bronposten: Record<string, string>;
-  afgeleid?: Record<string, string>;
 };
-type Standen = { begin?: string; eind?: string; gemiddeld?: string };
+type Standen = { begin?: string; eind?: string; gemiddeld?: string;
+  /** Per balans de begrippen achter de uitsplitsing en wat de kortlopende verplichtingen omvatten. */
+  toelichting?: Partial<Record<"begin" | "eind", { uitsplitsing?: string; kortlopend?: string }>> };
 export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
     na_aankopen: { titel: string; uitleg?: string } & (
@@ -63,8 +64,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     /** Bedragen waarvan alleen een grens vaststaat; die staan niet in `bedragen`. */
     grenzen?: Record<string, Grens>;
   };
-  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
-  herinvestering?: MetHerkomst & { verschil?: string; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
+  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `betekenis`: wat het verschil bewijst; een ondergrens onder nul geen tekort. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
+  herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -171,6 +172,8 @@ export type Periodecijfers = {
     verschil_reden?: string; groei?: string; groei_reden?: string; kasmaat?: Kasmaat;
     /** Het verschil betreft alleen de bekende posten. */
     verschil_bekend?: boolean;
+    /** De jaren op één schaal; `verbonden` noemt die waarvan het bedrag hetzelfde betekent als in het jaar ervoor. */
+    verloop?: { valuta: string; jaren: number[]; verbonden: number[]; andere_valuta: number[]; andere_activiteiten: number[] };
     verschil_markeringen?: string[];
   };
   ontleding: {
@@ -193,6 +196,8 @@ export type Uitkomst = { analyse: {
   herinvestering?: {
     regels: [string, string][];
     perioden: Record<number, {
+      /** Of minstens één jaar zegt of het bedrijf meer investeert dan vervanging vraagt. */
+      beantwoord: boolean;
       jaren: number[]; uitgesloten: Record<string, string>; valuta?: string; gemiddelden?: Record<string, string>;
       status?: Record<string, string>; reden?: string; grens_uitleg?: string; voorbehoud?: string;
     }>;

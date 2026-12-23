@@ -10,7 +10,7 @@ pakket = "aimm"
 onafhankelijk = ["aimm.ophalen", "aimm.normalisatie", "aimm.opslag", "aimm.analyse"]
 # A1: de applicatie gebruikt van deze modules alleen het pakket zelf. Een applicatiemodule die
 # niet bestaat, zoals in de voorbeelden, levert niets op.
-applicatie = ["aimm.app", "aimm.bronlevering"]
+applicatie = ["aimm.app", "aimm.bronlevering", "aimm.opruimen"]
 # A1: alleen deze module leest de gedeelde broncache en gebruikt haar private functies.
 opslag = "aimm.opslag"
 # A1: behalve de productiecode ook de Python-scripts direct in deze map.

@@ -7,7 +7,7 @@ from .prijs import verouderd as _prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 
-ANALYSEVERSIE = 23
+ANALYSEVERSIE = 24
 # Per model de uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
 _UITKOMSTEN = {"onderneming": "operationele marge, ROCE en kas tegenover groepswinst",
                "bank": "kostenratio en rendement op eigen vermogen",
