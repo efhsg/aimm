@@ -119,7 +119,7 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 [Prijs](../../frontend/app/prijs.tsx) begint met de kaart “Hoe verliep de koers?”
 ([koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx)): de laatste slotkoers in de kop, de periodekeuze, de verandering in woorden,
 de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels in twee rijen: koers / winst (de
-[brede tegel](#de-brede-tegel-koers--winst)) en winst per aandeel, dan beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
+[brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst als open punt, met de datum van haar slotkoers en de leeftijd van haar winst.
 Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
@@ -172,7 +172,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe ontwikkelt een verhouding zich? | Lijn met een punt per jaar | Rendement, marge en omloop in [rendement.tsx](../../frontend/app/verdienkracht/rendement.tsx) |
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
-| Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
+| Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven. De valuta staat één keer, boven de as | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
 | Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
@@ -222,7 +222,9 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 - **Per aandeel.** Koers en winst per aandeel hebben in beeld twee decimalen, met de valutacode erachter: 44,62 EUR.
   De tabel toont alle decimalen van de bron. Pence staan in beeld als pond (37,23 GBP), in de tabel ook als 3.722,5 GBX.
   Winst per aandeel blijft in de valuta van het jaarverslag. Alleen de vergelijking bij koers / winst rekent haar om.
-  Een koersdatum staat voluit: 21 december 2026. Koers / winst heeft één decimaal en geen eenheid.
+  Een datum staat voluit: 21 december 2026. Koers / winst heeft één decimaal en geen eenheid.
+- **Herkomst.** Ook onder **Herkomst** op Prijs is de notatie Nederlands: 3,00 USD over 1 januari t/m 31 december 2025. Alleen de technische
+  naam van een begrip, het nummer van een publicatie en een letterlijk citaat blijven zoals de bron ze geeft.
 - **Scheiding.** Korte feiten op één regel staan los met ` · `.
 - **Toon.** Korte, gewone zinnen in de tegenwoordige tijd. AIMM meldt wat het ziet en
   geeft geen advies: “0,8 procentpunt onder het gemiddelde van 11,1% over 2021–2025”.

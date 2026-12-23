@@ -14,6 +14,17 @@ export function dag(datum: string) {
   return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
 }
 
+/** Een periode voluit: 1 januari t/m 31 december 2025. Het jaartal staat er één keer als begin en einde in hetzelfde jaar vallen. */
+export function dagen(start: string, eind: string) {
+  const van = dag(start);
+  return `${start.slice(0, 4) === eind.slice(0, 4) ? van.replace(/ \d+$/, "") : van} t/m ${dag(eind)}`;
+}
+
+/** Een bedrag zoals de bron het meldt: met al haar decimalen en minstens twee. */
+export function gemeld(waarde: string, valuta: string) {
+  return perAandeel(waarde, valuta, Math.max(2, waarde.split(".")[1]?.length ?? 0));
+}
+
 /** Een bedrag per aandeel: twee decimalen en de valutacode, in de tabel met alle decimalen uit de bron. */
 export function perAandeel(waarde: string | number, valuta: string, decimalen = 2) {
   const getal = Number(waarde).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: decimalen });
