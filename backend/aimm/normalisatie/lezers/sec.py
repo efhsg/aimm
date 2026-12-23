@@ -10,7 +10,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import IFRS, ISO4217, SRT, US_GAAP, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, samengesteld, voorvoegsel
+from .xbrl import IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -30,21 +30,6 @@ def regels(feiten):
             for r in opgaven:
                 if r.get("accn") and r.get("filed") and r.get("end"):
                     yield tag, munt, r
-
-
-def _beste_feit(waarden):
-    # XBRL OIM §6.2.1: alle afrondingsintervallen moeten elkaar overlappen.
-    # Bij gelijke precisie moeten ook de gerapporteerde bedragen gelijk zijn.
-    if len(waarden) == 1:
-        return waarden[0]
-    per_marge = {}
-    for bedrag, marge in waarden:
-        if bedrag is None or per_marge.setdefault(marge, bedrag) != bedrag:
-            return None, None
-    if max(b - m for m, b in per_marge.items()) > min(b + m for m, b in per_marge.items()):
-        return None, None
-    kleinste = min(per_marge)
-    return per_marge[kleinste], kleinste
 
 
 class Lid(NamedTuple):
@@ -144,8 +129,8 @@ def _feiten(xml, cik, segmenten=None, segmentregels=None):
         except (DecimalException, TypeError, ValueError):
             waarden.append((None, None))
     for sleutel, opgaven in delen.items():
-        segmenten[sleutel] = {lid: _beste_feit(v)[0] for lid, v in opgaven.items()}
-    return {periode: {tag: _beste_feit(waarden) for tag, waarden in posten.items()}
+        segmenten[sleutel] = {lid: beste_feit(v)[0] for lid, v in opgaven.items()}
+    return {periode: {tag: beste_feit(waarden) for tag, waarden in posten.items()}
             for periode, posten in feiten.items()}
 
 
@@ -331,7 +316,7 @@ def verslagfeiten(inhoud, cik):
         except (DecimalException, TypeError, ValueError):
             bedrag = marge = None
         opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append((bedrag, marge))
-    return {feit: _beste_feit(waarden)[0] for feit, waarden in opgaven.items()}
+    return {feit: beste_feit(waarden)[0] for feit, waarden in opgaven.items()}
 
 
 _ARCHIEF = "https://www.sec.gov/Archives/edgar/data"

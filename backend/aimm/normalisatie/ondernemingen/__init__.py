@@ -3,12 +3,12 @@
 import json
 from functools import cache
 
-from .. import grondslag, herkomst
+from .. import grondslag, herkomst, per_aandeel
 from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import afschrijvingen, leasebetalingen, per_aandeel, segmenten as segmentregels, tussentijds, voortgezet
+from . import afschrijvingen, leasebetalingen, segmenten as segmentregels, tussentijds, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag

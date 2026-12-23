@@ -14,16 +14,16 @@ verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag 
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from ...boekjaren import PRIJSJAREN
-from .. import koppeltabellen
-from ..lezers import identificatie as eodhd_lezer
-from ..lezers.sec import regels, voorblad
-from ..lezers.toelichting import enige_soort
-from ..lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
+from ..boekjaren import PRIJSJAREN
+from . import koppeltabellen
+from .lezers import identificatie as eodhd_lezer
+from .lezers.sec import regels, voorblad
+from .lezers.toelichting import enige_soort
+from .lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
 
-_IFRS = koppeltabellen.ifrs("ondernemingen")["per_aandeel"]
-_US = koppeltabellen.us_gaap("ondernemingen")["per_aandeel"]
-TOELICHTING = _IFRS["aandelenkapitaal"]
+_IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
+_US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
+TOELICHTING = _IFRS["toelichting_kapitaal"]
 _SOORTEN = {_IFRS["gewoon"]: "gewoon", _IFRS["preferent"]: "preferent"}
 # Elk SEC-begrip over preferente aandelen met de naam voor de belegger.
 _PREFERENT = {_US["preferent_uitstaand"]: "Uitstaande preferente aandelen",
@@ -336,7 +336,8 @@ def _voorblad(alle, bestanden, bron):
     # Alleen een stand op of na het verslageinde telt; een vergelijkend cijfer van eerder zegt niets over nu.
     nul, andere = ([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
     if andere:
-        return {**uit, "enige_soort": {"stand": "meer", "bronnen": bronnen + andere,
+        # Alleen de preferente aandelen staan dan het bewijs voor één soort gewone aandelen in de weg.
+        return {**uit, "enige_soort": {"stand": "meer", "alleen_preferent": True, "bronnen": bronnen + andere,
                 "reden": "De SEC-verslagen melden ook preferente aandelen."}}
     if not nul:
         return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,

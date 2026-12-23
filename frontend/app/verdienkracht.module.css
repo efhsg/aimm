@@ -346,9 +346,9 @@
 }
 
 /* Bij de beurswaarde is de periode een zin; die loopt door naar een volgende regel. */
-.prijstegels .tegelkop span:first-child { flex: none; }
+.boektegels .tegelkop span:first-child, .prijstegels .tegelkop span:first-child { flex: none; }
 
-.prijstegels .tegelkop span + span {
+.boektegels .tegelkop span + span, .prijstegels .tegelkop span + span {
   flex: 0 1 auto;
   white-space: normal;
   text-align: right;

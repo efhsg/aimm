@@ -1,66 +1,25 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
-import { Beginbron, Koersgrafiek, type Begin, type Verloop } from "./koersgrafiek";
+import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
+import { Beginbron, Koersgrafiek } from "./koersgrafiek";
 import { Melding } from "./melding";
 import { Historiegrafiek, berekend, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, metCirca, type Gemiddeldewinst } from "./gemiddeldewinst";
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
+import { Aantalbron, Koersbron, Rij, Slotkoersbron, WINST, Winstbron, aandelen, afwijking, miljoenbedrag, type Aandeeldeel, type Feit } from "./prijstabel";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
-import { dag, dagen, gemeld, groot, jarenreeks, klein, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { dag, dagen, groot, jarenreeks, klein, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
-type Feit = {
-  begrip: string; naam?: string | null; start?: string | null; eind: string; eenheid: string; waarde: string;
-  referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
-};
-type Jaarwinst = { jaar: number; waarde?: string | null; reden?: string; feit?: Feit };
-type Uitkomst = {
-  waarde?: string; valuta?: string; reden?: string;
-  /** De dagen waarover een splitsing is uitgesloten. */
-  controle?: { vanaf: string; tot: string };
-};
-type Bewijs = {
-  naam: string; begrip: string; onder?: string | null; referentie: string; datum?: string; eind?: string; link?: string | null; citaat?: string;
-  waarde?: string; eenheid?: string;
-};
-/** Wat elke notering krijgt, ook zonder jaarcijfers en bij een bank of verzekeraar. */
-type Koersdeel = {
-  model: string | null; begin: Begin; verloop: Verloop;
-  notering: { isin: string; code: string; valuta: string };
-  koers: { waarde?: string; valuta?: string; bronwaarde?: string; bronvaluta?: string; datum?: string; opgehaald_op?: string; reden?: string };
-};
-type Prijsanalyse = Koersdeel & {
-  reden: null;
-  eenheid: { isin: string; soort: string | null; cfi?: string[]; reden?: string; opgehaald_op?: string };
-  splitsingen: { tot?: string; reden?: string; opgehaald_op?: string };
-  wisselkoers: { van?: string; naar?: string; datum?: string; waarde?: string; opgehaald_op?: string; reden?: string } | null;
-  winst: {
-    boekjaar?: number; valuta?: string; voortgezet?: boolean; reden?: string; jaar?: Jaarwinst;
-    controle_soort?: string;
-  };
-  koers_winst: Uitkomst & {
-    winst?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null;
-    /** Waarom de laatste koersdag ontbreekt; de verhouding is dan van een eerdere dag. */
-    terugval?: string;
-    /** Hele maanden tussen het einde van de winstperiode en de rekendatum. */
-    leeftijd?: number;
-    /** Ouder dan de winst in elke reeks van de historie. */
-    ouder_dan_historie?: boolean;
-  };
+type Prijsanalyse = Aandeeldeel & {
   twaalf_maanden: Twaalfmaanden<Feit> | null;
   gemiddelde_winst: Gemiddeldewinst<Feit>;
-  aantal: {
-    bron?: "SEC" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
-    verschil?: string; controle?: { datum: string; waarde: string } | null;
-    enige_soort?: { stand: "bewezen" | "meer" | "open"; reden?: string; bronnen: Bewijs[] };
-  };
-  beurswaarde: Uitkomst;
   historie: Historie<Feit>;
   kasrendement: {
     waarde?: string; reden?: string;
@@ -69,14 +28,9 @@ type Prijsanalyse = Koersdeel & {
     datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
   };
 };
-type Antwoord = { analyse: Prijsanalyse | (Koersdeel & { reden: string }) | null; fouten: Record<string, string> };
+type Antwoord = { analyse: Prijsanalyse | Boekanalyse | null; fouten: Record<string, string> };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
-const WINST = "Verwaterde winst per aandeel";
-const aandelen = (waarde: string) => Number(waarde).toLocaleString("nl-NL");
-/** Hoe het aantal zich verhoudt tot zijn controlecijfer; een klein verschil wordt geen nul. */
-const afwijking = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
-  : `wijkt ${Number(verschil) < 0.05 ? "minder dan 0,1" : percentage(Number(verschil))}% af van`;
 
 /** De prijs op de laatste slotkoers. Staat los van een lopende ophaalbeurt; nieuwe jaarcijfers geven een nieuwe berekening. */
 export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
@@ -133,15 +87,19 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
             herkomst={<><Slotkoersbron a={a}/><Beginbron begin={a.begin} isin={a.notering.isin}/></>}/>
         : <Melding soort="info" kop="Geen koersgrafiek.">{a.koers.reden}</Melding>}
     </>}
-    {a && a.reden !== null && <Melding soort="info" kop="Nog niet voor deze onderneming.">{a.reden}</Melding>}
-    {a && a.reden === null && <>
+    {a && <>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
-      {!bezig && <Ophaalmelding cijfers={cijfers} getroffen="Koers / winst, beurswaarde en kasrendement rekenen"
+      {!bezig && <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde en kasrendement"} rekenen`}
         knop={<button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>}
       {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
-      <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")} verdienkracht={verdienkracht}/>
-      <Perspectief a={a} achterstand={achterstand(verslag) !== undefined}/>
-      <Bedragen a={a} verdienkracht={verdienkracht}/>
+      {"boekwaarde" in a ? <>
+        <Boektegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")} verdienkracht={verdienkracht}/>
+        <Boekbedragen a={a}/>
+      </> : <>
+        <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")} verdienkracht={verdienkracht}/>
+        <Perspectief a={a} achterstand={achterstand(verslag) !== undefined}/>
+        <Bedragen a={a} verdienkracht={verdienkracht}/>
+      </>}
     </>}
   </section>;
 }
@@ -159,22 +117,23 @@ function Mislukt({ fouten, a, knop }: { fouten: Record<string, string>; a: NonNu
 function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
   const { koers, begin } = a;
   const van = (moment: string) => `van ${ophaaldatum(moment)}`;
+  const boek = "boekwaarde" in a;
+  const uitkomsten = boek ? "oers / winst, koers / boekwaarde en het rendement op de koers" : "oers / winst, beurswaarde en kasrendement";
+  const omgerekend = boek ? uitkomsten : "oers / winst en kasrendement";
   if (bron === "koers") return koers.datum ? `Je ziet nog de slotkoers van ${dag(koers.datum)}, opgehaald op ${ophaaldatum(koers.opgehaald_op!)}.`
     : "Zonder slotkoers blijven de grafiek en alle uitkomsten hieronder open.";
   if (bron === "handel") return begin.soort === "onbevestigd" ? "Het begin van de koerslijn is niet bevestigd."
     : begin.opgehaald_op ? `Het begin van de koerslijn volgt uit de gegevens ${van(begin.opgehaald_op)}.`
       : "Het begin van de koerslijn volgt uit het jaarverslag.";
   if (bron === "splitsingen") {
-    if (a.reden !== null) return "De koerslijn is mogelijk niet volledig op splitsingen gecontroleerd.";
     return a.splitsingen.opgehaald_op ? `De controle op splitsingen gebruikt de gegevens ${van(a.splitsingen.opgehaald_op)}.`
-      : "Zonder splitsingshistorie blijven koers / winst, beurswaarde en kasrendement open en kan de koerslijn korter zijn.";
+      : `Zonder splitsingshistorie blijven k${uitkomsten} open en kan de koerslijn korter zijn.`;
   }
-  if (a.reden !== null) return "";
   if (bron === "eenheid") return a.eenheid.opgehaald_op
-    ? `Koers / winst, beurswaarde en kasrendement gebruiken de CFI-code ${van(a.eenheid.opgehaald_op)}.`
-    : "Zonder CFI-code blijven koers / winst, beurswaarde en kasrendement open.";
-  return a.wisselkoers?.opgehaald_op ? `Koers / winst en kasrendement gebruiken de wisselkoersen ${van(a.wisselkoers.opgehaald_op)}.`
-    : "Zonder wisselkoers blijven koers / winst en kasrendement open.";
+    ? `K${uitkomsten} gebruiken de CFI-code ${van(a.eenheid.opgehaald_op)}.`
+    : `Zonder CFI-code blijven k${uitkomsten} open.`;
+  return a.wisselkoers?.opgehaald_op ? `K${omgerekend} gebruiken de wisselkoersen ${van(a.wisselkoers.opgehaald_op)}.`
+    : `Zonder wisselkoers blijven k${omgerekend} open.`;
 }
 
 function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstand?: string; verdienkracht: string }) {
@@ -442,85 +401,5 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`,
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
         `÷ gemiddelde winst per aandeel ${perAandeel(waarde!, valuta, 4)}`] : []}/>}
-  </>;
-}
-
-const miljoenbedrag = (waarde: string) =>
-  `${(Number(waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 }).replace(/^-/, MIN)} miljoen`;
-
-function Rij({ naam, bij, bedrag, reden, stappen = [], children }: {
-  naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
-  /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
-  stappen?: (string | false | null | undefined)[];
-}) {
-  return <tr>
-    <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
-    <td className={styles.waarde}><div>
-      {bedrag ? <strong>{bedrag}</strong> : "—"}
-      {reden && <small className={styles.herkomst}>{reden}</small>}
-      {stappen.map(stap => stap && <small key={stap} className={styles.herkomst}>{stap}</small>)}
-      {children && <details className={styles.uitklap}>
-        <summary>Herkomst<span className="visually-hidden"> van {naam}</span></summary>
-        <div className={styles.herkomstblok}>{children}</div>
-      </details>}
-    </div></td>
-  </tr>;
-}
-
-const effect: Record<string, string> = { gewoon: "gewoon aandeel", preferent: "preferent aandeel", certificaat: "certificaat" };
-
-function Slotkoersbron({ a: { koers, notering } }: { a: Koersdeel }) {
-  return koers.datum && <p>Slotkoers van <code>{notering.code}</code> bij EODHD, niet gecorrigeerd voor dividend.
-    <br/>Opgehaald op {ophaaldatum(koers.opgehaald_op!, "short")}.</p>;
-}
-
-function Koersbron({ a }: { a: Prijsanalyse }) {
-  const { eenheid } = a;
-  return <>
-    <Slotkoersbron a={a}/>
-    <p><strong>Verhandelde eenheid</strong><br/>
-      {eenheid.cfi?.length ? <>CFI-code <code>{eenheid.cfi.join(", ")}</code>{eenheid.soort && ` · ${effect[eenheid.soort]}`}</> : "Geen CFI-code"}
-      {eenheid.reden && <> · {eenheid.reden}</>}
-      <br/>Veld <code>gnr_cfi_code</code> bij ISIN <code>{eenheid.isin}</code> in ESMA FIRDS
-      {eenheid.opgehaald_op && <>, opgehaald op {ophaaldatum(eenheid.opgehaald_op, "short")}</>}.
-      <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
-        q: `isin:${eenheid.isin} AND latest_received_flag:1`, fl: "isin,mic,gnr_cfi_code", wt: "json" })}`}
-        target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></p>
-  </>;
-}
-
-function Winstbron({ feit: f }: { feit: Feit }) {
-  return <p><code>{f.begrip}</code>{f.naam && <> · {f.naam}</>}
-    <br/>{f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · {f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen` : gemeld(f.waarde, f.eenheid)} zoals gerapporteerd
-    <br/>Uit {f.referentie}{f.publicatie ? ` · gepubliceerd ${dag(f.publicatie.slice(0, 10))}`
-      : f.bekend_op && ` · bekend op ${dag(f.bekend_op.slice(0, 10))}`}
-    {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}
-    {f.link_reden && <><br/>{f.link_reden}</>}</p>;
-}
-
-/** Het aantal met zijn controle, en de bron die wel of niet bewijst dat er één soort uitstaat. */
-function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Prijsanalyse }) {
-  const { controle, enige_soort: soort } = aantal;
-  return <>
-    {aantal.feit && <Winstbron feit={aantal.feit}/>}
-    {aantal.bron === "EODHD" && <p>
-      EODHD <code>SharesStats.SharesOutstanding</code> · {aantal.waarde ? aandelen(aantal.waarde) : "ontbreekt"}
-      {controle && <><br/>Kwartaalcijfer <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
-        {aantal.verschil && <> · verschil {percentage(Number(aantal.verschil))}%</>}</>}
-      <br/>Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.
-      <br/>Het kwartaalcijfer kan een gemiddelde of verwaterd aantal zijn en dient alleen ter controle. Beide cijfers
-      komen van EODHD, dus de controle is niet onafhankelijk.
-      {aantal.waarde && <><br/>Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken.</>}</p>}
-    {soort && <><p><strong>{soort.stand === "bewezen" ? "Eén soort aandelen"
-      : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>
-      {soort.reden && <><br/>{soort.reden}</>}</p>
-      {soort.bronnen.map(b => <p key={b.naam + b.begrip + b.referentie}>{b.naam} · <code>{b.begrip}</code>
-        {b.onder && <> · onder “{b.onder}”</>}
-        {b.waarde != null && <> · {b.eenheid === "aandelen" ? aandelen(b.waarde) : miljoenen.format(Number(b.waarde))} {b.eenheid} gemeld</>}
-        {b.citaat && <><br/>“{b.citaat}”</>}
-        <br/>Per {dag((b.datum ?? b.eind)!)} · uit {b.referentie}
-        {b.link && <><br/><a href={b.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}</p>)}
-      {soort.stand === "bewezen" && eenheid.soort === "gewoon" && <p>Koppeling: ISIN <code>{notering.isin}</code> is volgens ESMA FIRDS een gewoon
-        aandeel. Meer beurzen voor dit ISIN zijn meer noteringen, geen extra soort.</p>}</>}
   </>;
 }

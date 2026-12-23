@@ -101,27 +101,15 @@
       ]
     },
     "winstverdeling": {
-      "ifrs-full:ProfitLossAttributableToOwnersOfParent": 1,
+      "winst_aandeelhouders": 1,
       "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1
     },
     "resultaatkop": "resultaatkop",
     "winstkop": "ifrs-full:ProfitLossAbstract",
-    "per_aandeel": {
-      "winst": [
-        "ifrs-full:DilutedEarningsLossPerShare"
-      ],
-      "winst_voortgezet": [
-        "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations"
-      ],
-      "aandelenkapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
-      "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
-      "gewoon": "ifrs-full:OrdinarySharesMember",
-      "preferent": "ifrs-full:PreferenceSharesMember",
-      "koppeling": [
-        "nettowinst",
-        "winstverdeling"
-      ]
-    },
+    "winstkoppeling": [
+      "nettowinst",
+      "winstverdeling"
+    ],
     "balans": {
       "activa": "activa",
       "kortlopend": "kortlopende_verplichtingen"
@@ -358,6 +346,56 @@
     "afschrijvingen_en_waardeverminderingen": "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
     "verkoopresultaat_vaste_activa": "ifrs-full:GainsLossesOnDisposalsOfNoncurrentAssets",
     "resultaatkop": "ifrs-full:IncomeStatementAbstract",
-    "balanskop": "ifrs-full:StatementOfFinancialPositionAbstract"
+    "balanskop": "ifrs-full:StatementOfFinancialPositionAbstract",
+    "winst_aandeelhouders": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+    "aandelenkapitaal": "ifrs-full:IssuedCapital",
+    "agio": "ifrs-full:SharePremium",
+    "per_aandeel": {
+      "winst": [
+        "ifrs-full:DilutedEarningsLossPerShare"
+      ],
+      "winst_voortgezet": [
+        "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations"
+      ],
+      "toelichting_kapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
+      "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
+      "gewoon": "ifrs-full:OrdinarySharesMember",
+      "preferent": "ifrs-full:PreferenceSharesMember"
+    },
+    "boekwaarde": {
+      "as": "ifrs-full:ComponentsOfEquityAxis",
+      "aandeelhouderslid": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+      "gewoon_kapitaal": [
+        "ifrs-full:IssuedCapitalOrdinaryShares"
+      ],
+      "algemeen_kapitaal": [
+        "aandelenkapitaal",
+        "agio",
+        "ifrs-full:TreasuryShares"
+      ],
+      "reserves": [
+        "ifrs-full:RetainedEarnings",
+        "ifrs-full:RetainedEarningsExcludingProfitLossForReportingPeriod",
+        "ifrs-full:RetainedEarningsProfitLossForReportingPeriod",
+        "ifrs-full:AccumulatedOtherComprehensiveIncome",
+        "ifrs-full:OtherReserves",
+        "ifrs-full:StatutoryReserve",
+        "ifrs-full:CapitalRedemptionReserve",
+        "ifrs-full:RevaluationSurplus",
+        "ifrs-full:ReserveOfExchangeDifferencesOnTranslation",
+        "ifrs-full:ReserveOfCashFlowHedges",
+        "ifrs-full:ReserveOfGainsAndLossesOnFinancialAssetsMeasuredAtFairValueThroughOtherComprehensiveIncome",
+        "ifrs-full:ReserveOfRemeasurementsOfDefinedBenefitPlans"
+      ],
+      "andere_instrumenten": [
+        "ifrs-full:UndatedSubordinatedLiabilities"
+      ],
+      "immaterieel_totaal": "ifrs-full:IntangibleAssetsAndGoodwill",
+      "immaterieel_delen": [
+        "ifrs-full:Goodwill",
+        "ifrs-full:IntangibleAssetsOtherThanGoodwill"
+      ],
+      "winst_gewoon": "ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity"
+    }
   }
 }

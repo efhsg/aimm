@@ -60,7 +60,7 @@ class Feit:
     @cached_property
     def valuta(self):
         """De ISO 4217-code van de eenheid, of None bij een andere eenheid."""
-        voorvoegsel, _, code = self._d["unit"].partition(":")
+        voorvoegsel, _, code = self._d.get("unit", "").partition(":")
         return code if self._namen.get(voorvoegsel) == ISO4217 else None
 
     @cached_property

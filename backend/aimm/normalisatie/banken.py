@@ -3,7 +3,7 @@
 import json
 from decimal import Decimal
 
-from . import grondslag, herkomst, koppeltabellen
+from . import boekwaarde, grondslag, herkomst, koppeltabellen
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .jaarreeks import jaarreeks
 from .lezers.xbrl import IFRS, voorvoegsel
@@ -236,13 +236,13 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
 
 def _esef_reeks(lei, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
-    staten, vindplaatsen = {}, {}
+    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling()
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])
 
     try:
-        jaren = jaarreeks(esef(bestanden, lei, publicaties, staten, vindplaatsen=vindplaatsen), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
+        jaren = jaarreeks(esef(bestanden, lei, publicaties, staten, vindplaatsen=vindplaatsen, **verzameling), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
@@ -250,9 +250,10 @@ def _esef_reeks(lei, bestanden, publicaties):
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         jaren = []
         reden = "Geen bruikbare XBRL-jaarbedragen voor deze bank."
-    herkomst.vul_aan(jaren, herkomst.esef("banken", vindplaatsen, staten))
+    bron = herkomst.esef("banken", vindplaatsen, staten)
+    herkomst.vul_aan(jaren, bron)
     return dict(model="bank", bron="ESEF", verslag="ESEF", jaren=jaren,
-                opgehaald_op=tijd.isoformat(), reden=reden)
+                opgehaald_op=tijd.isoformat(), reden=reden, **boekwaarde.esef(verzameling, staten, bron, bestanden))
 
 
 def normaliseer(kenmerken, bestanden, publicaties):
@@ -278,5 +279,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
         jaren = []
     if not any(r["bronposten"] or r.get("onzeker") for r in jaren):
         return {**reeks, "reden": "Geen bruikbare US GAAP-jaarcijfers voor de kostenratio in SEC-jaarverslagen (10-K)."}
-    herkomst.vul_aan(jaren, herkomst.sec("banken", bestanden, verwacht_cik))
-    return {**reeks, "reden": None, "jaren": jaren, "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K"}
+    bron = herkomst.sec("banken", bestanden, verwacht_cik)
+    herkomst.vul_aan(jaren, bron)
+    return {**reeks, "reden": None, "jaren": jaren, "verslag": "SEC 10-K en 8-K" if herzien else "SEC 10-K",
+            **boekwaarde.sec(feiten, bestanden, verwacht_cik, bron)}

@@ -11,11 +11,11 @@ import pytest
 
 from aimm import analyse, app, normalisatie
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import koersreeks
+from aimm.normalisatie import koersreeks, per_aandeel
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
-from aimm.normalisatie.ondernemingen import per_aandeel, tussentijds
+from aimm.normalisatie.ondernemingen import tussentijds
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
 ISIN = "GB00BP6MXD84"
