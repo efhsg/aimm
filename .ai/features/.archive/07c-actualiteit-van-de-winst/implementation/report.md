@@ -82,3 +82,50 @@ bevestigt de winst over 2021.
 - "Ouder dan in beide reeksen" staat er alleen als een jaarverslag ontbreekt en de winst meer dan twaalf maanden oud is.
 - Bij uitschieters, zoals 261,6 bij Genuine Parts, liggen de andere punten dicht bijeen. De waarden blijven leesbaar.
 - De grenzen van 07b voor een onzekere aandelenbasis gelden ook hier. Er is geen architectuurconflict gevonden.
+
+<!-- promptmanager-loop-run-trace run=716 -->
+## Runspoor AIMM #121
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #121 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #121
+- Keten: `Implementation`
+- Branch: `delivery/run-716-07c-actualiteit-van-de-winst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `c6a50597182d`, spec `0a26a5fe5f9d`
+
+### Release
+
+- Releasecommit: `064de7341790`
+- Mergecommit: `27666ae18081`
+- Gedeployde commit: `27666ae18081`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c6a50597182d`, spec `0a26a5fe5f9d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c6a50597182d`, spec `0a26a5fe5f9d`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c6a50597182d`, spec `0a26a5fe5f9d`
+- Eerdere controlerondes: 3
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `35b1da6e9028`, spec `0a26a5fe5f9d`, bevindingen: 1
+  - hoog: Bij een aandelenvervanging toetst de nieuwe reeks alleen de splitsingslijst op vergelijkbaarheid van de eerdere winst: een gereproduceerde consolidatie van twee aandelen tot één die het jaarverslag expliciet meldt maar die bij de nieuwe notering ontbreekt in de splitsingslijst, geeft bij een koers …
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `61b66c23db10`, spec `0a26a5fe5f9d`, bevindingen: 1
+  - hoog: Bij een doorlopende notering negeert de reparatie een latere aandelenvervanging uit het jaarverslag zodra FIRDS een eerdere begindatum geeft, waardoor een gereproduceerde consolidatie van twee aandelen tot één in juni 2024 zonder geregistreerde splitsing bij een notering sinds 2021 nog steeds 20,0 …
+  - Tegelijk met de controles (item #12387): controles green in 56 s, review in 62 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `c6a50597182d`, spec `0a26a5fe5f9d`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12394): controles green in 55 s, review in 62 s
+
+### Acceptatieproeven
+
+- Versie `064de7341790`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 01:14:07: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

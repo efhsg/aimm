@@ -63,7 +63,7 @@ Open **Prijs** bij Shell Amsterdam, Ahold Delhaize en Netflix.
 
 ## Buiten deze stap
 
-- Nieuwe cijfers of vergelijkingen. Die staan in [07c](../07c-actualiteit-van-de-winst/spec.md),
+- Nieuwe cijfers of vergelijkingen. Die staan in [07c](../.archive/07c-actualiteit-van-de-winst/spec.md),
   [07d](../07d-winst-sinds-het-jaarverslag/spec.md) en [07e](../07e-uitkering-in-de-prijs/spec.md).
 - Verdienkracht en **Mijn aandelen**.
 - De [open punten](../../../docs/ontwerp/design.md#open-punten) van het ontwerp.

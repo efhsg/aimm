@@ -5,7 +5,7 @@ winst in de tegel winst per aandeel, schrapte de kaart met balken bij banken en 
 over uit het verbetervoorstel. Het ontwerp is daarna getoetst op Sligro, Netflix en een telefoon.
 Er staan geen keuzes open.
 
-Hoort bij de specs [07c](../../../.ai/features/07c-actualiteit-van-de-winst/spec.md),
+Hoort bij de specs [07c](../../../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md),
 [07d](../../../.ai/features/07d-winst-sinds-het-jaarverslag/spec.md),
 [07e](../../../.ai/features/07e-uitkering-in-de-prijs/spec.md),
 [07f](../../../.ai/features/07f-koers-tegenover-gemiddelde-winst/spec.md),

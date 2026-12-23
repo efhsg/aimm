@@ -1,12 +1,12 @@
 # Stap 07d — Winst sinds het jaarverslag
 
-**Status:** draft · Na [07c](../07c-actualiteit-van-de-winst/spec.md).
+**Status:** draft · Na [07c](../.archive/07c-actualiteit-van-de-winst/spec.md).
 
 ## Resultaat
 
 **Wat verdiende het bedrijf in de laatste twaalf maanden waarover het heeft gerapporteerd?**
 
-[Stap 07c](../07c-actualiteit-van-de-winst/spec.md) laat zien hoe oud de jaarwinst onder
+[Stap 07c](../.archive/07c-actualiteit-van-de-winst/spec.md) laat zien hoe oud de jaarwinst onder
 koers / winst is. Deze stap vervangt die leeftijd waar dat kan door een actueler cijfer.
 Dient een onderneming haar tussentijdse cijfers in XBRL in bij de SEC, dan zie ik op **Prijs**
 naast koers / winst op de jaarwinst ook koers / winst op de laatste twaalf maanden.
