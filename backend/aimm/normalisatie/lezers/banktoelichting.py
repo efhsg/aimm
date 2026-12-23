@@ -153,7 +153,8 @@ def _machten(teksten, taal):
 
 def _zonder_geld(tekst, taal):
     """De tekst zonder geldbedragen; een valuta of schaalwoord dat overblijft, is de eenheid van iets anders."""
-    return _geldpatroon(taal).sub(lambda m: " " if m["schaal"] or m["voor"] or m["na"] else m[0], tekst)
+    munt = rf"(?:{_VALUTA.pattern})"
+    return re.sub(rf"(?:{munt}\s?)?\d[\d.,]*(?:\s?{_schaalwoorden(taal)[2:]})?(?:\s(?:of |de )?{munt})?", " ", tekst)
 
 
 def _begrepen(tekst, taal, valuta):
@@ -311,21 +312,10 @@ def _zinnen(teksten):
         yield from re.split(r"(?<=[.!?])\s", tekst)
 
 
-def _geldpatroon(taal):
-    getal = rf"\d{{1,3}}(?:{re.escape(taal.duizend)}\d{{3}})*(?:{re.escape(taal.decimaal)}\d+)?"
-    munt, schaal = rf"(?:{_VALUTA.pattern})", "|".join(sorted(taal.schaal, key=len, reverse=True))
-    return re.compile(rf"(?P<min>[-\u2212\u2013])?(?P<voor>{munt})?\s?(?<![\d.,])(?P<getal>\({getal}\)|[-\u2212\u2013]?{getal})(?![\d%])"
-                      rf"(?:\s?(?P<schaal>(?i:{schaal}))\b)?(?:\s(?:of |de )?(?P<na>{munt}))?")
-
-
-def _geldbedragen(zin, taal, valuta):
-    """Elk getal in deze zin met een valuta of schaalwoord erbij; None als de valuta ontbreekt, onbekend is of afwijkt."""
-    for m in _geldpatroon(taal).finditer(zin):
-        gelezen, munten = _getal(m["getal"], taal), {_valutacode(v) for v in (m["voor"], m["na"]) if v}
-        if gelezen and (m["schaal"] or munten):
-            macht = taal.schaal[m["schaal"].lower()] if m["schaal"] else 0
-            waarde, stap = (x.scaleb(macht) for x in gelezen)
-            yield Bedrag(-waarde if m["min"] else waarde, stap, m[0].strip(), zin, "") if munten == {valuta} else None
+def _noemt_getal(zin, taal):
+    """Of de zin naast een datum, nootnummer of code zoals AT1 een getal noemt. AIMM leest zo'n getal niet: teken, valuta en periode kunnen overal in
+    de zin staan. Alleen een tabel geeft een bedrag."""
+    return bool(re.search(r"\d", re.sub(rf"\b(?:(?i:{taal.noot})|[A-Z]{{1,2}}\d[\d.]*)\b", " ", _MOMENT.sub(" ", zin))))
 
 
 def _spreekt_tegen(bedrag, bekend):
@@ -361,7 +351,7 @@ def winst(html, taalcode, jaar, valuta):
         return geen("De toelichting op de winst per aandeel is niet als tabel met dit boekjaar te lezen.")
     if re.search(taal.klasse, " \n ".join([*teksten, *(r.tekst for t in tabellen for r in t.rijen)])):
         return geen("De toelichting op de winst per aandeel noemt soorten aandelen met mogelijk eigen winstrechten.")
-    tellers, moederwinst, bekend, onleesbaar = [], [], [], False
+    tellers, moederwinst, onleesbaar = [], [], False
     for tabel in tabellen:
         if valuta not in tabel.valuta or not tabel.leesbaar(valuta) or any(t and not _past(taal.titel, t) for t in tabel.titels):
             onleesbaar = True
@@ -374,7 +364,6 @@ def winst(html, taalcode, jaar, valuta):
         tellers += [teller] if teller else []
         moederwinst += [moeder] if moeder else []
         onleesbaar |= strijdig
-        bekend += [b for rij in tabel.rijen for s in (None, "bedrag") if rij.cellen and (b := tabel.bedrag(rij, s))]
     # Een eenheid in de tekst eromheen kan voor de tabel gelden.
     if onleesbaar or not all(_begrepen(zin, taal, valuta) for zin in _zinnen(teksten)):
         return geen("Een tabel in de toelichting op de winst per aandeel is niet eenduidig te lezen of sluit niet.", moederwinst, tellers)
@@ -391,12 +380,8 @@ def winst(html, taalcode, jaar, valuta):
     if any(_spreekt_tegen(b, winsten) for b in _genoemd(rasters, taal, noemt_teller, jaar, valuta)):
         return geen("Een andere tabel in de toelichting op de winst per aandeel noemt een ander of onleesbaar bedrag voor dezelfde winst.",
                     moederwinst, tellers)
-    per_aandeel = [t.per_aandeel for t in tellers]
-    for zin in _zinnen(teksten):
-        if re.search(taal.winstwoord, zin, re.I):
-            toegestaan = winsten if re.search(taal.tellernaam, zin, re.I) else bekend
-            if any(_spreekt_tegen(b, [*toegestaan, *per_aandeel]) for b in _geldbedragen(zin, taal, valuta)):
-                return geen(f"De toelichting op de winst per aandeel noemt ook een ander winstbedrag: \u201c{zin}\u201d", moederwinst, tellers)
+    if zin := next((z for z in _zinnen(teksten) if re.search(taal.winstwoord, z, re.I) and _noemt_getal(z, taal)), None):
+        return geen(f"De toelichting op de winst per aandeel noemt ook in een zin een winstbedrag: \u201c{zin}\u201d", moederwinst, tellers)
     verschil = next((m[0].strip() for t in teksten if taal.verschil and (m := re.search(taal.verschil, t, re.I))), None)
     return Winsttoelichting(tellers, moederwinst, verschil, None)
 

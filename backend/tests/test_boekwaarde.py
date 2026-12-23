@@ -107,6 +107,9 @@ _SUBTOTAAL = _toelichting(_GENOEMD, ["Payments on AT1", "(217)"], ["", "2,035"])
       "<tr><td>Profit attributable to ordinary shareholders</td><td>(2,035)</td></tr></table>"], "2.45", None),
     ([_SUBTOTAAL.replace("(in EUR million)", "(in CZK million)")], "2.45", None),
     ([_SUBTOTAAL + "<p>Basic earnings in 2025 were EUR 2,036 million (2024: EUR 2,035 million).</p>"], "2.45", None),
+    # Een getal in een zin over winst leest AIMM niet: elke schrijfwijze houdt de grens.
+    ([_SUBTOTAAL + "<p>Basic earnings in 2025 were \u2212 \u20ac2,035 million.</p>"], "2.45", None),
+    ([_SUBTOTAAL + "<p>Basic earnings in 2025 exclude payments on AT1 (note 33).</p>"], "2.45", 2035),
     # Een andere winst zegt niets over de teller.
     ([_SUBTOTAAL + "<table><tr><td>(in EUR million)</td><td>2025</td></tr>"
       "<tr><td>Profit from continuing operations</td><td>2,036</td></tr></table>"], "2.45", 2035),

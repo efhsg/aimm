@@ -42,34 +42,36 @@ rekenrelaties van het verslag het belang van derden met gewicht 1 in het groepst
 
 ## Tegenspraak
 
-De eerdere versies lazen wat zij niet begrepen als “geen bezwaar”. Dat is omgedraaid. Voor bewijs moeten periode, eenheid en teken
-volledig gelezen zijn. Wat in de gebruikte toelichting dezelfde winst noemt en afwijkt of niet volledig te lezen is, spreekt tegen. Dan
-vervalt alleen de precieze winst en geldt de grens van 07g. Een bedrag met een andere betekenis telt niet mee.
+Alleen een volledig gelezen tabel geeft een winstbedrag. Periode, eenheid, valuta en teken moeten vaststaan. Een andere tabel die dezelfde
+winst noemt en afwijkt of niet volledig te lezen is, spreekt tegen. Een regel met een andere betekenis telt niet mee.
+
+Bedragen in lopende tekst leest AIMM niet meer. Eerdere versies deden dat wel, en elke andere schrijfwijze van teken, valuta of periode
+opende een lek, zoals “− €2,035 million” met een spatie na het minteken. Noemt een zin over winst een getal, dan geldt de grens van 07g.
+Datums, nootnummers en korte codes zoals AT1 tellen niet als getal. In de vier banken en hun eerdere jaren kost dat geen enkel precies bedrag.
 
 In echte verslagen van 2025 is telkens één plek gewijzigd:
 
 | Wijziging | Winst |
 | --- | --- |
-| ABN AMRO, tweede tabel met (2,035) of -2,035, of een zin met dat teken | hoogstens 2.252 |
-| ABN AMRO, “EUR 2,036 million (2024: EUR 2,035 million)” of een kolom “2025 (2024)” met 2.036 | hoogstens 2.252 |
-| ABN AMRO en ING, “in CZK million”, “in millions of US dollars” of een bedrag met zo'n valuta | hoogstens 2.252 en 6.327 |
-| ABN AMRO, 2.036 in een tweede tabel, onder een tussenkopje, zonder jaar, of als “EUR 2,036m” | hoogstens 2.252 |
-| ABN AMRO, hetzelfde bedrag 2.035 nog eens, of 2.186 over 2024 | blijft 2.035 |
+| ABN AMRO, tweede tabel met (2,035) of − 2,035 | hoogstens 2.252 |
+| ABN AMRO, een zin met “− €2,035 million”, “minus €2,035 million”, “EUR 2,036m”, “CZK 2,035 million” of negen andere schrijfwijzen | hoogstens 2.252 |
+| ING, tabel “in CZK million” of “in millions of US dollars”; ABN AMRO, tweede tabel in US dollars | hoogstens 6.327 en 2.252 |
+| ABN AMRO, 2.036 in een tweede tabel, onder een tussenkopje, zonder jaar, of in een kolom “2025 (2024)” | hoogstens 2.252 |
+| ABN AMRO, tweede tabel met 2.035, of met 2.186 over 2024 | blijft 2.035 |
 | ING, tweede “Basic earnings” van 6.337 (geeft ook 2,12 per aandeel) of een verkeerde schaal | hoogstens 6.327 |
 | ING, extra regel “Profit from continuing operations” van 6.337 | blijft 6.327 |
 | Santander, rechtstreeks XBRL-bedrag van 13.400 of in USD in één taalversie, of 13.478 in alleen de Spaanse tekst | hoogstens 14.101 |
 | Nordea, verklaring van de berekening weg of een andere valuta | hoogstens 4.814 |
 
-De keuze is streng: een zin die de juiste winst naast die van een vergelijkingsjaar noemt, geeft ook de grens. Er is geen lijst met valuta's of
-formuleringen toegevoegd.
+De keuze is streng: ook een zin die de juiste winst herhaalt, geeft de grens.
 
 Andere jaren en vormen: ABN AMRO 2024, ING 2024, Nordea 2023 en Santander 2022 worden precies. ABN AMRO 2023 blijft een grens, omdat
 die toelichting platte tekst zonder tabel is. ING 2021 blijft een grens, omdat het verslag een te hoog XBRL-bedrag meldt.
 
 ## Controles
 
-- `scripts/check.sh`: 275 backendtests en de typecheck geslaagd. Twee nieuwe tests in `test_boekwaarde.py` bewaken de teller, met teken,
-  valuta en vergelijkingsjaar, en een strijdig bedrag in één indiening.
+- `scripts/check.sh`: 277 backendtests en de typecheck geslaagd. Twee nieuwe tests in `test_boekwaarde.py` bewaken de teller, met teken,
+  valuta en getallen in een zin, en een strijdig bedrag in één indiening.
 - `scripts/architectuur.sh`: geen schendingen. `scripts/opslagcontrole.sh`: geslaagd.
 - `scripts/vergelijk.sh 9813d63` op `loop-65`, 20 ondernemingen: alleen bij de vier banken veranderen bedragen, uitsluitend winst en
   boekwaarde. Bij de andere zestien, ook NN, Sampo, Tryg en Bank of America, verandert alleen het versienummer.
@@ -81,6 +83,5 @@ die toelichting platte tekst zonder tabel is. ING 2021 blijft een grens, omdat h
 - De lezer kent Engels, Zweeds en Spaans, zoals de vier banken schrijven. Een andere taal of tabelvorm houdt de grens van 07g, met de reden.
 - Er is geen proef met een vijfde Europese bank. De verslagen van BNP Paribas, KBC, BBVA en Danske Bank zijn groter dan de 1 MB die de
   beschikbare ophaalroute toestaat. Dat andere banken herkend worden, is dus niet aangetoond.
-- Een bedrag zonder valuta of schaalwoord in een lopende zin geldt niet als tegenspraak. Een regel die van verlies spreekt in plaats van
-  winst, herkent de lezer niet als dezelfde post.
+- Een regel of zin die alleen van verlies spreekt in plaats van winst, herkent de lezer niet als dezelfde post.
 - De boekwaarde blijft bij alle vier een bovengrens: een deel van het eigen vermogen is in de XBRL-relaties niet benoemd.
