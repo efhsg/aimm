@@ -23,6 +23,10 @@ maken waar rente en kredietverliezen zijn verwerkt. Een passend totaal volstaat 
 uitsplitsing. Ontbreekt de kredietlast als aparte post, dan kan de kostenratio dus
 nog steeds bekend zijn.
 
+Beoordeel inkomsten en kosten afzonderlijk. Een resultaat naast het batentotaal hoort niet
+bij de inkomsten als dat totaal de overige baten al omvat en de publicatie het resultaat niet
+aan een batensoort koppelt. Anders kan het totaal onvolledig zijn en blijven de inkomsten open.
+
 Bij een afleiding moeten de posten in dezelfde publicatie samen het bedrag volledig
 verklaren, zonder overlap. Trek een kredietlast alleen af als hij in de lasten zit.
 Een aansluiting op de winst alleen bewijst dit niet.

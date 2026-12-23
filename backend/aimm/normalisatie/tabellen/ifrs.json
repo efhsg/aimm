@@ -299,6 +299,7 @@
     "beheerskosten": "beheerskosten",
     "afschrijvingen": "afschrijvingen",
     "personeelskosten": "personeelskosten",
+    "algemene_kosten": "ifrs-full:GeneralAndAdministrativeExpense",
     "provisiebaten": "ifrs-full:FeeAndCommissionIncome",
     "provisielasten": "ifrs-full:FeeAndCommissionExpense",
     "badwill": "ifrs-full:GainRecognisedInBargainPurchaseTransaction",
@@ -319,6 +320,13 @@
       "verkoopresultaat_vaste_activa",
       "ifrs-full:GainsLossesOnDisposalsOfPropertyPlantAndEquipment",
       "ifrs-full:GainsLossesOnDisposalsOfInvestments"
+    ],
+    "waarderesultaten": [
+      "ifrs-full:GainsLossesOnFinancialAssetsAtFairValueThroughProfitOrLossMandatorilyMeasuredAtFairValue"
+    ],
+    "overige_baten": [
+      "ifrs-full:OtherIncome",
+      "ifrs-full:OtherOperatingIncomeExpense"
     ]
   },
   "verzekeraars": {

@@ -70,3 +70,105 @@ maatstaven vallen buiten deze reparatie.
    bestaande vergelijkingen standhouden. Gebruik een tegenproef als die een
    aannemelijke fout in het beleggersoordeel blootlegt. Stop als verdere
    uitzonderingen dat oordeel niet wezenlijk verbeteren.
+
+## Reparatie
+
+### Oorzaak
+
+Twee beslissingen in [banken.py](../../../backend/aimm/normalisatie/banken.py) blokkeerden meer dan
+onzeker was. Een post naast het batentotaal mocht alleen een kredietverlies (Nordea) of een
+verkoopresultaat (Santander) zijn. De kosten van Santander golden bovendien pas als de baten
+volledig bewezen waren, terwijl beheerskosten en afschrijvingen hun eigen bewijs hebben.
+
+### Herstel
+
+- **Eén toets voor posten naast de baten** (`_buiten_baten`), voor beide presentatiewijzen.
+  Een eigen post laat het totaal volledig als dat totaal zelf de restpost overige baten bevat en
+  de publicatie de post uitsluitend onder een waarderesultaat, een verkoopresultaat of de winst
+  verankert. Een anker aan bijvoorbeeld handels- of provisiebaten, een standaardbatenpost
+  of een ontbrekende restpost houdt de inkomsten open. Kredietposten en badwill zijn geen baten.
+- **Zelfstandige kostentoets.** Beheerskosten en afschrijvingen volgen uit hun eigen opbouw, een
+  aparte kredietlast en de verankering van de overige lasten. Een kostenpost elders in de staat of een
+  gesaldeerde post naast de baten houdt de kosten open.
+- De koppeltabel kreeg voor banken `waarderesultaten` en `overige_baten`, alleen standaardbegrippen.
+  `PUBLICATIEKEUZE` is 104, zodat opgeslagen leveringen zonder opvraag opnieuw worden berekend.
+  De [economische definitie](../../../docs/theorie/banken/doel-en-gegevens.md) noemt de regel.
+
+### Waarom de totalen van 2025 volstaan
+
+- **Nordea.** `RevenueAndOperatingIncome` telt nettorente, provisies, verzekering, waarderesultaten,
+  deelnemingen en `OtherIncome` op. De post van −1 staat na de kosten, naast de kredietlast, en is
+  verankerd aan een waarderesultaat.
+- **Santander.** `GrossProfit` bevat nettorente, provisies, handelsresultaat, dividend, deelnemingen en
+  overige bedrijfsbaten en -lasten. De publicatie verankert meerdere posten daarbinnen aan
+  `GrossProfit`, maar de twee posten eronder (0 en 226) alleen aan de winst.
+
+### Uitkomst op dezelfde opgeslagen invoer
+
+Selectie `proef-09k`, startversie b4e0c90 tegenover de werkmap, kostenratio in %.
+
+| Bank | 2021 | 2022 | 2023 | 2024 | 2025 | |
+|---|---:|---:|---:|---:|---:|---|
+| ABN AMRO | 76,42 | 69,19 | 60,72 | 61,70 | 64,36 | behouden |
+| ING | 60,53 | open | 51,22 | 53,60 | 54,63 | behouden |
+| Nordea | open | open | 44,61 | 44,11 | 46,03 | drie gewonnen |
+| Santander | 46,15 | 45,86 | 45,40 | 43,08 | 42,12 | vijf gewonnen |
+
+- Van 9 naar 17 van de 20 bankjaren. Geen bedrag, ratio of rendement ging verloren of veranderde.
+  De uitkomsten van ABN AMRO, ING en Bank of America (2016–2025) zijn volledig gelijk.
+- Santander 2024 gebruikt teller en noemer uit het verslag van 2025 (25.149 / 58.380). Bij 2023 meldt
+  de analyse de herziening van 44,28% naar 45,40%.
+- De ontleding van het rendement is terug voor Nordea 2024–2025 en Santander 2021–2025. Bij
+  Nordea 2023 staat alleen de marge vast; het rendement was en blijft daar open.
+- De herkomst van Nordea 2025 bevat beide bedragen met begrip, periode en een link naar het bronfeit.
+
+### Wat open blijft
+
+- **Nordea 2021.** De verslagen over 2021 en 2022 koppelen in de rekenrelaties alleen
+  `RevenueAndOperatingIncome` − `OperatingExpense`. Of de nettorente in de inkomsten zit en de
+  kredietlast buiten de kosten blijft, staat daar niet. De volgorde in de presentatie en een
+  sluitende som bewijzen dat niet. Het resultaat vóór belasting (4.936) en het rendement (14,68%) blijven staan.
+- **Nordea 2022.** Het verslag over 2023 onderbouwt nu 4.834 / 9.721. Het verslag over 2022 meldt
+  een ander resultaat (4.768 tegenover 4.762) en mist dezelfde opbouw als 2021. Het verslag over 2023 heeft in het
+  register geen publicatiedatum, zodat niet vaststaat welk verslag het laatste is.
+
+### Controle en grens
+
+De twee bestaande tests van de banktotalen dekken nu ook een waarderesultaat, een handelsbaat, een ontbrekende
+restpost, een breed winstanker en een gesaldeerde post naast de baten. `scripts/check.sh` slaagt
+(262 tests en typecontrole) en `scripts/architectuur.sh` meldt geen schendingen. De schermen zijn
+in deze stap niet in de browser geopend.
+
+Een breed winstanker bewijst niet wat een post wél is. Verankert een bank een gewone bate alleen aan de
+winst, terwijl haar totaal al een restpost heeft, dan herkent de software dat niet. Bij Santander 2025
+zou meetellen van beide posten de ratio van 42,12% naar 41,96% brengen.
+
+### Vervolg R1-F1: bedrijfskosten die al in de baten zijn afgetrokken
+
+**Wat er misging.** Een last met een anker aan `OperatingExpense` binnen `GrossProfit` hield de kosten open,
+maar liet de inkomsten staan. De belegger zag dan een winstmarge op te lage inkomsten.
+
+**Oorzaak.** Of een post bedrijfskosten zijn, werd op twee plaatsen beslist. De kosten volgden de
+verankering, de baten alleen vier standaardnamen en alleen bij `GrossProfit`. Bij `Revenue` en
+`RevenueAndOperatingIncome` ontbrak de toets. Daar bleven beide bedragen staan, met ook een onjuiste kostenratio.
+
+**Herstel.** `_baten_met_kosten` beslist dit nu eenmaal voor elk batentotaal, op elke diepte, via het standaardbegrip
+of de verankering. Trekken de baten al bedrijfskosten af, dan zijn inkomsten en kosten allebei onvolledig en
+blijven ze open. De toets op vier namen vervalt. De koppeltabel herkent nu ook
+`GeneralAndAdministrativeExpense` als bedrijfskosten.
+
+**Bewijs.** Op de rekenrelaties van de verslagen over 2025 van alle vier banken is één last (−1) in het batentotaal gezet.
+
+| Anker van de toegevoegde last | Vóór dit herstel | Erna |
+|---|---|---|
+| `OperatingExpense`, personeel of afschrijving | Santander: alleen kosten open. Andere drie: niets open | Inkomsten en kosten open bij alle vier |
+| `GeneralAndAdministrativeExpense` | Niets open | Inkomsten en kosten open bij alle vier |
+| `OtherOperatingIncomeExpense` of geen toevoeging | Beide bedragen staan | Beide bedragen staan |
+
+De ongewijzigde leveringen van de vier banken en Bank of America geven precies dezelfde jaarcijfers en analyse
+als vóór dit vervolg. De tabel met kostenratio's hierboven geldt dus nog. De twee bestaande tests dekken de fout nu
+voor `GrossProfit` en `RevenueAndOperatingIncome`. `scripts/check.sh` slaagt (262 tests en typecontrole) en
+`scripts/architectuur.sh` meldt geen schendingen.
+
+**Grens.** Een last die de publicatie alleen als saldo van overige bedrijfsbaten en -lasten verankert, zoals
+2.070 bij Santander 2025, blijft deel van de gerapporteerde baten. Het anker wijst daar geen kostensoort aan.
