@@ -43,35 +43,43 @@ def test_een_grens_bewijst_alleen_wat_aan_haar_kant_ligt(kas, dividend, verschil
     assert uit["verschil"].get("bewijst") == bewijst
 
 
-def reeks(*betalingen, dag="2026-03-03"):
-    return Bronbestand(datetime(2026, 3, 4, tzinfo=UTC), json.dumps(
-        [{"date": dag, "value": b, "unadjustedValue": b, "currency": "EUR"} for b in betalingen]).encode())
+def reeks(*betalingen, dag="2026-03-03", later=(), later_dag="2026-05-03"):
+    return Bronbestand(datetime(2026, 7, 1, tzinfo=UTC), json.dumps(
+        [{"date": d, "value": b, "unadjustedValue": b, "currency": "EUR"}
+         for d, bedragen in ((dag, betalingen), (later_dag, later)) for b in bedragen]).encode())
 
 
-MEER, GEEN = "lager dan de genoemde dividenden verklaren", "geen gecorrigeerde koers"
+ANDERS, GEEN = "wijst op andere dividenden", "geen gecorrigeerde koers"
+# Slotkoersen van Sligro in 2025 en 2026: het begin, vlak vóór en op beide ex-datums (0,10 en 0,30 EUR) en het einde.
+SLIGRO = "9.84 12.96 12.82 9.92 9.83 9.28", "9.4688 12.4711 12.4323 9.62 9.83 9.28"
 
 
-# De gecorrigeerde koers verwerkt 2 EUR dividend op 3 maart, bijvoorbeeld een regulier en een bijzonder dividend op dezelfde ex-datum.
+# Eén koers per maand. De gecorrigeerde koers verwerkt 2 EUR dividend op 3 maart, bijvoorbeeld een regulier en een bijzonder dividend op dezelfde ex-datum.
 @pytest.mark.parametrize("koersen, gecorrigeerd, levering, verwacht", [
     ("20 20 18 18", "18 18 18 18", reeks(0.5, 1.5), "0"),
-    ("20 20 18 18", "18 18 18 18", reeks(1.75), MEER),
-    ("20 20 18 18", "18 18 18 18", reeks(0.5), MEER),
-    ("20 20 18 18", "18 18 18 18", reeks(), MEER),
+    ("20 20 18 18", "18 18 18 18", reeks(1.75), ANDERS),
+    ("20 20 18 18", "18 18 18 18", reeks(0.5), ANDERS),
+    ("20 20 18 18", "18 18 18 18", reeks(), ANDERS),
     # Zonder dividend in de koers is een lege reeks volledig.
     ("20 20 18 18", "20 20 18 18", reeks(), "-10"),
     # Vlak vóór de ex-datum ontbreekt alleen de gecorrigeerde koers; de slotkoers van die dag draagt de toets.
     ("20 16 14 14", "17.5 - 14 14", reeks(2), "-20"),
-    ("20 16 14 14", "17.5 - 14 14", reeks(1.75), MEER),
+    ("20 16 14 14", "17.5 - 14 14", reeks(1.75), ANDERS),
     ("20 16 14 14", "- 14 14 14", reeks(2), GEEN),
     ("20 16 14 14", "17.5 14 14 -", reeks(2), GEEN),
     ("20 20 18 18", "18 18 18 18", reeks(None), "onleesbaar"),
+    # Een dubbele betaling verhult geen ontbrekende op een andere ex-datum, ook niet als beide hetzelfde deel van de koers zijn.
+    (*SLIGRO, reeks(0.1, later=[0.3]), "-1.6"),
+    (*SLIGRO, reeks(later=[0.3, 0.3]), ANDERS),
+    (*SLIGRO, reeks(0.1, later=[0.3, 0.3]), ANDERS),
+    ("20 20 18 18 20 18", "16.2 16.2 16.2 16.2 18 18", reeks(later=[2, 2], later_dag="2026-06-03"), ANDERS),
 ])
 def test_alleen_een_aantoonbaar_volledige_dividendreeks_telt(koersen, gecorrigeerd, levering, verwacht):
-    dagen = {f"2026-03-0{i}": (Decimal(k), None if g == "-" else Decimal(g))
+    dagen = {f"2026-0{i}-03": (Decimal(k), None if g == "-" else Decimal(g))
              for i, (k, g) in enumerate(zip(koersen.split(), gecorrigeerd.split()), 1)}
     punten = [[dag, str(k)] for dag, (k, _) in dagen.items()]
     uit = _met_dividend(normalisatieprijs._dividend(levering, punten, [], dagen), punten[0], punten[-1], "EUR")
-    assert verwacht in uit["reden"] if "reden" in uit else Decimal(uit["verandering"]) == Decimal(verwacht)
+    assert verwacht in uit["reden"] if "reden" in uit else round(Decimal(uit["verandering"]), 1) == Decimal(verwacht)
 
 
 def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():

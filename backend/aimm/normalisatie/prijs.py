@@ -208,32 +208,42 @@ def _weggevallen(eerder, nu):
     return weg
 
 
-# EODHD rondt de gecorrigeerde koers in stappen af op vier decimalen; bij echte reeksen scheelt dat minder dan één laatste decimaal.
-_AFRONDING = Decimal("0.0001")
+# EODHD rondt een gecorrigeerde koers in stappen af op vier decimalen en een omgerekend dividend op vijf.
+_KOERSAFRONDING, _DIVIDENDAFRONDING = Decimal("0.0001"), Decimal("0.000005")
 
 
 def _onbevestigd(dagen, punten, lijst):
-    """De begindagen, als bereik met een reden, vanaf waar de koers niet bevestigt dat alle dividenden tot de laatste dag in de reeks staan.
+    """De begindagen, als bereik met een reden, vanaf waar de koers de dividenden tot de laatste dag niet bevestigt.
 
     EODHD verlaagt alle gecorrigeerde koersen vóór een ex-datum met het dividend als deel van de slotkoers van de dag ervoor. De
-    verhouding tussen gecorrigeerde koers en slotkoers op de begindag moet dus uit de genoemde dividenden volgen. Zet de koersreeks een
-    dividend op een andere dag of wijkt zij enkele dagen af, dan klopt die verhouding daarbuiten weer; daarom telt de hele periode."""
+    verhouding tussen gecorrigeerde koers en slotkoers op de begindag moet dus precies uit de genoemde dividenden volgen: lager wijst op
+    een ontbrekende betaling, hoger op een betaling te veel. Beide kunnen elkaar over een periode opheffen. Daarom telt ook elke dag
+    ertussen: alleen een afwijking van hooguit een maand, zoals bij een dividend dat de koersreeks op een andere dag zet, is geen fout."""
     if not punten:
         return []
     per_dag, slot = {}, [(dag, Decimal(waarde), dagen[dag][1]) for dag, waarde in punten]
     for d in lijst:
         dag = slot[bisect_left(slot, (d["datum"],))][0]
-        per_dag[dag] = per_dag.get(dag, 0) + Decimal(d["waarde"])
-    uit, deel, (_, eindkoers, eind) = [], Decimal(1), slot[-1]
+        per_dag.setdefault(dag, []).append(Decimal(d["waarde"]))
+    uit, deel, speling, (_, eindkoers, eind) = [], Decimal(1), Decimal(0), slot[-1]
+    afwijkend_tot, blijvend = None, False
     # Van achter naar voren: `deel` is wat er volgens de reeks na aftrek van latere dividenden van een koers overblijft.
     for (dag, koers, gecorrigeerd), (volgende, *_) in reversed([*zip(slot, slot[1:])]):
-        deel *= 1 - per_dag.get(volgende, 0) / koers
+        betaald = per_dag.get(volgende, [])
+        deel *= 1 - sum(betaald) / koers
+        speling += len(betaald) * _DIVIDENDAFRONDING / koers
         reden = None
-        if not eind or not gecorrigeerd:
+        if eind and gecorrigeerd:
+            verschil = abs(gecorrigeerd / koers / (eind / eindkoers) - deel)
+            if verschil > abs(deel) * (speling + _KOERSAFRONDING * (1 / gecorrigeerd + 1 / eind)):
+                afwijkend_tot = afwijkend_tot or date.fromisoformat(dag)
+                blijvend = blijvend or (afwijkend_tot - date.fromisoformat(dag)).days > 31
+            else:
+                afwijkend_tot = None
+        if afwijkend_tot or blijvend:
+            reden = "Niet bevestigd dat de dividendreeks klopt: de gecorrigeerde koers van EODHD wijst op andere dividenden dan de reeks noemt."
+        elif not eind or not gecorrigeerd:
             reden = "Niet te toetsen of de dividendreeks volledig is: EODHD geeft voor de eerste of laatste dag geen gecorrigeerde koers."
-        elif gecorrigeerd / koers / (eind / eindkoers) < deel * (1 - _AFRONDING * (1 / gecorrigeerd + 1 / eind)):
-            reden = ("Niet bevestigd dat de dividendreeks volledig is: de gecorrigeerde koers van EODHD ligt aan het begin lager dan de "
-                     "genoemde dividenden verklaren.")
         if reden and uit and uit[-1]["reden"] == reden and uit[-1]["van"] == volgende:
             uit[-1]["van"] = dag
         elif reden:

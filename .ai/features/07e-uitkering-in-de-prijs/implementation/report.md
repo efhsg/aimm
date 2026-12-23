@@ -49,13 +49,22 @@ README, [ontwerp](../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt
   blijft de verandering met dividend open. De volledige reeks geeft 1,34765 EUR en +51,6%. Netflix houdt "geen dividend in deze periode".
 - Onleesbaar dividendbedrag bij Shell: ook een eerste levering wordt geweigerd. Staat zo'n bestand al opgeslagen, dan blijft alleen de verandering met dividend
   open; +47,3%, koers / winst 16,3, kasrendement 6,0% en uitkeringsrendement 8,2% blijven staan.
-- Vier koersdagen met 2 EUR dividend op de derde dag:
+- Sligro met de echte koersen en een nagebootste eerste levering. De koers zonder dividend blijft −5,7%:
+
+  | Levering over één jaar | Met dividend |
+  |---|---|
+  | volledig: 0,10 en 0,30 EUR | −1,6% |
+  | tweemaal 0,30 EUR, zonder 0,10 EUR | open, ook over 3, 5 en 10 jaar (zou +0,4% zijn) |
+  | 0,10 en tweemaal 0,30 EUR | open |
+
+- Koersreeks met 2 EUR dividend op de derde dag:
 
   | Koers | Levering | Met dividend |
   |---|---|---|
   | 20 → 18 | 0,50 en 1,50 EUR op dezelfde ex-datum | 0% |
-  | 20 → 18 | alleen 1,75, alleen 0,50 of niets | open: niet bevestigd dat de reeks volledig is |
+  | 20 → 18 | alleen 1,75, alleen 0,50 of niets | open: niet bevestigd dat de reeks klopt |
   | 20 → 18 | zonder een van beide betalingen, als verversing | geweigerd; de vorige reeks blijft |
+  | 20 → 18 → 20 → 18, tweemaal 2 EUR op verschillende ex-datums | de tweede dubbel, zonder de eerste | open, ook al klopt de verhouding op de eerste dag |
   | 20 → 16 → 14, geen gecorrigeerde koers bij 16 | volledig, 2 EUR | −20%, de uitkomst van (14 + 2) / 20 − 1 |
   | 20 → 16 → 14, geen gecorrigeerde koers op de eerste of laatste dag | volledig, 2 EUR | open: niet te toetsen |
 
@@ -65,22 +74,21 @@ op dezelfde bronbestanden. Alleen de versiekenmerken verschillen.
 **Dividendreeks.** Bij 46 noteringen klopt het bedrag van EODHD met het oorspronkelijke bedrag en de splitsingen. Op de dag van een splitsing zelf
 (4 dividenden) is de basis van het oorspronkelijke bedrag dubbelzinnig; AIMM aanvaardt dan beide lezingen.
 
-**Waar de eerdere afwijkingen tot 11% vandaan kwamen.** De vorige controle vergeleek de koersstap per dag. EODHD verlaagt alle gecorrigeerde koersen vóór een
-ex-datum met dividend ÷ slotkoers van de dag ervoor. De oorzaken in de bestaande reeksen:
+**Waar koers en dividendreeks van elkaar afwijken.** EODHD verlaagt alle gecorrigeerde koersen vóór een ex-datum met dividend ÷ slotkoers van de dag ervoor.
+AIMM toetst per begindag of de genoemde dividenden precies die verlaging geven, naar beide kanten. Bij 33 noteringen, vanaf elke begindag:
 
-| Oorzaak | Voorbeeld |
-|---|---|
-| Afronding op vier decimalen bij oude, lage koersen | Apple en Walmart in de jaren tachtig, 7–11% van een dividend |
-| Drie dagen met een afwijkende correctie, daarbuiten klopt de verhouding | Shell, 9–11 november 2026, 0,09% van de koers |
-| Dividend in de koers op een andere dag dan in de reeks | Sampo (1 en 23 april 2026), LVMH (30 november en 1 december 2026) |
+| Oorzaak | Omvang | Gevolg |
+|---|---|---|
+| Afronding: koers op vier decimalen, omgerekend dividend op vijf | verklaart bij 29 noteringen elke afwijking, en bij de andere vier elke afwijking buiten de dagen hieronder | geen; dit is de enige marge |
+| Dividend in de koers op een andere dag dan in de reeks | Sampo 4,0% (1 en 23 april 2026), LVMH 1,4% (30 november en 1 december 2026) | open voor een begin op 14 en 1 koersdagen ertussen |
+| Afwijkende correctie bij EODHD | Shell 0,09%, 9–11 november 2026 | open voor een begin op die drie dagen |
+| Bestaande fout in de koerslijn | Air Liquide 9,1%, vóór 9 oktober 2019 | open over 10 jaar en alles (zie risico's) |
 
-Over een hele periode vallen deze weg. De toets vergelijkt nu de verhouding tussen gecorrigeerde koers en slotkoers aan het begin en einde met wat de genoemde
-dividenden verklaren. Bij 31 van de 33 noteringen klopt dat vanaf elke begindag, op minder dan één laatste decimaal na. Er is dus geen percentage als marge.
-De twee andere: Shell voor een begin op 9–11 november 2026, en Air Liquide voor een begin vóór 9 oktober 2019 (zie risico's).
+De verandering met dividend over 1, 3, 5 en 10 jaar en alles is bij alle noteringen gelijk aan die van de vorige, eenzijdige toets.
 
-**Controles.** Backendtests: 251 geslaagd, 4 overgeslagen: de databasetests, want de proef draaide zonder testdatabase. Typecontrole, architectuurcontrole en opslagcontrole (34 leveringen) zijn groen.
+**Controles.** Backendtests: 255 geslaagd, 4 overgeslagen: de databasetests, want de proef draaide zonder testdatabase. De architectuurcontrole is groen. Typecontrole en opslagcontrole (34 leveringen) waren groen vóór de laatste wijzigingen in de dividendtoets en zijn daarna niet herhaald.
 Nieuw is `backend/tests/test_uitkering.py`, voor fouten die anders stil blijven: een ontbrekende post die nul wordt, een grens die
-te veel bewijst en een onvolledige dividendreeks die als "geen dividend" telt.
+te veel bewijst en een onvolledige of dubbele dividendreeks die als juist telt.
 
 ## Keuzes
 
@@ -93,8 +101,9 @@ te veel bewijst en een onvolledige dividendreeks die als "geen dividend" telt.
 - **Bekende nul als minimum.** Een gemelde inkoop van nul is een bekend bedrag en geeft bij open dividend "minstens 0". Daarom telt Netflix 2022 mee en blijft
   minstens 86% over 2022–2025 staan. Zonder dat jaar zou het minstens 92% over 2023–2025 zijn; de spec noemt beide.
 - **Dekking van de dividendreeks.** Twee gescheiden vragen. Mist een verversing een eerdere betaling (minder betalingen op een ex-datum én samen een lager bedrag),
-  dan blijft de vorige reeks staan; een ex-datum mag tot een maand verschuiven. Of de reeks volledig is, volgt per periode uit de gecorrigeerde koers.
-  Ligt die lager dan de genoemde dividenden verklaren, dan blijft de verandering met dividend open.
+  dan blijft de vorige reeks staan; een ex-datum mag tot een maand verschuiven. Of de reeks klopt, volgt per periode uit de gecorrigeerde koers.
+  Verklaren de genoemde dividenden die niet, te laag of te hoog, dan blijft de verandering met dividend open. Een afwijking die langer dan een maand duurt, houdt ook elk eerder begin open:
+  een dubbele en een ontbrekende betaling kunnen elkaar daar opheffen. Een kortere afwijking raakt alleen een begin op die dagen. Betalingen op dezelfde ex-datum tellen elk mee.
 - **Kas met alleen een bovengrens.** De grens bewijst geen positieve kas. Het percentage blijft dan open; het verschil en de bedragen blijven staan (Ford, Iberdrola).
 - **Grenzen die elkaar tegenwerken.** Bij Alphabet 2025 hebben kas en dividend elk alleen een bovengrens. De verhouding is open; het verschil is hoogstens
   de kas min de inkoop die vaststaat.
@@ -106,6 +115,8 @@ te veel bewijst en een onvolledige dividendreeks die als "geen dividend" telt.
   9 oktober. AIMM ziet de splitsing daardoor als al verwerkt en houdt oudere koersen 10% te hoog. De verandering over 10 jaar en alles is te laag. Met dividend staat die nu open.
   Een eenvoudig herstel hoort bij de beslissing over splitsingen in `koersreeks.py`.
 - Is op de ex-datum zelf de gecorrigeerde koers nog niet bijgewerkt en ontbreekt het dividend ook in de reeks, dan merkt AIMM dat pas bij de volgende verversing.
+- Noemt de reeks een dividend al voordat EODHD de oudere koersen heeft verlaagd, of andersom, dan staat de verandering met dividend tot de volgende bijgewerkte levering open.
+- Heffen een ontbrekende en een dubbele betaling elkaar binnen een maand op, als hetzelfde deel van de koers, dan merkt AIMM dat niet. Het verschil in de uitkomst is dan klein.
 - Trekt EODHD een eerder dividend terecht in, dan blijft AIMM de nieuwe levering weigeren. De verandering met dividend wordt dan open, met een melding.
 - De gecorrigeerde koers en de dividendreeks komen beide van EODHD; ontbreekt een dividend in allebei, dan merkt AIMM dat niet.
 - Het dividend per aandeel komt alleen van EODHD. De spec bevestigde één bedrag onafhankelijk.
