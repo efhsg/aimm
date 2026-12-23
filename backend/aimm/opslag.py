@@ -179,9 +179,21 @@ def _moment(tekst):
     return datetime.fromisoformat(tekst).astimezone(UTC).isoformat()
 
 
+def _plek(item):
+    """Hoe een melding de levering aanwijst. `plek` gaat voor: die noemt bij bewijs ook de hoofdlevering."""
+    return item.get("plek") or f"levering {item.get('id') or item['onderneming']}"
+
+
+def _delen(item):
+    """De levering en zo nodig de levering die haar onderneming bevestigde, met haar eigen verzoek als plek."""
+    yield item
+    if bevestiging := item.get("bevestiging"):
+        yield {**bevestiging, "plek": f"bevestiging {bevestiging['isin']} {bevestiging['code']} van {_plek(item)}"}
+
+
 def _bestanden(item):
     """De bestanden van een levering en van de levering die haar onderneming bevestigde."""
-    return [*item["bestanden"], *item.get("bevestiging", {}).get("bestanden", ())]
+    return [b for deel in _delen(item) for b in deel["bestanden"]]
 
 
 def bewijs(item):
@@ -213,7 +225,8 @@ class Broncache:
 
     `eigen` is de tijdelijke map van een testomgeving: zij leest de gedeelde cache en bewaart alleen daar.
     `voorlopig(sleutel)` is het antwoord van Normalisatie, via de aanroeper, of een sleutel wijkt voor een andere bij
-    hetzelfde ISIN. Het is alleen nodig om te kiezen tussen meer sleutels.
+    hetzelfde ISIN. Elke opdracht die sleutels weegt, weigert zonder dat antwoord, ook als er maar één sleutel is.
+    Wie alleen leest, heeft het niet nodig.
     """
 
     def __init__(self, map_, eigen=None, voorlopig=None):
@@ -232,10 +245,6 @@ class Broncache:
 
     def heeft(self, digest):
         return self._bronpad(digest).is_file()
-
-    def lees(self, rij):
-        """Eén bronbestand, bij het lezen gecontroleerd tegen zijn SHA-256."""
-        return _lees(rij, self._bronpad(rij["sha256"]))
 
     def _lijstpad(self, naam, soort=".json"):
         if not isinstance(naam, str) or not naam or "/" in naam or naam.startswith("."):
@@ -277,32 +286,44 @@ class Broncache:
             raise ValueError(f"{naam} is ongeldig: {fout!r}") from fout
         if len({levering["id"] for levering in leveringen}) != len(leveringen):
             raise ValueError(f"{naam} noemt een levering dubbel.")
-        afwezig = sorted({f"levering {levering['id']} · {b['bron']}" for levering in leveringen
-                          for b in _bestanden(levering) if not self.heeft(b["sha256"])})
+        afwezig = sorted({plek for levering in leveringen for plek in self.ontbrekend(levering)})
         if afwezig:
             raise Ontbreekt(f"{naam}: {len(afwezig)} bestanden ontbreken: " + "; ".join(afwezig))
         return leveringen
 
+    def ontbrekend(self, item):
+        """De plek van elk bestand van de levering en haar bevestiging dat niet in de broncache staat."""
+        return [f"{_plek(deel)} · {b['bron']}" for deel in _delen(item) for b in deel["bestanden"]
+                if not self.heeft(b["sha256"])]
+
+    def _gelezen(self, deel):
+        """Elk bestand met zijn bron, één tegelijk gelezen en tegen zijn SHA-256 gecontroleerd. Alleen hier beslist
+        Opslag of een bestand leesbaar is, voor controle, cache en database. ValueError noemt plek, bron en oorzaak."""
+        for b in deel["bestanden"]:
+            try:
+                bestand = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])}, self._bronpad(b["sha256"]))
+            except (OSError, ValueError) as fout:
+                oorzaak = ("Het bestand ontbreekt in de broncache." if isinstance(fout, FileNotFoundError)
+                           else f"Leesfout: {fout.strerror or fout}." if isinstance(fout, OSError) else fout)
+                plek = f"{_plek(deel)} · {b['bron']}"
+                raise ValueError(f"{plek[0].upper()}{plek[1:]} is onleesbaar of beschadigd: {oorzaak}") from fout
+            yield b["bron"], bestand
+
     def levering(self, item):
         """De levering met alle bestanden, elk bij het lezen gecontroleerd, en zo nodig haar bevestiging."""
-        bestanden = {}
-        for b in item["bestanden"]:
-            try:
-                bestanden[b["bron"]] = self.lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])})
-            except ValueError as fout:
-                raise ValueError(f"{fout} Levering {item.get('id', item['onderneming'])} · {b['bron']}") from fout
-        bevestiging = item.get("bevestiging")
-        return Levering(item["onderneming"], item["isin"], item["code"], bestanden,
-                        self.levering(bevestiging) if bevestiging else None)
+        hoofd, *bevestiging = _delen(item)
+        return Levering(item["onderneming"], item["isin"], item["code"], dict(self._gelezen(hoofd)),
+                        self.levering(bevestiging[0]) if bevestiging else None)
+
+    def identificatie(self, item):
+        """De levering met haar verzoek en alleen haar identificatiebestanden."""
+        return self.levering({**bewijs(item), "plek": _plek(item)})
 
     def controleer(self, item):
-        """Lees elk bestand van de levering en van haar bevestiging. Een ontbrekend of beschadigd bestand stopt met de oorzaak.
-        Alleen hier beslist Opslag of een levering leesbaar is, voor elke route die haar wil hergebruiken."""
-        for b in _bestanden(item):
-            try:
-                self.lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])})
-            except (OSError, ValueError) as fout:
-                raise ValueError(f"De bronbestanden van levering {item['id']} zijn onleesbaar of beschadigd: {fout}") from fout
+        """Lees elk bestand van de levering en van haar bevestiging, zonder de levering in het geheugen te houden."""
+        for deel in _delen(item):
+            for _ in self._gelezen(deel):
+                pass
 
     # ------------------------------------------------------------ zoeken in register en lijsten
 
@@ -362,6 +383,8 @@ class Broncache:
         hetzelfde ISIN; dat is een impliciete overgang. Meer dan één onderneming is tegenstrijdig.
         `overgang` voegt een bevestigde overgang toe die de cache nog niet noemt (oud → nieuw).
         """
+        if self._voorlopig is None:
+            raise TypeError("Opslag weegt geen sleutels zonder Normalisatie: geef `voorlopig` mee.")
         opvolgers, per_isin = {oud: {nieuw} for oud, nieuw in (overgang or {}).items()}, {}
         for v in vermeldingen:
             per_isin.setdefault(v.item["isin"], set()).add(v.item["onderneming"])
@@ -375,13 +398,17 @@ class Broncache:
 
         def bevestigd(sleutels):
             nu = huidig(sleutels)
-            if len(nu) < 2:
-                return nu
-            if self._voorlopig is None:
-                raise TypeError(f"Opslag kan niet kiezen tussen {', '.join(sorted(nu))}: geef `voorlopig` mee.")
             return {s for s in nu if not self._voorlopig(s)} or nu
 
         return {isin: (sleutels, bevestigd(sleutels)) for isin, sleutels in per_isin.items()}, bevestigd
+
+    @staticmethod
+    def _enige(isin, sleutels):
+        """De onderneming bij het ISIN, of None. Meer dan één is tegenstrijdig (ValueError)."""
+        if len(sleutels) > 1:
+            raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
+                             f"{', '.join(sorted(sleutels))}.")
+        return next(iter(sleutels), None)
 
     def beschikbaar(self, isin, lijst=None, verwacht=None, lokaal=None, *, registratie=None, vorige=(), alleen_huidig=False):
         """De onderneming bij het ISIN en de leveringen waaruit te kiezen is, volgens `_van`.
@@ -394,11 +421,7 @@ class Broncache:
         """
         vermeldingen = self._vermeldingen(lijst, verwacht, lokaal)
         per_isin, bevestigd = self._ondernemingen(vermeldingen, {s: registratie for s in vorige})
-        sleutels = bevestigd(per_isin.get(isin, (set(), None))[0] | ({registratie} - {None}))
-        if len(sleutels) > 1:
-            raise ValueError(f"De leveringen voor {isin} noemen verschillende ondernemingen: "
-                             f"{', '.join(sorted(sleutels))}.")
-        onderneming = next(iter(sleutels), None)
+        onderneming = self._enige(isin, bevestigd(per_isin.get(isin, (set(), None))[0] | ({registratie} - {None})))
         return onderneming, self._van(vermeldingen, onderneming, bevestigd, lijst, alleen_huidig)
 
     def van(self, onderneming, lijst=None, verwacht=None, lokaal=None, *, vorige=(), alleen_huidig=False):
@@ -422,8 +445,26 @@ class Broncache:
                 groepen.setdefault(rang, {}).setdefault(kenmerk(v.item), v)
         return list(groepen[min(groepen)].values()) if groepen else []
 
+    def registerkeuze(self):
+        """Per onderneming bij een ISIN in het register de leveringen waaruit `beschikbaar` voor dat ISIN laat kiezen,
+        en de melding per ISIN in register of lijsten waarvoor zij stopt op een tegenstrijdige koppeling."""
+        vermeldingen = self._vermeldingen()
+        per_isin, bevestigd = self._ondernemingen(vermeldingen)
+        register = {v.item["isin"] for v in vermeldingen if v.lijst is None and v.item["volledig"]}
+        uit, strijdig = {}, []
+        for isin, (_, sleutels) in per_isin.items():
+            try:
+                onderneming = self._enige(isin, sleutels)
+            except ValueError as fout:
+                strijdig.append(str(fout))
+                continue
+            if isin in register and onderneming not in uit:
+                uit[onderneming] = self._van(vermeldingen, onderneming, bevestigd, None, False)
+        return {onderneming: keuzes for onderneming, keuzes in uit.items() if keuzes}, strijdig
+
     def geregistreerd(self):
-        """Per onderneming in het register haar volledige leveringen daarin, voor de keuze van Normalisatie."""
+        """Per sleutel in het register haar volledige leveringen daarin, voor de bewaarregels van opruimen. Ook een
+        voorlopige sleutel houdt hier haar eigen leveringen; `registerkeuze` bepaalt welke onderneming telt."""
         register = self.register()
         bevestigd = self._ondernemingen(register + self.lijsten())[1]
         uit = {}
@@ -467,9 +508,9 @@ class Broncache:
         Normalisatie beoordeelt wat elk daarvan bevestigt."""
         uit = {}
         for v in self._vermeldingen(lijst, verwacht, lokaal):
-            for item, vorige in ((v.item, v.item.get("vervangt", ())), (v.item.get("bevestiging"), ())):
-                if item:
-                    uit.setdefault(kenmerk(bewijs(item)), (v.cache, bewijs(item), set()))[2].update(vorige)
+            for deel in _delen(v.item):
+                item = {**bewijs(deel), "plek": _plek(deel)}
+                uit.setdefault(kenmerk(item), (v.cache, item, set()))[2].update(deel.get("vervangt", ()))
         return list(uit.values())
 
     # ------------------------------------------------------------ bewaren
@@ -515,7 +556,7 @@ class Broncache:
     def bewaar_inhoud(self, inhoud):
         (self._schrijfmap / "bronnen").mkdir(parents=True, exist_ok=True)
         if self.eigen and self.heeft(digest := sha256(inhoud).hexdigest()):
-            self.lees({"sha256": digest, "opgehaald_op": None})  # al in de gedeelde cache, met de juiste inhoud
+            _lees({"sha256": digest, "opgehaald_op": None}, self._bronpad(digest))  # al in de gedeelde cache, met de juiste inhoud
             return digest
         return _bewaar(inhoud, self._schrijfmap / "bronnen")
 
@@ -543,7 +584,7 @@ class Broncache:
         if any(kenmerk(v.item) == kenmerk(item) and set(vorige) <= set(v.item.get("vervangt", ()))
                for v in self.register()):
             return
-        self.levering(item)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
+        self.controleer(item)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
         inhoud = json.dumps(item, ensure_ascii=False, indent=2).encode() + b"\n"
         try:
             _schrijf(self._schrijfmap / "register" / f"{sha256(inhoud).hexdigest()}.json", inhoud)
@@ -554,9 +595,9 @@ class Broncache:
         """De bestanden van een levering uit een andere cache, met hun oorspronkelijke ophaaltijden."""
         if vermelding.cache is self:
             return vermelding.item["bestanden"]
-        for b in _bestanden(vermelding.item):
-            bestand = vermelding.cache.lees({**b, "opgehaald_op": None})
-            self.bewaar_inhoud(bestand.buffer)
+        for deel in _delen(vermelding.item):
+            for _, bestand in vermelding.cache._gelezen(deel):
+                self.bewaar_inhoud(bestand.buffer)
         return vermelding.item["bestanden"]
 
     def richt_in(self):
@@ -692,7 +733,7 @@ class Broncache:
         """Lees elke levering uit register en lijsten met al haar bestanden; geeft hun aantal. Een afwijking is een fout."""
         vermeldingen = self.register() + self.lijsten()
         for v in vermeldingen:
-            self.levering(v.item)
+            self.controleer(v.item)
         return len(vermeldingen)
 
     # ------------------------------------------------------------ vaste lijsten
@@ -721,7 +762,7 @@ class Broncache:
         leveringen = [item for item in basis
                       if item["onderneming"] not in vervalt and item["isin"] != levering["isin"]] + [nieuw]
         self._controleer(f"Selectie {naam}", leveringen)
-        self.levering(nieuw)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
+        self.controleer(nieuw)  # elk bestand gelezen en tegen zijn SHA-256 gecontroleerd
         inhoud = json.dumps({"project": "AIMM", "basis": lijst, "basis_sha256": verwacht,
                              "gemaakt_op": datetime.now(UTC).isoformat(), "leveringen": leveringen},
                             ensure_ascii=False, indent=2).encode() + b"\n"
@@ -971,7 +1012,11 @@ class Jaarcijfers:
             SELECT bron, opgehaald_op, sha256 FROM bronbestanden
             WHERE aandeel = %s AND code = %s
         """, (aandeel, code))
-        return {r["bron"]: self.cache.lees(r) for r in self.db}
+        return dict(self.cache._gelezen({"plek": f"levering van aandeel {aandeel} {code}", "bestanden": self._verwijzingen()}))
+
+    def _verwijzingen(self):
+        """De zojuist gevraagde rijen zoals de broncache bestanden vermeldt."""
+        return [{**b, "opgehaald_op": b["opgehaald_op"].isoformat()} for b in self.db]
 
     def neem_over(self, sleutel, aandeel, code, isin):
         levering = self.nieuwe_levering(sleutel, isin, code)
@@ -1005,7 +1050,7 @@ class Jaarcijfers:
         """De actuele levering, pas nadat elk bestand is gelezen en gecontroleerd."""
         levering = self.actuele_levering(sleutel)
         if levering is not None:
-            self.cache.controleer({"id": levering, **self.item(levering)})
+            self.cache.controleer(self.item(levering))
         return levering
 
     def nieuwe_levering(self, sleutel, isin, code, volledig=True, bevestiging=None):
@@ -1028,10 +1073,10 @@ class Jaarcijfers:
     def item(self, id):
         """De levering zoals de broncache haar vermeldt."""
         rij = self.db.execute("""
-            SELECT onderneming, isin, code, volledig, bevestiging FROM leveringen WHERE id = %s
+            SELECT id, onderneming, isin, code, volledig, bevestiging FROM leveringen WHERE id = %s
         """, (id,)).fetchone()
         self.db.execute("SELECT bron, opgehaald_op, sha256 FROM bestanden WHERE levering = %s ORDER BY bron", (id,))
-        bestanden = [{**b, "opgehaald_op": b["opgehaald_op"].isoformat()} for b in self.db]
+        bestanden = self._verwijzingen()
         bevestiging = rij.pop("bevestiging")
         return {**rij, "bestanden": bestanden,
                 **({"bevestiging": bewijs(self.item(bevestiging))} if bevestiging is not None else {})}
@@ -1054,32 +1099,21 @@ class Jaarcijfers:
         return self.db.execute("SELECT 1 FROM leveringen WHERE id = %s", (id,)).fetchone() is not None
 
     def ontbrekend(self, id):
-        """De bronnen van de levering waarvan het bestand niet in de broncache staat."""
-        self.db.execute("SELECT bron, sha256 FROM bestanden WHERE levering = %s ORDER BY bron", (id,))
-        return [r["bron"] for r in self.db if not self.cache.heeft(r["sha256"])]
+        """De plek van elk bestand van de levering en haar bevestiging dat niet in de broncache staat."""
+        return self.cache.ontbrekend(self.item(id))
 
     def leveringen(self, sleutel):
         """De volledige leveringen van de onderneming, ook onder een vorige sleutel. Een levering voor
         identificatie telt niet mee."""
         return list(self.reeksen(sleutel))
 
-    def levering(self, id, bronnen=None):
-        """De levering met haar bestanden, elk bij het lezen gecontroleerd; met `bronnen` alleen die bestanden."""
-        rij = self.db.execute("""
-            SELECT onderneming, isin, code, bevestiging FROM leveringen WHERE id = %s
-        """, (id,)).fetchone()
-        bevestiging = self.identificatie(rij["bevestiging"]) if rij["bevestiging"] is not None else None
-        self.db.execute("SELECT * FROM bestanden WHERE levering = %s AND (%s::text[] IS NULL OR bron = ANY(%s))",
-                        (id, bronnen, bronnen))
-        return Levering(rij["onderneming"], rij["isin"], rij["code"], {r["bron"]: self.cache.lees(r) for r in self.db},
-                        bevestiging)
+    def levering(self, id):
+        """De levering met haar bestanden en bevestiging, gelezen en gecontroleerd door de broncache."""
+        return self.cache.levering(self.item(id))
 
     def identificatie(self, id):
         """De levering met haar verzoek en alleen haar identificatiebestanden."""
-        try:
-            return self.levering(id, list(IDENTIFICATIE))
-        except (OSError, ValueError) as fout:
-            raise ValueError(f"De identificatie van levering {id} is onleesbaar of beschadigd: {fout}") from fout
+        return self.cache.identificatie(self.item(id))
 
     def onbeoordeeld(self):
         """Per levering waarvan nog niet vastligt welke sleutels haar identificatie bevestigt, haar id en onderneming."""

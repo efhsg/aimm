@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from .brondata import Bronbestand
 from .ophalen import haal_aanvulling, haal_jaarcijfers
-from .opslag import Vermelding
+from .opslag import Vermelding, bewijs
 from . import normalisatie
 
 
@@ -93,7 +93,7 @@ class Gedeeld:
                     "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
         if bevestiging is not None:
             self.cache.neem_over(bevestiging)
-            levering["bevestiging"] = bevestiging.item
+            levering["bevestiging"] = bewijs(bevestiging.item)
         self.cache.registreer(levering, {self.registratie, *normalisatie.voorgangers(kenmerken)} - {None})
         return levering
 
