@@ -40,10 +40,9 @@ rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmet
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
-Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07g is gebouwd, 07e nog niet.
+Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07g en 07e zijn gebouwd.
 
-**Voorstel voor de volgende stap** is [07e · Uitkering in de prijs](../.ai/features/07e-uitkering-in-de-prijs/spec.md).
-Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
+**Voorstel voor de volgende stap** is [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
 cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren. Daarna volgen stap 10 en 11.

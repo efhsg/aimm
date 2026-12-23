@@ -359,9 +359,8 @@
 
 @media (min-width: 801px) {
   .prijstegels { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .prijstegels > li { grid-column: span 3; }
+  .prijstegels > li { grid-column: span 2; }
   .prijstegels > li:first-child { grid-column: span 4; }
-  .prijstegels > li:nth-child(2) { grid-column: span 2; }
   .prijstabel :is(th, td) { width: 50%; }
 }
 
@@ -750,6 +749,12 @@
   stroke-dasharray: 4 3;
 }
 
+/* De uitkering op Prijs: dividend donker, inkoop licht; een tekort gearceerd, met een gestreepte rand als alleen een grens vaststaat. */
+.inkoop { fill: color-mix(in srgb, var(--border-strong) 45%, var(--surface)); }
+.uitkeringstekort { fill: url(#uitkering-tekort); stroke: var(--err); }
+.gestreept { stroke-dasharray: 4 3; stroke-width: 1.5; }
+.kas_vrij.gestreept { stroke: var(--surface); }
+
 .legenda .kasgrens {
   background: none;
   border: 1.5px dashed var(--brand);
@@ -1035,6 +1040,8 @@
 /* De koersgrafiek op Prijs. */
 .koersperiode { margin-top: 0; }
 .koerslijn { position: relative; margin-bottom: var(--s3); }
+/* Het lichte vlak houdt de verandering met dividend apart van de lijn, die de slotkoers blijft. */
+.metdividend { padding: 2px 10px; border-radius: 8px; background: var(--muted); box-decoration-break: clone; }
 .wijslijn { stroke: var(--border-strong); }
 
 .aanwijzer {

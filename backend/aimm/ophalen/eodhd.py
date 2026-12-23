@@ -22,6 +22,10 @@ class Eodhd:
     def splitsingen(self, code: str, vanaf: str) -> Antwoord:
         return self._haal(f"splits/{quote(code, safe='')}", {"from": vanaf}, seconden=10)
 
+    def dividenden(self, code: str) -> Antwoord:
+        """Alle dividenden per aandeel van deze notering met hun ex-datum."""
+        return self._haal(f"div/{quote(code, safe='')}", {"from": "1900-01-01"}, seconden=10)
+
     def zoek(self, tekst: str, beurs: str | None = None) -> Antwoord:
         vraag = {"type": "stock", "limit": "50"}
         if beurs:

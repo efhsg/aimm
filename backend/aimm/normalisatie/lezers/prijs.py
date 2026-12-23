@@ -1,4 +1,4 @@
-"""EODHD: slotkoersen, wisselkoersen en splitsingen."""
+"""EODHD: slotkoersen, wisselkoersen, splitsingen en dividenden."""
 
 import json
 from datetime import date
@@ -40,3 +40,15 @@ def splitsingen(inhoud):
             raise ValueError("EODHD gaf een onleesbare splitsing.") from fout
         uit.append((date.fromisoformat(r["date"]).isoformat(), nieuw, oud))
     return sorted(uit)
+
+
+def dividenden(inhoud):
+    """Elk dividend per aandeel als (ex-datum, bedrag op de huidige aandelenbasis, bedrag van destijds of None, valuta), oudste eerst."""
+    uit = []
+    for r in _rijen(inhoud):
+        bedrag, destijds, valuta = r.get("value"), r.get("unadjustedValue"), r.get("currency")
+        if type(bedrag) not in (int, Decimal) or bedrag < 0 or not (valuta and isinstance(valuta, str)):
+            raise ValueError("EODHD gaf een onleesbaar dividend.")
+        uit.append((date.fromisoformat(r["date"]).isoformat(), Decimal(bedrag),
+                    Decimal(destijds) if type(destijds) in (int, Decimal) else None, valuta))
+    return sorted(uit, key=lambda d: d[0])

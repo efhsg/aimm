@@ -213,6 +213,19 @@ def _kapitaaluitgave(staat, ankers):
         return uitgaven[0]
 
 
+def _kasstaat(posten, staten, feiten, stromen, soort, bruto=(), voortgezet=False):
+    """De uitsplitsing van een van de kasstromen, of None als haar opbouw niet vaststaat."""
+    totaal, vervolg = stromen[soort], stromen[soort + "_voortgezet"]
+    # Een apart subtotaal voor voortgezette activiteiten moet zelf de aftrekken dragen.
+    if any(vervolg in staat for _, staat in staten.values()):
+        if not voortgezet and posten.get(vervolg) != posten.get(totaal):
+            return None
+        totaal = vervolg
+    elif voortgezet:
+        return None
+    return _uitsplitsing(posten, staten, feiten, totaal, bruto)
+
+
 def _uitsplitsing(posten, staten, feiten, totaal, bruto):
     # Alleen de rekenrelaties van de publicatie tonen de uitsplitsing van een kastotaal.
     rollen = [staat for _, staat in staten.values() if totaal in staat]
@@ -353,15 +366,7 @@ def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
     neem("operationeel", kas)
 
     def controle(soort, bruto=()):
-        totaal, vervolg = stromen[soort], stromen[soort + "_voortgezet"]
-        # Een apart subtotaal voor voortgezette activiteiten moet zelf de aftrekken dragen.
-        if any(vervolg in staat for _, staat in staten.values()):
-            if not voortgezet and posten.get(vervolg) != posten.get(totaal):
-                return None
-            totaal = vervolg
-        elif voortgezet:
-            return None
-        return _uitsplitsing(posten, staten, feiten, totaal, bruto)
+        return _kasstaat(posten, staten, feiten, stromen, soort, bruto, voortgezet)
 
     financieringsposten, _, _ = controle("financiering") or ({}, (), {})
     if ifrs:

@@ -1,25 +1,27 @@
-"""De gegevens bij een beursnotering: slotkoers, wisselkoers, splitsingen en de verhandelde eenheid.
+"""De gegevens bij een beursnotering: slotkoers, wisselkoers, splitsingen, dividend per aandeel en de verhandelde eenheid.
 
 Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen` noemt en bewaart ze per notering.
 """
 
+from bisect import bisect_left
 from datetime import date
+from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
 from . import historie, koersreeks
 from .lezers import identificatie as lezer
-from .lezers.prijs import dagkoersen, slotkoersen, splitsingen
+from .lezers.prijs import dagkoersen, dividenden, slotkoersen, splitsingen
 
 # Het antwoord zelf zegt niet vanaf welke dag de splitsingen zijn opgevraagd; de naam van de bron legt dat vast.
 _SPLITSINGEN_VANAF, _EERDER_VANAF = "1900-01-01", "1990-01-01"
-KOERS, SPLITSINGEN, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "eenheid", "handel"
+KOERS, SPLITSINGEN, DIVIDEND, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "dividend", "eenheid", "handel"
 _EERDERE_SPLITSINGEN = "splitsingen"
 
 
 def bronnen(reeks, isin, code, valuta):
     """Per bron van deze notering haar soort en identificatie."""
-    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)), HANDEL: ("handel", isin),
-           EENHEID: ("effect", isin)}
+    uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)),
+           DIVIDEND: ("dividenden", code), HANDEL: ("handel", isin), EENHEID: ("effect", isin)}
     if paar := _paar(reeks, valuta):
         uit[_wisselbron(paar)] = ("koersen", f"{''.join(paar)}.FOREX")
     return uit
@@ -41,8 +43,8 @@ def _wisselbron(paar):
 def onvolledig(bron, bestanden, vandaag):
     """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
     vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren."""
-    if bron == SPLITSINGEN:
-        # Een nieuwe koers kan al gesplitst zijn; de splitsingen moeten dan even nieuw zijn.
+    if bron in (SPLITSINGEN, DIVIDEND):
+        # Een nieuwe koers kan al gesplitst of ex-dividend zijn; deze bronnen moeten dan even nieuw zijn.
         bron = KOERS
     if bron in (EENHEID, HANDEL) or not {KOERS, bron} <= bestanden.keys():
         return False
@@ -63,6 +65,10 @@ def controleer(soort, bestand, vorige, isin, code):
             raise ValueError("EODHD noemt geen slotkoers.")
     elif soort == "splitsingen":
         splitsingen(bestand.inhoud)
+    elif soort == "dividenden":
+        nu, eerder = dividenden(bestand.inhoud), _leesbaar(vorige) if vorige else None
+        if eerder and (weg := _weggevallen(*(_per_dag(d, vorige.opgehaald_op.date().isoformat()) for d in (eerder, nu)))):
+            raise ValueError(f"EODHD noemt een eerder geleverd dividend niet of niet volledig meer (ex-datum {weg[0]}).")
     elif soort == "handel":
         nu, eerder = (_ZEKERHEID[koersreeks.begin(lezer.handel(b.inhoud), isin, lezer.beurscode(code))["soort"]] if b else 0
                       for b in (bestand, vorige))
@@ -87,7 +93,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
-            "reeks": verloop,
+            "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
@@ -138,6 +144,119 @@ def _splitsingen(bestanden):
             # Een regel van 1 voor 1 verandert het aantal aandelen niet en is voor geen enkele uitkomst een splitsing.
             "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
                       for datum, nieuw, oud in splitsingen(bestand.inhoud) if nieuw != oud]}
+
+
+def _dividend(bestand, punten, splits, dagen):
+    """Elk dividend per aandeel met een ex-datum na de eerste en tot en met de laatste dag van de lijn, op de aandelenbasis van de lijn,
+    en in `onbevestigd` vanaf welke begindagen de koers niet bevestigt dat de reeks volledig is."""
+    if bestand is None:
+        return {"reden": "De dividendreeks is niet opgehaald."}
+    if (geleverd := _leesbaar(bestand)) is None:
+        return {"reden": "De dividendreeks van EODHD is onleesbaar."}
+    lijst = []
+    # Een splitsing na de laatste koers zit nog niet in de lijn.
+    later = _factor(splits, lambda s: s["datum"] > punten[-1][0])
+    for datum, bedrag, destijds, bronvaluta in geleverd if punten else ():
+        if not punten[0][0] < datum <= punten[-1][0]:
+            continue
+        valuta, deler = hoofdvaluta(bronvaluta)
+        # EODHD rekent het bedrag om naar het aandeel van nu; samen met de splitsingen moet het bedrag van destijds dat bevestigen.
+        # Is de ex-datum ook de dag van de splitsing, dan zegt de reeks niet op welke basis het bedrag van destijds staat.
+        verwacht = [(bedrag if destijds is None else destijds) * _factor(splits, telt)
+                    for telt in (lambda s: s["datum"] > datum, lambda s: s["datum"] >= datum)]
+        lijst.append({"datum": datum, "waarde": str(bedrag / later / deler), "valuta": valuta,
+                      **({} if any(abs(v - bedrag) <= max(Decimal("0.00001"), bedrag / 200) for v in verwacht) else {"onzeker": True})})
+    return {"lijst": lijst, "onbevestigd": _onbevestigd(dagen, punten, lijst),
+            "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+
+
+def _leesbaar(bestand):
+    """Elk geleverd dividend, of None als het bestand niet te lezen is."""
+    try:
+        return dividenden(bestand.inhoud)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _per_dag(geleverd, tot):
+    """Per ex-datum tot en met `tot` elke betaling per aandeel, in het bedrag van destijds: een latere splitsing wijzigt dat niet."""
+    uit = {}
+    for datum, bedrag, destijds, _ in geleverd:
+        if datum <= tot:
+            uit.setdefault(datum, []).append(bedrag if destijds is None else destijds)
+    return uit
+
+
+def _weggevallen(eerder, nu):
+    """De eerdere ex-datums waarvan een verversing een betaling mist: minder betalingen én samen een lager bedrag. Een samengevoegde
+    of bijgestelde betaling is er nog; of haar bedrag klopt, toetst de koers. Een ex-datum mag tot een maand verschuiven."""
+    def compleet(dag, nieuw):
+        return len(nu[nieuw]) >= len(eerder[dag]) or sum(nu[nieuw]) >= sum(eerder[dag])
+
+    def afstand(een, ander):
+        return abs(date.fromisoformat(een) - date.fromisoformat(ander)).days
+
+    weg, vrij = [], sorted(nu.keys() - eerder.keys())
+    for dag in eerder:
+        if dag in nu:
+            if not compleet(dag, dag):
+                weg.append(dag)
+        elif verschoven := [x for x in sorted(vrij, key=lambda x: afstand(x, dag)) if afstand(x, dag) <= 31 and compleet(dag, x)]:
+            vrij.remove(verschoven[0])
+        else:
+            weg.append(dag)
+    return weg
+
+
+# EODHD rondt een gecorrigeerde koers in stappen af op vier decimalen en een omgerekend dividend op vijf.
+_KOERSAFRONDING, _DIVIDENDAFRONDING = Decimal("0.0001"), Decimal("0.000005")
+
+
+def _onbevestigd(dagen, punten, lijst):
+    """De begindagen, als bereik met een reden, vanaf waar de koers de dividenden tot de laatste dag niet bevestigt.
+
+    EODHD verlaagt alle gecorrigeerde koersen vóór een ex-datum met het dividend als deel van de slotkoers van de dag ervoor. De
+    verhouding tussen gecorrigeerde koers en slotkoers op de begindag moet dus precies uit de genoemde dividenden volgen: lager wijst op
+    een ontbrekende betaling, hoger op een betaling te veel. Beide kunnen elkaar over een periode opheffen. Daarom telt ook elke dag
+    ertussen: alleen een afwijking van hooguit een maand, zoals bij een dividend dat de koersreeks op een andere dag zet, is geen fout."""
+    if not punten:
+        return []
+    per_dag, slot = {}, [(dag, Decimal(waarde), dagen[dag][1]) for dag, waarde in punten]
+    for d in lijst:
+        dag = slot[bisect_left(slot, (d["datum"],))][0]
+        per_dag.setdefault(dag, []).append(Decimal(d["waarde"]))
+    uit, deel, speling, (_, eindkoers, eind) = [], Decimal(1), Decimal(0), slot[-1]
+    afwijkend_tot, blijvend = None, False
+    # Van achter naar voren: `deel` is wat er volgens de reeks na aftrek van latere dividenden van een koers overblijft.
+    for (dag, koers, gecorrigeerd), (volgende, *_) in reversed([*zip(slot, slot[1:])]):
+        betaald = per_dag.get(volgende, [])
+        deel *= 1 - sum(betaald) / koers
+        speling += len(betaald) * _DIVIDENDAFRONDING / koers
+        reden = None
+        if eind and gecorrigeerd:
+            verschil = abs(gecorrigeerd / koers / (eind / eindkoers) - deel)
+            if verschil > abs(deel) * (speling + _KOERSAFRONDING * (1 / gecorrigeerd + 1 / eind)):
+                afwijkend_tot = afwijkend_tot or date.fromisoformat(dag)
+                blijvend = blijvend or (afwijkend_tot - date.fromisoformat(dag)).days > 31
+            else:
+                afwijkend_tot = None
+        if afwijkend_tot or blijvend:
+            reden = "Niet bevestigd dat de dividendreeks klopt: de gecorrigeerde koers van EODHD wijst op andere dividenden dan de reeks noemt."
+        elif not eind or not gecorrigeerd:
+            reden = "Niet te toetsen of de dividendreeks volledig is: EODHD geeft voor de eerste of laatste dag geen gecorrigeerde koers."
+        if reden and uit and uit[-1]["reden"] == reden and uit[-1]["van"] == volgende:
+            uit[-1]["van"] = dag
+        elif reden:
+            uit.append({"van": dag, "tot": dag, "reden": reden})
+    return uit
+
+
+def _factor(splits, telt):
+    """Waarmee een bedrag per aandeel van vóór deze splitsingen op de basis van erna komt."""
+    uit = Decimal(1)
+    for s in filter(telt, splits):
+        uit = uit * Decimal(s["oud"]) / Decimal(s["nieuw"])
+    return uit
 
 
 def _eenheid(bestand, isin):
