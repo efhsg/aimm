@@ -60,18 +60,20 @@ Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
 **Tegel koers / winst.** Het punt van de jaarwinst blijft staan. Deze stap voegt aan de schaal van de
 brede tegel één punt toe: open, gestreept en met `≈`. Bij Netflix staat erboven `≈ 18,2` en
 eronder "12 maanden t/m september 2026" met de leeftijd, "2 maanden oud".
-De statusregel legt `≈` één keer uit.
+De tegel heet dan "Koers / winst, op twee winsten". De statusregel legt `≈` één keer uit.
+De band, de dag van de koers en het punt van de jaarwinst blijven zoals 07c ze toont.
 
 **Kaart "Is deze prijs hoog voor dit bedrijf?"** Rechts staat in de kolom met de datum van
 de slotkoers, zoals "21 dec 2026", een tweede punt op de laatste twaalf maanden, met `≈`, zijn einddatum en zijn leeftijd. Een gestreepte pijl
 wijst van de jaarwinst naar dit punt.
 
-**Tegel "Verwaterde winst per aandeel".** Naast de staven per boekjaar staan in een eigen vlak
-twee staven: de winst van het lopende boekjaar tot en met het laatste bericht en dezelfde
+**Tegel "Verwaterde winst per aandeel".** De jaarwinst en die van het jaar ervoor blijven staan zoals nu.
+Ernaast komen in een eigen vlak twee staven: de winst van het lopende boekjaar tot en met het laatste bericht en dezelfde
 periode een jaar eerder. Het vlak noemt de periode, zoals "eerste halfjaar". De statusregel
 noemt beide bedragen en dat ze niet op jaarbasis staan. Het zijn
 twee van de drie bedragen van de optelling. Bij Shell: "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
 Bij Netflix: "eerste negen maanden 2026: 2,90 tegen 1,97 USD". Erwin koos dit op 23 december 2026.
+De staven per boekjaar uit de schets horen bij [07f](../07f-koers-tegenover-gemiddelde-winst/spec.md).
 
 **Zonder tussentijds bericht** ontbreekt die regel en staat in de statusregel van de tegel
 koers / winst één reden, zoals
@@ -181,7 +183,8 @@ Voor Sligro staan er 0, 0,03 en 1,3 bij kwartalen waarover Sligro niet rapportee
 ## Acceptatietest eigenaar
 
 Open in **Mijn aandelen** de aandelen hieronder en kies **Prijs**. De waarden gelden bij de
-slotkoersen van 21 december 2026.
+slotkoersen van 21 december 2026. Toont het scherm een latere datum, dan wijken koers / winst en de
+leeftijd af. De winst over twaalf maanden verandert niet door een nieuwere koers.
 
 | Aandeel | Op de jaarwinst | Op de laatste twaalf maanden | Wat ik zie |
 |---|---:|---:|---|
@@ -198,7 +201,7 @@ slotkoersen van 21 december 2026.
    44,62 × 1,07044 / 4,52 = 10,6. Bij 3,00 staat het ESEF-jaarverslag, bij 2,91 en 1,39 het
    halfjaarbericht bij de SEC. Ik zie waarmee de koppeling is bevestigd.
    De tegel winst per aandeel noemt "eerste halfjaar 2026: 2,91 tegen 1,39 USD".
-3. De tegel van 07 en de punten van 07b en 07c houden hun waarde.
+3. Het punt van de jaarwinst, de band en de punten van 07b en 07c houden hun waarde.
 4. Bekijk Prijs op een telefoon. Beide getallen blijven leesbaar met hun datum.
 
 **Proef in de Loop.** Reken met vastgelegde bronleveringen, zonder ze op te halen.

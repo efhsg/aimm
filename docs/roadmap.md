@@ -28,7 +28,8 @@ bij een getal door `≈`. De stap staat op `main` en raakt alleen de rapportage.
 [07 · Huidige prijs](../.ai/features/.archive/07-huidige-prijs/spec.md),
 [07a · Koersverloop](../.ai/features/.archive/07a-koersverloop/spec.md) en
 [07b · Prijs in perspectief](../.ai/features/.archive/07b-prijs-in-perspectief/spec.md) staan op `main`.
-[07c · Hoe actueel is de winst?](../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md) staat er sinds 23 december 2026 ook.
+[07c · Hoe actueel is de winst?](../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md) en
+[Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md) staan er sinds 23 december 2026 ook.
 
 Een beoordeling van **Prijs** als kritisch belegger op 22 december 2026 leverde zes
 conceptspecs op: 07c tot en met 07g in de tabel hieronder en
@@ -36,11 +37,10 @@ conceptspecs op: 07c tot en met 07g in de tabel hieronder en
 rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmethodes:
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
-23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c is gebouwd en door
-Erwin geaccepteerd. De spec Prijs, elk feit één keer is goedgekeurd. 07d tot en met 07g zijn nog niet gereviewd.
-Deze vijf zijn nog niet gebouwd.
+23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c en
+Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07d tot en met 07g zijn nog niet gebouwd.
 
-**Nu aan de beurt** is [Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md). Erwin koos dat
+**Nu aan de beurt** is [07d · Winst sinds het jaarverslag](../.ai/features/07d-winst-sinds-het-jaarverslag/spec.md). Erwin koos dat
 op 23 december 2026. Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
 cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
