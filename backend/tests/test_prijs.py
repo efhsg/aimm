@@ -15,7 +15,7 @@ from aimm.normalisatie import koersreeks
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
-from aimm.normalisatie.ondernemingen import per_aandeel
+from aimm.normalisatie.ondernemingen import per_aandeel, tussentijds
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
 ISIN = "GB00BP6MXD84"
@@ -391,3 +391,103 @@ def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevesti
     assert gegevens["begin"]["soort"] == ("beurs" if begin else "verslag")
     assert f"{float(jaar['waarde']):.1f}" == "10.0"
     assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else "aandelenbasis" in jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
+
+
+@pytest.mark.parametrize("splitsing, winst, kw", [
+    (None, "4.52", "9.9"),
+    ("2026-02-10", "4.52", "9.9"),   # al in alle drie de bedragen
+    ("2026-06-08", "3.02", "14.8"),  # wel in het bericht en de koers, niet in de jaarwinst
+    ("2026-07-10", "3.02", "14.8"),  # na de verslagperiode, vóór de indiening
+    ("2026-07-30", None, None),      # op de dag van de indiening
+    ("2026-11-02", "4.52", "19.7"),  # alleen in de koers
+])
+def test_de_twaalfmaandswinst_en_de_koers_staan_op_de_aandelenbasis_van_het_bericht(splitsing, winst, kw):
+    def periode(jaar, waarde):
+        return {"start": f"{jaar}-01-01", "eind": f"{jaar}-06-30", "bedragen": {"alle": {"waarde": waarde}}}
+
+    bronnen = {
+        "koers": bestand([{"date": "2026-12-21", "close": 44.62}]),
+        "splitsingen 1900-01-01": bestand([{"date": splitsing, "split": "2/1"}] if splitsing else []),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    jaarwinst = {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False, "controle_vanaf": "2026-03-12",
+                 "controle_soort": "publicatie", "bekend_op": "2026-03-12", "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "3.00"}}}]}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": jaarwinst, "verslagen": [verslag(2025, "2026-03-12", ["3.00"])], "tussentijds": {
+        "stand": "gevonden", "bericht": {"soort": "10-Q", "referentie": "1", "eind": "2026-06-30", "bekend_op": "2026-07-30"},
+        "lopend": periode(2026, "2.91"), "vorig": periode(2025, "1.39")}}}
+    uit = analyse.prijs(reeks, normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD"))["twaalf_maanden"]
+    verhouding = uit.get("koers_winst", {}).get("waarde")
+    assert (uit.get("waarde") and f"{float(uit['waarde']):.2f}", verhouding and f"{float(verhouding):.1f}") == (winst, kw)
+    assert winst or "splitsing van 30 juli 2026" in uit["reden"]
+
+
+@pytest.mark.parametrize("jaarverslag_sec, stand", [
+    ({"per_aandeel": "3.00", "winst": "18119"}, "gevonden"),
+    ({"per_aandeel": "3.01", "winst": "18119"}, "koppeling"),
+    ({"per_aandeel": "3.00", "winst": "18120"}, "koppeling"),
+    ({"per_aandeel": "3.00"}, "koppeling"),  # winst per aandeel alleen kan toeval zijn
+    (None, "koppeling"),
+])
+def test_een_sec_bericht_telt_bij_esef_alleen_na_een_gelijk_jaarverslag(jaarverslag_sec, stand):
+    begrippen = {"per_aandeel": ("DilutedEarningsLossPerShare", "p"), "winst": ("ProfitLoss", "u")}
+
+    def instantie(*opgaven):
+        return Bronbestand(NU, ("""<x xmlns="http://www.xbrl.org/2003/instance" xmlns:i="http://xbrl.ifrs.org/taxonomy/2025-03-27/ifrs-full"
+            xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:xbrli="http://www.xbrl.org/2003/instance">
+            <unit id="u"><measure>iso4217:USD</measure></unit><unit id="p"><divide><unitNumerator><measure>iso4217:USD</measure></unitNumerator>
+            <unitDenominator><measure>xbrli:shares</measure></unitDenominator></divide></unit>""" + "".join(
+            f"""<context id="c{n}"><entity><identifier scheme="http://www.sec.gov/CIK">0000000001</identifier></entity>
+                <period><startDate>{start}</startDate><endDate>{eind}</endDate></period></context>
+                <i:{begrippen[wat][0]} contextRef="c{n}" unitRef="{begrippen[wat][1]}" decimals="2">{waarde}</i:{begrippen[wat][0]}>"""
+            for n, (wat, start, eind, waarde) in enumerate(opgaven)) + "</x>").encode())
+
+    boekjaar = "2025-01-01", "2025-12-31"
+    lijst = [("b", "6-K", "2026-07-30", "2026-06-30")] + [("j", "20-F", "2026-03-12", "2025-12-31")] * bool(jaarverslag_sec)
+    bestanden = {
+        "SEC-indieningen 1": bestand({"filings": {"recent": dict(zip(
+            ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL"),
+            zip(*((*i, 1, "", 1) for i in lijst))))}}),
+        "b_htm.xml": instantie(("per_aandeel", "2026-01-01", "2026-06-30", "2.91"), ("per_aandeel", "2025-01-01", "2025-06-30", "1.39")),
+        "j_htm.xml": instantie(*((wat, *boekjaar, waarde) for wat, waarde in (jaarverslag_sec or {}).items()))}
+    feit = {"begrip": "ifrs-full:DilutedEarningsLossPerShare", "start": boekjaar[0], "eind": boekjaar[1], "referentie": "esef"}
+    winst = {"boekjaar": 2025, "eind": boekjaar[1], "valuta": "USD", "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "3.00", "feit": feit}}}]}
+    vindplaatsen = {"esef": SimpleNamespace(ids={(*boekjaar, "USD", "ifrs-full:ProfitLoss"): (None, "18119")})}
+    uit = tussentijds.esef(SimpleNamespace(cik=1), winst, vindplaatsen, bestanden)
+    assert (uit["stand"], "lopend" in uit) == (stand, stand == "gevonden"), uit
+
+
+@pytest.mark.parametrize("lijst, delen, stand, eind", [
+    (True, ("juni", "september"), "gevonden", "2026-09-30"),
+    (False, ("juni",), "mislukt", None),   # NextEra: zonder lijst is niet te zien dat er een nieuwer bericht is
+    (True, ("juni",), "mislukt", None),    # Netflix: van het nieuwste bericht heeft Companyfacts alleen het voorblad
+])
+def test_een_ouder_kwartaal_telt_niet_als_het_nieuwste_bericht_niet_is_gelezen(lijst, delen, stand, eind):
+    einden = {"juni": "2026-06-30", "september": "2026-09-30"}
+    opgaven = [{"accn": naam, "form": "10-Q", "filed": "2026-10-21", "start": f"{jaar}-01-01", "end": einden[naam].replace("2026", str(jaar)),
+                "val": 1} for naam in delen for jaar in (2025, 2026)]
+    feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": opgaven}}}
+    indieningen = bestand({"filings": {"recent": {
+        "accessionNumber": [*einden], "form": ["10-Q"] * 2, "filingDate": ["2026-07-21", "2026-10-21"], "reportDate": [*einden.values()],
+        "isXBRL": [1, 1], "primaryDocument": ["", ""], "isInlineXBRL": [1, 1]}}})
+    feit = {"begrip": "us-gaap:EarningsPerShareDiluted", "start": "2025-01-01", "eind": "2025-12-31"}
+    winst = {"eind": "2025-12-31", "valuta": "USD", "jaren": [{"jaar": 2025, "bedragen": {"alle": {"waarde": "2", "feit": feit}}}]}
+    bestanden = {"SEC": bestand({}), **({"SEC-indieningen": indieningen} if lijst else {})}
+    uit = tussentijds.sec(SimpleNamespace(cik=1), winst, feiten, bestanden, Bron())
+    assert (uit["stand"], uit.get("bericht", {}).get("eind")) == (stand, eind), uit
+
+
+@pytest.mark.parametrize("anders", [None, "begrip", "start", "waarde", "winst"])
+def test_een_zoekuitkomst_uit_een_andere_levering_telt_alleen_bij_dezelfde_jaarcijfers(anders):
+    def basis(afwijking=None):
+        feit = {"begrip": "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations", "start": "2025-01-01", "eind": "2025-12-31",
+                "referentie": "esef", **({afwijking: "anders"} if afwijking in ("begrip", "start") else {})}
+        winst = {"eind": "2025-12-31", "valuta": "USD", "jaren": [{"jaar": 2025, "bedragen": {
+            "alle": {"waarde": "3.05" if afwijking == "waarde" else "3.00", "feit": feit}}}]}
+        ids = {(feit["start"], "2025-12-31", "USD", "ifrs-full:ProfitLoss"): (None, "18120" if afwijking == "winst" else "18119")}
+        return tussentijds.jaarbasis(winst, {"esef": SimpleNamespace(ids=ids)})
+
+    # Ook een eerdere geslaagde koppeling mag de afwijking in de nieuwste zoekopdracht niet verbergen.
+    bevestigd = {"stand": "gevonden", "gezocht_op": "oud", "jaarbasis": basis()}
+    nieuwste = {"stand": "gevonden", "gezocht_op": "nieuw", "jaarbasis": basis(anders)}
+    for eigen in ({"stand": "niet_gezocht", "jaarbasis": basis()}, bevestigd):
+        uit = tussentijds.hergebruik(eigen, [eigen, bevestigd, nieuwste])
+        assert (uit["stand"], uit["gezocht_op"]) == ("koppeling" if anders else "gevonden", "nieuw")

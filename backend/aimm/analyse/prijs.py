@@ -1,5 +1,5 @@
-"""Prijs: het koersverloop, hoeveel keer de jaarwinst per aandeel de belegger betaalt, ook aan het eind van eerdere
-boekjaren, de beurswaarde en het kasrendement.
+"""Prijs: het koersverloop, hoeveel keer de winst per aandeel van het laatste jaar en van de laatste twaalf maanden de
+belegger betaalt, ook aan het eind van eerdere boekjaren, de beurswaarde en het kasrendement.
 
 De koers hoort bij de notering, de winst per aandeel bij de onderneming en de soort aandelen. Beide uitkomsten
 hebben hun eigen voorwaarden: blijft de ene open, dan blijft de andere staan. Wat vaststaat, blijft altijd zichtbaar.
@@ -19,7 +19,7 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 6
+PRIJSVERSIE = 8
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -35,8 +35,10 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
 
 def _herkomst(reeks, gegevens, analyseversie):
     """De versies en ophaaltijden waarop een uitkomst rust, zoals Opslag ze als JSON teruggeeft."""
+    bericht = ((reeks or {}).get("per_aandeel") or {}).get("tussentijds") or {}
     return {"prijsversie": PRIJSVERSIE, "analyseversie": analyseversie, "publicatiekeuze": reeks and reeks.get("publicatiekeuze"),
-            "jaarcijfers": reeks and reeks.get("opgehaald_op"), "notering": gegevens["notering"],
+            "jaarcijfers": reeks and reeks.get("opgehaald_op"),
+            "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
                          for naam in ("koers", "wisselkoers", "splitsingen", "eenheid", "begin")}}
 
@@ -63,10 +65,11 @@ def _uitkomst(reeks, gegevens, verdienkracht):
     koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
+    twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
     historie = _historie(gegevens.pop("historie"), koers, eenheid, gegevens["splitsingen"])
     if wissel := gegevens["wisselkoers"]:
         gegevens["wisselkoers"] = {k: v for k, v in wissel.items() if k != "eerder"}
-    return {"model": model, "reden": None, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst,
+    return {"model": model, "reden": None, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf,
             "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas}
 
 
@@ -178,6 +181,111 @@ def _koers_winst(koers, eenheid, winst, gegevens, punten):
     return {"waarde": str(Decimal(dag["koers"]) * factor / Decimal(bedrag["waarde"])), **dag,
             "leeftijd": leeftijd, "ouder_dan_historie": leeftijd > OUDSTE,
             "winst": str(Decimal(bedrag["waarde"]) / factor), "valuta": koers["valuta"], "controle": periode}
+
+
+def _twaalf_maanden(bericht, basis, winst, koers, eenheid, gegevens, punten):
+    """De winst per aandeel over de laatste twaalf maanden, als som van drie gemelde perioden, en koers / winst daarop.
+
+    De som is een schatting: elke periode heeft een eigen gemiddeld aantal aandelen. Blijft alleen de verhouding open, dan
+    blijft de som staan. `ophalen`: opnieuw ophalen van de jaarcijfers kan de reden wegnemen."""
+    if not bericht:
+        return None
+    uit = {k: bericht[k] for k in ("gezocht_op", "bericht") if k in bericht}
+    if bericht["stand"] != "gevonden":
+        return {**uit, "reden": _zoekreden(bericht), "ophalen": bericht["stand"] in ("niet_gezocht", "mislukt")
+                or bericht.get("koppeling", {}).get("ontbreekt") == "zelfde_jaarcijfers"}
+    uit = {**uit, "eind": bericht["bericht"]["eind"], **({"koppeling": bericht["koppeling"]} if "koppeling" in bericht else {})}
+    jaar, soort = winst.get("jaar") or {}, _soort(eenheid)
+    if jaar.get("waarde") is None or "lopend" not in bericht:
+        return {**uit, "reden": f"de winst per aandeel over {winst.get('boekjaar') or 'het laatste boekjaar'} ontbreekt"}
+    termen = {naam: _term(bericht[naam], soort) for naam in ("lopend", "vorig") if naam in bericht}
+    uit = {**uit, "valuta": winst["valuta"], "termen": termen}
+    if reden := next((_termreden(t, bericht["bericht"], winst) for t in termen.values() if t.get("waarde") is None), None):
+        return {**uit, "reden": reden}
+    van = basis["jaar"].get(soort) or basis["jaar"].get("alle") or {}
+    if "splitsingen" not in van:
+        return {**uit, "reden": _andere_basis(van.get("onzeker") or {"soort": "splitsingshistorie", "tot": None}, "de drie bedragen")}
+    jaarwinst = Decimal(jaar["waarde"])
+    for s in van["splitsingen"]:
+        jaarwinst = jaarwinst * Decimal(s["oud"]) / Decimal(s["nieuw"])
+    som = jaarwinst + Decimal(termen["lopend"]["waarde"]) - Decimal(termen["vorig"]["waarde"])
+    uit = {**uit, "waarde": str(som), "jaarwinst": str(jaarwinst), "splitsingen": van["splitsingen"]}
+    verhouding = _koers_twaalf(som, uit["eind"], bericht["bericht"], winst["valuta"], basis["koers"] if "koers" in basis else {},
+                               koers, eenheid, gegevens, punten)
+    dag = verhouding.get("datum") or koers.get("datum")
+    return {**uit, "koers_winst": verhouding, **({"leeftijd": _maanden(uit["eind"], dag)} if dag and dag >= uit["eind"] else {})}
+
+
+def _koers_twaalf(som, eind, bericht, valuta, basis, koers, eenheid, gegevens, punten):
+    """De koers van dezelfde rekendag als bij de jaarwinst, op de aandelenbasis van het bericht, gedeeld door de som."""
+    if som <= 0:
+        return {"reden": f"Over de twaalf maanden tot en met {_dag(eind)} is er {'verlies' if som < 0 else 'geen winst'} per aandeel. "
+                         "Koers / winst is dan niet zinvol.", "niet_zinvol": True}
+    if reden := koers.get("reden") or _eenheid(eenheid):
+        return {"reden": reden}
+    if koers["datum"] < bericht["bekend_op"]:
+        return {"reden": f"De koers van {_dag(koers['datum'])} is ouder dan het bericht van {_dag(bericht['bekend_op'])}."}
+    if "splitsingen" not in basis:
+        return {"reden": _andere_basis(basis["onzeker"])}
+    dag = _rekendag(koers, valuta, bericht["bekend_op"], gegevens["wisselkoers"], punten)
+    if "reden" in dag:
+        return dag
+    prijs_ = Decimal(dag["koers"]) * Decimal(dag["wisselkoers"] or 1)
+    for s in basis["splitsingen"]:
+        nieuw, oud = (s["nieuw"], s["oud"]) if s.get("terug") else (s["oud"], s["nieuw"])
+        prijs_ = prijs_ * Decimal(nieuw) / Decimal(oud)
+    return {"waarde": str(prijs_ / som), **dag, "splitsingen": basis["splitsingen"]}
+
+
+def _term(periode, soort):
+    uit = {k: periode[k] for k in ("start", "eind", "ontbreekt", "andere_valuta", "sluit_niet_aan", "gemeld") if k in periode}
+    return {**uit, **_bedrag(periode["bedragen"], soort)} if "bedragen" in periode else uit
+
+
+def _termreden(term, bericht, winst):
+    """Waarom de som open blijft door deze periode."""
+    periode, stuk = _periode(term["start"], term["eind"]), f"het {bericht['soort']} van {_dag(bericht['bekend_op'])}"
+    if "gemeld" in term:
+        return f"de perioden sluiten niet op elkaar aan: nodig is {periode}, {stuk} meldt {_periode(*term['gemeld'])}"
+    if "sluit_niet_aan" in term:
+        return (f"de perioden sluiten niet op elkaar aan: tussen het jaarverslag tot en met {_dag(winst['eind'])} en {stuk} "
+                "ontbreekt een jaarverslag")
+    if "andere_valuta" in term:
+        return f"de winst per aandeel over {periode} staat in {stuk} in {term['andere_valuta']}, niet in {winst['valuta']}"
+    if "reden" in term:
+        return f"de winst per aandeel over {periode} in {stuk} is niet vast te stellen. {term['reden']}"
+    return f"de verwaterde winst per aandeel over {periode} ontbreekt in {stuk}"
+
+
+def _periode(start, eind):
+    begin = _dag(start)
+    return f"{begin if start[:4] != eind[:4] else begin.rpartition(' ')[0]} \u2013 {_dag(eind)}"
+
+
+def _zoekreden(bericht):
+    """Wat de stand van de zoekopdracht betekent, met wat er ontbreekt of afwijkt."""
+    stand = bericht["stand"]
+    if stand == "mislukt":
+        gemist = bericht.get("gemist")
+        return "zoeken bij de SEC mislukt: " + (f"het {gemist['soort']} van {_dag(gemist['bekend_op'])} was niet op te halen" if gemist
+                                                else bericht["fout"].rstrip("."))
+    if stand != "koppeling":
+        return {"niet_gezocht": "nog niet bij de SEC gezocht", "geen": "geen tussentijdse cijfers in XBRL",
+                "geen_nieuwer": "geen bericht na het jaarverslag"}[stand]
+    k, begin = bericht["koppeling"], "koppeling aan de SEC niet bevestigd: "
+    if a := k.get("afwijking"):
+        def bedrag(waarde):
+            if waarde is None:
+                return "tegenstrijdig"
+            getal = f"{Decimal(waarde):.2f}" if a["per_aandeel"] else f"{Decimal(waarde) / 10**6:.0f} miljoen"
+            return f"{getal.replace('.', ',')} {a['valuta']}"
+        return (f"{begin}{'winst per aandeel' if a['per_aandeel'] else 'winst'} over {a['jaar']} is {bedrag(a['esef'])} in ESEF en "
+                f"{bedrag(a['sec'])} in het {k['soort']}")
+    if k["ontbreekt"] == "zelfde_jaarcijfers":
+        return f"{begin}de zoekopdracht hoort bij jaarcijfers met een ander winstbegrip, een andere periode of een ander bedrag"
+    if k["ontbreekt"] == "winst":
+        return f"{begin}het {k['soort']} over {k['jaar']} meldt geen winst in hetzelfde begrip als ESEF"
+    return f"{begin}een SEC-jaarverslag over {k['jaar']} met winst per aandeel in XBRL ontbreekt"
 
 
 def _maanden(eind, dag):
@@ -314,9 +422,9 @@ def _zonder_koers(grens, eind):
     }[grens["soort"]]
 
 
-def _andere_basis(onzeker):
+def _andere_basis(onzeker, wat="koers en winst"):
     if onzeker["soort"] == "splitsingshistorie":
-        return ("Niet vast te stellen of koers en winst op dezelfde aandelenbasis staan. De splitsingshistorie "
+        return (f"Niet vast te stellen of {wat} op dezelfde aandelenbasis staan. De splitsingshistorie "
                 + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt."))
     if onzeker["soort"] == "vervanging":
         wat = (f"Volgens het jaarverslag zijn de aandelen op {_dag(onzeker['gemeld'])} vervangen" if "gemeld" in onzeker

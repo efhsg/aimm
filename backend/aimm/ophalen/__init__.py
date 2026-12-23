@@ -38,15 +38,21 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
     return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
-def haal_aanvulling(bron: str, identificatie: int | str | tuple[int, list[str]] | tuple[str, bytes]) -> Iterable[tuple[str, Bronbestand]]:
+def haal_aanvulling(bron: str, identificatie) -> Iterable[tuple[str, Bronbestand]]:
     if bron == "ESEF":
         return esef.levering(*identificatie)
     if bron == "ESEF-register":
         return esef.register(str(identificatie)).items()
     if bron == "GLEIF":
         return esef.identificatie(str(identificatie)).items()
-    if bron in ("SEC", "SEC-bijlagen"):
+    if bron in ("SEC", "SEC-bijlagen", "SEC-namen", "SEC-indieningen", "SEC-berichten"):
         sec = Sec(os.getenv("SEC_CONTACT", ""))
+        if bron == "SEC-namen":
+            return sec.namen().items()
+        if bron == "SEC-indieningen":
+            return sec.lijsten(identificatie).items()
+        if bron == "SEC-berichten":
+            return [b for cik, dossiers in identificatie.items() for b in sec.bijlagen(cik, dossiers, ("_htm.xml",)).items()]
         if bron == "SEC-bijlagen":
             return sec.bijlagen(*identificatie).items()
         return sec.levering(int(identificatie)).items()

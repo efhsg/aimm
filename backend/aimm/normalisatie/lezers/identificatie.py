@@ -104,6 +104,20 @@ def notering(inhoud):
     return tekst("Name"), tekst("CurrencyCode")
 
 
+def tekst(inhoud):
+    """De platte tekst van een bestand."""
+    return inhoud.decode(errors="replace").strip()
+
+
+def namen(eodhd, gleif=None):
+    """De naam bij EODHD en elke wettelijke en andere naam bij GLEIF, als kandidaat om op te zoeken."""
+    uit = {notering(eodhd)[0]}
+    for record in (json.loads(gleif).get("data") or ()) if gleif else ():
+        entiteit = record["attributes"].get("entity") or {}
+        uit |= {n.get("name") for n in (entiteit.get("legalName") or {}, *(entiteit.get("otherNames") or ()))}
+    return uit - {None}
+
+
 def gleif(inhoud):
     """Het LEI van elk GLEIF-record. ValueError als een record zijn eigen LEI niet bevestigt."""
     nummers = []

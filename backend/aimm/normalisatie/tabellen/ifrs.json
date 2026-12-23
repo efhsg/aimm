@@ -116,7 +116,11 @@
       "aandelenkapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
       "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
       "gewoon": "ifrs-full:OrdinarySharesMember",
-      "preferent": "ifrs-full:PreferenceSharesMember"
+      "preferent": "ifrs-full:PreferenceSharesMember",
+      "koppeling": [
+        "nettowinst",
+        "winstverdeling"
+      ]
     },
     "balans": {
       "activa": "activa",

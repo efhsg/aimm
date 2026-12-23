@@ -124,7 +124,13 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 97
+def tussentijdse_bronnen(kenmerken, bestanden):
+    """De volgende bron voor de winst sinds het jaarverslag, of leeg. Mislukt zij, dan blijft de levering bruikbaar."""
+    return ondernemingen.tussentijds.bronnen(kenmerken, bestanden)
+
+
+TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
+PUBLICATIEKEUZE = 99
 
 
 def verouderd(reeks):
@@ -173,6 +179,23 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
     return max(kandidaten, default=None, key=lambda levering: (
         bool(geldig[levering]["jaren"]), not geldig[levering]["reden"],
         -len(geldig[levering].get("onbereikbaar", ())), *tijd(levering)))
+
+
+def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
+    """De reeks van de actuele levering, met de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers.
+
+    Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Haar zoekopdracht bij de SEC
+    hangt niet van dat rapport af en blijft daarom gelden."""
+    def bericht(r):
+        return (r.get("per_aandeel") or {}).get("tussentijds")
+
+    reeks = reeksen.get(actueel)
+    if not reeks or verouderd(reeks) or not bericht(reeks):
+        return reeks
+    eerdere = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"] and bericht(r)),
+                     key=lambda r: datetime.fromisoformat(r["opgehaald_op"]))
+    gekozen = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in eerdere])
+    return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": gekozen}}
 
 
 def reden(reeks):

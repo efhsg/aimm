@@ -1,6 +1,8 @@
 """SEC: Companyfacts en de XBRL-instantie en linkbases van één indiening."""
 
 import json
+import re
+import unicodedata
 from collections import defaultdict
 from decimal import Decimal, DecimalException
 from io import BytesIO
@@ -8,7 +10,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import SRT, US_GAAP, dei_namespace, fasb_namespace, fasb_schema, samengesteld, voorvoegsel
+from .xbrl import IFRS, ISO4217, SRT, US_GAAP, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -214,11 +216,122 @@ def labels(feiten):
             if isinstance(feit, dict) and isinstance(feit.get("label"), str) and feit["label"]}
 
 
-def hoofddocumenten(inhoud):
-    """Per dossiernummer het hoofddocument en of het inline XBRL is (SEC submissions, recente indieningen)."""
+class Indiening(NamedTuple):
+    """Een indiening zoals SEC submissions haar noemt; `periode` is het einde van de verslagperiode, of leeg."""
+    nummer: str
+    vorm: str
+    ingediend: str
+    periode: str
+    xbrl: bool
+    document: str | None
+    inline: bool
+
+
+def indieningen(inhoud):
+    """De recente indieningen van één onderneming (SEC submissions)."""
     recent = json.loads(inhoud)["filings"]["recent"]
-    return {nummer: (document or None, bool(inline)) for nummer, document, inline in
-            zip(recent["accessionNumber"], recent["primaryDocument"], recent["isInlineXBRL"], strict=True)}
+    velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
+    return [Indiening(nummer, vorm, ingediend, periode, bool(xbrl), document or None, bool(inline))
+            for nummer, vorm, ingediend, periode, xbrl, document, inline in zip(*(recent[v] for v in velden), strict=True)]
+
+
+def hoofddocumenten(inhoud):
+    """Per dossiernummer het hoofddocument en of het inline XBRL is."""
+    return {i.nummer: (i.document, i.inline) for i in indieningen(inhoud)}
+
+
+# Rechtsvormen aan het einde van een naam; de SEC schrijft ze anders dan de andere bronnen.
+_RECHTSVORM = re.compile(r"(?:PLC|NV|SA|SE|AG|AS|ASA|AB|SPA|OYJ|KGAA|LTD|LIMITED|INC|CORP)$")
+
+
+def _naam(tekst):
+    # De SEC zet soms een landcode achter de naam (`/FI`) en spaties tussen losse letters (`N V`).
+    kaal = unicodedata.normalize("NFKD", re.sub(r"\s/\w+/?$", "", tekst)).upper()
+    return _RECHTSVORM.sub("", re.sub(r"[^A-Z0-9]", "", kaal))
+
+
+def naamgenoten(inhoud, namen):
+    """De CIK van elke onderneming in de naamlijst van de SEC met een van deze namen. Een naam bewijst niets."""
+    gezocht = {_naam(n) for n in namen} - {""}
+    return sorted({r["cik_str"] for r in json.loads(inhoud).values() if _naam(r["title"]) in gezocht})
+
+
+class Verslagfeit(NamedTuple):
+    """Een bedrag over een periode uit een XBRL-instantie, met de as en het lid van elke uitsplitsing."""
+    begrip: str
+    start: str
+    eind: str
+    valuta: str
+    per_aandeel: bool
+    uitsplitsing: tuple[tuple[str, str], ...]
+
+
+def verslagfeiten(inhoud, cik):
+    """Per feit in een standaardbegrip het bedrag, of None als de opgaven elkaar tegenspreken. ValueError als de
+    instantie onleesbaar is of een andere onderneming betreft."""
+    namen = {}
+    try:
+        parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
+        for gebeurtenis, item in parser:
+            if gebeurtenis == "start-ns" and namen.setdefault(*item) != item[1]:
+                raise ValueError("Een voorvoegsel verwijst naar twee taxonomieën.")
+        wortel = parser.root
+    except ET.ParseError as fout:
+        raise ValueError("Onleesbare XBRL-instantie.") from fout
+
+    def standaard(uri, naam):
+        if ifrs_namespace(uri):
+            return samengesteld(IFRS, naam)
+        return samengesteld(US_GAAP, naam) if fasb_namespace(uri, US_GAAP) else None
+
+    def begrip(tekst):
+        prefix, _, naam = (tekst or "").strip().partition(":")
+        return standaard(namen.get(prefix, ""), naam) or f"#{(tekst or '').strip()}"
+
+    contexten, eigen = {}, False
+    for context in wortel.findall(_I + "context"):
+        entiteit, periode = context.find(_I + "entity"), context.find(_I + "period")
+        if entiteit is None or periode is None:
+            continue
+        nummer = entiteit.findtext(_I + "identifier", "").strip()
+        if not nummer.isdigit() or int(nummer) != cik:
+            continue
+        eigen = True
+        start, eind = (periode.findtext(_I + soort, "").strip()[:10] for soort in ("startDate", "endDate"))
+        if start and eind:
+            contexten[context.get("id")] = start, eind, tuple(sorted(
+                (begrip(lid.get("dimension")), begrip(lid.text)) for deel in (_I + "segment", _I + "scenario")
+                for vak in context.iter(deel) for lid in vak))
+    if not eigen:
+        raise ValueError("De XBRL-instantie hoort bij een andere onderneming.")
+
+    def munt(maat):
+        prefix, _, code = (maat or "").strip().partition(":")
+        return code if namen.get(prefix) == ISO4217 else None
+
+    eenheden = {}
+    for unit in wortel.findall(_I + "unit"):
+        teller, noemer = (unit.findtext(f"{_I}divide/{_I}{deel}/{_I}measure", "") for deel in ("unitNumerator", "unitDenominator"))
+        per_stuk = noemer.strip().rpartition(":")[2] == "shares"
+        if valuta := munt(teller if per_stuk else unit.findtext(_I + "measure") if len(unit) == 1 else None):
+            eenheden[unit.get("id")] = valuta, per_stuk
+
+    opgaven = defaultdict(list)
+    for feit in wortel:
+        context, eenheid = contexten.get(feit.get("contextRef")), eenheden.get(feit.get("unitRef"))
+        uri, _, naam = feit.tag.removeprefix("{").partition("}")
+        if not (context and eenheid and (tag := standaard(uri, naam))):
+            continue
+        start, eind, leden = context
+        try:
+            bedrag, decimalen = Decimal(feit.text or ""), feit.get("decimals")
+            marge = Decimal(0) if decimalen == "INF" else Decimal("0.5").scaleb(-int(decimalen))
+            if not bedrag.is_finite():
+                raise ValueError
+        except (DecimalException, TypeError, ValueError):
+            bedrag = marge = None
+        opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append((bedrag, marge))
+    return {feit: _beste_feit(waarden)[0] for feit, waarden in opgaven.items()}
 
 
 _ARCHIEF = "https://www.sec.gov/Archives/edgar/data"

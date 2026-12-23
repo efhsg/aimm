@@ -53,6 +53,42 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
     return uit
 
 
+def tussentijds(reeks, dagen, deler, splitsingen):
+    """De aandelenbasis van het tussentijdse bericht bij de jaarwinst: per soort de splitsingen die het bericht wel en de
+    jaarwinst niet bevat, en de laatste koers op de basis van het bericht. Wat onzeker is, staat er met zijn soort."""
+    aandeel = (reeks or {}).get("per_aandeel") or {}
+    bericht = (aandeel.get("tussentijds") or {}).get("bericht")
+    if not bericht or "jaren" not in aandeel["winst"]:
+        return None
+    lijst, bekend = splitsingen.get("lijst", []), bericht["bekend_op"]
+    if "reden" in splitsingen or splitsingen["tot"] < bekend:
+        onzeker = {"onzeker": {"soort": "splitsingshistorie", "tot": splitsingen.get("tot")}}
+        return {"jaar": dict.fromkeys(aandeel["winst"]["jaren"][0]["bedragen"], onzeker), "koers": onzeker}
+    laag, hoog = (sum(s["datum"] <= dag for s in lijst) for dag in (bericht["eind"], bekend))
+    basis = laag if laag == hoog else _verwerkt_door_sec(lijst[laag:hoog], hoog, bekend)
+    winsten = _Winsten(sorted(aandeel["verslagen"], key=lambda v: v["eind"]), lijst).jaar(aandeel["winst"]["boekjaar"])[1]
+
+    def omrekening(soort):
+        van = winsten.get(soort, {}).get("basis")
+        if van is None or basis is None or van > basis:
+            open_ = next((s for s in reversed(lijst) if s["datum"] <= bekend), None)
+            return {"onzeker": {"soort": "winst", **open_} if open_ else {"soort": "splitsingshistorie", "tot": None}}
+        return {"splitsingen": lijst[van:basis]}
+
+    uit = {"jaar": {soort: omrekening(soort) for soort in aandeel["winst"]["jaren"][0]["bedragen"]}}
+    if dagen:
+        dag = max(dagen)
+        op_basis = _op_basis({"waarde": "", "valuta": None, "basis": basis, "bekend_op": bekend},
+                             {"datum": dag, "waarde": str(dagen[dag][0] / deler)}, dagen, splitsingen, lambda _: None, terug=True)
+        uit["koers"] = {k: op_basis[k] for k in ("onzeker", "splitsingen") if k in op_basis}
+    return uit
+
+
+def _verwerkt_door_sec(splitsingen, hoog, bekend_op):
+    """Een SEC-verslag van na een splitsing verwerkt haar; op de dag van de splitsing zelf is dat onzeker."""
+    return None if any(s["datum"] == bekend_op for s in splitsingen) else hoog
+
+
 def _vervanging(na, tot, gemeld, begin, grenzen):
     """De aanwijzing dat de aandelen na dag `na` en tot en met dag `tot` zijn vervangen, of None.
 
@@ -197,8 +233,7 @@ class _Winsten:
                         gevonden["eerder" if n < i else "later"].add(passend[0])
         eerder, later = (next(iter(g)) if len(g) == 1 else None for g in gevonden.values())
         # Bij SEC verwerkt een verslag van na de splitsing haar ook. Bij ESEF bewijst een latere registratie dat niet.
-        op_de_dag = any(s["datum"] == versie["bekend_op"] for s in self.splitsingen[laag:hoog])
-        datum = hoog if versie["soort"] == "SEC" and not op_de_dag else None
+        datum = _verwerkt_door_sec(self.splitsingen[laag:hoog], hoog, versie["bekend_op"]) if versie["soort"] == "SEC" else None
         if eerder is not None and later is not None and eerder != later:
             return None
         return next((basis for basis in (eerder, later) if basis is not None), datum)

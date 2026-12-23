@@ -24,10 +24,12 @@ export type Boekjaar<Feit = unknown> = Verhouding<Feit> & {
 export type Spreiding = { laagste?: string; mediaan?: string; hoogste?: string };
 export type Historie<Feit = unknown> = { reden: string } | (Spreiding & { reden?: undefined; jaren: Boekjaar<Feit>[]; voor: Spreiding });
 type Bekend = Exclude<Historie, { reden: string }>;
-/** De laatste koers / winst, met de dag van haar slotkoers: die kan ouder zijn dan vandaag. */
-export type Actueel = { waarde: string; datum: string; winst: string; valuta: string; jaar: number; leeftijd: number;
-  /** Door een ontbrekend jaarverslag ouder dan de winst in beide reeksen. */
-  ouder: boolean };
+type Laatste = { waarde: string; winst: string; valuta: string; leeftijd: number };
+/** De laatste koers / winst op de jaarwinst en op de laatste twaalf maanden, met de dag van haar slotkoers: die kan ouder zijn dan vandaag. */
+export type Actueel = { datum: string;
+  /** `ouder`: door een ontbrekend jaarverslag ouder dan de winst in beide reeksen. */
+  jaarwinst?: Laatste & { jaar: number; ouder: boolean };
+  twaalf?: Laatste & { eind: string } };
 
 export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${getalOfDeel(s.oud)}`;
 export const berekend = (reeks: (Verhouding | undefined)[]) => reeks.some(v => v?.waarde != null);
@@ -46,6 +48,7 @@ const [BOVEN, PLOT, REGEL, STRAAL] = [16, 190, 16, 6];
     twee waarden en hun winst niet naast elkaar in een kolom passen. */
 export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Bekend; actueel?: Actueel }) {
   const [svg, breed] = useBreedte(640);
+  const { jaarwinst, twaalf } = actueel ?? {};
   const rijen = [
     ...jaren.map(j => ({ kop: String(j.jaar), nu: false, open: j.voor?.waarde, dicht: j.waarde, leeg: stand(j), regels: [
       `${eps(j.voor)} \u2192 ${eps(j)}`,
@@ -53,17 +56,21 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
       ...j.voor?.waarde == null && (j.waarde != null || stand(j.voor) !== stand(j)) ? [`jaar ervoor: ${stand(j.voor)}`] : [],
       ...j.waarde == null && j.voor?.waarde != null ? [`jaar zelf: ${stand(j)}`] : [],
       ...j.overgang?.map(s => `splitsing ${verhouding(s)}`) ?? []] })),
-    ...actueel ? [{ kop: kort(actueel.datum), nu: true, open: actueel.waarde, dicht: undefined, leeg: "", regels: [
-      `${perAandeel(actueel.winst, "").trim()} \u00b7 ${oud(actueel.leeftijd, "mnd")}`, ...actueel.ouder ? [OUDER] : []] }] : [],
+    ...actueel ? [{ kop: kort(actueel.datum), nu: true, open: jaarwinst?.waarde, dicht: twaalf?.waarde, leeg: "", regels: [
+      ...jaarwinst ? [`${perAandeel(jaarwinst.winst, "").trim()} \u00b7 ${oud(jaarwinst.leeftijd, "mnd")}`] : [], ...jaarwinst?.ouder ? [OUDER] : [],
+      ...twaalf ? [`\u2248 ${perAandeel(twaalf.winst, "").trim()} \u00b7 ${oud(twaalf.leeftijd, "mnd")}`, `t/m ${kort(twaalf.eind)}`] : []] }] : [],
   ];
   const max = Math.max(...rijen.flatMap(r => [Number(r.open ?? 0), Number(r.dicht ?? 0)])) || 1;
   const ligt = breed / rijen.length < 130;
   const stap = rondeStap(max / (ligt ? 3 : 4));
   const raster = Array.from({ length: Math.floor(max / stap) + 1 }, (_, i) => i * stap);
-  const [links, rechts] = ligt ? [96, 48] : [36, 0];
+  const rechts = ligt ? 48 : 0;
+  // Liggend past de waarde links van het laagste laatste punt tussen de datum en dat punt; daarvoor schuift de nullijn zo nodig op.
+  const deel = jaarwinst && twaalf ? Math.min(Number(jaarwinst.waarde), Number(twaalf.waarde)) / max : 1;
+  const links = !ligt ? 36 : deel < 1 ? Math.max(96, (141 - deel * (breed - rechts)) / (1 - deel)) : 96;
   // De waarde loopt liggend naar rechts en staand omhoog.
   const op = (w: number) => ligt ? links + w / max * (breed - links - rechts) : BOVEN + (1 - w / max) * PLOT;
-  const laatste = actueel ? Math.max(actueel.ouder ? 170 : 0, (breed - links) / rijen.length) : 0;
+  const laatste = actueel ? Math.max(jaarwinst?.ouder ? 170 : twaalf ? 140 : 0, (breed - links) / rijen.length) : 0;
   const kolom = (breed - links - laatste) / jaren.length;
   const hoog = rijen.map(r => 34 + r.regels.length * REGEL);
   const begin = (i: number) => ligt ? 20 + hoog.slice(0, i).reduce((a, b) => a + b, 0) : links + i * kolom;
@@ -76,8 +83,11 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
       j.voor?.waarde ? getal(j.voor.waarde) : stand(j.voor)}${winst(j.voor)}; op die van het jaar zelf ${
       j.waarde ? getal(j.waarde) : stand(j)}${winst(j)}${
       j.overgang ? `; splitsing ${opsomming.format(j.overgang.map(verhouding))}` : ""}`).join(". ")}.${
-      actueel ? ` ${dag(actueel.datum)}: ${getal(actueel.waarde)}, verwaterde winst per aandeel ${perAandeel(actueel.winst, actueel.valuta)} over ${
-        actueel.jaar}, ${oud(actueel.leeftijd)}${actueel.ouder ? `, ${OUDER}` : ""}.` : ""}`}>
+      actueel ? ` ${dag(actueel.datum)}: ${[
+        jaarwinst && `${getal(jaarwinst.waarde)}, verwaterde winst per aandeel ${perAandeel(jaarwinst.winst, jaarwinst.valuta)} over ${
+          jaarwinst.jaar}, ${oud(jaarwinst.leeftijd)}${jaarwinst.ouder ? `, ${OUDER}` : ""}`,
+        twaalf && `ongeveer ${getal(twaalf.waarde)}, geschatte winst per aandeel ${perAandeel(twaalf.winst, twaalf.valuta)} over twaalf maanden tot en met ${
+          dag(twaalf.eind)}, ${oud(twaalf.leeftijd)}`].filter(Boolean).join("; ")}.` : ""}`}>
     {rijen.map((r, i) => r.nu && <rect key={r.kop} className={styles.nieuwstejaar} rx={8}
       {...ligt ? { x: 0, y: begin(i), width: breed, height: maat(i) } : { x: begin(i), y: 0, width: maat(i), height: hoogte }}/>)}
     {raster.map(w => ligt ? <g key={w}>
@@ -96,9 +106,9 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
       const tekst = ligt ? 6 : dwars;
       const kopregel = ligt ? dwars + 4 : BOVEN + PLOT + 24;
       // Staand staat het open punt links en het dichte rechts; liggend staat elke waarde aan de buitenkant van haar punt.
-      const label = (w: number, naarLinks: boolean) => {
+      const label = (w: number, naarLinks: boolean, schatting = false) => {
         const [x, y] = plek(w);
-        return <text x={x + (naarLinks ? -11 : 11)} y={y + 4} textAnchor={naarLinks ? "end" : "start"} className={`${styles.waardelabel} ${vet ?? ""}`}>{getal(w)}</text>;
+        return <text x={x + (naarLinks ? -11 : 11)} y={y + 4} textAnchor={naarLinks ? "end" : "start"} className={`${styles.waardelabel} ${vet ?? ""}`}>{schatting && "\u2248 "}{getal(w)}</text>;
       };
       return <g key={r.kop}>
         {open == null && dicht == null && <>
@@ -106,11 +116,11 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
             : { x: begin(i) + 4, y: BOVEN, width: maat(i) - 8, height: PLOT }}/>
           <text x={ligt ? (links + breed) / 2 : dwars} y={ligt ? dwars + 4 : BOVEN + PLOT / 2 + 4} textAnchor="middle" className={styles.ontbreektekst}>{r.leeg}</text>
         </>}
-        {open != null && dicht != null && <Pijl van={plek(open)} naar={plek(dicht)}/>}
-        {dicht != null && <circle cx={plek(dicht)[0]} cy={plek(dicht)[1]} r={STRAAL} className={styles.dichtpunt}/>}
+        {open != null && dicht != null && <Pijl van={plek(open)} naar={plek(dicht)} schatting={r.nu}/>}
+        {dicht != null && <circle cx={plek(dicht)[0]} cy={plek(dicht)[1]} r={STRAAL} className={r.nu ? styles.geschatpunt : styles.dichtpunt}/>}
         {open != null && <circle cx={plek(open)[0]} cy={plek(open)[1]} r={STRAAL} className={styles.openpunt}/>}
-        {open != null && label(open, !r.nu && (!ligt || dicht != null && open <= dicht))}
-        {dicht != null && label(dicht, ligt && open != null && dicht < open)}
+        {open != null && label(open, (!r.nu || dicht != null) && (!ligt || dicht != null && open <= dicht))}
+        {dicht != null && label(dicht, ligt && open != null && dicht < open, r.nu)}
         <g textAnchor={ligt ? "start" : "middle"}>
           <text x={tekst} y={kopregel} className={vet ?? styles.naam}>{r.kop}</text>
           {r.regels.map((regel, n) => <text key={regel} x={tekst} y={kopregel + (n + 1) * REGEL + (ligt ? 4 : 0)}>{regel}</text>)}
@@ -120,13 +130,13 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
   </svg>;
 }
 
-/** Van de oude naar de nieuwe winst; te dicht bijeen voor een pijlpunt blijft alleen de lijn. */
-function Pijl({ van: [x1, y1], naar: [x2, y2] }: { van: readonly [number, number]; naar: readonly [number, number] }) {
+/** Van de oude naar de nieuwe winst, gestreept naar een schatting; te dicht bijeen voor een pijlpunt blijft alleen de lijn. */
+function Pijl({ van: [x1, y1], naar: [x2, y2], schatting }: { van: readonly [number, number]; naar: readonly [number, number]; schatting: boolean }) {
   const afstand = Math.hypot(x2 - x1, y2 - y1);
   const [rx, ry] = [(x2 - x1) / (afstand || 1), (y2 - y1) / (afstand || 1)];
   const hoek = (terug: number, opzij: number) => `${x2 - rx * terug - ry * opzij},${y2 - ry * terug + rx * opzij}`;
   return <>
-    <line x1={x1} y1={y1} x2={x2} y2={y2} className={styles.verschuiving}/>
+    <line x1={x1} y1={y1} x2={x2} y2={y2} className={styles.verschuiving} strokeDasharray={schatting ? "4 3" : undefined}/>
     {afstand > 2 * STRAAL + 12 && <polygon points={[hoek(STRAAL, 0), hoek(STRAAL + 10, 5), hoek(STRAAL + 10, -5)].join(" ")} className={styles.dichtpunt}/>}
   </>;
 }

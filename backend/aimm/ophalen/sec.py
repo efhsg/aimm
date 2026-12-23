@@ -7,6 +7,7 @@ from ..brondata import Bronbestand
 from .web import Antwoord, haal
 
 _URL = "https://data.sec.gov"
+_ARCHIEF = "https://www.sec.gov"
 
 
 class Sec:
@@ -32,7 +33,22 @@ class Sec:
             bestanden["SEC-indieningen"] = Bronbestand(indieningen.opgehaald_op, indieningen.inhoud)
         return bestanden
 
-    def bijlagen(self, cik, dossiers):
+    def namen(self):
+        """De naam en het nummer van elke onderneming met een notering bij de SEC."""
+        return {"SEC-namen": self._verplicht(haal(f"{_ARCHIEF}/files/company_tickers.json", "SEC", self._user_agent))}
+
+    def lijsten(self, ciks):
+        """Per onderneming haar indieningen."""
+        return {f"SEC-indieningen {cik}": self._verplicht(self.indieningen(cik)) for cik in ciks}
+
+    @staticmethod
+    def _verplicht(antwoord):
+        if antwoord.inhoud is None:
+            raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
+        return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+
+    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_htm.xml")):
+        """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt."""
         bestanden = {}
         for nummer in dossiers:
             if not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", nummer):
@@ -42,19 +58,21 @@ class Sec:
             if not index.inhoud:
                 continue
             html = index.inhoud.decode(errors="replace")
-            patroon = re.compile(r'href=["\']' + pad + r'([\w.-]+\.xml)["\']', re.I)
+            # Bij een gezamenlijke indiening verwijst de index naar het nummer van een van de andere indieners.
+            map_ = rf'href=["\']/Archives/edgar/data/\d+/{nummer.replace("-", "")}/'
+            patroon = re.compile(map_ + r'([\w.-]+\.xml)["\']', re.I)
             links = set(patroon.findall(html))
             instanties = {naam for rij in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S)
                           if re.search(r">\s*EX-101\.INS\s*<", rij, re.I)
                           for naam in patroon.findall(rij)}
             # Een SEC-schema kan de presentatie en berekeningen zelf bevatten.
-            if any(not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml")):
-                schemas = set(re.findall(r'href=["\']' + pad + r'([\w.-]+\.xsd)["\']', html, re.I))
+            if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml")):
+                schemas = set(re.findall(map_ + r'([\w.-]+\.xsd)["\']', html, re.I))
                 if len(schemas) == 1:
                     schema = self._archief(pad + schemas.pop())
                     if schema.inhoud:
                         bestanden[nummer + ".xsd"] = Bronbestand(schema.opgehaald_op, schema.inhoud)
-            for soort in ("_cal.xml", "_pre.xml", "_htm.xml"):
+            for soort in soorten:
                 namen = [naam for naam in links if naam.lower().endswith(soort)]
                 if soort == "_htm.xml" and not namen:
                     namen = list(instanties)
@@ -68,4 +86,4 @@ class Sec:
     def _archief(self, pad):
         time.sleep(0.1)
         accept = "text/html" if pad.endswith(".htm") else "application/xml, text/xml"
-        return haal("https://www.sec.gov" + pad, "SEC", self._user_agent, accept=accept)
+        return haal(_ARCHIEF + pad, "SEC", self._user_agent, accept=accept)
