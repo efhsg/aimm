@@ -27,12 +27,15 @@ ontbreekt. Beide fouten zijn op `bcccb67` gereproduceerd met nagebootste fouten.
 De belegger begrijpt welke cijfers bruikbaar blijven, welke beperking erop rust
 en wat er misging. De beheerder kan de juiste bron herstellen.
 
-- Laat de bestaande beslissingen van Normalisatie over de gegevensbasis en het
-  voorbehoud intact. Geef de nog geldige, verschillende meldingen samen door.
-  Behoud bij elke fout het verband met de betrokken levering of opvraag.
+- Normalisatie blijft de gegevensbasis op dezelfde manier kiezen. Behoud de
+  betekenis van elk voorbehoud. Maak bij de getoonde cijfers duidelijk wat
+  ontbreekt en welke uitkomsten daardoor openblijven. Is de nieuwste levering
+  niet gekozen, vermeld dan ook waarom.
+- Geef geldige meldingen samen door, elk bij de juiste levering of opvraag.
   Vermijd herhaling van dezelfde oorzaak via meerdere routes. Een mislukking
-  elders maakt bruikbare cijfers niet ongeldig. Een achterhaalde melding
-  verdwijnt volgens de bestaande geldigheidsregels.
+  elders maakt bruikbare cijfers niet ongeldig. Behoud de bestaande
+  geldigheidsregels. Maak onderscheid tussen de oorzaak van een mislukte
+  opvraag en wat nu nog onleesbaar is.
 - Opslag onderscheidt bij het zoeken, controleren en lezen van bronbestanden
   bevestigd ontbreken van onvoldoende toegang of andere leesfouten. Houd de
   werkelijke oorzaak en beschikbare broncontext vast, ook voor een bevestiging.
@@ -47,14 +50,22 @@ en wat er misging. De beheerder kan de juiste bron herstellen.
 ## Acceptatie
 
 1. Herhaal de combinatieproef bij openen. Controleer het voorbehoud en de
-   leesfout apart, samen en na herstel van elk van beide. Controleer ook een
-   nog geldige en een vervallen opvraagfout. Toon op de bestaande gebruikersroute
-   dat de relevante informatie aankomt zonder dubbeltelling of tegenspraak.
+   leesfout apart, samen en na herstel van elk van beide. Toon op de bestaande
+   gebruikersroute ook het volgende zonder dubbeltelling of tegenspraak.
+   - In de getoonde levering ontbreekt alleen jaarverslag 2025, in de nieuwere
+     ook 2024. Het is duidelijk waarom de nieuwere afvalt, dat 2024 bruikbaar
+     blijft en dat alleen uitkomsten die van 2025 afhangen openblijven.
+   - Laat een verversing stranden op een leesfout. Herstel de toegang en open
+     zonder nieuwe levering. De mislukte verversing en haar oorzaak blijven
+     zichtbaar, zonder te suggereren dat de bron nog onleesbaar is. Controleer
+     dat de opvraagfout verdwijnt zodra er een levering is opgehaald na het
+     begin van die opvraag.
 2. Vergelijk op dezelfde invoer aanwezig, werkelijk afwezig en geweigerde toegang.
    Controleer bij een leesfout ook de terugval tussen caches, de bevestiging
-   en de route via de database. De melding benoemt oorzaak, levering en bron
-   waar bekend. Geen interne fout of ongewenste bronvraag. Laat de echte
-   gedeelde cache ongemoeid.
+   en de route via de database. Ook met geweigerde toegang tot dat bestand
+   start de app en toont ze de opgeslagen cijfers.
+   De melding benoemt oorzaak, levering en bron waar bekend. Geen interne
+   fout of ongewenste bronvraag. Laat de echte gedeelde cache ongemoeid.
 3. Vergelijk de geraakte routes vóór en na met de bestaande proeven. Controleer
    dat bij normale invoer dezelfde leveringen en analyses beschikbaar zijn.
    Rapporteer wat de tegenproeven aantonen en welke risico’s overblijven.
