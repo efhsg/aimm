@@ -1,13 +1,13 @@
 # 07h — Prijs van Europese banken
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
 Op **Prijs** kan de belegger bij Europese banken beter beoordelen hoeveel eigen
 vermogen en jaarwinst aan gewone aandeelhouders toekomen. De bestaande drie tegels
 van [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md) tonen wat dat voor de
-prijs betekent. Een bewezen ondergrens voor het rendement kan al bruikbaar zijn.
+prijs betekent. Een bewezen ondergrens voor het rendement op boekwaarde kan al bruikbaar zijn.
 In **Bekijk bedragen → Herkomst** kan de belegger de gebruikte bedragen, eventuele
 aftrek en de bron van elk oordeel controleren.
 
@@ -69,8 +69,10 @@ moeder. De uitkomsten zijn referenties voor de bronproef, geen invoerregels.
 | [Santander](https://filings.xbrl.org/5493006QMFDDMYWIAM13/2025-12-31/ESEF/GB/0/5493006QMFDDMYWIAM13-2025-12-31-T01.json) | 14.101 − 622 = 13.479 | 14.890,304840 × 0,905 | 112.748 − 9.578 = hoogstens 103.170 geeft minstens 13,1% |
 
 De bedragen sluiten aan binnen de weergegeven afronding. De teller is rechtstreeks
-afgelezen. Voor boekwaarde en soort zijn ook de toelichtingen op het eigen vermogen
-en het geplaatste kapitaal relevant.
+afgelezen. Bij ING bleef één soort uitstaande gewone aandelen in
+[07g](../.archive/07g-koers-tegenover-boekwaarde/implementation/report.md)
+onbewezen. Voor ING, ABN AMRO, Nordea en Santander legt deze bronproef geen
+afzonderlijke toets van de aandelenklasse vast.
 
 - **ING**, noten 28 en 19. De kolommen voor kapitaal en agio samen 17.147,
   overige reserves −3.080 en ingehouden winst 35.630 sluiten op 49.698.
@@ -98,9 +100,12 @@ en het geplaatste kapitaal relevant.
 2. Controleer Nordea en Santander. Een bewezen gewone winst naast een bovengrens
    voor positieve boekwaarde levert een ondergrens voor het rendement op.
    Bij een onzekere klasse of stand staat de reden bij de beurswaarde.
-3. Toon in de Loop de winst ten opzichte van 07g op dezelfde invoer per bank,
-   inclusief het effect op koers/boekwaarde, en wat de bron nog niet bewijst.
-   Laat zien dat de generieke regel bij meer dan één bank een bruikbare
-   prijsuitkomst toevoegt. Een niet eenduidig te lezen publicatie mag met
+3. Vergelijk in de Loop per bank de uitkomsten met 07g op dezelfde invoer.
+   Het volstaat als de generieke regel bij minstens twee banken het rendement
+   op boekwaarde voor het eerst vaststelt of aantoonbaar begrenst. Toon per bank
+   ook wat er verandert aan koers/boekwaarde of waarom die openblijft.
+   Koers/boekwaarde en rendement op de koers vereisen een betrouwbare beurswaarde,
+   dus ook een bewezen aandelenklasse en een betrouwbaar aantal aandelen.
+   Een niet eenduidig te lezen publicatie mag met
    concrete reden openblijven. Toets een andere periode of tabelvorm en een
    tegenstrijdig bedrag. Behoud eerder betrouwbare cijfers, ook buiten de proef.
