@@ -10,7 +10,7 @@ Hoort bij de specs [07c](../../../.ai/features/.archive/07c-actualiteit-van-de-w
 [07e](../../../.ai/features/07e-uitkering-in-de-prijs/spec.md),
 [07f](../../../.ai/features/07f-koers-tegenover-gemiddelde-winst/spec.md),
 [07g](../../../.ai/features/07g-koers-tegenover-boekwaarde/spec.md) en
-[Prijs, elk feit één keer](../../../.ai/features/prijs-leesbaarheid/spec.md).
+[Prijs, elk feit één keer](../../../.ai/features/.archive/prijs-leesbaarheid/spec.md).
 Het volgt het [ontwerp van AIMM](../design.md).
 
 De vijf stappen raken hetzelfde scherm. Los ontworpen zou **Prijs** zeven tegels krijgen

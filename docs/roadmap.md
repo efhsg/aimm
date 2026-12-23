@@ -32,7 +32,7 @@ bij een getal door `≈`. De stap staat op `main` en raakt alleen de rapportage.
 
 Een beoordeling van **Prijs** als kritisch belegger op 22 december 2026 leverde zes
 conceptspecs op: 07c tot en met 07g in de tabel hieronder en
-[Prijs, elk feit één keer](../.ai/features/prijs-leesbaarheid/spec.md), die alleen de
+[Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md), die alleen de
 rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmethodes:
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
@@ -40,7 +40,7 @@ Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen
 Erwin geaccepteerd. De spec Prijs, elk feit één keer is goedgekeurd. 07d tot en met 07g zijn nog niet gereviewd.
 Deze vijf zijn nog niet gebouwd.
 
-**Nu aan de beurt** is [Prijs, elk feit één keer](../.ai/features/prijs-leesbaarheid/spec.md). Erwin koos dat
+**Nu aan de beurt** is [Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md). Erwin koos dat
 op 23 december 2026. Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
 cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die

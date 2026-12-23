@@ -8,7 +8,7 @@
 
 Op **Prijs** kloppen de bedragen, maar het scherm zegt sommige dingen dubbel, andere half en
 één ding tegenstrijdig. Bij Shell Amsterdam staat sinds
-[stap 07c](../.archive/07c-actualiteit-van-de-winst/spec.md) nog het volgende.
+[stap 07c](../07c-actualiteit-van-de-winst/spec.md) nog het volgende.
 
 | Nu | Na deze stap |
 |---|---|
@@ -35,13 +35,13 @@ Alleen de notatie van de datum verandert.
 
 ## Weergave
 
-Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
-in de [schets voor Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
+Het [ontwerp voor Prijs na 07c–07g](../../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Shell](../../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
 De schets past de punten van deze stap al toe. Voor de tekst geldt wat hieronder staat.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[cijfers en taal](../../../docs/ontwerp/design.md#5-cijfers-en-taal). Het ontwerp schrijft al
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
+[cijfers en taal](../../../../docs/ontwerp/design.md#5-cijfers-en-taal). Het ontwerp schrijft al
 voor dat een statusregel elk feit één keer noemt en dat de notatie Nederlands is.
 Deze stap past dat toe op Prijs. Werk het ontwerp alleen bij waar het een regel mist.
 
@@ -72,9 +72,9 @@ Open **Prijs** bij Shell Amsterdam, Ahold Delhaize en Netflix.
 ## Buiten deze stap
 
 - Nieuwe cijfers of vergelijkingen. Die staan in
-  [07d](../07d-winst-sinds-het-jaarverslag/spec.md) en [07e](../07e-uitkering-in-de-prijs/spec.md).
+  [07d](../../07d-winst-sinds-het-jaarverslag/spec.md) en [07e](../../07e-uitkering-in-de-prijs/spec.md).
 - De keuze van de publicatie. Bij Shell komt dezelfde winst over 2025 (3,00 USD) in de tegel uit de Britse
   indiening, bekend op 18 maart 2026, en per boekjaar uit de Nederlandse, van 12 maart 2026. Dat bepaalt de analyse
   en niet de rapportage. Het bedrag is gelijk, dus het oordeel verandert er niet door.
 - Verdienkracht en **Mijn aandelen**.
-- De [open punten](../../../docs/ontwerp/design.md#open-punten) van het ontwerp.
+- De [open punten](../../../../docs/ontwerp/design.md#open-punten) van het ontwerp.
