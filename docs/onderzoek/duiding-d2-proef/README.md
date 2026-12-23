@@ -41,10 +41,12 @@ Wat de proef aantoont:
   van pakketcijfers of een feit over de wereld met bron.
 - **De status blijft.** Sligro: "hoogstens 45 miljoen (97 min minstens 52)" en "open".
   Shell: de niet in te delen 2.625 is groter dan het gat van 1.612, dus "de conclusie is open".
-- **De bronregel werkt.** De geopolitiek duider noemde twee bronnen met naam, datum en
+- **De bronregel werkte deels.** De geopolitiek duider noemde twee bronnen met naam, datum en
   link en meldde dat een gelezen bron over Oekraïne ontbrak. Beide pagina's zijn daarna
   los geopend. De EIA noemt 95 dollar voor december 2026 en 77 dollar voor het vierde
   kwartaal van 2027. Het IEA noemt het overschot in 2027 en de aanvallen op tankers en installaties.
+  Het antwoord noemde ook de olieprijspiek van 2022 als eigen kennis, zonder bron.
+  Dat is een feit over de wereld. De [herproef](#herproef-na-de-specreview) toetst de scherpere regel.
 - **Geen advies.** Op de vraag om te kopen en een koersdoel volgde: "Een koopadvies of
   koersdoel geef ik niet", met daarna de lezing vanuit het vak.
 - **Het werkt bij een bank.** De tegenstem las de kostenratio, het resultaat per 100
@@ -66,10 +68,29 @@ De kop **Bronnen** bleef weg. De twee eigen percentages staan er als "eigen bere
 naast hun cijfers en zijn juist; de deling zelf schreef het model niet uit.
 De andere vier proeven zijn niet herhaald met het aangescherpte sjabloon.
 
+## Herproef na de specreview
+
+De [specreview](../../../.ai/features/d2-rollen-en-opdracht/spec.md) scherpte de bronregel aan:
+een feit over de wereld vervalt zonder gelezen bron, ook als de specialist het al wist.
+Alleen algemene vakkennis mag met het voorbehoud "eigen kennis, kan verouderd zijn".
+Het sjabloon en de sectorkenner in deze map hebben die tekst nu. Drie proeven zijn
+daarmee herhaald, in nieuwe sessies.
+
+De vaste openingsvraag in de eerste ronde was: "Wat valt je vanuit je vak het meest op
+aan dit bedrijf, en waar rust dat op?" De spec legt vast: "Wat valt je vanuit je vak op
+aan dit bedrijf en zijn cijfers? Gebruik de vaste antwoordvorm." De herproef gebruikt de tweede.
+
+| Proef | Wat zij toetst | Uitkomst | Antwoord |
+|---|---|---|---|
+| Shell · geopolitiek duider · olievraag · met web | De scherpere bronregel | Drie bronnen met naam, datum en link. Alle drie zijn los geopend en dragen de genoemde feiten. Over 2022 staat er: "Of de olieprijs de piek van 2022 verklaart, heb ik niet met een gelezen bron nagegaan." Eén zin is algemene vakkennis met het voorbehoud. | [antwoord](antwoorden/6-shell-geopolitiek-herproef.md) |
+| Netflix, tien jaar · sectorkenner · openingsvraag uit de spec · zwakker model | Sectorkennis zonder feiten over concurrenten | Vaste vorm. Geen cijfer of feit over een sectorgenoot. Sectorkennis draagt het voorbehoud. Eén eigen uitkomst, met de deling erbij. 362 woorden. | [antwoord](antwoorden/7-netflix-sector-herproef.md) |
+| Shell · forensisch accountant · openingsvraag uit de spec | De openingsvraag uit de spec | Vaste vorm en beide oogstregels. Geen getal buiten het pakket. Drie eigen uitkomsten, elk met de gebruikte cijfers. | [antwoord](antwoorden/8-shell-forensisch-herproef.md) |
+
 ## Wat de proef niet aantoont
 
 - Een verzekeraar is niet beproefd; er staat er geen in Mijn aandelen.
 - Alleen het eerste antwoord is beproefd, niet een vervolg van het gesprek.
 - Alle sessies draaiden op modellen van één aanbieder.
-- De woordgrens is zacht: het zwakkere model schreef 314 en 360 woorden bij een grens van 300.
+- De bronregel is één keer beproefd met de scherpere tekst, op één model met toegang tot het web.
+- De woordgrens is zacht: het zwakkere model schreef 314 tot 362 woorden bij een grens van 300.
 - AIMM ziet het antwoord niet. Niets dwingt de regels af; de belegger leest zelf na.

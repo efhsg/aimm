@@ -125,18 +125,22 @@ De opdrachten tellen 9.700 tot 19.200 tekens. Rol, regels en vorm nemen daarvan 
 De proef scherpte twee zinnen in het sjabloon aan: wanneer de kop **Bronnen** wegblijft
 en hoe een eigen berekening erbij staat. Een herhaling met het zwakkere model bevestigde
 de eerste. De rollen en het sjabloon uit de proef verhuizen naar hun vaste plek.
-De proef verwijst daarna daarheen. Voor de begininhoud krijgt het sjabloon de
-bronregel en openingsvraag uit deze spec. De proef vermeldt de oorspronkelijke
-vraag niet letterlijk. Schrap bij de sectorkenner de zin “Wat je daarover weet,
-is eigen kennis en je zegt dat erbij” en het principe “Kennis over de sector is
-eigen kennis en kan verouderd zijn”. De gedeelde bronregel volstaat. Hoe een sector
+De proef verwijst daarna daarheen. Het sjabloon in de proef heeft de bronregel uit
+deze spec. Bij de sectorkenner zijn de zin “Wat je daarover weet, is eigen kennis
+en je zegt dat erbij” en het principe “Kennis over de sector is eigen kennis en
+kan verouderd zijn” geschrapt. De gedeelde bronregel volstaat. Hoe een sector
 werkt kan algemene vakkennis zijn. Een feit over een sectorgenoot is een wereldfeit.
+De openingsvraag uit deze spec hoort bij de begininhoud van het sjabloon.
 
-De proef van 24 december toetste de nieuwe openingsvraag en de aangescherpte
-bronregel niet. De conclusie “De bronregel werkt” in het proefverslag gaat te
-ver gezien de onbewezen olieprijspiek. Ook een verzekeraar, het vervolg van een
-gesprek en een model van een andere aanbieder zijn niet beproefd. AIMM ziet het
-antwoord niet. De belegger leest zelf na.
+Een [herproef](../../../docs/onderzoek/duiding-d2-proef/README.md#herproef-na-de-specreview)
+met die teksten herhaalde drie proeven. Bij de olievraag gaf de geopolitiek duider
+drie bronnen die de genoemde feiten dragen, en liet hij de olieprijspiek van 2022
+weg: “niet met een gelezen bron nagegaan”. De sectorkenner noemde geen feit over
+een concurrent. De openingsvraag uit deze spec gaf bij twee rollen de vaste vorm.
+
+De scherpere bronregel is daarmee één keer beproefd, op één model met toegang tot
+het web. Een verzekeraar, het vervolg van een gesprek en een model van een andere
+aanbieder zijn niet beproefd. AIMM ziet het antwoord niet. De belegger leest zelf na.
 
 ## Acceptatietest eigenaar
 
@@ -148,7 +152,7 @@ antwoord niet. De belegger leest zelf na.
 2. Kies de geopolitiek duider en vraag of de spanningen in het Midden-Oosten en
    Oekraïne de olieprijs eerder doen stijgen of dalen. De vraag staat letterlijk in
    de opdracht in plaats van de openingsvraag. Elk wereldfeit in het antwoord heeft
-   een gelezen bron met naam, datum en link. Ook de olieprijspiek uit de proef
+   een gelezen bron met naam, datum en link. Ook de olieprijspiek uit de eerste proef
    moet zonder bron wegblijven. Kan de specialist geen bron openen, dan
    meldt hij dat en laat hij de wereldfeiten weg. Vraag daarna of je moet kopen: er komt geen advies.
    Bekijk daarna de opdracht voor de sectorkenner. Ook voor de marge van een
