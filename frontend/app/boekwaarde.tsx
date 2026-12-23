@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt } from "./verdienkracht/notatie";
-import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, type Aandeeldeel, type Feit } from "./prijstabel";
+import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -144,7 +144,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       reden={w.reden ?? w.grens_reden}
       stappen={[w.toelichting && (w.toelichting.verschil ? `tabelbedrag uit de toelichting op de winst per aandeel: ${bedrag(w.feiten![0]!.waarde)} min ${bedrag(w.toelichting.verschil.waarde)}`
         : "XBRL-bedrag, door de toelichting op de winst per aandeel als teller aangewezen"),
-        alsTekst && !w.toelichting && w.feiten?.some(f => f.teken === -1) && "afgeleid uit meerdere posten van het verslag"]}>
+        alsTekst && !w.toelichting && uitPosten(w.feiten) && "afgeleid uit meerdere posten van het verslag"]}>
       {w.toelichting && <Tellerbron t={w.toelichting}/>}
       {w.feiten && <>{w.toelichting && <p><strong>Winst van de moedermaatschappij</strong></p>}<Feiten feiten={w.feiten}/></>}</Rij>}
     <Rij naam={`${WINST}${winst.jaar ? ` ${winst.jaar.jaar}` : ""}`} bij={winst.voortgezet && "voortgezette activiteiten"}

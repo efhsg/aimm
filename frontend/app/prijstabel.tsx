@@ -10,6 +10,9 @@ export type Feit = {
   lid?: string;
   referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
 };
+/** Of een bedrag op Prijs uit meer dan één post is berekend. `feiten` noemt alleen wat meetelt, opgeteld of afgetrokken;
+    wat een bedrag bevestigt of kan bevatten, staat in eigen velden. */
+export const uitPosten = (feiten?: Feit[]) => (feiten?.length ?? 0) > 1;
 type Jaarwinst = { jaar: number; waarde?: string | null; reden?: string; feit?: Feit };
 type Uitkomst = {
   waarde?: string; valuta?: string; reden?: string;

@@ -1,4 +1,4 @@
-import { Rij, Winstbron, miljoenbedrag, type Feit } from "./prijstabel";
+import { Rij, Winstbron, miljoenbedrag, uitPosten, type Feit } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
@@ -149,7 +149,7 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
   });
   const stil = Object.keys(p.uitgesloten).filter(jaar => !buiten.some(([b]) => b === jaar));
   const afgeleid = SOORTEN.flatMap(s => {
-    const welke = jaren.filter(j => j[s].feiten?.some(f => f.teken === -1)).map(j => j.jaar);
+    const welke = jaren.filter(j => uitPosten(j[s].feiten)).map(j => j.jaar);
     return welke.length ? [`${s} (${jarenreeks(welke)})`] : [];
   });
   const kasregels = maat ? [geschat(maat.markeringen) && "≈: de kas is geschat", afleiding(maat.markeringen),

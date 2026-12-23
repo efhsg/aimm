@@ -37,6 +37,7 @@ Bank of America, Travelers en ASML.
 | --- | --- |
 | Staan de voorbeelden uit de bronproef in de tekst? | Ja, alle vijf aandelen. Shell: 27.582 (afgeleid) en ≈ 123.617 miljoen USD, koers in EUR. Ahold: 3.542 en 3,8%. Sligro: rendement 2023 open met reden, marge 0,5%. ABN AMRO: 64,4%, minstens 7,5%, koers / boekwaarde ontbreekt. NN: 1.369 en 1.509. |
 | Is afleiding herkenbaar buiten het bedrijfsresultaat? | Ja. Bank of America: totale inkomsten 113.097 (afgeleid) in 2025 en ook in 2021–2024. Travelers: winst na belasting. Bruto investeringen: Sligro 2022–2024 (2024: minstens 52, uit 10 en 42) en ASML 2019–2025, met grens en reden erbij. Open bedragen, zoals de vervangingsbehoefte van Nike, kregen geen aanduiding. Rechtstreeks gemelde bedragen, zoals 3.542 bij Ahold, ook niet. Verder verdween er bij de negen aandelen niets uit de tekst. |
+| Geldt dat ook voor bedragen op Prijs? | Ja, nagebootst. Nike met 2.307 gewoon en 100 preferent dividend: afgeleid. Met een aftrek van 100: afgeleid. Eén rechtstreekse post met bevestigende en mogelijke posten ernaast: geen aanduiding. Bank of America: winst na aftrek afgeleid, de rechtstreekse winst niet. |
 | Vervalt een ongeldige prijs? | Ja. Shell met een tweede leesverzoek zonder prijs: de koers verdwijnt, de jaarcijfers blijven. Tijdens het wachten valt er niets te kopiëren. |
 | Blijven voorbehouden staan tijdens verversen? | Ja. Sligro: geen regel verdwijnt en alleen de melding van de verversing komt erbij. Na afloop is de tekst weer gelijk. |
 | Ontbreekt er een getal? | Nee. Elk zichtbaar getal buiten de grafieken staat bij alle negen aandelen over tien jaar in de tekst. Alleen drie aslabels ontbreken. |
@@ -50,7 +51,7 @@ De typecontrole en de productiebuild slagen. Er is geen automatische test toegev
 - Een nieuwe grafiek komt alleen volledig mee als haar beschrijving (`aria-label`) alle waarden noemt.
 - Staat Prijs al open terwijl een andere sessie ververst, dan tonen scherm en pakket de eerdere prijs tot Prijs of het pakket opnieuw leest.
 - Verversen, ongeldige prijzen, late antwoorden en fouten zijn in de browser nagebootst, niet met een echte verversing bij de bron.
-- Een dividend na aftrek van minderheidsbelangen komt bij de negen aandelen niet voor; de aanduiding is met een nagebootst antwoord beproefd. Voor
-  boekwaarde en winst op Prijs na aftrek is zij niet beproefd.
+- Dividend en bankwinst uit meerdere posten komen bij de negen aandelen niet voor en zijn met nagebootste antwoorden beproefd. Voor een
+  boekwaarde na aftrek is de aanduiding niet beproefd.
 - Een notering in Britse pence is niet in het pakket beproefd.
 - De periode kiest de belegger op Verdienkracht; het venster zelf heeft geen periodekeuze.
