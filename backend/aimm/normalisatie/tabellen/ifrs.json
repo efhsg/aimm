@@ -319,6 +319,13 @@
       "verkoopresultaat_vaste_activa",
       "ifrs-full:GainsLossesOnDisposalsOfPropertyPlantAndEquipment",
       "ifrs-full:GainsLossesOnDisposalsOfInvestments"
+    ],
+    "waarderesultaten": [
+      "ifrs-full:GainsLossesOnFinancialAssetsAtFairValueThroughProfitOrLossMandatorilyMeasuredAtFairValue"
+    ],
+    "overige_baten": [
+      "ifrs-full:OtherIncome",
+      "ifrs-full:OtherOperatingIncomeExpense"
     ]
   },
   "verzekeraars": {

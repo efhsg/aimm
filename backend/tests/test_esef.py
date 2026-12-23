@@ -51,6 +51,24 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
     assert bedragen() == (None, "60")
     del resultaat["ifrs-full:TradingIncomeExpense"]
 
+    # Een waarderesultaat onder de kosten laat een totaal met overige baten volledig, een eigen handelsbaat niet.
+    vorm = dict(resultaat)
+    resultaat.clear()
+    resultaat.update({"bank_VoorKrediet": 1, "bank_Waardering": 1, verlies: -1})
+    staat["bank_VoorKrediet"] = {inkomsten: 1, kosten: -1}
+    waardering = ("ifrs-full:GainsLossesOnFinancialAssetsAtFairValueThroughProfitOrLossMandatorilyMeasuredAtFairValue",
+                  "bank_Waardering")
+    ankers.add(waardering)
+    assert bedragen() == (None, "60")
+    staat[inkomsten]["ifrs-full:OtherIncome"] = 1
+    assert bedragen() == ("100", "60")
+    ankers.add(("ifrs-full:TradingIncomeExpense", "bank_Waardering"))
+    assert bedragen() == (None, "60")
+    ankers -= {waardering, ("ifrs-full:TradingIncomeExpense", "bank_Waardering")}
+    del staat[inkomsten]["ifrs-full:OtherIncome"], staat["bank_VoorKrediet"]
+    resultaat.clear()
+    resultaat.update(vorm)
+
     staat[kosten]["ifrs-full:FinanceCosts"] = 1
     assert bedragen() == ("100", None)
     del staat[kosten]["ifrs-full:FinanceCosts"]
@@ -107,6 +125,18 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
              bruto: baten, beheer: {personeel: 1, ander: 1}}
     rij = jaar(posten, staat, {(beheer, ander)})
     assert (rij["inkomsten"], rij["kosten"]) == ("58670", "24711")
+    # Onzekerheid over een resultaat naast de baten laat de afzonderlijk bewezen kosten staan.
+    staat[resultaat]["bank:Resultaat"] = 1
+    breed = {(beheer, ander), (resultaat, "bank:Resultaat")}
+    rij = jaar(posten, staat, breed)
+    assert (rij["inkomsten"], rij["kosten"]) == (None, "24711")
+    baten["ifrs-full:OtherOperatingIncomeExpense"] = 1
+    assert jaar(posten, staat, breed)["inkomsten"] == "58670"
+    # Een post met eigen lasten naast de baten kan bedrijfskosten salderen.
+    staat["bank:Resultaat"] = {"ifrs-full:OtherIncome": 1, "ifrs-full:OtherExpenseByNature": -1}
+    rij = jaar(posten, staat, breed)
+    assert (rij["inkomsten"], rij["kosten"]) == (None, None)
+    del staat["bank:Resultaat"], staat[resultaat]["bank:Resultaat"], baten["ifrs-full:OtherOperatingIncomeExpense"]
     baten["bank:Deterioro"] = -1
     rij = jaar(posten, staat, {(beheer, ander), ("bank:Deterioro", verlies)})
     assert rij["inkomsten"] is None and "inkomsten" in rij["reden"] and rij["kosten"] == "24711"

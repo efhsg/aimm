@@ -61,6 +61,24 @@ def _onderdelen(staat, totaal, pad=()):
             yield post, gewicht * factor
 
 
+def _buiten_baten(staat, inkomsten, post, ankers):
+    """Of een positieve post naast het batentotaal dat totaal volledig laat.
+
+    Een kredietpost en badwill zijn geen baten. Een ander eigen resultaat telt alleen als eigen post buiten de
+    baten als het totaal zelf al de restpost overige baten bevat en de publicatie de post uitsluitend onder een
+    verkoop- of waarderesultaat of de winst verankert. Een anker aan een batensoort maakt het totaal onvolledig.
+    """
+    if post == _IFRS["badwill"]:
+        return True
+    eigen = _ankers_van(post, ankers)
+    if voorvoegsel(post) == IFRS or post in staat or not eigen:
+        return False
+    if eigen <= _KREDIETANKERS:
+        return True
+    restpost = any(w == 1 and _is(t, _OVERIGE_BATEN, ankers) for t, w in staat[inkomsten].items())
+    return restpost and eigen <= _RESULTATEN_BUITEN_BATEN and all((begrip, post) in ankers for begrip in eigen)
+
+
 def _volledige_baten(staat, totaal, inkomsten, krediet, ankers):
     # Volg de baten naar het resultaat vóór belasting. Een afzonderlijke
     # batenpost naast het totaal maakt dat totaal onvolledig.
@@ -72,15 +90,12 @@ def _volledige_baten(staat, totaal, inkomsten, krediet, ankers):
             continue
         # Na een resultaat vóór kredietlasten kunnen nog eigen posten
         # bij de kredietlast staan. Dat is geen uitsplitsing van de baten.
-        # Alleen de verankering aan een kredietlast toont dat; de naam niet.
         daarnaast = {post for post, w in takken.items() if w > 0 and post != tak}
         if not daarnaast:
             return True
         if not krediet.intersection(takken) or _KOSTEN not in dict(_onderdelen(staat, tak)):
             return False
-        return all(voorvoegsel(post) != IFRS and post not in staat
-                   and _ankers_van(post, ankers) and _ankers_van(post, ankers) <= _KREDIETANKERS
-                   for post in daarnaast)
+        return all(_buiten_baten(staat, inkomsten, post, ankers) for post in daarnaast)
     return False
 
 
@@ -90,28 +105,22 @@ _AFSCHRIJVING = _IFRS["afschrijvingen"]
 _PERSONEEL = _IFRS["personeelskosten"]
 _AFSCHRIJVINGEN = set(_IFRS["afschrijvingsposten"])
 _GEEN_BEDRIJFSKOSTEN = set(_IFRS["financiering_en_belasting"])
-_VERKOOPRESULTATEN = set(_IFRS["verkoopresultaten"])
+_BEDRIJFSKOSTEN = {_KOSTEN, _BEHEER, _PERSONEEL} | _AFSCHRIJVINGEN
+_OVERIGE_BATEN = set(_IFRS["overige_baten"])
+_RESULTATEN_BUITEN_BATEN = {*_IFRS["verkoopresultaten"], *_IFRS["waarderesultaten"], _VOOR_BELASTING, _NETTOWINST}
 
 
 def _brutobaten(staat, ankers, delen):
-    # Onder de brutobaten staan nog afzonderlijke verkoopresultaten,
+    # Onder de brutobaten staan nog afzonderlijke resultaten,
     # voorzieningen en waardeverminderingen. Geen extra bedrijfsbaten.
     resultaat = staat[_VOOR_BELASTING]
     baten = staat.get(_BRUTO, {})
-    if not (resultaat.get(_BRUTO) == 1 and not {_BEHEER, _AFSCHRIJVING, _KOSTEN, _PERSONEEL}.intersection(delen)
+    return (resultaat.get(_BRUTO) == 1 and not {_BEHEER, _AFSCHRIJVING, _KOSTEN, _PERSONEEL}.intersection(delen)
             and baten.get(_IFRS["provisiebaten"]) == 1
             and baten.get(_IFRS["provisielasten"]) == -1
-            and any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)):
-        return False
-    for post, gewicht in resultaat.items():
-        if gewicht == -1 or post in {_BRUTO, _IFRS["badwill"]}:
-            continue
-        # Alleen een eigen post die smaller is dan een standaardbegrip voor verkoopresultaten.
-        if not (gewicht == 1 and post not in staat
-                and ((_NETTOWINST, post) in ankers or (_VOOR_BELASTING, post) in ankers)
-                and _ankers_van(post, ankers) & _VERKOOPRESULTATEN):
-            return False
-    return True
+            and any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
+            and all(gewicht == -1 or (gewicht == 1 and _buiten_baten(staat, _BRUTO, post, ankers))
+                    for post, gewicht in resultaat.items() if post != _BRUTO))
 
 
 def _ankers_van(post, ankers):
@@ -149,7 +158,10 @@ def _afleiding(staat, ankers):
 
     if resultaat.get(_BEHEER) != -1 or resultaat.get(_AFSCHRIJVING) != -1:
         return
-    if not _brutobaten(staat, ankers, dict(_onderdelen(staat, _BRUTO))):
+    # De kosten staan los van de volledigheid van de baten. Wel is de kredietlast een eigen post
+    # en salderen alleen de baten zelf nog lasten.
+    if (not any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
+            or any(w != -1 and post in staat and post not in _INKOMSTEN | {_BRUTO} for post, w in resultaat.items())):
         return
     beheer = staat.get(_BEHEER, {})
     if len(beheer) != 2 or beheer.get(_PERSONEEL) != 1 or _AFSCHRIJVING in staat:
@@ -158,6 +170,8 @@ def _afleiding(staat, ankers):
     # Alleen verankerd aan de beheerskosten: geen afschrijving, rente of kredietlast.
     if (beheer[overig] != 1 or overig in staat or (_BEHEER, overig) not in ankers
             or _ankers_van(overig, ankers) != {_BEHEER}):
+        return
+    if any(_is(post, _BEDRIJFSKOSTEN, ankers) for post in set(posten) - {_BEHEER, _PERSONEEL, overig, _AFSCHRIJVING}):
         return
     # Extra lasten mogen geen derde bedrijfskostenpost zijn.
     uitzonderingen = set(_IFRS["extra_lasten"])
