@@ -26,6 +26,7 @@ class _Taal(NamedTuple):
     gewogen: str              # het gewogen gemiddelde aantal aandelen vóór verwatering
     per_aandeel: str          # de gewone winst per aandeel
     winstwoord: str           # een zin over winst; de winst per aandeel zelf telt niet
+    tellernaam: str           # woorden die de winst voor gewone aandeelhouders noemen, in een regel of zin
     klasse: str               # een soort aandelen met mogelijk eigen winstrechten
     gewone_winst: str | None = None   # de regel die zelf de teller is
     kolommen: dict | None = None      # soort kolom -> haar kop
@@ -38,7 +39,7 @@ _LOSS = r"(?: ?/? ?\(?loss\)?)?"
 _ANDER = r"(?:additional tier 1|AT1)(?: \(AT1\))?"
 _TALEN = {
     "en": _Taal(
-        ",", ".", {"thousand": 3, "thousands": 3, "million": 6, "millions": 6, "billion": 9, "billions": 9}, r"(?:see )?notes? \d+",
+        ",", ".", {"thousand": 3, "thousands": 3, "m": 6, "mn": 6, "mln": 6, "million": 6, "millions": 6, "bn": 9, "billion": 9, "billions": 9}, r"(?:see )?notes? \d+",
         r"(?:basic )?earnings per (?:ordinary )?share",
         rf"(?:the )?(?:net )?(?:profit|earnings){_LOSS}(?: for the (?:year|period))? attributable to (?:the )?"
         r"(?:(?:owners|shareholders|equity holders) of the )?(?:parent(?: company)?|group)",
@@ -46,7 +47,9 @@ _TALEN = {
         r"(?:, adjusted by (?P<aanpassing>[^.]+?))?,? by the weighted average number of (?:ordinary )?shares\b[^.]*\.",
         r"(?:weighted )?average number of (?:ordinary )?shares(?: outstanding)?(?: during the period)?",
         rf"basic earnings{_LOSS} per (?:ordinary )?share",
-        r"\b(?:profit|earnings|net (?:result|income)|numerator)\b(?! per)",
+        rf"\b(?:profit|earnings|net (?:result|income)|numerator)\b(?!{_LOSS} per)",
+        rf"\bbasic earnings\b(?!{_LOSS} per)|\bnumerator\b"
+        r"|\b(?:profit|earnings|result|income)\b.*\b(?:(?:ordinary|common) (?:share|stock|equity ?)holders|holders of ordinary shares)\b",
         r"\bclass(?:es)? (?:[A-Z]\b|of (?:ordinary )?shares)|\b[A-Z][- ](?:ordinary )?shares?\b",
         rf"basic earnings{_LOSS}",
         {"bedrag": rf"amount|(?:net )?(?:profit|earnings){_LOSS}(?: for the (?:year|period))?",
@@ -62,7 +65,8 @@ _TALEN = {
         r"\bResultat per aktie före utspädning beräknas som (?P<winst>[^.]+?)(?P<aanpassing>(?!))? dividerat med "
         r"vägt genomsnittligt antal utestående (?:stam)?aktier\b[^.]*\.",
         r"vägt genomsnittligt antal utestående (?:stam)?aktier före utspädning",
-        r"resultat per aktie före utspädning", r"\b(?:resultat|vinst)(?:et|en)?\b(?! per)", r"\b[A-Z]-aktier?\b|\baktieslag"),
+        r"resultat per aktie före utspädning", r"\b(?:resultat|vinst)(?:et|en)?\b(?! per)",
+        r"\b(?:resultat|vinst)(?:et|en)?\b.*\b(?:stamaktieägare|innehavare av stamaktier)", r"\b[A-Z]-aktier?\b|\baktieslag"),
     "es": _Taal(
         ".", ",", {"mil": 3, "miles": 3, "millón": 6, "millones": 6}, r"(?:véase )?nota \d+",
         r"beneficio básico por acción",
@@ -71,6 +75,7 @@ _TALEN = {
         r",? entre el número medio ponderado de (?:las )?acciones\b[^.]*\.",
         r"número medio ponderado de acciones(?: ordinarias)? en circulación",
         r"beneficio(?: \(pérdida\))? básico por acción", r"\b(?:beneficio|resultado|ganancias)\b(?! (?:\w+ )?por)",
+        r"\b(?:beneficio|resultado|ganancias)\b.*\b(?:accionistas ordinarios|tenedores de acciones ordinarias)\b",
         r"\bclases? (?:[A-Z]\b|de acciones)|\bacciones (?:de )?(?:la )?clase\b"),
 }
 _VULWOORDEN = {"of", "and", "the", "de", "y", "och"}
@@ -110,6 +115,14 @@ class Winsttoelichting(NamedTuple):
 class Instrument(NamedTuple):
     bedrag: Bedrag
     totaal: Bedrag
+
+
+class Vermogenstoelichting(NamedTuple):
+    """De andere instrumenten binnen een sluitende optelling, elke andere stand van zo'n instrument op de balansdatum, en of
+    alles wat er een noemt te lezen is."""
+    instrumenten: list
+    genoemd: list
+    leesbaar: bool
 
 
 class _Rij(NamedTuple):
@@ -184,8 +197,6 @@ class _Tabel:
         self.titels = [_zonder_eenheid(rij[0], taal) for rij in kop if 0 in rij and len(set(rij.values())) == 1]
         kolomkop = [rij for rij in kop if not (0 in rij and len(set(rij.values())) == 1)]
         self.hoek = [rij[0] for rij in kop if 0 in rij]
-        # Een regel over de hele breedte onder de cijfers is een voetnoot.
-        self.noten = [rij[0] for rij in raster[koprijen:] if 0 in rij and len(rij) > 1 and len(set(rij.values())) == 1]
         self.kolommen = {}
         for k in sorted({k for rij in raster for k in rij if k}):
             teksten = [rij[k] for rij in kolomkop if k in rij]
@@ -294,40 +305,60 @@ def _onder_elkaar(tabel, verklaring):
     return Teller(teller, *aantal, *per_aandeel, verklaring[0], [b for _, b in aanpassingen]), winst, False
 
 
-def _strijdige_zin(teksten, taal, tellers, bekend):
-    """De eerste zin die een winstbedrag noemt dat niet in de tabellen staat, of een andere teller dan de tabel."""
+def _zinnen(teksten):
+    """Alle zinnen van het tekstblok, ook die in een cel of voetnoot."""
+    for tekst in dict.fromkeys(teksten):
+        yield from re.split(r"(?<=[.!?])\s", tekst)
+
+
+def _geldbedragen(zin, taal, valuta):
+    """Elk getal in deze zin met een valuta of schaalwoord erbij; None als het in een andere valuta staat."""
     getal = rf"\d{{1,3}}(?:{re.escape(taal.duizend)}\d{{3}})*(?:{re.escape(taal.decimaal)}\d+)?"
-    for tekst in teksten:
-        for zin in re.split(r"(?<=[.!?])\s", tekst):
-            if not re.search(taal.winstwoord, zin, re.I):
+    munt, schaal = rf"(?:{_VALUTA.pattern})", "|".join(sorted(taal.schaal, key=len, reverse=True))
+    for m in re.finditer(rf"(?P<voor>{munt})?\s?(?<![\d.,])(?P<getal>{getal})(?![\d%])(?:\s?(?P<schaal>(?i:{schaal}))\b)?"
+                         rf"(?:\s(?:of |de )?(?P<na>{munt}))?", zin):
+        gelezen, munten = _getal(m["getal"], taal), {_valutacode(v) for v in (m["voor"], m["na"]) if v}
+        if gelezen and (m["schaal"] or munten):
+            macht = taal.schaal[m["schaal"].lower()] if m["schaal"] else 0
+            yield Bedrag(*(x.scaleb(macht) for x in gelezen), m[0].strip(), zin, "") if munten <= {valuta} else None
+
+
+def _spreekt_tegen(bedrag, bekend):
+    return bedrag is None or not any(b.past(teken * bedrag.waarde, bedrag.stap / 2) for b in bekend for teken in (1, -1))
+
+
+def _genoemd(rasters, taal, noemt, hoort_bij, gedateerd, valuta):
+    """Elk tabelbedrag waarvan de regel het begrip noemt, voor de gevraagde periode; None waar het niet te lezen is. Een tabel
+    zonder periode in haar koppen telt mee: zij kan hetzelfde bedrag bedoelen."""
+    for raster in rasters:
+        tabel = _Tabel(raster, taal, hoort_bij)
+        if not tabel.kolommen:
+            tabel = _Tabel(raster, taal, lambda koppen: True)
+            if any(gedateerd(t) for koppen in tabel.kolommen.values() for t in koppen):
                 continue
-            toegestaan = tellers if taal.gewone_winst and re.search(rf"\b{taal.gewone_winst}\b(?! per)|\bnumerator\b", zin, re.I) else bekend
-            for m in re.finditer(rf"(?<![\d.,])({getal})\s({_schaalwoorden(taal)})", zin, re.I):
-                if not (gelezen := _getal(m[1], taal)):
-                    continue
-                waarde, stap = (x.scaleb(taal.schaal[m[2].lower()]) for x in gelezen)
-                if not any(b.past(teken * waarde, stap / 2) for b in toegestaan for teken in (1, -1)):
-                    return zin
-    return None
+        for rij in tabel.rijen:
+            if noemt(rij) and (soorten := {tabel.soort(k) for k in tabel.kolommen if k in rij.cellen} - {"aantal", "per_aandeel"}):
+                for soort in soorten:
+                    yield tabel.bedrag(rij, soort) if tabel.valuta <= {valuta} else None
 
 
 def winst(html, taalcode, jaar, valuta):
     """Wat de toelichting op de winst per aandeel over boekjaar `jaar` aanwijst."""
-    def geen(reden, moederwinst=()):
-        return Winsttoelichting([], list(moederwinst), None, reden)
+    def geen(reden, moederwinst=(), tellers=()):
+        return Winsttoelichting(list(tellers), list(moederwinst), None, reden)
 
     if not (taal := _taal(taalcode)):
         return geen("AIMM leest de taal van de toelichting op de winst per aandeel niet.")
     delen = _delen(html)
-    teksten = [t for d in delen[::2] if (t := _lopend(d))]
-    verklaringen = [m for t in teksten for m in re.finditer(taal.verklaring, t, re.I)]
+    rasters = [_raster(d) for d in delen[1::2]]
+    teksten = [t for d in delen[::2] if (t := _lopend(d))] + [t for raster in rasters for rij in raster for t in rij.values()]
+    verklaringen = [m for t in dict.fromkeys(teksten) for m in re.finditer(taal.verklaring, t, re.I)]
     # Twee verschillende verklaringen wijzen niets eenduidig aan.
     verklaring = verklaringen[0] if len({(m["winst"], m["aanpassing"]) for m in verklaringen}) == 1 else None
-    tabellen = [t for d in delen[1::2] if (t := _Tabel(_raster(d), taal, lambda koppen: _jaren(koppen) == {jaar})).kolommen]
-    noten = [n for t in tabellen for n in t.noten]
+    tabellen = [t for raster in rasters if (t := _Tabel(raster, taal, lambda koppen: _jaren(koppen) == {jaar})).kolommen]
     if not tabellen:
         return geen("De toelichting op de winst per aandeel is niet als tabel met dit boekjaar te lezen.")
-    if re.search(taal.klasse, " \n ".join([*teksten, *noten, *(r.tekst for t in tabellen for r in t.rijen)])):
+    if re.search(taal.klasse, " \n ".join([*teksten, *(r.tekst for t in tabellen for r in t.rijen)])):
         return geen("De toelichting op de winst per aandeel noemt soorten aandelen met mogelijk eigen winstrechten.")
     tellers, moederwinst, bekend, onleesbaar = [], [], [], False
     for tabel in tabellen:
@@ -335,21 +366,37 @@ def winst(html, taalcode, jaar, valuta):
             onleesbaar = True
             continue
         if taal.gewone_winst:
-            for teller in _naast_elkaar(tabel):
-                tellers.append(teller)
-                onleesbaar |= teller is None
+            gelezen = list(_naast_elkaar(tabel))
+            tellers += filter(None, gelezen)
+            onleesbaar |= None in gelezen
         teller, moeder, strijdig = _onder_elkaar(tabel, verklaring)
         tellers += [teller] if teller else []
         moederwinst += [moeder] if moeder else []
         onleesbaar |= strijdig
         bekend += [b for rij in tabel.rijen for s in (None, "bedrag") if rij.cellen and (b := tabel.bedrag(rij, s))]
     if onleesbaar:
-        return geen("Een tabel in de toelichting op de winst per aandeel is niet eenduidig te lezen of sluit niet.", moederwinst)
+        return geen("Een tabel in de toelichting op de winst per aandeel is niet eenduidig te lezen of sluit niet.", moederwinst, tellers)
     if not tellers:
         return geen("De toelichting op de winst per aandeel wijst geen bedrag eenduidig als teller aan.", moederwinst)
-    if zin := _strijdige_zin([*teksten, *noten], taal, [t.winst for t in tellers], bekend):
-        return geen(f"De toelichting op de winst per aandeel noemt ook een ander winstbedrag: \u201c{zin}\u201d", moederwinst)
-    verschil = next((m[0].strip() for t in [*noten, *teksten] if taal.verschil and (m := re.search(taal.verschil, t, re.I))), None)
+
+    # Wie dezelfde winst noemt, moet hetzelfde bedrag noemen; een regel met een andere betekenis zegt niets over de teller.
+    def noemt_teller(rij):
+        jaren = _jaren([rij.tekst])
+        return (not jaren or jaar in jaren) and any(
+            m.end() > len(rij.kop) for m in re.finditer(taal.tellernaam, f"{rij.kop} {rij.naam}", re.I))
+
+    winsten = [t.winst for t in tellers]
+    if any(_spreekt_tegen(b, winsten) for b in _genoemd(rasters, taal, noemt_teller, lambda koppen: _jaren(koppen) == {jaar},
+                                                       _JAAR.search, valuta)):
+        return geen("Een andere tabel in de toelichting op de winst per aandeel noemt een ander of onleesbaar bedrag voor dezelfde winst.",
+                    moederwinst, tellers)
+    per_aandeel = [t.per_aandeel for t in tellers]
+    for zin in _zinnen(teksten):
+        if re.search(taal.winstwoord, zin, re.I):
+            toegestaan = winsten if re.search(taal.tellernaam, zin, re.I) else bekend
+            if any(_spreekt_tegen(b, [*toegestaan, *per_aandeel]) for b in _geldbedragen(zin, taal, valuta)):
+                return geen(f"De toelichting op de winst per aandeel noemt ook een ander winstbedrag: \u201c{zin}\u201d", moederwinst, tellers)
+    verschil = next((m[0].strip() for t in teksten if taal.verschil and (m := re.search(taal.verschil, t, re.I))), None)
     return Winsttoelichting(tellers, moederwinst, verschil, None)
 
 
@@ -357,31 +404,43 @@ def _jaren(koppen):
     return {int(j) for t in koppen for j in _JAAR.findall(t)}
 
 
-def andere_instrumenten(html, taalcode, eind):
+def andere_instrumenten(html, taalcode, eind, valuta):
     """De regels die op de balansdatum zelf een ander instrument dan een gewoon aandeel noemen, elk binnen een optelling die
-    sluit op het eigen vermogen van de aandeelhouders. None als een tabel met zo'n regel of de taal niet te lezen is."""
+    sluit op het eigen vermogen van de aandeelhouders, met elke andere stand die hetzelfde tekstblok ervan noemt."""
     taal, uit = _taal(taalcode), []
     if not taal or not taal.ander_instrument:
-        return None
+        return Vermogenstoelichting([], [], False)
 
     def op_balansdatum(koppen):
         momenten = [m for t in koppen for m in _MOMENT.finditer(t)]
         return bool(momenten) and all(_op(m, eind) for m in momenten)
 
-    for deel in _delen(html)[1::2]:
-        tabel = _Tabel(_raster(deel), taal, op_balansdatum)
+    def noemt(rij):
+        return _past(taal.ander_instrument, _zonder_eenheid(_MOMENT.sub("", rij.naam), taal)) and (
+            op_balansdatum([rij.tekst]) or not _MOMENT.search(rij.tekst))
+
+    delen = _delen(html)
+    rasters = [_raster(d) for d in delen[1::2]]
+    genoemd = list(_genoemd(rasters, taal, noemt, op_balansdatum, _MOMENT.search, valuta))
+    teksten = [*map(_lopend, delen[::2]), *(t for raster in rasters for rij in raster for t in rij.values())]
+    genoemd += [b for zin in _zinnen(teksten) if re.search(taal.ander_instrument, zin, re.I) and op_balansdatum([zin])
+                for b in _geldbedragen(zin, taal, valuta)]
+    if None in genoemd:
+        return Vermogenstoelichting([], [], False)
+    for raster in rasters:
+        tabel = _Tabel(raster, taal, op_balansdatum)
         plek = next((i for i, rij in enumerate(tabel.rijen) if _past(taal.vermogen, rij.naam)), None)
         if plek is None or not any(_past(taal.ander_instrument, rij.naam) for rij in tabel.rijen[:plek]):
             continue
         rijen = [rij for rij in tabel.rijen[:plek + 1] if rij.cellen.keys() & tabel.kolommen.keys()]
         bedragen = [tabel.bedrag(rij) for rij in rijen]
         if None in bedragen or len(bedragen) < 2:
-            return None
-        *delen, totaal = bedragen
-        gevonden = [b for b, rij in zip(delen, rijen) if _past(taal.ander_instrument, rij.naam)]
+            return Vermogenstoelichting([], genoemd, False)
+        *onderdelen, totaal = bedragen
+        gevonden = [b for b, rij in zip(onderdelen, rijen) if _past(taal.ander_instrument, rij.naam)]
         # Staat hetzelfde bedrag op een tweede regel, dan is niet zeker welk XBRL-onderdeel deze regel is.
-        if (abs(sum(b.waarde for b in delen) - totaal.waarde) > totaal.stap * (len(delen) + 1) / 2
-                or any(sum(b.waarde == g.waarde for b in delen) > 1 for g in gevonden)):
-            return None
+        if (abs(sum(b.waarde for b in onderdelen) - totaal.waarde) > totaal.stap * (len(onderdelen) + 1) / 2
+                or any(sum(b.waarde == g.waarde for b in onderdelen) > 1 for g in gevonden)):
+            return Vermogenstoelichting([], genoemd, False)
         uit += [Instrument(b, totaal) for b in gevonden]
-    return uit
+    return Vermogenstoelichting(uit, genoemd, True)

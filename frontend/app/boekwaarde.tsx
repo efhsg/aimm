@@ -185,7 +185,7 @@ function Tellerbron({ t }: { t: Winsttoelichting }) {
     {t.verschil && <p><strong>Verschil met de winst van de moedermaatschappij</strong><br/>{miljoenbedrag(t.verschil.waarde)} {t.aansluiting.eenheid}
       {t.verschil.regels.map(r => <span key={r.regel}><br/>{`\u201c${r.regel}\u201d`} · gedrukt {r.gedrukt}</span>)}
       {t.verschil.verklaring !== t.aanwijzing && <><br/>{`\u201c${t.verschil.verklaring}\u201d`}</>}</p>}
-    <p><strong>Aansluiting op de gewone winst per aandeel</strong><br/>{t.gedrukt} ÷ gewogen aantal {t.aantal.gedrukt} past binnen de afronding bij:</p>
+    <p><strong>Aansluiting op de gewone winst per aandeel</strong><br/>{miljoenbedrag(t.waarde)} {t.aansluiting.eenheid} ÷ {aandelen(t.aantal.waarde)} aandelen gewogen gemiddeld past binnen de afronding bij:</p>
     <Winstbron feit={t.aansluiting}/>
     {t.versies.map(v => <p key={v.referentie}>Zelfde bedrag in {v.referentie}: {`\u201c${v.regel}\u201d`} · gedrukt {v.gedrukt}
       {v.link && <><br/><a href={v.link} target="_blank" rel="noopener noreferrer">Open de toelichting</a></>}</p>)}

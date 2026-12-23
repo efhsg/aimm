@@ -24,10 +24,13 @@ _HALF = Decimal("0.5")
 
 
 class Winstbewijs(NamedTuple):
-    """De teller van de gewone winst per aandeel, met per indiening waar zij hem aanwijst."""
-    waarde: Decimal
-    marge: Decimal
+    """De teller van de gewone winst per aandeel, met per indiening waar zij hem aanwijst, of de reden waarom die ontbreekt.
+    `genoemd`: elke teller die een toelichting aanwijst, ook als hij niet als bewijs telt."""
+    waarde: Decimal | None
+    marge: Decimal | None
     toelichtingen: dict
+    reden: str | None = None
+    genoemd: tuple = ()
 
 
 def _marge(feit):
@@ -50,8 +53,18 @@ def _sluit(teller, per_aandeel, marge):
 
 
 def winst(publicaties, verzameling, boeken, eind, bron, bestanden):
-    """`Winstbewijs`, of de reden waarom de toelichtingen de teller niet eenduidig bewijzen. `boeken`: per publicatie de
-    bedragen per (begrip, start, eind, valuta, kolom)."""
+    """`Winstbewijs` uit alle indieningen van het verslag samen. `boeken`: per publicatie de bedragen per (begrip, start, eind,
+    valuta, kolom)."""
+    gelezen = [(pub, blok, lezer.winst(html, taal, date.fromisoformat(eind).year, valuta)) for pub in publicaties
+               for valuta in {k[3] for k in boeken[pub] if (k[0], k[2], k[4]) == (_MOEDERWINST, eind, None)}
+               for blok, taal, html in verzameling["toelichtingen"][WINST].get(pub, ())]
+    bewijs = _bewijs(publicaties, verzameling, boeken, eind, bron, bestanden, gelezen)
+    genoemd = tuple(t.winst for *_, g in gelezen for t in g.tellers)
+    return (Winstbewijs(None, None, {}, bewijs) if isinstance(bewijs, str) else bewijs)._replace(genoemd=genoemd)
+
+
+def _bewijs(publicaties, verzameling, boeken, eind, bron, bestanden, gelezen):
+    """Het bewijs, of de reden waarom de toelichtingen de teller niet eenduidig aanwijzen."""
     if any(b["eind"] == eind for b in xbrl.onbereikbaar(bestanden, pakketten=False)):
         return "Een andere indiening van dit jaarverslag was niet op te halen. Of zij hetzelfde bedrag noemt, staat niet vast."
     tellers, toelichtingen = [], {}
@@ -68,18 +81,17 @@ def winst(publicaties, verzameling, boeken, eind, bron, bestanden):
         if per_aandeel is None:
             return "De gewone winst per aandeel ontbreekt als XBRL-bedrag of spreekt zichzelf tegen."
         aantallen = [(_getal(f.waarde), _marge(f)) for f in _feiten(verzameling, pub, _IFRS["gewogen_aantal"], start, eind)]
-        blokken = verzameling["toelichtingen"][WINST].get(pub)
+        blokken = [(blok, g) for p, blok, g in gelezen if p == pub]
         if not blokken:
             return "Het verslag bevat geen gemarkeerde toelichting op de winst per aandeel."
-        for blok, taal, html in blokken:
-            gelezen = lezer.winst(html, taal, date.fromisoformat(eind).year, valuta)
-            if gelezen.reden:
-                return gelezen.reden
-            if not all(b.past(moederwinst, marge) for b in gelezen.moederwinst):
+        for blok, toelichting in blokken:
+            if toelichting.reden:
+                return toelichting.reden
+            if not all(b.past(moederwinst, marge) for b in toelichting.moederwinst):
                 return "De toelichting op de winst per aandeel noemt een andere winst van de moedermaatschappij dan de XBRL-feiten."
-            for teller in gelezen.tellers:
+            for teller in toelichting.tellers:
                 verschil = None if teller.winst.past(moederwinst, marge) else moederwinst - teller.winst.waarde
-                verklaring = teller.aanwijzing if teller.aanpassingen else gelezen.verschil
+                verklaring = teller.aanwijzing if teller.aanpassingen else toelichting.verschil
                 # Een tag kan preciezer heten dan het verslag drukt; de deling sluit dan op het gedrukte bedrag.
                 if not _sluit(teller, per_aandeel, max(ruimte, teller.per_aandeel.stap / 2)) or not teller.per_aandeel.past(per_aandeel, ruimte) or not all(
                         w is not None and teller.aantal.past(w, m) for w, m in aantallen):
@@ -108,30 +120,44 @@ def instrumenten(publicaties, verzameling, boeken, staten, eind, bron):
     """Per publicatie de eigen begrippen van het verslag die aantoonbaar een ander instrument dan een gewoon aandeel zijn.
 
     De tabel in de toelichting noemt het instrument met zijn stand op de balansdatum, binnen een optelling die sluit op het eigen
-    vermogen van de aandeelhouders. Het begrip is het enige onderdeel met dat bedrag in de rekenrelaties van hetzelfde totaal."""
-    gevonden = {}
+    vermogen van de aandeelhouders. Het begrip is het enige onderdeel met dat bedrag in de rekenrelaties van hetzelfde totaal.
+    Noemt een toelichting, taalversie of XBRL-feit een andere stand of valuta, dan bewijzen zij samen niets."""
+    munten = {k[3] for pub in publicaties for k in boeken[pub] if (k[0], k[2], k[4]) == (_AANDEELHOUDERS, eind, None)}
+    if len(munten) != 1:
+        return {}
+    valuta, = munten
+    gevonden, genoemd = {}, []
     for pub in publicaties:
         for begrip in VERMOGEN:
             for blok, taal, html in verzameling["toelichtingen"][begrip].get(pub, ()):
-                regels = lezer.andere_instrumenten(html, taal, eind)
-                if regels is None:
+                gelezen = lezer.andere_instrumenten(html, taal, eind, valuta)
+                if not gelezen.leesbaar:
                     return {}
-                gevonden.setdefault(pub, []).extend((begrip, blok, r) for r in regels)
-    opgaven = [(r.bedrag.waarde, r.bedrag.stap / 2) for regels in gevonden.values() for *_, r in regels]
-    if not opgaven or beste_feit(opgaven)[0] is None:
+                gevonden.setdefault(pub, []).extend((begrip, blok, r) for r in gelezen.instrumenten)
+                genoemd += gelezen.genoemd
+    standen_van = {r.bedrag.waarde for regels in gevonden.values() for *_, r in regels}
+    if len(standen_van) != 1:
+        return {}
+    stand = next(r.bedrag for regels in gevonden.values() for *_, r in regels)
+    if not all(stand.past(b.waarde, b.stap / 2) for b in genoemd):
         return {}
     bekend = {b for groep in ("gewoon_kapitaal", "algemeen_kapitaal", "reserves", "andere_instrumenten") for b in _IFRS[groep]}
+    standen = {pub: {b: (w, m) for (b, start, dag, munt, lid), (w, m, _) in boeken[pub].items()
+                     if (start, dag, munt, lid) == ("", eind, valuta, None)} for pub in publicaties}
     uit = {}
     for pub, regels in gevonden.items():
-        standen = {b: (w, m) for (b, start, dag, _, lid), (w, m, _) in boeken[pub].items() if (start, dag, lid) == ("", eind, None) and w is not None}
-        if not regels or _AANDEELHOUDERS not in standen or not all(r.totaal.past(*standen[_AANDEELHOUDERS]) for *_, r in regels):
+        hier = {b: s for b, s in standen[pub].items() if s[0] is not None}
+        if not regels or _AANDEELHOUDERS not in hier or not all(r.totaal.past(*hier[_AANDEELHOUDERS]) for *_, r in regels):
             continue
         begripblok, blok, regel = regels[0]
         delen = {d: w for staat in staten[pub][0] for d, w in staat.get(_AANDEELHOUDERS, {}).items()}
-        zelfde = [d for d in delen if d in standen and regel.bedrag.past(*standen[d])]
+        zelfde = [d for d in delen if d in hier and stand.past(*hier[d])]
         if len(zelfde) == 1 and zelfde[0] not in bekend and delen[zelfde[0]] == 1:
             uit[pub] = {zelfde[0]: {**_vindplaats(bron, pub, "Toelichting op het eigen vermogen", begripblok, blok, regel.bedrag),
                                     "totaal": _gedrukt(regel.totaal)}}
+    # Een indiening die hetzelfde begrip met een andere stand meldt, spreekt het bewijs van alle indieningen tegen.
+    if any(s[b][0] is None or not stand.past(*s[b]) for s in standen.values() for t in uit.values() for b in t if b in s):
+        return {}
     return uit
 
 
