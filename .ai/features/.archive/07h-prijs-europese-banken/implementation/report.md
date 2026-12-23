@@ -87,3 +87,60 @@ die toelichting platte tekst zonder tabel is. ING 2021 blijft een grens, omdat h
   beschikbare ophaalroute toestaat. Dat andere banken herkend worden, is dus niet aangetoond.
 - Een regel of zin die alleen van verlies spreekt in plaats van winst, herkent de lezer niet als dezelfde post.
 - De boekwaarde blijft bij alle vier een bovengrens: een deel van het eigen vermogen is in de XBRL-relaties niet benoemd.
+
+<!-- promptmanager-loop-run-trace run=734 -->
+## Runspoor AIMM #139
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #139 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #139
+- Keten: `Implementation`
+- Branch: `delivery/run-734-07h-prijs-europese-banken` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `2dd287c58543`, spec `6d89834977ce`
+
+### Release
+
+- Releasecommit: `0a5bdd27573d`
+- Mergecommit: `2e078c6b3ef6`
+- Gedeployde commit: `2e078c6b3ef6`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2dd287c58543`, spec `6d89834977ce`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2dd287c58543`, spec `6d89834977ce`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2dd287c58543`, spec `6d89834977ce`
+- Eerdere controlerondes: 4
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `181b3aa63a65`, spec `6d89834977ce`, bevindingen: 4
+  - hoog: Een strijdig rechtstreeks XBRL-bedrag kan bij samenvoeging van taalversies verdwijnen doordat \_samen alleen bedrag en begrip vergelijkt en de bewijsstatus negeert: bij twee versies met de ING-cijfers en één afwijkend rechtstreeks winstfeit van 6.100 miljoen gaf omkering van de volgorde afwisselend …
+  - hoog: De controle op tegenspraak beperkt zich tot enkele herkende formuleringen en tabelvormen: bij de opgeslagen ABN AMRO-toelichting bleef de teller van 2.035 miljoen geldig met een tweede tabel die voor 2025 expliciet 2.036 miljoen aan gewone aandeelhouders toerekent of een zin met ‘EUR 2,036m’, en bl…
+  - hoog: De vermogenstoets negeert de tabelvaluta en verwijdert de valuta uit de sleutel van de XBRL-standen, waardoor de ABN AMRO-tabel na wijziging van de kop naar ‘in USD millions’ nog steeds de aftrek van 3.233 miljoen EUR ondersteunt en een afwijkende rapportagevaluta of foutieve eenheidskop de ondergr…
+  - middel: Herkomst toont bij Santander de gedrukte teller in miljoenen en het gewogen aantal in hele aandelen zonder hun verschillende schalen te vermelden, waardoor de Spaanse aansluiting ‘13.479 ÷ gewogen aantal 14.890.304.840’ op 0,905 EUR voor de belegger een factor miljoen tekortkomt, hoewel de opgeslag…
+  - Tegelijk met de controles (item #12699): controles green in 70 s, review in 147 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `141570c9ef09`, spec `6d89834977ce`, bevindingen: 3
+  - hoog: De controle negeert een hele AT1-verklaring zodra die ook een vergelijkingsjaar noemt, waardoor bij de opgeslagen ABN AMRO-noot een strijdige stand van EUR 2.000 miljoen op 31 december 2025 met de gebruikelijke toevoeging ‘(2024: EUR 2,000 million)’ toch minstens 8,5% rendement oplevert, terwijl de…
+  - hoog: De controle accepteert beide tekens voor een genoemd winstbedrag, waardoor een tweede tabel met ‘Profit attributable to ordinary shareholders’ van (2,035) miljoen naast de positieve ABN AMRO-teller bij een achtergebleven verliesbedrag of tekenfout toch exact 2.035 miljoen winst en minstens 8,5% ren…
+  - hoog: De valutacontrole behandelt een onbekende valuta als een ontbrekende valuta, waardoor de opgeslagen ABN AMRO-vermogenstabel met de expliciete kop ‘in millions of US dollars’ of ‘in CZK millions’ bij een afwijkende rapportagevaluta of foutieve eenheidskop nog steeds 3.233 miljoen EUR aftrek en minst…
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `5c785041d0c9`, spec `6d89834977ce`, bevindingen: 1
+  - hoog: De vergelijking verliest nog steeds betekenis bij onvolledig gelezen bedragen: bij de opgeslagen ABN AMRO-noot behoudt de toevoeging ‘Basic earnings in 2025 were − €2,035 million’ exact 2.035 miljoen winst en minstens 7,5% rendement, terwijl dezelfde zin zonder spatie na het minteken terecht terugv…
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `d1cf5c276fd8`, spec `6d89834977ce`, bevindingen: 1
+  - hoog: De nieuwe controle verwijdert bedragen tussen 1900 en 2099 zonder duizendtalscheiding als jaartallen, waardoor de opgeslagen ABN AMRO-noot met ‘Basic earnings in 2025 were − €2035 million’ bij een gangbare schrijfwijze van een strijdig verlies toch exact 2.035 miljoen winst en minstens 7,5% rendeme…
+  - Tegelijk met de controles (item #12724): controles green in 65 s, review in 96 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `2dd287c58543`, spec `6d89834977ce`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12731): controles green in 61 s, review in 127 s
+
+### Acceptatieproeven
+
+- Versie `0a5bdd27573d`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 19:15:30: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

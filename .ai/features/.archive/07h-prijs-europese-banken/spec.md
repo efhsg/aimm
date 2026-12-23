@@ -6,7 +6,7 @@
 
 Op **Prijs** kan de belegger bij Europese banken beter beoordelen hoeveel eigen
 vermogen en jaarwinst aan gewone aandeelhouders toekomen. De bestaande drie tegels
-van [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md) tonen wat dat voor de
+van [07g](../07g-koers-tegenover-boekwaarde/spec.md) tonen wat dat voor de
 prijs betekent. Een bewezen ondergrens voor het rendement op boekwaarde kan al bruikbaar zijn.
 In **Bekijk bedragen → Herkomst** kan de belegger de gebruikte bedragen, eventuele
 aftrek en de bron van elk oordeel controleren.
@@ -24,7 +24,7 @@ de grens van 07g. Stop zodra meer detail het oordeel over de prijs niet wezenlij
 **Eigenaarsbesluit voor deze stap.** Expliciete tabellen en verklaringen in
 ESEF-tekstblokken over winst en eigen vermogen van Europese banken
 mogen meetellen, alleen als de bedragen aansluiten op de XBRL-feiten en de bron
-zichtbaar blijft. De overige [architectuurregels](../../../CLAUDE.md#architectuur)
+zichtbaar blijft. De overige [architectuurregels](../../../../CLAUDE.md#architectuur)
 blijven gelden. Een passend rechtstreeks XBRL-bedrag gaat voor. Een tabelbedrag
 blijft herkenbaar als zodanig, ook na herberekening uit opgeslagen gegevens.
 
@@ -56,7 +56,7 @@ blijft herkenbaar als zodanig, ook na herberekening uit opgeslagen gegevens.
   Blijven andere rechten onzeker, behoud de passende grens van 07g. Een grens
   op een verhouding vereist een bewezen richting en positieve noemer.
 - De aandelenklasse volgt de bestaande regel van
-  [07](../.archive/07-huidige-prijs/spec.md). Deze stap voegt daar geen bewijs
+  [07](../07-huidige-prijs/spec.md). Deze stap voegt daar geen bewijs
   uit tabellen aan toe. De opbouw van het geplaatste kapitaal bewijst niet dat
   één soort gewone aandelen uitstaat. Behoud de controles van 07 op notering,
   certificaten, aantal, splitsingen en afwijkende kwartaalcijfers. Het gewogen
@@ -88,7 +88,7 @@ De bedragen sluiten aan binnen de weergegeven afronding. De teller is rechtstree
 afgelezen. Een bewezen teller zegt op zichzelf niets over de volledige toerekening
 van de boekwaarde. Alleen als ook die vaststaat, kan het rendement exact zijn.
 Bij ING bleef één soort uitstaande gewone aandelen in
-[07g](../.archive/07g-koers-tegenover-boekwaarde/implementation/report.md)
+[07g](../07g-koers-tegenover-boekwaarde/implementation/report.md)
 onbewezen. Voor ING, ABN AMRO, Nordea en Santander legt deze bronproef geen
 afzonderlijke toets van de aandelenklasse vast.
 
