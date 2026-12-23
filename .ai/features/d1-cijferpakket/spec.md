@@ -1,6 +1,6 @@
 # D1 — Cijferpakket
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
