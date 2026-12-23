@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–07d, 07f, 09 en 09a–09m staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–07h, 09, 09a–09m en D1 staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -40,12 +40,13 @@ rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmet
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
-Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07g en 07e zijn gebouwd.
+Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07e, 07g en 07h zijn gebouwd.
 
-**Voorstel voor de volgende stap** is [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
-cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
+**De volgende stap** is [D2 · Rollen en opdracht](../.ai/features/d2-rollen-en-opdracht/spec.md) uit
+[duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een opdracht waarmee de belegger een gesprek
+met een specialist begint. Het cijferpakket van D1 staat sinds 23 december 2026 op `main`.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
-gesprekken modus 1 verbeteren. Daarna volgen stap 10 en 11.
+gesprekken modus 1 verbeteren. Daarna volgen D3, stap 10 en stap 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -66,7 +67,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 07b · [Prijs in perspectief](../.ai/features/.archive/07b-prijs-in-perspectief/spec.md) | Is deze prijs hoog of laag voor dit bedrijf? | Op Prijs zie ik koers / winst van vandaag naast die aan het eind van de laatste vijf boekjaren, met de laagste, middelste en hoogste waarde. Het kasrendement laat zien of ook de kas de prijs draagt. Bij Shell Amsterdam is dat op 21 december 2026 15,9, tegenover ongeveer 11,9 in het midden van de vier vergelijkbare boekjaren 2022–2025, en 6,2% kas. De huidige notering begon pas op 31 januari 2022; daarom telt 2021 niet mee. Bouwt voort op 07. |
 | 07c · [Hoe actueel is de winst?](../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md) | Hoe oud is de winst onder koers / winst, en houdt de vergelijking met eerdere jaren dan stand? | Bij koers / winst zie ik hoeveel maanden oud de winst is. Per boekjaareinde zie ik koers / winst op de winst van het jaar ervoor en op die van het jaar zelf. Bij Shell Amsterdam is 15,9 ook bij vergelijkbare leeftijd van de winst het hoogst (11,0 · 5,8 · 11,0 · 14,6 over 2022–2025), en zie ik dat 11,0 eind 2022 achteraf 5,0 bleek. Geen nieuwe bron. Gebouwd. |
 | 07d · [Winst sinds het jaarverslag](../.ai/features/.archive/07d-winst-sinds-het-jaarverslag/spec.md) | Wat verdiende het bedrijf in de laatste twaalf maanden waarover het heeft gerapporteerd? | Bij een onderneming met tussentijdse XBRL-cijfers bij de SEC zie ik koers / winst ook op de laatste twaalf maanden. Bij Netflix is dat ≈ 18,2 tegenover 24,9 op de jaarwinst. ESEF kent geen tussentijds bericht; daar blijft de jaarwinst met haar leeftijd. Erwin stond op 22 december 2026 toe dat ook Shells halfjaarbericht bij de SEC telt: ≈ 10,6 tegenover 15,9. De koppeling moet dan uit gelijke jaarbedragen blijken. Na 07c. Gebouwd. |
-| 07e · [Uitkering in de prijs](../.ai/features/.archive/07e-uitkering-in-de-prijs/spec.md) | Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat? | Ik zie dividend en inkoop van het laatste boekjaar als percentage van de beurswaarde en van de kas na leases en rente. Per boekjaar zie ik of de kas de uitkering droeg. De koersgrafiek toont de verandering ook met dividend. Bij Shell Amsterdam is de uitkering ≈ 8,4% van de beurswaarde en ≈ 135% van de kas over 2025, en ≈ 83% over 2021–2025; de koers steeg 47,3%, met dividend 51,6%. Concept. |
+| 07e · [Uitkering in de prijs](../.ai/features/.archive/07e-uitkering-in-de-prijs/spec.md) | Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat? | Ik zie dividend en inkoop van het laatste boekjaar als percentage van de beurswaarde en van de kas na leases en rente. Per boekjaar zie ik of de kas de uitkering droeg. De koersgrafiek toont de verandering ook met dividend. Bij Shell Amsterdam is de uitkering ≈ 8,4% van de beurswaarde en ≈ 135% van de kas over 2025, en ≈ 83% over 2021–2025; de koers steeg 47,3%, met dividend 51,6%. Gebouwd. |
 | 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. |
 | 07g · [Koers tegenover boekwaarde](../.ai/features/.archive/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Gebouwd. |
 | 07h · [Prijs van Europese banken](../.ai/features/.archive/07h-prijs-europese-banken/spec.md) | Welke winst en welk eigen vermogen komen bij een Europese bank aan mij als gewone aandeelhouder toe? | Bij een Europese bank zie ik een ondergrens van het rendement op boekwaarde, met in Herkomst de tabel of verklaring uit het jaarverslag en de aansluiting op XBRL. Over 2025: ABN AMRO minstens 7,5%, ING 12,7%, Nordea 14,8% en Santander 13,1%. Gebouwd. |
@@ -205,8 +206,8 @@ proeven en de beslissingen. Versie 1 is licht: er komt geen AI-model in AIMM. He
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| D1 · Cijferpakket | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. |
-| D2 · Rollen en opdracht | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. |
+| D1 · [Cijferpakket](../.ai/features/.archive/d1-cijferpakket/spec.md) | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. Gebouwd. |
+| D2 · [Rollen en opdracht](../.ai/features/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Concept. |
 | D3 · Oogst | Wat hebben de specialisten gevonden dat de cijfers nog niet tonen? | Geen scherm. In `docs/onderzoek` staat per ronde wat een regel voor modus 1 kan worden en wat de specialisten misten. De eerste kandidaat is de herkomst van een margeverandering. |
 
 Later, in deze volgorde: verwachtingen van analisten en van het bedrijf in modus 1,
