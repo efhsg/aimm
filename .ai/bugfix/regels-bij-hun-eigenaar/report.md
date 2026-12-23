@@ -78,9 +78,10 @@ zijn onafhankelijk; lever en bewijs ze per deel.
 2. **Eén keuze van de gegevensbasis.** `gegevensbasis` weegt zelf mee dat een
    levering nu onleesbaar is. De applicatie volgt de uitkomst. Het gedrag blijft:
    alleen een nieuwere levering verdringt cijfers die nu niet opnieuw te berekenen zijn.
-3. **Modelregels bij het model.** Elke modelmodule biedt de vier keuzes zelf aan.
-   De gedeelde code vraagt ernaar en bevat geen voorwaarde op een modelnaam, behalve
-   de verdeling naar model in de publieke ingang.
+3. **Modelregels bij het model.** Binnen Normalisatie en Analyse beslist elk model
+   alleen over de keuzes uit Oorzaak 3 die daar voor dat model gelden.
+   Gedeelde code bevat geen voorwaarde op een modelnaam, behalve de verdeling
+   naar model in de publieke ingang.
 
 Voeg geen nieuwe architectuurregel toe. De beschermde bestanden blijven ongewijzigd.
 
@@ -118,7 +119,8 @@ Deze punten uit dezelfde review vragen een besluit van Erwin of een eigen stap.
 Lever het bewijs in de eigen [worktree](../../../README.md#testen-in-de-worktree), op
 opgeslagen echte leveringen. `sh scripts/architectuur.sh` blijft zonder schendingen.
 [`sh scripts/vergelijk.sh <startcommit>`](../../../README.md#twee-codeversies-vergelijken)
-meldt voor elk deel alles gelijk.
+meldt voor elk deel alles gelijk. Deze vergelijking dekt vooral deel 3
+(Normalisatie en Verdienkracht). Ze toetst het opruimen, `werk_bij` en Prijs niet.
 
 ### A. Sleutel en reeks bij Normalisatie
 
@@ -128,6 +130,10 @@ meldt voor elk deel alles gelijk.
 - `sh scripts/opslagcontrole.sh` slaagt.
 - Een kopie van de bestaande database opent na de wijziging zonder nieuwe bronvraag,
   met dezelfde actuele levering per onderneming.
+- Met dezelfde databasekopie en broncache geeft `opruimen.beoordeel` vóór en na
+  de wijziging per levering hetzelfde oordeel, zonder iets te verwijderen.
+  Neem een geval mee waarin de gekozen levering geen jaarcijfers heeft en een
+  oudere wel. De laatste levering met jaarcijfers moet behouden blijven.
 
 ### B. Eén keuze
 
@@ -135,9 +141,16 @@ meldt voor elk deel alles gelijk.
 oudere leesbare blijft de actuele staan; met een nieuwere leesbare wordt die actueel.
 De kleinste automatische test bewaakt die twee gevallen bij `gegevensbasis`.
 
+Controleer het eerste geval eenmalig op een databasekopie met een gewijzigde
+publicatiekeuze en een hogere analyseversie. Vergelijk de opgeslagen reeks en
+analyse-uitkomst van de onleesbare levering vóór en na `werk_bij`. Beide blijven
+ongewijzigd.
+
 ### C. Modelregels
 
 De vier plekken onder Oorzaak 3 bevatten geen voorwaarde op een modelnaam.
 Het rapport noemt welke banken en verzekeraars de gebruikte lijst bevat.
-De vergelijking dekt Prijs niet: Prijs toont voor een bank en een verzekeraar
-hetzelfde als vóór de wijziging.
+Bereken Prijs vóór en na de wijziging met dezelfde opgeslagen prijsbronnen
+voor een bank, een verzekeraar en een gewone onderneming met een bekend
+kasrendement. De uitkomsten blijven gelijk, inclusief het kasrendement en
+de uitkering van de onderneming.
