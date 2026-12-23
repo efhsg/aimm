@@ -14,7 +14,7 @@ van de winst. De prijs lees ik daarom af aan drie getallen die bij elkaar horen.
    aandeelhouders, en ook zonder goodwill en andere immateriële activa.
 2. **Rendement op boekwaarde.** De winst voor gewone aandeelhouders als percentage van
    datzelfde eigen vermogen, na belasting.
-3. **Koers / winst.** Zoals [stap 07](../.archive/07-huidige-prijs/spec.md) die voor
+3. **Koers / winst.** Zoals [stap 07](../07-huidige-prijs/spec.md) die voor
    reguliere ondernemingen toont.
 
 Bij Bank of America betaal ik op 21 december 2026 1,2 keer de boekwaarde en 1,6 keer de
@@ -34,25 +34,25 @@ XBRL-relaties van dat verslag bij de levering. De bouwer beslist welke bewerking
 ## Uitgangspunt
 
 De koers, de rekendatum, het aantal aandelen, de aandelensoort en de keuze van het begrip
-winst per aandeel volgen 07 en [07a](../.archive/07a-koersverloop/spec.md). De koersgrafiek
+winst per aandeel volgen 07 en [07a](../07a-koersverloop/spec.md). De koersgrafiek
 blijft gelijk. Verdienkracht verandert niet.
 
-Verdienkracht toont bij [banken](../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen)
-en [verzekeraars](../../../docs/theorie/verzekeraars/rekenkader.md) al een rendement op eigen
+Verdienkracht toont bij [banken](../../../../docs/theorie/banken/rekenkader.md#rendement-op-eigen-vermogen)
+en [verzekeraars](../../../../docs/theorie/verzekeraars/rekenkader.md) al een rendement op eigen
 vermogen: vóór belasting, op het gemiddelde eigen vermogen van de hele groep. Het rendement
 in deze stap is een ander getal: na belasting, voor gewone aandeelhouders, op de eindstand.
 Het hoort bij de prijs die de gewone aandeelhouder betaalt. Beide namen maken het verschil zichtbaar.
 
 ## Weergave
 
-Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
-in de [schets voor Bank of America](../../../docs/ontwerp/prijs-07c-07g/bank-of-america.html), samen met de andere stappen.
+Het [ontwerp voor Prijs na 07c–07g](../../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Bank of America](../../../../docs/ontwerp/prijs-07c-07g/bank-of-america.html), samen met de andere stappen.
 Erwin koos daarin op 23 december 2026 voor alleen de drie tegels, zonder extra kaart.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral
-[Prijs](../../../docs/ontwerp/design.md#prijs), de
-[opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral
+[Prijs](../../../../docs/ontwerp/design.md#prijs), de
+[opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
 
 De melding "Nog niet voor deze onderneming" vervalt. Er komen drie tegels, met Bank of America
 als voorbeeld.
@@ -74,7 +74,7 @@ aandeel gebruikt het gewogen gemiddelde aantal aandelen na verwatering over het 
 ## Methode
 
 **Boekwaarde.** Het eigen vermogen dat aan de gewone aandeelhouders toekomt op de laatste
-jaarbalans. De volgorde is die van de [architectuur](../../../CLAUDE.md#architectuur):
+jaarbalans. De volgorde is die van de [architectuur](../../../../CLAUDE.md#architectuur):
 
 1. Het rechtstreeks gerapporteerde eigen vermogen van de aandeelhouders van de moedermaatschappij.
 2. Trek daarvan af wat erin zit en niet aan gewone aandeelhouders toekomt: preferente aandelen
@@ -112,7 +112,7 @@ Bij verlies is het rendement negatief.
 
 **Koers / winst.** Koers gedeeld door de verwaterde winst per aandeel, volgens 07.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Normalisatie bepaalt de
 bedragen per publicatie en periode binnen het model van banken en dat van verzekeraars.
 Analyse rekent en bewaart de uitkomst bij Prijs, Rapportage toont. Deel alleen wat dezelfde
 betekenis heeft. Openen haalt geen jaarstukken op.
@@ -257,4 +257,4 @@ van de proef open. Meld welk bewijs ontbreekt.
 - Kapitaalratio's, solvabiliteit en de kwaliteit van de kredietportefeuille.
 - Een waarde uit het rendement boven de kapitaalkosten. Dat vraagt de kapitaalkosten van stap 13.
 - Koers / boekwaarde voor reguliere ondernemingen.
-- Het uitkeringsrendement van [07e](../07e-uitkering-in-de-prijs/spec.md) voor banken en verzekeraars.
+- Het uitkeringsrendement van [07e](../../07e-uitkering-in-de-prijs/spec.md) voor banken en verzekeraars.

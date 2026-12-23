@@ -18,7 +18,7 @@ hun XBRL bewijst niet dat er één soort aandelen is en niet dat het hele eigen 
 
 Elk bedrag staat op eigen bewijs. Een ontbrekend of tegenstrijdig bedrag opent alleen de uitkomsten die ervan afhangen.
 
-README, [ontwerp](../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt.
+README, [ontwerp](../../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt.
 
 ## Bewijs
 
@@ -99,3 +99,56 @@ boekwaarde. Een fout in de eerste drie geeft een aannemelijk maar verkeerd getal
   bovengrens. De werkelijke koers / boekwaarde kan duidelijk hoger liggen dan het getoonde "minstens".
 - Amerikaanse banken die `AdditionalPaidInCapital` zonder soort melden, blijven bij preferente aandelen "hoogstens".
 - Er is geen architectuurconflict gevonden.
+
+<!-- promptmanager-loop-run-trace run=724 -->
+## Runspoor AIMM #129
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #129 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #129
+- Keten: `Implementation`
+- Branch: `delivery/run-724-07g-koers-tegenover-boekwaarde` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `5689be783833`, spec `0b7a6d26c2ef`
+
+### Release
+
+- Releasecommit: `3f1fcfb9e3ed`
+- Mergecommit: `29e740336420`
+- Gedeployde commit: `29e740336420`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5689be783833`, spec `0b7a6d26c2ef`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5689be783833`, spec `0b7a6d26c2ef`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5689be783833`, spec `0b7a6d26c2ef`
+- Eerdere controlerondes: 3
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `c618a365bc1b`, spec `0b7a6d26c2ef`, bevindingen: 5
+  - hoog: Een gelijk bedrag geldt als bewijs voor preferent kapitaal, waardoor mijn sluitende SEC-proef met 100 eigen vermogen, 60 gewoon kapitaal, 20 preferent kapitaal en een afzonderlijke reserve van eveneens 20 hetzelfde preferente feit tweemaal aftrekt en bij beurswaarde 120 en winst 8 ten onrechte exac…
+  - hoog: De boekwaarde gebruikt de eerste vindplaats als financieel bedrag en negeert afwijkende herhalingen, waardoor ik met een extra tegenstrijdig balansfeit in de echte NN-levering van 2025 uitsluitend door de volgorde te wisselen hoogstens 15.000 of 19.078 miljoen EUR kreeg, zodat een foutieve tagging …
+  - hoog: De controle op uitsluitend gewoon vermogen gaf in mijn proef al True voor twee onuitgesplitste aandeelhouderstotalen aan het begin en einde zonder enige jaarmutatie, waardoor een gedurende het jaar afgelost instrument met een coupon bij een sluitende gewone eindbalans ongemerkt de volledige moederw…
+  - middel: Het ontbreken van aandeelhoudersvermogen wist ook de zelfstandig rapporteerbare winst en blokkeert het rendement op de koers, zoals bij Santander 2025 waar het echte XBRL-feit ProfitLossAttributableToOwnersOfParent van 14.101 miljoen EUR uit Bekijk bedragen verdwijnt en de analyse voor alle vier ui…
+  - middel: De herstelmelding controleert uitsluitend de aanwezigheid van \_htm.xml, waardoor een gedeeltelijk geslaagde SEC-ophaling met voorblad maar zonder rekenrelaties in \_cal.xml of .xsd de belegger geen verwijzing naar Opnieuw ophalen geeft en de ontbrekende aftrek als een gebrek van het verslag kan over…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `52a9ae790851`, spec `0b7a6d26c2ef`, bevindingen: 1
+  - hoog: De nieuwe kolomcontrole negeert de totale uitgifte en behandelt ontbrekende mutaties van aandelenkapitaal en agio als nul, waardoor mijn proef met een gedeeltelijk getagde gewone aandelenuitgifte van 10 waarvan 2 in een afzonderlijke reserve staat die hele reserve van 20 zonder bewezen instrumentso…
+  - Tegelijk met de controles (item #12497): controles green in 43 s, review in 65 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `c2d802b39e6b`, spec `0b7a6d26c2ef`, bevindingen: 1
+  - hoog: Een bewezen uitgifte in een vergelijkingsjaar blijft de volledige eindstand van dezelfde kolom rechtvaardigen, zelfs toen in mijn sluitende proef de uitgifte van 10 uit 2024 in 2025 volledig was afgelost en de resterende 20 uitsluitend uit een overboeking van ingehouden winst kwam, waardoor een ver…
+  - Tegelijk met de controles (item #12504): controles green in 41 s, review in 61 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `5689be783833`, spec `0b7a6d26c2ef`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `3f1fcfb9e3ed`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 11:49:15: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
