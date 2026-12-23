@@ -18,10 +18,10 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
   const veld = useRef<HTMLTextAreaElement>(null);
   const [uitslag, meld] = useState<{ tekst: string; gelukt: boolean }>();
   const { aandeel, cijfers, prijs, periode } = gegevens;
-  const { volledig, status, fout } = cijfers;
+  const { volledig, status, fout, opmerking } = cijfers;
   // Tot beide opgeslagen uitkomsten bij elkaar horen, is er geen pakket.
   const tekst = useMemo(() => prijs.gelezen ? alsTekst(<Inhoud {...gegevens}/>) : undefined,
-    [aandeel, volledig, status, fout, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
+    [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
 
   // Sluit vóór het venster verdwijnt, zodat de browser de focus teruggeeft aan de knop.
   useLayoutEffect(() => {

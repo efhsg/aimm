@@ -142,3 +142,33 @@ kiezen zijn niet gewijzigd, dus de opslagcontrole hierboven is niet herhaald.
 
 **Grens.** Komt hetzelfde verslag er in het register later met een extra land bij, dan geldt het als een andere vermelding.
 De uitleg noemt dan alle ontbrekende bestanden van de nieuwste levering, zonder onderscheid.
+
+### Aanvulling: een mislukking elders is geen mislukte verversing (R2-F1, R2-F2)
+
+**Oorzaak.** Elke meldtekst gold als fout. Een leesfout bij alleen een oudere levering gaf daardoor de status ‘mislukt’
+en de kop ‘Jaarcijfers vernieuwen mislukt’, ook bij volledige en actuele cijfers. Hetzelfde gold voor een ontbrekend
+bestand van de gekozen levering terwijl haar cijfers al waren bijgewerkt.
+
+**Herstel.**
+
+- [De applicatie](../../../backend/aimm/app.py) meldt alleen een fout bij een voorbehoud, een geldige opvraagfout of een
+  onleesbare levering die de getoonde cijfers of hun actualiteit raakt: de gekozen, een nieuwere, of elke levering als
+  er geen cijfers zijn. Elk ander gebrek aan een bronbestand is een `opmerking`; de status blijft dan ‘gereed’.
+- De [gedeelde melding](../../../frontend/app/verslagmelding.tsx) toont die opmerking neutraal op beide tabbladen en in het
+  cijferpakket, onder ‘Niet elk bronbestand is beschikbaar.’ Bron, levering en oorzaak blijven zichtbaar.
+- De [beheeropdracht](../../../scripts/broncache.py) geeft rond het bewaren ook een leesfout van Opslag door als gerichte stop.
+- De bestaanscontrole van Opslag telde een map op de plaats van een bronbestand als aanwezig. Dat is nu een leesfout.
+
+**Bewijs.**
+
+| Proef | Uitkomst |
+|---|---|
+| Browser: Shell met 7 boekjaren, geen reden en geen onbereikbaar verslag; alleen GLEIF van de oudere levering geweigerd via maprechten | Status ‘gereed’, geen foutmelding; op beide tabbladen en in het cijferpakket dezelfde opmerking met ‘Geen toegang’ en ‘De getoonde cijfers veranderen hierdoor niet.’ |
+| Dezelfde leesfout bij een nieuwere levering | Blijft een fout (bestaande meldingstest) |
+| `broncache.main` met `os.stat` geweigerd op alleen `bronnen`, en met een onleesbare map bij het opschonen | `Gestopt: De map … kon niet worden gelezen: Geen toegang`, status 1, geen bronvraag |
+| Map op de plaats van een bronbestand, in de eigen en in de gedeelde cache | Controle en bewaren stoppen met ‘op deze plaats staat een map’; geen terugval |
+| Opslagcontrole op `5c41a4a` en op deze versie | 35 van 35 groen; dezelfde regels, op de rekentijden na |
+| `check.sh` en `architectuur.sh` | 279 tests geslaagd, geen schendingen |
+
+De nieuwere volledige levering in de browserproef is een kopie van de echte reeks met een latere ophaaltijd. Het tabblad
+Prijs haalde daarbij de gewone koersbronnen op; er is geen jaarstuk opgevraagd.

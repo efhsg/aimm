@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from aimm.app import melding
+from aimm.app import melding, opmerking
 from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis
 from aimm.opslag import Bronfout
 
@@ -56,6 +56,11 @@ def test_een_melding_verdringt_geen_andere():
     for deel in ("jaarverslag 2025 (GB). Alleen uitkomsten die daarop rusten", "ontbreekt ook jaarverslag 2024 (GB).",
                  "bevatten 2024 wel", "Oude fout.", "Levering 1 · GLEIF (bestand aaaaaaaaaaaa) kon niet worden gelezen: Geen toegang"):
         assert alles.count(deel) == 1
+    # Een leesfout bij alleen een oudere levering maakt volledige, nieuwere cijfers niet mislukt; bij een nieuwere wel.
+    dicht = Bronfout("levering 1 · GLEIF", PermissionError(13, "Permission denied"), "a" * 64)
+    assert nu({1: reeks(1), 2: reeks(4)}, 2, 3, {1: dicht}) is None
+    assert "Geen toegang" in opmerking(SimpleNamespace(gebreken=lambda _: []), 2, {1: dicht})
+    assert "Geen toegang" in nu({1: reeks(5), 2: reeks(4)}, 2, 3, {1: dicht}, fout=None)
     # Twee verslagen over hetzelfde boekjaar zijn twee publicaties.
     brits = onvolledig(1, 2021)
     beide = {**onvolledig(2, 2021), "onbereikbaar": [*brits["onbereikbaar"], {**brits["onbereikbaar"][0], "landen": ["NL"]}]}

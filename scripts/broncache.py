@@ -44,7 +44,7 @@ def main(map_, opdracht, *rest):
         # Zolang deze opdracht bewaart, ruimt de app niets op.
         with cache.bewaren():
             return _voer_uit(cache, opdracht, *rest)
-    except Ontbreekt as fout:
+    except (Ontbreekt, Leesfout) as fout:
         print(f"Gestopt: {fout}", file=sys.stderr)
         return 1
 

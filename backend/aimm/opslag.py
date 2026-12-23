@@ -7,9 +7,11 @@ import os
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from errno import EISDIR, ENOTDIR
 from hashlib import file_digest, sha256
 from pathlib import Path
 from shutil import copyfile
+from stat import S_ISDIR
 from tempfile import NamedTemporaryFile
 
 try:
@@ -40,13 +42,16 @@ def _pad(digest, basis):
     return basis / digest[:2] / digest
 
 
-def _bestaat(pad):
-    """Of het pad er is. Alleen bevestigd ontbreken geeft False; elke andere fout gaat door naar de aanroeper.
+def _bestaat(pad, *, als_map=False):
+    """Of het bestand er is, of de map met `als_map`. Alleen bevestigd ontbreken geeft False; elke andere fout gaat door
+    naar de aanroeper, ook een map op de plaats van een bestand en omgekeerd.
     (Path.exists, is_file en is_dir geven ook bij geweigerde toegang False.)"""
     try:
-        pad.stat()
+        is_map = S_ISDIR(pad.stat().st_mode)
     except FileNotFoundError:
         return False
+    if is_map != als_map:
+        raise OSError(EISDIR if is_map else ENOTDIR, f"op deze plaats staat {'een' if is_map else 'geen'} map", str(pad))
     return True
 
 
@@ -96,7 +101,7 @@ def _schrijf(doel, inhoud, *, overschrijf=False):
 
     Wie het mag lezen, bepalen de standaardrechten van de map (scripts/cacherechten.sh). De leesrechten op het
     bestand laten die toe: met 0400 zou het masker elke andere gebruiker uitsluiten."""
-    if not _bestaat(doel.parent):
+    if not _bestaat(doel.parent, als_map=True):
         doel.parent.mkdir(exist_ok=True)
         _synchroniseer(doel.parent.parent)
     tmp = NamedTemporaryFile(dir=doel.parent, prefix=".", delete=False)
@@ -415,7 +420,7 @@ class Broncache:
         """Ontbreekt als een map van de gedeelde cache er niet is, Bronfout als dat niet vast te stellen is."""
         for naam in mappen:
             with _lezen(f"de map {naam} van de broncache"):
-                if not _bestaat(self.map / naam):
+                if not _bestaat(self.map / naam, als_map=True):
                     raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.{gevolg}")
 
     def register(self):
@@ -692,7 +697,7 @@ class Broncache:
         if self.eigen:
             raise ValueError("Een testomgeving ruimt de gedeelde broncache niet op.")
         with _lezen("het register van de broncache"):
-            aanwezig = _bestaat(self.map / "register")
+            aanwezig = _bestaat(self.map / "register", als_map=True)
         if not aanwezig:
             raise Ontbreekt(f"Het register van de broncache {self.map} ontbreekt. Er is niets opgeruimd.")
         with self._slot() as fd:
@@ -1126,6 +1131,10 @@ class Jaarcijfers:
     def actuele_levering(self, sleutel):
         rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
         return rij["actueel"] if rij else None
+
+    def opgehaald_op(self, id):
+        """De ophaaltijd van de levering volgens haar bestanden, ook als zij nog geen reeks heeft."""
+        return self.db.execute("SELECT max(opgehaald_op) AS op FROM bestanden WHERE levering = %s", (id,)).fetchone()["op"]
 
     def leesbare_levering(self, sleutel):
         """De actuele levering, pas nadat elk bestand is gelezen en gecontroleerd."""

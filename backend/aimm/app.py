@@ -256,9 +256,26 @@ def bronmeldingen(opslag, actueel, onleesbaar=None, opvraagfout=""):
     return uit
 
 
+def _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
+    """Of een levering die `werk_bij` niet kon lezen de getoonde cijfers of hun actualiteit raakt: de gekozen levering zelf,
+    een nieuwere, of elke levering als er geen cijfers zijn. Een oudere levering doet dat niet."""
+    def tijd(levering):
+        return normalisatie.laatst_opgehaald({levering: reeksen.get(levering)}) or opslag.opgehaald_op(levering)
+
+    return bool(onleesbaar) and (not normalisatie.heeft_jaarcijfers(reeksen.get(actueel)) or any(
+        levering == actueel or tijd(levering) > tijd(actueel) for levering in onleesbaar))
+
+
+def opmerking(opslag, actueel, onleesbaar=None):
+    """Wat er aan bronbestanden mankeert terwijl de getoonde cijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
+    bronnen = bronmeldingen(opslag, actueel, onleesbaar)
+    return " ".join([*bronnen, "De getoonde cijfers veranderen hierdoor niet."]) if bronnen else None
+
+
 def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
-    """Alles wat de belegger over de jaarcijfers van een onderneming moet weten, of None: eerst het voorbehoud bij de
-    getoonde cijfers, dan de mislukte opvraag en wat er nu aan de bronbestanden mankeert.
+    """Wat er mis is met de getoonde jaarcijfers of hun verversing, of None: eerst het voorbehoud bij de getoonde cijfers,
+    dan de mislukte opvraag en wat er nu aan de bronbestanden mankeert. Mankeert alleen dat laatste en raakt het de
+    getoonde cijfers niet, dan is er niets mislukt en volgt het als `opmerking`.
 
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
     vervalt zij. Zij staat er met haar tijdstip: haar oorzaak kan intussen zijn hersteld. De rest volgt steeds uit de
@@ -271,6 +288,8 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     if fout:
         moment = f"De opvraag van {begonnen_op.astimezone(TIJDZONE):%d-%m-%Y om %H.%M} uur" if begonnen_op else "De laatste opvraag"
         delen.append(f"{moment} is mislukt: {fout}")
+    if not any(delen) and not _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
+        return None
     if bronnen := bronmeldingen(opslag, actueel, onleesbaar, fout or ""):
         delen += ["Op dit moment:", *bronnen] if fout else bronnen
         if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
@@ -335,7 +354,7 @@ def status_verdienkracht(id: int, code: str):
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
         opslag = Jaarcijfers(db)
-        analyse, reeksen, actueel, onleesbaar = None, {}, None, {}
+        analyse, reeksen, actueel, onleesbaar, naast = None, {}, None, {}, None
         if not ververs and (sleutel := opslag.onderneming(id)):
             # Bij openen wordt onderbroken of verouderd werk ingehaald.
             reeksen, actueel, onleesbaar = werk_bij(db, sleutel)
@@ -365,6 +384,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
             """, (klik, id, code))
         if not bezig and not ververs:
             fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
+            naast = None if fout else opmerking(opslag, actueel, onleesbaar)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -374,7 +394,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
     if analyse:
         # Hangt af van vandaag, dus bij elk openen bepaald en nooit opgeslagen.
         analyse = {**analyse, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(analyse, datetime.now(TIJDZONE))}
-    return {"code": code, "analyse": analyse, "fout": fout, **opvraagstatus(bezig, fout, seconden)}
+    return {"code": code, "analyse": analyse, "fout": fout, "opmerking": naast, **opvraagstatus(bezig, fout, seconden)}
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")
