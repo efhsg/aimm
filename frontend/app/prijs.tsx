@@ -317,6 +317,10 @@ function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; 
 /** De berekening van boven naar beneden, met per bedrag zijn herkomst. */
 function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string }) {
   const { koers, winst, wisselkoers: wissel, koers_winst: kw, gemiddelde_winst: gem, aantal, beurswaarde: bw, kasrendement: kas } = a;
+  const laatste = gem.jaren.find(j => j.jaar === winst.jaar?.jaar);
+  // Koers / winst rekent met de jaarwinst uit het laatste verslag zelf. Wijkt de keuze voor het gemiddelde af, dan staat zij apart.
+  const gelijk = laatste?.gemeld != null && Number(laatste.gemeld) === Number(winst.jaar?.waarde ?? NaN);
+  const apart = winst.jaar?.waarde != null && !gelijk ? winst.jaar : undefined;
   return <div className="card"><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
       <caption>Van koers naar koers / winst, beurswaarde en kasrendement</caption>
@@ -327,11 +331,15 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
           <Koersbron a={a}/>
         </Rij>
         {gem.jaren.length === 0 && <Rij naam={WINST} reden={gem.reden}/>}
-        {gem.jaren.toReversed().map(j => <Rij key={j.jaar} naam={`${WINST} ${j.jaar}`} bij={j.voortgezet && "voortgezette activiteiten"}
+        {apart && <Rij naam={`${WINST} ${apart.jaar}`} bij={`${winst.voortgezet ? "voortgezette activiteiten, " : ""}gebruikt voor koers / winst`}
+          bedrag={perAandeel(apart.waarde!, winst.valuta!, 8)} reden={laatste?.gemeld == null && laatste?.reden ? `Telt niet mee in het gemiddelde. ${laatste.reden}` : undefined}>
+          {apart.feit && <Winstbron feit={apart.feit}/>}</Rij>}
+        {gem.jaren.toReversed().filter(j => !apart || j !== laatste || j.gemeld != null).map(j => <Rij key={j.jaar} naam={`${WINST} ${j.jaar}`}
+          bij={[j.voortgezet && "voortgezette activiteiten", apart && j === laatste && (j.waarde == null ? "volgens de historie" : "gebruikt voor het gemiddelde")].filter(Boolean).join(", ")}
           bedrag={j.gemeld != null && perAandeel(j.gemeld, j.valuta!, 8)} reden={j.gemeld != null && j.reden ? `Telt niet mee in het gemiddelde. ${j.reden}` : j.reden}
           stappen={j.splitsingen?.length ? [...splitsstappen(j.splitsingen), `= ${perAandeel(j.waarde!, gem.valuta!, 8)} op de aandelenbasis van de koers`] : []}>
           {j.feit && <>{j.verslag !== j.jaar && <p>Vergelijkend cijfer uit het jaarverslag over {j.verslag}; dat over {j.jaar} ontbreekt.</p>}
-            <Winstbron feit={j.feit}/></>}</Rij>)}
+            <Winstbron feit={j === laatste && gelijk && winst.jaar?.feit || j.feit}/></>}</Rij>)}
         {kw.terugval && <Rij naam="Koers op de rekendatum" bij={`slotkoers ${dag(kw.datum!)}`} bedrag={perAandeel(kw.koers!, kw.valuta!, 8)}>
           <p>De laatste dag met een slotkoers én een wisselkoers waarop deze winst al bekend was. De nieuwste koers en de tegel Beurswaarde
             gebruiken deze dag niet.</p></Rij>}

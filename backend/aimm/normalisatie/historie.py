@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from itertools import combinations
 
+from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
 from . import koersreeks
 from .lezers.prijs import slotkoersen
@@ -150,7 +151,7 @@ class _Winsten:
 
     @staticmethod
     def _bedrag(versie, jaar, soort):
-        return next((j["bedragen"][soort] for j in versie["jaren"] if j["jaar"] == jaar and soort in j["bedragen"]), {})
+        return next((b for j in versie["jaren"] if j["jaar"] == jaar and (b := voor_soort(j["bedragen"], soort))), {})
 
     def _opgaven(self, i, jaar, soort):
         """Elke versie van dit verslag met haar bedrag over het jaar, of None als zij zichzelf tegenspreekt."""
@@ -158,7 +159,7 @@ class _Winsten:
 
     def _volgende(self, i, jaar, soort=None):
         return next((n for n in range(i + 1, len(self.versies)) if self.verslagen[n]["boekjaar"] > jaar and any(
-            j["jaar"] == jaar and (soort is None or soort in j["bedragen"]) for v in self.versies[n] for j in v["jaren"])), None)
+            j["jaar"] == jaar and (soort is None or voor_soort(j["bedragen"], soort)) for v in self.versies[n] for j in v["jaren"])), None)
 
     def _bevestigd(self, i, jaar, soort, opgave):
         """Of het verslag na verslag `i` hetzelfde bedrag over dit jaar meldt, een splitsing daargelaten."""

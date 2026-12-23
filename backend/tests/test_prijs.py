@@ -369,6 +369,12 @@ def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit
     assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
 
 
+def per_klasse(verslag):
+    """Hetzelfde verslag met het bedrag voor het gewone aandeel en een hoger bedrag voor het preferente."""
+    return {**verslag, "versies": [{**v, "jaren": [{**j, "bedragen": {"gewoon": j["bedragen"]["alle"], "preferent": {"waarde": "9.99"}}}
+                                                   for j in v["jaren"]]} for v in verslag["versies"]]}
+
+
 @pytest.mark.parametrize("splitsing, verslagen, verwacht", [
     # Netflix: het laatste verslag bevat de splitsing van 26 februari 2024 al, de eerdere niet.
     (True, [verslag(2021, "2022-01-26", ["3.00", "6.00"]), verslag(2022, "2023-01-26", ["9.00", "3.00"]), verslag(2023, "2024-03-15", ["4.00", "3.00"])],
@@ -378,6 +384,9 @@ def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit
     # Air Liquide: een bonusuitgifte buiten de splitsingslijst raakt ook elk jaar ervoor, niet het verslag dat haar bevat.
     (False, [verslag(2021, "2022-01-26", ["5.42", "4.00"]), verslag(2022, "2023-01-26", ["5.00", "4.92"]), verslag(2023, "2024-01-26", ["6.00", "5.00"])],
      {2022: "5.00", 2023: "6.00"}),
+    # Splitst het latere verslag de gewone aandelen uit, dan blijft de vergelijking met het totaal ervoor gelden.
+    (False, [verslag(2021, "2022-01-26", ["5.42", "4.00"]), per_klasse(verslag(2022, "2023-01-26", ["5.00", "4.92"])),
+             per_klasse(verslag(2023, "2024-01-26", ["6.00", "5.00"]))], {2022: "5.00", 2023: "6.00"}),
     # Is alleen het laatste jaar herzien, dan bewijst het jaar ervoor dat de aandelenbasis gelijk bleef.
     (False, [verslag(2022, "2023-01-26", ["5.00", "4.00"]), verslag(2023, "2024-01-26", ["6.00", "5.10", "4.00"])],
      {2021: "4.00", 2022: "5.00", 2023: "6.00"}),

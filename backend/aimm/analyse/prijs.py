@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 from statistics import median
 
+from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
 from .kasstroom import gemiddelde
 from .kerncijfers import MAANDEN
@@ -19,7 +20,7 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 9
+PRIJSVERSIE = 10
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -141,12 +142,7 @@ def _soort(eenheid):
 
 
 def _bedrag(bedragen, soort):
-    if soort in bedragen:
-        return bedragen[soort]
-    # Zonder uitsplitsing geldt het bedrag voor elk gewoon aandeel, niet aantoonbaar voor een preferent aandeel.
-    if soort == "gewoon" and bedragen.keys() == {"alle"}:
-        return bedragen["alle"]
-    return {"waarde": None, "reden": "De publicatie koppelt de winst per aandeel niet aan de soort van dit aandeel."}
+    return voor_soort(bedragen, soort) or {"waarde": None, "reden": "De publicatie koppelt de winst per aandeel niet aan de soort van dit aandeel."}
 
 
 def _eenheid(eenheid):
