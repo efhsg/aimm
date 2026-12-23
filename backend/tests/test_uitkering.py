@@ -48,31 +48,38 @@ def reeks(*betalingen, dag="2026-03-03"):
         [{"date": dag, "value": b, "unadjustedValue": b, "currency": "EUR"} for b in betalingen]).encode())
 
 
-# De koers gaat van 20 naar 18 EUR op de ex-datum van een regulier dividend van 0,50 en een bijzonder dividend van 1,50 EUR.
-@pytest.mark.parametrize("levering, gecorrigeerd, verwacht", [
-    (reeks(0.5, 1.5), ("18", "18", "18", "18"), "0"),
-    (reeks(0.5), ("18", "18", "18", "18"), "meer dividend dan de reeks noemt"),
-    (reeks(), ("18", "18", "18", "18"), "meer dividend dan de reeks noemt"),
+MEER, GEEN = "lager dan de genoemde dividenden verklaren", "geen gecorrigeerde koers"
+
+
+# De gecorrigeerde koers verwerkt 2 EUR dividend op 3 maart, bijvoorbeeld een regulier en een bijzonder dividend op dezelfde ex-datum.
+@pytest.mark.parametrize("koersen, gecorrigeerd, levering, verwacht", [
+    ("20 20 18 18", "18 18 18 18", reeks(0.5, 1.5), "0"),
+    ("20 20 18 18", "18 18 18 18", reeks(1.75), MEER),
+    ("20 20 18 18", "18 18 18 18", reeks(0.5), MEER),
+    ("20 20 18 18", "18 18 18 18", reeks(), MEER),
     # Zonder dividend in de koers is een lege reeks volledig.
-    (reeks(), ("20", "20", "18", "18"), "-10"),
-    # Een ontbrekende gecorrigeerde koers wijst niet op een ontbrekend dividend; de volgende dag toetst de betaling alsnog.
-    (reeks(0.5, 1.5), ("18", "18", None, "18"), "0"),
-    (reeks(0.5), ("18", "18", None, "18"), "meer dividend dan de reeks noemt"),
-    (reeks(0.5, 1.5), ("18", "18", None, None), "geen gecorrigeerde koers"),
+    ("20 20 18 18", "20 20 18 18", reeks(), "-10"),
+    # Vlak vóór de ex-datum ontbreekt alleen de gecorrigeerde koers; de slotkoers van die dag draagt de toets.
+    ("20 16 14 14", "17.5 - 14 14", reeks(2), "-20"),
+    ("20 16 14 14", "17.5 - 14 14", reeks(1.75), MEER),
+    ("20 16 14 14", "- 14 14 14", reeks(2), GEEN),
+    ("20 16 14 14", "17.5 14 14 -", reeks(2), GEEN),
+    ("20 20 18 18", "18 18 18 18", reeks(None), "onleesbaar"),
 ])
-def test_alleen_een_aantoonbaar_volledige_dividendreeks_telt(levering, gecorrigeerd, verwacht):
-    koersen = dict(zip((f"2026-03-0{d}" for d in range(1, 5)), ("20", "20", "18", "18")))
-    dagen = {dag: (Decimal(k), g and Decimal(g)) for (dag, k), g in zip(koersen.items(), gecorrigeerd)}
-    punten = [list(p) for p in koersen.items()]
+def test_alleen_een_aantoonbaar_volledige_dividendreeks_telt(koersen, gecorrigeerd, levering, verwacht):
+    dagen = {f"2026-03-0{i}": (Decimal(k), None if g == "-" else Decimal(g))
+             for i, (k, g) in enumerate(zip(koersen.split(), gecorrigeerd.split()), 1)}
+    punten = [[dag, str(k)] for dag, (k, _) in dagen.items()]
     uit = _met_dividend(normalisatieprijs._dividend(levering, punten, [], dagen), punten[0], punten[-1], "EUR")
     assert verwacht in uit["reden"] if "reden" in uit else Decimal(uit["verandering"]) == Decimal(verwacht)
 
 
-def test_een_verversing_zonder_een_eerdere_betaling_vervangt_de_dividendreeks_niet():
+def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():
     vol = reeks(0.5, 1.5)
-    for korter in (reeks(), reeks(0.5), reeks(1.5)):
+    # Ook een eerste levering moet leesbaar zijn.
+    for vorige, nieuw in ((None, reeks(None)), (vol, reeks(None)), (vol, reeks()), (vol, reeks(0.5)), (vol, reeks(1.5))):
         with pytest.raises(ValueError):
-            normalisatieprijs.controleer("dividenden", korter, vol, "", "")
-    # Dezelfde betalingen op een bijgestelde dag, samengevoegd, of een reeks die altijd leeg was.
-    for vorige, nieuw in ((vol, reeks(0.5, 1.5, dag="2026-03-02")), (vol, reeks(2)), (reeks(), reeks())):
+            normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "")
+    # Dezelfde betalingen op een bijgestelde dag, samengevoegd, een reeks die altijd leeg was, of herstel van een onleesbaar bestand.
+    for vorige, nieuw in ((vol, reeks(0.5, 1.5, dag="2026-03-02")), (vol, reeks(2)), (reeks(), reeks()), (reeks(None), vol)):
         normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "")
