@@ -69,14 +69,14 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
   const begin = (i: number) => ligt ? 20 + hoog.slice(0, i).reduce((a, b) => a + b, 0) : links + i * kolom;
   const maat = (i: number) => ligt ? hoog[i]! : rijen[i]!.nu ? laatste : kolom;
   const hoogte = ligt ? begin(rijen.length) : BOVEN + PLOT + 32 + REGEL * Math.max(...rijen.map(r => r.regels.length)) + 8;
-  const winst = (v?: Verhouding) => v?.winst?.waarde == null ? "" : `, winst per aandeel ${perAandeel(v.winst.waarde, v.winst.valuta!)}`;
+  const winst = (v?: Verhouding) => v?.winst?.waarde == null ? "" : `, verwaterde winst per aandeel ${perAandeel(v.winst.waarde, v.winst.valuta!)}`;
 
   return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
     aria-label={`Koers / winst aan het eind van elk boekjaar. ${jaren.map(j => `${j.jaar}: op de winst van het jaar ervoor ${
       j.voor?.waarde ? getal(j.voor.waarde) : stand(j.voor)}${winst(j.voor)}; op die van het jaar zelf ${
       j.waarde ? getal(j.waarde) : stand(j)}${winst(j)}${
       j.overgang ? `; splitsing ${opsomming.format(j.overgang.map(verhouding))}` : ""}`).join(". ")}.${
-      actueel ? ` ${dag(actueel.datum)}: ${getal(actueel.waarde)}, winst per aandeel ${perAandeel(actueel.winst, actueel.valuta)} over ${
+      actueel ? ` ${dag(actueel.datum)}: ${getal(actueel.waarde)}, verwaterde winst per aandeel ${perAandeel(actueel.winst, actueel.valuta)} over ${
         actueel.jaar}, ${oud(actueel.leeftijd)}${actueel.ouder ? `, ${OUDER}` : ""}.` : ""}`}>
     {rijen.map((r, i) => r.nu && <rect key={r.kop} className={styles.nieuwstejaar} rx={8}
       {...ligt ? { x: 0, y: begin(i), width: breed, height: maat(i) } : { x: begin(i), y: 0, width: maat(i), height: hoogte }}/>)}

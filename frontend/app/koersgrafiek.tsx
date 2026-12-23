@@ -114,7 +114,7 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
         target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p>;
 }
 
-const [BOVEN, PLOT, ONDER] = [12, 220, 24];
+const [BOVEN, PLOT, ONDER] = [24, 220, 24];
 
 function Lijn({ punten, valuta }: { punten: Punt[]; valuta: string }) {
   const [svg, breed] = useBreedte(640);
@@ -162,6 +162,7 @@ function Lijn({ punten, valuta }: { punten: Punt[]; valuta: string }) {
         <line x1={links} x2={breed} y1={y(onder + n * stap)} y2={y(onder + n * stap)} className="price-grid"/>
         <text x={links - 8} y={y(onder + n * stap) + 4} textAnchor="end" className="price-axis">{label}</text>
       </g>)}
+      <text x={links} y={12} className="price-axis">{valuta}</text>
       <path d={pad} className="price-path"/>
       {actief != null && <line x1={midden} x2={midden} y1={BOVEN} y2={BOVEN + PLOT} className={styles.wijslijn}/>}
       <circle cx={midden} cy={y(waarden[i]!)} r={4} className="price-dot"/>
