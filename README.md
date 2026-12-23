@@ -63,6 +63,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   Bij een Europese bank mag de toelichting op de winst per aandeel de winst voor gewone aandeelhouders preciezer maken.
   De [lezer](backend/aimm/normalisatie/lezers/banktoelichting.py) neemt alleen wat de bank zelf aanwijst; het
   [bewijs](backend/aimm/normalisatie/toelichtingsbewijs.py) beslist of het aansluit op de XBRL-feiten. Tegenspraak of een onbegrepen eenheid laat de grens staan.
+- [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
+  [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
+  alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

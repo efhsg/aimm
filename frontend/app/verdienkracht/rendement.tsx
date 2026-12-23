@@ -1,8 +1,9 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, opsomming, perTekst, percentage, punt } from "./notatie";
-import { Bedragen, Breuken, Bronpost, type Kolom } from "./bronverantwoording";
+import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status } from "./herkomst";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
+import { AlleenScherm, AlleenTekst, openTekst, reeksregel } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
@@ -75,8 +76,11 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
       </div>)}
     </>;
   }
-  const kolommen: Kolom[] = posten.map(([veld, naam]) =>
-    [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam}/></>]);
+  // Met een ontleding staan deze bedragen al per jaar bij de marge.
+  const kolommen: Kolom[] = posten.map(([veld, naam]) => {
+    const [kop, cel, tekst] = postkolom(veld, naam, bedrag);
+    return ontleding ? [kop, cel] : [kop, cel, tekst];
+  });
   kolommen.push(
     ["Beginstand", r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
     ["Eindstand", r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
@@ -101,7 +105,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
     <div className="card-h"><h2>{ontleding ? `Wat verdient het bedrijf op elke 100 ${valuta ?? ""} kapitaal?`.replace("  ", " ")
       : "titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2></div>
     <div className="card-b">
-      {ontleding ? <Verloop ontleding={ontleding} kaart={kaart} valuta={valuta}/> : <>
+      {ontleding ? <Verloop reeks={reeks} ontleding={ontleding} kaart={kaart} valuta={valuta}/> : <>
       <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>
       {kaart.voorbehoud && <p><strong>Let op:</strong> {kaart.voorbehoud}</p>}
       {kaart.maten.map(([veld, naam, eenheid]) => {
@@ -133,7 +137,7 @@ const LIJNEN = {
 } as const;
 
 /** Rendement en marge in procenten op één as, de omloop eronder op dezelfde jaren, en de verdeling van de verandering. */
-function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontleding"]; kaart: Kaart; valuta?: string }) {
+function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding: Periodecijfers["ontleding"]; kaart: Kaart; valuta?: string }) {
   const { maten, eerste_jaar: beginjaar, jaar: eindjaar, bijdrage } = ontleding;
   const jaren = Array.from({ length: eindjaar - beginjaar + 1 }, (_, i) => beginjaar + i);
   const getal = (m: Maat, j: number) => { const w = maten[m].waarden[j]; return w == null ? undefined : Number(w); };
@@ -242,7 +246,12 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
     .map(m => LIJNEN[m].naam.toLowerCase()));
 
   return <>
-    <ul className={styles.indexlegenda}>
+    {/* De marge staat per jaar al bij de omzet. Een open jaar noemt de reden van dat jaar zelf. */}
+    <AlleenTekst><ul>{(["rendement", "omloop"] as const).map(m => <li key={m}>{naam(m)} · {reeksregel(jaren.map(j => {
+      const w = getal(m, j);
+      return [j, w == null ? openTekst(reeks.find(r => r.jaar === j)?.kapitaal?.[m].reden) : waarde(m, w)];
+    }))}</li>)}</ul></AlleenTekst>
+    <AlleenScherm><ul className={styles.indexlegenda}>
       <li><Lijnvoorbeeld maat="rendement"/> <strong>{naam("rendement")}</strong></li>
       <li><Lijnvoorbeeld maat="marge"/> {naam("marge")}</li>
     </ul>
@@ -275,7 +284,7 @@ function Verloop({ ontleding, kaart, valuta }: { ontleding: Periodecijfers["ontl
       {teksten(omlooplabels, oBoven)}
       {!smal && getal("omloop", eindjaar) != null && <text x={breed - rechts + 14} y={oy(getal("omloop", eindjaar)!) + 4}
         className={styles.vet}>Omloop {waarde("omloop", getal("omloop", eindjaar)!)}</text>}
-    </svg>
+    </svg></AlleenScherm>
     {smal && <p className="muted">Nieuwste jaar {eindjaar}: {(["rendement", "marge", "omloop"] as const).map(m =>
       `${LIJNEN[m].naam.toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. {klein && "Rendement en marge in procenten. "}Gestippelde lijn bij de omloop: 100.</p>}
     <p>Rendement = marge × omloop / 100.</p>
@@ -310,9 +319,9 @@ function Bijdrage({ ontleding }: { ontleding: Periodecijfers["ontleding"] }) {
   return <div className={styles.bijdrage}>
     <h3>Waar komt de {bijdrage.rendement} van {punt(begin!)}% in {beginjaar} naar {punt(eind!)}% in {jaar} vandaan?</h3>
     {balk ? <>
-      <div className={styles.bijdragebalk} role="img" aria-label={delen.map(tekst).join(", ")}>
+      <AlleenScherm><div className={styles.bijdragebalk} role="img" aria-label={delen.map(tekst).join(", ")}>
         {delen.map(({ m, aandeel }) => <i key={m} className={styles[`bijdrage_${m}`]} style={{ width: `${100 * aandeel}%` }}/>)}
-      </div>
+      </div></AlleenScherm>
       <ul className={styles.indexlegenda}>{delen.map(d => <li key={d.m}>
         <i className={`${styles.blokje} ${styles[`bijdrage_${d.m}`]}`}/> {tekst(d)}</li>)}</ul>
       {(stil || let_op) && <p>{stil.trim()}{let_op}</p>}

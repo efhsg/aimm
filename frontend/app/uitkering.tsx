@@ -4,6 +4,7 @@ import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 type Grens = "minstens" | "hoogstens";
@@ -152,13 +153,13 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
   return <>
     <div className="card-b">
       {valuta ? <>
-        <p className={styles.legenda}>
+        <AlleenScherm><p className={styles.legenda}>
           {jaren.some(j => j.verschil.bewijst === "overschot") && <span><i className={styles.vrijekas}/>Overschot</span>}
           {jaren.some(j => j.verschil.bewijst === "tekort") && <span><i className={styles.investering}/>Tekort</span>}
           {jaren.some(j => j.verschil.grens && !j.verschil.bewijst) && <span><i className={styles.kasgrens}/>Geen bewezen overschot of tekort</span>}
           {jaren.some(j => j.verschil.grens) && <span>{opsomming.format([...new Set(jaren.flatMap(j => j.verschil.grens ?
             [`${TEKEN[j.verschil.grens]}${j.verschil.grens}`] : []))])}: alleen een grens bekend</span>}
-        </p>
+        </p></AlleenScherm>
         <Verschilstaven jaren={jaren} valuta={valuta}/>
         <p>{p.waarde != null ? `Over ${jarenreeks(p.jaren)} keerde ${naam} ${vanDeKas(p, p.kas!)} van de kas uit: ${
           met(p.som!.grens, miljoen(p.som!.waarde))} van ${met(p.kas!.grens, kasgetal(p.kas!))}.` : <><strong>Verhouding over de periode open.</strong> {p.reden}
@@ -298,7 +299,7 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
 
 /** De beurswaarde waartegen kasrendement en uitkeringsrendement zijn berekend. */
 export function Rekendagrij({ r, valuta }: { r: Rekendag; valuta?: string }) {
-  return r.beurswaarde && <Rij naam="Beurswaarde voor het kas- en uitkeringsrendement" bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
+  return r.beurswaarde && <Rij grondslag naam="Beurswaarde voor het kas- en uitkeringsrendement" bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
     bedrag={`${miljoenbedrag(r.beurswaarde)} ${r.koersvaluta}`} stappen={[
       `slotkoers ${perAandeel(r.koers!, r.koersvaluta!, 8)}`,
       r.wisselkoers && `wisselkoers ${miljoenen.format(Number(r.wisselkoers))} ${valuta} per ${r.koersvaluta}`]}/>;

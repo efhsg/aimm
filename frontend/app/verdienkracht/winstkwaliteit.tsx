@@ -4,6 +4,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
   poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Herkomst, Status } from "./herkomst";
+import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -300,13 +301,13 @@ function Kasjaren({ reeks, vergelijking }: { reeks: Jaar[]; vergelijking: Partia
   return <div id="kasjaren">
     <h3>Kas en groepswinst per jaar {valuta && <small className="muted">miljoenen {valuta}</small>}</h3>
     {waarden.length > 0 && <>
-      <p className={styles.legenda}>
+      <AlleenScherm><p className={styles.legenda}>
         <span><i className={styles.kasstroom}/>Operationele kasstroom</span>
         <span><i className={styles.vrijekas}/><strong>Kas na leases en rente</strong></span>
         {kolommen.some(k => (k.vrij ?? 0) < 0) && <span><i className={styles.investering}/>Negatieve kas na leases en rente</span>}
         {kolommen.some(k => k.grens) && <span><i className={styles.kasgrens}/>≤ hoogstens: alleen een bovengrens bekend</span>}
         {kolommen.some(k => k.winst != null) && <span><i className={styles.winstmerk}/>Groepswinst{kolommen.some(k => (k.winst ?? 0) < 0) && " · onder de nullijn is verlies"}</span>}
-      </p>
+      </p></AlleenScherm>
       <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.kasjaren} role="img"
         aria-label={`Kas en groepswinst per jaar in miljoenen ${valuta}. ${perJaar.join(". ")}.`}>
         <defs><pattern id="kas-negatief" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -380,7 +381,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
     <h3>Waar ging de operationele kasstroom heen? <small className="muted">{jarenreeks(jaren)} · {miljoen(totalen.operationeel)} miljoen {valuta}
       {saldo > 0 && ` plus ${miljoen(saldo)} saldo van rente en dividend`}</small></h3>
     {verdeling ? <>
-      <div className={styles.somvak}>
+      <AlleenScherm><div className={styles.somvak}>
         {deel("optelling") > 0 && <div className={styles.som} role="img"
           aria-label={`Operationele kasstroom plus saldo van rente en dividend ${pct("optelling")}`}>
           <i className={styles.kasstroom} style={{ width: `${100 - deel("optelling")}%` }}/>
@@ -391,7 +392,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
           {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k]}%` }}/>)}
         </div>
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}
-      </div>
+      </div></AlleenScherm>
       <ul className={styles.somlegenda}>
         {legenda.map(({ k, soort, tekst }) => <li key={k}><i className={`${styles.blokje} ${soort}`}/> {groot(tekst)}</li>)}
         <li><i className={`${styles.legendastreep} ${styles.rechtop}`}/> Groepswinst {pct("groepswinst")}{!binnen && ", buiten de balk"}</li>

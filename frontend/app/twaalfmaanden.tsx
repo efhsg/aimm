@@ -1,6 +1,7 @@
 import { type Splitsing } from "./prijshistorie";
 import { Winststaven, eps } from "./winststaven";
 import { dag, groot, klein, MIN, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
+import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 type Term<Feit> = { start: string; eind: string; waarde?: string | null; feit?: Feit };
@@ -64,7 +65,7 @@ export const zoekdatum = (moment: string) => `SEC doorzocht op ${ophaaldatum(mom
 /** Twee staven in een eigen vlak: een deel van een jaar staat zo niet naast een heel boekjaar. */
 export function Tussenwinst({ winst: { naam, lopend, vorig, valuta } }: { winst: Tussentijds }) {
   return <figure className={styles.tussenwinst}>
-    <figcaption>{groot(naam)}</figcaption>
+    <AlleenScherm><figcaption>{groot(naam)}</figcaption></AlleenScherm>
     <Winststaven id="tussenwinst-verlies" staven={[vorig, lopend]} breed={132}
       label={`Verwaterde winst per aandeel, ${naam}. ${[vorig, lopend].map(s => `${s.jaar}: ${perAandeel(s.waarde, valuta)}`).join("; ")}.`}/>
   </figure>;

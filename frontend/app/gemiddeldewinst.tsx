@@ -4,6 +4,7 @@ import type { Schaalpunt } from "./winstschaal";
 import { Winststaven, eps, staafruimte } from "./winststaven";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { groot, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 export type Winstjaar<Feit = unknown> = { jaar: number;
@@ -70,9 +71,9 @@ export function Jaarstaven({ winst: g }: { winst: Gemiddeldewinst }) {
   const ruimte = staafruimte(g.jaren);
   const [ref, breed] = useBreedte<HTMLSpanElement>(ruimte, 0);
   return <span ref={ref} style={{ flexBasis: ruimte }}>
-    {g.waarde != null && <span className={styles.gemiddeldlegenda}>
+    {g.waarde != null && <AlleenScherm><span className={styles.gemiddeldlegenda}>
       <svg width={26} height={10} aria-hidden="true"><line x1={0} x2={26} y1={5} y2={5} className={styles.minigemiddeld}/></svg>
-      <span>gemiddeld {metCirca(g, eps(g.waarde))} over {jarenreeks(g.mee!)}</span></span>}
+      <span>gemiddeld {metCirca(g, eps(g.waarde))} over {jarenreeks(g.mee!)}</span></span></AlleenScherm>}
     <Winststaven id="jaarwinst-verlies" staven={g.jaren} breed={breed || ruimte} plot={96} gemiddeld={g.waarde}
       label={`Verwaterde winst per aandeel per boekjaar. ${g.jaren.map(j => `${j.jaar}: ${j.waarde == null ? "open" : perAandeel(j.waarde, g.valuta!)}`).join("; ")}.${
         g.waarde == null ? "" : ` ${groot(metCirca(g, `gemiddeld ${perAandeel(g.waarde, g.valuta!)}`))} over ${jarenreeks(g.mee!)}.`}`}/>

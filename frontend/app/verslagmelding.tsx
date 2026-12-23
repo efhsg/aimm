@@ -3,6 +3,7 @@ import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import type { Uitkomst } from "./verdienkracht/model";
 import { ophaaldatum } from "./verdienkracht/notatie";
 import { Melding } from "./melding";
+import { AlleenScherm } from "./tekstvorm";
 
 type Verslag = NonNullable<Uitkomst["analyse"]["jaarverslag"]>;
 
@@ -10,6 +11,12 @@ type Verslag = NonNullable<Uitkomst["analyse"]["jaarverslag"]>;
 export function Uitgesloten({ verslag, pagina = "" }: { verslag: Verslag; pagina?: string }) {
   return verslag.uitgesloten ? <> Een verslag over {verslag.boekjaar} staat al onder{" "}
     <a href={`${pagina}#uitgesloten-${verslag.boekjaar}`}>Niet in de vergelijking</a>, met de reden.</> : null;
+}
+
+/** Wanneer het volgende jaarverslag wordt verwacht zolang de jaarcijfers actueel zijn. */
+export function Verslagverwachting({ verslag }: { verslag?: Verslag | null }) {
+  return verslag?.stand === "actueel" && <div>Jaarverslag over {verslag.boekjaar} verwacht uiterlijk
+    eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>;
 }
 
 /** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte. `getroffen`: wat op dit
@@ -41,7 +48,7 @@ export function Verslagmelding({ analyse, verslag, pagina }: {
   if (!verslag || !kop) return null;
   return <Melding soort="info" kop={kop}>
     {verslag.stand === "nieuw"
-      ? <>Kies ‘Opnieuw ophalen’{pagina && <> op <a href={pagina}>Verdienkracht</a></>} voor de cijfers over {verslag.boekjaar}.</>
+      ? <><AlleenScherm>Kies ‘Opnieuw ophalen’{pagina && <> op <a href={pagina}>Verdienkracht</a></>} voor de cijfers over {verslag.boekjaar}.</AlleenScherm></>
       : <>De op {ophaaldatum(analyse.opgehaald_op)} opgehaalde cijfers lopen tot en met {verslag.laatste}.</>}
     <Uitgesloten verslag={verslag} pagina={pagina}/>
   </Melding>;

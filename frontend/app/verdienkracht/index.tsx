@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Melding } from "../melding";
-import { Ophaalmelding, Uitgesloten, Verslagmelding } from "../verslagmelding";
+import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
@@ -17,11 +17,8 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 }) {
   const { volledig, vorigeAnalyse, status, begin, ververs, onderbroken } = cijfers;
 
-  function weergave(bron?: Uitkomst["analyse"]) {
-    return bron && { ...bron, jaren: bron.jaren.slice(-periode) };
-  }
-  const analyse = weergave(volledig);
-  const eerder = weergave(vorigeAnalyse);
+  const analyse = volledig && overPeriode(volledig, periode);
+  const eerder = vorigeAnalyse && overPeriode(vorigeAnalyse, periode);
   const laden = status !== "gereed" && status !== "mislukt";
   const bezig = status === "bezig" || status === "onbekend";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
@@ -30,7 +27,6 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   const verslag = laden ? undefined : analyse?.jaarverslag;
   const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
-  const nieuwste = analyse?.jaren.findLast(r => r.ratio != null) ?? analyse?.jaren.at(-1);
 
   return <section className={styles.pagina}>
     <div className={`card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}`}>
@@ -45,8 +41,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
               : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
           </div>
           {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
-          {verslag?.stand === "actueel" && <div>Jaarverslag over {verslag.boekjaar} verwacht uiterlijk
-            eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>}
+          <Verslagverwachting verslag={verslag}/>
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
         {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
@@ -74,28 +69,40 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
       <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
         {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
     </div>}
-    {analyse?.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
+    {analyse ? <Uitkomsten analyse={analyse} periode={periode}/>
+      : <div className="card"><div className="card-h"><h2>Jaarcijfers</h2></div></div>}
+  </section>;
+}
+
+/** De analyse over de laatste boekjaren van de gekozen periode. */
+export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => ({ ...analyse, jaren: analyse.jaren.slice(-periode) });
+
+/** Alle uitkomsten over de gekozen periode, los van het ophalen. */
+export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number }) {
+  const nieuwste = analyse.jaren.findLast(r => r.ratio != null) ?? analyse.jaren.at(-1);
+  return <>
+    {analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
       reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/>}
-    {(!analyse?.kapitaal || analyse.vraag) && <div className="card" id="marge">
+    {(!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
-      <div className="card-h"><h2>{analyse?.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{analyse && !analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
+      <div className="card-h"><h2>{analyse.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{!analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
           ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
-      {analyse && (analyse.reden
+      {analyse.reden
         ? <div className="card-b">{analyse.reden}{analyse.ontbrekend && <> Daardoor ontbreekt: {analyse.ontbrekend}.</>}</div>
-        : <Rapport analyse={analyse} cijfers={analyse.kerncijfers?.perioden[periode]}/>)}
+        : <Rapport analyse={analyse} cijfers={analyse.kerncijfers?.perioden[periode]}/>}
     </div>}
-    {analyse?.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
+    {analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}
-    {analyse?.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
-    {analyse?.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>}
-    {analyse && <div className="card-note">
+    {analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
+    {analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>}
+    <div className="card-note">
       {analyse.verslag ?? analyse.bron} · {analyse.grondslag ?? "Grondslag open"}
       <Grondslag analyse={analyse}/>
       {analyse.toelichting && <><br/>{analyse.toelichting}</>}
       {analyse.waarschuwing && <><br/><strong>Let op:</strong> {analyse.waarschuwing}</>}
-    </div>}
-  </section>;
+    </div>
+  </>;
 }
 
 /** Per publicatie het XBRL-bewijs voor haar grondslag. Een publicatie die een getoonde reeks mist, staat zichtbaar met de reden. */
