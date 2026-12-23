@@ -10,8 +10,9 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
 }
 
-/** Of AIMM dit bedrag uit meer dan één post berekende. Een bevestiging of een post die niet meetelt is geen berekening. */
-export const uitPosten = (h?: Bron) => h?.reden == null && rekentermen(h?.feiten ?? []).length > 1;
+/** Of AIMM dit bedrag of deze grens uit meer dan één post berekende. Alleen de meetellende posten beslissen: een bevestiging
+    telt niet mee, en bij een open bedrag geen enkele bekende post. Een reden begrenst de uitkomst en zegt niets over de berekening. */
+export const uitPosten = (h?: Bron) => rekentermen(h?.feiten ?? []).length > 1;
 
 /** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
 export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {

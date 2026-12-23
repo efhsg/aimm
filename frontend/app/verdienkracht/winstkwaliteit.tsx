@@ -4,7 +4,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
   poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
-import { AlleenScherm } from "../tekstvorm";
+import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -171,6 +171,7 @@ type Staaf = { naam: string; van: number; tot: number; soort?: string; tekst: st
 function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   rij: Jaar; winst: boolean; uitgesloten?: string; namen: Record<string, string>;
 }) {
+  const alsTekst = useTekstvorm();
   const kas = rij.kas;
   // Een grens staat als bedrag in de grafiek, met "minstens" of "hoogstens" onder de naam.
   const b: Record<string, string> = { ...Object.fromEntries(Object.entries(kas?.grenzen ?? {}).map(([veld, g]) => [veld, g.bedrag])), ...kas?.bedragen };
@@ -187,9 +188,12 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
     {beloning}
   </div>;
   const aftrek = (w?: string) => `${MIN}${miljoen(w).replace(MIN, "")}`;
+  // De grens hoort bij de uitgave zelf: "minstens −52" keert haar in losse tekst om. Daar staat de aftrek dus in de naam.
+  const uitgave = (naam: string, veld: string) => alsTekst ? { naam: `Af: ${klein(naam)}`, tekst: teken(veld) + miljoen(b[veld]) }
+    : { naam, tekst: teken(veld) + aftrek(b[veld]) };
   const staven: Staaf[] = [
     { naam: "Operationele kasstroom", van: 0, tot: Number(b.operationeel), soort: styles.kasstroom, tekst: miljoen(b.operationeel) },
-    { naam: stand.aftrek, van: Number(b[stand.saldo]), tot: Number(b.operationeel), soort: styles.investering, tekst: teken(stand.uitgave) + aftrek(b[stand.uitgave]), grens: kasgrens(kas, stand.uitgave) },
+    { ...uitgave(stand.aftrek, stand.uitgave), van: Number(b[stand.saldo]), tot: Number(b.operationeel), soort: styles.investering, grens: kasgrens(kas, stand.uitgave) },
     { naam: stand.naam, van: 0, tot: Number(b[stand.saldo]), soort: styles.vrijekas, tekst: teken(stand.saldo) + miljoen(b[stand.saldo]), grens: kasgrens(kas, stand.saldo) },
   ];
   const volledig = stand.status !== "tussenstand" && b.vrij != null;
@@ -197,7 +201,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
     // Na de vrije kasstroom de leasebetalingen en het saldo; een ontbrekende of al verwerkte post is een vak zonder hoogte.
     let na = Number(b.na_investeringen);
     if (b.leases != null) {
-      staven.push({ naam: "Leases", van: na - Number(b.leases), tot: na, soort: styles.lease, tekst: teken("leases") + aftrek(b.leases) });
+      staven.push({ ...uitgave("Leases", "leases"), van: na - Number(b.leases), tot: na, soort: styles.lease });
       na -= Number(b.leases);
     } else staven.push({ naam: "Leases", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     if (maat?.posten?.saldo_rente === "verwerkt") staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
