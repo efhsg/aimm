@@ -43,26 +43,6 @@ def test_alleen_een_bewezen_ander_instrument_in_het_totaal_gaat_een_keer_af(staa
     assert ([p.bedrag for p in posten], reden is None) == (aftrek, vast)
 
 
-KAPITAAL, AGIO, RESERVE, GROEP = "ifrs-full:IssuedCapitalMember", "ifrs-full:SharePremiumMember", "x:Kolom", None
-UITGIFTE, INKOOP = "ifrs-full:IssueOfEquity", "ifrs-full:PurchaseOfTreasuryShares"
-
-
-@pytest.mark.parametrize("mutaties, aftrek", [
-    ({UITGIFTE: {GROEP: 10, RESERVE: 10, KAPITAAL: 0, AGIO: 0}, INKOOP: {KAPITAAL: 1}}, [20]),
-    # Van de gewone uitgifte van 10 is maar 2 naar een kolom uitgesplitst.
-    ({UITGIFTE: {GROEP: 10, RESERVE: 2}}, []),
-    ({UITGIFTE: {GROEP: 10, RESERVE: 10}, INKOOP: {KAPITAAL: 1}}, []),
-    # Een kapitaal dat het aantal aandelen niet volgt: gewone aandelen kunnen geheel in een reserve staan.
-    ({UITGIFTE: {GROEP: 10, RESERVE: 10, KAPITAAL: 0, AGIO: 0}, INKOOP: {KAPITAAL: 0}}, []),
-    # Een reserve waar ook resultaat in valt.
-    ({UITGIFTE: {GROEP: 10, RESERVE: 10, KAPITAAL: 0, AGIO: 0}, INKOOP: {KAPITAAL: 1}, "ifrs-full:ProfitLoss": {RESERVE: 1}}, []),
-])
-def test_een_uitgifte_bewijst_alleen_met_gemelde_nullen_een_ander_instrument(mutaties, aftrek):
-    boek = {("ifrs-full:Equity", "", "2025-12-31", "EUR", lid): (Decimal(w),) for lid, w in {KAPITAAL: 50, AGIO: 30, RESERVE: 20}.items()}
-    boek |= {(soort, "2025-01-01", "2025-12-31", "EUR", lid): (Decimal(w),) for soort, kolom in mutaties.items() for lid, w in kolom.items()}
-    assert [a.bedrag for a in boekwaarde._kolomaftrek(boek, "2025-12-31", "EUR", Decimal(100), lambda *_, **__: {})] == aftrek
-
-
 @pytest.mark.parametrize("bedragen, verwacht", [((19078, 15000), None), ((19078, 19078), 19078)])
 def test_tegenstrijdige_feiten_blijven_open_in_elke_leesvolgorde(bedragen, verwacht):
     feiten = [SimpleNamespace(begrip="ifrs-full:Equity", periode=("", date(2025, 12, 31)), valuta="EUR", decimalen=-6, uitsplitsing={},

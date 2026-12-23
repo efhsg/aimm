@@ -365,11 +365,6 @@
     "boekwaarde": {
       "as": "ifrs-full:ComponentsOfEquityAxis",
       "aandeelhouderslid": "ifrs-full:EquityAttributableToOwnersOfParentMember",
-      "kapitaalleden": [
-        "ifrs-full:IssuedCapitalMember",
-        "ifrs-full:SharePremiumMember"
-      ],
-      "minderheidslid": "ifrs-full:NoncontrollingInterestsMember",
       "gewoon_kapitaal": [
         "ifrs-full:IssuedCapitalOrdinaryShares"
       ],
@@ -394,13 +389,6 @@
       ],
       "andere_instrumenten": [
         "ifrs-full:UndatedSubordinatedLiabilities"
-      ],
-      "uitgifte": "ifrs-full:IssueOfEquity",
-      "inkoop": "ifrs-full:PurchaseOfTreasuryShares",
-      "mutaties_instrument": [
-        "ifrs-full:IssueOfEquity",
-        "ifrs-full:ReductionOfIssuedCapital",
-        "ifrs-full:IncreaseDecreaseThroughTransfersAndOtherChangesEquity"
       ],
       "immaterieel_totaal": "ifrs-full:IntangibleAssetsAndGoodwill",
       "immaterieel_delen": [
