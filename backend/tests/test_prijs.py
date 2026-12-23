@@ -369,6 +369,36 @@ def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit
     assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
 
 
+@pytest.mark.parametrize("splitsing, verslagen, verwacht", [
+    # Netflix: het laatste verslag bevat de splitsing van 26 februari 2024 al, de eerdere niet.
+    (True, [verslag(2021, "2022-01-26", ["3.00", "6.00"]), verslag(2022, "2023-01-26", ["9.00", "3.00"]), verslag(2023, "2024-03-15", ["4.00", "3.00"])],
+     {2020: "2.00", 2021: "1.00", 2022: "3.00", 2023: "4.00"}),
+    # Een splitsing na het laatste verslag zit in geen enkel bedrag.
+    (True, [verslag(2022, "2023-01-26", ["9.00", "3.00"]), verslag(2023, "2024-01-26", ["12.00", "9.00"])], {2021: "1.00", 2022: "3.00", 2023: "4.00"}),
+    # Air Liquide: een bonusuitgifte buiten de splitsingslijst raakt ook elk jaar ervoor, niet het verslag dat haar bevat.
+    (False, [verslag(2021, "2022-01-26", ["5.42", "4.00"]), verslag(2022, "2023-01-26", ["5.00", "4.92"]), verslag(2023, "2024-01-26", ["6.00", "5.00"])],
+     {2022: "5.00", 2023: "6.00"}),
+    # Is alleen het laatste jaar herzien, dan bewijst het jaar ervoor dat de aandelenbasis gelijk bleef.
+    (False, [verslag(2022, "2023-01-26", ["5.00", "4.00"]), verslag(2023, "2024-01-26", ["6.00", "5.10", "4.00"])],
+     {2021: "4.00", 2022: "5.00", 2023: "6.00"}),
+    # Een ontbrekend jaar maakt de jaren ervoor niet onzeker.
+    (False, [verslag(2021, "2022-01-26", ["3.00", "-2.00"]), verslag(2023, "2024-01-26", ["4.00"])], {2020: "-2.00", 2021: "3.00", 2023: "4.00"}),
+])
+def test_de_gemiddelde_winst_telt_alleen_jaren_op_de_aandelenbasis_van_de_koers(splitsing, verslagen, verwacht):
+    bronnen = {
+        "koers": bestand([{"date": d, "close": k, "adjusted_close": 40} for d, k in (
+            ("2024-02-23", 120 if splitsing else 40), ("2024-02-26", 40), ("2024-04-22", 40))]),
+        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}] if splitsing else []),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
+    uit = analyse.prijs(reeks, gegevens)["gemiddelde_winst"]
+    assert {j["jaar"]: f"{float(j['waarde']):.2f}" for j in uit["jaren"] if "waarde" in j} == verwacht
+    assert all(j.get("reden") for j in uit["jaren"] if "waarde" not in j)
+    gemiddeld = sum(map(float, verwacht.values())) / len(verwacht)
+    assert float(uit["koers_winst"]["waarde"]) == pytest.approx(40 / gemiddeld) if len(verwacht) > 2 else "waarde" not in uit
+
+
 # Zonder FIRDS, met een begin op de dag van de vervanging, met een notering die al jaren liep en zonder melding in het verslag.
 @pytest.mark.parametrize("begin, gemeld", [(None, True), ("2024-06-03", True), ("2021-03-01", True), ("2024-06-03", False)])
 @pytest.mark.parametrize("vergelijkend, verwacht", [
