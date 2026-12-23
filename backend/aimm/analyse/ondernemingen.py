@@ -11,6 +11,12 @@ from .rendement import met_rendement
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
+# De uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
+UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
+# Prijs zet de koers af tegen de kas, niet tegen de boekwaarde.
+PRIJS_OP_BOEKWAARDE = False
+
+
 def _verdeling(rij):
     """Kosten per 100 omzet; None als de delen niet in één staaf passen."""
     if rij.get("kostprijs") is None or rij.get("brutowinst") is None:

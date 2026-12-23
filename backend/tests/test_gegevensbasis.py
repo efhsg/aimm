@@ -30,6 +30,13 @@ def test_keuze_hangt_alleen_af_van_de_opgeslagen_reeksen():
     assert gegevensbasis({1: reeks(1, bevestigd=False), 2: reeks(2, bevestigd=False)}) == 2
 
 
+def test_alleen_een_nieuwere_levering_verdringt_een_onleesbare_keuze():
+    # Na een nieuwe publicatiekeuze zijn de cijfers van levering 2 verouderd en nu niet opnieuw te berekenen.
+    onleesbaar = reeks(2, versie=PUBLICATIEKEUZE - 1)
+    assert gegevensbasis({1: reeks(1), 2: onleesbaar}, 2, {2}) == 2
+    assert gegevensbasis({2: onleesbaar, 3: reeks(3)}, 2, {2}) == 3
+
+
 def test_een_vastgelegde_fout_wijkt_voor_wat_de_leveringen_nu_laten_zien():
     def nu(reeksen, actueel, begonnen):
         opslag = SimpleNamespace(ontbrekend=lambda _: [])

@@ -6,7 +6,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, bewijs, broncache
+from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, bewijs, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, normalisatie
 from .toegang import beveilig
@@ -25,6 +25,11 @@ from .toegang import beveilig
 
 def verbinding():
     return psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=3)
+
+
+def broncache():
+    """De broncache van deze omgeving, met wat Normalisatie over een sleutel beslist."""
+    return _broncache(normalisatie.voorlopig)
 
 
 @asynccontextmanager
@@ -197,12 +202,10 @@ def werk_bij(db, sleutel):
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     opslag.vergrendel(sleutel)
     reeksen = opslag.reeksen(sleutel)
-    actueel, vorige = normalisatie.gegevensbasis(reeksen), opslag.actuele_levering(sleutel)
-    if vorige in onleesbaar and (actueel is None or _tijd(reeksen[actueel]) <= _tijd(reeksen[vorige])):
-        # Alleen een nieuwere levering verdringt cijfers die nu niet opnieuw te berekenen zijn.
-        db.commit()
-        return reeksen, vorige
-    if actueel:
+    vorige = opslag.actuele_levering(sleutel)
+    actueel = normalisatie.gegevensbasis(reeksen, vorige, onleesbaar)
+    # Een onleesbare levering houdt ook haar uitkomsten: een nieuwe zou op verouderde jaarcijfers rusten.
+    if actueel and actueel not in onleesbaar:
         for naam, module in ANALYSES.items():
             if module.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
                 opslag.bewaar_uitkomst(actueel, naam, module.analyseer(reeksen[actueel]))
@@ -230,10 +233,6 @@ def werk_alles_bij():
             print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
-def _tijd(reeks):
-    return datetime.fromisoformat(reeks["opgehaald_op"]) if reeks else datetime.min.replace(tzinfo=UTC)
-
-
 def ontbrekende_bestanden(opslag, levering):
     """De melding als bronbestanden van de gekozen levering niet in de broncache staan, of None."""
     if levering is not None and (bronnen := opslag.ontbrekend(levering)):
@@ -248,17 +247,10 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None):
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
     volgt de reden steeds uit de opgeslagen reeksen, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
     """
-    nieuwste = max(reeksen, key=lambda levering: _tijd(reeksen[levering]), default=None)
-    tijd = _tijd(reeksen.get(nieuwste))
-    if fout and (begonnen_op is None or tijd <= begonnen_op):
+    opgehaald_op = normalisatie.laatst_opgehaald(reeksen)
+    if fout and (begonnen_op is None or opgehaald_op is None or opgehaald_op <= begonnen_op):
         return fout
-    if ontbreekt := ontbrekende_bestanden(opslag, actueel):
-        return ontbreekt
-    if tijd > _tijd(reeksen.get(actueel)):
-        return normalisatie.reden(reeksen[nieuwste]) or "De nieuwe levering bevat geen bruikbare jaarcijfers."
-    if (reeks := reeksen.get(actueel)) and reeks.get("onbereikbaar"):
-        return f"{normalisatie.reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open."
-    return None
+    return ontbrekende_bestanden(opslag, actueel) or normalisatie.voorbehoud(reeksen, actueel)
 
 
 def overgang(db):
@@ -498,8 +490,9 @@ class Verdienkracht:
 
     def _bevestigingen(self, opslag):
         """Alle eerdere bevestigingen, uit het oorspronkelijke bewijs van elke levering, hoe oud ook."""
-        for levering in opslag.onbeoordeeld():
-            opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(opslag.identificatie(levering)))
+        for levering, onderneming in opslag.onbeoordeeld():
+            if normalisatie.kan_bevestigen(onderneming):
+                opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(opslag.identificatie(levering)))
         return opslag.bevestigingen() + bevestigingen(self.cache)
 
     def bevestigingen(self):
@@ -595,7 +588,7 @@ def _ruim_onderneming_op(sleutel):
     """De nieuwe levering is gekozen en vastgelegd; een fout bij het opruimen raakt haar niet meer."""
     try:
         with verbinding() as db:
-            oordeel = ruim_op(db, Jaarcijfers(db), sleutel)
+            oordeel = ruim_op(db, Jaarcijfers(db, broncache()), sleutel)
         print(f"{sleutel}: niets opgeruimd. {oordeel.gestopt}" if oordeel.gestopt else
               f"{sleutel}: {len(oordeel.weg)} oude leveringen en {len(oordeel.bestanden)} bestanden opgeruimd.", flush=True)
     except Exception as fout:  # noqa: BLE001 - alleen melden; een volgende verversing ruimt alsnog op

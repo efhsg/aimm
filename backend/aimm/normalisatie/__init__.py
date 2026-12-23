@@ -1,14 +1,17 @@
 """Modelkeuze en normalisatie van de lokaal bewaarde bronbestanden."""
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, boekwaarde, gedeeld, grondslag, ondernemingen, per_aandeel, verzekeraars, xbrl
+from . import banken, boekwaarde, grondslag, ondernemingen, per_aandeel, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
+
+# De verdeling naar model. Elk model beslist zelf wat het extra vraagt of weglaat.
+_MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestiging: Levering | None = None):
@@ -29,6 +32,17 @@ def bevestigt(levering: Levering):
     Een overgenomen bevestiging is geen nieuw bewijs."""
     kenmerken = _identiteit(levering.bestanden, levering.isin, levering.code)
     return sorted(voorgangers(kenmerken)) if kenmerken.onderneming == levering.onderneming else []
+
+
+def kan_bevestigen(sleutel):
+    """Of een levering onder deze sleutel een koppeling kan bevestigen: alleen onder een LEI. Zo hoeft de aanroeper
+    de identificatie van de andere leveringen niet te lezen."""
+    return lezer.sleutelsoort(sleutel) == "LEI"
+
+
+def voorlopig(sleutel):
+    """Of dit een geïsoleerde sleutel is, die wijkt zodra bij hetzelfde ISIN een onderneming is bevestigd."""
+    return lezer.sleutelsoort(sleutel) == "ISIN"
 
 
 def _identiteit(bestanden, isin=None, code=None):
@@ -119,11 +133,7 @@ def bijlagen(kenmerken, bestanden):
     publicaties = grondslag.sec(kenmerken, bestanden)
     if not publicaties or grondslag.niet_verwerkt(publicaties):
         return {}
-    feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
-    dossiers = gedeeld.dossiers(feiten, kenmerken.model == "onderneming")
-    if kenmerken.model != "onderneming" and (laatste := boekwaarde.dossier(feiten)):
-        # Prijs vraagt bij een bank of verzekeraar alleen het voorblad en de rekenrelaties van het laatste jaarverslag.
-        dossiers = sorted({*dossiers, laatste[0]}, reverse=True)
+    dossiers = _MODELLEN[kenmerken.model].dossiers(grondslag.us_gaap(bestanden, kenmerken.cik, publicaties))
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
@@ -158,8 +168,24 @@ def normaliseer(levering: Levering) -> dict:
     return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE}
 
 
-def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
+def heeft_jaarcijfers(reeks):
+    return bool(reeks and reeks["jaren"])
+
+
+def _tijd(reeks):
+    return datetime.fromisoformat(reeks["opgehaald_op"]) if reeks else datetime(1, 1, 1, tzinfo=UTC)
+
+
+def laatst_opgehaald(reeksen):
+    """De ophaaltijd van de nieuwste levering, of None zonder reeks."""
+    return max((_tijd(r) for r in reeksen.values() if r), default=None)
+
+
+def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, onleesbaar=()) -> int | None:
     """Kies de actuele levering uit alle opgeslagen reeksen van één onderneming.
+
+    `onleesbaar` noemt leveringen waarvan de bronbestanden nu niet te lezen zijn. Is de `vorige` keuze daarbij, dan
+    verdringt alleen een nieuwere levering haar cijfers: die zijn nu niet opnieuw te berekenen.
 
     Alleen modelneutrale eigenschappen tellen: bevestigde identiteit, model, reden,
     aanwezigheid van jaren, onbereikbare bestanden en ophaaltijd. Analyse-uitkomsten tellen niet mee.
@@ -170,7 +196,7 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
 
     def tijd(levering):
         # Het leveringsnummer beslist alleen bij gelijke ophaaltijd.
-        return datetime.fromisoformat(geldig[levering]["opgehaald_op"]), levering
+        return _tijd(geldig[levering]), levering
 
     kandidaten = [levering for levering, r in geldig.items() if r["bevestigd"]]
     if kandidaten:
@@ -179,9 +205,12 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
         kandidaten = [levering for levering in kandidaten if geldig[levering]["model"] == model]
     else:
         kandidaten = list(geldig)
-    return max(kandidaten, default=None, key=lambda levering: (
-        bool(geldig[levering]["jaren"]), not geldig[levering]["reden"],
+    keuze = max(kandidaten, default=None, key=lambda levering: (
+        heeft_jaarcijfers(geldig[levering]), not geldig[levering]["reden"],
         -len(geldig[levering].get("onbereikbaar", ())), *tijd(levering)))
+    if vorige in onleesbaar and (keuze is None or _tijd(geldig[keuze]) <= _tijd(reeksen[vorige])):
+        return vorige
+    return keuze
 
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
@@ -195,8 +224,7 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
     reeks = reeksen.get(actueel)
     if not reeks or verouderd(reeks) or not bericht(reeks):
         return reeks
-    eerdere = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"] and bericht(r)),
-                     key=lambda r: datetime.fromisoformat(r["opgehaald_op"]))
+    eerdere = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"] and bericht(r)), key=_tijd)
     gekozen = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in eerdere])
     return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": gekozen}}
 
@@ -212,6 +240,17 @@ def reden(reeks):
             f"{', '.join(namen[:-1]) + ' en ' + namen[-1] if len(namen) > 1 else namen[0]}.")
 
 
+def voorbehoud(reeksen, actueel):
+    """Waarom een nieuwere levering de actuele niet verdringt, of wat aan de actuele levering ontbreekt; anders None."""
+    nieuwste = max(reeksen, key=lambda levering: _tijd(reeksen[levering]), default=None)
+    reeks = reeksen.get(actueel)
+    if _tijd(reeksen.get(nieuwste)) > _tijd(reeks):
+        return reden(reeksen[nieuwste]) or "De nieuwe levering bevat geen bruikbare jaarcijfers."
+    if reeks and reeks.get("onbereikbaar"):
+        return f"{reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open."
+    return None
+
+
 def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
     if kenmerken.fout or (sleutel and kenmerken.onderneming and kenmerken.onderneming != sleutel):
         return {"model": None, "jaren": [], "bron": " en ".join(sorted(bestanden)) + " (identificatie)",
@@ -225,12 +264,11 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
     if niet_verwerkt := grondslag.niet_verwerkt(publicaties):
         return {"model": kenmerken.model, "jaren": [], "bron": "SEC",
                 "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": niet_verwerkt}
-    model = {"verzekeraar": verzekeraars, "bank": banken}.get(kenmerken.model, ondernemingen)
+    model = _MODELLEN[kenmerken.model]
     reeks = model.normaliseer(kenmerken, bestanden, publicaties)
     if not grondslag.esef(kenmerken, bestanden):
         return reeks
-    # Een verzekeraar rekent alleen met rechtstreeks gemelde feiten.
-    reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=kenmerken.model != "verzekeraar")
+    reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=model.RAPPORTPAKKETTEN)
     if reeks["onbereikbaar"] and not reeks["jaren"]:
         reeks["reden"] = reden(reeks)
     if reeks.get("per_aandeel"):

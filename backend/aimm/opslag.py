@@ -29,9 +29,9 @@ from .noteringen import Notering
 BRONCACHE = Path("/broncache")
 
 
-def broncache():
+def broncache(voorlopig=None):
     """De broncache van deze omgeving."""
-    return Broncache(BRONCACHE, os.environ.get("AIMM_EIGEN_OPSLAG"))
+    return Broncache(BRONCACHE, os.environ.get("AIMM_EIGEN_OPSLAG"), voorlopig)
 
 
 def _pad(digest, basis):
@@ -212,11 +212,14 @@ class Broncache:
       in de opmaak van sha256sum. Een gepubliceerde lijst wijzigt nooit.
 
     `eigen` is de tijdelijke map van een testomgeving: zij leest de gedeelde cache en bewaart alleen daar.
+    `voorlopig(sleutel)` is het antwoord van Normalisatie, via de aanroeper, of een sleutel wijkt voor een andere bij
+    hetzelfde ISIN. Het is alleen nodig om te kiezen tussen meer sleutels.
     """
 
-    def __init__(self, map_, eigen=None):
+    def __init__(self, map_, eigen=None, voorlopig=None):
         self.map = Path(map_)
         self.eigen = Path(eigen) if eigen else None
+        self._voorlopig = voorlopig
 
     @property
     def _schrijfmap(self):
@@ -350,13 +353,12 @@ class Broncache:
         vermeldingen += self.register() + self.lijsten(lijst)
         return vermeldingen + (lokaal._vermeldingen() if lokaal else [])
 
-    @staticmethod
-    def _ondernemingen(vermeldingen, overgang=None):
+    def _ondernemingen(self, vermeldingen, overgang=None):
         """Eén regel voor `beschikbaar` en `voorgangers`: per ISIN de bewaarde sleutels en de
         onderneming(en) waartoe ze nu behoren.
 
         Een vastgelegde `vervangt` verwijst een sleutel door naar de sleutel van die levering, bij
-        elke notering. Een geïsoleerde `ISIN:`-sleutel wijkt voor een bevestigde onderneming bij
+        elke notering. Een voorlopige sleutel wijkt voor een bevestigde onderneming bij
         hetzelfde ISIN; dat is een impliciete overgang. Meer dan één onderneming is tegenstrijdig.
         `overgang` voegt een bevestigde overgang toe die de cache nog niet noemt (oud → nieuw).
         """
@@ -373,7 +375,11 @@ class Broncache:
 
         def bevestigd(sleutels):
             nu = huidig(sleutels)
-            return {s for s in nu if not s.startswith("ISIN:")} or nu
+            if len(nu) < 2:
+                return nu
+            if self._voorlopig is None:
+                raise TypeError(f"Opslag kan niet kiezen tussen {', '.join(sorted(nu))}: geef `voorlopig` mee.")
+            return {s for s in nu if not self._voorlopig(s)} or nu
 
         return {isin: (sleutels, bevestigd(sleutels)) for isin, sleutels in per_isin.items()}, bevestigd
 
@@ -457,14 +463,13 @@ class Broncache:
         return nu.pop()
 
     def identificaties(self, lijst=None, verwacht=None, lokaal=None):
-        """Per vermelding van een onderneming met een LEI haar bewijs en vorige sleutels, en het bewijs van de
-        levering die haar bevestigde. Normalisatie beoordeelt wat elk daarvan bevestigt."""
+        """Per vermelding haar bewijs en vorige sleutels, en het bewijs van de levering die haar bevestigde.
+        Normalisatie beoordeelt wat elk daarvan bevestigt."""
         uit = {}
         for v in self._vermeldingen(lijst, verwacht, lokaal):
-            if v.item["onderneming"].startswith("LEI:"):
-                for item, vorige in ((v.item, v.item.get("vervangt", ())), (v.item.get("bevestiging"), ())):
-                    if item:
-                        uit.setdefault(kenmerk(bewijs(item)), (v.cache, bewijs(item), set()))[2].update(vorige)
+            for item, vorige in ((v.item, v.item.get("vervangt", ())), (v.item.get("bevestiging"), ())):
+                if item:
+                    uit.setdefault(kenmerk(bewijs(item)), (v.cache, bewijs(item), set()))[2].update(vorige)
         return list(uit.values())
 
     # ------------------------------------------------------------ bewaren
@@ -1077,12 +1082,9 @@ class Jaarcijfers:
             raise ValueError(f"De identificatie van levering {id} is onleesbaar of beschadigd: {fout}") from fout
 
     def onbeoordeeld(self):
-        """De leveringen onder een LEI waarvan nog niet vastligt welke sleutels hun identificatie bevestigt,
-        ook die van vóór deze vastlegging."""
-        rijen = self.db.execute("""
-            SELECT id FROM leveringen WHERE bevestigt IS NULL AND starts_with(onderneming, 'LEI:') ORDER BY id
-        """).fetchall()
-        return [r["id"] for r in rijen]
+        """Per levering waarvan nog niet vastligt welke sleutels haar identificatie bevestigt, haar id en onderneming."""
+        rijen = self.db.execute("SELECT id, onderneming FROM leveringen WHERE bevestigt IS NULL ORDER BY id").fetchall()
+        return [(r["id"], r["onderneming"]) for r in rijen]
 
     def bewaar_bevestigt(self, id, sleutels):
         self.db.execute("UPDATE leveringen SET bevestigt = %s WHERE id = %s", (sleutels, id))
@@ -1141,7 +1143,7 @@ class Jaarcijfers:
         """Elke levering met haar huidige onderneming, wat ernaar verwijst en wat de bewaarregels wegen."""
         return self.db.execute("""
             SELECT l.id, l.onderneming, coalesce(o.opvolger, l.onderneming) AS huidig, l.isin, l.code, l.volledig,
-                   l.bevestiging, l.bevestigt, coalesce(jsonb_array_length(l.reeks -> 'jaren'), 0) > 0 AS jaarcijfers,
+                   l.bevestiging, l.bevestigt,
                    coalesce((SELECT max(opgehaald_op) FROM bestanden WHERE levering = l.id), to_timestamp(0))
                        AS opgehaald_op,
                    (SELECT actueel FROM ondernemingen WHERE sleutel = coalesce(o.opvolger, l.onderneming)) = l.id

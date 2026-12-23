@@ -3,7 +3,7 @@
 import json
 from decimal import Decimal
 
-from . import boekwaarde, grondslag, herkomst, koppeltabellen
+from . import boekwaarde, grondslag, herkomst, koppeltabellen, toelichtingsbewijs
 from .gedeeld import eigen_vermogen, herzieningen, sec
 from .jaarreeks import jaarreeks
 from .lezers.xbrl import IFRS, voorvoegsel
@@ -258,9 +258,19 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
     return rij
 
 
+# Het rapportpakket onderbouwt de afgeleide bedragen.
+RAPPORTPAKKETTEN = True
+
+
+def dossiers(feiten):
+    """De SEC-dossiers met bijlagen die dit model vraagt."""
+    return boekwaarde.dossiers(feiten)
+
+
 def _esef_reeks(lei, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
-    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling(bank=True)
+    # Bij een Europese bank telt ook de toelichting op de winst per aandeel mee.
+    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling(toelichtingsbewijs.WINST)
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])
