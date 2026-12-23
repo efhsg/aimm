@@ -1,6 +1,6 @@
 # Prijs — elk feit één keer, in gewone taal
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -12,7 +12,8 @@ Op **Prijs** kloppen de bedragen, maar het scherm zegt sommige dingen dubbel, an
 
 | Nu | Na deze stap |
 |---|---|
-| "Winst per aandeel" zonder soort. Dat het de verwaterde winst is, staat alleen in de code onder **Herkomst** | "Verwaterde winst per aandeel" in de tegel en in **Bekijk bedragen** |
+| "Winst per aandeel" zonder soort. Dat het de verwaterde winst is, staat alleen in de code onder **Herkomst** | "Verwaterde winst per aandeel" in de tegel en de bijbehorende tabel, en in de legenda en tabel van **Is deze prijs hoog voor dit bedrijf?** |
+| Bij Beurswaarde staat alleen de datum van het aantal aandelen of van de controle | Bij elke getoonde beurswaarde noemt de tegel de dag van de gebruikte slotkoers, duidelijk te onderscheiden van de datum van het aantal of de controle |
 | De tegel Beurswaarde zegt "Controle met kwartaalcijfer van 30 september 2026" en ook "Peildatum onbekend" | Eén statusregel: het aantal heeft geen peildatum en wijkt 0,9% af van het kwartaalcijfer per 30 september 2026. Dat latere inkoop, intrekking of uitgifte kan ontbreken, staat onder **Herkomst** van het aantal |
 | **Herkomst** toont `3.0 USD` en `2025-01-01 t/m 2025-12-31` | 3,00 USD en 1 januari t/m 31 december 2025, zoals de rest van het scherm |
 | Publicatiedatums als `2026-03-18` | 18 maart 2026 |
@@ -54,9 +55,12 @@ alle decimalen uit de bron.
 Open **Prijs** bij Shell Amsterdam, Ahold Delhaize en Netflix.
 
 1. **Tegel koers / winst.** Zij is bij alle drie de aandelen gelijk gebleven.
-2. **Tegel winst per aandeel en Bekijk bedragen.** Er staat bij alle drie "Verwaterde winst per aandeel".
-3. **Tegel Beurswaarde.** Bij Shell staat er één statusregel over het aantal aandelen, zonder tegenspraak.
-   Bij Netflix blijft staan van welke dag het aantal is. Bij Ahold Delhaize blijft de reden staan waarom de beurswaarde ontbreekt.
+2. **Verwaterde winst per aandeel.** Bij alle drie staat die naam in de tegel en in **Bekijk bedragen** bij de tegels.
+   Controleer ook de legenda en **Bekijk bedragen** per boekjaar bij **Is deze prijs hoog voor dit bedrijf?**
+3. **Tegel Beurswaarde.** Bij Shell en Netflix komt de koersdag overeen met de datum van de slotkoers bij **Koers** in
+   **Bekijk bedragen**, ook als koers / winst een eerdere dag gebruikt. Bij Shell staat er één statusregel
+   over het aantal aandelen, zonder tegenspraak. Bij Netflix blijft apart staan van welke dag het aantal is.
+   Bij Ahold Delhaize blijft de reden staan waarom de beurswaarde ontbreekt.
 4. **Bekijk bedragen, Herkomst.** Geen bedrag met een punt als decimaalteken en geen datum
    in de vorm 2025-12-31, bij alle drie de aandelen. Alleen technische namen en publicatienummers mogen die vorm houden.
 5. **Koersgrafiek.** De as noemt EUR bij Shell en USD bij Netflix.
