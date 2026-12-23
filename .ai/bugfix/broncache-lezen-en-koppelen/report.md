@@ -18,28 +18,45 @@ geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
    een leesfout geven. [Broncache.levering en controleer](../../../backend/aimm/opslag.py)
    lopen ieder zelf over de bestanden. Bij een ValueError met ‘beschadigd’ noemt
    levering zowel de levering als GLEIF. Controleer noemt alleen de levering.
-   Bij een fout in de bevestiging kan die melding zelfs de verkeerde levering noemen.
+   Bij een bevestiging ontbreekt een eigen id in `bewijs` en kan de melding
+   naar de hoofdlevering wijzen. Een OSError uit `Broncache.levering` kan bij
+   [verzamel](../../../backend/aimm/app.py) als interne fout verschijnen.
+   Ook `Jaarcijfers.levering` leest via de database rechtstreeks met `cache.lees`.
+   Bij een beschadigd identificatiebestand noemt `Jaarcijfers.identificatie`
+   daardoor wel het leveringsnummer maar niet de bron.
 2. Geef naast de registervermelding met LEI in de lijsten een voorlopige vermelding
    voor hetzelfde ISIN mee, zonder expliciete opvolger. Laat de
    [opslagcontrole](../../../scripts/opslagcontrole.py) het register beoordelen.
    Zij maakt een Broncache zonder de functie van Normalisatie die een voorlopige
    sleutel herkent. Bij één sleutel blijft dit onzichtbaar. Bij twee volgt
-   TypeError met ‘geef voorlopig mee’. Met de keuze van de applicatie leest
-   dezelfde proef het register wel.
+   TypeError met ‘geef voorlopig mee’. Alleen die functie meegeven volstaat
+   niet. Waar `beschikbaar` per ISIN kiest, groepeert `geregistreerd` per
+   registersleutel. Zo kan een voorlopige registervermelding apart meetellen
+   of bij twee opvolgers de alfabetisch eerste winnen.
 
 ## Gewenst gedrag
 
 - Opslag controleert de bestanden en hun bevestiging op één manier, zowel bij
-  controle als bij het samenstellen van een levering. Een ontbrekend of beschadigd
-  bestand stopt de opvraag met de oorzaak, de betrokken levering en de bron.
-  Ook de belegger en beheerder kunnen de fout herleiden. Geen uitwijk naar een
-  externe opvraag, geen onvolledige levering en geen verlies van bestaande context.
+  controle als bij het samenstellen van een levering uit cache of database.
+  Een ontbrekend, onleesbaar of beschadigd bestand stopt de betrokken opvraag
+  met de oorzaak, de levering en de bron. Bij een bevestiging noemt de melding
+  ook haar eigen verzoek en de hoofdlevering waarvoor zij is gelezen.
+  `werk_bij` laat de opgeslagen cijfers en uitkomsten van die levering staan.
+  Bij openen ziet de belegger in de bestaande melding welke levering niet
+  kon worden bijgewerkt, met de bron en de oorzaak.
+  Geen uitwijk naar een externe opvraag, geen onvolledige levering en geen
+  verlies van bestaande context.
   Controle hoeft geen hele levering tegelijk in het geheugen te houden.
 - Elke ingang die sleutels moet afwegen kan de keuze van Normalisatie gebruiken,
   ook bij meer dan één sleutel. Maak het moeilijk om die keuze bij een nieuwe
   aanroeper stilzwijgend te vergeten. Controleer verwante ingangen. Houd eenvoudige
-  lezers die geen keuze maken eenvoudig. De bestaande voorrang, opvolging en
-  afhandeling van strijdige bevestigde sleutels blijven intact.
+  lezers die geen keuze maken eenvoudig. Voor de registerkeuze volgt de
+  opslagcontrole dezelfde koppeling per ISIN als `Broncache.beschikbaar`.
+  Ze mag een voorlopige levering apart toetsen, maar telt die naast een LEI
+  zonder expliciete opvolging niet als tweede onderneming of gekozen levering.
+  Bij strijdige bevestigde koppelingen meldt ze het ISIN en de betrokken
+  sleutels zonder te kiezen. Voorrang, opvolging en de bewaarregels van
+  opruimen blijven intact.
 - Normalisatie kent de betekenis van sleutels. De applicatie en beheeropdrachten
   geven die kennis door. Opslag blijft onafhankelijk van Normalisatie. Geen eigen
   interpretatie van voorvoegsels, nieuw controlekader of uitzonderingen per bedrijf.
@@ -47,13 +64,25 @@ geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
 
 ## Acceptatie
 
-1. Herhaal de twee proeven op dezelfde invoer. Toon bij de leesproef ook een
-   ontbrekend bestand van de bevestiging en controleer dat de fout naar de juiste
-   levering en bron wijst. Gebruik voor de routes van belegger en beheerder de
-   bestaande proeven waar die volstaan.
-2. Laat de echte ingang van de opslagcontrole met beide sleutelsoorten naast
-   elkaar slagen en vergelijk de keuze met die van de applicatie. Toon ook dat
-   een werkelijk onzekere koppeling bij hergebruik blijft stoppen.
+1. Herhaal de leesproef bij controle en hergebruik, ook met een OSError.
+   Toon bij toevoegen of verversen één leesfout in een identificatiebestand
+   via de database. Open ook Verdienkracht met een verouderde reeks en
+   één beschadigd bronbestand. De opgeslagen cijfers en uitkomsten blijven
+   staan en de belegger ziet waarom het bijwerken is mislukt.
+   Belegger en beheerder zien oorzaak, levering en bron. Laat vervolgens
+   alleen in de bevestiging een bestand ontbreken. Heeft Shell geen
+   bevestiging, gebruik dan levering A met de bevestiging van B uit
+   [de overgangsproef](../../../README.md#een-overgang-naspelen) bij `ververs-a`.
+   Ook de aanwezigheidscontrole wijst de bevestiging aan als plek van de fout
+   aan de hand van haar eigen ISIN en noteringscode, de hoofdlevering,
+   de bron en de oorzaak.
+   Gebruik bestaande proeven waar die volstaan.
+2. Herhaal de sleutelproef via de echte opslagcontrole. Ook met de voorlopige
+   vermelding in het register naast de LEI kiest zij voor hetzelfde ISIN
+   alleen de LEI-levering, zoals `Broncache.beschikbaar`. Bij twee strijdige
+   bevestigde sleutels stopt hergebruik en meldt de opslagcontrole het ISIN
+   en beide sleutels zonder een levering te kiezen. De controle eindigt
+   dan rood met een afsluitstatus ongelijk aan nul.
 3. De bestaande opslagcontrole op de ongewijzigde cache en de architectuurcontrole
    slagen. Dezelfde bruikbare leveringen geven dezelfde uitkomsten. Benoem de
    geraakte aanroepers en het bewijs kort in dit rapport.
