@@ -24,18 +24,23 @@ class Oordeel:
     gestopt: str | None = None
 
 
-def _bevestigt(cache, item):
-    """De sleutels die de eigen identificatie van deze levering bevestigt. Onleesbaar bewijs is een fout."""
-    return normalisatie.bevestigt(cache.levering(bewijs(item)))
+def _bevestigd(cache, item, bekend=None):
+    """De koppelingen (onderneming, sleutel) die de eigen identificatie van deze levering bevestigt. `bekend` noemt de
+    sleutels die al vastliggen. Onleesbaar bewijs is een fout."""
+    if not normalisatie.kan_bevestigen(item["onderneming"]):
+        return set()
+    sleutels = bekend if bekend is not None else normalisatie.bevestigt(cache.levering(bewijs(item)))
+    return {(item["onderneming"], s) for s in sleutels}
 
 
 def _redenen(leveringen, reeksen, keuze, wat):
-    """Wat blijft rond één keuze van Normalisatie. `leveringen` noemt per kenmerk (ophaaltijd, heeft jaarcijfers)."""
-    volgorde = sorted(leveringen, key=lambda k: (leveringen[k][0], k))
+    """Wat blijft rond één keuze van Normalisatie. `leveringen` noemt per kenmerk de ophaaltijd."""
+    volgorde = sorted(leveringen, key=lambda k: (leveringen[k], k))
+    met = [k for k in volgorde if normalisatie.heeft_jaarcijfers(reeksen[k])]
     blijft = {keuze: wat}
-    if not leveringen[keuze][1] and (met := [k for k in volgorde if leveringen[k][1]]):
+    if met and keuze not in met:
         blijft.setdefault(met[-1], "laatste levering met jaarcijfers")
-    if leveringen[volgorde[-1]][0] > leveringen[keuze][0]:
+    if leveringen[volgorde[-1]] > leveringen[keuze]:
         blijft.setdefault(volgorde[-1], "nieuwer en nog onbruikbaar")
     return blijft
 
@@ -51,7 +56,7 @@ def _registerkeuzes(opslag, cache, vermeldingen, rijen, kenmerken):
         if normalisatie.verouderd(reeks):
             reeks = normalisatie.normaliseer(cache.levering(v.item))
         reeksen[k] = reeks
-        leveringen[k] = max(datetime.fromisoformat(b["opgehaald_op"]) for b in v.item["bestanden"]), bool(reeks["jaren"])
+        leveringen[k] = max(datetime.fromisoformat(b["opgehaald_op"]) for b in v.item["bestanden"])
     return leveringen, reeksen, normalisatie.gegevensbasis(reeksen)
 
 
@@ -86,8 +91,7 @@ def beoordeel(opslag, cache, sleutel=None):
                 blijft.setdefault(kenmerken[r["id"]], "nog geen gekozen levering")
             continue
         reeksen = {kenmerken[i]: reeks for i, reeks in opslag.reeksen(onderneming).items()}
-        keuzes.append((reeksen, actueel, {kenmerken[r["id"]]: (r["opgehaald_op"], r["jaarcijfers"]) for r in volledig},
-                       "gekozen levering"))
+        keuzes.append((reeksen, actueel, {kenmerken[r["id"]]: r["opgehaald_op"] for r in volledig}, "gekozen levering"))
     for onderneming, vermeldingen in register.items():
         if sleutel in (None, onderneming):
             leveringen, reeksen, keuze = _registerkeuzes(opslag, cache, vermeldingen, rijen, kenmerken)
@@ -108,17 +112,13 @@ def beoordeel(opslag, cache, sleutel=None):
             te_gaan.append(bevestiging)
 
     # Eén bewijs per koppeling van een LEI en een CIK volstaat; de vaste lijsten verdwijnen nooit.
-    bewezen = {(v.item["onderneming"], s) for v in cache.lijsten() if v.item["onderneming"].startswith("LEI:")
-               for s in _bevestigt(cache, v.item)}
+    bewezen = {koppeling for v in cache.lijsten() for koppeling in _bevestigd(cache, v.item)}
     oordeel = Oordeel()
     for r in sorted(rijen, key=lambda r: (kenmerken[r["id"]] not in blijft, -r["id"])):
         if sleutel and r["huidig"] != sleutel:
             continue
-        paren = set()
-        if r["onderneming"].startswith("LEI:"):
-            bevestigt = r["bevestigt"] if r["bevestigt"] is not None else _bevestigt(opslag.cache, items[r["id"]])
-            paren = {(r["onderneming"], s) for s in bevestigt} - bewezen
-            bewezen |= paren
+        paren = _bevestigd(opslag.cache, items[r["id"]], r["bevestigt"]) - bewezen
+        bewezen |= paren
         if kenmerken[r["id"]] in blijft:
             oordeel.blijft[r["id"]] = blijft[kenmerken[r["id"]]]
         else:
@@ -127,8 +127,7 @@ def beoordeel(opslag, cache, sleutel=None):
     in_database = set(kenmerken.values())
     for v in (v for onderneming, groep in register.items() if sleutel in (None, onderneming) for v in groep):
         if (k := kenmerk(v.item)) not in blijft and k not in in_database:
-            paren = ({(v.item["onderneming"], s) for s in _bevestigt(cache, v.item)} - bewezen
-                     if v.item["onderneming"].startswith("LEI:") else set())
+            paren = _bevestigd(cache, v.item) - bewezen
             bewezen |= paren
             if not paren:
                 oordeel.uit_register[k] = v.item

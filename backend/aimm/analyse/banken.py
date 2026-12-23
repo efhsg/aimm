@@ -7,6 +7,12 @@ from .rendement import met_rendement, vermogen
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
+# De uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
+UITKOMSTEN = "kostenratio en rendement op eigen vermogen"
+# Prijs zet de koers af tegen de boekwaarde.
+PRIJS_OP_BOEKWAARDE = True
+
+
 def _kostenratio(rij):
     if rij.get("ratio_reden"):
         return {**rij, "reden": rij["ratio_reden"]}

@@ -7,6 +7,12 @@ from .rendement import met_maten, rendement, vermogen
 from .vergelijking import jaarcontext
 
 
+# De uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
+UITKOMSTEN = "groepsrendement en de marge op verzekeringsdiensten"
+# Prijs zet de koers af tegen de boekwaarde.
+PRIJS_OP_BOEKWAARDE = True
+
+
 def _marge(rij, amerikaans):
     if amerikaans:
         return {"reden": "US GAAP biedt geen vergelijkbare IFRS 17-grondslag voor verzekeringsdiensten."}

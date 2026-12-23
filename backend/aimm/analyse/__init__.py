@@ -8,10 +8,8 @@ from .verwachting import jaarverslag as jaarverslag
 
 
 ANALYSEVERSIE = 24
-# Per model de uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
-_UITKOMSTEN = {"onderneming": "operationele marge, ROCE en kas tegenover groepswinst",
-               "bank": "kostenratio en rendement op eigen vermogen",
-               "verzekeraar": "groepsrendement en de marge op verzekeringsdiensten"}
+# De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
+_MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
 
 def verouderd(analyse, reeks):
@@ -23,8 +21,10 @@ def verouderd(analyse, reeks):
 
 def prijs(reeks: dict | None, gegevens: dict) -> dict:
     """Het kasrendement rust op dezelfde kas, met dezelfde voorbehouden, als Verdienkracht."""
-    verdienkracht = analyseer(reeks) if reeks and reeks["model"] == "onderneming" else {}
-    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE)
+    model = _MODELLEN.get(reeks and reeks["model"])
+    op_boekwaarde = bool(model and model.PRIJS_OP_BOEKWAARDE)
+    verdienkracht = analyseer(reeks) if model and not op_boekwaarde else {}
+    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde)
 
 
 def prijs_verouderd(uitkomst, reeks, gegevens):
@@ -35,8 +35,9 @@ def analyseer(reeks: dict) -> dict:
     # De winst per aandeel, de boekwaarde en de uitkering horen bij Prijs.
     reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering")}
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
+    model = _MODELLEN.get(reeks["model"])
     if reeks["reden"]:
-        return {**reeks, "berekend": False, "ontbrekend": _UITKOMSTEN.get(reeks["model"])}
+        return {**reeks, "berekend": False, "ontbrekend": model and model.UITKOMSTEN}
     jaren = reeks["jaren"]
     if jaren and "jaar" in jaren[-1]:
         per_jaar = {r["jaar"]: r for r in jaren}
@@ -46,10 +47,6 @@ def analyseer(reeks: dict) -> dict:
         jaren = [per_jaar.get(j, {"jaar": j, "reden": uitgesloten.get(j, "Boekjaar ontbreekt")})
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
-    if reeks["model"] == "verzekeraar":
-        return verzekeraars.analyseer(reeks)
-    if reeks["model"] == "bank":
-        return banken.analyseer(reeks)
-    if reeks["model"] == "onderneming":
-        return ondernemingen.analyseer(reeks)
+    if model:
+        return model.analyseer(reeks)
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}

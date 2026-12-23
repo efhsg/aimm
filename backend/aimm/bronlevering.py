@@ -33,6 +33,8 @@ def bevestigingen(cache, *zoek):
     bewijs niet meer in de cache staat, telt daarna mee, zodat zij een strijdige koppeling blijft tegenhouden."""
     bewijzen, overgangen = [], []
     for bron, item, vervangt in cache.identificaties(*zoek):
+        if not normalisatie.kan_bevestigen(item["onderneming"]):
+            continue
         bevestigd = normalisatie.bevestigt(bron.levering(item))
         verwijzing = Vermelding(bron, None, item)
         bewijzen.append((verwijzing, item["onderneming"], bevestigd))

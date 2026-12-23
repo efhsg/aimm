@@ -14,6 +14,7 @@ ophaaltijden overgenomen. Status 0 bij een gebruikte of gepubliceerde levering, 
 import sys
 from datetime import datetime
 
+from aimm import normalisatie
 from aimm.bronlevering import Gedeeld, lever
 from aimm.opslag import Broncache, Ontbreekt, Vermelding
 
@@ -36,7 +37,7 @@ def _ophaaltijden(bestanden):
 def main(map_, opdracht, *rest):
     if opdracht not in ("aanvullen", "verversen"):
         raise SystemExit("Kies aanvullen of verversen.")
-    cache = Broncache(map_)
+    cache = Broncache(map_, voorlopig=normalisatie.voorlopig)
     try:
         # Zolang deze opdracht bewaart, ruimt de app niets op.
         with cache.bewaren():

@@ -154,3 +154,80 @@ Bereken Prijs vóór en na de wijziging met dezelfde opgeslagen prijsbronnen
 voor een bank, een verzekeraar en een gewone onderneming met een bekend
 kasrendement. De uitkomsten blijven gelijk, inclusief het kasrendement en
 de uitkering van de onderneming.
+
+## Reparatie
+
+### A. Normalisatie beantwoordt vragen over sleutel en reeks
+
+| Vraag | Publieke functie van Normalisatie | Gebruikt door |
+|---|---|---|
+| Wijkt deze sleutel voor een bevestigde onderneming? | `voorlopig` | Opslag, via de applicatie |
+| Kan een levering onder deze sleutel een koppeling bevestigen? | `kan_bevestigen` | `app.py`, `bronlevering.py`, `opruimen.py` |
+| Heeft de reeks jaarcijfers? | `heeft_jaarcijfers` | `opruimen.py` |
+| Wanneer is de nieuwste levering opgehaald? | `laatst_opgehaald` | `app.py` |
+| Waarom telt een nieuwere levering niet, of wat ontbreekt er? | `voorbehoud` | `app.py` |
+
+- `Broncache` krijgt `voorlopig` bij het maken mee, van de applicatie en van
+  `scripts/broncache.py`. Zij gebruikt het alleen om tussen meer sleutels te kiezen. Ontbreekt het
+  antwoord dan, dan stopt zij met een fout.
+- `identificaties` en `onbeoordeeld` filteren niet meer op sleutel. De applicatie slaat over wat
+  volgens Normalisatie niets kan bevestigen, vóór het lezen van bestanden.
+- `opruimen.py` had de LEI-regel op drie plekken. Dat is nu één functie.
+
+### B. Eén keuze
+
+- `gegevensbasis(reeksen, vorige, onleesbaar)` bevat de regel uit `werk_bij`. `app.py` vergelijkt
+  geen leveringen meer.
+- `werk_bij` rekent de analyse van een onleesbare levering niet opnieuw uit. Anders zou een hogere
+  analyseversie een nieuwe uitkomst op verouderde jaarcijfers zetten.
+- Eén test bewaakt de twee gevallen bij `gegevensbasis`.
+
+### C. Modelregels
+
+- Elk model in Normalisatie noemt zelf zijn SEC-dossiers (`dossiers`) en of het rapportpakketten
+  gebruikt (`RAPPORTPAKKETTEN`). `banken` geeft de toelichting op de winst per aandeel zelf op.
+- Elk model in Analyse noemt zelf of Prijs de koers tegen de boekwaarde of de kas afzet
+  (`PRIJS_OP_BOEKWAARDE`).
+- Verwant geval, ook hersteld: de lijst met vervallen uitkomsten per model stond in de publieke
+  ingang van Analyse. Elk model noemt ze nu zelf (`UITKOMSTEN`).
+
+### Bewijs
+
+Startversie `23f9d4b` en deze versie draaiden op klonen van dezelfde databasekopie, met de gedeelde
+broncache alleen-lezen. De kopie is een `pg_dump` van de database van `main`, aangevuld met
+Travelers, ABN AMRO, NN en Tryg uit `loop-65`. Hun prijsbronnen zijn eenmaal opgehaald.
+
+| Proef | Uitkomst |
+|---|---|
+| `check.sh` | 279 tests geslaagd, frontend-types in orde |
+| `architectuur.sh` | geen schendingen |
+| `opslagcontrole.sh` | groen, 35 van 35 leveringen |
+| `vergelijk.sh 23f9d4b` | alles gelijk, 140 van 140 onderdelen, exitstatus 0 |
+| Databasekopie openen | geen bronvraag, dezelfde actuele levering per onderneming |
+| `opruimen.beoordeel` | voor 17 leveringen gelijk, over alles en per onderneming |
+| Gekozen levering zonder jaarcijfers (Alphabet, reeks op de kopie aangepast) | gelijk; levering 67 blijft als ‘laatste levering met jaarcijfers’ |
+| `werk_bij`, actuele levering onleesbaar, oudere leesbaar (Alphabet) | actuele blijft; reeks en uitkomst ongewijzigd |
+| `werk_bij`, actuele levering onleesbaar, nieuwere leesbaar (Alphabet) | nieuwere wordt actueel |
+| Prijs van 13 noteringen | volledige uitkomst gelijk |
+| Voorlopige sleutel naast een LEI, strijdige sleutels en een keten (nagebouwde cache) | gelijk |
+| Overgang van CIK naar LEI, zes stappen | gelijk, en zoals de README beschrijft |
+
+- De onleesbare levering is nagebootst met een leesfout in Opslag. Publicatiekeuze en analyseversie
+  stonden in die proef allebei één hoger.
+- De lijst `loop-65` bevat vijf banken (ING, ABN AMRO, Nordea, Santander, Bank of America) en vijf
+  verzekeraars (NN, Sampo, Tryg, Travelers, Progressive).
+- Prijs rekent bij Bank of America met de boekwaarde (koers / boekwaarde 1,158). Netflix (3,64%) en
+  Shell (6,17%) houden hun kasrendement en hun uitkering.
+- De eerste ronde ving twee fouten in dit herstel: `banken` noemde `RAPPORTPAKKETTEN` niet en A4 keurde
+  een datumbewerking af. Na herstel zijn deze controles opnieuw gedraaid.
+
+### Grenzen
+
+- Geen van de drie verzekeraars in de prijsproef (Travelers, NN, Tryg) geeft een berekende
+  koers / boekwaarde: het bewijs voor één soort aandelen of de jaarcijfers ontbreken. Hun redenen en
+  overige velden zijn wel gelijk.
+- `scripts/proef_overgang.py` werkt op de startversie al niet: het nagebootste antwoord mist `headers`,
+  dat `web.py` leest. De proef draaide met een tijdelijke kopie die dat veld toevoegt. Het script zelf
+  is niet gewijzigd.
+- `zet_klaar` leest `jaren` uit de analyse-uitkomst, niet uit de reeks. Die testomgevingscode valt
+  buiten dit rapport en is niet gewijzigd.

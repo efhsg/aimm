@@ -32,7 +32,6 @@ OUDSTE = 12
 PERIODEN = (10, 5, 3, 1)
 # De duur in dagen van een verslagperiode vanaf het begin van het boekjaar.
 _PERIODENAMEN = ((91, "kwartaal"), (182, "halfjaar"), (274, "negen maanden"))
-_MET_BOEKWAARDE = ("bank", "verzekeraar")
 
 
 def verouderd(uitkomst, reeks, gegevens, analyseversie):
@@ -50,13 +49,14 @@ def _herkomst(reeks, gegevens, analyseversie):
                          for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin")}}
 
 
-def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie: int) -> dict:
+def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie: int, op_boekwaarde: bool) -> dict:
     """De uitkomst voor één notering uit de opgeslagen jaarcijfers en de genormaliseerde gegevens bij de notering.
-    `verdienkracht` is de analyse van dezelfde jaarcijfers; daaruit komt de kas."""
-    return {**_uitkomst(reeks, gegevens, verdienkracht), "basis": _herkomst(reeks, gegevens, analyseversie)}
+    `verdienkracht` is de analyse van dezelfde jaarcijfers; daaruit komt de kas. Met `op_boekwaarde` staat de koers
+    tegenover de boekwaarde in plaats van de kas."""
+    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde), "basis": _herkomst(reeks, gegevens, analyseversie)}
 
 
-def _uitkomst(reeks, gegevens, verdienkracht):
+def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde):
     model = reeks and reeks["model"]
     gegevens = dict(gegevens)
     verloop = _verloop(gegevens.pop("reeks"), gegevens.pop("dividend"), gegevens["koers"].get("valuta"))
@@ -67,7 +67,7 @@ def _uitkomst(reeks, gegevens, verdienkracht):
     aantal = _aantal(aandeel.get("aantal"), koers, eenheid) or zonder
     koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
     wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
-    if model in _MET_BOEKWAARDE:
+    if op_boekwaarde:
         boekwaarde = _boekwaarde(reeks.get("boekwaarde") or zonder, aantal, koers, eenheid, gegevens, verloop["punten"])
         if {"waarde", "datum"} <= koers_winst.keys() and "waarde" in boekwaarde["op_de_koers"] and koers_winst["datum"] == boekwaarde["beurswaarde"]["datum"]:
             boekwaarde["op_de_koers"]["omgekeerd"] = str(100 / Decimal(koers_winst["waarde"]))

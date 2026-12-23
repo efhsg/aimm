@@ -4,7 +4,7 @@ import json
 from functools import cache
 
 from .. import grondslag, herkomst, per_aandeel
-from ..gedeeld import herzieningen as sec_herzieningen, sec
+from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
@@ -15,6 +15,15 @@ from .groepsstaat import _bedrag
 from .herzieningen import _herziening, bevestig_indeling
 from .kasstroom import KAS_EN_WINST, kasopgaven
 from .resultatenrekening import _RESULTATENREKENING
+
+
+# Het rapportpakket onderbouwt de afgeleide bedragen.
+RAPPORTPAKKETTEN = True
+
+
+def dossiers(feiten):
+    """De SEC-dossiers met bijlagen die dit model vraagt: de herzieningen en elk jaarverslag."""
+    return sec_dossiers(feiten, True)
 
 
 def normaliseer(kenmerken, bestanden, publicaties):

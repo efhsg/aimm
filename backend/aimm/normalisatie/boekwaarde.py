@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
-from . import koppeltabellen, per_aandeel, toelichtingsbewijs
+from . import gedeeld, koppeltabellen, per_aandeel, toelichtingsbewijs
 from .lezers.sec import indiening, regels
 from .lezers.xbrl import US_GAAP, beste_feit, boekjaar, samengesteld
 from .per_aandeel import _getal
@@ -53,11 +53,10 @@ class _Aftrek(NamedTuple):
     opname: str
 
 
-def esef_verzameling(*, bank=False):
-    """Wat de ESEF-lezer naast de groepsfeiten moet bewaren; `esef` verwerkt het. Alleen bij een bank telt de toelichting
-    op de winst per aandeel mee."""
-    blokken = (per_aandeel.TOELICHTING, *((toelichtingsbewijs.WINST,) if bank else ()))
-    return {"toelichtingen": {b: {} for b in blokken}, "per_aandeel": {},
+def esef_verzameling(*toelichtingen):
+    """Wat de ESEF-lezer naast de groepsfeiten moet bewaren; `esef` verwerkt het. `toelichtingen` noemt de tekstblokken
+    die het model daarbij meetelt."""
+    return {"toelichtingen": {b: {} for b in (per_aandeel.TOELICHTING, *toelichtingen)}, "per_aandeel": {},
             "uitsplitsingen": {_IFRS["as"]: {}, None: {}}}
 
 
@@ -335,6 +334,12 @@ def dossier(feiten):
     nummer = max((n for n, j in jaren.items() if j[0] == laatste), key=lambda n: ((n, laatste) in met_balans, jaren[n][2], n))
     eind, start, ingediend = jaren[nummer]
     return nummer, ingediend, start, eind
+
+
+def dossiers(feiten):
+    """De herzieningen, en van de jaarverslagen alleen het laatste: Prijs vraagt daaruit het voorblad en de rekenrelaties."""
+    laatste = dossier(feiten)
+    return sorted({*gedeeld.dossiers(feiten, False), *(laatste[:1] if laatste else ())}, reverse=True)
 
 
 def sec(feiten, bestanden, cik, bron):
