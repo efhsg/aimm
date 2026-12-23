@@ -81,9 +81,10 @@ def controleer(soort, bestand, vorige, isin, code):
 def normaliseer(bestanden, reeks, isin, code, valuta):
     """De bewaarde bestanden van één notering in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
-    paar, splits = _paar(reeks, valuta), _splitsingen(bestanden)
+    paar = _paar(reeks, valuta)
     begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
+    splits = _splitsingen(bestanden, dagen)
     hoofd, deler = hoofdvaluta(valuta)
     verloop = koersreeks.vergelijkbaar(dagen, deler, begin, splits)
 
@@ -133,17 +134,20 @@ def _wisselkoers(bestand, koers, paar, boekjaareinde):
     return {**stand, "waarde": str(waarde), "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _splitsingen(bestanden):
+def _splitsingen(bestanden, dagen):
     vanaf, bestand = _SPLITSINGEN_VANAF, bestanden.get(SPLITSINGEN)
     if bestand is None:
         # Een bestand van een eerdere versie blijft bruikbaar voor de periode die het dekt.
         vanaf, bestand = _EERDER_VANAF, bestanden.get(_EERDERE_SPLITSINGEN)
     if bestand is None:
         return {"reden": "De splitsingshistorie is niet opgehaald."}
+    # Een regel van 1 voor 1 verandert het aantal aandelen niet en is voor geen enkele uitkomst een splitsing.
+    # Een letterlijk herhaalde regel is dezelfde melding.
+    lijst = [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
+             for datum, nieuw, oud in dict.fromkeys(splitsingen(bestand.inhoud)) if nieuw != oud]
+    exdagen = {d[0] for d in (DIVIDEND in bestanden and _leesbaar(bestanden[DIVIDEND])) or ()}
     return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
-            # Een regel van 1 voor 1 verandert het aantal aandelen niet en is voor geen enkele uitkomst een splitsing.
-            "lijst": [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
-                      for datum, nieuw, oud in splitsingen(bestand.inhoud) if nieuw != oud]}
+            "lijst": koersreeks.overgangen(dagen, lijst, exdagen)}
 
 
 def _dividend(bestand, punten, splits, dagen):

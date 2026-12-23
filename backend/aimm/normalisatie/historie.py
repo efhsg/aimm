@@ -87,6 +87,8 @@ def tussentijds(reeks, dagen, deler, splitsingen):
         if van is None or basis is None or van > basis:
             open_ = next((s for s in reversed(lijst) if s["datum"] <= bekend), None)
             return {"onzeker": {"soort": "winst", **open_} if open_ else {"soort": "splitsingshistorie", "tot": None}}
+        if dubbel := next((s for s in lijst[van:basis] if s.get("meerduidig")), None):
+            return {"onzeker": {"soort": "koers", "verwerkt": None, **dubbel}}
         return {"splitsingen": lijst[van:basis]}
 
     uit = {"jaar": {soort: omrekening(soort) for soort in aandeel["winst"]["jaren"][0]["bedragen"]}}

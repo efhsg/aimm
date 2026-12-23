@@ -16,6 +16,10 @@ _ONDERBREKING = timedelta(days=60)
 _SPRONG = log(5)
 # Een dividend verandert de verhouding met de gecorrigeerde koers zelden zoveel; zonder gemelde splitsing is dat onzeker.
 _CORRECTIE = log(1.2)
+# Zo ver kan de koersreeks naast de gemelde datum van een splitsing op de nieuwe basis overgaan.
+_VERSCHUIVING = timedelta(days=31)
+# EODHD levert gecorrigeerde koersen met vier decimalen.
+_AFRONDING = 0.0001
 
 
 def begin(regels, isin, beurs):
@@ -54,6 +58,44 @@ def na_vervanging(begin, vervanging):
     return {**begin, "soort": "verslag", "vanaf": vanaf.isoformat(), **vervanging}
 
 
+def overgangen(dagen, lijst, exdagen):
+    """De splitsingen met als `datum` de eerste koersdag op de nieuwe basis; wijkt de melding daarvan af, dan staat die in `gemeld`.
+
+    Alleen een splitsing die op de gemelde datum niet in koers en correctie te zien is, kan verschuiven. Het bewijs is een
+    sprong in EODHD's eigen correctie die tot op de afronding de factor is, op een dag zonder dividend.
+    Of ook de koers daarbij past, beslist `verwerkt` daarna zoals bij elke splitsing. Eén overgang onderbouwt één omrekening:
+    passen meer sprongen bij een melding of meer meldingen bij een koersdag, dan is de splitsing `meerduidig`. Daarom telt ook
+    de zichtbare overgang van een andere melding met dezelfde factor als passend, zelfs op een dag met dividend."""
+    paren = list(zip(dagen, list(dagen)[1:]))
+
+    def koersdag(datum):
+        return next((na for voor, na in paren if voor < datum <= na), None)
+
+    def plaats(s):
+        gemeld, factor = date.fromisoformat(s["datum"]), _factor(s)
+        gedeeld = {koersdag(a["datum"]) for a in lijst if a is not s and _factor(a) == factor and verwerkt(dagen, a) is False}
+        van, tot = ((gemeld + n * _VERSCHUIVING).isoformat() for n in (-1, 1))
+        passend = [na for voor, na in paren if van <= na <= tot and (na in gedeeld or (
+            _past(dagen[voor], dagen[na], factor) and not any(voor < ex <= na for ex in exdagen)))]
+        bij = koersdag(s["datum"])
+        if not passend or bij in passend or bij and verwerkt(dagen, s) is False:
+            return s
+        return {**s, "datum": passend[-1], "gemeld": s["datum"], **({"meerduidig": True} if len(passend) > 1 else {})}
+
+    uit = sorted(map(plaats, lijst), key=lambda s: s["datum"])
+    aantal = Counter(koersdag(s["datum"]) for s in uit)
+    return [{**s, "meerduidig": True} if (dag := koersdag(s["datum"])) and aantal[dag] > 1 else s for s in uit]
+
+
+def _factor(splitsing):
+    return log(float(splitsing["nieuw"]) / float(splitsing["oud"]))
+
+
+def _past(voor, na, factor):
+    sprong = _correctiesprong(voor, na)
+    return sprong is not None and abs(sprong - factor) <= 1e-5 + _AFRONDING * float(1 / voor[1] + 1 / na[1])
+
+
 def vergelijkbaar(dagen, deler, begin, splitsingen):
     """De punten op de basis van de laatste koers, met de splitsingen en waarom de reeks later begint dan geleverd.
 
@@ -86,11 +128,11 @@ def vergelijkbaar(dagen, deler, begin, splitsingen):
                     min((d for d in data if d >= s["datum"]), default=None))
         if voor is None or na is None:
             continue
-        verwerkt = _verwerkt(dagen[voor], dagen[na], float(s["nieuw"]) / float(s["oud"]))
-        if verwerkt is None:
-            begrens(na, "splitsing", datum=s["datum"], nieuw=s["nieuw"], oud=s["oud"])
+        al = verwerkt(dagen, s)
+        if al is None:
+            begrens(na, "splitsing", **s)
             break
-        toegepast.append({**s, "verwerkt": verwerkt, "voor": {"datum": voor, "geleverd": str(dagen[voor][0])},
+        toegepast.append({**s, "verwerkt": al, "voor": {"datum": voor, "geleverd": str(dagen[voor][0])},
                           "na": {"datum": na, "geleverd": str(dagen[na][0])}})
 
     nog = [s for s in toegepast if not s["verwerkt"]]
@@ -125,6 +167,8 @@ def verwerkt(dagen, splitsing):
                 min((d for d in dagen if d >= splitsing["datum"]), default=None))
     if voor is None or na is None:
         return False  # de reeks reikt nog niet tot over de splitsing
+    if splitsing.get("meerduidig"):
+        return None
     return _verwerkt(dagen[voor], dagen[na], float(splitsing["nieuw"]) / float(splitsing["oud"]))
 
 
