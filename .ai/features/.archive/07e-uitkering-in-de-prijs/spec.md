@@ -6,7 +6,7 @@
 
 **Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat?**
 
-Op **Prijs** staat het kasrendement van [stap 07b](../.archive/07b-prijs-in-perspectief/spec.md):
+Op **Prijs** staat het kasrendement van [stap 07b](../07b-prijs-in-perspectief/spec.md):
 de kas die het bedrijf overhield tegenover de beurswaarde. Wat de aandeelhouder daarvan kreeg,
 staat er niet. De koersgrafiek meldt een verandering "zonder dividend". Na deze stap zie ik drie dingen.
 
@@ -29,24 +29,24 @@ Er komt geen oordeel bij. De bouwer beslist welke bewerking de software nodig he
 
 ## Uitgangspunt
 
-De bedragen zijn [dividend en inkoop](../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
+De bedragen zijn [dividend en inkoop](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md)
 uit de lijst met gegevens, nummers 12 en 13. De beurswaarde, de rekendatum en de kas na leases
 en rente komen uit 07, 07a en 07b. De tegels van 07 en 07b blijven gelijk.
 
-[Stap 11](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht) beoordeelt later het
+[Stap 11](../../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht) beoordeelt later het
 dividend per aandeel door de jaren en het effect van inkoop op het aantal aandelen.
 Deze stap zet de uitkering van het laatste jaar naast de prijs en de uitkering per jaar naast de kas.
 
 ## Weergave
 
-Het [ontwerp voor Prijs na 07c–07g](../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
-in de [schets voor Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
+Het [ontwerp voor Prijs na 07c–07g](../../../../docs/ontwerp/prijs-07c-07g/design.md) toont deze stap
+in de [schets voor Shell](../../../../docs/ontwerp/prijs-07c-07g/shell.html), samen met de andere stappen.
 Erwin koos daarin op 23 december 2026 de variant met de brede tegel. Daarbij horen de balk met
 dividend en inkoop in deze tegel en het lichte vlak om de verandering met dividend.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), vooral de
-[opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
-[onzekerheid](../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), vooral de
+[opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) en
+[onzekerheid](../../../../docs/ontwerp/design.md#6-onzekerheid). De bouwer werkt dat ontwerp bij.
 
 **Tegel Uitkeringsrendement**, met Shell Amsterdam als voorbeeld.
 
@@ -84,7 +84,7 @@ Voor de tegel staan er dividend, inkoop, kas, beurswaarde, rekendatum en wisselk
 ## Methode
 
 **Dividend en inkoop.** Gebruik de betaalde bedragen uit het kasstroomoverzicht van het
-laatste boekjaar. De volgorde is die van de [architectuur](../../../CLAUDE.md#architectuur):
+laatste boekjaar. De volgorde is die van de [architectuur](../../../../CLAUDE.md#architectuur):
 
 1. Het rechtstreeks gerapporteerde standaardbedrag voor dividend aan de aandeelhouders van
    de moedermaatschappij, en voor betaalde inkoop van eigen aandelen.
@@ -130,7 +130,7 @@ de ex-datum na de begindag en uiterlijk op de einddag van de lijn valt. Reken me
 van EODHD voor dezelfde notering, in de valuta van de koers en op de aandelenbasis van de lijn.
 Dividend per notering hoort net als de koers bij de beursnotering.
 
-**Plaats.** Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie bepaalt
+**Plaats.** Volg de [architectuur](../../../../CLAUDE.md#architectuur). Normalisatie bepaalt
 dividend en inkoop per publicatie en periode, Analyse rekent en bewaart de uitkomst bij Prijs,
 Rapportage toont. Het ophalen van de dividendreeks loopt via de applicatie en eerst via Opslag.
 
@@ -147,7 +147,7 @@ Rapportage toont. Het ophalen van de dividendreeks loopt via de applicatie en ee
 | Dividend in een andere valuta dan de koers | Verandering met dividend open met de reden |
 | Dividendreeks ontbreekt of dekt niet de hele gekozen periode tot en met de einddag | Verandering met dividend open met de reden. De koersverandering blijft staan |
 | De levering dekt de hele periode en bevat daarin geen ex-datum na de begindag | "geen dividend in deze periode" |
-| Banken en verzekeraars | Geen tegel Uitkeringsrendement en geen kaart "Draagt de kas de uitkering?". De drie tegels van [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md) blijven gelijk. De koersgrafiek toont wel het dividend |
+| Banken en verzekeraars | Geen tegel Uitkeringsrendement en geen kaart "Draagt de kas de uitkering?". De drie tegels van [07g](../07g-koers-tegenover-boekwaarde/spec.md) blijven gelijk. De koersgrafiek toont wel het dividend |
 
 ## Bronproef
 
@@ -222,7 +222,7 @@ met alleen schuldaflossing en aandelenuitgifte (−700.000 + 35.746 = −664.254
 Bij bevestiging door de XBRL-rekenrelaties zijn dividend en inkoop nul. De inkoop over
 [2023 en 2024](https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm)
 en 2025 bedraagt afgerond 6.045 + 6.264 + 9.127 = 21.436 miljoen USD. Met de kas uit de
-[schets voor Netflix](../../../docs/ontwerp/prijs-07c-07g/netflix.html) is dat over
+[schets voor Netflix](../../../../docs/ontwerp/prijs-07c-07g/netflix.html) is dat over
 2022–2025 minstens 86% van 24.928 miljoen USD.
 
 **De koersgrafiek, één jaar tot 22 december 2026**

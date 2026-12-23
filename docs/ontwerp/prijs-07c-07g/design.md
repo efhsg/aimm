@@ -7,7 +7,7 @@ Er staan geen keuzes open.
 
 Hoort bij de specs [07c](../../../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md),
 [07d](../../../.ai/features/.archive/07d-winst-sinds-het-jaarverslag/spec.md),
-[07e](../../../.ai/features/07e-uitkering-in-de-prijs/spec.md),
+[07e](../../../.ai/features/.archive/07e-uitkering-in-de-prijs/spec.md),
 [07f](../../../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md),
 [07g](../../../.ai/features/.archive/07g-koers-tegenover-boekwaarde/spec.md) en
 [Prijs, elk feit één keer](../../../.ai/features/.archive/prijs-leesbaarheid/spec.md).

@@ -257,4 +257,4 @@ van de proef open. Meld welk bewijs ontbreekt.
 - Kapitaalratio's, solvabiliteit en de kwaliteit van de kredietportefeuille.
 - Een waarde uit het rendement boven de kapitaalkosten. Dat vraagt de kapitaalkosten van stap 13.
 - Koers / boekwaarde voor reguliere ondernemingen.
-- Het uitkeringsrendement van [07e](../../07e-uitkering-in-de-prijs/spec.md) voor banken en verzekeraars.
+- Het uitkeringsrendement van [07e](../07e-uitkering-in-de-prijs/spec.md) voor banken en verzekeraars.

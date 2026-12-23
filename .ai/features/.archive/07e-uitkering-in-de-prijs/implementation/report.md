@@ -14,7 +14,7 @@ verandering met dividend, ook bij banken en verzekeraars. **Bekijk bedragen** ge
 | Beurswaarde op de rekendag, gedeeld met het kasrendement; verandering met dividend | `backend/aimm/analyse/prijs.py` |
 | Tegel, kaart en bedragen | `frontend/app/uitkering.tsx`; de koersregel in `koersgrafiek.tsx` |
 
-README, [ontwerp](../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt.
+README, [ontwerp](../../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt.
 
 ## Bewijs
 
@@ -121,3 +121,63 @@ te veel bewijst en een onvolledige of dubbele dividendreeks die als juist telt.
 - De gecorrigeerde koers en de dividendreeks komen beide van EODHD; ontbreekt een dividend in allebei, dan merkt AIMM dat niet.
 - Het dividend per aandeel komt alleen van EODHD. De spec bevestigde één bedrag onafhankelijk.
 - Een mislukte dividendopvraag is niet in de browser nagespeeld.
+
+<!-- promptmanager-loop-run-trace run=726 -->
+## Runspoor AIMM #131
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #131 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #131
+- Keten: `Implementation`
+- Branch: `delivery/run-726-07e-uitkering-in-de-prijs` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `47d2ed931438`, spec `35027d1b3593`
+
+### Release
+
+- Releasecommit: `ea07dcb9e6e1`
+- Mergecommit: `d7ba8c96f865`
+- Gedeployde commit: `d7ba8c96f865`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `47d2ed931438`, spec `35027d1b3593`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `47d2ed931438`, spec `35027d1b3593`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `47d2ed931438`, spec `35027d1b3593`
+- Eerdere controlerondes: 4
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `802b76034d5c`, spec `35027d1b3593`, bevindingen: 4
+  - hoog: De nulregel negeert iedere financieringspost met saldo nul, waardoor bijvoorbeeld een gecombineerde aankoop en verkoop van eigen aandelen van elk 100 miljoen bij 30 miljoen dividend en 80 miljoen kas ten onrechte een bewezen overschot van 50 miljoen oplevert terwijl er werkelijk een tekort van 50 m…
+  - hoog: Een lege of ingekorte succesvolle dividendlevering mag een eerder volledige reeks vervangen en krijgt de ophaaldatum als bewijs van dekking, waardoor een nagebootste lege verversing bij de werkelijke Shell-koersen de bekende 1,34765 EUR dividend en +51,6% vervangt door ‘geen dividend in deze period…
+  - hoog: Bij een onbewezen positieve kas toont AIMM toch een percentage met de toevoeging ‘als die positief is’, zoals minstens 24,2% bij Ford 2025 en minstens 121,4% bij Iberdrola 2025, terwijl de geaccepteerde grensregel de verhouding bij een onzekere positieve noemer uitdrukkelijk open laat en alleen het…
+  - hoog: Rapportage bepaalt opnieuw welke verschillen een tekort bewijzen en noemt iedere overige grens onbewezen, waardoor Apple 2026 met minstens 33.945 miljoen USD overschot onder de legenda ‘geen bewezen overschot of tekort’ valt, in strijd met zowel de betekenis van de ondergrens als ‘Eén eigenaar per …
+  - Tegelijk met de controles (item #12536): controles green in 53 s, review in 100 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `7cfe373e365b`, spec `35027d1b3593`, bevindingen: 2
+  - hoog: De verversingscontrole telt unieke ex-datums en de koerscontrole accepteert elke betaling op die datum, waardoor in een gereproduceerde levering met een regulier dividend van 0,50 EUR en een bijzonder dividend van 1,50 EUR op dezelfde ex-datum het wegvallen van het bijzondere dividend ongemerkt het…
+  - middel: Bij een ontbrekende gecorrigeerde dagkoers meldt AIMM ten onrechte dat de gecorrigeerde koers een ontbrekend dividend aanwijst, ook in een gereproduceerd geval waarin de volledige betaling van 2 EUR op de genoemde ex-datum aanwezig is, waardoor de belegger een onjuiste verklaring krijgt voor het op…
+  - Tegelijk met de controles (item #12543): controles green in 62 s, review in 65 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `7040f7e38847`, spec `35027d1b3593`, bevindingen: 3
+  - hoog: Bij een eerste levering accepteert de marge van 15% een ontbrekend regulier dividend van 0,25 EUR naast een bijzonder dividend van 1,75 EUR op dezelfde ex-datum, waardoor de gereproduceerde koersdaling van 20 naar 18 EUR een rendement van −1,25% toont terwijl de volledige uitkering het verlies comp…
+  - middel: Bij een ontbrekende gecorrigeerde koers vlak vóór de ex-datum gebruikt de controle een oudere slotkoers voor de dividendberekening, waardoor bij een koersverloop van 20 via 16 naar 14 EUR en een volledig geleverd dividend van 2 EUR de belegger opnieuw ten onrechte leest dat de dividendreeks onvolle…
+  - hoog: Zonder eerdere levering slaat de gewijzigde verversingscontrole het lezen van de dividendbron over, waardoor een gereproduceerde EODHD-regel met een ontbrekend bedrag de controle passeert en vervolgens de volledige berekening van Prijs afbreekt, zodat ook de beschikbare koersverandering en waarderi…
+  - Tegelijk met de controles (item #12550): controles green in 62 s, review in 55 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `28a261aa1cde`, spec `35027d1b3593`, bevindingen: 1
+  - hoog: De nieuwe controle over de hele periode laat een dubbele betaling een ontbrekende betaling op een andere ex-datum verhullen, waardoor een nagebootste eerste levering van Sligro met het interimdividend van 0,30 EUR tweemaal en zonder het slotdividend van 0,10 EUR bij de werkelijke koersen een winst …
+  - Tegelijk met de controles (item #12557): controles green in 62 s, review in 166 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `47d2ed931438`, spec `35027d1b3593`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12564): controles green in 61 s, review in 78 s
+
+### Acceptatieproeven
+
+- Versie `ea07dcb9e6e1`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-23 13:11:59: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
