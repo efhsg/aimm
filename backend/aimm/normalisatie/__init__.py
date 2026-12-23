@@ -262,11 +262,19 @@ def _niet_gekozen(nieuw, gekozen):
     """Waarom `gegevensbasis` de nieuwste reeks laat liggen, zonder te herhalen wat aan de gekozen reeks al ontbreekt."""
     if verouderd(nieuw):
         return "Zij kon niet worden bijgewerkt."
-    mist, gemist = ({(b["soort"], b["boekjaar"], b.get("eind")): b for b in r.get("onbereikbaar", ())} for r in (nieuw, gekozen))
-    if extra := [b for bestand, b in mist.items() if bestand not in gemist]:
+    mist, gemist = (r.get("onbereikbaar", ()) for r in (nieuw, gekozen))
+    # Elke vermelding telt eenmaal: over hetzelfde boekjaar kunnen meer verslagen zijn gepubliceerd.
+    extra, rest = [], list(gemist)
+    for b in mist:
+        if b in rest:
+            rest.remove(b)
+        else:
+            extra.append(b)
+    if extra:
         zin = (f"Daarin {'ontbreken' if len(extra) > 1 else 'ontbreekt'} ook {_opsomming(map(_bestandsnaam, extra))}."
-               if gemist and gemist.keys() <= mist.keys() else reden(nieuw))
-        jaren = sorted({b["boekjaar"] for b in extra} & {rij.get("jaar") for rij in gekozen.get("jaren", ())})
+               if gemist and not rest else reden(nieuw))
+        jaren = sorted({b["boekjaar"] for b in extra} & {rij.get("jaar") for rij in gekozen.get("jaren", ())}
+                       - {b["boekjaar"] for b in gemist})
         return zin + (f" De getoonde cijfers bevatten {_opsomming(map(str, jaren))} wel." if jaren else "")
     if nieuw["reden"] and not mist:
         return nieuw["reden"]

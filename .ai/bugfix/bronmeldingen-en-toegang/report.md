@@ -117,3 +117,28 @@ De bestaande meldingstest bewaakt nu ook de combinatie en de wisselende oorzaak.
 - Een leesfout in het register stopt, net als een ontbrekend bestand voorheen, het ophalen voor elk aandeel.
 - De opslagcontrole kan bij uitvoer naar een bestand een informatieregel dubbel tonen. Zonder uitvoerbuffer trad dat
   niet op. Het script is niet gewijzigd.
+
+### Aanvulling: meer verslagen over hetzelfde boekjaar (R1-F1)
+
+**Oorzaak.** De uitleg bij een afgevallen levering herkende een ontbrekend verslag aan soort, boekjaar en einde.
+Shell publiceerde over 2021 een Brits en een Nederlands verslag. Die telden als één, waardoor het extra ontbrekende
+verslag verdween en de slotzin ‘Zij bevat geen bruikbare jaarcijfers’ overbleef. De keuze telt ze wel apart.
+
+**Herstel.** [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) vergelijkt nu de hele vermelding, elk
+eenmaal, net als de keuze. Mist de nieuwste levering meer bestanden, dan noemt de uitleg dus altijd minstens één
+verschil. De zin dat de getoonde cijfers een jaar wel bevatten, vervalt als over dat jaar ook daar een bestand ontbreekt.
+
+**Bewijs.** Volledige normalisatie van Shell `7012c9d6e20c`, met alleen in het geheugen weggelaten verslagen over 2021.
+De nieuwere levering mist beide verslagen en bevat zes boekjaren. De keuze bleef in elk geval gelijk.
+
+| Getoonde levering mist | Uitleg vóór | Uitleg na |
+|---|---|---|
+| Brits | Zij bevat geen bruikbare jaarcijfers | Daarin ontbreekt ook jaarverslag 2021 (NL) |
+| Nederlands | Zij bevat geen bruikbare jaarcijfers | Daarin ontbreekt ook jaarverslag 2021 (GB) |
+| Niets | Noemt beide verslagen; 2021 staat wel in de getoonde cijfers | Gelijk |
+
+`check.sh` (279 tests) en `architectuur.sh` slagen. De bestaande meldingstest bevat nu ook dit geval. Normaliseren en
+kiezen zijn niet gewijzigd, dus de opslagcontrole hierboven is niet herhaald.
+
+**Grens.** Komt hetzelfde verslag er in het register later met een extra land bij, dan geldt het als een andere vermelding.
+De uitleg noemt dan alle ontbrekende bestanden van de nieuwste levering, zonder onderscheid.

@@ -56,6 +56,10 @@ def test_een_melding_verdringt_geen_andere():
     for deel in ("jaarverslag 2025 (GB). Alleen uitkomsten die daarop rusten", "ontbreekt ook jaarverslag 2024 (GB).",
                  "bevatten 2024 wel", "Oude fout.", "Levering 1 · GLEIF (bestand aaaaaaaaaaaa) kon niet worden gelezen: Geen toegang"):
         assert alles.count(deel) == 1
+    # Twee verslagen over hetzelfde boekjaar zijn twee publicaties.
+    brits = onvolledig(1, 2021)
+    beide = {**onvolledig(2, 2021), "onbereikbaar": [*brits["onbereikbaar"], {**brits["onbereikbaar"][0], "landen": ["NL"]}]}
+    assert "Daarin ontbreekt ook jaarverslag 2021 (NL)." in nu({1: brits, 2: beide}, 1, 0)
     # Hetzelfde bestand met een andere oorzaak is nieuwe informatie; alleen een gelijke oorzaak staat er eenmaal.
     weg, dicht = (Bronfout("levering 1 · GLEIF", fout, "a" * 64) for fout in (FileNotFoundError(), PermissionError(13, "Permission denied")))
     for toen, later in ((weg, dicht), (dicht, weg), (weg, weg), (dicht, dicht)):
