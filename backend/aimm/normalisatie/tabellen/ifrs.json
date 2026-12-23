@@ -429,7 +429,14 @@
         "ifrs-full:Goodwill",
         "ifrs-full:IntangibleAssetsOtherThanGoodwill"
       ],
-      "winst_gewoon": "ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity"
+      "winst_gewoon": "ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity",
+      "winst_per_aandeel": "ifrs-full:BasicEarningsLossPerShare",
+      "gewogen_aantal": "ifrs-full:WeightedAverageShares",
+      "toelichting_winst": "ifrs-full:DisclosureOfEarningsPerShareExplanatory",
+      "toelichting_vermogen": [
+        "ifrs-full:DisclosureOfShareCapitalReservesAndOtherEquityInterestExplanatory",
+        "ifrs-full:DisclosureOfReservesAndOtherEquityInterestExplanatory"
+      ]
     }
   }
 }

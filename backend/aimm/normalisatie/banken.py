@@ -260,7 +260,7 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
 
 def _esef_reeks(lei, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
-    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling()
+    staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling(bank=True)
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
         return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])

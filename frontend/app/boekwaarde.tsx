@@ -4,6 +4,16 @@ import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, pu
 import { Aantalbron, Koersbron, Rij, WINST, Winstbron, aandelen, miljoenbedrag, type Aandeeldeel, type Feit } from "./prijstabel";
 import styles from "./verdienkracht.module.css";
 
+/** Een bedrag zoals het in een tabel van een toelichting staat. */
+type Tabelbedrag = { regel: string; kolom: string; gedrukt: string; waarde: string };
+/** Het bewijs uit een toelichting: het verslag, de vindplaats en de regel of verklaring. */
+type Toelichting = Tabelbedrag & { naam: string; begrip: string; referentie: string; link?: string | null; link_reden?: string | null };
+type Winsttoelichting = Toelichting & {
+  aanwijzing: string; aantal: Tabelbedrag; per_aandeel: Tabelbedrag; aansluiting: Feit;
+  /** Wat de bank van de winst van de moeder aftrekt; ontbreekt als beide gelijk zijn. */
+  verschil?: { waarde: string; verklaring: string; regels: Tabelbedrag[] };
+  versies: { referentie: string; regel: string; gedrukt: string; link?: string | null }[];
+};
 type Grens = { grens?: string; grens_reden?: string };
 type Verhouding = { waarde?: string; grens?: string; reden?: string; niet_zinvol?: boolean;
   /** De boekwaarde waardoor is gedeeld. */
@@ -14,10 +24,11 @@ export type Boekanalyse = Aandeeldeel & {
   beurswaarde: { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string };
   boekwaarde: Grens & {
     boekjaar?: number; eind?: string; valuta?: string; waarde?: string; reden?: string;
-    eigen_vermogen?: { waarde: string; feit: Feit };
-    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: string; preferent: boolean }[];
+    /** `minderheid`: het verslag meldt alleen het groepstotaal; dit belang van anderen is daar afgetrokken. */
+    eigen_vermogen?: { waarde: string; feit: Feit; minderheid?: { waarde: string; feit: Feit } };
+    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: string; preferent: boolean; toelichting?: Toelichting & { totaal: Tabelbedrag } }[];
     immaterieel?: { waarde?: string; feiten?: Feit[]; reden?: string };
-    winst?: Grens & { waarde?: string; feiten?: (Feit & { teken?: number })[]; reden?: string };
+    winst?: Grens & { waarde?: string; feiten?: (Feit & { teken?: number })[]; reden?: string; toelichting?: Winsttoelichting };
     /** De levering mist de XBRL-bijlagen van het laatste 10-K; opnieuw ophalen vult ze aan. */
     bijlagen_ontbreken?: boolean;
   };
@@ -113,7 +124,9 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
         </Rij>
         <Rij naam="Eigen vermogen van de aandeelhouders" bij={b.eind && `balans ${dag(b.eind)}`} reden={b.reden}
           bedrag={ev && bedrag(ev.waarde)}>
-          {ev && <><Winstbron feit={ev.feit}/><p>Zonder minderheidsbelangen.</p></>}
+          {ev && <><Winstbron feit={ev.feit}/>{ev.minderheid
+            ? <><p>Hiervan afgetrokken, omdat de rekenrelaties van het verslag het in dit totaal meetellen:</p><Winstbron feit={ev.minderheid.feit}/></>
+            : <p>Zonder minderheidsbelangen.</p>}</>}
         </Rij>
         {ev && aftrek.length === 0 && <Rij naam="Niet voor gewone aandeelhouders" reden={b.grens ? "Geen bewezen aftrek." : "Geen: elk onderdeel van de balans komt aan gewone aandeelhouders toe."}/>}
         {aftrek.map(p => <Rij key={p.feit.begrip + p.feit.lid} naam="Niet voor gewone aandeelhouders" bij={p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"}
@@ -121,6 +134,8 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
           <Winstbron feit={p.feit}/>
           <p><strong>Zit in het eigen vermogen</strong><br/>{p.opname}</p>
           <p><strong>Geen gewoon aandeel</strong><br/>{p.bewijs}</p>
+          {p.toelichting && <Tabelbron t={p.toelichting}>
+            <br/>De tabel telt op tot {`\u201c${p.toelichting.totaal.regel}\u201d`}: {p.toelichting.totaal.gedrukt}. Dat is het XBRL-bedrag van het eigen vermogen.</Tabelbron>}
         </Rij>)}
         {b.waarde && <Rij naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}>
           <p>Eigen vermogen van de aandeelhouders min wat niet aan gewone aandeelhouders toekomt.</p></Rij>}
@@ -128,7 +143,11 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
           stappen={[zonder.noemer && `boekwaarde zonder deze post: ${metGrens(b, bedrag(zonder.noemer))}`]}>
           {immaterieel.feiten && <Feiten feiten={immaterieel.feiten}/>}</Rij>}
         {w && <Rij naam={`Winst voor gewone aandeelhouders ${b.boekjaar}`} bij="na belasting" bedrag={w.waarde && metGrens(w, bedrag(w.waarde))}
-          reden={w.reden ?? w.grens_reden}>{w.feiten && <Feiten feiten={w.feiten}/>}</Rij>}
+          reden={w.reden ?? w.grens_reden}
+          stappen={[w.toelichting && (w.toelichting.verschil ? `tabelbedrag uit de toelichting op de winst per aandeel: ${bedrag(w.feiten![0]!.waarde)} min ${bedrag(w.toelichting.verschil.waarde)}`
+            : "XBRL-bedrag, door de toelichting op de winst per aandeel als teller aangewezen")]}>
+          {w.toelichting && <Tellerbron t={w.toelichting}/>}
+          {w.feiten && <>{w.toelichting && <p><strong>Winst van de moedermaatschappij</strong></p>}<Feiten feiten={w.feiten}/></>}</Rij>}
         <Rij naam={`${WINST}${winst.jaar ? ` ${winst.jaar.jaar}` : ""}`} bij={winst.voortgezet && "voortgezette activiteiten"}
           bedrag={winst.jaar?.waarde && perAandeel(winst.jaar.waarde, winst.valuta!, 8)} reden={winst.reden ?? winst.jaar?.reden}>
           {winst.jaar?.feit && <Winstbron feit={winst.jaar.feit}/>}</Rij>
@@ -147,6 +166,30 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       </tbody>
     </table></div>
   </details></div>;
+}
+
+/** De plaats van een tabelbedrag in het verslag. */
+function Tabelbron({ t, children }: { t: Toelichting; children?: ReactNode }) {
+  return <p><strong>{t.naam}</strong><br/><code>{t.begrip}</code> · tabel in een tekstblok, geen XBRL-bedrag
+    <br/>Regel {`\u201c${t.regel}\u201d`} · kolom {`\u201c${t.kolom}\u201d`} · gedrukt {t.gedrukt}
+    <br/>Uit {t.referentie}
+    {t.link && <><br/><a href={t.link} target="_blank" rel="noopener noreferrer">Open de toelichting</a></>}
+    {t.link_reden && <><br/>{t.link_reden}</>}{children}</p>;
+}
+
+/** Waarom dit de teller is, wat ervan af is en hoe hij op de XBRL-feiten aansluit. */
+function Tellerbron({ t }: { t: Winsttoelichting }) {
+  return <>
+    <Tabelbron t={t}/>
+    <p><strong>Aangewezen als teller</strong><br/>{t.aanwijzing}</p>
+    {t.verschil && <p><strong>Verschil met de winst van de moedermaatschappij</strong><br/>{miljoenbedrag(t.verschil.waarde)} {t.aansluiting.eenheid}
+      {t.verschil.regels.map(r => <span key={r.regel}><br/>{`\u201c${r.regel}\u201d`} · gedrukt {r.gedrukt}</span>)}
+      {t.verschil.verklaring !== t.aanwijzing && <><br/>{`\u201c${t.verschil.verklaring}\u201d`}</>}</p>}
+    <p><strong>Aansluiting op de gewone winst per aandeel</strong><br/>{t.gedrukt} ÷ gewogen aantal {t.aantal.gedrukt} past binnen de afronding bij:</p>
+    <Winstbron feit={t.aansluiting}/>
+    {t.versies.map(v => <p key={v.referentie}>Zelfde bedrag in {v.referentie}: {`\u201c${v.regel}\u201d`} · gedrukt {v.gedrukt}
+      {v.link && <><br/><a href={v.link} target="_blank" rel="noopener noreferrer">Open de toelichting</a></>}</p>)}
+  </>;
 }
 
 function Feiten({ feiten }: { feiten: (Feit & { teken?: number })[] }): ReactNode {

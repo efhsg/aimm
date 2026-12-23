@@ -8,13 +8,16 @@ instrument is dan een gewoon aandeel. Dat blijkt alleen uit een standaardbegrip 
 post in de rekenrelaties van het totaal, of bij SEC de standaardkolom voor preferente aandelen. Een naam, een gelijk bedrag of
 een mutatie zoals een uitgifte bewijst niet wat er op de balansdatum in een post zit. De boekwaarde staat vast als daarna alleen
 standaardbegrippen overblijven die aan gewone aandeelhouders toekomen. Anders heeft zij de grens `hoogstens`.
+
+Bij een Europese bank telt ook wat een toelichting in het verslag zelf aanwijst en wat aansluit op de XBRL-feiten; dat beslist
+`toelichtingsbewijs`. Een rechtstreeks XBRL-bedrag gaat voor.
 """
 
 from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
-from . import koppeltabellen, per_aandeel
+from . import koppeltabellen, per_aandeel, toelichtingsbewijs
 from .lezers.sec import indiening, regels
 from .lezers.xbrl import US_GAAP, beste_feit, boekjaar, samengesteld
 from .per_aandeel import _getal
@@ -47,21 +50,26 @@ class _Aftrek(NamedTuple):
     preferent: bool
     bewijs: str
     opname: str
+    toelichting: dict | None = None   # de tabelregel die het instrument noemt
 
 
-def esef_verzameling():
-    """Wat de ESEF-lezer naast de groepsfeiten moet bewaren; `esef` verwerkt het."""
-    return {"toelichtingen": {per_aandeel.TOELICHTING: {}}, "per_aandeel": {}, "uitsplitsingen": {_IFRS["as"]: {}, None: {}}}
+def esef_verzameling(*, bank=False):
+    """Wat de ESEF-lezer naast de groepsfeiten moet bewaren; `esef` verwerkt het. Alleen bij een bank tellen de toelichtingen
+    op winst en eigen vermogen mee."""
+    blokken = {toelichtingsbewijs.WINST, *toelichtingsbewijs.VERMOGEN} if bank else ()
+    return {"toelichtingen": {b: {} for b in (per_aandeel.TOELICHTING, *blokken)}, "per_aandeel": {},
+            "uitsplitsingen": {_IFRS["as"]: {}, None: {}}}
 
 
 # ---------------------------------------------------------------- Wat aan gewone aandeelhouders toekomt
 
 
-def _ontleed(verslag, wortel, tabel, een_soort, instrumenten, preferent, kolommen):
+def _ontleed(verslag, wortel, tabel, een_soort, instrumenten, preferent, kolommen, toegelicht={}):
     """(aftrek, reden) volgens de rekenstaat met de meeste duidelijkheid. Zonder reden komt het restant vast aan gewone
     aandeelhouders toe. `instrumenten`: de standaardbegrippen voor andere instrumenten. `kolommen`: de bewezen aftrek uit het
-    verloop van het eigen vermogen. Beide kunnen hetzelfde instrument melden; daarom telt één van de twee, de volledigste."""
-    pogingen = [_staat(verslag, wortel, staat, tabel, een_soort, instrumenten, preferent, kolommen)
+    verloop van het eigen vermogen. Beide kunnen hetzelfde instrument melden; daarom telt één van de twee, de volledigste.
+    `toegelicht`: per eigen begrip de tabelregel die het als ander instrument aanwijst."""
+    pogingen = [_staat(verslag, wortel, staat, tabel, een_soort, instrumenten, preferent, kolommen, toegelicht)
                 for staat in verslag.staten if staat.get(wortel)]
     return min(pogingen, key=lambda p: (bool(p[1]), -_som(p[0])),
                default=(kolommen, _NIET_BEWEZEN + "Een uitsplitsing van dit totaal in rekenrelaties ontbreekt."))
@@ -71,7 +79,7 @@ def _som(aftrek):
     return sum((a.bedrag for a in aftrek), Decimal(0))
 
 
-def _staat(verslag, wortel, staat, tabel, een_soort, instrumenten, preferent, kolommen):
+def _staat(verslag, wortel, staat, tabel, een_soort, instrumenten, preferent, kolommen, toegelicht):
     gewoon, algemeen = {*tabel["gewoon_kapitaal"], *tabel["reserves"]}, set(tabel["algemeen_kapitaal"])
     gemeld, onbekend, kapitaal, open_, gezien = [], {}, [], [], {wortel}
 
@@ -88,10 +96,11 @@ def _staat(verslag, wortel, staat, tabel, een_soort, instrumenten, preferent, ko
                 continue
             if deel in algemeen:
                 kapitaal.append(deel)
-            elif deel in instrumenten and gewicht * factor == 1 and bedrag > 0:
-                gemeld.append(_Aftrek(bedrag, verslag.feit(deel, bedrag), preferent,
-                                      "Het standaardbegrip wijst een ander instrument dan een gewoon aandeel aan.",
-                                      f"{deel} telt volgens de rekenrelaties van het verslag mee in {totaal}."))
+            elif (deel in instrumenten or deel in toegelicht) and gewicht * factor == 1 and bedrag > 0:
+                bewijs = ("De toelichting op het eigen vermogen noemt deze stand zelf als ander instrument." if deel in toegelicht else
+                          "Het standaardbegrip wijst een ander instrument dan een gewoon aandeel aan.")
+                gemeld.append(_Aftrek(bedrag, verslag.feit(deel, bedrag), preferent, bewijs,
+                                      f"{deel} telt volgens de rekenrelaties van het verslag mee in {totaal}.", toegelicht.get(deel)))
             elif staat.get(deel):
                 loop(deel, gewicht * factor)
             else:
@@ -133,10 +142,13 @@ def _immaterieel(verslag, tabel):
     return {"reden": "Het jaarverslag meldt goodwill en andere immateriële activa niet beide als XBRL-bedrag."}
 
 
-def _winst(verslag, tabel, moeder):
-    """De winst voor gewone aandeelhouders. Zonder rechtstreeks bedrag of gemelde vergoeding op andere instrumenten is de winst
-    van de moedermaatschappij een bovengrens: dat een vergoeding ontbreekt, bewijst niet dat zij over het jaar nul was."""
+def _winst(verslag, tabel, moeder, teller=None, toelichting=None):
+    """De winst voor gewone aandeelhouders. Zonder rechtstreeks bedrag, gemelde vergoeding op andere instrumenten of bewezen
+    teller is de winst van de moedermaatschappij een bovengrens: dat een vergoeding ontbreekt, bewijst niet dat zij over het
+    jaar nul was. `teller`: bij een bank het `Winstbewijs` uit de toelichtingen, of de reden waarom het ontbreekt."""
     begrip = next((b for b in (tabel["winst_gewoon"], moeder) if verslag.gemeld(b, True)), None)
+    if teller and begrip != moeder and (strijd := _strijdig(verslag, begrip, moeder, teller)):
+        begrip, teller = moeder, strijd
     if begrip is None:
         return {"reden": "Het jaarverslag meldt de winst van de aandeelhouders niet als één XBRL-bedrag over het boekjaar."}
     waarde = verslag.bedrag(begrip, True)
@@ -145,24 +157,39 @@ def _winst(verslag, tabel, moeder):
     feiten = [verslag.feit(begrip, waarde, True)]
     if begrip == tabel["winst_gewoon"]:
         return {"waarde": str(waarde), "feiten": feiten}
+    if isinstance(teller, toelichtingsbewijs.Winstbewijs):
+        return {"waarde": f"{teller.waarde:f}", "feiten": feiten, "toelichting": toelichting}
     for vergoeding in tabel.get("vergoeding", ()):
         if (af := verslag.bedrag(vergoeding, True)) is not None:
             return {"waarde": str(waarde - af), "feiten": [*feiten, {**verslag.feit(vergoeding, af, True), "teken": -1}]}
     return {"waarde": str(waarde), "feiten": feiten, "grens": HOOGSTENS, "grens_reden": (
         "Het verslag meldt de winst van de aandeelhouders van de moedermaatschappij. De vergoeding daaruit op andere "
-        "eigenvermogensinstrumenten staat niet vast.")}
+        "eigenvermogensinstrumenten staat niet vast." + (f" {teller}" if teller else ""))}
 
 
-def _uitkomst(verslag, tabel, moeder, vermogen):
+def _strijdig(verslag, begrip, moeder, teller):
+    """Waarom het rechtstreekse bedrag voor gewone aandeelhouders niet kan kloppen, of None."""
+    waarde, geheel = (verslag.bedrag(b, True) if b and verslag.gemeld(b, True) else None for b in (begrip, moeder))
+    if None in (waarde, geheel):
+        return None
+    if waarde > geheel:
+        return "Het XBRL-bedrag voor gewone aandeelhouders is hoger dan de winst van alle aandeelhouders."
+    if isinstance(teller, toelichtingsbewijs.Winstbewijs) and abs(teller.waarde - waarde) > teller.marge:
+        return "De toelichting op de winst per aandeel noemt een andere teller dan het XBRL-bedrag voor gewone aandeelhouders."
+    return None
+
+
+def _uitkomst(verslag, tabel, moeder, vermogen, *winstbewijs):
     """`vermogen`: (totaal, feit, aftrek, reden van de grens), of de reden waarom het totaal openblijft."""
     uit = {"boekjaar": boekjaar(date.fromisoformat(verslag.eind)), "eind": verslag.eind, "valuta": verslag.valuta,
-           "bekend_op": verslag.bekend_op, "immaterieel": _immaterieel(verslag, tabel), "winst": _winst(verslag, tabel, moeder)}
+           "bekend_op": verslag.bekend_op, "immaterieel": _immaterieel(verslag, tabel), "winst": _winst(verslag, tabel, moeder, *winstbewijs)}
     if isinstance(vermogen, str):
         return {**uit, "reden": vermogen}
-    totaal, feit, aftrek, reden = vermogen
-    return {**uit, "eigen_vermogen": {"waarde": str(totaal), "feit": feit}, "waarde": str(totaal - _som(aftrek)),
-            "aftrek": [{"waarde": str(a.bedrag), "feit": a.feit, "preferent": a.preferent, "bewijs": a.bewijs, "opname": a.opname}
-                       for a in aftrek],
+    totaal, feit, aftrek, reden, *minderheid = vermogen
+    return {**uit, "eigen_vermogen": {"waarde": str(totaal), "feit": feit, **({"minderheid": minderheid[0]} if minderheid else {})},
+            "waarde": str(totaal - _som(aftrek)),
+            "aftrek": [{"waarde": str(a.bedrag), "feit": a.feit, "preferent": a.preferent, "bewijs": a.bewijs, "opname": a.opname,
+                        **({"toelichting": a.toelichting} if a.toelichting else {})} for a in aftrek],
             **({"grens": HOOGSTENS, "grens_reden": reden} if reden else {})}
 
 
@@ -186,8 +213,14 @@ def esef(verzameling, onderbouwing, bron, bestanden):
                                bron, bestanden)
     eind = aandeel["winst"]["eind"]
     een_soort = aandeel["aantal"]["enige_soort"]["stand"] == "bewezen"
-    uitkomsten = [_esef(pub, eind, onderbouwing[pub][0], _feitenboek(verzameling["uitsplitsingen"], pub), een_soort, bron, bestanden)
-                  for pub in sorted((p for p in onderbouwing if p.verslagperiode == eind), key=lambda p: p.referentie)]
+    publicaties = sorted((p for p in onderbouwing if p.verslagperiode == eind), key=lambda p: p.referentie)
+    boeken = {pub: _feitenboek(verzameling["uitsplitsingen"], pub) for pub in publicaties}
+    teller, toegelicht = None, {}
+    if toelichtingsbewijs.WINST in verzameling["toelichtingen"]:
+        teller = toelichtingsbewijs.winst(publicaties, verzameling, boeken, eind, bron, bestanden)
+        toegelicht = toelichtingsbewijs.instrumenten(publicaties, verzameling, boeken, onderbouwing, eind, bron)
+    uitkomsten = [_esef(pub, eind, onderbouwing[pub][0], boeken[pub], een_soort, bron, bestanden, teller, toegelicht.get(pub, {}))
+                  for pub in publicaties]
     return {"per_aandeel": aandeel, "boekwaarde": _samen(uitkomsten)}
 
 
@@ -222,8 +255,8 @@ def _feitenboek(uitsplitsingen, pub):
     return boek
 
 
-def _esef(pub, eind, staten, boek, een_soort, bron, bestanden):
-    groep, aandeelhouders = (_IFRS["eigen_vermogen"][k] for k in ("totaal", "aandeelhouders"))
+def _esef(pub, eind, staten, boek, een_soort, bron, bestanden, teller, toegelicht):
+    groep, aandeelhouders, minderheid = (_IFRS["eigen_vermogen"][k] for k in ("totaal", "aandeelhouders", "minderheid"))
     lid_groep, winsten = _IFRS["aandeelhouderslid"], (_IFRS["winst_gewoon"], _IFRS["winst_aandeelhouders"])
     munten = {v for begrip, _, dag, v, _ in boek if dag == eind and begrip in (aandeelhouders, groep, *winsten)}
     if len(munten) != 1:
@@ -257,6 +290,12 @@ def _esef(pub, eind, staten, boek, een_soort, bron, bestanden):
             # Het verslag meldt dit bedrag alleen als kolom in het verloop van het eigen vermogen.
             totaal = lees(groep, lid=lid_groep)[0]
             totaalfeit = totaal is not None and feit(groep, totaal, lid=lid_groep)
+        elif (delen := [s for s in staten if s.get(groep, {}).get(minderheid) == 1]) and None not in (
+                heel := lees(groep)[0], deel := lees(minderheid)[0]):
+            # De rekenrelaties tellen het minderheidsbelang mee in het groepstotaal; dat gaat er precies eenmaal af.
+            tabel = {**_IFRS, "reserves": [*_IFRS["reserves"], minderheid]}
+            aftrek, reden = _ontleed(verslag._replace(staten=delen), groep, tabel, een_soort, _IFRS["andere_instrumenten"], False, [], toegelicht)
+            return heel - deel, feit(groep, heel), aftrek, reden, {"waarde": str(deel), "feit": feit(minderheid, deel)}
         else:
             return "Het jaarverslag meldt het eigen vermogen van de aandeelhouders niet als XBRL-bedrag."
         if totaal is None:
@@ -265,9 +304,10 @@ def _esef(pub, eind, staten, boek, een_soort, bron, bestanden):
         wortel = groep if lees(groep)[0] == totaal and not any(s.get(aandeelhouders) for s in staten) else aandeelhouders
         if lees(wortel)[0] is None:
             wortel = None
-        return totaal, totaalfeit, *_ontleed(verslag, wortel, _IFRS, een_soort, _IFRS["andere_instrumenten"], False, [])
+        return totaal, totaalfeit, *_ontleed(verslag, wortel, _IFRS, een_soort, _IFRS["andere_instrumenten"], False, [], toegelicht)
 
-    return _uitkomst(verslag, _IFRS, _IFRS["winst_aandeelhouders"], vermogen())
+    toelichting = teller.toelichtingen.get(pub) if isinstance(teller, toelichtingsbewijs.Winstbewijs) else None
+    return _uitkomst(verslag, _IFRS, _IFRS["winst_aandeelhouders"], vermogen(), teller, toelichting)
 
 
 # ---------------------------------------------------------------- SEC

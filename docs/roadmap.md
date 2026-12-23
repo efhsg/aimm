@@ -69,6 +69,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 07e · [Uitkering in de prijs](../.ai/features/.archive/07e-uitkering-in-de-prijs/spec.md) | Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat? | Ik zie dividend en inkoop van het laatste boekjaar als percentage van de beurswaarde en van de kas na leases en rente. Per boekjaar zie ik of de kas de uitkering droeg. De koersgrafiek toont de verandering ook met dividend. Bij Shell Amsterdam is de uitkering ≈ 8,4% van de beurswaarde en ≈ 135% van de kas over 2025, en ≈ 83% over 2021–2025; de koers steeg 47,3%, met dividend 51,6%. Concept. |
 | 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. |
 | 07g · [Koers tegenover boekwaarde](../.ai/features/.archive/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Gebouwd. |
+| 07h · [Prijs van Europese banken](../.ai/features/07h-prijs-europese-banken/spec.md) | Welke winst en welk eigen vermogen komen bij een Europese bank aan mij als gewone aandeelhouder toe? | Bij een Europese bank zie ik een ondergrens van het rendement op boekwaarde, met in Herkomst de tabel of verklaring uit het jaarverslag en de aansluiting op XBRL. Over 2025: ABN AMRO minstens 8,5%, ING 12,7%, Nordea 14,8% en Santander 13,1%. Gebouwd. |
 
 ### Pagina's per aandeel
 
@@ -79,7 +80,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07g, 13 en 14 |
+| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07h, 13 en 14 |
 | Beslissing | Wat past bij mij? | 15–17 |
 
 ## Hoe houdbaar is de verdienkracht?

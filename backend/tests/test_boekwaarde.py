@@ -1,7 +1,8 @@
 """Een aannemelijk maar verkeerd getal op Prijs van een bank: een instrument dat ten onrechte of twee keer van het eigen
-vermogen afgaat, een onbekende post die als gewoon telt, een tegenspraak die van de leesvolgorde afhangt, en een grens die
-de verkeerde kant op wijst."""
+vermogen afgaat, een onbekende post die als gewoon telt, een tegenspraak die van de leesvolgorde afhangt, een grens die
+de verkeerde kant op wijst, en een teller uit de toelichting die alleen bij de afgeronde winst per aandeel past."""
 
+from collections import namedtuple
 from datetime import date
 from decimal import Decimal
 
@@ -10,8 +11,9 @@ from types import SimpleNamespace
 import pytest
 
 from aimm.analyse.boekwaarde import verhoudingen
-from aimm.normalisatie import boekwaarde
+from aimm.normalisatie import boekwaarde, toelichtingsbewijs
 
+Publicatie = namedtuple("Publicatie", "referentie gepubliceerd bekend_op verslagperiode")
 TOTAAL, PREFERENT = "us-gaap:StockholdersEquity", "us-gaap:PreferredStockValue"
 GEWOON, WINSTEN = "us-gaap:CommonStockValue", "us-gaap:RetainedEarningsAccumulatedDeficit"
 
@@ -75,3 +77,42 @@ def test_een_grens_wijst_de_goede_kant_op(boek, winst, verwacht):
 def test_zonder_boekwaarde_blijft_het_rendement_op_de_koers():
     uit = verhoudingen({"reden": "Balans ontbreekt.", "winst": {"waarde": "10"}}, {"waarde": "200"})
     assert [Decimal(v["waarde"]) if "waarde" in v else v["reden"] for v in uit.values()] == [*["Balans ontbreekt."] * 3, 5]
+
+
+def _toelichting(aanpassing, *midden, per_aandeel="2.45"):
+    """Een toelichting met de verklaring van de berekening en daaronder de tabel."""
+    rijen = [["(in EUR million)", "2025"], ["Profit attributable to the owners of the parent company", "2,252"], *midden,
+             ["Weighted average number of ordinary shares (in millions)", "832"], ["Basic earnings per ordinary share (EUR)", per_aandeel]]
+    return (f"<p>Basic earnings per ordinary share is calculated by dividing the profit attributable to the owners of the parent company"
+            f"{aanpassing} by the weighted average number of ordinary shares outstanding.</p>"
+            f"<table>{''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in rij) + '</tr>' for rij in rijen)}</table>")
+
+
+_GENOEMD = ", adjusted by the payments on AT1"
+_SUBTOTAAL = _toelichting(_GENOEMD, ["Payments on AT1", "(217)"], ["", "2,035"])
+
+
+@pytest.mark.parametrize("blokken, per_aandeel, verwacht", [
+    # De verklaring wijst de moederwinst zelf aan, of het subtotaal na de genoemde vergoeding.
+    ([_toelichting("", per_aandeel="2.71")], "2.71", 2252),
+    ([_SUBTOTAAL], "2.45", 2035),
+    # 2.036 past ook bij 2,45 per aandeel, maar spreekt de tabel tegen: in de tekst of in een andere versie.
+    ([_SUBTOTAAL + "<p>Profit attributable to ordinary shareholders was EUR 2,036 million.</p>"], "2.45", None),
+    ([_SUBTOTAAL, _toelichting(_GENOEMD, ["Payments on AT1", "(216)"], ["", "2,036"])], "2.45", None),
+    # Het subtotaal past, maar de verklaring wijst het niet aan.
+    ([_toelichting("", ["Payments on AT1", "(217)"], ["", "2,035"])], "2.45", None),
+    # Aangewezen, maar de winst per aandeel sluit niet aan.
+    ([_toelichting("")], "2.45", None),
+])
+def test_alleen_een_aangewezen_onbestreden_teller_maakt_de_winst_precies(blokken, per_aandeel, verwacht):
+    pub, start, eind = Publicatie("verslag", None, None, "2025-12-31"), "2025-01-01", date(2025, 12, 31)
+    feit = SimpleNamespace(begrip="ifrs-full:BasicEarningsLossPerShare", periode=(start, eind), valuta_per_aandeel="EUR", decimalen=2,
+                           uitsplitsing={}, waarde=per_aandeel, id="f")
+    verzameling = {"uitsplitsingen": {None: {pub: [feit]}}, "per_aandeel": {},
+                   "toelichtingen": {toelichtingsbewijs.WINST: {pub: [("b", "en", html) for html in blokken]}}}
+    boeken = {pub: {("ifrs-full:ProfitLossAttributableToOwnersOfParent", start, "2025-12-31", "EUR", None):
+                    (Decimal("2252000000"), Decimal(500000), "f")}}
+    bron = SimpleNamespace(feit=lambda *_, **__: (None, None, None, None), naam=lambda *_: "", regel=lambda _: None)
+    register = {"ESEF-register": SimpleNamespace(inhoud=b'{"data": []}')}
+    uit = toelichtingsbewijs.winst([pub], verzameling, boeken, "2025-12-31", bron, register)
+    assert (uit.waarde if verwacht else type(uit)) == (verwacht * 10**6 if verwacht else str)
