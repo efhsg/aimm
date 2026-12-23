@@ -27,6 +27,8 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
         antwoord = eodhd.koersen(identificatie)
     elif soort == "splitsingen":
         antwoord = eodhd.splitsingen(*identificatie)
+    elif soort == "dividenden":
+        antwoord = eodhd.dividenden(identificatie)
     elif soort == "effect":
         antwoord = esef.effect(identificatie, seconden=10)
     elif soort == "handel":

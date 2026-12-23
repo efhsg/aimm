@@ -47,10 +47,14 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   en een mislukte zoekopdracht houdt de jaarcijfers niet tegen. Bij een Europese onderneming telt een 6-K alleen als
   [Normalisatie](backend/aimm/normalisatie/ondernemingen/tussentijds.py) in het SEC-jaarverslag dezelfde winst vindt als in ESEF.
   Blijft na een verversing de oudere, vollediger levering gelden, dan beslist toch de nieuwste zoekopdracht. Wijken winstbegrip, perioden of bedragen van haar jaarverslag af, dan blijft de twaalfmaandswinst open. Koers, wisselkoers,
-  splitsingen en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
+  splitsingen, dividend en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
   **Prijs** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen
   de bewaarde uitkomst.
+  Het koersverloop noemt ook de verandering met het dividend per aandeel van de notering, uit de dividendreeks van EODHD. Die loopt mee in
+  dezelfde dagelijkse opvraag. [Normalisatie](backend/aimm/normalisatie/ondernemingen/uitkering.py) bepaalt per boekjaar het betaalde dividend en de bruto inkoop
+  uit het kasstroomoverzicht. Een ontbrekende post is alleen nul als de financieringskasstroom sluit en geen andere post de betaling kan bevatten.
+  [Analyse](backend/aimm/analyse/uitkering.py) zet ze tegenover de beurswaarde en de kas na leases en rente.
   Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
   [Normalisatie](backend/aimm/normalisatie/boekwaarde.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
   aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook

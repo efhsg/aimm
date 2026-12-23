@@ -249,7 +249,49 @@
     "deelnemingen": "us-gaap:IncomeLossFromEquityMethodInvestments",
     "rentelasten_schuld": "us-gaap:InterestExpenseDebt",
     "afschrijvingen": "us-gaap:DepreciationDepletionAndAmortization",
-    "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent"
+    "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent",
+    "uitkering": {
+      "dividend": [
+        "us-gaap:PaymentsOfDividendsCommonStock",
+        "us-gaap:PaymentsOfDividendsPreferredStockAndPreferenceStock"
+      ],
+      "dividend_totaal": "us-gaap:PaymentsOfDividends",
+      "dividend_minderheid": "us-gaap:PaymentsOfDividendsMinorityInterest",
+      "inkoop": "us-gaap:PaymentsForRepurchaseOfCommonStock",
+      "geen_uitkering": [
+        "us-gaap:ProceedsFromIssuanceOfDebt",
+        "us-gaap:ProceedsFromDebtNetOfIssuanceCosts",
+        "us-gaap:ProceedsFromIssuanceOfLongTermDebt",
+        "us-gaap:ProceedsFromIssuanceOfOtherLongTermDebt",
+        "us-gaap:ProceedsFromOtherDebt",
+        "us-gaap:ProceedsFromIssuanceOfCommercialPaper",
+        "us-gaap:ProceedsFromLinesOfCredit",
+        "us-gaap:ProceedsFromLongTermLinesOfCredit",
+        "us-gaap:ProceedsFromShortTermDebtMaturingInMoreThanThreeMonths",
+        "us-gaap:ProceedsFromRepaymentsOfCommercialPaper",
+        "us-gaap:ProceedsFromRepaymentsOfNotesPayable",
+        "us-gaap:ProceedsFromRepaymentsOfOtherDebt",
+        "us-gaap:ProceedsFromRepaymentsOfShortTermDebt",
+        "us-gaap:ProceedsFromRepaymentsOfShortTermDebtMaturingInThreeMonthsOrLess",
+        "us-gaap:RepaymentsOfDebt",
+        "us-gaap:RepaymentsOfDebtAndCapitalLeaseObligations",
+        "us-gaap:RepaymentsOfLinesOfCredit",
+        "us-gaap:RepaymentsOfLongTermDebt",
+        "us-gaap:RepaymentsOfOtherDebt",
+        "us-gaap:RepaymentsOfOtherLongTermDebt",
+        "us-gaap:RepaymentsOfShortTermDebtMaturingInMoreThanThreeMonths",
+        "us-gaap:PaymentsOfDebtIssuanceCosts",
+        "us-gaap:PaymentsOfDebtExtinguishmentCosts",
+        "us-gaap:IncreaseDecreaseInDeposits",
+        "us-gaap:IncreaseDecreaseInCustomerDeposits",
+        "us-gaap:ProceedsFromIssuanceOfCommonStock",
+        "us-gaap:ProceedsFromIssuanceOrSaleOfEquity",
+        "us-gaap:ProceedsFromStockOptionsExercised",
+        "us-gaap:PaymentsRelatedToTaxWithholdingForShareBasedCompensation",
+        "us-gaap:ProceedsFromMinorityShareholders",
+        "us-gaap:PaymentsForRepurchaseOfRedeemableNoncontrollingInterest"
+      ]
+    }
   },
   "banken": {
     "posten": {

@@ -253,7 +253,33 @@
       "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
       "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
       "ifrs-full:DividendsReceivedFromAssociatesClassifiedAsInvestingActivities"
-    ]
+    ],
+    "uitkering": {
+      "dividend": [
+        "ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities"
+      ],
+      "dividend_totaal": "ifrs-full:DividendsPaidClassifiedAsFinancingActivities",
+      "dividend_minderheid": "ifrs-full:DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities",
+      "dividend_vermogen": "ifrs-full:DividendsPaid",
+      "inkoop": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
+      "geen_uitkering": [
+        "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+        "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings",
+        "ifrs-full:ProceedsFromCurrentBorrowings",
+        "ifrs-full:RepaymentsOfCurrentBorrowings",
+        "ifrs-full:ProceedsFromNoncurrentBorrowings",
+        "ifrs-full:RepaymentsOfNoncurrentBorrowings",
+        "ifrs-full:ProceedsFromIssueOfBondsNotesAndDebentures",
+        "ifrs-full:RepaymentsOfBondsNotesAndDebentures",
+        "ifrs-full:ProceedsFromIssuingShares",
+        "ifrs-full:ProceedsFromIssueOfOrdinaryShares",
+        "ifrs-full:ProceedsFromExerciseOfOptions",
+        "ifrs-full:ProceedsFromSaleOrIssueOfTreasuryShares",
+        "ifrs-full:PaymentsForShareIssueCosts",
+        "ifrs-full:PaymentsFromChangesInOwnershipInterestsInSubsidiaries",
+        "ifrs-full:ProceedsFromChangesInOwnershipInterestsInSubsidiaries"
+      ]
+    }
   },
   "banken": {
     "inkomsten": [

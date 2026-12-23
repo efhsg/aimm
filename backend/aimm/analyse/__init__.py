@@ -32,8 +32,8 @@ def prijs_verouderd(uitkomst, reeks, gegevens):
 
 
 def analyseer(reeks: dict) -> dict:
-    # De winst per aandeel en de boekwaarde horen bij Prijs.
-    reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde")}
+    # De winst per aandeel, de boekwaarde en de uitkering horen bij Prijs.
+    reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering")}
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     if reeks["reden"]:
         return {**reeks, "berekend": False, "ontbrekend": _UITKOMSTEN.get(reeks["model"])}

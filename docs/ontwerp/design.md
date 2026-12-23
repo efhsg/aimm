@@ -118,8 +118,10 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 
 [Prijs](../../frontend/app/prijs.tsx) begint met de kaart “Hoe verliep de koers?”
 ([koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx)): de laatste slotkoers in de kop, de periodekeuze, de verandering in woorden,
-de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels in twee rijen: koers / winst (de
-[brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
+de lijn en waarom zij later begint. De verandering staat er zonder en met dividend; het deel met dividend ligt in een licht vlak (`--muted`, radius 8 px),
+want de lijn blijft de slotkoers. De keuze geldt alleen voor deze kaart. Daaronder staan vijf tegels in twee rijen: koers / winst (de
+[brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde, kasrendement en
+[uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?” en “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
 met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
@@ -131,7 +133,20 @@ De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([ver
 Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast elkaar: koers / boekwaarde, rendement op boekwaarde en
 koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
-link naar Verdienkracht. De kaart “Is deze prijs hoog voor dit bedrijf?” ontbreekt.
+link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
+
+#### Uitkeringsrendement en de kaart Draagt de kas de uitkering
+
+Beide staan in [uitkering.tsx](../../frontend/app/uitkering.tsx).
+
+- **Tegel.** Onder het getal staat een balk vanaf nul: dividend donker, inkoop licht. Twee streeplijnen op dezelfde schaal zijn het
+  kasrendement van het jaar en dat met de gemiddelde kas. Past een naam niet in haar deel, dan staat zij alleen in de vergelijking eronder.
+  Is het rendement open, dan blijven de bedragen en hun deel van de kas staan.
+- **Kaart.** Eén staaf per boekjaar: kas min uitkering. Een overschot loopt omhoog, een tekort ligt gearceerd onder de nullijn. Het verschil
+  staat bij de staaf, kas en uitkering staan onder het jaar. Is een staaf smaller dan haar tekst, dan ligt de grafiek: één regel per jaar.
+- **Grens.** Staat alleen een grens vast, dan is de staaf licht met een gestreepte rand en staat `≤` of `≥` voor het getal. Alleen een tekort
+  dat vaststaat, is gearceerd.
+- **Open.** Een jaar zonder grens is een grijs vlak. Geldt dat voor elk jaar, dan staat er “Open” met per jaar wat bekend is, zonder lege grafiek.
 
 #### De brede tegel koers / winst
 
@@ -197,6 +212,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven. De valuta staat één keer, boven de as | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
+| Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
 | Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
