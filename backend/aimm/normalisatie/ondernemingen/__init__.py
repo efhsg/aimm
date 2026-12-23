@@ -8,7 +8,7 @@ from ..gedeeld import herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import afschrijvingen, leasebetalingen, per_aandeel, segmenten as segmentregels, voortgezet
+from . import afschrijvingen, leasebetalingen, per_aandeel, segmenten as segmentregels, tussentijds, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -109,4 +109,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             else herkomst.esef("ondernemingen", vindplaatsen, pakketten))
     aandeel = (per_aandeel.sec(feiten, bron.feiten, bestanden, bron) if reeks["bron"] == "SEC" else
                per_aandeel.esef(pakketten, aandeelfeiten, toelichtingen[per_aandeel.TOELICHTING], bron, bestanden))
+    if aandeel:
+        aandeel["tussentijds"] = (tussentijds.sec(kenmerken, aandeel["winst"], feiten, bestanden, bron) if reeks["bron"] == "SEC"
+                                  else tussentijds.esef(kenmerken, aandeel["winst"], vindplaatsen, bestanden))
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None}

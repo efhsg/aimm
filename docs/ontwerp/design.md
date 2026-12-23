@@ -121,10 +121,11 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 de lijn en waarom zij later begint. De keuze geldt alleen voor deze kaart. Daaronder staan vier tegels in twee rijen: koers / winst (de
 [brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde en kasrendement. Dan volgt de kaart “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
-het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst als open punt, met de datum van haar slotkoers en de leeftijd van haar winst.
+het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
+met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
 Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
 Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
-De tegels hebben geen link. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
+Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
 #### De brede tegel koers / winst
@@ -136,8 +137,18 @@ Zie [winstschaal.tsx](../../frontend/app/winstschaal.tsx).
 - De schaal begint bij nul, loopt door tot het verste punt en wordt niet onderbroken. Zij draagt de band van de eigen historie op de winst van het
   jaar zelf (`--muted`), met een streeplijn voor het midden. Een getal op de as dat “midden” zou raken, valt weg.
 - Een dicht punt is de jaarwinst: de waarde erboven, eronder welke winst het is en hoeveel maanden oud.
+- Een open, gestreept punt met `≈` is de winst over de laatste twaalf maanden. Met beide punten heet de tegel “Koers / winst, op twee winsten”.
+  De statusregel legt `≈` uit en noemt de dag waarop de SEC is doorzocht. Zonder dit punt noemt zij één reden.
+- Waarden boven punten die dicht bijeen liggen, wijken opzij uit. Raken de namen eronder elkaar, dan zakt de tweede.
 - Bij verlies of een ontbrekend gegeven vervalt het punt en blijft de band staan. Zonder drie berekende boekjaren is er geen band.
-- De tegel is twee derde van de rij breed, onder 800 px de hele rij. Op een telefoon staan waarde en naam in een regel onder de schaal.
+- De tegel is twee derde van de rij breed, onder 800 px de hele rij. Op een telefoon staan waarde en naam per punt in een regel onder de schaal.
+
+#### De tegel verwaterde winst per aandeel
+
+Naast het getal van het laatste boekjaar staan in een eigen vlak op `--page` twee staven: dezelfde periode een jaar eerder (licht) en het
+lopende boekjaar tot en met het laatste bericht (donker). Een deel van een jaar staat zo niet naast een heel boekjaar. Het vlak noemt de periode,
+de statusregel beide bedragen en “niet op jaarbasis”. Een verlies ligt gearceerd onder de nullijn. Zonder bericht ontbreekt het vlak.
+Zie [twaalfmaanden.tsx](../../frontend/app/twaalfmaanden.tsx).
 
 ### Opbouw van een tegel
 

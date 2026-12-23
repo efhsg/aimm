@@ -91,6 +91,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
             "splitsingen": splits, "begin": begin,
             "reeks": verloop,
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
+            "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
 
 

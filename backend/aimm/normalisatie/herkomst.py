@@ -115,6 +115,20 @@ def sec(groep, bestanden, cik):
     return _Sec(groep, bestanden, cik)
 
 
+class _SecBerichten(_Sec):
+    """De SEC-indieningen van een onderneming met haar jaarcijfers in ESEF."""
+
+    tabel = "ifrs.json"
+
+    def __init__(self, groep, cik, indieningen):
+        _Bron.__init__(self, groep)
+        self.cik, self.namen, self.documenten = cik, {}, sec_lezer.hoofddocumenten(indieningen.inhoud)
+
+
+def sec_berichten(groep, cik, indieningen):
+    return _SecBerichten(groep, cik, indieningen)
+
+
 def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None, tabel=None):
     start, eind, valuta = periode
     id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid, tabel and tabel["blok"])

@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
 import { Beginbron, Koersgrafiek, type Begin, type Verloop } from "./koersgrafiek";
 import { Melding } from "./melding";
-import { Historiegrafiek, berekend, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Spreiding,
+import { Historiegrafiek, berekend, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
-import { Winstschaal } from "./winstschaal";
+import { Winstschaal, type Schaalpunt } from "./winstschaal";
+import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
@@ -51,6 +52,7 @@ type Prijsanalyse = Koersdeel & {
     /** Ouder dan de winst in elke reeks van de historie. */
     ouder_dan_historie?: boolean;
   };
+  twaalf_maanden: Twaalfmaanden<Feit> | null;
   aantal: {
     bron?: "SEC" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
     verschil?: string; controle?: { datum: string; waarde: string } | null;
@@ -135,7 +137,7 @@ export function Prijs({ aandeel: { id, code }, cijfers, verdienkracht }: {
       {!bezig && <Ophaalmelding cijfers={cijfers} getroffen="Koers / winst, beurswaarde en kasrendement rekenen"
         knop={<button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>}
       {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
-      <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")}/>
+      <Tegels a={a} achterstand={achterstand(verslag)?.replace(/\.$/, "")} verdienkracht={verdienkracht}/>
       <Perspectief a={a} achterstand={achterstand(verslag) !== undefined}/>
       <Bedragen a={a} verdienkracht={verdienkracht}/>
     </>}
@@ -173,30 +175,41 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
     : "Zonder wisselkoers blijven koers / winst en kasrendement open.";
 }
 
-function Tegels({ a, achterstand }: { a: Prijsanalyse; achterstand?: string }) {
-  const { koers, winst, koers_winst: kw, aantal, beurswaarde: bw } = a;
+function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstand?: string; verdienkracht: string }) {
+  const { koers, winst, koers_winst: kw, twaalf_maanden: twaalf, aantal, beurswaarde: bw } = a;
   const { jaar, vorige } = winst;
   const voortgezet = winst.voortgezet && jaar?.waarde != null && "Winst uit voortgezette activiteiten";
   const { historie: h } = a;
-  const koersdag = kw.datum ?? koers.datum;
+  const koersdag = kw.datum ?? twaalf?.koers_winst?.datum ?? koers.datum;
+  const punten: Schaalpunt[] = [
+    ...kw.waarde ? [{ waarde: kw.waarde, naam: `jaarwinst ${winst.boekjaar}`, leeftijd: oud(kw.leeftijd!) }] : [],
+    ...twaalf?.koers_winst?.waarde ? [{ waarde: twaalf.koers_winst.waarde, naam: twaalfTot(twaalf.eind!), leeftijd: oud(twaalf.leeftijd!),
+      geschat: true }] : []];
+  const deel = tussentijds(twaalf, winst.boekjaar);
   const band = h.reden === undefined && h.mediaan ? { laagste: h.laagste!, mediaan: h.mediaan, hoogste: h.hoogste!,
     jaren: h.jaren.filter(j => j.waarde).map(j => j.jaar) } : undefined;
   return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} aria-label="Prijs">
-    <Tegel naam="Koers / winst"
+    <Tegel naam={punten.length > 1 ? "Koers / winst, op twee winsten" : "Koers / winst"}
       getal={<>
         {koersdag && <small className="muted">koers van {dag(koersdag)}</small>}
         {!kw.waarde && <>{kw.niet_zinvol ? <span className={styles.ontbreekt}>Niet zinvol</span> : ontbreekt}
           <span>{kw.reden}{kw.niet_zinvol && ` Winst per aandeel over ${jaar!.jaar}: ${perAandeel(jaar!.waarde!, winst.valuta!)}.`}</span></>}
       </>}
-      beeld={<Winstschaal band={band} punt={kw.waarde ? { waarde: kw.waarde, naam: `jaarwinst ${winst.boekjaar}`, leeftijd: oud(kw.leeftijd!) } : undefined}/>}
+      beeld={<Winstschaal band={band} punten={punten}/>}
       vergelijking={band && "Band op de winst van het jaar zelf"}
-      status={[kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`, voortgezet, achterstand]}/>
+      status={[kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`, voortgezet, ...twaalfregels(twaalf, kw.reden), achterstand]}
+      link={twaalf?.ophalen ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined}/>
     <Tegel naam={WINST} periode={winst.boekjaar}
-      getal={jaar?.waarde != null ? <strong>{perAandeel(jaar.waarde, "")}<small>{winst.valuta}</small></strong> : ontbreekt}
-      vergelijking={<>{jaar?.waarde == null && <>{winst.reden ?? jaar?.reden} </>}
-        {vorige && (vorige.waarde != null ? `In ${vorige.jaar} ${perAandeel(vorige.waarde, winst.valuta!)}`
-          : `${vorige.jaar} ontbreekt. ${vorige.reden}`)}</>}
-      status={[voortgezet]}/>
+      getal={<div className={styles.metvlak}>
+        <span>
+          {jaar?.waarde != null ? <strong>{perAandeel(jaar.waarde, "")}<small>{winst.valuta}</small></strong> : ontbreekt}
+          <span>{jaar?.waarde == null && <>{winst.reden ?? jaar?.reden} </>}
+            {vorige && (vorige.waarde != null ? `In ${vorige.jaar} ${perAandeel(vorige.waarde, winst.valuta!)}`
+              : `${vorige.jaar} ontbreekt. ${vorige.reden}`)}</span>
+        </span>
+        {deel && <Tussenwinst winst={deel}/>}
+      </div>}
+      status={[voortgezet, deel && tussenregel(deel), deel && "niet op jaarbasis"]}/>
     <Tegel naam="Beurswaarde" periode={bw.waarde && `koers van ${dag(koers.datum!)}`}
       getal={bw.waarde ? <strong>{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}
       vergelijking={bw.waarde ? `${perAandeel(koers.waarde!, koers.valuta!)} × ${aandelen(aantal.waarde!)} aandelen` : bw.reden}
@@ -228,10 +241,13 @@ function Kasrendement({ k, koersdag }: { k: Prijsanalyse["kasrendement"]; koersd
 
 /** Koers / winst aan het eind van de laatste boekjaren op twee winsten, naast de laatste. Zonder oordeel: dat volgt pas bij de waardering. */
 function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean }) {
-  const { koers, historie: h, koers_winst: kw, winst, kasrendement: kas } = a;
-  const actueel: Actueel | undefined = kw.waarde == null ? undefined : { waarde: kw.waarde, datum: kw.datum!,
-    winst: winst.jaar!.waarde!, valuta: winst.valuta!, jaar: winst.boekjaar!,
-    leeftijd: kw.leeftijd!, ouder: achterstand && kw.ouder_dan_historie! };
+  const { koers, historie: h, koers_winst: kw, twaalf_maanden: t, winst, kasrendement: kas } = a;
+  const datum = kw.datum ?? t?.koers_winst?.datum;
+  const actueel: Actueel | undefined = datum == null ? undefined : { datum,
+    jaarwinst: kw.waarde == null ? undefined : { waarde: kw.waarde, winst: winst.jaar!.waarde!, valuta: winst.valuta!, jaar: winst.boekjaar!,
+      leeftijd: kw.leeftijd!, ouder: achterstand && kw.ouder_dan_historie! },
+    twaalf: t?.koers_winst?.waarde == null ? undefined : { waarde: t.koers_winst.waarde, winst: t.waarde!, valuta: t.valuta!, eind: t.eind!,
+      leeftijd: t.leeftijd! } };
   const winstjaren = h.reden === undefined && winstvaluta(h.jaren);
   return <div className="card">
     <div className="card-h"><h2>Is deze prijs hoog voor dit bedrijf?</h2></div>
@@ -241,13 +257,14 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
           {berekend(h.jaren.map(j => j.voor)) && <span><Teken soort="open"/>Op de winst van het jaar ervoor, toen ongeveer twaalf maanden oud</span>}
           {berekend(h.jaren) && <span><Teken soort="dicht"/>Op de winst van het jaar zelf, dat toen net was afgelopen</span>}
           {h.jaren.some(j => j.waarde && j.voor?.waarde) && <span><Teken soort="pijl"/>Van de winst van het jaar ervoor naar die van het jaar zelf</span>}
-          {actueel && <span><Teken soort="open"/>Bij {dag(actueel.datum)}: op de laatst bekende jaarwinst, die over {actueel.jaar}; haar leeftijd staat eronder</span>}
+          {actueel?.jaarwinst && <span><Teken soort="open"/>Bij {dag(actueel.datum)}: op de laatst bekende jaarwinst, die over {actueel.jaarwinst.jaar}; haar leeftijd staat eronder</span>}
+          {actueel?.twaalf && <span><Teken soort="geschat"/>Bij {dag(actueel.datum)}: op de laatste twaalf maanden, geschat; einddatum en leeftijd staan eronder</span>}
           {winstjaren && <span>Onder elk jaartal: verwaterde winst per aandeel in {winstjaren}, van het jaar ervoor naar het jaar zelf</span>}
         </p>
         <Historiegrafiek historie={h} actueel={actueel}/>
         <p>{historiezin(h)}</p>
         {zonderPunt(h.jaren).map(([jaren, reden]) => <p key={reden}><strong>{jaren}</strong> · {reden}</p>)}
-        {!actueel && <p><strong>{koers.datum ? dag(koers.datum) : "Laatste koers"}</strong> · {kw.reden}</p>}
+        {!actueel?.jaarwinst && <p><strong>{koers.datum ? dag(koers.datum) : "Laatste koers"}</strong> · {kw.reden}</p>}
         {a.begin.soort === "onbevestigd" && berekend(h.jaren.flatMap(j => [j, j.voor])) && <p><strong>Let op.</strong> Het begin van deze notering is
           niet bevestigd; oudere koersen kunnen bij een voorganger horen.</p>}
         <p className="muted">Een hoge waarde kan ook door een lage winst komen. De eigen historie bewijst niet dat een prijs terecht is.</p>
@@ -274,10 +291,13 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
 const PUNT = <circle cx={9} cy={7} r={5}/>;
 
 /** Een punt of pijl in de legenda, zoals in de grafiek. */
-function Teken({ soort }: { soort: "open" | "dicht" | "pijl" }) {
-  return <svg width={18} height={14} aria-hidden="true" className={soort === "open" ? styles.openpunt : styles.dichtpunt}>
+function Teken({ soort }: { soort: "open" | "dicht" | "geschat" | "pijl" }) {
+  return <svg width={18} height={14} aria-hidden="true" className={{ open: styles.openpunt, dicht: styles.dichtpunt, geschat: styles.geschatpunt, pijl: styles.dichtpunt }[soort]}>
     {soort === "pijl" ? <path d="M0 6h9V2l8 5-8 5V8H0z"/> : PUNT}</svg>;
 }
+
+const splitsstappen = (splitsingen: Splitsing[] = []) => splitsingen.map(s =>
+  `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`);
 
 /** Koers / winst aan het eind van één boekjaar op één jaarwinst, stap voor stap na te rekenen. */
 function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; winstjaar: number }) {
@@ -286,7 +306,7 @@ function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; 
   return <Rij naam={`Koers / winst ${j.jaar}, op de winst over ${winstjaar}`} bij={j.eind && `boekjaar tot en met ${dag(j.eind)}`} reden={v.reden}
     bedrag={v.waarde && percentage(Number(v.waarde))} stappen={[
       koers && `slotkoers ${dag(koers.datum)}: ${perAandeel(koers.waarde, koers.valuta, 8)}`,
-      ...v.splitsingen?.map(s => `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`) ?? [],
+      ...splitsstappen(v.splitsingen),
       wissel && `× wisselkoers ${miljoenen.format(Number(wissel.waarde))} ${wissel.naar} per ${wissel.van}`,
       winst?.waarde != null && `${v.waarde ? "÷ " : ""}verwaterde winst per aandeel ${winstjaar} ${perAandeel(winst.waarde, winst.valuta!, 8)}${
         winst.voortgezet ? " uit voortgezette activiteiten" : ""}`]}>
@@ -329,6 +349,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
             {dag(kw.controle.vanaf)} ({winst.controle_soort === "publicatie" ? "publicatie van het jaarverslag"
               : "einde van het boekjaar; de publicatiedatum is onzeker"}) tot en met {dag(kw.controle.tot)}.</p>}
         </Rij>
+        <Twaalfrijen a={a}/>
         <Rij naam="Aantal aandelen" bij={aantal.waarde && (aantal.bron === "SEC" ? `per ${dag(aantal.peildatum!)}` : "peildatum onbekend")}
           reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
           {aantal.bron && <Aantalbron a={a}/>}
@@ -360,6 +381,40 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       </tbody>
     </table></div>
   </details></div>;
+}
+
+/** De drie bedragen van de laatste twaalf maanden, hun som en koers / winst daarop. */
+function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel } }: { a: Prijsanalyse }) {
+  if (!t) return null;
+  const { koers_winst: kw, koppeling } = t;
+  const deel = tussentijds(t, winst.boekjaar);
+  const gezocht = t.gezocht_op && <p>{zoekdatum(t.gezocht_op)}.</p>;
+  return <>
+    {(["lopend", "vorig"] as const).map(welk => {
+      const term = t.termen?.[welk];
+      const naam = deel ? `${deel.naam} ${deel[welk].jaar}` : welk === "lopend" ? "lopend boekjaar" : "zelfde periode een jaar eerder";
+      return term && <Rij key={welk} naam={`${WINST}, ${naam}`} bij={dagen(term.start, term.eind)}
+        bedrag={term.waarde != null && perAandeel(term.waarde, t.valuta!, 8)}
+        stappen={[term.waarde != null && t.bericht && `${t.bericht.soort} van ${dag(t.bericht.bekend_op)}${welk === "vorig" ? ", vergelijkend cijfer" : ""}`]}>
+        {term.feit && <Winstbron feit={term.feit}/>}</Rij>;
+    })}
+    {koppeling && <Rij naam="Koppeling aan de SEC" bij={koppeling.referentie && `${koppeling.soort} over ${koppeling.jaar}`}
+      bedrag={koppeling.bedragen && "Bevestigd"} reden={koppeling.bedragen ? undefined : t.reden}>
+      {(koppeling.bedragen || koppeling.referentie) && <Koppelbewijs koppeling={koppeling}/>}</Rij>}
+    <Rij naam="Winst per aandeel over twaalf maanden" bij={t.eind && `tot en met ${dag(t.eind)}`} reden={t.reden}
+      bedrag={t.waarde != null && `≈ ${perAandeel(t.waarde, t.valuta!, 8)}`}
+      stappen={t.waarde == null ? [] : [
+        `jaarwinst ${winst.boekjaar}: ${perAandeel(winst.jaar!.waarde!, winst.valuta!, 8)}`,
+        ...splitsstappen(t.splitsingen),
+        `+ ${perAandeel(t.termen!.lopend!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.lopend.jaar}`,
+        `${MIN} ${perAandeel(t.termen!.vorig!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.vorig.jaar}`]}>
+      {t.waarde != null ? <><p>Geschat: elke periode heeft een eigen gemiddeld aantal aandelen.</p>{gezocht}</> : gezocht}</Rij>
+    {kw && <Rij naam="Koers / winst op twaalf maanden" reden={kw.reden} bedrag={kw.waarde && `≈ ${percentage(Number(kw.waarde))}`}
+      stappen={kw.waarde ? [
+        `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`, ...splitsstappen(kw.splitsingen),
+        wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
+        `÷ winst per aandeel over twaalf maanden ${perAandeel(t.waarde!, t.valuta!, 8)}`] : []}/>}
+  </>;
 }
 
 const miljoenbedrag = (waarde: string) =>

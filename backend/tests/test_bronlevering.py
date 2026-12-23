@@ -58,7 +58,8 @@ def beschadig(cache, naam):
 # geval: (gekozen lijst, andere lijst, lokale lijst, verversen, identificatie, verwachte vragen, uitkomst)
 # Identificatie: een LEI, None (geen opvraag toegestaan), "fout" (EODHD noemt een ander ISIN) of
 # "leeg" (EODHD levert geen kenmerken, zoals bij het antwoord {}).
-ALLES = ["opslag", "EODHD", "GLEIF", "ESEF-register", "ESEF"]
+# De zoekopdracht naar tussentijdse berichten komt na de jaarstukken en mislukt hier steeds.
+ALLES = ["opslag", "EODHD", "GLEIF", "ESEF-register", "ESEF", "SEC-namen"]
 GEVALLEN = {
     "aanvullen, al aanwezig": (
         [("LEI:A", NL, "A.AS")], [], None, False, None, ["opslag"], "hergebruikt"),
@@ -109,12 +110,14 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         assert "opslag" in log, f"{bron} opgevraagd voordat Opslag is geraadpleegd"
         assert lei is not None, f"ongeoorloofde opvraag bij {bron}"
         log.append(bron)
+        if inhoud is None:
+            raise ValueError("De bron antwoordt niet.")
         return inhoud
 
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen("EODHD", {"EODHD": Bronbestand(NU, b"e")}))
     monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda bron, _: ophalen(bron, {
         "GLEIF": {"GLEIF": Bronbestand(NU, b"g")}, "ESEF-register": {"ESEF-register": Bronbestand(NU, b"r")},
-        "ESEF": [("rapport.zip", Bronbestand(NU, b"r"))]}[bron]))
+        "ESEF": [("rapport.zip", Bronbestand(NU, b"r"))], "SEC-namen": None}[bron]))
     monkeypatch.setattr(bronlevering.normalisatie, "identiteit", lambda bestanden, isin, code: (
         Identificatie("Energy", None, "Het ISIN bij EODHD wijkt af van de registratie.") if lei == "fout"
         else Identificatie("", None) if lei == "leeg"
@@ -129,5 +132,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         assert levering.soort == {"lokaal": "hergebruikt"}.get(uitkomst, uitkomst)
         if uitkomst == "lokaal":
             assert levering.levering.cache is lokaal
+        if uitkomst == "opgehaald":
+            assert [b["bron"] for b in levering.levering["bestanden"]][-2:] == ["SEC-zoekfout", "rapport.zip"]
         assert levering.sleutel == "LEI:A"
     assert log == verwacht

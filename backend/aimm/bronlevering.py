@@ -5,7 +5,9 @@ de gedeelde broncache (scripts/broncache.py) dezelfde beslissing over hergebruik
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
+from .brondata import Bronbestand
 from .ophalen import haal_aanvulling, haal_jaarcijfers
 from .opslag import Vermelding
 from . import normalisatie
@@ -106,6 +108,8 @@ def lever(opslag, isin, code, *, ververs=False):
     `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
 
+    Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; die houdt de levering nooit tegen.
+
     Normalisatie toetst een CIK aan alle eerdere bevestigingen in Opslag. Levert een notering alleen een CIK
     op waarbij eerder een LEI is bevestigd, dan verwijst de levering naar die bevestiging en volgt de
     publicatiekeuze dezelfde LEI.
@@ -147,6 +151,16 @@ def lever(opslag, isin, code, *, ververs=False):
             opgevraagd.append(bron)
             for naam, bestand in haal_aanvulling(bron, identificatie):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
+        try:
+            while bronnen := {b: i for b, i in normalisatie.tussentijdse_bronnen(kenmerken, bestanden).items()
+                              if b not in opgevraagd}:
+                for bron, identificatie in bronnen.items():
+                    opgevraagd.append(bron)
+                    bestanden.update(haal_aanvulling(bron, identificatie))
+        except (AttributeError, KeyError, TypeError, ValueError) as fout:
+            # Zonder tussentijdse berichten blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
+            reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."
+            bestanden[normalisatie.TUSSENTIJDSE_ZOEKFOUT] = Bronbestand(datetime.now(UTC), reden.encode())
         levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)
     except Exception as fout:
         # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.

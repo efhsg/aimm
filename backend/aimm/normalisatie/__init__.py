@@ -124,7 +124,13 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-PUBLICATIEKEUZE = 97
+def tussentijdse_bronnen(kenmerken, bestanden):
+    """De volgende bron voor de winst sinds het jaarverslag, of leeg. Mislukt zij, dan blijft de levering bruikbaar."""
+    return ondernemingen.tussentijds.bronnen(kenmerken, bestanden)
+
+
+TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
+PUBLICATIEKEUZE = 98
 
 
 def verouderd(reeks):
@@ -173,6 +179,28 @@ def gegevensbasis(reeksen: dict[int, dict | None]) -> int | None:
     return max(kandidaten, default=None, key=lambda levering: (
         bool(geldig[levering]["jaren"]), not geldig[levering]["reden"],
         -len(geldig[levering].get("onbereikbaar", ())), *tijd(levering)))
+
+
+def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
+    """De reeks van de actuele levering, met de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarwinst.
+
+    Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Haar zoekopdracht bij de SEC
+    hangt niet van dat rapport af en blijft daarom gelden."""
+    reeks = reeksen.get(actueel)
+    if not reeks or "tussentijds" not in (reeks.get("per_aandeel") or {}):
+        return reeks
+
+    def winst(r):
+        w = r["per_aandeel"]["winst"]
+        return w.get("eind"), w.get("valuta"), [{soort: b.get("waarde") for soort, b in j["bedragen"].items()} for j in w.get("jaren", [])]
+
+    gezocht = [r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]
+               and ((r.get("per_aandeel") or {}).get("tussentijds") or {}).get("stand", "niet_gezocht") != "niet_gezocht"
+               and winst(r) == winst(reeks)]
+    if not gezocht:
+        return reeks
+    nieuwste = max(gezocht, key=lambda r: datetime.fromisoformat(r["opgehaald_op"]))
+    return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": nieuwste["per_aandeel"]["tussentijds"]}}
 
 
 def reden(reeks):

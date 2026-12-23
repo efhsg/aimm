@@ -394,8 +394,9 @@ def _bereken_prijs(db, id, isin, code, valuta):
 
 def _actuele_reeks(db, id):
     opslag = Jaarcijfers(db)
-    actueel = opslag.actuele_levering(opslag.onderneming(id))
-    return opslag.reeks(actueel) if actueel is not None else None
+    sleutel = opslag.onderneming(id)
+    actueel = opslag.actuele_levering(sleutel)
+    return normalisatie.prijsreeks(opslag.reeksen(sleutel), actueel) if actueel is not None else None
 
 
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):
