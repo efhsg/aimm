@@ -39,8 +39,8 @@ Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c is gebouwd en door
 Erwin geaccepteerd. De andere vijf zijn nog niet gereviewd en niet gebouwd.
 
-**Erwin kiest wat nu volgt:** [Prijs, elk feit één keer](../.ai/features/prijs-leesbaarheid/spec.md) of
-[duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
+**Nu aan de beurt** is [Prijs, elk feit één keer](../.ai/features/prijs-leesbaarheid/spec.md). Erwin koos dat
+op 23 december 2026. Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
 cijferpakket en een opdracht waarmee de belegger een gesprek met een specialist begint.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren. Daarna volgen stap 10 en 11.
