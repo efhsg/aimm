@@ -47,6 +47,7 @@ Deze stap past dat toe op Prijs. Werk het ontwerp alleen bij waar het een regel 
 
 De technische naam van een begrip en het nummer van een publicatie blijven ongewijzigd onder **Herkomst** staan,
 ook als in dat nummer een datum zit, zoals `21380068P1DRHMJ8KU70-2025-12-31-ESEF-GB-0`.
+Een letterlijk citaat uit een publicatie blijft ook ongewijzigd, zoals "€0.07" in Shells verklaring over één klasse aandelen.
 Een aantal aandelen onder **Herkomst** krijgt dezelfde notatie als in de tegel. Een gerapporteerd bedrag houdt
 alle decimalen uit de bron.
 
@@ -62,7 +63,8 @@ Open **Prijs** bij Shell Amsterdam, Ahold Delhaize en Netflix.
    over het aantal aandelen, zonder tegenspraak. Bij Netflix blijft apart staan van welke dag het aantal is.
    Bij Ahold Delhaize blijft de reden staan waarom de beurswaarde ontbreekt.
 4. **Bekijk bedragen, Herkomst.** Geen bedrag met een punt als decimaalteken en geen datum
-   in de vorm 2025-12-31, bij alle drie de aandelen. Alleen technische namen en publicatienummers mogen die vorm houden.
+   in de vorm 2025-12-31, bij alle drie de aandelen. Alleen technische namen, publicatienummers
+   en letterlijke citaten mogen die vorm houden.
 5. **Koersgrafiek.** De as noemt EUR bij Shell en USD bij Netflix.
 6. Vergelijk vóór en na: elk getal op Prijs is gelijk gebleven.
 7. Bekijk Prijs op een telefoon. Geen regel loopt buiten zijn tegel.

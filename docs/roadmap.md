@@ -37,7 +37,8 @@ rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmet
 alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
 Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c is gebouwd en door
-Erwin geaccepteerd. De andere vijf zijn nog niet gereviewd en niet gebouwd.
+Erwin geaccepteerd. De spec Prijs, elk feit één keer is goedgekeurd. 07d tot en met 07g zijn nog niet gereviewd.
+Deze vijf zijn nog niet gebouwd.
 
 **Nu aan de beurt** is [Prijs, elk feit één keer](../.ai/features/prijs-leesbaarheid/spec.md). Erwin koos dat
 op 23 december 2026. Nog niet gebouwd is ook [duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een
