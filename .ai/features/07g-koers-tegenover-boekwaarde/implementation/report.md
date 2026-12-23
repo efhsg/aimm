@@ -35,16 +35,23 @@ Bedragen in miljoenen:
 Met een in de proef aangenomen bewijs van één soort aandelen wordt koers / boekwaarde bij Progressive 4,3, bij ING minstens 1,5 en bij NN Group minstens 1,1.
 
 **Precies één keer afgetrokken.** De soort blijkt uit een standaardbegrip in de rekenrelaties, of uit een kolom van het verloop van het eigen vermogen.
-Beide bronnen kunnen hetzelfde instrument melden; daarom telt alleen de volledigste. Een gelijk bedrag bewijst geen soort.
+Beide bronnen kunnen hetzelfde instrument melden; daarom telt alleen de volledigste. Een gelijk bedrag, een sluitende optelling
+of een ontbrekende mutatie bewijst geen soort.
 
 - **Bank of America 2025**: de standaardkolom `us-gaap:PreferredStockMember` van `StockholdersEquity` meldt 25.992. De onderdelen buiten de gewone
   standaardbegrippen zijn samen ook 25.992. Er blijft dus niets onbekends over en 277.251 staat vast.
 - **ABN AMRO 2025** (`abn-2025-12-31-1-en`): 27.040 − 3.233 = 23.807 miljoen EUR. De kolommen tellen samen op tot 27.040, wat de opname bewijst. De soort volgt
-  uit de hele `ifrs-full:IssueOfEquity` van 2024 in deze kolom, terwijl aandelenkapitaal en agio eigen kolommen zonder uitgifte hebben.
-- **Sampo 2025**: 8.092 − 298 = 7.794 miljoen EUR. Die kolom bevat de hele `ifrs-full:ProceedsFromIssuingOtherEquityInstruments`.
-- **Een aparte reserve van hetzelfde bedrag** (100 = 60 gewoon + 20 preferent + 20 onbekend): één aftrek, boekwaarde hoogstens 80.
+  uit 2024. De hele gemelde `ifrs-full:IssueOfEquity` van 1.488 staat in deze kolom, met uitdrukkelijk nul bij aandelenkapitaal en agio. De inkoop van
+  gewone aandelen verlaagt in dat jaar het aandelenkapitaal wel, met 33. Dat kapitaal volgt dus het aantal gewone aandelen, en een gewone uitgifte
+  had het verhoogd. De kolom kent verder alleen aflossing en overboekingen, geen resultaat of dividend.
+- **Een deels uitgesplitste gewone uitgifte** (vermogen 100, reserve 20, uitgifte 10 waarvan 2 in de reserve, beurswaarde 120): geen aftrek,
+  koers / boekwaarde minstens 1,2.
+- **Sampo 2025**: hoogstens 8.092, zonder aftrek. `ProceedsFromIssuingOtherEquityInstruments` zegt niet wat "andere" instrumenten zijn, en
+  de uitgifte in de kolom (298) is niet het gemelde totaal (293).
+- **Een aparte reserve van hetzelfde bedrag** (100 = 60 gewoon + 20 preferent + 20 onbekend): één aftrek, boekwaarde hoogstens 80
+  en bij beurswaarde 120 minstens 1,5.
 
-De boekwaarde van ABN AMRO en Sampo blijft "hoogstens", omdat andere eigen begrippen in de opbouw geen soort vermogen bewijzen.
+De boekwaarde van ABN AMRO blijft "hoogstens", omdat andere eigen begrippen in de opbouw geen soort vermogen bewijzen.
 HSBC zit niet in de broncache.
 
 **Grensgevallen op echte leveringen**
@@ -71,10 +78,10 @@ HSBC zit niet in de broncache.
 - **Verder gelijk.** Alle reguliere ondernemingen onder de 32 noteringen in de broncache geven dezelfde uitkomst van Prijs als de startversie. Verdienkracht is bij alle 32
   gelijk. Buiten de vergelijking vallen versienummers en de vermelde tabelregel.
 - **Wisselkoers.** Nagebootst met een notering in GBP: zonder wisselkoers van de laatste dag geldt de laatste dag met beide koersen.
-- **Controles.** `check.sh` met 235 tests en typecheck, `architectuur.sh` zonder schendingen en `opslagcontrole.sh` met 33 van 33 leveringen zijn groen.
+- **Controles.** `check.sh` met 240 tests en typecheck, `architectuur.sh` zonder schendingen en `opslagcontrole.sh` met 33 van 33 leveringen zijn groen.
 
-Vier nieuwe tests bewaken de aftrek, tegenstrijdige feiten in elke leesvolgorde, de richting van de grenzen en het rendement op de koers zonder
-boekwaarde. Een fout in de eerste drie geeft een aannemelijk maar verkeerd getal.
+Vijf nieuwe tests bewaken de aftrek, het bewijs uit een uitgifte, tegenstrijdige feiten in elke leesvolgorde, de richting van de grenzen en het rendement op de koers zonder
+boekwaarde. Een fout in de eerste vier geeft een aannemelijk maar verkeerd getal.
 
 ## Keuzes
 
@@ -88,7 +95,8 @@ boekwaarde. Een fout in de eerste drie geeft een aannemelijk maar verkeerd getal
 
 ## Resterende risico's
 
-- De herkenning via een uitgifte in één kolom kan misgaan als een onderneming gewone aandelen uitgeeft in een eigen fonds naast een ongewijzigd
-  aandelenkapitaal en agio. In de broncache komt dat niet voor.
+- Een uitgifte van gewone aandelen die al is betaald maar op de balansdatum nog niet is geplaatst, kan aandelenkapitaal en agio op nul laten. Staat zij
+  in een eigen kolom, dan kan die ten onrechte als ander instrument tellen. In de broncache komt dat niet voor.
+- De strenge bewijsregel mist instrumenten zoals dat van Sampo. De boekwaarde blijft dan een juiste, maar ruimere bovengrens.
 - Amerikaanse banken die `AdditionalPaidInCapital` zonder soort melden, blijven bij preferente aandelen "hoogstens".
 - Er is geen architectuurconflict gevonden.

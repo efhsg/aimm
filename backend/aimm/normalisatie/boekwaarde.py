@@ -5,7 +5,7 @@ bewijs beoordeeld: ontbreekt of verspringt het ene, dan blijft het andere staan.
 
 Van het gemelde eigen vermogen van de aandeelhouders gaat alleen af wat er aantoonbaar in zit én aantoonbaar een ander
 instrument is dan een gewoon aandeel. Dat blijkt uit een standaardbegrip in de rekenrelaties van het totaal, of uit een kolom
-van het verloop van het eigen vermogen. Een naam of een gelijk bedrag bewijst geen soort. De boekwaarde staat vast als daarna
+van het verloop van het eigen vermogen. Een naam, een gelijk bedrag of een ontbrekende mutatie bewijst geen soort. De boekwaarde staat vast als daarna
 alleen standaardbegrippen overblijven die aan gewone aandeelhouders toekomen. Anders heeft zij de grens `hoogstens`.
 """
 
@@ -282,31 +282,36 @@ def _kolomaftrek(boek, eind, valuta, totaal, feit):
     gewoon = {b + "Member" for soort in ("gewoon_kapitaal", "algemeen_kapitaal", "reserves") for b in _IFRS[soort]}
     verloop = {}
     for (begrip, start, dag, v, lid), (w, *_) in boek.items():
-        if start and v == valuta and lid:
+        if start and v == valuta:
             verloop.setdefault((begrip, start, dag), {})[lid] = w
     uit = []
     for lid, waarde in standen.items():
-        if waarde > 0 and lid not in gewoon and (bewijs := _ander_instrument(lid, standen, verloop, lid_groep)):
+        if waarde > 0 and lid not in gewoon and (bewijs := _ander_instrument(lid, verloop)):
             uit.append(_Aftrek(waarde, feit(groep, waarde, lid=lid), False, bewijs, (
                 f"Kolom {lid} hoort bij het verloop van het eigen vermogen. De kolommen tellen samen op tot het eigen vermogen "
                 "van de aandeelhouders.")))
     return uit
 
 
-def _ander_instrument(lid, standen, verloop, lid_groep):
-    """Wat standaardbegrippen over deze kolom melden en waaruit blijkt dat zij geen gewone aandelen bevat, of None."""
+def _ander_instrument(lid, verloop):
+    """Waaruit blijkt dat deze kolom een ander instrument dan een gewoon aandeel is, of None.
+
+    `IssueOfEquity` zegt zelf niet wat is uitgegeven. Gewone aandelen vallen alleen af als het verslag in dezelfde periode
+    uitdrukkelijk nul uitgifte in aandelenkapitaal en agio meldt, terwijl een inkoop daar het aandelenkapitaal wél verandert.
+    Dat kapitaal volgt dan het aantal gewone aandelen. Een niet gemelde mutatie telt nooit als nul."""
+    kapitaal, uitgifte = _IFRS["kapitaalleden"], _IFRS["uitgifte"]
+    # Resultaat, dividend of een andere mutatie wijst op een reserve in plaats van één instrument.
+    if any(kolom.get(lid, 0) != 0 for (soort, *_), kolom in verloop.items() if soort not in _IFRS["mutaties_instrument"]):
+        return None
     for (soort, start, eind), kolom in verloop.items():
-        if not kolom.get(lid) or None in kolom.values():
+        bedrag = kolom.get(lid)
+        if soort != uitgifte or not bedrag or bedrag < 0:
             continue
-        # De hele mutatie staat in deze kolom.
-        if any(w for k, w in kolom.items() if k not in (lid, lid_groep)) or kolom.get(lid_groep, kolom[lid]) != kolom[lid]:
-            continue
-        periode = f"{soort} van {start} tot en met {eind} staat geheel in deze kolom."
-        if soort in _IFRS["uitgifte_andere_instrumenten"]:
-            return periode
-        # Aandelenkapitaal en agio hebben eigen kolommen zonder uitgifte: dan is dit geen uitgifte van gewone aandelen.
-        if soort == _IFRS["uitgifte"] and all(standen.get(k) for k in _IFRS["kapitaalleden"]):
-            return periode + " Aandelenkapitaal en agio hebben eigen kolommen zonder uitgifte."
+        elders = [w for k, w in kolom.items() if k not in (None, lid, _IFRS["aandeelhouderslid"])]
+        if (kolom.get(None) == bedrag == kolom.get(_IFRS["aandeelhouderslid"], bedrag) and all(w == 0 for w in elders)
+                and all(k in kolom for k in kapitaal) and verloop.get((_IFRS["inkoop"], start, eind), {}).get(kapitaal[0])):
+            return (f"De hele {soort} van {start} tot en met {eind} staat in deze kolom. Het verslag meldt daarbij nul voor "
+                    "aandelenkapitaal en agio, terwijl de inkoop van aandelen het aandelenkapitaal wel verandert.")
     return None
 
 
