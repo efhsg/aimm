@@ -23,8 +23,7 @@ def uitkering(verdienkracht, uitkeringen, jaren, noemer):
     rijen = [(r, _jaar(r, per_jaar.get(r["jaar"], {}))) for r in verdienkracht["jaren"][-jaren:]]
     uit = [u for _, u in rijen]
     return {"jaren": uit, "rendement": _rendement(uit[-1], noemer), "periode": _periode(rijen),
-            # Alleen jaren waarin dat vaststaat: een bovengrens onder nul bewijst een tekort, een ondergrens niet.
-            "groter": [u["jaar"] for u in uit if Decimal(u["verschil"].get("waarde", 0)) < 0 and u["verschil"].get("grens") != _MINSTENS]}
+            "groter": [u["jaar"] for u in uit if u["verschil"].get("bewijst") == "tekort"]}
 
 
 def _jaar(rij, uitkering_):
@@ -46,8 +45,9 @@ def _kas(rij):
 
 
 def _bereik(delen):
-    """Tussen welke bedragen de uitkering ligt; het hoogste is None als een deel open is."""
-    laag = sum((Decimal(d["waarde"]) for d in delen.values() if "waarde" in d and "grens" not in d), Decimal(0))
+    """Tussen welke bedragen de uitkering ligt: het laagste is None zonder bekend bedrag, het hoogste als een deel open is."""
+    vast = [Decimal(d["waarde"]) for d in delen.values() if "waarde" in d and "grens" not in d]
+    laag = sum(vast) if vast else None
     hoog = sum(Decimal(d["waarde"]) for d in delen.values()) if all("waarde" in d for d in delen.values()) else None
     return laag, hoog
 
@@ -56,38 +56,40 @@ def _uitgekeerd(delen):
     laag, hoog = _bereik(delen)
     if hoog is not None:
         return _met_grens(hoog, laag != hoog and _HOOGSTENS)
-    if laag > 0:
+    if laag is not None:
+        # Een betaling is nooit negatief; ook een bekende nul geeft dus een minimum. Een bovengrens alleen niet.
         return _met_grens(laag, _MINSTENS)
-    # Een deel van nul of alleen een bovengrens geeft geen bruikbaar minimum.
     return {"reden": " ".join(f"{soort.capitalize()} open: {d['reden']}" for soort, d in delen.items() if "reden" in d)}
 
 
 def _verschil(kas, som, laag):
-    """Kas min uitkering, of de grens die vaststaat."""
+    """Kas min uitkering, of de grens die vaststaat, en in `bewijst` of dat een overschot of een tekort is. Zonder `bewijst` staat
+    geen van beide vast: een bovengrens boven nul bewijst geen overschot en een ondergrens onder nul geen tekort."""
     if reden := kas.get("reden") or som.get("reden"):
         return {"reden": reden}
     bedrag = Decimal(kas["waarde"])
     if "grens" not in kas:
-        return _met_grens(bedrag - Decimal(som["waarde"]), {_MINSTENS: _HOOGSTENS, _HOOGSTENS: _MINSTENS}.get(som.get("grens")))
+        return _met_bewijs(bedrag - Decimal(som["waarde"]), {_MINSTENS: _HOOGSTENS, _HOOGSTENS: _MINSTENS}.get(som.get("grens")))
     # De kas is hoogstens dit bedrag en de uitkering minstens `laag`; samen begrenst dat het verschil naar boven.
-    return _met_grens(bedrag - laag, _HOOGSTENS) if laag or som.get("grens") != _HOOGSTENS else {"reden": _TEGEN}
+    return _met_bewijs(bedrag - laag, _HOOGSTENS) if laag is not None else {
+        "reden": "Van zowel de kas als de uitkering staat alleen een bovengrens vast. Het verschil kan dan hoger of lager zijn."}
 
 
-_TEGEN = "Van zowel de kas als de uitkering staat alleen een bovengrens vast. Het verschil en de verhouding kunnen dan hoger of lager zijn."
+def _met_bewijs(waarde, grens):
+    bewijst = "overschot" if waarde > 0 and grens != _HOOGSTENS else "tekort" if waarde < 0 and grens != _MINSTENS else None
+    return {**_met_grens(waarde, grens), **({"bewijst": bewijst} if bewijst else {})}
 
 
 def _aandeel(som, kas):
-    """De uitkering als percentage van de kas."""
+    """De uitkering als percentage van de kas, alleen als vaststaat dat de kas positief is."""
     if reden := kas.get("reden") or som.get("reden"):
         return {"reden": reden}
     noemer = Decimal(kas["waarde"])
     if noemer <= 0:
         return {"reden": "De kas is nul of negatief. Een percentage is dan niet zinvol.", "niet_zinvol": True}
-    waarde = Decimal(som["waarde"]) / noemer * 100
-    if "grens" not in kas:
-        return _met_grens(waarde, som.get("grens"))
-    # Een bovengrens bewijst niet dat de kas positief is; het minimum geldt alleen als zij dat is.
-    return {"reden": _TEGEN} if som.get("grens") == _HOOGSTENS else {**_met_grens(waarde, _MINSTENS), "als_positief": True}
+    if "grens" in kas:
+        return {"reden": "Van de kas staat alleen een bovengrens vast. Dat zij positief is, is niet bewezen; een percentage blijft daarom open."}
+    return _met_grens(Decimal(som["waarde"]) / noemer * 100, som.get("grens"))
 
 
 def _periode(rijen):

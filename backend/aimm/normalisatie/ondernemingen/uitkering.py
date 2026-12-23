@@ -154,14 +154,15 @@ def _getal(waarde):
 
 
 def _afwezig(opgave, soort):
-    """Geen post voor deze betaling: nul als alle andere posten haar uitsluiten, anders open."""
+    """Geen post voor deze betaling: nul als alle andere posten haar naar hun aard uitsluiten, anders open. Ook een post met saldo
+    nul telt mee: daarin kunnen een betaling en een ontvangst tegen elkaar wegvallen."""
     if opgave.regels is None:
         return {"reden": f"Het verslag meldt geen afzonderlijke post voor {_NAAM[soort]}, en de rekenrelaties van de "
                          "financieringskasstroom sluiten niet aantoonbaar."}
     tabel = opgave.tabel
     andere = {tabel["dividend_minderheid"], *((tabel["inkoop"],) if soort == "dividend" else (*tabel["dividend"], tabel["dividend_totaal"]))}
     zonder = _GEEN | andere
-    mogelijk = [t for t in opgave.regels if opgave.posten[t] != {0} and t not in zonder
+    mogelijk = [t for t in opgave.regels if t not in zonder
                 and not any(smal == t and breed in zonder for breed, smal in opgave.ankers)]
     if mogelijk:
         feiten = [opgave.feit(t, next(iter(opgave.posten[t]))) for t in mogelijk]

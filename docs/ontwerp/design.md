@@ -144,8 +144,8 @@ Beide staan in [uitkering.tsx](../../frontend/app/uitkering.tsx).
   Is het rendement open, dan blijven de bedragen en hun deel van de kas staan.
 - **Kaart.** Eén staaf per boekjaar: kas min uitkering. Een overschot loopt omhoog, een tekort ligt gearceerd onder de nullijn. Het verschil
   staat bij de staaf, kas en uitkering staan onder het jaar. Is een staaf smaller dan haar tekst, dan ligt de grafiek: één regel per jaar.
-- **Grens.** Staat alleen een grens vast, dan is de staaf licht met een gestreepte rand en staat `≤` of `≥` voor het getal. Alleen een tekort
-  dat vaststaat, is gearceerd.
+- **Grens.** Staat alleen een grens vast, dan heeft de staaf een gestreepte rand en staat `≤` of `≥` voor het getal. De analyse bepaalt wat de
+  grens bewijst: een bewezen overschot is donker, een bewezen tekort gearceerd. Staat geen van beide vast, dan is de staaf licht.
 - **Open.** Een jaar zonder grens is een grijs vlak. Geldt dat voor elk jaar, dan staat er “Open” met per jaar wat bekend is, zonder lege grafiek.
 
 #### De brede tegel koers / winst

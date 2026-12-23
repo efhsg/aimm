@@ -10,14 +10,13 @@ type Grens = "minstens" | "hoogstens";
 /** Een uitkomst met zo nodig de kant waarnaar zij begrensd is, of waarom zij open is. */
 type Uitkomst = { waarde?: string; grens?: Grens; grens_reden?: string; reden?: string };
 type Kas = Uitkomst & { valuta?: string; kasmaat?: Kasmaat };
-/** `als_positief`: de kas heeft alleen een bovengrens, dus het minimum geldt als zij positief is. */
-type Aandeel = Uitkomst & { niet_zinvol?: boolean; als_positief?: boolean };
+type Aandeel = Uitkomst & { niet_zinvol?: boolean };
 /** Een betaald bedrag. `mogelijk`: posten waarin een niet gemelde betaling kan zitten. */
 type Deel = Uitkomst & { feiten?: (Feit & { teken?: number })[]; bevestiging?: Feit[]; mogelijk?: Feit[]; uitleg?: string; verslag?: string };
 type Jaar = {
   jaar: number; eind?: string; valuta?: string; dividend: Deel; inkoop: Deel; som: Uitkomst; kas: Kas;
-  /** Kas min uitkering. */
-  verschil: Uitkomst; van_de_kas: Aandeel;
+  /** Kas min uitkering. Zonder `bewijst` staat geen overschot en geen tekort vast. */
+  verschil: Uitkomst & { bewijst?: "overschot" | "tekort" }; van_de_kas: Aandeel;
 };
 export type Rekendag = { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string };
 export type Uitkering = { reden: string } | {
@@ -57,7 +56,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag, zonderPeildatum }: {
   const aandeel = j.van_de_kas;
   const maat = j.kas.kasmaat;
   const bedragen = SOORTEN.some(s => j[s].waarde != null) && delen(j);
-  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de kas na leases en rente${aandeel.als_positief ? ", als die positief is" : ""}`
+  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de kas na leases en rente`
     : aandeel.niet_zinvol && `${j.kas.grens ?? ""} ${kasgetal(j.kas)} miljoen ${j.kas.valuta} kas na leases en rente`.trim();
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
@@ -154,14 +153,17 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
     <div className="card-b">
       {valuta ? <>
         <p className={styles.legenda}>
-          <span><i className={styles.vrijekas}/>Overschot</span>
-          {jaren.some(tekort) && <span><i className={styles.investering}/>Tekort</span>}
-          {jaren.some(j => j.verschil.grens && !tekort(j)) && <span><i className={styles.kasgrens}/>Alleen een grens bekend, geen bewezen overschot of tekort:
-            {" "}{opsomming.format([...new Set(jaren.flatMap(j => j.verschil.grens && !tekort(j) ? [`${TEKEN[j.verschil.grens]}${j.verschil.grens}`] : []))])}</span>}
+          {jaren.some(j => j.verschil.bewijst === "overschot") && <span><i className={styles.vrijekas}/>Overschot</span>}
+          {jaren.some(j => j.verschil.bewijst === "tekort") && <span><i className={styles.investering}/>Tekort</span>}
+          {jaren.some(j => j.verschil.grens && !j.verschil.bewijst) && <span><i className={styles.kasgrens}/>Geen bewezen overschot of tekort</span>}
+          {jaren.some(j => j.verschil.grens) && <span>{opsomming.format([...new Set(jaren.flatMap(j => j.verschil.grens ?
+            [`${TEKEN[j.verschil.grens]}${j.verschil.grens}`] : []))])}: alleen een grens bekend</span>}
         </p>
         <Verschilstaven jaren={jaren} valuta={valuta}/>
-        <p>{p.waarde != null ? `Over ${jarenreeks(p.jaren)} keerde ${naam} ${vanDeKas(p, p.kas!)} van de kas uit${p.als_positief ? ", als die positief is" : ""}: ${
-          met(p.som!.grens, miljoen(p.som!.waarde))} van ${met(p.kas!.grens, kasgetal(p.kas!))}.` : <><strong>Verhouding over de periode open.</strong> {p.reden}</>}
+        <p>{p.waarde != null ? `Over ${jarenreeks(p.jaren)} keerde ${naam} ${vanDeKas(p, p.kas!)} van de kas uit: ${
+          met(p.som!.grens, miljoen(p.som!.waarde))} van ${met(p.kas!.grens, kasgetal(p.kas!))}.` : <><strong>Verhouding over de periode open.</strong> {p.reden}
+          {p.som?.waarde != null && ` Over ${jarenreeks(p.jaren)}: ${met(p.som.grens, miljoen(p.som.waarde))} uitgekeerd tegenover ${
+            met(p.kas!.grens, kasgetal(p.kas!))} kas.`}</>}
           {groter.length > 0 && ` In ${jarenreeks(groter)} was de uitkering groter dan de kas.`}</p>
       </> : <>
         <p><strong>Open.</strong> Voor geen enkel jaar staat het verschil of een grens daarvan vast.</p>
@@ -184,8 +186,9 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
   </>;
 }
 
-/** Een tekort staat vast bij een bedrag of bovengrens onder nul; een ondergrens onder nul bewijst het niet. */
-const tekort = (j: Jaar) => Number(j.verschil.waarde ?? 0) < 0 && j.verschil.grens !== "minstens";
+/** Dicht of gearceerd is bewezen, licht niet; een gestreepte rand is een grens. */
+const staafstijl = ({ bewijst, grens }: Jaar["verschil"]) => [bewijst === "tekort" ? styles.uitkeringstekort : styles.kas_vrij,
+  grens && (bewijst ? styles.gestreept : styles.kas_grens)].filter(Boolean).join(" ");
 
 const [PLOT, RIJ] = [130, 74];
 
@@ -214,7 +217,7 @@ function Verschilstaven({ jaren, valuta }: { jaren: Jaar[]; valuta: string }) {
   const meeste = Math.max(...rijen.map(r => r.regels.length));
   const hoogte = ligt ? rijen.length * RIJ : onder + 32 + meeste * 16;
   const zin = ({ j, regels }: typeof rijen[number]) => `${j.jaar}: ${j.verschil.waarde == null ? "verschil open"
-    : `${met(j.verschil.grens, verschilgetal(j))}${tekort(j) ? ", tekort" : ""}`}, ${regels.join(", ")}`;
+    : `${met(j.verschil.grens, verschilgetal(j))}${j.verschil.bewijst ? `, ${j.verschil.bewijst}` : ""}`}, ${regels.join(", ")}`;
   return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
     aria-label={`Kas min uitkering per boekjaar in miljoenen ${valuta}. ${rijen.map(zin).join(". ")}.`}>
     <defs><pattern id="uitkering-tekort" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -235,7 +238,7 @@ function Verschilstaven({ jaren, valuta }: { jaren: Jaar[]; valuta: string }) {
           <text x={ligt ? (44 + breed) / 2 : midden} y={ligt ? midden + 4 : voor + PLOT / 2} textAnchor="middle" className={styles.ontbreektekst}>
             {j.verschil.waarde == null ? "open" : `${kort(j.verschil, verschilgetal(j))} ${j.valuta}`}</text>
         </> : <>
-          <rect {...staaf} className={`${tekort(j) ? styles.uitkeringstekort : styles.kas_vrij} ${j.verschil.grens ? tekort(j) ? styles.gestreept : styles.kas_grens : ""}`}/>
+          <rect {...staaf} className={staafstijl(j.verschil)}/>
           <text x={ligt ? eind + (min ? -6 : 6) : midden} y={ligt ? midden + 4 : min ? eind + 15 : eind - 7} textAnchor={!ligt ? "middle" : min ? "end" : "start"}
             className={styles.vet}>{kort(j.verschil, verschilgetal(j))}</text>
         </>}
@@ -263,7 +266,7 @@ export function Jaarrijen({ j, compleet }: { j: Jaar; compleet?: boolean }) {
       <Rij naam={`Kas min uitkering ${j.jaar}`} bedrag={bedrag(j.verschil)} reden={j.verschil.waarde == null ? "Open: zie de bedragen hierboven." : undefined}
         stappen={[j.kas.grens && j.som.grens === "hoogstens" && j.verschil.waarde != null && "Bovengrens van de kas min alleen het deel van de uitkering dat vaststaat."]}/>
     </>}
-    <Rij naam={`Uitgekeerd deel van de kas ${j.jaar}`} bij={j.van_de_kas.als_positief && "als de kas positief is"} reden={j.van_de_kas.reden}
+    <Rij naam={`Uitgekeerd deel van de kas ${j.jaar}`} reden={j.van_de_kas.reden}
       bedrag={j.van_de_kas.waarde && met(j.van_de_kas.grens, `${circa(j.kas.kasmaat?.markeringen)}${punt(j.van_de_kas.waarde, 2)}%`)}/>
   </>;
 }

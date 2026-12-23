@@ -9,8 +9,8 @@ verandering met dividend, ook bij banken en verzekeraars. **Bekijk bedragen** ge
 |---|---|
 | Welk bedrag dividend of inkoop is, met grens, reden of bewezen nul | `backend/aimm/normalisatie/ondernemingen/uitkering.py` |
 | Welke standaardbegrippen dat zijn en welke posten een uitkering uitsluiten | groep `ondernemingen.uitkering` in beide koppeltabellen |
-| Dividend per aandeel op de aandelenbasis van de koerslijn | `_dividend` in `backend/aimm/normalisatie/prijs.py`; bron `div` in `backend/aimm/ophalen/eodhd.py` |
-| Rendement, deel van de kas, verschil per jaar en over de periode, met grenzen | `backend/aimm/analyse/uitkering.py` |
+| Dividend per aandeel op de aandelenbasis van de koerslijn, en of de reeks volledig is | `_dividend`, `_gemist` en `controleer` in `backend/aimm/normalisatie/prijs.py`; bron `div` in `backend/aimm/ophalen/eodhd.py` |
+| Rendement, deel van de kas, verschil per jaar en over de periode, met grenzen en of een overschot of tekort bewezen is | `backend/aimm/analyse/uitkering.py` |
 | Beurswaarde op de rekendag, gedeeld met het kasrendement; verandering met dividend | `backend/aimm/analyse/prijs.py` |
 | Tegel, kaart en bedragen | `frontend/app/uitkering.tsx`; de koersregel in `koersgrafiek.tsx` |
 
@@ -31,16 +31,34 @@ README, [ontwerp](../../../../docs/ontwerp/design.md) en roadmap zijn bijgewerkt
   Beurswaarde: 255.880 miljoen EUR × 1,07025 USD. De streeplijnen staan daardoor op ≈ 6,0% en ≈ 9,0%. De proef is niet op de koersen van 21 december herhaald.
 - **Kaart Shell**: ≈ +8.581 · ≈ +12.645 · ≈ +131 · ≈ +5.193 · ≈ −5.844; ≈ 83% over 2021–2025, 102.911 van ≈ 123.617.
 - **Kaart Ahold**: +133 in 2024 en +300 in 2025. De eerdere jaren, in de spec niet nagegaan, geven −416, −191 en +130. Over 2021–2025 is het 100%: 9.984 van 9.940.
-- **Kaart Netflix**: 2022 is bewezen nul, 2025 is hoogstens +334, minstens 86% over 2022–2025. 2021 staat apart met kas hoogstens −132 en 600 inkoop.
+- **Kaart Netflix**: 2025 is hoogstens +334, minstens 86% over 2022–2025. 2021 staat apart met kas hoogstens −132 en 600 inkoop. In 2022 is de inkoop
+  gemeld als nul en het dividend open; het verschil is daar hoogstens +1.619.
+
+**Wat een grens wel en niet bewijst**, in miljoenen, uit de opgeslagen leveringen en op het scherm:
+
+| Onderneming | Uitkomst |
+|---|---|
+| Ford 2025 | kas hoogstens 12.332, uitgekeerd 2.989, verschil hoogstens +9.343; geen percentage, ook niet over de periode. 2022 is een bewezen tekort (hoogstens −2.589) |
+| Iberdrola 2025 | kas hoogstens 3.536, uitgekeerd 4.292: bewezen tekort (hoogstens −756), geen percentage |
+| Apple | 2026 is een bewezen overschot (minstens +33.945), net als 2022 en 2023. 2024 en 2025 (minstens −1.376 en −7.365) bewijzen geen van beide |
+
+**Twee geconstrueerde proeven**
+
+- Gecombineerde post voor aankoop en verkoop van eigen aandelen met saldo nul, 30 dividend en 80 kas: de inkoop is open en het verschil hoogstens +50, zonder bewezen overschot.
+- Lege of ingekorte dividendlevering bij de echte koersen van Shell: AIMM weigert de levering ("EODHD noemt nu 0 van de 118 eerder geleverde dividenden") en houdt de vorige.
+  Als allereerste levering geeft de lege reeks "open", want de gecorrigeerde koers wijst op een dividend rond 12 november 2026. De volledige reeks geeft
+  1,34765 EUR en +51,6%. Netflix, zonder dividend en zonder stap in de gecorrigeerde koers, houdt "geen dividend in deze periode".
 
 **Bestaande uitkomsten gelijk.** Bij 32 ondernemingen zijn alle bestaande uitkomsten van Verdienkracht en Prijs gelijk aan die van de startversie `e8b6d22`,
 op dezelfde bronbestanden. Alleen de versiekenmerken verschillen.
 
 **Dividendreeks.** Bij 46 noteringen klopt het bedrag van EODHD met het oorspronkelijke bedrag en de splitsingen. Op de dag van een splitsing zelf
 (4 dividenden) is de basis van het oorspronkelijke bedrag dubbelzinnig; AIMM aanvaardt dan beide lezingen.
+Bij 31 noteringen, met en zonder dividend, bevestigt de gecorrigeerde koers over de hele koerslijn dat de reeks volledig is.
 
-**Controles.** Backendtests: 239 geslaagd, 4 overgeslagen: de databasetests, want de proef draaide zonder testdatabase. Typecontrole, architectuurcontrole en opslagcontrole (34 leveringen) zijn groen.
-Nieuw is `backend/tests/test_uitkering.py`, voor twee fouten die anders stil blijven: een ontbrekende post die nul wordt en een grens die de verkeerde kant op wijst.
+**Controles.** Backendtests: 244 geslaagd, 4 overgeslagen: de databasetests, want de proef draaide zonder testdatabase. Typecontrole, architectuurcontrole en opslagcontrole (34 leveringen) zijn groen.
+Nieuw is `backend/tests/test_uitkering.py`, voor fouten die anders stil blijven: een ontbrekende post die nul wordt, een grens die
+te veel bewijst en een onvolledige dividendreeks die als "geen dividend" telt.
 
 ## Keuzes
 
@@ -49,13 +67,19 @@ Nieuw is `backend/tests/test_uitkering.py`, voor twee fouten die anders stil bli
 - **Amerikaans dividend is hoogstens.** `PaymentsOfDividends` kan ook dividend aan minderheidsaandeelhouders of preferente aandelen bevatten.
   Apple krijgt zo hoogstens 15.721 miljoen USD dividend en hoogstens 75% van de kas over 2026.
 - **Dividend aan minderheidsaandeelhouders als eigen post.** Telt die in de financieringskasstroom los mee naast het totaal, zoals bij Iberdrola, dan bevat het totaal hem niet.
-- **Gemelde nul.** Een overige post van nul kan geen uitkering bevatten; zo is Netflix 2022 bewezen nul.
-- **Kas met alleen een bovengrens.** Het aandeel heet dan "minstens … als die positief is", want de grens bewijst geen positieve kas (Ford, Iberdrola).
+- **Saldo nul.** Een overige of gecombineerde post van nul bewijst niets: een betaling en een ontvangst kunnen erin wegvallen. Alleen de aard van een post sluit een uitkering uit.
+- **Bekende nul als minimum.** Een gemelde inkoop van nul is een bekend bedrag en geeft bij open dividend "minstens 0". Daarom telt Netflix 2022 mee en blijft
+  minstens 86% over 2022–2025 staan. Zonder dat jaar zou het minstens 92% over 2023–2025 zijn; de spec noemt beide.
+- **Dekking van de dividendreeks.** De ophaaldatum bewijst alleen tot wanneer de levering reikt. EODHD verlaagt de gecorrigeerde koersen vóór elke ex-datum;
+  een stap zonder dividend of splitsing binnen 31 dagen maakt de reeks onvolledig.
+- **Kas met alleen een bovengrens.** De grens bewijst geen positieve kas. Het percentage blijft dan open; het verschil en de bedragen blijven staan (Ford, Iberdrola).
 - **Grenzen die elkaar tegenwerken.** Bij Alphabet 2025 hebben kas en dividend elk alleen een bovengrens. De verhouding is open; het verschil is hoogstens
   de kas min de inkoop die vaststaat.
 
 ## Resterende risico's
 
 - Bij Airbus, Heineken, LVMH en Sligro blijft de inkoop open: zij kan volgens het verslag in een gecombineerde of andere financieringspost zitten.
+- Trekt EODHD een eerder dividend terecht in, dan blijft AIMM de nieuwe levering weigeren. De verandering met dividend wordt dan open, met een melding.
+- De gecorrigeerde koers en de dividendreeks komen beide van EODHD; ontbreekt een dividend in allebei, dan merkt AIMM dat niet.
 - Het dividend per aandeel komt alleen van EODHD. De spec bevestigde één bedrag onafhankelijk.
 - Een mislukte dividendopvraag is niet in de browser nagespeeld.

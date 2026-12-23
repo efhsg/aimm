@@ -24,7 +24,7 @@ from .uitkering import uitkering
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 13
+PRIJSVERSIE = 14
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -113,6 +113,8 @@ def _met_dividend(dividend, begin, eind, valuta):
     lijst = [d for d in dividend["lijst"] if begin[0] < d["datum"] <= eind[0]]
     if dividend["tot"] < eind[0]:
         return {"reden": f"De dividendreeks loopt tot {_dag(dividend['tot'])} en reikt niet tot {_dag(eind[0])}."}
+    if gemist := [_dag(d) for d in dividend["ontbreekt"] if begin[0] < d <= eind[0]]:
+        return {"reden": f"De dividendreeks is onvolledig: de gecorrigeerde koers van EODHD wijst op een dividend rond {gemist[-1]} dat er niet in staat."}
     if ander := sorted({d["valuta"] for d in lijst} - {valuta}):
         return {"reden": f"EODHD noemt dividend in {' en '.join(ander)}, de koers staat in {valuta}."}
     if onzeker := [_dag(d["datum"]) for d in lijst if d.get("onzeker")]:

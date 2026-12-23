@@ -53,7 +53,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de bewaarde uitkomst.
   Het koersverloop noemt ook de verandering met het dividend per aandeel van de notering, uit de dividendreeks van EODHD. Die loopt mee in
   dezelfde dagelijkse opvraag. [Normalisatie](backend/aimm/normalisatie/ondernemingen/uitkering.py) bepaalt per boekjaar het betaalde dividend en de bruto inkoop
-  uit het kasstroomoverzicht. Een ontbrekende post is alleen nul als de financieringskasstroom sluit en geen andere post de betaling kan bevatten.
+  uit het kasstroomoverzicht. Een ontbrekende post is alleen nul als de financieringskasstroom sluit en geen andere post de betaling kan bevatten,
+  ook niet een post met saldo nul. De gecorrigeerde koers van EODHD toetst of de dividendreeks volledig is; een ingekorte levering vervangt de vorige niet.
   [Analyse](backend/aimm/analyse/uitkering.py) zet ze tegenover de beurswaarde en de kas na leases en rente.
   Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
   [Normalisatie](backend/aimm/normalisatie/boekwaarde.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst

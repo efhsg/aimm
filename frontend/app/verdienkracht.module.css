@@ -752,7 +752,8 @@
 /* De uitkering op Prijs: dividend donker, inkoop licht; een tekort gearceerd, met een gestreepte rand als alleen een grens vaststaat. */
 .inkoop { fill: color-mix(in srgb, var(--border-strong) 45%, var(--surface)); }
 .uitkeringstekort { fill: url(#uitkering-tekort); stroke: var(--err); }
-.gestreept { stroke-dasharray: 4 3; }
+.gestreept { stroke-dasharray: 4 3; stroke-width: 1.5; }
+.kas_vrij.gestreept { stroke: var(--surface); }
 
 .legenda .kasgrens {
   background: none;

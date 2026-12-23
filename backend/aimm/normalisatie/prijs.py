@@ -65,7 +65,11 @@ def controleer(soort, bestand, vorige, isin, code):
     elif soort == "splitsingen":
         splitsingen(bestand.inhoud)
     elif soort == "dividenden":
-        dividenden(bestand.inhoud)
+        # Een lege of ingekorte reeks bewijst niet dat eerdere dividenden zijn vervallen.
+        tot = vorige and vorige.opgehaald_op.date().isoformat()
+        nu, eerder = (len({d[0] for d in dividenden(b.inhoud) if not tot or d[0] <= tot}) if b else 0 for b in (bestand, vorige))
+        if nu < eerder:
+            raise ValueError(f"EODHD noemt nu {nu} van de {eerder} eerder geleverde dividenden.")
     elif soort == "handel":
         nu, eerder = (_ZEKERHEID[koersreeks.begin(lezer.handel(b.inhoud), isin, lezer.beurscode(code))["soort"]] if b else 0
                       for b in (bestand, vorige))
@@ -90,7 +94,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
-            "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", [])),
+            "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
@@ -143,8 +147,9 @@ def _splitsingen(bestanden):
                       for datum, nieuw, oud in splitsingen(bestand.inhoud) if nieuw != oud]}
 
 
-def _dividend(bestand, punten, splits):
-    """Elk dividend per aandeel met een ex-datum na de eerste en tot en met de laatste dag van de lijn, op de aandelenbasis van de lijn."""
+def _dividend(bestand, punten, splits, dagen):
+    """Elk dividend per aandeel met een ex-datum na de eerste en tot en met de laatste dag van de lijn, op de aandelenbasis van de lijn,
+    en in `ontbreekt` de dagen waarop de reeks aantoonbaar onvolledig is."""
     if bestand is None:
         return {"reden": "De dividendreeks is niet opgehaald."}
     lijst = []
@@ -160,7 +165,41 @@ def _dividend(bestand, punten, splits):
                     for telt in (lambda s: s["datum"] > datum, lambda s: s["datum"] >= datum)]
         lijst.append({"datum": datum, "waarde": str(bedrag / later / deler), "valuta": valuta,
                       **({} if any(abs(v - bedrag) <= max(Decimal("0.00001"), bedrag / 200) for v in verwacht) else {"onzeker": True})})
-    return {"lijst": lijst, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+    gemist = _gemist(dagen, punten, splits, [d["datum"] for d in lijst])
+    return {"lijst": lijst, "ontbreekt": gemist, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+
+
+def _gemist(dagen, punten, splits, exdagen):
+    """De dagen waarop de gecorrigeerde koers een dividend verwerkt dat niet in de dividendreeks staat.
+
+    EODHD verlaagt de gecorrigeerde koersen vóór elke ex-datum. Zo volgt uit de koersreeks zelf of de dividendreeks volledig is,
+    ook als die leeg is. Zonder gecorrigeerde koers is dat niet na te gaan."""
+    stappen, vrij = [], sorted(exdagen)
+    reeks = [(p[0], *dagen[p[0]]) for p in punten]
+    for (vorige, koers, gecorrigeerd), (dag, koers_na, gecorrigeerd_na) in zip(reeks, reeks[1:]):
+        if any(vorige < s["datum"] <= dag for s in splits):
+            continue
+        if not gecorrigeerd or not gecorrigeerd_na:
+            stappen.append((dag, None))
+        # De gecorrigeerde koers heeft vier decimalen; een kleinere stap kan afronding zijn.
+        elif 1 - (stap := (gecorrigeerd / koers) / (gecorrigeerd_na / koers_na)) > Decimal("0.0002") * (1 / gecorrigeerd + 1 / gecorrigeerd_na):
+            if eigen := [x for x in vrij if vorige < x <= dag]:
+                vrij = [x for x in vrij if x not in eigen]
+            else:
+                stappen.append((dag, stap))
+    gemist = []
+    for dag, stap in stappen:
+        def afstand(ander):
+            return abs(date.fromisoformat(ander) - date.fromisoformat(dag)).days
+
+        # De koersreeks kan hetzelfde dividend of dezelfde splitsing op een andere dag verwerken.
+        if stap and any(afstand(s["datum"]) <= 31 and abs(stap * Decimal(s["nieuw"]) / Decimal(s["oud"]) - 1) < Decimal("0.01") for s in splits):
+            continue
+        if stap and vrij and afstand(dichtbij := min(vrij, key=afstand)) <= 31:
+            vrij.remove(dichtbij)
+        else:
+            gemist.append(dag)
+    return gemist
 
 
 def _factor(splits, telt):
