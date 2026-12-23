@@ -369,6 +369,7 @@
         "ifrs-full:IssuedCapitalMember",
         "ifrs-full:SharePremiumMember"
       ],
+      "minderheidslid": "ifrs-full:NoncontrollingInterestsMember",
       "gewoon_kapitaal": [
         "ifrs-full:IssuedCapitalOrdinaryShares"
       ],

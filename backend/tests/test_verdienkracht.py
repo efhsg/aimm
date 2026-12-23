@@ -5,7 +5,7 @@ from pathlib import Path
 
 from aimm import normalisatie
 from aimm.brondata import Bronbestand, Levering
-from aimm.normalisatie.lezers.sec import _beste_feit
+from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
 
 
@@ -16,9 +16,9 @@ def normaliseer(bestanden):
 def test_dubbele_xbrl_bedragen():
     precies = (37_020_000, 500)
     afgerond = (37_000_000, 500_000)
-    assert _beste_feit([afgerond, precies]) == _beste_feit([precies, afgerond]) == precies
-    assert _beste_feit([precies, (38_000_000, 500_000)]) == (None, None)
-    assert _beste_feit([afgerond, precies, (37_021_000, 500)]) == (None, None)
+    assert beste_feit([afgerond, precies]) == beste_feit([precies, afgerond]) == precies
+    assert beste_feit([precies, (38_000_000, 500_000)]) == (None, None)
+    assert beste_feit([afgerond, precies, (37_021_000, 500)]) == (None, None)
 
 
 def test_geen_marge_uit_eodhd():

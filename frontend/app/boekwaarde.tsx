@@ -15,7 +15,7 @@ export type Boekanalyse = Aandeeldeel & {
   boekwaarde: Grens & {
     boekjaar?: number; eind?: string; valuta?: string; waarde?: string; reden?: string;
     eigen_vermogen?: { waarde: string; feit: Feit };
-    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: { deel: string; totaal: string }; preferent: boolean }[];
+    aftrek?: { waarde: string; feit: Feit; bewijs: string; opname: string; preferent: boolean }[];
     immaterieel?: { waarde?: string; feiten?: Feit[]; reden?: string };
     winst?: Grens & { waarde?: string; feiten?: (Feit & { teken?: number })[]; reden?: string };
     /** De levering mist de XBRL-bijlagen van het laatste 10-K; opnieuw ophalen vult ze aan. */
@@ -116,10 +116,10 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
           {ev && <><Winstbron feit={ev.feit}/><p>Zonder minderheidsbelangen.</p></>}
         </Rij>
         {ev && aftrek.length === 0 && <Rij naam="Niet voor gewone aandeelhouders" reden={b.grens ? "Geen bewezen aftrek." : "Geen: elk onderdeel van de balans komt aan gewone aandeelhouders toe."}/>}
-        {aftrek.map(p => <Rij key={p.opname.deel} naam="Niet voor gewone aandeelhouders" bij={p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"}
+        {aftrek.map(p => <Rij key={p.feit.begrip + p.feit.lid} naam="Niet voor gewone aandeelhouders" bij={p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"}
           bedrag={`\u2212 ${bedrag(p.waarde)}`}>
           <Winstbron feit={p.feit}/>
-          <p><strong>Zit in het eigen vermogen</strong><br/><code>{p.opname.deel}</code> telt volgens de rekenrelaties van het verslag mee in <code>{p.opname.totaal}</code>.</p>
+          <p><strong>Zit in het eigen vermogen</strong><br/>{p.opname}</p>
           <p><strong>Geen gewoon aandeel</strong><br/>{p.bewijs}</p>
         </Rij>)}
         {b.waarde && <Rij naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}>

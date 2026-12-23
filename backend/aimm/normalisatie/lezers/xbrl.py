@@ -94,3 +94,19 @@ def fasb_schema(schema):
 def boekjaar(eind):
     # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
     return eind.year - int(eind.month == 1 and eind.day <= 7)
+
+
+def beste_feit(waarden):
+    """(bedrag, marge) uit alle opgaven van hetzelfde feit, los van hun volgorde; (None, None) als zij elkaar tegenspreken."""
+    # XBRL OIM §6.2.1: alle afrondingsintervallen moeten elkaar overlappen.
+    # Bij gelijke precisie moeten ook de gerapporteerde bedragen gelijk zijn.
+    if len(waarden) == 1:
+        return waarden[0]
+    per_marge = {}
+    for bedrag, marge in waarden:
+        if bedrag is None or per_marge.setdefault(marge, bedrag) != bedrag:
+            return None, None
+    if max(b - m for m, b in per_marge.items()) > min(b + m for m, b in per_marge.items()):
+        return None, None
+    kleinste = min(per_marge)
+    return per_marge[kleinste], kleinste

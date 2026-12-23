@@ -14,10 +14,12 @@ def verhoudingen(cijfers, beurswaarde):
     """De vier verhoudingen, elk met een waarde en zo nodig een grens, of met de reden waarom zij open blijft.
 
     `cijfers` komen uit Normalisatie; `beurswaarde` staat in dezelfde valuta, of is een reden."""
+    winst = cijfers.get("winst") or {"reden": cijfers["reden"]}
     if "waarde" not in cijfers:
-        open_ = {"reden": cijfers["reden"]}
-        return dict.fromkeys(("koers_boekwaarde", "zonder_immaterieel", "rendement", "op_de_koers"), open_)
-    boek, winst, immaterieel = Decimal(cijfers["waarde"]), cijfers["winst"], cijfers["immaterieel"]
+        # Zonder boekwaarde blijft het rendement op de koers te berekenen: dat vraagt alleen winst en beurswaarde.
+        return {**{naam: {"reden": cijfers["reden"]} for naam in ("koers_boekwaarde", "zonder_immaterieel", "rendement")},
+                "op_de_koers": _op_de_koers(winst, beurswaarde)}
+    boek, immaterieel = Decimal(cijfers["waarde"]), cijfers["immaterieel"]
     onzeker = "grens" in cijfers
     tastbaar = ({"reden": immaterieel["reden"]} if "reden" in immaterieel else
                 _koers_boek(beurswaarde, boek - Decimal(immaterieel["waarde"]), onzeker, "De tastbare boekwaarde"))

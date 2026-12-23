@@ -333,6 +333,8 @@
       "preferent_kapitaal": "preferent_kapitaal"
     },
     "boekwaarde": {
+      "as": "us-gaap:StatementEquityComponentsAxis",
+      "preferent_lid": "us-gaap:PreferredStockMember",
       "gewoon_kapitaal": [
         "us-gaap:CommonStockValue",
         "us-gaap:CommonStockValueOutstanding",

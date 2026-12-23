@@ -22,7 +22,7 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 11
+PRIJSVERSIE = 12
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -414,7 +414,7 @@ def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):
         aantal = {**aantal, "enige_soort": {**soort, "stand": "bewezen", "reden": (
             "Naast de gewone aandelen staan alleen preferente aandelen uit. Hun boekwaarde is van het eigen vermogen afgetrokken.")}}
     dag, beurswaarde = {}, _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
-    if "waarde" in beurswaarde and "waarde" in cijfers:
+    if "waarde" in beurswaarde and cijfers.get("valuta"):
         dag = _rekendag(koers, cijfers["valuta"], cijfers["bekend_op"], gegevens["wisselkoers"], punten)
         # Dezelfde controles op het aantal, nu voor de rekendag.
         beurswaarde = dag if "reden" in dag else {**_beurswaarde(
