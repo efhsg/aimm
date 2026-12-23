@@ -4,8 +4,8 @@
 
 Bij een beschadigd bestand kan de beheerder niet altijd zien welke bron herstel
 nodig heeft. Een geldige overgang van een voorlopige naar een bevestigde sleutel
-kan de opslagcontrole stilleggen. De twee restpunten uit [#144](../.archive/rapportage-beslist-zelf/report.md)
-en [#145](../.archive/regels-bij-hun-eigenaar/report.md) zijn gereproduceerd op
+kan de opslagcontrole stilleggen. De twee restpunten uit [#144](../rapportage-beslist-zelf/report.md)
+en [#145](../regels-bij-hun-eigenaar/report.md) zijn gereproduceerd op
 `8fe3a4f`. Er is geen fout in de financiële uitkomsten aangetoond.
 
 ## Oorzaak en reproductie
@@ -15,18 +15,18 @@ krijgen. De volgende proeven gebruiken het echte register met alleen in het
 geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
 
 1. Laat bij Shell Amsterdam (levering `7012c9d6e20c`) het lezen van GLEIF
-   een leesfout geven. [Broncache.levering en controleer](../../../backend/aimm/opslag.py)
+   een leesfout geven. [Broncache.levering en controleer](../../../../backend/aimm/opslag.py)
    lopen ieder zelf over de bestanden. Bij een ValueError met ‘beschadigd’ noemt
    levering zowel de levering als GLEIF. Controleer noemt alleen de levering.
    Bij een bevestiging ontbreekt een eigen id in `bewijs` en kan de melding
    naar de hoofdlevering wijzen. Een OSError uit `Broncache.levering` kan bij
-   [verzamel](../../../backend/aimm/app.py) als interne fout verschijnen.
+   [verzamel](../../../../backend/aimm/app.py) als interne fout verschijnen.
    Ook `Jaarcijfers.levering` leest via de database rechtstreeks met `cache.lees`.
    Bij een beschadigd identificatiebestand noemt `Jaarcijfers.identificatie`
    daardoor wel het leveringsnummer maar niet de bron.
 2. Geef naast de registervermelding met LEI in de lijsten een voorlopige vermelding
    voor hetzelfde ISIN mee, zonder expliciete opvolger. Laat de
-   [opslagcontrole](../../../scripts/opslagcontrole.py) het register beoordelen.
+   [opslagcontrole](../../../../scripts/opslagcontrole.py) het register beoordelen.
    Zij maakt een Broncache zonder de functie van Normalisatie die een voorlopige
    sleutel herkent. Bij één sleutel blijft dit onzichtbaar. Bij twee volgt
    TypeError met ‘geef voorlopig mee’. Alleen die functie meegeven volstaat
@@ -72,7 +72,7 @@ geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
    Belegger en beheerder zien oorzaak, levering en bron. Laat vervolgens
    alleen in de bevestiging een bestand ontbreken. Heeft Shell geen
    bevestiging, gebruik dan levering A met de bevestiging van B uit
-   [de overgangsproef](../../../README.md#een-overgang-naspelen) bij `ververs-a`.
+   [de overgangsproef](../../../../README.md#een-overgang-naspelen) bij `ververs-a`.
    Ook de aanwezigheidscontrole wijst de bevestiging aan als plek van de fout
    aan de hand van haar eigen ISIN en noteringscode, de hoofdlevering,
    de bron en de oorzaak.
@@ -93,7 +93,7 @@ geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
 meldingen. De sleutelkeuze faalde pas bij twee sleutels, waardoor een vergeten `voorlopig` onzichtbaar bleef.
 De opslagcontrole groepeerde per registersleutel, het hergebruik per ISIN.
 
-**Herstel in [Opslag](../../../backend/aimm/opslag.py).**
+**Herstel in [Opslag](../../../../backend/aimm/opslag.py).**
 
 - `Broncache._gelezen` leest en controleert elk bestand van een levering of bevestiging, één tegelijk. `levering`,
   `identificatie`, `controleer`, `neem_over` en alle leesroutes van `Jaarcijfers` gebruiken haar. Elke leesfout is
@@ -125,3 +125,47 @@ sinds de gzip-ondersteuning leest. Dat is hersteld.
 **Grenzen.** De bronantwoorden in de overgangsproef zijn nagebootst; er is niets live opgehaald. Shell heeft geen
 bevestiging, daarom dient de overgangsproef daarvoor. Er kwam geen test bij: de bestaande test van de
 opvraagroute verlangt nu ook levering en bron in de melding.
+
+<!-- promptmanager-loop-run-trace run=742 -->
+### Runspoor AIMM #147
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #147 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #147
+- Keten: `Bugfix`
+- Branch: `delivery/run-742-broncache-lezen-en-koppelen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `cced2116c132`, spec `e621a452c105`
+
+#### Release
+
+- Releasecommit: `0edc9557d0a7`
+- Mergecommit: `629a14b0e0a0`
+- Gedeployde commit: `629a14b0e0a0`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cced2116c132`, spec `e621a452c105`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cced2116c132`, spec `e621a452c105`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `cced2116c132`, spec `e621a452c105`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `cced2116c132`, spec `e621a452c105`, bevindingen: 2
+  - middel: Een leesfout bij een oudere levering verdringt door de korte sluiting in 'melding' het bestaande voorbehoud bij de gekozen levering, waardoor de belegger bijvoorbeeld niet meer ziet dat het jaarverslag 2025 onbereikbaar is en welke uitkomsten daardoor openblijven.
+  - middel: De aanwezigheidscontrole gebruikt 'Path.is\_file()', waardoor een nagebootste PermissionError bij de bestandscontrole van Shell GLEIF als ontbrekend bestand wordt gemeld en de beheerder de werkelijke oorzaak van de leesfout verliest.
+  - Tegelijk met de controles (item #12830): controles green in 67 s, review in 90 s
+
+#### Acceptatieproeven
+
+- Versie `0edc9557d0a7`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-24 00:13:25: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
