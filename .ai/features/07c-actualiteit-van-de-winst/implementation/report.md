@@ -38,15 +38,27 @@ Via de API van de eigen testomgeving, met jaarcijfers uit de broncache en koerse
   koers / winst zijn nagebootst door de uitkomst in de browser aan te passen. ING houdt de melding van 07.
 - **Test.** Eén nieuwe test met drie gevallen in `backend/tests/test_prijs.py` bewaakt de omrekening als een splitsing al in
   de koers en nog niet in de winst zit. Een fout daar geeft een aannemelijk getal dat een factor tien verkeerd is.
-  Alle 178 backendtests slagen, de architectuurcontrole
-  vindt geen schendingen en de opslagcontrole verwerkt 33 van 33 leveringen.
+  `test_prijs.py` slaagt met het herstel hieronder (84 gevallen).
 
-## De acceptatietabel loopt achter bij Sligro
+## Aandelen vervangen tussen twee jaareinden (R1-F1)
 
-De tabel noemt alleen 2022–2024 met 36,1 in het midden. Volgens de regel onder "Wanneer een uitkomst open blijft" blijft
-het open punt staan en telt het mee als het jaar zelf verlies had. Daarom telt eind 2020 mee: 16,94 EUR / 0,75 EUR (winst
-over 2019, vergelijkend cijfer uit het jaarverslag over 2021) = 22,6. Het midden is dan 29,3. De regel gaat voor. De spec is
-niet gewijzigd.
+**Oorzaak.** De winst van het jaar ervoor kan van vóór een aandelenvervanging zijn, terwijl de koers van erna is. Alleen de
+splitsingslijst van de nieuwe notering toetste of beide op dezelfde aandelenbasis staan. Die lijst kent de vervanging niet.
+Worden twee aandelen één, dan gaf een koers van 40 en een oude winst van 2 ten onrechte 20,0.
+
+**Herstel.** Tellen de koersen pas vanaf een dag na het boekjaar van die winst, dan telt de winst alleen als het volgende
+jaarverslag hetzelfde bedrag over dat jaar meldt. Anders blijft alleen het open punt weg, met de reden. Dat geldt voor elk
+begin en elke onderbreking van de koersreeks: uit FIRDS, uit het jaarverslag of door een sprong in de koers.
+
+**Bewijs.** Een test met drie gevallen, elk met een begin uit FIRDS en uit het jaarverslag. Een gelijk vergelijkend bedrag
+geeft een uitkomst. Een ander bedrag (4 tegenover 2) of geen bedrag laat het punt open. Het dichte punt blijft 10,0. Op de
+vorige versie faalden de vier onzekere gevallen. Bij de negen aandelen in de testomgeving is de hele uitkomst van Prijs vóór
+en na het herstel gelijk. Shell eind 2022 blijft 11,0: de notering begon op 31 januari 2022 en het verslag over 2022
+bevestigt de winst over 2021.
+
+**Grens.** Het punt blijft ook open als het volgende verslag de winst om een andere reden herzag. AIMM kan dat verschil niet
+van een omruil onderscheiden. De tegel koers / winst van 07 toetst een vervanging na het laatste boekjaar nog steeds alleen
+aan de splitsingslijst. Die regel is hier niet gewijzigd.
 
 ## Keuzes en grenzen
 

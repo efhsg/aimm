@@ -367,3 +367,25 @@ def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit
     jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
     assert f"{float(jaar['waarde']):.1f}" == "16.0"
     assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
+
+
+@pytest.mark.parametrize("begin", ["verslag", "firds"])
+@pytest.mark.parametrize("vergelijkend, verwacht", [
+    (["4.00", "2.00"], "20.0"),  # Shell: hetzelfde bedrag na de vervanging, dus dezelfde aandelenbasis
+    (["4.00", "4.00"], None),    # twee oude aandelen werden één nieuw; de splitsingslijst van de nieuwe notering zwijgt
+    (["4.00"], None),            # geen vergelijkend cijfer, dus geen bewijs
+])
+def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevestiging(begin, vergelijkend, verwacht):
+    dagen = ("2024-06-10", "2024-07-29", "2024-09-23", "2024-11-18", "2024-12-31", "2025-01-27")
+    bronnen = {"koers": bestand([{"date": d, "close": 40, "adjusted_close": 40} for d in dagen]), "splitsingen 1900-01-01": bestand([]),
+               "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    if begin == "firds":
+        bronnen["handel"] = bestand({"response": {"numFound": 1, "docs": [
+            {"isin": ISIN, "mic": "XAMS", "gnr_cfi_code": "ESVUFR", "mrkt_trdng_start_date": "2024-06-03T00:01:00Z"}]}})
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "vervanging": {"datum": "2024-06-01", "citaat": "Zin."},
+             "verslagen": [verslag(2023, "2024-03-15", ["2.00"]), verslag(2024, "2025-01-26", vergelijkend)]}}
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "USD")))
+    jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
+    assert gegevens["begin"]["soort"] == ("beurs" if begin == "firds" else "verslag")
+    assert f"{float(jaar['waarde']):.1f}" == "10.0"
+    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else "aandelenbasis" in jaar["voor"]["reden"] and "waarde" not in jaar["voor"]

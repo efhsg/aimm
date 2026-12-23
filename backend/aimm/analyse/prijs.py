@@ -19,7 +19,7 @@ from .kerncijfers import MAANDEN
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 4
+PRIJSVERSIE = 5
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -318,6 +318,9 @@ def _andere_basis(onzeker):
     if onzeker["soort"] == "splitsingshistorie":
         return ("Niet vast te stellen of koers en winst op dezelfde aandelenbasis staan. De splitsingshistorie "
                 + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt."))
+    if onzeker["soort"] == "vervanging":
+        return (f"Niet vast te stellen of koers en winst op dezelfde aandelenbasis staan. De koersen tellen vanaf "
+                f"{_dag(onzeker['vanaf'])}, na het boekjaar van deze winst, en het volgende jaarverslag bevestigt het bedrag niet.")
     splitsing = f"de splitsing van {_dag(onzeker['datum'])} ({_kaal(onzeker['nieuw'])} voor {_kaal(onzeker['oud'])})"
     if onzeker["soort"] == "winst":
         return f"Niet vast te stellen of de winst per aandeel {splitsing} al bevat."

@@ -8,7 +8,9 @@ splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers
 `onzeker` noemt de soort en zo nodig de splitsing. De analyse maakt daar tekst van.
 
 `voor` geeft bij dezelfde slotkoers de winst van het boekjaar ervoor. Daar kan een splitsing tussen de twee jaren al in de
-koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst.
+koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst. Begon de notering
+tussen die twee jaareinden, dan kunnen de aandelen zijn vervangen in een verhouding die geen splitsingslijst noemt. Alleen
+hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
 """
 
 from datetime import date, timedelta
@@ -40,7 +42,12 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
             uit.append({"jaar": jaar, "reden": gemist.get(jaar, reden)})
             continue
         koers = _koers(dagen, deler, eind, begin, grenzen)
-        _, eerdere, geen = winsten.jaar(jaar - 1)
+        vorig_eind, eerdere, geen = winsten.jaar(jaar - 1)
+        # Alleen een koers van na de laatste grens komt hier door; die grens ligt dus altijd vóór de koersdatum.
+        wissel = max((g["vanaf"] for g in (begin, *grenzen) if "vanaf" in g and g["soort"] not in _ALLEEN_SPLITSING), default="")
+        if vorig_eind and vorig_eind < wissel:
+            eerdere = {soort: b if b["bevestigd"] or b["verslag"] >= jaar else {**b, "onzeker": {"soort": "vervanging", "vanaf": wissel}}
+                       for soort, b in eerdere.items()}
         uit.append({"jaar": jaar, "eind": eind, "koers": koers, **({"reden": reden} if reden else {}), "bedragen": {
             soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen) for soort, b in bedragen.items()},
             "voor": {"jaar": jaar - 1, **({"reden": gemist.get(jaar - 1, geen)} if geen else {}), "bedragen": {
@@ -77,7 +84,7 @@ class _Winsten:
                 "waarde": None if waarde is None else str(waarde), **({"reden": reden} if reden else {}), "valuta": versie["valuta"],
                 "voortgezet": versie["voortgezet"], "verslag": self.verslagen[bron]["boekjaar"],
                 "feit": self._bedrag(versie, jaar, soort).get("feit"), "bekend_op": versie["bekend_op"],
-                "basis": self.basis[id(versie)]}
+                "basis": self.basis[id(versie)], "bevestigd": waarde is not None and self._bevestigd(bron, jaar, soort, (versie, waarde))}
         return gemeld[0]["eind"], bedragen, None
 
     @staticmethod
@@ -91,6 +98,14 @@ class _Winsten:
     def _volgende(self, i, jaar, soort=None):
         return next((n for n in range(i + 1, len(self.versies)) if self.verslagen[n]["boekjaar"] > jaar and any(
             j["jaar"] == jaar and (soort is None or soort in j["bedragen"]) for v in self.versies[n] for j in v["jaren"])), None)
+
+    def _bevestigd(self, i, jaar, soort, opgave):
+        """Of het verslag na verslag `i` hetzelfde bedrag over dit jaar meldt, een splitsing daargelaten."""
+        volgende = self._volgende(i, jaar, soort)
+        if volgende is None:
+            return False
+        versie, waarde, _ = self._kies(volgende, jaar, soort)
+        return waarde is not None and self._gelijk(opgave, (versie, waarde))
 
     def _kies(self, i, jaar, soort):
         """(versie, bedrag, reden): het bedrag dat verslag `i` over dit jaar meldt, getoetst aan het volgende verslag."""
@@ -209,7 +224,7 @@ def _op_basis(bedrag, koers, dagen, splitsingen, wisselkoersen, terug=False):
     """Het bedrag met de koers op dezelfde aandelenbasis en de wisselkoers van die dag, of wat daaraan onzeker is.
 
     Met `terug` rekent ook een splitsing om die al in de koers en nog niet in de winst zit; anders blijft het jaar dan open."""
-    if "datum" not in koers or bedrag["waarde"] is None:
+    if "datum" not in koers or bedrag["waarde"] is None or "onzeker" in bedrag:
         return bedrag
     if "reden" in splitsingen or splitsingen["tot"] < max(bedrag["bekend_op"], koers["datum"]):
         return {**bedrag, "onzeker": {"soort": "splitsingshistorie", "tot": splitsingen.get("tot")}}
