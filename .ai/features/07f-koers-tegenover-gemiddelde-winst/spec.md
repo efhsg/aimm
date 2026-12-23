@@ -1,6 +1,6 @@
 # Stap 07f — Koers tegenover gemiddelde winst
 
-**Status:** draft
+**Status:** draft · Na [07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md).
 
 ## Resultaat
 
@@ -8,7 +8,7 @@
 
 Koers / winst van [stap 07](../.archive/07-huidige-prijs/spec.md) rust op één jaarwinst.
 Bij een bedrijf waarvan de winst sterk wisselt, zegt één jaar weinig. Na deze stap zie ik op
-**Prijs** in de tegel koers / winst een tweede punt: de koers gedeeld door de gemiddelde winst
+**Prijs** in de tegel koers / winst een punt erbij: de koers gedeeld door de gemiddelde winst
 per aandeel over de laatste vijf boekjaren. Ik zie de jaren, het gemiddelde en de laagste en
 hoogste jaarwinst.
 
@@ -26,7 +26,8 @@ De bouwer beslist welke bewerking de software nodig heeft.
 
 Deze stap gebruikt alleen wat 07, 07a en 07b al bewaren: de koers met rekendatum en
 wisselkoers, de winst per aandeel per boekjaar en de aandelenbasis. Er komt geen bron en
-geen opvraag bij. De andere tegels en de punten van 07b blijven gelijk.
+geen opvraag bij. De andere tegels, de punten van 07b en 07c en de twaalfmaandswinst van
+[07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md) blijven gelijk.
 
 De methode is een vereenvoudiging van de bekende koers-winstverhouding over tien jaar met
 inflatiecorrectie. AIMM heeft bij Europese ondernemingen zelden tien jaar XBRL-cijfers.
@@ -47,7 +48,15 @@ Er komt geen eigen tegel. Met Shell Amsterdam als voorbeeld:
 | Plaats | Inhoud |
 |---|---|
 | Schaal in de tegel koers / winst | Een licht gevuld punt met **14,3** erboven en "gemiddeld 2021–2025" eronder |
-| Tegel "Verwaterde winst per aandeel" | Eén staaf per boekjaar met zijn waarde, en een streeplijn "gemiddeld 3,33" over de jaren die meetellen |
+| Tegel "Verwaterde winst per aandeel" | Eén staaf per boekjaar met zijn waarde, en een streeplijn voor het gemiddelde over de jaren die meetellen. Boven de grafiek staat "gemiddeld 3,33 over 2021–2025" |
+
+De staven vervangen in die tegel het grote getal van het laatste boekjaar en de regel over het jaar ervoor.
+Het vlak met de tussentijdse winst van 07d blijft ernaast staan. De naam van de tegel koers / winst telt
+de punten die er staan: bij Shell "Koers / winst, op drie winsten".
+
+**Teken `≈`.** Een uitkomst krijgt `≈` als een meetellend jaar voor een splitsing is omgerekend, zoals bij Netflix,
+of als de afronding van de gemelde winst haar meer dan 1% kan veranderen, zoals bij Sligro. De statusregel
+legt per punt uit waarom, naast de uitleg bij de twaalfmaandswinst.
 
 Ontbreekt een jaar, dan noemt het punt de jaren die meetellen, zoals "2021–2023 en 2025".
 Een verliesjaar telt mee en staat in de statusregel van de tegel winst per aandeel:
@@ -117,7 +126,8 @@ Gedaan op 22 december 2026 met de winst per aandeel die **Prijs** per boekjaar t
 ## Acceptatietest eigenaar
 
 Open in **Mijn aandelen** de vijf aandelen hieronder en kies **Prijs**. De waarden gelden bij
-de slotkoersen van 21 december 2026.
+de slotkoersen van 21 december 2026. Toont het scherm een latere datum, dan wijken de uitkomsten af;
+de gemiddelde winst per aandeel niet.
 
 | Aandeel | Koers / gemiddelde winst | Periode | Koers / winst van 07 |
 |---|---:|---|---:|
@@ -128,10 +138,11 @@ de slotkoersen van 21 december 2026.
 | Sligro · Amsterdam | ≈ 109 | 2020–2024, met het verlies van 2020 | 16,9 |
 
 1. **Shell.** Reken na: (2,57 + 5,71 + 2,85 + 2,53 + 3,00) / 5 = 3,332 en
-   44,62 × 1,07044 / 3,332 = 14,3. Het punt staat tussen ≈ 10,6 en 15,9 als 07d er is.
-   De tegel winst per aandeel toont vijf staven van 2,53 tot 5,71 USD en de streeplijn op 3,33.
+   44,62 × 1,07044 / 3,332 = 14,3. Het punt staat tussen ≈ 10,6 en 15,9.
+   Ontbreekt ≈ 10,6 met "nog niet bij de SEC gezocht", dan heb ik de jaarcijfers nog niet opnieuw opgehaald.
+   De tegel winst per aandeel toont vijf staven van 2,53 tot 5,71 USD en de streeplijn op 3,33. Het vlak met 1,39 en 2,91 USD staat ernaast.
 2. **Netflix.** In **Bekijk bedragen** zie ik per jaar de gemelde winst en de omrekening
-   voor de splitsing.
+   voor de splitsing. De statusregel legt `≈` bij ≈ 40,2 en bij de twaalfmaandswinst apart uit.
 3. **Sligro.** In de tegel winst per aandeel ligt de staaf van 2020 gearceerd onder de nullijn. De schaal loopt door tot ≈ 109
    en beide punten houden hun waarde en naam.
 4. Bekijk Prijs op een telefoon. Elk punt op de schaal houdt waarde en naam, en elke staaf zijn jaar en waarde.
