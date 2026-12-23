@@ -26,6 +26,11 @@ B = ("NLPROEF09HB1", "PROEFB.AS", "Overgangsproef B")
 C = ("US0378331005", "AAPL.US", "Apple")
 
 
+class Antwoord(io.BytesIO):
+    """Een webantwoord zonder compressie."""
+    headers = {}
+
+
 class Bronnen:
     """Het antwoord op elke webaanvraag. `lei`: FIRDS noemt de LEI van B. `verslagen`: ESEF-verslagen zijn bereikbaar."""
 
@@ -42,7 +47,7 @@ class Bronnen:
         self.gevraagd[bron] += 1
         if inhoud is None:
             raise HTTPError(verzoek.full_url, 404, "nagebootst", None, None)
-        return io.BytesIO(inhoud)
+        return Antwoord(inhoud)
 
     def _antwoord(self, host, pad):
         if host == "eodhd.com":

@@ -13,7 +13,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from aimm import bronlevering
+from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand
 from aimm.noteringen import Notering
 from aimm.opslag import Aandelen, Broncache, Jaarcijfers
@@ -58,7 +58,7 @@ def lijst(cache, naam, leveringen):
 # De zoekopdracht naar tussentijdse berichten komt na de jaarstukken en mislukt hier steeds.
 ALLES = ["EODHD", "GLEIF", "ESEF-register", "ESEF", "SEC-namen"]
 HERKEND = ["EODHD", "GLEIF"]
-BESCHADIGD = "onleesbaar of beschadigd: Beschadigd bronbestand"
+BESCHADIGD = "Levering 1 · rapport.zip is onleesbaar of beschadigd: Beschadigd bronbestand"
 GEVALLEN = {
     "eigen keuze": (A, None, [], False, NL, [], "hergebruikt"),
     "alleen in de broncache": (None, None, [(A, NL)], False, NL, [], "hergebruikt"),
@@ -87,7 +87,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
     eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst = GEVALLEN[geval]
     monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)
     monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
-    cache, log = Broncache(tmp_path), []
+    cache, log = Broncache(tmp_path, voorlopig=normalisatie.voorlopig), []
     for map_ in ("bronnen", "selecties"):
         (tmp_path / map_).mkdir()
     if in_cache:
@@ -150,7 +150,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
 
 def test_de_beheeropdracht_hergebruikt_een_levering_uit_de_lokale_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: pytest.fail("ongeoorloofde opvraag"))
-    cache, lokaal = Broncache(tmp_path / "cache"), Broncache(tmp_path / "lokaal")
+    cache, lokaal = Broncache(tmp_path / "cache", voorlopig=normalisatie.voorlopig), Broncache(tmp_path / "lokaal")
     lijst(lokaal, "export", [(A, NL)])
     levering = bronlevering.lever(bronlevering.Gedeeld(cache, "basis", lijst(cache, "basis", [(C, ANDER)]), lokaal), NL, CODE[NL])
     assert (levering.soort, levering.sleutel, levering.levering.cache) == ("hergebruikt", A, lokaal)

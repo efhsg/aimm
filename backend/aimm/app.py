@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, bewijs, broncache as _broncache
+from .opslag import Aandelen, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, normalisatie
 from .toegang import beveilig
@@ -184,18 +184,19 @@ def werk_bij(db, sleutel):
 
     Eén route voor import, verversen, overgang en openen. Elke stap legt haar resultaat
     vast onder de vergrendeling van de onderneming en is herhaalbaar met dezelfde uitkomst.
-    Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan.
+    Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan. Geeft de reeksen, de
+    gekozen levering en per onleesbare levering de reden.
     """
     db.commit()
     opslag = Jaarcijfers(db)
-    onleesbaar = set()
+    onleesbaar = {}
     for levering in opslag.leveringen(sleutel):
         opslag.vergrendel(sleutel)
         if opslag.bestaat(levering) and normalisatie.verouderd(opslag.reeks(levering)):
             try:
                 bron = opslag.levering(levering)
-            except (OSError, ValueError):
-                onleesbaar.add(levering)
+            except ValueError as fout:
+                onleesbaar[levering] = str(fout)
             else:
                 opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron))
         db.commit()
@@ -212,7 +213,7 @@ def werk_bij(db, sleutel):
     if actueel != vorige:
         opslag.kies(sleutel, actueel)
     db.commit()
-    return reeksen, actueel
+    return reeksen, actueel, onleesbaar
 
 
 def werk_alles_bij():
@@ -224,7 +225,8 @@ def werk_alles_bij():
         try:
             with verbinding() as db:
                 if sleutel := Jaarcijfers(db).onderneming(id):
-                    werk_bij(db, sleutel)
+                    for reden in werk_bij(db, sleutel)[2].values():
+                        print(f"{aandeel['naam']}: niet bijgewerkt. {reden}", flush=True)
                 notering = lees_notering(db, id, code)
                 if Prijzen(db).uitkomst(id, code):
                     _bereken_prijs(db, id, notering["isin"], code, notering["valuta"])
@@ -241,16 +243,19 @@ def ontbrekende_bestanden(opslag, levering):
     return None
 
 
-def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None):
+def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
     """Wat er nu mis is met de jaarcijfers van een onderneming, of None.
 
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
     volgt de reden steeds uit de opgeslagen reeksen, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
+    `onleesbaar` noemt per levering die `werk_bij` niet kon bijwerken de reden; die blijft ook naast een andere fout zichtbaar.
     """
+    redenen = " ".join((onleesbaar or {}).values())
+    bijwerken = redenen and f"{redenen} Daardoor is het bijwerken mislukt. De opgeslagen cijfers blijven staan."
     opgehaald_op = normalisatie.laatst_opgehaald(reeksen)
     if fout and (begonnen_op is None or opgehaald_op is None or opgehaald_op <= begonnen_op):
-        return fout
-    return ontbrekende_bestanden(opslag, actueel) or normalisatie.voorbehoud(reeksen, actueel)
+        return f"{fout} {bijwerken}" if bijwerken and redenen not in fout else fout
+    return bijwerken or ontbrekende_bestanden(opslag, actueel) or normalisatie.voorbehoud(reeksen, actueel)
 
 
 def overgang(db):
@@ -300,10 +305,10 @@ def status_verdienkracht(id: int, code: str):
 def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
     with verbinding() as db:
         opslag = Jaarcijfers(db)
-        analyse, reeksen, actueel = None, {}, None
+        analyse, reeksen, actueel, onleesbaar = None, {}, None, {}
         if not ververs and (sleutel := opslag.onderneming(id)):
             # Bij openen wordt onderbroken of verouderd werk ingehaald.
-            reeksen, actueel = werk_bij(db, sleutel)
+            reeksen, actueel, onleesbaar = werk_bij(db, sleutel)
             analyse = opslag.uitkomst(actueel, "verdienkracht")
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
@@ -328,7 +333,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
                 WHERE aandeel = %s AND code = %s
             """, (klik, id, code))
         if not bezig and not ververs:
-            fout = melding(opslag, reeksen, actueel, fout, begonnen_op)
+            fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -567,7 +572,7 @@ def verzamel(id, code, isin, ververs):
                   f"{', '.join(uitkomst.opgevraagd) or 'geen'}", flush=True)
             with verbinding() as db:
                 # Waarom een nieuwe levering niet is gekozen, volgt bij het openen uit de reeksen (`melding`).
-                _, actueel = werk_bij(db, uitkomst.sleutel)
+                _, actueel, _ = werk_bij(db, uitkomst.sleutel)
                 controleer_notering(db, id, code)
                 rond_af(db, id, code)
     except (ValueError, Ontbreekt) as fout:
@@ -628,7 +633,7 @@ def zet_klaar(lijst, verwacht, *codes):
 def _zet_klaar(cache, vermelding):
     item = vermelding.item
     isin, code, sleutel = item["isin"], item["code"], item["onderneming"]
-    naam, valuta = normalisatie.notering(cache.levering(bewijs(item)).bestanden)
+    naam, valuta = normalisatie.notering(cache.identificatie(item).bestanden)
     ticker, _, beurs = code.rpartition(".")
     with verbinding() as db:
         aandeel, nieuw = Aandelen(db).voeg_toe(Notering(isin, naam, ticker, beurs, valuta))
@@ -639,7 +644,7 @@ def _zet_klaar(cache, vermelding):
         id_ = Verdienkracht(aandeel["id"]).neem_op(opslag, sleutel, [vermelding])
         opslag.koppel(aandeel["id"], sleutel, id_)
         # Vanaf hier dezelfde route als na het ophalen; werk_bij legt eerst het bovenstaande vast.
-        reeksen, actueel = werk_bij(db, sleutel)
+        reeksen, actueel, _ = werk_bij(db, sleutel)
         uitkomst = opslag.uitkomst(actueel, "verdienkracht") if actueel else None
     tijden = sorted(b["opgehaald_op"] for b in item["bestanden"])
     stand = ("geen bruikbare jaarcijfers: " + (normalisatie.reden(reeksen[id_]) or "onbekend") if actueel != id_

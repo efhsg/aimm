@@ -1,5 +1,6 @@
 """Controleer dat Opslag de jaarcijfers en analyse-uitkomst van elke levering als JSON kan bewaren: de vaste lijst
-en daarnaast van elke onderneming in het register de levering die Normalisatie kiest, als die niet in de lijst staat.
+en daarnaast bij elk ISIN in het register de levering die Normalisatie kiest, als die niet in de lijst staat. Opslag
+koppelt daarbij een ISIN aan een onderneming zoals bij hergebruik.
 
 Draait in het api-image van de werkmap, zonder netwerk en zonder database, met de gedeelde broncache
 alleen-lezen gekoppeld (zie opslagcontrole.sh). Opslag leest en controleert de lijst en elke levering;
@@ -14,8 +15,9 @@ controle niet rood. Zij ziet alleen posten die Normalisatie via de koppeltabelle
 
     opslagcontrole.py <cache> <lijst> <sha256>
 
-Status 0 alleen als elke levering is gelezen, verwerkt en omgezet. Anders noemt de uitvoer per levering de
-notering, de fout en het pad naar de waarde.
+Status 0 alleen als elke levering is gelezen, verwerkt en omgezet en geen ISIN tegenstrijdig is gekoppeld.
+Anders noemt de uitvoer per levering de notering, de fout en het pad naar de waarde, en per tegenstrijdig ISIN de
+sleutels.
 """
 
 import json
@@ -169,25 +171,26 @@ def main(cache, lijst, verwacht):
     begin = time.monotonic()
     _zonder_netwerk()
     try:
-        broncache = Broncache(cache)
+        broncache = Broncache(cache, voorlopig=normalisatie.voorlopig)
         leveringen = broncache.selectie(lijst, verwacht)
-        geregistreerd = broncache.geregistreerd()
+        geregistreerd, strijdig = broncache.registerkeuze()
     except Exception as fout:  # noqa: BLE001 - zonder lijst is er niets gecontroleerd
         print(f"Resultaat: rood, de lijst {lijst} of het register is niet leesbaar: {fout}")
         return 1
     print(f"Lijst {lijst}, SHA-256 {verwacht}: {len(leveringen)} leveringen", flush=True)
     vast = {kenmerk(item) for item in leveringen}
     # Eén geregistreerde levering is vanzelf de gekozen levering; staat zij in de lijst, dan is zij al getoetst.
-    kandidaten = {onderneming: [v.item for v in vermeldingen] for onderneming, vermeldingen in geregistreerd.items()
+    kandidaten = {onderneming: vermeldingen for onderneming, vermeldingen in geregistreerd.items()
                   if len(vermeldingen) > 1 or kenmerk(vermeldingen[0].item) not in vast}
     # De grootste leveringen eerst, zodat de delen gelijk eindigen. Elk deel leest één levering tegelijk.
-    volgorde = sorted(leveringen + [item for items in kandidaten.values() for item in items], key=lambda i: -len(i["bestanden"]))
+    items = {kenmerk(i): i for i in leveringen + [v.item for vermeldingen in kandidaten.values() for v in vermeldingen]}
+    volgorde = sorted(items, key=lambda k: -len(items[k]["bestanden"]))
     fouten, getoond = 0, []
     # Fork: het script komt via stdin en is in een nieuw proces niet opnieuw te laden.
     with multiprocessing.get_context("fork").Pool(min(DELEN, os.cpu_count() or 1), maxtasksperchild=1) as delen:
-        taken = {str(item["id"]): delen.apply_async(controleer, (cache, item)) for item in volgorde}
+        taken = {k: delen.apply_async(controleer, (cache, items[k])) for k in volgorde}
         for item in leveringen:
-            fout, duur, reeks = taken[str(item["id"])].get()
+            fout, duur, reeks = taken[kenmerk(item)].get()
             fouten += fout is not None
             _toon(item, f"{lijst} #{item['id']}", fout, duur)
             if reeks:
@@ -195,29 +198,33 @@ def main(cache, lijst, verwacht):
                 _toon_dekking(reeks)
         uit_register = 0
         print(f"Register: {len(geregistreerd)} ondernemingen; daarnaast getoetst:", flush=True)
-        for items in kandidaten.values():
-            uitkomsten = {i: taken[str(item["id"])].get() for i, item in enumerate(items)}
+        for vermeldingen in kandidaten.values():
+            uitkomsten = {i: taken[kenmerk(v.item)].get() for i, v in enumerate(vermeldingen)}
             if mislukt := [i for i, (fout, _, _) in uitkomsten.items() if fout]:
                 getoetst = mislukt  # zonder elke uitkomst staat de keuze niet vast
             else:
                 keuze = normalisatie.gegevensbasis({i: reeks for i, (_, _, reeks) in uitkomsten.items()})
-                getoetst = [] if kenmerk(items[keuze]) in vast else [keuze]
+                getoetst = [] if kenmerk(vermeldingen[keuze].item) in vast else [keuze]
             for i in getoetst:
                 fout, duur, reeks = uitkomsten[i]
+                item = vermeldingen[i].item
                 fouten += fout is not None
                 uit_register += 1
-                _toon(items[i], f"register #{items[i]['id']}", fout, duur, _naam(broncache, items[i]))
+                _toon(item, vermeldingen[i].kenmerk, fout, duur, _naam(broncache, item))
                 if reeks:
-                    getoond.append((items[i]["code"], reeks))
+                    getoond.append((item["code"], reeks))
                     _toon_dekking(reeks)
         if not uit_register:
             print("  geen")
+        for reden in strijdig:
+            print(f"  fout  tegenstrijdige koppeling, geen levering gekozen: {reden}", flush=True)
     _toon_totaal(getoond)
     totaal = len(leveringen) + uit_register
-    print(f"\nResultaat: {'groen' if not fouten else 'rood'}, {totaal - fouten} van {totaal} leveringen "
-          f"verwerkt en als geldige JSON voor Opslag omgezet ({len(leveringen)} uit {lijst}, {uit_register} uit het register)")
+    print(f"\nResultaat: {'rood' if fouten or strijdig else 'groen'}, {totaal - fouten} van {totaal} leveringen "
+          f"verwerkt en als geldige JSON voor Opslag omgezet ({len(leveringen)} uit {lijst}, {uit_register} uit het register)"
+          + (f"; {len(strijdig)} ISIN's tegenstrijdig gekoppeld" if strijdig else ""))
     print(f"Duur: {time.monotonic() - begin:.0f} s")
-    return 1 if fouten else 0
+    return 1 if fouten or strijdig else 0
 
 
 if __name__ == "__main__":

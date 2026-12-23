@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from . import normalisatie
-from .brondata import IDENTIFICATIE
 from .opslag import bewijs, kenmerk
 
 
@@ -29,7 +28,7 @@ def _bevestigd(cache, item, bekend=None):
     sleutels die al vastliggen. Onleesbaar bewijs is een fout."""
     if not normalisatie.kan_bevestigen(item["onderneming"]):
         return set()
-    sleutels = bekend if bekend is not None else normalisatie.bevestigt(cache.levering(bewijs(item)))
+    sleutels = bekend if bekend is not None else normalisatie.bevestigt(cache.identificatie(item))
     return {(item["onderneming"], s) for s in sleutels}
 
 
@@ -150,8 +149,8 @@ def ruim_op(db, opslag, sleutel=None):
         nodig = {*oordeel.blijft, *oordeel.als_bewijs} | {
             r["id"] for r in rijen if r["actueel"] and r["in_lijst"] or sleutel and r["huidig"] == sleutel}
         items = {r["id"]: opslag.item(r["id"]) for r in rijen}
-        gemist = {i: bronnen for i in sorted(nodig) if (bronnen := [
-            b for b in opslag.ontbrekend(i) if i not in oordeel.als_bewijs or b in IDENTIFICATIE])}
+        gemist = {i: plekken for i in sorted(nodig) if (
+            plekken := cache.ontbrekend(bewijs(items[i]) if i in oordeel.als_bewijs else items[i]))}
         if gemist:
             return Oordeel(gemist=gemist, gestopt="Bestanden van bewaarde leveringen ontbreken in de broncache.")
         oude = {i: items[i] for i in oordeel.weg + oordeel.als_bewijs}

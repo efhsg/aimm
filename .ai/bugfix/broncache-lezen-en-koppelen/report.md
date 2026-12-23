@@ -86,3 +86,42 @@ geheugen een afwijking. De gedeelde cache blijft alleen-lezen.
 3. De bestaande opslagcontrole op de ongewijzigde cache en de architectuurcontrole
    slagen. Dezelfde bruikbare leveringen geven dezelfde uitkomsten. Benoem de
    geraakte aanroepers en het bewijs kort in dit rapport.
+
+## Reparatie
+
+**Oorzaak.** `levering`, `controleer` en `Jaarcijfers` lazen bestanden elk op hun eigen manier, met eigen
+meldingen. De sleutelkeuze faalde pas bij twee sleutels, waardoor een vergeten `voorlopig` onzichtbaar bleef.
+De opslagcontrole groepeerde per registersleutel, het hergebruik per ISIN.
+
+**Herstel in [Opslag](../../../backend/aimm/opslag.py).**
+
+- `Broncache._gelezen` leest en controleert elk bestand van een levering of bevestiging, één tegelijk. `levering`,
+  `identificatie`, `controleer`, `neem_over` en alle leesroutes van `Jaarcijfers` gebruiken haar. Elke leesfout is
+  een ValueError met levering, bron en oorzaak; een bevestiging noemt haar ISIN, noteringscode en hoofdlevering.
+  De aanwezigheidscontrole gebruikt dezelfde plek en ziet nu ook bij openen de bevestiging.
+- Wie sleutels weegt zonder `voorlopig`, krijgt altijd een TypeError, ook bij één sleutel. Alleen lezen kan zonder.
+- `registerkeuze` geeft de opslagcontrole per ISIN de keuze van `beschikbaar` en noemt elk ISIN met een strijdige
+  koppeling. `geregistreerd` groepeert als voorheen en dient alleen nog de bewaarregels van opruimen.
+
+**Geraakte aanroepers.** `werk_bij` geeft per onleesbare levering de reden terug. `melding` toont die bij openen,
+ook naast een eerdere fout, en het log noemt haar na een start. Verder `opruimen.py`, `bronlevering.py`,
+`opslagcontrole.py` (rood bij een strijdig ISIN) en de README. `broncache.py`, `vergelijk.py` en `herstelproef.py`
+volgen vanzelf. `proef_overgang.py` werkte niet meer: het nagebootste antwoord miste `headers`, dat het ophalen
+sinds de gzip-ondersteuning leest. Dat is hersteld.
+
+**Bewijs.** De gedeelde cache bleef alleen-lezen; afwijkingen stonden in het geheugen of in de eigen testomgeving.
+
+| Proef | Uitkomst |
+|---|---|
+| Shell `7012c9d6e20c`, GLEIF beschadigd, OSError, geen toegang of ontbrekend | Hergebruik en controle: `Levering 7012c9d6e20c · GLEIF is onleesbaar of beschadigd:` met de oorzaak |
+| Verversen van Apple, identificatiebestand van levering 4 via de database beschadigd of met OSError | `Levering 4 · EODHD is onleesbaar of beschadigd: …`, geen interne fout |
+| Overgangsproef, bestand ontbreekt alleen in de bevestiging van A, dan `ververs-a` | Geen bronvraag; `Bevestiging NLPROEF09HB1 PROEFB.AS van levering 5 · EODHD …`. De aanwezigheidscontrole van database en register noemt dezelfde plek |
+| Verdienkracht openen met verouderde reeks en beschadigd bestand | Reeksen en uitkomsten ongewijzigd; het scherm toont levering, bron en oorzaak |
+| Opslagcontrole, voorlopige sleutel naast de LEI van Sligro, in het register of in een lijst | Kiest alleen de LEI-levering, zoals `beschikbaar`; 16 ondernemingen, status 0 |
+| Opslagcontrole, tweede LEI bij het ISIN van Sligro | Hergebruik stopt; ISIN en beide sleutels gemeld, geen keuze, status 1 |
+| Opslagcontrole op de ongewijzigde cache | 35 van 35 groen; uitvoer gelijk aan de startversie, op de rekentijden na |
+| `architectuur.sh` en `check.sh` | Geen schendingen; 279 tests geslaagd |
+
+**Grenzen.** De bronantwoorden in de overgangsproef zijn nagebootst; er is niets live opgehaald. Shell heeft geen
+bevestiging, daarom dient de overgangsproef daarvoor. Er kwam geen test bij: de bestaande test van de
+opvraagroute verlangt nu ook levering en bron in de melding.
