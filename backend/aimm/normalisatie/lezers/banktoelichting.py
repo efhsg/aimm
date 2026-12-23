@@ -313,9 +313,9 @@ def _zinnen(teksten):
 
 
 def _noemt_getal(zin, taal):
-    """Of de zin naast een datum, nootnummer of code zoals AT1 een getal noemt. AIMM leest zo'n getal niet: teken, valuta en periode kunnen overal in
-    de zin staan. Alleen een tabel geeft een bedrag."""
-    return bool(re.search(r"\d", re.sub(rf"\b(?:(?i:{taal.noot})|[A-Z]{{1,2}}\d[\d.]*)\b", " ", _MOMENT.sub(" ", zin))))
+    """Of de zin een getal noemt. AIMM leest zo'n getal niet: teken, valuta en periode kunnen overal in de zin staan, en 2035 kan een
+    jaar of een bedrag zijn. Alleen een nootverwijzing, de naam AT1 en het paragraafnummer vóór de zin zijn zeker geen bedrag."""
+    return bool(re.search(r"\d", re.sub(rf"\b(?i:{taal.noot})\b|\bAT1\b|^[A-Z]\d+(?:\.\d+)+ (?=[A-Z][a-z])", " ", zin)))
 
 
 def _spreekt_tegen(bedrag, bekend):
@@ -327,6 +327,9 @@ def _genoemd(rasters, taal, noemt, jaar, valuta):
     Een kolom telt mee als haar kop dit jaar noemt, ook naast een ander jaar, of geen jaar."""
     for raster in rasters:
         tabel = _Tabel(raster, taal, lambda koppen: not (jaren := _jaren(koppen)) or jaar in jaren)
+        # Staat er een bedrag als 2035 naast de naam, dan lijkt die regel een kop met een jaartal: niet eenduidig.
+        if re.search(taal.tellernaam, " ".join(tabel.hoek), re.I):
+            yield None
         for rij in tabel.rijen:
             if noemt(rij):
                 for soort in {tabel.soort(k) for k in tabel.kolommen if k in rij.cellen} - {"aantal", "per_aandeel"}:
