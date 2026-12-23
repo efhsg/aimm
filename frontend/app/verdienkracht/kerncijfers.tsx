@@ -122,13 +122,11 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
 function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; reeks: Jaar[] }) {
   const alsTekst = useTekstvorm();
   const metBedrag = reeks.filter(r => r.kas?.bedragen?.vrij != null);
-  const anker = vrij.bedrag != null ? reeks.at(-1)?.kas : metBedrag.at(-1)?.kas;
-  const inBeeld = metBedrag.filter(r => r.kas?.valuta === anker?.valuta);
-  // Een lijn verbindt alleen bedragen met dezelfde betekenis.
-  const betekenis = (r?: Jaar) => r && inBeeld.includes(r) ? JSON.stringify([r.kas?.basis, r.kas?.kasmaat?.voor.toSorted()]) : undefined;
+  const lijn = vrij.verloop;
+  const inBeeld = metBedrag.filter(r => lijn?.jaren.includes(r.jaar));
   const bij = (r: Jaar) => r.kas?.kasmaat?.markeringen;
-  const jaren = reeks.map((r, i) => ({ jaar: r.jaar, waarde: inBeeld.includes(r) ? getal(r.kas?.bedragen?.vrij) : undefined,
-    open: geschat(bij(r)), voor: r.kas?.kasmaat?.voor ?? [], sluitAan: betekenis(r) === betekenis(reeks[i - 1]) }));
+  const jaren = reeks.map(r => ({ jaar: r.jaar, waarde: inBeeld.includes(r) ? getal(r.kas?.bedragen?.vrij) : undefined,
+    open: geschat(bij(r)), voor: r.kas?.kasmaat?.voor ?? [], sluitAan: lijn?.verbonden.includes(r.jaar) }));
   const verloop = heeftVerloop(jaren);
   const getoond = reeks.filter(r => inBeeld.includes(r) || (vrij.bedrag != null && r.jaar === vrij.jaar));
   const perBetaling: Record<string, number[]> = {};
@@ -136,8 +134,6 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
   const markeringen = [...new Set([...vrij.kasmaat?.markeringen ?? [], ...vrij.verschil_markeringen ?? [], ...verloop ? inBeeld.flatMap(r => bij(r) ?? []) : []])];
   const elders = (rijen: Jaar[]) => rijen.filter(r => r.jaar !== vrij.jaar).map(r => r.jaar);
   const grens = elders(reeks.filter(r => !metBedrag.includes(r) && r.kas?.grenzen?.vrij));
-  const andereValuta = elders(metBedrag.filter(r => !inBeeld.includes(r)));
-  const andereBasis = elders(inBeeld.filter(r => r.kas?.basis !== anker?.basis));
   const deel = circa(vrij.verschil_markeringen);
   const verandering = vrij.bedrag == null ? vrij.reden : vrij.verschil != null
     ? <>{deel}{metTeken(Number(vrij.verschil), miljoen(Math.abs(Number(vrij.verschil))))}
@@ -149,7 +145,7 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
   return <Tegel naam="Kas na leases en rente" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
     getal={vrij.bedrag != null ? <strong>{vrij.grens && <small>{vrij.grens} </small>}{circa(vrij.kasmaat?.markeringen)}{miljoen(vrij.bedrag)}
       {" "}<small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
-    beeld={verloop && <AlleenScherm><Minigrafiek allePunten jaren={jaren} label={`Kas na leases en rente per jaar in miljoenen ${anker?.valuta}. ${jaren.map(j =>
+    beeld={verloop && <AlleenScherm><Minigrafiek allePunten jaren={jaren} label={`Kas na leases en rente per jaar in miljoenen ${lijn?.valuta}. ${jaren.map(j =>
       `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `${miljoen(j.waarde)}${j.open ? " (geschat)" : ""}${
         j.voor.length ? `, vóór ${opsomming.format(j.voor)}` : ""}`}`).join(". ")}.`}/></AlleenScherm>}
     vergelijking={oordeel ? <>{verandering}{verandering && " · "}{oordeel}</> : verandering}
@@ -157,8 +153,8 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
       schatting([(geschat(vrij.kasmaat?.markeringen) || geschat(vrij.verschil_markeringen)) && "≈", !alsTekst && verloop && jaren.some(j => j.open && j.waarde != null) && "open punt"], markeringen),
       ontbrekend(elders(reeks.filter(r => !metBedrag.includes(r) && !r.kas?.grenzen?.vrij))),
       grens.length > 0 && `alleen een bovengrens bekend in ${jarenreeks(grens)}`,
-      andereValuta.length > 0 && `andere valuta, niet in beeld: ${jarenreeks(andereValuta)}`,
-      andereBasis.length > 0 && `andere activiteiten in ${jarenreeks(andereBasis)}`,
+      !!lijn?.andere_valuta.length && `andere valuta, niet in beeld: ${jarenreeks(lijn.andere_valuta)}`,
+      !!lijn?.andere_activiteiten.length && `andere activiteiten in ${jarenreeks(lijn.andere_activiteiten)}`,
       ...begrenzing(vrij.kasmaat, vrij.valuta, perBetaling, getoond.length),
       vrij.grens_reden,
       vrij.groei_reden && `groeipercentage niet te berekenen: ${vrij.groei_reden}`,

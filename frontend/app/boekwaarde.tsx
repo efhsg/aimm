@@ -63,7 +63,7 @@ export function Boektegels({ a, achterstand, verdienkracht }: { a: Boekanalyse; 
         : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${reden(zonder)}`}
       status={[
         ...(b.aftrek ?? []).map(p => `${p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"} van ${bedrag(p.waarde)} tellen niet mee`),
-        kb.waarde != null && (aantal.bron === "SEC" ? `het aantal aandelen is van ${dag(aantal.peildatum!)}` : "het aantal aandelen heeft geen peildatum"),
+        kb.waarde != null && (aantal.peildatum ? `het aantal aandelen is van ${dag(aantal.peildatum)}` : "het aantal aandelen heeft geen peildatum"),
         b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}. ${zonderPunt(b.grens_reden!)}`, terugval, achterstand]}/>
     <Tegel naam="Rendement op boekwaarde" periode={b.boekjaar && `winst ${b.boekjaar}`} link={link}
       getal={<Getal v={rendement} eenheid="%"/>}
@@ -98,7 +98,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
   // Zelfde koers en winst, ander aantal aandelen: daardoor is dit niet het omgekeerde van koers / winst.
   const omgekeerd = opKoers.omgekeerd && [
     `Het omgekeerde van koers / winst is ${punt(opKoers.omgekeerd)}%. Dat deelt door het verwaterde, gewogen gemiddelde aantal aandelen over ${winst.boekjaar}; dit rendement door het aantal ${
-      aantal.bron === "SEC" ? `van ${dag(aantal.peildatum!)}` : "zonder peildatum bij EODHD"}.`];
+      aantal.peildatum ? `van ${dag(aantal.peildatum)}` : "zonder peildatum bij EODHD"}.`];
   return <Prijsbedragen titel="Van koers naar koers / boekwaarde, rendement op boekwaarde en koers / winst">
     <Rij naam="Koers" bij={koers.datum && `slotkoers ${dag(koers.datum)}`} reden={koers.reden}
       bedrag={koers.waarde && <>{perAandeel(koers.waarde, koers.valuta!, 8)}
@@ -112,7 +112,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       bedrag={(bw.wisselkoers ?? kw.wisselkoers) && `${miljoenen.format(Number(bw.wisselkoers ?? kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`}>
       {wissel.opgehaald_op && <p>Slotkoers van {wissel.van}{wissel.naar} bij EODHD, opgehaald op {ophaaldatum(wissel.opgehaald_op, "short")}.</p>}
     </Rij>}
-    <Rij grondslag naam="Aantal aandelen" bij={aantal.waarde && (aantal.bron === "SEC" ? `per ${dag(aantal.peildatum!)}` : "peildatum onbekend")}
+    <Rij grondslag naam="Aantal aandelen" bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "peildatum onbekend")}
       reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
       {aantal.bron && <Aantalbron a={a}/>}
     </Rij>

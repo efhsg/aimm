@@ -62,7 +62,7 @@ class Gedeeld:
     def _gekozen(vermeldingen):
         keuze = gekozen(vermeldingen)
         if keuze is not None:
-            keuze.cache.levering(keuze.item)  # elk bestand gelezen; een beschadiging stopt hier
+            keuze.cache.controleer(keuze.item)
         return keuze
 
     def beschikbaar(self, isin, code):

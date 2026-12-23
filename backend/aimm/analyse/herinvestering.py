@@ -30,7 +30,10 @@ def _jaar(kas):
         reden = ". ".join([f"{naam} open: {r}" for r, naam in redenen.items()] if len(redenen) == len(open_) else redenen)
         return {"reden": reden, "herkomst": {"verschil": {"reden": reden, "feiten": []}},
                 **({"grenzen": grenzen} if grenzen else {})}
-    uitkomst = {"verschil": str(Decimal(waarde(kas, "investeringen")) - Decimal(bedragen["vervanging"])),
+    verschil = Decimal(waarde(kas, "investeringen")) - Decimal(bedragen["vervanging"])
+    uitkomst = {"verschil": str(verschil),
+                # Een ondergrens onder nul bewijst geen tekort.
+                "betekenis": "overschot" if verschil >= 0 else "ondergrens" if grenzen else "tekort",
                 "herkomst": {"verschil": formule(_VERSCHIL, *((naam, ["kas", v]) for v, naam in _VELDEN.items()))}}
     # Normalisatie bepaalt de status; het verschil rust op hetzelfde bedrag.
     if status := herkomst["vervanging"].get("status"):
@@ -39,6 +42,11 @@ def _jaar(kas):
         uitkomst["grens"] = ". ".join(r for r in ((aankoop or {}).get("reden"), kas.get("bovengrens")) if r)
         uitkomst["grenzen"] = {**grenzen, "verschil": "minstens"}
     return uitkomst
+
+
+def _beantwoordt(uitkomst):
+    """Of dit jaar zegt of het bedrijf meer investeert dan vervanging vraagt. Een ondergrens zegt dat alleen boven nul."""
+    return "verschil" in uitkomst and ("verschil" not in uitkomst.get("grenzen", {}) or Decimal(uitkomst["verschil"]) > 0)
 
 
 def _periode(jaren):
@@ -59,7 +67,8 @@ def _periode(jaren):
             uitgesloten[str(rij["jaar"])] = reden
         else:
             paren.append(rij)
-    periode = {"jaren": sorted(r["jaar"] for r in paren), "uitgesloten": uitgesloten}
+    periode = {"jaren": sorted(r["jaar"] for r in paren), "uitgesloten": uitgesloten,
+               "beantwoord": any(map(_beantwoordt, (r["herinvestering"] for r in jaren)))}
     if any("vervanging" in r["herinvestering"].get("grenzen", {}) for r in jaren):
         periode["grens_uitleg"] = _GRENS
     if any(r["kas"].get("met_immaterieel") for r in jaren):

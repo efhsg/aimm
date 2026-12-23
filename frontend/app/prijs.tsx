@@ -186,7 +186,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     ...gemiddeldpunt(gem),
     ...twaalf?.koers_winst?.waarde ? [{ waarde: twaalf.koers_winst.waarde, naam: twaalfTot(twaalf.eind!), leeftijd: oud(twaalf.leeftijd!),
       soort: "twaalf" as const, geschat: true }] : []];
-  const deel = tussentijds(twaalf, winst.boekjaar);
+  const deel = tussentijds(twaalf);
   const band = h.reden === undefined && h.mediaan ? { laagste: h.laagste!, mediaan: h.mediaan, hoogste: h.hoogste!,
     jaren: h.jaren.filter(j => j.waarde).map(j => j.jaar) } : undefined;
   return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} aria-label="Prijsmaatstaven">
@@ -209,10 +209,10 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     <Tegel naam="Beurswaarde" periode={bw.waarde && `koers van ${dag(koers.datum!)}`}
       getal={bw.waarde ? <strong>{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}
       vergelijking={bw.waarde ? `${perAandeel(koers.waarde!, koers.valuta!)} × ${aandelen(aantal.waarde!)} aandelen` : bw.reden}
-      status={[bw.waarde && (aantal.bron === "SEC" ? `Aantal per ${dag(aantal.peildatum!)}`
+      status={[bw.waarde && (aantal.peildatum ? `Aantal per ${dag(aantal.peildatum)}`
         : `Aantal zonder peildatum; ${afwijking(aantal.verschil!)} het kwartaalcijfer per ${dag(aantal.controle!.datum)}`)]}/>
     <Kasrendement k={a.kasrendement} koersdag={koers.datum}/>
-    <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} koersdag={koers.datum} zonderPeildatum={aantal.bron !== "SEC"}/>
+    <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} koersdag={koers.datum}/>
   </ul>;
 }
 
@@ -355,7 +355,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     </Rij>
     <Twaalfrijen a={a}/>
     <Gemiddelderijen a={a}/>
-    <Rij naam="Aantal aandelen" bij={aantal.waarde && (aantal.bron === "SEC" ? `per ${dag(aantal.peildatum!)}` : "peildatum onbekend")}
+    <Rij naam="Aantal aandelen" bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "peildatum onbekend")}
       reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
       {aantal.bron && <Aantalbron a={a}/>}
     </Rij>
@@ -389,7 +389,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
 function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel } }: { a: Prijsanalyse }) {
   if (!t) return null;
   const { koers_winst: kw, koppeling } = t;
-  const deel = tussentijds(t, winst.boekjaar);
+  const deel = tussentijds(t);
   const gezocht = t.gezocht_op && <p>{zoekdatum(t.gezocht_op)}.</p>;
   return <>
     {(["lopend", "vorig"] as const).map(welk => {

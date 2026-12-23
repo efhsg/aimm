@@ -446,21 +446,11 @@ class Verdienkracht:
     def __init__(self, id):
         self.id, self.cache = id, broncache()
 
-    @staticmethod
-    def _gecontroleerd(opslag, levering):
-        """De levering pas na controle van elk bestand bij het lezen; een ontbrekend of beschadigd bestand stopt."""
-        if levering is not None:
-            try:
-                opslag.levering(levering)
-            except (OSError, ValueError) as fout:
-                raise ValueError(f"De bronbestanden van levering {levering} zijn onleesbaar of beschadigd: {fout}") from fout
-        return levering
-
     def beschikbaar(self, isin, code):
         with verbinding() as db:
             opslag = Jaarcijfers(db, self.cache)
             registratie = opslag.onderneming(self.id)
-            actueel = self._gecontroleerd(opslag, opslag.actuele_levering(registratie) if registratie else None)
+            actueel = opslag.leesbare_levering(registratie) if registratie else None
             try:
                 # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.
                 sleutel, vermeldingen = self.cache.beschikbaar(
@@ -541,7 +531,7 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             self._toets(opslag, sleutel, kenmerken)
             # De eerste identificatie van een nieuw aandeel ververst de gegevensbasis niet.
-            if not self._gecontroleerd(opslag, opslag.actuele_levering(sleutel)):
+            if opslag.leesbare_levering(sleutel) is None:
                 vorige = normalisatie.voorgangers(kenmerken)
                 if self.neem_op(opslag, sleutel, self.cache.van(sleutel, vorige=vorige)) is None:
                     return None

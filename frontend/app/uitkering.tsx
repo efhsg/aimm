@@ -22,7 +22,8 @@ type Jaar = {
 export type Rekendag = { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string };
 export type Uitkering = { reden: string } | {
   reden?: undefined; jaren: Jaar[];
-  rendement: Uitkomst & Rekendag & { dividend?: Uitkomst; inkoop?: Uitkomst };
+  /** `geschat`: waarom een rendement met een waarde een schatting is. */
+  rendement: Uitkomst & Rekendag & { dividend?: Uitkomst; inkoop?: Uitkomst; geschat?: string };
   /** `apart`: jaren met alleen een bovengrens voor de kas, naast jaren met een bedrag. */
   periode: Aandeel & { jaren: number[]; apart: number[]; uitgesloten: Record<string, string>; kas?: Kas; som?: Uitkomst };
   /** De jaren waarin vaststaat dat de uitkering groter was dan de kas. */
@@ -46,11 +47,7 @@ function delen(j: Jaar) {
 }
 
 /** Wat het laatste boekjaar uitkeerde tegenover de beurswaarde, met het kasrendement op dezelfde schaal. */
-export function Uitkeringsrendement({ u, kas: k, koersdag, zonderPeildatum }: {
-  u: Uitkering; kas: Kasrendement; koersdag?: string;
-  /** Het aantal aandelen in de beurswaarde heeft geen peildatum. */
-  zonderPeildatum: boolean;
-}) {
+export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas: Kasrendement; koersdag?: string }) {
   if (u.reden !== undefined) return <Tegel naam="Uitkeringsrendement" getal={<Ontbreekt/>} vergelijking={u.reden} status={[]}/>;
   const { rendement: r } = u;
   const j = u.jaren.at(-1)!;
@@ -62,14 +59,14 @@ export function Uitkeringsrendement({ u, kas: k, koersdag, zonderPeildatum }: {
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
     getal={r.waarde == null ? <Ontbreekt/>
-      : <strong>{r.grens && <small>{r.grens} </small>}{zonderPeildatum && "≈ "}{punt(r.waarde)}%</strong>}
+      : <strong>{r.grens && <small>{r.grens} </small>}{r.geschat && "≈ "}{punt(r.waarde)}%</strong>}
     beeld={r.waarde != null && <Balk r={r} kas={k}/>}
     vergelijking={<>
       {r.waarde == null && r.reden && <>{r.reden}<br/></>}
       {[r.waarde == null ? bedragen : percentages, tegenKas].filter(Boolean).join(" · ")}</>}
     status={[
       r.waarde != null && r.terugval && `Berekend op ${dag(r.datum!)}; voor ${dag(koersdag!)} ontbreekt nog de wisselkoers`,
-      r.waarde != null && zonderPeildatum && "≈: het aantal aandelen heeft geen peildatum",
+      r.geschat && `≈: ${r.geschat}`,
       ...deelredenen(j),
       ...tegenKas ? [geschat(maat?.markeringen) && "≈ van de kas: geschat", afleiding(maat?.markeringen), ...voorbehoud(maat, j.kas.valuta),
         j.kas.grens_reden && klein(j.kas.grens_reden), klein(GROEP)]

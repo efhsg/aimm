@@ -292,6 +292,15 @@ class Broncache:
         return Levering(item["onderneming"], item["isin"], item["code"], bestanden,
                         self.levering(bevestiging) if bevestiging else None)
 
+    def controleer(self, item):
+        """Lees elk bestand van de levering en van haar bevestiging. Een ontbrekend of beschadigd bestand stopt met de oorzaak.
+        Alleen hier beslist Opslag of een levering leesbaar is, voor elke route die haar wil hergebruiken."""
+        for b in _bestanden(item):
+            try:
+                self.lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])})
+            except (OSError, ValueError) as fout:
+                raise ValueError(f"De bronbestanden van levering {item['id']} zijn onleesbaar of beschadigd: {fout}") from fout
+
     # ------------------------------------------------------------ zoeken in register en lijsten
 
     def _controlegetal(self, naam):
@@ -986,6 +995,13 @@ class Jaarcijfers:
     def actuele_levering(self, sleutel):
         rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
         return rij["actueel"] if rij else None
+
+    def leesbare_levering(self, sleutel):
+        """De actuele levering, pas nadat elk bestand is gelezen en gecontroleerd."""
+        levering = self.actuele_levering(sleutel)
+        if levering is not None:
+            self.cache.controleer({"id": levering, **self.item(levering)})
+        return levering
 
     def nieuwe_levering(self, sleutel, isin, code, volledig=True, bevestiging=None):
         return self.db.execute("""

@@ -192,7 +192,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const uitgave = (naam: string, veld: string) => alsTekst ? { naam: `Af: ${klein(naam)}`, tekst: teken(veld) + miljoen(b[veld]) }
     : { naam, tekst: teken(veld) + aftrek(b[veld]) };
   const staven: Staaf[] = [
-    { naam: "Operationele kasstroom", van: 0, tot: Number(b.operationeel), soort: styles.kasstroom, tekst: miljoen(b.operationeel) },
+    { naam: namen.operationeel!, van: 0, tot: Number(b.operationeel), soort: styles.kasstroom, tekst: miljoen(b.operationeel) },
     { ...uitgave(stand.aftrek, stand.uitgave), van: Number(b[stand.saldo]), tot: Number(b.operationeel), soort: styles.investering, grens: kasgrens(kas, stand.uitgave) },
     { naam: stand.naam, van: 0, tot: Number(b[stand.saldo]), soort: styles.vrijekas, tekst: teken(stand.saldo) + miljoen(b[stand.saldo]), grens: kasgrens(kas, stand.saldo) },
   ];
@@ -201,9 +201,9 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
     // Na de vrije kasstroom de leasebetalingen en het saldo; een ontbrekende of al verwerkte post is een vak zonder hoogte.
     let na = Number(b.na_investeringen);
     if (b.leases != null) {
-      staven.push({ ...uitgave("Leases", "leases"), van: na - Number(b.leases), tot: na, soort: styles.lease });
+      staven.push({ ...uitgave(namen.leases!, "leases"), van: na - Number(b.leases), tot: na, soort: styles.lease });
       na -= Number(b.leases);
-    } else staven.push({ naam: "Leases", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
+    } else staven.push({ naam: namen.leases!, van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     if (maat?.posten?.saldo_rente === "verwerkt") staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Al verwerkt" });
     else if (b.saldo_rente == null) staven.push({ naam: "Rente en dividend", van: na, tot: na, tekst: "", vak: "Ontbreekt" });
     else {
@@ -211,7 +211,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
       staven.push({ naam: "Rente en dividend", van: Math.min(na, na + saldo), tot: Math.max(na, na + saldo),
         soort: saldo < 0 ? styles.rentesaldo : styles.optelling, tekst: saldo < 0 ? aftrek(b.saldo_rente) : saldo > 0 ? `+${miljoen(b.saldo_rente)}` : miljoen(0) });
     }
-    staven.push({ naam: namen.vrij ?? "Kas na leases en rente", van: 0, tot: Number(b.vrij), soort: styles.vrijekas, tekst: teken("vrij") + miljoen(b.vrij), grens: kasgrens(kas, "vrij") });
+    staven.push({ naam: namen.vrij!, van: 0, tot: Number(b.vrij), soort: styles.vrijekas, tekst: teken("vrij") + miljoen(b.vrij), grens: kasgrens(kas, "vrij") });
   }
   const winst = vergelijkbaar && b.groepswinst != null ? Number(b.groepswinst) : undefined;
   const getallen = staven.flatMap(({ van, tot }) => [van, tot]).concat(winst ?? []);

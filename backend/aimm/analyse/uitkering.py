@@ -14,15 +14,16 @@ _SOORTEN = ("dividend", "inkoop")
 _GEEN = {"reden": "Er is geen jaarverslag met kasstromen over dit boekjaar verwerkt."}
 
 
-def uitkering(verdienkracht, uitkeringen, jaren, noemer):
+def uitkering(verdienkracht, uitkeringen, jaren, noemer, geschat=None):
     """`uitkeringen`: dividend en inkoop per boekjaar. `jaren`: hoeveel boekjaren tellen. `noemer`: valuta -> de beurswaarde op de
-    rekendag van het kasrendement, met de dag en de koersen, of de reden waarom zij open is."""
+    rekendag van het kasrendement, met de dag en de koersen, of de reden waarom zij open is.
+    `geschat`: waarom die beurswaarde een schatting is; een rendement met een waarde neemt dat over."""
     if not verdienkracht.get("kerncijfers"):
         return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met dividend en inkoop."}
     per_jaar = {u["jaar"]: u for u in uitkeringen}
     rijen = [(r, _jaar(r, per_jaar.get(r["jaar"], {}))) for r in verdienkracht["jaren"][-jaren:]]
     uit = [u for _, u in rijen]
-    return {"jaren": uit, "rendement": _rendement(uit[-1], noemer), "periode": _periode(rijen),
+    return {"jaren": uit, "rendement": _rendement(uit[-1], noemer, geschat), "periode": _periode(rijen),
             "groter": [u["jaar"] for u in uit if u["verschil"].get("bewijst") == "tekort"]}
 
 
@@ -123,7 +124,7 @@ def _periode(rijen):
     return {**uit, "kas": kas, "som": som, **_aandeel(som, kas)}
 
 
-def _rendement(jaar, noemer):
+def _rendement(jaar, noemer, geschat):
     """Dividend, inkoop en hun som als percentage van de beurswaarde. Blijft een deel open, dan blijft het andere staan."""
     if "valuta" not in jaar:
         return {"reden": jaar["som"]["reden"]}
@@ -135,7 +136,8 @@ def _rendement(jaar, noemer):
     def deel(bedrag):
         return _met_grens(Decimal(bedrag["waarde"]) / beurswaarde * 100, bedrag.get("grens")) if "waarde" in bedrag else {"reden": bedrag["reden"]}
 
-    return {**dag, **{soort: deel(jaar[soort]) for soort in _SOORTEN}, **deel(jaar["som"])}
+    som = deel(jaar["som"])
+    return {**dag, **{soort: deel(jaar[soort]) for soort in _SOORTEN}, **som, **({"geschat": geschat} if geschat and "waarde" in som else {})}
 
 
 def _met_grens(waarde, grens):

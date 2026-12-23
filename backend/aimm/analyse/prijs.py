@@ -24,12 +24,14 @@ from .uitkering import uitkering
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten.
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 18
+PRIJSVERSIE = 19
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
 OUDSTE = 12
 PERIODEN = (10, 5, 3, 1)
+# De duur in dagen van een verslagperiode vanaf het begin van het boekjaar.
+_PERIODENAMEN = ((91, "kwartaal"), (182, "halfjaar"), (274, "negen maanden"))
 _MET_BOEKWAARDE = ("bank", "verzekeraar")
 
 
@@ -73,8 +75,9 @@ def _uitkomst(reeks, gegevens, verdienkracht):
                 "verloop": verloop, "winst": winst, "koers_winst": koers_winst, **boekwaarde}
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
+    geschat = None if "peildatum" in aantal else "het aantal aandelen heeft geen peildatum"
     uitgekeerd = uitkering(verdienkracht, (reeks or {}).get("uitkering") or (), PRIJSJAREN, lambda valuta: _op_rekendag(
-        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]))
+        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]), geschat)
     twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
     gemiddeld = _gemiddelde_winst(gegevens["historie"], winst, koers, eenheid, gegevens, verloop["punten"])
     historie = _historie(gegevens.pop("historie"), koers, eenheid, gegevens["splitsingen"])
@@ -224,6 +227,9 @@ def _twaalf_maanden(bericht, basis, winst, koers, eenheid, gegevens, punten):
     uit = {**uit, "valuta": winst["valuta"], "termen": termen}
     if reden := next((_termreden(t, bericht["bericht"], winst) for t in termen.values() if t.get("waarde") is None), None):
         return {**uit, "reden": reden}
+    # Normalisatie laat de lopende periode direct na de jaarwinst beginnen; zij hoort dus bij het volgende boekjaar.
+    uit = {**uit, "periode": _periodenaam(termen["lopend"]), "termen": {
+        naam: {**t, "jaar": winst["boekjaar"] + (naam == "lopend")} for naam, t in termen.items()}}
     van = basis["jaar"].get(soort) or basis["jaar"].get("alle") or {}
     if "splitsingen" not in van:
         return {**uit, "reden": _andere_basis(van.get("onzeker") or {"soort": "splitsingshistorie", "tot": None}, "de drie bedragen")}
@@ -234,6 +240,13 @@ def _twaalf_maanden(bericht, basis, winst, koers, eenheid, gegevens, punten):
                                koers, eenheid, gegevens, punten)
     dag = verhouding.get("datum") or koers.get("datum")
     return {**uit, "koers_winst": verhouding, **({"leeftijd": _maanden(uit["eind"], dag)} if dag and dag >= uit["eind"] else {})}
+
+
+def _periodenaam(term):
+    """De verslagperiode vanaf het begin van het boekjaar. Een kwartaal van een wekenjaar kan een week afwijken."""
+    dagen = (date.fromisoformat(term["eind"]) - date.fromisoformat(term["start"])).days + 1
+    naam = next((naam for duur, naam in _PERIODENAMEN if abs(duur - dagen) <= 8), f"{round(dagen / 7)} weken")
+    return f"eerste {naam}"
 
 
 def _koers_twaalf(som, eind, bericht, valuta, basis, koers, eenheid, gegevens, punten):

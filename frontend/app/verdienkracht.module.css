@@ -533,10 +533,11 @@
   gap: var(--s5);
 }
 
-/* Per regel de naam, het bedrag of de status en een liggende staaf vanaf één nullijn. */
+/* Per regel de naam, het bedrag of de status en een liggende staaf vanaf één nullijn. Een lange naam breekt tussen
+   woorden af, zodat op elke breedte ruimte voor de staven blijft. */
 .waterval {
   display: grid;
-  grid-template-columns: max-content auto 1fr;
+  grid-template-columns: fit-content(max(9.5rem, 50%)) auto 1fr;
   column-gap: var(--s2);
   margin: 0;
   padding: 0;
@@ -554,10 +555,11 @@
   padding: var(--s1) 0;
   font-size: var(--fs-2);
   line-height: 1.25;
-  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .waterval .wbedrag, .waterval .onbekend {
+  white-space: nowrap;
   justify-self: end;
   font-variant-numeric: tabular-nums;
 }
@@ -605,6 +607,7 @@
 }
 
 @media (max-width: 480px) {
+  .waterval { grid-template-columns: fit-content(8.6rem) auto 1fr; }
   .waterval :is(.wnaam, .wbedrag, .onbekend) { font-size: var(--fs-1); }
 }
 

@@ -135,6 +135,7 @@ def analyseer(reeks: dict) -> dict:
         for veld in ("marge", "omloop"):
             if rij.get("voorbehoud") and "waarde" in rij["kapitaal"][veld]:
                 rij["kapitaal"][veld]["voorbehoud"] = rij["voorbehoud"]
+        _licht_standen_toe(rij)
     _markeer_overgang(analyse["jaren"])
     if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"]):
         analyse["kapitaal"]["voorbehoud"] = voorbehoud
@@ -158,3 +159,27 @@ def _kapitaal(stand):
 _kapitaal.deel = "voortgezet"
 _kapitaal.herkomst = ("Totale activa − kortlopende verplichtingen",
                       ("Totale activa", "activa"), ("Kortlopende verplichtingen", "kortlopend"))
+
+
+def _licht_standen_toe(rij):
+    """Leg per balans naast het aangewend kapitaal vast welke uitsplitsing zij gebruikt en wat haar kortlopende verplichtingen omvatten."""
+    for deel, uitkomst in ((rij, rij["kapitaal"]), (rij.get("omloopbasis", {}), rij["kapitaal"].get("omloopbasis"))):
+        if toelichting := {kant: uit for kant in ("begin", "eind") if (uit := _toelichting(deel.get(kant) or {}))}:
+            uitkomst["toelichting"] = toelichting
+
+
+def _toelichting(stand):
+    uit = {}
+    if deel := stand.get("voortgezet"):
+        uit["uitsplitsing"] = _segment(deel, "activa")[-1] if deel.get("via_segment") else "Uitsplitsing"
+    elif segment := stand.get("segmentactiva"):
+        uit["uitsplitsing"] = " · ".join(_segment(segment, "voortgezet"))
+    if stand.get("afgeleid") and stand.get("kortlopend") is not None:
+        uit["kortlopend"] = "inclusief de afzonderlijk vermelde verplichtingen van onderdelen die te koop staan"
+    return uit
+
+
+def _segment(deel, veld):
+    """Het begrip en het segmentlid, zonder voorvoegsel, waarmee de publicatie de afgestoten activiteiten uitsplitst."""
+    feiten = deel.get("herkomst", {}).get(veld, {}).get("feiten", ())
+    return next(([f["begrip"], f["lid"].rpartition(":")[2]] for f in feiten if f.get("lid")), ["Uitsplitsing"])

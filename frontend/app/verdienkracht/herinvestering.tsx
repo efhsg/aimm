@@ -23,10 +23,9 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const valutas = new Set(bekend.map(r => r.kas?.valuta));
   const grafiek = valutas.size === 1;
   const getal = (w?: string) => w == null ? undefined : Number(w);
-  const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {},
+  const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {}, betekenis: r.herinvestering?.betekenis,
     investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")) }));
-  // Een ondergrens beantwoordt de vraag alleen boven nul.
-  const beantwoord = grafiek && kolommen.some(k => k.verschil != null && (!k.grenzen.verschil || k.verschil > 0));
+  const beantwoord = grafiek && selectie.beantwoord;
   const jaarzin = (r: Jaar) => `${r.jaar}: ${regels.map(([veld, naam]) => {
     const w = getal(waarde(r, veld));
     return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;

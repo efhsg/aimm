@@ -4,7 +4,8 @@ import { dag, groot, klein, MIN, ophaaldatum, perAandeel, percentage } from "./v
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
-type Term<Feit> = { start: string; eind: string; waarde?: string | null; feit?: Feit };
+/** `jaar`: het boekjaar waarin de periode valt. */
+type Term<Feit> = { start: string; eind: string; waarde?: string | null; jaar?: number; feit?: Feit };
 type Verslagbewijs = { begrip: string; per_aandeel: boolean; jaar: number; valuta: string; esef: string; sec: string };
 /** De winst per aandeel sinds het jaarverslag, uit het laatste tussentijdse bericht bij de SEC. */
 export type Twaalfmaanden<Feit = unknown> = {
@@ -12,6 +13,8 @@ export type Twaalfmaanden<Feit = unknown> = {
   /** Het SEC-jaarverslag waarmee de onderneming uit ESEF is herkend. */
   koppeling?: { soort: string; jaar: number; referentie?: string; bekend_op?: string; link?: string | null; link_reden?: string | null;
     bedragen?: Verslagbewijs[] };
+  /** De naam van beide perioden, zodra hun bedragen bekend zijn. */
+  periode?: string;
   eind?: string; valuta?: string; termen?: { lopend?: Term<Feit>; vorig?: Term<Feit> };
   /** De som, met de jaarwinst op de aandelenbasis van het bericht. */
   waarde?: string; jaarwinst?: string; splitsingen?: Splitsing[]; leeftijd?: number;
@@ -23,25 +26,15 @@ export type Twaalfmaanden<Feit = unknown> = {
   ophalen?: boolean;
 };
 
-const DAG = 86_400_000;
-
-/** De verslagperiode vanaf het begin van het boekjaar. Een kwartaal van een wekenjaar kan een week afwijken. */
-function periodenaam({ start, eind }: Term<unknown>) {
-  const dagen = (Date.parse(eind) - Date.parse(start)) / DAG + 1;
-  const [, naam] = ([[91, "kwartaal"], [182, "halfjaar"], [274, "negen maanden"]] as const).find(([n]) => Math.abs(n - dagen) <= 8) ?? [];
-  return `eerste ${naam ?? `${Math.round(dagen / 7)} weken`}`;
-}
-
 /** "12 maanden t/m september 2026" */
 export const twaalfTot = (eind: string) => `12 maanden t/m ${
   new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${eind}T00:00:00Z`))}`;
 
 /** Het lopende boekjaar tot en met het laatste bericht en dezelfde periode een jaar eerder, als beide bekend zijn. */
-export function tussentijds<Feit>(t: Twaalfmaanden<Feit> | null | undefined, boekjaar?: number) {
+export function tussentijds<Feit>(t: Twaalfmaanden<Feit> | null | undefined) {
   const { lopend, vorig } = t?.termen ?? {};
-  if (lopend?.waarde == null || vorig?.waarde == null || boekjaar == null) return undefined;
-  return { naam: periodenaam(lopend), lopend: { ...lopend, waarde: lopend.waarde, jaar: boekjaar + 1 },
-    vorig: { ...vorig, waarde: vorig.waarde, jaar: boekjaar }, valuta: t!.valuta! };
+  if (!t?.periode || !lopend || !vorig) return undefined;
+  return { naam: t.periode, lopend: { waarde: lopend.waarde!, jaar: lopend.jaar! }, vorig: { waarde: vorig.waarde!, jaar: vorig.jaar! }, valuta: t.valuta! };
 }
 type Tussentijds = NonNullable<ReturnType<typeof tussentijds>>;
 
