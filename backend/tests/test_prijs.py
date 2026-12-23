@@ -345,3 +345,49 @@ def test_koers_en_winst_van_een_boekjaar_staan_op_dezelfde_aandelenbasis(verslag
     historie = analyse.prijs(reeks, gegevens)["historie"]
     jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)
     assert jaar.get("waarde") and f"{float(jaar['waarde']):.1f}" == verwacht if verwacht else jaar["reden"] and "waarde" not in jaar
+
+
+@pytest.mark.parametrize("verslagen, verwacht", [
+    # Netflix: de splitsing tussen de twee jaareinden zit in de koers, niet in de winst van het jaar ervoor.
+    ([verslag(2023, "2024-01-26", ["6.00"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    # Zit zij al in die winst, dan is er niets om te rekenen.
+    ([verslag(2023, "2024-03-15", ["2.00"]), verslag(2024, "2025-01-26", ["2.50", "2.00"])], "20.0"),
+    # Bij ESEF is dat zonder vergelijkend cijfer onzeker.
+    ([verslag(2023, "2024-03-15", ["2.00"], "ESEF"), verslag(2024, "2025-01-26", ["2.50"], "ESEF")], None),
+])
+def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit(verslagen, verwacht):
+    bronnen = {
+        "koers": bestand([{"date": d, "close": k, "adjusted_close": 40} for d, k in (
+            ("2024-02-23", 120), ("2024-02-26", 40), ("2024-04-22", 40), ("2024-06-17", 40), ("2024-08-12", 40),
+            ("2024-10-07", 40), ("2024-12-02", 40), ("2024-12-31", 40), ("2025-01-27", 40))]),
+        "splitsingen 1900-01-01": bestand([{"date": "2024-02-26", "split": "3/1"}]),
+        "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
+    jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
+    assert f"{float(jaar['waarde']):.1f}" == "16.0"
+    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
+
+
+# Zonder FIRDS, met een begin op de dag van de vervanging, met een notering die al jaren liep en zonder melding in het verslag.
+@pytest.mark.parametrize("begin, gemeld", [(None, True), ("2024-06-03", True), ("2021-03-01", True), ("2024-06-03", False)])
+@pytest.mark.parametrize("vergelijkend, verwacht", [
+    (["4.00", "2.00"], "20.0"),  # Shell: hetzelfde bedrag na de vervanging, dus dezelfde aandelenbasis
+    (["4.00", "4.00"], None),    # twee oude aandelen werden één nieuw; de splitsingslijst van de nieuwe notering zwijgt
+    (["4.00"], None),            # geen vergelijkend cijfer, dus geen bewijs
+])
+def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevestiging(begin, gemeld, vergelijkend, verwacht):
+    dagen = ("2024-06-10", "2024-07-29", "2024-09-23", "2024-11-18", "2024-12-31", "2025-01-27")
+    bronnen = {"koers": bestand([{"date": d, "close": 40, "adjusted_close": 40} for d in dagen]), "splitsingen 1900-01-01": bestand([]),
+               "eenheid": bestand({"response": {"numFound": 1, "docs": [{"isin": ISIN, "gnr_cfi_code": "ESVUFR"}]}})}
+    if begin:
+        bronnen["handel"] = bestand({"response": {"numFound": 1, "docs": [
+            {"isin": ISIN, "mic": "XAMS", "gnr_cfi_code": "ESVUFR", "mrkt_trdng_start_date": f"{begin}T00:01:00Z"}]}})
+    reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."},
+             "vervanging": {"datum": "2024-06-01", "citaat": "Zin."} if gemeld else None,
+             "verslagen": [verslag(2023, "2024-03-15", ["2.00"]), verslag(2024, "2025-01-26", vergelijkend)]}}
+    gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "USD")))
+    jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
+    assert gegevens["begin"]["soort"] == ("beurs" if begin else "verslag")
+    assert f"{float(jaar['waarde']):.1f}" == "10.0"
+    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else "aandelenbasis" in jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
