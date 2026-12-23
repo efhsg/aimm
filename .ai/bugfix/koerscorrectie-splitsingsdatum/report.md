@@ -106,3 +106,29 @@ vastgelegde invoer.
 begint de lijn dan meestal later, met de reden; bij een kleinere factor kan de lijn onopgemerkt afwijken, al toetst AIMM de verandering
 met dividend apart. Dit kwam in de 33 reeksen niet voor. Is een gemelde splitsing aan het eind van de reeks nog niet
 zichtbaar, dan geldt zij als verwerkt tot de overgang in de koersen staat.
+
+### Herstel R1-F1: tweede melding op de overgangsdag zelf
+
+**Gevolg.** Met een tweede melding van 11 voor 10 op 9 oktober bleef de koerslijn goed, maar rekende AIMM een oudere winst
+per aandeel tweemaal om. De belegger zag dan een te lage historische verdienste en een te hoge koers / winst.
+
+**Oorzaak.** De zoekregel sloeg een sprong over zodra een andere melding die dag al noemde. Juist die sprong was betwist.
+De melding van 7 oktober gold daardoor als al verwerkt in de koers, maar telde nog wel mee voor de winst.
+
+**Herstel.** In `overgangen` telt de zichtbare overgang van een andere melding met dezelfde factor nu als passend, ook op een
+ex-dividenddag. Beide meldingen zijn dan `meerduidig`. De omrekening van de jaarwinst voor de laatste twaalf maanden in
+[historie.py](../../../backend/aimm/normalisatie/historie.py) keek niet naar die status en blijft nu ook open.
+
+**Bewijs**, 23 december 2026, vóór (f2c7461) en na dit herstel, met de echte koersen van AI.PA. De winst van 11 EUR over
+2018 en het tussentijdse bericht zijn proefinvoer.
+
+| Extra melding 11 voor 10 | Winst 11 voor → na | Omrekeningen in twaalf maanden voor → na | Begin koerslijn na |
+|---|---|---|---|
+| geen, of 7 oktober herhaald | 10 → 10 | 1 → 1 | 17 juni 2002 |
+| 8 of 11 oktober | open → open | 2 → open | 9 oktober 2019 |
+| 9 oktober, ook met dividend die dag | 9,09 → open | 2 → open | 9 oktober 2019 |
+
+- De volledige uitkomst van Prijs is voor en na gelijk bij de 32 aandelen in de testomgeving. SHEL.LSE deed in deze herhaling niet mee.
+- 262 backendtests, typecontrole, architectuur en opslagcontrole (35 leveringen) zijn groen. De bestaande test kreeg dit geval erbij.
+
+**Grens.** Een dubbele melding die meer dan 31 dagen van de overgang ligt of een andere factor noemt, herkent AIMM niet als dubbel.

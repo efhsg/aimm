@@ -212,7 +212,9 @@ def test_een_splitsing_geeft_geen_daling_en_geen_dubbele_correctie(voor, tot, ee
 
 @pytest.mark.parametrize("gemeld, punten", [
     (["2019-10-07"], ["115.45", "117.00", "115.05", "116.20"]),
-    (["2019-10-07", "2019-10-08"], ["116.20"]),  # één overgang onderbouwt geen twee omrekeningen
+    # Eén overgang onderbouwt geen twee omrekeningen, ook niet als een van de meldingen haar dag al noemt.
+    (["2019-10-07", "2019-10-08"], ["116.20"]),
+    (["2019-10-07", "2019-10-09"], ["116.20"]),
 ])
 def test_een_splitsing_telt_vanaf_de_dag_waarop_de_koersreeks_overgaat(gemeld, punten):
     # Air Liquide: EODHD meldt 7 oktober, koers en correctie gaan op 9 oktober over.
