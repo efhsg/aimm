@@ -4,7 +4,7 @@
 
 Bij Nordea en Santander ontbreken alle kostenratio’s over 2021–2025. De belegger kan
 de ontwikkeling van de bedrijfskosten per 100 aan inkomsten niet volgen. Ook de
-ontleding van het rendement die inkomsten gebruikt valt weg. De [proef van 03c](../../features/.archive/03c-afgeleide-bankcijfers/implementation/report.md)
+ontleding van het rendement die inkomsten gebruikt valt weg. De [proef van 03c](../../../features/.archive/03c-afgeleide-bankcijfers/implementation/report.md)
 gaf voor 2025 nog 46,03% en 42,12%.
 
 Bronproef op 23 december 2026 op main (32164dd). Via Opslag de opgeslagen leveringen
@@ -15,9 +15,9 @@ ING vier (2022 open). Deze aantallen beschrijven de proef, geen dekkingsnorm.
 
 ## Oorzaak
 
-[09d](../../features/.archive/09d-naamregels/implementation/report.md) schrapte terecht
+[09d](../../../features/.archive/09d-naamregels/implementation/report.md) schrapte terecht
 de beslissingen op basis van namen van eigen begrippen. De resterende
-[bankregels](../../../backend/aimm/normalisatie/banken.py) verlangen soms ook voor
+[bankregels](../../../../backend/aimm/normalisatie/banken.py) verlangen soms ook voor
 posten buiten een totaal een specifieke verankering. Bij de brutobatenroute blokkeert
 onzekerheid over de baten ook de afzonderlijke toets van de kosten.
 
@@ -40,7 +40,7 @@ onzekerheid over de baten ook de afzonderlijke toets van de kosten.
 ## Gewenst gedrag
 
 Herstel de generieke normalisatie van inkomsten en bedrijfskosten voor banken
-volgens [de economische definities](../../../docs/theorie/banken/doel-en-gegevens.md).
+volgens [de economische definities](../../../../docs/theorie/banken/doel-en-gegevens.md).
 Onderzoek per presentatiewijze wat de rechtstreeks gerapporteerde standaardtotalen,
 de samenstelling en de plaats in de rekenrelaties van dezelfde publicatie bewijzen.
 Beoordeel inkomsten en kosten afzonderlijk. Een onbekende post buiten een totaal
@@ -75,7 +75,7 @@ maatstaven vallen buiten deze reparatie.
 
 ### Oorzaak
 
-Twee beslissingen in [banken.py](../../../backend/aimm/normalisatie/banken.py) blokkeerden meer dan
+Twee beslissingen in [banken.py](../../../../backend/aimm/normalisatie/banken.py) blokkeerden meer dan
 onzeker was. Een post naast het batentotaal mocht alleen een kredietverlies (Nordea) of een
 verkoopresultaat (Santander) zijn. De kosten van Santander golden bovendien pas als de baten
 volledig bewezen waren, terwijl beheerskosten en afschrijvingen hun eigen bewijs hebben.
@@ -92,7 +92,7 @@ volledig bewezen waren, terwijl beheerskosten en afschrijvingen hun eigen bewijs
   gesaldeerde post naast de baten houdt de kosten open.
 - De koppeltabel kreeg voor banken `waarderesultaten` en `overige_baten`, alleen standaardbegrippen.
   `PUBLICATIEKEUZE` is 104, zodat opgeslagen leveringen zonder opvraag opnieuw worden berekend.
-  De [economische definitie](../../../docs/theorie/banken/doel-en-gegevens.md) noemt de regel.
+  De [economische definitie](../../../../docs/theorie/banken/doel-en-gegevens.md) noemt de regel.
 
 ### Waarom de totalen van 2025 volstaan
 
@@ -172,3 +172,50 @@ voor `GrossProfit` en `RevenueAndOperatingIncome`. `scripts/check.sh` slaagt (26
 
 **Grens.** Een last die de publicatie alleen als saldo van overige bedrijfsbaten en -lasten verankert, zoals
 2.070 bij Santander 2025, blijft deel van de gerapporteerde baten. Het anker wijst daar geen kostensoort aan.
+
+<!-- promptmanager-loop-run-trace run=730 -->
+### Runspoor AIMM #135
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #135 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #135
+- Keten: `Bugfix`
+- Branch: `delivery/run-730-bankresultaten-esef` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4bdd13a41a5e`, spec `91c17154deb9`
+
+#### Release
+
+- Releasecommit: `8bab0fc73df3`
+- Mergecommit: `bd7b52b6df54`
+- Gedeployde commit: `bd7b52b6df54`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4bdd13a41a5e`, spec `91c17154deb9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4bdd13a41a5e`, spec `91c17154deb9`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4bdd13a41a5e`, spec `91c17154deb9`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `fb1f2fcfc353`, spec `91c17154deb9`, bevindingen: 2
+  - hoog: Een aan OperatingExpense verankerde bedrijfslast binnen GrossProfit blokkeert wel de kosten maar laat de inkomsten ten onrechte vaststaan, waardoor de belegger een te hoge winstmarge krijgt op basis van inkomsten waar al bedrijfskosten van zijn afgetrokken.
+  - middel: De kostentoets verwerpt iedere uitgesplitste positieve post naast de brutobaten, waardoor een DividendIncome met twee uitsluitend positief meegetelde dividendcomponenten de zelfstandig bewezen bedrijfskosten laat verdwijnen terwijl dezelfde dividendpost zonder uitsplitsing die kosten intact laat.
+  - Tegelijk met de controles (item #12596): controles green in 64 s, review in 100 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `4bdd13a41a5e`, spec `91c17154deb9`, bevindingen: 1
+  - laag: Bij Santander 2025 doorlopen '\_passend' en '\_afleiding' voor dezelfde rekenstaat tweemaal de volledige toets '\_baten\_met\_kosten', terwijl één gezamenlijke toets vóór beide beslissingen dezelfde bescherming en beleggersuitkomst geeft.
+  - Tegelijk met de controles (item #12603): controles green in 61 s, review in 110 s
+
+#### Acceptatieproeven
+
+- Versie `8bab0fc73df3`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-23 14:40:27: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
