@@ -105,17 +105,17 @@ _AFSCHRIJVING = _IFRS["afschrijvingen"]
 _PERSONEEL = _IFRS["personeelskosten"]
 _AFSCHRIJVINGEN = set(_IFRS["afschrijvingsposten"])
 _GEEN_BEDRIJFSKOSTEN = set(_IFRS["financiering_en_belasting"])
-_BEDRIJFSKOSTEN = {_KOSTEN, _BEHEER, _PERSONEEL} | _AFSCHRIJVINGEN
+_BEDRIJFSKOSTEN = {_KOSTEN, _BEHEER, _PERSONEEL, _IFRS["algemene_kosten"]} | _AFSCHRIJVINGEN
 _OVERIGE_BATEN = set(_IFRS["overige_baten"])
 _RESULTATEN_BUITEN_BATEN = {*_IFRS["verkoopresultaten"], *_IFRS["waarderesultaten"], _VOOR_BELASTING, _NETTOWINST}
 
 
-def _brutobaten(staat, ankers, delen):
+def _brutobaten(staat, ankers):
     # Onder de brutobaten staan nog afzonderlijke resultaten,
     # voorzieningen en waardeverminderingen. Geen extra bedrijfsbaten.
     resultaat = staat[_VOOR_BELASTING]
     baten = staat.get(_BRUTO, {})
-    return (resultaat.get(_BRUTO) == 1 and not {_BEHEER, _AFSCHRIJVING, _KOSTEN, _PERSONEEL}.intersection(delen)
+    return (resultaat.get(_BRUTO) == 1
             and baten.get(_IFRS["provisiebaten"]) == 1
             and baten.get(_IFRS["provisielasten"]) == -1
             and any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
@@ -133,7 +133,15 @@ def _is(post, begrippen, ankers):
     return post in begrippen or bool(_ankers_van(post, ankers) & begrippen)
 
 
+def _baten_met_kosten(staat, ankers):
+    """Of een batentotaal al bedrijfskosten aftrekt. Dan zijn de inkomsten en de kosten allebei onvolledig."""
+    totalen = (_INKOMSTEN | {_BRUTO}) & {post for post, _ in _onderdelen(staat, _VOOR_BELASTING)}
+    return any(_is(post, _BEDRIJFSKOSTEN, ankers) for totaal in totalen for post, _ in _onderdelen(staat, totaal))
+
+
 def _afleiding(staat, ankers):
+    if _baten_met_kosten(staat, ankers):
+        return
     resultaat = staat[_VOOR_BELASTING]
     posten = [post for post, _ in _onderdelen(staat, _VOOR_BELASTING)]
     if len(set(posten)) != len(posten):
@@ -184,6 +192,8 @@ def _afleiding(staat, ankers):
 
 def _passend(staat, ankers):
     # De rekenrelaties bewijzen de plaats van een totaal. We rekenen geen bedragen terug.
+    if _baten_met_kosten(staat, ankers):
+        return
     resultaat = dict(_onderdelen(staat, _VOOR_BELASTING))
     # Alleen een standaardbegrip of de verankering wijst een kredietlast aan.
     apart = any(resultaat.get(t) == -1 for t in _KREDIETVERLIEZEN)
@@ -192,7 +202,7 @@ def _passend(staat, ankers):
         delen = dict(_onderdelen(staat, tag))
         if (resultaat[tag] == 1 and staat.get(tag, {}).get(_NETTORENTE) == 1
                 and len(staat[tag]) > 1 and not krediet.intersection(delen)
-                and (_brutobaten(staat, ankers, delen) if tag == _BRUTO else
+                and (_brutobaten(staat, ankers) if tag == _BRUTO else
                      _volledige_baten(staat, _VOOR_BELASTING, tag, _KREDIETVERLIEZEN, ankers))):
             yield tag
     kosten = dict(_onderdelen(staat, _KOSTEN))

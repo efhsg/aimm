@@ -299,6 +299,7 @@
     "beheerskosten": "beheerskosten",
     "afschrijvingen": "afschrijvingen",
     "personeelskosten": "personeelskosten",
+    "algemene_kosten": "ifrs-full:GeneralAndAdministrativeExpense",
     "provisiebaten": "ifrs-full:FeeAndCommissionIncome",
     "provisielasten": "ifrs-full:FeeAndCommissionExpense",
     "badwill": "ifrs-full:GainRecognisedInBargainPurchaseTransaction",

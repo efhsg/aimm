@@ -142,3 +142,33 @@ in deze stap niet in de browser geopend.
 Een breed winstanker bewijst niet wat een post wél is. Verankert een bank een gewone bate alleen aan de
 winst, terwijl haar totaal al een restpost heeft, dan herkent de software dat niet. Bij Santander 2025
 zou meetellen van beide posten de ratio van 42,12% naar 41,96% brengen.
+
+### Vervolg R1-F1: bedrijfskosten die al in de baten zijn afgetrokken
+
+**Wat er misging.** Een last met een anker aan `OperatingExpense` binnen `GrossProfit` hield de kosten open,
+maar liet de inkomsten staan. De belegger zag dan een winstmarge op te lage inkomsten.
+
+**Oorzaak.** Of een post bedrijfskosten zijn, werd op twee plaatsen beslist. De kosten volgden de
+verankering, de baten alleen vier standaardnamen en alleen bij `GrossProfit`. Bij `Revenue` en
+`RevenueAndOperatingIncome` ontbrak de toets. Daar bleven beide bedragen staan, met ook een onjuiste kostenratio.
+
+**Herstel.** `_baten_met_kosten` beslist dit nu eenmaal voor elk batentotaal, op elke diepte, via het standaardbegrip
+of de verankering. Trekken de baten al bedrijfskosten af, dan zijn inkomsten en kosten allebei onvolledig en
+blijven ze open. De toets op vier namen vervalt. De koppeltabel herkent nu ook
+`GeneralAndAdministrativeExpense` als bedrijfskosten.
+
+**Bewijs.** Op de rekenrelaties van de verslagen over 2025 van alle vier banken is één last (−1) in het batentotaal gezet.
+
+| Anker van de toegevoegde last | Vóór dit herstel | Erna |
+|---|---|---|
+| `OperatingExpense`, personeel of afschrijving | Santander: alleen kosten open. Andere drie: niets open | Inkomsten en kosten open bij alle vier |
+| `GeneralAndAdministrativeExpense` | Niets open | Inkomsten en kosten open bij alle vier |
+| `OtherOperatingIncomeExpense` of geen toevoeging | Beide bedragen staan | Beide bedragen staan |
+
+De ongewijzigde leveringen van de vier banken en Bank of America geven precies dezelfde jaarcijfers en analyse
+als vóór dit vervolg. De tabel met kostenratio's hierboven geldt dus nog. De twee bestaande tests dekken de fout nu
+voor `GrossProfit` en `RevenueAndOperatingIncome`. `scripts/check.sh` slaagt (262 tests en typecontrole) en
+`scripts/architectuur.sh` meldt geen schendingen.
+
+**Grens.** Een last die de publicatie alleen als saldo van overige bedrijfsbaten en -lasten verankert, zoals
+2.070 bij Santander 2025, blijft deel van de gerapporteerde baten. Het anker wijst daar geen kostensoort aan.

@@ -69,6 +69,12 @@ def test_samenstelling_van_de_gerapporteerde_banktotalen():
     resultaat.clear()
     resultaat.update(vorm)
 
+    # Bedrijfskosten die de baten al salderen, maken inkomsten en kosten onvolledig.
+    staat[inkomsten]["bank_Last"] = -1
+    ankers.add((kosten, "bank_Last"))
+    assert bedragen() == (None, None)
+    del staat[inkomsten]["bank_Last"]
+
     staat[kosten]["ifrs-full:FinanceCosts"] = 1
     assert bedragen() == ("100", None)
     del staat[kosten]["ifrs-full:FinanceCosts"]
@@ -137,6 +143,10 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
     rij = jaar(posten, staat, breed)
     assert (rij["inkomsten"], rij["kosten"]) == (None, None)
     del staat["bank:Resultaat"], staat[resultaat]["bank:Resultaat"], baten["ifrs-full:OtherOperatingIncomeExpense"]
+    baten["bank:Last"] = -1
+    rij = jaar(posten, staat, {(beheer, ander), (lasten, "bank:Last")})
+    assert (rij["inkomsten"], rij["kosten"]) == (None, None)
+    del baten["bank:Last"]
     baten["bank:Deterioro"] = -1
     rij = jaar(posten, staat, {(beheer, ander), ("bank:Deterioro", verlies)})
     assert rij["inkomsten"] is None and "inkomsten" in rij["reden"] and rij["kosten"] == "24711"
