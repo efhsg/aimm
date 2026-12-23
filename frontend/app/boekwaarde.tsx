@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt } from "./verdienkracht/notatie";
 import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, type Aandeeldeel, type Feit } from "./prijstabel";
+import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 /** Een bedrag zoals het in een tabel van een toelichting staat. */
@@ -88,6 +89,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
   const { koers, winst, wisselkoers: wissel, koers_winst: kw, aantal, beurswaarde: bw, boekwaarde: b, koers_boekwaarde: kb,
     zonder_immaterieel: zonder, rendement, op_de_koers: opKoers } = a;
   const bedrag = (waarde: string) => `${miljoenbedrag(waarde)} ${b.valuta}`;
+  const alsTekst = useTekstvorm();
   const { eigen_vermogen: ev, aftrek = [], immaterieel, winst: w } = b;
   const rekendag = bw.terugval ? bw : kw.terugval ? kw : undefined;
   const omrekening = bw.wisselkoers && ` × wisselkoers`;
@@ -132,7 +134,8 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       <p><strong>Zit in het eigen vermogen</strong><br/>{p.opname}</p>
       <p><strong>Geen gewoon aandeel</strong><br/>{p.bewijs}</p>
     </Rij>)}
-    {b.waarde && <Rij grondslag naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}>
+    {b.waarde && <Rij grondslag naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}
+      stappen={[alsTekst && (ev?.minderheid || aftrek.length > 0) && "afgeleid uit meerdere posten van het verslag"]}>
       <p>Eigen vermogen van de aandeelhouders min wat niet aan gewone aandeelhouders toekomt.</p></Rij>}
     {immaterieel && <Rij naam="Goodwill en immateriële activa" bedrag={immaterieel.waarde && bedrag(immaterieel.waarde)} reden={immaterieel.reden}
       stappen={[zonder.noemer && `boekwaarde zonder deze post: ${metGrens(b, bedrag(zonder.noemer))}`]}>
@@ -140,7 +143,8 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
     {w && <Rij grondslag naam={`Winst voor gewone aandeelhouders ${b.boekjaar}`} bij="na belasting" bedrag={w.waarde && metGrens(w, bedrag(w.waarde))}
       reden={w.reden ?? w.grens_reden}
       stappen={[w.toelichting && (w.toelichting.verschil ? `tabelbedrag uit de toelichting op de winst per aandeel: ${bedrag(w.feiten![0]!.waarde)} min ${bedrag(w.toelichting.verschil.waarde)}`
-        : "XBRL-bedrag, door de toelichting op de winst per aandeel als teller aangewezen")]}>
+        : "XBRL-bedrag, door de toelichting op de winst per aandeel als teller aangewezen"),
+        alsTekst && !w.toelichting && w.feiten?.some(f => f.teken === -1) && "afgeleid uit meerdere posten van het verslag"]}>
       {w.toelichting && <Tellerbron t={w.toelichting}/>}
       {w.feiten && <>{w.toelichting && <p><strong>Winst van de moedermaatschappij</strong></p>}<Feiten feiten={w.feiten}/></>}</Rij>}
     <Rij naam={`${WINST}${winst.jaar ? ` ${winst.jaar.jaar}` : ""}`} bij={winst.voortgezet && "voortgezette activiteiten"}

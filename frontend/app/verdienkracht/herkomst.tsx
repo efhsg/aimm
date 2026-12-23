@@ -1,5 +1,6 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
-import { MIN, opsomming } from "./notatie";
+import { MIN, jarenreeks, opsomming } from "./notatie";
+import { AlleenTekst } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 /** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`. */
@@ -7,6 +8,18 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   let deel: unknown = rij;
   for (const stap of pad.slice(0, -1)) deel = (deel as Record<string, unknown> | undefined)?.[stap];
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
+}
+
+/** Of AIMM dit bedrag uit meer dan één post berekende. Een bevestiging of een post die niet meetelt is geen berekening. */
+export const uitPosten = (h?: Bron) => h?.reden == null && rekentermen(h?.feiten ?? []).length > 1;
+
+/** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
+export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {
+  const afgeleid = posten.flatMap(([veld, naam]) => {
+    const jaren = reeks.filter(r => uitPosten(r.kas?.herkomst?.[veld])).map(r => r.jaar);
+    return jaren.length ? [`${naam} (${jarenreeks(jaren)})`] : [];
+  });
+  return afgeleid.length > 0 && <AlleenTekst><p>Afgeleid uit meerdere posten van het verslag: {afgeleid.join("; ")}.</p></AlleenTekst>;
 }
 
 /** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */

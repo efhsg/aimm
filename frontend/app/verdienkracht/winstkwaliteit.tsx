@@ -3,7 +3,7 @@ import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsommin
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
   poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
-import { Herkomst, Status } from "./herkomst";
+import { Afgeleid, Herkomst, Status } from "./herkomst";
 import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -38,6 +38,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       {perTekst(Object.entries(selectie.grensjaren ?? {})).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Apart, telt niet mee in de som · {reden}.</p>)}
       {selectie.tussenstand_uitleg && <p>{selectie.tussenstand_uitleg}</p>}
+      <Afgeleid reeks={reeks} posten={regels}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">

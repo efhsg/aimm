@@ -1,6 +1,6 @@
 import type { Jaar, Post, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
-import { Herkomst, Status } from "./herkomst";
+import { Herkomst, Status, uitPosten } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -18,12 +18,12 @@ export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r
 /** Een bedrag uit het verslag met zijn herkomst. */
 export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string): Kolom {
   return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam}/></>, (r, valuta) => {
-    const { reden, voorbehoud } = r.herkomst?.[veld] ?? {};
+    const h = r.herkomst?.[veld];
+    const { reden, voorbehoud } = h ?? {};
     // De reden bij het jaar staat al bij de maatstaf.
     if (r[veld] == null) return openTekst(r.reden ? undefined : reden);
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
-    const status = veld === "resultaat" ? r.onderbouwing?.resultaat?.status : undefined;
-    return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${status === "afgeleid" ? " (afgeleid)" : ""}${
+    return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${uitPosten(h) || h?.formule ? " (afgeleid)" : ""}${
       voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
   }];
 }

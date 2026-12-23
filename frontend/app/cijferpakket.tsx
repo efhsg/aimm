@@ -21,7 +21,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
   const { volledig, status, fout } = cijfers;
   // Tot beide opgeslagen uitkomsten bij elkaar horen, is er geen pakket.
   const tekst = useMemo(() => prijs.gelezen ? alsTekst(<Inhoud {...gegevens}/>) : undefined,
-    [aandeel, volledig, status, fout, prijs.gelezen, prijs.passend, prijs.fout, periode]);
+    [aandeel, volledig, status, fout, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
 
   // Sluit vóór het venster verdwijnt, zodat de browser de focus teruggeeft aan de knop.
   useLayoutEffect(() => {
@@ -61,7 +61,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
 function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {
   const analyse = cijfers.volledig && overPeriode(cijfers.volledig, periode);
   const jaren = analyse?.jaren ?? [];
-  const verslag = cijfers.status === "gereed" || cijfers.status === "mislukt" ? analyse?.jaarverslag : undefined;
+  const verslag = analyse?.jaarverslag;
   const a = prijs.passend?.analyse;
   const valutas = perTekst(jaren.flatMap(r => r.valuta ? [[String(r.jaar), r.valuta] as [string, string]] : []));
   return <>
@@ -71,21 +71,26 @@ function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {
     {valutas.length > 0 && <p>Verslagvaluta: {valutas.length > 1 ? valutas.map(([reeks, valuta]) => `${valuta} (${reeks})`).join(", ") : valutas[0]![1]}</p>}
     <p>≈ is geschat. Minstens (≥) en hoogstens (≤) geven een grens, geen precies bedrag. Open of ontbreekt betekent niet vastgesteld, niet nul.</p>
 
+    {cijfers.bezig && <Melding soort="info" kop={cijfers.status === "onbekend" ? "Geen verbinding; onbekend of er nieuwe jaarcijfers zijn."
+      : analyse ? "Nieuwe jaarcijfers ophalen…" : "Jaarcijfers ophalen…"}>
+      {analyse && `De uitkomsten hieronder rekenen nog met de jaarcijfers van ${ophaaldatum(analyse.opgehaald_op, "short")}.`}</Melding>}
+
     <h1>Verdienkracht{jaren.length > 0 && ` · boekjaren ${bereik(jaren.map(r => r.jaar))}`}</h1>
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
     {analyse ? <>
       <p>Jaarcijfers opgehaald op {ophaaldatum(analyse.opgehaald_op, "short")}</p>
       <Verslagverwachting verslag={verslag}/>
-      <Verslagmelding analyse={analyse} verslag={verslag}/>
+      <Verslagmelding cijfers={cijfers}/>
       {analyse.kerncijfers?.afsluitmaand && <p>Boekjaar loopt tot eind {analyse.kerncijfers.afsluitmaand}</p>}
       {jaren.length > 0 && jaren.length < periode && <p>Geen {periode} boekjaren beschikbaar</p>}
       <Uitkomsten analyse={analyse} periode={periode}/>
       <h2>Boekjaren en verslagen</h2>
       <ul>{jaren.map(r => <li key={r.jaar}>{r.jaar}: {r.start && r.datum ? dagen(r.start, r.datum) : "periode onbekend"}
         {r.referentie && ` · uit ${r.referentie}${r.publicatie ? `, gepubliceerd ${dag(r.publicatie.slice(0, 10))}` : ""}`}</li>)}</ul>
-    </> : <p>Er zijn nog geen opgeslagen jaarcijfers.</p>}
+    </> : <p>Er zijn nog geen jaarcijfers om te tonen.</p>}
 
     <h1>Prijs{a?.koers.datum && ` · koers van ${dag(a.koers.datum)}`}</h1>
+    {prijs.werkt && <p>Koers bijwerken…</p>}
     {prijs.fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}>{prijs.fout}</Melding>}
     {a ? <>
       <Mislukt fouten={prijs.passend!.fouten} a={a}/>

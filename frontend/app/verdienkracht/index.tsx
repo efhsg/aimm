@@ -15,16 +15,14 @@ import styles from "../verdienkracht.module.css";
 export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   cijfers: Jaarcijfers; periode: number; kiesPeriode: (periode: number) => void;
 }) {
-  const { volledig, vorigeAnalyse, status, begin, ververs, onderbroken } = cijfers;
+  const { volledig, vorigeAnalyse, status, bezig, begin, ververs, onderbroken } = cijfers;
 
   const analyse = volledig && overPeriode(volledig, periode);
   const eerder = vorigeAnalyse && overPeriode(vorigeAnalyse, periode);
   const laden = status !== "gereed" && status !== "mislukt";
-  const bezig = status === "bezig" || status === "onbekend";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
     {ophaaldatum(analyse.opgehaald_op, "short")}
   </time>;
-  const verslag = laden ? undefined : analyse?.jaarverslag;
   const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
 
@@ -41,7 +39,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
               : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
           </div>
           {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
-          <Verslagverwachting verslag={verslag}/>
+          <Verslagverwachting verslag={analyse?.jaarverslag}/>
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
         {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
@@ -62,7 +60,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     {onderbroken &&
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
-    {analyse && <Verslagmelding analyse={analyse} verslag={verslag}/>}
+    <Verslagmelding cijfers={cijfers}/>
     {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
       {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
         className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}

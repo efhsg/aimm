@@ -87,5 +87,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
     vernieuw(crypto.randomUUID());
   }
 
-  return { volledig, vorigeAnalyse, status, fout, begin, ververs, onderbroken: onderbroken && !klik };
+  return { volledig, vorigeAnalyse, status,
+    /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
+    bezig: status === "bezig" || status === "onbekend", fout, begin, ververs, onderbroken: onderbroken && !klik };
 }

@@ -57,8 +57,9 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
         { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
       const data = await reactie.json();
       if (controller.signal.aborted) return;
-      if (reactie.ok && data.analyse) toon(data);
-      else if (!reactie.ok) meld(typeof data.detail === "string" ? data.detail : "De server gaf een fout.");
+      // Ook een leeg antwoord geldt: dan past de eerdere prijs niet meer bij de opgeslagen gegevens.
+      if (reactie.ok) toon(data);
+      else meld(typeof data.detail === "string" ? data.detail : "De server gaf een fout.");
     }
     async function open() {
       meld("");
@@ -76,7 +77,11 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
       zetBezig(false);
     }
     open();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // Heropenen wacht op de prijs die dan is opgeslagen.
+      zetGelezen(undefined);
+    };
   }, [id, code, gereed, stand, poging, modus]);
 
   return { antwoord, fout, werkt, opnieuw: () => opnieuw(n => n + 1),
@@ -92,8 +97,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
   /** Het adres van het tabblad met de jaarcijfers. */
   verdienkracht: string;
 }) {
-  const bezig = cijfers.status === "bezig" || cijfers.status === "onbekend";
-  const verslag = cijfers.status !== "controleren" && !bezig ? cijfers.volledig?.jaarverslag : undefined;
+  const { bezig } = cijfers;
   const a = antwoord?.analyse;
   return <section className={styles.pagina}>
     {fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}
@@ -103,10 +107,10 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
       <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={opnieuw}>Opnieuw proberen</button>}/>
       <Koersverloop a={a}/>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
-      {!bezig && <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
-        knop={<button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>}
-      {cijfers.volledig && <Verslagmelding analyse={cijfers.volledig} verslag={verslag} pagina={verdienkracht}/>}
-      <Prijsmaten a={a} naam={naam} achterstand={achterstand(verslag)} verdienkracht={verdienkracht}/>
+      <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
+        knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
+      <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
+      <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}/>
     </>}
   </section>;
 }
