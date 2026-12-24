@@ -20,15 +20,15 @@ De bedragen, de tekens en de sluiting op het gemelde totaal zijn in beide gevall
 
 ## Oorzaak
 
-- **De terugval is een code.** [kasbrug.tsx](../../../frontend/app/verdienkracht/kasbrug.tsx)
+- **De terugval is een code.** [kasbrug.tsx](../../../../frontend/app/verdienkracht/kasbrug.tsx)
   toont zonder label het begrip zonder voorvoegsel, als code. De
-  [analyse](../../../backend/aimm/analyse/kasbrug.py) doet hetzelfde in "Verschil met …" als
+  [analyse](../../../../backend/aimm/analyse/kasbrug.py) doet hetzelfde in "Verschil met …" als
   de andere winst geen naam heeft.
 - **Het labelbestand valt buiten elke bescherming.**
-  [`esef.levering`](../../../backend/aimm/ophalen/esef.py) haalt het bij elke verversing opnieuw
+  [`esef.levering`](../../../../backend/aimm/ophalen/esef.py) haalt het bij elke verversing opnieuw
   op en laat het weg als dat niet lukt. De keuze van de gegevensbasis kijkt alleen naar wat de
   cijfers nodig hebben. De verslagen zelf zijn sinds
-  [verversen-haalt-ongewijzigde-verslagen](../.archive/verversen-haalt-ongewijzigde-verslagen/report.md)
+  [verversen-haalt-ongewijzigde-verslagen](../verversen-haalt-ongewijzigde-verslagen/report.md)
   wel beschermd.
 
 ## Bronproef
@@ -76,7 +76,7 @@ bevat 2020-03-16, 2021-03-24 en 2022-03-24. Beide zijn niet gekozen, omdat versl
 
 **Besluit van Erwin, 24 december 2026.** Een actuele bron die niet beschikbaar is, mag de
 toestand van de opgeslagen gegevens niet verstoren. Punt 4 past dat toe op het labelbestand. De bouwer legt het besluit in één zin vast in de
-[architectuur](../../../CLAUDE.md#architectuur), bij "Eerst Opslag raadplegen", en wijzigt daar
+[architectuur](../../../../CLAUDE.md#architectuur), bij "Eerst Opslag raadplegen", en wijzigt daar
 verder niets.
 
 ## Acceptatie
@@ -118,14 +118,14 @@ komt uit de eerdere levering en een geleverd labelbestand gaat voor.
 lezer overgelaten: de kaart en de analyse vulden haar elk zelf in met de technische naam. Het labelbestand kende bij
 verversen geen terugval op een eerdere levering.
 
-**Naam in woorden.** [Normalisatie](../../../backend/aimm/normalisatie/herkomst.py) (`_brug`) geeft nu elke post haar naam:
+**Naam in woorden.** [Normalisatie](../../../../backend/aimm/normalisatie/herkomst.py) (`_brug`) geeft nu elke post haar naam:
 het label, en anders het begrip met een spatie op elke woordgrens (`in_woorden`). De terugval in de analyse is vervallen.
 De kaart, "Verschil met …", de tabel, het cijferpakket en de zin onder **Herkomst** krijgen dezelfde naam; het exacte
 begrip met voorvoegsel staat er onder **Herkomst** nog naast. `PUBLICATIEKEUZE` is 123, zodat opgeslagen
 leveringen opnieuw worden genormaliseerd. Is een bronbestand onleesbaar, dan houdt een levering haar oude uitkomst zonder
 naam. Alleen daarvoor gebruikt de kaart de bestaande woordfunctie van het herkomstscherm.
 
-**Bewaard labelbestand.** [Ophalen](../../../backend/aimm/ophalen/esef.py) wijst ook de labelbestanden uit eerdere
+**Bewaard labelbestand.** [Ophalen](../../../../backend/aimm/ophalen/esef.py) wijst ook de labelbestanden uit eerdere
 leveringen aan en de applicatie laat Opslag ze lezen, zoals bij de verslagen. De taxonomie wordt altijd gevraagd. Alleen
 als zij niet levert, geldt het bewaarde bestand van dezelfde versie met zijn eigen ophaaltijd. Het besluit van Erwin staat in
 één zin in de architectuur.
@@ -144,7 +144,7 @@ Gedraaid op 24 december 2026 op de gedeelde broncache, zonder netwerk.
 | `sh scripts/vergelijk.sh d6bbf9d` | 20 van 20 leveringen verwerkt. Alleen `naam` en `publicatiekeuze` verschillen, en elke gewijzigde naam was eerst leeg. De opdracht eindigt daarom met status 1 |
 | `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | Groen |
 
-De blijvende test in [test_esef.py](../../../backend/tests/test_esef.py) bewaakt dat een geweigerd labelbestand uit de
+De blijvende test in [test_esef.py](../../../../backend/tests/test_esef.py) bewaakt dat een geweigerd labelbestand uit de
 eerdere levering komt en een geleverd bestand voorgaat.
 
 ### Nagelopen routes
@@ -163,3 +163,48 @@ eerdere levering komt en een geleverd bestand voorgaat.
 - Meldingen buiten de brug, zoals bij de uitkering en de boekwaarde, noemen een begrip zonder label nog bij zijn
   technische naam.
 - Het scherm is niet in een browser bekeken; de typecontrole van de frontend slaagt.
+
+<!-- promptmanager-loop-run-trace run=768 -->
+### Runspoor AIMM #173
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #173 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #173
+- Keten: `Bugfix`
+- Branch: `delivery/run-768-namen-zonder-labelbron` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `029925d28759`, spec `bb2de3713b32`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 16:22:51 na een positieve acceptatieproef (item #13188).
+- Releasecommit: `67c8844425e0`
+- Mergecommit: `98dd7ca64a71`
+- Gedeployde commit: `98dd7ca64a71`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `029925d28759`, spec `bb2de3713b32`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `029925d28759`, spec `bb2de3713b32`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `029925d28759`, spec `bb2de3713b32`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `029925d28759`, spec `bb2de3713b32`, bevindingen: 2
+  - middel: Bij Shell leest en controleert Opslag vooraf alle drie de bewaarde labelbestanden, ook wanneer de taxonomie ze vervolgens alle drie opnieuw levert, waardoor verversen onnodig geheugen en leestijd kost zonder effect op het beleggersoordeel.
+  - middel: Bij een onleesbare bron kan Prijs een behouden oudere reeks opnieuw analyseren waarin een eigen winstbegrip zonder label nog naam null heeft, waardoor naam\[0\] faalt en de belegger geen bijgewerkte prijsberekening krijgt, hoewel de startversie deze situatie opving.
+  - Tegelijk met de controles (item #13183): controles green in 62 s, review in 110 s
+
+#### Acceptatieproeven
+
+- Versie `67c8844425e0`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
