@@ -1,7 +1,8 @@
 # Proef D2 — rollen en opdracht
 
 Bronproef van 24 december 2026 bij de spec [D2 · Rollen en opdracht](../../../.ai/features/d2-rollen-en-opdracht/spec.md).
-Dit is onderzoek. Er is niets gebouwd.
+Dit is onderzoek van vóór de bouw. De rollen en het sjabloon staan sindsdien in [duiding](../../../duiding);
+daar worden ze onderhouden.
 
 ## Vraag
 
@@ -15,8 +16,8 @@ en een zwakker model?
 - **Cijferpakket.** De tekst die AIMM op `main` (`5c41a4a`) toont onder **Cijferpakket
   bekijken**, opgehaald via de [browserhulp](../../../README.md#browserproef-in-de-worktree).
   De vier gebruikte pakketten staan in [pakketten](pakketten).
-- **Rollen en sjabloon.** Vijf [rollen](rollen) in de opbouw rol, focus, hoe je denkt,
-  principes en zonder bijdrage, en één [sjabloon](sjabloon.md) met vier velden:
+- **Rollen en sjabloon.** Vijf [rollen](../../../duiding/rollen) in de opbouw rol, focus, hoe je denkt,
+  principes en zonder bijdrage, en één [sjabloon](../../../duiding/sjabloon.md) met vier velden:
   bedrijf, rol, cijferpakket en vraag.
 - **Sessies.** Elke opdracht ging als enig bericht naar een verse AI-sessie zonder
   andere context. De sessie las de opdracht uit een bestand. Dat wijkt af van plakken in een chat.
@@ -73,7 +74,7 @@ De andere vier proeven zijn niet herhaald met het aangescherpte sjabloon.
 De [specreview](../../../.ai/features/d2-rollen-en-opdracht/spec.md) scherpte de bronregel aan:
 een feit over de wereld vervalt zonder gelezen bron, ook als de specialist het al wist.
 Alleen algemene vakkennis mag met het voorbehoud "eigen kennis, kan verouderd zijn".
-Het sjabloon en de sectorkenner in deze map hebben die tekst nu. Drie proeven zijn
+Het sjabloon en de sectorkenner hebben die tekst nu. Drie proeven zijn
 daarmee herhaald, in nieuwe sessies.
 
 De vaste openingsvraag in de eerste ronde was: "Wat valt je vanuit je vak het meest op

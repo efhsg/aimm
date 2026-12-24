@@ -68,9 +68,58 @@
   background: var(--backdrop);
 }
 
+/* Op een laag scherm schuift het venster; geen onderdeel wordt samengedrukt. */
+.pakket > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.rollen {
+  padding: var(--s1) var(--s3);
+}
+
+.rol {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s1) 0;
+  cursor: pointer;
+}
+
+.rol input {
+  accent-color: var(--brand);
+}
+
+.rol small {
+  font-size: var(--fs-2);
+}
+
+.rol strong {
+  font-weight: 600;
+}
+
+.uitleg {
+  font-size: var(--fs-2);
+  color: var(--text-2);
+}
+
+.vraag {
+  font-weight: 600;
+}
+
+.pakket .vraag textarea {
+  display: block;
+  margin-top: var(--s1);
+  font-weight: 400;
+}
+
+.pakket .tekst {
+  flex: 1 1 10rem;
+  min-height: 10rem;
+}
+
 .pakket textarea {
-  flex: 1 1 70dvh;
-  min-height: 8rem;
   width: 100%;
   padding: var(--s3);
   background: var(--elevated);
