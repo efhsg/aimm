@@ -1,0 +1,139 @@
+# Opnieuw ophalen mislukt bij een traag ESEF-register, terwijl de bron niets heeft gewijzigd
+
+## Symptoom
+
+Op 24 december 2026 kiest de belegger **Opnieuw ophalen** bij Ahold Delhaize (AD.AS) en bij
+Shell (SHELL.AS). Na acht tot tien minuten meldt Verdienkracht bij Ahold Delhaize:
+
+> Jaarcijfers vernieuwen mislukt. De nieuwste levering is niet gekozen. Wel gepubliceerd, maar
+> niet op te halen bij het ESEF-register: jaarverslag 2025 (NL), jaarverslag 2024 (NL),
+> rapportpakket 2023 (NL), jaarverslag 2022 (NL) en jaarverslag 2021 (NL). […] opgehaald op
+> 19 december 2026 om 02:51. Nieuwe verslagen volgen na een geslaagde verversing.
+
+De cijfers blijven die van de oudere levering. Dat is juist. Maar de belegger krijgt niets van
+wat de verversing wel had kunnen brengen:
+
+- **Nu: de namen in de kaart "Waardoor verschilt de kas van de winst?"** De labelbestanden van
+  de IFRS-taxonomie kwamen binnen, maar horen bij de levering die niet is gekozen. Post 2 van
+  Shell heet daardoor nog
+  `AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss`.
+- **In het voorjaar van 2027: het jaarverslag over 2026.** Hapert het register dan, dan komt
+  ook het nieuwe verslag niet in de cijfers, want de levering mist dan oudere verslagen.
+
+Kwaliteit en prijs rusten op het nieuwste jaarverslag. Het tweede punt weegt daarom het zwaarst.
+
+## Oorzaak
+
+Verversen haalt elk verslag opnieuw op, ook als de bron het ongewijzigd noemt.
+
+- [`lever`](../../../backend/aimm/bronlevering.py) vraagt bij verversen de volledige levering
+  op. [`esef.levering`](../../../backend/aimm/ophalen/esef.py) haalt per verslag het
+  feitenbestand en het rapportpakket bij het register (filings.xbrl.org).
+- [`haal`](../../../backend/aimm/ophalen/web.py) wacht 60 seconden en probeert het één keer
+  opnieuw. Komt een bestand dan niet, dan ontbreekt het in de levering. Dat is zo bedoeld:
+  Normalisatie ziet aan het register wat ontbreekt.
+- [`gegevensbasis`](../../../backend/aimm/normalisatie/__init__.py) laat een levering met een
+  onbereikbaar bestand geen vollediger levering verdringen. Die bescherming is goed en blijft.
+
+Elk deel doet wat het moet. Samen maken zij de verversing zo zwak als de traagste download,
+terwijl de bron zelf zegt dat er niets te halen valt: het register meldt per verslag de
+SHA-256 van het rapportpakket, en de broncache bewaart elk bestand onder zijn SHA-256.
+
+De SEC heeft dezelfde opbouw: [`Sec.bijlagen`](../../../backend/aimm/ophalen/sec.py) haalt bij
+elke verversing de bijlagen van elke indiening opnieuw, en wat niet te bereiken is, ontbreekt.
+Vandaag leverde de SEC wel.
+
+## Bronproef
+
+Gelezen op 24 december 2026 in de gedeelde broncache: de leveringen van vandaag in het
+register, de levering van Shell van 22 december en de vaste lijst `loop-65`.
+
+| | Shell | Ahold Delhaize |
+|---|---|---|
+| Verslagen in het register van vandaag | 10 (GB en NL, 2021–2025) | 5 (NL, 2021–2025) |
+| Bestanden die het register noemt | 20 | 10 |
+| Daarvan al in de broncache | 20 (levering 22 december) | 10 (`loop-65`, 20 december) |
+| Pakket-hash van het register gelijk aan het bewaarde pakket | 10 van 10 | 5 van 5 |
+| Verslag vandaag exact zo beschreven als bij de eerdere levering | 10 van 10 | niet vergeleken |
+| Vandaag binnengekomen | 6 van 20 | 5 van 10 (14:09) en 1 van 10 (14:20) |
+| Vandaag opnieuw gehaald en byte-gelijk aan het bewaarde bestand | 6 van 6 | niet vergeleken |
+
+"Exact zo beschreven" betekent: alle velden van het register gelijk, waaronder `sha256`,
+`processed`, `json_url` en `package_url`.
+
+De verversing van Shell liep van 14:10 tot 14:19. De levering legt per bestand vast wanneer
+de opvraag begon. Tussen twee opvragen bij het register zat één tot tweeënhalve minuut. De
+labelbestanden van de IFRS-taxonomie (2021-03-24, 2022-03-24 en 2024-03-27) kwamen alle drie
+binnen. De verslagen over 2021 en 2023 kwamen niet, en van de Nederlandse pakketten alleen het
+feitenbestand over 2022.
+
+Had de verversing gebruikt wat de bron ongewijzigd noemt, dan had zij geen enkel verslag
+hoeven halen. Zij was dan volledig geweest, mét de labels.
+
+Niet nagelezen: of een indiening bij de SEC na publicatie nog kan wijzigen. De bestandsnaam
+begint met het indieningsnummer (`0001065280-26-000034_cal.xml`).
+
+## Gewenst gedrag
+
+1. **Verversen raadpleegt de bron, zoals nu.** De lijsten en alles wat kan wijzigen worden
+   opnieuw opgehaald: EODHD, GLEIF, het ESEF-register, en bij de SEC de cijfers, de namen en
+   de lijst van indieningen.
+2. **Een verslag dat de bron ongewijzigd noemt, komt uit de broncache.**
+   - *ESEF.* Het rapportpakket geldt als ongewijzigd als de broncache een bestand heeft met de
+     SHA-256 die het register nu voor dat verslag meldt. Het feitenbestand heeft geen eigen
+     hash. Het geldt als ongewijzigd als het register het verslag exact zo beschrijft als bij
+     de levering waarin het feitenbestand staat.
+   - *SEC.* Dezelfde regel voor de bijlagen van een indiening, op het indieningsnummer. De
+     bouwer onderbouwt eerst met de documentatie van de SEC dat een indiening niet wijzigt.
+     Lukt dat niet, dan blijft de SEC zoals zij is en meldt het verslag dat.
+3. **Wat ontbreekt of gewijzigd is, wordt opgehaald.** Dat geldt voor een nieuw verslag, een
+   verslag met een andere hash of beschrijving, een bestand dat eerder onbereikbaar was, een
+   bewaard bestand dat niet te lezen is, en de labelbestanden.
+4. **De bescherming en de melding blijven.** Lukt het ophalen van wat nodig is niet, dan
+   verdringt de levering geen vollediger levering en verschijnt de bestaande melding.
+5. **De ophaaltijden blijven waar.** Een hergebruikt bestand houdt zijn eigen ophaaltijd. De
+   levering telt als ververst op het moment van de verversing: zij moet de oudere kunnen
+   verdringen en het scherm toont de nieuwe datum.
+6. **Binnen de architectuur.** Alleen `lever` start het ophalen. Alleen Opslag leest de cache
+   en controleert elk bestand bij het lezen. Ophalen leest geen cache; de applicatie geeft
+   door wat Opslag heeft. Hergebruik berust alleen op een hash of een vaste aanduiding van de
+   bron zelf, nooit op naam, datum of onderneming. Geen nieuwe bron, geen extra
+   herhaalpogingen en geen samenvoegen van leveringen.
+
+**Besluit van Erwin.** De [architectuur](../../../CLAUDE.md#architectuur) zegt dat de
+applicatie een levering hergebruikt "behalve bij uitdrukkelijk verversen". Dit rapport leest
+dat als: bij verversen beslist de bron opnieuw wat geldt. Een bestand dat de bron zelf
+ongewijzigd noemt, is dan geen oud gegeven. Staat Erwin die lezing toe, dan legt de bouwer
+haar in één zin in de architectuur vast. Zonder dat besluit bouwt niemand dit.
+
+Wat de bouwer aantreft: `lever` kent bij verversen de bestaande levering al
+(`opslag.beschikbaar`). `Broncache.heeft(digest)` zegt of een bestand met die hash er staat.
+Het register van de eerdere levering staat als bestand `ESEF-register` in die levering.
+
+## Acceptatie
+
+1. **Zonder de verslagen van het register.** Neem de bewaarde leveringen van Shell en Ahold
+   Delhaize en het register van vandaag uit de broncache. Laat de bron alleen de lijsten en de
+   labelbestanden leveren en elk verslag weigeren. De verversing levert dan een volledige
+   levering: 20 van 20 bestanden bij Shell en 10 van 10 bij Ahold Delhaize uit de broncache,
+   geen enkel verzoek om een verslag. Normalisatie kiest haar als gegevensbasis.
+2. **Op het scherm.** Kies bij Shell **Opnieuw ophalen**. Binnen drie minuten staat er
+   "Opgehaald op" met de datum van vandaag, zonder de melding uit het symptoom. In de kaart
+   "Waardoor verschilt de kas van de winst?" begint post 2 met "Adjustments for depreciation
+   and amortisation expense and impairment loss". De bedragen zijn ongewijzigd: 117.780,
+   265.259 en +147.479 miljoen USD. Bij Ahold Delhaize draagt post 1 dezelfde naam en blijven
+   de bedragen 10.694, 31.257 en +20.563 miljoen EUR. Is het register zelf onbereikbaar, dan
+   volstaat proef 1.
+3. **Tegenproef, de kleinste essentiële test.** Meldt het register voor één verslag een andere
+   SHA-256 of een andere beschrijving, dan haalt de verversing dat verslag op. Lukt dat niet,
+   dan ontbreekt het en blijft de oudere levering gelden met de melding.
+4. **Geen andere uitkomst.** `sh scripts/vergelijk.sh <startcommit>` toont op de vaste lijst
+   en het register geen verschil in jaarcijfers of analyse.
+
+## Buiten deze reparatie
+
+- **Het register sneller of betrouwbaarder maken.** Geen langere wachttijd, geen extra
+  pogingen, geen tweede bron.
+- **De onvolledige leveringen van vandaag** in het register. De bestaande opruimregels gelden.
+- **Verversen zonder klik**, bijvoorbeeld als alleen een labelbestand ontbreekt.
+- **Nederlandse labels** van de IFRS-taxonomie.

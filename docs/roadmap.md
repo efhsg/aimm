@@ -63,7 +63,7 @@ gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uits
 ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor
 namen van standaardposten de labels van de IFRS-taxonomie op. Zij staat sinds 24 december 2026 op `main`.
 Heineken heeft daarin een brug over 2022–2025: voor 2023 geldt het verslag over 2023, omdat het nieuwere bij een tussentotaal begint.
-Open: Shell en Ahold Delhaize tonen op 24 december 2026 na opnieuw ophalen nog de namen van de begrippen. De nieuwe levering mist jaarverslagen die het ESEF-register niet leverde, en de oudere levering blijft gelden.
+Open: Shell en Ahold Delhaize tonen op 24 december 2026 na opnieuw ophalen nog de namen van de begrippen. De nieuwe levering mist jaarverslagen die het ESEF-register niet leverde, en de oudere levering blijft gelden. Het [bugfixrapport](../.ai/bugfix/verversen-haalt-ongewijzigde-verslagen/report.md) van 24 december 2026 laat verversen de verslagen die de bron ongewijzigd noemt uit de broncache nemen. Het wacht op Erwins besluit over de architectuur en is niet gebouwd.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
