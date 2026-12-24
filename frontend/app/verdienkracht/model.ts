@@ -255,7 +255,7 @@ export type Periodecijfers = {
     beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
   };
 };
-/** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. Zonder label is `naam` leeg. */
+/** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. `naam` is alleen leeg in een oudere uitkomst. */
 export type Brugregel = {
   soort: "standaard" | "eigen" | "afgeleid" | "overig"; begrip?: string; naam: string | null; aantal?: number;
   totaal: string; bedragen: Record<string, string>;

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst, punt } from "./notatie";
-import { Herkomst } from "./herkomst";
+import { Herkomst, postnaam } from "./herkomst";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
 import styles from "../kasbrug.module.css";
@@ -17,9 +17,8 @@ const perJaar = (reeks: Reeks) => reeksregel(reeks.map(([j, w]) => [j, effect(w)
 
 const MERK = { eigen: ["◇", "eigen post"], afgeleid: ["△", "afgeleid volgens AIMM"] } as const;
 const merk = (soort: Brugregel["soort"]) => soort === "eigen" || soort === "afgeleid" ? MERK[soort] : undefined;
-/** Zonder label staat de naam van het begrip er als code. */
-const naamtekst = (r: Brugregel) => r.naam ?? r.begrip!.replace(/^.*:/, "");
-const Naam = ({ regel }: { regel: Brugregel }) => regel.naam ?? <code>{naamtekst(regel)}</code>;
+/** Normalisatie geeft elke post haar naam. Alleen een oudere uitkomst, waarvan een bronbestand onleesbaar is, kan die missen. */
+const naamtekst = ({ naam, begrip = "" }: Brugregel) => postnaam({ naam, begrip });
 const Merk = ({ soort }: { soort: Brugregel["soort"] }) => {
   const teken = merk(soort);
   return teken ? <i className={styles.merk} title={teken[1]}>{teken[0]}</i> : null;
@@ -116,7 +115,7 @@ function Posten({ brug }: { brug: Metbrug }) {
       <li className={styles.wkop} aria-hidden="true"><span/><span/><span/><span>{jaren.length > 1 ? `${jaren[0]} → ${jaren.at(-1)}` : jaren[0]}</span></li>
       {stappen.map(({ regel, van, tot }, i) => <li key={regel.begrip ?? regel.soort + regel.naam}>
         <span className={styles.wnaam}><b className={styles.nr}>{i + 1}</b>
-          <span className={styles.klem} title={naamtekst(regel)}><Naam regel={regel}/></span><Merk soort={regel.soort}/></span>
+          <span className={styles.klem} title={naamtekst(regel)}>{naamtekst(regel)}</span><Merk soort={regel.soort}/></span>
         <span className={styles.wbedrag}>{effect(regel.totaal)}</span>
         <span className={styles.spoor}>
           <Staaf van={x(van)} tot={x(tot)} soort={tot < van ? styles.min : styles.plus}/>
@@ -256,7 +255,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
       <tbody>
         {vast("groepswinst", "Groepswinst")}
         {posten.map(p => <tr key={p.soort + p.begrip}>
-          <th scope="row"><Naam regel={p}/> <Merk soort={p.soort}/></th>
+          <th scope="row">{naamtekst(p)} <Merk soort={p.soort}/></th>
           {rijen.map(r => <td className="num" key={r.jaar}>{metPlus(p.bedragen[r.jaar])}
             {p.bedragen[r.jaar] != null && <Herkomst rij={r} pad={["kas", "brug", p.soort === "afgeleid" ? "afgeleid" : p.begrip!]}
               naam={`${naamtekst(p)} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/>}</td>)}

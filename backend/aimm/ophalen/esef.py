@@ -86,6 +86,10 @@ def ifrs_labels(versie: str) -> Antwoord:
     return haal(f"https://xbrl.ifrs.org/taxonomy/{versie}/full_ifrs/labels/lab_full_ifrs-en_{versie}.xml", "IFRS-taxonomie")
 
 
+def _labelnaam(versie):
+    return f"IFRS-labels {versie}"
+
+
 def register(lei):
     """Alleen de lijst van ingediende verslagen; zij bepaalt of ESEF de publicatie levert."""
     antwoord = jaarverslagen(lei)
@@ -104,7 +108,8 @@ def _opgaven(register):
 
 
 def ongewijzigd(register, eerdere, beschreven):
-    """Per bestand dat dit register ongewijzigd noemt de verwijzingen uit `eerdere`, de nieuwste eerst.
+    """Per bestand dat dit register ongewijzigd noemt de verwijzingen uit `eerdere`, de nieuwste eerst, en alle
+    labelbestanden: die gelden alleen als de site van de taxonomie niet levert.
 
     Een rapportpakket telt met de SHA-256 die het register nu meldt. Een feitenbestand heeft geen eigen hash: het telt
     als het register van zijn eigen levering (`beschreven`, per SHA-256) het verslag exact zo beschrijft."""
@@ -120,6 +125,10 @@ def ongewijzigd(register, eerdere, beschreven):
                         b for b in bestanden.values() if b["sha256"] == p.get("sha256"))
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout
+    for bestanden in eerdere:
+        for naam in bestanden:
+            if naam.startswith(_labelnaam("")):
+                uit.setdefault(naam, []).append(bestanden[naam])
     return uit
 
 
@@ -129,7 +138,7 @@ def levering(lei, register, bewaard):
     Per pakket volstaan één feitenbestand en één rapportpakket. Is een bestand onbereikbaar, dan volgt dat van de
     volgende indiening van hetzelfde pakket. Normalisatie ziet aan het register wat daarna nog ontbreekt.
     `bewaard` bevat wat het register ongewijzigd noemt. Pas als daarin geen indiening van het pakket staat, volgt
-    een opvraag."""
+    een opvraag. Een labelbestand wordt altijd opgevraagd; dat uit `bewaard` geldt als de taxonomie niet levert."""
     try:
         lijst = json.loads(register)
         regels = lijst["data"]
@@ -155,8 +164,10 @@ def levering(lei, register, bewaard):
                 if soort == "json_url" and (versie := _taxonomie(bestand.inhoud)) not in taxonomieen:
                     taxonomieen.add(versie)
                     labels = ifrs_labels(versie)
-                    # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM de naam van het begrip.
-                    if labels.inhoud is not None:
-                        yield f"IFRS-labels {versie}", Bronbestand(labels.opgehaald_op, labels.inhoud)
+                    bestand = (bewaard.get(_labelnaam(versie)) if labels.inhoud is None
+                               else Bronbestand(labels.opgehaald_op, labels.inhoud))
+                    # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM het begrip in woorden.
+                    if bestand is not None:
+                        yield _labelnaam(versie), bestand
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout

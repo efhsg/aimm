@@ -17,16 +17,12 @@ def kasbrug(jaren, kwaliteit):
         return None
     for rij in jaren:
         if winst := rij["kas"].get("brug", {}).get("andere_winst"):
-            naam = _winstnaam(winst)
+            naam = winst["naam"]
             rij["kas"]["brug"] = met(rij["kas"]["brug"], afgeleid=formule(
                 f"{naam[0].upper()}{naam[1:]} − groepswinst",
                 (naam[0].upper() + naam[1:], ["kas", "brug", winst["begrip"]]), ("Groepswinst", ["kas", "groepswinst"])))
     perioden = {n: _periode(jaren[-int(n):], stand["operationeel"]) for n, stand in kwaliteit["perioden"].items()}
     return {"perioden": {n: periode for n, periode in perioden.items() if periode}}
-
-
-def _winstnaam(winst):
-    return winst["naam"] or winst["begrip"].partition(":")[2]
 
 
 def _periode(reeks, vergelijking):
@@ -60,7 +56,7 @@ def _posten(met_brug):
         jaar, brug = str(rij["jaar"]), rij["kas"]["brug"]
         if winst := brug.get("andere_winst"):
             regel = afgeleid.setdefault(winst["begrip"], {"soort": "afgeleid", "begrip": winst["begrip"],
-                                                          "naam": f"Verschil met {_winstnaam(winst)}", "bedragen": {}})
+                                                          "naam": f"Verschil met {winst['naam']}", "bedragen": {}})
             regel["bedragen"][jaar] = Decimal(winst["bedrag"]) - Decimal(rij["kas"]["bedragen"]["groepswinst"])
         for post in brug["posten"]:
             regel = gemeld.setdefault(post["begrip"], {"soort": "eigen" if post["eigen"] else "standaard",

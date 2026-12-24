@@ -52,7 +52,7 @@ export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
 }
 
 /** De naam uit de publicatie; zonder label de naam van het begrip in losse woorden. */
-const postnaam = (f: Feit) => f.naam ?? f.begrip.replace(/^.*:/, "").replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, "$1$2 ");
+export const postnaam = (f: Pick<Feit, "naam" | "begrip">) => f.naam ?? f.begrip.replace(/^.*:/, "").replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, "$1$2 ");
 
 /** In gewone taal waar een gebruikt bedrag vandaan komt, of niets als geen post meetelt. */
 function koppeling(naam: string, feiten: Feit[], verslag: string) {

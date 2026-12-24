@@ -207,6 +207,25 @@ def test_verversen_haalt_alleen_op_wat_de_bron_niet_ongewijzigd_noemt(nu_gemeld,
     assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())
 
 
+@pytest.mark.parametrize("geleverd", [None, b"nieuw"])
+def test_een_bewaard_labelbestand_geldt_alleen_als_de_taxonomie_niet_levert(geleverd, monkeypatch):
+    toen, nu = datetime(2026, 12, 22, tzinfo=UTC), datetime(2026, 12, 24, tzinfo=UTC)
+    naam, bewaard = "IFRS-labels 2024-03-27", Bronbestand(toen, b"bewaard")
+    register = json.dumps({"data": [{"attributes": {"period_end": "2025-12-31", "json_url": "/LEI/a.json"}}]}).encode()
+    feiten = json.dumps({"documentInfo": {"namespaces": {"i": "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full"}}}).encode()
+
+    class Opslag:
+        @staticmethod
+        def lees(_):
+            return bewaard
+
+    monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, feiten))
+    monkeypatch.setattr(esef, "ifrs_labels", lambda versie: Antwoord(nu, geleverd, "HTTP 503"))
+    eerdere, verzoek = [{naam: {"bron": naam, "sha256": bewaard.digest}}], ("LEI", register)
+    uit = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, eerdere, "ESEF", verzoek)))
+    assert uit[naam] == (Bronbestand(nu, geleverd) if geleverd else bewaard)
+
+
 @pytest.mark.parametrize("groep, sector", [("Energy", "Energy"), ("Banks", "Financials"), ("Insurance", "Financials")])
 def test_zonder_enig_bereikbaar_verslag_blijft_de_reden_zichtbaar(groep, sector):
     lei, isin = "0" * 19 + "1", "NL0000000001"
