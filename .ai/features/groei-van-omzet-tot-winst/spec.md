@@ -49,7 +49,9 @@ voorstel voor de kaart met de cijfers van Ahold Delhaize en Shell. Zij volgt het
   nul of negatief, dan toont de kaart beide bedragen en zegt zij wat er gebeurde,
   zonder percentage. Een verliesjaar tussenin blijft zichtbaar in het verloop.
 - **De status erft.** Rust een bedrag op een afleiding of schatting, dan draagt de
-  groei die status. Een grens geeft geen groeicijfer.
+  groei die status. Een grens geeft geen groeicijfer. Kan de afronding in het verslag
+  de groei merkbaar veranderen, dan krijgt zij hetzelfde `≈`-voorbehoud dat **Prijs**
+  daarvoor al gebruikt.
 - **Vergelijkbaar.** Bij verschillende valuta of binnen een winstreeks een wissel
   tussen de hele groep en voortgezette activiteiten blijven de bedragen zichtbaar
   en de vergelijking open met reden. Bij een wissel tussen gerapporteerd en afgeleid
@@ -100,7 +102,7 @@ bedragen en rond alleen af voor weergave.
 | Alphabet | 2021 → 2025 | +56,4% | +63,9% | +73,8% | +92,7% | Elke trede groeit harder dan de vorige |
 | Netflix | 2021 → 2025 | +52,1% | +115,1% | +114,6% | +125,1% | De winst groeit ruim twee keer zo hard als de omzet |
 | Disney | 2022 → 2026 | +23,7% | +130,2% | +199,7% | +227,3% | 2026 telt 53 weken; bedrijfsresultaat afgeleid |
-| ASML | 2021 → 2025 | +75,5% | +71,1% | +66,5% | ontbreekt in het pakket | Geen opgeslagen prijs |
+| ASML | 2021 → 2025 | +75,5% | +71,1% | +66,5% | +75,7% | Geen opgeslagen prijs; de winst per aandeel ontbreekt daardoor in het pakket |
 | Sligro | 2021 → 2024 | +52,3% | +72,0% | +20,0% | +20,0% | Omzet 2020 is open, dus het beginjaar is 2021; 2025 ontbreekt |
 | Micron | 2022 → 2026 | +333,0% | +923,9% | open | +859,1% | Verlies in 2023; groepswinst 2023–2026 is open in de jaarcijfers; 2026 telt 53 weken |
 
@@ -119,9 +121,14 @@ laat zien dat 11,24 USD over 2021 daarmee 1,124 USD wordt. Naar 2,53 USD in 2025
 is dat +125,1%. Over [2016](https://www.sec.gov/Archives/edgar/data/1065280/000162828018000941/q4nflx201710ka.htm)
 wordt 0,43 USD op diezelfde basis 0,043 USD.
 
+Bij ASML melden de opgeslagen ESEF-verslagen onder IFRS een verwaterde winst per aandeel
+van 14,95 EUR over 2021 en 26,26 EUR over 2025. Dat is +75,7%. De verslagen over 2022
+en 2023 herhalen 14,95 EUR voor 2021; de aandelenbasis is dus gelijk gebleven.
+
 Bij [Sligro](../../../docs/onderzoek/duiding-d2-proef/pakketten/sligro-5-jaar.md)
 geven 1.898 naar 2.890, 25 naar 43 en 20 naar 24 miljoen EUR de percentages
-in de tabel. Per aandeel geeft 0,45 naar 0,54 EUR eveneens +20,0%.
+in de tabel. Per aandeel geeft 0,45 naar 0,54 EUR eveneens +20,0%. Zulke kleine,
+afgeronde bedragen laten ruimte: 20 naar 24 miljoen kan tussen ongeveer +15% en +26% liggen.
 
 Bij Disney loopt boekjaar 2026 van 28 september 2025 tot en met 3 oktober 2026 en
 boekjaar 2025 van 29 september 2024 tot en met 27 september 2025. AIMM toont nu
@@ -146,9 +153,10 @@ niet beproefd. De regels daarvoor rusten op de
    2026 telt er 53). Waar de tegel **Kas na leases en rente** groei over diezelfde
    twee opeenvolgende jaren toont, staat hetzelfde voorbehoud.
 3. Open Micron, Sligro en ASML. Een reeks die de jaarcijfers openlaten, blijft open
-   met haar reden. Bij Sligro loopt de groei van 2021 naar 2024. Bij ASML zie ik
-   zonder opgeslagen prijs de groei per aandeel en beide IFRS-bedragen met hun herkomst.
+   met haar reden. Bij Sligro loopt de groei van 2021 naar 2024; de groei van
+   groepswinst en winst per aandeel mag daar een `≈` dragen. Bij ASML zie ik zonder
+   opgeslagen prijs +75,7% per aandeel, van 14,95 naar 26,26 EUR, met de herkomst van beide bedragen.
 4. Open Netflix. De winst per aandeel groeit over vijf jaar met +125,1%. Kies tien
    jaar. Alle vier de reeksen lopen van 2016 naar 2025. De groei per aandeel is
-   +5.783,7%. Controleer bij **Herkomst** de beginbedragen en de splitsing uit de bronproef.
+   +5.783,7%, zo nodig met `≈`. Controleer bij **Herkomst** de beginbedragen en de splitsing uit de bronproef.
 5. Open het cijferpakket van Ahold Delhaize. De vier percentages en hun bedragen staan in de tekst.
