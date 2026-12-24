@@ -45,19 +45,22 @@ def test_een_melding_verdringt_geen_andere():
     def woorden(tekst):
         return Counter(re.findall(r"\w+", tekst.casefold()))
 
+    VERZOEK = "bevestig", "nl0011540547", "abn.as"
+
     def herstelplekken(tekst):
-        """Elk bestand met of het bij de bevestiging staat, of None zonder levering. De plek mag voor of na haar bestanden staan."""
+        """Elk bestand met de levering en wat het verzoek van de bevestiging aanwijst. De plek mag voor of na haar bestanden
+        staan: ervoor telt de laatst genoemde levering, erna de eerste."""
         delen = re.split(r"\b([a-f]{12})\b", tekst.casefold())
 
-        def lees(delen):
+        def lees(delen, welke):
             plek, uit = None, []
             for i, deel in enumerate(delen):
                 if i % 2:
                     uit.append((deel[0], plek))
-                elif re.search(r"\b2\b", deel):
-                    plek = "bevestig" in deel
+                elif nummers := re.findall(r"levering\D{0,9}\b(\d+)\b", deel):
+                    plek = nummers[welke], *(w for w in VERZOEK if w in deel)
             return Counter(uit)
-        return lees(delen), lees(delen[::-1])
+        return lees(delen, -1), lees(delen[::-1], 0)
 
     def tijd(uur):
         return uur and datetime(2026, 12, 1, uur, tzinfo=UTC)
@@ -85,15 +88,17 @@ def test_een_melding_verdringt_geen_andere():
     # Lezen stopt bij de eerste fout; de controle vindt de rest. Hetzelfde GLEIF-bestand is op twee plekken onbereikbaar.
     verzoek = "bevestiging NL0011540547 ABN.AS van levering 2"
     gebreken = [hoofd, *(dicht("levering 2", f"verslag-{d}", d) for d in "cde"), dicht(verzoek, "EODHD", "b"), dicht(verzoek, "GLEIF", "a")]
-    verwacht = Counter({**{(d, False): 1 for d in "acde"}, ("a", True): 1, ("b", True): 1})
+    verwacht = Counter([(d, ("2",)) for d in "acde"] + [(d, ("2", *VERZOEK)) for d in "ab"])
     beschadigd = Bronfout("levering 2", ValueError("Beschadigd bronbestand."), "f" * 64, "rapport.zip")
-    for eerste, extra in ((hoofd, []), (beschadigd, [("f", False)])):
+    for eerste, extra in ((hoofd, []), (beschadigd, [("f", ("2",))])):
         tekst, _ = nu({1: 1, 2: 4}, {2: eerste}, {2: gebreken})
         assert verwacht + Counter(extra) in herstelplekken(tekst)
         aantal = woorden(tekst)
         assert [aantal[w] for w in ("gleif", "eodhd", "verslag")] == [2, 1, 3]
-        assert {"toegang", "nl0011540547"} <= aantal.keys() and "ABN.AS" in tekst
-    assert {"rapport", "beschadigd"} <= aantal.keys()
+        assert "toegang" in aantal
+    # Als enige fout bij de gekozen levering noemt alleen de regel zelf de levering; geen andere kop kan dat verhullen.
+    _, naast = nu({1: 1}, gebreken={1: [Bronfout("levering 1", ValueError("Beschadigd bronbestand."), "f" * 64, "rapport.zip")]})
+    assert Counter([("f", ("1",))]) in herstelplekken(naast) and {"rapport", "beschadigd"} <= woorden(naast).keys()
     # Twee verslagen over hetzelfde boekjaar zijn twee publicaties.
     brits, nederlands = ({"soort": "jaarverslag", "boekjaar": 2021, "landen": [land]} for land in ("GB", "NL"))
     reeksen = {1: {**reeks(1), "onbereikbaar": [brits]}, 2: {**reeks(2), "onbereikbaar": [brits, nederlands]}}

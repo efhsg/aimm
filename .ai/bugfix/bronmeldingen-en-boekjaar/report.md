@@ -100,3 +100,31 @@ en het tabblad Prijs zijn niet apart bekeken.
   alleen het eerste dat bij het lezen opvalt. Alles lezen bij elk openen is hier niet toegevoegd.
 - Stopt het opruimen op een onvolledige levering, dan noemt het beheerlog alleen het eerste bestand. Dat is geen melding aan de belegger.
 - Op een telefoon is een lijst van 23 bestanden lang, door de volledige bestandsnamen uit het register.
+
+### Aanvulling: bestand bij de verkeerde levering
+
+**Oorzaak.** De meldingsproef onthield alleen of een bestand bij de bevestiging stond. Een kop zonder levering 2 sloeg
+zij over, zodat een bestand onder ‘Levering 1’ nog bij levering 2 telde. Ook een kop zonder levering kon zo meeliften
+op de vorige, en het verzoek van de bevestiging werd alleen ergens in de tekst gezocht.
+
+**Herstel.** [De proef](../../../backend/tests/test_gegevensbasis.py) leest nu per bestand het genoemde leveringsnummer en,
+bij een bevestiging, dat woord met haar ISIN en code. De losse controle op het verzoek is daarmee vervallen.
+Een beschadigd bestand staat ook eenmaal alleen in de melding, zodat geen andere kop een ontbrekende levering verhult.
+De melding zelf was juist en is niet gewijzigd. Er kwam geen testfunctie bij.
+
+**Bewijs.** Tijdelijke fouten in de melding, met de vorige en de aangepaste proef:
+
+| Verandering | Vorige proef | Aangepaste proef |
+|---|---|---|
+| `verslag-e` onder levering 1 | Slaagt | Faalt |
+| Beschadigd `rapport.zip` onder levering 1, na de andere hoofdbestanden | Slaagt | Faalt |
+| Beschadigd `rapport.zip` zonder levering, na de andere hoofdbestanden | Slaagt | Faalt |
+| EODHD onder een bevestiging met een ander verzoek | Slaagt | Faalt |
+| EODHD van de bevestiging onder levering 1, of onder een bevestiging van levering 1 | Faalt | Faalt |
+
+De eerdere foute varianten van de melding falen ook op de aangepaste proef. De vier andere juiste formuleringen en
+volgordes slagen, net als het rapport na de andere hoofdbestanden met de juiste levering. Alle 283 backendproeven met
+database slagen.
+
+**Grens.** De proef herkent een plek aan het woord ‘levering’ met een nummer. Een kop zonder nummer leest zij als
+vervolg van de vorige plek, zodat een zin als ‘Dat geldt daar ook voor’ mag blijven.
