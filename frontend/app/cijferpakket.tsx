@@ -1,20 +1,32 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { stelSamen, useDuiding } from "./duiding";
 import { Melding } from "./melding";
-import { Koersverloop, Mislukt, Prijsmaten, type Prijsstand } from "./prijs";
+import { Koersverloop, Mislukt, Prijsmaten, passend, type Prijsstand, type Prijsuitkomst } from "./prijs";
 import { Slotkoersbron } from "./prijstabel";
 import { alsTekst } from "./tekstvorm";
 import { Uitkomsten, overPeriode } from "./verdienkracht";
-import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
+import type { Cijferstand } from "./verdienkracht/jaarcijfers";
+import type { Uitkomst } from "./verdienkracht/model";
 import { bereik, dag, dagen, ophaaldatum, perTekst } from "./verdienkracht/notatie";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting, achterstand } from "./verslagmelding";
 import styles from "./aandeel.module.css";
 
 type Aandeel = { naam: string; isin: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
-type Gegevens = { aandeel: Aandeel; cijfers: Jaarcijfers; prijs: Prijsstand; periode: number };
+type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand, "passend" | "fout" | "werkt">; periode: number };
+/** De uitkomsten die de server voor een gesprek vastlegt. */
+export type Basisinhoud = { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null; fout: string | null; opmerking: string | null };
+
+/** Vastgelegde uitkomsten in dezelfde vorm als die op het scherm. */
+export function uitBasis({ aandeel, verdienkracht, prijs, fout, opmerking }: Basisinhoud, periode: number): Gegevens {
+  return { aandeel, periode, cijfers: { volledig: verdienkracht ?? undefined, status: "gereed", bezig: false, fout: fout ?? "", opmerking: opmerking ?? "" },
+    prijs: { passend: passend({ analyse: prijs, fouten: {} }, verdienkracht?.opgehaald_op ?? null), fout: "", werkt: false } };
+}
+
+/** De enige definitie van het cijferpakket, voor kopiëren en voor een gesprek. */
+export const pakkettekst = (gegevens: Gegevens) => alsTekst(<Inhoud {...gegevens}/>);
 
 /** De cijfers van beide tabbladen als tekst, op zichzelf of in een opdracht voor een specialist, om te bekijken en te kopiëren. */
-export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => void }) {
+export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsstand; sluit: () => void }) {
   const dialoog = useRef<HTMLDialogElement>(null);
   const veld = useRef<HTMLTextAreaElement>(null);
   const [uitslag, meld] = useState<{ tekst: string; gelukt: boolean }>();
@@ -25,7 +37,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
   const { aandeel, cijfers, prijs, periode } = gegevens;
   const { volledig, status, fout, opmerking } = cijfers;
   // Tot beide opgeslagen uitkomsten bij elkaar horen, is er geen pakket.
-  const pakket = useMemo(() => prijs.gelezen ? alsTekst(<Inhoud {...gegevens}/>) : undefined,
+  const pakket = useMemo(() => prijs.gelezen ? pakkettekst(gegevens) : undefined,
     [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
   // Zonder pakket is er ook geen opdracht.
   const tekst = pakket != null && rol ? stelSamen(duiding, { bedrijf: aandeel.naam, rol: rol.tekst, cijferpakket: pakket, vraag }) : pakket;
@@ -62,7 +74,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
     </fieldset>
     {rol && <>
       <p className={styles.uitleg}>De specialist is een AI-rol. Plak de opdracht in een AI-sessie naar keuze. Het gesprek loopt buiten AIMM;
-        AIMM controleert het antwoord niet.</p>
+        AIMM controleert het antwoord niet. Een gesprek binnen AIMM begin je met Dialoog.</p>
       <label className={styles.vraag}>Je vraag (mag leeg blijven)
         <textarea rows={2} value={vraag} placeholder={duiding.openingsvraag} onChange={e => zetVraag(e.target.value)}/></label>
     </>}

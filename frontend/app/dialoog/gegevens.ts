@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { JSONContent } from "@tiptap/react";
+import type { Basisinhoud } from "../cijferpakket";
+import { haal } from "../toegang";
+import type { Kaart } from "./kaarten";
+
+export type Basis = { kenmerk: string; versie: { verdienkracht: string; prijs: string }; inhoud: Basisinhoud; reden?: string | null };
+export type Status = "wacht" | "bezig" | "klaar" | "gestopt" | "mislukt" | "onderbroken";
+export type Beurt = {
+  id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
+  kaarten: { id: Kaart; naam: string }[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
+  antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
+};
+export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
+export type Vermelding = { id: string; onderwerp: string; vraag: string; activiteit: string; status: Status; wacht_op_jou: boolean };
+export type Meegestuurd = { basis: Basis | null; fout: string | null; modelinvoer: string; instructieversie: string };
+
+export const loopt = (status?: Status) => status === "wacht" || status === "bezig";
+
+export class Weigering extends Error {
+  constructor(public status: number, reden: string) { super(reden); }
+}
+
+export async function vraag<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const antwoord = await haal(url, { signal, ...(body !== undefined && {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
+  const data = await antwoord.json().catch(() => undefined);
+  if (!antwoord.ok) throw new Weigering(antwoord.status, typeof data?.detail === "string" ? data.detail : `De server gaf een fout (${antwoord.status}).`);
+  return data;
+}
+
+export const reden = (fout: unknown) => fout instanceof Weigering ? fout.message : "Geen verbinding met AIMM.";
+
+/** Eén gesprek met zijn lopende antwoord. `bestaat` is onwaar zolang er nog niets is verstuurd. */
+export function useGesprek(id: string, bestaat: boolean) {
+  const [gesprek, zet] = useState<Gesprek>();
+  const [fout, meld] = useState("");
+  const [verbonden, zetVerbonden] = useState(true);
+  const [poging, opnieuw] = useState(0);
+  const huidig = useRef(id);
+  huidig.current = id;
+
+  /** Neem de stand van de server over. Tekst die de voortgang al verder bracht, blijft staan. */
+  const neemOver = useCallback((nieuw: Gesprek) => {
+    if (nieuw.id !== huidig.current) return;
+    meld("");
+    zet(oud => ({ ...nieuw, beurten: nieuw.beurten.map(b => {
+      const vorige = oud?.id === nieuw.id && loopt(b.status) ? oud.beurten.find(v => v.id === b.id) : undefined;
+      return vorige && vorige.lengte > b.lengte ? { ...b, antwoord: vorige.antwoord, lengte: vorige.lengte } : b;
+    }) }));
+  }, []);
+  const laad = useCallback(async () => {
+    try {
+      const nieuw = await vraag<Gesprek>(`/api/v1/gesprekken/${id}`);
+      neemOver(nieuw);
+      return nieuw;
+    } catch (f) {
+      if (id === huidig.current && !(f instanceof Weigering && f.status === 404)) meld(reden(f));
+    }
+  }, [id, neemOver]);
+
+  useEffect(() => {
+    if (!bestaat) return;
+    laad();
+    // Een ander venster kan intussen verder zijn gegaan.
+    window.addEventListener("focus", laad);
+    return () => window.removeEventListener("focus", laad);
+  }, [bestaat, laad]);
+
+  const actueel = gesprek?.id === id ? gesprek : undefined;
+  const laatste = actueel?.beurten.at(-1);
+  const actief = loopt(laatste?.status) ? laatste!.id : undefined;
+  const lengte = useRef(0);
+  lengte.current = laatste?.lengte ?? 0;
+
+  useEffect(() => {
+    if (!actief) return;
+    let timer: ReturnType<typeof setTimeout>;
+    // Na een verbroken verbinding vraagt de browser zelf verder vanaf de laatst ontvangen gebeurtenis.
+    const bron = new EventSource(`/api/v1/gesprekken/${id}/beurten/${actief}/voortgang?vanaf=${lengte.current}`);
+    const verwerk = (event: MessageEvent<string>) => {
+      const { vanaf, tekst, status } = JSON.parse(event.data) as { vanaf: number; tekst: string; status: Status };
+      zetVerbonden(true);
+      zet(g => g?.id !== id ? g : { ...g, beurten: g.beurten.map(b => {
+        if (b.id !== actief) return b;
+        // De server telt tekens zoals Python. Wat al binnen is, telt niet nogmaals.
+        const nieuw = [...tekst].slice(b.lengte - vanaf);
+        return { ...b, status: event.type === "einde" ? b.status : status, antwoord: b.antwoord + nieuw.join(""), lengte: b.lengte + nieuw.length };
+      }) });
+    };
+    bron.addEventListener("deel", verwerk);
+    bron.addEventListener("einde", event => {
+      bron.close();
+      verwerk(event);
+      laad().then(g => { if (!g) timer = setTimeout(() => opnieuw(n => n + 1), 2000); });
+    });
+    bron.onerror = () => {
+      zetVerbonden(false);
+      if (bron.readyState === EventSource.CLOSED) timer = setTimeout(() => { laad(); opnieuw(n => n + 1); }, 2000);
+    };
+    return () => {
+      bron.close();
+      clearTimeout(timer);
+    };
+  }, [id, actief, poging, laad]);
+
+  return { gesprek: actueel, fout, verbonden, laad, neemOver };
+}
+
+/** Wat ik nog niet heb verstuurd. Wat ontbreekt, volgt het laatste bericht. `overgestapt`: gebruik de cijfers van nu. */
+export type Concept = { id: string; inhoud?: JSONContent; rol?: string; kaarten?: Kaart[]; periode?: number; overgestapt?: boolean };
+type Stand = {
+  open: boolean; lijst: boolean;
+  /** Op een smal scherm even weg voor de cijfers. */ weg: boolean;
+  gesprek: string;
+  /** Er is nog niets verstuurd. */ nieuw: boolean;
+  concepten: Record<string, Concept>;
+};
+
+/** De stand van het paneel per notering. Zij overleeft een ander tabblad, een ander aandeel en herladen in dit venster. */
+export function usePaneel(notering: string) {
+  const sleutel = `aimm-dialoog:${notering}`;
+  const [stand, zet] = useState<Stand>(() => {
+    try {
+      const bewaard = sessionStorage.getItem(sleutel);
+      if (bewaard) return JSON.parse(bewaard);
+    } catch { /* zonder opslag begint het paneel leeg */ }
+    return { open: false, lijst: true, weg: false, gesprek: "", nieuw: true, concepten: {} };
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(sleutel, JSON.stringify(stand));
+    } catch { /* de stand blijft dan alleen in deze pagina */ }
+  }, [sleutel, stand]);
+
+  const wijzig = useCallback((deel: Partial<Omit<Stand, "concepten">>) => zet(s => ({ ...s, ...deel })), []);
+  const schrijf = useCallback((gesprek: string, deel: (concept: Concept) => Concept) =>
+    zet(s => ({ ...s, concepten: { ...s.concepten, [gesprek]: deel(s.concepten[gesprek] ?? { id: crypto.randomUUID() }) } })), []);
+  /** Een gesprek uit de lijst, of een nieuw met wat het meekrijgt. */
+  const open = useCallback((gesprek: string, nieuw: boolean, begin: Partial<Concept> = {}) => {
+    schrijf(gesprek, c => ({ ...c, ...begin }));
+    wijzig({ open: true, lijst: false, weg: false, gesprek, nieuw });
+  }, [schrijf, wijzig]);
+  return { ...stand, wijzig, schrijf, ga: open };
+}
+
+/** Waarde die pas doorkomt als zij even niet verandert. */
+export function useRust<T>(waarde: T, ms: number) {
+  const [rustig, zet] = useState(waarde);
+  useEffect(() => {
+    const timer = setTimeout(() => zet(waarde), ms);
+    return () => clearTimeout(timer);
+  }, [waarde, ms]);
+  return rustig;
+}

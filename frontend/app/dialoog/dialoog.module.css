@@ -1,0 +1,456 @@
+/* De dialoog bij een aandeel. Kleuren komen uit globals.css. Vanaf 1200 px staan kaart en gesprek naast elkaar. */
+.bespreek {
+  min-height: 32px;
+  margin-bottom: var(--s4);
+  padding: 0 var(--s3);
+  font-size: var(--fs-2);
+}
+
+:global(.card-h) > .bespreek {
+  margin-bottom: 0;
+}
+
+
+/* Het paneel staat vast in beeld, zodat het schrijfvlak bereikbaar blijft waar ik ook lees. */
+.paneel {
+  position: fixed;
+  inset: 66px var(--s4) var(--s2) auto;
+  width: clamp(26rem, 34vw, 34rem);
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1200px) {
+  main:has(.paneel[open]:not(.groot)) {
+    max-width: 1760px;
+    padding-right: calc(clamp(26rem, 34vw, 34rem) + 2 * var(--s4));
+  }
+}
+
+.paneel[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.groot {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+}
+
+.paneel::backdrop,
+.bewijs::backdrop {
+  background: var(--backdrop);
+}
+
+.paneelkop,
+.basis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.paneelkop h2 {
+  flex: 1 1 5rem;
+  margin: 0;
+  font-size: var(--fs-4);
+}
+
+.basis {
+  background: var(--elevated);
+  font-size: var(--fs-2);
+}
+
+.basis p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.lijst,
+.verloop {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--s4);
+  overflow-y: auto;
+}
+
+/* Een schuifvak met focus: de rand hoort binnen het vak, anders valt zij weg. */
+.verloop:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Op een klein scherm schuift het paneel als geheel, zodat een antwoord de volle hoogte krijgt. */
+@media (max-width: 700px), (max-height: 600px) {
+  .paneel[open] {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .paneelkop {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+
+  .paneel > :is(.verloop, .schrijfdeel) {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .beurt {
+    scroll-margin-top: 72px;
+  }
+}
+
+.lijst ul {
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lijst li button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  width: 100%;
+  margin-bottom: var(--s2);
+  padding: var(--s3);
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.eersteVraag {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Vergroot blijft een regel leesbaar kort. */
+.groot > :is(.verloop, .schrijfdeel, .lijst) {
+  padding-inline: max(var(--s4), calc((100% - 52rem) / 2));
+}
+
+.beurt {
+  margin-bottom: var(--s6);
+}
+
+.vraag {
+  margin-bottom: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.vraag > :last-child {
+  margin-bottom: 0;
+}
+
+.van {
+  margin-bottom: var(--s1);
+  font-size: var(--fs-2);
+}
+
+.overstap {
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--border-strong);
+  font-size: var(--fs-2);
+}
+
+.stand {
+  font-size: var(--fs-2);
+}
+
+.stand:empty {
+  margin: 0;
+}
+
+.antwoord :is(h1, h2, h3) {
+  font-size: var(--fs-4);
+}
+
+.antwoord blockquote,
+.invoer blockquote,
+.vraag blockquote {
+  margin: 0 0 var(--s3);
+  padding-left: var(--s3);
+  border-left: 3px solid var(--border-strong);
+}
+
+.tegenvraag {
+  margin-bottom: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.tegenvraag > :last-child {
+  margin-bottom: 0;
+}
+
+.opties,
+.acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.opties {
+  margin-bottom: var(--s2);
+}
+
+.verwijzing,
+.verwijzing:hover {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.schrijfdeel {
+  flex: 0 1 auto;
+  max-height: 62%;
+  padding: var(--s3) var(--s4);
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+
+.kaarten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s2);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+}
+
+.kaarten li {
+  display: flex;
+  align-items: center;
+  padding-left: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--elevated);
+  font-size: var(--fs-2);
+}
+
+.weg {
+  min-width: 44px;
+  border: none;
+  background: none;
+  font-size: var(--fs-4);
+}
+
+.rolkeuze {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  margin-bottom: var(--s1);
+  font-size: var(--fs-2);
+  font-weight: 600;
+}
+
+.rolkeuze select {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 var(--fs-3)/1.2 var(--font);
+}
+
+.klein {
+  margin: 0 0 var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.schrijfdeel > .klein:last-child {
+  margin: var(--s2) 0 0;
+}
+
+.schrijfvlak {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.schrijfvlak:focus-within {
+  border-color: var(--focus);
+}
+
+.werkbalk {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.werkbalk button {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0 var(--s2);
+  border: none;
+  background: none;
+  font-size: var(--fs-2);
+}
+
+.werkbalk button[aria-pressed="true"] {
+  background: var(--muted);
+  text-decoration: underline;
+}
+
+.werkbalk button:focus-visible {
+  outline-offset: -3px;
+}
+
+.werkbalk button:last-child {
+  margin-left: auto;
+}
+
+.invoer {
+  min-height: 5rem;
+  max-height: 14rem;
+  padding: var(--s3);
+  overflow-y: auto;
+}
+
+.invoer:focus-visible {
+  outline-offset: -3px;
+}
+
+.invoer > :last-child {
+  margin-bottom: 0;
+}
+
+.verstuurrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.verstuurrij .klein {
+  flex: 1 1 8rem;
+  margin: 0;
+  text-align: right;
+}
+
+.voorvertoning {
+  margin-top: var(--s3);
+  font-size: var(--fs-2);
+}
+
+.voorvertoning dl > div {
+  display: flex;
+  gap: var(--s2);
+}
+
+.voorvertoning dt {
+  flex: 0 0 4.5rem;
+  font-weight: 600;
+}
+
+.voorvertoning dd {
+  margin: 0;
+}
+
+.voorvertoning textarea,
+.modelinvoer {
+  width: 100%;
+  height: 16rem;
+  padding: var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--elevated);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.terug {
+  position: fixed;
+  right: var(--s3);
+  bottom: var(--s3);
+  left: var(--s3);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  pointer-events: none;
+}
+
+.terug > * {
+  pointer-events: auto;
+}
+
+.terug span {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--fs-2);
+}
+
+.bewijs {
+  width: min(72rem, 96vw);
+  max-height: 94dvh;
+  padding: 0 var(--s5) var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--page);
+  color: var(--text);
+}
+
+.bewijskop {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s3);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+}
+
+.bewijskop h2 {
+  margin: 0;
+}
+
+.bewijs section {
+  scroll-margin-top: 80px;
+}
+
+@media (max-width: 480px) {
+  .bewijs {
+    padding: 0 var(--s3) var(--s3);
+  }
+}

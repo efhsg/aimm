@@ -3,6 +3,7 @@ import { bedragNotatie, dagen, gemeld, jarenreeks, klein, lengtetekst, metTeken,
 import { Herkomst } from "./herkomst";
 import { verhouding } from "../prijshistorie";
 import { WINST, Winstbron } from "../prijstabel";
+import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -18,7 +19,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
   if (!analyse.groei || !groei) return null;
   const { van, tot, reeksen } = groei;
   return <div className="card" id="groei">
-    <div className="card-h"><h2>Groeit de winst mee met de omzet?</h2></div>
+    <div className="card-h"><h2>Groeit de winst mee met de omzet?</h2><Bespreek kaart="groei"/></div>
     <div className="card-b">
       {!reeksen || van == null || tot == null ? <><div className={styles.ontbreekt}>Ontbreekt</div><p>{groei.reden}</p></> : <>
         <Periode van={van} tot={tot} reeksen={reeksen}/>

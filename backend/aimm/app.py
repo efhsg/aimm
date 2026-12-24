@@ -17,9 +17,9 @@ from pydantic import BaseModel
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
-from .opslag import Aandelen, Bronfout, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
+from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
 from .opruimen import ruim_op
-from . import analyse, normalisatie
+from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
 
 
@@ -36,6 +36,7 @@ def broncache():
 async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
+        Gesprekken(db).initialiseer()
         overgang(db)
         db.execute("""
             CREATE TABLE IF NOT EXISTS opvragen (
@@ -389,23 +390,49 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere)
     if ververs:
         return opvraagstatus(bezig, fout, seconden)
-    if analyse:
-        # Hangt af van vandaag, dus bij elk openen bepaald en nooit opgeslagen.
-        analyse = {**analyse, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(analyse, datetime.now(TIJDZONE))}
-    return {"code": code, "analyse": analyse, "fout": fout, "opmerking": naast, **opvraagstatus(bezig, fout, seconden)}
+    return {"code": code, "analyse": _met_verwachting(analyse), "fout": fout, "opmerking": naast, **opvraagstatus(bezig, fout, seconden)}
+
+
+def _met_verwachting(uitkomst):
+    """De uitkomst met het verwachte jaarverslag. Dat hangt af van vandaag, dus het hoort niet bij de opgeslagen uitkomst."""
+    return uitkomst and {**uitkomst, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(uitkomst, datetime.now(TIJDZONE))}
+
+
+def _opgeslagen_prijs(db, id, code):
+    """De uitkomst van Prijs, of None als zij ontbreekt of niet meer bij de opgeslagen gegevens past."""
+    prijzen = Prijzen(db)
+    uitkomst, gegevens = prijzen.uitkomst(id, code), prijzen.gegevens(id, code)
+    return uitkomst if gegevens and not analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id), gegevens) else None
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")
 def lees_prijs(id: int, code: str):
-    """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Leeg als zij ontbreekt of niet meer
-    bij de opgeslagen gegevens past; openen maakt haar dan opnieuw."""
+    """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Openen maakt haar zo nodig opnieuw."""
     with verbinding() as db:
         controleer_notering(db, id, code)
-        prijzen = Prijzen(db)
-        uitkomst, gegevens = prijzen.uitkomst(id, code), prijzen.gegevens(id, code)
-        if not gegevens or analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id), gegevens):
-            uitkomst = None
-    return {"code": code, "analyse": uitkomst, "fouten": {}}
+        return {"code": code, "analyse": _opgeslagen_prijs(db, id, code), "fouten": {}}
+
+
+def lees_gespreksbasis(db, id, code):
+    """De opgeslagen uitkomsten waarover een gesprek kan gaan, met hun meldingen, en de reden als daar geen bruikbaar
+    cijfer bij zit. Zonder bronvraag."""
+    opslag = Jaarcijfers(db)
+    sleutel = opslag.onderneming(id)
+    reeksen, actueel, onleesbaar = werk_bij(db, sleutel) if sleutel else ({}, None, {})
+    aandeel = lees_notering(db, id, code)
+    bezig, fout, begonnen_op = db.execute("""
+        SELECT bezig, fout, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s
+    """, (id, code)).fetchone() or (False, None, None)
+    fout = melding(opslag, reeksen, actueel, None if bezig else fout, begonnen_op, onleesbaar) if sleutel else fout
+    verdienkracht, prijs = opslag.uitkomst(actueel, "verdienkracht") if actueel else None, _opgeslagen_prijs(db, id, code)
+    bruikbaar = normalisatie.heeft_jaarcijfers(reeksen.get(actueel)) or prijs and prijs["koers"].get("waarde")
+    reden = None if bruikbaar else " ".join(filter(None, [
+        "Er zijn nog geen bruikbare cijfers bij deze notering.", fout or (verdienkracht or {}).get("reden")]))
+    return {"aandeel": met_beursnaam(aandeel), "verdienkracht": _met_verwachting(verdienkracht), "prijs": prijs, "fout": fout,
+            "opmerking": None if fout or not sleutel else opmerking(opslag, actueel, onleesbaar)}, reden
+
+
+dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
 
 
 @app.post("/api/v1/aandelen/{id}/prijs")

@@ -4,6 +4,7 @@ import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status } from "./herkomst";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel } from "../tekstvorm";
+import { Bespreek } from "../dialoog/kaarten";
 import styles from "../verdienkracht.module.css";
 
 export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
@@ -104,7 +105,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
   const valuta = reeks.findLast(r => r.valuta)?.valuta;
   return <div className="card" id="rendement">
     <div className="card-h"><h2>{ontleding ? `Wat verdient het bedrijf op elke 100 ${valuta ?? ""} kapitaal?`.replace("  ", " ")
-      : "titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2></div>
+      : "titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2><Bespreek kaart="rendement"/></div>
     <div className="card-b">
       {ontleding ? <Verloop reeks={reeks} ontleding={ontleding} kaart={kaart} valuta={valuta}/> : <>
       <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>

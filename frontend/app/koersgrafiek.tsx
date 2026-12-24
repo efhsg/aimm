@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
 import { dag, metTeken, ophaaldatum, opsomming, perAandeel, percentage } from "./verdienkracht/notatie";
+import { Bespreek } from "./dialoog/kaarten";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -51,7 +52,7 @@ export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
   return <div className="card" id="koers">
     <div className="card-h"><h2>Hoe verliep de koers?</h2>
       <p className={styles.nieuwste}><strong>{perAandeel(koers, valuta)}</strong>{" "}
-        <span className="muted">slotkoers {dag(datum)}</span></p></div>
+        <span className="muted">slotkoers {dag(datum)}</span></p><Bespreek kaart="koers"/></div>
     <div className="card-b">
       <div className={`${styles.periode} ${styles.koersperiode}`} role="group" aria-label="Periode van de koersgrafiek">
         {KEUZES.map(([naam, tekst]) => <button key={naam} aria-pressed={keuze === naam}

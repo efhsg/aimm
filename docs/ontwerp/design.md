@@ -96,6 +96,7 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 | **Knop** `button` | Een handeling. Kaal is de gewone vorm. `.btn-primary` wijst de volgende stap of de gekozen periode aan. `.btn-danger` bevestigt verwijderen. | Om naar een andere plek te gaan; dat is een link. | `globals.css` |
 | **Melding** | Een uitkomst: een fout, of informatie. Vette kop met punt, dan één zin en zo nodig een knop. | Voor uitleg bij een cijfer; die staat in de kaart. | [melding.tsx](../../frontend/app/melding.tsx) |
 | **Uitklapbaar bedrag** | **Bekijk bedragen** per kaart en **Herkomst** onder een bedrag: berekening, feit, publicatie en link. | Voor iets wat het oordeel verandert; dat staat open in beeld. | `Herkomst` in [herkomst.tsx](../../frontend/app/verdienkracht/herkomst.tsx) |
+| **Gesprekspaneel** | De dialoog bij een aandeel: vanaf 1200 px naast de kaarten, smaller of vergroot over de hele pagina. | Voor uitleg van AIMM zelf; die staat op de kaart. | `Dialoog` in [dialoog/index.tsx](../../frontend/app/dialoog/index.tsx) |
 | **Venster** `dialog` | Toevoegen, wijzigen en verwijderen. | Voor cijfers of uitleg. | `Venster` in [page.tsx](../../frontend/app/page.tsx) |
 
 Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje met een i.

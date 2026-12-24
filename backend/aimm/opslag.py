@@ -1322,3 +1322,141 @@ class Jaarcijfers:
     def bronbestanden(self):
         """De SHA-256 van elk bestand waarnaar de database verwijst."""
         return {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bestanden UNION SELECT sha256 FROM bronbestanden")}
+
+
+# Zolang een beurt loopt, geeft het werkproces vaker dan dit een teken van leven.
+_STILTE = "interval '30 seconds'"
+ONDERBROKEN = "De uitvoering viel weg. Wat al binnen was, blijft staan."
+
+
+class Gesprekken:
+    """De gesprekken van Duiding per beursnotering: per beurt de vraag, de modelinvoer, de gebruikte cijfers en het antwoord.
+
+    Een `basis` is de vastgelegde uitkomst van de analyses met haar herkomst, eenmaal per inhoud en als letterlijke tekst
+    met SHA-256. Zij staat los van leveringen, prijzen en broncache, zodat verversen en opruimen haar niet raken.
+    Een beurt is `wacht`, `bezig`, `klaar`, `gestopt`, `mislukt` of `onderbroken`. Per gesprek is er één `wacht` of `bezig`.
+    """
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        with self.db.connection.transaction():
+            self.db.execute("""
+                CREATE TABLE IF NOT EXISTS gespreksbases (
+                    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sha256 text NOT NULL UNIQUE, inhoud text NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS gesprekken (
+                    id uuid PRIMARY KEY, isin text NOT NULL, code text NOT NULL, onderwerp text NOT NULL, dienst text NOT NULL,
+                    sessie text, sessie_verloren boolean NOT NULL DEFAULT false
+                );
+                CREATE TABLE IF NOT EXISTS beurten (
+                    id uuid PRIMARY KEY, gesprek uuid NOT NULL REFERENCES gesprekken, nummer int NOT NULL,
+                    poging_van uuid REFERENCES beurten, antwoord_op uuid REFERENCES beurten,
+                    inhoud jsonb NOT NULL, schemaversie int NOT NULL, vraag text NOT NULL,
+                    rol text NOT NULL, instructieversie text NOT NULL, kaarten jsonb NOT NULL,
+                    basis bigint NOT NULL REFERENCES gespreksbases, periode int NOT NULL,
+                    pakket text NOT NULL, modelinvoer text NOT NULL,
+                    status text NOT NULL DEFAULT 'wacht', stoppen boolean NOT NULL DEFAULT false,
+                    sessie text, model text, antwoord text NOT NULL DEFAULT '', tegenvraag jsonb, fout text,
+                    gemaakt_op timestamptz NOT NULL DEFAULT now(), gewijzigd_op timestamptz NOT NULL DEFAULT now(),
+                    UNIQUE (gesprek, nummer)
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
+            """)
+
+    # ------------------------------------------------------------ de gebruikte cijfers
+
+    def bewaar_basis(self, inhoud: str):
+        digest = sha256(inhoud.encode()).hexdigest()
+        self.db.execute("INSERT INTO gespreksbases (sha256, inhoud) VALUES (%s, %s) ON CONFLICT (sha256) DO NOTHING", (digest, inhoud))
+        return self.db.execute("SELECT id FROM gespreksbases WHERE sha256 = %s", (digest,)).fetchone()["id"]
+
+    def basis(self, id):
+        """De vastgelegde tekst, gecontroleerd. None als zij niet bestaat, ValueError als zij is beschadigd."""
+        rij = self.db.execute("SELECT sha256, inhoud FROM gespreksbases WHERE id = %s", (id,)).fetchone()
+        if rij and sha256(rij["inhoud"].encode()).hexdigest() != rij["sha256"]:
+            raise ValueError("De vastgelegde cijfers zijn beschadigd: de inhoud past niet meer bij haar controlegetal.")
+        return rij["inhoud"] if rij else None
+
+    # ------------------------------------------------------------ gesprekken en beurten
+
+    def onderbreek(self, alles=False):
+        """Markeer beurten waarvan de uitvoering wegviel: na te lange stilte, of `alles` als het werkproces opnieuw begint."""
+        self.db.execute(f"""
+            UPDATE beurten SET status = 'onderbroken', fout = %s, gewijzigd_op = now()
+            WHERE status = 'bezig' AND (%s OR gewijzigd_op < now() - {_STILTE})
+        """, (ONDERBROKEN, alles))
+
+    def lijst(self, isin, code):
+        """De gesprekken van de notering, het laatst gebruikte eerst, met hun eerste vraag en de stand van de laatste beurt."""
+        return self.db.execute("""
+            SELECT g.id, g.onderwerp, eerste.vraag, laatste.gewijzigd_op AS activiteit, laatste.status,
+                   laatste.status = 'klaar' AND laatste.tegenvraag IS NOT NULL AS wacht_op_jou
+            FROM gesprekken g
+            JOIN LATERAL (SELECT vraag FROM beurten WHERE gesprek = g.id ORDER BY nummer LIMIT 1) eerste ON true
+            JOIN LATERAL (SELECT * FROM beurten WHERE gesprek = g.id ORDER BY nummer DESC LIMIT 1) laatste ON true
+            WHERE g.isin = %s AND g.code = %s ORDER BY activiteit DESC
+        """, (isin, code)).fetchall()
+
+    def gesprek(self, id, *, vergrendel=False):
+        slot = " FOR UPDATE" if vergrendel else ""
+        return self.db.execute("SELECT * FROM gesprekken WHERE id = %s" + slot, (id,)).fetchone()
+
+    def begin(self, id, isin, code, onderwerp, dienst):
+        """Leg het gesprek vast als het nog niet bestaat."""
+        self.db.execute("""
+            INSERT INTO gesprekken (id, isin, code, onderwerp, dienst) VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING
+        """, (id, isin, code, onderwerp, dienst))
+
+    def beurten(self, gesprek):
+        return self.db.execute("SELECT * FROM beurten WHERE gesprek = %s ORDER BY nummer", (gesprek,)).fetchall()
+
+    def voeg_toe(self, **velden):
+        """Een nieuwe beurt in de wachtrij. De aanroeper houdt het gesprek vergrendeld."""
+        waarden = {k: Jsonb(v) if k in ("inhoud", "kaarten") else v for k, v in velden.items()}
+        self.db.execute(f"INSERT INTO beurten ({', '.join(waarden)}) VALUES ({', '.join(['%s'] * len(waarden))})", tuple(waarden.values()))
+
+    def vraag_stop(self, id):
+        """Een wachtende beurt stopt meteen, een lopende zodra het werkproces dit leest."""
+        self.db.execute("""
+            UPDATE beurten SET stoppen = true, gewijzigd_op = CASE status WHEN 'wacht' THEN now() ELSE gewijzigd_op END,
+                               status = CASE status WHEN 'wacht' THEN 'gestopt' ELSE status END
+            WHERE id = %s AND status IN ('wacht', 'bezig')
+        """, (id,))
+
+    def voortgang(self, id, vanaf):
+        """De stand van de beurt en haar antwoord na teken `vanaf`."""
+        return self.db.execute("""
+            SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst FROM beurten WHERE id = %s
+        """, (vanaf, id)).fetchone()
+
+    # ------------------------------------------------------------ uitvoering door het werkproces
+
+    def neem_volgende(self):
+        """De oudste wachtende beurt met de sessie van haar gesprek, nu `bezig`, of None."""
+        return self.db.execute("""
+            UPDATE beurten b SET status = 'bezig', gewijzigd_op = now() FROM gesprekken g
+            WHERE g.id = b.gesprek AND b.id = (SELECT id FROM beurten WHERE status = 'wacht' ORDER BY gemaakt_op LIMIT 1 FOR UPDATE SKIP LOCKED)
+            RETURNING b.id, b.gesprek, b.modelinvoer, g.sessie
+        """).fetchone()
+
+    def koppel_sessie(self, beurt, sessie, model):
+        self.db.execute("""
+            WITH b AS (UPDATE beurten SET sessie = %s, model = %s WHERE id = %s RETURNING gesprek)
+            UPDATE gesprekken SET sessie = %s FROM b WHERE id = b.gesprek
+        """, (sessie, model, beurt, sessie))
+
+    def vul_aan(self, beurt, tekst):
+        """Voeg tekst toe als teken van leven. False als de beurt moet stoppen of niet meer van het werkproces is."""
+        rij = self.db.execute("""
+            UPDATE beurten SET antwoord = antwoord || %s, gewijzigd_op = now() WHERE id = %s AND status = 'bezig' RETURNING stoppen
+        """, (tekst, beurt)).fetchone()
+        return rij is not None and not rij["stoppen"]
+
+    def rond_af(self, beurt, status, *, fout=None, tegenvraag=None, sessie_verloren=False):
+        self.db.execute("""
+            WITH b AS (UPDATE beurten SET status = %s, fout = %s, tegenvraag = %s, gewijzigd_op = now()
+                       WHERE id = %s AND status = 'bezig' RETURNING gesprek)
+            UPDATE gesprekken SET sessie_verloren = sessie_verloren OR %s FROM b WHERE id = b.gesprek
+        """, (status, fout, tegenvraag and Jsonb(tegenvraag), beurt, sessie_verloren))

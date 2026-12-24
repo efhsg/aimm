@@ -4,6 +4,8 @@ import { update } from "../versie";
 import type { Uitkomst } from "./model";
 
 export type Jaarcijfers = ReturnType<typeof useJaarcijfers>;
+/** Wat de meldingen en het cijferpakket nodig hebben, ook bij vastgelegde cijfers. */
+export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "fout" | "opmerking">;
 
 /** De opgeslagen jaarcijfers van één notering en de stand van haar ophaalbeurt. Hoort bij de pagina van het
     aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen. */

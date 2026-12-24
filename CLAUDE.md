@@ -26,15 +26,17 @@ Deze sectie is de enige bron voor de architectuur en gaat voor op opdrachten,
 acceptatiecriteria en tests. Corrigeer strijdige instructies bij de bron.
 Alleen Erwin kan uitdrukkelijk een afwijking toestaan.
 
-**Vijf onafhankelijke modules.** Elke stap heeft een eigen, vervangbare module met één taak
+**Zes onafhankelijke modules.** Elke stap heeft een eigen, vervangbare module met één taak
 en één publieke API. Na het ophalen uit publieke bronnen kunnen normalisatie, lokale opslag,
 analyse en rapportage elk zelfstandig draaien op wat de vorige stap heeft opgeslagen.
+Duiding voert het gesprek over die uitkomsten.
 De applicatie coördineert de stappen. Modules communiceren via interfaces, starten elkaar
 niet, wachten niet op elkaar en lezen elkaars tabellen niet.
 In de code: ophalen `backend/aimm/ophalen`, normalisatie `backend/aimm/normalisatie`,
-opslag `backend/aimm/opslag.py`, analyse `backend/aimm/analyse`, rapportage `frontend/app`
-en de applicatie `backend/aimm/app.py` met de centrale opvraag van financiële
-bronleveringen in `backend/aimm/bronlevering.py`.
+opslag `backend/aimm/opslag.py`, analyse `backend/aimm/analyse`, duiding `backend/aimm/duiding`,
+rapportage `frontend/app` en de applicatie `backend/aimm/app.py` met de centrale opvraag van
+financiële bronleveringen in `backend/aimm/bronlevering.py`, de gespreksroutes in
+`backend/aimm/dialoog.py` en het werkproces in `backend/aimm/werkproces.py`.
 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
 De rekenkern kent geen database, webframework of netwerk. Rapportage toont de opgeslagen
@@ -43,6 +45,15 @@ analyse-uitkomst in gedeelde grafieken en tabellen met de betekenis en eenheden 
 **Eén gegevensbasis per rapporterende onderneming.** Normaliseer elk financieel begrip
 eenmaal per publicatie en periode. Alle analyses gebruiken dezelfde opgeslagen jaarcijfers
 en bewaren elk hun eigen uitkomst. Koersen en noteringsvaluta horen bij de beursnotering.
+
+**Duiding legt uit en wijzigt niets.** Duiding stelt de opdracht op en voert de beurt uit met
+Codex, in een eigen sessie op het abonnement. Via Opslag krijgt zij per beurt het cijferpakket
+dat de belegger vóór verzending zag. Rapportage maakt dat pakket uit de vastgelegde
+analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
+beurt de modelinvoer en de gebruikte uitkomsten met hun herkomst, los van leveringen en
+broncache. Het model heeft geen gereedschap, web, geheimen, database of broncache. Alleen een
+uitdrukkelijke verzending of nieuwe poging start een beurt. Een gesprek haalt nooit financiële
+bronnen op en wijzigt geen berekening, these of beslissing.
 
 **Gedeelde broncache voor alle aandelen.** Alleen Opslag leest, controleert en schrijft
 de cache. Via haar publieke API levert zij een volledige `Levering` per rapporterende
@@ -81,7 +92,7 @@ de bouwer met bronbewijs.
 **Onafhankelijke financiële modellen.** Normalisatie kiest het model eenmaal en geeft
 de keuze mee met de jaarcijfers. Bij twijfel blijft de keuze open. Analyse volgt de opgeslagen
 keuze. Binnen beide modules blijven modelregels gescheiden achter de publieke API.
-Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag en applicatie blijven modelonafhankelijk.
+Deel alleen wat dezelfde betekenis heeft. Ophalen, opslag, duiding en applicatie blijven modelonafhankelijk.
 
 ## Principes
 

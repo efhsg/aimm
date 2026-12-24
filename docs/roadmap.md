@@ -4,9 +4,9 @@ AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aande
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 **Voorgestelde volgende stap · [D4 · Geïntegreerde dialoog](../.ai/features/d4-geintegreerde-dialoog/spec.md).**
-Bij een aandeel kan ik straks een kaart bespreken, doorvragen en het gesprek
-later hervatten met de gebruikte cijfers en hun herkomst. De conceptspecificatie
-van 24 december 2026 is nog niet gebouwd. Bekijk het [ontwerp](ontwerp/dialoog/design.md)
+Bij een aandeel kan ik een kaart bespreken, doorvragen en het gesprek
+later hervatten met de gebruikte cijfers en hun herkomst. Gebouwd op 24 december
+2026. De proef met Codex op het abonnement volgt bij de eerste aansluiting. Bekijk het [ontwerp](ontwerp/dialoog/design.md)
 en de [klikproef met voorbeeldantwoorden](ontwerp/dialoog/voorbeeld.html).
 
 **Stappen 01–07h, 09, 09a–09m, 11, D1, D2, de groeikaart en de kasbrug staan op `main`.** In Mijn aandelen kiest de belegger een notering.
@@ -228,7 +228,8 @@ en hoeveel extra operationele winst levert die groei later op?
 Het [oorspronkelijke plan](onderzoek/duiding-versie-1-plan.md) laat de belegger
 een opdracht kopiëren en het gesprek buiten AIMM voeren. D4 brengt het gesprek
 naar de kaart op **Verdienkracht** of **Prijs**. Kopiëren blijft beschikbaar.
-De dialoog gebruikt de vijf bestaande modules. De [synthese tot één verhaal](onderzoek/verhaalmodus.md)
+Duiding is de [zesde module](../CLAUDE.md#architectuur) en voert het gesprek met Codex
+op de opgeslagen uitkomsten. De [synthese tot één verhaal](onderzoek/verhaalmodus.md)
 blijft een latere stap.
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
@@ -236,7 +237,7 @@ blijft een latere stap.
 | D1 · [Cijferpakket](../.ai/features/.archive/d1-cijferpakket/spec.md) | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. Gebouwd. |
 | D2 · [Rollen en opdracht](../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Gebouwd en geaccepteerd. |
 | D3 · [Oogst](onderzoek/duiding-oogst/ronde-1/README.md) | Wat missen de specialisten in de cijfers? | Doorlopend onderzoek. De eerste ronde op 24 december 2026 leverde in 28 gesprekken over tien aandelen zeven kandidaten op. De groeikaart is inmiddels gebouwd. Een gesprek in D4 gaat alleen op mijn verzoek naar de oogst. |
-| [D4 · Geïntegreerde dialoog](../.ai/features/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Concept. |
+| [D4 · Geïntegreerde dialoog](../.ai/features/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Gebouwd, nog niet met Codex op het abonnement beproefd. |
 
 **Voorgesteld vervolg na D4.** Eerst de editor verrijken met `@rol`, `/opdracht`,
 eigen context, losse bronverwijzingen, citaten en de snelkeuze voor de tegenstem.

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
+import type { Cijferstand } from "./verdienkracht/jaarcijfers";
 import type { Uitkomst } from "./verdienkracht/model";
 import { ophaaldatum } from "./verdienkracht/notatie";
 import { Melding } from "./melding";
@@ -26,7 +26,7 @@ const Regels = ({ tekst }: { tekst: string }) => tekst.split("\n").map((regel, i
     bronbestand dat de getoonde cijfers niet raakt. `getroffen`: wat op dit
     tabblad op de getoonde cijfers rust. */
 export function Ophaalmelding({ cijfers: { fout, opmerking, volledig }, getroffen, knop }: {
-  cijfers: Jaarcijfers; getroffen: string; knop?: ReactNode;
+  cijfers: Cijferstand; getroffen: string; knop?: ReactNode;
 }) {
   const laatste = volledig?.jaren.at(-1)?.jaar;
   const deels = !!volledig?.onbereikbaar?.length;
@@ -48,7 +48,7 @@ export function achterstand(verslag?: Verslag | null) {
 
 /** Dezelfde waarschuwing op elk tabblad. Zij hoort bij de getoonde cijfers en blijft dus staan tijdens een ophaalbeurt.
     `pagina` is het adres van Verdienkracht als zij elders staat. */
-export function Verslagmelding({ cijfers: { volledig, bezig }, pagina }: { cijfers: Jaarcijfers; pagina?: string }) {
+export function Verslagmelding({ cijfers: { volledig, bezig }, pagina }: { cijfers: Cijferstand; pagina?: string }) {
   const verslag = volledig?.jaarverslag;
   const kop = achterstand(verslag);
   if (!verslag || !kop) return null;

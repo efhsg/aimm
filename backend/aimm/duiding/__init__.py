@@ -1,0 +1,10 @@
+"""Duiding: het gesprek met een AI-specialist over opgeslagen cijfers.
+
+Deze module stelt de opdracht op en voert de beurt uit met Codex. Ze krijgt de cijfers als tekst van de applicatie,
+die alles via Opslag leest en bewaart. Ze kent geen database, broncache of andere module.
+"""
+
+from .codex import Antwoord, voer_uit
+from .opdracht import DIENST, SCHEMAVERSIE, Opdracht, Opdrachtfout, stel_op
+
+__all__ = ["DIENST", "SCHEMAVERSIE", "Antwoord", "Opdracht", "Opdrachtfout", "stel_op", "voer_uit"]

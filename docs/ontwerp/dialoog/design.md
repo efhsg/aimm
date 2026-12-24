@@ -84,15 +84,15 @@ Rapportage toont het gesprek. Opslag bewaart geordende berichten, Tiptap-JSON
 met schemaversie, afgeleide modelinvoer, gebruikte gegevensversies en voortgang.
 De applicatie coördineert via REST en een aparte worker uit dezelfde backendimage.
 Per gesprek is één beurt tegelijk actief. SSE hervat bij de laatst ontvangen gebeurtenis.
-Ophalen verzorgt het contact met Codex via `codex app-server` en later Claude via
+Duiding verzorgt het contact met Codex via `codex app-server` en later Claude via
 `stream-json` en sessiehervatting. Eigen sessievolumes en abonnementen blijven
 gescheiden van PM. Een ontbrekende sessie laat de historie leesbaar en vraagt
-een expliciete nieuwe start. De tijdelijke proef met een los `codex exec`-verzoek
-in de implementatiewerkmap voldoet hier niet aan.
+een expliciete nieuwe start.
 
-[CLAUDE.md](../../../CLAUDE.md) bepaalt de vijf modulegrenzen. Houd de rekenkern
-ongewijzigd. De worker is een uitvoeringsproces van de applicatie. Een afzonderlijke
-zesde module uit het eerdere plan vraagt eerst een expliciet architectuurbesluit.
+[CLAUDE.md](../../../CLAUDE.md#architectuur) bepaalt de modulegrenzen. Duiding is de zesde
+module, volgens [besluit 3 van Erwin](../../onderzoek/verhaalmodus.md). Ze stelt de opdracht op,
+voert de beurt uit en levert alleen haar eigen uitkomst. De rekenkern blijft ongewijzigd.
+De worker is een uitvoeringsproces van de applicatie.
 
 ## Acceptatietest eigenaar
 
