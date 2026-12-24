@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/react";
 import type { Basisinhoud } from "../cijferpakket";
 import { haal } from "../toegang";
-import type { Kaart } from "./kaarten";
+import type { Gekozen } from "./kaarten";
 
-export type Basis = { kenmerk: string; versie: { verdienkracht: string; prijs: string }; inhoud: Basisinhoud; reden?: string | null };
+type Versie = { verdienkracht: string | null; prijs: string | null };
+export type Basis = { kenmerk: string; versie: Versie; inhoud: Basisinhoud };
+/** Wat de pagina nu toont. `klaar` zodra jaarcijfers en prijs zijn gelezen en de koers niet meer wordt bijgewerkt. */
+export type Scherm = { klaar: boolean; versie: Versie; inhoud: Basisinhoud; periode: number };
 export type Status = "wacht" | "bezig" | "klaar" | "gestopt" | "mislukt" | "onderbroken";
 export type Beurt = {
   id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
-  kaarten: { id: Kaart; naam: string }[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
+  kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
 };
 export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
@@ -107,8 +110,9 @@ export function useGesprek(id: string, bestaat: boolean) {
   return { gesprek: actueel, fout, verbonden, laad, neemOver };
 }
 
-/** Wat ik nog niet heb verstuurd. Wat ontbreekt, volgt het laatste bericht. `overgestapt`: gebruik de cijfers van nu. */
-export type Concept = { id: string; inhoud?: JSONContent; rol?: string; kaarten?: Kaart[]; periode?: number; overgestapt?: boolean };
+/** Wat ik nog niet heb verstuurd. Wat ontbreekt, volgt het laatste bericht. `basis` is het kenmerk van de cijfers die voor
+    een nieuw gesprek of een overstap zijn vastgelegd; zij blijven gelden tot ik zelf overstap. */
+export type Concept = { id: string; inhoud?: JSONContent; rol?: string; kaarten?: Gekozen[]; periode?: number; basis?: string };
 type Stand = {
   open: boolean; lijst: boolean;
   /** Op een smal scherm even weg voor de cijfers. */ weg: boolean;

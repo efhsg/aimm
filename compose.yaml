@@ -91,6 +91,8 @@ services:
     command: [.venv/bin/python, -m, aimm.werkproces]
     environment:
       DATABASE_URL: postgresql://aimm:${DB_WACHTWOORD}@db:5432/aimm
+      # Ook `codex login` via `compose exec` schrijft daardoor naar het volume dat het werkproces leest.
+      CODEX_HOME: /data/codex
     volumes: [codex:/data/codex]
     depends_on:
       api: { condition: service_healthy }

@@ -17,15 +17,17 @@ export const KAARTEN = {
   prijshistorie: ["prijs", "Prijs door de jaren"],
 } as const satisfies Record<string, readonly [tabblad: "verdienkracht" | "prijs", naam: string]>;
 export type Kaart = keyof typeof KAARTEN;
+/** Een kaart zoals zij op het scherm stond. `keuze` is de eigen periode van de koersgrafiek; de naam vermeldt haar. */
+export type Gekozen = { id: Kaart; naam: string; keuze?: string | null };
 
 /** Alleen op de pagina van een aandeel is een kaart te bespreken, niet in het cijferpakket of bij vastgelegde cijfers. */
-const Bespreking = createContext<((kaart: Kaart) => void) | undefined>(undefined);
+const Bespreking = createContext<((kaart: Gekozen) => void) | undefined>(undefined);
 export const Besprekingsbron = Bespreking.Provider;
 
-export function Bespreek({ kaart }: { kaart: Kaart }) {
+export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: string; toevoeging?: string }) {
   const bespreek = useContext(Bespreking);
   return bespreek && <button type="button" className={styles.bespreek} data-kaart={kaart}
-    aria-label={`Bespreek deze kaart: ${KAARTEN[kaart][1]}`} onClick={() => bespreek(kaart)}>Bespreek deze kaart</button>;
+    aria-label={`Bespreek deze kaart: ${KAARTEN[kaart][1]}`} onClick={() => bespreek({ id: kaart, naam: [KAARTEN[kaart][1], toevoeging].filter(Boolean).join(", "), keuze })}>Bespreek deze kaart</button>;
 }
 
 /** Zet de kaart in beeld zodra zij er staat, ook als haar tabblad nog laadt. */

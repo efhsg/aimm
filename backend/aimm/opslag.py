@@ -1368,9 +1368,14 @@ class Gesprekken:
     # ------------------------------------------------------------ de gebruikte cijfers
 
     def bewaar_basis(self, inhoud: str):
-        digest = sha256(inhoud.encode()).hexdigest()
-        self.db.execute("INSERT INTO gespreksbases (sha256, inhoud) VALUES (%s, %s) ON CONFLICT (sha256) DO NOTHING", (digest, inhoud))
-        return self.db.execute("SELECT id FROM gespreksbases WHERE sha256 = %s", (digest,)).fetchone()["id"]
+        """Dezelfde inhoud herstelt ook een beschadigde kopie: het controlegetal bewijst dat zij gelijk is."""
+        self.db.execute("""
+            INSERT INTO gespreksbases (sha256, inhoud) VALUES (%s, %s) ON CONFLICT (sha256) DO UPDATE SET inhoud = EXCLUDED.inhoud
+        """, (sha256(inhoud.encode()).hexdigest(), inhoud))
+
+    def zoek_basis(self, digest):
+        rij = self.db.execute("SELECT id FROM gespreksbases WHERE sha256 = %s", (digest,)).fetchone()
+        return rij and rij["id"]
 
     def basis(self, id):
         """De vastgelegde tekst, gecontroleerd. None als zij niet bestaat, ValueError als zij is beschadigd."""

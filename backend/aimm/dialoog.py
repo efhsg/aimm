@@ -25,10 +25,11 @@ OPNIEUW = ("gestopt", "mislukt", "onderbroken")
 class Kaart(BaseModel):
     id: str = Field(pattern=r"^[a-z-]{1,40}$")
     naam: str = Field(pattern=r"^[^\[\]\n]{1,100}$")
+    keuze: str | None = Field(None, pattern=r"^[a-z0-9]{1,10}$")
 
 
 class Beurt(BaseModel):
-    """Wat de belegger verstuurt. `basis` is het kenmerk van de getoonde cijfers, `pakket` hun tekst volgens Rapportage."""
+    """Wat de belegger verstuurt. `basis` is het kenmerk van de vastgelegde cijfers, `pakket` hun tekst volgens Rapportage."""
     id: UUID
     nummer: int = Field(ge=1)
     rol: str
@@ -39,20 +40,32 @@ class Beurt(BaseModel):
     pakket: str = Field(min_length=1)
 
 
-def _digest(waarde):
-    return sha256(json.dumps(waarde, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+class Scherm(BaseModel):
+    """Wat het scherm toont: de versies van beide uitkomsten en de waarschuwingen erbij, zoals een mislukte koersopvraag.
+    Die waarschuwingen staan nergens opgeslagen, maar begrenzen wel wat de belegger uit de cijfers kan concluderen."""
+    verdienkracht: str | None
+    prijs: str | None
+    status: Literal["gereed", "bezig", "onbekend", "mislukt"]
+    fout: str = Field(max_length=5000)
+    opmerking: str = Field(max_length=5000)
+    prijsfout: str = Field(max_length=5000)
+    fouten: dict[str, str] = Field(max_length=20)
 
 
-def _tekst(inhoud):
-    return json.dumps(inhoud, ensure_ascii=False, sort_keys=True)
+def _tekst(waarde):
+    return json.dumps(waarde, ensure_ascii=False, sort_keys=True)
 
 
-def _toon_basis(tekst, inhoud):
-    """`kenmerk` wijst precies deze inhoud aan. `versie` verandert alleen met de cijfers, niet met de verwachting van
-    een volgend jaarverslag of een melding over een bronbestand."""
-    verdienkracht = {k: v for k, v in (inhoud["verdienkracht"] or {}).items() if k != "jaarverslag"}
+def versie(uitkomst):
+    """Kenmerk van een analyse-uitkomst. Verandert met de cijfers, niet met de verwachting van een volgend jaarverslag."""
+    return uitkomst and sha256(_tekst({k: v for k, v in uitkomst.items() if k != "jaarverslag"}).encode()).hexdigest()
+
+
+def _toon_basis(tekst):
+    """`kenmerk` wijst precies deze inhoud aan; `versie` vergelijkt haar cijfers met die op het scherm."""
+    inhoud = json.loads(tekst)
     return {"kenmerk": sha256(tekst.encode()).hexdigest(), "inhoud": inhoud,
-            "versie": {"verdienkracht": _digest(verdienkracht), "prijs": _digest(inhoud["prijs"])}}
+            "versie": {deel: versie(inhoud[deel]) for deel in ("verdienkracht", "prijs")}}
 
 
 def _laatste(beurten, voorwaarde):
@@ -66,14 +79,20 @@ def open_tegenvraag(beurten):
 
 
 def verbind(app: FastAPI, verbinding, notering, lees_basis):
-    """`notering(db, id, code)` geeft het aandeel, `lees_basis(db, id, code)` wat er nu aan cijfers is opgeslagen en
-    waarom daar niets bruikbaars bij zit."""
+    """`notering(db, id, code)` geeft het aandeel, `lees_basis(db, id, code)` wat er nu aan uitkomsten is opgeslagen
+    en of daar iets bruikbaars bij zit."""
 
-    def huidige_basis(db, id, code):
-        inhoud, reden = lees_basis(db, id, code)
-        # Via JSON, zodat de getoonde inhoud gelijk is aan de later vastgelegde.
-        tekst = _tekst(inhoud)
-        return tekst, {**_toon_basis(tekst, json.loads(tekst)), "reden": reden}
+    def zoek_basis(gesprekken, aandeel, kenmerk):
+        """(nummer, tekst) van de vastgelegde cijfers van deze notering met dit kenmerk."""
+        nummer = gesprekken.zoek_basis(kenmerk)
+        try:
+            tekst = nummer and gesprekken.basis(nummer)
+        except ValueError as fout:
+            raise HTTPException(422, f"{fout} Er is niets verstuurd. Stap over op de cijfers van nu.") from None
+        van = tekst and json.loads(tekst)["aandeel"]
+        if not van or (van["isin"], van["code"]) != (aandeel["isin"], aandeel["code"]):
+            raise HTTPException(409, "De cijfers bij dit bericht zijn niet vastgelegd. Er is niets verstuurd. Begin een nieuw gesprek.")
+        return nummer, tekst
 
     def stel_op(db, id, code, gid, beurt):
         """De opdracht voor deze beurt in dit gesprek, met wat er vastgelegd moet worden. Bewaart niets."""
@@ -81,19 +100,10 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         gesprek, beurten = gesprekken.gesprek(gid), gesprekken.beurten(gid)
         if gesprek and (gesprek["isin"], gesprek["code"]) != (aandeel["isin"], code):
             raise HTTPException(409, "Dit gesprek hoort bij een andere notering.")
-        basis = None
-        for id_ in {b["basis"] for b in beurten}:
-            if (tekst := gesprekken.basis(id_)) and sha256(tekst.encode()).hexdigest() == beurt.basis:
-                basis = tekst
-        if basis is None:
-            basis, huidig = huidige_basis(db, id, code)
-            if huidig["kenmerk"] != beurt.basis:
-                raise HTTPException(409, "De cijfers zijn intussen gewijzigd. Er is niets verstuurd. Bekijk wat je nu meestuurt en verstuur opnieuw.")
-            if huidig["reden"]:
-                raise HTTPException(422, huidig["reden"])
+        basis = zoek_basis(gesprekken, aandeel, beurt.basis)[0]
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
-        anders = vorige and (vorige["periode"] != beurt.periode or gesprekken.basis(vorige["basis"]) != basis)
+        anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
         try:
             opdracht = duiding.stel_op(
                 bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=beurt.pakket, inhoud=beurt.inhoud,
@@ -124,10 +134,25 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         if any(b["status"] in ACTIEF for b in beurten):
             raise HTTPException(409, "In dit gesprek loopt al een beurt.")
 
-    @app.get("/api/v1/aandelen/{id}/gespreksbasis")
-    def gespreksbasis(id: int, code: str):
+    @app.post("/api/v1/aandelen/{id}/gespreksbasis")
+    def leg_vast(id: int, code: str, scherm: Scherm):
+        """Leg de cijfers van het scherm vast voor een gesprek. Is er intussen iets anders opgeslagen, dan weigert dit:
+        de specialist krijgt nooit andere cijfers dan de belegger ziet."""
         with verbinding() as db:
-            return huidige_basis(db, id, code)[1]
+            inhoud, bruikbaar = lees_basis(db, id, code)
+            if any(versie(inhoud[deel]) != getattr(scherm, deel) for deel in ("verdienkracht", "prijs")):
+                raise HTTPException(409, "Het scherm toont andere cijfers dan nu zijn opgeslagen.")
+            if not bruikbaar:
+                raise HTTPException(422, " ".join(filter(None, [
+                    "Er zijn nog geen bruikbare cijfers bij deze notering.", scherm.fout or (inhoud["verdienkracht"] or {}).get("reden")])))
+            tekst = _tekst({**inhoud, **scherm.model_dump(exclude={"verdienkracht", "prijs"})})
+            Gesprekken(db).bewaar_basis(tekst)
+            return _toon_basis(tekst)
+
+    @app.get("/api/v1/aandelen/{id}/gespreksbasis")
+    def vastgelegd(id: int, code: str, kenmerk: str):
+        with verbinding() as db:
+            return _toon_basis(zoek_basis(Gesprekken(db), notering(db, id, code), kenmerk)[1])
 
     @app.get("/api/v1/aandelen/{id}/gesprekken")
     def lijst(id: int, code: str):
@@ -155,8 +180,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             gesprekken = Gesprekken(db)
             if al_verstuurd(gesprekken.beurten(gid)):
                 return lees(db, gid)
-            # Het bijwerken van opgeslagen cijfers legt tussentijds vast. Vergrendel dus pas daarna; het nummer bewaakt
-            # dat de opdracht op alle beurten rust.
+            # Het nummer bewaakt dat de opdracht op alle beurten rust.
             aandeel, basis, opdracht, tegenvraag = stel_op(db, id, code, gid, beurt)
             naam = beurt.kaarten[0].naam if beurt.kaarten else f"{aandeel['naam']} in het algemeen"
             gesprekken.begin(gid, aandeel["isin"], code, naam, duiding.DIENST)
@@ -171,7 +195,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             gesprekken.voeg_toe(
                 id=beurt.id, gesprek=gid, nummer=beurt.nummer, antwoord_op=tegenvraag, inhoud=beurt.inhoud,
                 schemaversie=duiding.SCHEMAVERSIE, vraag=opdracht.vraag, rol=beurt.rol, instructieversie=opdracht.instructieversie,
-                kaarten=[k.model_dump() for k in beurt.kaarten], basis=gesprekken.bewaar_basis(basis), periode=beurt.periode,
+                kaarten=[k.model_dump() for k in beurt.kaarten], basis=basis, periode=beurt.periode,
                 pakket=beurt.pakket, modelinvoer=opdracht.tekst)
             return lees(db, gid)
 
@@ -213,7 +237,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             basis, fout = None, None
             try:
                 tekst = gesprekken.basis(beurt["basis"])
-                basis = tekst and _toon_basis(tekst, json.loads(tekst))
+                basis = tekst and _toon_basis(tekst)
             except ValueError as reden:
                 fout = str(reden)
             return {"basis": basis, "fout": fout, "modelinvoer": beurt["modelinvoer"], "instructieversie": beurt["instructieversie"]}

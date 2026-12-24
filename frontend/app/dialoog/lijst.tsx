@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Melding } from "../melding";
 import { ophaaldatum } from "../verdienkracht/notatie";
 import { loopt, reden, vraag, type Concept, type Vermelding } from "./gegevens";
-import { KAARTEN } from "./kaarten";
 import styles from "./dialoog.module.css";
 
 const stand = (g: Vermelding) => loopt(g.status) ? "Bezig" : g.wacht_op_jou ? "Wacht op jou"
@@ -35,7 +34,7 @@ export function Lijst({ pad, concepten, kies, nieuw }: {
       gesprek, of Bespreek deze kaart bij een kaart.</p>}
     <ul>
       {ongestuurd.map(([id, c]) => <li key={id}><button type="button" onClick={() => kies(id, true)}>
-        <strong>{c.kaarten?.[0] ? KAARTEN[c.kaarten[0]][1] : "Nieuw gesprek"}</strong>
+        <strong>{c.kaarten?.[0] ? c.kaarten[0].naam : "Nieuw gesprek"}</strong>
         <span className="muted">Concept, nog niet verstuurd</span></button></li>)}
       {gesprekken?.map(g => <li key={g.id}><button type="button" onClick={() => kies(g.id, false)}>
         <strong>{g.onderwerp}</strong>

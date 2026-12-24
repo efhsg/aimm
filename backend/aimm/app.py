@@ -390,7 +390,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         app.state.uitvoerder.submit(verzamel, id, code, isin, eerdere)
     if ververs:
         return opvraagstatus(bezig, fout, seconden)
-    return {"code": code, "analyse": _met_verwachting(analyse), "fout": fout, "opmerking": naast, **opvraagstatus(bezig, fout, seconden)}
+    return {"code": code, "analyse": _met_verwachting(analyse), "versie": dialoog.versie(analyse), "fout": fout, "opmerking": naast, **opvraagstatus(bezig, fout, seconden)}
 
 
 def _met_verwachting(uitkomst):
@@ -410,26 +410,20 @@ def lees_prijs(id: int, code: str):
     """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Openen maakt haar zo nodig opnieuw."""
     with verbinding() as db:
         controleer_notering(db, id, code)
-        return {"code": code, "analyse": _opgeslagen_prijs(db, id, code), "fouten": {}}
+        uitkomst = _opgeslagen_prijs(db, id, code)
+    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": {}}
 
 
 def lees_gespreksbasis(db, id, code):
-    """De opgeslagen uitkomsten waarover een gesprek kan gaan, met hun meldingen, en de reden als daar geen bruikbaar
-    cijfer bij zit. Zonder bronvraag."""
+    """De opgeslagen uitkomsten van nu, en of daar een bruikbaar cijfer bij zit. Leest alleen: zonder bronvraag,
+    normalisatie of berekening."""
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
-    reeksen, actueel, onleesbaar = werk_bij(db, sleutel) if sleutel else ({}, None, {})
-    aandeel = lees_notering(db, id, code)
-    bezig, fout, begonnen_op = db.execute("""
-        SELECT bezig, fout, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s
-    """, (id, code)).fetchone() or (False, None, None)
-    fout = melding(opslag, reeksen, actueel, None if bezig else fout, begonnen_op, onleesbaar) if sleutel else fout
+    actueel = opslag.actuele_levering(sleutel) if sleutel else None
     verdienkracht, prijs = opslag.uitkomst(actueel, "verdienkracht") if actueel else None, _opgeslagen_prijs(db, id, code)
-    bruikbaar = normalisatie.heeft_jaarcijfers(reeksen.get(actueel)) or prijs and prijs["koers"].get("waarde")
-    reden = None if bruikbaar else " ".join(filter(None, [
-        "Er zijn nog geen bruikbare cijfers bij deze notering.", fout or (verdienkracht or {}).get("reden")]))
-    return {"aandeel": met_beursnaam(aandeel), "verdienkracht": _met_verwachting(verdienkracht), "prijs": prijs, "fout": fout,
-            "opmerking": None if fout or not sleutel else opmerking(opslag, actueel, onleesbaar)}, reden
+    bruikbaar = actueel and normalisatie.heeft_jaarcijfers(opslag.reeks(actueel)) or prijs and prijs["koers"].get("waarde")
+    return {"aandeel": met_beursnaam(lees_notering(db, id, code)), "verdienkracht": _met_verwachting(verdienkracht),
+            "prijs": prijs}, bool(bruikbaar)
 
 
 dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
@@ -454,7 +448,7 @@ def open_prijs(id: int, code: str):
             prijzen.bewaar_bron(id, code, bron, bestand)
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
         uitkomst = _bereken_prijs(db, id, *notering)
-    return {"code": code, "analyse": uitkomst, "fouten": fouten}
+    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
 
 
 def _bereken_prijs(db, id, isin, code, valuta):

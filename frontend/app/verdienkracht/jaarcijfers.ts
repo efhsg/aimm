@@ -11,8 +11,10 @@ export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "f
     aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen. */
 export function useJaarcijfers({ id, code }: { id: number; code: string }) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
+  const [versie, zetVersie] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
   const [klik, vernieuw] = useState<string>();
+  const [lezing, leesOpnieuw] = useState(0);
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const [opmerking, noteer] = useState("");
@@ -52,6 +54,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
         if (stap === "verversen") query = new URLSearchParams({ code });
         if (stap === "openen") {
           toon(data.analyse);
+          zetVersie(data.versie ?? null);
           if (data.status === "gereed") onthoud(vorige);
           else vorige ??= data.analyse ?? undefined;
         } else if (data.status !== "bezig") {
@@ -81,7 +84,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, code, klik]);
+  }, [id, code, klik, lezing]);
 
   function ververs() {
     meld("");
@@ -93,6 +96,10 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
   }
 
   return { volledig, vorigeAnalyse, status,
+    /** Het kenmerk waaraan de server deze cijfers herkent. */
+    versie,
+    /** Toon wat nu is opgeslagen, zonder nieuwe opvraag bij een bron. */
+    herlees: () => leesOpnieuw(n => n + 1),
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
     bezig: status === "bezig" || status === "onbekend", fout,
     /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */

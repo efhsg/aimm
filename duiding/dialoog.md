@@ -6,7 +6,7 @@ De rol, het cijferpakket en de regels in dit bericht gelden voor dit antwoord. C
 
 # Kaarten
 
-De belegger bespreekt deze kaarten uit het cijferpakket. Verwijs naar een kaart met precies de link die hier staat, zodat de belegger de bedragen kan openen. Andere links werken niet.
+De belegger bespreekt deze kaarten uit het cijferpakket. Verwijs naar een kaart met precies de link die hier staat, zodat de belegger de bedragen kan openen. Andere links werken niet. Noemt een kaart een periode, dan ziet de belegger de grafiek over die periode.
 
 {{kaarten}}
 

@@ -50,9 +50,30 @@ Ook gezien:
 `scripts/check.sh` (314 tests en frontendtypes) en `scripts/architectuur.sh` slagen op de eindversie. Er is geen automatische test
 toegevoegd: de proef hierboven is herhaalbaar met de opdrachten in de README, sectie De dialoog.
 
+## Herstel na review 1
+
+**De aanname die niet klopte:** “wat nu in de database staat, is wat ik op het scherm bespreek”. Zij besliste bij het begin
+van een gesprek, bij overstappen, bij het toevoegen van een kaart, bij de voorvertoning en bij verzenden. Nu begint een
+gesprek bij het scherm: de kaart, haar grafiekperiode, de versie van beide uitkomsten en de waarschuwingen.
+
+| Bevinding | Herstel | Gezien in de proef met Ahold Delhaize |
+|---|---|---|
+| F1 | De dienst `duiding` heeft `CODEX_HOME=/data/codex`; `compose exec` erft dat. | `codex login` met een nepsleutel schreef naar het volume van het werkproces, niet naar de thuismap. Daarna uitgelogd. |
+| F2 | Het scherm meldt zijn versies. De server legt alleen vast als die gelijk zijn aan wat is opgeslagen. | Het scherm stond op 2.264, de opslag op 2.444: geen verzending, met **Scherm bijwerken**. Daarna 2.444 op scherm en in opdracht. |
+| F3 | De basis wordt bij het begin of de overstap eenmaal vastgelegd. Voorvertoning en verzending wijzen haar aan met een kenmerk. | Verversing tijdens de voorvertoning en herladen: de opdracht bleef letterlijk gelijk en het antwoord kreeg 2.264. Pas de overstap gaf 2.444, met de historie-instructie. |
+| F4 | Waarschuwingen horen bij de basis en staan in pakket en bewijs. Lezen van dezelfde prijs wist ze niet meer. | Een mislukte koersopvraag stond in de opdracht, na wisselen van tabblad nog op het scherm en bij **Gebruikte cijfers**. |
+| F5 | Een gesprek roept `werk_bij` niet meer aan. | Bij een verouderd gemaakte uitkomst bleven alle rijen met bronnen, jaarcijfers en uitkomsten gelijk. |
+| F6 | De pagina bewaart de grafiekperiode; de gekozen kaart draagt haar mee. | De opdracht noemt “Koersverloop, 10 jaar”. Het bewijs opent op tien jaar met +85,6% zonder dividend. |
+| F7 | Vanuit een gesprek toont Prijs de opgeslagen koers, met **Koers bijwerken** als eigen keuze. | **Toon cijfers** gaf geen verversingsverzoek, de knop gaf er één. |
+| F8 | De server zoekt alleen de gevraagde basis en leest eerdere niet. | Bij een beschadigde basis stond de reden erbij. Overstappen en een nieuw antwoord lukten; het oude bewijs bleef herkenbaar onleesbaar. |
+
+De mislukte koersopvraag is in de browser nagebootst op een echt antwoord. De andere omstandigheden zijn echt gemaakt in de
+proefdatabase. Gesprekken die vóór dit herstel in deze proefdatabase zijn gemaakt, missen de waarschuwingen. Bevatten ze
+ook een prijs, dan melden ze dat hun cijfers niet te lezen zijn. Buiten deze worktree bestaan zulke gesprekken niet.
+
 ## Open en risico's
 
-1. **Proef met Codex.** Meld aan met `sh scripts/compose.sh exec duiding codex login --device-auth` en stel de vragen uit
+1. **Proef met Codex (F9).** Meld aan met `sh scripts/compose.sh exec duiding codex login --device-auth` en stel de vragen uit
    stap 1, 3 en 4 in één gesprek. Of de rollen zich aan bedragen, voorbehoud en vaste vorm houden, blijkt pas dan.
 2. **Architectuurregel.** `scripts/architectuur/regels.toml` is beschermd en kent Duiding nog niet. Eenvoudigste herstel:
    zet `aimm.duiding` bij `onafhankelijk` en `aimm.dialoog` en `aimm.werkproces` bij `applicatie`. Een kopie met die
@@ -62,6 +83,8 @@ toegevoegd: de proef hierboven is herhaalbaar met de opdrachten in de README, se
    beschrijft de controle bij een nieuwe versie.
 5. **Oude vorm.** Leest een latere AIMM-versie vastgelegde cijfers niet meer, dan staat de reden erbij en blijft de
    modelinvoer als tekst beschikbaar.
+6. **Concepten.** Een begonnen gesprek zonder verzending laat zijn vastgelegde cijfers in de database staan, eenmaal per
+   inhoud. Opruimen kan later als dat merkbaar wordt.
 
 Verwijderd: `backend/aimm/ophalen/ai.py`, een ongebruikte koppeling met een los `codex exec`-verzoek die Duiding vervangt.
 Het Codex-volume hangt nu aan het werkproces en niet meer aan de API.

@@ -1,8 +1,8 @@
 import { overPeriode } from "../verdienkracht";
 import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { bereik, dag, ophaaldatum } from "../verdienkracht/notatie";
-import type { Basis } from "./gegevens";
-import { KAARTEN, type Kaart } from "./kaarten";
+import type { Basis, Scherm } from "./gegevens";
+import { KAARTEN, type Gekozen } from "./kaarten";
 
 /** Waaraan ik de cijfers van een gesprek herken: periode, boekjaren en peildatums. */
 export function peiling(inhoud: Basisinhoud, periode: number) {
@@ -20,11 +20,21 @@ export function peiling(inhoud: Basisinhoud, periode: number) {
 export const noteringstekst = ({ ticker, beursnaam, beurs, valuta }: Basisinhoud["aandeel"]) =>
   `${ticker} · ${beursnaam ?? beurs} · noteert in ${valuta}`;
 
+/** Of dit deel van het gesprek dezelfde cijfers en waarschuwingen heeft als het scherm. */
+function gelijk(deel: "verdienkracht" | "prijs", { versie, inhoud }: Basis, scherm: Scherm) {
+  const meldingen = ({ fout, opmerking, prijsfout, fouten }: Basis["inhoud"]) => JSON.stringify(deel === "verdienkracht" ? [fout, opmerking]
+    : [prijsfout, Object.entries(fouten ?? {}).sort()]);
+  return versie[deel] === scherm.versie[deel] && meldingen(inhoud) === meldingen(scherm.inhoud);
+}
+
+/** Of het scherm andere cijfers of waarschuwingen toont dan dit gesprek gebruikt. */
+export const andereCijfers = (basis: Basis, scherm: Scherm) => !gelijk("verdienkracht", basis, scherm) || !gelijk("prijs", basis, scherm);
+
 /** Waarom deze kaart op het scherm niet bij de cijfers van het gesprek hoort, of niets als zij daar precies bij past. */
-export function afwijking(kaart: Kaart, gesprek: Basis, periode: number, scherm: Basis, schermperiode: number) {
-  const [tabblad] = KAARTEN[kaart];
-  if (tabblad === "verdienkracht" && periode !== schermperiode)
-    return `De kaart op het scherm gaat over ${schermperiode} jaar, dit gesprek over ${periode} jaar.`;
-  if (gesprek.versie[tabblad] !== scherm.versie[tabblad])
-    return `De kaart op het scherm gebruikt ${tabblad === "prijs" ? "andere prijsgegevens" : "andere jaarcijfers"} dan dit gesprek.`;
+export function afwijking({ id }: Gekozen, gesprek: Basis, periode: number, scherm: Scherm) {
+  const [tabblad] = KAARTEN[id];
+  if (tabblad === "verdienkracht" && periode !== scherm.periode)
+    return `De kaart op het scherm gaat over ${scherm.periode} jaar, dit gesprek over ${periode} jaar.`;
+  if (!gelijk(tabblad, gesprek, scherm))
+    return `De kaart op het scherm heeft andere ${tabblad === "prijs" ? "prijsgegevens" : "jaarcijfers"} of waarschuwingen dan dit gesprek.`;
 }

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Cijferpakket } from "./cijferpakket";
 import { Dialoog, type Oproep } from "./dialoog";
-import { Besprekingsbron, KAARTEN, toonKaart, type Kaart } from "./dialoog/kaarten";
+import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen } from "./dialoog/kaarten";
+import { KOERSBEGIN } from "./koersgrafiek";
 import { Prijs, usePrijs } from "./prijs";
 import { Verdienkracht } from "./verdienkracht";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
@@ -23,20 +24,36 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
   const cijfers = useJaarcijfers(aandeel);
   const [periode, kiesPeriode] = useState(5);
   const [pakket, toonPakket] = useState(false);
+  const koersperiode = useState(KOERSBEGIN);
+  const [inGesprek, meldGesprek] = useState(false);
+  const [alleenLezen, zetAlleenLezen] = useState(false);
   const [oproep, roep] = useState<Oproep>();
-  const bespreek = useCallback((kaart: Kaart) => roep({ kaart }), []);
+  const bespreek = useCallback((kaart: Gekozen) => roep({ kaart }), []);
   const router = useRouter();
-  // Het pakket leest alleen de opgeslagen prijs; bijwerken hoort bij het tabblad Prijs.
-  const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" ? "bijwerken" : pakket ? "lezen" : undefined);
+  // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
+  // mij naar dat tabblad brengt.
+  const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
+  useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
 
   /** Breng de besproken kaart in beeld, met de periode van het gesprek. */
-  function toon(kaart: Kaart | undefined, jaren: number) {
+  function toon(kaart: Gekozen | undefined, jaren: number) {
     kiesPeriode(jaren);
     if (!kaart) return;
-    const [doel] = KAARTEN[kaart];
-    if (doel !== tabblad) router.push(adres(doel, aandeel.id));
-    toonKaart(kaart);
+    if (kaart.keuze) koersperiode[1](kaart.keuze);
+    const [doel] = KAARTEN[kaart.id];
+    if (doel !== tabblad) {
+      zetAlleenLezen(doel === "prijs");
+      router.push(adres(doel, aandeel.id));
+    }
+    toonKaart(kaart.id);
+  }
+
+  /** Toon wat intussen is opgeslagen, zonder bronopvraag. */
+  function herlees() {
+    zetAlleenLezen(tabblad === "prijs");
+    cijfers.herlees();
+    prijs.opnieuw();
   }
 
   return <>
@@ -57,10 +74,14 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
       </nav>
     </header>
     <Besprekingsbron value={bespreek}>{tabblad === "prijs"
-      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} verdienkracht={adres("verdienkracht", aandeel.id)}/>
+      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} alleenLezen={alleenLezen} koersperiode={koersperiode}
+          werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={kiesPeriode}/>}</Besprekingsbron>
-    <Dialoog aandeel={aandeel} periode={periode} oproep={oproep} toon={toon}
-      stand={`${cijfers.status} ${cijfers.volledig?.opgehaald_op} ${prijs.werkt} ${prijs.antwoord?.analyse?.koers.datum}`}/>
+    <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} scherm={{
+      klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
+      versie: { verdienkracht: cijfers.versie, prijs: prijs.antwoord?.versie ?? null },
+      inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.antwoord?.analyse ?? null, status: cijfers.status,
+        fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.antwoord?.fouten ?? {} } }}/>
     {pakket && <Cijferpakket aandeel={aandeel} cijfers={cijfers} prijs={prijs} periode={periode} sluit={() => toonPakket(false)}/>}
   </>;
 }

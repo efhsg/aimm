@@ -1,10 +1,11 @@
 import { Component, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { uitBasis } from "../cijferpakket";
 import { Melding } from "../melding";
-import { Koersverloop, Prijsberekening, prijskaarten } from "../prijs";
+import { KOERSBEGIN } from "../koersgrafiek";
+import { Koersverloop, Mislukt, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { Slotkoersbron } from "../prijstabel";
 import { Uitkomstnoot, overPeriode, verdienkrachtkaarten } from "../verdienkracht";
-import { achterstand } from "../verslagmelding";
+import { Ophaalmelding, Verslagmelding, achterstand } from "../verslagmelding";
 import paginastijl from "../verdienkracht.module.css";
 import { noteringstekst, peiling } from "./basis";
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
@@ -64,7 +65,7 @@ function Vastgelegd({ basis: { inhoud }, beurt }: { basis: Basis; beurt: Beurt }
   const a = prijs.passend?.analyse;
   const kaarten: [Kaart, ReactNode][] = [
     ...(analyse ? verdienkrachtkaarten({ analyse, periode }) : []),
-    ...(a ? [["koers", <><Slotkoersbron a={a}/><Koersverloop a={a}/></>] as [Kaart, ReactNode],
+    ...(a ? [["koers", <><Slotkoersbron a={a}/><Koersbewijs a={a} begin={beurt.kaarten.find(k => k.id === "koers")?.keuze}/></>] as [Kaart, ReactNode],
       ...prijskaarten({ a, naam: aandeel.naam, achterstand: achterstand(cijfers.volledig?.jaarverslag), verdienkracht: "" })] : []),
   ];
   const gekozen = beurt.kaarten.flatMap(k => kaarten.filter(([id, inhoud]) => id === k.id && inhoud));
@@ -74,12 +75,21 @@ function Vastgelegd({ basis: { inhoud }, beurt }: { basis: Basis; beurt: Beurt }
     <p><strong>{aandeel.naam}</strong> · {noteringstekst(aandeel)}<br/>{peiling(inhoud, periode)}</p>
     <p className="muted">Vastgelegd toen je deze vraag verstuurde. Latere cijfers veranderen dit niet. Open <strong>Herkomst</strong> bij
       een bedrag voor de bronposten.</p>
+    <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
+    <Verslagmelding cijfers={cijfers}/>
+    {prijs.fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}>{prijs.fout}</Melding>}
+    {a && <Mislukt fouten={prijs.passend!.fouten} a={a}/>}
     {gekozen.map(toon)}
     {gekozen.length > 0 && <h2>Overige cijfers uit hetzelfde pakket</h2>}
     {overig.map(toon)}
     {a && <Prijsberekening a={a} verdienkracht=""/>}
     {analyse && <Uitkomstnoot analyse={analyse}/>}
   </div>;
+}
+
+/** De koersgrafiek begint op de periode die ik besprak. */
+function Koersbewijs({ a, begin }: { a: Prijsuitkomst; begin?: string | null }) {
+  return <Koersverloop a={a} periode={useState(begin ?? KOERSBEGIN)}/>;
 }
 
 /** Cijfers die dit scherm niet meer kan lezen, geven een reden in plaats van een leeg venster. */

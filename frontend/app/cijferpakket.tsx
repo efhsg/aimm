@@ -13,13 +13,15 @@ import styles from "./aandeel.module.css";
 
 type Aandeel = { naam: string; isin: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
 type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand, "passend" | "fout" | "werkt">; periode: number };
-/** De uitkomsten die de server voor een gesprek vastlegt. */
-export type Basisinhoud = { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null; fout: string | null; opmerking: string | null };
+/** Waarschuwingen die het scherm bij de uitkomsten toont. */
+export type Meldingen = { status: string; fout: string; opmerking: string; prijsfout: string; fouten: Record<string, string> };
+/** De uitkomsten met hun waarschuwingen, zoals de server ze voor een gesprek vastlegt. */
+export type Basisinhoud = Meldingen & { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null };
 
 /** Vastgelegde uitkomsten in dezelfde vorm als die op het scherm. */
-export function uitBasis({ aandeel, verdienkracht, prijs, fout, opmerking }: Basisinhoud, periode: number): Gegevens {
-  return { aandeel, periode, cijfers: { volledig: verdienkracht ?? undefined, status: "gereed", bezig: false, fout: fout ?? "", opmerking: opmerking ?? "" },
-    prijs: { passend: passend({ analyse: prijs, fouten: {} }, verdienkracht?.opgehaald_op ?? null), fout: "", werkt: false } };
+export function uitBasis({ aandeel, verdienkracht, prijs, status, fout, opmerking, prijsfout, fouten }: Basisinhoud, periode: number): Gegevens {
+  return { aandeel, periode, cijfers: { volledig: verdienkracht ?? undefined, status, bezig: status === "bezig" || status === "onbekend", fout, opmerking },
+    prijs: { passend: passend({ analyse: prijs, fouten }, verdienkracht?.opgehaald_op ?? null), fout: prijsfout, werkt: false } };
 }
 
 /** De enige definitie van het cijferpakket, voor kopiëren en voor een gesprek. */

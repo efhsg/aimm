@@ -357,7 +357,7 @@ en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 
 ## De dialoog
 
-Een verzonden vraag staat in de database. Het [werkproces](backend/aimm/werkproces.py), de dienst `duiding` in Compose, voert
+Een gesprek begint met de cijfers en waarschuwingen op het scherm; die liggen vanaf dan vast. Een verzonden vraag staat in de database. Het [werkproces](backend/aimm/werkproces.py), de dienst `duiding` in Compose, voert
 de beurten één voor één uit met Codex. Het draait op hetzelfde image als de API en kent alleen de database en het volume met
 de Codex-aanmelding. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
 
