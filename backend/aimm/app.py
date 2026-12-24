@@ -235,35 +235,39 @@ def werk_alles_bij():
             print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
-def bronmeldingen(opslag, actueel, onleesbaar=None, opvraagfout=""):
-    """Wat er nu mis is met de bronbestanden: van leveringen die `werk_bij` niet kon bijwerken (`onleesbaar`) en van de
-    gekozen levering. Elk bestand telt eenmaal. Noemt `opvraagfout` bestand en oorzaak al, dan volgt alleen dat het nog zo is."""
-    onleesbaar, groepen = onleesbaar or {}, {}
-    for levering, fout in [*onleesbaar.items(),
-                           *((actueel, fout) for fout in (opslag.gebreken(actueel) if actueel is not None else ()))]:
-        groepen.setdefault((levering, fout.oorzaak), {}).setdefault(fout.plek, fout)
-    uit, gemeld = [], set()
-    for (levering, _), fouten in groepen.items():
-        eerste, *rest = fouten.values()
-        regel = (f"{eerste.plek} {'ontbreekt nog steeds' if eerste.ontbreekt else 'is nog steeds niet te lezen'}."
-                 if eerste.genoemd_in(opvraagfout) else str(eerste))
-        if rest:
-            regel += f" Dat geldt ook voor {len(rest)} {'andere bronbestanden' if len(rest) > 1 else 'ander bronbestand'} van deze levering."
-        if levering in onleesbaar and levering not in gemeld:
-            regel += " Daardoor is deze levering niet bijgewerkt."
-            gemeld.add(levering)
-        uit.append(regel)
+def bronmeldingen(opslag, actueel, onleesbaar=None):
+    """Wat er nu mis is met de bronbestanden van de leveringen die `werk_bij` niet kon bijwerken (`onleesbaar`) en van de
+    gekozen levering. Een zin per herstelplek en oorzaak: een bevestiging is een andere plek dan haar hoofdlevering."""
+    onleesbaar, uit = onleesbaar or {}, []
+    for levering in dict.fromkeys([*onleesbaar, *([] if actueel is None else [actueel])]):
+        plekken = {}
+        # Lezen stopt bij de eerste fout; de controle van elk bestand vult de overige plekken aan.
+        for fout in [*filter(None, [onleesbaar.get(levering)]), *opslag.gebreken(levering)]:
+            plekken.setdefault((fout.plek, fout.oorzaak), {}).setdefault(fout.bestand, fout)
+        for fouten in plekken.values():
+            eerste, *rest = fouten.values()
+            regel = str(eerste)
+            if rest:
+                # Een bevestiging heeft hooguit drie bestanden en staat er dus altijd volledig.
+                namen = [fout.bestand for fout in rest[:2]] + ([f"{len(rest) - 2} andere"] if len(rest) > 2 else [])
+                regel += f" Dat geldt daar ook voor: {', '.join(namen)}."
+            uit.append(regel)
+        if levering in onleesbaar:
+            uit.append(f"Daardoor is levering {levering} niet bijgewerkt.")
     return uit
+
+
+def _opgehaald_na(opslag, levering, moment):
+    """Of vaststaat dat de levering na dit moment is opgehaald, ook als zij nog geen reeks heeft."""
+    opgehaald_op = opslag.opgehaald_op(levering)
+    return None not in (opgehaald_op, moment) and opgehaald_op > moment
 
 
 def _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
     """Of een levering die `werk_bij` niet kon lezen de getoonde cijfers of hun actualiteit raakt: de gekozen levering zelf,
     een nieuwere, of elke levering als er geen cijfers zijn. Een oudere levering doet dat niet."""
-    def tijd(levering):
-        return normalisatie.laatst_opgehaald({levering: reeksen.get(levering)}) or opslag.opgehaald_op(levering)
-
     return bool(onleesbaar) and (not normalisatie.heeft_jaarcijfers(reeksen.get(actueel)) or any(
-        levering == actueel or tijd(levering) > tijd(actueel) for levering in onleesbaar))
+        levering == actueel or _opgehaald_na(opslag, levering, opslag.opgehaald_op(actueel)) for levering in onleesbaar))
 
 
 def opmerking(opslag, actueel, onleesbaar=None):
@@ -278,11 +282,11 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     getoonde cijfers niet, dan is er niets mislukt en volgt het als `opmerking`.
 
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
-    vervalt zij. Zij staat er met haar tijdstip: haar oorzaak kan intussen zijn hersteld. De rest volgt steeds uit de
-    opgeslagen reeksen en de broncache, dus ook na een nieuwe berekening of een verversing via een ander aandeel.
+    vervalt zij. Zij staat er als geschiedenis met haar tijdstip: haar oorzaak kan intussen zijn hersteld of gewijzigd.
+    De rest volgt steeds uit de opgeslagen reeksen en de broncache, dus ook na een nieuwe berekening of een verversing
+    via een ander aandeel.
     """
-    opgehaald_op = normalisatie.laatst_opgehaald(reeksen)
-    if begonnen_op is not None and opgehaald_op is not None and opgehaald_op > begonnen_op:
+    if fout and begonnen_op and any(_opgehaald_na(opslag, levering, begonnen_op) for levering in reeksen):
         fout = None
     delen = [normalisatie.voorbehoud(reeksen, actueel)]
     if fout:
@@ -290,7 +294,7 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
         delen.append(f"{moment} is mislukt: {fout}")
     if not any(delen) and not _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
         return None
-    if bronnen := bronmeldingen(opslag, actueel, onleesbaar, fout or ""):
+    if bronnen := bronmeldingen(opslag, actueel, onleesbaar):
         delen += ["Op dit moment:", *bronnen] if fout else bronnen
         if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
             delen.append("De opgeslagen cijfers blijven staan.")

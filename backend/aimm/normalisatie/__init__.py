@@ -176,11 +176,6 @@ def _tijd(reeks):
     return datetime.fromisoformat(reeks["opgehaald_op"]) if reeks else datetime(1, 1, 1, tzinfo=UTC)
 
 
-def laatst_opgehaald(reeksen):
-    """De ophaaltijd van de nieuwste levering, of None zonder reeks."""
-    return max((_tijd(r) for r in reeksen.values() if r), default=None)
-
-
 def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, onleesbaar=()) -> int | None:
     """Kies de actuele levering uit alle opgeslagen reeksen van één onderneming.
 
