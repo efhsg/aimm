@@ -214,7 +214,8 @@ def beveilig(app: FastAPI) -> None:
         except HTTPException as error:
             return JSONResponse({"detail": error.detail}, error.status_code, headers=error.headers)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
+        # De voortgang van een gesprek voegt zelf no-transform toe: comprimeren zou haar ophouden.
+        response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.exception_handler(RequestValidationError)

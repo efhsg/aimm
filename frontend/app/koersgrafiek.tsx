@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
 import { dag, metTeken, ophaaldatum, opsomming, perAandeel, percentage } from "./verdienkracht/notatie";
+import { Bespreek } from "./dialoog/kaarten";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -23,11 +24,14 @@ export type Begin = {
 
 const KEUZES = [["alles", "Alles"], ["10", "10 jaar"], ["5", "5 jaar"], ["3", "3 jaar"], ["1", "1 jaar"]] as const;
 
+/** De gekozen periode van de grafiek. De pagina bewaart haar, zodat een gesprek dezelfde grafiek kent als het scherm. */
+export type Koerskeuze = [keuze: string, kies: (keuze: string) => void];
+export const KOERSBEGIN = "1";
+
 /** De slotkoersen van de gekozen notering over de gekozen periode, met begin, einde en verandering uit de analyse. */
-export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
-  verloop: Verloop; begin: Begin; valuta: string; bronvaluta: string; herkomst: ReactNode;
+export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], verloop, begin, valuta, bronvaluta, herkomst }: {
+  periode?: Koerskeuze; verloop: Verloop; begin: Begin; valuta: string; bronvaluta: string; herkomst: ReactNode;
 }) {
-  const [keuze, kies] = useState("1");
   const venster = verloop.perioden[keuze]!;
   const punten = useMemo(() => verloop.punten.filter(p => p[0] >= venster.begin[0]), [verloop, venster]);
   const [datum, koers] = verloop.punten.at(-1)!;
@@ -51,7 +55,7 @@ export function Koersgrafiek({ verloop, begin, valuta, bronvaluta, herkomst }: {
   return <div className="card" id="koers">
     <div className="card-h"><h2>Hoe verliep de koers?</h2>
       <p className={styles.nieuwste}><strong>{perAandeel(koers, valuta)}</strong>{" "}
-        <span className="muted">slotkoers {dag(datum)}</span></p></div>
+        <span className="muted">slotkoers {dag(datum)}</span></p><Bespreek kaart="koers" keuze={keuze} toevoeging={KEUZES.find(([naam]) => naam === keuze)![1]}/></div>
     <div className="card-b">
       <div className={`${styles.periode} ${styles.koersperiode}`} role="group" aria-label="Periode van de koersgrafiek">
         {KEUZES.map(([naam, tekst]) => <button key={naam} aria-pressed={keuze === naam}

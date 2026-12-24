@@ -44,7 +44,10 @@
   outline-offset: -3px;
 }
 
-.pakketknop {
+.kopknoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
   margin-bottom: var(--s3);
 }
 

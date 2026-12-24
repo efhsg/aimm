@@ -4,6 +4,7 @@ import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { Bespreek } from "./dialoog/kaarten";
 import { AlleenScherm, AlleenTekst } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -124,7 +125,7 @@ function Balk({ r, kas: k }: { r: { dividend?: Uitkomst; inkoop?: Uitkomst; waar
 export function Uitkeringskaart({ u, naam }: { u: Uitkering; naam: string }) {
   return <div className="card">
     <div className="card-h"><h2>Draagt de kas de uitkering?</h2>
-      {u.reden === undefined && <span className="muted">Kas na leases en rente min dividend en inkoop{valutaVan(u.jaren) && ` · miljoenen ${valutaVan(u.jaren)}`}</span>}</div>
+      {u.reden === undefined && <span className="muted">Kas na leases en rente min dividend en inkoop{valutaVan(u.jaren) && ` · miljoenen ${valutaVan(u.jaren)}`}</span>}<Bespreek kaart="uitkering"/></div>
     {u.reden !== undefined ? <div className="card-b"><p><strong>Open.</strong> {u.reden}</p></div> : <Kaartinhoud u={u} naam={naam}/>}
   </div>;
 }

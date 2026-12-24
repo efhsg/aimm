@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Bespreek, type Kaart } from "../dialoog/kaarten";
 import { Melding } from "../melding";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
@@ -78,28 +79,42 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 /** De analyse over de laatste boekjaren van de gekozen periode. */
 export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => ({ ...analyse, jaren: analyse.jaren.slice(-periode) });
 
-/** Alle uitkomsten over de gekozen periode, los van het ophalen. */
-export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number }) {
+/** De kaarten over de gekozen periode in hun vaste volgorde. Een kaart zonder uitkomst toont niets. */
+export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode: number }): [Kaart, ReactNode][] {
   const nieuwste = analyse.jaren.findLast(r => r.ratio != null) ?? analyse.jaren.at(-1);
-  return <>
-    {analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
-      reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/>}
-    <Groei analyse={analyse} periode={periode}/>
-    <Kapitaalallocatie analyse={analyse} periode={periode}/>
-    {(!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
+  return [
+    ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <><Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
+      reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/><Bespreek kaart="kerncijfers"/></>],
+    ["groei", <Groei analyse={analyse} periode={periode}/>],
+    ["aandeelhouder", <Kapitaalallocatie analyse={analyse} periode={periode}/>],
+    ["marge", (!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
       <div className="card-h"><h2>{analyse.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{!analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
         <span className="muted">{analyse.maat} {nieuwste.jaar}</span> {procent(nieuwste, analyse.eenheid)
-          ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}</div>
+          ? <strong>{procent(nieuwste, analyse.eenheid)}</strong> : <span className={styles.ontbreekt}>Ontbreekt</span>}</p>}<Bespreek kaart="marge"/></div>
       {analyse.reden
         ? <div className="card-b">{analyse.reden}{analyse.ontbrekend && <> Daardoor ontbreekt: {analyse.ontbrekend}.</>}</div>
         : <Rapport analyse={analyse} cijfers={analyse.kerncijfers?.perioden[periode]}/>}
-    </div>}
-    {analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
-      ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}
-    {analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
-    <Kasbrug analyse={analyse} periode={periode}/>
-    {analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>}
+    </div>],
+    ["rendement", analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
+      ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>],
+    ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
+    ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
+    ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],
+  ];
+}
+
+/** Alle uitkomsten over de gekozen periode, los van het ophalen. */
+export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number }) {
+  return <>
+    {verdienkrachtkaarten({ analyse, periode }).map(([kaart, inhoud]) => <Fragment key={kaart}>{inhoud}</Fragment>)}
+    <Uitkomstnoot analyse={analyse}/>
+  </>;
+}
+
+/** Bron, grondslag en voorbehoud bij alle kaarten. */
+export function Uitkomstnoot({ analyse }: Uitkomst) {
+  return <>
     <div className="card-note">
       {analyse.verslag ?? analyse.bron} · {analyse.grondslag ?? "Grondslag open"}
       <Grondslag analyse={analyse}/>

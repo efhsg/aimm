@@ -4,6 +4,7 @@ import { kasbedrag } from "./kasmaat";
 import { Afgeleid, Herkomst } from "./herkomst";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
+import { Bespreek } from "../dialoog/kaarten";
 import styles from "../verdienkracht.module.css";
 
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte: het verschil per jaar en gemiddeld over de periode. */
@@ -40,7 +41,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const { gemiddelden, jaren, valuta } = selectie;
   const gemiddeld = Number(gemiddelden?.verschil);
   return <div className="card" id="herinvestering">
-    <div className="card-h"><h2>{beantwoord ? "Investeert het bedrijf meer dan vervanging vraagt?" : "Groei en herinvestering"}</h2></div>
+    <div className="card-h"><h2>{beantwoord ? "Investeert het bedrijf meer dan vervanging vraagt?" : "Groei en herinvestering"}</h2><Bespreek kaart="herinvestering"/></div>
     <div className="card-b">
       <div className={styles.kerncijfer}>
         <div className="muted">Gemiddeld {namen.verschil?.toLowerCase()}{gemiddelden && ` · ${jarenreeks(jaren)}`}</div>

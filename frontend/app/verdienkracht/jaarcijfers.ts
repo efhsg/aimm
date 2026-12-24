@@ -4,13 +4,18 @@ import { update } from "../versie";
 import type { Uitkomst } from "./model";
 
 export type Jaarcijfers = ReturnType<typeof useJaarcijfers>;
+/** Wat de meldingen en het cijferpakket nodig hebben, ook bij vastgelegde cijfers. */
+export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "fout" | "opmerking">;
 
 /** De opgeslagen jaarcijfers van één notering en de stand van haar ophaalbeurt. Hoort bij de pagina van het
     aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen. */
 export function useJaarcijfers({ id, code }: { id: number; code: string }) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
+  const [versie, zetVersie] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
-  const [klik, vernieuw] = useState<string>();
+  /** De laatste handeling. `klik` vraagt de bron, `lees` toont alleen wat is opgeslagen; zonder een van beide opent de pagina. */
+  const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({});
+  const { klik, lees } = handeling;
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const [opmerking, noteer] = useState("");
@@ -37,7 +42,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
         const antwoord = stap === "status"
           ? await haal(`${url}/status?${query}`, { signal })
-          : await haal(`${url}?${query}`, { method: "POST", signal },
+          : await haal(`${url}?${query}`, { method: lees ? "GET" : "POST", signal },
               stap === "verversen" ? "verversen" : undefined);
         if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
@@ -50,6 +55,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
         if (stap === "verversen") query = new URLSearchParams({ code });
         if (stap === "openen") {
           toon(data.analyse);
+          zetVersie(data.versie ?? null);
           if (data.status === "gereed") onthoud(vorige);
           else vorige ??= data.analyse ?? undefined;
         } else if (data.status !== "bezig") {
@@ -79,7 +85,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, code, klik]);
+  }, [id, code, handeling]);
 
   function ververs() {
     meld("");
@@ -87,10 +93,14 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
     onthoud(undefined);
     start(undefined);
     zetStatus("bezig");
-    vernieuw(crypto.randomUUID());
+    begint({ klik: crypto.randomUUID() });
   }
 
   return { volledig, vorigeAnalyse, status,
+    /** Het kenmerk waaraan de server deze cijfers herkent. */
+    versie,
+    /** Toon wat nu is opgeslagen, zonder bronopvraag of berekening. */
+    herlees: () => begint({ lees: true }),
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
     bezig: status === "bezig" || status === "onbekend", fout,
     /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */

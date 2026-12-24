@@ -5,6 +5,7 @@ import { groeitekst } from "./groei";
 import { dagen, gemeld, klein, metTeken, miljoen, percentage, perTekst } from "./notatie";
 import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
+import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, reeksregel, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -17,7 +18,7 @@ export function Kapitaalallocatie({ analyse, periode }: Uitkomst & { periode: nu
   if (!p) return null;
   const compleet = p.keten ? p as Compleet : undefined;
   return <div className="card" id="aandeelhouder">
-    <div className="card-h"><h2>Komt de groei bij mij als aandeelhouder aan?</h2></div>
+    <div className="card-h"><h2>Komt de groei bij mij als aandeelhouder aan?</h2><Bespreek kaart="aandeelhouder"/></div>
     <div className="card-b">
       {compleet ? <>
         <p className="muted">{p.van} naar {p.tot}</p>

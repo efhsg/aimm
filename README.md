@@ -24,7 +24,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 ## Wat er staat
 
 - `frontend`: het scherm in de [huisstijl](frontend/app/globals.css).
-- `backend/aimm/ophalen`: ophalen bij EODHD, ESEF, SEC en de AI-modellen. Alleen ophalen; het antwoord blijft
+- `backend/aimm/ophalen`: ophalen bij EODHD, ESEF en SEC. Alleen ophalen; het antwoord blijft
   ongewijzigd.
 - [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
   kiest de publicaties per post. De [ondernemingsregels](backend/aimm/normalisatie/ondernemingen/) toetsen onder meer
@@ -72,7 +72,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Duiding](duiding/) bevat de rollen, het sjabloon en de openingsvraag van de opdracht voor een specialist. Elk bestand in `duiding/rollen` is een rol
   en staat vanzelf in de keuzelijst: de kop is de naam, de vette punten onder **Jouw focus** zijn de uitleg. Het venster van het cijferpakket
   [stelt de opdracht samen](frontend/app/duiding.tsx). De build van het scherm [keurt de bestanden](frontend/app/duidingsbestanden.ts) en stopt met de reden
-  als een rolonderdeel of een van de vier velden ontbreekt.
+  als een rolonderdeel of een van de vier velden ontbreekt. `dialoog.md` voegt toe wat alleen in een gesprek binnen AIMM geldt.
+  De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.
@@ -353,6 +354,33 @@ gebruik je hetzelfde commando met `< scripts/toegang.mjs` in plaats van het JS-b
 Het ophalen van één onderneming kan in een verse worktree langer dan tien minuten duren of
 mislukken. Gaat de proef over het scherm, [zet de ondernemingen dan klaar](#ondernemingen-klaarzetten)
 en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
+
+## De dialoog
+
+Een gesprek begint met de cijfers en waarschuwingen op het scherm; die liggen vanaf dan vast. Een verzonden vraag staat in de database. Het [werkproces](backend/aimm/werkproces.py), de dienst `duiding` in Compose, voert
+de beurten één voor één uit met Codex. Het draait op hetzelfde image als de API en kent alleen de database en het volume met
+de Codex-aanmelding. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
+
+Meld AIMM eenmaal aan met het abonnement:
+
+    sh scripts/compose.sh exec duiding codex login --device-auth
+
+Opgeslagen API-sleutels tellen niet mee. Verwijder je het Codex-volume, dan blijven de gesprekken leesbaar, maar is
+verdergaan alleen mogelijk in een nieuw gesprek.
+
+In een worktree speelt `sh scripts/proef_dialoog.sh` de dialoog na zonder abonnement: de echte Codex-software en de
+klaargezette cijfers, met een nagebootste modeldienst.
+
+    sh scripts/klaarzetten.sh AD.AS
+    sh scripts/proef_dialoog.sh aan             # vanaf nu antwoordt de testdienst
+    sh scripts/proef_dialoog.sh invoer          # de laatste modelinvoer en het gereedschap van het model
+    sh scripts/proef_dialoog.sh uitval          # laat het werkproces wegvallen; daarna weer: aan
+    sh scripts/proef_dialoog.sh nieuwe-versie   # vervang de cijfers en verwijder de oude levering uit de proefdatabase
+    sh scripts/proef_dialoog.sh uit
+
+Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug.
+De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
+dat het model alleen `message_user` krijgt.
 
 ## Back-up en herstel
 

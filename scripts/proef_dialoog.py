@@ -1,0 +1,133 @@
+"""De dialoog naspelen: echte Codex-software en echte opgeslagen cijfers, met een nagebootste modeldienst.
+
+Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan` laat Codex in het werkproces de dienst
+op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
+toont de laatste. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
+een tegenvraag. `nieuwe-versie` vervangt de levering van Ahold Delhaize door een herkenbaar afwijkende en verwijdert de
+oude met haar uitkomsten uit de proefdatabase. De broncache blijft ongemoeid.
+"""
+
+import json
+import re
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+CODEX = Path("/data/codex")
+CONFIG, DIENST, INVOER = CODEX / "config.toml", CODEX / "proefdienst.py", CODEX / "proefinvoer.jsonl"
+MERK = "# Proefdienst van scripts/proef_dialoog.sh\n"
+OUD_NIEUW = {"2264000000.0": "2444000000.0", "2.50": "2.90"}  # groepswinst en winst per aandeel 2025
+
+
+def antwoord(beurten):
+    tekst = beurten[-1]
+    vraag = re.search(r"===== VRAAG VAN DE BELEGGER =====\n\n(.*?)\n\n===== EINDE VRAAG", tekst, re.S)[1]
+    rol = re.search(r"===== JE ROL =====\n\n# (.+)", tekst)[1]
+    pakket = tekst.partition("===== CIJFERPAKKET =====")[2].partition("===== EINDE CIJFERPAKKET =====")[0]
+    regels = [r for r in pakket.splitlines() if re.match(r"- (Groepswinst|Winst per aandeel): ", r)][:2]
+    kaarten = re.findall(r"^- (\[.+\]\(aimm:.+\))$", tekst, re.M)
+    if "tegenvraag" in vraag.lower():
+        return "Dat hangt af van je termijn.\n\n```tegenvraag\nOver welke termijn wil je dit beoordelen?\n- Vijf jaar\n- Tien jaar\n```", False
+    kop = "**Ziet** — " if "Dit wordt je eerste antwoord" in tekst else ""
+    return "\n\n".join([
+        f"{kop}Proefantwoord van de {rol.lower()} op “{vraag}”. Eerdere beurten in deze sessie: {len(beurten) - 1}.",
+        "**Staat vast** — uit het meegestuurde pakket:", "\n".join(regels) or "Geen groeicijfers in het pakket.",
+        *([f"De bedragen staan op {' en '.join(kaarten)}."] if kaarten else []),
+        "**De vergelijking die mijn lezing draagt** — groepswinst naast winst per aandeel, begin- en eindjaar.",
+        "**Wat ik miste** — de betaalde prijs per ingekocht aandeel."]), "ondanks" in vraag.lower()
+
+
+class Dienst(BaseHTTPRequestHandler):
+    """Alleen wat Codex van een modeldienst nodig heeft: één antwoord als stroom van gebeurtenissen."""
+
+    def do_POST(self):
+        verzoek = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        with INVOER.open("a") as bestand:
+            bestand.write(json.dumps(verzoek) + "\n")
+        berichten = ["".join(d.get("text", "") for d in i["content"]) for i in verzoek["input"] if i.get("role") == "user"]
+        tekst, wacht = antwoord([b for b in berichten if "===== VRAAG VAN DE BELEGGER =====" in b])
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        bericht = {"type": "message", "role": "assistant", "id": "proef", "content": []}
+        self.meld("response.created", response={"id": "proef"})
+        self.meld("response.output_item.added", output_index=0, item=bericht)
+        delen = re.findall(r"\S+\s*", tekst)
+        for i, deel in enumerate(delen):
+            if wacht and i > len(delen) // 3:
+                time.sleep(900)
+            self.meld("response.output_text.delta", item_id="proef", output_index=0, content_index=0, delta=deel)
+            time.sleep(0.08)
+        bericht["content"] = [{"type": "output_text", "text": tekst, "annotations": []}]
+        self.meld("response.output_item.done", output_index=0, item=bericht)
+        self.meld("response.completed", response={"id": "proef", "usage": {
+            "input_tokens": 1, "output_tokens": 1, "total_tokens": 2, "input_tokens_details": None, "output_tokens_details": None}})
+
+    def meld(self, soort, **gegevens):
+        self.wfile.write(f"event: {soort}\ndata: {json.dumps({'type': soort, **gegevens})}\n\n".encode())
+        self.wfile.flush()
+
+    def log_message(self, *_):
+        pass
+
+
+def aan():
+    if CONFIG.exists() and not CONFIG.read_text().startswith(MERK):
+        sys.exit(f"Geweigerd: {CONFIG} bestaat al en is niet van deze proef. Er is niets gewijzigd.")
+    CONFIG.write_text(MERK + 'model = "proefmodel"\nmodel_provider = "proef"\n[model_providers.proef]\nname = "proef"\n'
+                      'base_url = "http://127.0.0.1:18777/v1"\nwire_api = "responses"\n')
+    print("Codex gebruikt nu de proefdienst. Geen vraag gaat naar je abonnement.")
+
+
+def uit():
+    if CONFIG.exists() and CONFIG.read_text().startswith(MERK):
+        CONFIG.unlink()
+    for pad in (DIENST, INVOER):
+        pad.unlink(missing_ok=True)
+    print("Codex gebruikt weer het abonnement van deze omgeving.")
+
+
+def invoer():
+    regels = INVOER.read_text().splitlines() if INVOER.exists() else []
+    if not regels:
+        sys.exit("Er is nog geen modelinvoer.")
+    verzoek = json.loads(regels[-1])
+    print(f"Beurt {len(regels)} · gereedschap: {[t['name'] for t in verzoek.get('tools', [])]}")
+    print("".join(d.get("text", "") for d in verzoek["input"][-1]["content"]))
+
+
+def nieuwe_versie():
+    from datetime import UTC, datetime
+
+    from aimm import app
+    from aimm.opslag import Aandelen, Jaarcijfers
+
+    def vervang(deel):
+        if isinstance(deel, dict):
+            return {k: vervang(v) for k, v in deel.items()}
+        return [vervang(d) for d in deel] if isinstance(deel, list) else OUD_NIEUW.get(deel, deel) if isinstance(deel, str) else deel
+
+    with app.verbinding() as db:
+        aandeel = next((a for a in Aandelen(db).lijst() if a["code"] == "AD.AS"), None)
+        if not aandeel:
+            sys.exit("Zet eerst Ahold Delhaize klaar met: sh scripts/klaarzetten.sh AD.AS")
+        opslag, nu = Jaarcijfers(db), datetime.now(UTC)
+        sleutel = opslag.onderneming(aandeel["id"])
+        oud = opslag.actuele_levering(sleutel)
+        nieuw = opslag.nieuwe_levering(sleutel, aandeel["isin"], aandeel["code"])
+        db.execute("INSERT INTO bestanden SELECT %s, bron, %s, sha256 FROM bestanden WHERE levering = %s", (nieuw, nu, oud))
+        opslag.bewaar_reeks(nieuw, {**vervang(opslag.reeks(oud)), "opgehaald_op": nu.isoformat()})
+        opslag.koppel(aandeel["id"], sleutel, nieuw)
+        opslag.verwijder([oud])
+        app.werk_bij(db, sleutel)
+        print(f"Levering {oud} en haar uitkomsten zijn verwijderd: {not opslag.bestaat(oud) and opslag.uitkomst(oud, 'verdienkracht') is None}. "
+              f"Levering {opslag.actuele_levering(sleutel)} geldt nu: groepswinst 2025 is 2.444 miljoen EUR, winst per aandeel 2,90 EUR.")
+
+
+if __name__ == "__main__":
+    stap = sys.argv[1]
+    if stap == "dienst":
+        ThreadingHTTPServer(("127.0.0.1", 18777), Dienst).serve_forever()
+    else:
+        {"aan": aan, "uit": uit, "invoer": invoer, "nieuwe-versie": nieuwe_versie}[stap]()

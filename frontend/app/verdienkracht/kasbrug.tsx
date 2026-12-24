@@ -4,6 +4,7 @@ import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst, punt } from "./
 import { Herkomst, postnaam } from "./herkomst";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
+import { Bespreek } from "../dialoog/kaarten";
 import styles from "../kasbrug.module.css";
 
 type Metbrug = Brug & Required<Pick<Brug, "regels" | "posten" | "per_jaar">>;
@@ -32,7 +33,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   const metPosten = brug.regels ? brug as Metbrug : undefined;
   const redenen = perTekst(Object.entries(brug.redenen));
   return <div className="card" id="kasbrug">
-    <div className="card-h"><h2>{metPosten ? "Waardoor verschilt de kas van de winst?" : "Van winst naar operationele kasstroom"}</h2></div>
+    <div className="card-h"><h2>{metPosten ? "Waardoor verschilt de kas van de winst?" : "Van winst naar operationele kasstroom"}</h2><Bespreek kaart="kasbrug"/></div>
     <div className="card-b">
       <div className="muted">{jarenreeks(brug.jaren)} · miljoenen {brug.valuta}</div>
       <Antwoord brug={brug}/>

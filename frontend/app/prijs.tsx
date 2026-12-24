@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
 import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
-import { Beginbron, Koersgrafiek } from "./koersgrafiek";
+import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
+import { Bespreek, type Kaart } from "./dialoog/kaarten";
 import { Melding } from "./melding";
 import { Historiegrafiek, berekend, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
@@ -30,7 +31,8 @@ type Prijsanalyse = Aandeeldeel & {
     gemiddeld?: { waarde?: string; jaren?: number[]; bedrag?: string; kasmaat?: Kasmaat; reden?: string; uitgesloten: Record<string, string> };
   };
 };
-type Antwoord = { analyse: Prijsanalyse | Boekanalyse | null; fouten: Record<string, string> };
+export type Prijsuitkomst = Prijsanalyse | Boekanalyse;
+type Antwoord = { analyse: Prijsuitkomst | null; versie?: string | null; fouten: Record<string, string> };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
 
@@ -41,7 +43,8 @@ export type Prijsstand = ReturnType<typeof usePrijs>;
     ophaalbeurt; nieuwe jaarcijfers geven een nieuwe berekening. */
 export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Jaarcijfers, modus?: "bijwerken" | "lezen") {
   const [antwoord, toon] = useState<Antwoord>();
-  const [fout, meld] = useState("");
+  /** `bij`: de getoonde prijs die niet kon worden bijgewerkt. */
+  const [fout, meld] = useState<{ tekst: string; bij?: string | null }>();
   const [werkt, zetBezig] = useState(false);
   const [poging, opnieuw] = useState(0);
   const [gelezen, zetGelezen] = useState<string | null>();
@@ -52,17 +55,22 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   useEffect(() => {
     if (!gereed || !modus) return;
     const controller = new AbortController();
+    let gelezenVersie: string | null | undefined;
     async function vraag(method: "GET" | "POST") {
       const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code })}`,
         { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
       const data = await reactie.json();
       if (controller.signal.aborted) return;
       // Ook een leeg antwoord geldt: dan past de eerdere prijs niet meer bij de opgeslagen gegevens.
-      if (reactie.ok) toon(data);
-      else meld(typeof data.detail === "string" ? data.detail : "De server gaf een fout.");
+      if (!reactie.ok) return meld({ tekst: typeof data.detail === "string" ? data.detail : "De server gaf een fout.", bij: gelezenVersie });
+      if (method === "POST") return toon(data);
+      gelezenVersie = data.versie;
+      // Lezen vernieuwt niets: bij dezelfde prijs blijft staan wat eerder niet lukte.
+      toon(vorige => data.versie && vorige?.versie === data.versie ? vorige : data);
+      meld(vorige => data.versie && vorige?.bij === data.versie ? vorige : undefined);
     }
     async function open() {
-      meld("");
+      if (modus === "bijwerken") meld(undefined);
       zetBezig(true);
       try {
         // Eerst wat al is opgeslagen; het bijwerken kan op een trage bron wachten.
@@ -70,7 +78,7 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
         if (!controller.signal.aborted) zetGelezen(stand);
         if (modus === "bijwerken") await vraag("POST");
       } catch {
-        if (!controller.signal.aborted) meld("Geen verbinding met AIMM.");
+        if (!controller.signal.aborted) meld({ tekst: "Geen verbinding met AIMM.", bij: gelezenVersie });
       }
       if (controller.signal.aborted) return;
       zetGelezen(stand);
@@ -84,16 +92,21 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
     };
   }, [id, code, gereed, stand, poging, modus]);
 
-  return { antwoord, fout, werkt, opnieuw: () => opnieuw(n => n + 1),
+  return { antwoord, fout: fout?.tekst ?? "", werkt, opnieuw: () => opnieuw(n => n + 1),
     /** Of de opgeslagen prijs bij deze jaarcijfers is opgevraagd. */
     gelezen: gereed && gelezen === stand,
-    /** Alleen de prijs die op precies deze jaarcijfers rust. */
-    passend: antwoord?.analyse?.basis.jaarcijfers === stand ? antwoord : undefined };
+    passend: passend(antwoord, stand) };
 }
 
+/** Alleen de prijs die op precies deze jaarcijfers rust; `stand` is hun ophaalmoment. */
+export const passend = (antwoord: Antwoord | undefined, stand: string | null) =>
+  antwoord?.analyse?.basis.jaarcijfers === stand ? antwoord : undefined;
+
 /** De prijs op de laatste slotkoers. */
-export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, opnieuw }, verdienkracht }: {
-  aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand;
+export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, gelezen }, werkBij, alleenLezen, koersperiode, verdienkracht }: {
+  aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand; werkBij: () => void; koersperiode: Koerskeuze;
+  /** Ik kwam hier vanuit een gesprek; dat vraagt niets op bij een bron. */
+  alleenLezen: boolean;
   /** Het adres van het tabblad met de jaarcijfers. */
   verdienkracht: string;
 }) {
@@ -101,11 +114,13 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
   const a = antwoord?.analyse;
   return <section className={styles.pagina}>
     {fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}
-      knop={<button onClick={opnieuw}>Opnieuw proberen</button>}>{fout}</Melding>}
-    {!fout && (!a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
+      knop={<button onClick={werkBij}>Opnieuw proberen</button>}>{fout}</Melding>}
+    {alleenLezen && gelezen && !fout && <Melding soort="info" kop={a ? "Opgeslagen koers." : "Er is nog geen opgeslagen prijs."}
+      knop={<button onClick={werkBij}>Koers bijwerken</button>}>Een gesprek haalt geen nieuwe koers op.</Melding>}
+    {!fout && (alleenLezen ? !gelezen : !a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
     {a && <>
-      <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={opnieuw}>Opnieuw proberen</button>}/>
-      <Koersverloop a={a}/>
+      <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
+      <Koersverloop a={a} periode={koersperiode}/>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
       <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
@@ -115,27 +130,39 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
   </section>;
 }
 
-export function Koersverloop({ a }: { a: NonNullable<Antwoord["analyse"]> }) {
+export function Koersverloop({ a, periode }: { a: NonNullable<Antwoord["analyse"]>; periode?: Koerskeuze }) {
   return a.verloop.punten.length > 0
-    ? <Koersgrafiek verloop={a.verloop} begin={a.begin} valuta={a.koers.valuta!} bronvaluta={a.koers.bronvaluta!}
+    ? <Koersgrafiek periode={periode} verloop={a.verloop} begin={a.begin} valuta={a.koers.valuta!} bronvaluta={a.koers.bronvaluta!}
         herkomst={<><Slotkoersbron a={a}/><Beginbron begin={a.begin} isin={a.notering.isin}/></>}/>
     : <Melding soort="info" kop="Geen koersgrafiek.">{a.koers.reden}</Melding>;
 }
 
-/** De maatstaven van het rekenmodel. `achterstand` meldt dat de jaarcijfers achterlopen. */
-export function Prijsmaten({ a, naam, achterstand, verdienkracht }: {
-  a: NonNullable<Antwoord["analyse"]>; naam: string; achterstand?: string; verdienkracht: string;
-}) {
+type Maten = { a: Prijsuitkomst; naam: string; achterstand?: string; verdienkracht: string };
+
+/** De kaarten van het rekenmodel in hun vaste volgorde. `achterstand` meldt dat de jaarcijfers achterlopen. */
+export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [Kaart, ReactNode][] {
   const melding = achterstand?.replace(/\.$/, "");
-  return "boekwaarde" in a ? <>
-    <Boektegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>
-    <Boekbedragen a={a}/>
-  </> : <>
-    <Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>
-    <Uitkeringskaart u={a.uitkering} naam={naam}/>
-    <Perspectief a={a} achterstand={achterstand !== undefined}/>
-    <Bedragen a={a} verdienkracht={verdienkracht}/>
+  const maatstaven = (tegels: ReactNode, bedragen: ReactNode): [Kaart, ReactNode] =>
+    ["prijsmaatstaven", <>{tegels}<Bespreek kaart="prijsmaatstaven"/>{bedragen}</>];
+  return "boekwaarde" in a ? [
+    maatstaven(<Boektegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, <Boekbedragen a={a}/>),
+  ] : [
+    maatstaven(<Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, null),
+    ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam}/>],
+    ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
+  ];
+}
+
+export function Prijsmaten(maten: Maten) {
+  return <>
+    {prijskaarten(maten).map(([kaart, inhoud]) => <Fragment key={kaart}>{inhoud}</Fragment>)}
+    <Prijsberekening {...maten}/>
   </>;
+}
+
+/** De berekening onder de maatstaven van een onderneming. Bij een bank of verzekeraar hoort zij bij de tegels. */
+export function Prijsberekening({ a, verdienkracht }: Pick<Maten, "a" | "verdienkracht">) {
+  return "boekwaarde" in a ? null : <Bedragen a={a} verdienkracht={verdienkracht}/>;
 }
 
 /** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. */
@@ -247,7 +274,7 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
       leeftijd: t.leeftijd! } };
   const winstjaren = h.reden === undefined && winstvaluta(h.jaren);
   return <div className="card">
-    <div className="card-h"><h2>Is deze prijs hoog voor dit bedrijf?</h2></div>
+    <div className="card-h"><h2>Is deze prijs hoog voor dit bedrijf?</h2><Bespreek kaart="prijshistorie"/></div>
     <div className="card-b">
       {h.reden !== undefined ? <p><strong>Historie open.</strong> {h.reden}</p> : <>
         <AlleenScherm><p className={styles.legenda}>

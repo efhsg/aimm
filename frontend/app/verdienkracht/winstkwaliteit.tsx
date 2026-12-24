@@ -5,6 +5,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
+import { Bespreek } from "../dialoog/kaarten";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -23,7 +24,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
   // De vraag staat er alleen als minstens één getoond jaar haar beantwoordt.
   const beantwoord = !!dekking && getoond.some(r => r.kas?.kasmaat?.conclusie !== "open");
   return <div className="card" id="kas">
-    <div className="card-h"><h2>{beantwoord ? "Wordt de winst ook kas?" : "Van winst naar kas"}</h2></div>
+    <div className="card-h"><h2>{beantwoord ? "Wordt de winst ook kas?" : "Van winst naar kas"}</h2><Bespreek kaart="kas"/></div>
     <div className="card-b">
       {dekking && <><Kerncijfer dekking={dekking} naam={namen.vrij}/>
       {nieuwste && <div className={styles.kaskaart}>
