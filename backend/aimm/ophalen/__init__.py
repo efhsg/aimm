@@ -1,12 +1,12 @@
 """Jaarleveringen ophalen op basis van een bronidentificatie."""
 
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
-from ..brondata import Bewaard, Bronbestand
+from ..brondata import Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
-from . import esef
+from . import esef, sec as sec_bron
 
 
 def zoek_noteringen(tekst: str, beurs: str | None):
@@ -40,11 +40,28 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
     return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
-def haal_aanvulling(bron: str, identificatie, eerdere: Sequence[dict[str, Bewaard]] = ()) -> Iterable[tuple[str, Bronbestand]]:
-    """De bestanden van deze bron. `eerdere` noemt per eerdere levering, de nieuwste eerst, haar bestanden: een verslag
-    dat de bron ongewijzigd noemt, komt daaruit, met zijn eigen ophaaltijd. Elke lijst wordt opnieuw opgehaald."""
+# Per bron het bestand waarmee een eerdere levering haar verslagen beschreef; `ongewijzigd` vergelijkt daarmee.
+BESCHRIJVING = {"ESEF": "ESEF-register"}
+_BERICHT = ("_htm.xml",)
+
+
+def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], beschreven: Mapping[str, bytes]) -> dict[str, list[dict]]:
+    """Welke bestanden uit eerdere leveringen deze bron nu ongewijzigd noemt: per bestand de verwijzingen, de nieuwste
+    eerst. Alleen gegevens; de aanroeper laat Opslag ze lezen. `eerdere` noemt per levering haar verwijzingen,
+    `beschreven` de inhoud van hun bestanden uit `BESCHRIJVING`, per SHA-256."""
     if bron == "ESEF":
-        return esef.levering(*identificatie, eerdere)
+        return esef.ongewijzigd(identificatie[1], eerdere, beschreven)
+    if bron == "SEC-bijlagen":
+        return sec_bron.ongewijzigd(identificatie[1], eerdere)
+    if bron == "SEC-berichten":
+        return sec_bron.ongewijzigd([d for dossiers in identificatie.values() for d in dossiers], eerdere, _BERICHT)
+    return {}
+
+
+def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand] = {}) -> Iterable[tuple[str, Bronbestand]]:
+    """De bestanden van deze bron. Wat zij ongewijzigd noemt, staat gelezen in `bewaard` en wordt niet opgevraagd."""
+    if bron == "ESEF":
+        return esef.levering(*identificatie, bewaard)
     if bron == "ESEF-register":
         return esef.register(str(identificatie)).items()
     if bron == "GLEIF":
@@ -57,8 +74,8 @@ def haal_aanvulling(bron: str, identificatie, eerdere: Sequence[dict[str, Bewaar
             return sec.lijsten(identificatie).items()
         if bron == "SEC-berichten":
             return [b for cik, dossiers in identificatie.items()
-                    for b in sec.bijlagen(cik, dossiers, ("_htm.xml",), eerdere=eerdere).items()]
+                    for b in sec.bijlagen(cik, dossiers, bewaard, _BERICHT).items()]
         if bron == "SEC-bijlagen":
-            return sec.bijlagen(*identificatie, eerdere=eerdere).items()
+            return sec.bijlagen(*identificatie, bewaard).items()
         return sec.levering(int(identificatie)).items()
     raise ValueError(f"Onbekende bron: {bron}")

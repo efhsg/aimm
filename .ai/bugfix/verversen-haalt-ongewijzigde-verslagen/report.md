@@ -190,3 +190,33 @@ met echte bronnen beproefd. Van de tweede is de opslagklasse `Gedeeld` beproefd,
 - **Een nieuw verslag** moet nog steeds van het register komen. Lukt dat niet, dan blijft de oudere levering gelden.
 - **`vergelijk.sh` op het register** is niet gedraaid: het script vergelijkt alleen lijsten. Normalisatie en Analyse
   zijn niet gewijzigd.
+
+### Herstel van R1-F1 en R1-F2
+
+**Gedeelde oorzaak.** `Bewaard` bond een bestand aan een leesfunctie op één vindplaats en ging zo naar Ophalen. Ophalen
+startte daardoor leesopdrachten bij Opslag, en één beschadigde vindplaats telde als "niet te lezen", ook als een ander
+exemplaar intact was. Voor de belegger betekende dat laatste een onnodige opvraag en mogelijk een onvolledige verversing.
+
+**Herstel.** `Bewaard` is weg. Dit vervangt de werkwijze onder **Herstel** hierboven. De regels voor hergebruik zijn gelijk.
+
+- *Ophalen wijst aan.* `ongewijzigd` krijgt alleen gegevens: de verwijzingen per eerdere levering en de inhoud van hun
+  registers. Zij geeft per bestand de verwijzingen terug die volgens de bron nog gelden.
+- *De applicatie coördineert.* `_bewaard` in `bronlevering.py` laat Opslag die bestanden lezen en geeft ze mee aan
+  `haal_aanvulling`. Elk eerder register wordt eenmaal gelezen.
+- *Opslag leest op SHA-256.* `Broncache.lees` zoekt eerst in de gedeelde cache en dan in de lokale. Welke levering of
+  vindplaats het bestand noemt, telt niet meer mee.
+
+| Proef | Uitkomst |
+|---|---|
+| R1-F1: leesopdrachten geteld bij alle 32 ondernemingen | Geen enkele vanuit Ophalen. Elke verwijzing hoogstens eenmaal; een tweede lezing van dezelfde inhoud komt alleen voor als zij onder twee namen staat (Shell, Santander, Nordea, Netflix) |
+| R1-F2: `scripts/broncache.py verversen` met lokale cache, daarin Aholds pakket over 2025 beschadigd, bron weigert verslagen | 10 van 10 bestanden, geen verzoek om een verslag |
+| Omgekeerd: gedeeld exemplaar beschadigd, lokaal intact (alleen `Broncache.lees`) | Het lokale exemplaar. Zonder lokale cache geen bestand |
+| Acceptatie 1 en 3 opnieuw, alle 32 ondernemingen en de tegenproef | Zelfde uitkomst als hierboven |
+| Echte bronnen via app en database | SHEL.LSE gereed in 89 seconden, zonder melding, 20 verslagen uit de cache en geen gehaald. Bij AD.AS was het ESEF-register zelf onbereikbaar: de oudere levering bleef, met die reden |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh`, `vergelijk.sh c70415a` | 312 tests geslaagd, geen schendingen, 36 van 36 groen, 140 van 140 gelijk |
+
+De route `broncache.sh verversen` is hiermee ook via het Python-script zelf beproefd, met nagebootste bronnen.
+In `test_bronlevering.py` noemt het nagebootste register nu een verslag; het was een losse tekst.
+
+**Grens.** Is het gedeelde exemplaar beschadigd, dan weigert Opslag dezelfde inhoud ernaast te bewaren. De verversing
+stopt dan met die reden, ook als het lokale exemplaar intact is. Zie de eerste regel onder "Wat open blijft".

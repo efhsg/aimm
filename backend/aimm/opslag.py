@@ -8,7 +8,6 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from errno import EISDIR, ENOTDIR
-from functools import partial
 from hashlib import file_digest, sha256
 from pathlib import Path
 from shutil import copyfile
@@ -23,7 +22,7 @@ except ModuleNotFoundError:
     # De broncache heeft alleen de standaardbibliotheek nodig; de beheeropdracht draait zo op de host.
     Connection = dict_row = Jsonb = None
 
-from .brondata import IDENTIFICATIE, Bewaard, Bronbestand, Levering
+from .brondata import IDENTIFICATIE, Bronbestand, Levering
 from .noteringen import Notering
 
 
@@ -369,8 +368,22 @@ class Broncache:
         Opslag of een bestand leesbaar is, voor controle, cache en database. Bronfout noemt plek, bron en oorzaak."""
         for b in deel["bestanden"]:
             with _lezen(_plek(deel), b["sha256"], b["bron"]):
-                bestand = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])}, self._bronpad(b["sha256"]))
+                bestand = self._bestand(b)
             yield b["bron"], bestand
+
+    def _bestand(self, verwijzing):
+        return _lees({**verwijzing, "opgehaald_op": datetime.fromisoformat(verwijzing["opgehaald_op"])},
+                     self._bronpad(verwijzing["sha256"]))
+
+    def lees(self, verwijzing, lokaal=None):
+        """Eén bestand uit `eerdere`, gecontroleerd en met zijn eigen ophaaltijd, of None als geen vindplaats het leesbaar
+        heeft. De SHA-256 wijst het aan, niet de levering die het noemt: de gedeelde cache gaat voor, dan `lokaal`."""
+        for cache in filter(None, (self, lokaal)):
+            try:
+                return cache._bestand(verwijzing)
+            except (OSError, ValueError):
+                continue
+        return None
 
     def levering(self, item):
         """De levering met alle bestanden, elk bij het lezen gecontroleerd, en zo nodig haar bevestiging."""
@@ -588,23 +601,13 @@ class Broncache:
                 uit.setdefault(kenmerk(item), (v.cache, item, set()))[2].update(deel.get("vervangt", ()))
         return list(uit.values())
 
-    def _bewaard(self, item):
-        def lees(b):
-            try:
-                return next(self._gelezen({**item, "bestanden": [b]}))[1]
-            except Bronfout:
-                return None  # de bron levert het opnieuw
-
-        return {b["bron"]: Bewaard(b["sha256"], partial(lees, b)) for b in item["bestanden"]}
-
     def eerdere(self, ondernemingen, *zoek, ook=()):
-        """De bestanden van elke levering onder deze sleutels, de nieuwste levering eerst, uit elke vindplaats en uit
+        """Per levering onder deze sleutels haar verwijzingen per bron, de nieuwste eerst, uit elke vindplaats en uit
         `ook` (leveringen in de database). Hergebruik kan per bestand, ook uit een levering die niet is gekozen."""
-        vermeldingen = [Vermelding(self, None, item) for item in ook] + [
-            v for v in self._vermeldingen(*zoek) if v.item["onderneming"] in ondernemingen]
-        uniek = {kenmerk(v.item): v for v in vermeldingen}.values()
-        return [v.cache._bewaard(v.item) for v in sorted(
-            uniek, key=lambda v: max(_moment(b["opgehaald_op"]) for b in v.item["bestanden"]), reverse=True)]
+        items = [*ook, *(v.item for v in self._vermeldingen(*zoek) if v.item["onderneming"] in ondernemingen)]
+        uniek = {kenmerk(item): item["bestanden"] for item in items}.values()
+        return [{b["bron"]: b for b in bestanden} for bestanden in sorted(
+            uniek, key=lambda bestanden: max(_moment(b["opgehaald_op"]) for b in bestanden), reverse=True)]
 
     # ------------------------------------------------------------ bewaren
 

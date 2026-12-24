@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from aimm import normalisatie
-from aimm.brondata import Bewaard, Bronbestand, Levering
+from aimm import bronlevering, normalisatie
+from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.banken import _esef_jaar
 from aimm.normalisatie.publicaties import laatste
 from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
@@ -172,7 +172,7 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
         "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "country": naam[:2],
         "json_url": f"/LEI/{naam}.json", "package_url": f"/LEI/{naam}.zip"}} for naam in ("NL25", "GB25", "NL24", "NL15")]}).encode()
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
-    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register))}
+    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}))}
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
 
 
@@ -192,10 +192,16 @@ def test_verversen_haalt_alleen_op_wat_de_bron_niet_ongewijzigd_noemt(nu_gemeld,
         return json.dumps({"data": [{"attributes": p}]}).encode()
 
     eerder = {"ESEF-register": Bronbestand(toen, register(opgave)), "/LEI/a.json": Bronbestand(toen, b"feiten"), "/LEI/a.zip": pakket}
-    bewaard = {naam: Bewaard(b.digest, lambda n=naam, b=b: None if n in onleesbaar else b) for naam, b in eerder.items()}
-    gevraagd = []
+    verwijzingen = {naam: {"bron": naam, "sha256": b.digest} for naam, b in eerder.items()}
+
+    class Opslag:
+        @staticmethod
+        def lees(v):
+            return None if v["bron"] in onleesbaar else eerder[v["bron"]]
+
+    gevraagd, verzoek = [], ("LEI", register({**opgave, **nu_gemeld}))
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: gevraagd.append(pad) or Antwoord(datetime.now(UTC), b"nieuw"))
-    geleverd = dict(esef.levering("LEI", register({**opgave, **nu_gemeld}), [bewaard]))
+    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, [verwijzingen], "ESEF", verzoek)))
     assert gevraagd == opgevraagd and geleverd.keys() == {"/LEI/a.json", "/LEI/a.zip"}
     # Een hergebruikt bestand houdt zijn eigen ophaaltijd.
     assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())

@@ -546,6 +546,9 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             return self.cache.eerdere(sleutels, ook=[opslag.item(i) for s in sleutels for i in opslag.leveringen(s)])
 
+    def lees(self, verwijzing):
+        return self.cache.lees(verwijzing)
+
     def _bevestigingen(self, opslag):
         """Alle eerdere bevestigingen, uit het oorspronkelijke bewijs van elke levering, hoe oud ook."""
         for levering, onderneming in opslag.onbeoordeeld():
