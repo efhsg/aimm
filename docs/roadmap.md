@@ -54,6 +54,10 @@ Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de 
 nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren.
+Een tweede conceptspec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/brug-van-winst-naar-kas/spec.md).
+Zij toont in de kaart over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
+gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
+ondernemingen. Een schets ontbreekt nog en de spec is niet gereviewd. Erwin kiest de volgorde met stap 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -159,9 +163,9 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   ontbreekt een afzonderlijke XBRL-post. Voor Shell beschrijft
   [09j](../.ai/features/.archive/09j-leasebetalingen-uit-toelichting/spec.md) de aanvulling uit de toelichting.
   Voor US GAAP beschrijft het bugfixrapport [Leasebewijs](../.ai/bugfix/leasebewijs-us-gaap/report.md) van 24 december 2026
-  wanneer een verslag zelf bewijst dat er geen financiële leases zijn. In de broncache geldt dat alleen voor Netflix.
+  wanneer de verslagen geen financiële leases toelichten en de aflossing dus nul is. In de broncache geldt dat alleen voor Netflix.
   Apple heeft financiële leases zonder aflossingspost en blijft open. Nike noemt zijn financiële leases niet materieel
-  en meldt geen bedrag; ook dat blijft open. Het rapport is nog niet gebouwd.
+  en meldt geen bedrag; ook dat blijft open. Het rapport is onafhankelijk beoordeeld en nog niet gebouwd.
 - **Overige investeringsontvangsten.** Ahold meldt ontvangen onderverhuur (138 miljoen EUR in 2025)
   met een eigen begrip dat alleen aan overige investeringskasstromen is verankerd.
   Welk bewijs uit de publicatie mag zo'n post indelen zonder op de naam af te gaan?

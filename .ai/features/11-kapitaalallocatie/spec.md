@@ -41,17 +41,17 @@ Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../docs/ontwerp/de
   aandelen in miljoenen staat eronder.
 - **Inkoop als deel van de winst per boekjaar.** De staaf is het deel van de winst
   voor aandeelhouders dat naar inkoop ging. De winst zelf is een lijn op 100%. Het
-  betaalde bedrag staat eronder.
-- **Tekst voor wat het beeld openlaat.** Eén zin trekt de conclusie uit de keten,
-  zonder de getallen te herhalen. **Wat vaststaat** noemt de som van de inkoop en
-  welk deel van de winst dat over de periode was.
-- **Wat het aantal aandelen is.** Bij het aantal staat dat het het gemiddelde over
-  het boekjaar is, verwaterd, en niet de stand van vandaag. Daardoor kan het afwijken
-  van het aantal op **Prijs**.
+  betaalde bedrag staat eronder. Een laatste kolom toont hetzelfde voor de hele periode.
+- **Weinig tekst.** Het beeld draagt de uitkomst. Onder de keten staat één zin met
+  de conclusie, zonder de getallen te herhalen. Onder het beeld staan hooguit één
+  voorbehoud en één regel over de herkomst. Geen alinea die herhaalt wat het beeld toont.
+- **Wat het aantal aandelen is.** Bij het aantal staat "gemiddeld over het jaar".
+  Onder **Bekijk bedragen** staat dat het verwaterd is en daardoor kan afwijken van
+  de stand van vandaag op **Prijs**.
 - **Tien jaar en telefoon.** Bij tien jaar blijven alle waarden leesbaar. Op een
   telefoon staat het verloop als één regel per boekjaar.
-- **Wat de kaart niet bewijst.** Of de inkoop tegen een goede prijs gebeurde, vraagt
-  een waardering. AIMM toont het dividend per aandeel en het aantal uitgegeven aandelen nog niet.
+- **Eén voorbehoud.** De kaart zegt niet of de inkoop goed geprijsd was. Een ander
+  voorbehoud, zoals een boekjaar van 53 weken of de afrondingsmarge, staat in dezelfde regel.
 - **Bekijk bedragen** en **Herkomst** werken zoals bij de andere kaarten.
 - De kaart gebruikt hetzelfde begin- en eindjaar als de kaart over de groei van omzet tot winst.
 - Het cijferpakket en de opdracht voor een specialist bevatten dezelfde uitkomsten als tekst.
@@ -239,8 +239,9 @@ De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
    per aandeel +15,2%. De tweede stap eindigt waar de uitkomst eindigt. Mijn deel per
    aandeel loopt per jaar op: +3,3%, +7,1%, +10,9% en +14,3%, bij 1.035 naar 906
    miljoen aandelen. Bij het aantal staat dat het het gemiddelde over het boekjaar is.
-   De inkoop is elk jaar 39% tot 57% van de winst, onder de lijn van 100%. **Wat
-   vaststaat** noemt 4.998 miljoen EUR en 46,7%. Onder **Herkomst** staat de
+   De inkoop is elk jaar 39% tot 57% van de winst, onder de lijn van 100%. De
+   kolom voor de hele periode toont 47% en 4.998 miljoen EUR. Onder het beeld staan
+   één voorbehoud en één regel over de herkomst. Onder **Herkomst** staat de
    berekening van het aantal uit de bronproef.
 2. Open ASML en Netflix. Bij ASML staat 410,4 naar 388,9 miljoen aandelen, −5,2%,
    rechtstreeks gemeld, en in 2021 een inkoop van 139,5% van de winst, boven de lijn van 100%. Bij Netflix
