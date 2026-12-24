@@ -61,8 +61,9 @@ Een tweede spec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?]
 Zij toont in een eigen kaart onder die over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
 gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
 ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor
-namen van standaardposten de labels van de IFRS-taxonomie op. Zij is op 24 december 2026 gereviewd en nog niet gebouwd.
-Erwin kiest de volgorde met stap 11.
+namen van standaardposten de labels van de IFRS-taxonomie op. Zij staat sinds 24 december 2026 op `main`.
+Heineken heeft daarin een brug over 2022–2025: voor 2023 geldt het verslag over 2023, omdat het nieuwere bij een tussentotaal begint.
+Open: de namen van Europese standaardposten zijn na opnieuw ophalen nog niet op het scherm bewezen.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
