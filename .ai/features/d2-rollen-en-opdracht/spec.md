@@ -107,8 +107,8 @@ of van het bedrijf. Geen nieuw of gewijzigd cijfer in modus 1. D3 is een werkwij
 ## Bronproef
 
 De [proef van 24 december 2026](../../../docs/onderzoek/duiding-d2-proef/README.md) stelde
-vijf opdrachten samen uit vijf [rollen](../../../docs/onderzoek/duiding-d2-proef/rollen),
-één [sjabloon](../../../docs/onderzoek/duiding-d2-proef/sjabloon.md) en het cijferpakket
+vijf opdrachten samen uit vijf [rollen](../../../duiding/rollen),
+één [sjabloon](../../../duiding/sjabloon.md) en het cijferpakket
 dat AIMM op `main` toont. Elke opdracht ging als enig bericht naar een verse AI-sessie.
 Een script zocht elk getal uit het antwoord op in de opdracht.
 
