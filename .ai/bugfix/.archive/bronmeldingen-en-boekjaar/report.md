@@ -6,9 +6,9 @@ Bij weigering van toegang tot alle 23 bestanden van Shell-registerlevering
 `7012c9d6e20c` noemt AIMM op 66bcd1c slechts drie bestanden. GLEIF, EODHD
 en het ESEF-register verdwijnen achter ‘20 andere’. Keer de bestandsvolgorde
 om en juist die drie verschijnen. De belegger kan zo niet bepalen welke
-bronnen herstel vragen. Zie [loop 153](../.archive/bronmeldingen-bij-herstel/report.md).
+bronnen herstel vragen. Zie [loop 153](../bronmeldingen-bij-herstel/report.md).
 
-De [opschoning in loop 158](../.archive/essentiele-proeven-en-nettowinst/report.md)
+De [opschoning in loop 158](../essentiele-proeven-en-nettowinst/report.md)
 liet twee gaten in het bewijs. Een melding zonder levering of bestandskenmerk
 en een onherkenbare bevestiging kunnen ongemerkt passeren. Bij gedateerde
 jaarverslagen verwachten de overgebleven proeven uitsluitend april. Daardoor
@@ -51,7 +51,7 @@ Een boekjaar buiten de kalenderjaarcyclus is ten onrechte als dubbel geschrapt.
 
 ## Reparatie
 
-**Oorzaak.** `bronmeldingen` in [de applicatie](../../../backend/aimm/app.py) bouwde één doorlopende zin per
+**Oorzaak.** `bronmeldingen` in [de applicatie](../../../../backend/aimm/app.py) bouwde één doorlopende zin per
 herstelplek en oorzaak en hield die kort door na drie bestanden af te kappen. Dat berustte op de aanname dat alleen
 een bevestiging volledig hoeft te zijn.
 
@@ -60,11 +60,11 @@ een bevestiging volledig hoeft te zijn.
 - De applicatie noemt per herstelplek en oorzaak elk bestand op een eigen regel, onder een kop als
   `Levering 5: Geen toegang (Permission denied).` De grens van drie en haar telling zijn weg. Wat de melding zegt
   over de getoonde cijfers staat nu vóór de lijst, zodat een lange lijst dat niet verbergt.
-- [Het scherm](../../../frontend/app/verslagmelding.tsx) toont die regels onder elkaar. Verdienkracht, Prijs en het
+- [Het scherm](../../../../frontend/app/verslagmelding.tsx) toont die regels onder elkaar. Verdienkracht, Prijs en het
   cijferpakket gebruiken hetzelfde onderdeel.
-- [De meldingsproef](../../../backend/tests/test_gegevensbasis.py) toetst per bestand bij welke plek het staat, met vier
+- [De meldingsproef](../../../../backend/tests/test_gegevensbasis.py) toetst per bestand bij welke plek het staat, met vier
   geweigerde bestanden bij de hoofdlevering, een gedeeld GLEIF-bestand en een beschadigd bestand.
-- [De jaarverslagproef](../../../backend/tests/test_verwachting.py) heeft het boekjaar tot 3 oktober 2026 terug.
+- [De jaarverslagproef](../../../../backend/tests/test_verwachting.py) heeft het boekjaar tot 3 oktober 2026 terug.
   Het geval over de jaargrens bleef. De berekening is niet gewijzigd.
 
 **Bewijs.** De gedeelde cache bleef alleen-lezen. De toegang werd geweigerd met echt gesloten bestanden in een eigen map.
@@ -107,7 +107,7 @@ en het tabblad Prijs zijn niet apart bekeken.
 zij over, zodat een bestand onder ‘Levering 1’ nog bij levering 2 telde. Ook een kop zonder levering kon zo meeliften
 op de vorige, en het verzoek van de bevestiging werd alleen ergens in de tekst gezocht.
 
-**Herstel.** [De proef](../../../backend/tests/test_gegevensbasis.py) leest nu per bestand het genoemde leveringsnummer en,
+**Herstel.** [De proef](../../../../backend/tests/test_gegevensbasis.py) leest nu per bestand het genoemde leveringsnummer en,
 bij een bevestiging, dat woord met haar ISIN en code. De losse controle op het verzoek is daarmee vervallen.
 Een beschadigd bestand staat ook eenmaal alleen in de melding, zodat geen andere kop een ontbrekende levering verhult.
 De melding zelf was juist en is niet gewijzigd. Er kwam geen testfunctie bij.
@@ -128,3 +128,51 @@ database slagen.
 
 **Grens.** De proef herkent een plek aan het woord ‘levering’ met een nummer. Een kop zonder nummer leest zij als
 vervolg van de vorige plek, zodat een zin als ‘Dat geldt daar ook voor’ mag blijven.
+
+<!-- promptmanager-loop-run-trace run=757 -->
+### Runspoor AIMM #162
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #162 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #162
+- Keten: `Bugfix`
+- Branch: `delivery/run-757-bronmeldingen-en-boekjaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `e11f53b94a02`, spec `514dd04d8934`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 03:50:41 na een positieve acceptatieproef.
+- Releasecommit: `3a321d18ec77`
+- Mergecommit: `204423da7905`
+- Gedeployde commit: `204423da7905`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-24 03:43:52: eigenaar wees af de release: Herstel R1-F1 in de bestaande proef.
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e11f53b94a02`, spec `514dd04d8934`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e11f53b94a02`, spec `514dd04d8934`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e11f53b94a02`, spec `514dd04d8934`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `b8d8d07037f6`, spec `514dd04d8934`, bevindingen: 1
+  - middel: De proef onthoudt levering 2 bij een volgende kop met levering 1, waardoor mijn tegenproeven met verslag-e en een beschadigd rapport bij de verkeerde levering slaagden en een belegger ongemerkt naar de verkeerde herstelplek kan worden verwezen.
+  - Tegelijk met de controles (item #12978): controles green in 76 s, review in 63 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `e11f53b94a02`, spec `514dd04d8934`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #12986): controles green in 68 s, review in 37 s
+
+#### Acceptatieproeven
+
+- Versie `2acf8ead0ec5`: AFKEUREN
+- Versie `3a321d18ec77`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-24 03:43:52: release afgewezen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
