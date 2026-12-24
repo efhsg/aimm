@@ -18,9 +18,12 @@ onverklaard. Deze stap verklaart het deel dat van het aantal aandelen komt. In d
 [eerste ronde van D3](../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) misten
 specialisten bij vier bedrijven aandelen, inkoop en dividend.
 
-De [schets](../../../docs/ontwerp/groei-per-aandeel/ahold-en-micron-5jaar.html) toont
-een voorstel voor de kaart met de cijfers van Ahold Delhaize en Micron. Zij volgt het
-[ontwerp](../../../docs/ontwerp/design.md). Erwin kiest de vorm.
+Twee schetsen tonen de kaart met de cijfers van Ahold Delhaize en Micron.
+[Variant A](../../../docs/ontwerp/groei-per-aandeel/ahold-en-micron-5jaar.html) zet de
+groei in totaal en per aandeel als staven naast elkaar.
+[Variant B](../../../docs/ontwerp/groei-per-aandeel/variant-b-ahold-en-micron-5jaar.html)
+toont het aantal aandelen als lijn boven de inkoop per jaar, zonder de kas per aandeel.
+Beide volgen het [ontwerp](../../../docs/ontwerp/design.md). Erwin kiest de vorm.
 
 ## Wat ik zie
 
