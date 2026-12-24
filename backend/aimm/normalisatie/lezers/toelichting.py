@@ -144,6 +144,7 @@ class Correctie(NamedTuple):
     """De bijzondere verliezen en terugnemingen die een voetnoot bewezen in het bedrag van één boekjaar noemt."""
     verlies: Decimal
     terugneming: Decimal
+    marge: Decimal        # de afronding van beide bedragen samen, in hele valuta
     voetnoot: str
 
 
@@ -154,12 +155,11 @@ class Regel(NamedTuple):
     soort: frozenset      # sleutels van Taal.woorden, plus "directe_leaselast", "jaarlast", "apart", "leaserente" en "leasebetaling"
     in_leasetabel: bool   # de tabel gaat volgens haar inleiding over gebruiksrechten
     deel: str             # waarom een titel of tussenkop een deel van de groep kan aanwijzen, of leeg
-    bedragen: dict        # boekjaar -> (bedrag in hele valuta, zoals gedrukt, kolomkop)
+    bedragen: dict        # boekjaar -> (bedrag in hele valuta, zoals gedrukt, kolomkop, marge van deze cel)
     open: dict            # boekjaar -> waarom het bedrag niet meetelt, ook als het wel is gelezen
     correcties: dict      # boekjaar -> Correctie
     valuta: str | None
     eenheid: str
-    stap: Decimal | None  # de kleinste gedrukte eenheid van deze regel, in hele valuta
 
 
 def _schoon(tekst):
@@ -329,17 +329,18 @@ def _voetnoten(tekst):
 
 
 def _correctie(uitleg, valuta):
-    """(verliezen, terugnemingen) als de voetnoot uitsluitend die bedragen noemt, in dezelfde valuta."""
+    """(verliezen, terugnemingen, marge) als de voetnoot uitsluitend die bedragen noemt, in dezelfde valuta."""
     treffer = _CORRECTIE.fullmatch(_schoon(_VERWIJZING.sub("", uitleg)).rstrip(". "))
     if not treffer:
         return None
-    bedragen = []
+    bedragen, marge = [], Decimal(0)
     for teken, getal, schaal in (treffer.groups()[:3], treffer.groups()[3:]):
         waarde = _bedrag(getal, TALEN["en"]) if teken else Decimal(0)
         if waarde is None or (teken and _valutacode(teken) != valuta):
             return None
         bedragen.append(waarde * 10 ** _SCHAAL[schaal.lower()] if teken else waarde)
-    return tuple(bedragen)
+        marge += _marge(getal, waarde) * 10 ** _SCHAAL[schaal.lower()] if teken else 0
+    return *bedragen, marge
 
 
 def _koppen(raster, taal):
@@ -398,7 +399,7 @@ def _kolomjaren(raster, koprijen, kop, titeljaar):
     return dict.fromkeys(kop.kolommen, titeljaar) if titeljaar and elders <= {titeljaar} else {}
 
 
-def _groepsbedrag(cellen, kop, enige, taal):
+def _groepsbedrag(cellen, marges, kop, enige, taal):
     """(kolom, reden): de enige bedragkolom van het jaar of de kolom Total, en waarom die niet voor de groep geldt."""
     kolommen = list(cellen) if enige else [
         k for k in cellen if any(t.lower() in taal.totaal for t, _ in kop.kolommen[k])]
@@ -408,14 +409,14 @@ def _groepsbedrag(cellen, kop, enige, taal):
     if vreemd := next((t for t, _ in kop.kolommen[kolom] if not _verklaard(t, taal)), None):
         return kolom, f"De kop \u2018{vreemd}\u2019 kan een deel van de groep of een andere betekenis aanwijzen"
     delen = [v for k, v in cellen.items() if k != kolom]
-    if delen and abs(sum(delen) - cellen[kolom]) > stap(cellen.values()) * (len(delen) + 1) / 2:
+    if delen and abs(sum(delen) - cellen[kolom]) > sum(marges[k] for k in cellen):
         return kolom, "De kolommen tellen niet op tot de kolom voor het totaal"
     return kolom, None
 
 
-def stap(bedragen):
-    """De kleinste gedrukte eenheid van deze bedragen."""
-    return min(Decimal(1).scaleb(b.as_tuple().exponent) for b in bedragen)
+def _marge(tekst, bedrag):
+    """De afronding van één gedrukt bedrag: een halve eenheid van zijn laatste cijfer. Een streepje drukt geen precisie af."""
+    return Decimal(0) if tekst in _NIHIL else Decimal("0.5").scaleb(bedrag.as_tuple().exponent)
 
 
 def _verdeelt(uitleg, bedrag, macht, valuta):
@@ -510,6 +511,7 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
         eerste = min(rij)
         tekst = rij[eerste]
         cellen = {k: b for k, t in rij.items() if k != eerste and (b := _bedrag(t, taal)) is not None}
+        marges = {k: _marge(rij[k], b) for k, b in cellen.items()}
         vreemd = next((t for k, t in rij.items() if k not in cellen and t != tekst), None)
         if _bedrag(tekst, taal) is not None:
             tekst, cellen = "", {}
@@ -532,11 +534,12 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
         bedragen, open_, correcties = {}, {}, {}
         for jaar in {jaren[k] for k in cellen if k in jaren} if valuta else ():
             van_jaar = {k: b for k, b in cellen.items() if jaren.get(k) == jaar}
-            kolom, reden = _groepsbedrag(van_jaar, kop, sum(jaren.get(k) == jaar for k in gevuld) == 1, taal)
+            kolom, reden = _groepsbedrag(van_jaar, marges, kop, sum(jaren.get(k) == jaar for k in gevuld) == 1, taal)
             if kolom is not None:
                 benoemd = kop.kolommen[kolom][-1][0] if kop.kolommen[kolom] else ""
                 bedragen[jaar] = (van_jaar[kolom] * 10 ** macht, rij[kolom],
-                                  benoemd if str(jaar) in benoemd else f"{jaar} \u00b7 {benoemd}")
+                                  benoemd if str(jaar) in benoemd else f"{jaar} \u00b7 {benoemd}",
+                                  marges[kolom] * 10 ** macht)
                 raakt = _merken_bij(r, eerste, cellen, kop, merken, jaren, jaar, kolom)
                 # Een voetnoot in de kop bewijst niet bij welke van meer lasten zij hoort.
                 in_kop = [m for _, ms in kop.kolommen[kolom] for m in ms] if lasten > 1 else []
@@ -558,7 +561,7 @@ def _regels(raster, merken, titeljaar, inleiding, titel, voetnoten, taal):
         regels.append(Regel(
             tekst + gedrukt, tussenkop, frozenset(soort), bool(taal.woorden["gebruiksrecht"].search(zin)),
             f"De kop \u2018{onverklaard}\u2019 kan een deel van de groep aanwijzen" if onverklaard else "",
-            bedragen, open_, correcties, valuta, eenheid, stap(cellen.values()) * 10 ** macht if valuta and cellen else None))
+            bedragen, open_, correcties, valuta, eenheid))
     return regels
 
 
@@ -568,12 +571,11 @@ class Mutatie(NamedTuple):
     """De afschrijving van één boekjaar uit een sluitende mutatiestaat van materiële of immateriële activa."""
     soort: str            # "materieel" of "immaterieel"
     jaar: int
-    afschrijving: tuple   # (bedrag in hele valuta, zoals gedrukt, regeltekst)
-    gebruiksrechten: tuple  # dezelfde drie per regel met gebruiksrechten; leeg als de staat die niet noemt
+    afschrijving: tuple   # (bedrag in hele valuta, zoals gedrukt, regeltekst, marge van deze cel)
+    gebruiksrechten: tuple  # dezelfde vier per regel met gebruiksrechten; leeg als de staat die niet noemt
     kolom: str
     valuta: str
     eenheid: str
-    stap: Decimal
 
 
 def _mutaties(raster, merken, titeljaar, titel, taal):
@@ -615,7 +617,8 @@ def _mutaties(raster, merken, titeljaar, titel, taal):
                 stapel.append(None)
             continue
         tekst = rij[min(rij)]
-        waarden = [_bedrag(rij.get(k, "-"), taal) for k in kolommen]
+        cellen = [rij.get(k, "-") for k in kolommen]
+        waarden = [_bedrag(t, taal) for t in cellen]
         if set(rij.values()) == {tekst}:
             if _JAAR.fullmatch(tekst):
                 deeljaar, stapel = int(tekst), []
@@ -630,25 +633,26 @@ def _mutaties(raster, merken, titeljaar, titel, taal):
         activa = {"materieel", "immaterieel"} & soort
         genoemd = "gebruiksrecht" in soort and not _ZONDER.search(tekst)
         recht = genoemd and not activa and not _SAMEN.search(tekst)
-        eenheden = stap(waarden)
+        marges = [_marge(t, w) for t, w in zip(cellen, waarden)]
         # Een regel die de laatste regels in elke kolom optelt, vervangt die regels.
         n = next((n for n in range(2, len(stapel) + 1) if None not in stapel[-n:] and all(
-            abs(sum(d[0][i] for d in stapel[-n:]) - w) <= eenheden * (n + 1) / 2 for i, w in enumerate(waarden))), 0)
+            abs(sum(d[0][i] for d in stapel[-n:]) - w) <= sum(d[1][i] for d in stapel[-n:]) + marges[i]
+            for i, w in enumerate(waarden))), 0)
         if genoemd and not recht and not n:
             stapel.append(None)
             continue
         plek = kolommen.index(kolom)
-        rechten = [(waarden[plek], rij.get(kolom, "-"), tekst)] if recht else [
-            x for d in stapel[len(stapel) - n:] for x in d[1]] if n else []
+        rechten = [(waarden[plek], cellen[plek], tekst, marges[plek])] if recht else [
+            x for d in stapel[len(stapel) - n:] for x in d[2]] if n else []
         del stapel[len(stapel) - n:]
-        stapel.append((waarden, rechten))
+        stapel.append((waarden, marges, rechten))
         jaren = slotjaren | ({deeljaar} if deeljaar else set()) or ({titeljaar} if titeljaar else set())
-        sluit = abs(sum(waarden[:-1]) - waarden[-1]) <= eenheden * (len(waarden) + 1) / 2
+        sluit = abs(sum(waarden[:-1]) - waarden[-1]) <= sum(marges)
         if n and len(stapel) == 1 and "totaal" in soort and verklaard(tekst) and len(activa) == 1 and len(jaren) == 1 and sluit:
-            def vol(bedrag, gedrukt, regel):
-                return abs(bedrag) * 10 ** macht, gedrukt, regel
-            yield Mutatie(*activa, *jaren, vol(waarden[plek], rij[kolom], tekst), tuple(vol(*x) for x in rechten),
-                          koppen[kolom], valuta, eenheid, eenheden * 10 ** macht)
+            def vol(bedrag, gedrukt, regel, marge):
+                return abs(bedrag) * 10 ** macht, gedrukt, regel, marge * 10 ** macht
+            yield Mutatie(*activa, *jaren, vol(waarden[plek], cellen[plek], tekst, marges[plek]), tuple(vol(*x) for x in rechten),
+                          koppen[kolom], valuta, eenheid)
 
 
 def _lees(html, taal):

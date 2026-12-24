@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from .toelichting import _JAAR, _MOMENT, _VALUTA, _delen, _los, _raster, _schoon, _valutacode
+from .xbrl import zelfde_bedrag
 
 
 class _Taal(NamedTuple):
@@ -85,10 +86,8 @@ class Bedrag(NamedTuple):
     kolom: str
 
     def past(self, waarde, marge):
-        """Of dit hetzelfde bedrag kan zijn als `waarde`, afgerond op `marge`. Twee afrondingen van één bedrag liggen nooit een
-        volle stap uit elkaar: 2.035 en 2.036 miljoen spreken elkaar tegen."""
-        verschil, ruimte = abs(self.waarde - waarde), self.stap / 2 + marge
-        return verschil < ruimte or (verschil == ruimte and not (self.stap and marge))
+        """Of dit hetzelfde bedrag kan zijn als `waarde`, afgerond op `marge`."""
+        return zelfde_bedrag(self.waarde, self.stap / 2, waarde, marge)
 
 
 class Teller(NamedTuple):
