@@ -110,3 +110,62 @@ bruikbaar kon laten lijken. Zo'n prijs telt nu niet meer mee.
 
 Verwijderd: `backend/aimm/ophalen/ai.py`, een ongebruikte koppeling met een los `codex exec`-verzoek die Duiding vervangt.
 Het Codex-volume hangt nu aan het werkproces en niet meer aan de API.
+
+<!-- promptmanager-loop-run-trace run=770 -->
+## Runspoor AIMM #175
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #175 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #175
+- Keten: `Implementation`
+- Branch: `delivery/run-770-d4-geintegreerde-dialoog` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `378ce86d21da`, spec `0a0a27532a7e`
+
+### Release
+
+- Releasecommit: `94e7439cd3eb`
+- Mergecommit: `fdacd8f71450`
+- Gedeployde commit: `fdacd8f71450`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `378ce86d21da`, spec `0a0a27532a7e`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `378ce86d21da`, spec `0a0a27532a7e`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `378ce86d21da`, spec `0a0a27532a7e`
+- Eerdere controlerondes: 2
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `6c703a82aa81`, spec `0a0a27532a7e`, bevindingen: 9
+  - hoog: De gedocumenteerde login gebruikt in de draaiende container HOME=\[pad weggelaten\] zonder CODEX\_HOME, terwijl het werkproces uitsluitend \[pad weggelaten\] gebruikt, waardoor de belegger na aanmelding met een leeg sessievolume nog steeds geen antwoord krijgt.
+  - hoog: De dialoog leest de nieuwste databaseversie onafhankelijk van de zichtbare kaart en vergelijkt die met zichzelf bij een nieuw gesprek, waardoor na verversen in een tweede venster de belegger bijvoorbeeld de oude Ahold-winst van 2.264 miljoen bespreekt terwijl de specialist ongemerkt de proefversie …
+  - hoog: Een nieuw gesprek en een expliciete overstap blijven de veranderlijke waarde huidig volgen, zodat een lopende verversing na controle van de voorvertoning maar vóór Verstuur automatisch een ander pakket en bijpassend kenmerk kan invullen zonder de vereiste blokkering of bevestiging.
+  - hoog: Na een mislukte koers-, valuta- of splitsingsopvraag toont Prijs welke oude gegevens behouden zijn, maar de dialoog vult fouten altijd met een leeg object en werkt met een vaste gereedstatus, waardoor Codex en het opgeslagen bewijs de waarschuwing missen die het vertrouwen in bijvoorbeeld een koers…
+  - hoog: Het openen van de gespreksbasis en het opstellen van een nieuwe opdracht roepen werk\_bij aan, dat bij ontbrekende of verouderde gegevens normaliseert, analyseert en de actieve levering en uitkomsten opslaat, in strijd met de architectuurregel dat een gesprek uitsluitend de vastgelegde analyse-uitko…
+  - middel: De koersgrafiek bewaart haar eigen periode buiten de dialoog en begint telkens op één jaar, zodat bij bespreking van de tienjaarsgrafiek de specialist alleen het algemene kaartlabel en alle perioden krijgt en Gebruikte cijfers standaard de eenjaarsgrafiek toont, bij de opgeslagen Ahold-koersen +5,6…
+  - middel: Wie vanuit Verdienkracht via Toon cijfers teruggaat naar een besproken prijskaart activeert automatisch de POST voor prijsverversing en daarmee bij verlopen gegevens een externe bronopvraag, terwijl de opdracht financiële bronopvragen vanuit het gesprek uitsluit.
+  - middel: Bij één beschadigde historische basis werpt het doorlopen van alle eerdere bases een onafgevangen ValueError op, waardoor zelfs de aangeboden expliciete overstap naar leesbare actuele cijfers mislukt en de belegger het gesprek niet kan voortzetten.
+  - middel: De geïsoleerde worktree heeft geen geautoriseerde Codex-aanmelding en de bewaarde proefantwoorden komen van de nagebootste dienst, zodat de gevraagde controle van de drie volledige antwoorden, sessiecontinuïteit en het blijvende voorbehoud over aandeleninkoop pas bij de eerste eigen aansluiting mog…
+  - Tegelijk met de controles (item #13199): controles green in 48 s, review in 86 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `eba6b0cf33f4`, spec `0a0a27532a7e`, bevindingen: 3
+  - hoog: Na een versieconflict roept de dialoog via Scherm bijwerken opnieuw de POST voor Verdienkracht aan, die bij ontbrekende of verouderde uitkomsten via werk\_bij de analyse en actieve levering kan wijzigen en bij ontbrekende gegevens zelfs een bronopvraag kan starten, in strijd met CLAUDE.md onder ‘Dui…
+  - middel: Omdat de versievergelijking jaarverslag uitsluit en de meldingsvergelijking de verslagstatus negeert, kan na het verstrijken van de publicatietermijn de prijskaart waarschuwen dat waarschijnlijk een nieuw jaarverslag beschikbaar is terwijl het bestaande gesprek zonder afwijkingsmelding of overstapm…
+  - middel: Het werkproces gebruikt nu aantoonbaar \[pad weggelaten\], maar daarin ontbreekt de eigen aanmelding, zodat de drie volledige Codex-antwoorden, de sessiecontinuïteit en het blijvende voorbehoud over de geschatte aandelen en de inkoopprijs pas bij de eerste geautoriseerde aansluiting kunnen worden beo…
+  - Tegelijk met de controles (item #13206): controles green in 49 s, review in 60 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `378ce86d21da`, spec `0a0a27532a7e`, bevindingen: 1
+  - middel: Het eigen Codex-volume mist een aanmelding en alle voltooide proefbeurten in de database gebruiken het proefmodel, waardoor de drie gevraagde antwoorden, de sessiecontinuïteit en het blijvende voorbehoud over de geschatte aandelen en de inkoopprijs pas bij de eerste geautoriseerde aansluiting kunne…
+  - Tegelijk met de controles (item #13213): controles green in 46 s, review in 42 s
+
+### Acceptatieproeven
+
+- Versie `94e7439cd3eb`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-24 22:13:05: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

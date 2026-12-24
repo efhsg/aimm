@@ -13,21 +13,21 @@ over aandelen toe en vraag de tegenstem wat daarmee nog onbewezen blijft.
 De volgende dag kan ik hetzelfde gesprek in AIMM voortzetten. Bij elk antwoord
 vind ik de cijfers terug die de specialist toen kreeg.
 
-D4 gebruikt het [cijferpakket van D1](../.archive/d1-cijferpakket/spec.md),
-de [rollen en regels van D2](../.archive/d2-rollen-en-opdracht/spec.md) en
+D4 gebruikt het [cijferpakket van D1](../d1-cijferpakket/spec.md),
+de [rollen en regels van D2](../d2-rollen-en-opdracht/spec.md) en
 de opgeslagen analyses. Het bestaande kopiëren blijft beschikbaar.
-[Ontwerp](../../../docs/ontwerp/dialoog/design.md) en [klikproef](../../../docs/ontwerp/dialoog/voorbeeld.html)
+[Ontwerp](../../../../docs/ontwerp/dialoog/design.md) en [klikproef](../../../../docs/ontwerp/dialoog/voorbeeld.html)
 tonen ook latere verrijkingen. De onderstaande afbakening geldt voor D4.
 
-Leg [besluit 3 van Erwin](../../../docs/onderzoek/verhaalmodus.md#L34-L37)
-vast in [CLAUDE.md](../../../CLAUDE.md#architectuur). Duiding wordt de zesde
+Leg [besluit 3 van Erwin](../../../../docs/onderzoek/verhaalmodus.md#L34-L37)
+vast in [CLAUDE.md](../../../../CLAUDE.md#architectuur). Duiding wordt de zesde
 module en verzorgt het gesprek met Codex. Voor de cijfers krijgt Duiding via
 Opslag per beurt het D1-pakket dat ik vóór verzending zie. Rapportage gebruikt
 voor kopiëren en dialoog dezelfde pakketdefinitie op basis van de vastgelegde
 analyse-uitkomsten.
 Duiding bewaart de gebruikte bronnen en schrijft alleen haar eigen uitkomst.
-Pas de [roadmap](../../../docs/roadmap.md#L231)
-en het [dialoogontwerp](../../../docs/ontwerp/dialoog/design.md#L87-L95) hierop aan.
+Pas de [roadmap](../../../../docs/roadmap.md#L231)
+en het [dialoogontwerp](../../../../docs/ontwerp/dialoog/design.md#L87-L95) hierop aan.
 
 ## Eén gesprek naast de cijfers
 
@@ -44,7 +44,7 @@ en het [dialoogontwerp](../../../docs/ontwerp/dialoog/design.md#L87-L95) hierop 
   brengt me naar de besproken kaart. Ik zie de periode van het gesprek en
   bij een afwijking ook die van de kaart. Bij terugkeer staat mijn concept er nog.
   Ook wisselen tussen de twee tabbladen van dezelfde notering behoudt het concept.
-  De bediening werkt met het toetsenbord en volgt de [huisstijl](../../../frontend/app/globals.css).
+  De bediening werkt met het toetsenbord en volgt de [huisstijl](../../../../frontend/app/globals.css).
 - Ik kies één van de vijf D2-rollen. De rol blijft gekozen tot ik wissel.
   Wisselen geldt vanaf mijn volgende bericht. De tegenstem ziet in hetzelfde
   gesprek de eerdere lezing. Voor een onafhankelijke lezing begin ik opnieuw.
@@ -113,7 +113,7 @@ een beleggingsthese of een beslissing. Gesprekken gaan niet automatisch naar D3.
 
 ## Uitvoering en herstel
 
-De [architectuur van AIMM](../../../CLAUDE.md#architectuur) blijft leidend.
+De [architectuur van AIMM](../../../../CLAUDE.md#architectuur) blijft leidend.
 Binnen die grenzen gelden de eerdere keuzes voor de
 [editor](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/project/aimm_techstack.md#L322-L349)
 en de [blijvende dialoog](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/project/aimm_chat_architecture.md#L108-L146).
@@ -147,8 +147,8 @@ gesprekken. Deze uitbreidingen, een notitiebibliotheek en synthese vallen buiten
 
 ## Bronproef
 
-De bestaande [groeiproef](../.archive/groei-van-omzet-tot-winst/spec.md#bronproef)
-en [aandelenproef](../.archive/11-kapitaalallocatie/report.md#L39-L44) gebruiken
+De bestaande [groeiproef](../groei-van-omzet-tot-winst/spec.md#bronproef)
+en [aandelenproef](../11-kapitaalallocatie/report.md#L39-L44) gebruiken
 Ahold Delhaize uit de gedeelde broncache, selectie `loop-65`.
 
 | Ahold Delhaize | 2021 | 2025 | Verandering |
@@ -157,7 +157,7 @@ Ahold Delhaize uit de gedeelde broncache, selectie `loop-65`.
 | Winst per aandeel, EUR | 2,17 | 2,50 | +15,2% |
 | Gewogen gemiddeld aantal aandelen, miljoen | ≈ 1.035,0 | ≈ 905,6 | ≈ −12,5% |
 
-De [onzekerheid over de winst voor gewone aandeelhouders](../.archive/11-kapitaalallocatie/spec.md#L215-L222)
+De [onzekerheid over de winst voor gewone aandeelhouders](../11-kapitaalallocatie/spec.md#L215-L222)
 werkt door in de afgeleide aantallen. De daling maakt het verschil in groei
 aannemelijk. Ze bewijst niet hoeveel aandelen zijn ingekocht of dat de prijs
 gunstig was. Dit is bewijs voor de gespreksbasis. De dialoog zelf moet nog
