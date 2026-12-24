@@ -129,6 +129,19 @@
       "minderheid": "us-gaap:NetIncomeLossAttributableToNoncontrollingInterest",
       "belasting": "belasting"
     },
+    "kasbrug": {
+      "voor_belasting": [
+        "voor_belasting",
+        "voor_belasting_oud"
+      ],
+      "voortgezet_moeder": "us-gaap:IncomeLossFromContinuingOperations",
+      "directe_methode": [
+        "us-gaap:ProceedsFromCustomers",
+        "us-gaap:PaymentsToSuppliersAndEmployees",
+        "us-gaap:PaymentsToSuppliers",
+        "us-gaap:PaymentsToEmployees"
+      ]
+    },
     "kasposten": {
       "overige_investeringen": "us-gaap:PaymentsForProceedsFromOtherInvestingActivities",
       "overige_aankopen": [

@@ -9,7 +9,8 @@ from functools import cached_property
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-from .xbrl import IFRS, INSTANTIE, ISO4217, LEI, US_GAAP, fasb_namespace, samengesteld, ifrs_namespace, ifrs_schema
+from .xbrl import (IFRS, INSTANTIE, ISO4217, LEI, STANDAARDLABEL, US_GAAP, fasb_namespace, ifrs_namespace, ifrs_schema, ifrs_versie,
+                   labelregels, samengesteld)
 
 
 def register(inhoud):
@@ -277,17 +278,9 @@ def berekeningen(pakket, namespaces, per_rol=False):
     return staten, ankers
 
 
-_STANDAARDLABEL = "http://www.xbrl.org/2003/role/label"
-
-
 def labels(pakket, namespaces):
-    """Per begrip het standaardlabel uit de labelbestanden van het rapportpakket.
-
-    Een Nederlands label gaat voor, dan een Engels label, dan het eerste label dat er is.
-    Begrippen zonder label in het pakket ontbreken; AIMM haalt geen taxonomie op.
-    """
-    x = "{http://www.w3.org/1999/xlink}"
-    taal = "{http://www.w3.org/XML/1998/namespace}lang"
+    """Per begrip alle labels uit de labelbestanden van het rapportpakket: (soort, taal, tekst). Een begrip zonder label in
+    het pakket ontbreekt."""
     gevonden = defaultdict(list)
     try:
         with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
@@ -298,33 +291,29 @@ def labels(pakket, namespaces):
                 xml = zipbestand.read(info)
                 if b"labelLink" not in xml:
                     continue
-                for link in ElementTree.fromstring(xml).iter("{http://www.xbrl.org/2003/linkbase}labelLink"):
-                    namen, teksten = {}, defaultdict(list)
-                    for loc in link.findall("{*}loc"):
-                        schema, _, tag = loc.attrib[x + "href"].partition("#")
-                        if ifrs_schema(schema):
-                            tag = _ifrs_fragment(tag)
-                        else:
-                            pad = posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema))
-                            tag = begrippen.get((pad, tag))
-                        if tag:
-                            namen[loc.attrib[x + "label"]] = tag
-                    for label in link.findall("{*}label"):
-                        if label.get(x + "role", _STANDAARDLABEL) == _STANDAARDLABEL and (label.text or "").strip():
-                            teksten[label.get(x + "label")].append(
-                                ((label.get(taal) or "").lower().partition("-")[0], label.text.strip()))
-                    for arc in link.findall("{*}labelArc"):
-                        if arc.get("use") != "prohibited" and arc.get(x + "from") in namen:
-                            gevonden[namen[arc.get(x + "from")]].extend(teksten.get(arc.get(x + "to"), ()))
+
+                def begrip(schema, fragment):
+                    if ifrs_schema(schema):
+                        return _ifrs_fragment(fragment)
+                    return begrippen.get((posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema)), fragment))
+
+                for tag, *label in labelregels(ElementTree.fromstring(xml), begrip):
+                    gevonden[tag].append(label)
     except (BadZipFile, ElementTree.ParseError, KeyError):
         return {}
-    keuze = {}
-    for tag, opties in gevonden.items():
-        if not opties:
-            continue
-        talen = dict(reversed(opties))
-        keuze[tag] = talen.get("nl") or talen.get("en") or opties[0][1]
-    return keuze
+    return dict(gevonden)
+
+
+def taxonomielabels(bestanden, namespaces):
+    """Per IFRS-begrip het Engelse standaardlabel uit de taxonomie waarnaar het verslag verwijst; leeg als de levering die mist."""
+    versie = next(filter(None, map(ifrs_versie, namespaces.values())), None)
+    if not (bestand := bestanden.get(f"IFRS-labels {versie}")):
+        return {}
+    try:
+        return {tag: tekst for tag, soort, _, tekst in labelregels(
+            ElementTree.fromstring(bestand.inhoud), lambda _, fragment: _ifrs_fragment(fragment)) if soort == STANDAARDLABEL}
+    except (ElementTree.ParseError, KeyError):
+        return {}
 
 
 _REGISTER = "https://filings.xbrl.org"

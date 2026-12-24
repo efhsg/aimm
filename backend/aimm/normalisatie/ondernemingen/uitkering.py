@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from .. import koppeltabellen
 from ..per_aandeel import _feit
+from ..publicaties import verslagmoment
 from ..xbrl import verslagnaam
 from .kasposten import alle_posten, kasstaat, stromen
 
@@ -51,18 +52,14 @@ def uitkeringen(jaren, kas, ankers, leden, bron):
         periode = kern["start"], kern["datum"], kern["valuta"]
         opties = {pub: gegevens for (pub, sleutel), gegevens in kas[rij["jaar"]].items() if sleutel == periode}
         # Van oud naar nieuw: het verslag over het jaar zelf gaat voor een later vergelijkend cijfer.
-        volgorde = sorted({_moment(p) for p in opties})
+        volgorde = sorted({verslagmoment(p) for p in opties})
         groepen = [[_opgave(p, periode, *opties[p], ankers.get(p, ()), leden.get(p, ()), bron)
-                    for p in sorted(opties, key=lambda p: p.referentie) if _moment(p) == moment] for moment in volgorde]
-        namen = [verslagnaam(next(p for p in opties if _moment(p) == moment)) for moment in volgorde]
+                    for p in sorted(opties, key=lambda p: p.referentie) if verslagmoment(p) == moment] for moment in volgorde]
+        namen = [verslagnaam(next(p for p in opties if verslagmoment(p) == moment)) for moment in volgorde]
         uit.append({"jaar": rij["jaar"], "start": periode[0], "eind": periode[1], "valuta": periode[2],
                     **{soort: _kies([_samen([bepaal(o) for o in groep]) for groep in groepen], namen)
                        for soort, bepaal in (("dividend", _dividend), ("inkoop", _inkoop))}})
     return uit
-
-
-def _moment(publicatie):
-    return publicatie.verslagperiode or publicatie.gepubliceerd or ""
 
 
 def _kies(uitkomsten, namen):

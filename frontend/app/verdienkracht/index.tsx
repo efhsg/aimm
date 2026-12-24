@@ -11,6 +11,7 @@ import { Groei } from "./groei";
 import { Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
+import { Kasbrug } from "./kasbrug";
 import { Herinvestering } from "./herinvestering";
 import styles from "../verdienkracht.module.css";
 
@@ -97,6 +98,7 @@ export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number })
     {analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>}
     {analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>}
+    <Kasbrug analyse={analyse} periode={periode}/>
     {analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>}
     <div className="card-note">
       {analyse.verslag ?? analyse.bron} · {analyse.grondslag ?? "Grondslag open"}

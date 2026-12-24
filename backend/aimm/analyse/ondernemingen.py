@@ -6,6 +6,7 @@ from .groei import groei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .kapitaalallocatie import kapitaalallocatie
+from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
 from .ontbrekend import reden as open_reden
@@ -130,7 +131,8 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=()) -> dict:
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
-    analyse = {**reeks, "jaren": jaren, "winstkwaliteit": winstkwaliteit(jaren),
+    kwaliteit = winstkwaliteit(jaren)
+    analyse = {**reeks, "jaren": jaren, "winstkwaliteit": kwaliteit, "kasbrug": kasbrug(jaren, kwaliteit),
             "herinvestering": herinvestering(jaren),
             "berekend": any("marge" in rij for rij in jaren),
             "vraag": f"Hoeveel blijft over van elke 100 {valuta} omzet?" if valuta else "Hoeveel blijft over van de omzet?",

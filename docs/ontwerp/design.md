@@ -218,6 +218,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
 | Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
+| Waardoor verschillen twee bedragen? | Beide bedragen vanaf nul met het verschil ertussen als eigen staaf en groot getal. Daaronder een liggende waterval vanaf het eerste bedrag: de vijf grootste posten en de rest als één regel, met per regel het verloop per jaar op één schaal. Dan per jaar één kolom met plus omhoog en min gearceerd omlaag; een streep is wat overblijft. Zonder uitsplitsing is het verschil een gestreept vak | [kasbrug.tsx](../../frontend/app/verdienkracht/kasbrug.tsx) |
 | Welk deel gaat waarheen? | Eén liggende balk van 100 | “Waar ging de operationele kasstroom heen?” in hetzelfde bestand |
 
 - **Nullijn.** Staven beginnen altijd op nul. Positief gaat omhoog, negatief omlaag

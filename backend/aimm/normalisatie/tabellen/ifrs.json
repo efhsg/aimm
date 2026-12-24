@@ -136,6 +136,15 @@
       "groepswinst": "nettowinst",
       "groepswinst_voortgezet": "ifrs-full:ProfitLossFromContinuingOperations"
     },
+    "kasbrug": {
+      "directe_methode": [
+        "ifrs-full:ReceiptsFromSalesOfGoodsAndRenderingOfServices",
+        "ifrs-full:OtherCashReceiptsFromOperatingActivities",
+        "ifrs-full:PaymentsToSuppliersForGoodsAndServices",
+        "ifrs-full:PaymentsToAndOnBehalfOfEmployees",
+        "ifrs-full:OtherCashPaymentsFromOperatingActivities"
+      ]
+    },
     "kasposten": {
       "overige_aankopen": [
         "ifrs-full:CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",

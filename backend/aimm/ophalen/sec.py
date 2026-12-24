@@ -47,7 +47,7 @@ class Sec:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
         return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
-    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_htm.xml")):
+    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_lab.xml", "_htm.xml")):
         """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt."""
         bestanden = {}
         for nummer in dossiers:
@@ -65,8 +65,8 @@ class Sec:
             instanties = {naam for rij in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S)
                           if re.search(r">\s*EX-101\.INS\s*<", rij, re.I)
                           for naam in patroon.findall(rij)}
-            # Een SEC-schema kan de presentatie en berekeningen zelf bevatten.
-            if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml")):
+            # Een SEC-schema kan de presentatie, de berekeningen en de labels zelf bevatten.
+            if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml", "_lab.xml")):
                 schemas = set(re.findall(map_ + r'([\w.-]+\.xsd)["\']', html, re.I))
                 if len(schemas) == 1:
                     schema = self._archief(pad + schemas.pop())

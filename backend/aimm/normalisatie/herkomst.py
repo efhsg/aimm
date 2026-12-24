@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from . import koppeltabellen
 from .identificatie import sec_bron
 from .lezers import esef as esef_lezer, jaarverslag, sec as sec_lezer
-from .lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
+from .lezers.xbrl import IFRS, SRT, US_GAAP, kies_label, voorvoegsel
 
 _STANDAARD = {IFRS, US_GAAP, SRT}
 _TOELICHTEND = ("onderdelen", "niet_gebruikt")
@@ -52,9 +52,10 @@ class _Bron:
 class _Esef(_Bron):
     tabel = "ifrs.json"
 
-    def __init__(self, groep, vindplaatsen, onderbouwing=None):
+    def __init__(self, groep, vindplaatsen, onderbouwing=None, bestanden=None):
         super().__init__(groep, onderbouwing)
         self.vindplaatsen = vindplaatsen
+        self.bestanden, self._taxonomie = bestanden or {}, {}
         # De labels per publicatie, alleen zolang deze levering wordt verwerkt.
         self._labels = {}
 
@@ -66,7 +67,13 @@ class _Esef(_Bron):
         return self._labels[referentie]
 
     def naam(self, referentie, tag):
-        return self._namen(referentie).get(tag)
+        return kies_label(self._namen(referentie).get(tag, ()))
+
+    def postnaam(self, referentie, tag, soort):
+        namen = self.vindplaatsen[referentie].namen
+        if (versie := namen[IFRS] if IFRS in namen else None) not in self._taxonomie:
+            self._taxonomie[versie] = esef_lezer.taxonomielabels(self.bestanden, namen)
+        return kies_label(self._namen(referentie).get(tag, ()), soort) or self._taxonomie[versie].get(tag)
 
     def verklaringen(self, referentie, eind):
         """Wat het volledige jaarverslag over de aandelen verklaart, of None zonder opgeslagen pakket."""
@@ -96,7 +103,7 @@ class _Sec(_Bron):
         super().__init__(groep)
         # Elke taxonomie van Companyfacts, ook het voorblad (dei).
         self.feiten = sec_bron(bestanden["SEC"], cik)["facts"]
-        self.cik = cik
+        self.cik, self.bestanden, self._labels = cik, bestanden, {}
         self.namen = sec_lezer.labels(self.feiten.get("us-gaap", {}))
         self.documenten = {}
         if "SEC-indieningen" in bestanden:
@@ -108,6 +115,11 @@ class _Sec(_Bron):
     def naam(self, referentie, tag):
         return self.namen.get(tag)
 
+    def postnaam(self, referentie, tag, soort):
+        if referentie not in self._labels:
+            self._labels[referentie] = sec_lezer.verslaglabels(self.bestanden, referentie)
+        return kies_label(self._labels[referentie].get(tag, ()), soort) or self.namen.get(tag)
+
     def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None, bedrag=None):
         document, inline = self.documenten.get(referentie, (None, False))
         reden = None if document else (
@@ -115,13 +127,13 @@ class _Sec(_Bron):
         return None, None, sec_lezer.link(self.cik, referentie, document, inline), reden
 
 
-def esef(groep, vindplaatsen, onderbouwing=None):
-    """De bron van een ESEF-levering. `onderbouwing`: per publicatie (staten, ankers, …)."""
+def esef(groep, vindplaatsen, onderbouwing=None, bestanden=None):
+    """De bron van een ESEF-levering. `onderbouwing`: per publicatie (staten, ankers, …). `bestanden` bevat de taxonomielabels."""
     relaties = {}
     for publicatie, (staten, ankers, *_) in (onderbouwing or {}).items():
         lijst = staten.values() if isinstance(staten, dict) else staten
         relaties[publicatie.referentie] = ([s[1] if isinstance(s, tuple) else s for s in lijst], ankers)
-    return _Esef(groep, vindplaatsen, relaties)
+    return _Esef(groep, vindplaatsen, relaties, bestanden)
 
 
 def sec(groep, bestanden, cik):
@@ -170,7 +182,7 @@ def _term(bron, ruw, referentie, publicatie, periode, term):
     pub = publicatie if ref == referentie else bron.bekend.get(ref)
     waarde = extra["waarde"] if "waarde" in extra else ruw.get("waarden", {}).get(tag)
     feit = _feit(bron, ref, pub, extra.get("periode") or periode, tag, teken, waarde, extra.get("lid"), extra.get("tabel"))
-    return {**feit, "reden": extra["reden"]} if extra.get("reden") else feit
+    return {**feit, **{veld: extra[veld] for veld in ("reden", "naam") if extra.get(veld)}}
 
 
 def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None):
@@ -232,8 +244,31 @@ def _stand(bron, stand, gezien, bevestigd=()):
     stand["herkomst"] = herkomst
 
 
+def _brug(bron, brug, periode):
+    """De namen, het effect op de kas en de herkomst van de posten tussen winst en operationele kasstroom."""
+    referentie = brug["referentie"]
+    herkomst = {}
+
+    def post(ruw):
+        tag, teken = ruw["begrip"], ruw["teken"]
+        naam = bron.postnaam(referentie, tag, ruw["label"])
+        keuze = {"termen": [[tag, teken, {"waarde": ruw["waarde"], "naam": naam}]],
+                 "uitleg": "Volgens de rekenrelaties van het verslag gaat deze post van de operationele kasstroom af." if teken < 0 else None}
+        herkomst[tag] = _bedrag(bron, keuze, referentie, bron.bekend.get(referentie), periode)
+        return {"begrip": tag, "naam": naam, "eigen": voorvoegsel(tag) not in _STANDAARD,
+                "bedrag": str(teken * Decimal(ruw["waarde"]) + 0)}
+
+    uit = {"referentie": referentie, "posten": [post(p) for p in brug["posten"]], "herkomst": herkomst}
+    if winst := brug.get("andere_winst"):
+        eigen = post(winst)
+        uit["andere_winst"] = {**eigen, "naam": winst["naam"] or eigen["naam"]}
+    return uit
+
+
 def _kas(bron, kas):
     ruw = kas.pop("herkomst", {})
+    if "posten" in kas.get("brug", {}):
+        kas["brug"] = _brug(bron, kas["brug"], (kas["start"], kas["datum"], kas["valuta"]))
     herkomst = {}
     # Een open bedrag toont de reden en de bekende posten; die tellen niet mee (teken 0). Bij een grens tellen de
     # vaststaande posten wel mee en staat apart wat niet is opgeteld.
