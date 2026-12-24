@@ -9,8 +9,12 @@ import "@fontsource/inter/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
+import { Duidingsbron } from "./duiding";
+import { leesDuiding } from "./duidingsbestanden";
 import { Toegang } from "./toegang";
 
+// Rollen en sjabloon worden bij de build gelezen en gekeurd; een fout daarin houdt de build tegen.
+export const dynamic = "force-static";
 export const metadata: Metadata = { title: "AIMM" };
 
 export default function Kader({ children }: Readonly<{ children: ReactNode }>) {
@@ -29,7 +33,7 @@ export default function Kader({ children }: Readonly<{ children: ReactNode }>) {
             <div id="kop-actie" className="kop-actie"/>
           </div>
         </header>
-        <main className="container"><Toegang>{children}</Toegang></main>
+        <main className="container"><Toegang><Duidingsbron value={leesDuiding()}>{children}</Duidingsbron></Toegang></main>
       </body>
     </html>
   );

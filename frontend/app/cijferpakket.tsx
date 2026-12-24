@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { stelSamen, useDuiding } from "./duiding";
 import { Melding } from "./melding";
 import { Koersverloop, Mislukt, Prijsmaten, type Prijsstand } from "./prijs";
 import { Slotkoersbron } from "./prijstabel";
@@ -12,16 +13,22 @@ import styles from "./aandeel.module.css";
 type Aandeel = { naam: string; isin: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
 type Gegevens = { aandeel: Aandeel; cijfers: Jaarcijfers; prijs: Prijsstand; periode: number };
 
-/** De cijfers van beide tabbladen als tekst, om te bekijken en te kopiëren. */
+/** De cijfers van beide tabbladen als tekst, op zichzelf of in een opdracht voor een specialist, om te bekijken en te kopiëren. */
 export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => void }) {
   const dialoog = useRef<HTMLDialogElement>(null);
   const veld = useRef<HTMLTextAreaElement>(null);
   const [uitslag, meld] = useState<{ tekst: string; gelukt: boolean }>();
+  const duiding = useDuiding();
+  const [rolnaam, kiesRol] = useState<string>();
+  const [vraag, zetVraag] = useState("");
+  const rol = duiding.rollen.find(r => r.naam === rolnaam);
   const { aandeel, cijfers, prijs, periode } = gegevens;
   const { volledig, status, fout, opmerking } = cijfers;
   // Tot beide opgeslagen uitkomsten bij elkaar horen, is er geen pakket.
-  const tekst = useMemo(() => prijs.gelezen ? alsTekst(<Inhoud {...gegevens}/>) : undefined,
+  const pakket = useMemo(() => prijs.gelezen ? alsTekst(<Inhoud {...gegevens}/>) : undefined,
     [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
+  // Zonder pakket is er ook geen opdracht.
+  const tekst = pakket != null && rol ? stelSamen(duiding, { bedrijf: aandeel.naam, rol: rol.tekst, cijferpakket: pakket, vraag }) : pakket;
 
   // Sluit vóór het venster verdwijnt, zodat de browser de focus teruggeeft aan de knop.
   useLayoutEffect(() => {
@@ -47,8 +54,20 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
   const melding = uitslag?.tekst === tekst ? uitslag : undefined;
   return <dialog ref={dialoog} className={styles.pakket} aria-labelledby="pakkettitel" onCancel={sluit}>
     <h2 id="pakkettitel">Cijferpakket {aandeel.naam}</h2>
+    <fieldset className={styles.rollen}>
+      <legend>Wat wil je kopiëren?</legend>
+      <Keuze naam="Alleen de cijfers" uitleg="Het cijferpakket, zonder specialist" gekozen={!rol} kies={() => kiesRol(undefined)}/>
+      {duiding.rollen.map(r => <Keuze key={r.naam} naam={r.naam} uitleg={`Kijkt naar: ${r.focus.join(" · ")}`}
+        gekozen={r === rol} kies={() => kiesRol(r.naam)}/>)}
+    </fieldset>
+    {rol && <>
+      <p className={styles.uitleg}>De specialist is een AI-rol. Plak de opdracht in een AI-sessie naar keuze. Het gesprek loopt buiten AIMM;
+        AIMM controleert het antwoord niet.</p>
+      <label className={styles.vraag}>Je vraag (mag leeg blijven)
+        <textarea rows={2} value={vraag} placeholder={duiding.openingsvraag} onChange={e => zetVraag(e.target.value)}/></label>
+    </>}
     {tekst == null ? <p role="status" className="muted">Cijfers laden…</p>
-      : <textarea ref={veld} readOnly value={tekst} aria-label="Cijferpakket als tekst"/>}
+      : <textarea ref={veld} className={styles.tekst} readOnly value={tekst} aria-label={rol ? "Opdracht als tekst" : "Cijferpakket als tekst"}/>}
     <div role="status">{melding && (melding.gelukt ? <strong>Gekopieerd.</strong>
       : <><strong>Kopiëren is niet gelukt.</strong> De tekst is geselecteerd; kopieer haar zelf.</>)}</div>
     <div className={styles.knoppen}>
@@ -56,6 +75,13 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { sluit: () => v
       <button className="btn-primary" disabled={tekst == null} onClick={kopieer}>Kopiëren</button>
     </div>
   </dialog>;
+}
+
+function Keuze({ naam, uitleg, gekozen, kies }: { naam: string; uitleg: string; gekozen: boolean; kies: () => void }) {
+  return <label className={styles.rol}>
+    <input type="radio" name="specialist" checked={gekozen} onChange={kies}/>
+    <span><strong>{naam}</strong><br/><small className="muted">{uitleg}</small></span>
+  </label>;
 }
 
 function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {

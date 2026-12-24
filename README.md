@@ -66,6 +66,10 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
   [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
   alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.
+- [Duiding](duiding/) bevat de rollen, het sjabloon en de openingsvraag van de opdracht voor een specialist. Elk bestand in `duiding/rollen` is een rol
+  en staat vanzelf in de keuzelijst: de kop is de naam, de vette punten onder **Jouw focus** zijn de uitleg. Het venster van het cijferpakket
+  [stelt de opdracht samen](frontend/app/duiding.tsx). De build van het scherm [keurt de bestanden](frontend/app/duidingsbestanden.ts) en stopt met de reden
+  als een rolonderdeel of een van de vier velden ontbreekt.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

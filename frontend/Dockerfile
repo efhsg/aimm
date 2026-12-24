@@ -13,5 +13,7 @@ COPY --from=deps --chown=pwuser:pwuser /app/ ./
 
 FROM deps AS app
 COPY --chown=node . .
+# Rollen en sjabloon staan naast de modules in de projectmap; compose.yaml geeft die map mee.
+COPY --from=duiding --chown=node . /duiding
 RUN pnpm exec next build
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--port", "3000"]
