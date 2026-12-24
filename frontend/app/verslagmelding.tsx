@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import type { Uitkomst } from "./verdienkracht/model";
 import { ophaaldatum } from "./verdienkracht/notatie";
@@ -19,6 +19,9 @@ export function Verslagverwachting({ verslag }: { verslag?: Verslag | null }) {
     eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>;
 }
 
+/** Elke regel van de server op een eigen regel, ook in het cijferpakket. */
+const Regels = ({ tekst }: { tekst: string }) => tekst.split("\n").map((regel, i) => <Fragment key={i}>{i > 0 && <br/>}{regel}</Fragment>);
+
 /** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte, of een opmerking over een
     bronbestand dat de getoonde cijfers niet raakt. `getroffen`: wat op dit
     tabblad op de getoonde cijfers rust. */
@@ -29,10 +32,10 @@ export function Ophaalmelding({ cijfers: { fout, opmerking, volledig }, getroffe
   const deels = !!volledig?.onbereikbaar?.length;
   // Een nieuwe ophaalbeurt wist de fout van de vorige, niet wat aan de getoonde cijfers ontbreekt.
   const reden = fout || (deels && "Niet elk bestand was bereikbaar. Alleen uitkomsten die daarop rusten, blijven open.");
-  if (!reden) return opmerking ? <Melding soort="info" kop="Niet elk bronbestand is beschikbaar.">{opmerking}</Melding> : null;
+  if (!reden) return opmerking ? <Melding soort="info" kop="Niet elk bronbestand is beschikbaar."><Regels tekst={opmerking}/></Melding> : null;
   return <Melding soort="fout" kop={!laatste ? "Jaarcijfers ophalen mislukt." : deels ? "Jaarcijfers deels opgehaald."
     : "Jaarcijfers vernieuwen mislukt."} knop={knop}>
-    {reden}{volledig && laatste && <> {deels ? "Je ziet" : `${getroffen} met`} de jaarcijfers tot en met {laatste}, opgehaald op{" "}
+    <Regels tekst={reden}/>{volledig && laatste && <>{reden.includes("\n") ? <br/> : " "}{deels ? "Je ziet" : `${getroffen} met`} de jaarcijfers tot en met {laatste}, opgehaald op{" "}
       {ophaaldatum(volledig.opgehaald_op, "short")}.{!deels && " Nieuwe verslagen volgen na een geslaagde verversing."}</>}
   </Melding>;
 }

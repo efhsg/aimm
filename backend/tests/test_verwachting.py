@@ -17,6 +17,7 @@ NL = ZoneInfo("Europe/Amsterdam")
     ("2024-12-31", 2024, "2026-12-22", "2026-12-22", ("ontbreekt", 2025, "april 2026")),
     ("2024-12-31", 2024, "2026-12-22", "2027-05-01", ("nieuw", 2026, "april 2027")),
     # Een boekjaar dat in de eerste week eindigt, hoort bij de maand ervoor, ook over de jaargrens.
+    ("2026-10-03", 2026, "2026-12-22", "2026-12-22", ("actueel", 2027, "januari 2028")),
     ("2027-01-02", 2026, "2027-03-01", "2027-05-01", ("actueel", 2027, "april 2028")),
     # Het nieuwste jaar telt ook als alleen een eerder jaar een einddatum heeft.
     ("2024-12-31", 2025, "2026-12-22", "2026-12-22", ("actueel", 2026, "april 2027")),
