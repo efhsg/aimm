@@ -1,0 +1,142 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AIMM · Dialoog bij Ahold Delhaize</title><style>:root{color-scheme:light dark}body{max-width:1120px;margin:2vw auto;padding:0 10px}button,select,summary{cursor:pointer}</style><body>
+<div id="aimdlg" lang="nl">
+<style>
+#aimdlg{--ink:light-dark(#1a3540,#e8eef0);--sub:light-dark(#4d6c79,#b0c9d2);--paper:light-dark(#fff,#152328);--page:light-dark(#f0f4f5,#0d1a1f);--line:light-dark(#d0dce0,#35535e);--tint:light-dark(#e6f1f3,#223c46);--accent:light-dark(#1a4a55,#8fd0e2);--inv:light-dark(#fff,#0d1a1f);background:var(--page);color:var(--ink);font:14px/1.48 Inter,system-ui,sans-serif;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;container-type:inline-size}
+#aimdlg *{box-sizing:border-box}
+#aimdlg [hidden]{display:none!important}
+#aimdlg :is(h1,h2,h3,p){margin:0;color:inherit;letter-spacing:normal}
+#aimdlg h1{font-size:21px;font-weight:650}
+#aimdlg h2{font-size:17px;font-weight:650;line-height:1.35}
+#aimdlg :is(button,select){font:inherit;font-weight:550;font-size:13px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--accent);min-height:34px;padding:5px 10px;max-width:100%;white-space:normal}
+#aimdlg :is(button,select):hover{background:var(--tint)}
+#aimdlg button:disabled{opacity:.55}
+#aimdlg .link{border:0;padding:3px;background:transparent;text-decoration:underline;text-underline-offset:3px}
+#aimdlg .go{background:var(--accent);color:var(--inv);border:0;padding:7px 15px}
+#aimdlg .go:hover{filter:brightness(.91)}
+#aimdlg .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#aimdlg .between{justify-content:space-between}
+#aimdlg .top{background:var(--paper);border-bottom:1px solid var(--line);padding:13px 18px;gap:16px}
+#aimdlg .logo{color:var(--accent);font-weight:800;letter-spacing:1px;font-size:18px}
+#aimdlg :is(small,.meta){font-size:12px;color:var(--sub)}
+#aimdlg .wrap{padding:16px}
+#aimdlg .grid{margin-top:14px;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.3fr);gap:14px;align-items:start}
+#aimdlg .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+#aimdlg .tag{font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.04em}
+#aimdlg .metric{margin:15px 0;font-variant-numeric:tabular-nums}
+#aimdlg .bar{margin-top:5px;background:var(--page);height:8px;border-radius:3px}
+#aimdlg .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+#aimdlg .on{background:var(--tint);border-color:var(--accent)}
+#aimdlg .dim{color:var(--sub);font-size:13px}
+#aimdlg .part{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}
+#aimdlg .question{background:var(--tint);padding:10px 13px;border-radius:10px 10px 2px 10px;margin:12px 0 14px 10%;white-space:pre-wrap}
+#aimdlg .answer{margin:7px 0;white-space:pre-line}
+#aimdlg .compose{border:1px solid var(--line);border-radius:10px;margin-top:12px}
+#aimdlg .compose:focus-within{border-color:var(--accent)}
+#aimdlg .tools{padding:5px 7px;border-bottom:1px solid var(--line);gap:2px}
+#aimdlg .tools :is(select,button){border:0;padding:4px 7px}
+#aimdlg .input{min-height:64px;padding:12px;white-space:pre-wrap}
+#aimdlg .input:empty:before{content:attr(data-empty);color:var(--sub)}
+#aimdlg .foot{padding:8px;gap:5px}
+#aimdlg .ref{font-size:12px;background:var(--tint);margin:7px 0 0 8px;max-width:calc(100% - 16px)}
+#aimdlg .note{padding:10px;background:var(--page);border-radius:7px;margin:8px 0;font-size:13px}
+#aimdlg .feed{font-size:var(--reading,14px)}
+#aimdlg summary{color:var(--accent);font-weight:550;font-size:13px;padding:6px 0}
+#aimdlg table{width:100%;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+#aimdlg :is(td,th){padding:4px 0}
+#aimdlg :is(td,th):first-child{text-align:left}
+#aimdlg .wide{grid-template-columns:1fr}
+#aimdlg .wide .box{width:100%;max-width:800px;margin:auto}
+@container(max-width:760px){#aimdlg .grid{grid-template-columns:1fr}#aimdlg .wrap{padding:10px}#aimdlg .box{padding:12px}#aimdlg .top{padding:10px}#aimdlg .metric{margin:8px 0}#aimdlg .bar{height:5px}}
+@media(pointer:coarse){#aimdlg :is(button,select,summary){min-height:44px}#aimdlg .input{font-size:16px}}
+</style>
+<div class="top row"><div class="logo row"><svg width="26" height="25" viewBox="0 0 26 25" aria-hidden="true"><path d="M2 23L12 3L23 23H17L12 13L7 23Z" fill="currentColor"/><circle cx="21" cy="6" r="3" fill="#4ab8d5"/></svg>AIMM</div><span class="dim">Mijn aandelen　/　Ahold Delhaize</span></div>
+<div class="wrap">
+<div class="row between"><div><h1>Ahold Delhaize</h1><span class="dim">AD · Amsterdam · EUR</span></div><small>Ontwerp · gesimuleerd gesprek</small></div>
+<div class="grid" id="adgrid">
+<section class="box" id="adanalysis">
+<div class="row between"><span class="tag">VERDIENKRACHT</span><small>2021 → 2025</small></div>
+<h2 style="margin-top:10px">Groeit de winst mee met de omzet?</h2>
+<div class="dim">Totale groei in vijf boekjaren</div>
+<div class="metric"><div class="row between">Omzet <b>+22,2%</b></div><div class="bar"><i style="width:100%"></i></div></div>
+<div class="metric"><div class="row between">Bedrijfsresultaat <b>+6,7%</b></div><div class="bar"><i style="width:30.2%"></i></div></div>
+<div class="metric"><div class="row between">Groepswinst <b>+0,8%</b></div><div class="bar"><i style="width:3.6%"></i></div></div>
+<div class="metric"><div class="row between">Winst per aandeel <b>+15,2%</b></div><div class="bar"><i style="width:68.5%"></i></div></div>
+<div class="row between"><button data-ref="Groei" class="on">✓ In gesprek</button><button class="link" id="adshow">Bekijk bedragen</button></div>
+<div class="note" id="advalues" hidden>
+<table><thead><tr><th>mln EUR</th><th>2021</th><th>2025</th></tr></thead><tbody><tr><td>Omzet</td><td>75.601</td><td>92.352</td></tr><tr><td>Bedrijfsresultaat</td><td>3.320</td><td>3.542</td></tr><tr><td>Groepswinst</td><td>2.246</td><td>2.264</td></tr><tr><td>Per aandeel (€)</td><td>2,17</td><td>2,50</td></tr></tbody></table>
+<small>Jaarcijfers · bronproef groeikaart</small></div>
+<div class="part"><h2>Wat veranderde er per aandeel?</h2>
+<p style="margin:8px 0">≈ 1.035,0 → ≈ 905,6 miljoen aandelen</p><p class="dim">Afgeleid · gewogen gemiddeld aantal</p>
+<button data-ref="Aandelen" style="margin-top:12px">+ Bespreek aandelen</button></div>
+</section>
+<section class="box" aria-label="Dialoog met de specialist" id="adpanel">
+<div class="row between"><h2>Dialoog</h2><div class="row"><button id="adhistory">Gesprekken</button><button id="adnew">+ Nieuw</button><button id="adwide" aria-label="Dialoog vergroten">⤢</button></div></div>
+<div id="adlist" hidden class="note"></div>
+<div class="row between" style="margin-top:8px"><span class="dim" id="adtitle">Winstgroei per aandeel</span><small>Codex · AI</small></div>
+<div id="adfeed" class="feed" aria-live="polite"></div>
+<div id="adsuggest" class="row"><button id="adcounter">Vraag de tegenstem</button><button id="adcite">Citeer antwoord</button></div>
+<div class="compose">
+<div class="tools row">
+<button aria-label="Vet" data-format="bold"><b>B</b></button><button aria-label="Cursief" data-format="italic"><i>I</i></button>
+<select aria-label="Opdracht kiezen" id="adcmd"><option value="">/ Opdracht</option><option>/verklaar</option><option>/toets</option><option>/ontbreekt</option></select>
+<select aria-label="Context kiezen" id="adctx"><option value="">＋ Context</option><option>Groei</option><option>Aandelen</option><option>Mijn aanname</option></select>
+</div>
+<div id="adrefs"></div>
+<div id="adtext" class="input" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Vraag aan de specialist" data-empty="Stel een vraag over Ahold Delhaize…">Hoe zeker is die verklaring?</div>
+<div id="admenu" class="row note" hidden></div>
+<div class="foot row between"><select id="adrole" aria-label="AI-rol voor deze beurt"><option>Fundamentele belegger</option><option>Forensisch accountant</option><option>Tegenstem</option><option>Sectorkenner</option><option>Geopolitiek duider</option></select><button class="go" id="adsend">Verstuur ↑</button></div>
+</div>
+<details id="adpreview"><summary>Wat stuur ik mee?</summary><div class="note" id="adsummary"></div></details>
+<small id="adstatus" role="status">Cijferpakket 2021–2025 · geen live model</small>
+</section>
+</div></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('aimdlg'), el=k=>root.querySelector('#ad'+k), input=el('text'),role=el('role'),feed=el('feed');
+const first='De groepswinst steeg met 0,8%, de winst per aandeel met 15,2%. Het afgeleide gemiddelde daalde van ≈ 1.035,0 naar ≈ 905,6 miljoen aandelen. Dat verklaart waarschijnlijk een groot deel van het verschil.';
+const replies={'Tegenstem':'Een hoger bedrag per aandeel bewijst nog geen goede inkoop. Daarvoor moet je weten wat het bedrijf betaalde en wat het aandeel toen waard was. Dat laatste ontbreekt hier.','Forensisch accountant':'De aantallen zijn afgeleid. Bij een deling van winst door winst per aandeel moet de winst aan dezelfde aandeelhouders toekomen. Anders kun je de verandering in het aantal aandelen niet zo verklaren.','Fundamentele belegger':'De stijging van € 2,17 naar € 2,50 per aandeel staat vast. De afgeleide aantallen maken de verklaring aannemelijk. Hoeveel aandelen precies zijn ingekocht, valt uit dit verschil alleen niet af te leiden.','Sectorkenner':'Het bedrijfsresultaat groeide minder dan de omzet. Voor een verklaring per activiteit mis ik hier de ontwikkeling van prijzen, volumes en kosten.','Geopolitiek duider':'Deze cijfers geven geen uitsluitsel over geopolitieke oorzaken. Voor de verandering in het aantal aandelen kun je de forensisch accountant raadplegen.'};
+const commands={'/verklaar':'Verklaar het verschil tussen de groepswinst en de winst per aandeel.','/toets':'Wat is het sterkste tegenbewijs voor deze verklaring?','/ontbreekt':'Welk ontbrekend gegeven kan de conclusie veranderen?'};
+const contexts={'Groei':'Groepswinst +0,8% · winst per aandeel +15,2%','Aandelen':'≈ 1.035,0 → ≈ 905,6 mln · afgeleid','Mijn aanname':'Eigen aanname · De inkoop heeft waarde gecreëerd.'};
+let threads=[{title:'Winstgroei per aandeel',log:[{q:'Waarom groeit de winst per aandeel zoveel harder dan de groepswinst?',role:role.value,a:first,refs:['Groei']}],refs:['Groei'],draft:input.innerText,role:role.value}],idx=0;
+const current=()=>threads[idx];
+function make(parent,tag,txt,cls=''){let n=document.createElement(tag);n.className=cls;n.textContent=txt;parent.append(n);return n}
+function showNumbers(){el('values').hidden=false;el('show').textContent='Verberg bedragen'}
+function wide(on){el('grid').classList.toggle('wide',on);el('analysis').hidden=on;el('wide').textContent=on?'Toon cijfers':'⤢';el('wide').setAttribute('aria-label',on?'Toon cijfers':'Dialoog vergroten')}
+el('wide').onclick=()=>wide(!el('analysis').hidden);
+el('show').onclick=()=>{if(el('values').hidden)showNumbers();else{el('values').hidden=true;el('show').textContent='Bekijk bedragen'}};
+function update(){
+ const t=current();t.draft=input.innerText;t.role=role.value;
+ el('send').disabled=!t.draft.trim();
+ el('refs').replaceChildren();
+ for(const r of t.refs){let b=make(el('refs'),'button',r+' ×','ref');b.setAttribute('aria-label','Verwijder '+r);b.onclick=()=>toggle(r)}
+ root.querySelectorAll('[data-ref]').forEach(b=>{let yes=t.refs.includes(b.dataset.ref);b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));b.textContent=yes?'✓ In gesprek':'+ Bespreek '+b.dataset.ref.toLowerCase()});
+ let note=el('summary');note.replaceChildren();make(note,'b',t.role+' · Codex');make(note,'p','Ahold Delhaize · AD · EUR · 2021–2025 · cijferpakket en '+t.log.length+' eerdere beurt(en)');for(const r of t.refs)make(note,'p',r+' · '+contexts[r]);make(note,'p',t.draft);
+}
+function toggle(r){let t=current();t.refs=t.refs.includes(r)?t.refs.filter(x=>x!==r):[...t.refs,r];update()}
+root.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{toggle(b.dataset.ref);input.focus()});
+function display(){
+ const t=current();el('list').hidden=true;el('menu').hidden=true;el('title').textContent=t.title;role.value=t.role;input.textContent=t.draft;feed.replaceChildren();
+ if(!t.log.length)make(feed,'div','Welke ontwikkeling wil je onderzoeken?','note');
+ t.log.forEach(m=>{make(feed,'div',m.q,'question');make(feed,'b',m.role+' · AI');make(feed,'p',m.a,'answer');let line=make(feed,'div','','row');make(line,'button','Cijfers 2021–2025 ↗','link').onclick=()=>{wide(false);showNumbers();el('show').focus()};make(line,'small',m.refs.join(' · '))});
+ el('suggest').hidden=!t.log.length;update()
+}
+el('history').onclick=()=>{let list=el('list');list.hidden=!list.hidden;list.replaceChildren();threads.forEach((t,i)=>{make(list,'button',(i===idx?'✓ ':'')+t.title,'link').onclick=()=>{idx=i;display()}})};
+el('new').onclick=()=>{threads.push({title:'Nieuw gesprek',log:[],role:role.value,draft:'',refs:[]});idx=threads.length-1;display();input.focus()};
+function add(s){input.innerText=(input.innerText.trim()+' '+s).trim();update();input.focus()}
+el('counter').onclick=()=>{role.value='Tegenstem';add(commands['/toets'])};
+el('cite').onclick=()=>add('“'+current().log.at(-1).a+'”');
+role.onchange=update;
+el('cmd').onchange=e=>{if(e.target.value)add(commands[e.target.value]);e.target.value=''};
+el('ctx').onchange=e=>{let r=e.target.value;if(r&&!current().refs.includes(r))toggle(r);e.target.value='';input.focus()};
+root.querySelectorAll('[data-format]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{input.focus();document.execCommand(b.dataset.format);update()}});
+input.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+input.oninput=()=>{update();let menu=el('menu'),s=input.innerText.trimEnd().split(/\s/).at(-1);menu.replaceChildren();let roles=s.startsWith('@');let items=roles?[...role.options].map(o=>'@'+o.value):Object.keys(commands);menu.hidden=true;if(!roles&&!s.startsWith('/'))return;
+for(const item of items.filter(x=>x.toLowerCase().startsWith(s.toLowerCase()))){menu.hidden=false;make(menu,'button',item).onclick=()=>{input.innerText=input.innerText.trimEnd().slice(0,-s.length);if(roles)role.value=item.slice(1);add(roles?'':commands[item]);menu.hidden=true}}};
+el('send').onclick=()=>{let t=current();if(!t.draft.trim())return;if(!t.log.length)t.title=t.draft.slice(0,42);t.log.push({q:t.draft,role:t.role,a:replies[t.role],refs:[...t.refs]});t.draft='';display();el('status').textContent='Voorbeeldantwoord voor deze rol · niets verzonden';input.focus()};
+input.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();el('send').click()}};
+display();
+if(globalThis.Tweak){let state={size:14};let tw=new Tweak({container:el('panel'),onChange:()=>root.style.setProperty('--reading',state.size+'px')});tw.addSlider(state,'size',{min:13,max:18,label:'Tekstgrootte gesprek',unit:'px'})}
+})();
+</script>
+</body></html>

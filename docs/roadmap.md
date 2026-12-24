@@ -3,7 +3,13 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–07h, 09, 09a–09m, D1, D2 en de groeikaart staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Voorgestelde volgende stap · [D4 · Geïntegreerde dialoog](../.ai/features/d4-geintegreerde-dialoog/spec.md).**
+Bij een aandeel kan ik straks een kaart bespreken, doorvragen en het gesprek
+later hervatten met de gebruikte cijfers en hun herkomst. De conceptspecificatie
+van 24 december 2026 is nog niet gebouwd. Bekijk het [ontwerp](ontwerp/dialoog/design.md)
+en de [klikproef met voorbeeldantwoorden](ontwerp/dialoog/voorbeeld.html).
+
+**Stappen 01–07h, 09, 09a–09m, 11, D1, D2, de groeikaart en de kasbrug staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -49,15 +55,13 @@ per aandeel om voor splitsingen die uit de jaarverslagen zelf blijken, los van k
 Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de opdracht van D2 sinds
 24 december 2026. Erwin accepteerde D2 die dag.
 
-**Voorstel voor de volgende stap** is [stap 11](../.ai/features/.archive/11-kapitaalallocatie/spec.md). De spec is op
-24 december 2026 gereviewd en nog niet gebouwd. De teller van het afgeleide aantal aandelen volgt de bewijsregel van 07g,
-met alleen XBRL-bedragen: zonder bewijs toont de kaart het aantal met `≈` en een voorbehoud, bij aanwijzingen voor andere
-instrumenten als "hoogstens". De bouw wachtte op de bugfixes over het leasebewijs en over de strategieën voor lasten en
-boekwaarde, die dezelfde normalisatie raken. Beide staan sinds 24 december 2026 op `main`. De ronde van D3 wijst daarheen: vier bedrijven misten aandelen, dividend en inkoop, en de
-nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
-Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
-gesprekken modus 1 verbeteren.
-Een tweede spec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md).
+[11 · Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md)
+is op 24 december 2026 [automatisch geaccepteerd en gedeployd](../.ai/features/.archive/11-kapitaalallocatie/implementation/report.md#release).
+De kaart laat zien hoe een verandering in het aantal aandelen doorwerkt in
+de winst per aandeel. Bij Ahold Delhaize zijn de aantallen afgeleid. D4 gebruikt
+dit voorbeeld om te toetsen of dat voorbehoud ook bij doorvragen zichtbaar blijft.
+
+[Waarom wordt de winst wel of niet kas?](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md).
 Zij toont in een eigen kaart onder die over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
 gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
 ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor
@@ -109,7 +113,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 | 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
 | · [Groeit de winst mee met de omzet?](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md) | Groeit de winst mee met de omzet, en komt die groei bij mij als aandeelhouder aan? | Ik zie de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel over dezelfde jaren naast elkaar, met het verloop per jaar. Bij Ahold Delhaize over 2021–2025: +22,2%, +6,7%, +0,8% en +15,2%. Een boekjaar van 53 weken krijgt een voorbehoud bij de groei. Bij Netflix is de winst per aandeel omgerekend voor de splitsing: +125,1%. Geen nieuwe bron. Gebouwd en geaccepteerd. |
 | 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
-| 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het aantal over 2021–2025 met 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Concept. |
+| 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het gewogen gemiddelde aantal over 2021–2025 met ≈ 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Gebouwd en gedeployd. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Fundament onder de volgende stappen
@@ -221,20 +225,25 @@ en hoeveel extra operationele winst levert die groei later op?
 
 ## Duiding: in gesprek met een specialist
 
-AIMM krijgt drie lagen: de cijfers (modus 1), het verhaal (modus 2) en de dialoog met een
-specialist. De [onderzoeksnotitie](onderzoek/verhaalmodus.md) beschrijft het idee, twee
-proeven en de beslissingen. Versie 1 is licht: er komt geen AI-model in AIMM. Het
-[plan](onderzoek/duiding-versie-1-plan.md) werkt de stappen uit.
+Het [oorspronkelijke plan](onderzoek/duiding-versie-1-plan.md) laat de belegger
+een opdracht kopiëren en het gesprek buiten AIMM voeren. D4 brengt het gesprek
+naar de kaart op **Verdienkracht** of **Prijs**. Kopiëren blijft beschikbaar.
+De dialoog gebruikt de vijf bestaande modules. De [synthese tot één verhaal](onderzoek/verhaalmodus.md)
+blijft een latere stap.
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | D1 · [Cijferpakket](../.ai/features/.archive/d1-cijferpakket/spec.md) | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. Gebouwd. |
 | D2 · [Rollen en opdracht](../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Gebouwd en geaccepteerd. |
-| D3 · [Oogst](onderzoek/duiding-oogst/ronde-1/README.md) | Wat hebben de specialisten gevonden dat de cijfers nog niet tonen? | Geen scherm. In `docs/onderzoek` staat per ronde wat een regel voor modus 1 kan worden en wat de specialisten misten. Ronde 1 van 24 december 2026: 28 gesprekken over tien aandelen en zeven kandidaten. De breedste is de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel naast elkaar. Geen kandidaat heeft nog een spec. |
+| D3 · [Oogst](onderzoek/duiding-oogst/ronde-1/README.md) | Wat missen de specialisten in de cijfers? | Doorlopend onderzoek. De eerste ronde op 24 december 2026 leverde in 28 gesprekken over tien aandelen zeven kandidaten op. De groeikaart is inmiddels gebouwd. Een gesprek in D4 gaat alleen op mijn verzoek naar de oogst. |
+| [D4 · Geïntegreerde dialoog](../.ai/features/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Concept. |
 
-Later, in deze volgorde: verwachtingen van analisten en van het bedrijf in modus 1,
-zichtbaar gescheiden van de feiten; het gesprek in AIMM zelf, met een zesde module
-duiding; en als laatste de synthese tot één verhaal. Geen van deze heeft een spec.
+**Voorgesteld vervolg na D4.** Eerst de editor verrijken met `@rol`, `/opdracht`,
+eigen context, losse bronverwijzingen, citaten en de snelkeuze voor de tegenstem.
+Daarna Claude als keuze bij een nieuw gesprek. Deze uitbreidingen hebben nog
+geen eigen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
+08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
+voor modus 1, zichtbaar gescheiden van feiten.
 
 ## Wat past bij mij?
 
