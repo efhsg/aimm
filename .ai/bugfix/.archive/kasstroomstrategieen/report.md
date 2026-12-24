@@ -4,10 +4,10 @@
 
 Een wijziging aan de uitleg van één kasstroomstaat kan de uitkomst voor
 een andere verslaggevingsgrondslag veranderen. In
-[kasposten.py](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py)
+[kasposten.py](../../../../backend/aimm/normalisatie/ondernemingen/kasposten.py)
 vermengt `_kas` het vastleggen van bedragen, bewijs en grenzen met keuzes voor
 IFRS en US GAAP bij rente, leases, ontvangsten en investeringen.
-[kasstroom.py](../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py)
+[kasstroom.py](../../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py)
 kent ook interne details van die keuzes. Het gaat om onderhoudsrisico.
 Er is geen onjuist bedrag aangetoond.
 
@@ -16,7 +16,7 @@ Er is geen onjuist bedrag aangetoond.
 Een wijziging die alleen één presentatiewijze raakt, kan bij die strategie
 plaatsvinden. De gedeelde verwerking hoeft niet te weten welke bijzondere
 regel bij een andere opstelling hoort. Gebruik het bestaande voorbeeld van
-[bedrijfsresultaat](../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py)
+[bedrijfsresultaat](../../../../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py)
 waar dat helpt. Houd de ingang klein en laat de gegevens bepalen welke
 strategie past. Een functie volstaat. Kies de eenvoudigste verdeling die
 de verschillende beslissingen werkelijk scheidt.
@@ -69,10 +69,10 @@ IFRS-aankoop en toetste zelf de Amerikaanse nettowinst.
 
 | Wijziging | Eén plek |
 |---|---|
-| Rente, leases, ontvangsten, verankering of gecombineerde aankoop onder IFRS | [ifrs.py](../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/ifrs.py) |
-| Rente in de bedrijfsvoering, bedrijfsmiddelen, saldo van beleggingen of nettowinst als groepswinst onder US GAAP | [us_gaap.py](../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/us_gaap.py) |
-| Bedrag vastleggen, rekenstaat controleren, ondergrens en herkomst | [kasposten.py](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) |
-| Keuze van de strategie en tussen publicaties | [kasstroom.py](../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py) |
+| Rente, leases, ontvangsten, verankering of gecombineerde aankoop onder IFRS | [ifrs.py](../../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/ifrs.py) |
+| Rente in de bedrijfsvoering, bedrijfsmiddelen, saldo van beleggingen of nettowinst als groepswinst onder US GAAP | [us_gaap.py](../../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/us_gaap.py) |
+| Bedrag vastleggen, rekenstaat controleren, ondergrens en herkomst | [kasposten.py](../../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) |
+| Keuze van de strategie en tussen publicaties | [kasstroom.py](../../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py) |
 
 Elke strategie is één functie `<naam>(opgave)`. De grondslag van de publicatie kiest haar, op
 dezelfde manier als voorheen. De bestaande regel A2 verbiedt vanzelf dat de twee elkaar
@@ -133,3 +133,53 @@ Ook negen leveringen, inclusief Sligro, gaven gelijke normalisatie en analyse.
   Dat toont gelijkheid, maar is geen actueel kasrendement. Het monitorbewijs hierboven dekt echte koersgegevens.
 - Schermen en de opdracht uit D2 zijn niet geopend. Zij gebruiken de jaarcijfers en analyse die gelijk bleven.
 - Er is geen test toegevoegd. De bestaande tests en de vergelijking dekken het risico.
+
+<!-- promptmanager-loop-run-trace run=751 -->
+### Runspoor AIMM #156
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #156 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #156
+- Keten: `Bugfix`
+- Branch: `delivery/run-751-kasstroomstrategieen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `c7ed8a3439d8`, spec `6d633f5605b1`
+
+#### Release
+
+- Releasecommit: `ca9d808012da`
+- Mergecommit: `c144ebb95a96`
+- Gedeployde commit: `c144ebb95a96`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c7ed8a3439d8`, spec `6d633f5605b1`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c7ed8a3439d8`, spec `6d633f5605b1`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c7ed8a3439d8`, spec `6d633f5605b1`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `ebbebdd2cff1` samengevoegd vóór de review: merge `3edea1d0eb4a`
+- Controles op het samengevoegde resultaat (item #12922): uitkomst green
+- Hoofdbranch `1b3e3c58f1fa` samengevoegd na de acceptatie: merge `ca9d808012da`
+- Controles op het samengevoegde resultaat (item #12929): overgenomen van item #12922, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `c7ed8a3439d8`, spec `6d633f5605b1`, bevindingen: 1
+  - middel: De Amerikaanse vervanging van groepswinst door nettowinst blijft verdeeld over de strategie en de gedeelde verwerking, die zelf het nulvereiste voor minderheidsbelang en de financiële uitleg kent, terwijl de strategie de aansluiting nu ook controleert bij rechtstreeks beschikbare groepswinst (36 va…
+  - Tegelijk met de controles (item #12922): controles green in 72 s, review in 84 s
+
+#### Acceptatieproeven
+
+- Versie `3edea1d0eb4a`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-24 01:57:16: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
