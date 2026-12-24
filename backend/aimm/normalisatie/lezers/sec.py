@@ -188,48 +188,61 @@ def opgeslagen_instanties(bestanden):
 
 
 def gebruikte_begrippen(bestanden, nummer, volledig):
-    """Elk US GAAP-begrip in één indiening: van een feit (ook zonder bedrag), een as of lid, de presentatie en de
-    rekenrelaties. Daarnaast de einddatums van al haar feiten buiten het voorblad, ook van uitgesplitste.
+    """Wat de bijlagen van één indiening bewijzen: elk US GAAP-begrip, de einddatums van haar feiten en of er een gat is.
 
-    None als een bijlage onleesbaar is of zelf geen US GAAP-begrip bevat zoals zij hoort. Een ontbrekende bijlage geeft
-    alleen None als de indiening `volledig` hoort te zijn; van andere telt wat er is."""
+    Een begrip kan van een feit komen (ook zonder bedrag), een as of lid, de presentatie of de rekenrelaties. De
+    einddatums zijn None als de instantie ze hoort te geven en dat niet doet. Een gat is een bijlage die onleesbaar is of
+    geen US GAAP-begrip bevat zoals zij hoort, en een ontbrekende als de indiening `volledig` hoort te zijn. Een gat wist
+    nooit wat een andere bijlage wel bewijst."""
+    begrippen, einden, gat = set(), set(), False
+    instantie = bestanden.get(nummer + "_htm.xml")
+    if instantie or volledig:
+        begrippen, einden = _uit_instantie(instantie.inhoud) if instantie else (set(), None)
+        gat = einden is None
+    for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):
+        bijlage = bestanden.get(nummer + achtervoegsel) or bestanden.get(nummer + ".xsd")
+        if bijlage or volledig:
+            verwezen = _uit_linkbase(bijlage.inhoud, soort) if bijlage else set()
+            begrippen |= verwezen
+            gat = gat or not verwezen
+    return begrippen, einden, gat
+
+
+def _uit_instantie(inhoud):
+    """De US GAAP-begrippen en de einddatums van alle feiten buiten het voorblad, ook van uitgesplitste, of niets en None."""
     def qnaam(tekst):
         prefix, _, lokaal = (tekst or "").strip().partition(":")
         return namen.get(prefix, ""), lokaal
 
-    if not volledig and nummer not in opgeslagen_instanties(bestanden):
-        return set(), set()
-    namen, gevonden, contexten = {}, set(), set()
+    namen, begrippen, contexten = {}, set(), set()
     try:
-        parser = ET.iterparse(BytesIO(bestanden[nummer + "_htm.xml"].inhoud), events=("start-ns", "end"))
+        parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
         for gebeurtenis, item in parser:
             if gebeurtenis == "start-ns" and namen.setdefault(*item) != item[1]:
-                return None
-        for element in parser.root.iter():
-            uri, _, naam = element.tag.removeprefix("{").partition("}")
-            paren = [(uri, naam)]
-            if uri == "http://xbrl.org/2006/xbrldi":
-                paren = [qnaam(element.get("dimension")), qnaam(element.text)]
-            gevonden.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
-            if not dei_namespace(uri):
-                contexten.add(element.get("contextRef"))
-        einden = {dag.text.strip()[:10] for context in parser.root.iter(_I + "context")
-                  if context.get("id") in contexten
-                  for soort in ("endDate", "instant") for dag in context.iter(_I + soort) if dag.text}
-        delen = [gevonden]
-        for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):
-            bron = nummer + achtervoegsel
-            if not volledig and not {bron, nummer + ".xsd"} & bestanden.keys():
-                continue
-            wortel = ET.fromstring(bestanden[bron if bron in bestanden else nummer + ".xsd"].inhoud)
-            verwijzingen = (loc.attrib[_X + "href"].partition("#") for link in wortel.iter(_L + soort)
-                            for loc in link.iter(_L + "loc"))
-            delen.append({samengesteld(US_GAAP, fragment.partition("_")[2])
-                          for schema, _, fragment in verwijzingen if fasb_schema(schema)})
+                return set(), None
     except (ET.ParseError, LookupError):
-        return None
-    # Elke bijlage bewijst zichzelf: de ene vult een lege of verkeerde andere niet aan.
-    return (set().union(*delen), einden) if all(delen) else None
+        return set(), None
+    for element in parser.root.iter():
+        uri, _, naam = element.tag.removeprefix("{").partition("}")
+        paren = [(uri, naam)]
+        if uri == "http://xbrl.org/2006/xbrldi":
+            paren = [qnaam(element.get("dimension")), qnaam(element.text)]
+        begrippen.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
+        if not dei_namespace(uri):
+            contexten.add(element.get("contextRef"))
+    einden = {dag.text.strip()[:10] for context in parser.root.iter(_I + "context") if context.get("id") in contexten
+              for soort in ("endDate", "instant") for dag in context.iter(_I + soort) if dag.text}
+    return begrippen, einden if begrippen and einden else None
+
+
+def _uit_linkbase(inhoud, soort):
+    """De US GAAP-begrippen in relaties van deze soort, of niets als het bestand onleesbaar is."""
+    try:
+        wortel = ET.fromstring(inhoud)
+    except (ET.ParseError, LookupError):
+        return set()
+    verwijzingen = (loc.get(_X + "href", "").partition("#") for link in wortel.iter(_L + soort) for loc in link.iter(_L + "loc"))
+    return {samengesteld(US_GAAP, fragment.partition("_")[2]) for schema, _, fragment in verwijzingen if fasb_schema(schema)}
 
 
 def voorblad(inhoud, naam):

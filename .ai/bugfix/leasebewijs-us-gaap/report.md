@@ -398,3 +398,50 @@ begrip voor financiële leases gebruikt.
 einde van het boekjaar en de indiening telt als melding over het nieuwe jaar. Dat kan een nul te streng tegenhouden,
 nooit onterecht toelaten. In de broncache verliest daardoor geen
 onderneming een nul. De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.
+
+### Herstel van R4-F1
+
+**Gevolg voor de belegger.** Had AIMM een leaseschuld eind 2021 gelezen en ontbrak daarna alleen de rekenbijlage van
+dat verslag, dan verdween het kasvoorbehoud over 2021. Minder bewijs gaf dus meer zekerheid.
+
+**Oorzaak.** De lezer gaf per verslag alles of niets. Eén slechte bijlage wiste ook de begrippen en datums die de andere
+wel bewezen. Voor een jaar dat alleen uit de instantie bleek, telde het verslag daarna niet meer mee. De eerdere drie
+bevindingen hebben dezelfde kern: wat AIMM niet meenam, gold als afwezig.
+
+**Herstel.** De regel is nu dat een gat nooit bewijs wist:
+
+- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) leest elke bijlage apart en geeft drie dingen: alle
+  gevonden begrippen, de einddatums en of er een gat is.
+- Ontbreekt een presentatie of rekenbijlage, dan blijven de datums uit de instantie bepalen welke jaren open blijven.
+- Is een op te halen instantie weg, of een opgeslagen instantie onleesbaar, dan is onbekend welke jaren het verslag
+  meldt. Elk boekjaar dat vóór de indiening begon, blijft dan open. Eerder telden alleen de jaren uit Companyfacts.
+- `PUBLICATIEKEUZE` is 117.
+
+**Proef.** De levering van Netflix uit de broncache, volledig genormaliseerd. Aan de echte instantie van
+`0001065280-26-000034` is een schuld van 2.086 miljoen USD met `CapitalLeaseObligationsMember` op 31 december 2021
+toegevoegd. “Vóór” is `18e2810`. De tabel noemt de jaren vanaf 2019.
+
+| Daarna gewijzigd | Open vóór | Open na |
+|---|---|---|
+| Niets | 2021–2025 | 2021–2025 |
+| Rekenbijlage of presentatie ontbreekt of is een foutpagina | 2022–2025 | 2021–2025 |
+| Instantie ontbreekt of is een foutpagina, of alle bijlagen ontbreken | 2022–2025 | 2019–2025 |
+
+- **Dezelfde vorm in andere verslagen.** In de zes jaarverslagen van Netflix uit 2020–2025 is steeds een
+  uitgesplitste schuld van drie jaar eerder toegevoegd en daarna één bijlage verwijderd. In geen van de achttien
+  varianten werd een open jaar weer nul.
+- **Eerdere gevallen.** Een 10-Q of 8-K met alleen een leaseverplichting eind 2019 houdt 2019 open. Een 10-K/A zonder
+  bijlagen houdt nu 2019 en 2020 open, want haar perioden zijn niet volledig bekend. Een kwartaalinstantie met een
+  uitgesplitste schuld eind 2023 houdt 2023 open. Is die instantie een foutpagina, dan blijven alle jaren open.
+- **Echte bronnen.** Netflix houdt zijn nul over 2019–2025. Bij de dertien leveringen van de twaalf Amerikaanse
+  ondernemingen wijzigt geen bedrag en geen conclusie, alleen de reden bij een open aflossing van Apple, Ford, Genuine
+  Parts, NextEra en UnitedHealth.
+- **Regressieproef.** Een later jaarverslag met een uitgesplitste schuld houdt de nul tegen, ook zonder zijn
+  rekenbijlage of zijn instantie. Zonder die schuld blijft de nul staan, ook als de rekenbijlage ontbreekt: dat verslag
+  meldt het boekjaar niet. Op `18e2810` falen de twee gevallen met een gat.
+- **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35 leveringen.
+
+**Wat open blijft.** Eén onbruikbare instantie van een recent verslag houdt alle eerdere nullen open tot de bronnen
+opnieuw zijn opgehaald. Dat is streng, maar een smallere grens zou een aanname zijn over een verslag dat AIMM niet kan
+lezen. Een kwartaalinstantie die ontbreekt, is geen gat: AIMM haalt die van de meeste kwartalen nooit op, en dan telt
+alleen Companyfacts. De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.

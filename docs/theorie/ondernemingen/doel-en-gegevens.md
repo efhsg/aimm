@@ -187,8 +187,8 @@ kortlopende en variabele leasekosten en onderverhuur, en geen enkel verslag over
 financiële leases van de huurder gebruikt. Elk verslag met een cijfer binnen het boekjaar telt, ook met alleen een
 balansstand en ook een kwartaalbericht. Al het opgeslagen bewijs telt, waarvoor het ook is opgehaald. Een uitgesplitst
 cijfer telt ook, een verwachting voor na de indiening niet. Ontbreekt een op te halen
-bijlage of is zij niet te lezen, dan is er geen nul. De nul is “afgeleid uit toelichting” en niet geschat. Een
-niet-materieel bedrag is niet uitgesloten. Anders blijft de aflossing open met de reden.
+bijlage of is zij niet te lezen, dan is er geen nul. Een gat wist nooit het bewijs dat
+wel leesbaar is. De nul is “afgeleid uit toelichting” en niet geschat. Een niet-materieel bedrag is niet uitgesloten. Anders blijft de aflossing open met de reden.
 
 **Leaserente telt één keer.** Gebruik de gerapporteerde aflossing als die beschikbaar is.
 Bevat de leasebetaling rente die al is afgetrokken, dan telt alleen de resterende aflossing
