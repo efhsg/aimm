@@ -38,9 +38,11 @@ Een boekjaar buiten de kalenderjaarcyclus is ten onrechte als dubbel geschrapt.
    levering in beide volgordes. Toon dat dezelfde 23 bestanden met de juiste
    herstelgegevens terug te vinden zijn. Eén fout uit zowel lezen als controle
    telt per plek eenmaal. Controleer ook een gedeeld bestand bij een bevestiging.
-2. Toon met tijdelijke tegenproeven dat verlies van levering of bestandskenmerk
-   bij beschadiging en verlies van de herkenbare bevestiging worden opgemerkt.
-   Andere zinsbouw met dezelfde herstelgegevens blijft toegestaan.
+2. Toon met tijdelijke tegenproeven dat de aangepaste bestaande meldingsproeven
+   falen als de melding de bestandslijst weer na drie bestanden per herstelplek
+   en oorzaak afkapt, een bestand aan de verkeerde herstelplek koppelt, bij
+   beschadiging de levering of het bestandskenmerk weglaat of de bevestiging
+   onherkenbaar maakt. Zinsbouw en volgorde blijven vrij.
 3. Bij einde boekjaar 3 oktober 2026, opgehaald en beoordeeld op 22 december
    2026, blijft de stand actueel voor boekjaar 2027 met uiterlijk januari 2028.
    Behoud ook het geval over de jaargrens. Een tijdelijke berekening die
