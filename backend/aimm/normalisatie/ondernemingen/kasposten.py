@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from .. import koppeltabellen
+from ..publicaties import actuele_opgaven
 from ..xbrl import controleer_bedragen
 
 # Per grondslag de totalen van het kasstroomoverzicht en de winst; True is IFRS.
@@ -41,6 +42,34 @@ def alle_posten(publicatie, posten, feiten):
         **posten, **{t: {w} for t, (w, _) in feiten.items() if t not in posten}}
 
 
+class Winst(NamedTuple):
+    """De groepswinst waarover alle actuele opgaven het eens zijn."""
+    begrip: str
+    opgaven: dict            # (publicatie, periode) -> gemelde bedragen
+    actueel: list
+    uitleg: str | None = None
+
+    @property
+    def periode(self):
+        return self.actueel[0][1]
+
+    @property
+    def waarden(self):
+        return self.opgaven[self.actueel[0]]
+
+
+def eenduidige_winst(begrip, opgaven):
+    """De winst uit de actuele opgaven en None, of None en de reden waarom zij open blijft."""
+    if not opgaven:
+        return None, "Geen afzonderlijke XBRL-post"
+    winst = Winst(begrip, opgaven, actuele_opgaven(opgaven))
+    if any(k[1] != winst.periode or opgaven[k] != winst.waarden for k in winst.actueel):
+        return None, "Geen eenduidige groepswinst, periode of valuta"
+    if len(winst.waarden) != 1 or None in winst.waarden:
+        return None, "Tegenstrijdig of ongeldig bedrag"
+    return winst, None
+
+
 class Begrippen(NamedTuple):
     """De standaardbegrippen van één grondslag voor de investeringskasstroom."""
     aankopen: frozenset      # aankopen van bedrijfsmiddelen
@@ -71,8 +100,8 @@ class Opgave:
     grenzen: dict = field(default_factory=dict)
     # Eén eigen aankooppost voor precies alle soorten bedrijfsmiddelen. Haar naam mag per publicatie verschillen.
     gecombineerd: bool = False
-    # De nettowinst is aantoonbaar gelijk aan de groepswinst.
-    netto_bevestigd: bool = False
+    # Bepaalt uit alle opgaven de groepswinst als geen enkele haar rechtstreeks meldt; zie `eenduidige_winst`.
+    vervang_groepswinst: object = None
 
     def __post_init__(self):
         self.financiering = (self.kasstaat("financiering") or ({}, (), {}))[0]

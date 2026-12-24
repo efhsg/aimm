@@ -5,8 +5,10 @@ Companyfacts en de bijlagen kennen geen verankering. Alleen standaardbegrippen e
 
 from .... import koppeltabellen
 from ....gedeeld import VOOR_BELASTING, VOOR_BELASTING_OUD, groepsstaten, segmentstaat
+from ....publicaties import actuele_opgaven
 from ....xbrl import controleer_bedragen
-from ...kasposten import AANKOOP, ANDERS, KASSTROOM, ONTVANGEN, ONVERKLAARD, Begrippen, Investeringen, uitsplitsing
+from ...kasposten import (AANKOOP, ANDERS, KASSTROOM, ONTVANGEN, ONVERKLAARD, Begrippen, Investeringen, eenduidige_winst,
+                          uitsplitsing)
 
 _US, _KAS = koppeltabellen.us_gaap("ondernemingen")["kasposten"], KASSTROOM[False]
 _MATERIEEL, _IMMATERIEEL, _BEDRIJFSMIDDELEN = _US["materieel"], _US["immaterieel"], _US["bedrijfsmiddelen"]
@@ -28,7 +30,9 @@ def us_gaap(opgave):
                          "ontvangst_in_operationele_kasstroom")
     opgave.neem_eerste("beloning", _US["beloning"])
     _investeringen(opgave)
-    opgave.netto_bevestigd = _bevestigt_netto(opgave.posten, opgave.staten, opgave.feiten)
+    if not opgave.voortgezet:
+        # De nettowinst betreft de hele groep.
+        opgave.vervang_groepswinst = _nettowinst_als_groepswinst
 
 
 def _in_operationeel(opgave, veld, uitleg, strategie):
@@ -87,6 +91,26 @@ def _bevestigd_in_segmentstaat(opgave, aankoop):
                 if aankoop in regels and _US["afschrijving"] in regels:
                     return True
     return False
+
+
+def _nettowinst_als_groepswinst(opties):
+    """De nettowinst als groepswinst, of de reden waarom zij die niet kan vervangen; zie `eenduidige_winst`."""
+    gemeld = {k: posten[_NETTO] for k, (posten, _, _) in opties.items() if _NETTO in posten}
+    bevestigd = {k: waarden for k, waarden in gemeld.items() if _bevestigt_netto(*opties[k])}
+    if gemeld and not bevestigd:
+        return None, "De nettowinst sluit niet aantoonbaar aan op de winststaat en de operationele kasstroom"
+    winst, reden = eenduidige_winst(_NETTO, bevestigd)
+    if reden:
+        return None, reden
+    # Een latere deelopgave zonder eigen kasstaat kan wel tegenspreken.
+    for post, verwacht in ((_NETTO, winst.waarden), (_MINDERHEID, {0})):
+        for k in actuele_opgaven([k for k, (posten, _, _) in opties.items() if post in posten]):
+            posten, _, feiten = opties[k]
+            if (k[1] != winst.periode or posten[post] != verwacht
+                    or (post in feiten and {feiten[post][0]} != verwacht)):
+                return None, "Een andere opgave bevestigt de groepswinst niet"
+    return winst._replace(uitleg="De nettowinst sluit aan op de groepswinst vóór belasting min belasting en op de "
+                                 "operationele kasstroom."), None
 
 
 def _bevestigt_netto(posten, staten, feiten):

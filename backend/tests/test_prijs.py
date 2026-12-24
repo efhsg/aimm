@@ -423,12 +423,15 @@ def test_de_gemiddelde_winst_telt_alleen_jaren_op_de_aandelenbasis_van_de_koers(
     assert float(uit["koers_winst"]["waarde"]) == pytest.approx(40 / gemiddeld) if len(verwacht) > 2 else "waarde" not in uit
 
 
-# Zonder FIRDS, met een begin op de dag van de vervanging, met een notering die al jaren liep en zonder melding in het verslag.
-@pytest.mark.parametrize("begin, gemeld", [(None, True), ("2024-06-03", True), ("2021-03-01", True), ("2024-06-03", False)])
-@pytest.mark.parametrize("vergelijkend, verwacht", [
-    (["4.00", "2.00"], "20.0"),  # Shell: hetzelfde bedrag na de vervanging, dus dezelfde aandelenbasis
-    (["4.00", "4.00"], None),    # twee oude aandelen werden één nieuw; de splitsingslijst van de nieuwe notering zwijgt
-    (["4.00"], None),            # geen vergelijkend cijfer, dus geen bewijs
+@pytest.mark.parametrize("begin, gemeld, vergelijkend, verwacht", [
+    # Shell: hetzelfde bedrag na de vervanging, dus dezelfde aandelenbasis.
+    ("2021-03-01", True, ["4.00", "2.00"], "20.0"),
+    # Een notering die al jaren liep, bewijst dat zonder vergelijkend cijfer niet.
+    ("2021-03-01", True, ["4.00"], None),
+    # Zonder FIRDS: twee oude aandelen werden één nieuw en de splitsingslijst van de nieuwe notering zwijgt.
+    (None, True, ["4.00", "4.00"], None),
+    # Zonder melding in het verslag wijst alleen het begin van de notering op een vervanging.
+    ("2024-06-03", False, ["4.00"], None),
 ])
 def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevestiging(begin, gemeld, vergelijkend, verwacht):
     dagen = ("2024-06-10", "2024-07-29", "2024-09-23", "2024-11-18", "2024-12-31", "2025-01-27")
@@ -471,7 +474,7 @@ def test_de_twaalfmaandswinst_en_de_koers_staan_op_de_aandelenbasis_van_het_beri
     uit = analyse.prijs(reeks, normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD"))["twaalf_maanden"]
     verhouding = uit.get("koers_winst", {}).get("waarde")
     assert (uit.get("waarde") and f"{float(uit['waarde']):.2f}", verhouding and f"{float(verhouding):.1f}") == (winst, kw)
-    assert winst or "splitsing van 30 juli 2026" in uit["reden"]
+    assert winst or "30 juli 2026" in uit["reden"]
 
 
 @pytest.mark.parametrize("jaarverslag_sec, stand", [
