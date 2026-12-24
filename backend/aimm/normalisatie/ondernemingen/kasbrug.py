@@ -18,7 +18,7 @@ _STANDAARD = {IFRS, US_GAAP, SRT}
 ZONDER_RELATIES = "De rekenrelaties van de operationele kasstroom ontbreken."
 _DIRECT = "Het verslag meldt ontvangsten en betalingen, geen posten vanaf de winst."
 _TUSSENTOTAAL = "Het verslag begint niet bij een winst, maar bij een tussentotaal dat het in die staat niet verder uitsplitst."
-_SLUIT_NIET = "De posten van het verslag tellen niet op tot de operationele kasstroom."
+_SLUIT_NIET = "De posten van het verslag tellen niet op tot de operationele kasstroom of een gemeld tussentotaal."
 _NIET_EENDUIDIG = "Het verslag of zijn versies geven geen eenduidige uitsplitsing van de operationele kasstroom."
 
 
@@ -100,9 +100,12 @@ def _uit_staat(pub, posten, presentatie, staat, feiten, ankers, totaal, groepswi
         return tag in winsten or (voorvoegsel(tag) not in _STANDAARD and any(
             smal == tag and breed in winsten for breed, smal in ankers) and winsten.keys().isdisjoint(bereik(staat, [tag])))
 
-    bladeren, stapel, gezien = {}, [(totaal, 1)], set()
+    # `gemeld` houdt elk gemeld tussentotaal vast met de posten eronder: een detail dat ontbreekt, valt daar op. In het
+    # totaal alleen kunnen twee ontbrekende details tegen elkaar wegvallen.
+    bladeren, gemeld, gezien = {}, {totaal: {}}, set()
+    stapel = [(totaal, 1, totaal, 1)]
     while stapel:
-        tag, teken = stapel.pop()
+        tag, teken, boven, gewicht = stapel.pop()
         if tag in gezien:
             return {"reden": _NIET_EENDUIDIG}  # een kring of twee routes naar dezelfde post
         gezien.add(tag)
@@ -111,13 +114,18 @@ def _uit_staat(pub, posten, presentatie, staat, feiten, ankers, totaal, groepswi
             # Wat het verslag dit jaar niet meldt, is geen post. Of iets ontbreekt, toont de aansluiting.
             if tag in posten:
                 bladeren[tag] = teken
+                gemeld[boven][tag] = gewicht
             continue
-        if any(gewicht not in (-1, 1) for gewicht in delen.values()):
+        if any(g not in (-1, 1) for g in delen.values()):
             return {"reden": _NIET_EENDUIDIG}
-        stapel += [(deel, teken * int(gewicht)) for deel, gewicht in delen.items()]
+        if tag in posten and tag != totaal:
+            gemeld[boven][tag] = gewicht
+            gemeld[tag] = {}
+            boven, gewicht = tag, 1
+        stapel += [(deel, teken * int(g), boven, gewicht * int(g)) for deel, g in delen.items()]
     if bladeren.keys() <= {totaal}:
         return {"reden": ZONDER_RELATIES}
-    if controleer_bedragen({totaal: bladeren}, [totaal, *bladeren], posten, feiten):
+    if controleer_bedragen(gemeld, [*gemeld, *bladeren], posten, feiten):
         return {"reden": _SLUIT_NIET}
 
     waarde = {t: _bedrag(posten, [t]) for t in bladeren}

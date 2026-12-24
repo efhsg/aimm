@@ -16,7 +16,14 @@ Het cijferpakket, en daarmee de opdracht voor een specialist, bevat dezelfde reg
 | Afgeleide regel, rangorde, sommen, verhouding en overgeslagen jaren | `backend/aimm/analyse/kasbrug.py` |
 | Weergave | `frontend/app/verdienkracht/kasbrug.tsx`, `frontend/app/kasbrug.module.css` |
 
-`PUBLICATIEKEUZE` is 121 en `ANALYSEVERSIE` 30, zodat opgeslagen uitkomsten opnieuw worden berekend.
+`PUBLICATIEKEUZE` is 122 en `ANALYSEVERSIE` 30, zodat opgeslagen uitkomsten opnieuw worden berekend.
+
+## Aannames die niet klopten
+
+| Aanname | Waar zij besliste | Nu |
+|---|---|---|
+| Sluiten de onderste posten op de operationele kasstroom, dan klopt de uitsplitsing | `_uit_staat` in `kasbrug.py`, dat elk gemeld tussentotaal vóór de controle weggooide | Elk gemeld tussentotaal moet binnen de bestaande afrondingsmarge aansluiten op de posten die ervoor in de plaats komen. Anders blijft het jaar open. Een tussentotaal zonder gemeld bedrag houdt niets tegen, zoals voorheen |
+| Een negatief rekengewicht betekent minder kas | alleen de toelichting onder **Herkomst**; het bedrag en de staaf rekenden al met gewicht maal gemeld bedrag | De toelichting noemt het rekengewicht, het teken van het gemelde bedrag en het effect op de kas afzonderlijk |
 
 ## Bewijs
 
@@ -38,8 +45,17 @@ genormaliseerd met de echte labelbestanden van de IFRS-taxonomie erbij. Elke pos
 **Alle 35 leveringen** uit de lijst `loop-65` en het register, vóór en na de wijziging genormaliseerd en geanalyseerd: geen
 bestaand veld verschilt. Alleen de brug en de versienummers kwamen erbij.
 
-**Controles:** 306 backendtests, de typecontrole van het scherm en de architectuurcontrole (nul schendingen) slagen.
-Nieuw is `backend/tests/test_kasbrug.py`: het minteken van een tussentotaal, een uitsplitsing die niet sluit, een eigen
+**Tussentotalen.** Tegenvoorbeeld: winst 100 en kas 70, met afschrijvingen +60 onder een gemeld tussentotaal van +20 en
+debiteuren −90 onder een gemeld tussentotaal van −50. Het totaal sluit, de tussentotalen niet: het jaar blijft nu open. Zonder
+de twee gemelde tussentotalen blijft de brug bestaan. In de 35 opgeslagen leveringen valt geen enkel jaar af en verandert geen
+bedrag, ook niet bij Heineken; alleen de tekst van de reden bij Ford 2009 en 2010 noemt nu ook het tussentotaal.
+
+**Herkomst.** Netflix 2025, `us-gaap:OtherNoncashIncomeExpense`: gemeld −577.451.000 met rekengewicht −1, in de brug
++577.451.000. De toelichting eindigt met "Het gemelde bedrag is negatief, dus het effect op de kas is positief: meer kas dan winst."
+
+**Controles:** 308 backendtests, de typecontrole van het scherm en de architectuurcontrole (nul schendingen) slagen.
+Nieuw is `backend/tests/test_kasbrug.py`: het minteken van een tussentotaal, een uitsplitsing die niet sluit,
+een gemeld tussentotaal dat niet op zijn onderdelen sluit, een eigen
 begrip met en zonder verankering, en de keuze van de nieuwste publicatie met dezelfde bedragen.
 
 ## Wat de brongegevens lieten zien

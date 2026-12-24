@@ -244,6 +244,14 @@ def _stand(bron, stand, gezien, bevestigd=()):
     stand["herkomst"] = herkomst
 
 
+def _omgekeerd(gemeld):
+    """Wat een rekengewicht van −1 met het gemelde bedrag doet. Het gewicht alleen zegt niet of de post kas kost."""
+    gevolg = ("Het gemelde bedrag is negatief, dus het effect op de kas is positief: meer kas dan winst." if gemeld < 0 else
+              "Het gemelde bedrag is positief, dus het effect op de kas is negatief: minder kas dan winst." if gemeld > 0 else
+              "Het gemelde bedrag is nul, dus er is geen effect op de kas.")
+    return f"Het verslag telt deze post mee met rekengewicht −1: het teken van het gemelde bedrag draait om. {gevolg}"
+
+
 def _brug(bron, brug, periode):
     """De namen, het effect op de kas en de herkomst van de posten tussen winst en operationele kasstroom."""
     referentie = brug["referentie"]
@@ -253,7 +261,7 @@ def _brug(bron, brug, periode):
         tag, teken = ruw["begrip"], ruw["teken"]
         naam = bron.postnaam(referentie, tag, ruw["label"])
         keuze = {"termen": [[tag, teken, {"waarde": ruw["waarde"], "naam": naam}]],
-                 "uitleg": "Volgens de rekenrelaties van het verslag gaat deze post van de operationele kasstroom af." if teken < 0 else None}
+                 "uitleg": _omgekeerd(Decimal(ruw["waarde"])) if teken < 0 else None}
         herkomst[tag] = _bedrag(bron, keuze, referentie, bron.bekend.get(referentie), periode)
         return {"begrip": tag, "naam": naam, "eigen": voorvoegsel(tag) not in _STANDAARD,
                 "bedrag": str(teken * Decimal(ruw["waarde"]) + 0)}

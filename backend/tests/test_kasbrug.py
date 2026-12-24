@@ -29,6 +29,9 @@ def brug(*publicaties, ankers=()):
 
 EIGEN = {KAS: 70, WINST: 100, "x:Start": 130, "x:Tax": 60}
 VIA_EIGEN = {KAS: {"x:Start": 1, "x:Tax": -1}}
+HALF = {KAS: 70, WINST: 100, "x:NietKas": 20, "x:Afschrijving": 60, "x:Werkkapitaal": -50, "x:Debiteuren": -90}
+IN_DELEN = {KAS: {WINST: 1, "x:NietKas": 1, "x:Werkkapitaal": 1}, "x:NietKas": {"x:Afschrijving": 1, "x:Overig": 1},
+            "x:Werkkapitaal": {"x:Debiteuren": 1, "x:Voorraad": 1}}
 
 
 @pytest.mark.parametrize("bedragen, staat, ankers, verwacht", [
@@ -36,6 +39,9 @@ VIA_EIGEN = {KAS: {"x:Start": 1, "x:Tax": -1}}
     ({KAS: 70, WINST: 100, "x:Uit": 30, "x:A": 50, "x:B": 20}, {KAS: {WINST: 1, "x:Uit": -1}, "x:Uit": {"x:A": 1, "x:B": -1}}, (),
      (None, {"x:A": -50, "x:B": 20})),
     ({KAS: 70, WINST: 100, "x:A": 40}, {KAS: {WINST: 1, "x:A": -1}}, (), "open"),
+    # Twee ontbrekende details vallen in het totaal tegen elkaar weg, maar niet in de gemelde tussentotalen.
+    (HALF, IN_DELEN, (), "open"),
+    ({t: w for t, w in HALF.items() if t not in ("x:NietKas", "x:Werkkapitaal")}, IN_DELEN, (), (None, {"x:Afschrijving": 60, "x:Debiteuren": -90})),
     # Een eigen begrip is alleen een winst als de publicatie het daaraan verankert.
     (EIGEN, VIA_EIGEN, ((VOOR, "x:Start"),), ("x:Start", {"x:Tax": -60})),
     (EIGEN, VIA_EIGEN, (), "open"),
