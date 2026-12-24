@@ -39,6 +39,26 @@ class Lid(NamedTuple):
     lid: tuple[str, str] | None  # namespace en naam van het lid, of None als de context die niet verklaart
 
 
+def _qnaam(tekst, namen):
+    """(namespace, naam) van een QName. Zonder voorvoegsel geldt de standaardnamespace van het bestand."""
+    prefix, _, naam = (tekst or "").strip().rpartition(":")
+    return namen.get(prefix, ""), naam
+
+
+def _eenheid(unit, namen):
+    """De eenheid in de schrijfwijze van Companyfacts (`USD`, `shares` of `USD/shares`), of None bij een andere eenheid."""
+    def maat(ouder):
+        maten = ouder.findall(_I + "measure") if ouder is not None else []
+        return _qnaam(maten[0].text, namen) if len(maten) == len(ouder if ouder is not None else ()) == 1 else (None, None)
+
+    breuk, aandelen = unit.find(_I + "divide"), (_I[1:-1], "shares")
+    if breuk is None:
+        uri, naam = maat(unit)
+        return naam if uri == ISO4217 or (uri, naam) == aandelen else None
+    uri, naam = maat(breuk.find(_I + "unitNumerator"))
+    return f"{naam}/shares" if uri == ISO4217 and maat(breuk.find(_I + "unitDenominator")) == aandelen else None
+
+
 def _leden(entiteit, namen):
     """De expliciete leden van het segment, of None bij een andere opbouw van de entiteit."""
     segment = entiteit.find(_I + "segment")
@@ -47,18 +67,17 @@ def _leden(entiteit, namen):
 
     def standaard(naam):
         # De namespace van deze publicatie bepaalt de taxonomie, niet het voorvoegsel.
-        prefix, _, lokaal = (naam or "").strip().partition(":")
+        uri, lokaal = _qnaam(naam, namen)
         for taxonomie in (US_GAAP, SRT):
-            if lokaal and fasb_namespace(namen.get(prefix, ""), taxonomie):
+            if lokaal and fasb_namespace(uri, taxonomie):
                 return samengesteld(taxonomie, lokaal)
 
     leden = []
     for lid in segment:
         if lid.tag != "{http://xbrl.org/2006/xbrldi}explicitMember":
             return None
-        prefix, _, lokaal = (lid.text or "").strip().partition(":")
-        leden.append(Lid(standaard(lid.get("dimension")), standaard(lid.text),
-                         (namen[prefix], lokaal) if prefix in namen and lokaal else None))
+        uri, lokaal = _qnaam(lid.text, namen)
+        leden.append(Lid(standaard(lid.get("dimension")), standaard(lid.text), (uri, lokaal) if uri and lokaal else None))
     return leden
 
 
@@ -90,13 +109,8 @@ def _feiten(xml, cik, segmenten=None, segmentregels=None):
             einde = periode.findtext(_I + ("endDate" if start else "instant"))
             contexten[context.attrib["id"]] = start, einde
     for unit in parser.root.findall(_I + "unit"):
-        # Dezelfde schrijfwijze als Companyfacts: `USD`, `shares` en `USD/shares`.
-        maten = [m.text.strip().partition(":") for m in unit.iter(_I + "measure") if m.text]
-        namespaces = [namen.get(prefix) for prefix, _, _ in maten]
-        gedeeld = unit.find(_I + "divide") is not None
-        if (namespaces, gedeeld) in ((["http://www.xbrl.org/2003/iso4217"], False), ([_I[1:-1]], False),
-                                     (["http://www.xbrl.org/2003/iso4217", _I[1:-1]], True)):
-            munten[unit.attrib["id"]] = "/".join(naam for _, _, naam in maten)
+        if eenheid := _eenheid(unit, namen):
+            munten[unit.attrib["id"]] = eenheid
     prefixes = {uri: p for p, uri in namen.items()}
     feiten = defaultdict(lambda: defaultdict(list))
     delen = defaultdict(lambda: defaultdict(list))
@@ -214,10 +228,6 @@ def gebruikte_begrippen(bestanden, nummer, volledig):
 
 def _uit_instantie(inhoud):
     """De US GAAP-begrippen en de einddatums van alle feiten buiten het voorblad, ook van uitgesplitste, of niets en None."""
-    def qnaam(tekst):
-        prefix, _, lokaal = (tekst or "").strip().partition(":")
-        return namen.get(prefix, ""), lokaal
-
     namen, begrippen, contexten = {}, set(), set()
     try:
         parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
@@ -230,7 +240,7 @@ def _uit_instantie(inhoud):
         uri, _, naam = element.tag.removeprefix("{").partition("}")
         paren = [(uri, naam)]
         if uri == "http://xbrl.org/2006/xbrldi":
-            paren = [qnaam(element.get("dimension")), qnaam(element.text)]
+            paren = [_qnaam(element.get("dimension"), namen), _qnaam(element.text, namen)]
         begrippen.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
         if not dei_namespace(uri):
             contexten.add(element.get("contextRef"))
@@ -358,8 +368,7 @@ def verslagfeiten(inhoud, cik):
         return samengesteld(US_GAAP, naam) if fasb_namespace(uri, US_GAAP) else None
 
     def begrip(tekst):
-        prefix, _, naam = (tekst or "").strip().partition(":")
-        return standaard(namen.get(prefix, ""), naam) or f"#{(tekst or '').strip()}"
+        return standaard(*_qnaam(tekst, namen)) or f"#{(tekst or '').strip()}"
 
     contexten, eigen = {}, False
     for context in wortel.findall(_I + "context"):
@@ -378,16 +387,11 @@ def verslagfeiten(inhoud, cik):
     if not eigen:
         raise ValueError("De XBRL-instantie hoort bij een andere onderneming.")
 
-    def munt(maat):
-        prefix, _, code = (maat or "").strip().partition(":")
-        return code if namen.get(prefix) == ISO4217 else None
-
     eenheden = {}
     for unit in wortel.findall(_I + "unit"):
-        teller, noemer = (unit.findtext(f"{_I}divide/{_I}{deel}/{_I}measure", "") for deel in ("unitNumerator", "unitDenominator"))
-        per_stuk = noemer.strip().rpartition(":")[2] == "shares"
-        if valuta := munt(teller if per_stuk else unit.findtext(_I + "measure") if len(unit) == 1 else None):
-            eenheden[unit.get("id")] = valuta, per_stuk
+        munt, _, per_stuk = (_eenheid(unit, namen) or "shares").partition("/")
+        if munt != "shares":
+            eenheden[unit.get("id")] = munt, bool(per_stuk)
 
     opgaven = defaultdict(list)
     for feit in wortel:

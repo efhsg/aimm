@@ -203,7 +203,8 @@ def _teller(uitkomst, aanwijzing):
 def _verloop(pub, start, eind, munt, lees, bron, moeder):
     """De kolommen en totalen die bewijzen dat het eigen vermogen van de moeder het hele jaar alleen gewoon kapitaal en reserves bevatte,
     of None. De kolommen tellen op beide balansdatums op tot dat vermogen, en elke kolom loopt met bekende mutaties van begin- naar
-    eindstand. Een onbekende kolom of mutatie, of een som die niet sluit, laat de vraag open."""
+    eindstand. De winst van het jaar staat in de reserves en elke kolom heeft een gemelde mutatie over het hele jaar: een ontbrekend
+    verloop is geen nul. Een onbekende kolom of mutatie, of een som die niet sluit, laat de vraag open."""
     g, tabel = pub.grondslag, pub.grondslag.verloop
     if pub.grondslag is _SEC and (not any(lees(b, False) for b in _US_GEDEELD["boekwaarde"]["gewoon_kapitaal"])
                                   or any(lees(b, False) for b in _US_GEDEELD["boekwaarde"]["algemeen_kapitaal"])):
@@ -212,7 +213,9 @@ def _verloop(pub, start, eind, munt, lees, bron, moeder):
     richting = {**dict.fromkeys(tabel["erbij"], 1), **dict.fromkeys(tabel["eraf"], -1)}
     standen, mutaties = {}, {}
     for (begrip, van, tot, eenheid, lid), waarde in pub.kolommen().items():
-        if eenheid != munt or waarde == 0 or lid in tabel["buiten_beeld"]:
+        # Een gemelde nul in een bekende mutatie is ook verloop; in een andere kolom of post voegt zij niets toe.
+        nul = waarde == 0 and not (lid in {*tabel["gewoon"], *tabel["reserves"]} and van and begrip in richting)
+        if eenheid != munt or nul or lid in tabel["buiten_beeld"]:
             continue
         if not van and tot in (begin, eind) and begrip in tabel["standen"]:
             if standen.setdefault((lid, tot), waarde) != waarde:
@@ -230,9 +233,12 @@ def _verloop(pub, start, eind, munt, lees, bron, moeder):
         som = sum((standen.get((lid, dag), 0) for lid in leden), Decimal(0))
         if not totaal or not any((lid, dag) in standen for lid in tabel["gewoon"]) or som != lees(totaal, False, dag=dag):
             return None
+    winst_gemeld = {posten[b] for lid, posten in mutaties.items() if lid in tabel["reserves"] for b in (g.moeder, g.groep) if b in posten}
+    if winst_gemeld != {lees(moeder)}:
+        return None
     for lid in leden:
         posten = mutaties.get(lid, {})
-        if None in posten.values() or not posten.keys() <= richting.keys():
+        if not posten or None in posten.values() or not posten.keys() <= richting.keys():
             return None
         if standen.get((lid, begin), 0) + sum(richting[b] * w for b, w in posten.items()) != standen.get((lid, eind), 0):
             return None

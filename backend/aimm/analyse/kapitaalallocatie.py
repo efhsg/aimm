@@ -42,8 +42,9 @@ def _boekjaar(rij, winst, bron, uitkering):
     marge = _marge(teller, terugval)
     context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind"), "status": "gerapporteerd"}
     aandeel = voor_soort(winst.get("bedragen", {}), "gewoon") or {}
-    return {"moeder": {**context, "bedrag": moeder["waarde"], "afronding": _marge(moeder, terugval)} if "waarde" in moeder else {"reden": moeder["reden"]},
-            "teller": {**context, "bedrag": teller["waarde"], "afronding": marge, "bewezen": teller["status"] == "bewezen"} if "waarde" in teller else None,
+    return {"moeder": {**context, "bedrag": moeder["waarde"], "afronding": _marge(moeder, terugval), "opgegeven": _marge(moeder)} if "waarde" in moeder else {"reden": moeder["reden"]},
+            "teller": {**context, "bedrag": teller["waarde"], "afronding": marge, "opgegeven": _marge(teller),
+                       "bewezen": teller["status"] == "bewezen"} if "waarde" in teller else None,
             "aandeel": {**aandeel, "marge": _marge_per_aandeel(bron, aandeel)}, "grondslag": _grondslag(bron, aandeel),
             "gemeld": _gemeld(bron.get("aantal"), aandeel), "afgeleid": _afgeleid(bron, teller, marge, per_aandeel),
             "inkoop": inkoop,
@@ -52,9 +53,10 @@ def _boekjaar(rij, winst, bron, uitkering):
                                        "alle_soorten": "alle" in winst.get("bedragen", {}) or None}.items() if v is not None}}
 
 
-def _marge(uitkomst, terugval):
+def _marge(uitkomst, terugval=Decimal(0)):
     """Hoeveel een bedrag door afronding kan afwijken: de marges van al zijn bronbedragen samen, ook van wat ervan afging. Zonder
-    opgegeven nauwkeurigheid telt de eenheid waarop de bedragen van het jaar eindigen."""
+    opgegeven nauwkeurigheid telt `terugval`: voor een grens de eenheid waarop de bedragen van het jaar eindigen, voor een
+    aansluiting niets, want ruimte die het verslag niet geeft, bewijst geen aansluiting."""
     return sum((Decimal(f["marge"]) if "marge" in f else terugval for f in uitkomst.get("feiten") or [{}]), Decimal(0))
 
 
@@ -92,7 +94,7 @@ def _gemeld(aantal, aandeel):
     if aandeel.get("waarde") is None:
         return {"reden": "Zonder winst per aandeel staat niet vast op welke aandelenbasis het gemelde aantal staat."}
     return {"waarde": _op_basis(Decimal(aantal["waarde"]), aandeel), "ruw": Decimal(aantal["waarde"]),
-            "marge": _marge({"feiten": [aantal["feit"]]}, halve_eenheid([aantal["waarde"]])), "breuken": aandeel["breuken"],
+            "marge": _marge({"feiten": [aantal["feit"]]}), "breuken": aandeel["breuken"],
             "verlies": Decimal(aandeel["gemeld"]) < 0}
 
 
@@ -208,7 +210,8 @@ def _keten(van, begin, tot, eind, methode, tellers, deel, per_aandeel):
         *(b["grondslag"] and f"Over {jaar} geldt: {b['grondslag'][0].lower()}{b['grondslag'][1:]}" for jaar, b in ((van, begin), (tot, eind))),
         reden, deel.get("reden"),
         "In het verliesjaar tellen mogelijke aandelen niet mee." if deel.get("telling") else None,
-        *(_sluit(jaar, b, soort) for jaar, b in ((van, begin), (tot, eind)) if methode == "gemeld"))), None)
+        *(_sluit(jaar, b, soort) for jaar, b in ((van, begin), (tot, eind)) if methode == "gemeld"),
+        _rest(winst, deel, per_aandeel))), None)
     if reden:
         uit["reden"] = reden
         if "groei" in winst and "groei" in per_aandeel:
@@ -216,14 +219,25 @@ def _keten(van, begin, tot, eind, methode, tellers, deel, per_aandeel):
     return uit
 
 
+def _rest(winst, deel, per_aandeel):
+    """Waarom de twee stappen samen de verandering per aandeel niet verklaren, of None. Elk jaar kan binnen een grove afronding sluiten
+    terwijl winst en aantal niet bewegen. Een tiende is ook de grens waaronder de conclusie een stap klein noemt."""
+    if not all("groei" in stap for stap in (winst, deel, per_aandeel)):
+        return None
+    w, d, uitkomst = ((1 + Decimal(stap["groei"]) / 100).ln() for stap in (winst, deel, per_aandeel))
+    if abs(uitkomst - w - d) * 10 > abs(uitkomst) and uitkomst:
+        return "De afgeronde winst en aantallen verklaren samen niet de verandering van de winst per aandeel."
+    return None
+
+
 def _sluit(jaar, b, soort):
     """Waarom de winst in dit jaar niet binnen de afronding gelijk is aan het gemelde aantal maal de winst per aandeel, of None."""
     aantal, per_aandeel, winst = b["gemeld"]["ruw"], Decimal(b["aandeel"]["gemeld"]), Decimal(b[soort]["bedrag"])
     d_aantal, d_aandeel = b["gemeld"]["marge"], b["aandeel"]["marge"]
     laag, hoog = (aantal - d_aantal) * (per_aandeel - d_aandeel), (aantal + d_aantal) * (per_aandeel + d_aandeel)
-    if laag <= winst + b[soort]["afronding"] and winst - b[soort]["afronding"] <= hoog:
+    if laag <= winst + b[soort]["opgegeven"] and winst - b[soort]["opgegeven"] <= hoog:
         return None
-    return f"In {jaar} is de winst niet gelijk aan het gemelde aantal aandelen maal de winst per aandeel, ook niet binnen de afronding."
+    return f"In {jaar} is de winst niet gelijk aan het gemelde aantal aandelen maal de winst per aandeel, ook niet binnen de opgegeven afronding."
 
 
 # ---------------------------------------------------------------- inkoop
