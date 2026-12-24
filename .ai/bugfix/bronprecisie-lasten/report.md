@@ -26,12 +26,17 @@ als de jaarlast op gebruiksrechten, ook bij bedragen uit toegestane tabellen.
   waar de betekenis gelijk is. Exacte feiten krijgen geen extra ruimte.
   Ga bij tabellen uit van de bewezen schaal en weergegeven precisie.
   Onbekende precisie en eindnullen rechtvaardigen geen extra marge.
-- Behoud de voorrang van direct bewijs en het bestaande onderscheid tussen
-  ontbrekend en tegenstrijdig bewijs. Een materiële tegenspraak mag niet via
-  een andere afleiding alsnog zekerheid worden. Behoud herkomst en reden.
-  Beperk alleen de afhankelijke uitkomst en laat onafhankelijke gegevens staan.
+- Direct bewijs houdt voorrang. Ontbrekend bewijs mag worden aangevuld.
+  Bij een materiële tegenspraak blijft alleen de afhankelijke uitkomst open
+  met herkomst en reden. Een mutatiestaat volstaat dan alleen als die de
+  tegenspraak aantoonbaar oplost. Voor hetzelfde boekjaar en dezelfde groep
+  gaat een volledige, sluitende publicatie voor als die volgens de bestaande
+  [publicatievolgorde](../../../backend/aimm/normalisatie/publicaties.py)
+  aantoonbaar later is. Een eerdere publicatie of een publicatie met
+  onzekere volgorde heft de tegenspraak niet op.
 - Beperk het werk tot de aansluiting van deze lasten en dezelfde fout waar
-  die aantoonbaar terugkeert. Geen nieuwe tabelvormen, teksttoestemmingen of
+  die bij aansluitingen in Normalisatie aantoonbaar terugkeert.
+  Geen nieuwe tabelvormen, teksttoestemmingen of
   uitzonderingen per onderneming. Geen uitbreiding van de bronopvraag.
   Geef de voorkeur aan de kleinste oplossing die voor kwaliteit en prijs volstaat.
 
@@ -41,6 +46,12 @@ als de jaarlast op gebruiksrechten, ook bij bedragen uit toegestane tabellen.
    bij nauwkeurige rapportage wordt ontdekt en een door beide bronnen verklaarde
    afronding blijft toegestaan. Laat zien dat dezelfde regel geldt voor de
    leaselast en dat nullen, ook bij nul zelf, de marge niet bepalen.
+   Toon dat bij een onverklaarde tegenspraak in de nieuwste publicatie de
+   vervangingsbehoefte en het verschil met de investeringen openblijven met
+   reden, ook als de mutatiestaat of een eerdere publicatie een bedrag biedt.
+   De vaststaande investeringen blijven zichtbaar. Keer voor dezelfde groep
+   en hetzelfde boekjaar de publicatievolgorde om en toon dat beide uitkomsten
+   dan volgen uit de aantoonbaar latere, volledige en sluitende publicatie.
    Behoud het bestaande bewijs voor sluitende tabellen en tegenstrijdige posten.
    Breid alleen de kleinste relevante proef uit.
 2. Vergelijk op de opgeslagen selectie en het register normalisatie en gevolgen
