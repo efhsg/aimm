@@ -2,14 +2,14 @@
 
 ## Symptoom
 
-Na [#147](../.archive/broncache-lezen-en-koppelen/report.md) kan een belegger bij een
+Na [#147](../broncache-lezen-en-koppelen/report.md) kan een belegger bij een
 fout in een oude levering het voorbehoud bij de getoonde cijfers verliezen.
 Een beheerder kan bij geweigerde toegang ten onrechte lezen dat een bestand
 ontbreekt. Beide fouten zijn op `bcccb67` gereproduceerd met nagebootste fouten.
 
 ## Oorzaak en bronproef
 
-- [melding](../../../backend/aimm/app.py) kiest met `or` tussen onafhankelijke
+- [melding](../../../../backend/aimm/app.py) kiest met `or` tussen onafhankelijke
   redenen. Geef een oudere en een gekozen nieuwere reeks mee. De gekozen reeks
   meldt onder `onbereikbaar` het jaarverslag 2025. Zonder leesfout zie je het jaar
   en dat alleen afhankelijke uitkomsten openblijven. Met een GLEIF-leesfout
@@ -17,7 +17,7 @@ ontbreekt. Beide fouten zijn op `bcccb67` gereproduceerd met nagebootste fouten.
   opvraagfout en de aanwezigheidscontrole kunnen andere informatie verdringen.
 - Laat alleen in een proef de bestandscontrole (`os.stat`) van GLEIF bij
   Shell Amsterdam, levering `7012c9d6e20c`, falen met PermissionError.
-  [Broncache](../../../backend/aimm/opslag.py) meldt bij controle van de levering
+  [Broncache](../../../../backend/aimm/opslag.py) meldt bij controle van de levering
   ‘1 bestanden ontbreken’. De gebruikte ja/nee-vraag aan het bestandssysteem
   verliest de oorzaak. Ook bij het kiezen tussen een eigen en gedeelde cache
   kan een leesfout zo voor afwezigheid doorgaan.
@@ -69,7 +69,7 @@ en wat er misging. De beheerder kan de juiste bron herstellen.
 3. Vergelijk de geraakte routes vóór en na met de bestaande proeven. Controleer
    dat bij normale invoer dezelfde leveringen en analyses beschikbaar zijn.
    Rapporteer wat de tegenproeven aantonen en welke risico’s overblijven.
-   Hergebruik bestaande tests volgens [CLAUDE.md](../../../CLAUDE.md).
+   Hergebruik bestaande tests volgens [CLAUDE.md](../../../../CLAUDE.md).
 
 ## Reparatie
 
@@ -78,12 +78,12 @@ of iets bestaat. Die geven ook bij geweigerde toegang ‘nee’, waardoor de oor
 
 **Herstel bij de bestaande eigenaren.**
 
-- [Opslag](../../../backend/aimm/opslag.py) kent één bestaanscontrole. Alleen bevestigd ontbreken telt als afwezig,
+- [Opslag](../../../../backend/aimm/opslag.py) kent één bestaanscontrole. Alleen bevestigd ontbreken telt als afwezig,
   ook bij de terugval van de eigen naar de gedeelde cache en vóór het bewaren of publiceren. Elke leesfout wordt een
   `Bronfout` met levering, bron, begin van de SHA-256 en oorzaak. `gebreken` vervangt `ontbrekend`.
-- [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) noemt eerst wat aan de getoonde cijfers ontbreekt en
+- [Normalisatie](../../../../backend/aimm/normalisatie/__init__.py) noemt eerst wat aan de getoonde cijfers ontbreekt en
   daarna waarom de nieuwste levering is afgevallen, met alleen het verschil als dat duidelijk is. De keuze is gelijk.
-- [De applicatie](../../../backend/aimm/app.py) voegt voorbehoud, opvraagfout en actuele bronfouten samen. Een
+- [De applicatie](../../../../backend/aimm/app.py) voegt voorbehoud, opvraagfout en actuele bronfouten samen. Een
   opvraagfout staat er met haar tijdstip en in de verleden tijd; wat nu geldt, volgt na ‘Op dit moment’. Alleen
   hetzelfde bestand met dezelfde oorzaak wordt ingekort. Bij een andere oorzaak staan beide er.
 - Openen start geen bronvraag voor een levering die er is maar niet te lezen is. Een onleesbare levering van vóór de
@@ -124,7 +124,7 @@ De bestaande meldingstest bewaakt nu ook de combinatie en de wisselende oorzaak.
 Shell publiceerde over 2021 een Brits en een Nederlands verslag. Die telden als één, waardoor het extra ontbrekende
 verslag verdween en de slotzin ‘Zij bevat geen bruikbare jaarcijfers’ overbleef. De keuze telt ze wel apart.
 
-**Herstel.** [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) vergelijkt nu de hele vermelding, elk
+**Herstel.** [Normalisatie](../../../../backend/aimm/normalisatie/__init__.py) vergelijkt nu de hele vermelding, elk
 eenmaal, net als de keuze. Mist de nieuwste levering meer bestanden, dan noemt de uitleg dus altijd minstens één
 verschil. De zin dat de getoonde cijfers een jaar wel bevatten, vervalt als over dat jaar ook daar een bestand ontbreekt.
 
@@ -151,12 +151,12 @@ bestand van de gekozen levering terwijl haar cijfers al waren bijgewerkt.
 
 **Herstel.**
 
-- [De applicatie](../../../backend/aimm/app.py) meldt alleen een fout bij een voorbehoud, een geldige opvraagfout of een
+- [De applicatie](../../../../backend/aimm/app.py) meldt alleen een fout bij een voorbehoud, een geldige opvraagfout of een
   onleesbare levering die de getoonde cijfers of hun actualiteit raakt: de gekozen, een nieuwere, of elke levering als
   er geen cijfers zijn. Elk ander gebrek aan een bronbestand is een `opmerking`; de status blijft dan ‘gereed’.
-- De [gedeelde melding](../../../frontend/app/verslagmelding.tsx) toont die opmerking neutraal op beide tabbladen en in het
+- De [gedeelde melding](../../../../frontend/app/verslagmelding.tsx) toont die opmerking neutraal op beide tabbladen en in het
   cijferpakket, onder ‘Niet elk bronbestand is beschikbaar.’ Bron, levering en oorzaak blijven zichtbaar.
-- De [beheeropdracht](../../../scripts/broncache.py) geeft rond het bewaren ook een leesfout van Opslag door als gerichte stop.
+- De [beheeropdracht](../../../../scripts/broncache.py) geeft rond het bewaren ook een leesfout van Opslag door als gerichte stop.
 - De bestaanscontrole van Opslag telde een map op de plaats van een bronbestand als aanwezig. Dat is nu een leesfout.
 
 **Bewijs.**
@@ -172,3 +172,62 @@ bestand van de gekozen levering terwijl haar cijfers al waren bijgewerkt.
 
 De nieuwere volledige levering in de browserproef is een kopie van de echte reeks met een latere ophaaltijd. Het tabblad
 Prijs haalde daarbij de gewone koersbronnen op; er is geen jaarstuk opgevraagd.
+
+<!-- promptmanager-loop-run-trace run=744 -->
+### Runspoor AIMM #149
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #149 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #149
+- Keten: `Bugfix`
+- Branch: `delivery/run-744-bronmeldingen-en-toegang` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6cedd8e0d769`, spec `6444032c83b1`
+
+#### Release
+
+- Releasecommit: `31bb48c568d3`
+- Mergecommit: `4e55eb6c18a0`
+- Gedeployde commit: `4e55eb6c18a0`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6cedd8e0d769`, spec `6444032c83b1`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6cedd8e0d769`, spec `6444032c83b1`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6cedd8e0d769`, spec `6444032c83b1`
+- Eerdere controlerondes: 2
+
+#### Hoofdbranch
+
+- Hoofdbranch `0c059dd9de16` samengevoegd na de acceptatie: merge `31bb48c568d3`
+- Controles op het samengevoegde resultaat (item #12869): overgenomen van item #12857, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e02c38a08120`, spec `6444032c83b1`, bevindingen: 4
+  - hoog: De vergelijking voegt verschillende publicaties met hetzelfde soort, boekjaar en einde samen, waardoor bij volledige normalisatie van Shell met eerst het Britse en daarna ook het Nederlandse jaarverslag 2021 weggelaten ten onrechte staat dat de nieuwere levering geen bruikbare jaarcijfers bevat, te…
+  - middel: Een leesfout uitsluitend bij een oudere levering geeft ook bij succesvolle verwerking van de volledige nieuwste levering de status ‘mislukt’ en op beide tabbladen en in het cijferpakket de kop ‘Jaarcijfers vernieuwen mislukt’, waardoor de belegger ten onrechte aan de actualiteit van de getoonde cij…
+  - middel: De nieuwe bestaanscontrole negeert het bestandstype, waardoor een map op de plaats van het Shell-GLEIF-bestand bij de aanwezigheidscontrole geen gebrek oplevert en ook de bescherming bij opruimen een onbruikbare bron als aanwezig aanmerkt.
+  - laag: De beheeropdracht vangt rond het openen van de bewaarcontext alleen Ontbreekt af, zodat een Bronfout bij het controleren of opschonen van de cache vóór de opvraag als Python-traceback eindigt in plaats van als de gebruikelijke gerichte stopmelding.
+  - Tegelijk met de controles (item #12843): controles green in 62 s, review in 133 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `d8cd9ea6cbd1`, spec `6444032c83b1`, bevindingen: 2
+  - hoog: Bij de volledig genormaliseerde Shell-levering 7012c9d6e20c met zeven boekjaren verandert uitsluitend een nagebootste leesfout bij een oudere levering de status van ‘gereed’ in ‘mislukt’, waardoor beide tabbladen en het cijferpakket ten onrechte melden dat vernieuwen mislukt is en de belegger aan a…
+  - laag: Een nagebootste toegangsweigering bij de controle van de bronnenmap laat een Bronfout uit main ontsnappen doordat de buitenste afhandeling van bewaren alleen Ontbreekt opvangt, waardoor de beheerder een Python-traceback krijgt in plaats van de gebruikelijke gerichte stopmelding.
+  - Tegelijk met de controles (item #12850): controles green in 73 s, review in 104 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `6cedd8e0d769`, spec `6444032c83b1`, bevindingen: 2
+  - middel: Bij een na de mislukte opvraag opgehaalde levering die wegens een leesfout nog geen genormaliseerde reeks heeft, gebruikt de applicatie de beschikbare ophaaltijd wel voor de actualiteitscontrole maar niet voor het vervallen van de oude opvraagfout, waardoor de belegger naast de actuele leesfout een…
+  - laag: Bij gelijktijdige toegangsweigering voor een levering en haar bevestiging groepeert bronmeldingen beide onder de hoofdlevering, waardoor de bevestiging met haar eigen broncontext verdwijnt achter een aantal andere bestanden en de beheerder die afzonderlijke herstelplek niet ziet.
+  - Tegelijk met de controles (item #12857): controles green in 69 s, review in 96 s
+
+#### Acceptatieproeven
+
+- Versie `1f870b2dc448`: AFKEUREN
+
+#### Eigenaarsbesluiten
+
+- 2026-12-24 01:08:44: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
