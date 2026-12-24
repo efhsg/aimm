@@ -19,16 +19,17 @@ export function Verslagverwachting({ verslag }: { verslag?: Verslag | null }) {
     eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>;
 }
 
-/** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte. `getroffen`: wat op dit
+/** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte, of een opmerking over een
+    bronbestand dat de getoonde cijfers niet raakt. `getroffen`: wat op dit
     tabblad op de getoonde cijfers rust. */
-export function Ophaalmelding({ cijfers: { fout, volledig }, getroffen, knop }: {
+export function Ophaalmelding({ cijfers: { fout, opmerking, volledig }, getroffen, knop }: {
   cijfers: Jaarcijfers; getroffen: string; knop?: ReactNode;
 }) {
   const laatste = volledig?.jaren.at(-1)?.jaar;
   const deels = !!volledig?.onbereikbaar?.length;
   // Een nieuwe ophaalbeurt wist de fout van de vorige, niet wat aan de getoonde cijfers ontbreekt.
   const reden = fout || (deels && "Niet elk bestand was bereikbaar. Alleen uitkomsten die daarop rusten, blijven open.");
-  if (!reden) return null;
+  if (!reden) return opmerking ? <Melding soort="info" kop="Niet elk bronbestand is beschikbaar.">{opmerking}</Melding> : null;
   return <Melding soort="fout" kop={!laatste ? "Jaarcijfers ophalen mislukt." : deels ? "Jaarcijfers deels opgehaald."
     : "Jaarcijfers vernieuwen mislukt."} knop={knop}>
     {reden}{volledig && laatste && <> {deels ? "Je ziet" : `${getroffen} met`} de jaarcijfers tot en met {laatste}, opgehaald op{" "}

@@ -13,7 +13,7 @@ from aimm.brondata import Bronbestand
 from aimm.normalisatie import PUBLICATIEKEUZE
 from aimm.noteringen import Notering
 from aimm.opruimen import ruim_op
-from aimm.opslag import Aandelen, Broncache, Jaarcijfers, kenmerk
+from aimm.opslag import Aandelen, Broncache, Bronfout, Jaarcijfers, kenmerk
 
 LEI = "LEI:" + "0" * 19 + "1"
 
@@ -63,7 +63,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
                 assert ruim_op(db, opslag).gestopt
             # Een onleesbaar register is geen leeg register.
             (tmp_path / "register").chmod(0o300)
-            with pytest.raises(PermissionError):
+            with pytest.raises(Bronfout, match="Geen toegang"):
                 ruim_op(db, opslag)
             (tmp_path / "register").chmod(0o700)
             assert len(opslag.overzicht()) == 6 and len(list((tmp_path / "bronnen").glob("*/*"))) == 11
@@ -73,7 +73,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             assert oordeel.bestanden
             assert opslag.actuele_levering("CIK:1") == gekozen
             for id_ in (gekozen, onbruikbaar, enig_bewijs):
-                assert not opslag.ontbrekend(id_) and opslag.levering(id_).bestanden
+                assert not opslag.gebreken(id_) and opslag.levering(id_).bestanden
             assert len(cache.register()) == 2
             assert not ruim_op(db, opslag).weg
 

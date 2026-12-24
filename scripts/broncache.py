@@ -16,7 +16,7 @@ from datetime import datetime
 
 from aimm import normalisatie
 from aimm.bronlevering import Gedeeld, lever
-from aimm.opslag import Broncache, Ontbreekt, Vermelding
+from aimm.opslag import Broncache, Leesfout, Ontbreekt, Vermelding
 
 
 def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
@@ -25,6 +25,8 @@ def _zelfstandig(cache, isin, code, lijst, verwacht, sleutel, voorgangers):
     try:
         return (cache.beschikbaar(isin, lijst, verwacht)[0] in (sleutel, None)
                 and cache.voorgangers(sleutel, lijst, verwacht) == voorgangers)
+    except Leesfout:
+        raise
     except ValueError:
         return False
 
@@ -42,7 +44,7 @@ def main(map_, opdracht, *rest):
         # Zolang deze opdracht bewaart, ruimt de app niets op.
         with cache.bewaren():
             return _voer_uit(cache, opdracht, *rest)
-    except Ontbreekt as fout:
+    except (Ontbreekt, Leesfout) as fout:
         print(f"Gestopt: {fout}", file=sys.stderr)
         return 1
 

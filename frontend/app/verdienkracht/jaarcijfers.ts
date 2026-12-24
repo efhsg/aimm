@@ -13,6 +13,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
   const [klik, vernieuw] = useState<string>();
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
+  const [opmerking, noteer] = useState("");
   const [begin, start] = useState<number>();
   // Een nieuwe versie van AIMM onderbrak de klik op Opnieuw ophalen; het adres wisselt daarna met het tabblad.
   const [onderbroken] = useState(() => update?.actie === "verversen" && update.url === location.href);
@@ -64,6 +65,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
           start(Date.now() - data.seconden * 1000);
         }
         meld(data.fout ?? "");
+        noteer(data.opmerking ?? "");
         if (data.status !== "bezig") return;
         stap = "status";
       } catch {
@@ -81,6 +83,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
 
   function ververs() {
     meld("");
+    noteer("");
     onthoud(undefined);
     start(undefined);
     zetStatus("bezig");
@@ -89,5 +92,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
 
   return { volledig, vorigeAnalyse, status,
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
-    bezig: status === "bezig" || status === "onbekend", fout, begin, ververs, onderbroken: onderbroken && !klik };
+    bezig: status === "bezig" || status === "onbekend", fout,
+    /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */
+    opmerking, begin, ververs, onderbroken: onderbroken && !klik };
 }

@@ -235,20 +235,52 @@ def reden(reeks):
         return None
     if not (bestanden := reeks.get("onbereikbaar")):
         return reeks.get("reden")
-    namen = [f"{b['soort']} {b['boekjaar']}" + (f" ({', '.join(b['landen'])})" if b["landen"] else "") for b in bestanden]
-    return ("Wel gepubliceerd, maar niet op te halen bij het ESEF-register: "
-            f"{', '.join(namen[:-1]) + ' en ' + namen[-1] if len(namen) > 1 else namen[0]}.")
+    return f"Wel gepubliceerd, maar niet op te halen bij het ESEF-register: {_opsomming(map(_bestandsnaam, bestanden))}."
+
+
+def _bestandsnaam(b):
+    return f"{b['soort']} {b['boekjaar']}" + (f" ({', '.join(b['landen'])})" if b["landen"] else "")
+
+
+def _opsomming(delen):
+    *eerste, laatste = delen
+    return f"{', '.join(eerste)} en {laatste}" if eerste else laatste
 
 
 def voorbehoud(reeksen, actueel):
-    """Waarom een nieuwere levering de actuele niet verdringt, of wat aan de actuele levering ontbreekt; anders None."""
+    """Wat aan de actuele levering ontbreekt en waarom een nieuwere levering haar niet verdringt; anders None."""
     nieuwste = max(reeksen, key=lambda levering: _tijd(reeksen[levering]), default=None)
-    reeks = reeksen.get(actueel)
-    if _tijd(reeksen.get(nieuwste)) > _tijd(reeks):
-        return reden(reeksen[nieuwste]) or "De nieuwe levering bevat geen bruikbare jaarcijfers."
+    reeks, delen = reeksen.get(actueel), []
     if reeks and reeks.get("onbereikbaar"):
-        return f"{reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open."
-    return None
+        delen.append(f"{reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open.")
+    if _tijd(reeksen.get(nieuwste)) > _tijd(reeks):
+        delen.append(f"De nieuwste levering is niet gekozen. {_niet_gekozen(reeksen[nieuwste], reeks or {})}")
+    return " ".join(delen) or None
+
+
+def _niet_gekozen(nieuw, gekozen):
+    """Waarom `gegevensbasis` de nieuwste reeks laat liggen, zonder te herhalen wat aan de gekozen reeks al ontbreekt."""
+    if verouderd(nieuw):
+        return "Zij kon niet worden bijgewerkt."
+    mist, gemist = (r.get("onbereikbaar", ()) for r in (nieuw, gekozen))
+    # Elke vermelding telt eenmaal: over hetzelfde boekjaar kunnen meer verslagen zijn gepubliceerd.
+    extra, rest = [], list(gemist)
+    for b in mist:
+        if b in rest:
+            rest.remove(b)
+        else:
+            extra.append(b)
+    if extra:
+        zin = (f"Daarin {'ontbreken' if len(extra) > 1 else 'ontbreekt'} ook {_opsomming(map(_bestandsnaam, extra))}."
+               if gemist and not rest else reden(nieuw))
+        jaren = sorted({b["boekjaar"] for b in extra} & {rij.get("jaar") for rij in gekozen.get("jaren", ())}
+                       - {b["boekjaar"] for b in gemist})
+        return zin + (f" De getoonde cijfers bevatten {_opsomming(map(str, jaren))} wel." if jaren else "")
+    if nieuw["reden"] and not mist:
+        return nieuw["reden"]
+    if heeft_jaarcijfers(nieuw) and not nieuw["bevestigd"]:
+        return "Haar identificatie bevestigt de onderneming niet."
+    return "Zij bevat geen bruikbare jaarcijfers."
 
 
 def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
