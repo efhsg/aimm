@@ -85,3 +85,5 @@ In de eerdere proeven misten alle vijf rollen de schuld. In deze ronde noemde é
 De eerste spec wordt "Groeit de winst mee met de omzet?": zij komt bij vijf bedrijven
 terug en vraagt geen nieuwe bron. Het boekjaar van 53 weken kan daarin mee als voorbehoud
 bij de groei. Erwin kiest.
+
+De conceptspec staat in [Groeit de winst mee met de omzet?](../../../../.ai/features/groei-van-omzet-tot-winst/spec.md).
