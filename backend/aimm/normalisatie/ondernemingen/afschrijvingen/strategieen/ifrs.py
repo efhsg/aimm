@@ -1,9 +1,7 @@
-"""De afschrijvingen op dezelfde activasoorten als de bruto kasinvesteringen.
+"""IFRS (ESEF): het volledige brutototaal omvat materiële en immateriële activa.
 
-US GAAP: de aankoop betreft materiële activa, dus telt alleen de afschrijving daarop. IFRS: het volledige
-brutototaal omvat materiële en immateriële activa. Dan tellen alle afschrijvingen zonder bijzondere
-waardeverminderingen, min de last op gebruiksrechten, want die activa zijn niet met deze kasuitgave gekocht.
-Een directe XBRL-post gaat voor. De tabellezer is hier een uitdrukkelijke uitzondering van stap 09
+Dan tellen alle afschrijvingen zonder bijzondere waardeverminderingen, min de last op gebruiksrechten, want die activa
+zijn niet met deze kasuitgave gekocht. Een directe XBRL-post gaat voor. De tabellezer is hier een uitdrukkelijke uitzondering van stap 09
 voor de afschrijvingen en de leaselast. Zo'n bedrag heet overal "afgeleid uit tabel". Buiten deze module mag alleen
 `leasebetalingen` (stap 09j) een bedrag uit tekst gebruiken. Een tabelbedrag telt alleen als de tabel zelf boekjaar, groep en betekenis bewijst
 en het aansluit: op het gerapporteerde XBRL-totaal, of binnen een mutatiestaat die in elke richting sluit.
@@ -16,16 +14,14 @@ from decimal import Decimal
 from itertools import combinations
 from typing import NamedTuple
 
-from .. import koppeltabellen
-from ..lezers.toelichting import mutatiestaten, tabellen
-from ..lezers.xbrl import beste_feit, boekjaar, zelfde_bedrag
-from ..per_aandeel import _getal
-from ..publicaties import eerder, laatste
-from .kasposten import vaste_aankoop
+from .... import koppeltabellen
+from ....lezers.toelichting import mutatiestaten, tabellen
+from ....lezers.xbrl import beste_feit, boekjaar, zelfde_bedrag
+from ....per_aandeel import _getal
+from ....publicaties import eerder, laatste
+from ..bewijs import Open, bekende_totalen, enkel, toets_aankoop
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["vervanging"]
-_US = koppeltabellen.us_gaap("ondernemingen")["vervanging"]
-_US_KAS = koppeltabellen.us_gaap("ondernemingen")["kasposten"]
 TOELICHTINGEN = (*_IFRS["toelichting_afschrijvingen"], *_IFRS["toelichting_leases"], *_IFRS["mutatiestaten"])
 
 _UIT_TABEL = "afgeleid uit tabel"
@@ -33,15 +29,7 @@ _SLUIT_NIET = ("Geen tabelregel met afschrijvingen zonder bijzondere waardevermi
                "gerapporteerde totaal")
 
 
-class _Open(Exception):
-    """Het bedrag blijft open. `bekend` zijn de termen die wel vaststaan."""
-
-    def __init__(self, reden, bekend=()):
-        super().__init__(reden)
-        self.reden, self.bekend = reden, list(bekend)
-
-
-class _Tegenspraak(_Open):
+class _Tegenspraak(Open):
     """De publicatie noemt voor dit bedrag waarden die hun afronding niet verklaart. Ander bewijs vult het niet aan."""
 
 
@@ -58,7 +46,7 @@ class _Deel(NamedTuple):
     """De afschrijvingen of de leaselast volgens één publicatie: een bedrag, of de fout waardoor het open blijft."""
     bedrag: Decimal | None
     termen: list
-    fout: _Open | None
+    fout: Open | None
 
     @property
     def strijdig(self):
@@ -92,117 +80,15 @@ def _herhaald(posten, marges, feiten, sleutel):
             {**marges, **{tag: marge for tag, (_, marge) in beste.items()}})
 
 
-def vergelijkbaar(jaren, opties, toelichtingen, feiten):
-    """Vul elke kasopgave aan met de vergelijkbare afschrijvingen, een bovengrens daarvan of de reden.
-    `feiten`: per ESEF-publicatie de feiten zonder uitsplitsing, met elke herhaling."""
-    gelezen = {}
-
-    def lees(lezer, publicatie, begrippen):
-        # Lees een tekstblok alleen als een jaar het nodig heeft, en dan één keer.
-        for begrip in begrippen:
-            if (lezer, publicatie, begrip) not in gelezen:
-                gelezen[lezer, publicatie, begrip] = [
-                    (blok, deel) for blok, taal, html in toelichtingen[begrip].get(publicatie, ())
-                    for deel in lezer(html, taal)]
-            for blok, deel in gelezen[lezer, publicatie, begrip]:
-                yield begrip, blok, deel
-
-    for rij in jaren:
-        kas = rij.get("kas") or {}
-        if "bedragen" not in kas:
-            continue
-        bevestigd = kas.pop("aankoop_bevestigd", ())
-        sleutel = kas["start"], kas["datum"], kas["valuta"]
-        gemeld = {pub: gegevens for (pub, s), gegevens in opties[rij["jaar"]].items() if s == sleutel}
-        passend = {pub: posten for pub, (posten, _, _) in gemeld.items()}
-        try:
-            if any(pub.verslagperiode for pub in passend):
-                gewogen = {pub: _herhaald(posten, {tag: marge for tag, (_, marge) in bedragen.items()},
-                                          feiten.get(pub, ()), sleutel) for pub, (posten, _, bedragen) in gemeld.items()}
-                _ifrs(kas, {pub: posten for pub, (posten, _) in gewogen.items()},
-                      {pub: marges for pub, (_, marges) in gewogen.items()}, bevestigd, lees)
-            else:
-                _us_gaap(kas, passend)
-        except _Open as fout:
-            kas["ontbreekt"]["vervanging"] = fout.reden
-            kas["herkomst"]["vervanging"] = {"bekend": fout.bekend}
-
-
-def _enkel(posten, tag):
-    waarden = posten.get(tag, ())
-    return next(iter(waarden)) if len(waarden) == 1 and None not in waarden else None
-
-
 def _direct(posten, marges, tag, teken, referentie):
     """Het rechtstreekse feit met de opgegeven nauwkeurigheid, of None. Zonder opgave is er geen afrondingsruimte."""
     if len(waarden := set(posten.get(tag, ())) - {None}) > 1:
         raise _Tegenspraak("De publicatie noemt verschillende bedragen voor hetzelfde XBRL-begrip",
                            [[tag, 0, {"referentie": referentie, "waarde": str(w)}] for w in sorted(waarden)])
-    if (bedrag := _enkel(posten, tag)) is not None and bedrag >= 0:
+    if (bedrag := enkel(posten, tag)) is not None and bedrag >= 0:
         return _Bedrag(bedrag, marges.get(tag) or Decimal(0),
                        [[tag, teken, {"referentie": referentie, "waarde": str(bedrag)}]])
 
-
-def _bekende_totalen(posten_per_publicatie, tags):
-    """Gerapporteerde totalen die niet meetellen, uit de laatste publicatie die er een noemt."""
-    for pub in laatste([p for p, posten in posten_per_publicatie.items()
-                        if any(_enkel(posten, t) is not None for t in tags)])[:1]:
-        posten = posten_per_publicatie[pub]
-        tag = next(t for t in tags if _enkel(posten, t) is not None)
-        return [[tag, 0, {"referentie": pub.referentie, "waarde": str(_enkel(posten, tag))}]]
-    return []
-
-
-def _toets_aankoop(kas, bekend):
-    if vaste_aankoop(kas) is None:
-        raise _Open("De bruto kasinvesteringen staan niet volledig vast. Daardoor is onbekend op welke activa de "
-                    "afschrijvingen moeten slaan", bekend)
-    if kas["basis"] != "Hele groep":
-        raise _Open("De aankopen betreffen alleen voortgezette activiteiten. Voor de afschrijvingen is dat niet "
-                    "bevestigd", bekend)
-
-
-# ---- US GAAP
-
-def _us_gaap(kas, passend):
-    materieel, totaal = _US_KAS["afschrijving"], _US["totaal"]
-    _toets_aankoop(kas, _bekende_totalen(passend, (materieel, totaal)))
-    referentie = kas["herkomst"]["investeringen"]["referentie"]
-    # Een latere publicatie kan een post anders indelen; alleen die van de kasopgave zelf telt.
-    pub, posten = next((p, f) for p, f in passend.items() if p.referentie == referentie)
-    bekend = _bekende_totalen({pub: posten}, (materieel, totaal))
-    if "investeringen" in kas["grenzen"]:
-        # De materiële afschrijving dekt niet de soorten die in de niet ingedeelde post kunnen zitten.
-        raise _Open("Een niet ingedeelde betaling kan ook andere activa dan materiële omvatten, zoals immateriële. "
-                    "Passende afschrijvingen op al die activa zijn niet bevestigd", bekend)
-    if set(kas["bronnen"]["investeringen"]) != {_US_KAS["materieel"]}:
-        raise _Open("De aankopen omvatten meer dan materiële activa. Een passende afschrijving daarop is niet "
-                    "bevestigd", bekend)
-    if any(posten.get(t, {0}) != {0} for t in (*_US["uitputting"], _US_KAS["investeringen_beeindigd"])):
-        raise _Open("Uitputting of beëindigde activiteiten staan apart. De aansluiting op de aankopen is niet "
-                    "bevestigd", bekend)
-    bedrag = _enkel(posten, materieel)
-    if bedrag is None or bedrag < 0:
-        raise _Open("De publicatie van de kasstroom vermeldt geen afzonderlijke afschrijving op materiële activa"
-                    + (". Het gemelde totaal kan ook andere activa omvatten" if bekend else ""), bekend)
-    lease = _enkel(posten, _US["leaselast"])
-    termen = [[materieel, 1, {"referentie": referentie, "waarde": str(bedrag)}]]
-    herkomst = {"strategie": "afschrijving_op_materiele_activa", "termen": termen, "referentie": referentie}
-    kas["bedragen"]["vervanging"] = str(bedrag)
-    kas["herkomst"]["vervanging"] = herkomst
-    kas["uitleg"]["vervanging"] = "Afschrijving op materiële activa, passend bij de aankoop van materiële activa."
-    if lease != 0:
-        # Alleen de opname van de leaselast is onzeker; aftrek kan de schatting alleen verlagen.
-        kas["bovengrens"] = (
-            "De publicatie vermeldt geen afzonderlijke jaarlast op gebruiksrechten uit financiële leases"
-            if lease is None else "De publicatie vermeldt een jaarlast op gebruiksrechten uit financiële leases, "
-            "maar niet of die in de afschrijvingen zit")
-        kas["uitleg"]["vervanging"] += f" {kas['bovengrens']}. Het bedrag is daarom een bovengrens."
-        if lease is not None:
-            termen.append([_US["leaselast"], 0, {"referentie": referentie, "waarde": str(lease)}])
-
-
-# ---- IFRS
 
 def _tabelterm(plaats, regel, jaar, teken, waarde, referentie, voetnoot=None):
     _, cel, kolom, _ = regel.bedragen[jaar]
@@ -337,15 +223,15 @@ def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
                            [t for termen in _per_bedrag((b.waarde, b.termen) for b in gevonden) for t in termen])
     # Een uitsplitsing die wel op het totaal aansluit, geeft de bruikbaarste reden en bekende bedragen.
     _, reden, termen = max(afgewezen, key=lambda a: (a[0], bool(a[2])), default=(False, _SLUIT_NIET, []))
-    raise _Open(reden if toelichting else "De publicatie bevat geen leesbare tabel over de afschrijvingen in een "
-                "XBRL-tekstblok", termen)
+    raise Open(reden if toelichting else "De publicatie bevat geen leesbare tabel over de afschrijvingen in een "
+               "XBRL-tekstblok", termen)
 
 
 def _groepstotaal(posten, marges, referentie):
     """Het ene XBRL-totaal met waardeverminderingen, nadat alle waarden en begrippen ervoor zijn vergeleken."""
     totalen = [_direct(posten, marges, t, 0, referentie) for t in _IFRS["totaal_met_waardeverminderingen"] if t in posten]
     if not totalen or None in totalen:
-        raise _Open("De publicatie meldt geen eenduidig XBRL-totaal aan afschrijvingen")
+        raise Open("De publicatie meldt geen eenduidig XBRL-totaal aan afschrijvingen")
     if not (totaal := _eens(totalen)):
         raise _Tegenspraak("De publicatie noemt verschillende XBRL-totalen aan afschrijvingen",
                            [t for b in totalen for t in b.termen])
@@ -354,7 +240,7 @@ def _groepstotaal(posten, marges, referentie):
 
 def _directe_last(posten, marges, referentie):
     """De rechtstreeks gerapporteerde afschrijvingen, of None als niet vaststaat dat waardeverminderingen erbuiten vallen."""
-    apart = any(_enkel(posten, t) is not None for t in _IFRS["waardeverminderingen_apart"])
+    apart = any(enkel(posten, t) is not None for t in _IFRS["waardeverminderingen_apart"])
     # Publicaties gebruiken de kaspost ook voor bedragen met waardeverminderingen; een eigen post daarvoor sluit dat uit.
     # Alleen exact hetzelfde bedrag wekt twijfel. Afronding bewijst niet dat een ander bedrag het totaal is.
     totalen = {w for t in _IFRS["totaal_met_waardeverminderingen"] for w in posten.get(t, ())}
@@ -384,12 +270,12 @@ def _leaselast(posten, marges, regels, staat, jaar, valuta, referentie):
         _getoetst(keuze, staat, strijdig)
     gekozen = uitdrukkelijk or in_leasetabel
     if not gekozen:
-        raise _Open("De toelichting op leases noemt geen eenduidige jaarlast op gebruiksrechten voor dit boekjaar")
+        raise Open("De toelichting op leases noemt geen eenduidige jaarlast op gebruiksrechten voor dit boekjaar")
     # Een regel onder de kop van een deel is een uitsplitsing als dezelfde last ook zonder zo'n kop staat.
     gekozen = [k for k in gekozen if not k[1].deel] or gekozen
     opgaven = [_leaseregel(plaats, r, jaar, referentie) for plaats, r in gekozen]
     if redenen := [reden for _, reden in opgaven if reden]:
-        raise _Open(redenen[0], [_tabelterm(plaats, r, jaar, 0, abs(r.bedragen[jaar][0]), referentie)
+        raise Open(redenen[0], [_tabelterm(plaats, r, jaar, 0, abs(r.bedragen[jaar][0]), referentie)
                                  for plaats, r in gekozen if jaar in r.bedragen][:1])
     return _eens([b for b, _ in opgaven])
 
@@ -460,7 +346,7 @@ def _last(posten, marges, tabelregels, staat, jaar, valuta, ref):
             tabelregels, jaar, _groepstotaal(posten, marges, ref), valuta, ref)
     except _Tegenspraak:
         raise
-    except _Open:
+    except Open:
         if staat:
             return staat.last
         raise
@@ -482,7 +368,7 @@ def _uit_publicatie(pub, posten, marges, lees, sleutel):
     def deel(bepaal):
         try:
             bedrag = bepaal()
-        except _Open as fout:
+        except Open as fout:
             return None, _Deel(None, fout.bekend, fout)
         return bedrag, _Deel(bedrag.waarde, bedrag.termen, None)
 
@@ -490,7 +376,7 @@ def _uit_publicatie(pub, posten, marges, lees, sleutel):
         try:
             return _leaselast(posten, marges, lees(tabellen, pub, _IFRS["toelichting_leases"]), staat and staat.lease, jaar,
                               valuta, ref)
-        except _Open as fout:
+        except Open as fout:
             # De staat vult de leaselast alleen aan als zij ook de gebruikte afschrijvingen bevestigt.
             if staat and not fout.bekend and last and last.gelijk(staat.last):
                 return staat.lease
@@ -500,14 +386,18 @@ def _uit_publicatie(pub, posten, marges, lees, sleutel):
     return lastdeel, deel(lease)[1]
 
 
-def _ifrs(kas, passend, marges, bevestigd, lees):
+def ifrs(opgave):
+    kas = opgave.kas
     sleutel = kas["start"], kas["datum"], kas["valuta"]
+    gewogen = {pub: _herhaald(posten, {tag: marge for tag, (_, marge) in bedragen.items()}, opgave.feiten.get(pub, ()), sleutel)
+               for pub, (posten, _, bedragen) in opgave.gemeld.items()}
+    passend = {pub: posten for pub, (posten, _) in gewogen.items()}
     totaaltags = _IFRS["totaal_met_waardeverminderingen"]
-    bekend = _bekende_totalen(passend, totaaltags)
-    _toets_aankoop(kas, bekend)
+    bekend = bekende_totalen(passend, totaaltags)
+    toets_aankoop(kas, bekend)
     # Alleen een publicatie die zelf dezelfde aankoop meldt, betreft aantoonbaar dezelfde groep.
-    gelezen = {pub: _uit_publicatie(pub, posten, marges[pub], lees, sleutel) for pub, posten in passend.items()
-               if pub.referentie in bevestigd}
+    gelezen = {pub: _uit_publicatie(pub, posten, marges, opgave.lees, sleutel) for pub, (posten, marges) in gewogen.items()
+               if pub.referentie in opgave.bevestigd}
     volledig = laatste([pub for pub, delen in gelezen.items() if all(d.bedrag is not None for d in delen)])
     strijdig = [pub for pub, delen in gelezen.items() if any(d.strijdig for d in delen)]
     # Een tegenspraak vervalt alleen door een volledige publicatie die er aantoonbaar later is.
@@ -518,19 +408,19 @@ def _ifrs(kas, passend, marges, bevestigd, lees):
         last, lease = (max((delen[n] for delen in opties), key=lambda d: (d.strijdig, d.bedrag is not None, bool(d.termen)))
                        for n in (0, 1))
         fouten = sorted((d.fout for d in (last, lease) if d.fout), key=lambda f: not isinstance(f, _Tegenspraak))
-        raise _Open(fouten[0].reden if fouten else
-                    "Geen publicatie noemt zowel de afschrijvingen als de jaarlast op gebruiksrechten",
-                    [[t, 0, extra] for t, _, extra in (last.termen or bekend) + lease.termen])
+        raise Open(fouten[0].reden if fouten else
+                   "Geen publicatie noemt zowel de afschrijvingen als de jaarlast op gebruiksrechten",
+                   [[t, 0, extra] for t, _, extra in (last.termen or bekend) + lease.termen])
     (last, termen, _), (lease, leasetermen, _) = gelezen[bron]
     for pub, posten in passend.items():
         ander, anderelease = (d.bedrag for d in gelezen.get(pub, (_Deel(None, [], None),) * 2))
         if eerder(pub, bron):
             continue
-        totaal, eigen = ({_enkel(f, t) for t in totaaltags if t in f} for f in (posten, passend[bron]))
+        totaal, eigen = ({enkel(f, t) for t in totaaltags if t in f} for f in (posten, passend[bron]))
         if (totaal and eigen and totaal != eigen) or ander not in (None, last) or anderelease not in (None, lease):
-            raise _Open("Een andere actuele publicatie noemt een ander bedrag voor deze afschrijvingen", bekend)
+            raise Open("Een andere actuele publicatie noemt een ander bedrag voor deze afschrijvingen", bekend)
     if not 0 <= lease <= last:
-        raise _Open("De jaarlast op gebruiksrechten past niet binnen de totale afschrijvingen", bekend)
+        raise Open("De jaarlast op gebruiksrechten past niet binnen de totale afschrijvingen", bekend)
     kas["bedragen"].update(afschrijvingen=str(last), vervanging=str(last - lease))
     gedeeld = {"referentie": bron.referentie}
     kas["herkomst"]["afschrijvingen"] = {**gedeeld, "strategie": "afschrijvingen_zonder_waardeverminderingen", "termen": termen}
