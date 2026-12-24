@@ -14,12 +14,12 @@ Per reeks zie ik ook het verloop per jaar, zodat één begin- of eindjaar mijn o
 De vier reeksen komen uit de bestaande jaarverslagen. Ook zonder opgeslagen prijs
 kan ik de verwaterde winst per aandeel over vijf en tien jaar vergelijken en bij
 **Herkomst** nagaan hoe de bedragen op dezelfde aandelenbasis komen.
-De vraag komt uit de [eerste ronde van D3](../../../docs/onderzoek/duiding-oogst/ronde-1/README.md):
+De vraag komt uit de [eerste ronde van D3](../../../../docs/onderzoek/duiding-oogst/ronde-1/README.md):
 bij vijf bedrijven zetten specialisten deze reeksen zelf naast elkaar.
 
-De [schets](../../../docs/ontwerp/groei-naast-elkaar/ahold-en-shell-5jaar.html) toont een
+De [schets](../../../../docs/ontwerp/groei-naast-elkaar/ahold-en-shell-5jaar.html) toont een
 voorstel voor de kaart met de cijfers van Ahold Delhaize en Shell. Zij volgt het
-[ontwerp](../../../docs/ontwerp/design.md). Erwin koos deze vorm op 24 december 2026.
+[ontwerp](../../../../docs/ontwerp/design.md). Erwin koos deze vorm op 24 december 2026.
 
 ## Wat ik zie
 
@@ -76,7 +76,7 @@ en einddatum in de jaarcijfers. AIMM rekent de groei niet om naar gelijke weken.
 ## Afbakening
 
 Analyse berekent en bewaart de groei, de vergelijkbaarheid en de status volgens de
-[architectuur](../../../CLAUDE.md#architectuur). Rapportage toont de opgeslagen uitkomst.
+[architectuur](../../../../CLAUDE.md#architectuur). Rapportage toont de opgeslagen uitkomst.
 Bestaande cijfers blijven gelijk.
 
 Alleen reguliere ondernemingen. Bij Bank of America groeiden de inkomsten over
@@ -111,12 +111,12 @@ bedrijfsresultaat 3.320 en 3.542, groepswinst 2.246 en 2.264. De winst per aande
 Het verloop van het bedrijfsresultaat met 2021 als 100: 100, 113, 86, 84 en 107.
 Daaraan zie ik dat 2025 onder 2022 ligt, wat de groei van +6,7% alleen niet toont.
 
-Bij Netflix bewaart [Normalisatie](../../../backend/aimm/normalisatie/per_aandeel.py)
+Bij Netflix bewaart [Normalisatie](../../../../backend/aimm/normalisatie/per_aandeel.py)
 nu alleen de laatste zes jaarverslagen voor de winst per aandeel. De
-[historie op Prijs](../../../backend/aimm/normalisatie/historie.py) gebruikt de notering.
+[historie op Prijs](../../../../backend/aimm/normalisatie/historie.py) gebruikt de notering.
 Benut ook de oudere XBRL-bedragen uit dezelfde bron voor de gekozen periode.
 De [10-K over 2025](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm)
-bevestigt de splitsing van tien voor één. De [bronproef van Prijs](../.archive/07f-koers-tegenover-gemiddelde-winst/spec.md)
+bevestigt de splitsing van tien voor één. De [bronproef van Prijs](../07f-koers-tegenover-gemiddelde-winst/spec.md)
 laat zien dat 11,24 USD over 2021 daarmee 1,124 USD wordt. Naar 2,53 USD in 2025
 is dat +125,1%. Over [2016](https://www.sec.gov/Archives/edgar/data/1065280/000162828018000941/q4nflx201710ka.htm)
 wordt 0,43 USD op diezelfde basis 0,043 USD.
@@ -125,7 +125,7 @@ Bij ASML melden de opgeslagen ESEF-verslagen onder IFRS een verwaterde winst per
 van 14,95 EUR over 2021 en 26,26 EUR over 2025. Dat is +75,7%. De verslagen over 2022
 en 2023 herhalen 14,95 EUR voor 2021; de aandelenbasis is dus gelijk gebleven.
 
-Bij [Sligro](../../../docs/onderzoek/duiding-d2-proef/pakketten/sligro-5-jaar.md)
+Bij [Sligro](../../../../docs/onderzoek/duiding-d2-proef/pakketten/sligro-5-jaar.md)
 geven 1.898 naar 2.890, 25 naar 43 en 20 naar 24 miljoen EUR de percentages
 in de tabel. Per aandeel geeft 0,45 naar 0,54 EUR eveneens +20,0%. Zulke kleine,
 afgeronde bedragen laten ruimte: 20 naar 24 miljoen kan tussen ongeveer +15% en +26% liggen.
@@ -140,7 +140,7 @@ Dat jaar ligt tussen begin en eind en blijft zichtbaar in het verloop.
 
 Een begin- of eindjaar met verlies en een periode met twee valuta's zijn
 niet beproefd. De regels daarvoor rusten op de
-[principes](../../../CLAUDE.md#principes), niet op een voorbeeld uit de broncache.
+[principes](../../../../CLAUDE.md#principes), niet op een voorbeeld uit de broncache.
 
 ## Acceptatietest eigenaar
 

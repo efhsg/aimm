@@ -86,4 +86,4 @@ De eerste spec wordt "Groeit de winst mee met de omzet?": zij komt bij vijf bedr
 terug en vraagt geen nieuwe bron. Het boekjaar van 53 weken kan daarin mee als voorbehoud
 bij de groei. Erwin kiest.
 
-De conceptspec staat in [Groeit de winst mee met de omzet?](../../../../.ai/features/groei-van-omzet-tot-winst/spec.md).
+De conceptspec staat in [Groeit de winst mee met de omzet?](../../../../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md).

@@ -88,3 +88,53 @@ begin- of eindjaar.
 - **Twee valuta's.** In de doorgerekende ondernemingen kwam geen periode met twee valuta's voor. Die regel rust op de test.
 
 De bouw gaf geen conflict met de architectuur.
+
+<!-- promptmanager-loop-run-trace run=755 -->
+## Runspoor AIMM #160
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #160 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #160
+- Keten: `Implementation`
+- Branch: `delivery/run-755-groei-van-omzet-tot-winst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `85b92bf7fc81`, spec `bfa50170ec6e`
+
+### Release
+
+- Releasecommit: `7f982bc1ea38`
+- Mergecommit: `7497892ddd97`
+- Gedeployde commit: `7497892ddd97`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85b92bf7fc81`, spec `bfa50170ec6e`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85b92bf7fc81`, spec `bfa50170ec6e`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85b92bf7fc81`, spec `bfa50170ec6e`
+- Eerdere controlerondes: 2
+
+### Hoofdbranch
+
+- Hoofdbranch `5fb47f4bc7cd` samengevoegd vóór de review: merge `c772ec1025d8`
+- Controles op het samengevoegde resultaat (item #12951): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f3e5572931f7`, spec `bfa50170ec6e`, bevindingen: 3
+  - hoog: Eén gelijk afgerond vergelijkingsbedrag verhindert onderzoek naar een gemelde splitsing, waardoor een vijfjaarsproef met een bijna winstloos 2023 (voor en na splitsing afgerond 0,01 USD), een in 2025 gemelde splitsing van twee voor één en een herzien bedrag over 2024 van 1,00 naar 0,50 USD bij 1,00…
+  - hoog: De nieuwe tienjaarsreeks geeft een eigen verslag zonder bruikbaar bedrag voorrang boven latere XBRL-opgaven, waardoor Alphabet over 2016 en 2017 open blijft terwijl de opgeslagen 10-K over 2018 (0001652044-19-000004) respectievelijk 27,85 en 18 USD meldt en een tegenproef met die opgaven via de bev…
+  - middel: Bekijk bedragen verklaart zonder voorbehoud dat de winst per aandeel op de basis van het laatste jaarverslag staat, terwijl bij Air Liquide het getoonde bedrag van 5,42 EUR over 2021 al in het verslag over 2022 als 4,92 EUR terugkomt en de analyse de onverklaarde basiswissel wel gebruikt om de verg…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `85b92bf7fc81`, spec `bfa50170ec6e`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `7f982bc1ea38`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-24 03:24:06: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
