@@ -23,15 +23,15 @@ de teller en het aantal narekenen met de XBRL-bedragen. Bij een schatting zie ik
 welke aanname de conclusie bepaalt. Bij alleen een bovengrens blijven de gemelde
 winst, de winst per aandeel en het verschil in groei zichtbaar zonder verklaring.
 
-De kaart [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md)
+De kaart [Groeit de winst mee met de omzet?](../groei-van-omzet-tot-winst/spec.md)
 laat het verschil tussen de groei van de groepswinst en die van de winst per aandeel
 onverklaard. Deze stap verklaart het deel dat van het aantal aandelen komt. In de
-[eerste ronde van D3](../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) misten
+[eerste ronde van D3](../../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) misten
 specialisten bij vier bedrijven aandelen, inkoop en dividend.
 
-De [schets](../../../docs/ontwerp/groei-per-aandeel/kaart.html) toont de kaart met de
+De [schets](../../../../docs/ontwerp/groei-per-aandeel/kaart.html) toont de kaart met de
 cijfers van Ahold Delhaize, Shell, Micron en Sligro over vijf jaar, Netflix over tien jaar en
-Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../docs/ontwerp/design.md).
+Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../../docs/ontwerp/design.md).
 
 ## Wat ik zie
 
@@ -84,7 +84,7 @@ activiteiten en dezelfde aandelen gaan.
   toekomt, als standaardbedrag uit de winststaat. Meldt het verslag geen winst voor
   minderheden, dan is dat de groepswinst uit de winststaat. Dit bedrag vraagt geen
   aansluiting op de kasstroom, zoals de groepswinst in de kaart over winst en kas.
-- **Teller volgens [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md).**
+- **Teller volgens [07g](../07g-koers-tegenover-boekwaarde/spec.md).**
   Gebruik alleen XBRL-bedragen en hun relaties, geen tekstblokken. Neem eerst het
   standaardbedrag voor gewone aandeelhouders, anders de moederwinst min de gemelde
   vergoeding op andere eigenvermogensinstrumenten. Een eigen begrip telt alleen via
@@ -141,7 +141,7 @@ activiteiten en dezelfde aandelen gaan.
   aandeelhouders van hetzelfde jaar. Over de periode: de som van de inkoop gedeeld
   door de som van die winst. Bij een verlies staat er "verlies" in plaats van een
   percentage. De maat zegt niet of de inkoop betaalbaar of verstandig was.
-- **Inkoop.** Het bedrag is het bestaande begrip uit [07e](../.archive/07e-uitkering-in-de-prijs/spec.md):
+- **Inkoop.** Het bedrag is het bestaande begrip uit [07e](../07e-uitkering-in-de-prijs/spec.md):
   betaald voor inkoop, vóór verrekening van uitgifte. Laat 07e de inkoop van een jaar
   open, dan blijft zij hier open met dezelfde reden, niet nul. De som is dan een ondergrens.
 - **Per aandeel.** De groei per aandeel van de winst is de groei van de winst per
@@ -158,7 +158,7 @@ activiteiten en dezelfde aandelen gaan.
 Normalisatie levert het aantal aandelen en de winst voor aandeelhouders per boekjaar
 en hergebruikt de bepaling van de winst voor gewone aandeelhouders van 07g.
 Analyse berekent en bewaart de vergelijking, de marges, de status en de vaststelling
-volgens de [architectuur](../../../CLAUDE.md#architectuur). Rapportage toont de
+volgens de [architectuur](../../../../CLAUDE.md#architectuur). Rapportage toont de
 opgeslagen uitkomst. Bestaande cijfers blijven gelijk.
 
 Alleen reguliere ondernemingen. Vijf dingen blijven buiten deze stap:
@@ -167,7 +167,7 @@ Alleen reguliere ondernemingen. Vijf dingen blijven buiten deze stap:
   aandelen lijkt die prijs te geven. Het gewogen gemiddelde loopt echter achter op
   de inkoop: bij Disney viel 9.000 van de 15.492 miljoen USD in het laatste jaar. De
   uitkomst zou te hoog zijn.
-- **Kas per aandeel.** De [roadmap](../../../docs/roadmap.md) noemde de vrije kasstroom
+- **Kas per aandeel.** De [roadmap](../../../../docs/roadmap.md) noemde de vrije kasstroom
   per aandeel. Die verschilt met dezelfde factor van het totaal als de winst en
   voegt dus niets toe. De uitkering tegenover de kas staat al op **Prijs** sinds 07e.
 - **Dividend per aandeel.** De Europese ondernemingen in de broncache melden het als
@@ -322,7 +322,7 @@ afzonderlijke post voor inkoop van eigen aandelen.
 
 Niet beproefd: een onderneming met beëindigde activiteiten in de periode en een
 periode waarin de som van de winst nul of negatief is.
-De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
+De regels daarvoor rusten op de [principes](../../../../CLAUDE.md#principes).
 
 ## Acceptatietest eigenaar
 
