@@ -29,7 +29,10 @@ zijn op ca905ca gereproduceerd met fouten in het geheugen.
   zonder reeks. Een gelijke, eerdere of onbekende tijd bewijst dat niet.
   De actuele leesfout blijft zichtbaar. De gegevensbasis verandert niet.
 - Houd hoofdlevering en bevestiging herkenbaar, ook met dezelfde oorzaak
-  of in andere volgorde. Behoud bron, betrokken levering en bij bevestiging
+  of in andere volgorde. Ontbreken bestanden op beide plekken of is de
+  toegang tot beide geweigerd, toon dan beide plekken meteen bij openen,
+  ook als de onleesbare levering niet is gekozen.
+  Behoud bron, betrokken levering en bij bevestiging
   het eigen verzoek. Vat alleen werkelijk gelijke informatie samen.
   De betekenis van een fout volgt uit de beschikbare gegevens en niet uit
   de formulering van een zin. Behandel al opgeslagen vrije tekst als historie.
@@ -42,7 +45,10 @@ zijn op ca905ca gereproduceerd met fouten in het geheugen.
 ## Acceptatie
 
 Herhaal beide proeven. Varieer bij de eerste de tijd aan weerszijden van
-de opvraag en bij de tweede welke plek hersteld is. Een losse oude
+de opvraag. Voer de tweede uit voor de gekozen levering en voor levering 3
+zonder reeks uit proef 1. Bij openen zijn beide plekken herkenbaar.
+Herstel afwisselend één van beide. Bij opnieuw openen blijft alleen de
+melding voor de nog geweigerde plek over. Een losse oude
 leesfout maakt volledige actuele cijfers niet mislukt. De melding bij een
 gewijzigde oorzaak blijft juist. Toon het resultaat via de bestaande route.
 Gebruik bewijs van dezelfde versie en versober de bestaande meldingstest
