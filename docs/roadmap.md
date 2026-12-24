@@ -60,7 +60,8 @@ gesprekken modus 1 verbeteren.
 Een tweede conceptspec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/brug-van-winst-naar-kas/spec.md).
 Zij toont in de kaart over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
 gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
-ondernemingen. Een schets ontbreekt nog en de spec is niet gereviewd. Erwin kiest de volgorde met stap 11.
+ondernemingen. De [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) is er sinds 24 december 2026 en wijkt nog af
+van de spec; de spec is niet gereviewd. Erwin kiest de volgorde met stap 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 

@@ -24,7 +24,10 @@ De brug rust op de rekenrelaties van het kasstroomoverzicht in de publicatie. Di
 de operationele kasstroom uit in posten met elk een teken. In de [bronproef](#bronproef) sluit
 die uitsplitsing bij alle 21 onderzochte ondernemingen op het gemelde totaal.
 
-De kaart volgt het [ontwerp](../../../docs/ontwerp/design.md). Een schets is er nog niet.
+De kaart volgt het [ontwerp](../../../docs/ontwerp/design.md). De
+[schets](../../../docs/ontwerp/brug-van-winst-naar-kas/kaart.html) toont de brug voor Netflix, Shell en Sligro.
+Zij wijkt nog af van **Wat ik zie**: een eigen kaart, een waterval in plaats van staven vanaf nul en de
+posten per jaar open in beeld. Erwin kiest welke van de twee geldt.
 
 ## Wat ik zie
 
