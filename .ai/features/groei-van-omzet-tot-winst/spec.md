@@ -17,7 +17,7 @@ bij vijf bedrijven zetten specialisten deze reeksen zelf naast elkaar.
 
 De [schets](../../../docs/ontwerp/groei-naast-elkaar/ahold-en-shell-5jaar.html) toont een
 voorstel voor de kaart met de cijfers van Ahold Delhaize en Shell. Zij volgt het
-[ontwerp](../../../docs/ontwerp/design.md). Erwin kiest de vorm.
+[ontwerp](../../../docs/ontwerp/design.md). Erwin koos deze vorm op 24 december 2026.
 
 ## Wat ik zie
 
