@@ -35,42 +35,44 @@ en Shell op een telefoon.
 
 ## Wat ik zie
 
-- **Het verschil bovenaan.** Operationele kasstroom min groepswinst over de periode, met
-  "minder kas dan winst" of "meer kas dan winst". Eronder beide bedragen met hun
-  verhouding: "27.204 kas is 78,4% van 34.709 winst".
-- **De brug over de periode** is een liggende waterval onder de kop **Van winst naar kas**.
-  Bovenaan de groepswinst en onderaan de operationele kasstroom, beide als staaf vanaf nul.
-  Daartussen de vijf posten met het grootste bedrag, positief of negatief, en één regel
-  **Overige posten** met hun aantal. Elke post begint waar de vorige eindigt.
-- **Het sluit zichtbaar.** De laatste post eindigt waar de staaf van de operationele
-  kasstroom eindigt. De groepswinst loopt als lijn door alle regels. De ruimte tussen die
-  lijn en de laatste staaf is het verschil.
-- **De naam uit het verslag.** Elke post heet zoals het verslag haar noemt. Bij een eigen
-  post van het bedrijf staat "eigen post". Een naam van meer dan twee regels wordt afgekapt;
-  de volledige naam staat onder **Bekijk bedragen**.
+Beeld gaat voor tekst. Elke naam staat één keer in de kaart.
+
+- **Het antwoord voorop.** Drie regels op één schaal vanaf nul: **Groepswinst**,
+  **Operationele kasstroom** en daartussen het verschil als eigen staaf met een groot getal.
+  Die regel heet "Minder kas dan winst" of "Meer kas dan winst", met eronder de verhouding:
+  "kas is 78,4% van de winst".
+- **Welke posten?** Een liggende waterval met de winst als nullijn. De vijf posten met het
+  grootste bedrag, positief of negatief, en één regel **Overige posten** met hun aantal,
+  elk met een nummer. Elke post begint waar de vorige eindigt.
+- **Het sluit zichtbaar.** De laatste regel, **Kas min winst**, is een staaf vanaf de winst
+  die eindigt waar de laatste post eindigt. Het is hetzelfde bedrag als bovenaan.
+- **De naam uit het verslag**, op één regel. Een langere naam wordt afgekapt en staat
+  voluit onder **Bekijk bedragen**. Een eigen post van het bedrijf heeft het teken ◇, een
+  afgeleide regel het teken △.
 - **Het teken is het effect op de kas.** Een plus betekent meer kas dan winst door deze
   post, een min minder. Een min is gearceerd, zodat het verschil ook zonder kleur opvalt.
 - **Het verloop per regel.** Rechts van elke regel staat een staafje per boekjaar, het
-  nieuwste jaar donker. De schaal is die van de regel zelf: ik zie of een post elk jaar
-  dezelfde kant op werkt, groeit of omslaat. De grootte lees ik in de waterval, de bedragen
-  onder **Bekijk bedragen**.
-- **Wat trekt de kas per jaar boven of onder de winst?** Per boekjaar één kolom vanaf de
-  winst van dat jaar. De posten met een plus staan omhoog en die met een min omlaag, de
-  grootste het dichtst bij de nullijn, met hun som aan het eind. Een streep door de kolom
-  is wat overblijft: **Kas min winst**, met het bedrag vet onder het jaar. Naast het
-  nieuwste jaar staan de namen van de grootste delen. Zo zie ik in één beeld of het
-  verschil groeit of krimpt en welke kant dat doet.
-- **Bekijk bedragen** toont alle posten, ook de kleine en de afgeleide eerste regel, in de volgorde van het verslag:
-  per boekjaar en opgeteld, met **Herkomst** per bedrag. Het begrip staat onder Herkomst.
-- **Wat de brug niet zegt.** "Let op. Dit verklaart de cijfers, niet de oorzaken. Posten
-  die bij elkaar horen, staan los van elkaar."
+  nieuwste jaar donker. Alle regels delen één schaal. Een staafje is minstens 2 px hoog,
+  zodat ook van een kleine post de richting te zien blijft.
+- **Per jaar.** Per boekjaar één kolom vanaf de winst van dat jaar. De posten met een plus
+  staan omhoog en die met een min omlaag, de grootste het dichtst bij de winstlijn, met
+  hun som aan het eind. Een streep door de kolom is wat overblijft, met **Kas min winst**
+  vet onder het jaar. Naast het nieuwste jaar staat elk deel met het nummer van zijn post
+  en het bedrag. Bij meer dan zes jaar en op een telefoon staan die onder de grafiek.
+- **Eén legenda** boven de waterval geldt voor beide beelden: de winstlijn, plus, min, de
+  streep voor kas min winst en de tekens ◇ "eigen post" en △ "afgeleid volgens AIMM" als
+  zij voorkomen.
+- **Bekijk bedragen** toont alle posten, ook de kleine en de afgeleide eerste regel, in de
+  volgorde van het verslag: per boekjaar en opgeteld, met **Herkomst** per bedrag. Het
+  begrip staat onder Herkomst.
+- **Wat de brug niet zegt.** "Let op. Dit verklaart de cijfers, niet de oorzaken."
 - **Een jaar zonder brug** staat er met de reden en telt niet mee in de som. De kaart noemt
   de jaren die wel meetellen.
 - **Geen enkel jaar met een brug.** De kaart heet dan **Van winst naar operationele
-  kasstroom**. Groepswinst en operationele kasstroom blijven staan. Het verschil is een
-  gestreept vak, "niet uitgesplitst", met de reden eronder.
+  kasstroom** en toont alleen de drie regels bovenaan. Het verschil is een gestreept vak.
+  Eronder staat "Niet uitgesplitst." met de reden.
 - **Op een telefoon** staat de naam boven haar staaf. Bij vijf jaar passen alle kolommen
-  zonder schuiven; de namen naast het nieuwste jaar vervallen daar.
+  zonder schuiven. Bij tien jaar staan de bedragen verticaal en zijn de jaartallen ingekort.
 - Het cijferpakket en de opdracht voor een specialist bevatten dezelfde brug als tekst.
 
 ## Waar de brug vandaan komt
@@ -91,8 +93,8 @@ De volgorde is vast en geldt voor publicaties in de EU en de VS.
      aandeelhouders en dat voor minderheden.
    - **Begint zij bij een andere winst**, zoals de winst vóór belasting, dan is de eerste
      regel het verschil tussen die winst en de groepswinst. Zij heet "Verschil met" en de
-     naam van die winst, staat direct onder de groepswinst en heeft de status "afgeleid
-     volgens AIMM", met de berekening onder **Herkomst**. Een eigen begrip geldt alleen als
+     naam van die winst, is altijd post 1 en heeft het teken △ voor "afgeleid volgens AIMM",
+     met de berekening onder **Herkomst**. Een eigen begrip geldt alleen als
      winst als de verankering van de publicatie dat aanwijst.
    - **Begint zij niet bij een winst**, dan is er geen brug. De reden staat erbij: het
      verslag meldt ontvangsten en betalingen (de directe methode), of het begint bij een
@@ -245,6 +247,13 @@ de schets toont die twee uit het hoofd. Of de taxonomie ook
 Nederlandse labels heeft, is niet onderzocht. Bij Netflix is van het labelbestand alleen
 het begin gelezen; daar is "Amortization of content assets" het korte label van het begrip.
 
+**Netflix, 2016–2025, miljoenen USD.** Elk jaar sluit exact, elk uit de nieuwste 10-K die
+het jaar draagt. Groepswinst 41.294, operationele kasstroom 20.803. De vijf grootste posten:
+"Additions to content assets" −137.615, "Amortization of content assets" +110.719,
+"Stock-based compensation expense" +3.456, "Other non-cash items" +3.256 en "Other current
+assets" −2.500. De overige elf zijn samen +2.192. De live app geeft bij tien jaar voor elk
+jaar een oordeel over kas en winst, dus alle tien jaren tellen mee.
+
 **Sligro, miljoenen EUR.** De live app toont bij vijf jaar cijfers over 2021–2024: over
 2020 is er geen jaarverslag met cijfers. Groepswinst 20, 39, 6 en 24, samen 89.
 Operationele kasstroom 73, 91, 142 en 97, samen 403.
@@ -253,32 +262,35 @@ Operationele kasstroom 73, 91, 142 en 97, samen 403.
 
 1. Open **Netflix** (NFLX), **Verdienkracht**, vijf jaar, na **Opnieuw ophalen**. Direct
    onder **Wordt de winst ook kas?** staat de kaart **Waardoor verschilt de kas van de
-   winst?** met "−7.505 miljoen USD minder kas dan winst" en "27.204 kas is 78,4% van 34.709
-   winst" over 2021–2025. De waterval loopt van **Groepswinst** 34.709 naar **Operationele
-   kasstroom** 27.204. Daartussen staan "Additions to content assets" −80.416 en
-   "Amortization of content assets" +72.178, beide met "eigen post", dan "Other non-cash
-   items" +2.495, "Other non-current assets and liabilities" −2.058, "Stock-based
-   compensation expense" +1.959 en **Overige posten (8)** −1.663.
-2. Kijk in dezelfde kaart onder **Wat trekt de kas per jaar boven of onder de winst?** De
-   kolom van 2021 heeft +13.268 boven en −17.991 onder de nullijn, en onder het jaar staat
-   **Kas min winst** −4.724. Voor 2025 is dat +17.368, −18.200 en −832. Naast 2025 staan
-   "Amortization of content assets" en "Additions to content assets". In de waterval loopt
-   het verloop rechts van "Amortization of content assets" elk jaar op. Onder **Bekijk
+   winst?** over 2021–2025. Bovenaan staan **Groepswinst** 34.709, **Operationele
+   kasstroom** 27.204 en daartussen "Minder kas dan winst" −7.505 als gearceerde staaf, met
+   "kas is 78,4% van de winst".
+2. Kijk onder **Welke posten?** Er staan zes genummerde regels: 1 "Additions to content
+   assets" −80.416 en 2 "Amortization of content assets" +72.178, beide met ◇, dan 3 "Other
+   non-cash items" +2.495, 4 "Other non-current assets and liabilities" −2.058, 5
+   "Stock-based compensation expense" +1.959 en 6 **Overige posten (8)** −1.663. De laatste
+   regel is **Kas min winst** −7.505. De legenda noemt ◇ "eigen post". Rechts van regel 2
+   loopt het verloop elk jaar op.
+3. Kijk onder **Per jaar**. De kolom van 2021 heeft +13.268 boven en −17.991 onder de
+   winstlijn, en onder het jaar staat **Kas min winst** −4.724. Voor 2025 is dat +17.368,
+   −18.200 en −832. Naast 2025 staan onder meer "2 +16.422" en "1 −17.097". Onder **Bekijk
    bedragen** staan per jaar alle dertien posten en opent **Herkomst** het bedrag in het
    verslag.
-3. Open **Shell** (Amsterdam), vijf jaar, na **Opnieuw ophalen**. De kaart toont
-   "+147.479 miljoen USD meer kas dan winst" en "265.259 kas is 225,2% van 117.780 winst"
-   over 2021–2025. De eerste regel onder de groepswinst is "Verschil met winst vóór
-   belasting" +69.169 met "afgeleid volgens AIMM"; onder **Bekijk bedragen** staat daar voor
-   2025 +11.637. Onder 2025 staat **Kas min winst** +24.744. De grootste post is +128.911 en heet
-   "Adjustments for depreciation and amortisation expense and impairment loss (reversal of
-   impairment loss) recognised in profit or loss", afgekapt na twee regels en voluit onder
-   **Bekijk bedragen**. **Overige posten (9)** is −11.173.
-4. Open **Sligro**, vijf jaar. De kaart heet **Van winst naar operationele kasstroom** en
-   toont over 2021–2024 "403 kas is 452,8% van 89 winst", in miljoenen EUR. Het
-   verschil van +314 is een gestreept vak met "niet uitgesplitst". Eronder staat: "Geen
-   brug. Het verslag meldt ontvangsten en betalingen (de directe methode), geen posten
+4. Kies tien jaar. Bovenaan staat "Minder kas dan winst" −20.491 met "kas is 50,4% van de
+   winst". Regel 1 is −137.615, regel 2 +110.719 en **Overige posten (11)** +2.192. Onder
+   2016 staat **Kas min winst** −1.661. De bedragen van 2025 staan onder de grafiek.
+5. Open **Shell** (Amsterdam), vijf jaar, na **Opnieuw ophalen**. Bovenaan staat "Meer kas
+   dan winst" +147.479 met "kas is 225,2% van de winst". Regel 1 is "Verschil met winst
+   vóór belasting" +69.169 met △, en de legenda noemt △ "afgeleid volgens AIMM". Regel 2
+   is +128.911; haar naam begint met "Adjustments for depreciation and" en staat voluit
+   onder **Bekijk bedragen**. Regel 7 is **Overige posten (9)** −11.173. Onder 2025 staat
+   **Kas min winst** +24.744 en ernaast "1 +11.637".
+6. Open **Sligro**, vijf jaar. De kaart heet **Van winst naar operationele kasstroom** en
+   toont over 2021–2024 **Groepswinst** 89, **Operationele kasstroom** 403 en daartussen
+   "Meer kas dan winst" +314 als gestreept vak, met "kas is 452,8% van de winst". Eronder
+   staat: "Niet uitgesplitst. Het verslag meldt ontvangsten en betalingen, geen posten
    vanaf de winst."
-5. Maak het venster bij Shell 375 px breed. Elke naam staat boven haar staaf en alle vijf
-   kolommen staan in beeld zonder opzij te schuiven.
-6. Kopieer bij Netflix het cijferpakket. De brug staat erin als tekst, met dezelfde bedragen.
+7. Maak het venster 375 px breed. Bij Shell staat elke naam boven haar staaf en staan alle
+   vijf kolommen in beeld zonder opzij te schuiven. Bij Netflix met tien jaar staan de
+   bedragen verticaal en lopen de jaartallen van ’16 tot ’25.
+8. Kopieer bij Netflix het cijferpakket. De brug staat erin als tekst, met dezelfde bedragen.
