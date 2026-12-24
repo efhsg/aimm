@@ -11,7 +11,9 @@ from types import SimpleNamespace
 import pytest
 
 from aimm.analyse.boekwaarde import verhoudingen
-from aimm.normalisatie import boekwaarde, toelichtingsbewijs
+from aimm.normalisatie import toelichtingsbewijs
+from aimm.normalisatie.boekwaarde import opbouw
+from aimm.normalisatie.boekwaarde.strategieen import esef, sec
 from aimm.normalisatie.lezers import banktoelichting
 
 Publicatie = namedtuple("Publicatie", "referentie gepubliceerd bekend_op verslagperiode")
@@ -39,10 +41,10 @@ GEWOON, WINSTEN = "us-gaap:CommonStockValue", "us-gaap:RetainedEarningsAccumulat
 def test_alleen_een_bewezen_ander_instrument_in_het_totaal_gaat_een_keer_af(staat, bedragen, kolom, aftrek, vast):
     waarden = {TOTAAL: 100, PREFERENT: 20, GEWOON: 30, WINSTEN: 50, "x:Kapitaal": 50, "x:Onbekend": 20,
                "us-gaap:AdditionalPaidInCapital": 30, **bedragen}
-    verslag = boekwaarde._Verslag("", "USD", "", None, lambda b: Decimal(waarden[b]), lambda _: Decimal(0), [staat],
-                                  lambda *_: {}, lambda _: None)
-    kolommen = [boekwaarde._Aftrek(Decimal(kolom), {}, True, "", "")] if kolom else []
-    posten, reden = boekwaarde._ontleed(verslag, TOTAAL, boekwaarde._US, False, [PREFERENT], True, kolommen)
+    verslag = opbouw.Verslag("", "USD", "", None, lambda b: Decimal(waarden[b]), lambda _: Decimal(0), [staat],
+                             lambda *_: {}, lambda _: None)
+    kolommen = [opbouw.Aftrek(Decimal(kolom), {}, True, "", "")] if kolom else []
+    posten, reden = opbouw.ontleed(verslag, TOTAAL, sec._US, False, [PREFERENT], True, kolommen)
     assert ([p.bedrag for p in posten], reden is None) == (aftrek, vast)
 
 
@@ -51,7 +53,7 @@ def test_tegenstrijdige_feiten_blijven_open_in_elke_leesvolgorde(bedragen, verwa
     feiten = [SimpleNamespace(begrip="ifrs-full:Equity", periode=("", date(2025, 12, 31)), valuta="EUR", decimalen=-6, uitsplitsing={},
                               waarde=str(b), id=str(i)) for i, b in enumerate(bedragen)]
     for volgorde in (feiten, feiten[::-1]):
-        (waarde, *_), = boekwaarde._feitenboek({None: {"verslag": volgorde}}, "verslag").values()
+        (waarde, *_), = esef._feitenboek({None: {"verslag": volgorde}}, "verslag").values()
         assert waarde == verwacht
 
 
@@ -144,4 +146,4 @@ def test_een_afwijkend_rechtstreeks_bedrag_telt_uit_elke_indiening(waarde, strij
     versies = [moeder, {**moeder, **boek("ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity", waarde)}]
     bewijs = toelichtingsbewijs.Winstbewijs(Decimal(6327), Decimal("0.5"), {}, genoemd=(teller,))
     for volgorde in (versies, versies[::-1]):
-        assert bool(boekwaarde._strijdig(dict(enumerate(volgorde)), "2025-12-31", bewijs)) == strijdig
+        assert bool(esef._strijdig(dict(enumerate(volgorde)), "2025-12-31", bewijs)) == strijdig

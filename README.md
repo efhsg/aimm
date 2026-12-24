@@ -57,7 +57,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   ook niet een post met saldo nul. De gecorrigeerde koers van EODHD toetst of de dividendreeks klopt en volledig is; een ingekorte levering vervangt de vorige niet.
   [Analyse](backend/aimm/analyse/uitkering.py) zet ze tegenover de beurswaarde en de kas na leases en rente.
   Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
-  [Normalisatie](backend/aimm/normalisatie/boekwaarde.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
+  [Normalisatie](backend/aimm/normalisatie/boekwaarde/__init__.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
   aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook
   de XBRL-instantie met rekenrelaties van het laatste 10-K bij de levering.
   Bij een Europese bank mag de toelichting op de winst per aandeel de winst voor gewone aandeelhouders preciezer maken.

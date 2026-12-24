@@ -445,3 +445,31 @@ toegevoegd. “Vóór” is `18e2810`. De tabel noemt de jaren vanaf 2019.
 opnieuw zijn opgehaald. Dat is streng, maar een smallere grens zou een aanname zijn over een verslag dat AIMM niet kan
 lezen. Een kwartaalinstantie die ontbreekt, is geen gat: AIMM haalt die van de meeste kwartalen nooit op, en dan telt
 alleen Companyfacts. De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.
+
+### Samenvoeging met `main` (`ad3ce6b`)
+
+**Conflict.** `main` splitste de afschrijvingen in een strategie voor IFRS en een voor US GAAP. Deze reparatie had in het
+oude bestand alleen het deel voor US GAAP uitgebreid. Git legde die wijziging bij de IFRS-strategie.
+
+**Oplossing.**
+
+- De [IFRS-strategie](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/ifrs.py) is gelijk aan
+  die van `main`.
+- De vaststelling per boekjaar gaat via `vergelijkbaar` en de gedeelde `Opgave` naar de
+  [US GAAP-strategie](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/us_gaap.py). Alleen
+  die gebruikt haar, met dezelfde regel en uitleg als vóór de samenvoeging.
+- `PUBLICATIEKEUZE` blijft 117, hoger dan de 112 van `main`. De samenvoeging wijzigt geen uitkomst.
+
+**Bewijs, vergeleken met de tak vóór de samenvoeging (`72b9871`).**
+
+- **Vaste lijst.** `scripts/vergelijk.sh`: alles gelijk, 140 van 140 onderdelen bij 20 ondernemingen.
+- **Register.** Alle 17 leveringen geven dezelfde normalisatie en analyse. Netflix houdt zijn nul over 2019–2025; geen
+  andere onderneming krijgt er een.
+- **Vervangingsbehoefte.** Geen echte levering raakt de verplaatste regel. Daarom is de vaststelling bij alle
+  Amerikaanse ondernemingen uit de lijst en het register kunstmatig aangezet. Beide versies geven dan dezelfde uitkomst:
+  de bovengrens vervalt in 48 boekjaren bij zes ondernemingen, de bedragen blijven gelijk.
+- **Projectcontroles.** 297 tests, de typecontrole en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van
+  35 leveringen.
+
+**Grenzen.** De schermproef is niet herhaald. De link naar `afschrijvingen.py` onder “Oorzaak” bovenaan dit rapport werkt
+niet meer, omdat `main` dat bestand opsplitste. Die sectie valt buiten deze stap en is niet gewijzigd.
