@@ -1,6 +1,6 @@
 # Waarom wordt de winst wel of niet kas?
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -66,11 +66,13 @@ Beeld gaat voor tekst. Elke naam staat één keer in de kaart.
   volgorde van het verslag: per boekjaar en opgeteld, met **Herkomst** per bedrag. Het
   begrip staat onder Herkomst.
 - **Wat de brug niet zegt.** "Let op. Dit verklaart de cijfers, niet de oorzaken."
-- **Een jaar zonder brug** staat er met de reden en telt niet mee in de som. De kaart noemt
-  de jaren die wel meetellen.
+- **Bij een gedeeltelijke brug** noemt de kaart de jaren die meetellen en per overgeslagen
+  jaar de reden.
 - **Geen enkel jaar met een brug.** De kaart heet dan **Van winst naar operationele
   kasstroom** en toont alleen de drie regels bovenaan. Het verschil is een gestreept vak.
-  Eronder staat "Niet uitgesplitst." met de reden.
+  Eronder staat "Niet uitgesplitst." met de reden per jaar of groep jaren. Voor jaren die
+  ook buiten de vergelijking van groepswinst en operationele kasstroom vallen, volstaat
+  de reden op de kaart erboven.
 - **Op een telefoon** staat de naam boven haar staaf. Bij vijf jaar passen alle kolommen
   zonder schuiven. Bij tien jaar staan de bedragen verticaal en zijn de jaartallen ingekort.
 - Het cijferpakket en de opdracht voor een specialist bevatten dezelfde brug als tekst.
@@ -81,10 +83,12 @@ De volgorde is vast en geldt voor publicaties in de EU en de VS.
 
 1. **De uitsplitsing van het verslag.** De rekenrelaties van de publicatie splitsen de
    operationele kasstroom uit. Elke post telt met het teken uit die relatie, niet op naam.
-   Een eigen post van het bedrijf telt mee omdat de rekenrelatie haar draagt. Dragen meer
-   publicaties het boekjaar, dan gelden de posten van de nieuwste publicatie waarin
+   Splitsen de rekenrelaties in dezelfde staat een tussentotaal verder uit, dan komen
+   de onderdelen ervoor in de plaats, met het teken van het tussentotaal doorgerekend.
+   De winst waarmee de brug begint (regel 3) blijft staan.
+   Dragen meer publicaties het boekjaar, dan gelden de posten van de nieuwste publicatie waarin
    operationele kasstroom en groepswinst van dat jaar gelijk zijn aan de bedragen die de
-   kaart toont.
+   kaart toont. Dit geldt ook als die publicatie de bedragen anders over de posten verdeelt.
 2. **Zij moet sluiten.** De posten tellen binnen de afronding op tot het gemelde totaal.
    Anders is er voor dat jaar geen brug.
 3. **Zij moet bij een winst beginnen.**
@@ -98,10 +102,10 @@ De volgorde is vast en geldt voor publicaties in de EU en de VS.
      winst als de verankering van de publicatie dat aanwijst.
    - **Begint zij niet bij een winst**, dan is er geen brug. De reden staat erbij: het
      verslag meldt ontvangsten en betalingen (de directe methode), of het begint bij een
-     eigen tussentotaal.
-4. **Open.** Zonder rekenrelatie, als publicaties elkaar over de bedragen tegenspreken of
-   als winst en kasstroom verschillende activiteiten betreffen, blijft de brug van dat jaar
-   open met de reden.
+     eigen tussentotaal dat in die staat niet verder is uitgesplitst.
+4. **Open.** De brug blijft voor dat jaar open met de reden als de rekenrelatie ontbreekt,
+   als volgens regel 1 geen eenduidige uitsplitsing te kiezen is of als winst en kasstroom
+   verschillende activiteiten betreffen.
 
 AIMM deelt de posten niet zelf in. Er komt geen eigen totaal voor werkkapitaal of
 niet-kasposten: dat vraagt een indeling per begrip die bij eigen posten niet te bewijzen is.
@@ -191,8 +195,12 @@ posten heeft een naam in het pakket.
 | Ahold Delhaize | 2024 | winst uit voortgezette activiteiten, gelijk aan de groepswinst | brug |
 | Shell, Iberdrola | 2025, 2024 | winst vóór belasting | brug met een afgeleide eerste regel |
 | LVMH | 2024 | eigen begrip voor het bedrijfsresultaat | brug alleen als de verankering het als winst aanwijst; niet getoetst |
-| Heineken | 2024 | eigen tussentotaal van 6.058 miljoen EUR | geen brug |
+| Heineken | 2024 | eigen tussentotaal van 6.058 miljoen EUR | geen brug aangetoond voor dit jaar |
 | Sligro | 2024 | ontvangsten en betalingen | geen brug: directe methode |
+
+Het [kasstroomoverzicht van Heineken](https://www.heinekenholding.com/sites/heinekenholding-v2/files/2025-03/heineken_n_v_annual_report_2024_final_20feb2025.pdf)
+toont 1.161 miljoen EUR winst en zes aanpassingen tot 6.058 miljoen. Of de XBRL-rekenrelaties
+in dezelfde staat ook die stap onderbouwen, is in de bronproef niet vastgelegd.
 
 **Netflix, 2021–2025, miljoenen USD.** Elk jaar sluit exact, met dezelfde dertien posten.
 De bedragen komen uit het verslag waaruit AIMM de kasopgave van dat jaar neemt:
@@ -290,7 +298,7 @@ Operationele kasstroom 73, 91, 142 en 97, samen 403.
    toont over 2021–2024 **Groepswinst** 89, **Operationele kasstroom** 403 en daartussen
    "Meer kas dan winst" +314 als gestreept vak, met "kas is 452,8% van de winst". Eronder
    staat: "Niet uitgesplitst. Het verslag meldt ontvangsten en betalingen, geen posten
-   vanaf de winst."
+   vanaf de winst." De kaart erboven vermeldt dat voor 2020 een jaarverslag met cijfers ontbreekt.
 7. Maak het venster 375 px breed. Bij Shell staat elke naam boven haar staaf en staan alle
    vijf kolommen in beeld zonder opzij te schuiven. Bij Netflix met tien jaar staan de
    bedragen verticaal en lopen de jaartallen van ’16 tot ’25.
