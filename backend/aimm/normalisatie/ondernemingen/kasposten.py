@@ -1,177 +1,205 @@
-"""Classificeer en controleer de kasuitgaven binnen één publicatie."""
+"""Gedeeld bewijs en gedeelde bewerkingen voor de kasopgave van één publicatie.
 
+Wat alleen voor één presentatiewijze geldt, staat in haar strategie in `kas/strategieen/`. De strategieën importeren
+deze module, nooit elkaar of de aanroeper `kasstroom`.
+"""
+
+from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import NamedTuple
 
 from .. import koppeltabellen
-from ..gedeeld import segmentstaat
-from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
-from ..xbrl import controleer_bedragen, verslagnaam
+from ..xbrl import controleer_bedragen
 
-_IFRS = koppeltabellen.ifrs("ondernemingen")["kasposten"]
-_US = koppeltabellen.us_gaap("ondernemingen")["kasposten"]
-_IFRS_KAS = koppeltabellen.ifrs("ondernemingen")["kasstroom"]
-_US_KAS = koppeltabellen.us_gaap("ondernemingen")["kasstroom"]
-_OVERIG_US = _US["overige_investeringen"]
-
-
-# Deze kasstromen betreffen bedrijven of financiële beleggingen, geen bedrijfsmiddelen.
-_OVERIGE_AANKOPEN = {*_IFRS["overige_aankopen"], *_US["overige_aankopen"]}
-_ONTVANGSTEN = {*_IFRS["ontvangsten"], *_US["ontvangsten"]}
-_VERKOOP_BEDRIJF = _IFRS["verkoop_bedrijf"]
-_OVERIG_SALDO = _IFRS["overig_investeringssaldo"]
-# Een algemeen saldo van overige investeringskasstromen telt niet mee en blokkeert niet.
-_ALGEMEEN_SALDO = {_OVERIG_SALDO, _OVERIG_US}
-
-
-_MATERIEEL = _IFRS["materieel"]
-_IMMATERIEEL = _IFRS["immaterieel"]
-_IFRS_BRUTO = {_MATERIEEL, _IMMATERIEEL}
-_BREDE_AANKOOP = _IFRS["brede_aankoop"]
-_FINANCIEEL = set(_IFRS["financiele_aankopen"])
-_INSTROOM, _UITSTROOM = _IFRS["investeringsinstroom"], _IFRS["investeringsuitstroom"]
-_BEDRIJFSMIDDELEN_US = _US["bedrijfsmiddelen"]
-_AANKOPEN = _IFRS_BRUTO | {_BREDE_AANKOOP, _US["materieel"], _US["immaterieel"], _BEDRIJFSMIDDELEN_US}
-_RENTE_EN_DIVIDEND = {*_IFRS["rente_ontvangen"], *_IFRS["dividend_ontvangen"]}
-_STANDAARD = {IFRS, US_GAAP, SRT}
+# Per grondslag de totalen van het kasstroomoverzicht en de winst; True is IFRS.
+KASSTROOM = {True: koppeltabellen.ifrs("ondernemingen")["kasstroom"],
+             False: koppeltabellen.us_gaap("ondernemingen")["kasstroom"]}
 
 _KAN_AANKOOP_ZIJN = "Een andere investeringskasstroom kan aankopen van bedrijfsmiddelen bevatten"
 _GEEN_AANKOOP = "De publicatie meldt geen afzonderlijke aankoop van bedrijfsmiddelen"
 _NIET_INGEDEELD = ("De publicatie laat niet zien welk deel van deze post een aankoop van bedrijfsmiddelen is. "
                    "Daarom telt zij niet mee")
+_NIET_NEGATIEF = {"investeringen", "leases", "rente", "rente_ontvangen", "dividend_ontvangen"}
+ONTVANGEN = {"rente_ontvangen": "ontvangen rente", "dividend_ontvangen": "ontvangen dividend"}
+
+# Wat een post in de investeringskasstroom is. Een ontvangst is hier een ontvangst die niet is in te delen: zij valt
+# alleen onder het algemene saldo, of is het positieve algemene saldo zelf.
+AANKOOP, ANDERS, ONTVANGST, ONVERKLAARD, STRIJDIG = "aankoop", "anders", "ontvangst", "onverklaard", "strijdig"
 
 
-def _gecombineerd(tag, bruto, ankers):
-    # De onderneming plaatst één betaling tussen het brede IFRS-begrip
-    # en precies beide soorten bedrijfsmiddelen. Alleen de naam volstaat niet.
-    return (bruto == _IFRS_BRUTO and voorvoegsel(tag) != IFRS
-            and {breed for breed, smal in ankers if smal == tag} == {_BREDE_AANKOOP}
-            and {smal for breed, smal in ankers if breed == tag} == bruto)
+def stromen(publicatie):
+    """De koppeltabel met kastotalen en winst voor de grondslag van deze publicatie."""
+    return KASSTROOM[bool(publicatie.verslagperiode)]
 
 
-def _bevestigd_in_segmentstaat(staten, aankoop, waarden, delen):
-    # Dezelfde standaardpost voor de groep moet ook de kapitaaluitgaven
-    # in de afzonderlijke toelichting dragen. De som is alleen een tegenproef.
-    if not delen or len({lid[0] for lid in delen}) < 2:
-        return False
-    if any(v is None or v < 0 or (len(lid) > 1 and lid[:1] in delen) for lid, v in delen.items()):
-        return False
-    totaal = sum(delen.values())
-    if totaal <= 0 or waarden != {totaal}:
-        return False
-    # Een toelichting per segment: de presentatie toont de segmentas.
-    for presentatie, _ in staten.values():
-        if segmentstaat(presentatie):
-            for kinderen in presentatie.values():
-                regels = {t for t, _, _ in kinderen}
-                if aankoop in regels and _US["afschrijving"] in regels:
-                    return True
-    return False
+def alle_posten(publicatie, posten, feiten):
+    """Companyfacts mist de eigen begrippen van een SEC-dossier; de bijlage van hetzelfde dossier bevat ze wel.
 
-
-def _andere_kasstroom(tag, gewicht, waarde, ankers):
-    delen = {smal for breed, smal in ankers if breed == tag}
-    boven = {breed for breed, smal in ankers if smal == tag}
-    saldo = _IFRS_KAS["investeringen"]
-    if not delen or not boven or voorvoegsel(tag) == IFRS:
-        return False
-    if gewicht == 1 and waarde >= 0 and boven <= {saldo, _INSTROOM, _IFRS["brede_verkoop"]}:
-        return delen <= _ONTVANGSTEN | {_VERKOOP_BEDRIJF}
-    if gewicht == -1 and boven <= {saldo, _UITSTROOM}:
-        return delen <= _OVERIGE_AANKOPEN | _FINANCIEEL
-    return False
-
-
-def _binnen_andere_kasstroom(tag, ankers):
-    """Een eigen post die volgens de verankering geheel binnen een bekende andere kasstroom valt."""
-    boven = {breed for breed, smal in ankers if smal == tag}
-    andere = _OVERIGE_AANKOPEN | _FINANCIEEL | _ONTVANGSTEN | {_VERKOOP_BEDRIJF}
-    return bool(boven & andere) and boven <= andere | {_IFRS_KAS["investeringen"], _INSTROOM, _UITSTROOM} and not any(
-        breed == tag and smal in _AANKOPEN for breed, smal in ankers)
-
-
-def _alleen_uitstroom(tag, ankers):
-    """Een post die geen ontvangen rente of dividend kan bevatten: een standaardpost voor iets anders, of een eigen
-    post die de verankering alleen aan betalingen koppelt."""
-    if voorvoegsel(tag) in _STANDAARD:
-        return True
-    betalingen = _AANKOPEN | _OVERIGE_AANKOPEN | _FINANCIEEL | {_IFRS["overige_vaste_activa"]}
-    boven = {breed for breed, smal in ankers if smal == tag}
-    onder = {smal for breed, smal in ankers if breed == tag}
-    return bool(boven & (betalingen | {_UITSTROOM})) or bool(onder) and onder <= betalingen
-
-
-def _extra_ontvangsten(onzeker, posten, verwerkt, ankers):
-    """Waarom een niet ingedeelde post nog extra ontvangen rente of dividend kan bevatten, of None."""
-    mogelijk = [t for t in onzeker if not _alleen_uitstroom(t, ankers)]
-    # Een ontvangst in de operationele kasstroom of een volledig gemelde post staat niet nog eens in een andere post.
-    soorten = [naam for veld, naam in _ONTVANGEN.items() if veld not in verwerkt and _IFRS[veld][0] not in posten]
-    if mogelijk and soorten:
-        return (f"Een niet ingedeelde investeringskasstroom kan ook {' of '.join(soorten)} bevatten")
-
-
-def _investeringsposten(posten, bruto, ankers):
-    """Zoek in de hele opgave, ook buiten de rekenstaat van het investeringssaldo."""
-    tags = posten.keys() & bruto
-    tags.update(smal for breed, smal in ankers if breed in bruto and smal in posten)
-    tags.update(smal for breed, smal in ankers if breed == _BREDE_AANKOOP
-                and smal in posten and _gecombineerd(smal, bruto, ankers))
-    return tags
-
-
-def _investeringen(delen, posten, bruto, kandidaten, ankers):
-    """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten.
-
-    Geeft (aankopen of None, onverklaarde posten, niet in te delen ontvangsten); None betekent:
-    niet eenduidig ingedeeld. Elke post wordt beoordeeld, zodat de onverklaarde posten ook bij
-    een open totaal en in elke volgorde vindbaar blijven. Een niet in te delen ontvangst is een
-    ontvangst die alleen onder het algemene saldo valt, of het positieve algemene saldo zelf.
+    Een al gemeld (ook tegenstrijdig) bedrag blijft staan.
     """
-    aankopen = []
-    # De posten die het totaal onzeker maken; ze tellen niet mee maar blijven vindbaar.
-    onverklaard = []
-    ontvangsten = {}
-    eenduidig = True
-    for tag, gewicht in delen.items():
-        if tag in _ALGEMEEN_SALDO and gewicht * next(iter(posten[tag])) > 0:
-            ontvangsten[tag] = gewicht
-        if (tag in _OVERIGE_AANKOPEN | _FINANCIEEL | _ALGEMEEN_SALDO
-                or (tag == _VERKOOP_BEDRIJF and gewicht == 1)):
-            continue
-        if tag in _ONTVANGSTEN and tag not in kandidaten:
-            if gewicht != 1:
-                eenduidig = False
-            elif next(iter(posten[tag])) < 0:
-                # Een negatieve ontvangst is per saldo een betaling.
-                onverklaard.append(tag)
-            continue
-        if tag not in kandidaten:
-            if _andere_kasstroom(tag, gewicht, next(iter(posten[tag])), ankers):
-                continue
-            # Volgens de verankering een deel van het algemene saldo, niet op naam. Alleen een
-            # ontvangst kan geen aankoop verbergen; een uitgaande betaling blijft onzeker.
-            boven = {breed for breed, smal in ankers if smal == tag}
-            if _binnen_andere_kasstroom(tag, ankers):
-                if boven & _RENTE_EN_DIVIDEND:
-                    ontvangsten[tag] = gewicht
-                continue
-            if (boven and boven <= _ALGEMEEN_SALDO | {_INSTROOM} and not any(breed == tag for breed, _ in ankers)
-                    and gewicht * next(iter(posten[tag])) >= 0):
-                if gewicht * next(iter(posten[tag])) > 0:
-                    ontvangsten[tag] = gewicht
-                continue
-            # Ook een positief of nul eigen saldo kan aankopen en verkopen bevatten.
-            onverklaard.append(tag)
-        elif gewicht != -1:
-            eenduidig = False
-        elif _gecombineerd(tag, bruto, ankers):
-            if kandidaten != {tag}:
-                eenduidig = False
-            aankopen.append(tag)
-        elif tag not in bruto and any(breed not in bruto for breed, smal in ankers if smal == tag):
-            eenduidig = False
-        else:
-            aankopen.append(tag)
-    return (aankopen if eenduidig else None), onverklaard, ontvangsten
+    return posten if publicatie.verslagperiode else {
+        **posten, **{t: {w} for t, (w, _) in feiten.items() if t not in posten}}
+
+
+class Begrippen(NamedTuple):
+    """De standaardbegrippen van één grondslag voor de investeringskasstroom."""
+    aankopen: frozenset      # aankopen van bedrijfsmiddelen
+    andere: frozenset        # aankopen van bedrijven of financiële beleggingen
+    ontvangsten: frozenset
+    saldo: str               # het algemene saldo van overige investeringskasstromen; telt niet mee en blokkeert niet
+
+
+@dataclass
+class Opgave:
+    """Wat één publicatie over één periode meldt, en wat de strategie daaruit vastlegt."""
+    posten: dict
+    staten: dict
+    feiten: dict
+    ankers: object
+    stromen: dict
+    voortgezet: bool
+    segmentfeiten: object    # begrip -> bedragen per segment, of None
+    gemeld: set = field(default_factory=set)
+    # De posten die al in de operationele kasstroom zitten en daarom als nul meetellen.
+    verwerkt: set = field(default_factory=set)
+    namen: dict = field(default_factory=dict)
+    bedragen: dict = field(default_factory=dict)
+    bronnen: dict = field(default_factory=dict)
+    ontbreekt: dict = field(default_factory=dict)
+    uitleg: dict = field(default_factory=dict)
+    herkomst: dict = field(default_factory=dict)
+    grenzen: dict = field(default_factory=dict)
+    # Eén eigen aankooppost voor precies alle soorten bedrijfsmiddelen. Haar naam mag per publicatie verschillen.
+    gecombineerd: bool = False
+    # De nettowinst is aantoonbaar gelijk aan de groepswinst.
+    netto_bevestigd: bool = False
+
+    def __post_init__(self):
+        self.financiering = (self.kasstaat("financiering") or ({}, (), {}))[0]
+
+    def kasstaat(self, soort, bruto=()):
+        return kasstaat(self.posten, self.staten, self.feiten, self.stromen, soort, bruto, self.voortgezet)
+
+    def neem(self, veld, *tags, verwerkt=False):
+        if verwerkt:
+            # Ook een ongeldig bedrag zit al in de operationele kasstroom.
+            self.verwerkt.add(veld)
+        if not all(t in self.posten for t in tags):
+            self.ontbreekt[veld] = "Geen afzonderlijke XBRL-post"
+            return
+        self.gemeld.add(veld)
+        waarden = [next(iter(self.posten[t])) if len(self.posten[t]) == 1 else None for t in tags]
+        if any(v is None or (veld in _NIET_NEGATIEF and v < 0) for v in waarden):
+            self.ontbreekt[veld] = "Tegenstrijdig of ongeldig bedrag"
+            return
+        self.bronnen[veld] = {t: str(v) for t, v in zip(tags, waarden)}
+        self.bedragen[veld] = "0" if verwerkt else str(sum(waarden))
+        if verwerkt:
+            self.uitleg[veld] = "Al betaald uit de operationele kasstroom."
+            # Het feit verklaart de nul; het telt niet mee.
+            self.herkomst[veld] = {"strategie": "al_in_operationele_kasstroom", "termen": [[t, 0] for t in tags]}
+        elif len(tags) > 1:
+            self.herkomst[veld] = {"strategie": "som_van_posten", "termen": [[t, 1] for t in tags]}
+
+    def neem_eerste(self, veld, tags):
+        """De eerste gemelde post in de volgorde van de tabel, anders de laatste als ontbrekend."""
+        self.neem(veld, next((t for t in tags if t in self.posten), tags[-1]))
+
+
+class Investeringen:
+    """De investeringskasstroom van één opgave: de uitsplitsing en, na `deel_in`, de aankopen daarin."""
+
+    def __init__(self, opgave, begrippen, materieel, immaterieel, bruto, kandidaten):
+        self.opgave, self.begrippen, self.kandidaten = opgave, begrippen, kandidaten
+        self.immaterieel = immaterieel
+        # De aankopen die een volledig totaal minstens moet bevatten.
+        self.vereist = [materieel, immaterieel] if immaterieel in opgave.posten else [materieel]
+        self.delen, self.verantwoord, self.staat = opgave.kasstaat("investeringen", bruto) or (None, (), {})
+        self.aankopen, self.onverklaard = None, []
+        if kandidaten:
+            opgave.gemeld.add("investeringen")
+        if materieel in opgave.posten:
+            opgave.gemeld.add("materieel")
+            if (self.delen and self.delen.get(materieel) == -1 and next(iter(opgave.posten[materieel])) >= 0
+                    and materieel in opgave.feiten):
+                opgave.neem("materieel", materieel)
+
+    def standaardsoort(self, tag, gewicht, waarde):
+        """De soort volgens de koppeltabel, of None als alleen de strategie haar kan bepalen."""
+        begrippen = self.begrippen
+        if tag == begrippen.saldo:
+            return ONTVANGST if gewicht * waarde > 0 else ANDERS
+        if tag in begrippen.andere:
+            return ANDERS
+        if tag in self.kandidaten:
+            return None if gewicht == -1 else STRIJDIG
+        if tag in begrippen.ontvangsten:
+            # Een negatieve ontvangst is per saldo een betaling.
+            return STRIJDIG if gewicht != 1 else ONVERKLAARD if waarde < 0 else ANDERS
+
+    def deel_in(self, soort):
+        """Onderscheid aankopen, aantoonbaar andere kasstromen en onverklaarde posten met `soort(tag, gewicht, waarde)`.
+
+        Elke post wordt beoordeeld, zodat de onverklaarde posten ook bij een open totaal en in elke volgorde
+        vindbaar blijven. Een strijdige post laat de aankopen open.
+        """
+        opgave, ontvangsten = self.opgave, None
+        if self.delen:
+            per_soort = {}
+            for tag, gewicht in self.delen.items():
+                per_soort.setdefault(soort(tag, gewicht, next(iter(opgave.posten[tag]))), []).append(tag)
+            self.aankopen = None if STRIJDIG in per_soort else per_soort.get(AANKOOP, [])
+            self.onverklaard = per_soort.get(ONVERKLAARD, [])
+            ontvangsten = {t: self.delen[t] for t in per_soort.get(ONTVANGST, ())}
+        elif self.delen == {} and not opgave.voortgezet and self.immaterieel in opgave.posten:
+            # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
+            self.aankopen = self.verantwoord = self.vereist
+        _niet_in_te_delen(ontvangsten, opgave)
+
+    def reden_open(self):
+        """Waarom de aankopen samen geen volledig totaal zijn, of None."""
+        if self.onverklaard and self.aankopen is not None:
+            return _KAN_AANKOOP_ZIJN if self.aankopen else _GEEN_AANKOOP
+        if not self.aankopen or not set(self.vereist).issubset(self.aankopen):
+            return ("Investeringen voor voortgezette activiteiten niet bevestigd" if self.opgave.voortgezet
+                    else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")
+        if self._buiten():
+            return "Onzeker of afzonderlijk gemelde investeringen al zijn inbegrepen"
+
+    def _buiten(self):
+        return {t for t in self.kandidaten.difference(self.verantwoord) if self.opgave.posten[t] != {0}}
+
+    def neem(self, aankopen):
+        """Leg de volledige aankopen vast."""
+        opgave = self.opgave
+        opgave.neem("investeringen", *aankopen)
+        if self.begrippen.saldo in self.verantwoord and "investeringen" in opgave.bedragen:
+            opgave.uitleg["investeringen"] = (opgave.uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
+                                              + " Overige investeringskasstromen zijn niet meegeteld.")
+
+    def houd_open(self, reden, materieel_bekend, ook=()):
+        """Laat het totaal open met de reden, zo mogelijk met een ondergrens.
+
+        `materieel_bekend`: de aankopen bevatten een herkenbare aankoop van materiële activa. `ook`: gemelde posten
+        die daarnaast vindbaar blijven.
+        """
+        opgave, posten = self.opgave, self.opgave.posten
+        opgave.ontbreekt["investeringen"] = reden
+        geteld = ()
+        if self.delen and self.aankopen:
+            # De eenduidige aankopen staan vast. Wat daarnaast nog een aankoop kan zijn, maakt ze een ondergrens.
+            onzeker = sorted({*self.onverklaard, *self._buiten()})
+            bedragen = [next(iter(posten[t])) for t in self.aankopen]
+            if onzeker and materieel_bekend and min(bedragen) >= 0:
+                geteld = self.aankopen
+                opgave.grenzen["investeringen"] = {"soort": "minstens", "bedrag": str(sum(bedragen)),
+                                                   "posten": onzeker, "reden": reden}
+        # Bewaar de bedragen voor de bronweergave zonder een onzeker totaal te vormen.
+        # Ook de posten die het totaal onzeker maken, zonder ze af te trekken.
+        bronnen = opgave.bronnen["investeringen"] = {
+            t: str(next(iter(posten[t]))) for t in sorted({*self.kandidaten, *self.onverklaard, *ook})
+            if len(posten[t]) == 1 and None not in posten[t]}
+        opgave.herkomst["investeringen"] = _niet_opgeteld(bronnen, geteld, reden, self.begrippen.aankopen, opgave.ankers)
 
 
 def vaste_aankoop(kas):
@@ -180,40 +208,7 @@ def vaste_aankoop(kas):
     return None if bedrag is None else Decimal(bedrag)
 
 
-def _materieel_bekend(aankopen, bruto, ankers):
-    """De aankopen bevatten een herkenbare aankoop van materiële activa."""
-    materieel = {_MATERIEEL, _US["materieel"], _BEDRIJFSMIDDELEN_US}
-    return any(t in materieel or _gecombineerd(t, bruto, ankers)
-               or any(breed in materieel and smal == t for breed, smal in ankers) for t in aankopen)
-
-
-def _kapitaaluitgave(staat, ankers):
-    """Eén gecombineerde aankoopregel in de gecontroleerde IFRS-kasstroomstaat."""
-    saldo = _IFRS_KAS["investeringen"]
-    activa = _IFRS["overige_vaste_activa"]
-    bedrijfsmiddelen = _BREDE_AANKOOP
-    financieel = set(_IFRS["financieel_naast_kapitaaluitgaven"])
-
-    def aankoop(tag):
-        delen = staat.get(tag)
-        if not delen:
-            # Een eigen begrip moet door de taxonomie aan aankopen van vaste activa zijn gekoppeld.
-            inhoud = {smal for breed, smal in ankers if breed == tag}
-            if (voorvoegsel(tag) != IFRS and (saldo, tag) in ankers and bedrijfsmiddelen in inhoud
-                    and inhoud.isdisjoint(financieel | _OVERIGE_AANKOPEN)):
-                return tag
-        elif (activa in delen and len(delen) > 1 and delen.keys() - {activa} <= financieel
-              and all(w == 1 for w in delen.values()) and activa not in staat):
-            # Het bredere totaal bevat ook financiële beleggingen. Neem alleen de gerapporteerde aankoop.
-            return activa
-
-    # De rekenrelaties of de verankering wijzen de aankoopregel aan, niet de naam.
-    uitgaven = [a for t, w in staat.get(saldo, {}).items() if w == -1 and (a := aankoop(t))]
-    if len(uitgaven) == 1:
-        return uitgaven[0]
-
-
-def _kasstaat(posten, staten, feiten, stromen, soort, bruto=(), voortgezet=False):
+def kasstaat(posten, staten, feiten, stromen, soort, bruto=(), voortgezet=False):
     """De uitsplitsing van een van de kasstromen, of None als haar opbouw niet vaststaat."""
     totaal, vervolg = stromen[soort], stromen[soort + "_voortgezet"]
     # Een apart subtotaal voor voortgezette activiteiten moet zelf de aftrekken dragen.
@@ -223,10 +218,10 @@ def _kasstaat(posten, staten, feiten, stromen, soort, bruto=(), voortgezet=False
         totaal = vervolg
     elif voortgezet:
         return None
-    return _uitsplitsing(posten, staten, feiten, totaal, bruto)
+    return uitsplitsing(posten, staten, feiten, totaal, bruto)
 
 
-def _uitsplitsing(posten, staten, feiten, totaal, bruto):
+def uitsplitsing(posten, staten, feiten, totaal, bruto):
     # Alleen de rekenrelaties van de publicatie tonen de uitsplitsing van een kastotaal.
     rollen = [staat for _, staat in staten.values() if totaal in staat]
     if not rollen and totaal not in posten:
@@ -268,7 +263,7 @@ def _uitsplitsing(posten, staten, feiten, totaal, bruto):
         return regels, geordend.keys(), staat
 
 
-def _niet_opgeteld(gemeld, aankopen, reden, ankers):
+def _niet_opgeteld(gemeld, geteld, reden, aankopen, ankers):
     """De herkomst bij een open bedrag of een ondergrens: wat telt en waarom de overige posten niet.
 
     Bij een open bedrag staan hier alleen standaardposten en eigen posten die de publicatie eraan verankert. Een
@@ -277,224 +272,22 @@ def _niet_opgeteld(gemeld, aankopen, reden, ankers):
     """
     niet = []
     for tag, waarde in gemeld.items():
-        verankerd = tag in _AANKOPEN or any(tag in paar and not _AANKOPEN.isdisjoint(paar) for paar in ankers)
-        if tag not in aankopen and (aankopen or verankerd):
-            niet.append([tag, 0, {"waarde": waarde, "reden": reden if tag in _AANKOPEN and not aankopen
+        verankerd = tag in aankopen or any(tag in paar and not aankopen.isdisjoint(paar) for paar in ankers)
+        if tag not in geteld and (geteld or verankerd):
+            niet.append([tag, 0, {"waarde": waarde, "reden": reden if tag in aankopen and not geteld
                                   else _NIET_INGEDEELD}])
-    return {**({"termen": [[t, 1] for t in aankopen]} if aankopen else {}), "niet_gebruikt": niet}
+    return {**({"termen": [[t, 1] for t in geteld]} if geteld else {}), "niet_gebruikt": niet}
 
 
-_NIET_NEGATIEF = {"investeringen", "leases", "rente", "rente_ontvangen", "dividend_ontvangen"}
-_ONTVANGEN = {"rente_ontvangen": "ontvangen rente", "dividend_ontvangen": "ontvangen dividend"}
-
-
-def _ontvangen(neem, posten, delen, bedragen, ontbreekt, uitleg, herkomst, verwerkt):
-    """Ontvangen rente en dividend onder IFRS: buiten de operationele kasstroom, erin, of onbekend.
-
-    IAS 7.31 vraagt elk afzonderlijk te tonen. Een uitgesplitste investeringskasstroom zonder zo'n post
-    toont dan dat er buiten de operationele kasstroom geen staat; een ontvangst in een niet in te delen
-    post valt onder het voorbehoud van die posten.
-    """
-    for veld, naam in _ONTVANGEN.items():
-        buiten = [t for t in _IFRS[veld] if t in posten]
-        binnen = [t for t in _IFRS[veld + "_operationeel"] if t in posten]
-        if len(buiten) > 1 and not all(delen and delen.get(t) == 1 for t in buiten):
-            ontbreekt[veld] = "Meer dan één post; onzeker of de ene de andere bevat"
-        elif buiten:
-            neem(veld, *buiten)
-        elif binnen:
-            neem(veld, *binnen, verwerkt=True)
-            verwerkt.add(veld)
-        elif delen:
-            bedragen[veld] = "0"
-            uitleg[veld] = (f"Geen {naam} buiten de operationele kasstroom: de uitgesplitste "
-                            "investeringskasstroom toont geen afzonderlijke post.")
-            herkomst[veld] = {"strategie": "niet_in_uitgesplitste_investeringskasstroom"}
-        else:
-            ontbreekt[veld] = f"Onbekend of {naam} al in de operationele kasstroom zit"
-
-
-def _niet_in_te_delen(ontvangsten, posten, bedragen, bronnen, ontbreekt, herkomst):
+def _niet_in_te_delen(ontvangsten, opgave):
     """Ontvangsten die de indeling niet kan toewijzen. Ze tellen niet mee, maar begrenzen de conclusie."""
     veld = "overige_ontvangsten"
     if ontvangsten is None:
-        ontbreekt[veld] = "De investeringskasstroom is niet eenduidig uitgesplitst"
+        opgave.ontbreekt[veld] = "De investeringskasstroom is niet eenduidig uitgesplitst"
         return
-    waarden = {t: next(iter(posten[t])) for t in ontvangsten}
-    bedragen[veld] = str(sum(w * waarden[t] for t, w in ontvangsten.items()))
-    bronnen[veld] = {t: str(v) for t, v in waarden.items()}
+    waarden = {t: next(iter(opgave.posten[t])) for t in ontvangsten}
+    opgave.bedragen[veld] = str(sum(w * waarden[t] for t, w in ontvangsten.items()))
+    opgave.bronnen[veld] = {t: str(v) for t, v in waarden.items()}
     # Het gewicht is een XBRL-rekengewicht van ±1; als teken in de herkomst is het een int (JSON).
-    herkomst[veld] = {"strategie": "niet_in_te_delen_ontvangsten",
-                      "termen": [[t, int(w)] for t, w in ontvangsten.items()]}
-
-
-def _kas(pub, sleutel, opties, ankers_per_publicatie, segmenten_per_publicatie):
-    start, datum, valuta = sleutel
-    posten, staten, feiten = opties[pub, sleutel]
-    ankers = (ankers_per_publicatie or {}).get(pub, ())
-    ifrs = bool(pub.verslagperiode)
-    stromen = _IFRS_KAS if ifrs else _US_KAS
-    kas = stromen["operationeel"]
-    voortgezet = kas not in posten and stromen["operationeel_voortgezet"] in posten
-    basis = "Voortgezette activiteiten" if voortgezet else "Hele groep"
-    bedragen, bronnen, ontbreekt, uitleg, herkomst = {}, {}, {}, {}, {}
-    # De posten die al in de operationele kasstroom zitten en daarom als nul meetellen.
-    verwerkt = set()
-
-    gemeld = set()
-
-    def neem(veld, *tags, verwerkt=False):
-        if not all(t in posten for t in tags):
-            ontbreekt[veld] = "Geen afzonderlijke XBRL-post"
-            return
-        gemeld.add(veld)
-        waarden = [next(iter(posten[t])) if len(posten[t]) == 1 else None for t in tags]
-        if any(v is None or (veld in _NIET_NEGATIEF and v < 0) for v in waarden):
-            ontbreekt[veld] = "Tegenstrijdig of ongeldig bedrag"
-            return
-        bronnen[veld] = {t: str(v) for t, v in zip(tags, waarden)}
-        bedragen[veld] = "0" if verwerkt else str(sum(waarden))
-        if verwerkt:
-            uitleg[veld] = "Al betaald uit de operationele kasstroom."
-            # Het feit verklaart de nul; het telt niet mee.
-            herkomst[veld] = {"strategie": "al_in_operationele_kasstroom", "termen": [[t, 0] for t in tags]}
-        elif len(tags) > 1:
-            herkomst[veld] = {"strategie": "som_van_posten", "termen": [[t, 1] for t in tags]}
-
-    if voortgezet:
-        kas = stromen["operationeel_voortgezet"]
-    neem("operationeel", kas)
-
-    def controle(soort, bruto=()):
-        return _kasstaat(posten, staten, feiten, stromen, soort, bruto, voortgezet)
-
-    financieringsposten, _, _ = controle("financiering") or ({}, (), {})
-    if ifrs:
-        materieel, immaterieel = _MATERIEEL, _IMMATERIEEL
-        lease = _IFRS["leases"]
-        neem("leases", lease)
-        financiering = _IFRS["rente_financiering"]
-        operationeel = _IFRS["rente_operationeel"]
-        if financiering in posten or operationeel not in posten:
-            neem("rente", financiering)
-            # Zonder afgetrokken leasebetaling kan leaserente in de betaalde rente niet dubbel tellen.
-            if "rente" in bedragen and not all(financieringsposten.get(t) == -1 for t in
-                                               ((lease, financiering) if "leases" in bedragen else (financiering,))):
-                del bedragen["rente"]
-                ontbreekt["rente"] = "Leningrente niet afzonderlijk van de leasebetaling bevestigd"
-        else:
-            neem("rente", operationeel, verwerkt=True)
-            verwerkt.add("rente")
-    else:
-        materieel, immaterieel = _US["materieel"], _US["immaterieel"]
-        neem("leases", _US["leases"])
-        # US GAAP verwerkt betaalde rente en operationele leases al in de bedrijfsvoering.
-        bedragen["rente"] = "0"
-        uitleg["rente"] = "Onder US GAAP valt betaalde rente in de operationele kasstroom."
-        herkomst["rente"] = {"strategie": "rente_in_operationele_kasstroom"}
-        # ASC 230-10-45-16(b): ontvangen rente en dividend horen bij de operationele kasstroom.
-        for veld, naam in _ONTVANGEN.items():
-            bedragen[veld] = "0"
-            uitleg[veld] = f"Onder US GAAP valt {naam} in de operationele kasstroom (ASC 230-10-45-16)."
-            herkomst[veld] = {"strategie": "ontvangst_in_operationele_kasstroom"}
-        verwerkt.update(("rente", *_ONTVANGEN))
-    # De eerste gemelde post in de volgorde van de tabel, anders de laatste als ontbrekend.
-    beloning = (_IFRS if ifrs else _US)["beloning"]
-    neem("beloning", next((t for t in beloning if t in posten), beloning[-1]))
-    bruto = {materieel, immaterieel}
-    if not ifrs and _BEDRIJFSMIDDELEN_US in posten:
-        # Dit begrip omvat materiële activa, software en andere immateriële activa.
-        bruto.add(_BEDRIJFSMIDDELEN_US)
-        if materieel not in posten:
-            materieel = _BEDRIJFSMIDDELEN_US
-    kandidaten = _investeringsposten(posten, bruto, ankers)
-    # Ook een gedeeltelijke of tegenstrijdige verankering is een melding.
-    # Een tweede opgave mag haar niet stilzwijgend vervangen.
-    if (kandidaten or _OVERIG_SALDO in posten or _BREDE_AANKOOP in posten
-            or any(t in posten and deel in bruto for t, deel in ankers)):
-        gemeld.add("investeringen")
-    delen, verantwoord, staat = controle("investeringen", bruto) or (None, (), {})
-    direct = [materieel, immaterieel] if immaterieel in posten else [materieel]
-    investeringen, onverklaard, ontvangsten = None, [], None
-    grenzen = {}
-    if delen:
-        beleggingen = _US["beleggingen"]
-        if (not ifrs and delen.get(beleggingen) == -1 and kandidaten == {materieel}
-                and segmenten_per_publicatie and _bevestigd_in_segmentstaat(
-                    staten, materieel, posten[materieel], segmenten_per_publicatie(pub).get((sleutel, materieel)))):
-            delen = {t: w for t, w in delen.items() if t != beleggingen}
-            uitleg["investeringen"] = ("De toelichting over kapitaaluitgaven per segment bevestigt de aankooppost. "
-                                      "Het saldo van beleggingen is niet meegeteld.")
-        investeringen, onverklaard, ontvangsten = _investeringen(delen, posten, bruto, kandidaten, ankers)
-    elif delen == {} and not voortgezet and immaterieel in posten:
-        # Zonder investeringsstaat blijven twee rechtstreeks gerapporteerde standaardposten bruikbaar.
-        investeringen = direct
-        verantwoord = direct
-    if ifrs and not kandidaten and (aankoop := _kapitaaluitgave(staat, ankers)):
-        investeringen = [aankoop]
-        uitleg["investeringen"] = "Kapitaaluitgaven volgens de XBRL-kasstroomstaat, exclusief financiële beleggingen."
-    elif onverklaard and investeringen is not None:
-        ontbreekt["investeringen"] = _KAN_AANKOOP_ZIJN if investeringen else _GEEN_AANKOOP
-    elif not investeringen or (not set(direct).issubset(investeringen)
-                               and not (len(investeringen) == 1 and _gecombineerd(investeringen[0], bruto, ankers))):
-        ontbreekt["investeringen"] = ("Investeringen voor voortgezette activiteiten niet bevestigd"
-                                      if voortgezet else "Niet alle investeringsuitgaven zijn eenduidig ingedeeld")
-    elif any(posten[tag] != {0} for tag in kandidaten.difference(verantwoord)):
-        ontbreekt["investeringen"] = "Onzeker of afzonderlijk gemelde investeringen al zijn inbegrepen"
-    if "investeringen" in ontbreekt and delen and investeringen:
-        # De eenduidige aankopen staan vast. Wat daarnaast nog een aankoop kan zijn, maakt ze een ondergrens.
-        buiten = {t for t in kandidaten.difference(verantwoord) if posten[t] != {0}}
-        onzeker = sorted({*onverklaard, *buiten})
-        bedragen_ = [next(iter(posten[t])) for t in investeringen]
-        if onzeker and _materieel_bekend(investeringen, bruto, ankers) and min(bedragen_) >= 0:
-            grenzen["investeringen"] = {"soort": "minstens", "bedrag": str(sum(bedragen_)), "posten": onzeker,
-                                        "reden": ontbreekt["investeringen"]}
-    if materieel in posten:
-        gemeld.add("materieel")
-        if (delen and delen.get(materieel) == -1 and next(iter(posten[materieel])) >= 0
-                and materieel in feiten):
-            neem("materieel", materieel)
-    if "investeringen" in ontbreekt:
-        # Een breed subtotaal voor voortgezette activiteiten mag nooit van
-        # de groepskasstroom worden afgetrokken. Bewaar wel de vindplaats.
-        vervolg = _IFRS_KAS["investeringen_voortgezet"]
-        if "materieel" in bedragen:
-            # Volgens de verankering één post voor overnames en voor immateriële activa.
-            if any({smal for breed, smal in ankers if breed == t} & _OVERIGE_AANKOPEN
-                   and (t, _IMMATERIEEL) in ankers for t in delen or ()):
-                ontbreekt["investeringen"] = ("Overnames en aankopen van immateriële activa staan samen in één post. "
-                                              "De afzonderlijke aankoop van materiële activa is wel bekend")
-        if not ifrs and _US["investeringen_beeindigd"] in posten and not voortgezet:
-            uitleg["investeringen"] = ("De kasstroom betreft de hele groep. Trek de investeringen van beëindigde "
-                                      "activiteiten niet afzonderlijk af van dit groepsbedrag.")
-        if ifrs and _BREDE_AANKOOP in posten:
-            kandidaten.add(_BREDE_AANKOOP)
-            if not voortgezet and any(s.get(vervolg, {}).get(_BREDE_AANKOOP) == -1 for _, s in staten.values()):
-                ontbreekt["investeringen"] = ("De aankooppost betreft voortgezette activiteiten, "
-                                              "de operationele kasstroom de hele groep")
-        # Bewaar de bedragen voor de bronweergave zonder een onzeker totaal te vormen.
-        # Ook de posten die het totaal onzeker maken, zonder ze af te trekken.
-        bronnen["investeringen"] = {t: str(next(iter(posten[t]))) for t in sorted(kandidaten | set(onverklaard))
-                                    if len(posten[t]) == 1 and None not in posten[t]}
-        herkomst["investeringen"] = _niet_opgeteld(
-            bronnen["investeringen"], investeringen if "investeringen" in grenzen else (), ontbreekt["investeringen"], ankers)
-        if "investeringen" in grenzen:
-            grenzen["investeringen"]["reden"] = ontbreekt["investeringen"]
-    else:
-        neem("investeringen", *investeringen)
-        if any(t in verantwoord for t in _ALGEMEEN_SALDO) and "investeringen" in bedragen:
-            uitleg["investeringen"] = (uitleg.get("investeringen", "Alleen gerapporteerde aankopen.")
-                                       + " Overige investeringskasstromen zijn niet meegeteld.")
-    if voortgezet and "leases" in bedragen and any(financieringsposten.get(t) != -1 for t in bronnen["leases"]):
-        del bedragen["leases"]
-        ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
-    if ifrs:
-        _ontvangen(neem, posten, delen, bedragen, ontbreekt, uitleg, herkomst, verwerkt)
-    # Pas nu staat vast welke rente en welk dividend al in de operationele kasstroom zitten.
-    if "investeringen" in grenzen and (extra := _extra_ontvangsten(onverklaard, posten, verwerkt, ankers)):
-        grenzen["investeringen"]["extra_ontvangsten"] = extra
-    _niet_in_te_delen(ontvangsten, posten, bedragen, bronnen, ontbreekt, herkomst)
-    namen = {} if ifrs else {"leases": "Aflossing van financiële leases"}
-    return dict(gemeld=gemeld, verwerkt=sorted(verwerkt), namen=namen, start=start, datum=datum, valuta=valuta,
-                publicatie=pub.gepubliceerd, referentie=pub.referentie, verslag=verslagnaam(pub), basis=basis,
-                bedragen=bedragen, bronnen=bronnen, ontbreekt=ontbreekt, uitleg=uitleg, herkomst=herkomst, grenzen=grenzen)
+    opgave.herkomst[veld] = {"strategie": "niet_in_te_delen_ontvangsten",
+                             "termen": [[t, int(w)] for t, w in ontvangsten.items()]}
