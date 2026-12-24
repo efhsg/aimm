@@ -1120,3 +1120,41 @@
   .groeispoor > div { min-height: 72px; }
   .groeistaaf, .groeilabel { top: 8px; }
 }
+
+/* Komt de groei bij mij als aandeelhouder aan? De keten deelt de rijen van de groei; de tweede stap sluit met streeplijnen aan. */
+.keten { max-width: 60rem; }
+.ketenwinst { background: var(--border-strong); }
+.ketendeel { opacity: 0.55; }
+.ketendeel.groeidaling { opacity: 1; }
+.groeispoor .verbinding { width: 0; height: 26px; border-left: 1.5px dashed var(--border-strong); }
+.verbinding.omhoog { top: -12px; }
+.verbinding.omlaag { top: 36px; }
+.ketenopen { max-width: none; color: var(--text-2); font-style: italic; }
+.allocatie, .allocatiejaren { max-width: 60rem; }
+.allocatienoot { padding-top: var(--s3); border-top: 1px solid var(--border-subtle); }
+.deelstaaf { fill: var(--brand); opacity: 0.4; }
+.deelnu { fill: var(--brand); }
+.deelperiode { fill: var(--text); }
+.index .opvlak { fill: var(--surface); }
+.deeldaling { fill: url(#deel-daling); stroke: var(--text); }
+.deelgrond { fill: var(--surface); }
+.deelstreep { fill: var(--text); }
+.deelruim { fill: none; stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.margelijn { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.index .deellijn { stroke: var(--border-subtle); stroke-width: 1; }
+.index .winstlijn { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }
+
+.allocatiejaren { overflow-x: auto; }
+.allocatiejaren table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
+.allocatiejaren :is(th, td) { padding: var(--s1) 3px; white-space: nowrap; overflow-wrap: normal; border-bottom: 1px solid var(--border-subtle); text-align: right; font-weight: 400; }
+.allocatiejaren tr > :first-child { padding-left: 0; text-align: left; }
+.allocatiejaren small { display: block; white-space: normal; color: var(--text-2); }
+.allocatiejaren tbody tr:nth-last-child(2) { background: var(--page); }
+.allocatiejaren tbody tr:nth-last-child(-n + 2) > * { font-weight: 700; }
+
+@media (max-width: 800px) {
+  .keten .groeispoor > div { min-height: 48px; }
+  .groeispoor .verbinding { height: 10px; }
+  .verbinding.omhoog { top: -2px; }
+  .verbinding.omlaag { top: 30px; }
+}

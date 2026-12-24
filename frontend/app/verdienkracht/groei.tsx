@@ -39,7 +39,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
 const inMiljoenen = (veld: Groeireeks) => veld !== "per_aandeel";
 const eenheid = (veld: Groeireeks, valuta?: string) => `${inMiljoenen(veld) ? "miljoen " : ""}${valuta ?? ""}`.trim();
 const getal = (veld: Groeireeks, bedrag: string) => inMiljoenen(veld) ? miljoen(bedrag) : perAandeel(bedrag, "", 3).trim();
-const groeitekst = ({ groei, geschat }: Uitkomstgroei) => groei == null ? undefined
+export const groeitekst = ({ groei, geschat }: Uitkomstgroei) => groei == null ? undefined
   : `${geschat ? "≈ " : ""}${metTeken(Number(groei), punt(Math.abs(Number(groei))))}%`;
 const beperkt = (p: Pick<Groeipunt, "lengte" | "vaststelling">) => !!(p.lengte || p.vaststelling);
 
@@ -156,8 +156,9 @@ function Toelichting({ groei, van, tot, reeksen }: { groei: Periodegroei; van: n
     {punten.some(p => p.geschat) && <p>≈ De afronding in het verslag kan deze uitkomst merkbaar veranderen.</p>}
     {voorbehoud && <p><strong>Voorbehoud</strong> bij de omzet van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
     {redenen.length > 0 && <ul>{redenen.map(r => <li key={r}>{r}</li>)}</ul>}
-    <p><strong>Let op:</strong> deze kaart verklaart het verschil in groei niet. Tussen bedrijfsresultaat en groepswinst staan rente, belasting en overige
-      posten. Voor de winst per aandeel spelen ook het aantal aandelen en het deel van minderheden mee. AIMM toont die posten nog niet.
+    <p><strong>Let op:</strong> deze kaart verklaart het verschil in groei niet. Tussen bedrijfsresultaat en groepswinst staan rente, belasting en
+      overige posten; die toont AIMM nog niet. Wat het aantal aandelen met de winst per aandeel deed, staat
+      in <a href="#aandeelhouder">Komt de groei bij mij als aandeelhouder aan?</a>
       {bases.map(([jaren, tekst]) => ` In ${jaren} verschilt ook de winstbasis: ${tekst}.`)}</p>
   </>;
 }

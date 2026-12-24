@@ -254,6 +254,14 @@
       "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
       "ifrs-full:DividendsReceivedFromAssociatesClassifiedAsInvestingActivities"
     ],
+    "aandeelhouders": {
+      "aantal": "ifrs-full:AdjustedWeightedAverageShares",
+      "andere_uitkering": "ifrs-full:IncreaseDecreaseThroughOtherDistributionsToOwners",
+      "andere_leden": [
+        "ifrs-full:OtherEquityInterestMember",
+        "ifrs-full:PreferenceSharesMember"
+      ]
+    },
     "uitkering": {
       "dividend": [
         "ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities"
@@ -280,6 +288,39 @@
         "ifrs-full:ProceedsFromChangesInOwnershipInterestsInSubsidiaries"
       ]
     }
+  },
+  "vermogensverloop": {
+    "standen": [
+      "ifrs-full:Equity",
+      "ifrs-full:EquityAttributableToOwnersOfParent"
+    ],
+    "gewoon": [
+      "ifrs-full:OrdinarySharesMember"
+    ],
+    "reserves": [
+      "ifrs-full:RetainedEarningsMember",
+      "ifrs-full:RetainedEarningsExcludingProfitLossForReportingPeriodMember",
+      "ifrs-full:RetainedEarningsProfitLossForReportingPeriodMember",
+      "ifrs-full:AccumulatedOtherComprehensiveIncomeMember",
+      "ifrs-full:StatutoryReserveMember",
+      "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+      "ifrs-full:ReserveOfCashFlowHedgesMember"
+    ],
+    "buiten_beeld": [
+      "ifrs-full:EquityAttributableToOwnersOfParentMember",
+      "ifrs-full:NoncontrollingInterestsMember"
+    ],
+    "erbij": [
+      "ifrs-full:ProfitLoss",
+      "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+      "ifrs-full:OtherComprehensiveIncome",
+      "ifrs-full:IssueOfEquity",
+      "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+      "ifrs-full:IncreaseDecreaseThroughAppropriationOfRetainedEarnings"
+    ],
+    "eraf": [
+      "ifrs-full:DividendsPaid"
+    ]
   },
   "banken": {
     "inkomsten": [

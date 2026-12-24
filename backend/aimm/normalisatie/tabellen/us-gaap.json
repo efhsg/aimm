@@ -471,6 +471,14 @@
     "rentelasten_schuld": "us-gaap:InterestExpenseDebt",
     "afschrijvingen": "us-gaap:DepreciationDepletionAndAmortization",
     "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent",
+    "aandeelhouders": {
+      "aantal": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+      "winst_gewoon": "us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted",
+      "afgestoten": [
+        "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
+        "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTax"
+      ]
+    },
     "uitkering": {
       "dividend": [
         "us-gaap:PaymentsOfDividendsCommonStock",
@@ -513,6 +521,51 @@
         "us-gaap:PaymentsForRepurchaseOfRedeemableNoncontrollingInterest"
       ]
     }
+  },
+  "vermogensverloop": {
+    "as": "us-gaap:StatementEquityComponentsAxis",
+    "standen": [
+      "us-gaap:StockholdersEquity",
+      "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    ],
+    "gewoon": [
+      "us-gaap:CommonStockMember",
+      "us-gaap:CommonStockIncludingAdditionalPaidInCapitalMember",
+      "us-gaap:TreasuryStockCommonMember"
+    ],
+    "reserves": [
+      "us-gaap:RetainedEarningsMember",
+      "us-gaap:AccumulatedOtherComprehensiveIncomeMember"
+    ],
+    "buiten_beeld": [
+      "us-gaap:ParentMember",
+      "us-gaap:NoncontrollingInterestMember",
+      "us-gaap:AccumulatedTranslationAdjustmentMember",
+      "us-gaap:AccumulatedNetUnrealizedInvestmentGainLossMember",
+      "us-gaap:AccumulatedGainLossNetCashFlowHedgeParentMember",
+      "us-gaap:AccumulatedDefinedBenefitPlansAdjustmentMember",
+      "us-gaap:AociDerivativeQualifyingAsHedgeExcludedComponentParentMember"
+    ],
+    "erbij": [
+      "us-gaap:NetIncomeLoss",
+      "us-gaap:ProfitLoss",
+      "us-gaap:OtherComprehensiveIncomeLossNetOfTax",
+      "us-gaap:OtherComprehensiveIncomeLossNetOfTaxPortionAttributableToParent",
+      "us-gaap:AdjustmentsToAdditionalPaidInCapitalSharebasedCompensationRequisiteServicePeriodRecognitionValue",
+      "us-gaap:StockIssuedDuringPeriodValueNewIssues",
+      "us-gaap:StockIssuedDuringPeriodValueShareBasedCompensation",
+      "us-gaap:StockIssuedDuringPeriodValueStockOptionsExercised"
+    ],
+    "eraf": [
+      "us-gaap:Dividends",
+      "us-gaap:DividendsCash",
+      "us-gaap:DividendsCommonStock",
+      "us-gaap:DividendsCommonStockCash",
+      "us-gaap:AdjustmentsRelatedToTaxWithholdingForShareBasedCompensation",
+      "us-gaap:StockRepurchasedDuringPeriodValue",
+      "us-gaap:StockRepurchasedAndRetiredDuringPeriodValue",
+      "us-gaap:TreasuryStockValueAcquiredCostMethod"
+    ]
   },
   "banken": {
     "posten": {

@@ -73,6 +73,12 @@ class Feit:
         return code if gedeeld and self._namen.get(munt) == ISO4217 else None
 
     @cached_property
+    def in_aandelen(self):
+        """Of de eenheid een aantal aandelen is."""
+        voorvoegsel, _, naam = self._d.get("unit", "").partition(":")
+        return naam == "shares" and self._namen.get(voorvoegsel) == INSTANTIE
+
+    @cached_property
     def uitsplitsing(self):
         """Per dimensie haar lid, met IFRS-begrippen onder hun standaardvoorvoegsel. Leeg voor de hele groep."""
         def standaard(begrip):

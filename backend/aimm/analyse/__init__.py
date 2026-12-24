@@ -7,7 +7,7 @@ from .prijs import verouderd as _prijs_verouderd
 from .verwachting import jaarverslag as jaarverslag
 
 
-ANALYSEVERSIE = 26
+ANALYSEVERSIE = 29
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
@@ -32,9 +32,11 @@ def prijs_verouderd(uitkomst, reeks, gegevens):
 
 
 def analyseer(reeks: dict) -> dict:
-    # De boekwaarde en de uitkering horen bij Prijs. De winst per aandeel gebruikt Verdienkracht alleen in de groei van een onderneming.
+    # De boekwaarde hoort bij Prijs. De winst per aandeel, de aandeelhouders en de inkoop gebruikt Verdienkracht alleen in de groei
+    # van een onderneming; die bewaart zelf wat zij toont.
     winsten = (reeks.get("per_aandeel") or {}).get("boekjaren", ())
-    reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering")}
+    aandeelhouders, uitkering = reeks.get("aandeelhouders") or (), reeks.get("uitkering") or ()
+    reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering", "aandeelhouders")}
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     model = _MODELLEN.get(reeks["model"])
     if reeks["reden"]:
@@ -49,7 +51,7 @@ def analyseer(reeks: dict) -> dict:
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
     if model is ondernemingen:
-        return model.analyseer(reeks, winsten)
+        return model.analyseer(reeks, winsten, aandeelhouders, uitkering)
     if model:
         return model.analyseer(reeks)
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
