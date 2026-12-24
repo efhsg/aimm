@@ -353,3 +353,48 @@ de instantie van `0001065280-26-000291` daarom op uit de 394 feiten en 11 period
 - Van een kwartaalbericht waarvan de instantie niet is opgeslagen, telt alleen Companyfacts. Een lease die daar alleen
   als uitsplitsing staat, blijft onzichtbaar. Haar ophalen zou een nieuwe bronopvraag zijn.
 - De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.
+
+### Herstel van R3-F1
+
+**Gevolg voor de belegger.** AIMM kon een kwartaalbericht met een leaseschuld op 31 december 2023 in huis hebben en toch
+tonen dat Netflix over 2023 meer kas dan winst had, zonder voorbehoud.
+
+**Oorzaak.** Bij R2-F2 wilde ik één verwachting voor maart 2019 weren en sloot ik daarvoor elk uitgesplitst feit uit.
+Dat kenmerk zegt niets over verwachting of melding. Zo viel ook een echte balansstand weg. Bij alle drie de bevindingen
+bepaalde een te ruim kenmerk welk bewijs afviel, en leek wat afviel daarna afwezig.
+
+**Herstel.** Deze regel vervangt het filter op uitsplitsing uit “Herstel van R2-F2”:
+
+- Een verslag meldt een boekjaar als een van zijn feiten daarin eindigt, uitgesplitst of niet. Alleen een datum na de
+  indiening valt af, want daarover kan een verslag nog niets melden. Is de indieningsdatum onbekend, dan valt niets af.
+- Ook de datum van een eigen post telt, omdat een standaardlid zoals `CapitalLeaseObligationsMember` daarbij kan staan.
+  Het begrip zelf blijft een standaardbegrip. Alleen de datums van het voorblad tellen niet.
+- `PUBLICATIEKEUZE` is 116.
+
+**Proef.** De levering van Netflix uit de broncache, volledig genormaliseerd. De kwartaalinstantie van
+`0001065280-26-000291` is opgebouwd uit de feiten die Companyfacts ervan geeft, zoals bij R2-F2. “Vóór” is `721235c`.
+
+| Toegevoegd | Open vóór | Open na |
+|---|---|---|
+| Schuld van 2.086 miljoen USD met `CapitalLeaseObligationsMember` op 31 december 2023, in een standaardpost of een eigen post, met of zonder het bericht in Companyfacts | 2024, 2025 | 2023, 2024, 2025 |
+| Dezelfde schuld op 30 september 2026 | 2024, 2025 | 2024, 2025 |
+| Kwartaalinstantie zonder die schuld | geen | geen |
+| Foutpagina als kwartaalinstantie | 2024, 2025 | 2024, 2025 |
+| 10-K/A, 10-Q of 8-K met alleen een leaseverplichting eind 2019 | 2019 | 2019 |
+| Rekenbijlage van `0001065280-25-000044` is een foutpagina of ontbreekt | 2021–2024 | 2021–2024 |
+
+De tabel noemt de jaren vanaf 2019. 2024 en 2025 zijn ook open omdat het bericht hun eindbalans meldt en ergens een
+begrip voor financiële leases gebruikt.
+
+- **De verwachting zelf.** In de achttien opgeslagen jaarverslagen van Netflix liggen alleen twee datums na de indiening:
+  31 maart 2013 en 31 maart 2019. Netflix houdt zijn nul over 2019–2025.
+- **Andere publicaties.** Bij de dertien leveringen van de twaalf Amerikaanse ondernemingen wijzigt geen bedrag en geen
+  conclusie. Bij tien ondernemingen noemt de reden bij een open aflossing in enkele jaren een ander verslag.
+- **Regressieproef.** Een uitgesplitste schuld op de balansdatum houdt de nul tegen. Dezelfde schuld na het boekjaar, of
+  als verwachting voor na de indiening, doet dat niet.
+- **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35 leveringen.
+
+**Wat open blijft.** De eerste twee grenzen bij R2-F2 gelden nog. Een uitgesplitst feit over een gebeurtenis tussen het
+einde van het boekjaar en de indiening telt als melding over het nieuwe jaar. Dat kan een nul te streng tegenhouden,
+nooit onterecht toelaten. In de broncache verliest daardoor geen
+onderneming een nul. De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.

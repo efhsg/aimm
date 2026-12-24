@@ -189,8 +189,7 @@ def opgeslagen_instanties(bestanden):
 
 def gebruikte_begrippen(bestanden, nummer, volledig):
     """Elk US GAAP-begrip in één indiening: van een feit (ook zonder bedrag), een as of lid, de presentatie en de
-    rekenrelaties. Daarnaast de einddatums van haar US GAAP-feiten zonder uitsplitsing, zoals
-    Companyfacts die geeft: een uitgesplitst feit kan een verwachting zijn.
+    rekenrelaties. Daarnaast de einddatums van al haar feiten buiten het voorblad, ook van uitgesplitste.
 
     None als een bijlage onleesbaar is of zelf geen US GAAP-begrip bevat zoals zij hoort. Een ontbrekende bijlage geeft
     alleen None als de indiening `volledig` hoort te zijn; van andere telt wat er is."""
@@ -212,10 +211,10 @@ def gebruikte_begrippen(bestanden, nummer, volledig):
             if uri == "http://xbrl.org/2006/xbrldi":
                 paren = [qnaam(element.get("dimension")), qnaam(element.text)]
             gevonden.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
-            if fasb_namespace(uri, US_GAAP):
+            if not dei_namespace(uri):
                 contexten.add(element.get("contextRef"))
         einden = {dag.text.strip()[:10] for context in parser.root.iter(_I + "context")
-                  if context.get("id") in contexten and not [*context.iter(_I + "segment"), *context.iter(_I + "scenario")]
+                  if context.get("id") in contexten
                   for soort in ("endDate", "instant") for dag in context.iter(_I + soort) if dag.text}
         delen = [gevonden]
         for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):

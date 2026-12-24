@@ -42,11 +42,12 @@ def vul_aan(jaren, opties, feiten, bestanden, dossiers):
         if "leases" not in kas.get("ontbreekt", {}) or any(_AFLOSSING in posten for posten, _, _ in gemeld.values()):
             continue
         termen = _leasekosten(kas, gemeld)
-        # Ook een verslag zonder jaarstromen meldt het boekjaar: elk feit dat erin eindigt telt. Is van een onleesbaar
-        # verslag geen enkele periode bekend, dan kan het elk boekjaar melden.
+        # Ook een verslag zonder jaarstromen meldt het boekjaar: elk feit dat erin eindigt telt, behalve een
+        # verwachting voor na de indiening. Zonder bekende periode of indieningsdatum valt geen boekjaar af.
         kasopgaven = {pub for pub, _ in gemeld}
         over_jaar = {pub: begrippen for pub, (begrippen, einden) in verslagen().items()
-                     if pub in kasopgaven or not einden or any(kas["start"] <= dag <= kas["datum"] for dag in einden)}
+                     if pub in kasopgaven or not einden or any(
+                         kas["start"] <= dag <= min(kas["datum"], pub.bekend_op or kas["datum"]) for dag in einden)}
         if reden := _financiele_leases(over_jaar) or (None if termen else _NIET_SLUITEND):
             kas["ontbreekt"]["leases"] = reden
             continue

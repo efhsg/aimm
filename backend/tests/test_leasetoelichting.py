@@ -1,4 +1,5 @@
 """Een aflossing van nul zonder kaspost telt alleen als geen enkel verslag over het boekjaar financiële leases noemt."""
+import json
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -16,8 +17,14 @@ FEITEN = {KOSTEN: (Decimal(3425), Decimal("0.5")), OPERATIONEEL: (Decimal(2699),
           VARIABEL: (Decimal(726), Decimal("0.5"))}
 DELEN = {OPERATIONEEL: 1, VARIABEL: 1}
 LID = '<d:explicitMember dimension="us-gaap:LongtermDebtTypeAxis">us-gaap:CapitalLeaseObligationsMember</d:explicitMember>'
-BALANSDATUM = ('<i:context xmlns:i="http://www.xbrl.org/2003/instance" id="b"><i:period><i:instant>2021-12-31</i:instant></i:period>'
-               '</i:context><us-gaap:Assets contextRef="b">1</us-gaap:Assets>')
+
+
+def schuld(datum):
+    """Een schuld uit capital leases op deze datum, alleen als uitsplitsing gemeld, naast een kwartaalstand van de groep."""
+    return (f'<i:context xmlns:i="http://www.xbrl.org/2003/instance" id="b"><i:entity><i:segment>{LID}</i:segment></i:entity>'
+            f'<i:period><i:instant>{datum}</i:instant></i:period></i:context><us-gaap:DebtInstrumentCarryingAmount contextRef="b"/>'
+            '<i:context xmlns:i="http://www.xbrl.org/2003/instance" id="k"><i:period><i:instant>2022-06-30</i:instant></i:period>'
+            '</i:context><us-gaap:Assets contextRef="k">1</us-gaap:Assets>')
 
 
 def bijlagen(nummer, inhoud=""):
@@ -31,7 +38,7 @@ def bijlagen(nummer, inhoud=""):
                                  ("_cal.xml", link.format("calculationLink")))}
 
 
-def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, kwartaal=None, stand="OperatingLeaseLiability"):
+def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, kwartaal=None, ingediend="2022-07-20", stand="OperatingLeaseLiability"):
     """De aflossing over 2021 als een later verslag de kasopgave levert en een ander verslag `ander` bevat.
     Een kwartaalbericht zonder bijlagen in de cache herhaalt alleen de balansstand `stand`. `kwartaal`: de
     inhoud van een kwartaalinstantie die voor de tussentijdse winst is opgeslagen en in Companyfacts nog ontbreekt."""
@@ -44,7 +51,10 @@ def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, k
     if foutpagina:
         bestanden[foutpagina] = SimpleNamespace(inhoud=b"<html><body>Request Rate Threshold Exceeded</body></html>")
     if kwartaal is not None:
-        bestanden["q2_htm.xml"] = bijlagen("q2", BALANSDATUM + kwartaal)["q2_htm.xml"]
+        bestanden["q2_htm.xml"] = bijlagen("q2", kwartaal)["q2_htm.xml"]
+        lijst = dict(accessionNumber="q2", form="10-Q", filingDate=ingediend, reportDate="", isXBRL=1, primaryDocument="", isInlineXBRL=1)
+        bestanden["SEC-indieningen"] = SimpleNamespace(
+            inhoud=json.dumps({"filings": {"recent": {k: [v] for k, v in lijst.items()}}}))
     feiten = {stand: {"units": {"USD": [dict(accn="q1", filed="2022-04-27", form="10-Q", end=SLEUTEL[1], val=2086)]}}}
     jaren = leasetoelichting.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, feiten, bestanden, {"n24", "n23"})
     bedrag = kas["bedragen"].get("leases")
@@ -55,7 +65,9 @@ def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, k
 
 def test_alleen_operationele_leasekosten_geven_nul():
     assert aflossing() == "0"
-    assert aflossing(kwartaal="") == "0"  # een opgeslagen kwartaalinstantie heeft geen andere bijlagen en is geen gat
+    # Een bericht over een ander jaar telt niet, en een verwachting voor na de indiening evenmin (Netflix, 10-K over 2018).
+    assert aflossing(kwartaal=schuld("2022-06-30")) == "0"
+    assert aflossing(kwartaal=schuld("2021-03-31"), ingediend="2021-01-29") == "0"
 
 
 @pytest.mark.parametrize("geval", [
@@ -63,7 +75,7 @@ def test_alleen_operationele_leasekosten_geven_nul():
     dict(ander="<us-gaap:FinanceLeaseLiability>2086</us-gaap:FinanceLeaseLiability>"),  # Alphabet 2021, 0001652044-23-000016
     dict(ander=LID),
     dict(stand="FinanceLeaseLiability"),  # een verslag zonder jaarstromen
-    dict(kwartaal=LID),
+    dict(kwartaal=schuld("2021-12-31")),
     dict(zonder=["n23_cal.xml"]),
     dict(foutpagina="n23_cal.xml"),  # leesbare XML, maar geen rekenbijlage
     dict(delen={**DELEN, "eigen:FinanceLeaseCost": 1}),
