@@ -135,8 +135,8 @@ niet-kasposten: dat vraagt een indeling per begrip die bij eigen posten niet te 
 - **Rangorde.** De vijf grootste posten volgen uit het absolute bedrag over de periode.
   Bij gelijke bedragen beslist de volgorde van het verslag. De afgeleide eerste regel staat
   altijd bovenaan en telt niet mee bij de vijf.
-- **Afronding.** Elk bedrag is zelf afgerond. Een verschil of som kan daardoor in beeld 1
-  afwijken van de bedragen erboven.
+- **Afronding.** Elk bedrag is zelf afgerond. Een verschil of som kan daardoor in beeld
+  enkele eenheden afwijken van de bedragen erboven.
 - **De verhouding** tussen kas en winst staat er alleen bij een positieve groepswinst en een
   operationele kasstroom die niet negatief is. Anders zegt zij niets.
 - **Aandelenbeloning.** De bestaande regel over aandelenbeloning blijft. Meldt het verslag
@@ -195,12 +195,20 @@ posten heeft een naam in het pakket.
 | Ahold Delhaize | 2024 | winst uit voortgezette activiteiten, gelijk aan de groepswinst | brug |
 | Shell, Iberdrola | 2025, 2024 | winst vóór belasting | brug met een afgeleide eerste regel |
 | LVMH | 2024 | eigen begrip voor het bedrijfsresultaat | brug alleen als de verankering het als winst aanwijst; niet getoetst |
-| Heineken | 2024 | eigen tussentotaal van 6.058 miljoen EUR | geen brug aangetoond voor dit jaar |
+| Heineken | 2025 | groepswinst, onder twee lagen tussentotalen | brug na regel 1 |
 | Sligro | 2024 | ontvangsten en betalingen | geen brug: directe methode |
 
-Het [kasstroomoverzicht van Heineken](https://www.heinekenholding.com/sites/heinekenholding-v2/files/2025-03/heineken_n_v_annual_report_2024_final_20feb2025.pdf)
-toont 1.161 miljoen EUR winst en zes aanpassingen tot 6.058 miljoen. Of de XBRL-rekenrelaties
-in dezelfde staat ook die stap onderbouwen, is in de bronproef niet vastgelegd.
+**Tussentotalen**, nagelezen op 24 december 2026 na de specreview. Zes van de tien Europese
+pakketten splitsen de operationele kasstroom in twee tot vier lagen uit: Heineken, Ahold
+Delhaize, Air Liquide, LVMH, Sligro en Airbus. Met de onderdelen in plaats van de
+tussentotalen, volgens regel 1, sluiten alle tien; bij Ahold Delhaize binnen 1 miljoen EUR
+afronding. De elf 10-K's hebben één laag.
+
+Heineken krijgt daardoor een brug. In het pakket over 2025 staat de groepswinst van 2.138
+miljoen EUR twee lagen onder het totaal. De veertien posten daarnaast tellen met de winst op
+tot de operationele kasstroom van 5.012. Het pakket over 2024, met het tussentotaal van
+6.058, is niet apart nagelezen. Sligro houdt ook na regel 1 geen winst over: de onderste
+posten zijn ontvangsten en betalingen.
 
 **Netflix, 2021–2025, miljoenen USD.** Elk jaar sluit exact, met dezelfde dertien posten.
 De bedragen komen uit het verslag waaruit AIMM de kasopgave van dat jaar neemt:

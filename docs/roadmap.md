@@ -57,11 +57,12 @@ boekwaarde, die dezelfde normalisatie raken. Beide staan sinds 24 december 2026 
 nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren.
-Een tweede conceptspec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/brug-van-winst-naar-kas/spec.md).
+Een tweede spec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/brug-van-winst-naar-kas/spec.md).
 Zij toont in een eigen kaart onder die over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
 gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
 ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor
-namen van standaardposten de labels van de IFRS-taxonomie op. Zij is niet gereviewd. Erwin kiest de volgorde met stap 11.
+namen van standaardposten de labels van de IFRS-taxonomie op. Zij is op 24 december 2026 gereviewd en nog niet gebouwd.
+Erwin kiest de volgorde met stap 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
