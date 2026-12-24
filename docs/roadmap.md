@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**Stappen 01–07h, 09, 09a–09m en D1 staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–07h, 09, 09a–09m, D1 en D2 staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -42,11 +42,12 @@ Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
 Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07e, 07g en 07h zijn gebouwd.
 
-**De volgende stap** is [D2 · Rollen en opdracht](../.ai/features/d2-rollen-en-opdracht/spec.md) uit
-[duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een opdracht waarmee de belegger een gesprek
-met een specialist begint. Het cijferpakket van D1 staat sinds 23 december 2026 op `main`.
+**Voorstel voor de volgende stap** is D3 · Oogst uit
+[duiding, versie 1](#duiding-in-gesprek-met-een-specialist): een eerste ronde gesprekken met de opdrachten
+van D2, en wat daaruit een regel voor modus 1 kan worden. Het cijferpakket van D1 staat sinds
+23 december 2026 op `main`, de rollen en de opdracht van D2 sinds 24 december 2026. Erwin accepteerde D2 die dag.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
-gesprekken modus 1 verbeteren. Daarna volgen D3, stap 10 en stap 11.
+gesprekken modus 1 verbeteren. Na D3 volgen stap 10 en stap 11.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
 kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
 
@@ -207,7 +208,7 @@ proeven en de beslissingen. Versie 1 is licht: er komt geen AI-model in AIMM. He
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | D1 · [Cijferpakket](../.ai/features/.archive/d1-cijferpakket/spec.md) | Welke cijfers geef ik een specialist mee? | Bij een aandeel kan ik de cijfers van modus 1 als tekst bekijken en kopiëren, met per cijfer de periode, de eenheid en de status. De bedragen zijn dezelfde als op het scherm. Gebouwd. |
-| D2 · [Rollen en opdracht](../.ai/features/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Concept. |
+| D2 · [Rollen en opdracht](../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Gebouwd en geaccepteerd. |
 | D3 · Oogst | Wat hebben de specialisten gevonden dat de cijfers nog niet tonen? | Geen scherm. In `docs/onderzoek` staat per ronde wat een regel voor modus 1 kan worden en wat de specialisten misten. De eerste kandidaat is de herkomst van een margeverandering. |
 
 Later, in deze volgorde: verwachtingen van analisten en van het bedrijf in modus 1,

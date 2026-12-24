@@ -97,7 +97,10 @@ services:
 
   web:
     <<: *veilig
-    build: frontend
+    build:
+      context: frontend
+      additional_contexts:
+        duiding: duiding
     ports: ["127.0.0.1:${AIMM_WEB_PORT:-8504}:3000"]
     depends_on:
       api: { condition: service_healthy }
