@@ -36,7 +36,8 @@ en Shell op een telefoon.
 ## Wat ik zie
 
 - **Het verschil bovenaan.** Operationele kasstroom min groepswinst over de periode, met
-  "minder kas dan winst" of "meer kas dan winst" en beide bedragen eronder.
+  "minder kas dan winst" of "meer kas dan winst". Eronder beide bedragen met hun
+  verhouding: "27.204 kas is 78,4% van 34.709 winst".
 - **De brug over de periode** is een liggende waterval onder de kop **Van winst naar kas**.
   Bovenaan de groepswinst en onderaan de operationele kasstroom, beide als staaf vanaf nul.
   Daartussen de vijf posten met het grootste bedrag, positief of negatief, en één regel
@@ -49,10 +50,17 @@ en Shell op een telefoon.
   de volledige naam staat onder **Bekijk bedragen**.
 - **Het teken is het effect op de kas.** Een plus betekent meer kas dan winst door deze
   post, een min minder. Een min is gearceerd, zodat het verschil ook zonder kleur opvalt.
-- **Dezelfde posten per jaar**, open in beeld: per regel één staaf per boekjaar met het
-  bedrag, alle regels op één schaal. De laatste regel is **Kas min winst**. Zo zie ik of
-  het verschil groeit of krimpt.
-- **Bekijk bedragen** toont alle posten, ook de kleine, in de volgorde van het verslag:
+- **Het verloop per regel.** Rechts van elke regel staat een staafje per boekjaar, het
+  nieuwste jaar donker. De schaal is die van de regel zelf: ik zie of een post elk jaar
+  dezelfde kant op werkt, groeit of omslaat. De grootte lees ik in de waterval, de bedragen
+  onder **Bekijk bedragen**.
+- **Wat trekt de kas per jaar boven of onder de winst?** Per boekjaar één kolom vanaf de
+  winst van dat jaar. De posten met een plus staan omhoog en die met een min omlaag, de
+  grootste het dichtst bij de nullijn, met hun som aan het eind. Een streep door de kolom
+  is wat overblijft: **Kas min winst**, met het bedrag vet onder het jaar. Naast het
+  nieuwste jaar staan de namen van de grootste delen. Zo zie ik in één beeld of het
+  verschil groeit of krimpt en welke kant dat doet.
+- **Bekijk bedragen** toont alle posten, ook de kleine en de afgeleide eerste regel, in de volgorde van het verslag:
   per boekjaar en opgeteld, met **Herkomst** per bedrag. Het begrip staat onder Herkomst.
 - **Wat de brug niet zegt.** "Let op. Dit verklaart de cijfers, niet de oorzaken. Posten
   die bij elkaar horen, staan los van elkaar."
@@ -61,8 +69,8 @@ en Shell op een telefoon.
 - **Geen enkel jaar met een brug.** De kaart heet dan **Van winst naar operationele
   kasstroom**. Groepswinst en operationele kasstroom blijven staan. Het verschil is een
   gestreept vak, "niet uitgesplitst", met de reden eronder.
-- **Op een telefoon** staat de naam boven haar staaf en boven haar jaren. Bij vijf jaar
-  passen alle jaren zonder schuiven.
+- **Op een telefoon** staat de naam boven haar staaf. Bij vijf jaar passen alle kolommen
+  zonder schuiven; de namen naast het nieuwste jaar vervallen daar.
 - Het cijferpakket en de opdracht voor een specialist bevatten dezelfde brug als tekst.
 
 ## Waar de brug vandaan komt
@@ -123,6 +131,7 @@ niet-kasposten: dat vraagt een indeling per begrip die bij eigen posten niet te 
   altijd bovenaan en telt niet mee bij de vijf.
 - **Afronding.** Elk bedrag is zelf afgerond. Een verschil of som kan daardoor in beeld 1
   afwijken van de bedragen erboven.
+- **De verhouding** tussen kas en winst staat er alleen bij een positieve groepswinst.
 - **Aandelenbeloning.** De bestaande regel over aandelenbeloning blijft. Meldt het verslag
   haar als post, dan staat zij ook in de brug.
 - **Geen oordeel** en **geen uitzondering per onderneming.**
@@ -244,27 +253,32 @@ Operationele kasstroom 73, 91, 142 en 97, samen 403.
 
 1. Open **Netflix** (NFLX), **Verdienkracht**, vijf jaar, na **Opnieuw ophalen**. Direct
    onder **Wordt de winst ook kas?** staat de kaart **Waardoor verschilt de kas van de
-   winst?** met "−7.505 miljoen USD minder kas dan winst" en "27.204 kas tegenover 34.709
+   winst?** met "−7.505 miljoen USD minder kas dan winst" en "27.204 kas is 78,4% van 34.709
    winst" over 2021–2025. De waterval loopt van **Groepswinst** 34.709 naar **Operationele
    kasstroom** 27.204. Daartussen staan "Additions to content assets" −80.416 en
    "Amortization of content assets" +72.178, beide met "eigen post", dan "Other non-cash
    items" +2.495, "Other non-current assets and liabilities" −2.058, "Stock-based
    compensation expense" +1.959 en **Overige posten (8)** −1.663.
-2. Kijk in dezelfde kaart onder **Dezelfde posten per jaar**. De regel **Kas min winst**
-   toont −4.724 in 2021 en −832 in 2025. Onder **Bekijk bedragen** staan per jaar alle
-   dertien posten en opent **Herkomst** het bedrag in het verslag.
+2. Kijk in dezelfde kaart onder **Wat trekt de kas per jaar boven of onder de winst?** De
+   kolom van 2021 heeft +13.268 boven en −17.991 onder de nullijn, en onder het jaar staat
+   **Kas min winst** −4.724. Voor 2025 is dat +17.368, −18.200 en −832. Naast 2025 staan
+   "Amortization of content assets" en "Additions to content assets". In de waterval loopt
+   het verloop rechts van "Amortization of content assets" elk jaar op. Onder **Bekijk
+   bedragen** staan per jaar alle dertien posten en opent **Herkomst** het bedrag in het
+   verslag.
 3. Open **Shell** (Amsterdam), vijf jaar, na **Opnieuw ophalen**. De kaart toont
-   "+147.479 miljoen USD meer kas dan winst" over 2021–2025. De eerste regel onder de
-   groepswinst is "Verschil met winst vóór belasting" +69.169 met "afgeleid volgens AIMM";
-   per jaar staat daar voor 2025 +11.637. De grootste post is +128.911 en heet
+   "+147.479 miljoen USD meer kas dan winst" en "265.259 kas is 225,2% van 117.780 winst"
+   over 2021–2025. De eerste regel onder de groepswinst is "Verschil met winst vóór
+   belasting" +69.169 met "afgeleid volgens AIMM"; onder **Bekijk bedragen** staat daar voor
+   2025 +11.637. Onder 2025 staat **Kas min winst** +24.744. De grootste post is +128.911 en heet
    "Adjustments for depreciation and amortisation expense and impairment loss (reversal of
    impairment loss) recognised in profit or loss", afgekapt na twee regels en voluit onder
    **Bekijk bedragen**. **Overige posten (9)** is −11.173.
 4. Open **Sligro**, vijf jaar. De kaart heet **Van winst naar operationele kasstroom** en
-   toont over 2021–2024 groepswinst 89 en operationele kasstroom 403 miljoen EUR. Het
+   toont over 2021–2024 "403 kas is 452,8% van 89 winst", in miljoenen EUR. Het
    verschil van +314 is een gestreept vak met "niet uitgesplitst". Eronder staat: "Geen
    brug. Het verslag meldt ontvangsten en betalingen (de directe methode), geen posten
    vanaf de winst."
 5. Maak het venster bij Shell 375 px breed. Elke naam staat boven haar staaf en alle vijf
-   jaren staan in beeld zonder opzij te schuiven.
+   kolommen staan in beeld zonder opzij te schuiven.
 6. Kopieer bij Netflix het cijferpakket. De brug staat erin als tekst, met dezelfde bedragen.
