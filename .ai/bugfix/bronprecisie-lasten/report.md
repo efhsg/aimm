@@ -61,3 +61,60 @@ als de jaarlast op gebruiksrechten, ook bij bedragen uit toegestane tabellen.
    Geen verandering op echte invoer is een geldige uitkomst van deze correctie.
 3. Laat zien dat ook bestaande opgeslagen reeksen de correctie bij de gebruikelijke
    herberekening krijgen. Gebruik bij acceptatie het bewijs van dezelfde versie.
+
+## Reparatie
+
+**Oorzaak.** De selectie voor de vergelijkbare afschrijvingen gaf alleen bedragen door. De vergelijking
+schatte de marge daarna uit eindnullen, en gaf de leaselast ook de marge van de immateriële staat.
+Daarnaast telde een tegenspraak als ontbrekend bewijs. De mutatiestaat of een eerdere publicatie kon
+haar daardoor vervangen.
+
+**Herstel**, in [afschrijvingen](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py):
+
+- Elk bedrag houdt de marge van zijn eigen bron: bij XBRL de opgegeven nauwkeurigheid, bij tabellen en
+  voetnoten een halve gedrukte eenheid per opgetelde regel. Zonder opgave is de marge nul.
+- De bestaande vergelijking van twee afrondingen uit de banktoelichting staat nu als `zelfde_bedrag` in
+  [xbrl](../../../backend/aimm/normalisatie/lezers/xbrl.py). Beide gebruiken haar. Twee even grof
+  afgeronde bedragen die een volle stap verschillen, spreken elkaar tegen.
+- Een tegenspraak is geen ontbrekend bewijs meer. Alleen een aantoonbaar latere, volledige en sluitende
+  publicatie heft haar op. Anders blijft de vervangingsbehoefte open met reden en bronbedragen.
+- `PUBLICATIEKEUZE` is 109, zodat opgeslagen reeksen opnieuw worden berekend.
+
+**Routes.** Dezelfde regel geldt voor de directe posten, de tabel met afschrijvingen, de leasetabel met
+voetnootcorrectie, de mutatiestaat als tegenproef en als aanvulling, twee verschillende mutatiestaten en
+twee waarden voor hetzelfde XBRL-begrip. US GAAP kent deze aansluiting niet. In de overige aansluitingen
+van Normalisatie is geen marge uit eindnullen gevonden.
+
+**Bewijs**
+
+| Proef | Uitkomst |
+|---|---|
+| `test_afschrijvingen.py`: zelfde bedragen met andere precisie, leaselast, nul, publicatievolgorde | Slaagt. Op de oude code zakken de twee uitgebreide proeven |
+| `check.sh` met database en TypeScript, `architectuur.sh` | 284 tests geslaagd, geen schendingen |
+| `vergelijk.sh 26e6b96` op `loop-65` | 20 leveringen, alleen `publicatiekeuze` verschilt, 0 overige verschillen. De exitstatus is daardoor 1 |
+| Eigen vergelijking op `loop-65` en het hele register | 35 leveringen, jaarcijfers en analyse van Verdienkracht gelijk |
+| Opgeslagen reeksen van Shell en Ahold met versie 108 en een fout bedrag, daarna `werk_bij` | Beide reeksen en analyses zijn weer gelijk aan een nieuwe berekening |
+
+Shell houdt over 2025 een verschil van 2.029 miljoen dollar (2024: 1.899) en Ahold van 378 miljoen euro
+(2024: 155), beide met de status "afgeleid uit tabel". Geen enkele beleggersuitkomst wijzigt. Prijs
+rekent met dezelfde, ongewijzigde jaarcijfers en is niet apart doorgerekend.
+
+De proef door de hele keten gebruikt de echte levering van Shell met toegevoegde feiten en staten voor 2024:
+
+| Toegevoegd (miljoen dollar) | Oud | Nieuw |
+|---|---|---|
+| Twee leaselasten in een verslag over 2025, met of zonder mutatiestaat | Verschil 1.899 | Open met reden, investeringen 19.601 zichtbaar |
+| Dezelfde tegenspraak in een verslag over 2024 | Verschil 1.899 | Verschil 1.899 uit het latere verslag |
+| Leaselast 5.000 op honderd miljoen nauwkeurig, staat 5.001 | Niet gemeten | Toegestaan |
+| Leaselast 5.000 op een miljoen nauwkeurig of exact, staat 5.001 | Niet gemeten | Open met reden |
+
+**Grenzen**
+
+- In de broncache bereikt geen publicatie de vergelijking met een mutatiestaat zo dat een uitkomst wijzigt.
+  Het herstel rust daar op nagebouwde en aangepaste invoer.
+- Meldt een publicatie hetzelfde begrip met twee waarden, dan blijft het bedrag open, ook als afronding dat
+  zou kunnen verklaren. De lezer bewaart per begrip alleen de kleinste marge. In de cache komt dit bij deze
+  begrippen niet voor.
+- Een directe post gaat nog steeds voor op een tabel in dezelfde publicatie. AIMM vergelijkt die twee niet.
+- Tussen publicaties met een onzekere volgorde blijft gelijkheid exact, zoals voorheen. Dat kan een
+  bedrag openlaten, maar verbergt geen tegenspraak.

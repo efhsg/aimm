@@ -96,6 +96,13 @@ def boekjaar(eind):
     return eind.year - int(eind.month == 1 and eind.day <= 7)
 
 
+def zelfde_bedrag(bedrag, marge, ander, andere_marge):
+    """Of twee opgaven binnen hun eigen afronding hetzelfde bedrag kunnen zijn. Twee afrondingen van één bedrag liggen nooit
+    een volle stap uit elkaar: 2.035 en 2.036 miljoen spreken elkaar tegen."""
+    verschil, ruimte = abs(bedrag - ander), marge + andere_marge
+    return verschil < ruimte or (verschil == ruimte and not (marge and andere_marge))
+
+
 def beste_feit(waarden):
     """(bedrag, marge) uit alle opgaven van hetzelfde feit, los van hun volgorde; (None, None) als zij elkaar tegenspreken."""
     # XBRL OIM §6.2.1: alle afrondingsintervallen moeten elkaar overlappen.

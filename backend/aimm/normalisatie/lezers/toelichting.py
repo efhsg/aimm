@@ -144,6 +144,7 @@ class Correctie(NamedTuple):
     """De bijzondere verliezen en terugnemingen die een voetnoot bewezen in het bedrag van één boekjaar noemt."""
     verlies: Decimal
     terugneming: Decimal
+    stap: Decimal         # de gedrukte eenheden van beide bedragen samen, in hele valuta
     voetnoot: str
 
 
@@ -329,17 +330,18 @@ def _voetnoten(tekst):
 
 
 def _correctie(uitleg, valuta):
-    """(verliezen, terugnemingen) als de voetnoot uitsluitend die bedragen noemt, in dezelfde valuta."""
+    """(verliezen, terugnemingen, stap) als de voetnoot uitsluitend die bedragen noemt, in dezelfde valuta."""
     treffer = _CORRECTIE.fullmatch(_schoon(_VERWIJZING.sub("", uitleg)).rstrip(". "))
     if not treffer:
         return None
-    bedragen = []
+    bedragen, eenheden = [], Decimal(0)
     for teken, getal, schaal in (treffer.groups()[:3], treffer.groups()[3:]):
         waarde = _bedrag(getal, TALEN["en"]) if teken else Decimal(0)
         if waarde is None or (teken and _valutacode(teken) != valuta):
             return None
         bedragen.append(waarde * 10 ** _SCHAAL[schaal.lower()] if teken else waarde)
-    return tuple(bedragen)
+        eenheden += stap([waarde]) * 10 ** _SCHAAL[schaal.lower()] if teken else 0
+    return *bedragen, eenheden
 
 
 def _koppen(raster, taal):
@@ -568,12 +570,11 @@ class Mutatie(NamedTuple):
     """De afschrijving van één boekjaar uit een sluitende mutatiestaat van materiële of immateriële activa."""
     soort: str            # "materieel" of "immaterieel"
     jaar: int
-    afschrijving: tuple   # (bedrag in hele valuta, zoals gedrukt, regeltekst)
-    gebruiksrechten: tuple  # dezelfde drie per regel met gebruiksrechten; leeg als de staat die niet noemt
+    afschrijving: tuple   # (bedrag in hele valuta, zoals gedrukt, regeltekst, kleinste gedrukte eenheid van de regel)
+    gebruiksrechten: tuple  # dezelfde vier per regel met gebruiksrechten; leeg als de staat die niet noemt
     kolom: str
     valuta: str
     eenheid: str
-    stap: Decimal
 
 
 def _mutaties(raster, merken, titeljaar, titel, taal):
@@ -638,17 +639,17 @@ def _mutaties(raster, merken, titeljaar, titel, taal):
             stapel.append(None)
             continue
         plek = kolommen.index(kolom)
-        rechten = [(waarden[plek], rij.get(kolom, "-"), tekst)] if recht else [
+        rechten = [(waarden[plek], rij.get(kolom, "-"), tekst, eenheden)] if recht else [
             x for d in stapel[len(stapel) - n:] for x in d[1]] if n else []
         del stapel[len(stapel) - n:]
         stapel.append((waarden, rechten))
         jaren = slotjaren | ({deeljaar} if deeljaar else set()) or ({titeljaar} if titeljaar else set())
         sluit = abs(sum(waarden[:-1]) - waarden[-1]) <= eenheden * (len(waarden) + 1) / 2
         if n and len(stapel) == 1 and "totaal" in soort and verklaard(tekst) and len(activa) == 1 and len(jaren) == 1 and sluit:
-            def vol(bedrag, gedrukt, regel):
-                return abs(bedrag) * 10 ** macht, gedrukt, regel
-            yield Mutatie(*activa, *jaren, vol(waarden[plek], rij[kolom], tekst), tuple(vol(*x) for x in rechten),
-                          koppen[kolom], valuta, eenheid, eenheden * 10 ** macht)
+            def vol(bedrag, gedrukt, regel, eenheden):
+                return abs(bedrag) * 10 ** macht, gedrukt, regel, eenheden * 10 ** macht
+            yield Mutatie(*activa, *jaren, vol(waarden[plek], rij[kolom], tekst, eenheden), tuple(vol(*x) for x in rechten),
+                          koppen[kolom], valuta, eenheid)
 
 
 def _lees(html, taal):
