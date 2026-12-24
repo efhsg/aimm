@@ -6,9 +6,9 @@ from functools import cache
 from .. import grondslag, herkomst, per_aandeel
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
-from ..lezers.sec import indiening
+from ..lezers.sec import gebruikte_begrippen, indiening
 from ..xbrl import esef
-from . import afschrijvingen, leasebetalingen, segmenten as segmentregels, tussentijds, uitkering, voortgezet
+from . import afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -111,7 +111,9 @@ def normaliseer(kenmerken, bestanden, publicaties):
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
-    afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen)
+    zonder_leases = leasetoelichting.vul_aan(
+        jaren, kas, lambda publicatie: gebruikte_begrippen(bestanden, publicatie.referentie)) if reeks["bron"] == "SEC" else ()
+    afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, zonder_leases)
     leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"

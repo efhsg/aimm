@@ -182,6 +182,36 @@ def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
                     for rol in presentatie.keys() | sommen.keys()}
 
 
+def gebruikte_begrippen(bestanden, nummer):
+    """Elk US GAAP-begrip in één indiening: van een feit (ook zonder bedrag), een as of lid, de presentatie en de
+    rekenrelaties. None als een bijlage ontbreekt of onleesbaar is."""
+    def qnaam(tekst):
+        prefix, _, lokaal = (tekst or "").strip().partition(":")
+        return namen.get(prefix, ""), lokaal
+
+    namen, gevonden, verwijzingen = {}, set(), set()
+    try:
+        parser = ET.iterparse(BytesIO(bestanden[nummer + "_htm.xml"].inhoud), events=("start-ns", "end"))
+        for gebeurtenis, item in parser:
+            if gebeurtenis == "start-ns" and namen.setdefault(*item) != item[1]:
+                return None
+        for element in parser.root.iter():
+            uri, _, naam = element.tag.removeprefix("{").partition("}")
+            paren = [(uri, naam)]
+            if uri == "http://xbrl.org/2006/xbrldi":
+                paren = [qnaam(element.get("dimension")), qnaam(element.text)]
+            gevonden.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
+        for achtervoegsel in ("_pre.xml", "_cal.xml"):
+            bron = nummer + achtervoegsel
+            for loc in ET.fromstring(bestanden[bron if bron in bestanden else nummer + ".xsd"].inhoud).iter(_L + "loc"):
+                schema, _, fragment = loc.attrib[_X + "href"].partition("#")
+                if fasb_schema(schema):
+                    verwijzingen.add(samengesteld(US_GAAP, fragment.partition("_")[2]))
+    except (ET.ParseError, LookupError):
+        return None
+    return gevonden | verwijzingen if gevonden and verwijzingen else None
+
+
 def voorblad(inhoud, naam):
     """Per feit met deze dei-naam op het voorblad de leden van zijn context: leeg betekent zonder uitsplitsing."""
     wortel = ET.fromstring(inhoud)

@@ -158,3 +158,77 @@ de bronposten van de leases; een nul zonder kaspost mag daar niet stuklopen of w
   nieuwste verslag bevestigt die niet. Dat is een bestaand, apart gemis.
 - **NextEra** heeft geen bijlagen met rekenrelaties.
 - **Jaren vóór de nieuwe leasestandaard**, per onderneming verschillend.
+
+## Reparatie
+
+### Oorzaak en herstel
+
+De normalisatie keek alleen of de aflossing als kaspost was gemeld. Of de verslagen financiële leases
+toelichten, stelde zij nergens vast. De nieuwe module
+[leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) doet dat één keer per
+boekjaar, na de keuze van de kasopgave:
+
+- Een gemelde aflossing gaat altijd voor, ook als het bedrag niet bruikbaar is.
+- De nul vraagt sluitende leasekosten in het verslag van de kasopgave, met alleen toegestane delen, en geen
+  enkel begrip voor financiële leases in enig verslag over dat boekjaar.
+- Anders blijft de aflossing open. De reden noemt het verslag met het gevonden begrip, het verslag zonder
+  leesbare bijlagen, of de leasekosten die niet sluiten.
+
+De aflossing en de vervangingsbehoefte gebruiken dezelfde uitkomst. De nul ontstaat na de keuze van de
+kasopgave. De toets op bronposten bij voortgezette activiteiten raakt haar daarom niet.
+
+De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft per indiening elk gebruikt US GAAP-begrip:
+van feiten (ook zonder bedrag), assen en leden, presentatie en rekenrelaties. De begrippen staan in de
+[koppeltabel](../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Ik koos ze uit de presentatiebestanden
+van de FASB-taxonomieën 2019 en 2026, aangevuld met de lease- en schuldonderdelen van 2022 en 2024. Begrippen van
+de verhuurder staan er niet in. `DebtCurrent` wel, want de definitie omvat capital leases. `ContractualObligation`
+niet: dat noemt leases alleen als voorbeeld naast inkoopverplichtingen.
+
+De versie van de normalisatie is verhoogd, zodat opgeslagen reeksen opnieuw worden berekend. Analyse, opslag en
+rapportage zijn niet gewijzigd. De theorie en het ontwerp beschrijven de nieuwe regel.
+
+### Proef
+
+Op de broncache van 24 december 2026, startversie `9960497` tegenover de werkmap.
+
+- **Netflix.** 2019–2025 zijn nul, de jaren tot en met 2018 blijven open. Alle bedragen en conclusies uit de
+  acceptatietabel kloppen, ook 2023 (“meer”) en 84,2% over 2022–2025. De herkomst toont per jaar de drie
+  bedragen en het verslag uit de bronproef.
+- **Scherm.** Netflix in de eigen testomgeving, vijf jaar. Het voorbehoud “vóór aflossing van financiële leases” staat
+  niet meer in Verdienkracht en Prijs. “Afgeleid uit toelichting” staat bij de kas, het kasrendement
+  (3,6% en 2,3%) en de uitkering.
+- **Andere ondernemingen.** Van de twaalf Amerikaanse ondernemingen uit de bronproef krijgt alleen Netflix een
+  nul. Elke bekende aflossing blijft per boekjaar gelijk. Bij de andere elf wijzigt geen bedrag en geen
+  conclusie, alleen de tekst van de reden. Bij Micron verwijst daarnaast de herkomst van enkele
+  financieringsposten bij het open dividend nu naar de koppeltabel.
+- **Vaste lijst.** `scripts/vergelijk.sh` geeft 134 verschillen bij Apple, Alphabet, Nike en Genuine Parts. Alle
+  134 zijn de reden bij een open aflossing. De Europese ondernemingen zijn gelijk.
+- **Vervangingsbehoefte.** Geen onderneming in de cache wijzigt: bij Netflix is die behoefte om een andere reden
+  open. Een nagebouwde invoer laat zien dat de bovengrens vervalt zodra de vaststelling geldt.
+- **Regressieproef.** [test_leasetoelichting](../../../backend/tests/test_leasetoelichting.py) gebruikt de leasekosten
+  van Alphabet over 2021. Die geven nul. De aflossing blijft open bij een gemelde aflossing of één begrip in een
+  ander verslag, een lid voor capital leases, een ontbrekende bijlage, een eigen deel of een onvolledige optelling.
+- **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35
+  leveringen. Haar eerste poging liep vast door geheugengebrek naast twee andere controles; alleen gedraaid slaagde zij.
+
+### Nagelopen routes
+
+| Route | Uitkomst |
+|---|---|
+| Aflossing gemeld in een ander verslag (Philip Morris 2019 en 2020) | gemeld bedrag blijft |
+| Aflossing gemeld maar niet bevestigd (Micron 2024 en 2025) of niet uitgesplitst (Disney 2020–2022) | open, zelfde reden |
+| Verplichting zonder aflossing (Apple, Alphabet 2019–2021, Micron 2026) | open |
+| Leasekosten sluiten niet (Nike vanaf 2021, UnitedHealth 2018 en 2019) | open |
+| Geen of onleesbare bijlagen (NextEra, de oudste verslagen) | open |
+| IFRS | ongewijzigd |
+
+### Grenzen
+
+- Genuine Parts en UnitedHealth (vanaf 2020) blijven open om een extra reden. Genuine Parts gebruikt een begrip voor
+  overgenomen capital leases, UnitedHealth `DebtCurrent`. De bronproef noemde bij beide alleen operationele begrippen.
+- Een financiële lease die een verslag alleen in tekst of met een eigen begrip noemt, blijft onzichtbaar als de
+  leasekosten toch sluiten. Daarom zegt de uitleg dat een niet-materieel bedrag niet is uitgesloten.
+- Leveren meer verslagen van dezelfde datum samen de kasopgave, dan blijft de aflossing open.
+- Het lezen van alle bijlagen kost per Amerikaanse onderneming enkele seconden extra bij een herberekening.
+- **Zoeken** gaf op 24 december 2026 voor Netflix geen ISIN. Voor de schermproef zette ik daarom de levering
+  uit het register klaar in de testomgeving. Netflix staat daar nog.

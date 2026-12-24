@@ -18,6 +18,7 @@ from ..lezers.toelichting import mutatiestaten, tabellen
 from ..lezers.xbrl import boekjaar
 from ..publicaties import eerder, laatste
 from .kasposten import vaste_aankoop
+from .leasetoelichting import ALLEEN_OPERATIONEEL
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["vervanging"]
 _US = koppeltabellen.us_gaap("ondernemingen")["vervanging"]
@@ -37,8 +38,10 @@ class _Open(Exception):
         self.reden, self.bekend = reden, list(bekend)
 
 
-def vergelijkbaar(jaren, opties, toelichtingen):
-    """Vul elke kasopgave aan met de vergelijkbare afschrijvingen, een bovengrens daarvan of de reden."""
+def vergelijkbaar(jaren, opties, toelichtingen, zonder_financiele_leases=()):
+    """Vul elke kasopgave aan met de vergelijkbare afschrijvingen, een bovengrens daarvan of de reden.
+
+    `zonder_financiele_leases`: de boekjaren waarvoor `leasetoelichting` dat vaststelt."""
     gelezen = {}
 
     def lees(lezer, publicatie, begrippen):
@@ -62,7 +65,7 @@ def vergelijkbaar(jaren, opties, toelichtingen):
             if any(pub.verslagperiode for pub in passend):
                 _ifrs(kas, passend, bevestigd, lees)
             else:
-                _us_gaap(kas, passend)
+                _us_gaap(kas, passend, rij["jaar"] in zonder_financiele_leases)
         except _Open as fout:
             kas["ontbreekt"]["vervanging"] = fout.reden
             kas["herkomst"]["vervanging"] = {"bekend": fout.bekend}
@@ -94,7 +97,7 @@ def _toets_aankoop(kas, bekend):
 
 # ---- US GAAP
 
-def _us_gaap(kas, passend):
+def _us_gaap(kas, passend, zonder_financiele_leases):
     materieel, totaal = _US_KAS["afschrijving"], _US["totaal"]
     _toets_aankoop(kas, _bekende_totalen(passend, (materieel, totaal)))
     referentie = kas["herkomst"]["investeringen"]["referentie"]
@@ -121,7 +124,9 @@ def _us_gaap(kas, passend):
     kas["bedragen"]["vervanging"] = str(bedrag)
     kas["herkomst"]["vervanging"] = herkomst
     kas["uitleg"]["vervanging"] = "Afschrijving op materiële activa, passend bij de aankoop van materiële activa."
-    if lease != 0:
+    if zonder_financiele_leases:
+        kas["uitleg"]["vervanging"] += f" {ALLEEN_OPERATIONEEL}"
+    elif lease != 0:
         # Alleen de opname van de leaselast is onzeker; aftrek kan de schatting alleen verlagen.
         kas["bovengrens"] = (
             "De publicatie vermeldt geen afzonderlijke jaarlast op gebruiksrechten uit financiële leases"
