@@ -46,9 +46,9 @@ _BERICHT = ("_htm.xml",)
 
 
 def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], beschreven: Mapping[str, bytes]) -> dict[str, list[dict]]:
-    """Welke bestanden uit eerdere leveringen deze bron nu ongewijzigd noemt: per bestand de verwijzingen, de nieuwste
-    eerst. Alleen gegevens; de aanroeper laat Opslag ze lezen. `eerdere` noemt per levering haar verwijzingen,
-    `beschreven` de inhoud van hun bestanden uit `BESCHRIJVING`, per SHA-256."""
+    """Welke bestanden uit eerdere leveringen deze bron nu ongewijzigd noemt, en welke labelbestanden gelden als de
+    taxonomie niet levert: per bestand de verwijzingen, de nieuwste eerst. Alleen gegevens; de aanroeper laat Opslag ze
+    lezen. `eerdere` noemt per levering haar verwijzingen, `beschreven` de inhoud van hun bestanden uit `BESCHRIJVING`, per SHA-256."""
     if bron == "ESEF":
         return esef.ongewijzigd(identificatie[1], eerdere, beschreven)
     if bron == "SEC-bijlagen":
@@ -59,7 +59,8 @@ def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], be
 
 
 def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand] = {}) -> Iterable[tuple[str, Bronbestand]]:
-    """De bestanden van deze bron. Wat zij ongewijzigd noemt, staat gelezen in `bewaard` en wordt niet opgevraagd."""
+    """De bestanden van deze bron. Wat zij ongewijzigd noemt, staat gelezen in `bewaard` en wordt niet opgevraagd;
+    een labelbestand daaruit geldt alleen als de taxonomie niet levert."""
     if bron == "ESEF":
         return esef.levering(*identificatie, bewaard)
     if bron == "ESEF-register":

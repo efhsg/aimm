@@ -39,6 +39,11 @@ def naam(begrip):
     return begrip.rpartition(":")[2]
 
 
+def in_woorden(begrip):
+    """De naam van het begrip met een spatie op elke woordgrens; verder ongewijzigd."""
+    return re.sub(r"([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])", r"\1\2 ", naam(begrip))
+
+
 def lokale_naam(begrip):
     """De naam na het voorvoegsel; leeg zonder voorvoegsel."""
     return begrip.partition(":")[2]

@@ -105,7 +105,7 @@ class Gedeeld:
 
 
 def _bewaard(opslag, eerdere, bron, identificatie):
-    """Wat de bron ongewijzigd noemt, gelezen uit Opslag: Ophalen wijst aan, de applicatie laat Opslag lezen.
+    """Wat Ophalen uit eerdere leveringen kan gebruiken, gelezen uit Opslag: Ophalen wijst aan, de applicatie laat Opslag lezen.
     Is een bestand niet te lezen, dan ontbreekt het hier en levert de bron het opnieuw."""
     lijst = BESCHRIJVING.get(bron)
     lijsten = {e[lijst]["sha256"]: e[lijst] for e in eerdere if lijst in e}
@@ -134,6 +134,7 @@ def lever(opslag, isin, code, *, ververs=False):
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
+    Een bewaard labelbestand geldt alleen als de taxonomie zelf niet levert.
 
     Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; die houdt de levering nooit tegen.
 

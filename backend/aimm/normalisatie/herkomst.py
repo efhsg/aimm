@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from . import koppeltabellen
 from .identificatie import sec_bron
 from .lezers import esef as esef_lezer, jaarverslag, sec as sec_lezer
-from .lezers.xbrl import IFRS, SRT, US_GAAP, kies_label, voorvoegsel
+from .lezers.xbrl import IFRS, SRT, US_GAAP, in_woorden, kies_label, voorvoegsel
 
 _STANDAARD = {IFRS, US_GAAP, SRT}
 _TOELICHTEND = ("onderdelen", "niet_gebruikt")
@@ -259,7 +259,8 @@ def _brug(bron, brug, periode):
 
     def post(ruw):
         tag, teken = ruw["begrip"], ruw["teken"]
-        naam = bron.postnaam(referentie, tag, ruw["label"])
+        # Alleen hier krijgt een post zonder label haar naam: het begrip in woorden.
+        naam = bron.postnaam(referentie, tag, ruw["label"]) or in_woorden(tag)
         keuze = {"termen": [[tag, teken, {"waarde": ruw["waarde"], "naam": naam}]],
                  "uitleg": _omgekeerd(Decimal(ruw["waarde"])) if teken < 0 else None}
         herkomst[tag] = _bedrag(bron, keuze, referentie, bron.bekend.get(referentie), periode)

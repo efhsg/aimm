@@ -111,3 +111,55 @@ komt uit de eerdere levering en een geleverd labelbestand gaat voor.
 - **Het ESEF-register**: geen langere wachttijd en geen extra pogingen.
 - **Koersen en tussentijdse berichten** bij een onbereikbare bron. Die routes zijn op
   24 december 2026 niet nagelopen.
+
+## Reparatie
+
+**Oorzaak.** De volgorde van de labels staat in Normalisatie (`postnaam`), maar de laatste stap, geen label, was aan elke
+lezer overgelaten: de kaart en de analyse vulden haar elk zelf in met de technische naam. Het labelbestand kende bij
+verversen geen terugval op een eerdere levering.
+
+**Naam in woorden.** [Normalisatie](../../../backend/aimm/normalisatie/herkomst.py) (`_brug`) geeft nu elke post haar naam:
+het label, en anders het begrip met een spatie op elke woordgrens (`in_woorden`). De terugval in de analyse is vervallen.
+De kaart, "Verschil met …", de tabel, het cijferpakket en de zin onder **Herkomst** krijgen dezelfde naam; het exacte
+begrip met voorvoegsel staat er onder **Herkomst** nog naast. `PUBLICATIEKEUZE` is 123, zodat opgeslagen
+leveringen opnieuw worden genormaliseerd. Is een bronbestand onleesbaar, dan houdt een levering haar oude uitkomst zonder
+naam. Alleen daarvoor gebruikt de kaart de bestaande woordfunctie van het herkomstscherm.
+
+**Bewaard labelbestand.** [Ophalen](../../../backend/aimm/ophalen/esef.py) wijst ook de labelbestanden uit eerdere
+leveringen aan en de applicatie laat Opslag ze lezen, zoals bij de verslagen. De taxonomie wordt altijd gevraagd. Alleen
+als zij niet levert, geldt het bewaarde bestand van dezelfde versie met zijn eigen ophaaltijd. Het besluit van Erwin staat in
+één zin in de architectuur.
+
+### Bewijs
+
+Gedraaid op 24 december 2026 op de gedeelde broncache, zonder netwerk.
+
+| Proef | Uitkomst |
+|---|---|
+| Shell, levering van 22 december, vijf jaar | 117.780, 265.259 en +147.479 miljoen USD; post 2 +128.911 en post 3 −55.948, met de namen uit de acceptatie. Herkomst van post 2 noemt `ifrs-full:…` |
+| Shell verversen, taxonomie weigert | De drie labelbestanden met hun ophaaltijd van 24 december 13:13–13:18 UTC; geen verslag opgevraagd; nieuwe levering gekozen; post 2 heeft het officiële label |
+| Shell verversen, taxonomie levert | De drie bestanden met de ophaaltijd van de verversing |
+| Ahold Delhaize, beide varianten | Labelbestanden 2020-03-16, 2021-03-24 en 2022-03-24 op dezelfde manier overgenomen of vernieuwd |
+| Alle unieke leveringen in het register en de lijsten | Elke post in de brug heeft een naam. Bij elke naam in woorden noemt de herkomst dezelfde naam. Netflix toont "Additionsto Streaming Content Assets" |
+| `sh scripts/vergelijk.sh d6bbf9d` | 20 van 20 leveringen verwerkt. Alleen `naam` en `publicatiekeuze` verschillen, en elke gewijzigde naam was eerst leeg. De opdracht eindigt daarom met status 1 |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | Groen |
+
+De blijvende test in [test_esef.py](../../../backend/tests/test_esef.py) bewaakt dat een geweigerd labelbestand uit de
+eerdere levering komt en een geleverd bestand voorgaat.
+
+### Nagelopen routes
+
+- **Verversen in de app en via de beheeropdracht** gaan beide door `lever` en `_bewaard`. De proef speelde het ophalen van
+  de verslagen, de normalisatie en de keuze na, niet de hele route met database.
+- **Amerikaanse labelbestanden** kwamen al uit een eerdere levering; daar is niets gewijzigd.
+
+### Grenzen
+
+- Ahold Delhaize toont na een verversing met weigerende taxonomie nog namen in woorden. Haar verslag over 2025 gebruikt
+  versie 2024-03-27, en geen levering van Ahold Delhaize bevat dat labelbestand. Die van Shell wel, maar het gewenste
+  gedrag beperkt de terugval tot de eigen onderneming.
+- Antwoordt de site van de taxonomie met een geslaagde status maar een onbruikbare pagina, dan geldt dat antwoord. Dit is niet
+  waargenomen.
+- Meldingen buiten de brug, zoals bij de uitkering en de boekwaarde, noemen een begrip zonder label nog bij zijn
+  technische naam.
+- Het scherm is niet in een browser bekeken; de typecontrole van de frontend slaagt.

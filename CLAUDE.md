@@ -54,7 +54,8 @@ nooit gegevens op. Een proefselectie bepaalt niet welke cijfers de belegger ziet
 van financiële bronleveringen. Ze vraagt vóór de eerste externe opvraag aan Opslag of
 de cache een bruikbare levering bevat. Ze hergebruikt die, behalve bij uitdrukkelijk
 verversen. Bij verversen beslist de bron opnieuw wat geldt: een bestand dat de bron zelf
-ongewijzigd noemt, komt uit de cache. Alleen bij bevestigd ontbreken mag ze zonder
+ongewijzigd noemt, komt uit de cache. Een actuele bron die niet beschikbaar is, mag de toestand
+van de opgeslagen gegevens niet verstoren. Alleen bij bevestigd ontbreken mag ze zonder
 verversingsverzoek ophalen.
 Bij een leesfout of onzekere koppeling stopt ze de opvraag en meldt ze de oorzaak.
 A1 bewaakt de modulegrenzen. Een gedragstest bewaakt de volgorde en de uitzonderingen.
