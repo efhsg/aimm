@@ -115,6 +115,8 @@ def test_directe_post_en_mutatiestaat():
     assert vervanging(2024, {direct: 90, lease: 25}, {}) == 65
     # Gelijk aan het totaal met waardeverminderingen: dan bewijst het begrip niet dat die erbuiten vallen.
     assert vervanging(2024, {direct: 90, TOTAAL: 90, lease: 25}, {}) is None
+    # Een afgerond totaal vlak naast een nauwkeuriger directe post wekt die twijfel niet.
+    assert vervanging(2024, {direct: (89.8, -5), TOTAAL: (90, -6), lease: 25}, {}) == 64.8
 
     # Nagebouwd met de totalen van Air Liquide 2024; de overige bedragen zijn bedacht.
     kop = ("En millions d’euros", "Au 1er janvier 2024", "Amortissements de la période", "Pertes de valeur",

@@ -356,10 +356,10 @@ def _directe_last(posten, marges, referentie):
     """De rechtstreeks gerapporteerde afschrijvingen, of None als niet vaststaat dat waardeverminderingen erbuiten vallen."""
     apart = any(_enkel(posten, t) is not None for t in _IFRS["waardeverminderingen_apart"])
     # Publicaties gebruiken de kaspost ook voor bedragen met waardeverminderingen; een eigen post daarvoor sluit dat uit.
-    totalen = [_Bedrag(w, marges.get(t) or Decimal(0), []) for t in _IFRS["totaal_met_waardeverminderingen"]
-               for w in posten.get(t, ()) if w is not None]
+    # Alleen exact hetzelfde bedrag wekt twijfel. Afronding bewijst niet dat een ander bedrag het totaal is.
+    totalen = {w for t in _IFRS["totaal_met_waardeverminderingen"] for w in posten.get(t, ())}
     for tag in (_IFRS["afschrijvingen"], *([_IFRS["afschrijvingen_kas"]] if apart else ())):
-        if (direct := _direct(posten, marges, tag, 1, referentie)) and not any(map(direct.gelijk, totalen)):
+        if (direct := _direct(posten, marges, tag, 1, referentie)) and direct.waarde not in totalen:
             return direct
     return None
 

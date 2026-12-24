@@ -218,3 +218,30 @@ miljoen euro, beide "afgeleid uit tabel".
   onnodig openlaten.
 - Een subtotaal van waardeverminderingen moet exact kloppen. Tussen publicaties met een onzekere volgorde
   geldt ook exacte gelijkheid. In beide gevallen blijft het bedrag anders open.
+
+### Vervolg op R3-F1
+
+**Oorzaak.** De margevergelijking was ook gebruikt voor een andere vraag: is de directe post misschien het
+totaal met waardeverminderingen onder een andere naam? Bij een aansluiting laat afronding een bedrag toe.
+Hier zorgde zij juist dat een geldig bedrag afviel, waarna een eerdere publicatie het vervangende bedrag gaf.
+
+**Herstel.** Alleen exact hetzelfde bedrag wekt die twijfel, zoals in de startversie. `PUBLICATIEKEUZE`
+is 112. De andere plaatsen met de margevergelijking toetsen wel een aansluiting: herhaalde bedragen, een
+tabel met het XBRL-totaal en een bedrag met de mutatiestaat. Die zijn niet gewijzigd.
+
+**Reproductie** (miljoenen; leaselast 30, de eerdere publicatie geeft 80)
+
+| Invoer in de nieuwste publicatie | Startversie | Vorige bouw | Nu |
+|---|---|---|---|
+| Directe post 99,8, totaal 100 op hele miljoenen, waardevermindering 0,2 | 69,8 | 80 | 69,8 |
+| Dezelfde bedragen, met de kaspost als directe post | 69,8 | 80 | 69,8 |
+| Directe post gelijk aan het totaal van 100 | 80 | 80 | 80 |
+
+**Controle.** `check.sh` met database: 285 tests geslaagd, met dit geval in de bestaande proef voor de
+directe post. `architectuur.sh`: geen schendingen. Op `loop-65` en het hele register zijn jaarcijfers en
+Verdienkracht van alle 35 leveringen gelijk aan startversie 26e6b96. Opgeslagen reeksen van Shell en Ahold
+met versie 111 en een fout bedrag zijn na `werk_bij` weer juist, met een verschil over 2025 van 2.029 miljoen
+dollar en 378 miljoen euro, beide "afgeleid uit tabel".
+
+**Grens.** Zijn een directe post en het totaal hetzelfde bedrag met een andere afronding, dan geldt de post
+als afzonderlijk. Zo werkte de startversie ook. In de broncache wijzigt hierdoor geen uitkomst.
