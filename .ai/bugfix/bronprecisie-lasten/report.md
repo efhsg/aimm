@@ -118,3 +118,51 @@ De proef door de hele keten gebruikt de echte levering van Shell met toegevoegde
 - Een directe post gaat nog steeds voor op een tabel in dezelfde publicatie. AIMM vergelijkt die twee niet.
 - Tussen publicaties met een onzekere volgorde blijft gelijkheid exact, zoals voorheen. Dat kan een
   bedrag openlaten, maar verbergt geen tegenspraak.
+
+### Vervolg op R1-F1 tot en met R1-F5
+
+**Oorzaak.** Twee keuzes maakten de vijf fouten mogelijk. De precisie ging nog verloren vóór de
+vergelijking: per rij de kleinste eenheid, per XBRL-begrip de kleinste marge. En onvolledig bewijs werd
+beoordeeld vóór het bruikbare bewijs, zodat het een tegenspraak kon wissen.
+
+**Herstel**
+
+- Elke cel en elk feit houdt de eigen marge tot de vergelijking, ook binnen de optelling van tabellen en
+  mutatiestaten. Een streepje geeft geen marge. Herhaalde feiten gaan door de bestaande `beste_feit`.
+- Eerst worden de bruikbare bedragen onderling en met de staat vergeleken. Pas daarna houdt een
+  onbruikbare regel het bedrag open.
+- Twee tegenstrijdige mutatiestaten laten het bedrag open, ook naast directe posten.
+- Een totaal met "of which" sluit binnen de afronding aan op het XBRL-totaal. Een groter verschil is een
+  tegenspraak en geen ontbrekend bewijs.
+- `PUBLICATIEKEUZE` is 110. Dit vervangt 109 hierboven. Ook de grens over twee waarden voor hetzelfde
+  begrip vervalt: afronding die het verschil verklaart, is nu toegestaan.
+
+**Reproductie** (vervanging in miljoenen, zelfde invoer op beide versies)
+
+| Bevinding | Vorige bouw | Nu |
+|---|---|---|
+| F1: twee sluitende staten tegenover directe posten | 1.900 | Open |
+| F2: leaselasten 30 en 40 met een onverklaarde voetnoot ernaast, eerdere publicatie volledig | 70 | Open met reden |
+| F3: tabel 100, XBRL exact 100,2 | Open | 60 |
+| F3: tabel 120, XBRL 100, eerdere publicatie volledig | 70 | Open met reden |
+| F4: ander jaar gedrukt als 80 of 80,0 | 70 of open | 70 in beide gevallen |
+| F5: leaselast 240 en 239,7, elk met eigen afronding | Open | 2.200,3 |
+| F5: leaselast 240 en 220 | Open | Open |
+
+F5 is ook door de ESEF-lezer gehaald met herhaalde feiten in de verslagen van Shell over 2025: 5.200 op
+honderd miljoen en 5.248 op een miljoen nauwkeurig geeft 16.918, 5.000 en 5.248 op een miljoen blijft open.
+
+**Controle.** `check.sh` met database: 284 tests geslaagd. Daarna is alleen de proef voor F1 verbeterd,
+omdat haar tweede staat niet sloot; `test_afschrijvingen.py` slaagt opnieuw. `architectuur.sh` geeft geen
+schendingen. Op `loop-65` en het register zijn jaarcijfers en Verdienkracht van alle 35 leveringen gelijk
+aan startversie 26e6b96. Opgeslagen reeksen van Shell en Ahold met versie 109 en een fout bedrag zijn na
+`werk_bij` weer juist: 16.918 en 2.186.
+
+**Resterende grenzen**
+
+- Melden twee verschillende XBRL-begrippen elk een ander totaal met waardeverminderingen, dan geldt dat
+  als ontbrekend totaal. Een mutatiestaat of eerdere publicatie mag dan nog aanvullen.
+- Sluit een tabel aan op het XBRL-totaal, dan beslist die. Een andere tabel met een afwijkend totaal
+  houdt het bedrag dan niet open.
+- Een regel met "of which" die ongemerkt een deel van de groep betreft, kan een bedrag onnodig openlaten.
+- Een subtotaal van waardeverminderingen moet nog exact kloppen. Anders blijft het bedrag open.

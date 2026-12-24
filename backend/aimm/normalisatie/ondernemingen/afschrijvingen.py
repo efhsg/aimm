@@ -8,7 +8,7 @@ voor de afschrijvingen en de leaselast. Zo'n bedrag heet overal "afgeleid uit ta
 `leasebetalingen` (stap 09j) een bedrag uit tekst gebruiken. Een tabelbedrag telt alleen als de tabel zelf boekjaar, groep en betekenis bewijst
 en het aansluit: op het gerapporteerde XBRL-totaal, of binnen een mutatiestaat die in elke richting sluit.
 Elk bedrag houdt de afrondingsmarge van zijn eigen bron. Verklaart die een verschil niet, dan vult geen andere tabel of
-eerdere publicatie het bedrag aan; alleen een aantoonbaar latere, volledige publicatie heft de tegenspraak op.
+eerdere publicatie het bedrag aan, ook niet als er daarnaast onvolledig bewijs is; alleen een aantoonbaar latere, volledige publicatie heft de tegenspraak op.
 """
 
 from datetime import date
@@ -18,7 +18,8 @@ from typing import NamedTuple
 
 from .. import koppeltabellen
 from ..lezers.toelichting import mutatiestaten, tabellen
-from ..lezers.xbrl import boekjaar, zelfde_bedrag
+from ..lezers.xbrl import beste_feit, boekjaar, zelfde_bedrag
+from ..per_aandeel import _getal
 from ..publicaties import eerder, laatste
 from .kasposten import vaste_aankoop
 
@@ -78,8 +79,22 @@ def _eens(opgaven):
         return min(opgaven, key=lambda o: o.marge)
 
 
-def vergelijkbaar(jaren, opties, toelichtingen):
-    """Vul elke kasopgave aan met de vergelijkbare afschrijvingen, een bovengrens daarvan of de reden."""
+def _herhaald(posten, marges, feiten, sleutel):
+    """De posten en marges, met herhalingen die elkaars afronding verklaren als hun nauwkeurigste bedrag."""
+    dubbel = {tag: [] for tag, waarden in posten.items() if len(waarden) > 1}
+    for feit in feiten if dubbel else ():
+        if feit.begrip in dubbel and feit.periode and (
+                feit.periode[0], feit.periode[1].isoformat(), feit.valuta) == sleutel:
+            dubbel[feit.begrip].append((_getal(feit.waarde), feit.marge))
+    beste = {tag: beste_feit(opgaven) for tag, opgaven in dubbel.items() if opgaven}
+    beste = {tag: b for tag, b in beste.items() if b[0] is not None}
+    return ({**posten, **{tag: {waarde} for tag, (waarde, _) in beste.items()}},
+            {**marges, **{tag: marge for tag, (_, marge) in beste.items()}})
+
+
+def vergelijkbaar(jaren, opties, toelichtingen, feiten):
+    """Vul elke kasopgave aan met de vergelijkbare afschrijvingen, een bovengrens daarvan of de reden.
+    `feiten`: per ESEF-publicatie de feiten zonder uitsplitsing, met elke herhaling."""
     gelezen = {}
 
     def lees(lezer, publicatie, begrippen):
@@ -102,8 +117,10 @@ def vergelijkbaar(jaren, opties, toelichtingen):
         passend = {pub: posten for pub, (posten, _, _) in gemeld.items()}
         try:
             if any(pub.verslagperiode for pub in passend):
-                marges = {pub: {tag: marge for tag, (_, marge) in feiten.items()} for pub, (_, _, feiten) in gemeld.items()}
-                _ifrs(kas, passend, marges, bevestigd, lees)
+                gewogen = {pub: _herhaald(posten, {tag: marge for tag, (_, marge) in bedragen.items()},
+                                          feiten.get(pub, ()), sleutel) for pub, (posten, _, bedragen) in gemeld.items()}
+                _ifrs(kas, {pub: posten for pub, (posten, _) in gewogen.items()},
+                      {pub: marges for pub, (_, marges) in gewogen.items()}, bevestigd, lees)
             else:
                 _us_gaap(kas, passend)
         except _Open as fout:
@@ -188,7 +205,7 @@ def _us_gaap(kas, passend):
 # ---- IFRS
 
 def _tabelterm(plaats, regel, jaar, teken, waarde, referentie, voetnoot=None):
-    _, cel, kolom = regel.bedragen[jaar]
+    _, cel, kolom, _ = regel.bedragen[jaar]
     uit_mutatiestaat = "jaarlast" in regel.soort and regel.kop
     tekst = f"{regel.kop} \u203a {regel.tekst}" if uit_mutatiestaat else regel.tekst
     return _term(plaats, tekst, kolom, regel.eenheid, {"voetnoot": voetnoot} if voetnoot else {"gedrukt": cel},
@@ -246,23 +263,26 @@ def _waarom(regel, jaar):
     return regel.open.get(jaar) or f"AIMM kan de regel \u2018{regel.tekst or regel.kop}\u2019 niet eenduidig lezen"
 
 
-def _uitsplitsing(tabel, i, jaar, totaal, marge):
+def _som(regels, jaar, termen=()):
+    """De som van deze regels, elk met de marge van zijn eigen cel."""
+    return _Bedrag(sum(r.bedragen[jaar][0] for r in regels), sum(r.bedragen[jaar][3] for r in regels), termen)
+
+
+def _uitsplitsing(tabel, i, jaar, totaal):
     """(delen, teken, sluit, reden) voor de afschrijvingen in regel i. Met een reden telt de uitsplitsing niet mee."""
     regel = tabel[i]
-    bedrag = regel.bedragen[jaar][0]
     if "waarvan" in regel.soort:
-        (delen, reden), teken, sluit = _onderdelen(tabel, i, jaar), -1, bedrag == totaal
+        (delen, reden), teken, gelezen = _onderdelen(tabel, i, jaar), -1, [regel]
     else:
         delen, teken = [r for r in tabel if r.soort & {"waardevermindering", "terugneming"}
                         and "afschrijving" not in r.soort], 0
         reden = next((_waarom(r, jaar) for r in delen if not _telt(r, jaar)), None)
         delen = delen if reden else _eenmaal(delen, jaar)
-        # Elk gedrukt bedrag kan een halve eigen eenheid zijn afgerond.
         gelezen = [regel, *(r for r in delen if jaar in r.bedragen)]
-        sluit = zelfde_bedrag(sum(r.bedragen[jaar][0] for r in gelezen), sum(r.stap for r in gelezen) / 2, totaal, marge)
+    sluit = _som(gelezen, jaar).gelijk(totaal)
     if not delen:
         reden = ("Het gerapporteerde totaal bevat ook bijzondere waardeverminderingen, zonder bruikbare uitsplitsing"
-                 if bedrag == totaal else _SLUIT_NIET)
+                 if sluit else _SLUIT_NIET)
     elif not reden and not sluit:
         reden = _SLUIT_NIET
     elif not reden and not _telt(regel, jaar):
@@ -276,12 +296,12 @@ def _uitsplitsing(tabel, i, jaar, totaal, marge):
     return delen, teken, sluit, reden
 
 
-def _totale_afschrijving(regels, jaar, totaal, marge, valuta, referentie):
+def _totale_afschrijving(regels, jaar, totaal, valuta, referentie):
     """De afschrijvingen zonder bijzondere waardeverminderingen, aansluitend op het XBRL-totaal dat ze wel omvat.
 
     Een publicatie meldt het totaal met de waardeverminderingen eronder ("of which"), of beide naast elkaar.
     """
-    gevonden, afgewezen = [], []
+    gevonden, afgewezen, strijdig = [], [], []
     toelichting = False
     for begrip, blok, tabel in regels:
         plaats, toelichting = (begrip, blok), True
@@ -289,24 +309,31 @@ def _totale_afschrijving(regels, jaar, totaal, marge, valuta, referentie):
             if ("afschrijving" not in regel.soort or "gebruiksrecht" in regel.soort
                     or jaar not in regel.bedragen or regel.valuta != valuta):
                 continue
-            bedrag = regel.bedragen[jaar][0]
-            delen, teken, sluit, reden = _uitsplitsing(tabel, i, jaar, totaal, marge)
+            bedrag, _, _, marge = regel.bedragen[jaar]
+            delen, teken, sluit, reden = _uitsplitsing(tabel, i, jaar, totaal)
             termen = [_tabelterm(plaats, regel, jaar, 1, bedrag, referentie)]
             for deel in delen:
                 if jaar in deel.bedragen:
                     b = deel.bedragen[jaar][0]
                     termen.append(_tabelterm(plaats, deel, jaar, teken * (-1 if b < 0 else 1), abs(b), referentie))
+            # Deze regel noemt zelf het totaal voor de groep, ook als haar onderdelen niet leesbaar zijn.
+            if teken and not sluit and _telt(regel, jaar) and not regel.deel:
+                strijdig += termen
             if reden:
                 afgewezen.append((sluit, reden, termen if delen or sluit else []))
             else:
-                # Onderdelen worden alleen afgetrokken van een regel die gelijk is aan het XBRL-totaal.
-                ruimte = min(marge, regel.stap / 2) + sum(r.stap for r in delen) / 2 if teken else regel.stap / 2
-                gevonden.append(_Bedrag(bedrag + teken * sum(r.bedragen[jaar][0] for r in delen), ruimte, termen))
+                if bedrag == totaal.waarde:
+                    marge = min(marge, totaal.marge)
+                af = _som(delen if teken else (), jaar)
+                gevonden.append(_Bedrag(bedrag - af.waarde, marge + af.marge, termen))
     if gevonden:
         if keuze := _eens(gevonden):
             return keuze
         raise _Tegenspraak("De toelichting noemt verschillende bedragen aan afschrijvingen",
                            [t for termen in _per_bedrag((b.waarde, b.termen) for b in gevonden) for t in termen])
+    if strijdig:
+        raise _Tegenspraak("De toelichting noemt een ander totaal aan afschrijvingen dan het XBRL-totaal",
+                           totaal.termen + strijdig)
     # Een uitsplitsing die wel op het totaal aansluit, geeft de bruikbaarste reden en bekende bedragen.
     _, reden, termen = max(afgewezen, key=lambda a: (a[0], bool(a[2])), default=(False, _SLUIT_NIET, []))
     raise _Open(reden if toelichting else "De publicatie bevat geen leesbare tabel over de afschrijvingen in een "
@@ -318,15 +345,17 @@ def _directe_last(posten, marges, totalen, referentie):
     apart = any(_enkel(posten, t) is not None for t in _IFRS["waardeverminderingen_apart"])
     # Publicaties gebruiken de kaspost ook voor bedragen met waardeverminderingen; een eigen post daarvoor sluit dat uit.
     for tag in (_IFRS["afschrijvingen"], *([_IFRS["afschrijvingen_kas"]] if apart else ())):
-        if (direct := _direct(posten, marges, tag, 1, referentie)) and direct.waarde not in totalen:
+        if (direct := _direct(posten, marges, tag, 1, referentie)) and not any(map(direct.gelijk, totalen)):
             return direct
     return None
 
 
-def _leaselast(posten, marges, regels, jaar, valuta, referentie):
-    """De jaarlast op gebruiksrechten zonder bijzondere waardeverminderingen. Een directe post gaat voor."""
+def _leaselast(posten, marges, regels, staat, jaar, valuta, referentie):
+    """De jaarlast op gebruiksrechten zonder bijzondere waardeverminderingen. Een directe post gaat voor.
+    Elk bruikbaar bedrag wordt getoetst voordat een onbruikbare regel de last openlaat."""
+    strijdig = "De mutatiestaat en de toelichting noemen verschillende jaarlasten op gebruiksrechten"
     if direct := _direct(posten, marges, _IFRS["leaselast"], -1, referentie):
-        return direct
+        return _getoetst(direct, staat, strijdig)
     kandidaten = [((begrip, blok), regel) for begrip, blok, tabel in regels for regel in tabel
                   if (jaar in regel.bedragen or jaar in regel.open) and regel.valuta == valuta]
     gekozen = ([k for k in kandidaten if "directe_leaselast" in k[1].soort]
@@ -337,24 +366,28 @@ def _leaselast(posten, marges, regels, jaar, valuta, referentie):
     gekozen = [k for k in gekozen if not k[1].deel] or gekozen
     gelezen = _per_bedrag((bedrag, _tabelterm(plaats, r, jaar, 0, bedrag, referentie))
                           for plaats, r in gekozen if jaar in r.bedragen for bedrag in (abs(r.bedragen[jaar][0]),))
-    bekend = gelezen[:1]
-    for _, regel in gekozen:
-        if reden := regel.deel or regel.open.get(jaar):
-            raise _Open(f"De jaarlast op gebruiksrechten telt niet mee. {reden}", bekend)
-        if "waardevermindering" in regel.soort and jaar not in regel.correcties:
-            raise _Open("De jaarlast op gebruiksrechten kan ook bijzondere waardeverminderingen bevatten. De publicatie "
-                        "koppelt daar geen bedrag aan", bekend)
-    opgaven = []
+    opgaven, redenen = [], []
     for plaats, regel in gekozen:
-        bedrag = abs(regel.bedragen[jaar][0])
+        if reden := regel.deel or regel.open.get(jaar):
+            redenen.append(f"De jaarlast op gebruiksrechten telt niet mee. {reden}")
+            continue
+        if "waardevermindering" in regel.soort and jaar not in regel.correcties:
+            redenen.append("De jaarlast op gebruiksrechten kan ook bijzondere waardeverminderingen bevatten. De publicatie "
+                           "koppelt daar geen bedrag aan")
+            continue
+        bedrag, marge = abs(regel.bedragen[jaar][0]), regel.bedragen[jaar][3]
         termen = [_tabelterm(plaats, regel, jaar, -1, bedrag, referentie)]
-        verlies, terug, stap, voetnoot = regel.correcties.get(jaar) or (Decimal(0), Decimal(0), Decimal(0), None)
+        verlies, terug, correctiemarge, voetnoot = regel.correcties.get(jaar) or (Decimal(0), Decimal(0), Decimal(0), None)
         termen += [_tabelterm(plaats, regel, jaar, teken, waarde, referentie, voetnoot)
                    for waarde, teken in ((verlies, 1), (terug, -1)) if waarde]
-        opgaven.append(_Bedrag(bedrag - verlies + terug, (regel.stap + stap) / 2, termen))
-    if keuze := _eens(opgaven):
-        return keuze
-    raise _Tegenspraak("De toelichting op leases noemt verschillende jaarlasten op gebruiksrechten", gelezen)
+        opgaven.append(_Bedrag(bedrag - verlies + terug, marge + correctiemarge, termen))
+    if opgaven:
+        if not (keuze := _eens(opgaven)):
+            raise _Tegenspraak("De toelichting op leases noemt verschillende jaarlasten op gebruiksrechten", gelezen)
+        _getoetst(keuze, staat, strijdig)
+    if redenen:
+        raise _Open(redenen[0], gelezen[:1])
+    return keuze
 
 
 class _Staat(NamedTuple):
@@ -374,7 +407,7 @@ def _uit_mutatiestaten(staten, jaar, valuta, referentie):
 
     def som(plaats, staat, teken, regels):
         # Alleen de opgetelde regels bepalen de marge; de leaselast heeft dus een andere dan de totale last.
-        return _Bedrag(sum(r[0] for r in regels), sum(r[3] for r in regels) / 2, [
+        return _Bedrag(sum(r[0] for r in regels), sum(r[3] for r in regels), [
             _term(plaats, regel, f"{jaar} \u00b7 {staat.kolom}", staat.eenheid, {"gedrukt": gedrukt}, teken, bedrag, referentie)
             for bedrag, gedrukt, regel, _ in regels])
 
@@ -403,13 +436,13 @@ def _getoetst(eigen, staat, reden):
 def _last(posten, marges, tabelregels, staat, jaar, valuta, ref):
     """De afschrijvingen: de directe post, anders een sluitende tabel. De mutatiestaat vult alleen aan wat ontbreekt."""
     tags = [t for t in _IFRS["totaal_met_waardeverminderingen"] if t in posten]
-    totalen = {_enkel(posten, t) for t in tags}
+    totalen = [_Bedrag(b, marges.get(t) or Decimal(0), [[t, 0, {"referentie": ref, "waarde": str(b)}]])
+               for t in tags if (b := _enkel(posten, t)) is not None]
     try:
         if not (last := _directe_last(posten, marges, totalen, ref)):
-            if len(totalen) != 1 or None in totalen:
+            if not totalen or len(totalen) != len(tags) or not (totaal := _eens(totalen)):
                 raise _Open("De publicatie meldt geen eenduidig XBRL-totaal aan afschrijvingen")
-            marge = min(marges.get(t) or Decimal(0) for t in tags)
-            last = _totale_afschrijving(tabelregels, jaar, *totalen, marge, valuta, ref)
+            last = _totale_afschrijving(tabelregels, jaar, totaal, valuta, ref)
     except _Tegenspraak:
         raise
     except _Open:
@@ -424,32 +457,29 @@ def _uit_publicatie(pub, posten, marges, lees, sleutel):
     """(afschrijvingen, leaselast) uit één publicatie, elk als `_Deel`."""
     _, eind, valuta = sleutel
     jaar, ref = boekjaar(date.fromisoformat(eind)), pub.referentie
-    staat = strijd = None
     try:
         staat = _uit_mutatiestaten(lees(mutatiestaten, pub, _IFRS["mutatiestaten"]), jaar, valuta, ref)
     except _Tegenspraak as fout:
-        strijd = fout
+        # Een direct bedrag past hooguit bij één van beide staten; de tegenspraak met de andere blijft dan staan.
+        return _Deel(None, fout.bekend, fout), _Deel(None, [], fout)
     tabelregels = list(lees(tabellen, pub, _IFRS["toelichting_afschrijvingen"]))
 
     def deel(bepaal):
         try:
             bedrag = bepaal()
         except _Open as fout:
-            # Rechtstreeks bewijs gaat voor. Ontbreekt dat, dan telt ook een tegenspraak tussen de staten.
-            fout = fout if isinstance(fout, _Tegenspraak) else strijd or fout
             return None, _Deel(None, fout.bekend, fout)
         return bedrag, _Deel(bedrag.waarde, bedrag.termen, None)
 
     def lease():
         try:
-            bedrag = _leaselast(posten, marges, lees(tabellen, pub, _IFRS["toelichting_leases"]), jaar, valuta, ref)
+            return _leaselast(posten, marges, lees(tabellen, pub, _IFRS["toelichting_leases"]), staat and staat.lease, jaar,
+                              valuta, ref)
         except _Open as fout:
             # De staat vult de leaselast alleen aan als zij ook de gebruikte afschrijvingen bevestigt.
             if staat and not fout.bekend and last and last.gelijk(staat.last):
                 return staat.lease
             raise
-        return _getoetst(bedrag, staat and staat.lease,
-                         "De mutatiestaat en de toelichting noemen verschillende jaarlasten op gebruiksrechten")
 
     last, lastdeel = deel(lambda: _last(posten, marges, tabelregels, staat, jaar, valuta, ref))
     return lastdeel, deel(lease)[1]

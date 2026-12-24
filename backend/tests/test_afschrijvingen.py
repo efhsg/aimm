@@ -1,5 +1,7 @@
 """Leesfouten in tabellen van een tekstblok die zonder toets onopgemerkt een verkeerd bedrag geven."""
+from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 from aimm.normalisatie.ondernemingen import afschrijvingen
 from aimm.normalisatie.xbrl import Publicatie
@@ -18,21 +20,24 @@ def tabel(*rijen):
 
 def kasopgave(jaar, publicaties, taal="en"):
     """De kasopgave na het vullen. `publicaties`: referentie -> (publicatiedatum, posten in miljoenen, tekstblokken),
-    waarbij een post ook (miljoenen, XBRL-decimals) kan zijn; zonder decimals is zij exact."""
+    waarbij een post ook (miljoenen, XBRL-decimals) kan zijn; zonder decimals is zij exact. Een lijst noemt herhalingen van hetzelfde feit."""
     sleutel = f"{jaar}-01-01", f"{jaar}-12-31", "EUR"
     kas = dict(zip(("start", "datum", "valuta"), sleutel), basis="Hele groep", bedragen={"investeringen": "9"},
                aankoop_bevestigd=list(publicaties), ontbreekt={}, uitleg={}, herkomst={})
-    teksten, opties = {b: {} for b in afschrijvingen.TOELICHTINGEN}, {}
+    teksten, opties, herhalingen = {b: {} for b in afschrijvingen.TOELICHTINGEN}, {}, {}
     for referentie, (datum, posten, blokken) in publicaties.items():
         pub = Publicatie("2025-12-31", datum or "2026-03-01", referentie, datum)
-        feiten = {}
+        herhalingen[pub] = feiten = []
         for tag, post in posten.items():
-            bedrag, decimalen = post if isinstance(post, tuple) else (post, None)
-            feiten[tag] = Decimal(str(bedrag)) * MILJOEN, 0 if decimalen is None else Decimal("0.5").scaleb(-decimalen)
-        opties[pub, sleutel] = {tag: {waarde} for tag, (waarde, _) in feiten.items()}, {}, feiten
+            for bedrag, decimalen in [p if isinstance(p, tuple) else (p, None) for p in (post if isinstance(post, list) else [post])]:
+                marge = Decimal(0) if decimalen is None else Decimal("0.5").scaleb(-decimalen)
+                feiten.append(SimpleNamespace(begrip=tag, periode=(sleutel[0], date.fromisoformat(sleutel[1])), valuta="EUR",
+                                              waarde=str(Decimal(str(bedrag)) * MILJOEN), marge=marge))
+        opties[pub, sleutel] = ({tag: {Decimal(f.waarde) for f in feiten if f.begrip == tag} for tag in posten}, {},
+                                {tag: (None, min(f.marge for f in feiten if f.begrip == tag)) for tag in posten})
         for blok, html in blokken.items():
             teksten[blok][pub] = [("f", taal, html)]
-    afschrijvingen.vergelijkbaar([{"jaar": jaar, "kas": kas}], {jaar: opties}, teksten)
+    afschrijvingen.vergelijkbaar([{"jaar": jaar, "kas": kas}], {jaar: opties}, teksten, herhalingen)
     return kas
 
 
@@ -114,10 +119,11 @@ def test_directe_post_en_mutatiestaat():
     kop = ("En millions d’euros", "Au 1er janvier 2024", "Amortissements de la période", "Pertes de valeur",
            "Cessions", "Au 31 décembre 2024")
 
-    def staten(totaal="(2 310,9)", recht="Droits d’utilisation", lasten=("(2 071,2)", "(239,7)")):
-        materieel = tabel(kop, ("Constructions", "(1 000,0)", lasten[0], "(10,0)", "50,0", "(3 031,2)"),
+    def staten(totaal="(2 310,9)", recht="Droits d’utilisation", lasten=("(2 071,2)", "(239,7)"),
+               begin=("(1 000,0)", "(1 500,0)")):
+        materieel = tabel(kop, ("Constructions", begin[0], lasten[0], "(10,0)", "50,0", "(3 031,2)"),
                           (recht, "(500,0)", lasten[1], "-", "20,0", "(719,7)"),
-                          ("Total immobilisations corporelles", "(1 500,0)", totaal, "(10,0)", "70,0", "(3 750,9)"))
+                          ("Total immobilisations corporelles", begin[1], totaal, "(10,0)", "70,0", "(3 750,9)"))
         immaterieel = tabel(kop, ("Logiciels", "(100,0)", "(150,1)", "-", "5,0", "(245,1)"),
                             ("Autres", "(50,0)", "(53,0)", "-", "-", "(103,0)"),
                             ("Total immobilisations incorporelles", "(150,0)", "(203,1)", "-", "5,0", "(348,1)"))
@@ -133,6 +139,13 @@ def test_directe_post_en_mutatiestaat():
     assert [frans({direct: 2514, lease: 240}), frans({direct: (2514, -6), lease: 240}),
             frans({direct: (2480, -6), lease: (240, -6)}), frans({direct: (2514, -6), lease: (220, -6)})] == [None] * 4
     assert [frans({direct: (2514.4, d), lease: (240, -6)}) for d in (-6, -5)] == [2274.4, None]
+    # Herhalingen van één feit tellen elk met hun eigen nauwkeurigheid.
+    assert [frans({direct: (2514, -6), lease: [(240, -6), (ander, d)]}) for ander, d in ((239.7, -5), (220, -6))] == [2274.3, None]
+    # Twee staten die elkaar tegenspreken, schakelen de tegenproef met een directe post niet uit.
+    tweede = {"totaal": "(2 340,9)", "lasten": ("(2 101,2)", "(239,7)"), "begin": ("(970,0)", "(1 470,0)")}
+    assert frans(**tweede) == 2304.3
+    dubbel = {blok: html + staten(**tweede)[blok] for blok, html in staten().items()}
+    assert vervanging(2024, {direct: 2000, lease: 100}, dubbel, "fr") is None
     klein = {"lasten": ("(2 310,5)", "(0,4)")}
     assert [frans({direct: 2514, lease: nul}, **klein) for nul in ((0, -6), 0)] == [2514, None]
     assert [frans(totaal="(2 310,0)"), frans(recht="Autres immobilisations")] == [None] * 2
@@ -143,9 +156,10 @@ def test_alleen_een_aantoonbaar_latere_volledige_publicatie_heft_een_tegenspraak
     direct, lease = IFRS + "DepreciationAndAmortisationExpense", IFRS + "DepreciationRightofuseAssets"
     goed = {direct: 100, lease: 30}, {}
     # De nieuwste publicatie noemt twee jaarlasten op gebruiksrechten; de andere is volledig en sluit.
-    strijdig = {direct: 100}, {LEASES: leases(kop, rij) + leases(kop, (rij[0], "40"))}
+    twee = leases(kop, rij) + leases(kop, (rij[0], "40"))
+    strijdig = {direct: 100}, {LEASES: twee}
 
-    def uitkomst(dag_goed, dag_strijdig):
+    def uitkomst(dag_goed, dag_strijdig, strijdig=strijdig):
         kas = kasopgave(2025, {"goed": (dag_goed, *goed), "strijdig": (dag_strijdig, *strijdig)})
         assert kas["bedragen"]["investeringen"] == "9"
         return kas["bedragen"].get("vervanging"), kas["ontbreekt"].get("vervanging", "")
@@ -155,3 +169,12 @@ def test_alleen_een_aantoonbaar_latere_volledige_publicatie_heft_een_tegenspraak
     for dagen in ((vroeg, laat), (vroeg, vroeg), (None, laat), (laat, None)):
         bedrag, reden = uitkomst(*dagen)
         assert bedrag is None and "verschillende jaarlasten" in reden
+    # Een onbruikbare regel ernaast wist de tegenspraak niet. Ook een ander totaal dan het XBRL-totaal is er een, tenzij
+    # de afronding van de gebruikte cel het verklaart; hoe een ander jaar is gedrukt, telt niet.
+    assert uitkomst(vroeg, laat, ({direct: 100}, {LEASES: twee + leases(kop, (rij[0], "35 [A]"))}))[0] is None
+
+    def totaal(gedrukt):
+        last = tabel(("€ million", "2025", "2024"), ("Depreciation and amortisation charge, of which:", gedrukt, "80.0"),
+                     ("Impairment losses", "10", "5"), ("Interest expense", "7", "8"))
+        return uitkomst(vroeg, laat, ({TOTAAL: 100.2, lease: 30}, {LAST: last}))[0]
+    assert (totaal("100"), totaal("120")) == ("60000000", None)

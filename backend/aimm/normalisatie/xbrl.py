@@ -134,9 +134,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         sleutel = start, einde.isoformat(), valuta
         if onderbouwing is not None:
             periode = marges[sleutel]
-            decimalen = feit.decimalen
-            marge = Decimal("0.5").scaleb(-decimalen) if type(decimalen) is int else 0
-            periode[tag] = min(marge, periode.get(tag, marge))
+            periode[tag] = min(feit.marge, periode.get(tag, feit.marge))
         # Het eerste feit in het verslag is de vindplaats; herhalingen in de toelichting niet.
         ids.setdefault((start, einde.isoformat(), valuta, tag), (feit.id, feit.waarde))
         yield publicatie, start, einde.isoformat(), valuta, tag, feit.waarde

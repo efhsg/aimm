@@ -117,6 +117,11 @@ class Feit:
     def decimalen(self):
         return self._feit.get("decimals")
 
+    @property
+    def marge(self):
+        """Hoeveel het bedrag volgens de opgegeven nauwkeurigheid door afronding kan afwijken; zonder opgave niets."""
+        return Decimal("0.5").scaleb(-self.decimalen) if type(self.decimalen) is int else Decimal(0)
+
 
 class Verslag:
     """Een xBRL-JSON-verslag: de namespaces en de feiten."""
