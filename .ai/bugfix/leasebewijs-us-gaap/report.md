@@ -232,3 +232,22 @@ Op de broncache van 24 december 2026, startversie `9960497` tegenover de werkmap
 - Het lezen van alle bijlagen kost per Amerikaanse onderneming enkele seconden extra bij een herberekening.
 - **Zoeken** gaf op 24 december 2026 voor Netflix geen ISIN. Voor de schermproef zette ik daarom de levering
   uit het register klaar in de testomgeving. Netflix staat daar nog.
+
+### Samenvoeging met `main`
+
+`main` (`35f5a8b`) bracht de bronprecisie van de afschrijvingen mee. Beide kanten breidden dezelfde aanroep van de
+afschrijvingen uit: `main` met de herhaalde feiten per ESEF-publicatie, deze reparatie met de boekjaren zonder
+financiële leases. De aanroep geeft nu beide mee. De eerste werkt alleen onder IFRS, de tweede alleen onder US GAAP.
+`PUBLICATIEKEUZE` is 113, hoger dan aan beide kanten (109 en 112), zodat elke opgeslagen reeks opnieuw wordt berekend.
+
+Opnieuw vastgesteld op de samengevoegde code en de broncache van 24 december 2026:
+
+- **Vaste lijst.** Tegenover de tak vóór de samenvoeging wijzigt geen uitkomst. Tegenover `main` blijven dezelfde
+  134 verschillen over.
+- **Register.** De 16 gekozen leveringen, tegenover `main`: de Europese ondernemingen zijn gelijk, elke bekende
+  aflossing blijft gelijk en alleen Netflix krijgt een nul, over 2019–2025. De Amerikaanse uitkomsten zijn gelijk aan
+  die van de tak.
+- **Projectcontroles.** De tests, de typecontrole en de architectuurcontrole slagen. De opslagcontrole verwerkt
+  35 van 35 leveringen.
+
+De schermproef is na de samenvoeging niet herhaald.

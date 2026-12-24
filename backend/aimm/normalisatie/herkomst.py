@@ -6,6 +6,8 @@ voor een eigen begrip en per feit naam, id, periode, bedrag en link. Bedragen wi
 Alles staat onder de sleutel `herkomst`.
 """
 
+from decimal import Decimal, InvalidOperation
+
 from . import koppeltabellen
 from .identificatie import sec_bron
 from .lezers import esef as esef_lezer, jaarverslag, sec as sec_lezer
@@ -13,6 +15,14 @@ from .lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
 
 _STANDAARD = {IFRS, US_GAAP, SRT}
 _TOELICHTEND = ("onderdelen", "niet_gebruikt")
+
+
+def _noemt(waarde, bedrag):
+    """Of een gerapporteerde waarde precies dit bedrag is."""
+    try:
+        return Decimal(str(waarde)) == Decimal(str(bedrag))
+    except InvalidOperation:
+        return False
 
 
 class _Bron:
@@ -63,13 +73,16 @@ class _Esef(_Bron):
         plaats = self.vindplaatsen.get(referentie)
         return jaarverslag.verklaringen(plaats.pakket, eind) if plaats and plaats.pakket else None
 
-    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
+    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None, bedrag=None):
         """Id, gerapporteerd bedrag, link en zo nodig de reden zonder (volledige) link. `blok` is het id van
-        het tekstblok waaruit een tabelbedrag komt."""
+        het tekstblok waaruit een tabelbedrag komt. Staat een feit er vaker, dan geldt het eerste dat `bedrag` noemt."""
         plaats = self.vindplaatsen.get(referentie)
         if plaats is None:
             return None, None, None, "De publicatie ontbreekt in de opgeslagen levering."
-        id, waarde = (blok, None) if lid or blok else plaats.ids.get((start or "", eind, valuta, tag), (None, None))
+        plek = start or "", eind, valuta, tag
+        id, waarde = (blok, None) if lid or blok else plaats.ids.get(plek, (None, None))
+        if not (lid or blok or _noemt(waarde, bedrag)):
+            id, waarde = next((f for f in plaats.herhalingen.get(plek, ()) if _noemt(f[1], bedrag)), (id, waarde))
         if not plaats.viewer_url:
             return id, waarde, None, "Het ESEF-register noemt geen viewer voor deze publicatie."
         reden = None if id else "Het feit heeft geen id. De viewer opent zonder selectie."
@@ -95,7 +108,7 @@ class _Sec(_Bron):
     def naam(self, referentie, tag):
         return self.namen.get(tag)
 
-    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None):
+    def feit(self, referentie, start, eind, valuta, tag, lid=None, blok=None, bedrag=None):
         document, inline = self.documenten.get(referentie, (None, False))
         reden = None if document else (
             "De opgeslagen levering noemt het hoofddocument niet. De link opent de indexpagina van de indiening.")
@@ -131,7 +144,7 @@ def sec_berichten(groep, cik, indieningen):
 
 def _feit(bron, referentie, publicatie, periode, tag, teken, bedrag, lid=None, tabel=None):
     start, eind, valuta = periode
-    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid, tabel and tabel["blok"])
+    id, waarde, link, reden = bron.feit(referentie, start, eind, valuta, tag, lid, tabel and tabel["blok"], bedrag)
     gepubliceerd, bekend_op = publicatie or (None, None)
     feit = {"begrip": tag, "naam": bron.naam(referentie, tag), "id": id, "start": start or None, "eind": eind,
             "valuta": valuta, "waarde": str(bedrag if waarde is None else waarde), "teken": teken,

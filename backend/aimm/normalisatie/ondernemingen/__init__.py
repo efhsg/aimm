@@ -29,7 +29,7 @@ def dossiers(feiten):
 def normaliseer(kenmerken, bestanden, publicaties):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    aandeelfeiten, uitsplitsingen = {}, {uitkering.AS: {}}
+    aandeelfeiten, uitsplitsingen = {}, {uitkering.AS: {}, None: {}}
     pakketten, vindplaatsen, toelichtingen = {}, {}, {
         begrip: {} for begrip in (*afschrijvingen.TOELICHTINGEN, *leasebetalingen.TOELICHTINGEN,
                              per_aandeel.TOELICHTING)}
@@ -113,7 +113,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     zonder_leases = leasetoelichting.vul_aan(
         jaren, kas, lambda publicatie: gebruikte_begrippen(bestanden, publicatie.referentie)) if reeks["bron"] == "SEC" else ()
-    afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, zonder_leases)
+    afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, uitsplitsingen[None], zonder_leases)
     leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
