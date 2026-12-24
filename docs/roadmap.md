@@ -52,8 +52,8 @@ Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de 
 **Voorstel voor de volgende stap** is [stap 11](../.ai/features/11-kapitaalallocatie/spec.md). De spec is op
 24 december 2026 gereviewd en nog niet gebouwd. De teller van het afgeleide aantal aandelen volgt de bewijsregel van 07g,
 met alleen XBRL-bedragen: zonder bewijs toont de kaart het aantal met `≈` en een voorbehoud, bij aanwijzingen voor andere
-instrumenten als "hoogstens". De bouw wacht op de bugfixes over het leasebewijs en over de strategieën voor lasten en
-boekwaarde, die dezelfde normalisatie raken. De ronde van D3 wijst daarheen: vier bedrijven misten aandelen, dividend en inkoop, en de
+instrumenten als "hoogstens". De bouw wachtte op de bugfixes over het leasebewijs en over de strategieën voor lasten en
+boekwaarde, die dezelfde normalisatie raken. Beide staan sinds 24 december 2026 op `main`. De ronde van D3 wijst daarheen: vier bedrijven misten aandelen, dividend en inkoop, en de
 nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren.
@@ -168,7 +168,7 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   Voor US GAAP beschrijft het bugfixrapport [Leasebewijs](../.ai/bugfix/.archive/leasebewijs-us-gaap/report.md) van 24 december 2026
   wanneer de verslagen geen financiële leases toelichten en de aflossing dus nul is. In de broncache geldt dat alleen voor Netflix.
   Apple heeft financiële leases zonder aflossingspost en blijft open. Nike noemt zijn financiële leases niet materieel
-  en meldt geen bedrag; ook dat blijft open. Het rapport is onafhankelijk beoordeeld en nog niet gebouwd.
+  en meldt geen bedrag; ook dat blijft open. De reparatie staat sinds 24 december 2026 op `main`.
 - **Overige investeringsontvangsten.** Ahold meldt ontvangen onderverhuur (138 miljoen EUR in 2025)
   met een eigen begrip dat alleen aan overige investeringskasstromen is verankerd.
   Welk bewijs uit de publicatie mag zo'n post indelen zonder op de naam af te gaan?
