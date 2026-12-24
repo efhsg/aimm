@@ -133,7 +133,8 @@ niet-kasposten: dat vraagt een indeling per begrip die bij eigen posten niet te 
   altijd bovenaan en telt niet mee bij de vijf.
 - **Afronding.** Elk bedrag is zelf afgerond. Een verschil of som kan daardoor in beeld 1
   afwijken van de bedragen erboven.
-- **De verhouding** tussen kas en winst staat er alleen bij een positieve groepswinst.
+- **De verhouding** tussen kas en winst staat er alleen bij een positieve groepswinst en een
+  operationele kasstroom die niet negatief is. Anders zegt zij niets.
 - **Aandelenbeloning.** De bestaande regel over aandelenbeloning blijft. Meldt het verslag
   haar als post, dan staat zij ook in de brug.
 - **Geen oordeel** en **geen uitzondering per onderneming.**
