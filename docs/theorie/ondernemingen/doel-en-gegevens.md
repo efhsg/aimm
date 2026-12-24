@@ -90,7 +90,8 @@ levert Normalisatie naast gegeven 9 de afschrijvingen op dezelfde activasoorten 
   verklaard zijn. Spreekt de staat een directe post tegen, dan blijft het bedrag open. Een bedrag uit een tabel
   heet overal “afgeleid uit tabel”. Deze toestemming geldt voor de afschrijvingen in stap 09.
 - **US GAAP.** `us-gaap:Depreciation` bij alleen materiële aankopen. Staat niet vast dat een last op financiële
-  gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens.
+  gebruiksrechten erbuiten valt, dan is het bedrag een bovengrens. Lichten de verslagen
+  [geen financiële leases toe](#geen-financiele-leases), dan is er geen bovengrens.
 
 Het kwaliteitsoordeel rust op de beschikbare, vergelijkbare jaren binnen de getoonde periode.
 
@@ -179,6 +180,15 @@ Onder US GAAP zitten betaalde en ontvangen rente, dividend en operationele lease
 (ASC 230-10-45-16); alleen de aflossing van financiële leases kan nog ontbreken. Onder IFRS volgt de
 plaats uit het standaardbegrip (IAS 7.31–33). Toont een uitgesplitste investeringskasstroom geen
 ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstroom.
+
+<a id="geen-financiele-leases"></a>**Geen financiële leases onder US GAAP.** Meldt geen verslag over het boekjaar de
+aflossing, dan is zij alleen nul als de leasekosten in het verslag van de kasopgave volledig sluiten op operationele,
+kortlopende en variabele leasekosten en onderverhuur, en geen enkel verslag over dat jaar een standaardbegrip voor
+financiële leases van de huurder gebruikt. Elk verslag met een cijfer binnen het boekjaar telt, ook met alleen een
+balansstand en ook een kwartaalbericht. Al het opgeslagen bewijs telt, waarvoor het ook is opgehaald. Een uitgesplitst
+cijfer telt ook, een verwachting voor na de indiening niet. Ontbreekt een op te halen
+bijlage of is zij niet te lezen, dan is er geen nul. Een gat wist nooit het bewijs dat
+wel leesbaar is. De nul is “afgeleid uit toelichting” en niet geschat. Een niet-materieel bedrag is niet uitgesloten. Anders blijft de aflossing open met de reden.
 
 **Leaserente telt één keer.** Gebruik de gerapporteerde aflossing als die beschikbaar is.
 Bevat de leasebetaling rente die al is afgetrokken, dan telt alleen de resterende aflossing

@@ -18,6 +18,7 @@ from ..lezers.toelichting import betaalde_leaserente, leasebetalingen, tabellen
 from ..lezers.xbrl import boekjaar
 from ..publicaties import eerder, laatste
 from .groepsstaat import _bedrag
+from .kasposten import UIT_TOELICHTING
 
 _REGELS = koppeltabellen.ifrs("ondernemingen")
 _IFRS, _POSTEN, _KAS = _REGELS["leasebetalingen"], _REGELS["kasposten"], _REGELS["kasstroom"]
@@ -27,7 +28,6 @@ TOELICHTINGEN = (*_IFRS["toelichting_rentelast"], *_LEASES)
 
 # Een publicatie die zichzelf tegenspreekt; ongelijk aan elk bedrag, zodat ook een ander verslag haar niet verbergt.
 _STRIJDIG = Decimal("NaN")
-_UIT_TOELICHTING = "afgeleid uit toelichting"
 _PLAATS_ONBEKEND = ("De toelichting noemt een leasebetaling, maar niet welk deel daarvan onder financiering valt en welke "
                     "rente erin zit. De toerekening aan financiering staat niet vast")
 
@@ -108,7 +108,7 @@ def _kies(kas, opgaven, afzonderlijk):
         "Geschatte aflossing. De leasebetaling omvat ook rente en die zit al in de betaalde rente. De rentelast op "
         "leases benadert dat deel; de betaalde leaserente zelf is niet gemeld.")
     # De analyse geeft deze markeringen door aan elke uitkomst die op de aflossing rust.
-    kas.setdefault("markeringen", {})["leases"] = [_UIT_TOELICHTING, "geschat"]
+    kas.setdefault("markeringen", {})["leases"] = [UIT_TOELICHTING, "geschat"]
 
 
 def _lees(kas, posten, staten, zinnen, regels, referentie):
@@ -174,4 +174,4 @@ def _onder_financiering(staten):
 
 def _term(begrip, blok, teken, referentie, bedrag, **plaats):
     return [begrip, teken, {"referentie": referentie, "waarde": str(bedrag[0]), "tabel": {
-        "blok": blok, "gedrukt": bedrag[1], "status": _UIT_TOELICHTING, **plaats}}]
+        "blok": blok, "gedrukt": bedrag[1], "status": UIT_TOELICHTING, **plaats}}]

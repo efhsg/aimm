@@ -4,6 +4,7 @@ Alleen XBRL-bedragen uit de publicatie van de kasopgave zelf tellen.
 """
 
 from .... import koppeltabellen
+from ...leasetoelichting import ALLEEN_OPERATIONEEL
 from ..bewijs import Open, bekende_totalen, enkel, toets_aankoop
 
 _US = koppeltabellen.us_gaap("ondernemingen")["vervanging"]
@@ -38,7 +39,9 @@ def us_gaap(opgave):
     kas["bedragen"]["vervanging"] = str(bedrag)
     kas["herkomst"]["vervanging"] = herkomst
     kas["uitleg"]["vervanging"] = "Afschrijving op materiële activa, passend bij de aankoop van materiële activa."
-    if lease != 0:
+    if opgave.zonder_financiele_leases:
+        kas["uitleg"]["vervanging"] += f" {ALLEEN_OPERATIONEEL}"
+    elif lease != 0:
         # Alleen de opname van de leaselast is onzeker; aftrek kan de schatting alleen verlagen.
         kas["bovengrens"] = (
             "De publicatie vermeldt geen afzonderlijke jaarlast op gebruiksrechten uit financiële leases"

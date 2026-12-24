@@ -16,6 +16,8 @@ from ..xbrl import controleer_bedragen
 KASSTROOM = {True: koppeltabellen.ifrs("ondernemingen")["kasstroom"],
              False: koppeltabellen.us_gaap("ondernemingen")["kasstroom"]}
 
+# Bij een aflossing op leases die niet rechtstreeks is gemeld; elke uitkomst die erop rust neemt dit over.
+UIT_TOELICHTING = "afgeleid uit toelichting"
 _KAN_AANKOOP_ZIJN = "Een andere investeringskasstroom kan aankopen van bedrijfsmiddelen bevatten"
 _GEEN_AANKOOP = "De publicatie meldt geen afzonderlijke aankoop van bedrijfsmiddelen"
 _NIET_INGEDEELD = ("De publicatie laat niet zien welk deel van deze post een aankoop van bedrijfsmiddelen is. "

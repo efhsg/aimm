@@ -16,6 +16,7 @@ class Opgave(NamedTuple):
     bevestigd: object   # de referenties van de publicaties die zelf dezelfde aankoop melden
     feiten: dict        # per ESEF-publicatie de feiten zonder uitsplitsing, met elke herhaling
     lees: object        # (lezer, publicatie, begrippen) -> (begrip, blok, deel) uit de toegestane toelichtingen
+    zonder_financiele_leases: bool   # vastgesteld door `leasetoelichting`, alleen onder US GAAP
 
 
 class Open(Exception):
