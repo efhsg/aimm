@@ -56,3 +56,80 @@ gelijk blijven bij dezelfde opgeslagen koersgegevens. Gebruik daarvoor
 beschikbare gegevens, zonder externe bronvraag. Laat kort zien waar een
 wijziging voor één presentatie nu thuishoort en welke dubbele logica is
 verdwenen. Houd de bestaande architectuurcontrole intact.
+
+## Reparatie
+
+### Oorzaak
+
+`_kas` nam in één functie de keuzes voor IFRS en US GAAP, en deelde begrippensets van
+beide grondslagen. `kasstroom.py` herhaalde een deel: het herkende zelf de gecombineerde
+IFRS-aankoop en toetste zelf de Amerikaanse nettowinst.
+
+### Verdeling
+
+| Wijziging | Eén plek |
+|---|---|
+| Rente, leases, ontvangsten, verankering of gecombineerde aankoop onder IFRS | [ifrs.py](../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/ifrs.py) |
+| Rente in de bedrijfsvoering, bedrijfsmiddelen, saldo van beleggingen of nettowinst als groepswinst onder US GAAP | [us_gaap.py](../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/us_gaap.py) |
+| Bedrag vastleggen, rekenstaat controleren, ondergrens en herkomst | [kasposten.py](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) |
+| Keuze van de strategie en tussen publicaties | [kasstroom.py](../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py) |
+
+Elke strategie is één functie `<naam>(opgave)`. De grondslag van de publicatie kiest haar, op
+dezelfde manier als voorheen. De bestaande regel A2 verbiedt vanzelf dat de twee elkaar
+importeren, omdat de map `strategieen` heet. De controle zelf is niet gewijzigd.
+
+Verdwenen dubbele logica:
+
+- de herkenning van de gecombineerde aankoop in `kasstroom.py`; de IFRS-strategie legt haar vast;
+- de toets op de nettowinst in `kasstroom.py`; die staat nu bij US GAAP;
+- het aanvullen van posten uit de SEC-bijlage en de keuze van de kastotalen, die ook in
+  `uitkering.py` stonden; beide gebruiken nu dezelfde functie;
+- de gemengde begrippensets van IFRS en US GAAP. Elke strategie geeft haar eigen set mee.
+
+Koppeltabellen, financiële regels en opslag zijn niet gewijzigd.
+
+### Bewijs
+
+Alle vergelijkingen zetten `ef4f2ce` naast de werkmap, op dezelfde invoer uit de broncache, zonder netwerk.
+
+| Proef | Uitkomst |
+|---|---|
+| `vergelijk.sh ef4f2ce` met `loop-65` | 20 ondernemingen, 140 van 140 onderdelen gelijk |
+| Alle 17 leveringen in het register via Opslag, met onder meer Sligro en Shell Amsterdam | 119 van 119 onderdelen gelijk |
+| Prijs voor de ondernemingen in dat register, met vaste koersinvoer | Kasrendement en uitkering gelijk |
+| 11.520 verstoorde kasopgaven uit dezelfde leveringen: posten weg, hernoemd, tegenstrijdig, omgekeerd of anders verankerd | Alle uitkomsten gelijk, 2.967 verschillende |
+| Acht gerichte gevallen voor takken die daarin ontbraken, zoals één aankoop onder twee namen | Gelijk |
+| `check.sh` en `architectuur.sh` | 279 tests geslaagd, geen schendingen |
+
+De vergelijking dekt bedragen, namen, redenen, grenzen, periode, valuta en herkomst. De controlegevallen:
+
+- Shell Amsterdam 2025: 5.261 miljoen USD, ‘afgeleid uit toelichting’ en ‘geschat’. Kasrendement
+  op 16.507 miljoen USD kas.
+- Alphabet 2025: 1.988 miljoen USD ‘Aflossing van financiële leases’. Kasrendement op hoogstens
+  71.278 miljoen USD kas.
+- Sligro 2024: investeringen minstens 52 miljoen EUR. De kas na leases en rente blijft open, want
+  een niet ingedeelde post kan ook ontvangen rente bevatten.
+
+De routes naar deze regels zijn `kasopgaven` voor de jaarcijfers, `uitkering` voor Prijs, en
+`leasebetalingen` en `afschrijvingen`, die de kasopgave aanvullen. Alle vier zitten in de vergelijking.
+
+### Monitorbewijs op echte koersgegevens
+
+Dit bewijs komt van de monitor en is in deze stap niet herhaald. Op een kopie is de complete
+prijsuitkomst vóór en na vergeleken, met de in `main` opgeslagen `Prijzen.gegevens` van
+22 december 2026 en de opnieuw genormaliseerde registerleveringen. Alles was gelijk.
+
+| Onderneming | Kasrendement | Uitkeringsrendement |
+|---|---|---|
+| Shell Amsterdam | 6,169057% | ≈ 8,353098% |
+| Netflix | 3,644446% | minstens 3,515832% |
+
+Ook negen leveringen, inclusief Sligro, gaven gelijke normalisatie en analyse.
+
+### Grenzen
+
+- De opgeslagen koersen staan in de database van de app, niet in de broncache. De proef voor Prijs
+  gebruikt daarom voor beide versies dezelfde vaste invoer: koers 44,62, EUR/USD 1,07044, geen splitsingen.
+  Dat toont gelijkheid, maar is geen actueel kasrendement. Het monitorbewijs hierboven dekt echte koersgegevens.
+- Schermen en de opdracht uit D2 zijn niet geopend. Zij gebruiken de jaarcijfers en analyse die gelijk bleven.
+- Er is geen test toegevoegd. De bestaande tests en de vergelijking dekken het risico.

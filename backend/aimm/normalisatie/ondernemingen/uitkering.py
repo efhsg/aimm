@@ -12,10 +12,12 @@ from typing import NamedTuple
 from .. import koppeltabellen
 from ..per_aandeel import _feit
 from ..xbrl import verslagnaam
-from .kasposten import _IFRS as _IFRS_KASPOSTEN, _IFRS_KAS, _US as _US_KASPOSTEN, _US_KAS, _kasstaat
+from .kasposten import alle_posten, kasstaat, stromen
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["uitkering"]
 _US = koppeltabellen.us_gaap("ondernemingen")["uitkering"]
+_IFRS_KASPOSTEN = koppeltabellen.ifrs("ondernemingen")["kasposten"]
+_US_KASPOSTEN = koppeltabellen.us_gaap("ondernemingen")["kasposten"]
 _VERMOGEN = koppeltabellen.ifrs("gedeeld")["boekwaarde"]
 # De as waarop een ESEF-verslag het dividend van de aandeelhouders van de moeder aanwijst.
 AS = _VERMOGEN["as"]
@@ -78,18 +80,16 @@ def _samen(uitkomsten):
 
 
 def _opgave(pub, periode, posten, staten, feiten, ankers, leden, bron):
-    ifrs = bool(pub.verslagperiode)
-    tabel, stromen = (_IFRS, _IFRS_KAS) if ifrs else (_US, _US_KAS)
-    # Companyfacts mist de eigen begrippen van een SEC-dossier; de bijlage van hetzelfde dossier bevat ze wel.
-    posten = posten if ifrs else {**posten, **{t: {w} for t, (w, _) in feiten.items() if t not in posten}}
+    tabel, totalen = _IFRS if pub.verslagperiode else _US, stromen(pub)
+    posten = alle_posten(pub, posten, feiten)
     betalingen = {*tabel["dividend"], tabel["dividend_totaal"], tabel["dividend_minderheid"], tabel["inkoop"]}
-    regels, _, delen = _kasstaat(posten, staten, feiten, stromen, "financiering", betalingen) or (None, (), {})
+    regels, _, delen = kasstaat(posten, staten, feiten, totalen, "financiering", betalingen) or (None, (), {})
 
     def feit(begrip, bedrag, id=None):
         return _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, periode[:2], begrip, bedrag, periode[2], id)
 
     return _Opgave(posten, regels or None, delen, ankers, [f for f in leden if f.periode and f.valuta == periode[2]
-                   and (f.periode[0], f.periode[1].isoformat()) == periode[:2]], feit, tabel, stromen["financiering"])
+                   and (f.periode[0], f.periode[1].isoformat()) == periode[:2]], feit, tabel, totalen["financiering"])
 
 
 def _bedrag(opgave, begrip):
