@@ -1,0 +1,105 @@
+/* Van groepswinst naar operationele kasstroom: het antwoord, de waterval per post en de kolommen per jaar.
+   Een min is altijd gearceerd, zodat de richting ook zonder kleur te zien is. */
+.legenda { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0 0 var(--s2); font-size: var(--fs-2); color: var(--text-2); }
+.legenda i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.legenda .llijn { width: 0; height: 14px; border-left: 2.5px solid var(--text); vertical-align: -3px; }
+.legenda .lstreep { height: 3px; background: var(--text); vertical-align: 3px; }
+.merk { color: var(--text-2); font-size: var(--fs-1); font-style: normal; font-weight: 400; }
+.nr { display: inline-block; min-width: 1.1em; margin-right: 6px; color: var(--text-2); font: 400 11px/1 var(--font-mono); }
+
+.plus { background: color-mix(in srgb, var(--brand) 45%, var(--surface)); }
+.min { background: repeating-linear-gradient(45deg, var(--text) 0 1.5px, transparent 1.5px 6px); outline: 1px solid var(--text); outline-offset: -1px; }
+.winst { background: var(--text); }
+.kas { background: var(--border-strong); }
+.netplus { background: var(--brand); }
+.netmin { background: repeating-linear-gradient(45deg, var(--text) 0 2.5px, var(--surface) 2.5px 5px); outline: 2px solid var(--text); outline-offset: -2px; }
+.open { border: 1.5px dashed var(--border-strong); }
+
+.waterval { max-width: 860px; margin: 0 0 var(--s6); padding: 0; list-style: none; }
+.waterval li { display: grid; grid-template-columns: 17rem 5.5rem 1fr 84px; column-gap: var(--s2); align-items: center; }
+.vergelijk { margin-top: var(--s2); }
+.vergelijk li { grid-template-columns: 17rem 5.5rem 1fr; }
+.wnaam { display: flex; align-items: baseline; min-width: 0; padding: 5px 0; font-size: var(--fs-2); line-height: 1.25; }
+.wnaam small { display: block; color: var(--text-2); font-size: var(--fs-1); font-weight: 400; }
+.wnaam .merk { margin-left: 5px; }
+.klem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbedrag { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eind :is(.wnaam, .wbedrag) { font-weight: 700; }
+.antwoord .wnaam { font-size: var(--fs-4); font-weight: 700; }
+.antwoord .wbedrag { font-size: 24px; line-height: 1.1; font-weight: 700; }
+.wkop { color: var(--text-2); font-size: var(--fs-1); text-align: center; white-space: nowrap; }
+
+.spoor { position: relative; align-self: stretch; min-height: 32px; margin: 0 2px; }
+.spoor > i { position: absolute; }
+.spoor > .staaf { top: 24%; bottom: 24%; border-radius: 2px; }
+.antwoord .spoor { min-height: 44px; }
+.antwoord .spoor > .staaf { top: 16%; bottom: 16%; }
+.spoor > .nul { top: 0; bottom: 0; border-left: 1px solid var(--border-strong); }
+.spoor > .lijn { border-left: 1.5px dashed var(--border-strong); }
+.spoor > .boven { top: 0; height: 24%; }
+.spoor > .onder { bottom: 0; height: 24%; }
+.spoor > .wwinst { top: 0; bottom: 0; margin-left: -1px; border-left: 2.5px solid var(--text); box-shadow: 0 0 0 1.5px var(--surface); }
+
+.vonk { position: relative; height: 26px; margin-left: var(--s2); }
+.vonk > i { position: absolute; }
+.vonk > .vnul { right: 0; left: 0; border-top: 1px solid var(--border-strong); }
+.vonk > .staaf:not(.nu) { opacity: 0.5; }
+.vonk > .plus.nu { background: var(--brand); }
+
+.letop { max-width: 860px; }
+
+/* --rand is de ruimte voor de sommen boven en onder de stapels. */
+.touw { --rand: 19px; display: grid; grid-template-columns: 96px repeat(var(--n), minmax(54px, 92px)) minmax(0, 1fr); max-width: 860px; margin-bottom: var(--s3); }
+.touw.lang { grid-template-columns: 96px repeat(var(--n), minmax(26px, 1fr)); }
+.kol { display: flex; flex-direction: column; align-items: center; min-width: 0; padding-bottom: 6px; }
+.kol.nu { background: var(--page); border-radius: var(--radius); }
+.kol.kop { align-items: flex-start; }
+.stapel { position: relative; width: 100%; }
+.stapel > * { position: absolute; }
+.stapel > .staaf { right: 24%; left: 24%; border-radius: 1px; }
+.stapel > .winstlijn { right: 0; left: 0; height: 2.5px; background: var(--text); }
+.stapel > .streep { right: 8%; left: 8%; height: 3px; background: var(--text); box-shadow: 0 0 0 1.5px var(--surface); }
+.stapel > .tot { right: 0; left: 0; color: var(--text-2); font: 400 11px/14px var(--font-mono); text-align: center; white-space: nowrap; }
+.jaar { color: var(--text-2); font-size: var(--fs-2); }
+.nu .jaar { color: var(--text); font-weight: 600; }
+.kort { display: none; }
+.netto { font: 600 13px/1.4 var(--font-mono); white-space: nowrap; }
+.kop .netto { font-family: inherit; }
+.namen { position: relative; margin-left: 2px; }
+.namen > * { position: absolute; }
+.namen > svg { left: 0; overflow: visible; }
+.namen line { stroke: var(--border-strong); stroke-width: 1; }
+.namen > span { left: 20px; font: 400 12px/18px var(--font-mono); white-space: nowrap; }
+.namenlijst { display: none; flex-wrap: wrap; gap: 2px var(--s3); font: 400 11px/1.5 var(--font-mono); }
+.namenlijst > span:first-child { font-family: var(--font); font-weight: 600; }
+.touw.lang .namen { display: none; }
+.namenlijst.lang { display: flex; }
+
+/* Sterker dan de gewone regelkop van de kastabel. */
+.vet.vet > :is(th, td), .som { font-weight: 600; }
+
+/* De naam boven haar staaf. Vijf kolommen passen; bij meer dan zes jaar staan de bedragen verticaal. */
+@media (max-width: 640px) {
+  .waterval li { grid-template: "naam naam naam" "spoor bedrag vonk" / 1fr auto 56px; padding: 3px 0; }
+  .vergelijk li { grid-template: "naam naam" "spoor bedrag" / 1fr auto; }
+  .waterval .wkop { display: block; padding: 0; text-align: right; }
+  .wkop span:empty { display: none; }
+  .wnaam { grid-area: naam; padding: 0; }
+  .spoor { grid-area: spoor; min-height: 24px; }
+  .antwoord .spoor { min-height: 36px; }
+  .wbedrag { grid-area: bedrag; min-width: 4.5rem; text-align: right; }
+  .vonk { grid-area: vonk; margin-left: 0; }
+  /* De naam van de onderste regel staat onder de kolommen, zodat elk bedrag in zijn kolom past. */
+  .touw, .touw.lang { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .kop { grid-column: 1 / -1; order: 1; }
+  .kop > :not(.netto) { display: none; }
+  .namen { display: none; }
+  .namenlijst { display: flex; }
+  .netto { font-size: 11px; }
+  .touw.lang { --rand: 55px; }
+  .lang .stapel > .tot { right: auto; left: 50%; margin-left: -7px; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .lang .kol:not(.kop) .netto { height: 56px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: end; }
+  .lang .jaar { font-size: 11px; }
+  .lang .eeuw { display: none; }
+  .lang .kort { display: inline; }
+}

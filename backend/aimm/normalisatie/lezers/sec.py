@@ -10,7 +10,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, samengesteld, voorvoegsel
+from .xbrl import IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, labelregels, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -152,6 +152,13 @@ def _feiten(xml, cik, segmenten=None, segmentregels=None):
             for periode, posten in feiten.items()}
 
 
+def _begrip(schema, fragment):
+    """Het begrip waarnaar een verwijzing in een linkbase wijst. Een us-gaap-naam buiten het schema van FASB blijft herkenbaar."""
+    prefix, scheiding, naam = fragment.partition("_")
+    tag = samengesteld(prefix, naam) if scheiding else fragment
+    return "#" + fragment if voorvoegsel(tag) == US_GAAP and not fasb_schema(schema) else tag
+
+
 def _relaties(xml, soort):
     rollen = defaultdict(lambda: defaultdict(list if soort == "presentation" else dict))
     ongeldig = set()
@@ -162,10 +169,7 @@ def _relaties(xml, soort):
         for loc in link.findall(_L + "loc"):
             label = loc.attrib[_X + "label"]
             schema, _, fragment = loc.attrib[_X + "href"].partition("#")
-            prefix, scheiding, naam = fragment.partition("_")
-            tag = samengesteld(prefix, naam) if scheiding else fragment
-            if voorvoegsel(tag) == US_GAAP and not fasb_schema(schema):
-                tag = "#" + fragment
+            tag = _begrip(schema, fragment)
             if namen.setdefault(label, tag) != tag:
                 ongeldig.add(rol)
         for arc in link.findall(_L + soort + "Arc"):
@@ -297,6 +301,17 @@ def labels(feiten):
     """Per US GAAP-begrip het taxonomielabel uit Companyfacts."""
     return {samengesteld(US_GAAP, tag): feit["label"] for tag, feit in feiten.items()
             if isinstance(feit, dict) and isinstance(feit.get("label"), str) and feit["label"]}
+
+
+def verslaglabels(bestanden, nummer):
+    """Per begrip alle labels die de indiening zelf geeft: (soort, taal, tekst); leeg als de levering haar labelbestand mist."""
+    bestand, gevonden = bestanden.get(nummer + "_lab.xml") or bestanden.get(nummer + ".xsd"), defaultdict(list)
+    try:
+        for tag, *label in labelregels(ET.fromstring(bestand.inhoud), _begrip) if bestand else ():
+            gevonden[tag].append(label)
+    except (ET.ParseError, KeyError, LookupError):
+        return {}
+    return dict(gevonden)
 
 
 class Indiening(NamedTuple):

@@ -255,7 +255,19 @@ export type Periodecijfers = {
     beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
   };
 };
+/** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. Zonder label is `naam` leeg. */
+export type Brugregel = {
+  soort: "standaard" | "eigen" | "afgeleid" | "overig"; begrip?: string; naam: string | null; aantal?: number;
+  totaal: string; bedragen: Record<string, string>;
+};
+/** De brug over de jaren die tellen. Zonder uitsplitsing alleen de totalen, met per jaar de reden. */
+export type Kasbrug = {
+  jaren: number[]; valuta: string; totalen: Record<"groepswinst" | "operationeel" | "verschil", string>;
+  verhouding?: string; redenen: Record<string, string>;
+  posten?: Brugregel[]; regels?: Brugregel[]; per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", string>>;
+};
 export type Uitkomst = { analyse: {
+  kasbrug?: { perioden: Record<number, Kasbrug> } | null;
   winstkwaliteit?: {
     regels: [string, string][];
     perioden: Record<number, Kasvergelijking & {

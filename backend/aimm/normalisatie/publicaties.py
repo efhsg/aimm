@@ -18,6 +18,11 @@ def eerder(bron, ander):
     return links < rechts
 
 
+def verslagmoment(publicatie):
+    """Het verslagjaar van een ESEF-pakket of de publicatiedatum bij de SEC: een verslag over een later jaar is nieuwer."""
+    return publicatie.verslagperiode or publicatie.gepubliceerd or ""
+
+
 def laatste(versies):
     # Sorteer uitsluitend voor reproduceerbare weergave van de gedeelde bronnen.
     return sorted((p for p in versies if not any(eerder(p, q) for q in versies)),

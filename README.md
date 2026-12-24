@@ -28,7 +28,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   ongewijzigd.
 - [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
   kiest de publicaties per post. De [ondernemingsregels](backend/aimm/normalisatie/ondernemingen/) toetsen onder meer
-  de balans, bedrijfsresultaten, herzieningen en kasopgaven.
+  de balans, bedrijfsresultaten, herzieningen en kasopgaven. De [kasbrug](backend/aimm/normalisatie/ondernemingen/kasbrug.py) splitst
+  de operationele kasstroom met de rekenrelaties van het verslag uit vanaf de winst. De namen van de posten komen uit het labelbestand
+  van de SEC-indiening, of uit het ESEF-pakket en anders het Engelse labelbestand van zijn IFRS-taxonomie.
   Mist een ESEF-levering een bestand dat het register noemt en dat voor de getoonde boekjaren nodig is, dan noemt
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.

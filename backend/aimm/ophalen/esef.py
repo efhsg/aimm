@@ -71,6 +71,21 @@ def jaarverslag(json_url: str) -> Antwoord:
     return haal(f"{_REGISTER}{json_url}", "ESEF-register")
 
 
+def _taxonomie(feitenbestand):
+    """De versie van de IFRS-taxonomie waarnaar het verslag verwijst, of None."""
+    try:
+        namespaces = json.loads(feitenbestand)["documentInfo"]["namespaces"].values()
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return next((m[1] for n in namespaces
+                 if (m := re.fullmatch(r"https?://xbrl\.ifrs\.org/taxonomy/(\d{4}-\d\d-\d\d)/ifrs-full", str(n)))), None)
+
+
+def ifrs_labels(versie: str) -> Antwoord:
+    """De Engelse standaardlabels van deze versie van de IFRS-taxonomie."""
+    return haal(f"https://xbrl.ifrs.org/taxonomy/{versie}/full_ifrs/labels/lab_full_ifrs-en_{versie}.xml", "IFRS-taxonomie")
+
+
 def register(lei):
     """Alleen de lijst van ingediende verslagen; zij bepaalt of ESEF de publicatie levert."""
     antwoord = jaarverslagen(lei)
@@ -93,7 +108,7 @@ def levering(lei, register):
         for regel in regels:
             p = regel["attributes"]
             pakketten.setdefault((p["period_end"], p.get("sha256") or p.get("json_url")), []).append(p)
-        ontvangen = set()
+        ontvangen, taxonomieen = set(), {None}
         for versies in pakketten.values():
             for soort in ("json_url", "package_url"):
                 for pad in dict.fromkeys(p.get(soort) for p in versies):
@@ -105,6 +120,12 @@ def levering(lei, register):
                     if antwoord.inhoud is not None:
                         ontvangen.add(pad)
                         yield pad, Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+                        if soort == "json_url" and (versie := _taxonomie(antwoord.inhoud)) not in taxonomieen:
+                            taxonomieen.add(versie)
+                            labels = ifrs_labels(versie)
+                            # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM de naam van het begrip.
+                            if labels.inhoud is not None:
+                                yield f"IFRS-labels {versie}", Bronbestand(labels.opgehaald_op, labels.inhoud)
                         break
                 else:
                     break  # zonder feitenbestand is het rapportpakket niet te gebruiken

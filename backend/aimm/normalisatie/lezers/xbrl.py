@@ -6,7 +6,7 @@ import re
 IFRS = "ifrs-full"
 US_GAAP = "us-gaap"
 SRT = "srt"
-_IFRS_NAMESPACE = re.compile(r"https?://xbrl.ifrs.org/taxonomy/[^/]+/ifrs-full")
+_IFRS_NAMESPACE = re.compile(r"https?://xbrl.ifrs.org/taxonomy/([^/]+)/ifrs-full")
 _IFRS_SCHEMA = re.compile(r"https?://xbrl.ifrs.org/taxonomy/")
 _FASB = {
     US_GAAP: re.compile(r"https?://(?:xbrl\.)?fasb\.org/us-gaap/\d{4}(?:-\d\d-\d\d)?"),
@@ -78,6 +78,12 @@ def ifrs_namespace(namespace):
     return bool(_IFRS_NAMESPACE.fullmatch(namespace))
 
 
+def ifrs_versie(namespace):
+    """De versie van de IFRS-taxonomie uit haar namespace (2024-03-27), of None."""
+    gevonden = _IFRS_NAMESPACE.fullmatch(namespace)
+    return gevonden and gevonden.group(1)
+
+
 def ifrs_schema(schema):
     return bool(_IFRS_SCHEMA.match(schema))
 
@@ -101,6 +107,38 @@ def zelfde_bedrag(bedrag, marge, ander, andere_marge):
     een volle stap uit elkaar: 2.035 en 2.036 miljoen spreken elkaar tegen."""
     verschil, ruimte = abs(bedrag - ander), marge + andere_marge
     return verschil < ruimte or (verschil == ruimte and not (marge and andere_marge))
+
+
+_XLINK = "{http://www.w3.org/1999/xlink}"
+STANDAARDLABEL = "http://www.xbrl.org/2003/role/label"
+
+
+def labelregels(wortel, begrip):
+    """(begrip, soort, taal, tekst) van elk label in een linkbase. `begrip(schema, fragment)` vertaalt een verwijzing, of geeft None."""
+    for link in wortel.iter("{http://www.xbrl.org/2003/linkbase}labelLink"):
+        namen, teksten = {}, {}
+        for loc in link.findall("{*}loc"):
+            schema, _, fragment = loc.attrib[_XLINK + "href"].partition("#")
+            if tag := begrip(schema, fragment):
+                namen[loc.attrib[_XLINK + "label"]] = tag
+        for label in link.findall("{*}label"):
+            if tekst := " ".join((label.text or "").split()):
+                teksten.setdefault(label.get(_XLINK + "label"), []).append(
+                    (label.get(_XLINK + "role", STANDAARDLABEL),
+                     (label.get("{http://www.w3.org/XML/1998/namespace}lang") or "").lower().partition("-")[0], tekst))
+        for arc in link.findall("{*}labelArc"):
+            if arc.get("use") != "prohibited" and arc.get(_XLINK + "from") in namen:
+                for regel in teksten.get(arc.get(_XLINK + "to"), ()):
+                    yield namen[arc.get(_XLINK + "from")], *regel
+
+
+def kies_label(opties, soort=None):
+    """Het label van de gevraagde soort, anders het standaardlabel. Nederlands gaat voor, dan Engels, dan het eerste dat er is."""
+    for gezocht in (soort, STANDAARDLABEL):
+        if passend := [(taal, tekst) for s, taal, tekst in opties if s == gezocht]:
+            talen = dict(reversed(passend))
+            return talen.get("nl") or talen.get("en") or passend[0][1]
+    return None
 
 
 def beste_feit(waarden):

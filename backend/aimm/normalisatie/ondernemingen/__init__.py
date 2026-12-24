@@ -13,6 +13,7 @@ from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
 from .herzieningen import _herziening, bevestig_indeling
+from .kasbrug import kasbruggen
 from .kasstroom import KAS_EN_WINST, kasopgaven
 from .resultatenrekening import _RESULTATENREKENING
 
@@ -111,13 +112,14 @@ def normaliseer(kenmerken, bestanden, publicaties):
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
+    kasbruggen(jaren, kas, ankers)
     zonder_leases = (leasetoelichting.vul_aan(jaren, kas, feiten, bestanden, dossiers(feiten))
                      if reeks["bron"] == "SEC" else ())
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, uitsplitsingen[None], zonder_leases)
     leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
-            else herkomst.esef("ondernemingen", vindplaatsen, pakketten))
+            else herkomst.esef("ondernemingen", vindplaatsen, pakketten, bestanden))
     aandeel = (per_aandeel.sec(feiten, bron.feiten, bestanden, bron) if reeks["bron"] == "SEC" else
                per_aandeel.esef(pakketten, aandeelfeiten, toelichtingen[per_aandeel.TOELICHTING], bron, bestanden))
     if aandeel:
