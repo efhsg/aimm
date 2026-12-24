@@ -4,7 +4,7 @@
 
 Bij de aansluiting op een mutatiestaat kan AIMM een tegenspraak wegmiddelen.
 Op 074ceef accepteert de vergelijking in
-[afschrijvingen](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py)
+[afschrijvingen](../../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py)
 1.240.000 tegenover 1.000.000 bij een stap van één in de staat, ook als het
 rechtstreekse feit tot op de eenheid is gerapporteerd. De eindnullen geven
 het feit onterecht een half miljoen speling. Dit is een tegenproef. Een
@@ -31,7 +31,7 @@ als de jaarlast op gebruiksrechten, ook bij bedragen uit toegestane tabellen.
   met herkomst en reden. Een mutatiestaat volstaat dan alleen als die de
   tegenspraak aantoonbaar oplost. Voor hetzelfde boekjaar en dezelfde groep
   gaat een volledige, sluitende publicatie voor als die volgens de bestaande
-  [publicatievolgorde](../../../backend/aimm/normalisatie/publicaties.py)
+  [publicatievolgorde](../../../../backend/aimm/normalisatie/publicaties.py)
   aantoonbaar later is. Een eerdere publicatie of een publicatie met
   onzekere volgorde heft de tegenspraak niet op.
 - Beperk het werk tot de aansluiting van deze lasten en dezelfde fout waar
@@ -69,12 +69,12 @@ schatte de marge daarna uit eindnullen, en gaf de leaselast ook de marge van de 
 Daarnaast telde een tegenspraak als ontbrekend bewijs. De mutatiestaat of een eerdere publicatie kon
 haar daardoor vervangen.
 
-**Herstel**, in [afschrijvingen](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py):
+**Herstel**, in [afschrijvingen](../../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py):
 
 - Elk bedrag houdt de marge van zijn eigen bron: bij XBRL de opgegeven nauwkeurigheid, bij tabellen en
   voetnoten een halve gedrukte eenheid per opgetelde regel. Zonder opgave is de marge nul.
 - De bestaande vergelijking van twee afrondingen uit de banktoelichting staat nu als `zelfde_bedrag` in
-  [xbrl](../../../backend/aimm/normalisatie/lezers/xbrl.py). Beide gebruiken haar. Twee even grof
+  [xbrl](../../../../backend/aimm/normalisatie/lezers/xbrl.py). Beide gebruiken haar. Twee even grof
   afgeronde bedragen die een volle stap verschillen, spreken elkaar tegen.
 - Een tegenspraak is geen ontbrekend bewijs meer. Alleen een aantoonbaar latere, volledige en sluitende
   publicatie heft haar op. Anders blijft de vervangingsbehoefte open met reden en bronbedragen.
@@ -245,3 +245,72 @@ dollar en 378 miljoen euro, beide "afgeleid uit tabel".
 
 **Grens.** Zijn een directe post en het totaal hetzelfde bedrag met een andere afronding, dan geldt de post
 als afzonderlijk. Zo werkte de startversie ook. In de broncache wijzigt hierdoor geen uitkomst.
+
+<!-- promptmanager-loop-run-trace run=759 -->
+### Runspoor AIMM #164
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #164 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #164
+- Keten: `Bugfix`
+- Branch: `delivery/run-759-bronprecisie-lasten` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `3fbda238097a`, spec `95f9a60e78ac`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 04:52:33 na een positieve acceptatieproef (item #13036).
+- Releasecommit: `702e9ce24b19`
+- Mergecommit: `818479c1e579`
+- Gedeployde commit: `818479c1e579`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3fbda238097a`, spec `95f9a60e78ac`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3fbda238097a`, spec `95f9a60e78ac`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3fbda238097a`, spec `95f9a60e78ac`
+- Eerdere controlerondes: 3
+
+#### Hoofdbranch
+
+- Hoofdbranch `77a4b46b5e54` samengevoegd vóór de review: merge `de8e86f4b36d`
+- Controles op het samengevoegde resultaat (item #13002): uitkomst green
+- Hoofdbranch `760aeb326a57` samengevoegd vóór de review: merge `e13929532ea8`
+- Controles op het samengevoegde resultaat (item #13010): uitkomst green
+- Hoofdbranch `c0b9e5e49d5e` samengevoegd vóór de review: merge `cbf57dd7c84c`
+- Controles op het samengevoegde resultaat (item #13020): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `7e2a8daffe82`, spec `95f9a60e78ac`, bevindingen: 5
+  - hoog: Twee sluitende mutatiestaten die elk afzonderlijk de directe posten tegenspreken, schakelen samen de tegenproef uit doordat 'strijd' alleen bij ontbrekend bewijs meetelt, waardoor mijn proef alsnog 1.900 miljoen vervanging toont terwijl beide staten 2.274,3 miljoen onderbouwen.
+  - hoog: Een extra leaseregel met een onverklaarde voetnoot veroorzaakt al vóór de vergelijking een gewone '\_Open', waardoor twee leesbare tegenstrijdige jaarlasten van 30 en 40 miljoen in de nieuwste publicatie hun bescherming verliezen en de belegger alsnog 70 miljoen vervanging uit de eerdere publicatie …
+  - hoog: Bij een uitsplitsing met ‘of which’ blijft exacte gelijkheid verplicht en geldt een afwijking als ontbrekend bewijs, waardoor een afgerond tabeltotaal van 100 tegenover exact 100,2 miljoen onterecht afvalt en bij een materieel verschil van 120 tegenover 100 miljoen een eerdere publicatie alsnog de …
+  - hoog: De kleinste gedrukte eenheid van de hele rij bepaalt nog steeds de marge van de gekozen cel, waardoor in mijn proef uitsluitend het wijzigen van de weergave van 2024 van 80 naar 80,0 de verklaarbare aansluiting van 2025 laat omslaan van 70 miljoen vervanging naar open.
+  - hoog: Bij herhaalde XBRL-feiten verdwijnt de marge per afzonderlijke waarde en behandelt '\_direct' elk waardeverschil als tegenspraak, zodat ook een op miljoenen afgeronde 240 en een op honderdduizenden afgeronde 239,7 miljoen de vervanging blokkeren hoewel de bestaande 'beste\_feit'-regel deze opgaven ve…
+  - Tegelijk met de controles (item #13002): controles green in 67 s, review in 75 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `471f08d2cc86`, spec `95f9a60e78ac`, bevindingen: 3
+  - hoog: Bij herhaalde XBRL-feiten kiest de berekening terecht 239,7 miljoen maar toont de herkomst het eerste feit van 240 miljoen, waardoor de belegger de vervanging niet kan narekenen en bij strijdige feiten van 220 en 240 miljoen zelfs tweemaal 240 miljoen als bewijs ziet.
+  - hoog: Een onleesbare expliciete leaseregel van 35 miljoen met voetnoot verdringt vóór de vergelijking twee bruikbare jaarlasten van 30 en 40 miljoen uit bestaande leasetabellen, waardoor mijn proef alsnog 70 miljoen vervanging uit de eerdere publicatie toont.
+  - hoog: Een materiële tegenspraak over het groepstotaal verdwijnt nog bij de selectie van afschrijvingen, waardoor mijn proef met twee exacte waarden van 100 en 120 miljoen voor hetzelfde XBRL-begrip 70 miljoen vervanging uit een eerdere publicatie toont en mijn proef met beide ‘of which’-totalen naast XBR…
+  - Tegelijk met de controles (item #13010): controles green in 71 s, review in 70 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f5ed2cb7380a`, spec `95f9a60e78ac`, bevindingen: 3
+  - hoog: De nieuwe margevergelijking verwerpt een directe afschrijving van 99,8 miljoen zodra het totaal inclusief de afzonderlijk gemelde waardevermindering van 0,2 miljoen op hele miljoenen is afgerond naar 100, waardoor mijn proef bij 30 miljoen leaselast terugvalt op 80 miljoen vervanging uit de eerdere…
+  - hoog: Twee ‘of which’-groepstotalen van 99,6 en 100,4 miljoen worden uitsluitend tegen het afgeronde XBRL-totaal van 100 miljoen getoetst, waardoor hun onderlinge tegenspraak verdwijnt na aftrek van dezelfde afgeronde waardevermindering van 10 miljoen en alleen de tabelvolgorde beslist of de belegger 59,…
+  - middel: De selectie van leaseregels berekent dezelfde bedragen, voetnootcorrecties en herkomst opnieuw voor de voorkeursregels en vergelijkt die opnieuw met '\_eens', terwijl de eerste beoordeling per kandidaat ook voor de uiteindelijke selectie bruikbaar is.
+  - Tegelijk met de controles (item #13020): controles green in 79 s, review in 84 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `3fbda238097a`, spec `95f9a60e78ac`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13030): controles green in 68 s, review in 40 s
+
+#### Acceptatieproeven
+
+- Versie `702e9ce24b19`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
