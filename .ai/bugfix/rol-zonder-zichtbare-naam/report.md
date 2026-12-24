@@ -45,3 +45,37 @@ De belegger ziet in de keuzelijst alleen rollen met een leesbare naam en leesbar
    is gelijk aan die van vóór het herstel.
 
 De build is de controle. Een nieuwe automatische test is niet nodig volgens [CLAUDE.md](../../../CLAUDE.md#automatische-tests).
+
+## Reparatie
+
+**Oorzaak.** `leesRol` toetste de naam alleen op aanwezigheid en trimde pas daarna. Van de
+focuspunten toetste zij alleen het aantal. Een tekst van alleen spaties kwam er zo door.
+
+**Herstel.** In [duidingsbestanden.ts](../../../frontend/app/duidingsbestanden.ts) eist de bestaande
+keuring nu dat de naam en elk vet focuspunt een letter of cijfer bevatten. Alleen spaties weren
+is te weinig: `trim` laat bijvoorbeeld een spatie zonder breedte (U+200B) staan. Een naam of punt van
+alleen leestekens wordt daardoor ook afgekeurd. Rollen, sjabloon en scherm zijn niet gewijzigd.
+
+**Routes.** `leesDuiding` heeft één aanroeper, `layout.tsx`. De keuzelijst in `cijferpakket.tsx` toont
+uit een rol alleen de naam en de focuspunten; beide gaan door deze keuring.
+
+**Bewijs.** `leesDuiding` van vóór en na het herstel, op kopieën van `duiding/` met telkens één
+wijziging in `rollen/tegenstem.md`:
+
+| Wijziging | Vóór | Na |
+|---|---|---|
+| Kop is `#` met alleen spaties | Geslaagd | Afgekeurd: `duiding/rollen/tegenstem.md heeft een naam zonder letter of cijfer` |
+| Eerste focuspunt is `**  **` | Geslaagd | Afgekeurd: `duiding/rollen/tegenstem.md heeft onder Jouw focus een vetgedrukt punt zonder letter of cijfer` |
+| Kop is alleen `#` | Afgekeurd | Afgekeurd met dezelfde reden |
+| Geen wijziging | Geslaagd, vijf rollen | Geslaagd, uitvoer gelijk |
+
+Ook afgekeurd: een kop met tab en spaties, met Windows-regeleinden of met U+200B, een focuspunt met
+een harde spatie of U+200B, en een leeg laatste focuspunt. De kop `# É1` blijft slagen.
+
+De echte `next build` slaagt met de ongewijzigde `duiding/` en stopt bij de eerste twee
+wijzigingen met de genoemde melding. `scripts/check.sh` slaagt (279 backendtests en de typecontrole).
+
+**Grenzen.** Acceptatiepunt 2 is niet in de browser met Shell uitgevoerd. De gelezen rollen en het
+sjabloon zijn gelijk aan die van vóór het herstel en de code die de keuzelijst en de opdracht maakt is
+ongewijzigd. Een punt zonder vette tekst, ook `- ****`, telt net als voorheen niet als focuspunt en
+komt niet in de keuzelijst.
