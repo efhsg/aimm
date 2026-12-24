@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from aimm.app import melding, opmerking
-from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis
+from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis, voorbehoud
 from aimm.opslag import Bronfout
 
 
@@ -39,33 +39,35 @@ def test_alleen_een_nieuwere_levering_verdringt_een_onleesbare_keuze():
 
 
 def test_een_melding_verdringt_geen_andere():
-    def nu(reeksen, actueel, begonnen, onleesbaar=None, fout="Oude fout.", gebreken=()):
-        return melding(SimpleNamespace(gebreken=lambda _: gebreken), reeksen, actueel, fout,
-                       datetime(2026, 12, 1, begonnen, tzinfo=UTC), onleesbaar)
+    def tijd(uur):
+        return uur and datetime(2026, 12, 1, uur, tzinfo=UTC)
 
-    def onvolledig(uur, *jaren):
-        return {**reeks(uur), "jaren": [{"jaar": 2024}],
-                "onbereikbaar": [{"soort": "jaarverslag", "boekjaar": jaar, "landen": ["GB"]} for jaar in jaren]}
+    def nu(tijden, onleesbaar=None, gebreken=None, onbereikbaar=()):
+        """Levering 1 is gekozen en volledig; elke andere heeft alleen een ophaaltijd. De oude opvraag begon om 3 uur."""
+        opslag = SimpleNamespace(gebreken=lambda id: (gebreken or {}).get(id, []), opgehaald_op=lambda id: tijd(tijden[id]))
+        reeksen = {id: None for id in tijden} | {1: {**reeks(1), "onbereikbaar": onbereikbaar}}
+        return melding(opslag, reeksen, 1, "Oude fout.", tijd(3), onleesbaar), opmerking(opslag, 1, onleesbaar)
 
-    assert "Oude fout." in nu({1: reeks(1)}, 1, 3)  # de opvraag leverde niets op
-    assert "jaarverslag 2025 (GB)" in nu({1: reeks(1), 2: onvolledig(4, 2025)}, 1, 3)
-    assert nu({1: reeks(1), 2: reeks(4)}, 2, 3) is None  # sindsdien geslaagd, ook via een ander aandeel
-    # Het voorbehoud, de afgevallen nieuwere levering, de opvraagfout en een leesfout elders blijven naast elkaar staan.
-    alles = nu({1: reeks(1), 2: onvolledig(2, 2025), 3: onvolledig(3, 2025, 2024)}, 2, 4,
-               {1: Bronfout("levering 1 · GLEIF", PermissionError(13, "Permission denied"), "a" * 64)})
-    for deel in ("jaarverslag 2025 (GB). Alleen uitkomsten die daarop rusten", "ontbreekt ook jaarverslag 2024 (GB).",
-                 "bevatten 2024 wel", "Oude fout.", "Levering 1 · GLEIF (bestand aaaaaaaaaaaa) kon niet worden gelezen: Geen toegang"):
-        assert alles.count(deel) == 1
-    # Een leesfout bij alleen een oudere levering maakt volledige, nieuwere cijfers niet mislukt; bij een nieuwere wel.
-    dicht = Bronfout("levering 1 · GLEIF", PermissionError(13, "Permission denied"), "a" * 64)
-    assert nu({1: reeks(1), 2: reeks(4)}, 2, 3, {1: dicht}) is None
-    assert "Geen toegang" in opmerking(SimpleNamespace(gebreken=lambda _: []), 2, {1: dicht})
-    assert "Geen toegang" in nu({1: reeks(5), 2: reeks(4)}, 2, 3, {1: dicht}, fout=None)
+    def dicht(plek, bron, digest):
+        return Bronfout(plek, PermissionError(13, "Permission denied"), digest * 64, bron)
+
+    # Alleen een aantoonbaar latere levering laat de opvraagfout vervallen, ook als zij nog geen reeks heeft.
+    hoofd = dicht("levering 2", "GLEIF", "a")
+    for uur, vervallen in ((2, False), (3, False), (None, False), (4, True)):
+        tekst, _ = nu({1: 1, 2: uur}, {2: hoofd})
+        assert ("Oude fout." not in tekst) == vervallen and "Geen toegang" in tekst
+    # Het voorbehoud bij de getoonde cijfers blijft naast de opvraagfout en de leesfout staan.
+    tekst, _ = nu({1: 1, 2: 2}, {2: hoofd}, onbereikbaar=[{"soort": "jaarverslag", "boekjaar": 2025, "landen": ["GB"]}])
+    assert all(deel in tekst for deel in ("jaarverslag 2025 (GB)", "Oude fout.", "Levering 2 · GLEIF"))
+    # Een leesfout bij alleen een oudere levering maakt volledige cijfers niet mislukt.
+    tekst, naast = nu({1: 4, 2: 2}, {2: hoofd})
+    assert tekst is None and "Geen toegang" in naast
+    # Lezen stopt bij de hoofdlevering; de bevestiging blijft met haar verzoek en elke bron een eigen herstelplek.
+    bevestiging = [dicht("bevestiging NL0011540547 ABN.AS van levering 2", bron, d) for bron, d in (("EODHD", "b"), ("GLEIF", "a"))]
+    tekst, _ = nu({1: 1, 2: 4}, {2: hoofd}, {2: [hoofd, *bevestiging]})
+    assert all(tekst.count(deel) == 1 for deel in ("Levering 2 · GLEIF", "Bevestiging NL0011540547 ABN.AS van levering 2 · EODHD"))
+    assert tekst.count("GLEIF (bestand aaaaaaaaaaaa)") == 2
     # Twee verslagen over hetzelfde boekjaar zijn twee publicaties.
-    brits = onvolledig(1, 2021)
-    beide = {**onvolledig(2, 2021), "onbereikbaar": [*brits["onbereikbaar"], {**brits["onbereikbaar"][0], "landen": ["NL"]}]}
-    assert "Daarin ontbreekt ook jaarverslag 2021 (NL)." in nu({1: brits, 2: beide}, 1, 0)
-    # Hetzelfde bestand met een andere oorzaak is nieuwe informatie; alleen een gelijke oorzaak staat er eenmaal.
-    weg, dicht = (Bronfout("levering 1 · GLEIF", fout, "a" * 64) for fout in (FileNotFoundError(), PermissionError(13, "Permission denied")))
-    for toen, later in ((weg, dicht), (dicht, weg), (weg, weg), (dicht, dicht)):
-        assert nu({1: reeks(1)}, 1, 3, fout=str(toen), gebreken=[later]).count(later.oorzaak) == 1
+    brits, nederlands = ({"soort": "jaarverslag", "boekjaar": 2021, "landen": [land]} for land in ("GB", "NL"))
+    reeksen = {1: {**reeks(1), "onbereikbaar": [brits]}, 2: {**reeks(2), "onbereikbaar": [brits, nederlands]}}
+    assert "Daarin ontbreekt ook jaarverslag 2021 (NL)." in voorbehoud(reeksen, 1)

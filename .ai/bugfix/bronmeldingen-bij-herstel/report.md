@@ -54,3 +54,53 @@ gewijzigde oorzaak blijft juist. Toon het resultaat via de bestaande route.
 Gebruik bewijs van dezelfde versie en versober de bestaande meldingstest
 tot de informatie die bij een regressie ongemerkt verloren kan gaan.
 De precieze zinsbouw is vrij.
+
+## Reparatie
+
+**Oorzaak.** De applicatie woog de ophaaltijd voor het vervallen van een opvraagfout alleen uit reeksen, en voor de
+actualiteit ook uit Opslag. Een levering zonder reeks telde daardoor bij de eerste vraag niet mee. Bij een onleesbare
+levering stopte het lezen bij het eerste bestand, zodat de bevestiging nooit in beeld kwam. Bij de gekozen levering
+verdween zij achter een aantal, omdat de herstelplek alleen in een zin stond.
+
+**Herstel bij de bestaande eigenaren.**
+
+- [De applicatie](../../../backend/aimm/app.py) stelt beide tijdvragen met één functie, op de ophaaltijd die Opslag per
+  levering kent. Zonder opvraagfout of begintijd valt er niets te laten vervallen en volgt daarvoor geen databasevraag.
+  De eigen tijdafweging in [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) is weg. De keuze van de
+  gegevensbasis is niet gewijzigd.
+- [Opslag](../../../backend/aimm/opslag.py) geeft bij een leesfout de plek (levering, of bevestiging met haar verzoek),
+  het bestand en de oorzaak apart door. Het zoeken in een oude foutzin is weg. `gebreken` opent elk bestand, zodat ook
+  gesloten rechten van het bestand zelf meteen opvallen. Eerder bleek dat pas bij bijwerken of verversen.
+- De applicatie controleert ook bij een onleesbare levering elk bestand en toont één zin per plek en oorzaak.
+  De eerste drie bestanden staan er met naam, daarna volgt een aantal. Een bevestiging heeft er hooguit drie.
+- Een opgeslagen opvraagfout is historie. Zij staat er met haar tijdstip; wat nu geldt, volgt volledig na ‘Op dit
+  moment’. Bij een gelijke oorzaak staat die er dus tweemaal, eenmaal als historie en eenmaal als huidige stand.
+
+**Bewijs.** Invoer: Shell `7012c9d6e20c` met zeven boekjaren, gekozen reeks van 2 december, opvraagfout van 4 december.
+Als nagebootste bevestiging het identificatiebewijs van ABN.AS uit loop-65. De bestanden kregen in de eigen testopslag
+echt gesloten leesrechten; de gedeelde cache bleef alleen-lezen. Oude en nieuwe code draaiden op dezelfde invoer.
+
+| Proef | Vóór | Na |
+|---|---|---|
+| Onleesbare levering zonder reeks van 3 of 4 december | Oude opvraagfout blijft | Gelijk |
+| Dezelfde levering van 5 december | Oude opvraagfout blijft | Vervalt; de actuele leesfout blijft |
+| Beide plekken geweigerd, levering zonder reeks | Alleen GLEIF van de hoofdlevering | Ook `Bevestiging NL0011540547 ABN.AS van levering … · EODHD` |
+| Beide plekken geweigerd, gekozen levering | Geen melding | Beide plekken als opmerking, status ‘gereed’ |
+| Afwisselend één plek hersteld, bij beide leveringen | – | Alleen de nog geweigerde plek |
+| Alles hersteld bij de gekozen levering | – | Geen melding |
+| Bestanden ontbreken op beide plekken, ook in omgekeerde volgorde | – | Beide plekken |
+| Opvraagfout noemt ontbreken, nu geen toegang | Alleen de oude oorzaak | Oude oorzaak met tijdstip, daarna de huidige |
+| Tijdvragen bij gewoon openen met drie leveringen (tellende stub) | – | 3 zonder de besparing, 0 ermee; met een gedateerde fout 3 |
+
+In de browser tonen Verdienkracht, Prijs en het cijferpakket dezelfde melding met beide plekken, zonder de oude
+opvraagfout. `check.sh` (279 tests), `architectuur.sh` en `opslagcontrole.sh` (35 van 35) slagen.
+De bestaande meldingstest is teruggebracht tot de tijdgrenzen, het behoud van voorbehoud, opvraagfout en leesfout,
+de losse oude leesfout, beide herstelplekken en twee verslagen over één boekjaar. Er kwam geen test bij.
+
+**Grenzen.**
+
+- De bevestiging en de tijden zijn nagebootst; er is geen jaarstuk opgehaald.
+- Na herstel van alleen de hoofdlevering is een levering zonder reeks nog niet bijgewerkt. Het bijwerken na volledig
+  herstel is met deze vreemde bevestiging niet beproefd.
+- Openen controleert toegang en aanwezigheid, niet de inhoud. Een beschadigd bestand valt pas op bij het lezen.
+- Mankeren bij een hoofdlevering meer dan drie bestanden om dezelfde reden, dan staan niet alle namen er.

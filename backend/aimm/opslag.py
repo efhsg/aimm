@@ -187,33 +187,30 @@ class Leesfout(ValueError):
 class Bronfout(Leesfout):
     """Wat de broncache noemt, is niet te lezen: het ontbreekt, is beschadigd of de toegang mislukt.
 
-    `plek` wijst levering en bron aan, met het begin van de SHA-256 als het om een bronbestand gaat. `ontbreekt` geldt
-    alleen bij bevestigde afwezigheid."""
+    `plek` wijst de levering aan, bij een bevestiging ook haar eigen verzoek, of een ander onderdeel van de broncache.
+    `bestand` noemt de bron en het begin van de SHA-256 als het om een bronbestand gaat. `ontbreekt` geldt alleen bij
+    bevestigde afwezigheid."""
 
-    def __init__(self, plek, fout, digest=None):
-        bestand = f"(bestand {digest[:12]})" if digest else ""
-        self.plek = f"{plek[0].upper()}{plek[1:]} {bestand}".rstrip()
+    def __init__(self, plek, fout, digest=None, bron=None):
+        self.plek = plek[0].upper() + plek[1:]
+        self.bestand = " ".join(filter(None, [bron, digest and f"(bestand {digest[:12]})"]))
         self.ontbreekt = isinstance(fout, FileNotFoundError)
         self.oorzaak = ("Het bestand ontbreekt in de broncache." if self.ontbreekt
                         else f"Geen toegang ({fout.strerror or fout})." if isinstance(fout, PermissionError)
                         else f"Leesfout: {fout.strerror or fout}." if isinstance(fout, OSError) else str(fout))
-        self._kern = f"{bestand or self.plek} kon niet worden gelezen: {self.oorzaak}"
-        super().__init__(f"{self.plek} kon niet worden gelezen: {self.oorzaak}")
-
-    def genoemd_in(self, tekst):
-        """Of een eerdere melding dit bestand al met dezelfde oorzaak noemt, ook als zij het via een andere levering vond."""
-        return self._kern in tekst
+        waar = (" · " if bron else " ").join(filter(None, [self.plek, self.bestand]))
+        super().__init__(f"{waar} kon niet worden gelezen: {self.oorzaak}")
 
 
 @contextmanager
-def _lezen(plek, digest=None):
+def _lezen(plek, digest=None, bron=None):
     """Geef een leesfout door als Bronfout, met wat er werd gelezen."""
     try:
         yield
     except Bronfout:
         raise
     except (OSError, ValueError) as fout:
-        raise Bronfout(plek, fout, digest) from fout
+        raise Bronfout(plek, fout, digest, bron) from fout
 
 
 @dataclass(frozen=True)
@@ -352,24 +349,25 @@ class Broncache:
         return leveringen
 
     def gebreken(self, item):
-        """Een Bronfout per bestand van de levering en haar bevestiging dat ontbreekt, of waarvan dat niet vaststaat
-        omdat de controle mislukte. De inhoud blijft ongelezen."""
+        """Een Bronfout per bestand van de levering en haar bevestiging dat ontbreekt of niet te openen is.
+        De inhoud blijft ongelezen."""
         uit = []
         for deel in _delen(item):
             for b in deel["bestanden"]:
                 try:
-                    fout = None if self.heeft(b["sha256"]) else FileNotFoundError()
-                except OSError as reden:
-                    fout = reden
-                if fout:
-                    uit.append(Bronfout(f"{_plek(deel)} · {b['bron']}", fout, b["sha256"]))
+                    with _lezen(_plek(deel), b["sha256"], b["bron"]):
+                        if not self.heeft(b["sha256"]):
+                            raise FileNotFoundError
+                        self._bronpad(b["sha256"]).open("rb").close()  # de rechten van het bestand zelf blijken pas hier
+                except Bronfout as fout:
+                    uit.append(fout)
         return uit
 
     def _gelezen(self, deel):
         """Elk bestand met zijn bron, één tegelijk gelezen en tegen zijn SHA-256 gecontroleerd. Alleen hier beslist
         Opslag of een bestand leesbaar is, voor controle, cache en database. Bronfout noemt plek, bron en oorzaak."""
         for b in deel["bestanden"]:
-            with _lezen(f"{_plek(deel)} · {b['bron']}", b["sha256"]):
+            with _lezen(_plek(deel), b["sha256"], b["bron"]):
                 bestand = _lees({**b, "opgehaald_op": datetime.fromisoformat(b["opgehaald_op"])}, self._bronpad(b["sha256"]))
             yield b["bron"], bestand
 
@@ -1133,7 +1131,7 @@ class Jaarcijfers:
         return rij["actueel"] if rij else None
 
     def opgehaald_op(self, id):
-        """De ophaaltijd van de levering volgens haar bestanden, ook als zij nog geen reeks heeft."""
+        """De ophaaltijd van de levering volgens haar bestanden, ook als zij nog geen reeks heeft, of None als die onbekend is."""
         return self.db.execute("SELECT max(opgehaald_op) AS op FROM bestanden WHERE levering = %s", (id,)).fetchone()["op"]
 
     def leesbare_levering(self, sleutel):
