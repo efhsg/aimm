@@ -6,7 +6,7 @@ from functools import cache
 from .. import grondslag, herkomst, per_aandeel
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
-from ..lezers.sec import gebruikte_begrippen, indiening
+from ..lezers.sec import indiening
 from ..xbrl import esef
 from . import afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
@@ -111,9 +111,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
-    zonder_leases = leasetoelichting.vul_aan(
-        jaren, kas, feiten, dossiers(feiten),
-        lambda nummer: gebruikte_begrippen(bestanden, nummer)) if reeks["bron"] == "SEC" else ()
+    zonder_leases = (leasetoelichting.vul_aan(jaren, kas, feiten, bestanden, dossiers(feiten))
+                     if reeks["bron"] == "SEC" else ())
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, uitsplitsingen[None], zonder_leases)
     leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)

@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from aimm.normalisatie.lezers.sec import gebruikte_begrippen
 from aimm.normalisatie.ondernemingen import leasetoelichting
 from aimm.normalisatie.xbrl import Publicatie
 
@@ -16,6 +15,9 @@ SLEUTEL = "2021-01-01", "2021-12-31", "USD"
 FEITEN = {KOSTEN: (Decimal(3425), Decimal("0.5")), OPERATIONEEL: (Decimal(2699), Decimal("0.5")),
           VARIABEL: (Decimal(726), Decimal("0.5"))}
 DELEN = {OPERATIONEEL: 1, VARIABEL: 1}
+LID = '<d:explicitMember dimension="us-gaap:LongtermDebtTypeAxis">us-gaap:CapitalLeaseObligationsMember</d:explicitMember>'
+BALANSDATUM = ('<i:context xmlns:i="http://www.xbrl.org/2003/instance" id="b"><i:period><i:instant>2021-12-31</i:instant></i:period>'
+               '</i:context><us-gaap:Assets contextRef="b">1</us-gaap:Assets>')
 
 
 def bijlagen(nummer, inhoud=""):
@@ -29,9 +31,10 @@ def bijlagen(nummer, inhoud=""):
                                  ("_cal.xml", link.format("calculationLink")))}
 
 
-def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, stand="OperatingLeaseLiability"):
+def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, kwartaal=None, stand="OperatingLeaseLiability"):
     """De aflossing over 2021 als een later verslag de kasopgave levert en een ander verslag `ander` bevat.
-    Een kwartaalbericht zonder bijlagen in de cache herhaalt alleen de balansstand `stand`."""
+    Een kwartaalbericht zonder bijlagen in de cache herhaalt alleen de balansstand `stand`. `kwartaal`: de
+    inhoud van een kwartaalinstantie die voor de tussentijdse winst is opgeslagen en in Companyfacts nog ontbreekt."""
     laatst, eerst = (Publicatie("", datum, nummer, datum) for nummer, datum in (("n24", "2024-01-31"), ("n23", "2023-02-03")))
     kas = dict(zip(("start", "datum", "valuta"), SLEUTEL), referentie="n24", bedragen={}, uitleg={}, herkomst={},
                ontbreekt={"leases": "Geen post"})
@@ -40,9 +43,10 @@ def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, s
     bestanden = {k: v for k, v in {**bijlagen("n24"), **bijlagen("n23", ander)}.items() if k not in zonder}
     if foutpagina:
         bestanden[foutpagina] = SimpleNamespace(inhoud=b"<html><body>Request Rate Threshold Exceeded</body></html>")
+    if kwartaal is not None:
+        bestanden["q2_htm.xml"] = bijlagen("q2", BALANSDATUM + kwartaal)["q2_htm.xml"]
     feiten = {stand: {"units": {"USD": [dict(accn="q1", filed="2022-04-27", form="10-Q", end=SLEUTEL[1], val=2086)]}}}
-    jaren = leasetoelichting.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, feiten, {"n24", "n23"},
-                                     lambda nummer: gebruikte_begrippen(bestanden, nummer))
+    jaren = leasetoelichting.vul_aan([{"jaar": 2021, "kas": kas}], {2021: opties}, feiten, bestanden, {"n24", "n23"})
     bedrag = kas["bedragen"].get("leases")
     # Eén vaststelling: de vervangingsbehoefte volgt dezelfde uitkomst, en open noemt altijd een reden.
     assert (bedrag == "0") == (jaren == {2021}) == ("leases" not in kas["ontbreekt"])
@@ -51,13 +55,15 @@ def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), foutpagina=None, s
 
 def test_alleen_operationele_leasekosten_geven_nul():
     assert aflossing() == "0"
+    assert aflossing(kwartaal="") == "0"  # een opgeslagen kwartaalinstantie heeft geen andere bijlagen en is geen gat
 
 
 @pytest.mark.parametrize("geval", [
     dict(gemeld=[AFLOSSING]),  # Philip Morris 2019: een later verslag meldt de aflossing alsnog
     dict(ander="<us-gaap:FinanceLeaseLiability>2086</us-gaap:FinanceLeaseLiability>"),  # Alphabet 2021, 0001652044-23-000016
-    dict(ander='<d:explicitMember dimension="us-gaap:LongtermDebtTypeAxis">us-gaap:CapitalLeaseObligationsMember</d:explicitMember>'),
+    dict(ander=LID),
     dict(stand="FinanceLeaseLiability"),  # een verslag zonder jaarstromen
+    dict(kwartaal=LID),
     dict(zonder=["n23_cal.xml"]),
     dict(foutpagina="n23_cal.xml"),  # leesbare XML, maar geen rekenbijlage
     dict(delen={**DELEN, "eigen:FinanceLeaseCost": 1}),

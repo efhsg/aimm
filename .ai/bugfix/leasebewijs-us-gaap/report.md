@@ -305,3 +305,51 @@ reden het verslag, en houden de andere jaren vanaf 2019 hun nul.
   nergens in AIMM mee en dus ook hier niet.
 - `scripts/vergelijk.sh` en de schermproef zijn niet herhaald. De wijziging werkt alleen op SEC-leveringen van
   reguliere ondernemingen; die zijn hierboven vergeleken.
+
+### Herstel van R2-F2
+
+**Gevolg voor de belegger.** AIMM kon een kwartaalbericht met een financiële lease al in huis hebben en toch zeggen dat
+de kas van Netflix over 2024 en 2025 na alle leases vaststond.
+
+**Oorzaak.** Net als bij R1-F1 bepaalde een lijst met een ander doel welk bewijs meetelde. Eerst was dat de lijst voor
+de kasopgave, daarna de lijst van op te halen jaardossiers. Een kwartaalinstantie die voor de tussentijdse winst was
+opgeslagen, stond op geen van beide. AIMM haalt zo'n instantie juist op als Companyfacts achterloopt. Het bericht kan
+daar dus ook geheel ontbreken.
+
+**Herstel.** De levering zelf bepaalt nu wat meetelt:
+
+- [leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) neemt elk verslag uit
+  Companyfacts en elke opgeslagen instantie mee, waarvoor die ook is opgehaald. De lijst van jaardossiers bepaalt alleen
+  nog waar een ontbrekende bijlage een gat is. Een kwartaalinstantie zonder presentatie en rekenbijlage is dat niet.
+- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft naast de begrippen de einddatums van de feiten
+  zonder uitsplitsing. Zo is ook zonder Companyfacts bekend welke boekjaren het bericht meldt. Uitgesplitste feiten
+  tellen voor de periode niet: het 10-K van Netflix over 2018 bevat een verwachting voor maart 2019, en dat is geen
+  melding over 2019. Voor de begrippen tellen assen en leden wel.
+- `PUBLICATIEKEUZE` is 115.
+
+**Proef.** De levering van Netflix uit de broncache, per geval gewijzigd en volledig genormaliseerd. “Vóór” is
+`d3c6c04`. De broncache bevat nu geen enkele kwartaalinstantie en de SEC weigerde de opvraag van dit bericht. Ik bouwde
+de instantie van `0001065280-26-000291` daarom op uit de 394 feiten en 11 perioden die Companyfacts ervan geeft.
+
+| Kwartaalinstantie van `0001065280-26-000291` | Vóór | Na |
+|---|---|---|
+| Met `CapitalLeaseObligationsMember`; Companyfacts volledig, zonder winst per aandeel, of geheel zonder het bericht | 2019–2025 nul | 2024 en 2025 open, 2019–2023 nul |
+| Ongewijzigd, of niet opgehaald | 2019–2025 nul | 2019–2025 nul |
+| Foutpagina; Companyfacts kent het bericht deels | 2019–2025 nul | 2024 en 2025 open |
+| Foutpagina; Companyfacts kent het bericht niet | 2019–2025 nul | alle jaren open |
+
+- **Eerdere gevallen.** De toegevoegde 10-K/A, 10-Q en 8-K met een leaseverplichting over 2019 houden dat jaar open. Een
+  onbruikbare of ontbrekende bijlage van `0001065280-25-000044` houdt 2021–2024 open.
+- **Andere publicaties.** Bij de dertien leveringen van de twaalf Amerikaanse ondernemingen wijzigt geen bedrag en geen
+  conclusie. Alleen bij Walmart noemt de reden in één boekjaar een ander verslag. Netflix houdt zijn nul over 2019–2025.
+- **Regressieproef.** Een kwartaalinstantie die in Companyfacts ontbreekt: met een lid voor capital leases blijft de
+  aflossing open, zonder dat lid blijft de nul staan.
+- **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35 leveringen.
+
+**Wat open blijft.**
+
+- Is een opgeslagen instantie onleesbaar en kent Companyfacts het bericht niet, dan is onbekend welke jaren het meldt.
+  Alle afgeleide nullen blijven dan open tot de bronnen opnieuw zijn opgehaald.
+- Van een kwartaalbericht waarvan de instantie niet is opgeslagen, telt alleen Companyfacts. Een lease die daar alleen
+  als uitsplitsing staat, blijft onzichtbaar. Haar ophalen zou een nieuwe bronopvraag zijn.
+- De schermproef en `scripts/vergelijk.sh` zijn niet herhaald.

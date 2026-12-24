@@ -182,14 +182,25 @@ def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
                     for rol in presentatie.keys() | sommen.keys()}
 
 
-def gebruikte_begrippen(bestanden, nummer):
+def opgeslagen_instanties(bestanden):
+    """Het dossiernummer van elke indiening waarvan de levering de XBRL-instantie bevat, waarvoor die ook is opgehaald."""
+    return {naam.removesuffix("_htm.xml") for naam in bestanden if naam.endswith("_htm.xml")}
+
+
+def gebruikte_begrippen(bestanden, nummer, volledig):
     """Elk US GAAP-begrip in één indiening: van een feit (ook zonder bedrag), een as of lid, de presentatie en de
-    rekenrelaties. None als een bijlage ontbreekt, onleesbaar is of zelf geen US GAAP-begrip bevat zoals zij hoort."""
+    rekenrelaties. Daarnaast de einddatums van haar US GAAP-feiten zonder uitsplitsing, zoals
+    Companyfacts die geeft: een uitgesplitst feit kan een verwachting zijn.
+
+    None als een bijlage onleesbaar is of zelf geen US GAAP-begrip bevat zoals zij hoort. Een ontbrekende bijlage geeft
+    alleen None als de indiening `volledig` hoort te zijn; van andere telt wat er is."""
     def qnaam(tekst):
         prefix, _, lokaal = (tekst or "").strip().partition(":")
         return namen.get(prefix, ""), lokaal
 
-    namen, gevonden = {}, set()
+    if not volledig and nummer not in opgeslagen_instanties(bestanden):
+        return set(), set()
+    namen, gevonden, contexten = {}, set(), set()
     try:
         parser = ET.iterparse(BytesIO(bestanden[nummer + "_htm.xml"].inhoud), events=("start-ns", "end"))
         for gebeurtenis, item in parser:
@@ -201,9 +212,16 @@ def gebruikte_begrippen(bestanden, nummer):
             if uri == "http://xbrl.org/2006/xbrldi":
                 paren = [qnaam(element.get("dimension")), qnaam(element.text)]
             gevonden.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
+            if fasb_namespace(uri, US_GAAP):
+                contexten.add(element.get("contextRef"))
+        einden = {dag.text.strip()[:10] for context in parser.root.iter(_I + "context")
+                  if context.get("id") in contexten and not [*context.iter(_I + "segment"), *context.iter(_I + "scenario")]
+                  for soort in ("endDate", "instant") for dag in context.iter(_I + soort) if dag.text}
         delen = [gevonden]
         for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):
             bron = nummer + achtervoegsel
+            if not volledig and not {bron, nummer + ".xsd"} & bestanden.keys():
+                continue
             wortel = ET.fromstring(bestanden[bron if bron in bestanden else nummer + ".xsd"].inhoud)
             verwijzingen = (loc.attrib[_X + "href"].partition("#") for link in wortel.iter(_L + soort)
                             for loc in link.iter(_L + "loc"))
@@ -212,7 +230,7 @@ def gebruikte_begrippen(bestanden, nummer):
     except (ET.ParseError, LookupError):
         return None
     # Elke bijlage bewijst zichzelf: de ene vult een lege of verkeerde andere niet aan.
-    return set().union(*delen) if all(delen) else None
+    return (set().union(*delen), einden) if all(delen) else None
 
 
 def voorblad(inhoud, naam):

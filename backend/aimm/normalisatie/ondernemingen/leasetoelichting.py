@@ -11,10 +11,11 @@ from collections import defaultdict
 from functools import cache
 
 from .. import koppeltabellen
-from ..lezers.sec import regels
+from ..lezers.sec import gebruikte_begrippen, indieningen, opgeslagen_instanties, regels
 from ..lezers.xbrl import US_GAAP, samengesteld
 from ..xbrl import Publicatie, controleer_bedragen, verslagnaam
 from .kasposten import UIT_TOELICHTING
+from .tussentijds import INDIENINGEN
 
 _US = koppeltabellen.us_gaap("ondernemingen")
 _AFLOSSING = _US["kasposten"]["leases"]
@@ -27,35 +28,26 @@ ALLEEN_OPERATIONEEL = ("De verslagen over dit boekjaar lichten alleen operatione
 _NIET_SLUITEND = "Het verslag licht zijn leasekosten niet sluitend toe. Of er financiële leases zijn, staat daardoor niet vast"
 
 
-def vul_aan(jaren, opties, feiten, met_bijlagen, bijlagen):
+def vul_aan(jaren, opties, feiten, bestanden, dossiers):
     """Zet een open aflossing op nul in elk boekjaar zonder financiële leases, of geef de reden waarom zij open blijft.
 
-    `feiten`: Companyfacts, met elke indiening. `met_bijlagen`: de dossiernummers waarvan AIMM de bijlagen ophaalt;
-    van de andere, zoals kwartaalberichten, tellen alleen de begrippen uit Companyfacts.
-    `bijlagen(nummer)`: elk standaardbegrip in die bijlagen, of None als er een ontbreekt of onleesbaar is.
+    Al het bewijs in de levering telt, waarvoor het ook is opgehaald: `feiten` uit Companyfacts en elke bijlage in
+    `bestanden`. `dossiers`: de indieningen waarvan alle bijlagen er horen te zijn; daar is een ontbrekende een gat.
     Geeft de boekjaren waarvoor de verslagen geen financiële leases toelichten.
     """
-    gemelde_begrippen, einden, zonder = defaultdict(set), defaultdict(set), set()
-    for tag, _, r in regels(feiten):
-        pub = Publicatie("", r["filed"], r["accn"], r["filed"])
-        gemelde_begrippen[pub].add(samengesteld(US_GAAP, tag))
-        einden[pub].add(r["end"])
-
-    @cache
-    def begrippen(pub):
-        gelezen = bijlagen(pub.referentie) if pub.referentie in met_bijlagen else set()
-        return None if gelezen is None else gelezen | gemelde_begrippen[pub]
-
+    verslagen, zonder = cache(lambda: _verslagen(feiten, bestanden, dossiers)), set()
     for rij in jaren:
         kas, gemeld = rij.get("kas") or {}, opties[rij["jaar"]]
         # Een gemelde aflossing gaat altijd voor, ook als haar bedrag niet bruikbaar is.
         if "leases" not in kas.get("ontbreekt", {}) or any(_AFLOSSING in posten for posten, _, _ in gemeld.values()):
             continue
         termen = _leasekosten(kas, gemeld)
-        # Ook een verslag zonder jaarstromen meldt het boekjaar: elk feit dat erin eindigt telt.
-        verslagen = {pub for pub, _ in gemeld} | {
-            pub for pub, dagen in einden.items() if any(kas["start"] <= dag <= kas["datum"] for dag in dagen)}
-        if reden := _financiele_leases(verslagen, begrippen) or (None if termen else _NIET_SLUITEND):
+        # Ook een verslag zonder jaarstromen meldt het boekjaar: elk feit dat erin eindigt telt. Is van een onleesbaar
+        # verslag geen enkele periode bekend, dan kan het elk boekjaar melden.
+        kasopgaven = {pub for pub, _ in gemeld}
+        over_jaar = {pub: begrippen for pub, (begrippen, einden) in verslagen().items()
+                     if pub in kasopgaven or not einden or any(kas["start"] <= dag <= kas["datum"] for dag in einden)}
+        if reden := _financiele_leases(over_jaar) or (None if termen else _NIET_SLUITEND):
             kas["ontbreekt"]["leases"] = reden
             continue
         del kas["ontbreekt"]["leases"]
@@ -69,15 +61,35 @@ def vul_aan(jaren, opties, feiten, met_bijlagen, bijlagen):
     return zonder
 
 
-def _financiele_leases(publicaties, begrippen):
+def _verslagen(feiten, bestanden, dossiers):
+    """Per verslag in de levering elk standaardbegrip, of None bij een gat in zijn bijlagen, en de einddatums van zijn feiten."""
+    begrippen, einden = defaultdict(set), defaultdict(set)
+    for tag, _, r in regels(feiten):
+        pub = Publicatie("", r["filed"], r["accn"], r["filed"])
+        begrippen[pub].add(samengesteld(US_GAAP, tag))
+        einden[pub].add(r["end"])
+    # Companyfacts kan achterlopen op een bericht waarvan de instantie al is opgeslagen.
+    if los := opgeslagen_instanties(bestanden) - {pub.referentie for pub in begrippen}:
+        lijst = indieningen(bestanden[INDIENINGEN].inhoud) if INDIENINGEN in bestanden else ()
+        datums = {i.nummer: i.ingediend for i in lijst}
+        for nummer in los:
+            begrippen[Publicatie("", datums.get(nummer, ""), nummer, datums.get(nummer))] = set()
+    verslagen = {}
+    for pub, gemeld in begrippen.items():
+        gelezen = gebruikte_begrippen(bestanden, pub.referentie, pub.referentie in dossiers)
+        verslagen[pub] = (gelezen and gemeld | gelezen[0], einden[pub] | (gelezen[1] if gelezen else set()))
+    return verslagen
+
+
+def _financiele_leases(verslagen):
     """Waarom financiële leases niet zijn uitgesloten, of None als geen enkel verslag er een begrip voor gebruikt."""
-    publicaties = sorted(publicaties, key=lambda p: (p.bekend_op, p.referentie), reverse=True)
+    publicaties = sorted(verslagen, key=lambda p: (p.bekend_op, p.referentie), reverse=True)
     for pub in publicaties:
-        if gevonden := _FINANCIEEL & (begrippen(pub) or set()):
+        if gevonden := _FINANCIEEL & (verslagen[pub] or set()):
             return (f"Geen verslag over dit boekjaar meldt de aflossing, maar {verslagnaam(pub)} gebruikt wel een begrip "
                     f"dat financiële leases omvat: {min(gevonden)}")
     for pub in publicaties:
-        if begrippen(pub) is None:
+        if verslagen[pub] is None:
             return (f"De XBRL-bijlagen van {verslagnaam(pub)} ontbreken of zijn onleesbaar. Of er financiële leases zijn, "
                     "staat daardoor niet vast")
     return None
