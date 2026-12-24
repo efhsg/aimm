@@ -45,3 +45,52 @@ Behoud de keuze op grond van de verslaggeving, de voorrang van passende standaar
 - `scripts/check.sh`: 285 tests geslaagd, waaronder die voor bronprecisie, en de typecontrole. `scripts/architectuur.sh`: geen schendingen; A2 toetst ook dat de strategieën elkaar niet importeren.
 
 **Grenzen.** De vergelijking bewijst gelijk gedrag, niet dat elk bedrag juist is. Tegenstrijdige afschrijvingen komen in de leveringen niet als reden voor; daarvoor dekken alleen de bestaande proeven in `test_afschrijvingen.py` het gedrag.
+
+<!-- promptmanager-loop-run-trace run=763 -->
+### Runspoor AIMM #168
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #168 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #168
+- Keten: `Bugfix`
+- Branch: `delivery/run-763-strategieen-lasten-boekwaarde` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `e1928aadc3bb`, spec `267d7dbb7a87`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 05:38:02 na een positieve acceptatieproef (item #13065).
+- Releasecommit: `c3d7ce7b5a4a`
+- Mergecommit: `0d56830ec4f8`
+- Gedeployde commit: `0d56830ec4f8`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e1928aadc3bb`, spec `267d7dbb7a87`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e1928aadc3bb`, spec `267d7dbb7a87`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e1928aadc3bb`, spec `267d7dbb7a87`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `7772d788d8dc` samengevoegd na de acceptatie: merge `c3d7ce7b5a4a`
+- Controles op het samengevoegde resultaat (item #13089): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `e1928aadc3bb`, spec `267d7dbb7a87`, bevindingen: 1
+  - hoog: De bestaande publieke aanroep 'boekwaarde.dossier(feiten)' ontbreekt na de opsplitsing en geeft nu een AttributeError, hoewel de functie in de SEC-strategie behouden is gebleven en zonder extra logica opnieuw geëxporteerd kan worden; de huidige beleggersroutes gebruiken alleen 'dossiers' en ondervi…
+  - Tegelijk met de controles (item #13058): controles green in 71 s, review in 41 s
+
+#### Acceptatieproeven
+
+- Versie `9bcf9154f2f2`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
