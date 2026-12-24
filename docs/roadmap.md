@@ -165,7 +165,7 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   heeft alleen Ahold ook de leasebetalingen. Bij Shell, TotalEnergies, Apple en Nike
   ontbreekt een afzonderlijke XBRL-post. Voor Shell beschrijft
   [09j](../.ai/features/.archive/09j-leasebetalingen-uit-toelichting/spec.md) de aanvulling uit de toelichting.
-  Voor US GAAP beschrijft het bugfixrapport [Leasebewijs](../.ai/bugfix/leasebewijs-us-gaap/report.md) van 24 december 2026
+  Voor US GAAP beschrijft het bugfixrapport [Leasebewijs](../.ai/bugfix/.archive/leasebewijs-us-gaap/report.md) van 24 december 2026
   wanneer de verslagen geen financiële leases toelichten en de aflossing dus nul is. In de broncache geldt dat alleen voor Netflix.
   Apple heeft financiële leases zonder aflossingspost en blijft open. Nike noemt zijn financiële leases niet materieel
   en meldt geen bedrag; ook dat blijft open. Het rapport is onafhankelijk beoordeeld en nog niet gebouwd.

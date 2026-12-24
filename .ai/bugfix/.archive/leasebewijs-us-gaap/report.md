@@ -12,14 +12,14 @@ uitkomst die op de kas rust het voorbehoud "vóór aflossing van financiële lea
 - **Prijs.** Het kasrendement (3,6% en 2,3%) en de uitkering (minstens 96% van de kas).
 
 De belegger leest zo een onzekerheid die de verslagen zelf wegnemen. In het gesprek met de
-forensisch accountant van [D2](../../features/.archive/d2-rollen-en-opdracht/spec.md) werd dit
+forensisch accountant van [D2](../../../features/.archive/d2-rollen-en-opdracht/spec.md) werd dit
 voorbehoud de hoofdbevinding.
 
 ## Oorzaak
 
-De [US GAAP-strategie](../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/us_gaap.py)
+De [US GAAP-strategie](../../../../backend/aimm/normalisatie/ondernemingen/kas/strategieen/us_gaap.py)
 zoekt alleen de rechtstreekse post `us-gaap:FinanceLeasePrincipalPayments`. Zonder die post
-legt [`Opgave.neem`](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) vast:
+legt [`Opgave.neem`](../../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) vast:
 "Geen afzonderlijke XBRL-post". De strategie onderscheidt niet of de post ontbreekt omdat het
 verslag haar niet uitsplitst, of omdat de onderneming geen financiële leases toelicht.
 
@@ -30,11 +30,11 @@ verslagen bevat een begrip, lid of tekst over financiële leases. Onder US GAAP 
 van een financiële lease een verplicht deel van die toelichting (ASC 842-20-50-4).
 
 Dezelfde vraag wordt op een tweede plek apart beslist. De
-[afschrijvingen](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py) maken de
+[afschrijvingen](../../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py) maken de
 vervangingsbehoefte een bovengrens zodra de jaarlast op gebruiksrechten uit financiële leases
 ontbreekt.
 
-De [analyse](../../../backend/aimm/analyse/kasstroom.py) rekent al goed met wat zij krijgt:
+De [analyse](../../../../backend/aimm/analyse/kasstroom.py) rekent al goed met wat zij krijgt:
 een bekende aftrek van nul neemt het voorbehoud weg, een ontbrekende houdt het in stand.
 
 ## Bronproef
@@ -92,7 +92,7 @@ onder de oude standaard (28 miljoen USD). De jaren vóór de nieuwe leasestandaa
      dezelfde periode en groep, en zij sluit op de gemelde bedragen;
    - elk deel is een standaardbegrip voor operationele, kortlopende of variabele leasekosten
      of voor inkomsten uit onderverhuur, vastgelegd in de
-     [koppeltabel](../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Een financieel,
+     [koppeltabel](../../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Een financieel,
      eigen of onbekend deel houdt de nul tegen;
    - geen enkele publicatie die het boekjaar meldt, bevat een standaardbegrip voor financiële
      leases van de huurder. Dat geldt ook voor een begrip op de balans, voor een ander jaar,
@@ -106,7 +106,7 @@ onder de oude standaard (28 miljoen USD). De jaren vóór de nieuwe leasestandaa
    verslagen alleen operationele leases toelichten en dat een niet-materieel bedrag niet is
    uitgesloten. De herkomst wijst naar de leasekosten en hun delen met hun bedragen. De
    markering "afgeleid uit toelichting" gaat mee naar de kas, het kasrendement en de
-   uitkering, zoals bij de [leasebetaling onder IFRS](../../../backend/aimm/normalisatie/ondernemingen/leasebetalingen.py).
+   uitkering, zoals bij de [leasebetaling onder IFRS](../../../../backend/aimm/normalisatie/ondernemingen/leasebetalingen.py).
    De nul is niet geschat.
 5. **Eén vaststelling, twee gebruikers.** Of de verslagen financiële leases toelichten, stelt
    de normalisatie één keer vast. De aflossing en de jaarlast op gebruiksrechten bij de
@@ -119,7 +119,7 @@ onder de oude standaard (28 miljoen USD). De jaren vóór de nieuwe leasestandaa
 Wat de bouwer aantreft: de kasopgave van één publicatie bevat de leasekosten en de
 rekenrelaties van alle rollen, maar geen balansfeiten, geen feiten met een uitsplitsing en
 geen andere publicaties. De derde voorwaarde vraagt dus invoer die de strategie nu niet
-krijgt. Bij voortgezette activiteiten leest de [keuze van de kasopgave](../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py)
+krijgt. Bij voortgezette activiteiten leest de [keuze van de kasopgave](../../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py)
 de bronposten van de leases; een nul zonder kaspost mag daar niet stuklopen of weer open raken.
 
 ## Acceptatie
@@ -165,7 +165,7 @@ de bronposten van de leases; een nul zonder kaspost mag daar niet stuklopen of w
 
 De normalisatie keek alleen of de aflossing als kaspost was gemeld. Of de verslagen financiële leases
 toelichten, stelde zij nergens vast. De nieuwe module
-[leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) doet dat één keer per
+[leasetoelichting](../../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) doet dat één keer per
 boekjaar, na de keuze van de kasopgave:
 
 - Een gemelde aflossing gaat altijd voor, ook als het bedrag niet bruikbaar is.
@@ -177,9 +177,9 @@ boekjaar, na de keuze van de kasopgave:
 De aflossing en de vervangingsbehoefte gebruiken dezelfde uitkomst. De nul ontstaat na de keuze van de
 kasopgave. De toets op bronposten bij voortgezette activiteiten raakt haar daarom niet.
 
-De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft per indiening elk gebruikt US GAAP-begrip:
+De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) geeft per indiening elk gebruikt US GAAP-begrip:
 van feiten (ook zonder bedrag), assen en leden, presentatie en rekenrelaties. De begrippen staan in de
-[koppeltabel](../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Ik koos ze uit de presentatiebestanden
+[koppeltabel](../../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Ik koos ze uit de presentatiebestanden
 van de FASB-taxonomieën 2019 en 2026, aangevuld met de lease- en schuldonderdelen van 2022 en 2024. Begrippen van
 de verhuurder staan er niet in. `DebtCurrent` wel, want de definitie omvat capital leases. `ContractualObligation`
 niet: dat noemt leases alleen als voorbeeld naast inkoopverplichtingen.
@@ -205,7 +205,7 @@ Op de broncache van 24 december 2026, startversie `9960497` tegenover de werkmap
   134 zijn de reden bij een open aflossing. De Europese ondernemingen zijn gelijk.
 - **Vervangingsbehoefte.** Geen onderneming in de cache wijzigt: bij Netflix is die behoefte om een andere reden
   open. Een nagebouwde invoer laat zien dat de bovengrens vervalt zodra de vaststelling geldt.
-- **Regressieproef.** [test_leasetoelichting](../../../backend/tests/test_leasetoelichting.py) gebruikt de leasekosten
+- **Regressieproef.** [test_leasetoelichting](../../../../backend/tests/test_leasetoelichting.py) gebruikt de leasekosten
   van Alphabet over 2021. Die geven nul. De aflossing blijft open bij een gemelde aflossing of één begrip in een
   ander verslag, een lid voor capital leases, een ontbrekende bijlage, een eigen deel of een onvolledige optelling.
 - **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35
@@ -263,13 +263,13 @@ de ene een onbruikbare andere verborg.
 
 **Herstel.**
 
-- [leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) bepaalt zelf uit
+- [leasetoelichting](../../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) bepaalt zelf uit
   Companyfacts welke verslagen het boekjaar melden: elk verslag met een cijfer dat binnen dat jaar eindigt, ook met
   alleen een balansstand en in elke vorm. De begrippen uit Companyfacts tellen mee naast die uit de bijlagen.
 - Van elk verslag waarvan AIMM de bijlagen ophaalt, moeten die leesbaar zijn. De bestaande lijst van op te halen
   dossiers bepaalt welke dat zijn. Van kwartaalberichten haalt AIMM geen bijlagen op; daar telt een gevonden begrip
   als bewijs, en een ontbrekende bijlage niet als gat.
-- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) toetst elke bijlage apart. De presentatie moet
+- De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) toetst elke bijlage apart. De presentatie moet
   presentatierelaties met US GAAP-begrippen bevatten, de rekenbijlage rekenrelaties.
 - `PUBLICATIEKEUZE` is 114, zodat opgeslagen reeksen opnieuw worden berekend.
 
@@ -318,10 +318,10 @@ daar dus ook geheel ontbreken.
 
 **Herstel.** De levering zelf bepaalt nu wat meetelt:
 
-- [leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) neemt elk verslag uit
+- [leasetoelichting](../../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) neemt elk verslag uit
   Companyfacts en elke opgeslagen instantie mee, waarvoor die ook is opgehaald. De lijst van jaardossiers bepaalt alleen
   nog waar een ontbrekende bijlage een gat is. Een kwartaalinstantie zonder presentatie en rekenbijlage is dat niet.
-- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft naast de begrippen de einddatums van de feiten
+- De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) geeft naast de begrippen de einddatums van de feiten
   zonder uitsplitsing. Zo is ook zonder Companyfacts bekend welke boekjaren het bericht meldt. Uitgesplitste feiten
   tellen voor de periode niet: het 10-K van Netflix over 2018 bevat een verwachting voor maart 2019, en dat is geen
   melding over 2019. Voor de begrippen tellen assen en leden wel.
@@ -410,7 +410,7 @@ bevindingen hebben dezelfde kern: wat AIMM niet meenam, gold als afwezig.
 
 **Herstel.** De regel is nu dat een gat nooit bewijs wist:
 
-- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) leest elke bijlage apart en geeft drie dingen: alle
+- De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) leest elke bijlage apart en geeft drie dingen: alle
   gevonden begrippen, de einddatums en of er een gat is.
 - Ontbreekt een presentatie of rekenbijlage, dan blijven de datums uit de instantie bepalen welke jaren open blijven.
 - Is een op te halen instantie weg, of een opgeslagen instantie onleesbaar, dan is onbekend welke jaren het verslag
@@ -453,10 +453,10 @@ oude bestand alleen het deel voor US GAAP uitgebreid. Git legde die wijziging bi
 
 **Oplossing.**
 
-- De [IFRS-strategie](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/ifrs.py) is gelijk aan
+- De [IFRS-strategie](../../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/ifrs.py) is gelijk aan
   die van `main`.
 - De vaststelling per boekjaar gaat via `vergelijkbaar` en de gedeelde `Opgave` naar de
-  [US GAAP-strategie](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/us_gaap.py). Alleen
+  [US GAAP-strategie](../../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/us_gaap.py). Alleen
   die gebruikt haar, met dezelfde regel en uitleg als vóór de samenvoeging.
 - `PUBLICATIEKEUZE` blijft 117, hoger dan de 112 van `main`. De samenvoeging wijzigt geen uitkomst.
 
@@ -473,3 +473,70 @@ oude bestand alleen het deel voor US GAAP uitgebreid. Git legde die wijziging bi
 
 **Grenzen.** De schermproef is niet herhaald. De link naar `afschrijvingen.py` onder “Oorzaak” bovenaan dit rapport werkt
 niet meer, omdat `main` dat bestand opsplitste. Die sectie valt buiten deze stap en is niet gewijzigd.
+
+<!-- promptmanager-loop-run-trace run=760 -->
+### Runspoor AIMM #165
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #165 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #165
+- Keten: `Bugfix`
+- Branch: `delivery/run-760-leasebewijs-us-gaap` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6c51c0c11002`, spec `851dcdb1b89f`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 05:52:56 na een positieve acceptatieproef (item #13104).
+- Releasecommit: `16269d6aa4f8`
+- Mergecommit: `7374f512d002`
+- Gedeployde commit: `7374f512d002`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6c51c0c11002`, spec `851dcdb1b89f`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6c51c0c11002`, spec `851dcdb1b89f`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6c51c0c11002`, spec `851dcdb1b89f`
+- Eerdere controlerondes: 4
+
+#### Hoofdbranch
+
+- Conflict met hoofdbranch `35f5a8b8905b` vóór de review in `backend/aimm/normalisatie/__init__.py`, `backend/aimm/normalisatie/ondernemingen/__init__.py`, `backend/aimm/normalisatie/ondernemingen/afschrijvingen.py`
+- Hoofdbranch `7772d788d8dc` samengevoegd vóór de review: merge `d3c6c047e428`
+- Controles op het samengevoegde resultaat (item #13068): uitkomst green
+- Conflict met hoofdbranch `ad3ce6b50d42` vóór de review in `backend/aimm/normalisatie/ondernemingen/afschrijvingen/strategieen/ifrs.py`
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f21372e51fe4`, spec `851dcdb1b89f`, bevindingen: 3
+  - hoog: De controle beperkt zich tot publicaties met jaarstromen, waardoor een toegevoegde 10-K/A met uitsluitend een financiële leaseverplichting van 2.086 miljoen USD op de eindbalans van Netflix over 2019 de afgeleide nul ongemoeid laat en de belegger ten onrechte zekerheid krijgt over de kas.
+  - hoog: De SEC-lezer beoordeelt de verwijzingen van beide bijlagen gezamenlijk, waardoor een als XML leesbare foutpagina in plaats van de rekenbijlage van 0001065280-25-000044 toch een afgeleide nul voor Netflix over 2023 en 2024 toelaat en het kasvoorbehoud verdwijnt ondanks ontbrekend bewijs.
+  - middel: Bij de Netflix-proef ontleedt gebruikte\_begrippen voor 17 al gelezen indieningen opnieuw de instantie en beide linkbases, wat circa 1,4 seconde extra kost en vermijdbaar is door de begrippen en leesbaarheid tijdens de bestaande verwerking vast te leggen.
+  - Tegelijk met de controles (item #13049): controles green in 117 s, review in 125 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `4b1c0f258166`, spec `851dcdb1b89f`, bevindingen: 2
+  - hoog: De bijlagecontrole aanvaardt verwijzingen zonder leesbare rekenrelaties, waardoor bij ongeldige gewichten in alle 156 relaties van Netflix-verslag 0001065280-25-000044 de aflossing over 2021, 2023 en 2024 alsnog nul blijft en het kasvoorbehoud ten onrechte verdwijnt.
+  - hoog: De selectie op op te halen jaardossiers negeert reeds opgeslagen kwartaalinstanties die AIMM voor tussentijdse winst kan ophalen, waardoor een toegevoegd CapitalLeaseObligationsMember in Netflix-bericht 0001065280-26-000291 de afgeleide nul over 2024 en 2025 ongemoeid laat ondanks beschikbaar tegen…
+  - Tegelijk met de controles (item #13068): controles green in 118 s, review in 114 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `71996a587202`, spec `851dcdb1b89f`, bevindingen: 2
+  - hoog: De lezer verwerpt ook historische balansdatums van uitgesplitste feiten, waardoor mijn opgeslagen kwartaalinstantie met een schuld van 2.086 miljoen USD onder CapitalLeaseObligationsMember op 31 december 2023 alleen 2025 openhoudt en Netflix over 2023 ten onrechte meer kas dan winst blijft tonen.
+  - hoog: Bij een opgeslagen kwartaalinstantie die Companyfacts nog mist, laat een onvolledige SEC-indieningenlijst de volledige Netflix-normalisatie met KeyError op 'filings' afbreken, terwijl die lijst hier alleen de publicatiedatum voor de uitleg levert en de bestaande verwerking zulke fouten opvangt.
+  - Tegelijk met de controles (item #13075): controles green in 78 s, review in 104 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `10d446628404`, spec `851dcdb1b89f`, bevindingen: 1
+  - hoog: Een ontbrekende rekenbijlage wist ook de leesbare historische balansdatums en leasebegrippen van dezelfde indiening, waardoor mijn Netflix-proef met een uitgesplitste leaseschuld van 2.086 miljoen USD eind 2021 in verslag 0001065280-26-000034 bij verwijdering van alleen de rekenbijlage van open naa…
+  - Tegelijk met de controles (item #13082): controles green in 64 s, review in 113 s
+- Reviewronde 5: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `6c51c0c11002`, spec `851dcdb1b89f`, bevindingen: 1
+  - hoog: De nieuwe lezer negeert een ontbrekende xlink:href zodra andere verwijzingen leesbaar zijn, waardoor in mijn proef met Netflix-verslag 0001065280-26-000034 het verwijderen van alleen de verwijzing naar FinanceLeaseLiability de aflossing over 2022–2025 van open naar nul laat omslaan en de belegger o…
+  - Tegelijk met de controles (item #13097): controles green in 44 s, review in 66 s
+
+#### Acceptatieproeven
+
+- Versie `16269d6aa4f8`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
