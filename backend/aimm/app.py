@@ -237,21 +237,15 @@ def werk_alles_bij():
 
 def bronmeldingen(opslag, actueel, onleesbaar=None):
     """Wat er nu mis is met de bronbestanden van de leveringen die `werk_bij` niet kon bijwerken (`onleesbaar`) en van de
-    gekozen levering. Een zin per herstelplek en oorzaak: een bevestiging is een andere plek dan haar hoofdlevering."""
+    gekozen levering. Per herstelplek en oorzaak elk bestand op een eigen regel: een bevestiging is een andere plek dan
+    haar hoofdlevering."""
     onleesbaar, uit = onleesbaar or {}, []
     for levering in dict.fromkeys([*onleesbaar, *([] if actueel is None else [actueel])]):
         plekken = {}
         # Lezen stopt bij de eerste fout; de controle van elk bestand vult de overige plekken aan.
         for fout in [*filter(None, [onleesbaar.get(levering)]), *opslag.gebreken(levering)]:
-            plekken.setdefault((fout.plek, fout.oorzaak), {}).setdefault(fout.bestand, fout)
-        for fouten in plekken.values():
-            eerste, *rest = fouten.values()
-            regel = str(eerste)
-            if rest:
-                # Een bevestiging heeft hooguit drie bestanden en staat er dus altijd volledig.
-                namen = [fout.bestand for fout in rest[:2]] + ([f"{len(rest) - 2} andere"] if len(rest) > 2 else [])
-                regel += f" Dat geldt daar ook voor: {', '.join(namen)}."
-            uit.append(regel)
+            plekken.setdefault((fout.plek, fout.oorzaak), {})[fout.bestand] = None
+        uit += ["\n- ".join([f"{plek}: {oorzaak}", *bestanden]) for (plek, oorzaak), bestanden in plekken.items()]
         if levering in onleesbaar:
             uit.append(f"Daardoor is levering {levering} niet bijgewerkt.")
     return uit
@@ -273,7 +267,7 @@ def _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
 def opmerking(opslag, actueel, onleesbaar=None):
     """Wat er aan bronbestanden mankeert terwijl de getoonde cijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
     bronnen = bronmeldingen(opslag, actueel, onleesbaar)
-    return " ".join([*bronnen, "De getoonde cijfers veranderen hierdoor niet."]) if bronnen else None
+    return "\n".join(["De getoonde cijfers veranderen hierdoor niet.", *bronnen]) if bronnen else None
 
 
 def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
@@ -295,10 +289,10 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     if not any(delen) and not _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
         return None
     if bronnen := bronmeldingen(opslag, actueel, onleesbaar):
-        delen += ["Op dit moment:", *bronnen] if fout else bronnen
         if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
             delen.append("De opgeslagen cijfers blijven staan.")
-    return " ".join(filter(None, delen)) or None
+        delen += ["Op dit moment:", *bronnen] if fout else bronnen
+    return "\n".join(filter(None, delen)) or None
 
 
 def overgang(db, alleen=None):
