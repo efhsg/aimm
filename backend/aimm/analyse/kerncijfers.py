@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from .ontbrekend import meldingen, reden as open_reden
+from .vergelijking import lengteverschil
 
 MATEN = ("rendement", "marge", "omloop")
 NAMEN = {"rendement": "rendement", "marge": "operationele marge", "omloop": "omzet per 100 aangewend kapitaal"}
@@ -167,6 +168,8 @@ def _kas_na_leases(reeks):
         verschil = Decimal(huidig["bedrag"]) - Decimal(eerder["bedrag"])
         uitkomst["verschil"] = str(verschil)
         # Ontbreekt in een van beide jaren een betaling, dan betreft het verschil alleen de bekende posten.
+        if lengte := lengteverschil(vorig["kas"], nieuw["kas"]):
+            uitkomst["lengte"] = lengte
         uitkomst["verschil_bekend"] = bool(huidig["kasmaat"]["voor"] or eerder["kasmaat"]["voor"])
         if markeringen := samen(huidig["kasmaat"], eerder["kasmaat"]):
             uitkomst["verschil_markeringen"] = markeringen
@@ -233,8 +236,12 @@ def _voorbehoud(reeks):
     return {"jaren": list(jaren), "tekst": next(iter(jaren.values()))} if jaren else None
 
 
+def omzetperiode(rij):
+    return rij.get("afwijkende_perioden", {}).get("omzet", rij)
+
+
 def _omzetvaluta(rij):
-    return rij.get("afwijkende_perioden", {}).get("omzet", rij).get("valuta")
+    return omzetperiode(rij).get("valuta")
 
 
 def _omzetgroei(reeks):
@@ -249,13 +256,18 @@ def _omzetgroei(reeks):
             return None, f'Omzet {van["jaar"]} is niet positief.'
         return str((Decimal(tot["omzet"]) / Decimal(van["omzet"]) - 1) * 100), None
 
-    uitkomst = {"jaren": {}, "redenen": {}}
+    def lengte(van, tot):
+        return lengteverschil(omzetperiode(van), omzetperiode(tot))
+
+    uitkomst = {"jaren": {}, "redenen": {}, "lengtes": {}}
     for vorige, huidige in zip(reeks, reeks[1:]):
         waarde, reden = groei(vorige, huidige)
         if waarde is None:
             uitkomst["redenen"][str(huidige["jaar"])] = reden
         else:
             uitkomst["jaren"][str(huidige["jaar"])] = waarde
+            if verschil := lengte(vorige, huidige):
+                uitkomst["lengtes"][str(huidige["jaar"])] = verschil
     # Eén van beide jaren met een voorbehoud volstaat voor een voorbehoud bij de groei.
     geraakt = [h for v, h in zip(reeks, reeks[1:]) if str(h["jaar"]) in uitkomst["jaren"] and _voorbehoud((v, h))]
     if geraakt:
@@ -263,9 +275,11 @@ def _omzetgroei(reeks):
     if len(reeks) > 1:
         waarde, reden = groei(reeks[0], reeks[-1])
         voorbehoud = _voorbehoud((reeks[0], reeks[-1])) if waarde is not None else None
+        verschil = lengte(reeks[0], reeks[-1]) if waarde is not None else None
         uitkomst["periode"] = {"van": reeks[0]["jaar"], "tot": reeks[-1]["jaar"],
                                **({"groei": waarde} if waarde is not None else {"reden": reden}),
-                               **({"voorbehoud": voorbehoud["tekst"]} if voorbehoud else {})}
+                               **({"voorbehoud": voorbehoud["tekst"]} if voorbehoud else {}),
+                               **({"lengte": verschil} if verschil else {})}
     return uitkomst
 
 

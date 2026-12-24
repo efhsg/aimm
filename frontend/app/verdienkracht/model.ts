@@ -1,3 +1,5 @@
+import type { Feit as Aandeelfeit } from "../prijstabel";
+
 export type Maat = "rendement" | "marge" | "omloop";
 export type Feit = {
   begrip: string; naam: string | null; id: string | null; start: string | null; eind: string; valuta: string;
@@ -143,6 +145,32 @@ type Reeksmaat = {
   waarschuwingen: { jaar: number; van: number; tot: number; uitleg: string }[];
   ontbreekt: Record<string, string>;
 };
+/** De weken van twee vergeleken boekjaren die minstens een week in lengte verschillen: beperkt vergelijkbaar. */
+export type Lengte = { van: number; tot: number };
+export type Groeireeks = "omzet" | "resultaat" | "groepswinst" | "per_aandeel";
+/** Wat voor de groei en voor elk punt van het verloop geldt, telkens tegenover het beginjaar. */
+type Vergeleken = { geschat?: boolean; lengte?: Lengte; vaststelling?: { van: string; tot: string }; woorden?: string };
+export type Groeipunt = Vergeleken & {
+  jaar: number; bedrag?: string; valuta?: string; start?: string; datum?: string; basis?: string; status?: string; soort?: string;
+  /** Waarom het bedrag openblijft, of waarom het niet met het beginjaar te vergelijken is. */
+  reden?: string; onvergelijkbaar?: string;
+  /** Met het beginjaar op 100. */
+  index?: string;
+};
+export type Groei = {
+  /** Waarom er geen vergelijking is. */
+  reden?: string; van?: number; tot?: number; buiten?: { jaar: number; reden: string }[];
+  basisverschil?: { jaar: number; groepswinst: string; per_aandeel: string }[];
+  reeksen?: Record<Groeireeks, {
+    /** Of het beginbedrag op 100 staat. */
+    index: boolean; punten: Groeipunt[];
+    groei: Vergeleken & { groei?: string; reden?: string; afgeleid?: number[]; voorbehoud?: Voorbehoud;
+      tegenover_omzet?: "harder" | "minder" | "gelijk" };
+  }>;
+};
+/** De verwaterde winst per aandeel op de aandelenbasis van het laatste jaarverslag, met wat het verslag zelf meldt. */
+export type Aandeelwinst = { bedrag?: string; valuta?: string; gemeld?: string; reden?: string; verslag?: number; feit?: Aandeelfeit;
+  splitsingen?: { datum: string; nieuw: string; oud: string; verslag: number; feit: Aandeelfeit }[] };
 export type Plaats = "onder" | "gelijk" | "boven";
 /** Het nieuwste jaar tegenover het gemiddelde van alle bekende jaren van de periode. */
 export type Gemiddelde = {
@@ -166,10 +194,12 @@ export type Periodecijfers = {
     verdeling_reden?: string;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
-    periode?: { van: number; tot: number; groei?: string; reden?: string; voorbehoud?: string } };
+    /** Per jaar waarvan de lengte afwijkt van zijn voorganger. */
+    lengtes: Record<string, Lengte>;
+    periode?: { van: number; tot: number; groei?: string; reden?: string; voorbehoud?: string; lengte?: Lengte } };
   kas_na_leases: Partial<Kasbedrag> & {
     jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
-    verschil_reden?: string; groei?: string; groei_reden?: string; kasmaat?: Kasmaat;
+    verschil_reden?: string; groei?: string; groei_reden?: string; lengte?: Lengte; kasmaat?: Kasmaat;
     /** Het verschil betreft alleen de bekende posten. */
     verschil_bekend?: boolean;
     /** De jaren op één schaal; `verbonden` noemt die waarvan het bedrag hetzelfde betekent als in het jaar ervoor. */
@@ -202,6 +232,7 @@ export type Uitkomst = { analyse: {
       status?: Record<string, string>; reden?: string; grens_uitleg?: string; voorbehoud?: string;
     }>;
   } | null;
+  groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; perioden: Record<number, Groei> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
   /** Gepubliceerde bestanden die deze levering mist. */

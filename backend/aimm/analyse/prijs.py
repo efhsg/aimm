@@ -232,8 +232,8 @@ def _twaalf_maanden(bericht, basis, winst, koers, eenheid, gegevens, punten):
         naam: {**t, "jaar": winst["boekjaar"] + (naam == "lopend")} for naam, t in termen.items()}}
     van = basis["jaar"].get(soort) or basis["jaar"].get("alle") or {}
     if "splitsingen" not in van:
-        return {**uit, "reden": _andere_basis(van.get("onzeker") or {"soort": "splitsingshistorie", "tot": None}, "de drie bedragen")}
-    jaarwinst = _omgerekend(jaar["waarde"], van["splitsingen"])
+        return {**uit, "reden": andere_basis(van.get("onzeker") or {"soort": "splitsingshistorie", "tot": None}, "de drie bedragen")}
+    jaarwinst = omgerekend(jaar["waarde"], van["splitsingen"])
     som = jaarwinst + Decimal(termen["lopend"]["waarde"]) - Decimal(termen["vorig"]["waarde"])
     uit = {**uit, "waarde": str(som), "jaarwinst": str(jaarwinst), "splitsingen": van["splitsingen"]}
     verhouding = _koers_twaalf(som, uit["eind"], bericht["bericht"], winst["valuta"], basis["koers"] if "koers" in basis else {},
@@ -259,15 +259,15 @@ def _koers_twaalf(som, eind, bericht, valuta, basis, koers, eenheid, gegevens, p
     if koers["datum"] < bericht["bekend_op"]:
         return {"reden": f"De koers van {_dag(koers['datum'])} is ouder dan het bericht van {_dag(bericht['bekend_op'])}."}
     if "splitsingen" not in basis:
-        return {"reden": _andere_basis(basis["onzeker"])}
+        return {"reden": andere_basis(basis["onzeker"])}
     dag = _rekendag(koers, valuta, bericht["bekend_op"], gegevens["wisselkoers"], punten)
     if "reden" in dag:
         return dag
-    prijs_ = _omgerekend(dag["koers"], basis["splitsingen"]) * Decimal(dag["wisselkoers"] or 1)
+    prijs_ = omgerekend(dag["koers"], basis["splitsingen"]) * Decimal(dag["wisselkoers"] or 1)
     return {"waarde": str(prijs_ / som), **dag, "splitsingen": basis["splitsingen"]}
 
 
-def _omgerekend(bedrag, splitsingen):
+def omgerekend(bedrag, splitsingen):
     """Een bedrag per aandeel na deze splitsingen; met `terug` op de basis van ervoor."""
     bedrag = Decimal(bedrag)
     for s in splitsingen:
@@ -293,13 +293,13 @@ def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten):
     if len(mee) < MINIMUM:
         return {**uit, "reden": "Een gemiddelde vraagt minstens drie vergelijkbare boekjaren."}
     som = sum(Decimal(j["waarde"]) for j in mee)
-    afronding = sum(_omgerekend(_marge(j["gemeld"]), j["splitsingen"]) for j in mee)
+    afronding = sum(omgerekend(afrondingsmarge(j["gemeld"]), j["splitsingen"]) for j in mee)
     # P / (som − afronding) ligt meer dan 1% boven P / som.
     return {**uit, "waarde": str(som / len(mee)), "geschat": som > 0 and afronding * 101 > som,
             "koers_winst": _koers_gemiddeld(som / len(mee), maat, koers, eenheid, gegevens, punten)}
 
 
-def _marge(gemeld):
+def afrondingsmarge(gemeld):
     """De halve eenheid van de laatste decimaal; een weggelaten nul maakt niet ruimer."""
     return Decimal("0.5").scaleb(min(Decimal(gemeld).normalize().as_tuple().exponent, -2))
 
@@ -315,11 +315,11 @@ def _vergelijkbaar(bedrag, maat, eenheid):
         begrip = "alleen de voortgezette activiteiten" if bedrag["voortgezet"] else "ook beëindigde activiteiten"
         return {**uit, "reden": f"De winst per aandeel omvat {begrip}, anders dan die van het laatste boekjaar."}
     if "onzeker" in bedrag["nu"]:
-        return {**uit, "reden": _andere_basis(bedrag["nu"]["onzeker"])}
+        return {**uit, "reden": andere_basis(bedrag["nu"]["onzeker"])}
     splitsingen = bedrag["nu"]["splitsingen"]
     if splitsingen and (reden := _eenheid(eenheid)):
         return {**uit, "reden": f"Niet vast te stellen of de splitsing van deze notering ook voor het aandeel geldt. {reden}"}
-    return {**uit, "waarde": str(_omgerekend(bedrag["waarde"], splitsingen)), "splitsingen": splitsingen}
+    return {**uit, "waarde": str(omgerekend(bedrag["waarde"], splitsingen)), "splitsingen": splitsingen}
 
 
 def _koers_gemiddeld(gemiddeld, maat, koers, eenheid, gegevens, punten):
@@ -523,7 +523,7 @@ def _verhouding(winst, slot, eind, valuta):
     if "grens" in slot:
         return {**uit, "reden": _zonder_koers(slot["grens"], eind)}
     if "onzeker" in winst:
-        return {**uit, "reden": _andere_basis(winst["onzeker"])}
+        return {**uit, "reden": andere_basis(winst["onzeker"])}
     uit["splitsingen"] = winst["splitsingen"]
     wissel = None
     if winst["valuta"] != valuta:
@@ -547,7 +547,7 @@ def _zonder_koers(grens, eind):
     }[grens["soort"]]
 
 
-def _andere_basis(onzeker, wat="koers en winst"):
+def andere_basis(onzeker, wat="koers en winst"):
     if onzeker["soort"] == "splitsingshistorie":
         return (f"Niet vast te stellen of {wat} op dezelfde aandelenbasis staan. De splitsingshistorie "
                 + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt."))

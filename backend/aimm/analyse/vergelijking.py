@@ -1,6 +1,21 @@
 """Zijn twee opeenvolgende boekjaren uit verschillende jaarverslagen vergelijkbaar?"""
 
+from datetime import date
 from decimal import Decimal
+
+
+def _weken(periode):
+    if not periode.get("start") or not periode.get("datum"):
+        return None
+    begin, eind = (date.fromisoformat(periode[k]) for k in ("start", "datum"))
+    return round(((eind - begin).days + 1) / 7)
+
+
+def lengteverschil(eerder, later):
+    """Beide lengtes in weken als het ene boekjaar minstens een week langer is dan het andere, anders None. Zo'n groei is beperkt
+    vergelijkbaar; AIMM rekent haar niet om. `eerder` en `later` hebben elk een start en datum."""
+    was, nu = _weken(eerder), _weken(later)
+    return {"van": was, "tot": nu} if was and nu and was != nu else None
 
 
 def _maatcontext(rij, naam, velden):

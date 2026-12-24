@@ -1,4 +1,4 @@
-import type { Jaar } from "./model";
+import type { Jaar, Lengte } from "./model";
 
 export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 export const opsomming = new Intl.ListFormat("nl");
@@ -67,6 +67,10 @@ export function jarenreeks(jaren: (number | string)[]) {
   }
   return opsomming.format(delen);
 }
+
+/** Beide lengtes van twee boekjaren die minstens een week verschillen; `tot` mag meer jaren met dezelfde lengte noemen. */
+export const lengtetekst = (van: number, tot: number | string, lengte: Lengte) =>
+  `${van} telt ${lengte.van} weken, ${tot} ${/^\d+$/.test(String(tot)) ? "telt" : "tellen"} er ${lengte.tot}`;
 
 /** De eerste letter klein of groot, voor een tekst uit de analyse binnen of aan het begin van een zin. */
 export const klein = (tekst: string) => tekst.charAt(0).toLowerCase() + tekst.slice(1);

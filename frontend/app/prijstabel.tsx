@@ -125,7 +125,7 @@ export function Koersbron({ a }: { a: Aandeeldeel }) {
 
 export function Winstbron({ feit: f }: { feit: Feit }) {
   return <p><code>{f.begrip}</code>{f.naam && <> · {f.naam}</>}{f.lid && <> · kolom <code>{f.lid}</code></>}
-    <br/>{f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · {f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen`
+    <br/>{f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · {f.eenheid === "verhouding" ? `verhouding ${aandelen(f.waarde)}` : f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen`
       : Math.abs(Number(f.waarde)) >= 1e6 ? `${miljoenbedrag(f.waarde)} ${f.eenheid}` : gemeld(f.waarde, f.eenheid)} zoals gerapporteerd
     <br/>Uit {f.referentie}{f.publicatie ? ` · gepubliceerd ${dag(f.publicatie.slice(0, 10))}`
       : f.bekend_op && ` · bekend op ${dag(f.bekend_op.slice(0, 10))}`}
