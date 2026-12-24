@@ -2,7 +2,8 @@
 
 Alles komt uit dezelfde publicatie en over dezelfde periode als de winst per aandeel van dat jaar. De teller volgt de bepaling van
 de winst voor gewone aandeelhouders bij de boekwaarde (`boekwaarde/opbouw.py`). Staat daar alleen een bovengrens, dan is een
-vergoeding op andere instrumenten `onzeker`. Wijst de XBRL op zulke instrumenten, dan is de moederwinst `hoogstens` de teller. Een
+vergoeding op andere instrumenten `onzeker`, tenzij het verloop van het eigen vermogen bewijst dat er het hele jaar alleen gewoon
+kapitaal was. Wijst de XBRL op zulke instrumenten, dan is de moederwinst `hoogstens` de teller. Een
 aanwijzing is nooit een aftrek: een eigen begrip telt alleen via zijn verankering en niet op naam.
 """
 
@@ -13,8 +14,8 @@ from typing import NamedTuple
 
 from .. import koppeltabellen
 from ..boekwaarde.opbouw import Verslag, winst
-from ..lezers.sec import regels
-from ..lezers.xbrl import US_GAAP, beste_feit, samengesteld, valuta
+from ..lezers.sec import indiening, regels
+from ..lezers.xbrl import US_GAAP, beste_feit, per_aandeel, samengesteld, valuta
 from ..per_aandeel import _feit, _getal, _jaarfeiten
 
 _IFRS, _IFRS_GEDEELD = koppeltabellen.ifrs("ondernemingen"), koppeltabellen.ifrs("gedeeld")
@@ -31,19 +32,23 @@ class _Grondslag(NamedTuple):
     aantal: str
     tellers: tuple         # tabellen voor `winst`, in volgorde van voorkeur
     instrumenten: tuple    # standen van andere eigenvermogensinstrumenten
+    vermogen: str          # het eigen vermogen van de aandeelhouders van de moeder
+    verloop: dict          # kolommen en mutaties van het verloop van het eigen vermogen
 
 
 _ESEF = _Grondslag(
     _IFRS_GEDEELD["winst_aandeelhouders"], _IFRS_GEDEELD["nettowinst"],
     (*(b for b in _IFRS["winstverdeling"] if b != _IFRS_GEDEELD["winst_aandeelhouders"]), _IFRS_GEDEELD["eigen_vermogen"]["minderheid"]),
     (_IFRS["afstoting"]["resultaat"],), _IFRS["aandeelhouders"]["aantal"], (_IFRS_GEDEELD["boekwaarde"],),
-    tuple(_IFRS_GEDEELD["boekwaarde"]["andere_instrumenten"]))
+    tuple(_IFRS_GEDEELD["boekwaarde"]["andere_instrumenten"]), _IFRS_GEDEELD["eigen_vermogen"]["aandeelhouders"],
+    koppeltabellen.ifrs("vermogensverloop"))
 _SEC = _Grondslag(
     _US_GEDEELD["nettowinst"], _US_GEDEELD["groepswinst"],
     (_US["kasstroom"]["minderheid"], _US_GEDEELD["eigen_vermogen"]["minderheid"]),
-    (_US["voortgezet"]["afgestoten_resultaat"],), _US["aandeelhouders"]["aantal"],
+    tuple(_US["aandeelhouders"]["afgestoten"]), _US["aandeelhouders"]["aantal"],
     ({**_US_GEDEELD["boekwaarde"], "winst_gewoon": _US["aandeelhouders"]["winst_gewoon"]}, _US_GEDEELD["boekwaarde"]),
-    (*_US_GEDEELD["preferent_kapitaal"], _US_GEDEELD["per_aandeel"]["preferent_uitstaand"]))
+    (*_US_GEDEELD["preferent_kapitaal"], _US_GEDEELD["per_aandeel"]["preferent_uitstaand"]),
+    _US_GEDEELD["eigen_vermogen"]["aandeelhouders"], koppeltabellen.us_gaap("vermogensverloop"))
 
 
 class _Publicatie(NamedTuple):
@@ -54,6 +59,8 @@ class _Publicatie(NamedTuple):
     eind: str               # het einde van het eigen boekjaar
     feiten: dict
     grondslag: _Grondslag
+    marge: object           # (sleutel, bedrag) -> de afronding volgens de XBRL-nauwkeurigheid, of None zonder bruikbare opgave
+    kolommen: object        # () -> de bedragen in de kolommen van het eigen vermogen, met dezelfde sleutels
     andere_uitkering: frozenset = frozenset()
 
 
@@ -64,34 +71,63 @@ def esef(uitsplitsingen, ankers, bron):
         opgaven = {}
         for per_pub in uitsplitsingen.values():
             for f in per_pub.get(pub, ()):
-                eenheid = f.valuta or (AANDELEN if f.in_aandelen else None)
+                eenheid = _per_aandeel(f.valuta_per_aandeel) or (AANDELEN if f.in_aandelen else f.valuta)
                 if f.begrip and f.periode and eenheid:
                     sleutel = f.begrip, f.periode[0], f.periode[1].isoformat(), eenheid, next(iter(f.uitsplitsing.values()), None)
                     opgaven.setdefault(sleutel, []).append((_getal(f.waarde), f.marge, f.id))
-        feiten = {}
+        feiten, marges = {}, {}
         for sleutel, gemeld in opgaven.items():
             if any(w is not None for w, *_ in gemeld):
-                waarde, _ = beste_feit([g[:2] for g in gemeld])
+                waarde, marges[sleutel] = beste_feit([g[:2] for g in gemeld])
                 feiten[sleutel] = waarde, next((id for w, _, id in gemeld if w == waarde), None)
         smal = {andere, *(smal for breed, smal in ankers.get(pub, ()) if breed == andere)}
-        uit[pub.referentie] = _Publicatie(pub.referentie, pub.gepubliceerd, pub.bekend_op, pub.verslagperiode, feiten, _ESEF, frozenset(smal))
+        uit[pub.referentie] = _Publicatie(pub.referentie, pub.gepubliceerd, pub.bekend_op, pub.verslagperiode, feiten, _ESEF,
+                                          lambda sleutel, _, marges=marges: marges.get(sleutel) or None,
+                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal))
     return uit, partial(_feit, bron)
 
 
-def sec(feiten, bron):
-    """Per dossiernummer van een 10-K de feiten zonder uitsplitsing uit Companyfacts."""
-    slot = {}
+def _per_aandeel(munt):
+    return munt and f"{munt}/{AANDELEN}"
+
+
+def sec(feiten, bron, bestanden, cik, bewijs):
+    """Per dossiernummer van een 10-K de feiten zonder uitsplitsing uit Companyfacts. Dat bestand geeft geen nauwkeurigheid en geen
+    kolommen; die komen uit de instantie van hetzelfde dossier. `bewijs`: dossiernummer -> (feiten per periode, staten)."""
+    def marge(nummer, sleutel, waarde):
+        begrip, start, eind, eenheid, _ = sleutel
+        perioden, _ = bewijs(nummer)
+        bedrag, marge = perioden.get((start or None, eind, eenheden.get(eenheid)), {}).get(begrip, (None, None))
+        return marge or None if bedrag == waarde else None
+
+    def kolommen(nummer):
+        delen = {}
+        indiening(bestanden, nummer, cik, delen, (_kolom, lambda tag, stroom: True))
+        uit = {}
+        for sleutel, per_lid in delen.items():
+            start, eind, munt = sleutel[0] if len(sleutel) == 2 else ("", *sleutel[:2])
+            uit.update({(sleutel[-1], start, eind, munt, lid): w for lid, w in per_lid.items()})
+        return uit
+
+    slot, eenheden = {}, {}
     for _, _, r in _jaarfeiten(feiten):
         slot[r["accn"]] = max(slot.get(r["accn"], ("", "")), (r["end"], r["filed"]))
     opgaven = {}
     for tag, munt, r in regels(feiten):
-        eenheid = AANDELEN if munt == "shares" else valuta(munt)
+        eenheid = AANDELEN if munt == "shares" else valuta(munt) or _per_aandeel(per_aandeel(munt))
         if r["accn"] in slot and eenheid:
+            eenheden[eenheid] = munt
             sleutel = samengesteld(US_GAAP, tag), r.get("start") or "", r["end"], eenheid, None
             opgaven.setdefault(r["accn"], {}).setdefault(sleutel, set()).add(_getal(r.get("val")))
     return {nummer: _Publicatie(nummer, ingediend, ingediend, eind, {
-        k: (next(iter(w)) if len(w) == 1 else None, None) for k, w in opgaven.get(nummer, {}).items()}, _SEC)
+        k: (next(iter(w)) if len(w) == 1 else None, None) for k, w in opgaven.get(nummer, {}).items()}, _SEC, partial(marge, nummer), partial(kolommen, nummer))
         for nummer, (eind, ingediend) in slot.items()}, partial(_feit, bron)
+
+
+def _kolom(leden, stroom):
+    """De kolom van het eigen vermogen van een SEC-context. Een eigen lid houdt een herkenbaar niet-standaard label."""
+    if leden and len(leden) == 1 and leden[0].as_ == _SEC.verloop["as"]:
+        return leden[0].standaardlid or f"#{leden[0].lid and leden[0].lid[1]}"
 
 
 def boekjaren(jaren, winsten, bewijzen):
@@ -108,12 +144,12 @@ def boekjaren(jaren, winsten, bewijzen):
                    else (kern["start"], kern["datum"], kern["valuta"]) if kern else None)
         pub = periode and (publicaties.get(aandeel["referentie"]) if aandeel else min(
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
-        uit.append({"jaar": rij["jaar"], **(_boekjaar(pub, *periode, feit) if pub else {
+        uit.append({"jaar": rij["jaar"], **(_boekjaar(pub, *periode, feit, aandeel) if pub else {
             "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
     return uit
 
 
-def _boekjaar(pub, start, eind, munt, feit):
+def _boekjaar(pub, start, eind, munt, feit, aandeel=None):
     g = pub.grondslag
 
     def sleutel(begrip, stroom=True, eenheid=munt, lid=None, dag=eind):
@@ -125,7 +161,8 @@ def _boekjaar(pub, start, eind, munt, feit):
     def bron(begrip, waarde, stroom=True, eenheid=munt, lid=None, dag=eind):
         _, id = pub.feiten.get(sleutel(begrip, stroom, eenheid, lid, dag), (None, None))
         uit = feit(pub.referentie, pub.gepubliceerd, pub.bekend_op, (start if stroom else "", dag), begrip, waarde, eenheid, id)
-        return {**uit, "lid": lid} if lid else uit
+        marge = pub.marge(sleutel(begrip, stroom, eenheid, lid, dag), waarde)
+        return {**uit, **({"lid": lid} if lid else {}), **({"marge": str(marge)} if marge else {})}
 
     verslag = Verslag(eind, munt, pub.bekend_op, lambda b, jaar=False: sleutel(b, jaar) in pub.feiten,
                       lambda b, jaar=False: lees(b, jaar), None, [], lambda b, w, jaar=False: bron(b, w, jaar), None)
@@ -141,11 +178,18 @@ def _boekjaar(pub, start, eind, munt, feit):
         moederwinst = {"waarde": str(waarde), "feiten": [bron(moeder, waarde)],
                        **({"groepswinst": True} if moeder == g.groep else {})}
     tabel = next((t for t in g.tellers if verslag.gemeld(t["winst_gewoon"], True)), g.tellers[-1])
-    uit |= {"moederwinst": moederwinst, "teller": _teller(winst(verslag, tabel, moeder), _aanwijzing(pub, start, eind, munt, lees, bron))}
+    teller = _teller(winst(verslag, tabel, moeder), _aanwijzing(pub, start, eind, munt, lees, bron))
+    if teller.get("status") == "onzeker" and (verloop := _verloop(pub, start, eind, munt, lees, bron, moeder)):
+        teller |= {"status": "bewezen", "verloop": verloop}
+    uit |= {"moederwinst": moederwinst, "teller": teller}
     if (aantal := lees(g.aantal, eenheid=AANDELEN)):
         uit["aantal"] = {"waarde": str(aantal), "feit": bron(g.aantal, aantal, eenheid=AANDELEN)}
+    if aandeel and (marge := pub.marge(sleutel(aandeel["begrip"], eenheid=_per_aandeel(munt)), Decimal(aandeel["waarde"]))):
+        uit["marge_per_aandeel"] = str(marge)
     if begrip := next((b for b in g.afgestoten if lees(b)), None):
         uit["afgestoten"] = bron(begrip, lees(begrip))
+    elif any(verslag.gemeld(b, True) and lees(b) is None for b in g.afgestoten):
+        uit["afgestoten"] = {"reden": "Het jaarverslag meldt tegenstrijdige bedragen voor het resultaat uit beëindigde activiteiten."}
     return uit
 
 
@@ -154,6 +198,45 @@ def _teller(uitkomst, aanwijzing):
         return {**uitkomst, **({"status": "bewezen"} if "waarde" in uitkomst else {})}
     uitkomst.pop("grens_reden")
     return {**uitkomst, "status": "hoogstens", "aanwijzing": aanwijzing} if aanwijzing else {**uitkomst, "status": "onzeker"}
+
+
+def _verloop(pub, start, eind, munt, lees, bron, moeder):
+    """De kolommen en totalen die bewijzen dat het eigen vermogen van de moeder het hele jaar alleen gewoon kapitaal en reserves bevatte,
+    of None. De kolommen tellen op beide balansdatums op tot dat vermogen, en elke kolom loopt met bekende mutaties van begin- naar
+    eindstand. Een onbekende kolom of mutatie, of een som die niet sluit, laat de vraag open."""
+    g, tabel = pub.grondslag, pub.grondslag.verloop
+    if pub.grondslag is _SEC and (not any(lees(b, False) for b in _US_GEDEELD["boekwaarde"]["gewoon_kapitaal"])
+                                  or any(lees(b, False) for b in _US_GEDEELD["boekwaarde"]["algemeen_kapitaal"])):
+        return None
+    begin = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+    richting = {**dict.fromkeys(tabel["erbij"], 1), **dict.fromkeys(tabel["eraf"], -1)}
+    standen, mutaties = {}, {}
+    for (begrip, van, tot, eenheid, lid), waarde in pub.kolommen().items():
+        if eenheid != munt or waarde == 0 or lid in tabel["buiten_beeld"]:
+            continue
+        if not van and tot in (begin, eind) and begrip in tabel["standen"]:
+            if standen.setdefault((lid, tot), waarde) != waarde:
+                return None
+        elif van and begin < van <= tot <= eind:
+            # Een mutatie over een deel van het jaar telt niet mee in de som, maar toont wel een andere kolom.
+            posten = mutaties.setdefault(lid, {})
+            if (van, tot) == (start, eind):
+                posten[begrip] = waarde
+    leden = {lid for lid, _ in standen} | mutaties.keys()
+    if None in standen.values() or not leden <= {*tabel["gewoon"], *tabel["reserves"]}:
+        return None
+    totaal = next((b for b in (g.vermogen, *(tabel["standen"] if moeder == g.groep else ())) if lees(b, False)), None)
+    for dag in (begin, eind):
+        som = sum((standen.get((lid, dag), 0) for lid in leden), Decimal(0))
+        if not totaal or not any((lid, dag) in standen for lid in tabel["gewoon"]) or som != lees(totaal, False, dag=dag):
+            return None
+    for lid in leden:
+        posten = mutaties.get(lid, {})
+        if None in posten.values() or not posten.keys() <= richting.keys():
+            return None
+        if standen.get((lid, begin), 0) + sum(richting[b] * w for b, w in posten.items()) != standen.get((lid, eind), 0):
+            return None
+    return {"kolommen": sorted(leden), "feiten": [bron(totaal, lees(totaal, False, dag=dag), False, dag=dag) for dag in (begin, eind)]}
 
 
 def _aanwijzing(pub, start, eind, munt, lees, bron):

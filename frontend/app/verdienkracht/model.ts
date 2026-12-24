@@ -184,25 +184,28 @@ export type Deelgroei = {
 export type Aandeelhoudersjaar = {
   jaar: number;
   aantal: { waarde?: string; laag?: string; hoog?: string; reden?: string; grens?: "hoogstens"; onzeker?: boolean; ruim?: boolean; verlies?: boolean };
-  deel: Deelgroei; inkoop: { waarde?: string; reden?: string }; winst: { waarde?: string; reden?: string }; maat: Inkoopmaat;
+  deel: Deelgroei; inkoop: Muntbedrag; winst: Muntbedrag; maat: Inkoopmaat;
 };
-type Inkoopmaat = { waarde?: string; verlies?: boolean; grens?: "minstens" };
+/** Een bedrag in zijn eigen valuta, of de reden waarom het openblijft. */
+type Muntbedrag = { waarde?: string; valuta?: string; reden?: string };
+type Inkoopmaat = { waarde?: string; reden?: string; verlies?: boolean; grens?: "minstens" };
 export type Kapitaalallocatie = {
   reden?: string; van?: number; tot?: number; methode?: "gemeld" | "afgeleid";
   keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst;
     /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
     reden?: string; verschil?: string };
   jaren?: Aandeelhoudersjaar[];
-  totaal?: { inkoop: { waarde?: string; grens?: "minstens"; reden?: string }; winst: { waarde?: string }; maat: Inkoopmaat };
+  totaal?: { inkoop: Muntbedrag & { grens?: "minstens" }; winst: Muntbedrag; maat: Inkoopmaat };
   /** Tekst, kern en vervolg. */
   conclusie?: [string, string, string]; voorbehoud?: string[];
 };
 /** Wat de jaarverslagen over één boekjaar melden. */
 export type Aandeelhoudersbron = {
   start?: string; eind?: string; valuta?: string; alle_soorten?: boolean; moederwinst: Bronbedrag & { groepswinst?: boolean };
-  teller?: Bronbedrag & { status?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit };
-  aantal?: { waarde: string; feit: Aandeelfeit }; afgestoten?: Aandeelfeit;
-  inkoop: Bronbedrag & { uitleg?: string; bevestiging?: Aandeelfeit[]; mogelijk?: Aandeelfeit[]; verslag?: string };
+  teller?: Bronbedrag & { status?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit;
+    /** Bewijs dat het eigen vermogen het hele jaar alleen gewoon kapitaal en reserves bevatte. */
+    verloop?: { kolommen: string[]; feiten: Aandeelfeit[] } };
+  aantal?: { waarde: string; feit: Aandeelfeit }; inkoop: Bronbedrag & { valuta?: string; uitleg?: string; bevestiging?: Aandeelfeit[]; mogelijk?: Aandeelfeit[]; verslag?: string };
 };
 /** De verwaterde winst per aandeel op de aandelenbasis van het laatste jaarverslag, tenzij `basis_onzeker`, met wat het verslag zelf meldt. */
 export type Aandeelwinst = { basis_onzeker?: string[]; bedrag?: string; valuta?: string; gemeld?: string; reden?: string; verslag?: number; feit?: Aandeelfeit;

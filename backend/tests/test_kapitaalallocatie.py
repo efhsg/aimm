@@ -1,22 +1,32 @@
-"""Een conclusie over het deel per aandeel die de bron niet draagt: een bovengrens als aantal, een marge die de richting openlaat,
-of winst en aantal die niet bij elkaar horen."""
+"""Een conclusie over het deel per aandeel of de inkoop die de bron niet draagt: een bovengrens als aantal, een marge die de richting
+openlaat, bedragen die niet bij elkaar horen, of een teller die ten onrechte bewezen heet."""
+
+from decimal import Decimal
 
 from aimm.analyse.groei import groei
 from aimm.analyse.kapitaalallocatie import kapitaalallocatie
+from aimm.normalisatie.ondernemingen import aandeelhouders
 
 
-def keten(begin, eind):
-    """Elk jaar: (moederwinst en winst per aandeel, status en bedrag van de teller, gemeld aantal)."""
+def kaart(begin, eind, munten=("EUR", "EUR"), **extra):
+    """Elk jaar: (moederwinst en winst per aandeel, status en bedrag van de teller, gemeld aantal). `munten`: van de inkoop.
+    `extra`: `feiten` van de teller per jaar en een resultaat uit `afgestoten` activiteiten in het laatste jaar."""
     rijen, winsten, houders, inkoop = [], [], [], []
     for jaar, (moeder, per_aandeel, status, teller, aantal) in ((2021, begin), (2025, eind)):
         periode = {"start": f"{jaar}-01-01", "eind": f"{jaar}-12-31", "valuta": "EUR"}
         rijen.append({"jaar": jaar, "omzet": "9000000000", "valuta": "EUR", "start": periode["start"], "datum": periode["eind"]})
-        winsten.append({"jaar": jaar, "bedragen": {"alle": {"waarde": per_aandeel, "gemeld": per_aandeel, "valuta": "EUR", "voortgezet": False,
+        winsten.append({"jaar": jaar, "bedragen": {"alle": {"waarde": per_aandeel, "gemeld": per_aandeel, "valuta": "EUR", "voortgezet": "afgestoten" in extra,
                         "verslag": jaar, "splitsingen": [], "breuken": [], "feit": {**periode}}}})
         houders.append({"jaar": jaar, **periode, "moederwinst": {"waarde": f"{moeder}000000"},
-                        "teller": {"waarde": f"{teller}000000", "status": status}, **({"aantal": {"waarde": f"{aantal}000000"}} if aantal else {})})
-        inkoop.append({"jaar": jaar, "valuta": "EUR", "inkoop": {"waarde": "1000000"}})
-    return kapitaalallocatie(groei(rijen, winsten, ()), rijen, winsten, houders, inkoop)["perioden"]["5"]["keten"]
+                        "teller": {"waarde": f"{teller}000000", "status": status, "feiten": extra.get("feiten", [{}])},
+                        **({"aantal": {"waarde": f"{aantal}000000", "feit": {}}} if aantal else {}),
+                        **({"afgestoten": extra["afgestoten"]} if "afgestoten" in extra and jaar == 2025 else {})})
+        inkoop.append({"jaar": jaar, "valuta": munten[jaar == 2025], "inkoop": {"waarde": "100000000"}})
+    return kapitaalallocatie(groei(rijen, winsten, ()), rijen, winsten, houders, inkoop)["perioden"]["5"]
+
+
+def keten(*args, **extra):
+    return kaart(*args, **extra)["keten"]
 
 
 def test_het_deel_per_aandeel_krijgt_alleen_een_richting_met_bewijs():
@@ -34,3 +44,38 @@ def test_het_deel_per_aandeel_krijgt_alleen_een_richting_met_bewijs():
     assert keten((9109, "5.83", "onzeker", 9109, 1559), (11348, "7.26", "bewezen", 11316, 1558))["reden"]
     # Winst en gemeld aantal die niet bij de winst per aandeel horen, verklaren niets.
     assert keten((9109, "5.83", "onzeker", 9109, 1559), (11348, "7.26", "onzeker", 11348, 1558))["reden"]
+    # Een passende som bewijst niet dat winst en winst per aandeel dezelfde activiteiten betreffen.
+    assert "voortgezette" in keten((14, "0.01", "onzeker", 14, 1000), (14, "0.02", "onzeker", 14, 900), afgestoten={"waarde": "4000000"})["reden"]
+    # Ook het afgetrokken bedrag is afgerond: 20 − 10 en 20 − 12 miljoen bij 2,00 per aandeel.
+    aftrek = keten((20, "2.00", "bewezen", 10, None), (20, "2.00", "bewezen", 8, None), feiten=[{"marge": "500000"}, {"marge": "500000"}])["deel"]
+    assert aftrek["onbeslist"] and float(aftrek["grenzen"][0]) < 0 < float(aftrek["grenzen"][1])
+
+
+def test_inkoop_in_verschillende_valuta_wordt_niet_opgeteld():
+    p = kaart((2246, "2.17", "onzeker", 2246, None), (2264, "2.50", "onzeker", 2264, None), ("EUR", "USD"))
+    assert [j["inkoop"]["valuta"] for j in p["jaren"]] == ["EUR", "USD"]
+    assert "waarde" not in p["totaal"]["inkoop"] and "waarde" not in p["totaal"]["maat"] and "waarde" not in p["jaren"][-1]["maat"]
+
+
+def teller(mutaties):
+    """De teller van een jaar waarin gewoon kapitaal van 100 naar 110 en de winstreserve van 50 naar 70 gaat."""
+    gewoon, reserve, stand = "ifrs-full:OrdinarySharesMember", "ifrs-full:RetainedEarningsMember", "ifrs-full:Equity"
+    begin, jaar = ("", "2024-12-31", "EUR"), ("2025-01-01", "2025-12-31", "EUR")
+    eind = "", *jaar[1:]
+    feiten = {("ifrs-full:EquityAttributableToOwnersOfParent", *begin, None): 150, ("ifrs-full:EquityAttributableToOwnersOfParent", *eind, None): 180,
+              ("ifrs-full:ProfitLossAttributableToOwnersOfParent", *jaar, None): 25,
+              (stand, *begin, gewoon): 100, (stand, *eind, gewoon): 110, (stand, *begin, reserve): 50, (stand, *eind, reserve): 70,
+              ("ifrs-full:IssueOfEquity", *jaar, gewoon): 10, ("ifrs-full:ProfitLoss", *jaar, reserve): 25,
+              **{(begrip, *jaar, lid or reserve): w for (begrip, lid), w in mutaties.items()}}
+    pub = aandeelhouders._Publicatie("verslag", None, "2026-02-01", jaar[1], {k: (Decimal(w), None) for k, w in feiten.items()}, aandeelhouders._ESEF,
+                                     lambda *_: None, lambda: {k: Decimal(w) for k, w in feiten.items() if k[-1]})
+    return aandeelhouders._boekjaar(pub, *jaar, lambda *_: {})["teller"]["status"]
+
+
+def test_de_moederwinst_is_alleen_bewezen_met_een_sluitend_verloop():
+    dividend = {("ifrs-full:DividendsPaid", None): 5}
+    assert teller(dividend) == "bewezen"
+    # Een eigen mutatie die sluit, een open verschil en een instrument dat binnen het jaar kwam en ging bewijzen niets.
+    assert teller({("eigen:Vergoeding", None): -5}) == "onzeker"
+    assert teller({}) == "onzeker"
+    assert teller({**dividend, ("ifrs-full:IssueOfEquity", "ifrs-full:OtherEquityInterestMember"): 40}) == "onzeker"

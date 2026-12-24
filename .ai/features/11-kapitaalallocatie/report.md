@@ -9,12 +9,25 @@ cijferpakket bevat dezelfde uitkomsten als tekst. De kaart over de groei van omz
 
 | Beslissing | Plek |
 |---|---|
-| Winst voor aandeelhouders, teller, gemeld aantal en aanwijzing voor andere instrumenten, uit de publicatie van de winst per aandeel | `backend/aimm/normalisatie/ondernemingen/aandeelhouders.py` |
+| Winst voor aandeelhouders, teller, gemeld aantal, XBRL-marges en het bewijs uit het verloop van het eigen vermogen, uit de publicatie van de winst per aandeel | `backend/aimm/normalisatie/ondernemingen/aandeelhouders.py` |
 | Winst voor gewone aandeelhouders volgens 07g, nu gedeeld | `winst` in `backend/aimm/normalisatie/boekwaarde/opbouw.py` |
-| Methode, marges, sluitcontrole, inkoopmaat, conclusie en voorbehoud | `backend/aimm/analyse/kapitaalallocatie.py` |
+| Kolommen en mutaties die bij dat bewijs meetellen | groep `vermogensverloop` in `backend/aimm/normalisatie/tabellen/` |
+| Methode, grondslag, sluitcontrole, inkoopmaat, conclusie en voorbehoud | `backend/aimm/analyse/kapitaalallocatie.py` |
 | Weergave | `frontend/app/verdienkracht/kapitaalallocatie.tsx` |
 
-`PUBLICATIEKEUZE` is 118 en `ANALYSEVERSIE` 27, zodat opgeslagen uitkomsten opnieuw worden berekend.
+`PUBLICATIEKEUZE` is 119 en `ANALYSEVERSIE` 28, zodat opgeslagen uitkomsten opnieuw worden berekend.
+
+## Aannames die niet klopten
+
+De eerste versie nam op vijf plekken aan dat een kenmerk van een deel ook voor het geheel gold.
+
+| Aanname | Waar zij besliste | Nu |
+|---|---|---|
+| Een passende som bewijst dat winst en winst per aandeel bij elkaar horen | `_sluit` bij gemelde aantallen | `_grondslag` beslist in begin- en eindjaar vóór elke som. Ook tegenstrijdige bedragen en het begrip voor de hele groep tellen als resultaat uit beëindigde activiteiten |
+| Eén afronding geldt voor het hele jaar | teller, moederwinst, gemeld aantal, winst per aandeel | Elk bronbedrag houdt zijn eigen XBRL-marge. De marges van alle termen tellen op, ook van een aftrek |
+| De valuta van de winst geldt ook voor de inkoop | jaarbedrag, som, maat, grafiek, tabel, tekst en **Bekijk bedragen** | De inkoop heeft een eigen valuta per jaar. Een som of percentage vraagt één valuta; anders staat de code bij elk bedrag met de reden |
+| Een afrondingsinterval past ook bij een bovengrens | analyse en **Herkomst** | Bij "hoogstens" bestaat geen ondergrens meer |
+| Zonder teller blijft de moederwinst altijd onzeker | `_teller` | `_verloop` levert het bewijs als alles sluit, anders blijft het voorbehoud |
 
 ## Bewijs
 
@@ -35,28 +48,38 @@ Herhaalbaar met de gedeelde broncache: Ahold Delhaize en TotalEnergies uit de li
 
 - De jaarbedragen, de inkoop en de periodesommen van deze ondernemingen zijn gelijk aan de bronproef in de spec.
 - In alle 37 leveringen zijn de bestaande genormaliseerde velden gelijk aan die van vóór de wijziging.
+- Proeven op de grens van een conclusie: 14 miljoen winst met 1.000 → 900 miljoen aandelen, 0,01 → 0,02 per aandeel en
+  een resultaat uit beëindigde activiteiten laat de verklaring open. 20 − 10 en 20 − 12 miljoen bij 2,00 per aandeel is
+  onbeslist. Inkoop in EUR en USD geeft geen som en geen percentage.
+- Het verloop van het eigen vermogen bewijst de teller bij Apple (2021–2026) en Netflix (2018, 2020 en 2022). Alphabet
+  houdt `≈`: haar verloop bevat een eigen post voor ingehouden belasting op aandelen. De tabel hierboven verandert niet.
+- TotalEnergies 2024 toont hoogstens 2.355,5 miljoen, met de zin dat afronding die bovengrens tot 2.357,3 kan verhogen en
+  dat het werkelijke aantal lager kan zijn.
+- Het cijferpakket noemt de reden per open jaar: bij Netflix de inkoop van 2016–2018, bij Ford de winst voor
+  aandeelhouders over 2016–2022 en 2025.
 - Backendtests, `tsc`, `scripts/architectuur.sh` (A1–A5) en `scripts/opslagcontrole.sh` (35 van 35) slagen.
 - Schermproef in de eigen testomgeving: vijf en tien jaar, 1280 en 390 pixels, **Herkomst** en cijferpakket. Sligro,
   Netflix, Micron, Philip Morris en Ford staan niet in de standaardlijst; hun echte analyse-uitkomst is daarvoor in de
   browser ingevoegd.
-- Eén nieuwe regressietest, `backend/tests/test_kapitaalallocatie.py`: een bovengrens, een marge zonder richting of
-  tellers die niet bij elkaar horen, mogen geen conclusie geven.
+- `backend/tests/test_kapitaalallocatie.py` bewaakt dat een bovengrens, een marge zonder richting, bedragen die niet bij
+  elkaar horen, gemengde valuta en een verloop dat niet sluit geen conclusie geven.
 
 ## Afwijking en resterende risico's
 
-- **Niet gebouwd: bewijs uit het verloop van het eigen vermogen.** De spec laat de moederwinst ook gelden als dat verloop
-  alleen gewoon kapitaal toont. Philip Morris laat zien dat dit niet waterdicht is: aandelenbeloningen nemen 26 miljoen
-  USD van de winst, zonder eigen kolom. Zulke jaren houden daarom `≈` en het voorbehoud. In de cache zou alleen Alphabet
-  anders uitkomen; `≈` is daar wat de bronproef en acceptatiestap 8 verwachten. Dit is een keuze voor Erwin als `≈`
-  in de praktijk te vaak verschijnt.
+- **Bewijs uit het verloop is bewust streng.** Een eigen kolom of mutatie, algemeen agio of een som die niet precies sluit
+  laat het voorbehoud staan. In de Europese verslagen in de cache staat het kapitaal onder `IssuedCapitalMember`, dat de
+  soort niet noemt; daar slaagt het bewijs dus niet. Dat deel is alleen met een nagebouwd verslag beproefd.
+- **Aandelenbeloningen die meedelen in de winst** hebben geen kolom in het eigen vermogen. Meldt een verslag daarvoor geen
+  XBRL-bedrag, dan kan de bewezen teller iets te hoog zijn. Bij gemelde aantallen maakt de sluitcontrole een verschil
+  buiten de afronding zichtbaar.
 - **Aanwijzing voor andere instrumenten.** Een overige uitkering telt alleen als zij het eigen vermogen van de moeder
   verandert. Zo blijft Air Liquide (gratis aandelen, een verschuiving binnen het vermogen) buiten beeld. De
   hybride leningen van Iberdrola zijn in de XBRL niet als zodanig verankerd en geven geen "hoogstens".
-- **SEC-afronding.** Companyfacts geeft geen nauwkeurigheid. De eenheid volgt, zoals bij de groei, uit de nullen van de
-  bedragen en is hooguit een miljoen.
+- **Afronding zonder opgave.** De marge van SEC-bedragen komt uit de instantie van hetzelfde dossier. Oudere dossiers en
+  bedragen met de opgave "exact" hebben geen bruikbare marge; dan telt de eenheid uit de nullen, hooguit een miljoen.
 - **Open door bestaande bronkeuzes.** Iberdrola en Air Liquide door een onzekere aandelenbasis, NextEra door de open omzet.
-- Een resultaat uit beëindigde activiteiten in begin- of eindjaar en een negatieve winstsom zijn niet met een
-  afzonderlijke bronproef beproefd.
+- Een resultaat uit beëindigde activiteiten in begin- of eindjaar en een wisselende valuta bepaalden in de broncache
+  nergens de uitkomst en zijn alleen met nagebouwde invoer beproefd. Een negatieve winstsom is niet beproefd.
 
 ## Architectuur
 

@@ -90,9 +90,13 @@ def _feiten(xml, cik, segmenten=None, segmentregels=None):
             einde = periode.findtext(_I + ("endDate" if start else "instant"))
             contexten[context.attrib["id"]] = start, einde
     for unit in parser.root.findall(_I + "unit"):
-        prefix, _, munt = unit.findtext(_I + "measure", "").partition(":")
-        if len(unit) == 1 and namen.get(prefix) == "http://www.xbrl.org/2003/iso4217":
-            munten[unit.attrib["id"]] = munt
+        # Dezelfde schrijfwijze als Companyfacts: `USD`, `shares` en `USD/shares`.
+        maten = [m.text.strip().partition(":") for m in unit.iter(_I + "measure") if m.text]
+        namespaces = [namen.get(prefix) for prefix, _, _ in maten]
+        gedeeld = unit.find(_I + "divide") is not None
+        if (namespaces, gedeeld) in ((["http://www.xbrl.org/2003/iso4217"], False), ([_I[1:-1]], False),
+                                     (["http://www.xbrl.org/2003/iso4217", _I[1:-1]], True)):
+            munten[unit.attrib["id"]] = "/".join(naam for _, _, naam in maten)
     prefixes = {uri: p for p, uri in namen.items()}
     feiten = defaultdict(lambda: defaultdict(list))
     delen = defaultdict(lambda: defaultdict(list))

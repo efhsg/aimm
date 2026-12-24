@@ -35,20 +35,40 @@ def kapitaalallocatie(groei, rijen, winsten, aandeelhouders, uitkeringen):
 def _boekjaar(rij, winst, bron, uitkering):
     moeder, teller = bron.get("moederwinst") or {"reden": "Geen jaarcijfers over dit boekjaar."}, bron.get("teller") or {}
     inkoop = uitkering.get("inkoop") or {"reden": "Geen verslag meldt de kasstromen over dit boekjaar."}
-    if "waarde" in inkoop and "waarde" in moeder and uitkering["valuta"] != bron["valuta"]:
-        inkoop = {"reden": f"De inkoop staat in {uitkering['valuta']}, de winst in {bron['valuta']}."}
+    if "waarde" in inkoop:
+        inkoop = {**inkoop, "valuta": uitkering["valuta"]}
     per_aandeel = _per_aandeel(winst.get("bedragen", {}))
-    marge = halve_eenheid([moeder.get("waarde"), teller.get("waarde"), rij.get("omzet"), rij.get("resultaat")])
-    context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind"), "status": "gerapporteerd", "afronding": marge}
+    terugval = halve_eenheid([moeder.get("waarde"), teller.get("waarde"), rij.get("omzet"), rij.get("resultaat")])
+    marge = _marge(teller, terugval)
+    context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind"), "status": "gerapporteerd"}
     aandeel = voor_soort(winst.get("bedragen", {}), "gewoon") or {}
-    return {"moeder": {**context, "bedrag": moeder["waarde"]} if "waarde" in moeder else {"reden": moeder["reden"]},
-            "teller": {**context, "bedrag": teller["waarde"], "bewezen": teller["status"] == "bewezen"} if "waarde" in teller else None,
-            "aandeel": aandeel, "afgestoten": bool(aandeel.get("voortgezet") and bron.get("afgestoten")),
+    return {"moeder": {**context, "bedrag": moeder["waarde"], "afronding": _marge(moeder, terugval)} if "waarde" in moeder else {"reden": moeder["reden"]},
+            "teller": {**context, "bedrag": teller["waarde"], "afronding": marge, "bewezen": teller["status"] == "bewezen"} if "waarde" in teller else None,
+            "aandeel": {**aandeel, "marge": _marge_per_aandeel(bron, aandeel)}, "grondslag": _grondslag(bron, aandeel),
             "gemeld": _gemeld(bron.get("aantal"), aandeel), "afgeleid": _afgeleid(bron, teller, marge, per_aandeel),
             "inkoop": inkoop,
             "bron": {k: v for k, v in {**{k: bron.get(k) for k in ("start", "eind", "valuta", "aantal", "afgestoten", "teller")},
                                        "moederwinst": moeder, "inkoop": inkoop,
                                        "alle_soorten": "alle" in winst.get("bedragen", {}) or None}.items() if v is not None}}
+
+
+def _marge(uitkomst, terugval):
+    """Hoeveel een bedrag door afronding kan afwijken: de marges van al zijn bronbedragen samen, ook van wat ervan afging. Zonder
+    opgegeven nauwkeurigheid telt de eenheid waarop de bedragen van het jaar eindigen."""
+    return sum((Decimal(f["marge"]) if "marge" in f else terugval for f in uitkomst.get("feiten") or [{}]), Decimal(0))
+
+
+def _marge_per_aandeel(bron, aandeel):
+    if not aandeel.get("gemeld"):
+        return None
+    return Decimal(bron["marge_per_aandeel"]) if "marge_per_aandeel" in bron else afrondingsmarge(aandeel["gemeld"])
+
+
+def _grondslag(bron, aandeel):
+    """Waarom de winst en de winst per aandeel van dit jaar niet dezelfde activiteiten betreffen, of None."""
+    if not (aandeel.get("voortgezet") and (afgestoten := bron.get("afgestoten"))):
+        return None
+    return afgestoten.get("reden") or "De winst per aandeel betreft voortgezette activiteiten, de winst ook beëindigde activiteiten."
 
 
 def _per_aandeel(bedragen):
@@ -71,7 +91,8 @@ def _gemeld(aantal, aandeel):
         return {"reden": "Het jaarverslag meldt het gemiddelde aantal verwaterde aandelen niet als totaal in XBRL."}
     if aandeel.get("waarde") is None:
         return {"reden": "Zonder winst per aandeel staat niet vast op welke aandelenbasis het gemelde aantal staat."}
-    return {"waarde": _op_basis(Decimal(aantal["waarde"]), aandeel), "ruw": Decimal(aantal["waarde"]), "breuken": aandeel["breuken"],
+    return {"waarde": _op_basis(Decimal(aantal["waarde"]), aandeel), "ruw": Decimal(aantal["waarde"]),
+            "marge": _marge({"feiten": [aantal["feit"]]}, halve_eenheid([aantal["waarde"]])), "breuken": aandeel["breuken"],
             "verlies": Decimal(aandeel["gemeld"]) < 0}
 
 
@@ -81,13 +102,13 @@ def _afgeleid(bron, teller, marge, aandeel):
         return {"reden": aandeel["reden"]}
     if "waarde" not in teller:
         return {"reden": teller.get("reden") or bron.get("moederwinst", {}).get("reden") or "De winst voor aandeelhouders ontbreekt."}
-    if aandeel["voortgezet"] and bron.get("afgestoten"):
-        return {"reden": "De winst per aandeel betreft voortgezette activiteiten, de winst ook beëindigde activiteiten."}
+    if reden := _grondslag(bron, aandeel):
+        return {"reden": reden}
     winst, per_aandeel = Decimal(teller["waarde"]), Decimal(aandeel["gemeld"])
     if winst <= 0 or per_aandeel <= 0:
         return {"reden": "Zonder winst is het aantal aandelen niet uit de winst per aandeel af te leiden.", "verlies": True}
-    ruimte = afrondingsmarge(aandeel["gemeld"])
-    aantal, laag = winst / per_aandeel, (winst - marge) / (per_aandeel + ruimte)
+    ruimte = _marge_per_aandeel(bron, aandeel)
+    aantal, laag = winst / per_aandeel, max(winst - marge, Decimal(0)) / (per_aandeel + ruimte)
     # Is de winst per aandeel zelf niet groter dan haar afronding, dan is er geen bovengrens.
     hoog = (winst + marge) / (per_aandeel - ruimte) if per_aandeel > ruimte else None
     uit = {k: w if w is None else _op_basis(w, aandeel) for k, w in (("waarde", aantal), ("laag", laag), ("hoog", hoog))}
@@ -112,7 +133,7 @@ def _periode(groei, jaren):
     totaal = _totaal(reeks.values())
     keten = _keten(van, reeks[van], tot, reeks[tot], methode, tellers, rijen[-1]["deel"], groei["reeksen"]["per_aandeel"]["groei"])
     return {"van": van, "tot": tot, "methode": methode, "keten": keten, "jaren": rijen, "totaal": totaal,
-            "conclusie": _conclusie(keten, Decimal(totaal["inkoop"].get("waarde", 0)) > 0),
+            "conclusie": _conclusie(keten, any(Decimal(r["inkoop"].get("waarde", 0)) > 0 for r in rijen)),
             "voorbehoud": [*_voorbehoud(van, tot, keten, rijen), PRIJS]}
 
 
@@ -134,11 +155,15 @@ def _tellers(begin, eind):
 def _rij(van, begin, jaar, b, methode):
     aantal, eerste = b[methode], begin[methode]
     deel = {} if jaar == van else _deel(van, eerste, aantal, _tellers(begin, b)[1] if methode == "afgeleid" else None)
-    toon = {k: str(aantal[k]) for k in ("waarde", "laag", "hoog") if aantal.get(k) is not None}
+    # Bij een bovengrens kan het werkelijke aantal lager zijn dan elke afronding; een ondergrens zou dat tegenspreken.
+    toon = {k: str(aantal[k]) for k in ("waarde", "hoog", *(() if "grens" in aantal else ("laag",))) if aantal.get(k) is not None}
     return {"jaar": jaar, "aantal": {**toon, **{k: aantal[k] for k in ("reden", "grens", "onzeker", "ruim", "verlies") if aantal.get(k)}},
-            "deel": deel, "inkoop": {k: b["inkoop"][k] for k in ("waarde", "reden") if k in b["inkoop"]},
-            "winst": {"waarde": b["moeder"]["bedrag"]} if "bedrag" in b["moeder"] else {"reden": b["moeder"]["reden"]},
-            "maat": _maat(b["inkoop"].get("waarde"), b["moeder"].get("bedrag"))}
+            "deel": deel, "inkoop": {k: b["inkoop"][k] for k in ("waarde", "valuta", "reden") if k in b["inkoop"]},
+            "winst": _winst(b), "maat": _maat(b["inkoop"], _winst(b))}
+
+
+def _winst(b):
+    return {"waarde": b["moeder"]["bedrag"], "valuta": b["moeder"]["valuta"]} if "bedrag" in b["moeder"] else {"reden": b["moeder"]["reden"]}
 
 
 def _deel(van, begin, punt, tellers):
@@ -179,6 +204,8 @@ def _keten(van, begin, tot, eind, methode, tellers, deel, per_aandeel):
         next((f"Van {van} naar {tot}: {g['woorden']}. Vanaf of naar verlies is er geen groeipercentage om te verklaren."
               for g in (winst, per_aandeel) if "woorden" in g), None),
         *(g.get("reden") for g in (winst, per_aandeel)),
+        # Eerst of de bedragen bij elkaar horen: een passende som bewijst dat niet.
+        *(b["grondslag"] and f"Over {jaar} geldt: {b['grondslag'][0].lower()}{b['grondslag'][1:]}" for jaar, b in ((van, begin), (tot, eind))),
         reden, deel.get("reden"),
         "In het verliesjaar tellen mogelijke aandelen niet mee." if deel.get("telling") else None,
         *(_sluit(jaar, b, soort) for jaar, b in ((van, begin), (tot, eind)) if methode == "gemeld"))), None)
@@ -192,12 +219,10 @@ def _keten(van, begin, tot, eind, methode, tellers, deel, per_aandeel):
 def _sluit(jaar, b, soort):
     """Waarom de winst in dit jaar niet binnen de afronding gelijk is aan het gemelde aantal maal de winst per aandeel, of None."""
     aantal, per_aandeel, winst = b["gemeld"]["ruw"], Decimal(b["aandeel"]["gemeld"]), Decimal(b[soort]["bedrag"])
-    d_aantal, d_aandeel = halve_eenheid([aantal]), afrondingsmarge(b["aandeel"]["gemeld"])
+    d_aantal, d_aandeel = b["gemeld"]["marge"], b["aandeel"]["marge"]
     laag, hoog = (aantal - d_aantal) * (per_aandeel - d_aandeel), (aantal + d_aantal) * (per_aandeel + d_aandeel)
     if laag <= winst + b[soort]["afronding"] and winst - b[soort]["afronding"] <= hoog:
         return None
-    if b["afgestoten"]:
-        return f"In {jaar} betreft de winst per aandeel voortgezette activiteiten, de winst ook beëindigde activiteiten."
     return f"In {jaar} is de winst niet gelijk aan het gemelde aantal aandelen maal de winst per aandeel, ook niet binnen de afronding."
 
 
@@ -205,27 +230,35 @@ def _sluit(jaar, b, soort):
 
 
 def _maat(inkoop, winst):
-    """De inkoop als percentage van de winst voor aandeelhouders."""
-    if winst is not None and Decimal(winst) <= 0:
+    """De inkoop als percentage van de winst voor aandeelhouders, alleen als beide in dezelfde valuta staan."""
+    if "waarde" in winst and Decimal(winst["waarde"]) <= 0:
         return {"verlies": True}
-    return {"waarde": str(Decimal(inkoop) / Decimal(winst) * 100)} if inkoop is not None and winst is not None else {}
+    if "waarde" not in inkoop or "waarde" not in winst:
+        return {}
+    if inkoop["valuta"] != winst["valuta"]:
+        return {"reden": f"De inkoop staat in {inkoop['valuta']}, de winst in {winst['valuta']}."}
+    return {"waarde": str(Decimal(inkoop["waarde"]) / Decimal(winst["waarde"]) * 100)}
+
+
+def _som(bedragen):
+    """De som van de bekende bedragen in één valuta, een ondergrens als er een jaar openblijft, of de reden waarom zij openblijft."""
+    bekend = [b for b in bedragen if "waarde" in b]
+    if not bekend:
+        return {"reden": bedragen[-1]["reden"]}
+    if len(valuta := sorted({b["valuta"] for b in bekend})) > 1:
+        return {"reden": f"De bedragen staan niet in één valuta: {' en '.join(valuta)}."}
+    return {"waarde": str(sum(Decimal(b["waarde"]) for b in bekend)), "valuta": valuta[0],
+            **({"grens": "minstens"} if len(bekend) < len(bedragen) else {})}
 
 
 def _totaal(boekjaren):
-    """Som van de inkoop gedeeld door de som van de winst. Een open jaar maakt de som van de inkoop een ondergrens."""
+    """Som van de inkoop gedeeld door de som van de winst. Een open jaar maakt de som van de inkoop een ondergrens en laat de winstsom open."""
     boekjaren = list(boekjaren)
-    inkoop = [Decimal(b["inkoop"]["waarde"]) for b in boekjaren if "waarde" in b["inkoop"]]
-    winst = [Decimal(b["moeder"]["bedrag"]) for b in boekjaren if "bedrag" in b["moeder"]]
-    grens = {"grens": "minstens"} if len(inkoop) < len(boekjaren) else {}
-    uit = {"inkoop": {"waarde": str(sum(inkoop)), **grens} if inkoop else {"reden": boekjaren[-1]["inkoop"]["reden"]}, "winst": {}, "maat": {}}
-    valuta = {b["moeder"]["valuta"] for b in boekjaren if "bedrag" in b["moeder"]}
-    if len(winst) == len(boekjaren) and len(valuta) == 1:
-        uit["winst"] = {"waarde": str(sum(winst))}
-        maat = _maat(uit["inkoop"].get("waarde"), uit["winst"]["waarde"])
-        uit["maat"] = {**maat, **(grens if "waarde" in maat else {})}
-    if len(valuta) > 1 and inkoop:
-        uit["inkoop"] = {"reden": "De bedragen staan niet in één valuta."}
-    return uit
+    inkoop, winst = _som([b["inkoop"] for b in boekjaren]), _som([_winst(b) for b in boekjaren])
+    if "grens" in winst:
+        winst = {"reden": "De winst voor aandeelhouders ontbreekt in minstens één boekjaar."}
+    maat = _maat(inkoop, winst)
+    return {"inkoop": inkoop, "winst": winst, "maat": {**maat, **({"grens": inkoop["grens"]} if "waarde" in maat and "grens" in inkoop else {})}}
 
 
 # ---------------------------------------------------------------- de vaststelling
