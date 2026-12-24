@@ -57,7 +57,7 @@ boekwaarde, die dezelfde normalisatie raken. Beide staan sinds 24 december 2026 
 nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren.
-Een tweede spec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/brug-van-winst-naar-kas/spec.md).
+Een tweede spec van 24 december 2026 is [Waarom wordt de winst wel of niet kas?](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md).
 Zij toont in een eigen kaart onder die over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
 gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
 ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor

@@ -21,7 +21,7 @@ door werkkapitaal, door belasting of door iets anders. Bij Netflix over 2021–2
 bedrijf 80.416 miljoen USD uit aan content en schreef het 72.178 af. Dat verschil verklaart
 meer dan het hele gat van 7.505 tussen winst en operationele kasstroom.
 
-In het gesprek met de forensisch accountant van [D2](../.archive/d2-rollen-en-opdracht/spec.md)
+In het gesprek met de forensisch accountant van [D2](../d2-rollen-en-opdracht/spec.md)
 stond dit elke keer onder "Wat ik miste": de rol vraagt of het pakket het verschil tussen
 winst en kas verklaart, en dat kan het nu niet.
 
@@ -29,8 +29,8 @@ De brug rust op de rekenrelaties van het kasstroomoverzicht in de publicatie. Di
 de operationele kasstroom uit in posten met elk een teken. In de [bronproef](#bronproef) sluit
 die uitsplitsing bij alle 21 onderzochte ondernemingen op het gemelde totaal.
 
-De kaart volgt het [ontwerp](../../../docs/ontwerp/design.md) en de
-[schets](../../../docs/ontwerp/brug-van-winst-naar-kas/kaart.html) met Netflix, Shell, Sligro
+De kaart volgt het [ontwerp](../../../../docs/ontwerp/design.md) en de
+[schets](../../../../docs/ontwerp/brug-van-winst-naar-kas/kaart.html) met Netflix, Shell, Sligro
 en Shell op een telefoon.
 
 ## Wat ik zie
@@ -147,7 +147,7 @@ niet-kasposten: dat vraagt een indeling per begrip die bij eigen posten niet te 
 
 Normalisatie levert per boekjaar de posten van de uitsplitsing met begrip, naam, teken,
 bedrag en bron, en wijst het startpunt aan. Analyse berekent de afgeleide eerste regel, de
-rangorde, de som over de periode en de status volgens de [architectuur](../../../CLAUDE.md#architectuur). Rapportage toont de
+rangorde, de som over de periode en de status volgens de [architectuur](../../../../CLAUDE.md#architectuur). Rapportage toont de
 opgeslagen uitkomst. Bestaande cijfers blijven gelijk.
 
 Ophalen haalt twee soorten labels erbij, elk als bronbestand van de levering:
