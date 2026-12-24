@@ -36,7 +36,7 @@ Herhalen: `docker build --build-context duiding=<gewijzigde kopie> frontend`.
 ### De olievraag met de definitieve opdracht
 
 De geopolitiek duider kreeg de gekopieerde opdracht voor Shell in een nieuwe sessie met webtoegang, uit een bestand gelezen.
-Het [antwoord](../../../../docs/onderzoek/duiding-d2-proef/antwoorden/9-shell-geopolitiek-definitief.md) heeft de vaste vorm en beide oogstregels.
+Het [antwoord](../../../../../docs/onderzoek/duiding-d2-proef/antwoorden/9-shell-geopolitiek-definitief.md) heeft de vaste vorm en beide oogstregels.
 De drie bronnen zijn daarna los geopend.
 
 | Bron | Onderbouwt |
@@ -59,3 +59,50 @@ De drie bronnen zijn daarna los geopend.
 - `scripts/check.sh` keurt de rollen niet; dat doet de build van de testomgeving en van de release. `release.sh` pusht `main` vóór die build:
   een fout die pas daar blijkt, staat dan op `main` maar gaat niet live.
 - De spec verwijst onder Bronproef nog naar de oude plek van de rollen en het sjabloon.
+
+<!-- promptmanager-loop-run-trace run=746 -->
+## Runspoor AIMM #151
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #151 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #151
+- Keten: `Implementation`
+- Branch: `delivery/run-746-d2-rollen-en-opdracht` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `bda3f9643ca9`, spec `eaf55fb2794c`
+
+### Release
+
+- Releasecommit: `1b6d42285787`
+- Mergecommit: `39ac3a188464`
+- Gedeployde commit: `39ac3a188464`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `16f82c733f0a`, spec `c9c65d05ff72`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `16f82c733f0a`, spec `c9c65d05ff72`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `16f82c733f0a`, spec `c9c65d05ff72`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `e30f6148e207` samengevoegd vóór de review: merge `48f8df8787f3`
+- Controles op het samengevoegde resultaat (item #12880): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `bda3f9643ca9`, spec `eaf55fb2794c`, bevindingen: 1
+  - laag: De rolkeuring accepteert een kop met uitsluitend spaties, zoals gereproduceerd door bij het kopiëren van Tegenstem de naam te wissen, waardoor een nieuwe rol zonder zichtbare naam in de keuzelijst verschijnt en de belegger de verkeerde specialist kan kiezen.
+
+### Acceptatieproeven
+
+- Versie `1b6d42285787`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-24 01:27:51: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

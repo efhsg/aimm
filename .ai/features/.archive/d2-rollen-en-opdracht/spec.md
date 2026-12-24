@@ -9,10 +9,10 @@
 Bij een aandeel kies ik één specialist, stel ik eventueel een eigen vraag en kopieer
 ik één opdracht. Plak ik die in een AI-sessie naar keuze, dan begint daar een gesprek
 met die specialist over dit bedrijf. De opdracht bevat de rol, de regels, mijn vraag,
-de vorm van het antwoord en het [cijferpakket](../.archive/d1-cijferpakket/spec.md)
+de vorm van het antwoord en het [cijferpakket](../d1-cijferpakket/spec.md)
 dat ik op dat moment zie. Ik hoef niets over te typen of aan te vullen.
 
-Dit is de tweede stap van [Duiding](../../../docs/onderzoek/duiding-versie-1-plan.md).
+Dit is de tweede stap van [Duiding](../../../../docs/onderzoek/duiding-versie-1-plan.md).
 Het gesprek loopt buiten AIMM. AIMM stuurt niets weg, bewaart niets en ziet het antwoord niet.
 
 Het gedeelde sjabloon bevat de vaste openingsvraag en vraagt bij elk wereldfeit
@@ -21,7 +21,7 @@ sectorkenner een uitspraak over de marge van een concurrent zelf controleren.
 
 Er blijft één ingang bij het aandeel: het venster van het cijferpakket. Daar kies ik
 tussen alleen de cijfers en een opdracht voor een specialist. Het venster toont de
-tekst die ik ga kopiëren. Het volgt het [ontwerp](../../../docs/ontwerp/design.md)
+tekst die ik ga kopiëren. Het volgt het [ontwerp](../../../../docs/ontwerp/design.md)
 en blijft bruikbaar op een telefoon en met het toetsenbord.
 
 ## Wat ik kies en meekrijg
@@ -57,7 +57,7 @@ Elke opdracht bevat dezelfde regels, ongeacht de rol.
 
 Het eerste antwoord heeft één vaste vorm, gelijk voor elke rol. Elk antwoord sluit
 af met de twee oogstregels: "De vergelijking die mijn lezing draagt" en "Wat ik miste".
-Daarmee kan [D3](../../../docs/onderzoek/duiding-versie-1-plan.md#stappen) de vondsten naast elkaar leggen.
+Daarmee kan [D3](../../../../docs/onderzoek/duiding-versie-1-plan.md#stappen) de vondsten naast elkaar leggen.
 
 ## Blijft werken
 
@@ -95,7 +95,7 @@ onderbouwen en welke uitspraken zonder bron zijn gebleven.
 ## Afbakening
 
 Rapportage stelt de opdracht samen uit bestaande tekst volgens de
-[architectuur](../../../CLAUDE.md#architectuur). Zij rekent en beslist niet.
+[architectuur](../../../../CLAUDE.md#architectuur). Zij rekent en beslist niet.
 Kiezen, bekijken en kopiëren starten geen verversing en geen externe opvraag.
 
 Geen model, sleutel of verzending naar een AI-dienst. Geen opslag van vragen,
@@ -106,9 +106,9 @@ of van het bedrijf. Geen nieuw of gewijzigd cijfer in modus 1. D3 is een werkwij
 
 ## Bronproef
 
-De [proef van 24 december 2026](../../../docs/onderzoek/duiding-d2-proef/README.md) stelde
-vijf opdrachten samen uit vijf [rollen](../../../duiding/rollen),
-één [sjabloon](../../../duiding/sjabloon.md) en het cijferpakket
+De [proef van 24 december 2026](../../../../docs/onderzoek/duiding-d2-proef/README.md) stelde
+vijf opdrachten samen uit vijf [rollen](../../../../duiding/rollen),
+één [sjabloon](../../../../duiding/sjabloon.md) en het cijferpakket
 dat AIMM op `main` toont. Elke opdracht ging als enig bericht naar een verse AI-sessie.
 Een script zocht elk getal uit het antwoord op in de opdracht.
 
@@ -132,7 +132,7 @@ kan verouderd zijn” geschrapt. De gedeelde bronregel volstaat. Hoe een sector
 werkt kan algemene vakkennis zijn. Een feit over een sectorgenoot is een wereldfeit.
 De openingsvraag uit deze spec hoort bij de begininhoud van het sjabloon.
 
-Een [herproef](../../../docs/onderzoek/duiding-d2-proef/README.md#herproef-na-de-specreview)
+Een [herproef](../../../../docs/onderzoek/duiding-d2-proef/README.md#herproef-na-de-specreview)
 met die teksten herhaalde drie proeven. Bij de olievraag gaf de geopolitiek duider
 drie bronnen die de genoemde feiten dragen, en liet hij de olieprijspiek van 2022
 weg: “niet met een gelezen bron nagegaan”. De sectorkenner noemde geen feit over

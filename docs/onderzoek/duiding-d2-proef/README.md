@@ -1,6 +1,6 @@
 # Proef D2 — rollen en opdracht
 
-Bronproef van 24 december 2026 bij de spec [D2 · Rollen en opdracht](../../../.ai/features/d2-rollen-en-opdracht/spec.md).
+Bronproef van 24 december 2026 bij de spec [D2 · Rollen en opdracht](../../../.ai/features/.archive/d2-rollen-en-opdracht/spec.md).
 Dit is onderzoek van vóór de bouw. De rollen en het sjabloon staan sindsdien in [duiding](../../../duiding);
 daar worden ze onderhouden.
 
@@ -71,7 +71,7 @@ De andere vier proeven zijn niet herhaald met het aangescherpte sjabloon.
 
 ## Herproef na de specreview
 
-De [specreview](../../../.ai/features/d2-rollen-en-opdracht/spec.md) scherpte de bronregel aan:
+De [specreview](../../../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) scherpte de bronregel aan:
 een feit over de wereld vervalt zonder gelezen bron, ook als de specialist het al wist.
 Alleen algemene vakkennis mag met het voorbehoud "eigen kennis, kan verouderd zijn".
 Het sjabloon en de sectorkenner hebben die tekst nu. Drie proeven zijn
