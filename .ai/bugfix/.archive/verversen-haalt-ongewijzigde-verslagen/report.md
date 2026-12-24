@@ -26,20 +26,20 @@ Kwaliteit en prijs rusten op het nieuwste jaarverslag. Het tweede punt weegt daa
 
 Verversen haalt elk verslag opnieuw op, ook als de bron het ongewijzigd noemt.
 
-- [`lever`](../../../backend/aimm/bronlevering.py) vraagt bij verversen de volledige levering
-  op. [`esef.levering`](../../../backend/aimm/ophalen/esef.py) haalt per verslag het
+- [`lever`](../../../../backend/aimm/bronlevering.py) vraagt bij verversen de volledige levering
+  op. [`esef.levering`](../../../../backend/aimm/ophalen/esef.py) haalt per verslag het
   feitenbestand en het rapportpakket bij het register (filings.xbrl.org).
-- [`haal`](../../../backend/aimm/ophalen/web.py) wacht 60 seconden en probeert het één keer
+- [`haal`](../../../../backend/aimm/ophalen/web.py) wacht 60 seconden en probeert het één keer
   opnieuw. Komt een bestand dan niet, dan ontbreekt het in de levering. Dat is zo bedoeld:
   Normalisatie ziet aan het register wat ontbreekt.
-- [`gegevensbasis`](../../../backend/aimm/normalisatie/__init__.py) laat een levering met een
+- [`gegevensbasis`](../../../../backend/aimm/normalisatie/__init__.py) laat een levering met een
   onbereikbaar bestand geen vollediger levering verdringen. Die bescherming is goed en blijft.
 
 Elk deel doet wat het moet. Samen maken zij de verversing zo zwak als de traagste download,
 terwijl de bron zelf zegt dat er niets te halen valt: het register meldt per verslag de
 SHA-256 van het rapportpakket, en de broncache bewaart elk bestand onder zijn SHA-256.
 
-De SEC heeft dezelfde opbouw: [`Sec.bijlagen`](../../../backend/aimm/ophalen/sec.py) haalt bij
+De SEC heeft dezelfde opbouw: [`Sec.bijlagen`](../../../../backend/aimm/ophalen/sec.py) haalt bij
 elke verversing de bijlagen van elke indiening opnieuw, en wat niet te bereiken is, ontbreekt.
 Vandaag leverde de SEC wel.
 
@@ -100,7 +100,7 @@ begint met het indieningsnummer (`0001065280-26-000034_cal.xml`).
    bron zelf, nooit op naam, datum of onderneming. Geen nieuwe bron, geen extra
    herhaalpogingen en geen samenvoegen van leveringen.
 
-**Besluit van Erwin.** De [architectuur](../../../CLAUDE.md#architectuur) zegt dat de
+**Besluit van Erwin.** De [architectuur](../../../../CLAUDE.md#architectuur) zegt dat de
 applicatie een levering hergebruikt "behalve bij uitdrukkelijk verversen". Dit rapport leest
 dat als: bij verversen beslist de bron opnieuw wat geldt. Een bestand dat de bron zelf
 ongewijzigd noemt, is dan geen oud gegeven. Erwin stond die lezing op 24 december 2026 toe.
@@ -220,3 +220,52 @@ In `test_bronlevering.py` noemt het nagebootste register nu een verslag; het was
 
 **Grens.** Is het gedeelde exemplaar beschadigd, dan weigert Opslag dezelfde inhoud ernaast te bewaren. De verversing
 stopt dan met die reden, ook als het lokale exemplaar intact is. Zie de eerste regel onder "Wat open blijft".
+
+<!-- promptmanager-loop-run-trace run=767 -->
+### Runspoor AIMM #172
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #172 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #172
+- Keten: `Bugfix`
+- Branch: `delivery/run-767-verversen-haalt-ongewijzigde-verslagen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `0345d0455cfa`, spec `dceb3c49baac`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-24 15:31:25 na een positieve acceptatieproef (item #13178).
+- Releasecommit: `ee2e0bb66081`
+- Mergecommit: `cefbd9e71e09`
+- Gedeployde commit: `cefbd9e71e09`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0345d0455cfa`, spec `dceb3c49baac`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0345d0455cfa`, spec `dceb3c49baac`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0345d0455cfa`, spec `dceb3c49baac`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e4f7b0704139`, spec `dceb3c49baac`, bevindingen: 2
+  - hoog: Ophalen start via Bewaard.lees zelf synchrone leesopdrachten bij Opslag, in strijd met de onafhankelijke modules uit CLAUDE.md en eis 6, waarbij de proef met Shell bovendien tien keer het eerdere ESEF-register liet lezen en controleren en die met Ahold vijf keer.
+  - hoog: De ontdubbeling van leveringen laat een lokale reservekopie de gedeelde cache overschrijven als vindplaats, waardoor bij een gesimuleerde beschadiging van alleen de lokale kopie van Aholds echte rapportpakket over 2025 de verversing het pakket opnieuw vroeg en bij bronweigering slechts 9 van 10 bes…
+  - Tegelijk met de controles (item #13166): controles green in 55 s, review in 101 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `0345d0455cfa`, spec `dceb3c49baac`, bevindingen: 2
+  - middel: De vergelijking beperkt zich tot attributes, waardoor een gesimuleerde wijziging van alleen het registerveld id bij een echt Shell-verslag het oude feitenbestand laat gelden ondanks de eis dat alle velden gelijk zijn, al vond ik zo'n wijziging niet in de bewaarde publicaties.
+  - middel: Bij Shell leest en controleert de verversing twee identieke feitenbestanden van samen 22,6 MB dubbel onder hun Britse en Nederlandse namen en laat zij vervolgens alle 20 hergebruikte bestanden van samen 525 MB opnieuw door de bewaarroutine controleren, wat extra tijd en geheugen kost zonder het bel…
+  - Tegelijk met de controles (item #13173): controles green in 70 s, review in 103 s
+
+#### Acceptatieproeven
+
+- Versie `ee2e0bb66081`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
