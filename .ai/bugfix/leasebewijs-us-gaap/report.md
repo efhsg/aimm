@@ -1,4 +1,4 @@
-# Kas blijft "vóór aflossing van financiële leases" terwijl het verslag bewijst dat die er niet zijn
+# Kas blijft "vóór aflossing van financiële leases" terwijl geen verslag financiële leases toelicht
 
 ## Symptoom
 
@@ -11,7 +11,7 @@ uitkomst die op de kas rust het voorbehoud "vóór aflossing van financiële lea
   de groepswinst (5.408) ligt.
 - **Prijs.** Het kasrendement (3,6% en 2,3%) en de uitkering (minstens 96% van de kas).
 
-De belegger leest zo een onzekerheid die het verslag zelf wegneemt. In het gesprek met de
+De belegger leest zo een onzekerheid die de verslagen zelf wegnemen. In het gesprek met de
 forensisch accountant van [D2](../../features/.archive/d2-rollen-en-opdracht/spec.md) werd dit
 voorbehoud de hoofdbevinding.
 
@@ -21,13 +21,18 @@ De [US GAAP-strategie](../../../backend/aimm/normalisatie/ondernemingen/kas/stra
 zoekt alleen de rechtstreekse post `us-gaap:FinanceLeasePrincipalPayments`. Zonder die post
 legt [`Opgave.neem`](../../../backend/aimm/normalisatie/ondernemingen/kasposten.py) vast:
 "Geen afzonderlijke XBRL-post". De strategie onderscheidt niet of de post ontbreekt omdat het
-verslag haar niet uitsplitst, of omdat de onderneming geen financiële leases heeft.
+verslag haar niet uitsplitst, of omdat de onderneming geen financiële leases toelicht.
 
-Netflix bewijst het tweede. In elk 10-K over 2019–2025 sluit de rekenrelatie van de
+Bij Netflix geldt het tweede. In elk 10-K over 2019–2025 sluit de rekenrelatie van de
 leasetoelichting: leasekosten (`us-gaap:LeaseCost`) = operationele leasekosten
-(`OperatingLeaseCost`) + kortlopende leasekosten (`ShortTermLeaseCost`). Het verslag bevat
-geen enkel standaardbegrip voor financiële leases. Onder US GAAP zijn de kosten van een
-financiële lease een verplicht deel van die toelichting (ASC 842-20-50-4).
+(`OperatingLeaseCost`) + kortlopende leasekosten (`ShortTermLeaseCost`). Geen van die zeven
+verslagen bevat een begrip, lid of tekst over financiële leases. Onder US GAAP zijn de kosten
+van een financiële lease een verplicht deel van die toelichting (ASC 842-20-50-4).
+
+Dezelfde vraag wordt op een tweede plek apart beslist. De
+[afschrijvingen](../../../backend/aimm/normalisatie/ondernemingen/afschrijvingen.py) maken de
+vervangingsbehoefte een bovengrens zodra de jaarlast op gebruiksrechten uit financiële leases
+ontbreekt.
 
 De [analyse](../../../backend/aimm/analyse/kasstroom.py) rekent al goed met wat zij krijgt:
 een bekende aftrek van nul neemt het voorbehoud weg, een ontbrekende houdt het in stand.
@@ -35,30 +40,33 @@ een bekende aftrek van nul neemt het voorbehoud weg, een ontbrekende houdt het i
 ## Bronproef
 
 Gelezen op 24 december 2026 in de broncache: het register en de vaste lijst `loop-65`, alle
-10-K's vanaf boekjaar 2019 van elf Amerikaanse ondernemingen, zonder de bank en de twee
-verzekeraars. Per verslag: de
-aflossingspost, elk ander standaardbegrip met `FinanceLease` in de naam en de rekenrelatie
-van `LeaseCost` met haar bedragen over het boekjaar.
+10-K's vanaf boekjaar 2019 van de twaalf Amerikaanse ondernemingen met het model "onderneming".
+Per verslag: de aflossingspost, elk begrip voor financiële leases of capital leases en de
+rekenrelatie van `LeaseCost` met haar bedragen. De kolom "nu" is wat AIMM per boekjaar
+vastlegt; een later verslag meldt vaak ook eerdere jaren.
 
-| Onderneming | Aflossing gemeld | Zonder aflossingspost | Uitkomst van de regel hieronder |
+| Onderneming | Aflossing nu bekend | Nu open | Uitkomst van de regel hieronder |
 |---|---|---|---|
-| Netflix | nooit | 2019–2025: leasekosten sluiten zonder financieel deel, geen feit over financiële leases | **bewezen nul, 2019–2025** |
-| Walmart, Disney, Ford | 2020–2026, 2020–2026, 2019–2025 | — | ongewijzigd |
-| Micron | 2020–2025 | 2026: verplichting uit financiële leases gemeld, geen leasekostenrelatie | open |
-| Philip Morris | 2021–2025 | 2019–2020: leasekosten sluiten zonder financieel deel, maar langlopende verplichting uit financiële leases 56 miljoen USD (2019) | open |
-| Alphabet | 2024–2025 | 2019–2023: leasekosten sluiten zonder financieel deel, maar verplichting uit financiële leases 2.086 (2021) en 2.142 (2022) miljoen USD | open |
-| Apple | nooit | 2020–2026: verplichting uit financiële leases, 1.456 miljoen USD in 2026 | open |
-| Nike | nooit | 2021–2026: alleen operationele leasebegrippen, geen totaal van leasekosten met rekenrelatie. Het verslag over 2020 meldt financiële leases onder begrippen van de oude standaard | open |
-| Genuine Parts | nooit | 2019–2025: geen totaal van leasekosten met rekenrelatie. Elk verslag meldt een overnamepost onder een begrip voor capital leases van de oude standaard | open |
-| UnitedHealth | nooit | 2019–2025: alleen operationele leasebegrippen, geen totaal van leasekosten met rekenrelatie | open |
+| Netflix | — | 2019–2025: leasekosten sluiten zonder financieel deel; geen verslag noemt financiële leases | **nul, afgeleid, 2019–2025** |
+| Walmart, Disney, Ford | alle jaren onder de nieuwe leasestandaard | — | ongewijzigd |
+| Philip Morris | 2019–2025 | — | ongewijzigd |
+| Alphabet | 2022–2025 | 2019–2021: verplichting uit financiële leases gemeld, geen aflossing | open |
+| Micron | 2020–2023 | 2024–2026: het nieuwste verslag meldt de aflossing niet meer | open |
+| Apple | — | 2020–2026: verplichting uit financiële leases, 1.456 miljoen USD in 2026 | open |
+| Nike, Genuine Parts, UnitedHealth | — | alleen operationele leasebegrippen, geen totaal van leasekosten met rekenrelatie | open |
+| NextEra | — | alleen Companyfacts, geen bijlagen met rekenrelaties | open |
 
-Alphabet en Philip Morris zijn de tegenproef: de leasekostenrelatie alleen bewijst niets.
-Een verslag kan financiële leases op de balans hebben en hun kosten buiten de tabel laten.
+Drie tegenproeven bepalen de regel:
 
-Nike is de tegenproef voor de omgekeerde route. Vanaf 2021 meldt Nike geen enkel begrip voor
-financiële leases, maar schrijft in elke leasetoelichting: "finance leases were not a material
-component of the Company's lease portfolio". Ze bestaan dus. Afwezigheid van begrippen alleen
-bewijst evenmin iets.
+- **Philip Morris: één verslag is niet genoeg.** In de 10-K's over 2019 en 2020 sluiten de
+  leasekosten zonder financieel deel. Het verslag over 2021 (0001413329-22-000011) meldt over
+  diezelfde jaren 15 en 19 miljoen USD aflossing.
+- **Alphabet: de leasekosten alleen zijn niet genoeg.** In de 10-K's over 2019–2023 sluiten de
+  leasekosten zonder financieel deel. Het verslag over 2022 (0001652044-23-000016) meldt een
+  verplichting uit financiële leases van 2.086 (2021) en 2.142 (2022) miljoen USD.
+- **Nike: afwezigheid van begrippen alleen is niet genoeg.** Vanaf 2021 meldt Nike geen enkel
+  begrip voor financiële leases, maar schrijft in elke leasetoelichting: "finance leases were
+  not a material component of the Company's lease portfolio". Ze bestaan dus.
 
 De leasekosten van Netflix in duizenden USD, uit het verslag waaruit AIMM de kasopgave van
 dat jaar neemt:
@@ -72,35 +80,47 @@ dat jaar neemt:
 | 2025 | 0001065280-26-000034 | 710.961 | 503.637 | 207.324 |
 
 Het verslag over 2018 (0001065280-19-000043) meldt nog verplichtingen uit financiële leases
-onder de oude standaard (28 miljoen USD). De jaren vóór 2019 blijven dus terecht open.
+onder de oude standaard (28 miljoen USD). De jaren vóór de nieuwe leasestandaard blijven open.
 
 ## Gewenst gedrag
 
-1. **De rechtstreekse post gaat voor.** Meldt een actuele opgave
-   `us-gaap:FinanceLeasePrincipalPayments`, dan verandert er niets.
-2. **Ontbreekt die post, dan is de aflossing nul als de publicatie dat zelf bewijst.** Dat
-   vraagt voor dezelfde publicatie, periode en groep alle drie:
-   - de rekenrelatie van `us-gaap:LeaseCost` bestaat en sluit op de gemelde bedragen;
+1. **De rechtstreekse post gaat voor.** Meldt enige publicatie over het boekjaar
+   `us-gaap:FinanceLeasePrincipalPayments`, dan verandert er niets en is er geen afgeleide nul.
+2. **Ontbreekt die post, dan is de aflossing nul als de verslagen geen financiële leases
+   toelichten.** Dat vraagt alle drie:
+   - in de publicatie van de kasopgave bestaat de rekenrelatie van `us-gaap:LeaseCost` voor
+     dezelfde periode en groep, en zij sluit op de gemelde bedragen;
    - elk deel is een standaardbegrip voor operationele, kortlopende of variabele leasekosten
      of voor inkomsten uit onderverhuur, vastgelegd in de
      [koppeltabel](../../../backend/aimm/normalisatie/tabellen/us-gaap.json). Een financieel,
-     eigen of onbekend deel is geen bewijs;
-   - de publicatie meldt geen enkel standaardbegrip voor financiële leases uit de
-     koppeltabel, ook niet op de balans of voor een ander jaar. Daartoe horen ook de
-     begrippen van de oude standaard (capital leases) en begrippen die financiële leases
-     met schuld of met operationele leases samennemen. De bouwer stelt de lijst vast uit de
-     taxonomie en toetst haar op de bronproef: Nike 2020 en Genuine Parts houden het bewijs
-     tegen.
-3. **Anders blijft de aflossing open**, met een reden die zegt wat het bewijs tegenhoudt:
-   het verslag meldt financiële leases zonder aflossing, of het licht zijn leasekosten niet
-   sluitend toe.
-4. **De belegger ziet het bewijs.** De regel toont 0 met de uitleg dat het verslag alleen
-   operationele leases toelicht. De herkomst wijst naar de leasekosten en hun delen met hun
-   bedragen. De nul is geen gerapporteerde post en staat er ook niet als zodanig.
-5. De keuze hoort in de US GAAP-strategie van de normalisatie, met de begrippen in de
+     eigen of onbekend deel houdt de nul tegen;
+   - geen enkele publicatie die het boekjaar meldt, bevat een standaardbegrip voor financiële
+     leases van de huurder. Dat geldt ook voor een begrip op de balans, voor een ander jaar,
+     als lid van een as of zonder bedrag, voor de begrippen van de oude standaard (capital
+     leases) en voor begrippen die financiële leases met schuld of met operationele leases
+     samennemen. Begrippen voor leasevorderingen van een verhuurder tellen niet.
+3. **Anders blijft de aflossing open**, met een reden die zegt wat de nul tegenhoudt: een
+   verslag meldt financiële leases zonder aflossing, of het licht zijn leasekosten niet
+   sluitend toe. Een ontbrekende of onleesbare bijlage geeft open, nooit nul.
+4. **De nul is een afleiding en zo staat zij er.** De regel toont 0 met de uitleg dat de
+   verslagen alleen operationele leases toelichten en dat een niet-materieel bedrag niet is
+   uitgesloten. De herkomst wijst naar de leasekosten en hun delen met hun bedragen. De
+   markering "afgeleid uit toelichting" gaat mee naar de kas, het kasrendement en de
+   uitkering, zoals bij de [leasebetaling onder IFRS](../../../backend/aimm/normalisatie/ondernemingen/leasebetalingen.py).
+   De nul is niet geschat.
+5. **Eén vaststelling, twee gebruikers.** Of de verslagen financiële leases toelichten, stelt
+   de normalisatie één keer vast. De aflossing en de jaarlast op gebruiksrechten bij de
+   vervangingsbehoefte gebruiken dezelfde uitkomst.
+6. De keuze hoort in de US GAAP-regels van de normalisatie, met de begrippen in de
    koppeltabel. Analyse, opslag en rapportage volgen wat zij krijgen. Geen herkenning op
    naam, geen uitzondering per onderneming, geen nieuwe bronopvraag en geen tekst uit een
    tekstblok. IFRS kent dit onderscheid niet en verandert niet.
+
+Wat de bouwer aantreft: de kasopgave van één publicatie bevat de leasekosten en de
+rekenrelaties van alle rollen, maar geen balansfeiten, geen feiten met een uitsplitsing en
+geen andere publicaties. De derde voorwaarde vraagt dus invoer die de strategie nu niet
+krijgt. Bij voortgezette activiteiten leest de [keuze van de kasopgave](../../../backend/aimm/normalisatie/ondernemingen/kasstroom.py)
+de bronposten van de leases; een nul zonder kaspost mag daar niet stuklopen of weer open raken.
 
 ## Acceptatie
 
@@ -116,23 +136,25 @@ onder de oude standaard (28 miljoen USD). De jaren vóór 2019 blijven dus terec
    | 2025 | 0 | 9.461 | 10.981 | minder |
 
    Over 2022–2025 blijft het 24.927 tegenover 29.593, 84,2%, minder kas dan winst. Het
-   voorbehoud "vóór aflossing van financiële leases" staat nergens meer: niet bij de kas, niet
-   bij het kasrendement (3,6% en 2,3%) en niet bij de uitkering. De herkomst van de nul toont
-   per jaar de drie bedragen uit de tabel hierboven. Bij tien jaar zijn ook 2019 en 2020
-   bewezen nul en blijven de jaren vóór 2019 open.
-2. Toon op de opgeslagen selectie en het register dat geen andere onderneming uit de
-   bronproef een bewezen nul krijgt en dat de gemelde aflossingen van Walmart, Disney, Ford,
-   Micron, Philip Morris en Alphabet gelijk blijven. Verklaar elke andere gewijzigde
-   beleggersuitkomst vanuit de bron.
-3. Bewaar de kleinste proef voor het ernstigste risico, een onterechte nul: dezelfde sluitende
-   leasekosten zonder financieel deel geven nul, en blijven open zodra de publicatie één
-   standaardbegrip voor financiële leases meldt (Alphabet 2021).
+   voorbehoud "vóór aflossing van financiële leases" staat nergens meer. In de plaats daarvan
+   staat "afgeleid uit toelichting" bij de kas, het kasrendement (3,6% en 2,3%) en de
+   uitkering. De herkomst van de nul toont per jaar de drie bedragen uit de tabel hierboven.
+   Bij tien jaar zijn ook 2019 en 2020 nul en blijven de jaren vóór 2019 open.
+2. Toon op de opgeslagen selectie en het register dat geen andere onderneming een afgeleide
+   nul krijgt en dat elke nu bekende aflossing per boekjaar gelijk blijft. Verklaar elke
+   andere gewijzigde beleggersuitkomst vanuit de bron, ook bij de vervangingsbehoefte.
+3. Bewaar de kleinste proef voor het ernstigste risico, een onterechte nul. Dezelfde sluitende
+   leasekosten zonder financieel deel geven nul. Zij blijven open zodra een andere publicatie
+   over hetzelfde boekjaar de aflossing meldt (Philip Morris 2019) of één begrip voor
+   financiële leases bevat (Alphabet 2021: de leasekosten uit 0001652044-24-000022, de
+   verplichting uit 0001652044-23-000016).
 
 ## Buiten deze reparatie
 
 - **Nike, Genuine Parts en UnitedHealth** blijven open. Zonder sluitend totaal van de
-  leasekosten rest alleen de afwezigheid van begrippen, en Nike laat zien dat die niets
-  bewijst. Een bewezen nul zou daar onwaar zijn.
-- **Apple, en Micron in 2026,** hebben financiële leases zonder afzonderlijke aflossing. Die
-  blijft open.
-- **Jaren vóór 2019** vallen onder de oude leasestandaard.
+  leasekosten rest alleen de afwezigheid van begrippen, en Nike laat zien dat die niets zegt.
+- **Apple, Alphabet 2019–2021 en Micron 2024–2026** hebben financiële leases zonder bruikbare
+  aflossing. Bij Micron melden oudere verslagen 155 en 323 miljoen USD over 2024 en 2025; het
+  nieuwste verslag bevestigt die niet. Dat is een bestaand, apart gemis.
+- **NextEra** heeft geen bijlagen met rekenrelaties.
+- **Jaren vóór de nieuwe leasestandaard**, per onderneming verschillend.
