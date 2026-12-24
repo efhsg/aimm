@@ -49,8 +49,9 @@ per aandeel om voor splitsingen die uit de jaarverslagen zelf blijken, los van k
 Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de opdracht van D2 sinds
 24 december 2026. Erwin accepteerde D2 die dag.
 
-**Voorstel voor de volgende stap** is stap 11. De ronde van D3 wijst daarheen: vier bedrijven misten aandelen,
-dividend en inkoop, en de nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
+**Voorstel voor de volgende stap** is [stap 11](../.ai/features/11-kapitaalallocatie/spec.md), met een conceptspec van
+24 december 2026. De ronde van D3 wijst daarheen: vier bedrijven misten aandelen, dividend en inkoop, en de
+nieuwe kaart laat het verschil tussen groepswinst en winst per aandeel nog onverklaard.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
 gesprekken modus 1 verbeteren.
 Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
@@ -98,7 +99,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 | 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
 | · [Groeit de winst mee met de omzet?](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md) | Groeit de winst mee met de omzet, en komt die groei bij mij als aandeelhouder aan? | Ik zie de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel over dezelfde jaren naast elkaar, met het verloop per jaar. Bij Ahold Delhaize over 2021–2025: +22,2%, +6,7%, +0,8% en +15,2%. Een boekjaar van 53 weken krijgt een voorbehoud bij de groei. Bij Netflix is de winst per aandeel omgerekend voor de splitsing: +125,1%. Geen nieuwe bron. Gebouwd en geaccepteerd. |
 | 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
-| 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
+| 11 · [Kapitaalallocatie](../.ai/features/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, de groei van winst en kas in totaal en per aandeel, en wat het bedrijf voor inkoop betaalde. Bij Ahold Delhaize daalde het aantal over 2021–2025 met 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Concept. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Fundament onder de volgende stappen
