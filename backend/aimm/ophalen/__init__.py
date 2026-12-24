@@ -1,9 +1,9 @@
 """Jaarleveringen ophalen op basis van een bronidentificatie."""
 
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
-from ..brondata import Bronbestand
+from ..brondata import Bewaard, Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
 from . import esef
@@ -40,9 +40,11 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
     return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
-def haal_aanvulling(bron: str, identificatie) -> Iterable[tuple[str, Bronbestand]]:
+def haal_aanvulling(bron: str, identificatie, eerdere: Sequence[dict[str, Bewaard]] = ()) -> Iterable[tuple[str, Bronbestand]]:
+    """De bestanden van deze bron. `eerdere` noemt per eerdere levering, de nieuwste eerst, haar bestanden: een verslag
+    dat de bron ongewijzigd noemt, komt daaruit, met zijn eigen ophaaltijd. Elke lijst wordt opnieuw opgehaald."""
     if bron == "ESEF":
-        return esef.levering(*identificatie)
+        return esef.levering(*identificatie, eerdere)
     if bron == "ESEF-register":
         return esef.register(str(identificatie)).items()
     if bron == "GLEIF":
@@ -54,8 +56,9 @@ def haal_aanvulling(bron: str, identificatie) -> Iterable[tuple[str, Bronbestand
         if bron == "SEC-indieningen":
             return sec.lijsten(identificatie).items()
         if bron == "SEC-berichten":
-            return [b for cik, dossiers in identificatie.items() for b in sec.bijlagen(cik, dossiers, ("_htm.xml",)).items()]
+            return [b for cik, dossiers in identificatie.items()
+                    for b in sec.bijlagen(cik, dossiers, ("_htm.xml",), eerdere=eerdere).items()]
         if bron == "SEC-bijlagen":
-            return sec.bijlagen(*identificatie).items()
+            return sec.bijlagen(*identificatie, eerdere=eerdere).items()
         return sec.levering(int(identificatie)).items()
     raise ValueError(f"Onbekende bron: {bron}")

@@ -47,12 +47,24 @@ class Sec:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
         return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
-    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_lab.xml", "_htm.xml")):
-        """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt."""
+    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_lab.xml", "_htm.xml"), eerdere=()):
+        """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt.
+
+        De SEC wijzigt de documenten van een indiening niet: een correctie na acceptatie raakt alleen de kopgegevens
+        (EDGAR PDS Technical Specification, "No document text is updated in a PAC"). Een bijlage uit `eerdere` onder
+        hetzelfde indieningsnummer geldt daarom nog. De index is alleen nodig als er een ontbreekt."""
+        def bewaard(naam):
+            return next(filter(None, (b[naam].lees() for b in eerdere if naam in b)), None)
+
         bestanden = {}
         for nummer in dossiers:
             if not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", nummer):
                 raise ValueError("Ongeldig SEC-dossiernummer.")
+            schema_telt = [".xsd"] if "_pre.xml" in soorten else []
+            bekend = {nummer + s: b for s in (*soorten, *schema_telt) if (b := bewaard(nummer + s))}
+            bestanden.update(bekend)
+            if all(nummer + soort in bekend for soort in soorten):
+                continue
             pad = f"/Archives/edgar/data/{cik}/{nummer.replace('-', '')}/"
             index = self._archief(pad + nummer + "-index.htm")
             if not index.inhoud:
@@ -68,11 +80,13 @@ class Sec:
             # Een SEC-schema kan de presentatie, de berekeningen en de labels zelf bevatten.
             if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml", "_lab.xml")):
                 schemas = set(re.findall(map_ + r'([\w.-]+\.xsd)["\']', html, re.I))
-                if len(schemas) == 1:
+                if len(schemas) == 1 and nummer + ".xsd" not in bekend:
                     schema = self._archief(pad + schemas.pop())
                     if schema.inhoud:
                         bestanden[nummer + ".xsd"] = Bronbestand(schema.opgehaald_op, schema.inhoud)
             for soort in soorten:
+                if nummer + soort in bekend:
+                    continue
                 namen = [naam for naam in links if naam.lower().endswith(soort)]
                 if soort == "_htm.xml" and not namen:
                     namen = list(instanties)

@@ -94,11 +94,35 @@ def register(lei):
     return {"ESEF-register": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
-def levering(lei, register):
+def _opgehaald(pad):
+    antwoord = jaarverslag(pad)
+    return None if antwoord.inhoud is None else Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+
+
+def _pakket(opgave, eerdere):
+    """Het bewaarde rapportpakket met de SHA-256 die het register voor dit verslag meldt, of None."""
+    gelijk = (b for bestanden in eerdere for b in bestanden.values() if b.sha256 == opgave.get("sha256"))
+    return next(filter(None, (b.lees() for b in gelijk)), None)
+
+
+def _feitenbestand(opgave, eerdere):
+    """Het bewaarde feitenbestand uit een levering waarvan het register het verslag exact zo beschrijft, of None."""
+    pad = opgave["json_url"]
+    for bestanden in eerdere:
+        if pad in bestanden and "ESEF-register" in bestanden and (register := bestanden["ESEF-register"].lees()):
+            if any(regel["attributes"] == opgave for regel in json.loads(register.inhoud)["data"]):
+                if bestand := bestanden[pad].lees():
+                    return bestand
+    return None
+
+
+def levering(lei, register, eerdere=()):
     """Lever de bestanden die dit al ontvangen register noemt één voor één, identieke pakketten eenmaal.
 
     Per pakket volstaan één feitenbestand en één rapportpakket. Is een bestand onbereikbaar, dan volgt dat van de
-    volgende indiening van hetzelfde pakket. Normalisatie ziet aan het register wat daarna nog ontbreekt."""
+    volgende indiening van hetzelfde pakket. Normalisatie ziet aan het register wat daarna nog ontbreekt.
+    Wat het register ongewijzigd noemt, komt uit `eerdere`; pas als dat voor geen indiening van het pakket lukt,
+    volgt een opvraag."""
     try:
         lijst = json.loads(register)
         regels = lijst["data"]
@@ -110,24 +134,25 @@ def levering(lei, register):
             pakketten.setdefault((p["period_end"], p.get("sha256") or p.get("json_url")), []).append(p)
         ontvangen, taxonomieen = set(), {None}
         for versies in pakketten.values():
-            for soort in ("json_url", "package_url"):
-                for pad in dict.fromkeys(p.get(soort) for p in versies):
-                    if not isinstance(pad, str) or not pad.startswith(f"/{lei}/") or ".." in pad:
-                        continue
-                    if pad in ontvangen:
-                        break
-                    antwoord = jaarverslag(pad)
-                    if antwoord.inhoud is not None:
-                        ontvangen.add(pad)
-                        yield pad, Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
-                        if soort == "json_url" and (versie := _taxonomie(antwoord.inhoud)) not in taxonomieen:
-                            taxonomieen.add(versie)
-                            labels = ifrs_labels(versie)
-                            # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM de naam van het begrip.
-                            if labels.inhoud is not None:
-                                yield f"IFRS-labels {versie}", Bronbestand(labels.opgehaald_op, labels.inhoud)
-                        break
-                else:
+            for soort, bewaard in (("json_url", _feitenbestand), ("package_url", _pakket)):
+                opgaven = {}
+                for p in versies:
+                    if isinstance(pad := p.get(soort), str) and pad.startswith(f"/{lei}/") and ".." not in pad:
+                        opgaven.setdefault(pad, p)
+                if opgaven.keys() & ontvangen:
+                    continue
+                gevonden = (next(((pad, b) for pad, p in opgaven.items() if (b := bewaard(p, eerdere))), None)
+                            or next(((pad, b) for pad in opgaven if (b := _opgehaald(pad))), None))
+                if gevonden is None:
                     break  # zonder feitenbestand is het rapportpakket niet te gebruiken
+                pad, bestand = gevonden
+                ontvangen.add(pad)
+                yield pad, bestand
+                if soort == "json_url" and (versie := _taxonomie(bestand.inhoud)) not in taxonomieen:
+                    taxonomieen.add(versie)
+                    labels = ifrs_labels(versie)
+                    # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM de naam van het begrip.
+                    if labels.inhoud is not None:
+                        yield f"IFRS-labels {versie}", Bronbestand(labels.opgehaald_op, labels.inhoud)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout

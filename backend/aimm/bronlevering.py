@@ -74,6 +74,9 @@ class Gedeeld:
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, *self.zoek)
 
+    def eerdere(self, sleutels):
+        return self.cache.eerdere(sleutels, *self.zoek)
+
     def bevestigingen(self):
         return bevestigingen(self.cache, *self.zoek)
 
@@ -107,8 +110,11 @@ def lever(opslag, isin, code, *, ververs=False):
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
+    `eerdere(sleutels)`, `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
+
+    Bij het ophalen beslist de bron opnieuw wat geldt. Ophalen krijgt daarvoor de eerdere leveringen van de
+    onderneming mee: een verslag dat de bron ongewijzigd noemt, komt daaruit en niet opnieuw van de bron.
 
     Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; die houdt de levering nooit tegen.
 
@@ -141,6 +147,7 @@ def lever(opslag, isin, code, *, ververs=False):
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
 
+        eerdere = opslag.eerdere({sleutel, *vervangt})
         # Elke bron eenmaal; Normalisatie kiest de volgende op grond van wat er al is.
         while bronnen := {b: i for b, i in normalisatie.aanvullende_bronnen(kenmerken, bestanden).items()
                           if b not in opgevraagd}:
@@ -151,14 +158,14 @@ def lever(opslag, isin, code, *, ververs=False):
         bijlagen = []
         for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
             opgevraagd.append(bron)
-            for naam, bestand in haal_aanvulling(bron, identificatie):
+            for naam, bestand in haal_aanvulling(bron, identificatie, eerdere):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
         try:
             while bronnen := {b: i for b, i in normalisatie.tussentijdse_bronnen(kenmerken, bestanden).items()
                               if b not in opgevraagd}:
                 for bron, identificatie in bronnen.items():
                     opgevraagd.append(bron)
-                    bestanden.update(haal_aanvulling(bron, identificatie))
+                    bestanden.update(haal_aanvulling(bron, identificatie, eerdere))
         except (AttributeError, KeyError, TypeError, ValueError) as fout:
             # Zonder tussentijdse berichten blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
             reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."

@@ -137,3 +137,56 @@ Het register van de eerdere levering staat als bestand `ESEF-register` in die le
 - **De onvolledige leveringen van vandaag** in het register. De bestaande opruimregels gelden.
 - **Verversen zonder klik**, bijvoorbeeld als alleen een labelbestand ontbreekt.
 - **Nederlandse labels** van de IFRS-taxonomie.
+
+## Reparatie
+
+**Oorzaak.** Ophalen kende bij een verversing alleen de lijst van de bron en niet wat Opslag al had. Het kon
+daardoor niet vaststellen dat een verslag ongewijzigd was.
+
+**Herstel.** `lever` vraagt Opslag om de eerdere leveringen van de onderneming (`eerdere`) en geeft die door aan
+Ophalen. Alle leveringen tellen: uit het register, de vaste lijsten en de database, ook als ze niet zijn gekozen. Een
+verslag dat een onvolledige verversing wel binnenhaalde, hoeft dus niet opnieuw. Opslag leest en controleert elk bestand.
+
+- *ESEF.* Het pakket komt uit de cache op de SHA-256 van het register. Het feitenbestand komt uit een levering waarvan
+  het register alle velden van het verslag gelijk beschrijft. Is hetzelfde pakket in meer landen ingediend, dan volstaat
+  één bewaard exemplaar en volgt pas daarna een opvraag.
+- *SEC.* De bijlagen komen uit de cache op het indieningsnummer, ook die van tussentijdse berichten. De index wordt
+  alleen gevraagd als een bijlage ontbreekt. Is de index onbereikbaar, dan blijven de bewaarde bijlagen in de levering.
+- Een hergebruikt bestand houdt zijn ophaaltijd. De levering telt als ververst door de nieuwe lijsten.
+- De lezing van Erwin staat in één zin in `CLAUDE.md`. Normalisatie en de keuze van de gegevensbasis zijn ongewijzigd.
+
+**Onderbouwing SEC.** De [EDGAR PDS Technical Specification](https://www.sec.gov/files/edgar/pds_dissemination_spec.pdf)
+zegt over correcties na acceptatie: "No document text is updated in a PAC". Ze raken alleen kopgegevens, het
+formuliertype of een verwijdering. Een [tekstwijziging vraagt een nieuwe indiening](https://www.sec.gov/submit-filings/filer-support-resources/how-do-i-guides/correct-or-delete-filing).
+Die pagina noemt één uitzondering: in zeer zeldzame gevallen verwijdert of schrapt de SEC zelf (delen van) een indiening.
+Sec.gov weigerde het rechtstreeks lezen (HTTP 403). De citaten komen uit zoekresultaten van sec.gov.
+
+### Bewijs
+
+| Proef | Uitkomst |
+|---|---|
+| Acceptatie 1, via `lever` op de broncache; de bron levert lijsten en labels en weigert elk verslag | Shell 20 van 20 en Ahold Delhaize 10 van 10 uit de cache, geen verzoek om een verslag, nieuwe levering gekozen |
+| Dezelfde proef op alle 32 ondernemingen in register en `loop-65` (ook banken, verzekeraars en SEC) | Geen bestand minder dan de grootste eerdere levering, geen verslag of bijlage gevraagd, nieuwe levering steeds gekozen |
+| Verschil in jaarcijfers met de eerdere volledige levering | Alleen bij Shell en Ahold Delhaize, en alleen namen van posten |
+| Acceptatie 2, echte bronnen in de testomgeving | Beide klaar binnen 36 seconden, zonder melding. "Opgehaald op 24 december 2026". Post 2 van Shell en post 1 van Ahold Delhaize dragen de Engelse naam. Bedragen 117.780, 265.259, +147.479 en 10.694, 31.257, +20.563 |
+| Acceptatie 3, andere SHA-256 of andere beschrijving voor 2025, bron weigert | Dat verslag is gevraagd en ontbreekt. De oudere levering blijft, met de melding "jaarverslag 2025" |
+| Acceptatie 4, `vergelijk.sh c70415a` | `loop-65`: alles gelijk, 140 van 140 |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | 312 tests geslaagd, A1 zonder bevinding, 36 van 36 leveringen groen (20 lijst, 16 register) |
+
+De blijvende test staat in `test_esef.py`: ongewijzigd, andere hash, andere beschrijving en een onleesbaar bestand.
+Bij de proef op het scherm stond de Londense notering van Shell (SHEL.LSE) klaar; de levering is dezelfde als bij SHELL.AS.
+`proef_overgang.sh` strandde op de labelopvraag, die haar nabootsing niet kende. Dat is met één regel hersteld.
+
+**Routes.** **Opnieuw ophalen** (scherm en database) en `broncache.sh verversen` lopen beide via `lever`. De eerste is
+met echte bronnen beproefd. Van de tweede is de opslagklasse `Gedeeld` beproefd, niet het script zelf.
+
+### Wat open blijft
+
+- **Een beschadigd bestand.** Hoort het bij de gekozen levering, dan stopt de verversing vóór elke opvraag, zoals de
+  architectuur vraagt. Hoort het bij een andere levering, dan wordt het opgehaald. Levert de bron dezelfde inhoud, dan
+  weigert Opslag die naast het beschadigde bestand te bewaren en mislukt de verversing met die reden. Die bescherming bleef.
+- **Labelbestanden** worden bij elke verversing opgehaald, zoals gevraagd. Is de taxonomiesite dan onbereikbaar,
+  dan toont de nieuwe levering weer de technische namen. De bedragen blijven gelijk.
+- **Een nieuw verslag** moet nog steeds van het register komen. Lukt dat niet, dan blijft de oudere levering gelden.
+- **`vergelijk.sh` op het register** is niet gedraaid: het script vergelijkt alleen lijsten. Normalisatie en Analyse
+  zijn niet gewijzigd.

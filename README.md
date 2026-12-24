@@ -270,7 +270,9 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
 - **Aanvullen** hergebruikt een levering van de onderneming uit de gekozen lijst, een andere lijst
   of de meegegeven lokale cache (zelfde opbouw, bijvoorbeeld een herstelde back-up) zonder
   bronverzoek. Alleen als Opslag bevestigt dat er geen levering is, haalt `lever` de onderneming op.
-- **Verversen** raadpleegt eerst Opslag en haalt daarna alleen deze onderneming opnieuw op.
+- **Verversen** raadpleegt eerst Opslag en vraagt daarna alleen voor deze onderneming de bronnen opnieuw. Een verslag
+  dat de bron ongewijzigd noemt, komt uit de broncache met zijn eigen ophaaltijd: bij ESEF op de SHA-256 van het
+  pakket en de beschrijving in het register, bij de SEC op het indieningsnummer. **Opnieuw ophalen** werkt net zo.
 - Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
   opdracht vóór elke opvraag. Dat geldt ook als de lijsten bij het ISIN verschillende bevestigde
   ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming. Een

@@ -8,6 +8,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from errno import EISDIR, ENOTDIR
+from functools import partial
 from hashlib import file_digest, sha256
 from pathlib import Path
 from shutil import copyfile
@@ -22,7 +23,7 @@ except ModuleNotFoundError:
     # De broncache heeft alleen de standaardbibliotheek nodig; de beheeropdracht draait zo op de host.
     Connection = dict_row = Jsonb = None
 
-from .brondata import IDENTIFICATIE, Bronbestand, Levering
+from .brondata import IDENTIFICATIE, Bewaard, Bronbestand, Levering
 from .noteringen import Notering
 
 
@@ -586,6 +587,24 @@ class Broncache:
                 item = {**bewijs(deel), "plek": _plek(deel)}
                 uit.setdefault(kenmerk(item), (v.cache, item, set()))[2].update(deel.get("vervangt", ()))
         return list(uit.values())
+
+    def _bewaard(self, item):
+        def lees(b):
+            try:
+                return next(self._gelezen({**item, "bestanden": [b]}))[1]
+            except Bronfout:
+                return None  # de bron levert het opnieuw
+
+        return {b["bron"]: Bewaard(b["sha256"], partial(lees, b)) for b in item["bestanden"]}
+
+    def eerdere(self, ondernemingen, *zoek, ook=()):
+        """De bestanden van elke levering onder deze sleutels, de nieuwste levering eerst, uit elke vindplaats en uit
+        `ook` (leveringen in de database). Hergebruik kan per bestand, ook uit een levering die niet is gekozen."""
+        vermeldingen = [Vermelding(self, None, item) for item in ook] + [
+            v for v in self._vermeldingen(*zoek) if v.item["onderneming"] in ondernemingen]
+        uniek = {kenmerk(v.item): v for v in vermeldingen}.values()
+        return [v.cache._bewaard(v.item) for v in sorted(
+            uniek, key=lambda v: max(_moment(b["opgehaald_op"]) for b in v.item["bestanden"]), reverse=True)]
 
     # ------------------------------------------------------------ bewaren
 
