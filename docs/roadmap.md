@@ -42,8 +42,9 @@ Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen
 23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
 Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07e, 07g en 07h zijn gebouwd.
 
-**Voorstel voor de volgende stap** is een spec voor "Groeit de winst mee met de omzet?". Die vondst kwam in de
-[eerste ronde van D3](onderzoek/duiding-oogst/ronde-1/README.md) bij vijf bedrijven terug en vraagt geen nieuwe bron.
+**Voorstel voor de volgende stap** is [Groeit de winst mee met de omzet?](../.ai/features/groei-van-omzet-tot-winst/spec.md).
+Die vondst kwam in de [eerste ronde van D3](onderzoek/duiding-oogst/ronde-1/README.md) bij vijf bedrijven terug en vraagt
+geen nieuwe bron. De conceptspec is van 24 december 2026.
 Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de opdracht van D2 sinds
 24 december 2026. Erwin accepteerde D2 die dag.
 Erwin koos op 22 december 2026 voor duiding vóór stap 10 en 11, omdat de vondsten uit die
@@ -91,6 +92,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. |
 | 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
+| · [Groeit de winst mee met de omzet?](../.ai/features/groei-van-omzet-tot-winst/spec.md) | Groeit de winst mee met de omzet, en komt die groei bij mij als aandeelhouder aan? | Ik zie de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel over dezelfde jaren naast elkaar, met het verloop per jaar. Bij Ahold Delhaize over 2021–2025: +22,2%, +6,7%, +0,8% en +15,2%. Een boekjaar van 53 weken krijgt een voorbehoud bij de groei. Geen nieuwe bron. Concept. |
 | 10 · Weerbaarheid | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie kas, volledige bruto schuld inclusief leases en rentedekking door de jaren heen. Bij een onvolledige schuldopgave zie ik wat ontbreekt en welke andere conclusies standhouden. |
 | 11 · Kapitaalallocatie | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik vergelijk de groei van de totale vrije kasstroom met die per aandeel. Ik zie het dividend per aandeel. De aantallen ingekochte en uitgegeven aandelen laten zien in hoeverre inkoop verwatering compenseerde. Een oordeel over de inkoopprijs vereist een waardering. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
