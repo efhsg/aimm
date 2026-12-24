@@ -103,8 +103,8 @@ begint met het indieningsnummer (`0001065280-26-000034_cal.xml`).
 **Besluit van Erwin.** De [architectuur](../../../CLAUDE.md#architectuur) zegt dat de
 applicatie een levering hergebruikt "behalve bij uitdrukkelijk verversen". Dit rapport leest
 dat als: bij verversen beslist de bron opnieuw wat geldt. Een bestand dat de bron zelf
-ongewijzigd noemt, is dan geen oud gegeven. Staat Erwin die lezing toe, dan legt de bouwer
-haar in één zin in de architectuur vast. Zonder dat besluit bouwt niemand dit.
+ongewijzigd noemt, is dan geen oud gegeven. Erwin stond die lezing op 24 december 2026 toe.
+De bouwer legt haar in één zin in de architectuur vast en wijzigt daar verder niets.
 
 Wat de bouwer aantreft: `lever` kent bij verversen de bestaande levering al
 (`opslag.beschikbaar`). `Broncache.heeft(digest)` zegt of een bestand met die hash er staat.
