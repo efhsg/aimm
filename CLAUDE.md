@@ -119,7 +119,8 @@ Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-e
 Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
 kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
 welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
-een korte proef met een controleerbare uitkomst.
+een korte proef met een controleerbare uitkomst, te bewijzen met de leveringen in de
+gedeelde broncache. Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
 
 Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
 logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
