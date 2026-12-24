@@ -1,6 +1,6 @@
 # D4 — Geïntegreerde dialoog bij een aandeel
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -19,6 +19,16 @@ de opgeslagen analyses. Het bestaande kopiëren blijft beschikbaar.
 [Ontwerp](../../../docs/ontwerp/dialoog/design.md) en [klikproef](../../../docs/ontwerp/dialoog/voorbeeld.html)
 tonen ook latere verrijkingen. De onderstaande afbakening geldt voor D4.
 
+Leg [besluit 3 van Erwin](../../../docs/onderzoek/verhaalmodus.md#L34-L37)
+vast in [CLAUDE.md](../../../CLAUDE.md#architectuur). Duiding wordt de zesde
+module en verzorgt het gesprek met Codex. Voor de cijfers krijgt Duiding via
+Opslag per beurt het D1-pakket dat ik vóór verzending zie. Rapportage gebruikt
+voor kopiëren en dialoog dezelfde pakketdefinitie op basis van de vastgelegde
+analyse-uitkomsten.
+Duiding bewaart de gebruikte bronnen en schrijft alleen haar eigen uitkomst.
+Pas de [roadmap](../../../docs/roadmap.md#L231)
+en het [dialoogontwerp](../../../docs/ontwerp/dialoog/design.md#L87-L95) hierop aan.
+
 ## Eén gesprek naast de cijfers
 
 - **Dialoog** in de kop opent bij Verdienkracht en Prijs de gesprekken van deze
@@ -31,7 +41,8 @@ tonen ook latere verrijkingen. De onderstaande afbakening geldt voor D4.
   Het wisselen van notering neemt geen vraag, antwoord of sessie mee.
 - Op een breed scherm blijven kaart en gesprek naast elkaar leesbaar. Ik kan
   vergroten en terugkeren. Op de telefoon opent de dialoog groot. **Toon cijfers**
-  brengt me naar de besproken kaart. Bij terugkeer staat mijn concept er nog.
+  brengt me naar de besproken kaart. Ik zie de periode van het gesprek en
+  bij een afwijking ook die van de kaart. Bij terugkeer staat mijn concept er nog.
   Ook wisselen tussen de twee tabbladen van dezelfde notering behoudt het concept.
   De bediening werkt met het toetsenbord en volgt de [huisstijl](../../../frontend/app/globals.css).
 - Ik kies één van de vijf D2-rollen. De rol blijft gekozen tot ik wissel.
@@ -43,7 +54,7 @@ tonen ook latere verrijkingen. De onderstaande afbakening geldt voor D4.
 
 1. Ik schrijf in de compacte Tiptap-editor met nadruk, lijsten en citaten.
    Enter begint een alinea. Ik kan de openingsvraag van D2 invoegen en aanpassen.
-   Via **Bespreek deze kaart** kan ik een volgende kaart uit dezelfde gegevensversie
+   Via **Bespreek deze kaart** kan ik een volgende kaart uit dezelfde periode en gegevensversie
    toevoegen. De geselecteerde kaarten zijn zichtbaar en afzonderlijk te verwijderen.
    Verwijderen uit de selectie verandert het onderliggende D1-pakket niet.
 2. **Wat stuur ik mee?** toont vóór verzending de opdracht met rol, regels,
@@ -81,12 +92,13 @@ de meegegeven gegevens horen openen als AIMM-bron. Is bewijs onleesbaar,
 dan staat de reden erbij. Een nieuwe publicatie mag het oude bewijs nooit
 stilzwijgend vervangen.
 
-**Nieuwere cijfers beschikbaar.** Ik kan doorgaan op de oude basis of expliciet
-overstappen voor het vervolg. Bij overstappen zie ik welke datums veranderen.
+**Andere periode of gegevensversie.** Een andere schermperiode of nieuwere
+cijfers veranderen het gesprek niet. Ik zie welke periode of datums verschillen
+en kan doorgaan op de oude basis of expliciet overstappen voor het vervolg.
+Een afwijkende kaart kan ik pas na die overstap toevoegen.
 De specialist krijgt de nieuwe basis met de instructie eerdere cijfers alleen
-als historie te behandelen. Een kaart van een andere versie vraagt eerst die
-keuze. Wijzigt de basis tussen voorvertoning en verzending, dan blijft de
-getoonde versie gelden of stopt verzending met uitleg.
+als historie te behandelen. Wijzigt de basis tussen voorvertoning en verzending,
+dan blijft de getoonde basis gelden of stopt verzending met uitleg.
 
 **Duiding blijft herkenbaar.** De D2-regels gelden bij iedere beurt, ook na
 een rolwissel. Het eerste antwoord volgt de vaste vorm, daarna kan ik vrij
@@ -114,7 +126,7 @@ en de [blijvende dialoog](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b
   backendimage en hervatbare voortgang via SSE. Eén actieve beurt per gesprek.
   Een open tegenvraag houdt geen werkproces bezet. De bestaande AIMM-toegang
   geldt ook voor historie en voortgang.
-- Ophalen verzorgt [Codex via de eigen sessie](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/project/aimm_chat_architecture.md#L191-L204)
+- AIMM gebruikt [Codex via de eigen sessie](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/project/aimm_chat_architecture.md#L191-L204)
   met `codex app-server`. Elke beurt hervat uitsluitend de gekoppelde thread.
   AIMM gebruikt eigen sessieopslag en het abonnement. Geen betaalde API-terugval,
   gedeelde PM-sessies, webonderzoek of toegang van het model tot geheimen,
@@ -157,18 +169,42 @@ worden beproefd. Er zijn geen nieuwe financiële leveringen nodig.
    **Bespreek deze kaart** en de fundamentele belegger. Vraag “Waarom groeide
    de winst per aandeel harder?” Controleer vóór verzending de basis hierboven.
 2. Verstuur. Open vanuit het antwoord **Gebruikte cijfers** en controleer
-   +0,8% en +15,2% met hun bedragen en herkomst. Voeg de aandelenkaart toe.
+   +0,8% en +15,2% met hun bedragen en herkomst. Kies op het scherm tien jaar
+   en probeer de aandelenkaart toe te voegen. Blijf bij vijf jaar. De tienjaarskaart
+   blijft buiten de vraag. **Toon cijfers** toont vijf jaar of maakt het
+   verschil zichtbaar. Voeg de aandelenkaart voor vijf jaar toe.
 3. Kies **Tegenstem** en vraag “Bewijst dat verschil dat de inkoop waarde
    creëerde?” Herlaad tijdens het antwoorden. Ik zie één vervolg op de eerdere
    uitleg, de afgeleide aantallen met voorbehoud en waarom de inkoopprijs
    hiermee niet te beoordelen is. Het eerste antwoord houdt zijn eigen rol.
-4. Sluit en heropen het gesprek. Vraag door op dat voorbehoud zonder de cijfers
-   te herhalen. Stop zodra het eerste deel verschijnt. Het deelantwoord blijft
-   zichtbaar als **Gestopt**. Beide eerdere antwoorden blijven te controleren.
+4. Sluit en heropen het gesprek. Vraag “Wat blijft er ondanks dat voorbehoud
+   overeind?” Beide eerdere antwoorden blijven te controleren.
+5. Zet in de geïsoleerde proef een herkenbaar afwijkende versie klaar. Verwijder
+   de oude levering met haar uitkomsten alleen uit de proefdatabase. Laat de
+   gedeelde broncache ongemoeid. Controleer dat de oude levering en uitkomsten
+   in de proefdatabase ontbreken. Ga eerst door op de oude basis. Controleer
+   in de modelinvoer dat de oude bedragen meegaan. Stap dan expliciet over.
+   Controleer bij het volgende antwoord de nieuwe basis en in de modelinvoer
+   de instructie om eerdere cijfers alleen als historie te behandelen. Bij het eerste antwoord
+   vind ik nog steeds 2.246 en 2.264 miljoen EUR en 2,17 en 2,50 EUR per aandeel
+   met hun oorspronkelijke herkomst. Bij de tegenstem kan ik nog steeds voor
+   ≈ 1.035,0 en ≈ 905,6 miljoen aandelen de berekening, het voorbehoud en de
+   oorspronkelijke herkomst controleren.
 
 Gebruik voor de geïsoleerde proef een testdienst met de echte opgeslagen
-cijfers. Laat de testdienst bij de stopproef wachten na het eerste deel.
+cijfers. Laat de testdienst in stap 4 wachten na het eerste deel. Stop de beurt.
+Het deelantwoord blijft zichtbaar als **Gestopt**.
 Controleer apart dat uitval tijdens een beurt **Onderbroken** oplevert.
-Toon bij de eerste aansluiting ook met een eigen geautoriseerde
-Codex-sessie aan dat een vervolgvraag de eerdere context behoudt. Leg apart
-vast wat met de testdienst en wat met Codex is gezien.
+
+Stel bij de eerste aansluiting de drie vragen uit stappen 1, 3 en 4 met dezelfde
+kaartkeuze en rolwissel in één eigen geautoriseerde Codex-sessie. Laat ook het
+laatste antwoord voltooien. Controleer of de vervolgantwoorden de eerdere uitleg meenemen,
+de bedragen en berekeningen herleidbaar zijn tot het pakket en de tegenstem
+ook bij doorvragen de aantallen als schattingen behandelt en het oordeel over
+de inkoopprijs openlaat. Leg apart vast wat met de testdienst en wat met Codex is gezien.
+
+Controleer dat CLAUDE.md, roadmap en dialoogontwerp Duiding als zesde module
+voor de dialoog aanwijzen. Volg de eerste vraag in de code tot de Codex-aanroep
+in Duiding. Controleer dat het D1-pakket uit **Wat stuur ik mee?** via Opslag
+ongewijzigd in de modelinvoer komt en dat Duiding de gebruikte bronnen bij
+haar eigen uitkomst bewaart zonder de analyse te wijzigen.
