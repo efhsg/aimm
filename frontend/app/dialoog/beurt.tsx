@@ -20,7 +20,7 @@ export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCi
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
   return <article className={styles.beurt} aria-label={`Vraag ${b.nummer}`}>
     {vorige && (vorige.basis !== b.basis || vorige.periode !== b.periode) &&
-      <p className={styles.overstap}>Vanaf hier geldt een andere basis: {b.periode} jaar{vorige.basis !== b.basis && ", met andere cijfers"}. Eerdere cijfers zijn historie.</p>}
+      <p className={styles.overstap}>Vanaf hier geldt een andere basis: {b.periode} jaar{vorige.basis !== b.basis && ", met andere cijfers of waarschuwingen"}. Eerdere cijfers zijn historie.</p>}
     {b.poging_van ? <p className="muted">Nieuwe poging op dezelfde vraag</p> : <div className={styles.vraag}>
       <p className={styles.van}><strong>Jij</strong>{tegenvraag && <> · antwoord op “{tegenvraag}”</>}</p>
       <Bericht inhoud={b.inhoud}/>

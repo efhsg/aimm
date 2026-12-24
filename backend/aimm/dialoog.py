@@ -57,8 +57,9 @@ def _tekst(waarde):
 
 
 def versie(uitkomst):
-    """Kenmerk van een analyse-uitkomst. Verandert met de cijfers, niet met de verwachting van een volgend jaarverslag."""
-    return uitkomst and sha256(_tekst({k: v for k, v in uitkomst.items() if k != "jaarverslag"}).encode()).hexdigest()
+    """Kenmerk van een uitkomst zoals het scherm haar toont. Hoort daar de stand van het jaarverslag bij, dan verandert het
+    ook als de publicatietermijn verstrijkt: de bedragen blijven gelijk, het vertrouwen erin niet."""
+    return uitkomst and sha256(_tekst(uitkomst).encode()).hexdigest()
 
 
 def _toon_basis(tekst):
@@ -141,7 +142,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         with verbinding() as db:
             inhoud, bruikbaar = lees_basis(db, id, code)
             if any(versie(inhoud[deel]) != getattr(scherm, deel) for deel in ("verdienkracht", "prijs")):
-                raise HTTPException(409, "Het scherm toont andere cijfers dan nu zijn opgeslagen.")
+                raise HTTPException(409, "Het scherm toont andere cijfers of waarschuwingen dan nu gelden.")
             if not bruikbaar:
                 raise HTTPException(422, " ".join(filter(None, [
                     "Er zijn nog geen bruikbare cijfers bij deze notering.", scherm.fout or (inhoud["verdienkracht"] or {}).get("reden")])))

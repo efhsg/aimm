@@ -62,7 +62,7 @@ gesprek bij het scherm: de kaart, haar grafiekperiode, de versie van beide uitko
 | F2 | Het scherm meldt zijn versies. De server legt alleen vast als die gelijk zijn aan wat is opgeslagen. | Het scherm stond op 2.264, de opslag op 2.444: geen verzending, met **Scherm bijwerken**. Daarna 2.444 op scherm en in opdracht. |
 | F3 | De basis wordt bij het begin of de overstap eenmaal vastgelegd. Voorvertoning en verzending wijzen haar aan met een kenmerk. | Verversing tijdens de voorvertoning en herladen: de opdracht bleef letterlijk gelijk en het antwoord kreeg 2.264. Pas de overstap gaf 2.444, met de historie-instructie. |
 | F4 | Waarschuwingen horen bij de basis en staan in pakket en bewijs. Lezen van dezelfde prijs wist ze niet meer. | Een mislukte koersopvraag stond in de opdracht, na wisselen van tabblad nog op het scherm en bij **Gebruikte cijfers**. |
-| F5 | Een gesprek roept `werk_bij` niet meer aan. | Bij een verouderd gemaakte uitkomst bleven alle rijen met bronnen, jaarcijfers en uitkomsten gelijk. |
+| F5 | Een gesprek roept `werk_bij` niet meer aan. | Zie R2-F1 hieronder; de proef van toen gebruikte geen echt verouderde uitkomst. |
 | F6 | De pagina bewaart de grafiekperiode; de gekozen kaart draagt haar mee. | De opdracht noemt “Koersverloop, 10 jaar”. Het bewijs opent op tien jaar met +85,6% zonder dividend. |
 | F7 | Vanuit een gesprek toont Prijs de opgeslagen koers, met **Koers bijwerken** als eigen keuze. | **Toon cijfers** gaf geen verversingsverzoek, de knop gaf er één. |
 | F8 | De server zoekt alleen de gevraagde basis en leest eerdere niet. | Bij een beschadigde basis stond de reden erbij. Overstappen en een nieuw antwoord lukten; het oude bewijs bleef herkenbaar onleesbaar. |
@@ -71,9 +71,31 @@ De mislukte koersopvraag is in de browser nagebootst op een echt antwoord. De an
 proefdatabase. Gesprekken die vóór dit herstel in deze proefdatabase zijn gemaakt, missen de waarschuwingen. Bevatten ze
 ook een prijs, dan melden ze dat hun cijfers niet te lezen zijn. Buiten deze worktree bestaan zulke gesprekken niet.
 
+## Herstel na review 2
+
+**R2-F1 · De aanname:** “het scherm opnieuw lezen is hetzelfde als de pagina openen”. Openen mag verouderd werk inhalen en
+bij ontbreken ophalen; een gesprek niet. Het eerdere herstel haalde dat weg bij de basis en de opdracht, niet bij **Scherm
+bijwerken**. Die knop gebruikt nu `GET …/verdienkracht`, die alleen opgeslagen uitkomsten met hun meldingen leest. De prijs
+werd daar al gelezen zonder bijwerken. De dialoog doet nu geen enkel verzoek meer dat cijfers opvraagt of berekent.
+
+**R2-F2 · De aanname:** “gelijke bedragen betekent gelijke cijfers”. De versie sloot de stand van het jaarverslag bewust uit.
+Zij omvat nu de uitkomst zoals het scherm haar toont. Een prijskaart vergelijkt ook de jaarcijfers met hun waarschuwingen,
+want daar rust de prijs op. De keuzeregel noemt “Waarschijnlijk is er een nieuw jaarverslag” naast de peildatums.
+
+| Proef met Ahold Delhaize | Uitkomst |
+|---|---|
+| Versieconflict met een uitkomst die Analyse verouderd noemt, daarna **Scherm bijwerken** | Scherm en opdracht tonen de opgeslagen 2.264. Geen POST voor Verdienkracht of Prijs. Alle tabellen met leveringen, uitkomsten, prijzen en opvragen bleven gelijk. |
+| Hetzelfde zonder opgeslagen uitkomst en zonder eerdere opvraag | De reden staat er, verzenden blijft uit. Geen POST, geen nieuwe opvraag, geen gewijzigde tabel. |
+| Publicatietermijn verstreken bij een bestaand gesprek | Op Verdienkracht en Prijs staat het verschil met **Overstappen**. Een prijskaart wordt geweigerd. De oude basis blijft meegaan. Na overstappen bevat de opdracht de waarschuwing en de historie-instructie, met dezelfde bedragen. |
+| Publicatietermijn verstreken terwijl het scherm openstond | Een nieuw gesprek stopt met uitleg. **Scherm bijwerken** toont de waarschuwing. |
+
+Het verstrijken is nagebootst door in de draaiende proefcontainer de datum voor het jaarverslag 150 dagen vooruit te zetten.
+Die container is daarna opnieuw gemaakt. Bij de tweede proef bleek dat een prijs zonder passende jaarcijfers een leeg pakket
+bruikbaar kon laten lijken. Zo'n prijs telt nu niet meer mee.
+
 ## Open en risico's
 
-1. **Proef met Codex (F9).** Meld aan met `sh scripts/compose.sh exec duiding codex login --device-auth` en stel de vragen uit
+1. **Proef met Codex (R2-F3, eerder R1-F9).** Meld aan met `sh scripts/compose.sh exec duiding codex login --device-auth` en stel de vragen uit
    stap 1, 3 en 4 in één gesprek. Of de rollen zich aan bedragen, voorbehoud en vaste vorm houden, blijkt pas dan.
 2. **Architectuurregel.** `scripts/architectuur/regels.toml` is beschermd en kent Duiding nog niet. Eenvoudigste herstel:
    zet `aimm.duiding` bij `onafhankelijk` en `aimm.dialoog` en `aimm.werkproces` bij `applicatie`. Een kopie met die

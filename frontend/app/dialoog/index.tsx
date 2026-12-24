@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import { pakkettekst, uitBasis } from "../cijferpakket";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
-import { afwijking, andereCijfers, noteringstekst, peiling } from "./basis";
+import { afwijking, noteringstekst, peiling, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
 import { Schrijfvlak, voegIn } from "./editor";
@@ -219,9 +219,9 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
     }
   }, [basis, periode]);
 
-  const verschil = basis && scherm.klaar && { periode: periode !== schermperiode, versie: andereCijfers(basis, scherm) };
+  const verschil = basis && scherm.klaar && { periode: periode !== schermperiode, versie: wijktAf(basis, scherm) };
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
-    verschil.versie && "Het scherm toont andere cijfers dan het gesprek."].filter(Boolean).join(" ") : "";
+    verschil.versie && "Het scherm toont andere cijfers of waarschuwingen dan het gesprek."].filter(Boolean).join(" ") : "";
   useEffect(() => meldVerschil(verschiltekst), [meldVerschil, verschiltekst]);
   // Dezelfde kaart met een andere grafiekperiode vervangt de vorige.
   const met = (kaart: Gekozen) => kaarten.some(k => k.id === kaart.id) ? kaarten.map(k => k.id === kaart.id ? kaart : k) : [...kaarten, kaart];
@@ -325,10 +325,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
         <button type="button" onClick={() => weiger(undefined)}>Blijf bij deze cijfers</button>
         <button type="button" onClick={() => stapOver(geweigerd.kaart)}>Overstappen en toevoegen</button></span>}>{geweigerd.reden}</Melding>
         : verschil && (verschil.versie || verschil.periode) && <Melding soort="info"
-          kop={verschil.versie ? "Het scherm toont andere cijfers." : `Het scherm toont ${schermperiode} jaar.`}
+          kop={verschil.versie ? "Het scherm toont andere cijfers of waarschuwingen." : `Het scherm toont ${schermperiode} jaar.`}
           knop={<button type="button" onClick={() => stapOver()}>Overstappen</button>}>
           Dit gesprek blijft bij {periode} jaar{verschil.versie && ` en de cijfers hierboven. Op het scherm: ${peiling(scherm.inhoud, schermperiode)}`}.</Melding>}
-      {overgestapt && <Melding soort="info" kop="Je stapt over op andere cijfers."
+      {overgestapt && <Melding soort="info" kop="Je stapt over op de cijfers van het scherm."
         knop={<button type="button" onClick={() => pas({ basis: undefined, periode: undefined })}>Toch de eerdere cijfers</button>}>
         De specialist krijgt de instructie eerdere cijfers alleen als historie te behandelen.</Melding>}
       {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}

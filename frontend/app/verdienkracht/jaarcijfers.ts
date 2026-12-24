@@ -13,8 +13,9 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
   const [versie, zetVersie] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
-  const [klik, vernieuw] = useState<string>();
-  const [lezing, leesOpnieuw] = useState(0);
+  /** De laatste handeling. `klik` vraagt de bron, `lees` toont alleen wat is opgeslagen; zonder een van beide opent de pagina. */
+  const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({});
+  const { klik, lees } = handeling;
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const [opmerking, noteer] = useState("");
@@ -41,7 +42,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
         const antwoord = stap === "status"
           ? await haal(`${url}/status?${query}`, { signal })
-          : await haal(`${url}?${query}`, { method: "POST", signal },
+          : await haal(`${url}?${query}`, { method: lees ? "GET" : "POST", signal },
               stap === "verversen" ? "verversen" : undefined);
         if (antwoord.status >= 500 || antwoord.status === 408 || antwoord.status === 429) throw new Error();
         const data = await antwoord.json();
@@ -84,7 +85,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, code, klik, lezing]);
+  }, [id, code, handeling]);
 
   function ververs() {
     meld("");
@@ -92,14 +93,14 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }) {
     onthoud(undefined);
     start(undefined);
     zetStatus("bezig");
-    vernieuw(crypto.randomUUID());
+    begint({ klik: crypto.randomUUID() });
   }
 
   return { volledig, vorigeAnalyse, status,
     /** Het kenmerk waaraan de server deze cijfers herkent. */
     versie,
-    /** Toon wat nu is opgeslagen, zonder nieuwe opvraag bij een bron. */
-    herlees: () => leesOpnieuw(n => n + 1),
+    /** Toon wat nu is opgeslagen, zonder bronopvraag of berekening. */
+    herlees: () => begint({ lees: true }),
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
     bezig: status === "bezig" || status === "onbekend", fout,
     /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */
