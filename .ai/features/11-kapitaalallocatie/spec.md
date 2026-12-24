@@ -6,11 +6,18 @@
 
 **Hoeveel van de groei komt bij mij als aandeelhouder terecht?**
 
-Op **Verdienkracht** zie ik bij een reguliere onderneming in één kaart hoe het aantal
-aandelen over de gekozen periode veranderde en wat het bedrijf in die jaren betaalde
-voor inkoop van eigen aandelen. Zo zie ik of mijn deel van het bedrijf groeide of
-kromp, en of de inkoop het aantal aandelen ook werkelijk verlaagde. De groei van de
-winst staat erbij, in totaal en per aandeel.
+Op **Verdienkracht** beantwoordt één kaart bij een reguliere onderneming drie vragen,
+in deze volgorde:
+
+1. **Werd mijn aandeel een groter deel van het bedrijf?** Ik zie hoeveel de winst van
+   het bedrijf groeide, hoeveel mijn deel per aandeel veranderde en wat dat samen
+   deed met de winst per aandeel.
+2. **Hoe verliep dat?** Ik zie per boekjaar hoe het aantal aandelen veranderde.
+3. **Wat betaalde het bedrijf daarvoor?** Ik zie per boekjaar het bedrag voor inkoop
+   van eigen aandelen en welk deel van de winst dat was.
+
+Zo zie ik of de groei per aandeel uit het bedrijf komt of uit minder aandelen, en of
+de inkoop het aantal aandelen ook werkelijk verlaagde.
 
 De kaart [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md)
 laat het verschil tussen de groei van de groepswinst en die van de winst per aandeel
@@ -18,22 +25,24 @@ onverklaard. Deze stap verklaart het deel dat van het aantal aandelen komt. In d
 [eerste ronde van D3](../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) misten
 specialisten bij vier bedrijven aandelen, inkoop en dividend.
 
-De [schets](../../../docs/ontwerp/groei-per-aandeel/ahold-micron-sligro.html) toont de
-kaart met de cijfers van Ahold Delhaize, Micron en Sligro. Zij volgt het
-[ontwerp](../../../docs/ontwerp/design.md). Het aantal aandelen loopt als lijn boven
-de inkoop per jaar, op dezelfde jaarkolommen.
+De [schets](../../../docs/ontwerp/groei-per-aandeel/kaart.html) toont de kaart met de
+cijfers van Ahold Delhaize, Micron en Sligro over vijf jaar, Netflix over tien jaar en
+Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../docs/ontwerp/design.md).
 
 ## Wat ik zie
 
-- **Het aantal aandelen.** De verandering van het beginjaar naar het eindjaar, met
-  beide aantallen in miljoenen, en het aantal per boekjaar. Het gaat om het gewogen
-  gemiddelde aantal verwaterde aandelen: de noemer van de winst per aandeel.
-- **Betaald voor inkoop.** Het bedrag per boekjaar en de som over de periode.
-- **De maat voor inkoop.** Per boekjaar en over de periode welk deel van de winst
-  voor aandeelhouders naar inkoop ging.
-- **Winst voor aandeelhouders.** De groei in totaal naast de groei per aandeel.
-- **Wat vaststaat** in één zin: of het aantal aandelen steeg of daalde, wat het
-  bedrijf voor inkoop betaalde en wat dat deed met de groei per aandeel.
+- **Het antwoord voorop.** Drie staven vanaf één nullijn: de groei van de winst van
+  het bedrijf, de verandering van mijn deel per aandeel en de groei van de winst per
+  aandeel. Eén zin zegt wat dat betekent.
+- **Het aantal aandelen per boekjaar.** De verandering sinds het beginjaar als staaf
+  vanaf nul, met het aantal in miljoenen eronder. Het gaat om het gewogen gemiddelde
+  aantal verwaterde aandelen: de noemer van de winst per aandeel.
+- **Betaald voor inkoop per boekjaar.** Bij elke staaf het bedrag en het deel van de
+  winst voor aandeelhouders.
+- **Wat vaststaat** in één zin: de aantallen aan begin en eind, de som van de inkoop
+  en welk deel van de winst dat over de periode was.
+- **Tien jaar en telefoon.** Bij tien jaar blijven alle waarden leesbaar. Op een
+  telefoon staat het verloop als één regel per boekjaar.
 - **Wat de kaart niet bewijst.** Of de inkoop tegen een goede prijs gebeurde, vraagt
   een waardering. AIMM toont het dividend per aandeel en het aantal uitgegeven aandelen nog niet.
 - **Bekijk bedragen** en **Herkomst** werken zoals bij de andere kaarten.
@@ -72,12 +81,18 @@ De afleiding geldt alleen als winst en winst per aandeel hetzelfde betreffen:
 
 ## Wat de uitkomst betrouwbaar houdt
 
+- **Mijn deel per aandeel.** Het omgekeerde van de verandering van het aantal aandelen.
+  Daalt het aantal met 12,5%, dan wordt elk aandeel 1 / 0,875 = 1,143 keer zo groot
+  een deel van het bedrijf: +14,3%. Samen met de groei van de winst geeft dat de groei
+  van de winst per aandeel.
+- **Een eerlijke schaal.** De verandering van het aantal aandelen begint bij nul. De
+  schaal toont minstens vijftien procentpunt, zodat een kleine verandering klein oogt.
 - **De afrondingsmarge is zichtbaar.** Een afgeleid aantal rust op twee afgeronde
   bedragen. AIMM rekent met de grenzen van beide afrondingen. Kan de marge de uitkomst
   merkbaar veranderen, dan staat er `≈` en toont het verloop de marge per jaar.
 - **De conclusie volgt de marge.** Overlappen de marges van begin- en eindjaar, dan
-  zegt de kaart dat niet vast te stellen is of het aantal steeg of daalde. Zij noemt
-  beide marges en de reden.
+  zegt de kaart dat niet vast te stellen is of mijn deel per aandeel groeide. Zij noemt
+  de grenzen waarbinnen de verandering ligt, en de reden.
 - **De maat voor inkoop.** Het bedrag voor inkoop gedeeld door de winst voor
   aandeelhouders van hetzelfde jaar. Over de periode: de som van de inkoop gedeeld
   door de som van die winst. Bij een verlies staat er "verlies" in plaats van een
@@ -97,8 +112,12 @@ Analyse berekent en bewaart de vergelijking, de marges, de status en de vaststel
 volgens de [architectuur](../../../CLAUDE.md#architectuur). Rapportage toont de
 opgeslagen uitkomst. Bestaande cijfers blijven gelijk.
 
-Alleen reguliere ondernemingen. Vier dingen blijven buiten deze stap:
+Alleen reguliere ondernemingen. Vijf dingen blijven buiten deze stap:
 
+- **De prijs per ingekocht aandeel.** De inkoop gedeeld door de daling van het aantal
+  aandelen lijkt die prijs te geven. Het gewogen gemiddelde loopt echter achter op
+  de inkoop: bij Disney viel 9.000 van de 15.492 miljoen USD in het laatste jaar. De
+  uitkomst zou te hoog zijn.
 - **Kas per aandeel.** De [roadmap](../../../docs/roadmap.md) noemde de vrije kasstroom
   per aandeel. Die verschilt met dezelfde factor van het totaal als de winst en
   voegt dus niets toe. De uitkering tegenover de kas staat al op **Prijs** sinds 07e.
@@ -128,6 +147,10 @@ van omzet tot winst. Reken met de genormaliseerde bedragen en rond alleen af voo
 | ASML | 2021 → 2025 | 410,4 → 388,9 | −5,2% | Rechtstreeks | 20.650 miljoen EUR | 52,7% |
 | Sligro | 2021 → 2024 | ≈ 44,4 → ≈ 44,4 | Niet vast te stellen | Afgeleid | Open | — |
 | Micron | 2022 → 2026 | 1.122 → 1.143 | +1,9% | Rechtstreeks | 3.807 miljoen USD | 3,9% |
+
+Mijn deel per aandeel verandert bij deze acht met: Ahold Delhaize +14,3%, Shell +31,5%,
+Alphabet +10,8%, Netflix +4,8%, Disney +3,9%, ASML +5,5% en Micron −1,8%.
+Bij Sligro ligt het tussen −6% en +7%.
 
 De winst voor aandeelhouders en de winst per aandeel groeien bij deze acht met:
 Ahold Delhaize +0,8% en +15,2%, Shell −11,3% en +16,7%, Alphabet +73,8% en +92,7%,
@@ -167,7 +190,13 @@ Alphabet meldt het aantal over 2021 alleen per soort aandeel. De kaart van 2021 
 per aandeel in centen: 20, 39, 6 en 24 miljoen EUR en 0,45, 0,87, 0,14 en 0,54 EUR.
 Het afgeleide aantal ligt daardoor in 2021 tussen 42,9 en 46,1 miljoen, in 2022 tussen
 44,0 en 45,7, in 2023 tussen 37,9 en 48,1 en in 2024 tussen 43,1 en 45,8. De marges
-van 2021 en 2024 overlappen. De kaart zegt daar niet of het aantal steeg of daalde.
+van 2021 en 2024 overlappen. Het aantal veranderde tussen −6,4% en +6,9%; mijn deel
+per aandeel dus tussen −6% en +7%. De kaart noemt die grenzen en geen richting.
+
+**Tien jaar.** Netflix meldt over 2016 tot en met 2025, op gelijke aandelenbasis,
+4.386,5, 4.468,1, 4.512,4, 4.517,6, 4.542,1, 4.553,7, 4.512,9, 4.495,0, 4.392,6 en
+4.343,9 miljoen aandelen: −1,0% over tien jaar. De verslagen over 2016 tot en met 2018
+melden geen post voor inkoop.
 
 **Inkoop per jaar en de maat.** Ahold Delhaize betaalde 994, 997, 999, 1.000 en 1.008
 miljoen EUR. Dat is 44,3%, 39,2%, 53,3%, 56,7% en 44,5% van de winst voor
@@ -191,18 +220,24 @@ De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
 
 ## Acceptatietest eigenaar
 
-1. Open Ahold Delhaize op **Verdienkracht**, vijf jaar. Het aantal aandelen daalde van
-   1.035 naar 906 miljoen: −12,5%, afgeleid. Betaald voor inkoop: 4.998 miljoen EUR,
-   46,7% van de winst voor aandeelhouders. De winst groeide met 0,8% en per aandeel
-   met 15,2%. Onder **Herkomst** staat de berekening van het aantal uit de bronproef.
+1. Open Ahold Delhaize op **Verdienkracht**, vijf jaar. Bovenaan staan drie staven:
+   winst van het bedrijf +0,8%, mijn deel per aandeel +14,3% en winst per aandeel
+   +15,2%. Het aantal aandelen daalde van 1.035 naar 906 miljoen: −12,5%, afgeleid.
+   Betaald voor inkoop: 4.998 miljoen EUR, 46,7% van de winst voor aandeelhouders.
+   Onder **Herkomst** staat de berekening van het aantal uit de bronproef.
 2. Open ASML en Netflix. Bij ASML staat 410,4 naar 388,9 miljoen aandelen, −5,2%,
    rechtstreeks gemeld, en in 2021 een inkoop van 139,5% van de winst. Bij Netflix
    staat 4.553,7 naar 4.343,9 miljoen, −4,6%, met de splitsing onder **Herkomst**.
-3. Open Micron. Het aantal aandelen steeg met 1,9%, terwijl het bedrijf 3.807 miljoen
-   USD voor inkoop betaalde: 3,9% van de winst. Bij 2023 staat "verlies" in plaats
-   van een percentage.
+3. Open Micron. Mijn deel per aandeel daalde met 1,8%: het aantal aandelen steeg met
+   1,9%, terwijl het bedrijf 3.807 miljoen USD voor inkoop betaalde, 3,9% van de winst.
+   De staaf van die 1,9% is klein naast de 12,5% van Ahold Delhaize. Bij 2023 staat
+   "verlies" in plaats van een percentage.
 4. Open Shell en Sligro. Bij Shell daalde het aantal met 24,0%, afgeleid, bij 63.720
-   miljoen USD inkoop. Bij Sligro toont het verloop de marge per jaar en zegt de kaart
-   dat niet vast te stellen is of het aantal steeg of daalde. De inkoop is open, met de reden van 07e.
-5. Open het cijferpakket van Ahold Delhaize. De uitkomsten uit stap 1 staan in de tekst.
+   miljoen USD inkoop, en groeide mijn deel per aandeel met 31,5%. Bij Sligro toont
+   het verloop de marge per jaar en zegt de kaart dat mijn deel per aandeel tussen
+   −6% en +7% veranderde. De inkoop is open, met de reden van 07e.
+5. Open Netflix en kies tien jaar. Het aantal aandelen daalde van 4.387 naar 4.344
+   miljoen: −1,0%. Alle tien de jaren zijn leesbaar. Open daarna Ahold Delhaize op een
+   telefoon: het verloop staat als één regel per boekjaar.
+6. Open het cijferpakket van Ahold Delhaize. De uitkomsten uit stap 1 staan in de tekst.
    De kaart over de groei van omzet tot winst verwijst voor het aantal aandelen naar deze kaart.
