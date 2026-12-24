@@ -61,6 +61,8 @@ class Bronnen:
             if pad == "/api/filings":
                 return "ESEF-register", self._fictief(self.esef["ESEF-register"].inhoud)
             return "ESEF-verslagen", self._verslag(pad.replace(LEI, AHOLD)) if self.verslagen else None
+        if host == "xbrl.ifrs.org":
+            return "IFRS-labels", None  # zonder labels blijven de cijfers bruikbaar
         if host == "data.sec.gov":
             return "SEC", self._companyfacts() if "companyfacts" in pad else self.sec["SEC-indieningen"].inhoud
         return "SEC-bijlagen", self._bijlage(pad)

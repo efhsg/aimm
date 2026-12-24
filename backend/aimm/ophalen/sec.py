@@ -10,6 +10,22 @@ _URL = "https://data.sec.gov"
 _ARCHIEF = "https://www.sec.gov"
 
 
+BIJLAGEN = ("_cal.xml", "_pre.xml", "_lab.xml", "_htm.xml")
+
+
+def _namen(nummer, soorten):
+    # Een schema telt alleen waar het een ontbrekende linkbase kan vervangen.
+    return [nummer + s for s in (*soorten, *([".xsd"] if "_pre.xml" in soorten else []))]
+
+
+def ongewijzigd(dossiers, eerdere, soorten=BIJLAGEN):
+    """Per bijlage van deze indieningen de verwijzingen uit `eerdere`, de nieuwste eerst.
+
+    De SEC wijzigt de documenten van een indiening niet: een correctie na acceptatie raakt alleen de kopgegevens
+    (EDGAR PDS Technical Specification, "No document text is updated in a PAC"). Het indieningsnummer volstaat."""
+    return {naam: [b[naam] for b in eerdere if naam in b] for nummer in dossiers for naam in _namen(nummer, soorten)}
+
+
 class Sec:
     def __init__(self, contact: str = "") -> None:
         # De SEC vraagt om een contactadres.
@@ -47,12 +63,18 @@ class Sec:
             raise ValueError(antwoord.fout or "SEC kon geen gegevens leveren.")
         return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
-    def bijlagen(self, cik, dossiers, soorten=("_cal.xml", "_pre.xml", "_lab.xml", "_htm.xml")):
-        """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt."""
+    def bijlagen(self, cik, dossiers, bewaard, soorten=BIJLAGEN):
+        """De XBRL-bijlagen van deze soorten per indiening. Wat niet te bereiken is, ontbreekt.
+
+        `bewaard` bevat de bijlagen die nog gelden. De index is alleen nodig als er een ontbreekt."""
         bestanden = {}
         for nummer in dossiers:
             if not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", nummer):
                 raise ValueError("Ongeldig SEC-dossiernummer.")
+            bekend = {naam: bewaard[naam] for naam in _namen(nummer, soorten) if naam in bewaard}
+            bestanden.update(bekend)
+            if all(nummer + soort in bekend for soort in soorten):
+                continue
             pad = f"/Archives/edgar/data/{cik}/{nummer.replace('-', '')}/"
             index = self._archief(pad + nummer + "-index.htm")
             if not index.inhoud:
@@ -68,11 +90,13 @@ class Sec:
             # Een SEC-schema kan de presentatie, de berekeningen en de labels zelf bevatten.
             if any(s in soorten and not any(n.lower().endswith(s) for n in links) for s in ("_pre.xml", "_cal.xml", "_lab.xml")):
                 schemas = set(re.findall(map_ + r'([\w.-]+\.xsd)["\']', html, re.I))
-                if len(schemas) == 1:
+                if len(schemas) == 1 and nummer + ".xsd" not in bekend:
                     schema = self._archief(pad + schemas.pop())
                     if schema.inhoud:
                         bestanden[nummer + ".xsd"] = Bronbestand(schema.opgehaald_op, schema.inhoud)
             for soort in soorten:
+                if nummer + soort in bekend:
+                    continue
                 namen = [naam for naam in links if naam.lower().endswith(soort)]
                 if soort == "_htm.xml" and not namen:
                     namen = list(instanties)

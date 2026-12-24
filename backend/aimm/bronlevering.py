@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from .brondata import Bronbestand
-from .ophalen import haal_aanvulling, haal_jaarcijfers
+from .ophalen import BESCHRIJVING, haal_aanvulling, haal_jaarcijfers, ongewijzigd
 from .opslag import Vermelding, bewijs
 from . import normalisatie
 
@@ -74,6 +74,12 @@ class Gedeeld:
     def onderneming(self, sleutel, vervangt):
         return self.cache.onderneming(sleutel, vervangt, *self.zoek)
 
+    def eerdere(self, sleutels):
+        return self.cache.eerdere(sleutels, *self.zoek)
+
+    def lees(self, verwijzing):
+        return self.cache.lees(verwijzing, self.zoek[2])
+
     def bevestigingen(self):
         return bevestigingen(self.cache, *self.zoek)
 
@@ -98,6 +104,22 @@ class Gedeeld:
         return levering
 
 
+def _bewaard(opslag, eerdere, bron, identificatie):
+    """Wat de bron ongewijzigd noemt, gelezen uit Opslag: Ophalen wijst aan, de applicatie laat Opslag lezen.
+    Is een bestand niet te lezen, dan ontbreekt het hier en levert de bron het opnieuw."""
+    lijst = BESCHRIJVING.get(bron)
+    lijsten = {e[lijst]["sha256"]: e[lijst] for e in eerdere if lijst in e}
+    beschreven = {digest: b.inhoud for digest, v in lijsten.items() if (b := opslag.lees(v))}
+    uit = {}
+    for naam, verwijzingen in ongewijzigd(bron, identificatie, eerdere, beschreven).items():
+        per_inhoud = {}
+        for v in verwijzingen:
+            per_inhoud.setdefault(v["sha256"], v)
+        if bestand := next(filter(None, map(opslag.lees, per_inhoud.values())), None):
+            uit[naam] = bestand
+    return uit
+
+
 def lever(opslag, isin, code, *, ververs=False):
     """De enige ingang voor het ophalen van financiële bronleveringen, voor één verzoek.
 
@@ -107,8 +129,11 @@ def lever(opslag, isin, code, *, ververs=False):
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
+    `eerdere(sleutels)`, `lees(verwijzing)`, `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
+
+    Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
+    eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
 
     Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; die houdt de levering nooit tegen.
 
@@ -141,6 +166,7 @@ def lever(opslag, isin, code, *, ververs=False):
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
 
+        eerdere = opslag.eerdere({sleutel, *vervangt})
         # Elke bron eenmaal; Normalisatie kiest de volgende op grond van wat er al is.
         while bronnen := {b: i for b, i in normalisatie.aanvullende_bronnen(kenmerken, bestanden).items()
                           if b not in opgevraagd}:
@@ -151,14 +177,14 @@ def lever(opslag, isin, code, *, ververs=False):
         bijlagen = []
         for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
             opgevraagd.append(bron)
-            for naam, bestand in haal_aanvulling(bron, identificatie):
+            for naam, bestand in haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie)):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
         try:
             while bronnen := {b: i for b, i in normalisatie.tussentijdse_bronnen(kenmerken, bestanden).items()
                               if b not in opgevraagd}:
                 for bron, identificatie in bronnen.items():
                     opgevraagd.append(bron)
-                    bestanden.update(haal_aanvulling(bron, identificatie))
+                    bestanden.update(haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie)))
         except (AttributeError, KeyError, TypeError, ValueError) as fout:
             # Zonder tussentijdse berichten blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
             reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."

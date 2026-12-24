@@ -106,8 +106,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
 
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen(
         "EODHD", eodhd(gemeld) if gemeld else {"EODHD": bron({})}))
-    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, _: ophalen(naam, {
-        "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron("register")},
+    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_: ophalen(naam, {
+        "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron({"data": [{"attributes": {"period_end": "2025-12-31"}}]})},
         "ESEF": [("rapport.zip", bron("rapport"))], "SEC-namen": None}[naam]))
 
     schema = "proef_" + uuid4().hex

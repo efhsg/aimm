@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from aimm import normalisatie
+from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.banken import _esef_jaar
 from aimm.normalisatie.publicaties import laatste
@@ -172,8 +172,39 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
         "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "country": naam[:2],
         "json_url": f"/LEI/{naam}.json", "package_url": f"/LEI/{naam}.zip"}} for naam in ("NL25", "GB25", "NL24", "NL15")]}).encode()
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
-    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register))}
+    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}))}
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
+
+
+@pytest.mark.parametrize("nu_gemeld, onleesbaar, opgevraagd", [
+    ({}, (), []),
+    ({"sha256": "nieuw"}, (), ["/LEI/a.json", "/LEI/a.zip"]),
+    ({"processed": "later"}, (), ["/LEI/a.json"]),   # het pakket heeft nog de gemelde hash
+    ({}, ("/LEI/a.json",), ["/LEI/a.json"]),
+])
+def test_verversen_haalt_alleen_op_wat_de_bron_niet_ongewijzigd_noemt(nu_gemeld, onleesbaar, opgevraagd, monkeypatch):
+    toen = datetime(2026, 12, 22, tzinfo=UTC)
+    pakket = Bronbestand(toen, b"pakket")
+    opgave = {"period_end": "2025-12-31", "sha256": pakket.digest, "processed": "eerst",
+              "json_url": "/LEI/a.json", "package_url": "/LEI/a.zip"}
+
+    def register(p):
+        return json.dumps({"data": [{"attributes": p}]}).encode()
+
+    eerder = {"ESEF-register": Bronbestand(toen, register(opgave)), "/LEI/a.json": Bronbestand(toen, b"feiten"), "/LEI/a.zip": pakket}
+    verwijzingen = {naam: {"bron": naam, "sha256": b.digest} for naam, b in eerder.items()}
+
+    class Opslag:
+        @staticmethod
+        def lees(v):
+            return None if v["bron"] in onleesbaar else eerder[v["bron"]]
+
+    gevraagd, verzoek = [], ("LEI", register({**opgave, **nu_gemeld}))
+    monkeypatch.setattr(esef, "jaarverslag", lambda pad: gevraagd.append(pad) or Antwoord(datetime.now(UTC), b"nieuw"))
+    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, [verwijzingen], "ESEF", verzoek)))
+    assert gevraagd == opgevraagd and geleverd.keys() == {"/LEI/a.json", "/LEI/a.zip"}
+    # Een hergebruikt bestand houdt zijn eigen ophaaltijd.
+    assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())
 
 
 @pytest.mark.parametrize("groep, sector", [("Energy", "Energy"), ("Banks", "Financials"), ("Insurance", "Financials")])
