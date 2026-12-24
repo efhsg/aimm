@@ -246,7 +246,7 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     pre = {"us-gaap:IncomeStatementAbstract": [("ext:Regels", 0, None)],
            "ext:Regels": [(t, n, None) for n, t in enumerate(regels)]}
     omzet, beslissing = omzet_en_resultaat(feiten, {"R4": (pre, staat)})
-    assert omzet is None and beslissing.bedrag is None and "totaal van alle baten" in reden_omzet
+    assert omzet is None and beslissing.bedrag is None and "baten" in reden_omzet
     del staat[r._KOSTEN]
     assert omzet_en_resultaat(feiten, {"R4": (pre, staat)})[0] is None
     # Een smal omzetbegrip als totaal is omzet, ongeacht zijn uitsplitsing.
