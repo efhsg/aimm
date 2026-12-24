@@ -26,7 +26,7 @@ onverklaard. Deze stap verklaart het deel dat van het aantal aandelen komt. In d
 specialisten bij vier bedrijven aandelen, inkoop en dividend.
 
 De [schets](../../../docs/ontwerp/groei-per-aandeel/kaart.html) toont de kaart met de
-cijfers van Ahold Delhaize, Micron en Sligro over vijf jaar, Netflix over tien jaar en
+cijfers van Ahold Delhaize, Shell, Micron en Sligro over vijf jaar, Netflix over tien jaar en
 Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../docs/ontwerp/design.md).
 
 ## Wat ik zie
