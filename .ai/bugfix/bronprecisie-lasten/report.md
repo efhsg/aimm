@@ -166,3 +166,55 @@ aan startversie 26e6b96. Opgeslagen reeksen van Shell en Ahold met versie 109 en
   houdt het bedrag dan niet open.
 - Een regel met "of which" die ongemerkt een deel van de groep betreft, kan een bedrag onnodig openlaten.
 - Een subtotaal van waardeverminderingen moet nog exact kloppen. Anders blijft het bedrag open.
+
+### Vervolg op R2-F1 tot en met R2-F3
+
+**Oorzaak.** De code koos eerst een bron op voorrang en vergeleek pas daarna. Bewijs dat bij die keuze
+afviel, kon geen tegenspraak meer geven. De eerdere stap herstelde dat per geval en niet in de volgorde.
+De herkomst zocht een feit alleen op begrip en periode en toonde daardoor altijd de eerste herhaling.
+
+**Herstel**
+
+- Alle bruikbare jaarlasten uit de toelichting op leases worden vergeleken voordat de uitdrukkelijke regel
+  voorgaat. Een onleesbare regel verdringt ze niet meer.
+- Alle waarden, begrippen en "of which"-totalen voor het groepstotaal worden vergeleken voordat een tabel
+  telt. Een aansluitende tabel verbergt een ander groepstotaal niet meer.
+- Mutatiestaten worden vergeleken voordat hun volledigheid telt.
+- De herkomst toont de herhaling die het gebruikte bedrag noemt, met haar eigen id en link.
+- `PUBLICATIEKEUZE` is 111.
+
+Dit vervangt de eerste twee resterende grenzen hierboven.
+
+**Reproductie** (miljoenen; de eerdere publicatie is volledig en geeft 70)
+
+| Invoer in de nieuwste publicatie | Vorige bouw | Nu |
+|---|---|---|
+| Leasetabellen 30 en 40, onleesbare uitdrukkelijke regel 35 | 70 | Open met reden |
+| Uitdrukkelijke regel 30, leasetabel 40 | 70 | Open met reden |
+| Alleen de onleesbare regel 35, dus ontbrekend bewijs | 70 | 70 |
+| Eén XBRL-begrip met 100 en 120 | 70 | Open met reden |
+| Twee XBRL-begrippen voor het totaal, 100 en 120 | 70 | Open met reden |
+| Tabellen met 100 en 120 naast XBRL 100 | 60 | Open met reden |
+| Twee strijdige materiële staten zonder immateriële staat | Open, andere reden | Open met deze reden |
+
+Door de ESEF-lezer, met toegevoegde feiten in de verslagen van Shell over 2025: leaselasten van 5.200 op
+honderd miljoen en 5.248 op een miljoen geven 16.918, en de herkomst toont het feit van 5.248. Bij 5.000 en
+5.248 blijft de vervanging open en toont de herkomst beide feiten. De investeringen blijven zichtbaar.
+
+**Controle**
+
+`check.sh` met database: 285 tests geslaagd, inclusief de eerdere gevallen F1 tot en met F5.
+`architectuur.sh`: geen schendingen. Op `loop-65` en het hele register zijn jaarcijfers, herkomst en
+Verdienkracht van alle 35 leveringen per veld gelijk aan startversie 26e6b96. Prijs is niet apart
+doorgerekend; zij gebruikt dezelfde jaarcijfers. Opgeslagen reeksen van Shell en Ahold met versie 110 en
+een fout bedrag zijn na `werk_bij` weer juist. Het verschil over 2025 is 2.029 miljoen dollar en 378
+miljoen euro, beide "afgeleid uit tabel".
+
+**Resterende grenzen**
+
+- Een directe XBRL-post voor de afschrijvingen of de leaselast gaat voor op een toelichtingstabel in dezelfde
+  publicatie. AIMM vergelijkt haar wel met de mutatiestaten, niet met die tabel.
+- Een regel in een leasetabel of met "of which" die ongemerkt een deel van de groep betreft, kan een bedrag
+  onnodig openlaten.
+- Een subtotaal van waardeverminderingen moet exact kloppen. Tussen publicaties met een onzekere volgorde
+  geldt ook exacte gelijkheid. In beide gevallen blijft het bedrag anders open.

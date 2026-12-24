@@ -3,8 +3,9 @@ from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
+from aimm.normalisatie import herkomst
 from aimm.normalisatie.ondernemingen import afschrijvingen
-from aimm.normalisatie.xbrl import Publicatie
+from aimm.normalisatie.xbrl import Publicatie, Vindplaats
 
 IFRS = "ifrs-full:"
 TOTAAL = IFRS + "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"
@@ -171,10 +172,23 @@ def test_alleen_een_aantoonbaar_latere_volledige_publicatie_heft_een_tegenspraak
         assert bedrag is None and "verschillende jaarlasten" in reden
     # Een onbruikbare regel ernaast wist de tegenspraak niet. Ook een ander totaal dan het XBRL-totaal is er een, tenzij
     # de afronding van de gebruikte cel het verklaart; hoe een ander jaar is gedrukt, telt niet.
-    assert uitkomst(vroeg, laat, ({direct: 100}, {LEASES: twee + leases(kop, (rij[0], "35 [A]"))}))[0] is None
+    kort = [leases(kop, ("Depreciation charge", last)) for last in ("30", "40")]
+    for bruikbaar in (twee, "".join(kort)):
+        assert uitkomst(vroeg, laat, ({direct: 100}, {LEASES: bruikbaar + leases(kop, (rij[0], "35 [A]"))}))[0] is None
 
-    def totaal(gedrukt):
-        last = tabel(("€ million", "2025", "2024"), ("Depreciation and amortisation charge, of which:", gedrukt, "80.0"),
-                     ("Impairment losses", "10", "5"), ("Interest expense", "7", "8"))
-        return uitkomst(vroeg, laat, ({TOTAAL: 100.2, lease: 30}, {LAST: last}))[0]
-    assert (totaal("100"), totaal("120")) == ("60000000", None)
+    def totaal(*gedrukt, xbrl=100.2):
+        last = "".join(tabel(
+            ("€ million", "2025", "2024"), ("Depreciation and amortisation charge, of which:", bedrag, "80.0"),
+            ("Impairment losses", "10", "5"), ("Interest expense", "7", "8")) for bedrag in gedrukt)
+        return uitkomst(vroeg, laat, ({TOTAAL: xbrl, lease: 30}, {LAST: last}))[0]
+    assert totaal("100") == "60000000"
+    # Een bron die wel aansluit, verbergt een ander groepstotaal niet.
+    assert [totaal("120"), totaal("100", "120"), totaal("100", xbrl=[100, 120])] == [None] * 3
+
+
+def test_de_herkomst_toont_het_herhaalde_feit_dat_telt():
+    plek = "2025-01-01", "2025-12-31", "EUR", IFRS + "DepreciationRightofuseAssets"
+    bron = herkomst.esef("ondernemingen", {"verslag": Vindplaats(
+        None, None, {}, {plek: ("grof", "240000000")}, {plek: [("fijn", "239700000.0")]})})
+    assert [bron.feit("verslag", *plek, bedrag=b)[:2] for b in ("239700000.0", "240000000", None)] == [
+        ("fijn", "239700000.0"), ("grof", "240000000"), ("grof", "240000000")]

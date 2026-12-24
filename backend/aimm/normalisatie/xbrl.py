@@ -24,7 +24,8 @@ class Vindplaats(NamedTuple):
     viewer_url: str | None
     pakket: object
     namen: dict
-    ids: dict
+    ids: dict            # het eerste feit per periode, valuta en begrip
+    herhalingen: dict    # de volgende feiten onder dezelfde sleutel
 
 
 def _groepen(register):
@@ -108,11 +109,11 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     marges = defaultdict(dict)
     if onderbouwing is not None:
         onderbouwing[publicatie] = staten, ankers, marges
-    ids = {}
+    ids, herhalingen = {}, defaultdict(list)
     if vindplaatsen is not None:
         # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
         vindplaatsen[publicatie.referentie] = Vindplaats(
-            p.get("viewer_url"), rapport, namen, ids)
+            p.get("viewer_url"), rapport, namen, ids, herhalingen)
     for feit in feiten:
         if feit.tekstblok:
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
@@ -135,8 +136,10 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         if onderbouwing is not None:
             periode = marges[sleutel]
             periode[tag] = min(feit.marge, periode.get(tag, feit.marge))
-        # Het eerste feit in het verslag is de vindplaats; herhalingen in de toelichting niet.
-        ids.setdefault((start, einde.isoformat(), valuta, tag), (feit.id, feit.waarde))
+        # Het eerste feit in het verslag is de vindplaats. Een herhaling is dat alleen voor een bedrag dat het eerste niet noemt.
+        plek = start, einde.isoformat(), valuta, tag
+        if ids.setdefault(plek, (feit.id, feit.waarde)) != (feit.id, feit.waarde):
+            herhalingen[plek].append((feit.id, feit.waarde))
         yield publicatie, start, einde.isoformat(), valuta, tag, feit.waarde
 
 
