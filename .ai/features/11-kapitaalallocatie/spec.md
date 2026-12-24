@@ -255,8 +255,9 @@ en [2025, noot 9](https://www.sec.gov/Archives/edgar/data/1413329/00016282802600
 houders van aandelenbeloningen. Met de gemelde tellers van 9.083 en 11.316 miljoen
 groeit de winst voor gewone aandeelhouders met 24,6%. Bij 1.559 en 1.558 miljoen
 verwaterde aandelen (+0,1% voor mijn deel) sluit de keten binnen de afronding
-aan op 5,83 en 7,26 USD per aandeel (+24,5%). Dit is een rekenproef. Voor gebruik
-op de kaart blijft het XBRL-bewijs volgens 07g nodig.
+aan op 5,83 en 7,26 USD per aandeel (+24,5%). De 10-K's melden beide tellers als
+`us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted`. Dat is het
+standaardbedrag dat de regel van 07g als eerste vraagt.
 
 **Vergelijking van beide methoden.** In deze voorbeelden wijkt de verandering
 van het aantal hooguit 0,3 procentpunt af:
@@ -278,9 +279,12 @@ meldt `us-gaap:EarningsPerShareDiluted` zonder uitsplitsing naar soort voor
 2024 en 2025 als 8,04 en 10,81 USD. [Noot 12](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm)
 bevestigt de totalen naast de verschillende bedragen per soort. Zo geeft
 76.033 / 5,61 ≈ 13.553,1 en 132.170 / 10,81 ≈ 12.226,6 miljoen aandelen.
-Zonder afzonderlijk tellerbewijs volgens 07g geldt voor beide jaren het voorbehoud
-dat een vergoeding op andere instrumenten niet is uitgesloten. Onder die aanname
-groeide mijn deel met circa 10,8%. Ter controle daalt het gemelde totaal van
+De 10-K over 2025 meldt de teller rechtstreeks als
+`us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted`: 132.170 miljoen USD.
+Over 2021 ontbreekt dat bedrag zonder uitsplitsing naar soort. Zolang het
+tellerbewijs volgens 07g voor 2021 ontbreekt, geldt het voorbehoud dat een vergoeding
+op andere instrumenten niet is uitgesloten. Onder die aanname groeide mijn deel
+met circa 10,8%. Ter controle daalt het gemelde totaal van
 13.159 miljoen in [2022](https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm)
 naar 12.230 miljoen in 2025.
 
@@ -358,5 +362,6 @@ De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
    2024 blijven de winst, de winst per aandeel en hun groeiverschil zichtbaar
    zonder conclusie over de verandering van mijn deel per aandeel.
 8. Open Alphabet over 2021–2025. De keten toont +73,8%, circa +10,8% voor mijn
-   deel en +92,7% per aandeel met hetzelfde voorbehoud als in stap 1. Onder
-   **Herkomst** zie ik dat 10,81 USD voor alle soorten samen geldt.
+   deel en +92,7% per aandeel. Zolang het tellerbewijs voor 2021 ontbreekt, staat
+   er hetzelfde voorbehoud als in stap 1. Onder **Herkomst** zie ik dat 10,81 USD
+   voor alle soorten samen geldt.
