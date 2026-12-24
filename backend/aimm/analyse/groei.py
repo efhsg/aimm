@@ -50,11 +50,15 @@ def _onbereikbaar(jaar):
 
 
 def _afronding(rij, herkomst):
-    """De halve afrondingseenheid van een bedrag in deze jaarrij. De eenheid volgt uit de nullen waarop alle bedragen van het jaar
-    eindigen, en is hooguit een miljoen. Een optelsom van posten telt voor elke post mee."""
+    """De halve afrondingseenheid van een bedrag in deze jaarrij. Een optelsom van posten telt voor elke post mee."""
     bedragen = [rij.get("omzet"), rij.get("resultaat"), rij.get("kas", {}).get("bedragen", {}).get("groepswinst")]
+    return max(len(_termen(herkomst)), 1) * halve_eenheid(bedragen)
+
+
+def halve_eenheid(bedragen):
+    """De halve afrondingseenheid volgt uit de nullen waarop alle bedragen van een jaar eindigen, en is hooguit een half miljoen."""
     nullen = [Decimal(b).normalize().as_tuple().exponent for b in bedragen if b is not None and Decimal(b)]
-    return Decimal(max(len(_termen(herkomst)), 1)) * Decimal(5).scaleb(min(6, *nullen) - 1) if nullen else Decimal(0)
+    return Decimal(5).scaleb(min(6, *nullen) - 1) if nullen else Decimal(0)
 
 
 def _termen(herkomst):
@@ -149,7 +153,7 @@ def _periode(jaren):
 
 def _reeks(punten, veld):
     van, tot = min(punten), max(punten)
-    vergeleken = {jaar: _vergelijk(van, punten[van], jaar, punt, veld) for jaar, punt in punten.items()}
+    vergeleken = {jaar: vergelijk(van, punten[van], jaar, punt, veld) for jaar, punt in punten.items()}
     positief = "bedrag" in punten[van] and Decimal(punten[van]["bedrag"]) > 0
     rijen = []
     for jaar, punt in punten.items():
@@ -167,12 +171,12 @@ def _reeks(punten, veld):
     return {"punten": rijen, "index": positief, "groei": {**vergeleken[tot], **({"afgeleid": afgeleid} if afgeleid else {})}}
 
 
-def _vergelijk(van, begin, jaar, punt, veld):
+def vergelijk(van, begin, jaar, punt, veld):
     """De groei van het beginjaar naar dit jaar, in procenten of bij verlies in woorden, of de reden waarom de vergelijking openblijft."""
     for bedrag in (begin, punt):
         if "bedrag" not in bedrag:
             return {"reden": bedrag["reden"]}
-    if reden := _onvergelijkbaar(van, begin, punt):
+    if reden := onvergelijkbaar(van, begin, punt):
         return {"reden": reden}
     uit, was, nu = {}, Decimal(begin["bedrag"]), Decimal(punt["bedrag"])
     if lengte := lengteverschil(begin, punt):
@@ -196,7 +200,7 @@ def _vergelijk(van, begin, jaar, punt, veld):
     return uit
 
 
-def _onvergelijkbaar(van, begin, punt):
+def onvergelijkbaar(van, begin, punt):
     """Waarom dit boekjaar niet met het beginjaar te vergelijken is, of None."""
     if begin["valuta"] != punt["valuta"]:
         return f"Gerapporteerd in {punt['valuta']}, {van} in {begin['valuta']}."

@@ -119,7 +119,7 @@ def _immaterieel(verslag, tabel):
     return {"reden": "Het jaarverslag meldt goodwill en andere immateriële activa niet beide als XBRL-bedrag."}
 
 
-def _winst(verslag, tabel, moeder, teller=None, toelichting=None):
+def winst(verslag, tabel, moeder, teller=None, toelichting=None):
     """De winst voor gewone aandeelhouders. Zonder rechtstreeks bedrag, gemelde vergoeding op andere instrumenten of bewezen
     teller is de winst van de moedermaatschappij een bovengrens: dat een vergoeding ontbreekt, bewijst niet dat zij over het
     jaar nul was. `teller`: bij een bank het `Winstbewijs` uit de toelichtingen."""
@@ -145,7 +145,7 @@ def _winst(verslag, tabel, moeder, teller=None, toelichting=None):
 def uitkomst(verslag, tabel, moeder, vermogen, *winstbewijs):
     """`vermogen`: (totaal, feit, aftrek, reden van de grens), of de reden waarom het totaal openblijft."""
     uit = {"boekjaar": boekjaar(date.fromisoformat(verslag.eind)), "eind": verslag.eind, "valuta": verslag.valuta,
-           "bekend_op": verslag.bekend_op, "immaterieel": _immaterieel(verslag, tabel), "winst": _winst(verslag, tabel, moeder, *winstbewijs)}
+           "bekend_op": verslag.bekend_op, "immaterieel": _immaterieel(verslag, tabel), "winst": winst(verslag, tabel, moeder, *winstbewijs)}
     if isinstance(vermogen, str):
         return {**uit, "reden": vermogen}
     totaal, feit, aftrek, reden, *minderheid = vermogen

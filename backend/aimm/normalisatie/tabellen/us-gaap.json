@@ -471,6 +471,10 @@
     "rentelasten_schuld": "us-gaap:InterestExpenseDebt",
     "afschrijvingen": "us-gaap:DepreciationDepletionAndAmortization",
     "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent",
+    "aandeelhouders": {
+      "aantal": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+      "winst_gewoon": "us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted"
+    },
     "uitkering": {
       "dividend": [
         "us-gaap:PaymentsOfDividendsCommonStock",

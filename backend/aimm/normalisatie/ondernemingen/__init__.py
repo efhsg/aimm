@@ -8,7 +8,7 @@ from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening
 from ..xbrl import esef
-from . import afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet
+from . import aandeelhouders, afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -125,5 +125,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
             **(tussentijds.sec(kenmerken, aandeel["winst"], feiten, bestanden, bron) if reeks["bron"] == "SEC"
                else tussentijds.esef(kenmerken, aandeel["winst"], vindplaatsen, bestanden)),
             "jaarbasis": tussentijds.jaarbasis(aandeel["winst"], None if reeks["bron"] == "SEC" else vindplaatsen)}
+    bewijzen = (aandeelhouders.sec(feiten, bron) if reeks["bron"] == "SEC"
+                else aandeelhouders.esef(uitsplitsingen, ankers, bron))
+    per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None,
-            "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}
+            "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}

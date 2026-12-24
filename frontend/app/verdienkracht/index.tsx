@@ -8,6 +8,7 @@ import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } fro
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
+import { Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Herinvestering } from "./herinvestering";
@@ -83,6 +84,7 @@ export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number })
     {analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
       reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/>}
     <Groei analyse={analyse} periode={periode}/>
+    <Kapitaalallocatie analyse={analyse} periode={periode}/>
     {(!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
       <div className="card-h"><h2>{analyse.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{!analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
@@ -150,6 +152,8 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
       const winst = analyse.groei?.winst_per_aandeel[jaar];
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];
     })));
+    maten.set("Aantal aandelen in miljoenen", new Map(analyse.kapitaalallocatie?.perioden[periode]?.jaren?.map(({ jaar, aantal }) =>
+      [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : aantal.onzeker || aantal.ruim ? "≈ " : ""}${percentage(Number(aantal.waarde) / 1e6)}`])));
   }
   const kas = analyse.winstkwaliteit;
   if (kas) {

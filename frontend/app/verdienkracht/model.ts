@@ -170,6 +170,40 @@ export type Groei = {
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
+type Groeiuitkomst = NonNullable<Groei["reeksen"]>[Groeireeks]["groei"];
+/** Een bronbedrag met zijn feiten, of de reden waarom het openblijft. */
+type Bronbedrag = { waarde?: string; reden?: string; feiten?: (Aandeelfeit & { teken?: number })[] };
+/** De verandering van het deel van het bedrijf per aandeel in procenten, met die van het aantal aandelen. */
+export type Deelgroei = {
+  groei?: string; aantal?: string; reden?: string;
+  /** Rust op de aanname dat er geen vergoeding op andere instrumenten is. */
+  onzeker?: boolean;
+  /** De afronding kan de uitkomst merkbaar veranderen (`ruim`), of zelfs haar richting (`onbeslist`). */
+  ruim?: boolean; onbeslist?: boolean; grenzen?: [string | null, string | null];
+};
+export type Aandeelhoudersjaar = {
+  jaar: number;
+  aantal: { waarde?: string; laag?: string; hoog?: string; reden?: string; grens?: "hoogstens"; onzeker?: boolean; ruim?: boolean; verlies?: boolean };
+  deel: Deelgroei; inkoop: { waarde?: string; reden?: string }; winst: { waarde?: string; reden?: string }; maat: Inkoopmaat;
+};
+type Inkoopmaat = { waarde?: string; verlies?: boolean; grens?: "minstens" };
+export type Kapitaalallocatie = {
+  reden?: string; van?: number; tot?: number; methode?: "gemeld" | "afgeleid";
+  keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst;
+    /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
+    reden?: string; verschil?: string };
+  jaren?: Aandeelhoudersjaar[];
+  totaal?: { inkoop: { waarde?: string; grens?: "minstens"; reden?: string }; winst: { waarde?: string }; maat: Inkoopmaat };
+  /** Tekst, kern en vervolg. */
+  conclusie?: [string, string, string]; voorbehoud?: string[];
+};
+/** Wat de jaarverslagen over één boekjaar melden. */
+export type Aandeelhoudersbron = {
+  start?: string; eind?: string; valuta?: string; alle_soorten?: boolean; moederwinst: Bronbedrag & { groepswinst?: boolean };
+  teller?: Bronbedrag & { status?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit };
+  aantal?: { waarde: string; feit: Aandeelfeit }; afgestoten?: Aandeelfeit;
+  inkoop: Bronbedrag & { uitleg?: string; bevestiging?: Aandeelfeit[]; mogelijk?: Aandeelfeit[]; verslag?: string };
+};
 /** De verwaterde winst per aandeel op de aandelenbasis van het laatste jaarverslag, tenzij `basis_onzeker`, met wat het verslag zelf meldt. */
 export type Aandeelwinst = { basis_onzeker?: string[]; bedrag?: string; valuta?: string; gemeld?: string; reden?: string; verslag?: number; feit?: Aandeelfeit;
   splitsingen?: { datum: string; nieuw: string; oud: string; verslag: number; feit: Aandeelfeit }[] };
@@ -235,6 +269,7 @@ export type Uitkomst = { analyse: {
     }>;
   } | null;
   groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; perioden: Record<number, Groei> } | null;
+  kapitaalallocatie?: { boekjaren: Record<string, Aandeelhoudersbron>; perioden: Record<number, Kapitaalallocatie> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
   /** Gepubliceerde bestanden die deze levering mist. */

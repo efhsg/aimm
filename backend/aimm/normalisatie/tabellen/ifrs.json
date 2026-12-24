@@ -254,6 +254,14 @@
       "ifrs-full:DividendsReceivedFromInvestmentsAccountedForUsingEquityMethodClassifiedAsInvestingActivities",
       "ifrs-full:DividendsReceivedFromAssociatesClassifiedAsInvestingActivities"
     ],
+    "aandeelhouders": {
+      "aantal": "ifrs-full:AdjustedWeightedAverageShares",
+      "andere_uitkering": "ifrs-full:IncreaseDecreaseThroughOtherDistributionsToOwners",
+      "andere_leden": [
+        "ifrs-full:OtherEquityInterestMember",
+        "ifrs-full:PreferenceSharesMember"
+      ]
+    },
     "uitkering": {
       "dividend": [
         "ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities"
