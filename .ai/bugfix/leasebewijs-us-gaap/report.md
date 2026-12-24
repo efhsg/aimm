@@ -251,3 +251,57 @@ Opnieuw vastgesteld op de samengevoegde code en de broncache van 24 december 202
   35 van 35 leveringen.
 
 De schermproef is na de samenvoeging niet herhaald.
+
+### Herstel van R1-F1 en R1-F2
+
+**Gevolg voor de belegger.** AIMM kon zeggen dat de kas van Netflix na alle leases vaststond, terwijl een verslag een
+financiële lease meldde of het bewijs ontbrak. Het voorbehoud verdween dan zonder grond.
+
+**Oorzaak.** Beide fouten namen afwezigheid te snel aan. Alleen verslagen met jaarstromen telden mee, omdat ik de
+lijst voor de keuze van de kasopgave hergebruikte. En de presentatie en de rekenbijlage werden samen getoetst, zodat
+de ene een onbruikbare andere verborg.
+
+**Herstel.**
+
+- [leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py) bepaalt zelf uit
+  Companyfacts welke verslagen het boekjaar melden: elk verslag met een cijfer dat binnen dat jaar eindigt, ook met
+  alleen een balansstand en in elke vorm. De begrippen uit Companyfacts tellen mee naast die uit de bijlagen.
+- Van elk verslag waarvan AIMM de bijlagen ophaalt, moeten die leesbaar zijn. De bestaande lijst van op te halen
+  dossiers bepaalt welke dat zijn. Van kwartaalberichten haalt AIMM geen bijlagen op; daar telt een gevonden begrip
+  als bewijs, en een ontbrekende bijlage niet als gat.
+- De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) toetst elke bijlage apart. De presentatie moet
+  presentatierelaties met US GAAP-begrippen bevatten, de rekenbijlage rekenrelaties.
+- `PUBLICATIEKEUZE` is 114, zodat opgeslagen reeksen opnieuw worden berekend.
+
+**Proef.** De levering van Netflix uit de broncache, per geval op één punt gewijzigd en volledig genormaliseerd.
+“Vóór” is `6938571`.
+
+| Invoer | Vóór | Na |
+|---|---|---|
+| 10-K/A met alleen een financiële leaseverplichting van 2.086 miljoen USD op 31 december 2019, met of zonder bijlagen | 2019 nul | 2019 open |
+| Dezelfde stand in een 10-Q of in een 8-K met alleen een balans | 2019 nul | 2019 open |
+| 10-Q met een aflossing over het eerste halfjaar van 2019 | 2019 nul | 2019 open |
+| 10-K/A met alleen een operationele leaseverplichting en leesbare bijlagen | 2019 nul | 2019 nul |
+| Foutpagina als rekenbijlage of als presentatie van `0001065280-25-000044` | 2023 en 2024 nul | 2021–2024 open |
+| De presentatie op de plaats van de rekenbijlage | 2023 en 2024 nul | 2021–2024 open |
+| Foutpagina als instantie, of geen rekenbijlage | 2022–2024 open | 2021–2024 open |
+
+Ook 2021 blijft bij een onbruikbare bijlage open, want dat verslag meldt de eindbalans van 2021. In elk geval noemt de
+reden het verslag, en houden de andere jaren vanaf 2019 hun nul.
+
+- **Andere publicaties.** De dertien leveringen van de twaalf Amerikaanse ondernemingen in de broncache zijn
+  vergeleken met `6938571`. Alleen de redentekst bij een open aflossing wijzigt, omdat nu soms een ander verslag het
+  bewijs levert. Alle bedragen en conclusies zijn gelijk. Netflix houdt zijn nul over 2019–2025.
+- **Regressieproef.** Twee gevallen toegevoegd: een verslag met alleen een balansstand en een foutpagina als
+  rekenbijlage. De proef met nul bevat nu ook een kwartaalbericht zonder bijlagen.
+- **Projectcontroles.** De tests en de architectuurcontrole slagen. De opslagcontrole verwerkt 35 van 35 leveringen.
+
+**Wat open blijft.**
+
+- Van een kwartaalbericht of een andere indiening zonder opgehaalde bijlagen ziet AIMM alleen Companyfacts. Een
+  financiële lease die daar alleen als uitsplitsing staat, blijft onzichtbaar. De bijlagen ophalen zou een nieuwe
+  bronopvraag zijn.
+- Een indiening zonder US GAAP-feiten in Companyfacts, of met strijdige grondslagen (geen in de broncache), telt
+  nergens in AIMM mee en dus ook hier niet.
+- `scripts/vergelijk.sh` en de schermproef zijn niet herhaald. De wijziging werkt alleen op SEC-leveringen van
+  reguliere ondernemingen; die zijn hierboven vergeleken.

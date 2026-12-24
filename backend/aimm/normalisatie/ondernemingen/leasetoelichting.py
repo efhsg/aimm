@@ -3,13 +3,17 @@
 De kosten van een financiële lease zijn een verplicht deel van de leasekosten (ASC 842-20-50-4). Toch is een verslag
 waarvan de leasekosten zonder dat deel sluiten niet genoeg: een ander verslag over hetzelfde jaar kan de lease wel
 melden, of hetzelfde verslag alleen de verplichting. Daarom mag ook geen verslag over het boekjaar een begrip voor
-financiële leases bevatten. Deze vaststelling geldt voor de aflossing en voor de jaarlast op gebruiksrechten.
+financiële leases bevatten, ook niet een verslag met alleen een balansstand of een kwartaalbericht. Deze vaststelling
+geldt voor de aflossing en voor de jaarlast op gebruiksrechten.
 """
 
+from collections import defaultdict
 from functools import cache
 
 from .. import koppeltabellen
-from ..xbrl import controleer_bedragen, verslagnaam
+from ..lezers.sec import regels
+from ..lezers.xbrl import US_GAAP, samengesteld
+from ..xbrl import Publicatie, controleer_bedragen, verslagnaam
 from .kasposten import UIT_TOELICHTING
 
 _US = koppeltabellen.us_gaap("ondernemingen")
@@ -23,20 +27,35 @@ ALLEEN_OPERATIONEEL = ("De verslagen over dit boekjaar lichten alleen operatione
 _NIET_SLUITEND = "Het verslag licht zijn leasekosten niet sluitend toe. Of er financiële leases zijn, staat daardoor niet vast"
 
 
-def vul_aan(jaren, opties, begrippen):
+def vul_aan(jaren, opties, feiten, met_bijlagen, bijlagen):
     """Zet een open aflossing op nul in elk boekjaar zonder financiële leases, of geef de reden waarom zij open blijft.
 
-    `begrippen(publicatie)`: elk standaardbegrip in haar bijlagen, of None als die ontbreken of onleesbaar zijn.
+    `feiten`: Companyfacts, met elke indiening. `met_bijlagen`: de dossiernummers waarvan AIMM de bijlagen ophaalt;
+    van de andere, zoals kwartaalberichten, tellen alleen de begrippen uit Companyfacts.
+    `bijlagen(nummer)`: elk standaardbegrip in die bijlagen, of None als er een ontbreekt of onleesbaar is.
     Geeft de boekjaren waarvoor de verslagen geen financiële leases toelichten.
     """
-    begrippen, zonder = cache(begrippen), set()
+    gemelde_begrippen, einden, zonder = defaultdict(set), defaultdict(set), set()
+    for tag, _, r in regels(feiten):
+        pub = Publicatie("", r["filed"], r["accn"], r["filed"])
+        gemelde_begrippen[pub].add(samengesteld(US_GAAP, tag))
+        einden[pub].add(r["end"])
+
+    @cache
+    def begrippen(pub):
+        gelezen = bijlagen(pub.referentie) if pub.referentie in met_bijlagen else set()
+        return None if gelezen is None else gelezen | gemelde_begrippen[pub]
+
     for rij in jaren:
         kas, gemeld = rij.get("kas") or {}, opties[rij["jaar"]]
         # Een gemelde aflossing gaat altijd voor, ook als haar bedrag niet bruikbaar is.
         if "leases" not in kas.get("ontbreekt", {}) or any(_AFLOSSING in posten for posten, _, _ in gemeld.values()):
             continue
         termen = _leasekosten(kas, gemeld)
-        if reden := _financiele_leases({pub for pub, _ in gemeld}, begrippen) or (None if termen else _NIET_SLUITEND):
+        # Ook een verslag zonder jaarstromen meldt het boekjaar: elk feit dat erin eindigt telt.
+        verslagen = {pub for pub, _ in gemeld} | {
+            pub for pub, dagen in einden.items() if any(kas["start"] <= dag <= kas["datum"] for dag in dagen)}
+        if reden := _financiele_leases(verslagen, begrippen) or (None if termen else _NIET_SLUITEND):
             kas["ontbreekt"]["leases"] = reden
             continue
         del kas["ontbreekt"]["leases"]

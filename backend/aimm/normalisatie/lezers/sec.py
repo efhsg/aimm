@@ -184,12 +184,12 @@ def indiening(bestanden, nummer, cik, segmenten=None, segmentregels=None):
 
 def gebruikte_begrippen(bestanden, nummer):
     """Elk US GAAP-begrip in één indiening: van een feit (ook zonder bedrag), een as of lid, de presentatie en de
-    rekenrelaties. None als een bijlage ontbreekt of onleesbaar is."""
+    rekenrelaties. None als een bijlage ontbreekt, onleesbaar is of zelf geen US GAAP-begrip bevat zoals zij hoort."""
     def qnaam(tekst):
         prefix, _, lokaal = (tekst or "").strip().partition(":")
         return namen.get(prefix, ""), lokaal
 
-    namen, gevonden, verwijzingen = {}, set(), set()
+    namen, gevonden = {}, set()
     try:
         parser = ET.iterparse(BytesIO(bestanden[nummer + "_htm.xml"].inhoud), events=("start-ns", "end"))
         for gebeurtenis, item in parser:
@@ -201,15 +201,18 @@ def gebruikte_begrippen(bestanden, nummer):
             if uri == "http://xbrl.org/2006/xbrldi":
                 paren = [qnaam(element.get("dimension")), qnaam(element.text)]
             gevonden.update(samengesteld(US_GAAP, n) for u, n in paren if n and fasb_namespace(u, US_GAAP))
-        for achtervoegsel in ("_pre.xml", "_cal.xml"):
+        delen = [gevonden]
+        for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):
             bron = nummer + achtervoegsel
-            for loc in ET.fromstring(bestanden[bron if bron in bestanden else nummer + ".xsd"].inhoud).iter(_L + "loc"):
-                schema, _, fragment = loc.attrib[_X + "href"].partition("#")
-                if fasb_schema(schema):
-                    verwijzingen.add(samengesteld(US_GAAP, fragment.partition("_")[2]))
+            wortel = ET.fromstring(bestanden[bron if bron in bestanden else nummer + ".xsd"].inhoud)
+            verwijzingen = (loc.attrib[_X + "href"].partition("#") for link in wortel.iter(_L + soort)
+                            for loc in link.iter(_L + "loc"))
+            delen.append({samengesteld(US_GAAP, fragment.partition("_")[2])
+                          for schema, _, fragment in verwijzingen if fasb_schema(schema)})
     except (ET.ParseError, LookupError):
         return None
-    return gevonden | verwijzingen if gevonden and verwijzingen else None
+    # Elke bijlage bewijst zichzelf: de ene vult een lege of verkeerde andere niet aan.
+    return set().union(*delen) if all(delen) else None
 
 
 def voorblad(inhoud, naam):

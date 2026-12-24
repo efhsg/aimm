@@ -112,7 +112,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     zonder_leases = leasetoelichting.vul_aan(
-        jaren, kas, lambda publicatie: gebruikte_begrippen(bestanden, publicatie.referentie)) if reeks["bron"] == "SEC" else ()
+        jaren, kas, feiten, dossiers(feiten),
+        lambda nummer: gebruikte_begrippen(bestanden, nummer)) if reeks["bron"] == "SEC" else ()
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, uitsplitsingen[None], zonder_leases)
     leasebetalingen.vul_aan(jaren, kas, toelichtingen, ankers)
     bevestig_indeling(jaren)

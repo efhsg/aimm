@@ -184,8 +184,9 @@ ontvangen rente of dividend, dan staat die er niet buiten de operationele kasstr
 <a id="geen-financiele-leases"></a>**Geen financiële leases onder US GAAP.** Meldt geen verslag over het boekjaar de
 aflossing, dan is zij alleen nul als de leasekosten in het verslag van de kasopgave volledig sluiten op operationele,
 kortlopende en variabele leasekosten en onderverhuur, en geen enkel verslag over dat jaar een standaardbegrip voor
-financiële leases van de huurder gebruikt. De nul is “afgeleid uit toelichting” en niet geschat. Een niet-materieel
-bedrag is niet uitgesloten. Anders blijft de aflossing open met de reden.
+financiële leases van de huurder gebruikt. Elk verslag met een cijfer binnen het boekjaar telt, ook met alleen een
+balansstand en ook een kwartaalbericht. Ontbreekt een op te halen bijlage of is zij niet te lezen, dan is er geen nul.
+De nul is “afgeleid uit toelichting” en niet geschat. Een niet-materieel bedrag is niet uitgesloten. Anders blijft de aflossing open met de reden.
 
 **Leaserente telt één keer.** Gebruik de gerapporteerde aflossing als die beschikbaar is.
 Bevat de leasebetaling rente die al is afgetrokken, dan telt alleen de resterende aflossing
