@@ -198,6 +198,9 @@ def voorblad(inhoud, naam):
 def standaardfeiten(inhoud, begrippen):
     """(begrip, start, eind, waarde) van elk feit met een van deze US GAAP-begrippen, ook met een uitsplitsing; leeg als de
     instantie onleesbaar is."""
+    # De meeste verslagen melden er geen; dan hoeft de hele instantie niet te worden ontleed.
+    if not any(begrip.rpartition(":")[2].encode() in inhoud for begrip in begrippen):
+        return []
     try:
         wortel = ET.fromstring(inhoud)
     except ET.ParseError:

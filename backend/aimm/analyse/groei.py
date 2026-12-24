@@ -18,7 +18,8 @@ _REEKSEN = {"omzet": ("netto-omzet", "omzet", "negatieve omzet"), "resultaat": (
 
 
 def groei(jaren, winsten, onbereikbaar, perioden=(5, 10)):
-    """Per periode de vier reeksen, met de winst per aandeel van elk jaar op de aandelenbasis van het laatste jaarverslag."""
+    """Per periode de vier reeksen, met de winst per aandeel van elk jaar op de aandelenbasis van het laatste jaarverslag, of met de
+    reden waarom dat niet vaststaat."""
     if not jaren or not all("jaar" in rij for rij in jaren):
         return None
     gemist = {b["boekjaar"] for b in onbereikbaar if b["soort"] == "jaarverslag"}
@@ -104,6 +105,8 @@ def _per_aandeel(jaren, winsten, gemist):
                          "status": "omgerekend" if winst["splitsingen"] else "gerapporteerd",
                          "verslag": winst["verslag"], "feit": winst["feit"], "breuken": winst["breuken"],
                          "afronding": omgerekend(afrondingsmarge(winst["gemeld"]), winst["splitsingen"]),
+                         # Dit bedrag staat dan niet aantoonbaar op de aandelenbasis van het laatste jaarverslag.
+                         **({"basis_onzeker": [_onzekere_basis(b) for b in winst["breuken"]]} if winst["breuken"] else {}),
                          **({"soort": "gewoon"} if "gewoon" in rij["bedragen"] else {})}
         elif winst:
             uit[jaar] = {"reden": winst["reden"]}
@@ -150,7 +153,7 @@ def _reeks(punten, veld):
     positief = "bedrag" in punten[van] and Decimal(punten[van]["bedrag"]) > 0
     rijen = []
     for jaar, punt in punten.items():
-        rij = {"jaar": jaar, **{k: punt[k] for k in ("bedrag", "valuta", "start", "datum", "basis", "status", "soort", "reden") if k in punt}}
+        rij = {"jaar": jaar, **{k: punt[k] for k in ("bedrag", "valuta", "start", "datum", "basis", "status", "soort", "reden", "basis_onzeker") if k in punt}}
         uitkomst = vergeleken[jaar]
         if "bedrag" in punt and "bedrag" in punten[van]:
             # Zonder positief beginbedrag staan er alleen bedragen; een verschil in valuta of basis blijft ook dan genoemd.
@@ -204,10 +207,19 @@ def _onvergelijkbaar(van, begin, punt):
     # Beide bedragen staan op de basis van het laatste verslag, behalve waar een overgang na het ene en vóór het andere onverklaard is.
     ouder, nieuwer = begin.get("breuken", []), punt.get("breuken", [])
     breuk = next((b for b in ouder + nieuwer if b not in ouder or b not in nieuwer), None)
-    if breuk and breuk["soort"] == "gat":
-        return ("Niet vast te stellen of beide bedragen op dezelfde aandelenbasis staan. Geen later jaarverslag herhaalt een bedrag uit "
+    return _onzekere_basis(breuk) if breuk else None
+
+
+def _onzekere_basis(breuk):
+    """Waarom de aandelenbasis vóór en na deze overgang niet aantoonbaar gelijk is."""
+    if breuk["soort"] == "gat":
+        return ("Niet vast te stellen op welke aandelenbasis deze winst per aandeel staat. Geen later jaarverslag herhaalt een bedrag uit "
                 f"het verslag over het boekjaar tot {breuk['na']} onder hetzelfde begrip.")
-    return andere_basis(breuk) if breuk else None
+    if breuk["soort"] == "onbeslist":
+        return ("Niet vast te stellen op welke aandelenbasis deze winst per aandeel staat. Het jaarverslag over "
+                f"{breuk['verslag']} meldt een splitsing (verhouding {' of '.join(breuk['verhoudingen'])}), maar de afgeronde bedragen over "
+                "eerdere jaren laten niet zien of zij daarin is verwerkt.")
+    return andere_basis(breuk)
 
 
 def _activiteiten(basis):

@@ -135,7 +135,22 @@ class Winsten:
 
     def jaar(self, jaar):
         """(einddatum, bedrag per soort, reden als het verslag zelf geen bedrag meldt)."""
-        bron = self.bron(jaar)
+        return self.uit(self.bron(jaar), jaar)
+
+    def bruikbaar(self, jaar, soort):
+        """Het verslag met het eerste bruikbare bedrag over dit jaar: het eigen verslag, anders een later dat het jaar als vergelijkend
+        cijfer meldt. Spreken twee verslagen elkaar tegen, zoals bij een mogelijke schaalfout, dan beslist een later verslag dat niet."""
+        eigen = self.bron(jaar)
+        for i in range(len(self.verslagen) if eigen is None else eigen, len(self.verslagen)):
+            if opgaven := self._opgaven(i, jaar, soort):
+                if self._kies(i, jaar, soort)[1] is not None:
+                    return i
+                if self._eensluidend(opgaven):
+                    break
+        return eigen
+
+    def uit(self, bron, jaar):
+        """Hetzelfde als `jaar`, uit verslag `bron`."""
         if bron is not None and not self.versies[bron]:
             return self.verslagen[bron]["eind"], {}, self.verslagen[bron]["versies"][0]["reden"]
         if bron is None or not (gemeld := [j for v in self.versies[bron] for j in v["jaren"] if j["jaar"] == jaar]):
@@ -180,14 +195,15 @@ class Winsten:
         """(verslag, reden): het eerste latere verslag met een gedeeld jaar, anders het volgende, en waarom de aandelenbasis tot daar
         niet aantoonbaar gelijk bleef, of None.
 
-        Een wijziging raakt elk vergelijkend cijfer. Eén gelijk bedrag in het volgende verslag met een gedeeld jaar bewijst dus dat
-        de basis gelijk bleef. Zonder gedeeld jaar telt alleen een aanwijzing volgens `vervangen(na, tot)` dat aandelen zijn vervangen."""
+        Een wijziging raakt elk vergelijkend cijfer. De bedragen in het volgende verslag met een gedeeld jaar bewijzen dus samen of
+        de basis gelijk bleef (`bewezen`). Zonder gedeeld jaar telt alleen een aanwijzing volgens `vervangen(na, tot)` dat aandelen zijn vervangen."""
         gedeeld = ((n, paren) for n in range(i + 1, len(self.verslagen)) if (paren := self.paren(i, n, soort)))
         n, paren = next(gedeeld, (i + 1, []))
-        if any(self._verklaard(een, ander) for _, een, ander in paren):
+        if self.bewezen(paren):
             return n, None
         if paren:
-            jaar, (_, van), (versie, naar) = paren[0]
+            # Een gelijk bedrag dat de wijziging niet uitsluit, is niet het bedrag dat haar laat zien.
+            jaar, (_, van), (versie, naar) = next((p for p in paren if not self._past(p, 1)), paren[0])
             return n, {"soort": "vergelijking", "verslag": self.verslagen[n]["boekjaar"], "jaar": jaar, "van": str(van),
                        "naar": str(naar), "valuta": versie["valuta"]}
         return n, vervangen(self.verslagen[i]["eind"], self.verslagen[n]["eind"] if n < len(self.verslagen) else None)
@@ -198,10 +214,23 @@ class Winsten:
         return [(jaar, (a, x), (b, y)) for jaar in jaren for a, x in self._opgaven(i, jaar, soort) for b, y in self._opgaven(n, jaar, soort)
                 if x and y and (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
 
-    def _verklaard(self, een, ander):
-        """Of beide bedragen gelijk zijn op een aandelenbasis die voor elke versie mogelijk is."""
-        (a, x), (b, y) = een, ander
-        return any(self._zelfde(x, y, self._factor(van, tot)) for van in self._mogelijk(a) for tot in self._mogelijk(b))
+    def bewezen(self, paren, verhouding=1, andere=()):
+        """Of de bedragen over gedeelde jaren samen bewijzen dat één aandeel er tussen beide verslagen `verhouding` werd, boven op de
+        bekende splitsingen. Eén passend bedrag volstaat niet: 0,01 blijft na een halvering afgerond 0,01. Elke andere verklaring moet
+        met een passend bedrag in strijd zijn: de `andere` verhoudingen en wat een niet passend bedrag zelf aanwijst. Is die uitgesloten,
+        dan is het niet passende bedrag herzien. Een afwijking binnen de afronding wijst niets anders aan."""
+        passend = [p for p in paren if self._past(p, verhouding)]
+        wijst_op = [x / y / f for p in paren if not self._past(p, verhouding, ruim=True) for (_, x), (_, y) in [p[1:]] if x * y > 0 for f in self._factoren(p)]
+        return bool(passend) and all(any(not self._past(p, ander, ruim=True) for p in passend) for ander in [*andere, *wijst_op] if ander != verhouding)
+
+    def _past(self, paar, verhouding, ruim=False):
+        """Of beide bedragen aansluiten op een aandelenbasis die voor elke versie mogelijk is; `ruim`: altijd binnen de afronding."""
+        _, (_, x), (_, y) = paar
+        return any((sluit_aan if ruim else self._zelfde)(x, y, f * verhouding) for f in self._factoren(paar))
+
+    def _factoren(self, paar):
+        _, (a, _), (b, _) = paar
+        return {self._factor(van, tot) for van in self._mogelijk(a) for tot in self._mogelijk(b)}
 
     def _mogelijk(self, versie):
         laag, hoog = self.datums[id(versie)]

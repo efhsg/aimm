@@ -8,6 +8,7 @@ import styles from "../verdienkracht.module.css";
 
 const REEKSEN: [Groeireeks, string, lidwoord: string][] = [["omzet", "Netto-omzet", "de"], ["resultaat", "Bedrijfsresultaat", "het"],
   ["groepswinst", "Groepswinst", "de"], ["per_aandeel", "Winst per aandeel", "de"]];
+const ONZEKER = "aandelenbasis onzeker";
 type Reeks = NonNullable<Periodegroei["reeksen"]>[Groeireeks];
 type Uitkomstgroei = Reeks["groei"];
 
@@ -28,7 +29,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
         <p key={reden}>{jaren} · niet in deze vergelijking, de netto-omzet is open · {reden}</p>)}
       <AlleenTekst><p>{WINST} per boekjaar · {reeksregel(analyse.jaren.map(({ jaar }) => {
         const w = analyse.groei!.winst_per_aandeel[jaar];
-        return [jaar, w?.bedrag == null ? openTekst(w?.reden) : `${perAandeel(w.bedrag, w.valuta!, 3)}${w.splitsingen?.length ? ", omgerekend voor een splitsing" : ""}`];
+        return [jaar, w?.bedrag == null ? openTekst(w?.reden) : `${perAandeel(w.bedrag, w.valuta!, 3)}${w.splitsingen?.length ? ", omgerekend voor een splitsing" : ""}${w.basis_onzeker ? `, ${ONZEKER}` : ""}`];
       }))}</p></AlleenTekst>
     </div>
     {reeksen && <Bedragen analyse={analyse} reeksen={reeksen}/>}
@@ -55,10 +56,14 @@ function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
   const naam: Record<string, string> = { gerapporteerd: "gerapporteerd", afgeleid: veld === "resultaat" ? "afgeleid volgens AIMM" : "afgeleid uit meerdere posten",
     omgerekend: "omgerekend voor een splitsing" };
   const per = (tekst: (p: Groeipunt) => string | undefined) => {
-    const delen = perTekst([begin, eind].flatMap(p => { const t = p.bedrag != null && tekst(p); return t ? [[String(p.jaar), t] as [string, string]] : []; }));
-    return delen.length === 1 ? delen[0]![1] : delen.map(([jaar, t]) => `${t} (${jaar})`).join(" en ");
+    const bekend = [begin, eind].filter(p => p.bedrag != null);
+    const regels = bekend.flatMap(p => { const t = tekst(p); return t ? [[String(p.jaar), t] as [string, string]] : []; });
+    const delen = perTekst(regels);
+    // Wat maar voor één van beide bedragen geldt, noemt zijn jaar.
+    return delen.length === 1 && regels.length === bekend.length ? delen[0]![1] : delen.map(([jaar, t]) => `${t} (${jaar})`).join(" en ");
   };
-  return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => naam[p.status ?? ""]), per(p => p.basis?.toLowerCase())]
+  return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => naam[p.status ?? ""]), per(p => p.basis?.toLowerCase()),
+    per(p => p.basis_onzeker && ONZEKER)]
     .filter(Boolean).join(" · ");
 }
 
@@ -108,7 +113,8 @@ function Verloop({ van, reeksen }: { van: number; reeksen: NonNullable<Periodegr
     return { veld, naam, punten, bedrag, index, valuta, metBedrag: punten.some(p => p.bedrag != null && p.index == null) };
   });
   const cijfer = (p: Groeipunt) => `${p.geschat ? "≈ " : ""}${percentage(Number(p.index), 0)}`;
-  const teken = (p: Groeipunt) => Number(p.bedrag) < 0 ? "verlies" : p.onvergelijkbaar ? "niet vergelijkbaar" : undefined;
+  const teken = (p: Groeipunt) => Number(p.bedrag) < 0 ? "verlies" : p.onvergelijkbaar ? "niet vergelijkbaar"
+    : p.index == null && p.basis_onzeker ? ONZEKER : undefined;
   if (alsTekst) return <><p>Verloop per jaar, {van} = 100; waar geen index kan, staat het bedrag</p><ul>{rijen.map(r =>
     <li key={r.veld}>{r.naam} · {reeksregel(r.punten.map(p => [p.jaar, p.bedrag == null ? "open"
       : [p.index != null ? cijfer(p) : r.bedrag(p, true), teken(p), beperkt(p) && "beperkt vergelijkbaar"].filter(Boolean).join(", ")]))}</li>)}</ul></>;
@@ -133,7 +139,9 @@ function Toelichting({ groei, van, tot, reeksen }: { groei: Periodegroei; van: n
     ? [[String(p.jaar), `${p.vaststelling.van}-${p.vaststelling.tot}`] as [string, string]] : []));
   const redenen = REEKSEN.flatMap(([veld, naam]) => perTekst(reeksen[veld].punten.flatMap(p => {
     const reden = p.onvergelijkbaar ?? p.reden;
-    return reden ? [[String(p.jaar), `${p.onvergelijkbaar ? "niet te vergelijken met het beginjaar" : "open"} · ${reden}`] as [string, string]] : [];
+    if (reden) return [[String(p.jaar), `${p.onvergelijkbaar ? "niet te vergelijken met het beginjaar" : "open"} · ${reden}`] as [string, string]];
+    // Zonder index en zonder vergelijking staat de onzekere basis nergens anders.
+    return p.index == null && p.basis_onzeker ? [[String(p.jaar), `${ONZEKER} · ${p.basis_onzeker[0]}`] as [string, string]] : [];
   })).map(([jaren, reden]) => `${naam} ${jaren}: ${reden}`));
   const voorbehoud = reeksen.omzet.groei.voorbehoud;
   const vaststellingen: Record<string, string> = { afgeleid: "afgeleid volgens AIMM" };
@@ -187,7 +195,8 @@ function Bedragen({ analyse, reeksen }: Uitkomst & { reeksen: NonNullable<Period
   return <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
       <p className="muted">Groei = bedrag in het eindjaar / bedrag in het beginjaar − 1. De winst per aandeel staat op de aandelenbasis van het laatste
-        jaarverslag. Die basis volgt uit de jaarverslagen zelf: een later verslag herhaalt een eerder bedrag of meldt de splitsing die het verschil verklaart.</p>
+        jaarverslag{reeksen.per_aandeel.punten.some(p => p.basis_onzeker) && `, behalve waar “${ONZEKER}” staat`}. Die basis volgt uit de jaarverslagen
+        zelf: een later verslag herhaalt eerdere bedragen of meldt de splitsing die het verschil verklaart.</p>
       {reeksen.omzet.punten.toReversed().map(({ jaar, start, datum }) => {
         const rij: Jaar | undefined = rijen.get(jaar);
         return <section key={jaar} className={styles.kasbron}>
@@ -198,7 +207,7 @@ function Bedragen({ analyse, reeksen }: Uitkomst & { reeksen: NonNullable<Period
             return <li key={veld}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
               : <>{pad ? `${notatie(p.bedrag).replace(/^-/, MIN)} ` : `${getal(veld, p.bedrag)} `}{eenheid(veld, p.valuta)} · {status(veld, p, p)}</>}
               {pad ? rij && <Herkomst rij={rij} pad={pad} naam={`${naam} ${jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/>
-                : <Aandeelbron jaar={jaar} analyse={analyse}/>}</li>;
+                : <>{p.basis_onzeker?.map(reden => <p key={reden}>{reden}</p>)}<Aandeelbron jaar={jaar} analyse={analyse}/></>}</li>;
           })}</ul>
         </section>;
       })}
@@ -213,7 +222,7 @@ function Aandeelbron({ jaar, analyse }: Uitkomst & { jaar: number }) {
   return <details className={styles.uitklap}>
     <summary>Herkomst<span className="visually-hidden"> van winst per aandeel {jaar}</span></summary>
     <div className={styles.herkomstblok}>
-      <p>{WINST} uit het jaarverslag over {w.verslag}.</p>
+      <p>{WINST} {w.verslag === jaar ? "uit" : `over ${jaar}, als vergelijkend cijfer in`} het jaarverslag over {w.verslag}.</p>
       <Winstbron feit={w.feit}/>
       {w.splitsingen?.map(s => <div key={s.datum}>
         <p>Omgerekend voor de splitsing van {verhouding(s)}. Het jaarverslag over {s.verslag} meldt die verhouding en rekent eerdere jaren ermee om.</p>

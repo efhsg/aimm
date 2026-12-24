@@ -26,6 +26,21 @@ def test_aandelenbasis_volgt_uit_de_jaarverslagen(herhaald, gemeld, bedrag, zeke
     assert (reeks[2024]["breuken"] == reeks[2025]["breuken"]) == zeker
 
 
+@pytest.mark.parametrize("herhaald, gemeld, bedrag, zeker", [
+    (("0.75", "0.50", "0.01"), "2", 0.5, True),     # 2024 bewijst de splitsing; 0,01 past bij beide
+    (("0.75", "1.00", "0.01"), "2", 1, True),       # 2024 sluit de gemelde splitsing uit
+    (("0.75", None, "0.01"), "2", 1, False),        # alleen 0,01 over: niets sluit een van beide uit
+    (("0.75", "0.50", "0.01"), None, 1, False),     # geen splitsing gemeld, en 0,01 sluit de wijziging niet uit
+])
+def test_een_afgerond_gelijk_bedrag_bewijst_geen_aandelenbasis(herhaald, gemeld, bedrag, zeker):
+    verslagen = [_verslag(2023, "0.01", "0.90", "1.00"), _verslag(2024, "1.00", "0.01", "0.90"), _verslag(2025, *herhaald)]
+    verslagen[2]["versies"][0]["jaren"] = [j for j in verslagen[2]["versies"][0]["jaren"] if j["bedragen"]["alle"]["waarde"]]
+    feiten = lambda referentie: [{"waarde": gemeld}] if gemeld and referentie == "2025" else []
+    reeks = {j["jaar"]: j["bedragen"]["alle"] for j in boekjaren(verslagen, feiten)}
+    assert float(reeks[2021]["waarde"]) == bedrag
+    assert (not reeks[2021]["breuken"]) == zeker
+
+
 def _jaar(jaar, resultaat, valuta="EUR", basis="Hele groep"):
     context = {"start": f"{jaar}-01-01", "datum": f"{jaar}-12-31", "valuta": valuta}
     return {"jaar": jaar, "omzet": "100000000", "resultaat": resultaat, **context, "onderbouwing": {"resultaat": {"status": "gerapporteerd"}},

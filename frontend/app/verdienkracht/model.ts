@@ -154,6 +154,8 @@ export type Groeipunt = Vergeleken & {
   jaar: number; bedrag?: string; valuta?: string; start?: string; datum?: string; basis?: string; status?: string; soort?: string;
   /** Waarom het bedrag openblijft, of waarom het niet met het beginjaar te vergelijken is. */
   reden?: string; onvergelijkbaar?: string;
+  /** Waarom de winst per aandeel niet aantoonbaar op de aandelenbasis van het laatste jaarverslag staat, per overgang. */
+  basis_onzeker?: string[];
   /** Met het beginjaar op 100. */
   index?: string;
 };
@@ -168,8 +170,8 @@ export type Groei = {
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
-/** De verwaterde winst per aandeel op de aandelenbasis van het laatste jaarverslag, met wat het verslag zelf meldt. */
-export type Aandeelwinst = { bedrag?: string; valuta?: string; gemeld?: string; reden?: string; verslag?: number; feit?: Aandeelfeit;
+/** De verwaterde winst per aandeel op de aandelenbasis van het laatste jaarverslag, tenzij `basis_onzeker`, met wat het verslag zelf meldt. */
+export type Aandeelwinst = { basis_onzeker?: string[]; bedrag?: string; valuta?: string; gemeld?: string; reden?: string; verslag?: number; feit?: Aandeelfeit;
   splitsingen?: { datum: string; nieuw: string; oud: string; verslag: number; feit: Aandeelfeit }[] };
 export type Plaats = "onder" | "gelijk" | "boven";
 /** Het nieuwste jaar tegenover het gemiddelde van alle bekende jaren van de periode. */
