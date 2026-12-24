@@ -1,6 +1,6 @@
 # 11 — Komt de groei bij mij als aandeelhouder aan?
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -18,7 +18,10 @@ in deze volgorde:
    naar inkoop van eigen aandelen ging, met het bedrag erbij.
 
 Zo zie ik of de groei per aandeel uit het bedrijf komt of uit minder aandelen, en of
-de inkoop het aantal aandelen ook werkelijk verlaagde.
+de inkoop het aantal aandelen ook werkelijk verlaagde. Onder **Herkomst** kan ik
+de teller en het aantal narekenen met de XBRL-bedragen. Bij een schatting zie ik
+welke aanname de conclusie bepaalt. Bij alleen een bovengrens blijven de gemelde
+winst, de winst per aandeel en het verschil in groei zichtbaar zonder verklaring.
 
 De kaart [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md)
 laat het verschil tussen de groei van de groepswinst en die van de winst per aandeel
@@ -32,7 +35,7 @@ Ahold Delhaize op een telefoon. Zij volgt het [ontwerp](../../../docs/ontwerp/de
 
 ## Wat ik zie
 
-- **Het antwoord als keten.** Drie stappen: de groei van de winst van het bedrijf,
+- **Het antwoord als keten.** Drie stappen: de groei van de winst waarop de winst per aandeel berust,
   de verandering van mijn deel per aandeel en als uitkomst de groei van de winst per
   aandeel. De tweede stap begint waar de eerste eindigt en eindigt waar de uitkomst
   eindigt. Bij elke stap staat het percentage.
@@ -66,40 +69,70 @@ De volgorde is vast en geldt voor publicaties in de EU en de VS.
    of `ifrs-full:AdjustedWeightedAverageShares`. De aantallen staan op een gelijke
    aandelenbasis volgens dezelfde regels als de winst per aandeel: een splitsing telt
    alleen als zij uit de jaarverslagen blijkt.
-2. **Afgeleid.** Meldt het verslag dat aantal niet, dan volgt het uit twee gemelde
-   bedragen: de winst voor aandeelhouders gedeeld door de verwaterde winst per aandeel.
-   De status is "afgeleid", met de berekening onder **Herkomst**.
+2. **Afgeleid.** Deel de winst voor gewone aandeelhouders door de verwaterde winst
+   per aandeel. Onder **Herkomst** staan de berekening en de status volgens de regels hieronder.
 3. **Open.** Kan geen van beide, dan blijft het aantal open met de reden.
 
 Eén kaart gebruikt één methode. Melden het begin- en het eindjaar het aantal
 allebei rechtstreeks, dan geldt dat. Anders zijn alle jaren van de kaart afgeleid.
 
-De afleiding geldt alleen als winst en winst per aandeel hetzelfde betreffen:
+Voor de afleiding en de verklaring van de groei geldt dezelfde voorwaarde.
+Winst, aantal en verwaterde winst per aandeel moeten over hetzelfde jaar, dezelfde
+activiteiten en dezelfde aandelen gaan.
 
 - **Winst voor aandeelhouders** is de winst die aan de aandeelhouders van de moeder
   toekomt, als standaardbedrag uit de winststaat. Meldt het verslag geen winst voor
   minderheden, dan is dat de groepswinst uit de winststaat. Dit bedrag vraagt geen
   aansluiting op de kasstroom, zoals de groepswinst in de kaart over winst en kas.
-- Betreft de winst per aandeel alleen voortgezette activiteiten, dan geldt de afleiding
-  alleen als het verslag geen resultaat uit beëindigde activiteiten meldt. Anders
-  blijft het aantal open.
-- Bij meer dan één soort aandelen zonder eenduidige winst per gewoon aandeel blijft het aantal open.
-- In een verliesjaar blijft het afgeleide aantal van dat jaar open.
+- **Teller volgens [07g](../.archive/07g-koers-tegenover-boekwaarde/spec.md).**
+  Gebruik alleen XBRL-bedragen en hun relaties, geen tekstblokken. Neem eerst het
+  standaardbedrag voor gewone aandeelhouders, anders de moederwinst min de gemelde
+  vergoeding op andere eigenvermogensinstrumenten. Een eigen begrip telt alleen via
+  verankering of rekenrelaties, nooit op naam. Voor aftrek moet daaruit blijken
+  dat de vergoeding aan houders van andere eigenvermogensinstrumenten toekomt.
+  De moederwinst zelf volstaat als de
+  uitsplitsing en het verloop van het eigen vermogen over het hele jaar alleen gewoon
+  eigen vermogen en eventuele minderheidsbelangen aantonen. In alle drie de gevallen
+  heet het aantal "afgeleid".
+- **Vergoeding onzeker.** Deel ook dan de moederwinst door de verwaterde winst per
+  aandeel. Zonder aanwijzing voor andere instrumenten staat bij het aantal `≈` en
+  bij de conclusie hetzelfde voorbehoud: "Een vergoeding op andere instrumenten is
+  niet uitgesloten." Wijst de XBRL wel op zulke instrumenten, dan staat er "hoogstens"
+  bij het aantal en volgt geen conclusie over mijn deel per aandeel uit die vergelijking.
+  De gemelde winst, de winst per aandeel en hun groeiverschil blijven in beide gevallen staan.
+- De totale winst past bij winst per aandeel uit voortgezette activiteiten alleen
+  als het verslag geen resultaat uit beëindigde activiteiten meldt. Gebruik bij meer
+  soorten aandelen de gemelde verwaterde winst per aandeel voor alle betrokken
+  soorten samen. Ontbreekt die, dan kan de gezamenlijke winst alleen dienen als
+  de verwaterde winst per aandeel voor alle soorten gelijk is.
+- Bij verlies of een onverenigbare grondslag blijft het afgeleide aantal van dat jaar
+  open met de reden.
 
 ## Wat de uitkomst betrouwbaar houdt
 
 - **Mijn deel per aandeel.** Het omgekeerde van de verandering van het aantal aandelen.
   Daalt het aantal met 12,5%, dan wordt elk aandeel 1 / 0,875 = 1,143 keer zo groot
-  een deel van het bedrijf: +14,3%. Samen met de groei van de winst geeft dat de groei
-  van de winst per aandeel.
-- **De keten sluit.** Groei vermenigvuldigt: −11,3% en +31,5% geven +16,7%, niet
+  een deel van het bedrijf: +14,3%.
+- **De keten sluit.** Verschilt de bewezen teller van de moederwinst, dan begint
+  de keten voor beide jaren met de **winst voor gewone aandeelhouders**, mits die
+  in beide jaren vaststaat. De groei van de moederwinst blijft apart zichtbaar
+  en de moederwinst blijft de maat voor inkoop.
+  In begin- en eindjaar moet de winst in de keten binnen de afronding gelijk zijn
+  aan het aantal maal de winst per aandeel.
+  Dit geldt ook voor rechtstreeks gemelde aantallen. Bij een schatting met `≈` wegens
+  een onzekere vergoeding geldt de verklaring alleen onder het genoemde voorbehoud.
+  Terugrekenen met het afgeleide aantal bewijst de teller niet. Bij een bovengrens,
+  onvergelijkbare tellers of een afwijking blijven de bekende cijfers staan met de
+  reden waarom de verklaring openblijft. Het jaarverloop toont hoe mijn deel
+  veranderde zodra de aantallen vergelijkbaar zijn.
+  Groei vermenigvuldigt: −11,3% en +31,5% geven +16,7%, niet
   +20,2%. De keten staat daarom op een verhoudingsschaal, zodat de lengtes kloppen
   en de labels gewone procenten blijven.
 - **Een eerlijke schaal.** De verandering van mijn deel per aandeel begint bij nul. De
   schaal toont minstens vijftien procentpunt, zodat een kleine verandering klein oogt.
   Een daling ligt onder de nullijn en is gearceerd.
-- **De afrondingsmarge is zichtbaar.** Een afgeleid aantal rust op twee afgeronde
-  bedragen. AIMM rekent met de grenzen van beide afrondingen. Kan de marge de uitkomst
+- **De afrondingsmarge is zichtbaar.** Bij een afgeleid aantal telt de afronding
+  van alle gebruikte bronbedragen mee. Kan de marge de uitkomst
   merkbaar veranderen, dan staat er `≈` en toont het verloop de marge per jaar.
 - **De conclusie volgt de marge.** Overlappen de marges van begin- en eindjaar, dan
   zegt de kaart dat niet vast te stellen is of mijn deel per aandeel groeide. Zij noemt
@@ -113,12 +146,17 @@ De afleiding geldt alleen als winst en winst per aandeel hetzelfde betreffen:
   open, dan blijft zij hier open met dezelfde reden, niet nul. De som is dan een ondergrens.
 - **Per aandeel.** De groei per aandeel van de winst is de groei van de winst per
   aandeel die AIMM al toont, met dezelfde status en hetzelfde voorbehoud.
-- **Geen percentage vanaf of naar verlies.** Dezelfde regel als bij de groei van omzet tot winst.
+- **Geen winstgroeipercentage vanaf of naar verlies.** Dezelfde regel als bij de groei van omzet tot winst.
+  Een gemeld aantal blijft staan. Vallen mogelijke aandelen door verlies buiten
+  de telling, dan staat dat bij het jaar, ook waar de schets dit weglaat. Bij vergelijking
+  met een winstjaar kan de verandering deels door de telling komen. De kaart trekt daaruit geen conclusie
+  over mijn deel, ook niet als het om het begin- of eindjaar gaat.
 - **Geen oordeel** en **geen uitzondering per onderneming.**
 
 ## Afbakening
 
-Normalisatie levert het aantal aandelen en de winst voor aandeelhouders per boekjaar.
+Normalisatie levert het aantal aandelen en de winst voor aandeelhouders per boekjaar
+en hergebruikt de bepaling van de winst voor gewone aandeelhouders van 07g.
 Analyse berekent en bewaart de vergelijking, de marges, de status en de vaststelling
 volgens de [architectuur](../../../CLAUDE.md#architectuur). Rapportage toont de
 opgeslagen uitkomst. Bestaande cijfers blijven gelijk.
@@ -150,17 +188,17 @@ van omzet tot winst. Reken met de genormaliseerde bedragen en rond alleen af voo
 
 | Onderneming | Periode | Aantal aandelen, miljoen | Verandering | Methode | Betaald voor inkoop | Deel van de winst |
 |---|---|---:|---:|---|---:|---:|
-| Ahold Delhaize | 2021 → 2025 | 1.035,0 → 905,6 | −12,5% | Afgeleid | 4.998 miljoen EUR | 46,7% |
-| Shell | 2021 → 2025 | 7.821,4 → 5.945,7 | −24,0% | Afgeleid | 63.720 miljoen USD | 55,1% |
-| Alphabet | 2021 → 2025 | 13.553,1 → 12.226,6 | −9,8% | Afgeleid | 279.005 miljoen USD | 63,1% |
+| Ahold Delhaize | 2021 → 2025 | ≈ 1.035,0 → ≈ 905,6 | −12,5% | Afgeleid | 4.998 miljoen EUR | 46,7% |
+| Shell | 2021 → 2025 | ≈ 7.821,4 → ≈ 5.945,7 | −24,0% | Afgeleid | 63.720 miljoen USD | 55,1% |
+| Alphabet | 2021 → 2025 | ≈ 13.553,1 → ≈ 12.226,6 | ≈ −9,8% | Afgeleid | 279.005 miljoen USD | 63,1% |
 | Netflix | 2021 → 2025 | 4.553,7 → 4.343,9 | −4,6% | Rechtstreeks | 22.036 miljoen USD | 63,5% |
 | Disney | 2022 → 2026 | 1.827 → 1.759 | −3,7% | Rechtstreeks | 15.492 miljoen USD | 47,3% |
 | ASML | 2021 → 2025 | 410,4 → 388,9 | −5,2% | Rechtstreeks | 20.650 miljoen EUR | 52,7% |
 | Sligro | 2021 → 2024 | ≈ 44,4 → ≈ 44,4 | Niet vast te stellen | Afgeleid | Open | — |
 | Micron | 2022 → 2026 | 1.122 → 1.143 | +1,9% | Rechtstreeks | 3.807 miljoen USD | 3,9% |
 
-Mijn deel per aandeel verandert bij deze acht met: Ahold Delhaize +14,3%, Shell +31,5%,
-Alphabet +10,8%, Netflix +4,8%, Disney +3,9%, ASML +5,5% en Micron −1,8%.
+Mijn deel per aandeel verandert bij Ahold Delhaize met +14,3%, bij Shell met +31,5%,
+bij Netflix met +4,8%, bij Disney met +3,9%, bij ASML met +5,5% en bij Micron met −1,8%.
 Bij Sligro ligt het tussen −6% en +7%.
 
 Per boekjaar sinds het beginjaar: Ahold Delhaize +3,3%, +7,1%, +10,9% en +14,3%.
@@ -174,31 +212,81 @@ Sligro ≈ +20,0% en ≈ +20,0%, Micron +878,1% en +859,1%.
 **Rechtstreeks gemeld.** Netflix meldde over 2021 455,372 miljoen aandelen; na de
 splitsing van tien voor één is dat 4.553,72, tegenover 4.343,863 over 2025.
 
-**Afgeleid.** Bij Ahold Delhaize is de winst voor aandeelhouders 2.246 en 2.264 miljoen
-EUR en de winst per aandeel 2,17 en 2,50 EUR. Dat geeft 2.246 / 2,17 = 1.035,0 en
-2.264 / 2,50 = 905,6 miljoen aandelen. De afronding laat 2021 tussen 1.032,4 en
+**Waarom ≈ bij Ahold Delhaize, Shell en Sligro?** In de ESEF-bedragen van het begin- en eindjaar
+ontbreken het standaardbedrag voor gewone aandeelhouders en een afzonderlijke
+vergoeding. Er is geen aanwijzing voor andere eigenvermogensinstrumenten.
+Het verloop vermeldt wel geplaatst kapitaal, maar specificeert de soort niet.
+Dat bewijst dus niet dat er het hele jaar alleen gewoon kapitaal was.
+
+| Onderneming | Boekjaren | Moederwinst in miljoenen | Geplaatst kapitaal in miljoenen | Verwaterde winst per aandeel |
+|---|---|---:|---:|---:|
+| Ahold Delhaize (EUR) | 2021 → 2025 | 2.246 → 2.264 | 10 → 9 | 2,17 → 2,50 |
+| Shell (USD) | 2021 → 2025 | 20.101 → 17.837 | 641 → 477 | 2,57 → 3,00 |
+| Sligro (EUR) | 2021 → 2024 | 20 → 24 | 3 → 3 | 0,45 → 0,54 |
+
+Ahold Delhaize meldt het kapitaal onder `IssuedCapitalMember` bij
+`EquityAttributableToOwnersOfParent`, Shell en Sligro als `IssuedCapital`.
+De aantallen en veranderingen hierboven veronderstellen bij deze drie dat er
+geen vergoeding afgaat. Bij Sligro komt daar de afrondingsmarge bij.
+
+**Afgeleid.** Bij Ahold Delhaize is 2.246 / 2,17 ≈ 1.035,0 en
+2.264 / 2,50 ≈ 905,6 miljoen aandelen. De afronding laat 2021 tussen 1.032,4 en
 1.037,6 miljoen: een marge van een kwart procent. De jaren ertussen zijn 1.002,4,
 966,0 en 933,3 miljoen.
-Bij Shell is de winst voor aandeelhouders 20.101 en 17.837 miljoen USD en de winst per
-aandeel 2,57 en 3,00 USD. De winst per aandeel betreft voortgezette activiteiten; de
-verslagen melden geen resultaat uit beëindigde activiteiten. Bij ASML meldt het verslag
+Bij Shell betreft de winst per aandeel voortgezette activiteiten. De verslagen
+melden geen resultaat uit beëindigde activiteiten. Bij ASML meldt het verslag
 geen winst voor minderheden; de groepswinst van 6.135 en 10.213 miljoen EUR is daar
 de winst voor aandeelhouders.
 
-**De afleiding klopt met het gemelde aantal.** Waar een verslag beide geeft, wijken
-ze hooguit 0,3 procentpunt af:
+**Alleen een bovengrens.** TotalEnergies meldt in de ESEF-publicatie van 2024
+in het verloop van het eigen vermogen van de moeder 272 miljoen USD onder
+`tot:DecreaseThroughPaymentsOnPerpetualSubordinatedNotes`. De post is verankerd
+aan `ifrs-full:IncreaseDecreaseThroughOtherDistributionsToOwners` en staat apart
+van het dividend. Die overige uitkering is een aanwijzing voor andere instrumenten.
+Uit het anker en de rekenrelaties blijkt niet wie de uitkering ontving. De kaart
+trekt de 272 miljoen daarom niet af en toont hoogstens 2.355,5 miljoen aandelen
+(15.758 miljoen USD / 6,69 USD per aandeel). Het [jaarverslag](https://www.sec.gov/Archives/edgar/data/879764/000110465925029751/tot-20241231x20f.htm)
+meldt 2.314,6 miljoen. Dat de aftrek vrijwel hetzelfde aantal zou opleveren,
+bewijst de bestemming van de uitkering niet.
+
+**Andere teller.** Philip Morris International meldt voor [2021, noot 11](https://www.sec.gov/Archives/edgar/data/1413329/000141332924000013/pm-20231231.htm)
+en [2025, noot 9](https://www.sec.gov/Archives/edgar/data/1413329/000162828026005939/pm-20251231.htm)
+9.109 en 11.348 miljoen USD moederwinst. Daarvan komt 26 en 32 miljoen toe aan
+houders van aandelenbeloningen. Met de gemelde tellers van 9.083 en 11.316 miljoen
+groeit de winst voor gewone aandeelhouders met 24,6%. Bij 1.559 en 1.558 miljoen
+verwaterde aandelen (+0,1% voor mijn deel) sluit de keten binnen de afronding
+aan op 5,83 en 7,26 USD per aandeel (+24,5%). De 10-K's melden beide tellers als
+`us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted`. Dat is het
+standaardbedrag dat de regel van 07g als eerste vraagt.
+
+**Vergelijking van beide methoden.** In deze voorbeelden wijkt de verandering
+van het aantal hooguit 0,3 procentpunt af:
 
 | Onderneming | Periode | Rechtstreeks | Afgeleid |
 |---|---|---:|---:|
+| Alphabet | 2022 → 2025 | −7,1% | ≈ −7,0% |
 | Netflix | 2021 → 2025 | −4,6% | −4,6% |
 | Disney | 2022 → 2026 | −3,7% | −3,8% |
 | ASML | 2021 → 2025 | −5,2% | −5,2% |
 | Micron | 2022 → 2026 | +1,9% | +2,0% |
 | Walmart | 2022 → 2026 | −4,7% | −5,0% |
-| Alphabet | 2022 → 2025 | −7,1% | −7,0% |
 
-Alphabet meldt het aantal over 2021 alleen per soort aandeel. De kaart van 2021 naar
-2025 is daarom voor alle jaren afgeleid.
+**Alphabet.** Over [2021](https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm)
+staat het verwaterde aantal alleen per soort vermeld. De kaart gebruikt dus voor
+alle jaren de afleiding. Voor A, B en C is de verwaterde winst per aandeel telkens
+5,61 USD. De [SEC-winststaat in XBRL](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/R5.htm)
+meldt `us-gaap:EarningsPerShareDiluted` zonder uitsplitsing naar soort voor
+2024 en 2025 als 8,04 en 10,81 USD. [Noot 12](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm)
+bevestigt de totalen naast de verschillende bedragen per soort. Zo geeft
+76.033 / 5,61 ≈ 13.553,1 en 132.170 / 10,81 ≈ 12.226,6 miljoen aandelen.
+De 10-K over 2025 meldt de teller rechtstreeks als
+`us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted`: 132.170 miljoen USD.
+Over 2021 ontbreekt dat bedrag zonder uitsplitsing naar soort. Zolang het
+tellerbewijs volgens 07g voor 2021 ontbreekt, geldt het voorbehoud dat een vergoeding
+op andere instrumenten niet is uitgesloten. Onder die aanname groeide mijn deel
+met circa 10,8%. Ter controle daalt het gemelde totaal van
+13.159 miljoen in [2022](https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm)
+naar 12.230 miljoen in 2025.
 
 **Sligro: de marge beslist.** Het verslag meldt de winst in hele miljoenen en de winst
 per aandeel in centen: 20, 39, 6 en 24 miljoen EUR en 0,45, 0,87, 0,14 en 0,54 EUR.
@@ -224,12 +312,16 @@ daar van 1.122 naar 1.143 miljoen. Bij ASML was de inkoop in 2021 139,5% van de 
 over winst en kas nu open, omdat de aansluiting op de kasstroom daar niet is bewezen.
 Deze kaart gebruikt het gemelde bedrag uit de winststaat.
 
+**Micron in het verliesjaar.** Volgens het [jaarverslag 2023](https://www.sec.gov/Archives/edgar/data/723125/000072312523000067/a2023q410-kcopyforarsfiling.pdf#page=87)
+telden in 2022 naast 1.112 miljoen gewone aandelen 10 miljoen mogelijke aandelen
+mee. In 2023 telden alleen de 1.093 miljoen gewone aandelen mee. De +2,7% is dus
+deels gevolg van de telling. De vergelijking van 2022 met 2026 blijft geldig.
+
 **Sligro: inkoop open.** 07e laat de inkoop van Sligro open: het verslag meldt geen
 afzonderlijke post voor inkoop van eigen aandelen.
 
-Niet beproefd: een onderneming met beëindigde activiteiten in de periode, een
-onderneming met meer dan één soort gewone aandelen zonder eenduidige winst per aandeel
-en een periode waarin de som van de winst nul of negatief is.
+Niet beproefd: een onderneming met beëindigde activiteiten in de periode en een
+periode waarin de som van de winst nul of negatief is.
 De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
 
 ## Acceptatietest eigenaar
@@ -242,21 +334,34 @@ De regels daarvoor rusten op de [principes](../../../CLAUDE.md#principes).
    De inkoop is elk jaar 39% tot 57% van de winst, onder de lijn van 100%. De
    kolom voor de hele periode toont 47% en 4.998 miljoen EUR. Onder het beeld staan
    één voorbehoud en één regel over de herkomst. Onder **Herkomst** staat de
-   berekening van het aantal uit de bronproef.
+   berekening van het aantal uit de bronproef. Bij de aantallen staat `≈` en de
+   conclusie vermeldt dat een vergoeding op andere instrumenten niet is uitgesloten.
 2. Open ASML en Netflix. Bij ASML staat 410,4 naar 388,9 miljoen aandelen, −5,2%,
    rechtstreeks gemeld, en in 2021 een inkoop van 139,5% van de winst, boven de lijn van 100%. Bij Netflix
    staat 4.553,7 naar 4.343,9 miljoen, −4,6%, met de splitsing onder **Herkomst**.
 3. Open Micron. Mijn deel per aandeel daalde met 1,8%: het aantal aandelen steeg met
    1,9%, terwijl het bedrijf 3.807 miljoen USD voor inkoop betaalde, 3,9% van de winst.
-   De staaf van −1,8% ligt onder de nullijn en is klein naast de +14,3% van Ahold Delhaize. Bij 2023 staat
-   "verlies" in plaats van een percentage.
+   De staaf van −1,8% ligt onder de nullijn en is klein naast de +14,3% van Ahold Delhaize.
+   Bij inkoop in 2023 staat "verlies" in plaats van een percentage. Bij 1.093 miljoen aandelen
+   is zichtbaar dat mogelijke aandelen door het verlies niet meetellen. De +2,7%
+   komt deels door de telling en bewijst geen even grote toename van mijn deel.
 4. Open Shell en Sligro. Bij Shell loopt de winst van het bedrijf naar links: −11,3%.
    De stap van mijn deel per aandeel, +31,5%, eindigt waar de uitkomst eindigt: +16,7%.
-   Het aantal daalde met 24,0%, afgeleid, bij 63.720 miljoen USD inkoop. Bij Sligro toont
-   het verloop de marge per jaar en zegt de kaart dat mijn deel per aandeel tussen
-   −6% en +7% veranderde. De inkoop is open, met de reden van 07e.
+   Het aantal daalde met circa 24,0% bij 63.720 miljoen USD inkoop. Bij Shell en
+   Sligro staan `≈` en hetzelfde voorbehoud als in stap 1. Bij Sligro toont het verloop
+   ook de afrondingsmarge per jaar. Mijn deel veranderde onder die aanname tussen
+   −6% en +7%. De inkoop is open, met de reden van 07e.
 5. Open Netflix en kies tien jaar. Het aantal aandelen daalde van 4.387 naar 4.344
    miljoen: −1,0%. Alle tien de jaren zijn leesbaar. Open daarna Ahold Delhaize op een
    telefoon: het verloop staat als één regel per boekjaar.
-6. Open het cijferpakket van Ahold Delhaize. De uitkomsten uit stap 1 staan in de tekst.
+6. Open het cijferpakket van Ahold Delhaize. De uitkomsten en het voorbehoud uit stap 1 staan in de tekst.
    De kaart over de groei van omzet tot winst verwijst voor het aantal aandelen naar deze kaart.
+7. Controleer bij TotalEnergies voor 2024 dat er "hoogstens 2.355,5 miljoen aandelen"
+   staat. Onder **Herkomst** zie ik waarom de 272 miljoen USD niet is afgetrokken.
+   De moederwinst voor de inkoop blijft 15.758 miljoen USD. Bij vergelijking met
+   2024 blijven de winst, de winst per aandeel en hun groeiverschil zichtbaar
+   zonder conclusie over de verandering van mijn deel per aandeel.
+8. Open Alphabet over 2021–2025. De keten toont +73,8%, circa +10,8% voor mijn
+   deel en +92,7% per aandeel. Zolang het tellerbewijs voor 2021 ontbreekt, staat
+   er hetzelfde voorbehoud als in stap 1. Onder **Herkomst** zie ik dat 10,81 USD
+   voor alle soorten samen geldt.
