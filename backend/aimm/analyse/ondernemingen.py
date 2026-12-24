@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .groei import groei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .kasstroom import winstkwaliteit
@@ -116,7 +117,8 @@ def _miljoenen(bedrag, valuta):
     return getal.translate(str.maketrans(",.", ".,")) + f" miljoen {valuta}"
 
 
-def analyseer(reeks: dict) -> dict:
+def analyseer(reeks: dict, winsten=()) -> dict:
+    """`winsten`: de verwaterde winst per aandeel per boekjaar uit de jaarverslagen."""
     jaren = reeks["jaren"]
     if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
@@ -146,6 +148,7 @@ def analyseer(reeks: dict) -> dict:
     if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"]):
         analyse["kapitaal"]["voorbehoud"] = voorbehoud
     analyse["kerncijfers"] = kerncijfers(analyse["jaren"], analyse["winstkwaliteit"])
+    analyse["groei"] = groei(analyse["jaren"], winsten, reeks.get("onbereikbaar") or ())
     return analyse
 
 

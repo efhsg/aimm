@@ -1,5 +1,5 @@
 import type { Jaar, Periodecijfers, Uitkomst } from "./model";
-import { afgerond, bedragNotatie, jarenreeks, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
+import { afgerond, bedragNotatie, jarenreeks, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
 import { AlleenScherm, AlleenTekst, reeksregel } from "../tekstvorm";
@@ -19,6 +19,9 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
     ...Object.entries(cijfers?.omzet.redenen ?? {}).filter(([jaar]) => Number(jaar) === r.jaar)
       .map(([, reden]) => [String(r.jaar), `Omzetgroei niet vast te stellen: ${reden}`] as [string, string]),
   ]));
+  // Bij jaargroei gaat het om het boekjaar en zijn voorganger, bij periodegroei om begin- en eindjaar.
+  const lengtes = [...new Set([...Object.entries(groei?.lengtes ?? {}).map(([jaar, l]) => lengtetekst(Number(jaar) - 1, jaar, l)),
+    ...(groei?.periode?.lengte ? [lengtetekst(groei.periode.van, groei.periode.tot, groei.periode.lengte)] : [])])];
   const status = perTekst(reeks.flatMap(r => {
     const keuze = r.onderbouwing?.resultaat?.status;
     return keuze && keuze !== "onbekend"
@@ -39,6 +42,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
     <div className="card-b">
       <Marge reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
       <Breuken reeks={reeks}/>
+      {lengtes.length > 0 && <p><strong>Omzetgroei beperkt vergelijkbaar:</strong> {lengtes.join("; ")}. De groei is niet omgerekend.</p>}
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
       {perTekst(reeks.flatMap(r => r.voorbehoud ? [[String(r.jaar), r.voorbehoud] as [string, string]] : [])).map(([jaren, tekst]) =>
         <p key={tekst}><strong>Voorbehoud</strong> bij de omzet en de marge van {jaren}{groei?.voorbehoud && ` en bij de omzetgroei in ${jarenreeks(groei.voorbehoud.jaren)}`}
@@ -142,7 +146,8 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
     <AlleenTekst><ul>
       {groei && <li>Omzetgroei ten opzichte van het jaar ervoor · {reeksregel(reeks.flatMap(r => {
         // Het eerste jaar heeft geen voorganger om mee te vergelijken; dat is geen open uitkomst.
-        const tekst = groeitekst(r.jaar) ?? (groei.redenen[r.jaar] && "open");
+        const bij = groei.lengtes[r.jaar] ? ", beperkt vergelijkbaar" : "";
+        const tekst = groeitekst(r.jaar)?.concat(bij) ?? (groei.redenen[r.jaar] && "open");
         return tekst ? [[r.jaar, tekst] as const] : [];
       }))}</li>}
       {splitsing && <li>Kosten per 100 omzet · {reeksregel(reeks.map(r => { const delen = kostendelen(r); return [r.jaar, delen ? kostentekst(delen) : "geen splitsing"]; }))}</li>}
@@ -192,7 +197,8 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
           <small>{r.omzet == null ? "—" : `${afgerond(r.omzet)}${eenheid(r, "omzet")}`}</small>
         </div>
         <span className={styles.jaarlabel}>{r.jaar}</span>
-        <small className={styles.groei}>{groeitekst(r.jaar) ?? "\u00a0"}</small>
+        <small className={styles.groei}>{groeitekst(r.jaar) ?? "\u00a0"}
+          {groei?.lengtes[r.jaar] && <><br/>beperkt vergelijk&shy;baar</>}</small>
       </li>;
     })}</ol>
     </div>
@@ -200,7 +206,7 @@ function Marge({ reeks, cijfers, valuta, zelfdeValuta }: {
     <p className={styles.omzetkop}>
       <AlleenScherm><span>Omzet in miljoenen {valuta} · onder het jaar de groei ten opzichte van het jaar ervoor</span></AlleenScherm>
       {groei?.periode && <span><AlleenTekst>Omzetgroei over de periode: </AlleenTekst>{groei.periode.groei != null
-        ? <><strong>{metTeken(Number(groei.periode.groei), punt(Math.abs(Number(groei.periode.groei))))}%</strong> {groei.periode.van} → {groei.periode.tot}</>
+        ? <><strong>{metTeken(Number(groei.periode.groei), punt(Math.abs(Number(groei.periode.groei))))}%</strong> {groei.periode.van} → {groei.periode.tot}{groei.periode.lengte && ", beperkt vergelijkbaar"}</>
         : <>Groei {groei.periode.van} → {groei.periode.tot} niet vast te stellen: {groei.periode.reden}</>}</span>}
     </p>
   </>;

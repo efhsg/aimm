@@ -1063,3 +1063,60 @@
   .koersperiode { gap: var(--s1); }
   .koersperiode button { padding-inline: var(--s2); }
 }
+
+/* Groei naast elkaar: één schaal voor alle reeksen. De nullijn en de streeplijn van de omzet lopen door over alle rijen. */
+.groeirijen { margin: var(--s2) 0 var(--s4); padding: 0; list-style: none; }
+
+.groeirijen li {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 0 var(--s4);
+}
+
+.groeirijen li > div:first-child { padding: var(--s2) 0; }
+.groeirijen small { display: block; }
+/* Rechts is ruimte voor het label van de langste staaf. */
+.groeispoor { padding-right: 8.5rem; }
+.groeispoor > div { position: relative; height: 100%; min-height: 52px; }
+.groeispoor i { position: absolute; }
+.groeinul { top: 0; bottom: 0; border-left: 1px solid var(--border-strong); }
+.groeiomzet { top: 0; bottom: 0; border-left: 1.5px dashed var(--text); }
+
+.groeistaaf {
+  top: 14px;
+  height: 22px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+
+.groeistaaf.groeidaling {
+  border: 1px solid var(--text);
+  background: repeating-linear-gradient(135deg, var(--text) 0 1.5px, var(--surface) 1.5px 6px);
+}
+
+.groeilabel {
+  position: absolute;
+  top: 14px;
+  width: max-content;
+  max-width: 8.25rem;
+  margin-left: 6px;
+  padding: 0 2px;
+  background: var(--surface);
+  line-height: 22px;
+}
+
+.groeilabel small { line-height: 1.2; }
+
+.groeiverloop :is(thead th, td) { white-space: nowrap; }
+.groeiverloop tbody th { overflow-wrap: normal; }
+.groeiverloop :is(thead th, td):not(:first-child) { text-align: right; }
+.groeiverloop small { display: block; font-weight: 400; }
+.groeiverloop tr > :last-child { background: var(--page); font-weight: 700; }
+
+@media (max-width: 800px) {
+  .groeirijen li { grid-template-columns: minmax(0, 1fr); }
+  .groeirijen li > div:first-child { padding-bottom: 0; }
+  .groeispoor > div { min-height: 72px; }
+  .groeistaaf, .groeilabel { top: 8px; }
+}

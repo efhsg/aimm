@@ -369,6 +369,10 @@
       "winst_voortgezet": [
         "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
       ],
+      "splitsing": [
+        "us-gaap:StockholdersEquityNoteStockSplitConversionRatio1",
+        "us-gaap:StockholdersEquityNoteStockSplitConversionRatio"
+      ],
       "uitstaand": "dei:EntityCommonStockSharesOutstanding",
       "preferent_uitstaand": "us-gaap:PreferredStockSharesOutstanding",
       "preferent_uitgegeven": "us-gaap:PreferredStockSharesIssued",

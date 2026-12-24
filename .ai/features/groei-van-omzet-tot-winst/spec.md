@@ -101,7 +101,7 @@ bedragen en rond alleen af voor weergave.
 | Shell | 2021 → 2025 | +2,1% | +23,8% | −12,2% | +16,7% | Een daling; bedrijfsresultaat afgeleid; winst per aandeel uit voortgezette activiteiten |
 | Alphabet | 2021 → 2025 | +56,4% | +63,9% | +73,8% | +92,7% | Elke trede groeit harder dan de vorige |
 | Netflix | 2021 → 2025 | +52,1% | +115,1% | +114,6% | +125,1% | De winst groeit ruim twee keer zo hard als de omzet |
-| Disney | 2022 → 2026 | +23,7% | +130,2% | +199,7% | +227,3% | 2026 telt 53 weken; bedrijfsresultaat afgeleid |
+| Disney | 2022 → 2026 | +23,7% | +130,2% | open | +227,3% | 2026 telt 53 weken; bedrijfsresultaat afgeleid |
 | ASML | 2021 → 2025 | +75,5% | +71,1% | +66,5% | +75,7% | Geen opgeslagen prijs; de winst per aandeel ontbreekt daardoor in het pakket |
 | Sligro | 2021 → 2024 | +52,3% | +72,0% | +20,0% | +20,0% | Omzet 2020 is open, dus het beginjaar is 2021; 2025 ontbreekt |
 | Micron | 2022 → 2026 | +333,0% | +923,9% | open | +859,1% | Verlies in 2023; groepswinst 2023–2026 is open in de jaarcijfers; 2026 telt 53 weken |

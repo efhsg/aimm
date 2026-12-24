@@ -195,6 +195,27 @@ def voorblad(inhoud, naam):
     return uit
 
 
+def standaardfeiten(inhoud, begrippen):
+    """(begrip, start, eind, waarde) van elk feit met een van deze US GAAP-begrippen, ook met een uitsplitsing; leeg als de
+    instantie onleesbaar is."""
+    # De meeste verslagen melden er geen; dan hoeft de hele instantie niet te worden ontleed.
+    if not any(begrip.rpartition(":")[2].encode() in inhoud for begrip in begrippen):
+        return []
+    try:
+        wortel = ET.fromstring(inhoud)
+    except ET.ParseError:
+        return []
+    contexten = {c.get("id"): c.find(_I + "period") for c in wortel.findall(_I + "context")}
+    uit = []
+    for feit in wortel:
+        uri, _, lokaal = feit.tag.removeprefix("{").partition("}")
+        begrip, periode = samengesteld(US_GAAP, lokaal), contexten.get(feit.get("contextRef"))
+        if begrip in begrippen and fasb_namespace(uri, US_GAAP) and periode is not None:
+            start = periode.findtext(_I + "startDate")
+            uit.append((begrip, start, periode.findtext(_I + ("endDate" if start else "instant")), (feit.text or "").strip()))
+    return uit
+
+
 def labels(feiten):
     """Per US GAAP-begrip het taxonomielabel uit Companyfacts."""
     return {samengesteld(US_GAAP, tag): feit["label"] for tag, feit in feiten.items()

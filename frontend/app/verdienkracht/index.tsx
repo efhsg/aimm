@@ -4,9 +4,10 @@ import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmel
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { afgerond, miljoenen, ophaaldatum, percentage, procent } from "./notatie";
+import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
+import { Groei } from "./groei";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Herinvestering } from "./herinvestering";
@@ -81,6 +82,7 @@ export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number })
   return <>
     {analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
       reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/>}
+    <Groei analyse={analyse} periode={periode}/>
     {(!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}
       <div className="card-h"><h2>{analyse.jaren.some(r => procent(r, analyse.eenheid)) && analyse.vraag || "Jaarcijfers"}</h2>{!analyse.reden && nieuwste && !analyse.kerncijfers?.perioden[periode] && <p className={styles.nieuwste}>
@@ -144,6 +146,10 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   if (analyse.model === "onderneming") {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
+    maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
+      const winst = analyse.groei?.winst_per_aandeel[jaar];
+      return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];
+    })));
   }
   const kas = analyse.winstkwaliteit;
   if (kas) {

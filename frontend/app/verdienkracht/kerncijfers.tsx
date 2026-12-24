@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Jaar, Periodecijfers } from "./model";
-import { bereik, groot, jarenreeks, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
+import { bereik, groot, jarenreeks, lengtetekst, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
 import { afleiding, begrenzing, circa, conclusie, geschat } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
 import { Melding } from "../melding";
@@ -156,6 +156,7 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
       !!lijn?.andere_valuta.length && `andere valuta, niet in beeld: ${jarenreeks(lijn.andere_valuta)}`,
       !!lijn?.andere_activiteiten.length && `andere activiteiten in ${jarenreeks(lijn.andere_activiteiten)}`,
       ...begrenzing(vrij.kasmaat, vrij.valuta, perBetaling, getoond.length),
+      vrij.lengte && `beperkt vergelijkbaar: ${lengtetekst(vrij.vorig_jaar!, vrij.jaar, vrij.lengte)}`,
       vrij.grens_reden,
       vrij.groei_reden && `groeipercentage niet te berekenen: ${vrij.groei_reden}`,
     ]}/>;

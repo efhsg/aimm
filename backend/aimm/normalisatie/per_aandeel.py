@@ -4,7 +4,8 @@ De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor 
 onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
 waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
 `verslagen` geeft daarnaast per jaarverslag wat elke versie over haar eigen en eerdere boekjaren meldt. Welk bedrag bij
-een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent.
+een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
+elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
@@ -14,10 +15,10 @@ verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag 
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from ..boekjaren import PRIJSJAREN
-from . import koppeltabellen
+from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
+from . import koppeltabellen, winstreeks
 from .lezers import identificatie as eodhd_lezer
-from .lezers.sec import regels, voorblad
+from .lezers.sec import regels, standaardfeiten, voorblad
 from .lezers.toelichting import enige_soort
 from .lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
 
@@ -110,7 +111,7 @@ def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenh
 def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel."""
     # Naast de getoonde boekjaren het verslag ervoor: dat laat zien op welke aandelenbasis het oudste jaar staat.
-    einden = sorted({p.verslagperiode for p in publicaties})[-PRIJSJAREN - 1:]
+    einden = sorted({p.verslagperiode for p in publicaties})[-MAX_BOEKJAREN - 1:]
     eind = einden[-1]
     per_eind = {e: sorted((p for p in publicaties if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
     recent = per_eind[eind]
@@ -124,7 +125,9 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     verklaard = [(pub, v) for pub in recent if (v := bron.verklaringen(pub.referentie, eind))]
     vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
                  for pub, v in verklaard if v.vervanging]
-    return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
+    # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
+    return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen[-PRIJSJAREN - 1:], "boekjaren": winstreeks.boekjaren(verslagen),
+            "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
             "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
@@ -264,7 +267,7 @@ def sec(feiten, alle, bestanden, bron):
                        for begrip, munt, r in gemeld if r["accn"] == nummer], slot[nummer], _US)
 
     verslagen = []
-    for e in sorted(set(slot.values()))[-PRIJSJAREN - 1:]:
+    for e in sorted(set(slot.values()))[-MAX_BOEKJAREN - 1:]:
         nummers = sorted((ingediend[n], n) for n in slot if slot[n] == e)
         # Een aanvulling zonder jaarrekening is geen tweede versie van de winst.
         met_winst = [n for n in nummers if any(r["accn"] == n[1] and r["end"] == e for _, _, r in gemeld)]
@@ -274,7 +277,18 @@ def sec(feiten, alle, bestanden, bron):
     dag = laatste["bekend_op"]
     winst = _winst({k: laatste[k] for k in ("valuta", "voortgezet", "jaren", "reden") if k in laatste}, eind,
                    {"controle_vanaf": dag, "controle_soort": "publicatie", "bekend_op": dag})
-    return {"winst": winst, "verslagen": verslagen, "aantal": _voorblad(alle, bestanden, bron)}
+
+    def splitsingen(nummer):
+        """De verhouding van een splitsing die deze indiening meldt. Companyfacts laat feiten met een uitsplitsing weg; die staan in
+        de instantie."""
+        instantie = bestanden.get(f"{nummer}_htm.xml")
+        gevonden = [(samengesteld(US_GAAP, tag), r.get("start"), r["end"], r.get("val")) for tag, _, r in regels(feiten) if r["accn"] == nummer]
+        gevonden += standaardfeiten(instantie.inhoud, _US["splitsing"]) if instantie else []
+        return [_feit(bron, nummer, ingediend[nummer], ingediend[nummer], (start, dag), begrip, waarde, "verhouding")
+                for begrip, start, dag, waarde in gevonden if begrip in _US["splitsing"]]
+
+    return {"winst": winst, "verslagen": verslagen[-PRIJSJAREN - 1:], "boekjaren": winstreeks.boekjaren(verslagen, splitsingen),
+            "aantal": _voorblad(alle, bestanden, bron)}
 
 
 def _jaarfeiten(feiten):
