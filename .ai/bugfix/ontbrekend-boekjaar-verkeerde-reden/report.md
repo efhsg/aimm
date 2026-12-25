@@ -50,3 +50,43 @@ Opgeslagen uitkomsten worden opnieuw berekend zonder nieuwe bronvraag.
    alleen de analyseversie en redenen van jaren zonder jaarverslag.
 
 Een nieuwe automatische test is niet nodig: de uitkomst is zichtbaar en wijzigt geen bedrag.
+
+## Reparatie
+
+**Oorzaak bevestigd.** `_bereken` maakte bij elk ontbrekend bedrag een verwijzing naar open invoer,
+zonder te kijken of het jaar een jaarverslag heeft.
+
+**Herstel, alleen in Analyse.**
+
+- `ontbrekend_boekjaar` in `backend/aimm/analyse/ontbrekend.py` geeft de reden van een jaar zonder
+  jaarverslag, met hetzelfde kenmerk (`verslag`) als `open_invoer`.
+- `_bereken` in `backend/aimm/analyse/rendement.py` gebruikt die reden vóór de verwijzing. Rendement,
+  omloop en de marge van banken volgen daaruit.
+- `ANALYSEVERSIE` is 32, zodat opgeslagen uitkomsten opnieuw worden berekend.
+
+**Routes en bewijs.** Dezelfde jaarcijfers zijn met de oude en de nieuwe analyse doorgerekend voor alle
+36 leveringen uit de standaardlijst en het register.
+
+| Route | Uitkomst |
+|---|---|
+| Sligro, echt ontbrekend 2020 | Marge, rendement en omloop hebben dezelfde reden, ook in de kerncijfers over vijf en tien jaar |
+| Overige 35 leveringen | Geen ontbrekend tussenjaar en geen verschil. Jaren met een verslag houden hun verwijzing, zoals Ford 2016 en Nordea 2022 |
+| Ondernemingen en banken, een middelste jaar uit de echte jaarcijfers weggelaten | Alle drie de maten noemen het ontbrekende boekjaar |
+| Zelfde proef met een nagebootst uitgesloten verslag; bij Disney 2022 ook met de echte uitsluitingsreden uit de levering | Alle drie noemen de uitgebreide reden van de uitsluiting |
+| Verzekeraars, zelfde proef | Geen verschil tussen oud en nieuw. Zij delen `_bereken` niet, anders dan hierboven staat, en gebruikten de juiste reden al |
+
+**Acceptatie.**
+
+1. Sligro in de eigen testomgeving over tien jaar geopend, met vooraf een opgeslagen uitkomst van versie 31.
+   Openen berekende haar opnieuw zonder jaarstukken op te vragen. Scherm en cijferpakket: "Rendement op
+   aangewend kapitaal, operationele marge en netto-omzet per 100 aangewend kapitaal · 2020 · Geen
+   jaarverslag met cijfers over 2020." Bij 2019 en 2023 blijft de niet bevestigde beginbalans staan.
+   De tekst van het pakket is in het venster gelezen; de knop **Kopiëren** is niet gebruikt.
+2. `sh scripts/vergelijk.sh 679c454`: jaarcijfers gelijk, 20 verschillen, alle `analyseversie` 31 → 32.
+   Die lijst bevat geen ontbrekend jaar; de proef hierboven dekt dat wel. Bij Sligro verschillen daarnaast
+   alleen redenen van 2020.
+
+`check.sh` (315 tests en de frontendtypes) en `architectuur.sh` slagen.
+
+**Bewust gelaten.** Bij Amerikaanse verzekeraars noemt de marge op verzekeringsdiensten in elk jaar dat US GAAP
+geen vergelijkbare grondslag biedt. Dat geldt ook voor een ontbrekend jaar en blijft waar.

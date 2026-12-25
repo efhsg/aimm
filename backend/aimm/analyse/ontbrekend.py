@@ -37,6 +37,11 @@ def verwijzing(naam):
     return f"{naam} niet vast te stellen"
 
 
+def ontbrekend_boekjaar(rij):
+    """De reden waarom het hele boekjaar ontbreekt; None bij een jaar met jaarverslag."""
+    return None if rij.get("verslag") else rij.get("reden")
+
+
 def _open(rij, veld, maat):
     _, _, maten, open_ = INVOER[veld]
     return maat in maten and open_(rij, maat)
