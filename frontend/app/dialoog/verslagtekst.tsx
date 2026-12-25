@@ -35,7 +35,7 @@ export function Verslagpassages({ verslag }: { verslag?: Verslagtekst | null }) 
   return <section data-bewijs={VERSLAGPLEK} aria-label="Tekst uit het jaarverslag" className={`card ${styles.verslag}`}>
     <div className="card-h"><h2>Tekst uit het jaarverslag</h2></div>
     <div className="card-b">
-      <p>{verslag?.passages.length ? <><strong>{meegaand(verslag)}</strong>, gepubliceerd op {verslag.publicatie}. De specialist krijgt de tekst
+      <p>{verslag?.passages.length ? <><strong>{meegaand(verslag)}</strong>, {verslag.publicatie ? `gepubliceerd op ${verslag.publicatie}` : "publicatiedatum onbekend in het ESEF-register"}. De specialist krijgt de tekst
         naast de streep letterlijk; de tekst eromheen staat er alleen voor jou.</> : meegaand(verslag).replace(/^Geen\. /, "")}</p>
       {!!verslag?.passages.length && verslag.beperking && <p className="muted">{verslag.beperking}</p>}
       {verslag?.link && <p><a href={verslag.link} target="_blank" rel="noreferrer">Open de publicatie</a> <span className="muted">{verslag.referentie}</span></p>}

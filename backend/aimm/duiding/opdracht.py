@@ -67,7 +67,8 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, verslag=
         teksten = verwijzing.passages(verslag)
         verwijzingen |= teksten
         gesprek.append(_vul(delen["Verslagtekst"], passages=verwijzing.passagelijst(teksten), naam=verslag["naam"], jaar=str(verslag["jaar"]),
-                            publicatie=verslag.get("publicatie") or "onbekend", beperking=verslag["beperking"])
+                            publicatie=f"gepubliceerd op {verslag['publicatie']}" if verslag.get("publicatie") else "publicatiedatum onbekend",
+                            beperking=verslag["beperking"])
                        if teksten else _vul(delen["Geen verslagtekst"], reden=verslag.get("reden") or "Bij deze cijfers is geen verslagtekst vastgelegd."))
     if verwijst:
         gesprek.append(delen["Verwijzingen"])

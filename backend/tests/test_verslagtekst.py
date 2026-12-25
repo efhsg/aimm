@@ -1,4 +1,4 @@
-"""Een passage krijgt de bladzijde en koppen waar zij werkelijk staat, en gaat als citaat mee."""
+"""Een passage krijgt de plaats, periode en reikwijdte die voor haar zelf vaststaan, en gaat als citaat mee."""
 
 from io import BytesIO
 from zipfile import ZipFile
@@ -27,3 +27,18 @@ def test_passage_met_gedrukte_pagina_kop_en_citaatteken():
     assert [r[:2] for r in verwijzing.passagelijst(gekozen).splitlines()] == ["[j", "> ", "> "]
     gelezen = verwijzing.aangewezen(f"Zie [p. 6](aimm:{sleutel}) en [p. 9](aimm:0000-t9).", gekozen)
     assert list(gelezen["passages"]) == [sleutel] and not gelezen["verwijzingen"]
+
+
+def test_tekstblok_telt_alleen_met_de_periode_en_reikwijdte_van_het_voorblad():
+    def context(id, jaar, vak=""):
+        return (f'<context id="{id}"><entity><identifier scheme="http://www.sec.gov/CIK">0000000042</identifier>{vak}</entity>'
+                f"<period><startDate>{jaar}-01-01</startDate><endDate>{jaar}-12-31</endDate></period></context>")
+
+    vak = '<segment><d:explicitMember xmlns:d="http://xbrl.org/2006/xbrldi" dimension="g:Segment">g:Retail</d:explicitMember></segment>'
+    blokken = {"nu": 80, "eerder": 95, "deel": 96, "deel_eerder": 97, "zonder": 98}
+    instantie = f"""<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:dei="http://xbrl.sec.gov/dei/2025" xmlns:g="http://fasb.org/us-gaap/2025">
+        {context("nu", 2025)}{context("eerder", 2024)}{context("deel", 2025, vak)}{context("deel_eerder", 2024, vak)}
+        <dei:DocumentPeriodEndDate contextRef="nu">2025-12-31</dei:DocumentPeriodEndDate>
+        {"".join(f'<g:SegmentTextBlock contextRef="{c}">&lt;p&gt;{ZIN.format(n)}&lt;/p&gt;</g:SegmentTextBlock>' for c, n in blokken.items())}</xbrl>"""
+    secties, gebruikt, aantal = verslagtekst.tekstblokken(instantie.encode(), 42)
+    assert ([s.tekst for s in secties], gebruikt, aantal) == ([ZIN.format(80)], 1, 5)

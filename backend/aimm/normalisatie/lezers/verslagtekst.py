@@ -15,8 +15,10 @@ from zipfile import BadZipFile, ZipFile
 from zlib import error as Zlibfout
 
 from .esef import _Pakket
+from .xbrl import dei_namespace
 
 _X = "{http://www.w3.org/1999/xhtml}"
+_I = "{http://www.xbrl.org/2003/instance}"
 _MAX = 512 * 1024 * 1024
 _PER_ONDERWERP, _HEEL, _VENSTER, _CONTEXT = 6, 1800, 1200, 700
 _BEELD = re.compile(rb"base64,[A-Za-z0-9+/=\s]+")
@@ -29,6 +31,7 @@ _LETTER = re.compile(r"font-family\s*:\s*([^;]+)")
 _VET = re.compile(r"bold|black|heavy|semibd|demi", re.I)
 _VASTE_MAAT = re.compile(r"(?:^|[;\s])width\s*:.*(?:^|[;\s])height\s*:\s*\d|(?:^|[;\s])height\s*:\s*\d.*(?:^|[;\s])width\s*:", re.S)
 _EINDE = re.compile(r"[.!?…:;][\"”’»)]*$")
+_HELE_ZIN = re.compile(r"[.!?][\"”’»)]*$")
 _BEGIN = re.compile(r"[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9€$£•]")
 _ZIN = re.compile(r"(?<=[.!?])\s+(?=[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9•])")
 _WOORD = re.compile(r"[^\W\d_]{2,}")
@@ -75,7 +78,17 @@ class Sectie(NamedTuple):
     gedrukt: int | None = None
     paginas: int | None = None
     rand: str = ""  # de hoofdstukregel aan de rand van het blad
-    id: str | None = None
+    ankers: tuple = ()  # (positie in de tekst, id) van elke regel met een id
+
+
+def _sectie(koppen, regels, **plaats):
+    """Een sectie uit (tekst, id) per regel, die onthoudt waar elke regel begint."""
+    ankers, positie = [], 0
+    for tekst, id in regels:
+        if id:
+            ankers.append((positie, id))
+        positie += len(tekst) + 1
+    return Sectie(tuple(koppen), " ".join(t for t, _ in regels), ankers=tuple(ankers), **plaats)
 
 
 def _eigenschappen(opmaak):
@@ -201,33 +214,41 @@ def _secties(wortel):
         blad = [r for r in blad if r[0] not in vaak and not re.fullmatch(r"\d{1,3}", r[0])]
         if not blad:
             continue
-        omvang = Counter()
-        for tekst, stijl, _ in blad:
-            omvang[stijl] += len(tekst)
-        gewoon = max(omvang, key=lambda s: omvang[s])
-        pad, kop_ervoor, tekst, begin = [], False, [], None
         plaats = dict(pagina=nummer, gedrukt=None if verschil is None else nummer - verschil, paginas=len(bladen), rand=rand) if vast else {}
-        for regel, stijl, id in [*blad, (None, None, None)]:
-            vervolg = kop_ervoor and pad and pad[-1][1] == stijl
-            kop = regel is not None and _kan_kop(regel, vervolg) and (stijl[0] >= gewoon[0] * 1.08 or stijl[1] and not gewoon[1])
-            if vervolg and len(pad[-1][0]) + len(regel) >= 130:
-                # Een opvallende zin over meer regels is tekst, geen kop.
-                kop, begin = False, begin or id
-                tekst.append(pad.pop()[0])
-            if (kop or regel is None) and tekst:
-                yield Sectie(tuple(k for k, _ in pad), " ".join(tekst), id=begin, **plaats)
-                tekst, begin = [], None
-            if kop:
-                if vervolg:
-                    pad[-1] = f"{pad[-1][0]} {regel}", stijl
-                else:
-                    while pad and pad[-1][1] <= stijl:
-                        pad.pop()
-                    pad.append((regel, stijl))
-            elif regel is not None:
-                begin = begin or id
-                tekst.append(regel)
-            kop_ervoor = kop
+        yield from _onder_koppen(blad, plaats)
+
+
+def _onder_koppen(blad, plaats):
+    """De secties van een blad. Dezelfde kop bewijst geen doorlopende tekst: volgt op een hele zin een regel zonder
+    hoofdletter, dan komt die uit een andere kolom en begint een sectie waarvan de kop onbekend is."""
+    omvang = Counter()
+    for tekst, stijl, _ in blad:
+        omvang[stijl] += len(tekst)
+    gewoon = max(omvang, key=lambda s: omvang[s])
+    pad, kop_ervoor, tekst = [], False, []
+    for regel, stijl, id in [*blad, (None, None, None)]:
+        vervolg = kop_ervoor and pad and pad[-1][1] == stijl
+        kop = regel is not None and _kan_kop(regel, vervolg) and (stijl[0] >= gewoon[0] * 1.08 or stijl[1] and not gewoon[1])
+        if vervolg and len(pad[-1][0]) + len(regel) >= 130:
+            # Een opvallende zin over meer regels is tekst, geen kop.
+            kop = False
+            tekst.append((pad.pop()[0], id))
+        los = tekst and regel is not None and not kop and regel[0].islower() and _HELE_ZIN.search(tekst[-1][0])
+        if (kop or los or regel is None) and tekst:
+            yield _sectie((k for k, _ in pad), tekst, **plaats)
+            tekst = []
+            if los:
+                pad = []
+        if kop:
+            if vervolg:
+                pad[-1] = f"{pad[-1][0]} {regel}", stijl
+            else:
+                while pad and pad[-1][1] <= stijl:
+                    pad.pop()
+                pad.append((regel, stijl))
+        elif regel is not None:
+            tekst.append((regel, id))
+        kop_ervoor = kop
 
 
 def verslag(pakket, naam):
@@ -246,24 +267,50 @@ def verslag(pakket, naam):
         raise ValueError("De tekst van het verslag is niet te lezen") from fout
 
 
-def tekstblokken(instantie):
-    """Per tekstblok over de hele groep een sectie, uit een XBRL-instantie van de SEC. De naam van het begrip is de kop."""
+def tekstblokken(instantie, cik):
+    """(secties, gebruikt, aantal) uit de tekstblokken van een XBRL-instantie van de SEC die over de hele groep en het boekjaar van het verslag gaan.
+    `gebruikt` telt die blokken, `aantal` alle. Periode en reikwijdte staan in de context van het blok, niet in de indiening: alleen een blok met
+    de periode van het voorblad en zonder uitsplitsing telt. De naam van het begrip is de bovenste kop."""
     try:
         wortel = ElementTree.fromstring(instantie)
     except ElementTree.ParseError:
-        return
-    for element in wortel:
-        naam = _naam(element)
-        if not naam.endswith("TextBlock") or not element.text:
-            continue
-        tekst = re.sub(r"(?is)<(style|script)\b.*?</\1\s*>|<table\b.*?</table\s*>", " ", element.text)
-        tekst = " ".join(unescape(re.sub(r"(?s)<[^>]*>", " ", tekst)).split())
-        kop = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", naam.removesuffix("TextBlock"))
-        yield Sectie((kop,), tekst, id=element.get("id"))
+        return [], 0, 0
+    contexten = {}
+    for context in wortel.findall(_I + "context"):
+        nummer = context.findtext(f"{_I}entity/{_I}identifier", "").strip()
+        uitgesplitst = any(len(vak) for soort in ("segment", "scenario") for vak in context.iter(_I + soort))
+        periode = tuple(context.findtext(f"{_I}period/{_I}{soort}", "").strip()[:10] for soort in ("startDate", "endDate"))
+        if nummer.isdigit() and int(nummer) == cik and all(periode) and not uitgesplitst:
+            contexten[context.get("id")] = periode
+    voorblad = {contexten.get(e.get("contextRef")) for e in wortel if dei_namespace(e.tag[1:].partition("}")[0])} - {None}
+    blokken = [e for e in wortel if _naam(e).endswith("TextBlock") and e.text]
+    gebruikt = [e for e in blokken if len(voorblad) == 1 and contexten.get(e.get("contextRef")) in voorblad]
+    secties = []
+    for element in gebruikt:
+        kop = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", _naam(element).removesuffix("TextBlock"))
+        secties.extend(s._replace(koppen=(kop, *s.koppen)) for s in _uit_blok(element.text))
+    return secties, len(gebruikt), len(blokken)
+
+
+def _uit_blok(tekst):
+    """De secties binnen een tekstblok: een tussenkop kan een onderdeel of een ander jaar noemen."""
+    tekst = re.sub(r"(?is)<(style|script)\b.*?</\1\s*>|<table\b.*?</table\s*>", " ", tekst)
+    # Tekens met een naam, zoals &nbsp;, kent XML niet; wat XML wel kent, blijft staan.
+    xhtml = re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\w+);)\w+;", lambda m: unescape(m[0]), tekst)
+    try:
+        regels = _regels(ElementTree.fromstring(f"<div>{xhtml}</div>"), {})
+    except ElementTree.ParseError:
+        return []
+    return list(_onder_koppen(regels, {})) if regels else []
+
+
+def _heel(zin):
+    """Of dit een hele zin is. Een half begin of eind staat naast een kolom- of bladgrens."""
+    return bool(_BEGIN.match(zin) and _HELE_ZIN.search(zin))
 
 
 def _punten(zin, onderwerp):
-    if not 7 <= len(_WOORD.findall(zin)) or len(zin) > 700 or not re.search(r"[.!?][\"”’»)]*$", zin) or _ANDERS.search(zin):
+    if not 7 <= len(_WOORD.findall(zin)) or len(zin) > 700 or not _heel(zin) or _ANDERS.search(zin):
         return 0
     klant, prijs = bool(_KLANT.search(zin)), bool(_PRIJS.search(zin))
     if onderwerp == "concurrentie":
@@ -279,7 +326,8 @@ def _kandidaat(sectie, onderwerp):
     if not any(punten):
         return None
     if len(sectie.tekst) <= _HEEL:
-        beste = min(sum(punten), 14), 0, len(zinnen)
+        heel = [i for i, z in enumerate(zinnen) if _heel(z)]
+        beste = min(sum(punten), 14), heel[0], heel[-1] + 1
     else:
         beste = (0, 0, 0)
         for a in range(len(zinnen)):
@@ -297,14 +345,26 @@ def _kandidaat(sectie, onderwerp):
 
 
 def anker(passage):
-    """Het deel van een link dat de passage in het verslag aanwijst: haar id, of haar eerste woorden als tekstfragment."""
-    if passage["id"]:
-        return f"#{quote(passage['id'])}"
-    return f"#:~:text={quote(' '.join(passage['tekst'].split()[:4]), safe='').replace('-', '%2D')}"
+    """Het deel van een link dat het begin van de passage aanwijst: de id van haar eerste regel en haar eerste woorden als tekstfragment.
+    Een browser die geen tekstfragment kent, gebruikt de id."""
+    fragment = passage["begin"] and f":~:text={quote(passage['begin'], safe='').replace('-', '%2D')}"
+    return f"#{quote(passage['id'] or '')}{fragment or ''}" if passage["id"] or fragment else ""
+
+
+def aanhef(passage):
+    """De eerste acht woorden van een passage, om haar zonder pagina en kop terug te vinden."""
+    return " ".join(passage["tekst"].split()[:8])
+
+
+def _eerste_woorden(tekst, alles):
+    """Zo veel eerste woorden als nodig zijn om deze plaats in het verslag te herkennen, of None als ook twaalf haar niet onderscheiden."""
+    woorden = tekst.split()
+    return next((deel for n in range(4, 13) if alles.count(deel := " ".join(woorden[:n])) == 1), None)
 
 
 def passages(secties, minimum=3):
     """De sterkste passages per onderwerp, in de volgorde van het verslag, met de tekst eromheen."""
+    alles = "\n".join(s.tekst for s in secties)
     secties = [s for s in secties if not _ANDERS.search(" ".join([s.rand, *s.koppen]))]
     gekozen, gezien = [], set()
     for onderwerp in ("klant", "concurrentie"):
@@ -312,7 +372,8 @@ def passages(secties, minimum=3):
         kandidaten = [(k, n, s) for n, s in enumerate(secties) if (k := _kandidaat(s, onderwerp)) and k[0] >= minimum]
         for (_, a, b), n, sectie in sorted(kandidaten, key=lambda k: -k[0][0]):
             zinnen = _ZIN.split(sectie.tekst)
-            tekst = " ".join(zinnen[a:b])
+            tekst, begin = " ".join(zinnen[a:b]), len(" ".join(zinnen[:a])) + bool(a)
+            id = next((id for positie, id in reversed(sectie.ankers) if positie <= begin), None)
             sleutel = "".join(_WOORD.findall(tekst))[:60]
             if aantal == _PER_ONDERWERP:
                 break
@@ -321,7 +382,7 @@ def passages(secties, minimum=3):
             gezien.add(sleutel)
             bladen.add(sectie.pagina)
             aantal += 1
-            gekozen.append((n, onderwerp, sectie, " ".join(zinnen[:a])[-_CONTEXT:], tekst, " ".join(zinnen[b:])[:_CONTEXT]))
+            gekozen.append((n, onderwerp, sectie, id, " ".join(zinnen[:a])[-_CONTEXT:], tekst, " ".join(zinnen[b:])[:_CONTEXT]))
     return [{"onderwerp": onderwerp, "koppen": list(s.koppen[-3:]), "pagina": s.pagina, "gedrukt": s.gedrukt, "paginas": s.paginas,
-             "id": s.id, "voor": voor, "tekst": tekst, "na": na}
-            for _, onderwerp, s, voor, tekst, na in sorted(gekozen, key=lambda g: g[0])]
+             "id": id, "begin": _eerste_woorden(tekst, alles), "voor": voor, "tekst": tekst, "na": na}
+            for _, onderwerp, s, id, voor, tekst, na in sorted(gekozen, key=lambda g: g[0])]
