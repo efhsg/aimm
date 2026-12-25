@@ -129,3 +129,49 @@ De kleinste test bewaakt dat een onvolledig aantal, zoals bij Alphabet, geen beu
 - **Na het verslageinde.** Een nieuwe soort aandelen blijft onzichtbaar tot het aantal of een
   volgend verslag haar laat zien. Ahold heeft een optie op preferente aandelen uitstaan bij Stichting
   Continuïteit Ahold Delhaize.
+
+## Reparatie
+
+**Oorzaak in de code.** `_beurswaarde` in `analyse/prijs.py` liet het aantal alleen toe bij bewezen klassebewijs. Dat
+bewijs beantwoordt een andere vraag dan of het aantal compleet is.
+
+**Herstel.**
+
+- **Normalisatie** levert naast het laatste kwartaalaantal nu ook het jaarcijfer van EODHD over het laatste boekjaar, en doet
+  dat ook bij SEC-ondernemingen. EODHD dateert op het einde van de maand; een jaarcijfer telt binnen tien dagen van het
+  boekjaareinde. Is een jaarverslag onbereikbaar, dan staat dat als kenmerk bij het klassebewijs.
+- **Analyse** rekent het aantal na in `_nagerekend`, alleen als het klassebewijs open is en elk verslag bereikbaar was. Het
+  aantal uit de winst komt uit de bestaande afleiding in `kapitaalallocatie.py`, inclusief `_grondslag`.
+- **Afronding** telt als te grof wanneer zij het verschil over de marge van 5% kan brengen.
+- **Bovengrens.** Is van de winst voor gewone aandeelhouders alleen een bovengrens bekend, dan is het werkelijke aantal hoogstens
+  lager. Dat wijst niet op ontbrekende aandelen, dus de controle blijft geldig.
+- **Rapportage** toont in Herkomst van het aantal beide verschillen met teken en onderliggende aantallen, of de reden van
+  de controle die niet slaagt. De rij heet "Beurswaarde van de gewone aandelen".
+- Klassebewijs, tekstregels en de route van banken en verzekeraars zijn niet gewijzigd. Bewaarde uitkomsten worden opnieuw
+  berekend door hogere versies van publicatiekeuze en prijs.
+
+**Bewijs met de gebouwde code**, op `proef-09k` en de registerleveringen van Sligro, Netflix en Micron:
+
+- Van de 22 ondernemingen slagen er 18, tegen 6 eerder. De verschillen komen overeen met de tabel in Bronproef, op de punten hieronder na.
+- Ahold in de browser, met de opgeslagen koersbronnen: 31.882 miljoen EUR, kasrendement 7,5%, uitkeringsrendement 6,5%, en
+  in Herkomst −0,1% en −0,9%.
+- Met de opgeslagen koersbronnen van `main` tonen ook Sligro (408 miljoen EUR), Disney (225.716 miljoen USD) en Micron
+  (871.769 miljoen USD) een beurswaarde. Voor de overige ondernemingen zonder opgeslagen koers is een vaste proefkoers
+  zonder splitsingen gebruikt; daar zijn dus alleen de twee controles bewezen.
+- Shell en Netflix houden met hun echte koers exact dezelfde beurswaarde. De andere vier bewezen ondernemingen slaan het narekenen over.
+- `vergelijk.sh bc1db88`: 59 verschillen, alle in de toegevoegde EODHD-velden onder `per_aandeel · aantal`. Verdienkracht,
+  boekwaarde en klassebewijs zijn gelijk. Daarna is alleen de prijsanalyse en de weergave nog aangepast.
+- De regressietest bewaakt een onvolledig aantal zoals bij Alphabet, een te laag jaarcijfer en een onbereikbaar verslag.
+
+**Afwijkingen van de tabel.**
+
+- **Ford** heeft over het boekjaar geen +0,2% maar een open controle: het laatste boekjaar is een verliesjaar. Ford blijft
+  al open door "meer".
+- **Alphabet** heeft voor "nu" geen percentage, omdat het SEC-voorblad geen totaal meldt. Alphabet blijft al open door "meer".
+- **Sligro** komt over het boekjaar op −0,7% in plaats van −0,6%.
+
+**Langsgelopen routes.** ESEF en SEC; tegel, kasrendement en uitkeringsrendement, ook op een eerdere rekendag; bewezen, meer,
+open en onbereikbaar. Banken en verzekeraars volgen `_boekwaarde` en krijgen geen narekening.
+
+**Open.** De tabel van Vereiste groei staat nog niet in de app en is dus niet beproefd. `docs/roadmap.md` noemt dit
+herstel nog "niet gebouwd"; dat is hier niet aangepast.

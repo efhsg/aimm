@@ -384,9 +384,9 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
       {aantal.bron && <Aantalbron a={a}/>}
     </Rij>
-    <Rij status="berekend" naam="Beurswaarde" reden={bw.reden}
+    <Rij status="berekend" naam="Beurswaarde van de gewone aandelen" reden={bw.reden}
       bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
-      {bw.controle && <p>Koers × aantal aandelen, met onafgeronde bedragen.
+      {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
     {kas.bedrag && <Rij grondslag status="berekend" naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "Kas na leases en rente", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)}

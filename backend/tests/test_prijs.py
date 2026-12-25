@@ -10,6 +10,7 @@ from typing import NamedTuple
 import pytest
 
 from aimm import analyse, app, normalisatie
+from aimm.analyse.prijs import _beurswaarde, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import koersreeks, per_aandeel
 from aimm.normalisatie.lezers import jaarverslag
@@ -74,6 +75,24 @@ def test_een_uitkomst_verschijnt_alleen_op_een_gelijke_en_volledige_basis(geval,
     waarden = [uit[naam].get("waarde") for naam in ("koers_winst", "beurswaarde")]
     assert [w and f"{float(w) / deel:.{n}f}" for w, deel, n in zip(waarden, (1, 1e6), (1, 0))] == [kw, bw]
     assert uit["koers"]["waarde"] and uit["winst"]["jaar"]["waarde"]
+
+
+@pytest.mark.parametrize("geval, compleet", [
+    ({}, True),
+    # Alphabet: het totaal zonder uitsplitsing is ongeveer de helft van alle gewone aandelen.
+    ({"aantal": "5890"}, False),
+    ({"jaarcijfer": "5890"}, False),
+    ({"onbereikbaar": True}, False),
+])
+def test_zonder_bewijs_over_de_soorten_telt_alleen_een_compleet_nagerekend_aantal(geval, compleet):
+    geval = {"aantal": "12200", "jaarcijfer": "12230", **geval}
+    aantal = {"bron": "SEC", "waarde": geval["aantal"], "peildatum": "2026-10-20", "feit": {"publicatie": "2026-10-28"},
+              "enige_soort": {"stand": "open", "reden": "Reden.", "onbereikbaar": geval.get("onbereikbaar", False)},
+              "jaarcijfer": {"datum": "2025-12-31", "waarde": geval["jaarcijfer"]}, "controle": {"datum": "2026-09-30", "waarde": "12368"}}
+    uit_winst = {"jaar": 2025, "waarde": Decimal(12226), "laag": Decimal(12220), "hoog": Decimal(12232)}
+    uit = _beurswaarde({"waarde": "300", "valuta": "USD", "datum": "2026-12-21"}, {"soort": "gewoon"},
+                                   _nagerekend(aantal, uit_winst), {"tot": "2026-12-22", "lijst": []})
+    assert ("waarde" in uit) == compleet
 
 
 def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypatch):

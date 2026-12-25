@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
-import { dag, dagen, gemeld, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
+import { dag, dagen, gemeld, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { useTekstvorm } from "./tekstvorm";
 import { BEWIJS, cijfer, type Uit } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
@@ -24,6 +24,8 @@ type Bewijs = {
   naam: string; begrip: string; onder?: string | null; referentie: string; datum?: string; eind?: string; link?: string | null; citaat?: string;
   waarde?: string; eenheid?: string;
 };
+/** Een aantal tegenover het cijfer van EODHD, met het verschil in procenten of waarom de controle niet slaagt. */
+type Nagerekend = { waarde?: string; eodhd: { datum: string; waarde: string } | null; verschil?: string; reden?: string };
 /** Wat elke notering krijgt, ook zonder jaarcijfers. */
 export type Koersdeel = {
   model: string | null; begin: Begin; verloop: Verloop;
@@ -53,6 +55,8 @@ export type Aandeeldeel = Koersdeel & {
   aantal: {
     bron?: "SEC" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
     verschil?: string; controle?: { datum: string; waarde: string } | null;
+    /** Of het aantal compleet is, als niet bewezen is dat er één soort aandelen uitstaat. */
+    nagerekend?: { boekjaar: Nagerekend & { jaar: number | null }; nu: Nagerekend };
     /** `alleen_preferent`: naast de gewone aandelen staan alleen preferente aandelen uit. */
     enige_soort?: { stand: "bewezen" | "meer" | "open"; alleen_preferent?: boolean; reden?: string; bronnen: Bewijs[] };
   };
@@ -105,6 +109,12 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   </tr>;
 }
 
+function Narekening({ naam, c, children }: { naam: string; c: Nagerekend; children: ReactNode }) {
+  return <p><strong>{naam}: {c.verschil == null ? "open" : `${metTeken(Number(c.verschil), percentage(Number(c.verschil)))}%`}</strong>
+    {c.reden && <><br/>{c.reden}</>}
+    <br/>{children}{c.eodhd && <><br/>EODHD <code>commonStockSharesOutstanding</code> per {dag(c.eodhd.datum)} · {aandelen(c.eodhd.waarde)}</>}</p>;
+}
+
 const effect: Record<string, string> = { gewoon: "gewoon aandeel", preferent: "preferent aandeel", certificaat: "certificaat" };
 
 export function Slotkoersbron({ a: { koers, notering } }: { a: Koersdeel }) {
@@ -139,17 +149,26 @@ export function Winstbron({ feit: f }: { feit: Feit }) {
 
 /** Het aantal met zijn controle, en de bron die wel of niet bewijst dat er één soort uitstaat. */
 export function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
-  const { controle, enige_soort: soort } = aantal;
+  const { controle, enige_soort: soort, nagerekend } = aantal;
   return <>
     {aantal.feit && <Winstbron feit={aantal.feit}/>}
     {aantal.bron === "EODHD" && <p>
       EODHD <code>SharesStats.SharesOutstanding</code> · {aantal.waarde ? aandelen(aantal.waarde) : "ontbreekt"}
       {controle && <><br/>Kwartaalcijfer <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
-        {aantal.verschil && <> · verschil {percentage(Number(aantal.verschil))}%</>}</>}
+        {aantal.verschil && !nagerekend && <> · verschil {percentage(Number(aantal.verschil))}%</>}</>}
       <br/>Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.
       <br/>Het kwartaalcijfer kan een gemiddelde of verwaterd aantal zijn en dient alleen ter controle. Beide cijfers
       komen van EODHD, dus de controle is niet onafhankelijk.
       {aantal.waarde && <><br/>Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken.</>}</p>}
+    {nagerekend && <>
+      <p><strong>Telt dit aantal alle gewone aandelen?</strong><br/>De controles zetten het jaarcijfer van EODHD tegenover het aantal uit de winst,
+        en het gebruikte aantal tegenover haar laatste kwartaalcijfer. Elk verschil mag hooguit 5% zijn.
+        Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen ziet de controle niet.
+        {aantal.bron === "SEC" && <> EODHD opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</>}</p>
+      <Narekening naam={`Over boekjaar ${nagerekend.boekjaar.jaar ?? "onbekend"}`} c={nagerekend.boekjaar}>
+        Winst voor aandeelhouders ÷ verwaterde winst per aandeel{nagerekend.boekjaar.waarde && ` · ${aandelen(String(Math.round(Number(nagerekend.boekjaar.waarde))))}`}</Narekening>
+      <Narekening naam="Nu" c={nagerekend.nu}>Het gebruikte aantal{aantal.waarde && ` · ${aandelen(aantal.waarde)}`}</Narekening>
+    </>}
     {soort && <><p><strong>{soort.stand === "bewezen" ? `Eén soort ${soort.alleen_preferent ? "gewone " : ""}aandelen`
       : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>
       {soort.reden && <><br/>{soort.reden}</>}</p>

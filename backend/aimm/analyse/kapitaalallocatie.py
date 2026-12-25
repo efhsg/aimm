@@ -29,6 +29,16 @@ def kapitaalallocatie(groei, rijen, winsten, aandeelhouders, uitkeringen):
             "perioden": {n: _periode(p, jaren) for n, p in groei["perioden"].items()}}
 
 
+def aantal_uit_winst(reeks):
+    """Het aantal aandelen dat volgt uit de winst en de winst per aandeel van het laatste boekjaar, met de grenzen die de afronding
+    toelaat, of de reden waarom het er niet is. Dezelfde afleiding als in de kaart."""
+    aandeel = reeks.get("per_aandeel") or {}
+    jaar = (aandeel.get("winst") or {}).get("boekjaar")
+    rij, winst, bron = (next((r for r in lijst or () if r.get("jaar") == jaar), {})
+                        for lijst in (reeks.get("jaren"), aandeel.get("boekjaren"), reeks.get("aandeelhouders")))
+    return {"jaar": jaar, **_boekjaar(rij, winst, bron, {})["afgeleid"]}
+
+
 # ---------------------------------------------------------------- de bedragen per boekjaar
 
 
