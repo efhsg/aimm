@@ -104,7 +104,7 @@ class _Vertaling:
         if not beurt or (beurt["nummer"], beurt["rol"]) != (citaat["nummer"], citaat["rol"]):
             raise Opdrachtfout("Een citaat verwijst naar een beurt die niet in dit gesprek staat. Verwijder het of citeer opnieuw.")
         if not _staat_in(citaat["passage"], beurt["antwoord"]):
-            raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Citeer opnieuw, met hele woorden en een teken als ≈ of −, of verwijder het.")
+            raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Citeer opnieuw, met hele woorden en getallen en een teken als ≈ of −, of verwijder het.")
         self.verwijst = True
         historie = " Historie: dat antwoord berustte op andere cijfers of een andere periode dan dit bericht." if beurt["historie"] else ""
         return (f"[Citaat van AI-rol {beurt['rol']}, uit het antwoord op vraag {beurt['nummer']} in dit gesprek.{historie}]\n"
@@ -135,7 +135,8 @@ _MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "striketh
 
 
 def _gelezen(antwoord):
-    """Het antwoord zoals de belegger het leest: zonder opmaak, met elk ander teken en een | tussen de cellen van een tabel."""
+    """Het antwoord zoals de belegger het leest: zonder opmaak, met elk ander teken en een | tussen de cellen van een tabel.
+    Een spatie staat binnen een alinea, punt of cel; daartussen staat een nieuwe regel."""
     delen = []
     for deel in _MARKDOWN.parse(antwoord):
         if deel.type == "inline":
@@ -146,7 +147,7 @@ def _gelezen(antwoord):
             delen.append("|")
         elif deel.type == "tr_close":
             delen.pop()
-    return " ".join(" ".join(delen).split())
+    return "\n".join(" ".join(deel.split()) for deel in delen)
 
 
 def _leesbaar(delen):
@@ -155,19 +156,29 @@ def _leesbaar(delen):
 
 # Een teken hoort bij wat erop volgt, ook na een spatie. Een min of plus na een spatie telt alleen vóór een getal: anders is het
 # een gedachtestreep. De selectie in frontend/app/dialoog/antwoord.tsx neemt dezelfde tekens mee.
-_BEGRENST = re.compile(r"[\w+\-−–—‐‑~≈≤≥<>±]$|[~≈≤≥<>±] $|\d[.,]$")
-_MIN = re.compile(r"[+\-−–—‐‑] ?(?:(?:[€$£¥]|[A-Z]{3}) ?)?$")
+_BEGRENST = re.compile(r"[\w+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
+_MIN = re.compile(r"[+\-−–—‐‑] ?(?:(?:[€$£¥]|[A-Z]{3}) ?)?\Z")
 _GETAL = re.compile(r"(?:[€$£¥]|[A-Z]{3})? ?[.,]?\d")
-_VERVOLG = re.compile(r"\w|[.,]\d| ?%")
+_VERVOLG = re.compile(r"\w|[.,'’]\d| ?%")
+# Een spatie kan ook duizendtallen scheiden: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
+_GROEPEN = re.compile(r"(?<![\w.,'’])[1-9]\d{0,2}(?: \d{3})*\Z")
+_GROEP = re.compile(r" \d{3}(?!\d)")
+
+
+def _in_getal(tekst, plek):
+    """Of op deze plek een spatie staat die duizendtallen scheidt."""
+    return bool(_GROEP.match(tekst, plek) and _GROEPEN.search(tekst[:plek])) if plek >= 0 else False
 
 
 def _staat_in(passage, antwoord):
     """Of de passage woordelijk in het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een regel die
     met een streepje begint, is een punt uit een lijst of een tekst waarin dat streepje zelf staat."""
     tekst = _gelezen(antwoord)
-    for kern in (" ".join(p.split()) for p in (passage, re.sub(r"^- ", "", passage, flags=re.M))):
-        for plek in re.finditer(f"(?={re.escape(kern)})", tekst) if kern else ():
-            voor, na = tekst[:plek.start()], tekst[plek.start() + len(kern):]
-            if not (_BEGRENST.search(voor) or _GETAL.match(kern) and _MIN.search(voor) or _VERVOLG.match(na)):
+    for kern in (passage.split(), re.sub(r"^- ", "", passage, flags=re.M).split()):
+        for plek in re.finditer(rf"(?=({r'\s+'.join(map(re.escape, kern))}))", tekst) if kern else ():
+            begin, eind = plek.span(1)
+            voor = tekst[:begin]
+            if not (_BEGRENST.search(voor) or _GETAL.match(tekst, begin) and _MIN.search(voor) or _VERVOLG.match(tekst, eind)
+                    or _in_getal(tekst, begin - 1) or _in_getal(tekst, eind)):
                 return True
     return False

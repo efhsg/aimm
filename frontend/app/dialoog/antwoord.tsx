@@ -41,14 +41,14 @@ export function geselecteerd(): Passage | null | undefined {
   if (begin) {
     const van = begin.index + /^\s*/.exec(begin.tekst.slice(begin.index))![0].length;
     let woord = van === begin.tekst.length ? van : begin.tekst.slice(0, van).search(/\S*$/);
-    for (let teken; (teken = tekenVoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) woord -= teken;
+    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) woord -= deel;
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
-  if (eind && /\S/.test(eind.tekst[eind.index - 1] ?? "")) {
-    const rest = /\S*(?:(?<=\d)\s%)?/y;
-    rest.lastIndex = eind.index;
-    const { length } = rest.exec(eind.tekst)![0];
-    if (length) bereik.setEnd(...punt(eind.blok, eind.index + length));
+  if (eind) {
+    const rest = /\S*(?:(?<=(?<![\w.,'’])[1-9]\d{0,2}(?:[^\S\n]\d{3})*)(?:[^\S\n]\d{3})+(?!\d)\S*)?(?:(?<=\d)\s%)?/y;
+    rest.lastIndex = eind.tekst.slice(0, eind.index).trimEnd().length;
+    if (rest.lastIndex) rest.exec(eind.tekst);
+    if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
   const passage = passagetekst(bereik.cloneContents());
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
@@ -56,9 +56,13 @@ export function geselecteerd(): Passage | null | undefined {
 
 const van = (knoop: Node) => (knoop instanceof Element ? knoop : knoop.parentElement)?.closest<HTMLElement>("[data-antwoord]");
 
-/** De lengte van een los teken vóór dit woord. Een min of plus telt alleen vóór een getal. Een streepje kan ook een opsomming
-    openen; met het woord ervoor blijft het een teken. Welke tekens tellen, staat ook in backend/aimm/duiding/vraag.py. */
-function tekenVoor(voor: string, woord: string) {
+/** De lengte van wat vóór dit woord nog bij het getal hoort: een los teken, of de eerdere cijfers van een getal met spaties tussen
+    de duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een min of plus telt alleen vóór een getal. Een
+    streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. Dezelfde regels staan in
+    backend/aimm/duiding/vraag.py. */
+function hoortErvoor(voor: string, woord: string) {
+  const deel = /^\d{3}(?!\d)/.test(woord) && /\S*?(?<![\w.,'’])[1-9]\d{0,2}(?:[^\S\n]\d{3})*[^\S\n]$/.exec(voor);
+  if (deel) return deel[0].length;
   const teken = /[~≈≤≥<>±]\s*$/.exec(voor)
     ?? (/^(?:[€$£¥]|[A-Z]{3})?\s?[.,]?\d/.test(woord) ? /(?:(?:\S+\s+)?-|[+−–—‐‑])\s?(?:(?:[€$£¥]|[A-Z]{3})\s?)?$/.exec(voor) : null);
   return teken?.[0].length ?? 0;

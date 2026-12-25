@@ -73,6 +73,27 @@ conclusie uit de analyse en noemt nu ook waarom zij standhoudt. Daardoor verande
   een vet `4%` na `−` houden hun teken. `winst` uit `Omzet - winst - kas` en `3%` uit een opsomming blijven zoals ze zijn.
 - **Ahold.** De schatting, de weigeringen, het vervallen cijfer, de overstapwaarschuwing en Historie zijn herhaald en gelijk.
 
+## Herstel na review 3
+
+**R3-F1.** Foute aanname: een spatie scheidt altijd twee woorden. Zij besliste bij het begin en het einde van de selectie
+(`geselecteerd` in `antwoord.tsx`) en van het citaat (`_staat_in` in `vraag.py`). Beide volgen nu dezelfde regel: hoogstens drie
+cijfers, gevolgd door groepen van precies drie, zijn één getal. Welk soort spatie ertussen staat, maakt niet uit. Een apostrof in
+een getal telt bij de server ook als deel ervan.
+
+De server las alinea's, punten en cellen bovendien als één doorlopende regel. Een teken of cijfer aan het eind van de ene alinea
+kon zo bij de volgende gaan horen. Nu blijven ze gescheiden.
+
+Chromium met de testdienst, antwoord `De kasstroom was − 1 250 miljoen EUR.` met een smalle spatie in het getal:
+
+- `250 miljoen EUR.` selecteren geeft het citaat `− 1 250 miljoen EUR.`. Voorvertoning en bewaarde modelinvoer zijn gelijk en
+  bevatten het hele bedrag.
+- Stuur ik het verkorte citaat, dan weigert de server. Er komt geen beurt bij en het concept blijft staan.
+- Eindigt de selectie in het getal, op `1`, `1 25` of midden in de laatste groep, dan wordt het `− 1 250`. Uit `12 345 678` geeft
+  elk deel het hele getal.
+- `260` uit `In 2024 260 winkels` en beide kanten van `1 300 – 1 500` blijven aparte getallen. `− 2.470` en `− 5%` werken als eerst.
+
+De servercontrole is apart nagegaan met 69 gevallen, waaronder de 32 van review 2, tabelcellen en opeenvolgende punten.
+
 ## Gezien in de browser bij de eerste bouw
 
 AD.AS uit `loop-65` nr. 2, vijf jaar, met de testdienst in Chromium.
@@ -124,6 +145,8 @@ citeren is. De proefscripts staan niet in Git. Er is geen automatische test toeg
 - Een nieuw afgeleid cijfer op een kaart krijgt alleen de onderliggende uitleg als de kaart `uit` invult. Niets dwingt dat af.
 - Een streepje met spaties tussen twee getallen, zoals `2021 – 2025`, kan ook een min zijn. Selecteer ik `2025`, dan gaat het
   streepje mee.
+- Twee losse getallen met alleen een spatie ertussen, zoals `5 250`, zien eruit als één getal. Het citaat neemt dan beide mee. De
+  tekst blijft letterlijk die van het antwoord.
 - Het kasrendement staat bij Ahold en Nike open. Dat een ingevuld kasrendement elk jaar van de gemiddelde kas meegeeft, is
   daarom alleen gezien met een tijdelijk nagebootste uitkomst op hun vastgelegde cijfers.
 - Een ontkenning of begrenzing in woorden, zoals “min” of “ongeveer”, gaat alleen mee als ik haar selecteer.
