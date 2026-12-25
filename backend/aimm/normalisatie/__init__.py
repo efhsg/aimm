@@ -313,12 +313,6 @@ def onderneming(isin, identificaties):
     return f"ISIN:{isin}"
 
 
-def koppelingen(isin, kenmerken):
-    sleutel = onderneming(isin, kenmerken.values())
-    bevestigd = {code: i for code, i in kenmerken.items() if i.onderneming == sleutel}
-    return sleutel, bevestigd or kenmerken
-
-
 def voorgangers(kenmerken):
     """Sleutels die volgens deze identificatie dezelfde onderneming aanduiden als haar eigen sleutel:
     de CIK uit EODHD naast de LEI uit GLEIF. Zonder die bevestiging, of bij een fout, geen."""

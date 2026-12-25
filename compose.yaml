@@ -65,7 +65,6 @@ services:
       DATABASE_URL: postgresql://aimm:${DB_WACHTWOORD}@db:5432/aimm
       EODHD_API_KEY: ${EODHD_API_KEY:?ontbreekt in .env}
       SEC_CONTACT: ${SEC_CONTACT:-}
-      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
     volumes:
       # De gedeelde broncache. Het pad bepaalt scripts/cachemap.sh; Opslag kent het koppelpunt.
       # Alleen de app op main mag schrijven: compose.broncache.yaml maakt dit in een worktree alleen-lezen.
@@ -76,7 +75,6 @@ services:
     depends_on:
       db: { condition: service_healthy }
     healthcheck:
-      start_period: 3m  # Eerste start verplaatst bestaande bronbestanden.
       test: [CMD, .venv/bin/python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/gezond', timeout=3)"]
       interval: 5s
       timeout: 5s

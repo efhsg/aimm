@@ -37,7 +37,6 @@ async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
         Gesprekken(db).initialiseer()
-        overgang(db)
         db.execute("""
             CREATE TABLE IF NOT EXISTS opvragen (
                 aandeel bigint, code text, bezig boolean NOT NULL, fout text,
@@ -317,27 +316,6 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     return "\n".join(filter(None, delen)) or None
 
 
-def overgang(db, alleen=None):
-    """Neem leveringen van vóór de registratie over. Een leesfout houdt de start en de andere aandelen niet tegen;
-    bij `alleen` één aandeel, vlak voor een opvraag, gaat zij door naar de aanroeper."""
-    opslag = Jaarcijfers(db)
-    for (id, isin), codes in opslag.oude_leveringen().items():
-        if alleen not in (None, id):
-            continue
-        try:
-            kenmerken = {code: normalisatie.identiteit(opslag.oude_levering(id, code), isin, code) for code in codes}
-        except Bronfout as fout:
-            if alleen is not None:
-                raise
-            print(f"{isin}: oude levering niet overgenomen. {fout}", flush=True)
-            continue
-        sleutel, gekoppeld = normalisatie.koppelingen(isin, kenmerken)
-        opslag.vergrendel(sleutel)
-        for code in gekoppeld:
-            opslag.koppel(id, sleutel, opslag.neem_over(sleutel, id, code, isin))
-        werk_bij(db, sleutel)
-
-
 def lees_notering(db, id, code):
     aandeel = Aandelen(db).lees(id, vergrendel=True)
     if not aandeel or aandeel["code"] != code:
@@ -568,8 +546,6 @@ class Verdienkracht:
     def beschikbaar(self, isin, code):
         with verbinding() as db:
             opslag = Jaarcijfers(db, self.cache)
-            if opslag.onderneming(self.id) is None:
-                overgang(db, self.id)  # wat bij de start onleesbaar was, gaat voor een bronvraag
             registratie = opslag.onderneming(self.id)
             actueel = opslag.leesbare_levering(registratie) if registratie else None
             # Ook met een eigen keuze: een tegenstrijdige koppeling in de broncache stopt vóór elke opvraag.

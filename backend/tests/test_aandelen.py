@@ -52,34 +52,6 @@ def test_een_aandeel_met_twee_noteringen():
             db.execute(f"DROP SCHEMA {schema} CASCADE")
 
 
-def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
-    from aimm import opslag
-
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor migratie is AIMM_TEST_DATABASE_URL nodig")
-    monkeypatch.setattr(opslag, "BRONCACHE", tmp_path)
-    monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
-    with psycopg.connect(url) as db:
-        with db.transaction(force_rollback=True):
-            schema = "proef_" + uuid4().hex
-            db.execute(f"CREATE SCHEMA {schema}")
-            db.execute(f"SET LOCAL search_path TO {schema}")
-            db.execute("""
-                CREATE TABLE leveringen (id bigint PRIMARY KEY, onderneming text NOT NULL, reeks jsonb, uitkomst jsonb);
-                INSERT INTO leveringen VALUES (1, 'CIK:1', '{}', '{"model": null}'), (2, 'CIK:1', NULL, NULL);
-                CREATE TABLE bestanden (levering bigint, bron text, opgehaald_op timestamptz, inhoud bytea);
-                INSERT INTO bestanden VALUES (1, 'SEC', now(), 'abc'), (2, 'SEC', now(), 'abc')
-            """)
-            Aandelen(db).initialiseer()
-            cijfers = opslag.Jaarcijfers(db)
-            assert cijfers.levering(1).bestanden["SEC"].inhoud == cijfers.levering(2).bestanden["SEC"].inhoud == b"abc"
-            assert len(list(tmp_path.glob("bronnen/*/*"))) == 1
-            # De uitkomst verhuist naar de eigen tabel. Alleen een levering met reeks was volledig.
-            assert cijfers.leveringen("CIK:1") == [1]
-            assert cijfers.uitkomst(1, "verdienkracht") == {"model": None}
-
-
 def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
     import json
     from datetime import UTC, datetime

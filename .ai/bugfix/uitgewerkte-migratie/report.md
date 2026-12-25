@@ -76,3 +76,49 @@ beschermt nieuwe leveringen.
 5. `architectuur.sh` en `opslagcontrole.sh` slagen.
 6. Een database in de vorm van `aimm-20261222-1452` of later start met de nieuwe versie. De map met back-ups is in de
    Loop niet te lezen; een kopie van de database van `main` volstaat daar. De monitor herhaalt de proef met de echte dumps.
+
+## Reparatie
+
+### Oorzaak
+
+De omzetting naar de gedeelde broncache was eenmalig bedoeld, maar stond vast in de start van Opslag en de
+applicatie. Daardoor maakte elke start de twee oude tabellen opnieuw aan en bleven back-up, opruimen en
+gezondheidscontrole er rekening mee houden.
+
+### Wijziging
+
+- **Opslag** maakt de tabellen direct in hun huidige vorm. `_verplaats_bronnen`, de omzetting van oude kolommen,
+  `oude_leveringen`, `oude_levering`, `Jaarcijfers.neem_over` en `verwijder_oude_bestanden` zijn weg. De twee oude
+  tabellen verdwijnen bij de start als beide, onder vergrendeling, leeg zijn; anders blijven beide staan.
+- **De applicatie** en **opruimen** roepen de migratie niet meer aan. `normalisatie.koppelingen` had alleen
+  `overgang` als aanroeper en is mee verwijderd.
+- **Meegaand:** `backup.sh`, de query van `Jaarcijfers.bronbestanden`, `start_period`, het geheim in `compose.yaml` en
+  `.env.example`, de herstelzin in de README en `test_bronmigratie_behoudt_beide_leveringen`.
+- `Broncache.neem_over` is een andere functie, voor de beheeropdracht, en blijft.
+
+### Bewijs
+
+Invoer: een `pg_dump` van de database van `main` van 25 december 2026 (12 aandelen, 14 leveringen) en de gedeelde
+broncache, alleen-lezen. De proeven met een eigen database draaiden op een netwerk zonder internet.
+
+| Route | Uitkomst |
+|---|---|
+| Kopie van `main`, oude en nieuwe code | Per aandeel gelijk: onderneming, gekozen levering en de controlegetallen van reeks, Verdienkracht en Prijs. Alleen de twee lege tabellen ontbreken |
+| `beoordeel` op die kopie | Gelijk oordeel: 12 blijven, 2 mogen weg. Dezelfde 383 beschermde bestanden. Niets verwijderd |
+| Lege database, daarna AD.AS en NKE.US toevoegen en openen via de API | Cijfers over 2020–2025 en 2017–2026; het log meldt "hergebruikt, opgevraagd: geen" |
+| Oude code, nieuwe code, weer oude code, weer nieuwe code | Start steeds |
+| Een rij in de oude tabel `verdienkracht` | Start; beide tabellen en de rij blijven staan |
+| Kopie zonder `opvolger`, `bevestigt` en `bevestiging` (de vorm van `aimm-20261222-daily`) | De nieuwe versie weigert te starten met de ontbrekende kolom, zoals het besluit in de README veronderstelt |
+| Alle reeksen gewist, dus volledige herberekening na de start | 62 gezondheidscontroles in 40 s, geen mislukt, langste 0,41 s; daarna dezelfde uitkomsten |
+| `backup.sh` en `herstelproef.sh` in de testomgeving, met die kopie | 14 van 14 leveringen gecontroleerd, 11 aandelen gelijk, BABA.US zonder cijfers zoals op `main` |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | 319 tests geslaagd; geen schendingen; 36 van 36 leveringen |
+
+De API was in de proeven binnen 4 tot 9 seconden gezond. Zonder `start_period` heeft zij ongeveer 50 seconden.
+
+### Grenzen en wat blijft
+
+- De echte dumps zijn hier niet te lezen. De proef met die dumps en de tussenstart met `a487d41` zijn niet herhaald.
+- `ALTER TABLE beurten … verwijzingen` in Opslag blijft: die kolom bestaat pas sinds 25 december, dus dumps vanaf
+  `aimm-20261222-1452` kunnen haar missen.
+- `ALTER TABLE opvragen … begonnen_op` in de applicatie blijft: zij hoort niet bij deze migratie en stond niet in de
+  opdracht.
