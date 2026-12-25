@@ -270,18 +270,16 @@ en hoeveel extra operationele winst levert die groei later op?
 | 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Vraagt een bekende beurswaarde en één nieuwe bron: de rente op staatsleningen. Conceptspecificatie, nog niet beoordeeld. |
 | 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
-**Eerst herstellen: de open beurswaarde.** Bij vijf van de zeven reguliere aandelen met een opgeslagen prijs
-is de beurswaarde op 25 december 2026 open. Bij Ahold Delhaize, Sligro, Micron en Disney is één soort
-aandelen niet bewezen; Alphabet heeft er meer. Kasrendement en uitkeringsrendement zijn daar open en de
-tabel van stap 13 blijft er leeg. Het
-[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde) vond de
-vraag bij Ahold Delhaize. Volgens het
-[bugfixrapport](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) vraagt de beurswaarde geen
-bewijs van één soort aandelen, maar een compleet aantal gewone aandelen. Dat is na te rekenen: het aantal uit
-winst en winst per aandeel tegenover het jaarcijfer van de koersbron, en het gebruikte aantal tegenover haar
-laatste kwartaalcijfer. Er is geen extra tekst uit het jaarverslag voor nodig. In de bronproef tonen dan 18
-van de 22 ondernemingen een beurswaarde, tegen 6 nu. Alphabet, Nike en Ford houden er geen, omdat zij meer
-soorten aandelen hebben, en Iberdrola blijft open. Het herstel is nog niet gebouwd en gaat vóór stap 13.
+**De open beurswaarde is hersteld op 25 december 2026.** AIMM vraagt geen bewijs meer van één soort aandelen,
+maar rekent na of het aantal gewone aandelen compleet is. Het aantal uit winst en winst per aandeel staat
+tegenover het jaarcijfer van de koersbron, en het gebruikte aantal tegenover haar laatste kwartaalcijfer. Elk
+verschil is hooguit 5% en staat bij **Herkomst**. In de bronproef tonen 18 van de 22 ondernemingen een
+beurswaarde, tegen 6 ervoor. Bij Ahold Delhaize is dat 31.882 miljoen EUR, met een kasrendement van 7,5% en een
+uitkeringsrendement van 6,5%. Alphabet, Nike en Ford houden er geen, omdat zij meer soorten aandelen hebben, en
+Iberdrola blijft open. Banken en verzekeraars vallen buiten dit herstel. Stap 13 heeft hiermee de beurswaarde die
+zij nodig heeft. De aanleiding staat in het
+[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde), het bewijs in het
+[bugfixrapport](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md).
 
 ## Duiding: in gesprek met een specialist
 
