@@ -1,6 +1,6 @@
 # D4.1 — Meer ruimte voor de dialoog
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -18,7 +18,8 @@ de cijfers controleren en verder schrijven zonder het gesprek te vergroten.
   100% zoom krijgt de scrollbare berichtgeschiedenis minstens de helft van de
   binnenhoogte van het paneel. Meet bij een hervat gesprek met twee antwoorden,
   één geselecteerde kaart, gekozen rol, lege editor en ingeklapte details.
-  Dat geldt ook vergroot. De analyse blijft in de gewone stand ernaast bruikbaar.
+  Dit minimum geldt gewoon en vergroot, ook als het verschil tussen schermperiode
+  en gespreksperiode zichtbaar is. In de gewone stand blijft de analyse ernaast bruikbaar.
 - **Compacte kop en invoer.** Bedrijf, notering en periode blijven herkenbaar.
   Houd gesprekken, vergroten of terugkeren, sluiten en Toon cijfers bereikbaar.
   Breng ophaaldata, koersdetails en uitleg van de rol onder bij hun bediening.
@@ -32,13 +33,17 @@ de cijfers controleren en verder schrijven zonder het gesprek te vergroten.
   De kaartnaam brengt me terug naar de kaart. Een andere versie, schermperiode
   of koerskeuze krijgt geen onterechte vink. De overstapregels van D4 blijven gelden.
 - **Openingsvraag invoegen** gebruikt de gekozen rol en de geselecteerde kaart
-  op de gespreksbasis. Bij meerdere kaarten is de eerste in de getoonde selectie
-  leidend. Voorbeeld bij de groeikaart en de fundamentele belegger “Waarom groeide
+  op de gespreksbasis. Dit geldt voor elke combinatie van rol en kaart.
+  Bij meerdere kaarten is de eerste in de getoonde selectie leidend.
+  Voorbeeld bij de groeikaart en de fundamentele belegger “Waarom groeide
   de winst per aandeel met 15,2% en de groepswinst met 0,8%?” Bij de tegenstem
   “Wat kan de vergelijking van deze groeipercentages vertekenen?” Bij Prijs kan
   de vraag bijvoorbeeld gaan over de eigen historie van koers / winst.
   Gebruik beschikbare kaartwaarden met hun status. Ontbreken ze, vraag dan
   wat nog te beoordelen is. Zonder kaart blijft de D2-vraag beschikbaar.
+  Een gedeelde vraag die de rolfocus en de kaart gebruikt volstaat.
+  Vraagteksten blijven bij de [D2-inhoud](../.archive/d2-rollen-en-opdracht/spec.md#blijft-werken).
+  Een nieuwe rol vraagt alleen een tekstbestand.
   Maak vóór invoegen duidelijk wanneer eerst een rol nodig is. Voeg alleen op
   verzoek in bij de cursor. Een wissel herschrijft mijn concept nooit.
 - **Wat stuur ik mee?** toont eerst een korte samenvatting van rol, vraag,
@@ -73,11 +78,13 @@ uitkomsten en een bestaand gesprek of de D4-testdienst.
    blijft staan. Maak zelf de editor leeg en voeg de andere vraag in.
 2. Bekijk de samenvatting en de volledige opdracht. Verwijder de kaart vanaf
    de analyse. De selectie verdwijnt, het pakket blijft. Voeg opnieuw toe en
-   verwijder vanuit de editor. Herhaal de selectie op Prijs.
+   verwijder vanuit de editor. Selecteer op Prijs de kaart Prijs door de jaren.
+   Voeg de openingsvraag in en controleer of ze past bij Tegenstem en die kaart.
 3. Hervat het gesprek met twee antwoorden en selecteer alleen de groeikaart.
    Controleer bij lege editor de halve hoogte in beide standen. Lees een
    antwoord naast de grafiek. Kies tien jaar. Het gesprek blijft zichtbaar op
-   vijf jaar en de kaart van de andere periode draagt geen vink.
+   vijf jaar en de kaart van de andere periode draagt geen vink. Controleer met
+   het periodeverschil in beeld opnieuw de halve hoogte in beide standen.
 4. Herhaal op 390 × 844 met een concept. Ga via Toon cijfers naar de kaart en
    terug. Controleer tekst en rol. Doorloop de bediening ook met het toetsenbord.
    Geen van deze handelingen mag een nieuwe beurt hebben gestart.
