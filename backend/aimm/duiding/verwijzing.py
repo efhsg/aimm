@@ -1,4 +1,4 @@
-"""De cijferverwijzingen van één beurt: welke links de specialist krijgt en welk vastgelegd cijfer elke link aanwijst.
+"""De verwijzingen van één beurt: welke links de specialist krijgt en welk vastgelegd cijfer of welke passage elke link aanwijst.
 
 De specialist kiest uit de cijfers die Rapportage in het pakket herkende, dezelfde als waarnaar een vraag verwijst. Of een getal in het
 antwoord ook werkelijk dat cijfer toont, controleert Rapportage bij de vastgelegde uitkomst.
@@ -8,7 +8,7 @@ import json
 import re
 from hashlib import sha256
 
-_VERWIJZING = re.compile(r"\]\(aimm:([0-9a-f]{4}-\d+)\)")
+_VERWIJZING = re.compile(r"\]\(aimm:([0-9a-f]{4}-t?\d+)\)")
 
 
 def kies(cijfers):
@@ -36,9 +36,30 @@ def lijst(verwijzingen):
                        for kaart, begrippen in kaarten.items())
 
 
+def passages(verslag):
+    """Per verwijzing de passage met het verslag waar zij uit komt. De `t` onderscheidt tekst van een cijfer."""
+    bron = {veld: verslag.get(veld) for veld in ("naam", "jaar", "referentie", "publicatie")}
+    kenmerk = sha256(json.dumps([bron, [p["tekst"] for p in verslag["passages"]]]).encode()).hexdigest()[:4]
+    return {f"{kenmerk}-t{p['nummer']}": {**bron, **p} for p in verslag["passages"]}
+
+
+def passagelijst(verwijzingen):
+    """De passages als citaat onder hun link. Elke regel draagt een citaatteken, zodat tekst uit het verslag nooit als opdracht begint."""
+    return "\n\n".join(f"[{p['naam']}, {re.sub(r'[\[\]]', '', p['plaats'])}](aimm:{sleutel}) · {p['onderwerp']} · {_regel(' › '.join(p['koppen']))}\n"
+                       + "\n".join(f"> {regel}" for regel in p["tekst"].splitlines()) for sleutel, p in verwijzingen.items())
+
+
+def _regel(tekst):
+    return " ".join(tekst.split())
+
+
 def aangewezen(antwoord, verwijzingen):
-    """De cijfers waarnaar dit antwoord verwijst, voor zover de specialist die link kreeg."""
-    return {v: verwijzingen[v] for v in dict.fromkeys(_VERWIJZING.findall(antwoord)) if v in (verwijzingen or {})}
+    """De cijfers en de passages waarnaar dit antwoord verwijst, voor zover de specialist die link kreeg."""
+    uit = {"verwijzingen": {}, "passages": {}}
+    for sleutel in _VERWIJZING.findall(antwoord):
+        if sleutel in (verwijzingen or {}):
+            uit["passages" if "-t" in sleutel else "verwijzingen"][sleutel] = verwijzingen[sleutel]
+    return uit
 
 
 def zonder_links(tekst):

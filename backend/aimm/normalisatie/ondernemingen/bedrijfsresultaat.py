@@ -2,14 +2,12 @@
 
 from dataclasses import replace
 
-
-from ..publicaties import actuele_opgaven
 from ..gedeeld import enkelvoudig, groepsstaat, segmentstaat, staatkoppen, uitgesplitst
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
 from ..xbrl import bereik, controleer_bedragen
 from .groepsstaat import _bedrag
 from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, _CONTRACT, _GOEDEREN,
-                                 _GOEDERENKOSTEN, _IFRS, _INCLUSIEF, _KOSTENPOSTEN, _KOSTPRIJS, _KOSTPRIJS_US,
+                                 _IFRS, _INCLUSIEF, _KOSTPRIJS_US,
                                  _BREED, _LASTEN, _NETTO, _OMZET, _RESULTAAT, _ROUTE, _STANDAARD, _US, _WINST,
                                  Invoer, NietVanToepassing, Onzeker, Rol, _raakt_buiten, _verankerd,
                                  batenstaat, extra_omzet, omzetposten)
@@ -403,44 +401,3 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
     if redenen:
         rij["reden"] = ". ".join(redenen)
     return rij
-
-
-def _kosten(rij, opgaven):
-    """Neem de twee gerapporteerde bedragen samen over bij de gekozen omzet."""
-    bronnen = rij.get("bronnen", {})
-    samen = set(bronnen.get("omzet", ())).intersection(bronnen.get("resultaat", ()))
-    if not samen or "batenbasis" in rij:
-        return
-    context = rij["start"], rij["datum"], rij["valuta"]
-    kandidaten = [(p, sleutel) for (p, sleutel), (posten, _, _) in opgaven.items()
-                  if sleutel == context and (p.referentie in samen or posten.keys() & _KOSTENPOSTEN)]
-    bedragen = set()
-    bewijs = []
-    per_bron = {o["referentie"]: o for o in rij["opgaven"]
-                if (o["start"], o["datum"], o["valuta"]) == context}
-    for p, sleutel in actuele_opgaven(kandidaten):
-        if p.referentie not in samen:
-            return
-        posten, _, feiten = opgaven[p, sleutel]
-        opgave = per_bron[p.referentie]
-        omzet = opgave["bronposten"]["omzet"][0]
-        bruto = _BRUTO_IFRS if p.verslagperiode else _BRUTO
-        tags = (_GOEDERENKOSTEN,) if omzet == _GOEDEREN else _KOSTPRIJS
-        kosten = [t for t in tags if t in posten]
-        if len(kosten) != 1 or bruto not in posten:
-            return
-        kost = kosten[0]
-        staat = {bruto: {omzet: 1, kost: -1}}
-        if controleer_bedragen(staat, (bruto, omzet, kost), posten, feiten):
-            return
-        bedragen.add((feiten[kost][0], feiten[bruto][0]))
-        opgave.update(kostprijs=str(feiten[kost][0]), brutowinst=str(feiten[bruto][0]))
-        opgave["bronposten"].update(kostprijs=[kost], brutowinst=[bruto])
-        bewijs.append(opgave)
-    if len(bedragen) != 1:
-        return
-    rij["kostprijs"], rij["brutowinst"] = map(str, bedragen.pop())
-    for veld in ("kostprijs", "brutowinst"):
-        bronnen[veld] = sorted(o["referentie"] for o in bewijs)
-        rij["bronposten"][veld] = sorted({t for o in bewijs for t in o["bronposten"][veld]})
-        rij.setdefault("herkomst", {})[veld] = {"referentie": bewijs[0]["referentie"]}

@@ -7,6 +7,7 @@ import type { Beurt as Gegevens } from "./gegevens";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, VasteKaart, type Controle, type Doel } from "./onderbouwing";
 import { afwijkendeWeergave, type Vindplaats } from "./uitspraak";
+import { metVerslagtekst, passageplek, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron } from "./verwijzingen";
 import styles from "./dialoog.module.css";
 
@@ -56,7 +57,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
   useEffect(() => { if (gekozen !== undefined) meld(naast ? controle : undefined); }, [gekozen, naast, doel, doelen, meld]);
   const omgeving: Omgeving = {
-    kaarten: b.kaarten.map(k => k.id), openKaart: toonCijfers, gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
+    kaarten: b.kaarten.map(k => k.id), openKaart: toonCijfers, passages: actief ? undefined : b.passages, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
     cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); },
     blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
@@ -88,6 +89,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
         {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht} onClick={() => zetOverzicht(!overzicht)}>Gebruikte cijfers · {doelen.length}</button>
           : <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>)}
+        {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
         {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && (doelen.length > 0 ? " Een onderstreept getal klopt met de cijfers; de uitleg keurt AIMM niet."
           : ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`)}</small>}

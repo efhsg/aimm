@@ -24,7 +24,6 @@ _GOEDERENKOSTEN = _US["goederenkostprijs"]
 _KOSTPRIJS = (*_IFRS["kostprijs"], *_KOSTPRIJS_US)
 _BRUTO = _US["brutowinst"]
 _BRUTO_IFRS = _IFRS["brutowinst"]
-_KOSTENPOSTEN = {*_KOSTPRIJS, _BRUTO, _BRUTO_IFRS}
 _INCLUSIEF = _US["omzet_inclusief_belasting"]
 _JAARPOSTEN = {*_OMZET, *_RESULTAAT, _INCLUSIEF}
 _RESULTATENREKENING = _JAARPOSTEN | {_BRUTO, _US["nettowinst"], _BRUTO_IFRS}

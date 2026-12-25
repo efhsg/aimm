@@ -4,7 +4,8 @@ Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan`
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
 toont de laatste. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
 een tegenvraag. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
-staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. `nieuwe-versie` vervangt de levering van
+staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Gaat er verslagtekst mee, dan verwijst het
+ook naar twee passages en naar een plaats die niet bestaat. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
 broncache blijft ongemoeid.
 """
@@ -30,6 +31,7 @@ def antwoord(beurten):
     regels = [r for r in pakket.splitlines() if re.match(r"- (Groepswinst|Winst per aandeel): ", r)][:2]
     aantal = re.search(r"aantal aandelen (≈ [\d.,]+) → (≈ [\d.,]+) miljoen", pakket)
     kaarten = re.findall(r"^- (\[.+\]\(aimm:[a-z]+\))$", tekst, re.M)
+    passages = re.findall(r"^(\[[^]]+\]\(aimm:[0-9a-f]{4}-t\d+\)) · ", tekst, re.M)
     groei, winst, stuks = (links(tekst, naam) for naam in ("Groei van de groepswinst", "Groei van de winst per aandeel", "Aantal aandelen"))
     jaren, wpa = next(iter(winst), ""), links(tekst, "Winst per aandeel")
     begin, _, eind = jaren.partition("–")
@@ -52,6 +54,8 @@ def antwoord(beurten):
            f"In {eind} telde het bedrijf gemiddeld {stuks[eind].replace(' aandelen]', ']')} aandelen, een schatting.",
            f"| Groei {jaren} | Verandering |\n|---|---|\n| Groepswinst | {groei[jaren]} |\n| Omzet | niet besproken |"] if jaren and "zonder links" not in vraag.lower() else []),
         *([f"De winst per aandeel groeide **harder** door inkoop. Het geschatte aantal aandelen daalde van {aantal[1]} naar {aantal[2]} miljoen."] if aantal else []),
+        *([f"**Uit het verslag** — Het bedrijf meldt dit zelf ({passages[0]}). [Een andere passage]{passages[-1][passages[-1].index(']') + 1:]} spreekt "
+           "dat deels tegen. Een verzonnen plaats: [jaarverslag, p. 999](aimm:0000-t99)."] if passages else []),
         *([f"De bedragen staan op {' en '.join(kaarten)}."] if kaarten else []),
         "**De vergelijking die mijn lezing draagt** — groepswinst naast winst per aandeel, begin- en eindjaar.",
         "**Wat ik miste** — de betaalde prijs per ingekocht aandeel."]), "ondanks" in vraag.lower()

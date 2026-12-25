@@ -2,6 +2,7 @@ import { createContext, useContext, type ComponentProps, type ReactNode } from "
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { PLEK, PLEKKEN, verzamel, type Vindplaats } from "./uitspraak";
+import { passageVan, type Aangehaald } from "./verslagtekst";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door. Zo leest ook backend/aimm/duiding/vraag.py het antwoord.
@@ -14,6 +15,7 @@ const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-t
 export type Omgeving = {
   kaarten: readonly string[]; openKaart: (kaart: string) => void;
   cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
+  /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>; openPassage: (nummer: number) => void;
   gekozen?: number; kies: (plek: number, knop: HTMLElement) => void;
   /** De onderbouwing onder de alinea of tabel met het gekozen getal, als zij niet naast het gesprek staat. */ blok?: ReactNode;
 };
@@ -25,9 +27,18 @@ const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naa
 /** Alleen een verwijzing naar een meegegeven kaart of een gecontroleerd gegeven is te openen; elke andere link blijft tekst, want de
     specialist kon haar niet openen en AIMM heeft haar niet gecontroleerd. */
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
-  const { kaarten, openKaart, cijfer, gekozen, kies } = useContext(Beurtbron)!;
+  const { kaarten, openKaart, passages, openPassage, cijfer, gekozen, kies } = useContext(Beurtbron)!;
   const plek = plekVan(node, PLEK) as number | undefined;
   const kaart = href.startsWith("aimm:") ? href.slice(5) : undefined;
+  const verslag = passageVan(href);
+  if (verslag) {
+    const passage = passages?.[verslag];
+    if (!passage) return <>{children}{passages && <Toevoeging>geen meegegeven passage</Toevoeging>}</>;
+    // De vindplaats komt uit het vastgelegde, ook als de specialist andere woorden tussen de haken zette.
+    const bron = `${passage.naam}, ${passage.plaats}`;
+    return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekstVan(node!)}, open de passage: ${bron}`}
+      onClick={() => openPassage(passage.nummer)}>{children}</button>{!tekstVan(node!).includes(bron) && <Toevoeging>{bron}</Toevoeging>}</>;
+  }
   if (plek === undefined) return kaart && kaarten.includes(kaart)
     ? <button type="button" className={styles.verwijzing} onClick={() => openKaart(kaart)}>{children}</button>
     : <>{children}<Toevoeging>{kaart ? "geen meegegeven kaart of cijfer" : href}</Toevoeging></>;

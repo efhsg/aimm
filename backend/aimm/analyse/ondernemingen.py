@@ -9,9 +9,9 @@ from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapit
 from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers
-from .ontbrekend import reden as open_reden
+from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
 from .rendement import met_rendement
-from .vergelijking import jaarcontext, markeer_breuken, procent
+from .vergelijking import breuken, jaarcontext, markeer_breuken, procent
 from .weerbaarheid import weerbaarheid
 
 
@@ -27,6 +27,11 @@ def _verdeling(rij):
     """Kosten per 100 omzet; None als de delen niet in één staaf passen."""
     if rij.get("kostprijs") is None or rij.get("brutowinst") is None:
         return None
+    # Alleen bedragen uit één publicatie vormen samen één verdeling.
+    bronnen = rij.get("bronnen")
+    if "omloopbasis" in rij or bronnen and not set.intersection(
+            *(set(bronnen.get(veld, ())) for veld in ("omzet", "kostprijs", "brutowinst", "resultaat"))):
+        return None
     omzet, kostprijs, brutowinst, resultaat = (
         Decimal(rij[veld]) for veld in ("omzet", "kostprijs", "brutowinst", "resultaat"))
     verschil = omzet - kostprijs - brutowinst
@@ -36,6 +41,35 @@ def _verdeling(rij):
     if min(delen.values()) < 0:
         return None
     return {naam: str(deel / omzet * 100) for naam, deel in delen.items()}
+
+
+def _per_100(rij):
+    """De kostprijs per 100 omzet, of waarom zij open blijft. Rust alleen op netto-omzet en kostprijs."""
+    omzet, kostprijs = rij.get("omzet"), rij.get("kostprijs")
+    reden = (ontbrekend_boekjaar(rij) or verwijzing("Netto-omzet") if omzet is None
+             else "Omzet niet positief" if Decimal(omzet) <= 0
+             else rij.get("kostprijs_reden") or "Kostprijs ontbreekt" if kostprijs is None else None)
+    if reden:
+        return {"reden": reden}
+    return met({"waarde": str(Decimal(kostprijs) / Decimal(omzet) * 100),
+                **({"voorbehoud": rij["voorbehoud"]} if rij.get("voorbehoud") else {})},
+               waarde=formule("Kostprijs / netto-omzet × 100", ("Kostprijs", ["kostprijs"]), ("Netto-omzet", ["omzet"])))
+
+
+def _vul_per_100(jaren):
+    """Leg per jaar de kostprijs per 100 omzet vast, met de overgangen die niet goed vergelijkbaar zijn."""
+    for rij in jaren:
+        rij["kostprijs_per_100"] = _per_100(rij)
+    vlak = [{**rij, "kostprijs_per_100": rij["kostprijs_per_100"].get("waarde")} for rij in jaren]
+    per_jaar = {rij.get("jaar"): rij["kostprijs_per_100"] for rij in jaren}
+    for rij, _, breuk in breuken(vlak, lambda opgave: {"kostprijs_per_100": _per_100(opgave).get("waarde")},
+                                 [("kostprijs_per_100", "kostprijs per 100 omzet", _bedrag_per_100)],
+                                 {"kostprijs_per_100": ("omzet", "kostprijs")}):
+        per_jaar[rij["jaar"]]["breuk"] = breuk
+
+
+def _bedrag_per_100(waarde, _valuta):
+    return f"{Decimal(waarde):.2f}".replace(".", ",")
 
 
 def _met_voorbehoud(rij):
@@ -150,6 +184,7 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
     markeer_breuken(jaren, lambda opgave: _marge(opgave, enkele_opgave=True),
                     [("marge", "operationele marge", procent), ("omzet", "omzet", _miljoenen)],
                     {"marge": ("omzet", "resultaat"), "omzet": ("omzet",)})
+    _vul_per_100(jaren)
     kwaliteit = winstkwaliteit(jaren)
     analyse = {**reeks, "jaren": jaren, "winstkwaliteit": kwaliteit, "kasbrug": kasbrug(jaren, kwaliteit),
             "herinvestering": herinvestering(jaren),

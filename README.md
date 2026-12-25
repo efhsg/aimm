@@ -33,6 +33,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   van de SEC-indiening, of uit het ESEF-pakket en anders het Engelse labelbestand van zijn IFRS-taxonomie.
   Zonder label staat het begrip er in woorden. [Weerbaarheid](backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) geeft per boekjaar de
   rentelast, de kas en de financiële verplichtingen. Sluit de balans niet volledig uit wat een post bevat, dan staan er een onder- en bovengrens.
+  [Kostprijs](backend/aimm/normalisatie/ondernemingen/kostprijs.py) neemt de gemelde kostprijs alleen over als het begrip de hele kostprijs omvat of een
+  rekenrelatie van de groepsstaat dat aantoont; totale bedrijfskosten tellen nooit als kostprijs. [Verslagtekst](backend/aimm/normalisatie/verslagtekst.py) legt uit het
+  nieuwste jaarverslag passages over klanten en concurrentie vast, met hun plaats, of de reden waarom ze ontbreken. Alleen het gesprek gebruikt die tekst.
   Mist een ESEF-levering een bestand dat het register noemt en dat voor de getoonde boekjaren nodig is, dan noemt
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
@@ -386,6 +389,9 @@ links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt p
 en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
+Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
+De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.
+
 Meld AIMM eenmaal aan met het abonnement:
 
     sh scripts/compose.sh exec duiding codex login --device-auth
@@ -404,7 +410,7 @@ klaargezette cijfers, met een nagebootste modeldienst.
     sh scripts/proef_dialoog.sh uit
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug.
-Elk ander antwoord verwijst naar drie cijfers. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
+Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
 De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het model alleen `message_user` krijgt.
 

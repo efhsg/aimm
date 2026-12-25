@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, boekwaarde, grondslag, ondernemingen, per_aandeel, verzekeraars, xbrl
+from . import banken, boekwaarde, grondslag, ondernemingen, per_aandeel, verslagtekst, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
@@ -144,7 +144,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 134
+PUBLICATIEKEUZE = 138
 
 
 def verouderd(reeks):
@@ -294,7 +294,11 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
                 "opgehaald_op": bestanden["SEC"].opgehaald_op.isoformat(), "reden": niet_verwerkt}
     model = _MODELLEN[kenmerken.model]
     reeks = model.normaliseer(kenmerken, bestanden, publicaties)
-    if not grondslag.esef(kenmerken, bestanden):
+    esef = grondslag.esef(kenmerken, bestanden)
+    if model is ondernemingen:
+        reeks["verslagtekst"] = (verslagtekst.uit_esef(bestanden) if esef
+                                 else verslagtekst.uit_sec(bestanden, kenmerken.cik, reeks["jaren"]))
+    if not esef:
         return reeks
     reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=model.RAPPORTPAKKETTEN)
     if reeks["onbereikbaar"] and not reeks["jaren"]:

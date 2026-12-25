@@ -8,6 +8,7 @@ export const KAARTEN = {
   groei: ["verdienkracht", "Groei van omzet tot winst"],
   aandeelhouder: ["verdienkracht", "Aandelen en winst per aandeel"],
   marge: ["verdienkracht", "Jaarcijfers en marge"],
+  klant: ["verdienkracht", "Klant en concurrentie"],
   rendement: ["verdienkracht", "Rendement op kapitaal"],
   kas: ["verdienkracht", "Winst en kas"],
   kasbrug: ["verdienkracht", "Brug van winst naar kas"],

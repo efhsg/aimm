@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from aimm.analyse import ondernemingen
 from aimm.normalisatie import koppeltabellen
-from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m, resultatenrekening as r
+from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m, kostprijs, resultatenrekening as r
 from aimm.normalisatie.ondernemingen.strategieen import ifrs_uitsplitsing, us_gaap_uitsplitsing as us
 from aimm.normalisatie.ondernemingen.balans import _kortlopend
 
@@ -283,6 +283,21 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     pre["us-gaap:IncomeStatementAbstract"].append((resultaat, 9, None))
     beslissing = m._bedrijfsresultaat({resultaat: {50, 51}}, feiten | {resultaat: (50, 0)}, {"R4": (pre, cal)})
     assert beslissing.bedrag is None and "tegenstrijdig" in beslissing.reden
+
+
+def test_kostprijs_zonder_brutowinst_vergt_een_volledig_begrip_en_geen_kostentotaal():
+    omzet, volledig, deel = "us-gaap:Revenues", "us-gaap:CostOfRevenue", "us-gaap:CostOfGoodsAndServicesSold"
+
+    def kies(kost, cal, **opgave):
+        feiten = {omzet: (100, 0), kost: (60, 0)}
+        staten = {"R4": ({"us-gaap:IncomeStatementAbstract": [(t, n, None) for n, t in enumerate((omzet, kost, r._VOOR))]}, cal)}
+        return kostprijs._kies({"bronposten": {"omzet": [omzet]}, **opgave}, {t: {w} for t, (w, _) in feiten.items()}, staten, feiten, (), False)[0]
+
+    assert kies(volledig, {r._VOOR: {omzet: 1, volledig: -1, us._VERKOOP: -1}}) == volledig
+    # Kosten van een deel van de verkopen, een breder kostentotaal en kosten die de omzet precies tot het resultaat brengen tellen niet.
+    assert kies(deel, {r._VOOR: {omzet: 1, deel: -1, us._VERKOOP: -1}}) is None
+    assert kies(volledig, {r._VOOR: {omzet: 1, volledig: -1}, volledig: {deel: 1, us._VERKOOP: 1}}) is None
+    assert kies(volledig, {r._VOOR: {omzet: 1, volledig: -1}}, resultaat="40") is None
 
 
 def test_koppeltabellen_noemen_deelnemingen_zoals_analyse_ze_herkent():

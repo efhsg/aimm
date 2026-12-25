@@ -694,6 +694,10 @@
   margin: 0;
 }
 
+.bewijskop button {
+  flex: none;
+}
+
 .bewijs section {
   scroll-margin-top: 80px;
 }
@@ -908,4 +912,21 @@ td > .onderbouwingsvak {
 .vastekop p {
   margin: 0;
   font-size: var(--fs-2);
+}
+
+/* Een passage uit het jaarverslag: wat meegaat staat naast een streep, de tekst eromheen is gedempt. */
+.verslag {
+  overflow-wrap: anywhere;
+}
+
+.passage {
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--border-subtle);
+  scroll-margin-top: 80px;
+}
+
+.passage blockquote {
+  margin: var(--s2) 0;
+  padding: var(--s1) var(--s3);
+  border-left: 3px solid var(--border-strong);
 }

@@ -80,6 +80,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   valuta?: string;
   kostprijs?: string | null;
   brutowinst?: string | null;
+  /** Kostprijs / netto-omzet × 100, of waarom die openblijft. */
+  kostprijs_per_100?: MetHerkomst & { waarde?: string; reden?: string; voorbehoud?: string; breuk?: Jaar["breuk"] };
   marge?: string;
   kostenpercentage?: string;
   rente?: string | null;

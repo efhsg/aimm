@@ -11,9 +11,9 @@ from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
 from ..lezers.xbrl import beste_feit
 from ..xbrl import esef
-from . import aandeelhouders, afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid
+from . import aandeelhouders, afschrijvingen, kostprijs, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid
 from .balans import _BALANS, _balans, _kortlopend
-from .bedrijfsresultaat import _jaar, _kosten
+from .bedrijfsresultaat import _jaar
 from .groepsstaat import _bedrag
 from .herzieningen import _herziening, bevestig_indeling
 from .kasbrug import kasbruggen
@@ -135,7 +135,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             voortgezet.toets_leases(rij, bewijs)
         else:
             voortgezet.toets_afstoting(rij, kas[rij["jaar"]], ankers)
-        _kosten(rij, kas[rij["jaar"]])
+        kostprijs.vul_aan(rij, kas[rij["jaar"]], ankers)
         if rij.get("resultaat") is None:
             reden = rij.setdefault("onzeker", {}).setdefault("resultaat", "Geen eenduidige operationele indeling.")
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}

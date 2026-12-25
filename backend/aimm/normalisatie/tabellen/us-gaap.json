@@ -18,8 +18,9 @@
     "bedrijfsresultaat": "us-gaap:OperatingIncomeLoss",
     "kostprijs": [
       "kostprijs_goederen_en_diensten",
-      "us-gaap:CostOfRevenue"
+      "kostprijs_volledig"
     ],
+    "kostprijs_volledig": "us-gaap:CostOfRevenue",
     "kostprijs_goederen_en_diensten": "us-gaap:CostOfGoodsAndServicesSold",
     "goederenkostprijs": "us-gaap:CostOfGoodsSold",
     "brutowinst": "us-gaap:GrossProfit",

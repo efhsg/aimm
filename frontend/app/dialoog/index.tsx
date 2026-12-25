@@ -13,6 +13,7 @@ import { kaartvraag } from "./kaartcijfers";
 import { Lijst } from "./lijst";
 import type { Controle } from "./onderbouwing";
 import { useVerrijking } from "./verrijking";
+import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
 import styles from "./dialoog.module.css";
 
@@ -273,6 +274,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const periode = (volgtVast ? laatste.periode : concept.periode) ?? schermperiode;
   const rol = concept.rol ?? laatste?.rol;
   const kaarten = useMemo(() => concept.kaarten ?? laatste?.kaarten ?? [], [concept.kaarten, laatste?.kaarten]);
+  const verslag = basis?.inhoud.verslagtekst;
   const rolgegevens = duiding.rollen.find(r => r.naam === rol);
 
   const pas = useCallback((deel: Partial<typeof concept>) => {
@@ -453,6 +455,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
           <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
           <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
         </li>)}</ul>}
+        {basis && metVerslagtekst(kaarten) && <Regel knop="Bekijk" doe={() => toonBewijs({ kaart: VERSLAGPLEK })}>
+          <strong>Verslagtekst die meegaat:</strong> {verslag?.passages.length ? `${meegaand(verslag)}.` : "geen. Bekijk waarom."}</Regel>}
         <Verwijzingsbron value={{ toonCijfer: cijfer => toonBewijs({ cijfer }), toonBeurt, past: verrijking.past }}>
           <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} typ={verrijking.typ} toets={verrijking.toets} knoppen={verrijking.knoppen}
             label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
@@ -476,6 +480,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
           vraag={concept.inhoud ? <Bericht inhoud={concept.inhoud}/> : "nog leeg"} feiten={[["Rol", rol ?? "nog niet gekozen"],
             ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
             ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
+            ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
             ["Dienst", "Codex, via je eigen abonnement"],
             ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
