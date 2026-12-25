@@ -42,11 +42,20 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
     feiten = {t: (Decimal(w), Decimal(0)) for t, w in {**posten, **{k: w for d in delen_van.values() for k, w in d.items()}, kort: totaal, _TABEL["passiva"]: totaal}.items()}
     staten = {"balans": ({}, {_TABEL["passiva"]: {kort: 1}, kort: dict.fromkeys(posten, 1),
                          **{post: dict.fromkeys(d, 1) for post, d in delen_van.items()}})}
-    delen, waarden = opbouw(begrippen, feiten, staten, {(anker, EIGEN), (EIGEN, LENING)}, lambda _: {}, True, set())
-    delen, volledig, _ = met_leases(begrippen, feiten, staten, delen, waarden, {}, True)
+    delen, geteld = opbouw(begrippen, feiten, staten, {(anker, EIGEN), (EIGEN, LENING)}, lambda _: {}, True, set())
+    delen, volledig, _ = met_leases(begrippen, feiten, staten, delen, geteld, {}, True)
     uit = band(begrippen, delen, False, volledig)
     assert (uit["laag"], uit["hoog"]) == grenzen
     assert _kasdekking({"waarde": kas}, uit)["oordeel"] == oordeel
+
+
+@pytest.mark.parametrize("anker", ["ifrs-full:CurrentFinancialLiabilities", "ifrs-full:Borrowings"])
+def test_een_saldo_telt_nooit_voor_meer_dan_zijn_uitkomst(anker):
+    begrippen, kort, passiva, activa = Begrippen(_TABEL), _TABEL["kortlopend"][0], _TABEL["passiva"], "ifrs-full:CurrentFinancialAssets"
+    feiten = {t: (Decimal(w), Decimal(0)) for t, w in {passiva: 60, kort: 60, EIGEN: 60, LENING: 100, activa: 40}.items()}
+    staten = {"balans": ({}, {passiva: {kort: 1}, kort: {EIGEN: 1}, EIGEN: {LENING: 1, activa: -1}})}
+    delen, _ = opbouw(begrippen, feiten, staten, {(anker, EIGEN)}, lambda _: {}, True, set())
+    assert _kasdekking({"waarde": "80"}, band(begrippen, delen, False, True))["oordeel"] == "overschot"
 
 
 def test_opgelopen_rente_in_een_post_bewijst_niet_dat_de_lease_daar_al_telt():
@@ -55,8 +64,8 @@ def test_opgelopen_rente_in_een_post_bewijst_niet_dat_de_lease_daar_al_telt():
     lening, overig, rente = "us-gaap:LongTermDebtCurrent", "us-gaap:OtherLiabilitiesCurrent", "us-gaap:InterestPayableCurrent"
     feiten = {t: (Decimal(w), Decimal(0)) for t, w in {passiva: 160, kort: 160, lening: 60, overig: 100, rente: 5, lease: 30}.items()}
     staten = {"balans": ({}, {passiva: {kort: 1}, kort: {lening: 1, overig: 1}}), "toelichting": ({}, {overig: {rente: 1}})}
-    delen, waarden = opbouw(Begrippen(tabel), feiten, staten, (), lambda _: {}, True, set())
-    delen, volledig, _ = met_leases(Begrippen(tabel), feiten, staten, delen, waarden, {lijst: {overig}}, True)
+    delen, geteld = opbouw(Begrippen(tabel), feiten, staten, (), lambda _: {}, True, set())
+    delen, volledig, _ = met_leases(Begrippen(tabel), feiten, staten, delen, geteld, {lijst: {overig}}, True)
     uit = band(Begrippen(tabel), delen, True, volledig)
     assert (uit["laag"], uit["hoog"]) == ("95", "160")
 

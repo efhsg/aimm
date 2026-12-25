@@ -65,6 +65,11 @@ def balansrollen(tabel, staten, totaal):
     return [cal for _, (_, cal) in sorted(staten.items()) if cal.get(tabel[totaal])]
 
 
+def opgeteld(cal):
+    """De rekenrelaties zonder de onderdelen die worden afgetrokken: wat afgaat, zit niet in de som."""
+    return {post: {kind: gewicht for kind, gewicht in delen.items() if gewicht > 0} for post, delen in cal.items()}
+
+
 def _sluit(cal, wortel, vermogen, feiten, per_onderdeel):
     """Het bedrag van elke post onder het balanstotaal. Een ontbrekende post is alleen leeg als haar totaal zonder haar sluit."""
     waarden, onderdelen, leeg = {}, {}, []
@@ -102,8 +107,8 @@ def _sluit(cal, wortel, vermogen, feiten, per_onderdeel):
 
 
 def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
-    """(delen, waarden) van alle verplichtingen, of met `kort` van de kortlopende; Open als hun rekenrelaties niet sluiten.
-    Een uitsplitsing van een post in `weerlegd` telt niet."""
+    """(delen, posten) van alle verplichtingen, of met `kort` van de kortlopende; Open als hun rekenrelaties niet sluiten.
+    `posten`: de begrippen die op de balans meetellen. Een uitsplitsing van een post in `weerlegd` telt niet."""
     tabel, reden = begrippen.tabel, GEEN_RELATIES
     for cal in balansrollen(tabel, staten, "passiva"):
         posten = bereik(cal, [tabel["passiva"]])
@@ -114,7 +119,7 @@ def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
         try:
             waarden, onderdelen = _sluit(cal, wortel, begrippen.eigen_vermogen, feiten, per_onderdeel)
             balans = _Balans(begrippen, feiten, staten, begrippen.eigen(ankers), cal, waarden, onderdelen, weerlegd)
-            return balans.verdeel(wortel, kort), waarden
+            return balans.verdeel(wortel, kort), bereik(opgeteld(cal), [wortel])
         except Open as fout:
             reden = str(fout)
     raise Open(reden)
@@ -153,7 +158,11 @@ class _Balans:
             return []
         kort = kort or post in self.b.kortlopend
         soort = self._soort(post)
-        if soort is None and post in self.cal:
+        gesaldeerd = any(g != 1 and self.waarden.get(kind) for kind, g in self.cal.get(post, {}).items())
+        if gesaldeerd and soort is None and any(self.waarden.get(t) for t in bereik(self.cal, [post]) & self.b.eigen_vermogen):
+            raise Open("De balans trekt posten van elkaar af. De grenzen zijn dan niet te bepalen.")
+        # Van een saldo staat alleen de uitkomst vast. Welk onderdeel de aftrek verkleint, laat de balans niet zien.
+        if soort is None and post in self.cal and not gesaldeerd:
             return [deel for kind in self.cal[post] for deel in self.verdeel(kind, kort)]
         if bedrag < 0 and soort != UITGESLOTEN:
             raise Open("De balans meldt een negatieve verplichting. De grenzen zijn dan niet te bepalen.")
@@ -188,7 +197,7 @@ class _Balans:
         return beste
 
 
-def met_leases(begrippen, feiten, staten, delen, waarden, plaatsen, alleen_kort):
+def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
     """De delen met de leases die alleen de toelichting noemt, of elke lease een bewezen plaats heeft, en welke posten een
     uitsplitsing hebben die deze leases tegenspreken.
 
@@ -196,8 +205,8 @@ def met_leases(begrippen, feiten, staten, delen, waarden, plaatsen, alleen_kort)
     leases uit, dan zit de lease in een post die er nog mee kan rekenen. Een lease in zo'n post verhoogt alleen de ondergrens.
     Past zij niet naast de afzonderlijk gemelde delen van die post, dan bewijst die uitsplitsing niet wat er wel en niet in zit.
     """
-    geteld = {d.begrip for d in delen} | waarden.keys()
-    in_zeker = {kind for d in delen if d.soort == ZEKER for _, (_, cal) in staten.items() for kind in cal.get(d.begrip, {})}
+    geteld = {d.begrip for d in delen} | posten
+    in_zeker = {kind for d in delen if d.soort == ZEKER for _, (_, cal) in staten.items() for kind in opgeteld(cal).get(d.begrip, {})}
     kortlopend, groepen, volledig, weerlegd = frozenset(begrippen.tabel.get("kortlopende_leases", ())), {}, True, set()
     for lijst, lease in begrippen.tabel.get("leaseplaatsen", {}).items():
         bedrag = feiten.get(lease, (None, None))[0]
@@ -213,11 +222,11 @@ def met_leases(begrippen, feiten, staten, delen, waarden, plaatsen, alleen_kort)
 
         if any(d.soort == ZEKER and (d.begrip in verwezen or d.begrip not in begrippen.nooit_lease) for d in passend()):
             continue  # de lease zit volgens de verwijzing in een post die geheel zeker is, of kan al in een zekere post zitten
-        totaal, posten = sum(b for _, b in leases), {d.post for d in passend()}
-        if verwezen and posten and all(d.soort == UITGESLOTEN for d in passend()):
+        totaal, balansposten = sum(b for _, b in leases), {d.post for d in passend()}
+        if verwezen and balansposten and all(d.soort == UITGESLOTEN for d in passend()):
             delen = delen + [Deel(t, b, ZEKER, passend()[0].kort, passend()[0].post, ((t, None, b, 1),)) for t, b in leases]
             continue
-        if posten and ruimte() >= totaal:
+        if balansposten and ruimte() >= totaal:
             grootste = max((d for d in passend() if d.soort == MOGELIJK), key=lambda d: d.bedrag)
             delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, ((t, None, b, 1),), in_mogelijk=True) for t, b in leases]
         else:

@@ -17,7 +17,7 @@ Het cijferpakket, de opdracht voor een specialist en **Bespreek deze kaart** geb
 | Dekking, oordeel, krapste jaar en "stel" | `analyse/weerbaarheid.py` |
 | Beeld en tekst | `frontend/app/verdienkracht/weerbaarheid.tsx` |
 
-`PUBLICATIEKEUZE` is 129 en `ANALYSEVERSIE` 35. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
+`PUBLICATIEKEUZE` is 130 en `ANALYSEVERSIE` 35. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
 
 ## Uitkomst van de acceptatieproeven
 
@@ -122,6 +122,28 @@ Over de 22 ondernemingen veranderden twee uitkomsten, zonder ander oordeel:
   De ondergrens vervalt; de bovengrens blijft. Kort 2025 is hoogstens 10.409 in plaats van 5.186–10.409. De kas van 14.128 volstaat nog steeds, minstens 1,36 keer.
 - **Alphabet 2023.** De financiële lease van 283 telt nu mee naast de operationele lease in dezelfde post: 3.074–42.771 in plaats van 2.791–42.771. Overschot blijft.
 
+## Herstel van R5
+
+**Aanname.** Elk onderdeel van een post telt daar bij op. Een rekenrelatie kan een onderdeel ook aftrekken.
+
+| Waar zij besliste | Gevolg |
+|---|---|
+| Een post zonder bewezen soort uiteenleggen in zijn onderdelen | 100 leningen min 40 verrekenbare activa werd 100–140 in plaats van 60 (R5-F1) |
+| Bepalen of een lease al in een getelde post zit | een lease die van een schuldpost is afgetrokken, gold als meegeteld |
+| Bepalen of een belegging in de kas of in een andere belegging zit | een afgetrokken belegging gold als onderdeel |
+
+**Wat nu beslist.** Trekt een post zonder bewezen soort iets af, dan telt alleen zijn saldo, en alleen in hoogstens. Welk onderdeel de aftrek verkleint,
+laat de balans niet zien. Bevat zo'n post eigen vermogen, dan blijft de balans open. Wat een som aftrekt, geldt nergens meer als onderdeel ervan.
+
+| Proef | Eerst | Nu |
+|---|---|---|
+| Eigen post 60 = 100 leningen − 40 activa, 80 kas, breder anker gemengd subtotaal of leningen | 100–140, tekort | hoogstens 60, overschot |
+| 60 leningen waar een lease van 30 van is afgetrokken, die volgens het verslag in 100 overig zit | 60–160 | 90–160 |
+
+De plek bij kas en beleggingen volgt dezelfde regel, maar is niet apart nagespeeld.
+Over 182 boekjaren van de 22 ondernemingen veranderde geen enkele uitkomst. Aftrekposten staan daar vrijwel alleen in het eigen vermogen, zoals ingekochte
+aandelen. Alleen Netflix heeft er één onder de verplichtingen, zonder gevolg voor de kaart. Het scherm is niet gewijzigd en niet opnieuw in de browser bekeken.
+
 ## Verschillen met de spec
 
 De spec volgt nu de cache-uitkomsten voor Iberdrola, Walmart en Air Liquide. De toelichting van Iberdrola staat er nog als aparte bronproef.
@@ -148,11 +170,11 @@ De spec volgt nu de cache-uitkomsten voor Iberdrola, Walmart en Air Liquide. De 
 ## Bewijs
 
 - 22 ondernemingen genormaliseerd en geanalyseerd uit de broncache, over alle jaren.
-- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 341 tests slagen.
+- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 343 tests slagen.
 - `test_weerbaarheid.py` bewaakt: financiering die niet bewezen is, bewijst nooit een tekort of overschot (ook bij een eigen post met en zonder
-  uitsplitsing, en met een breder of smaller anker), opgelopen rente bewijst niet dat een lease al telt, een belegging binnen een belegging telt eenmaal, een negatief jaar sluit betaalde rente overal uit, en naast de brutorente
+  uitsplitsing, en met een breder of smaller anker), een saldo telt nooit voor meer dan zijn uitkomst, opgelopen rente bewijst niet dat een lease al telt, een belegging binnen een belegging telt eenmaal, een negatief jaar sluit betaalde rente overal uit, en naast de brutorente
   telt alleen bewezen leaserente.
-- Browserproef op deze versie: Airbus 2025 en Alphabet 2023 op 390 pixels, met Herkomst. Geen fouten.
+- Browserproef na R4: Airbus 2025 en Alphabet 2023 op 390 pixels, met Herkomst. Geen fouten.
 - Browserproef na R3: Iberdrola en Air Liquide op 390 pixels en Walmart op 1100, met Herkomst. Geen fouten.
 - Herkomst nagerekend na de eerste ronde: bij alle 3.617 posten van de 22 ondernemingen sluit het rekenbedrag op de gemelde feiten.
 - Browserproef na de eerste ronde: Sligro, Disney, Ford, Shell en Iberdrola op 1100 pixels, Sligro en Disney ook op 390. Geen fouten in de browser.

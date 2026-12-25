@@ -178,12 +178,12 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
                       for t in (*begrippen.leases, *begrippen.tabel["leaserente"], begrippen.tabel.get("leaseaflossing")))
     for veld in ("totaal", "kort"):
         try:
-            delen, waarden = verplichtingen.opbouw(
+            delen, posten = verplichtingen.opbouw(
                 begrippen, feiten, verslag.staten, verslag.ankers, per_onderdeel, veld == "kort", weerlegd)
         except Open as fout:
             uit[veld] = {"reden": str(fout)}
             continue
-        delen, volledig, tegen = verplichtingen.met_leases(begrippen, feiten, verslag.staten, delen, waarden, plaatsen, veld == "kort")
+        delen, volledig, tegen = verplichtingen.met_leases(begrippen, feiten, verslag.staten, delen, posten, plaatsen, veld == "kort")
         weerlegd |= tegen
         per_soort = {soort: [_post(bron, verslag, stand, d.begrip, d.bedrag, d.bronnen, **_toelichting(d, verslag, bron))
                              for d in sorted(delen, key=lambda d: -d.bedrag) if d.soort == soort]
@@ -229,7 +229,7 @@ def _kas(tabel, verslag, stand, bron):
         return [_post(bron, verslag, stand, t, bedrag(t)) for t in gekozen]
 
     rollen = verplichtingen.balansrollen(tabel, verslag.staten, "activa")
-    cal = rollen[0] if rollen else {}
+    cal = verplichtingen.opgeteld(rollen[0]) if rollen else {}
     posten = bereik(cal, [tabel["activa"]])
     niet = lijst(t for t in tabel["kas_onzeker"] if t in posten and bedrag(t))
     totaal = next((t for t in tabel.get("kas_totaal", ()) if t in posten and bedrag(t) is not None), None)
