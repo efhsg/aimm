@@ -33,6 +33,7 @@ bij het kerncijfer van de kaart **Wordt de winst ook kas?** Zij noemt per oordee
 
 - De regel verschijnt als een meegeteld jaar een vast oordeel heeft dat afwijkt van het oordeel over het totaal.
   Zegt elk jaar hetzelfde als het totaal, dan ontbreekt de regel.
+  Is het totaal open, dan verschijnt de regel zodra een meegeteld jaar een vast oordeel heeft.
 - Alleen jaren die in het totaal meetellen, staan erin. Een jaar met een open conclusie telt niet als meer of minder.
   De tegel noemt dat jaar al als open; de kaart noemt het ook.
 - De periode wordt niet in zelfgekozen delen geknipt en er komt geen nieuw percentage.
@@ -72,6 +73,7 @@ voor 16 reguliere ondernemingen over vijf jaar.
 
 Disney laat zien waarom dit telt: het totaal zegt "meer", terwijl de laatste twee jaren "minder" zeggen.
 Bij Air Liquide zegt elk jaar "minder", net als het totaal van 75,5%. Daar ontbreekt de regel.
+Bij Shell over tien jaar is het totaal open, terwijl 2022 "minder" zegt en 2023–2024 "meer". Daar verschijnt de regel wel.
 
 **Rendement.** Bij tien ondernemingen is de bijdrage bekend. Bij vijf daarvan werken marge en omloop tegen elkaar in.
 
