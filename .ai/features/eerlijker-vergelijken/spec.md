@@ -1,6 +1,6 @@
 # Eerlijker vergelijken op Verdienkracht en Prijs
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
