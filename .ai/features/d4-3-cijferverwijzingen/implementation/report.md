@@ -57,17 +57,42 @@ de groepswinst? Geef beide groeipercentages en het geschatte aantal aandelen in 
 | `ae39c21`, model gpt-6.3-astra | Eén antwoord met 15 links naar 10 unieke doelen, met alle drie de gevraagde. |
 | Herstelbouw, met de gewijzigde instructie en controle | Een nieuwe beurt gaf 12 actieve links, met alle drie de gevraagde. Ook de drie links van de eerdere beurt werken nog. |
 
-In beide proeven opende +15,2% de bedragen 2,17 en 2,50 EUR, +0,8% 2.246 en 2.264 miljoen EUR, en ≈ 905,6 miljoen aandelen de
-deling 2.264 / 2,50 met bereik 903,6–907,6 en voorbehoud, steeds met kaartmarkering naast het antwoord. Na de tweede proef zijn nog
-twee regels van de controle versoepeld (volgorde en eerdere zinnen) en is de tekst van een melding aangepast.
+In beide proeven van de monitor opende +15,2% de bedragen 2,17 en 2,50 EUR, +0,8% 2.246 en 2.264 miljoen EUR, en ≈ 905,6 miljoen aandelen de
+deling 2.264 / 2,50 met bereik 903,6–907,6 en voorbehoud, steeds met kaartmarkering naast het antwoord.
+
+Op de versie na review 2 zijn beide bewaarde beurten heropend, als kopie in de testomgeving van deze worktree en zonder nieuwe
+modelaanroep. Bij 1366×768 openen de drie doelen in beide antwoorden hetzelfde bewijs met markering. Actief zijn 15 van 15 en 12 van
+13 links. De dertiende zet het aantal van 2025 in een zin over 2026 en blijft terecht onbevestigd.
+
+## Herstel na review 2
+
+**Gedeelde aanname, ook na het vorige herstel:** staat het juiste begrip of jaar ergens in de zin, dan klopt de uitspraak, en een
+onbekende eenheid telt als geen eenheid. Dat besliste in `weerlegd` (begrip en periode) en `andereEenheid`, beide in
+`frontend/app/dialoog/uitspraak.ts`.
+
+| Bevinding | Nu |
+|---|---|
+| R2-F1 | Elke vermelding hoort bij één getal: zij staat er direct achter of is de laatste ervoor. Wat bij het getal hoort, beslist, ook als het juiste begrip verderop staat. Een vergelijking ("harder dan …") telt daarbij niet als onderwerp. |
+| R2-F2 | Voor jaren geldt dezelfde toewijzing. Een begin- en eindjaar blijven samen één periode; een jaar bij een ander getal vult haar niet aan. |
+| R2-F3 | Een bedrag telt alleen met zijn eigen, leesbare eenheid in tekst, rij, kolom of inleiding. Ontbreekt die of is zij onbekend, dan blijft het open. Een strijdige tabelkop geldt ook als het bedrag zelf EUR noemt. |
+
+In de browser, met de vastgelegde Ahold-cijfers in één antwoord:
+
+| Uitspraak | Uitkomst |
+|---|---|
+| Groepswinst +15,2% en winst per aandeel +0,8% | Beide geweigerd; juist om beide bruikbaar |
+| 2021 2,17 EUR, van 2022 tot 2025 +15,2% | 2,17 EUR bruikbaar, +15,2% geweigerd; met 2021 tot 2025 beide bruikbaar |
+| 2,50 eurocenten, en 2,50 onder "2025 (eurocenten)" | Beide geweigerd; met euro en EUR bruikbaar |
+
+Los op de controle gaven 86 goede en foute uitspraken de verwachte uitkomst, met alle gevallen uit review 1 en varianten in volgorde,
+periode en munt. Alle 787 links uit de opdracht blijven bevestigd. Van 101 verwijzingen in vier antwoorden van een Claude-model
+blijven er 99 bruikbaar. Backendtests (314) en typecontrole slagen.
 
 ## Herstel na review 1
 
-**Gedeelde aanname (F1–F3):** past het getal en bestaat de link, dan klopt de uitspraak. Wat de controle niet herkende, telde als
-niet genoemd, en één jaar naast het getal verdrong de periode. Dat besliste op drie plekken: de jaarcontrole, de eenheidscontrole
-en, voor het begrip, nergens. Nu geldt één regel voor alle drie. Het dichtste deel dat een begrip, periode of eenheid noemt, beslist:
-de bijzin, de zin, de tabelkoppen en dan de inleidende regel of kop. Noemt dat iets anders dan de vastgelegde betekenis, dan blijft
-het getal onbevestigd. Begrippen komen uit de vastgelegde cijfers, niet uit een eigen woordenlijst.
+De eerste oorzaak was dat een passend getal met een geldige link volstond. Sindsdien tellen ook begrip, periode en eenheid uit de
+bijzin, de zin, de tabel en de inleiding. Begrippen komen uit de vastgelegde cijfers, niet uit een eigen woordenlijst. De toewijzing
+binnen de zin staat hierboven.
 
 | Bevinding | Nu |
 |---|---|
@@ -81,14 +106,12 @@ het getal onbevestigd. Begrippen komen uit de vastgelegde cijfers, niet uit een 
   openden de drie juiste doelen.
 - Na een vervangende levering met dezelfde datums tonen telefoon en vergroot venster 2,50 EUR met "een andere versie van de cijfers
   of waarschuwingen, met dezelfde datums". Er is één bewijsblok, ook met de kaart open.
-- Los op de controle: ruim veertig goede en foute uitspraken gaven de verwachte uitkomst. Alle links uit de opdracht voor Ahold, Shell en
-  Nike bleven bevestigd. Van 88 verwijzingen in drie nieuwe antwoorden van een Claude-model bleven er 86 bruikbaar.
 
 ## Open
 
 - **Langere modelinvoer.** De lijst met links beslaat bij Ahold ongeveer 20.000 van de 42.500 tekens.
-- **Soms te streng.** Noemt een zin alleen een ander begrip of jaar, dan blijft een juist getal onbevestigd. Dat trof 2 van de 88:
-  een post met een Engelse bronnaam die in het Nederlands is beschreven, en "het effect ervan" als naam.
+- **Soms te streng.** Bij een ongewone zinsbouw, een verkorte naam of een bedrag zonder eenheid blijft een juist getal onbevestigd. Dat
+  trof 2 van de 101: een post met een Engelse bronnaam die in het Nederlands is beschreven, en "het effect ervan" als naam.
 - **Grens van de controle.** Een omschrijving die geen begrip uit het pakket noemt, spreekt niets tegen. Een getal blijft dan
   bevestigd; het bewijsblok noemt altijd het werkelijke begrip, de periode en de eenheid.
 
