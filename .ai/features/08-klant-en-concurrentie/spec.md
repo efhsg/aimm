@@ -97,4 +97,3 @@ geen afzonderlijke kostprijs. De 89,67 aan totale kosten mag hier niet verschijn
    van beide bronposten.
 5. Controleer in de roadmap dat de toestemming voor tekstblokken alleen geldt voor Duiding
    in 08 en dat 12 openstaat.
-
