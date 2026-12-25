@@ -1,6 +1,6 @@
 # 08 · Klant en concurrentie
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -44,8 +44,8 @@ mogen dienen. Voor 12 blijft de keuze open.
 
 ## Grenzen
 
-Volg [CLAUDE.md](../../../CLAUDE.md#architectuur), het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md)
-en het [ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij.
+Volg [CLAUDE.md](../../../../CLAUDE.md#architectuur), het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md)
+en het [ontwerp](../../../../docs/ontwerp/design.md). Werk het ontwerp bij.
 Modus 1 gebruikt voor bedragen uitsluitend XBRL. Eerst passende rechtstreeks gerapporteerde
 standaardbegrippen, daarna alleen eenduidig onderbouwde afleidingen of verankerde extensies.
 Tekst uit het jaarverslag dient uitsluitend als bronmateriaal voor Duiding in 08, ook als zij
