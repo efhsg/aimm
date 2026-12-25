@@ -297,6 +297,18 @@ def standaardfeiten(inhoud, begrippen):
     return uit
 
 
+def verwijzingen(inhoud, begrippen):
+    """Per (begrip, einddatum) de US GAAP-begrippen waarnaar een keuzelijst van de indiening verwijst, zoals de balanspost waarin
+    een lease zit. Een verslag noemt ze als `us-gaap:Naam` of als adres in de taxonomie (`http://fasb.org/us-gaap/2025#Naam`)."""
+    uit = defaultdict(set)
+    for begrip, _, eind, tekst in standaardfeiten(inhoud, begrippen):
+        for verwijzing in tekst.split():
+            schema, hek, naam = verwijzing.rpartition("#")
+            if fasb_namespace(schema, US_GAAP) if hek else voorvoegsel(verwijzing) == US_GAAP:
+                uit[begrip, eind].add(samengesteld(US_GAAP, naam) if hek else verwijzing)
+    return dict(uit)
+
+
 def labels(feiten):
     """Per US GAAP-begrip het taxonomielabel uit Companyfacts."""
     return {samengesteld(US_GAAP, tag): feit["label"] for tag, feit in feiten.items()

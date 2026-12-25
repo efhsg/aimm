@@ -31,7 +31,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de balans, bedrijfsresultaten, herzieningen en kasopgaven. De [kasbrug](backend/aimm/normalisatie/ondernemingen/kasbrug.py) splitst
   de operationele kasstroom met de rekenrelaties van het verslag uit vanaf de winst. De namen van de posten komen uit het labelbestand
   van de SEC-indiening, of uit het ESEF-pakket en anders het Engelse labelbestand van zijn IFRS-taxonomie.
-  Zonder label staat het begrip er in woorden.
+  Zonder label staat het begrip er in woorden. [Weerbaarheid](backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) geeft per boekjaar de
+  rentelast, de kas en de financiële verplichtingen. Sluit de balans niet volledig uit wat een post bevat, dan staan er een onder- en bovengrens.
   Mist een ESEF-levering een bestand dat het register noemt en dat voor de getoonde boekjaren nodig is, dan noemt
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.

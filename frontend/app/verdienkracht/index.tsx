@@ -14,6 +14,7 @@ import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Kasbrug } from "./kasbrug";
 import { Herinvestering } from "./herinvestering";
+import { Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
 import styles from "../verdienkracht.module.css";
 
 export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
@@ -101,6 +102,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
     ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
     ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],
+    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag}/>],
   ];
 }
 
@@ -171,6 +173,11 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     })));
     maten.set("Aantal aandelen in miljoenen", new Map(analyse.kapitaalallocatie?.perioden[periode]?.jaren?.map(({ jaar, aantal }) =>
       [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : aantal.onzeker || aantal.ruim ? "≈ " : ""}${percentage(Number(aantal.waarde) / 1e6)}`])));
+  }
+  if (analyse.weerbaarheid) {
+    const jaren = analyse.weerbaarheid.jaren;
+    maten.set("Resultaat gedeeld door rente", new Map(jaren.map(j => [j.jaar, dekkingtekst(j.dekking)])));
+    maten.set("Kas gedeeld door wat binnen een jaar vervalt", new Map(jaren.map(j => [j.jaar, kasdekkingtekst(j.kasdekking)])));
   }
   const kas = analyse.winstkwaliteit;
   if (kas) {

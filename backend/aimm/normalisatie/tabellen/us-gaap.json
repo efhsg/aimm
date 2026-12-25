@@ -202,6 +202,172 @@
       "leaselast": "us-gaap:FinanceLeaseRightOfUseAssetAmortization",
       "totaal": "afschrijvingen"
     },
+    "weerbaarheid": {
+      "passiva": "us-gaap:LiabilitiesAndStockholdersEquity",
+      "activa": "activa",
+      "kortlopend": [
+        "kortlopend"
+      ],
+      "kas_totaal": [
+        "us-gaap:CashCashEquivalentsAndShortTermInvestments"
+      ],
+      "kas": [
+        "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+        "us-gaap:Cash"
+      ],
+      "beleggingen": [
+        "us-gaap:MarketableSecuritiesCurrent",
+        "us-gaap:ShortTermInvestments",
+        "us-gaap:AvailableForSaleSecuritiesCurrent",
+        "us-gaap:AvailableForSaleSecuritiesDebtSecuritiesCurrent",
+        "us-gaap:DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
+      ],
+      "kas_onzeker": [
+        "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+        "us-gaap:RestrictedCashAndCashEquivalentsAtCarryingValue"
+      ],
+      "leningen": [
+        "us-gaap:DebtCurrent",
+        "us-gaap:DebtAndCapitalLeaseObligations",
+        "us-gaap:LongTermDebtAndCapitalLeaseObligations",
+        "us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent",
+        "us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"
+      ],
+      "leningen_zonder_leases": [
+        "us-gaap:LongTermDebtCurrent",
+        "us-gaap:LongTermDebtNoncurrent",
+        "us-gaap:LongTermDebt",
+        "us-gaap:ShortTermBorrowings",
+        "us-gaap:CommercialPaper",
+        "us-gaap:SeniorNotesCurrent",
+        "us-gaap:SeniorLongTermNotes",
+        "us-gaap:NotesPayableCurrent",
+        "us-gaap:LongTermNotesPayable",
+        "us-gaap:OtherLongTermDebtNoncurrent",
+        "us-gaap:OtherShortTermBorrowings",
+        "us-gaap:UnsecuredLongTermDebt",
+        "us-gaap:SecuredLongTermDebt"
+      ],
+      "leases": [
+        "kortlopende_leaseverplichting",
+        "us-gaap:OperatingLeaseLiabilityNoncurrent",
+        "us-gaap:FinanceLeaseLiabilityCurrent",
+        "us-gaap:FinanceLeaseLiabilityNoncurrent",
+        "us-gaap:CapitalLeaseObligationsCurrent",
+        "us-gaap:CapitalLeaseObligationsNoncurrent"
+      ],
+      "overig_financieel": [
+        "us-gaap:InterestPayableCurrent",
+        "us-gaap:DepositsReceivedForSecuritiesLoanedAtCarryingValue"
+      ],
+      "handelsschulden": [
+        "us-gaap:AccountsPayableCurrent",
+        "us-gaap:AccountsPayableTradeCurrent",
+        "us-gaap:AccountsPayableCurrentAndNoncurrent",
+        "us-gaap:AccountsPayable"
+      ],
+      "derivaten": [
+        "us-gaap:DerivativeLiabilitiesCurrent"
+      ],
+      "verkoopgroep": [
+        "us-gaap:LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
+        "us-gaap:LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationNoncurrent",
+        "us-gaap:DisposalGroupIncludingDiscontinuedOperationAccountsPayableAndAccruedLiabilitiesCurrent"
+      ],
+      "niet_financieel": [
+        "us-gaap:AccruedIncomeTaxesCurrent",
+        "us-gaap:AccruedIncomeTaxesNoncurrent",
+        "us-gaap:TaxesPayableCurrent",
+        "us-gaap:TaxesPayableCurrentAndNoncurrent",
+        "us-gaap:AccrualForTaxesOtherThanIncomeTaxesCurrent",
+        "us-gaap:AccrualForTaxesOtherThanIncomeTaxesCurrentAndNoncurrent",
+        "us-gaap:SalesAndExciseTaxPayableCurrent",
+        "us-gaap:LiabilityForUncertainTaxPositionsNoncurrent",
+        "us-gaap:DeferredTaxLiabilitiesCurrent",
+        "us-gaap:DeferredTaxLiabilitiesNoncurrent",
+        "us-gaap:DeferredTaxLiabilitiesGrossNoncurrent",
+        "us-gaap:DeferredIncomeTaxLiabilities",
+        "us-gaap:DeferredIncomeTaxLiabilitiesNet",
+        "us-gaap:EmployeeRelatedLiabilitiesCurrent",
+        "us-gaap:AccruedSalariesCurrent",
+        "us-gaap:DeferredCompensationLiabilityCurrent",
+        "us-gaap:DeferredCompensationLiabilityClassifiedNoncurrent",
+        "us-gaap:DefinedBenefitPensionPlanLiabilitiesCurrent",
+        "us-gaap:DefinedBenefitPensionPlanLiabilitiesNoncurrent",
+        "us-gaap:DefinedBenefitPensionPlanCurrentAndNoncurrentLiabilities",
+        "us-gaap:OtherPostretirementDefinedBenefitPlanLiabilitiesNoncurrent",
+        "us-gaap:PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+        "us-gaap:PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesCurrentAndNoncurrent",
+        "us-gaap:PensionAndOtherPostretirementAndPostemploymentBenefitPlansLiabilitiesNoncurrent",
+        "us-gaap:ContractWithCustomerLiabilityCurrent",
+        "us-gaap:ContractWithCustomerLiabilityNoncurrent",
+        "us-gaap:DeferredRevenueCurrent",
+        "us-gaap:DeferredRevenueNoncurrent",
+        "us-gaap:CustomerAdvancesCurrent",
+        "us-gaap:AccruedLiabilitiesForUnredeeemedGiftCards",
+        "us-gaap:ProductWarrantyAccrualClassifiedCurrent",
+        "us-gaap:StandardProductWarrantyAccrual",
+        "us-gaap:SelfInsuranceReserve",
+        "us-gaap:SelfInsuranceReserveCurrent",
+        "us-gaap:LossContingencyAccrualCarryingValueCurrent",
+        "us-gaap:LossContingencyAccrualAtCarryingValue",
+        "us-gaap:LiabilityForClaimsAndClaimsAdjustmentExpense",
+        "us-gaap:LiabilityForFuturePolicyBenefits",
+        "us-gaap:AccruedMarketingCostsCurrent",
+        "us-gaap:GovernmentAssistanceLiabilityNoncurrent",
+        "us-gaap:DividendsPayableCurrent"
+      ],
+      "eigen_vermogen": [
+        "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+        "us-gaap:StockholdersEquity",
+        "us-gaap:MinorityInterest",
+        "us-gaap:OtherMinorityInterests",
+        "us-gaap:RedeemableNoncontrollingInterestEquityCarryingAmount",
+        "us-gaap:RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+        "us-gaap:RedeemableNoncontrollingInterestEquityPreferredCarryingAmount",
+        "us-gaap:TemporaryEquityCarryingAmount",
+        "us-gaap:TemporaryEquityCarryingAmountAttributableToParent"
+      ],
+      "winst": [
+        "voor_belasting",
+        "voor_belasting_oud",
+        "nettowinst",
+        "groepswinst"
+      ],
+      "bedrijfsresultaat": [
+        "bedrijfsresultaat"
+      ],
+      "rentelasten": [
+        "rentelasten",
+        "rentelasten_niet_operationeel",
+        "rentelasten_schuld",
+        "us-gaap:InterestExpenseOther"
+      ],
+      "leaserente": [
+        "us-gaap:InterestExpenseLesseeAssetsUnderCapitalLease",
+        "us-gaap:FinanceLeaseInterestExpense"
+      ],
+      "rentesaldo": [
+        "us-gaap:InterestIncomeExpenseNet",
+        "rente_niet_operationeel_netto"
+      ],
+      "financieringslasten": [
+        "us-gaap:InterestAndDebtExpense"
+      ],
+      "onderdeelas": "segmentas",
+      "consolidatieas": "srt:ConsolidationItemsAxis",
+      "bedrijfssegmenten": "bedrijfssegmenten",
+      "kortlopende_leases": [
+        "kortlopende_leaseverplichting",
+        "us-gaap:FinanceLeaseLiabilityCurrent"
+      ],
+      "leaseplaatsen": {
+        "us-gaap:OperatingLeaseLiabilityCurrentStatementOfFinancialPositionExtensibleList": "kortlopende_leaseverplichting",
+        "us-gaap:OperatingLeaseLiabilityNoncurrentStatementOfFinancialPositionExtensibleList": "us-gaap:OperatingLeaseLiabilityNoncurrent",
+        "us-gaap:FinanceLeaseLiabilityCurrentStatementOfFinancialPositionExtensibleList": "us-gaap:FinanceLeaseLiabilityCurrent",
+        "us-gaap:FinanceLeaseLiabilityNoncurrentStatementOfFinancialPositionExtensibleList": "us-gaap:FinanceLeaseLiabilityNoncurrent"
+      }
+    },
     "leasetoelichting": {
       "leasekosten": "us-gaap:LeaseCost",
       "zonder_financiele_leases": [

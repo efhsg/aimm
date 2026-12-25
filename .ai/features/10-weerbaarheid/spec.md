@@ -149,8 +149,8 @@ beschikbare jaren tot tien. Bedragen zijn in miljoenen in de valuta van het vers
 | Ahold Delhaize | 2024 | 3,7 → 4,3 |
 | UnitedHealth | 2025, nu | 4,7 |
 | Philip Morris | 2023 | 7,6 → 9,4 |
-| Walmart | 2020 | 8,0 → 11,0 |
-| Air Liquide | 2020 | ≈ 12,5 → ≈ 18,8 |
+| Walmart | 2020, laagste bovengrens | 7,9 → hoogstens 12,9 |
+| Air Liquide | 2022, laagste schatting (2020 en 2021 open) | ≈ 15,9 → ≈ 18,8 |
 | Ford | 2025, nu | verlies na rente in de bedrijfslasten |
 | LVMH | open | open |
 
@@ -161,7 +161,7 @@ Netflix, ASML en Alphabet staan in de schets. Bij ASML is 61,3 in 2024 de laagst
 | Zwaarste bekende tegenvaller | Ondernemingen, dekking nu → stel |
 |---|---|
 | Verlies | Shell 5,9, Disney 7,9 en Micron 937 → verlies |
-| Daling | Sligro minstens 2,4 → minstens 0,8 (2020 open) · Iberdrola minstens 2,4 → minstens 2,1 · UnitedHealth 4,7 → 2,8 · Ahold Delhaize 4,3 → 3,2 · Philip Morris 9,4 → 8,4 · Walmart 11,0 → 8,7 · Netflix 17,2 → 15,6 · Alphabet 175 → 167 |
+| Daling | Sligro minstens 2,4 → minstens 0,8 (2020 open) · Iberdrola minstens 2,4 → minstens 2,1 · UnitedHealth 4,7 → 2,8 · Ahold Delhaize 4,3 → 3,2 · Philip Morris 9,4 → 8,4 · Walmart hoogstens 12,9 → hoogstens 10,1 · Netflix 17,2 → 15,6 · Alphabet 175 → 167 |
 | Nooit gedaald in de beschikbare jaren | ASML, Air Liquide |
 | Geen kolom | Ford (nu verlies), LVMH (open) |
 
@@ -185,14 +185,15 @@ Netflix, ASML en Alphabet staan in de schets. Bij ASML is 61,3 in 2024 de laagst
 [Air Liquide, geconsolideerde winststaat, vergelijkend cijfer 2024](https://www.airliquide.com/sites/airliquide.com/files/2026-04/air-liquide-2025-universal-registration-document-eaccessible.pdf#page=197)
 meldt 4.945,6 miljoen EUR bedrijfsresultaat. Afgerond is dat 4.946. De schets kapt het bedrag af.
 
-**Hoe vaak is de rentedekking bruikbaar?** In de laatste vijf jaar van 15 ondernemingen zijn er 45 vaste
-uitkomsten, 19 grenzen, 5 benaderingen en 6 open jaren. Bij NextEra ontbreken de indieningen in de cache.
+**Hoe vaak is de rentedekking bruikbaar?** In de laatste vijf jaar van 15 ondernemingen zijn er 40 vaste
+uitkomsten, 24 grenzen, 3 benaderingen en 8 open jaren. Bij NextEra ontbreken de indieningen in de cache.
 
 **Hoe vaak geeft de kas antwoord?** Eén waarneming per onderneming, het laatste jaar in de schets.
 Bij de uitsplitsing op de openbare balansen zijn er **7 tekorten, 4 keer voldoende kas, 4 onzeker en 0 open**.
 Dit is geen hertelling van 75 bedrijfsjaren of controle van de XBRL-koppelingen in de cache.
 Voor een zekere conclusie staat hieronder alleen de beslissende grens. Bij onzekerheid kan een verdere
 XBRL-uitsplitsing de conclusie nog veranderen. Bedragen zijn afgerond in miljoenen.
+De kaart kan onzekerder zijn dan deze balansen: bij Iberdrola 2025 bewijst de XBRL het tekort niet.
 
 Een snelle proef op de XBRL-posten in de broncache geeft over alle beschikbare jaren een minder zeker beeld.
 In 85 boekjaren van 14 ondernemingen is de kas 34 keer voldoende, 19 keer te laag en 32 keer onzeker.
@@ -223,6 +224,10 @@ zijn schuld per bedrijfsonderdeel niet optelt.
   ook geen brutorente. De betaalde rente is over 2021 −71 naast 231 aan leases, dus een saldo. Een hersteld bedrijfsresultaat
   alleen lost dit niet op.
 - **Iberdrola 2021.** De balans heeft geen bruikbare rekenrelaties.
+- **Iberdrola 2022–2025, kas.** Het verslag verankert de eigen post voor bankschuld en obligaties alleen aan een gemengd financieel subtotaal.
+  De dekking is daardoor onzeker.
+- **Walmart vanaf 2021, rentedekking.** De rente op leases staat onder een eigen begrip zonder bewijs. De dekking is daarom "hoogstens".
+- **Air Liquide 2020 en 2021, rentedekking.** De verslagen verankeren de betaalde leaserente niet aan de leasebetaling.
 - **Sligro 2020.** Het bedrijfsresultaat ontbreekt.
 
 **Is betaalde rente goed genoeg?** Bij 9 ondernemingen staan in 74 jaren beide bedragen. Bij Ahold Delhaize ligt de betaalde rente
@@ -267,9 +272,10 @@ mag de grens op de kaart niet versmallen.
   verantwoorde eigenvermogensinstrumenten, 178 leases (ook 178 in de looptijdtabel voor 2026) en 4.609 overige
   financiële verplichtingen sluit dit op 16.857. Ook 23.694 min 6.463 handelsschulden en 374 derivaten geeft 16.857.
   De 4.609 bevat onder meer 479 personeelsbeloningen. De 1.190 overige kortlopende verplichtingen staan in
-  de rekenrelaties onder de niet-financiële posten en tellen niet mee. De band ligt tussen 12.248 en 16.857.
+  de rekenrelaties onder de niet-financiële posten en tellen niet mee. Volgens de toelichting ligt de band tussen 12.248 en 16.857.
   De kas is 3.670. Het subtotaal beleggingen van 2.677 bestaat uit 244 derivaten en 2.433 overige financiële activa en telt daarom niet als kas.
-  De dekking van circa 0,22–0,30 keer bewijst een tekort.
+  De dekking van circa 0,22–0,30 keer wijst op een tekort. De XBRL draagt dat niet: de 11.931 en de 139 zijn alleen verankerd aan de
+  kortlopende financiële verplichtingen, waar ook handelsschulden en derivaten onder vallen. Op de kaart is alleen de 178 leases zeker.
 - [Ford, balans en toelichtingen over kas, overige verplichtingen, leases en schuld](https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm).
   De kortlopende schuld sluit in 2021–2025 per onderdeel aan. In 2025 is dat 5.550 buiten Ford Credit (inclusief
   136 financiële leases) en 51.752 bij Ford Credit, samen 57.302 USD. De kaart noemt die verdeling onder het beeld.
@@ -291,21 +297,24 @@ welke XBRL-posten het verschil verklaren.
    hoogstens 12.591 kort en 4.577–27.901 totaal. Beide jaren zijn onzeker, met alleen de minimumdekking uit de bronproef.
    Rechts van de streeplijn staat 3,2 keer (2.617 / 815), na −26,1% zoals van 2022 naar 2024.
 2. **Shell, met het scherm op vijf jaar.** Het krapste jaar is 2020 met "verlies". Bij 31.830 kas en
-   16.899–58.576 kort is de dekking circa 0,54–1,88 keer. Zonder uitsplitsing blijft de dekking onzeker.
+   16.899–61.471 kort is de dekking circa 0,52–1,88 keer, dus onzeker. Dit volgt uit het ESEF-verslag over 2021 in de
+   broncache, met 2020 als vergelijkend cijfer. De SEC-balans in de bronproef meldt een lager bedrag aan handels- en overige schulden.
    De staaf van −25.530 hangt onder de nullijn. De kolom "stel" zegt "verlies". Bij afgeleide leases staat "afgeleid volgens AIMM".
 3. **Micron.** Bij 2023 staat "verlies" zonder verhouding. De kas van 9.594 volstaat ook bij de hoogste
    verplichting. Boven 2026 staat 937 keer. De kolom "stel" zegt "verlies".
 4. **Disney.** In 2026 tellen 44.473 leningen en 3.413 leases elk eenmaal mee, samen 47.886 vóór eventuele overige verplichtingen.
    Bij de uitsplitsing uit de bronproef staat 6.679 kas tegenover 7.899–27.678 kort, circa 0,24–0,85 keer.
    Ook zonder afzonderlijke leasepost blijft de dekking hoogstens circa 0,91 keer. Het zekere tekort is gearceerd.
-5. **Iberdrola.** In 2025 toont de kaart bij 3.670 kas en 12.248–16.857 kort beide grenzen en een
-   gearceerd tekort. Handelsschulden en derivaten tellen aan geen van beide kanten mee.
+5. **Iberdrola.** In 2025 toont de kaart bij 3.670 kas en 178–16.857 kort een dekking van circa 0,22–20,6 keer: onzeker,
+   zonder arcering. Handelsschulden en derivaten tellen aan geen van beide kanten mee. **Herkomst** toont de 11.931 en de 139 onder
+   "kan financiering bevatten", met het begrip waaraan het verslag ze koppelt.
 6. **Air Liquide, Ford en LVMH.** Air Liquide toont over 2024 ≈ 18,8 met "op betaalde rente" (4.946 / 263).
    Ford toont over 2025 "verlies na rente in de bedrijfslasten" en 38.487 kas tegenover de grenzen
    uit de bronproef, met een zeker tekort en het deel van Ford Credit. Bij LVMH is de eerste rij open met de reden en staat de tweede er wel.
 7. Open het cijferpakket van Ahold Delhaize en bekijk de kaart op een telefoon. De uitkomsten uit 1 staan er ook.
 8. **Sligro.** Het antwoord noemt 2023 de laagste bekende ondergrens (minstens 0,9). Bij het antwoord en bij
    "stel" (daling 2019–2023, minstens 0,8) staat dat het bedrijfsresultaat over 2020 open is.
+   De kas over 2020 wordt los daarvan beoordeeld: 13 tegenover 37–106, een zeker tekort.
 9. **Alphabet en ASML.** Bij Alphabet is de kas in 2025 126.843. Vergelijk bij ASML 2025 de kas en beide grenzen
    met de bronproef. Herkomst verklaart of de 405,9 meetelt. In beide gevallen volstaat de kas.
 

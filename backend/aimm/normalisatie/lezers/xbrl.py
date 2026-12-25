@@ -44,6 +44,11 @@ def in_woorden(begrip):
     return re.sub(r"([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])", r"\1\2 ", naam(begrip))
 
 
+def lidnaam(lid):
+    """De naam van een lid in woorden, zonder de vaste uitgang `Member`."""
+    return in_woorden(naam(lid).removesuffix("Member"))
+
+
 def lokale_naam(begrip):
     """De naam na het voorvoegsel; leeg zonder voorvoegsel."""
     return begrip.partition(":")[2]

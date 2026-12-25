@@ -1,14 +1,17 @@
 """Normaliseer de jaarcijfers van een reguliere onderneming."""
 
 import json
+from collections import defaultdict
+from decimal import Decimal
 from functools import cache
 
 from .. import grondslag, herkomst, per_aandeel
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
-from ..lezers.sec import indiening
+from ..lezers.sec import indiening, verwijzingen
+from ..lezers.xbrl import beste_feit
 from ..xbrl import esef
-from . import aandeelhouders, afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet
+from . import aandeelhouders, afschrijvingen, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar, _kosten
 from .groepsstaat import _bedrag
@@ -100,6 +103,31 @@ def normaliseer(kenmerken, bestanden, publicaties):
         return {k: v for k, v in segmenten[publicatie.referentie].items() if len(k) == 2}
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
+
+    def verslag(pub):
+        """Alle groepsfeiten en rekenrelaties van één publicatie."""
+        if pub in pakketten:
+            perioden = defaultdict(lambda: defaultdict(list))
+            for feit in uitsplitsingen[None].get(pub, ()):
+                if feit.valuta and feit.periode and feit.begrip:
+                    waarde = None if feit.waarde is None else Decimal(feit.waarde)
+                    perioden[feit.periode[0] or None, feit.periode[1].isoformat(), feit.valuta][feit.begrip].append((waarde, feit.marge))
+            return weerbaarheid.Verslag(pub, {k: {t: beste_feit(w) for t, w in v.items()} for k, v in perioden.items()},
+                                        pakketten[pub][0], ankers[pub], dict, dict)
+        nummer = pub.referentie
+
+        @cache
+        def onderdelen():
+            delen = {}
+            indiening(bestanden, nummer, kenmerken.cik, delen, weerbaarheid.ONDERDEELREGELS)
+            return delen
+
+        @cache
+        def plaatsen():
+            bestand = bestanden.get(nummer + "_htm.xml")
+            return verwijzingen(bestand.inhoud, weerbaarheid.LEASEPLAATSEN) if bestand else {}
+
+        return weerbaarheid.Verslag(pub, *bewijs(nummer), (), plaatsen, onderdelen)
     for rij in jaren:
         if reeks["bron"] == "SEC":
             _herziening(rij, kas[rij["jaar"]], bewijs, feiten,
@@ -130,5 +158,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
     bewijzen = (aandeelhouders.sec(feiten, bron, bestanden, kenmerken.cik, bewijs) if reeks["bron"] == "SEC"
                 else aandeelhouders.esef(uitsplitsingen, ankers, bron))
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
-    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None,
+    # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
+    verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
+    weerbaar = weerbaarheid.weerbaarheid(jaren, kas, verslagen, bron)
+    return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None, "weerbaarheid": weerbaar,
             "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}

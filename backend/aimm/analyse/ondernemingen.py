@@ -12,6 +12,7 @@ from .kerncijfers import kerncijfers
 from .ontbrekend import reden as open_reden
 from .rendement import met_rendement
 from .vergelijking import jaarcontext, markeer_breuken, procent
+from .weerbaarheid import weerbaarheid
 
 
 # De uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
@@ -119,9 +120,9 @@ def _miljoenen(bedrag, valuta):
     return getal.translate(str.maketrans(",.", ".,")) + f" miljoen {valuta}"
 
 
-def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=()) -> dict:
+def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens=()) -> dict:
     """Per boekjaar uit de jaarverslagen: `winsten` de verwaterde winst per aandeel, `aandeelhouders` de winst en het aantal aandelen
-    die daarbij horen en `uitkering` het betaalde dividend en de inkoop."""
+    die daarbij horen, `uitkering` het betaalde dividend en de inkoop, en `gegevens` de rente, kas en verplichtingen."""
     jaren = reeks["jaren"]
     if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
@@ -154,6 +155,7 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=()) -> dict:
     analyse["kerncijfers"] = kerncijfers(analyse["jaren"], analyse["winstkwaliteit"])
     analyse["groei"] = groei(analyse["jaren"], winsten, reeks.get("onbereikbaar") or ())
     analyse["kapitaalallocatie"] = kapitaalallocatie(analyse["groei"], analyse["jaren"], winsten, aandeelhouders, uitkering)
+    analyse["weerbaarheid"] = weerbaarheid(analyse["jaren"], gegevens)
     return analyse
 
 

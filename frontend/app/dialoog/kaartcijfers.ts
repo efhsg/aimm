@@ -9,6 +9,7 @@ import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
 import type { Uitkomst } from "../verdienkracht/model";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt } from "../verdienkracht/notatie";
+import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import type { Gekozen, Kaart } from "./kaarten";
 
 type Bron = { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number; keuze?: string | null };
@@ -85,6 +86,15 @@ const CIJFERS: Record<Kaart, (bron: Bron) => Cijfer[]> = {
     const status = [...new Set(analyse?.jaren.flatMap(r => p?.jaren.includes(r.jaar) ? r.herinvestering?.status?.verschil ?? [] : []))];
     return [[`gemiddeld verschil tussen investeringen en geschatte vervangingsbehoefte ${p ? jarenreeks(p.jaren) : ""}`,
       met(w && `≈ ${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, ...status)]];
+  },
+  weerbaarheid({ analyse }) {
+    const w = analyse?.weerbaarheid;
+    const nu = w?.jaren.at(-1);
+    return [
+      [`resultaat gedeeld door rente ${nu?.jaar ?? ""}`, nu && dekkingtekst(nu.dekking, nu.per_onderdeel)],
+      [`kas gedeeld door wat binnen een jaar vervalt ${nu?.jaar ?? ""}`, nu && kasdekkingtekst(nu.kasdekking)],
+      ...w ? [["stel", steltekst(w)] satisfies Cijfer] : [],
+    ];
   },
   koers({ a, keuze }) {
     const v = a?.verloop.perioden[keuze ?? KOERSBEGIN];
