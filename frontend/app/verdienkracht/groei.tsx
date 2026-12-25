@@ -9,7 +9,7 @@ import styles from "../verdienkracht.module.css";
 
 const REEKSEN: [Groeireeks, string, lidwoord: string][] = [["omzet", "Netto-omzet", "de"], ["resultaat", "Bedrijfsresultaat", "het"],
   ["groepswinst", "Groepswinst", "de"], ["per_aandeel", "Winst per aandeel", "de"]];
-const ONZEKER = "aandelenbasis onzeker";
+export const ONZEKER = "aandelenbasis onzeker";
 type Reeks = NonNullable<Periodegroei["reeksen"]>[Groeireeks];
 type Uitkomstgroei = Reeks["groei"];
 
@@ -42,7 +42,7 @@ const eenheid = (veld: Groeireeks, valuta?: string) => `${inMiljoenen(veld) ? "m
 const getal = (veld: Groeireeks, bedrag: string) => inMiljoenen(veld) ? miljoen(bedrag) : perAandeel(bedrag, "", 3).trim();
 export const groeitekst = ({ groei, geschat }: Uitkomstgroei) => groei == null ? undefined
   : `${geschat ? "≈ " : ""}${metTeken(Number(groei), punt(Math.abs(Number(groei))))}%`;
-const beperkt = (p: Pick<Groeipunt, "lengte" | "vaststelling">) => !!(p.lengte || p.vaststelling);
+export const beperkt = (p: Pick<Groeipunt, "lengte" | "vaststelling">) => !!(p.lengte || p.vaststelling);
 
 /** Beide bedragen met hun jaar en eenheid. */
 function bedragen(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {

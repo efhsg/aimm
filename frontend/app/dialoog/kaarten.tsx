@@ -20,14 +20,22 @@ export type Kaart = keyof typeof KAARTEN;
 /** Een kaart zoals zij op het scherm stond. `keuze` is de eigen periode van de koersgrafiek; de naam vermeldt haar. */
 export type Gekozen = { id: Kaart; naam: string; keuze?: string | null };
 
-/** Alleen op de pagina van een aandeel is een kaart te bespreken, niet in het cijferpakket of bij vastgelegde cijfers. */
-const Bespreking = createContext<((kaart: Gekozen) => void) | undefined>(undefined);
+/** Dezelfde kaart met dezelfde grafiekperiode. */
+export const gelijk = (a: Gekozen, b: Gekozen) => a.id === b.id && (a.keuze ?? undefined) === (b.keuze ?? undefined);
+
+/** Alleen op de pagina van een aandeel is een kaart te bespreken, niet in het cijferpakket of bij vastgelegde cijfers.
+    `inGesprek`: de kaarten op dit scherm die precies zo bij de volgende vraag horen. */
+const Bespreking = createContext<{ inGesprek: Gekozen[]; bespreek: (kaart: Gekozen, weg: boolean) => void } | undefined>(undefined);
 export const Besprekingsbron = Bespreking.Provider;
 
 export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: string; toevoeging?: string }) {
-  const bespreek = useContext(Bespreking);
-  return bespreek && <button type="button" className={styles.bespreek} data-kaart={kaart}
-    aria-label={`Bespreek deze kaart: ${KAARTEN[kaart][1]}`} onClick={() => bespreek({ id: kaart, naam: [KAARTEN[kaart][1], toevoeging].filter(Boolean).join(", "), keuze })}>Bespreek deze kaart</button>;
+  const bespreking = useContext(Bespreking);
+  if (!bespreking) return null;
+  const deze = { id: kaart, naam: [KAARTEN[kaart][1], toevoeging].filter(Boolean).join(", "), keuze };
+  const gekozen = bespreking.inGesprek.some(k => gelijk(k, deze));
+  return <button type="button" className={`${styles.bespreek}${gekozen ? ` ${styles.gekozen}` : ""}`} data-kaart={kaart}
+    aria-label={gekozen ? `✓ In gesprek: ${deze.naam}. Haal uit het gesprek` : `Bespreek deze kaart: ${KAARTEN[kaart][1]}`}
+    onClick={() => bespreking.bespreek(deze, gekozen)}>{gekozen ? "✓ In gesprek" : "Bespreek deze kaart"}</button>;
 }
 
 /** Zet de kaart in beeld zodra zij er staat, ook als haar tabblad nog laadt. */

@@ -46,6 +46,11 @@ const grenstekst = (grens: string | null | undefined, open: string) => grens == 
 const maattekst = (m: Jaarbedragen["maat"], decimalen = 0) => m.verlies ? "verlies" : m.waarde == null ? "open"
   : `${m.grens ? "≥ " : ""}${percentage(Number(m.waarde), decimalen)}%`;
 
+/** De verandering van het deel per aandeel, of niets als zij open is. */
+export const deeltekst = ({ deel, reden }: NonNullable<Allocatie["keten"]>) => reden ? undefined
+  : deel.onbeslist ? `niet vast te stellen · tussen ${grenstekst(deel.grenzen?.[0], "onbekend")} en ${grenstekst(deel.grenzen?.[1], "onbekend")}`
+    : `${circa(deel)}${verandering(deel.groei!)}`;
+
 /** Waarom een getal openblijft: per reden de boekjaren, en wat alleen voor de hele periode geldt. */
 function openredenen({ jaren, totaal }: Compleet) {
   const begin = jaren[0]!.aantal.reden;
@@ -79,8 +84,7 @@ function Keten({ p: { keten, jaren } }: { p: Compleet }) {
     { naam: "Mijn deel per aandeel", daling: Number(deel.groei) < 0, bij: [`aantal aandelen ${aantaltekst(begin)} → ${aantaltekst(eind)} miljoen${
       deel.aantal != null && !deel.onbeslist ? `, ${circa(deel)}${verandering(deel.aantal)}` : ""}`],
       van: w ?? 0, tot: reden || deel.onbeslist ? undefined : e, soort: styles.ketendeel,
-      tekst: reden ? "open" : deel.onbeslist ? `niet vast te stellen · tussen ${grenstekst(deel.grenzen?.[0], "onbekend")} en ${grenstekst(deel.grenzen?.[1], "onbekend")}`
-        : `${circa(deel)}${verandering(deel.groei!)}` },
+      tekst: deeltekst(keten) ?? "open" },
     { naam: "Winst per aandeel", daling: (e ?? 0) < 0, bij: ["de uitkomst"], van: 0, tot: e, tekst: groeitekst(per_aandeel) ?? per_aandeel.woorden ?? "open", soort: "" },
   ];
   if (alsTekst) return <ul>{rijen.map(r => <li key={r.naam}>{r.naam} ({r.bij.filter(Boolean).join("; ")}): {r.tekst}</li>)}</ul>;

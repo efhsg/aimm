@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import { pakkettekst, uitBasis } from "../cijferpakket";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
-import { afwijking, noteringstekst, peiling, wijktAf } from "./basis";
+import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
-import { Schrijfvlak, voegIn } from "./editor";
+import { Bericht, Schrijfvlak, voegIn } from "./editor";
 import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
-import type { Gekozen } from "./kaarten";
+import { gelijk, type Gekozen } from "./kaarten";
+import { kaartvraag } from "./kaartcijfers";
 import { Lijst } from "./lijst";
 import styles from "./dialoog.module.css";
 
@@ -20,16 +21,17 @@ const volg = (meld: () => void) => {
   return () => breedte.removeEventListener("change", meld);
 };
 
-/** Wat de pagina vraagt: de gesprekken openen, of deze kaart bespreken. */
-export type Oproep = { kaart?: Gekozen };
+/** Wat de pagina vraagt: de gesprekken openen, deze kaart bespreken of haar uit het gesprek halen. */
+export type Oproep = { kaart?: Gekozen; weg?: boolean };
+type Wens = { kaart: Gekozen; weg?: boolean };
 
 type Toon = (kaart: Gekozen | undefined, periode: number) => void;
 
 /** De dialoog bij één notering. Een gesprek begint met precies de cijfers van het `scherm`. `toon` brengt een kaart in beeld,
-    `herlees` ververst het scherm vanuit de opslag. */
-export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen }: {
+    `herlees` ververst het scherm vanuit de opslag. `meldKaarten` noemt de kaarten op het scherm die bij de volgende vraag horen. */
+export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meldKaarten }: {
   aandeel: { id: number; code: string; naam: string }; scherm: Scherm; oproep?: Oproep;
-  toon: Toon; herlees: () => void; meldOpen: (open: boolean) => void;
+  toon: Toon; herlees: () => void; meldOpen: (open: boolean) => void; meldKaarten: (kaarten: Gekozen[]) => void;
 }) {
   const schermperiode = scherm.periode;
   const query = `?${new URLSearchParams({ code: aandeel.code })}`;
@@ -37,7 +39,7 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen }: {
   const { open, lijst, weg, wijzig, ga } = paneel;
   const breed = useSyncExternalStore(volg, () => matchMedia(BREED).matches);
   const [vergroot, zetVergroot] = useState(false);
-  const [wens, zetWens] = useState<Gekozen>();
+  const [wens, zetWens] = useState<Wens>();
   const [verschil, meldVerschil] = useState("");
   const venster = useRef<HTMLDialogElement>(null);
   const groot = vergroot || !breed;
@@ -51,12 +53,14 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen }: {
   useEffect(() => {
     if (!oproep || verwerkt.current === oproep) return;
     verwerkt.current = oproep;
+    // Weghalen kan vanaf de kaart zelf; dan blijf ik daar.
+    if (oproep.kaart && oproep.weg) return zetWens({ kaart: oproep.kaart, weg: true });
     herkomst.current = document.activeElement;
     if (!oproep.kaart) wijzig({ open: true, lijst: true, weg: false });
     else if (!open || lijst) begin(oproep.kaart);
     else {
       wijzig({ weg: false });
-      zetWens(oproep.kaart);
+      zetWens({ kaart: oproep.kaart });
     }
   }, [oproep, open, lijst, wijzig, begin]);
 
@@ -86,13 +90,13 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen }: {
         else sluit();
       }}>
       <header className={styles.paneelkop}>
-        <h2 id="dialoogtitel">{lijst ? `Gesprekken over ${aandeel.naam}` : "Dialoog"}</h2>
+        <h2 id="dialoogtitel">{lijst ? `Gesprekken over ${aandeel.naam}` : <><span className="visually-hidden">Dialoog over </span>{aandeel.naam}</>}</h2>
         {!lijst && <button type="button" onClick={() => wijzig({ lijst: true })}>Gesprekken</button>}
         {breed && <button type="button" onClick={() => zetVergroot(!vergroot)}>{vergroot ? "Naast de cijfers" : "Vergroten"}</button>}
         <button type="button" onClick={sluit}>Sluiten</button>
       </header>
       {lijst ? <Lijst pad={`/api/v1/aandelen/${aandeel.id}/gesprekken${query}`} concepten={paneel.concepten} kies={ga} nieuw={() => begin()}/>
-        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil}
+        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil} meldKaarten={meldKaarten}
             wens={wens} vervuld={() => zetWens(undefined)} opnieuwBeginnen={begin}
             toon={(kaart, periode) => {
               zetVergroot(false);
@@ -112,9 +116,9 @@ function Terug({ verschil, terug }: { verschil: string; terug: () => void }) {
   </div>;
 }
 
-function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, wens, vervuld, opnieuwBeginnen, toon }: {
+function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldKaarten, wens, vervuld, opnieuwBeginnen, toon }: {
   aandeel: { id: number }; query: string; paneel: ReturnType<typeof usePaneel>; scherm: Scherm; herlees: () => void;
-  meldVerschil: (tekst: string) => void; wens?: Gekozen; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
+  meldVerschil: (tekst: string) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
 }) {
   const schermperiode = scherm.periode;
   const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
@@ -131,8 +135,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
   const [verstuurt, zetVerstuurt] = useState(false);
   const [bewijs, toonBewijs] = useState<{ beurt: string; kaart?: string }>();
   const [toonInvoer, zetToonInvoer] = useState(false);
+  const [toonRol, zetToonRol] = useState(false);
   const [poging, probeer] = useState(0);
   const editor = useRef<Editor | null>(null);
+  const rolkeuze = useRef<HTMLSelectElement>(null);
   const zetEditor = useCallback((e: Editor | null) => { editor.current = e; }, []);
   const bron = `/api/v1/aandelen/${aandeel.id}`;
 
@@ -210,12 +216,12 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
     schrijf(id, c => ({ ...c, ...deel }));
   }, [schrijf, id]);
 
-  const [pakket, peildata, pakketfout] = useMemo(() => {
-    if (!basis) return [undefined, "", ""];
+  const [pakket, gelezen, pakketfout] = useMemo(() => {
+    if (!basis) return [undefined, undefined, ""];
     try {
-      return [pakkettekst(uitBasis(basis.inhoud, periode)), peiling(basis.inhoud, periode), ""];
+      return [pakkettekst(uitBasis(basis.inhoud, periode)), bestek(basis.inhoud, periode), ""];
     } catch {
-      return [undefined, "cijfers niet te lezen", "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."];
+      return [undefined, undefined, "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."];
     }
   }, [basis, periode]);
 
@@ -223,6 +229,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
     verschil.versie && "Het scherm toont andere cijfers of waarschuwingen dan het gesprek."].filter(Boolean).join(" ") : "";
   useEffect(() => meldVerschil(verschiltekst), [meldVerschil, verschiltekst]);
+  // Een kaart draagt alleen een vink als zij op het scherm precies zo bij de volgende vraag hoort.
+  const opScherm = JSON.stringify(basis && !gesprek?.sessie_verloren ? kaarten.filter(k => !afwijking(k, basis, periode, scherm)) : []);
+  useEffect(() => meldKaarten(JSON.parse(opScherm)), [meldKaarten, opScherm]);
+  useEffect(() => () => meldKaarten([]), [meldKaarten]);
   // Dezelfde kaart met een andere grafiekperiode vervangt de vorige.
   const met = (kaart: Gekozen) => kaarten.some(k => k.id === kaart.id) ? kaarten.map(k => k.id === kaart.id ? kaart : k) : [...kaarten, kaart];
   async function stapOver(kaart?: Gekozen) {
@@ -236,13 +246,18 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
 
   // Een gekozen kaart komt erbij zodra bekend is op welke cijfers het gesprek rust.
   useEffect(() => {
+    if (wens?.weg) {
+      vervuld();
+      return pas({ kaarten: kaarten.filter(k => !gelijk(k, wens.kaart)) });
+    }
     const onleesbaar = volgtVast && eigen?.fout;
     if (!wens || !scherm.klaar || !basis && !onleesbaar) return;
     vervuld();
-    const reden = onleesbaar ? "De cijfers van dit gesprek zijn niet te lezen." : afwijking(wens, basis!, periode, scherm);
-    if (reden) return weiger({ kaart: wens, reden });
+    const { kaart } = wens;
+    const reden = onleesbaar ? "De cijfers van dit gesprek zijn niet te lezen." : afwijking(kaart, basis!, periode, scherm);
+    if (reden) return weiger({ kaart, reden });
     weiger(undefined);
-    pas({ kaarten: met(wens) });
+    pas({ kaarten: met(kaart) });
     editor.current?.commands.focus();
   });
 
@@ -293,17 +308,27 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
     }
   }
 
+  /** Zonder kaart de vaste vraag; bij een kaart hoort een rol, en de eerste kaart is leidend. */
+  const [leidend] = kaarten;
+  const opening = !leidend ? { tekst: "Openingsvraag invoegen", doe: () => voegIn(editor.current!, duiding.openingsvraag) }
+    : !rolgegevens ? { tekst: "Openingsvraag: kies eerst een rol", doe: () => rolkeuze.current?.focus() }
+      : { tekst: "Openingsvraag invoegen", doe: pakket ? () => voegIn(editor.current!, kaartvraag(duiding, rolgegevens, leidend, basis!.inhoud, periode)) : undefined };
+
   const teksten = new Map(gesprek?.beurten.map(b => [b.id, b.tegenvraag?.vraag]));
   const bewijsbeurt = gesprek?.beurten.find(b => b.id === bewijs?.beurt);
   return <>
     <div className={styles.basis}>
       {basis ? <>
-        <p><strong>{basis.inhoud.aandeel.naam}</strong> · {noteringstekst(basis.inhoud.aandeel)}<br/>
-          {overgestapt && "Vanaf je volgende bericht: "}{peildata}</p>
+        <details>
+          <summary>{overgestapt && "Vanaf je volgende bericht: "}{basis.inhoud.aandeel.ticker} · {basis.inhoud.aandeel.beursnaam ?? basis.inhoud.aandeel.beurs} · {
+            gelezen?.periode ?? "cijfers niet te lezen"}</summary>
+          <p>{noteringstekst(basis.inhoud.aandeel)}{gelezen && ` · ${gelezen.peildata}`}</p>
+          {verschil && verschil.versie && <p>Op het scherm: {Object.values(bestek(scherm.inhoud, schermperiode)).join(" · ")}</p>}
+        </details>
         <button type="button" onClick={() => toon(kaarten.at(-1), periode)}>Toon cijfers</button>
       </> : !laadfout && !fout && !eigen?.fout && !weigering && <p role="status" className="muted">Cijfers laden…</p>}
     </div>
-    <div className={styles.verloop} ref={verloop} tabIndex={0} role="region" aria-label="Verloop van het gesprek"
+    <div className={`${styles.verloop} ${toonInvoer ? styles.bijVoorvertoning : concept.inhoud ? styles.bijVraag : ""}`} ref={verloop} tabIndex={0} role="region" aria-label="Verloop van het gesprek"
       onScroll={event => { const e = event.currentTarget; bijEinde.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60; }}>
       {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} beurt={b} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
@@ -324,45 +349,56 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, w
       {geweigerd ? <Melding soort="info" kop={`${geweigerd.kaart.naam} is niet toegevoegd.`} knop={<span className={styles.acties}>
         <button type="button" onClick={() => weiger(undefined)}>Blijf bij deze cijfers</button>
         <button type="button" onClick={() => stapOver(geweigerd.kaart)}>Overstappen en toevoegen</button></span>}>{geweigerd.reden}</Melding>
-        : verschil && (verschil.versie || verschil.periode) && <Melding soort="info"
-          kop={verschil.versie ? "Het scherm toont andere cijfers of waarschuwingen." : `Het scherm toont ${schermperiode} jaar.`}
-          knop={<button type="button" onClick={() => stapOver()}>Overstappen</button>}>
-          Dit gesprek blijft bij {periode} jaar{verschil.versie && ` en de cijfers hierboven. Op het scherm: ${peiling(scherm.inhoud, schermperiode)}`}.</Melding>}
-      {overgestapt && <Melding soort="info" kop="Je stapt over op de cijfers van het scherm."
-        knop={<button type="button" onClick={() => pas({ basis: undefined, periode: undefined })}>Toch de eerdere cijfers</button>}>
-        De specialist krijgt de instructie eerdere cijfers alleen als historie te behandelen.</Melding>}
+        : verschil && (verschil.versie || verschil.periode) && <Regel knop="Overstappen" doe={() => stapOver()}>
+          {verschil.periode && <>Scherm <strong>{schermperiode} jaar</strong>, gesprek <strong>{periode} jaar</strong>. </>}
+          {verschil.versie && "Het scherm toont andere cijfers of waarschuwingen. De peildata staan bovenaan."}</Regel>}
+      {overgestapt && <Regel knop="Toch de eerdere cijfers" doe={() => pas({ basis: undefined, periode: undefined })}>
+        Je stapt over op de cijfers van het scherm. Eerdere cijfers zijn dan historie.</Regel>}
       {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}
       {!gesprek?.sessie_verloren && <>
         {kaarten.length > 0 && <ul className={styles.kaarten} aria-label="Gekozen kaarten">{kaarten.map(k => <li key={k.id}>
           <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
           <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
         </li>)}</ul>}
-        <label className={styles.rolkeuze}><span>Specialist (AI-rol)</span>
-          <select value={rol ?? ""} onChange={event => pas({ rol: event.target.value })}>
-            <option value="" disabled>Kies een specialist</option>
-            {duiding.rollen.map(r => <option key={r.naam}>{r.naam}</option>)}
-          </select></label>
-        {rolgegevens && <p className={styles.klein}>Kijkt naar: {rolgegevens.focus.join(" · ")}</p>}
-        <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} openingsvraag={duiding.openingsvraag}
+        <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} opening={opening}
           label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
         <div className={styles.verstuurrij}>
-          <button type="button" aria-expanded={toonInvoer} onClick={() => zetToonInvoer(!toonInvoer)}>Wat stuur ik mee?</button>
-          <span className={styles.klein} role="status">{verstuurt ? "Versturen…" : wachtOp}</span>
+          <label className={styles.rolkeuze}><span>AI-rol</span>
+            <select ref={rolkeuze} value={rol ?? ""} onChange={event => pas({ rol: event.target.value })}>
+              <option value="" disabled>Kies een specialist</option>
+              {duiding.rollen.map(r => <option key={r.naam}>{r.naam}</option>)}
+            </select></label>
+          {rolgegevens && <button type="button" aria-label="Uitleg van de rol" title="Uitleg van de rol" aria-expanded={toonRol}
+            onClick={() => zetToonRol(!toonRol)}>?</button>}
           <button type="button" className="btn-primary" disabled={!mag} title="Ctrl/⌘ + Enter" onClick={verstuur}>Verstuur</button>
         </div>
+        {toonRol && rolgegevens && <p className={styles.klein}>{rolgegevens.naam} kijkt naar: {rolgegevens.focus.join(" · ")}</p>}
+        <div className={styles.meerij}>
+          <button type="button" className={styles.verwijzing} aria-expanded={toonInvoer} onClick={() => zetToonInvoer(!toonInvoer)}>Wat stuur ik mee?</button>
+          <span className={styles.klein} role="status">{verstuurt ? "Versturen…" : wachtOp}</span>
+        </div>
         {toonInvoer && <Voorvertoning url={`${bron}/gesprekken/${id}/opdracht${query}`} body={body} pakket={pakket}
-          feiten={[["Rol", rol ?? "nog niet gekozen"], ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
-            ["Cijfers", peildata || "nog niet vastgelegd"],
-            ["Dienst", `Codex, via je eigen abonnement. ${nieuw ? "Dit wordt een nieuwe sessie." : "Codex kent ook de eerdere beurten van dit gesprek."}`]]}/>}
+          feiten={[["Rol", rol ?? "nog niet gekozen"],
+            ["Vraag", concept.inhoud ? <div className={styles.kort}><Bericht inhoud={concept.inhoud}/></div> : "nog leeg"],
+            ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
+            ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
+            ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
+            ["Dienst", "Codex, via je eigen abonnement"],
+            ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
+              overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
       </>}
-      <p className={styles.klein}>Een AI-antwoord kan fouten bevatten. Controleer het via Gebruikte cijfers.</p>
     </div>
     {bewijsbeurt && <Bewijs gesprek={id} beurt={bewijsbeurt} kaart={bewijs!.kaart} sluit={() => toonBewijs(undefined)}/>}
   </>;
 }
 
-/** Precies de tekst die de server bij versturen vastlegt. */
-function Voorvertoning({ url, body, pakket, feiten }: { url: string; body: unknown; pakket?: string; feiten: [string, string][] }) {
+/** Een korte melding met één keuze, die het gesprek zijn ruimte laat. */
+function Regel({ children, knop, doe }: { children: ReactNode; knop: string; doe: () => void }) {
+  return <div className={styles.regel} role="status"><p>{children}</p><button type="button" onClick={doe}>{knop}</button></div>;
+}
+
+/** Eerst wat meegaat in het kort; daaronder precies de tekst die de server bij versturen vastlegt. */
+function Voorvertoning({ url, body, pakket, feiten }: { url: string; body: unknown; pakket?: string; feiten: [string, ReactNode][] }) {
   const [opdracht, zet] = useState<{ body: unknown; tekst: string }>();
   const [fout, meld] = useState("");
   const rustig = useRust(body, 400);
@@ -378,8 +414,12 @@ function Voorvertoning({ url, body, pakket, feiten }: { url: string; body: unkno
   return <div className={styles.voorvertoning}>
     <dl>{feiten.map(([naam, tekst]) => <div key={naam}><dt>{naam}</dt><dd>{tekst}</dd></div>)}</dl>
     {fout ? <Melding soort="fout" kop="De opdracht is niet op te stellen.">{fout}</Melding>
-      : body ? opdracht?.body === body ? <textarea readOnly value={opdracht.tekst} aria-label="Volledige opdracht"/> : <p role="status" className="muted">Opdracht opstellen…</p>
-      : <><p className="muted">Met een vraag en een specialist zie je hier de volledige opdracht. Dit cijferpakket gaat mee:</p>
-        <textarea readOnly value={pakket ?? ""} aria-label="Cijferpakket dat meegaat"/></>}
+      : <details>
+        <summary>{body ? "Volledige opdracht" : "Cijferpakket dat meegaat"}</summary>
+        {!body ? <><p className="muted">Met een vraag en een specialist zie je hier de volledige opdracht.</p>
+          <textarea readOnly value={pakket ?? ""} aria-label="Cijferpakket dat meegaat"/></>
+          : opdracht?.body === body ? <textarea readOnly value={opdracht.tekst} aria-label="Volledige opdracht"/>
+            : <p role="status" className="muted">Opdracht opstellen…</p>}
+      </details>}
   </div>;
 }

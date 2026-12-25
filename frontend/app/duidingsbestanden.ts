@@ -4,6 +4,7 @@ import type { Duiding, Rol } from "./duiding";
 
 const map = join(process.cwd(), "..", "duiding");
 const VELDEN = ["bedrijf", "cijferpakket", "rol", "vraag"];
+const KAARTVELDEN = ["cijfers", "focus", "kaart"];
 const ONDERDELEN = ["Jouw focus", "Hoe je denkt", "Principes", "Zonder bijdrage"];
 
 /** Leest de rollen en het sjabloon. Wat niet volledig is, geeft een fout met het bestand en de reden. */
@@ -12,7 +13,7 @@ export function leesDuiding(): Duiding {
   if (!rollen.length) throw new Error("duiding/rollen: er is geen rol");
   const dubbel = rollen.find((rol, i) => rol.naam === rollen[i + 1]?.naam);
   if (dubbel) throw new Error(`duiding/rollen: twee rollen heten ${dubbel.naam}`);
-  return { rollen, ...leesSjabloon() };
+  return { rollen, ...leesSjabloon(), kaartvraag: leesKaartvraag() };
 }
 
 function leesRol(bestand: string): Rol {
@@ -42,10 +43,21 @@ function leesSjabloon() {
   const [, openingsvraag = "", sjabloon = ""] = /^# Openingsvraag\n([^]*?)\n# Opdracht\n([^]*)$/.exec(tekst) ?? [];
   eis(openingsvraag.trim() && sjabloon.trim(), "heeft geen Openingsvraag en Opdracht");
   eis(!/\{\{|\}\}/.test(openingsvraag), "heeft een veld in de openingsvraag");
-  const velden = [...new Set([...sjabloon.matchAll(/\{\{(\w+)\}\}/g)].map(veld => veld[1]!))].sort();
-  eis(velden.join() === VELDEN.join() && !/\{\{|\}\}/.test(sjabloon.replace(/\{\{\w+\}\}/g, "")),
-    `heeft niet precies de velden ${VELDEN.join(", ")}`);
+  eis(heeftVelden(sjabloon, VELDEN), `heeft niet precies de velden ${VELDEN.join(", ")}`);
   return { openingsvraag: openingsvraag.trim(), sjabloon: sjabloon.trim() };
+}
+
+function leesKaartvraag() {
+  const { tekst, eis } = lees("kaartvraag.md");
+  const [, bekend = "", open = ""] = /^# Bekende cijfers\n([^]*?)\n# Open cijfers\n([^]*)$/.exec(tekst) ?? [];
+  for (const vraag of [bekend, open]) eis(heeftVelden(vraag, KAARTVELDEN), `heeft niet in beide vragen precies de velden ${KAARTVELDEN.join(", ")}`);
+  return { bekend: bekend.trim(), open: open.trim() };
+}
+
+/** Precies deze velden, elk minstens één keer en zonder losse accolades. */
+function heeftVelden(tekst: string, velden: string[]) {
+  const gevonden = [...new Set([...tekst.matchAll(/\{\{(\w+)\}\}/g)].map(veld => veld[1]!))].sort();
+  return gevonden.join() === velden.join() && !/\{\{|\}\}/.test(tekst.replace(/\{\{\w+\}\}/g, ""));
 }
 
 function lees(bestand: string) {
