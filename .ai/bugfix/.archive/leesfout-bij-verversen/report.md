@@ -7,13 +7,13 @@ bewaard bestand beschadigd of niet toegankelijk, dan meldt AIMM dat niet. Het be
 opnieuw opgevraagd. Levert de bron op dat moment niet, dan krijgt de belegger de verkeerde
 oorzaak: "Wel gepubliceerd, maar niet op te halen bij het ESEF-register".
 
-Dit wijkt af van de [Architectuur](../../../CLAUDE.md#architectuur): "Bij een leesfout of
+Dit wijkt af van de [Architectuur](../../../../CLAUDE.md#architectuur): "Bij een leesfout of
 onzekere koppeling stopt ze de opvraag en meldt ze de oorzaak."
 
 **Reikwijdte.** Er is geen verkeerd bedrag aangetoond. De gekozen levering wordt vóór elke
 opvraag volledig gecontroleerd. Het risico geldt dus alleen voor een bestand dat uitsluitend in
 een andere levering staat, bijvoorbeeld na een onvolledige verversing zoals op
-[24 december](../.archive/verversen-haalt-ongewijzigde-verslagen/report.md). Bij de negen
+[24 december](../verversen-haalt-ongewijzigde-verslagen/report.md). Bij de negen
 ondernemingen met een actuele levering is er nu geen zo'n bestand.
 
 ## Reproductie
@@ -30,13 +30,13 @@ voorafgaande controle van de gekozen levering. De bron leverde geen verslagen.
 
 ## Oorzaak
 
-[`Broncache.lees`](../../../backend/aimm/opslag.py#L378) maakt van elke leesfout `None`.
-[`_bewaard`](../../../backend/aimm/bronlevering.py#L107) leest dat als "ontbreekt". Daardoor valt
+[`Broncache.lees`](../../../../backend/aimm/opslag.py#L378) maakt van elke leesfout `None`.
+[`_bewaard`](../../../../backend/aimm/bronlevering.py#L107) leest dat als "ontbreekt". Daardoor valt
 het onderscheid weg tussen een bestand dat zeker ontbreekt en een bestand dat niet te lezen is.
 Opslag kent dat onderscheid al: `Bronfout.ontbreekt`.
 
 Het gedrag was gevraagd. Het rapport
-[verversen-haalt-ongewijzigde-verslagen](../.archive/verversen-haalt-ongewijzigde-verslagen/report.md)
+[verversen-haalt-ongewijzigde-verslagen](../verversen-haalt-ongewijzigde-verslagen/report.md)
 noemt onder Gewenst gedrag 3 ook "een bewaard bestand dat niet te lezen is". Dat onderdeel is
 strijdig met de architectuur. Dit rapport vervangt het. De rest van dat herstel blijft gelden.
 
@@ -47,7 +47,7 @@ strijdig met de architectuur. Dit rapport vervangt het. De rest van dat herstel 
   getoonde cijfers blijven staan.
 - **Nog een intact exemplaar**, in de gedeelde of lokale cache: dat geldt, zoals nu.
 - Opslag beslist welke van de drie geldt. De applicatie geeft de fout door.
-- Let op de tussentijdse berichten: [`lever`](../../../backend/aimm/bronlevering.py#L189) vangt
+- Let op de tussentijdse berichten: [`lever`](../../../../backend/aimm/bronlevering.py#L189) vangt
   daar elke `ValueError` op, en een `Bronfout` is er een. Een leesfout mag daar niet veranderen in
   "geen tussentijds bericht gevonden". Een fout van de SEC zelf houdt de jaarcijfers nog steeds
   niet tegen.
@@ -68,7 +68,7 @@ naast het beschadigde bestand te bewaren.
    oorzaak.
 3. Zonder fout blijft het hergebruik gelijk: 10 van 10 bestanden bij Ahold Delhaize en 20 van 20
    bij Shell, zonder verzoek om een verslag.
-4. Vervang in [`test_esef.py`](../../../backend/tests/test_esef.py#L185) de variant `onleesbaar`,
+4. Vervang in [`test_esef.py`](../../../../backend/tests/test_esef.py#L185) de variant `onleesbaar`,
    die het oude gedrag vastlegt. De kleinste test onderscheidt ontbreken van beschadigd.
 
 ## Reparatie
@@ -146,3 +146,55 @@ met de oorzaak. Die melding noemt de volledige SHA-256, niet de naam van het bes
 **Besluit.** De code is niet gewijzigd. Dit gedrag bestond al op de startversie en volgt uit **Gevolg** hierboven: een
 beschadigd bestand houdt verversen tegen tot het is hersteld. Opslag vervangt of omzeilt het niet. De app op `main`
 gebruikt geen lokale cache; alleen de beheeropdracht voor de broncache kan er een meekrijgen.
+
+<!-- promptmanager-loop-run-trace run=784 -->
+### Runspoor AIMM #189
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #189 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #189
+- Keten: `Bugfix`
+- Branch: `delivery/run-784-leesfout-bij-verversen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `87949460bd2d`, spec `a58b02261d5b`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 16:04:18 na een positieve acceptatieproef (item #13455).
+- Releasecommit: `1ebb76a0514d`
+- Mergecommit: `9114c204c17f`
+- Gedeployde commit: `9114c204c17f`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `87949460bd2d`, spec `a58b02261d5b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `87949460bd2d`, spec `a58b02261d5b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `87949460bd2d`, spec `a58b02261d5b`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `fc5c86038661` samengevoegd vóór de review: merge `1d6f396f7816`
+- Controles op het samengevoegde resultaat (item #13443): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `89cc5dab8106`, spec `a58b02261d5b`, bevindingen: 2
+  - hoog: Bij gesimuleerde schade aan het gedeelde Ahold-pakket over 2021 levert Gedeeld.lees het intacte lokale exemplaar, maar Gedeeld.bewaar\_bestand weigert vervolgens terecht het beschadigde gedeelde bestand, waardoor de verversing alsnog stopt en het herstelverslag de beheerder ten onrechte verzekert da…
+  - middel: Door het verwijderen van de ontdubbeling op SHA-256 leest Opslag bij een fout hetzelfde bestand opnieuw voor elke eerdere levering die ernaar verwijst, aantoonbaar tweemaal bij het Ahold-pakket over 2021, zonder extra zekerheid of een andere uitkomst voor de belegger.
+  - Tegelijk met de controles (item #13443): controles green in 70 s, review in 61 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `87949460bd2d`, spec `a58b02261d5b`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13450): controles green in 79 s, review in 16 s
+
+#### Acceptatieproeven
+
+- Versie `1ebb76a0514d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
