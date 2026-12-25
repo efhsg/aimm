@@ -13,10 +13,12 @@ De hogere winst per aandeel bewijst op zichzelf niet dat de inkoop waarde creëe
 **[D4.1 tot en met D4.3](#duiding-in-gesprek-met-een-specialist) zijn uitgebracht.**
 Ik lees het antwoord naast de kaart, verrijk mijn vraag in Tiptap en open vanuit
 een cijfer de onderbouwing die bij dat antwoord hoort.
-In de live proef met Ahold Delhaize op 25 december 2026 opende ik vanuit één
-Codex-antwoord de groei van de winst per aandeel (+15,2%) en de groepswinst
-(+0,8%) over 2021–2025. Codex noemde de percentages gerapporteerd. De onderbouwing
-laat zien dat AIMM ze berekent uit de gerapporteerde jaarbedragen.
+De live proef met Ahold Delhaize op 25 december 2026 slaagde na de
+[reparatie](../.ai/bugfix/.archive/groeipercentages-gerapporteerd/report.md).
+In een nieuwe sessie gaf Codex op dezelfde vraag onder **Hardheid** correct aan
+dat AIMM de groei van de winst per aandeel (+15,2%) en van de groepswinst
+(+0,8%) over 2021–2025 berekende uit de gerapporteerde jaarbedragen.
+Ook de modelinvoer maakte dit onderscheid.
 Bij het geschatte gemiddelde aantal aandelen in 2025 zag ik hoe
 2.264 miljoen EUR gedeeld door 2,50 EUR per aandeel uitkomt op circa 905,6 miljoen
 aandelen. Alleen al door afronding van de invoer is 903,6 tot 907,6 miljoen mogelijk.
