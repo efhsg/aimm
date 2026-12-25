@@ -26,7 +26,7 @@ from .uitkering import uitkering
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 22
+PRIJSVERSIE = 23
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.

@@ -139,8 +139,9 @@ def _kolom(leden, stroom):
 
 def boekjaren(jaren, winsten, bewijzen):
     """Per boekjaar de winst voor aandeelhouders, de teller van de winst per aandeel, het gemelde aantal en een resultaat uit
-    beëindigde activiteiten, of de reden waarom een bedrag openblijft. Ontbreekt de teller, ook van een boekjaar dat de resultaatreeks
-    mist, dan staat hij in `aanvulling`, met het verslag dat hem als vergelijkend cijfer meldt. De bestaande bedragen blijven zo gelijk.
+    beëindigde activiteiten, of de reden waarom een bedrag openblijft. Deze bedragen volgen het verslag van de winst per aandeel, en dat
+    kan een veel later verslag zijn met een herzien bedrag. Komt de teller niet uit het verslag over het jaar zelf, ook van een boekjaar
+    dat de resultaatreeks mist, dan staat in `aanvulling` die uit het eigen of het volgende verslag. De bestaande bedragen blijven gelijk.
     Betreft een winst per aandeel alleen voortgezette activiteiten, dan staat bij elk jaar het bewijs dat de winst dat ook doet."""
     publicaties, feit = bewijzen
     voortgezet, gelezen = any(b.get("voortgezet") for w in winsten for b in w["bedragen"].values()), {}
@@ -153,7 +154,7 @@ def boekjaren(jaren, winsten, bewijzen):
         return gelezen[sleutel]
 
     per_jaar = {w["jaar"]: next((b["feit"] for b in w["bedragen"].values() if b.get("feit")), None) for w in winsten}
-    uit = []
+    uit, eigen = [], set()
     for rij in jaren:
         aandeel = per_jaar.get(rij["jaar"])
         # Zonder winst per aandeel blijft de winst uit de winststaat van het jaar zelf staan.
@@ -164,10 +165,18 @@ def boekjaren(jaren, winsten, bewijzen):
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
         uit.append({"jaar": rij["jaar"], **({**lees(pub, *periode), **_marge_per_aandeel(pub, aandeel)} if pub else {
             "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
+        if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
+            eigen.add(rij["jaar"])
     bekend = {j["jaar"]: j for j in uit}
     laatste = max((*bekend, *per_jaar), default=0)
     for jaar in range(laatste - MAX_BOEKJAREN + 1, laatste + 1):
-        if "waarde" not in bekend.get(jaar, {}).get("teller", {}) and (aanvulling := _aanvulling(jaar, publicaties.values(), lees)):
+        if jaar in eigen:
+            continue
+        aanvulling = _aanvulling(jaar, publicaties.values(), lees)
+        if not aanvulling and "waarde" in bekend.get(jaar, {}).get("teller", {}):
+            aanvulling = {"teller": {"reden": f"De jaarverslagen over {jaar} en {jaar + 1} geven geen bruikbare winst voor aandeelhouders over {jaar}. "
+                                              "Een later verslag kan haar hebben herzien en telt niet."}}
+        if aanvulling:
             bekend[jaar] = {**bekend.get(jaar, {"jaar": jaar}), "aanvulling": aanvulling}
     return [bekend[jaar] for jaar in sorted(bekend)]
 
@@ -178,11 +187,15 @@ def _marge_per_aandeel(pub, aandeel):
     return {"marge_per_aandeel": str(marge)} if marge else {}
 
 
+def _verslagjaar(pub):
+    return boekjaar(date.fromisoformat(pub.eind))
+
+
 def _aanvulling(jaar, publicaties, lees):
     """De teller over dit boekjaar uit het jaarverslag over het jaar zelf en anders uit dat over het volgende jaar, of None. Een later
     verslag kan het bedrag hebben herzien en telt niet."""
     for pub in sorted(publicaties, key=lambda p: (p.eind, p.bekend_op, p.referentie)):
-        verslag = boekjaar(date.fromisoformat(pub.eind))
+        verslag = _verslagjaar(pub)
         if verslag not in (jaar, jaar + 1):
             continue
         begrippen = {pub.grondslag.moeder, pub.grondslag.groep, *(t["winst_gewoon"] for t in pub.grondslag.tellers)}

@@ -45,13 +45,13 @@ def aandeelhouderswinst(reeks):
 
 
 def _winst_gewoon(rij, bron):
-    """De winst voor gewone aandeelhouders van één boekjaar, zo nodig uit een ander verslag, met haar afrondingsmarge."""
-    if "waarde" not in (bron.get("teller") or {}):
-        if "aanvulling" not in bron:
-            reden = (bron.get("teller") or {}).get("reden") or (bron.get("moederwinst") or {}).get("reden")
-            return {"reden": reden or "De winst voor aandeelhouders ontbreekt."}
+    """De winst voor gewone aandeelhouders van één boekjaar uit het verslag over dat jaar en anders uit het volgende, met haar
+    afrondingsmarge. De kaart volgt juist het verslag van de winst per aandeel."""
+    if "aanvulling" in bron:
         rij, bron = {}, bron["aanvulling"]
-    teller = bron["teller"]
+    teller = bron.get("teller") or {}
+    if "waarde" not in teller:
+        return {"reden": teller.get("reden") or (bron.get("moederwinst") or {}).get("reden") or "De winst voor aandeelhouders ontbreekt."}
     return {**{k: teller[k] for k in ("waarde", "status", "feiten", "aanwijzing") if k in teller}, "valuta": bron["valuta"],
             "marge": str(_marge(teller, _terugval(rij, bron))), **{k: bron[k] for k in ("verslag", "voortgezet") if k in bron},
             "andere_activiteiten": _andere_activiteiten(bron)}

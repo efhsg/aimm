@@ -9,7 +9,7 @@ de deling, met **Herkomst**. Het cijferpakket gebruikt dezelfde onderdelen en no
 
 | Beslissing | Plaats |
 |---|---|
-| Ontbrekende winst uit het volgende verslag (`aanvulling`) | [aandeelhouders.py](../../../../backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) |
+| Winst uit het eigen of anders het volgende verslag (`aanvulling`) | [aandeelhouders.py](../../../../backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) |
 | Winst en aantal zoals in kaart 11 | [kapitaalallocatie.py](../../../../backend/aimm/analyse/kapitaalallocatie.py) |
 | Gemiddelde, verschil, `≈` en grenzen | [gemiddeldewinst.py](../../../../backend/aimm/analyse/gemiddeldewinst.py) |
 | Zelfde begrip, aandelenbasis en koers | [prijs.py](../../../../backend/aimm/analyse/prijs.py) |
@@ -24,7 +24,12 @@ rekent een opgeslagen uitkomst opnieuw uit de opgeslagen leveringen.
 |---|---|---|---|
 | R1-F1 | Zonder herkenbare post voor beëindigde activiteiten omvat de winst alleen voortgezette activiteiten | Prijs: elk jaar in het gemiddelde. Prijs en kaart 11: het afgeleide aantal aandelen en de vergelijkbaarheid van winst en winst per aandeel | Normalisatie legt bewijs vast (`voortgezet`). Eén regel in `kapitaalallocatie.py` beslist voor Prijs en kaart 11; zonder bewijs blijft het jaar of het aantal open met de reden |
 | R1-F2 | Elk later verslag mag een ontbrekende winst aanvullen | De aanvulling in `aandeelhouders.py` | Alleen het verslag over het jaar zelf of het volgende jaar. Elke publicatie en periode wordt eenmaal genormaliseerd |
+| R2-F1 | Het verslag dat de winst per aandeel van een jaar levert, is ook de juiste bron voor de winst van dat jaar | De gewone selectie in `aandeelhouders.py`: `Winsten.bruikbaar` neemt de winst per aandeel zo nodig uit elk later verslag en de winst ging mee. Vandaar naar het gemiddelde, het punt, de staven, de zin en het verschil | De winst voor Prijs komt uit het eigen verslag, anders uit het volgende, anders blijft het jaar open met de reden. `aandeelhouders.py` beslist dat voor elk jaar op één plaats |
 | R1-F3 | Een percentage heeft altijd een richting | De rij in **Bekijk bedragen** | Bij een onzekere richting staat er geen percentage, maar dezelfde zin als in de tegel |
+
+**Waarom kaart 11 haar bron houdt.** Kaart 11 deelt winst door winst per aandeel en heeft beide uit één verslag nodig. Haar bedragen blijven
+daarom staan. Volgt de winst per aandeel een ander verslag dan dat over het jaar zelf, dan legt Normalisatie de winst voor Prijs
+apart vast. Het aantal aandelen van het laatste boekjaar blijft uit één verslag komen.
 
 **Het bewijs voor voortgezette activiteiten** is een gemelde winst uit voortgezette activiteiten die gelijk is aan de hele winst. Ontbreekt
 die post, dan moet de winst vóór belasting min de belasting op voortgezette activiteiten exact de hele winst geven. Een verkoopwinst
@@ -40,6 +45,10 @@ miljoen USD over 2025. De twee posten staan bij Shell onder **Herkomst**.
   het punt open; zonder dat over 2023 valt alleen dat jaar weg.
 - **R1-F2.** Het verlies over 2023 staat alleen in het verslag over 2025: geen aanvulling. Staat het in dat over 2024, dan wel.
   Twee en drie normalisaties, elk voor een andere publicatie of periode.
+- **R2-F1.** Nagebouwd op de cijfers van Netflix, met in elk jaar dezelfde winst en over 2023 alleen in het verslag over 2025 een
+  winst per aandeel, met een herzien verlies van tweemaal die winst. Meldt het eigen verslag de winst, dan blijft die staan en is het verschil
+  met het gemiddelde 0%. Meldt alleen het verslag over 2024 haar, dan telt dat bedrag. Meldt alleen dat over 2025 haar, dan telt 2023
+  niet mee, met de reden.
 - **R1-F3.** Winsten van 100, 101 en 101 miljoen met een marge van een half miljoen: tegel en **Bekijk bedragen** tonen beide "Of de winst
   over 2025 boven of onder het gemiddelde over 2021–2025 ligt, is door afronding niet vast te stellen." De uitkomst is in het scherm van
   Shell gezet, vandaar die jaren.
@@ -69,10 +78,15 @@ en een uitkomst uit een gesprek van vóór deze stap.
 **Controles**
 
 - `sh scripts/vergelijk.sh 370d911`: 20 leveringen. Geen bestaand bedrag en geen uitkomst van Verdienkracht verschilt. Naast
-  `publicatiekeuze` zijn er 203 toegevoegde velden, alle het bewijs `voortgezet` bij Shell. De opdracht eindigt daarom met status 1.
+  `publicatiekeuze` zijn er 408 toegevoegde velden: het bewijs `voortgezet` bij Shell en `aanvulling` bij zeven ondernemingen.
+  De opdracht eindigt daarom met status 1.
+- In de broncache volgde de winst per aandeel bij twaalf ondernemingen in een of meer jaren een later verslag. Waar het eigen of het volgende
+  verslag de winst meldt, is het bedrag gelijk. Bij Sligro, Shell en ASML over 2019, Disney over 2017 en TotalEnergies over 2020 geven die
+  twee geen bruikbaar bedrag; die jaren blijven open. Bij de aandelen met een opgehaalde koers valt geen daarvan binnen het gemiddelde.
 - De lijst `loop-65` bevat Sligro, Netflix en Micron niet. Vóór dit herstel is hun reeks los vergeleken met die op `main`: alleen
   `publicatiekeuze` verschilde, en bij Sligro kwam de aanvulling voor 2020 erbij. Na het herstel zijn hun winsten en uitkomsten gelijk.
-- Backendtests: 352 geslaagd. `architectuur.sh`: geen schendingen. `opslagcontrole.sh`: 36 van 36 leveringen.
+- Backendtests: 355 geslaagd. `architectuur.sh`: geen schendingen. `opslagcontrole.sh`: 36 van 36 leveringen.
+- Nieuwe test: een later verslag verdringt de winst van een jaar niet, terwijl kaart 11 winst en winst per aandeel uit één verslag houdt.
 - Nieuwe test: het bewijs dat de winst alleen voortgezette activiteiten omvat.
 - Nieuwe test: de richting van "minstens" en "hoogstens" bij een gemeld en een afgeleid aantal. Een omgekeerde grens valt anders
   niet op. De bestaande test van het oude gemiddelde bewaakt nu alleen nog de aandelenbasis van de gemelde winst per aandeel.
@@ -83,6 +97,8 @@ en een uitkomst uit een gesprek van vóór deze stap.
   activiteiten. Alleen het gemiddelde van Shell is beproefd. Iberdrola meldt elk jaar beëindigde activiteiten, zodat haar gemiddelde
   open hoort te blijven; haar prijs is niet opgehaald.
 - De som voor voortgezette activiteiten moet exact sluiten. Een verslag met een afrondingsverschil laat het jaar open.
+- **Bekijk bedragen** kan naast de winst uit het eigen verslag een gemelde winst per aandeel uit een later verslag tonen. Die telt niet mee
+  in het gemiddelde; **Herkomst** noemt haar verslag.
 - De nagebootste situaties zijn niet met een echte publicatie bevestigd.
 - Een afgeleid aantal aandelen erft de onzekerheid van de laatste winst. Het scherm noemt dat bij het punt en bij de staven.
 
