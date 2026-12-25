@@ -392,6 +392,10 @@ en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
 De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.
 
+**Kwaliteitsoordeel** begint een eigen gesprek met de kaarten die het oordeel dragen, waaronder *Klant en concurrentie*. De ingang gaat zelf als
+kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, met de onderdelen *Kwaliteitsoordeel* en *Eerste kwaliteitsoordeel* uit
+`dialoog.md`. Zonder die kaart geldt voor een gesprek over de klant *Klantvraag*, zonder eindoordeel. De vraag staat in `kaartvraag.md`.
+
 Meld AIMM eenmaal aan met het abonnement:
 
     sh scripts/compose.sh exec duiding codex login --device-auth

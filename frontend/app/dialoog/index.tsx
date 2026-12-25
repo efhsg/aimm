@@ -7,7 +7,7 @@ import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
 import { cijfernaam, type Cijferverwijzing, type Gesprekspakket } from "./cijfers";
 import { Bericht, Schrijfvlak } from "./editor";
-import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
+import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Concept, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { Lijst } from "./lijst";
@@ -15,6 +15,7 @@ import type { Controle } from "./onderbouwing";
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
+import { OORDEELROL } from "../vasterollen";
 import styles from "./dialoog.module.css";
 
 /** Vanaf deze breedte blijven kaart en gesprek naast elkaar leesbaar. Gelijk aan dialoog.module.css. */
@@ -28,8 +29,9 @@ const volg = (meld: () => void) => {
 /** Tekst verandert niet mee met een overstap, en AIMM herkent er geen cijfers in. */
 const NAGAAN = "Kijk je tekst na: getallen die er al stonden, kunnen bij de eerdere cijfers horen.";
 
-/** Wat de pagina vraagt: de gesprekken openen, deze kaart bespreken of haar uit het gesprek halen. */
-export type Oproep = { kaart?: Gekozen; weg?: boolean };
+/** Wat de pagina vraagt: de gesprekken openen, deze kaart bespreken of haar uit het gesprek halen, of een kwaliteitsoordeel op de kaarten
+    in `oordeel`. `loopt`: het open gesprek geeft dat oordeel al bij dit scherm. */
+export type Oproep = { kaart?: Gekozen; weg?: boolean; oordeel?: Gekozen[]; loopt?: boolean };
 type Wens = { kaart: Gekozen; weg?: boolean };
 
 type Toon = (kaart: Gekozen | undefined, periode: number) => void;
@@ -45,6 +47,7 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
   const query = `?${new URLSearchParams({ code: aandeel.code })}`;
   const paneel = usePaneel(`${aandeel.id}:${aandeel.code}`);
   const { open, lijst, weg, wijzig, ga } = paneel;
+  const { kaartvraag: { oordeel: oordeelvraag } } = useDuiding();
   const breed = useSyncExternalStore(volg, () => matchMedia(BREED).matches);
   const [vergroot, zetVergroot] = useState(false);
   const [wens, zetWens] = useState<Wens>();
@@ -57,7 +60,10 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
 
   useEffect(() => meldOpen(open), [open, meldOpen]);
 
-  const begin = useCallback((kaart?: Gekozen) => ga(crypto.randomUUID(), true, { periode: schermperiode, kaarten: kaart && [kaart] }), [ga, schermperiode]);
+  const begin = useCallback((met: Partial<Concept> = {}) => ga(crypto.randomUUID(), true, { periode: schermperiode, ...met }), [ga, schermperiode]);
+  /** Het laatst geopende gesprek is een kwaliteitsoordeel over deze periode dat nog niet is verstuurd. */
+  const concept = paneel.nieuw ? paneel.concepten[paneel.gesprek] : undefined;
+  const oordeelKlaar = concept?.periode === schermperiode && !!concept.inhoud && !!concept.kaarten?.some(k => k.id === "kwaliteit");
   const verwerkt = useRef<Oproep>(undefined);
   const herkomst = useRef<Element>(null);
   useEffect(() => {
@@ -66,13 +72,17 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
     // Weghalen kan vanaf de kaart zelf; dan blijf ik daar.
     if (oproep.kaart && oproep.weg) return zetWens({ kaart: oproep.kaart, weg: true });
     herkomst.current = document.activeElement;
-    if (!oproep.kaart) wijzig({ open: true, lijst: true, weg: false });
-    else if (!open || lijst) begin(oproep.kaart);
+    if (oproep.oordeel) {
+      // Een oordeel is een eigen gesprek; wat er al klaarstaat of loopt, komt alleen weer in beeld.
+      if (oproep.loopt || oordeelKlaar) wijzig({ open: true, lijst: false, weg: false });
+      else begin({ kaarten: oproep.oordeel, rol: OORDEELROL, inhoud: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: oordeelvraag }] }] } });
+    } else if (!oproep.kaart) wijzig({ open: true, lijst: true, weg: false });
+    else if (!open || lijst) begin({ kaarten: [oproep.kaart] });
     else {
       wijzig({ weg: false });
       zetWens({ kaart: oproep.kaart });
     }
-  }, [oproep, open, lijst, wijzig, begin]);
+  }, [oproep, open, lijst, wijzig, begin, oordeelKlaar, oordeelvraag]);
 
   // Naast de cijfers een gewoon deel van de pagina, groot een venster waar de rest achter blijft. De inhoud blijft staan.
   useLayoutEffect(() => {
@@ -400,6 +410,11 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     }
   }
 
+  // Veel kaarten staan open tot de eerste verzending; daarna houdt het antwoord de ruimte.
+  const kaartenlijst = <ul className={styles.kaarten} aria-label="Gekozen kaarten">{kaarten.map(k => <li key={k.id}>
+    <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
+    <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
+  </li>)}</ul>;
   const teksten = new Map(gesprek?.beurten.map(b => [b.id, b.tegenvraag?.vraag]));
   const bewijsbeurt = gesprek?.beurten.find(b => b.id === bewijs?.beurt);
   return <>
@@ -451,10 +466,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         <button type="button" onClick={() => verrijking.verwijder(vervallen)}>Verwijder</button></div>}
       {!gesprek?.sessie_verloren && <>
         {verrijking.selectie}
-        {kaarten.length > 0 && <ul className={styles.kaarten} aria-label="Gekozen kaarten">{kaarten.map(k => <li key={k.id}>
-          <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
-          <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
-        </li>)}</ul>}
+        {kaarten.length > 3 ? <details key={String(nieuw)} open={nieuw} className={styles.kaartenvak}>
+          <summary>{leidend!.naam} en {kaarten.length - 1} andere kaarten</summary>{kaartenlijst}</details> : kaarten.length > 0 && kaartenlijst}
         {basis && metVerslagtekst(kaarten) && <Regel knop="Bekijk" doe={() => toonBewijs({ kaart: VERSLAGPLEK })}>
           <strong>Verslagtekst die meegaat:</strong> {verslag?.passages.length ? `${meegaand(verslag)}.` : "geen. Bekijk waarom."}</Regel>}
         <Verwijzingsbron value={{ toonCijfer: cijfer => toonBewijs({ cijfer }), toonBeurt, past: verrijking.past }}>

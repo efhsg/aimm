@@ -41,6 +41,8 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   stop: () => void; verbonden: boolean;
 }) {
   const actief = loopt(b.status);
+  /** De ingang Kwaliteitsoordeel toont zelf geen cijfers. */
+  const kaarten = b.kaarten.filter(k => k.id !== "kwaliteit");
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
   const [overzicht, zetOverzicht] = useState(false);
   const overzichtknop = useRef<HTMLButtonElement>(null);
@@ -57,7 +59,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
   useEffect(() => { if (gekozen !== undefined) meld(naast ? controle : undefined); }, [gekozen, naast, doel, doelen, meld]);
   const omgeving: Omgeving = {
-    kaarten: b.kaarten.map(k => k.id), openKaart: toonCijfers, passages: actief ? undefined : b.passages, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
+    kaarten: kaarten.map(k => k.id), openKaart: toonCijfers, passages: actief ? undefined : b.passages, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
     cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); },
     blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
@@ -101,7 +103,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
           <button type="button" className={styles.verwijzing} aria-pressed={doel?.cijfer.id === cijfer.id}
             onClick={() => keuze.kies(plek, overzichtknop.current!)}>
             {cijfernaam(cijfer)}: {waardetekst(cijfer)}</button></li>)}</ol>
-        <p>{b.kaarten.map(k => <button key={k.id} type="button" className={styles.verwijzing} onClick={() => toonCijfers(k.id)}>Kaart {k.naam}</button>)}
+        <p>{kaarten.map(k => <button key={k.id} type="button" className={styles.verwijzing} onClick={() => toonCijfers(k.id)}>Kaart {k.naam}</button>)}
           <button type="button" className={styles.verwijzing} onClick={() => toonCijfers()}>Alle vastgelegde cijfers en modelinvoer</button></p>
       </div>}
     </div>

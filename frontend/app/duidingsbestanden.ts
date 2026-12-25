@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Duiding, Rol } from "./duiding";
-import { TEGENSTEM } from "./tegenstem";
+import { OORDEELROL, TEGENSTEM } from "./vasterollen";
 
 const map = join(process.cwd(), "..", "duiding");
 const VELDEN = ["bedrijf", "cijferpakket", "rol", "vraag"];
@@ -14,7 +14,7 @@ export function leesDuiding(): Duiding {
   if (!rollen.length) throw new Error("duiding/rollen: er is geen rol");
   const dubbel = rollen.find((rol, i) => rol.naam === rollen[i + 1]?.naam);
   if (dubbel) throw new Error(`duiding/rollen: twee rollen heten ${dubbel.naam}`);
-  if (!rollen.some(rol => rol.naam === TEGENSTEM.rol)) throw new Error(`duiding/rollen: de rol ${TEGENSTEM.rol} ontbreekt`);
+  for (const naam of [TEGENSTEM.rol, OORDEELROL]) if (!rollen.some(rol => rol.naam === naam)) throw new Error(`duiding/rollen: de rol ${naam} ontbreekt`);
   return { rollen, ...leesSjabloon(), kaartvraag: leesKaartvraag(), opdrachten: leesOpdrachten() };
 }
 
@@ -51,9 +51,10 @@ function leesSjabloon() {
 
 function leesKaartvraag() {
   const { tekst, eis } = lees("kaartvraag.md");
-  const [, bekend = "", open = ""] = /^# Bekende cijfers\n([^]*?)\n# Open cijfers\n([^]*)$/.exec(tekst) ?? [];
+  const [, bekend = "", open = "", oordeel = ""] = /^# Bekende cijfers\n([^]*?)\n# Open cijfers\n([^]*?)\n# Kwaliteitsoordeel\n([^]*)$/.exec(tekst) ?? [];
   for (const vraag of [bekend, open]) eis(heeftVelden(vraag, KAARTVELDEN), `heeft niet in beide vragen precies de velden ${KAARTVELDEN.join(", ")}`);
-  return { bekend: bekend.trim(), open: open.trim() };
+  eis(oordeel.trim() && heeftVelden(oordeel, []), "heeft geen vraag onder Kwaliteitsoordeel of een veld daarin");
+  return { bekend: bekend.trim(), open: open.trim(), oordeel: oordeel.trim() };
 }
 
 function leesOpdrachten() {

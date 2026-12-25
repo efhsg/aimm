@@ -322,6 +322,12 @@
   list-style: none;
 }
 
+.kaartenvak {
+  flex: none;
+  margin-bottom: var(--s1);
+  font-size: var(--fs-2);
+}
+
 .kaarten li {
   display: flex;
   align-items: center;

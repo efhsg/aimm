@@ -132,7 +132,9 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         try:
             opdracht = duiding.stel_op(
                 bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=rapport["pakket"], inhoud=beurt.inhoud,
-                kaarten=[k.model_dump() for k in beurt.kaarten], bronnen=bronnen, verslag=verslag or None,
+                # De ingang Kwaliteitsoordeel toont zelf geen cijfers en is dus geen kaart om naar te verwijzen.
+                kaarten=[k.model_dump() for k in beurt.kaarten if k.id != "kwaliteit"], bronnen=bronnen, verslag=verslag or None,
+                oordeel=any(k.id == "kwaliteit" for k in beurt.kaarten),
                 eerste=not any(b["status"] == "klaar" and not b["tegenvraag"] for b in beurten),
                 vorige_rol=vorige and vorige["rol"], nieuwe_basis=bool(anders), tegenvraag=vraag and vraag["tegenvraag"]["vraag"])
         except duiding.Opdrachtfout as fout:
