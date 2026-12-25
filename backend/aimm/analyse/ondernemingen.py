@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from .groei import groei
+from .groei import groei, winstgroei as winstgroei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie

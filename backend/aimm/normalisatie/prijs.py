@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
-from . import historie, koersreeks
+from . import historie, koersreeks, rente
 from .lezers import identificatie as lezer
 from .lezers.prijs import dagkoersen, dividenden, slotkoersen, splitsingen
 
@@ -46,7 +46,7 @@ def onvolledig(bron, bestanden, vandaag):
     if bron in (SPLITSINGEN, DIVIDEND):
         # Een nieuwe koers kan al gesplitst of ex-dividend zijn; deze bronnen moeten dan even nieuw zijn.
         bron = KOERS
-    if bron in (EENHEID, HANDEL) or not {KOERS, bron} <= bestanden.keys():
+    if bron in (EENHEID, HANDEL) or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
         return False
     dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
     kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31
@@ -79,7 +79,7 @@ def controleer(soort, bestand, vorige, isin, code):
 
 
 def normaliseer(bestanden, reeks, isin, code, valuta):
-    """De bewaarde bestanden van één notering in één vorm. Wat ontbreekt, heeft een reden."""
+    """De bewaarde bestanden van één notering, met de rente in de valuta van de kas, in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
     paar = _paar(reeks, valuta)
     begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
@@ -97,7 +97,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
             "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
-            "eenheid": _eenheid(bestanden.get(EENHEID), isin)}
+            "eenheid": _eenheid(bestanden.get(EENHEID), isin), "rente": rente.normaliseer(reeks, bestanden)}
 
 
 def _koers(bestand, valuta):

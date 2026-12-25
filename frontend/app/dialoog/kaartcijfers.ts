@@ -3,6 +3,7 @@ import { stelKaartvraag, type Duiding, type Rol } from "../duiding";
 import { KOERSBEGIN, verschil } from "../koersgrafiek";
 import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
+import { vereistecijfers } from "../vereistegroei";
 import { overPeriode } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
@@ -117,6 +118,7 @@ const CIJFERS: Record<Kaart, (bron: Bron) => Cijfer[]> = {
     return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p, p.kas!) : undefined,
       afleiding(maat?.markeringen), ...voorbehoud(maat, p?.kas?.valuta))]];
   },
+  vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a) : [["vereiste groei per jaar"]],
   prijshistorie({ a }) {
     const h = a && "historie" in a && a.historie.reden === undefined ? a.historie : undefined;
     const midden = (w?: string) => w && percentage(Number(w));

@@ -16,6 +16,7 @@ export const KAARTEN = {
   koers: ["prijs", "Koersverloop"],
   prijsmaatstaven: ["prijs", "Prijsmaatstaven"],
   uitkering: ["prijs", "Uitkering en kas"],
+  vereistegroei: ["prijs", "Vereiste groei"],
   prijshistorie: ["prijs", "Prijs door de jaren"],
 } as const satisfies Record<string, readonly [tabblad: "verdienkracht" | "prijs", naam: string]>;
 export type Kaart = keyof typeof KAARTEN;

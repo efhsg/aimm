@@ -9,6 +9,7 @@ from .lezers import identificatie as lezer
 from . import banken, boekwaarde, grondslag, ondernemingen, per_aandeel, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
+from .rente import bron as rentebron, controleer as controleer_rente
 
 # De verdeling naar model. Elk model beslist zelf wat het extra vraagt of weglaat.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}

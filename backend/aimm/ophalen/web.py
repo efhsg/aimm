@@ -18,6 +18,7 @@ class Antwoord:
     opgehaald_op: datetime
     inhoud: bytes | None
     fout: str | None = None
+    status: int | None = None
 
 
 def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "application/json",
@@ -39,7 +40,7 @@ def haal(url: str, bron: str, user_agent: str = "AIMM", *, accept: str = "applic
                 return Antwoord(nu, None, f"{bron}: antwoord te groot")
             return Antwoord(nu, inhoud)
         except HTTPError as error:
-            return Antwoord(nu, None, f"{bron} gaf HTTP {error.code}")
+            return Antwoord(nu, None, f"{bron} gaf HTTP {error.code}", error.code)
         except (OSError, HTTPException, EOFError, zlib.error) as error:
             fout = f"{bron} niet bereikbaar ({type(error).__name__})"
             if poging == 0:

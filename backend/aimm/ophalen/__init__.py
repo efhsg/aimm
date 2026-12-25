@@ -7,6 +7,7 @@ from ..brondata import Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
 from . import esef, sec as sec_bron
+from .rente import rente
 
 
 def zoek_noteringen(tekst: str, beurs: str | None):
@@ -25,7 +26,7 @@ def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
 
 
 def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbestand:
-    """Eén klein bestand bij de notering. ValueError met de reden als de bron niets levert."""
+    """Eén klein bestand bij de notering, of de rente in een valuta. ValueError met de reden als de bron niets levert."""
     eodhd = Eodhd(os.environ["EODHD_API_KEY"])
     if soort == "koersen":
         antwoord = eodhd.koersen(identificatie)
@@ -35,6 +36,8 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
         antwoord = eodhd.dividenden(identificatie)
     elif soort == "effect":
         antwoord = esef.effect(identificatie, seconden=10)
+    elif soort == "rente":
+        antwoord = rente(*identificatie)
     elif soort == "handel":
         antwoord = esef.handel(identificatie, seconden=20)
     else:

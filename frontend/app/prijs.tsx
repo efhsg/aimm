@@ -11,6 +11,7 @@ import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldr
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
 import { Aantalbron, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, afwijking, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
+import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
@@ -20,11 +21,13 @@ import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
-type Prijsanalyse = Aandeeldeel & {
+export type Prijsanalyse = Aandeeldeel & {
   twaalf_maanden: Twaalfmaanden<Feit> | null;
   gemiddelde_winst: Gemiddeldewinst<Feit>;
   historie: Historie<Feit>;
   uitkering: Uitkering;
+  /** Ontbreekt in een gesprek dat vóór stap 13 is vastgelegd. */
+  vereiste_groei?: VereisteGroei;
   kasrendement: Rekendag & {
     waarde?: string; reden?: string;
     jaar?: number; bedrag?: string; valuta?: string; grens?: string; grens_reden?: string; kasmaat?: Kasmaat;
@@ -149,6 +152,7 @@ export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [K
   ] : [
     maatstaven(<Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, null),
     ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam}/>],
+    ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart a={a} v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
     ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
   ];
 }
@@ -167,12 +171,16 @@ export function Prijsberekening({ a, verdienkracht }: Pick<Maten, "a" | "verdien
 
 /** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. */
 export function Mislukt({ fouten, a, knop }: { fouten: Record<string, string>; a: NonNullable<Antwoord["analyse"]>; knop?: ReactNode }) {
-  const mislukt = Object.entries(fouten).map(([bron, reden]) => ({ bron: bron.split(" ")[0]!, reden: reden.replace(/\.$/, "") }));
-  const diensten = Map.groupBy(mislukt, ({ bron }) => bron === "eenheid" || bron === "handel" ? "ESMA FIRDS" : "EODHD");
+  const mislukt = Object.entries(fouten).map(([bron, reden]) => ({ bron: bron.startsWith("rente") ? bron : bron.split(" ")[0]!, reden: reden.replace(/\.$/, "") }));
+  const diensten = Map.groupBy(mislukt, ({ bron }) => bron === "eenheid" || bron === "handel" ? "ESMA FIRDS"
+    : bron.startsWith("rente") ? RENTEDIENST[bron.split(" ")[1]!] ?? "Rente" : "EODHD");
   return [...diensten].map(([dienst, storing]) => <Melding key={dienst} soort="fout" kop={`${dienst} ophalen mislukt.`} knop={knop}>
     {[...new Set(storing.map(({ reden }) => reden))].join(". ")}. {storing.map(({ bron }) => gevolg(bron, a)).filter(Boolean).join(" ")}
   </Melding>);
 }
+
+/** De dienst achter de rente per valuta. */
+const RENTEDIENST: Record<string, string> = { EUR: "Eurostat", USD: "US Treasury" };
 
 /** Wat een mislukte bron betekent voor de uitkomsten op het scherm. */
 function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
@@ -181,6 +189,10 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
   const boek = "boekwaarde" in a;
   const uitkomsten = boek ? "oers / winst, koers / boekwaarde en het rendement op de koers" : "oers / winst, beurswaarde, kasrendement en uitkeringsrendement";
   const omgerekend = boek ? uitkomsten : "oers / winst, kasrendement en uitkeringsrendement";
+  if (bron.startsWith("rente")) {
+    const rente = "vereiste_groei" in a ? a.vereiste_groei?.rente : undefined;
+    return `${rente?.waarde ? `De grens voor blijvende groei gebruikt de rente van ${dag(rente.datum!)}.` : "Zonder rente kan AIMM niet toetsen of de vereiste groei blijvend kan zijn."} Koers en jaarcijfers veranderen hierdoor niet.`;
+  }
   if (bron === "koers") return koers.datum ? `Je ziet nog de slotkoers van ${dag(koers.datum)}, opgehaald op ${ophaaldatum(koers.opgehaald_op!)}.`
     : "Zonder slotkoers blijven de grafiek en alle uitkomsten hieronder open.";
   if (bron === "handel") return begin.soort === "onbevestigd" ? "Het begin van de koerslijn is niet bevestigd."

@@ -122,7 +122,8 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 de lijn en waarom zij later begint. De verandering staat er zonder en met dividend; het deel met dividend ligt in een licht vlak (`--muted`, radius 8 px),
 want de lijn blijft de slotkoers. De keuze geldt alleen voor deze kaart. Daaronder staan vijf tegels in twee rijen: koers / winst (de
 [brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde, kasrendement en
-[uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?” en “Is deze prijs hoog voor dit bedrijf?”
+[uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?”,
+[“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers) en “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
 met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
@@ -135,7 +136,7 @@ Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast
 koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. Een bedrag uit een
 toelichting heet in Bekijk bedragen “tabelbedrag”; Herkomst noemt dan regel, kolom, verklaring en aansluiting. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
-link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
+link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
 
 #### Uitkeringsrendement en de kaart Draagt de kas de uitkering
 
@@ -149,6 +150,18 @@ Beide staan in [uitkering.tsx](../../frontend/app/uitkering.tsx).
 - **Grens.** Staat alleen een grens vast, dan heeft de staaf een gestreepte rand en staat `≤` of `≥` voor het getal. De analyse bepaalt wat de
   grens bewijst: een bewezen overschot is donker, een bewezen tekort gearceerd. Staat geen van beide vast, dan is de staaf licht.
 - **Open.** Een jaar zonder grens is een grijs vlak. Geldt dat voor elk jaar, dan staat er “Open” met per jaar wat bekend is, zonder lege grafiek.
+
+#### De kaart Welke groei vraagt de koers
+
+De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
+
+- **Tabel.** Twee regels, op de kas van het laatste jaar en op de gemiddelde kas, met alle vier de rendementseisen zonder voorkeur.
+  Elk voorbehoud staat onder de naam van zijn regel. Een open regel noemt de reden.
+- **Tegenover de rente.** Een status staat in woorden onder het percentage waarvoor zij geldt: “Meer dan de rente”, “Overschrijding onzeker” of
+  “Overschrijding van de rente niet uitgesloten”. Geldt zij voor alle vier, dan staat zij één keer onder de naam van de regel. Er is geen kleur.
+- **Ernaast** staat de eigen groei met haar jaren. **Eronder** staan de grens met rente, valuta en datum, het rekenvoorbeeld,
+  de aanname en de bronnen met hun datum. Niets daarvan is ingeklapt. **Bekijk bedragen** geeft de invoer en de percentages met twee decimalen.
+- **Telefoon.** De naam van een regel staat boven zijn vier percentages, zodat alle kolommen zonder schuiven passen. De eigen groei staat onder de tabel.
 
 #### De brede tegel koers / winst
 
