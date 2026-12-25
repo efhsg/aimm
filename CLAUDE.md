@@ -125,9 +125,12 @@ gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
 Bij review wegen bronproeven met echte publicaties en het effect op het oordeel
 het zwaarst. Een bedacht voorbeeld helpt als het een aannemelijk risico blootlegt.
 
+**Gebruik bij elke bug de bugfixloop van PromptManager**, ook als Erwin daar
+niet expliciet om vraagt. Start de bugfixloop vóór je de reparatie uitvoert.
+
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
 Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
-Werk dan aan specs, bugfixrapporten en hun review op `main` en implementeer in de toegewezen worktree.
+Werk dan aan specs en hun review op `main` en implementeer in de toegewezen worktree.
 Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-en-release).
 
 Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
