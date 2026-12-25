@@ -76,3 +76,50 @@ te zetten. Die vergelijking bestaat nu.
   eigen pagina.
 - Een schermlezer leest de hele cel als één linktekst. Losse links per getal zouden tot tien tabstops per cel geven.
 - De telefoonproef is gedaan in een browser met een smal venster, niet op een toestel.
+
+<!-- promptmanager-loop-run-trace run=791 -->
+## Runspoor AIMM #196
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #196 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #196
+- Keten: `Implementation`
+- Branch: `delivery/run-791-twee-aandelen-naast-elkaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4e1049f2ae84`, spec `1c021eb05dff`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-25 21:39:10 na een positieve acceptatieproef (item #13613) en het oordeel van de Supervisor (item #13614).
+- Releasecommit: `b6ecca0840d4`
+- Mergecommit: `1c048b826a34`
+- Gedeployde commit: `1c048b826a34`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4e1049f2ae84`, spec `1c021eb05dff`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4e1049f2ae84`, spec `1c021eb05dff`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4e1049f2ae84`, spec `1c021eb05dff`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `e9b2d6d494fc`, spec `1c021eb05dff`, bevindingen: 2
+  - middel: Als de netto-omzet van het eerste boekjaar niet eenduidig vaststaat, negeert groeimaatstaf de opgeslagen uitsluiting in groei.buiten die de eigen kaart wel toont, waardoor in de browserproef Aholds groei van het bedrijfsresultaat over 2022–2025 op −6,0% uitkwam tegenover +6,7% over 2021–2025 zonder…
+  - middel: De vergelijking maakt alleen het hoofdgetal aanklikbaar en toont andere uitkomsten als gewone tekst, waardoor bij Ahold en Walmart de gemiddelde kasrendementen van 6,2% en 1,3% geen eigen link naar de kaart met Herkomst hebben ondanks de belofte dat elk getal doorklikbaar is.
+  - Tegelijk met de controles (item #13599): controles green in 58 s, review in 89 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `4e1049f2ae84`, spec `1c021eb05dff`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13606): controles green in 60 s, review in 72 s
+
+### Acceptatieproeven
+
+- Versie `b6ecca0840d4`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

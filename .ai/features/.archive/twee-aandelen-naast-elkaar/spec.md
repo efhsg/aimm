@@ -77,7 +77,7 @@ berekend verschil. Ik kies zelf welk bedrijf vergelijkbaar is.
 De stap raakt alleen Rapportage. Zij leest per aandeel de opgeslagen uitkomst van
 Verdienkracht en Prijs. Openen haalt niets op, rekent niets na en wijzigt geen
 opgeslagen uitkomst. Er zijn geen regels per onderneming.
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md); de bouwer werkt het bij.
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md); de bouwer werkt het bij.
 
 ## Bronproef
 
@@ -103,7 +103,7 @@ laatste vijf boekjaren.
 - **Shell en TotalEnergies.** Bij beide bedrijven blijft deelnemingswinst buiten
   het afgeleide bedrijfsresultaat. Het aangewende kapitaal kan die deelnemingen wel bevatten.
   Dat beperkt de vergelijking met een bedrijf dat dezelfde activiteiten zelf uitvoert.
-  Voor TotalEnergies volgt dit uit de [bronproef van stap 09f1](../.archive/09f1-strategieen-bedrijfsresultaat/implementation/report.md)
+  Voor TotalEnergies volgt dit uit de [bronproef van stap 09f1](../09f1-strategieen-bedrijfsresultaat/implementation/report.md)
   en de IFRS-uitsplitsing. Analyse meldt dit voorbehoud nu alleen bij Shell.
 - **Banken, 2025.** ING heeft een kostenratio van 54,6% en een rendement op eigen
   vermogen vóór belasting van 17,9%. Bij ABN AMRO is dat 64,4% en 11,6%.
