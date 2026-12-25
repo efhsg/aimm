@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Tegel } from "./verdienkracht/kerncijfers";
+import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt } from "./verdienkracht/notatie";
 import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { useTekstvorm } from "./tekstvorm";
@@ -46,8 +46,16 @@ function Getal({ v, eenheid = "" }: { v: Verhouding; eenheid?: string }) {
     : <span className={styles.ontbreekt}>{v.niet_zinvol ? "Niet zinvol" : "Ontbreekt"}</span>;
 }
 
+type Boektegel = { a: Boekanalyse; achterstand?: string; verdienkracht: string };
+
+export function Boektegels(boek: Boektegel) {
+  return <ul className={`${styles.kerncijfers} ${styles.boektegels}`} aria-label="Prijsmaatstaven">
+    {boekmaatstaven(boek).map(([naam, inhoud]) => <Tegel key={naam} naam={naam} {...inhoud}/>)}
+  </ul>;
+}
+
 /** Drie getallen die bij elkaar horen: wat ik voor de boekwaarde betaal, wat zij verdient en de koers tegenover de winst. */
-export function Boektegels({ a, achterstand, verdienkracht }: { a: Boekanalyse; achterstand?: string; verdienkracht: string }) {
+export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [naam: string, Tegelinhoud][] {
   const { koers, winst, koers_winst: kw, aantal, beurswaarde: bw, boekwaarde: b, koers_boekwaarde: kb, zonder_immaterieel: zonder,
     rendement, op_de_koers: opKoers } = a;
   const bedrag = (waarde: string) => `${miljoen(waarde)} miljoen ${b.valuta}`;
@@ -55,33 +63,35 @@ export function Boektegels({ a, achterstand, verdienkracht }: { a: Boekanalyse; 
   const link: [string, string] | undefined = b.bijlagen_ontbreken ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined;
   const terugval = bw.terugval && `Berekend op ${dag(bw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`;
   const { jaar } = winst;
-  return <ul className={`${styles.kerncijfers} ${styles.boektegels}`} aria-label="Prijsmaatstaven">
-    <Tegel naam="Koers / boekwaarde" periode={b.eind && `balans ${dag(b.eind)}`} link={link}
-      getal={<Getal v={kb}/>}
-      vergelijking={kb.waarde == null ? reden(kb) : zonder.waarde != null
+  return [
+    ["Koers / boekwaarde", { periode: b.eind && `balans ${dag(b.eind)}`,
+      link,
+      getal: <Getal v={kb}/>,
+      vergelijking: kb.waarde == null ? reden(kb) : zonder.waarde != null
         ? groot(metGrens(zonder, `${punt(zonder.waarde)} zonder goodwill en immateriële activa`))
-        : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${reden(zonder)}`}
-      status={[
+        : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${reden(zonder)}`,
+      status: [
         ...(b.aftrek ?? []).map(p => `${p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"} van ${bedrag(p.waarde)} tellen niet mee`),
         kb.waarde != null && (aantal.peildatum ? `het aantal aandelen is van ${dag(aantal.peildatum)}` : "het aantal aandelen heeft geen peildatum"),
-        b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}. ${zonderPunt(b.grens_reden!)}`, terugval, achterstand]}/>
-    <Tegel naam="Rendement op boekwaarde" periode={b.boekjaar && `winst ${b.boekjaar}`} link={link}
-      getal={<Getal v={rendement} eenheid="%"/>}
-      vergelijking={[reden(rendement), opKoers.waarde != null
+        b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}. ${zonderPunt(b.grens_reden!)}`, terugval, achterstand] }],
+    ["Rendement op boekwaarde", { periode: b.boekjaar && `winst ${b.boekjaar}`,
+      link,
+      getal: <Getal v={rendement} eenheid="%"/>,
+      vergelijking: [reden(rendement), opKoers.waarde != null
         ? groot(metGrens(opKoers, `${punt(opKoers.waarde)}% op de koers van ${dag(bw.datum!)}`)) + (rendement.waarde == null ? "." : "")
         : opKoers.reden === rendement.reden ? undefined
-          : opKoers.reden === kb.reden ? "Op de koers open om dezelfde reden als koers / boekwaarde." : `Op de koers open. ${opKoers.reden}`].filter(Boolean).join(" ")}
-      status={["na belasting, voor gewone aandeelhouders, op de eindstand",
+          : opKoers.reden === kb.reden ? "Op de koers open om dezelfde reden als koers / boekwaarde." : `Op de koers open. ${opKoers.reden}`].filter(Boolean).join(" "),
+      status: ["na belasting, voor gewone aandeelhouders, op de eindstand",
         b.winst?.grens && `winst ${metGrens(b.winst, bedrag(b.winst.waarde!))}. ${zonderPunt(b.winst.grens_reden!)}`,
-        b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}`]}/>
-    <Tegel naam="Koers / winst" periode={winst.boekjaar && `winst ${winst.boekjaar}`}
-      getal={<Getal v={kw}/>}
-      vergelijking={kw.waarde ? `Koers ${perAandeel(kw.koers!, koers.valuta!)} tegenover ${perAandeel(jaar!.waarde!, winst.valuta!)} winst per aandeel`
-        : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`}
-      status={[kw.terugval && `Berekend op ${dag(kw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`,
+        b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}`] }],
+    ["Koers / winst", { periode: winst.boekjaar && `winst ${winst.boekjaar}`,
+      getal: <Getal v={kw}/>,
+      vergelijking: kw.waarde ? `Koers ${perAandeel(kw.koers!, koers.valuta!)} tegenover ${perAandeel(jaar!.waarde!, winst.valuta!)} winst per aandeel`
+        : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
+      status: [kw.terugval && `Berekend op ${dag(kw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`,
         kw.waarde && !kw.terugval && `koers van ${dag(kw.datum!)}`,
-        winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten"]}/>
-  </ul>;
+        winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten"] }],
+  ];
 }
 
 /** De berekening van boven naar beneden, met per bedrag zijn herkomst. */

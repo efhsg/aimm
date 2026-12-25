@@ -7,12 +7,12 @@ import { Melding } from "./melding";
 import { Historiegrafiek, berekend, historiebanden, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
-import { Jaarstaven, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
+import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
 import { Aantalbron, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, afwijking, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
-import { Tegel } from "./verdienkracht/kerncijfers";
+import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
@@ -204,8 +204,7 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
 
 function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstand?: string; verdienkracht: string }) {
   const { koers, winst, koers_winst: kw, twaalf_maanden: twaalf, gemiddelde_winst: gem, aantal, beurswaarde: bw } = a;
-  const { jaar } = winst;
-  const voortgezet = winst.voortgezet && jaar?.waarde != null && "Winst uit voortgezette activiteiten";
+  const { reden: jaarreden, terugval, voortgezet } = jaarwinst(a);
   const { banden, reden: zonderBand } = historiebanden(a.historie);
   const koersdag = kw.datum ?? twaalf?.koers_winst?.datum ?? gem.koers_winst?.datum ?? koers.datum;
   const punten: Schaalpunt[] = [
@@ -218,12 +217,11 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     <Tegel naam={punten.length > 1 ? `Koers / winst, op ${punten.length > 2 ? "drie" : "twee"} winsten` : "Koers / winst"}
       getal={<>
         {koersdag && <small className="muted">koers van {dag(koersdag)}</small>}
-        {!kw.waarde && <>{kw.niet_zinvol ? <span className={styles.ontbreekt}>Niet zinvol</span> : ontbreekt}
-          <span>{kw.reden}{kw.niet_zinvol && ` Winst per aandeel over ${jaar!.jaar}: ${perAandeel(jaar!.waarde!, winst.valuta!)}.`}</span></>}
+        {!kw.waarde && <>{kw.niet_zinvol ? nietZinvol : ontbreekt}<span>{jaarreden}</span></>}
       </>}
       beeld={<Winstschaal banden={banden} punten={punten}/>}
       vergelijking={[verschilzin(gem), banden.length > 0 && "Aan het eind van een boekjaar was het jaar zelf net afgelopen; de winst van het jaar ervoor was toen ongeveer twaalf maanden oud."].filter(Boolean).join(" ")}
-      status={[zonderBand, kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), achterstand]}
+      status={[zonderBand, terugval, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), achterstand]}
       link={twaalf?.ophalen ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined}/>
     <Tegel naam={staafnaam(gem)} periode={gem.valuta}
       getal={<div className={styles.metvlak}>
@@ -241,8 +239,44 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
   </ul>;
 }
 
+const nietZinvol = <span className={styles.ontbreekt}>Niet zinvol</span>;
+
+/** Waarom koers / winst op de jaarwinst openblijft, en wat haar begrenst. */
+function jaarwinst({ koers, winst, koers_winst: kw }: Prijsanalyse) {
+  const { jaar } = winst;
+  return {
+    reden: kw.waarde ? undefined : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel over ${jaar!.jaar}: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
+    terugval: kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`,
+    voortgezet: winst.voortgezet && jaar?.waarde != null && "Winst uit voortgezette activiteiten",
+  };
+}
+
+/** De prijsmaatstaven van een reguliere onderneming zonder beeld: elk getal apart, met wat het begrenst. */
+export function prijsmaatstaven(a: Prijsanalyse): Record<"jaarwinst" | "gemiddelde" | "kasrendement", Tegelinhoud> {
+  const { koers, winst, koers_winst: kw, gemiddelde_winst: gem, kasrendement: kas } = a;
+  const { reden, terugval, voortgezet } = jaarwinst(a);
+  const eerder = (datum?: string) => datum && datum !== koers.datum && `koers van ${dag(datum)}`;
+  const gkw = gem.koers_winst;
+  return {
+    jaarwinst: { periode: winst.boekjaar && `winst ${winst.boekjaar}`, vergelijking: reden,
+      getal: kw.waarde ? <strong>{percentage(Number(kw.waarde))}</strong> : kw.niet_zinvol ? nietZinvol : ontbreekt,
+      status: [kw.waarde && `winst ${oud(kw.leeftijd!)}`, eerder(kw.datum), terugval, voortgezet] },
+    gemiddelde: { periode: !!gem.mee?.length && `gemiddelde winst ${jarenreeks(gem.mee)}`, vergelijking: verschilzin(gem),
+      getal: gkw?.waarde ? <strong>{metStatus(kwstatus(gem), gemiddeldgetal(gem))}</strong> : gkw?.niet_zinvol ? nietZinvol : ontbreekt,
+      status: [gemiddeldregel(gem), gkw?.waarde && eerder(gkw.datum), voortgezet, ...buitenGemiddelde(gem)] },
+    kasrendement: { ...kasrendement(kas, koers.datum),
+      ...kas.waarde != null && { status: [...kasrendement(kas, koers.datum).status, ...buitenKas(kas).map(regel => `gemiddelde: ${regel}`)] } },
+  };
+}
+
+/** Elk jaar dat niet in de gemiddelde kas telt, met de reden. */
+const buitenKas = (k: Prijsanalyse["kasrendement"]) =>
+  perTekst(Object.entries(k.gemiddeld?.uitgesloten ?? {})).map(([jaren, reden]) => `${jaren} telt niet mee: ${klein(reden)}`);
+
+const Kasrendement = ({ k, koersdag }: { k: Prijsanalyse["kasrendement"]; koersdag?: string }) => <Tegel naam="Kasrendement" {...kasrendement(k, koersdag)}/>;
+
 /** De kas van het laatste boekjaar en van gemiddeld vijf jaar tegenover dezelfde beurswaarde, met elk voorbehoud van de kas. */
-function Kasrendement({ k, koersdag }: { k: Prijsanalyse["kasrendement"]; koersdag?: string }) {
+function kasrendement(k: Prijsanalyse["kasrendement"], koersdag?: string): Tegelinhoud {
   const { kasmaat: maat, gemiddeld: gem } = k;
   const vergeleken = gem?.waarde != null;
   const markeringen = [...new Set([...maat?.markeringen ?? [], ...vergeleken ? gem.kasmaat?.markeringen ?? [] : []])];
@@ -250,16 +284,19 @@ function Kasrendement({ k, koersdag }: { k: Prijsanalyse["kasrendement"]; koersd
   const betalingen = vergeleken ? ontbrekendeBetalingen(gem.kasmaat, gem.jaren!.length) : ontbrekendeBetalingen(maat, 1);
   const overig = [...voorbehoud(maat && { ...maat, voor: [] }, k.valuta),
     ...vergeleken ? (gem.kasmaat?.onzeker ?? []).filter(t => !maat?.onzeker.includes(t)).map(t => `gemiddelde: ${klein(t)}`) : []];
-  return <Tegel naam="Kasrendement" periode={k.jaar && `kas ${k.jaar}`}
-    getal={k.waarde == null ? ontbreekt
-      : <strong>{k.grens && <small>{k.grens} </small>}{circa(maat?.markeringen)}{punt(k.waarde)}%</strong>}
-    vergelijking={k.waarde == null ? k.reden : vergeleken
+  return { periode: k.jaar && `kas ${k.jaar}`,
+    getal: k.waarde == null ? ontbreekt
+      : <strong>{k.grens && <small>{k.grens} </small>}{circa(maat?.markeringen)}{punt(k.waarde)}%</strong>,
+    vergelijking: k.waarde == null ? k.reden : vergeleken
       ? `${gem.kasmaat?.grens ? `${groot(gem.kasmaat.grens)} ` : ""}${circa(gem.kasmaat?.markeringen)}${punt(gem.waarde!)}% met de gemiddelde kas over ${jarenreeks(gem.jaren!)}`
-      : gem?.reden}
-    status={k.waarde == null ? [] : [
+      : gem?.reden,
+    status: k.waarde == null ? [] : [
       k.terugval && `Berekend op ${dag(k.datum!)}; voor ${dag(koersdag!)} ontbreekt nog de wisselkoers`,
-      geschat(markeringen) && "≈: geschat", afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)]}/>;
+      geschat(markeringen) && "≈: geschat", afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)] };
 }
+
+/** Wat een kasrendement niet laat zien. */
+export const KASRENDEMENT_GRENS = "De kas is van de hele groep, dus ook van aandeelhouders in deels eigen dochters. Aandelenbeloning is er niet van afgetrokken.";
 
 /** Koers / winst aan het eind van de laatste boekjaren op twee winsten, naast de laatste. Zonder oordeel: dat volgt pas bij de waardering. */
 function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean }) {
@@ -291,8 +328,7 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
           niet bevestigd; oudere koersen kunnen bij een voorganger horen.</p>}
         <p className="muted">Een hoge waarde kan ook door een lage winst komen. De eigen historie bewijst niet dat een prijs terecht is.</p>
       </>}
-      {kas.waarde != null && <p className="muted">Kasrendement: de kas is van de hele groep, dus ook van aandeelhouders in deels eigen
-        dochters. Aandelenbeloning is er niet van afgetrokken.</p>}
+      {kas.waarde != null && <p className="muted">Kasrendement: {klein(KASRENDEMENT_GRENS)}</p>}
     </div>
     {h.reden === undefined && <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> per boekjaar</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
@@ -397,7 +433,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     {kas.gemiddeld?.bedrag && <Rij grondslag status="berekend" naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "Kas na leases en rente", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)}
       bedrag={`${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${miljoenbedrag(kas.gemiddeld.bedrag)} ${kas.valuta}`}
       stappen={[ontbrekendeBetalingen(kas.gemiddeld.kasmaat, kas.gemiddeld.jaren!.length),
-        ...perTekst(Object.entries(kas.gemiddeld.uitgesloten)).map(([jaren, reden]) => `${jaren} telt niet mee: ${klein(reden)}`)]}/>}
+        ...buitenKas(kas)]}/>}
     <Rekendagrij r={kas.beurswaarde || uitkering.reden !== undefined ? kas : uitkering.rendement}
       valuta={kas.valuta ?? (uitkering.reden === undefined ? uitkering.jaren.at(-1)!.valuta : undefined)}/>
     <Rij status="berekend" naam="Kasrendement" uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],

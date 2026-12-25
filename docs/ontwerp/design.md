@@ -2,7 +2,7 @@
 
 Voor wie een nieuw scherm ontwerpt of bouwt. Dit document legt de keuzes uit.
 De waarden staan alleen in [globals.css](../../frontend/app/globals.css).
-Het beschrijft de app van december 2026: **Mijn aandelen** en per aandeel **Verdienkracht** en **Prijs**.
+Het beschrijft de app van december 2026: **Mijn aandelen**, per aandeel **Verdienkracht** en **Prijs**, en de [vergelijking](#vergelijking) van twee aandelen.
 Spreekt een ouder ontwerp de code tegen, dan geldt de code.
 De spec van een nieuw scherm verwijst hiernaar.
 
@@ -189,6 +189,20 @@ lopende boekjaar tot en met het laatste bericht (donker). Een deel van een jaar 
 de statusregel beide bedragen en “niet op jaarbasis”. Een verlies ligt gearceerd onder de nullijn. Zonder bericht ontbreekt het vlak.
 Zie [twaalfmaanden.tsx](../../frontend/app/twaalfmaanden.tsx).
 
+### Vergelijking
+
+**Vergelijk met…** in de kop van een aandeel klapt een lijst met links uit. De gekozen vergelijking heeft een eigen adres.
+Zie [vergelijking.tsx](../../frontend/app/vergelijking.tsx).
+
+- Eén tabel met links de maatstaf en per bedrijf een kolom. De kolomkop noemt wat voor het hele bedrijf geldt: einde van het laatste
+  boekjaar, grondslag, valuta, koersdatum en elke melding van de eigen pagina. De groepen zijn Kwaliteit, Groei en Prijs.
+- Een cel bevat dezelfde inhoud als de tegel of kaart op de eigen pagina, zonder beeld: het getal met zijn periode, de vergelijking in woorden en
+  de status met een gestreepte streep links. Er is geen kaart eronder, dus elke reden staat er voluit, één per regel.
+- Het getal is `--fs-5`. De hele cel is één link naar de kaart met de herkomst, ook het gemiddelde en de bedragen in een voorbehoud.
+  **Bekijk bedragen** staat daar dan open.
+- Er is geen kleur, rangorde of berekend verschil tussen de bedrijven. Bij verschillende financiële modellen staat er een melding in plaats van de tabel.
+- Tot 800 px staan beide cellen per maatstaf onder elkaar, elk met de naam van het bedrijf.
+
 ### Opbouw van een tegel
 
 De regels staan in een vaste volgorde onder elkaar:
@@ -340,7 +354,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
    economische waarde en vereiste prestatie. Voor de laatste twee is er nog geen vorm.
 2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
    toekomstig jaar eruitziet naast een feit.
-3. **Alleen vergelijking met de eigen historie.** Koers / winst staat naast eerdere boekjaren. Een vergelijking met andere bedrijven heeft nog geen vorm.
+3. **Geen grafiek voor twee bedrijven.** De [vergelijking](#vergelijking) toont getallen in een tabel, zonder verloop per jaar.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 
 ### Tegenstrijdig in de code

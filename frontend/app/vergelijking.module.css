@@ -1,0 +1,165 @@
+.pagina {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.kruimelpad a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Kiezen brengt mij naar een andere pagina: een lijst met links achter een knop. */
+.keuze {
+  position: relative;
+}
+
+.pagina > .keuze {
+  margin-bottom: var(--s4);
+}
+
+.keuze summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.keuze summary:hover {
+  background: var(--elevated);
+}
+
+.keuze > :is(ul, p) {
+  width: min(24rem, 90vw);
+  margin: var(--s1) 0 0;
+  padding: var(--s1) var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.keuze li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.koppen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--s5);
+}
+
+.naam {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
+.feiten {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.kaart {
+  overflow: hidden;
+}
+
+.tabel {
+  table-layout: fixed;
+  margin: 0;
+}
+
+.tabel thead th {
+  font-weight: 400;
+}
+
+.tabel thead th:first-child {
+  width: 22%;
+}
+
+.tabel .groep th {
+  padding-top: var(--s4);
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
+.tabel th small {
+  display: block;
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.cel {
+  display: block;
+  text-decoration: none;
+}
+
+.klik, .cel:hover .status {
+  text-decoration: underline;
+}
+
+.getal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+}
+
+.getal strong {
+  font-size: var(--fs-5);
+  line-height: 1.4;
+}
+
+.getal small {
+  font-size: var(--fs-3);
+  font-weight: 400;
+}
+
+.status {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s2);
+  border-left: 2px dashed var(--border-strong);
+  font-size: var(--fs-2);
+  list-style: none;
+}
+
+.status li + li {
+  margin-top: var(--s1);
+}
+
+/* Op een telefoon staan beide getallen per maatstaf onder elkaar, elk met de naam van het bedrijf. */
+@media (max-width: 800px) {
+  .tabel, .tabel :is(thead, tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  .tabel thead th:first-child {
+    display: none;
+  }
+
+  .tabel tbody tr {
+    padding: var(--s2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .tabel tbody tr :is(th, td) {
+    padding-block: var(--s1);
+    border-bottom: none;
+  }
+
+  .tabel td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-size: var(--fs-2);
+    font-weight: 600;
+  }
+}

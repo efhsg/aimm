@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
+import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
 
@@ -101,7 +102,12 @@ function Aandelen() {
   }
 
   const gekozen = lijst?.find(a => String(a.id) === selectie);
-  if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad}/>;
+  if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
+
+  const vergelijk = adresdelen.has("vergelijk");
+  const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
+  if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
+    aandelen={[links, rechts]} lijst={lijst!}/>;
 
   return (
     <section>
@@ -114,6 +120,7 @@ function Aandelen() {
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}
+      {vergelijk && lijst && <Melding soort="info" kop="Deze vergelijking is niet te tonen.">Kies twee verschillende aandelen die in Mijn aandelen staan.</Melding>}
       {bestaand && <Melding soort="info" kop={`${bestaand.naam} staat al in Mijn aandelen.`}>
         Notering: {bestaand.ticker} · {bestaand.beursnaam ?? bestaand.beurs} · {bestaand.valuta}.
       </Melding>}
