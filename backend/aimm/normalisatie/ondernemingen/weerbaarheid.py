@@ -207,6 +207,8 @@ def _toelichting(deel, verslag, bron):
         extra["in_mogelijk"] = True
     if deel.soort == MOGELIJK and (breder := sorted(breed for breed, smal in verslag.ankers if smal == deel.begrip)):
         extra["ankers"] = [_naam(bron, verslag, t) for t in breder]
+        if smaller := sorted(smal for breed, smal in verslag.ankers if breed == deel.begrip):
+            extra["bevat"] = [_naam(bron, verslag, t) for t in smaller]
     return extra
 
 

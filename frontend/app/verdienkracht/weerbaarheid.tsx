@@ -432,6 +432,8 @@ const BEWERKING = {
   onderdelen: "berekend: het verslag meldt dit bedrag alleen per bedrijfsonderdeel; AIMM telt de onderdelen op",
 } as const;
 
+const aangehaald = (namen: string[]) => namen.map(n => `“${n}”`).join(" en ");
+
 /** Per post eerst wat AIMM met het bedrag deed, daarna de feiten zoals het verslag ze meldt. */
 function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
   if (!posten?.length) return null;
@@ -440,7 +442,7 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
       {p.bewerking && <p>{p.naam} · <strong>{miljoenbedrag(p.waarde)} {p.eenheid}</strong> · {BEWERKING[p.bewerking]}.</p>}
       {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`,
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
-      {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het alleen aan {p.ankers.map(a => `“${a}”`).join(" en ")}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
+      {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het aan {aangehaald(p.ankers)}{p.bevat && ` en noemt ${aangehaald(p.bevat)} als onderdeel`}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
         {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && "Afgetrokken"].filter(Boolean).join(" · ")}</strong></p>}
         <Winstbron feit={f}/></Fragment>)}</div>)}</>;

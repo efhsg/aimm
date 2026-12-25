@@ -17,7 +17,7 @@ Het cijferpakket, de opdracht voor een specialist en **Bespreek deze kaart** geb
 | Dekking, oordeel, krapste jaar en "stel" | `analyse/weerbaarheid.py` |
 | Beeld en tekst | `frontend/app/verdienkracht/weerbaarheid.tsx` |
 
-`PUBLICATIEKEUZE` is 128 en `ANALYSEVERSIE` 35. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
+`PUBLICATIEKEUZE` is 129 en `ANALYSEVERSIE` 35. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
 
 ## Uitkomst van de acceptatieproeven
 
@@ -66,8 +66,8 @@ dat begrip zelf zegt: eerst uit de posten ernaast, daarna uit gelijke bedragen i
 
 **Wat nu beslist.** Alleen de gebruikte publicatie. De overdracht tussen verslagen is op alle drie plaatsen verwijderd.
 
-- **Verplichtingen.** De soort staat vast als alle bredere, of alle samengevoegde, standaardankers van één soort zijn en geen anker of eigen
-  rekenrelatie een andere soort laat zien. Anders volgt de post zijn uitsplitsing, of telt hij alleen in hoogstens. Herkomst noemt dan het anker.
+- **Verplichtingen.** De soort staat vast als alle bredere standaardankers van één soort zijn en geen standaardpost in de eigen
+  rekenrelaties van een andere of onbekende soort is. Anders volgt de post zijn uitsplitsing, of telt hij alleen in hoogstens. Herkomst noemt dan het anker.
 - **Rente.** Naast de brutorente telt alleen het standaardbegrip voor leaserente, als het in dezelfde som dezelfde kant op werkt. Een eigen last
   in het rentesaldo telt niet mee, maar kan wel rente zijn: de rente is dan minstens en de dekking hoogstens. Een eigen bate doet niets.
 - **Betaalde rente.** De leaserente telt alleen als het verslag haar zelf aan de leasebetaling verankert.
@@ -94,7 +94,33 @@ Het krapste jaar heet nu "laagste bovengrens", omdat de latere jaren lager kunne
 
 **Gevolg bij Air Liquide.** 2020 en 2021 zijn open. De laagste schatting is nu ≈ 15,9 in 2022 in plaats van ≈ 12,5 in 2020.
 
-Bij de andere 19 van de 22 ondernemingen bleven alle bedragen, grenzen en oordelen gelijk.
+Bij de andere 19 van de 22 ondernemingen bleven in dat herstel alle bedragen, grenzen en oordelen gelijk.
+
+## Herstel van R4
+
+**Aanname.** Een deel dat in een post zit, bewijst wat de hele post is.
+
+| Waar zij besliste | Gevolg |
+|---|---|
+| Een smaller anker bepaalde de soort van een eigen post | een subtotaal met 40 leningen en 60 overige financiële verplichtingen was geheel zeker (R4-F1) |
+| Een zeker deel van de post waarnaar een lease verwijst | 5 opgelopen rente gold als bewijs dat de lease al meetelde (R4-F2) |
+| Opgelopen rente of een deposito naast leningen die leases uitsluiten | de leases heetten "in de leningen", hoewel geen post ze kan bevatten |
+
+**Wat nu beslist.** Een smaller anker telt niet meer als bewijs voor de hele post; Herkomst noemt het wel als onderdeel. Een lease telt alleen
+als al meegenomen wanneer de post waarnaar het verslag verwijst geheel zeker is, of een zekere post leases kan bevatten. Opgelopen rente en
+deposito's kunnen dat niet.
+
+| Proef | Eerst | Nu |
+|---|---|---|
+| Eigen post van 40 leningen en 60 overig financieel, smaller anker leningen, 80 kas | 100, tekort | 40–100, onzeker |
+| Dezelfde post met een breder anker leningen | 100, tekort | 40–100, onzeker: de uitsplitsing beslist |
+| 60 leningen, 100 overig met daarin 5 rente en een verwezen lease van 30, 80 kas | 65–160, onzeker | 95–160, tekort |
+
+Over de 22 ondernemingen veranderden twee uitkomsten, zonder ander oordeel:
+
+- **Airbus, alle jaren.** De eigen financieringsposten hebben alleen een gemengd subtotaal als breder anker. Leningen en leases zijn smallere ankers.
+  De ondergrens vervalt; de bovengrens blijft. Kort 2025 is hoogstens 10.409 in plaats van 5.186–10.409. De kas van 14.128 volstaat nog steeds, minstens 1,36 keer.
+- **Alphabet 2023.** De financiële lease van 283 telt nu mee naast de operationele lease in dezelfde post: 3.074–42.771 in plaats van 2.791–42.771. Overschot blijft.
 
 ## Verschillen met de spec
 
@@ -122,11 +148,12 @@ De spec volgt nu de cache-uitkomsten voor Iberdrola, Walmart en Air Liquide. De 
 ## Bewijs
 
 - 22 ondernemingen genormaliseerd en geanalyseerd uit de broncache, over alle jaren.
-- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 338 tests slagen.
+- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 341 tests slagen.
 - `test_weerbaarheid.py` bewaakt: financiering die niet bewezen is, bewijst nooit een tekort of overschot (ook bij een eigen post met en zonder
-  uitsplitsing), een belegging binnen een belegging telt eenmaal, een negatief jaar sluit betaalde rente overal uit, en naast de brutorente
+  uitsplitsing, en met een breder of smaller anker), opgelopen rente bewijst niet dat een lease al telt, een belegging binnen een belegging telt eenmaal, een negatief jaar sluit betaalde rente overal uit, en naast de brutorente
   telt alleen bewezen leaserente.
-- Browserproef op deze versie: Iberdrola en Air Liquide op 390 pixels en Walmart op 1100, met Herkomst. Geen fouten.
+- Browserproef op deze versie: Airbus 2025 en Alphabet 2023 op 390 pixels, met Herkomst. Geen fouten.
+- Browserproef na R3: Iberdrola en Air Liquide op 390 pixels en Walmart op 1100, met Herkomst. Geen fouten.
 - Herkomst nagerekend na de eerste ronde: bij alle 3.617 posten van de 22 ondernemingen sluit het rekenbedrag op de gemelde feiten.
 - Browserproef na de eerste ronde: Sligro, Disney, Ford, Shell en Iberdrola op 1100 pixels, Sligro en Disney ook op 390. Geen fouten in de browser.
 - Eerdere browserproef, vóór het herstel, in de eigen testomgeving met 13 ondernemingen, op 1100, 800 (donker) en 390 pixels breed. Bij Shell geeft de keuze voor 5 of 10 jaar

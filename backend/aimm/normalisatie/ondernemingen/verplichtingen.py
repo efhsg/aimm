@@ -9,6 +9,7 @@ of de posten ernaast.
 from decimal import Decimal
 from typing import NamedTuple
 
+from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
 from ..xbrl import bereik
 
 ZEKER, MOGELIJK, UITGESLOTEN = "zeker", "mogelijk", "uitgesloten"
@@ -28,6 +29,8 @@ class Begrippen:
         self.leases = frozenset(tabel["leases"])
         self.zonder_leases = frozenset(tabel.get("leningen_zonder_leases", ()))
         self.financieel = frozenset(tabel["leningen"]) | self.zonder_leases | self.leases | frozenset(tabel["overig_financieel"])
+        # Deze begrippen kunnen geen lease bevatten die het verslag apart noemt.
+        self.nooit_lease = self.zonder_leases | self.leases | frozenset(tabel["overig_financieel"])
         self.handelsschulden, self.derivaten = frozenset(tabel["handelsschulden"]), frozenset(tabel["derivaten"])
         self.verkoopgroep, self.eigen_vermogen = frozenset(tabel["verkoopgroep"]), frozenset(tabel["eigen_vermogen"])
         self.uitgesloten = self.handelsschulden | self.derivaten | self.verkoopgroep | frozenset(tabel["niet_financieel"])
@@ -36,19 +39,13 @@ class Begrippen:
         return UITGESLOTEN if begrip in self.uitgesloten else ZEKER if begrip in self.financieel else None
 
     def eigen(self, ankers):
-        """De bewezen soort van elk eigen begrip in deze publicatie. Zij staat vast als alle bredere, of alle samengevoegde,
-        standaardbegrippen van één soort zijn en geen enkel anker van de andere soort is."""
-        naar = {}  # begrip -> (bredere, smallere begrippen)
+        """De bewezen soort van elk eigen begrip in deze publicatie: die van al zijn bredere standaardbegrippen. Een smaller begrip
+        bewijst alleen wat er ook in zit, niet wat de hele post is."""
+        breder = {}
         for breed, smal in ankers:
-            naar.setdefault(smal, (set(), set()))[0].add(breed)
-            naar.setdefault(breed, (set(), set()))[1].add(smal)
-        uit = {}
-        for post, kanten in naar.items():
-            soorten = [{self.soort(t) for t in kant} for kant in kanten]
-            geraakt = set().union(*soorten) - {None}
-            if not self.soort(post) and len(geraakt) == 1 and geraakt in soorten:
-                uit[post] = next(iter(geraakt))
-        return uit
+            breder.setdefault(smal, set()).add(self.soort(breed))
+        return {post: next(iter(soorten)) for post, soorten in breder.items()
+                if not self.soort(post) and len(soorten) == 1 and None not in soorten}
 
 
 class Deel(NamedTuple):
@@ -130,14 +127,15 @@ class _Balans:
         self.andere = [c for _, (_, c) in sorted(staten.items()) if c is not cal]
 
     def _soort(self, post):
-        """De soort volgens de koppeltabel, of die van een eigen begrip als zijn eigen rekenrelaties haar niet tegenspreken."""
+        """De soort volgens de koppeltabel, of die van een eigen begrip als zijn eigen rekenrelaties haar niet tegenspreken.
+        Elk standaardbegrip van een andere of onbekende soort in die relaties spreekt haar tegen: dan beslist de uitsplitsing."""
         if (soort := self.b.soort(post)) or post not in self.eigen:
             return soort
         soort = self.eigen[post]
         for cal in (self.cal, *self.andere):
             for t in bereik(cal, [post]) - {post}:
                 ander = self.b.soort(t) or self.eigen.get(t)
-                if ander not in (None, soort) and self.feiten.get(t, (None,))[0]:
+                if ander != soort and (ander or voorvoegsel(t) in (IFRS, US_GAAP)) and self.feiten.get(t, (None,))[0]:
                     return None
         return soort
 
@@ -213,8 +211,8 @@ def met_leases(begrippen, feiten, staten, delen, waarden, plaatsen, alleen_kort)
         def ruimte():
             return sum(-d.bedrag if d.in_mogelijk else d.bedrag for d in passend() if d.soort == MOGELIJK or d.in_mogelijk)
 
-        if any(d.soort == ZEKER and (verwezen or d.begrip not in begrippen.zonder_leases | begrippen.leases) for d in passend()):
-            continue  # de lease zit volgens de verwijzing al in een zekere schuldpost, of kan er al in zitten
+        if any(d.soort == ZEKER and (d.begrip in verwezen or d.begrip not in begrippen.nooit_lease) for d in passend()):
+            continue  # de lease zit volgens de verwijzing in een post die geheel zeker is, of kan al in een zekere post zitten
         totaal, posten = sum(b for _, b in leases), {d.post for d in passend()}
         if verwezen and posten and all(d.soort == UITGESLOTEN for d in passend()):
             delen = delen + [Deel(t, b, ZEKER, passend()[0].kort, passend()[0].post, ((t, None, b, 1),)) for t, b in leases]
@@ -241,7 +239,7 @@ def band(begrippen, delen, leasebewijs, volledig):
     leningen = [d for d in zeker if d.begrip not in begrippen.leases]
     if leasebewijs and zeker and not mogelijk and len(leningen) == len(zeker):
         # Alle andere posten sluiten leases uit. Zij zitten dus in de leningen, tenzij ook die ze uitsluiten.
-        if all(d.begrip in begrippen.zonder_leases for d in leningen):
+        if all(d.begrip in begrippen.nooit_lease for d in leningen):
             uit["hoog"] = None
             uit["uitleg"] = "Het verslag noemt leases, maar geen balanspost kan ze bevatten. Alleen het zekere deel telt."
         else:

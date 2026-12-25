@@ -29,11 +29,12 @@ _PUB = namedtuple("Pub", "referentie verslagperiode gepubliceerd bekend_op")("a"
     # Wat naast een eigen post staat, bewijst niet wat erin zit. Haar eigen rekenrelaties wel.
     ("80", {EIGEN: 100, HANDEL: 40, DERIVAAT: 10, REST: 30}, (None, "130"), "onzeker"),
     ("80", {EIGEN: {HANDEL: 60, LENING: 40}, DERIVAAT: 10, REST: 30}, ("40", "70"), "overschot"),
+    ("80", {EIGEN: {LENING: 40, REST: 60}}, ("40", "100"), "onzeker"),
 ])
 @pytest.mark.parametrize("anker", ["ifrs-full:CurrentFinancialLiabilities", "ifrs-full:Borrowings"])
 def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oordeel, anker):
     if anker == "ifrs-full:Borrowings" and posten.get(EIGEN) == 100:
-        grenzen, oordeel = ("100", "130"), "tekort"  # deze verankering bewijst zelf dat de post een lening is
+        grenzen, oordeel = ("100", "130"), "tekort"  # een breder anker bewijst de hele post, een smaller alleen een deel
     delen_van = {post: w for post, w in posten.items() if isinstance(w, dict)}
     posten = {post: sum(w.values()) if post in delen_van else w for post, w in posten.items()}
     begrippen, kort = Begrippen(_TABEL), _TABEL["kortlopend"][0]
@@ -41,11 +42,23 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
     feiten = {t: (Decimal(w), Decimal(0)) for t, w in {**posten, **{k: w for d in delen_van.values() for k, w in d.items()}, kort: totaal, _TABEL["passiva"]: totaal}.items()}
     staten = {"balans": ({}, {_TABEL["passiva"]: {kort: 1}, kort: dict.fromkeys(posten, 1),
                          **{post: dict.fromkeys(d, 1) for post, d in delen_van.items()}})}
-    delen, waarden = opbouw(begrippen, feiten, staten, {(anker, EIGEN)}, lambda _: {}, True, set())
+    delen, waarden = opbouw(begrippen, feiten, staten, {(anker, EIGEN), (EIGEN, LENING)}, lambda _: {}, True, set())
     delen, volledig, _ = met_leases(begrippen, feiten, staten, delen, waarden, {}, True)
     uit = band(begrippen, delen, False, volledig)
     assert (uit["laag"], uit["hoog"]) == grenzen
     assert _kasdekking({"waarde": kas}, uit)["oordeel"] == oordeel
+
+
+def test_opgelopen_rente_in_een_post_bewijst_niet_dat_de_lease_daar_al_telt():
+    tabel = koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]
+    kort, passiva, (lijst, lease) = tabel["kortlopend"][0], tabel["passiva"], next(iter(tabel["leaseplaatsen"].items()))
+    lening, overig, rente = "us-gaap:LongTermDebtCurrent", "us-gaap:OtherLiabilitiesCurrent", "us-gaap:InterestPayableCurrent"
+    feiten = {t: (Decimal(w), Decimal(0)) for t, w in {passiva: 160, kort: 160, lening: 60, overig: 100, rente: 5, lease: 30}.items()}
+    staten = {"balans": ({}, {passiva: {kort: 1}, kort: {lening: 1, overig: 1}}), "toelichting": ({}, {overig: {rente: 1}})}
+    delen, waarden = opbouw(Begrippen(tabel), feiten, staten, (), lambda _: {}, True, set())
+    delen, volledig, _ = met_leases(Begrippen(tabel), feiten, staten, delen, waarden, {lijst: {overig}}, True)
+    uit = band(Begrippen(tabel), delen, True, volledig)
+    assert (uit["laag"], uit["hoog"]) == ("95", "160")
 
 
 def test_een_belegging_binnen_een_getelde_belegging_telt_eenmaal():

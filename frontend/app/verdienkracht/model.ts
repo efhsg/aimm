@@ -276,6 +276,8 @@ export type Balanspost = {
   begrip: string; naam: string; waarde: string; eenheid: string; in_post?: string; in_mogelijk?: true;
   /** De bredere begrippen waaraan het verslag dit eigen begrip koppelt, als die niet bewijzen dat het financiering is. */
   ankers?: string[];
+  /** De smallere begrippen die volgens het verslag in deze post zitten, zonder eigen bedrag. */
+  bevat?: string[];
   bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };
