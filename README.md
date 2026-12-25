@@ -64,7 +64,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   [Analyse](backend/aimm/analyse/uitkering.py) zet ze tegenover de beurswaarde en de kas na leases en rente.
   [Vereiste groei](backend/aimm/analyse/vereistegroei.py) rekent uit hoeveel de kas blijvend moet groeien om de koers te verklaren, met de rente op
   tienjaars staatsleningen in de valuta van de kas als grens. Opslag bewaart die rente per valuta in `rentebronnen`. De applicatie haalt haar hoogstens
-  eenmaal per dag op; bij een storing blijft de laatste rente met haar datum gelden.
+  eenmaal per dag op, bij de Treasury zo nodig uit de vorige maand; bij een storing blijft de laatste rente met haar datum gelden.
   Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
   [Normalisatie](backend/aimm/normalisatie/boekwaarde/__init__.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
   aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook

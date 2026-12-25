@@ -49,7 +49,7 @@ def _regel(kas, beurswaarde, rente):
         toets = _toets(groei, laagst, rente, grens, bool(maat["voor"]))
         cellen.append({"eis": eis, "waarde": str(groei * 100), **({"met_ontvangsten": str(laagst * 100)} if extra else {}),
                        **({"toets": toets} if toets else {})})
-    return {**uit, **({"grens": grens} if grens else {}), "cellen": cellen}
+    return {**uit, **({"grens": grens} if grens else {}), **({"ontvangsten_per_jaar": str(extra)} if extra else {}), "cellen": cellen}
 
 
 def _toets(groei, laagst, rente, grens, voor_betaling):

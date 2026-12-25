@@ -23,13 +23,24 @@ def _treasury(inhoud):
             if (dag := rij.findtext(f"{_DATA}NEW_DATE")) and (waarde := rij.findtext(f"{_DATA}BC_10YEAR"))}
 
 
+def _getal(tekst):
+    try:
+        waarde = Decimal(tekst)
+    except InvalidOperation:
+        return None
+    return waarde if waarde.is_finite() else None
+
+
 _LEZERS = {"EUR": _eurostat, "USD": _treasury}
 
 
 def laatste(inhoud, valuta):
-    """(dag, percentage) van de nieuwste dag met een rente."""
+    """(dag, percentage) van de nieuwste dag met een geldige rente. Een dag zonder eindig getal telt als ontbrekend."""
+    reden = f"De bron noemt geen leesbare rente op tienjaars staatsleningen in {valuta}."
     try:
-        dag, waarde = max(_LEZERS[valuta](inhoud).items())
-        return date.fromisoformat(dag).isoformat(), Decimal(waarde)
-    except (AttributeError, ElementTree.ParseError, InvalidOperation, KeyError, TypeError, ValueError) as fout:
-        raise ValueError(f"De bron noemt geen leesbare rente op tienjaars staatsleningen in {valuta}.") from fout
+        for dag, tekst in sorted(_LEZERS[valuta](inhoud).items(), reverse=True):
+            if (waarde := _getal(tekst)) is not None:
+                return date.fromisoformat(dag).isoformat(), waarde
+    except (AttributeError, ElementTree.ParseError, KeyError, TypeError, ValueError) as fout:
+        raise ValueError(reden) from fout
+    raise ValueError(reden)

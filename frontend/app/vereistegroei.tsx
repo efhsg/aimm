@@ -7,12 +7,12 @@ import { BEURSWAARDE } from "./uitkering";
 import { ONZEKER } from "./verdienkracht/groei";
 import { afleiding, circa, geschat, ontbrekendeBetalingen, ontvangsten, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat, Lengte } from "./verdienkracht/model";
-import { bereik, dag, groot, jarenreeks, klein, lengtetekst, miljoen, miljoenen, opsomming, ophaaldatum, perAandeel, perTekst, punt } from "./verdienkracht/notatie";
+import { bereik, dag, groot, jarenreeks, klein, lengtetekst, miljoenen, opsomming, ophaaldatum, perAandeel, perTekst, punt } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
 /** `toets`: wat vaststaat tegenover de rente. Zonder toets is er geen overschrijding, of geen rente om mee te vergelijken. */
 type Cel = { eis: number; waarde: string; met_ontvangsten?: string; toets?: "meer" | "onzeker" | "niet_uitgesloten" };
-type Regel = { jaren?: number[]; reden?: string; grens?: "minstens" | "hoogstens"; cellen?: Cel[] };
+type Regel = { jaren?: number[]; reden?: string; grens?: "minstens" | "hoogstens"; ontvangsten_per_jaar?: string; cellen?: Cel[] };
 type Punt = { bedrag?: string; valuta?: string; basis?: string; status?: string; basis_onzeker?: string[] };
 type Winstgroei = { per_jaar?: string; woorden?: string; reden?: string; geschat?: boolean; lengte?: Lengte; begin: Punt; eind: Punt };
 export type VereisteGroei = {
@@ -177,7 +177,7 @@ function Bedragen({ v, k, lijst }: { v: VereisteGroei; k: Kas; lijst: Rij[] }) {
         <tbody>{lijst.flatMap(r => r.regel.cellen ? [
           <tr key={r.sleutel}>{rijnaam(r)}{r.regel.cellen.map(c => <td key={c.eis}>{celtekst(r, c.waarde, 2)}</td>)}</tr>,
           r.regel.cellen.some(c => c.met_ontvangsten) && <tr key={`${r.sleutel} ruim`}><th scope="row">{r.naam}, met de niet in te delen ontvangsten{r.jaren!.length > 1 &&
-            <small className="muted">{miljoen(Number(r.maat!.ontvangsten) / r.jaren!.length)} miljoen {k.valuta} per jaar</small>}</th>
+            <small className="muted">{miljoenbedrag(r.regel.ontvangsten_per_jaar!)} {k.valuta} per jaar</small>}</th>
             {r.regel.cellen.map(c => <td key={c.eis}>{c.met_ontvangsten && celtekst(r, c.met_ontvangsten, 2)}</td>)}</tr>] : [])}</tbody>
       </table></div>}
       <p>Eigen groei per jaar = (winst in het laatste jaar ÷ winst in het eerste jaar) tot de macht (1 ÷ aantal jaren ertussen) − 1. <a href="#prijsbedragen">Bekijk de herkomst van koers, kas en beurswaarde</a></p>

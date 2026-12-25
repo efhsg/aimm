@@ -8,10 +8,12 @@ _TREASURY = ("https://home.treasury.gov/resource-center/data-chart-center/intere
              "?data=daily_treasury_yield_curve&field_tdr_date_value_month=")
 
 
-def rente(valuta: str, maand: str) -> Antwoord:
-    """De laatste dagen in de euro, of alle dagen van deze maand (JJJJMM) in de dollar."""
+def rente(valuta: str, maand: str | None) -> Antwoord:
+    """De laatste dagen in de euro, of alle dagen van deze maand (JJJJMM) in de dollar. Een maand zonder cijfers is leeg."""
     if valuta == "EUR":
         return haal(_EUROSTAT, "Eurostat", seconden=10)
     if valuta == "USD":
-        return haal(_TREASURY + maand, "US Treasury", accept="application/xml", seconden=10)
+        antwoord = haal(_TREASURY + maand, "US Treasury", accept="application/xml", seconden=10)
+        # De Treasury geeft 404 voor een maand waarin zij nog niets publiceerde. Dat is geen storing.
+        return Antwoord(antwoord.opgehaald_op, b"") if antwoord.status == 404 else antwoord
     raise ValueError(f"Geen bron voor de rente in {valuta}.")

@@ -14,12 +14,13 @@ Het cijferpakket en **Bespreek deze kaart** gebruiken dezelfde uitkomst.
 |---|---|
 | Rente ophalen bij Eurostat (EUR) en US Treasury (USD) | `ophalen/rente.py` |
 | Welke rente bij de kas hoort, en controle van het bestand | `normalisatie/rente.py`, `normalisatie/lezers/rente.py` |
+| Volgorde van opvragen: deze maand, en zonder geldige rente de vorige | `_haal_rente` in `app.py` |
 | Laatste rente per valuta, los van jaarcijfers en broncache | `Renten` in `opslag.py`, tabel `rentebronnen` |
 | Vereiste groei, status tegenover de rente, deel zonder groei | `analyse/vereistegroei.py` |
 | Eigen groei over vijf boekjaren | `winstgroei` in `analyse/groei.py` |
 | Beeld en tekst | `frontend/app/vereistegroei.tsx` |
 
-`PRIJSVERSIE` is 24. Opgeslagen prijzen worden bij de volgende opening bijgewerkt. Jaarstukken worden daarvoor niet opgehaald.
+`PRIJSVERSIE` is 25. Opgeslagen prijzen worden bij de volgende opening bijgewerkt. Jaarstukken worden daarvoor niet opgehaald.
 
 ## Bronproef
 
@@ -41,16 +42,33 @@ In de app van deze worktree, met koersen van 24 december 2026:
 | NextEra | tabel open met reden; eigen groei 17,2 en 16,2% blijft staan |
 | TotalEnergies | "vóór leasebetalingen en betaalde rente"; alle acht percentages "Overschrijding van de rente niet uitgesloten" |
 
-## Afwijking van de spec: Netflix
+## Netflix en ontbrekende betalingen
 
-Proef 2 verwacht "vóór aflossing van financiële leases" en bij de overige percentages "Overschrijding van de rente niet uitgesloten".
-De app toont beide niet. De tegel **Kasrendement** leidt de aflossing over 2021–2025 inmiddels af als nul, en de kaart neemt die status over:
-"afgeleid uit toelichting".
-
+De kaart neemt bij Netflix de status van de tegel **Kasrendement** over: "afgeleid uit toelichting", zonder waarschuwing voor leaseaflossing. De spec volgt dit nu.
 Bewijs over 2025, SEC-indiening 0001065280-26-000034: `us-gaap:LeaseCost` 710,961 miljoen USD is precies `OperatingLeaseCost` 503,637
 plus `ShortTermLeaseCost` 207,324. Er zijn dus geen kosten van financiële leases. Voor 2023 en 2024 geldt dezelfde indiening, voor 2022
-0001065280-25-000044 en voor 2021 0001065280-24-000030. De vijf overschrijdingen blijven gelijk.
-De status "vóór" is daarom beproefd bij TotalEnergies, waar de betalingen werkelijk ontbreken.
+0001065280-25-000044 en voor 2021 0001065280-24-000030.
+De status "vóór" is beproefd bij TotalEnergies, waar de betalingen werkelijk ontbreken.
+
+## Herstel na de review
+
+| Bevinding | Onjuiste aanname | Waar zij besliste | Herstel |
+|---|---|---|---|
+| R1-F1 | Rapportage mag een rekenstap herhalen om hem te tonen | het jaarbedrag bij Bekijk bedragen | Analyse levert `ontvangsten_per_jaar`, het bedrag waarmee zij rekent. Het scherm toont dat: bij Ahold Delhaize 119,6 in plaats van 120 miljoen EUR |
+| R1-F2 | De datum bepaalt of een maand cijfers heeft | de keuze van de maand bij de Treasury | De inhoud beslist. AIMM vraagt deze maand op en alleen zonder geldige rente ook de vorige. Een storing stopt de opvraag. Een oudere rente vervangt nooit een nieuwere |
+| R1-F3 | Wat als getal te lezen is, is een rente | de lezer, de controle na het ophalen en het lezen van een bewaard bestand | De lezer slaat een dag zonder eindig getal over en neemt de dag ervoor. Is er geen geldige dag, dan weigert de controle het bestand. Een onleesbaar bewaard bestand geeft een open rente met reden |
+
+| Proef, met de echte bestanden van de Treasury | Uitkomst |
+|---|---|
+| 5 december, bestand met de dagen tot en met 4 december | 5,01% van 4 december; alleen december opgevraagd |
+| 1 december, december nog leeg | 4,93% van 30 november |
+| Januari 2027, waar de Treasury nu HTTP 404 geeft | 5,04% van 24 december |
+| Netflix, alle waarden NaN, rente al bewaard | melding; rente van 24 december blijft, met dezelfde toets |
+| Netflix, alle waarden NaN, niets bewaard of NaN bewaard | rente open met reden, percentages zonder toets |
+| Ahold Delhaize bij 10% | 598 miljoen over vijf jaar is 119,6 per jaar; 3,54% en 3,18% |
+
+Bij de drie proeven met NaN bleven koers, percentages en alle andere prijsuitkomsten gelijk. De percentages en kasvoorbehouden van Shell, Netflix,
+Ahold Delhaize en TotalEnergies zijn op het scherm na het herstel ongewijzigd.
 
 ## Keuzes
 
@@ -60,8 +78,9 @@ De status "vóór" is daarom beproefd bij TotalEnergies, waar de betalingen werk
 
 ## Bewijs
 
-- Standaardcontrole: 364 tests en de typecontrole slagen. Architectuur: geen schendingen. Opslagcontrole: 36 van 36 leveringen.
-- `test_vereistegroei.py` bewaakt één risico: een te stellige overschrijding van de rente. Het toetst ook dat negatieve kas geen percentage geeft.
+- Standaardcontrole: 368 tests en de typecontrole slagen. Architectuur: geen schendingen. Opslagcontrole vóór het herstel: 36 van 36 leveringen; het herstel raakt die stap niet.
+- `test_vereistegroei.py` bewaakt twee stille risico's: een te stellige overschrijding van de rente, en een achterhaalde of ongeldige rente als grens.
+  Het toetst ook dat negatieve kas geen percentage geeft.
 - Rentestoring nagespeeld bij Netflix. De laatste rente bleef met haar datum staan, koers en percentages bleven gelijk. Zonder opgeslagen rente
   bleven de percentages staan met de reden waarom niet is getoetst. Na herstel kwam de rente terug.
 - Schermproef op 1280 en 375 pixels: niets schuift opzij, alle vier de kolommen zijn leesbaar.

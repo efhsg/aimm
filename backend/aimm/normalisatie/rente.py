@@ -21,19 +21,26 @@ def _valuta(reeks):
 
 
 def bron(reeks, vandaag):
-    """De bron van deze rente met haar soort en identificatie, of niets als AIMM er geen heeft."""
+    """De bron van deze rente met haar soort en identificaties, de nieuwste eerst, of niets als AIMM er geen heeft."""
     valuta = _valuta(reeks)
-    # Een nieuwe maand is bij de Treasury nog leeg; na vijf dagen staat er zeker een handelsdag in.
-    return {f"{SOORT} {valuta}": (SOORT, (valuta, f"{vandaag - timedelta(days=5):%Y%m}"))} if valuta in _BRONNEN else {}
+    # De Treasury levert per maand. Aan het begin van een maand staat de nieuwste rente nog in de vorige.
+    maanden = [f"{dag:%Y%m}" for dag in (vandaag, vandaag - timedelta(days=vandaag.day))] if valuta == "USD" else [None]
+    return {f"{SOORT} {valuta}": (SOORT, [(valuta, maand) for maand in maanden])} if valuta in _BRONNEN else {}
 
 
 def is_rente(bron):
     return bron in {f"{SOORT} {valuta}" for valuta in _BRONNEN}
 
 
-def controleer(bestand, valuta):
-    """ValueError als een zojuist opgehaald bestand geen rente noemt."""
-    laatste(bestand.inhoud, valuta)
+def controleer(bestand, valuta, vorige):
+    """ValueError als een zojuist opgehaald bestand geen rente noemt, of een oudere dan het bewaarde."""
+    dag, _ = laatste(bestand.inhoud, valuta)
+    try:
+        bewaard = laatste(vorige.inhoud, valuta)[0] if vorige else ""
+    except ValueError:
+        bewaard = ""
+    if dag < bewaard:
+        raise ValueError("De bron levert alleen een oudere rente dan de bewaarde.")
 
 
 def normaliseer(reeks, bestanden):
@@ -43,7 +50,11 @@ def normaliseer(reeks, bestanden):
         return {"valuta": valuta, "reden": f"AIMM heeft geen bron voor de rente op tienjaars staatsleningen in {valuta}."}
     if (bestand := bestanden.get(f"{SOORT} {valuta}")) is None:
         return {"valuta": valuta, "reden": f"De rente op tienjaars staatsleningen in {valuta} is nog niet opgehaald."}
-    dag, waarde = laatste(bestand.inhoud, valuta)
+    try:
+        dag, waarde = laatste(bestand.inhoud, valuta)
+    except ValueError as fout:
+        # De rente is alleen een grens: zonder haar gelden de koers en de percentages nog.
+        return {"valuta": valuta, "reden": str(fout)}
     naam, meting, link = _BRONNEN[valuta]
     return {"valuta": valuta, "waarde": str(waarde), "datum": dag, "bron": naam, "meting": meting,
             "link": f"{link}{dag[:4]}{dag[5:7]}" if valuta == "USD" else link, "opgehaald_op": bestand.opgehaald_op.isoformat()}

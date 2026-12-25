@@ -501,6 +501,19 @@ def _actuele_reeks(db, id):
     return normalisatie.prijsreeks(opslag.reeksen(sleutel), actueel) if actueel is not None else None
 
 
+def _haal_rente(identificaties, vorige):
+    """Het eerste bestand met een geldige rente die niet ouder is dan de bewaarde. Een storing stopt de opvraag."""
+    fouten = []
+    for identificatie in identificaties:
+        bestand = haal_prijsbron("rente", identificatie)
+        try:
+            normalisatie.controleer_rente(bestand, identificatie[0], vorige)
+            return bestand
+        except ValueError as fout:
+            fouten.append(fout)
+    raise fouten[0]
+
+
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):
     """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een slotkoers of
     wisselkoers waarin de nieuwste dag nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw.
@@ -517,11 +530,10 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
     def haal(bron):
         soort, identificatie = bronnen[bron]
         try:
-            bestand = haal_prijsbron(soort, identificatie)
             if soort == "rente":
-                normalisatie.controleer_rente(bestand, identificatie[0])
-            else:
-                normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
+                return bron, _haal_rente(identificatie, bestanden.get(bron)), None
+            bestand = haal_prijsbron(soort, identificatie)
+            normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
             return bron, bestand, None
         except (KeyError, TypeError, ValueError) as fout:
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
