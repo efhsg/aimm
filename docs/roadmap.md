@@ -3,122 +3,32 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-**[D4 · Geïntegreerde dialoog](../.ai/features/.archive/d4-geintegreerde-dialoog/spec.md) is uitgebracht op 24 december 2026.**
-Bij een aandeel kan ik een kaart bespreken, doorvragen en het gesprek later hervatten.
-In de [proef met Ahold Delhaize](onderzoek/duiding-d4-proef.md) beantwoordde Codex
-drie vragen in één sessie. Na een rolwissel en herladen bleven de oorspronkelijke
-cijfers, hun herkomst en het voorbehoud bij de geschatte aantallen aandelen zichtbaar.
-De hogere winst per aandeel bewijst op zichzelf niet dat de inkoop waarde creëerde.
+## Stand op 25 december 2026
 
-**[D4.1 tot en met D4.3](#duiding-in-gesprek-met-een-specialist) zijn uitgebracht.**
-Ik lees het antwoord naast de kaart, verrijk mijn vraag in Tiptap en open vanuit
-een cijfer de onderbouwing die bij dat antwoord hoort.
-De live proef met Ahold Delhaize op 25 december 2026 slaagde na de
-[reparatie](../.ai/bugfix/.archive/groeipercentages-gerapporteerd/report.md).
-In een nieuwe sessie gaf Codex op dezelfde vraag onder **Hardheid** correct aan
-dat AIMM de groei van de winst per aandeel (+15,2%) en van de groepswinst
-(+0,8%) over 2021–2025 berekende uit de gerapporteerde jaarbedragen.
-Ook de modelinvoer maakte dit onderscheid.
-Bij het geschatte gemiddelde aantal aandelen in 2025 zag ik hoe
-2.264 miljoen EUR gedeeld door 2,50 EUR per aandeel uitkomt op circa 905,6 miljoen
-aandelen. Alleen al door afronding van de invoer is 903,6 tot 907,6 miljoen mogelijk.
-Zie het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef](ontwerp/dialoog/voorbeeld.html).
+Op `main` staan 01–07h, 09 en 09a–09m, 10, 11, D1, D2 en D4–D4.3.
+Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
+[kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
+[Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
+De [beurswaarde](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) is beschikbaar bij 18 van de 22 ondernemingen.
+De live verversing van Shell en Ahold Delhaize is nog niet bevestigd.
 
-**Ook de live proeven met Nike en Genuine Parts zijn geslaagd.** Na het toevoegen
-van beide Amerikaanse noteringen via hun [ISIN](../.ai/bugfix/.archive/zoeken-zonder-isin/report.md)
-stelde ik in twee nieuwe Codex-sessies dezelfde vraag over het verschil in winstgroei.
-In beide antwoorden onderscheidde Codex de gerapporteerde jaarbedragen van de
-groeipercentages die AIMM daaruit berekende.
+[10 · Weerbaarheid](../.ai/features/.archive/10-weerbaarheid/spec.md) staat live op **Verdienkracht**.
+In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 6 keer een tekort en 4 keer een overschot.
+Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de dekking onzeker.
+Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
+Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/tekort-na-saldering/report.md).
 
-| Onderneming | Boekjaren | Groei winst per aandeel | Groei groepswinst |
-|---|---|---:|---:|
-| Nike | 2022–2026 | −44,0% | −48,6% |
-| Genuine Parts | 2021–2025 | ≈ −92,5% | −92,7% |
+## Volgorde
 
-Bij Genuine Parts legde Codex uit waarom de daling per aandeel een schatting is.
-De afronding van de gerapporteerde winst per aandeel kan het groeipercentage
-merkbaar beïnvloeden. Alle zes gecontroleerde verwijzingen openden de juiste
-bronposten voor de twee groeipercentages en het gewogen gemiddelde aantal
-verwaterde aandelen in het laatste boekjaar van elke onderneming.
+1. Beoordeel en bouw [07i · Gemiddelde winst per aandeel](../.ai/features/07i-gemiddelde-winst-per-aandeel/spec.md).
+2. Daarna volgt [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) met dezelfde winstbasis.
+3. [13 · Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
+4. Bespreek vóór 08 en 12 met Erwin hoe het klantvoordeel meetelt. Het voorstel is kostprijs per 100 omzet in modus 1
+   en tekstbewijs via Duiding als interpretatie met vindplaats. Tekst uit een XBRL-tekstblok vergt per stap zijn toestemming.
+5. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+   Weeg 07j opnieuw na 14. Claude als keuze in de dialoog heeft nog geen spec.
 
-**[Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) is uitgebracht op 25 december 2026.**
-Bij koers / winst zie ik beide reeksen uit de eigen historie, bij kas het oordeel per jaar als dat van het totaal afwijkt en
-bij rendement de bijdrage van marge en omloop in procentpunt. De kasbrug spreekt van operationele kas.
-Er was geen nieuwe bron nodig.
-
-**[10 · Weerbaarheid](../.ai/features/.archive/10-weerbaarheid/spec.md) is gebouwd op 25 december 2026.** Op **Verdienkracht** zie ik bij een
-reguliere onderneming hoeveel keer het resultaat de rente dekt en de kas wat binnen een jaar vervalt, over alle beschikbare jaren tot tien.
-In de broncache bewijst de kas van het nieuwste jaar bij 11 van de 15 ondernemingen uit de
-[bronproef](../.ai/features/.archive/10-weerbaarheid/spec.md#bronproef) een tekort (7) of voldoende kas (4). Bij Ahold Delhaize, Shell,
-UnitedHealth en Philip Morris blijft dat onzeker. Alles komt uit XBRL-bedragen, zonder tabeltekst.
-Afwijkingen en open punten staan in het [rapport](../.ai/features/.archive/10-weerbaarheid/report.md).
-
-**Stappen 01–07h, 09, 09a–09m, 11, D1, D2, D4 t/m D4.3, de groeikaart, de kasbrug en Eerlijker vergelijken staan op `main`.** In Mijn aandelen kiest de belegger een notering.
-Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
-kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
-Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
-Bij reguliere ondernemingen volgt de belegger ook de weg van groepswinst naar
-[kas na leases en rente](theorie/ondernemingen/doel-en-gegevens.md#historische-vrije-kasstroom), met wat ontbreekt
-en welke conclusie over kas tegenover winst standhoudt.
-Marge, rendement en kas staan er met hun [vergelijkingspunt in beeld](../.ai/features/.archive/verdienkracht-vergelijking-in-beeld/spec.md).
-Onder **Bekijk bedragen** kan de belegger elk bedrag uitklappen tot de bron of zien
-waarom het bedrag openblijft.
-
-Voor [09 · Groei en herinvestering](../.ai/features/.archive/09-groei-en-herinvestering/spec.md)
-geven in de broncache alleen Shell en Ahold Delhaize een volledig verschil. Dat rust op
-tabeltekst en is gemarkeerd als "afgeleid uit tabel".
-De spec [Het verschil in beeld](../.ai/features/.archive/herinvestering-in-beeld/spec.md)
-vervangt de tabel door twee lijnen met het verschil als band. De stap staat op `main` en
-raakt alleen de rapportage.
-
-De spec [Verloop in de tegels, status één keer](../.ai/features/.archive/verdienkracht-verloop-en-status/spec.md)
-geeft elke kerntegel een minigrafiek en één statusregel, en vervangt het woord "geschat"
-bij een getal door `≈`. De stap staat op `main` en raakt alleen de rapportage.
-
-[07 · Huidige prijs](../.ai/features/.archive/07-huidige-prijs/spec.md),
-[07a · Koersverloop](../.ai/features/.archive/07a-koersverloop/spec.md) en
-[07b · Prijs in perspectief](../.ai/features/.archive/07b-prijs-in-perspectief/spec.md) staan op `main`.
-[07c · Hoe actueel is de winst?](../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md),
-[07d · Winst sinds het jaarverslag](../.ai/features/.archive/07d-winst-sinds-het-jaarverslag/spec.md),
-[07f · Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) en
-[Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md) staan er sinds 23 december 2026 ook.
-
-Een beoordeling van **Prijs** als kritisch belegger op 22 december 2026 leverde zes
-conceptspecs op: 07c tot en met 07g in de tabel hieronder en
-[Prijs, elk feit één keer](../.ai/features/.archive/prijs-leesbaarheid/spec.md), die alleen de
-rapportage raakt. 07f en 07g volgen uit een toets van de gangbare waarderingsmethodes:
-alleen wat met XBRL en de koers kan en geen vaste grens of verwachting vraagt, past nu.
-Het [ontwerp](ontwerp/prijs-07c-07g/design.md) toont het scherm met alle stappen samen. Erwin koos daarin op
-23 december 2026 één brede tegel voor koers / winst, met één punt per winst naast de eigen historie. 07c, 07d, 07f en
-Prijs, elk feit één keer zijn gebouwd en door Erwin geaccepteerd. 07e, 07g en 07h zijn gebouwd.
-
-[Groeit de winst mee met de omzet?](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md) staat sinds
-24 december 2026 op `main` en is door Erwin geaccepteerd. Die vondst kwam in de
-[eerste ronde van D3](onderzoek/duiding-oogst/ronde-1/README.md) bij vijf bedrijven terug. De kaart rekent de winst
-per aandeel om voor splitsingen die uit de jaarverslagen zelf blijken, los van koers en notering.
-Het cijferpakket van D1 staat sinds 23 december 2026 op `main`, de rollen en de opdracht van D2 sinds
-24 december 2026. Erwin accepteerde D2 die dag.
-
-[11 · Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md)
-is op 24 december 2026 [automatisch geaccepteerd en gedeployd](../.ai/features/.archive/11-kapitaalallocatie/implementation/report.md#release).
-De kaart laat zien hoe een verandering in het aantal aandelen doorwerkt in
-de winst per aandeel. Bij Ahold Delhaize zijn de aantallen afgeleid. D4 gebruikt
-dit voorbeeld om te toetsen of dat voorbehoud ook bij doorvragen zichtbaar blijft.
-
-[Waarom wordt de winst wel of niet kas?](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md).
-Zij toont in een eigen kaart onder die over winst en kas de posten van het verslag die het verschil verklaren. De vondst kwam uit een
-gesprek met de forensisch accountant over Netflix. In de bronproef sluit de uitsplitsing bij alle 21 onderzochte
-ondernemingen. De spec volgt sinds 24 december 2026 de [schets](ontwerp/brug-van-winst-naar-kas/kaart.html) en haalt voor
-namen van standaardposten de labels van de IFRS-taxonomie op. Zij staat sinds 24 december 2026 op `main`.
-Heineken heeft daarin een brug over 2022–2025: voor 2023 geldt het verslag over 2023, omdat het nieuwere bij een tussentotaal begint.
-Open: Shell en Ahold Delhaize tonen op 24 december 2026 na opnieuw ophalen nog de namen van de begrippen. De nieuwe levering mist jaarverslagen die het ESEF-register niet leverde, en de oudere levering blijft gelden. Het [bugfixrapport](../.ai/bugfix/.archive/verversen-haalt-ongewijzigde-verslagen/report.md) van 24 december 2026 laat verversen de verslagen die de bron ongewijzigd noemt uit de broncache nemen. Erwin stond die lezing van de architectuur toe en de reparatie staat sinds 24 december 2026 op `main`. In de testomgeving van de lus ververste Shell in 36 seconden, met namen. In de live app is dat nog niet gezien: het ESEF-register was na het uitbrengen onbereikbaar, en zonder zijn lijst slaagt geen verversing. Een tweede [bugfixrapport](../.ai/bugfix/.archive/namen-zonder-labelbron/report.md) van 24 december 2026 toont een post zonder label als begrip in woorden en laat bij een onbereikbare labelbron het bewaarde labelbestand gelden. Labels los van een levering ophalen is afgewogen en vervalt: 30 van de 36 officiële labels hebben dezelfde woorden als het begrip. Ook deze reparatie staat sinds 24 december 2026 op `main`; Shell, Ahold Delhaize en Netflix tonen de namen in woorden zonder verversing. Open uit de review: een oudere reeks met een eigen winstbegrip zonder naam kan de analyse laten falen als haar bronbestand onleesbaar is; in de huidige gegevens komt dat niet voor.
-Stap 08 heeft nog geen spec. De verdere volgorde is een voorstel. Na elke stap
-kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op het scherm.
-
-- Wat weet ik nu dat ik eerder niet wist?
-- Kan ik de uitkomst begrijpen en herleiden tot de bron?
-- Welke conclusie kan ik al trekken en welke nog niet?
-- Welke onzekerheid beïnvloedt mijn oordeel het meest?
+Erwin kiest na elke stap wat volgt.
 
 ## Eerst de winst toetsen en de prijs zichtbaar maken
 
@@ -136,7 +46,7 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. De noemer wordt herzien in 07i. |
 | 07g · [Koers tegenover boekwaarde](../.ai/features/.archive/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Gebouwd. |
 | 07h · [Prijs van Europese banken](../.ai/features/.archive/07h-prijs-europese-banken/spec.md) | Welke winst en welk eigen vermogen komen bij een Europese bank aan mij als gewone aandeelhouder toe? | Bij een Europese bank zie ik een ondergrens van het rendement op boekwaarde, met in Herkomst de tabel of verklaring uit het jaarverslag en de aansluiting op XBRL. Over 2025: ABN AMRO minstens 7,5%, ING 12,7%, Nordea 14,8% en Santander 13,1%. Gebouwd. |
-| 07i · [Gemiddelde winst per aandeel van het laatste boekjaar](../.ai/features/07i-gemiddelde-winst-per-aandeel/spec.md) | Hoeveel keer de gemiddelde winst van het bedrijf betaal ik, per aandeel dat ik nu koop? | Bij koers / winst deelt AIMM de winst voor aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar. Inkoop of uitgifte vertekent het gemiddelde dan niet, en één zin zegt hoeveel de laatste winst van het gemiddelde afwijkt. Bij Shell Amsterdam is dat op 23 december 2026 12,5 in plaats van 14,6, tegenover 16,3 op 2025 alleen: het aantal aandelen daalde in 2021–2025 met ≈ 24% en de winst over 2025 ligt 22,9% onder het gemiddelde. Bij Ahold Delhaize is het op 24 december 15,5 in plaats van 16,5. Vervangt de noemer van 07f, volgens het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer). Geen nieuwe bron. Conceptspecificatie, nog niet beoordeeld. |
+| 07i · [Gemiddelde winst per aandeel van het laatste boekjaar](../.ai/features/07i-gemiddelde-winst-per-aandeel/spec.md) | Hoeveel keer de gemiddelde winst van het bedrijf betaal ik, per aandeel dat ik nu koop? | Bij koers / winst deelt AIMM de winst voor aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar. Inkoop of uitgifte vertekent het gemiddelde dan niet, en één zin zegt hoeveel de laatste winst van het gemiddelde afwijkt. Bij Shell Amsterdam is dat op 23 december 2026 12,5 in plaats van 14,6, tegenover 16,3 op 2025 alleen: het aantal aandelen daalde in 2021–2025 met ≈ 24% en de winst over 2025 ligt 22,9% onder het gemiddelde. Bij Ahold Delhaize is het op 24 december 15,5 in plaats van 16,5. Vervangt de noemer van 07f, volgens het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer). Geen nieuwe bron. Specreview loopt. |
 | 07j · Waar kwam de koersverandering vandaan? | Steeg de koers doordat het bedrijf meer verdiende, doordat er minder aandelen zijn of doordat de markt meer voor de winst betaalt? | Op Prijs zie ik de koersverandering vanaf elk boekjaareinde tot nu, gesplitst in winst, aantal aandelen en koers / winst, met het dividend ernaast. Bij Ahold Delhaize vanaf eind 2021: +21,2% = winst +0,8% × minder aandelen +14,3% × koers / winst +5,2%. Vanaf eind 2022 daalde de winst 11,1% en droeg koers / winst de stijging. Het beginjaar bepaalt de verdeling; daarom staan alle beginjaren er. Bij verlies in begin- of eindjaar blijft de regel open. De bedragen komen uit het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal). Geen nieuwe bron. Voorstel, nog geen spec. |
 
 ### Pagina's per aandeel
