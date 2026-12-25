@@ -1,7 +1,7 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsomming, perTekst, punt } from "./notatie";
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
-  perJaar as jarenPerOordeel, poststand, voorbehoud, winstvaluta } from "./kasmaat";
+  perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
@@ -148,6 +148,7 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
   const som = kasmaat?.conclusie === "open" ? reden(kasmaat) : undefined;
   if (som != null && !open.has(som)) open.set(som, []);
   const periode = jarenreeks(jaren);
+  const opgetelde = periodeontvangsten(kasmaat, valuta, periode);
   const opgeteld = !!kasmaat && Number(kasmaat.ontvangsten ?? 0) > 0 && `${ontvangsten(kasmaat, valuta)}`;
   return <>
     {schatting.length > 0 && <p>≈ is geschat: {opsomming.format(schatting.map(([bij, tekst]) => `${tekst} (${bij})`))}. Dat geldt ook
@@ -159,8 +160,7 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
       return <p key={tekst}>Conclusie open {[rijen.length > 0 && `voor ${jarenreeks(rijen.map(r => r.jaar))}`,
         som === tekst && `over ${periode} opgeteld`].filter(Boolean).join(" en ")}: {tekst}{bedragen.length > 0 && ` (${opsomming.format(bedragen)})`}.</p>;
     })}
-    {opgeteld && kasmaat.reden !== "ontvangsten" && <p>Over {periode} is {opgeteld} aan ontvangsten niet in te
-      delen{kasmaat.conclusie && kasmaat.conclusie !== "open" && "; die conclusie houdt stand"}.</p>}
+    {opgetelde && <p>{opgetelde}</p>}
     {perJaar(r => r.kas!.kasmaat!.voor.length ? [opsomming.format(r.kas!.kasmaat!.voor)] : []).map(([bij, naam]) =>
       <p key={naam}>Vóór {naam} in {bij}: niet bekend en niet afgetrokken.</p>)}
     {perJaar(r => r.kas?.grenzen?.vrij && !dekking.grensjaren?.[r.jaar] ? [klein(r.kas.grenzen.vrij.reden)] : []).map(([bij, tekst]) =>

@@ -53,6 +53,26 @@ De vijf gevallen zijn herhaald in Chromium met de testdienst:
 De waarschuwing bij overstappen en het label Historie bij oude citaten werken nog. Bij Ahold, Shell, Nike en Bank of America
 heeft over vijf en tien jaar elk berekend of geschat cijfer een toelichting. Het pakket kost de server daar 0,1 tot 0,5 seconde.
 
+## Herstel na review 2
+
+| Bevinding | Foute aanname | Waar zij besliste | Nu |
+|---|---|---|---|
+| R2-F1 | Eén jaar kan de onzekerheid van een hele periode tonen. | De tegel Kas na leases en rente / groepswinst in `kerncijfers.tsx`. Ook het kasrendement in `prijs.tsx`: het noemt een percentage met de gemiddelde kas, maar gaf alleen het laatste jaar mee. | De verhouding geeft elk meegeteld jaar, de opgetelde bedragen en het periodeoordeel mee. Het kasrendement geeft ook de gemiddelde kas mee. |
+| R2-F2 | Een teken hoort alleen bij een getal als het eraan vast staat of in hetzelfde stuk opmaak zit. | `_staat_in` in `vraag.py` en `geselecteerd` in `antwoord.tsx` | Een min of plus telt ook na een spatie, vóór een valuta en vóór een vet getal. Vóór een gewoon woord blijft een streepje een streepje. |
+
+De zin over de periode staat op één plaats, `periodeontvangsten` in `kasmaat.ts`, voor de kaart en voor het cijfer. Hij volgt de
+conclusie uit de analyse en noemt nu ook waarom zij standhoudt. Daardoor verandert ook de zin op de kaart en in het pakket.
+
+- **Shell, 105,0%.** Voorvertoning en bewaarde modelinvoer zijn gelijk. Er staat 123.617 tegenover 117.780 miljoen USD, en “Over
+  2021–2025 is 16.458 miljoen USD aan ontvangsten niet in te delen; die conclusie houdt stand: als ze meetellen, is de kas alleen
+  hoger.” Elk van de vijf jaren heeft zijn eigen bedrag en afleiding.
+- **Open conclusie.** Over tien jaar staat bij Shell en Ahold de conclusie open. Er staat dan geen reden dat zij standhoudt.
+- **Minteken.** Selecteer ik `5%` in `De marge is − 5%.`, dan wordt het citaat `− 5%.`. Verander ik het in `5%`, dan weigert de
+  server. Er komt geen beurt bij en het concept blijft staan.
+- **Verwante gevallen.** `6%` uit `is - 6%` wordt `is - 6%`, zodat het streepje niet op een opsomming lijkt. `7` uit `− € 7` en
+  een vet `4%` na `−` houden hun teken. `winst` uit `Omzet - winst - kas` en `3%` uit een opsomming blijven zoals ze zijn.
+- **Ahold.** De schatting, de weigeringen, het vervallen cijfer, de overstapwaarschuwing en Historie zijn herhaald en gelijk.
+
 ## Gezien in de browser bij de eerste bouw
 
 AD.AS uit `loop-65` nr. 2, vijf jaar, met de testdienst in Chromium.
@@ -102,6 +122,11 @@ citeren is. De proefscripts staan niet in Git. Er is geen automatische test toeg
 - Kan een latere versie van AIMM oude vastgelegde cijfers niet meer lezen, dan vraagt de server om over te stappen. Eerdere
   beurten blijven leesbaar.
 - Een nieuw afgeleid cijfer op een kaart krijgt alleen de onderliggende uitleg als de kaart `uit` invult. Niets dwingt dat af.
+- Een streepje met spaties tussen twee getallen, zoals `2021 – 2025`, kan ook een min zijn. Selecteer ik `2025`, dan gaat het
+  streepje mee.
+- Het kasrendement staat bij Ahold en Nike open. Dat een ingevuld kasrendement elk jaar van de gemiddelde kas meegeeft, is
+  daarom alleen gezien met een tijdelijk nagebootste uitkomst op hun vastgelegde cijfers.
+- Een ontkenning of begrenzing in woorden, zoals “min” of “ongeveer”, gaat alleen mee als ik haar selecteer.
 - Hoe Codex zelf op aannames, citaten en cijfers reageert, is niet gezien. Ook een echte telefoon is niet geprobeerd.
 - Alleen cijfers met een eigen plek op een kaart zijn te kiezen. Conclusies en grafiekpunten zonder bedrag niet.
 - Een getal dat ik zelf typ of met een openingsvraag invoeg, is gewone tekst en wordt niet gecontroleerd.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Jaar, Periodecijfers } from "./model";
 import { bereik, groot, jarenreeks, lengtetekst, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
-import { afleiding, begrenzing, circa, conclusie, geschat, perJaar } from "./kasmaat";
+import { afleiding, begrenzing, circa, conclusie, geschat, perJaar, periodeontvangsten } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
 import { Melding } from "../melding";
 import { cijfer } from "../cijferkenmerk";
@@ -103,8 +103,10 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
     `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
       j.open ? ", conclusie open" : ""}`}`).join(". ")}.`;
   return <Tegel naam="Kas na leases en rente / groepswinst" periode={bereik(mee)} link={["#kas", "Van winst naar kas"]}
-    kenmerk={cijfer("Kas na leases en rente / groepswinst", bereik(mee), { uit: mee.slice(-1).map(j => ["kas", "Kas na leases en rente", j]), status: kas.verhouding ? "berekend" : "open",
-      voorbehoud: `Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen. ${perJaarTekst}` })}
+    kenmerk={cijfer("Kas na leases en rente / groepswinst", bereik(mee), { uit: mee.map(j => ["kas", "Kas na leases en rente", j]), status: kas.verhouding ? "berekend" : "open",
+      voorbehoud: `Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen${
+        kas.totalen ? `: ${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${
+        [periodeontvangsten(kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ")}` })}
     getal={kas.verhouding ? <strong>{kas.grens && <small>{kas.grens.soort} </small>}{circa(markeringen)}{punt(kas.verhouding)}%</strong> : ontbreekt}
     beeld={verloop && <AlleenScherm>
       <Minigrafiek jaren={jaren} label={perJaarTekst}/>

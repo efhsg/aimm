@@ -28,7 +28,7 @@ export const Antwoord = memo(function Antwoord({ tekst, kaarten, open, citeerbaa
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met een teken als ≈ dat ervoor staat. `null` na een klik zonder selectie in een antwoord. */
+/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik zonder selectie in een antwoord. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
   if (!selectie?.rangeCount) return undefined;
@@ -37,16 +37,50 @@ export function geselecteerd(): Passage | null | undefined {
   if (!antwoord) return undefined;
   if (selectie.isCollapsed) return null;
   if (van(bereik.endContainer) !== antwoord) return undefined;
-  const { startContainer: begin, endContainer: eind } = bereik;
-  if (begin.nodeType === Node.TEXT_NODE && /\S/.test(begin.textContent![bereik.startOffset] ?? ""))
-    bereik.setStart(begin, begin.textContent!.slice(0, bereik.startOffset).search(/([≈~≤≥<>±]\s*)?\S*$/));
-  if (eind.nodeType === Node.TEXT_NODE && /\S/.test(eind.textContent![bereik.endOffset - 1] ?? ""))
-    bereik.setEnd(eind, bereik.endOffset + /^\S*/.exec(eind.textContent!.slice(bereik.endOffset))![0].length);
+  const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
+  if (begin) {
+    const van = begin.index + /^\s*/.exec(begin.tekst.slice(begin.index))![0].length;
+    let woord = van === begin.tekst.length ? van : begin.tekst.slice(0, van).search(/\S*$/);
+    for (let teken; (teken = tekenVoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) woord -= teken;
+    if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
+  }
+  if (eind && /\S/.test(eind.tekst[eind.index - 1] ?? "")) {
+    const rest = /\S*(?:(?<=\d)\s%)?/y;
+    rest.lastIndex = eind.index;
+    const { length } = rest.exec(eind.tekst)![0];
+    if (length) bereik.setEnd(...punt(eind.blok, eind.index + length));
+  }
   const passage = passagetekst(bereik.cloneContents());
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
 
 const van = (knoop: Node) => (knoop instanceof Element ? knoop : knoop.parentElement)?.closest<HTMLElement>("[data-antwoord]");
+
+/** De lengte van een los teken vóór dit woord. Een min of plus telt alleen vóór een getal. Een streepje kan ook een opsomming
+    openen; met het woord ervoor blijft het een teken. Welke tekens tellen, staat ook in backend/aimm/duiding/vraag.py. */
+function tekenVoor(voor: string, woord: string) {
+  const teken = /[~≈≤≥<>±]\s*$/.exec(voor)
+    ?? (/^(?:[€$£¥]|[A-Z]{3})?\s?[.,]?\d/.test(woord) ? /(?:(?:\S+\s+)?-|[+−–—‐‑])\s?(?:(?:[€$£¥]|[A-Z]{3})\s?)?$/.exec(voor) : null);
+  return teken?.[0].length ?? 0;
+}
+
+/** Een grens van de selectie als plek in de tekst van haar alinea, punt of cel; een teken kan vóór een vet getal staan. */
+function plaats(knoop: Node, plek: number) {
+  const blok = (knoop instanceof Element ? knoop : knoop.parentElement)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
+  if (!blok) return undefined;
+  const voor = document.createRange();
+  voor.setStart(blok, 0);
+  voor.setEnd(knoop, plek);
+  return { blok, tekst: blok.textContent!, index: voor.toString().length };
+}
+
+/** De plek in het document bij een plek in de tekst van een blok. */
+function punt(blok: Element, index: number): [Node, number] {
+  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT);
+  for (let knoop; (knoop = teksten.nextNode()); index -= knoop.textContent!.length)
+    if (index <= knoop.textContent!.length) return [knoop, index];
+  return [blok, blok.childNodes.length];
+}
 
 /** Elke zin uit de antwoorden, om zonder selecteren te citeren. */
 export function zinnen(wortel: Element): Passage[] {
