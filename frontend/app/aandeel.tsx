@@ -5,7 +5,7 @@ import { Cijferpakket } from "./cijferpakket";
 import { Dialoog, type Oproep } from "./dialoog";
 import { afwijking } from "./dialoog/basis";
 import type { Scherm } from "./dialoog/gegevens";
-import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen } from "./dialoog/kaarten";
+import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen, type Kaart } from "./dialoog/kaarten";
 import { Markering, VasteKaart, type Controle } from "./dialoog/onderbouwing";
 import { KOERSBEGIN, koersperiode as koersperiodeVan } from "./koersgrafiek";
 import { Prijs, usePrijs } from "./prijs";
@@ -33,7 +33,8 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   const [alleenLezen, zetAlleenLezen] = useState(false);
   const [oproep, roep] = useState<Oproep>();
   const [kaarten, meldKaarten] = useState<Gekozen[]>([]);
-  const bespreking = useMemo(() => ({ inGesprek: kaarten, bespreek: (kaart: Gekozen, weg: boolean) => roep({ kaart, weg }) }), [kaarten]);
+  const bespreking = useMemo(() => ({ inGesprek: kaarten, bespreek: (kaart: Gekozen, weg: boolean) => roep({ kaart, weg }),
+    beoordeel: (ids: Kaart[], loopt: boolean) => roep({ oordeel: ids.map(id => ({ id, naam: KAARTEN[id][1] })), loopt }) }), [kaarten]);
   const router = useRouter();
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
   // mij naar dat tabblad brengt.

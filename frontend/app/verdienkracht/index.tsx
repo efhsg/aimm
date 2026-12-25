@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bespreek, Kaartvak, type Kaart } from "../dialoog/kaarten";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Bespreek, Kaartvak, Kwaliteitsoordeel, type Kaart } from "../dialoog/kaarten";
 import { Melding } from "../melding";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
@@ -73,6 +74,9 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
       <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
         {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
     </div>}
+    {/* Voor banken en verzekeraars geldt een eigen beoordeling. */}
+    {analyse?.model === "onderneming" && !analyse.reden && analyse.jaren.length > 0 && <Kwaliteitsoordeel
+      kaarten={() => verdienkrachtkaarten({ analyse, periode }).flatMap(([kaart, deel]) => renderToStaticMarkup(deel) ? [kaart] : [])}/>}
     {analyse ? <Uitkomsten analyse={analyse} periode={periode}/>
       : <div className="card"><div className="card-h"><h2>Jaarcijfers</h2></div></div>}
   </section>;

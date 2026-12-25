@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import type { Duiding } from "../duiding";
-import { TEGENSTEM } from "../tegenstem";
+import { TEGENSTEM } from "../vasterollen";
 import { geselecteerd, zinnen, type Passage } from "./antwoord";
 import { cijfernaam, type Cijfer, type Cijferverwijzing } from "./cijfers";
 import type { Getypt } from "./editor";

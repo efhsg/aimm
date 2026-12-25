@@ -18,6 +18,8 @@ Op **Verdienkracht** ziet de belegger van boven naar beneden:
 2. **Hoe vers is dit?** Ophaaldatum, de uiterste maand voor het volgende jaarverslag en de knop **Opnieuw ophalen**.
    Lopen de cijfers achter, dan staat daar een melding.
 3. **Welke periode?** 5 of 10 jaar, met de getoonde jaren ernaast.
+   Bij een reguliere onderneming volgt de kaart **Kwaliteitsoordeel**: één knop zet een gesprek met de vraag, de rol en de dragende kaarten klaar.
+   Ze toont zelf geen oordeel, want dat komt van Duiding. Een bank of verzekeraar heeft deze kaart niet.
 4. **Wat is het antwoord?** Een rij tegels met kerncijfers. Dit valt als eerste op.
 5. **Hoe kwam dat zo?** Per vraag een kaart met een grafiek.
    “Klant en concurrentie” volgt op de jaarcijfers: de kostprijs per 100 omzet en de ingang naar het gesprek. Zonder kostprijs blijft de kaart staan.
@@ -98,7 +100,8 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 | **Melding** | Een uitkomst: een fout, of informatie. Vette kop met punt, dan één zin en zo nodig een knop. | Voor uitleg bij een cijfer; die staat in de kaart. | [melding.tsx](../../frontend/app/melding.tsx) |
 | **Uitklapbaar bedrag** | **Bekijk bedragen** per kaart en **Herkomst** onder een bedrag: berekening, feit, publicatie en link. | Voor iets wat het oordeel verandert; dat staat open in beeld. | `Herkomst` in [herkomst.tsx](../../frontend/app/verdienkracht/herkomst.tsx) |
 | **Gesprekspaneel** | De dialoog bij een aandeel: vanaf 1200 px naast de kaarten, smaller of vergroot over de hele pagina. | Voor uitleg van AIMM zelf; die staat op de kaart. | `Dialoog` in [dialoog/index.tsx](../../frontend/app/dialoog/index.tsx) |
-| **Verslagtekst** | Letterlijke passages uit het jaarverslag, alleen in het gesprek over klant en concurrentie. Per passage een uitklapregel met plaats, onderwerp en kop. Wat meegaat staat naast een streep, de tekst eromheen in `--text-2`. Boven het schrijfveld staat hoeveel er meegaat of dat er niets is. Een antwoord noemt de plaats als link. | Als bron voor een getal, berekening of oordeel van AIMM. Een kaart toont haar niet. | `Verslagpassages` in [dialoog/verslagtekst.tsx](../../frontend/app/dialoog/verslagtekst.tsx) |
+| **Kaarten bij de vraag** | Boven het schrijfveld per kaart een label dat haar toont of weghaalt. Bij meer dan drie kaarten staan de labels in een uitklapdeel: open tot de eerste verzending, daarna dicht, zodat het antwoord de ruimte krijgt. | Als bewijs bij een antwoord; dat staat onder **Gebruikte cijfers**. | `Gespreksvlak` in [dialoog/index.tsx](../../frontend/app/dialoog/index.tsx) |
+| **Verslagtekst** | Letterlijke passages uit het jaarverslag, alleen in een gesprek waar de kaart “Klant en concurrentie” bij hoort, ook bij een kwaliteitsoordeel. Per passage een uitklapregel met plaats, onderwerp en kop. Wat meegaat staat naast een streep, de tekst eromheen in `--text-2`. Boven het schrijfveld staat hoeveel er meegaat of dat er niets is. Een antwoord noemt de plaats als link. | Als bron voor een getal, berekening of oordeel van AIMM. Een kaart toont haar niet. | `Verslagpassages` in [dialoog/verslagtekst.tsx](../../frontend/app/dialoog/verslagtekst.tsx) |
 | **Venster** `dialog` | Toevoegen, wijzigen en verwijderen. | Voor cijfers of uitleg. | `Venster` in [page.tsx](../../frontend/app/page.tsx) |
 
 Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje met een i.

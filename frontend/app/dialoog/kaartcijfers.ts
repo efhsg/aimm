@@ -25,7 +25,7 @@ const resultaatstatus = (analyse: Bron["analyse"], jaar?: number) =>
   analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.status === "afgeleid" && "afgeleid volgens AIMM";
 
 /** Per kaart de cijfers waar zij om draait, uit dezelfde uitkomst en met dezelfde notatie als op de kaart. */
-const CIJFERS: Record<Kaart, (bron: Bron) => Cijfer[]> = {
+const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   kerncijfers({ analyse, periode }) {
     const k = analyse?.kerncijfers?.perioden[periode];
     return [
@@ -154,6 +154,7 @@ const koersWinst = (a: Bron["a"]): Cijfer => {
 
 /** De openingsvraag bij één kaart, op de cijfers van het gesprek en met de focus van de rol. */
 export function kaartvraag(duiding: Duiding, rol: Rol, kaart: Gekozen, inhoud: Basisinhoud, gespreksperiode: number) {
+  if (kaart.id === "kwaliteit") return duiding.kaartvraag.oordeel;
   const { cijfers, prijs, periode } = uitBasis(inhoud, gespreksperiode);
   const bron = { analyse: cijfers.volledig && overPeriode(cijfers.volledig, periode), a: prijs.passend?.analyse, periode, keuze: kaart.keuze };
   const lijst = CIJFERS[kaart.id](bron);

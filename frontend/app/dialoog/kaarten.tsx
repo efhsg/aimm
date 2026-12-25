@@ -4,6 +4,8 @@ import styles from "./dialoog.module.css";
 
 /** De analysekaarten die te bespreken zijn: het tabblad waar de kaart staat en haar naam in een gesprek. */
 export const KAARTEN = {
+  // De ingang naar een gesprek over meer kaarten. Hoort zij bij de vraag, dan geeft Duiding een eindoordeel (backend/aimm/dialoog.py).
+  kwaliteit: ["verdienkracht", "Kwaliteitsoordeel"],
   kerncijfers: ["verdienkracht", "Kerncijfers"],
   groei: ["verdienkracht", "Groei van omzet tot winst"],
   aandeelhouder: ["verdienkracht", "Aandelen en winst per aandeel"],
@@ -32,8 +34,8 @@ export const Kaartvak = ({ kaart, children }: { kaart: Kaart; children: ReactNod
 export const gelijk = (a: Gekozen, b: Gekozen) => a.id === b.id && (a.keuze ?? undefined) === (b.keuze ?? undefined);
 
 /** Alleen op de pagina van een aandeel is een kaart te bespreken, niet in het cijferpakket of bij vastgelegde cijfers.
-    `inGesprek`: de kaarten op dit scherm die precies zo bij de volgende vraag horen. */
-const Bespreking = createContext<{ inGesprek: Gekozen[]; bespreek: (kaart: Gekozen, weg: boolean) => void } | undefined>(undefined);
+    `inGesprek`: de kaarten op dit scherm die precies zo bij de volgende vraag horen. `beoordeel` zet het kwaliteitsoordeel op deze kaarten klaar. */
+const Bespreking = createContext<{ inGesprek: Gekozen[]; bespreek: (kaart: Gekozen, weg: boolean) => void; beoordeel: (kaarten: Kaart[], loopt: boolean) => void } | undefined>(undefined);
 export const Besprekingsbron = Bespreking.Provider;
 
 export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: string; toevoeging?: string }) {
@@ -45,6 +47,25 @@ export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: s
     aria-label={gekozen ? `✓ In gesprek: ${deze.naam}. Haal uit het gesprek` : `Bespreek deze kaart: ${KAARTEN[kaart][1]}`}
     onClick={() => bespreking.bespreek(deze, gekozen)}>{gekozen ? "✓ In gesprek" : "Bespreek deze kaart"}</button>;
 }
+
+/** De ingang naar het kwaliteitsoordeel. `kaarten` geeft de kaarten die iets tonen; daaruit gaan de kaarten mee die het oordeel dragen. */
+export function Kwaliteitsoordeel({ kaarten }: { kaarten: () => Kaart[] }) {
+  const bespreking = useContext(Bespreking);
+  if (!bespreking) return null;
+  const loopt = bespreking.inGesprek.some(k => k.id === "kwaliteit");
+  return <div className="card" id="kwaliteit">
+    <div className="card-h"><h2>Kwaliteitsoordeel</h2>
+      <button type="button" className={`${styles.bespreek}${loopt ? ` ${styles.gekozen}` : ""}`} data-kaart="kwaliteit"
+        aria-label={loopt ? "✓ In gesprek: Kwaliteitsoordeel. Ga naar het gesprek" : undefined}
+        onClick={() => bespreking.beoordeel(["kwaliteit", ...kaarten().filter(k => OORDEELKAARTEN.has(k))], loopt)}>
+        {loopt ? "✓ In gesprek" : "Vraag een kwaliteitsoordeel"}</button></div>
+    <div className="card-b">
+      <p>Hoe sterk is deze onderneming en wat zou dat oordeel veranderen? Een AI-specialist weegt klant, rendement, kas, schuld en aandelen in één gesprek.</p>
+      <p className="muted">De vraag en de kaarten staan voor je klaar. Je ziet eerst wat er meegaat; pas als je verstuurt, begint het gesprek.</p>
+    </div>
+  </div>;
+}
+const OORDEELKAARTEN = new Set<Kaart>(["groei", "aandeelhouder", "marge", "klant", "rendement", "kas", "herinvestering", "weerbaarheid"]);
 
 /** Zet de kaart in beeld zodra zij er staat, ook als haar tabblad nog laadt. */
 export function toonKaart(kaart: Kaart) {
