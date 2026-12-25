@@ -28,6 +28,7 @@ class Begrippen:
         self.zonder_leases = frozenset(tabel.get("leningen_zonder_leases", ()))
         self.financieel = frozenset(tabel["leningen"]) | self.zonder_leases | self.leases | frozenset(tabel["overig_financieel"])
         self.subtotaal = frozenset(tabel.get("financieel_subtotaal", ()))
+        self.financieel_overig = frozenset(tabel.get("financieel_overig", ()))
         self.handelsschulden, self.derivaten = frozenset(tabel["handelsschulden"]), frozenset(tabel["derivaten"])
         self.verkoopgroep, self.eigen_vermogen = frozenset(tabel["verkoopgroep"]), frozenset(tabel["eigen_vermogen"])
         self.uitgesloten = self.handelsschulden | self.derivaten | self.verkoopgroep | frozenset(tabel["niet_financieel"])
@@ -40,9 +41,9 @@ class Deel(NamedTuple):
     soort: str
     kort: bool
     post: str                 # de balanspost waar dit deel in zit; bij een eigen balanspost het begrip zelf
+    bronnen: tuple            # (begrip, bedrijfsonderdeel of None, gemeld bedrag, gewicht): waaruit het bedrag volgt
     rest: bool = False        # wat overblijft van de post na aftrek van de afzonderlijk gemelde delen
     in_mogelijk: bool = False # zit in een post die al bij de bovengrens telt
-    onderdelen: tuple = ()    # (lid, bedrag) als de groep het bedrag alleen per bedrijfsonderdeel meldt
 
 
 def balansrollen(tabel, staten, totaal):
@@ -124,10 +125,20 @@ class _Balans:
             # Een eigen begrip dat posten samenvoegt, is volgens ESEF aan elk daarvan verankerd.
             if breder & groep or (smaller and smaller <= groep):
                 return soort
-        # Een eigen post onder de financiële verplichtingen is financiering als handelsschulden en derivaten er apart staan.
-        if breder & b.subtotaal and any(self.waarden.get(t) for t in b.handelsschulden) and any(
-                self.waarden.get(t) is not None for t in b.derivaten & self.cal.get(ouder, {}).keys()):
+        # Een eigen post onder de financiële verplichtingen kan een verzamelpost zijn, met bijvoorbeeld beloningen. Dat is alleen
+        # uitgesloten als de overige posten in dezelfde som een eigen standaardpost hebben, naast handelsschulden en derivaten.
+        naast = {t for t in self.cal.get(ouder, {}) if self.waarden.get(t)}
+        if (breder and breder <= b.subtotaal and naast & b.financieel_overig and naast & b.derivaten
+                and any(self.waarden.get(t) for t in b.handelsschulden)):
             return ZEKER
+
+    def _bronnen(self, post, gewicht=1):
+        """De gemelde feiten achter een post: haar eigen bedrag, dat per bedrijfsonderdeel of dat van haar delen."""
+        if post in self.onderdelen:
+            return tuple((post, lid, w, gewicht) for lid, w in self.onderdelen[post])
+        if self.feiten.get(post, (None,))[0] is not None:
+            return ((post, None, self.feiten[post][0], gewicht),)
+        return tuple(b for kind, g in self.cal.get(post, {}).items() for b in self._bronnen(kind, gewicht * g))
 
     def verdeel(self, post, kort, ouder=None):
         bedrag = self.waarden.get(post)
@@ -142,12 +153,12 @@ class _Balans:
         if not bedrag:
             return []
         if soort:
-            return [Deel(post, bedrag, soort, kort, post, onderdelen=self.onderdelen.get(post, ()))]
+            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))]
         return self._uitsplitsing(post, bedrag, kort, post, frozenset((post,)))
 
     def _uitsplitsing(self, post, bedrag, kort, balanspost, pad):
         """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post."""
-        beste = [Deel(post, bedrag, MOGELIJK, kort, balanspost)]
+        beste = [Deel(post, bedrag, MOGELIJK, kort, balanspost, self._bronnen(post))]
         for cal in self.andere if balanspost not in self.weerlegd else ():
             kinderen = cal.get(post)
             if not kinderen or set(kinderen.values()) != {1} or kinderen.keys() & (self.waarden.keys() | pad):
@@ -159,10 +170,11 @@ class _Balans:
             marge = self.feiten.get(post, (None, Decimal(0)))[1] + sum(m for _, m in gemeld.values())
             if rest < -marge:
                 continue
-            delen = [Deel(post, rest, MOGELIJK, kort, balanspost, rest=True)] if rest > marge else []
+            af = tuple((t, None, w, -1) for t, (w, _) in gemeld.items() if w)
+            delen = [Deel(post, rest, MOGELIJK, kort, balanspost, self._bronnen(post) + af, rest=True)] if rest > marge else []
             for kind, (waarde, _) in gemeld.items():
                 if soort := self._soort(kind, post):
-                    delen.append(Deel(kind, waarde, soort, kort, balanspost))
+                    delen.append(Deel(kind, waarde, soort, kort, balanspost, self._bronnen(kind)))
                 elif waarde:
                     delen += self._uitsplitsing(kind, waarde, kort, balanspost, pad | {kind})
             beste = min((beste, delen), key=lambda d: sum(x.bedrag for x in d if x.soort == MOGELIJK))
@@ -196,11 +208,11 @@ def met_leases(begrippen, feiten, staten, delen, waarden, plaatsen, alleen_kort)
             continue  # de lease zit volgens de verwijzing al in een zekere schuldpost, of kan er al in zitten
         totaal, posten = sum(b for _, b in leases), {d.post for d in passend()}
         if verwezen and posten and all(d.soort == UITGESLOTEN for d in passend()):
-            delen = delen + [Deel(t, b, ZEKER, passend()[0].kort, passend()[0].post) for t, b in leases]
+            delen = delen + [Deel(t, b, ZEKER, passend()[0].kort, passend()[0].post, ((t, None, b, 1),)) for t, b in leases]
             continue
         if posten and ruimte() >= totaal:
             grootste = max((d for d in passend() if d.soort == MOGELIJK), key=lambda d: d.bedrag)
-            delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, in_mogelijk=True) for t, b in leases]
+            delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, ((t, None, b, 1),), in_mogelijk=True) for t, b in leases]
         else:
             volledig = False
             weerlegd |= {d.post for d in passend() if d.begrip != d.post}

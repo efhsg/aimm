@@ -44,8 +44,9 @@ def _bedrag(feiten, post):
     return feiten.get(post, (None, None))[0]
 
 
-def rentelast(tabel, feiten, staten, ankers, leaserente=None):
-    """{soort, posten: [(begrip, bedrag)], uitleg} of {reden}. `leaserente`: de bewezen post voor betaalde leaserente."""
+def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
+    """{soort, posten: [(begrip, bedrag)], uitleg} of {reden}. `leaserente`: de bewezen post voor betaalde leaserente.
+    `saldo`: de betaalde rente van deze onderneming is een saldo (`betaalt_saldo`)."""
     regels = _in_winststaat(tabel, feiten, staten)
     bruto = {post: ouder for post, ouder, _ in regels if post in tabel["rentelasten"] and _bedrag(feiten, post) is not None}
     if bruto:
@@ -66,26 +67,39 @@ def rentelast(tabel, feiten, staten, ankers, leaserente=None):
         return {"reden": "Het verslag meldt meer rentebedragen. De winststaat laat niet zien welk bedrag de groepsrente is."}
     if totaal := next(((t, abs(w)) for t in tabel["financieringslasten"] if (w := _bedrag(feiten, t)) is not None), None):
         return {"soort": FINANCIERINGSLASTEN, "posten": [totaal], "uitleg": None}
-    if betaald := _betaald(tabel, feiten, ankers, leaserente):
+    if betaald := _betaald(tabel, feiten, ankers, leaserente, saldo):
         return betaald
     if any(post in tabel.get("rentesaldo", ()) and _bedrag(feiten, post) is not None for post, _, _ in regels):
         return {"reden": _SALDO}
     return {"reden": _GEEN}
 
 
-def _betaald(tabel, feiten, ankers, leaserente):
-    gemeld = {t for t in tabel.get("betaalde_rente", ()) if _bedrag(feiten, t) is not None}
-    # Een verslag kan de betaalde rente ook alleen in eigen, smallere posten melden.
-    smaller = {smal for breed, smal in ankers if breed in tabel.get("betaalde_rente", ()) and _bedrag(feiten, smal) is not None}
+def _betaalposten(tabel, feiten, ankers):
+    """(standaardposten, eigen smallere posten) waarin het verslag betaalde rente meldt."""
+    breed = tabel.get("betaalde_rente", ())
+    return ({t for t in breed if _bedrag(feiten, t) is not None},
+            {smal for ouder, smal in ankers if ouder in breed and _bedrag(feiten, smal) is not None})
+
+
+def betaalt_saldo(tabel, verslagen, leaserente):
+    """Of betaalde rente ergens negatief is, in elk jaar van elk verslag en los van welke rente AIMM daar gebruikt.
+    Eén negatief bedrag bewijst dat er ontvangen rente af is; de post is dan in geen enkel jaar bruto."""
+    return any(_bedrag(feiten, post) < 0 for v in verslagen for (start, *_), feiten in v.perioden.items() if start
+               for post in set().union(*_betaalposten(tabel, feiten, v.ankers), {leaserente.get(v.pub.referentie)})
+               if _bedrag(feiten, post) is not None)
+
+
+def _betaald(tabel, feiten, ankers, leaserente, saldo):
+    gemeld, smaller = _betaalposten(tabel, feiten, ankers)
     lease = _bedrag(feiten, leaserente)
     if not gemeld and not smaller:
         return None
-    if any(_bedrag(feiten, t) < 0 for t in gemeld | smaller) or (lease or 0) < 0:
-        return {"reden": NEGATIEF, "betaald": True, "negatief": True}
+    if saldo:
+        return {"reden": NEGATIEF}
     if len(gemeld) != 1 or lease is None:
-        return {"reden": _ZONDER_LEASE, "betaald": True}
+        return {"reden": _ZONDER_LEASE}
     rente = next(iter(gemeld))
-    return {"soort": BETAALD, "betaald": True, "posten": [(rente, _bedrag(feiten, rente)), (leaserente, lease)], "uitleg": (
+    return {"soort": BETAALD, "posten": [(rente, _bedrag(feiten, rente)), (leaserente, lease)], "uitleg": (
         "Het verslag meldt geen brutorente. Dit is de betaalde rente, met de betaalde leaserente uit haar eigen post.")}
 
 

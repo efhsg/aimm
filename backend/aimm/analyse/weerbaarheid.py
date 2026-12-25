@@ -28,16 +28,17 @@ def _jaar(rij, gegeven):
     ontbreekt = {"reden": not rij.get("verslag") and rij.get("reden") or _GEEN}
     rente, kas, kort, totaal = (gegeven.get(k, ontbreekt) for k in ("rente", "kas", "kort", "totaal"))
     per_onderdeel = gegeven.get("per_onderdeel", False)
-    resultaat = _resultaat(rij)
+    resultaat = _resultaat(rij, "eind" in gegeven)
     return {"jaar": rij["jaar"], **{k: gegeven[k] for k in ("eind", "valuta", "verslag", "vergelijkend", "verkoopgroep") if k in gegeven},
             "resultaat": resultaat, "rente": rente, "dekking": _dekking(resultaat, rente, per_onderdeel),
             "kas": kas, "kort": kort, "totaal": totaal, "kasdekking": _kasdekking(kas, kort),
             **({"per_onderdeel": True} if per_onderdeel else {})}
 
 
-def _resultaat(rij):
+def _resultaat(rij, met_balans):
     if rij.get("resultaat") is None:
-        return {"reden": verwijzing(INVOER["resultaat"][0]) if rij.get("verslag") else rij.get("reden") or _GEEN}
+        # Is er een balans, dan ontbreekt niet het hele boekjaar maar alleen het resultaat.
+        return {"reden": verwijzing(INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN}
     return {"waarde": rij["resultaat"], "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status"),
             "herkomst": rij.get("herkomst", {}).get("resultaat")}
 

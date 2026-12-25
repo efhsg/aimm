@@ -290,6 +290,11 @@
         "ifrs-full:CurrentFinancialLiabilities",
         "ifrs-full:NoncurrentFinancialLiabilities"
       ],
+      "financieel_overig": [
+        "ifrs-full:OtherCurrentFinancialLiabilities",
+        "ifrs-full:OtherNoncurrentFinancialLiabilities",
+        "ifrs-full:OtherFinancialLiabilities"
+      ],
       "handelsschulden": [
         "ifrs-full:TradeAndOtherCurrentPayablesToTradeSuppliers",
         "ifrs-full:TradeAndOtherPayablesToTradeSuppliers",

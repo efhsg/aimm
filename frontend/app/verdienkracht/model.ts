@@ -270,8 +270,12 @@ export type Kasbrug = {
   redenen: Record<string, string>;
   posten?: Brugregel[]; regels?: Brugregel[]; per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", string>>;
 };
-/** Een post achter de rente, de kas of een verplichting. `onderdelen`: dezelfde schuld per bedrijfsonderdeel. */
-export type Balanspost = Aandeelfeit & { in_post?: string; rest?: true; in_mogelijk?: true; onderdelen?: { naam: string; waarde: string }[] };
+/** Een post achter de rente, de kas of een verplichting. `waarde` is het bedrag waarmee AIMM rekent, `feiten` wat het verslag meldt.
+    `bewerking`: hoe het bedrag uit die feiten volgt, als het verslag het niet zelf zo meldt. */
+export type Balanspost = {
+  begrip: string; naam: string; waarde: string; eenheid: string; in_post?: string; in_mogelijk?: true;
+  bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
+};
 type Open = { reden: string };
 /** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */
 export type Verplichting = (Open & { zeker?: undefined }) | {
@@ -285,9 +289,9 @@ export type Weerbaarjaar = {
   /** De schuld is per bedrijfsonderdeel gemeld; een deel van de rente kan dan in de bedrijfslasten zitten. */
   per_onderdeel?: true;
   resultaat: { waarde?: string; status?: string; herkomst?: Herkomst; reden?: string };
-  rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; feiten?: Balanspost[]; uitleg?: string; reden?: string };
+  rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; posten?: Balanspost[]; uitleg?: string; reden?: string };
   dekking: Rentedekking;
-  kas: { waarde?: string; feiten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
+  kas: { waarde?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
   kort: Verplichting; totaal: Verplichting;
   /** `laag` en `hoog`: de kas gedeeld door de hoogste en de laagste verplichting. `niets`: er vervalt niets. */
   kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string };

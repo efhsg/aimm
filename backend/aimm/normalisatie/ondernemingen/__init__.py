@@ -158,7 +158,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
     bewijzen = (aandeelhouders.sec(feiten, bron, bestanden, kenmerken.cik, bewijs) if reeks["bron"] == "SEC"
                 else aandeelhouders.esef(uitsplitsingen, ankers, bron))
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
-    verslagen = {pub.referentie: verslag(pub) for pub in {pub for opgaven in kas.values() for pub, _ in opgaven}}
+    # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
+    verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
     weerbaar = weerbaarheid.weerbaarheid(jaren, kas, verslagen, bron)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None, "weerbaarheid": weerbaar,
             "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}
