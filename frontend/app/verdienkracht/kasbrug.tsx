@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
-import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst, punt } from "./notatie";
+import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst } from "./notatie";
 import { Herkomst, postnaam } from "./herkomst";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
@@ -52,15 +52,16 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   </div>;
 }
 
+const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";
+
 /** Winst, verschil en kas onder elkaar op één schaal vanaf nul. */
 function Antwoord({ brug }: { brug: Brug }) {
   const alsTekst = useTekstvorm();
   const [winst, kas, verschil] = [brug.totalen.groepswinst, brug.totalen.operationeel, brug.totalen.verschil].map(Number) as [number, number, number];
-  const naam = verschil < 0 ? "Minder kas dan winst" : verschil > 0 ? "Meer kas dan winst" : "Evenveel kas als winst";
-  const verhouding = brug.verhouding && `kas is ${punt(brug.verhouding)}% van de winst`;
+  const naam = verschil < 0 ? "Minder operationele kas dan winst" : verschil > 0 ? "Meer operationele kas dan winst" : "Evenveel operationele kas als winst";
   if (alsTekst) return <ul>
     <li>Groepswinst: {miljoen(winst)}</li>
-    <li>{naam}: {effect(verschil)}{verhouding && ` (${verhouding})`}</li>
+    <li>{naam}: {effect(verschil)} ({VOOR})</li>
     <li>Operationele kasstroom: {miljoen(kas)}</li>
   </ul>;
   const laag = Math.min(0, winst, kas);
@@ -75,7 +76,7 @@ function Antwoord({ brug }: { brug: Brug }) {
   return <ol className={`${styles.waterval} ${styles.vergelijk}`}>
     <li><span className={styles.wnaam}>Groepswinst</span><span className={styles.wbedrag}>{miljoen(winst)}</span>
       <Spoor van={0} tot={winst} soort={styles.winst} onder={winst}/></li>
-    <li className={styles.antwoord}><span className={styles.wnaam}><span>{naam}{verhouding && <small>{verhouding}</small>}</span></span>
+    <li className={styles.antwoord}><span className={styles.wnaam}><span>{naam}<small>{VOOR}</small></span></span>
       <span className={styles.wbedrag}>{effect(verschil)}</span>
       <Spoor van={winst} tot={kas} soort={!brug.regels ? styles.open : verschil < 0 ? styles.netmin : styles.netplus} boven={winst} onder={kas}/></li>
     <li><span className={styles.wnaam}>Operationele kasstroom</span><span className={styles.wbedrag}>{miljoen(kas)}</span>
@@ -83,7 +84,7 @@ function Antwoord({ brug }: { brug: Brug }) {
   </ol>;
 }
 
-const Staaf = ({ van, tot, soort }: { van: number; tot: number; soort?: string }) => <i className={`${styles.staaf} ${soort}`}
+export const Staaf = ({ van, tot, soort }: { van: number; tot: number; soort?: string }) => <i className={`${styles.staaf} ${soort}`}
   style={{ left: `min(${Math.min(van, tot)}%, 100% - 2px)`, width: `max(${Math.abs(tot - van)}%, 2px)` }}/>;
 const Lijnen = ({ boven, onder }: { boven?: number; onder?: number }) => <>
   {boven != null && <i className={`${styles.lijn} ${styles.boven}`} style={{ left: `${boven}%` }}/>}
@@ -107,9 +108,9 @@ function Posten({ brug }: { brug: Metbrug }) {
     <h3>Welke posten?</h3>
     <p className={styles.legenda}>
       <span><i className={styles.llijn}/>winst</span>
-      <span><i className={styles.plus}/>+ meer kas</span>
-      <span><i className={styles.min}/>− minder kas</span>
-      <span><i className={styles.lstreep}/>kas min winst</span>
+      <span><i className={styles.plus}/>+ meer operationele kas</span>
+      <span><i className={styles.min}/>− minder operationele kas</span>
+      <span><i className={styles.lstreep}/>operationele kas min winst</span>
       {(["eigen", "afgeleid"] as const).filter(s => soorten.has(s)).map(s => <span key={s}><b className={styles.merk}>{MERK[s][0]}</b> {MERK[s][1]}</span>)}
     </p>
     <ol className={styles.waterval}>
@@ -126,14 +127,14 @@ function Posten({ brug }: { brug: Metbrug }) {
         <Verloop naam={naamtekst(regel)} jaren={jaren} reeks={verloop[i]!} schaal={schaal}/>
       </li>)}
       <li className={styles.eind}>
-        <span className={styles.wnaam}><b className={styles.nr}/>Kas min winst</span>
+        <span className={styles.wnaam}><b className={styles.nr}/>Operationele kas min winst</span>
         <span className={styles.wbedrag}>{effect(verschil)}</span>
         <span className={styles.spoor}>
           <Staaf van={x(0)} tot={x(verschil)} soort={verschil < 0 ? styles.netmin : styles.netplus}/>
           <Lijnen boven={x(verschil)}/>
           <i className={styles.wwinst} style={{ left: `${x(0)}%` }}/>
         </span>
-        <Verloop naam="Kas min winst" jaren={jaren} reeks={verloop.at(-1)!} schaal={schaal}/>
+        <Verloop naam="Operationele kas min winst" jaren={jaren} reeks={verloop.at(-1)!} schaal={schaal}/>
       </li>
     </ol>
   </>;
@@ -191,8 +192,8 @@ function Jaren({ brug }: { brug: Metbrug }) {
   return <>
     <h3>Per jaar</h3>
     <div className={`${styles.touw} ${jaren.length > 6 ? styles.lang : ""}`} style={{ "--n": jaren.length } as React.CSSProperties}
-      role="img" aria-label={`Kas min winst per jaar. ${perJaar(verschillen(brug))}`}>
-      <div className={`${styles.kol} ${styles.kop}`}><div style={vak}/><span className={styles.jaar}>&nbsp;</span><strong className={styles.netto}>Kas min winst</strong></div>
+      role="img" aria-label={`Operationele kas min winst per jaar. ${perJaar(verschillen(brug))}`}>
+      <div className={`${styles.kol} ${styles.kop}`}><div style={vak}/><span className={styles.jaar}>&nbsp;</span><strong className={styles.netto}>Operationele kas min winst</strong></div>
       {kolommen.map(({ jaar, delen, top, onder }) => {
         const { verschil, meer: plus, minder: min } = per_jaar[jaar]!;
         return <div key={jaar} className={`${styles.kol} ${jaar === nieuwste.jaar ? styles.nu : ""}`}>
@@ -221,10 +222,10 @@ function Jaren({ brug }: { brug: Metbrug }) {
 /** De brug in het cijferpakket: elke regel en elk jaar met dezelfde bedragen als in beeld. */
 function Tekst({ brug }: { brug: Metbrug }) {
   return <>
-    <h3>Welke posten? Plus is meer kas dan winst, min is minder kas</h3>
+    <h3>Welke posten? Plus is meer operationele kas dan winst, min is minder</h3>
     <ol>{brug.regels.map((r, i) => <li key={i}>{i + 1}. {naamtekst(r)}{merk(r.soort) && ` (${merk(r.soort)![1]})`}: {effect(r.totaal)}
       {brug.jaren.length > 1 && <><br/>{perJaar(getallen(brug.jaren, r.bedragen))}</>}</li>)}</ol>
-    <h3>Kas min winst per jaar, met de som van de plussen en minnen</h3>
+    <h3>Operationele kas min winst per jaar, met de som van de plussen en minnen</h3>
     <p>{reeksregel(brug.jaren.map(j => {
       const { verschil, meer, minder } = brug.per_jaar[j]!;
       return [j, `${effect(verschil)} (${effect(meer)}, ${effect(minder)})`];

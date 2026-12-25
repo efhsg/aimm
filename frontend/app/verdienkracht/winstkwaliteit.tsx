@@ -1,7 +1,7 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsomming, perTekst, punt } from "./notatie";
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
-  poststand, voorbehoud, winstvaluta } from "./kasmaat";
+  perJaar as jarenPerOordeel, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
@@ -119,6 +119,7 @@ function Kerncijfer({ dekking, naam }: { dekking: Periodecijfers["kas_per_winst"
     <div>{dekking.verhouding ? <strong>{grens && <small>{grens.soort} </small>}{teken}{punt(dekking.verhouding)}%</strong>
       : <span className={styles.ontbreekt}>Ontbreekt</span>}{oordeel && ` ${oordeel}`}</div>
     {dekking.reden && <div>{dekking.reden}</div>}
+    {dekking.per_jaar && <div><b>Per jaar:</b> {jarenPerOordeel(dekking.per_jaar, true)}</div>}
     {totalen && <div className="muted">{[`${grens ? `${grens.soort} ` : ""}${teken}${miljoen(totalen.vrij)} tegenover ${miljoen(totalen.groepswinst)} miljoen ${dekking.valuta}`,
       ontbrekendeBetalingen(kasmaat, jaren.length),
       verliesjaren?.length && `met het groepsverlies van ${jarenreeks(verliesjaren)}`].filter(Boolean).join(" · ")}</div>}

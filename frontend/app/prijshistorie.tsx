@@ -1,6 +1,7 @@
 import { getalOfDeel } from "./koersgrafiek";
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
 import { dag, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import type { Band } from "./winstschaal";
 import styles from "./verdienkracht.module.css";
 
 /** `terug`: zit al in de koers en nog niet in de winst, dus de koers gaat terug naar de oude aandelenbasis. */
@@ -145,18 +146,34 @@ function Pijl({ van: [x1, y1], naar: [x2, y2], schatting }: { van: readonly [num
 const kort = (datum: string) =>
   new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
 
+/** De twee reeksen met de jaren die meetellen. */
+const reeksenVan = (h: Bekend) => ([["de winst van het jaar ervoor", h.voor, h.jaren.filter(j => j.voor?.waarde)],
+  ["de winst van het jaar zelf", h, h.jaren.filter(j => j.waarde)]] as const).map(([wat, spreiding, jaren]) => ({ wat, spreiding, jaren: jaren.map(j => j.jaar) }));
+
+const teWeinig = (wat: string, jaren: string) => jaren
+  ? `Op ${wat} is koers / winst alleen te berekenen voor ${jaren}, te weinig voor een laagste, middelste en hoogste waarde`
+  : `Op ${wat} is koers / winst voor geen van deze boekjaren te berekenen`;
+
+/** Beide reeksen als band voor de tegel. Heeft er maar één genoeg jaren, dan zegt `reden` waarom de andere ontbreekt. */
+export function historiebanden(h: Historie): { banden: Band[]; reden?: string } {
+  if (h.reden !== undefined) return { banden: [] };
+  const reeksen = reeksenVan(h).toReversed();
+  const banden = reeksen.flatMap(({ wat, spreiding: s, jaren }) => s.mediaan
+    ? [{ naam: `Op ${wat}`, laagste: s.laagste!, mediaan: s.mediaan, hoogste: s.hoogste!, jaren }] : []);
+  const mist = banden.length === 1 && reeksen.find(r => !r.spreiding.mediaan);
+  return { banden, reden: mist ? teWeinig(mist.wat, jarenreeks(mist.jaren)) : undefined };
+}
+
 /** Wat de grafiek laat zien, in één zin, zonder een van beide reeksen te kiezen. */
 export function historiezin(h: Bekend) {
-  const reeksen = ([["de winst van het jaar ervoor", h.voor, h.jaren.filter(j => j.voor?.waarde)],
-    ["de winst van het jaar zelf", h, h.jaren.filter(j => j.waarde)]] as const).map(([wat, spreiding, jaren]) => ({
-    wat, jaren: jarenreeks(jaren.map(j => j.jaar)),
+  const reeksen = reeksenVan(h).map(({ wat, spreiding, jaren }) => ({
+    wat, jaren: jarenreeks(jaren),
     tussen: spreiding.mediaan && `tussen ${getal(spreiding.laagste!)} en ${getal(spreiding.hoogste!)}, met ongeveer ${getal(spreiding.mediaan)} in het midden` }));
   const [voor, zelf] = reeksen as [typeof reeksen[0], typeof reeksen[0]];
   if (voor.tussen && zelf.tussen && voor.jaren === zelf.jaren)
     return `Aan het eind van de boekjaren ${voor.jaren} lag koers / winst op ${voor.wat} ${voor.tussen}; op ${zelf.wat} ${zelf.tussen}.`;
   const delen = reeksen.map(r => r.tussen ? `Op ${r.wat} lag koers / winst aan het eind van de boekjaren ${r.jaren} ${r.tussen}`
-    : r.jaren ? `Op ${r.wat} is koers / winst alleen te berekenen voor ${r.jaren}, te weinig voor een laagste, middelste en hoogste waarde`
-      : `Op ${r.wat} is koers / winst voor geen van deze boekjaren te berekenen`);
+    : teWeinig(r.wat, r.jaren));
   return `${delen[0]}; ${klein(delen[1]!)}.`;
 }
 

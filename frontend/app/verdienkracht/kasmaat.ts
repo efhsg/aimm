@@ -21,6 +21,11 @@ export const kasgrens = (kas: Jaar["kas"], veld: string) =>
 export const conclusie = (maat?: Kasmaat) =>
   maat?.conclusie && maat.conclusie !== "open" ? CONCLUSIE[maat.conclusie] : undefined;
 
+/** Welke jaren iets anders zeggen dan het totaal; de analyse bepaalt of dat zo is. */
+export const perJaar = (jaren?: Partial<Record<keyof typeof CONCLUSIE | "open", number[]>>, metOpen = false) =>
+  jaren && ([["minder", "minder kas"], ["meer", "meer kas"], ["gelijk", "evenveel kas"], ...metOpen ? [["open", "open"]] as const : []] as const)
+    .flatMap(([oordeel, tekst]) => jaren[oordeel] ? `${tekst} in ${jarenreeks(jaren[oordeel])}` : []).join(", ");
+
 /** Bij een open conclusie wat de vergelijking nog kan veranderen. */
 export function openReden(maat: Kasmaat | undefined, valuta?: string, betalingen = maat?.voor ?? [], grensjaren?: number[]) {
   if (maat?.conclusie !== "open") return undefined;

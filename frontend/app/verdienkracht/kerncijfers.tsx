@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Jaar, Periodecijfers } from "./model";
 import { bereik, groot, jarenreeks, lengtetekst, metTeken, miljoen, opsomming, percentage, punt } from "./notatie";
-import { afleiding, begrenzing, circa, conclusie, geschat } from "./kasmaat";
+import { afleiding, begrenzing, circa, conclusie, geschat, perJaar } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
 import { Melding } from "../melding";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
@@ -92,8 +92,10 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
       open: k?.kasmaat?.conclusie === "open", bij: geschat(k?.kasmaat?.markeringen) };
   });
   const punten = jaren.filter(j => j.waarde != null);
-  const open = punten.filter(j => j.open).map(j => j.jaar);
+  // Over alle jaren die meetellen, ook een jaar met alleen een grens en dus zonder punt.
+  const open = jaren.filter(j => j.open && mee.includes(j.jaar)).map(j => j.jaar);
   const verloop = heeftVerloop(jaren);
+  const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
   return <Tegel naam="Kas na leases en rente / groepswinst" periode={bereik(mee)} link={["#kas", "Van winst naar kas"]}
     getal={kas.verhouding ? <strong>{kas.grens && <small>{kas.grens.soort} </small>}{circa(markeringen)}{punt(kas.verhouding)}%</strong> : ontbreekt}
@@ -103,7 +105,7 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
           j.open ? ", conclusie open" : ""}`}`).join(". ")}.`}/>
       <small className="muted">punt is kas, streep is winst</small>
     </AlleenScherm>}
-    vergelijking={[kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ")}
+    vergelijking={kas.per_jaar ? <>{oordeel && <>{oordeel}<br/></>}<b>Per jaar:</b> {perJaar(kas.per_jaar)}</> : oordeel}
     status={[
       schatting([geschat(markeringen) && "≈"], markeringen),
       // Zonder vergelijkbare jaren zegt de reden bij het getal dat al.
@@ -112,9 +114,9 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
       kas.grens && !grensreden && `alleen een bovengrens bekend in ${jarenreeks(kas.grens.jaren)}`,
       ...begrenzing(kasmaat, kas.valuta, Object.fromEntries((kasmaat?.voor ?? []).map(n => [n, kasmaat?.voor_jaren?.[n] ?? mee])),
         mee.length, kas.grens?.jaren),
-      // Zijn alle punten open door een open conclusie over de hele periode, dan staat dat er al.
-      verloop && open.length > 0 && !(kasmaat?.conclusie === "open" && open.length === punten.length)
-        && `${alsTekst ? "" : "open punt: "}conclusie open in ${jarenreeks(open)}`,
+      // Is de conclusie over de hele periode en over elk jaar open, dan staat dat er al.
+      kasmaat && open.length > 0 && !(kasmaat.conclusie === "open" && open.length === mee.length)
+        && `${alsTekst || !verloop || !punten.some(j => j.open) ? "" : "open punt: "}conclusie open in ${jarenreeks(open)}`,
     ]}/>;
 }
 

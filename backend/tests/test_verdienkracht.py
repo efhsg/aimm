@@ -952,7 +952,7 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     uitkomst = kerncijfers(jaren, None)
     for n, marge, omloop in (("10", "18.5", "81.5"), ("5", "31.8", "68.2")):
         bijdrage = uitkomst["perioden"][n]["ontleding"]["bijdrage"]
-        assert [f"{100 * Decimal(bijdrage[k]):.1f}" for k in ("marge", "omloop")] == [marge, omloop]
+        assert [f"{100 * Decimal(bijdrage['procentpunt'][k]) / Decimal(bijdrage['verandering']):.1f}" for k in ("marge", "omloop")] == [marge, omloop]
     vrij = uitkomst["perioden"]["5"]["kas_na_leases"]
     assert "verschil" not in vrij and "EUR" in vrij["verschil_reden"] and vrij["vorige"]["valuta"] == "EUR"
 
@@ -967,7 +967,7 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     # Bij gelijke omloop is de volledige verandering aan de marge toe te schrijven.
     reeks = [jaar(2025, 10, 100, 50, 50), jaar(2026, 20, 100, 50, 50)]
     bijdrage = kerncijfers(reeks, None)["perioden"]["5"]["ontleding"]["bijdrage"]
-    assert Decimal(bijdrage["omloop"]) == 0 and Decimal(bijdrage["marge"]) == 1
+    assert Decimal(bijdrage["procentpunt"]["omloop"]) == 0 and bijdrage["procentpunt"]["marge"] == bijdrage["verandering"] == "20"
 
     # Zonder kapitaal in de eerste jaren en met verlies: alle bekende waarden blijven, de bijdrage blijft open.
     # Marge en rendement staan tegenover het gemiddelde van hun eigen bekende jaren, met de jaren die dat sterk

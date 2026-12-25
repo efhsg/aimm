@@ -1,9 +1,9 @@
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
-import { jarenreeks, percentage } from "./verdienkracht/notatie";
+import { jarenreeks, klein, percentage } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
-/** Koers / winst aan het eind van eerdere boekjaren, op de winst van het jaar zelf. */
-export type Band = { laagste: string; mediaan: string; hoogste: string; jaren: number[] };
+/** Koers / winst aan het eind van eerdere boekjaren op één soort winst; `naam` zegt welke. */
+export type Band = { naam: string; laagste: string; mediaan: string; hoogste: string; jaren: number[] };
 export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
   /** `twaalf`: een som van gemelde perioden, open en gestreept; `gemiddeld`: licht gevuld; anders dicht. */
   soort: "jaar" | "twaalf" | "gemiddeld";
@@ -15,48 +15,55 @@ export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
 const getal = (w: string | number) => percentage(Number(w));
 const metCirca = (p: Schaalpunt) => `${p.geschat ? "≈ " : ""}${p.getal ?? getal(p.waarde)}`;
 const soort = (p: Schaalpunt) => ({ jaar: styles.dichtpunt, twaalf: styles.geschatpunt, gemiddeld: styles.gemiddeldpunt })[p.soort];
-const [RAND, LIJN, STRAAL] = [12, 80, 8];
+const [RAND, STRAAL, RIJ] = [12, 8, 66];
 
-/** De laatste koers / winst op een schaal vanaf nul, met een punt per winst, naast de band van de eigen historie. */
-export function Winstschaal({ punten, band }: { punten: Schaalpunt[]; band?: Band }) {
+/** De laatste koers / winst op een schaal vanaf nul, met een punt per winst, naast de banden van de eigen historie. Elke band heeft een
+    eigen rij op dezelfde schaal, en elk punt staat in elke rij op dezelfde plek. */
+export function Winstschaal({ punten, banden }: { punten: Schaalpunt[]; banden: Band[] }) {
   const [svg, breed] = useBreedte(640);
-  if (!punten.length && !band) return null;
+  if (!punten.length && !banden.length) return null;
   const smal = breed < 480;
-  const max = Math.max(...punten.map(p => Number(p.waarde)), Number(band?.hoogste ?? 0)) * 1.04;
-  const x = (w: string | number) => RAND + Number(w) / max * (breed - 2 * RAND);
+  // De tekst van een band staat links van haar rij, op een smal scherm erboven.
+  const links = banden.length && !smal ? 232 : RAND;
+  const max = Math.max(...punten.map(p => Number(p.waarde)), ...banden.map(b => Number(b.hoogste))) * 1.04;
+  const x = (w: string | number) => links + Number(w) / max * (breed - links - RAND);
   /** Een gecentreerde tekst van ongeveer deze breedte blijft binnen de tegel. */
   const binnen = (plek: number, breedte: number) => Math.min(Math.max(plek, breedte / 2), breed - breedte / 2);
   const stap = rondeStap(max / (smal ? 3 : 6));
   const streepjes = Array.from({ length: Math.floor(max / stap) + 1 }, (_, i) => i * stap);
-  const midden = band && binnen(x(band.mediaan), 76);
-  const historie = band && `eigen historie ${jarenreeks(band.jaren)}: ${getal(band.laagste)} tot ${getal(band.hoogste)}`;
   // Op een smal scherm staan de waarde en de naam van elk punt in de regels eronder.
   const inBeeld = smal ? [] : plaats(punten, x, binnen);
-  const boven = inBeeld.length ? 0 : 38;
-  const hoogte = (inBeeld.length ? 162 + Math.max(...inBeeld.map(p => p.zakt)) : 122) - boven;
+  const boven = inBeeld.length ? 42 : 0;
+  const rijhoogte = RIJ + (smal && banden.length ? 30 : 0);
+  const lijnen = (banden.length ? banden : [undefined]).map((band, i) => ({ band, y: boven + rijhoogte * (i + 1) - 28 }));
+  const as = lijnen.at(-1)!.y + 28;
+  const hoogte = as + (inBeeld.length ? 66 + Math.max(...inBeeld.map(p => p.zakt)) : 22);
+  const reeks = (b: Band) => `${getal(b.laagste)} tot ${getal(b.hoogste)}`;
 
   return <>
-    <svg ref={svg} viewBox={`0 ${boven} ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
+    <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
       aria-label={`Koers / winst op een schaal vanaf nul.${punten.map(p => ` ${metCirca(p)} op de ${p.voluit ?? p.naam}${p.leeftijd ? `, ${p.leeftijd}` : ""}.`).join("")}${
-        band ? ` De ${historie}, met ${getal(band.mediaan)} in het midden.` : ""}`}>
-      {band && <>
-        <rect x={x(band.laagste)} width={x(band.hoogste) - x(band.laagste)} y={LIJN - 18} height={36} rx={4} className={styles.schaalband}/>
-        <text x={Math.min(x(band.laagste), breed - historie!.length * 6.6)} y={LIJN - 24}>{historie}</text>
-      </>}
-      <line x1={RAND} x2={breed - RAND} y1={LIJN} y2={LIJN} className={styles.nullijn}/>
-      {streepjes.map(w => <g key={w}>
-        <line x1={x(w)} x2={x(w)} y1={LIJN - 6} y2={LIJN + 6} className={styles.nullijn}/>
-        {(midden == null || Math.abs(x(w) - midden) > 52) && <text x={x(w)} y={LIJN + 36} textAnchor="middle">{w.toLocaleString("nl-NL")}</text>}
+        banden.map(b => ` Eigen historie ${klein(b.naam)}, ${jarenreeks(b.jaren)}: ${reeks(b)}, met ${getal(b.mediaan)} in het midden.`).join("")}`}>
+      {inBeeld.map(p => <line key={p.naam} x1={x(p.waarde)} x2={x(p.waarde)} y1={boven} y2={as} className={styles.peillijn}/>)}
+      {lijnen.map(({ band, y }) => <g key={band?.naam ?? ""}>
+        {band && <>
+          {/* Een regel breekt hier niet af: de jaren staan los van de getallen, zodat ook een onderbroken reeks past. */}
+          <g transform={`translate(0 ${smal ? y - 55 : y - 14})`}>
+            <text className={styles.naam}>{band.naam}</text>
+            <text y={17}>{jarenreeks(band.jaren)}</text>
+            <text y={34}>{reeks(band)} · midden <tspan className={styles.vet}>{getal(band.mediaan)}</tspan></text>
+          </g>
+          <rect x={x(band.laagste)} width={x(band.hoogste) - x(band.laagste)} y={y - 14} height={28} rx={4} className={styles.schaalband}/>
+        </>}
+        <line x1={links} x2={breed - RAND} y1={y} y2={y} className={styles.nullijn}/>
+        {band && <line x1={x(band.mediaan)} x2={x(band.mediaan)} y1={y - 18} y2={y + 18} className={styles.minigemiddeld}/>}
+        {punten.map(p => <circle key={p.naam} cx={x(p.waarde)} cy={y} r={STRAAL} className={soort(p)}/>)}
       </g>)}
-      {band && <>
-        <line x1={x(band.mediaan)} x2={x(band.mediaan)} y1={LIJN - 18} y2={LIJN + 22} className={styles.minigemiddeld}/>
-        <text x={midden} y={LIJN + 36} textAnchor="middle">midden {getal(band.mediaan)}</text>
-      </>}
-      {punten.map(p => <circle key={p.naam} cx={x(p.waarde)} cy={LIJN} r={STRAAL} className={soort(p)}/>)}
+      {streepjes.map(w => <text key={w} x={x(w)} y={as + 14} textAnchor="middle">{w.toLocaleString("nl-NL")}</text>)}
       {inBeeld.map(p => <g key={p.naam} textAnchor="middle">
         <text x={p.boven} y={32} fontSize={20} className={styles.vet}>{metCirca(p)}</text>
-        <text x={p.onder} y={LIJN + 58 + p.zakt} className={styles.naam}>{p.naam}</text>
-        {p.leeftijd && <text x={p.onder} y={LIJN + 74 + p.zakt}>{p.leeftijd}</text>}
+        <text x={p.onder} y={as + 38 + p.zakt} className={styles.naam}>{p.naam}</text>
+        {p.leeftijd && <text x={p.onder} y={as + 54 + p.zakt}>{p.leeftijd}</text>}
       </g>)}
     </svg>
     {smal && punten.map(p => <span key={p.naam} className={styles.schaalregel}>

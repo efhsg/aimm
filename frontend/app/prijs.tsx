@@ -4,7 +4,7 @@ import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
 import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
 import { Bespreek, type Kaart } from "./dialoog/kaarten";
 import { Melding } from "./melding";
-import { Historiegrafiek, berekend, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
+import { Historiegrafiek, berekend, historiebanden, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, metCirca, type Gemiddeldewinst } from "./gemiddeldewinst";
@@ -206,7 +206,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
   const { koers, winst, koers_winst: kw, twaalf_maanden: twaalf, gemiddelde_winst: gem, aantal, beurswaarde: bw } = a;
   const { jaar } = winst;
   const voortgezet = winst.voortgezet && jaar?.waarde != null && "Winst uit voortgezette activiteiten";
-  const { historie: h } = a;
+  const { banden, reden: zonderBand } = historiebanden(a.historie);
   const koersdag = kw.datum ?? twaalf?.koers_winst?.datum ?? gem.koers_winst?.datum ?? koers.datum;
   const punten: Schaalpunt[] = [
     ...kw.waarde ? [{ waarde: kw.waarde, naam: `jaarwinst ${winst.boekjaar}`, leeftijd: oud(kw.leeftijd!), soort: "jaar" as const }] : [],
@@ -214,8 +214,6 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     ...twaalf?.koers_winst?.waarde ? [{ waarde: twaalf.koers_winst.waarde, naam: twaalfTot(twaalf.eind!), leeftijd: oud(twaalf.leeftijd!),
       soort: "twaalf" as const, geschat: true }] : []];
   const deel = tussentijds(twaalf);
-  const band = h.reden === undefined && h.mediaan ? { laagste: h.laagste!, mediaan: h.mediaan, hoogste: h.hoogste!,
-    jaren: h.jaren.filter(j => j.waarde).map(j => j.jaar) } : undefined;
   return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} aria-label="Prijsmaatstaven">
     <Tegel naam={punten.length > 1 ? `Koers / winst, op ${punten.length > 2 ? "drie" : "twee"} winsten` : "Koers / winst"}
       getal={<>
@@ -223,9 +221,9 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
         {!kw.waarde && <>{kw.niet_zinvol ? <span className={styles.ontbreekt}>Niet zinvol</span> : ontbreekt}
           <span>{kw.reden}{kw.niet_zinvol && ` Winst per aandeel over ${jaar!.jaar}: ${perAandeel(jaar!.waarde!, winst.valuta!)}.`}</span></>}
       </>}
-      beeld={<Winstschaal band={band} punten={punten}/>}
-      vergelijking={band && "Band op de winst van het jaar zelf"}
-      status={[kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), achterstand]}
+      beeld={<Winstschaal banden={banden} punten={punten}/>}
+      vergelijking={banden.length > 0 && "Aan het eind van een boekjaar was het jaar zelf net afgelopen; de winst van het jaar ervoor was toen ongeveer twaalf maanden oud."}
+      status={[zonderBand, kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), achterstand]}
       link={twaalf?.ophalen ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined}/>
     <Tegel naam={WINST} periode={gem.valuta}
       getal={<div className={styles.metvlak}>

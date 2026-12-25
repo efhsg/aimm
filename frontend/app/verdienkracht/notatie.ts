@@ -43,6 +43,12 @@ export function percentage(waarde: number, decimalen = 1) {
   return waarde.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
 }
 
+/** Het verschil in tienden dat ontstaat doordat `som` en `delen` elk apart op één decimaal staan. */
+export function afrondingsverschil(som: number, delen: number[]) {
+  const tienden = (w: number) => Math.round(10 * Number(w.toLocaleString("en-US", { maximumFractionDigits: 1, useGrouping: false })));
+  return Math.abs(tienden(som) - delen.reduce((t, w) => t + tienden(w), 0));
+}
+
 /** Kop en grafiek tonen één decimaal, de tabel twee. */
 export function procent({ marge, ratio }: Jaar, eenheid: string, decimalen?: number) {
   const waarde = ratio ?? marge;

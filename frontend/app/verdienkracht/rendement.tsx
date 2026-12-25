@@ -1,10 +1,12 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
-import { bedragNotatie, jarenreeks, opsomming, perTekst, percentage, punt } from "./notatie";
+import { afrondingsverschil, bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status } from "./herkomst";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
-import { AlleenScherm, AlleenTekst, openTekst, reeksregel } from "../tekstvorm";
+import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
+import { Staaf } from "./kasbrug";
+import brug from "../kasbrug.module.css";
 import styles from "../verdienkracht.module.css";
 
 export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
@@ -138,7 +140,7 @@ const LIJNEN = {
   omloop: { naam: "Omloop", eenheid: "" },
 } as const;
 
-/** Rendement en marge in procenten op één as, de omloop eronder op dezelfde jaren, en de verdeling van de verandering. */
+/** Rendement en marge in procenten op één as, de omloop eronder op dezelfde jaren, en wat elk aan de verandering bijdroeg. */
 function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding: Periodecijfers["ontleding"]; kaart: Kaart; valuta?: string }) {
   const { maten, eerste_jaar: beginjaar, jaar: eindjaar, bijdrage } = ontleding;
   const jaren = Array.from({ length: eindjaar - beginjaar + 1 }, (_, i) => beginjaar + i);
@@ -302,33 +304,39 @@ function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding
   </>;
 }
 
-/** De verandering van het rendement als balk van 100: welk deel uit de marge en welk deel uit de omloop. */
+/** Wat marge en omloop elk aan de verandering van het rendement bijdroegen, in procentpunt op één schaal, met de som eronder. */
 function Bijdrage({ ontleding }: { ontleding: Periodecijfers["ontleding"] }) {
+  const alsTekst = useTekstvorm();
   const { maten, bijdrage, eerste_jaar: beginjaar, jaar, beperkte_overgangen: beperkt } = ontleding;
-  const { begin, eind } = maten.rendement;
   const let_op = voorbehoud(beperkt);
-  if (bijdrage.reden || !bijdrage.richting) return <div className={styles.bijdrage}>
+  const { richting, procentpunt } = bijdrage;
+  if (!richting || !procentpunt) return <div className={styles.bijdrage}>
     <h3>Waar komt de verandering sinds {beginjaar} vandaan?</h3>
-    <p><strong>Niet vast te stellen.</strong> {bijdrage.reden}{let_op}</p>
+    <p><strong>Niet vast te stellen.</strong> {bijdrage.reden ?? "Deze eerder vastgelegde uitkomst bevat de bijdrage niet in procentpunt."}{let_op}</p>
   </div>;
-  const richting = bijdrage.richting;
-  const delen = (["marge", "omloop"] as const).filter(m => richting[m] !== "gelijk")
-    .map(m => ({ m, aandeel: Number(bijdrage[m]) }));
-  // Werken marge en omloop elk een andere kant op, dan past de verdeling niet in één balk van 100.
-  const balk = delen.every(d => d.aandeel >= 0);
-  const tekst = ({ m, aandeel }: (typeof delen)[number]) => `${punt(100 * aandeel)}% uit de ${richting[m]}e ${m}`;
-  const stil = (["marge", "omloop"] as const).filter(m => richting[m] === "gelijk").map(m => ` De ${m} bleef gelijk.`).join("");
+  const [begin, eind, verandering] = [maten.rendement.begin, maten.rendement.eind, bijdrage.verandering].map(Number) as [number, number, number];
+  const delen = (["marge", "omloop"] as const).map(m => ({ naam: `${groot(richting[m])}e ${m}`, waarde: Number(procentpunt[m]) }));
+  const rijen = [...delen, { naam: "Verandering van het rendement", waarde: verandering }];
+  const getal = (w: number) => metTeken(w, percentage(Math.abs(w)));
+  const laag = Math.min(0, ...rijen.map(r => r.waarde));
+  const bereik = Math.max(0, ...rijen.map(r => r.waarde)) - laag;
+  const x = (w: number) => (w - laag) / bereik * 100;
+  // De som van de getoonde bijdragen, en het verschil tussen de getoonde percentages in de kop.
+  const afronding = Math.max(afrondingsverschil(verandering, delen.map(d => d.waarde)), afrondingsverschil(eind, [begin, verandering]));
   return <div className={styles.bijdrage}>
-    <h3>Waar komt de {bijdrage.rendement} van {punt(begin!)}% in {beginjaar} naar {punt(eind!)}% in {jaar} vandaan?</h3>
-    {balk ? <>
-      <AlleenScherm><div className={styles.bijdragebalk} role="img" aria-label={delen.map(tekst).join(", ")}>
-        {delen.map(({ m, aandeel }) => <i key={m} className={styles[`bijdrage_${m}`]} style={{ width: `${100 * aandeel}%` }}/>)}
-      </div></AlleenScherm>
-      <ul className={styles.indexlegenda}>{delen.map(d => <li key={d.m}>
-        <i className={`${styles.blokje} ${styles[`bijdrage_${d.m}`]}`}/> {tekst(d)}</li>)}</ul>
-      {(stil || let_op) && <p>{stil.trim()}{let_op}</p>}
-    </> : <p>Van de {bijdrage.rendement} komt {delen.map(tekst).join(" en ")}. Een negatief aandeel betekent dat
-      die factor de andere kant op werkte.{stil}{let_op}</p>}
+    <h3>Waar komt de {bijdrage.rendement} van {punt(begin)}% in {beginjaar} naar {punt(eind)}% in {jaar} vandaan?</h3>
+    {alsTekst ? <ul>{rijen.map(r => <li key={r.naam}>{r.naam}: {getal(r.waarde)} procentpunt</li>)}</ul> : <>
+      <div className="muted">procentpunt</div>
+      <ol className={`${brug.waterval} ${brug.vergelijk}`}>{rijen.map(({ naam, waarde }, i) => {
+        const som = i === delen.length;
+        return <li key={naam} className={som ? brug.eind : undefined}>
+          <span className={brug.wnaam}>{naam}</span><span className={brug.wbedrag}>{getal(waarde)}</span>
+          <span className={brug.spoor}><i className={brug.nul} style={{ left: `${x(0)}%` }}/>
+            {waarde !== 0 && <Staaf van={x(0)} tot={x(waarde)} soort={waarde < 0 ? som ? brug.netmin : brug.min : som ? brug.netplus : brug.plus}/>}</span>
+        </li>;
+      })}</ol></>}
+    {afronding > 0 && <p>Door afronding sluiten de getallen niet precies aan: het verschil is {percentage(afronding / 10)} procentpunt.</p>}
+    {let_op && <p>{let_op.trim()}</p>}
     <p className="muted">Dit verklaart de cijfers, niet de oorzaken.</p>
   </div>;
 }

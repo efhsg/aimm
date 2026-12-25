@@ -20,7 +20,7 @@
 .vergelijk { margin-top: var(--s2); }
 .vergelijk li { grid-template-columns: 17rem 5.5rem 1fr; }
 .wnaam { display: flex; align-items: baseline; min-width: 0; padding: 5px 0; font-size: var(--fs-2); line-height: 1.25; }
-.wnaam small { display: block; color: var(--text-2); font-size: var(--fs-1); font-weight: 400; }
+.wnaam small { display: block; padding-right: var(--s2); color: var(--text-2); font-size: var(--fs-1); font-weight: 400; }
 .wnaam .merk { margin-left: 5px; }
 .klem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wbedrag { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -64,7 +64,7 @@
 .nu .jaar { color: var(--text); font-weight: 600; }
 .kort { display: none; }
 .netto { font: 600 13px/1.4 var(--font-mono); white-space: nowrap; }
-.kop .netto { font-family: inherit; }
+.kop .netto { font-family: inherit; white-space: normal; }
 .namen { position: relative; margin-left: 2px; }
 .namen > * { position: absolute; }
 .namen > svg { left: 0; overflow: visible; }
