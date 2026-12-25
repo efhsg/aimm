@@ -6,10 +6,54 @@
 
 **Kan ik bij een uitspraak van de specialist precies nagaan welk bedrag vaststaat en wat is afgeleid?**
 
-Bij Ahold Delhaize open ik vanuit **+15,2%** de groei van de verwaterde winst per
-aandeel met beide jaarbedragen. Vanuit **≈ 905,6 miljoen** zie ik hoe het aantal
-aandelen is geschat en welk voorbehoud geldt. Zo kan ik de verklaring voor de
-groei toetsen zonder de hele analyse door te zoeken. De inkoopprijs blijft open.
+Bij Ahold Delhaize kies ik **+15,2%** in het antwoord. De zin blijft rechts in
+beeld. Links zie ik in de groeigrafiek welke rij erbij hoort en direct eronder
+de winst per aandeel in beide jaren. Met **+0,8%** vergelijk ik de groepswinst
+in dezelfde grafiek. Bij **≈ 905,6 miljoen** zie ik hoe het aantal aandelen is
+geschat. Ik kan de uitleg nu toetsen en de tegenstem vragen naar de
+waarde van de inkoop. De inkoopprijs blijft open.
+
+## Antwoord en analyse samen
+
+- **Naast de cijfers.** Onderstreep controleerbare getallen in de lopende tekst
+  en in tabellen. Eén klik of toetsenbordactie markeert tegelijk het gekozen
+  getal en de bijbehorende rij, balk of waarde op de analysekaart. Gebruik
+  naast kleur een aanwijzer en een herkenbare selectiestatus voor schermlezers.
+  Houd de gekozen passage op haar leespositie. Breng links de relevante kaart
+  met de gemarkeerde waarde en de eerste onderbouwing samen in beeld.
+- **Eerst de bedragen.** Toon direct onder de grafiek of bij de betreffende rij
+  één compact blok **Gebruikte cijfers · Vraag 1** met het werkelijke vraagnummer.
+  Bij groei staan de twee jaren met bedragen naast elkaar, gevolgd door de
+  verandering. Bij een schatting zijn de invoer, bewerking, uitkomst, aanduiding
+  **Schatting**, afrondingsbereik en het wezenlijke voorbehoud meteen zichtbaar.
+  **Herkomst en voorbehoud** klapt de verdere toelichting en oorspronkelijke
+  bronposten uit. De grafiek blijft staan. Volg de eenheden en notatie van de kaart.
+- **Wisselen en sluiten.** Een volgend getal vervangt de onderbouwing en verplaatst
+  de markering. Vanuit de bijbehorende kaartwaarden kan ik ook de
+  andere verwijzingen uit dat antwoord kiezen. Sluiten of Escape herstelt het
+  oorspronkelijke tabblad, de kaart en de leespositie. De focus keert terug
+  naar de verwijzing of de knop waarmee ik het overzicht opende.
+- **Op telefoon en bij vergrote dialoog.** Zonder ruimte voor twee kolommen
+  verschijnt dezelfde onderbouwing direct onder de alinea of tabel met het
+  gekozen getal. Het antwoord blijft leesbaar. Open de bijbehorende vastgelegde
+  kaart en herkomst daar op verzoek. Houd de tekst binnen de schermbreedte.
+- **Doorvragen.** Behoud de leesruimte van [D4.1](../.archive/d4-1-dialoog/spec.md)
+  bij ingeklapte details en de bediening van [D4.2](../.archive/d4-2-editor/spec.md).
+  **Vraag de tegenstem** blijft bereikbaar bij het antwoord en werkt met een
+  geselecteerde passage zoals in D4.2. Een cijfer controleren wijzigt geen
+  tekstselectie voor een citaat, concept, rol of kaarten voor de volgende
+  beurt en verstuurt niets.
+
+## De kaart van toen
+
+Markeer de huidige analyse alleen bij dezelfde notering, periode, gegevensversie
+en kaartkeuze als het bewijs van de beurt. Bij verschil toont AIMM links
+tijdelijk de destijds vastgelegde kaart met **Cijfers bij vraag …** en de
+afwijkende perioden of peildata. Houd een versieverschil ook bij gelijke datums
+herkenbaar. De gekozen schermperiode en gespreksbasis blijven intact. Op een
+smal scherm geldt dit ook voor de kaart die ik bij de passage open. Als alleen
+de vastgelegde bedragen leesbaar zijn, toon die met uitleg over de ontbrekende
+kaart. Een andere versie mag het ontbrekende bewijs nooit aanvullen.
 
 ## Van uitspraak naar vastgelegde cijfers
 
@@ -17,14 +61,11 @@ groei toetsen zonder de hele analyse door te zoeken. De inkoopprijs blijft open.
   bijbehorende gegeven van **die beurt**. De toegankelijke naam noemt begrip,
   periode en eenheid. Ook zonder vooraf gekozen kaart kan de specialist naar
   een gegeven uit het meegestuurde pakket verwijzen.
-- Open Gebruikte cijfers direct bij de relevante rij of berekening, markeer
-  het doel ook zonder kleur en toon de kaart eromheen. Toon bedrijf, periode,
-  eenheid, status en bijbehorende peildatum. Via **Herkomst** bereik ik de
-  vastgelegde bronposten. Bij een verandering zie ik beginwaarde en eindwaarde
-  met hun herkomst. Bij een afleiding zie ik invoer, bewerking, afronding en
-  beschikbaar voorbehoud. Sluiten brengt me terug bij dezelfde passage en focus.
-- De algemene knop **Gebruikte cijfers** toont eerst de geldige verwijzingen
-  uit het antwoord in leesvolgorde, elk doel eenmaal. Daarna blijven de
+- Toon bedrijf, periode, eenheid, status en bijbehorende peildatum. Bij een
+  verandering moet ik de herkomst van beide jaarbedragen kunnen openen.
+- **Gebruikte cijfers · 3** bij het antwoord vermeldt het aantal unieke,
+  geldige doelen. De lijst toont ze in leesvolgorde. Een keuze opent dezelfde
+  onderbouwing als een klik in de tekst. Daarna blijven de
   geselecteerde kaarten, alle overige vastgelegde cijfers en modelinvoer bereikbaar.
   Zonder verwijzingen blijft de bestaande D4-route beschikbaar, ook bij oude
   gesprekken. Geef aan wanneer alleen de kaart of het hele pakket te openen is.
@@ -63,13 +104,27 @@ uit de gedeelde cache, selectie `loop-65` nr. 2, en de
    geschatte aantal in 2025. Controleer in een echte AIMM-Codex-beurt dat de
    drie verwijzingen verschijnen en elk direct bij het juiste bewijs openen.
    Noteer afzonderlijk welke verwijzingen het model daadwerkelijk gaf.
-2. Open Herkomst voor de beide jaarbedragen en de schatting. Controleer de
-   tabel hierboven. Keer met het toetsenbord terug naar de passage. Herhaal
-   op telefoon. Open ook het overzicht via Gebruikte cijfers.
-3. Stap over naar een andere periode en herlaad. Controleer dat de eerdere
-   verwijzingen hun oorspronkelijke waarden behouden. Herhaal met de vervangen
-   gegevensversie uit de geïsoleerde D4-proef. Laat de gedeelde cache intact.
-4. Laat de testdienst bij dezelfde cijfers één goede verwijzing, een verkeerd
+2. Op 1366 × 768 kies ik **+15,2%** en daarna **+0,8%**. Controleer telkens
+   dat de zin, de aangewezen grafiekrij en de twee jaarbedragen tegelijk
+   zichtbaar zijn. Alleen het gekozen doel is gemarkeerd. Kies de andere
+   gekoppelde rij vanaf de kaart. Open de herkomst van de twee bedragen.
+3. Kies **≈ 905,6 miljoen**. Controleer de schatting en het bereik uit de tabel
+   vóór het uitklappen. Controleer daarna de bronposten en de aanname over
+   vergoedingen op andere eigenvermogensinstrumenten. Ga via Escape terug.
+   Laat de testdienst één verwijzing herhalen in een tabel. Controleer in
+   **Gebruikte cijfers** dat drie unieke doelen in leesvolgorde verschijnen.
+4. Herhaal bij 390 × 844 en in de vergrote dialoog. Controleer de plaatsing
+   onder alinea en tabel. Open en sluit de kaart met het toetsenbord. Controleer
+   focus, leespositie en behoud van een vooraf ingevoerd concept en rol.
+   Kies vervolgens zelf een zin en **Vraag de tegenstem**. Controleer het
+   citaat en de bewerkbare toetsvraag. Er is geen nieuwe beurt gestart.
+5. Kies tien jaar op het scherm. Open de vijfjaarsverwijzing en controleer
+   de aanduiding van de oude basis. Na sluiten staat het scherm op tien jaar.
+   Stap ook in het gesprek over en herlaad. Herhaal met de vervangen levering
+   uit de geïsoleerde D4-proef. De oorspronkelijke verwijzing opent nog steeds
+   2,50 EUR in 2025, ook wanneer de proefkaart inmiddels 2,90 EUR toont.
+   Laat de gedeelde cache intact.
+6. Laat de testdienst bij dezelfde cijfers één goede verwijzing, een verkeerd
    percentage, een verkeerd jaar en een onbekend doel geven. Alleen de goede
    verwijzing opent. Een verwijzing naar een ontbrekende inkoopprijs kan geen
    bewijs opleveren. Open tot slot een oud antwoord zonder cijferverwijzingen.
