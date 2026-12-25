@@ -375,7 +375,7 @@ De browser stuurt alleen verwijzingen. De API vraagt het gesprekspakket bij de v
 
 Een getal in een antwoord is te controleren via een link die AIMM meegeeft. [verwijzing.py](backend/aimm/duiding/verwijzing.py) maakt per beurt de lijst met
 links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt pas actief als zij in die lijst staat, de vastgelegde uitkomst haar bevestigt
-en het getal in de tekst hetzelfde toont. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
+en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
 Meld AIMM eenmaal aan met het abonnement:

@@ -35,6 +35,13 @@ export function wijktAf({ versie, inhoud }: Basis, scherm: Scherm, tabblad: "ver
   return kenmerk(versie, inhoud) !== kenmerk(scherm.versie, scherm.inhoud);
 }
 
+/** Wat het scherm toont naast de cijfers van toen. */
+export function opScherm(gesprek: Basis, periode: number, scherm: Scherm) {
+  if (!scherm.klaar) return "cijfers laden…";
+  const [toen, nu] = [[gesprek.inhoud, periode] as const, [scherm.inhoud, scherm.periode] as const].map(([inhoud, jaren]) => Object.values(bestek(inhoud, jaren)).join(" · "));
+  return nu !== toen ? nu : "een andere versie van de cijfers of waarschuwingen, met dezelfde datums";
+}
+
 /** Waarom deze kaart op het scherm niet bij de cijfers van het gesprek hoort, of niets als zij daar precies bij past. */
 export function afwijking({ id }: Gekozen, gesprek: Basis, periode: number, scherm: Scherm) {
   const [tabblad] = KAARTEN[id];

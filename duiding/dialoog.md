@@ -16,7 +16,7 @@ De belegger klikt op je getallen om ze te controleren. Hieronder staat elk gegev
 
 - Schrijf elk getal dat hier staat als die link, ook in een tabel. Neem de link precies over, met teken, ≈, schaal en eenheid tussen de haken.
 - Kies de link van het begrip en het jaar waar je zin over gaat. Hetzelfde getal bij een ander begrip of jaar telt niet.
-- Noem je er een jaar of periode bij, dan is dat het jaar of de periode van de link.
+- Noem het begrip bij het getal met de naam uit deze lijst. Zeg je er een periode of eenheid bij, dan is dat die van de link, ook in de kop van een tabel.
 - Reken je zelf, zet dan de link bij de cijfers waarmee je rekent. Je eigen uitkomst krijgt geen link.
 - Staat een getal hier niet, schrijf het dan zonder link. Verzin of wijzig geen link. Andere links dan deze en die van een kaart werken niet.
 - Zet geen link in een tegenvraag.

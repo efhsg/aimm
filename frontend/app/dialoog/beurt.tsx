@@ -4,7 +4,7 @@ import { Antwoord, leesAntwoord, type Omgeving } from "./antwoord";
 import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
-import { loopt, useVast, type Vast } from "./gegevens";
+import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, VasteKaart, type Controle, type Doel } from "./onderbouwing";
 import { afwijkendeWeergave, type Vindplaats } from "./uitspraak";
 import { Verwijzingsbron } from "./verwijzingen";
@@ -13,19 +13,20 @@ import styles from "./dialoog.module.css";
 const STAND = { wacht: "In de wachtrij", bezig: "Bezig", klaar: "", gestopt: "Gestopt", mislukt: "Mislukt", onderbroken: "Onderbroken" } as const;
 
 /** Welk gegeven een verwijzing aanwijst, of waarom dat niet vaststaat. Zij telt pas als de link bij deze beurt hoort, de vastgelegde
-    uitkomst het cijfer bevestigt en het getal in de tekst dat cijfer toont. */
-function controleer(vindplaats: Vindplaats, { verwijzingen }: Gegevens, { gegevens }: Vast): { doel: Doel; reden?: undefined } | { doel?: undefined; reden: string } {
+    uitkomst het cijfer bevestigt en de tekst eromheen dat cijfer niet tegenspreekt. */
+function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwijzingen }: Gegevens, { gegevens }: Vast): { doel: Doel; reden?: undefined } | { doel?: undefined; reden: string } {
   const cijfer = verwijzingen[vindplaats.sleutel];
   if (!cijfer) return { reden: "geen gegeven uit het pakket van deze vraag" };
   const gegeven = gegevens?.get(cijfer.id);
   if (gegeven && waardetekst(gegeven.cijfer) !== waardetekst(cijfer)) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
-  const reden = afwijkendeWeergave(vindplaats, cijfer);
+  const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
+    begrippen: [...gegevens?.values().map(g => g.cijfer) ?? [], ...Object.values(verwijzingen)].map(c => c.begrip) });
   return reden ? { reden } : { doel: { cijfer, gegeven } };
 }
 
 /** Het getal dat ik in één antwoord controleer. `kies` krijgt de knop waarmee ik dat vroeg; zonder knop koos ik op de kaart. */
 export type Keuze = {
-  plek?: number; /** De analyse staat naast het gesprek. */ naast: boolean;
+  plek?: number; /** De analyse staat naast het gesprek. */ naast: boolean; scherm: Scherm;
   kies: (plek: number, knop?: HTMLElement, uitTekst?: boolean) => void; sluit: (stil?: boolean) => void; meld: (controle?: Controle) => void;
 };
 
@@ -44,11 +45,11 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   const overzichtknop = useRef<HTMLButtonElement>(null);
   const { inhoud, vindplaatsen } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
   const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, !actief && vindplaatsen.length > 0);
-  const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
+  const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, vindplaatsen, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
   /** Elk gegeven eenmaal, in leesvolgorde, met zijn eerste plek. */
   const doelen = useMemo(() => [...new Map(uitslagen.flatMap(({ doel }, plek) => doel ? [{ doel, plek }] : []).reverse()
     .map(d => [d.doel.cijfer.id, d])).values()].sort((x, y) => x.plek - y.plek), [uitslagen]);
-  const { plek: gekozen, naast, meld } = keuze;
+  const { plek: gekozen, naast, scherm, meld } = keuze;
   const doel = gekozen === undefined ? undefined : uitslagen[gekozen]?.doel;
   const controle: Controle | undefined = doel && vast && { nummer: b.nummer, periode: b.periode, vast, doel, doelen: doelen.map(d => d.doel),
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
@@ -57,7 +58,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   const omgeving: Omgeving = {
     kaarten: b.kaarten.map(k => k.id), openKaart: toonCijfers, gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
     cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); },
-    blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
+    blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
   return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>

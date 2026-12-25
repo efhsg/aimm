@@ -416,7 +416,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       onScroll={event => { const e = event.currentTarget; bijEinde.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60; }}>
       {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} gesprek={id} beurt={b}
-        keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
+        keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
         tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={gesprek.open_tegenvraag === b.id}
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}

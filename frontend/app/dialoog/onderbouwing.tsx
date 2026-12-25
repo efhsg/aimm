@@ -5,7 +5,7 @@ import { KOERSBEGIN, koersperiode } from "../koersgrafiek";
 import { Melding } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";
-import { bestek, peildatum } from "./basis";
+import { afwijking, bestek, opScherm, peildatum } from "./basis";
 import { cijfernaam, isGeschat, leesCijfers, vasteKaarten, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
 import type { Scherm, Vast } from "./gegevens";
 import type { Kaart } from "./kaarten";
@@ -23,7 +23,8 @@ export type Controle = {
 const status = (cijfer: Cijfer) => cijfer.tekst.split(" · ").slice(1).join(" · ");
 
 /** De bedragen achter één cijfer: eerst wat ik nodig heb om het te toetsen, uitgeklapt de bronposten. */
-export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer, gegeven }, sluit }, kaart }: { controle: Controle; /** De vastgelegde kaart, als die niet al ernaast staat. */ kaart?: ReactNode }) {
+export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer, gegeven }, sluit }, kaart, scherm }: { controle: Controle;
+  /** De vastgelegde kaart, als die niet al ernaast staat. */ kaart?: ReactNode; /** Het scherm achter het gesprek, om een verschil te noemen. */ scherm?: Scherm }) {
   const invoer = gegeven?.uit ?? [];
   const eigen = (gegeven?.cijfer ?? cijfer).toelichting;
   const geschat = isGeschat(cijfer);
@@ -32,6 +33,7 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
   const later = eigen.slice(direct.length);
   const zelfde = invoer.every(({ cijfer: c }) => c.begrip === invoer[0]!.cijfer.begrip && c.jaar);
   const datum = vast.basis && gegeven && peildatum(vast.basis.inhoud, periode, gegeven.kaart);
+  const anders = scherm && vast.basis && gegeven && (!scherm.klaar || afwijking({ id: gegeven.kaart, naam: "" }, vast.basis, periode, scherm));
   return <section className={styles.onderbouwing} data-onderbouwing="" data-toevoeging="" aria-label={`Gebruikte cijfers bij vraag ${nummer}`}>
     <div className={styles.onderbouwingskop}><strong>Gebruikte cijfers · Vraag {nummer}</strong>
       <button type="button" onClick={() => sluit()}>Sluiten</button></div>
@@ -48,6 +50,8 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
       {[...invoer, gegeven].map(g => <Bronposten key={g.cijfer.id} gegeven={g}/>)}
     </details> : <p role="status">De kaart van toen is niet te tonen: {vast.fout ?? "deze versie van AIMM toont dit gegeven niet meer."} Dit zijn de bedragen zoals
       zij bij het versturen zijn vastgelegd.</p>}
+    {anders && <p>Vastgelegd bij vraag {nummer}: {Object.values(bestek(vast.basis!.inhoud, periode)).join(" · ")}<br/>
+      <span className="muted">Op het scherm: {opScherm(vast.basis!, periode, scherm!)}</span></p>}
     {kaart}
   </section>;
 }
@@ -74,7 +78,6 @@ export function VasteKaart({ controle, scherm }: { controle: Controle; scherm?: 
     <Koersbewijs key={cijfer.jaar} a={a} begin={koersperiode(a.verloop, cijfer.jaar)}/>).find(([id]) => id === kaart)?.[1],
   [basis, periode, kaart, kaart === "koers" && cijfer.jaar]);
   const toen = basis && Object.values(bestek(basis.inhoud, periode)).join(" · ");
-  const nu = scherm && Object.values(bestek(scherm.inhoud, scherm.periode)).join(" · ");
 
   /** Een sprong naar een andere kaart opent die uit dezelfde vastgelegde cijfers. */
   function spring(event: MouseEvent) {
@@ -86,8 +89,7 @@ export function VasteKaart({ controle, scherm }: { controle: Controle; scherm?: 
   return <div ref={wortel} className={`${paginastijl.pagina} ${styles.vasteKaart}`} data-vaste-analyse={scherm && ""} onClickCapture={spring}>
     <div className={scherm && styles.vastekop} data-vastekop="">
       <h2>Cijfers bij vraag {nummer}</h2>
-      {toen && <p>Vastgelegd: {toen}{scherm && <><br/><span className="muted">Op het scherm: {!scherm.klaar ? "cijfers laden…" : nu !== toen ? nu
-        : "een andere versie van de cijfers of waarschuwingen, met dezelfde datums"}</span></>}</p>}
+      {toen && <p>Vastgelegd: {toen}{scherm && <><br/><span className="muted">Op het scherm: {opScherm(basis!, periode, scherm)}</span></>}</p>}
     </div>
     <Vangnet>{inhoud && <div data-bewijs={kaart}>{inhoud}</div>}</Vangnet>
     {inhoud ? <Markering wortel={wortel} controle={controle} onderbouwing={!!scherm}/> : scherm && <Onderbouwing controle={controle}/>}
