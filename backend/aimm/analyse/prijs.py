@@ -16,6 +16,7 @@ from statistics import median
 
 from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
+from . import gemiddeldewinst
 from .boekwaarde import verhoudingen
 from .kasstroom import gemiddelde
 from .kerncijfers import MAANDEN
@@ -25,7 +26,7 @@ from .uitkering import uitkering
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 20
+PRIJSVERSIE = 23
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -51,14 +52,15 @@ def _herkomst(reeks, gegevens, analyseversie):
 
 
 def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie: int, op_boekwaarde: bool,
-          uit_winst: dict | None = None) -> dict:
+          aandeelhouders: dict | None = None) -> dict:
     """De uitkomst voor één notering uit de opgeslagen jaarcijfers en de genormaliseerde gegevens bij de notering.
     `verdienkracht` is de analyse van dezelfde jaarcijfers; daaruit komt de kas. Met `op_boekwaarde` staat de koers
-    tegenover de boekwaarde in plaats van de kas. `uit_winst` is het aantal aandelen uit winst en winst per aandeel."""
-    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, uit_winst), "basis": _herkomst(reeks, gegevens, analyseversie)}
+    tegenover de boekwaarde in plaats van de kas. `aandeelhouders` geeft per boekjaar de winst voor gewone
+    aandeelhouders en van het laatste boekjaar het aantal aandelen."""
+    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders), "basis": _herkomst(reeks, gegevens, analyseversie)}
 
 
-def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, uit_winst):
+def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders):
     model = reeks and reeks["model"]
     gegevens = dict(gegevens)
     verloop = _verloop(gegevens.pop("reeks"), gegevens.pop("dividend"), gegevens["koers"].get("valuta"))
@@ -75,14 +77,14 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, uit_winst):
             boekwaarde["op_de_koers"]["omgekeerd"] = str(100 / Decimal(koers_winst["waarde"]))
         return {"model": model, **{k: gegevens[k] for k in ("notering", "koers", "begin", "eenheid", "splitsingen")}, "wisselkoers": wissel,
                 "verloop": verloop, "winst": winst, "koers_winst": koers_winst, **boekwaarde}
-    aantal = _nagerekend(aantal, uit_winst)
+    aantal = _nagerekend(aantal, aandeelhouders and {"jaar": aandeelhouders["jaar"], **aandeelhouders["afgeleid"]})
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
     geschat = None if "peildatum" in aantal else "het aantal aandelen heeft geen peildatum"
     uitgekeerd = uitkering(verdienkracht, (reeks or {}).get("uitkering") or (), PRIJSJAREN, lambda valuta: _op_rekendag(
         valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]), geschat)
     twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
-    gemiddeld = _gemiddelde_winst(gegevens["historie"], winst, koers, eenheid, gegevens, verloop["punten"])
+    gemiddeld = _gemiddelde_winst(gegevens["historie"], winst, koers, eenheid, gegevens, verloop["punten"], aandeelhouders)
     historie = _historie(gegevens.pop("historie"), koers, eenheid, gegevens["splitsingen"])
     gegevens["wisselkoers"] = wissel
     return {"model": model, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
@@ -279,27 +281,76 @@ def omgerekend(bedrag, splitsingen):
     return bedrag
 
 
-def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten):
-    """De gemiddelde winst per aandeel over de vergelijkbare boekjaren, op de aandelenbasis van de koers, en koers / winst daarop.
+def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten, aandeelhouders):
+    """De gemiddelde winst voor gewone aandeelhouders per aandeel van het laatste boekjaar, koers / winst daarop en hoe ver de laatste winst
+    van het gemiddelde afwijkt.
 
-    Per jaar staat het gemelde bedrag er, ook als het niet meetelt. `geschat`: de afronding van de gemelde bedragen kan de
-    verhouding met meer dan 1% veranderen."""
+    `waarde` van een jaar is zijn winst gedeeld door dat ene aantal, op de aandelenbasis van de koers. Staat het aantal niet vast, dan is het
+    de gemelde winst per aandeel en is er geen gemiddelde. Het gemelde bedrag staat er altijd, ook als het jaar niet meetelt."""
     soort = _soort(eenheid)
     bedragen = [(j["jaar"], _jaarwinst(j, soort)) for j in boekjaren]
     # Is de laatste jaarwinst open, dan geven het begrip en de valuta van het nieuwste bekende jaar de maat.
     maat = winst if "valuta" in winst else next((b for _, b in reversed(bedragen) if b["waarde"] is not None), None)
     if maat is None:
         return {"jaren": [], "reden": winst.get("reden") or "Er zijn nog geen jaarcijfers met winst per aandeel."}
+    te_kort = "Een gemiddelde vraagt minstens drie vergelijkbare boekjaren."
+    if not bedragen:
+        return {"valuta": maat["valuta"], "jaren": [], "reden": te_kort}
     jaren = [{"jaar": jaar, **_vergelijkbaar(b, maat, eenheid)} for jaar, b in bedragen]
-    mee = [j for j in jaren if "waarde" in j]
-    uit = {"valuta": maat["valuta"], "jaren": jaren, "mee": [j["jaar"] for j in mee]}
+    uit, laatste = {"valuta": maat["valuta"]}, jaren[-1]["jaar"]
+    per_jaar = (aandeelhouders or {}).get("winsten", {})
+    winsten = {j["jaar"]: _zelfde_begrip(per_jaar.get(j["jaar"], {"reden": "De winst voor aandeelhouders ontbreekt, ook in het volgende verslag."}), maat)
+               for j in jaren}
+    jaren = [{**{k: v for k, v in j.items() if k not in ("waarde", "reden")}, **({"omgerekend": j["waarde"]} if "waarde" in j else {}),
+              **({"aandeelreden": j["reden"]} if "reden" in j else {}), "winst": {k: v for k, v in winsten[j["jaar"]].items() if k not in ("marge", "andere_activiteiten")}}
+             for j in jaren]
+    aantal, noemer = _aandelen_laatste_boekjaar(jaren[-1], aandeelhouders)
+    if noemer is None:
+        gemeld = [{**j, **({"waarde": j["omgerekend"]} if "omgerekend" in j else {"reden": j["aandeelreden"]})} for j in jaren]
+        return {**uit, "jaren": gemeld, "aantal": aantal, "reden": aantal["reden"]}
+    bekend = {jaar: gemiddeldewinst.Winst(Decimal(w["waarde"]), Decimal(w["marge"]), w["status"]) for jaar, w in winsten.items() if "reden" not in w}
+    mee = list(bekend)
+    uit |= {"basisjaar": laatste, "aantal": aantal, "mee": mee, "jaren": [
+        {**j, **(gemiddeldewinst.per_aandeel(bekend, [j["jaar"]], laatste, noemer) if j["jaar"] in bekend else {"reden": j["winst"]["reden"]})} for j in jaren]}
     if len(mee) < MINIMUM:
-        return {**uit, "reden": "Een gemiddelde vraagt minstens drie vergelijkbare boekjaren."}
-    som = sum(Decimal(j["waarde"]) for j in mee)
-    afronding = sum(omgerekend(afrondingsmarge(j["gemeld"]), j["splitsingen"]) for j in mee)
-    # P / (som − afronding) ligt meer dan 1% boven P / som.
-    return {**uit, "waarde": str(som / len(mee)), "geschat": som > 0 and afronding * 101 > som,
-            "koers_winst": _koers_gemiddeld(som / len(mee), maat, koers, eenheid, gegevens, punten)}
+        return {**uit, "reden": te_kort, "voorbehoud": gemiddeldewinst.voorbehoud(bekend, {"grens": None})}
+    gemiddeld = gemiddeldewinst.per_aandeel(bekend, mee, laatste, noemer)
+    verhouding = _koers_gemiddeld(Decimal(gemiddeld["waarde"]), maat, koers, eenheid, gegevens, punten)
+    return {**uit, **gemiddeld, "voorbehoud": gemiddeldewinst.voorbehoud(bekend, gemiddeld), "verschil": gemiddeldewinst.verschil(bekend, mee, laatste),
+            "koers_winst": {**verhouding, **gemiddeldewinst.omgekeerd(gemiddeld)} if "waarde" in verhouding else verhouding}
+
+
+def _zelfde_begrip(winst, maat):
+    """De winst voor gewone aandeelhouders van een jaar, met `reden` als zij niet bij de winst per aandeel van de tegel past."""
+    if "reden" in winst:
+        return winst
+    if winst["valuta"] != maat["valuta"]:
+        return {**winst, "reden": f"De winst staat in {winst['valuta']}, niet in {maat['valuta']}."}
+    if maat["voortgezet"] and winst["andere_activiteiten"]:
+        return {**winst, "reden": winst["andere_activiteiten"]}
+    return winst
+
+
+def _aandelen_laatste_boekjaar(jaar, aandeelhouders):
+    """(aantal, noemer): het gewogen gemiddelde aantal verwaterde aandelen van het laatste boekjaar op de aandelenbasis van de koers,
+    rechtstreeks gemeld en anders afgeleid, of de reden waarom het openblijft zonder noemer."""
+    if "omgerekend" not in jaar:
+        return {"reden": jaar["aandeelreden"]}, None
+    voor_alle = aandeelhouders["per_aandeel"] if aandeelhouders else {"reden": "De winst voor aandeelhouders ontbreekt."}
+    if "reden" in voor_alle:
+        return {"reden": voor_alle["reden"]}, None
+    if aandeelhouders["jaar"] != jaar["jaar"] or Decimal(voor_alle["gemeld"]) != Decimal(jaar["gemeld"]):
+        return {"reden": f"De winst per aandeel van deze notering over {jaar['jaar']} geldt niet voor alle aandelen samen."}, None
+    methode = "gemeld" if "reden" not in aandeelhouders["gemeld"] else "afgeleid"
+    bron, splitsingen = aandeelhouders[methode], jaar["splitsingen"]
+    if "reden" in bron:
+        return {"reden": bron["reden"]}, None
+    # Een splitsing werkt op het aantal omgekeerd aan die op een bedrag per aandeel.
+    factor = omgerekend(1, splitsingen)
+    noemer = (gemiddeldewinst.Aantal(bron["waarde"] / factor, bron["marge"] / factor, False) if methode == "gemeld" else
+              gemiddeldewinst.Aantal(omgerekend(voor_alle["gemeld"], splitsingen), omgerekend(voor_alle["marge"], splitsingen), True))
+    return {"methode": methode, "waarde": str(bron["waarde"] / factor), "splitsingen": splitsingen,
+            **{k: bron[k] for k in ("feit", "onzeker", "grens", "ruim", "verlies") if bron.get(k)}}, noemer
 
 
 def afrondingsmarge(gemeld):

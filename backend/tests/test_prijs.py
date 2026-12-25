@@ -10,6 +10,7 @@ from typing import NamedTuple
 import pytest
 
 from aimm import analyse, app, normalisatie
+from aimm.analyse import gemiddeldewinst
 from aimm.analyse.prijs import _beurswaarde, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import koersreeks, per_aandeel
@@ -427,7 +428,7 @@ def per_klasse(verslag):
     # Een ontbrekend jaar maakt de jaren ervoor niet onzeker.
     (False, [verslag(2021, "2022-01-26", ["3.00", "-2.00"]), verslag(2023, "2024-01-26", ["4.00"])], {2020: "-2.00", 2021: "3.00", 2023: "4.00"}),
 ])
-def test_de_gemiddelde_winst_telt_alleen_jaren_op_de_aandelenbasis_van_de_koers(splitsing, verslagen, verwacht):
+def test_de_gemelde_winst_per_aandeel_telt_alleen_op_de_aandelenbasis_van_de_koers(splitsing, verslagen, verwacht):
     bronnen = {
         "koers": bestand([{"date": d, "close": k, "adjusted_close": 40} for d, k in (
             ("2024-02-23", 120 if splitsing else 40), ("2024-02-26", 40), ("2024-04-22", 40))]),
@@ -438,8 +439,28 @@ def test_de_gemiddelde_winst_telt_alleen_jaren_op_de_aandelenbasis_van_de_koers(
     uit = analyse.prijs(reeks, gegevens)["gemiddelde_winst"]
     assert {j["jaar"]: f"{float(j['waarde']):.2f}" for j in uit["jaren"] if "waarde" in j} == verwacht
     assert all(j.get("reden") for j in uit["jaren"] if "waarde" not in j)
-    gemiddeld = sum(map(float, verwacht.values())) / len(verwacht)
-    assert float(uit["koers_winst"]["waarde"]) == pytest.approx(40 / gemiddeld) if len(verwacht) > 2 else "waarde" not in uit
+    # Zonder aantal aandelen over het laatste boekjaar is er geen gemiddelde.
+    assert "waarde" not in uit and uit["reden"]
+
+
+@pytest.mark.parametrize("statussen, afgeleid, per_aandeel, verschil", [
+    (("bewezen", "bewezen", "bewezen"), False, None, None),
+    # Een lagere winst in een ander jaar verlaagt het gemiddelde en vergroot de voorsprong van het laatste jaar.
+    (("hoogstens", "bewezen", "bewezen"), False, "hoogstens", "minstens"),
+    (("bewezen", "bewezen", "hoogstens"), False, "hoogstens", "hoogstens"),
+    # Bij een afgeleid aantal werkt een lagere laatste winst ook door de noemer: het gemiddelde stijgt dan juist.
+    (("bewezen", "bewezen", "hoogstens"), True, "minstens", "hoogstens"),
+    (("hoogstens", "bewezen", "hoogstens"), True, None, None),
+])
+def test_het_gemiddelde_krijgt_alleen_een_grens_als_elke_winst_dezelfde_kant_op_wijst(statussen, afgeleid, per_aandeel, verschil):
+    winsten = {jaar: gemiddeldewinst.Winst(Decimal(w), Decimal(0), s) for jaar, w, s in zip((2023, 2024, 2025), (100, 200, 300), statussen)}
+    aantal = gemiddeldewinst.Aantal(Decimal(3 if afgeleid else 100), Decimal(0), afgeleid)
+    uit = gemiddeldewinst.per_aandeel(winsten, [2023, 2024, 2025], 2025, aantal)
+    zin = gemiddeldewinst.verschil(winsten, [2023, 2024, 2025], 2025)
+    assert (Decimal(uit["waarde"]), Decimal(zin["waarde"])) == (2, 50)
+    assert (uit.get("grens"), zin.get("grens")) == (per_aandeel, verschil)
+    # Zonder richting blijft een bovengrens in de invoer een schatting.
+    assert [uit["geschat"], zin["geschat"]] == ["hoogstens" in statussen and g is None for g in (per_aandeel, verschil)]
 
 
 @pytest.mark.parametrize("begin, gemeld, vergelijkend, verwacht", [

@@ -12,11 +12,12 @@ from decimal import Decimal
 from functools import partial
 from typing import NamedTuple
 
+from ...boekjaren import PRIJSJAREN
 from .. import koppeltabellen
 from ..boekwaarde.opbouw import Verslag, winst
 from ..lezers.sec import indiening, regels
-from ..lezers.xbrl import US_GAAP, beste_feit, per_aandeel, samengesteld, valuta
-from ..per_aandeel import _feit, _getal, _jaarfeiten
+from ..lezers.xbrl import US_GAAP, beste_feit, boekjaar, per_aandeel, samengesteld, valuta
+from ..per_aandeel import _feit, _getal, _jaarfeiten, _jaarlang
 
 _IFRS, _IFRS_GEDEELD = koppeltabellen.ifrs("ondernemingen"), koppeltabellen.ifrs("gedeeld")
 _US, _US_GEDEELD = koppeltabellen.us_gaap("ondernemingen"), koppeltabellen.us_gaap("gedeeld")
@@ -29,6 +30,9 @@ class _Grondslag(NamedTuple):
     groep: str
     minderheid: tuple      # winst of stand van minderheden: dan is de groepswinst niet van de moeder alleen
     afgestoten: tuple
+    voortgezet: tuple      # (winst uit voortgezette activiteiten, dezelfde winst over alle activiteiten)
+    voor_belasting: tuple  # winst vóór belasting en belasting: volgens de taxonomie alleen van voortgezette activiteiten
+    belasting: str
     aantal: str
     tellers: tuple         # tabellen voor `winst`, in volgorde van voorkeur
     instrumenten: tuple    # standen van andere eigenvermogensinstrumenten
@@ -39,13 +43,16 @@ class _Grondslag(NamedTuple):
 _ESEF = _Grondslag(
     _IFRS_GEDEELD["winst_aandeelhouders"], _IFRS_GEDEELD["nettowinst"],
     (*(b for b in _IFRS["winstverdeling"] if b != _IFRS_GEDEELD["winst_aandeelhouders"]), _IFRS_GEDEELD["eigen_vermogen"]["minderheid"]),
-    (_IFRS["afstoting"]["resultaat"],), _IFRS["aandeelhouders"]["aantal"], (_IFRS_GEDEELD["boekwaarde"],),
+    (_IFRS["afstoting"]["resultaat"],), ((_IFRS["kasstroom"]["groepswinst_voortgezet"], _IFRS_GEDEELD["nettowinst"]),),
+    (_IFRS_GEDEELD["voor_belasting"],), _IFRS_GEDEELD["winstbelasting"], _IFRS["aandeelhouders"]["aantal"], (_IFRS_GEDEELD["boekwaarde"],),
     tuple(_IFRS_GEDEELD["boekwaarde"]["andere_instrumenten"]), _IFRS_GEDEELD["eigen_vermogen"]["aandeelhouders"],
     koppeltabellen.ifrs("vermogensverloop"))
 _SEC = _Grondslag(
     _US_GEDEELD["nettowinst"], _US_GEDEELD["groepswinst"],
     (_US["kasstroom"]["minderheid"], _US_GEDEELD["eigen_vermogen"]["minderheid"]),
-    tuple(_US["aandeelhouders"]["afgestoten"]), _US["aandeelhouders"]["aantal"],
+    tuple(_US["aandeelhouders"]["afgestoten"]),
+    ((_US["kasstroom"]["groepswinst_voortgezet"], _US_GEDEELD["groepswinst"]), (_US["kasbrug"]["voortgezet_moeder"], _US_GEDEELD["nettowinst"])),
+    (_US_GEDEELD["voor_belasting"], _US_GEDEELD["voor_belasting_oud"]), _US_GEDEELD["belasting"], _US["aandeelhouders"]["aantal"],
     ({**_US_GEDEELD["boekwaarde"], "winst_gewoon": _US["aandeelhouders"]["winst_gewoon"]}, _US_GEDEELD["boekwaarde"]),
     (*_US_GEDEELD["preferent_kapitaal"], _US_GEDEELD["per_aandeel"]["preferent_uitstaand"]),
     _US_GEDEELD["eigen_vermogen"]["aandeelhouders"], koppeltabellen.us_gaap("vermogensverloop"))
@@ -132,10 +139,27 @@ def _kolom(leden, stroom):
 
 def boekjaren(jaren, winsten, bewijzen):
     """Per boekjaar de winst voor aandeelhouders, de teller van de winst per aandeel, het gemelde aantal en een resultaat uit
-    beëindigde activiteiten, of de reden waarom een bedrag openblijft."""
+    beëindigde activiteiten, of de reden waarom een bedrag openblijft. Deze bedragen volgen het verslag van de winst per aandeel, en dat
+    kan een veel later verslag zijn met een herzien bedrag. Alleen in de boekjaren van Prijs, en alleen als het eigen of anders het
+    volgende verslag iets anders geeft dan de bestaande teller, staat de winst daaruit in `aanvulling`. De bestaande bedragen blijven gelijk.
+    Betreft de winst per aandeel van een jaar alleen voortgezette activiteiten, dan staat er het bewijs bij dat de winst dat ook doet. Prijs
+    vraagt dat bewijs in al haar boekjaren zodra het voor één daarvan geldt."""
     publicaties, feit = bewijzen
+    laatste = max((w["jaar"] for w in winsten), default=None)
+    prijsjaren = range(laatste - PRIJSJAREN + 1, laatste + 1) if laatste else ()
+    voortgezet, gelezen = {w["jaar"] for w in winsten if any(b.get("voortgezet") for b in w["bedragen"].values())}, {}
+    if not voortgezet.isdisjoint(prijsjaren):
+        voortgezet.update(prijsjaren)
+
+    def lees(pub, *periode):
+        """Elke publicatie en periode wordt eenmaal genormaliseerd."""
+        sleutel = pub.referentie, *periode
+        if sleutel not in gelezen:
+            gelezen[sleutel] = _boekjaar(pub, *periode, feit, boekjaar(date.fromisoformat(periode[1])) in voortgezet)
+        return gelezen[sleutel]
+
     per_jaar = {w["jaar"]: next((b["feit"] for b in w["bedragen"].values() if b.get("feit")), None) for w in winsten}
-    uit = []
+    uit, eigen = [], set()
     for rij in jaren:
         aandeel = per_jaar.get(rij["jaar"])
         # Zonder winst per aandeel blijft de winst uit de winststaat van het jaar zelf staan.
@@ -144,12 +168,60 @@ def boekjaren(jaren, winsten, bewijzen):
                    else (kern["start"], kern["datum"], kern["valuta"]) if kern else None)
         pub = periode and (publicaties.get(aandeel["referentie"]) if aandeel else min(
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
-        uit.append({"jaar": rij["jaar"], **(_boekjaar(pub, *periode, feit, aandeel) if pub else {
+        uit.append({"jaar": rij["jaar"], **({**lees(pub, *periode), **_marge_per_aandeel(pub, aandeel)} if pub else {
             "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
-    return uit
+        if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
+            eigen.add(rij["jaar"])
+    bekend = {j["jaar"]: j for j in uit}
+    for jaar in prijsjaren:
+        if jaar in eigen:
+            continue
+        aanvulling, bestaand = _aanvulling(jaar, publicaties.values(), lees), bekend.get(jaar, {})
+        if aanvulling and _kern(aanvulling) == _kern(bestaand):
+            continue
+        if not aanvulling and "waarde" in bestaand.get("teller", {}):
+            aanvulling = {"teller": {"reden": f"De jaarverslagen over {jaar} en {jaar + 1} geven geen bruikbare winst voor aandeelhouders over {jaar}. "
+                                              "Een later verslag kan haar hebben herzien en telt niet."}}
+        if aanvulling:
+            bekend[jaar] = {"jaar": jaar, **bestaand, "aanvulling": aanvulling}
+    return [bekend[jaar] for jaar in sorted(bekend)]
 
 
-def _boekjaar(pub, start, eind, munt, feit, aandeel=None):
+def _marge_per_aandeel(pub, aandeel):
+    """De opgegeven afronding van de winst per aandeel."""
+    marge = aandeel and pub.marge((aandeel["begrip"], aandeel["start"], aandeel["eind"], _per_aandeel(aandeel["eenheid"]), None), Decimal(aandeel["waarde"]))
+    return {"marge_per_aandeel": str(marge)} if marge else {}
+
+
+def _kern(bron):
+    """Wat Prijs van de winst van een jaar gebruikt, los van het verslag dat haar meldt."""
+    teller, afgestoten = bron.get("teller", {}), bron.get("afgestoten")
+    return ("waarde" in teller and Decimal(teller["waarde"]), teller.get("status"), bron.get("start"), bron.get("eind"), bron.get("valuta"),
+            bool(afgestoten), "voortgezet" in bron)
+
+
+def _verslagjaar(pub):
+    return boekjaar(date.fromisoformat(pub.eind))
+
+
+def _aanvulling(jaar, publicaties, lees):
+    """De teller over dit boekjaar uit het jaarverslag over het jaar zelf en anders uit dat over het volgende jaar, of None. Een later
+    verslag kan het bedrag hebben herzien en telt niet."""
+    for pub in sorted(publicaties, key=lambda p: (p.eind, p.bekend_op, p.referentie)):
+        verslag = _verslagjaar(pub)
+        if verslag not in (jaar, jaar + 1):
+            continue
+        begrippen = {pub.grondslag.moeder, pub.grondslag.groep, *(t["winst_gewoon"] for t in pub.grondslag.tellers)}
+        perioden = {sleutel[1:4] for sleutel, (waarde, _) in pub.feiten.items() if sleutel[0] in begrippen
+                    and waarde is not None and sleutel[4] is None and sleutel[1] and _jaarlang(*sleutel[1:3])
+                    and boekjaar(date.fromisoformat(sleutel[2])) == jaar}
+        # Twee perioden of valuta's voor hetzelfde boekjaar laten open welke geldt.
+        if len(perioden) == 1 and "waarde" in (uit := lees(pub, *perioden.pop()))["teller"]:
+            return {"verslag": verslag, **{k: uit[k] for k in ("start", "eind", "valuta", "teller", "afgestoten", "voortgezet") if k in uit}}
+    return None
+
+
+def _boekjaar(pub, start, eind, munt, feit, voortgezet=False):
     g = pub.grondslag
 
     def sleutel(begrip, stroom=True, eenheid=munt, lid=None, dag=eind):
@@ -184,13 +256,27 @@ def _boekjaar(pub, start, eind, munt, feit, aandeel=None):
     uit |= {"moederwinst": moederwinst, "teller": teller}
     if (aantal := lees(g.aantal, eenheid=AANDELEN)):
         uit["aantal"] = {"waarde": str(aantal), "feit": bron(g.aantal, aantal, eenheid=AANDELEN)}
-    if aandeel and (marge := pub.marge(sleutel(aandeel["begrip"], eenheid=_per_aandeel(munt)), Decimal(aandeel["waarde"]))):
-        uit["marge_per_aandeel"] = str(marge)
     if begrip := next((b for b in g.afgestoten if lees(b)), None):
         uit["afgestoten"] = bron(begrip, lees(begrip))
     elif any(verslag.gemeld(b, True) and lees(b) is None for b in g.afgestoten):
         uit["afgestoten"] = {"reden": "Het jaarverslag meldt tegenstrijdige bedragen voor het resultaat uit beëindigde activiteiten."}
+    elif voortgezet and (feiten := _alleen_voortgezet(g, lees, bron)):
+        uit["voortgezet"] = {"feiten": feiten}
     return uit
+
+
+def _alleen_voortgezet(g, lees, bron):
+    """De feiten die bewijzen dat de winst alleen voortgezette activiteiten omvat, of None. Dat een post voor beëindigde activiteiten
+    ontbreekt, bewijst niets: het verslag kan er een eigen begrip voor gebruiken. Een gemelde winst uit voortgezette activiteiten moet
+    gelijk zijn aan de hele winst. Ontbreekt zij, dan moet de winst vóór belasting min de belasting de hele winst geven."""
+    paren = [(deel, geheel) for deel, geheel in g.voortgezet if lees(deel) is not None]
+    if not paren:
+        geheel = next((b for b in (g.groep, g.moeder) if lees(b) is not None), None)
+        voor = next((b for b in g.voor_belasting if lees(b) is not None), None)
+        if None in (geheel, voor, lees(g.belasting)) or lees(voor) - lees(g.belasting) != lees(geheel):
+            return None
+        return [bron(voor, lees(voor)), {**bron(g.belasting, lees(g.belasting)), "teken": -1}]
+    return [bron(deel, lees(deel)) for deel, _ in paren] if all(lees(deel) == lees(geheel) for deel, geheel in paren) else None
 
 
 def _teller(uitkomst, aanwijzing):

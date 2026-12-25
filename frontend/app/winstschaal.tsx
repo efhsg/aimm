@@ -9,11 +9,12 @@ export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
   soort: "jaar" | "twaalf" | "gemiddeld";
   /** Met een ongeveerteken. */
   geschat?: boolean;
+  grens?: "minstens" | "hoogstens";
   /** De waarde en de naam in woorden, als die afwijken van wat hier vanzelf volgt. */
   getal?: string; voluit?: string };
 
 const getal = (w: string | number) => percentage(Number(w));
-const metCirca = (p: Schaalpunt) => `${p.geschat ? "≈ " : ""}${p.getal ?? getal(p.waarde)}`;
+const metCirca = (p: Schaalpunt) => `${p.grens ? `${p.grens} ` : ""}${p.geschat ? "≈ " : ""}${p.getal ?? getal(p.waarde)}`;
 const soort = (p: Schaalpunt) => ({ jaar: styles.dichtpunt, twaalf: styles.geschatpunt, gemiddeld: styles.gemiddeldpunt })[p.soort];
 const [RAND, STRAAL, RIJ] = [12, 8, 66];
 

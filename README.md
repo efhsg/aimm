@@ -45,8 +45,10 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde
   herindeling met het voorgaande jaar. De analyse koppelt dit bewijs aan de maatstaven van het gekozen model.
 - [Prijs](backend/aimm/analyse/prijs.py) berekent per notering koers / winst, ook aan het eind van
-  de laatste vijf boekjaren, beurswaarde en kasrendement, en koers / winst op de gemiddelde winst over die boekjaren. Een jaar telt daarin
-  alleen mee als [Normalisatie](backend/aimm/normalisatie/historie.py) het op de aandelenbasis van de koers kan brengen. Met een tussentijds XBRL-bericht bij de SEC rekent zij ook met de
+  de laatste vijf boekjaren, beurswaarde en kasrendement, en koers / winst op de gemiddelde winst over die boekjaren. Dat
+  [gemiddelde](backend/aimm/analyse/gemiddeldewinst.py) deelt de winst voor gewone aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar; dat aantal moet
+  op de aandelenbasis van de koers staan. Een winst uit die boekjaren die in haar eigen verslag ontbreekt, vult [Normalisatie](backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) aan uit het volgende (`aanvulling`).
+  Voor koers / winst per boekjaareinde brengt [Normalisatie](backend/aimm/normalisatie/historie.py) elke winst per aandeel op de aandelenbasis van de koers. Met een tussentijds XBRL-bericht bij de SEC rekent zij ook met de
   winst over de laatste twaalf maanden. Dat bericht hoort bij de levering van de jaarcijfers: de applicatie zoekt het na de jaarstukken,
   en een mislukte zoekopdracht houdt de jaarcijfers niet tegen. Bij een Europese onderneming telt een 6-K alleen als
   [Normalisatie](backend/aimm/normalisatie/ondernemingen/tussentijds.py) in het SEC-jaarverslag dezelfde winst vindt als in ESEF.
