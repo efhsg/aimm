@@ -70,6 +70,16 @@ export function voorbehoud(maat: Kasmaat | undefined, valuta?: string) {
   ].filter((t): t is string => !!t);
 }
 
+/** Wat over een hele periode niet is in te delen en waarom de conclusie toch standhoudt. Hangt de conclusie ervan af, dan
+    zegt `openReden` het al. */
+export function periodeontvangsten(maat: Kasmaat | undefined, valuta: string | undefined, periode: string) {
+  if (!maat || !(Number(maat.ontvangsten ?? 0) > 0) || maat.reden === "ontvangsten") return undefined;
+  const waarom = maat.conclusie === "meer" ? "als ze meetellen, is de kas alleen hoger"
+    : maat.conclusie === "minder" && "ook als ze allemaal meetellen, blijft de kas lager dan de winst";
+  return `Over ${periode} is ${ontvangsten(maat, valuta)} aan ontvangsten niet in te delen${
+    waarom ? `; die conclusie houdt stand: ${waarom}` : ""}.`;
+}
+
 /** Ontbrekende betalingen over een periode; jaren alleen als niet alle jaren meetellen. */
 export const ontbrekendeBetalingen = (maat: Kasmaat | undefined, aantal: number) =>
   maat?.voor.length ? `vóór ${opsomming.format(maat.voor.map(n => metJaren(n, maat.voor_jaren?.[n], aantal)))}` : undefined;

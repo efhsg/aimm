@@ -20,11 +20,13 @@ export const openTekst = (reden?: string) => reden ? `open (${reden.replace(/\.$
 /** De inhoud als platte tekst. Uitklapbaar bewijs en beelden zonder beschrijving vallen weg. */
 export function alsTekst(inhoud: ReactNode) {
   const html = renderToStaticMarkup(<Tekstvorm value={true}>{inhoud}</Tekstvorm>);
-  return regels(tekstVan(new DOMParser().parseFromString(html, "text/html").body))
+  return regels(tekstVan(leesHtml(html)))
     // Een onderdeel zonder inhoud verliest ook zijn kop.
     .filter((regel, i, alle) => !diepte(regel) || !!alle[i + 1] && (!diepte(alle[i + 1]!) || diepte(alle[i + 1]!) > diepte(regel)))
     .map(regel => regel.replaceAll("\t", "  ")).join("\n").replace(/\n(?=#)/g, "\n\n");
 }
+
+export const leesHtml = (html: string) => new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html").body;
 
 const diepte = (regel: string) => /^#+(?= )/.exec(regel)?.[0].length ?? 0;
 const KOPPEN: Record<string, string> = { H1: "#", H2: "##", H3: "###" };

@@ -2,7 +2,12 @@
 name = "aimm"
 version = "0.1.0"
 requires-python = "==3.15.*"
-dependencies = ["fastapi>=0.162.0", "psycopg[binary]>=3.3.6,<4", "uvicorn>=0.54.0"]
+dependencies = [
+    "fastapi>=0.162.0",
+    "markdown-it-py>=4.4.0",
+    "psycopg[binary]>=3.3.6,<4",
+    "uvicorn>=0.54.0",
+]
 
 [dependency-groups]
 dev = [

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
-import { pakkettekst, uitBasis } from "../cijferpakket";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
 import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
-import { Bericht, Schrijfvlak, voegIn } from "./editor";
+import { cijfernaam, type Cijferverwijzing, type Gesprekspakket } from "./cijfers";
+import { Bericht, Schrijfvlak } from "./editor";
 import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { Lijst } from "./lijst";
+import { useVerrijking } from "./verrijking";
+import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
 import styles from "./dialoog.module.css";
 
 /** Vanaf deze breedte blijven kaart en gesprek naast elkaar leesbaar. Gelijk aan dialoog.module.css. */
@@ -20,6 +22,9 @@ const volg = (meld: () => void) => {
   breedte.addEventListener("change", meld);
   return () => breedte.removeEventListener("change", meld);
 };
+
+/** Tekst verandert niet mee met een overstap, en AIMM herkent er geen cijfers in. */
+const NAGAAN = "Kijk je tekst na: getallen die er al stonden, kunnen bij de eerdere cijfers horen.";
 
 /** Wat de pagina vraagt: de gesprekken openen, deze kaart bespreken of haar uit het gesprek halen. */
 export type Oproep = { kaart?: Gekozen; weg?: boolean };
@@ -133,7 +138,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const [melding, meld] = useState("");
   const [geweigerd, weiger] = useState<{ kaart: Gekozen; reden: string }>();
   const [verstuurt, zetVerstuurt] = useState(false);
-  const [bewijs, toonBewijs] = useState<{ beurt: string; kaart?: string }>();
+  const [bewijs, toonBewijs] = useState<{ beurt?: string; kaart?: string; cijfer?: Cijferverwijzing }>();
   const [toonInvoer, zetToonInvoer] = useState(false);
   const [toonRol, zetToonRol] = useState(false);
   const [poging, probeer] = useState(0);
@@ -204,6 +209,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
 
   const eigen = vaste && vaste.nummer === basisnummer ? vaste : undefined;
   const overgestapt = !!laatste && !!concept.basis;
+  const nagaan = concept.nagaan && !!concept.inhoud;
   const volgtVast = !!laatste && !overgestapt;
   const basis = concept.basis ? ontbreekt ? undefined : vastgelegd : eigen?.basis ?? undefined;
   const periode = (volgtVast ? laatste.periode : concept.periode) ?? schermperiode;
@@ -216,14 +222,25 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     schrijf(id, c => ({ ...c, ...deel }));
   }, [schrijf, id]);
 
-  const [pakket, gelezen, pakketfout] = useMemo(() => {
-    if (!basis) return [undefined, undefined, ""];
-    try {
-      return [pakkettekst(uitBasis(basis.inhoud, periode)), bestek(basis.inhoud, periode), ""];
-    } catch {
-      return [undefined, undefined, "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."];
-    }
+  const gelezen = useMemo(() => {
+    try { return basis && bestek(basis.inhoud, periode); } catch { return undefined; }
   }, [basis, periode]);
+  // Het pakket en de betekenis van zijn cijfers komen van de server; dezelfde gaan bij het versturen mee.
+  const kenmerk = basis?.kenmerk, pakketsleutel = `${kenmerk}:${periode}`;
+  const [opgesteld, zetOpgesteld] = useState<{ sleutel: string; fout: string } & Partial<Gesprekspakket>>();
+  const klaarvoor = opgesteld?.sleutel === pakketsleutel ? opgesteld : undefined;
+  const { pakket, cijfers, fout: pakketfout = "" } = klaarvoor ?? {};
+  useEffect(() => {
+    if (!kenmerk) return;
+    const controller = new AbortController();
+    vraag<Gesprekspakket>(`${bron}/gesprekspakket${query}&kenmerk=${kenmerk}&periode=${periode}`, undefined, controller.signal)
+      .then(nieuw => zetOpgesteld({ sleutel: pakketsleutel, fout: "", ...nieuw }), f => {
+        if (controller.signal.aborted) return;
+        if (f instanceof Weigering && f.status === 422) zetOpgesteld({ sleutel: pakketsleutel, fout: f.message });
+        else meldLaadfout(reden(f));
+      });
+    return () => controller.abort();
+  }, [bron, query, kenmerk, periode, pakketsleutel, poging]);
 
   const verschil = basis && scherm.klaar && { periode: periode !== schermperiode, versie: wijktAf(basis, scherm) };
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
@@ -240,7 +257,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     if (!scherm.klaar) return meld("De cijfers op het scherm laden nog. Stap daarna over.");
     const nieuwe = await legVast();
     if (!nieuwe) return;
-    pas({ basis: nieuwe, periode: schermperiode, kaarten: kaart ? met(kaart) : concept.kaarten });
+    pas({ basis: nieuwe, periode: schermperiode, nagaan: !!concept.inhoud, kaarten: kaart ? met(kaart) : concept.kaarten });
     weiger(undefined);
   }
 
@@ -261,12 +278,27 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     editor.current?.commands.focus();
   });
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud ? {
+  /** Zonder kaart de vaste vraag; bij een kaart hoort een rol, en de eerste kaart is leidend. */
+  const [leidend] = kaarten;
+  const opening = !leidend ? { tekst: "Openingsvraag invoegen", doe: () => voegVraagIn(editor.current!, duiding.openingsvraag) }
+    : !rolgegevens ? { tekst: "Openingsvraag: kies eerst een rol", doe: () => rolkeuze.current?.focus() }
+      : { tekst: "Openingsvraag invoegen", doe: pakket ? () => voegVraagIn(editor.current!, kaartvraag(duiding, rolgegevens, leidend, basis!.inhoud, periode)) : undefined };
+  const verrijking = useVerrijking({ editor, inhoud: concept.inhoud, basis, periode, cijfers, beurten: gesprek?.beurten ?? [], duiding, opening,
+    kiesRol: naam => pas({ rol: naam }), verloop });
+  const { vervallen } = verrijking;
+  const toonBeurt = (beurt: string) => {
+    bijEinde.current = false;
+    const element = verloop.current!.querySelector<HTMLElement>(`[data-beurt="${beurt}"]`);
+    element?.scrollIntoView({ block: "start" });
+    element?.focus({ preventScroll: true });
+  };
+
+  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
-    kaarten, basis: basis.kenmerk, periode, pakket,
-  } : undefined, [basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode]);
+    kaarten, basis: basis.kenmerk, periode,
+  } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode]);
   const wachtOp = gesprek?.sessie_verloren ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
-    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : "";
+    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer." : "";
   const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
   /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
@@ -308,12 +340,6 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     }
   }
 
-  /** Zonder kaart de vaste vraag; bij een kaart hoort een rol, en de eerste kaart is leidend. */
-  const [leidend] = kaarten;
-  const opening = !leidend ? { tekst: "Openingsvraag invoegen", doe: () => voegIn(editor.current!, duiding.openingsvraag) }
-    : !rolgegevens ? { tekst: "Openingsvraag: kies eerst een rol", doe: () => rolkeuze.current?.focus() }
-      : { tekst: "Openingsvraag invoegen", doe: pakket ? () => voegIn(editor.current!, kaartvraag(duiding, rolgegevens, leidend, basis!.inhoud, periode)) : undefined };
-
   const teksten = new Map(gesprek?.beurten.map(b => [b.id, b.tegenvraag?.vraag]));
   const bewijsbeurt = gesprek?.beurten.find(b => b.id === bewijs?.beurt);
   return <>
@@ -333,12 +359,14 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} beurt={b} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
         tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={gesprek.open_tegenvraag === b.id}
-        kies={optie => editor.current && voegIn(editor.current, optie)} toonCijfers={kaart => toonBewijs({ beurt: b.id, kaart })}
+        kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
+        toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
           ? () => doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`) : undefined}
         stop={() => doe(`${b.id}/stop`)}/>)}
       {nieuw && <p className="muted">Stel je eerste vraag. AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
     </div>
+    {verrijking.lijst}
     <div className={styles.schrijfdeel}>
       {gesprek?.sessie_verloren && <Melding soort="fout" kop="Dit gesprek kan niet verder." knop={<button type="button" onClick={() => opnieuwBeginnen()}>Nieuw gesprek</button>}>
         De sessie bij {gesprek.dienst} bestaat niet meer. Je kunt alles nog teruglezen.</Melding>}
@@ -352,16 +380,24 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         : verschil && (verschil.versie || verschil.periode) && <Regel knop="Overstappen" doe={() => stapOver()}>
           {verschil.periode && <>Scherm <strong>{schermperiode} jaar</strong>, gesprek <strong>{periode} jaar</strong>. </>}
           {verschil.versie && `Het scherm toont andere cijfers of waarschuwingen.${verschil.periode ? "" : " De peildata staan bovenaan."}`}</Regel>}
-      {overgestapt && <Regel knop="Toch de eerdere cijfers" doe={() => pas({ basis: undefined, periode: undefined })}>
-        Je stapt over op de cijfers van het scherm. Eerdere cijfers zijn dan historie.</Regel>}
+      {overgestapt && <Regel knop="Toch de eerdere cijfers" doe={() => pas({ basis: undefined, periode: undefined, nagaan: false })}>
+        Je stapt over op de cijfers van het scherm. Eerdere cijfers zijn dan historie.{nagaan && ` ${NAGAAN}`}</Regel>}
+      {nagaan && !overgestapt && <Regel knop="Nagekeken" doe={() => pas({ nagaan: false })}>Je bent overgestapt. {NAGAAN}</Regel>}
       {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}
+      {vervallen && <div className={styles.regel} role="alert">
+        <p><strong>{cijfernaam(vervallen)}</strong> hoort niet bij de cijfers en periode van je volgende bericht. Kies het opnieuw of verwijder het.</p>
+        <button type="button" onClick={() => verrijking.kiesOpnieuw(vervallen)}>Kies opnieuw</button>
+        <button type="button" onClick={() => verrijking.verwijder(vervallen)}>Verwijder</button></div>}
       {!gesprek?.sessie_verloren && <>
+        {verrijking.selectie}
         {kaarten.length > 0 && <ul className={styles.kaarten} aria-label="Gekozen kaarten">{kaarten.map(k => <li key={k.id}>
           <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
           <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
         </li>)}</ul>}
-        <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} opening={opening}
-          label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
+        <Verwijzingsbron value={{ toonCijfer: cijfer => toonBewijs({ cijfer }), toonBeurt, past: verrijking.past }}>
+          <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} typ={verrijking.typ} toets={verrijking.toets} knoppen={verrijking.knoppen}
+            label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
+        </Verwijzingsbron>
         <div className={styles.verstuurrij}>
           <label className={styles.rolkeuze}><span>AI-rol</span>
             <select ref={rolkeuze} value={rol ?? ""} onChange={event => pas({ rol: event.target.value })}>
@@ -378,8 +414,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
           <span className={styles.klein} role="status">{verstuurt ? "Versturen…" : wachtOp}</span>
         </div>
         {toonInvoer && <Voorvertoning url={`${bron}/gesprekken/${id}/opdracht${query}`} body={body} pakket={pakket}
-          feiten={[["Rol", rol ?? "nog niet gekozen"],
-            ["Vraag", concept.inhoud ? <div className={styles.kort}><Bericht inhoud={concept.inhoud}/></div> : "nog leeg"],
+          vraag={concept.inhoud ? <Bericht inhoud={concept.inhoud}/> : "nog leeg"} feiten={[["Rol", rol ?? "nog niet gekozen"],
             ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
             ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
@@ -388,7 +423,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
       </>}
     </div>
-    {bewijsbeurt && <Bewijs gesprek={id} beurt={bewijsbeurt} kaart={bewijs!.kaart} sluit={() => toonBewijs(undefined)}/>}
+    {bewijs && (bewijsbeurt || basis) && <Bewijs gesprek={id} beurt={bewijsbeurt} concept={bewijsbeurt || !basis ? undefined
+      : !bewijs.cijfer || bewijs.cijfer.basis === basis.kenmerk && bewijs.cijfer.periode === periode ? { basis, periode, kaarten }
+        : { eerder: `${bron}/gespreksbasis${query}&kenmerk=${bewijs.cijfer.basis}`, periode: bewijs.cijfer.periode, kaarten: [] }}
+      kaart={bewijs.kaart} cijfer={bewijs.cijfer} sluit={() => toonBewijs(undefined)}/>}
   </>;
 }
 
@@ -398,21 +436,25 @@ function Regel({ children, knop, doe }: { children: ReactNode; knop: string; doe
 }
 
 /** Eerst wat meegaat in het kort; daaronder precies de tekst die de server bij versturen vastlegt. */
-function Voorvertoning({ url, body, pakket, feiten }: { url: string; body: unknown; pakket?: string; feiten: [string, ReactNode][] }) {
-  const [opdracht, zet] = useState<{ body: unknown; tekst: string }>();
+function Voorvertoning({ url, body, pakket, vraag: geschreven, feiten }: {
+  url: string; body: unknown; pakket?: string; feiten: [string, ReactNode][];
+  /** De vraag zoals ik haar schreef, zolang de server haar nog niet heeft omgezet. */ vraag: ReactNode;
+}) {
+  const [opdracht, zet] = useState<{ body: unknown; tekst: string; vraag: string }>();
   const [fout, meld] = useState("");
   const rustig = useRust(body, 400);
   useEffect(() => {
     if (!rustig) return;
     const controller = new AbortController();
-    vraag<{ tekst: string }>(url, rustig, controller.signal).then(({ tekst }) => {
-      zet({ body: rustig, tekst });
+    vraag<{ tekst: string; vraag: string }>(url, rustig, controller.signal).then(nieuw => {
+      zet({ body: rustig, ...nieuw });
       meld("");
     }, f => { if (!controller.signal.aborted) meld(reden(f)); });
     return () => controller.abort();
   }, [url, rustig]);
   return <div className={styles.voorvertoning}>
-    <dl>{feiten.map(([naam, tekst]) => <div key={naam}><dt>{naam}</dt><dd>{tekst}</dd></div>)}</dl>
+    <dl><div><dt>Vraag</dt><dd className={opdracht?.body === body && body ? styles.letterlijk : undefined}>{opdracht?.body === body && body ? opdracht!.vraag : geschreven}</dd></div>
+      {feiten.map(([naam, tekst]) => <div key={naam}><dt>{naam}</dt><dd>{tekst}</dd></div>)}</dl>
     {fout ? <Melding soort="fout" kop="De opdracht is niet op te stellen.">{fout}</Melding>
       : <details>
         <summary>{body ? "Volledige opdracht" : "Cijferpakket dat meegaat"}</summary>

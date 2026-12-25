@@ -1,11 +1,12 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsomming, perTekst, punt } from "./notatie";
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
-  perJaar as jarenPerOordeel, poststand, voorbehoud, winstvaluta } from "./kasmaat";
+  perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
+import { cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -64,7 +65,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         </tr></thead>
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
-          {reeks.map(r => <td className="num" key={r.jaar}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
+          {reeks.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { status: vaststelling(r.kas, veld),
+            voorbehoud: veld === "vrij" && [...voorbehoud(r.kas?.kasmaat, r.kas?.valuta), r.kas?.grenzen?.vrij?.reden].filter(Boolean).join(" · ") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
             {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in operationele kasstroom</small>}
             {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             <Status tekst={vaststelling(r.kas, veld)}/>
@@ -146,6 +148,7 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
   const som = kasmaat?.conclusie === "open" ? reden(kasmaat) : undefined;
   if (som != null && !open.has(som)) open.set(som, []);
   const periode = jarenreeks(jaren);
+  const opgetelde = periodeontvangsten(kasmaat, valuta, periode);
   const opgeteld = !!kasmaat && Number(kasmaat.ontvangsten ?? 0) > 0 && `${ontvangsten(kasmaat, valuta)}`;
   return <>
     {schatting.length > 0 && <p>≈ is geschat: {opsomming.format(schatting.map(([bij, tekst]) => `${tekst} (${bij})`))}. Dat geldt ook
@@ -157,8 +160,7 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
       return <p key={tekst}>Conclusie open {[rijen.length > 0 && `voor ${jarenreeks(rijen.map(r => r.jaar))}`,
         som === tekst && `over ${periode} opgeteld`].filter(Boolean).join(" en ")}: {tekst}{bedragen.length > 0 && ` (${opsomming.format(bedragen)})`}.</p>;
     })}
-    {opgeteld && kasmaat.reden !== "ontvangsten" && <p>Over {periode} is {opgeteld} aan ontvangsten niet in te
-      delen{kasmaat.conclusie && kasmaat.conclusie !== "open" && "; die conclusie houdt stand"}.</p>}
+    {opgetelde && <p>{opgetelde}</p>}
     {perJaar(r => r.kas!.kasmaat!.voor.length ? [opsomming.format(r.kas!.kasmaat!.voor)] : []).map(([bij, naam]) =>
       <p key={naam}>Vóór {naam} in {bij}: niet bekend en niet afgetrokken.</p>)}
     {perJaar(r => r.kas?.grenzen?.vrij && !dekking.grensjaren?.[r.jaar] ? [klein(r.kas.grenzen.vrij.reden)] : []).map(([bij, tekst]) =>

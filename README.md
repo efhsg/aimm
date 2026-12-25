@@ -75,6 +75,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   als een rolonderdeel of een van de vier velden ontbreekt. `dialoog.md` voegt toe wat alleen in een gesprek binnen AIMM geldt.
   `kaartvraag.md` is de openingsvraag bij een gekozen kaart, voor elke rol en kaart dezelfde. [Kaartcijfers](frontend/app/dialoog/kaartcijfers.ts) kiest per kaart
   de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
+  `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
@@ -362,6 +363,15 @@ en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 Een gesprek begint met de cijfers en waarschuwingen op het scherm; die liggen vanaf dan vast. Een verzonden vraag staat in de database. Het [werkproces](backend/aimm/werkproces.py), de dienst `duiding` in Compose, voert
 de beurten één voor één uit met Codex. Het draait op hetzelfde image als de API en kent alleen de database en het volume met
 de Codex-aanmelding. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
+
+Een bericht kan een eigen aanname, een citaat en een cijfer bevatten. [vraag.py](backend/aimm/duiding/vraag.py) maakt er de vraagtekst van, die
+**Wat stuur ik mee?** letterlijk toont, en weigert een citaat dat niet woordelijk in de genoemde beurt van dit gesprek staat en een cijfer van een
+andere gegevensversie of periode. De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer aan met `cijfer(…)` uit
+[cijferkenmerk.ts](frontend/app/cijferkenmerk.ts) en [cijfers.tsx](frontend/app/dialoog/cijfers.tsx) leest er waarde, eenheid, status en herkomst uit.
+Staat de uitleg bij een ander cijfer, dan noemt de kaart dat cijfer met `uit`; zijn uitleg en voorbehoud gaan dan mee.
+
+De browser stuurt alleen verwijzingen. De API vraagt het gesprekspakket bij de vastgelegde cijfers op bij Rapportage
+([gesprekspakket.ts](frontend/pages/api/gesprekspakket.ts)) en toetst elk cijfer daaraan. Voorvertoning en verzending hebben dus ook de webcontainer nodig.
 
 Meld AIMM eenmaal aan met het abonnement:
 

@@ -8,12 +8,14 @@ import asyncio
 import json
 from hashlib import sha256
 from typing import Annotated, Literal
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from . import duiding
 from .opslag import Gesprekken
@@ -29,7 +31,7 @@ class Kaart(BaseModel):
 
 
 class Beurt(BaseModel):
-    """Wat de belegger verstuurt. `basis` is het kenmerk van de vastgelegde cijfers, `pakket` hun tekst volgens Rapportage."""
+    """Wat de belegger verstuurt. `basis` is het kenmerk van de vastgelegde cijfers. Hun tekst en betekenis bepaalt de server zelf."""
     id: UUID
     nummer: int = Field(ge=1)
     rol: str
@@ -37,7 +39,6 @@ class Beurt(BaseModel):
     kaarten: list[Kaart] = Field(max_length=20)
     basis: str
     periode: Literal[5, 10]
-    pakket: str = Field(min_length=1)
 
 
 class Scherm(BaseModel):
@@ -50,6 +51,21 @@ class Scherm(BaseModel):
     opmerking: str = Field(max_length=5000)
     prijsfout: str = Field(max_length=5000)
     fouten: dict[str, str] = Field(max_length=20)
+
+
+def rapporteer(basis, periode):
+    """Het gesprekspakket bij deze vastgelegde cijfers: `pakket` als tekst en de betekenis van elk cijfer in `cijfers`. Rapportage maakt
+    het met dezelfde definitie als op het scherm; de applicatie geeft haar de vastgelegde uitkomsten, nooit iets uit het verzoek."""
+    verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {basis}}}'.encode(), {"Content-Type": "application/json"})
+    try:
+        with urlopen(verzoek, timeout=60) as antwoord:
+            return json.load(antwoord)
+    except HTTPError as fout:
+        if fout.code != 422:
+            raise HTTPException(503, "AIMM kan de cijfers voor dit bericht nu niet opstellen. Er is niets verstuurd.") from None
+        raise HTTPException(422, "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek.") from None
+    except (OSError, ValueError):
+        raise HTTPException(503, "AIMM kan de cijfers voor dit bericht nu niet opstellen. Er is niets verstuurd.") from None
 
 
 def _tekst(waarde):
@@ -101,19 +117,25 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         gesprek, beurten = gesprekken.gesprek(gid), gesprekken.beurten(gid)
         if gesprek and (gesprek["isin"], gesprek["code"]) != (aandeel["isin"], code):
             raise HTTPException(409, "Dit gesprek hoort bij een andere notering.")
-        basis = zoek_basis(gesprekken, aandeel, beurt.basis)[0]
+        basis, inhoud = zoek_basis(gesprekken, aandeel, beurt.basis)
+        rapport = rapporteer(inhoud, beurt.periode)
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
+        bronnen = duiding.Bronnen(
+            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol", "antwoord")},
+                                    "historie": (b["periode"], b["basis"]) != (beurt.periode, basis)}
+                     for b in beurten if b["status"] not in ACTIEF},
+            cijfers={c["id"]: c for c in rapport["cijfers"]}, basis=beurt.basis, periode=beurt.periode)
         try:
             opdracht = duiding.stel_op(
-                bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=beurt.pakket, inhoud=beurt.inhoud,
-                kaarten=[k.model_dump() for k in beurt.kaarten],
+                bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=rapport["pakket"], inhoud=beurt.inhoud,
+                kaarten=[k.model_dump() for k in beurt.kaarten], bronnen=bronnen,
                 eerste=not any(b["status"] == "klaar" and not b["tegenvraag"] for b in beurten),
                 vorige_rol=vorige and vorige["rol"], nieuwe_basis=bool(anders), tegenvraag=vraag and vraag["tegenvraag"]["vraag"])
         except duiding.Opdrachtfout as fout:
             raise HTTPException(422, str(fout)) from None
-        return aandeel, basis, opdracht, vraag and vraag["id"]
+        return aandeel, basis, rapport["pakket"], opdracht, vraag and vraag["id"]
 
     def lees(db, gid):
         gesprekken = Gesprekken(db)
@@ -155,6 +177,13 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         with verbinding() as db:
             return _toon_basis(zoek_basis(Gesprekken(db), notering(db, id, code), kenmerk)[1])
 
+    @app.get("/api/v1/aandelen/{id}/gesprekspakket")
+    def gesprekspakket(id: int, code: str, kenmerk: str, periode: Annotated[Literal[5, 10], BeforeValidator(int)]):
+        """Wat er van deze vastgelegde cijfers met een bericht meegaat, om vooraf te zien en uit te kiezen."""
+        with verbinding() as db:
+            inhoud = zoek_basis(Gesprekken(db), notering(db, id, code), kenmerk)[1]
+        return rapporteer(inhoud, periode)
+
     @app.get("/api/v1/aandelen/{id}/gesprekken")
     def lijst(id: int, code: str):
         with verbinding() as db:
@@ -164,9 +193,10 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.post("/api/v1/aandelen/{id}/gesprekken/{gid}/opdracht")
     def opdracht(id: int, gid: UUID, code: str, beurt: Beurt):
-        """De tekst die deze beurt naar Codex stuurt, zonder iets te bewaren of te versturen."""
+        """De tekst die deze beurt naar Codex stuurt en de vraag daarin, zonder iets te bewaren of te versturen."""
         with verbinding() as db:
-            return {"tekst": stel_op(db, id, code, gid, beurt)[2].tekst}
+            opdracht = stel_op(db, id, code, gid, beurt)[3]
+            return {"tekst": opdracht.tekst, "vraag": opdracht.vraag}
 
     @app.post("/api/v1/aandelen/{id}/gesprekken/{gid}/beurten")
     def verstuur(id: int, gid: UUID, code: str, beurt: Beurt):
@@ -182,7 +212,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             if al_verstuurd(gesprekken.beurten(gid)):
                 return lees(db, gid)
             # Het nummer bewaakt dat de opdracht op alle beurten rust.
-            aandeel, basis, opdracht, tegenvraag = stel_op(db, id, code, gid, beurt)
+            aandeel, basis, pakket, opdracht, tegenvraag = stel_op(db, id, code, gid, beurt)
             naam = beurt.kaarten[0].naam if beurt.kaarten else f"{aandeel['naam']} in het algemeen"
             gesprekken.begin(gid, aandeel["isin"], code, naam, duiding.DIENST)
             gesprek = gesprekken.gesprek(gid, vergrendel=True)
@@ -197,7 +227,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 id=beurt.id, gesprek=gid, nummer=beurt.nummer, antwoord_op=tegenvraag, inhoud=beurt.inhoud,
                 schemaversie=duiding.SCHEMAVERSIE, vraag=opdracht.vraag, rol=beurt.rol, instructieversie=opdracht.instructieversie,
                 kaarten=[k.model_dump() for k in beurt.kaarten], basis=basis, periode=beurt.periode,
-                pakket=beurt.pakket, modelinvoer=opdracht.tekst)
+                pakket=pakket, modelinvoer=opdracht.tekst)
             return lees(db, gid)
 
     @app.post("/api/v1/gesprekken/{gid}/beurten/{bid}/opnieuw")
