@@ -1,94 +1,111 @@
-# Beurswaarde blijft open terwijl het jaarverslag alle aandelenklassen noemt
+# Beurswaarde blijft open terwijl het aantal aandelen na te rekenen is
 
 ## Symptoom
 
 Ahold Delhaize (AD.AS), tabblad Prijs. AIMM toont geen beurswaarde, kasrendement en
 uitkeringsrendement, met als reden: "Niet bewezen dat er één soort aandelen uitstaat." Ook de
-tabel van [Vereiste groei](../../features/13-vereiste-groei/spec.md) blijft daardoor leeg.
+tabel van [Vereiste groei](../../features/13-vereiste-groei/spec.md) blijft daardoor leeg. Bij onder
+meer ASML, Disney en Micron gebeurt hetzelfde.
 
-Het jaarverslag over 2025 beantwoordt die vraag wel. De belegger mist zo de prijs van het hele
-bedrijf, terwijl koers, aantal en kas bekend zijn. Er staat nergens een verkeerd bedrag.
-
-## Bronproef
-
-Gelezen op 25 december 2026 op `f42dc1e`, in de actuele levering van Ahold. Noot 21 staat als
-geheel in `ifrs-full:DisclosureOfShareCapitalReservesAndOtherEquityInterestExplanatory`:
-
-| Vraag | Tekst in noot 21, verslag over 2025 |
-|---|---|
-| Welke klassen kent het kapitaal? | "Authorized share capital comprises the following classes of shares": common shares, cumulative preferred shares en cumulative preferred financing shares (2025: nil) |
-| Wat is uitgegeven? | "As of December 28, 2025, and December 29, 2024, the common shares comprise 100% of the issued share capital." |
-| Staan er preferente aandelen uit? | "Ahold Delhaize had no cumulative preferred shares and no cumulative preferred financing shares outstanding as of December 28, 2025, and December 29, 2024." |
-
-De opsomming noemt één klasse gewone aandelen. Samen met de andere twee zinnen volgt dat er op
-het verslageinde één soort uitstond. De verslagen over 2022 tot en met 2024 hebben dezelfde opbouw.
-
-XBRL spreekt dit niet tegen: de winst per aandeel is zonder uitsplitsing naar klasse gemeld.
-[IAS 33.66](https://www.ifrs.org/content/dam/ifrs/publications/html-standards/english/2026/issued/ias33.html)
-vraagt een eigen bedrag voor elke klasse gewone aandelen met een ander recht op winst. Dat is
-steun en geen bewijs: klassen die alleen in stemrecht verschillen, vallen erbuiten.
+De belegger mist zo de prijs van het hele bedrijf, terwijl koers, aantal en kas bekend zijn. Er
+staat nergens een verkeerd bedrag.
 
 ## Oorzaak
 
-Dit is geen gemiste zin, maar een bewuste keuze die te smal uitviel.
+AIMM stelt een strengere vraag dan de beurswaarde nodig heeft. Zij eist bewijs dat er één soort
+aandelen uitstaat. In Europa telt daarvoor alleen een van enkele Engelse zinnen
+([`enige_soort`](../../../backend/aimm/normalisatie/lezers/toelichting.py),
+[`_klassen`](../../../backend/aimm/normalisatie/lezers/jaarverslag.py)), in de VS een gemeld aantal
+van nul preferente aandelen. Een andere taal of formulering laat de beurswaarde open.
 
-- [`enige_soort`](../../../backend/aimm/normalisatie/lezers/toelichting.py) aanvaardt alleen de
-  letterlijke zin "There is only one category (of: class) of shares."
-- [`_klassen`](../../../backend/aimm/normalisatie/lezers/jaarverslag.py) zoekt in het hele verslag
-  alleen naar "The Company has one class of (ordinary) shares".
-- De bouw van [07 · Huidige prijs](../../features/.archive/07-huidige-prijs/implementation/report.md)
-  aanvaardde de zin over 100% eerst wel. De review wees dat af: gewone aandelen kunnen klassen A en B
-  hebben. Dat bezwaar klopt voor de losse zin. De tegenvoorbeelden waren nagebootst. Het rapport
-  noemt Ahold sindsdien als bekende grens, en `test_prijs.py` legt "100%" vast als onvoldoende.
+Dat was een bewuste keuze in [07 · Huidige prijs](../../features/.archive/07-huidige-prijs/implementation/report.md):
+"100% gewone aandelen" sluit klassen A en B niet uit. Dat bezwaar klopt. Meer zinnen herkennen lost
+het niet duurzaam op, want de formulering verschilt per bedrijf, taal en jaar.
 
-De opsomming van klassen die het bezwaar wegneemt, is toen niet meegewogen. In het verslag over
-2025 staat zij niet in het smallere tekstblok `DisclosureOfIssuedCapitalExplanatory` dat AIMM leest.
+Voor de beurswaarde telt een andere vraag: **is het aantal gewone aandelen compleet?** Dat is na te
+rekenen met cijfers die AIMM al heeft.
 
 ## Gewenst gedrag
 
-1. Eén soort is ook bewezen als dezelfde noot, voor het verslageinde, alle drie zegt:
-   - een opsomming van alle klassen, met precies één klasse gewone aandelen;
-   - het hele geplaatste kapitaal bestaat uit die klasse;
-   - van elke andere genoemde klasse staan er nul uit.
-2. Ontbreekt een onderdeel, geldt het voor een andere datum, of noemt het verslag een tweede klasse
-   gewone aandelen, dan blijft de beurswaarde open of geldt "meer". Alleen "100% gewone aandelen"
-   blijft dus onvoldoende.
-3. De reden noemt welk onderdeel ontbreekt. **Herkomst** toont de drie passages.
-4. Een bevoegdheid of optie om preferente aandelen uit te geven, houdt het bewijs niet tegen.
-5. Normalisatie beslist, met één regel voor alle ondernemingen. De tekst levert alleen dit bewijs,
-   nooit een bedrag.
+Staat het klassebewijs open, dan telt het aantal toch als beide controles slagen, elk binnen de
+bestaande marge van 5% in [`prijs.py`](../../../backend/aimm/analyse/prijs.py):
 
-Blijkt de regel alleen met steeds meer uitzonderingen houdbaar, stop dan en leg dat voor. Dat was
-in stap 07 de reden om te versmallen.
+1. **Over het boekjaar.** Winst voor aandeelhouders gedeeld door de verwaterde winst per aandeel,
+   tegenover het gemiddelde van de kwartaalaantallen van EODHD in dat boekjaar.
+2. **Nu.** Het aantal waarmee AIMM de beurswaarde berekent, tegenover het laatste kwartaalaantal van
+   EODHD. Voor Europa bestaat deze controle al. Voor de VS is zij nieuw.
 
-## Besluit van Erwin
+Verder geldt:
 
-**Open.** Mag AIMM voor dit ene bewijs ook de volledige noot over het aandelenkapitaal lezen? De
-[architectuur](../../../CLAUDE.md#architectuur) laat tekst alleen per stap toe. Voor het smallere
-tekstblok en het rapportpakket gebeurt dit al. Advies: ja, onder de grenzen hierboven.
+- **Bewezen** blijft voldoende en **meer** blijft tegenhouden, zoals nu.
+- Bij verlies, een te grove afronding, een ontbrekend cijfer of een te groot verschil blijft de
+  beurswaarde open. De reden noemt de controle die niet slaagt. Een onbereikbaar jaarverslag houdt
+  haar ook open.
+- **Herkomst** toont beide verschillen in procenten. De beurswaarde heet daar "van de gewone aandelen".
+- De controle verandert het klassebewijs zelf niet. De boekwaarde gebruikt dat om vast te stellen dat
+  het kapitaal van gewone aandeelhouders is, en dat volgt niet uit een aantal. De tekstregels blijven
+  daarvoor bestaan en krijgen geen uitbreiding.
+- Normalisatie levert de kwartaalaantallen, Analyse rekent en beslist. AIMM leidt het aantal uit de
+  winst al af in [`kapitaalallocatie.py`](../../../backend/aimm/analyse/kapitaalallocatie.py). Gebruik
+  één berekening. Geen nieuwe bron en geen uitzondering per onderneming.
+
+## Bronproef
+
+Nagerekend op 25 december 2026, alleen-lezen: de 19 ondernemingen buiten banken en verzekeraars in de
+selectie `proef-09k`, en Sligro, Netflix en Micron uit de database van `main`.
+
+| Onderneming | Over het boekjaar | Nu | Klassebewijs nu | Beurswaarde straks |
+|---|---:|---:|---|---|
+| Ahold Delhaize | −0,1% | −0,9% | open | te tonen |
+| Heineken | +0,4% | +1,7% | open | te tonen |
+| ASML | 0,0% | +0,5% | open | te tonen |
+| Airbus | −0,2% | −0,2% | open | te tonen |
+| LVMH | 0,0% | −0,9% | open | te tonen |
+| Air Liquide | 0,0% | −0,5% | open | te tonen |
+| Apple | 0,0% | −0,7% | open | te tonen |
+| Disney | +0,5% | −2,9% | open | te tonen |
+| Philip Morris | −0,1% | −0,3% | open | te tonen |
+| NextEra | −0,2% | −0,6% | open | te tonen |
+| Micron | −0,1% | −1,3% | open | te tonen |
+| Iberdrola | **−14,1%** | +2,3% | open | open |
+| Sligro | **+5,9%** | 0,0% | open | open |
+| Alphabet | 0,0% | **−52,4%** (EODHD-aantal) | meer | open |
+| Nike | 0,0% | **−42,5%** | meer | open |
+| Ford | +0,8% | **−8,6%** | meer | open |
+
+Shell, TotalEnergies, Genuine Parts, Walmart, UnitedHealth en Netflix zijn al bewezen en slagen voor
+beide controles: hooguit 2,7% en 3,4% verschil. Van de 22 ondernemingen tonen er dan 17 een
+beurswaarde, nu 6. De drie met meer soorten vallen ook zonder het SEC-voorblad op.
+
+Dit is de uitkomst van de twee controles. Andere bestaande controles, zoals op splitsingen, kunnen een
+beurswaarde alsnog open laten. De oorzaak van het verschil bij Iberdrola en Sligro is niet onderzocht.
 
 ## Acceptatie
 
-1. Open Ahold, tabblad Prijs. Bij de slotkoers van 24 december 2026 (36,52 EUR) en 873.011.999
-   aandelen is de beurswaarde circa 31.882 miljoen EUR. Kas na leases en rente over 2025 (2.378
-   miljoen) geeft circa 7,5%, de uitkering over 2025 (2.078 miljoen) circa 6,5%. **Herkomst** toont
-   de drie passages. Bij een nieuwere koers geldt dezelfde berekening.
-2. Controle met echte leveringen: Shell blijft bewezen en Alphabet blijft "meer". Sligro blijft open:
-   de noot verdeelt het kapitaal in aandelen zonder klassen te noemen.
-3. Beoordeel ASML apart. De noot somt twee klassen op, met één klasse gewone aandelen, en meldt "No
-   cumulative preference shares have been issued." Leg vast of alle drie onderdelen er staan.
-4. Laat uit de noot van Ahold om beurten de opsomming, de zin over 100% en de nulstand weg, en voeg
-   een tweede klasse gewone aandelen toe, in een zin en in een tabel. Geen variant is bewezen.
-5. `sh scripts/vergelijk.sh <startcommit>`: jaarcijfers en verdienkracht blijven gelijk.
+1. Open Ahold, tabblad Prijs. Bij 36,52 EUR (24 december 2026) en 873.011.999 aandelen is de
+   beurswaarde circa 31.882 miljoen EUR. Kas na leases en rente over 2025 (2.378 miljoen) geeft circa
+   7,5%, de uitkering over 2025 (2.078 miljoen) circa 6,5%. **Herkomst** toont −0,1% en −0,9%. Bij een
+   nieuwere koers geldt dezelfde berekening.
+2. Herhaal de tabel hierboven met de gebouwde code en dezelfde leveringen. Een andere uitkomst wordt
+   verklaard. Alphabet, Nike en Ford houden geen beurswaarde.
+3. De zes al bewezen ondernemingen houden dezelfde beurswaarde.
+4. Boekwaarde en koers / boekwaarde krijgen geen ander bewijs over de soort van het kapitaal. Koers /
+   boekwaarde mag alleen veranderen doordat de beurswaarde nu bekend is.
+5. `sh scripts/vergelijk.sh <startcommit>`: de verdienkracht en de bestaande jaarcijfers blijven gelijk.
 
-Vervang of breid de bestaande test in `test_prijs.py` uit. Meer dan de kleinste test voor een valse
-"bewezen" is niet nodig.
+De kleinste test bewaakt dat een onvolledig aantal, zoals bij Alphabet, geen beurswaarde oplevert.
 
 ## Grenzen
 
-- Het bewijs geldt tot het verslageinde, 28 december 2025. Stichting Continuïteit Ahold Delhaize
-  heeft een optie op cumulatief preferente aandelen. Uitoefening daarna blijft onzichtbaar tot een
-  volgend verslag. Deze grens bestaat al voor elke onderneming.
-- Het aantal en zijn controlecijfer (881 miljoen op 30 september 2026) komen beide van EODHD.
-- Disney en Micron zijn ook open, om een andere reden: de SEC-verslagen melden geen aantal preferente
-  aandelen. Dat valt buiten dit rapport.
+- **De fout is begrensd, niet nul.** Een extra soort gewone aandelen onder de marge kan onopgemerkt
+  blijven. De getoonde verschillen maken dat zichtbaar.
+- **Preferente aandelen** die niet in de gewone winst delen, ziet deze controle niet. Zij horen niet
+  bij de beurswaarde van de gewone aandelen, maar kunnen wel een deel van de kas opeisen. Een
+  onderneming met beursgenoteerde preferente aandelen, zoals Volkswagen, is niet getest.
+- **Herkomst van de kwartaalaantallen.** Niet nagegaan is waar EODHD ze op baseert. Zij kunnen uit
+  dezelfde verslagen komen. De controle toetst dus samenhang en is geen onafhankelijke tweede bron.
+- **Banken en verzekeraars** vallen buiten dit herstel. Hun winst voor aandeelhouders ontbreekt in
+  de gebruikte jaarreeks.
+- **Na het verslageinde.** Een nieuwe soort aandelen blijft onzichtbaar tot het aantal of een
+  volgend verslag haar laat zien. Ahold heeft een optie op preferente aandelen uitstaan bij Stichting
+  Continuïteit Ahold Delhaize.
