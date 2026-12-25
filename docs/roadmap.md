@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10, 11, 13, D1, D2 en D4–D4.3.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–13, D1, D2 en D4–D4.3.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -38,10 +38,14 @@ Bij Ahold Delhaize kunnen extra ontvangsten de conclusie omkeren. Het
 Verslagtekst met vindplaats, ook uit XBRL-tekstblokken, dient in 08 alleen als bronmateriaal voor Duiding.
 Het [bouwverslag](../.ai/features/.archive/08-klant-en-concurrentie/report.md) beschrijft de grenzen van de selectie.
 
+[12 · Kwaliteitsoordeel](../.ai/features/.archive/12-kwaliteitsoordeel/spec.md) staat live op **Verdienkracht**.
+De specialist weegt de bestaande kaarten, waaronder 08, en benoemt apart hoe stevig het bewijs is.
+De [inhoudsproeven van 08 en 12](onderzoek/klant-en-kwaliteit-acceptatie.md) vullen de
+[browserproef](../.ai/features/.archive/12-kwaliteitsoordeel/report.md) aan.
+
 ## Volgorde
 
-1. Bouw 12 met de bestaande kaart van 08 binnen Duiding. De kostprijs per 100 omzet blijft in modus 1.
-2. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+1. Eerst 14, daarna 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
    Weeg 07j opnieuw na 14. Claude als keuze in de dialoog heeft nog geen spec.
 
 Erwin kiest na elke stap wat volgt.
