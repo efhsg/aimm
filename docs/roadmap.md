@@ -152,7 +152,7 @@ De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de ko
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. |
+| 08 · Klant en concurrentie | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. Voor prijszettingsmacht zie ik ook het verloop van de kostprijs per 100 omzet, als eerste aanwijzing: een stabiele kostprijs bewijst haar niet. |
 | 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
 | · [Groeit de winst mee met de omzet?](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md) | Groeit de winst mee met de omzet, en komt die groei bij mij als aandeelhouder aan? | Ik zie de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel over dezelfde jaren naast elkaar, met het verloop per jaar. Bij Ahold Delhaize over 2021–2025: +22,2%, +6,7%, +0,8% en +15,2%. Een boekjaar van 53 weken krijgt een voorbehoud bij de groei. Bij Netflix is de winst per aandeel omgerekend voor de splitsing: +125,1%. Geen nieuwe bron. Gebouwd en geaccepteerd. |
 | · [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) | Verandert mijn oordeel over kas, rendement of prijs als ik naar de losse jaren en de leeftijd van de winst kijk? | Bij Ahold Delhaize over 2021–2025 staat bij “Minder kas dan winst” dat 2023–2025 juist meer kas gaven. De lagere marge kostte 1,5 procentpunt rendement, de hogere omloop leverde 0,9 op. Koers / winst staat naast beide middens, 13,8 en 16,2. Staat op `main`. |
@@ -267,6 +267,12 @@ en hoeveel extra operationele winst levert die groei later op?
 |---|---|---|
 | 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Conceptspecificatie, nog niet beoordeeld. |
 | 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
+
+**Eerst uitzoeken: de open beurswaarde van Ahold Delhaize.** Zolang die open is, blijft bij dit aandeel
+de tabel van stap 13 leeg. AIMM vindt niet bewezen dat er één soort aandelen uitstaat. Volgens het
+[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde) staat dat
+bewijs wel in het tekstblok over het aandelenkapitaal, dat AIMM al leest. Onderzoek in een bugfixloop waarom
+AIMM de zin niet herkent en of zij volstaat.
 
 ## Duiding: in gesprek met een specialist
 
