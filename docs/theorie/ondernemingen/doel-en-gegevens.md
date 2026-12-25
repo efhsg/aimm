@@ -19,7 +19,8 @@ welke gegevens per berekening nodig zijn.
 | Verdeelt het bestuur geld goed? | Dividend, inkoop, vrije kasstroom per aandeel | 7, 8, 10, 12, 13, 19 |
 | **Hoe geprijsd?** Wat betaal je nu? | Beurswaarde en ondernemingswaarde | 14, 15, 18, 19, 20 |
 | Hoeveel kapitaal is geïnvesteerd? | [Geïnvesteerd kapitaal voor de waardering](rekenkader.md#waardering) | 14, 15, 17 |
-| Welke groei of marge vraagt die koers? | Omgekeerde berekening met [onderbouwde kapitaalkosten](rekenkader.md#kapitaalkosten) | 1–4, 6–11, 14–16, 19–24, 28–29 |
+| Hoeveel moet de kas blijvend groeien om die koers te verklaren? | [Vereiste blijvende groei](rekenkader.md#vereiste-blijvende-groei) bij vier rendementseisen, naast de eigen groei | 5, 7, 8, 10, 19–21, 27 |
+| Welke groei of marge vraagt die koers bij onderbouwde kapitaalkosten? | Omgekeerde berekening met [onderbouwde kapitaalkosten](rekenkader.md#kapitaalkosten) | 1–4, 6–11, 14–16, 19–24, 28–29 |
 | Is dat aannemelijk? | Aannames, getoetst aan de kwaliteit hierboven | geen nieuwe |
 
 ## Wanneer volstaat een bedrag?
@@ -62,7 +63,7 @@ wisselkoers van de koersdatum erbij.
 | 18 | Minderheidsbelangen | Deel van 17 dat aan derden toekomt. Voor de brug naar gewone aandelen afzonderlijk nodig | Geen volledige waardebrug als deze aanspraak onzeker is. Een bekend groepstotaal blijft bruikbaar |
 | 19 | Aantal aandelen | Uitstaand per aandelenklasse op de peildatum, exclusief eigen aandelen. Een jaargemiddelde voor winst per aandeel volstaat niet | Geen beurswaarde uit koers maal aantal |
 | 20 | Koers | Slotkoers per notering met datum, valuta en aantal onderliggende aandelen per verhandelde eenheid | Geen koersvergelijking voor deze notering |
-| 21 | Risicovrije rente | Rente in de waarderingsvaluta met peildatum en looptijd | Vereist rendement onbepaald zonder onderbouwde aanname |
+| 21 | Risicovrije rente | Rente in de waarderingsvaluta met peildatum en looptijd | Vereist rendement onbepaald zonder onderbouwde aanname. De vereiste blijvende groei blijft bekend, maar is niet aan de rente te toetsen |
 | 22 | Risicopremie | Extra rendement boven de risicovrije rente voor de gekozen markt en peildatum | Geen marktrendementseis op deze basis |
 | 23 | Bèta van de sector | Bèta zonder financieringshefboom met vergelijkingsgroep en peildatum | Geen sectorbasis voor het bedrijfsrisico |
 | 24 | Wettelijk belastingtarief | Tarief per rechtsgebied en periode. Gebruik als toekomstig tarief is een aanname | Geen belastingraming op deze basis |

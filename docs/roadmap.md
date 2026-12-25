@@ -129,6 +129,8 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 | Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07h, 13 en 14 |
 | Beslissing | Wat past bij mij? | 15–17 |
 
+De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de kop van een aandeel.
+
 ## Hoe houdbaar is de verdienkracht?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
@@ -139,6 +141,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 | · [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) | Verandert mijn oordeel over kas, rendement of prijs als ik naar de losse jaren en de leeftijd van de winst kijk? | Bij Ahold Delhaize over 2021–2025 staat bij “Minder kas dan winst” dat 2023–2025 juist meer kas gaven. De lagere marge kostte 1,5 procentpunt rendement, de hogere omloop leverde 0,9 op. Koers / winst staat naast beide middens, 13,8 en 16,2. Staat op `main`. |
 | 10 · [Weerbaarheid](../.ai/features/10-weerbaarheid/spec.md) | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie met één maat hoeveel keer het resultaat de rente dekt en hoeveel keer de kas de financiële verplichtingen dekt die binnen een jaar vervallen, per jaar onder elkaar, met het krapste jaar en nu gemarkeerd. Rechts staat wat er overblijft als de zwaarste eerdere daling zich herhaalt. Bij Ahold Delhaize is dat 3,7 en 4,3 keer, 3,2 keer na zo'n daling, met nu 1,0 keer kas. Shell maakte in 2020 verlies, maar had 1,9 keer de kas. Staat een bedrag niet volledig vast, dan zie ik “hoogstens” of “minstens” met de reden. Concept. |
 | 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het gewogen gemiddelde aantal over 2021–2025 met ≈ 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Gebouwd en gedeployd. |
+| · [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Geen nieuwe bron. Conceptspecificatie, nog niet beoordeeld. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Fundament onder de volgende stappen
@@ -245,8 +248,8 @@ en hoeveel extra operationele winst levert die groei later op?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 13 · Reverse DCF | Welke groei of marge vraagt de koers? | Ik zie de onderbouwing van de kapitaalkosten en welke prestatie bij de overige aannames de koers verklaart. Ik vergelijk die met de historie en zie of de benodigde groei financierbaar is. |
-| 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | In hetzelfde model vergelijk ik de koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
+| 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Conceptspecificatie, nog niet beoordeeld. |
+| 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
 ## Duiding: in gesprek met een specialist
 
@@ -281,13 +284,13 @@ voor modus 1, zichtbaar gescheiden van feiten.
 |---|---|---|
 | 15 · Persoonlijke prijsgrenzen | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
 | 16 · Positiegrootte | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
-| 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. |
+| 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. De kern staat in de conceptspecificatie [Waarom bezit ik dit?](../.ai/features/koopreden/spec.md), nog niet beoordeeld. |
 
 ## Afbakening
 
 Begin bij reguliere ondernemingen. Gebruik de [bestaande definities](theorie/ondernemingen/doel-en-gegevens.md)
 en het [rekenkader](theorie/ondernemingen/rekenkader.md). De eerste prijsstap vraagt om
-een definitie van prijs, winstbasis en actualiteit. Werk de waarderingsaannames uit bij stap 13.
+een definitie van prijs, winstbasis en actualiteit. Werk de waarderingsaannames uit bij stap 14.
 Voor [banken](theorie/banken/rekenkader.md) en [verzekeraars](theorie/verzekeraars/rekenkader.md)
 blijft Verdienkracht beschikbaar. Breid per vraag uit zodra de maatstaf voor dat bedrijfsmodel past.
 

@@ -303,7 +303,7 @@ Hoger R_E kan bij gelijkblijvende NI, groei en risico meer FCFE verklaren, maar 
 
 #### Kapitaalkosten
 
-Onderbouw de disconteringsvoet al bij de omgekeerde berekening. Gebruik per
+Onderbouw de disconteringsvoet al bij de [omgekeerde toets met kapitaalkosten](#omgekeerde-toets-met-kapitaalkosten). Gebruik per
 peildatum een risicovrije rente Rf passend bij valuta en looptijd, een bij de
 markt passende risicopremie ERP en de gepubliceerde bèta zonder financieringshefboom van
 vergelijkbare bedrijven. Vermeld bron, datum en keuze van de vergelijkingsgroep.
@@ -465,6 +465,25 @@ De modelzone volgt de kasstromen en de normen. Het analistenadvies onderbouwt de
 en uitvoerbaarheid. De gebruikersbeslissing wordt afzonderlijk vastgelegd.
 
 ### A.11. Omgekeerde toets en gevoeligheden
+
+#### Vereiste blijvende groei
+
+Deze eenvoudige toets gaat vooraf aan het model van A.8. Zij gebruikt geen kapitaalkosten
+per bedrijf en geeft geen economische waarde of prijsoordeel. Uit
+`beurswaarde = kas × (1 + g) / (r − g)` volgt:
+
+```text
+y = kas na leases en rente / beurswaarde
+g = (r − y) / (1 + y)
+```
+
+Toon g voor r = 7%, 8%, 9% en 10%, op de kas van het laatste jaar en op de gemiddelde kas.
+Deze r is een verkenning, geen modelkapitaalkosten en geen persoonlijke norm q.
+De toets veronderstelt eeuwige groei en een uitkering die de kas volgt. Zij vraagt
+positieve kas. Ligt g boven de tienjaars risicovrije rente in de valuta van de kas, dan
+volstaat deze vorm niet. Zij toetst niet of de groei te financieren is.
+
+#### Omgekeerde toets met kapitaalkosten
 
 Gebruik één onderbouwd pad zonder scenariogewichten. Los in het model van A.8
 één onbekende op, bijvoorbeeld groei of marge, zodat V0 gelijk is aan P0.
