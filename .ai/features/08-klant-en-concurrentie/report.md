@@ -22,7 +22,7 @@ Alles komt uit de gedeelde broncache, zonder nieuwe bronopvraag.
 | 4 · Zonder brutowinst | Netflix 2025: 23.275.329.000 / 45.183.036.000 = 51,51. LVMH 2020–2024 zonder bedrijfsresultaat: 35,54 tot 32,97. Berekend met de code op de cache; Netflix zit niet in de standaardlijst van de testomgeving en is dus niet op het scherm bekeken. |
 | 5 · Roadmap | Tekstblokken alleen voor Duiding in 08; voor 12 blijft de keuze open. |
 
-De backendtests slagen buiten de databasetests, die zonder database worden overgeslagen (356 geslaagd, 16 overgeslagen). De architectuurcontrole geeft geen schendingen.
+De backendtests slagen buiten de databasetests, die zonder database worden overgeslagen (357 geslaagd, 16 overgeslagen). De architectuurcontrole geeft geen schendingen.
 
 ## Herstel na review: herkomst die niet was vastgesteld
 
@@ -74,6 +74,34 @@ De regels gelden voor elk verslag; ook Heineken, ASML, LVMH, Sligro, Air Liquide
 De prijs is een kleinere selectie. Bij TotalEnergies vallen twee bruikbare passages weg: 5.500 afspraken met 90% tevredenheid (een lijst zonder hele zinnen)
 en de prijs voor klantenservice (een getal met voetnoot). Er staan nu ook enkele zwakke passages tussen, zoals die over sancties en sociale dialoog.
 
+## Herstel na de derde review: grenzen in de opmaak die verdwenen
+
+De onjuiste aanname was: *wat in het bestand naast elkaar staat, is één doorlopende tekst*. De grens tussen twee elementen verdween bij het
+lezen, waarna geen latere controle haar nog kon zien. Zij besliste in `lezers/verslagtekst.py` op deze plekken:
+
+| Plek | Wat daardoor zonder bewijs vaststond |
+|---|---|
+| Stukken binnen een regel samenvoegen (R3-F1) | "950" met een verhoogde 1 werd het getal 9501; bij een andere letter "950 1". |
+| Losse regels op een vast blad samenvoegen | Een cijfer in een eigen vak liep door in de zin. |
+| Losse cijferregels weglaten als paginanummer | Een verwijsteken of een echt getal verdween spoorloos uit een zin. |
+| Verwijstekens herkennen in de samengevoegde tekst | Alleen haakjes en een sterretje telden, geen verhoogd teken. |
+
+Wat nu geldt (R3-F1): de lezer bewaart de grens als niet vaststaat dat de tekst eroverheen doorloopt, en een zin met zo'n grens komt in geen
+passage of omliggende tekst. Dat geldt bij een cijfer dat zonder spatie vastzit aan de tekst van een ander element, en bij een los teken dat op een
+getal volgt of kleiner of verschoven naast zijn buur staat. Alleen het bekende nummer van het blad valt nog weg als paginanummer. De regel kijkt
+naar het verschil met de tekst ernaast, niet naar namen van opmaak. SEC-tekstblokken gaan door dezelfde lezer.
+
+| Invoer, "van 800 naar …" | Vóór | Nu |
+|---|---|---|
+| 950 met `sup`, met een verschoven klasse of met een onbekende klasse | "9501" | geen passage |
+| 950¹ als teken | "950¹" zonder toelichting | geen passage |
+| 950 met de 1 in een eigen vak op een vast blad | "950", teken verdwenen | geen passage |
+| 950 in een gewoon element | "950" | "950" |
+
+Een regressietest dekt deze gevallen. Op de opgeslagen leveringen zijn Ahold p. 27 en p. 68 gelijk gebleven. Bij acht vergeleken verslagen
+verschuift een deel van de andere passages. Ahold p. 43 is korter, Shell p. 3 en p. 5 ook. Er vallen ook zinnen weg waarin de omzetter een getal
+zelf over elementen verdeelde, zoals "20|25". CO₂ blijft leesbaar.
+
 ## Wat niet is aangetoond
 
 - **Een echte beurt via de browser.** De testomgeving heeft geen aanmelding bij Codex. De monitor meldt (bericht #130) wel een echte, geïsoleerde
@@ -85,7 +113,8 @@ en de prijs voor klantenservice (een getal met voetnoot). Er staan nu ook enkele
 - De selectie werkt met een algemene woordenlijst, hoogstens zes passages per onderwerp. Er zit soms een zwakke passage bij, zoals p. 237 bij Ahold.
   Het scherm noemt de selectie onvolledig.
 - Breken twee kolommen allebei af op een hele zin, dan ziet de lezer de overgang niet. De tekst eromheen en de link maken dat controleerbaar.
-- Staat een voetnootteken alleen als los cijfer achter een getal, zonder haakjes of sterretje, dan herkent AIMM het niet.
+- Staat een voetnootcijfer in de bron als gewone tekst, zonder eigen element of teken, dan is het niet van een getal te onderscheiden. Dat geldt
+  ook voor een los cijfer met spaties achter een woord, als de opmaak die het verschuift onbekend is.
 - Een vette tabelkop kan nog als kop bij een passage staan, zoals bij Ahold p. 237.
 - Een tekstblok over de hele groep en het boekjaar kan in zijn tekst een ander jaar noemen. AIMM leidt dat niet af, maar zegt het erbij.
 - De onderzochte SEC-leveringen geven geen passages. Daar steunt het gesprek op de cijfers.

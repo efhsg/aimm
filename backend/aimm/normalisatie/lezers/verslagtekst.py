@@ -37,7 +37,12 @@ _HELE_ZIN = re.compile(r"[.!?][\"”’»)]*$")
 _BEGIN = re.compile(r"[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9€$£•]")
 # "U.S. Food" en "No. 4" zijn geen zinseinde.
 _AFKORTING, _VOOR_GETAL = re.compile(r"\b[A-Z][a-z]{0,2}\.$"), re.compile(r"\b[^\W\d_]{1,4}\.$")
-_NOOT = re.compile(r"(?<=\w)[%\"”’)]*\s?\*|\((?:[a-z]|\d{1,3})\)")
+# Een grens tussen twee elementen waarvan niet vaststaat dat de tekst erover doorloopt, zoals bij een verhoogd cijfer achter een getal.
+_NAAD = "\ue000"
+_PLEK = re.compile(r"vertical-align\s*:\s*(?!baseline|inherit|initial)[^;]+|(?:^|(?<=[;\s]))(?:top|bottom)\s*:[^;]+"
+                   r"|font-size\s*:\s*[\d.]+(?!px|pt|em|rem|%|[\d.])[^;]*", re.I)
+_TEKEN = re.compile(r"[(\[]?(?:\d{1,3}|[*†‡§#]{1,3}|[a-z]|\d{1,2}(?:[,;]\d{1,2})+)[)\]]?[,.;]?")
+_NOOT = re.compile(r"(?<=\w)[%\"”’)]*\s?[*†‡]|(?<![ckm]m)(?<!\bm)[⁰¹²³⁴-⁹]|\((?:[a-z]|\d{1,3})\)")
 _ZIN = re.compile(r"(?<=[.!?])\s+(?=[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9•])")
 _WOORD = re.compile(r"[^\W\d_]{2,}")
 
@@ -90,7 +95,7 @@ def _loopt_door(regel, volgende):
     """Of een regel op een vast blad aantoonbaar doorloopt op de volgende: dezelfde letter, woorden, en dan een kleine letter of een volle regel.
     Een tabelcel, los cijfer of bijschrift doet dat niet."""
     (tekst, stijl, _), (verder, stijl_verder, _) = regel, volgende
-    return stijl == stijl_verder and bool(_WOORD.search(tekst)) and (verder[0].islower() or len(tekst) >= 0.6 * len(verder))
+    return stijl == stijl_verder and bool(_WOORD.search(tekst) and _WOORD.search(verder)) and (verder[0].islower() or len(tekst) >= 0.6 * len(verder))
 
 
 def _zinnen(tekst):
@@ -120,17 +125,17 @@ def _sectie(koppen, regels, **plaats):
         id = regels[bisect(starts, begin) - 1][2]
         zinnen.append((zin, _heel(zin) and bisect(twijfel, begin) == bisect(twijfel, eind), id))
         begin = eind + 1
-    return Sectie(tuple(koppen), tekst, zinnen=tuple(zinnen), **plaats)
+    return Sectie(tuple(" ".join(k.replace(_NAAD, " ").split()) for k in koppen), tekst, zinnen=tuple(zinnen), **plaats)
 
 
 def _eigenschappen(opmaak):
-    """(lettergrootte, vet) uit een stijl; None waar de stijl niets zegt."""
+    """(lettergrootte, vet, plek) uit een stijl; None waar de stijl niets zegt. De plek is een verschuiving of een niet te meten lettergrootte."""
     maat, vet = _MAAT.search(opmaak), None
     if letter := _LETTER.search(opmaak):
         vet = bool(_VET.search(letter[1]))
     if dikte := _DIKTE.search(opmaak):
         vet = dikte[1] in ("bold", "bolder") or dikte[1].isdigit() and int(dikte[1]) >= 600 or bool(vet)
-    return (float(maat[1]), maat[2].lower()) if maat else None, vet
+    return (float(maat[1]), maat[2].lower()) if maat else None, vet, " ".join(_PLEK.findall(opmaak)) or None
 
 
 def _klassen(wortel):
@@ -138,13 +143,12 @@ def _klassen(wortel):
     for element in wortel.iter(_X + "style"):
         for regel in "".join(element.itertext()).split("}"):
             kiezers, _, opmaak = regel.partition("{")
-            if "font-" not in opmaak:
+            if "font-" not in opmaak and "vertical-align" not in opmaak and "top" not in opmaak:
                 continue
-            maat, vet = _eigenschappen(opmaak)
+            nieuw = _eigenschappen(opmaak)
             for kiezer in kiezers.split(","):
-                if (maat or vet is not None) and (m := _KLASSE.search(kiezer.strip()[-80:])):
-                    eerder = uit.get(m[1], (None, None))
-                    uit[m[1]] = maat or eerder[0], eerder[1] if vet is None else vet
+                if any(e is not None for e in nieuw) and (m := _KLASSE.search(kiezer.strip()[-80:])):
+                    uit[m[1]] = tuple(e if n is None else n for n, e in zip(nieuw, uit.get(m[1], (None, None, None))))
     return uit
 
 
@@ -168,13 +172,32 @@ def _naam(element):
     return element.tag.rpartition("}")[2] if isinstance(element.tag, str) else ""
 
 
+def _naad(eerder, tekst, plek, buur):
+    """Of een stuk tekst uit een ander element misschien niet doorloopt op wat ervoor staat. Een cijfer dat zonder spatie aan een woord of getal
+    vastzit, kan een verwijzing zijn. Een los teken ook, als het op een getal volgt of kleiner of verschoven naast zijn buur staat."""
+    if "sub" in plek[1] and re.search(r"[^\W\d_]$", eerder) or buur and "sub" in buur[1] and tekst[0].isalpha():
+        return False  # een verlaagd cijfer na een letter, zoals in CO2e, is geen verwijzing
+    if tekst[0].isdigit() and re.search(r"[\w%.,;:!?)\]”’*]$", eerder):
+        return True
+    return bool(_TEKEN.fullmatch(tekst.strip()) and (
+        re.search(r"[\d%]\s*$", eerder) or buur and (plek[0] < buur[0] or plek[1] != buur[1])))
+
+
 def _regels(blad, klassen):
-    """(tekst, stijl, id) per regel van een blad; de stijl is (lettergrootte, vet, kopniveau). Een blok met een andere stijl na een afgesloten zin is een nieuwe regel."""
+    """(tekst, stijl, id) per regel van een blad; de stijl is (lettergrootte, vet, kopniveau). Een andere stijl na een afgesloten zin is een
+    nieuwe regel. Waar de samenhang tussen twee elementen niet vaststaat, blijft een naad staan."""
     uit, stukken, id = [], [], None
 
     def sluit():
-        delen = []
-        for tekst, stijl, bij in stukken:
+        delen, eerder = [], ""
+        plekken = [plek for tekst, *_, plek in stukken if tekst.strip()]
+        buur = plekken[1] if len(plekken) > 1 else None
+        for tekst, stijl, bij, plek in stukken:
+            eerder, vorige = (eerder + tekst)[-20:], eerder
+            if tekst.strip():
+                if _naad(vorige, tekst, plek, buur):
+                    tekst = _NAAD + tekst
+                buur = plek
             if delen and (not tekst.strip() or delen[-1][1] == stijl):
                 delen[-1][0] += tekst
             elif tekst.strip():
@@ -190,35 +213,37 @@ def _regels(blad, klassen):
                 samen[-1][0] += ("" if re.match(r"[.,;:)!?%]", tekst) else " ") + tekst
         uit.extend((tekst, stijl, bij) for tekst, stijl, bij, _ in samen if tekst)
 
-    def loop(element, stijl, bij):
+    def loop(element, stijl, bij, plek):
         naam = _naam(element)
         if naam in ("style", "script", "header") or "display:none" in (element.get("style") or "").replace(" ", ""):
             return
         maat, vet, niveau = stijl
         niveau = int(naam[1]) if re.fullmatch(r"h[1-6]", naam) else niveau
-        bij = element.get("id") or bij
+        bij, blok = element.get("id") or bij, naam in _BLOK
+        plek = "" if blok else naam if naam in ("sup", "sub") else plek
         for opmaak in [klassen[k] for k in (element.get("class") or "").split() if k in klassen] + (
-                [_eigenschappen(element.get("style"))] if "font-" in (element.get("style") or "") else []):
+                [_eigenschappen(element.get("style"))] if element.get("style") else []):
             if opmaak[0]:
                 getal, eenheid = opmaak[0]
                 maat = getal * {"em": maat, "%": maat / 100, "rem": 16, "pt": 4 / 3, "px": 1}[eenheid]
             vet = vet if opmaak[1] is None else opmaak[1]
+            plek = plek if blok or opmaak[2] is None else opmaak[2]
         vet = vet or naam in ("b", "strong")
-        blok, eigen = naam in _BLOK, (round(maat, 1), vet, niveau)
+        eigen, hier = (round(maat, 1), vet, niveau), (maat, plek)
         if blok:
             sluit()
         if element.text:
-            stukken.append((element.text, eigen, bij))
+            stukken.append((element.text, eigen, bij, hier))
         for kind in element:
-            loop(kind, (maat, vet, niveau), bij)
+            loop(kind, (maat, vet, niveau), bij, plek)
             if niveau and "inline-block" in (kind.get("style") or ""):
-                stukken.append((" ", eigen, bij))  # het nummer voor een kop staat los van de kop
+                stukken.append((" ", eigen, bij, hier))  # het nummer voor een kop staat los van de kop
             if kind.tail:
-                stukken.append((kind.tail, eigen, bij))
+                stukken.append((kind.tail, eigen, bij, hier))
         if blok:
             sluit()
 
-    loop(blad, (16, False, 0), id)
+    loop(blad, (16, False, 0), id, "")
     sluit()
     return uit
 
@@ -246,8 +271,9 @@ def _secties(wortel):
     gemarkeerd = any(stijl[2] for blad in regels for _, stijl, _ in blad)
     for nummer, blad in enumerate(regels, 1):
         # Wat op bijna elk blad staat, is navigatie; een regel op een deel van de bladen noemt het hoofdstuk.
-        rand = " ".join(t for t, _, _ in blad if t in vaak and telling[t] < len(bladen) * 0.4)
-        blad = [r for r in blad if r[0] not in vaak and not re.fullmatch(r"\d{1,3}", r[0])]
+        rand = " ".join(t for t, _, _ in blad if t in vaak and _WOORD.search(t) and telling[t] < len(bladen) * 0.4)
+        # Een los cijfer kan bij een zin horen; alleen het bekende nummer van het blad zelf niet.
+        blad = [r for r in blad if (r[0] not in vaak or not _WOORD.search(r[0])) and (verschil is None or r[0] != str(nummer - verschil))]
         if not blad:
             continue
         plaats = dict(pagina=nummer, gedrukt=None if verschil is None else nummer - verschil, paginas=len(bladen), rand=rand) if vast else {}
@@ -349,7 +375,7 @@ def _uit_blok(tekst):
 
 def _heel(zin):
     """Of dit een hele zin is die op zichzelf te lezen is. Een voetnoot is dat niet, en bij een getal met een verwijsteken ontbreekt zij."""
-    return bool(_BEGIN.match(zin) and _HELE_ZIN.search(zin)) and not _NOOT.match(zin) and not (_NOOT.search(zin) and re.search(r"\d", _NOOT.sub("", zin)))
+    return bool(_BEGIN.match(zin) and _HELE_ZIN.search(zin)) and _NAAD not in zin and not _NOOT.match(zin) and not (_NOOT.search(zin) and re.search(r"\d", _NOOT.sub("", zin)))
 
 
 def _punten(zin, onderwerp):

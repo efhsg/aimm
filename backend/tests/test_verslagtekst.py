@@ -43,6 +43,19 @@ def test_losse_cijfers_en_een_oude_kop_horen_niet_bij_een_passage():
     assert (passage["koppen"], passage["voor"], passage["tekst"], passage["na"]) == (["2.6 Marketing"], "", ZIN.format(80), "")
 
 
+def test_een_verwijsteken_wordt_geen_deel_van_een_getal():
+    zin = "Loyal customers in our retention programme grew from 800 to {} participants during the whole year."
+    stijl = "<style>.hoog { vertical-align: super } .klein { font-size: 9px }</style>"
+    vast = "".join(f'<div style="width:600px;height:800px"><p>{t}</p></div>' for t in ["Page"] * 5)
+    los = zin.format("950</p><p>1</p><p>")
+    for inhoud in [*(stijl + f"<p>{zin.format(getal)}</p>" for getal in (
+            "950<sup>1</sup>", '950<span class="hoog">1</span>', '950 <span class="klein">1</span>', '950<span class="onbekend">1</span>', "950¹")),
+            vast + f'<div style="width:600px;height:800px"><p>{los}</p></div>']:
+        assert _passages(inhoud)[1] == [], inhoud[-200:]
+    [passage] = _passages(stijl + f"<p>{zin.format('<span>950</span>')}</p>")[1]
+    assert passage["tekst"] == "Loyal customers in our retention programme grew from 800 to 950 participants during the whole year."
+
+
 def test_tekstblok_telt_alleen_met_de_periode_en_reikwijdte_van_het_voorblad():
     def context(id, jaar, vak=""):
         return (f'<context id="{id}"><entity><identifier scheme="http://www.sec.gov/CIK">0000000042</identifier>{vak}</entity>'
