@@ -9,15 +9,20 @@ from aimm.normalisatie.lezers import verslagtekst
 ZIN = "Our customers remain loyal: customer retention rose to {} percent and more customers repeat purchases every single week."
 
 
+def _passages(inhoud):
+    """(taal, passages) van een verslag met deze inhoud in zijn body."""
+    pakket = BytesIO()
+    with ZipFile(pakket, "w") as zipbestand:
+        zipbestand.writestr("x/reports/verslag.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><body><div>{inhoud}</div></body></html>')
+    taal, secties = verslagtekst.verslag(type("Inhoud", (), {"buffer": memoryview(pakket.getvalue())})(), "/x/reports/verslag.xhtml")
+    return taal, verslagtekst.passages(secties)
+
+
 def test_passage_met_gedrukte_pagina_kop_en_citaatteken():
     vulling = "This page describes the buildings and the way in which they are maintained by the group. " * 4
     bladen = "".join(f"""<div style="width:600px;height:800px"><h2>{"Loyalty" if n == 7 else "Buildings"}</h2>
         <p>{ZIN.format(80) if n == 7 else vulling}</p><p>{n - 1}</p></div>""" for n in range(1, 13))
-    pakket = BytesIO()
-    with ZipFile(pakket, "w") as zipbestand:
-        zipbestand.writestr("x/reports/verslag.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><body><div>{bladen}</div></body></html>')
-    taal, secties = verslagtekst.verslag(type("Inhoud", (), {"buffer": memoryview(pakket.getvalue())})(), "/x/reports/verslag.xhtml")
-    [passage] = verslagtekst.passages(secties)
+    taal, [passage] = _passages(bladen)
     assert (taal, passage["pagina"], passage["gedrukt"], passage["koppen"], passage["tekst"]) == ("en", 7, 6, ["Loyalty"], ZIN.format(80))
 
     # Tekst uit het verslag begint nooit een eigen regel van de opdracht, en alleen een meegegeven link telt.
@@ -27,6 +32,15 @@ def test_passage_met_gedrukte_pagina_kop_en_citaatteken():
     assert [r[:2] for r in verwijzing.passagelijst(gekozen).splitlines()] == ["[j", "> ", "> "]
     gelezen = verwijzing.aangewezen(f"Zie [p. 6](aimm:{sleutel}) en [p. 9](aimm:0000-t9).", gekozen)
     assert list(gelezen["passages"]) == [sleutel] and not gelezen["verwijzingen"]
+
+
+def test_losse_cijfers_en_een_oude_kop_horen_niet_bij_een_passage():
+    # Koppen in een eenheid die niet met de tekst te vergelijken is, en cijfers in cellen vlak voor de lopende tekst.
+    _, [passage] = _passages(f"""<h2>Trading</h2><p>Trading sells oil to the group.</p>
+        <h2><span style="font-size: 2.4vw; display: inline-block">2.6</span>Marketing</h2>
+        <table><tr><td><p>No. 4</p><p>worldwide distributor, with a higher market share than competitors in lubricants (b)</p></td></tr></table>
+        <p>Main indicators follow below. {ZIN.format(80)} Loyal customers with a retention of 13.3%* repeat purchases every single week.</p>""")
+    assert (passage["koppen"], passage["voor"], passage["tekst"], passage["na"]) == (["2.6 Marketing"], "", ZIN.format(80), "")
 
 
 def test_tekstblok_telt_alleen_met_de_periode_en_reikwijdte_van_het_voorblad():

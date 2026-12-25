@@ -6,6 +6,7 @@ een berekening.
 """
 
 import re
+from bisect import bisect
 from collections import Counter
 from html import unescape
 from typing import NamedTuple
@@ -25,7 +26,8 @@ _BEELD = re.compile(rb"base64,[A-Za-z0-9+/=\s]+")
 
 _BLOK = {"div", "p", "td", "th", "tr", "table", "li", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "br", "section"}
 _KLASSE = re.compile(r"\.([\w-]+)(?::[\w-]+)?\s*$")
-_MAAT = re.compile(r"font-size\s*:\s*([\d.]+)(px|pt|em|rem|%)?", re.I)
+# Een andere eenheid, zoals vw, is met deze niet te vergelijken en zegt dus niets.
+_MAAT = re.compile(r"font-size\s*:\s*([\d.]+)(px|pt|em|rem|%)(?![a-z])", re.I)
 _DIKTE = re.compile(r"font-weight\s*:\s*(\w+)")
 _LETTER = re.compile(r"font-family\s*:\s*([^;]+)")
 _VET = re.compile(r"bold|black|heavy|semibd|demi", re.I)
@@ -33,6 +35,9 @@ _VASTE_MAAT = re.compile(r"(?:^|[;\s])width\s*:.*(?:^|[;\s])height\s*:\s*\d|(?:^
 _EINDE = re.compile(r"[.!?…:;][\"”’»)]*$")
 _HELE_ZIN = re.compile(r"[.!?][\"”’»)]*$")
 _BEGIN = re.compile(r"[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9€$£•]")
+# "U.S. Food" en "No. 4" zijn geen zinseinde.
+_AFKORTING, _VOOR_GETAL = re.compile(r"\b[A-Z][a-z]{0,2}\.$"), re.compile(r"\b[^\W\d_]{1,4}\.$")
+_NOOT = re.compile(r"(?<=\w)[%\"”’)]*\s?\*|\((?:[a-z]|\d{1,3})\)")
 _ZIN = re.compile(r"(?<=[.!?])\s+(?=[\"“‘«(]?[A-ZÀ-ÖØ-Þ0-9•])")
 _WOORD = re.compile(r"[^\W\d_]{2,}")
 
@@ -62,7 +67,7 @@ _DRUK = _woorden(r"pressures?", r"intens\w+", r"aggressive\w*", r"los(?:e|s|ing)
 _ANDERS = _woorden(r"remunerat\w+", r"salar\w+", r"compensation", r"incentives?", r"bonus\w*", r"scorecard", r"employees?", r"talents?", r"workforce", r"recruit\w*",
                    r"antitrust", r"anti-?competitive", r"competition (?:law|authorit|act|rules)\w*", r"competition and markets authority", r"unfair", r"auditors?",
                    r"peer group", r"directors?", r"bribery", r"corruption", r"receivables?", r"IFRS", r"goodwill", r"fair value", r"credit risk", r"forward-looking",
-                   r"cautionary", r"non-concurrence", r"(?:pleine|due) concurrence", r"concurrent(?:ly| with)", r"payout", r"share awards?", r"performance (?:measures?|shares?|conditions?)", r"beloning\w*", r"medewerkers?", r"personeel", r"mededinging\w*", r"rémunér\w+", r"collaborateurs",
+                   r"cautionary", r"disclaimers?", r"non-concurrence", r"(?:pleine|due) concurrence", r"concurrent(?:ly| with)", r"payout", r"share awards?", r"performance (?:measures?|shares?|conditions?)", r"beloning\w*", r"medewerkers?", r"personeel", r"mededinging\w*", r"rémunér\w+", r"collaborateurs",
                    r"droit de la concurrence", r"retribuci\w+", r"remuneraci\w+", r"emplead\w+", r"Comisi[oó]n Nacional", r"Comisi[oó]n Federal",
                    r"defensa de la competencia", r"en materias propias de su competencia", r"vergütung\w*", r"mitarbeiter\w*", r"kartell\w*")
 # Een duurzaamheidsverklaring gaat vooral over effecten op klanten, minder over waarom zij kiezen.
@@ -78,17 +83,44 @@ class Sectie(NamedTuple):
     gedrukt: int | None = None
     paginas: int | None = None
     rand: str = ""  # de hoofdstukregel aan de rand van het blad
-    ankers: tuple = ()  # (positie in de tekst, id) van elke regel met een id
+    zinnen: tuple = ()  # (tekst, of het aantoonbaar een hele zin is, id van de regel waar zij begint)
+
+
+def _loopt_door(regel, volgende):
+    """Of een regel op een vast blad aantoonbaar doorloopt op de volgende: dezelfde letter, woorden, en dan een kleine letter of een volle regel.
+    Een tabelcel, los cijfer of bijschrift doet dat niet."""
+    (tekst, stijl, _), (verder, stijl_verder, _) = regel, volgende
+    return stijl == stijl_verder and bool(_WOORD.search(tekst)) and (verder[0].islower() or len(tekst) >= 0.6 * len(verder))
+
+
+def _zinnen(tekst):
+    """De zinnen van een tekst. Een punt na een afkorting is geen einde."""
+    uit = []
+    for deel in _ZIN.split(tekst):
+        if uit and (_VOOR_GETAL if deel[0].isdigit() else _AFKORTING).search(uit[-1]):
+            uit[-1] += f" {deel}"
+        else:
+            uit.append(deel)
+    return uit
 
 
 def _sectie(koppen, regels, **plaats):
-    """Een sectie uit (tekst, id) per regel, die onthoudt waar elke regel begint."""
-    ankers, positie = [], 0
-    for tekst, id in regels:
-        if id:
-            ankers.append((positie, id))
-        positie += len(tekst) + 1
-    return Sectie(tuple(koppen), " ".join(t for t, _ in regels), ankers=tuple(ankers), **plaats)
+    """Een sectie uit (tekst, stijl, id) per regel. Een zin over meer regels is alleen een hele zin als elke overgang vaststaat. Zonder vaste
+    bladen is een regel een eigen blok van het verslag; daar loopt geen zin overheen."""
+    tekst = " ".join(t for t, _, _ in regels)
+    begin, starts, twijfel = 0, [], []  # oplopende posities
+    for nummer, regel in enumerate(regels):
+        starts.append(begin)
+        if nummer and not (plaats and _loopt_door(regels[nummer - 1], regel)):
+            twijfel.append(begin)
+        begin += len(regel[0]) + 1
+    zinnen, begin = [], 0
+    for zin in _zinnen(tekst):
+        eind = begin + len(zin)
+        id = regels[bisect(starts, begin) - 1][2]
+        zinnen.append((zin, _heel(zin) and bisect(twijfel, begin) == bisect(twijfel, eind), id))
+        begin = eind + 1
+    return Sectie(tuple(koppen), tekst, zinnen=tuple(zinnen), **plaats)
 
 
 def _eigenschappen(opmaak):
@@ -98,7 +130,7 @@ def _eigenschappen(opmaak):
         vet = bool(_VET.search(letter[1]))
     if dikte := _DIKTE.search(opmaak):
         vet = dikte[1] in ("bold", "bolder") or dikte[1].isdigit() and int(dikte[1]) >= 600 or bool(vet)
-    return (float(maat[1]), maat[2] or "px") if maat else None, vet
+    return (float(maat[1]), maat[2].lower()) if maat else None, vet
 
 
 def _klassen(wortel):
@@ -137,7 +169,7 @@ def _naam(element):
 
 
 def _regels(blad, klassen):
-    """(tekst, stijl, id) per regel van een blad. Een blok met een andere stijl na een afgesloten zin is een nieuwe regel."""
+    """(tekst, stijl, id) per regel van een blad; de stijl is (lettergrootte, vet, kopniveau). Een blok met een andere stijl na een afgesloten zin is een nieuwe regel."""
     uit, stukken, id = [], [], None
 
     def sluit():
@@ -162,28 +194,31 @@ def _regels(blad, klassen):
         naam = _naam(element)
         if naam in ("style", "script", "header") or "display:none" in (element.get("style") or "").replace(" ", ""):
             return
-        maat, vet = stijl
+        maat, vet, niveau = stijl
+        niveau = int(naam[1]) if re.fullmatch(r"h[1-6]", naam) else niveau
         bij = element.get("id") or bij
         for opmaak in [klassen[k] for k in (element.get("class") or "").split() if k in klassen] + (
                 [_eigenschappen(element.get("style"))] if "font-" in (element.get("style") or "") else []):
             if opmaak[0]:
                 getal, eenheid = opmaak[0]
-                maat = maat * getal if eenheid in ("em", "rem") else maat * getal / 100 if eenheid == "%" else getal
+                maat = getal * {"em": maat, "%": maat / 100, "rem": 16, "pt": 4 / 3, "px": 1}[eenheid]
             vet = vet if opmaak[1] is None else opmaak[1]
-        vet = vet or naam in ("b", "strong") or re.match(r"h[1-6]$", naam) is not None
-        blok, eigen = naam in _BLOK, (round(maat, 1), vet)
+        vet = vet or naam in ("b", "strong")
+        blok, eigen = naam in _BLOK, (round(maat, 1), vet, niveau)
         if blok:
             sluit()
         if element.text:
             stukken.append((element.text, eigen, bij))
         for kind in element:
-            loop(kind, (maat, vet), bij)
+            loop(kind, (maat, vet, niveau), bij)
+            if niveau and "inline-block" in (kind.get("style") or ""):
+                stukken.append((" ", eigen, bij))  # het nummer voor een kop staat los van de kop
             if kind.tail:
                 stukken.append((kind.tail, eigen, bij))
         if blok:
             sluit()
 
-    loop(blad, (16, False), id)
+    loop(blad, (16, False, 0), id)
     sluit()
     return uit
 
@@ -208,6 +243,7 @@ def _secties(wortel):
     # Een regel die op veel bladen terugkomt, is de kop of voet van het blad.
     telling = Counter(t for r in regels for t in {t for t, _, _ in r})
     vaak = {t for t, n in telling.items() if n > max(3, len(bladen) * 0.04)} if vast else set()
+    gemarkeerd = any(stijl[2] for blad in regels for _, stijl, _ in blad)
     for nummer, blad in enumerate(regels, 1):
         # Wat op bijna elk blad staat, is navigatie; een regel op een deel van de bladen noemt het hoofdstuk.
         rand = " ".join(t for t, _, _ in blad if t in vaak and telling[t] < len(bladen) * 0.4)
@@ -215,39 +251,46 @@ def _secties(wortel):
         if not blad:
             continue
         plaats = dict(pagina=nummer, gedrukt=None if verschil is None else nummer - verschil, paginas=len(bladen), rand=rand) if vast else {}
-        yield from _onder_koppen(blad, plaats)
+        yield from _onder_koppen(blad, plaats, gemarkeerd)
 
 
-def _onder_koppen(blad, plaats):
-    """De secties van een blad. Dezelfde kop bewijst geen doorlopende tekst: volgt op een hele zin een regel zonder
-    hoofdletter, dan komt die uit een andere kolom en begint een sectie waarvan de kop onbekend is."""
+def _onder_koppen(blad, plaats, gemarkeerd):
+    """De secties van een blad. Markeert het verslag zijn koppen zelf, dan gelden alleen die; anders wijst de opmaak ze aan.
+    Een regel met een kleine letter na een kop of een hele zin sluit daar niet op aan: dan is de kop onbekend."""
     omvang = Counter()
     for tekst, stijl, _ in blad:
         omvang[stijl] += len(tekst)
     gewoon = max(omvang, key=lambda s: omvang[s])
-    pad, kop_ervoor, tekst = [], False, []
+    pad, kop_ervoor, tekst = [], False, []  # pad: (kop, rang, id)
     for regel, stijl, id in [*blad, (None, None, None)]:
-        vervolg = kop_ervoor and pad and pad[-1][1] == stijl
-        kop = regel is not None and _kan_kop(regel, vervolg) and (stijl[0] >= gewoon[0] * 1.08 or stijl[1] and not gewoon[1])
-        if vervolg and len(pad[-1][0]) + len(regel) >= 130:
-            # Een opvallende zin over meer regels is tekst, geen kop.
+        rang = stijl and ((-stijl[2],) if gemarkeerd else stijl)
+        vervolg = kop_ervoor and pad[-1][1] == rang and (not gemarkeerd or id is not None and pad[-1][2] == id)
+        if regel is None:
             kop = False
-            tekst.append((pad.pop()[0], id))
-        los = tekst and regel is not None and not kop and regel[0].islower() and _HELE_ZIN.search(tekst[-1][0])
+        elif gemarkeerd:
+            kop = bool(stijl[2] and _WOORD.search(regel))
+        else:
+            kop = _kan_kop(regel, vervolg) and (stijl[0] >= gewoon[0] * 1.08 or stijl[1] and not gewoon[1])
+            if vervolg and len(pad[-1][0]) + len(regel) >= 130:
+                # Een opvallende zin over meer regels is tekst, geen kop.
+                kop = False
+                eerder = pad.pop()
+                tekst.append((eerder[0], stijl, eerder[2]))
+        los = regel is not None and not kop and regel[0].islower() and (_HELE_ZIN.search(tekst[-1][0]) if tekst else kop_ervoor)
         if (kop or los or regel is None) and tekst:
-            yield _sectie((k for k, _ in pad), tekst, **plaats)
+            yield _sectie((k for k, _, _ in pad), tekst, **plaats)
             tekst = []
-            if los:
-                pad = []
+        if los:
+            pad = []
         if kop:
             if vervolg:
-                pad[-1] = f"{pad[-1][0]} {regel}", stijl
+                pad[-1] = f"{pad[-1][0]} {regel}", rang, pad[-1][2]
             else:
-                while pad and pad[-1][1] <= stijl:
+                while pad and pad[-1][1] <= rang:
                     pad.pop()
-                pad.append((regel, stijl))
+                pad.append((regel, rang, id))
         elif regel is not None:
-            tekst.append((regel, id))
+            tekst.append((regel, stijl, id))
         kop_ervoor = kop
 
 
@@ -301,16 +344,16 @@ def _uit_blok(tekst):
         regels = _regels(ElementTree.fromstring(f"<div>{xhtml}</div>"), {})
     except ElementTree.ParseError:
         return []
-    return list(_onder_koppen(regels, {})) if regels else []
+    return list(_onder_koppen(regels, {}, any(stijl[2] for _, stijl, _ in regels))) if regels else []
 
 
 def _heel(zin):
-    """Of dit een hele zin is. Een half begin of eind staat naast een kolom- of bladgrens."""
-    return bool(_BEGIN.match(zin) and _HELE_ZIN.search(zin))
+    """Of dit een hele zin is die op zichzelf te lezen is. Een voetnoot is dat niet, en bij een getal met een verwijsteken ontbreekt zij."""
+    return bool(_BEGIN.match(zin) and _HELE_ZIN.search(zin)) and not _NOOT.match(zin) and not (_NOOT.search(zin) and re.search(r"\d", _NOOT.sub("", zin)))
 
 
 def _punten(zin, onderwerp):
-    if not 7 <= len(_WOORD.findall(zin)) or len(zin) > 700 or not _heel(zin) or _ANDERS.search(zin):
+    if not 7 <= len(_WOORD.findall(zin)) or len(zin) > 700 or _ANDERS.search(zin):
         return 0
     klant, prijs = bool(_KLANT.search(zin)), bool(_PRIJS.search(zin))
     if onderwerp == "concurrentie":
@@ -319,29 +362,34 @@ def _punten(zin, onderwerp):
     return (3 * gedrag + 2 * behoefte + prijs + (gedrag and bool(re.search(r"\d", zin)))) if klant and (gedrag or behoefte) else 0
 
 
+def _reeksen(zinnen):
+    """(begin, eind) van elke aaneengesloten reeks hele zinnen. Een passage loopt nooit over iets anders heen."""
+    begin = 0
+    for i, (_, heel, _) in enumerate([*zinnen, ("", False, None)]):
+        if not heel:
+            if i > begin:
+                yield begin, i
+            begin = i + 1
+
+
 def _kandidaat(sectie, onderwerp):
-    """(punten, begin, eind) van de beste aaneengesloten zinnen in deze sectie, of None."""
-    zinnen = _ZIN.split(sectie.tekst)
-    punten = [_punten(z, onderwerp) for z in zinnen]
-    if not any(punten):
+    """(punten, begin, eind, reeks) van de beste aaneengesloten hele zinnen in deze sectie, of None."""
+    lengtes = [len(z) + 1 for z, _, _ in sectie.zinnen]
+    punten = [_punten(z, onderwerp) if heel else 0 for z, heel, _ in sectie.zinnen]
+    beste = (0, 0, 0, None)
+    for reeks in _reeksen(sectie.zinnen):
+        start, stop = reeks
+        if sum(lengtes[start:stop]) <= _HEEL:
+            opties = [reeks]
+        else:
+            opties = [(a, b) for a in range(start, stop) if punten[a] for b in range(a + 1, stop + 1)
+                      if punten[b - 1] and (b == a + 1 or sum(lengtes[a:b]) <= _VENSTER)]
+        beste = max([beste, *((min(sum(punten[a:b]), 14), a, b, reeks) for a, b in opties)], key=lambda k: (k[0], k[1] - k[2]))
+    if not beste[0]:
         return None
-    if len(sectie.tekst) <= _HEEL:
-        heel = [i for i, z in enumerate(zinnen) if _heel(z)]
-        beste = min(sum(punten), 14), heel[0], heel[-1] + 1
-    else:
-        beste = (0, 0, 0)
-        for a in range(len(zinnen)):
-            lengte = som = 0
-            for b in range(a, len(zinnen)) if punten[a] else ():
-                lengte += len(zinnen[b]) + 1
-                if lengte > _VENSTER and b > a:
-                    break
-                som += punten[b]
-                if punten[b]:
-                    beste = max(beste, (min(som, 14), a, b + 1), key=lambda k: (k[0], k[1] - k[2]))
     woorden = _CONCURRENTIE if onderwerp == "concurrentie" else _GEDRAG
-    bonus = 4 * any(woorden.search(k) for k in sectie.koppen[-3:]) - 4 * bool(_VERANTWOORDING.search(" ".join([sectie.rand, *sectie.koppen, zinnen[0]])))
-    return beste[0] + bonus, beste[1], beste[2]
+    kader = " ".join([sectie.rand, *sectie.koppen, sectie.zinnen[0][0]])
+    return beste[0] + 4 * any(woorden.search(k) for k in sectie.koppen[-3:]) - 4 * bool(_VERANTWOORDING.search(kader)), *beste[1:]
 
 
 def anker(passage):
@@ -370,10 +418,8 @@ def passages(secties, minimum=3):
     for onderwerp in ("klant", "concurrentie"):
         bladen, aantal = set(), 0
         kandidaten = [(k, n, s) for n, s in enumerate(secties) if (k := _kandidaat(s, onderwerp)) and k[0] >= minimum]
-        for (_, a, b), n, sectie in sorted(kandidaten, key=lambda k: -k[0][0]):
-            zinnen = _ZIN.split(sectie.tekst)
-            tekst, begin = " ".join(zinnen[a:b]), len(" ".join(zinnen[:a])) + bool(a)
-            id = next((id for positie, id in reversed(sectie.ankers) if positie <= begin), None)
+        for (_, a, b, (start, stop)), n, sectie in sorted(kandidaten, key=lambda k: -k[0][0]):
+            voor, tekst, na = (" ".join(z for z, _, _ in sectie.zinnen[i:j]) for i, j in ((start, a), (a, b), (b, stop)))
             sleutel = "".join(_WOORD.findall(tekst))[:60]
             if aantal == _PER_ONDERWERP:
                 break
@@ -382,7 +428,7 @@ def passages(secties, minimum=3):
             gezien.add(sleutel)
             bladen.add(sectie.pagina)
             aantal += 1
-            gekozen.append((n, onderwerp, sectie, id, " ".join(zinnen[:a])[-_CONTEXT:], tekst, " ".join(zinnen[b:])[:_CONTEXT]))
+            gekozen.append((n, onderwerp, sectie, sectie.zinnen[a][2], voor[-_CONTEXT:], tekst, na[:_CONTEXT]))
     return [{"onderwerp": onderwerp, "koppen": list(s.koppen[-3:]), "pagina": s.pagina, "gedrukt": s.gedrukt, "paginas": s.paginas,
              "id": id, "begin": _eerste_woorden(tekst, alles), "voor": voor, "tekst": tekst, "na": na}
             for _, onderwerp, s, id, voor, tekst, na in sorted(gekozen, key=lambda g: g[0])]
