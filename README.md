@@ -278,7 +278,9 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
 - **Verversen** raadpleegt eerst Opslag en vraagt daarna alleen voor deze onderneming de bronnen opnieuw. Een verslag
   dat de bron ongewijzigd noemt, komt uit de broncache met zijn eigen ophaaltijd: bij ESEF op de SHA-256 van het
   pakket en de beschrijving in het register, bij de SEC op het indieningsnummer. Levert de site van de IFRS-taxonomie een labelbestand niet, dan geldt dat
-  uit een eerdere levering van de onderneming. **Opnieuw ophalen** werkt net zo.
+  uit een eerdere levering van de onderneming. Ontbreekt een bewaard verslag, dan levert de bron het opnieuw. Is het
+  beschadigd of niet toegankelijk en is er geen intact exemplaar, dan stopt het verversen met bron, bestand en oorzaak.
+  **Opnieuw ophalen** werkt net zo.
 - Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
   opdracht vóór elke opvraag. Dat geldt ook als de lijsten bij het ISIN verschillende bevestigde
   ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming. Een

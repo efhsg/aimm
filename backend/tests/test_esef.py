@@ -10,6 +10,7 @@ from aimm.normalisatie.publicaties import laatste
 from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
 from aimm.ophalen import esef
 from aimm.ophalen.web import Antwoord
+from aimm.opslag import Broncache, Bronfout
 
 
 def test_registratie_voor_afsluiting_volgend_boekjaar_bewijst_volgorde():
@@ -176,13 +177,14 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
 
 
-@pytest.mark.parametrize("nu_gemeld, onleesbaar, opgevraagd", [
-    ({}, (), []),
-    ({"sha256": "nieuw"}, (), ["/LEI/a.json", "/LEI/a.zip"]),
-    ({"processed": "later"}, (), ["/LEI/a.json"]),   # het pakket heeft nog de gemelde hash
-    ({}, ("/LEI/a.json",), ["/LEI/a.json"]),
+@pytest.mark.parametrize("nu_gemeld, op_schijf, opgevraagd", [
+    ({}, b"feiten", []),
+    ({"sha256": "nieuw"}, b"feiten", ["/LEI/a.json", "/LEI/a.zip"]),
+    ({"processed": "later"}, b"feiten", ["/LEI/a.json"]),   # het pakket heeft nog de gemelde hash
+    ({}, None, ["/LEI/a.json"]),
+    ({}, b"beschadigd", None),   # een leesfout stopt de opvraag; alleen bevestigd ontbreken vraagt de bron
 ])
-def test_verversen_haalt_alleen_op_wat_de_bron_niet_ongewijzigd_noemt(nu_gemeld, onleesbaar, opgevraagd, monkeypatch):
+def test_verversen_haalt_alleen_op_wat_ontbreekt_of_gewijzigd_is(nu_gemeld, op_schijf, opgevraagd, monkeypatch, tmp_path):
     toen = datetime(2026, 12, 22, tzinfo=UTC)
     pakket = Bronbestand(toen, b"pakket")
     opgave = {"period_end": "2025-12-31", "sha256": pakket.digest, "processed": "eerst",
@@ -192,16 +194,20 @@ def test_verversen_haalt_alleen_op_wat_de_bron_niet_ongewijzigd_noemt(nu_gemeld,
         return json.dumps({"data": [{"attributes": p}]}).encode()
 
     eerder = {"ESEF-register": Bronbestand(toen, register(opgave)), "/LEI/a.json": Bronbestand(toen, b"feiten"), "/LEI/a.zip": pakket}
-    verwijzingen = {naam: {"bron": naam, "sha256": b.digest} for naam, b in eerder.items()}
-
-    class Opslag:
-        @staticmethod
-        def lees(v):
-            return None if v["bron"] in onleesbaar else eerder[v["bron"]]
+    cache = Broncache(tmp_path)
+    verwijzingen = {naam: cache.bewaar_bestand(naam, b) for naam, b in eerder.items()}
+    feiten = cache._bronpad(eerder["/LEI/a.json"].digest)
+    feiten.unlink()
+    if op_schijf is not None:
+        feiten.write_bytes(op_schijf)
 
     gevraagd, verzoek = [], ("LEI", register({**opgave, **nu_gemeld}))
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: gevraagd.append(pad) or Antwoord(datetime.now(UTC), b"nieuw"))
-    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, [verwijzingen], "ESEF", verzoek)))
+    if opgevraagd is None:
+        with pytest.raises(Bronfout, match="/LEI/a.json .*Beschadigd bronbestand"):
+            bronlevering._bewaard(cache, [verwijzingen], "ESEF", verzoek)
+        return
+    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(cache, [verwijzingen], "ESEF", verzoek)))
     assert gevraagd == opgevraagd and geleverd.keys() == {"/LEI/a.json", "/LEI/a.zip"}
     # Een hergebruikt bestand houdt zijn eigen ophaaltijd.
     assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())

@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from .brondata import Bronbestand
 from .ophalen import BESCHRIJVING, haal_aanvulling, haal_jaarcijfers, ongewijzigd
-from .opslag import Vermelding, bewijs
+from .opslag import Leesfout, Vermelding, bewijs
 from . import normalisatie
 
 
@@ -77,8 +77,8 @@ class Gedeeld:
     def eerdere(self, sleutels):
         return self.cache.eerdere(sleutels, *self.zoek)
 
-    def lees(self, verwijzing):
-        return self.cache.lees(verwijzing, self.zoek[2])
+    def lees(self, verwijzingen):
+        return self.cache.lees(verwijzingen, self.zoek[2])
 
     def bevestigingen(self):
         return bevestigingen(self.cache, *self.zoek)
@@ -106,18 +106,12 @@ class Gedeeld:
 
 def _bewaard(opslag, eerdere, bron, identificatie):
     """Wat Ophalen uit eerdere leveringen kan gebruiken, gelezen uit Opslag: Ophalen wijst aan, de applicatie laat Opslag lezen.
-    Is een bestand niet te lezen, dan ontbreekt het hier en levert de bron het opnieuw."""
+    Wat bevestigd ontbreekt, ontbreekt ook hier en levert de bron opnieuw. Een leesfout van Opslag gaat door."""
     lijst = BESCHRIJVING.get(bron)
     lijsten = {e[lijst]["sha256"]: e[lijst] for e in eerdere if lijst in e}
-    beschreven = {digest: b.inhoud for digest, v in lijsten.items() if (b := opslag.lees(v))}
-    uit = {}
-    for naam, verwijzingen in ongewijzigd(bron, identificatie, eerdere, beschreven).items():
-        per_inhoud = {}
-        for v in verwijzingen:
-            per_inhoud.setdefault(v["sha256"], v)
-        if bestand := next(filter(None, map(opslag.lees, per_inhoud.values())), None):
-            uit[naam] = bestand
-    return uit
+    beschreven = {digest: b.inhoud for digest, v in lijsten.items() if (b := opslag.lees([v]))}
+    return {naam: bestand for naam, verwijzingen in ongewijzigd(bron, identificatie, eerdere, beschreven).items()
+            if (bestand := opslag.lees(verwijzingen))}
 
 
 def lever(opslag, isin, code, *, ververs=False):
@@ -129,14 +123,15 @@ def lever(opslag, isin, code, *, ververs=False):
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `eerdere(sleutels)`, `lees(verwijzing)`, `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
+    `eerdere(sleutels)`, `lees(verwijzingen)`, `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
     Een bewaard labelbestand geldt alleen als de taxonomie zelf niet levert.
 
-    Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; die houdt de levering nooit tegen.
+    Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; een fout van de SEC
+    daarbij houdt de levering nooit tegen, een leesfout van Opslag wel.
 
     Normalisatie toetst een CIK aan alle eerdere bevestigingen in Opslag. Levert een notering alleen een CIK
     op waarbij eerder een LEI is bevestigd, dan verwijst de levering naar die bevestiging en volgt de
@@ -186,6 +181,8 @@ def lever(opslag, isin, code, *, ververs=False):
                 for bron, identificatie in bronnen.items():
                     opgevraagd.append(bron)
                     bestanden.update(haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie)))
+        except Leesfout:
+            raise  # een bewaard bericht dat niet te lezen is, is niet hetzelfde als geen bericht
         except (AttributeError, KeyError, TypeError, ValueError) as fout:
             # Zonder tussentijdse berichten blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
             reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."

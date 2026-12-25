@@ -375,14 +375,21 @@ class Broncache:
         return _lees({**verwijzing, "opgehaald_op": datetime.fromisoformat(verwijzing["opgehaald_op"])},
                      self._bronpad(verwijzing["sha256"]))
 
-    def lees(self, verwijzing, lokaal=None):
-        """Eén bestand uit `eerdere`, gecontroleerd en met zijn eigen ophaaltijd, of None als geen vindplaats het leesbaar
-        heeft. De SHA-256 wijst het aan, niet de levering die het noemt: de gedeelde cache gaat voor, dan `lokaal`."""
-        for cache in filter(None, (self, lokaal)):
-            try:
-                return cache._bestand(verwijzing)
-            except (OSError, ValueError):
-                continue
+    def lees(self, verwijzingen, lokaal=None):
+        """Eén bestand uit `eerdere`, gecontroleerd en met zijn eigen ophaaltijd: het eerste intacte exemplaar. De SHA-256
+        wijst het aan, niet de levering die het noemt: de gedeelde cache gaat voor, dan `lokaal`. None als elk exemplaar
+        bevestigd ontbreekt. Is er geen intact exemplaar en is er een beschadigd of niet toegankelijk, dan volgt Bronfout."""
+        onleesbaar = None
+        for verwijzing in verwijzingen:
+            for cache in filter(None, (self, lokaal)):
+                try:
+                    with _lezen("een eerdere levering", verwijzing["sha256"], verwijzing["bron"]):
+                        return cache._bestand(verwijzing)
+                except Bronfout as fout:
+                    if not fout.ontbreekt:
+                        onleesbaar = onleesbaar or fout
+        if onleesbaar:
+            raise onleesbaar
         return None
 
     def levering(self, item):
