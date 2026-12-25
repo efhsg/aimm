@@ -23,13 +23,18 @@ De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boe
 Het [bouwverslag](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md) beschrijft de bronkeuze.
 Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/afronding-winst-uit-eigen-verslag/report.md) de richting te stellig maken.
 
+[Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) staat live via **Vergelijk met…**.
+Shell toont een geschatte 105% kas tegenover winst. Bij TotalEnergies blijft de conclusie bij 112% open.
+Het [bouwverslag](../.ai/features/.archive/twee-aandelen-naast-elkaar/implementation/report.md) beschrijft de proef.
+Beide rendementen vermelden het [voorbehoud bij deelnemingen](../.ai/bugfix/.archive/deelnemingen-bij-afgeleid-rendement/report.md).
+Bij Disney noemt dat voorbehoud ook [jaren buiten de periode](../.ai/bugfix/voorbehoud-binnen-gekozen-jaren/report.md).
+
 ## Volgorde
 
-1. Herstel eerst het voorbehoud over deelnemingen bij rendement. Bouw daarna [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) met dezelfde winstbasis.
-2. [13 · Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
-3. Bespreek vóór 08 en 12 met Erwin hoe het klantvoordeel meetelt. Het voorstel is kostprijs per 100 omzet in modus 1
+1. [13 · Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
+2. Bespreek vóór 08 en 12 met Erwin hoe het klantvoordeel meetelt. Het voorstel is kostprijs per 100 omzet in modus 1
    en tekstbewijs via Duiding als interpretatie met vindplaats. Tekst uit een XBRL-tekstblok vergt per stap zijn toestemming.
-4. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+3. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
    Weeg 07j opnieuw na 14. Claude als keuze in de dialoog heeft nog geen spec.
 
 Erwin kiest na elke stap wat volgt.
@@ -77,7 +82,7 @@ De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de ko
 | · [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) | Verandert mijn oordeel over kas, rendement of prijs als ik naar de losse jaren en de leeftijd van de winst kijk? | Bij Ahold Delhaize over 2021–2025 staat bij “Minder kas dan winst” dat 2023–2025 juist meer kas gaven. De lagere marge kostte 1,5 procentpunt rendement, de hogere omloop leverde 0,9 op. Koers / winst staat naast beide middens, 13,8 en 16,2. Staat op `main`. |
 | 10 · [Weerbaarheid](../.ai/features/.archive/10-weerbaarheid/spec.md) | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie met één maat hoeveel keer het resultaat de rente dekt en hoeveel keer de kas de financiële verplichtingen dekt die binnen een jaar vervallen, per jaar onder elkaar, met het krapste jaar en nu gemarkeerd. Rechts staat wat er overblijft als de zwaarste eerdere daling zich herhaalt. Bij Ahold Delhaize is dat 3,7 en 4,3 keer, 3,2 keer na zo'n daling. Staat een bedrag niet volledig vast, dan zie ik de bekende grenzen en of die een tekort of voldoende kas bewijzen. Gebouwd. |
 | 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het gewogen gemiddelde aantal over 2021–2025 met ≈ 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Gebouwd en gedeployd. |
-| · [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Geen nieuwe bron. Past na 07i, zodat koers / gemiddelde winst bij beide bedrijven per aandeel van het laatste boekjaar is gerekend. Gereviewd. Bij Shell en TotalEnergies moet de beperking door deelnemingen bij het rendement staan. |
+| · [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Gebouwd. Elk cijfer opent de bijbehorende kaart met Herkomst. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Fundament onder de volgende stappen
