@@ -207,6 +207,8 @@ def _kas_per_winst(selectie, reeks):
         uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
                              else "Geen vergelijkbare jaren.")
         return uitkomst
+    if per_jaar := _afwijkend_per_jaar(selectie, reeks):
+        uitkomst["per_jaar"] = per_jaar
     winst, vrij, operationeel = (Decimal(totalen[k]) for k in ("groepswinst", "vrij", "operationeel"))
     saldo = Decimal(totalen.get("saldo_rente", 0))
     mee = set(selectie["jaren"])
@@ -228,6 +230,15 @@ def _kas_per_winst(selectie, reeks):
                  **({"saldo_rente": max(-saldo, 0), "optelling": max(saldo, 0)} if "saldo_rente" in totalen else {})}
         uitkomst["verdeling"] = {k: str(w / basis * 100) for k, w in delen.items()}
     return uitkomst
+
+
+def _afwijkend_per_jaar(selectie, reeks):
+    """De meegetelde jaren per oordeel, als een jaar met een vast oordeel iets anders zegt dan het totaal. Anders None."""
+    per_oordeel = {}
+    for rij in reeks:
+        if rij["jaar"] in selectie["jaren"]:
+            per_oordeel.setdefault(rij["kas"]["kasmaat"]["conclusie"], []).append(rij["jaar"])
+    return per_oordeel if per_oordeel.keys() - {"open", selectie["kasmaat"]["conclusie"]} else None
 
 
 def _voorbehoud(reeks):
@@ -338,10 +349,11 @@ def _bijdrage(maten, eerste, nieuw):
     if r0 == r1:
         return {"reden": "Het rendement is gelijk gebleven. Er is geen verandering om te verdelen."}
     totaal = (r1 / r0).ln()
+    # Het aandeel van elke factor maal de verandering, zodat beide samen de verandering in procentpunt zijn.
     return {"verandering": str(r1 - r0), "rendement": "stijging" if r1 > r0 else "daling",
             "richting": {maat: _richting(*map(Decimal, waarden[maat])) for maat in ("marge", "omloop")},
-            **{maat: str((Decimal(waarden[maat][1]) / Decimal(waarden[maat][0])).ln() / totaal)
-               for maat in ("marge", "omloop")}}
+            "procentpunt": {maat: str((Decimal(waarden[maat][1]) / Decimal(waarden[maat][0])).ln() / totaal * (r1 - r0))
+                            for maat in ("marge", "omloop")}}
 
 
 def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):

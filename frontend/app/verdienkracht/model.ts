@@ -227,6 +227,8 @@ export type Periodecijfers = {
   rendement: Gemiddelde;
   kas_per_winst: Partial<Kasvergelijking> & {
     verhouding?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
+    /** De meegetelde jaren per oordeel, alleen als een jaar met een vast oordeel afwijkt van het totaal. */
+    per_jaar?: Partial<Record<NonNullable<Kasmaat["conclusie"]>, number[]>>;
     /** Delen per 100 van de operationele kasstroom plus een positief saldo van rente en dividend. */
     verdeling?: Record<"vrij" | "investeringen" | "groepswinst", string>
       & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
@@ -248,7 +250,9 @@ export type Periodecijfers = {
   ontleding: {
     eerste_jaar: number; jaar: number; maten: Record<Maat, Reeksmaat>;
     bijdrage: {
-      reden?: string; verandering?: string; marge?: string; omloop?: string; rendement?: "stijging" | "daling";
+      reden?: string; verandering?: string; rendement?: "stijging" | "daling";
+      /** Samen de verandering. Ontbreekt in een oudere vastgelegde uitkomst. */
+      procentpunt?: Record<"marge" | "omloop", string>;
       richting?: Record<"marge" | "omloop", "hoger" | "lager" | "gelijk">;
     };
     voorbehoud?: Voorbehoud;
@@ -263,7 +267,7 @@ export type Brugregel = {
 /** De brug over de jaren die tellen. Zonder uitsplitsing alleen de totalen, met per jaar de reden. */
 export type Kasbrug = {
   jaren: number[]; valuta: string; totalen: Record<"groepswinst" | "operationeel" | "verschil", string>;
-  verhouding?: string; redenen: Record<string, string>;
+  redenen: Record<string, string>;
   posten?: Brugregel[]; regels?: Brugregel[]; per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", string>>;
 };
 export type Uitkomst = { analyse: {

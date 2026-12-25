@@ -39,8 +39,6 @@ def _periode(reeks, vergelijking):
                 "totalen": {"groepswinst": str(winst), "operationeel": str(kas), "verschil": str(kas - winst)},
                 # Voor een jaar buiten de vergelijking noemt de kaart van winst naar kas de reden al.
                 "redenen": {**vergelijking["uitgesloten"], **redenen} if met_brug else redenen}
-    if winst > 0 and kas >= 0:
-        uitkomst["verhouding"] = str(kas / winst * 100)
     if met_brug:
         posten = _posten(met_brug)
         regels = _regels(posten)
