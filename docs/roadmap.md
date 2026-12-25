@@ -10,8 +10,10 @@ drie vragen in één sessie. Na een rolwissel en herladen bleven de oorspronkeli
 cijfers, hun herkomst en het voorbehoud bij de geschatte aantallen aandelen zichtbaar.
 De hogere winst per aandeel bewijst op zichzelf niet dat de inkoop waarde creëerde.
 
-Zie het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef met voorbeeldantwoorden](ontwerp/dialoog/voorbeeld.html)
-voor de voorgestelde uitbreidingen van de editor.
+Voor het vervolg op D4 liggen drie conceptspecificaties klaar. Eerst krijgt het gesprek
+meer ruimte naast de kaart. Daarna kan ik mijn vraag verrijken en vanuit het antwoord
+rechtstreeks de gebruikte bedragen controleren. Zie de [stappen voor Duiding](#duiding-in-gesprek-met-een-specialist),
+het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef](ontwerp/dialoog/voorbeeld.html).
 
 **[Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) is uitgebracht op 25 december 2026.**
 Bij koers / winst zie ik beide reeksen uit de eigen historie, bij kas het oordeel per jaar als dat van het totaal afwijkt en
@@ -248,13 +250,14 @@ blijft een latere stap.
 | D2 · [Rollen en opdracht](../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Gebouwd en geaccepteerd. |
 | D3 · [Oogst](onderzoek/duiding-oogst/ronde-1/README.md) | Wat missen de specialisten in de cijfers? | Doorlopend onderzoek. De eerste ronde op 24 december 2026 leverde in 28 gesprekken over tien aandelen zeven kandidaten op. De groeikaart is inmiddels gebouwd. Een gesprek in D4 gaat alleen op mijn verzoek naar de oogst. |
 | [D4 · Geïntegreerde dialoog](../.ai/features/.archive/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Uitgebracht en [beproefd met Codex](onderzoek/duiding-d4-proef.md). |
+| [D4.1 · Meer ruimte voor de dialoog](../.ai/features/d4-1-dialoog/spec.md) | Kan ik de uitleg naast de kaart lezen en meteen doorvragen? | Compacte bediening, herkenbare kaartselectie, een openingsvraag bij kaart en rol en een korte samenvatting vóór verzending. Concept. |
+| [D4.2 · De vraag verrijken in Tiptap](../.ai/features/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik combineer `@rol`, `/opdracht`, eigen aannames, cijfers en citaten en zie wat ik meestuur. Concept. |
+| [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Concept. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
 De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de module.
 
-**Voorgesteld vervolg na D4.** Eerst de editor verrijken met `@rol`, `/opdracht`,
-eigen context, losse bronverwijzingen, citaten en de snelkeuze voor de tegenstem.
-Daarna Claude als keuze bij een nieuw gesprek. Deze uitbreidingen hebben nog
+**Voorgesteld vervolg na D4.3.** Claude als keuze bij een nieuw gesprek heeft nog
 geen eigen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
 08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
 voor modus 1, zichtbaar gescheiden van feiten.
