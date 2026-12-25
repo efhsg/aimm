@@ -96,3 +96,46 @@ wijziging, die alleen de weergave raakt.
   gebruikt daarom nog de oude invoer.
 - **Niet verstuurd concept.** Een vooraf ingevoegd groei- of inkoopcijfer met de oude tekst vervalt; **Kies opnieuw** of
   **Verwijder** staat erbij. Zo krijgt de specialist nooit een andere tekst dan de belegger zag.
+
+<!-- promptmanager-loop-run-trace run=780 -->
+### Runspoor AIMM #185
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #185 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #185
+- Keten: `Bugfix`
+- Branch: `delivery/run-780-groeipercentages-gerapporteerd` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `f25d6ea0c369`, spec `de5339f00855`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 13:26:08 na een positieve acceptatieproef (item #13389).
+- Releasecommit: `9506aec8d21d`
+- Mergecommit: `075bcadf3268`
+- Gedeployde commit: `075bcadf3268`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f25d6ea0c369`, spec `de5339f00855`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f25d6ea0c369`, spec `de5339f00855`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f25d6ea0c369`, spec `de5339f00855`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `f25d6ea0c369`, spec `de5339f00855`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13384): controles green in 70 s, review in 48 s
+
+#### Acceptatieproeven
+
+- Versie `9506aec8d21d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
