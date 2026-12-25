@@ -19,11 +19,9 @@ Ook bij verlies zie ik of de kas volstond voor wat binnen een jaar aan financier
 Dat berust op de balans, de winststaat en de rekenrelaties in de jaarverslagen van de gedeelde broncache.
 Er is geen nieuwe bron nodig en geen bedrag uit tabeltekst.
 
-Werk in de [schets](../../../docs/ontwerp/weerbaarheid/kaart.html) voor alle 15 ondernemingen de kas, verplichtingen,
-dekking en conclusies bij volgens dezelfde regels als op de kaart, breed en op een telefoon.
-Schrap in de [roadmap](../../../docs/roadmap.md) bij stap 10 de oude telling van vaste bedragen en grenzen
-en de vaste kasdekkingen van Ahold Delhaize en Shell. Verwijs voor de uitkomsten naar de bronproef hieronder.
-De schets volgt het [ontwerp](../../../docs/ontwerp/design.md). De betekenis van
+De [schets](../../../docs/ontwerp/weerbaarheid/kaart.html) toont alleen de vorm, volgens het [ontwerp](../../../docs/ontwerp/design.md).
+Haar kasbedragen, grenzen en conclusies in de tweede rij zijn verouderd en hoeven niet te worden bijgewerkt.
+De bronproef hieronder is leidend. De betekenis van
 kas, schuld en rentelast staat bij de
 [benodigde gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens), nummers 6, 14 en 15.
 
@@ -107,18 +105,19 @@ Of de samenstelling vaststaat, volgt uit de begrippen en rekenrelaties.
 |---|---|
 | Een bedrag hoort aantoonbaar bij de financiële verplichtingen | Tel het eenmaal. Een lease in een schuldpost zit er al in. Een som per bedrijfsonderdeel moet aansluiten op het groepstotaal |
 | Leases ontbreken als post en alle andere posten sluiten leases uit | De leases zitten in de leningen, "afgeleid volgens AIMM" |
-| Een gemengde of overige post kan nog financiële verplichtingen bevatten | Alleen het onverklaarde deel vergroot de bovengrens |
 | Een ontbrekend bedrag, zoals een lease, past niet aantoonbaar binnen de meegetelde posten | Alleen "minstens" het zekere deel. Zonder bruikbare grens blijft het bedrag open |
 | De balans heeft geen bruikbare rekenrelaties | Open, met de reden |
 
-Pas dit bij IFRS en US GAAP apart toe op het totaal en op wat binnen een jaar vervalt. De ondergrens is de som
-van de zekere financiële bedragen. Tel voor de bovengrens alle restbedragen erbij waarvoor begrip en rekenrelaties
-financiering niet uitsluiten. Haal bekende uitgesloten en al getelde delen er eerst uit. Ook een financieel
-subtotaal kan gemengd zijn. Zonder afzonderlijk bewezen financieel deel telt zo’n post alleen aan de bovenkant.
-Is er alleen een positieve bovengrens, toon dan alleen de bijbehorende minimumdekking. Ontbrekend is geen nul.
-Een ontbrekende lease die binnen die rest past vergroot de bovengrens niet verder.
-Alleen als beide grenzen samenvallen staat het bedrag vast. Noem de onzekerheid bij het bedrag en de posten
-onder **Herkomst**.
+Pas dit bij IFRS en US GAAP apart toe op het totaal en op wat binnen een jaar vervalt.
+
+- **Ondergrens.** De som van de zekere financiële bedragen.
+- **Bovengrens.** Tel daar elke post bij die nog financiering kan bevatten. Dat geldt bij elke onderneming ook voor een
+  gemengd financieel subtotaal en voor verzamelbegrippen als "handels- en overige schulden" of "crediteuren en
+  overlopende posten". Haal bekende uitgesloten en al getelde delen er eerst uit. Een hele post valt alleen af als zijn
+  standaardbegrip, of het begrip waaronder de rekenrelaties hem plaatsen, een handelsschuld, derivaat of
+  niet-financiële post is. Een ontbrekende lease die in zo'n post past, verhoogt de grens niet verder.
+- **Weergave.** Het bedrag staat alleen vast als beide grenzen samenvallen. Is er alleen een positieve bovengrens, toon
+  dan alleen de minimumdekking. Ontbrekend is geen nul. Noem de onzekerheid bij het bedrag en de posten onder **Herkomst**.
 
 Deel de kas door de hoogste verplichting voor de laagste dekking en omgekeerd. Deel nooit door nul.
 Arceer alleen het tekort dat zelfs bij de laagste verplichting overblijft.
@@ -180,8 +179,8 @@ Netflix, ASML en Alphabet staan in de schets. Bij ASML is 61,3 in 2024 de laagst
 - [Disney, balans 2026 en leaseoverzicht](https://www.sec.gov/Archives/edgar/data/1744489/000174448926000066/dis-20261003.htm).
   De balans toont 6.679 kas zonder aparte kortlopende beleggingen. Alleen al 7.331 leningen bewijst een tekort.
   De 568 leases zit in 20.347 crediteuren en overlopende posten. Met de leases afzonderlijk bewezen is
-  7.899 zeker. Zolang beide verzamelposten ongesplitst blijven is het maximum 7.331 + 20.347 + 7.229
-  (vooruitontvangen opbrengsten en overige posten) = 34.907. Trek elk aantoonbaar uitgesloten deel daarvan af.
+  7.899 zeker. Zolang de verzamelpost ongesplitst blijft is het maximum 7.331 + 20.347 = 27.678. De 7.229 aan
+  vooruitontvangen opbrengsten heeft een niet-financieel standaardbegrip en telt niet mee.
 
 [Air Liquide, geconsolideerde winststaat, vergelijkend cijfer 2024](https://www.airliquide.com/sites/airliquide.com/files/2026-04/air-liquide-2025-universal-registration-document-eaccessible.pdf#page=197)
 meldt 4.945,6 miljoen EUR bedrijfsresultaat. Afgerond is dat 4.946. De schets kapt het bedrag af.
@@ -194,6 +193,11 @@ Bij de uitsplitsing op de openbare balansen zijn er **7 tekorten, 4 keer voldoen
 Dit is geen hertelling van 75 bedrijfsjaren of controle van de XBRL-koppelingen in de cache.
 Voor een zekere conclusie staat hieronder alleen de beslissende grens. Bij onzekerheid kan een verdere
 XBRL-uitsplitsing de conclusie nog veranderen. Bedragen zijn afgerond in miljoenen.
+
+Een snelle proef op de XBRL-posten in de broncache geeft over alle beschikbare jaren een minder zeker beeld.
+In 85 boekjaren van 14 ondernemingen is de kas 34 keer voldoende, 19 keer te laag en 32 keer onzeker.
+Bij UnitedHealth is elk van de 10 jaren onzeker, bij Walmart 7 van de 10. Ford telt niet mee, omdat de proef
+zijn schuld per bedrijfsonderdeel niet optelt.
 
 | Onderneming en boekjaar | Kas | Wat de vergelijking met kortlopende posten bewijst |
 |---|---:|---|
@@ -208,7 +212,7 @@ XBRL-uitsplitsing de conclusie nog veranderen. Bedragen zijn afgerond in miljoen
 | Alphabet 2025 | 126.843 | Voldoende voor alle 102.745 kortlopende verplichtingen |
 | [Netflix 2025](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm) | 9.062 | Voldoende zelfs na alleen aftrek van 901 handelsschulden en 1.776 vooruitontvangen omzet van 10.981 kortlopend |
 | ASML 2025 | 12.916 + 405,9 | Voldoende bij maximaal 4.176,1 |
-| Ahold Delhaize 2025 | 3.605 | Onzeker bij maximaal 7.176 zonder zekere korte deelpost |
+| Ahold Delhaize 2025 | 3.605 | Onzeker bij maximaal 12.591 zonder zekere korte deelpost |
 | [Shell 2025](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017027/shellannualreportandacco.htm) | 30.216 | Onzeker bij 9.128 schuld en 57.770 handels- en overige schulden |
 | [UnitedHealth 2025](https://www.sec.gov/Archives/edgar/data/731766/000073176626000062/unh-20251231.htm) | 24.365 + 3.756 | Onzeker bij 6.069 schuld plus mogelijk financiering in 38.032 crediteuren en overlopende posten en 28.046 overige verplichtingen |
 | [Philip Morris 2025](https://www.sec.gov/Archives/edgar/data/1413329/000162828026021174/pmi_2025xannualreport.pdf#page=78) | 4.872 | Onzeker bij 168 + 3.533 schuld en 3.298 overige overlopende posten |
@@ -246,11 +250,13 @@ mag de grens op de kaart niet versmallen.
   In beide posten overig zit 50 voor een pensioenafwikkeling. De 18.892 omvat dus ook uitgesloten posten.
   De afgeronde onderdelen van 282 tellen op tot 280. De gepubliceerde totalen blijven leidend.
   De bedragen 3.300 en 18.403 dienen alleen als controle. Op de [balans](https://media.aholddelhaize.com/media/um1hqw4v/annual-report-2025.pdf#page=214)
-  zijn beide korte posten gemengd. Zonder afzonderlijke XBRL-details is alleen het maximum bekend.
-  In 2025 is dat 3.582 + 3.594 = 7.176 EUR, in 2024 4.610 + 3.583 = 8.193 EUR.
-  De minimumdekking is dus circa 0,50 respectievelijk 0,75 keer. In beide jaren blijft de dekking onzeker.
-  Over alle looptijden zijn in 2025 de 4.577 langlopende leningen zeker. Met 10.733 overige financiële en
-  212 overige langlopende verplichtingen erbij is het maximum 4.577 + 10.733 + 212 + 7.176 = 22.698.
+  zijn de overige financiële verplichtingen en de handels- en overige schulden gemengd. Zonder afzonderlijke
+  XBRL-details is alleen het maximum bekend. In 2025 is dat 3.582 + 9.009 = 12.591 EUR, in 2024
+  4.610 + 8.524 = 13.134 EUR. De overige niet-financiële verplichtingen (3.594 en 3.583) tellen niet mee.
+  De minimumdekking is dus circa 0,29 respectievelijk 0,47 keer. In beide jaren blijft de dekking onzeker.
+  Over alle looptijden zijn in 2025 de 4.577 langlopende leningen zeker. Met 10.733 overige
+  langlopende financiële verplichtingen erbij is het maximum 4.577 + 10.733 + 12.591 = 27.901. De 212 overige
+  langlopende verplichtingen zijn niet-financieel.
 - [ASML, IFRS-balans 2025](https://ourbrand.asml.com/m/6ea363f69344ebd4/original/asml-2025-annual-report-based-on-ifrs.pdf).
   Tegenover 1.681,9 korte leningen en 2.494,2 overlopende en overige verplichtingen staat 12.916,0 EUR
   plus 405,9 kortlopende beleggingen. Bij deze afzonderlijke posten is de dekking 13.321,9 / 4.176,1 tot
@@ -260,17 +266,18 @@ mag de grens op de kaart niet versmallen.
   In 2026 vervalt 7.820 in euro en 4.111 in andere valuta, samen 11.931 EUR aan financiering. Met 139 als schuld
   verantwoorde eigenvermogensinstrumenten, 178 leases (ook 178 in de looptijdtabel voor 2026) en 4.609 overige
   financiële verplichtingen sluit dit op 16.857. Ook 23.694 min 6.463 handelsschulden en 374 derivaten geeft 16.857.
-  De 4.609 bevat onder meer 479 personeelsbeloningen. Met 1.190 overige kortlopende verplichtingen als
-  tweede mogelijke restpost ligt de band tussen 12.248 en 18.047. De kas is 3.670. Het subtotaal beleggingen
-  van 2.677 bestaat uit 244 derivaten en 2.433 overige financiële activa en telt daarom niet als kas.
-  De dekking van circa 0,20–0,30 keer bewijst een tekort.
+  De 4.609 bevat onder meer 479 personeelsbeloningen. De 1.190 overige kortlopende verplichtingen staan in
+  de rekenrelaties onder de niet-financiële posten en tellen niet mee. De band ligt tussen 12.248 en 16.857.
+  De kas is 3.670. Het subtotaal beleggingen van 2.677 bestaat uit 244 derivaten en 2.433 overige financiële activa en telt daarom niet als kas.
+  De dekking van circa 0,22–0,30 keer bewijst een tekort.
 - [Ford, balans en toelichtingen over kas, overige verplichtingen, leases en schuld](https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm).
   De kortlopende schuld sluit in 2021–2025 per onderdeel aan. In 2025 is dat 5.550 buiten Ford Credit (inclusief
   136 financiële leases) en 51.752 bij Ford Credit, samen 57.302 USD. De kaart noemt die verdeling onder het beeld.
   Met 567 operationele leases komt de proef op 57.869. In dezelfde kortlopende verzamelpost van 31.779 staat ook
   1.453 te betalen rente. Inclusief die rente is al 59.322 aanwijsbaar. De kas is 23.356 plus 15.131 afzonderlijk
   gerapporteerde kortlopende effecten, samen 38.487. Met de lease apart en de rest van de verzamelpost
-  ongesplitst is de band 57.869–89.081 (57.302 + 31.779), dus circa 0,43–0,67 keer. Is ook de rente
+  ongesplitst is de band 57.869–114.890 (57.302 + 31.779 + 25.809 crediteuren en overlopende posten),
+  dus circa 0,33–0,67 keer. Is ook de rente
   afzonderlijk aantoonbaar in XBRL, dan stijgt de ondergrens naar 59.322 en daalt de hoogste dekking tot
   net onder 0,65. De bovengrens van de verplichtingen blijft gelijk zolang geen uitgesloten delen zijn afgezonderd.
 
@@ -280,8 +287,8 @@ Vergelijk met de leveringen in de gedeelde broncache. Controleer bij afwijkende 
 welke XBRL-posten het verschil verklaren.
 
 1. **Ahold Delhaize.** Het resultaat dekt de rente 3,7 keer in 2024 en 4,3 keer in 2025 (3.542 / 815).
-   Zonder verdere uitsplitsing staat er in 2024 bij 6.169 kas hoogstens 8.193 kort en in 2025 bij 3.605 kas
-   hoogstens 7.176 kort en 4.577–22.698 totaal. Beide jaren zijn onzeker, met alleen de minimumdekking uit de bronproef.
+   Zonder verdere uitsplitsing staat er in 2024 bij 6.169 kas hoogstens 13.134 kort en in 2025 bij 3.605 kas
+   hoogstens 12.591 kort en 4.577–27.901 totaal. Beide jaren zijn onzeker, met alleen de minimumdekking uit de bronproef.
    Rechts van de streeplijn staat 3,2 keer (2.617 / 815), na −26,1% zoals van 2022 naar 2024.
 2. **Shell, met het scherm op vijf jaar.** Het krapste jaar is 2020 met "verlies". Bij 31.830 kas en
    16.899–58.576 kort is de dekking circa 0,54–1,88 keer. Zonder uitsplitsing blijft de dekking onzeker.
@@ -289,9 +296,9 @@ welke XBRL-posten het verschil verklaren.
 3. **Micron.** Bij 2023 staat "verlies" zonder verhouding. De kas van 9.594 volstaat ook bij de hoogste
    verplichting. Boven 2026 staat 937 keer. De kolom "stel" zegt "verlies".
 4. **Disney.** In 2026 tellen 44.473 leningen en 3.413 leases elk eenmaal mee, samen 47.886 vóór eventuele overige verplichtingen.
-   Bij de uitsplitsing uit de bronproef staat 6.679 kas tegenover 7.899–34.907 kort, circa 0,19–0,85 keer.
+   Bij de uitsplitsing uit de bronproef staat 6.679 kas tegenover 7.899–27.678 kort, circa 0,24–0,85 keer.
    Ook zonder afzonderlijke leasepost blijft de dekking hoogstens circa 0,91 keer. Het zekere tekort is gearceerd.
-5. **Iberdrola.** In 2025 toont de kaart bij 3.670 kas en 12.248–18.047 kort beide grenzen en een
+5. **Iberdrola.** In 2025 toont de kaart bij 3.670 kas en 12.248–16.857 kort beide grenzen en een
    gearceerd tekort. Handelsschulden en derivaten tellen aan geen van beide kanten mee.
 6. **Air Liquide, Ford en LVMH.** Air Liquide toont over 2024 ≈ 18,8 met "op betaalde rente" (4.946 / 263).
    Ford toont over 2025 "verlies na rente in de bedrijfslasten" en 38.487 kas tegenover de grenzen
@@ -299,11 +306,8 @@ welke XBRL-posten het verschil verklaren.
 7. Open het cijferpakket van Ahold Delhaize en bekijk de kaart op een telefoon. De uitkomsten uit 1 staan er ook.
 8. **Sligro.** Het antwoord noemt 2023 de laagste bekende ondergrens (minstens 0,9). Bij het antwoord en bij
    "stel" (daling 2019–2023, minstens 0,8) staat dat het bedrijfsresultaat over 2020 open is.
-9. **Schets.** Vergelijk voor alle 15 ondernemingen de tweede rij en het antwoord met de kaart, breed en op
-   een telefoon. Controleer bij Alphabet 2025 dat de kas 126.843 is en bij Ford, Micron en Ahold de bedragen,
-   grenzen en conclusies hierboven. Vergelijk bij ASML 2025 de kas en beide grenzen met de bronproef.
-   Herkomst verklaart of de 405,9 meetelt. In beide gevallen volstaat de kas.
-   Controleer bij stap 10 in de roadmap dat de oude telling en de vaste kasdekkingen zijn vervallen.
+9. **Alphabet en ASML.** Bij Alphabet is de kas in 2025 126.843. Vergelijk bij ASML 2025 de kas en beide grenzen
+   met de bronproef. Herkomst verklaart of de 405,9 meetelt. In beide gevallen volstaat de kas.
 
 ## Wat deze kaart niet bewijst
 
