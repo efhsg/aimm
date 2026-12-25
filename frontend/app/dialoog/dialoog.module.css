@@ -10,6 +10,12 @@
   margin-bottom: 0;
 }
 
+.gekozen,
+.gekozen:hover {
+  border-color: var(--brand);
+  background: var(--info-bg);
+  font-weight: 600;
+}
 
 /* Het paneel staat vast in beeld, zodat het schrijfvlak bereikbaar blijft waar ik ook lees. */
 .paneel {
@@ -59,15 +65,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
-  padding: var(--s2) var(--s4);
+  gap: var(--s1) var(--s2);
+  padding: var(--s1) var(--s4);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .paneelkop h2 {
-  flex: 1 1 5rem;
+  flex: 1 1 8rem;
   margin: 0;
-  font-size: var(--fs-4);
+  font-size: var(--fs-3);
+}
+
+/* De bediening rond het gesprek is compact; met een vinger blijft zij ruim. */
+.paneelkop button,
+.basis button,
+.regel button,
+.verstuurrij button {
+  min-height: 34px;
+  padding: 0 var(--s3);
+  font-size: var(--fs-2);
 }
 
 .basis {
@@ -76,8 +92,15 @@
 }
 
 .basis p {
-  flex: 1 1 14rem;
-  margin: 0;
+  margin: 0 0 var(--s1);
+}
+
+.basis details {
+  flex: 1 1 12rem;
+}
+
+.basis summary {
+  min-height: 0;
 }
 
 .lijst,
@@ -88,13 +111,26 @@
   overflow-y: auto;
 }
 
+/* Lezen krijgt voorrang: minstens de helft, en ook bij een lange vraag een flink deel. */
+.verloop {
+  min-height: 50%;
+}
+
+.bijVraag {
+  min-height: 35%;
+}
+
+.bijVoorvertoning {
+  min-height: 15%;
+}
+
 /* Een schuifvak met focus: de rand hoort binnen het vak, anders valt zij weg. */
 .verloop:focus-visible {
   outline-offset: -3px;
 }
 
-/* Op een klein scherm schuift het paneel als geheel, zodat een antwoord de volle hoogte krijgt. */
-@media (max-width: 700px), (max-height: 600px) {
+/* Op een laag scherm schuift het paneel als geheel, zodat een antwoord de volle hoogte krijgt. */
+@media (max-height: 600px) {
   .paneel[open] {
     display: block;
     overflow-y: auto;
@@ -108,7 +144,7 @@
   }
 
   .paneel > :is(.verloop, .schrijfdeel) {
-    max-height: none;
+    min-height: 0;
     overflow-y: visible;
   }
 
@@ -208,6 +244,7 @@
 .acties {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s2);
 }
 
@@ -228,19 +265,59 @@
   text-decoration: underline;
 }
 
+/* Smal slaat de bediening om en vraagt zij meer hoogte; dan wijkt het gesprek, niet het schrijfvlak. */
+@media (max-width: 700px) {
+  .verloop {
+    min-height: 25%;
+  }
+
+  .bijVraag {
+    min-height: 20%;
+  }
+
+  .bijVoorvertoning {
+    min-height: 15%;
+  }
+}
+
+/* Bij weinig ruimte krimpen de vraag en de voorvertoning, zodat rol, selectie en Verstuur in beeld blijven. */
 .schrijfdeel {
+  display: flex;
   flex: 0 1 auto;
-  max-height: 62%;
-  padding: var(--s3) var(--s4);
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--s2) var(--s4);
   overflow-y: auto;
   border-top: 1px solid var(--border);
+}
+
+.schrijfdeel > * {
+  flex: none;
+}
+
+.schrijfdeel > .voorvertoning {
+  flex: 0 1 auto;
+  min-height: 9rem;
+}
+
+.regel {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+  font-size: var(--fs-2);
+}
+
+.regel p {
+  flex: 1;
+  margin: 0;
 }
 
 .kaarten {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s1) var(--s2);
-  margin: 0 0 var(--s2);
+  margin: 0 0 var(--s1);
   padding: 0;
   list-style: none;
 }
@@ -256,7 +333,9 @@
 }
 
 .weg {
-  min-width: 44px;
+  min-width: 36px;
+  min-height: 28px;
+  padding: 0 var(--s2);
   border: none;
   background: none;
   font-size: var(--fs-4);
@@ -264,24 +343,23 @@
 
 .rolkeuze {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 11rem;
   align-items: center;
-  gap: var(--s1) var(--s3);
-  margin-bottom: var(--s1);
+  gap: var(--s2);
   font-size: var(--fs-2);
   font-weight: 600;
 }
 
 .rolkeuze select {
-  flex: 1 1 12rem;
+  flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 var(--s3);
+  min-height: 34px;
+  padding: 0 var(--s2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  font: 500 var(--fs-3)/1.2 var(--font);
+  font: 500 var(--fs-2)/1.2 var(--font);
 }
 
 .klein {
@@ -290,28 +368,24 @@
   font-size: var(--fs-2);
 }
 
-.schrijfdeel > .klein:last-child {
-  margin: var(--s2) 0 0;
-}
-
+/* Werkbalk en tekstvak zijn elk een eigen deel van het schrijfdeel: alleen de tekst krimpt, tot haar eigen minimum,
+   hoeveel regels de werkbalk ook telt. */
 .schrijfvlak {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-}
-
-.schrijfvlak:focus-within {
-  border-color: var(--focus);
+  display: contents;
 }
 
 .werkbalk {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
+  border-bottom-color: var(--border-subtle);
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .werkbalk button {
-  min-width: 40px;
-  min-height: 36px;
+  min-width: 36px;
+  min-height: 32px;
   padding: 0 var(--s2);
   border: none;
   background: none;
@@ -331,37 +405,67 @@
   margin-left: auto;
 }
 
-.invoer {
-  min-height: 5rem;
+.tekstvak {
+  flex: 0 1 auto;
+  min-height: 2.5rem;
   max-height: 14rem;
-  padding: var(--s3);
   overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.tekstvak:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.invoer {
+  min-height: 2.5rem;
+  padding: var(--s2) var(--s3);
 }
 
 .invoer:focus-visible {
-  outline-offset: -3px;
+  outline: none;
 }
 
 .invoer > :last-child {
   margin-bottom: 0;
 }
 
-.verstuurrij {
+.verstuurrij,
+.meerij {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s1) var(--s2);
   margin-top: var(--s2);
 }
 
-.verstuurrij .klein {
+.meerij {
+  margin-top: var(--s1);
+  font-size: var(--fs-2);
+}
+
+.meerij > button {
+  min-height: 28px;
+}
+
+.meerij .klein {
   flex: 1 1 8rem;
   margin: 0;
   text-align: right;
 }
 
+@media (pointer: coarse) {
+  .paneel :is(button, select):not(.antwoord button) {
+    min-height: 44px;
+  }
+}
+
 .voorvertoning {
-  margin-top: var(--s3);
+  margin-top: var(--s1);
+  overflow-y: auto;
   font-size: var(--fs-2);
 }
 
@@ -373,6 +477,14 @@
 .voorvertoning dt {
   flex: 0 0 4.5rem;
   font-weight: 600;
+}
+
+/* De vraag staat al voluit in het schrijfvlak. */
+.kort {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .voorvertoning dd {

@@ -5,18 +5,18 @@ import { achterstand } from "../verslagmelding";
 import type { Basis, Scherm } from "./gegevens";
 import { KAARTEN, type Gekozen } from "./kaarten";
 
-/** Waaraan ik de cijfers van een gesprek herken: periode, boekjaren, peildatums en of er een jaarverslag ontbreekt. */
-export function peiling(inhoud: Basisinhoud, periode: number) {
+/** Waaraan ik de cijfers van een gesprek herken: de periode met haar boekjaren en een ontbrekend jaarverslag, en apart
+    de peildatums. */
+export function bestek(inhoud: Basisinhoud, periode: number) {
   const { cijfers: { volledig }, prijs } = uitBasis(inhoud, periode);
   const jaren = volledig ? overPeriode(volledig, periode).jaren.map(r => r.jaar) : [];
   const koers = prijs.passend?.analyse?.koers;
-  return [
-    `${periode} jaar`,
-    jaren.length ? `boekjaren ${bereik(jaren)}` : "geen jaarcijfers",
-    volledig && `jaarcijfers opgehaald op ${ophaaldatum(volledig.opgehaald_op, "short")}`,
-    achterstand(volledig?.jaarverslag)?.replace(/\.$/, ""),
-    koers?.datum ? `koers van ${dag(koers.datum)} in ${koers.valuta ?? inhoud.aandeel.valuta}` : "geen prijsgegevens",
-  ].filter(Boolean).join(" · ");
+  const samen = (...delen: (string | false | undefined)[]) => delen.filter(Boolean).join(" · ");
+  return {
+    periode: samen(`${periode} jaar`, jaren.length ? `boekjaren ${bereik(jaren)}` : "geen jaarcijfers", achterstand(volledig?.jaarverslag)?.replace(/\.$/, "")),
+    peildata: samen(volledig && `jaarcijfers opgehaald op ${ophaaldatum(volledig.opgehaald_op, "short")}`,
+      koers?.datum ? `koers van ${dag(koers.datum)} in ${koers.valuta ?? inhoud.aandeel.valuta}` : "geen prijsgegevens"),
+  };
 }
 
 export const noteringstekst = ({ ticker, beursnaam, beurs, valuta }: Basisinhoud["aandeel"]) =>

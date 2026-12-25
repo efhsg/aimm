@@ -7,7 +7,7 @@ import { Slotkoersbron } from "../prijstabel";
 import { Uitkomstnoot, overPeriode, verdienkrachtkaarten } from "../verdienkracht";
 import { Ophaalmelding, Verslagmelding, achterstand } from "../verslagmelding";
 import paginastijl from "../verdienkracht.module.css";
-import { noteringstekst, peiling } from "./basis";
+import { bestek, noteringstekst } from "./basis";
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
 import { KAARTEN, type Kaart } from "./kaarten";
 import styles from "./dialoog.module.css";
@@ -72,7 +72,7 @@ function Vastgelegd({ basis: { inhoud }, beurt }: { basis: Basis; beurt: Beurt }
   const overig = kaarten.filter(([id]) => !gekozen.some(([g]) => g === id));
   const toon = ([id, inhoud]: [Kaart, ReactNode]) => inhoud && <section key={id} data-bewijs={id} aria-label={KAARTEN[id][1]}>{inhoud}</section>;
   return <div className={paginastijl.pagina}>
-    <p><strong>{aandeel.naam}</strong> · {noteringstekst(aandeel)}<br/>{peiling(inhoud, periode)}</p>
+    <p><strong>{aandeel.naam}</strong> · {noteringstekst(aandeel)}<br/>{Object.values(bestek(inhoud, periode)).join(" · ")}</p>
     <p className="muted">Vastgelegd toen je deze vraag verstuurde. Latere cijfers veranderen dit niet. Open <strong>Herkomst</strong> bij
       een bedrag voor de bronposten.</p>
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>

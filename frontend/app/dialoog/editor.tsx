@@ -16,9 +16,9 @@ const KNOPPEN = [
 ] as const;
 
 /** Een compacte editor. Enter begint een alinea, Ctrl/⌘+Enter verstuurt. De aanroeper geeft per concept een eigen `key`. */
-export function Schrijfvlak({ begin, wijzig, verstuur, klaar, openingsvraag, label }: {
+export function Schrijfvlak({ begin, wijzig, verstuur, klaar, opening, label }: {
   begin?: JSONContent; wijzig: (inhoud: JSONContent | undefined) => void; verstuur: () => void; klaar: (editor: Editor | null) => void;
-  openingsvraag: string; label: string;
+  /** De knop voor een openingsvraag; zonder `doe` kan zij nog niet. */ opening: { tekst: string; doe?: () => void }; label: string;
 }) {
   const laatste = useRef({ wijzig, verstuur });
   laatste.current = { wijzig, verstuur };
@@ -44,9 +44,9 @@ export function Schrijfvlak({ begin, wijzig, verstuur, klaar, openingsvraag, lab
     <div className={styles.werkbalk} role="toolbar" aria-label="Opmaak">
       {KNOPPEN.map(([soort, naam, teken, doe], i) => <button key={soort} type="button" aria-label={naam} title={naam}
         aria-pressed={!!aan?.[i]} disabled={!editor} onClick={() => doe(editor!)}>{teken}</button>)}
-      <button type="button" disabled={!editor} onClick={() => voegIn(editor!, openingsvraag)}>Openingsvraag invoegen</button>
+      <button type="button" disabled={!editor || !opening.doe} onClick={opening.doe}>{opening.tekst}</button>
     </div>
-    <EditorContent editor={editor}/>
+    <EditorContent editor={editor} className={styles.tekstvak}/>
   </div>;
 }
 

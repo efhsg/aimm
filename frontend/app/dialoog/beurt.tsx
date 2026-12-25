@@ -45,6 +45,7 @@ export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCi
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
         {!actief && <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
+        {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && " Controleer het via Gebruikte cijfers."}</small>}
       </div>
     </div>
   </article>;

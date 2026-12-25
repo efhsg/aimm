@@ -39,7 +39,7 @@ const met = (grens: string | undefined, tekst: string) => grens ? `${grens} ${te
 const kort = (u: Uitkomst, tekst: string) => u.grens ? TEKEN[u.grens] + tekst : tekst;
 const kasgetal = (k: Kas) => `${circa(k.kasmaat?.markeringen)}${miljoen(k.waarde)}`;
 const verschilgetal = (j: Jaar) => `${circa(j.kas.kasmaat?.markeringen)}${metTeken(Number(j.verschil.waarde), miljoen(j.verschil.waarde).replace(/^\u2212/, ""))}`;
-const vanDeKas = (a: Aandeel, kas: Kas) => met(a.grens, `${circa(kas.kasmaat?.markeringen)}${percentage(Number(a.waarde), 0)}%`);
+export const vanDeKas = (a: Aandeel, kas: Kas) => met(a.grens, `${circa(kas.kasmaat?.markeringen)}${percentage(Number(a.waarde), 0)}%`);
 /** Dividend en inkoop met hun grens, of dat zij open zijn; de eenheid staat één keer als beide bekend zijn. */
 function delen(j: Jaar) {
   const beide = SOORTEN.every(s => j[s].waarde != null);

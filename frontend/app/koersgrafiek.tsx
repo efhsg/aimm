@@ -123,7 +123,7 @@ function Verandering({ kop, verloop, venster, valuta, children }: { kop?: string
   </>;
 }
 
-const verschil = (w: string, decimalen?: number) => `${metTeken(Number(w), percentage(Math.abs(Number(w)), decimalen))}%`;
+export const verschil = (w: string, decimalen?: number) => `${metTeken(Number(w), percentage(Math.abs(Number(w)), decimalen))}%`;
 export const getalOfDeel = (w: string) => Number(w).toLocaleString("nl-NL", { maximumFractionDigits: 6 });
 
 /** Waarom de lijn later begint dan de geleverde koersen. */

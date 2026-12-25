@@ -73,6 +73,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   en staat vanzelf in de keuzelijst: de kop is de naam, de vette punten onder **Jouw focus** zijn de uitleg. Het venster van het cijferpakket
   [stelt de opdracht samen](frontend/app/duiding.tsx). De build van het scherm [keurt de bestanden](frontend/app/duidingsbestanden.ts) en stopt met de reden
   als een rolonderdeel of een van de vier velden ontbreekt. `dialoog.md` voegt toe wat alleen in een gesprek binnen AIMM geldt.
+  `kaartvraag.md` is de openingsvraag bij een gekozen kaart, voor elke rol en kaart dezelfde. [Kaartcijfers](frontend/app/dialoog/kaartcijfers.ts) kiest per kaart
+  de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.

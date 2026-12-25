@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Cijferpakket } from "./cijferpakket";
 import { Dialoog, type Oproep } from "./dialoog";
 import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen } from "./dialoog/kaarten";
@@ -28,7 +28,8 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
   const [inGesprek, meldGesprek] = useState(false);
   const [alleenLezen, zetAlleenLezen] = useState(false);
   const [oproep, roep] = useState<Oproep>();
-  const bespreek = useCallback((kaart: Gekozen) => roep({ kaart }), []);
+  const [kaarten, meldKaarten] = useState<Gekozen[]>([]);
+  const bespreking = useMemo(() => ({ inGesprek: kaarten, bespreek: (kaart: Gekozen, weg: boolean) => roep({ kaart, weg }) }), [kaarten]);
   const router = useRouter();
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
   // mij naar dat tabblad brengt.
@@ -73,11 +74,11 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
           aria-current={naam === tabblad ? "page" : undefined}>{tabbladen[naam]}</Link>)}
       </nav>
     </header>
-    <Besprekingsbron value={bespreek}>{tabblad === "prijs"
+    <Besprekingsbron value={bespreking}>{tabblad === "prijs"
       ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} alleenLezen={alleenLezen} koersperiode={koersperiode}
           werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={kiesPeriode}/>}</Besprekingsbron>
-    <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} scherm={{
+    <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} meldKaarten={meldKaarten} scherm={{
       klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
       versie: { verdienkracht: cijfers.versie, prijs: prijs.antwoord?.versie ?? null },
       inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.antwoord?.analyse ?? null, status: cijfers.status,
