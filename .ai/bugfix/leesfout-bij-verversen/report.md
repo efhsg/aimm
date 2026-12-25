@@ -105,6 +105,7 @@ lijsten en weigert elk verslag en labelbestand. De gekozen levering mist het bes
   pakket gevraagd.
 - **`broncache.sh verversen`:** de opslagklasse `Gedeeld` is beproefd met de proeven uit de tabel, het script zelf niet.
 - **Gedeelde en lokale cache:** alle negen combinaties van intact, beschadigd en ontbrekend geven de gewenste uitkomst.
+  *Gecorrigeerd:* dit geldt alleen voor het lezen, niet voor de hele verversing. Zie [Herstel van R1-F1](#herstel-van-r1-f1).
 - **Andere publicaties:** Iberdrola (ESEF-pakket 2021) en Netflix (SEC-bijlage) stoppen bij schade met de oorzaak.
   Zonder fout geven de 17 andere ondernemingen in het register dezelfde aantallen en verzoeken als de startversie. Bij de SEC
   zijn dat ook indexverzoeken voor bijlagen die in geen levering staan.
@@ -122,3 +123,26 @@ De onderdelen van `check.sh` zijn los en tegelijk gedraaid: 320 backendtests ges
   ook als de taxonomiesite het zou leveren.
 - **Eigen map van een testomgeving.** Staat een bestand daar beschadigd en in de gedeelde cache intact, dan stopt het
   verversen. De eigen map gaat bij elk lezen voor; dat is niet gewijzigd en raakt de app op `main` niet.
+
+### Herstel van R1-F1
+
+**Wat er misging.** De proef met negen combinaties riep alleen `lees` aan. Het verslag trok daaruit een conclusie over de
+hele verversing. Die klopt niet als het gedeelde bestand beschadigd is en het lokale exemplaar intact.
+
+**Wat er werkelijk gebeurt.** Herhaald met `Gedeeld.lees` en daarna `Gedeeld.bewaar_bestand`:
+
+| Gedeeld | Lokaal | Lezen | Bewaren |
+|---|---|---|---|
+| Intact | Intact, beschadigd of ontbrekend | Gedeeld exemplaar | Geslaagd |
+| Ontbreekt | Intact | Lokaal exemplaar | Geslaagd, het bestand staat daarna in de gedeelde cache |
+| **Beschadigd** | **Intact** | Lokaal exemplaar | **Geweigerd: "Beschadigd bronbestand <SHA-256> in de broncache."** |
+| Beschadigd | Beschadigd of ontbrekend | `Bronfout` | Niet bereikt |
+| Ontbreekt | Beschadigd | `Bronfout` | Niet bereikt |
+| Ontbreekt | Ontbreekt | `None`, dus de bron levert | Niet bereikt |
+
+Een intact lokaal exemplaar redt de verversing dus niet als het gedeelde bestand beschadigd is. Zij stopt bij het bewaren
+met de oorzaak. Die melding noemt de volledige SHA-256, niet de naam van het bestand bij de bron.
+
+**Besluit.** De code is niet gewijzigd. Dit gedrag bestond al op de startversie en volgt uit **Gevolg** hierboven: een
+beschadigd bestand houdt verversen tegen tot het is hersteld. Opslag vervangt of omzeilt het niet. De app op `main`
+gebruikt geen lokale cache; alleen de beheeropdracht voor de broncache kan er een meekrijgen.
