@@ -24,6 +24,23 @@ Bij het geschatte gemiddelde aantal aandelen in 2025 zag ik hoe
 aandelen. Alleen al door afronding van de invoer is 903,6 tot 907,6 miljoen mogelijk.
 Zie het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef](ontwerp/dialoog/voorbeeld.html).
 
+**Ook de live proeven met Nike en Genuine Parts zijn geslaagd.** Na het toevoegen
+van beide Amerikaanse noteringen via hun [ISIN](../.ai/bugfix/.archive/zoeken-zonder-isin/report.md)
+stelde ik in twee nieuwe Codex-sessies dezelfde vraag over het verschil in winstgroei.
+In beide antwoorden onderscheidde Codex de gerapporteerde jaarbedragen van de
+groeipercentages die AIMM daaruit berekende.
+
+| Onderneming | Boekjaren | Groei winst per aandeel | Groei groepswinst |
+|---|---|---:|---:|
+| Nike | 2022–2026 | −44,0% | −48,6% |
+| Genuine Parts | 2021–2025 | ≈ −92,5% | −92,7% |
+
+Bij Genuine Parts legde Codex uit waarom de daling per aandeel een schatting is.
+De afronding van de gerapporteerde winst per aandeel kan het groeipercentage
+merkbaar beïnvloeden. Alle zes gecontroleerde verwijzingen openden de juiste
+bronposten voor de twee groeipercentages en het gewogen gemiddelde aantal
+verwaterde aandelen in het laatste boekjaar van elke onderneming.
+
 **[Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) is uitgebracht op 25 december 2026.**
 Bij koers / winst zie ik beide reeksen uit de eigen historie, bij kas het oordeel per jaar als dat van het totaal afwijkt en
 bij rendement de bijdrage van marge en omloop in procentpunt. De kasbrug spreekt van operationele kas.
