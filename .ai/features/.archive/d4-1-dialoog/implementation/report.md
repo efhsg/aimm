@@ -95,3 +95,49 @@ Volg daarna de acceptatietest van de eigenaar. De proefscripts staan niet in Git
 - De volledige opdracht is na deze wijziging niet opnieuw letterlijk met de bewaarde modelinvoer vergeleken. Die route is ongewijzigd uit D4.
 - Het openen van **Prijs** werkt zoals voorheen de koers bij. Begon het gesprek daarvóór, dan vraagt een prijskaart eerst om
   overstappen, volgens de regels van D4.
+
+<!-- promptmanager-loop-run-trace run=774 -->
+## Runspoor AIMM #179
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #179 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #179
+- Keten: `Implementation`
+- Branch: `delivery/run-774-d4-1-dialoog` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `117808efe1fa`, spec `e687f5d432f6`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-25 03:05:21 na een positieve acceptatieproef (item #13265) en het oordeel van de Supervisor (item #13266).
+- Releasecommit: `d4dca556df3e`
+- Mergecommit: `51fc96aa0138`
+- Gedeployde commit: `51fc96aa0138`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `117808efe1fa`, spec `e687f5d432f6`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `117808efe1fa`, spec `e687f5d432f6`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `117808efe1fa`, spec `e687f5d432f6`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `178e2781bde2`, spec `e687f5d432f6`, bevindingen: 2
+  - hoog: In Chromium met aanraakbediening op 360 × 740 kreeg het tekstvak bij het hervatte Ahold-gesprek met versieverschil 0 pixels hoogte en na invoegen slechts 7 pixels, doordat de omgeslagen werkbalk alle ruimte inneemt en het tekstvak geen minimumhoogte heeft, waardoor de belegger de vraag niet kan lez…
+  - middel: Bij AD.AS op tien jaar noemt de ingevoegde vraag over Aandelen en winst per aandeel +62,1% en +92,3% zonder de op de kaart zichtbare waarschuwing dat 2020 53 weken telt en 2025 52, terwijl de vraag bij Groei dezelfde beperking wel overneemt, waardoor de belegger de groei als rechtstreeks vergelijkb…
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `117808efe1fa`, spec `e687f5d432f6`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13258): controles green in 75 s, review in 96 s
+
+### Acceptatieproeven
+
+- Versie `d4dca556df3e`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

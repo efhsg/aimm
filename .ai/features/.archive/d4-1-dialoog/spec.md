@@ -42,7 +42,7 @@ de cijfers controleren en verder schrijven zonder het gesprek te vergroten.
   Gebruik beschikbare kaartwaarden met hun status. Ontbreken ze, vraag dan
   wat nog te beoordelen is. Zonder kaart blijft de D2-vraag beschikbaar.
   Een gedeelde vraag die de rolfocus en de kaart gebruikt volstaat.
-  Vraagteksten blijven bij de [D2-inhoud](../.archive/d2-rollen-en-opdracht/spec.md#blijft-werken).
+  Vraagteksten blijven bij de [D2-inhoud](../d2-rollen-en-opdracht/spec.md#blijft-werken).
   Een nieuwe rol vraagt alleen een tekstbestand.
   Maak vóór invoegen duidelijk wanneer eerst een rol nodig is. Voeg alleen op
   verzoek in bij de cursor. Een wissel herschrijft mijn concept nooit.
@@ -56,15 +56,15 @@ de cijfers controleren en verder schrijven zonder het gesprek te vergroten.
 
 ## Grenzen
 
-Behoud [D4](../.archive/d4-geintegreerde-dialoog/spec.md), inclusief Tiptap,
+Behoud [D4](../d4-geintegreerde-dialoog/spec.md), inclusief Tiptap,
 herstel en vastgelegde beurten. Openen, invoegen en voorbeeld bekijken sturen
 niets naar Codex. Geen nieuwe financiële berekeningen of bronopvragen.
-De [klikproef](../../../docs/ontwerp/dialoog/voorbeeld.html) geeft richting.
+De [klikproef](../../../../docs/ontwerp/dialoog/voorbeeld.html) geeft richting.
 Opdrachten, citaten en verwijzingen naar afzonderlijke bedragen volgen in D4.2 en D4.3.
 
 ## Bronproef
 
-Gebruik de [Ahold-proef](../../../docs/onderzoek/duiding-d4-proef.md) met AD.AS
+Gebruik de [Ahold-proef](../../../../docs/onderzoek/duiding-d4-proef.md) met AD.AS
 uit de gedeelde cache, selectie `loop-65` nr. 2. In 2021–2025 liep de groepswinst
 van 2.246 naar 2.264 miljoen EUR en de verwaterde winst per aandeel van 2,17 naar
 2,50 EUR. Beide groeipercentages staan al op de kaart. Hergebruik de opgeslagen
