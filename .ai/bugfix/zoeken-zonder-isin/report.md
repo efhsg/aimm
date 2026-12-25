@@ -41,3 +41,48 @@ en de gedeelde cache, zonder de aandelen vooraf in de lijst te zetten.
 Controleer ook dat een onjuist of onvolledig ISIN, een andere notering of
 een bronstoring geen onbewezen koppeling oplevert. Houd een volledige treffer
 zoals AD.AS bruikbaar en controleer de gedeelde zoekroute bij beurswijziging.
+
+## Reparatie
+
+### Oorzaak
+
+`normaliseer` in `backend/aimm/noteringen.py` nam alleen het ISIN uit het zoekantwoord. EODHD laat dat
+veld leeg bij Amerikaanse aandelen, ook als het juiste ISIN de zoekterm was. Zonder ISIN gaf de server geen bewijs af.
+
+### Herstel
+
+- Is de zoekterm een volledig ISIN en mist een treffer zijn ISIN, dan vraagt de applicatie bij EODHD ID Mapping
+  welke noteringen aan precies dat ISIN hangen. Alleen een genoemde noteringscode krijgt het ISIN. Daarna
+  volgt de bestaande ondertekening. De servercontrole bij toevoegen en wijzigen is ongewijzigd.
+- Het zoeken zelf is geen bewijs: `US654106103` geeft daar ook Nike. ID Mapping geeft voor dat onvolledige
+  ISIN en voor `US6541061032` niets.
+- Een notering waarbij ID Mapping ook een ander ISIN noemt, blijft dicht. Dat geldt ook buiten de beurzen van AIMM
+  (`BEURSNAMEN`): EODHD hangt daar certificaten aan het ISIN van het aandeel, zoals `NKE.BA`, `GE.TO` en `GEOO34.SA`.
+- Zoeken op naam of ticker toont de treffer met de uitleg om op het volledige ISIN te zoeken.
+  Een storing en een niet-bevestigde koppeling hebben elk een eigen uitleg.
+
+### Bewijs op 25 december 2026, echte bron en gedeelde cache
+
+| Proef | Uitkomst |
+|---|---|
+| Gewone UI, beide aandelen vooraf niet in de lijst | Naam of ticker geeft uitleg, volledig ISIN geeft `NKE.US` en `GPC.US` in USD als keuze, met Alle beurzen en met Verenigde Staten |
+| Toevoegen en herladen | Verdienkracht toont beide uit de cache (`CIK:320187`, `CIK:40987`), zonder financiële bronopvraag |
+| Onvolledig of onjuist ISIN in de UI | Geen keuze |
+| Beurs wijzigen bij Nike | Xetra, Frankfurt en Stuttgart te kiezen, `NKE.BA` niet; na opslaan van Xetra opent Verdienkracht |
+| Alle 20 noteringen van `loop-65`, gezocht op ISIN | Alle 20 met het juiste ISIN te kiezen, waarvan 7 met een leeg ISIN-veld; `AD.AS` houdt 6 noteringen |
+| Coca-Cola, buiten `loop-65` | `KO.US` te kiezen; de identificatie geeft CIK 21344 |
+
+`test_ontbrekend_isin_alleen_na_bewijs` bewaakt met nagebootste antwoorden dat zoeken op naam, een onvolledig ISIN,
+een ontbrekende of strijdige koppeling, een certificaat en een bronstoring geen keuze opleveren.
+`check.sh` (315 tests en TypeScript) en `architectuur.sh` slagen.
+
+### Grenzen
+
+- Het bewijs komt van EODHD. ID Mapping laat het ISIN-veld bij deze aandelen zelf ook leeg; de koppeling volgt uit
+  het filter op ISIN. AIMM toetst haar niet bij een tweede leverancier.
+- Een Europese notering van een Amerikaans aandeel, zoals `NKE.XETRA`, is nu te kiezen. Zijn er nog geen cijfers van de
+  onderneming opgeslagen, dan stopt het ophalen met “Het ISIN ontbreekt en EODHD bevestigt de notering niet.” Vastgesteld
+  met de identificatie van `NKE.XETRA` en `APC.XETRA`. Ook **Opnieuw ophalen** gebruikt die identificatie. Deze
+  controle hoort bij Normalisatie en is niet verruimd. Via de Amerikaanse notering slaagt de identificatie.
+- Een storing van ID Mapping is nagebootst in de test, niet in de browser.
+- Een volledige live ophaling van jaarstukken is niet gedaan; die route is niet gewijzigd.

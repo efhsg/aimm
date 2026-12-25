@@ -13,7 +13,7 @@ type Notering = { naam: string; isin: string; ticker: string; beurs: string; val
 type Aandeel = Notering & { id: number; code: string; beursnaam: string | null };
 type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Beurskeuze = { code: string; naam: string };
-type Groep = { naam: string; isin: string; opties: Optie[] };
+type Groep = { naam: string; isin: string; opties: Optie[]; uitleg: string | null };
 type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
 
 type Concept = {
@@ -184,6 +184,8 @@ function Venster({ actie, concept, sluit, klaar }: {
 
   // De gevulde knop wijst steeds de volgende stap aan: zoeken, en na een keuze afronden.
   const kiesbaar = groepen.some(g => g.opties.some(o => o.bewijs));
+  // Eén zoekopdracht geeft elke treffer zonder ISIN dezelfde uitleg.
+  const uitleg = groepen.find(g => g.uitleg)?.uitleg;
 
   async function zoek(tekst: string, signal?: AbortSignal, beurs?: Beurskeuze) {
     zetZoeken(true);
@@ -198,7 +200,7 @@ function Venster({ actie, concept, sluit, klaar }: {
       toon(resultaat);
       const keuzes = resultaat.flatMap(g => g.opties.filter(o => o.bewijs));
       if (keuzes.length === 1) kies(keuzes[0]);
-      if (huidig && !keuzes.length) {
+      if (huidig && !keuzes.length && !resultaat.some(g => g.uitleg)) {
         meld({ soort: "info", kop: "Geen andere notering beschikbaar voor dit aandeel." });
       } else if (!resultaat.length) {
         meld({ soort: "info", kop: "Geen aandelen gevonden.", tekst: beurs
@@ -291,6 +293,7 @@ function Venster({ actie, concept, sluit, klaar }: {
           <Noteringen key={index} groep={groep} alles={!!huidig} bezig={bezig} keuze={keuze} kies={kies}/>
         ))}
       </div>
+      {uitleg && <Melding soort="info" kop={kiesbaar ? "Niet elke notering is te kiezen." : "Nog geen notering te kiezen."}>{uitleg}</Melding>}
       {uitkomst && <Melding soort={uitkomst.soort} kop={uitkomst.kop}>{uitkomst.tekst}</Melding>}
       <div className={styles.acties}>
         <button disabled={bezig} onClick={() => { dialoog.current?.close(); sluit(); }}>Annuleren</button>

@@ -1,7 +1,8 @@
 """EODHD-zoekresultaten per aandeel, met de primaire notering vooraan."""
 
 import json
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 
 # EODHD-beurscodes voor Europa en de VS (exchanges-list, 16 december 2026).
 # `US` bundelt meerdere Amerikaanse beurzen.
@@ -89,7 +90,28 @@ class Groep:
     treffers: list[Treffer] = field(default_factory=list)
 
 
-def normaliseer(inhoud: bytes) -> list[Groep]:
+def volledig_isin(tekst: str) -> str | None:
+    """De zoekterm als ISIN, of None als hij daar de vorm niet van heeft."""
+    isin = tekst.strip().upper()
+    return isin if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin) else None
+
+
+def gekoppeld(inhoud: bytes, isin: str) -> dict[str, str]:
+    """Het ISIN per noteringscode die EODHD er in ID Mapping aan koppelt.
+
+    Alleen voor de beurzen van AIMM: daarbuiten koppelt EODHD ook certificaten met een eigen ISIN, zoals NKE.BA.
+    Een notering waarbij EODHD ook een ander ISIN noemt, telt niet."""
+    antwoord = json.loads(inhoud)
+    rijen = antwoord.get("data") if isinstance(antwoord, dict) else None
+    if not isinstance(rijen, list) or not all(isinstance(r, dict) and isinstance(r.get("symbol"), str) for r in rijen):
+        raise ValueError("Ongeldige koppeling")
+    strijdig = {r["symbol"] for r in rijen if r.get("isin") not in (None, "", isin)}
+    return {r["symbol"]: isin for r in rijen
+            if r["symbol"] not in strijdig and beursnaam(r["symbol"].rpartition(".")[2])}
+
+
+def normaliseer(inhoud: bytes, koppeling: dict[str, str] | None = None) -> list[Groep]:
+    """De treffers per aandeel. `koppeling` geeft het bewezen ISIN bij een notering waar het zoeken er geen noemt."""
     rijen = json.loads(inhoud)
     if not isinstance(rijen, list) or not all(isinstance(r, dict) for r in rijen):
         raise ValueError("Ongeldig zoekantwoord")
@@ -103,6 +125,8 @@ def normaliseer(inhoud: bytes) -> list[Groep]:
 
         n = Notering(tekst("ISIN").upper(), tekst("Name"), tekst("Code"),
                      tekst("Exchange"), tekst("Currency"))
+        if not n.isin and koppeling:
+            n = replace(n, isin=koppeling.get(n.code, ""))
         ontbreekt = [label for label, waarde in (
             ("ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
             ("Beurs", n.beurs), ("Valuta", n.valuta)

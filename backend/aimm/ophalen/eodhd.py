@@ -32,6 +32,10 @@ class Eodhd:
             vraag["exchange"] = beurs
         return self._haal(f"search/{quote(tekst, safe='')}", vraag)
 
+    def koppeling(self, isin: str) -> Antwoord:
+        """De noteringen die EODHD aan precies dit ISIN koppelt, ook als het zoeken geen ISIN noemt."""
+        return self._haal("id-mapping", {"filter[isin]": isin}, seconden=10)
+
     def _haal(self, pad: str, vraag: dict[str, str] | None = None, **opties) -> Antwoord:
         query = urlencode({**(vraag or {}), "fmt": "json", "api_token": self._sleutel})
         antwoord = haal(f"{_URL}/{pad}?{query}", "EODHD", **opties)

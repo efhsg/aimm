@@ -13,6 +13,10 @@ def zoek_noteringen(tekst: str, beurs: str | None):
     return Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst, beurs)
 
 
+def zoek_koppeling(isin: str):
+    return Eodhd(os.environ["EODHD_API_KEY"]).koppeling(isin)
+
+
 def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
     if antwoord.inhoud is None:

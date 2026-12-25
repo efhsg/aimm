@@ -15,8 +15,8 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .bronlevering import bevestigingen, lever
-from .ophalen import haal_prijsbron, zoek_noteringen
-from .noteringen import ZOEKBEURZEN, Notering, beursnaam, normaliseer
+from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
+from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, volledig_isin
 from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
@@ -107,6 +107,25 @@ def beurzen():
     return [{"code": code, "naam": beursnaam(code)} for code in ZOEKBEURZEN]
 
 
+def bewijs_isin(inhoud: bytes, tekst: str):
+    """De treffers, en waarom een treffer zonder ISIN niet te kiezen is. Alleen het volledige ISIN uit de zoekterm
+    kan een ontbrekend ISIN aanvullen, en alleen als EODHD de notering daaraan koppelt."""
+    groepen = normaliseer(inhoud)
+    if all(groep.isin for groep in groepen):
+        return groepen, None
+    isin = volledig_isin(tekst)
+    if not isin:
+        return groepen, "EODHD noemt hier geen ISIN. Zoek op het volledige ISIN van het aandeel om de notering te kunnen kiezen."
+    antwoord = zoek_koppeling(isin)
+    try:
+        if antwoord.inhoud is None:
+            raise ValueError(antwoord.fout)
+        koppeling = gekoppeld(antwoord.inhoud, isin)
+    except ValueError:
+        return groepen, f"AIMM kon niet controleren of {isin} bij deze notering hoort. Probeer het later opnieuw."
+    return normaliseer(inhoud, koppeling), f"Niet bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."
+
+
 @app.get("/api/v1/aandelen/zoeken")
 def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, beurs: str | None = None):
     if beurs is not None and beurs not in ZOEKBEURZEN:
@@ -125,7 +144,7 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
     if antwoord.inhoud is None:
         raise HTTPException(502, "Zoeken mislukt.")
     try:
-        groepen = normaliseer(antwoord.inhoud)
+        groepen, uitleg = bewijs_isin(antwoord.inhoud, tekst)
     except ValueError:
         raise HTTPException(502, "Zoeken mislukt.") from None
 
@@ -141,7 +160,8 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
             opties.append({**asdict(treffer), "beursnaam": beursnaam(n.beurs),
                            "bewijs": None if treffer.ontbreekt else handtekening(n)})
         if opties:
-            resultaat.append({"naam": groep.naam, "isin": groep.isin, "opties": opties})
+            resultaat.append({"naam": groep.naam, "isin": groep.isin, "opties": opties,
+                              "uitleg": None if groep.isin else uitleg})
     return resultaat
 
 
