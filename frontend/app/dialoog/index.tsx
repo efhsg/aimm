@@ -351,7 +351,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         <button type="button" onClick={() => stapOver(geweigerd.kaart)}>Overstappen en toevoegen</button></span>}>{geweigerd.reden}</Melding>
         : verschil && (verschil.versie || verschil.periode) && <Regel knop="Overstappen" doe={() => stapOver()}>
           {verschil.periode && <>Scherm <strong>{schermperiode} jaar</strong>, gesprek <strong>{periode} jaar</strong>. </>}
-          {verschil.versie && "Het scherm toont andere cijfers of waarschuwingen. De peildata staan bovenaan."}</Regel>}
+          {verschil.versie && `Het scherm toont andere cijfers of waarschuwingen.${verschil.periode ? "" : " De peildata staan bovenaan."}`}</Regel>}
       {overgestapt && <Regel knop="Toch de eerdere cijfers" doe={() => pas({ basis: undefined, periode: undefined })}>
         Je stapt over op de cijfers van het scherm. Eerdere cijfers zijn dan historie.</Regel>}
       {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}

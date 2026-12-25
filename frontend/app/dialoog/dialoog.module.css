@@ -265,6 +265,21 @@
   text-decoration: underline;
 }
 
+/* Smal slaat de bediening om en vraagt zij meer hoogte; dan wijkt het gesprek, niet het schrijfvlak. */
+@media (max-width: 700px) {
+  .verloop {
+    min-height: 25%;
+  }
+
+  .bijVraag {
+    min-height: 20%;
+  }
+
+  .bijVoorvertoning {
+    min-height: 15%;
+  }
+}
+
 /* Bij weinig ruimte krimpen de vraag en de voorvertoning, zodat rol, selectie en Verstuur in beeld blijven. */
 .schrijfdeel {
   display: flex;
@@ -278,10 +293,6 @@
 
 .schrijfdeel > * {
   flex: none;
-}
-
-.schrijfdeel > .schrijfvlak {
-  flex: 0 1 auto;
 }
 
 .schrijfdeel > .voorvertoning {
@@ -357,23 +368,19 @@
   font-size: var(--fs-2);
 }
 
+/* Werkbalk en tekstvak zijn elk een eigen deel van het schrijfdeel: alleen de tekst krimpt, tot haar eigen minimum,
+   hoeveel regels de werkbalk ook telt. */
 .schrijfvlak {
-  display: flex;
-  flex-direction: column;
-  min-height: 4.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-}
-
-.schrijfvlak:focus-within {
-  border-color: var(--focus);
+  display: contents;
 }
 
 .werkbalk {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
+  border-bottom-color: var(--border-subtle);
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .werkbalk button {
@@ -399,8 +406,13 @@
 }
 
 .tekstvak {
+  flex: 0 1 auto;
+  min-height: 2.5rem;
   max-height: 14rem;
   overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .tekstvak:focus-within {

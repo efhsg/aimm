@@ -28,13 +28,44 @@ groeikaart, rol gekozen, lege editor, details dicht. Hoogte van **Verloop van he
 
 | Stand | Schermperiode gelijk | Scherm 10 jaar, gesprek 5 jaar |
 |---|---:|---:|
-| Naast de cijfers | 398 van 692 px (58%) | 360 van 692 px (52%) |
-| Vergroot | 481 van 768 px (63%) | 443 van 768 px (58%) |
+| Naast de cijfers | 399 van 692 px (58%) | 361 van 692 px (52%) |
+| Vergroot | 482 van 768 px (63%) | 444 van 768 px (58%) |
 
-Een eerdere versie haalde naast de cijfers met periodeverschil 48%. De aanname was dat het minimum van het schrijfvlak
-naast elke melding paste. Het lege schrijfvlak is nu lager en de opmaak borgt de helft zolang de editor leeg is. Met de melding
-over andere cijfers is het 355 px (51%). In deze standen bleven rol, selectie, editor en **Verstuur** in beeld.
+De melding over andere cijfers, met of zonder periodeverschil, laat naast de cijfers 356 px (51%) over. In al deze standen waren
+rol, selectie, tekstvak en **Verstuur** volledig in beeld, zonder schuiven. De opmaak borgt de helft zolang de editor leeg is.
 Bij een lange vraag houdt het gesprek 35% en schuift de vraag in haar eigen vlak.
+
+## Herstel na review 1
+
+**R1-F1, aanname: de bediening rond de tekst telt één regel.** Zij besliste op drie plekken: het minimum van het schrijfvlak
+gold voor werkbalk en tekst samen, het tekstvak had zelf geen minimum en het gesprek hield ook op een smal scherm een vast
+aandeel vast. Een omgeslagen werkbalk nam zo alle ruimte. Dezelfde aanname gaf eerder 48% naast de cijfers bij de
+periodemelding. Werkbalk en tekstvak zijn nu aparte delen van het schrijfdeel. Alleen de tekst krimpt, tot haar eigen minimum.
+Tot 700 px breed wijkt het gesprek tot 25%, of 20% bij een ingevulde vraag.
+
+Hervat gesprek met AD.AS en versieverschil, 360 × 740 met aanraakbediening, werkbalk op twee regels:
+
+| Editor | Was | Nu | Gesprek |
+|---|---:|---:|---:|
+| Leeg | 0 px | 40 px | 226 px |
+| Openingsvraag ingevoegd | 7 px | 118 px, schuift binnen het vak | 148 px |
+
+Verder typen lukte. Rol, selectie, tekstvak en **Verstuur** stonden volledig in beeld.
+
+**R1-F2, aanname: de status bij een los cijfer is alles wat de kaart voorbehoudt.** Zij besliste in `kaartcijfers.ts` voor elke
+kaart met een voorbehoud over de vergelijking als geheel. De vraag neemt dat voorbehoud nu in de woorden van de kaart over:
+
+| Kaart | Voorbehoud in de vraag |
+|---|---|
+| Aandelen en winst per aandeel | Alles onder **Let op** |
+| Groei van omzet tot winst | Verschil in winstbasis tussen groepswinst en winst per aandeel |
+| Herinvestering | Waardoor de geschatte vervangingsbehoefte te hoog kan zijn |
+| Prijs door de jaren | Een onbevestigd begin van de notering |
+
+AD.AS over tien jaar geeft bij Aandelen +62,1% en +92,3% met “Let op: Een vergoeding op andere instrumenten is niet
+uitgesloten. 2020 telt 53 weken, 2025 telt er 52. Dit zegt niet of de inkoop goed geprijsd was.” Dat is letterlijk de tekst van
+de kaart. Groei houdt “beperkt vergelijkbaar” bij beide percentages. Herinvestering is ook gezien. De voorbehouden bij Groei
+en Prijs door de jaren komen bij AD.AS niet voor en zijn niet in de browser gezien.
 
 ## Gezien in de browser
 

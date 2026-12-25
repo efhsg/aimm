@@ -4,7 +4,7 @@ import { KOERSBEGIN, verschil } from "../koersgrafiek";
 import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
 import { overPeriode } from "../verdienkracht";
-import { ONZEKER, beperkt, groeitekst } from "../verdienkracht/groei";
+import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
 import type { Uitkomst } from "../verdienkracht/model";
@@ -115,6 +115,17 @@ const CIJFERS: Record<Kaart, (bron: Bron) => Cijfer[]> = {
   },
 };
 
+/** Wat de kaart als geheel bij deze cijfers voorbehoudt, in haar eigen woorden. */
+const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
+  groei({ analyse, periode }) {
+    const g = analyse?.groei?.perioden[periode];
+    return g ? basisverschillen(g) : [];
+  },
+  aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],
+  herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.voorbehoud],
+  prijshistorie: ({ a }) => [a?.begin.soort === "onbevestigd" && "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen."],
+};
+
 const verhoudingstekst = (v: { waarde?: string; grens?: string; niet_zinvol?: boolean }, eenheid = "") =>
   v.waarde != null ? begrensd(v, punt(v.waarde) + eenheid) : v.niet_zinvol ? "niet zinvol" : undefined;
 
@@ -127,7 +138,9 @@ const koersWinst = (a: Bron["a"]): Cijfer => {
 /** De openingsvraag bij één kaart, op de cijfers van het gesprek en met de focus van de rol. */
 export function kaartvraag(duiding: Duiding, rol: Rol, kaart: Gekozen, inhoud: Basisinhoud, gespreksperiode: number) {
   const { cijfers, prijs, periode } = uitBasis(inhoud, gespreksperiode);
-  const lijst = CIJFERS[kaart.id]({ analyse: cijfers.volledig && overPeriode(cijfers.volledig, periode), a: prijs.passend?.analyse, periode, keuze: kaart.keuze });
+  const bron = { analyse: cijfers.volledig && overPeriode(cijfers.volledig, periode), a: prijs.passend?.analyse, periode, keuze: kaart.keuze };
+  const lijst = CIJFERS[kaart.id](bron);
+  const letOp = VOORBEHOUD[kaart.id]?.(bron).filter(Boolean).join(" ").replace(/\.$/, "");
   return stelKaartvraag(duiding, rol, { kaart: kaart.naam, open: lijst.some(([, tekst]) => !tekst),
-    cijfers: lijst.map(([naam, tekst]) => `${naam.trim()}: ${tekst ?? "open"}`).join("; ") });
+    cijfers: lijst.map(([naam, tekst]) => `${naam.trim()}: ${tekst ?? "open"}`).join("; ") + (letOp ? `. Let op: ${letOp}` : "") });
 }
