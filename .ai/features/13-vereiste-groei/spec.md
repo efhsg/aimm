@@ -106,9 +106,13 @@ Berekend op 25 december 2026.
   ≈ 123.617 ÷ 5 miljoen USD bij een beurswaarde van 267.577 miljoen USD.
 - **Netflix.** Het [cijferpakket](../../../docs/onderzoek/duiding-d2-proef/pakketten/netflix-10-jaar.md)
   geeft 9.461,053 miljoen USD in 2025 en gemiddeld 6.231,789 miljoen USD over 2022–2025.
-  Beide bedragen zijn vóór aflossing van financiële leases. Aftrek van die aflossing zou
-  de vereiste groei verhogen.
+  De tegel Kasrendement leidt de aflossing van financiële leases over 2021–2025
+  inmiddels af als nul uit de leasetoelichting. In SEC-indiening 0001065280-26-000034
+  bedraagt de totale leasekost over 2025 710,961 miljoen USD, gelijk aan de operationele
+  leasekosten van 503,637 miljoen USD plus de kortlopende leasekosten van 207,324 miljoen USD.
   Voor de beurswaarde op 21 december rekenen we met 63,07 USD × 4.106.325.903 aandelen.
+- **TotalEnergies.** Bij TTE.PA ontbreken leasebetalingen en betaalde rente in de kasanalyse.
+  De tegel Kasrendement vermeldt "vóór leasebetalingen en betaalde rente".
 - **Ahold Delhaize.** De kas uit het kengetallenonderzoek bedraagt 2.378 miljoen EUR in 2025
   en gemiddeld 1.988 miljoen EUR over 2021–2025 bij een [beurswaarde](../../../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) van 31.882 miljoen EUR.
   Volgens [06a](../.archive/06a-kas-na-leases/spec.md) blijft 598 miljoen EUR aan ontvangen
@@ -138,13 +142,15 @@ vast in de broncache.
 1. **Shell Amsterdam.** Ik zie twee regels met vier percentages. Voor 8% reken ik beide na
    met (0,08 × beurswaarde − kas) ÷ (beurswaarde + kas) in procenten. De eigen groei is
    −3,2% voor de groepswinst en 3,9% voor de winst per aandeel.
-2. **Netflix.** Bij beide regels zie ik "vóór aflossing van financiële leases".
-   Is de uitkomst hoger dan de getoonde Amerikaanse rente, dan staat er "Meer dan
+2. **Netflix.** Bij beide regels zie ik "afgeleid uit toelichting", overeenkomstig de
+   tegel Kasrendement. Is de uitkomst hoger dan de getoonde Amerikaanse rente, dan staat er "Meer dan
    de rente" met de uitleg. Bij 63,07 USD en 5,04% rente geldt dat op de kas van 2025
    voor 9% en 10% en op de gemiddelde kas over 2022–2025 voor 8%, 9% en 10%.
-   Bij de overige percentages staat "Overschrijding van de rente niet uitgesloten".
+   Bij de overige percentages staat geen waarschuwing voor een ontbrekende leaseaflossing.
    Bij de eigen groei zie ik 2021–2025 met per jaar 21,0% groei van de groepswinst
    en 22,5% groei van de winst per aandeel.
+   **TotalEnergies.** Bij beide regels zie ik "vóór leasebetalingen en betaalde rente".
+   Bij elk percentage op of onder de getoonde rente staat "Overschrijding van de rente niet uitgesloten".
 3. **Ahold Delhaize.** Bij 36,52 EUR reken ik bij 10% op de kas van 2025 ≈ 2,4% na
    en op de gemiddelde kas ≈ 3,54%. Bij die tweede regel zie ik 598 miljoen EUR aan
    niet in te delen ontvangsten over 2021–2025. Met die ontvangsten reken ik ≈ 3,18% na.
