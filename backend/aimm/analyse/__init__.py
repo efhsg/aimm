@@ -1,6 +1,6 @@
 """Verdienkracht volgens het opgeslagen model, en de prijs van een notering (`prijs`)."""
 
-from ..boekjaren import MAX_BOEKJAREN
+from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from . import banken, ondernemingen, verzekeraars
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
@@ -25,7 +25,8 @@ def prijs(reeks: dict | None, gegevens: dict) -> dict:
     op_boekwaarde = bool(model and model.PRIJS_OP_BOEKWAARDE)
     verdienkracht = analyseer(reeks) if model and not op_boekwaarde else {}
     aandeelhouders = model.aandeelhouderswinst(reeks) if model and not op_boekwaarde else None
-    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde, aandeelhouders)
+    winstgroei = model.winstgroei(verdienkracht, reeks, PRIJSJAREN) if model and not op_boekwaarde else None
+    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde, aandeelhouders, winstgroei)
 
 
 def prijs_verouderd(uitkomst, reeks, gegevens):

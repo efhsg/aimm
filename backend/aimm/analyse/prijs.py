@@ -21,12 +21,13 @@ from .boekwaarde import verhoudingen
 from .kasstroom import gemiddelde
 from .kerncijfers import MAANDEN
 from .uitkering import uitkering
+from .vereistegroei import vereiste_groei
 
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 23
+PRIJSVERSIE = 24
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -48,19 +49,19 @@ def _herkomst(reeks, gegevens, analyseversie):
             "jaarcijfers": reeks and reeks.get("opgehaald_op"),
             "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
-                         for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin")}}
+                         for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")}}
 
 
 def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie: int, op_boekwaarde: bool,
-          aandeelhouders: dict | None = None) -> dict:
+          aandeelhouders: dict | None = None, winstgroei: dict | None = None) -> dict:
     """De uitkomst voor één notering uit de opgeslagen jaarcijfers en de genormaliseerde gegevens bij de notering.
     `verdienkracht` is de analyse van dezelfde jaarcijfers; daaruit komt de kas. Met `op_boekwaarde` staat de koers
     tegenover de boekwaarde in plaats van de kas. `aandeelhouders` geeft per boekjaar de winst voor gewone
-    aandeelhouders en van het laatste boekjaar het aantal aandelen."""
-    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders), "basis": _herkomst(reeks, gegevens, analyseversie)}
+    aandeelhouders en van het laatste boekjaar het aantal aandelen, `winstgroei` de eigen groei van de winst."""
+    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, winstgroei), "basis": _herkomst(reeks, gegevens, analyseversie)}
 
 
-def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders):
+def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, winstgroei):
     model = reeks and reeks["model"]
     gegevens = dict(gegevens)
     verloop = _verloop(gegevens.pop("reeks"), gegevens.pop("dividend"), gegevens["koers"].get("valuta"))
@@ -87,8 +88,10 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders):
     gemiddeld = _gemiddelde_winst(gegevens["historie"], winst, koers, eenheid, gegevens, verloop["punten"], aandeelhouders)
     historie = _historie(gegevens.pop("historie"), koers, eenheid, gegevens["splitsingen"])
     gegevens["wisselkoers"] = wissel
+    vereist = vereiste_groei(kas, gegevens.pop("rente", None), koers_winst, winst.get("boekjaar"), winstgroei or zonder)
     return {"model": model, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
-            "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas, "uitkering": uitgekeerd}
+            "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas, "uitkering": uitgekeerd,
+            "vereiste_groei": vereist}
 
 
 def _verloop(reeks, dividend, valuta):

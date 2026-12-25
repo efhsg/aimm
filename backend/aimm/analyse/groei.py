@@ -22,13 +22,47 @@ def groei(jaren, winsten, onbereikbaar, perioden=(5, 10)):
     reden waarom dat niet vaststaat."""
     if not jaren or not all("jaar" in rij for rij in jaren):
         return None
-    gemist = {b["boekjaar"] for b in onbereikbaar if b["soort"] == "jaarverslag"}
+    gemist = _gemist(onbereikbaar)
     per_aandeel = _per_aandeel([rij["jaar"] for rij in jaren[-max(perioden):]], winsten, gemist)
     punten = {rij["jaar"]: {"omzet": _omzet(rij, gemist), "resultaat": _resultaat(rij, gemist), "groepswinst": _groepswinst(rij, gemist),
                             "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren[-max(perioden):]}
     return {"winst_per_aandeel": {str(jaar): {k: v for k, v in punt.items() if k not in ("afronding", "breuken")}
                                   for jaar, punt in per_aandeel.items()},
             "perioden": {str(n): _periode({jaar: punten[jaar] for jaar in list(punten)[-n:]}) for n in perioden}}
+
+
+def winstgroei(verdienkracht, reeks, aantal):
+    """De groei per jaar van groepswinst en winst per aandeel van het eerste naar het laatste van de laatste `aantal` boekjaren.
+
+    Anders dan `groei` hangt zij niet van de omzet af: is die open, dan blijft de groei van de winst staan. Een
+    boekjaar dat in de jaarcijfers ontbreekt, is geen begin of einde."""
+    jaren = (verdienkracht.get("jaren") or ())[-aantal:]
+    if not jaren or not all("jaar" in rij for rij in jaren):
+        return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met winst."}
+    gemist, winsten = _gemist(reeks.get("onbereikbaar") or ()), (reeks.get("per_aandeel") or {}).get("boekjaren", ())
+    per_aandeel = _per_aandeel([rij["jaar"] for rij in jaren], winsten, gemist)
+    punten = {rij["jaar"]: {"groepswinst": _groepswinst(rij, gemist), "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren}
+    bekend = [rij["jaar"] for rij in jaren if rij.get("verslag")]
+    if len(bekend) < 2:
+        return {"reden": "De groei van de winst vraagt minstens twee boekjaren met jaarcijfers."}
+    van, tot = bekend[0], bekend[-1]
+    return {"van": van, "tot": tot, "buiten": [jaar for jaar in punten if not van <= jaar <= tot],
+            **{veld: _per_jaar(van, punten[van][veld], tot, punten[tot][veld], veld) for veld in ("groepswinst", "per_aandeel")}}
+
+
+def _per_jaar(van, begin, tot, eind, veld):
+    uitkomst = {k: v for k, v in vergelijk(van, begin, tot, eind, veld).items() if k != "grenzen"}
+    if totaal := uitkomst.pop("groei", None):
+        uitkomst["per_jaar"] = str(((1 + Decimal(totaal) / 100) ** (1 / Decimal(tot - van)) - 1) * 100)
+    return {**uitkomst, "begin": _punt(begin), "eind": _punt(eind)}
+
+
+def _punt(punt):
+    return {k: punt[k] for k in ("bedrag", "valuta", "basis", "status", "basis_onzeker") if k in punt}
+
+
+def _gemist(onbereikbaar):
+    return {b["boekjaar"] for b in onbereikbaar if b["soort"] == "jaarverslag"}
 
 
 # ---------------------------------------------------------------- de bedragen per boekjaar

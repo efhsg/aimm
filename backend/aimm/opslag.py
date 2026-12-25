@@ -954,6 +954,10 @@ class Aandelen:
                 PRIMARY KEY (aandeel, code)
             );
         """)
+        # De rente hoort bij een valuta: elk aandeel met kas in die valuta gebruikt hetzelfde bestand.
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS rentebronnen (bron text PRIMARY KEY, opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL)
+        """)
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -1029,6 +1033,24 @@ class Prijzen:
             INSERT INTO prijzen VALUES (%s, %s, %s)
             ON CONFLICT (aandeel, code) DO UPDATE SET uitkomst = excluded.uitkomst
         """, (aandeel, code, Jsonb(uitkomst)))
+
+
+class Renten:
+    """Per valuta het laatst geslaagde bestand met de rente op staatsleningen, los van noteringen, jaarcijfers en broncache."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def bronnen(self):
+        return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db.execute("SELECT * FROM rentebronnen")}
+
+    def bewaar(self, bron, bestand):
+        """Vervang het bestand, behalve als intussen een nieuwer bestand is bewaard."""
+        self.db.execute("""
+            INSERT INTO rentebronnen VALUES (%s, %s, %s)
+            ON CONFLICT (bron) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud
+            WHERE rentebronnen.opgehaald_op <= excluded.opgehaald_op
+        """, (bron, bestand.opgehaald_op, bestand.inhoud))
 
 
 class Jaarcijfers:

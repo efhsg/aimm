@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
-from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
+from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
@@ -461,21 +461,25 @@ dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
 
 @app.post("/api/v1/aandelen/{id}/prijs")
 def open_prijs(id: int, code: str):
-    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering op, nooit jaarstukken.
+    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken.
     Elke stap rekent met wat de vorige heeft opgeslagen."""
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
         if sleutel := Jaarcijfers(db).onderneming(id):
             werk_bij(db, sleutel)
-        reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code)
+        reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code) | Renten(db).bronnen()
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
-    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering), bestanden, *notering[:2])
+    rente = normalisatie.rentebron(reeks, datetime.now(TIJDZONE).date())
+    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering) | rente, bestanden, *notering[:2])
     with verbinding() as db:
         controleer_notering(db, id, code)
         prijzen = Prijzen(db)
         for bron, bestand in nieuw.items():
-            prijzen.bewaar_bron(id, code, bron, bestand)
+            if bron in rente:
+                Renten(db).bewaar(bron, bestand)
+            else:
+                prijzen.bewaar_bron(id, code, bron, bestand)
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
         uitkomst = _bereken_prijs(db, id, *notering)
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
@@ -484,7 +488,8 @@ def open_prijs(id: int, code: str):
 def _bereken_prijs(db, id, isin, code, valuta):
     """Bereken en bewaar Prijs uit de opgeslagen bestanden en jaarcijfers, zonder bronvraag."""
     prijzen, reeks = Prijzen(db), _actuele_reeks(db, id)
-    prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(prijzen.bronnen(id, code), reeks, isin, code, valuta))
+    prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(
+        prijzen.bronnen(id, code) | Renten(db).bronnen(), reeks, isin, code, valuta))
     prijzen.bewaar_uitkomst(id, code, analyse.prijs(reeks, prijzen.gegevens(id, code)))
     return prijzen.uitkomst(id, code)
 
@@ -513,7 +518,10 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
         soort, identificatie = bronnen[bron]
         try:
             bestand = haal_prijsbron(soort, identificatie)
-            normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
+            if soort == "rente":
+                normalisatie.controleer_rente(bestand, identificatie[0])
+            else:
+                normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
             return bron, bestand, None
         except (KeyError, TypeError, ValueError) as fout:
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
