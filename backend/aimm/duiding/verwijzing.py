@@ -26,9 +26,12 @@ def lijst(verwijzingen):
     """De links als tekst: per kaart en begrip de jaren met hun waarde, zoals de specialist ze overneemt."""
     kaarten = {}
     for sleutel, c in verwijzingen.items():
-        geschat = " (geschat)" if "geschat" in c["tekst"] and "≈" not in _waarde(c) else ""
+        # Tussen haakjes hoort "berekend" bij een ander getal in dezelfde regel.
+        berekend = any(deel.startswith("berekend") for deel in c["tekst"].split(" · "))
+        geschat = "geschat" in c["tekst"] and "≈" not in _waarde(c)
+        status = ", ".join([*["berekend"] * berekend, *["geschat"] * geschat])
         kaarten.setdefault(c["kaart"], {}).setdefault(c["begrip"], []).append(
-            f"{c['jaar']} [{_waarde(c)}](aimm:{sleutel}){geschat}".strip())
+            f"{c['jaar']} [{_waarde(c)}](aimm:{sleutel}){f" ({status})" if status else ""}".strip())
     return "\n\n".join("\n".join([f"{kaart}:", *(f"- {begrip}: {'; '.join(jaren)}" for begrip, jaren in begrippen.items())])
                        for kaart, begrippen in kaarten.items())
 

@@ -285,7 +285,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
         {deel.grenzen && ` · door afronding tussen ${deel.grenzen[0] == null ? "onbekend" : verandering(deel.grenzen[0], 2)} en ${deel.grenzen[1] == null ? "onbekend" : verandering(deel.grenzen[1], 2)}`}</li>}
       <li {...cijfer("Betaald voor inkoop", j.jaar, { status: j.inkoop.waarde != null && ((inkoop.feiten?.length ?? 0) > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd") })}>Betaald voor inkoop · {j.inkoop.waarde == null ? `open · ${j.inkoop.reden}` : `${miljoenbedrag(j.inkoop.waarde)} ${j.inkoop.valuta} · vóór verrekening van uitgifte`}
         {j.maat.reden && ` · deel van de winst open · ${j.maat.reden}`}
-        {(j.maat.waarde != null || j.maat.verlies) && ` · ${j.maat.verlies ? "verlies, dus geen percentage" : `${maattekst(j.maat, 1)} van de winst`}`}
+        {(j.maat.waarde != null || j.maat.verlies) && ` · ${j.maat.verlies ? "verlies, dus geen percentage" : `${maattekst(j.maat, 1)} van de winst (berekend)`}`}
         {!!(inkoop.feiten?.length || inkoop.mogelijk?.length || inkoop.uitleg) && <Bron naam={`inkoop ${j.jaar}`}>
           {inkoop.verslag && <p>Volgens {inkoop.verslag}.</p>}{inkoop.uitleg && <p>{inkoop.uitleg}</p>}
           {inkoop.feiten?.map(f => <Winstbron key={f.begrip} feit={f}/>)}
