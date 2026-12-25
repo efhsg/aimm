@@ -175,3 +175,67 @@ citeren is. De proefscripts staan niet in Git. Er is geen automatische test toeg
 - Alleen cijfers met een eigen plek op een kaart zijn te kiezen. Conclusies en grafiekpunten zonder bedrag niet.
 - Een getal dat ik zelf typ of met een openingsvraag invoeg, is gewone tekst en wordt niet gecontroleerd.
 - Is een cijfer op meer kaarten te zien, dan staat het per kaart in de keuzelijst.
+
+<!-- promptmanager-loop-run-trace run=777 -->
+## Runspoor AIMM #182
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #182 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #182
+- Keten: `Implementation`
+- Branch: `delivery/run-777-d4-2-editor` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `67b0be0a093e`, spec `d7f7dac1c35a`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-25 04:55:21 na een positieve acceptatieproef (item #13323) en het oordeel van de Supervisor (item #13324).
+- Releasecommit: `a7132ac06b54`
+- Mergecommit: `b3a1815f189c`
+- Gedeployde commit: `b3a1815f189c`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67b0be0a093e`, spec `d7f7dac1c35a`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67b0be0a093e`, spec `d7f7dac1c35a`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67b0be0a093e`, spec `d7f7dac1c35a`
+- Eerdere controlerondes: 4
+
+### Hoofdbranch
+
+- Hoofdbranch `087ddd40cb19` samengevoegd vóór de review: merge `50cd3c0b5a98`
+- Controles op het samengevoegde resultaat (item #13282): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `0de3c19e5f53`, spec `d7f7dac1c35a`, bevindingen: 5
+  - hoog: De server vergelijkt de verwijzing uitsluitend met een tweede door de browser aangeleverde beschrijving, waardoor ik bij de echte Ahold-basis in de voorvertoning 905,6 miljoen als rechtstreeks gerapporteerd kon laten gelden zonder enig voorbehoud, zodat een foutieve rapportage of gewijzigd verzoek …
+  - hoog: De herkomst wordt afgeleid uit de HTML direct binnen het gekozen element, waardoor bij Shell voor de groei van het bedrijfsresultaat van 22.283 naar 27.582 miljoen USD in de voorvertoning uitsluitend de kaartnaam meegaat, terwijl de jaarbedragen wel tonen dat AIMM rente terugtelt en andere baten ui…
+  - middel: De controle verwijdert ook betekenisvolle tekens uit de aangeleverde passage en het antwoord, waardoor de rechtstreeks beproefde wijziging van ‘De marge is ~5%.’ naar ‘De marge is 5%.’ wordt geaccepteerd en een aangepast of geplakt citaat een benadering als exacte uitspraak aan de specialist kan to…
+  - middel: Na de overstap van vijf naar tien jaar bij Ahold opende de vervallen verwijzing naar het aantal aandelen van 2025 de herkomst van de nieuwe tienjaarsbasis doordat alleen de cijfer-ID wordt opgezocht, waardoor bij een gewijzigde levering de belegger een oude waarde aan nieuwe bronposten kan toetsen.
+  - middel: In de browser verscheen een aanname met de cursor aan het einde van het eerste opsommingspunt achter het tweede punt doordat blokken altijd na de volledige lijst worden ingevoegd, waardoor de aanname bij de verkeerde uitspraak kan komen te staan en de gevraagde leesvolgorde verloren gaat.
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `3957004bb69a`, spec `d7f7dac1c35a`, bevindingen: 2
+  - middel: Door mee.slice(-1) krijgt Shells geschatte kas-winstverhouding van 105,0% alleen de herkomst van 2021 met 2.928 miljoen USD aan onduidelijke ontvangsten, terwijl het volledige pakket over 2021–2025 16.458 miljoen vermeldt en uitlegt waarom de conclusie standhoudt, waardoor de belegger bij het ingev…
+  - middel: De selectie en servercontrole herkennen een losstaand minteken onvoldoende, waardoor de rechtstreeks beproefde selectie ‘5%’ uit ‘De marge is − 5%.’ wordt geaccepteerd en een belegger bij een specialist die een spatie na het minteken gebruikt onbedoeld een negatieve marge als positief kan laten toe…
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `deb5bbb72834`, spec `d7f7dac1c35a`, bevindingen: 1
+  - middel: De selectie en servercontrole behandelen een spatie binnen een getal als woordgrens, waardoor bij een specialist die duizendtallen met een smalle spatie groepeert de rechtstreeks beproefde selectie ‘250 miljoen EUR.’ uit ‘De kasstroom was − 1 250 miljoen EUR.’ als geldig citaat meegaat en de tegens…
+  - Tegelijk met de controles (item #13298): controles green in 51 s, review in 68 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `862dd2600cb5`, spec `d7f7dac1c35a`, bevindingen: 1
+  - middel: De herkenning van duizendtallen sluit een voorafgaande letter uit, waardoor bij een specialist die de valutacode direct voor het bedrag schrijft zowel Chromium als de server de beproefde selectie ‘250 miljoen.’ uit ‘De kasstroom was − EUR1 250 miljoen.’ als volledig citaat doorgeven en de tegenstem…
+  - Tegelijk met de controles (item #13309): controles green in 46 s, review in 60 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `67b0be0a093e`, spec `d7f7dac1c35a`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13316): controles green in 46 s, review in 47 s
+
+### Acceptatieproeven
+
+- Versie `6f4ee1098e88`: AFKEUREN
+- Versie `a7132ac06b54`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

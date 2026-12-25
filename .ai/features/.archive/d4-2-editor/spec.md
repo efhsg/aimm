@@ -13,14 +13,14 @@ welke woorden van mij zijn, wat de specialist eerder zei en wat AIMM kan staven.
 
 Een ingevoegde opdracht is gewone vraagtekst. Ik kan die bewerken en versturen,
 ook als de opdrachtenlijst intussen wijzigt. Pas het
-[dialoogontwerp](../../../docs/ontwerp/dialoog/design.md#verrijking-in-de-editor)
+[dialoogontwerp](../../../../docs/ontwerp/dialoog/design.md#verrijking-in-de-editor)
 hierop aan. Schrap voor ingevoegde opdrachten het bewaren van de opdrachtversie
 en de controle bij verzending.
 
 ## Eén editor voor de volgende beurt
 
 Bouw voort op de compacte D4.1-editor en de
-[contextkeuze uit het ontwerp](../../../docs/ontwerp/dialoog/design.md#verrijking-in-de-editor).
+[contextkeuze uit het ontwerp](../../../../docs/ontwerp/dialoog/design.md#verrijking-in-de-editor).
 Volg de bediening van PromptManager met AIMM-eigen rollen en gegevens.
 Elke keuze is via een zichtbare bediening en toetsenbord bereikbaar, ook op mobiel.
 
@@ -58,7 +58,7 @@ Elke keuze is via een zichtbare bediening en toetsenbord bereikbaar, ook op mobi
 
 ## Grenzen en bronproef
 
-Gebruik de [Ahold-proef](../../../docs/onderzoek/duiding-d4-proef.md) uit de
+Gebruik de [Ahold-proef](../../../../docs/onderzoek/duiding-d4-proef.md) uit de
 gedeelde cache, AD.AS, selectie `loop-65` nr. 2. Het gewogen gemiddelde aantal
 aandelen in 2025 is **geschat** op ≈ 905,6 miljoen. Mijn aanname dat de
 inkoop waarde creëerde volgt daar niet uit. De inkoopprijs ontbreekt.
