@@ -1,6 +1,6 @@
 # Twee aandelen naast elkaar
 
-**Status:** concept
+**Status:** accepted
 
 ## Resultaat
 
@@ -16,6 +16,11 @@ van beide eigen pagina's.
 
 Alle cijfers komen uit de uitkomsten die AIMM al heeft opgeslagen. Er is geen
 nieuwe bron en geen nieuwe berekening nodig.
+
+Vóór deze stap herstelt Analyse afzonderlijk het voorbehoud bij rendement
+wanneer deelnemingswinst buiten het afgeleide bedrijfsresultaat blijft maar
+de deelnemingen wel in het aangewende kapitaal kunnen zitten. De rendementen
+blijven gelijk.
 
 ## Wat ik zie
 
@@ -41,7 +46,8 @@ manier.
   na boekjaar 2025 van Ahold Delhaize.
 - **Voorbehoud bij het getal.** Geschat, afgeleid, "minstens", "hoogstens",
   "vóór leasebetalingen" en een open conclusie staan direct bij het getal, met
-  dezelfde woorden als op de eigen pagina.
+  dezelfde woorden als op de eigen pagina. Verwijst een tegel naar een kaart,
+  dan lees ik de reden voor het voorbehoud al in de vergelijking.
 - **Ontbreekt een getal**, dan staat er waarom. De andere kolom blijft staan.
 - **Doorklikken.** Elk getal leidt naar de kaart op de eigen pagina, met
   **Herkomst**.
@@ -84,16 +90,21 @@ laatste vijf boekjaren.
 | Grondslag | IFRS | US GAAP | IFRS | IFRS |
 | Marge, laatste jaar | 3,8% | 4,2% | 10,3%, afgeleid | 11,7%, afgeleid |
 | Marge, gemiddeld | 3,8% | 4,1% | 11,1% | 14,1% |
-| Rendement, laatste jaar | 10,6% | 17,5% | 9,5% | 10,8% |
+| Rendement, laatste jaar | 10,6% | 17,5% | 9,5%, afgeleid | 10,8%, afgeleid |
 | Rendement, gemiddeld | 10,1% | 16,5% | 11,3% | 15,3% |
-| Kas / groepswinst | 93% | 74% | 105%, geschat | 112%, vóór leasebetalingen en betaalde rente |
+| Kas / groepswinst | 93% | 74% | 105%, geschat | 112%, conclusie open |
 | Groei omzet | +22,2% | +24,5% | +2,1% | −1,2% |
 | Groei bedrijfsresultaat | +6,7% | +15,0% | +23,8% | −10,1% |
 | Groei groepswinst | +0,8% | +59,8% | −12,2% | −18,4% |
 | Groei winst per aandeel | +15,2% | +68,2% | +16,7% | −2,4% |
 
-- **Shell en TotalEnergies.** 112% lijkt beter dan 105%. Bij TotalEnergies zijn
-  leases en rente nog niet afgetrokken en is de conclusie open.
+- **TotalEnergies.** AIMM kan de leasebetalingen en de betaalde rente niet
+  afzonderlijk vaststellen. Daardoor blijft de conclusie over kas tegenover winst open.
+- **Shell en TotalEnergies.** Bij beide bedrijven blijft deelnemingswinst buiten
+  het afgeleide bedrijfsresultaat. Het aangewende kapitaal kan die deelnemingen wel bevatten.
+  Dat beperkt de vergelijking met een bedrijf dat dezelfde activiteiten zelf uitvoert.
+  Voor TotalEnergies volgt dit uit de [bronproef van stap 09f1](../.archive/09f1-strategieen-bedrijfsresultaat/implementation/report.md)
+  en de IFRS-uitsplitsing. Analyse meldt dit voorbehoud nu alleen bij Shell.
 - **Banken, 2025.** ING heeft een kostenratio van 54,6% en een rendement op eigen
   vermogen vóór belasting van 17,9%. Bij ABN AMRO is dat 64,4% en 11,6%.
 - **Codeversie.** De proef draaide op de aanwezige image `aimm-api:latest`. Of die
@@ -108,8 +119,10 @@ Zet de zes aandelen in **Mijn aandelen** en open bij elk eenmaal **Prijs**.
 1. **Ahold Delhaize en Walmart.** De getallen zijn gelijk aan de bronproef. Ik zie
    beide einddatums en de zin over IFRS en US GAAP.
 2. **Shell en TotalEnergies.** Zonder door te klikken zie ik waarom 112% niet
-   beter is dan 105%. Bij Shell zie ik een hogere winst per aandeel naast een
-   lagere groepswinst.
+   aantoonbaar beter is dan 105%. Bij beide rendementen (9,5% en 10,8%) lees ik
+   waarom deelnemingen de vergelijkbaarheid beperken. Dezelfde uitleg staat op
+   beide eigen pagina's onder **Verdienkracht**. Bij Shell zie ik een hogere
+   winst per aandeel naast een lagere groepswinst.
 3. **ING en ABN AMRO.** Ik zie de maatstaven voor banken en geen marge of
    kasrendement.
 4. **Ahold Delhaize en ING.** Er is geen tabel. Ik lees waarom.
@@ -127,4 +140,4 @@ Bij een nieuwer jaarverslag gelden de cijfers van de eigen pagina.
 - Koers / winst over de laatste twaalf maanden: die bestaat niet voor elk
   Europees aandeel.
 - De vergelijking in het cijferpakket of in een gesprek.
-- Rentedekking. Die kan als rij volgen zodra stap 10 is gebouwd.
+- Rentedekking. Die staat al op de eigen pagina onder **Weerbaarheid**.
