@@ -31,12 +31,8 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   const kolommen: Kolom[] = [
     postkolom("omzet", "Netto-omzet", bedrag),
   ];
-  if (reeks.some(r => r.brutowinst != null)) {
-    kolommen.push(
-      postkolom("kostprijs", "Kostprijs", bedrag),
-      postkolom("brutowinst", "Brutowinst", bedrag),
-    );
-  }
+  if (reeks.some(r => r.kostprijs != null)) kolommen.push(postkolom("kostprijs", "Kostprijs", bedrag));
+  if (reeks.some(r => r.brutowinst != null)) kolommen.push(postkolom("brutowinst", "Brutowinst", bedrag));
   kolommen.push(postkolom("resultaat", "Bedrijfsresultaat", bedrag));
   return <>
     <div className="card-b">

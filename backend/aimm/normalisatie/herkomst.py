@@ -368,7 +368,7 @@ def _rij(bron, rij):
     # Alleen een open bedrag noemt de gemelde posten die het niet vullen.
     for veld, r in ruw.items():
         if rij.get(veld) is None and r.get("niet_gebruikt"):
-            deel = herkomst.setdefault(veld, {"reden": rij.get("reden") or "Geen eenduidig bedrag", "feiten": []})
+            deel = herkomst.setdefault(veld, {"reden": r.get("reden") or rij.get("reden") or "Geen eenduidig bedrag", "feiten": []})
             deel["niet_gebruikt"] = [_term(bron, r, None, None, None, t) for t in r["niet_gebruikt"]]
     if herkomst:
         rij["herkomst"] = herkomst

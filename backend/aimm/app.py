@@ -453,7 +453,7 @@ def lees_gespreksbasis(db, id, code):
     passend = prijs and prijs["basis"]["jaarcijfers"] == (verdienkracht or {}).get("opgehaald_op")
     bruikbaar = verdienkracht and normalisatie.heeft_jaarcijfers(opslag.reeks(actueel)) or passend and prijs["koers"].get("waarde")
     return {"aandeel": met_beursnaam(lees_notering(db, id, code)), "verdienkracht": _met_verwachting(verdienkracht),
-            "prijs": prijs}, bool(bruikbaar)
+            "prijs": prijs, "verslagtekst": (opslag.reeks(actueel) or {}).get("verslagtekst") if actueel else None}, bool(bruikbaar)
 
 
 dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)

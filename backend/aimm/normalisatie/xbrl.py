@@ -28,7 +28,7 @@ class Vindplaats(NamedTuple):
     herhalingen: dict    # de volgende feiten onder dezelfde sleutel
 
 
-def _groepen(register):
+def groepen(register):
     """De opgaven in het register per verslagperiode en pakket: hetzelfde pakket kan vaker zijn ingediend."""
     groepen = defaultdict(list)
     for p in lezer.register(register.inhoud):
@@ -40,10 +40,10 @@ def onbereikbaar(bestanden, *, pakketten):
     """De bestanden die het register noemt en die de levering mist, voor zover de getoonde reeks erop kan rusten.
     `pakketten`: of het model uitkomsten met het rapportpakket onderbouwt. Een verslag van vóór het eerste getoonde
     boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans."""
-    groepen = _groepen(bestanden["ESEF-register"])
-    eerste = max((boekjaar(einde) for einde, _ in groepen), default=0) + 1 - MAX_BOEKJAREN
+    per_pakket = groepen(bestanden["ESEF-register"])
+    eerste = max((boekjaar(einde) for einde, _ in per_pakket), default=0) + 1 - MAX_BOEKJAREN
     uit = []
-    for (einde, _), versies in groepen.items():
+    for (einde, _), versies in per_pakket.items():
         for soort, veld in (("jaarverslag", "json_url"), ("rapportpakket", "package_url")):
             if soort == "rapportpakket" and not (pakketten and any(p.get(veld) for p in versies)):
                 continue
@@ -63,7 +63,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     `uitsplitsingen` krijgt per as die er al in staat en per publicatie de feiten die alleen naar die as zijn uitgesplitst,
     en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin."""
     bestand = bestanden["ESEF-register"]
-    for (einde, _), versies in sorted(_groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True):
+    for (einde, _), versies in sorted(groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True):
         yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
                              per_rol, vindplaatsen, toelichtingen or {}, per_aandeel, uitsplitsingen or {})
 

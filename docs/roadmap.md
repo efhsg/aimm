@@ -37,7 +37,8 @@ Bij Ahold Delhaize kunnen extra ontvangsten de conclusie omkeren. Het
 ## Volgorde
 
 1. Bouw eerst 08 en daarna 12. Erwin koos voor kostprijs per 100 omzet in modus 1 en tekstbewijs via Duiding met vindplaats.
-   In 08 dient ook tekst uit XBRL-tekstblokken uitsluitend als bronmateriaal voor Duiding.
+   In 08 mag ook tekst uit XBRL-tekstblokken dienen, uitsluitend als bronmateriaal voor Duiding: geen rekenregel of oordeel gebruikt haar.
+   Voor 12 blijft open of en hoe verslagtekst meetelt; Erwin kiest dat bij die stap.
 2. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
    Weeg 07j opnieuw na 14. Claude als keuze in de dialoog heeft nog geen spec.
 

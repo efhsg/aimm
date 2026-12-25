@@ -22,7 +22,7 @@ class Opdracht:
     tekst: str
     vraag: str
     instructieversie: str
-    verwijzingen: dict  # per link die de specialist kreeg het cijfer dat zij aanwijst
+    verwijzingen: dict  # per link die de specialist kreeg het cijfer of de passage die zij aanwijst
 
 
 def _lees(pad):
@@ -48,9 +48,10 @@ def _vul(sjabloon, **velden):
     return re.sub(r"\{\{(\w+)\}\}", lambda veld: velden[veld[1]], sjabloon)
 
 
-def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, eerste, vorige_rol=None, nieuwe_basis=False, tegenvraag=None):
+def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, verslag=None, eerste, vorige_rol=None, nieuwe_basis=False, tegenvraag=None):
     """De volledige tekst voor de specialist. `inhoud` is de vraag uit de editor, `kaarten` noemt per kaart id en naam.
     `bronnen` zijn de beurten en cijfers waarnaar die vraag mag verwijzen.
+    `verslag`: de passages uit het jaarverslag die meegaan, of de reden waarom ze ontbreken.
 
     `eerste`: de specialist gaf in dit gesprek nog geen antwoord. `vorige_rol`: de rol van de vorige beurt.
     `tegenvraag`: de open vraag van de specialist waarop dit bericht antwoordt."""
@@ -62,6 +63,12 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, eerste, 
         gesprek.append(_vul(delen["Kaarten"], kaarten="\n".join(f"- [{k['naam']}](aimm:{k['id']})" for k in kaarten)))
     if verwijzingen := verwijzing.kies(bronnen.cijfers.values()):
         gesprek.append(_vul(delen["Cijfers aanwijzen"], cijfers=verwijzing.lijst(verwijzingen)))
+    if verslag:
+        teksten = verwijzing.passages(verslag)
+        verwijzingen |= teksten
+        gesprek.append(_vul(delen["Verslagtekst"], passages=verwijzing.passagelijst(teksten), naam=verslag["naam"], jaar=str(verslag["jaar"]),
+                            publicatie=verslag.get("publicatie") or "onbekend", beperking=verslag["beperking"])
+                       if teksten else _vul(delen["Geen verslagtekst"], reden=verslag.get("reden") or "Bij deze cijfers is geen verslagtekst vastgelegd."))
     if verwijst:
         gesprek.append(delen["Verwijzingen"])
     gesprek.append(delen["Eerste antwoord" if eerste else "Vervolg"])

@@ -8,6 +8,7 @@ import { overPeriode } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
+import { MAAT, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
@@ -58,6 +59,10 @@ const CIJFERS: Record<Kaart, (bron: Bron) => Cijfer[]> = {
     const r = analyse?.jaren.findLast(j => j.ratio != null) ?? analyse?.jaren.at(-1);
     return [[`${klein(analyse?.maat ?? "marge")} ${r?.jaar ?? ""}`, met(analyse && !analyse.reden && r ? procent(r, analyse.eenheid) : undefined,
       resultaatstatus(analyse, r?.jaar), r?.voorbehoud && "met voorbehoud")]];
+  },
+  klant({ analyse }) {
+    const r = analyse?.jaren.findLast(j => per100(j)) ?? analyse?.jaren.at(-1);
+    return [[`${klein(MAAT)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
   },
   rendement({ analyse }) {
     const r = analyse?.jaren.at(-1);

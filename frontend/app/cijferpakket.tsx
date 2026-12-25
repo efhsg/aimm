@@ -1,3 +1,4 @@
+import type { Verslagtekst } from "./dialoog/verslagtekst";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { stelSamen, useDuiding } from "./duiding";
 import { Melding } from "./melding";
@@ -16,7 +17,8 @@ type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand
 /** Waarschuwingen die het scherm bij de uitkomsten toont. */
 export type Meldingen = { status: string; fout: string; opmerking: string; prijsfout: string; fouten: Record<string, string> };
 /** De uitkomsten met hun waarschuwingen, zoals de server ze voor een gesprek vastlegt. */
-export type Basisinhoud = Meldingen & { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null };
+export type Basisinhoud = Meldingen & { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null;
+  /** Alleen bij vastgelegde cijfers; een basis van vóór dit onderdeel heeft haar niet. */ verslagtekst?: Verslagtekst | null };
 
 /** Vastgelegde uitkomsten in dezelfde vorm als die op het scherm. */
 export function uitBasis({ aandeel, verdienkracht, prijs, status, fout, opmerking, prijsfout, fouten }: Basisinhoud, periode: number): Gegevens {

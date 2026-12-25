@@ -11,6 +11,7 @@ import { cijfernaam, leesCijfers, vasteKaarten, waardetekst, type Cijferverwijzi
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 import { Koersbewijs, Vangnet } from "./onderbouwing";
+import { metVerslagtekst, Verslagpassages } from "./verslagtekst";
 import styles from "./dialoog.module.css";
 
 /** De vastgelegde cijfers van een nog niet verstuurd bericht. Hoort een ingevoegd cijfer daar niet bij, dan staat in `eerder` waar
@@ -50,7 +51,13 @@ export function Bewijs({ gesprek, beurt, concept, kaart, cijfer, sluit }: {
   }, [eerder]);
   useEffect(() => {
     if (!basis) return;
-    if (!cijfer) return venster.current!.querySelector(`[data-bewijs="${kaart}"]`)?.scrollIntoView({ block: "start" });
+    if (!cijfer) {
+      const deel = venster.current!.querySelector(`[data-bewijs="${kaart}"]`);
+      if (deel instanceof HTMLDetailsElement) deel.open = true;
+      // Nieuwe browsers geven hier een Promise terug; een effect mag alleen een opruimfunctie teruggeven.
+      deel?.scrollIntoView({ block: "start" });
+      return;
+    }
     const vak = [...venster.current!.querySelectorAll<HTMLElement>("[data-bewijs]")].find(v => v.dataset.bewijs === cijfer.id.split("|")[0]);
     // Bij dezelfde vastgelegde cijfers telt de waarde: de woorden eromheen kunnen sindsdien duidelijker zijn geworden.
     const element = vak && leesCijfers([vak], vak.dataset.bewijs as Kaart).find(([c]) => c.id === cijfer.id && waardetekst(c) === waardetekst(cijfer))?.[1];
@@ -77,7 +84,7 @@ export function Bewijs({ gesprek, beurt, concept, kaart, cijfer, sluit }: {
   return <dialog ref={venster} className={styles.bewijs} aria-labelledby="bewijstitel" onClickCapture={spring}
     onCancel={event => { event.stopPropagation(); sluit(); }}>
     <div className={styles.bewijskop}>
-      <h2 id="bewijstitel">Gebruikte cijfers</h2>
+      <h2 id="bewijstitel">Gebruikte cijfers{metVerslagtekst((beurt ?? concept)?.kaarten ?? []) && " en verslagtekst"}</h2>
       <button type="button" onClick={sluit}>Sluiten</button>
     </div>
     {ontbreekt ? <Melding soort="fout" kop="De gebruikte cijfers zijn niet te tonen.">{ontbreekt}</Melding>
@@ -114,6 +121,7 @@ function Vastgelegd({ basis: { inhoud }, periode: gespreksperiode, kaarten: besp
     {prijs.fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}>{prijs.fout}</Melding>}
     {a && <Mislukt fouten={prijs.passend!.fouten} a={a}/>}
     {gekozen.map(toon)}
+    {metVerslagtekst(besproken) && <Verslagpassages verslag={inhoud.verslagtekst}/>}
     {gekozen.length > 0 && <h2>Overige cijfers uit hetzelfde pakket</h2>}
     {overig.map(toon)}
     {analyse && <Uitkomstnoot analyse={analyse}/>}

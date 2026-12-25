@@ -20,6 +20,7 @@ Op **Verdienkracht** ziet de belegger van boven naar beneden:
 3. **Welke periode?** 5 of 10 jaar, met de getoonde jaren ernaast.
 4. **Wat is het antwoord?** Een rij tegels met kerncijfers. Dit valt als eerste op.
 5. **Hoe kwam dat zo?** Per vraag een kaart met een grafiek.
+   “Klant en concurrentie” volgt op de jaarcijfers: de kostprijs per 100 omzet en de ingang naar het gesprek. Zonder kostprijs blijft de kaart staan.
 6. **Klopt het?** Onderaan elke kaart **Bekijk bedragen**, en per bedrag **Herkomst**.
 
 Een kaart met een grafiek heeft liefst een beleggersvraag als titel:
@@ -97,6 +98,7 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 | **Melding** | Een uitkomst: een fout, of informatie. Vette kop met punt, dan één zin en zo nodig een knop. | Voor uitleg bij een cijfer; die staat in de kaart. | [melding.tsx](../../frontend/app/melding.tsx) |
 | **Uitklapbaar bedrag** | **Bekijk bedragen** per kaart en **Herkomst** onder een bedrag: berekening, feit, publicatie en link. | Voor iets wat het oordeel verandert; dat staat open in beeld. | `Herkomst` in [herkomst.tsx](../../frontend/app/verdienkracht/herkomst.tsx) |
 | **Gesprekspaneel** | De dialoog bij een aandeel: vanaf 1200 px naast de kaarten, smaller of vergroot over de hele pagina. | Voor uitleg van AIMM zelf; die staat op de kaart. | `Dialoog` in [dialoog/index.tsx](../../frontend/app/dialoog/index.tsx) |
+| **Verslagtekst** | Letterlijke passages uit het jaarverslag, alleen in het gesprek over klant en concurrentie. Per passage een uitklapregel met plaats, onderwerp en kop. Wat meegaat staat naast een streep, de tekst eromheen in `--text-2`. Boven het schrijfveld staat hoeveel er meegaat of dat er niets is. Een antwoord noemt de plaats als link. | Als bron voor een getal, berekening of oordeel van AIMM. Een kaart toont haar niet. | `Verslagpassages` in [dialoog/verslagtekst.tsx](../../frontend/app/dialoog/verslagtekst.tsx) |
 | **Venster** `dialog` | Toevoegen, wijzigen en verwijderen. | Voor cijfers of uitleg. | `Venster` in [page.tsx](../../frontend/app/page.tsx) |
 
 Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje met een i.
@@ -247,6 +249,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Vraag | Vorm | Voorbeeld |
 |---|---|---|
 | Hoeveel per jaar? | Staven vanaf nul | Marge en omzet in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
+| Welk deel van 100 gaat eraan op, per jaar? | Staaf vanaf nul in een kader van 100, met de waarde erboven | Kostprijs per 100 omzet in [klant.tsx](../../frontend/app/verdienkracht/klant.tsx) |
 | Hoe ontwikkelt een verhouding zich? | Lijn met een punt per jaar | Rendement, marge en omloop in [rendement.tsx](../../frontend/app/verdienkracht/rendement.tsx) |
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Groeien bedragen even hard? | Per bedrag één liggende staaf vanaf nul, alle op één schaal, met de groei van de omzet als streeplijn. Een daling ligt gearceerd links van de nullijn. Zonder percentage staat er “open” of wat er gebeurde, zoals “van verlies naar winst”. Daaronder het verloop per jaar met het beginjaar op 100 | [groei.tsx](../../frontend/app/verdienkracht/groei.tsx) |

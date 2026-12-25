@@ -4,6 +4,7 @@ import type { Basisinhoud } from "../cijferpakket";
 import { haal } from "../toegang";
 import { vasteGegevens, type Cijfer, type Gegeven } from "./cijfers";
 import type { Gekozen } from "./kaarten";
+import type { Aangehaald } from "./verslagtekst";
 
 type Versie = { verdienkracht: string | null; prijs: string | null };
 export type Basis = { kenmerk: string; versie: Versie; inhoud: Basisinhoud };
@@ -16,6 +17,7 @@ export type Beurt = {
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
   verwijzingen: Record<string, Cijfer>;
+  /** Hetzelfde voor de passages uit het jaarverslag. */ passages: Record<string, Aangehaald>;
 };
 export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
 export type Vermelding = { id: string; onderwerp: string; vraag: string; activiteit: string; status: Status; wacht_op_jou: boolean };

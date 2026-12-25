@@ -119,6 +119,8 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             raise HTTPException(409, "Dit gesprek hoort bij een andere notering.")
         basis, inhoud = zoek_basis(gesprekken, aandeel, beurt.basis)
         rapport = rapporteer(inhoud, beurt.periode)
+        # Verslagtekst gaat alleen mee als de belegger over klant en concurrentie praat; het scherm toont haar dan vooraf.
+        verslag = any(k.id == "klant" for k in beurt.kaarten) and (json.loads(inhoud).get("verslagtekst") or {"passages": [], "reden": None})
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
@@ -130,7 +132,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         try:
             opdracht = duiding.stel_op(
                 bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=rapport["pakket"], inhoud=beurt.inhoud,
-                kaarten=[k.model_dump() for k in beurt.kaarten], bronnen=bronnen,
+                kaarten=[k.model_dump() for k in beurt.kaarten], bronnen=bronnen, verslag=verslag or None,
                 eerste=not any(b["status"] == "klaar" and not b["tegenvraag"] for b in beurten),
                 vorige_rol=vorige and vorige["rol"], nieuwe_basis=bool(anders), tegenvraag=vraag and vraag["tegenvraag"]["vraag"])
         except duiding.Opdrachtfout as fout:
@@ -150,7 +152,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
                 "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
-                             "verwijzingen": duiding.aangewezen(b["antwoord"], b["verwijzingen"])} for b in beurten]}
+                             **duiding.aangewezen(b["antwoord"], b["verwijzingen"])} for b in beurten]}
 
     def vrij(gesprek, beurten):
         if gesprek["sessie_verloren"]:

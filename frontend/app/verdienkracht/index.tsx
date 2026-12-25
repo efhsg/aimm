@@ -13,6 +13,7 @@ import { Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Kasbrug } from "./kasbrug";
+import { Klant, MAAT, per100 } from "./klant";
 import { Herinvestering } from "./herinvestering";
 import { Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
 import styles from "../verdienkracht.module.css";
@@ -97,6 +98,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
         ? <div className="card-b">{analyse.reden}{analyse.ontbrekend && <> Daardoor ontbreekt: {analyse.ontbrekend}.</>}</div>
         : <Rapport analyse={analyse} cijfers={analyse.kerncijfers?.perioden[periode]}/>}
     </div>],
+    ["klant", <Klant analyse={analyse}/>],
     ["rendement", analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
       ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>],
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
@@ -167,6 +169,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   if (analyse.model === "onderneming") {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
+    maten.set(MAAT, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
     maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
       const winst = analyse.groei?.winst_per_aandeel[jaar];
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];

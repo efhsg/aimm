@@ -6,7 +6,7 @@ import { BEWIJS, cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
-export function Breuken({ reeks }: { reeks: Jaar[] }) {
+export function Breuken({ reeks }: { reeks: Pick<Jaar, "jaar" | "breuk" | "waarschuwing">[] }) {
   return reeks.slice(1).map(({ jaar, breuk, waarschuwing }) => {
     const uitleg = breuk ? <><strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</> : waarschuwing;
     return uitleg && <p key={jaar} className={styles.breukuitleg}>{uitleg}</p>;

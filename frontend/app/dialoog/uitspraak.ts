@@ -1,4 +1,5 @@
 import type { ExtraProps } from "react-markdown";
+import { passageVan } from "./verslagtekst";
 import { isGeschat, waardetekst, type Cijfer } from "./cijfers";
 
 /** Of een getal in een antwoord het vastgelegde cijfer toont waar het naar verwijst: waar elke verwijzing staat, wat er omheen staat
@@ -46,6 +47,8 @@ export function verzamel(gevonden: Vindplaats[]) {
         if (/^h/.test(naam)) kop = hier.blok;
       }
       const sleutel = naam === "a" ? sleutelVan(properties?.href) : undefined;
+      // Het jaar en de pagina van een verslagverwijzing zeggen niets over een getal in dezelfde zin.
+      if (naam === "a" && passageVan(String(properties?.href))) return;
       const [begin, kolom] = [hier.blok.tekst.length, hier.rij?.kolom];
       knoop.children?.forEach(kind => loop(kind, hier));
       if (!sleutel) return;

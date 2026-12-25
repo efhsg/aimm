@@ -38,7 +38,7 @@ def test_operationele_marge():
         {"valuta": "EUR", "omzet": "92352", "resultaat": None},
     ]}
     for rij in reeks["jaren"]:
-        rij["bronnen"] = {"omzet": ["jaar"], "resultaat": ["jaar"]}
+        rij["bronnen"] = {veld: ["jaar"] for veld in ("omzet", "resultaat", "kostprijs", "brutowinst")}
     altria, geen_kosten, nul, ontbreekt = analyseer(reeks)["jaren"]
     assert {naam: round(Decimal(deel), 1) for naam, deel in altria["verdeling"].items()} == {
         "kostprijs": Decimal("27.4"), "overig": Decimal("9.3"), "verschil": Decimal("18.8")}
