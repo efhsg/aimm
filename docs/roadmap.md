@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 25 december 2026
 
-Op `main` staan 01–07h, 09 en 09a–09m, 10, 11, D1, D2 en D4–D4.3.
+Op `main` staan 01–07i, 09 en 09a–09m, 10, 11, D1, D2 en D4–D4.3.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -18,9 +18,14 @@ Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de de
 Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
 Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/tekort-na-saldering/report.md).
 
+[07i · Gemiddelde winst per aandeel](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) staat live op **Prijs**.
+De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boekjaar.
+Het [bouwverslag](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md) beschrijft de bronkeuze.
+Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/afronding-winst-uit-eigen-verslag/report.md) de richting te stellig maken.
+
 ## Volgorde
 
-1. Bouw [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) met dezelfde winstbasis.
+1. Beoordeel en bouw [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) met dezelfde winstbasis.
 2. [13 · Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
 3. Bespreek vóór 08 en 12 met Erwin hoe het klantvoordeel meetelt. Het voorstel is kostprijs per 100 omzet in modus 1
    en tekstbewijs via Duiding als interpretatie met vindplaats. Tekst uit een XBRL-tekstblok vergt per stap zijn toestemming.
