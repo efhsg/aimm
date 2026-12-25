@@ -1,7 +1,7 @@
 # Stap 07i — Gemiddelde winst per aandeel van het laatste boekjaar
 
-**Status:** accepted · stap 07i op de [roadmap](../../../docs/roadmap.md) · herziet de noemer van
-[07f](../.archive/07f-koers-tegenover-gemiddelde-winst/spec.md)
+**Status:** accepted · stap 07i op de [roadmap](../../../../docs/roadmap.md) · herziet de noemer van
+[07f](../07f-koers-tegenover-gemiddelde-winst/spec.md)
 
 ## Resultaat
 
@@ -21,12 +21,12 @@ winst over 2021–2025 is dat ≈ 12,5 in plaats van 14,6. Het aantal aandelen d
 De winst over 2025 ligt ≈ 22,9% onder het gemiddelde. Dat was in de oude 14,6 nauwelijks te zien.
 
 Dit berust op dezelfde begrippen voor winst en aantal aandelen als
-[kaart 11](../.archive/11-kapitaalallocatie/spec.md). Normalisatie vult de gedeelde jaarcijfers
+[kaart 11](../11-kapitaalallocatie/spec.md). Normalisatie vult de gedeelde jaarcijfers
 alleen aan met ontbrekende winsten voor gewone aandeelhouders uit de vergelijkende cijfers van
 het volgende opgeslagen jaarverslag. Zo telt bij Sligro het verlies over 2020 mee. Bestaande
 bedragen en de uitkomsten van Verdienkracht blijven gelijk.
 
-De vondst komt uit het [kengetallenonderzoek](../../../docs/onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer).
+De vondst komt uit het [kengetallenonderzoek](../../../../docs/onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer).
 
 ## Wat ik zie
 
@@ -88,14 +88,14 @@ Het venster van vijf boekjaren, de koers, de wisselkoers en de rekendatum volgen
 
 ## Uitgangspunt
 
-Volg de [architectuur](../../../CLAUDE.md#architectuur). Normalisatie levert de winst voor
+Volg de [architectuur](../../../../CLAUDE.md#architectuur). Normalisatie levert de winst voor
 aandeelhouders en het aantal aandelen eenmaal per publicatie en periode. Prijs en kaart 11 gebruiken
 dezelfde opgeslagen jaarcijfers. Analyse rekent en bewaart de uitkomst bij Prijs, Rapportage toont
 haar. Openen haalt niets op. Er zijn geen regels per onderneming.
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md); de bouwer werkt het bij, ook de
-schetsen van [Shell](../../../docs/ontwerp/prijs-07c-07g/shell.html) en
-[Netflix](../../../docs/ontwerp/prijs-07c-07g/netflix.html). De bouwer beslist welke bewerking de
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md); de bouwer werkt het bij, ook de
+schetsen van [Shell](../../../../docs/ontwerp/prijs-07c-07g/shell.html) en
+[Netflix](../../../../docs/ontwerp/prijs-07c-07g/netflix.html). De bouwer beslist welke bewerking de
 software nodig heeft.
 
 ## Bronproef

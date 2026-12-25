@@ -9,11 +9,11 @@ de deling, met **Herkomst**. Het cijferpakket gebruikt dezelfde onderdelen en no
 
 | Beslissing | Plaats |
 |---|---|
-| Winst uit het eigen of anders het volgende verslag (`aanvulling`), alleen in de boekjaren van Prijs | [aandeelhouders.py](../../../../backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) |
-| Winst en aantal zoals in kaart 11 | [kapitaalallocatie.py](../../../../backend/aimm/analyse/kapitaalallocatie.py) |
-| Gemiddelde, verschil, `≈` en grenzen | [gemiddeldewinst.py](../../../../backend/aimm/analyse/gemiddeldewinst.py) |
-| Zelfde begrip, aandelenbasis en koers | [prijs.py](../../../../backend/aimm/analyse/prijs.py) |
-| Weergave | [gemiddeldewinst.tsx](../../../../frontend/app/gemiddeldewinst.tsx), [prijs.tsx](../../../../frontend/app/prijs.tsx) |
+| Winst uit het eigen of anders het volgende verslag (`aanvulling`), alleen in de boekjaren van Prijs | [aandeelhouders.py](../../../../../backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) |
+| Winst en aantal zoals in kaart 11 | [kapitaalallocatie.py](../../../../../backend/aimm/analyse/kapitaalallocatie.py) |
+| Gemiddelde, verschil, `≈` en grenzen | [gemiddeldewinst.py](../../../../../backend/aimm/analyse/gemiddeldewinst.py) |
+| Zelfde begrip, aandelenbasis en koers | [prijs.py](../../../../../backend/aimm/analyse/prijs.py) |
+| Weergave | [gemiddeldewinst.tsx](../../../../../frontend/app/gemiddeldewinst.tsx), [prijs.tsx](../../../../../frontend/app/prijs.tsx) |
 
 Een aanvulling staat apart van de bestaande bedragen, zodat Verdienkracht en kaart 11 gelijk blijven. Openen van **Prijs**
 rekent een opgeslagen uitkomst opnieuw uit de opgeslagen leveringen.
@@ -113,3 +113,62 @@ en een uitkomst uit een gesprek van vóór deze stap.
 - Een afgeleid aantal aandelen erft de onzekerheid van de laatste winst. Het scherm noemt dat bij het punt en bij de staven.
 
 De schetsen van Shell (ook telefoon), Netflix en Sligro, het ontwerp, de README en de roadmap volgen de nieuwe berekening.
+
+<!-- promptmanager-loop-run-trace run=788 -->
+## Runspoor AIMM #193
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #193 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #193
+- Keten: `Implementation`
+- Branch: `delivery/run-788-07i-gemiddelde-winst-per-aandeel` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ae9ce7f1f400`, spec `20e6053d26e2`
+
+### Release
+
+- Releasecommit: `c79153d83893`
+- Mergecommit: `001f2c0e58f5`
+- Gedeployde commit: `001f2c0e58f5`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ae9ce7f1f400`, spec `20e6053d26e2`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ae9ce7f1f400`, spec `20e6053d26e2`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ae9ce7f1f400`, spec `20e6053d26e2`
+- Eerdere controlerondes: 3
+
+### Hoofdbranch
+
+- Hoofdbranch `b01845ebeb1a` samengevoegd na de acceptatie: merge `c79153d83893`
+- Controles op het samengevoegde resultaat (item #13576): overgenomen van item #13566, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `a5fc7b8f24da`, spec `20e6053d26e2`, bevindingen: 3
+  - hoog: Bij winst per aandeel uit voortgezette activiteiten volstaat het ontbreken van een herkenbare afzonderlijke post voor beëindigde activiteiten om de volledige winst mee te tellen, waardoor een verkoopwinst met een afwijkende XBRL-tag bij winsten van 100, 100 en 300 miljoen, 100 miljoen aandelen en e…
+  - hoog: De aanvulling doorzoekt alle publicaties vanaf het eigen boekjaar en normaliseert daarbij ook reeds onderzochte publicaties en perioden opnieuw, in strijd met de afspraak over het volgende verslag en de eenmalige normalisatie uit CLAUDE.md, waardoor mijn proef ondanks een ontbrekend bedrag in 2024 …
+  - middel: Bij bewezen winsten van 100, 101 en 101 miljoen met een afrondingsmarge van een half miljoen geeft de analyse terecht 'onbeslist: true' en zegt de tegel dat de richting onzeker is, maar Bekijk bedragen negeert die status en toont zonder voorbehoud +0,3%, waardoor de belegger bij gebruikelijke afron…
+  - Tegelijk met de controles (item #13539): controles green in 54 s, review in 104 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `ef552f3d6c93`, spec `20e6053d26e2`, bevindingen: 1
+  - hoog: De beperking tot het volgende verslag geldt alleen voor de aanvulling, terwijl de gewone selectie de publicatie van de winst per aandeel volgt, waardoor bij ontbrekende vergelijkbare winst per aandeel en een herzien driejarig Amerikaans jaarverslag in mijn proef de oorspronkelijke winst van 100 mil…
+  - Tegelijk met de controles (item #13546): controles green in 60 s, review in 78 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `793a3d30a102`, spec `20e6053d26e2`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13555): controles green in 58 s, review in 76 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `ae9ce7f1f400`, spec `20e6053d26e2`, bevindingen: 1
+  - middel: De nieuwe vergelijking '\_kern' negeert de afrondingsmarge en behoudt daardoor bij gelijke bedragen de latere bron, waardoor bij een overstap van rapportage in miljoenen naar duizenden in mijn proef met winsten van 100, 100,3 en 100,3 miljoen het verslag van 2025 de oorspronkelijke marge over 2023 v…
+  - Tegelijk met de controles (item #13566): controles green in 60 s, review in 82 s
+
+### Acceptatieproeven
+
+- Versie `a791c30f0e68`: AFKEUREN
+- Versie `71ac17cc491d`: AFKEUREN
+
+### Eigenaarsbesluiten
+
+- 2026-12-25 20:02:55: release geaccepteerd via MCP, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

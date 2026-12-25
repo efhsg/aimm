@@ -43,7 +43,7 @@ wijzen alleen in de schets aan welke stap een onderdeel toevoegt.
   verwaterde winst per aandeel). Onder: wat krijg ik voor de prijs (beurswaarde, kasrendement,
   uitkeringsrendement).
 - **De tegel winst per aandeel toont staven per boekjaar** met het gemiddelde als streeplijn. Sinds
-  [07i](../../../.ai/features/07i-gemiddelde-winst-per-aandeel/spec.md) is elke staaf de winst van dat jaar per aandeel van het laatste boekjaar.
+  [07i](../../../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) is elke staaf de winst van dat jaar per aandeel van het laatste boekjaar.
   In een eigen vlak ernaast staat de tussentijdse winst naast dezelfde periode een jaar eerder.
 - **Het uitkeringsrendement van 07e heeft een balk in twee delen:** dividend donker, inkoop licht.
   Twee streeplijnen op dezelfde schaal tonen het kasrendement van het jaar en dat met de gemiddelde kas.
