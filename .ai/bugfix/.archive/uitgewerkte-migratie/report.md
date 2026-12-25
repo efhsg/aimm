@@ -7,7 +7,7 @@ zonder verlies voor de belegger?" Bij elke start doorloopt AIMM een overgang van
 gedeelde broncache die op `main` niets meer te doen heeft. Daarnaast krijgt de API een geheim mee
 dat geen code leest.
 
-Het rapport [regels-bij-hun-eigenaar](../.archive/regels-bij-hun-eigenaar/report.md) liet de
+Het rapport [regels-bij-hun-eigenaar](../regels-bij-hun-eigenaar/report.md) liet de
 migratie staan "zodra vaststaat dat `main` is gemigreerd". Dat staat nu vast.
 
 ## Bewijs
@@ -38,7 +38,7 @@ Geen enkele dump heeft rijen in `verdienkracht` of `bronbestanden`, of bestandsi
 met behoud van alle leveringen en van de uitkomst van elk aandeel dat er een had.
 
 **Besluit.** Alle back-ups blijven bewaard en de hele migratie vervalt. De README noemt onder
-[Back-up en herstel](../../../README.md#back-up-en-herstel) dat een dump tot en met `aimm-20261222-daily` na het herstel eerst
+[Back-up en herstel](../../../../README.md#back-up-en-herstel) dat een dump tot en met `aimm-20261222-daily` na het herstel eerst
 eenmaal start met versie `a487d41`, en daarna met de actuele versie. Vervang daar de zin "Dat werkt ook met oudere
 back-ups". Verwijder geen back-ups.
 
@@ -46,16 +46,16 @@ back-ups". Verwijder geen back-ups.
 
 1. **Opslag** maakt alleen de huidige tabellen aan. Weg kunnen:
    - de oude tabellen, de omzetting van oude kolommen en `_verplaats_bronnen`
-     ([opslag.py](../../../backend/aimm/opslag.py#L911), ook regel 162 en 1013);
+     ([opslag.py](../../../../backend/aimm/opslag.py#L911), ook regel 162 en 1013);
    - `oude_leveringen`, `oude_levering`, `Jaarcijfers.neem_over` en `verwijder_oude_bestanden`
      (vanaf regel 1104 en op regel 1318).
 
    Bestaande lege tabellen op `main` verdwijnen alleen als zij bij de start aantoonbaar leeg zijn.
-2. **De applicatie** verliest [`overgang`](../../../backend/aimm/app.py#L320) met beide aanroepen
+2. **De applicatie** verliest [`overgang`](../../../../backend/aimm/app.py#L320) met beide aanroepen
    (regel 40 en 572), en `opruimen.py` de aanroep op regel 165.
-3. **Meegaande plekken:** `bronbestanden` in [backup.sh](../../../scripts/backup.sh#L13) en in de
+3. **Meegaande plekken:** `bronbestanden` in [backup.sh](../../../../scripts/backup.sh#L13) en in de
    query van `Jaarcijfers.bronbestanden`, en de lange `start_period` in
-   [compose.yaml](../../../compose.yaml#L79). De methode `bronbestanden` zelf blijft: opruimen
+   [compose.yaml](../../../../compose.yaml#L79). De methode `bronbestanden` zelf blijft: opruimen
    gebruikt haar om bestanden te beschermen.
 4. **Het geheim** verdwijnt uit `compose.yaml` en `.env.example`. Erwin haalt het daarna zelf uit
    zijn `.env` en trekt het zo nodig in.
@@ -72,7 +72,7 @@ beschermt nieuwe leveringen.
 2. Een lege database start en toont na het toevoegen van een aandeel uit de broncache cijfers.
 3. `opruimen.beoordeel` geeft op dezelfde databasekopie vóór en na hetzelfde oordeel, zonder iets
    te verwijderen.
-4. Een back-up en [de herstelproef](../../../scripts/herstelproef.py) slagen in de testomgeving.
+4. Een back-up en [de herstelproef](../../../../scripts/herstelproef.py) slagen in de testomgeving.
 5. `architectuur.sh` en `opslagcontrole.sh` slagen.
 6. Een database in de vorm van `aimm-20261222-1452` of later start met de nieuwe versie. De map met back-ups is in de
    Loop niet te lezen; een kopie van de database van `main` volstaat daar. De monitor herhaalt de proef met de echte dumps.
@@ -122,3 +122,47 @@ De API was in de proeven binnen 4 tot 9 seconden gezond. Zonder `start_period` h
   `aimm-20261222-1452` kunnen haar missen.
 - `ALTER TABLE opvragen … begonnen_op` in de applicatie blijft: zij hoort niet bij deze migratie en stond niet in de
   opdracht.
+
+<!-- promptmanager-loop-run-trace run=785 -->
+### Runspoor AIMM #190
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #190 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #190
+- Keten: `Bugfix`
+- Branch: `delivery/run-785-uitgewerkte-migratie` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `127012bf0a38`, spec `3611cf492b70`
+
+#### Release
+
+- Releasecommit: `4cc1bfe7c572`
+- Mergecommit: `11e8ca122949`
+- Gedeployde commit: `11e8ca122949`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `127012bf0a38`, spec `3611cf492b70`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `127012bf0a38`, spec `3611cf492b70`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `127012bf0a38`, spec `3611cf492b70`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `127012bf0a38`, spec `3611cf492b70`, bevindingen: 2
+  - middel: De instructie voor dumps tot en met aimm-20261222-daily omvat ook de negen dumps van 15 en 16 december die volgens het rapport onbruikbaar zijn met deze app, waardoor een beheerder vergeefs een herstelpoging kan doen.
+  - laag: Na het verwijderen van koppelingen geven alle drie de resterende aanroepers precies één identificatie door, waardoor de lijstconstructie en het verzamelen van unieke sleutels kunnen vervallen zonder gevolgen voor de ondernemingskeuze of het beleggersoordeel.
+  - Tegelijk met de controles (item #13460): controles green in 45 s, review in 49 s
+
+#### Acceptatieproeven
+
+- Versie `4cc1bfe7c572`: ONVOLLEDIG
+
+#### Eigenaarsbesluiten
+
+- 2026-12-25 16:23:30: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
