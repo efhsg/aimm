@@ -1,0 +1,103 @@
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { uitBasis, type Basisinhoud } from "../cijferpakket";
+import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
+import { Slotkoersbron } from "../prijstabel";
+import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
+import { achterstand } from "../verslagmelding";
+import type { Basis } from "./gegevens";
+import { KAARTEN, type Kaart } from "./kaarten";
+
+/** Eén cijfer zoals zijn kaart het toont: waarde, eenheid en status in de woorden van de kaart. `toelichting` zegt hoe het volgens de
+    vastgelegde herkomst tot stand kwam en welk voorbehoud geldt. */
+export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[] };
+/** Wat een bericht van een cijfer bewaart: wat ik koos en bij welke vastgelegde cijfers en periode het hoort. */
+export type Cijferverwijzing = Omit<Cijfer, "toelichting"> & { basis: string; periode: number };
+
+/** De kaarten bij vastgelegde cijfers. De grafiek van de koers vraagt om een eigen periode. */
+export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers: (a: Prijsuitkomst) => ReactNode): [Kaart, ReactNode][] {
+  const { aandeel, cijfers, prijs, periode } = uitBasis(inhoud, gespreksperiode);
+  const a = prijs.passend?.analyse;
+  return [
+    ...(cijfers.volledig ? verdienkrachtkaarten({ analyse: overPeriode(cijfers.volledig, periode), periode }) : []),
+    ...(a ? [["koers", <><Slotkoersbron a={a}/>{koers(a)}</>] as [Kaart, ReactNode],
+      ...prijskaarten({ a, naam: aandeel.naam, achterstand: achterstand(cijfers.volledig?.jaarverslag), verdienkracht: "" })
+        .map(([kaart, deel]): [Kaart, ReactNode] => [kaart, kaart === "prijsmaatstaven" ? <>{deel}<Prijsberekening a={a} verdienkracht=""/></> : deel])] : []),
+  ];
+}
+
+/** Elk cijfer dat de kaarten bij deze vastgelegde cijfers aanwijzen. */
+export function cijferlijst({ inhoud }: Basis, periode: number): Cijfer[] {
+  const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
+  return vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) =>
+    leesCijfers(new DOMParser().parseFromString(renderToStaticMarkup(deel), "text/html").body, kaart).map(([cijfer]) => cijfer));
+}
+
+/** De cijfers binnen één getoonde kaart, elk met het element waar het staat. */
+export function leesCijfers(wortel: Element, kaart: Kaart) {
+  const gezien = new Map<string, string[]>();
+  return [...wortel.querySelectorAll<HTMLElement>("[data-cijfer]")].flatMap((element): [Cijfer, HTMLElement][] => {
+    const cijfer = lees(element, KAARTEN[kaart][1]);
+    const id = `${kaart}|${cijfer.begrip}|${cijfer.jaar}`;
+    const eerder = gezien.get(id) ?? [];
+    if (eerder.includes(cijfer.tekst)) return [];
+    gezien.set(id, [...eerder, cijfer.tekst]);
+    // Twee bedragen onder één naam blijven twee cijfers.
+    return [[{ ...cijfer, id: eerder.length ? `${id}|${eerder.length + 1}` : id }, element]];
+  });
+}
+
+function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
+  const { cijfer: begrip = "", jaar = "", tekst: eigen, status, voorbehoud } = element.dataset;
+  const herkomst = [...element.querySelectorAll<HTMLElement>("[data-status], [data-eenheid]")][0]?.dataset;
+  const kopie = element.cloneNode(true) as HTMLElement;
+  // Bij een rij hoort de tweede regel van haar kop, zoals een datum, bij het cijfer.
+  const bij = [...kopie.querySelectorAll("th small")].map(s => plat(s)[0]);
+  kopie.querySelectorAll("th, details, svg, a, [data-naam], [data-bewijspost]").forEach(deel => deel.remove());
+  const [regel = "", ...rest] = eigen ? [eigen] : plat(kopie);
+  const [waarde = "", ...delen] = (regel.startsWith(`${begrip} · `) ? regel.slice(begrip.length + 3) : regel).split(" · ");
+  const open = /^(—|Ontbreekt|open)?$/.test(waarde);
+  // Waarom een cijfer openblijft, staat bij de toelichting.
+  const zin = [...open ? ["open"] : [metEenheid(waarde, herkomst?.eenheid), ...delen], ...bij].filter(Boolean).join(" · ");
+  const vastgesteld = status ?? herkomst?.status;
+  const metStatus = vastgesteld && !(status ? zin.includes(status) : /gerapporteerd|afgeleid|geschat|berekend|open/.test(zin)) ? `${zin} · ${vastgesteld}` : zin;
+  // Alleen wat binnen dit cijfer staat telt: het cijfer zelf kan in een lijst of een uitklapdeel van de kaart staan.
+  const uitleg = [...element.querySelectorAll(":scope details p:not([data-bewijspost], [data-bewijspost] p, :scope li p, :scope details details p)")].map(uitlegregel);
+  return { kaart, begrip, jaar, tekst: /≈/.test(metStatus) && !/geschat/.test(metStatus) ? `${metStatus} · geschat` : metStatus,
+    toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? [`Voorbehoud · ${voorbehoud}`] : []])].filter(Boolean) };
+}
+
+/** Een regel uit de herkomst; een kop krijgt de posten mee waar hij bij hoort. */
+function uitlegregel(p: Element) {
+  const regel = plat(p).join("; "), volgende = p.nextElementSibling;
+  if (!volgende || p.querySelector("strong")?.textContent !== p.textContent) return regel;
+  const posten = volgende.nodeName === "UL" ? [...volgende.children].map(li => li.querySelector("p") ?? li) : [volgende];
+  return `${regel}: ${posten.map(post => plat(post).slice(0, 2).join(" · ")).join("; ")}`;
+}
+
+/** De tabellen noemen hun eenheid in de kop; een los cijfer draagt haar zelf. */
+function metEenheid(waarde: string, eenheid?: string) {
+  if (!eenheid || !/\d/.test(waarde) || waarde.includes("%") || waarde.includes("miljoen")) return waarde;
+  const [, valuta] = /^miljoenen ?(.*)$/.exec(eenheid) ?? [];
+  if (valuta === undefined) return `${waarde} ${eenheid}`;
+  return `${waarde.replace(/ [A-Z]{3}$/, "")} miljoen ${/ ([A-Z]{3})$/.exec(waarde)?.[1] ?? valuta}`.trim();
+}
+
+/** De tekst van een element. Kleine regels volgen na een punt; wat binnen zo'n regel op een nieuwe regel staat, komt apart. */
+function plat(element: Element): string[] {
+  const lees = (knoop: Node, klein: boolean): string => {
+    if (knoop.nodeType === Node.TEXT_NODE) return knoop.textContent!.replace(/\s+/g, " ");
+    // Een grensteken staat klein boven zijn bedrag en hoort daarbij.
+    if (knoop.nodeName === "BR") return klein ? "\n" : knoop.previousSibling?.nodeName === "SMALL" ? " " : " · ";
+    const nieuw = knoop.nodeName === "SMALL" || knoop.nodeName === "DIV" || knoop.nodeName === "P";
+    return [...knoop.childNodes].reduce((tekst, kind) => {
+      const deel = lees(kind, klein || nieuw);
+      const los = ["SMALL", "DIV", "SPAN"].includes(kind.nodeName) && knoop.nodeName !== "P" && tekst.trim() && deel.trim();
+      return tekst + (los ? " · " : "") + deel;
+    }, "");
+  };
+  return lees(element, element.nodeName === "P" || element.nodeName === "SMALL").split("\n")
+    .map(r => r.replace(/\s+/g, " ").replace(/( ·)+(?= ·)/g, "").trim()).filter(Boolean);
+}
+
+export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

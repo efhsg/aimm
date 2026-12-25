@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Duiding, Rol } from "./duiding";
+import { TEGENSTEM } from "./tegenstem";
 
 const map = join(process.cwd(), "..", "duiding");
 const VELDEN = ["bedrijf", "cijferpakket", "rol", "vraag"];
@@ -13,7 +14,8 @@ export function leesDuiding(): Duiding {
   if (!rollen.length) throw new Error("duiding/rollen: er is geen rol");
   const dubbel = rollen.find((rol, i) => rol.naam === rollen[i + 1]?.naam);
   if (dubbel) throw new Error(`duiding/rollen: twee rollen heten ${dubbel.naam}`);
-  return { rollen, ...leesSjabloon(), kaartvraag: leesKaartvraag() };
+  if (!rollen.some(rol => rol.naam === TEGENSTEM.rol)) throw new Error(`duiding/rollen: de rol ${TEGENSTEM.rol} ontbreekt`);
+  return { rollen, ...leesSjabloon(), kaartvraag: leesKaartvraag(), opdrachten: leesOpdrachten() };
 }
 
 function leesRol(bestand: string): Rol {
@@ -52,6 +54,17 @@ function leesKaartvraag() {
   const [, bekend = "", open = ""] = /^# Bekende cijfers\n([^]*?)\n# Open cijfers\n([^]*)$/.exec(tekst) ?? [];
   for (const vraag of [bekend, open]) eis(heeftVelden(vraag, KAARTVELDEN), `heeft niet in beide vragen precies de velden ${KAARTVELDEN.join(", ")}`);
   return { bekend: bekend.trim(), open: open.trim() };
+}
+
+function leesOpdrachten() {
+  const { tekst, eis } = lees("opdrachten.md");
+  const opdrachten = tekst.split(/^# /m).slice(1).map(deel => {
+    const [naam = "", ...regels] = deel.split("\n");
+    return { naam: naam.trim(), tekst: regels.join(" ").replace(/\s+/g, " ").trim() };
+  });
+  eis(opdrachten.every(({ naam, tekst }) => /^[a-z-]+$/.test(naam) && tekst), "heeft een opdracht zonder naam in kleine letters of zonder tekst");
+  eis(opdrachten.some(({ naam }) => naam === TEGENSTEM.opdracht), `mist de opdracht ${TEGENSTEM.opdracht}`);
+  return opdrachten;
 }
 
 /** Precies deze velden, elk minstens één keer en zonder losse accolades. */

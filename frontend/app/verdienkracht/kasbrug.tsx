@@ -5,6 +5,7 @@ import { Herkomst, postnaam } from "./herkomst";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
 import { Bespreek } from "../dialoog/kaarten";
+import { cijfer } from "../cijferkenmerk";
 import styles from "../kasbrug.module.css";
 
 type Metbrug = Brug & Required<Pick<Brug, "regels" | "posten" | "per_jaar">>;
@@ -244,7 +245,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
   const soorten = new Set(posten.map(p => p.soort));
   const vast = (veld: "groepswinst" | "operationeel", naam: string) => <tr className={styles.vet}>
     <th scope="row">{naam}</th>
-    {rijen.map(r => <td className="num" key={r.jaar}>{toon(r.kas!.bedragen![veld]!)}
+    {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar)}>{toon(r.kas!.bedragen![veld]!)}
       <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/></td>)}
     <td className="num">{toon(totalen[veld])}</td>
   </tr>;
@@ -258,7 +259,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
         {vast("groepswinst", "Groepswinst")}
         {posten.map(p => <tr key={p.soort + p.begrip}>
           <th scope="row">{naamtekst(p)} <Merk soort={p.soort}/></th>
-          {rijen.map(r => <td className="num" key={r.jaar}>{metPlus(p.bedragen[r.jaar])}
+          {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naamtekst(p), r.jaar)}>{metPlus(p.bedragen[r.jaar])}
             {p.bedragen[r.jaar] != null && <Herkomst rij={r} pad={["kas", "brug", p.soort === "afgeleid" ? "afgeleid" : p.begrip!]}
               naam={`${naamtekst(p)} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/>}</td>)}
           <td className={`num ${styles.som}`}>{metPlus(p.totaal)}</td>

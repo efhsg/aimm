@@ -5,6 +5,7 @@ import { verhouding } from "../prijshistorie";
 import { WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
+import { cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 const REEKSEN: [Groeireeks, string, lidwoord: string][] = [["omzet", "Netto-omzet", "de"], ["resultaat", "Bedrijfsresultaat", "het"],
@@ -22,7 +23,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
     <div className="card-h"><h2>Groeit de winst mee met de omzet?</h2><Bespreek kaart="groei"/></div>
     <div className="card-b">
       {!reeksen || van == null || tot == null ? <><div className={styles.ontbreekt}>Ontbreekt</div><p>{groei.reden}</p></> : <>
-        <Periode van={van} tot={tot} reeksen={reeksen}/>
+        <Periode groei={groei} van={van} tot={tot} reeksen={reeksen}/>
         <Verloop van={van} reeksen={reeksen}/>
         <Toelichting groei={groei} van={van} tot={tot} reeksen={reeksen}/>
       </>}
@@ -69,12 +70,12 @@ function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
 }
 
 /** De groei van begin- naar eindjaar op één schaal, met de groei van de omzet als streeplijn. */
-function Periode({ van, tot, reeksen }: { van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
+function Periode({ groei: alles, van, tot, reeksen }: { groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
   const alsTekst = useTekstvorm();
-  const rijen = REEKSEN.map(([veld, naam]) => {
+  const rijen = REEKSEN.map(([veld, naam, lidwoord]) => {
     const { punten, groei } = reeksen[veld];
     const [begin, eind] = [punten[0]!, punten.at(-1)!];
-    return { veld, naam, groei, bedragen: bedragen(veld, begin, eind), status: status(veld, begin, eind) };
+    return { veld, naam, lidwoord, groei, basis: veld === "groepswinst" || veld === "per_aandeel" ? basisverschillen(alles) : [], bedragen: bedragen(veld, begin, eind), status: status(veld, begin, eind) };
   });
   if (alsTekst) return <><p>Groei van {van} naar {tot}</p><ul>{rijen.map(r => <li key={r.veld}>{r.naam}: {groeitekst(r.groei) ?? r.groei.woorden ?? "groei open"}
     {beperkt(r.groei) && ", beperkt vergelijkbaar"} · {r.bedragen} · {r.status}</li>)}</ul></>;
@@ -86,7 +87,9 @@ function Periode({ van, tot, reeksen }: { van: number; tot: number; reeksen: Non
     <p className="muted">Groei van {van} naar {tot}{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
-      return <li key={veld}>
+      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { tekst: [groeitekst(groei) ?? groei.woorden ?? "open",
+        beperkt(groei) && "beperkt vergelijkbaar", r.bedragen, r.status].filter(Boolean).join(" · "),
+        voorbehoud: [groei.geschat && "De afronding in het verslag kan deze uitkomst merkbaar veranderen.", ...r.basis].filter(Boolean).join(" ") })}>
         <div><strong>{naam}</strong><small className="muted">{r.bedragen}</small><small className="muted">{r.status}</small></div>
         <div className={styles.groeispoor}><div>
           <i className={styles.groeinul} style={{ left: plaats(0) }}/>
@@ -209,7 +212,7 @@ function Bedragen({ analyse, reeksen }: Uitkomst & { reeksen: NonNullable<Period
           <ul>{REEKSEN.map(([veld, naam]) => {
             const p = reeksen[veld].punten.find(q => q.jaar === jaar)!;
             const pad = paden[veld];
-            return <li key={veld}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
+            return <li key={veld} {...cijfer(naam, jaar)}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
               : <>{pad ? `${notatie(p.bedrag).replace(/^-/, MIN)} ` : `${getal(veld, p.bedrag)} `}{eenheid(veld, p.valuta)} · {status(veld, p, p)}</>}
               {pad ? rij && <Herkomst rij={rij} pad={pad} naam={`${naam} ${jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/>
                 : <>{p.basis_onzeker?.map(reden => <p key={reden}>{reden}</p>)}<Aandeelbron jaar={jaar} analyse={analyse}/></>}</li>;

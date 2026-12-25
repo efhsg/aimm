@@ -3,6 +3,7 @@ import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
 import { dag, metTeken, ophaaldatum, opsomming, perAandeel, percentage } from "./verdienkracht/notatie";
 import { Bespreek } from "./dialoog/kaarten";
 import { useTekstvorm } from "./tekstvorm";
+import { cijfer } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
 
 type Punt = [datum: string, koers: string];
@@ -27,6 +28,10 @@ const KEUZES = [["alles", "Alles"], ["10", "10 jaar"], ["5", "5 jaar"], ["3", "3
 /** De gekozen periode van de grafiek. De pagina bewaart haar, zodat een gesprek dezelfde grafiek kent als het scherm. */
 export type Koerskeuze = [keuze: string, kies: (keuze: string) => void];
 export const KOERSBEGIN = "1";
+
+const vensterdagen = ({ begin, eind }: Venster) => `${dag(begin[0])} t/m ${dag(eind[0])}`;
+/** De periode van de grafiek waarin een cijfer met dit tijdvak staat. */
+export const koersperiode = (verloop: Verloop, tijdvak: string) => Object.keys(verloop.perioden).find(k => vensterdagen(verloop.perioden[k]!) === tijdvak);
 
 /** De slotkoersen van de gekozen notering over de gekozen periode, met begin, einde en verandering uit de analyse. */
 export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], verloop, begin, valuta, bronvaluta, herkomst }: {
@@ -70,7 +75,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
         <caption>Van begin naar einde van de lijn</caption>
         <tbody>
-          <tr><th scope="row">Begin <small className={`muted ${styles.herkomst}`}>{dag(venster.begin[0])}</small></th>
+          <tr {...cijfer("Slotkoers aan het begin", vensterdagen(venster))}><th scope="row">Begin <small className={`muted ${styles.herkomst}`}>{dag(venster.begin[0])}</small></th>
             <td className={styles.waarde}><strong>{perAandeel(venster.begin[1], valuta, 8)}</strong></td></tr>
           {splitsingen.map(s => <tr key={s.datum}>
             <th scope="row">Splitsing {getalOfDeel(s.nieuw)} voor {getalOfDeel(s.oud)}
@@ -81,18 +86,20 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
               {[s.voor, s.na].map(z => <small key={z.datum} className={styles.herkomst}>{dag(z.datum)}: geleverd{" "}
                 {perAandeel(z.geleverd, bronvaluta, 8)}, in de lijn {perAandeel(z.vergelijkbaar, valuta, 4)}</small>)}</td>
           </tr>)}
-          {dividenden.map(d => <tr key={d.datum + d.waarde}>
+          {dividenden.map(d => <tr key={d.datum + d.waarde} {...cijfer(`Dividend per aandeel ${dag(d.datum)}`, vensterdagen(venster))}>
             <th scope="row">Dividend per aandeel <small className={`muted ${styles.herkomst}`}>ex-datum {dag(d.datum)}</small></th>
             <td className={styles.waarde}><strong>{perAandeel(d.waarde, d.valuta, 8)}</strong></td></tr>)}
-          <tr><th scope="row">Einde <small className={`muted ${styles.herkomst}`}>{dag(venster.eind[0])}</small></th>
+          <tr {...cijfer("Slotkoers aan het einde", vensterdagen(venster))}><th scope="row">Einde <small className={`muted ${styles.herkomst}`}>{dag(venster.eind[0])}</small></th>
             <td className={styles.waarde}><strong>{perAandeel(venster.eind[1], valuta, 8)}</strong></td></tr>
-          <tr><th scope="row">Verandering zonder dividend <small className={`muted ${styles.herkomst}`}>(einde ÷ begin − 1) × 100%</small></th>
+          <tr {...cijfer("Koersverandering zonder dividend", vensterdagen(venster), { status: verandering != null && "berekend",
+            voorbehoud: [begin.soort === "onbevestigd" && "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen.",
+              venster.korter && korter(keuze, uitleg.length > 0)].filter(Boolean).join(" ") })}><th scope="row">Verandering zonder dividend <small className={`muted ${styles.herkomst}`}>(einde ÷ begin − 1) × 100%</small></th>
             <td className={styles.waarde}><strong>{verandering == null ? "—"
               : verschil(verandering, 2)}</strong>
               {!splitsingen.length && <small className={styles.herkomst}>Geen splitsing toegepast in deze periode.</small>}
               <details className={styles.uitklap}><summary>Herkomst<span className="visually-hidden"> van de koerslijn</span></summary>
                 <div className={styles.herkomstblok}>{herkomst}</div></details></td></tr>
-          {met && <tr><th scope="row">Verandering met dividend <small className={`muted ${styles.herkomst}`}>((einde + dividend) ÷ begin − 1) × 100%, zonder herbelegging</small></th>
+          {met && <tr {...cijfer("Koersverandering met dividend", vensterdagen(venster), { status: met.reden === undefined && "berekend" })}><th scope="row">Verandering met dividend <small className={`muted ${styles.herkomst}`}>((einde + dividend) ÷ begin − 1) × 100%, zonder herbelegging</small></th>
             <td className={styles.waarde}><strong>{met.reden === undefined ? verschil(met.verandering, 2) : "—"}</strong>
               <small className={styles.herkomst}>{met.reden ?? (dividenden.length > 0 ? `dividend samen ${perAandeel(met.som, valuta, 8)}` : "Geen dividend in deze periode.")}</small>
               {verloop.dividend?.opgehaald_op && <details className={styles.uitklap}><summary>Herkomst<span className="visually-hidden"> van het dividend</span></summary>

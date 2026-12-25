@@ -5,6 +5,7 @@ import { Afgeleid, Herkomst } from "./herkomst";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
+import { cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte: het verschil per jaar en gemiddeld over de periode. */
@@ -79,7 +80,9 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
         {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
           <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
-          <ul>{regels.map(([veld, naam]) => <li key={veld}>{naam} · {waarde(rij, veld) == null ? "—"
+          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, veld === "investeringen" ? {} : { status: waarde(rij, veld) != null && "geschat",
+            voorbehoud: ["De vervangingsbehoefte is geschat uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.",
+              selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
             : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}
             <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}
               eenheid={rij.kas?.valuta && `miljoenen ${rij.kas.valuta}`}/></li>)}</ul>

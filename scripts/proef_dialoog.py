@@ -26,6 +26,7 @@ def antwoord(beurten):
     rol = re.search(r"===== JE ROL =====\n\n# (.+)", tekst)[1]
     pakket = tekst.partition("===== CIJFERPAKKET =====")[2].partition("===== EINDE CIJFERPAKKET =====")[0]
     regels = [r for r in pakket.splitlines() if re.match(r"- (Groepswinst|Winst per aandeel): ", r)][:2]
+    aantal = re.search(r"aantal aandelen (≈ [\d.,]+) → (≈ [\d.,]+) miljoen", pakket)
     kaarten = re.findall(r"^- (\[.+\]\(aimm:.+\))$", tekst, re.M)
     if "tegenvraag" in vraag.lower():
         return "Dat hangt af van je termijn.\n\n```tegenvraag\nOver welke termijn wil je dit beoordelen?\n- Vijf jaar\n- Tien jaar\n```", False
@@ -33,6 +34,7 @@ def antwoord(beurten):
     return "\n\n".join([
         f"{kop}Proefantwoord van de {rol.lower()} op “{vraag}”. Eerdere beurten in deze sessie: {len(beurten) - 1}.",
         "**Staat vast** — uit het meegestuurde pakket:", "\n".join(regels) or "Geen groeicijfers in het pakket.",
+        *([f"De winst per aandeel groeide **harder** door inkoop. Het geschatte aantal aandelen daalde van {aantal[1]} naar {aantal[2]} miljoen."] if aantal else []),
         *([f"De bedragen staan op {' en '.join(kaarten)}."] if kaarten else []),
         "**De vergelijking die mijn lezing draagt** — groepswinst naast winst per aandeel, begin- en eindjaar.",
         "**Wat ik miste** — de betaalde prijs per ingekocht aandeel."]), "ondanks" in vraag.lower()

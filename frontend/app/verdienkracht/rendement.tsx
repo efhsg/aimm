@@ -5,6 +5,7 @@ import { Herkomst, Status } from "./herkomst";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
+import { BEWIJS } from "../cijferkenmerk";
 import { Staaf } from "./kasbrug";
 import brug from "../kasbrug.module.css";
 import styles from "../verdienkracht.module.css";
@@ -71,7 +72,7 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
           <span key={naam}><br/>{naam} {bedrag(waarde)}
             <Herkomst rij={r} bron={stand.kwartaal?.herkomst?.[naam]} verslag="kwartaalbericht" naam={naam} eenheid={eenheid}/></span>)}
       </small>}
-      {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`}>
+      {(stand.opgaven ?? [stand]).map(bron => <div key={`${bron.referentie}-${bron.valuta}`} {...BEWIJS}>
         <small className={styles.herkomst}>{bron.valuta} · {bron.referentie} {bron.publicatie ??
           (bron.bekend_op && `bekend op ${bron.bekend_op}`)}</small>
         {Object.entries(bron.bronposten).map(([naam, waarde]) => <div key={naam}>

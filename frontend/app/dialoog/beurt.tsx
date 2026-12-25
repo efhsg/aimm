@@ -1,34 +1,39 @@
+import { useMemo } from "react";
 import { Melding } from "../melding";
 import { Antwoord } from "./antwoord";
+import type { Cijferverwijzing } from "./cijfers";
 import { Bericht } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
 import { loopt } from "./gegevens";
+import { Verwijzingsbron } from "./verwijzingen";
 import styles from "./dialoog.module.css";
 
 const STAND = { wacht: "In de wachtrij", bezig: "Bezig", klaar: "", gestopt: "Gestopt", mislukt: "Mislukt", onderbroken: "Onderbroken" } as const;
 
 /** Eén vraag met het antwoord dat erbij hoort. */
-export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCijfers, opnieuw, stop, verbonden }: {
+export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
   beurt: Gegevens; dienst: string; vorige?: Gegevens;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
-  kies: (optie: string) => void; toonCijfers: (kaart?: string) => void;
+  kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
   /** Alleen waar een nieuwe poging kan. */ opnieuw?: () => void;
   stop: () => void; verbonden: boolean;
 }) {
   const actief = loopt(b.status);
+  const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
+  const kaarten = useMemo(() => b.kaarten.map(k => k.id), [b.kaarten]);
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
-  return <article className={styles.beurt} aria-label={`Vraag ${b.nummer}`}>
+  return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>
     {vorige && (vorige.basis !== b.basis || vorige.periode !== b.periode) &&
       <p className={styles.overstap}>Vanaf hier geldt een andere basis: {b.periode} jaar{vorige.basis !== b.basis && ", met andere cijfers of waarschuwingen"}. Eerdere cijfers zijn historie.</p>}
     {b.poging_van ? <p className="muted">Nieuwe poging op dezelfde vraag</p> : <div className={styles.vraag}>
       <p className={styles.van}><strong>Jij</strong>{tegenvraag && <> · antwoord op “{tegenvraag}”</>}</p>
-      <Bericht inhoud={b.inhoud}/>
+      <Verwijzingsbron value={bron}><Bericht inhoud={b.inhoud}/></Verwijzingsbron>
       {b.kaarten.length > 0 && <p className="muted">Kaarten: {b.kaarten.map(k => k.naam).join(", ")}</p>}
     </div>}
     <div>
       <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst}{b.model && ` (${b.model})`}</p>
-      {b.antwoord && <Antwoord tekst={b.antwoord} kaarten={b.kaarten.map(k => k.id)} open={toonCijfers}/>}
+      {b.antwoord && <Antwoord tekst={b.antwoord} kaarten={kaarten} open={toonCijfers} citeerbaar={actief ? undefined : b.id}/>}
       <p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
         {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && " · De specialist leest de cijfers…"}
         {(b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && b.antwoord && " · Dit antwoord is niet volledig."}</p>

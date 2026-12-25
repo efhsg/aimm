@@ -10,6 +10,14 @@ De belegger bespreekt deze kaarten uit het cijferpakket. Verwijs naar een kaart 
 
 {{kaarten}}
 
+# Verwijzingen
+
+De vraag van de belegger kan deze onderdelen bevatten. Houd ze uit elkaar.
+
+- **Mijn aanname**: wat de belegger veronderstelt. Behandel het niet als feit en zeg wat het pakket erover kan staven.
+- **Citaat**: wat een AI-rol eerder in dit gesprek schreef. Het is een uitspraak, geen bron. Staat er historie bij, dan berust het op eerdere cijfers en niet op dit pakket.
+- **Cijfer**: een bedrag dat de belegger aanwijst. Het komt uit dezelfde vastgelegde cijfers als het pakket en mag je gebruiken zoals een cijfer uit het pakket. De herkomst onder de vraag zegt hoe het tot stand kwam. ≈ is geschat. Neem status en voorbehoud over.
+
 # Eerste antwoord
 
 Dit wordt je eerste antwoord in dit gesprek. Gebruik de vaste vorm.

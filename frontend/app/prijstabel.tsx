@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
 import { dag, dagen, gemeld, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { useTekstvorm } from "./tekstvorm";
+import { BEWIJS, cijfer } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
 
 export type Feit = {
@@ -78,16 +79,18 @@ export function Prijsbedragen({ titel, children }: { titel: string; children: Re
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
   /** Een bedrag waarop een maatstaf rust en dat nergens anders open in beeld staat: ook in de tekstvorm. */
   grondslag?: boolean;
+  /** Hoe het bedrag is vastgesteld. */
+  status?: "gerapporteerd" | "berekend" | "afgeleid uit meerdere posten" | false;
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr>
+  return <tr {...cijfer(naam, "", { status: bedrag ? status : "open" })}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}
@@ -124,7 +127,7 @@ export function Koersbron({ a }: { a: Aandeeldeel }) {
 }
 
 export function Winstbron({ feit: f }: { feit: Feit }) {
-  return <p><code>{f.begrip}</code>{f.naam && <> · {f.naam}</>}{f.lid && <> · kolom <code>{f.lid}</code></>}
+  return <p {...BEWIJS}><code>{f.begrip}</code>{f.naam && <> · {f.naam}</>}{f.lid && <> · kolom <code>{f.lid}</code></>}
     <br/>{f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · {f.eenheid === "verhouding" ? `verhouding ${aandelen(f.waarde)}` : f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen`
       : Math.abs(Number(f.waarde)) >= 1e6 ? `${miljoenbedrag(f.waarde)} ${f.eenheid}` : gemeld(f.waarde, f.eenheid)} zoals gerapporteerd
     <br/>Uit {f.referentie}{f.publicatie ? ` · gepubliceerd ${dag(f.publicatie.slice(0, 10))}`

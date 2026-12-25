@@ -116,12 +116,12 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
       {aantal.bron && <Aantalbron a={a}/>}
     </Rij>
-    <Rij grondslag naam="Beurswaarde van de gewone aandelen" reden={bw.reden} bij={bw.terugval && `laatst berekenbaar op ${dag(bw.datum!)}`}
+    <Rij grondslag status="berekend" naam="Beurswaarde van de gewone aandelen" reden={bw.reden} bij={bw.terugval && `laatst berekenbaar op ${dag(bw.datum!)}`}
       bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
-    <Rij naam="Eigen vermogen van de aandeelhouders" bij={b.eind && `balans ${dag(b.eind)}`} reden={b.reden}
+    <Rij status={ev?.minderheid ? "afgeleid uit meerdere posten" : "gerapporteerd"} naam="Eigen vermogen van de aandeelhouders" bij={b.eind && `balans ${dag(b.eind)}`} reden={b.reden}
       bedrag={ev && bedrag(ev.waarde)}>
       {ev && <><Winstbron feit={ev.feit}/>{ev.minderheid
         ? <><p>Hiervan afgetrokken, omdat de rekenrelaties van het verslag het in dit totaal meetellen:</p><Winstbron feit={ev.minderheid.feit}/></>
@@ -134,31 +134,31 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       <p><strong>Zit in het eigen vermogen</strong><br/>{p.opname}</p>
       <p><strong>Geen gewoon aandeel</strong><br/>{p.bewijs}</p>
     </Rij>)}
-    {b.waarde && <Rij grondslag naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}
+    {b.waarde && <Rij grondslag status="berekend" naam="Boekwaarde" bij="voor gewone aandeelhouders" bedrag={metGrens(b, bedrag(b.waarde))} reden={b.grens_reden}
       stappen={[alsTekst && (ev?.minderheid || aftrek.length > 0) && "afgeleid uit meerdere posten van het verslag"]}>
       <p>Eigen vermogen van de aandeelhouders min wat niet aan gewone aandeelhouders toekomt.</p></Rij>}
-    {immaterieel && <Rij naam="Goodwill en immateriële activa" bedrag={immaterieel.waarde && bedrag(immaterieel.waarde)} reden={immaterieel.reden}
+    {immaterieel && <Rij status={uitPosten(immaterieel.feiten) ? "afgeleid uit meerdere posten" : "gerapporteerd"} naam="Goodwill en immateriële activa" bedrag={immaterieel.waarde && bedrag(immaterieel.waarde)} reden={immaterieel.reden}
       stappen={[zonder.noemer && `boekwaarde zonder deze post: ${metGrens(b, bedrag(zonder.noemer))}`]}>
       {immaterieel.feiten && <Feiten feiten={immaterieel.feiten}/>}</Rij>}
-    {w && <Rij grondslag naam={`Winst voor gewone aandeelhouders ${b.boekjaar}`} bij="na belasting" bedrag={w.waarde && metGrens(w, bedrag(w.waarde))}
+    {w && <Rij grondslag status={uitPosten(w.feiten) ? "afgeleid uit meerdere posten" : "gerapporteerd"} naam={`Winst voor gewone aandeelhouders ${b.boekjaar}`} bij="na belasting" bedrag={w.waarde && metGrens(w, bedrag(w.waarde))}
       reden={w.reden ?? w.grens_reden}
       stappen={[w.toelichting && (w.toelichting.verschil ? `tabelbedrag uit de toelichting op de winst per aandeel: ${bedrag(w.feiten![0]!.waarde)} min ${bedrag(w.toelichting.verschil.waarde)}`
         : "XBRL-bedrag, door de toelichting op de winst per aandeel als teller aangewezen"),
         alsTekst && !w.toelichting && uitPosten(w.feiten) && "afgeleid uit meerdere posten van het verslag"]}>
       {w.toelichting && <Tellerbron t={w.toelichting}/>}
       {w.feiten && <>{w.toelichting && <p><strong>Winst van de moedermaatschappij</strong></p>}<Feiten feiten={w.feiten}/></>}</Rij>}
-    <Rij naam={`${WINST}${winst.jaar ? ` ${winst.jaar.jaar}` : ""}`} bij={winst.voortgezet && "voortgezette activiteiten"}
+    <Rij status="gerapporteerd" naam={`${WINST}${winst.jaar ? ` ${winst.jaar.jaar}` : ""}`} bij={winst.voortgezet && "voortgezette activiteiten"}
       bedrag={winst.jaar?.waarde && perAandeel(winst.jaar.waarde, winst.valuta!, 8)} reden={winst.reden ?? winst.jaar?.reden}>
       {winst.jaar?.feit && <Winstbron feit={winst.jaar.feit}/>}</Rij>
-    <Rij naam="Koers / boekwaarde" bedrag={verhouding(kb)} reden={kb.reden}
+    <Rij status="berekend" naam="Koers / boekwaarde" bedrag={verhouding(kb)} reden={kb.reden}
       stappen={[zonder.waarde != null ? `${verhouding(zonder)} zonder goodwill en immateriële activa` : zonder.reden !== kb.reden && zonder.reden]}>
       {kb.waarde != null && <p>Beurswaarde{omrekening} ÷ boekwaarde, met onafgeronde bedragen.</p>}</Rij>
-    <Rij naam="Rendement op boekwaarde" bedrag={verhouding(rendement, "%")} reden={rendement.reden}>
+    <Rij status="berekend" naam="Rendement op boekwaarde" bedrag={verhouding(rendement, "%")} reden={rendement.reden}>
       {rendement.waarde != null && <p>Winst voor gewone aandeelhouders ÷ boekwaarde op {dag(b.eind!)} × 100%. Verdienkracht toont een ander
         rendement: vóór belasting en op het gemiddelde eigen vermogen van de hele groep.</p>}</Rij>
-    <Rij naam="Rendement op de koers" bedrag={verhouding(opKoers, "%")} reden={opKoers.reden} stappen={omgekeerd || []}>
+    <Rij status="berekend" naam="Rendement op de koers" bedrag={verhouding(opKoers, "%")} reden={opKoers.reden} stappen={omgekeerd || []}>
       {opKoers.waarde != null && <p>Winst voor gewone aandeelhouders ÷ beurswaarde{omrekening && ` (${omrekening.trim()})`} × 100%.</p>}</Rij>
-    <Rij naam="Koers / winst" reden={kw.reden} bij={kw.terugval && `laatst berekenbaar op ${dag(kw.datum!)}`} bedrag={verhouding(kw)}>
+    <Rij status="berekend" naam="Koers / winst" reden={kw.reden} bij={kw.terugval && `laatst berekenbaar op ${dag(kw.datum!)}`} bedrag={verhouding(kw)}>
       {kw.waarde && <p>Koers{kw.wisselkoers && " × wisselkoers"} ÷ verwaterde winst per aandeel, met onafgeronde bedragen.</p>}
       {kw.controle && <p>Geen splitsing bij EODHD van {dag(kw.controle.vanaf)} tot en met {dag(kw.controle.tot)}.</p>}
     </Rij>

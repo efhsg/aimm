@@ -28,8 +28,19 @@ class Kaart(BaseModel):
     keuze: str | None = Field(None, pattern=r"^[a-z0-9]{1,10}$")
 
 
+class Cijfer(BaseModel):
+    """Eén cijfer uit de vastgelegde cijfers met zijn betekenis volgens Rapportage. `toelichting` volgt zijn herkomst."""
+    id: str = Field(max_length=500)
+    kaart: str = Field(max_length=100)
+    begrip: str = Field(max_length=300)
+    jaar: str = Field(max_length=100)
+    tekst: str = Field(min_length=1, max_length=5000)
+    toelichting: list[str] = Field(max_length=100)
+
+
 class Beurt(BaseModel):
-    """Wat de belegger verstuurt. `basis` is het kenmerk van de vastgelegde cijfers, `pakket` hun tekst volgens Rapportage."""
+    """Wat de belegger verstuurt. `basis` is het kenmerk van de vastgelegde cijfers, `pakket` hun tekst volgens Rapportage
+    en `cijfers` haar betekenis van de cijfers waarnaar het bericht verwijst."""
     id: UUID
     nummer: int = Field(ge=1)
     rol: str
@@ -38,6 +49,7 @@ class Beurt(BaseModel):
     basis: str
     periode: Literal[5, 10]
     pakket: str = Field(min_length=1)
+    cijfers: list[Cijfer] = Field([], max_length=200)
 
 
 class Scherm(BaseModel):
@@ -105,10 +117,15 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
+        bronnen = duiding.Bronnen(
+            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol", "antwoord")},
+                                    "historie": (b["periode"], b["basis"]) != (beurt.periode, basis)}
+                     for b in beurten if b["status"] not in ACTIEF},
+            cijfers={c.id: c.model_dump() for c in beurt.cijfers}, basis=beurt.basis, periode=beurt.periode)
         try:
             opdracht = duiding.stel_op(
                 bedrijf=aandeel["naam"], rol=beurt.rol, cijferpakket=beurt.pakket, inhoud=beurt.inhoud,
-                kaarten=[k.model_dump() for k in beurt.kaarten],
+                kaarten=[k.model_dump() for k in beurt.kaarten], bronnen=bronnen,
                 eerste=not any(b["status"] == "klaar" and not b["tegenvraag"] for b in beurten),
                 vorige_rol=vorige and vorige["rol"], nieuwe_basis=bool(anders), tegenvraag=vraag and vraag["tegenvraag"]["vraag"])
         except duiding.Opdrachtfout as fout:
@@ -164,9 +181,10 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.post("/api/v1/aandelen/{id}/gesprekken/{gid}/opdracht")
     def opdracht(id: int, gid: UUID, code: str, beurt: Beurt):
-        """De tekst die deze beurt naar Codex stuurt, zonder iets te bewaren of te versturen."""
+        """De tekst die deze beurt naar Codex stuurt en de vraag daarin, zonder iets te bewaren of te versturen."""
         with verbinding() as db:
-            return {"tekst": stel_op(db, id, code, gid, beurt)[2].tekst}
+            opdracht = stel_op(db, id, code, gid, beurt)[2]
+            return {"tekst": opdracht.tekst, "vraag": opdracht.vraag}
 
     @app.post("/api/v1/aandelen/{id}/gesprekken/{gid}/beurten")
     def verstuur(id: int, gid: UUID, code: str, beurt: Beurt):

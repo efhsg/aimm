@@ -1,6 +1,7 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { MIN, jarenreeks, opsomming } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
+import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`. */
@@ -13,6 +14,14 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
 /** Of AIMM dit bedrag of deze grens uit meer dan één post berekende. Alleen de meetellende posten beslissen: een bevestiging
     telt niet mee, en bij een open bedrag geen enkele bekende post. Een reden begrenst de uitkomst en zegt niets over de berekening. */
 export const uitPosten = (h?: Bron) => rekentermen(h?.feiten ?? []).length > 1;
+
+/** Hoe een bedrag met deze herkomst is vastgesteld, in één woord of zinsdeel. */
+function bronstatus(h: Bron) {
+  const telt = rekentermen(h.feiten ?? []);
+  if (h.formule) return "berekend";
+  if (!telt.length) return h.reden == null ? undefined : "open";
+  return telt.some(f => f.tabel) ? "afgeleid uit tabel" : telt.length > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd";
+}
 
 /** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
 export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {
@@ -70,7 +79,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
 }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
-  return <div className={styles.herkomstblok}>
+  return <div className={styles.herkomstblok} data-status={bronstatus(h)} data-eenheid={eenheid}>
     <p><strong>{naam}</strong> {koppeling(naam, feiten, verslag)}{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
     {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}
@@ -146,9 +155,9 @@ function term(feiten: Feit[], tekst: (f: Feit) => string) {
 
 /** Hoe AIMM het begrip vaststelt: de tabelregel, of het anker of de rekenrelatie uit de publicatie. */
 function Regel({ f }: { f: Feit }) {
-  if (f.regel) return <p>Tabelregel · <code>{f.regel.tabel} · {f.regel.pad}</code></p>;
+  if (f.regel) return <p {...BEWIJS}>Tabelregel · <code>{f.regel.tabel} · {f.regel.pad}</code></p>;
   if (!f.bewijs) return null;
-  return <p>Eigen begrip van de publicatie
+  return <p {...BEWIJS}>Eigen begrip van de publicatie
     {f.bewijs.ankers.map(([breed, smal]) => <span key={`${breed}${smal}`}><br/>Anker · {breed} → {smal}</span>)}
     {f.bewijs.rekenrelaties.map(([post, totaal, gewicht]) =>
       <span key={`${post}${totaal}`}><br/>Rekenrelatie · {post} → {totaal} ({Number(gewicht) < 0 ? MIN : "+"}1)</span>)}
@@ -160,7 +169,7 @@ function Bronfeit({ f, bevestigt, kort }: { f: Feit; bevestigt?: boolean; kort?:
   const doel = f.link?.includes("filings.xbrl.org") ? "Open het feit in de iXBRL-viewer"
     : f.link?.includes("/ix?doc=") ? "Open het hoofddocument in de SEC-viewer"
     : f.link?.endsWith("-index.htm") ? "Open de indexpagina van de indiening" : "Open het hoofddocument";
-  return <p>
+  return <p {...BEWIJS}>
     <code>{f.begrip}</code>{f.naam && !kort ? <> · {f.naam}</> : null}{f.lid && <> · lid <code>{f.lid}</code></>}
     {f.tabel && <><br/>{f.tabel.zin != null ? <>Zin in het tekstblok · {f.tabel.status} · “{f.tabel.zin}”</>
       : <>Tabel in het tekstblok · {f.tabel.status} · regel “{f.tabel.regel}” · kolom {f.tabel.kolom} · {f.tabel.eenheid}</>}

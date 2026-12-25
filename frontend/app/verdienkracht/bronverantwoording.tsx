@@ -2,6 +2,7 @@ import type { Jaar, Post, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
 import { Herkomst, Status, uitPosten } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
+import { BEWIJS, cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
@@ -89,10 +90,10 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
     {afwijkend && <small className={styles.herkomst}>{periode.valuta} · {periode.start} t/m {periode.datum}</small>}
     {bronnen && (bronnen.length > 1 || bronnen[0] !== rij.referentie)
       ? rij.opgaven?.filter(o => bronnen.includes(o.referentie) && o.bronposten[veld]).map(o =>
-        <small key={o.referentie} className={styles.herkomst}>
+        <small key={o.referentie} {...BEWIJS} className={styles.herkomst}>
           {o.bronposten[veld]?.join(", ")} · {o.referentie} {o.publicatie}
         </small>)
-      : namen?.length ? <small className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null}
+      : namen?.length ? <small {...BEWIJS} className={`muted ${styles.herkomst}`}>{namen.join(", ")}</small> : null}
     {herkomst}
   </>;
 }
@@ -130,8 +131,8 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
-          {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam}><div>{cel(r)}</div></td>)}
-          {!uitleg && <td className={styles.waarde} data-label={analyse.maat}><div className={styles.uitkomst}>
+          {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam} {...cijfer(naam, r.jaar)}><div>{cel(r)}</div></td>)}
+          {!uitleg && <td className={styles.waarde} data-label={analyse.maat} {...cijfer(analyse.maat ?? "", r.jaar)}><div className={styles.uitkomst}>
             {r.reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.reden}</small></>
               : <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
             <Herkomst rij={r} pad={[r.ratio != null ? "ratio" : "marge"]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
