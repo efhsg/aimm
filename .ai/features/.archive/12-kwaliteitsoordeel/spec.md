@@ -1,6 +1,6 @@
 # 12 · Kwaliteitsoordeel
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -44,12 +44,12 @@ het bedrijf klanten beter vasthoudt. Een ander oordeel kan ook, als het bewijs h
 
 ## Grenzen
 
-Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md), de
-[architectuur](../../../CLAUDE.md#architectuur) en het [ontwerp](../../../docs/ontwerp/design.md).
+Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md), de
+[architectuur](../../../../CLAUDE.md#architectuur) en het [ontwerp](../../../../docs/ontwerp/design.md).
 Werk het ontwerp bij. Het tabblad Overzicht valt buiten deze stap.
 Geen nieuwe bron, berekening, tekstextractie of automatisch oordeel
 in modus 1. Gebruik uitsluitend wat de belegger via de bestaande kaarten meestuurt.
-De klantvraag blijft de [kaart van 08](../.archive/08-klant-en-concurrentie/spec.md)
+De klantvraag blijft de [kaart van 08](../08-klant-en-concurrentie/spec.md)
 binnen Duiding. Alleen daar kan verslagbewijs met vindplaats meekomen. Stap 12 geeft
 geen eigen toestemming om XBRL-tekstblokken te lezen of als invoer voor cijfers te gebruiken.
 Bij ontbrekend tekstbewijs geen citaat of verondersteld klantvoordeel. Een gesprek
