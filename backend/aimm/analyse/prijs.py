@@ -26,7 +26,7 @@ from .uitkering import uitkering
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 21
+PRIJSVERSIE = 22
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -302,7 +302,7 @@ def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten, aandee
     winsten = {j["jaar"]: _zelfde_begrip(per_jaar.get(j["jaar"], {"reden": "De winst voor aandeelhouders ontbreekt, ook in het volgende verslag."}), maat)
                for j in jaren}
     jaren = [{**{k: v for k, v in j.items() if k not in ("waarde", "reden")}, **({"omgerekend": j["waarde"]} if "waarde" in j else {}),
-              **({"aandeelreden": j["reden"]} if "reden" in j else {}), "winst": {k: v for k, v in winsten[j["jaar"]].items() if k not in ("marge", "afgestoten")}}
+              **({"aandeelreden": j["reden"]} if "reden" in j else {}), "winst": {k: v for k, v in winsten[j["jaar"]].items() if k not in ("marge", "andere_activiteiten")}}
              for j in jaren]
     aantal, noemer = _aandelen_laatste_boekjaar(jaren[-1], aandeelhouders)
     if noemer is None:
@@ -326,9 +326,8 @@ def _zelfde_begrip(winst, maat):
         return winst
     if winst["valuta"] != maat["valuta"]:
         return {**winst, "reden": f"De winst staat in {winst['valuta']}, niet in {maat['valuta']}."}
-    if maat["voortgezet"] and "afgestoten" in winst:
-        return {**winst, "reden": winst["afgestoten"].get("reden") or
-                "De winst omvat ook beëindigde activiteiten, anders dan de winst per aandeel van het laatste boekjaar."}
+    if maat["voortgezet"] and winst["andere_activiteiten"]:
+        return {**winst, "reden": winst["andere_activiteiten"]}
     return winst
 
 

@@ -11,6 +11,8 @@ import styles from "./verdienkracht.module.css";
 type Status = { geschat?: boolean; ruim?: boolean; grens?: "minstens" | "hoogstens" };
 export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; status?: "bewezen" | "onzeker" | "hoogstens"; reden?: string;
   feiten?: (Feit & { teken?: number })[]; aanwijzing?: Feit;
+  /** Wat bewijst dat de winst alleen voortgezette activiteiten omvat, zoals de winst per aandeel. */
+  voortgezet?: { feiten: (Feit & { teken?: number })[] };
   /** Het verslag dat de winst als vergelijkend cijfer meldt. */
   verslag?: number };
 export type Winstjaar<Feit = unknown> = Status & { jaar: number;

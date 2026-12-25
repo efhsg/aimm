@@ -4,8 +4,10 @@ openlaat, bedragen die niet bij elkaar horen, of een teller die ten onrechte bew
 from decimal import Decimal
 from types import SimpleNamespace
 
+import pytest
+
 from aimm.analyse.groei import groei
-from aimm.analyse.kapitaalallocatie import kapitaalallocatie
+from aimm.analyse.kapitaalallocatie import _andere_activiteiten, kapitaalallocatie
 from aimm.normalisatie.lezers.sec import indiening
 from aimm.normalisatie.ondernemingen import aandeelhouders
 
@@ -107,3 +109,19 @@ def test_de_moederwinst_is_alleen_bewezen_met_een_sluitend_verloop():
     # Gelijke balansstanden zonder gemeld verloop: ontbrekend is geen nul.
     assert teller({}, vast=True) == "onzeker"
     assert teller({**dividend, ("ifrs-full:IssueOfEquity", "ifrs-full:OtherEquityInterestMember"): 40}) == "onzeker"
+
+
+@pytest.mark.parametrize("posten, bewezen", [
+    # Shell: de winst vóór belasting min de belasting is de hele winst.
+    ({"ProfitLossBeforeTax": 130, "IncomeTaxExpenseContinuingOperations": 30}, True),
+    # Een verkoopwinst van 200 onder een eigen begrip: dat een herkenbare post ontbreekt, bewijst niets.
+    ({"ProfitLoss": 300, "ProfitLossBeforeTax": 130, "IncomeTaxExpenseContinuingOperations": 30}, False),
+    ({"ProfitLoss": 300, "ProfitLossFromContinuingOperations": 100}, False),
+    ({}, False),
+])
+def test_de_winst_omvat_alleen_voortgezette_activiteiten_met_bewijs(posten, bewezen):
+    jaar = "2025-01-01", "2025-12-31", "EUR"
+    feiten = {("ifrs-full:" + b, *jaar, None): (Decimal(w), None) for b, w in {"ProfitLoss": 100, **posten}.items()}
+    pub = aandeelhouders._Publicatie("verslag", None, "2026-02-01", jaar[1], feiten, aandeelhouders._ESEF, lambda *_: None, dict)
+    uit = aandeelhouders._boekjaar(pub, *jaar, lambda *_: {}, voortgezet=True)
+    assert ("voortgezet" in uit, _andere_activiteiten(uit) is None) == (bewezen, bewezen)

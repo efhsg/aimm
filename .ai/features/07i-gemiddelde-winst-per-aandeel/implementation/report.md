@@ -18,9 +18,33 @@ de deling, met **Herkomst**. Het cijferpakket gebruikt dezelfde onderdelen en no
 Een aanvulling staat apart van de bestaande bedragen, zodat Verdienkracht en kaart 11 gelijk blijven. Openen van **Prijs**
 rekent een opgeslagen uitkomst opnieuw uit de opgeslagen leveringen.
 
+## Herstel: welke aanname niet gold
+
+| Bevinding | Aanname | Waar zij besliste | Nu |
+|---|---|---|---|
+| R1-F1 | Zonder herkenbare post voor beëindigde activiteiten omvat de winst alleen voortgezette activiteiten | Prijs: elk jaar in het gemiddelde. Prijs en kaart 11: het afgeleide aantal aandelen en de vergelijkbaarheid van winst en winst per aandeel | Normalisatie legt bewijs vast (`voortgezet`). Eén regel in `kapitaalallocatie.py` beslist voor Prijs en kaart 11; zonder bewijs blijft het jaar of het aantal open met de reden |
+| R1-F2 | Elk later verslag mag een ontbrekende winst aanvullen | De aanvulling in `aandeelhouders.py` | Alleen het verslag over het jaar zelf of het volgende jaar. Elke publicatie en periode wordt eenmaal genormaliseerd |
+| R1-F3 | Een percentage heeft altijd een richting | De rij in **Bekijk bedragen** | Bij een onzekere richting staat er geen percentage, maar dezelfde zin als in de tegel |
+
+**Het bewijs voor voortgezette activiteiten** is een gemelde winst uit voortgezette activiteiten die gelijk is aan de hele winst. Ontbreekt
+die post, dan moet de winst vóór belasting min de belasting op voortgezette activiteiten exact de hele winst geven. Een verkoopwinst
+onder een eigen begrip laat die som niet sluiten. Shell sluit in elk jaar van 2019 tot en met 2025, bijvoorbeeld 29.756 − 11.637 = 18.119
+miljoen USD over 2025. De twee posten staan bij Shell onder **Herkomst**.
+
 ## Bewijs
 
-**Bronproef van de spec**, berekend uit de opgeslagen jaarcijfers en koersen van de app op `main`:
+**Reviewproeven**
+
+- **R1-F1.** Winsten van 100, 100 en 300 miljoen met een verkoopwinst van 200 onder een eigen begrip: 2025 telt niet mee en het afgeleide
+  aantal is open, met de reden. Twee jaren blijven over, te weinig voor een gemiddelde. Zonder het bewijs over 2025 is bij Shell ook
+  het punt open; zonder dat over 2023 valt alleen dat jaar weg.
+- **R1-F2.** Het verlies over 2023 staat alleen in het verslag over 2025: geen aanvulling. Staat het in dat over 2024, dan wel.
+  Twee en drie normalisaties, elk voor een andere publicatie of periode.
+- **R1-F3.** Winsten van 100, 101 en 101 miljoen met een marge van een half miljoen: tegel en **Bekijk bedragen** tonen beide "Of de winst
+  over 2025 boven of onder het gemiddelde over 2021–2025 ligt, is door afronding niet vast te stellen." De uitkomst is in het scherm van
+  Shell gezet, vandaar die jaren.
+
+**Bronproef van de spec**, opnieuw genormaliseerd uit de broncache, met de koersen van de app op `main`:
 
 | Aandeel | Gemiddeld | Punt | Laatste winst tegenover het gemiddelde |
 |---|---:|---:|---:|
@@ -44,18 +68,21 @@ en een uitkomst uit een gesprek van vóór deze stap.
 
 **Controles**
 
-- `sh scripts/vergelijk.sh 370d911`: 20 leveringen. Alleen `publicatiekeuze` verschilt; 0 overige verschillen. De opdracht eindigt
-  daarom met status 1.
-- De lijst `loop-65` bevat Sligro, Netflix en Micron niet. Hun reeks is los vergeleken met de opgeslagen reeks op `main`:
-  alleen `publicatiekeuze` verschilt, en bij Sligro komt de aanvulling voor 2020 erbij.
-- Backendtests: 348 geslaagd. `architectuur.sh`: geen schendingen. `opslagcontrole.sh`: 36 van 36 leveringen.
+- `sh scripts/vergelijk.sh 370d911`: 20 leveringen. Geen bestaand bedrag en geen uitkomst van Verdienkracht verschilt. Naast
+  `publicatiekeuze` zijn er 203 toegevoegde velden, alle het bewijs `voortgezet` bij Shell. De opdracht eindigt daarom met status 1.
+- De lijst `loop-65` bevat Sligro, Netflix en Micron niet. Vóór dit herstel is hun reeks los vergeleken met die op `main`: alleen
+  `publicatiekeuze` verschilde, en bij Sligro kwam de aanvulling voor 2020 erbij. Na het herstel zijn hun winsten en uitkomsten gelijk.
+- Backendtests: 352 geslaagd. `architectuur.sh`: geen schendingen. `opslagcontrole.sh`: 36 van 36 leveringen.
+- Nieuwe test: het bewijs dat de winst alleen voortgezette activiteiten omvat.
 - Nieuwe test: de richting van "minstens" en "hoogstens" bij een gemeld en een afgeleid aantal. Een omgekeerde grens valt anders
   niet op. De bestaande test van het oude gemiddelde bewaakt nu alleen nog de aandelenbasis van de gemelde winst per aandeel.
 
 ## Resterende risico's
 
-- Een winst per aandeel uit alleen voortgezette activiteiten naast een gemeld resultaat uit beëindigde activiteiten is niet met een
-  echte publicatie beproefd. Het jaar telt dan niet mee, met de reden.
+- Onder de ondernemingen in de broncache melden Shell, Iberdrola en (over 2016) NextEra een winst per aandeel uit alleen voortgezette
+  activiteiten. Alleen het gemiddelde van Shell is beproefd. Iberdrola meldt elk jaar beëindigde activiteiten, zodat haar gemiddelde
+  open hoort te blijven; haar prijs is niet opgehaald.
+- De som voor voortgezette activiteiten moet exact sluiten. Een verslag met een afrondingsverschil laat het jaar open.
 - De nagebootste situaties zijn niet met een echte publicatie bevestigd.
 - Een afgeleid aantal aandelen erft de onzekerheid van de laatste winst. Het scherm noemt dat bij het punt en bij de staven.
 

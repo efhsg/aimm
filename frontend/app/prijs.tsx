@@ -471,7 +471,9 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
       {!!winst.feiten?.length && <>
         {winst.verslag != null && winst.verslag !== jaar && <p>Vergelijkend cijfer uit het jaarverslag over {winst.verslag}.</p>}
         {winst.feiten.map((f, i) => <Fragment key={i}>{f.teken === -1 && <p>Daarvan afgetrokken:</p>}<Winstbron feit={f}/></Fragment>)}
-        {winst.aanwijzing && <><p>Wijst op andere eigenvermogensinstrumenten:</p><Winstbron feit={winst.aanwijzing}/></>}</>}
+        {winst.aanwijzing && <><p>Wijst op andere eigenvermogensinstrumenten:</p><Winstbron feit={winst.aanwijzing}/></>}
+        {winst.voortgezet && <><p>Alleen voortgezette activiteiten, zoals de winst per aandeel. Dat volgt uit:</p>
+          {winst.voortgezet.feiten.map((f, i) => <Fragment key={i}>{f.teken === -1 && <p>Daarvan afgetrokken:</p>}<Winstbron feit={f}/></Fragment>)}</>}</>}
     </Rij>)}
     {basisjaar && laatste && aantal && <Rij naam={aantalrij} bij="gewogen gemiddelde, verwaterd" status={aantal.methode === "gemeld" ? "gerapporteerd" : "berekend"}
       bedrag={aantaltekst} uit={aantal.methode === "afgeleid" ? [["prijsmaatstaven", winstrij(basisjaar)], ["prijsmaatstaven", `${WINST} ${basisjaar}`]] : undefined}
@@ -492,7 +494,8 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
         `laagste ${perAandeel(waarden[0]!, valuta, 4)}, hoogste ${perAandeel(waarden.at(-1)!, valuta, 4)}`]}/>
     {verschil?.waarde != null && <Rij status="berekend" naam={`Winst ${verschil.jaar} tegenover het gemiddelde`} bij={jarenreeks(mee)}
       uit={mee.map(j => ["prijsmaatstaven", winstrij(j)])}
-      bedrag={metStatus(verschil, `${metTeken(Number(verschil.waarde), verschilgetal(verschil.waarde))}%`)}>
+      reden={verschil.onbeslist ? verschilzin(gem) : undefined}
+      bedrag={!verschil.onbeslist && metStatus(verschil, `${metTeken(/[1-9]/.test(verschilgetal(verschil.waarde)) ? Number(verschil.waarde) : 0, verschilgetal(verschil.waarde))}%`)}>
       <p>Winst voor gewone aandeelhouders over {verschil.jaar} ÷ gemiddelde winst over {jarenreeks(mee)} − 1. Het aantal aandelen valt weg.</p></Rij>}
     {kw && <Rij status="berekend" naam="Koers / gemiddelde winst" bij={kw.niet_zinvol && "Niet zinvol"} reden={kw.reden}
       uit={kw.waarde ? [["prijsmaatstaven", gemiddeld]] : undefined}

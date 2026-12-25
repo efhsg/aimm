@@ -53,7 +53,8 @@ def _winst_gewoon(rij, bron):
         rij, bron = {}, bron["aanvulling"]
     teller = bron["teller"]
     return {**{k: teller[k] for k in ("waarde", "status", "feiten", "aanwijzing") if k in teller}, "valuta": bron["valuta"],
-            "marge": str(_marge(teller, _terugval(rij, bron))), **{k: bron[k] for k in ("verslag", "afgestoten") if k in bron}}
+            "marge": str(_marge(teller, _terugval(rij, bron))), **{k: bron[k] for k in ("verslag", "voortgezet") if k in bron},
+            "andere_activiteiten": _andere_activiteiten(bron)}
 
 
 # ---------------------------------------------------------------- de bedragen per boekjaar
@@ -101,9 +102,15 @@ def _marge_per_aandeel(bron, aandeel):
 
 def _grondslag(bron, aandeel):
     """Waarom de winst en de winst per aandeel van dit jaar niet dezelfde activiteiten betreffen, of None."""
-    if not (aandeel.get("voortgezet") and (afgestoten := bron.get("afgestoten"))):
-        return None
-    return afgestoten.get("reden") or "De winst per aandeel betreft voortgezette activiteiten, de winst ook beëindigde activiteiten."
+    return _andere_activiteiten(bron) if aandeel.get("voortgezet") else None
+
+
+def _andere_activiteiten(bron):
+    """Waarom niet vaststaat dat de winst alleen voortgezette activiteiten omvat, of None."""
+    if afgestoten := bron.get("afgestoten"):
+        return afgestoten.get("reden") or "De winst per aandeel betreft voortgezette activiteiten, de winst ook beëindigde activiteiten."
+    return None if "voortgezet" in bron else ("De winst per aandeel betreft voortgezette activiteiten. Het verslag bewijst niet met XBRL-bedragen "
+                                              "dat de winst geen beëindigde activiteiten omvat.")
 
 
 def _per_aandeel(bedragen):
