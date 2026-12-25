@@ -36,3 +36,38 @@ voorbehouden. Gebruik geen bedrijfsnamen als regel en voeg geen bronvraag toe.
   De laatste rendementen blijven 10,6% en 17,5%.
 - Controleer ook bestaande opgeslagen uitkomsten na een gewone opening van Verdienkracht.
   De nieuwe vergelijkingspagina valt buiten deze reparatie.
+
+## Reparatie
+
+**Oorzaak.** `_deelnemingen_voorbehoud` in `backend/aimm/analyse/ondernemingen.py` herkende de uitsluiting alleen
+aan het veld `buiten`. Dat veld vult alleen de afleiding "netto-omzet min lasten" (Shell). De uitsplitsingen voor IFRS
+en US GAAP leggen dezelfde uitsluiting vast als feit in de tegenproef, met het AIMM-begrip `ondernemingen.deelnemingen`.
+Analyse las dat niet.
+
+**Herstel.** Analyse gebruikt nu ook dat feit. Normalisatie en scherm zijn ongewijzigd en er is geen bedrijfsnaam als
+regel. Bij een uitsplitsing noemt de tekst alleen het weggelaten resultaat uit deelnemingen. De tekst bij Shell blijft
+letterlijk gelijk. Alleen jaren met een rendement worden genoemd. `ANALYSEVERSIE` gaat van 35 naar 36, zodat opgeslagen
+uitkomsten worden herrekend. Een kleine test bewaakt de naam van het begrip voor beide taxonomieën: wijkt die af, dan
+zou het voorbehoud zonder fout verdwijnen.
+
+**Bewijs.** Alle 36 leveringen uit `loop-65` en het register zijn vóór en na het herstel genormaliseerd en geanalyseerd.
+Buiten het voorbehoud en het versienummer is elke analyse-uitkomst gelijk.
+
+| Afleiding | Onderneming | Uitkomst |
+|---|---|---|
+| Netto-omzet min lasten | Shell (beide noteringen) | Voorbehoud 2021–2025, ongewijzigd |
+| IFRS-uitsplitsing naar aard | TotalEnergies | Nieuw: 2021–2025 |
+| IFRS-uitsplitsing naar functie | Airbus | Nieuw: 2021–2022; de latere rendementen zijn open |
+| US-GAAP-uitsplitsing | Disney | Nieuw: 2019 en 2021–2026 |
+| US-GAAP-uitsplitsing | Nike | Geen: de tegenproef bevat geen deelnemingspost |
+| Brutowinst min bedrijfslasten | Genuine Parts | Geen: de rekenstaat toont geen deelnemingspost in de overige baten en lasten |
+| Gerapporteerd bedrijfsresultaat | Ahold Delhaize, Walmart | Geen; laatste rendement 10,6% en 17,5% |
+
+In de testomgeving zijn TotalEnergies, Shell en Ahold Delhaize met de oude code opgeslagen (versie 35). Ze werden
+bijgewerkt bij de start van de nieuwe versie. Na terugzetten van de oude uitkomsten gebeurde dat ook bij het gewoon openen
+van Verdienkracht. Op het scherm staat het voorbehoud bij TotalEnergies (gemiddeld 15,3%) en Shell (gemiddeld 11,3%), en
+niet bij Ahold Delhaize. Walmart staat niet in `loop-65` en is alleen in de analyse-uitkomst getoetst, niet op het scherm.
+
+**Grens.** Bij een rechtstreeks gerapporteerd bedrijfsresultaat legt de onderbouwing niet vast of deelnemingen erin zitten.
+Daar komt geen melding. Dat geldt ook als een onderneming deelnemingen alleen onder een eigen post of in een
+verzamelpost meldt.
