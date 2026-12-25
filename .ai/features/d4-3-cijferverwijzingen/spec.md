@@ -1,14 +1,14 @@
 # D4.3 — Vanuit het antwoord naar het bewijs
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
 **Kan ik bij een uitspraak van de specialist precies nagaan welk bedrag vaststaat en wat is afgeleid?**
 
 Bij Ahold Delhaize kies ik **+15,2%** in het antwoord. De zin blijft rechts in
-beeld. Links zie ik in de groeigrafiek welke rij erbij hoort en direct eronder
-de winst per aandeel in beide jaren. Met **+0,8%** vergelijk ik de groepswinst
+beeld. Links zie ik de gemarkeerde groeirij en tegelijk de winst per aandeel
+in beide jaren. Met **+0,8%** vergelijk ik de groepswinst
 in dezelfde grafiek. Bij **≈ 905,6 miljoen** zie ik hoe het aantal aandelen is
 geschat. Ik kan de uitleg nu toetsen en de tegenstem vragen naar de
 waarde van de inkoop. De inkoopprijs blijft open.
@@ -23,8 +23,9 @@ waarde van de inkoop. De inkoopprijs blijft open.
   met de gemarkeerde waarde en de eerste onderbouwing samen in beeld.
 - **Eerst de bedragen.** Toon direct onder de grafiek of bij de betreffende rij
   één compact blok **Gebruikte cijfers · Vraag 1** met het werkelijke vraagnummer.
-  Bij groei staan de twee jaren met bedragen naast elkaar, gevolgd door de
-  verandering. Bij een schatting zijn de invoer, bewerking, uitkomst, aanduiding
+  Bij groei zie ik beide jaren met bedragen naast elkaar en de verandering.
+  Wat al leesbaar is in de gemarkeerde rij hoeft het blok niet te herhalen.
+  Bij een schatting zijn de invoer, bewerking, uitkomst, aanduiding
   **Schatting**, afrondingsbereik en het wezenlijke voorbehoud meteen zichtbaar.
   **Herkomst en voorbehoud** klapt de verdere toelichting en oorspronkelijke
   bronposten uit. De grafiek blijft staan. Volg de eenheden en notatie van de kaart.
@@ -101,18 +102,20 @@ uit de gedeelde cache, selectie `loop-65` nr. 2, en de
 
 1. Vraag in een nieuw vijfjaarsgesprek zonder kaart waarom de winst per aandeel
    harder groeide dan de groepswinst. Vraag om beide groeipercentages en het
-   geschatte aantal in 2025. Controleer in een echte AIMM-Codex-beurt dat de
-   drie verwijzingen verschijnen en elk direct bij het juiste bewijs openen.
-   Noteer afzonderlijk welke verwijzingen het model daadwerkelijk gaf.
-2. Op 1366 × 768 kies ik **+15,2%** en daarna **+0,8%**. Controleer telkens
+   geschatte aantal in 2025. De stap slaagt als alle drie de verwijzingen in
+   hetzelfde echte AIMM-Codex-antwoord verschijnen en elk direct het juiste
+   bewijs openen.
+2. Laat de testdienst alle drie de verwijzingen geven en één ervan herhalen
+   in een tabel. Op 1366 × 768 kies ik **+15,2%** en daarna **+0,8%**. Controleer telkens
    dat de zin, de aangewezen grafiekrij en de twee jaarbedragen tegelijk
    zichtbaar zijn. Alleen het gekozen doel is gemarkeerd. Kies de andere
    gekoppelde rij vanaf de kaart. Open de herkomst van de twee bedragen.
-3. Kies **≈ 905,6 miljoen**. Controleer de schatting en het bereik uit de tabel
+3. Kies **≈ 905,6 miljoen**. Controleer de markering van het geschatte aantal
+   aandelen op de kaart en vergelijk de schatting en het bereik met de tabel
    vóór het uitklappen. Controleer daarna de bronposten en de aanname over
    vergoedingen op andere eigenvermogensinstrumenten. Ga via Escape terug.
-   Laat de testdienst één verwijzing herhalen in een tabel. Controleer in
-   **Gebruikte cijfers** dat drie unieke doelen in leesvolgorde verschijnen.
+   Controleer in **Gebruikte cijfers** dat drie unieke doelen in leesvolgorde
+   verschijnen.
 4. Herhaal bij 390 × 844 en in de vergrote dialoog. Controleer de plaatsing
    onder alinea en tabel. Open en sluit de kaart met het toetsenbord. Controleer
    focus, leespositie en behoud van een vooraf ingevoerd concept en rol.
@@ -120,9 +123,12 @@ uit de gedeelde cache, selectie `loop-65` nr. 2, en de
    citaat en de bewerkbare toetsvraag. Er is geen nieuwe beurt gestart.
 5. Kies tien jaar op het scherm. Open de vijfjaarsverwijzing en controleer
    de aanduiding van de oude basis. Na sluiten staat het scherm op tien jaar.
-   Stap ook in het gesprek over en herlaad. Herhaal met de vervangen levering
-   uit de geïsoleerde D4-proef. De oorspronkelijke verwijzing opent nog steeds
-   2,50 EUR in 2025, ook wanneer de proefkaart inmiddels 2,90 EUR toont.
+   Stap ook in het gesprek over en herlaad. Kies na de vervanging van de levering
+   in de geïsoleerde D4-proef op 1366 × 768 opnieuw **+15,2%** in het oorspronkelijke
+   antwoord. De zin blijft rechts in beeld. Links zie ik tegelijk **Cijfers bij
+   vraag …** met het juiste vraagnummer, de gemarkeerde rij van de vastgelegde
+   kaart en 2,17 EUR (2021) en 2,50 EUR (2025) per aandeel, ook als de proefkaart
+   inmiddels 2,90 EUR toont. Na sluiten zie ik weer de tienjaarskaart.
    Laat de gedeelde cache intact.
 6. Laat de testdienst bij dezelfde cijfers één goede verwijzing, een verkeerd
    percentage, een verkeerd jaar en een onbekend doel geven. Alleen de goede
