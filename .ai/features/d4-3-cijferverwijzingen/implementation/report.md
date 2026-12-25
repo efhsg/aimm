@@ -60,39 +60,43 @@ de groepswinst? Geef beide groeipercentages en het geschatte aantal aandelen in 
 In beide proeven van de monitor opende +15,2% de bedragen 2,17 en 2,50 EUR, +0,8% 2.246 en 2.264 miljoen EUR, en ≈ 905,6 miljoen aandelen de
 deling 2.264 / 2,50 met bereik 903,6–907,6 en voorbehoud, steeds met kaartmarkering naast het antwoord.
 
-Op de versie na review 2 zijn beide bewaarde beurten heropend, als kopie in de testomgeving van deze worktree en zonder nieuwe
+Op de versie na review 3 zijn beide bewaarde beurten heropend, als kopie in de testomgeving van deze worktree en zonder nieuwe
 modelaanroep. Bij 1366×768 openen de drie doelen in beide antwoorden hetzelfde bewijs met markering. Actief zijn 15 van 15 en 12 van
 13 links. De dertiende zet het aantal van 2025 in een zin over 2026 en blijft terecht onbevestigd.
 
-## Herstel na review 2
+## Herstel na review 3
 
-**Gedeelde aanname, ook na het vorige herstel:** staat het juiste begrip of jaar ergens in de zin, dan klopt de uitspraak, en een
-onbekende eenheid telt als geen eenheid. Dat besliste in `weerlegd` (begrip en periode) en `andereEenheid`, beide in
-`frontend/app/dialoog/uitspraak.ts`.
+**Gedeelde aanname, ook na de vorige twee rondes:** één passende vermelding volstaat. Die aanname besliste in
+`frontend/app/dialoog/uitspraak.ts` op vier plekken: als de volgorde van namen en getallen niet werd herkend, bij een periode met een
+extra jaar ernaast, bij een kop met meer eenheden en bij de eenheid direct na het getal.
+
+**Nu geldt het omgekeerde.** Alles wat bij een getal hoort, moet er samen bij passen. Is dat niet eenduidig, dan blijft alleen die
+verwijzing onbevestigd. De lijst met verbindingswoorden die de volgorde aan of uit zette, is vervallen.
 
 | Bevinding | Nu |
 |---|---|
-| R2-F1 | Elke vermelding hoort bij één getal: zij staat er direct achter of is de laatste ervoor. Wat bij het getal hoort, beslist, ook als het juiste begrip verderop staat. Een vergelijking ("harder dan …") telt daarbij niet als onderwerp. |
-| R2-F2 | Voor jaren geldt dezelfde toewijzing. Een begin- en eindjaar blijven samen één periode; een jaar bij een ander getal vult haar niet aan. |
-| R2-F3 | Een bedrag telt alleen met zijn eigen, leesbare eenheid in tekst, rij, kolom of inleiding. Ontbreekt die of is zij onbekend, dan blijft het open. Een strijdige tabelkop geldt ook als het bedrag zelf EUR noemt. |
+| R3-F1 (eerder R2-F1, R1-F3) | Staan er evenveel begrippen als getallen op rij, dan geldt altijd de volgorde, welke woorden er ook tussen staan. Anders moeten alle begrippen vóór het getal passen. Een vergelijking ("harder dan de groepswinst") telt alleen niet mee als het getal er niet direct op volgt. |
+| R3-F2 (eerder R2-F2, R1-F1) | Bij een groei moeten alle jaren in de zin rond dat getal het begin- of eindjaar zijn. Een ander jaar weerlegt de link, ook naast de volledige periode. Rij en kolom tellen altijd mee, ook als de cel zelf een periode noemt. |
+| R3-F3 (eerder R2-F3, R1-F2) | Aaneengesloten munten vormen één eenheid en moeten allemaal kloppen, in tekst, rij, kolom en inleiding. "EUR-cent", "cent (EUR)", "EUR/USD" en een onbekend deel zoals "EUR-mille" worden geweigerd. |
 
 In de browser, met de vastgelegde Ahold-cijfers in één antwoord:
 
 | Uitspraak | Uitkomst |
 |---|---|
-| Groepswinst +15,2% en winst per aandeel +0,8% | Beide geweigerd; juist om beide bruikbaar |
-| 2021 2,17 EUR, van 2022 tot 2025 +15,2% | 2,17 EUR bruikbaar, +15,2% geweigerd; met 2021 tot 2025 beide bruikbaar |
-| 2,50 eurocenten, en 2,50 onder "2025 (eurocenten)" | Beide geweigerd; met euro en EUR bruikbaar |
+| Groepswinst en winst per aandeel groeiden met respectievelijk +15,2% en slechts +0,8% | Beide geweigerd; andersom beide bruikbaar |
+| 2021–2025, vanaf het piekjaar 2022 met +15,2% | Geweigerd; zonder het piekjaar bruikbaar |
+| 2,50 EUR-cent, en 2,50 onder "2025 (EUR cent)" | Beide geweigerd; met EUR bruikbaar |
 
-Los op de controle gaven 86 goede en foute uitspraken de verwachte uitkomst, met alle gevallen uit review 1 en varianten in volgorde,
-periode en munt. Alle 787 links uit de opdracht blijven bevestigd. Van 101 verwijzingen in vier antwoorden van een Claude-model
-blijven er 99 bruikbaar. Backendtests (314) en typecontrole slagen.
+Los op de controle gaven 175 goede en foute uitspraken de verwachte uitkomst: de gevallen uit alle drie reviews met varianten. Eén
+al bekende te strenge weigering is iets ruimer geworden: in "de winst per aandeel ligt boven de groepswinst (2.264 / 2,50)" zijn nu beide
+bedragen onbevestigd in plaats van alleen 2.264. Alle 787 links uit de opdracht blijven bevestigd en van 101 verwijzingen in vier
+antwoorden van een Claude-model blijven er 99 bruikbaar, gelijk aan de vorige versie. Backendtests (314) en typecontrole slagen.
 
 ## Herstel na review 1
 
 De eerste oorzaak was dat een passend getal met een geldige link volstond. Sindsdien tellen ook begrip, periode en eenheid uit de
-bijzin, de zin, de tabel en de inleiding. Begrippen komen uit de vastgelegde cijfers, niet uit een eigen woordenlijst. De toewijzing
-binnen de zin staat hierboven.
+bijzin, de zin, de tabel en de inleiding. Begrippen komen uit de vastgelegde cijfers, niet uit een eigen woordenlijst. De huidige
+regel staat hierboven.
 
 | Bevinding | Nu |
 |---|---|
@@ -110,8 +114,10 @@ binnen de zin staat hierboven.
 ## Open
 
 - **Langere modelinvoer.** De lijst met links beslaat bij Ahold ongeveer 20.000 van de 42.500 tekens.
-- **Soms te streng.** Bij een ongewone zinsbouw, een verkorte naam of een bedrag zonder eenheid blijft een juist getal onbevestigd. Dat
+- **Soms te streng.** Bij twee begrippen vóór één getal, een extra jaar naast de periode ("met een piek in 2022"), een ongewone zinsbouw, een verkorte naam of een bedrag zonder eenheid blijft een juist getal onbevestigd. Dat
   trof 2 van de 101: een post met een Engelse bronnaam die in het Nederlands is beschreven, en "het effect ervan" als naam.
+- **Taal blijft een grens.** De controle herkent begrippen, jaren en munten, geen zinsbetekenis. Vergelijkingswoorden en de volgorde bij
+  "van … naar" blijven vaste vormen.
 - **Grens van de controle.** Een omschrijving die geen begrip uit het pakket noemt, spreekt niets tegen. Een getal blijft dan
   bevestigd; het bewijsblok noemt altijd het werkelijke begrip, de periode en de eenheid.
 
