@@ -206,10 +206,13 @@ function andereEenheid(plek: Vindplaats, cijfer: Cijfer, vast: Getal, zelf: Geta
   if (vast.schaal === "%") return undefined;
   if (zelf.munt && zelf.munt !== vast.munt) return vast.munt || zelf.munt !== "keer" ? anders : undefined;
   if (!vast.munt || zelf.munt && vast.munt === "aandelen") return undefined;
-  // Een eenheid die niet bij een ander getal staat, geldt voor de hele zin, rij, kolom of inleiding. Elk daarvan moet kloppen.
+  const eenheden = (deel: string) => munten(deel).filter(m => m.wat === "aandelen" ? vast.munt === "aandelen" : m.wat !== "keer");
+  // Een eenheid die niet bij een ander bedrag staat, geldt voor de hele zin of inleiding. Een jaartal is geen bedrag.
   const { tekst } = plek.blok, { van, tot } = zinVan(plek);
-  const losse = [tekst.slice(van, tot), rij, kolom, ...boven].flatMap(deel => munten(deel).filter(m =>
-    (m.wat === "aandelen" ? vast.munt === "aandelen" : m.wat !== "keer") && !/^\s?[+−-]?\d/.test(deel.slice(m.eind)) && !/\d(?:\s?(?:miljoen|miljard|mln|mld))?\s?$/.test(deel.slice(0, m.begin)))).map(m => m.wat);
+  const inTekst = [tekst.slice(van, tot), ...boven].flatMap(deel => eenheden(deel).filter(m => !/^\s?[+−-]?\d/.test(deel.slice(m.eind))
+    && !/(?<!(?<![\d.,])(?:19|20)\d{2})(?<=\d)(?:\s?(?:miljoen|miljard|mln|mld))?\s?$/.test(deel.slice(0, m.begin))));
+  // De kop van een rij of kolom geldt helemaal, wat er ook naast de eenheid staat.
+  const losse = [...inTekst, ...[rij, kolom].flatMap(eenheden)].map(m => m.wat);
   if (losse.some(wat => wat !== vast.munt)) return anders;
   return zelf.munt || losse.length ? undefined : `de eenheid ontbreekt of is onbekend; AIMM legde ${waardetekst(cijfer)} vast`;
 }

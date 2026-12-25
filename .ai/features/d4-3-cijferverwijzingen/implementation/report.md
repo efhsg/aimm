@@ -60,7 +60,7 @@ de groepswinst? Geef beide groeipercentages en het geschatte aantal aandelen in 
 In beide proeven van de monitor opende +15,2% de bedragen 2,17 en 2,50 EUR, +0,8% 2.246 en 2.264 miljoen EUR, en ≈ 905,6 miljoen aandelen de
 deling 2.264 / 2,50 met bereik 903,6–907,6 en voorbehoud, steeds met kaartmarkering naast het antwoord.
 
-Op de versie na review 4 zijn beide bewaarde beurten heropend bij 1366×768, als kopie in de testomgeving van deze worktree en zonder
+Op de versie na review 5 zijn beide bewaarde beurten heropend bij 1366×768, als kopie in de testomgeving van deze worktree en zonder
 nieuwe modelaanroep. In beide openen de drie doelen hetzelfde bewijs met markering.
 
 | Beurt | Actief eerst | Actief nu | Verklaring |
@@ -68,18 +68,38 @@ nieuwe modelaanroep. In beide openen de drie doelen hetzelfde bewijs met markeri
 | Eerste | 15 van 15 | 14 van 15 | "Daalt het aantal in 2026 verder onder de geschatte ≈ 905,6 miljoen aandelen van 2025": 2026 staat vóór het getal en 2025 erna. AIMM wijst dat niet toe. Hetzelfde cijfer is elders in dit antwoord wel te openen. |
 | Tweede | 12 van 13 | 12 van 13 | De dertiende zet het aantal van 2025 in een zin die alleen 2026 noemt. |
 
+## Herstel na review 5
+
+**Aanname:** een getal naast een eenheid is een bedrag. Daardoor viel "USD" in de kop "2025 USD" buiten de controle, en gold alleen nog de
+algemene EUR-aanduiding. Dit besliste in `andereEenheid` in `frontend/app/dialoog/uitspraak.ts`, ook bij een inleidende regel.
+
+**Nu:** in de kop van een rij of kolom telt elke eenheid, wat er ook naast staat. In de zin en de inleiding geldt een jaartal niet meer als
+bedrag. Er zijn geen eenheden of woorden bijgekomen.
+
+| 2,50 in een tabel met "Bedragen in EUR" | Uitkomst in de browser |
+|---|---|
+| Onder "2025 eurocenten" en "2025 USD" | Geweigerd |
+| Onder "2025 EUR" | Opent 2,50 EUR, winst per aandeel 2025 |
+| R4-F3: "Winst per aandeel (in eurocenten): 2,50 EUR" | Geweigerd; met "(in EUR)" bruikbaar |
+
+Los op de controle gaven 46 nieuwe tabelgevallen de verwachte uitkomst, met en zonder EUR in de link en met de algemene eenheid in de hoek
+of in een inleidende regel. De 184 eerdere uitspraken geven dezelfde uitkomst als na review 4. Beide echte antwoorden blijven op 14 en 12
+actieve verwijzingen, de Claude-antwoorden op 99 van 101, en alle 787 links uit de opdracht zijn bevestigd. Backendtests (314) en
+typecontrole slagen.
+
 ## Herziening na review 4
 
 **Gedeelde aanname in alle rondes:** AIMM kan uit een vrije zin afleiden wat elk cijfer betekent. Elke ronde voegde daarvoor taalregels
 toe, en elke volgende zin vond een gat. Die regels besloten in `frontend/app/dialoog/uitspraak.ts` over begrip, periode en eenheid.
 
 **De grens nu.** AIMM controleert het weergegeven cijfer: getal, teken, schaal, eenheid en status, en of begrip, jaar en eenheid die
-herkenbaar bij het getal staan de koppeling niet tegenspreken. De spec zegt dit nu bij het gedrag en in proef 6.
+herkenbaar bij het getal staan de koppeling niet tegenspreken. De spec zelf is niet gewijzigd.
 
 - Bij een getal hoort wat sinds het vorige getal staat, anders wat tot het volgende staat, anders wat bij het vorige getal hoort. Dat
   moet allemaal passen. Is er niets toe te wijzen, dan moet de hele zin passen.
 - Bij een groei moeten alle jaren in de zin begin- of eindjaar zijn, ook als ze bij een ander getal staan.
-- Elke eenheid die niet bij een ander getal staat, moet kloppen: in de zin, rij, kolom en inleiding.
+- Elke eenheid in de kop van een rij of kolom moet kloppen. In de zin en de inleiding geldt dat voor elke eenheid die niet bij een ander
+  bedrag staat; een jaartal is geen bedrag.
 - Bedragen in een berekening ("2.264 / 2,50") krijgen geen begrip uit de zin; getal, eenheid en jaar blijven gecontroleerd.
 
 Vervallen zijn de woordenlijsten voor vergelijkingen, "respectievelijk", "sinds" en voorzetsels, de koppeling op volgorde van
