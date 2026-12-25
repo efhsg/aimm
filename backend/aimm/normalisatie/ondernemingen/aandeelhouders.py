@@ -12,7 +12,7 @@ from decimal import Decimal
 from functools import partial
 from typing import NamedTuple
 
-from ...boekjaren import MAX_BOEKJAREN
+from ...boekjaren import PRIJSJAREN
 from .. import koppeltabellen
 from ..boekwaarde.opbouw import Verslag, winst
 from ..lezers.sec import indiening, regels
@@ -140,17 +140,22 @@ def _kolom(leden, stroom):
 def boekjaren(jaren, winsten, bewijzen):
     """Per boekjaar de winst voor aandeelhouders, de teller van de winst per aandeel, het gemelde aantal en een resultaat uit
     beëindigde activiteiten, of de reden waarom een bedrag openblijft. Deze bedragen volgen het verslag van de winst per aandeel, en dat
-    kan een veel later verslag zijn met een herzien bedrag. Komt de teller niet uit het verslag over het jaar zelf, ook van een boekjaar
-    dat de resultaatreeks mist, dan staat in `aanvulling` die uit het eigen of het volgende verslag. De bestaande bedragen blijven gelijk.
-    Betreft een winst per aandeel alleen voortgezette activiteiten, dan staat bij elk jaar het bewijs dat de winst dat ook doet."""
+    kan een veel later verslag zijn met een herzien bedrag. Alleen in de boekjaren van Prijs, en alleen als het eigen of anders het
+    volgende verslag iets anders geeft dan de bestaande teller, staat de winst daaruit in `aanvulling`. De bestaande bedragen blijven gelijk.
+    Betreft de winst per aandeel van een jaar alleen voortgezette activiteiten, dan staat er het bewijs bij dat de winst dat ook doet. Prijs
+    vraagt dat bewijs in al haar boekjaren zodra het voor één daarvan geldt."""
     publicaties, feit = bewijzen
-    voortgezet, gelezen = any(b.get("voortgezet") for w in winsten for b in w["bedragen"].values()), {}
+    laatste = max((w["jaar"] for w in winsten), default=None)
+    prijsjaren = range(laatste - PRIJSJAREN + 1, laatste + 1) if laatste else ()
+    voortgezet, gelezen = {w["jaar"] for w in winsten if any(b.get("voortgezet") for b in w["bedragen"].values())}, {}
+    if not voortgezet.isdisjoint(prijsjaren):
+        voortgezet.update(prijsjaren)
 
     def lees(pub, *periode):
         """Elke publicatie en periode wordt eenmaal genormaliseerd."""
         sleutel = pub.referentie, *periode
         if sleutel not in gelezen:
-            gelezen[sleutel] = _boekjaar(pub, *periode, feit, voortgezet)
+            gelezen[sleutel] = _boekjaar(pub, *periode, feit, boekjaar(date.fromisoformat(periode[1])) in voortgezet)
         return gelezen[sleutel]
 
     per_jaar = {w["jaar"]: next((b["feit"] for b in w["bedragen"].values() if b.get("feit")), None) for w in winsten}
@@ -168,16 +173,17 @@ def boekjaren(jaren, winsten, bewijzen):
         if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
             eigen.add(rij["jaar"])
     bekend = {j["jaar"]: j for j in uit}
-    laatste = max((*bekend, *per_jaar), default=0)
-    for jaar in range(laatste - MAX_BOEKJAREN + 1, laatste + 1):
+    for jaar in prijsjaren:
         if jaar in eigen:
             continue
-        aanvulling = _aanvulling(jaar, publicaties.values(), lees)
-        if not aanvulling and "waarde" in bekend.get(jaar, {}).get("teller", {}):
+        aanvulling, bestaand = _aanvulling(jaar, publicaties.values(), lees), bekend.get(jaar, {})
+        if aanvulling and _kern(aanvulling) == _kern(bestaand):
+            continue
+        if not aanvulling and "waarde" in bestaand.get("teller", {}):
             aanvulling = {"teller": {"reden": f"De jaarverslagen over {jaar} en {jaar + 1} geven geen bruikbare winst voor aandeelhouders over {jaar}. "
                                               "Een later verslag kan haar hebben herzien en telt niet."}}
         if aanvulling:
-            bekend[jaar] = {**bekend.get(jaar, {"jaar": jaar}), "aanvulling": aanvulling}
+            bekend[jaar] = {"jaar": jaar, **bestaand, "aanvulling": aanvulling}
     return [bekend[jaar] for jaar in sorted(bekend)]
 
 
@@ -185,6 +191,13 @@ def _marge_per_aandeel(pub, aandeel):
     """De opgegeven afronding van de winst per aandeel."""
     marge = aandeel and pub.marge((aandeel["begrip"], aandeel["start"], aandeel["eind"], _per_aandeel(aandeel["eenheid"]), None), Decimal(aandeel["waarde"]))
     return {"marge_per_aandeel": str(marge)} if marge else {}
+
+
+def _kern(bron):
+    """Wat Prijs van de winst van een jaar gebruikt, los van het verslag dat haar meldt."""
+    teller, afgestoten = bron.get("teller", {}), bron.get("afgestoten")
+    return ("waarde" in teller and Decimal(teller["waarde"]), teller.get("status"), bron.get("start"), bron.get("eind"), bron.get("valuta"),
+            bool(afgestoten), "voortgezet" in bron)
 
 
 def _verslagjaar(pub):
