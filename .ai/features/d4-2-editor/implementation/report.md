@@ -94,6 +94,24 @@ Chromium met de testdienst, antwoord `De kasstroom was − 1 250 miljoen EUR.` m
 
 De servercontrole is apart nagegaan met 69 gevallen, waaronder de 32 van review 2, tabelcellen en opeenvolgende punten.
 
+## Herstel na review 4
+
+**R4-F1.** Foute aanname: het getal in een bedrag staat los van wat ervoor staat. De regel voor duizendtallen sloot daarom elke
+letter vóór het getal uit, terwijl de regel voor tekens een valutacode wel kende. Dat besliste bij beide selectiegrenzen in
+`antwoord.tsx` en in `_staat_in` in `vraag.py`. Beide regels rusten nu op één beschrijving van een bedrag: een teken, een munt en
+een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een valutateken, zonder lijst van valuta's.
+De tekenregel gold bovendien voor een min, maar niet voor `≈` vóór een munt. Ook dat is nu gelijk: `5` uit `≈ EUR 5` houdt `≈`.
+
+Chromium met de testdienst, antwoord `De kasstroom was − EUR1 250 miljoen.`:
+
+- `250 miljoen.` selecteren geeft het citaat `− EUR1 250 miljoen.`. Voorvertoning en bewaarde modelinvoer zijn gelijk en bevatten
+  het hele bedrag. Het verkorte citaat wordt geweigerd, zonder nieuwe beurt en met behoud van het concept.
+- Eindigt de selectie in het bedrag, op `EUR`, `1` of ergens in `250`, dan wordt het `− EUR1 250`.
+- `≈ US$ 3 400` en `−€9 100` blijven heel. De gevallen van review 3 met gewone duizendtallen, losse getallen, bereiken,
+  puntgroepering en losse mintekens geven dezelfde uitkomst als eerst.
+
+De servercontrole is nagegaan met 123 gevallen, waaronder de 69 van review 3.
+
 ## Gezien in de browser bij de eerste bouw
 
 AD.AS uit `loop-65` nr. 2, vijf jaar, met de testdienst in Chromium.
@@ -145,6 +163,9 @@ citeren is. De proefscripts staan niet in Git. Er is geen automatische test toeg
 - Een nieuw afgeleid cijfer op een kaart krijgt alleen de onderliggende uitleg als de kaart `uit` invult. Niets dwingt dat af.
 - Een streepje met spaties tussen twee getallen, zoals `2021 – 2025`, kan ook een min zijn. Selecteer ik `2025`, dan gaat het
   streepje mee.
+- Een munt in kleine letters, zoals `kr`, is niet van een gewoon woord te onderscheiden. Selecteer ik `250` in `− kr 250` of
+  `− kr1 250`, dan gaat de rest van het bedrag niet vanzelf mee en houdt de server dat niet tegen. Elke lettergroep als munt lezen
+  zou ook `FY25 250 miljoen` samenvoegen.
 - Twee losse getallen met alleen een spatie ertussen, zoals `5 250`, zien eruit als één getal. Het citaat neemt dan beide mee. De
   tekst blijft letterlijk die van het antwoord.
 - Het kasrendement staat bij Ahold en Nike open. Dat een ingevuld kasrendement elk jaar van de gemiddelde kas meegeeft, is

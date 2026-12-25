@@ -45,7 +45,7 @@ export function geselecteerd(): Passage | null | undefined {
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
   if (eind) {
-    const rest = /\S*(?:(?<=(?<![\w.,'’])[1-9]\d{0,2}(?:[^\S\n]\d{3})*)(?:[^\S\n]\d{3})+(?!\d)\S*)?(?:(?<=\d)\s%)?/y;
+    const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]\d{3})+(?!\d)\S*)?(?:(?<=\d)\s%)?`, "y");
     rest.lastIndex = eind.tekst.slice(0, eind.index).trimEnd().length;
     if (rest.lastIndex) rest.exec(eind.tekst);
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
@@ -56,15 +56,22 @@ export function geselecteerd(): Passage | null | undefined {
 
 const van = (knoop: Node) => (knoop instanceof Element ? knoop : knoop.parentElement)?.closest<HTMLElement>("[data-antwoord]");
 
-/** De lengte van wat vóór dit woord nog bij het getal hoort: een los teken, of de eerdere cijfers van een getal met spaties tussen
-    de duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een min of plus telt alleen vóór een getal. Een
-    streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. Dezelfde regels staan in
-    backend/aimm/duiding/vraag.py. */
+// Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
+// valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
+// jaartal past daar niet in. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
+const CODE = "[A-Z]{3}";
+const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
+const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]\d{3})*`;
+const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]$`);
+const GETAL = new RegExp(String.raw`^${MUNT}?\s?[.,]?\d`);
+const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s?(?:${MUNT}\s?)?$`);
+
+/** De lengte van wat vóór dit woord nog bij het bedrag hoort: de eerdere duizendtallen of een los teken. Een min of plus telt
+    alleen vóór een getal. Een streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. */
 function hoortErvoor(voor: string, woord: string) {
-  const deel = /^\d{3}(?!\d)/.test(woord) && /\S*?(?<![\w.,'’])[1-9]\d{0,2}(?:[^\S\n]\d{3})*[^\S\n]$/.exec(voor);
+  const deel = /^\d{3}(?!\d)/.test(woord) && EERDERE_GROEPEN.exec(voor);
   if (deel) return deel[0].length;
-  const teken = /[~≈≤≥<>±]\s*$/.exec(voor)
-    ?? (/^(?:[€$£¥]|[A-Z]{3})?\s?[.,]?\d/.test(woord) ? /(?:(?:\S+\s+)?-|[+−–—‐‑])\s?(?:(?:[€$£¥]|[A-Z]{3})\s?)?$/.exec(voor) : null);
+  const teken = /[~≈≤≥<>±]\s*$/.exec(voor) ?? (GETAL.test(woord) ? TEKEN.exec(voor) : null);
   return teken?.[0].length ?? 0;
 }
 

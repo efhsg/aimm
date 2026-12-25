@@ -154,14 +154,17 @@ def _leesbaar(delen):
     return "".join(" " if d.type in ("softbreak", "hardbreak") else _leesbaar(d.children) if d.type == "image" else d.content for d in delen)
 
 
-# Een teken hoort bij wat erop volgt, ook na een spatie. Een min of plus na een spatie telt alleen vóór een getal: anders is het
-# een gedachtestreep. De selectie in frontend/app/dialoog/antwoord.tsx neemt dezelfde tekens mee.
+# Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
+# valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
+# duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
+# De selectie in frontend/app/dialoog/antwoord.tsx volgt dezelfde regels.
+_CODE = r"[A-Z]{3}"
+_MUNT = rf"(?:[A-Z]{{0,3}}[$¢-¥₠-⃏]|{_CODE})"
 _BEGRENST = re.compile(r"[\w+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
-_MIN = re.compile(r"[+\-−–—‐‑] ?(?:(?:[€$£¥]|[A-Z]{3}) ?)?\Z")
-_GETAL = re.compile(r"(?:[€$£¥]|[A-Z]{3})? ?[.,]?\d")
+_TEKEN = re.compile(rf"[+\-−–—‐‑~≈≤≥<>±] ?(?:{_MUNT} ?)?\Z")
+_GETAL = re.compile(rf"{_MUNT}? ?[.,]?\d")
 _VERVOLG = re.compile(r"\w|[.,'’]\d| ?%")
-# Een spatie kan ook duizendtallen scheiden: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
-_GROEPEN = re.compile(r"(?<![\w.,'’])[1-9]\d{0,2}(?: \d{3})*\Z")
+_GROEPEN = re.compile(rf"(?:(?<![\w.,'’])|(?<={_CODE}))[1-9]\d{{0,2}}(?: \d{{3}})*\Z")
 _GROEP = re.compile(r" \d{3}(?!\d)")
 
 
@@ -178,7 +181,7 @@ def _staat_in(passage, antwoord):
         for plek in re.finditer(rf"(?=({r'\s+'.join(map(re.escape, kern))}))", tekst) if kern else ():
             begin, eind = plek.span(1)
             voor = tekst[:begin]
-            if not (_BEGRENST.search(voor) or _GETAL.match(tekst, begin) and _MIN.search(voor) or _VERVOLG.match(tekst, eind)
+            if not (_BEGRENST.search(voor) or _GETAL.match(tekst, begin) and _TEKEN.search(voor) or _VERVOLG.match(tekst, eind)
                     or _in_getal(tekst, begin - 1) or _in_getal(tekst, eind)):
                 return True
     return False
