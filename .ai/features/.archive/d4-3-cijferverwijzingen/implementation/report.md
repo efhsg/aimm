@@ -158,3 +158,69 @@ grens staat hierboven.
 
 Bij tabelrijen hoger dan een half scherm staat het bewijs boven de rij in plaats van eronder. Anders zijn waarde en bewijs niet
 samen te zien.
+
+<!-- promptmanager-loop-run-trace run=779 -->
+## Runspoor AIMM #184
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #184 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #184
+- Keten: `Implementation`
+- Branch: `delivery/run-779-d4-3-cijferverwijzingen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `e8fce5e8eab0`, spec `18a2fc89b899`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-25 10:56:51 na een positieve acceptatieproef (item #13378) en het oordeel van de Supervisor (item #13379).
+- Releasecommit: `c2a1ad76dd58`
+- Mergecommit: `b3ddc214ad1b`
+- Gedeployde commit: `b3ddc214ad1b`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e8fce5e8eab0`, spec `18a2fc89b899`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e8fce5e8eab0`, spec `18a2fc89b899`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `e8fce5e8eab0`, spec `18a2fc89b899`
+- Eerdere controlerondes: 5
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `05fd51754dcd`, spec `18a2fc89b899`, bevindingen: 5
+  - hoog: Met de opgeslagen Ahold-verwijzing 9c61-5 accepteert de controle ‘Groei winst per aandeel 2022–2025: +15,2%’ doordat het aangrenzende eindjaar de volledige periode verdringt, terwijl de winst per aandeel vanaf 2022 juist daalde van 2,54 naar 2,50 EUR en de belegger daardoor de waarde van de inkoop …
+  - hoog: De controle accepteert met Ahold-verwijzing 9c61-9 zowel ‘2,50 cent’ als een tabelcel ‘2,50’ onder ‘2025 (USD)’ doordat onbekende of afwijkende eenheden uit de kop als ontbrekend gelden, waardoor een specialist die bedragen verkort of een tabel in een andere valuta presenteert een wezenlijk verkeer…
+  - hoog: Bij verwisseling van de twee groeilinks door de specialist accepteert AIMM ‘Groei groepswinst: +15,2%’ met de volledige link 9c61-5 voor winst per aandeel, omdat de controle het genoemde begrip buiten beschouwing laat en zo juist het onderscheid tussen groepsgroei van +0,8% en groei per aandeel kan…
+  - middel: De kaart in de telefoonweergave en vergrote dialoog krijgt nooit de schermbasis mee, waardoor na vervanging van de levering de vergelijking met de actuele periode en de waarschuwing bij gelijke peildatums ontbreken en de belegger niet ziet waarom de vastgelegde 2,50 EUR afwijkt van de actuele 2,90 …
+  - middel: De geïsoleerde Duiding-omgeving heeft geen Codex-aanmelding, waardoor de testdienst en de proef met een ander model niet kunnen bevestigen dat AIMM-Codex zonder gekozen kaart alle drie de juiste verwijzingen in hetzelfde antwoord geeft.
+  - Tegelijk met de controles (item #13332): controles green in 49 s, review in 99 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f2f21c23e5e8`, spec `18a2fc89b899`, bevindingen: 3
+  - hoog: Bij ‘De groepswinst steeg met +15,2% en de winst per aandeel met +0,8%’ worden beide verwisselde Ahold-links actief doordat elk passend begrip ergens in de bijzin volstaat, waardoor de belegger de bijdrage van aandeleninkoop aan de winstgroei precies omgekeerd kan beoordelen.
+  - hoog: Bij ‘De winst per aandeel bedroeg in 2021 2,17 EUR en groeide van 2022 tot 2025 met +15,2%’ blijven beide links actief doordat de periodecontrole het eerdere jaar meeneemt en het afwijkende beginjaar negeert, terwijl de werkelijke daling van 2,54 naar 2,50 EUR het oordeel over de inkoop kan verande…
+  - hoog: Bij een specialist die de eenheid uitschrijft accepteert de controle zowel ‘Winst per aandeel: 2,50 eurocenten’ als 2,50 onder de tabelkop ‘2025 (eurocenten)’ doordat de onbekende woordvorm als ontbrekende eenheid geldt, waardoor een honderdmaal te lage winst per aandeel geldig lijkt bij de waarder…
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `c101378bb167`, spec `18a2fc89b899`, bevindingen: 3
+  - hoog: Bij ‘De groepswinst en de winst per aandeel groeiden met respectievelijk +15,2% en slechts +0,8%’ worden beide verwisselde Ahold-links actief doordat het woord ‘slechts’ de volgordecontrole uitschakelt en vervolgens elk passend begrip volstaat, waardoor de belegger de bijdrage van aandeleninkoop om…
+  - hoog: Bij ‘In de vijf jaar 2021–2025 steeg de winst per aandeel vanaf het piekjaar 2022 met +15,2%’ krijgt de volledige onderzoeksperiode voorrang op het expliciete beginjaar van de vergelijking, terwijl de gerapporteerde winst vanaf die piek daalde van 2,54 naar 2,50 EUR en de belegger daardoor de inkoo…
+  - hoog: Bij ‘Winst per aandeel: 2,50 EUR-cent’ en bij 2,50 onder de tabelkop ‘2025 (EUR cent)’ blijft Ahold-link 9c61-9 actief doordat de controle de passende valutacode accepteert ondanks de eveneens herkende centaanduiding, waardoor een specialist met een samengestelde eenheid een honderdmaal te lage win…
+  - Tegelijk met de controles (item #13347): controles green in 44 s, review in 78 s
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `c0ca9e709451`, spec `18a2fc89b899`, bevindingen: 3
+  - hoog: Bij ‘Van 2022 tot 2025 steeg de winst per aandeel naar 2,50 EUR, een groei van +15,2%’ accepteert de herstelversie beide Ahold-links doordat het eindbedrag de periode verbruikt, terwijl de vorige versie de groeilink weigerde en de werkelijke daling vanaf 2,54 EUR het oordeel over de inkoop kan vera…
+  - hoog: Bij ‘De groei bedroeg respectievelijk +15,2% en +0,8% voor de groepswinst en de winst per aandeel’ blijft de eerste verwisselde Ahold-link actief doordat de volgordecontrole alleen voorafgaande begrippen koppelt, waardoor een specialist die eerst de percentages opsomt de groepswinstgroei bijna twin…
+  - hoog: Bij ‘Winst per aandeel (in eurocenten): 2,50 EUR’ blijft de Ahold-link actief doordat de valuta in de overgenomen link de controle van de uitgeschreven eenheid in de aanloop beëindigt, waardoor een specialist die een bedragenlijst in centen presenteert een honderdvoudig waarderingsverschil onbevest…
+  - Tegelijk met de controles (item #13354): controles green in 46 s, review in 80 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `f03fa1808cb9`, spec `18a2fc89b899`, bevindingen: 1
+  - hoog: De nieuwe controle behandelt een jaartal als bedrag en negeert daardoor de aangrenzende eenheid in een tabelkop, waardoor bij een algemene EUR-aanduiding de Ahold-link voor 2,50 EUR nu ook opent onder ‘2025 eurocenten’ of ‘2025 USD’, terwijl de vorige versie beide weigerde en een specialist die een…
+- Reviewronde 6: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `e8fce5e8eab0`, spec `18a2fc89b899`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13371): controles green in 48 s, review in 34 s
+
+### Acceptatieproeven
+
+- Versie `c2a1ad76dd58`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -256,7 +256,7 @@ blijft een latere stap.
 | [D4 · Geïntegreerde dialoog](../.ai/features/.archive/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Uitgebracht en [beproefd met Codex](onderzoek/duiding-d4-proef.md). |
 | [D4.1 · Meer ruimte voor de dialoog](../.ai/features/.archive/d4-1-dialoog/spec.md) | Kan ik de uitleg naast de kaart lezen en meteen doorvragen? | Compacte bediening, herkenbare kaartselectie, een openingsvraag bij kaart en rol en een korte samenvatting vóór verzending. Concept. |
 | [D4.2 · De vraag verrijken in Tiptap](../.ai/features/.archive/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik combineer `@rol`, `/opdracht`, eigen aannames, cijfers en citaten en zie wat ik meestuur. Concept. |
-| [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Concept. |
+| [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/.archive/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Concept. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
 De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de module.

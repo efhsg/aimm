@@ -38,8 +38,8 @@ waarde van de inkoop. De inkoopprijs blijft open.
   verschijnt dezelfde onderbouwing direct onder de alinea of tabel met het
   gekozen getal. Het antwoord blijft leesbaar. Open de bijbehorende vastgelegde
   kaart en herkomst daar op verzoek. Houd de tekst binnen de schermbreedte.
-- **Doorvragen.** Behoud de leesruimte van [D4.1](../.archive/d4-1-dialoog/spec.md)
-  bij ingeklapte details en de bediening van [D4.2](../.archive/d4-2-editor/spec.md).
+- **Doorvragen.** Behoud de leesruimte van [D4.1](../d4-1-dialoog/spec.md)
+  bij ingeklapte details en de bediening van [D4.2](../d4-2-editor/spec.md).
   **Vraag de tegenstem** blijft bereikbaar bij het antwoord en werkt met een
   geselecteerde passage zoals in D4.2. Een cijfer controleren wijzigt geen
   tekstselectie voor een citaat, concept, rol of kaarten voor de volgende
@@ -86,11 +86,11 @@ kaart. Een andere versie mag het ontbrekende bewijs nooit aanvullen.
 
 ## Grenzen en bronproef
 
-[D4](../.archive/d4-geintegreerde-dialoog/spec.md) bewaart de basis per beurt.
+[D4](../d4-geintegreerde-dialoog/spec.md) bewaart de basis per beurt.
 Gebruik die via Opslag. Geen herberekening in Rapportage, nieuwe bronlevering,
 wijziging van eerdere antwoorden of webonderzoek. De proef gebruikt AD.AS
 uit de gedeelde cache, selectie `loop-65` nr. 2, en de
-[eerder gecontroleerde bedragen](../../../docs/onderzoek/duiding-d4-proef.md).
+[eerder gecontroleerde bedragen](../../../../docs/onderzoek/duiding-d4-proef.md).
 
 | Doel in het antwoord | Wat opent voor 2021–2025 |
 |---|---|
