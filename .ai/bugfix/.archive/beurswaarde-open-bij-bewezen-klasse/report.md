@@ -4,7 +4,7 @@
 
 Ahold Delhaize (AD.AS), tabblad Prijs. AIMM toont geen beurswaarde, kasrendement en
 uitkeringsrendement, met als reden: "Niet bewezen dat er één soort aandelen uitstaat." Ook de
-tabel van [Vereiste groei](../../features/13-vereiste-groei/spec.md) blijft daardoor leeg. Bij onder
+tabel van [Vereiste groei](../../../features/13-vereiste-groei/spec.md) blijft daardoor leeg. Bij onder
 meer ASML, Disney en Micron gebeurt hetzelfde.
 
 De belegger mist zo de prijs van het hele bedrijf, terwijl koers, aantal en kas bekend zijn. Er
@@ -14,11 +14,11 @@ staat nergens een verkeerd bedrag.
 
 AIMM stelt een strengere vraag dan de beurswaarde nodig heeft. Zij eist bewijs dat er één soort
 aandelen uitstaat. In Europa telt daarvoor alleen een van enkele Engelse zinnen
-([`enige_soort`](../../../backend/aimm/normalisatie/lezers/toelichting.py),
-[`_klassen`](../../../backend/aimm/normalisatie/lezers/jaarverslag.py)), in de VS een gemeld aantal
+([`enige_soort`](../../../../backend/aimm/normalisatie/lezers/toelichting.py),
+[`_klassen`](../../../../backend/aimm/normalisatie/lezers/jaarverslag.py)), in de VS een gemeld aantal
 van nul preferente aandelen. Een andere taal of formulering laat de beurswaarde open.
 
-Dat was een bewuste keuze in [07 · Huidige prijs](../../features/.archive/07-huidige-prijs/implementation/report.md):
+Dat was een bewuste keuze in [07 · Huidige prijs](../../../features/.archive/07-huidige-prijs/implementation/report.md):
 "100% gewone aandelen" sluit klassen A en B niet uit. Dat bezwaar klopt. Meer zinnen herkennen lost
 het niet duurzaam op, want de formulering verschilt per bedrijf, taal en jaar.
 
@@ -28,7 +28,7 @@ rekenen met cijfers die AIMM al heeft.
 ## Gewenst gedrag
 
 Staat het klassebewijs open, dan telt het aantal toch als beide controles slagen, elk binnen de
-bestaande marge van 5% in [`prijs.py`](../../../backend/aimm/analyse/prijs.py):
+bestaande marge van 5% in [`prijs.py`](../../../../backend/aimm/analyse/prijs.py):
 
 1. **Over het boekjaar.** Winst voor aandeelhouders gedeeld door de verwaterde winst per aandeel,
    tegenover het jaarcijfer van EODHD voor dat boekjaar. Winst en winst per aandeel moeten dezelfde
@@ -48,7 +48,7 @@ Verder geldt:
   het kapitaal van gewone aandeelhouders is, en dat volgt niet uit een aantal. De tekstregels blijven
   daarvoor bestaan en krijgen geen uitbreiding.
 - Normalisatie levert het jaarcijfer en het laatste kwartaalaantal, Analyse rekent en beslist. AIMM leidt het aantal uit de
-  winst al af in [`kapitaalallocatie.py`](../../../backend/aimm/analyse/kapitaalallocatie.py). Gebruik
+  winst al af in [`kapitaalallocatie.py`](../../../../backend/aimm/analyse/kapitaalallocatie.py). Gebruik
   één berekening. Geen nieuwe bron en geen uitzondering per onderneming.
 
 ## Bronproef
@@ -121,7 +121,7 @@ De kleinste test bewaakt dat een onvolledig aantal, zoals bij Alphabet, geen beu
   gewogen gemiddelde uit het verslag, dus EODHD put waarschijnlijk uit dezelfde verslagen. De controle
   toetst samenhang en is geen onafhankelijke tweede bron.
 - **Recente intrekking of inkoop.** Loopt EODHD achter, dan slagen beide controles met een te hoog
-  aantal. Volgens de [bronproef van stap 07](../../features/.archive/07-huidige-prijs/spec.md) had
+  aantal. Volgens de [bronproef van stap 07](../../../features/.archive/07-huidige-prijs/spec.md) had
   Sligro na 21 augustus 2026 nog 42.308.257 aandelen uitgegeven; EODHD noemt 44.016.815, ongeveer 4%
   meer. Deze grens bestaat al en blijft bij de tegel vermeld.
 - **Banken en verzekeraars** vallen buiten dit herstel. Hun winst voor aandeelhouders ontbreekt in
@@ -175,3 +175,50 @@ open en onbereikbaar. Banken en verzekeraars volgen `_boekwaarde` en krijgen gee
 
 **Open.** De tabel van Vereiste groei staat nog niet in de app en is dus niet beproefd. `docs/roadmap.md` noemt dit
 herstel nog "niet gebouwd"; dat is hier niet aangepast.
+
+<!-- promptmanager-loop-run-trace run=783 -->
+### Runspoor AIMM #188
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #188 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #188
+- Keten: `Bugfix`
+- Branch: `delivery/run-783-beurswaarde-open-bij-bewezen-klasse` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ec60fe478955`, spec `236171359c55`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 15:45:00 na een positieve acceptatieproef (item #13437).
+- Releasecommit: `1d670ecbcaf8`
+- Mergecommit: `b37401c38c27`
+- Gedeployde commit: `b37401c38c27`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ec60fe478955`, spec `236171359c55`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ec60fe478955`, spec `236171359c55`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ec60fe478955`, spec `236171359c55`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `ec60fe478955`, spec `236171359c55`, bevindingen: 4
+  - hoog: Bij NextEra ontbreekt in proef-09k de XBRL-instantie van de 10-K van 13 februari 2026 (0000753308-26-000015) en toch slagen beide controles, net als bij gesimuleerd ontbreken bij Apple en Disney, doordat alleen ESEF het kenmerk onbereikbaar zet en SEC een onleesbaar of ontbrekend voorblad gelijkste…
+  - middel: Bij Ahold 2025 en Disney 2026 levert de bestaande afleiding het kenmerk onzeker, maar de narekening laat dat kenmerk en eventuele bovengrenzen weg, zodat de belegger bij het getoonde verschil niet ziet dat de berekening uitgaat van geen vergoeding op andere eigenvermogensinstrumenten.
+  - middel: Een gesimuleerde lege balansrij voor 1998 in de Shell-levering wist door de gezamenlijke foutafhandeling ook het geldige actuele aantal en kwartaalcijfer, waardoor een bewezen onderneming haar beurswaarde verliest wegens een historisch jaargegeven dat voor haar berekening overbodig is.
+  - middel: Elke prijsanalyse voor reguliere ondernemingen bouwt na de kapitaalallocatie opnieuw een volledig boekjaar op, ook bij bewezen en meer waar de uitkomst direct vervalt, en bij Europese ondernemingen wordt bovendien hetzelfde kwartaalverschil tweemaal berekend en getoetst.
+  - Tegelijk met de controles (item #13430): controles green in 72 s, review in 159 s
+
+#### Acceptatieproeven
+
+- Versie `1d670ecbcaf8`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -276,7 +276,7 @@ aandelen niet bewezen; Alphabet heeft er meer. Kasrendement en uitkeringsrendeme
 tabel van stap 13 blijft er leeg. Het
 [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde) vond de
 vraag bij Ahold Delhaize. Volgens het
-[bugfixrapport](../.ai/bugfix/beurswaarde-open-bij-bewezen-klasse/report.md) vraagt de beurswaarde geen
+[bugfixrapport](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) vraagt de beurswaarde geen
 bewijs van één soort aandelen, maar een compleet aantal gewone aandelen. Dat is na te rekenen: het aantal uit
 winst en winst per aandeel tegenover het jaarcijfer van de koersbron, en het gebruikte aantal tegenover haar
 laatste kwartaalcijfer. Er is geen extra tekst uit het jaarverslag voor nodig. In de bronproef tonen dan 18
