@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
 import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
 import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
-import { Bespreek, type Kaart } from "./dialoog/kaarten";
+import { Bespreek, Kaartvak, type Kaart } from "./dialoog/kaarten";
 import { Melding } from "./melding";
 import { Historiegrafiek, berekend, historiebanden, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
   type Verhouding } from "./prijshistorie";
@@ -120,7 +120,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
     {!fout && (alleenLezen ? !gelezen : !a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
     {a && <>
       <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
-      <Koersverloop a={a} periode={koersperiode}/>
+      <Kaartvak kaart="koers"><Koersverloop a={a} periode={koersperiode}/></Kaartvak>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
       <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
@@ -155,8 +155,8 @@ export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [K
 
 export function Prijsmaten(maten: Maten) {
   return <>
-    {prijskaarten(maten).map(([kaart, inhoud]) => <Fragment key={kaart}>{inhoud}</Fragment>)}
-    <Prijsberekening {...maten}/>
+    {prijskaarten(maten).map(([kaart, inhoud]) => <Kaartvak key={kaart} kaart={kaart}>{inhoud}</Kaartvak>)}
+    <Kaartvak kaart="prijsmaatstaven"><Prijsberekening {...maten}/></Kaartvak>
   </>;
 }
 

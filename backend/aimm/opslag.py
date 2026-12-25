@@ -1362,6 +1362,8 @@ class Gesprekken:
                     gemaakt_op timestamptz NOT NULL DEFAULT now(), gewijzigd_op timestamptz NOT NULL DEFAULT now(),
                     UNIQUE (gesprek, nummer)
                 );
+                -- Per link die de specialist bij deze beurt kreeg het cijfer dat zij aanwijst. Leeg bij beurten van vóór de cijferverwijzingen.
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS verwijzingen jsonb;
                 CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
             """)
 
@@ -1419,7 +1421,7 @@ class Gesprekken:
 
     def voeg_toe(self, **velden):
         """Een nieuwe beurt in de wachtrij. De aanroeper houdt het gesprek vergrendeld."""
-        waarden = {k: Jsonb(v) if k in ("inhoud", "kaarten") else v for k, v in velden.items()}
+        waarden = {k: Jsonb(v) if v is not None and k in ("inhoud", "kaarten", "verwijzingen") else v for k, v in velden.items()}
         self.db.execute(f"INSERT INTO beurten ({', '.join(waarden)}) VALUES ({', '.join(['%s'] * len(waarden))})", tuple(waarden.values()))
 
     def vraag_stop(self, id):

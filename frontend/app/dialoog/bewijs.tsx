@@ -1,8 +1,8 @@
-import { Component, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { uitBasis } from "../cijferpakket";
 import { Melding } from "../melding";
-import { KOERSBEGIN, koersperiode } from "../koersgrafiek";
-import { Koersverloop, Mislukt, type Prijsuitkomst } from "../prijs";
+import { koersperiode } from "../koersgrafiek";
+import { Mislukt } from "../prijs";
 import { Uitkomstnoot, overPeriode } from "../verdienkracht";
 import { Ophaalmelding, Verslagmelding } from "../verslagmelding";
 import paginastijl from "../verdienkracht.module.css";
@@ -10,6 +10,7 @@ import { bestek, noteringstekst } from "./basis";
 import { cijfernaam, leesCijfers, vasteKaarten, type Cijferverwijzing } from "./cijfers";
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
+import { Koersbewijs, Vangnet } from "./onderbouwing";
 import styles from "./dialoog.module.css";
 
 /** De vastgelegde cijfers van een nog niet verstuurd bericht. Hoort een ingevoegd cijfer daar niet bij, dan staat in `eerder` waar
@@ -51,7 +52,7 @@ export function Bewijs({ gesprek, beurt, concept, kaart, cijfer, sluit }: {
     if (!basis) return;
     if (!cijfer) return venster.current!.querySelector(`[data-bewijs="${kaart}"]`)?.scrollIntoView({ block: "start" });
     const vak = [...venster.current!.querySelectorAll<HTMLElement>("[data-bewijs]")].find(v => v.dataset.bewijs === cijfer.id.split("|")[0]);
-    const element = vak && leesCijfers(vak, vak.dataset.bewijs as Kaart).find(([c]) => c.id === cijfer.id && c.tekst === cijfer.tekst)?.[1];
+    const element = vak && leesCijfers([vak], vak.dataset.bewijs as Kaart).find(([c]) => c.id === cijfer.id && c.tekst === cijfer.tekst)?.[1];
     meldOnvindbaar(!element);
     if (!element) return;
     // Open alles waar het cijfer in zit en daarna zijn eigen herkomst.
@@ -116,19 +117,4 @@ function Vastgelegd({ basis: { inhoud }, periode: gespreksperiode, kaarten: besp
     {overig.map(toon)}
     {analyse && <Uitkomstnoot analyse={analyse}/>}
   </div>;
-}
-
-/** De koersgrafiek begint op de periode die ik besprak. */
-function Koersbewijs({ a, begin }: { a: Prijsuitkomst; begin?: string | null }) {
-  return <Koersverloop a={a} periode={useState(begin ?? KOERSBEGIN)}/>;
-}
-
-/** Cijfers die dit scherm niet meer kan lezen, geven een reden in plaats van een leeg venster. */
-class Vangnet extends Component<{ children: ReactNode }, { stuk: boolean }> {
-  state = { stuk: false };
-  static getDerivedStateFromError() { return { stuk: true }; }
-  render() {
-    return this.state.stuk ? <Melding soort="fout" kop="De gebruikte cijfers zijn niet te tonen.">Deze versie van AIMM kan de
-      vastgelegde vorm niet lezen. De modelinvoer hieronder bevat dezelfde cijfers als tekst.</Melding> : this.props.children;
-  }
 }

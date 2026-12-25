@@ -3,7 +3,7 @@ import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { bereik, dag, ophaaldatum } from "../verdienkracht/notatie";
 import { achterstand } from "../verslagmelding";
 import type { Basis, Scherm } from "./gegevens";
-import { KAARTEN, type Gekozen } from "./kaarten";
+import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
 /** Waaraan ik de cijfers van een gesprek herken: de periode met haar boekjaren en een ontbrekend jaarverslag, en apart
     de peildatums. */
@@ -11,13 +11,18 @@ export function bestek(inhoud: Basisinhoud, periode: number) {
   const { cijfers: { volledig }, prijs } = uitBasis(inhoud, periode);
   const jaren = volledig ? overPeriode(volledig, periode).jaren.map(r => r.jaar) : [];
   const koers = prijs.passend?.analyse?.koers;
-  const samen = (...delen: (string | false | undefined)[]) => delen.filter(Boolean).join(" · ");
   return {
     periode: samen(`${periode} jaar`, jaren.length ? `boekjaren ${bereik(jaren)}` : "geen jaarcijfers", achterstand(volledig?.jaarverslag)?.replace(/\.$/, "")),
-    peildata: samen(volledig && `jaarcijfers opgehaald op ${ophaaldatum(volledig.opgehaald_op, "short")}`,
-      koers?.datum ? `koers van ${dag(koers.datum)} in ${koers.valuta ?? inhoud.aandeel.valuta}` : "geen prijsgegevens"),
+    peildata: samen(ophaalmoment(inhoud), koers?.datum ? `koers van ${dag(koers.datum)} in ${koers.valuta ?? inhoud.aandeel.valuta}` : "geen prijsgegevens"),
   };
 }
+
+const samen = (...delen: (string | false | undefined)[]) => delen.filter(Boolean).join(" · ");
+const ophaalmoment = ({ verdienkracht }: Basisinhoud) => verdienkracht ? `jaarcijfers opgehaald op ${ophaaldatum(verdienkracht.opgehaald_op, "short")}` : undefined;
+
+/** De peildatum van een cijfer op deze kaart. */
+export const peildatum = (inhoud: Basisinhoud, periode: number, kaart: Kaart) =>
+  KAARTEN[kaart][0] === "prijs" ? bestek(inhoud, periode).peildata : ophaalmoment(inhoud);
 
 export const noteringstekst = ({ ticker, beursnaam, beurs, valuta }: Basisinhoud["aandeel"]) =>
   `${ticker} · ${beursnaam ?? beurs} · noteert in ${valuta}`;

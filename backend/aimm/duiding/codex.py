@@ -14,6 +14,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .verwijzing import zonder_links
+
 LOGIN = Path("/data/codex")  # login en sessies van AIMM, op een eigen volume
 _UIT = ("shell_tool", "unified_exec", "view_image", "multi_agent", "goals", "sleep_tool", "apps", "plugins", "image_generation",
         "browser_use", "computer_use", "in_app_browser", "hooks", "tool_suggest", "shell_snapshot", "code_mode_host",
@@ -23,6 +25,7 @@ _PROGRAMMA = ["codex", "app-server", "--forced-login-method", "chatgpt", *(d for
 _SCHRIJVEN = {"userMessage", "agentMessage", "reasoning", "plan", "contextCompaction"}
 _TIK, _WACHT, _MAXIMUM = 0.4, 60, 20 * 60  # seconden: teken van leven, één antwoord van het programma, de hele beurt
 _BLOK = "```tegenvraag"
+_LINKBEGIN = re.compile(r"\[[^\[\]\n]*(?:\](?:\([^()\s]*)?)?\Z")
 
 
 @dataclass(frozen=True)
@@ -214,17 +217,18 @@ def _oorzaak(fout):
 
 
 def _zichtbaar(ruw):
-    """De tekst tot het blok met een tegenvraag, ook als het begin van dat blok nog binnenkomt."""
+    """De tekst tot het blok met een tegenvraag, ook als het begin van dat blok nog binnenkomt. Een link wacht tot zij compleet is."""
     if (begin := ruw.find(_BLOK)) >= 0:
         return ruw[:begin]
-    return next((ruw[:-n] for n in range(len(_BLOK) - 1, 0, -1) if ruw.endswith(_BLOK[:n])), ruw)
+    ruw = next((ruw[:-n] for n in range(len(_BLOK) - 1, 0, -1) if ruw.endswith(_BLOK[:n])), ruw)
+    return _LINKBEGIN.sub("", ruw)
 
 
 def splits(ruw):
     """Het antwoord en de tegenvraag van de specialist. Zonder leesbare tegenvraag blijft de hele tekst staan."""
     if not (blok := re.search(rf"{_BLOK}[^\n]*\n(.*?)(?:```|\Z)", ruw, flags=re.S)):
         return ruw, None
-    regels = [r.strip() for r in blok[1].splitlines() if r.strip()]
+    regels = [r.strip() for r in zonder_links(blok[1]).splitlines() if r.strip()]
     vraag = " ".join(r for r in regels if not r.startswith("- "))
     if not vraag:
         return ruw, None

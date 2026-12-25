@@ -149,7 +149,8 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                   "status", "stoppen", "model", "antwoord", "tegenvraag", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
-                "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"])} for b in beurten]}
+                "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
+                             "verwijzingen": duiding.aangewezen(b["antwoord"], b["verwijzingen"])} for b in beurten]}
 
     def vrij(gesprek, beurten):
         if gesprek["sessie_verloren"]:
@@ -227,7 +228,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 id=beurt.id, gesprek=gid, nummer=beurt.nummer, antwoord_op=tegenvraag, inhoud=beurt.inhoud,
                 schemaversie=duiding.SCHEMAVERSIE, vraag=opdracht.vraag, rol=beurt.rol, instructieversie=opdracht.instructieversie,
                 kaarten=[k.model_dump() for k in beurt.kaarten], basis=basis, periode=beurt.periode,
-                pakket=pakket, modelinvoer=opdracht.tekst)
+                pakket=pakket, modelinvoer=opdracht.tekst, verwijzingen=opdracht.verwijzingen)
             return lees(db, gid)
 
     @app.post("/api/v1/gesprekken/{gid}/beurten/{bid}/opnieuw")
@@ -242,7 +243,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                     raise HTTPException(409, "Deze beurt is niet opnieuw te proberen.")
                 vrij(gesprek, beurten)
                 zelfde = ("antwoord_op", "inhoud", "schemaversie", "vraag", "rol", "instructieversie", "kaarten", "basis", "periode",
-                          "pakket", "modelinvoer")
+                          "pakket", "modelinvoer", "verwijzingen")
                 gesprekken.voeg_toe(id=nieuw, gesprek=gid, nummer=len(beurten) + 1, poging_van=bid, **{v: beurten[-1][v] for v in zelfde})
             return lees(db, gid)
 

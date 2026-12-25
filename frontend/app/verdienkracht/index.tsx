@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Bespreek, type Kaart } from "../dialoog/kaarten";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bespreek, Kaartvak, type Kaart } from "../dialoog/kaarten";
 import { Melding } from "../melding";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
@@ -107,7 +107,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
 /** Alle uitkomsten over de gekozen periode, los van het ophalen. */
 export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number }) {
   return <>
-    {verdienkrachtkaarten({ analyse, periode }).map(([kaart, inhoud]) => <Fragment key={kaart}>{inhoud}</Fragment>)}
+    {verdienkrachtkaarten({ analyse, periode }).map(([kaart, inhoud]) => <Kaartvak key={kaart} kaart={kaart}>{inhoud}</Kaartvak>)}
     <Uitkomstnoot analyse={analyse}/>
   </>;
 }

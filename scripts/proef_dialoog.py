@@ -3,8 +3,10 @@
 Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan` laat Codex in het werkproces de dienst
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
 toont de laatste. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
-een tegenvraag. `nieuwe-versie` vervangt de levering van Ahold Delhaize door een herkenbaar afwijkende en verwijdert de
-oude met haar uitkomsten uit de proefdatabase. De broncache blijft ongemoeid.
+een tegenvraag. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
+staat er geen verwijzing in en met "foute links" één goede naast vier onjuiste. `nieuwe-versie` vervangt de levering van
+Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
+broncache blijft ongemoeid.
 """
 
 import json
@@ -27,17 +29,37 @@ def antwoord(beurten):
     pakket = tekst.partition("===== CIJFERPAKKET =====")[2].partition("===== EINDE CIJFERPAKKET =====")[0]
     regels = [r for r in pakket.splitlines() if re.match(r"- (Groepswinst|Winst per aandeel): ", r)][:2]
     aantal = re.search(r"aantal aandelen (≈ [\d.,]+) → (≈ [\d.,]+) miljoen", pakket)
-    kaarten = re.findall(r"^- (\[.+\]\(aimm:.+\))$", tekst, re.M)
+    kaarten = re.findall(r"^- (\[.+\]\(aimm:[a-z]+\))$", tekst, re.M)
+    groei, winst, stuks = (links(tekst, naam) for naam in ("Groei van de groepswinst", "Groei van de winst per aandeel", "Aantal aandelen"))
+    jaren, wpa = next(iter(winst), ""), links(tekst, "Winst per aandeel")
+    begin, _, eind = jaren.partition("–")
+    if "foute links" in vraag.lower() and jaren:
+        doel = re.search(r"\(.+\)$", winst[jaren])[0]
+        return "\n\n".join([
+            f"**Goed** — Van {begin} naar {eind} groeide de winst per aandeel met {winst[jaren]}.",
+            f"**Verkeerd percentage** — Van {begin} naar {eind} groeide de winst per aandeel met [+16,2%]{doel}.",
+            f"**Verkeerd jaar** — In {begin} was de winst per aandeel {wpa[eind]}.",
+            "**Onbekend doel** — De groepswinst groeide met [+0,8%](aimm:0000-999).",
+            "**Ontbrekend gegeven** — De inkoopprijs was [31,40 EUR](aimm:inkoopprijs) per aandeel."]), False
     if "tegenvraag" in vraag.lower():
         return "Dat hangt af van je termijn.\n\n```tegenvraag\nOver welke termijn wil je dit beoordelen?\n- Vijf jaar\n- Tien jaar\n```", False
     kop = "**Ziet** — " if "Dit wordt je eerste antwoord" in tekst else ""
     return "\n\n".join([
         f"{kop}Proefantwoord van de {rol.lower()} op “{vraag}”. Eerdere beurten in deze sessie: {len(beurten) - 1}.",
         "**Staat vast** — uit het meegestuurde pakket:", "\n".join(regels) or "Geen groeicijfers in het pakket.",
+        *([f"Van {begin} naar {eind} groeide de winst per aandeel met {winst[jaren]}, tegenover {groei[jaren]} voor de groepswinst. "
+           f"In {eind} telde het bedrijf gemiddeld {stuks[eind].replace(' aandelen]', ']')} aandelen, een schatting.",
+           f"| Groei {jaren} | Verandering |\n|---|---|\n| Groepswinst | {groei[jaren]} |\n| Omzet | niet besproken |"] if jaren and "zonder links" not in vraag.lower() else []),
         *([f"De winst per aandeel groeide **harder** door inkoop. Het geschatte aantal aandelen daalde van {aantal[1]} naar {aantal[2]} miljoen."] if aantal else []),
         *([f"De bedragen staan op {' en '.join(kaarten)}."] if kaarten else []),
         "**De vergelijking die mijn lezing draagt** — groepswinst naast winst per aandeel, begin- en eindjaar.",
         "**Wat ik miste** — de betaalde prijs per ingekocht aandeel."]), "ondanks" in vraag.lower()
+
+
+def links(tekst, begrip):
+    """Per jaar of periode de link die de opdracht voor dit begrip meegeeft."""
+    regel = re.search(rf"^- {begrip}: (.+)$", tekst.partition("===== DIT GESPREK =====")[2], re.M)
+    return dict(re.findall(r"([\d–]+) (\[[^]]+\]\(aimm:[^)]+\))", regel[1])) if regel else {}
 
 
 class Dienst(BaseHTTPRequestHandler):

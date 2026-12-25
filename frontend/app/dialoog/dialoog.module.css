@@ -703,3 +703,209 @@
     padding: 0 var(--s3) var(--s3);
   }
 }
+
+/* Een gecontroleerd getal in een antwoord. Gekozen draagt het ook een aanwijzer en een rand. */
+.getal,
+.getal:hover {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.getal[aria-pressed="true"] {
+  border-radius: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  background: var(--info-bg);
+}
+
+.getal[aria-pressed="true"]::before {
+  content: "☞ " / "";
+}
+
+.overzicht {
+  margin-top: var(--s2);
+  font-size: var(--fs-2);
+}
+
+.overzicht ol {
+  margin-bottom: var(--s2);
+  padding-left: var(--s5);
+}
+
+.overzicht p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+}
+
+.overzicht button[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+/* De onderbouwing van één cijfer: onder de grafiek, bij de rij of onder de alinea. */
+.onderbouwingsvak {
+  display: block;
+  list-style: none;
+}
+
+.gekoppeld + .onderbouwingsvak {
+  margin-top: var(--s2);
+}
+
+tr.onderbouwingsvak {
+  display: table-row;
+}
+
+tr.onderbouwingsvak > td {
+  text-align: left;
+}
+
+td > .onderbouwingsvak {
+  position: sticky;
+  left: 0;
+  padding: var(--s2) var(--s4) 0;
+}
+
+.onderbouwing {
+  max-width: 60rem;
+  margin: 0 0 var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 2px solid var(--focus);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-2);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.onderbouwing :is(p, ul, dl) {
+  margin: 0 0 var(--s1);
+}
+
+.onderbouwing ul {
+  padding-left: var(--s4);
+}
+
+.onderbouwing summary {
+  min-height: 24px;
+}
+
+.onderbouwingskop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.onderbouwingskop button {
+  min-height: 28px;
+  padding: 0 var(--s2);
+  font-size: var(--fs-2);
+}
+
+.schatting {
+  margin-left: var(--s2);
+  padding: 0 var(--s2);
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.stappen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+}
+
+.stappen > div {
+  flex: 0 1 auto;
+  max-width: 18rem;
+}
+
+.stappen dt {
+  color: var(--text-2);
+}
+
+.stappen dd {
+  margin: 0;
+}
+
+.stappen strong {
+  font-size: var(--fs-4);
+}
+
+.stappen small {
+  display: block;
+  color: var(--text-2);
+}
+
+/* Een kaartwaarde waar het antwoord naar verwijst. */
+.gekoppeld {
+  cursor: pointer;
+}
+
+.gekoppeld[data-gekozen] {
+  cursor: auto;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  background: var(--info-bg);
+}
+
+.rijknop {
+  display: inline-flex;
+  min-height: 22px;
+  margin: 0 var(--s2);
+  padding: 0 var(--s2);
+  font-size: var(--fs-1);
+}
+
+.rijknop[aria-pressed="true"] {
+  border-color: var(--focus);
+  cursor: default;
+  font-weight: 700;
+}
+
+.beeldknop,
+.beeldknop:hover {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 2px dashed var(--border-strong);
+  border-radius: 4px;
+  background: none;
+}
+
+.beeldknop[aria-pressed="true"] {
+  border: 3px solid var(--focus);
+  cursor: default;
+}
+
+.beeldknop[aria-pressed="true"]::before {
+  position: absolute;
+  right: 100%;
+  content: "☞" / "";
+  color: var(--text);
+  font-size: var(--fs-4);
+  line-height: 1;
+}
+
+.vastekop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: var(--s2);
+  padding: var(--s2) 0;
+  background: var(--page);
+}
+
+.vasteKaart h2 {
+  font-size: var(--fs-4);
+}
+
+.vastekop p {
+  margin: 0;
+  font-size: var(--fs-2);
+}

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from . import verwijzing
 from .vraag import Opdrachtfout, vraagtekst
 
 TEKSTEN = Path("/duiding")
@@ -21,6 +22,7 @@ class Opdracht:
     tekst: str
     vraag: str
     instructieversie: str
+    verwijzingen: dict  # per link die de specialist kreeg het cijfer dat zij aanwijst
 
 
 def _lees(pad):
@@ -58,6 +60,8 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, eerste, 
     gesprek = [delen["Gesprek"]]
     if kaarten:
         gesprek.append(_vul(delen["Kaarten"], kaarten="\n".join(f"- [{k['naam']}](aimm:{k['id']})" for k in kaarten)))
+    if verwijzingen := verwijzing.kies(bronnen.cijfers.values()):
+        gesprek.append(_vul(delen["Cijfers aanwijzen"], cijfers=verwijzing.lijst(verwijzingen)))
     if verwijst:
         gesprek.append(delen["Verwijzingen"])
     gesprek.append(delen["Eerste antwoord" if eerste else "Vervolg"])
@@ -70,4 +74,4 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, eerste, 
     gesprek.append(delen["Tegenvraag"])
     opdracht = _vul(_delen(sjabloon)["Opdracht"], bedrijf=bedrijf, rol=roltekst, cijferpakket=cijferpakket, vraag=vraag)
     return Opdracht("\n\n".join([opdracht, "===== DIT GESPREK =====", *gesprek]), vraag,
-                    sha256("\0".join([sjabloon, dialoog, roltekst]).encode()).hexdigest()[:12])
+                    sha256("\0".join([sjabloon, dialoog, roltekst]).encode()).hexdigest()[:12], verwijzingen)

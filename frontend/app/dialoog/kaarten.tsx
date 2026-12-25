@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { useTekstvorm } from "../tekstvorm";
 import styles from "./dialoog.module.css";
 
 /** De analysekaarten die te bespreken zijn: het tabblad waar de kaart staat en haar naam in een gesprek. */
@@ -19,6 +20,10 @@ export const KAARTEN = {
 export type Kaart = keyof typeof KAARTEN;
 /** Een kaart zoals zij op het scherm stond. `keuze` is de eigen periode van de koersgrafiek; de naam vermeldt haar. */
 export type Gekozen = { id: Kaart; naam: string; keuze?: string | null };
+
+/** Om de inhoud van een kaart op de pagina, zodat een gesprek haar cijfers daar kan aanwijzen. Verandert de opmaak niet. */
+export const Kaartvak = ({ kaart, children }: { kaart: Kaart; children: ReactNode }) =>
+  useTekstvorm() ? children : <div data-bewijs={kaart} style={{ display: "contents" }}>{children}</div>;
 
 /** Dezelfde kaart met dezelfde grafiekperiode. */
 export const gelijk = (a: Gekozen, b: Gekozen) => a.id === b.id && (a.keuze ?? undefined) === (b.keuze ?? undefined);
