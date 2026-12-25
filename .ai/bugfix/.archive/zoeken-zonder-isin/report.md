@@ -146,3 +146,55 @@ het gezochte ISIN wel bevestigt. Zo behandelt Normalisatie een ongeldig ISIN in 
 
 **Grens.** Het controlecijfer vangt tikfouten en afkortingen. Een geldig ISIN van een ander aandeel valt alleen op als een
 tweede vermelding het tegenspreekt, zoals beschreven bij R1-F1.
+
+<!-- promptmanager-loop-run-trace run=781 -->
+### Runspoor AIMM #186
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #186 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #186
+- Keten: `Bugfix`
+- Branch: `delivery/run-781-zoeken-zonder-isin` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `2ac08229a9be`, spec `c8901b8b8b86`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 14:07:30 na een positieve acceptatieproef (item #13413).
+- Releasecommit: `68d3ecd2aa77`
+- Mergecommit: `61fb271bee5c`
+- Gedeployde commit: `61fb271bee5c`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2ac08229a9be`, spec `c8901b8b8b86`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2ac08229a9be`, spec `c8901b8b8b86`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2ac08229a9be`, spec `c8901b8b8b86`
+- Eerdere controlerondes: 2
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `e4e799a311fe`, spec `c8901b8b8b86`, bevindingen: 3
+  - hoog: Bij een gesimuleerd tegenstrijdig zoekantwoord met de echte Nike-treffer zonder ISIN en een tweede NKE.US-rij met het ISIN van Genuine Parts accepteerde de server beide ondertekende keuzes, doordat alleen ID Mapping op tegenspraak wordt gecontroleerd en de zoekresultaten per combinatie van ISIN en …
+  - middel: De nieuwe zoekroute maakt Europese nevennoteringen kiesbaar waarvoor de financiële identificatie het ontbrekende ISIN nog afwijst, wat ik met de echte bron voor NKE.XETRA en GPT.F bevestigde, zodat de belegger voor nieuwe cijfers terug moet naar de Amerikaanse notering terwijl bestaande cijfers bes…
+  - middel: Bij een geslaagde aanvullende ISIN-controle voor Nike en Genuine Parts wordt hetzelfde zoekantwoord tweemaal volledig ingelezen, gegroepeerd, ontdubbeld en gesorteerd, terwijl één verwerking van de ingelezen rijen na de bewijscontrole volstaat.
+  - Tegelijk met de controles (item #13394): controles green in 72 s, review in 76 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `b8bee5c0c9bb`, spec `c8901b8b8b86`, bevindingen: 1
+  - hoog: Bij een nagebootst zoekantwoord met het afgekorte ISIN US654106103 voor NKE.US accepteerde de server zowel bij zoeken op NKE als op dat onvolledige ISIN de ondertekende keuze zonder aanvullende controle, doordat alleen de zoekterm op volledigheid wordt getoetst en de belegger daardoor een ongeldige…
+  - Tegelijk met de controles (item #13401): controles green in 124 s, review in 82 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `2ac08229a9be`, spec `c8901b8b8b86`, bevindingen: 1
+  - middel: Bij een volledig gezocht ISIN en uitsluitend een afgekort of ongeldig ISIN in het zoekantwoord vraagt AIMM alsnog ID Mapping op, hoewel de ongeldige vermelding iedere bevestiging uitsluit en de belegger daardoor tot tien seconden extra kan wachten zonder dat de keuze verandert.
+  - Tegelijk met de controles (item #13408): controles green in 83 s, review in 78 s
+
+#### Acceptatieproeven
+
+- Versie `68d3ecd2aa77`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
