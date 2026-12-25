@@ -4,7 +4,7 @@
 
 Ahold Delhaize (AD.AS), tabblad Prijs. AIMM toont geen beurswaarde, kasrendement en
 uitkeringsrendement, met als reden: "Niet bewezen dat er één soort aandelen uitstaat." Ook de
-tabel van [Vereiste groei](../../../features/13-vereiste-groei/spec.md) blijft daardoor leeg. Bij onder
+tabel van [Vereiste groei](../../../features/.archive/13-vereiste-groei/spec.md) blijft daardoor leeg. Bij onder
 meer ASML, Disney en Micron gebeurt hetzelfde.
 
 De belegger mist zo de prijs van het hele bedrijf, terwijl koers, aantal en kas bekend zijn. Er

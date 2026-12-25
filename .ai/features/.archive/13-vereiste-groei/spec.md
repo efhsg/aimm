@@ -1,6 +1,6 @@
 # Welke groei vraagt de koers?
 
-**Status:** accepted · stap 13 op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · stap 13 op de [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -68,14 +68,14 @@ AIMM vergelijkt met de rente vóór afronding.
 
 ## Uitgangspunt
 
-Volg de [architectuur](../../../CLAUDE.md#architectuur). Ophalen haalt de rente op, Opslag
+Volg de [architectuur](../../../../CLAUDE.md#architectuur). Ophalen haalt de rente op, Opslag
 bewaart haar los van jaarcijfers en broncache, Analyse rekent en Rapportage toont. Een
 storing bij de rente houdt de andere uitkomsten niet tegen. Er zijn geen regels per
-onderneming. Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md); de bouwer werkt
+onderneming. Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md); de bouwer werkt
 het bij.
 
-De berekening volgt [Vereiste blijvende groei](../../../docs/theorie/ondernemingen/rekenkader.md#vereiste-blijvende-groei)
-in het rekenkader. De [omgekeerde toets met kapitaalkosten](../../../docs/theorie/ondernemingen/rekenkader.md#omgekeerde-toets-met-kapitaalkosten),
+De berekening volgt [Vereiste blijvende groei](../../../../docs/theorie/ondernemingen/rekenkader.md#vereiste-blijvende-groei)
+in het rekenkader. De [omgekeerde toets met kapitaalkosten](../../../../docs/theorie/ondernemingen/rekenkader.md#omgekeerde-toets-met-kapitaalkosten),
 inclusief investeringen die meebewegen, hoort bij stap 14.
 
 ## Bronproef
@@ -98,13 +98,13 @@ Berekend op 25 december 2026.
 | Ahold Delhaize | 0,2% | 3,6% |
 
 - **Koersen.** Shell 44,62 EUR en Netflix 63,07 USD op 21 december 2026, uit de specificaties
-  van [07b](../.archive/07b-prijs-in-perspectief/spec.md) en
-  [07e](../.archive/07e-uitkering-in-de-prijs/spec.md). Ahold 36,52 EUR op 24 december, met
+  van [07b](../07b-prijs-in-perspectief/spec.md) en
+  [07e](../07e-uitkering-in-de-prijs/spec.md). Ahold 36,52 EUR op 24 december, met
   873,0 miljoen aandelen uit de koersbron volgens het
-  [kengetallenonderzoek](../../../docs/onderzoek/fundamentele-kengetallen.md).
+  [kengetallenonderzoek](../../../../docs/onderzoek/fundamentele-kengetallen.md).
 - **Shell.** Volgens 07e bedraagt de kas ≈ 16.507 miljoen USD in 2025 en gemiddeld
   ≈ 123.617 ÷ 5 miljoen USD bij een beurswaarde van 267.577 miljoen USD.
-- **Netflix.** Het [cijferpakket](../../../docs/onderzoek/duiding-d2-proef/pakketten/netflix-10-jaar.md)
+- **Netflix.** Het [cijferpakket](../../../../docs/onderzoek/duiding-d2-proef/pakketten/netflix-10-jaar.md)
   geeft 9.461,053 miljoen USD in 2025 en gemiddeld 6.231,789 miljoen USD over 2022–2025.
   De tegel Kasrendement leidt de aflossing van financiële leases over 2021–2025
   inmiddels af als nul uit de leasetoelichting. In SEC-indiening 0001065280-26-000034
@@ -114,8 +114,8 @@ Berekend op 25 december 2026.
 - **TotalEnergies.** Bij TTE.PA ontbreken leasebetalingen en betaalde rente in de kasanalyse.
   De tegel Kasrendement vermeldt "vóór leasebetalingen en betaalde rente".
 - **Ahold Delhaize.** De kas uit het kengetallenonderzoek bedraagt 2.378 miljoen EUR in 2025
-  en gemiddeld 1.988 miljoen EUR over 2021–2025 bij een [beurswaarde](../../../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) van 31.882 miljoen EUR.
-  Volgens [06a](../.archive/06a-kas-na-leases/spec.md) blijft 598 miljoen EUR aan ontvangen
+  en gemiddeld 1.988 miljoen EUR over 2021–2025 bij een [beurswaarde](../../../bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) van 31.882 miljoen EUR.
+  Volgens [06a](../06a-kas-na-leases/spec.md) blijft 598 miljoen EUR aan ontvangen
   onderhuur buiten de kas over die vijf jaar. Met die 119,6 miljoen EUR per jaar komt de
   gemiddelde kas op 2.107,6 miljoen EUR. Bij 10% daalt de vereiste groei dan van 3,54%
   naar 3,18%, onder de rente van 3,26%.

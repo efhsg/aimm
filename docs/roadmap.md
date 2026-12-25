@@ -31,7 +31,7 @@ Bij Disney noemt dat voorbehoud ook [jaren buiten de periode](../.ai/bugfix/voor
 
 ## Volgorde
 
-1. [13 · Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
+1. [13 · Vereiste groei](../.ai/features/.archive/13-vereiste-groei/spec.md) vraagt alleen de rente op staatsleningen als nieuwe bron.
 2. Bespreek vóór 08 en 12 met Erwin hoe het klantvoordeel meetelt. Het voorstel is kostprijs per 100 omzet in modus 1
    en tekstbewijs via Duiding als interpretatie met vindplaats. Tekst uit een XBRL-tekstblok vergt per stap zijn toestemming.
 3. Dan volgen 14 en 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
@@ -189,7 +189,7 @@ en hoeveel extra operationele winst levert die groei later op?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Vraagt een bekende beurswaarde en één nieuwe bron: de rente op staatsleningen. Gereviewd. Een overschrijding moet ook bij mogelijke extra ontvangsten vaststaan. |
+| 13 · [Vereiste groei](../.ai/features/.archive/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Vraagt een bekende beurswaarde en één nieuwe bron: de rente op staatsleningen. Gereviewd. Een overschrijding moet ook bij mogelijke extra ontvangsten vaststaan. |
 | 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
 **De open beurswaarde is hersteld op 25 december 2026.** AIMM vraagt geen bewijs meer van één soort aandelen,
