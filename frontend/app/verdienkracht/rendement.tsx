@@ -298,7 +298,7 @@ function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding
       <p key={`${maat}-${tot}`} className={styles.breukuitleg}><strong>{naam(maat)} · {van}–{tot}</strong> · {uitleg}</p>)}
     {ontleding.voorbehoud && <p><strong>Voorbehoud bij marge en omloop</strong> · {jarenreeks(ontleding.voorbehoud.jaren)} · {ontleding.voorbehoud.tekst}.</p>}
     <Bijdrage ontleding={ontleding}/>
-    <p><strong>Zonder maatstaf.</strong> Er is nog geen kapitaalkostenvoet of vergelijkbaar bedrijf om
+    <p><strong>Zonder maatstaf.</strong> Er is nog geen kapitaalkostenvoet om
       {" "}{eind == null ? "het rendement" : `${punt(eind)}%`} tegen af te zetten.</p>
     {kaart.voorbehoud && <p><strong>Let op.</strong> {kaart.voorbehoud}</p>}
     <p className="muted">{kaart.toelichting}</p>

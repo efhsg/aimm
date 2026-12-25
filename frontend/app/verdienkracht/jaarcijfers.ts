@@ -8,13 +8,14 @@ export type Jaarcijfers = ReturnType<typeof useJaarcijfers>;
 export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "fout" | "opmerking">;
 
 /** De opgeslagen jaarcijfers van één notering en de stand van haar ophaalbeurt. Hoort bij de pagina van het
-    aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen. */
-export function useJaarcijfers({ id, code }: { id: number; code: string }) {
+    aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen.
+    Met `alleenLezen` haalt en rekent ook het openen niets. */
+export function useJaarcijfers({ id, code }: { id: number; code: string }, alleenLezen = false) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
   const [versie, zetVersie] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
   /** De laatste handeling. `klik` vraagt de bron, `lees` toont alleen wat is opgeslagen; zonder een van beide opent de pagina. */
-  const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({});
+  const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({ lees: alleenLezen });
   const { klik, lees } = handeling;
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");

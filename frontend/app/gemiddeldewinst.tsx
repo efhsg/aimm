@@ -114,10 +114,14 @@ export function jaarregels(g: Gemiddeldewinst) {
     ...splitsing.map(([jaren, tekst]) => `${jaren} ${tekst}`),
     verlies.length > 0 && `met het verlies van ${jarenreeks(verlies)}`,
     uitleg,
-    ...perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!) + gemeld(j)]))
-      .map(([jaren, reden]) => `${jaren} ${/[^0-9]/.test(jaren) ? "tellen" : "telt"} niet mee: ${reden}`),
+    ...buitenGemiddelde(g, gemeld),
   ];
 }
+
+/** Elk jaar dat niet in het gemiddelde telt, met de reden. */
+export const buitenGemiddelde = (g: Gemiddeldewinst, bij: (j: Winstjaar) => string = () => "") =>
+  perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!) + bij(j)]))
+    .map(([jaren, reden]) => `${jaren} ${/[^0-9]/.test(jaren) ? "tellen" : "telt"} niet mee: ${reden}`);
 
 /** Eén staaf per boekjaar met het gemiddelde als streeplijn. De legendaregel erboven noemt het gemiddelde. */
 export function Jaarstaven({ winst: g }: { winst: Gemiddeldewinst }) {

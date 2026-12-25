@@ -11,11 +11,12 @@ import { KOERSBEGIN, koersperiode as koersperiodeVan } from "./koersgrafiek";
 import { Prijs, usePrijs } from "./prijs";
 import { Verdienkracht } from "./verdienkracht";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
+import { Vergelijkkeuze } from "./vergelijkkeuze";
 import styles from "./aandeel.module.css";
 
 const tabbladen = { verdienkracht: "Verdienkracht", prijs: "Prijs" };
 type Tabblad = keyof typeof tabbladen;
-type Aandeel = { id: number; code: string; isin: string; naam: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
+export type Aandeel = { id: number; code: string; isin: string; naam: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
 
 /** Het vaste adres van een tabblad van één aandeel. */
 export function adres(tabblad: Tabblad, id: number) {
@@ -23,7 +24,7 @@ export function adres(tabblad: Tabblad, id: number) {
 }
 
 /** Eén kop per aandeel met een tabblad per vraag. Wat bij het wisselen moet blijven, staat hier. */
-export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad: Tabblad }) {
+export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; tabblad: Tabblad; lijst: Aandeel[] }) {
   const cijfers = useJaarcijfers(aandeel);
   const [periode, kiesPeriode] = useState(5);
   const [pakket, toonPakket] = useState(false);
@@ -39,6 +40,18 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
   const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
+
+  // Een link uit een vergelijking wijst een kaart aan die er pas staat als haar cijfers er zijn.
+  const doel = useRef("");
+  useEffect(() => { doel.current = location.hash.slice(1); }, []);
+  useEffect(() => {
+    const kaart = doel.current && document.getElementById(doel.current);
+    if (!kaart) return;
+    doel.current = "";
+    kaart.querySelector(":scope > details")?.setAttribute("open", "");
+    // Pas na de eerste weergave hebben de grafieken erboven hun echte hoogte.
+    requestAnimationFrame(() => kaart.scrollIntoView({ block: "start" }));
+  }, [cijfers.volledig, prijs.antwoord]);
 
   const scherm: Scherm = {
     klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
@@ -116,6 +129,7 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
       <div className={styles.kopknoppen}>
         <button onClick={() => roep({})}>Dialoog</button>
         <button onClick={() => toonPakket(true)}>Cijferpakket bekijken</button>
+        <Vergelijkkeuze aandeel={aandeel} lijst={lijst}/>
       </div>
       <nav className={styles.tabbladen} aria-label="Tabbladen">
         {(Object.keys(tabbladen) as Tabblad[]).map(naam => <Link key={naam} href={adres(naam, aandeel.id)}

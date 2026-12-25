@@ -75,7 +75,7 @@ export const miljoenbedrag = (waarde: string) =>
 /** De tabel van koers naar uitkomst, dichtgeklapt onder de tegels. Als tekst blijven alleen de grondslagen over. */
 export function Prijsbedragen({ titel, children }: { titel: string; children: ReactNode }) {
   if (useTekstvorm()) return <><h2>Grondslagen</h2><ul>{children}</ul></>;
-  return <div className="card"><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+  return <div className="card" id="prijsbedragen"><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
       <caption>{titel}</caption>
       <tbody>{children}</tbody>

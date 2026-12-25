@@ -1,6 +1,7 @@
 import type { Groei as Periodegroei, Groeipunt, Groeireeks, Jaar, Uitkomst } from "./model";
 import { bedragNotatie, dagen, gemeld, jarenreeks, klein, lengtetekst, metTeken, miljoen, MIN, opsomming, perAandeel, perTekst, percentage, punt } from "./notatie";
 import { Herkomst } from "./herkomst";
+import { ontbreekt, type Tegelinhoud } from "./kerncijfers";
 import { verhouding } from "../prijshistorie";
 import { WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
@@ -67,6 +68,41 @@ function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
   return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => naam[p.status ?? ""]), per(p => p.basis?.toLowerCase()),
     per(p => p.basis_onzeker && ONZEKER)]
     .filter(Boolean).join(" · ");
+}
+
+/** De groei van één reeks zonder beeld: het getal, beide jaarbedragen en elk voorbehoud van de kaart dat hierover gaat. */
+export function groeimaatstaf(groei: Periodegroei | undefined, veld: Groeireeks): Tegelinhoud {
+  const { van, tot, reeksen } = groei ?? {};
+  if (!reeksen || van == null || tot == null) return { getal: ontbreekt, vergelijking: groei?.reden, status: [] };
+  const { punten, groei: g } = reeksen[veld];
+  const [begin, eind] = [punten[0]!, punten.at(-1)!];
+  const redenen = perTekst([begin, eind].flatMap(p => {
+    const reden = puntreden(p);
+    return reden ? [[String(p.jaar), reden] as [string, string]] : [];
+  }));
+  return { periode: `${van}–${tot}`, vergelijking: bedragen(veld, begin, eind),
+    getal: g.groei == null ? <span className={styles.ontbreekt}>{g.woorden ?? "open"}</span> : <strong>{groeitekst(g)}</strong>,
+    status: [status(veld, begin, eind),
+      g.geschat && AFRONDING,
+      g.lengte && `beperkt vergelijkbaar: ${lengtezin(van, tot, g.lengte)}`,
+      g.vaststelling && `beperkt vergelijkbaar: ${vaststellingzin(van, tot, g.vaststelling)}`,
+      g.voorbehoud && `voorbehoud bij de omzet van ${jarenreeks(g.voorbehoud.jaren)}: ${g.voorbehoud.tekst}`,
+      ...redenen.length ? redenen.map(([jaren, reden]) => `${jaren}: ${reden}`) : [g.groei == null && !g.woorden && g.reden],
+      ...veld === "per_aandeel" ? basisverschillen(groei!) : []] };
+}
+
+const AFRONDING = "≈ De afronding in het verslag kan deze uitkomst merkbaar veranderen.";
+const lengtezin = (van: number, tot: number | string, lengte: NonNullable<Groeipunt["lengte"]>) => `${lengtetekst(van, tot, lengte)}. De groei is niet omgerekend.`;
+const vaststellingzin = (van: number, tot: number | string, { van: was, tot: nu }: NonNullable<Groeipunt["vaststelling"]>) => {
+  const naam = (s: string) => s === "afgeleid" ? "afgeleid volgens AIMM" : s;
+  return `${van} is ${naam(was)}, ${tot} ${naam(nu)}. Andere baten en lasten kunnen meetellen.`;
+};
+/** Waarom een jaarbedrag openblijft of niet met het beginjaar te vergelijken is. */
+function puntreden(p: Groeipunt) {
+  const reden = p.onvergelijkbaar ?? p.reden;
+  if (reden) return `${p.onvergelijkbaar ? "niet te vergelijken met het beginjaar" : "open"} · ${reden}`;
+  // Zonder index en zonder vergelijking staat de onzekere basis nergens anders.
+  return p.index == null && p.basis_onzeker ? `${ONZEKER} · ${p.basis_onzeker[0]}` : undefined;
 }
 
 /** Een groei in woorden, voor het cijferpakket en een gesprek. De verandering berekent AIMM; de status erachter geldt alleen voor de jaarbedragen. */
@@ -145,20 +181,17 @@ function Toelichting({ groei, van, tot, reeksen }: { groei: Periodegroei; van: n
   const vaststelling = perTekst(reeksen.resultaat.punten.flatMap(p => p.vaststelling
     ? [[String(p.jaar), `${p.vaststelling.van}-${p.vaststelling.tot}`] as [string, string]] : []));
   const redenen = REEKSEN.flatMap(([veld, naam]) => perTekst(reeksen[veld].punten.flatMap(p => {
-    const reden = p.onvergelijkbaar ?? p.reden;
-    if (reden) return [[String(p.jaar), `${p.onvergelijkbaar ? "niet te vergelijken met het beginjaar" : "open"} · ${reden}`] as [string, string]];
-    // Zonder index en zonder vergelijking staat de onzekere basis nergens anders.
-    return p.index == null && p.basis_onzeker ? [[String(p.jaar), `${ONZEKER} · ${p.basis_onzeker[0]}`] as [string, string]] : [];
+    const reden = puntreden(p);
+    return reden ? [[String(p.jaar), reden] as [string, string]] : [];
   })).map(([jaren, reden]) => `${naam} ${jaren}: ${reden}`));
   const voorbehoud = reeksen.omzet.groei.voorbehoud;
-  const vaststellingen: Record<string, string> = { afgeleid: "afgeleid volgens AIMM" };
   return <>
     <p><strong>Wat vaststaat:</strong> {vaststaat(van, tot, reeksen)}</p>
     {lengtes.map(([jaren, l]) => { const [was, nu] = l.split("-").map(Number); return <p key={l}><strong>Beperkt vergelijkbaar:</strong>{" "}
-      {lengtetekst(van, jaren, { van: was!, tot: nu! })}. De groei is niet omgerekend.</p>; })}
+      {lengtezin(van, jaren, { van: was!, tot: nu! })}</p>; })}
     {vaststelling.map(([jaren, s]) => { const [was, nu] = s.split("-"); return <p key={s}><strong>Bedrijfsresultaat beperkt vergelijkbaar:</strong>{" "}
-      {van} is {vaststellingen[was!] ?? was}, {jaren} {vaststellingen[nu!] ?? nu}. Andere baten en lasten kunnen meetellen.</p>; })}
-    {punten.some(p => p.geschat) && <p>≈ De afronding in het verslag kan deze uitkomst merkbaar veranderen.</p>}
+      {vaststellingzin(van, jaren, { van: was!, tot: nu! })}</p>; })}
+    {punten.some(p => p.geschat) && <p>{AFRONDING}</p>}
     {voorbehoud && <p><strong>Voorbehoud</strong> bij de omzet van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
     {redenen.length > 0 && <ul>{redenen.map(r => <li key={r}>{r}</li>)}</ul>}
     <p><strong>Let op:</strong> deze kaart verklaart het verschil in groei niet. Tussen bedrijfsresultaat en groepswinst staan rente, belasting en

@@ -58,6 +58,11 @@
   list-style: none;
 }
 
+/* Ruimte boven een kaart waar een link naartoe springt; een regel over het bijwerken van de koers valt daarna weg. */
+.pagina :global(.card)[id] {
+  scroll-margin-top: 48px;
+}
+
 .pagina small {
   font-size: var(--fs-2);
 }
