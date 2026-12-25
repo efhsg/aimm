@@ -222,6 +222,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven. De valuta staat één keer, boven de as | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
 | Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
+| Hoeveel keer is het gedekt? | Per jaar één staaf vanaf nul, in twee rijen op dezelfde jaarkolommen, elk met een eigen schaal. Grijs is nodig en gedekt, de merkkleur blijft over, gearceerd is een bewezen tekort of verlies. Een licht vak met gestreepte rand loopt van de onder- naar de bovengrens; ligt de kas daarin, dan staat er een streep. De verhouding staat erboven, de bedragen eronder. Rechts, achter een streeplijn, één berekende kolom “stel” in lichtere tint. Deze kaart volgt de keuze voor 5 of 10 jaar niet. In smalle kolommen één regel per jaar | [weerbaarheid.tsx](../../frontend/app/verdienkracht/weerbaarheid.tsx) |
 | Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
 | Waardoor verschillen twee bedragen? | Beide bedragen vanaf nul met het verschil ertussen als eigen staaf en groot getal. Daaronder een liggende waterval vanaf het eerste bedrag: de vijf grootste posten en de rest als één regel, met per regel het verloop per jaar op één schaal. Dan per jaar één kolom met plus omhoog en min gearceerd omlaag; een streep is wat overblijft. Zonder uitsplitsing is het verschil een gestreept vak | [kasbrug.tsx](../../frontend/app/verdienkracht/kasbrug.tsx) |
@@ -252,7 +253,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 - **Zelfde kolommen.** Grafieken die onder elkaar horen, delen hun jaarkolommen.
 - **Schaal.** Een andere valuta komt niet op dezelfde schaal. Het bedrag staat dan in tekst.
 - **5 en 10 jaar.** De start is 5 jaar. De keuze geldt voor het hele scherm, ook
-  voor gemiddelden en sommen. Zijn er minder jaren, dan blijven ze staan met
+  voor gemiddelden en sommen. Alleen “Kan het bedrijf een klap aan?” toont altijd alle jaren tot tien en zegt dat. Zijn er minder jaren, dan blijven ze staan met
   “Geen eerdere boekjaren beschikbaar”. In smalle kolommen staan bedragen
   verticaal of worden jaartallen ingekort.
 

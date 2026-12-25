@@ -250,6 +250,117 @@
         "ifrs-full:ReclassificationAdjustmentsOnExchangeDifferencesOnTranslationBeforeTax"
       ]
     },
+    "weerbaarheid": {
+      "passiva": "passiva",
+      "activa": "activa",
+      "kortlopend": [
+        "kortlopende_verplichtingen",
+        "ifrs-full:CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+      ],
+      "kas": [
+        "ifrs-full:CashAndCashEquivalents",
+        "ifrs-full:Cash"
+      ],
+      "beleggingen": [
+        "ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents",
+        "ifrs-full:CurrentInvestments"
+      ],
+      "kas_onzeker": [
+        "ifrs-full:CurrentFinancialAssets",
+        "ifrs-full:OtherCurrentFinancialAssets"
+      ],
+      "leningen": [
+        "ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings",
+        "ifrs-full:ShorttermBorrowings",
+        "ifrs-full:CurrentPortionOfLongtermBorrowings",
+        "ifrs-full:LongtermBorrowings",
+        "ifrs-full:Borrowings"
+      ],
+      "leases": [
+        "ifrs-full:CurrentLeaseLiabilities",
+        "ifrs-full:NoncurrentLeaseLiabilities",
+        "ifrs-full:LeaseLiabilities"
+      ],
+      "overig_financieel": [
+        "ifrs-full:CurrentInterestPayable",
+        "ifrs-full:NoncurrentInterestPayable",
+        "ifrs-full:InterestPayable"
+      ],
+      "financieel_subtotaal": [
+        "ifrs-full:CurrentFinancialLiabilities",
+        "ifrs-full:NoncurrentFinancialLiabilities"
+      ],
+      "handelsschulden": [
+        "ifrs-full:TradeAndOtherCurrentPayablesToTradeSuppliers",
+        "ifrs-full:TradeAndOtherPayablesToTradeSuppliers",
+        "ifrs-full:NoncurrentPayablesToTradeSuppliers"
+      ],
+      "derivaten": [
+        "ifrs-full:CurrentDerivativeFinancialLiabilities",
+        "ifrs-full:NoncurrentDerivativeFinancialLiabilities",
+        "ifrs-full:DerivativeFinancialLiabilities"
+      ],
+      "verkoopgroep": [
+        "ifrs-full:LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale"
+      ],
+      "niet_financieel": [
+        "ifrs-full:CurrentTaxLiabilitiesCurrent",
+        "ifrs-full:CurrentTaxLiabilitiesNoncurrent",
+        "ifrs-full:CurrentTaxLiabilities",
+        "ifrs-full:DeferredTaxLiabilities",
+        "ifrs-full:NetDeferredTaxLiabilities",
+        "ifrs-full:CurrentPayablesOnSocialSecurityAndTaxesOtherThanIncomeTax",
+        "ifrs-full:CurrentProvisions",
+        "ifrs-full:NoncurrentProvisions",
+        "ifrs-full:Provisions",
+        "ifrs-full:OtherShorttermProvisions",
+        "ifrs-full:OtherLongtermProvisions",
+        "ifrs-full:OtherProvisions",
+        "ifrs-full:CurrentProvisionsForEmployeeBenefits",
+        "ifrs-full:NoncurrentProvisionsForEmployeeBenefits",
+        "ifrs-full:CurrentRecognisedLiabilitiesDefinedBenefitPlan",
+        "ifrs-full:NoncurrentRecognisedLiabilitiesDefinedBenefitPlan",
+        "ifrs-full:CurrentContractLiabilities",
+        "ifrs-full:NoncurrentContractLiabilities",
+        "ifrs-full:ContractLiabilities",
+        "ifrs-full:DeferredIncomeClassifiedAsCurrent",
+        "ifrs-full:DeferredIncomeClassifiedAsNoncurrent",
+        "ifrs-full:CurrentDeferredIncomeOtherThanCurrentContractLiabilities",
+        "ifrs-full:NoncurrentDeferredIncomeOtherThanNoncurrentContractLiabilities",
+        "ifrs-full:CurrentGovernmentGrants",
+        "ifrs-full:NoncurrentGovernmentGrants",
+        "ifrs-full:OtherCurrentNonfinancialLiabilities",
+        "ifrs-full:OtherNoncurrentNonfinancialLiabilities",
+        "ifrs-full:OtherNonfinancialLiabilities"
+      ],
+      "eigen_vermogen": [
+        "eigen_vermogen_totaal",
+        "ifrs-full:EquityAttributableToOwnersOfParent",
+        "ifrs-full:NoncontrollingInterests"
+      ],
+      "winst": [
+        "voor_belasting",
+        "nettowinst"
+      ],
+      "bedrijfsresultaat": [
+        "bedrijfsresultaat"
+      ],
+      "rentelasten": [
+        "rentelasten"
+      ],
+      "leaserente": [
+        "ifrs-full:InterestExpenseOnLeaseLiabilities"
+      ],
+      "financieringslasten": [
+        "financieringslasten"
+      ],
+      "betaalde_rente": [
+        "ifrs-full:InterestPaidClassifiedAsFinancingActivities",
+        "ifrs-full:InterestPaidClassifiedAsOperatingActivities"
+      ],
+      "betaalde_leaserente_onder": "ifrs-full:CashOutflowForLeases",
+      "leaseaflossing": "ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+    },
     "kortlopende_verplichtingen": "ifrs-full:CurrentLiabilities",
     "verkoop_aangehouden_activa": "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
     "brede_verkoop_bedrijfsmiddelen": "ifrs-full:ProceedsFromDisposalsOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",

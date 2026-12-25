@@ -1,0 +1,16 @@
+.antwoord { margin: var(--s2) 0 var(--s3); font-size: var(--fs-4); }
+
+/* Grijs is nodig en gedekt, gearceerd een tekort; een licht vak met gestreepte rand is een grens. */
+.nodig { fill: var(--border-strong); }
+.nodig.grens { fill-opacity: 0.3; stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.tekort { fill: url(#weerbaarheid-tekort); stroke: var(--text); }
+.grond { fill: var(--surface); }
+.streep { fill: var(--text); }
+.kasstreep { stroke: var(--text); }
+.stel { stroke: var(--text-2); stroke-dasharray: 4 4; }
+.spook rect { fill-opacity: 0.45; }
+
+.legenda_nodig { background: var(--border-strong); }
+.legenda_tekort { border: 1px solid var(--text); background: repeating-linear-gradient(45deg, var(--text) 0 1.5px, var(--surface) 1.5px 5px); }
+.legenda_grens { border: 1.5px dashed var(--text-2); background: color-mix(in srgb, var(--border-strong) 30%, var(--surface)); }
+i.legenda_kas { height: 0; border-top: 2px solid var(--text); border-radius: 0; vertical-align: middle; }

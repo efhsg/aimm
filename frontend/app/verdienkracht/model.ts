@@ -270,7 +270,37 @@ export type Kasbrug = {
   redenen: Record<string, string>;
   posten?: Brugregel[]; regels?: Brugregel[]; per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", string>>;
 };
+/** Een post achter de rente, de kas of een verplichting. `onderdelen`: dezelfde schuld per bedrijfsonderdeel. */
+export type Balanspost = Aandeelfeit & { in_post?: string; rest?: true; in_mogelijk?: true; onderdelen?: { naam: string; waarde: string }[] };
+type Open = { reden: string };
+/** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */
+export type Verplichting = (Open & { zeker?: undefined }) | {
+  reden?: undefined; laag: string | null; hoog: string | null; zeker: Balanspost[]; mogelijk: Balanspost[]; niet_geteld: Balanspost[];
+  uitleg?: string; /** De leases zitten volgens de afleiding van AIMM in de leningen. */ leases_in_leningen?: boolean;
+};
+/** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
+export type Rentedekking = { waarde?: string; grens?: "minstens" | "hoogstens" | "ongeveer"; verlies?: true; reden?: string };
+export type Weerbaarjaar = {
+  jaar: number; eind?: string; valuta?: string; verslag?: string; vergelijkend?: true; verkoopgroep?: string;
+  /** De schuld is per bedrijfsonderdeel gemeld; een deel van de rente kan dan in de bedrijfslasten zitten. */
+  per_onderdeel?: true;
+  resultaat: { waarde?: string; status?: string; herkomst?: Herkomst; reden?: string };
+  rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; feiten?: Balanspost[]; uitleg?: string; reden?: string };
+  dekking: Rentedekking;
+  kas: { waarde?: string; feiten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
+  kort: Verplichting; totaal: Verplichting;
+  /** `laag` en `hoog`: de kas gedeeld door de hoogste en de laagste verplichting. `niets`: er vervalt niets. */
+  kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string };
+};
+/** Over alle beschikbare jaren, los van de gekozen periode. `zonder`: de jaren die in een vergelijking ontbreken. */
+export type Weerbaarheid = {
+  jaren: Weerbaarjaar[]; zonder: Record<"dekking" | "resultaat", number[]>;
+  krapste: { jaren: number[]; soort: "verlies" | "vast" | "ondergrens" | "bovengrens" | "schatting" } | null;
+  stel: { soort: "verlies"; jaren: number[] } | { soort: "nu_verlies" | "nu_open" | "te_kort" | "geen_daling" }
+    | { soort: "daling"; van: number; tot: number; percentage: string; resultaat: { waarde: string }; dekking: Rentedekking };
+};
 export type Uitkomst = { analyse: {
+  weerbaarheid?: Weerbaarheid | null;
   kasbrug?: { perioden: Record<number, Kasbrug> } | null;
   winstkwaliteit?: {
     regels: [string, string][];

@@ -12,6 +12,7 @@ export const KAARTEN = {
   kas: ["verdienkracht", "Winst en kas"],
   kasbrug: ["verdienkracht", "Brug van winst naar kas"],
   herinvestering: ["verdienkracht", "Herinvestering"],
+  weerbaarheid: ["verdienkracht", "Weerbaarheid"],
   koers: ["prijs", "Koersverloop"],
   prijsmaatstaven: ["prijs", "Prijsmaatstaven"],
   uitkering: ["prijs", "Uitkering en kas"],
