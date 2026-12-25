@@ -12,8 +12,8 @@ from aimm.opslag import Aandelen
 
 def test_een_aandeel_met_twee_noteringen():
     groep, = normaliseer(b"""[
-        {"ISIN":"NL0000000001","Name":"Voorbeeld","Code":"0VBD","Exchange":"LSE","Currency":"GBX"},
-        {"ISIN":"NL0000000001","Name":"Voorbeeld","Code":"VBD","Exchange":"AS","Currency":"EUR","isPrimary":true}
+        {"ISIN":"NL0011794037","Name":"Voorbeeld","Code":"0VBD","Exchange":"LSE","Currency":"GBX"},
+        {"ISIN":"NL0011794037","Name":"Voorbeeld","Code":"VBD","Exchange":"AS","Currency":"EUR","isPrimary":true}
     ]""")
     keuzes = [t.notering for t in groep.treffers if not t.ontbreekt]
     assert {(n.code, n.valuta) for n in keuzes} == {("VBD.AS", "EUR"), ("0VBD.LSE", "GBX")}
@@ -78,3 +78,43 @@ def test_bronmigratie_behoudt_beide_leveringen(tmp_path, monkeypatch):
             # De uitkomst verhuist naar de eigen tabel. Alleen een levering met reeks was volledig.
             assert cijfers.leveringen("CIK:1") == [1]
             assert cijfers.uitkomst(1, "verdienkracht") == {"model": None}
+
+
+def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
+    import json
+    from datetime import UTC, datetime
+
+    from aimm import app
+    from aimm.ophalen.web import Antwoord
+
+    isin, nu = "US6541061031", datetime.now(UTC)
+    rijen = [{"ISIN": None, "Name": "Nike", "Code": code, "Exchange": beurs, "Currency": "USD"}
+             for code, beurs in (("NKE", "US"), ("NKE", "BA"), ("NKE", "F"), ("NKE", "STU"))]
+    monkeypatch.setattr(app, "zoek_noteringen", lambda *_: Antwoord(nu, json.dumps(rijen).encode()))
+
+    def kiesbaar(tekst, koppeling):
+        monkeypatch.setattr(app, "zoek_koppeling", lambda gevraagd: Antwoord(nu, koppeling))
+        groepen = app.zoek(tekst=tekst, id=None, beurs=None)
+        assert all(g["isin"] or g["uitleg"] for g in groepen)
+        return [(o["notering"]["ticker"], o["notering"]["beurs"], o["notering"]["isin"])
+                for g in groepen for o in g["opties"] if o["bewijs"]]
+
+    # Frankfurt ontbreekt in de koppeling, Stuttgart is strijdig en Buenos Aires is een certificaat.
+    bewijs = json.dumps({"data": [{"symbol": "NKE.US", "isin": None}, {"symbol": "NKE.BA", "isin": None},
+                                  {"symbol": "NKE.STU", "isin": "CA65410W1068"}]}).encode()
+    assert kiesbaar(isin, bewijs) == [("NKE", "US", isin)]
+    assert kiesbaar("NKE", bewijs) == kiesbaar(isin[:-1], bewijs) == []
+    assert kiesbaar(isin, None) == kiesbaar(isin, b'{"data": []}') == kiesbaar(isin, b"[]") == []
+
+    # Noemt het zoeken bij dezelfde notering ook een ander ISIN, dan is geen van beide te kiezen.
+    ander = "US3724601055"
+    rijen.append({**rijen[0], "ISIN": ander})
+    assert kiesbaar(isin, bewijs) == kiesbaar(isin, None) == kiesbaar("NKE", bewijs) == []
+    # Ook als alleen ID Mapping het zoeken tegenspreekt.
+    del rijen[0]
+    assert kiesbaar(isin, bewijs) == []
+    # Een afgekort ISIN of een fout controlecijfer uit de bron is geen ISIN.
+    for ongeldig in (isin[:-3] + isin[-1], isin[:-1], isin[:-1] + "2"):
+        rijen[-1]["ISIN"] = ongeldig
+        for tekst in ("NKE", ongeldig, isin):
+            assert kiesbaar(tekst, bewijs) == kiesbaar(tekst, None) == []
