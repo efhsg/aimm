@@ -50,15 +50,18 @@ en de werkbalk van AI Chat. AIMM gebruikt de [eigen editorselectie](https://gith
 | Handeling | Voorbeeld bij Ahold Delhaize | Wat meegaat |
 |---|---|---|
 | Rol kiezen of `@tegenstem` | Vraag de tegenstem | Rol-ID en instructieversie voor deze beurt |
-| Opdracht kiezen of `/toets` | Wat is het sterkste tegenbewijs? | Bewerkbare vraag en gekozen opdrachtversie |
+| Opdracht kiezen of `/toets` | Wat is het sterkste tegenbewijs voor deze verklaring? | Alleen de bewerkbare vraagtekst zoals ik die verstuur |
 | Context invoegen | Mijn aanname dat de inkoop waarde creëerde | Bewerkbare tekst, gemarkeerd als mijn aanname |
 | Cijfer of bron invoegen | Winst per aandeel 2025, € 2,50 | Verwijzing op de cursorpositie met ID, periode, eenheid, status en revisie |
 | Kaart bespreken | Groei van omzet tot winst | Geselecteerde kaart bij de beurt, met onderliggende waarden uit dezelfde analyse |
 | Antwoord citeren | “De aantallen zijn afgeleid” | Geselecteerde passage en verwijzing naar het oorspronkelijke bericht |
 | Later bewaren | Een passage opnemen in mijn beleggingsthese | Alleen na mijn keuze, met verwijzing naar gesprek en bronversie |
 
-De keuzelijsten en sneltoetsen gebruiken dezelfde catalogus. De backend valideert
-de identifiers en versies. De [bestaande notitie-editor](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/frontend/src/components/note-editor.tsx)
+De keuzelijsten en sneltoetsen gebruiken dezelfde catalogus. Na invoegen is een
+opdracht gewone vraagtekst. AIMM bewaart geen opdrachtversie en controleert de
+opdracht bij verzending niet opnieuw. Een wijziging in de catalogus blokkeert mijn
+vraag dus niet. De backend blijft de rol, citaten en cijferverwijzingen controleren.
+De [bestaande notitie-editor](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/frontend/src/components/note-editor.tsx)
 biedt een basis voor koppen, nadruk, lijsten, citaten en bronverwijzingen.
 Begin in chat met een compacte werkbalk. Voeg slim plakken van Markdown en
 herbruikbare context uit notities toe zodra die inhoud in AIMM beschikbaar is.
