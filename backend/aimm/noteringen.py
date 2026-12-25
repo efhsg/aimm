@@ -96,39 +96,48 @@ def volledig_isin(tekst: str) -> str | None:
     return isin if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin) else None
 
 
-def gekoppeld(inhoud: bytes, isin: str) -> dict[str, str]:
-    """Het ISIN per noteringscode die EODHD er in ID Mapping aan koppelt.
+def gekoppeld(inhoud: bytes, isin: str) -> dict[str, set[str]]:
+    """De ISIN's per noteringscode die EODHD in ID Mapping aan dit ISIN koppelt: dit ISIN en elk ander dat erbij staat.
 
-    Alleen voor de beurzen van AIMM: daarbuiten koppelt EODHD ook certificaten met een eigen ISIN, zoals NKE.BA.
-    Een notering waarbij EODHD ook een ander ISIN noemt, telt niet."""
+    Alleen voor de beurzen van AIMM: daarbuiten koppelt EODHD ook certificaten met een eigen ISIN, zoals NKE.BA."""
     antwoord = json.loads(inhoud)
     rijen = antwoord.get("data") if isinstance(antwoord, dict) else None
     if not isinstance(rijen, list) or not all(isinstance(r, dict) and isinstance(r.get("symbol"), str) for r in rijen):
         raise ValueError("Ongeldige koppeling")
-    strijdig = {r["symbol"] for r in rijen if r.get("isin") not in (None, "", isin)}
-    return {r["symbol"]: isin for r in rijen
-            if r["symbol"] not in strijdig and beursnaam(r["symbol"].rpartition(".")[2])}
+    koppeling = {}
+    for r in rijen:
+        if beursnaam(r["symbol"].rpartition(".")[2]):
+            koppeling.setdefault(r["symbol"], {isin}).add(str(r.get("isin") or isin).strip().upper())
+    return koppeling
 
 
-def normaliseer(inhoud: bytes, koppeling: dict[str, str] | None = None) -> list[Groep]:
-    """De treffers per aandeel. `koppeling` geeft het bewezen ISIN bij een notering waar het zoeken er geen noemt."""
+def normaliseer(inhoud: bytes, koppeling: dict[str, set[str]] | None = None) -> list[Groep]:
+    """De treffers per aandeel. Een notering heeft alleen een ISIN als elke rij van het zoekantwoord en de `koppeling`
+    uit ID Mapping samen precies één ISIN noemen. Een rij zonder ISIN telt mee, tenzij de koppeling haar aanvult."""
     rijen = json.loads(inhoud)
     if not isinstance(rijen, list) or not all(isinstance(r, dict) for r in rijen):
         raise ValueError("Ongeldig zoekantwoord")
 
-    groepen = {}
-    codes = {}
-    for i, rij in enumerate(rijen):
+    def notering(rij):
         def tekst(veld):
             waarde = rij.get(veld)
             return waarde.strip() if isinstance(waarde, str) else ""
 
-        n = Notering(tekst("ISIN").upper(), tekst("Name"), tekst("Code"),
-                     tekst("Exchange"), tekst("Currency"))
-        if not n.isin and koppeling:
-            n = replace(n, isin=koppeling.get(n.code, ""))
+        return Notering(tekst("ISIN").upper(), tekst("Name"), tekst("Code"), tekst("Exchange"), tekst("Currency"))
+
+    noteringen = [notering(rij) for rij in rijen]
+    isins = {code: set(genoemd) for code, genoemd in (koppeling or {}).items()}
+    for n in noteringen:
+        if n.isin or n.code not in (koppeling or {}):
+            isins.setdefault(n.code, set()).add(n.isin)
+
+    groepen = {}
+    codes = {}
+    for i, (rij, n) in enumerate(zip(rijen, noteringen)):
+        eenduidig = len(isins[n.code]) == 1
+        n = replace(n, isin=next(iter(isins[n.code])) if eenduidig else "")
         ontbreekt = [label for label, waarde in (
-            ("ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
+            ("ISIN" if eenduidig else "Eenduidig ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
             ("Beurs", n.beurs), ("Valuta", n.valuta)
         ) if not waarde]
         treffer = Treffer(n, rij.get("isPrimary", rij.get("IsPrimary")) is True, ontbreekt)

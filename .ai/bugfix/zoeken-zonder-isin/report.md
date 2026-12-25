@@ -86,3 +86,33 @@ een ontbrekende of strijdige koppeling, een certificaat en een bronstoring geen 
   controle hoort bij Normalisatie en is niet verruimd. Via de Amerikaanse notering slaagt de identificatie.
 - Een storing van ID Mapping is nagebootst in de test, niet in de browser.
 - Een volledige live ophaling van jaarstukken is niet gedaan; die route is niet gewijzigd.
+
+### Herstel van R1-F1: tegenspraak in het zoekantwoord
+
+**Oorzaak.** Elke rij van het zoekantwoord werd los beoordeeld. Alleen ID Mapping werd op tegenspraak getoetst.
+Twee rijen voor `NKE.US` met verschillende ISIN's werden zo twee volledige keuzes, elk met een servercontrole.
+
+**Herstel.** `normaliseer` beslist nu op één plek per noteringscode: alle rijen van het zoekantwoord en ID Mapping
+moeten samen precies één ISIN noemen. Anders krijgt geen enkele rij van die notering een ISIN of ondertekening en toont
+het scherm “Eenduidig ISIN ontbreekt” met uitleg. Een rij zonder ISIN naast een rij met ISIN telt ook als onzeker,
+tot ID Mapping haar aanvult. Noemt het zoeken bij een volledig ISIN een treffer met een ander ISIN, dan raadpleegt
+AIMM nu ook ID Mapping.
+
+**Proef op 25 december 2026.** Het echte zoekantwoord voor Nike, met een toegevoegde rij `NKE.US` met `US3724601055`:
+
+| Zoekantwoord | Gezocht op `US6541061031` | Gezocht op Nike |
+|---|---|---|
+| Echte rij zonder ISIN en strijdige rij | `NKE.US` dicht | `NKE.US` dicht |
+| Alleen de strijdige rij | `NKE.US` dicht, door ID Mapping | Te kiezen onder `US3724601055`, zie de grens hieronder |
+
+- Toevoegen en beurswijziging gebruiken dezelfde functie en dezelfde ondertekening. In de browser zijn Nike en Genuine
+  Parts nog steeds te kiezen, toe te voegen en na herladen te openen. Beurswijziging toont Xetra, Frankfurt en Stuttgart.
+- Alle 20 noteringen van `loop-65` blijven op ISIN te kiezen; `AD.AS` houdt 6 noteringen.
+- Zestien echte zoekopdrachten op naam gaven geen dubbele noteringscode en geen tegenspraak. De fout is dus alleen
+  met een nagebootste rij gezien, en de regel sluit daar geen bestaande keuze.
+- `test_ontbrekend_isin_alleen_na_bewijs` bevat beide vormen van tegenspraak, ook bij een bronstoring.
+  `check.sh` en `architectuur.sh` slagen.
+
+**Grens.** Noemt EODHD bij een zoekopdracht op naam of ticker één ISIN bij een notering, zonder tweede vermelding, dan
+neemt AIMM dat over, zoals bij `AD.AS`. Datzelfde geldt voor een ander ISIN in het zoekantwoord terwijl ID Mapping
+niet bereikbaar is. Een fout van EODHD zelf is dan niet te zien.

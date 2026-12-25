@@ -105,3 +105,11 @@ def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
     assert kiesbaar(isin, bewijs) == [("NKE", "US", isin)]
     assert kiesbaar("NKE", bewijs) == kiesbaar(isin[:-1], bewijs) == []
     assert kiesbaar(isin, None) == kiesbaar(isin, b'{"data": []}') == kiesbaar(isin, b"[]") == []
+
+    # Noemt het zoeken bij dezelfde notering ook een ander ISIN, dan is geen van beide te kiezen.
+    ander = "US3724601055"
+    rijen.append({**rijen[0], "ISIN": ander})
+    assert kiesbaar(isin, bewijs) == kiesbaar(isin, None) == kiesbaar("NKE", bewijs) == []
+    # Ook als alleen ID Mapping het zoeken tegenspreekt.
+    del rijen[0]
+    assert kiesbaar(isin, bewijs) == []

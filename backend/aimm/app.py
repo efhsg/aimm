@@ -109,13 +109,14 @@ def beurzen():
 
 def bewijs_isin(inhoud: bytes, tekst: str):
     """De treffers, en waarom een treffer zonder ISIN niet te kiezen is. Alleen het volledige ISIN uit de zoekterm
-    kan een ontbrekend ISIN aanvullen, en alleen als EODHD de notering daaraan koppelt."""
+    kan een ontbrekend ISIN aanvullen, en alleen als EODHD de notering daaraan koppelt. Noemt het zoeken bij dat
+    ISIN een ander ISIN, dan toetst dezelfde koppeling ook die treffer."""
     groepen = normaliseer(inhoud)
-    if all(groep.isin for groep in groepen):
-        return groepen, None
     isin = volledig_isin(tekst)
+    if all(groep.isin and isin in (None, groep.isin) for groep in groepen):
+        return groepen, None
     if not isin:
-        return groepen, "EODHD noemt hier geen ISIN. Zoek op het volledige ISIN van het aandeel om de notering te kunnen kiezen."
+        return groepen, "EODHD noemt hier geen eenduidig ISIN. Zoek op het volledige ISIN van het aandeel om de notering te kunnen kiezen."
     antwoord = zoek_koppeling(isin)
     try:
         if antwoord.inhoud is None:
@@ -123,7 +124,7 @@ def bewijs_isin(inhoud: bytes, tekst: str):
         koppeling = gekoppeld(antwoord.inhoud, isin)
     except ValueError:
         return groepen, f"AIMM kon niet controleren of {isin} bij deze notering hoort. Probeer het later opnieuw."
-    return normaliseer(inhoud, koppeling), f"Niet bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."
+    return normaliseer(inhoud, koppeling), f"Niet eenduidig bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."
 
 
 @app.get("/api/v1/aandelen/zoeken")
