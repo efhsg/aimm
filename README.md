@@ -396,7 +396,7 @@ klaargezette cijfers, met een nagebootste modeldienst.
     sh scripts/proef_dialoog.sh uit
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug.
-Elk ander antwoord verwijst naar drie cijfers. Met “zonder links” staat er geen verwijzing in, met “foute links” één goede naast vier onjuiste.
+Elk ander antwoord verwijst naar drie cijfers. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
 De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het model alleen `message_user` krijgt.
 

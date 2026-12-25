@@ -4,7 +4,7 @@ Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan`
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
 toont de laatste. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
 een tegenvraag. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
-staat er geen verwijzing in en met "foute links" één goede naast vier onjuiste. `nieuwe-versie` vervangt de levering van
+staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
 broncache blijft ongemoeid.
 """
@@ -39,6 +39,7 @@ def antwoord(beurten):
             f"**Goed** — Van {begin} naar {eind} groeide de winst per aandeel met {winst[jaren]}.",
             f"**Verkeerd percentage** — Van {begin} naar {eind} groeide de winst per aandeel met [+16,2%]{doel}.",
             f"**Verkeerd jaar** — In {begin} was de winst per aandeel {wpa[eind]}.",
+            f"**Verkeerde periode** — Van {int(begin) + 1} naar {eind} steeg de winst per aandeel naar {wpa[eind]}, een groei van {winst[jaren]}.",
             "**Onbekend doel** — De groepswinst groeide met [+0,8%](aimm:0000-999).",
             "**Ontbrekend gegeven** — De inkoopprijs was [31,40 EUR](aimm:inkoopprijs) per aandeel."]), False
     if "tegenvraag" in vraag.lower():

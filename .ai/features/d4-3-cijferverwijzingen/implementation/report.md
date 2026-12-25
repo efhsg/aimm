@@ -35,7 +35,7 @@ Chromium tegen de testomgeving van deze worktree, met echte Codex-software, de t
 | 3 | ≈ 905,6 miljoen toont meteen 2.264 / 2,50, 903,6–907,6 miljoen, **Schatting** en de aanname over vergoedingen. Escape herstelt leesplek en focus. Het overzicht telt drie doelen in leesvolgorde. |
 | 4 | Bij 390×844 en vergroot staat het blok onder alinea en tabel, zonder horizontaal schuiven. Concept en rol blijven staan. **Vraag de tegenstem** zet citaat en vraag in het concept, zonder nieuwe beurt. |
 | 5 | Met 10 jaar op het scherm, na **Overstappen** en na `nieuwe-versie` met herladen toont de vastgelegde kaart 2,17 en 2,50 EUR. Na sluiten staat 10 jaar er weer, met 2,90 op de proefkaart. |
-| 6 | Van vijf verwijzingen opent alleen de goede. Fout percentage, fout jaar, onbekend doel en inkoopprijs krijgen een reden. Een antwoord zonder verwijzingen houdt de bestaande route. |
+| 6 | Van zeven verwijzingen openen alleen de twee goede: +15,2% en de 2,50 EUR naast een groei over 2022–2025. Fout percentage, fout jaar, foute periode, onbekend doel en inkoopprijs krijgen een reden. Een antwoord zonder verwijzingen houdt de bestaande route. |
 
 - **Elke link.** Voor Ahold, Shell en Nike gaf een tijdelijke dienst alle links uit de opdracht terug: 357, 228 en 202. Alle 787
   zijn bevestigd. Bij Ahold en Nike openden de 45 tot 50 verspreid gekozen cijfers met markering en bewijs in beeld.
@@ -60,43 +60,53 @@ de groepswinst? Geef beide groeipercentages en het geschatte aantal aandelen in 
 In beide proeven van de monitor opende +15,2% de bedragen 2,17 en 2,50 EUR, +0,8% 2.246 en 2.264 miljoen EUR, en ≈ 905,6 miljoen aandelen de
 deling 2.264 / 2,50 met bereik 903,6–907,6 en voorbehoud, steeds met kaartmarkering naast het antwoord.
 
-Op de versie na review 3 zijn beide bewaarde beurten heropend, als kopie in de testomgeving van deze worktree en zonder nieuwe
-modelaanroep. Bij 1366×768 openen de drie doelen in beide antwoorden hetzelfde bewijs met markering. Actief zijn 15 van 15 en 12 van
-13 links. De dertiende zet het aantal van 2025 in een zin over 2026 en blijft terecht onbevestigd.
+Op de versie na review 4 zijn beide bewaarde beurten heropend bij 1366×768, als kopie in de testomgeving van deze worktree en zonder
+nieuwe modelaanroep. In beide openen de drie doelen hetzelfde bewijs met markering.
 
-## Herstel na review 3
+| Beurt | Actief eerst | Actief nu | Verklaring |
+|---|---|---|---|
+| Eerste | 15 van 15 | 14 van 15 | "Daalt het aantal in 2026 verder onder de geschatte ≈ 905,6 miljoen aandelen van 2025": 2026 staat vóór het getal en 2025 erna. AIMM wijst dat niet toe. Hetzelfde cijfer is elders in dit antwoord wel te openen. |
+| Tweede | 12 van 13 | 12 van 13 | De dertiende zet het aantal van 2025 in een zin die alleen 2026 noemt. |
 
-**Gedeelde aanname, ook na de vorige twee rondes:** één passende vermelding volstaat. Die aanname besliste in
-`frontend/app/dialoog/uitspraak.ts` op vier plekken: als de volgorde van namen en getallen niet werd herkend, bij een periode met een
-extra jaar ernaast, bij een kop met meer eenheden en bij de eenheid direct na het getal.
+## Herziening na review 4
 
-**Nu geldt het omgekeerde.** Alles wat bij een getal hoort, moet er samen bij passen. Is dat niet eenduidig, dan blijft alleen die
-verwijzing onbevestigd. De lijst met verbindingswoorden die de volgorde aan of uit zette, is vervallen.
+**Gedeelde aanname in alle rondes:** AIMM kan uit een vrije zin afleiden wat elk cijfer betekent. Elke ronde voegde daarvoor taalregels
+toe, en elke volgende zin vond een gat. Die regels besloten in `frontend/app/dialoog/uitspraak.ts` over begrip, periode en eenheid.
 
-| Bevinding | Nu |
+**De grens nu.** AIMM controleert het weergegeven cijfer: getal, teken, schaal, eenheid en status, en of begrip, jaar en eenheid die
+herkenbaar bij het getal staan de koppeling niet tegenspreken. De spec zegt dit nu bij het gedrag en in proef 6.
+
+- Bij een getal hoort wat sinds het vorige getal staat, anders wat tot het volgende staat, anders wat bij het vorige getal hoort. Dat
+  moet allemaal passen. Is er niets toe te wijzen, dan moet de hele zin passen.
+- Bij een groei moeten alle jaren in de zin begin- of eindjaar zijn, ook als ze bij een ander getal staan.
+- Elke eenheid die niet bij een ander getal staat, moet kloppen: in de zin, rij, kolom en inleiding.
+- Bedragen in een berekening ("2.264 / 2,50") krijgen geen begrip uit de zin; getal, eenheid en jaar blijven gecontroleerd.
+
+Vervallen zijn de woordenlijsten voor vergelijkingen, "respectievelijk", "sinds" en voorzetsels, de koppeling op volgorde van
+opsommingen, de aparte regel per bijzin en de samengestelde eenheid. Het bestand ging van 356 naar 278 regels.
+
+| Bevinding | Uitkomst in de browser |
 |---|---|
-| R3-F1 (eerder R2-F1, R1-F3) | Staan er evenveel begrippen als getallen op rij, dan geldt altijd de volgorde, welke woorden er ook tussen staan. Anders moeten alle begrippen vóór het getal passen. Een vergelijking ("harder dan de groepswinst") telt alleen niet mee als het getal er niet direct op volgt. |
-| R3-F2 (eerder R2-F2, R1-F1) | Bij een groei moeten alle jaren in de zin rond dat getal het begin- of eindjaar zijn. Een ander jaar weerlegt de link, ook naast de volledige periode. Rij en kolom tellen altijd mee, ook als de cel zelf een periode noemt. |
-| R3-F3 (eerder R2-F3, R1-F2) | Aaneengesloten munten vormen één eenheid en moeten allemaal kloppen, in tekst, rij, kolom en inleiding. "EUR-cent", "cent (EUR)", "EUR/USD" en een onbekend deel zoals "EUR-mille" worden geweigerd. |
+| R4-F1 | "Van 2022 tot 2025 steeg de winst per aandeel naar 2,50 EUR, een groei van +15,2%": de groei is geweigerd en 2,50 EUR opent. Met 2021 zijn beide bruikbaar. |
+| R4-F2 | "respectievelijk +15,2% en +0,8% voor de groepswinst en de winst per aandeel": beide geweigerd. "+0,8% voor de groepswinst en +15,2% voor de winst per aandeel": beide bruikbaar. |
+| R4-F3 | "Winst per aandeel (in eurocenten): 2,50 EUR": geweigerd. Met "(in EUR)" bruikbaar. |
 
-In de browser, met de vastgelegde Ahold-cijfers in één antwoord:
+**Afweging.** Verder repareren had voor elke zinsvorm een regel gevraagd. De grens kost bruikbare links in zinnen met meer begrippen of
+jaren, en die zijn gemeten:
 
-| Uitspraak | Uitkomst |
-|---|---|
-| Groepswinst en winst per aandeel groeiden met respectievelijk +15,2% en slechts +0,8% | Beide geweigerd; andersom beide bruikbaar |
-| 2021–2025, vanaf het piekjaar 2022 met +15,2% | Geweigerd; zonder het piekjaar bruikbaar |
-| 2,50 EUR-cent, en 2,50 onder "2025 (EUR cent)" | Beide geweigerd; met EUR bruikbaar |
+- Echte Ahold-antwoorden: één link minder (26 in plaats van 27 van 28).
+- Vier antwoorden van een Claude-model: 99 van 101, gelijk aan de vorige versie. Alle 787 links uit de opdracht zijn bevestigd.
+- Van 184 bedachte uitspraken, met alle reviewgevallen uit vier rondes, wordt geen enkele uit een review alsnog bevestigd. In zestien is
+  de uitkomst anders dan vóór deze herziening. Vijftien daarvan zijn strenger. In één, "(2.264 / 2,50)" na "boven de groepswinst", zijn
+  beide juiste bedragen nu bruikbaar.
 
-Los op de controle gaven 175 goede en foute uitspraken de verwachte uitkomst: de gevallen uit alle drie reviews met varianten. Eén
-al bekende te strenge weigering is iets ruimer geworden: in "de winst per aandeel ligt boven de groepswinst (2.264 / 2,50)" zijn nu beide
-bedragen onbevestigd in plaats van alleen 2.264. Alle 787 links uit de opdracht blijven bevestigd en van 101 verwijzingen in vier
-antwoorden van een Claude-model blijven er 99 bruikbaar, gelijk aan de vorige versie. Backendtests (314) en typecontrole slagen.
+Backendtests (314) en typecontrole slagen.
 
 ## Herstel na review 1
 
 De eerste oorzaak was dat een passend getal met een geldige link volstond. Sindsdien tellen ook begrip, periode en eenheid uit de
 bijzin, de zin, de tabel en de inleiding. Begrippen komen uit de vastgelegde cijfers, niet uit een eigen woordenlijst. De huidige
-regel staat hierboven.
+grens staat hierboven.
 
 | Bevinding | Nu |
 |---|---|
@@ -114,10 +124,13 @@ regel staat hierboven.
 ## Open
 
 - **Langere modelinvoer.** De lijst met links beslaat bij Ahold ongeveer 20.000 van de 42.500 tekens.
-- **Soms te streng.** Bij twee begrippen vóór één getal, een extra jaar naast de periode ("met een piek in 2022"), een ongewone zinsbouw, een verkorte naam of een bedrag zonder eenheid blijft een juist getal onbevestigd. Dat
-  trof 2 van de 101: een post met een Engelse bronnaam die in het Nederlands is beschreven, en "het effect ervan" als naam.
-- **Taal blijft een grens.** De controle herkent begrippen, jaren en munten, geen zinsbetekenis. Vergelijkingswoorden en de volgorde bij
-  "van … naar" blijven vaste vormen.
+- **Soms te streng.** Deze juiste zinnen blijven onbevestigd:
+  - twee begrippen vóór één getal: "Naast de groepswinst steeg de winst per aandeel met +15,2%";
+  - een opsomming: "Groepswinst en winst per aandeel groeiden met +0,8% en +15,2%";
+  - een groei met één jaar in de zin: "sinds 2021 met +15,2%" of "met +15,2% naar 2,50 EUR in 2025";
+  - een ander jaar vóór het getal dan erna, zoals in het eerste echte antwoord;
+  - een bedrag zonder eigen eenheid in een lopende zin, zoals 2,17 in "van 2,17 naar 2,50 EUR";
+  - een vertaalde bronnaam of "het effect ervan" als naam (de 2 van 101).
 - **Grens van de controle.** Een omschrijving die geen begrip uit het pakket noemt, spreekt niets tegen. Een getal blijft dan
   bevestigd; het bewijsblok noemt altijd het werkelijke begrip, de periode en de eenheid.
 
