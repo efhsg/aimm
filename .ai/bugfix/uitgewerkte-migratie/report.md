@@ -22,7 +22,7 @@ Gelezen op 25 december 2026 in de database van `main`, versie `6e0e71c`:
 
 ## De back-ups
 
-Alle 23 dumps in `/srv/aimm-backups` zijn op 25 december 2026 gelezen, zonder iets te wijzigen:
+Alle 22 dumps in `/srv/aimm-backups` zijn op 25 december 2026 gelezen, zonder iets te wijzigen:
 
 | Dumps | Vorm | Nodig om te herstellen |
 |---|---|---|
