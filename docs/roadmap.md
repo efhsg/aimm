@@ -130,9 +130,11 @@ kiest de belegger wat volgt aan de hand van vier vragen over het resultaat op he
 | 07c · [Hoe actueel is de winst?](../.ai/features/.archive/07c-actualiteit-van-de-winst/spec.md) | Hoe oud is de winst onder koers / winst, en houdt de vergelijking met eerdere jaren dan stand? | Bij koers / winst zie ik hoeveel maanden oud de winst is. Per boekjaareinde zie ik koers / winst op de winst van het jaar ervoor en op die van het jaar zelf. Bij Shell Amsterdam is 15,9 ook bij vergelijkbare leeftijd van de winst het hoogst (11,0 · 5,8 · 11,0 · 14,6 over 2022–2025), en zie ik dat 11,0 eind 2022 achteraf 5,0 bleek. Geen nieuwe bron. Gebouwd. |
 | 07d · [Winst sinds het jaarverslag](../.ai/features/.archive/07d-winst-sinds-het-jaarverslag/spec.md) | Wat verdiende het bedrijf in de laatste twaalf maanden waarover het heeft gerapporteerd? | Bij een onderneming met tussentijdse XBRL-cijfers bij de SEC zie ik koers / winst ook op de laatste twaalf maanden. Bij Netflix is dat ≈ 18,2 tegenover 24,9 op de jaarwinst. ESEF kent geen tussentijds bericht; daar blijft de jaarwinst met haar leeftijd. Erwin stond op 22 december 2026 toe dat ook Shells halfjaarbericht bij de SEC telt: ≈ 10,6 tegenover 15,9. De koppeling moet dan uit gelijke jaarbedragen blijken. Na 07c. Gebouwd. |
 | 07e · [Uitkering in de prijs](../.ai/features/.archive/07e-uitkering-in-de-prijs/spec.md) | Hoeveel van wat ik betaal keert het bedrijf per jaar uit, en draagt de kas dat? | Ik zie dividend en inkoop van het laatste boekjaar als percentage van de beurswaarde en van de kas na leases en rente. Per boekjaar zie ik of de kas de uitkering droeg. De koersgrafiek toont de verandering ook met dividend. Bij Shell Amsterdam is de uitkering ≈ 8,4% van de beurswaarde en ≈ 135% van de kas over 2025, en ≈ 83% over 2021–2025; de koers steeg 47,3%, met dividend 51,6%. Gebouwd. |
-| 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. |
+| 07f · [Koers tegenover gemiddelde winst](../.ai/features/.archive/07f-koers-tegenover-gemiddelde-winst/spec.md) | Hoeveel keer de gemiddelde winst van de laatste jaren betaal ik? | Ik zie de koers gedeeld door de gemiddelde winst per aandeel over vijf boekjaren, met de laagste en hoogste jaarwinst. Bij Shell Amsterdam is dat 14,3 tegenover 15,9 op 2025 alleen. Bij een groeier als Netflix is het hoger (40,2 tegenover 24,9); dat is groei, geen oordeel. Geen nieuwe bron. Gebouwd. De noemer wordt herzien in 07i. |
 | 07g · [Koers tegenover boekwaarde](../.ai/features/.archive/07g-koers-tegenover-boekwaarde/spec.md) | Hoeveel keer het eigen vermogen betaal ik voor deze bank of verzekeraar, en wat verdient zij daarop? | Bij banken en verzekeraars vervalt de melding "Nog niet". Ik zie koers / boekwaarde, ook zonder goodwill, het rendement op die boekwaarde na belasting en koers / winst. Bij Bank of America is dat 1,2 · 10,5% · 12,3, en 9,0% op de koers. Gebouwd. |
 | 07h · [Prijs van Europese banken](../.ai/features/.archive/07h-prijs-europese-banken/spec.md) | Welke winst en welk eigen vermogen komen bij een Europese bank aan mij als gewone aandeelhouder toe? | Bij een Europese bank zie ik een ondergrens van het rendement op boekwaarde, met in Herkomst de tabel of verklaring uit het jaarverslag en de aansluiting op XBRL. Over 2025: ABN AMRO minstens 7,5%, ING 12,7%, Nordea 14,8% en Santander 13,1%. Gebouwd. |
+| 07i · Gemiddelde winst op het aandeel van nu | Hoeveel keer de gemiddelde winst van het bedrijf betaal ik, per aandeel dat nu uitstaat? | Bij koers / winst deelt AIMM de gemiddelde winst voor aandeelhouders over vijf boekjaren door het aantal aandelen van het laatste boekjaar. Inkoop of uitgifte vertekent het gemiddelde dan niet. Bij Shell Amsterdam is dat op 23 december 2026 ≈ 12,5 in plaats van 14,6, tegenover 16,3 op 2025 alleen: het aantal aandelen daalde in 2021–2025 met ≈ 24%. Bij Ahold Delhaize is het op 24 december ≈ 15,5 in plaats van 16,5. Vervangt de noemer van 07f, volgens het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer). De bedragen zijn nagerekend op de opgeslagen uitkomsten. Geen nieuwe bron. Voorstel, nog geen spec. |
+| 07j · Waar kwam de koersverandering vandaan? | Steeg de koers doordat het bedrijf meer verdiende, doordat er minder aandelen zijn of doordat de markt meer voor de winst betaalt? | Op Prijs zie ik de koersverandering vanaf elk boekjaareinde tot nu, gesplitst in winst, aantal aandelen en koers / winst, met het dividend ernaast. Bij Ahold Delhaize vanaf eind 2021: +21,2% = winst +0,8% × minder aandelen +14,3% × koers / winst +5,2%. Vanaf eind 2022 daalde de winst 11,1% en droeg koers / winst de stijging. Het beginjaar bepaalt de verdeling; daarom staan alle beginjaren er. Bij verlies in begin- of eindjaar blijft de regel open. De bedragen komen uit het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal). Geen nieuwe bron. Voorstel, nog geen spec. |
 
 ### Pagina's per aandeel
 
@@ -143,7 +145,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07h, 13 en 14 |
+| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07j, 13 en 14 |
 | Beslissing | Wat past bij mij? | 15–17 |
 
 De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de kop van een aandeel.
@@ -158,7 +160,7 @@ De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de ko
 | · [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) | Verandert mijn oordeel over kas, rendement of prijs als ik naar de losse jaren en de leeftijd van de winst kijk? | Bij Ahold Delhaize over 2021–2025 staat bij “Minder kas dan winst” dat 2023–2025 juist meer kas gaven. De lagere marge kostte 1,5 procentpunt rendement, de hogere omloop leverde 0,9 op. Koers / winst staat naast beide middens, 13,8 en 16,2. Staat op `main`. |
 | 10 · [Weerbaarheid](../.ai/features/10-weerbaarheid/spec.md) | Hoe goed ving het bedrijf eerdere tegenvallers op? | Ik zie met één maat hoeveel keer het resultaat de rente dekt en hoeveel keer de kas de financiële verplichtingen dekt die binnen een jaar vervallen, per jaar onder elkaar, met het krapste jaar en nu gemarkeerd. Rechts staat wat er overblijft als de zwaarste eerdere daling zich herhaalt. Bij Ahold Delhaize is dat 3,7 en 4,3 keer, 3,2 keer na zo'n daling, met nu 1,0 keer kas. Shell maakte in 2020 verlies, maar had 1,9 keer de kas. Staat een bedrag niet volledig vast, dan zie ik “hoogstens” of “minstens” met de reden. Concept. |
 | 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het gewogen gemiddelde aantal over 2021–2025 met ≈ 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Gebouwd en gedeployd. |
-| · [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Geen nieuwe bron. Conceptspecificatie, nog niet beoordeeld. |
+| · [Twee aandelen naast elkaar](../.ai/features/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Geen nieuwe bron. Past na 07i, zodat koers / gemiddelde winst bij beide bedrijven op het aandeel van nu staat. Conceptspecificatie, nog niet beoordeeld. |
 | 12 · Kwaliteitsoordeel | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
 
 ## Fundament onder de volgende stappen
@@ -265,14 +267,19 @@ en hoeveel extra operationele winst levert die groei later op?
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Conceptspecificatie, nog niet beoordeeld. |
+| 13 · [Vereiste groei](../.ai/features/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Vraagt een bewezen aandelenstand en één nieuwe bron: de rente op staatsleningen. Conceptspecificatie, nog niet beoordeeld. |
 | 14 · Economische waarde en prijsoordeel | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
-**Eerst uitzoeken: de open beurswaarde van Ahold Delhaize.** Zolang die open is, blijft bij dit aandeel
-de tabel van stap 13 leeg. AIMM vindt niet bewezen dat er één soort aandelen uitstaat. Volgens het
-[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde) staat dat
-bewijs wel in het tekstblok over het aandelenkapitaal, dat AIMM al leest. Onderzoek in een bugfixloop waarom
-AIMM de zin niet herkent en of zij volstaat.
+**Eerst herstellen: het bewijs van de aandelenstand.** Bij vijf van de zeven reguliere aandelen met een
+opgeslagen prijs is de beurswaarde op 25 december 2026 open. Bij Ahold Delhaize, Sligro, Micron en Disney is
+één soort aandelen niet bewezen; Alphabet heeft er meer. Kasrendement en uitkeringsrendement zijn daar open
+en de tabel van stap 13 blijft er leeg. Het
+[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#125-bevinding-uit-de-casus-de-beurswaarde) vond de
+vraag bij Ahold Delhaize. Het [bugfixrapport](../.ai/bugfix/beurswaarde-open-bij-bewezen-klasse/report.md)
+beschrijft welk bewijs de noot over het aandelenkapitaal daar geeft; Erwins besluit over het lezen van die
+noot staat open. Sligro blijft daarmee open: de noot noemt geen klassen. Micron en Disney zijn open omdat de
+SEC-verslagen geen aantal preferente aandelen melden. Dat vraagt een eigen onderzoek vóór stap 13, anders
+blijft de tabel bij de meeste Amerikaanse aandelen leeg.
 
 ## Duiding: in gesprek met een specialist
 
@@ -320,3 +327,8 @@ blijft Verdienkracht beschikbaar. Breid per vraag uit zodra de maatstaf voor dat
 Volgens het [kwaliteitskader](theorie/kwaliteitskader.md) blijven kwaliteit, prijs en
 persoonlijke keuze afzonderlijk herkenbaar. Bij elke uitkomst kan de belegger de
 bron en periode terugvinden en zien wat ontbreekt en welke conclusie standhoudt.
+
+AIMM vergelijkt een getal met de eigen historie of met een aandeel dat de belegger zelf kiest.
+Een marktpagina en een automatisch sectorgemiddelde horen er niet bij. Welke bekende kengetallen
+AIMM bewust weglaat en waarom, staat in het
+[kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#15-bewust-afgewezen-kengetallen).
