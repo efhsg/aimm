@@ -123,9 +123,10 @@ uit de gedeelde cache, selectie `loop-65` nr. 2, en de
    citaat en de bewerkbare toetsvraag. Er is geen nieuwe beurt gestart.
 5. Kies tien jaar op het scherm. Open de vijfjaarsverwijzing en controleer
    de aanduiding van de oude basis. Na sluiten staat het scherm op tien jaar.
-   Stap ook in het gesprek over en herlaad. Kies na de vervanging van de levering
-   in de geïsoleerde D4-proef op 1366 × 768 opnieuw **+15,2%** in het oorspronkelijke
-   antwoord. De zin blijft rechts in beeld. Links zie ik tegelijk **Cijfers bij
+   Stap ook in het gesprek over. Vervang de levering in de geïsoleerde D4-proef
+   en herlaad. Kies op 1366 × 768 opnieuw **10 jaar** op het scherm. Open daarna
+   **+15,2%** in het oorspronkelijke antwoord. De zin blijft rechts in beeld.
+   Links zie ik tegelijk **Cijfers bij
    vraag …** met het juiste vraagnummer, de gemarkeerde rij van de vastgelegde
    kaart en 2,17 EUR (2021) en 2,50 EUR (2025) per aandeel, ook als de proefkaart
    inmiddels 2,90 EUR toont. Na sluiten zie ik weer de tienjaarskaart.
