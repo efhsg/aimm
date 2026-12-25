@@ -7,7 +7,7 @@ import { Uitkomstnoot, overPeriode } from "../verdienkracht";
 import { Ophaalmelding, Verslagmelding } from "../verslagmelding";
 import paginastijl from "../verdienkracht.module.css";
 import { bestek, noteringstekst } from "./basis";
-import { cijfernaam, leesCijfers, vasteKaarten, type Cijferverwijzing } from "./cijfers";
+import { cijfernaam, leesCijfers, vasteKaarten, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 import { Koersbewijs, Vangnet } from "./onderbouwing";
@@ -52,7 +52,8 @@ export function Bewijs({ gesprek, beurt, concept, kaart, cijfer, sluit }: {
     if (!basis) return;
     if (!cijfer) return venster.current!.querySelector(`[data-bewijs="${kaart}"]`)?.scrollIntoView({ block: "start" });
     const vak = [...venster.current!.querySelectorAll<HTMLElement>("[data-bewijs]")].find(v => v.dataset.bewijs === cijfer.id.split("|")[0]);
-    const element = vak && leesCijfers([vak], vak.dataset.bewijs as Kaart).find(([c]) => c.id === cijfer.id && c.tekst === cijfer.tekst)?.[1];
+    // Bij dezelfde vastgelegde cijfers telt de waarde: de woorden eromheen kunnen sindsdien duidelijker zijn geworden.
+    const element = vak && leesCijfers([vak], vak.dataset.bewijs as Kaart).find(([c]) => c.id === cijfer.id && waardetekst(c) === waardetekst(cijfer))?.[1];
     meldOnvindbaar(!element);
     if (!element) return;
     // Open alles waar het cijfer in zit en daarna zijn eigen herkomst.

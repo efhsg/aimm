@@ -69,6 +69,11 @@ function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
     .filter(Boolean).join(" · ");
 }
 
+/** Een groei in woorden, voor het cijferpakket en een gesprek. De verandering berekent AIMM; de status erachter geldt alleen voor de jaarbedragen. */
+const groeiregel = (groei: Uitkomstgroei, bedragen: string, status: string, open: string) => [groeitekst(groei) ?? groei.woorden ?? open,
+  groei.geschat && "geschat", beperkt(groei) && "beperkt vergelijkbaar", `${groei.groei == null ? "" : "berekend door AIMM uit "}${bedragen}`, status && `status van de jaarbedragen: ${status}`]
+  .filter(Boolean).join(" · ");
+
 /** De groei van begin- naar eindjaar op één schaal, met de groei van de omzet als streeplijn. */
 function Periode({ groei: alles, van, tot, reeksen }: { groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
   const alsTekst = useTekstvorm();
@@ -77,18 +82,16 @@ function Periode({ groei: alles, van, tot, reeksen }: { groei: Periodegroei; van
     const [begin, eind] = [punten[0]!, punten.at(-1)!];
     return { veld, naam, lidwoord, groei, basis: veld === "groepswinst" || veld === "per_aandeel" ? basisverschillen(alles) : [], bedragen: bedragen(veld, begin, eind), status: status(veld, begin, eind) };
   });
-  if (alsTekst) return <><p>Groei van {van} naar {tot}</p><ul>{rijen.map(r => <li key={r.veld}>{r.naam}: {groeitekst(r.groei) ?? r.groei.woorden ?? "groei open"}
-    {beperkt(r.groei) && ", beperkt vergelijkbaar"} · {r.bedragen} · {r.status}</li>)}</ul></>;
+  if (alsTekst) return <><p>Groei van {van} naar {tot}</p><ul>{rijen.map(r => <li key={r.veld}>{r.naam}: {groeiregel(r.groei, r.bedragen, r.status, "groei open")}</li>)}</ul></>;
   const waarden = rijen.flatMap(r => r.groei.groei == null ? [] : [Number(r.groei.groei)]);
   const [laag, hoog] = [Math.min(0, ...waarden), Math.max(0, ...waarden)];
   const plaats = (w: number) => `${(w - laag) / (hoog - laag || 1) * 100}%`;
   const omzet = reeksen.omzet.groei.groei;
   return <>
-    <p className="muted">Groei van {van} naar {tot}{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
+    <p className="muted">Groei van {van} naar {tot}, door AIMM berekend uit de jaarbedragen{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
-      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: [groeitekst(groei) ?? groei.woorden ?? "open",
-        beperkt(groei) && "beperkt vergelijkbaar", r.bedragen, r.status].filter(Boolean).join(" · "),
+      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: groeiregel(groei, r.bedragen, r.status, "open"),
         voorbehoud: [groei.geschat && "De afronding in het verslag kan deze uitkomst merkbaar veranderen.", ...r.basis].filter(Boolean).join(" ") })}>
         <div><strong>{naam}</strong><small className="muted">{r.bedragen}</small><small className="muted">{r.status}</small></div>
         <div className={styles.groeispoor}><div>
