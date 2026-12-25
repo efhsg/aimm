@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+from aimm.analyse import ondernemingen
+from aimm.normalisatie import koppeltabellen
 from aimm.normalisatie.ondernemingen import bedrijfsresultaat as m, resultatenrekening as r
 from aimm.normalisatie.ondernemingen.strategieen import ifrs_uitsplitsing, us_gaap_uitsplitsing as us
 from aimm.normalisatie.ondernemingen.balans import _kortlopend
@@ -281,3 +283,9 @@ def test_strategieen_stoppen_bij_onzeker_en_leiden_niet_af_uit_meerdere_staten()
     pre["us-gaap:IncomeStatementAbstract"].append((resultaat, 9, None))
     beslissing = m._bedrijfsresultaat({resultaat: {50, 51}}, feiten | {resultaat: (50, 0)}, {"R4": (pre, cal)})
     assert beslissing.bedrag is None and "tegenstrijdig" in beslissing.reden
+
+
+def test_koppeltabellen_noemen_deelnemingen_zoals_analyse_ze_herkent():
+    # Wijkt deze naam af, dan verdwijnt het voorbehoud bij het rendement zonder foutmelding.
+    for bestand, tabel in (("ifrs.json", r._IFRS), ("us-gaap.json", r._US)):
+        assert koppeltabellen.regel(bestand, "ondernemingen", tabel["deelnemingen"])["pad"] == ondernemingen._DEELNEMINGEN

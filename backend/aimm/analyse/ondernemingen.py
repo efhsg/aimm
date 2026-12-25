@@ -19,6 +19,8 @@ from .weerbaarheid import weerbaarheid
 UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
 # Prijs zet de koers af tegen de kas, niet tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = False
+# Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
+_DEELNEMINGEN = "ondernemingen.deelnemingen"
 
 
 def _verdeling(rij):
@@ -100,18 +102,34 @@ def _markeer_overgang(jaren):
                 _voeg_toe(nieuw, vorige, huidige, uitleg)
 
 
+def _zonder_deelnemingen(rij):
+    """Wat de afleiding van de ROCE-teller aantoonbaar weglaat: alle baten buiten de netto-omzet, of het resultaat uit
+    deelnemingen dat de tegenproef van de winst afhaalt. None als geen van beide vaststaat."""
+    if rij.get("onderbouwing", {}).get("resultaat", {}).get("buiten"):
+        return "alle baten buiten de netto-omzet weg, ook een resultaat uit deelnemingen"
+    tegenproef = rij.get("herkomst", {}).get("resultaat", {}).get("tegenproef", {})
+    if any(f.get("regel", {}).get("pad") == _DEELNEMINGEN for f in tegenproef.get("feiten", ())):
+        return "het resultaat uit deelnemingen weg"
+    return None
+
+
 def _deelnemingen_voorbehoud(jaren):
-    """De ROCE-teller laat bij de afleiding alle baten buiten de netto-omzet weg, ook deelnemingswinst."""
-    getroffen = [r["jaar"] for r in jaren if r.get("onderbouwing", {}).get("resultaat", {}).get("buiten")
-                 and "waarde" in r.get("kapitaal", {}).get("rendement", {})]
+    """De ROCE-teller mist het resultaat uit deelnemingen, terwijl de noemer die deelnemingen kan bevatten."""
+    getroffen = {}
+    for rij in jaren:
+        if "waarde" in rij.get("kapitaal", {}).get("rendement", {}) and (weg := _zonder_deelnemingen(rij)):
+            getroffen.setdefault(weg, []).append(rij["jaar"])
     if not getroffen:
         return None
-    jaren_tekst = str(getroffen[0]) if len(getroffen) == 1 else f"{getroffen[0]}–{getroffen[-1]}"
-    if getroffen != list(range(getroffen[0], getroffen[-1] + 1)):
-        jaren_tekst = ", ".join(map(str, getroffen))
-    return (f"In {jaren_tekst} laat het afgeleide bedrijfsresultaat alle baten buiten de netto-omzet weg, ook een "
-            "resultaat uit deelnemingen. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
+    zinnen = [f"In {_jaren_tekst(reeks)} laat het afgeleide bedrijfsresultaat {weg}." for weg, reeks in getroffen.items()]
+    return (" ".join(zinnen) + " Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
             "daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
+
+
+def _jaren_tekst(jaren):
+    if len(jaren) > 1 and jaren == list(range(jaren[0], jaren[-1] + 1)):
+        return f"{jaren[0]}–{jaren[-1]}"
+    return ", ".join(map(str, jaren))
 
 
 def _miljoenen(bedrag, valuta):
