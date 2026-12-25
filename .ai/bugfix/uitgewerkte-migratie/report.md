@@ -20,15 +20,27 @@ Gelezen op 25 december 2026 in de database van `main`, versie `6e0e71c`:
 | Oude kolommen `levering`, `sec`, `inhoud` en `leveringen.uitkomst` | Bestaan niet meer |
 | Code die `CLAUDE_CODE_OAUTH_TOKEN` leest | Geen; alleen `compose.yaml` en `.env.example` noemen het |
 
-**Niet vastgesteld:** of er nog back-ups in de oude vorm zijn. De map met back-ups was vanuit deze
-omgeving niet te lezen.
+## De back-ups
 
-## Eerst vaststellen
+Alle 22 dumps in `/srv/aimm-backups` zijn op 25 december 2026 gelezen, zonder iets te wijzigen:
 
-Controleer vóór het verwijderen de oudste back-up die Erwin wil behouden. Heeft die nog de oude
-vorm, noem dan in de README met welke versie van AIMM zij eerst moet worden hersteld. Verwijder
-geen back-ups. Kan dit niet worden vastgesteld, dan blijft de migratie staan en vervalt alleen
-het geheim.
+| Dumps | Vorm | Nodig om te herstellen |
+|---|---|---|
+| 9 van 15 en 16 december (`aimm-…T…Z`) | De oude AIMM, zonder tabel `aandelen` | Niet te gebruiken met deze app, ook nu niet |
+| `aimm-20261217-daily` t/m `aimm-20261219-daily` | `leveringen.uitkomst` bestaat nog | De omzetting naar `uitkomsten` |
+| `aimm-20261220-daily` t/m `aimm-20261222-daily` | `opvolger`, `bevestigt` en `bevestiging` ontbreken | Alleen die kolommen |
+| `aimm-20261222-1452` en later | De huidige vorm | Niets |
+
+Geen enkele dump heeft rijen in `verdienkracht` of `bronbestanden`, of bestandsinhoud in de database. `overgang`,
+`neem_over` en `_verplaats_bronnen` zijn dus voor geen enkele back-up nodig.
+
+**Beproefd:** elke dump vanaf 17 december is hersteld in een tijdelijke database. Opslag van versie `a487d41` start erop,
+met behoud van alle leveringen en van de uitkomst van elk aandeel dat er een had.
+
+**Besluit.** Alle back-ups blijven bewaard en de hele migratie vervalt. De README noemt onder
+[Back-up en herstel](../../../README.md#back-up-en-herstel) dat een dump tot en met `aimm-20261222-daily` na het herstel eerst
+eenmaal start met versie `a487d41`, en daarna met de actuele versie. Vervang daar de zin "Dat werkt ook met oudere
+back-ups". Verwijder geen back-ups.
 
 ## Gewenst gedrag
 
@@ -62,3 +74,5 @@ beschermt nieuwe leveringen.
    te verwijderen.
 4. Een back-up en [de herstelproef](../../../scripts/herstelproef.py) slagen in de testomgeving.
 5. `architectuur.sh` en `opslagcontrole.sh` slagen.
+6. Een database in de vorm van `aimm-20261222-1452` of later start met de nieuwe versie. De map met back-ups is in de
+   Loop niet te lezen; een kopie van de database van `main` volstaat daar. De monitor herhaalt de proef met de echte dumps.
