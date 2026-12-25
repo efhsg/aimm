@@ -92,8 +92,8 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
       open: k?.kasmaat?.conclusie === "open", bij: geschat(k?.kasmaat?.markeringen) };
   });
   const punten = jaren.filter(j => j.waarde != null);
-  // Een jaar met alleen een grens heeft geen punt; noemt de tegel de jaren, dan ook zijn open conclusie.
-  const open = kas.per_jaar?.open ?? punten.filter(j => j.open).map(j => j.jaar);
+  // Over alle jaren die meetellen, ook een jaar met alleen een grens en dus zonder punt.
+  const open = jaren.filter(j => j.open && mee.includes(j.jaar)).map(j => j.jaar);
   const verloop = heeftVerloop(jaren);
   const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
@@ -114,9 +114,9 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
       kas.grens && !grensreden && `alleen een bovengrens bekend in ${jarenreeks(kas.grens.jaren)}`,
       ...begrenzing(kasmaat, kas.valuta, Object.fromEntries((kasmaat?.voor ?? []).map(n => [n, kasmaat?.voor_jaren?.[n] ?? mee])),
         mee.length, kas.grens?.jaren),
-      // Zijn alle punten open door een open conclusie over de hele periode, dan staat dat er al.
-      (verloop || kas.per_jaar) && open.length > 0 && !(kasmaat?.conclusie === "open" && open.length === punten.length)
-        && `${alsTekst || !punten.some(j => j.open) ? "" : "open punt: "}conclusie open in ${jarenreeks(open)}`,
+      // Is de conclusie over de hele periode en over elk jaar open, dan staat dat er al.
+      kasmaat && open.length > 0 && !(kasmaat.conclusie === "open" && open.length === mee.length)
+        && `${alsTekst || !verloop || !punten.some(j => j.open) ? "" : "open punt: "}conclusie open in ${jarenreeks(open)}`,
     ]}/>;
 }
 

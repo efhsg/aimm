@@ -34,7 +34,7 @@ export function Winstschaal({ punten, banden }: { punten: Schaalpunt[]; banden: 
   // Op een smal scherm staan de waarde en de naam van elk punt in de regels eronder.
   const inBeeld = smal ? [] : plaats(punten, x, binnen);
   const boven = inBeeld.length ? 42 : 0;
-  const rijhoogte = RIJ + (smal && banden.length ? 14 : 0);
+  const rijhoogte = RIJ + (smal && banden.length ? 30 : 0);
   const lijnen = (banden.length ? banden : [undefined]).map((band, i) => ({ band, y: boven + rijhoogte * (i + 1) - 28 }));
   const as = lijnen.at(-1)!.y + 28;
   const hoogte = as + (inBeeld.length ? 66 + Math.max(...inBeeld.map(p => p.zakt)) : 22);
@@ -47,10 +47,12 @@ export function Winstschaal({ punten, banden }: { punten: Schaalpunt[]; banden: 
       {inBeeld.map(p => <line key={p.naam} x1={x(p.waarde)} x2={x(p.waarde)} y1={boven} y2={as} className={styles.peillijn}/>)}
       {lijnen.map(({ band, y }) => <g key={band?.naam ?? ""}>
         {band && <>
-          <text x={0} y={smal ? y - 38 : y - 14} className={styles.naam}>{band.naam}</text>
-          {smal ? <text x={0} y={y - 23}>{jarenreeks(band.jaren)} · {reeks(band)} · <Midden band={band}/></text> : <>
-            <text x={0} y={y + 3}>{jarenreeks(band.jaren)}</text>
-            <text x={0} y={y + 20}>{reeks(band)} · <Midden band={band}/></text></>}
+          {/* Een regel breekt hier niet af: de jaren staan los van de getallen, zodat ook een onderbroken reeks past. */}
+          <g transform={`translate(0 ${smal ? y - 55 : y - 14})`}>
+            <text className={styles.naam}>{band.naam}</text>
+            <text y={17}>{jarenreeks(band.jaren)}</text>
+            <text y={34}>{reeks(band)} · midden <tspan className={styles.vet}>{getal(band.mediaan)}</tspan></text>
+          </g>
           <rect x={x(band.laagste)} width={x(band.hoogste) - x(band.laagste)} y={y - 14} height={28} rx={4} className={styles.schaalband}/>
         </>}
         <line x1={links} x2={breed - RAND} y1={y} y2={y} className={styles.nullijn}/>
@@ -70,8 +72,6 @@ export function Winstschaal({ punten, banden }: { punten: Schaalpunt[]; banden: 
     </span>)}
   </>;
 }
-
-const Midden = ({ band }: { band: Band }) => <>midden <tspan className={styles.vet}>{getal(band.mediaan)}</tspan></>;
 
 const TUSSEN = 12;
 

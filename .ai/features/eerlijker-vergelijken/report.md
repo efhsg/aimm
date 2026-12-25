@@ -42,6 +42,27 @@ De waarden uit de spec voor Ahold Delhaize, Disney, Shell, Netflix, Walmart, Uni
 Alle 314 backendtests, inclusief die met de database, de typecontrole en de architectuurcontrole slaagden. De bestaande test van de
 bijdrage toetst nu de procentpunten.
 
+## Herstel na review
+
+**R1-F1. Aanname: de tekst bij een rij past altijd op één regel.** Tekst in een SVG breekt niet af. De aanname gold alleen voor de smalle
+vorm in `winstschaal.tsx`. Een breed scherm zette jaren en getallen al op eigen regels. Beide vormen gebruiken nu hetzelfde blok van drie regels.
+
+**R1-F2. Aanname: elk meegeteld jaar heeft een punt in de grafiek.** Een jaar met alleen een bovengrens telt mee zonder punt. De aanname
+bepaalde in `kerncijfers.tsx` welke jaren open zijn, of dat alle jaren zijn en of de tegel ze noemt. Alle drie volgen nu uit de
+meegetelde jaren. Daardoor noemt de tegel zo'n open jaar ook als "Per jaar" ontbreekt.
+
+De proef draaide voor en na het herstel in de browser. De afwijkende gevallen zijn nagebootst op de cijfers van Ahold Delhaize.
+
+| Geval | Voor | Na |
+|---|---|---|
+| Reeks 2021, 2023 en 2025, scherm van 320 px | Regel van 299 op 280 eenheden, afgekapt | Breedste regel 161 |
+| Dezelfde reeks, 375 px | 287 op 293 | 156 |
+| Open totaal, 2025 meer kas, 2024 alleen een bovengrens en open | 2024 niet als open jaar genoemd | "conclusie open in 2024" |
+| Totaal minder kas, 2024 alleen een bovengrens en open | 2024 niet als open jaar genoemd | "conclusie open in 2024" |
+| Kastegel van Ahold Delhaize, Disney, Netflix en Shell | | Tekst ongewijzigd |
+
+De typecontrole slaagde. De backend is niet gewijzigd.
+
 ## Grenzen
 
 - De laatste koers / winst van Ahold Delhaize is 14,6 op de koers van 24 december. De 14,5 in de spec hoort bij 23 december.
