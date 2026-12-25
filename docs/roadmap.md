@@ -10,10 +10,17 @@ drie vragen in één sessie. Na een rolwissel en herladen bleven de oorspronkeli
 cijfers, hun herkomst en het voorbehoud bij de geschatte aantallen aandelen zichtbaar.
 De hogere winst per aandeel bewijst op zichzelf niet dat de inkoop waarde creëerde.
 
-Voor het vervolg op D4 liggen drie conceptspecificaties klaar. Eerst krijgt het gesprek
-meer ruimte naast de kaart. Daarna kan ik mijn vraag verrijken en vanuit het antwoord
-rechtstreeks de gebruikte bedragen controleren. Zie de [stappen voor Duiding](#duiding-in-gesprek-met-een-specialist),
-het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef](ontwerp/dialoog/voorbeeld.html).
+**[D4.1 tot en met D4.3](#duiding-in-gesprek-met-een-specialist) zijn uitgebracht.**
+Ik lees het antwoord naast de kaart, verrijk mijn vraag in Tiptap en open vanuit
+een cijfer de onderbouwing die bij dat antwoord hoort.
+In de live proef met Ahold Delhaize op 25 december 2026 opende ik vanuit één
+Codex-antwoord de groei van de winst per aandeel (+15,2%) en de groepswinst
+(+0,8%) over 2021–2025. Codex noemde de percentages gerapporteerd. De onderbouwing
+laat zien dat AIMM ze berekent uit de gerapporteerde jaarbedragen.
+Bij het geschatte gemiddelde aantal aandelen in 2025 zag ik hoe
+2.264 miljoen EUR gedeeld door 2,50 EUR per aandeel uitkomt op circa 905,6 miljoen
+aandelen. Alleen al door afronding van de invoer is 903,6 tot 907,6 miljoen mogelijk.
+Zie het [ontwerp](ontwerp/dialoog/design.md) en de [klikproef](ontwerp/dialoog/voorbeeld.html).
 
 **[Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) is uitgebracht op 25 december 2026.**
 Bij koers / winst zie ik beide reeksen uit de eigen historie, bij kas het oordeel per jaar als dat van het totaal afwijkt en
@@ -24,7 +31,7 @@ Er was geen nieuwe bron nodig.
 [schets](ontwerp/weerbaarheid/kaart.html). In de bronproef staan de financiële verplichtingen in 57 van de 75 bedrijfsjaren vast en in 17 als grens.
 Tabeltekst uit de toelichting is niet nodig.
 
-**Stappen 01–07h, 09, 09a–09m, 11, D1, D2, D4, de groeikaart, de kasbrug en Eerlijker vergelijken staan op `main`.** In Mijn aandelen kiest de belegger een notering.
+**Stappen 01–07h, 09, 09a–09m, 11, D1, D2, D4 t/m D4.3, de groeikaart, de kasbrug en Eerlijker vergelijken staan op `main`.** In Mijn aandelen kiest de belegger een notering.
 Verdienkracht laat over vijf of tien boekjaren zien hoe de marge of kostenratio en het
 kapitaalrendement zich ontwikkelen, voor zover de bronnen dat toelaten.
 Reguliere ondernemingen, banken en verzekeraars hebben elk hun eigen maatstaven.
@@ -254,9 +261,9 @@ blijft een latere stap.
 | D2 · [Rollen en opdracht](../.ai/features/.archive/d2-rollen-en-opdracht/spec.md) | Hoe begin ik een gesprek met een specialist over dit bedrijf? | Ik kies een specialist, stel eventueel een vraag en kopieer een opdracht met de rol, de regels en het cijferpakket. Het gesprek loopt in een AI-sessie buiten AIMM. Een nieuwe rol vraagt alleen een tekstbestand. In de [proef](onderzoek/duiding-d2-proef/README.md) hielden vijf sessies zich aan vorm, getallen en regels. Gebouwd en geaccepteerd. |
 | D3 · [Oogst](onderzoek/duiding-oogst/ronde-1/README.md) | Wat missen de specialisten in de cijfers? | Doorlopend onderzoek. De eerste ronde op 24 december 2026 leverde in 28 gesprekken over tien aandelen zeven kandidaten op. De groeikaart is inmiddels gebouwd. Een gesprek in D4 gaat alleen op mijn verzoek naar de oogst. |
 | [D4 · Geïntegreerde dialoog](../.ai/features/.archive/d4-geintegreerde-dialoog/spec.md) | Welke verklaring houdt stand als ik doorvraag? | Ik bespreek een kaart met een van de vijf AI-rollen via Codex, stel vervolgvragen in Tiptap en wissel van rol. Ik kan het gesprek hervatten en vanuit elk antwoord de gebruikte cijfers met hun oorspronkelijke herkomst openen. Uitgebracht en [beproefd met Codex](onderzoek/duiding-d4-proef.md). |
-| [D4.1 · Meer ruimte voor de dialoog](../.ai/features/.archive/d4-1-dialoog/spec.md) | Kan ik de uitleg naast de kaart lezen en meteen doorvragen? | Compacte bediening, herkenbare kaartselectie, een openingsvraag bij kaart en rol en een korte samenvatting vóór verzending. Concept. |
-| [D4.2 · De vraag verrijken in Tiptap](../.ai/features/.archive/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik combineer `@rol`, `/opdracht`, eigen aannames, cijfers en citaten en zie wat ik meestuur. Concept. |
-| [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/.archive/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Concept. |
+| [D4.1 · Meer ruimte voor de dialoog](../.ai/features/.archive/d4-1-dialoog/spec.md) | Kan ik de uitleg naast de kaart lezen en meteen doorvragen? | Ik lees het antwoord naast de kaart, zie welke kaarten ik meestuur en kan een openingsvraag invoegen die past bij de kaart en de rol. Uitgebracht. |
+| [D4.2 · De vraag verrijken in Tiptap](../.ai/features/.archive/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik kies een rol en opdracht, voeg aannames, cijfers en citaten toe en controleer vóór verzending wat de specialist krijgt. Uitgebracht. |
+| [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/.archive/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Bij een schatting zie ik de aannames en het bereik. Uitgebracht. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
 De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de module.
