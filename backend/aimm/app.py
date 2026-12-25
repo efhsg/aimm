@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
-from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, volledig_isin
+from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
 from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
@@ -112,11 +112,11 @@ def bewijs_isin(inhoud: bytes, tekst: str):
     kan een ontbrekend ISIN aanvullen, en alleen als EODHD de notering daaraan koppelt. Noemt het zoeken bij dat
     ISIN een ander ISIN, dan toetst dezelfde koppeling ook die treffer."""
     groepen = normaliseer(inhoud)
-    isin = volledig_isin(tekst)
+    isin = geldig_isin(tekst)
     if all(groep.isin and isin in (None, groep.isin) for groep in groepen):
         return groepen, None
     if not isin:
-        return groepen, "EODHD noemt hier geen eenduidig ISIN. Zoek op het volledige ISIN van het aandeel om de notering te kunnen kiezen."
+        return groepen, "EODHD noemt hier geen eenduidig ISIN. Zoek op het volledige en juiste ISIN van het aandeel om de notering te kunnen kiezen."
     antwoord = zoek_koppeling(isin)
     try:
         if antwoord.inhoud is None:

@@ -116,3 +116,33 @@ AIMM nu ook ID Mapping.
 **Grens.** Noemt EODHD bij een zoekopdracht op naam of ticker één ISIN bij een notering, zonder tweede vermelding, dan
 neemt AIMM dat over, zoals bij `AD.AS`. Datzelfde geldt voor een ander ISIN in het zoekantwoord terwijl ID Mapping
 niet bereikbaar is. Een fout van EODHD zelf is dan niet te zien.
+
+### Herstel van R2-F1: ongeldig ISIN uit de bron
+
+**Oorzaak.** AIMM toetste alleen de zoekterm op een volledig ISIN. Uit het zoekantwoord telde elke ingevulde tekst als
+ISIN. Zo kon een afgekort nummer een ondertekende keuze worden.
+
+**Herstel.** `geldig_isin` in `backend/aimm/noteringen.py` beslist nu voor elk ISIN: vorm en controlecijfer
+(ISO 6166). De zoekterm gaat erdoor en `normaliseer` past haar toe op het ene ISIN dat zoeken en ID Mapping samen
+noemen. Alleen een geldig ISIN komt dus in een ondertekende notering, bij toevoegen en bij beurswijziging.
+Een ongeldig nummer telt als tegenspraak en niet als leeg veld. De notering blijft daarom ook dicht als ID Mapping
+het gezochte ISIN wel bevestigt. Zo behandelt Normalisatie een ongeldig ISIN in de jaarcijfers ook.
+
+**Proef op 25 december 2026.** In het echte zoekantwoord voor Nike kreeg `NKE.US` het ISIN `US654106103`:
+
+| Gezocht op | `NKE.US` |
+|---|---|
+| `NKE` | Dicht, met uitleg |
+| `US654106103` | Dicht, met uitleg |
+| `US6541061031` | Dicht, met uitleg |
+
+- Alle 161 ISIN's uit zestien echte zoekopdrachten op naam zijn geldig. De fout is alleen met een nagebootste rij gezien.
+- Alle 20 noteringen van `loop-65` blijven op ISIN te kiezen; `AD.AS` houdt 6 noteringen.
+- In de browser zijn Nike en Genuine Parts op volledig ISIN te kiezen, toe te voegen en na herladen te openen.
+  Beurswijziging bij Nike houdt 3 keuzes.
+- `test_ontbrekend_isin_alleen_na_bewijs` bevat een afgekort ISIN, een ISIN van 11 tekens en een fout controlecijfer,
+  ook bij een bronstoring. `test_een_aandeel_met_twee_noteringen` gebruikt nu een geldig ISIN, omdat
+  het verzonnen nummer terecht werd geweigerd. `check.sh` en `architectuur.sh` slagen.
+
+**Grens.** Het controlecijfer vangt tikfouten en afkortingen. Een geldig ISIN van een ander aandeel valt alleen op als een
+tweede vermelding het tegenspreekt, zoals beschreven bij R1-F1.

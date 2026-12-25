@@ -90,10 +90,14 @@ class Groep:
     treffers: list[Treffer] = field(default_factory=list)
 
 
-def volledig_isin(tekst: str) -> str | None:
-    """De zoekterm als ISIN, of None als hij daar de vorm niet van heeft."""
+def geldig_isin(tekst: str) -> str | None:
+    """De tekst als ISIN, of None als de vorm of het controlecijfer (ISO 6166) niet klopt."""
     isin = tekst.strip().upper()
-    return isin if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin) else None
+    if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin):
+        return None
+    cijfers = "".join(str(int(teken, 36)) for teken in isin)[::-1]
+    som = sum(int(c) for c in cijfers[::2]) + sum(sum(divmod(2 * int(c), 10)) for c in cijfers[1::2])
+    return isin if som % 10 == 0 else None
 
 
 def gekoppeld(inhoud: bytes, isin: str) -> dict[str, set[str]]:
@@ -113,7 +117,7 @@ def gekoppeld(inhoud: bytes, isin: str) -> dict[str, set[str]]:
 
 def normaliseer(inhoud: bytes, koppeling: dict[str, set[str]] | None = None) -> list[Groep]:
     """De treffers per aandeel. Een notering heeft alleen een ISIN als elke rij van het zoekantwoord en de `koppeling`
-    uit ID Mapping samen precies één ISIN noemen. Een rij zonder ISIN telt mee, tenzij de koppeling haar aanvult."""
+    uit ID Mapping samen precies één geldig ISIN noemen. Een rij zonder ISIN telt mee, tenzij de koppeling haar aanvult."""
     rijen = json.loads(inhoud)
     if not isinstance(rijen, list) or not all(isinstance(r, dict) for r in rijen):
         raise ValueError("Ongeldig zoekantwoord")
@@ -134,10 +138,10 @@ def normaliseer(inhoud: bytes, koppeling: dict[str, set[str]] | None = None) -> 
     groepen = {}
     codes = {}
     for i, (rij, n) in enumerate(zip(rijen, noteringen)):
-        eenduidig = len(isins[n.code]) == 1
-        n = replace(n, isin=next(iter(isins[n.code])) if eenduidig else "")
+        genoemd = isins[n.code]
+        n = replace(n, isin=geldig_isin(next(iter(genoemd))) or "" if len(genoemd) == 1 else "")
         ontbreekt = [label for label, waarde in (
-            ("ISIN" if eenduidig else "Eenduidig ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
+            ("ISIN" if genoemd == {""} else "Eenduidig ISIN", n.isin), ("Naam", n.naam), ("Ticker", n.ticker),
             ("Beurs", n.beurs), ("Valuta", n.valuta)
         ) if not waarde]
         treffer = Treffer(n, rij.get("isPrimary", rij.get("IsPrimary")) is True, ontbreekt)

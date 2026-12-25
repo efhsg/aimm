@@ -12,8 +12,8 @@ from aimm.opslag import Aandelen
 
 def test_een_aandeel_met_twee_noteringen():
     groep, = normaliseer(b"""[
-        {"ISIN":"NL0000000001","Name":"Voorbeeld","Code":"0VBD","Exchange":"LSE","Currency":"GBX"},
-        {"ISIN":"NL0000000001","Name":"Voorbeeld","Code":"VBD","Exchange":"AS","Currency":"EUR","isPrimary":true}
+        {"ISIN":"NL0011794037","Name":"Voorbeeld","Code":"0VBD","Exchange":"LSE","Currency":"GBX"},
+        {"ISIN":"NL0011794037","Name":"Voorbeeld","Code":"VBD","Exchange":"AS","Currency":"EUR","isPrimary":true}
     ]""")
     keuzes = [t.notering for t in groep.treffers if not t.ontbreekt]
     assert {(n.code, n.valuta) for n in keuzes} == {("VBD.AS", "EUR"), ("0VBD.LSE", "GBX")}
@@ -113,3 +113,8 @@ def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
     # Ook als alleen ID Mapping het zoeken tegenspreekt.
     del rijen[0]
     assert kiesbaar(isin, bewijs) == []
+    # Een afgekort ISIN of een fout controlecijfer uit de bron is geen ISIN.
+    for ongeldig in (isin[:-3] + isin[-1], isin[:-1], isin[:-1] + "2"):
+        rijen[-1]["ISIN"] = ongeldig
+        for tekst in ("NKE", ongeldig, isin):
+            assert kiesbaar(tekst, bewijs) == kiesbaar(tekst, None) == []
