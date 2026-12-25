@@ -30,25 +30,34 @@ export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers
 /** Het hele pakket van een gesprek: de tekst en de betekenis van elk cijfer daarin, uit dezelfde vastgelegde uitkomsten. */
 export type Gesprekspakket = { pakket: string; cijfers: Cijfer[] };
 export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspakket {
-  const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
-  const kaarten = vasteKaarten(inhoud, periode, alleKoersen).map(([kaart, deel]) => [kaart, leesCijfers(leesHtml(renderToStaticMarkup(deel)), kaart)] as const);
-  const gevonden = new Map(kaarten.flatMap(([, cijfers]) => cijfers).map(deel => [deel[0].id, deel]));
-  const metInvoer = ([cijfer, element]: [Cijfer, HTMLElement]): Cijfer => {
-    const uit: Uit = JSON.parse(element.dataset.uit ?? "[]");
-    const invoer = uit.map(([kaart, begrip, jaar = ""]) => gevonden.get(sleutel(kaart, begrip, jaar))).filter(deel => !!deel);
-    const delen = invoer.map(metInvoer);
+  const gegevens = vasteGegevens(inhoud, periode);
+  const metInvoer = ({ cijfer, uit }: Gegeven): Cijfer => {
+    const delen = uit.map(metInvoer);
     // Wat voor elk gebruikt cijfer geldt, staat er eenmaal.
     const samen = delen.length > 1 ? delen[0]!.toelichting.filter(regel => delen.every(c => c.toelichting.includes(regel))) : [];
     return { ...cijfer, toelichting: [...new Set([...delen.flatMap(c => [`Uit ${cijfernaam(c)}: ${c.tekst}`,
       ...c.toelichting.filter(regel => !samen.includes(regel)).map(regel => `${cijfernaam(c)} · ${regel}`)]), ...samen, ...cijfer.toelichting])] };
   };
-  return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gevonden.values()].map(metInvoer) };
+  return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gegevens.values()].map(metInvoer) };
 }
 
-/** De cijfers binnen één getoonde kaart, elk met het element waar het staat. */
-export function leesCijfers(wortel: Element, kaart: Kaart) {
+/** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. */
+export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[] };
+
+/** Alle cijfers bij vastgelegde uitkomsten, per id, over alle perioden van de koersgrafiek. */
+export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
+  const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
+  const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) =>
+    leesCijfers([leesHtml(renderToStaticMarkup(deel))], kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }])));
+  for (const gegeven of gegevens.values()) gegeven.uit = (JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
+    .flatMap(([kaart, begrip, jaar = ""]) => gegevens.get(sleutel(kaart, begrip, jaar)) ?? []);
+  return gegevens;
+}
+
+/** De cijfers binnen één getoonde kaart, elk met het element waar het staat. Een kaart kan uit meer delen bestaan. */
+export function leesCijfers(delen: Iterable<Element>, kaart: Kaart) {
   const gezien = new Map<string, string[]>();
-  return [...wortel.querySelectorAll<HTMLElement>("[data-cijfer]")].flatMap((element): [Cijfer, HTMLElement][] => {
+  return [...delen].flatMap(deel => [...deel.querySelectorAll<HTMLElement>("[data-cijfer]")]).flatMap((element): [Cijfer, HTMLElement][] => {
     const cijfer = lees(element, KAARTEN[kaart][1]);
     const id = sleutel(kaart, cijfer.begrip, cijfer.jaar);
     const eerder = gezien.get(id) ?? [];
@@ -125,5 +134,9 @@ function plat(element: Element): string[] {
   return lees(element, element.nodeName === "P" || element.nodeName === "SMALL").split("\n")
     .map(r => r.replace(/\s+/g, " ").replace(/( ·)+(?= ·)/g, "").trim()).filter(Boolean);
 }
+
+/** De waarde zelf, met teken, schaal en eenheid; wat er na de punt volgt, is haar status. */
+export const waardetekst = ({ tekst }: Pick<Cijfer, "tekst">) => tekst.split(" · ")[0]!;
+export const isGeschat = ({ tekst }: Pick<Cijfer, "tekst">) => /≈|geschat/.test(tekst);
 
 export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

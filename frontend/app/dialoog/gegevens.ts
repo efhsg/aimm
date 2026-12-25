@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/react";
 import type { Basisinhoud } from "../cijferpakket";
 import { haal } from "../toegang";
+import { vasteGegevens, type Cijfer, type Gegeven } from "./cijfers";
 import type { Gekozen } from "./kaarten";
 
 type Versie = { verdienkracht: string | null; prijs: string | null };
@@ -13,6 +14,8 @@ export type Beurt = {
   id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
   kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
+  /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
+  verwijzingen: Record<string, Cijfer>;
 };
 export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
 export type Vermelding = { id: string; onderwerp: string; vraag: string; activiteit: string; status: Status; wacht_op_jou: boolean };
@@ -33,6 +36,41 @@ export async function vraag<T>(url: string, body?: unknown, signal?: AbortSignal
 }
 
 export const reden = (fout: unknown) => fout instanceof Weigering ? fout.message : "Geen verbinding met AIMM.";
+
+/** De vastgelegde uitkomst van een beurt met al haar cijfers. `fout` zegt waarom die niet te lezen is. */
+export type Vast = { basis: Basis; gegevens: Map<string, Gegeven>; fout?: undefined } | { basis?: undefined; gegevens?: undefined; fout: string };
+
+/** Beurten op dezelfde cijfers en periode delen één lezing; de inhoud van een basis verandert nooit. */
+const gelezen = new Map<string, Promise<Vast>>();
+async function leesVast(gesprek: string, beurt: string, periode: number): Promise<Vast> {
+  const { basis, fout } = await vraag<Meegestuurd>(`/api/v1/gesprekken/${gesprek}/beurten/${beurt}`);
+  if (!basis) return { fout: fout ?? "De vastgelegde cijfers zijn niet gevonden." };
+  try {
+    return { basis, gegevens: vasteGegevens(basis.inhoud, periode) };
+  } catch {
+    return { fout: "Deze versie van AIMM kan de vastgelegde vorm niet lezen." };
+  }
+}
+
+/** De vastgelegde uitkomst achter een antwoord, zodra dat naar cijfers verwijst. */
+export function useVast(gesprek: string, { id, basis, periode }: Beurt, nodig: boolean) {
+  const [vast, zet] = useState<Vast>();
+  const [fout, meld] = useState("");
+  const [poging, opnieuw] = useState(0);
+  useEffect(() => {
+    if (!nodig) return;
+    let weg = false;
+    const sleutel = `${basis}:${periode}`;
+    const lezing = gelezen.get(sleutel) ?? leesVast(gesprek, id, periode);
+    gelezen.set(sleutel, lezing);
+    lezing.then(nieuw => { if (!weg) { zet(nieuw); meld(""); } }, f => {
+      gelezen.delete(sleutel);
+      if (!weg) meld(reden(f));
+    });
+    return () => { weg = true; };
+  }, [gesprek, id, basis, periode, nodig, poging]);
+  return { vast, fout, opnieuw: () => opnieuw(n => n + 1) };
+}
 
 /** Eén gesprek met zijn lopende antwoord. `bestaat` is onwaar zolang er nog niets is verstuurd. */
 export function useGesprek(id: string, bestaat: boolean) {

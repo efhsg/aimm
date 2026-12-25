@@ -7,7 +7,7 @@ import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, reeksregel, useTekstvorm } from "../tekstvorm";
-import { cijfer } from "../cijferkenmerk";
+import { beeld, cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 type Compleet = Required<Omit<Allocatie, "reden">>;
@@ -160,9 +160,9 @@ function Verloop({ p }: { p: Compleet }) {
     <thead><tr><th><span className="visually-hidden">Boekjaar</span></th><th scope="col">Mijn deel<br/>sinds {van}</th><th scope="col">Aandelen<br/>miljoen</th>
       <th scope="col">Inkoop<br/>van winst</th><th scope="col">Betaald<br/>mln{valuta}</th></tr></thead>
     <tbody>{jaren.map(j => <tr key={j.jaar}><th scope="row">{j.jaar}</th>
-      <td>{deeltekst(j, 1)}{j.deel.ruim && <small>{grenstekst(j.deel.grenzen?.[0], "?")} tot {grenstekst(j.deel.grenzen?.[1], "?")}</small>}</td>
-      <td>{aantal(j)}{j.aantal.verlies && j.aantal.waarde != null && <small>verliesjaar</small>}</td><td>{maattekst(j.maat)}</td>
-      <td>{kaal(j.inkoop)}{eigenmunt(j.inkoop) && <small>{j.inkoop.valuta}</small>}</td></tr>)}
+      <td {...j.jaar !== van && beeld("Groei van mijn deel per aandeel", `${van}–${j.jaar}`)}>{deeltekst(j, 1)}{j.deel.ruim && <small>{grenstekst(j.deel.grenzen?.[0], "?")} tot {grenstekst(j.deel.grenzen?.[1], "?")}</small>}</td>
+      <td {...beeld("Aantal aandelen", j.jaar)}>{aantal(j)}{j.aantal.verlies && j.aantal.waarde != null && <small>verliesjaar</small>}</td><td>{maattekst(j.maat)}</td>
+      <td {...beeld("Betaald voor inkoop", j.jaar)}>{kaal(j.inkoop)}{eigenmunt(j.inkoop) && <small>{j.inkoop.valuta}</small>}</td></tr>)}
       <tr><th scope="row">periode</th><td/><td/><td>{maattekst(totaal.maat)}</td><td>{betaald(totaal.inkoop)}</td></tr></tbody>
   </table></div>;
 
@@ -213,12 +213,12 @@ function Verloop({ p }: { p: Compleet }) {
         {g != null && <rect x={x(i) - staaf / 2} width={staaf} y={min ? nul : nul - g * schaal} height={Math.max(1, Math.abs(g) * schaal)} rx={2}
           className={j.deel.ruim ? styles.deelruim : min ? styles.deeldaling : nieuwste ? styles.deelnu : styles.deelstaaf}/>}
         {rand[0] != null && rand[1] != null && <path d={`M${x(i) - 5} ${rand[0]}h10M${x(i) - 5} ${rand[1]}h10M${x(i)} ${rand[0]}V${rand[1]}`} className={styles.margelijn}/>}
-        {!zonderDeel && <text x={x(i)} y={min ? Math.max(nul - g * schaal, rand[0] ?? 0) + 15 : Math.min(nul - (g ?? 0) * schaal, rand[1] ?? nul) - 7} textAnchor="middle" className={klasse}>{deeltekst(j)}</text>}
-        <text x={x(i)} y={aantalregel} textAnchor="middle" className={klasse}>{aantal(j)}</text>
+        {!zonderDeel && <text x={x(i)} y={min ? Math.max(nul - g * schaal, rand[0] ?? 0) + 15 : Math.min(nul - (g ?? 0) * schaal, rand[1] ?? nul) - 7} textAnchor="middle" className={klasse} {...j.jaar !== van && beeld("Groei van mijn deel per aandeel", `${van}–${j.jaar}`)}>{deeltekst(j)}</text>}
+        <text x={x(i)} y={aantalregel} textAnchor="middle" className={klasse} {...beeld("Aantal aandelen", j.jaar)}>{aantal(j)}</text>
         {j.aantal.verlies && j.aantal.waarde != null && <text x={x(i)} y={aantalregel + 14} textAnchor="middle">verliesjaar</text>}
         {m != null && <rect x={x(i) - staaf / 2} width={staaf} y={inkoopnul - hoogte(m)} height={Math.max(1, hoogte(m))} rx={2} className={nieuwste ? styles.deelnu : styles.deelstaaf}/>}
         {!zonderInkoop && <><text x={x(i)} y={label.y} textAnchor="middle" className={label.erin ? nieuwste ? `${styles.vet} ${styles.opdonker}` : styles.oplicht : klasse}>{maattekst(j.maat)}</text>
-          <text x={x(i)} y={inkoopnul + 18} textAnchor="middle" className={klasse}>{betaald(j.inkoop)}</text></>}
+          <text x={x(i)} y={inkoopnul + 18} textAnchor="middle" className={klasse} {...beeld("Betaald voor inkoop", j.jaar)}>{betaald(j.inkoop)}</text></>}
         <text x={x(i)} y={inkoopnul + 38} textAnchor="middle" className={klasse}>{j.jaar}</text>
       </g>;
     })}

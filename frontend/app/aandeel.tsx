@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cijferpakket } from "./cijferpakket";
 import { Dialoog, type Oproep } from "./dialoog";
+import { afwijking } from "./dialoog/basis";
+import type { Scherm } from "./dialoog/gegevens";
 import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen } from "./dialoog/kaarten";
-import { KOERSBEGIN } from "./koersgrafiek";
+import { Markering, VasteKaart, type Controle } from "./dialoog/onderbouwing";
+import { KOERSBEGIN, koersperiode as koersperiodeVan } from "./koersgrafiek";
 import { Prijs, usePrijs } from "./prijs";
 import { Verdienkracht } from "./verdienkracht";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
@@ -37,8 +40,53 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
 
+  const scherm: Scherm = {
+    klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
+    versie: { verdienkracht: cijfers.versie, prijs: prijs.antwoord?.versie ?? null },
+    inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.antwoord?.analyse ?? null, status: cijfers.status,
+      fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.antwoord?.fouten ?? {} } };
+
+  /** Het cijfer uit een antwoord dat hier tijdelijk wordt aangewezen, en waar ik toen was. */
+  const [controle, zetControle] = useState<Controle>();
+  const analyse = useRef<HTMLDivElement>(null);
+  const terug = useRef<{ tabblad: Tabblad; plek: number }>(undefined);
+  const nu = useRef({ tabblad, open: false });
+  nu.current.tabblad = tabblad;
+  const meldControle = useCallback((nieuw?: Controle) => {
+    if (nieuw && !nu.current.open) terug.current = { tabblad: nu.current.tabblad, plek: scrollY };
+    const naar = nieuw ? undefined : terug.current;
+    nu.current.open = !!nieuw;
+    zetControle(nieuw);
+    if (!naar) return;
+    terug.current = undefined;
+    if (naar.tabblad !== nu.current.tabblad) {
+      // Terugkeren uit een gesprek vraagt net zomin een koers op.
+      zetAlleenLezen(naar.tabblad === "prijs");
+      router.replace(adres(naar.tabblad, aandeel.id), { scroll: false });
+    }
+    naarPlek(naar.plek);
+  }, [router, aandeel.id]);
+  // Alleen als het scherm precies de kaart van die beurt toont, wijst AIMM haar daar aan. Tijdens een wisseling van tabblad geldt het laatste oordeel.
+  const kaart = controle?.doel.gegeven?.kaart;
+  const paste = useRef(false);
+  paste.current = !!controle?.vast.basis && !!kaart && (!scherm.klaar ? paste.current
+    : !afwijking({ id: kaart, naam: "" }, controle.vast.basis, controle.periode, scherm)
+      && (kaart !== "koers" || koersperiodeVan(prijs.antwoord!.analyse!.verloop, controle.doel.cijfer.jaar) === koersperiode[0]));
+  const huidig = paste.current, doeltab = kaart && KAARTEN[kaart][0];
+  useEffect(() => {
+    if (!huidig || !doeltab || doeltab === nu.current.tabblad) return;
+    zetAlleenLezen(doeltab === "prijs");
+    router.replace(adres(doeltab, aandeel.id), { scroll: false });
+  }, [huidig, doeltab, router, aandeel.id]);
+  /** Kies ik zelf een ander beeld, dan is de controle klaar en blijf ik daar. */
+  function laatLos() {
+    terug.current = undefined;
+    controle?.sluit(true);
+  }
+
   /** Breng de besproken kaart in beeld, met de periode van het gesprek. */
   function toon(kaart: Gekozen | undefined, jaren: number) {
+    laatLos();
     kiesPeriode(jaren);
     if (!kaart) return;
     if (kaart.keuze) koersperiode[1](kaart.keuze);
@@ -71,18 +119,24 @@ export function Aandeelpagina({ aandeel, tabblad }: { aandeel: Aandeel; tabblad:
       </div>
       <nav className={styles.tabbladen} aria-label="Tabbladen">
         {(Object.keys(tabbladen) as Tabblad[]).map(naam => <Link key={naam} href={adres(naam, aandeel.id)}
-          aria-current={naam === tabblad ? "page" : undefined}>{tabbladen[naam]}</Link>)}
+          onClick={laatLos} aria-current={naam === tabblad ? "page" : undefined}>{tabbladen[naam]}</Link>)}
       </nav>
     </header>
-    <Besprekingsbron value={bespreking}>{tabblad === "prijs"
-      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} alleenLezen={alleenLezen} koersperiode={koersperiode}
+    {controle && !huidig && <VasteKaart key={controle.nummer} controle={controle} scherm={scherm}/>}
+    <div ref={analyse} hidden={!!controle && !huidig}><Besprekingsbron value={bespreking}>{tabblad === "prijs"
+      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} alleenLezen={alleenLezen} koersperiode={[koersperiode[0], keuze => { laatLos(); koersperiode[1](keuze); }]}
           werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
-      : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={kiesPeriode}/>}</Besprekingsbron>
-    <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} meldKaarten={meldKaarten} scherm={{
-      klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
-      versie: { verdienkracht: cijfers.versie, prijs: prijs.antwoord?.versie ?? null },
-      inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.antwoord?.analyse ?? null, status: cijfers.status,
-        fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.antwoord?.fouten ?? {} } }}/>
+      : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={jaren => { laatLos(); kiesPeriode(jaren); }}/>}</Besprekingsbron></div>
+    {controle && huidig && <Markering wortel={analyse} controle={controle} onderbouwing/>}
+    <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} meldKaarten={meldKaarten} meldControle={meldControle} scherm={scherm}/>
     {pakket && <Cijferpakket aandeel={aandeel} cijfers={cijfers} prijs={prijs} periode={periode} sluit={() => toonPakket(false)}/>}
   </>;
+}
+
+/** Terug naar waar ik las, ook als de pagina daarvoor eerst haar cijfers moet laden. */
+function naarPlek(plek: number, poging = 0) {
+  requestAnimationFrame(() => {
+    scrollTo({ top: plek, behavior: "instant" });
+    if (Math.abs(scrollY - plek) > 1 && poging < 40) setTimeout(() => naarPlek(plek, poging + 1), 50);
+  });
 }

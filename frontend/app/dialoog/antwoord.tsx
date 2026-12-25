@@ -1,6 +1,7 @@
-import { memo } from "react";
-import Markdown, { type Options } from "react-markdown";
+import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
+import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { PLEK, PLEKKEN, verzamel, type Vindplaats } from "./uitspraak";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door. Zo leest ook backend/aimm/duiding/vraag.py het antwoord.
@@ -8,22 +9,69 @@ const UITBREIDINGEN = [[remarkGfm, { singleTilde: false }]] satisfies Options["r
 /** Wat AIMM aan het antwoord toevoegt, hoort niet in een citaat. */
 const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-toevoeging=""> ({children})</span>;
 
-/** Het antwoord als Markdown, zonder HTML of beelden. Alleen een verwijzing naar een meegegeven kaart is te openen; elke andere
-    link blijft tekst, want de specialist kon haar niet openen en AIMM heeft haar niet gecontroleerd. `citeerbaar` is de beurt
-    waaruit ik kan citeren. */
-export const Antwoord = memo(function Antwoord({ tekst, kaarten, open, citeerbaar }: {
-  tekst: string; kaarten: readonly string[]; open: (kaart: string) => void; citeerbaar?: string;
-}) {
-  return <div className={styles.antwoord} data-antwoord={citeerbaar}><Markdown remarkPlugins={UITBREIDINGEN} urlTransform={url => url} components={{
-    a: ({ href = "", children }) => {
-      const kaart = href.startsWith("aimm:") ? href.slice(5) : undefined;
-      if (kaart && kaarten.includes(kaart)) return <button type="button" className={styles.verwijzing} onClick={() => open(kaart)}>{children}</button>;
-      return <>{children}<Toevoeging>{kaart ? "geen meegegeven kaart" : href}</Toevoeging></>;
-    },
-    img: ({ alt }) => <>{alt}</>,
-    table: ({ children }) => <div className="table-box"><table className="table">{children}</table></div>,
-  }}>{tekst}</Markdown></div>;
-});
+/** Wat een antwoord van zijn beurt moet weten. `cijfer` geeft per plek het gecontroleerde gegeven of de reden waarom dat ontbreekt; zolang het
+    antwoord binnenkomt of de controle loopt, geen van beide. */
+export type Omgeving = {
+  kaarten: readonly string[]; openKaart: (kaart: string) => void;
+  cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
+  gekozen?: number; kies: (plek: number, knop: HTMLElement) => void;
+  /** De onderbouwing onder de alinea of tabel met het gekozen getal, als zij niet naast het gesprek staat. */ blok?: ReactNode;
+};
+const Beurtbron = createContext<Omgeving | undefined>(undefined);
+
+type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam> & ExtraProps;
+const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
+
+/** Alleen een verwijzing naar een meegegeven kaart of een gecontroleerd gegeven is te openen; elke andere link blijft tekst, want de
+    specialist kon haar niet openen en AIMM heeft haar niet gecontroleerd. */
+function Verwijzing({ node, href = "", children }: Deel<"a">) {
+  const { kaarten, openKaart, cijfer, gekozen, kies } = useContext(Beurtbron)!;
+  const plek = plekVan(node, PLEK) as number | undefined;
+  const kaart = href.startsWith("aimm:") ? href.slice(5) : undefined;
+  if (plek === undefined) return kaart && kaarten.includes(kaart)
+    ? <button type="button" className={styles.verwijzing} onClick={() => openKaart(kaart)}>{children}</button>
+    : <>{children}<Toevoeging>{kaart ? "geen meegegeven kaart of cijfer" : href}</Toevoeging></>;
+  const uitslag = cijfer(plek);
+  if (!uitslag) return <>{children}</>;
+  if (uitslag.reden !== undefined) return <>{children}<Toevoeging>niet te controleren: {uitslag.reden}</Toevoeging></>;
+  return <button type="button" className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek} aria-pressed={plek === gekozen}
+    aria-label={`${tekstVan(node!)}, controleer ${uitslag.naam}`} title={uitslag.naam}
+    // Een cijfer controleren laat mijn tekstselectie voor een citaat staan.
+    onMouseDown={event => event.preventDefault()} onClick={event => {
+      event.currentTarget.focus({ preventScroll: true });
+      kies(plek, event.currentTarget);
+    }}>{children}</button>;
+}
+
+const tekstVan = (knoop: { value?: unknown; children?: unknown[] }): string =>
+  typeof knoop.value === "string" ? knoop.value : (knoop.children ?? []).map(k => tekstVan(k as typeof knoop)).join("");
+
+/** De onderbouwing als dit het tekstdeel met het gekozen getal is. */
+function useBlok(node: ExtraProps["node"]) {
+  const { gekozen, blok } = useContext(Beurtbron)!;
+  return gekozen !== undefined && blok && String(plekVan(node, PLEKKEN) ?? "").split(" ").includes(String(gekozen)) ? blok : null;
+}
+const metBlok = (Naam: "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6") => function Tekstdeel({ node, children }: Deel<"p">) {
+  return <><Naam>{children}</Naam>{useBlok(node)}</>;
+};
+const Punt = ({ node, children }: Deel<"li">) => <li>{children}{useBlok(node)}</li>;
+const Tabel = ({ node, children }: Deel<"table">) => <><div className="table-box"><table className="table">{children}</table></div>{useBlok(node)}</>;
+
+// Vast, zodat een keuze de tekst en mijn selectie daarin laat staan.
+const DELEN: Components = { a: Verwijzing, img: ({ alt }) => <>{alt}</>, table: Tabel, li: Punt, p: metBlok("p"),
+  h1: metBlok("h1"), h2: metBlok("h2"), h3: metBlok("h3"), h4: metBlok("h4"), h5: metBlok("h5"), h6: metBlok("h6") };
+
+/** Het antwoord als Markdown, zonder HTML of beelden, met de plek van elke cijferverwijzing in leesvolgorde. */
+export function leesAntwoord(tekst: string) {
+  const vindplaatsen: Vindplaats[] = [];
+  const inhoud = Markdown({ children: tekst, remarkPlugins: UITBREIDINGEN, rehypePlugins: [verzamel(vindplaatsen)], urlTransform: url => url, components: DELEN });
+  return { inhoud, vindplaatsen };
+}
+
+/** `citeerbaar` is de beurt waaruit ik kan citeren. */
+export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; omgeving: Omgeving; citeerbaar?: string }) {
+  return <div className={styles.antwoord} data-antwoord={citeerbaar}><Beurtbron value={omgeving}>{inhoud}</Beurtbron></div>;
+}
 
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
@@ -54,7 +102,11 @@ export function geselecteerd(): Passage | null | undefined {
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
 
-const van = (knoop: Node) => (knoop instanceof Element ? knoop : knoop.parentElement)?.closest<HTMLElement>("[data-antwoord]");
+/** Het antwoord waar een plek in staat. De onderbouwing die AIMM eronder zet, hoort daar niet bij. */
+function van(knoop: Node) {
+  const element = knoop instanceof Element ? knoop : knoop.parentElement;
+  return element?.closest("[data-onderbouwing]") ? undefined : element?.closest<HTMLElement>("[data-antwoord]");
+}
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
@@ -97,7 +149,7 @@ function punt(blok: Element, index: number): [Node, number] {
 export function zinnen(wortel: Element): Passage[] {
   const knip = new Intl.Segmenter("nl", { granularity: "sentence" });
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
-    [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.querySelector("p, li"))
+    [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
       .flatMap(blok => [...knip.segment(passagetekst(blok).replace(/^- /, ""))].map(({ segment }) => ({ beurt: antwoord.dataset.antwoord!, passage: segment.trim() })))
       .filter(({ passage }) => /[\p{L}\p{N}]/u.test(passage)));
 }

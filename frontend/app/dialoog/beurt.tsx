@@ -1,18 +1,38 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Melding } from "../melding";
-import { Antwoord } from "./antwoord";
-import type { Cijferverwijzing } from "./cijfers";
+import { Antwoord, leesAntwoord, type Omgeving } from "./antwoord";
+import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
-import { loopt } from "./gegevens";
+import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
+import { Onderbouwing, VasteKaart, type Controle, type Doel } from "./onderbouwing";
+import { afwijkendeWeergave, type Vindplaats } from "./uitspraak";
 import { Verwijzingsbron } from "./verwijzingen";
 import styles from "./dialoog.module.css";
 
 const STAND = { wacht: "In de wachtrij", bezig: "Bezig", klaar: "", gestopt: "Gestopt", mislukt: "Mislukt", onderbroken: "Onderbroken" } as const;
 
+/** Welk gegeven een verwijzing aanwijst, of waarom dat niet vaststaat. Zij telt pas als de link bij deze beurt hoort, de vastgelegde
+    uitkomst het cijfer bevestigt en de tekst eromheen dat cijfer niet tegenspreekt. */
+function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwijzingen }: Gegevens, { gegevens }: Vast): { doel: Doel; reden?: undefined } | { doel?: undefined; reden: string } {
+  const cijfer = verwijzingen[vindplaats.sleutel];
+  if (!cijfer) return { reden: "geen gegeven uit het pakket van deze vraag" };
+  const gegeven = gegevens?.get(cijfer.id);
+  if (gegeven && waardetekst(gegeven.cijfer) !== waardetekst(cijfer)) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
+  const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
+    begrippen: [...gegevens?.values().map(g => g.cijfer) ?? [], ...Object.values(verwijzingen)].map(c => c.begrip) });
+  return reden ? { reden } : { doel: { cijfer, gegeven } };
+}
+
+/** Het getal dat ik in één antwoord controleer. `kies` krijgt de knop waarmee ik dat vroeg; zonder knop koos ik op de kaart. */
+export type Keuze = {
+  plek?: number; /** De analyse staat naast het gesprek. */ naast: boolean; scherm: Scherm;
+  kies: (plek: number, knop?: HTMLElement, uitTekst?: boolean) => void; sluit: (stil?: boolean) => void; meld: (controle?: Controle) => void;
+};
+
 /** Eén vraag met het antwoord dat erbij hoort. */
-export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
-  beurt: Gegevens; dienst: string; vorige?: Gegevens;
+export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, open, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
+  gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; vorige?: Gegevens;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
   kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
@@ -21,7 +41,25 @@ export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCi
 }) {
   const actief = loopt(b.status);
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
-  const kaarten = useMemo(() => b.kaarten.map(k => k.id), [b.kaarten]);
+  const [overzicht, zetOverzicht] = useState(false);
+  const overzichtknop = useRef<HTMLButtonElement>(null);
+  const { inhoud, vindplaatsen } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
+  const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, !actief && vindplaatsen.length > 0);
+  const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, vindplaatsen, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
+  /** Elk gegeven eenmaal, in leesvolgorde, met zijn eerste plek. */
+  const doelen = useMemo(() => [...new Map(uitslagen.flatMap(({ doel }, plek) => doel ? [{ doel, plek }] : []).reverse()
+    .map(d => [d.doel.cijfer.id, d])).values()].sort((x, y) => x.plek - y.plek), [uitslagen]);
+  const { plek: gekozen, naast, scherm, meld } = keuze;
+  const doel = gekozen === undefined ? undefined : uitslagen[gekozen]?.doel;
+  const controle: Controle | undefined = doel && vast && { nummer: b.nummer, periode: b.periode, vast, doel, doelen: doelen.map(d => d.doel),
+    kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
+  // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
+  useEffect(() => { if (gekozen !== undefined) meld(naast ? controle : undefined); }, [gekozen, naast, doel, doelen, meld]);
+  const omgeving: Omgeving = {
+    kaarten: b.kaarten.map(k => k.id), openKaart: toonCijfers, gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
+    cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); },
+    blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
+  };
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
   return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>
     {vorige && (vorige.basis !== b.basis || vorige.periode !== b.periode) &&
@@ -33,7 +71,7 @@ export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCi
     </div>}
     <div>
       <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst}{b.model && ` (${b.model})`}</p>
-      {b.antwoord && <Antwoord tekst={b.antwoord} kaarten={kaarten} open={toonCijfers} citeerbaar={actief ? undefined : b.id}/>}
+      {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={actief ? undefined : b.id}/>}
       <p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
         {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && " · De specialist leest de cijfers…"}
         {(b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && b.antwoord && " · Dit antwoord is niet volledig."}</p>
@@ -48,10 +86,31 @@ export function Beurt({ beurt: b, dienst, vorige, tegenvraag, open, kies, toonCi
       </div>}
       <div className={styles.acties}>
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
-        {!actief && <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>}
+        {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht} onClick={() => zetOverzicht(!overzicht)}>Gebruikte cijfers · {doelen.length}</button>
+          : <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>)}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
-        {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && " Controleer het via Gebruikte cijfers."}</small>}
+        {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && (doelen.length > 0 ? " Een onderstreept getal klopt met de cijfers; de uitleg keurt AIMM niet."
+          : ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`)}</small>}
       </div>
+      {!actief && vindplaatsen.length > 0 && !vast && <p className={styles.klein} role="status">{fout
+        ? <>De getallen zijn nog niet te controleren. {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
+      {overzicht && doelen.length > 0 && <div className={styles.overzicht}>
+        <ol aria-label={`Gebruikte cijfers bij vraag ${b.nummer}`}>{doelen.map(({ doel: { cijfer }, plek }) => <li key={cijfer.id}>
+          <button type="button" className={styles.verwijzing} aria-pressed={doel?.cijfer.id === cijfer.id}
+            onClick={() => keuze.kies(plek, overzichtknop.current!)}>
+            {cijfernaam(cijfer)}: {waardetekst(cijfer)}</button></li>)}</ol>
+        <p>{b.kaarten.map(k => <button key={k.id} type="button" className={styles.verwijzing} onClick={() => toonCijfers(k.id)}>Kaart {k.naam}</button>)}
+          <button type="button" className={styles.verwijzing} onClick={() => toonCijfers()}>Alle vastgelegde cijfers en modelinvoer</button></p>
+      </div>}
     </div>
   </article>;
+}
+
+/** Zonder ruimte ernaast opent de kaart van toen op verzoek onder de onderbouwing. */
+function Kaartdeel({ controle }: { controle: Controle }) {
+  const [open, zetOpen] = useState(false);
+  return <details open={open} onToggle={event => { if (event.target === event.currentTarget) zetOpen(event.currentTarget.open); }}>
+    <summary>Kaart bij vraag {controle.nummer}</summary>
+    {open && <VasteKaart controle={controle}/>}
+  </details>;
 }
