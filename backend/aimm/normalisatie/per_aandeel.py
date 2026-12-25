@@ -10,6 +10,8 @@ elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`norma
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
 verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag die samen hetzelfde bewijzen. Zonder dat bewijs blijft `enige_soort` open.
+Daarnaast staan er twee gedateerde aantallen van EODHD bij: `jaarcijfer` over het laatste boekjaar en `controle`, het nieuwste
+kwartaalcijfer. De analyse rekent daarmee na of het aantal compleet is.
 """
 
 from datetime import date, timedelta
@@ -32,6 +34,8 @@ _PREFERENT = {_US["preferent_uitstaand"]: "Uitstaande preferente aandelen",
               **dict.fromkeys(_US["preferent_kapitaal"], "Preferent aandelenkapitaal")}
 _JAARVERSLAG = {"10-K", "10-K/A"}
 _VERSLAG = _JAARVERSLAG | {"10-Q", "10-Q/A"}
+# EODHD dateert een jaarcijfer op het einde van de maand; een wekenjaar sluit enkele dagen eerder of later.
+_JAAREINDE = timedelta(days=10)
 
 
 def _dag_ervoor(start):
@@ -128,26 +132,27 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
     return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen[-PRIJSJAREN - 1:], "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
-            "aantal": {**_eodhd(bestanden["EODHD"]), "enige_soort": _enige_soort(
+            "aantal": {**_eodhd(bestanden["EODHD"], eind), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
 
 
 def begrens(aandeel, onbereikbaar):
     """Laat open wat op een onbereikbaar bestand rust. Bij een nieuwer jaarverslag zijn dat de winst en het bewijs voor
-    één soort aandelen. Over hetzelfde boekjaar is het alleen dat bewijs: elke indiening van het verslag telt daarvoor mee."""
+    één soort aandelen. Over hetzelfde boekjaar is het alleen dat bewijs: elke indiening van het verslag telt daarvoor mee.
+    Met `onbereikbaar` weet de analyse dat ook narekenen het ongelezen verslag niet vervangt."""
     eind, aantal = aandeel["winst"]["eind"], aandeel["aantal"]
     if nieuwer := next((b for b in onbereikbaar if b["soort"] == "jaarverslag" and b["eind"] > eind), None):
         reden = f"Het jaarverslag over {nieuwer['boekjaar']} is gepubliceerd, maar was niet op te halen."
         return {**aandeel, "winst": {"boekjaar": nieuwer["boekjaar"], "eind": nieuwer["eind"], "reden": reden},
                 "verslagen": [*aandeel["verslagen"], _verslag(nieuwer["eind"], [{"reden": reden}])],
-                "aantal": {**aantal, "enige_soort": {"stand": "open", "reden": reden, "bronnen": []}}}
+                "aantal": {**aantal, "enige_soort": {"stand": "open", "onbereikbaar": True, "reden": reden, "bronnen": []}}}
     gemist = next((b for b in onbereikbaar if b["eind"] == eind), None)
     if gemist and aantal["enige_soort"]["stand"] != "meer":
         landen = f" ({', '.join(gemist['landen'])})" if gemist["landen"] else ""
         reden = (f"Het {gemist['soort']} over {gemist['boekjaar']}{landen} was niet op te halen. Dit bewijs geldt pas als elke "
                  "indiening van het verslag is gelezen.")
-        return {**aandeel, "aantal": {**aantal, "enige_soort": {**aantal["enige_soort"], "stand": "open", "reden": reden}}}
+        return {**aandeel, "aantal": {**aantal, "enige_soort": {**aantal["enige_soort"], "stand": "open", "onbereikbaar": True, "reden": reden}}}
     return aandeel
 
 
@@ -230,17 +235,20 @@ def _enige_soort(publicaties, toelichtingen, bron, jaar, soorten, oordelen):
         if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
 
 
-def _eodhd(bestand):
-    """Het aantal bij EODHD met zijn controlecijfer. Het hoort bij het effect waarvoor de levering is opgehaald."""
+def _eodhd(bestand, eind):
+    """Het aantal bij EODHD met zijn controlecijfers. Het hoort bij het effect waarvoor de levering is opgehaald."""
     algemeen = eodhd_lezer.eodhd(bestand.inhoud)
     isin = algemeen and algemeen.isin
     try:
-        aantal, kwartaal = eodhd_lezer.aandelen(bestand.inhoud)
+        aantal, kwartalen, jaren = eodhd_lezer.aandelen(bestand.inhoud)
     except (AttributeError, TypeError, ValueError):
-        aantal = kwartaal = None
+        aantal, kwartalen, jaren = None, [], []
+    slot = date.fromisoformat(eind)
+    jaren = [j for j in jaren if abs(date.fromisoformat(j[0]) - slot) <= _JAAREINDE]
     return {"bron": "EODHD", "isin": isin if isinstance(isin, str) else None,
             "opgehaald_op": bestand.opgehaald_op.isoformat(), "waarde": aantal and str(aantal),
-            "controle": kwartaal and {"datum": kwartaal[0], "waarde": str(kwartaal[1])}}
+            **{naam: {"datum": gekozen[0], "waarde": str(gekozen[1])} if (gekozen := max(gemeld, default=None)) else None
+               for naam, gemeld in (("controle", kwartalen), ("jaarcijfer", jaren))}}
 
 
 # ---------------------------------------------------------------- SEC
@@ -288,7 +296,8 @@ def sec(feiten, alle, bestanden, bron):
                 for begrip, start, dag, waarde in gevonden if begrip in _US["splitsing"]]
 
     return {"winst": winst, "verslagen": verslagen[-PRIJSJAREN - 1:], "boekjaren": winstreeks.boekjaren(verslagen, splitsingen),
-            "aantal": _voorblad(alle, bestanden, bron)}
+            "aantal": {**{k: v for k, v in _eodhd(bestanden["EODHD"], eind).items() if k in ("opgehaald_op", "controle", "jaarcijfer")},
+                       **_voorblad(alle, bestanden, bron)}}
 
 
 def _jaarfeiten(feiten):

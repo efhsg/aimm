@@ -180,8 +180,8 @@ def effectsoort(code):
 
 
 def aandelen(inhoud):
-    """(het aantal uitstaande aandelen, het nieuwste gedateerde kwartaalcijfer als (datum, aantal)) bij EODHD.
-    Elk None als EODHD het niet levert."""
+    """(het aantal uitstaande aandelen, de gedateerde kwartaalcijfers, de gedateerde jaarcijfers) bij EODHD. Een gedateerd
+    cijfer is (datum, aantal). Het aantal is None en een lijst leeg als EODHD het niet levert."""
     bron = json.loads(inhoud, parse_float=Decimal)
 
     def aantal(waarde):
@@ -191,7 +191,8 @@ def aandelen(inhoud):
             return None
         return getal if getal.is_finite() and getal > 0 else None
 
-    kwartalen = ((bron.get("Financials") or {}).get("Balance_Sheet") or {}).get("quarterly") or {}
-    gemeld = [(date.fromisoformat(dag).isoformat(), getal) for dag, stand in kwartalen.items()
-              if (getal := aantal(stand.get("commonStockSharesOutstanding"))) is not None]
-    return aantal((bron.get("SharesStats") or {}).get("SharesOutstanding")), max(gemeld, default=None)
+    balans = (bron.get("Financials") or {}).get("Balance_Sheet") or {}
+    kwartalen, jaren = ([(date.fromisoformat(dag).isoformat(), getal) for dag, stand in (balans.get(soort) or {}).items()
+                         if (getal := aantal(stand.get("commonStockSharesOutstanding"))) is not None]
+                        for soort in ("quarterly", "yearly"))
+    return aantal((bron.get("SharesStats") or {}).get("SharesOutstanding")), kwartalen, jaren
