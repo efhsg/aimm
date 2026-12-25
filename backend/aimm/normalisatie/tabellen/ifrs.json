@@ -274,6 +274,8 @@
         "ifrs-full:ShorttermBorrowings",
         "ifrs-full:CurrentPortionOfLongtermBorrowings",
         "ifrs-full:LongtermBorrowings",
+        "ifrs-full:CurrentNotesAndDebenturesIssuedAndCurrentPortionOfNoncurrentNotesAndDebenturesIssued",
+        "ifrs-full:NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued",
         "ifrs-full:Borrowings"
       ],
       "leases": [
@@ -285,15 +287,6 @@
         "ifrs-full:CurrentInterestPayable",
         "ifrs-full:NoncurrentInterestPayable",
         "ifrs-full:InterestPayable"
-      ],
-      "financieel_subtotaal": [
-        "ifrs-full:CurrentFinancialLiabilities",
-        "ifrs-full:NoncurrentFinancialLiabilities"
-      ],
-      "financieel_overig": [
-        "ifrs-full:OtherCurrentFinancialLiabilities",
-        "ifrs-full:OtherNoncurrentFinancialLiabilities",
-        "ifrs-full:OtherFinancialLiabilities"
       ],
       "handelsschulden": [
         "ifrs-full:TradeAndOtherCurrentPayablesToTradeSuppliers",

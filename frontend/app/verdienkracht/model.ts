@@ -274,6 +274,8 @@ export type Kasbrug = {
     `bewerking`: hoe het bedrag uit die feiten volgt, als het verslag het niet zelf zo meldt. */
 export type Balanspost = {
   begrip: string; naam: string; waarde: string; eenheid: string; in_post?: string; in_mogelijk?: true;
+  /** Een ander verslag dat dit eigen begrip aan standaardbegrippen koppelt, en zo zijn soort bewijst. */
+  verankerd?: { verslag: string; begrippen: string[] };
   bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };

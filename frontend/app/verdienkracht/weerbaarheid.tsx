@@ -433,6 +433,7 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
       {p.bewerking && <p>{p.naam} · <strong>{miljoenbedrag(p.waarde)} {p.eenheid}</strong> · {BEWERKING[p.bewerking]}.</p>}
       {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`,
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
+      {p.verankerd && <p>De soort van dit eigen begrip van het bedrijf volgt uit {p.verankerd.verslag}: dat koppelt het aan {p.verankerd.begrippen.map(b => `“${b}”`).join(" en ")}.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
         {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && "Afgetrokken"].filter(Boolean).join(" · ")}</strong></p>}
         <Winstbron feit={f}/></Fragment>)}</div>)}</>;

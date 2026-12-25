@@ -17,7 +17,7 @@ Het cijferpakket, de opdracht voor een specialist en **Bespreek deze kaart** geb
 | Dekking, oordeel, krapste jaar en "stel" | `analyse/weerbaarheid.py` |
 | Beeld en tekst | `frontend/app/verdienkracht/weerbaarheid.tsx` |
 
-`PUBLICATIEKEUZE` is 126 en `ANALYSEVERSIE` 34. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
+`PUBLICATIEKEUZE` is 127 en `ANALYSEVERSIE` 34. AIMM werkt opgeslagen aandelen daardoor vanzelf bij, zonder bronvraag.
 
 ## Uitkomst van de acceptatieproeven
 
@@ -29,7 +29,7 @@ Doorgerekend met de leveringen in de gedeelde broncache. Bedragen in miljoenen.
 | Shell, scherm op vijf jaar | 2020 verlies van 25.530 in beeld; stel "verlies"; kas 2020 onzeker, zie hieronder |
 | Micron | 2023 verlies, kas 9.594 voldoende; 2026 937 keer; stel "verlies" |
 | Disney 2026 | 6.679 tegenover 7.899–27.678: 0,24–0,85, tekort. Totaal minstens 47.886 |
-| Iberdrola 2025 | 3.670 tegenover 12.248–16.857: 0,22–0,30, tekort |
+| Iberdrola 2025 | 3.670 tegenover 12.109–16.857: 0,22–0,30, tekort. De spec noemt 12.248, zie hieronder |
 | Air Liquide 2024 | ≈ 18,8 op betaalde rente |
 | Ford 2025 | verlies na rente in de bedrijfslasten; 38.487 kas, tekort; 51.752 van de 57.302 leningen bij Ford Credit |
 | LVMH | rente open met reden; kas 9.631 tegenover 13.823–32.465, tekort |
@@ -42,7 +42,7 @@ Doorgerekend met de leveringen in de gedeelde broncache. Bedragen in miljoenen.
 |---|---|---|---|
 | R1-F1 | Zonder resultaat is er geen boekjaar | keuze van verslagen, balansdatum, kas, verplichtingen, kasoordeel en de reden op het scherm | De balans volgt een eigen balansdatum uit alle opgeslagen verslagen. Alleen de rentedekking hangt van het resultaat af |
 | R1-F2 | Elke bekende kas- of beleggingspost staat naast de andere | optelling van kas en beleggingen | Een post die volgens de rekenrelaties in een getelde post zit, telt niet nog eens en staat in Herkomst onder "Zit al in dit bedrag" |
-| R1-F3 | Staan handelsschulden en derivaten apart, dan is een eigen post zuiver financieel | ondergrens en daarmee elk zeker tekort | Een eigen post telt alleen als zeker wanneer dezelfde som ook een aparte standaardrestpost heeft. Anders telt hij alleen in hoogstens |
+| R1-F3 | Staan handelsschulden en derivaten apart, dan is een eigen post zuiver financieel | ondergrens en daarmee elk zeker tekort | Vervangen door het herstel van R2-F1, hieronder |
 | R1-F4 | Een negatieve betaalde rente doet er alleen toe in het jaar en bij de rentebron waar AIMM haar gebruikt | keuze voor betaalde rente in alle andere jaren | De controle loopt vooraf over alle jaren van alle verslagen, los van de gekozen rentebron |
 | R1-F5 | Het bedrag waarmee AIMM rekent, is het gemelde bedrag | rente, kas en beide verplichtingen in Herkomst, en de status bij Bekijk bedragen | Elke post bewaart het rekenbedrag, de bewerking en de oorspronkelijke feiten apart. "Zoals gerapporteerd" staat alleen bij die feiten |
 
@@ -52,12 +52,48 @@ de post, 44.572, het publicatiekenmerk en een link naar de publicatie.
 Over 22 ondernemingen veranderde door het herstel één uitkomst: Sligro 2020. Bij andere open jaren wijzigde alleen de tekst van de reden.
 Disney 2026 toont nu het gemelde −1.906 naast de rente van 1.906. Ford 2025 toont 5.550 en 51.752 als feiten en 57.302 als optelling.
 
-**Grens bij Iberdrola 2025.** De band blijft 12.248–16.857. De eigen post van 11.931 voor bankschuld en obligaties telt als zeker, omdat
-handelsschulden, derivaten, leases en overige financiële verplichtingen in dezelfde som elk een eigen post hebben.
-Dat volgt uit de rekenrelaties en de verankering. Een afzonderlijk standaardbedrag dat de 11.931 bevestigt, staat niet in het verslag.
+## Herstel van R2-F1 en R2-F2
+
+**Gedeelde aanname.** Wat een eigen begrip van het bedrijf betekent, volgt uit de posten die ernaast staan.
+Dezelfde aanname zat achter R1-F3; de voorwaarde met een aparte restpost verplaatste haar alleen.
+
+| Waar zij besliste | Gevolg |
+|---|---|
+| Een eigen post onder de financiële verplichtingen, naast handelsschulden, derivaten en een restpost | telde geheel als zeker, ook tegen haar eigen rekenrelaties in |
+| Een eigen post die aan een schuldbegrip én een ander begrip is verankerd | één van beide koppelingen besliste over het hele bedrag |
+| Een eigen last naast de brutorente in een rentesaldo | telde altijd als rente |
+
+**Wat nu beslist.** Alleen bewijs over de post zelf. De posten ernaast tellen nergens meer mee.
+
+- **Verplichtingen.** Een eigen begrip krijgt een soort als al zijn ankers in dezelfde richting één soort zijn en geen anker of eigen
+  rekenrelatie een andere soort laat zien. Zegt het verslag zelf niets, dan telt de verankering uit een ander verslag van dezelfde
+  onderneming, mits de bedragen op gedeelde datums gelijk zijn. Anders telt de post alleen in hoogstens, of volgt hij zijn uitsplitsing.
+- **Rente.** Naast de brutorente telt alleen het standaardbegrip voor leaserente, of een eigen begrip waarvan een ander verslag over
+  dezelfde periode hetzelfde bedrag onder dat standaardbegrip op dezelfde plaats in de som zet. Een andere eigen last telt niet mee; Herkomst zegt dat.
+
+| Proef | Eerst | Nu |
+|---|---|---|
+| Eigen post 100 = 60 handelsschulden + 40 leningen, 30 overig financieel, 80 kas | 100–130, tekort | 40–70, overschot |
+| Dezelfde post, maar verankerd aan leningen terwijl de eigen uitsplitsing handelsschulden toont | 100–130, tekort | 40–70, overschot |
+| Eigen post 100 zonder uitsplitsing, naast handelsschulden, derivaten en 30 overig | 100–130, tekort | hoogstens 130, onzeker |
+| 70 rente en een eigen last van 30 zonder bewijs | 100 rente | 70 rente, bij 95 resultaat 1,36 keer |
+
+**Iberdrola.** Het verslag over 2020 verankert de eigen post voor bankschuld en obligaties aan de standaardbegrippen voor het kortlopende deel van
+leningen en van obligaties. Het verslag over 2021 meldt voor eind 2020 hetzelfde bedrag, 7.703. Zo zijn de 11.931 over 2025 bewezen, en met
+178 leases is 12.109 zeker. De 139 aan eigenvermogensinstrumenten is alleen aan een gemengd subtotaal of een restpost verankerd en
+telt daarom alleen in hoogstens. Het tekort en de afgeronde dekking blijven gelijk. Het totaal wordt nauwer: 56.684–63.257 in plaats van 56.823–70.118.
+Beperking: tussen de verslagen over 2021, 2022 en 2023 ontbreekt een gedeelde datum. Dat het begrip daar hetzelfde bleef, steunt op
+hetzelfde begrip van dezelfde onderneming, zonder tegenstrijdig bedrag of anker.
+
+**Walmart.** Het eigen leaserentebegrip meldt over de boekjaren tot en met januari 2019 en 2020 dezelfde 371 en 337 als het standaardbegrip in eerdere
+verslagen. De rente en de dekking blijven daardoor gelijk.
+
+Over de 22 ondernemingen veranderden alleen de grenzen van Iberdrola 2022–2025, zonder ander kasoordeel.
 
 ## Verschillen met de spec
 
+- **Iberdrola 2025.** De spec en acceptatieproef 5 noemen 12.248 als ondergrens, inclusief de 139 uit de toelichting. De XBRL bewijst 12.109.
+  Dat volgt het stuurbericht om alleen aantoonbaar financiële bedragen als zeker te tellen.
 - **Shell 2020.** De bronproef in de spec rekent met 41.677 handels- en overige schulden uit de SEC-balans. De app gebruikt het ESEF-jaarverslag over 2021,
   met 31 december 2020 als vergelijkend cijfer. Daar meldt `ifrs-full:TradeAndOtherCurrentPayables` 44.572
   (`21380068P1DRHMJ8KU70-2021-12-31-ESEF-GB-0`). De band is daardoor 16.899–61.471 en de dekking 0,52–1,88 in plaats van 0,54–1,88.
@@ -82,11 +118,13 @@ Dat volgt uit de rekenrelaties en de verankering. Een afzonderlijk standaardbedr
 ## Bewijs
 
 - 22 ondernemingen genormaliseerd en geanalyseerd uit de broncache, over alle jaren.
-- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 328 tests slagen.
-- `test_weerbaarheid.py` telt negen gevallen: een post die financiering kan bevatten bewijst nooit een tekort of overschot (ook bij een eigen post
-  met en zonder aparte restpost), een belegging binnen een belegging telt eenmaal, en een negatief jaar sluit betaalde rente overal uit.
-- Herkomst nagerekend: bij alle 3.617 posten van de 22 ondernemingen sluit het rekenbedrag op de gemelde feiten.
-- Browserproef na het herstel: Sligro, Disney, Ford, Shell en Iberdrola op 1100 pixels, Sligro en Disney ook op 390. Geen fouten in de browser.
+- Opslagcontrole: 36 van 36 leveringen verwerkt. Architectuurcontrole: geen schendingen. Typecontrole: goed. Alle 337 tests slagen.
+- `test_weerbaarheid.py` bewaakt: financiering die niet bewezen is, bewijst nooit een tekort of overschot (ook bij een eigen post met en zonder
+  uitsplitsing), een belegging binnen een belegging telt eenmaal, een negatief jaar sluit betaalde rente overal uit, en een last naast de rente
+  telt alleen met bewijs dat zij leaserente is.
+- Browserproef na R2: Herkomst van Iberdrola 2025 op 390 pixels noemt het verslag over 2020 en de standaardbegrippen als bewijs. Geen fouten.
+- Herkomst nagerekend na de eerste ronde: bij alle 3.617 posten van de 22 ondernemingen sluit het rekenbedrag op de gemelde feiten.
+- Browserproef na de eerste ronde: Sligro, Disney, Ford, Shell en Iberdrola op 1100 pixels, Sligro en Disney ook op 390. Geen fouten in de browser.
 - Eerdere browserproef, vóór het herstel, in de eigen testomgeving met 13 ondernemingen, op 1100, 800 (donker) en 390 pixels breed. Bij Shell geeft de keuze voor 5 of 10 jaar
   dezelfde kaart. Het cijferpakket van Ahold Delhaize en de opdracht voor een specialist bevatten de kaart.
 - Niet geprobeerd: een echt antwoord van een specialist over deze kaart.

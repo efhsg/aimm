@@ -2,7 +2,8 @@
 
 De rekenrelaties van de publicatie moeten sluiten op het balanstotaal. Per post beslist daarna de koppeltabel: financieel,
 uitgesloten of geen van beide. Een post die geen van beide is, kan financiering bevatten en verhoogt alleen de bovengrens.
-Een uitsplitsing in dezelfde publicatie kan zo'n post nauwer maken. Een eigen begrip volgt zijn verankering, nooit zijn naam.
+Een uitsplitsing in dezelfde publicatie kan zo'n post nauwer maken. Een eigen begrip volgt zijn verankering, nooit zijn naam
+of de posten ernaast.
 """
 
 from decimal import Decimal
@@ -27,11 +28,67 @@ class Begrippen:
         self.leases = frozenset(tabel["leases"])
         self.zonder_leases = frozenset(tabel.get("leningen_zonder_leases", ()))
         self.financieel = frozenset(tabel["leningen"]) | self.zonder_leases | self.leases | frozenset(tabel["overig_financieel"])
-        self.subtotaal = frozenset(tabel.get("financieel_subtotaal", ()))
-        self.financieel_overig = frozenset(tabel.get("financieel_overig", ()))
         self.handelsschulden, self.derivaten = frozenset(tabel["handelsschulden"]), frozenset(tabel["derivaten"])
         self.verkoopgroep, self.eigen_vermogen = frozenset(tabel["verkoopgroep"]), frozenset(tabel["eigen_vermogen"])
         self.uitgesloten = self.handelsschulden | self.derivaten | self.verkoopgroep | frozenset(tabel["niet_financieel"])
+
+    def soort(self, begrip):
+        return UITGESLOTEN if begrip in self.uitgesloten else ZEKER if begrip in self.financieel else None
+
+    def verankerd(self, breder, smaller):
+        """(soort, geraakte soorten) van een eigen begrip. Alleen als alle bredere of alle samengevoegde begrippen van één soort
+        zijn en geen enkel anker van de andere soort is, staat de soort vast."""
+        geraakt = {self.soort(t) for t in breder | smaller} - {None}
+        vast = [self.soort(next(iter(a))) for a in (breder, smaller) if a and len({self.soort(t) for t in a}) == 1]
+        return (next((s for s in vast if s), None) if len(geraakt) == 1 else None), geraakt
+
+
+class Bewijs(NamedTuple):
+    """De soort van een eigen begrip. `verslag`: het andere verslag dat het verankert, aan `begrippen`."""
+    soort: str
+    verslag: object = None
+    begrippen: tuple = ()
+
+
+def eigen_begrippen(begrippen, verslagen):
+    """Per referentie de bewezen soort van elk eigen begrip. `verslagen` van nieuw naar oud.
+
+    Zegt de verankering in een verslag niets over de soort, dan telt die uit een ander verslag van de onderneming. Dat mag alleen
+    als het begrip daar hetzelfde betekent: beide verslagreeksen melden op een gedeelde datum hetzelfde bedrag, nergens een ander
+    bedrag, en geen enkel verslag verankert het aan de andere soort.
+    """
+    ankers = {}  # begrip -> referentie -> (bredere, smallere begrippen)
+    for v in verslagen:
+        for breed, smal in v.ankers:
+            ankers.setdefault(smal, {}).setdefault(v.pub.referentie, (set(), set()))[0].add(breed)
+            ankers.setdefault(breed, {}).setdefault(v.pub.referentie, (set(), set()))[1].add(smal)
+    uit = {v.pub.referentie: {} for v in verslagen}
+    for post, per_verslag in ankers.items():
+        if begrippen.soort(post):
+            continue
+        soorten = {ref: begrippen.verankerd(*a) for ref, a in per_verslag.items()}
+        for ref, (soort, _) in soorten.items():
+            if soort:
+                uit[ref][post] = Bewijs(soort)
+        geraakt = set().union(*(g for _, g in soorten.values()))
+        bron = next((v for v in verslagen if soorten.get(v.pub.referentie, (None,))[0]), None)
+        if len(geraakt) != 1 or bron is None or not _zelfde_begrip(post, bron, verslagen):
+            continue
+        anker = tuple(sorted(t for a in per_verslag[bron.pub.referentie] for t in a))
+        for v in verslagen:
+            uit[v.pub.referentie].setdefault(post, Bewijs(*geraakt, bron, anker))
+    return uit
+
+
+def _zelfde_begrip(post, bron, verslagen):
+    """Of `bron` en een ander verslag voor een gedeelde periode hetzelfde bedrag melden, en geen twee verslagen een ander."""
+    gemeld = {}
+    for v in verslagen:
+        for periode, feiten in v.perioden.items():
+            if (bedrag := feiten.get(post, (None,))[0]) is not None:
+                gemeld.setdefault(periode, {})[v.pub.referentie] = bedrag
+    return (all(len(set(b.values())) == 1 for b in gemeld.values())
+            and any(bron.pub.referentie in b and len(b) > 1 for b in gemeld.values()))
 
 
 class Deel(NamedTuple):
@@ -44,6 +101,7 @@ class Deel(NamedTuple):
     bronnen: tuple            # (begrip, bedrijfsonderdeel of None, gemeld bedrag, gewicht): waaruit het bedrag volgt
     rest: bool = False        # wat overblijft van de post na aftrek van de afzonderlijk gemelde delen
     in_mogelijk: bool = False # zit in een post die al bij de bovengrens telt
+    bewijs: Bewijs | None = None # waarom een eigen begrip deze soort heeft
 
 
 def balansrollen(tabel, staten, totaal):
@@ -87,9 +145,9 @@ def _sluit(cal, wortel, vermogen, feiten, per_onderdeel):
     return waarden, onderdelen
 
 
-def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
+def opbouw(begrippen, feiten, staten, eigen, per_onderdeel, kort, weerlegd):
     """(delen, waarden) van alle verplichtingen, of met `kort` van de kortlopende; Open als hun rekenrelaties niet sluiten.
-    Een uitsplitsing van een post in `weerlegd` telt niet."""
+    `eigen`: de bewezen soort van eigen begrippen (`eigen_begrippen`). Een uitsplitsing van een post in `weerlegd` telt niet."""
     tabel, reden = begrippen.tabel, GEEN_RELATIES
     for cal in balansrollen(tabel, staten, "passiva"):
         posten = bereik(cal, [tabel["passiva"]])
@@ -99,7 +157,7 @@ def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
             continue
         try:
             waarden, onderdelen = _sluit(cal, wortel, begrippen.eigen_vermogen, feiten, per_onderdeel)
-            balans = _Balans(begrippen, feiten, staten, ankers, cal, waarden, onderdelen, weerlegd)
+            balans = _Balans(begrippen, feiten, staten, eigen, cal, waarden, onderdelen, weerlegd)
             return balans.verdeel(wortel, kort), waarden
         except Open as fout:
             reden = str(fout)
@@ -107,30 +165,22 @@ def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
 
 
 class _Balans:
-    def __init__(self, begrippen, feiten, staten, ankers, cal, waarden, onderdelen, weerlegd):
-        self.weerlegd = weerlegd
+    def __init__(self, begrippen, feiten, staten, eigen, cal, waarden, onderdelen, weerlegd):
+        self.weerlegd, self.eigen = weerlegd, eigen
         self.b, self.feiten, self.cal, self.waarden, self.onderdelen = begrippen, feiten, cal, waarden, onderdelen
         self.andere = [c for _, (_, c) in sorted(staten.items()) if c is not cal]
-        self.breder, self.smaller = {}, {}
-        for breed, smal in ankers:
-            self.breder.setdefault(smal, set()).add(breed)
-            self.smaller.setdefault(breed, set()).add(smal)
 
-    def _soort(self, post, ouder):
-        b, breder, smaller = self.b, self.breder.get(post, set()), self.smaller.get(post, set())
-        for soort, groep in ((UITGESLOTEN, b.uitgesloten), (ZEKER, b.financieel)):
-            if post in groep:
-                return soort
-        for soort, groep in ((UITGESLOTEN, b.uitgesloten), (ZEKER, b.financieel)):
-            # Een eigen begrip dat posten samenvoegt, is volgens ESEF aan elk daarvan verankerd.
-            if breder & groep or (smaller and smaller <= groep):
-                return soort
-        # Een eigen post onder de financiële verplichtingen kan een verzamelpost zijn, met bijvoorbeeld beloningen. Dat is alleen
-        # uitgesloten als de overige posten in dezelfde som een eigen standaardpost hebben, naast handelsschulden en derivaten.
-        naast = {t for t in self.cal.get(ouder, {}) if self.waarden.get(t)}
-        if (breder and breder <= b.subtotaal and naast & b.financieel_overig and naast & b.derivaten
-                and any(self.waarden.get(t) for t in b.handelsschulden)):
-            return ZEKER
+    def _soort(self, post):
+        """De soort volgens de koppeltabel, of die van een eigen begrip als zijn eigen rekenrelaties haar niet tegenspreken."""
+        if (soort := self.b.soort(post)) or post not in self.eigen:
+            return soort
+        soort = self.eigen[post].soort
+        for cal in (self.cal, *self.andere):
+            for t in bereik(cal, [post]) - {post}:
+                ander = self.b.soort(t) or (self.eigen[t].soort if t in self.eigen else None)
+                if ander not in (None, soort) and self.feiten.get(t, (None,))[0]:
+                    return None
+        return soort
 
     def _bronnen(self, post, gewicht=1):
         """De gemelde feiten achter een post: haar eigen bedrag, dat per bedrijfsonderdeel of dat van haar delen."""
@@ -140,20 +190,20 @@ class _Balans:
             return ((post, None, self.feiten[post][0], gewicht),)
         return tuple(b for kind, g in self.cal.get(post, {}).items() for b in self._bronnen(kind, gewicht * g))
 
-    def verdeel(self, post, kort, ouder=None):
+    def verdeel(self, post, kort):
         bedrag = self.waarden.get(post)
         if bedrag is None or post in self.b.eigen_vermogen:
             return []
         kort = kort or post in self.b.kortlopend
-        soort = self._soort(post, ouder)
+        soort = self._soort(post)
         if soort is None and post in self.cal:
-            return [deel for kind in self.cal[post] for deel in self.verdeel(kind, kort, post)]
+            return [deel for kind in self.cal[post] for deel in self.verdeel(kind, kort)]
         if bedrag < 0 and soort != UITGESLOTEN:
             raise Open("De balans meldt een negatieve verplichting. De grenzen zijn dan niet te bepalen.")
         if not bedrag:
             return []
         if soort:
-            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))]
+            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post), bewijs=self.eigen.get(post))]
         return self._uitsplitsing(post, bedrag, kort, post, frozenset((post,)))
 
     def _uitsplitsing(self, post, bedrag, kort, balanspost, pad):
@@ -173,8 +223,8 @@ class _Balans:
             af = tuple((t, None, w, -1) for t, (w, _) in gemeld.items() if w)
             delen = [Deel(post, rest, MOGELIJK, kort, balanspost, self._bronnen(post) + af, rest=True)] if rest > marge else []
             for kind, (waarde, _) in gemeld.items():
-                if soort := self._soort(kind, post):
-                    delen.append(Deel(kind, waarde, soort, kort, balanspost, self._bronnen(kind)))
+                if soort := self._soort(kind):
+                    delen.append(Deel(kind, waarde, soort, kort, balanspost, self._bronnen(kind), bewijs=self.eigen.get(kind)))
                 elif waarde:
                     delen += self._uitsplitsing(kind, waarde, kort, balanspost, pad | {kind})
             beste = min((beste, delen), key=lambda d: sum(x.bedrag for x in d if x.soort == MOGELIJK))

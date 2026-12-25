@@ -15,6 +15,8 @@ _GEEN = "Het verslag meldt geen brutorente en geen totale financieringslasten in
 _SALDO = "Het verslag meldt alleen een saldo van rentelasten en rentebaten."
 _ZONDER_LEASE = ("Het verslag meldt geen brutorente en geen totale financieringslasten. De betaalde rente telt niet, omdat de "
                  "betaalde leaserente geen eigen post heeft.")
+_ONBEWEZEN = ("Naast deze rente staat in hetzelfde saldo een eigen last van het bedrijf. Geen verslag bewijst dat dit rente op leases "
+              "is. Die last telt daarom niet mee.")
 
 
 def _in_winststaat(tabel, feiten, staten):
@@ -44,20 +46,43 @@ def _bedrag(feiten, post):
     return feiten.get(post, (None, None))[0]
 
 
-def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
+def _eigen(post):
+    return voorvoegsel(post) not in (IFRS, US_GAAP)
+
+
+def eigen_leaserente(tabel, verslagen):
+    """De eigen begrippen die leaserente zijn: over elke gedeelde periode meldt een ander verslag hetzelfde bedrag onder het
+    standaardbegrip voor leaserente. Beide staan in de som met de rentelast; een deelbedrag uit de toelichting telt niet."""
+    standaard, eigen = {}, {}
+    for v in verslagen:
+        naast = {t for _, cal in v.staten.values() for delen in cal.values() if delen.keys() & set(tabel["rentelasten"]) for t in delen}
+        for periode, feiten in v.perioden.items():
+            for t in naast:
+                if (bedrag := _bedrag(feiten, t)) and t in tabel["leaserente"]:
+                    standaard.setdefault(periode, set()).add(bedrag)
+                elif bedrag and _eigen(t):
+                    eigen.setdefault(t, set()).add((periode, bedrag))
+    gedeeld = {t: [w in standaard[p] for p, w in bedragen if p in standaard] for t, bedragen in eigen.items()}
+    return frozenset(t for t, gelijk in gedeeld.items() if gelijk and all(gelijk))
+
+
+def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False, eigen_lease=frozenset()):
     """{soort, posten: [(begrip, bedrag)], uitleg} of {reden}. `leaserente`: de bewezen post voor betaalde leaserente.
-    `saldo`: de betaalde rente van deze onderneming is een saldo (`betaalt_saldo`)."""
+    `saldo`: de betaalde rente van deze onderneming is een saldo (`betaalt_saldo`). `eigen_lease`: eigen posten die
+    bewezen leaserente zijn (`eigen_leaserente`)."""
     regels = _in_winststaat(tabel, feiten, staten)
     bruto = {post: ouder for post, ouder, _ in regels if post in tabel["rentelasten"] and _bedrag(feiten, post) is not None}
     if bruto:
-        posten = dict.fromkeys(bruto)
+        posten, onbewezen = dict.fromkeys(bruto), False
         for post, ouder, gewicht in regels:
-            # Naast de brutorente in dezelfde som: de leaserente, of een andere last in het saldo van rente.
-            eigen = voorvoegsel(post) not in (IFRS, US_GAAP)
-            if ouder in bruto.values() and _bedrag(feiten, post) is not None and (
-                    post in tabel["leaserente"] or (eigen and gewicht < 0 and ouder in tabel.get("rentesaldo", ()))):
+            # Naast de brutorente in dezelfde som telt alleen de leaserente mee. Dat een last daar staat, bewijst niet dat zij rente is.
+            if post in bruto or ouder not in bruto.values() or not _bedrag(feiten, post):
+                continue
+            if post in tabel["leaserente"] or post in eigen_lease:
                 posten[post] = None
-        return {"soort": BRUTO, "posten": [(p, abs(_bedrag(feiten, p))) for p in posten], "uitleg": None}
+            elif _eigen(post) and gewicht < 0 and ouder in tabel.get("rentesaldo", ()):
+                onbewezen = True
+        return {"soort": BRUTO, "posten": [(p, abs(_bedrag(feiten, p))) for p in posten], "uitleg": _ONBEWEZEN if onbewezen else None}
     elders = {t: abs(w) for t in tabel["rentelasten"] if (w := _bedrag(feiten, t)) is not None}
     if len(set(elders.values())) == 1:
         post, bedrag = next(iter(elders.items()))
