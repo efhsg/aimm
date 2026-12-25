@@ -83,27 +83,30 @@ export function voegIn(editor: Editor, deel: string | JSONContent) {
     : [...voor ? [{ type: "text", text: voor }] : [], deel, ...na ? [{ type: "text", text: na }] : []]).run();
 }
 
-/** Voeg blokken toe tussen de alinea's; staat de cursor midden in een alinea, dan loopt haar tekst na de blokken door.
-    Een aanname, lijst of eigen citaat blijft heel: daar volgen de blokken na. De cursor staat daarna in of achter het laatste blok. */
+/** Voeg blokken toe waar de cursor staat; midden in een alinea loopt haar tekst na de blokken door. In een lijst blijven zij bij het punt
+    van de cursor. Een aanname blijft heel: daar volgen de blokken na. De cursor staat daarna in of achter het laatste blok. */
 export function voegBlokkenIn(editor: Editor, blokken: JSONContent[]) {
   editor.chain().focus().command(({ tr, state }) => {
     const { $to, to } = tr.selection;
-    let plek = to;
-    if ($to.depth === 1 && $to.parent.type.name === "paragraph") {
+    const knopen = blokken.map(blok => state.schema.nodeFromJSON(blok));
+    const inAanname = Array.from({ length: $to.depth }, (_, i) => i + 1).find(diepte => $to.node(diepte).type.name === "aanname");
+    let plek = to, tot = to;
+    if (inAanname) plek = tot = $to.after(inAanname);
+    else if ($to.parent.isTextblock) {
       const { size } = $to.parent.content;
-      if (!size || $to.parentOffset === 0) plek = $to.before(1);
-      else if ($to.parentOffset === size) plek = $to.after(1);
+      // Een lijstpunt begint altijd met zijn eigen alinea.
+      const eersteVanPunt = $to.node(-1).type.name === "listItem" && $to.index(-1) === 0;
+      if (!size && !eersteVanPunt) [plek, tot] = [$to.before(), $to.after()];
+      else if ($to.parentOffset === size) plek = tot = $to.after();
+      else if ($to.parentOffset === 0 && !eersteVanPunt) plek = tot = $to.before();
       else {
         tr.split(to);
-        plek = to + 1;
+        plek = tot = to + 1;
       }
-    } else if ($to.depth > 0) plek = $to.after(1);
-    const leeg = $to.depth === 1 && !$to.parent.content.size;
-    const knopen = blokken.map(blok => state.schema.nodeFromJSON(blok));
-    tr.replaceWith(plek, leeg ? plek + $to.parent.nodeSize : plek, knopen);
+    }
+    tr.replaceWith(plek, tot, knopen);
     const einde = plek + knopen.reduce((som, knoop) => som + knoop.nodeSize, 0);
-    const laatste = knopen.at(-1)!;
-    if (laatste.isAtom) {
+    if (knopen.at(-1)!.isAtom) {
       // Achter een citaat is altijd plaats om te schrijven.
       if (!tr.doc.resolve(einde).nodeAfter?.isTextblock) tr.insert(einde, state.schema.nodes.paragraph!.create());
       tr.setSelection(TextSelection.create(tr.doc, einde + 1));

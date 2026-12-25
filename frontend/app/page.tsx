@@ -52,7 +52,7 @@ export default function Start() {
 }
 
 function Aandelen() {
-  const adresdelen = useSearchParams();
+  const adresdelen = useSearchParams()!; // Alleen buiten de map app is dit leeg.
   const tabblad = adresdelen.has("prijs") ? "prijs" : "verdienkracht";
   const selectie = adresdelen.get(tabblad);
   const router = useRouter();

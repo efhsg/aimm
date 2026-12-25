@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
 import { dag, dagen, gemeld, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { useTekstvorm } from "./tekstvorm";
-import { BEWIJS, cijfer } from "./cijferkenmerk";
+import { BEWIJS, cijfer, type Uit } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
 
 export type Feit = {
@@ -79,7 +79,7 @@ export function Prijsbedragen({ titel, children }: { titel: string; children: Re
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, uit, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
@@ -87,10 +87,11 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   grondslag?: boolean;
   /** Hoe het bedrag is vastgesteld. */
   status?: "gerapporteerd" | "berekend" | "afgeleid uit meerdere posten" | false;
+  uit?: Uit;
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr {...cijfer(naam, "", { status: bedrag ? status : "open" })}>
+  return <tr {...cijfer(naam, "", { uit, status: bedrag ? status : "open" })}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}

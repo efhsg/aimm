@@ -6,7 +6,8 @@ letterlijk in het antwoord van de genoemde beurt staat, een cijfer alleen bij de
 
 import re
 from dataclasses import dataclass
-from html import unescape
+
+from markdown_it import MarkdownIt
 
 
 class Opdrachtfout(ValueError):
@@ -103,7 +104,7 @@ class _Vertaling:
         if not beurt or (beurt["nummer"], beurt["rol"]) != (citaat["nummer"], citaat["rol"]):
             raise Opdrachtfout("Een citaat verwijst naar een beurt die niet in dit gesprek staat. Verwijder het of citeer opnieuw.")
         if not _staat_in(citaat["passage"], beurt["antwoord"]):
-            raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Verwijder het of citeer opnieuw.")
+            raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Citeer opnieuw, met hele woorden en een teken als ≈, of verwijder het.")
         self.verwijst = True
         historie = " Historie: dat antwoord berustte op andere cijfers of een andere periode dan dit bericht." if beurt["historie"] else ""
         return (f"[Citaat van AI-rol {beurt['rol']}, uit het antwoord op vraag {beurt['nummer']} in dit gesprek.{historie}]\n"
@@ -130,20 +131,30 @@ class _Vertaling:
 
 # ------------------------------------------------------------ een passage in een antwoord
 
-def _kaal(tekst):
-    return re.sub(r"[\s|]+", " ", re.sub(r"[*_`~\\]", "", tekst)).strip()
+_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
 
 def _gelezen(antwoord):
-    """Het antwoord zoals de belegger het leest: zonder de opmaak van Markdown."""
-    # Codehekken en regels zonder letter of cijfer, zoals een lijn of de kop van een tabel, zijn opmaak.
-    tekst = re.sub(r"^(?:```.*|[^\w\n]+)$", "", antwoord, flags=re.M)
-    tekst = re.sub(r"^(?:[ \t]*(?:>|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}[ \t]))+", "", tekst, flags=re.M)
-    tekst = re.sub(r"!?\[([^\[\]]*)\]\([^()\s]*(?:\s+\"[^\"]*\")?\)", r"\1", tekst)
-    return _kaal(unescape(re.sub(r"<(https?:[^>\s]+)>", r"\1", tekst)))
+    """Het antwoord zoals de belegger het leest: zonder opmaak, met elk ander teken en een | tussen de cellen van een tabel."""
+    delen = []
+    for deel in _MARKDOWN.parse(antwoord):
+        if deel.type == "inline":
+            delen.append(_leesbaar(deel.children))
+        elif deel.type in ("fence", "code_block"):
+            delen.append(deel.content)
+        elif deel.type in ("td_close", "th_close"):
+            delen.append("|")
+        elif deel.type == "tr_close":
+            delen.pop()
+    return " ".join(" ".join(delen).split())
+
+
+def _leesbaar(delen):
+    return "".join(" " if d.type in ("softbreak", "hardbreak") else _leesbaar(d.children) if d.type == "image" else d.content for d in delen)
 
 
 def _staat_in(passage, antwoord):
-    """Of de passage woordelijk en met hele woorden en getallen in het antwoord staat."""
-    kern = _kaal(re.sub(r"^- ", "", passage, flags=re.M))
-    return bool(kern) and re.search(rf"(?<![\w+\-−–])(?<!\d[.,]){re.escape(kern)}(?!\w)(?![.,]\d)", _gelezen(antwoord)) is not None
+    """Of de passage woordelijk in het antwoord staat, met hele woorden en getallen en met het teken dat een getal begrenst."""
+    kern = " ".join(re.sub(r"^- ", "", passage, flags=re.M).split())
+    grens = r"(?<![\w+\-−–~≈≤≥<>±])(?<![~≈≤≥<>±] )(?<!\d[.,])", r"(?!\w)(?![.,]\d)(?! ?%)"
+    return bool(kern) and re.search(grens[0] + re.escape(kern) + grens[1], _gelezen(antwoord)) is not None

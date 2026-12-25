@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { uitBasis, type Basisinhoud } from "../cijferpakket";
+import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
 import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { Slotkoersbron } from "../prijstabel";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
+import { leesHtml } from "../tekstvorm";
 import { achterstand } from "../verslagmelding";
-import type { Basis } from "./gegevens";
+import type { Uit } from "../cijferkenmerk";
 import { KAARTEN, type Kaart } from "./kaarten";
 
 /** Eén cijfer zoals zijn kaart het toont: waarde, eenheid en status in de woorden van de kaart. `toelichting` zegt hoe het volgens de
@@ -26,11 +27,22 @@ export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers
   ];
 }
 
-/** Elk cijfer dat de kaarten bij deze vastgelegde cijfers aanwijzen. */
-export function cijferlijst({ inhoud }: Basis, periode: number): Cijfer[] {
+/** Het hele pakket van een gesprek: de tekst en de betekenis van elk cijfer daarin, uit dezelfde vastgelegde uitkomsten. */
+export type Gesprekspakket = { pakket: string; cijfers: Cijfer[] };
+export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspakket {
   const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
-  return vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) =>
-    leesCijfers(new DOMParser().parseFromString(renderToStaticMarkup(deel), "text/html").body, kaart).map(([cijfer]) => cijfer));
+  const kaarten = vasteKaarten(inhoud, periode, alleKoersen).map(([kaart, deel]) => [kaart, leesCijfers(leesHtml(renderToStaticMarkup(deel)), kaart)] as const);
+  const gevonden = new Map(kaarten.flatMap(([, cijfers]) => cijfers).map(deel => [deel[0].id, deel]));
+  const metInvoer = ([cijfer, element]: [Cijfer, HTMLElement]): Cijfer => {
+    const uit: Uit = JSON.parse(element.dataset.uit ?? "[]");
+    const invoer = uit.map(([kaart, begrip, jaar = ""]) => gevonden.get(sleutel(kaart, begrip, jaar))).filter(deel => !!deel);
+    const delen = invoer.map(metInvoer);
+    // Wat voor elk gebruikt cijfer geldt, staat er eenmaal.
+    const samen = delen.length > 1 ? delen[0]!.toelichting.filter(regel => delen.every(c => c.toelichting.includes(regel))) : [];
+    return { ...cijfer, toelichting: [...new Set([...delen.flatMap(c => [`Uit ${cijfernaam(c)}: ${c.tekst}`,
+      ...c.toelichting.filter(regel => !samen.includes(regel)).map(regel => `${cijfernaam(c)} · ${regel}`)]), ...samen, ...cijfer.toelichting])] };
+  };
+  return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gevonden.values()].map(metInvoer) };
 }
 
 /** De cijfers binnen één getoonde kaart, elk met het element waar het staat. */
@@ -38,7 +50,7 @@ export function leesCijfers(wortel: Element, kaart: Kaart) {
   const gezien = new Map<string, string[]>();
   return [...wortel.querySelectorAll<HTMLElement>("[data-cijfer]")].flatMap((element): [Cijfer, HTMLElement][] => {
     const cijfer = lees(element, KAARTEN[kaart][1]);
-    const id = `${kaart}|${cijfer.begrip}|${cijfer.jaar}`;
+    const id = sleutel(kaart, cijfer.begrip, cijfer.jaar);
     const eerder = gezien.get(id) ?? [];
     if (eerder.includes(cijfer.tekst)) return [];
     gezien.set(id, [...eerder, cijfer.tekst]);
@@ -46,6 +58,8 @@ export function leesCijfers(wortel: Element, kaart: Kaart) {
     return [[{ ...cijfer, id: eerder.length ? `${id}|${eerder.length + 1}` : id }, element]];
   });
 }
+
+const sleutel = (kaart: Kaart, begrip: string, jaar: number | string) => `${kaart}|${begrip}|${jaar}`;
 
 function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
   const { cijfer: begrip = "", jaar = "", tekst: eigen, status, voorbehoud } = element.dataset;
@@ -62,7 +76,19 @@ function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
   const vastgesteld = status ?? herkomst?.status;
   const metStatus = vastgesteld && !(status ? zin.includes(status) : /gerapporteerd|afgeleid|geschat|berekend|open/.test(zin)) ? `${zin} · ${vastgesteld}` : zin;
   // Alleen wat binnen dit cijfer staat telt: het cijfer zelf kan in een lijst of een uitklapdeel van de kaart staan.
-  const uitleg = [...element.querySelectorAll(":scope details p:not([data-bewijspost], [data-bewijspost] p, :scope li p, :scope details details p)")].map(uitlegregel);
+  const uitleg = [...element.querySelectorAll("details p")].flatMap(p => {
+    // Alleen wat binnen dit cijfer staat telt: het cijfer zelf kan in een lijst of een uitklapdeel van de kaart staan.
+    const boven: HTMLElement[] = [];
+    for (let e = p as HTMLElement; e !== element; e = e.parentElement!) boven.push(e);
+    const [eigen, ...hoger] = boven.filter(e => e.nodeName === "DETAILS");
+    if (!eigen || boven.slice(0, boven.indexOf(eigen)).some(e => e.nodeName === "LI") || boven.some(e => e.dataset.bewijspost !== undefined)) return [];
+    const blok = boven.find(e => e.dataset.status || e.dataset.eenheid)?.dataset;
+    const regel = uitlegregel(p);
+    if (blok?.eenheid && regel === `${p.querySelector("strong")?.textContent} · ${blok.eenheid}`) return [];
+    if (!hoger.length) return [regel];
+    // Van een gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich.
+    return !blok?.status || blok.status === "gerapporteerd" ? [] : [`${plat(eigen.querySelector("summary")!)[0]} · ${regel}`];
+  });
   return { kaart, begrip, jaar, tekst: /≈/.test(metStatus) && !/geschat/.test(metStatus) ? `${metStatus} · geschat` : metStatus,
     toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? [`Voorbehoud · ${voorbehoud}`] : []])].filter(Boolean) };
 }

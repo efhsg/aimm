@@ -4,7 +4,8 @@
 
 Ik verrijk mijn vraag in één editor met een rol, een vaste vraag, mijn aanname, een cijfer en een citaat. **Wat stuur ik mee?**
 toont de vraag precies zoals de specialist haar krijgt. Een cijfer houdt zijn eenheid, status, herleiding en voorbehoud. Een
-citaat houdt zijn afzender. Wat niet meer klopt, houdt het versturen tegen; mijn concept blijft staan.
+citaat houdt zijn afzender. Wat niet meer klopt, houdt het versturen tegen; mijn concept blijft staan. De server leidt de
+betekenis van elk cijfer af uit de vastgelegde cijfers en neemt haar niet over uit de browser.
 
 ## Waar elke beslissing staat
 
@@ -14,17 +15,45 @@ citaat houdt zijn afzender. Wat niet meer klopt, houdt het versturen tegen; mijn
 | Hoe de specialist een aanname, citaat en cijfer moet lezen | `duiding/dialoog.md`, onder **Verwijzingen** |
 | De vragen achter `/toets` en `/verklaar` | `duiding/opdrachten.md`, gekeurd bij de build |
 | Welke cijfers te kiezen zijn | De kaart zelf, met `cijfer(…)` uit `frontend/app/cijferkenmerk.ts` |
+| Op welke cijfers een cijfer rust | De kaart zelf, met `uit` in dezelfde `cijfer(…)` |
 | Waarde, eenheid, status en herkomst van een cijfer | `frontend/app/dialoog/cijfers.tsx`, gelezen uit dezelfde weergave als het scherm |
+| Uit welke vastgelegde cijfers het pakket komt | De applicatie, `rapporteer` in `backend/aimm/dialoog.py` |
+| Waar Rapportage het pakket voor de server maakt | `frontend/pages/api/gesprekspakket.ts` |
 | De keuzelijsten en **Vraag de tegenstem** | `frontend/app/dialoog/verrijking.tsx` |
 
 - Er is geen tweede lijst met cijfers. Een kaart die een cijfer aanwijst, brengt het vanzelf in de keuzelijst.
 - De voorvertoning rekent de vraag niet zelf uit. Zij toont de tekst van de server.
-- De server kan de cijfers van Rapportage niet narekenen. Hij krijgt hun betekenis bij het bericht, zoals al gold voor het
-  cijferpakket. Hij eist dat het ingevoegde cijfer daarmee, met de gegevensversie en met de periode overeenkomt. Een citaat
-  controleert hij wel volledig zelf.
+- De browser stuurt alleen verwijzingen, de basis en de periode. De applicatie geeft de vastgelegde uitkomsten aan
+  Rapportage, die er met dezelfde kaarten het pakket en de betekenis van elk cijfer van maakt.
 - `docs/ontwerp/dialoog/design.md` klopt al met deze bouw en is niet gewijzigd.
 
-## Gezien in de browser
+## Herstel na review 1
+
+| Bevinding | Foute aanname | Waar zij besliste | Nu |
+|---|---|---|---|
+| R1-F1 | Wat de browser tweemaal hetzelfde zegt, klopt. | `Beurt` en `stel_op` in `dialoog.py`, de cijfertoets in `vraag.py`, het verzoek in `index.tsx` | De velden `pakket` en `cijfers` zijn weg uit het verzoek. De server toetst aan het pakket uit de vastgelegde cijfers. |
+| R1-F2 | Alles over een cijfer staat binnen zijn eigen HTML-element. | `cijfers.tsx`, en elke kaart met een cijfer dat op andere cijfers rust | De kaart noemt de onderliggende cijfers met `uit`. Hun waarde, status, berekening en voorbehoud gaan mee, ook over meer lagen. |
+| R1-F3 | Opmaaktekens hebben nooit betekenis. | De citaatcontrole in `vraag.py`, de selectie in `antwoord.tsx` | Een Markdown-lezer bepaalt wat opmaak is. `~`, `≈`, `−`, `±`, `<`, `>` en `%` tellen mee en een los stuk van een getal is geen citaat. |
+| R1-F4 | Een id wijst één herkomst aan, ongeacht gegevensversie en periode. | `index.tsx` en `bewijs.tsx` | De herkomst opent met de basis en periode van het gekozen cijfer. Is het cijfer daar niet met dezelfde tekst, dan zegt AIMM dat. |
+| R1-F5 | Een blok hoort na de hele lijst. | `voegBlokkenIn` in `verwijzingen.tsx` | Het blok komt op de cursor, binnen het lijstpunt. |
+
+De vijf gevallen zijn herhaald in Chromium met de testdienst:
+
+- **Ahold, schatting.** Bij het aantal van 2025 staan de deling 2.264 / 2,50, het bereik 903,6–907,6 miljoen en de aanname over
+  vergoedingen in de voorvertoning. De bewaarde modelinvoer was er gelijk aan.
+- **Shell, bedrijfsresultaat.** De groei 22.283 → 27.582 (+23,8%) noemt voor beide jaren de posten Revenue, Operating Expense en
+  Interest Expense, de berekening en de controle, met de aftrek van `InterestAndOtherIncome`.
+- **Vervalste verwijzing.** Een cijfer als “rechtstreeks gerapporteerd”, met een gelijkluidende tweede beschrijving, geeft een
+  weigering. Dat geldt ook voor een andere basis of periode. Een meegestuurd vals pakket verandert de opdracht niet.
+- **Citaat.** `De marge is 5%` wordt geweigerd als het antwoord `~5%` zegt, ook als alleen het teken ontbreekt. Er kwam geen beurt
+  bij en het concept bleef staan.
+- **Vervallen cijfer.** Na overstappen opent het oude cijfer zijn eigen vijfjaarsherkomst. Pas na **Kies opnieuw** opent de nieuwe.
+- **Lijst.** De aanname blijft tussen het eerste en tweede punt, ook halverwege een punt en in een leeg punt.
+
+De waarschuwing bij overstappen en het label Historie bij oude citaten werken nog. Bij Ahold, Shell, Nike en Bank of America
+heeft over vijf en tien jaar elk berekend of geschat cijfer een toelichting. Het pakket kost de server daar 0,1 tot 0,5 seconde.
+
+## Gezien in de browser bij de eerste bouw
 
 AD.AS uit `loop-65` nr. 2, vijf jaar, met de testdienst in Chromium.
 
@@ -68,6 +97,11 @@ citeren is. De proefscripts staan niet in Git. Er is geen automatische test toeg
 
 ## Grenzen
 
+- Zonder de webcontainer werken voorvertoning en verzending niet. De server zegt dat en bewaart niets.
+- `/api/gesprekspakket` in de webcontainer vraagt geen aanmelding. Het rekent alleen om wat het krijgt en leest of bewaart niets.
+- Kan een latere versie van AIMM oude vastgelegde cijfers niet meer lezen, dan vraagt de server om over te stappen. Eerdere
+  beurten blijven leesbaar.
+- Een nieuw afgeleid cijfer op een kaart krijgt alleen de onderliggende uitleg als de kaart `uit` invult. Niets dwingt dat af.
 - Hoe Codex zelf op aannames, citaten en cijfers reageert, is niet gezien. Ook een echte telefoon is niet geprobeerd.
 - Alleen cijfers met een eigen plek op een kaart zijn te kiezen. Conclusies en grafiekpunten zonder bedrag niet.
 - Een getal dat ik zelf typ of met een openingsvraag invoeg, is gewone tekst en wordt niet gecontroleerd.

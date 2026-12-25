@@ -99,14 +99,15 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
   const verloop = heeftVerloop(jaren);
   const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
+  const perJaarTekst = `Kas na leases en rente tegenover groepswinst per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
+    `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
+      j.open ? ", conclusie open" : ""}`}`).join(". ")}.`;
   return <Tegel naam="Kas na leases en rente / groepswinst" periode={bereik(mee)} link={["#kas", "Van winst naar kas"]}
-    kenmerk={cijfer("Kas na leases en rente / groepswinst", bereik(mee), { status: kas.verhouding ? "berekend" : "open",
-      voorbehoud: "Som van de kas na leases en rente gedeeld door de som van de groepswinst over de jaren die meetellen." })}
+    kenmerk={cijfer("Kas na leases en rente / groepswinst", bereik(mee), { uit: mee.slice(-1).map(j => ["kas", "Kas na leases en rente", j]), status: kas.verhouding ? "berekend" : "open",
+      voorbehoud: `Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen. ${perJaarTekst}` })}
     getal={kas.verhouding ? <strong>{kas.grens && <small>{kas.grens.soort} </small>}{circa(markeringen)}{punt(kas.verhouding)}%</strong> : ontbreekt}
     beeld={verloop && <AlleenScherm>
-      <Minigrafiek jaren={jaren} label={`Kas na leases en rente tegenover groepswinst per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
-        `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
-          j.open ? ", conclusie open" : ""}`}`).join(". ")}.`}/>
+      <Minigrafiek jaren={jaren} label={perJaarTekst}/>
       <small className="muted" data-naam="">punt is kas, streep is winst</small>
     </AlleenScherm>}
     vergelijking={kas.per_jaar ? <>{oordeel && <>{oordeel}<br/></>}<b>Per jaar:</b> {perJaar(kas.per_jaar)}</> : oordeel}

@@ -3,7 +3,7 @@ import type { Editor, JSONContent } from "@tiptap/react";
 import type { Duiding } from "../duiding";
 import { TEGENSTEM } from "../tegenstem";
 import { geselecteerd, zinnen, type Passage } from "./antwoord";
-import { cijferlijst, cijfernaam, type Cijfer, type Cijferverwijzing } from "./cijfers";
+import { cijfernaam, type Cijfer, type Cijferverwijzing } from "./cijfers";
 import type { Getypt } from "./editor";
 import type { Basis, Beurt } from "./gegevens";
 import { Keuzelijst, type Keuze, type Toetsen } from "./keuzelijst";
@@ -14,8 +14,8 @@ type Soort = "invoegen" | "rol" | "opdracht" | "cijfer" | "citaat";
 type Menu = { soort: Soort; getypt?: Getypt; /** Het vervallen cijfer dat ik opnieuw kies. */ vervang?: Cijferverwijzing };
 
 /** De verrijking van het concept: rol, opdracht, aanname, cijfer, citaat en de snelkeuze voor de tegenstem. Geen keuze verstuurt iets. */
-export function useVerrijking({ editor, inhoud, basis, periode, beurten, duiding, opening, kiesRol, verloop }: {
-  editor: RefObject<Editor | null>; inhoud?: JSONContent; basis?: Basis; periode: number; beurten: Beurt[]; duiding: Duiding;
+export function useVerrijking({ editor, inhoud, basis, periode, cijfers, beurten, duiding, opening, kiesRol, verloop }: {
+  editor: RefObject<Editor | null>; inhoud?: JSONContent; basis?: Basis; periode: number; /** De cijfers van het gesprekspakket, zodra zij er zijn. */ cijfers?: Cijfer[]; beurten: Beurt[]; duiding: Duiding;
   /** De openingsvraag; zonder `doe` kan zij nog niet. */ opening: { tekst: string; doe?: () => void };
   kiesRol: (rol: string) => void; verloop: RefObject<HTMLElement | null>;
 }) {
@@ -33,14 +33,10 @@ export function useVerrijking({ editor, inhoud, basis, periode, beurten, duiding
   }, []);
 
   const gekozen = useMemo(() => verwijzingen<Cijferverwijzing>(inhoud, "cijfer"), [inhoud]);
-  const nodig = gekozen.length > 0 || menu?.soort === "cijfer";
-  const cijfers = useMemo(() => {
-    if (!basis || !nodig) return undefined;
-    try { return cijferlijst(basis, periode); } catch { return []; }
-  }, [basis, periode, nodig]);
   const betekenis = (c: Cijferverwijzing) => c.basis === basis?.kenmerk && c.periode === periode
     ? cijfers?.find(d => d.id === c.id && d.tekst === c.tekst && d.kaart === c.kaart) : undefined;
-  const vervallen = basis && cijfers ? gekozen.find(c => !betekenis(c)) : undefined;
+  // Een andere versie of periode staat meteen vast; of de betekenis klopt pas als het pakket er is.
+  const vervallen = basis && gekozen.find(c => c.basis !== basis.kenmerk || c.periode !== periode || cijfers && !betekenis(c));
 
   const sluit = () => {
     gesloten.current = menu?.getypt?.van;
@@ -103,7 +99,7 @@ export function useVerrijking({ editor, inhoud, basis, periode, beurten, duiding
       { sleutel: "opening", naam: opening.tekst, dicht: opening.doe ? undefined : "de cijfers laden nog", kies: () => { zetMenu(undefined); opening.doe!(); } },
       { sleutel: "aanname", naam: "Context toevoegen", bij: `een eigen blok, gelabeld ${AANNAME}`,
         kies: doe(e => voegBlokkenIn(e, [{ type: "aanname", content: [{ type: "paragraph" }] }])) },
-      { sleutel: "cijfer", naam: "Cijfer invoegen", bij: "zoek op kaart, begrip en jaar", dicht: basis ? undefined : "de cijfers laden nog", kies: () => zetMenu({ soort: "cijfer" }) },
+      { sleutel: "cijfer", naam: "Cijfer invoegen", bij: "zoek op kaart, begrip en jaar", dicht: cijfers ? undefined : "de cijfers laden nog", kies: () => zetMenu({ soort: "cijfer" }) },
       { sleutel: "citaat", naam: "Citeer antwoord", bij: passage ? "de geselecteerde passage" : "kies een zin, of selecteer zelf een passage",
         dicht: beurten.some(b => b.antwoord) ? undefined : "er is nog geen antwoord", kies: passage ? doe(e => citeer(e, passage)) : () => zetMenu({ soort: "citaat" }) },
     ] }),
@@ -122,10 +118,8 @@ export function useVerrijking({ editor, inhoud, basis, periode, beurten, duiding
   const open = menu && keuzes[menu.soort]();
 
   return {
-    /** De betekenis van elk ingevoegd cijfer, of niets zolang er een vervallen is of de cijfers nog laden. */
-    gebruikt: gekozen.length === 0 ? [] : !cijfers || vervallen ? undefined : [...new Map(gekozen.map(c => [c.id, betekenis(c)!])).values()],
     vervallen,
-    past: (c: Cijferverwijzing) => !basis || !cijfers || !!betekenis(c),
+    past: (c: Cijferverwijzing) => !basis || c.basis === basis.kenmerk && c.periode === periode && (!cijfers || !!betekenis(c)),
     kiesOpnieuw: (vervang: Cijferverwijzing) => zetMenu({ soort: "cijfer", vervang }), verwijder: (oud: Cijferverwijzing) => herstel(oud),
     toets: (event: KeyboardEvent) => !!menu?.getypt && !!lijst.current?.toets(event),
     typ(getypt?: Getypt) {

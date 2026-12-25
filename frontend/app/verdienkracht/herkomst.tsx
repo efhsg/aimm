@@ -105,7 +105,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
     </>}
     <Posten kop="Zit al in dit bedrag" feiten={h.onderdelen}/>
     <Posten kop="Gemeld, niet gebruikt" feiten={h.niet_gebruikt}/>
-    {h.bevestigd && h.bevestigd.length > 0 && <p>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
+    {h.bevestigd && h.bevestigd.length > 0 && <p {...BEWIJS}>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
 }
 

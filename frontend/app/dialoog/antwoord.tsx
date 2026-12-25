@@ -1,9 +1,10 @@
 import { memo } from "react";
-import Markdown from "react-markdown";
+import Markdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./dialoog.module.css";
 
-const UITBREIDINGEN = [remarkGfm];
+// Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door. Zo leest ook backend/aimm/duiding/vraag.py het antwoord.
+const UITBREIDINGEN = [[remarkGfm, { singleTilde: false }]] satisfies Options["remarkPlugins"];
 /** Wat AIMM aan het antwoord toevoegt, hoort niet in een citaat. */
 const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-toevoeging=""> ({children})</span>;
 
@@ -27,7 +28,7 @@ export const Antwoord = memo(function Antwoord({ tekst, kaarten, open, citeerbaa
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld. `null` na een klik zonder selectie in een antwoord. */
+/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met een teken als ≈ dat ervoor staat. `null` na een klik zonder selectie in een antwoord. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
   if (!selectie?.rangeCount) return undefined;
@@ -38,7 +39,7 @@ export function geselecteerd(): Passage | null | undefined {
   if (van(bereik.endContainer) !== antwoord) return undefined;
   const { startContainer: begin, endContainer: eind } = bereik;
   if (begin.nodeType === Node.TEXT_NODE && /\S/.test(begin.textContent![bereik.startOffset] ?? ""))
-    bereik.setStart(begin, begin.textContent!.slice(0, bereik.startOffset).search(/\S*$/));
+    bereik.setStart(begin, begin.textContent!.slice(0, bereik.startOffset).search(/([≈~≤≥<>±]\s*)?\S*$/));
   if (eind.nodeType === Node.TEXT_NODE && /\S/.test(eind.textContent![bereik.endOffset - 1] ?? ""))
     bereik.setEnd(eind, bereik.endOffset + /^\S*/.exec(eind.textContent!.slice(bereik.endOffset))![0].length);
   const passage = passagetekst(bereik.cloneContents());

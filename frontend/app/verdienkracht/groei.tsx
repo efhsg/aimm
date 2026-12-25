@@ -87,7 +87,7 @@ function Periode({ groei: alles, van, tot, reeksen }: { groei: Periodegroei; van
     <p className="muted">Groei van {van} naar {tot}{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
-      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { tekst: [groeitekst(groei) ?? groei.woorden ?? "open",
+      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: [groeitekst(groei) ?? groei.woorden ?? "open",
         beperkt(groei) && "beperkt vergelijkbaar", r.bedragen, r.status].filter(Boolean).join(" · "),
         voorbehoud: [groei.geschat && "De afronding in het verslag kan deze uitkomst merkbaar veranderen.", ...r.basis].filter(Boolean).join(" ") })}>
         <div><strong>{naam}</strong><small className="muted">{r.bedragen}</small><small className="muted">{r.status}</small></div>

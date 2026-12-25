@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
-import { pakkettekst, uitBasis } from "../cijferpakket";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
 import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
-import { cijfernaam, type Cijferverwijzing } from "./cijfers";
+import { cijfernaam, type Cijferverwijzing, type Gesprekspakket } from "./cijfers";
 import { Bericht, Schrijfvlak } from "./editor";
 import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
@@ -223,14 +222,25 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     schrijf(id, c => ({ ...c, ...deel }));
   }, [schrijf, id]);
 
-  const [pakket, gelezen, pakketfout] = useMemo(() => {
-    if (!basis) return [undefined, undefined, ""];
-    try {
-      return [pakkettekst(uitBasis(basis.inhoud, periode)), bestek(basis.inhoud, periode), ""];
-    } catch {
-      return [undefined, undefined, "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."];
-    }
+  const gelezen = useMemo(() => {
+    try { return basis && bestek(basis.inhoud, periode); } catch { return undefined; }
   }, [basis, periode]);
+  // Het pakket en de betekenis van zijn cijfers komen van de server; dezelfde gaan bij het versturen mee.
+  const kenmerk = basis?.kenmerk, pakketsleutel = `${kenmerk}:${periode}`;
+  const [opgesteld, zetOpgesteld] = useState<{ sleutel: string; fout: string } & Partial<Gesprekspakket>>();
+  const klaarvoor = opgesteld?.sleutel === pakketsleutel ? opgesteld : undefined;
+  const { pakket, cijfers, fout: pakketfout = "" } = klaarvoor ?? {};
+  useEffect(() => {
+    if (!kenmerk) return;
+    const controller = new AbortController();
+    vraag<Gesprekspakket>(`${bron}/gesprekspakket${query}&kenmerk=${kenmerk}&periode=${periode}`, undefined, controller.signal)
+      .then(nieuw => zetOpgesteld({ sleutel: pakketsleutel, fout: "", ...nieuw }), f => {
+        if (controller.signal.aborted) return;
+        if (f instanceof Weigering && f.status === 422) zetOpgesteld({ sleutel: pakketsleutel, fout: f.message });
+        else meldLaadfout(reden(f));
+      });
+    return () => controller.abort();
+  }, [bron, query, kenmerk, periode, pakketsleutel, poging]);
 
   const verschil = basis && scherm.klaar && { periode: periode !== schermperiode, versie: wijktAf(basis, scherm) };
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
@@ -273,10 +283,9 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const opening = !leidend ? { tekst: "Openingsvraag invoegen", doe: () => voegVraagIn(editor.current!, duiding.openingsvraag) }
     : !rolgegevens ? { tekst: "Openingsvraag: kies eerst een rol", doe: () => rolkeuze.current?.focus() }
       : { tekst: "Openingsvraag invoegen", doe: pakket ? () => voegVraagIn(editor.current!, kaartvraag(duiding, rolgegevens, leidend, basis!.inhoud, periode)) : undefined };
-  const verrijking = useVerrijking({ editor, inhoud: concept.inhoud, basis: pakket ? basis : undefined, periode, beurten: gesprek?.beurten ?? [], duiding, opening,
+  const verrijking = useVerrijking({ editor, inhoud: concept.inhoud, basis, periode, cijfers, beurten: gesprek?.beurten ?? [], duiding, opening,
     kiesRol: naam => pas({ rol: naam }), verloop });
   const { vervallen } = verrijking;
-  const cijfers = JSON.stringify(verrijking.gebruikt);
   const toonBeurt = (beurt: string) => {
     bijEinde.current = false;
     const element = verloop.current!.querySelector<HTMLElement>(`[data-beurt="${beurt}"]`);
@@ -284,10 +293,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && cijfers ? {
+  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
-    kaarten, basis: basis.kenmerk, periode, pakket, cijfers: JSON.parse(cijfers),
-  } : undefined, [cijfers, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode]);
+    kaarten, basis: basis.kenmerk, periode,
+  } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode]);
   const wachtOp = gesprek?.sessie_verloren ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
     : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer." : "";
   const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
@@ -414,7 +423,9 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
       </>}
     </div>
-    {bewijs && (bewijsbeurt || basis) && <Bewijs gesprek={id} beurt={bewijsbeurt} concept={bewijsbeurt || !basis ? undefined : { basis, periode, kaarten }}
+    {bewijs && (bewijsbeurt || basis) && <Bewijs gesprek={id} beurt={bewijsbeurt} concept={bewijsbeurt || !basis ? undefined
+      : !bewijs.cijfer || bewijs.cijfer.basis === basis.kenmerk && bewijs.cijfer.periode === periode ? { basis, periode, kaarten }
+        : { eerder: `${bron}/gespreksbasis${query}&kenmerk=${bewijs.cijfer.basis}`, periode: bewijs.cijfer.periode, kaarten: [] }}
       kaart={bewijs.kaart} cijfer={bewijs.cijfer} sluit={() => toonBewijs(undefined)}/>}
   </>;
 }
