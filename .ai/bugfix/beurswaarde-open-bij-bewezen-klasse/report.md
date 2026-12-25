@@ -31,7 +31,9 @@ Staat het klassebewijs open, dan telt het aantal toch als beide controles slagen
 bestaande marge van 5% in [`prijs.py`](../../../backend/aimm/analyse/prijs.py):
 
 1. **Over het boekjaar.** Winst voor aandeelhouders gedeeld door de verwaterde winst per aandeel,
-   tegenover het gemiddelde van de kwartaalaantallen van EODHD in dat boekjaar.
+   tegenover het jaarcijfer van EODHD voor dat boekjaar. Winst en winst per aandeel moeten dezelfde
+   activiteiten betreffen; `_grondslag` in `kapitaalallocatie.py` bewaakt dat al. Gebruik niet het
+   gemiddelde van de kwartalen: dat bevat uitschieters, zie Sligro hieronder.
 2. **Nu.** Het aantal waarmee AIMM de beurswaarde berekent, tegenover het laatste kwartaalaantal van
    EODHD. Voor Europa bestaat deze controle al. Voor de VS is zij nieuw.
 
@@ -45,7 +47,7 @@ Verder geldt:
 - De controle verandert het klassebewijs zelf niet. De boekwaarde gebruikt dat om vast te stellen dat
   het kapitaal van gewone aandeelhouders is, en dat volgt niet uit een aantal. De tekstregels blijven
   daarvoor bestaan en krijgen geen uitbreiding.
-- Normalisatie levert de kwartaalaantallen, Analyse rekent en beslist. AIMM leidt het aantal uit de
+- Normalisatie levert het jaarcijfer en het laatste kwartaalaantal, Analyse rekent en beslist. AIMM leidt het aantal uit de
   winst al af in [`kapitaalallocatie.py`](../../../backend/aimm/analyse/kapitaalallocatie.py). Gebruik
   één berekening. Geen nieuwe bron en geen uitzondering per onderneming.
 
@@ -57,28 +59,41 @@ selectie `proef-09k`, en Sligro, Netflix en Micron uit de database van `main`.
 | Onderneming | Over het boekjaar | Nu | Klassebewijs nu | Beurswaarde straks |
 |---|---:|---:|---|---|
 | Ahold Delhaize | −0,1% | −0,9% | open | te tonen |
-| Heineken | +0,4% | +1,7% | open | te tonen |
+| Heineken | −0,1% | +1,7% | open | te tonen |
 | ASML | 0,0% | +0,5% | open | te tonen |
-| Airbus | −0,2% | −0,2% | open | te tonen |
+| Airbus | 0,0% | −0,2% | open | te tonen |
 | LVMH | 0,0% | −0,9% | open | te tonen |
-| Air Liquide | 0,0% | −0,5% | open | te tonen |
+| Air Liquide | −0,3% | −0,5% | open | te tonen |
 | Apple | 0,0% | −0,7% | open | te tonen |
-| Disney | +0,5% | −2,9% | open | te tonen |
-| Philip Morris | −0,1% | −0,3% | open | te tonen |
-| NextEra | −0,2% | −0,6% | open | te tonen |
-| Micron | −0,1% | −1,3% | open | te tonen |
-| Iberdrola | **−14,1%** | +2,3% | open | open |
-| Sligro | **+5,9%** | 0,0% | open | open |
+| Disney | 0,0% | −2,9% | open | te tonen |
+| Philip Morris | 0,0% | −0,3% | open | te tonen |
+| NextEra | 0,0% | −0,6% | open | te tonen |
+| Micron | 0,0% | −1,3% | open | te tonen |
+| Sligro | −0,6% | 0,0% | open | te tonen |
+| Iberdrola | niet te vergelijken | +2,3% | open | open |
 | Alphabet | 0,0% | **−52,4%** (EODHD-aantal) | meer | open |
-| Nike | 0,0% | **−42,5%** | meer | open |
-| Ford | +0,8% | **−8,6%** | meer | open |
+| Nike | +0,2% | **−42,5%** | meer | open |
+| Ford | +0,2% | **−8,6%** | meer | open |
 
 Shell, TotalEnergies, Genuine Parts, Walmart, UnitedHealth en Netflix zijn al bewezen en slagen voor
-beide controles: hooguit 2,7% en 3,4% verschil. Van de 22 ondernemingen tonen er dan 17 een
+beide controles: hooguit 2,5% en 3,4% verschil. Van de 22 ondernemingen tonen er dan 18 een
 beurswaarde, nu 6. De drie met meer soorten vallen ook zonder het SEC-voorblad op.
 
 Dit is de uitkomst van de twee controles. Andere bestaande controles, zoals op splitsingen, kunnen een
-beurswaarde alsnog open laten. De oorzaak van het verschil bij Iberdrola en Sligro is niet onderzocht.
+beurswaarde alsnog open laten.
+
+**Iberdrola blijft terecht open.** Het verslag over 2025 meldt de winst per aandeel alleen los voor
+voortgezette activiteiten (0,843 EUR) en beëindigde activiteiten. De winst voor aandeelhouders (6.285
+miljoen) bevat beide. De bestaande `_grondslag` weigert die deling. Met de cijfers uit noot 53 klopt het
+wel: 5.691 miljoen / 0,843 is 6.751 miljoen aandelen, 1,0% boven het jaarcijfer. Daarvoor moeten de
+beëindigde activiteiten én de rente op eeuwigdurende leningen (230 miljoen) eraf. Die rente staat in
+tekst. Dat is geen reden om het herstel uit te breiden.
+
+**Sligro was een fout in de maat, niet in het aantal.** EODHD noemt voor 30 juni 2024 precies
+50.000.000 aandelen en voor 30 juni 2025 precies 66.666.666, terwijl het verslag er circa 44 miljoen
+noemt. Zulke ronde getallen passen bij een deling van kleine, afgeronde bedragen. Het jaarcijfer,
+44.148.815, is gelijk aan het gewogen gemiddelde in noot 20. Is het laatste kwartaal zo'n uitschieter,
+dan houdt de tweede controle de beurswaarde open. Dat is veilig.
 
 ## Acceptatie
 
@@ -102,8 +117,13 @@ De kleinste test bewaakt dat een onvolledig aantal, zoals bij Alphabet, geen beu
 - **Preferente aandelen** die niet in de gewone winst delen, ziet deze controle niet. Zij horen niet
   bij de beurswaarde van de gewone aandelen, maar kunnen wel een deel van de kas opeisen. Een
   onderneming met beursgenoteerde preferente aandelen, zoals Volkswagen, is niet getest.
-- **Herkomst van de kwartaalaantallen.** Niet nagegaan is waar EODHD ze op baseert. Zij kunnen uit
-  dezelfde verslagen komen. De controle toetst dus samenhang en is geen onafhankelijke tweede bron.
+- **Herkomst van de EODHD-aantallen.** Het jaarcijfer van Sligro (2024) is gelijk aan het
+  gewogen gemiddelde uit het verslag, dus EODHD put waarschijnlijk uit dezelfde verslagen. De controle
+  toetst samenhang en is geen onafhankelijke tweede bron.
+- **Recente intrekking of inkoop.** Loopt EODHD achter, dan slagen beide controles met een te hoog
+  aantal. Volgens de [bronproef van stap 07](../../features/.archive/07-huidige-prijs/spec.md) had
+  Sligro na 21 augustus 2026 nog 42.308.257 aandelen uitgegeven; EODHD noemt 44.016.815, ongeveer 4%
+  meer. Deze grens bestaat al en blijft bij de tegel vermeld.
 - **Banken en verzekeraars** vallen buiten dit herstel. Hun winst voor aandeelhouders ontbreekt in
   de gebruikte jaarreeks.
 - **Na het verslageinde.** Een nieuwe soort aandelen blijft onzichtbaar tot het aantal of een
