@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from .herkomst import formule
-from .ontbrekend import verwijzing
+from .ontbrekend import ontbrekend_boekjaar, verwijzing
 from .vergelijking import breuken, procent
 
 
@@ -75,11 +75,13 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     resultaat = rij.get(kaart["resultaat"])
     baten = rij.get(kaart["baten"])
     # Een open invoer krijgt een korte verwijzing; de technische reden staat in de herkomst van het bedrag.
-    geen_resultaat = None if resultaat is not None else verwijzing(kaart["teller"])
+    # Ontbreekt het hele boekjaar, dan geldt die reden voor elke maat.
+    geen_jaar = ontbrekend_boekjaar(rij)
+    geen_resultaat = None if resultaat is not None else geen_jaar or verwijzing(kaart["teller"])
     uitkomst, geen_basis = rendement(rij, stand, kaart["resultaat"], geen_resultaat, kaart["teller"], kaart["basis"])
     geen_baten = None
     if baten is None:
-        geen_baten = verwijzing(kaart["inkomsten"])
+        geen_baten = geen_jaar or verwijzing(kaart["inkomsten"])
     elif Decimal(baten) <= 0:
         geen_baten = "Niet positief: " + kaart["inkomsten"].lower()
     omloop = rij.get("omloopbasis", rij)
