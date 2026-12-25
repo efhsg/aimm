@@ -28,8 +28,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
         <Verloop van={van} reeksen={reeksen}/>
         <Toelichting groei={groei} van={van} tot={tot} reeksen={reeksen}/>
       </>}
-      {perTekst((groei.buiten ?? []).map(b => [String(b.jaar), b.reden])).map(([jaren, reden]) =>
-        <p key={reden}>{jaren} · niet in deze vergelijking, de netto-omzet is open · {reden}</p>)}
+      {buitenPeriode(groei).map(regel => <p key={regel}>{regel}</p>)}
       <AlleenTekst><p>{WINST} per boekjaar · {reeksregel(analyse.jaren.map(({ jaar }) => {
         const w = analyse.groei!.winst_per_aandeel[jaar];
         return [jaar, w?.bedrag == null ? openTekst(w?.reden) : `${perAandeel(w.bedrag, w.valuta!, 3)}${w.splitsingen?.length ? ", omgerekend voor een splitsing" : ""}${w.basis_onzeker ? `, ${ONZEKER}` : ""}`];
@@ -38,6 +37,10 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
     {reeksen && <Bedragen analyse={analyse} reeksen={reeksen}/>}
   </div>;
 }
+
+/** Elk jaar dat buiten de vergeleken periode valt, met de reden. */
+const buitenPeriode = (groei?: Periodegroei) => perTekst((groei?.buiten ?? []).map(b => [String(b.jaar), b.reden]))
+  .map(([jaren, reden]) => `${jaren} · niet in deze vergelijking, de netto-omzet is open · ${reden}`);
 
 const inMiljoenen = (veld: Groeireeks) => veld !== "per_aandeel";
 const eenheid = (veld: Groeireeks, valuta?: string) => `${inMiljoenen(veld) ? "miljoen " : ""}${valuta ?? ""}`.trim();
@@ -73,7 +76,7 @@ function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
 /** De groei van één reeks zonder beeld: het getal, beide jaarbedragen en elk voorbehoud van de kaart dat hierover gaat. */
 export function groeimaatstaf(groei: Periodegroei | undefined, veld: Groeireeks): Tegelinhoud {
   const { van, tot, reeksen } = groei ?? {};
-  if (!reeksen || van == null || tot == null) return { getal: ontbreekt, vergelijking: groei?.reden, status: [] };
+  if (!reeksen || van == null || tot == null) return { getal: ontbreekt, vergelijking: groei?.reden, status: buitenPeriode(groei) };
   const { punten, groei: g } = reeksen[veld];
   const [begin, eind] = [punten[0]!, punten.at(-1)!];
   const redenen = perTekst([begin, eind].flatMap(p => {
@@ -82,7 +85,7 @@ export function groeimaatstaf(groei: Periodegroei | undefined, veld: Groeireeks)
   }));
   return { periode: `${van}–${tot}`, vergelijking: bedragen(veld, begin, eind),
     getal: g.groei == null ? <span className={styles.ontbreekt}>{g.woorden ?? "open"}</span> : <strong>{groeitekst(g)}</strong>,
-    status: [status(veld, begin, eind),
+    status: [status(veld, begin, eind), ...buitenPeriode(groei),
       g.geschat && AFRONDING,
       g.lengte && `beperkt vergelijkbaar: ${lengtezin(van, tot, g.lengte)}`,
       g.vaststelling && `beperkt vergelijkbaar: ${vaststellingzin(van, tot, g.vaststelling)}`,

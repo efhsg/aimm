@@ -96,6 +96,15 @@
   font-weight: 400;
 }
 
+.cel {
+  display: block;
+  text-decoration: none;
+}
+
+.klik, .cel:hover .status {
+  text-decoration: underline;
+}
+
 .getal {
   display: flex;
   flex-wrap: wrap;

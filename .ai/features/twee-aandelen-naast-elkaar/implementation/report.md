@@ -3,8 +3,8 @@
 ## Resultaat
 
 **Vergelijk met…** in de kop van een aandeel opent een eigen adres (`/?vergelijk=<id>&met=<id>`) met één tabel en
-twee kolommen. De tabel leest de opgeslagen uitkomsten van beide aandelen. Elk getal staat bij zijn voorbehoud en linkt
-naar de kaart met de herkomst, die daar openstaat.
+twee kolommen. De tabel leest de opgeslagen uitkomsten van beide aandelen. Elk getal staat bij zijn voorbehoud. De hele
+cel is één link naar de kaart met de herkomst, die daar openstaat.
 
 Alleen Rapportage is gewijzigd:
 
@@ -35,8 +35,33 @@ knoproute van **Prijs**.
 | Doorklikken en terug | De kaart staat in beeld met open bedragen. De terugknop werkt. |
 | Eigen pagina's, vóór en na | Tekst en cijferpakket van beide tabbladen van alle tien aandelen vergeleken met de vorige versie. Verschil: de nieuwe keuzelijst en de zin hieronder. Daarna zijn alleen het moment van scrollen en de ruimte boven een kaart nog aangepast. |
 
+Na het herstel hieronder zijn opnieuw gedraaid: de vijf paren, doorklikken, de breedte op 375 px, de typecontrole en de
+webbuild. De vergelijking van de eigen pagina's met de vorige versie is niet herhaald. Daar is alleen de regel over
+uitgesloten jaren naar een gedeelde functie verplaatst; de tekst is in de proef gelijk gebleven.
+
 De typecontrole en de webbuild slagen op de laatste versie. `check.sh`, `architectuur.sh` en `opslagcontrole.sh` zijn in
 deze stap niet gedraaid. Er is geen automatische test toegevoegd.
+
+## Herstel van R1-F1 en R1-F2
+
+Gedeelde aanname: de vergelijking koos zelf welk deel van de kaart ertoe doet. Wat daarbuiten viel, verloor zijn reden of
+zijn weg naar de herkomst.
+
+- **R1-F1.** `groeimaatstaf` sloeg de opgeslagen lijst `groei.buiten` over, ook als er helemaal geen vergelijkbare periode
+  is. Kaart en vergelijking lezen haar nu via dezelfde functie `buitenPeriode`.
+- **R1-F2.** De link zat alleen om het hoofdgetal. Dat raakte niet alleen het gemiddelde kasrendement, maar ook de
+  jaarbedragen bij groei, het rendement op de koers en bedragen in een voorbehoud, zoals "boekwaarde hoogstens 49.698
+  miljoen EUR". De link omvat nu de hele cel, zonder regel per soort getal.
+
+| Proef | Uitkomst |
+| --- | --- |
+| Klik op 6,2% (Ahold Delhaize) en 1,3% (Walmart) | Elk opent de prijsbedragen van het eigen aandeel, in beeld, open en met Herkomst. |
+| Alle maatstafcellen van de vijf paren | Geen getal buiten een link en geen link in een link. |
+| Ahold Delhaize met open netto-omzet over 2021 | Bedrijfsresultaat −6,0% over 2022–2025, met direct daaronder "2021 · niet in deze vergelijking, de netto-omzet is open" en de reden. De eigen kaart toont dezelfde zin. |
+
+Voor de laatste proef is in het opgeslagen antwoord de netto-omzet over 2021 leeggemaakt en de groei met de bestaande
+rekenmodule opnieuw bepaald, alleen in de proefbrowser. De winst per aandeel bleef daarin leeg, omdat haar invoer niet in
+dat antwoord zit.
 
 ## Gewijzigd op de bestaande pagina
 
@@ -49,4 +74,5 @@ te zetten. Die vergelijking bestaat nu.
   en was al vastgelegd in commit `e337d4b`. De vergelijking neemt de zin ongewijzigd over.
 - Bij ING en ABN AMRO blijft koers / boekwaarde open, bij ABN AMRO ook koers / winst. De reden staat erbij, net als op de
   eigen pagina.
+- Een schermlezer leest de hele cel als één linktekst. Losse links per getal zouden tot tien tabstops per cel geven.
 - De telefoonproef is gedaan in een browser met een smal venster, niet op een toestel.

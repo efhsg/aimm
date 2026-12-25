@@ -198,7 +198,8 @@ Zie [vergelijking.tsx](../../frontend/app/vergelijking.tsx).
   boekjaar, grondslag, valuta, koersdatum en elke melding van de eigen pagina. De groepen zijn Kwaliteit, Groei en Prijs.
 - Een cel bevat dezelfde inhoud als de tegel of kaart op de eigen pagina, zonder beeld: het getal met zijn periode, de vergelijking in woorden en
   de status met een gestreepte streep links. Er is geen kaart eronder, dus elke reden staat er voluit, één per regel.
-- Het getal is `--fs-5` en is zelf de link naar de kaart met zijn herkomst. **Bekijk bedragen** staat daar dan open.
+- Het getal is `--fs-5`. De hele cel is één link naar de kaart met de herkomst, ook het gemiddelde en de bedragen in een voorbehoud.
+  **Bekijk bedragen** staat daar dan open.
 - Er is geen kleur, rangorde of berekend verschil tussen de bedrijven. Bij verschillende financiële modellen staat er een melding in plaats van de tabel.
 - Tot 800 px staan beide cellen per maatstaf onder elkaar, elk met de naam van het bedrijf.
 

@@ -123,12 +123,13 @@ function Cel({ kant: { aandeel, analyse, prijsanalyse, prijs }, maatstaf: m }: {
   const inhoud = m.bron === "prijs" ? m.lees(prijsanalyse!) : m.lees(analyse);
   const doel = `${eigen}#${m.bron === "prijs" ? "prijsbedragen" : m.kaart}`;
   const status = inhoud.status.filter(s => !!s) as string[];
-  return <>
+  // Ook de vergelijking en de voorbehouden bevatten getallen. Eén link om alles houdt elk getal bij zijn herkomst.
+  return <Link className={styles.cel} href={doel}>
     {[inhoud, inhoud.gemiddeld].map((deel, i) => deel && <div key={i} className={styles.getal}>
-      <Link href={doel}>{deel.getal}</Link>{deel.periode && <span className="muted">{deel.periode}</span>}</div>)}
-    {inhoud.vergelijking && <div>{inhoud.vergelijking}</div>}
+      <span className={styles.klik}>{deel.getal}</span>{deel.periode && <span className="muted">{deel.periode}</span>}</div>)}
+    {inhoud.vergelijking && <div className={styles.klik}>{inhoud.vergelijking}</div>}
     {status.length > 0 && <ul className={`muted ${styles.status}`}>{status.map(s => <li key={s}>{groot(s)}</li>)}</ul>}
-  </>;
+  </Link>;
 }
 
 /** De maatstaven van het gedeelde financiële model, in vaste volgorde. */
