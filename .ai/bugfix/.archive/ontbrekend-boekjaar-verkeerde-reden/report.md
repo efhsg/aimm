@@ -21,13 +21,13 @@ heeft alleen Sligro zo'n jaar.
 
 ## Oorzaak
 
-[`analyseer`](../../../backend/aimm/analyse/__init__.py#L50) vult een ontbrekend jaar aan met
-de reden "Boekjaar ontbreekt". [`_bereken`](../../../backend/aimm/analyse/rendement.py#L74)
+[`analyseer`](../../../../backend/aimm/analyse/__init__.py#L50) vult een ontbrekend jaar aan met
+de reden "Boekjaar ontbreekt". [`_bereken`](../../../../backend/aimm/analyse/rendement.py#L74)
 gebruikt die reden alleen voor de marge. Voor rendement en omloop maakt zij uit het ontbrekende
 bedrag zelf een verwijzing naar open invoer.
 
 Die verwijzing is bedoeld voor een jaar mét jaarverslag.
-[`open_invoer`](../../../backend/aimm/analyse/ontbrekend.py#L45) zegt dat ook: "een ontbrekend
+[`open_invoer`](../../../../backend/aimm/analyse/ontbrekend.py#L45) zegt dat ook: "een ontbrekend
 boekjaar heeft een eigen reden".
 
 ## Gewenst gedrag
@@ -90,3 +90,51 @@ zonder te kijken of het jaar een jaarverslag heeft.
 
 **Bewust gelaten.** Bij Amerikaanse verzekeraars noemt de marge op verzekeringsdiensten in elk jaar dat US GAAP
 geen vergelijkbare grondslag biedt. Dat geldt ook voor een ontbrekend jaar en blijft waar.
+
+<!-- promptmanager-loop-run-trace run=782 -->
+### Runspoor AIMM #187
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #187 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #187
+- Keten: `Bugfix`
+- Branch: `delivery/run-782-ontbrekend-boekjaar-verkeerde-reden` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `db2bdf8ea6c7`, spec `8cd2639d522d`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 15:17:26 na een positieve acceptatieproef (item #13423).
+- Releasecommit: `585e2e701231`
+- Mergecommit: `f15a26c01f00`
+- Gedeployde commit: `f15a26c01f00`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `db2bdf8ea6c7`, spec `8cd2639d522d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `db2bdf8ea6c7`, spec `8cd2639d522d`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `db2bdf8ea6c7`, spec `8cd2639d522d`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `f1d79b5cec3d` samengevoegd na de acceptatie: merge `585e2e701231`
+- Controles op het samengevoegde resultaat (item #13425): overgenomen van item #13418, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `db2bdf8ea6c7`, spec `8cd2639d522d`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13418): controles green in 76 s, review in 43 s
+
+#### Acceptatieproeven
+
+- Versie `beb8a3d10d67`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
