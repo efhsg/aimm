@@ -19,11 +19,11 @@ Ook bij verlies zie ik of de kas volstond voor wat binnen een jaar aan financier
 Dat berust op de balans, de winststaat en de rekenrelaties in de jaarverslagen van de gedeelde broncache.
 Er is geen nieuwe bron nodig en geen bedrag uit tabeltekst.
 
-De [schets](../../../docs/ontwerp/weerbaarheid/kaart.html) toont alleen de vorm, volgens het [ontwerp](../../../docs/ontwerp/design.md).
+De [schets](../../../../docs/ontwerp/weerbaarheid/kaart.html) toont alleen de vorm, volgens het [ontwerp](../../../../docs/ontwerp/design.md).
 Haar kasbedragen, grenzen en conclusies in de tweede rij zijn verouderd en hoeven niet te worden bijgewerkt.
 De bronproef hieronder is leidend. De betekenis van
 kas, schuld en rentelast staat bij de
-[benodigde gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens), nummers 6, 14 en 15.
+[benodigde gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens), nummers 6, 14 en 15.
 
 ## Wat ik zie
 

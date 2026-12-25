@@ -1858,7 +1858,7 @@ is nergens in dit rapport als bron gebruikt.
 
 - Koninklijke Ahold Delhaize N.V. Jaarverslagen over 2021 tot en met 2025 in ESEF, gelezen uit de gedeelde broncache. De controlesommen zijn gelijk aan die in de index van <https://filings.xbrl.org/api/filings?filter%5Bentity.identifier%5D=724500C9GNBV20UYRX36> (v)
 - Koninklijke Ahold Delhaize N.V. Persbericht over het vierde kwartaal van 2025. <https://newsroom.aholddelhaize.com/ahold-delhaize-reports-strong-q4-2025-financial-results-priorities-and-outlook-for-2026-underpin-our-value-creation-and-progress-towards-our-growing-together-ambitions/> (v)
-- AIMM. Opgeslagen uitkomsten voor Ahold Delhaize op 25 december 2026 (analyseversie 31, prijsversie 19), het [kwaliteitskader](../theorie/kwaliteitskader.md), de [roadmap](../roadmap.md), [doel en gegevens](../theorie/ondernemingen/doel-en-gegevens.md), het [rekenkader](../theorie/ondernemingen/rekenkader.md), de spec van [stap 10](../../.ai/features/10-weerbaarheid/spec.md) en het [cijferpakket van de verhaalproef](verhaalmodus-proef-ahold/pakket.md).
+- AIMM. Opgeslagen uitkomsten voor Ahold Delhaize op 25 december 2026 (analyseversie 31, prijsversie 19), het [kwaliteitskader](../theorie/kwaliteitskader.md), de [roadmap](../roadmap.md), [doel en gegevens](../theorie/ondernemingen/doel-en-gegevens.md), het [rekenkader](../theorie/ondernemingen/rekenkader.md), de spec van [stap 10](../../.ai/features/.archive/10-weerbaarheid/spec.md) en het [cijferpakket van de verhaalproef](verhaalmodus-proef-ahold/pakket.md).
 
 ### 18.11 Niet geraadpleegd
 
