@@ -162,7 +162,6 @@ def ruim_op(db, opslag, sleutel=None):
                 cache.registreer(bewijs(oude[i]), opslag.voorgangers(oude[i]["onderneming"]))
         opslag.beperk_tot_bewijs(oordeel.als_bewijs)
         opslag.verwijder(oordeel.weg)
-        opslag.verwijder_oude_bestanden()
         db.commit()
         cache.verwijder_vermeldingen(vervallen)
         oordeel.bestanden = cache.verwijder_bestanden(opslag.bronbestanden())

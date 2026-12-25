@@ -159,23 +159,6 @@ def _lees(rij, pad):
     return bestand
 
 
-def _verplaats_bronnen(db, tabel, cache):
-    if not db.execute("""
-        SELECT 1 FROM pg_attribute WHERE attrelid = %s::regclass
-        AND attname = 'inhoud' AND NOT attisdropped
-    """, (tabel,)).fetchone():
-        return
-    db.execute(f"LOCK TABLE {tabel} IN ACCESS EXCLUSIVE MODE")
-    # Eén bestand tegelijk. Pas na controle vervalt de oude inhoud bij commit.
-    with db.connection.cursor(name="bronmigratie", binary=True) as cursor:
-        cursor.itersize = 1
-        cursor.execute(f"SELECT inhoud FROM {tabel}")
-        for (inhoud,) in cursor:
-            cache.bewaar_inhoud(inhoud)
-    db.execute(f"ALTER TABLE {tabel} ALTER COLUMN inhoud TYPE text USING encode(sha256(inhoud), 'hex')")
-    db.execute(f"ALTER TABLE {tabel} RENAME COLUMN inhoud TO sha256")
-
-
 class Ontbreekt(LookupError):
     """De broncache, de gevraagde selectie of een bestand daarvan is niet aanwezig."""
 
@@ -915,43 +898,14 @@ class Aandelen:
             )
         """)
 
+        # `bevestigt`: de sleutels die de identificatie van de levering bevestigt, NULL zolang dat niet is beoordeeld.
+        # `bevestiging`: de levering die de LEI bevestigde van een notering die zelf alleen een CIK opleverde.
+        # `opvolger`: de sleutel duidt dezelfde onderneming aan als haar opvolger.
         self.db.execute("""
-            CREATE TABLE IF NOT EXISTS verdienkracht (
-                aandeel bigint REFERENCES aandelen(id) ON DELETE CASCADE,
-                code text,
-                opgehaald_op timestamptz NOT NULL,
-                reeks jsonb,
-                uitkomst jsonb,
-                PRIMARY KEY (aandeel, code)
-            )
-        """)
-        self.db.execute("""
-            CREATE TABLE IF NOT EXISTS bronbestanden (
-                aandeel bigint, code text, bron text,
-                opgehaald_op timestamptz NOT NULL,
-                inhoud bytea NOT NULL,
-                PRIMARY KEY (aandeel, code, bron),
-                FOREIGN KEY (aandeel, code) REFERENCES verdienkracht ON DELETE CASCADE
-            )
-        """)
-        # Eénmalige overgang van de oude kolommen, binnen dezelfde transactie.
-        self.db.execute("""
-            DO $$
-            BEGIN
-                IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'verdienkracht'::regclass
-                           AND attname = 'levering' AND NOT attisdropped) THEN
-                    INSERT INTO bronbestanden
-                        SELECT aandeel, code, 'EODHD', opgehaald_op, levering FROM verdienkracht;
-                    ALTER TABLE verdienkracht ADD COLUMN IF NOT EXISTS sec bytea,
-                                              ADD COLUMN IF NOT EXISTS sec_op timestamptz;
-                    INSERT INTO bronbestanden
-                        SELECT aandeel, code, 'SEC', sec_op, sec FROM verdienkracht WHERE sec IS NOT NULL;
-                    ALTER TABLE verdienkracht DROP COLUMN levering, DROP COLUMN sec, DROP COLUMN sec_op;
-                END IF;
-            END $$;
             CREATE TABLE IF NOT EXISTS leveringen (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                onderneming text NOT NULL, isin text, code text, volledig boolean NOT NULL, reeks jsonb
+                onderneming text NOT NULL, isin text, code text, volledig boolean NOT NULL, reeks jsonb,
+                bevestigt text[], bevestiging bigint REFERENCES leveringen
             );
             CREATE TABLE IF NOT EXISTS bestanden (
                 levering bigint REFERENCES leveringen, bron text,
@@ -959,45 +913,29 @@ class Aandelen:
                 PRIMARY KEY (levering, bron)
             );
             CREATE TABLE IF NOT EXISTS ondernemingen (
-                sleutel text PRIMARY KEY, actueel bigint REFERENCES leveringen
+                sleutel text PRIMARY KEY, actueel bigint REFERENCES leveringen, opvolger text REFERENCES ondernemingen
             );
             CREATE TABLE IF NOT EXISTS registraties (
                 aandeel bigint PRIMARY KEY REFERENCES aandelen ON DELETE CASCADE,
                 onderneming text NOT NULL REFERENCES ondernemingen,
                 identificatie bigint REFERENCES leveringen
             );
-        """)
-
-        # Het verzoek bij de levering, en de uitkomst per reeks en per analyse.
-        self.db.execute("""
-            ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS isin text,
-                                   ADD COLUMN IF NOT EXISTS code text,
-                                   ADD COLUMN IF NOT EXISTS volledig boolean;
             CREATE TABLE IF NOT EXISTS uitkomsten (
                 levering bigint REFERENCES leveringen, naam text, uitkomst jsonb NOT NULL,
                 PRIMARY KEY (levering, naam)
             );
+        """)
+        # De tabellen van vóór de leveringen verdwijnen alleen als zij leeg zijn.
+        self.db.execute("""
             DO $$
             BEGIN
-                IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'leveringen'::regclass
-                           AND attname = 'uitkomst' AND NOT attisdropped) THEN
-                    INSERT INTO uitkomsten
-                        SELECT id, 'verdienkracht', uitkomst FROM leveringen WHERE uitkomst IS NOT NULL;
-                    -- Alleen een levering voor identificatie bleef tot nu toe zonder reeks.
-                    -- Het verzoek van oudere leveringen is niet vastgelegd en blijft open.
-                    UPDATE leveringen SET volledig = reeks IS NOT NULL;
-                    ALTER TABLE leveringen DROP COLUMN uitkomst, ALTER COLUMN volledig SET NOT NULL;
+                IF to_regclass('bronbestanden') IS NOT NULL AND to_regclass('verdienkracht') IS NOT NULL THEN
+                    LOCK TABLE verdienkracht, bronbestanden;
+                    IF NOT EXISTS (SELECT FROM verdienkracht) AND NOT EXISTS (SELECT FROM bronbestanden) THEN
+                        DROP TABLE bronbestanden, verdienkracht;
+                    END IF;
                 END IF;
             END $$;
-        """)
-
-        # `opvolger`: de sleutel duidt dezelfde onderneming aan als haar opvolger. `bevestigt`: de sleutels
-        # die de identificatie van de levering bevestigt, NULL zolang dat niet is beoordeeld. `bevestiging`:
-        # de levering die de LEI bevestigde van een notering die zelf alleen een CIK opleverde.
-        self.db.execute("""
-            ALTER TABLE ondernemingen ADD COLUMN IF NOT EXISTS opvolger text REFERENCES ondernemingen;
-            ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS bevestigt text[],
-                                   ADD COLUMN IF NOT EXISTS bevestiging bigint REFERENCES leveringen;
         """)
 
         # Koers, splitsingen, wisselkoers en CFI-code horen bij de notering, los van de jaarcijfers en de broncache.
@@ -1016,9 +954,6 @@ class Aandelen:
                 PRIMARY KEY (aandeel, code)
             );
         """)
-
-        _verplaats_bronnen(self.db, "bronbestanden", broncache())
-        _verplaats_bronnen(self.db, "bestanden", broncache())
 
     def lijst(self):
         return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
@@ -1108,36 +1043,9 @@ class Jaarcijfers:
         self.db = database.cursor(row_factory=dict_row)
         self.cache = cache or broncache()
 
-    def oude_leveringen(self):
-        rijen = self.db.execute("""
-            SELECT DISTINCT a.id, a.isin, b.code FROM bronbestanden b
-            JOIN aandelen a ON a.id = b.aandeel
-            LEFT JOIN registraties r ON r.aandeel = a.id
-            WHERE r.aandeel IS NULL ORDER BY a.id, b.code
-        """)
-        oud = {}
-        for r in rijen:
-            oud.setdefault((r["id"], r["isin"]), []).append(r["code"])
-        return oud
-
-    def oude_levering(self, aandeel, code):
-        self.db.execute("""
-            SELECT bron, opgehaald_op, sha256 FROM bronbestanden
-            WHERE aandeel = %s AND code = %s
-        """, (aandeel, code))
-        return dict(self.cache._gelezen({"plek": f"levering van aandeel {aandeel} {code}", "bestanden": self._verwijzingen()}))
-
     def _verwijzingen(self):
         """De zojuist gevraagde rijen zoals de broncache bestanden vermeldt."""
         return [{**b, "opgehaald_op": b["opgehaald_op"].isoformat()} for b in self.db]
-
-    def neem_over(self, sleutel, aandeel, code, isin):
-        levering = self.nieuwe_levering(sleutel, isin, code)
-        self.db.execute("""
-            INSERT INTO bestanden SELECT %s, bron, opgehaald_op, sha256 FROM bronbestanden
-            WHERE aandeel = %s AND code = %s
-        """, (levering, aandeel, code))
-        return levering
 
     def onderneming(self, aandeel):
         rij = self.db.execute("SELECT onderneming FROM registraties WHERE aandeel = %s",
@@ -1322,13 +1230,9 @@ class Jaarcijfers:
                         (ids, list(IDENTIFICATIE)))
         self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL WHERE id = ANY(%s)", (ids,))
 
-    def verwijder_oude_bestanden(self):
-        """Wis de verwijzingen van vóór de leveringen: een aandeel met registratie gebruikt zijn leveringen."""
-        self.db.execute("DELETE FROM bronbestanden b USING registraties r WHERE r.aandeel = b.aandeel")
-
     def bronbestanden(self):
         """De SHA-256 van elk bestand waarnaar de database verwijst."""
-        return {r["sha256"] for r in self.db.execute("SELECT sha256 FROM bestanden UNION SELECT sha256 FROM bronbestanden")}
+        return {r["sha256"] for r in self.db.execute("SELECT DISTINCT sha256 FROM bestanden")}
 
 
 # Zolang een beurt loopt, geeft het werkproces vaker dan dit een teken van leven.

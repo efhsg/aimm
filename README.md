@@ -419,9 +419,10 @@ De release vermeldt de laatste back-up in het log. In een worktree bewaart
 het volume `backups`.
 
 Herstel met de API gestopt: eerst de cache volgens [de uitleg bij de cache](docs/broncache.md#herstel-op-de-ontwikkelhost),
-daarna de gekozen dump met `pg_restore` in een lege database. Start dan de API. Dat werkt ook met oudere
-back-ups. `sh scripts/herstelproef.sh` beproeft de laatste back-up in een lege, tijdelijke omgeving:
-elk aandeel en elke levering in het register en de vaste lijsten.
+daarna de gekozen dump met `pg_restore` in een lege database. Start dan de API. Een dump tot en met
+`aimm-20261222-daily` start eerst eenmaal met versie `a487d41`, die de tabellen omzet, en daarna met de actuele
+versie. `sh scripts/herstelproef.sh` beproeft de laatste back-up in een lege, tijdelijke omgeving: elk aandeel en
+elke levering in het register en de vaste lijsten.
 
 ## Opruimen
 
