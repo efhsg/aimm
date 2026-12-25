@@ -1,6 +1,6 @@
 # D4.2 — De vraag verrijken in Tiptap
 
-**Status:** draft
+**Status:** accepted
 
 ## Resultaat
 
@@ -10,6 +10,12 @@ Ik selecteer in het antwoord over Ahold Delhaize de verklaring voor de groei per
 aandeel. Ik citeer die passage, voeg mijn aanname en het geschatte aantal aandelen
 toe en laat de tegenstem het sterkste tegenbewijs zoeken. Ik zie vóór verzending
 welke woorden van mij zijn, wat de specialist eerder zei en wat AIMM kan staven.
+
+Een ingevoegde opdracht is gewone vraagtekst. Ik kan die bewerken en versturen,
+ook als de opdrachtenlijst intussen wijzigt. Pas het
+[dialoogontwerp](../../../docs/ontwerp/dialoog/design.md#verrijking-in-de-editor)
+hierop aan. Schrap voor ingevoegde opdrachten het bewaren van de opdrachtversie
+en de controle bij verzending.
 
 ## Eén editor voor de volgende beurt
 
@@ -28,7 +34,7 @@ Elke keuze is via een zichtbare bediening en toetsenbord bereikbaar, ook op mobi
 | Vraag de tegenstem | Kies Tegenstem en voeg de toetsvraag eenmaal in. Met een antwoordselectie komt het citaat erbij. |
 
 - Voeg in op de cursorpositie met behoud van omringende tekst en opmaak.
-  De opdrachttekst is vrij te bewerken. Een citaat en een cijfer blijven herkenbare,
+  Een citaat en een cijfer blijven herkenbare,
   verwijderbare verwijzingen. Eigen aanvullingen staan erbuiten. Verwijderen
   haalt ook hun bijdrage uit de extra context. Het D1-pakket blijft intact.
 - Typen aan het begin van een woord opent de passende lijst. Pijlen navigeren,
@@ -36,14 +42,18 @@ Elke keuze is via een zichtbare bediening en toetsenbord bereikbaar, ook op mobi
   blijft staan. Een keuze verstuurt nooit. Buiten het menu blijft Enter een
   alinea en Ctrl/⌘+Enter verzenden. De standaardrol blijft staan tot ik wissel.
 - **Wat stuur ik mee?** toont in leesvolgorde de uiteindelijke bewerkte vraag,
-  gelabelde aannames, citaten met afzender en cijfers met hun status. De volledige
-  modelinvoer blijft in te zien. Opdrachttekst gaat één keer mee, zonder verborgen
-  oorspronkelijke versie. AIMM bewaart de gekozen opdrachtversie bij de invoeging
-  en de werkelijk verzonden inhoud per beurt. Eerdere D4-berichten blijven leesbaar.
-- Controleer bij verzending de rol, opdracht, bronversie en betekenis van iedere
-  verwijzing. Alleen een echte passage uit de gekoppelde beurt mag als citaat mee.
-  Bij overstappen blijven citaten herkenbaar als historie. Markeer een cijfer
-  van de oude basis en vraag het opnieuw te kiezen of te verwijderen. Blokkeer
+  gelabelde aannames, citaten met afzender en cijfers met hun status.
+  Bij een ingevoegd geschat of afgeleid cijfer tonen voorvertoning en modelinvoer
+  kort hoe het cijfer volgens de vastgelegde herkomst tot stand kwam en welk
+  voorbehoud geldt. Een citaat uit een beurt met een andere gegevensbasis of
+  periode dan de nieuwe beurt is in beide herkenbaar als historie, ook in
+  latere beurten. De volledige modelinvoer blijft in te zien.
+  De bewerkte opdracht gaat één keer mee als deel van mijn vraag.
+  Eerdere D4-berichten blijven leesbaar.
+- Controleer bij verzending de rol. Controleer voor elk citaat en cijfer de
+  bronversie en betekenis. Alleen een echte passage uit de gekoppelde beurt mag als citaat mee.
+  Markeer bij overstappen een cijfer van de oude basis en vraag het opnieuw
+  te kiezen of te verwijderen. Blokkeer
   ongeldige verwijzingen met uitleg en behoud het concept. Geen stille vervanging.
 
 ## Grenzen en bronproef
@@ -58,17 +68,30 @@ cijferverwijzingen die de specialist zelf in het antwoord geeft.
 
 ## Acceptatietest eigenaar
 
-1. Open het vijfjaarsgesprek bij Ahold. Selecteer één zin over de daling van
-   het aantal aandelen en kies Vraag de tegenstem. Controleer rol, citaat,
+1. Start in de geïsoleerde D4-proef een vijfjaarsgesprek bij Ahold. Gebruik
+   een eerste antwoord van de testdienst of Codex met een zin over de daling
+   van het geschatte aantal aandelen van ≈ 1.035,0 naar ≈ 905,6 miljoen.
+   Selecteer alleen die zin en kies Vraag de tegenstem. Controleer rol, citaat,
    oorspronkelijke beurt en één toetsvraag. Bewerk de vraag.
 2. Voeg midden in de tekst het aantal van 2025 in en schrijf “De inkoop
    creëerde waarde” als eigen aanname. Bekijk de voorvertoning. Controleer
-   ≈ 905,6 miljoen, schatting, afzender en onderscheid tussen bewijs en aanname.
-3. Verstuur in de geïsoleerde D4-proef. Heropen het gesprek en vergelijk de
-   modelinvoer met de voorvertoning. Het eerste antwoord is ongewijzigd.
+   de afzender en het onderscheid tussen citaat, schatting en eigen aanname.
+   Bij ≈ 905,6 miljoen staat de afleiding uit 2.264 miljoen EUR / 2,50 EUR
+   per aandeel met afrondingsbereik 903,6–907,6 miljoen. De winst voor gewone
+   aandeelhouders is niet apart gemeld. De schatting veronderstelt dat er
+   geen vergoeding op andere eigenvermogensinstrumenten was.
+3. Verstuur en heropen het gesprek. Vergelijk de opgeslagen modelinvoer met
+   de voorvertoning, inclusief afleiding, bereik en voorbehoud bij het aantal.
+   De bewerkte toetsvraag staat er één keer in, zonder de oorspronkelijke
+   formulering. Het eerste antwoord is ongewijzigd.
 4. Maak dezelfde keuzes via `@tegenstem`, `/toets` en Citeer antwoord.
+   Controleer in het dialoogontwerp dat `/toets` alleen bewerkbare vraagtekst
+   invoegt en geen opdrachtversie of opdrachtcontrole vereist.
    Annuleer een menu en controleer dat er geen beurt bijkomt. Probeer op
    telefoon zonder sneltoetsen. Controleer dat de D4.1-leesruimte behouden blijft.
 5. Wissel met een ingevoegd cijfer naar een andere basis. Verzenden vraagt
-   herstel. Kies opnieuw of verwijder het cijfer. Controleer in de proef ook
+   herstel. Kies opnieuw of verwijder het cijfer en verstuur de vraag.
+   Citeer in de volgende beurt opnieuw de zin uit stap 1. De voorvertoning
+   vermeldt bij het citaat dat het op de eerdere basis berust. Verstuur en
+   heropen het gesprek. Controleer die vermelding in de modelinvoer. Controleer ook
    dat een gewijzigd citaat of verwijzing naar een ander gesprek wordt geweigerd.
