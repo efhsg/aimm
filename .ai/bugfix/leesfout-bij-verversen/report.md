@@ -70,3 +70,79 @@ naast het beschadigde bestand te bewaren.
    bij Shell, zonder verzoek om een verslag.
 4. Vervang in [`test_esef.py`](../../../backend/tests/test_esef.py#L185) de variant `onleesbaar`,
    die het oude gedrag vastlegt. De kleinste test onderscheidt ontbreken van beschadigd.
+
+## Reparatie
+
+**Oorzaak.** `Broncache.lees` gaf voor ontbreken, schade en geweigerde toegang hetzelfde antwoord, `None`. De
+applicatie kon daarna alleen nog opnieuw opvragen.
+
+**Herstel.** De beslissing staat op één plek, in `Broncache.lees`. Zij krijgt alle verwijzingen naar een bestand en geeft:
+
+- het eerste intacte exemplaar, eerst gedeeld en dan lokaal;
+- `None` als elk exemplaar bevestigd ontbreekt; dan levert de bron het;
+- anders de bestaande `Bronfout`, met bestand en oorzaak.
+
+`_bewaard` geeft die fout door en kiest zelf niet meer tussen exemplaren. `lever` laat een `Leesfout` ook bij de
+tussentijdse berichten door. Een fout van de SEC zelf houdt de jaarcijfers nog steeds niet tegen. README beschrijft het gedrag.
+
+### Bewijs
+
+`lever` op de echte broncache (alleen-lezen), met leesfouten en bronantwoorden in het geheugen. De bron levert de
+lijsten en weigert elk verslag en labelbestand. De gekozen levering mist het bestand; een andere noemt het.
+
+| Proef | Startversie | Na herstel |
+|---|---|---|
+| AD.AS, pakket 2021 beschadigd | Pakket gevraagd, levering met 9 van 10 | Gestopt, geen verslag gevraagd: "Een eerdere levering · /7245…/aholddelhaize-2022-01-02-en.zip (bestand c8022cad8187) kon niet worden gelezen: Beschadigd bronbestand." |
+| AD.AS, geen toegang | Niet herhaald, zie Reproductie | Gelijk, met "Geen toegang (Permission denied)." |
+| AD.AS, bevestigd ontbreken | Niet herhaald | Precies dat pakket gevraagd |
+| SHELL.AS, SEC-bericht `0001628280-26-017024` beschadigd | Index bij de SEC gevraagd, levering met 1 van 2 berichten | Gestopt met bestand en oorzaak; ook bij geen toegang |
+| Zonder fout | | AD.AS 10 van 10, SHELL.AS 20 van 20 en 2 berichten, geen verslag gevraagd |
+
+**Routes.**
+
+- **Opnieuw ophalen** (`app.verzamel`, eigen databaseschema, AD.AS): bij schade en geen toegang bleven de keuze en de
+  analyse-uitkomst gelijk, kwam er geen levering bij en toonde het scherm de oorzaak. Bij ontbreken werd alleen het
+  pakket gevraagd.
+- **`broncache.sh verversen`:** de opslagklasse `Gedeeld` is beproefd met de proeven uit de tabel, het script zelf niet.
+- **Gedeelde en lokale cache:** alle negen combinaties van intact, beschadigd en ontbrekend geven de gewenste uitkomst.
+  *Gecorrigeerd:* dit geldt alleen voor het lezen, niet voor de hele verversing. Zie [Herstel van R1-F1](#herstel-van-r1-f1).
+- **Andere publicaties:** Iberdrola (ESEF-pakket 2021) en Netflix (SEC-bijlage) stoppen bij schade met de oorzaak.
+  Zonder fout geven de 17 andere ondernemingen in het register dezelfde aantallen en verzoeken als de startversie. Bij de SEC
+  zijn dat ook indexverzoeken voor bijlagen die in geen levering staan.
+
+**Test.** In `test_esef.py` is `onleesbaar` vervangen door ontbrekend en beschadigd, met een echte `Broncache` op schijf.
+De onderdelen van `check.sh` zijn los en tegelijk gedraaid: 320 backendtests geslaagd, TypeScript zonder fout.
+`architectuur.sh`: geen schendingen.
+
+### Grenzen
+
+- **Ontbreken in register of lijst.** Opslag controleert vooraf al of elk bestand uit het register en de vaste lijsten
+  aanwezig en te openen is, en stopt anders. Opnieuw opvragen geldt dus voor een bestand dat alleen de database noemt.
+  Deze bescherming bestond al en is niet gewijzigd.
+- **Labelbestanden en oude registers** volgen dezelfde regel. Een beschadigd bewaard labelbestand stopt het verversen
+  ook als de taxonomiesite het zou leveren.
+- **Eigen map van een testomgeving.** Staat een bestand daar beschadigd en in de gedeelde cache intact, dan stopt het
+  verversen. De eigen map gaat bij elk lezen voor; dat is niet gewijzigd en raakt de app op `main` niet.
+
+### Herstel van R1-F1
+
+**Wat er misging.** De proef met negen combinaties riep alleen `lees` aan. Het verslag trok daaruit een conclusie over de
+hele verversing. Die klopt niet als het gedeelde bestand beschadigd is en het lokale exemplaar intact.
+
+**Wat er werkelijk gebeurt.** Herhaald met `Gedeeld.lees` en daarna `Gedeeld.bewaar_bestand`:
+
+| Gedeeld | Lokaal | Lezen | Bewaren |
+|---|---|---|---|
+| Intact | Intact, beschadigd of ontbrekend | Gedeeld exemplaar | Geslaagd |
+| Ontbreekt | Intact | Lokaal exemplaar | Geslaagd, het bestand staat daarna in de gedeelde cache |
+| **Beschadigd** | **Intact** | Lokaal exemplaar | **Geweigerd: "Beschadigd bronbestand <SHA-256> in de broncache."** |
+| Beschadigd | Beschadigd of ontbrekend | `Bronfout` | Niet bereikt |
+| Ontbreekt | Beschadigd | `Bronfout` | Niet bereikt |
+| Ontbreekt | Ontbreekt | `None`, dus de bron levert | Niet bereikt |
+
+Een intact lokaal exemplaar redt de verversing dus niet als het gedeelde bestand beschadigd is. Zij stopt bij het bewaren
+met de oorzaak. Die melding noemt de volledige SHA-256, niet de naam van het bestand bij de bron.
+
+**Besluit.** De code is niet gewijzigd. Dit gedrag bestond al op de startversie en volgt uit **Gevolg** hierboven: een
+beschadigd bestand houdt verversen tegen tot het is hersteld. Opslag vervangt of omzeilt het niet. De app op `main`
+gebruikt geen lokale cache; alleen de beheeropdracht voor de broncache kan er een meekrijgen.
