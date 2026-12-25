@@ -17,15 +17,15 @@ Alle cijfers komen uit de jaarverslagen en koersen die AIMM al heeft opgeslagen.
 | De ene kaart zegt "Minder kas dan winst", de volgende "Meer kas dan winst" met "kas is 292,3% van de winst" | De tweede kaart zegt "Meer operationele kas dan winst", vóór investeringen, leases en rente, zonder percentage |
 
 De vragen komen uit een gesprek met de fundamentele belegger over Ahold Delhaize op 25 december 2026.
-De [schets](../../../docs/ontwerp/eerlijker-vergelijken/ahold-5jaar.html) toont een voorstel voor de vier onderdelen.
-Volg verder het [ontwerp van AIMM](../../../docs/ontwerp/design.md). De bouwer werkt dat ontwerp bij.
+De [schets](../../../../docs/ontwerp/eerlijker-vergelijken/ahold-5jaar.html) toont een voorstel voor de vier onderdelen.
+Volg verder het [ontwerp van AIMM](../../../../docs/ontwerp/design.md). De bouwer werkt dat ontwerp bij.
 
 ## Wat ik zie
 
 **Koers / winst naast beide reeksen.** De brede tegel op **Prijs** toont op één schaal twee rijen: de historie op de
 winst van het jaar zelf en die op de winst van het jaar ervoor. Elke rij heeft haar laagste, middelste en hoogste waarde.
 Elk punt staat in beide rijen op dezelfde plek. Eén zin legt uit hoe oud de winst in elke reeks was.
-AIMM kiest geen reeks, zoals in [07c](../.archive/07c-actualiteit-van-de-winst/spec.md) is vastgelegd.
+AIMM kiest geen reeks, zoals in [07c](../07c-actualiteit-van-de-winst/spec.md) is vastgelegd.
 Heeft één reeks minder dan drie jaren, dan staat alleen de andere er, met de reden.
 
 **Kas per jaar naast het totaal.** De regel "Per jaar" staat in de tegel **Kas na leases en rente / groepswinst** en
@@ -52,7 +52,7 @@ Het cijferpakket en de opdracht voor een specialist bevatten dezelfde vier uitko
 
 ## Wat gelijk blijft
 
-Analyse berekent en bewaart de uitkomst, Rapportage toont haar, volgens de [architectuur](../../../CLAUDE.md#architectuur).
+Analyse berekent en bewaart de uitkomst, Rapportage toont haar, volgens de [architectuur](../../../../CLAUDE.md#architectuur).
 Beide reeksen van koers / winst en het oordeel over kas per jaar zijn er al. Jaarcijfers, koersen, percentages van
 marge, rendement en kas, statussen en redenen veranderen niet. Er zijn geen regels per onderneming.
 
@@ -112,8 +112,8 @@ beproefd: zij staan in de database, niet in de broncache.
 ## Buiten deze stap
 
 - **De zin onder herinvestering.** "Wat vaststaat" vergelijkt de investeringen met de afschrijvingen, niet met de geschatte
-  vervangingsbehoefte. [Herinvestering in beeld](../.archive/herinvestering-in-beeld/spec.md) legt dat zo vast.
-- **Schuld, rentelast en rentedekking.** Dat is stap 10 op de [roadmap](../../../docs/roadmap.md).
+  vervangingsbehoefte. [Herinvestering in beeld](../herinvestering-in-beeld/spec.md) legt dat zo vast.
+- **Schuld, rentelast en rentedekking.** Dat is stap 10 op de [roadmap](../../../../docs/roadmap.md).
 - **Een margeverklaring als eigen kaart.** De kosten per 100 omzet staan er al. Kostprijs en brutowinst zijn bij 5 van de 16 ondernemingen bruikbaar.
 - **Een oordeel over de prijs** of een winst die bij het midden hoort. Dat raakt stap 13 en 14.
 - **Banken en verzekeraars.** Zij hebben deze kaarten niet.
