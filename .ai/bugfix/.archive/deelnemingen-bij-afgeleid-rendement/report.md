@@ -71,3 +71,52 @@ niet bij Ahold Delhaize. Walmart staat niet in `loop-65` en is alleen in de anal
 **Grens.** Bij een rechtstreeks gerapporteerd bedrijfsresultaat legt de onderbouwing niet vast of deelnemingen erin zitten.
 Daar komt geen melding. Dat geldt ook als een onderneming deelnemingen alleen onder een eigen post of in een
 verzamelpost meldt.
+
+<!-- promptmanager-loop-run-trace run=790 -->
+### Runspoor AIMM #195
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #195 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #195
+- Keten: `Bugfix`
+- Branch: `delivery/run-790-deelnemingen-bij-afgeleid-rendement` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `dd35495b2ce0`, spec `ffacb22d26b9`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-25 21:14:00 na een positieve acceptatieproef (item #13592).
+- Releasecommit: `a5ef05da0a92`
+- Mergecommit: `b2d732ce8a5f`
+- Gedeployde commit: `b2d732ce8a5f`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dd35495b2ce0`, spec `ffacb22d26b9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dd35495b2ce0`, spec `ffacb22d26b9`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dd35495b2ce0`, spec `ffacb22d26b9`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `e337d4beeebe` samengevoegd na de acceptatie: merge `a5ef05da0a92`
+- Controles op het samengevoegde resultaat (item #13594): overgenomen van item #13587, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `dd35495b2ce0`, spec `ffacb22d26b9`, bevindingen: 1
+  - middel: Bij Disney (DIS.US) noemt het nieuwe voorbehoud ook 2019 en 2021 wanneer de belegger vijf jaar kiest, doordat Analyse de melding over de volledige reeks maakt en Verdienkracht alleen de jaarregels inkort, terwijl het getoonde gemiddelde uitsluitend 2022–2026 betreft en de beperking voor al die jare…
+  - Tegelijk met de controles (item #13587): controles green in 56 s, review in 88 s
+
+#### Acceptatieproeven
+
+- Versie `f9b9e4b0c117`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
