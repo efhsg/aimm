@@ -56,12 +56,12 @@ def _dekking(resultaat, rente, per_onderdeel):
     if last <= 0:
         return {"reden": "Het verslag meldt geen rentelast boven nul."}
     keer = bedrag / last
-    grens = {"financieringslasten": _MINSTENS, "betaald": _ONGEVEER}.get(rente["soort"])
+    grens = _HOOGSTENS if rente.get("onbewezen") else {"financieringslasten": _MINSTENS, "betaald": _ONGEVEER}.get(rente["soort"])
     if per_onderdeel and keer != 1:
         # Rente die al in de bedrijfslasten zit, hoort bij beide bedragen en trekt de verhouding naar 1.
         extra = _HOOGSTENS if keer > 1 else _MINSTENS
-        if grens == _MINSTENS and extra == _HOOGSTENS:
-            return {"reden": "Een deel van de rente kan in de bedrijfslasten zitten en de financieringslasten kunnen meer dan rente omvatten."}
+        if {grens, extra} == {_MINSTENS, _HOOGSTENS}:
+            return {"reden": "Een deel van de rente kan in de bedrijfslasten zitten en de gemelde rente is zelf al een grens."}
         grens = grens or extra
     return {"waarde": str(keer), **({"grens": grens} if grens else {})}
 

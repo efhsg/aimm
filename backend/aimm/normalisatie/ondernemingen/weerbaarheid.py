@@ -14,8 +14,8 @@ from ..per_aandeel import _feit
 from ..publicaties import verslagmoment
 from ..xbrl import bereik, verslagnaam
 from . import verplichtingen
-from .rentelast import RANG, betaalde_leaserente, betaalt_saldo, eigen_leaserente, rentelast, som
-from .verplichtingen import MOGELIJK, UITGESLOTEN, ZEKER, Begrippen, Open, eigen_begrippen
+from .rentelast import RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
+from .verplichtingen import MOGELIJK, UITGESLOTEN, ZEKER, Begrippen, Open
 
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
              False: koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]}
@@ -60,23 +60,21 @@ def weerbaarheid(jaren, kas, verslagen, bron):
     """`verslagen`: per referentie het Verslag. Eén uitkomst per boekjaar, ook als de resultaatreeks een jaar mist: de balans
     hangt daar niet van af."""
     ifrs = [v for v in _nieuwste(verslagen.values()) if v.pub.verslagperiode]
-    leaserente = betaalde_leaserente(_TABELLEN[True], ifrs)
+    leaserente = {v.pub.referentie: betaalde_leaserente(_TABELLEN[True], v) for v in ifrs}
     saldo = betaalt_saldo(_TABELLEN[True], ifrs, leaserente)
-    eigen_lease = eigen_leaserente(_TABELLEN[False], [v for v in verslagen.values() if not v.pub.verslagperiode])
-    eigen = eigen_begrippen(_BEGRIPPEN[True], ifrs)
     per_jaar = {rij["jaar"]: rij for rij in jaren}
     rijen = [per_jaar.get(jaar, {"jaar": jaar}) for jaar in range(min(per_jaar), max(per_jaar) + 1)]
     standen = [_stand(rij, jaren, verslagen) for rij in rijen]
     weerlegd = set()
-    balansen = [_balans(rij, stand, verslagen, eigen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
+    balansen = [_balans(rij, stand, verslagen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
     if weerlegd:
         # Eén tegengesproken uitsplitsing bewijst in geen enkel jaar wat er in die post zit.
-        balansen = [_balans(rij, stand, verslagen, eigen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
+        balansen = [_balans(rij, stand, verslagen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
     uit = []
     for rij, stand, balans in zip(rijen, standen, balansen):
         basis = {"jaar": rij["jaar"], **({"start": rij["start"]} if "start" in rij else {}),
                  **({"eind": stand[1], "valuta": stand[2]} if stand else {})}
-        rente = _rente(rij, kas.get(rij["jaar"], {}), verslagen, leaserente, saldo, eigen_lease, bron) if "start" in rij else {
+        rente = _rente(rij, kas.get(rij["jaar"], {}), verslagen, leaserente, saldo, bron) if "start" in rij else {
             "reden": _GEEN_RESULTAAT if stand else _GEEN_JAAR}
         uit.append({**basis, "rente": rente, **balans})
     return uit
@@ -117,24 +115,25 @@ def _post(bron, verslag, periode, begrip, bedrag, bronnen=None, **extra):
             **({"bewerking": bewerking} if bewerking else {}), **extra}
 
 
-def _rente(rij, opgaven, verslagen, leaserente, saldo, eigen_lease, bron):
+def _rente(rij, opgaven, verslagen, leaserente, saldo, bron):
     periode = rij["start"], rij["datum"], rij["valuta"]
     # Alleen een verslag dat het gebruikte resultaat bevestigt, meldt de rente die erbij hoort.
     bevestigd = rij.get("bronnen", {}).get("resultaat") or [p.referentie for p, sleutel in opgaven if sleutel == periode]
     uitkomsten = [(v, rentelast(_TABELLEN[bool(v.pub.verslagperiode)], v.perioden.get(periode, {}), v.staten, v.ankers,
-                                leaserente.get(v.pub.referentie), saldo, eigen_lease))
+                                leaserente.get(v.pub.referentie), saldo))
                   for v in _nieuwste(verslagen[r] for r in set(bevestigd) if r in verslagen)]
     if not uitkomsten:
         return {"reden": _GEEN_JAAR}
-    verslag, keuze = min(uitkomsten, key=lambda vu: RANG.index(vu[1]["soort"]) if "soort" in vu[1] else len(RANG))
+    verslag, keuze = min(uitkomsten, key=lambda vu: (RANG.index(vu[1]["soort"]) if "soort" in vu[1] else len(RANG), "onbewezen" in vu[1]))
     if "reden" in keuze:
         return {"reden": keuze["reden"]}
     return {"waarde": str(som(keuze["posten"])), "soort": keuze["soort"], "verslag": verslagnaam(verslag.pub),
             "posten": [_post(bron, verslag, periode, b, w) for b, w in keuze["posten"]],
+            **({"onbewezen": [_post(bron, verslag, periode, b, w) for b, w in keuze["onbewezen"]]} if "onbewezen" in keuze else {}),
             **({"uitleg": keuze["uitleg"]} if keuze["uitleg"] else {})}
 
 
-def _balans(rij, stand, verslagen, eigen, weerlegd, bron):
+def _balans(rij, stand, verslagen, weerlegd, bron):
     """Kas en verplichtingen uit het verslag van de gekozen eindbalans, en anders uit het nieuwste verslag dat de stand bewijst."""
     if stand is None:
         return {k: {"reden": _GEEN_JAAR} for k in ("kas", "kort", "totaal")}
@@ -146,7 +145,7 @@ def _balans(rij, stand, verslagen, eigen, weerlegd, bron):
         return {"kas": reden, "kort": reden, "totaal": reden}
     uitkomsten = []
     for verslag in opties:
-        uitkomsten.append(_uit_verslag(verslag, stand, eigen, weerlegd, bron))
+        uitkomsten.append(_uit_verslag(verslag, stand, weerlegd, bron))
         if not any(_open(uitkomsten[-1])):
             break
     return min(uitkomsten, key=_open)
@@ -161,7 +160,7 @@ def _meldt_balans(verslag, stand):
     return _TABELLEN[bool(verslag.pub.verslagperiode)]["activa"] in verslag.perioden.get(stand, {})
 
 
-def _uit_verslag(verslag, stand, eigen, weerlegd, bron):
+def _uit_verslag(verslag, stand, weerlegd, bron):
     """`weerlegd` groeit met de posten waarvan de leases de uitsplitsing tegenspreken."""
     ifrs = bool(verslag.pub.verslagperiode)
     begrippen, feiten = _BEGRIPPEN[ifrs], verslag.perioden[stand]
@@ -180,7 +179,7 @@ def _uit_verslag(verslag, stand, eigen, weerlegd, bron):
     for veld in ("totaal", "kort"):
         try:
             delen, waarden = verplichtingen.opbouw(
-                begrippen, feiten, verslag.staten, eigen.get(verslag.pub.referentie, {}), per_onderdeel, veld == "kort", weerlegd)
+                begrippen, feiten, verslag.staten, verslag.ankers, per_onderdeel, veld == "kort", weerlegd)
         except Open as fout:
             uit[veld] = {"reden": str(fout)}
             continue
@@ -206,9 +205,8 @@ def _toelichting(deel, verslag, bron):
         extra["rest"] = True
     if deel.in_mogelijk:
         extra["in_mogelijk"] = True
-    if deel.bewijs and deel.bewijs.verslag:
-        ander = deel.bewijs.verslag
-        extra["verankerd"] = {"verslag": verslagnaam(ander.pub), "begrippen": [_naam(bron, ander, t) for t in deel.bewijs.begrippen]}
+    if deel.soort == MOGELIJK and (breder := sorted(breed for breed, smal in verslag.ankers if smal == deel.begrip)):
+        extra["ankers"] = [_naam(bron, verslag, t) for t in breder]
     return extra
 
 

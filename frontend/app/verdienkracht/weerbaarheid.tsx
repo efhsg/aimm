@@ -39,6 +39,10 @@ const verplichtingtekst = (v: Verplichting, bedrag: (w: string) => string) => v.
   : v.laag ? `minstens ${bedrag(v.laag)}` : v.hoog ? `hoogstens ${bedrag(v.hoog)}` : undefined;
 
 const RENTE = { bruto: "", financieringslasten: "hoogstens ", betaald: "≈ " } as const;
+const RENTETEKEN = { bruto: "", financieringslasten: "≤ ", betaald: "≈ " } as const;
+type Rente = Partial<Weerbaarjaar["rente"]>;
+const rentegrens = (r: Rente) => r.onbewezen ? "minstens " : r.soort ? RENTE[r.soort] : "";
+const renteteken = (r: Rente) => r.onbewezen ? "≥ " : r.soort ? RENTETEKEN[r.soort] : "";
 const MERK = { vast: "krapste jaar", ondergrens: "laagste ondergrens", bovengrens: "laagste bovengrens", schatting: "laagste schatting", verlies: "verliesjaar" } as const;
 const opdragen = (jaren: number[]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "zijn" : "is"} open`;
 
@@ -113,7 +117,7 @@ function jaarzin(j: Weerbaarjaar, w: Weerbaarheid) {
   const merk = w.krapste?.jaren.includes(j.jaar) && w.krapste.soort !== "verlies" ? ` (${MERK[w.krapste.soort]})` : "";
   const valuta = j.valuta && j.valuta !== w.jaren.at(-1)!.valuta ? `in ${j.valuta}: ` : "";
   return `${j.jaar}${merk}: ${valuta}resultaat / rente ${dekkingtekst(j.dekking, j.per_onderdeel) ?? "open"} (resultaat ${bedrag(j.resultaat.waarde)}, ${
-    j.rente.soort === "betaald" ? "betaalde rente" : "rente"} ${j.rente.soort ? RENTE[j.rente.soort] : ""}${bedrag(j.rente.waarde)}); kas / ${VERVALT} ${
+    j.rente.soort === "betaald" ? "betaalde rente" : "rente"} ${rentegrens(j.rente)}${bedrag(j.rente.waarde)}); kas / ${VERVALT} ${
     kasdekkingtekst(j.kasdekking) ?? "open"} (kas ${bedrag(j.kas.waarde)}, binnen een jaar ${verplichtingtekst(j.kort, miljoen) ?? "open"}, totaal ook later ${
     verplichtingtekst(j.totaal, miljoen) ?? "open"})`;
 }
@@ -127,15 +131,15 @@ type Kolom = {
 type Balk = { vakken?: Vak[]; boven: string[]; streep?: number; onder: string[][] };
 
 /** Resultaat tegenover rente. Alleen een tekort dat vaststaat is gearceerd. */
-function rentebalk(d: Rentedekking, resultaat?: string, rente?: Partial<Weerbaarjaar["rente"]>, onderdeel?: boolean): Balk {
+function rentebalk(d: Rentedekking, resultaat?: string, rente?: Rente): Balk {
   const onder = [[resultaat == null ? "open" : miljoen(resultaat)], [rente?.waarde == null ? "open"
-    : `${rente.soort === "financieringslasten" ? "≤ " : rente.soort === "betaald" ? "≈ " : ""}${miljoen(rente.waarde)}`]];
+    : `${renteteken(rente)}${miljoen(rente.waarde)}`]];
   const r = Number(resultaat), i = Number(rente?.waarde);
   if (d.verlies) return { vakken: [{ soort: "tekort", van: 0, tot: r }], boven: ["verlies"], onder };
   if (d.waarde == null) return { boven: [], onder };
   const lasten = rente?.soort === "financieringslasten";
   return { boven: [`${d.grens ? TEKEN[d.grens] : ""}${verhouding(d)}×`], onder, vakken: r >= i
-    ? [{ soort: "nodig", van: 0, tot: i, grens: lasten }, { soort: "over", van: i, tot: r, grens: onderdeel }]
+    ? [{ soort: "nodig", van: 0, tot: i, grens: lasten }, { soort: "over", van: i, tot: r, grens: d.grens === "hoogstens" }]
     : [{ soort: "nodig", van: 0, tot: r }, lasten ? { soort: "nodig", van: r, tot: i, grens: true } : { soort: "tekort", van: r, tot: i }] };
 }
 
@@ -166,11 +170,11 @@ function kolommen({ jaren, krapste, stel }: Weerbaarheid): Kolom[] {
     const buiten = (b: Balk): Balk => past ? b : { ...b, vakken: undefined, streep: undefined, onder: b.onder.map(r => r.map((t, i) => i || t === "open" ? t : `${t} ${j.valuta}`)) };
     return { sleutel: String(j.jaar), j, kop: String(j.jaar),
       merk: [j === nu && "nu", krapste?.jaren.includes(j.jaar) && MERK[krapste.soort]].filter(Boolean).join(" · "),
-      rente: buiten(rentebalk(j.dekking, j.resultaat.waarde, j.rente, j.per_onderdeel)), kas: buiten(kasbalk(j)) };
+      rente: buiten(rentebalk(j.dekking, j.resultaat.waarde, j.rente)), kas: buiten(kasbalk(j)) };
   });
   const kort = (jaar: number) => `’${String(jaar).slice(2)}`;
   if (stel.soort === "daling") uit.push({ sleutel: "stel", stel: true, kop: "stel: als", merk: `${kort(stel.van)} → ${kort(stel.tot)}`,
-    rente: rentebalk(stel.dekking, stel.resultaat.waarde, nu.rente, nu.per_onderdeel) });
+    rente: rentebalk(stel.dekking, stel.resultaat.waarde, nu.rente) });
   if (stel.soort === "verlies") uit.push({ sleutel: "stel", stel: true, kop: "stel: als", merk: stel.jaren.length > 2 ? `${stel.jaren.length} jaren` : stel.jaren.map(kort).join(" en "),
     rente: { boven: ["verlies"], onder: [["geen"], ["bedrag"]] } });
   return uit;
@@ -341,6 +345,7 @@ function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?:
   }));
   const metSoort = (soort: string) => jaren.filter(j => j.rente.soort === soort && j.dekking.waarde != null).map(j => j.jaar);
   const [lasten, betaald] = [metSoort("financieringslasten"), metSoort("betaald")];
+  const onbewezen = jaren.filter(j => j.rente.onbewezen).map(j => j.jaar);
   const onderdeel = jaren.filter(j => j.per_onderdeel);
   const [afgeleid, leases] = [jaren.filter(j => j.resultaat.status === "afgeleid"),
     jaren.filter(j => j.kort.reden === undefined && j.kort.leases_in_leningen || j.totaal.reden === undefined && j.totaal.leases_in_leningen)].map(r => r.map(j => j.jaar)) as [number[], number[]];
@@ -348,6 +353,7 @@ function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?:
   const regels: ReactNode[] = [
     lasten.length > 0 && `${jarenreeks(lasten)}: het verslag meldt alleen de totale financieringslasten. De rente is hoogstens zo hoog, de dekking dus minstens wat er staat.`,
     betaald.length > 0 && `${jarenreeks(betaald)}: op betaalde rente, want het verslag meldt geen brutorente.`,
+    onbewezen.length > 0 && `${jarenreeks(onbewezen)}: naast de rente staat in het verslag een eigen last van het bedrijf die ook rente kan zijn. De rente is daarom minstens wat er staat, de dekking hoogstens.`,
     onderdeel.length > 0 && `${jarenreeks(onderdeel.map(j => j.jaar))}: de schuld is per bedrijfsonderdeel gemeld. Een deel van de rente kan daardoor al in de bedrijfslasten zitten. Boven 1 is de dekking dus hoogstens wat er staat, onder 1 minstens. Bij een verlies staat niet vast of er vóór die rente ook verlies was.`,
     verdeeld && `Van de ${miljoen(verdeeld.waarde)} aan kortlopende leningen in ${nu.jaar} hoort ${verdeeld.feiten.map(f => `${miljoen(f.waarde)} bij ${f.onderdeel}`).join(" en ")}. Tegenover de schuld van een financieringsbedrijf staan leningen aan klanten.`,
     jaren.some(j => j.kort.reden === undefined && !vast(j.kort)) && `Binnen een jaar en totaal: minstens is wat zeker aan geldgevers, verhuurders en andere financiers betaald moet worden. Hoogstens telt ook posten mee die financiering kunnen bevatten. Handelsschulden en derivaten met een eigen post tellen niet mee.`,
@@ -400,9 +406,10 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
       <Regel veld="resultaat" tekst={resultaat.waarde && bedrag(resultaat.waarde) + (resultaat.status === "afgeleid" ? " · afgeleid volgens AIMM" : "")} reden={resultaat.reden}
         status={resultaat.status === "afgeleid" ? "afgeleid volgens AIMM" : "gerapporteerd"}>
         <Herkomst rij={{ jaar: j.jaar } as Jaar} bron={resultaat.herkomst} naam={`bedrijfsresultaat ${j.jaar}`} uitkomst={resultaat.waarde}/></Regel>
-      <Regel veld="rente" tekst={rente.waarde && `${RENTE[rente.soort!]}${bedrag(rente.waarde)}${rente.soort === "betaald" ? " · betaalde rente" : rente.soort === "financieringslasten" ? " · totale financieringslasten" : ""}`}
-        reden={rente.reden} status={rente.soort === "bruto" ? poststatus(rente.posten) : rente.soort === "betaald" ? "benadering" : "grens"}>
-        {rente.posten && <Bron naam={`rente ${j.jaar}`}><p>Volgens {rente.verslag}.</p>{rente.uitleg && <p>{rente.uitleg}</p>}<Posten posten={rente.posten}/></Bron>}</Regel>
+      <Regel veld="rente" tekst={rente.waarde && `${rentegrens(rente)}${bedrag(rente.waarde)}${rente.soort === "betaald" ? " · betaalde rente" : rente.soort === "financieringslasten" ? " · totale financieringslasten" : ""}`}
+        reden={rente.reden} status={rente.onbewezen ? "grens" : rente.soort === "bruto" ? poststatus(rente.posten) : rente.soort === "betaald" ? "benadering" : "grens"}>
+        {rente.posten && <Bron naam={`rente ${j.jaar}`}><p>Volgens {rente.verslag}.</p>{rente.uitleg && <p>{rente.uitleg}</p>}<Posten posten={rente.posten}/>
+          <Posten kop="Kan rente zijn, telt niet mee" posten={rente.onbewezen}/></Bron>}</Regel>
       <Regel veld="dekking" tekst={dekkingtekst(dekking, j.per_onderdeel)} reden={dekking.reden} status="berekend" uit={["resultaat", "rente"]}/>
       <Regel veld="kas" tekst={kas.waarde && bedrag(kas.waarde)} reden={kas.reden} status={poststatus(kas.posten)}>
         {!!(kas.posten?.length || kas.niet_geteld?.length) && <Bron naam={`kas ${j.jaar}`}>
@@ -433,7 +440,7 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
       {p.bewerking && <p>{p.naam} · <strong>{miljoenbedrag(p.waarde)} {p.eenheid}</strong> · {BEWERKING[p.bewerking]}.</p>}
       {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`,
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
-      {p.verankerd && <p>De soort van dit eigen begrip van het bedrijf volgt uit {p.verankerd.verslag}: dat koppelt het aan {p.verankerd.begrippen.map(b => `“${b}”`).join(" en ")}.</p>}
+      {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het alleen aan {p.ankers.map(a => `“${a}”`).join(" en ")}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
         {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && "Afgetrokken"].filter(Boolean).join(" · ")}</strong></p>}
         <Winstbron feit={f}/></Fragment>)}</div>)}</>;

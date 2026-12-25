@@ -5,11 +5,11 @@ from decimal import Decimal
 
 import pytest
 
-from aimm.analyse.weerbaarheid import _kasdekking
+from aimm.analyse.weerbaarheid import _dekking, _kasdekking
 from aimm.normalisatie import koppeltabellen
 from aimm.normalisatie.ondernemingen import weerbaarheid
-from aimm.normalisatie.ondernemingen.rentelast import NEGATIEF, betaalt_saldo, eigen_leaserente, rentelast
-from aimm.normalisatie.ondernemingen.verplichtingen import Begrippen, band, eigen_begrippen, met_leases, opbouw
+from aimm.normalisatie.ondernemingen.rentelast import NEGATIEF, betaalt_saldo, rentelast
+from aimm.normalisatie.ondernemingen.verplichtingen import Begrippen, band, met_leases, opbouw
 
 _TABEL = koppeltabellen.ifrs("ondernemingen")["weerbaarheid"]
 LENING, HANDEL, OVERIG, BELASTING = ("ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings",
@@ -41,8 +41,7 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
     feiten = {t: (Decimal(w), Decimal(0)) for t, w in {**posten, **{k: w for d in delen_van.values() for k, w in d.items()}, kort: totaal, _TABEL["passiva"]: totaal}.items()}
     staten = {"balans": ({}, {_TABEL["passiva"]: {kort: 1}, kort: dict.fromkeys(posten, 1),
                          **{post: dict.fromkeys(d, 1) for post, d in delen_van.items()}})}
-    verslag = weerbaarheid.Verslag(_PUB, {}, staten, {(anker, EIGEN)}, dict, dict)
-    delen, waarden = opbouw(begrippen, feiten, staten, eigen_begrippen(begrippen, [verslag])["a"], lambda _: {}, True, set())
+    delen, waarden = opbouw(begrippen, feiten, staten, {(anker, EIGEN)}, lambda _: {}, True, set())
     delen, volledig, _ = met_leases(begrippen, feiten, staten, delen, waarden, {}, True)
     uit = band(begrippen, delen, False, volledig)
     assert (uit["laag"], uit["hoog"]) == grenzen
@@ -67,14 +66,18 @@ def test_een_negatief_jaar_met_een_andere_rentebron_maakt_betaalde_rente_overal_
     assert rentelast(_TABEL, later, {}, (), lease, betaalt_saldo(_TABEL, [verslag], {"a": lease})) == {"reden": NEGATIEF}
 
 
-@pytest.mark.parametrize("eerder, rente", [(30, 100), (25, 70)])
-def test_een_last_naast_de_rente_telt_alleen_met_bewijs_dat_zij_leaserente_is(eerder, rente):
+@pytest.mark.parametrize("post, bedrag, gewicht, rente, dekking", [
+    ("leaserente", 5, -1, 75, {}),
+    # Een eigen last kan rente zijn of iets anders: de rente is dan minstens, de dekking hoogstens.
+    ("x:Last", 30, -1, 70, {"grens": "hoogstens"}),
+    # Een eigen bate is geen rente, ook niet bij hetzelfde bedrag als de leaserente ernaast.
+    ("x:Bate", 5, 1, 75, {}),
+])
+def test_naast_de_brutorente_telt_alleen_bewezen_leaserente(post, bedrag, gewicht, rente, dekking):
     tabel = koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]
     saldo, winst, bruto, lease = tabel["rentesaldo"][0], tabel["winst"][0], tabel["rentelasten"][0], tabel["leaserente"][0]
-    def verslag(ref, post, bedrag):
-        feiten = {t: (Decimal(w), Decimal(0)) for t, w in {bruto: 70, post: bedrag}.items()}
-        staten = {"winst": ({}, {winst: {saldo: 1}, saldo: {bruto: -1, post: -1}})}
-        return weerbaarheid.Verslag(_PUB._replace(referentie=ref), {("2025-01-01", "2025-12-31", "USD"): feiten}, staten, (), dict, dict)
-    nu, oud = verslag("b", "x:Last", 30), verslag("a", lease, eerder)
-    uit = rentelast(tabel, next(iter(nu.perioden.values())), nu.staten, (), eigen_lease=eigen_leaserente(tabel, [nu, oud]))
-    assert sum(w for _, w in uit["posten"]) == rente and bool(uit["uitleg"]) == (rente == 70)
+    som = {bruto: (70, -1), **({lease: (5, -1)} if post != "x:Last" else {}), **({post: (bedrag, gewicht)} if post != "leaserente" else {})}
+    feiten = {t: (Decimal(w), Decimal(0)) for t, (w, _) in som.items()}
+    uit = rentelast(tabel, feiten, {"winst": ({}, {winst: {saldo: 1}, saldo: {t: g for t, (_, g) in som.items()}})}, ())
+    assert sum(w for _, w in uit["posten"]) == rente
+    assert _dekking({"waarde": "77"}, {**uit, "waarde": str(rente)}, False) == {"waarde": str(Decimal(77) / rente), **dekking}

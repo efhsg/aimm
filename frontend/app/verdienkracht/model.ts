@@ -274,8 +274,8 @@ export type Kasbrug = {
     `bewerking`: hoe het bedrag uit die feiten volgt, als het verslag het niet zelf zo meldt. */
 export type Balanspost = {
   begrip: string; naam: string; waarde: string; eenheid: string; in_post?: string; in_mogelijk?: true;
-  /** Een ander verslag dat dit eigen begrip aan standaardbegrippen koppelt, en zo zijn soort bewijst. */
-  verankerd?: { verslag: string; begrippen: string[] };
+  /** De bredere begrippen waaraan het verslag dit eigen begrip koppelt, als die niet bewijzen dat het financiering is. */
+  ankers?: string[];
   bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };
@@ -291,7 +291,8 @@ export type Weerbaarjaar = {
   /** De schuld is per bedrijfsonderdeel gemeld; een deel van de rente kan dan in de bedrijfslasten zitten. */
   per_onderdeel?: true;
   resultaat: { waarde?: string; status?: string; herkomst?: Herkomst; reden?: string };
-  rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; posten?: Balanspost[]; uitleg?: string; reden?: string };
+  rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; posten?: Balanspost[]; uitleg?: string; reden?: string;
+    /** Lasten in hetzelfde saldo die rente kunnen zijn. De rente is dan minstens `waarde`. */ onbewezen?: Balanspost[] };
   dekking: Rentedekking;
   kas: { waarde?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
   kort: Verplichting; totaal: Verplichting;
