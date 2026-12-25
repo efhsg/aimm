@@ -5,7 +5,7 @@ from decimal import Decimal
 from .groei import groei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
-from .kapitaalallocatie import aantal_uit_winst as aantal_uit_winst, kapitaalallocatie
+from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie
 from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers

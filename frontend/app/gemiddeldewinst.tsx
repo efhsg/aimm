@@ -3,21 +3,35 @@ import type { Splitsing } from "./prijshistorie";
 import type { Schaalpunt } from "./winstschaal";
 import { Winststaven, eps, staafruimte } from "./winststaven";
 import { useBreedte } from "./verdienkracht/grafieken";
-import { groot, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
-export type Winstjaar<Feit = unknown> = { jaar: number;
-  /** Zoals gemeld, ook als het jaar niet meetelt. */
-  gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit;
-  /** Op de aandelenbasis van de koers. */
-  waarde?: string; splitsingen?: Splitsing[]; reden?: string };
-/** De winst per aandeel van de laatste boekjaren, hun gemiddelde en koers / winst daarop. */
-export type Gemiddeldewinst<Feit = unknown> = {
+/** Hoe zeker een berekend bedrag is: `ruim` als afronding het met meer dan 1% kan veranderen. */
+type Status = { geschat?: boolean; ruim?: boolean; grens?: "minstens" | "hoogstens" };
+export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; status?: "bewezen" | "onzeker" | "hoogstens"; reden?: string;
+  feiten?: (Feit & { teken?: number })[]; aanwijzing?: Feit;
+  /** Het verslag dat de winst als vergelijkend cijfer meldt. */
+  verslag?: number };
+export type Winstjaar<Feit = unknown> = Status & { jaar: number;
+  /** De winst per aandeel zoals gemeld, ook als het jaar niet meetelt, en op de aandelenbasis van de koers. */
+  gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit; omgerekend?: string; splitsingen?: Splitsing[];
+  /** Waarom de gemelde winst per aandeel ontbreekt of haar aandelenbasis onzeker is. */
+  aandeelreden?: string;
+  winst?: Jaarwinst<Feit>;
+  /** De winst per aandeel van `basisjaar`; zonder `basisjaar` de gemelde winst per aandeel op de aandelenbasis van de koers. */
+  waarde?: string; reden?: string };
+/** De winst van de laatste boekjaren, hun gemiddelde per aandeel van het laatste boekjaar en koers / winst daarop. */
+export type Gemiddeldewinst<Feit = unknown> = Status & {
   valuta?: string; jaren: Winstjaar<Feit>[]; mee?: number[]; waarde?: string; reden?: string;
-  /** De afronding van de gemelde bedragen kan de verhouding met meer dan 1% veranderen. */
-  geschat?: boolean;
-  koers_winst?: { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
+  /** Het boekjaar waarvan het aantal aandelen voor elk jaar geldt. Ontbreekt bij een open aantal en in een gesprek van vóór deze maat. */
+  basisjaar?: number;
+  /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
+  aantal?: Status & { waarde?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
+  /** De laatste winst tegenover het gemiddelde, in procenten. */
+  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string }) | null;
+  voorbehoud?: string[];
+  koers_winst?: Status & { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
 };
 
 const zin = (tekst: string) => klein(tekst).replace(/\.$/, "");
@@ -31,37 +45,74 @@ function splitsingnaam(splitsingen: Splitsing[]) {
   return `${aantal === 1 ? "de splitsing" : `${telwoord(aantal)} splitsingen`} van ${opsomming.format(soorten)}`;
 }
 
-export const metCirca = (g: Gemiddeldewinst, tekst: string) => `${g.geschat ? "≈ " : ""}${tekst}`;
+/** Een bedrag met zijn grens en ongeveerteken ervoor. */
+export const metStatus = ({ grens, geschat }: Status, tekst: string) => `${grens ? `${grens} ` : ""}${geschat ? "≈ " : ""}${tekst}`;
+const jaarbasis = (g: Gemiddeldewinst) => g.basisjaar ? `, per aandeel van ${g.basisjaar}` : "";
+export const staafnaam = (g: Gemiddeldewinst) => g.basisjaar ? `Winst per jaar, per aandeel van ${g.basisjaar}` : "Verwaterde winst per aandeel";
+export const kwstatus = (g: Gemiddeldewinst): Status => g.basisjaar ? g.koers_winst! : g;
 
 /** Een uitkomst van 100 of meer die op afronding rust, heeft geen betekenisvolle decimaal. */
 export function gemiddeldgetal(g: Gemiddeldewinst) {
-  const waarde = Number(g.koers_winst!.waarde);
-  return percentage(waarde, g.geschat && waarde >= 100 ? 0 : 1);
+  const waarde = Number(g.koers_winst!.waarde), { ruim, geschat } = kwstatus(g);
+  return percentage(waarde, (ruim ?? geschat) && waarde >= 100 ? 0 : 1);
 }
 
 export const gemiddeldpunt = (g: Gemiddeldewinst): Schaalpunt[] => g.koers_winst?.waarde == null ? [] : [{
   waarde: g.koers_winst.waarde, getal: gemiddeldgetal(g), naam: `gemiddeld ${jarenreeks(g.mee!)}`,
-  voluit: `gemiddelde winst over ${jarenreeks(g.mee!)}`, soort: "gemiddeld", geschat: g.geschat }];
+  voluit: `gemiddelde winst over ${jarenreeks(g.mee!)}${jaarbasis(g)}`, soort: "gemiddeld", geschat: kwstatus(g).geschat, grens: kwstatus(g).grens }];
+
+/** Hoeveel de winst van het laatste boekjaar van de gemiddelde winst afwijkt, in één zin. */
+export function verschilzin({ verschil: v, mee = [] }: Gemiddeldewinst) {
+  if (!v) return undefined;
+  const gemiddelde = `het gemiddelde over ${jarenreeks(mee)}`;
+  if (v.zonder_winst) return `Over ${v.jaar} is er ${v.zonder_winst}; gemiddeld is er winst over ${jarenreeks(mee)}.`;
+  if (v.onbeslist) return `Of de winst over ${v.jaar} boven of onder ${gemiddelde} ligt, is door afronding niet vast te stellen.`;
+  const onder = Number(v.waarde) < 0, tekst = verschilgetal(v.waarde!);
+  if (!/[1-9]/.test(tekst)) return `De winst over ${v.jaar} is vrijwel gelijk aan ${gemiddelde}.`;
+  // Een ondergrens van een negatief verschil is een bovengrens van hoever de winst eronder ligt.
+  const grens = onder && v.grens ? v.grens === "minstens" ? "hoogstens" : "minstens" : v.grens;
+  return `De winst over ${v.jaar} ligt ${metStatus({ ...v, grens }, `${tekst}%`)} ${onder ? "onder" : "boven"} ${gemiddelde}.`;
+}
+/** Zonder teken; vanaf 100 zegt een decimaal niets meer. */
+export const verschilgetal = (waarde: string) => percentage(Math.abs(Number(waarde)), Math.abs(Number(waarde)) >= 100 ? 0 : 1);
+
+/** Wat het gemiddelde begrenst, voor beide tegels: het afgeleide aantal, een grove afronding en een mogelijke vergoeding. */
+function onderbouwing(g: Gemiddeldewinst, ruim?: boolean) {
+  const feiten = [g.aantal?.methode === "afgeleid" && `aantal aandelen over ${g.basisjaar} afgeleid`,
+    !!g.aantal?.splitsingen?.length && `aantal aandelen omgerekend voor ${splitsingnaam(g.aantal.splitsingen)}`,
+    g.aantal?.verlies && `in verliesjaar ${g.basisjaar} tellen mogelijke aandelen niet mee`,
+    ruim && "afronding van de gemelde bedragen kan dit meer dan 1% veranderen"].filter(Boolean).join(", ");
+  return klein([feiten, ...(g.voorbehoud ?? []).map(t => t.replace(/\.$/, ""))].filter(Boolean).join(". "));
+}
 
 /** Wat de tegel koers / winst over de gemiddelde winst zegt. `bekend`: een reden die er al staat. */
 export function gemiddeldregel(g: Gemiddeldewinst, bekend?: string) {
   const { koers_winst: kw, mee = [] } = g;
-  if (kw?.waarde) return g.geschat && `≈ ${gemiddeldgetal(g)}: afronding van de gemelde jaarwinsten kan dit meer dan 1% veranderen`;
-  if (kw?.niet_zinvol) return `Niet zinvol op de gemiddelde winst over ${jarenreeks(mee)}: ${perAandeel(g.waarde!, g.valuta!)} per aandeel`;
+  if (kw?.waarde) {
+    const uitleg = g.basisjaar ? onderbouwing(g, kw.ruim) : g.geschat ? "afronding van de gemelde jaarwinsten kan dit meer dan 1% veranderen" : "";
+    return uitleg && `${metStatus(kwstatus(g), gemiddeldgetal(g))}: ${uitleg}`;
+  }
+  if (kw?.niet_zinvol) return `Niet zinvol op de gemiddelde winst over ${jarenreeks(mee)}: ${metStatus(g, perAandeel(g.waarde!, g.valuta!))} per aandeel${g.basisjaar ? ` van ${g.basisjaar}` : ""}`;
   const reden = kw?.reden ?? g.reden!;
   if (reden === bekend) return undefined;
-  return `gemiddelde winst open: ${kw || !g.valuta ? "" : `${mee.length ? `alleen ${jarenreeks(mee)} ${mee.length > 1 ? "tellen" : "telt"} mee` : "geen enkel jaar telt mee"}; `}${zin(reden)}`;
+  return `gemiddelde winst open: ${kw || !g.valuta || g.aantal?.reden ? "" : `${mee.length ? `alleen ${jarenreeks(mee)} ${mee.length > 1 ? "tellen" : "telt"} mee` : "geen enkel jaar telt mee"}; `}${zin(reden)}`;
 }
 
-/** Wat het gemiddelde en de staven begrenst: omrekening, verlies, afronding en elk jaar dat niet meetelt. */
+/** Wat het gemiddelde en de staven begrenst: het aantal aandelen, verlies, afronding en elk jaar dat niet meetelt. */
 export function jaarregels(g: Gemiddeldewinst) {
-  const splitsing = perTekst(g.jaren.filter(j => j.splitsingen?.length).map(j => [String(j.jaar), `omgerekend voor ${splitsingnaam(j.splitsingen!)}`]));
+  // Met één aantal aandelen voor elk jaar hoeft de gemelde winst per aandeel niet te worden omgerekend.
+  const splitsing = g.basisjaar ? [] : perTekst(g.jaren.filter(j => j.splitsingen?.length).map(j => [String(j.jaar), `omgerekend voor ${splitsingnaam(j.splitsingen!)}`]));
   const verlies = g.waarde == null ? [] : g.jaren.filter(j => Number(j.waarde) < 0).map(j => j.jaar);
+  const uitleg = g.basisjaar ? onderbouwing(g, g.ruim || g.jaren.some(j => j.ruim))
+    : g.geschat && "≈: afronding van de gemelde jaarwinsten weegt zwaar";
+  const gemeld = (j: Winstjaar) => g.basisjaar && j.gemeld != null
+    ? `; ${Number(j.gemeld) < 0 ? "gemeld verlies" : "gemelde winst"} per aandeel ${perAandeel(Math.abs(Number(j.gemeld)), j.valuta!)}${
+      j.splitsingen?.length ? `, vóór ${splitsingnaam(j.splitsingen)}` : ""}` : "";
   return [
     ...splitsing.map(([jaren, tekst]) => `${jaren} ${tekst}`),
     verlies.length > 0 && `met het verlies van ${jarenreeks(verlies)}`,
-    g.geschat && "≈: afronding van de gemelde jaarwinsten weegt zwaar",
-    ...perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!)]))
+    uitleg,
+    ...perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!) + gemeld(j)]))
       .map(([jaren, reden]) => `${jaren} ${/[^0-9]/.test(jaren) ? "tellen" : "telt"} niet mee: ${reden}`),
   ];
 }
@@ -70,12 +121,13 @@ export function jaarregels(g: Gemiddeldewinst) {
 export function Jaarstaven({ winst: g }: { winst: Gemiddeldewinst }) {
   const ruimte = staafruimte(g.jaren);
   const [ref, breed] = useBreedte<HTMLSpanElement>(ruimte, 0);
+  const over = `over ${jarenreeks(g.mee ?? [])}${jaarbasis(g)}`;
   return <span ref={ref} style={{ flexBasis: ruimte }}>
     {g.waarde != null && <AlleenScherm><span className={styles.gemiddeldlegenda}>
       <svg width={26} height={10} aria-hidden="true"><line x1={0} x2={26} y1={5} y2={5} className={styles.minigemiddeld}/></svg>
-      <span>gemiddeld {metCirca(g, eps(g.waarde))} over {jarenreeks(g.mee!)}</span></span></AlleenScherm>}
+      <span>gemiddeld {metStatus(g, eps(g.waarde))} {over}</span></span></AlleenScherm>}
     <Winststaven id="jaarwinst-verlies" staven={g.jaren} breed={breed || ruimte} plot={96} gemiddeld={g.waarde}
-      label={`Verwaterde winst per aandeel per boekjaar. ${g.jaren.map(j => `${j.jaar}: ${j.waarde == null ? "open" : perAandeel(j.waarde, g.valuta!)}`).join("; ")}.${
-        g.waarde == null ? "" : ` ${groot(metCirca(g, `gemiddeld ${perAandeel(g.waarde, g.valuta!)}`))} over ${jarenreeks(g.mee!)}.`}`}/>
+      label={`${g.basisjaar ? staafnaam(g) : "Verwaterde winst per aandeel per boekjaar"}. ${g.jaren.map(j => `${j.jaar}: ${j.waarde == null ? "open" : metStatus(j, perAandeel(j.waarde, g.valuta!))}`).join("; ")}.${
+        g.waarde == null ? "" : ` Gemiddeld ${metStatus(g, perAandeel(g.waarde, g.valuta!))} ${over}.`}`}/>
   </span>;
 }

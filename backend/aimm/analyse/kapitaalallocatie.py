@@ -8,10 +8,10 @@ elkaar horen; anders blijven de bekende bedragen staan met de reden. De periode 
 from decimal import Decimal
 
 from ..aandelensoort import voor_soort
+from .gemiddeldewinst import VERGOEDING
 from .groei import halve_eenheid, onvergelijkbaar, vergelijk
 from .prijs import afrondingsmarge, omgerekend
 
-VERGOEDING = "Een vergoeding op andere instrumenten is niet uitgesloten."
 PRIJS = "Dit zegt niet of de inkoop goed geprijsd was."
 # Onder deze verandering in procenten toont de kaart +0,0%.
 _GELIJK = Decimal("0.05")
@@ -29,14 +29,31 @@ def kapitaalallocatie(groei, rijen, winsten, aandeelhouders, uitkeringen):
             "perioden": {n: _periode(p, jaren) for n, p in groei["perioden"].items()}}
 
 
-def aantal_uit_winst(reeks):
-    """Het aantal aandelen dat volgt uit de winst en de winst per aandeel van het laatste boekjaar, met de grenzen die de afronding
-    toelaat, of de reden waarom het er niet is. Dezelfde afleiding als in de kaart."""
+def aandeelhouderswinst(reeks):
+    """Voor Prijs, met dezelfde bedragen en afleiding als in de kaart: per boekjaar de `winsten` voor gewone aandeelhouders, en van het
+    laatste boekjaar het gemelde en het afgeleide aantal aandelen met de winst per aandeel die daarbij hoort, of telkens de reden."""
     aandeel = reeks.get("per_aandeel") or {}
     jaar = (aandeel.get("winst") or {}).get("boekjaar")
-    rij, winst, bron = (next((r for r in lijst or () if r.get("jaar") == jaar), {})
-                        for lijst in (reeks.get("jaren"), aandeel.get("boekjaren"), reeks.get("aandeelhouders")))
-    return {"jaar": jaar, **_boekjaar(rij, winst, bron, {})["afgeleid"]}
+    rijen, winsten, bronnen = ({r["jaar"]: r for r in lijst or () if "jaar" in r}
+                               for lijst in (reeks.get("jaren"), aandeel.get("boekjaren"), reeks.get("aandeelhouders")))
+    rij, winst = rijen.get(jaar, {}), winsten.get(jaar, {})
+    bron = bronnen.get(jaar, {})
+    laatste, bedrag = _boekjaar(rij, winst, bron, {}), _per_aandeel(winst.get("bedragen", {}))
+    return {"jaar": jaar, "per_aandeel": bedrag if "reden" in bedrag else {**bedrag, "marge": _marge_per_aandeel(bron, bedrag)},
+            "gemeld": {**laatste["gemeld"], **({"feit": bron["aantal"]["feit"]} if "aantal" in bron else {})}, "afgeleid": laatste["afgeleid"],
+            "winsten": {j: _winst_gewoon(rijen.get(j, {}), bron) for j, bron in bronnen.items()}}
+
+
+def _winst_gewoon(rij, bron):
+    """De winst voor gewone aandeelhouders van één boekjaar, zo nodig uit een ander verslag, met haar afrondingsmarge."""
+    if "waarde" not in (bron.get("teller") or {}):
+        if "aanvulling" not in bron:
+            reden = (bron.get("teller") or {}).get("reden") or (bron.get("moederwinst") or {}).get("reden")
+            return {"reden": reden or "De winst voor aandeelhouders ontbreekt."}
+        rij, bron = {}, bron["aanvulling"]
+    teller = bron["teller"]
+    return {**{k: teller[k] for k in ("waarde", "status", "feiten", "aanwijzing") if k in teller}, "valuta": bron["valuta"],
+            "marge": str(_marge(teller, _terugval(rij, bron))), **{k: bron[k] for k in ("verslag", "afgestoten") if k in bron}}
 
 
 # ---------------------------------------------------------------- de bedragen per boekjaar
@@ -48,7 +65,7 @@ def _boekjaar(rij, winst, bron, uitkering):
     if "waarde" in inkoop:
         inkoop = {**inkoop, "valuta": uitkering["valuta"]}
     per_aandeel = _per_aandeel(winst.get("bedragen", {}))
-    terugval = halve_eenheid([moeder.get("waarde"), teller.get("waarde"), rij.get("omzet"), rij.get("resultaat")])
+    terugval = _terugval(rij, bron)
     marge = _marge(teller, terugval)
     context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind"), "status": "gerapporteerd"}
     aandeel = voor_soort(winst.get("bedragen", {}), "gewoon") or {}
@@ -61,6 +78,12 @@ def _boekjaar(rij, winst, bron, uitkering):
             "bron": {k: v for k, v in {**{k: bron.get(k) for k in ("start", "eind", "valuta", "aantal", "afgestoten", "teller")},
                                        "moederwinst": moeder, "inkoop": inkoop,
                                        "alle_soorten": "alle" in winst.get("bedragen", {}) or None}.items() if v is not None}}
+
+
+def _terugval(rij, bron):
+    """De eenheid waarop de bedragen van dit jaar eindigen, voor een bedrag zonder opgegeven nauwkeurigheid."""
+    moeder, teller = bron.get("moederwinst") or {}, bron.get("teller") or {}
+    return halve_eenheid([moeder.get("waarde"), teller.get("waarde"), rij.get("omzet"), rij.get("resultaat")])
 
 
 def _marge(uitkomst, terugval=Decimal(0)):

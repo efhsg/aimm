@@ -24,8 +24,8 @@ def prijs(reeks: dict | None, gegevens: dict) -> dict:
     model = _MODELLEN.get(reeks and reeks["model"])
     op_boekwaarde = bool(model and model.PRIJS_OP_BOEKWAARDE)
     verdienkracht = analyseer(reeks) if model and not op_boekwaarde else {}
-    uit_winst = model.aantal_uit_winst(reeks) if model and not op_boekwaarde else None
-    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde, uit_winst)
+    aandeelhouders = model.aandeelhouderswinst(reeks) if model and not op_boekwaarde else None
+    return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde, aandeelhouders)
 
 
 def prijs_verouderd(uitkomst, reeks, gegevens):

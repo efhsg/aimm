@@ -163,21 +163,26 @@ Zie [winstschaal.tsx](../../frontend/app/winstschaal.tsx).
   oud de winst in elke reeks was. AIMM kiest geen reeks.
 - Een dicht punt is de jaarwinst: de waarde erboven, eronder welke winst het is en hoeveel maanden oud.
 - Een open, gestreept punt met `≈` is de winst over de laatste twaalf maanden. De statusregel noemt de dag waarop de SEC is doorzocht. Zonder dit punt noemt zij één reden.
-- Een licht gevuld punt is de gemiddelde winst over de vergelijkbare boekjaren van de laatste vijf, met die jaren eronder. `≈` staat er alleen als
-  afronding van de gemelde winst de verhouding meer dan 1% kan veranderen; vanaf 100 vervalt dan de decimaal. Is het gemiddelde nul of negatief,
-  dan zegt de statusregel “Niet zinvol” met het gemiddelde.
+- Een licht gevuld punt is de gemiddelde winst over de vergelijkbare boekjaren van de laatste vijf, per aandeel van het laatste boekjaar, met die
+  jaren eronder. `≈` staat er als een winst of het aantal aandelen op een schatting rust, of als afronding de verhouding meer dan 1% kan
+  veranderen; bij zo’n afronding vervalt vanaf 100 de decimaal. “Minstens” of “hoogstens” staat er alleen als elke onzekere winst het getal
+  dezelfde kant op duwt. Is het gemiddelde nul of negatief, dan zegt de statusregel “Niet zinvol” met het gemiddelde.
+- Eén zin onder de schaal zegt hoeveel procent de winst van het laatste boekjaar boven of onder het gemiddelde ligt. Vanaf 100% vervalt de decimaal.
+  Bij verlies in dat jaar staat er geen percentage.
 - De naam telt de punten: “Koers / winst, op drie winsten”, bij één punt “Koers / winst”. De statusregel legt elke `≈` uit met de waarde ervoor.
 - Waarden boven punten die dicht bijeen liggen, wijken opzij uit. Raken de namen eronder elkaar, dan zakt een naam tot hij vrij staat.
 - Bij verlies of een ontbrekend gegeven vervalt het punt en blijft de band staan. Een reeks met minder dan drie berekende
   boekjaren heeft geen rij; staat de andere er wel, dan noemt de statusregel de reden.
 - De tegel is twee derde van de rij breed, onder 800 px de hele rij. Op een telefoon staan waarde en naam per punt in een regel onder de schaal.
 
-#### De tegel verwaterde winst per aandeel
+#### De tegel winst per jaar, per aandeel van het laatste boekjaar
 
-Uitzondering op de vaste opbouw van een tegel: staven in plaats van een groot getal. Eén staaf per boekjaar toont de winst op de aandelenbasis van
-de koers, het laatste jaar donker. De streeplijn is het gemiddelde; de regel erboven noemt het met zijn jaren. Een waarde die de streeplijn zou
-raken, staat in de staaf. Telt een jaar niet mee, dan blijft het jaartal staan met “open” in plaats van een staaf. De statusregel noemt de reden,
-de omgerekende jaren met de splitsing en een verliesjaar. Zie [gemiddeldewinst.tsx](../../frontend/app/gemiddeldewinst.tsx).
+Uitzondering op de vaste opbouw van een tegel: staven in plaats van een groot getal. Eén staaf per boekjaar toont de winst voor gewone
+aandeelhouders, gedeeld door het aantal aandelen van het laatste boekjaar, het laatste jaar donker. De tegelnaam noemt dat jaar. De streeplijn is
+het gemiddelde; de regel erboven noemt het met zijn jaren. Een schatting krijgt `≈` in de staaf, een grens `≤` of `≥`. Een waarde die de streeplijn zou
+raken, staat in de staaf. Telt een jaar niet mee, dan blijft het jaartal staan met “open” in plaats van een staaf. De statusregel noemt de reden met
+de gemelde winst per aandeel, een afgeleid aantal aandelen en een verliesjaar. Is het aantal aandelen open, dan heet de tegel “Verwaterde winst per
+aandeel” en toont zij de gemelde bedragen zonder streeplijn. Zie [gemiddeldewinst.tsx](../../frontend/app/gemiddeldewinst.tsx).
 
 Ernaast, op een smalle tegel eronder, staan in een eigen vlak op `--page` twee staven: dezelfde periode een jaar eerder (licht) en het
 lopende boekjaar tot en met het laatste bericht (donker). Een deel van een jaar staat zo niet naast een heel boekjaar. Het vlak noemt de periode,

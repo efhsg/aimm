@@ -12,11 +12,12 @@ from decimal import Decimal
 from functools import partial
 from typing import NamedTuple
 
+from ...boekjaren import MAX_BOEKJAREN
 from .. import koppeltabellen
 from ..boekwaarde.opbouw import Verslag, winst
 from ..lezers.sec import indiening, regels
-from ..lezers.xbrl import US_GAAP, beste_feit, per_aandeel, samengesteld, valuta
-from ..per_aandeel import _feit, _getal, _jaarfeiten
+from ..lezers.xbrl import US_GAAP, beste_feit, boekjaar, per_aandeel, samengesteld, valuta
+from ..per_aandeel import _feit, _getal, _jaarfeiten, _jaarlang
 
 _IFRS, _IFRS_GEDEELD = koppeltabellen.ifrs("ondernemingen"), koppeltabellen.ifrs("gedeeld")
 _US, _US_GEDEELD = koppeltabellen.us_gaap("ondernemingen"), koppeltabellen.us_gaap("gedeeld")
@@ -132,7 +133,8 @@ def _kolom(leden, stroom):
 
 def boekjaren(jaren, winsten, bewijzen):
     """Per boekjaar de winst voor aandeelhouders, de teller van de winst per aandeel, het gemelde aantal en een resultaat uit
-    beëindigde activiteiten, of de reden waarom een bedrag openblijft."""
+    beëindigde activiteiten, of de reden waarom een bedrag openblijft. Ontbreekt de teller, ook van een boekjaar dat de resultaatreeks
+    mist, dan staat hij in `aanvulling`, met het verslag dat hem als vergelijkend cijfer meldt. De bestaande bedragen blijven zo gelijk."""
     publicaties, feit = bewijzen
     per_jaar = {w["jaar"]: next((b["feit"] for b in w["bedragen"].values() if b.get("feit")), None) for w in winsten}
     uit = []
@@ -146,7 +148,26 @@ def boekjaren(jaren, winsten, bewijzen):
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
         uit.append({"jaar": rij["jaar"], **(_boekjaar(pub, *periode, feit, aandeel) if pub else {
             "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
-    return uit
+    bekend = {j["jaar"]: j for j in uit}
+    laatste = max((*bekend, *per_jaar), default=0)
+    for jaar in range(laatste - MAX_BOEKJAREN + 1, laatste + 1):
+        if "waarde" not in bekend.get(jaar, {}).get("teller", {}) and (aanvulling := _aanvulling(jaar, publicaties.values(), feit)):
+            bekend[jaar] = {**bekend.get(jaar, {"jaar": jaar}), "aanvulling": aanvulling}
+    return [bekend[jaar] for jaar in sorted(bekend)]
+
+
+def _aanvulling(jaar, publicaties, feit):
+    """De teller over dit boekjaar uit het eerste jaarverslag, dat over het jaar zelf of een later, dat hem meldt, of None."""
+    for pub in sorted(publicaties, key=lambda p: (p.eind, p.bekend_op, p.referentie)):
+        verslag = boekjaar(date.fromisoformat(pub.eind))
+        begrippen = {pub.grondslag.moeder, pub.grondslag.groep, *(t["winst_gewoon"] for t in pub.grondslag.tellers)}
+        perioden = {sleutel[1:4] for sleutel, (waarde, _) in pub.feiten.items() if verslag >= jaar and sleutel[0] in begrippen
+                    and waarde is not None and sleutel[4] is None and sleutel[1] and _jaarlang(*sleutel[1:3])
+                    and boekjaar(date.fromisoformat(sleutel[2])) == jaar}
+        # Twee perioden of valuta's voor hetzelfde boekjaar laten open welke geldt.
+        if len(perioden) == 1 and "waarde" in (uit := _boekjaar(pub, *perioden.pop(), feit))["teller"]:
+            return {"verslag": verslag, **{k: uit[k] for k in ("start", "eind", "valuta", "teller", "afgestoten") if k in uit}}
+    return None
 
 
 def _boekjaar(pub, start, eind, munt, feit, aandeel=None):

@@ -36,13 +36,14 @@ wijzen alleen in de schets aan welke stap een onderdeel toevoegt.
 **Reguliere onderneming**
 
 - **Eén brede tegel voor koers / winst.** Een schaal vanaf nul draagt de band van de eigen
-  historie en één punt per winst: de jaarwinst (dicht), het gemiddelde over vijf jaar van 07f
+  historie en één punt per winst: de jaarwinst (dicht), het gemiddelde over vijf jaar van 07f en 07i
   (licht gevuld) en de laatste twaalf maanden van 07d (open, gestreept, met `≈`). Boven elk
   punt staat de waarde, eronder welke winst het is en hoe oud zij is. Er is geen groot getal.
 - **Twee rijen tegels met elk één vraag.** Boven: wat betaal ik voor de winst (koers / winst,
   verwaterde winst per aandeel). Onder: wat krijg ik voor de prijs (beurswaarde, kasrendement,
   uitkeringsrendement).
-- **De tegel winst per aandeel toont staven per boekjaar** met het gemiddelde als streeplijn.
+- **De tegel winst per aandeel toont staven per boekjaar** met het gemiddelde als streeplijn. Sinds
+  [07i](../../../.ai/features/07i-gemiddelde-winst-per-aandeel/spec.md) is elke staaf de winst van dat jaar per aandeel van het laatste boekjaar.
   In een eigen vlak ernaast staat de tussentijdse winst naast dezelfde periode een jaar eerder.
 - **Het uitkeringsrendement van 07e heeft een balk in twee delen:** dividend donker, inkoop licht.
   Twee streeplijnen op dezelfde schaal tonen het kasrendement van het jaar en dat met de gemiddelde kas.
@@ -82,7 +83,7 @@ De reden: één koers / winst misleidt, en op één schaal zie ik de spreiding z
   "Koers / winst, op drie winsten".
 - **Eén statusregel** voor de hele tegel, met elk feit één keer.
 - **Het gemiddelde en de laagste en hoogste jaarwinst van 07f** staan in de tegel
-  "Verwaterde winst per aandeel", niet in een eigen tegel.
+  met de winst per aandeel, niet in een eigen tegel. 07i vervangt de noemer: het aantal aandelen van het laatste boekjaar.
 - **Op een telefoon** vult de schaal de breedte en houdt elk punt zijn waarde en naam.
 - **De balk in het uitkeringsrendement** en het lichte vlak om de verandering met dividend
   horen bij deze variant.
@@ -105,7 +106,7 @@ te staan, en de beslissende vergelijking hoort een beeld te zijn, geen statusreg
      oudste winst de meeste nadruk.
    - Bij verlies in het laatste boekjaar ontbreekt het punt van de jaarwinst en meldt de
      tegel het verlies, zoals 07.
-   - Ligt een punt ver buiten de rest, zoals ≈ 109 bij Sligro, dan loopt de schaal door tot
+   - Ligt een punt ver buiten de rest, zoals ≈ 107 bij Sligro, dan loopt de schaal door tot
      dat punt. Zij wordt niet onderbroken.
 2. **Draagt de kas de uitkering?** Een kaart met per boekjaar het verschil tussen kas en
    uitkering, vanuit één nullijn. In de tegel uitkeringsrendement staan twee streeplijnen
@@ -135,7 +136,7 @@ De toets leverde deze regels op. Ze gelden voor elk aandeel.
 **Brede tegel koers / winst**
 
 - Raken de namen onder twee punten elkaar, dan zakt de tweede naam een regel.
-- De schaal loopt door tot het verste punt, ook bij ≈ 109. Zij wordt niet afgekapt.
+- De schaal loopt door tot het verste punt, ook bij ≈ 107. Zij wordt niet afgekapt.
 - Een getal op de as dat de tekst "midden" zou raken, valt weg. Het streepje blijft.
 
 **Tegel winst per aandeel**
@@ -172,7 +173,7 @@ De toets leverde deze regels op. Ze gelden voor elk aandeel.
 ## Vaste keuze: de tussentijdse winst bij winst per aandeel
 
 Erwin koos op 23 december 2026 om de tussentijdse winst te houden. De statusregel van de
-tegel "Verwaterde winst per aandeel" noemt de winst van het lopende boekjaar tot en met het
+tegel met de winst per aandeel noemt de winst van het lopende boekjaar tot en met het
 laatste bericht, tegenover dezelfde periode een jaar eerder. Sinds de drie beelden staan beide
 bedragen ook als staven in een eigen vlak. Bij Shell: "eerste halfjaar 2026:
 2,91 tegen 1,39 USD". Zo zie ik waar het punt van 07d vandaan komt.

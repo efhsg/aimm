@@ -1,16 +1,17 @@
-import { MIN, perAandeel } from "./verdienkracht/notatie";
+import { perAandeel } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
 /** Zonder `waarde` blijft het jaartal staan, zonder staaf. */
-export type Staaf = { jaar: number; waarde?: string };
+export type Staaf = { jaar: number; waarde?: string; geschat?: boolean; grens?: "minstens" | "hoogstens" };
 
 const [PLOT, TOP, LETTER] = [66, 18, 7];
 export const eps = (w: string) => perAandeel(w, "").trim();
+const label = (s: Staaf) => `${s.grens ? s.grens === "minstens" ? "≥ " : "≤ " : ""}${s.geschat ? "≈ " : ""}${eps(s.waarde!)}`;
 /** De smalste kolommen waarin elke waarde naast haar buren past. */
-export const staafruimte = (staven: Staaf[]) => staven.length * (Math.max(...staven.map(s => s.waarde == null ? 4 : eps(s.waarde).length)) * LETTER + 4);
+export const staafruimte = (staven: Staaf[]) => staven.length * (Math.max(...staven.map(s => s.waarde == null ? 4 : label(s).length)) * LETTER + 4);
 
 /** Winst per aandeel als staven vanaf nul: de laatste donker, eerdere licht, een verlies gearceerd onder de nullijn. `id` is uniek op de pagina. */
-export function Winststaven({ id, staven, breed, plot = PLOT, gemiddeld, label }: {
+export function Winststaven({ id, staven, breed, plot = PLOT, gemiddeld, label: beschrijving }: {
   id: string; staven: Staaf[]; breed: number; plot?: number; gemiddeld?: string; label: string;
 }) {
   const waarden = staven.flatMap(s => s.waarde == null ? [] : [Number(s.waarde)]);
@@ -19,10 +20,12 @@ export function Winststaven({ id, staven, breed, plot = PLOT, gemiddeld, label }
   // Een waarde onder de nullijn heeft daar ook haar getal; het jaartal schuift dan op.
   const onder = TOP + plot + (laag < 0 ? 16 : 0) + 16;
   const kolom = breed / staven.length;
-  const staaf = Math.min(40, kolom * 0.7);
+  // Breed genoeg voor een waarde in de staaf, met ruimte tussen de staven.
+  const langste = Math.max(...staven.map(s => s.waarde == null ? 0 : label(s).length)) * LETTER + 4;
+  const staaf = Math.max(Math.min(40, kolom * 0.7), Math.min(langste, kolom - 6));
   const lijn = gemiddeld == null ? undefined : y(Number(gemiddeld));
 
-  return <svg viewBox={`0 0 ${breed} ${onder + 5}`} width={breed} height={onder + 5} className={styles.index} role="img" aria-label={label}>
+  return <svg viewBox={`0 0 ${breed} ${onder + 5}`} width={breed} height={onder + 5} className={styles.index} role="img" aria-label={beschrijving}>
     <defs><pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="3" height="6" className={styles.kas_vrij}/></pattern></defs>
     {staven.map((s, i) => {
@@ -44,7 +47,7 @@ export function Winststaven({ id, staven, breed, plot = PLOT, gemiddeld, label }
       const binnen = raakt && w >= 0 && y(0) - top >= 20;
       const plek = binnen ? top + 15 : w < 0 ? (raakt ? lijn! : top) + 14 : (raakt ? Math.min(lijn!, top) : top) - 5;
       return <text key={s.jaar} x={kolom * (i + 0.5)} y={plek} textAnchor="middle"
-        className={binnen ? i === staven.length - 1 ? styles.opdonker : styles.oplicht : styles.waardelabel}>{eps(s.waarde).replace("-", MIN)}</text>;
+        className={binnen ? i === staven.length - 1 ? styles.opdonker : styles.oplicht : styles.waardelabel}>{label(s)}</text>;
     })}
   </svg>;
 }
