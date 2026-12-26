@@ -1,6 +1,6 @@
 # D4.5 — Het gesprek overzien
 
-**Status:** accepted · vervolg op D4.4 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D4.4 op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -14,8 +14,8 @@ open. Een eerdere beurt open ik met één klik en sluit ik weer.
 **Aanleiding.** De [beoordeling van de dialoog](https://claude.ai/artifact/2YuVZJdxyxGw9p9twgvZGJ)
 van 26 december 2026 mat 5.429 px gesprek in een leesvak van 938 px. De AI-chat van
 PromptManager toont elke ronde als rij en laat mij per ronde inklappen. Het
-[ontwerp van de dialoog](../../../docs/ontwerp/dialoog/design.md) gaf lezen al voorrang;
-[D4.1](../.archive/d4-1-dialoog/spec.md) regelde de hoogte van het leesvak.
+[ontwerp van de dialoog](../../../../docs/ontwerp/dialoog/design.md) gaf lezen al voorrang;
+[D4.1](../d4-1-dialoog/spec.md) regelde de hoogte van het leesvak.
 
 ## Wat ik zie
 
@@ -51,20 +51,20 @@ PromptManager toont elke ronde als rij en laat mij per ronde inklappen. Het
   rij bij dat getal herkenbaar. De reden mag in de open beurt blijven.
   Ontbreekt een eerste zin, bijvoorbeeld bij een antwoord dat met een tabel begint,
   dan laat de rij alleen die zin weg.
-- Alles wat [D4](../.archive/d4-geintegreerde-dialoog/spec.md) tot en met
-  [D4.3](../.archive/d4-3-cijferverwijzingen/spec.md) en [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md)
+- Alles wat [D4](../d4-geintegreerde-dialoog/spec.md) tot en met
+  [D4.3](../d4-3-cijferverwijzingen/spec.md) en [D4.4](../d4-4-antwoord-meenemen/spec.md)
   bieden, blijft werken: controleren naast de kaart, citeren, hervatten, stoppen,
   opnieuw proberen en kopiëren.
 - De rijen werken naast de cijfers, vergroot, op de telefoon en met het toetsenbord.
-  Open of dicht is ook zonder kleur te zien. Gebruik de [huisstijl](../../../docs/ontwerp/design.md).
+  Open of dicht is ook zonder kleur te zien. Gebruik de [huisstijl](../../../../docs/ontwerp/design.md).
 - Geen automatische test, tenzij de bouwer een ernstig risico ziet dat de proef mist.
 
 ## Buiten deze stap
 
 De opdracht aan de specialist blijft gelijk: de vaste vorm en de twee slotregels uit
-[D2](../.archive/d2-rollen-en-opdracht/spec.md) veranderen niet. AIMM herkent geen koppen
+[D2](../d2-rollen-en-opdracht/spec.md) veranderen niet. AIMM herkent geen koppen
 op naam. Het schrijfvlak en de gesprekkenlijst blijven zoals ze zijn. Twijfel naast
-het getal volgt in [D4.6](../d4-6-twijfel-naast-het-getal/spec.md).
+het getal volgt in [D4.6](../../d4-6-twijfel-naast-het-getal/spec.md).
 
 ## Bronproef
 
@@ -103,7 +103,7 @@ drie beurten: de vorm van de rijen is het bewijs.
 
 ## Proef in de Loop
 
-Gebruik de testdienst uit de [README](../../../README.md) met AD.AS uit de gedeelde cache.
+Gebruik de testdienst uit de [README](../../../../README.md) met AD.AS uit de gedeelde cache.
 
 1. Voer een gesprek van drie beurten. Direct na herladen zie je zonder schuiven
    de rijen van beurt 1 en 2 en het begin van vraag 3. Alleen beurt 3 staat open.

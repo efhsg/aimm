@@ -34,7 +34,7 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
   een geldige passage blijft staan zoals nu.
 - **Het aantal per antwoord.** Onder het antwoord staat naast *Gebruikte cijfers* hoeveel
   getallen niet te controleren zijn. Dat aantal opent een lijst met elk getal en zijn
-  reden. Staat er geen, dan staat er niets. De rij van [D4.5](../d4-5-gesprek-overzien/spec.md)
+  reden. Staat er geen, dan staat er niets. De rij van [D4.5](../.archive/d4-5-gesprek-overzien/spec.md)
   toont hetzelfde aantal.
 - **De uitleg onder het antwoord** noemt beide tekens: een onderstreept getal klopt met
   de cijfers, een getal met het teken kon AIMM niet controleren.
