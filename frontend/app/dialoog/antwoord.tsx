@@ -1,6 +1,7 @@
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { Gekozen } from "./kaarten";
 import { PLEK, PLEKKEN, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
 import styles from "./dialoog.module.css";
@@ -13,7 +14,7 @@ const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-t
 /** Wat een antwoord van zijn beurt moet weten. `cijfer` geeft per plek het gecontroleerde gegeven of de reden waarom dat ontbreekt; zolang het
     antwoord binnenkomt of de controle loopt, geen van beide. */
 export type Omgeving = {
-  kaarten: readonly string[]; openKaart: (kaart: string) => void;
+  kaarten: readonly Gekozen[]; openKaart: (kaart: string) => void;
   cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
   /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>; openPassage: (nummer: number) => void;
   gekozen?: number; kies: (plek: number, knop: HTMLElement) => void;
@@ -21,36 +22,52 @@ export type Omgeving = {
 };
 const Beurtbron = createContext<Omgeving | undefined>(undefined);
 
+/** Een link in een antwoord met haar tekst; `plek` alleen bij een cijferverwijzing. */
+type Link = { href: string; tekst: string; plek?: number };
+/** Wat een link betekent, volgt alleen uit wat bij deze beurt hoort. */
+export type Betekenis = Pick<Omgeving, "kaarten" | "passages" | "cijfer">;
+const kaartVan = (href: string, kaarten: readonly Gekozen[]) => kaarten.find(k => href === `aimm:${k.id}`);
+
+/** Wat AIMM achter een link zet, op het scherm en in de kopie. */
+function toevoeging({ href, tekst, plek }: Link, { kaarten, passages, cijfer }: Betekenis) {
+  const verslag = passageVan(href);
+  if (verslag) {
+    const passage = passages?.[verslag];
+    if (!passage) return passages && "geen meegegeven passage";
+    // De vindplaats komt uit het vastgelegde, ook als de specialist andere woorden tussen de haken zette.
+    const bron = `${passage.naam}, ${passage.plaats}`;
+    return tekst.includes(bron) ? undefined : bron;
+  }
+  if (plek !== undefined) {
+    const reden = cijfer(plek)?.reden;
+    return reden && `niet te controleren: ${reden}`;
+  }
+  if (!href.startsWith("aimm:")) return href;
+  return kaartVan(href, kaarten) ? undefined : "geen meegegeven kaart of cijfer";
+}
+
 type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam> & ExtraProps;
 const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
 
 /** Alleen een verwijzing naar een meegegeven kaart of een gecontroleerd gegeven is te openen; elke andere link blijft tekst, want de
     specialist kon haar niet openen en AIMM heeft haar niet gecontroleerd. */
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
-  const { kaarten, openKaart, passages, openPassage, cijfer, gekozen, kies } = useContext(Beurtbron)!;
-  const plek = plekVan(node, PLEK) as number | undefined;
-  const kaart = href.startsWith("aimm:") ? href.slice(5) : undefined;
-  const verslag = passageVan(href);
-  if (verslag) {
-    const passage = passages?.[verslag];
-    if (!passage) return <>{children}{passages && <Toevoeging>geen meegegeven passage</Toevoeging>}</>;
-    // De vindplaats komt uit het vastgelegde, ook als de specialist andere woorden tussen de haken zette.
-    const bron = `${passage.naam}, ${passage.plaats}`;
-    return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekstVan(node!)}, open de passage: ${bron}`}
-      onClick={() => openPassage(passage.nummer)}>{children}</button>{!tekstVan(node!).includes(bron) && <Toevoeging>{bron}</Toevoeging>}</>;
-  }
-  if (plek === undefined) return kaart && kaarten.includes(kaart)
-    ? <button type="button" className={styles.verwijzing} onClick={() => openKaart(kaart)}>{children}</button>
-    : <>{children}<Toevoeging>{kaart ? "geen meegegeven kaart of cijfer" : href}</Toevoeging></>;
-  const uitslag = cijfer(plek);
-  if (!uitslag) return <>{children}</>;
-  if (uitslag.reden !== undefined) return <>{children}<Toevoeging>niet te controleren: {uitslag.reden}</Toevoeging></>;
+  const omgeving = useContext(Beurtbron)!;
+  const { kaarten, openKaart, passages, openPassage, cijfer, gekozen, kies } = omgeving;
+  const plek = plekVan(node, PLEK) as number | undefined, tekst = tekstVan(node!);
+  const bij = toevoeging({ href, tekst, plek }, omgeving), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
+  const passage = passages?.[passageVan(href) ?? ""], kaart = kaartVan(href, kaarten);
+  if (passage) return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekst}, open de passage: ${passage.naam}, ${passage.plaats}`}
+    onClick={() => openPassage(passage.nummer)}>{children}</button>{erachter}</>;
+  if (kaart) return <button type="button" className={styles.verwijzing} onClick={() => openKaart(kaart.id)}>{children}</button>;
+  const naam = plek === undefined ? undefined : cijfer(plek)?.naam;
+  if (naam === undefined) return <>{children}{erachter}</>;
   return <button type="button" className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek} aria-pressed={plek === gekozen}
-    aria-label={`${tekstVan(node!)}, controleer ${uitslag.naam}`} title={uitslag.naam}
+    aria-label={`${tekst}, controleer ${naam}`} title={naam}
     // Een cijfer controleren laat mijn tekstselectie voor een citaat staan.
     onMouseDown={event => event.preventDefault()} onClick={event => {
       event.currentTarget.focus({ preventScroll: true });
-      kies(plek, event.currentTarget);
+      kies(plek!, event.currentTarget);
     }}>{children}</button>;
 }
 
@@ -72,11 +89,80 @@ const Tabel = ({ node, children }: Deel<"table">) => <><div className="table-box
 const DELEN: Components = { a: Verwijzing, img: ({ alt }) => <>{alt}</>, table: Tabel, li: Punt, p: metBlok("p"),
   h1: metBlok("h1"), h2: metBlok("h2"), h3: metBlok("h3"), h4: metBlok("h4"), h5: metBlok("h5"), h6: metBlok("h6") };
 
-/** Het antwoord als Markdown, zonder HTML of beelden, met de plek van elke cijferverwijzing in leesvolgorde. */
+/** Een stuk Markdown dat de kopie vervangt: door vaste tekst of door wat AIMM achter de link zet. */
+type Wissel<Door = string | Link> = { begin: number; eind: number; door: Door };
+/** Wat vooraan een regel een lijst, kop of citaat begint, en waar een regel binnen zo'n blok begint. */
+const MARKERING = /^(?:(?:[-+*]|#{1,6}|\d{1,9}[.)])(?:\s|$)|>)/, OMLIJSTING = /^(?:\s|>|(?:[-+*]|\d{1,9}[.)])\s)*/;
+
+/** Vervang stukken Markdown zonder dat tekst opmaak wordt: het minteken in `[- 103](…)` opent zonder haken een lijst en krijgt dan een `\`. */
+export function vervang(tekst: string, wissels: Wissel<string>[]) {
+  const plekken: number[] = [];
+  let uit = "", tot = 0;
+  for (const { begin, eind, door } of wissels.toSorted((a, b) => a.begin - b.begin || a.eind - b.eind)) {
+    uit += tekst.slice(tot, begin);
+    plekken.push(uit.length);
+    uit += door;
+    tot = eind;
+  }
+  uit += tekst.slice(tot);
+  for (const plek of plekken.reverse()) {
+    const regel = plek && uit.lastIndexOf("\n", plek - 1) + 1, begin = regel + OMLIJSTING.exec(uit.slice(regel, plek))![0].length;
+    // Witruimte vooraan een linktekst ziet niemand, maar verbergt hier het teken of laat de regel inspringen.
+    if (begin === plek) uit = uit.slice(0, plek) + uit.slice(plek).replace(/^[ \t]+/, "");
+    const teken = MARKERING.exec(uit.slice(begin))?.[0];
+    // Een markering die al vóór de wissel stond, is van de specialist.
+    if (!teken || begin + teken.length <= plek) continue;
+    const punt = begin + teken.search(/\D/);
+    uit = `${uit.slice(0, punt)}\\${uit.slice(punt)}`;
+  }
+  return uit;
+}
+
+type Boom = { type: string; tagName?: string; properties?: Record<string, unknown>; children?: Boom[]; position?: { start: { offset?: number }; end: { offset?: number } } };
+const alle = (knoop: Boom): Boom[] => [knoop, ...(knoop.children ?? []).flatMap(alle)];
+/** Waar een knoop in de Markdown staat; wat de lezer zelf toevoegt, zoals een voetnootnummer, heeft geen plaats. */
+const plaatsVan = (knoop?: Boom) => {
+  const [begin, eind] = [knoop?.position?.start.offset, knoop?.position?.end.offset];
+  return begin === undefined || eind === undefined ? undefined : { begin, eind };
+};
+
+/** Elke link wordt haar tekst en elk beeld zijn beschrijving, zoals op het scherm. */
+const wisselLinks = (wissels: Wissel[]) => () => (boom: unknown) => {
+  for (const knoop of alle(boom as Boom)) {
+    const geheel = plaatsVan(knoop), { href, alt, [PLEK]: plek } = knoop.properties ?? {};
+    if (!geheel) continue;
+    if (knoop.tagName === "img") wissels.push({ ...geheel, door: String(alt ?? "") });
+    if (knoop.tagName !== "a") continue;
+    const link: Link = { href: String(href ?? ""), tekst: tekstVan(knoop), plek: plek as number | undefined };
+    const eerste = plaatsVan(knoop.children?.[0]), laatste = plaatsVan(knoop.children?.at(-1));
+    if (eerste && laatste) wissels.push({ begin: geheel.begin, eind: eerste.begin, door: "" }, { begin: laatste.eind, eind: geheel.eind, door: link });
+    else if (!knoop.children?.length) wissels.push({ ...geheel, door: link });
+  }
+};
+/** Het adres van een link kan los van haar staan. Een afgebroken codeblok zou alles erna in de kopie opslokken. */
+const wisselRest = (wissels: Wissel[], bron: string) => () => (boom: unknown) => {
+  const { children = [] } = boom as Boom;
+  for (const knoop of children.flatMap(alle)) if (knoop.type === "definition") wissels.push({ ...plaatsVan(knoop)!, door: "" });
+  const code = children.at(-1)?.type === "code" ? bron.slice(plaatsVan(children.at(-1))!.begin) : "";
+  const hek = /^(`{3,}|~{3,})/.exec(code)?.[1];
+  if (hek && !new RegExp(`\\n {0,3}${hek}+\\s*$`).test(code)) wissels.push({ begin: bron.length, eind: bron.length, door: `\n${hek}` });
+};
+
+/** Het antwoord als Markdown, zonder HTML of beelden, met de plek van elke cijferverwijzing in leesvolgorde. `alsMarkdown` geeft
+    de opgeslagen tekst met dezelfde toevoegingen als het scherm, leesbaar zonder AIMM. */
 export function leesAntwoord(tekst: string) {
-  const vindplaatsen: Vindplaats[] = [];
-  const inhoud = Markdown({ children: tekst, remarkPlugins: UITBREIDINGEN, rehypePlugins: [verzamel(vindplaatsen)], urlTransform: url => url, components: DELEN });
-  return { inhoud, vindplaatsen };
+  const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [];
+  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels)],
+    urlTransform: url => url, components: DELEN });
+  const alsMarkdown = (betekenis: Betekenis) => {
+    /** Buiten het scherm is een kaart niet te openen; dan zegt haar naam welke het is. */
+    const erachter = (link: Link) => {
+      const kaart = kaartVan(link.href, betekenis.kaarten), bij = toevoeging(link, betekenis) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
+      return bij ? ` (${bij})` : "";
+    };
+    return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
+  };
+  return { inhoud, vindplaatsen, alsMarkdown };
 }
 
 /** `citeerbaar` is de beurt waaruit ik kan citeren. */

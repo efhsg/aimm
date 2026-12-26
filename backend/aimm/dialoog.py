@@ -149,7 +149,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             raise HTTPException(404, "Dit gesprek bestaat niet.")
         beurten = gesprekken.beurten(gid)
         vraag = open_tegenvraag(beurten)
-        velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "schemaversie", "rol", "kaarten", "basis", "periode",
+        velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "periode",
                   "status", "stoppen", "model", "antwoord", "tegenvraag", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],

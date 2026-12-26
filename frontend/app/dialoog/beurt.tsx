@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
-import { Antwoord, leesAntwoord, type Omgeving } from "./antwoord";
+import { Antwoord, leesAntwoord, type Betekenis, type Omgeving } from "./antwoord";
 import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
+import { antwoordkopie } from "./kopie";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, VasteKaart, type Controle, type Doel } from "./onderbouwing";
 import { afwijkendeWeergave, type Vindplaats } from "./uitspraak";
@@ -47,8 +49,9 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
   const [overzicht, zetOverzicht] = useState(false);
   const overzichtknop = useRef<HTMLButtonElement>(null);
-  const { inhoud, vindplaatsen } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
-  const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, !actief && vindplaatsen.length > 0);
+  const { inhoud, vindplaatsen, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
+  const verwijst = vindplaatsen.length > 0, beantwoord = !actief && !!(b.antwoord || b.tegenvraag);
+  const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, beantwoord);
   const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, vindplaatsen, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
   /** Elk gegeven eenmaal, in leesvolgorde, met zijn eerste plek. */
   const doelen = useMemo(() => [...new Map(uitslagen.flatMap(({ doel }, plek) => doel ? [{ doel, plek }] : []).reverse()
@@ -59,9 +62,13 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
   // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
   useEffect(() => { if (gekozen !== undefined) meld(naast ? controle : undefined); }, [gekozen, naast, doel, doelen, meld]);
+  const onvolledig = (b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && !!b.antwoord;
+  const betekenis: Betekenis = { kaarten, passages: actief ? undefined : b.passages,
+    cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
+  const kopie = useMemo(() => beantwoord ? antwoordkopie({ beurt: b, dienst, tegenvraag, antwoord: alsMarkdown(betekenis), stand: onvolledig ? STAND[b.status] : undefined,
+    vast, fout, verwijst, cijfers: doelen.map(d => d.doel.cijfer) }) : undefined, [beantwoord, b, dienst, tegenvraag, alsMarkdown, vast, fout, doelen]);
   const omgeving: Omgeving = {
-    kaarten: kaarten.map(k => k.id), openKaart: toonCijfers, passages: actief ? undefined : b.passages, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
-    cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); },
+    ...betekenis, openKaart: toonCijfers, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
     blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
@@ -78,7 +85,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
       {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={actief ? undefined : b.id}/>}
       <p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
         {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && " · De specialist leest de cijfers…"}
-        {(b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && b.antwoord && " · Dit antwoord is niet volledig."}</p>
+        {onvolledig && " · Dit antwoord is niet volledig."}</p>
       {b.fout && <Melding soort="fout" kop={b.status === "onderbroken" ? "Het antwoord werd onderbroken." : "Er kwam geen volledig antwoord."}>{b.fout}</Melding>}
       {b.tegenvraag && <div className={styles.tegenvraag}>
         <p><strong>{open ? "De specialist wacht op jou" : "Tegenvraag"}</strong><br/>{b.tegenvraag.vraag}</p>
@@ -92,13 +99,14 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
         {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht} onClick={() => zetOverzicht(!overzicht)}>Gebruikte cijfers · {doelen.length}</button>
           : <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>)}
+        {kopie && <Kopieerknop tekst={kopie}/>}
         {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
         {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && (doelen.length > 0 ? " Een onderstreept getal klopt met de cijfers; de uitleg keurt AIMM niet."
           : ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`)}</small>}
       </div>
-      {!actief && vindplaatsen.length > 0 && !vast && <p className={styles.klein} role="status">{fout
-        ? <>De getallen zijn nog niet te controleren. {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
+      {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
+        ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
       {overzicht && doelen.length > 0 && <div className={styles.overzicht}>
         <ol aria-label={`Gebruikte cijfers bij vraag ${b.nummer}`}>{doelen.map(({ doel: { cijfer }, plek }) => <li key={cijfer.id}>
           <button type="button" className={styles.verwijzing} aria-pressed={doel?.cijfer.id === cijfer.id}
@@ -109,6 +117,13 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
       </div>}
     </div>
   </article>;
+}
+
+/** De uitslag blijft staan tot ik opnieuw kopieer, ook als intussen de herkomst binnenkomt: ik moet de tekst zelf kunnen overnemen. */
+function Kopieerknop({ tekst }: { tekst: string }) {
+  const { veld, kopieer, uitslag } = useKopie(tekst);
+  return <><button type="button" onClick={kopieer}>Kopieer antwoord</button><Kopiemelding uitslag={uitslag}/>
+    {uitslag && !uitslag.gelukt && <textarea ref={veld} className={styles.modelinvoer} readOnly value={uitslag.tekst} aria-label="Antwoord als tekst"/>}</>;
 }
 
 /** Zonder ruimte ernaast opent de kaart van toen op verzoek onder de onderbouwing. */
