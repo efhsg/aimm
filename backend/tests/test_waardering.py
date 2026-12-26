@@ -57,8 +57,11 @@ def test_een_tekort_verdwijnt_niet():
 
 
 def test_geen_geld_uit_aandelen_zonder_aandelen():
-    for basispad in ({"emissie": ["1000"]}, {"beloning": ["1"]}, {"inkoop": ["1000"]}):
-        assert _waarde(_reken(**basispad)) is None
+    # Een later gebrek in dezelfde reeks mag de eerste ontbrekende tegenpost niet verbergen.
+    for basispad in ({"emissie": ["1000"]}, {"beloning": ["1"]}, {"inkoop": ["1000"]}, {"emissie": ["1000"], "emissieprijs": [None, "30", "30", "30", "-1"]},
+                     {"beloning": ["1"], "uitgegeven": ["0", "0", "0", "0", None]}):
+        uit = _reken(**basispad)
+        assert "jaren" not in uit["paden"]["basis"] and _waarde(uit, "positief") == 40.05
     # Uitgeven en inkopen tegen dezelfde prijs verandert niets.
     assert _waarde(_reken(emissie=["1000"], emissieprijs=["36.52"], inkoop=["1000"], inkoopprijs=["36.52"])) == 31.87
 
@@ -77,6 +80,15 @@ def test_ontbrekende_invoer_begrenst_alleen_wat_ervan_afhangt():
     assert round(float(_reken(marge=None)["vereist"]["marge"]), 7) == 4.2152884
     zonder_rendement = _reken(rendement=[None], kasbehoefte=["3800"])["paden"]["basis"]
     assert "waarde" not in zonder_rendement and "tekort van 195,00" in zonder_rendement["reden"]
+    # De kas aan het begin van jaar 5 bewijst het tekort, ook zonder de investeringen van dat jaar. Zonder tekort blijft de stand open.
+    tot_vier = {"capex": ["2.8", "2.8", "2.8", "2.8", None]}
+    assert "Binnen jaar 5 is er een ongedekt financieringstekort van 195,00" in _reken(**tot_vier, kasbehoefte=["0", "0", "0", "0", "3800"])["paden"]["basis"]["reden"]
+    assert _reken(**tot_vier)["paden"]["basis"]["financiering"]["stand"] == "open"
+
+
+def test_dekking_van_de_eindbuffer_blijft_open_tot_zij_bekend_is():
+    uitgave = {"eenmalig": ["0", "0", "0", "0", "3000"]}
+    assert [_reken(**uitgave, rendement=[r])["paden"]["basis"]["eindfase"]["dekking"] for r in (None, "12", "2.1")] == ["open", "gedekt", "tekort"]
 
 
 def test_koers_en_wisselkoers_horen_bij_dezelfde_dag():

@@ -149,10 +149,17 @@ def _kapitaalkosten(k):
     return {**uit, "rente": k["rente"], "beta": beta, "eigen": k["rente"] + beta * k["premie"]}
 
 
+def _meld(gebreken, veld, gebrek):
+    """Per veld telt de vroegste blokkade: een later gebrek mag haar niet verbergen."""
+    if veld not in gebreken or gebrek[2] < gebreken[veld][2]:
+        gebreken[veld] = gebrek
+
+
 def _velden(paden, pad, n):
     """(waarden per veld, gebreken). Een leeg veld volgt wat voor alle paden geldt; een getal geldt voor elk jaar, anders is er één per jaar.
 
-    Een gebrek is (ontbreekt of fout, tekst, het aantal jaren dat zonder dit veld wel te rekenen is); een veld van de eindfase raakt geen jaar."""
+    Een gebrek is (ontbreekt of fout, tekst, het aantal jaren dat zonder dit veld wel te rekenen is); een veld van de eindfase raakt geen jaar.
+    Een waarde buiten haar bereik telt als leeg, zodat geen berekening haar gebruikt."""
     uit, gebreken = {}, {}
     for veld, (naam, laagst, hoogst) in VELDEN.items():
         per_jaar = veld in JAARVELDEN
@@ -166,24 +173,26 @@ def _velden(paden, pad, n):
         for t, w in enumerate(reeks):
             vanaf, bij = (t, f" vanaf jaar {t + 1}" if t else "") if per_jaar else (n, "")
             if w is None and veld not in MAG_LEEG:
-                gebreken.setdefault(veld, ("ontbreekt", naam + bij, vanaf))
+                _meld(gebreken, veld, ("ontbreekt", naam + bij, vanaf))
             elif w is not None and (laagst is not None and w < laagst or hoogst is not None and w > hoogst):
-                gebreken.setdefault(veld, ("fout", f"{naam}: " + (f"tussen {laagst} en {hoogst}" if None not in (laagst, hoogst)
+                _meld(gebreken, veld, ("fout", f"{naam}: " + (f"tussen {laagst} en {hoogst}" if None not in (laagst, hoogst)
                                            else f"minstens {laagst}" if hoogst is None else f"hoogstens {hoogst}"), vanaf))
+                reeks[t] = None
         uit[veld] = reeks if per_jaar else reeks[0]
     # A.5: geld uit aandelen en teruggetelde beloning horen bij aandelen die er werkelijk bij komen of verdwijnen.
-    for post, tegenpost, gebrek in (("emissie", "emissieprijs", ("ontbreekt", "emissieprijs per aandeel")), ("inkoop", "inkoopprijs", ("ontbreekt", "inkoopprijs per aandeel")),
-                                    ("beloning", "uitgegeven", ("fout", "beloning in aandelen telt alleen terug in de kas met uitgegeven aandelen in hetzelfde jaar"))):
+    for post, tegenpost, (soort, tekst) in (("emissie", "emissieprijs", ("ontbreekt", "emissieprijs per aandeel in jaar {}")), ("inkoop", "inkoopprijs", ("ontbreekt", "inkoopprijs per aandeel in jaar {}")),
+                                    ("beloning", "uitgegeven", ("fout", "beloning in aandelen in jaar {} telt alleen terug in de kas met uitgegeven aandelen in dat jaar"))):
         for t in range(n):
             if uit[post][t] and not uit[tegenpost][t]:
-                gebreken.setdefault(tegenpost, (*gebrek, t))
+                _meld(gebreken, tegenpost, (soort, tekst.format(t + 1), t))
     return uit, gebreken
 
 
 def _pad(p, gebreken, start, n, kapitaal, aanspraken):
     """Het jaarpad, de financiering, de eindfase en de waarde per aandeel, elk zover als de invoer reikt.
 
-    `ontbreekt` en `fout` noemen de invoer die nog nodig is, `reden` wat er met bekende invoer niet kan. Alleen een pad met `waarde` is af."""
+    `ontbreekt` en `fout` noemen de invoer die nog nodig is, `reden` wat er met bekende invoer niet kan. Alleen een pad met `waarde` is af.
+    Elke toets heeft haar eigen bereik: de kas binnen een jaar vraagt alleen de kas aan het begin van dat jaar."""
     gebreken = {**{veld: ("ontbreekt", f"{naam} bij de start", 0) if start[veld] is None else ("fout", f"{naam} bij de start mag niet negatief zijn", 0)
                    for veld, naam in START.items() if start[veld] is None or start[veld] < 0}, **gebreken}
     if start["omzet"] == 0:
@@ -192,19 +201,19 @@ def _pad(p, gebreken, start, n, kapitaal, aanspraken):
         if "schuld" in kapitaal:
             p = {**p, "schuldrente": [kapitaal["schuld"] if r is None else r for r in p["schuldrente"]]}
         else:
-            gebreken.setdefault("schuldrente", ("ontbreekt", "rente op schuld, of risicovrije rente en kredietopslag", p["schuldrente"].index(None)))
+            _meld(gebreken, "schuldrente", ("ontbreekt", "rente op schuld, of risicovrije rente en kredietopslag", p["schuldrente"].index(None)))
     uit = {soort: teksten for soort in ("ontbreekt", "fout") if (teksten := [tekst for s, tekst, _ in gebreken.values() if s == soort])}
-    compleet = min([n, *(vanaf for _, _, vanaf in gebreken.values())])
-    if not compleet:
-        return uit
+    # Zonder buffer is de kas vóór uitkering wel bekend; `_jaren` stopt dan zelf.
+    compleet = min([n, *(vanaf for veld, (_, _, vanaf) in gebreken.items() if veld != "buffer")])
     aandelen = start["aandelen"] if start["aandelen"] and start["aandelen"] > 0 else None
     jaren, reden = _jaren(p, start, compleet, aandelen)
-    uit |= {"jaren": jaren, "financiering": _financiering(jaren, start, p["buffer"][0])}
-    if reden:
+    financiering, tekort = _financiering(jaren, start["kas"], p)
+    uit |= {**({"jaren": jaren} if jaren else {}), **({"financiering": financiering} if financiering else {})}
+    if reden := tekort or reden:
         return {**uit, "reden": reden}
-    if compleet < n or "eindmarge" in gebreken:
+    if len(jaren) < n or "eindmarge" in gebreken:
         return uit
-    eind, reden = _eindfase({**p, **{veld: None for veld in ("eindgroei", "rendement") if veld in gebreken}}, jaren[-1], kapitaal)
+    eind, reden = _eindfase(p, jaren[-1], kapitaal)
     uit["eindfase"] = eind
     if not reden and "eindwaarde" not in eind:
         return uit
@@ -224,7 +233,8 @@ def _pad(p, gebreken, start, n, kapitaal, aanspraken):
 
 
 def _jaren(p, start, n, aandelen):
-    """A.4: de jaarlijkse brug van omzet naar uitkering. Stopt bij een ongedekt tekort: negatieve kas is geen krediet."""
+    """A.4: de jaarlijkse brug van omzet naar uitkering, zover als `n` jaren invoer hebben. Stopt bij een ongedekt tekort, want
+    negatieve kas is geen krediet, en bij een onbekende buffer, want dan is de uitkering onbekend."""
     omzet, kas, schuld, jaren = start["omzet"], start["kas"], start["schuld"], []
     for t in range(n):
         v = {veld: p[veld][t] for veld in JAARVELDEN}
@@ -249,12 +259,13 @@ def _jaren(p, start, n, aandelen):
             return jaren[:-1], f"In jaar {t + 1} is de aflossing hoger dan de schuld aan het begin van het jaar."
         schuld += v["nieuwe_schuld"] - v["aflossing"]
         voor = kas + kasstroom + v["emissie"] - v["inkoop"]
-        uitkering = max(voor - v["buffer"], Decimal(0))
+        if v["buffer"] is None and voor >= 0:
+            return jaren[:-1], None
+        uitkering = Decimal(0) if voor < 0 else max(voor - v["buffer"], Decimal(0))
         kas = voor - uitkering
-        jaar |= {"kas_voor_uitkering": voor, "uitkering": uitkering, "kas": kas, "ruimte": kas - v["buffer"], "schuld": schuld}
-        for moment, stand in (("Binnen", jaar["tussentijds"]), ("Aan het eind van", kas)):
-            if stand is not None and stand < 0:
-                return jaren, f"{moment} jaar {t + 1} is er een ongedekt financieringstekort van {_nl(-stand)} miljoen."
+        jaar |= {"kas_voor_uitkering": voor, "uitkering": uitkering, "kas": kas, "ruimte": None if v["buffer"] is None else kas - v["buffer"], "schuld": schuld}
+        if kas < 0 or (jaar["tussentijds"] or 0) < 0:
+            return jaren, None
         if aandelen is not None:
             aandelen += v["uitgegeven"] + (v["emissie"] / v["emissieprijs"] if v["emissie"] else 0) - (v["inkoop"] / v["inkoopprijs"] if v["inkoop"] else 0)
             if aandelen <= 0:
@@ -263,24 +274,38 @@ def _jaren(p, start, n, aandelen):
     return jaren, None
 
 
-def _financiering(jaren, start, eerste_buffer):
-    """A.6: het krapste moment dat werkelijk is getoetst. Zonder opgave is de stand binnen het jaar niet getoetst."""
-    momenten = [m for j in jaren for m in (
-        {"jaar": j["jaar"], "moment": "binnen", "kas": j["tussentijds"], "buffer": j["buffer"]}, {"jaar": j["jaar"], "moment": "eind", "kas": j["kas"], "buffer": j["buffer"]})
-        if m["kas"] is not None]
-    momenten.append({"jaar": 0, "moment": "start", "kas": start["kas"], "buffer": eerste_buffer})
-    krapste = min(momenten, key=lambda m: m["kas"] - m["buffer"])
-    ruimte = krapste["kas"] - krapste["buffer"]
+def _financiering(jaren, startkas, p):
+    """(financiering, reden bij een ongedekt tekort). A.6: het krapste moment dat werkelijk is getoetst, en tot waar de toets reikt.
+
+    `stand` geldt voor het hele pad: zonder elk jaareinde blijft zij open, tenzij een getoetst moment al een tekort bewijst.
+    `getoetst_tot` is het laatste getoetste jaareinde; `tussentijds_open` noemt elk jaar waarvan de kas binnen het jaar niet is getoetst."""
+    n = len(p["buffer"])
+    if startkas is None or startkas < 0:
+        return None, None
+    momenten = [{"jaar": 0, "moment": "start", "kas": startkas, "buffer": p["buffer"][0]}]
+    for j in jaren:
+        momenten += [{"jaar": j["jaar"], "moment": moment, "kas": kas, "buffer": j["buffer"]}
+                     for moment, kas in (("binnen", j["tussentijds"]), ("eind", j["kas"])) if kas is not None]
+    # Het jaar na de laatste volledige afsluiting: de kas aan het begin is bekend, ook als de rest van dat jaar ontbreekt.
+    t, begin = len(jaren), jaren[-1]["kas"] if jaren else startkas
+    if t < n and begin >= 0 and p["kasbehoefte"][t] is not None:
+        momenten.append({"jaar": t + 1, "moment": "binnen", "kas": begin - p["kasbehoefte"][t], "buffer": p["buffer"][t]})
+    if len(momenten) == 1:
+        return None, None
+    for m in momenten:
+        m["ruimte"] = None if m["buffer"] is None else m["kas"] - m["buffer"]
     # Een tekort gaat voor, ook als een ander moment verder onder zijn eigen buffer ligt.
-    if tekort := next((m for m in momenten if m["kas"] < 0), None):
-        krapste, ruimte = tekort, tekort["kas"] - tekort["buffer"]
-    return {**krapste, "ruimte": ruimte, "stand": "tekort" if tekort else "buffertekort" if ruimte < 0 else "voldoet",
-            "tussentijds_open": [j["jaar"] for j in jaren if j["tussentijds"] is None]}
+    tekort = next((m for m in momenten if m["kas"] < 0), None)
+    krapste = tekort or min(momenten, key=lambda m: (m["ruimte"] is None, m["kas"] if m["ruimte"] is None else m["ruimte"]))
+    stand = "tekort" if tekort else "buffertekort" if (krapste["ruimte"] or 0) < 0 else "voldoet" if t == n else "open"
+    getoetst = {m["jaar"] for m in momenten if m["moment"] == "binnen"}
+    return {**krapste, "stand": stand, "getoetst_tot": t, "tussentijds_open": [j for j in range(1, n + 1) if j not in getoetst]}, tekort and (
+        f"{'Binnen' if tekort['moment'] == 'binnen' else 'Aan het eind van'} jaar {tekort['jaar']} is er een ongedekt financieringstekort van {_nl(-tekort['kas'])} miljoen.")
 
 
 def _eindfase(p, laatste, kapitaal):
     """A.7: de genormaliseerde winst, de herinvestering voor blijvende groei en de eindwaarde. Rente op kas telt niet mee.
-    Ontbreekt de groei of het rendement, dan blijft alleen staan wat daar niet van afhangt."""
+    Wat ontbreekt, laat alleen open wat ervan afhangt. `dekking`: of de eerste uitkering erna een buffertekort aanvult."""
     marge, groei, rendement, eigen = laatste["marge"] if p["eindmarge"] is None else p["eindmarge"], p["eindgroei"], p["rendement"], kapitaal.get("eigen")
     resultaat = laatste["omzet"] * marge / 100
     rente = laatste["schuld"] * p["schuldrente"][-1] / 100
@@ -290,28 +315,32 @@ def _eindfase(p, laatste, kapitaal):
     uit = {"marge": marge, "resultaat": resultaat, "rente": rente, "belasting": belasting, "winst": winst, "groei": groei, "rendement": rendement,
            # Kas boven de buffer is al uitgekeerd; wat aan de buffer ontbreekt, gaat zoals in elk jaar van de volgende uitkering af.
            "aanvulling": laatste["buffer"] - laatste["kas"]}
+    if uit["aanvulling"] > 0:
+        uit["dekking"] = "open"
     if winst <= 0:
         return uit, "Zonder positieve duurzame winst is er geen eindwaarde."
-    if groei is not None and groei < 0:
-        return uit, "Blijvende krimp valt buiten deze berekening."
+    if groei is not None:
+        if groei < 0:
+            return uit, "Blijvende krimp valt buiten deze berekening."
+        if eigen is not None and groei >= eigen:
+            return uit, f"Er is geen geldige eindwaarde: de duurzame groei van {_nl(groei)}% ligt niet onder de kosten van eigen vermogen van {_nl(eigen)}%."
+        if kapitaal["rente"] is not None and groei > kapitaal["rente"]:
+            return uit, f"Er is geen geldige eindwaarde: een groei van {_nl(groei)}% ligt boven de risicovrije rente van {_nl(kapitaal['rente'])}% en is niet blijvend vol te houden."
+        if rendement is not None:
+            if rendement <= groei:
+                return uit, f"Er is geen geldige eindwaarde: het rendement op nieuw eigen vermogen van {_nl(rendement)}% kan een groei van {_nl(groei)}% niet betalen."
+            volgend, deel = winst * (1 + groei / 100), groei / rendement
+            uitkering = volgend * (1 - deel)
+            uit |= {"herinvestering_deel": deel * 100, "winst_volgend": volgend, "herinvestering": volgend * deel, "uitkering_volgend": uitkering}
+            if "dekking" in uit:
+                uit["dekking"] = "gedekt" if uit["aanvulling"] <= uitkering else "tekort"
+            if uit.get("dekking") == "tekort":
+                return uit, (f"Aan het eind van jaar {laatste['jaar']} ontbreekt {_nl(uit['aanvulling'])} miljoen aan de buffer. "
+                             f"De uitkering van {_nl(uitkering)} miljoen in het jaar erna dekt dat niet. Reken met meer jaren tot de buffer is aangevuld.")
     if eigen is None:
         return uit, "De kapitaalkosten zijn nog niet volledig of passen niet."
-    if groei is None:
+    if "uitkering_volgend" not in uit:
         return uit, None
-    if groei >= eigen:
-        return uit, f"Er is geen geldige eindwaarde: de duurzame groei van {_nl(groei)}% ligt niet onder de kosten van eigen vermogen van {_nl(eigen)}%."
-    if groei > kapitaal["rente"]:
-        return uit, f"Er is geen geldige eindwaarde: een groei van {_nl(groei)}% ligt boven de risicovrije rente van {_nl(kapitaal['rente'])}% en is niet blijvend vol te houden."
-    if rendement is None:
-        return uit, None
-    if rendement <= groei:
-        return uit, f"Er is geen geldige eindwaarde: het rendement op nieuw eigen vermogen van {_nl(rendement)}% kan een groei van {_nl(groei)}% niet betalen."
-    volgend, deel = winst * (1 + groei / 100), groei / rendement
-    uitkering = volgend * (1 - deel)
-    uit |= {"herinvestering_deel": deel * 100, "winst_volgend": volgend, "herinvestering": volgend * deel, "uitkering_volgend": uitkering}
-    if uit["aanvulling"] > uitkering:
-        return uit, (f"Aan het eind van jaar {laatste['jaar']} ontbreekt {_nl(uit['aanvulling'])} miljoen aan de buffer. "
-                     f"De uitkering van {_nl(uitkering)} miljoen in het jaar erna dekt dat niet. Reken met meer jaren tot de buffer is aangevuld.")
     return {**uit, "eindwaarde": uitkering / ((eigen - groei) / 100), "aanvulling_contant": uit["aanvulling"] / (1 + eigen / 100)}, None
 
 
@@ -328,7 +357,8 @@ def _vereiste_marge(reken, koers, koersreden, zoek, basis):
         return {**uit, "stand": "open", "reden": "Kies een zoekinterval met een lagere en een hogere marge, hoogstens 100%."}
     boven = reken(tot)
     if mist := [*boven.get("ontbreekt", ()), *boven.get("fout", ())]:
-        return {**uit, "stand": "open", "reden": f"Voor het basispad is nog nodig: {'; '.join(mist)}."}
+        tekort = f"Ook bij {_nl(tot)}% marge: {boven['reden']} " if boven.get("financiering", {}).get("stand") == "tekort" else ""
+        return {**uit, "stand": "open", "reden": f"{tekort}Voor het basispad is nog nodig: {'; '.join(mist)}."}
 
     def haalt(marge):
         return reken(marge).get("waarde", Decimal(0)) >= koers

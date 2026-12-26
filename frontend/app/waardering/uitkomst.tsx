@@ -114,7 +114,7 @@ const aannames = (u: Uitkomst, pad: Pad) => [["groei", "groei"], ["marge", "marg
 export function Concurrentievoordeel({ u, basis }: { u: Uitkomst; basis: Basis }) {
   const { basis: b, negatief: n } = u.paden;
   const gelijk = b.bij_kapitaalkosten;
-  if (!b.eindfase || !(b.waarde || gelijk?.waarde)) return null;
+  if (!b.waarde && !gelijk?.waarde && !n.waarde) return null;
   const rij = (naam: string, bij: string, p: { winst?: string; rendement?: string | null; waarde?: string; reden?: string }) => <tr>
     <th scope="row">{naam}<small className="muted">{bij}</small></th><td data-kop="Duurzame winst" className="num">{mln(p.winst)}</td>
     <td data-kop="Rendement op nieuw eigen vermogen" className="num">{p.rendement ? pct(p.rendement) : "—"}</td>
@@ -125,7 +125,7 @@ export function Concurrentievoordeel({ u, basis }: { u: Uitkomst; basis: Basis }
       <thead><tr><th scope="col">Pad</th><th scope="col" className="num">Duurzame winst, miljoen {basis.rekenvaluta}</th><th scope="col" className="num">Rendement op nieuw eigen vermogen</th><th scope="col" className="num">Waarde per aandeel</th></tr></thead>
       <tbody>
         {rij("Basis", aannames(u, "basis"), { ...b.eindfase, waarde: b.waarde, reden: b.reden })}
-        {rij("Basis, zonder extra rendement op nieuwe groei", "alleen het nieuwe rendement daalt tot de kosten van eigen vermogen", { winst: b.eindfase.winst, rendement: u.kapitaal.eigen, ...gelijk })}
+        {rij("Basis, zonder extra rendement op nieuwe groei", "alleen het nieuwe rendement daalt tot de kosten van eigen vermogen", { winst: b.eindfase?.winst, rendement: u.kapitaal.eigen, ...gelijk })}
         {rij("Negatief pad, alles samen", aannames(u, "negatief"), { ...n.eindfase, waarde: n.waarde, reden: n.reden })}
       </tbody>
     </table></div>
@@ -133,12 +133,14 @@ export function Concurrentievoordeel({ u, basis }: { u: Uitkomst; basis: Basis }
 }
 
 const MOMENT = { start: () => "bij de start", eind: (j: number) => `eind jaar ${j}`, binnen: (j: number) => `binnen jaar ${j}` };
-export const STAND = { tekort: "Ongedekt tekort", buffertekort: "Onder de buffer", voldoet: "Buffer gehaald" };
-const standtekst = (f: Financiering) => <span><strong>{STAND[f.stand]}</strong>
-  <small>{f.tussentijds_open.length ? `Binnen het jaar niet getoetst: jaar ${jarenreeks(f.tussentijds_open)}` : "Ook binnen elk jaar getoetst"}</small></span>;
+export const STAND = { tekort: "Ongedekt tekort", buffertekort: "Onder de buffer", open: "Nog open", voldoet: "Buffer gehaald" };
+const standtekst = (f: Financiering, jaren: number) => <span><strong>{STAND[f.stand]}</strong>
+  {f.stand === "tekort" ? <small>De toets stopt bij dit moment</small> : <>
+  {f.getoetst_tot < jaren && <small>{f.getoetst_tot ? `Jaareinde getoetst tot en met jaar ${f.getoetst_tot} van ${jaren}` : "Nog geen jaareinde getoetst"}</small>}
+  <small>{f.tussentijds_open.length ? `Binnen het jaar niet getoetst: jaar ${jarenreeks(f.tussentijds_open)}` : "Ook binnen elk jaar getoetst"}</small></>}</span>;
 
 /** Per pad en bij de vereiste marge het krapste moment dat is getoetst. */
-export function Financierbaarheid({ u, basis }: { u: Uitkomst; basis: Basis }) {
+export function Financierbaarheid({ u, basis, jaren }: { u: Uitkomst; basis: Basis; jaren: number }) {
   const rijen: [string, Financiering?][] = [...PADNAMEN.map(([pad, naam]): [string, Financiering?] => [naam, u.paden[pad].financiering]), ["Bij de vereiste marge", u.vereist.pad?.financiering]];
   if (!rijen.some(([, f]) => f)) return null;
   return <section>
@@ -147,7 +149,7 @@ export function Financierbaarheid({ u, basis }: { u: Uitkomst; basis: Basis }) {
       <thead><tr><th scope="col">Pad</th><th scope="col">Krapste moment</th><th scope="col" className="num">Kas</th><th scope="col" className="num">Buffer</th><th scope="col" className="num">Ruimte</th><th scope="col">Uitkomst</th></tr></thead>
       <tbody>{rijen.map(([naam, f]) => <tr key={naam}><th scope="row">{naam}</th>{f ? <>
         <td data-kop="Krapste moment">{groot(MOMENT[f.moment](f.jaar))}</td><td data-kop="Kas" className="num">{mln(f.kas)}</td><td data-kop="Buffer" className="num">{mln(f.buffer)}</td>
-        <td data-kop="Ruimte" className="num">{mln(f.ruimte)}</td><td data-kop="Uitkomst">{standtekst(f)}</td></> : <td colSpan={5}>Open</td>}</tr>)}</tbody>
+        <td data-kop="Ruimte" className="num">{mln(f.ruimte)}</td><td data-kop="Uitkomst">{standtekst(f, jaren)}</td></> : <td colSpan={5}>Open</td>}</tr>)}</tbody>
     </table></div>
     <p className="muted">Miljoenen {basis.rekenvaluta}. De bestaande schuld wordt telkens doorgerold. Kredietvoorwaarden zijn niet getoetst en onbekende kredietruimte telt niet als geld.
       Een waarde bij een tekort aan buffer of zonder toets binnen het jaar is voorwaardelijk.</p>
@@ -173,7 +175,7 @@ export function Schuldvariant({ u, basis, invoer }: { u: Uitkomst; basis: Basis;
         {naast("Vereiste marge", u.vereist.marge, vereist.marge, pct)}
       </tbody>
     </table></div>
-    <p>{vereist.stand === "gevonden" ? `De koers vraagt dan ${pct(vereist.marge!)} marge. ${plaats(vereist)}` : vereist.reden}{!pad.waarde && pad.reden && ` ${pad.reden}`}</p>
+    <p>{vereist.stand === "gevonden" ? `De koers vraagt dan ${pct(vereist.marge!)} marge. ${plaats(vereist)}` : vereist.reden}{!pad.waarde && pad.reden && !vereist.reden?.includes(pad.reden) && ` ${pad.reden}`}</p>
   </section>;
 }
 
@@ -285,10 +287,11 @@ export function Jaarpad({ naam, p, basis, eigen }: { naam: string; p: Paduitkoms
           {Number(e.winst) !== Number(laatste.winst) && ` De winst in jaar ${laatste.jaar} was ${mln(laatste.winst)}; rente op kas telt in de duurzame winst niet mee.`}</li>
         {e.groei != null && <li>De winst groeit daarna elk jaar {pct(e.groei)}, na {pct(laatste.groei)} omzetgroei in jaar {laatste.jaar}.</li>}
         {e.herinvestering_deel && <li>Daarvoor is {pct(e.herinvestering_deel, 1)} van de winst nodig (groei ÷ {pct(e.rendement!)} rendement op nieuw eigen vermogen). In jaar {laatste.jaar} was dat {deel(laatste.herinvestering_deel)}.</li>}
-        {e.eindwaarde && <li>In jaar {laatste.jaar + 1}: winst {mln(e.winst_volgend)} − herinvestering {mln(e.herinvestering)} = uitkering {mln(e.uitkering_volgend)}.</li>}
+        {e.uitkering_volgend && <li>In jaar {laatste.jaar + 1}: winst {mln(e.winst_volgend)} − herinvestering {mln(e.herinvestering)} = uitkering {mln(e.uitkering_volgend)}.</li>}
         {e.eindwaarde && eigen && <li>Eindwaarde <strong>{punt(e.eindwaarde, 3)}</strong> miljoen voor alle aandelen = {mln(e.uitkering_volgend)} ÷ ({pct(eigen)} − {pct(e.groei!)}), vóór discontering.</li>}
-        {Number(e.aanvulling) > 0 && <li><strong>Buffer nog niet vol.</strong> Aan het eind van jaar {laatste.jaar} ontbreekt {mln(e.aanvulling)}. {e.aanvulling_contant
-          ? `Dat gaat eerst van de uitkering in jaar ${laatste.jaar + 1} af en verlaagt de eindwaarde met ${mln(e.aanvulling_contant)}.` : "De uitkering van het jaar erna dekt dat niet."}</li>}
+        {e.dekking && <li><strong>Buffer nog niet vol.</strong> Aan het eind van jaar {laatste.jaar} ontbreekt {mln(e.aanvulling)}. {{
+          gedekt: `Dat gaat eerst van de uitkering in jaar ${laatste.jaar + 1} af${e.aanvulling_contant ? ` en verlaagt de eindwaarde met ${mln(e.aanvulling_contant)}` : ""}.`,
+          tekort: "De uitkering van het jaar erna dekt dat niet.", open: "Of de uitkering van het jaar erna dat dekt, staat nog niet vast." }[e.dekking]}</li>}
         {p.waarde && <li>Waarde per aandeel <strong>{perAandeel(p.waarde, basis.rekenvaluta)}</strong> = uitkeringen {punt(p.uitkeringen_contant!, 4)} + eindfase {punt(e.contant!, 4)}.
           De eindfase is {pct(e.deel!, 1)} van de waarde. De schuld zit al in de rente en telt niet nog eens mee.</li>}
       </ul></>}
@@ -297,11 +300,10 @@ export function Jaarpad({ naam, p, basis, eigen }: { naam: string; p: Paduitkoms
 }
 
 export function Jaarpaden({ u, basis }: { u: Uitkomst; basis: Basis }) {
-  if (!PADNAMEN.some(([pad]) => u.paden[pad].jaren?.length)) return null;
   const { vereist: v, variant } = u;
   const kort = (p: Paduitkomst) => p.waarde ? perAandeel(p.waarde, basis.rekenvaluta) : "open";
   return <>
-    {PADNAMEN.map(([pad, naam]) => <Uitklap key={pad} titel={`Jaren en eindfase: ${klein(naam)}`} kort={kort(u.paden[pad])}><Jaarpad naam={naam} p={u.paden[pad]} basis={basis} eigen={u.kapitaal.eigen}/></Uitklap>)}
+    {PADNAMEN.filter(([pad]) => u.paden[pad].jaren).map(([pad, naam]) => <Uitklap key={pad} titel={`Jaren en eindfase: ${klein(naam)}`} kort={kort(u.paden[pad])}><Jaarpad naam={naam} p={u.paden[pad]} basis={basis} eigen={u.kapitaal.eigen}/></Uitklap>)}
     {v.pad && <Uitklap titel="Terugrekening bij de vereiste marge" kort={pct(v.marge!)}>
       <p>AIMM zocht tussen {pct(v.van!)} en {pct(v.tot!)} naar één marge die elk jaar en in de eindfase geldt. Onafgerond: {naarVeld(v.marge!.slice(0, 11))}%.
         De waarde komt dan uit op {perAandeel(v.pad.waarde!, basis.rekenvaluta)}{u.koers.waarde && `, tegenover een toetskoers van ${perAandeel(u.koers.waarde, basis.rekenvaluta)}`}.

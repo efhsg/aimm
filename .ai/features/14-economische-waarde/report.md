@@ -40,8 +40,8 @@ Gerekend in de app met de vaste invoer uit de spec, koersen van 24 december 2026
 | ING | geen kaart |
 | 375 px | geen schuivende pagina |
 
-Een losse narekening buiten de rekenkern gaf dezelfde spec-uitkomsten. De hele backendtest met database (379), de typecontrole en de
-architectuurcontrole slagen. `test_waardering.py` heeft zes tests: de proef, tekorten, geld uit aandelen, de geldigheid van een oordeel,
+Een losse narekening buiten de rekenkern gaf dezelfde spec-uitkomsten. De hele backendtest met database (380), de typecontrole en de
+architectuurcontrole slagen. `test_waardering.py` heeft zeven tests: de proef, tekorten, de dekking van de eindbuffer, geld uit aandelen, de geldigheid van een oordeel,
 ontbrekende invoer en de dag van de wisselkoers.
 
 ## Hersteld na een bericht tijdens de bouw
@@ -80,8 +80,31 @@ werden daarna geraden, weggelaten of voor alles tegelijk beslist. Zij besliste o
 De hogere rente is nagebootst door de app een door de server ondertekende grondslag met 4% te geven. De vaste proefuitkomsten zijn daarna gelijk gebleven.
 Bij het herstel bleek ook dat **Nieuwe berekening** kort de vorige uitkomst liet staan en de invoer dicht hield; ook dat is verholpen.
 
+## Hersteld na de tweede review
+
+**De aanname die niet klopte:** één eindpunt, het laatste volledige jaar van het pad, zou bepalen welke conclusies er zijn. Elke toets heeft nu
+haar eigen bereik, en Analyse zegt per toets wat vaststaat en waar zij eindigt.
+
+| Bevinding | Waar de aanname besliste | Nu |
+|---|---|---|
+| R2-F1 | `_pad`, `_jaren` en `_financiering` toetsten alleen volledige jaren en noemden dat "Buffer gehaald" | De kas aan het begin van het eerste onvolledige jaar wordt ook getoetst, vanaf jaar 1. "Buffer gehaald" vraagt elk jaareinde; anders staat er "Nog open" met het laatste getoetste jaar. Zonder buffer telt een bewezen tekort nog steeds |
+| R2-F2 | `_eindfase` gaf niets door; Rapportage las een ontbrekend bedrag als "niet gedekt" | Analyse geeft `dekking`: gedekt, tekort of open. Zij hangt alleen af van winst, groei en rendement, niet van de kapitaalkosten |
+| R2-F3 | `Jaarpaden`, `Concurrentievoordeel` en het oordeel vroegen eerst een voorwaarts pad | De terugrekening, de toets zonder extra rendement en het oordeel tonen wat zij zelf hebben |
+| R2-F4 | `_velden` bewaarde het eerst gevonden gebrek per veld | Per veld telt de vroegste blokkade, met het jaar erbij. Een ongeldige waarde telt als leeg, zodat geen berekening haar gebruikt |
+
+| Ahold in de app | Uitkomst |
+|---|---|
+| Kasbehoefte 0;0;0;0;3800, investeringen van jaar 5 leeg | "Binnen jaar 5", kas −195,00, "Ongedekt tekort"; de andere paden blijven |
+| Hetzelfde zonder kasbehoefte | "Nog open", jaareinde getoetst tot en met jaar 4 van 5 |
+| Uitgave 3.000 in jaar 5, duurzaam rendement leeg | buffertekort 1.101,88; of de uitkering erna dat dekt, "staat nog niet vast". Met 12% gedekt en €29,63 |
+| Alle eigen marges leeg | terugrekening van 4,2152884% met vijf jaren en het zoekinterval 0–10% |
+| Emissie 1.000 met prijzen ;30;30;30;-1 | "nog nodig: emissieprijs per aandeel in jaar 1"; de andere paden blijven €19,87, €26,91 en €40,05 |
+
+Beloning in aandelen met alleen het laatste jaar uitgegeven aandelen leeg blijft in de rekenkern ook open. De vaste proefuitkomsten zijn gelijk gebleven.
+
 ## Keuzes
 
+- Ontbreekt de prijs bij een emissie of inkoop, dan stopt het hele pad bij dat jaar, ook de toets van dat jaareinde: zonder prijs staat de emissie zelf niet vast. De kas aan het begin van dat jaar is wel getoetst.
 - Een leeg pad volgt de kolom "Alle paden", niet de basis. Een schok in de basis raakt de andere paden dus niet.
 - Een duurzame groei boven de risicovrije rente geeft geen eindwaarde, dezelfde grens als in 13.
 - Zijn er andere aanspraken op de winst, of is dat niet vastgesteld, dan blijft de waarde open.

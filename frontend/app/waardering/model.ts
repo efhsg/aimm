@@ -78,9 +78,9 @@ export type Padjaar = { jaar: number } & Record<"omzet" | "groei" | "marge" | "r
   | "werkkapitaal" | "capex" | "leases" | "nieuwe_schuld" | "aflossing" | "herinvestering" | "eenmalig" | "kasstroom" | "emissie" | "inkoop" | "buffer", string>
   & Partial<Record<"kas_voor_uitkering" | "uitkering" | "kas" | "ruimte" | "schuld" | "aandelen" | "per_aandeel" | "contant", string>>
   & { herinvestering_deel: string | null; tussentijds: string | null };
-export type Eindfase = Record<"marge" | "resultaat" | "rente" | "belasting" | "winst" | "aanvulling", string> & Record<"groei" | "rendement", string | null>
+export type Eindfase = Record<"marge" | "resultaat" | "rente" | "belasting" | "winst" | "aanvulling", string> & Record<"groei" | "rendement", string | null> & { dekking?: "gedekt" | "tekort" | "open" }
   & Partial<Record<"herinvestering_deel" | "winst_volgend" | "herinvestering" | "uitkering_volgend" | "eindwaarde" | "aanvulling_contant" | "per_aandeel" | "contant" | "deel", string>>;
-export type Financiering = { jaar: number; moment: "start" | "eind" | "binnen"; kas: string; buffer: string; ruimte: string; stand: "tekort" | "buffertekort" | "voldoet"; tussentijds_open: number[] };
+export type Financiering = { jaar: number; moment: "start" | "eind" | "binnen"; kas: string; buffer: string | null; ruimte: string | null; stand: "tekort" | "buffertekort" | "open" | "voldoet"; getoetst_tot: number; tussentijds_open: number[] };
 export type Plaats = "boven" | "onder" | "gelijk";
 /** `ontbreekt` en `fout`: invoer die nog nodig is. `reden`: wat er met de bekende invoer niet kan. */
 export type Paduitkomst = { waarde?: string; reden?: string; ontbreekt?: string[]; fout?: string[]; jaren?: Padjaar[]; financiering?: Financiering; eindfase?: Eindfase;

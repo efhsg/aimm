@@ -18,7 +18,7 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   const { invoer: i, basis } = c;
   const anders = w.nu ? verschillen(basis, w.nu.basis) : [];
   const moment = bewaard.find(b => b.id === c.van);
-  const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde);
+  const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde) && !u?.vereist.pad;
   return <div className="card" id="waardering">
     <div className="card-h"><h2>Is de koers verdedigbaar?</h2>
       <div className={styles.knoppen}>
@@ -41,7 +41,7 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
       {w.reden && <Melding soort="info" kop="Geen nieuwe berekening mogelijk.">{w.reden}</Melding>}
       {u && <div className={w.bijgewerkt ? undefined : styles.oud} aria-busy={w.rekent}>
         <div className={styles.naast}><Koerseis u={u} basis={basis}/><Waarden u={u} basis={basis}/></div>
-        <Financierbaarheid u={u} basis={basis}/>
+        <Financierbaarheid u={u} basis={basis} jaren={Number(i.jaren)}/>
         <Concurrentievoordeel u={u} basis={basis}/>
         <Schuldvariant u={u} basis={basis} invoer={i}/>
       </div>}
