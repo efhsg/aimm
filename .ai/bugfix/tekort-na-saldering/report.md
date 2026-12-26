@@ -129,3 +129,40 @@ R1-F2 staat als één regel in de bestaande proef. `check.sh` (405 tests en de t
 De herkomst is in de browser bekeken op een klaargezette Netflix. Het scherm toont de laatste tien boekjaren en dus niet 2011. Voor de
 proef is de uitkomst van 2011 uit de broncache daarom in het antwoord aan de browser gezet. De post toont 200 miljoen met de nieuwe
 uitleg, daaronder het gemelde feit van −200 miljoen. De kop voor een aftrek is niet bekeken; geen opgeslagen verslag heeft er een.
+
+### Herstel van R2
+
+**Gedeelde aanname.** De berekening koos één antwoord waar het verslag er meer toelaat: de som van de onderdelen boven het gemelde
+saldo (R2-F1) en de grootste post als plaats van een lease (R2-F2). Beide keuzes zijn vervallen.
+Wat het verslag niet beslist, blijft als onzekerheid in de grenzen en in de herkomst staan.
+
+**Keuze.** Wijkt een gemeld totaal binnen de afrondingsmarge af van onderdelen met een aftrek, dan lopen de grenzen van de laagste
+tot de hoogste van beide. De marge zelf verruimt niets: sluit de optelling precies, dan blijft de band 60–60.
+
+| Gemeld, bij 100 lening − 40 en marge 0,5 | Eerst | Nu | Oordeel bij gelijke kas |
+|---|---|---|---|
+| 59 | 60–60, tekort | 59–60 | 59 kas: onzeker |
+| 60 | 60–60 | 60–60 | 60 kas: precies genoeg |
+| 61 | 60–60, overschot | 60–61 | 61 kas: precies genoeg |
+
+Bij 50 kas blijft het een tekort, bij 80 een overschot. Voor kort en totaal gelijk nagespeeld op elke route: de aftrek op de balans of in de toelichting,
+direct in het kortlopende totaal, met een saldo dat het verslag niet zelf meldt, en met alleen een afwijkend kortlopend totaal.
+
+**Leases.** Een lease uit de toelichting onthoudt nu alle posten waarin zij kan zitten. Alle leases samen moeten in die posten passen, hoe zij ook
+zijn verdeeld. De herkomst noemt alleen een balanspost als er één overblijft, en zegt anders ‘Kan in meer dan één balanspost zitten’.
+Dit kwam echt voor: bij **Alphabet 2019–2022** stond de financiële lease stellig in “Accrued Liabilities, Current”.
+De grenzen van die jaren zijn gelijk gebleven.
+
+**Bewijs.**
+
+- 32 nagespeelde vormen, waaronder de routes en leases van eerdere rondes, geven de verwachte grenzen.
+- In 120.000 willekeurige berekeningen (83.229 met een aftrek, ook met meerdere leases en afrondingsverschillen) ligt minstens nooit boven hoogstens.
+- 33 leveringen, 282 boekjaren tegenover de startversie: alleen de band van Netflix 2011, totaal, verandert, zoals hierboven.
+  Geen opgeslagen verslag heeft een afrondingsverschil bij een aftrek.
+- De gevallen 59 en 61 staan als twee regels in de bestaande proef. `check.sh` (413 tests en de types), `architectuur.sh` en
+  `opslagcontrole.sh` (36 van 36) zijn groen.
+- In de browser bekeken: Alphabet 2022 met de echte gegevens. De koppen voor een aftrek en een verschil zijn bekeken met een in de
+  browser ingevoegd voorbeeld van 59–60. Daarmee vervalt het open punt over de niet bekeken kop.
+
+**Blijft open.** Een gewone optelling zonder aftrek volgt bij een afrondingsverschil nog steeds de direct gemelde onderdelen, zoals in de
+startversie. Daar meldt het verslag de lening zelf; dit herstel gaat over saldi.

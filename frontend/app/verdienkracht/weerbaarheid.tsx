@@ -397,6 +397,7 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
         <Posten kop="Kan financiering bevatten, telt alleen in hoogstens" posten={v.mogelijk}/>
         <Posten kop="Telt niet mee" posten={v.niet_geteld}/>
         <Posten kop="Gaat van een post af. Minstens rekent alsof alles van de zekere financiering in die post afgaat" posten={v.aftrek}/>
+        <Posten kop="Verschil tussen het gemelde totaal en zijn onderdelen, maakt de grenzen ruimer" posten={v.verschil}/>
         {veld === "totaal" && j.verkoopgroep && <p>Verplichtingen bij activa die voor verkoop worden aangehouden tellen niet mee: {bedrag(j.verkoopgroep)}.</p>}
       </Bron>}
     </Regel>;
@@ -430,6 +431,7 @@ const BEWERKING = {
   teken: "het verslag meldt deze last als negatief bedrag; AIMM rekent met hetzelfde bedrag zonder minteken",
   erbij: "het verslag meldt deze balanspost als negatief bedrag en trekt haar af; aftrekken van een negatief bedrag verhoogt de verplichtingen, dus AIMM telt het bedrag op",
   eraf: "het verslag telt deze balanspost als negatief bedrag mee; dat verlaagt de verplichtingen, dus AIMM trekt het bedrag af",
+  verschil: "zoveel wijkt het gemelde totaal hieronder af van de som van zijn onderdelen; het verslag bewijst niet welk van beide klopt",
   som: "berekend: het verslag meldt alleen de delen hieronder",
   rest: "berekend: wat van de post overblijft na aftrek van de afzonderlijk gemelde delen",
   onderdelen: "berekend: het verslag meldt dit bedrag alleen per bedrijfsonderdeel; AIMM telt de onderdelen op",
@@ -443,7 +445,7 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
   return <>{kop && <p><strong>{kop}</strong></p>}
     {posten.map((p, i) => <div key={`${p.begrip}${i}`}>
       {p.bewerking && <p>{p.naam} · <strong>{miljoenbedrag(p.waarde)} {p.eenheid}</strong> · {BEWERKING[p.bewerking]}.</p>}
-      {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`,
+      {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`, p.in_mogelijk && !p.in_post && "Kan in meer dan één balanspost zitten",
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
       {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het aan {aangehaald(p.ankers)}{p.bevat && ` en noemt ${aangehaald(p.bevat)} als onderdeel`}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
