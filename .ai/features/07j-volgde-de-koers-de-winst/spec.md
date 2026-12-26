@@ -1,6 +1,6 @@
 # 07j · Volgde de koers de winst?
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -27,6 +27,10 @@ De winst is de jaarwinst uit het jaarverslag. Bij TotalEnergies is dat op
 eerder eindigde. De markt kent dan al drie kwartalen van 2026. De kaart toont
 daarom per dag welke jaarwinst telde en hoe oud de laatste is.
 
+Ook na een aandelensplitsing kan ik de winst per aandeel vergelijken op
+dezelfde basis als de koerslijn. In **Bekijk bedragen** zie ik het gemelde
+bedrag en de toegepaste splitsingsfactor.
+
 Deze stap vervangt het voorstel in de roadmap dat de winst in groepswinst en
 aantal aandelen splitste, vanaf elk boekjaareinde. Die splitsing staat al bij
 [11 · Kapitaalallocatie](../.archive/11-kapitaalallocatie/spec.md). De
@@ -50,9 +54,11 @@ Herkomst. Nieuw is:
   maanden geleden het boekjaar eindigde. Past de tekst niet, dan kort zij in tot
   boekjaar en bedrag. Links staat de verandering met begin en einde.
 - **Koers / winst.** Een lijn per dag onder de strook. Een grijze strook loopt
-  van de laagste tot de hoogste koers / winst aan de laatste vijf
-  boekjaareinden, uit beide reeksen van de tegel koers / winst: op de winst van
-  het jaar zelf en van het jaar ervoor. Links staan de verandering, begin en
+  van de laagste tot de hoogste beschikbare koers / winst uit beide reeksen
+  van de tegel over de laatste vijf boekjaareinden. Een jaareinde telt één
+  keer mee als de verhouding op de winst van het jaar zelf, die van het jaar
+  ervoor of beide vaststaan. Noem het aantal meegetelde jaareinden.
+  Links staan de verandering, begin en
   einde, of koers / winst nu hoger of lager is dan aan elk van die jaareinden
   of ertussen ligt, en wat de grijze strook is, met haar grenzen. De as mag
   hoger dan nul beginnen; de beginwaarde staat dan bij de schaal.
@@ -63,13 +69,20 @@ Herkomst. Nieuw is:
   koers / winst van die dag, ook bij aanraken en met de pijltjes. Wat het beeld
   betekent, staat in de leeszin en bij de getallen; aanwijzen is daarvoor niet
   nodig.
-- **Verwijzing.** Eén vaste regel: de kaart geeft geen oordeel over de hoogte
-  van de prijs, met een link naar “Welke groei vraagt de koers?”.
+- **Verwijzing.** De kaart vermeldt altijd dat zij geen oordeel geeft over de
+  hoogte van de prijs. Staat “Welke groei vraagt de koers?” op de pagina,
+  dan linkt de regel naar die kaart.
 
 Elk getal heeft een teken voor de richting dat ook zonder kleur leest. In de
 grafieken staat geen andere tekst dan waarden en de vakken van de strook.
 
-| Koers | Winst per aandeel | Koers / winst | Leeszin |
+De leeszin vergelijkt de winst per aandeel in de koersvaluta. Bij verschillende
+valuta noemt zij de koersvaluta en het effect van de wisselkoers als de winst
+de koersbeweging helpt verklaren of de richting afwijkt van die in de
+verslagvaluta. Bijvoorbeeld “De winst daalde in USD maar steeg in EUR door
+de wisselkoers. Koers / winst daalde.”
+
+| Koers | Winst per aandeel in koersvaluta | Koers / winst | Leeszin |
 |---|---|---|---|
 | steeg | steeg | steeg | De stijging kwam uit meer winst en uit een hogere koers / winst. |
 | steeg | steeg | daalde | De stijging kwam geheel uit meer winst. Koers / winst daalde. |
@@ -85,18 +98,32 @@ zin die dan klopt. De schetsen voor
 
 ## Welke winst telt
 
-- Dezelfde winst per aandeel als onder koers / winst op de jaarwinst uit
-  [07](../.archive/07-huidige-prijs/spec.md), met dezelfde aandelenbasis,
-  splitsingsregels en voorbehouden. Koers / winst aan het einde is gelijk aan
-  de tegel koers / winst op de jaarwinst van dezelfde dag.
-- Op elke dag telt de laatste jaarwinst die toen bekend was. Een winst telt
-  nooit vóór de dag waarop zij bekend werd. Is die dag niet vast te stellen,
-  dan beslist de bouwer met bronbewijs; anders blijft de vergelijking open.
+- Gebruik de jaarwinst per aandeel en de voorbehouden uit
+  [07](../.archive/07-huidige-prijs/spec.md). Bij een splitsing gebruikt de
+  kaart de bestaande omrekening van Normalisatie naar de aandelenbasis van
+  de koerslijn zodra die aantoonbaar is. Waar de tegel en de kaart voor
+  dezelfde dag koers / winst op de jaarwinst tonen, zijn die waarden gelijk.
+- Per boekjaar geldt de keuze van Normalisatie uit
+  [07b](../.archive/07b-prijs-in-perspectief/spec.md). Bij tegenstrijdige
+  versies telt alleen het bedrag dat het volgende verslag op dezelfde
+  aandelenbasis bevestigt. Zonder uitsluitsel blijft dat jaar open met de reden.
+  Een latere bevestiging verschuift de begindag van het gekozen bedrag niet.
+- Op elke dag telt het nieuwste boekjaar waarvoor aantoonbaar een jaarverslag
+  bekend is. Voor het vak en de stippellijn telt de datum van het pakket dat
+  het gekozen bedrag meldde. Staat de winst niet vast, dan telt de eerste
+  aantoonbare datum van het verslag over dat boekjaar.
+  Bij de SEC is dat de indieningsdatum en bij ESEF de
+  gemelde publicatiedatum. Ontbreekt die bij ESEF, gebruik dan de eerste
+  registratie van dat pakket en vermeld “in het register sinds”. Dat bewijst
+  wanneer het verslag uiterlijk bekend was. De publicatiedag blijft onzeker,
+  ook voor de splitsingscontrole uit 07. Zonder bewijs blijft de betrokken
+  vergelijking open.
 - De strook toont de winst in de valuta van het jaarverslag. Staat de koers in
   een andere valuta, dan rekent koers / winst om met de wisselkoers van dezelfde
-  dag. De drie veranderingen vermenigvuldigen dan niet precies tot de
-  koersverandering. **Bekijk bedragen** toont de wisselkoers van begin en einde
-  als vierde factor, zodat de som daar sluit.
+  dag. **Bekijk bedragen** toont voor begin en einde de winst in beide valuta
+  en de wisselkoers. Bij positieve winsten geeft de winstfactor in koersvaluta
+  maal de factor voor koers / winst de koersfactor. Elke factor is de eindwaarde
+  gedeeld door de beginwaarde.
 - Geen tussentijdse winst in deze stap. Begin en einde gebruiken zo een winst
   van vergelijkbare leeftijd. Toont de tegel koers / winst een winst over de
   laatste twaalf maanden uit [07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md),
@@ -108,11 +135,13 @@ De koerslijn en de verandering zonder en met dividend blijven altijd staan.
 
 | Situatie | Wat ik zie |
 |---|---|
-| Aan het begin van de periode is nog geen jaarwinst bekend | De strook en koers / winst beginnen op de eerste dag met een bekende winst. De leeszin en de twee veranderingen zijn open, met die dag als reden |
-| Verlies of geen winst in een jaar | Het vak toont het verlies. Koers / winst is over die dagen onderbroken. Ligt het begin of einde in zo'n jaar, dan zijn de leeszin en de verandering van koers / winst open |
+| Aan het begin is nog geen jaarverslag aantoonbaar bekend | De strook begint bij het eerste bekende verslag, koers / winst bij de eerste berekenbare waarde. De leeszin en de veranderingen van winst per aandeel en koers / winst blijven open met de datum van dat verslag als reden |
+| Het jaarverslag is bekend maar de winst staat niet vast | Het vak toont het boekjaar en de reden. De vorige winst telt niet door. Koers / winst is onderbroken tot de volgende vaststaande jaarwinst. Bij zo’n begin of einde blijven de leeszin en de veranderingen van winst per aandeel en koers / winst open |
+| Verlies of geen winst in een jaar | Het vak toont het verlies of de nul. Koers / winst is over die dagen onderbroken. Bij zo’n begin of einde toont de kaart beide winstbedragen en zoals bij Groei de verandering in woorden, bijvoorbeeld “van verlies naar winst”, zonder percentage. De leeszin en de verandering van koers / winst blijven dan open |
 | Minder dan drie bruikbare jaareinden | Geen grijze strook, met de reden bij koers / winst |
-| Wisselkoers van een dag ontbreekt | Koers / winst is die dag onderbroken. Ontbreekt zij aan het begin of einde, dan is de verandering open met de dag en het valutapaar |
-| Aandelenbasis van koers en winst niet aantoonbaar gelijk | Open, met de bestaande reden |
+| Wisselkoers van een dag ontbreekt | Koers / winst is die dag onderbroken. Aan het begin of einde blijven dan ook de leeszin en de verandering van koers / winst open met de dag en het valutapaar. Een eerdere waarde op de tegel geldt alleen voor de daar vermelde datum |
+| Aandelenbasis van koers en winst niet aantoonbaar gelijk | Het gemelde bedrag blijft zichtbaar. Koers / winst is op die dagen onderbroken, met de bestaande reden. Bij zo’n begin of einde blijven de leeszin en de veranderingen van winst per aandeel en koers / winst open |
+| Begin en einde verschillen in verslagvaluta of winstbegrip (totaal of alleen voortgezette activiteiten) | Elk vak toont het eigen bedrag en de valuta. De winstverandering in verslagvaluta blijft open met de reden. Bij een ander winstbegrip blijven ook de leeszin en de verandering van koers / winst open. Bij alleen een valutawissel blijven die mogelijk als beide winsten in koersvaluta vaststaan |
 | Kortere reeks of één koers | De bestaande melding uit 07a |
 
 Op een telefoon staat elk getal boven zijn eigen grafiek en korten de vakken
@@ -157,22 +186,34 @@ Slotkoers, wisselkoers en dividend komen van EODHD (`TTE.PA`, `EURUSD.FOREX`).
 |---|---:|---|---:|---:|---:|
 | 2020 | −2,90 USD | 28 maart 2023, als vergelijkend cijfer | | | |
 | 2021 | 5,92 USD | 28 maart 2023, als vergelijkend cijfer | 44,63 EUR | 8,5 | verlies |
-| 2022 | 7,85 USD | 28 maart 2023 | 58,65 EUR | 8,0 | 10,6 |
+| 2022 | 7,85 USD | 28 maart 2023 (te controleren) | 58,65 EUR | 8,0 | 10,6 |
 | 2023 | 8,67 USD | 2 april 2024 | 61,60 EUR | 7,8 | 8,7 |
 | 2024 | 6,69 USD | 15 april 2025 | 53,37 EUR | 8,3 | 6,4 |
 | 2025 | 5,78 USD | 7 april 2026 | 55,59 EUR | 11,3 | 9,8 |
 
 De grijze strook loopt daarmee van 6,4 tot 11,3.
 
+Twee versies van het verslag over 2022 melden 0,0785 en 7,85 USD.
+Het verslag over 2023 bevestigt 7,85 USD (zie 07b). Controleer in de
+levering of 28 maart 2023 de eerste registratie is van de versie met
+7,85 USD. Voor de driejaarsproef moet die versie uiterlijk op
+27 december 2023 aantoonbaar bekend zijn.
+
 | Periode tot 24 december 2026 | Koers | Winst per aandeel | Koers / winst | Met dividend |
 |---|---|---|---|---|
 | 1 jaar, vanaf 24 december 2025 | 55,61 → 78,89 EUR · +41,9% | 2024 → 2025 · 6,69 → 5,78 USD · −13,6% | 9,8 → 14,6 · +49,2% | 3,45 EUR · +48,1% |
-| 3 jaar, vanaf 22 december 2023 | 62,30 → 78,89 EUR · +26,6% | 2022 → 2025 · 7,85 → 5,78 USD · −26,4% | 8,7 → 14,6 · +67,2% | 9,79 EUR · +42,3% |
 
-De wisselkoers was 1,1785 USD per EUR op 24 december 2025, 1,1014 op
-22 december 2023 en 1,0705 op 24 december 2026. In EUR daalde de winst over één
-jaar 4,9% en over drie jaar 24,2%. Op 7 april 2026 verspringt koers / winst van
+De wisselkoers was 1,1785 USD per EUR op 24 december 2025 en 1,0705 op
+24 december 2026. In EUR daalde de winst over één jaar 4,9%.
+Op 7 april 2026 verspringt koers / winst van
 13,7 op 2 april naar 15,9, bij een koers van 79,42 en 79,26 EUR.
+
+Voor 3 jaar telt volgens 07a de eerste handelsdag vanaf 24 december 2023,
+dus 27 december 2023. De schets begint op 22 december en toont alleen de vorm.
+Bij het tweede punt op 27 december zijn circa 62,5 EUR en een koers / winst
+van circa 8,8 af te lezen. De winst daalde van 7,85 USD (2022) naar 5,78 USD
+(2025), met 26,4%. De leeszin blijft dezelfde als bij 1 jaar. Gebruik voor
+de precieze veranderingen, ook met dividend, de levering vanaf 27 december.
 
 De leeftijd van de winst bepaalt hier de uitkomst. De aangepaste kwartaalwinst
 van EODHD over de laatste twaalf maanden steeg in het laatste jaar van 7,07 naar
@@ -181,18 +222,26 @@ proef laat zien waarom het laatste vak de leeftijd noemt.
 
 Laat de Loop dezelfde uitkomsten via Opslag, Normalisatie en Analyse tonen en
 het verschil met deze tabellen verklaren. Bewijs daarnaast in het bouwverslag
-vier andere gevallen:
+vijf andere gevallen:
 
+- Netflix (`NFLX.US`), 3 jaar met de splitsing binnen de periode. Op
+  17 november 2025 kreeg de belegger tien aandelen voor één. De toen bekende
+  winst over 2024 van 19,83 USD is op de basis van de koerslijn 1,983 USD
+  per aandeel. Afgerond is dat de 1,98 USD die het verslag over 2025
+  later voor 2024 vermeldt (zie de bronproef van 07).
 - een onderneming met koers en winst in dezelfde valuta, zoals Ahold Delhaize;
 - een onderneming met SEC-cijfers en een gebroken boekjaar, zoals Walmart;
 - een periode met een verliesjaar aan het begin of binnen de periode;
 - een bank of verzekeraar.
 
-Over 5 en 10 jaar is bij TotalEnergies aan het begin geen gepubliceerde
-jaarwinst bekend. De strook en koers / winst beginnen dan later; het
-bouwverslag noemt de eerste dag en de reden.
+Voor het begin van 5 en 10 jaar heeft AIMM bij TotalEnergies geen eerder
+verslag in deze levering. De strook en koers / winst beginnen dan later.
+Het bouwverslag noemt de eerste dag en de reden.
 
 ## Acceptatietest eigenaar
+
+Gebruik voor TotalEnergies de levering uit de bronproef met slotkoers en
+wisselkoers op 24 december 2026.
 
 1. Open TotalEnergies (`TTE.PA`) → Prijs, 1 jaar. De kaart heet “Volgde de
    koers de winst?”. Ik zie de koers, de strook met jaarwinsten en
@@ -202,17 +251,23 @@ bouwverslag noemt de eerste dag en de reden.
    aan het einde is gelijk aan de tegel koers / winst op de jaarwinst en ligt
    boven de grijze strook van 6,4 tot 11,3.
 2. Open **Bekijk bedragen**. De winst staat er in USD en in EUR, met beide
-   wisselkoersen. Winst, wisselkoers en koers / winst vermenigvuldigen tot de
-   koersverandering.
-3. Kies 3 jaar. De strook heeft vier vakken, van 2022 tot en met 2025. Drie
+   wisselkoersen. De winst daalde in USD met 13,6% en na omrekening in EUR
+   met 4,9%. Met de stijging van koers / winst van 49,2% verklaart dat de
+   koersstijging van 41,9%.
+3. Kies 3 jaar. De eerste koers is van 27 december 2023. De strook heeft
+   vier vakken, van 2022 met 7,85 USD tot en met 2025. Drie
    stippellijnen lopen door alle delen, telkens in het voorjaar. Koers / winst
-   ligt tot begin 2026 in de grijze strook en komt er daarna boven. Wijs een
-   dag aan: ik zie de datum, de koers en koers / winst van die dag.
+   ligt tot begin 2026 grotendeels in de grijze strook, zakt eind 2024 en
+   in april 2025 kort eronder en komt er in 2026 boven. Wijs een dag aan
+   om de datum, de koers en koers / winst van die dag te zien.
 4. Kies 5 jaar en 10 jaar. De koerslijn en haar verandering blijven staan. De
    strook en koers / winst beginnen later. De leeszin is open met de reden.
 5. Open Ahold Delhaize (`AD.AS`): koers en winst staan in dezelfde valuta en de
-   twee veranderingen vermenigvuldigen tot de koersverandering. Open Walmart
+   winstfactor maal de factor voor koers / winst geeft de koersfactor. Open Walmart
    (`WMT.US`) en een bank. De kaart werkt daar ook.
+   Kies bij Netflix (`NFLX.US`) 3 jaar. Aan weerszijden van 17 november 2025
+   staat in hetzelfde vak 1,98 USD voor 2024. **Bekijk bedragen** toont
+   de gemelde 19,83 USD en de deling door tien.
 6. Bekijk in de Loop-proef een onderneming met een verliesjaar. Het vak toont
    het verlies en koers / winst is over die dagen onderbroken.
 7. Bekijk de kaart op een telefoon en zonder kleur. Elk getal staat boven zijn
