@@ -1,6 +1,6 @@
 # 16 · Positiegrootte
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
