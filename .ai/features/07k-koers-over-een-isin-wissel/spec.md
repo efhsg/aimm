@@ -66,8 +66,8 @@ aandeel werd (“each A share and each B share into one ordinary share”). De t
 samen zonder dat het aantal aandelen per houder veranderde.
 
 De [noteringsmededeling][start] bevestigt 20 juli 2005 voor beide soorten in Amsterdam (XAMS).
-De vergelijkbaarheid met koersen vóór die dag staat niet vast. De begin- en einddagen van A en B
-op XAMS zijn in deze kopie niet aan FIRDS getoetst. De opgeslagen SEC-indieningen van Shell
+De vergelijkbaarheid met koersen vóór die dag staat niet vast. ESMA FIRDS gaf op 26 december 2026
+voor zowel `GB00B03MLX29` als `GB00B03MM408` op XAMS 20 juli 2005 als eerste en 28 januari 2022 als laatste handelsdag. De opgeslagen SEC-indieningen van Shell
 (CIK 1306965) verwijzen naar het [archief over 2004–2014][archief] waarin de mededeling valt.
 
 ASML laat zien waarom gelijke bedragen alleen niet volstaan. De [20-F over 2011][asml11] bevat al XBRL
