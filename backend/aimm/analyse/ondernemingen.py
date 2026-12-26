@@ -148,7 +148,8 @@ def _zonder_deelnemingen(rij):
 
 
 def _deelnemingen_voorbehoud(jaren):
-    """De ROCE-teller mist het resultaat uit deelnemingen, terwijl de noemer die deelnemingen kan bevatten."""
+    """De ROCE-teller mist in een of meer van deze jaren het resultaat uit deelnemingen, terwijl de noemer die
+    deelnemingen kan bevatten."""
     getroffen = {}
     for rij in jaren:
         if "waarde" in rij.get("kapitaal", {}).get("rendement", {}) and (weg := _zonder_deelnemingen(rij)):
@@ -156,8 +157,9 @@ def _deelnemingen_voorbehoud(jaren):
     if not getroffen:
         return None
     zinnen = [f"In {_jaren_tekst(reeks)} laat het afgeleide bedrijfsresultaat {weg}." for weg, reeks in getroffen.items()]
-    return (" ".join(zinnen) + " Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
-            "daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
+    return {"jaren": sorted(jaar for reeks in getroffen.values() for jaar in reeks),
+            "tekst": " ".join(zinnen) + " Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
+            "daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert."}
 
 
 def _jaren_tekst(jaren):
@@ -203,9 +205,10 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
                 rij["kapitaal"][veld]["voorbehoud"] = rij["voorbehoud"]
         _licht_standen_toe(rij)
     _markeer_overgang(analyse["jaren"])
-    if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"]):
-        analyse["kapitaal"]["voorbehoud"] = voorbehoud
     analyse["kerncijfers"] = kerncijfers(analyse["jaren"], analyse["winstkwaliteit"])
+    for n, periode in (analyse["kerncijfers"] or {"perioden": {}})["perioden"].items():
+        if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"][-int(n):]):
+            periode["rendement"]["voorbehoud"] = voorbehoud
     analyse["groei"] = groei(analyse["jaren"], winsten, reeks.get("onbereikbaar") or ())
     analyse["kapitaalallocatie"] = kapitaalallocatie(analyse["groei"], analyse["jaren"], winsten, aandeelhouders, uitkering)
     analyse["weerbaarheid"] = weerbaarheid(analyse["jaren"], gegevens)

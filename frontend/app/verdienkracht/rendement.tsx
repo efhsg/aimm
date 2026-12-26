@@ -10,7 +10,7 @@ import { Staaf } from "./kasbrug";
 import brug from "../kasbrug.module.css";
 import styles from "../verdienkracht.module.css";
 
-export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"] }) {
+export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"]; voorbehoud?: string }) {
   const reeks = analyse.jaren;
   const basisnaam = kaart.basis;
   const posten: [Post, string][] = "posten" in kaart ? kaart.posten :
@@ -110,9 +110,8 @@ export function Rendement({ analyse, kaart, ontleding }: Uitkomst & { kaart: Kaa
     <div className="card-h"><h2>{ontleding ? `Wat verdient het bedrijf op elke 100 ${valuta ?? ""} kapitaal?`.replace("  ", " ")
       : "titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2><Bespreek kaart="rendement"/></div>
     <div className="card-b">
-      {ontleding ? <Verloop reeks={reeks} ontleding={ontleding} kaart={kaart} valuta={valuta}/> : <>
+      {ontleding ? <Verloop reeks={reeks} ontleding={ontleding} kaart={kaart} valuta={valuta} voorbehoud={voorbehoud}/> : <>
       <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>
-      {kaart.voorbehoud && <p><strong>Let op:</strong> {kaart.voorbehoud}</p>}
       {kaart.maten.map(([veld, naam, eenheid]) => {
         const staven = reeks.map((r, i) => {
           const waarde = r.kapitaal?.[veld].waarde;
@@ -142,7 +141,9 @@ const LIJNEN = {
 } as const;
 
 /** Rendement en marge in procenten op één as, de omloop eronder op dezelfde jaren, en wat elk aan de verandering bijdroeg. */
-function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding: Periodecijfers["ontleding"]; kaart: Kaart; valuta?: string }) {
+function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
+  reeks: Jaar[]; ontleding: Periodecijfers["ontleding"]; kaart: Kaart; valuta?: string; voorbehoud?: string;
+}) {
   const { maten, eerste_jaar: beginjaar, jaar: eindjaar, bijdrage } = ontleding;
   const jaren = Array.from({ length: eindjaar - beginjaar + 1 }, (_, i) => beginjaar + i);
   const getal = (m: Maat, j: number) => { const w = maten[m].waarden[j]; return w == null ? undefined : Number(w); };
@@ -300,7 +301,7 @@ function Verloop({ reeks, ontleding, kaart, valuta }: { reeks: Jaar[]; ontleding
     <Bijdrage ontleding={ontleding}/>
     <p><strong>Zonder maatstaf.</strong> Er is nog geen kapitaalkostenvoet om
       {" "}{eind == null ? "het rendement" : `${punt(eind)}%`} tegen af te zetten.</p>
-    {kaart.voorbehoud && <p><strong>Let op.</strong> {kaart.voorbehoud}</p>}
+    {voorbehoud && <p><strong>Let op.</strong> {voorbehoud}</p>}
     <p className="muted">{kaart.toelichting}</p>
   </>;
 }

@@ -27,7 +27,7 @@ Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/.archi
 Shell toont een geschatte 105% kas tegenover winst. Bij TotalEnergies blijft de conclusie bij 112% open.
 Het [bouwverslag](../.ai/features/.archive/twee-aandelen-naast-elkaar/implementation/report.md) beschrijft de proef.
 Beide rendementen vermelden het [voorbehoud bij deelnemingen](../.ai/bugfix/.archive/deelnemingen-bij-afgeleid-rendement/report.md).
-Bij Disney noemt dat voorbehoud ook [jaren buiten de periode](../.ai/bugfix/voorbehoud-binnen-gekozen-jaren/report.md).
+Dat voorbehoud noemt alleen [jaren uit de gekozen periode](../.ai/bugfix/voorbehoud-binnen-gekozen-jaren/report.md).
 
 [13 · Vereiste groei](../.ai/features/.archive/13-vereiste-groei/spec.md) staat live op **Prijs**.
 De kaart toetst de groei aan de tienjaarsrente in de kasvaluta voor EUR en USD.
