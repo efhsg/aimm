@@ -38,8 +38,8 @@ def begin(begin, regels, isin, beurs, aandeel, splitsingen):
 
 
 def _weeg(w, aandeel, splitsingen):
-    if "onvolledig" in w:
-        return {"reden": {"soort": "handelsdagen"}}
+    """Wat de verslagen over de wissel aantonen, met `reden` als de reeks niet mag doorlopen. De verslagen worden ook gewogen als er
+    beursregels ontbreken: hun feiten leggen de grens uit, maar vullen die regels nooit aan."""
     dag = w["datum"]
     verslagen = sorted(filter(None, [*aandeel.get("verslagen", ()), aandeel.get("voor_esef")]), key=lambda v: v["eind"])
     # Een splitsing op de wisseldag hoort bij de omruil zelf en verklaart geen verschil; elke andere wel.
@@ -88,9 +88,11 @@ def _weeg(w, aandeel, splitsingen):
 
 def _omruil(verslagen, w):
     """De eerste verklaring van één op één rond de wisseldag die precies de vervallen soorten dekt. Dekt geen enkele hen, dan de eerste
-    verklaring met in `reden` waaraan het ligt; zonder verklaring alleen die reden."""
+    verklaring met in `reden` waaraan het ligt; zonder verklaring alleen die reden. Ontbrekende beursregels gaan altijd voor."""
     verklaringen = [{**o, "verslag": v["boekjaar"], "referentie": versie["referentie"], "link": versie.get("link")}
                     for v in verslagen for versie in v["versies"] for o in versie.get("een_op_een") or () if _nabij(o["datum"], w["datum"], _OMRUIL)]
+    if "onvolledig" in w:
+        return {**({"een_op_een": verklaringen[0]} if verklaringen else {}), "reden": {"soort": "handelsdagen"}}
     if not verklaringen:
         return {"reden": {"soort": "onbevestigd"}}
     if gedekt := next((o for o in verklaringen if _dekt(o["soorten"], w["namen"])), None):

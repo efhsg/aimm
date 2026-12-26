@@ -23,7 +23,7 @@ export type Verloop = { punten: Punt[]; splitsingen: Splitsing[]; grenzen: Grens
 type Wisselverslag = { boekjaar: number; referentie: string; bekend_op: string; bekend_soort: string; goedgekeurd?: string;
   feit?: { link?: string | null; begrip: string } };
 /** Een dag waarop het aandeel op deze beurs een nieuwe ISIN kreeg. Met `reden` loopt de lijn niet door, ook als een verslag de omruil wel meldt. */
-type Wissel = { datum: string; laatste: string; eerder: string[]; vanaf?: string; onvolledig?: string[]; namen?: Record<string, string[]>;
+type Wissel = { datum: string; laatste?: string; eerder: string[]; vanaf?: string; onvolledig?: string[]; elders?: string[]; namen?: Record<string, string[]>;
   winst?: { jaar: number; valuta: string; van: string; naar: string }; voor?: Wisselverslag; na?: Wisselverslag;
   een_op_een?: { soorten: string[]; citaat: string; verslag: number; referentie: string; link?: string | null };
   reden?: { soort: string; datum?: string; nieuw?: string; oud?: string; jaar?: number; verslag?: number; mist?: "regels" | "namen" | null; zonder_naam?: string[] } };
@@ -174,25 +174,31 @@ function doorlooptekst({ datum, laatste, eerder, winst, voor, na, een_op_een: om
   return `De lijn loopt door over de ISIN-wissel van ${dag(datum)}. Het jaarverslag over ${voor!.boekjaar}, ${bekendOp(voor!)}, en het jaarverslag over ${
     na!.boekjaar}, ${verwerktOp(na!)}, melden over ${winst!.jaar} ${gelijk ? `dezelfde verwaterde winst per aandeel: ${van}` : `vrijwel dezelfde verwaterde winst per aandeel: ${van} en ${naar}`
     }. Volgens het verslag over ${omruil!.verslag} werd ${omruiltekst(omruil!)}. Tot en met ${
-    dag(laatste)} handelde het aandeel op deze beurs onder ISIN ${opsomming.format(eerder)}.`;
+    dag(laatste!)} handelde het aandeel op deze beurs onder ISIN ${opsomming.format(eerder)}.`;
 }
 
 /** Waarom de lijn bij een nieuwe ISIN begint, of undefined als er geen twee verslagen zijn om te vergelijken. */
-function wisselreden({ reden, winst, voor, na, eerder, onvolledig, een_op_een: omruil }: Wissel) {
+function wisselreden({ reden, winst, voor, na, eerder, onvolledig, elders = [], een_op_een: omruil }: Wissel) {
   const bedrag = (w: string) => perAandeel(w, winst!.valuta, 8);
   const gelijk = () => `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} wel een vergelijkbare verwaterde winst per aandeel`;
+  const verklaard = () => `Volgens het jaarverslag over ${omruil!.verslag} werd ${omruiltekst(omruil!)}`;
   switch (reden?.soort) {
     case "winst": return `Het jaarverslag over ${na!.boekjaar} meldt over ${winst!.jaar} een andere verwaterde winst per aandeel (${bedrag(winst!.naar)}) dan het verslag over ${
       voor!.boekjaar} (${bedrag(winst!.van)}). Oudere koersen zijn daarom niet vergelijkbaar en tellen niet mee.`;
     case "afronding": return `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} een verwaterde winst per aandeel van ${bedrag(winst!.van)} en ${
       bedrag(winst!.naar)}. Die bedragen sluiten een andere verhouding dan één op één niet uit. Oudere koersen tellen daarom niet mee.`;
-    case "handelsdagen": return `ESMA FIRDS noemt niet alle handelsdagen van ISIN ${opsomming.format(onvolledig!)} op deze beurs. Oudere koersen zijn daarom niet aantoonbaar vergelijkbaar en tellen niet mee.`;
+    case "handelsdagen": {
+      const deels = onvolledig!.filter(i => !elders.includes(i));
+      const mist = [deels.length > 0 && `noemt niet alle handelsdagen van ISIN ${opsomming.format(deels)} op deze beurs`,
+        elders.length > 0 && `noemt op deze beurs geen regel voor ISIN ${opsomming.format(elders)}, ${elders.length > 1 ? "die" : "dat"} rond die dag wel op andere handelsplaatsen ${elders.length > 1 ? "eindigden" : "eindigde"}`].filter(Boolean).join(" en ");
+      return `${omruil ? `${verklaard()}, maar` : `${gelijk()}, maar`} ESMA FIRDS ${mist}. Daardoor staat niet vast welke oudere koersen vergelijkbaar zijn; zij tellen niet mee.`;
+    }
     case "tegenstrijdig": return `Het jaarverslag over ${reden.verslag} meldt over ${reden.jaar} tegenstrijdige bedragen voor de verwaterde winst per aandeel. Oudere koersen tellen daarom niet mee.`;
     case "per_soort": return "De onderneming meldt de winst per soort aandeel. Daarmee staat niet vast dat elk oud aandeel één nieuw aandeel werd; oudere koersen tellen niet mee.";
     case "splitsing": return `${gelijk()}, maar EODHD meldt rond die dag een omruil van ${getalOfDeel(reden.oud!)} oude in ${getalOfDeel(reden.nieuw!)} nieuwe aandelen (${
       dag(reden.datum!)}). Oudere koersen tellen daarom niet mee.`;
     case "splitsingshistorie": return `${gelijk()}, maar de splitsingshistorie dekt die dag niet. Oudere koersen tellen daarom niet mee.`;
-    case "koppeling": return `Volgens het jaarverslag over ${omruil!.verslag} werd ${omruiltekst(omruil!)}, maar ESMA FIRDS ${
+    case "koppeling": return `${verklaard()}, maar ESMA FIRDS ${
       reden.mist === "regels" ? `noemt op deze beurs alleen ISIN ${opsomming.format(eerder)} als voorganger`
         : reden.mist === "namen" ? `geeft bij ISIN ${opsomming.format(reden.zonder_naam!)} geen naam van het aandeel`
           : `maakt uit de naam bij ISIN ${opsomming.format(eerder)} niet duidelijk om welke soort het gaat`
@@ -229,13 +235,16 @@ function grenstekst(g: Grens, begin: Begin) {
 /** Waaruit het begin van de notering blijkt. */
 export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
   const wissels = [...begin.doorloop ?? [], ...begin.wissel ? [begin.wissel] : []];
+  // Ontbreekt op deze beurs een regel, dan laten de andere handelsplaatsen zien om welke ISIN het gaat.
+  const overal = wissels.some(w => w.elders?.length);
   return <>{wissels.filter(w => w.winst).map(w => <p key={w.datum}><strong>ISIN-wissel van {dag(w.datum)}</strong>
     {([[w.voor!, w.winst!.van, bekendOp(w.voor!)], [w.na!, w.winst!.naar, verwerktOp(w.na!)]] as const).map(([v, bedrag, moment]) => <span key={v.referentie}>
       <br/>Verwaterde winst per aandeel over {w.winst!.jaar}: {perAandeel(bedrag, w.winst!.valuta, 8)}, uit het jaarverslag over {v.boekjaar}, {moment}
       <br/><code>{v.feit?.begrip}</code> in {v.referentie}{v.feit?.link && <> · <a href={v.feit.link} target="_blank" rel="noopener noreferrer">open de publicatie</a></>}</span>)}
     {w.een_op_een && <><br/>“{w.een_op_een.citaat}”<br/>Uit {w.een_op_een.referentie}{w.een_op_een.link && <> · <a href={w.een_op_een.link}
-      target="_blank" rel="noopener noreferrer">open de publicatie</a></>}
-      {w.namen && <><br/>Naam bij ESMA FIRDS: {Object.entries(w.namen).map(([i, namen]) => `${i} ${namen.length ? namen.join(" / ") : "ontbreekt"}`).join("; ")}</>}</>}</p>)}<p><strong>Begin van de notering</strong><br/>
+      target="_blank" rel="noopener noreferrer">open de publicatie</a></>}</>}
+    {w.namen && <><br/>Bij ESMA FIRDS op deze beurs: {Object.entries(w.namen).map(([i, namen]) =>
+      `${i} ${w.elders?.includes(i) ? "geen regel" : namen.length ? namen.join(" / ") : "zonder naam"}`).join("; ")}</>}</p>)}<p><strong>Begin van de notering</strong><br/>
     {begin.soort === "beurs" && <>Eerste handelsdag {dag(begin.vanaf!)} op <code>{begin.mic}</code></>}
     {begin.soort === "voorganger" && <>De eerdere notering op <code>{begin.mic}</code> begon op {dag(begin.vanaf!)}</>}
     {begin.soort === "wisseling" && <>{opsomming.format(begin.eerder!)} eindigde en {isin} begon op {begin.handelsplaatsen} handelsplaatsen,
@@ -247,7 +256,7 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
     {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
     {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>gnr_full_name</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS.
       <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
-        q: `isin:(${[isin, ...begin.eerder ?? [], ...wissels.flatMap(w => w.eerder)].join(" OR ")}) AND latest_received_flag:1${begin.mic ? ` AND mic:${begin.mic}` : ""}`,
+        q: `isin:(${[isin, ...begin.eerder ?? [], ...wissels.flatMap(w => w.eerder)].join(" OR ")}) AND latest_received_flag:1${begin.mic && !overal ? ` AND mic:${begin.mic}` : ""}`,
         fl: "isin,mic,gnr_full_name,mrkt_trdng_start_date,mrkt_trdng_trmination_date", rows: "500", wt: "json" })}`}
         target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p></>;
 }

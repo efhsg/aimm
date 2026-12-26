@@ -44,7 +44,7 @@ Uitkomst met Shells opgeslagen levering, koersen en FIRDS-antwoord, met de namen
 | Ongewijzigd | 20 juli 2005 | loopt door |
 | B zonder begindag, A vanaf 2 januari 2018 | 31 januari 2022 | FIRDS mist handelsdagen van `GB00B03MM408` |
 | B zonder einddag | 31 januari 2022 | idem |
-| A ontbreekt geheel in FIRDS | 31 januari 2022 | FIRDS noemt alleen de ISIN van B |
+| A ontbreekt op XAMS | 31 januari 2022 | FIRDS noemt op XAMS geen regel voor `GB00B03MLX29` |
 | "the plan to convert … was cancelled" | 31 januari 2022 | niet bevestigd |
 | "… at the option of the holder" | 31 januari 2022 | niet bevestigd |
 | 2020 tegenstrijdig, 2019 gelijk (alle versies of één) | 31 januari 2022 | tegenstrijdige bedragen over 2020 |
@@ -69,7 +69,7 @@ Proef met Shells opgeslagen levering; alleen de namen of regels op XAMS en, waar
 |---|---|---|
 | Zoals opgeslagen, zonder namen (scherm) | 31 januari 2022 | FIRDS geeft bij beide ISIN's geen naam |
 | SHELLA en SHELLB (scherm) | 20 juli 2005; 10 jaar +75,9%, 5 jaar +135,6% | loopt door; winst vanaf 15 maart 2022 |
-| Regel van A ontbreekt (scherm) | 31 januari 2022 | FIRDS noemt alleen `GB00B03MM408` als voorganger |
+| Regel van A ontbreekt | 31 januari 2022 | sinds R3-F1: FIRDS noemt op XAMS geen regel voor `GB00B03MLX29` |
 | Tweemaal "Royal Dutch Shell PLC" (scherm) | 31 januari 2022 | de naam maakt de soort niet duidelijk |
 | Alleen "EXAMPLE CLASS B SA" of "EXAMPLE SA", zin over A | 31 januari 2022 | de naam maakt de soort niet duidelijk |
 | "EXAMPLE CLASS A SA" en "EXAMPLE CLASS B SA" | 20 juli 2005 | loopt door |
@@ -78,6 +78,30 @@ Proef met Shells opgeslagen levering; alleen de namen of regels op XAMS en, waar
 
 **Normale opvraag, 26 december 2026 om 23:55.** De app vroeg FIRDS opnieuw en weigerde het antwoord, omdat het de notering zelf niet meer noemde; het vorige bestand bleef staan. Aangetoond is
 dus de afkapping met uitleg. De doorlopende lijn is alleen aangetoond met de namen die FIRDS eerder die dag gaf, niet met een vers antwoord.
+
+## Herstel van R3-F1
+
+De aanname was: wat FIRDS nu niet noemt, bestaat niet. In de nacht van 26 op 27 december 2026 was de index van FIRDS maar deels gevuld. Zij besliste op drie plekken.
+
+| Plek | Gevolg | Nu |
+|---|---|---|
+| Bewaren (`controleer`) | Een deels gevuld antwoord dat de notering zelf noemt, overschreef een volledig bestand. Bij Atos is dat om 00:05 gebeurd: 21 in plaats van 140 regels | Mist een regel van deze beurs die het vorige bestand wel had, dan blijft het vorige bestand staan en meldt de app welke ISIN ontbreekt |
+| Wissel vinden (`koersreeks.wissel`) | Zonder oude regel op de beurs was er geen wissel, dus ook geen vergelijking van de verslagen | Een ISIN van dezelfde soort die rond de begindag op andere handelsplaatsen eindigt, geldt als ontbrekende regel. Dat kapt altijd af en levert nooit een handelsdag |
+| Uitleg (`_weeg`, kaart) | Ontbrekende handelsdagen gingen vóór de verslagfeiten | De verslagen worden altijd gewogen. Hun feiten leggen de grens uit; doorlopen vraagt daarnaast volledige beursregels |
+
+Uitkomst op de opgeslagen gegevens, op het scherm bekeken:
+
+| Invoer | Lijn begint | Kaart |
+|---|---|---|
+| Atos zoals nu opgeslagen, zonder oude regel op XPAR | 24 april 2025 | de tekst uit de spec, met 311,72 en 0,031 EUR; Herkomst: `FR0000051732` geen regel op deze beurs |
+| Shell zonder beide oude regels op XAMS | 31 januari 2022 | de omruilverklaring; FIRDS noemt op deze beurs geen regel voor A en B, die rond die dag wel op andere handelsplaatsen eindigden |
+| Shell met volledige gegevens en namen | 20 juli 2005 | loopt door: 10 jaar +75,9%, 5 jaar +135,6%, Alles +80,3%; winst vanaf 15 maart 2022 |
+
+Ontbreekt een regel, dan vraagt de bronlink alle betrokken ISIN's op alle handelsplaatsen op; anders alleen op deze beurs. Ahold Delhaize, ASML en TotalEnergies krijgen geen wissel en houden hun begindag.
+Shells volledige bestand weigert nu een antwoord zonder A of zonder A en B; een volledig antwoord wordt aanvaard. In de app bleef de doorlopende lijn staan toen FIRDS om 00:18 weer onvolledig antwoordde.
+Eenmaal toonde het scherm na het wisselen van proefbestand nog de vorige stand. Dat kwam in zes herhalingen, waarvan drie in dezelfde volgorde, niet terug; de oorzaak is niet gevonden.
+
+Atos' volledige bestand van 26 december is in de testomgeving overschreven en komt pas terug als FIRDS weer volledig is. Voor de uitkomst maakt dat niet uit.
 
 ## Wat bij Shell verandert
 
@@ -106,7 +130,7 @@ reden over 15 maart 2022. Andere uitkomsten op Prijs veranderen niet.
   Het verslag over 2024 was op 10 april 2025 gepubliceerd, dus vóór de wissel. Het ESEF-register was traag: de eerste ophaalpoging mislukte, de tweede duurde minuten.
 - **De zin over de omruil** is gezocht in alle 43 ESEF-verslagen in de gedeelde cache: alleen Shell heeft er een. De bestaande herkenning van een vervanging las
   de maand "May" als "kan" en sloeg zulke zinnen over. Dat is hersteld en verandert in die 43 verslagen niets.
-- **Regressietest** `test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een` dekt achttien gevallen waarin de lijn wel of niet mag doorlopen.
+- **Regressietest** `test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een` dekt twintig gevallen waarin de lijn wel of niet mag doorlopen.
 - De backendsuite en de architectuurcontrole zijn groen; de 16 tests die een database vragen, sloeg deze run buiten de container over.
 
 ## Grenzen
@@ -115,7 +139,8 @@ reden over 15 maart 2022. Andere uitkomsten op Prijs veranderen niet.
 - **Londen.** FIRDS kent Londen alleen tot en met 2020 en bevestigt de wisseldag daar niet. Bij Shell Londen verandert dus niets.
 - **FIRDS moet de namen leveren.** Een eerder opgehaald bestand mist ze. AIMM vraagt het bij het openen van Prijs opnieuw als het ouder is dan een uur. In de avond van
   26 december 2026 werd de index van FIRDS opnieuw gevuld en ontbraken alle regels van Shell op XAMS. In de testomgeving staat Shell daarom afgekapt tot FIRDS weer volledig antwoordt.
-  Noemt een antwoord de notering zelf wel maar een oude soort niet, dan bewaart AIMM het en kapt het af, met die uitleg, tot een volgend volledig antwoord.
+  Een eerste antwoord zonder een oude regel is niet met een eerder te vergelijken. Dan kapt AIMM af met uitleg. Ontbreekt een oude ISIN op alle handelsplaatsen, dan kan de kaart haar niet noemen.
+- **FIRDS schrapt zelf een regel.** Haalt FIRDS een oude regel van deze beurs blijvend weg, dan blijft het vorige bestand gelden en keert de melding bij elke nieuwe opvraag terug.
 - **Wat naast de zin staat.** Een uitkering die alleen in een andere zin staat, ziet de herkenning niet. Dan moeten de splitsingshistorie of de winst per aandeel haar tonen.
 - **Een andere gewone soort die doorloopt.** FIRDS laat de einddag weg zolang de handel loopt. Dat is niet te onderscheiden van een vergeten einddag, dus ook dan kapt AIMM af.
 - **Taal en vorm.** De zinnen over de omruil en de goedkeuring worden alleen in het Engels herkend, en de omruil alleen in de vaste vormen. In een ander verslag blijft de lijn afgekapt, met de reden dat de bevestiging ontbreekt

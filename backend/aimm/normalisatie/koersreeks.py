@@ -54,8 +54,11 @@ def begin(regels, isin, beurs):
 
 def wissel(regels, isin, beurs):
     """De dag waarop dit ISIN op de beurs zelf een of meer eerdere ISIN's van dezelfde soort opvolgde, of None. `laatste` is hun laatste
-    handelsdag, `vanaf` de eerste dag waarop zij daar alle aantoonbaar handelden en `namen` hoe FIRDS ze daar noemt. Mist van een
-    ISIN dat rond de wissel meetelt een begindag of einddag, dan noemt `onvolledig` het en ontbreekt `vanaf`."""
+    handelsdag, `vanaf` de eerste dag waarop zij daar alle aantoonbaar handelden en `namen` hoe FIRDS ze daar noemt.
+
+    `elders` noemt ISIN's die rond die dag alleen op andere handelsplaatsen eindigden. Dat zegt niets over hun handel op deze beurs,
+    maar laat zien welke regels ontbreken. Mist van een ISIN een begindag, een einddag of elke regel, dan noemt `onvolledig` het en
+    ontbreekt `vanaf`: de reeks kan dan niet doorlopen."""
     hier = [r for r in regels if r.mic in HANDELSPLAATSEN.get(beurs, ())]
     eigen = [r for r in hier if r.isin == isin]
     if not (starts := [r.start for r in eigen if r.start]):
@@ -67,17 +70,26 @@ def wissel(regels, isin, beurs):
     # Wat ruim voor de wisseldag eindigde, hoort bij een eerdere wissel. Wat er aantoonbaar overheen liep, is niet opgevolgd.
     rond = {i: rs for i, rs in eerder.items() if any(r.eind is None or start - r.eind <= _OPVOLGING for r in rs)}
     opgevolgd = {i: rs for i, rs in rond.items() if all(r.eind and r.eind < start for r in rs)}
-    if not opgevolgd:
+    elders = {r.isin for r in regels if r.soort in soorten and r.eind and abs(start - r.eind) <= _OPVOLGING} - {r.isin for r in hier}
+    if not opgevolgd and not elders:
         return None
-    onvolledig = [i for i, rs in rond.items() if not any(r.start for r in rs) or any(r.eind is None for r in rs)]
+    onvolledig = elders | {i for i, rs in rond.items() if not any(r.start for r in rs) or any(r.eind is None for r in rs)}
     if len(starts) < len(eigen):
-        onvolledig.append(isin)
+        onvolledig.add(isin)
     oud = sorted({*opgevolgd, *onvolledig} - {isin})
-    uit = {"datum": start.isoformat(), "laatste": max(r.eind for rs in opgevolgd.values() for r in rs).isoformat(), "eerder": oud,
-           "namen": {i: sorted({r.naam for r in rond[i] if r.naam}) for i in oud}}
+    uit = {"datum": start.isoformat(), "eerder": oud, "namen": {i: sorted({r.naam for r in rond.get(i, ()) if r.naam}) for i in oud}}
     if onvolledig:
-        return {**uit, "onvolledig": sorted(onvolledig)}
-    return {**uit, "vanaf": max(min(r.start for r in rs if r.start) for rs in opgevolgd.values()).isoformat()}
+        return {**uit, "onvolledig": sorted(onvolledig), "elders": sorted(elders)}
+    return {**uit, "laatste": max(r.eind for rs in opgevolgd.values() for r in rs).isoformat(),
+            "vanaf": max(min(r.start for r in rs if r.start) for rs in opgevolgd.values()).isoformat()}
+
+
+def verdwenen(vorige, regels, beurs):
+    """De ISIN's met een regel op deze beurs die er nu niet meer staat. FIRDS houdt ook vervallen effecten, dus dan is het antwoord onvolledig."""
+    def plaatsen(rs):
+        return {(r.isin, r.mic) for r in rs if r.mic in HANDELSPLAATSEN.get(beurs, ())}
+
+    return sorted({isin for isin, _ in plaatsen(vorige) - plaatsen(regels)})
 
 
 def na_vervanging(begin, vervanging):

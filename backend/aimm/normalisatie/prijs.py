@@ -77,6 +77,8 @@ def controleer(soort, bestand, vorige, isin, code):
                       for b in (bestand, vorige))
         if nu < eerder:
             raise ValueError("ESMA FIRDS bevestigt het begin van de notering nu niet.")
+        if vorige and (weg := koersreeks.verdwenen(*(lezer.handel(b.inhoud) for b in (vorige, bestand)), lezer.beurscode(code))):
+            raise ValueError(f"ESMA FIRDS noemt {' en '.join(weg)} op deze beurs nu niet.")
     elif not lezer.cfi(bestand.inhoud) and vorige and lezer.cfi(vorige.inhoud):
         raise ValueError("ESMA FIRDS noemt de CFI-code nu niet.")
 
