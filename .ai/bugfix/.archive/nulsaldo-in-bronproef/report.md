@@ -50,3 +50,46 @@ bij beide ankers, met de aftrek in de balans en in de toelichting.
 op een opgehaalde waarde (`pop` of `get`) gevolgd door `or` gaf geen andere treffer.
 De broncache is niet geraadpleegd: de fout zat in de opbouw van de testinvoer.
 Er blijft binnen deze opdracht niets open.
+
+<!-- promptmanager-loop-run-trace run=813 -->
+### Runspoor AIMM #218
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #218 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #218
+- Keten: `Bugfix`
+- Branch: `delivery/run-813-nulsaldo-in-bronproef` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `67393eb30a03`, spec `701c42cc4c9e`
+
+#### Release
+
+- Releasecommit: `06844f1b8c04`
+- Mergecommit: `6784cf156892`
+- Gedeployde commit: `6784cf156892`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67393eb30a03`, spec `701c42cc4c9e`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67393eb30a03`, spec `701c42cc4c9e`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `67393eb30a03`, spec `701c42cc4c9e`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `67393eb30a03`, spec `701c42cc4c9e`, bevindingen: 1
+  - middel: Python berekent de standaardwaarde van pop altijd en telt daarbij ook het gemelde saldo mee, waardoor de proef bij een opgave onnodig rekent zonder gevolgen voor de gecontroleerde invoer of het beleggersoordeel.
+  - Tegelijk met de controles (item #13979): controles green in 87 s, review in 48 s
+
+#### Acceptatieproeven
+
+- Versie `06844f1b8c04`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-26 05:23:12: release geaccepteerd via MCP
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

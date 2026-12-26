@@ -17,7 +17,7 @@ In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 
 Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de dekking onzeker.
 Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
 Bij [saldering](../.ai/bugfix/.archive/tekort-na-saldering/report.md) telt wat na aftrek zeker aan schuld overblijft.
-Een [gemelde nul in de bronproef](../.ai/bugfix/nulsaldo-in-bronproef/report.md) vraagt nog herstel in de testhulp.
+Een [gemelde nul in de bronproef](../.ai/bugfix/.archive/nulsaldo-in-bronproef/report.md) vraagt nog herstel in de testhulp.
 
 [07i · Gemiddelde winst per aandeel](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) staat live op **Prijs**.
 De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boekjaar.
