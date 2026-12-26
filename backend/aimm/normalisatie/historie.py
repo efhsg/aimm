@@ -72,16 +72,34 @@ def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
     winsten = Winsten(verslagen, splitsingen.get("lijst", []))
     naar_nu = _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen)
     gemist = {}
-    for b in _onbereikbaar(reeks):
+    for b in _zonder_winst(reeks):
         gemist.setdefault(b["boekjaar"], []).append(b)
-    uit = {jaar: {"jaar": jaar, "eind": b[0]["eind"], "reden": _niet_opgehaald(b[0]), "bekend": _bekend(b)} for jaar, b in gemist.items()}
+    uit = {jaar: {"jaar": jaar, "eind": b[0]["eind"], "reden": _zonder(b), "bekend": _bekend(b)} for jaar, b in gemist.items()}
     for jaar in {v["boekjaar"] for v in verslagen}:
         bron = winsten.bron(jaar)
-        if bekend := _bekend([*verslagen[bron]["versies"], *verslagen[bron].get("zonder_winst", ()), *gemist.get(jaar, ())]):
+        if bekend := _bekend([*verslagen[bron]["versies"], *gemist.get(jaar, ())]):
             eind, bedragen, reden = winsten.uit(bron, jaar)
             uit[jaar] = {"jaar": jaar, "eind": eind or verslagen[bron]["eind"], "bekend": bekend, **({"reden": reden} if reden else {}),
                          "bedragen": {soort: {**b, "nu": naar_nu(b, bron, soort)} for soort, b in bedragen.items()}}
     return [uit[jaar] for jaar in sorted(uit)]
+
+
+def bekende_verslagen(reeks):
+    """Elk jaarverslag dat deze reeks aantoonbaar kent, met zijn boekjaar en eerste dag, ook zonder winst."""
+    verslagen = ((reeks or {}).get("per_aandeel") or {}).get("verslagen", ())
+    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort")}}
+            for v in verslagen for w in v["versies"] if "bekend_op" in w] + _zonder_winst(reeks)
+
+
+def _zonder_winst(reeks):
+    return [*_onbereikbaar(reeks), *((reeks or {}).get("per_aandeel") or {}).get("zonder_winst", ())]
+
+
+def _zonder(opgaven):
+    """Waarom een bekend jaarverslag geen winst geeft."""
+    if gemist := next((b for b in opgaven if b.get("soort") == "jaarverslag"), None):
+        return _niet_opgehaald(gemist)
+    return f"Er is een jaarverslag over {opgaven[0]['boekjaar']}, maar de gebruikte levering bevat zijn winst per aandeel nog niet."
 
 
 def _onbereikbaar(reeks):

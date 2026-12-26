@@ -4,8 +4,8 @@ De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor 
 onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
 waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
 `verslagen` geeft daarnaast per jaarverslag wat elke versie over haar eigen en eerdere boekjaren meldt en vanaf welke dag zij
-aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). `zonder_winst` noemt de dag van elke andere
-indiening over dat jaar: zij is geen versie van de winst, maar bewijst wel dat er een verslag was. Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
+aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). `zonder_winst` noemt de dag
+van elk ander jaarverslag dat de SEC-levering kent: het geeft geen winst, maar bewijst wel dat er een verslag was. Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
 elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
@@ -21,7 +21,7 @@ from decimal import Decimal, InvalidOperation
 from ..boekjaren import MAX_BOEKJAREN
 from . import koppeltabellen, winstreeks
 from .lezers import identificatie as eodhd_lezer
-from .lezers.sec import regels, standaardfeiten, voorblad
+from .lezers.sec import indieningen, regels, standaardfeiten, voorblad
 from .lezers.toelichting import enige_soort
 from .lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
 
@@ -286,9 +286,8 @@ def sec(feiten, alle, bestanden, bron):
         # Een aanvulling zonder jaarrekening is geen tweede versie van de winst.
         met_winst = [n for n in nummers if any(r["accn"] == n[1] and r["end"] == e for _, _, r in gemeld)]
         versies = met_winst or nummers[:1]
-        verslagen.append({**_verslag(e, [{**lees(n), "referentie": n, "soort": "SEC", "bekend_op": dag, "bekend_soort": "indiening"}
-                                         for dag, n in versies]),
-                          "zonder_winst": [{"bekend_op": dag, "bekend_soort": "indiening"} for dag, n in nummers if (dag, n) not in versies]})
+        verslagen.append(_verslag(e, [{**lees(n), "referentie": n, "soort": "SEC", "bekend_op": dag, "bekend_soort": "indiening"}
+                                      for dag, n in versies]))
     laatste = verslagen[-1]["versies"][-1]
     dag = laatste["bekend_op"]
     winst = _winst({k: laatste[k] for k in ("valuta", "voortgezet", "jaren", "reden") if k in laatste}, eind,
@@ -303,9 +302,29 @@ def sec(feiten, alle, bestanden, bron):
         return [_feit(bron, nummer, ingediend[nummer], ingediend[nummer], (start, dag), begrip, waarde, "verhouding")
                 for begrip, start, dag, waarde in gevonden if begrip in _US["splitsing"]]
 
-    return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen[-MAX_BOEKJAREN - 1:], splitsingen),
+    return {"winst": winst, "verslagen": verslagen, "zonder_winst": _zonder_winst(alle, bestanden, verslagen),
+            "boekjaren": winstreeks.boekjaren(verslagen[-MAX_BOEKJAREN - 1:], splitsingen),
             "aantal": {**{k: v for k, v in _eodhd(bestanden["EODHD"], eind).items() if k in ("opgehaald_op", "controle", "jaarcijfer")},
                        **_voorblad(alle, bestanden, bron)}}
+
+
+def _zonder_winst(alle, bestanden, verslagen):
+    """Elk jaarverslag dat de levering kent en dat geen versie in `verslagen` is, met zijn boekjaar en indieningsdag.
+
+    De lijst met indieningen kan een 10-K noemen die Companyfacts nog mist. Ook een verslag met een strijdige grondslag was bekend."""
+    bekend = {}
+    if "SEC-indieningen" in bestanden:
+        try:
+            bekend = {i.nummer: (i.periode, i.ingediend) for i in indieningen(bestanden["SEC-indieningen"].inhoud)
+                      if i.vorm in _JAARVERSLAG and i.periode}
+        except (AttributeError, KeyError, TypeError, ValueError):
+            bekend = {}  # een onleesbare lijst bewijst niets en houdt de jaarcijfers niet tegen
+    slot = {}
+    for _, _, r in (feit for groep in alle.values() for feit in _jaarfeiten(groep)):
+        slot[r["accn"]] = max((r["end"], r["filed"]), slot.get(r["accn"], ("", "")))
+    gelezen = {versie["referentie"] for verslag in verslagen for versie in verslag["versies"]}
+    return [{"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind, "bekend_op": dag, "bekend_soort": "indiening"}
+            for nummer, (eind, dag) in sorted({**bekend, **slot}.items()) if nummer not in gelezen]
 
 
 def _jaarfeiten(feiten):

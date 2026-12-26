@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
-from . import banken, boekwaarde, grondslag, ondernemingen, per_aandeel, verslagtekst, verzekeraars, xbrl
+from . import banken, boekwaarde, grondslag, historie, ondernemingen, per_aandeel, verslagtekst, verzekeraars, xbrl
 from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
@@ -144,7 +144,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 145
+PUBLICATIEKEUZE = 146
 
 
 def verouderd(reeks):
@@ -210,19 +210,25 @@ def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, on
 
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
-    """De reeks van de actuele levering, met de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers.
+    """De reeks van de actuele levering, met wat nieuwere leveringen los van hun jaarcijfers bewijzen.
 
-    Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Haar zoekopdracht bij de SEC
-    hangt niet van dat rapport af en blijft daarom gelden."""
+    Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Dat het verslag er is, blijft wel gelden, net als
+    de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
     def bericht(r):
         return (r.get("per_aandeel") or {}).get("tussentijds")
 
     reeks = reeksen.get(actueel)
-    if not reeks or verouderd(reeks) or not bericht(reeks):
+    if not reeks or verouderd(reeks) or not reeks.get("per_aandeel"):
         return reeks
-    eerdere = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"] and bericht(r)), key=_tijd)
-    gekozen = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in eerdere])
-    return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "tussentijds": gekozen}}
+    bevestigd = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]), key=_tijd)
+    aandeel = {**reeks["per_aandeel"]}
+    bekend = {(b["boekjaar"], b["bekend_op"]) for b in historie.bekende_verslagen(reeks)}
+    nieuwer = {sleutel: b for r in bevestigd if _tijd(r) > _tijd(reeks) for b in historie.bekende_verslagen(r)
+               if (sleutel := (b["boekjaar"], b["bekend_op"])) not in bekend}
+    aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *nieuwer.values()]
+    if bericht(reeks):
+        aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
+    return {**reeks, "per_aandeel": aandeel}
 
 
 def reden(reeks):

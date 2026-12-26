@@ -45,10 +45,13 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
 
 def _herkomst(reeks, gegevens, analyseversie):
     """De versies en ophaaltijden waarop een uitkomst rust, zoals Opslag ze als JSON teruggeeft."""
-    bericht = ((reeks or {}).get("per_aandeel") or {}).get("tussentijds") or {}
+    aandeel = (reeks or {}).get("per_aandeel") or {}
+    bericht = aandeel.get("tussentijds") or {}
     return {"prijsversie": PRIJSVERSIE, "analyseversie": analyseversie, "publicatiekeuze": reeks and reeks.get("publicatiekeuze"),
             "jaarcijfers": reeks and reeks.get("opgehaald_op"),
-            "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")], "notering": gegevens["notering"],
+            "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")],
+            # Ook een verversing die de gekozen levering niet verdringt, kan een nieuw jaarverslag kennen.
+            "zonder_winst": [[b["boekjaar"], b["bekend_op"]] for b in aandeel.get("zonder_winst", ())], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
                          for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")}}
 

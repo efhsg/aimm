@@ -12,7 +12,7 @@ import pytest
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
-from aimm.analyse.prijs import _beurswaarde, _jaarvakken, _nagerekend
+from aimm.analyse.prijs import _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import historie, koersreeks, per_aandeel
 from aimm.normalisatie.lezers import jaarverslag
@@ -621,8 +621,8 @@ def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde)
     gemist = [{"soort": "jaarverslag", "boekjaar": 2024, "eind": "2024-12-31", "bekend_op": dag, "bekend_soort": soort}
               for dag, soort in (("2025-03-31", "publicatie"), ("2025-04-15", "register"))][::volgorde]
 
-    def jaren(verslagen, gemist):
-        uit = historie.jaarwinsten({"per_aandeel": {"verslagen": verslagen}, "onbereikbaar": gemist}, {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-31"})
+    def jaren(verslagen, gemist=(), zonder_winst=(), **_):
+        uit = historie.jaarwinsten({"per_aandeel": {"verslagen": verslagen, "zonder_winst": zonder_winst}, "onbereikbaar": gemist}, {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-31"})
         return [(v["jaar"], v["vanaf"], v["bekend_soort"], v.get("waarde")) for j in uit for v in _jaarvakken(j, {"datum": "2026-12-31"}, {"soort": "gewoon"})]
 
     vorig, nieuw = verslag(2023, "2024-04-02", ["8.67"], "ESEF"), verslag(2024, "2025-04-15", ["6.69", "8.67"], "ESEF")
@@ -639,5 +639,19 @@ def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde)
 
     winst, netto = ([feit("a", 2016, "2017-01-27", Decimal("0.43")), feit("c", 2017, "2018-02-05", Decimal("1.25"))], [feit("b", 2017, "2018-01-29", 559)])
     feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": winst[::volgorde]}}, "NetIncomeLoss": {"units": {"USD": netto}}}
-    sec = per_aandeel.sec(feiten, {"us-gaap": feiten}, {"EODHD": bestand({})}, Bron())["verslagen"]
-    assert jaren(sec, []) == [(2016, "2017-01-27", "indiening", "0.43"), (2017, "2018-01-29", "indiening", None), (2017, "2018-02-05", "indiening", "1.25")]
+    # De lijst met indieningen noemt het verslag over 2018 al, Companyfacts nog niet.
+    lijst = bestand({"filings": {"recent": {"accessionNumber": ["d", "q"], "form": ["10-K", "10-Q"], "filingDate": ["2019-01-29", "2019-04-18"],
+                                            "reportDate": ["2018-12-31", "2019-03-31"], "isXBRL": [1, 1], "primaryDocument": ["", ""], "isInlineXBRL": [0, 0]}}})
+    aandeel = per_aandeel.sec(feiten, {"us-gaap": feiten}, {"EODHD": bestand({}), "SEC-indieningen": lijst}, Bron())
+    verwacht = [(2016, "2017-01-27", "indiening", "0.43"), (2017, "2018-01-29", "indiening", None), (2017, "2018-02-05", "indiening", "1.25"),
+                (2018, "2019-01-29", "indiening", None)]
+    assert jaren(**aandeel) == verwacht
+
+    # Verdringt een verversing de gekozen levering niet, dan telt toch dat zij het nieuwe verslag kent.
+    def reeks(uur, zonder_winst):
+        return {"publicatiekeuze": normalisatie.PUBLICATIEKEUZE, "bevestigd": True, "opgehaald_op": NU.replace(hour=uur).isoformat(),
+                "per_aandeel": {"verslagen": aandeel["verslagen"], "zonder_winst": zonder_winst}}
+
+    gekozen = normalisatie.prijsreeks({1: reeks(1, []), 2: reeks(2, aandeel["zonder_winst"])}, 1)
+    assert jaren(**gekozen["per_aandeel"]) == verwacht
+    assert _herkomst(gekozen, {"notering": {}}, 1) != _herkomst(reeks(1, []), {"notering": {}}, 1)
