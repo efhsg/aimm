@@ -25,9 +25,13 @@ volgende verversing de SEC-lijst ontbreken en Companyfacts de jaarfeiten over
 2025 nog niet bevatten. Een koers van 80 naar 100 USD geeft dan 50,4 keer de
 oude winst en een leeszin over winstgroei, in plaats van een open vergelijking.
 
-De reviewer wijst naar `prijsreeks`: die weegt alleen nieuwere leveringen mee,
-waardoor een eerder bewezen indiening verdwijnt. De precieze oorzaak is nog
-niet onafhankelijk vastgesteld.
+Het bouwverslag van 07j noemt twee plekken. `prijsreeks` weegt alleen nieuwere
+leveringen mee, waardoor een eerder bewezen indiening verdwijnt. En
+`beoordeel` in Opruimen bewaart op `main` een oudere levering niet om dit
+bewijs. De tegel koers / winst volgt de regels van 07 en kan in hetzelfde
+geval nog de vorige jaarwinst tonen terwijl de kaart open is. Een oudere 10-K
+zonder XBRL die de meegeleverde SEC-lijst niet meer noemt, blijft om dezelfde
+reden onbekend.
 
 ## Acceptatietest eigenaar
 
