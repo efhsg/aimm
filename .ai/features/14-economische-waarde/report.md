@@ -40,8 +40,9 @@ Gerekend in de app met de vaste invoer uit de spec, koersen van 24 december 2026
 | ING | geen kaart |
 | 375 px | geen schuivende pagina |
 
-Een losse narekening buiten de rekenkern gaf dezelfde spec-uitkomsten. De hele backendtest (377), de typecontrole en de architectuurcontrole slagen.
-Nieuw is `test_waardering.py` met vier tests: de proef, tekorten, geld uit aandelen en de geldigheid van een oordeel.
+Een losse narekening buiten de rekenkern gaf dezelfde spec-uitkomsten. De hele backendtest met database (379), de typecontrole en de
+architectuurcontrole slagen. `test_waardering.py` heeft zes tests: de proef, tekorten, geld uit aandelen, de geldigheid van een oordeel,
+ontbrekende invoer en de dag van de wisselkoers.
 
 ## Hersteld na een bericht tijdens de bouw
 
@@ -51,6 +52,33 @@ Beide fouten lieten geld in de jaarbrug los van zijn tegenpost.
 |---|---|
 | Een buffertekort in het laatste jaar verdween bij de eindfase: uitgaven van 3.000 en 5.000 gaven beide €30,41 | Het tekort gaat van de eerste uitkering erna af: €29,63 bij 3.000. Bij 5.000 dekt die uitkering het niet; de waarde blijft open. Met zeven jaren rekent dit door. Geldt ook voor de vereiste marge |
 | Emissie of teruggetelde aandelenbeloning zonder aandelen verhoogde de waarde | Een emissie vraagt een emissieprijs, waaruit de aandelen volgen. Beloning vraagt uitgegeven aandelen in hetzelfde jaar. Anders blijft het pad open met de reden. Uitgeven en inkopen tegen dezelfde prijs geeft weer €31,87 |
+
+## Hersteld na de review
+
+**De aanname die niet klopte:** een getal zou zonder zijn betekenis verder kunnen. Herkomst, dag, vaststelling en de uitkomst waarvoor een veld nodig is,
+werden daarna geraden, weggelaten of voor alles tegelijk beslist. Zij besliste op deze plekken:
+
+| Bevinding | Waar | Nu |
+|---|---|---|
+| R1-F1 | `opNieuweBasis` in `waardering/model.ts` vergeleek de rente als tekst met veldvolgorde | Vergelijkt per veld. Waarde, bron en datum van de rente volgen samen de bron, de motivering apart. Koers, wisselkoers en hun dagen gaan ook samen: een eigen koers krijgt nooit een nieuwe wisselkoers |
+| R1-F2 | `waarderingsbasis.py` en de historische tabel lieten markeringen weg | `≈`, "afgeleid uit toelichting · geschat" en de betekenis staan bij elk leasebedrag en bij het invulveld. Ook de grenzen van rentelast en rentedekking staan er nu, in dezelfde woorden als op Verdienkracht. De kop zegt niet meer dat alles gerapporteerd is |
+| R1-F3 | `_koers` in `waardering.py` | De wisselkoers heeft een eigen datum. Zonder koersdatum, of bij een andere dag, blijven koersvergelijking, vereiste marge en oordeel open met de reden. De waarden in de rekenvaluta blijven staan |
+| R1-F4 | Kaart en formulier rekenden zelf | Analyse levert boven, onder of gelijk, de paden die het oordeel kunnen keren, de contante uitkeringen, de winst van anderen en de geldende aannames per pad. Gelijk betekent onafgerond gelijk |
+| R1-F5 | `_pad` stopte bij elk ontbrekend veld | Elk gebrek noemt vanaf welk jaar het telt. Het jaarpad loopt tot dat jaar; een veld van de eindfase raakt geen jaar |
+| R1-F6 | De omgekeerde toets hield het gebrek van een marge die zij zelf invult | Wat de zoekfunctie invult, vervalt als gebrek. Dat geldt ook voor de toets met rendement gelijk aan de kapitaalkosten |
+
+| Proef in de app | Uitkomst |
+|---|---|
+| Ahold bewaard, heropend, bronrente van 3,25584% naar 4% | basis €27,31, marge 4,71%; eigen premie, schuld en 873 miljoen aandelen blijven |
+| Hetzelfde met een eigen rente van 3,5% | blijft 3,5% |
+| Shell 2025 | ≈ 5.261 miljoen USD, "Geschatte aflossing: de rente op leases is er al af" |
+| Shell met koersdatum 24 december 2024 en de wisselkoers van 2026, of zonder koersdatum | vergelijking open; met een wisselkoers van dezelfde dag weer beschikbaar |
+| Ahold bij een toetskoers van €31,88 | waarden en oordeel zeggen beide "minder dan 0,1% onder de koers"; Positief kan het keren |
+| Duurzaam rendement leeg, kasbehoefte 3.800 in elk jaar | tekort van 195,00 miljoen in jaar 1, met de bedragen van dat jaar |
+| Basismarge leeg | vereiste marge 4,2152884%; alleen het basispad blijft open |
+
+De hogere rente is nagebootst door de app een door de server ondertekende grondslag met 4% te geven. De vaste proefuitkomsten zijn daarna gelijk gebleven.
+Bij het herstel bleek ook dat **Nieuwe berekening** kort de vorige uitkomst liet staan en de invoer dicht hield; ook dat is verholpen.
 
 ## Keuzes
 
@@ -65,3 +93,5 @@ Beide fouten lieten geld in de jaarbrug los van zijn tegenpost.
 - De kaart zit niet in het cijferpakket en is niet met **Bespreek deze kaart** te gebruiken. De spec vraagt dit niet.
 - Een andere schuld past de bèta aan via de ingevulde verhouding. AIMM toont schuld ÷ beurswaarde ter controle, maar kiest de verhouding niet zelf.
 - Kredietvoorwaarden zijn niet getoetst; de kaart zegt dat.
+- Een rechtstreeks gemelde leasebetaling, zoals bij Ahold, kan rente bevatten. XBRL zegt dat niet; de kaart waarschuwt ervoor en splitst niets.
+- Een zelf ingevulde wisselkoers met datum wordt niet tegen een bron gecontroleerd.

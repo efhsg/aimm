@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { jarenreeks, punt } from "../verdienkracht/notatie";
-import { KAPITAAL, KERN, ONDERBOUWING, OVERIG, PADNAMEN, START, reeksUitVeld, uitVeld, type Basis, type Invoer, type Kapitaalveld, type Pad, type Veld } from "./model";
+import { circa } from "../verdienkracht/kasmaat";
+import { DAGVELDEN, KAPITAAL, KERN, ONDERBOUWING, OVERIG, PADNAMEN, START, reeksUitVeld, uitVeld, type Basis, type Invoer, type Kapitaalveld, type Pad, type Veld } from "./model";
 import { Uitklap } from "./uitkomst";
 import styles from "./waardering.module.css";
 
@@ -32,10 +33,9 @@ export function Formulier({ i, basis, wijzig, begin }: { i: Invoer; basis: Basis
   const laatste = basis.jaren.at(-1);
   const bekend = (w?: string | null) => w == null ? undefined : `laatst bekend: ${punt(Number(w) / 1e6, 0)} (${laatste!.jaar})`;
   const totaal = laatste?.weerbaarheid.totaal;
-  const groep = laatste?.kas?.bedragen?.groepswinst, moeder = laatste?.moederwinst;
   const start = (veld: keyof typeof START | "toelichting") => (w: string) => wijzig(v => ({ ...v, start: { ...v.start, [veld]: w } }));
   const uitleg: Partial<Record<keyof typeof START, string>> = {
-    koers: basis.koersvaluta, koersdatum: "de dag van de toetskoers", wisselkoers: `${basis.rekenvaluta} per ${basis.koersvaluta}, op de koersdatum`, aandelen: "miljoen, op de koersdatum",
+    koers: basis.koersvaluta, koersdatum: "de dag van de toetskoers", wisselkoers: `${basis.rekenvaluta} per ${basis.koersvaluta}, op de koersdatum`, wisseldatum: "dezelfde dag als de toetskoers", aandelen: "miljoen, op de koersdatum",
     omzet: `miljoen ${basis.rekenvaluta} per jaar${bekend(laatste?.omzet) ? `; ${bekend(laatste?.omzet)}` : ""}`, kas: `miljoen ${basis.rekenvaluta}${bekend(laatste?.weerbaarheid.kas?.waarde) ? `; ${bekend(laatste?.weerbaarheid.kas?.waarde)}` : ""}`,
     schuld: `miljoen ${basis.rekenvaluta}${totaal && totaal.reden === undefined && (totaal.laag || totaal.hoog) ? `; in het verslag over ${laatste!.jaar}: ${[totaal.laag && `minstens ${punt(Number(totaal.laag) / 1e6, 0)}`, totaal.hoog && `hoogstens ${punt(Number(totaal.hoog) / 1e6, 0)}`].filter(Boolean).join(" en ")}` : ""}` };
   return <>
@@ -44,10 +44,10 @@ export function Formulier({ i, basis, wijzig, begin }: { i: Invoer; basis: Basis
         <Veldje naam="Naam van deze berekening" waarde={i.naam} zet={naam => wijzig(v => ({ ...v, naam: naam.slice(0, 100) }))}/>
         <Keuze naam="Soort" waarde={i.soort} zet={soort => wijzig(v => ({ ...v, soort }))} opties={[["rekenproef", "Rekenproef"], ["eigen", "Eigen verwachting"]]} uitleg="een rekenproef draagt geen prijsoordeel"/>
         <Veldje naam="Aantal jaren" soort="getal" waarde={i.jaren} zet={jaren => wijzig(v => ({ ...v, jaren }))} uitleg="volle jaren vanaf de koersdatum, 1 tot en met 15"/>
-        {(Object.keys(START) as (keyof typeof START)[]).filter(k => k !== "wisselkoers" || basis.koersvaluta !== basis.rekenvaluta).map(k =>
-          <Veldje key={k} naam={START[k]} soort={k === "koersdatum" ? "datum" : "getal"} waarde={i.start[k]} zet={start(k)} uitleg={uitleg[k]}/>)}
+        {(Object.keys(START) as (keyof typeof START)[]).filter(k => !k.startsWith("wissel") || basis.koersvaluta !== basis.rekenvaluta).map(k =>
+          <Veldje key={k} naam={START[k]} soort={DAGVELDEN.includes(k) ? "datum" : "getal"} waarde={i.start[k]} zet={start(k)} uitleg={uitleg[k]}/>)}
         <Keuze naam="Andere aanspraken op de winst" waarde={i.aanspraken} zet={aanspraken => wijzig(v => ({ ...v, aanspraken }))} opties={[["", "Nog niet vastgesteld"], ["geen", "Geen van belang"], ["wel", "Ja"]]}
-          uitleg={`zoals minderheden, preferente aandelen of opties${groep && moeder && Number(groep) !== Number(moeder) ? `; in ${laatste!.jaar} ging ${punt((Number(groep) - Number(moeder)) / 1e6)} miljoen van de winst naar anderen` : ""}`}/>
+          uitleg={`zoals minderheden, preferente aandelen of opties${laatste?.winst_anderen && Number(laatste.winst_anderen) ? `; van de winst over ${laatste.jaar} was ${punt(Number(laatste.winst_anderen) / 1e6)} miljoen niet voor gewone aandeelhouders` : ""}`}/>
       </div>
       <Veldje naam="Toelichting bij de start" lang waarde={i.start.toelichting} zet={start("toelichting")} uitleg="waarom passen omzet, kas en schuld bij de koersdatum?"/>
       <h4>Kapitaalkosten</h4>
@@ -64,7 +64,9 @@ export function Formulier({ i, basis, wijzig, begin }: { i: Invoer; basis: Basis
       <p>Een leeg pad volgt <strong>Alle paden</strong>. Eén getal geldt voor elk jaar. Verschilt het per jaar, scheid de jaren dan met een puntkomma: 2; 2; 1,5; 1,5; 1.</p>
       {!!laatste && <p className="muted">Ter vergelijking: marge {basis.jaren.filter(j => j.marge != null).map(j => `${punt(j.marge!, 2)}% (${j.jaar})`).join(", ") || "open"}. De historie van {jarenreeks(basis.jaren.map(j => j.jaar))} is geen voorspelling.</p>}
       <Padtabel velden={KERN} i={i} wijzig={wijzig} valuta={basis.rekenvaluta}/>
-      <details><summary><strong>Belasting, kas, schuld en aandelen</strong></summary><Padtabel velden={OVERIG} i={i} wijzig={wijzig} valuta={basis.rekenvaluta}/></details>
+      <details><summary><strong>Belasting, kas, schuld en aandelen</strong></summary>
+        {laatste?.leasebetekenis && laatste.kas?.bedragen?.leases && <p className="muted">Leases over {laatste.jaar}: {circa(laatste.kas.markeringen?.leases)}{punt(Number(laatste.kas.bedragen.leases) / 1e6, 0)} miljoen {laatste.kas.valuta}. {laatste.leasebetekenis}</p>}
+        <Padtabel velden={OVERIG} i={i} wijzig={wijzig} valuta={basis.rekenvaluta}/></details>
       <h4>Zoeken en vergelijken</h4>
       <div className={styles.velden}>
         <Veldje naam="Zoekinterval van" soort="getal" waarde={i.zoek.van} zet={van => wijzig(v => ({ ...v, zoek: { ...v.zoek, van } }))} uitleg="laagste marge in %"/>

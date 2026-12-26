@@ -4,7 +4,7 @@ import { dag, klein, opsomming, ophaaldatum, perAandeel } from "../verdienkracht
 import type { Waarderingsstand } from "./gegevens";
 import { Formulier, Keuze, Veldje } from "./invoer";
 import { OORDELEN, PADEN, PADNAMEN, verschillen, type Basis, type Invoer, type Pad, type Uitkomst } from "./model";
-import { Aanloop, Aannames, Concurrentievoordeel, Financierbaarheid, Jaarpaden, Kapitaalkosten, Koerseis, Schuldvariant, Waarden, koerstekst, pct } from "./uitkomst";
+import { Aanloop, Aannames, Concurrentievoordeel, Financierbaarheid, Jaarpaden, Kapitaalkosten, Koerseis, STAND, Schuldvariant, Waarden, koerstekst, pct, verschil } from "./uitkomst";
 import styles from "./waardering.module.css";
 
 /** Economische waarde en prijsoordeel: wat de koers vraagt, wat vier paden waard zijn en wat de belegger daarvan vindt.
@@ -40,16 +40,16 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
         Deze berekening staat nog op de oude: {anders.map(([naam, oud, nieuw]) => `${klein(naam)} ${oud} → ${nieuw}`).join("; ")}. Wat je zelf invulde, blijft staan.</Melding>}
       {w.reden && <Melding soort="info" kop="Geen nieuwe berekening mogelijk.">{w.reden}</Melding>}
       {u && <div className={w.bijgewerkt ? undefined : styles.oud} aria-busy={w.rekent}>
-        <div className={styles.naast}><Koerseis u={u} basis={basis} invoer={i}/><Waarden u={u} basis={basis} invoer={i}/></div>
+        <div className={styles.naast}><Koerseis u={u} basis={basis}/><Waarden u={u} basis={basis}/></div>
         <Financierbaarheid u={u} basis={basis}/>
-        <Concurrentievoordeel u={u} basis={basis} invoer={i}/>
+        <Concurrentievoordeel u={u} basis={basis}/>
         <Schuldvariant u={u} basis={basis} invoer={i}/>
       </div>}
       {u && !leeg && <Oordeel u={u} i={i} basis={basis} wijzig={w.wijzig} bijgewerkt={w.bijgewerkt} verouderd={anders.length > 0}/>}
     </div>
-    <Formulier i={i} basis={basis} wijzig={w.wijzig} begin={leeg && !c.gewijzigd}/>
+    <Formulier key={c.ronde} i={i} basis={basis} wijzig={w.wijzig} begin={leeg && !c.gewijzigd}/>
     <Aanloop basis={basis} invoer={i}/>
-    {u && <><Kapitaalkosten u={u} invoer={i}/><Aannames invoer={i}/><Jaarpaden u={u} basis={basis}/></>}
+    {u && <><Kapitaalkosten u={u} invoer={i}/><Aannames u={u}/><Jaarpaden u={u} basis={basis}/></>}
   </div>;
 }
 
@@ -64,11 +64,11 @@ function Oordeel({ u, i, basis, wijzig, bijgewerkt, verouderd }: { u: Uitkomst; 
   const { stand, redenen } = u.oordeel;
   return <section className={styles.oordeel}>
     <h3>Jouw prijsoordeel</h3>
-    {o.label && bijgewerkt && <p>{stand === "geldig" ? <><strong>{OORDELEN[o.label]}</strong> bij een koers van {koerstekst(i, basis)}.{verouderd && " Dit oordeel hoort bij de oude cijfers."}</>
+    {o.label && bijgewerkt && <p>{stand === "geldig" ? <><strong>{OORDELEN[o.label]}</strong> bij een koers van {koerstekst(u, basis)}.{verouderd && " Dit oordeel hoort bij de oude cijfers."}</>
       : stand === "te bevestigen" ? <><strong>Nog te bevestigen: {klein(OORDELEN[o.label])}.</strong> Je oordeel hoort nog niet bij deze berekening. Kijk of het nog klopt.</>
         : <><strong>Oordeel open.</strong> Je koos {klein(OORDELEN[o.label])}, maar {opsomming.format(redenen ?? [])}.</>}
       {" "}{stand === "te bevestigen" && <button type="button" onClick={() => wijzig(v => ({ ...v, oordeel: { ...v.oordeel, bij: u.kenmerk } }))}>Bevestig bij deze berekening</button>}</p>}
-    {o.voorkeur && <Draagt u={u} i={i} basis={basis} voorkeur={o.voorkeur}/>}
+    {o.voorkeur && <Draagt u={u} basis={basis} voorkeur={o.voorkeur}/>}
     <div className={styles.velden}>
       <Keuze naam="Centraal pad" waarde={o.voorkeur} zet={voorkeur => zet({ voorkeur })} opties={paden} uitleg="het pad dat je het aannemelijkst vindt"/>
       <Keuze naam="Prijsoordeel" waarde={o.label} zet={label => zet({ label })} opties={[["", "Nog geen oordeel"], ...Object.entries(OORDELEN) as [keyof typeof OORDELEN, string][]]}/>
@@ -81,18 +81,15 @@ function Oordeel({ u, i, basis, wijzig, bijgewerkt, verouderd }: { u: Uitkomst; 
   </section>;
 }
 
-function Draagt({ u, i, basis, voorkeur }: { u: Uitkomst; i: Invoer; basis: Basis; voorkeur: Pad }) {
-  const p = u.paden[voorkeur];
-  if (!p.waarde || !p.tegenover_koers) return <p><strong>Draagt nog geen oordeel.</strong> {p.waarde ? u.koers.reden : p.reden}</p>;
-  const boven = Number(p.tegenover_koers) > 0;
-  const bedrag = (pad: Pad) => perAandeel(u.paden[pad].in_koersvaluta ?? u.paden[pad].waarde!, basis.koersvaluta);
-  const keert = PADNAMEN.filter(([pad]) => u.paden[pad].tegenover_koers && Number(u.paden[pad].tegenover_koers) > 0 !== boven);
-  const onbekend = PADNAMEN.filter(([pad]) => !u.paden[pad].waarde).map(([, naam]) => naam);
-  const f = p.financiering!;
+/** Wat het oordeel draagt en welk ander pad het kan keren, zoals de analyse het vaststelde. */
+function Draagt({ u, basis, voorkeur }: { u: Uitkomst; basis: Basis; voorkeur: Pad }) {
+  const p = u.paden[voorkeur], { omslag } = u.oordeel, f = p.financiering;
+  if (!p.plaats || !omslag || !f) return <p><strong>Draagt nog geen oordeel.</strong> {p.waarde ? u.koers.reden : p.reden ?? "De invoer van dit pad is niet volledig."}</p>;
+  const ligt = (pad: Pad) => `${PADEN[pad]} (${perAandeel(u.paden[pad].in_koersvaluta ?? u.paden[pad].waarde!, basis.koersvaluta)}, ${verschil(u.paden[pad])})`;
   return <ul>
-    <li><strong>Dit draagt je oordeel:</strong> het pad {PADEN[voorkeur]} geeft {bedrag(voorkeur)}, {boven ? "boven" : "onder"} de koers van {koerstekst(i, basis)}.
-      {u.vereist.marge && ` De koers vraagt ${pct(u.vereist.marge)} marge.`} Financiering: {{ tekort: "ongedekt tekort", buffertekort: "tijdelijk onder de buffer", voldoet: "buffer gehaald" }[f.stand]}{f.tussentijds_open.length > 0 && ", binnen het jaar niet volledig getoetst"}.</li>
-    <li><strong>Dit kan het keren:</strong> {keert.length ? `${opsomming.format(keert.map(([pad, naam]) => `${naam} (${bedrag(pad)})`))} ligt${keert.length > 1 ? "en" : ""} aan de andere kant van de koers.` : "geen van de andere berekende paden ligt aan de andere kant van de koers."}
-      {onbekend.length > 0 && ` Zonder waarde: ${opsomming.format(onbekend)}.`}</li>
+    <li><strong>Dit draagt je oordeel:</strong> {ligt(voorkeur)}, bij een koers van {koerstekst(u, basis)}.
+      {u.vereist.marge && ` De koers vraagt ${pct(u.vereist.marge)} marge.`} Financiering: {klein(STAND[f.stand])}{f.tussentijds_open.length > 0 && ", binnen het jaar niet volledig getoetst"}.</li>
+    <li><strong>Dit kan het keren:</strong> {omslag.keert.length ? `${opsomming.format(omslag.keert.map(ligt))}.` : "geen ander berekend pad ligt anders tegenover de koers."}
+      {omslag.zonder.length > 0 && ` Zonder waarde: ${opsomming.format(omslag.zonder.map(pad => PADEN[pad]))}.`}</li>
   </ul>;
 }

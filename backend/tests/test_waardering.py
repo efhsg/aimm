@@ -15,7 +15,7 @@ def _aanname(waarde):
 
 INVOER = {
     "soort": "eigen", "jaren": 5, "aanspraken": "geen", "vergelijkingsgroep": "supermarkten", "zoek": {"van": "0", "tot": "10"},
-    "start": {"koers": "36.52", "koersdatum": "2026-12-24", "wisselkoers": None, "aandelen": "873", "omzet": "92352", "kas": "3605", "schuld": "16000", "toelichting": ""},
+    "start": {"koers": "36.52", "koersdatum": "2026-12-24", "wisselkoers": None, "aandelen": "873", "omzet": "92352", "kas": "3605", "schuld": "16000", "wisseldatum": None, "toelichting": ""},
     "kapitaal": {k: _aanname(w) for k, w in (("rente", "3.25584"), ("premie", "4.62"), ("beta", "0.80"), ("verhouding", "50"), ("opslag", "1.74416"), ("voordeel", "25"))},
     "variant": {"schuld": "18403", "verhouding": "57.72"},
     "paden": {"alle": {**{k: ["0"] for k in NUL}, "capex": ["2.8"], "afschrijvingen": ["3.9"], "leases": ["1.5"], "belasting": ["25"], "buffer": ["3605"],
@@ -28,8 +28,9 @@ INVOER = {
 
 
 def _reken(**basispad):
+    """`None` laat een veld van het basispad leeg."""
     invoer = deepcopy(INVOER)
-    invoer["paden"]["basis"] |= basispad
+    invoer["paden"]["basis"] = {k: w for k, w in (invoer["paden"]["basis"] | basispad).items() if w is not None}
     return waardeer(invoer, BASIS)
 
 
@@ -70,3 +71,19 @@ def test_een_oordeel_geldt_alleen_bij_zijn_eigen_berekening():
     assert waardeer(invoer, BASIS)["oordeel"]["stand"] == "geldig"
     invoer["start"]["koers"] = "30"
     assert waardeer(invoer, BASIS)["oordeel"]["stand"] == "te bevestigen"
+
+
+def test_ontbrekende_invoer_begrenst_alleen_wat_ervan_afhangt():
+    assert round(float(_reken(marge=None)["vereist"]["marge"]), 7) == 4.2152884
+    zonder_rendement = _reken(rendement=[None], kasbehoefte=["3800"])["paden"]["basis"]
+    assert "waarde" not in zonder_rendement and "tekort van 195,00" in zonder_rendement["reden"]
+
+
+def test_koers_en_wisselkoers_horen_bij_dezelfde_dag():
+    basis = BASIS | {"rekenvaluta": "USD"}
+    invoer = deepcopy(INVOER)
+    invoer["start"] |= {"wisselkoers": "1.07", "wisseldatum": "2026-12-24"}
+    assert "waarde" in waardeer(invoer, basis)["koers"]
+    invoer["start"]["koersdatum"] = "2024-12-24"
+    uit = waardeer(invoer, basis)
+    assert "waarde" not in uit["koers"] and uit["oordeel"]["stand"] == "open" and _waarde(uit) == 31.87

@@ -177,7 +177,7 @@ De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is d
   minder concurrentievoordeel en een andere schuld. Het oordeel van de belegger volgt daaronder. De invoer en de jaren per pad zijn ingeklapt;
   alleen in een nieuwe berekening staat de invoer open.
 - **Feit of aanname.** Een gerapporteerd jaar is een dichte balk. Een aanname of modeluitkomst is een lichte balk met gestreepte rand. De streeplijn
-  is het vergelijkingspunt: de vereiste marge of de toetskoers. In een tabel staat “aanname” in de kolomkop. Een toekomstig jaar heet “Jaar 1”, nooit een jaartal.
+  is het vergelijkingspunt: de vereiste marge of de toetskoers. In een tabel staat “aanname” in de kolomkop. Een geschat bronbedrag houdt `≈` en zijn vaststelling, met eronder wat het voor de aanname betekent. Een toekomstig jaar heet “Jaar 1”, nooit een jaartal.
 - **Status in woorden.** Onder de titel staat of het een rekenproef is en of de berekening is bewaard. Een waarde die niet kan, heet “Open” met de reden bij het pad;
   wat elk pad mist, staat er één keer. De andere paden blijven staan.
 - **Grondslag.** Zijn koers of jaarcijfers veranderd, dan noemt een melding per gegeven oud en nieuw. Pas de knop rekent met de nieuwe cijfers.

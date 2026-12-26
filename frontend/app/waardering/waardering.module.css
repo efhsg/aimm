@@ -28,7 +28,7 @@
 .open { white-space: normal; }
 
 .jaren small { display: block; font-weight: 400; color: var(--text-2); font-family: var(--font); font-size: var(--fs-1); }
-.jaren td { min-width: 6.5rem; }
+.jaren.jaren td { min-width: 6.5rem; white-space: normal; }
 .jaren th:first-child { min-width: 9rem; }
 .jaren [data-som] > * { font-weight: 600; border-top: 1px solid var(--border-strong); }
 .jaren td details { white-space: normal; text-align: left; font-family: var(--font); }

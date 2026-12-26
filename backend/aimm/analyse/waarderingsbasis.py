@@ -1,6 +1,7 @@
 """De grondslag van een waardering: de vastgelegde koers en jaarcijfers waarmee de belegger begint, met hun herkomst.
 
-Een momentopname uit de opgeslagen uitkomsten van Prijs en Verdienkracht. Rekent niets nieuws uit; `start` geeft dezelfde
+Een momentopname uit de opgeslagen uitkomsten van Prijs en Verdienkracht. Rekent alleen
+het winstdeel van anderen uit; `start` geeft dezelfde
 bedragen in de eenheid van de invoer: miljoenen, en percentages in procenten.
 """
 
@@ -32,7 +33,8 @@ def waarderingsbasis(prijs, verdienkracht):
                          "controle": aantal.get("controle"), "opgehaald_op": aantal.get("opgehaald_op"), "feit": aantal.get("feit")} if aandelen
             else {"reden": beurswaarde.get("reden") or aantal.get("reden")},
             "jaren": jaren, "jaarcijfers": verdienkracht["opgehaald_op"],
-            "start": {"koers": dag.get("waarde"), "koersdatum": dag.get("datum"), "wisselkoers": dag.get("wisselkoers"), "aandelen": _miljoen(aandelen),
+            "start": {"koers": dag.get("waarde"), "koersdatum": dag.get("datum"), "wisselkoers": dag.get("wisselkoers"),
+                      "wisseldatum": dag["datum"] if dag.get("wisselkoers") else None, "aandelen": _miljoen(aandelen),
                       "omzet": _miljoen(laatste.get("omzet")), "kas": _miljoen(laatste["weerbaarheid"].get("kas", {}).get("waarde"))}}
 
 
@@ -68,10 +70,24 @@ def _jaar(rij, verdienkracht):
     kas = rij.get("kas") or {}
     weerbaar = next((j for j in (verdienkracht.get("weerbaarheid") or {}).get("jaren", ()) if j["jaar"] == rij["jaar"]), {})
     houders = (verdienkracht.get("kapitaalallocatie") or {}).get("boekjaren", {}).get(str(rij["jaar"]), {})
+    groep, moeder = (kas.get("bedragen") or {}).get("groepswinst"), (houders.get("moederwinst") or {}).get("waarde")
+    winstvaluta = (kas.get("winstbron") or {}).get("valuta") or kas.get("valuta")
     return {**{k: rij[k] for k in ("jaar", "start", "datum", "valuta", "reden", "voorbehoud", *_POSTEN) if rij.get(k) is not None},
             "herkomst": {k: v for k, v in (rij.get("herkomst") or {}).items() if k in _POSTEN},
-            "kas": {**{k: kas[k] for k in ("valuta",) if k in kas},
+            "kas": {**{k: kas[k] for k in ("valuta", "namen", "verwerkt") if k in kas},
                     **{veld: {k: v for k, v in (kas.get(veld) or {}).items() if k in _KASPOSTEN}
-                       for veld in ("bedragen", "grenzen", "markeringen", "ontbreekt", "herkomst")}},
-            "weerbaarheid": {k: weerbaar[k] for k in ("eind", "valuta", "rente", "kas", "totaal", "dekking", "verslag") if k in weerbaar},
-            "moederwinst": (houders.get("moederwinst") or {}).get("waarde")}
+                       for veld in ("bedragen", "grenzen", "markeringen", "ontbreekt", "uitleg", "herkomst")}},
+            "weerbaarheid": {k: weerbaar[k] for k in ("eind", "valuta", "rente", "kas", "totaal", "dekking", "verslag", "per_onderdeel") if k in weerbaar},
+            "leasebetekenis": _leasebetekenis(kas),
+            "winst_anderen": None if groep is None or moeder is None or winstvaluta != houders.get("valuta") else str(Decimal(groep) - Decimal(moeder))}
+
+
+def _leasebetekenis(kas):
+    """Wat het leasebedrag voor de aanname over aflossing betekent: de rente op leases staat al in de rentelast."""
+    if "leases" in (kas.get("verwerkt") or ()):
+        return "Zit al in de operationele kasstroom."
+    if (kas.get("bedragen") or {}).get("leases") is None:
+        return None
+    if "geschat" in (kas.get("markeringen") or {}).get("leases", ()):
+        return "Geschatte aflossing: de rente op leases is er al af."
+    return "Zoals gemeld. Er kan rente op leases in zitten; tel die niet mee in de aflossing."

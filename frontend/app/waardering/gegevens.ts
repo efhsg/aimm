@@ -6,6 +6,7 @@ export type Bewaard = { id: number; bewaard_op: string; naam: string; soort: Inv
 type Concept = {
   invoer: Invoer; grondslag: Grondslag; basis: Basis; uitkomst?: Uitkomst;
   /** De bewaarde berekening waar dit concept mee begon. */ van?: number;
+  /** Hoeveelste nieuwe berekening: haar invoer begint weer open. */ ronde?: number;
   /** Er is iets ingevuld of gewijzigd dat nog niet is bewaard. */ gewijzigd: boolean;
 };
 export type Waarderingsstand = ReturnType<typeof useWaardering>;
@@ -35,7 +36,7 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijsv
     zetBezig("openen");
     try {
       const b = await vraag(`/${nummer}`);
-      zet({ invoer: vanServer(b.invoer), uitkomst: b.uitkomst, grondslag: b.basis, basis: JSON.parse(b.basis.tekst), van: nummer, gewijzigd: false });
+      zet(c => ({ ronde: c?.ronde, invoer: vanServer(b.invoer), uitkomst: b.uitkomst, grondslag: b.basis, basis: JSON.parse(b.basis.tekst), van: nummer, gewijzigd: false }));
       meld("");
     } catch (f) {
       meld(uitleg(f));
@@ -90,7 +91,7 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijsv
     nu, reden, bewaard, concept, fout, bezig, onleesbaar: fouten, open,
     uitkomst: concept?.uitkomst ?? vorige.current, rekent: !!nodig, bijgewerkt: !!concept?.uitkomst,
     wijzig: (doe: (i: Invoer) => Invoer) => zet(c => c && { ...c, invoer: doe(c.invoer), uitkomst: undefined, gewijzigd: true }),
-    begin: () => { if (nu) { zet({ ...nu, invoer: nieuw(nu.basis), gewijzigd: false }); } },
+    begin: () => { if (nu) { vorige.current = undefined; zet(c => ({ ...nu, invoer: nieuw(nu.basis), ronde: (c?.ronde ?? 0) + 1, gewijzigd: false })); } },
     neemNieuweBasis: () => { if (nu) zet(c => c && { ...c, ...nu, invoer: opNieuweBasis(c.invoer, c.basis, nu.basis), uitkomst: undefined, gewijzigd: true }); },
     async bewaar() {
       if (!concept?.uitkomst || !invoer) return;

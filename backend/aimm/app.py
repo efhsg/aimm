@@ -503,6 +503,7 @@ class Startstand(Invoerdeel):
     koers: Getal | None
     koersdatum: date | None
     wisselkoers: Getal | None
+    wisseldatum: date | None
     aandelen: Getal | None
     omzet: Getal | None
     kas: Getal | None

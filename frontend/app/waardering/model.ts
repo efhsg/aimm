@@ -45,7 +45,9 @@ export const KAPITAAL = {
   opslag: ["Kredietopslag", "procentpunt boven de risicovrije rente"], voordeel: ["Benutbaar belastingvoordeel op rente", "%"],
 } as const;
 export type Kapitaalveld = keyof typeof KAPITAAL;
-export const START = { koers: "Toetskoers", koersdatum: "Koersdatum", wisselkoers: "Wisselkoers", aandelen: "Gewone aandelen", omzet: "Omzet", kas: "Kas", schuld: "Schuld, inclusief leases" } as const;
+export const START = { koers: "Toetskoers", koersdatum: "Koersdatum", wisselkoers: "Wisselkoers", wisseldatum: "Datum van de wisselkoers", aandelen: "Gewone aandelen", omzet: "Omzet", kas: "Kas", schuld: "Schuld, inclusief leases" } as const;
+/** Een dag, geen getal. */
+export const DAGVELDEN: readonly string[] = ["koersdatum", "wisseldatum"];
 export const ONDERBOUWING = {
   waarneming: ["Waarneming", "Welk feit of patroon draagt dit pad, met bron en periode?"], mechanisme: ["Mechanisme", "Hoe werkt dat door in vraag, prijs, kosten en investeringen?"],
   bereik: ["Bereik", "Waarom niet hoger of lager?"], timing: ["Timing", "Vanaf wanneer en hoe lang?"], tegenbewijs: ["Tegenbewijs", "Wat spreekt dit pad tegen?"],
@@ -64,7 +66,8 @@ export type Invoer = {
 
 export type Grondslag = { tekst: string; bewijs: string };
 /** Eén boekjaar in de vorm van Verdienkracht, met rente, kas en schuld van Weerbaarheid. */
-export type Basisjaar = Jaar & { weerbaarheid: Partial<Pick<Weerbaarjaar, "eind" | "valuta" | "rente" | "kas" | "totaal" | "dekking" | "verslag">>; moederwinst?: string | null };
+export type Basisjaar = Jaar & { weerbaarheid: Partial<Pick<Weerbaarjaar, "eind" | "valuta" | "rente" | "kas" | "totaal" | "dekking" | "verslag" | "per_onderdeel">>;
+  /** Wat het leasebedrag voor de aflossing betekent, en de winst die niet voor de gewone aandeelhouders is. */ leasebetekenis?: string | null; winst_anderen?: string | null };
 export type Basis = {
   notering: { code: string; isin: string }; koersvaluta: string; rekenvaluta: string; ongeschikt: string | null; jaarcijfers: string; jaren: Basisjaar[];
   koers: { waarde?: string; datum?: string; opgehaald_op?: string; wisselkoers?: string; wisselreden?: string; reden?: string };
@@ -75,18 +78,22 @@ export type Padjaar = { jaar: number } & Record<"omzet" | "groei" | "marge" | "r
   | "werkkapitaal" | "capex" | "leases" | "nieuwe_schuld" | "aflossing" | "herinvestering" | "eenmalig" | "kasstroom" | "emissie" | "inkoop" | "buffer", string>
   & Partial<Record<"kas_voor_uitkering" | "uitkering" | "kas" | "ruimte" | "schuld" | "aandelen" | "per_aandeel" | "contant", string>>
   & { herinvestering_deel: string | null; tussentijds: string | null };
-export type Eindfase = Record<"marge" | "resultaat" | "rente" | "belasting" | "winst" | "groei" | "rendement" | "aanvulling", string>
+export type Eindfase = Record<"marge" | "resultaat" | "rente" | "belasting" | "winst" | "aanvulling", string> & Record<"groei" | "rendement", string | null>
   & Partial<Record<"herinvestering_deel" | "winst_volgend" | "herinvestering" | "uitkering_volgend" | "eindwaarde" | "aanvulling_contant" | "per_aandeel" | "contant" | "deel", string>>;
 export type Financiering = { jaar: number; moment: "start" | "eind" | "binnen"; kas: string; buffer: string; ruimte: string; stand: "tekort" | "buffertekort" | "voldoet"; tussentijds_open: number[] };
+export type Plaats = "boven" | "onder" | "gelijk";
+/** `ontbreekt` en `fout`: invoer die nog nodig is. `reden`: wat er met de bekende invoer niet kan. */
 export type Paduitkomst = { waarde?: string; reden?: string; ontbreekt?: string[]; fout?: string[]; jaren?: Padjaar[]; financiering?: Financiering; eindfase?: Eindfase;
-  bij_kapitaalkosten?: { waarde?: string; reden?: string }; in_koersvaluta?: string; tegenover_koers?: string };
+  uitkeringen_contant?: string; plaats?: Plaats; bij_kapitaalkosten?: { waarde?: string; reden?: string }; in_koersvaluta?: string; tegenover_koers?: string };
 type Kapitaalkosten = { rente: string | null; beta?: string; eigen?: string; schuld?: string; ontbreekt?: string[]; fout?: string[] };
 export type Vereist = { stand: "gevonden" | "open" | "geen" | "meerdere" | "onbruikbaar"; van: string | null; tot: string | null; reden?: string; marge?: string; marges?: string[];
-  pad?: Paduitkomst; historie?: { jaar: number; marge: string; plaats: "boven" | "onder" | "gelijk" }[] };
+  pad?: Paduitkomst; historie?: { jaar: number; marge: string; plaats: Plaats }[] };
 export type Uitkomst = {
   rekenversie: number; kenmerk: string; kapitaal: Kapitaalkosten; paden: Record<Pad, Paduitkomst>; vereist: Vereist;
-  variant: { kapitaal: Kapitaalkosten; pad: Paduitkomst; vereist: Vereist } | null; koers: { waarde?: string; reden?: string }; schuld_op_beurswaarde: string | null;
-  oordeel: { stand: "geen" | "open" | "geldig" | "te bevestigen"; redenen?: string[] };
+  /** Per pad elke aanname zoals zij geldt, ook die van alle paden. Eén waarde geldt voor elk jaar. */ aannames: Record<Pad, Record<string, (string | null)[]>>;
+  variant: { kapitaal: Kapitaalkosten; pad: Paduitkomst; vereist: Vereist } | null; koers: { waarde?: string; genoteerd?: string; datum?: string; reden?: string }; schuld_op_beurswaarde: string | null;
+  oordeel: { stand: "geen" | "open" | "geldig" | "te bevestigen"; redenen?: string[];
+    /** De paden die anders tegenover de koers liggen dan de voorkeur, en de paden zonder waarde. */ omslag?: { keert: Pad[]; zonder: Pad[] } };
 };
 
 /** Een getal zoals het in een veld staat: komma voor decimalen, punten tussen duizendtallen. */
@@ -119,18 +126,21 @@ export function nieuw(b: Basis): Invoer {
   };
 }
 const uitBasis = (b: Basis) => Object.fromEntries((Object.keys(START) as (keyof typeof START)[]).map(k =>
-  [k, k === "koersdatum" ? b.start[k] ?? "" : naarVeld(b.start[k])])) as Record<keyof typeof START, string>;
+  [k, DAGVELDEN.includes(k) ? b.start[k] ?? "" : naarVeld(b.start[k])])) as Record<keyof typeof START, string>;
 const renteUit = ({ rente }: Basis): Bronaanname => rente?.waarde
   ? { waarde: naarVeld(rente.waarde), bron: rente.bron!, datum: rente.datum!, motivering: `Tienjaars ${rente.meting}, dezelfde rente als bij de vereiste groei.` }
   : { waarde: "", bron: "", datum: "", motivering: "" };
 
-/** Dezelfde aannames op een nieuwe grondslag. Wat nog gelijk was aan de oude cijfers volgt de nieuwe; wat de belegger zelf invulde, blijft staan. */
+/** Wat samen één bronwaarde is: een koers zonder haar eigen dag en wisselkoers zegt iets anders. */
+const SAMEN: (keyof typeof START)[][] = [["koers", "koersdatum", "wisselkoers", "wisseldatum"], ["aandelen"], ["omzet"], ["kas"], ["schuld"]];
+
+/** Dezelfde aannames op een nieuwe grondslag. Wat nog gelijk is aan de oude bronwaarde volgt de nieuwe; wat de belegger zelf invulde,
+    blijft staan. Vergelijkt per veld: de opslag bewaart geen volgorde van velden. */
 export function opNieuweBasis(invoer: Invoer, oud: Basis, nu: Basis): Invoer {
-  const [was, wordt] = [uitBasis(oud), uitBasis(nu)];
-  const start = { ...invoer.start };
-  for (const k of Object.keys(was) as (keyof typeof START)[]) if (start[k] === was[k]) start[k] = wordt[k];
-  const rente = JSON.stringify(invoer.kapitaal.rente) === JSON.stringify(renteUit(oud)) ? renteUit(nu) : invoer.kapitaal.rente;
-  return { ...invoer, start, kapitaal: { ...invoer.kapitaal, rente } };
+  const volg = <T extends Record<string, string>>(eigen: T, was: Record<string, string>, wordt: Record<string, string>, groepen: string[][]) =>
+    ({ ...eigen, ...Object.fromEntries(groepen.filter(g => g.every(k => eigen[k] === was[k])).flat().map(k => [k, wordt[k]])) }) as T;
+  return { ...invoer, start: volg(invoer.start, uitBasis(oud), uitBasis(nu), SAMEN),
+    kapitaal: { ...invoer.kapitaal, rente: volg(invoer.kapitaal.rente, renteUit(oud), renteUit(nu), [["waarde", "bron", "datum"], ["motivering"]]) } };
 }
 
 /** De invoer voor de server, of de velden die niet te lezen zijn. */
@@ -141,13 +151,13 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
     if (w === undefined) fouten.push(naam);
     return w ?? null;
   };
-  const { koersdatum, toelichting, ...bedragen } = i.start;
+  const { koersdatum, wisseldatum, toelichting, ...bedragen } = i.start;
   const jaren = /^\d+$/.test(i.jaren.trim()) ? Number(i.jaren) : 0;
   if (jaren < 1 || jaren > 15) fouten.push("Aantal jaren (1 tot en met 15)");
   const namen = Object.fromEntries([...KERN, ...OVERIG].map(v => [v.veld, v.naam]));
   const invoer = {
     naam: i.naam, soort: i.soort, jaren, aanspraken: i.aanspraken || null, vergelijkingsgroep: i.vergelijkingsgroep,
-    start: { ...Object.fromEntries(Object.entries(bedragen).map(([k, t]) => [k, getal(START[k as keyof typeof START], t)])), koersdatum: koersdatum || null, toelichting },
+    start: { ...Object.fromEntries(Object.entries(bedragen).map(([k, t]) => [k, getal(START[k as keyof typeof START], t)])), koersdatum: koersdatum || null, wisseldatum: wisseldatum || null, toelichting },
     kapitaal: Object.fromEntries(Object.entries(i.kapitaal).map(([k, p]) => [k, { ...p, waarde: getal(KAPITAAL[k as Kapitaalveld][0], p.waarde) }])),
     zoek: { van: getal("Zoekinterval van", i.zoek.van), tot: getal("Zoekinterval tot", i.zoek.tot) },
     variant: { schuld: getal("Andere schuld", i.variant.schuld), verhouding: getal("Andere financieringsverhouding", i.variant.verhouding) },
@@ -167,7 +177,7 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
 export function vanServer(b: any): Invoer {
   return {
     ...b, jaren: String(b.jaren), aanspraken: b.aanspraken ?? "",
-    start: Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, k === "koersdatum" || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])),
+    start: Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, DAGVELDEN.includes(k) || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])),
     kapitaal: Object.fromEntries(Object.entries(b.kapitaal).map(([k, p]) => [k, { ...p as Bronaanname, waarde: naarVeld((p as Bronaanname).waarde) }])),
     zoek: { van: naarVeld(b.zoek.van), tot: naarVeld(b.zoek.tot) }, variant: { schuld: naarVeld(b.variant.schuld), verhouding: naarVeld(b.variant.verhouding) },
     paden: Object.fromEntries(Object.entries(b.paden).map(([pad, velden]) =>

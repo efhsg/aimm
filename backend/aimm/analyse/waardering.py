@@ -46,20 +46,22 @@ def kenmerk(invoer, basis):
 
 def waardeer(invoer, basis):
     """`basis`: de grondslag van `waarderingsbasis`. De historie daaruit is alleen vergelijking; het model rekent met `invoer`."""
-    n, start = invoer["jaren"], {k: _d(v) for k, v in invoer["start"].items() if k not in ("koersdatum", "toelichting")}
+    n, start = invoer["jaren"], {k: _d(v) for k, v in invoer["start"].items() if k not in ("koersdatum", "wisseldatum", "toelichting")}
     kapitaal = _kapitaalkosten({k: _d(p["waarde"]) for k, p in invoer["kapitaal"].items()})
     velden = {pad: _velden(invoer["paden"], pad, n) for pad in PADEN}
     aanspraken = {"geen": None, "wel": "Er zijn andere aanspraken op de winst die deze berekening niet verwerkt."}.get(
         invoer["aanspraken"], "Nog niet vastgesteld of anderen dan gewone aandeelhouders aanspraak op de winst hebben.")
 
     def reken(pad, start=start, kapitaal=kapitaal, **anders):
-        return _pad({**velden[pad][0], **anders}, velden[pad][1], start, n, kapitaal, aanspraken)
+        """Wat `anders` invult, vraagt het pad niet meer van de belegger."""
+        waarden, gebreken = velden[pad]
+        return _pad({**waarden, **anders}, {k: g for k, g in gebreken.items() if k not in anders}, start, n, kapitaal, aanspraken)
 
-    koers, koersreden = _koers(start, basis)
+    koers, koersreden = _koers(start, invoer["start"], basis)
     paden = {}
     for pad in PADEN:
         paden[pad] = uit = reken(pad)
-        if "waarde" in uit:
+        if "eigen" in kapitaal and "jaren" in uit:
             gelijk = reken(pad, rendement=kapitaal["eigen"])
             uit["bij_kapitaalkosten"] = {k: gelijk[k] for k in ("waarde", "reden") if k in gelijk}
     zoek = {k: _d(invoer["zoek"][k]) for k in ("van", "tot")}
@@ -76,10 +78,12 @@ def waardeer(invoer, basis):
     for uit in [*paden.values(), *([schuldvariant["pad"]] if schuldvariant else [])]:
         if "waarde" in uit and koers is not None:
             uit["in_koersvaluta"] = uit["waarde"] / start["wisselkoers"] if _omrekenen(basis) else uit["waarde"]
-            uit["tegenover_koers"] = (uit["waarde"] / koers - 1) * 100
+            uit["tegenover_koers"], uit["plaats"] = (uit["waarde"] / koers - 1) * 100, _plaats(uit["waarde"], koers)
     beurswaarde = koers * start["aandelen"] if koers is not None and start["aandelen"] else None
     uitkomst = {"rekenversie": REKENVERSIE, "kenmerk": kenmerk(invoer, basis), "kapitaal": kapitaal, "paden": paden, "vereist": vereist(),
-                "variant": schuldvariant, "koers": {"waarde": koers} if koers is not None else {"reden": koersreden},
+                "aannames": {pad: {veld: w[:1] if isinstance(w, list) and len(set(w)) == 1 else w if isinstance(w, list) else [w]
+                                   for veld, w in velden[pad][0].items()} for pad in PADEN},
+                "variant": schuldvariant, "koers": {"waarde": koers, "genoteerd": start["koers"], "datum": invoer["start"]["koersdatum"]} if koers is not None else {"reden": koersreden},
                 "schuld_op_beurswaarde": start["schuld"] / beurswaarde * 100 if beurswaarde and start["schuld"] is not None else None}
     return _json({**uitkomst, "oordeel": _oordeel(invoer, uitkomst)})
 
@@ -104,17 +108,32 @@ def _omrekenen(basis):
     return basis["koersvaluta"] != basis["rekenvaluta"]
 
 
-def _koers(start, basis):
-    """De toetskoers in de rekenvaluta, of waarom zij niet met de waarde te vergelijken is."""
+def _plaats(waarde, ander):
+    """Onafgerond: een klein verschil is geen gelijke waarde."""
+    return "boven" if waarde > ander else "onder" if waarde < ander else "gelijk"
+
+
+def _koers(start, dagen, basis):
+    """De toetskoers in de rekenvaluta, of waarom zij niet met de waarde te vergelijken is. Koers en wisselkoers horen bij dezelfde dag."""
+    dag, wisseldag = dagen["koersdatum"], dagen["wisseldatum"]
     if basis["ongeschikt"]:
         return None, basis["ongeschikt"]
     if not start["koers"] or start["koers"] < 0:
         return None, "Vul een positieve toetskoers in."
+    if not dag:
+        return None, "Vul de datum van de toetskoers in."
     if not _omrekenen(basis):
         return start["koers"], None
     if not start["wisselkoers"] or start["wisselkoers"] < 0:
         return None, f"De berekening is in {basis['rekenvaluta']} en de koers in {basis['koersvaluta']}. Vul de wisselkoers van de koersdatum in."
+    if wisseldag != dag:
+        return None, (f"De wisselkoers is van {_dag(wisseldag) if wisseldag else 'een onbekende dag'} en de toetskoers van {_dag(dag)}. "
+                      "Vul de wisselkoers van de koersdatum in, met haar datum.")
     return start["koers"] * start["wisselkoers"], None
+
+
+def _dag(datum):
+    return "-".join(reversed(datum.split("-")))
 
 
 def _kapitaalkosten(k):
@@ -123,7 +142,7 @@ def _kapitaalkosten(k):
     fout = [f"{naam} mag niet negatief zijn" for veld, (naam, laagst) in KAPITAAL.items() if k[veld] is not None and laagst is not None and k[veld] < laagst]
     if k["voordeel"] is not None and k["voordeel"] > 100:
         fout.append("benutbaar belastingvoordeel is hoogstens 100%")
-    uit = {"schuld": k["rente"] + k["opslag"]} if k["rente"] is not None and k["opslag"] is not None else {}
+    uit = {"schuld": k["rente"] + k["opslag"]} if k["rente"] is not None and k["opslag"] is not None and k["opslag"] >= 0 else {}
     if ontbreekt or fout:
         return {**uit, "ontbreekt": ontbreekt, "fout": fout, "rente": k["rente"]}
     beta = k["beta"] * (1 + (1 - k["voordeel"] / 100) * k["verhouding"] / 100)
@@ -131,50 +150,64 @@ def _kapitaalkosten(k):
 
 
 def _velden(paden, pad, n):
-    """(waarden per veld, wat er mis is). Een leeg veld volgt wat voor alle paden geldt; een getal geldt voor elk jaar, anders is er één per jaar."""
-    uit, ontbreekt, fout = {}, [], []
+    """(waarden per veld, gebreken). Een leeg veld volgt wat voor alle paden geldt; een getal geldt voor elk jaar, anders is er één per jaar.
+
+    Een gebrek is (ontbreekt of fout, tekst, het aantal jaren dat zonder dit veld wel te rekenen is); een veld van de eindfase raakt geen jaar."""
+    uit, gebreken = {}, {}
     for veld, (naam, laagst, hoogst) in VELDEN.items():
         per_jaar = veld in JAARVELDEN
-        gegeven = paden[pad].get(veld) or paden["alle"].get(veld) or []
-        reeks = [_d(w) for w in gegeven]
+        reeks = [_d(w) for w in paden[pad].get(veld) or paden["alle"].get(veld) or []]
         if per_jaar and len(reeks) == 1:
             reeks *= n
         if len(reeks) not in ((0, n) if per_jaar else (0, 1)):
-            fout.append(f"{naam}: geef één getal of precies {n}, voor elk jaar een" if per_jaar else f"{naam}: geef één getal")
+            gebreken[veld] = ("fout", f"{naam}: geef één getal of precies {n}, voor elk jaar een" if per_jaar else f"{naam}: geef één getal", 0 if per_jaar else n)
             reeks = []
-        elif veld not in MAG_LEEG and (not reeks or None in reeks):
-            ontbreekt.append(naam)
-        elif any(w is not None and (laagst is not None and w < laagst or hoogst is not None and w > hoogst) for w in reeks):
-            fout.append(f"{naam}: " + (f"tussen {laagst} en {hoogst}" if None not in (laagst, hoogst) else f"minstens {laagst}" if hoogst is None else f"hoogstens {hoogst}"))
-        uit[veld] = (reeks or [None] * n) if per_jaar else (reeks or [None])[0]
+        reeks = reeks or [None] * (n if per_jaar else 1)
+        for t, w in enumerate(reeks):
+            vanaf, bij = (t, f" vanaf jaar {t + 1}" if t else "") if per_jaar else (n, "")
+            if w is None and veld not in MAG_LEEG:
+                gebreken.setdefault(veld, ("ontbreekt", naam + bij, vanaf))
+            elif w is not None and (laagst is not None and w < laagst or hoogst is not None and w > hoogst):
+                gebreken.setdefault(veld, ("fout", f"{naam}: " + (f"tussen {laagst} en {hoogst}" if None not in (laagst, hoogst)
+                                           else f"minstens {laagst}" if hoogst is None else f"hoogstens {hoogst}"), vanaf))
+        uit[veld] = reeks if per_jaar else reeks[0]
     # A.5: geld uit aandelen en teruggetelde beloning horen bij aandelen die er werkelijk bij komen of verdwijnen.
-    ontbreekt += [f"{naam} per aandeel" for post, naam in (("emissie", "emissieprijs"), ("inkoop", "inkoopprijs"))
-                  if any(bedrag and not prijs for bedrag, prijs in zip(uit[post], uit[naam]))]
-    if any(beloning and not aandelen for beloning, aandelen in zip(uit["beloning"], uit["uitgegeven"])):
-        fout.append("beloning in aandelen telt alleen terug in de kas met uitgegeven aandelen in hetzelfde jaar")
-    return uit, {"ontbreekt": ontbreekt, "fout": fout}
+    for post, tegenpost, gebrek in (("emissie", "emissieprijs", ("ontbreekt", "emissieprijs per aandeel")), ("inkoop", "inkoopprijs", ("ontbreekt", "inkoopprijs per aandeel")),
+                                    ("beloning", "uitgegeven", ("fout", "beloning in aandelen telt alleen terug in de kas met uitgegeven aandelen in hetzelfde jaar"))):
+        for t in range(n):
+            if uit[post][t] and not uit[tegenpost][t]:
+                gebreken.setdefault(tegenpost, (*gebrek, t))
+    return uit, gebreken
 
 
 def _pad(p, gebreken, start, n, kapitaal, aanspraken):
-    """Het jaarpad, de financiering, de eindfase en de waarde per aandeel, elk zover als de invoer reikt."""
-    ontbreekt = [f"{naam} bij de start" for veld, naam in START.items() if start[veld] is None] + gebreken["ontbreekt"]
-    fout = [f"{naam} bij de start mag niet negatief zijn" for veld, naam in START.items() if start[veld] is not None and start[veld] < 0] + gebreken["fout"]
+    """Het jaarpad, de financiering, de eindfase en de waarde per aandeel, elk zover als de invoer reikt.
+
+    `ontbreekt` en `fout` noemen de invoer die nog nodig is, `reden` wat er met bekende invoer niet kan. Alleen een pad met `waarde` is af."""
+    gebreken = {**{veld: ("ontbreekt", f"{naam} bij de start", 0) if start[veld] is None else ("fout", f"{naam} bij de start mag niet negatief zijn", 0)
+                   for veld, naam in START.items() if start[veld] is None or start[veld] < 0}, **gebreken}
     if start["omzet"] == 0:
-        fout.append("omzet bij de start moet positief zijn")
-    if any(r is None for r in p["schuldrente"]):
+        gebreken["omzet"] = ("fout", "omzet bij de start moet positief zijn", 0)
+    if None in p["schuldrente"]:
         if "schuld" in kapitaal:
             p = {**p, "schuldrente": [kapitaal["schuld"] if r is None else r for r in p["schuldrente"]]}
         else:
-            ontbreekt.append("rente op schuld, of risicovrije rente en kredietopslag")
-    if ontbreekt or fout:
-        return {"ontbreekt": ontbreekt, "fout": fout, "reden": "De invoer van dit pad is niet volledig of past niet."}
+            gebreken.setdefault("schuldrente", ("ontbreekt", "rente op schuld, of risicovrije rente en kredietopslag", p["schuldrente"].index(None)))
+    uit = {soort: teksten for soort in ("ontbreekt", "fout") if (teksten := [tekst for s, tekst, _ in gebreken.values() if s == soort])}
+    compleet = min([n, *(vanaf for _, _, vanaf in gebreken.values())])
+    if not compleet:
+        return uit
     aandelen = start["aandelen"] if start["aandelen"] and start["aandelen"] > 0 else None
-    jaren, reden = _jaren(p, start, n, aandelen)
-    uit = {"jaren": jaren, "financiering": _financiering(jaren, start, p["buffer"][0])}
+    jaren, reden = _jaren(p, start, compleet, aandelen)
+    uit |= {"jaren": jaren, "financiering": _financiering(jaren, start, p["buffer"][0])}
     if reden:
         return {**uit, "reden": reden}
-    eind, reden = _eindfase(p, jaren[-1], kapitaal)
+    if compleet < n or "eindmarge" in gebreken:
+        return uit
+    eind, reden = _eindfase({**p, **{veld: None for veld in ("eindgroei", "rendement") if veld in gebreken}}, jaren[-1], kapitaal)
     uit["eindfase"] = eind
+    if not reden and "eindwaarde" not in eind:
+        return uit
     if reden := reden or aanspraken or (None if aandelen else "Het aantal aandelen op de koersdatum ontbreekt."):
         return {**uit, "reden": reden}
     factor = 1 + kapitaal["eigen"] / 100
@@ -182,7 +215,8 @@ def _pad(p, gebreken, start, n, kapitaal, aanspraken):
         jaar["contant"] = jaar["per_aandeel"] / factor ** jaar["jaar"]
     eind["per_aandeel"] = (eind["eindwaarde"] - eind["aanvulling_contant"]) / jaren[-1]["aandelen"]
     eind["contant"] = eind["per_aandeel"] / factor ** n
-    waarde = sum(jaar["contant"] for jaar in jaren) + eind["contant"]
+    uit["uitkeringen_contant"] = sum(jaar["contant"] for jaar in jaren)
+    waarde = uit["uitkeringen_contant"] + eind["contant"]
     if waarde <= 0:
         return {**uit, "reden": "De berekende waarde is niet positief."}
     eind["deel"] = eind["contant"] / waarde * 100
@@ -245,7 +279,8 @@ def _financiering(jaren, start, eerste_buffer):
 
 
 def _eindfase(p, laatste, kapitaal):
-    """A.7: de genormaliseerde winst, de herinvestering voor blijvende groei en de eindwaarde. Rente op kas telt niet mee."""
+    """A.7: de genormaliseerde winst, de herinvestering voor blijvende groei en de eindwaarde. Rente op kas telt niet mee.
+    Ontbreekt de groei of het rendement, dan blijft alleen staan wat daar niet van afhangt."""
     marge, groei, rendement, eigen = laatste["marge"] if p["eindmarge"] is None else p["eindmarge"], p["eindgroei"], p["rendement"], kapitaal.get("eigen")
     resultaat = laatste["omzet"] * marge / 100
     rente = laatste["schuld"] * p["schuldrente"][-1] / 100
@@ -257,14 +292,18 @@ def _eindfase(p, laatste, kapitaal):
            "aanvulling": laatste["buffer"] - laatste["kas"]}
     if winst <= 0:
         return uit, "Zonder positieve duurzame winst is er geen eindwaarde."
-    if groei < 0:
+    if groei is not None and groei < 0:
         return uit, "Blijvende krimp valt buiten deze berekening."
     if eigen is None:
-        return uit, "De kapitaalkosten zijn nog niet volledig."
+        return uit, "De kapitaalkosten zijn nog niet volledig of passen niet."
+    if groei is None:
+        return uit, None
     if groei >= eigen:
         return uit, f"Er is geen geldige eindwaarde: de duurzame groei van {_nl(groei)}% ligt niet onder de kosten van eigen vermogen van {_nl(eigen)}%."
     if groei > kapitaal["rente"]:
         return uit, f"Er is geen geldige eindwaarde: een groei van {_nl(groei)}% ligt boven de risicovrije rente van {_nl(kapitaal['rente'])}% en is niet blijvend vol te houden."
+    if rendement is None:
+        return uit, None
     if rendement <= groei:
         return uit, f"Er is geen geldige eindwaarde: het rendement op nieuw eigen vermogen van {_nl(rendement)}% kan een groei van {_nl(groei)}% niet betalen."
     volgend, deel = winst * (1 + groei / 100), groei / rendement
@@ -287,8 +326,9 @@ def _vereiste_marge(reken, koers, koersreden, zoek, basis):
         return {**uit, "stand": "open", "reden": koersreden}
     if van is None or tot is None or van >= tot or tot > 100:
         return {**uit, "stand": "open", "reden": "Kies een zoekinterval met een lagere en een hogere marge, hoogstens 100%."}
-    if not (boven := reken(tot)).get("jaren"):
-        return {**uit, "stand": "open", "reden": boven["reden"]}
+    boven = reken(tot)
+    if mist := [*boven.get("ontbreekt", ()), *boven.get("fout", ())]:
+        return {**uit, "stand": "open", "reden": f"Voor het basispad is nog nodig: {'; '.join(mist)}."}
 
     def haalt(marge):
         return reken(marge).get("waarde", Decimal(0)) >= koers
@@ -311,7 +351,7 @@ def _vereiste_marge(reken, koers, koersreden, zoek, basis):
             grens = {"marge": hoog, "reden": f"Bij {_nl(lager)}% geldt: {reken(lager).get('reden')}"}
     if len(oplossingen) == 1:
         marge = oplossingen[0]["marge"]
-        historie = [{"jaar": j["jaar"], "marge": Decimal(j["marge"]), "plaats": "boven" if marge > Decimal(j["marge"]) else "onder" if marge < Decimal(j["marge"]) else "gelijk"}
+        historie = [{"jaar": j["jaar"], "marge": Decimal(j["marge"]), "plaats": _plaats(marge, Decimal(j["marge"]))}
                     for j in basis["jaren"] if j.get("marge") is not None]
         return {**uit, "stand": "gevonden", **oplossingen[0], "historie": historie}
     if oplossingen:
@@ -329,9 +369,13 @@ def _vereiste_marge(reken, koers, koersreden, zoek, basis):
 def _oordeel(invoer, uitkomst):
     """Of het vastgelegde oordeel geldt. Het blijft open zolang de onderbouwing ontbreekt en vervalt als een aanname of de grondslag wijzigt."""
     o = invoer["oordeel"]
-    if o["label"] is None:
-        return {"stand": "geen"}
     voorkeur, alternatief = o["voorkeur"], o["alternatief"]
+    # Wat de voorkeur kan keren: elk ander pad dat anders tegenover de koers ligt.
+    plaatsen = {pad: p.get("plaats") for pad, p in uitkomst["paden"].items()}
+    uit = {"omslag": {"keert": [pad for pad, plaats in plaatsen.items() if plaats and plaats != plaatsen[voorkeur]],
+                      "zonder": [pad for pad, plaats in plaatsen.items() if not plaats]}} if plaatsen.get(voorkeur) else {}
+    if o["label"] is None:
+        return {**uit, "stand": "geen"}
     redenen = [] if o["motivering"].strip() else ["de reden van je oordeel ontbreekt"]
     if o["label"] != "onzeker":
         if invoer["soort"] != "eigen":
@@ -355,5 +399,5 @@ def _oordeel(invoer, uitkomst):
         if not o["omslag"].strip():
             redenen.append("de omslagvoorwaarde ontbreekt")
     if redenen:
-        return {"stand": "open", "redenen": redenen}
-    return {"stand": "geldig" if o["bij"] == uitkomst["kenmerk"] else "te bevestigen"}
+        return {**uit, "stand": "open", "redenen": redenen}
+    return {**uit, "stand": "geldig" if o["bij"] == uitkomst["kenmerk"] else "te bevestigen"}
