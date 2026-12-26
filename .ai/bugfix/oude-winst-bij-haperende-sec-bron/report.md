@@ -33,10 +33,20 @@ geval nog de vorige jaarwinst tonen terwijl de kaart open is. Een oudere 10-K
 zonder XBRL die de meegeleverde SEC-lijst niet meer noemt, blijft om dezelfde
 reden onbekend.
 
-## Acceptatietest eigenaar
+## Gewenst gedrag
 
-Herhaal de nagebootste proef. Vanaf 23 januari 2026 toont de strook een open
-vak voor 2025 met de reden, koers / winst is onderbroken en de leeszin is open.
-De koerslijn en haar verandering blijven staan. Controleer met de echte
-leveringen van Netflix en TotalEnergies dat hun uitkomsten uit het bouwverslag
-van 07j gelijk blijven.
+Een jaarverslag dat een eerdere levering aantoonbaar noemde, blijft bekend, ook
+als de SEC-lijst bij een volgende verversing ontbreekt en Companyfacts nog
+achterloopt. Vanaf de indieningsdag telt de winst van het vorige boekjaar niet
+meer door. Staat de nieuwe winst nog niet vast, dan toont de strook een open vak
+met de reden, is koers / winst onderbroken en is de leeszin open. De koerslijn
+en haar verandering blijven staan.
+
+## Acceptatie
+
+- Herhaal de nagebootste proef met Netflix. Vanaf 23 januari 2026 toont de
+  strook een open vak voor 2025 met de reden.
+- Koers / winst is over die dagen onderbroken en de leeszin is open.
+- De koerslijn en haar verandering blijven staan.
+- Met de echte leveringen van Netflix en TotalEnergies zijn de uitkomsten uit
+  het bouwverslag van 07j gelijk gebleven.
