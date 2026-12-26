@@ -254,7 +254,9 @@ De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de m
 
 **Voorgesteld vervolg na D4.3.** De [beoordeling van de dialoog](https://claude.ai/artifact/2YuVZJdxyxGw9p9twgvZGJ)
 van 26 december 2026 leidde tot D4.4, D4.5 en D4.6, in die volgorde. De controle wijst in het
-Shell-gesprek drie keer een juist bedrag af; dat vraagt eerst een eigen onderzoek als bug, vóór de bouw van D4.6.
+Shell-gesprek drie keer een [juist bedrag af](../.ai/bugfix/.archive/juist-bedrag-afgewezen/report.md): een minteken van een aftrekking telde als
+teken van het bedrag, en een jaar of begrip elders in de zin verdrong wat bij het getal staat. Dat is hersteld met AIMM #209; het Shell-gesprek
+bevestigt nu alle 23 verwijzingen. De bouw van D4.6 kan daarna volgen.
 Vervolgknoppen en een rustiger schrijfvlak hebben geen spec. Claude als keuze bij een nieuw gesprek heeft nog
 geen eigen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
 08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
