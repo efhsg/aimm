@@ -295,22 +295,19 @@ function tijdmerken(eerste: number, laatste: number, breed: number): { t: number
 
 const kortedag = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-/** Bij elke stippellijn de dag en het boekjaar: rechts van de lijn, en alleen als daar geen plek is links. Alle lijnen krijgen dezelfde vorm:
-    past dag en boekjaar niet bij elke lijn, dan alleen de dag, en past ook die niet overal, dan niets. */
+/** Bij elke stippellijn de dag: rechts van de lijn, en alleen als daar geen plek is links. Past zij niet bij elke lijn, dan staat er niets.
+    Het boekjaar staat in het winstvak onder de lijn. */
 function lijnlabels(lijnen: { v: Vak; x: number }[], links: number, rechts: number) {
-  const dagen = lijnen.map(({ v }) => kortedag.format(Date.parse(v.vanaf)));
-  for (const teksten of [dagen.map((d, n) => `${d} · boekjaar ${lijnen[n]!.v.jaar}`), dagen]) {
-    let bezet = links;
-    const labels = lijnen.flatMap(({ x }, n) => {
-      const lang = teksten[n]!.length * LETTER;
-      const rechtsvan = x + 5 + lang <= (lijnen[n + 1]?.x ?? rechts) - AFSTAND;
-      if (!rechtsvan && (x - 5 > rechts || x - 5 - lang < bezet + AFSTAND)) return [];
-      bezet = rechtsvan ? x + 5 + lang : x;
-      return [{ tekst: teksten[n]!, x: x + (rechtsvan ? 5 : -5), anker: rechtsvan ? "start" as const : "end" as const }];
-    });
-    if (labels.length === lijnen.length) return labels;
-  }
-  return [];
+  let bezet = links;
+  const labels = lijnen.flatMap(({ v, x }, n) => {
+    const tekst = kortedag.format(Date.parse(v.vanaf));
+    const lang = tekst.length * LETTER;
+    const rechtsvan = x + 5 + lang <= (lijnen[n + 1]?.x ?? rechts) - AFSTAND;
+    if (!rechtsvan && (x - 5 > rechts || x - 5 - lang < bezet + AFSTAND)) return [];
+    bezet = rechtsvan ? x + 5 + lang : x;
+    return [{ tekst, x: x + (rechtsvan ? 5 : -5), anker: rechtsvan ? "start" as const : "end" as const }];
+  });
+  return labels.length === lijnen.length ? labels : [];
 }
 
 const vakzin = (v: Vak) => `${winstnaam(v)} ${v.jaar} ${bedragtekst(v)}${v.waarde == null && v.gemeld != null ? " gemeld, telt niet" : ""} vanaf ${dag(v.vanaf)}`;
