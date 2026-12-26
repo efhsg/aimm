@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
-import { Antwoord, leesAntwoord, type Betekenis, type Omgeving } from "./antwoord";
+import { Antwoord, leesAntwoord, Zin, type Betekenis, type Omgeving } from "./antwoord";
 import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
-import { Bericht } from "./editor";
+import { Bericht, berichtregel } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
 import { antwoordkopie } from "./kopie";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
@@ -34,11 +34,12 @@ export type Keuze = {
   kies: (plek: number, knop?: HTMLElement, uitTekst?: boolean) => void; sluit: (stil?: boolean) => void; meld: (controle?: Controle) => void;
 };
 
-/** Eén vraag met het antwoord dat erbij hoort. */
-export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, open, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
+/** Eén vraag met het antwoord dat erbij hoort, onder een rij die de beurt samenvat. Ingeklapt blijft alles staan, zodat ik eruit kan citeren. */
+export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
   gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; vorige?: Gegevens;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
+  uitgeklapt: boolean; klap: () => void;
   kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
   /** Alleen waar een nieuwe poging kan. */ opnieuw?: () => void;
   stop: () => void; verbonden: boolean;
@@ -49,7 +50,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
   const [overzicht, zetOverzicht] = useState(false);
   const overzichtknop = useRef<HTMLButtonElement>(null);
-  const { inhoud, vindplaatsen, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
+  const { inhoud, vindplaatsen, begin, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
   const verwijst = vindplaatsen.length > 0, beantwoord = !actief && !!(b.antwoord || b.tegenvraag);
   const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, beantwoord);
   const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, vindplaatsen, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
@@ -72,9 +73,18 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
     blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
+  const aantal = !beantwoord ? "" : fout || vast?.fout ? "cijfers niet te lezen" : verwijst && !vast ? "getallen controleren…"
+    : doelen.length ? `${doelen.length} ${doelen.length === 1 ? "gebruikt cijfer" : "gebruikte cijfers"}` : "geen bevestigde cijfers";
+  const rijstand = actief ? "Bezig" : STAND[b.status] || open && "Wacht op jou";
   return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>
     {vorige && (vorige.basis !== b.basis || vorige.periode !== b.periode) &&
       <p className={styles.overstap}>Vanaf hier geldt een andere basis: {b.periode} jaar{vorige.basis !== b.basis && ", met andere cijfers of waarschuwingen"}. Eerdere cijfers zijn historie.</p>}
+    <button type="button" className={styles.rij} aria-expanded={uitgeklapt} onClick={klap}>
+      <span className={styles.rijvraag}>{b.nummer}. {berichtregel(b.inhoud)}</span>
+      {!actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} betekenis={betekenis}/></span>}
+      <span className="muted">{b.rol}{aantal && ` · ${aantal}`}{rijstand && <> · <b>{rijstand}</b></>}</span>
+    </button>
+    <div className={styles.inhoud} hidden={!uitgeklapt}>
     {b.poging_van ? <p className="muted">Nieuwe poging op dezelfde vraag</p> : <div className={styles.vraag}>
       <p className={styles.van}><strong>Jij</strong>{tegenvraag && <> · antwoord op “{tegenvraag}”</>}</p>
       <Verwijzingsbron value={bron}><Bericht inhoud={b.inhoud}/></Verwijzingsbron>
@@ -115,6 +125,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
         <p>{kaarten.map(k => <button key={k.id} type="button" className={styles.verwijzing} onClick={() => toonCijfers(k.id)}>Kaart {k.naam}</button>)}
           <button type="button" className={styles.verwijzing} onClick={() => toonCijfers()}>Alle vastgelegde cijfers en modelinvoer</button></p>
       </div>}
+    </div>
     </div>
   </article>;
 }

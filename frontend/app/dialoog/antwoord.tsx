@@ -1,9 +1,10 @@
-import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ComponentProps, type ReactNode } from "react";
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
 import { PLEK, PLEKKEN, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
+import { eersteZin, knipZinnen, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door. Zo leest ook backend/aimm/duiding/vraag.py het antwoord.
@@ -23,13 +24,13 @@ export type Omgeving = {
 const Beurtbron = createContext<Omgeving | undefined>(undefined);
 
 /** Een link in een antwoord met haar tekst; `plek` alleen bij een cijferverwijzing. */
-type Link = { href: string; tekst: string; plek?: number };
+export type Link = { href: string; tekst: string; plek?: number };
 /** Wat een link betekent, volgt alleen uit wat bij deze beurt hoort. */
 export type Betekenis = Pick<Omgeving, "kaarten" | "passages" | "cijfer">;
 const kaartVan = (href: string, kaarten: readonly Gekozen[]) => kaarten.find(k => href === `aimm:${k.id}`);
 
-/** Wat AIMM achter een link zet, op het scherm en in de kopie. */
-function toevoeging({ href, tekst, plek }: Link, { kaarten, passages, cijfer }: Betekenis) {
+/** Wat AIMM achter een link zet, op het scherm en in de kopie. `kort`: zonder de reden en zonder webadres, voor de rij van een beurt. */
+function toevoeging({ href, tekst, plek }: Link, { kaarten, passages, cijfer }: Betekenis, kort?: boolean) {
   const verslag = passageVan(href);
   if (verslag) {
     const passage = passages?.[verslag];
@@ -40,9 +41,9 @@ function toevoeging({ href, tekst, plek }: Link, { kaarten, passages, cijfer }: 
   }
   if (plek !== undefined) {
     const reden = cijfer(plek)?.reden;
-    return reden && `niet te controleren: ${reden}`;
+    return reden && `niet te controleren${kort ? "" : `: ${reden}`}`;
   }
-  if (!href.startsWith("aimm:")) return href;
+  if (!href.startsWith("aimm:")) return kort ? undefined : href;
   return kaartVan(href, kaarten) ? undefined : "geen meegegeven kaart of cijfer";
 }
 
@@ -151,8 +152,9 @@ const wisselRest = (wissels: Wissel[], bron: string) => () => (boom: unknown) =>
 /** Het antwoord als Markdown, zonder HTML of beelden, met de plek van elke cijferverwijzing in leesvolgorde. `alsMarkdown` geeft
     de opgeslagen tekst met dezelfde toevoegingen als het scherm, leesbaar zonder AIMM. */
 export function leesAntwoord(tekst: string) {
-  const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [];
-  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels)],
+  const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [], begin: Zindeel[] = [];
+  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels),
+    () => (boom: unknown) => { begin.push(...eersteZin((boom as Boom).children ?? []) ?? []); }],
     urlTransform: url => url, components: DELEN });
   const alsMarkdown = (betekenis: Betekenis) => {
     /** Buiten het scherm is een kaart niet te openen; dan zegt haar naam welke het is. */
@@ -162,8 +164,14 @@ export function leesAntwoord(tekst: string) {
     };
     return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
   };
-  return { inhoud, vindplaatsen, alsMarkdown };
+  return { inhoud, vindplaatsen, begin, alsMarkdown };
 }
+
+/** De eerste zin van een antwoord als gewone tekst, met wat AIMM bij een getal opmerkt. */
+export const Zin = ({ delen, betekenis }: { delen: Zindeel[]; betekenis: Betekenis }) => <>{delen.map(({ tekst, link }, i) => {
+  const bij = link && toevoeging(link, betekenis, true);
+  return <Fragment key={i}>{tekst}{bij && <Toevoeging>{bij}</Toevoeging>}</Fragment>;
+})}</>;
 
 /** `citeerbaar` is de beurt waaruit ik kan citeren. */
 export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; omgeving: Omgeving; citeerbaar?: string }) {
@@ -244,10 +252,9 @@ function punt(blok: Element, index: number): [Node, number] {
 
 /** Elke zin uit de antwoorden, om zonder selecteren te citeren. */
 export function zinnen(wortel: Element): Passage[] {
-  const knip = new Intl.Segmenter("nl", { granularity: "sentence" });
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
-      .flatMap(blok => [...knip.segment(passagetekst(blok).replace(/^- /, ""))].map(({ segment }) => ({ beurt: antwoord.dataset.antwoord!, passage: segment.trim() })))
+      .flatMap(blok => knipZinnen(passagetekst(blok).replace(/^- /, "")).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: zin.trim() })))
       .filter(({ passage }) => /[\p{L}\p{N}]/u.test(passage)));
 }
 
