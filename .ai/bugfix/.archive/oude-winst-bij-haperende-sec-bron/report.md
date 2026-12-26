@@ -3,7 +3,7 @@
 ## Symptoom
 
 De kaart “Volgde de koers de winst?” uit
-[07j](../../features/.archive/07j-volgde-de-koers-de-winst/spec.md) laat de winst van
+[07j](../../../features/.archive/07j-volgde-de-koers-de-winst/spec.md) laat de winst van
 het vorige boekjaar doortellen in één nagebootst geval. De SEC-lijst met
 indieningen noemde het nieuwe jaarverslag al, maar ontbreekt bij een volgende
 verversing, terwijl de jaarfeiten in Companyfacts nog achterlopen. De kaart
@@ -12,7 +12,7 @@ Volgens de spec hoort het nieuwe boekjaar vanaf de indieningsdag een open vak
 te krijgen.
 
 Geen echte levering in de gedeelde broncache toont dit. De review van
-[AIMM #227](../../features/.archive/07j-volgde-de-koers-de-winst/report.md) vond het
+[AIMM #227](../../../features/.archive/07j-volgde-de-koers-de-winst/report.md) vond het
 met een nagebootste proef (R4-F1, eerder R3-F1). De tegel koers / winst toont
 in dat geval dezelfde oude winst, dus de pagina spreekt zichzelf niet tegen.
 Na een volgende geslaagde verversing herstelt het vanzelf.
@@ -103,3 +103,48 @@ niet in de browser bekeken.
 - Trekt een bron een vermelding terecht in, dan blijft het jaarverslag toch bekend zolang geen andere levering eerder bewijs geeft. AIMM
   kan een correctie niet onderscheiden van een haperende bron. In de broncache spreken leveringen van dezelfde onderneming elkaar hierin
   niet tegen.
+
+<!-- promptmanager-loop-run-trace run=824 -->
+### Runspoor AIMM #229
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #229 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #229
+- Keten: `Bugfix`
+- Branch: `delivery/run-824-oude-winst-bij-haperende-sec-bron` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `92fd28b8b5c7`, spec `b994e8cfadd9`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-26 16:53:05 na een positieve acceptatieproef (item #14218).
+- Releasecommit: `073e6a88466b`
+- Mergecommit: `50084b34b264`
+- Gedeployde commit: `50084b34b264`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `92fd28b8b5c7`, spec `b994e8cfadd9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `92fd28b8b5c7`, spec `b994e8cfadd9`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `92fd28b8b5c7`, spec `b994e8cfadd9`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `92fd28b8b5c7`, spec `b994e8cfadd9`, bevindingen: 2
+  - hoog: Bij de overgang van publicatiekeuze 147 naar 148 sluit verslagbewijs een bevestigde oudere levering uit zodra haar bronbestand niet opnieuw leesbaar is, hoewel de indiening opgeslagen blijft, waardoor de nagebootste Netflix-proef op 23 januari 2026 opnieuw 50,4 keer de winst van 2024 toont in plaat…
+  - middel: Prijsreeks selecteert en sorteert de bevestigde leveringen voor tussentijdse berichten en verslagbewijs herhaalt vrijwel dezelfde selectie en sortering voor jaarverslagen, ook wanneer er geen tussentijds bericht is, zodat bij elke prijsopvraag vermijdbaar werk overblijft.
+  - Tegelijk met de controles (item #14211): controles green in 80 s, review in 135 s
+
+#### Acceptatieproeven
+
+- Versie `073e6a88466b`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
