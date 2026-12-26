@@ -13,12 +13,13 @@ specialist naar wees, zodat ik zelf kan vergelijken. Per antwoord zie ik hoeveel
 getallen niet te controleren zijn.
 
 **Aanleiding.** De [beoordeling van de dialoog](https://claude.ai/artifact/2YuVZJdxyxGw9p9twgvZGJ)
-van 26 december 2026. In het Shell-gesprek staat in beurt 1:
+van 26 december 2026. Bij Ahold Delhaize staat in een antwoord van de Fundamentele belegger:
 
-> Komt de groepswinst in 2026 boven de 20.630 miljoen USD (niet te controleren: de verwijzing gaat over 2021, hier staat een ander jaar of een andere periode) van 2021, dan is de daling sinds dat jaar volledig goedgemaakt.
+> Daalt het gemiddelde aantal aandelen in 2026 verder onder ≈ 905,6 miljoen aandelen (niet te controleren: de verwijzing gaat over 2025, hier staat een ander jaar of een andere periode), dan blijft dit mechanisme de winst per aandeel ondersteunen.
 
 De toevoeging breekt de zin. Zij zegt ook niet dat de verwijzing wees naar
-Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
+Aantal aandelen 2025, ≈ 905,6 miljoen aandelen, hetzelfde aantal als in de zin.
+Met dat gegeven erbij zie ik zelf dat de specialist het aantal van 2025 als drempel voor 2026 gebruikt.
 
 ## Wat ik zie
 
@@ -35,7 +36,8 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
 - **Het aantal per antwoord.** Onder het antwoord staat naast *Gebruikte cijfers* hoeveel
   getallen niet te controleren zijn. Dat aantal opent een lijst met elk getal en zijn
   reden. Staat er geen, dan staat er niets. De rij van [D4.5](../.archive/d4-5-gesprek-overzien/spec.md)
-  toont hetzelfde aantal.
+  toont hetzelfde aantal. Staat het getal in de eerste zin, dan toont de rij daar
+  hetzelfde teken; de reden open ik in de beurt zelf.
 - **De uitleg onder het antwoord** noemt beide tekens: een onderstreept getal klopt met
   de cijfers, een getal met het teken kon AIMM niet controleren.
 
@@ -43,8 +45,9 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
 
 - De regels van de controle veranderen niet. Wat AIMM bevestigt of afwijst, blijft
   gelijk. Alleen de weergave van een afwijzing verandert.
-- Een getal met het teken is niet te openen als gecontroleerd cijfer en telt niet mee
-  bij *Gebruikte cijfers*.
+- Een vermelding met het teken is niet te openen als gecontroleerd cijfer en telt niet
+  mee bij *Gebruikte cijfers*. Hetzelfde gegeven kan elders in het antwoord wel zijn
+  bevestigd; het aantal niet te controleren telt vermeldingen, niet gegevens.
 - De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
   direct achter het getal. Buiten AIMM is er geen teken om te openen.
 - Een citaat neemt het teken en de reden niet mee, zoals nu.
@@ -55,29 +58,41 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
 
 ## Volgorde
 
-Bij het schrijven van deze spec bleken de drie toevoegingen in het Shell-gesprek alle
-drie een juist bedrag af te wijzen. Dat was een vraag over de regels van de controle,
-niet over de weergave. Zij is hersteld met het
+De controle is eerst hersteld met het
 [bugfixrapport](../../bugfix/.archive/juist-bedrag-afgewezen/report.md) en AIMM #209.
-Sindsdien toont het Shell-gesprek geen toevoeging meer en zijn alle 23 verwijzingen
-bevestigd. D4.6 dient de twijfel die overblijft. Deze spec leunt daarom voor haar
-bewijs op de testdienst, niet op het Shell-gesprek.
+Sindsdien toont het Shell-gesprek geen toevoeging meer. D4.6 dient de twijfel die
+overblijft, zoals de zin bij Ahold Delhaize.
 
 ## Bronproef
 
-De testdienst uit de [README](../../../README.md) geeft op een vraag met “foute links”
-twee goede verwijzingen naast vijf onjuiste. Dat zijn vijf getallen die AIMM terecht
-niet bevestigt. Gebruik AD.AS uit de gedeelde cache.
+**Echt geval.** Koninklijke Ahold Delhaize NV (AD · Euronext Amsterdam), gesprek
+*Koninklijke Ahold Delhaize NV in het algemeen* met laatste activiteit 25 december 2026
+om 12:48. Eén beurt, 5 jaar, boekjaren 2021–2025, Fundamentele belegger via Codex
+(gpt-6.3-astra). De vraag: “Waarom groeide de winst per aandeel harder dan de
+groepswinst? Geef beide groeipercentages en het geschatte aantal aandelen in 2025 met
+verwijzingen.” Er is een tweede gesprek met dezelfde vraag, van 13:28; daar is de zin
+anders en bevestigd.
 
-Het Shell-gesprek *Groei van omzet tot winst* toonde op 26 december 2026, vóór het herstel van de controle, drie toevoegingen:
+Het antwoord is opgeslagen met onder het vette label *Let op*:
 
-| Beurt | Getal in de zin | Reden op het scherm | Gegeven waar de verwijzing naar wijst |
-|---|---|---|---|
-| 1 | 20.630 miljoen USD | de verwijzing gaat over 2021, hier staat een ander jaar of een andere periode | Groepswinst 2021 · 20.630 miljoen USD · gerapporteerd · hele groep |
-| 1 | 3,00 USD | de verwijzing gaat over Winst per aandeel, hier staat een ander begrip | Winst per aandeel 2025 · 3,00 USD · verwaterd · gerapporteerd · voortgezette activiteiten |
-| 2 | 18.119 miljoen USD | AIMM legde 18.119 miljoen USD vast | Groepswinst 2025 · 18.119 miljoen USD · gerapporteerd · hele groep |
+```
+Daalt het gemiddelde aantal aandelen in 2026 verder onder [≈ 905,6 miljoen aandelen](aimm:eaf6-28), dan blijft dit mechanisme de winst per aandeel ondersteunen.
+```
 
-Na het herstel toont geen van de drie beurten nog een toevoeging. De tabel blijft staan als voorbeeld van de vorm.
+| Wat | Waarde op 26 december 2026 |
+|---|---|
+| Reden op het scherm | de verwijzing gaat over 2025, hier staat een ander jaar of een andere periode |
+| Gegeven waar de verwijzing naar wijst | Aantal aandelen 2025 · ≈ 905,6 miljoen aandelen · afgeleid · geschat |
+| Kaart van dat gegeven | Aandelen en winst per aandeel |
+| Knop onder het antwoord | Gebruikte cijfers · 10 |
+| Niet te controleren | 1 vermelding |
+
+Het gegeven Aantal aandelen 2025 is elders in hetzelfde antwoord wel bevestigd. Daarom
+telt het mee in de tien gebruikte cijfers, terwijl deze ene vermelding het teken krijgt.
+
+**Testdienst.** Een vraag met “foute links” geeft twee goede verwijzingen naast vijf
+onjuiste: een verkeerd percentage, een verkeerd jaar, een verkeerde periode, een
+onbekend doel en een gegeven dat niet is meegegeven. Gebruik AD.AS uit de gedeelde cache.
 
 ## Proef in de Loop
 
@@ -93,18 +108,19 @@ Na het herstel toont geen van de drie beurten nog een toevoeging. De tabel blijf
 
 ## Acceptatietest eigenaar
 
-1. Open een gesprek met een antwoord waarin AIMM een getal niet kon controleren.
-   In het Shell-gesprek *Groei van omzet tot winst* zijn dat nu beurt 1 en beurt 2.
-   Heeft de reparatie van de controle ze laten verdwijnen, lees dan het bouwverslag
-   met de proef op vijf foute verwijzingen.
-2. Lees de zin. Er staat geen reden tussen haakjes. Bij het getal staat het teken.
-3. Klik op het teken. Je ziet de reden en, bij een verwijzing naar het pakket, het
-   gegeven met naam, periode en waarde. Vergelijk het met de zin.
-4. Onder het antwoord staat het aantal uit de bronproef. Open de lijst en tel.
+1. Open Koninklijke Ahold Delhaize NV, kies *Dialoog* en open het gesprek
+   *Koninklijke Ahold Delhaize NV in het algemeen* van 25 december 2026 om 12:48.
+2. Lees onder *Let op* de zin uit de bronproef. Er staat geen reden tussen haakjes.
+   Bij ≈ 905,6 miljoen aandelen staat het teken.
+3. Klik op het teken. Je ziet de reden uit de bronproef en het gegeven
+   Aantal aandelen 2025 · ≈ 905,6 miljoen aandelen · afgeleid · geschat. Erbij staat
+   dat AIMM deze vermelding niet bevestigt. Sluit met Escape.
+4. Onder het antwoord staan *Gebruikte cijfers · 10* en één niet te controleren.
+   Open de lijst: zij telt één regel met het getal en de reden. De rij toont hetzelfde aantal.
 5. Klik op een onderstreept getal in hetzelfde antwoord. De kaart wijst het aan, zoals nu.
+6. Kies *Kopieer antwoord* en plak. De reden staat als tekst direct achter het getal.
 
 ## Buiten deze stap
 
 Een teken bij eigen rekenwerk van de specialist: elk getal zonder verwijzing zou het
-krijgen, ook jaartallen. De regels van de controle zelf horen bij het onderzoek uit
-*Volgorde*.
+krijgen, ook jaartallen. De regels van de controle zelf veranderen hier niet.
