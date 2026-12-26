@@ -78,8 +78,14 @@ cijfers en geen toevoeging. De kopie bevat de kop
 | Groei van de winst per aandeel | +16,7% |
 ```
 
-Onder *Gebruikte cijfers* staat als eerste `Groei van de netto-omzet 2021–2025: +2,1%`,
-gevolgd door de drie andere groeicijfers uit de tabel.
+Onder *Gebruikte cijfers* staan, zoals op het scherm bij vraag 3:
+
+```
+Groei van de netto-omzet 2021–2025: +2,1%
+Groei van het bedrijfsresultaat 2021–2025: +23,8%
+Groei van de groepswinst 2021–2025: −12,2%
+Groei van de winst per aandeel 2021–2025: +16,7%
+```
 
 Het gesprek staat in de vervangbare appdata van de ontwikkelomgeving. Ontbreekt het,
 dan volstaat een nieuw gesprek op dezelfde kaart: de vorm van de kopie is het bewijs,
