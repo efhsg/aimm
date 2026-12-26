@@ -180,3 +180,61 @@ De bestaande test voor afgewezen invoer bevat nu ook een geweigerde rente en een
 #### Wat open blijft
 
 Een lege rente ná een geweigerde rente geldt ook als onbekend tot de fout is hersteld. De kaart noemt die fout.
+
+<!-- promptmanager-loop-run-trace run=805 -->
+### Runspoor AIMM #210
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #210 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #210
+- Keten: `Bugfix`
+- Branch: `delivery/run-805-tekort-na-onvolledig-jaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `bd406acfd3b6`, spec `2ac0eb2e3f5b`
+
+#### Release
+
+- Releasecommit: `c4f1159f1ec7`
+- Mergecommit: `c1c95e35d317`
+- Gedeployde commit: `c1c95e35d317`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bd406acfd3b6`, spec `2ac0eb2e3f5b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bd406acfd3b6`, spec `2ac0eb2e3f5b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bd406acfd3b6`, spec `2ac0eb2e3f5b`
+- Eerdere controlerondes: 2
+
+#### Hoofdbranch
+
+- Hoofdbranch `3f41b1f29f4f` samengevoegd vóór de review: merge `3be7a5b3c6c6`
+- Controles op het samengevoegde resultaat (item #13812): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `4de2836e5903`, spec `2ac0eb2e3f5b`, bevindingen: 4
+  - hoog: De nieuwe grensberekening gebruikt bedragen die het exacte pad afwijst, waardoor de Ahold-proef met nul startomzet ondanks de invoerfout een zeker tekort van 395 miljoen meldt en met een ontbrekende investering en 17.000 miljoen aflossing in jaar 4 een tekort van minstens 8.746,85 miljoen meldt ter…
+  - hoog: Nul is geen veilige ondergrens voor de afgeleide schuldrente, want bij de Ahold-proef met 0,2 procentpunt opslag en 6.120 miljoen eenmalige uitgave in jaar 5 meldt een lege risicovrije rente minstens 16,88 miljoen tekort terwijl invullen van de toegestane −0,5% juist 19,12 miljoen kas overlaat.
+  - hoog: Bij de gevraagde tegenproef met 4.000 miljoen buffer in jaar 4 bewijst de berekening binnen jaar 5 minstens 3.405 miljoen buffertekort, maar zowel de financieringstabel als de prijsgrenzen noemen datzelfde moment niet getoetst, waardoor de belegger niet kan onderscheiden wat al vaststaat en welk be…
+  - middel: Bij elk onvolledig pad rekent \_kasgrenzen vanaf jaar 1 alle al exact berekende jaarbruggen opnieuw uit en verwijdert \_financiering de dubbele momenten achteraf, terwijl de bekende eindstand tot het eerste gat als vertrekpunt kan dienen.
+  - Tegelijk met de controles (item #13812): controles green in 163 s, review in 60 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `8aece24bed26`, spec `1381a4618190`, bevindingen: 2
+  - hoog: Bij de Ahold-proef met ontbrekende investering in jaar 4, een uitgave van 6.000 miljoen en een expliciete schuldrente van −0,5% in jaar 5 vervangt de grensberekening de afgewezen rente door 5% en meldt minstens 496,88 miljoen tekort, terwijl de toegestane correctie naar 0% bij 2,8% investering juis…
+  - hoog: Met de investering van jaar 1 open en een eenmalige uitgave van 5.000 miljoen in dat jaar bewijst de Ahold-proef minstens 654,55 miljoen buffertekort aan het jaareinde, maar de financieringstabel vermeldt tegelijk ‘Nog geen jaareinde getoetst’, waardoor de belegger tegenstrijdige informatie krijgt …
+  - Tegelijk met de controles (item #13840): controles invalid in 2 s, review in 53 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `bd406acfd3b6`, spec `2ac0eb2e3f5b`, bevindingen: 1
+  - hoog: Bij de Ahold-proef met investering jaar 4 open en dat jaar 5.000 miljoen inkoop tegen €5 meldt de grensberekening minstens 351,85 miljoen buffertekort en blokkeert zij de prijsgrenzen voordat zij vaststelt dat de inkoop meer dan alle 873 miljoen aandelen vergt, terwijl correctie naar 1.000 miljoen …
+  - Tegelijk met de controles (item #13847): controles green in 115 s, review in 56 s
+
+#### Acceptatieproeven
+
+- Versie `c4f1159f1ec7`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-26 04:02:13: release geaccepteerd via MCP
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
