@@ -12,7 +12,7 @@ import pytest
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
-from aimm.analyse.prijs import _beurswaarde, _nagerekend
+from aimm.analyse.prijs import _beurswaarde, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import historie, koersreeks, per_aandeel
 from aimm.normalisatie.lezers import jaarverslag
@@ -612,3 +612,23 @@ def test_koers_en_winst_per_dag_volgen_het_toen_bekende_jaarverslag():
     assert per["3"]["leeszin"] == {"tekst": "De stijging kwam geheel uit een hogere koers / winst. De winst daalde."}
     assert [float(per["3"][k]["waarde"]) for k in ("winst_in_koersvaluta", "koers_winst")] == [-20.0, 87.5]  # 0,8 × 1,875 = 1,5
     assert "28 maart 2023" in per["alles"]["leeszin"]["reden"]
+
+
+@pytest.mark.parametrize("volgorde", [1, -1])
+def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde):
+    """De registervolgorde beslist niet, ook niet als maar één pakket ontbreekt. Jaarcijfers van een eerdere versie zonder dag of datumsoort
+    laten alleen open wat zij niet bewijzen."""
+    gemist = [{"soort": "jaarverslag", "boekjaar": 2024, "eind": "2024-12-31", "bekend_op": dag, "bekend_soort": soort}
+              for dag, soort in (("2025-03-31", "publicatie"), ("2025-04-15", "register"))][::volgorde]
+
+    def jaren(verslagen, gemist):
+        uit = historie.jaarwinsten({"per_aandeel": {"verslagen": verslagen}, "onbereikbaar": gemist}, {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-31"})
+        return [(v["jaar"], v["vanaf"], v["bekend_soort"], v.get("waarde")) for j in uit for v in _jaarvakken(j, {"datum": "2026-12-31"}, {"soort": "gewoon"})]
+
+    vorig, nieuw = verslag(2023, "2024-04-02", ["8.67"], "ESEF"), verslag(2024, "2025-04-15", ["6.69", "8.67"], "ESEF")
+    oud = (2023, "2024-04-02", "register", "8.67")
+    assert jaren([vorig], gemist) == [oud, (2024, "2025-03-31", "publicatie", None)]
+    assert jaren([vorig, nieuw], gemist[:1] if volgorde > 0 else gemist[1:]) == [
+        oud, (2024, "2025-03-31", "publicatie", None), (2024, "2025-04-15", "register", "6.69")]
+    del vorig["versies"][0]["bekend_soort"], gemist[0]["bekend_op"]
+    assert jaren([vorig], gemist[:1]) == [(2023, "2024-04-02", "bekend", "8.67"), (2024, "2024-12-31", "onbekend", None)]

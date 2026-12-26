@@ -157,7 +157,7 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.voorbehoud],
   koers({ a, keuze }) {
     const w = a?.verloop.perioden[keuze ?? KOERSBEGIN]?.winst;
-    return a && w ? [w.leeszin.reden, koerswinstTekst.leeftijd(a.verloop.winst!, a), geenOordeel] : [];
+    return a?.koers.datum ? [w?.leeszin.reden, w && koerswinstTekst.leeftijd(a.verloop.winst!, a), geenOordeel] : [];
   },
   prijshistorie: ({ a }) => [a?.begin.soort === "onbevestigd" && "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen."],
 };

@@ -66,15 +66,18 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
 def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
     """Per boekjaar met een aantoonbaar bekend jaarverslag, oudste eerst: dezelfde keuze als hierboven, met in `nu` de weg naar de
     aandelenbasis van de koerslijn. `bekend` is de dag van het pakket dat het gekozen bedrag meldde; een latere bevestiging verschuift
-    die niet. Staat geen bedrag vast, dan geldt `bekend` van het jaar: de eerste aantoonbare dag van het verslag."""
+    die niet. `bekend` van het jaar is de eerste aantoonbare dag van een verslag over dat jaar, ook van een pakket dat niet op te halen was:
+    vanaf die dag telt geen ouder jaar meer. Eerder dan het gekozen bedrag betekent dat de winst daartussen openstaat."""
     verslagen = sorted(((reeks or {}).get("per_aandeel") or {}).get("verslagen", ()), key=lambda v: v["eind"])
     winsten = Winsten(verslagen, splitsingen.get("lijst", []))
     naar_nu = _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen)
-    uit = {b["boekjaar"]: {"jaar": b["boekjaar"], "eind": b["eind"], "reden": _niet_opgehaald(b), "bekend": _bekend([b])}
-           for b in _onbereikbaar(reeks)}
+    gemist = {}
+    for b in _onbereikbaar(reeks):
+        gemist.setdefault(b["boekjaar"], []).append(b)
+    uit = {jaar: {"jaar": jaar, "eind": b[0]["eind"], "reden": _niet_opgehaald(b[0]), "bekend": _bekend(b)} for jaar, b in gemist.items()}
     for jaar in {v["boekjaar"] for v in verslagen}:
         bron = winsten.bron(jaar)
-        if bekend := _bekend(verslagen[bron]["versies"]):
+        if bekend := _bekend([*verslagen[bron]["versies"], *gemist.get(jaar, ())]):
             eind, bedragen, reden = winsten.uit(bron, jaar)
             uit[jaar] = {"jaar": jaar, "eind": eind or verslagen[bron]["eind"], "bekend": bekend, **({"reden": reden} if reden else {}),
                          "bedragen": {soort: {**b, "nu": naar_nu(b, bron, soort)} for soort, b in bedragen.items()}}
@@ -90,9 +93,14 @@ def _niet_opgehaald(b):
 
 
 def _bekend(opgaven):
-    """De eerste dag waarop een van deze opgaven aantoonbaar bekend was, met waar die dag vandaan komt, of None."""
-    eerst = min((o for o in opgaven if o.get("bekend_op")), key=lambda o: o["bekend_op"], default=None)
-    return eerst and {"op": eerst["bekend_op"], "soort": eerst.get("bekend_soort")}
+    """De eerste dag waarop een van deze opgaven aantoonbaar bekend was, met waar die dag vandaan komt, of None.
+
+    Jaarcijfers van een eerdere versie noemen niet waar de dag vandaan komt (`bekend`), of van een pakket dat niet op te halen was
+    helemaal geen dag (`onbekend`). Dan geldt het boekjaareinde als vroegst mogelijke dag, zodat daarna geen ouder jaar doortelt."""
+    dagen = [(o["bekend_op"], o.get("bekend_soort") or ("indiening" if o.get("soort") == "SEC" else "bekend")) if o.get("bekend_op")
+             else (o["eind"], "onbekend") for o in opgaven if o.get("bekend_op") or "eind" in o]
+    op, soort = min(dagen, default=(None, None))
+    return op and {"op": op, "soort": soort}
 
 
 def _vervangdag(reeks):

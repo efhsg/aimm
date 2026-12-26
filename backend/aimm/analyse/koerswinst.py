@@ -15,16 +15,19 @@ from .kerncijfers import dagtekst, overgang_in_woorden
 # Vanaf zoveel jaareinden zegt hun laagste en hoogste koers / winst iets.
 MINIMUM = 3
 _WERKWOORD = {1: "steeg", 0: "bleef gelijk", -1: "daalde"}
-_BEKEND = {"publicatie": "gepubliceerd op", "register": "in het register sinds", "indiening": "ingediend bij de SEC op"}
+# `bekend`: jaarcijfers van een eerdere versie noemen de dag, maar niet of het de publicatie of de registratie was.
+_BEKEND = {"publicatie": "gepubliceerd op", "register": "in het register sinds", "indiening": "ingediend bij de SEC op", "bekend": "bekend op"}
+_NIET_ZINVOL = "Koers / winst is dan niet zinvol."
 
 
 def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, historie):
     """(verloop, per venster de drie veranderingen met de leeszin).
 
     `jaren`: per boekjaar de dag waarop zijn verslag bekend was (`vanaf`) en `waarde`, de winst per aandeel op de aandelenbasis van de
-    lijn, of de `reden` waarom die niet telt. `vensters`: per periode begin, einde en verandering van de koers."""
-    vakken = [v for v in _vakken(jaren) if v["vanaf"] <= punten[-1][0]] if punten else []
-    dagen, verhoudingen, gemist = {}, [], []
+    lijn, of de `reden` waarom die niet telt. `vensters`: per periode begin, einde en verandering van de koers.
+    In `verloop` staan de dagen met een uitkomst in `verhoudingen` en die waarop zij niet zinvol is in `niet_zinvol`; elke andere dag is open."""
+    vakken = [{**v, **_soort(v)} for v in _vakken(jaren) if v["vanaf"] <= punten[-1][0]] if punten else []
+    dagen, verhoudingen, zinloos, gemist = {}, [], [], []
     volgende = 0
     for dag, koers in punten:
         while volgende < len(vakken) and vakken[volgende]["vanaf"] <= dag:
@@ -32,6 +35,8 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
         dagen[dag] = punt = _punt(vakken[volgende - 1] if volgende else None, dag, koers, valuta, wisselkoersen)
         if "koers_winst" in punt:
             verhoudingen.append([dag, punt["koers_winst"]])
+        elif punt.get("niet_zinvol"):
+            zinloos.append(dag)
         elif punt.get("zonder_wisselkoers"):
             gemist.append((dag, punt["valuta"]))
     strook = _strook(historie)
@@ -45,7 +50,7 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
                 **({"zonder_wisselkoers": {"aantal": len(zonder), "eerste": zonder[0][0], "laatste": zonder[-1][0], "van": valuta,
                                            "naar": sorted({naar for _, naar in zonder})}} if zonder else {})}
 
-    return ({"vakken": vakken, "verhoudingen": verhoudingen, "strook": strook, **({} if vakken else {"reden": _onbekend(None, eerste, reden)})},
+    return ({"vakken": vakken, "verhoudingen": verhoudingen, "niet_zinvol": zinloos, "strook": strook, **({} if vakken else {"reden": _onbekend(None, eerste, reden)})},
             {naam: venster(v) for naam, v in vensters.items() if v["verandering"] is not None})
 
 
@@ -61,17 +66,30 @@ def _vakken(jaren):
     return uit
 
 
+def _soort(vak):
+    """Of het getoonde bedrag winst, verlies of geen van beide is; ontbreekt als er geen bedrag is."""
+    if (bedrag := vak.get("waarde") or vak.get("gemeld")) is None:
+        return {}
+    return {"soort": "winst" if Decimal(bedrag) > 0 else "verlies" if Decimal(bedrag) < 0 else "geen winst"}
+
+
 def _punt(vak, dag, koers, valuta, wisselkoersen):
-    """De winst die op deze dag telt, met koers / winst als beide te vergelijken zijn."""
+    """De winst die op deze dag telt, met koers / winst als beide te vergelijken zijn en anders in `zonder` waarom niet.
+
+    `berekend`: de winst is omgerekend voor een splitsing en dus niet het gemelde bedrag."""
     if vak is None:
         return {"datum": dag}
-    uit = {"datum": dag, **{k: vak[k] for k in ("jaar", "gemeld", "waarde", "valuta", "voortgezet", "reden") if k in vak}}
+    uit = {"datum": dag, **{k: vak[k] for k in ("jaar", "gemeld", "waarde", "valuta", "voortgezet", "reden", "splitsingen") if k in vak}}
     if "waarde" not in vak:
         return uit
     winst, wissel = Decimal(vak["waarde"]), Decimal(1)
+    uit["berekend"] = bool(vak.get("splitsingen"))
+    if winst <= 0:
+        uit |= {"niet_zinvol": True, "zonder": f"Over {vak['jaar']} is er {'verlies' if winst < 0 else 'geen winst'} per aandeel. {_NIET_ZINVOL}"}
     if vak["valuta"] != valuta:
         if (dagkoers := wisselkoersen.get(vak["valuta"], {}).get(dag)) is None:
-            return {**uit, **({"zonder_wisselkoers": True} if winst > 0 else {})}
+            fout = f"De wisselkoers van {valuta} naar {vak['valuta']} op {dagtekst(dag)} ontbreekt."
+            return {**uit, "geen_wisselkoers": fout, **({"zonder_wisselkoers": True, "zonder": fout} if winst > 0 else {})}
         wissel = Decimal(dagkoers)
         uit["wisselkoers"] = dagkoers
     uit["in_koersvaluta"] = str(winst / wissel)
@@ -82,7 +100,10 @@ def _punt(vak, dag, koers, valuta, wisselkoersen):
 def _veranderingen(begin, eind, koers, valuta, strook, eerste, reden):
     """De verandering van winst en koers / winst met de leeszin; wat niet kan, krijgt een reden."""
     uit = {"begin": begin, "eind": eind, "positie": _positie(eind, strook)}
-    if fout := next((r for r in (_open(p, eerste, reden) for p in (begin, eind)) if r), None) or _ander_begrip(begin, eind):
+    for p in (begin, eind):
+        if open_ := _open(p, eerste, reden):
+            p["zonder"] = open_
+    if fout := next((p["zonder"] for p in (begin, eind) if "waarde" not in p), None) or _ander_begrip(begin, eind):
         return {**uit, **{k: {"reden": fout} for k in ("winst", "koers_winst", "leeszin")}}
     was, nu = Decimal(begin["waarde"]), Decimal(eind["waarde"])
     uit["winst"] = (
@@ -90,14 +111,15 @@ def _veranderingen(begin, eind, koers, valuta, strook, eerste, reden):
         else {"woorden": overgang_in_woorden(was, nu)} if was <= 0 or nu <= 0 else {"waarde": _procent(was, nu)})
     for p in (begin, eind):
         if "koers_winst" not in p:
-            fout = (f"De wisselkoers van {valuta} naar {p['valuta']} op {dagtekst(p['datum'])} ontbreekt." if p.get("zonder_wisselkoers") else
-                    f"Over {p['jaar']} is er {'verlies' if Decimal(p['waarde']) < 0 else 'geen winst'} per aandeel. Koers / winst is dan niet zinvol.")
-            return {**uit, "koers_winst": {"reden": fout}, "leeszin": {"reden": fout}}
+            return {**uit, "koers_winst": {"reden": p["zonder"]}, "leeszin": {"reden": p["zonder"]}}
     vreemd = {p["valuta"] for p in (begin, eind)} != {valuta}
     in_koersvaluta = _procent(*(Decimal(p["in_koersvaluta"]) for p in (begin, eind)))
     uit["koers_winst"] = {"waarde": _procent(*(Decimal(p["koers_winst"]) for p in (begin, eind)))}
     if vreemd:
         uit["winst_in_koersvaluta"] = {"waarde": in_koersvaluta}
+    # Einde gedeeld door begin; winst maal koers / winst geeft de koers.
+    uit["factoren"] = {"koers": _factor(koers["begin"][1], koers["eind"][1]), "winst": _factor(begin["in_koersvaluta"], eind["in_koersvaluta"]),
+                       "koers_winst": _factor(begin["koers_winst"], eind["koers_winst"])}
     return {**uit, "leeszin": {"tekst": _leeszin(koers["verandering"], in_koersvaluta, uit["koers_winst"]["waarde"], valuta if vreemd else None,
                                                  uit["winst"].get("waarde"), eind["valuta"])}}
 
@@ -115,6 +137,9 @@ def _onbekend(dag, eerste, reden):
     if eerste is None:
         return reden or "Er is geen jaarverslag met een aantoonbare datum."
     begin = f"Op {dagtekst(dag)} was" if dag else "Tot en met de laatste koers was"
+    if eerste["bekend_soort"] == "onbekend":
+        return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Er is een verslag over {eerste['jaar']}, maar de dag waarop het bekend werd, "
+                "is niet vastgelegd.")
     return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Het eerste is dat over {eerste['jaar']}, "
             f"{_BEKEND[eerste['bekend_soort']]} {dagtekst(eerste['vanaf'])}.")
 
@@ -125,6 +150,10 @@ def _ander_begrip(begin, eind):
     naam = {True: "alleen de voortgezette activiteiten", False: "ook beëindigde activiteiten"}
     return (f"De winst per aandeel over {begin['jaar']} omvat {naam[begin['voortgezet']]}, die over {eind['jaar']} "
             f"{naam[eind['voortgezet']]}.")
+
+
+def _factor(was, nu):
+    return str(Decimal(nu) / Decimal(was))
 
 
 def _procent(was, nu):

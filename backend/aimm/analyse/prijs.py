@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 26
+PRIJSVERSIE = 27
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -122,10 +122,21 @@ def _verloop(reeks, dividend, valuta):
 
 def _met_winst(verloop, jaren, wisselkoersen, koers, eenheid, reden, historie):
     """Zet de jaarwinsten en koers / winst per dag bij het koersverloop, en per periode waar de koersverandering vandaan kwam."""
-    vakken = [_jaarvak(j, koers, eenheid) for j in jaren] if verloop["punten"] else []
+    vakken = [vak for j in jaren for vak in _jaarvakken(j, koers, eenheid)] if verloop["punten"] else []
     verloop["winst"], per_periode = koers_en_winst(vakken, reden, verloop["punten"], verloop["perioden"], koers.get("valuta"), wisselkoersen, historie)
     for naam, veranderingen in per_periode.items():
         verloop["perioden"][naam]["winst"] = veranderingen
+
+
+def _jaarvakken(jaar, koers, eenheid):
+    """Het vak van een jaar. Was al eerder een verslag over dat jaar bekend, dan gaat een open vak voor: het oudere jaar telt dan niet meer
+    en de winst die telt nog niet."""
+    vak, eerst = _jaarvak(jaar, koers, eenheid), jaar["bekend"]
+    if eerst["op"] >= vak["vanaf"]:
+        return [vak]
+    wanneer = ("maar de dag waarop het bekend werd, is niet vastgelegd" if eerst["soort"] == "onbekend" else f"dat op {_dag(eerst['op'])} al bekend was")
+    return [{**{k: vak[k] for k in ("jaar", "eind", "leeftijd")}, "vanaf": eerst["op"], "bekend_soort": eerst["soort"],
+             "reden": f"Er is een jaarverslag over {jaar['jaar']}, {wanneer}. De winst die telt, is aantoonbaar vanaf {_dag(vak['vanaf'])}."}, vak]
 
 
 def _jaarvak(jaar, koers, eenheid):
