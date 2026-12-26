@@ -186,7 +186,7 @@ Slotkoers, wisselkoers en dividend komen van EODHD (`TTE.PA`, `EURUSD.FOREX`).
 |---|---:|---|---:|---:|---:|
 | 2020 | −2,90 USD | 28 maart 2023, als vergelijkend cijfer | | | |
 | 2021 | 5,92 USD | 28 maart 2023, als vergelijkend cijfer | 44,63 EUR | 8,5 | verlies |
-| 2022 | 7,85 USD | 28 maart 2023 (te controleren) | 58,65 EUR | 8,0 | 10,6 |
+| 2022 | 7,85 USD | 28 maart 2023 | 58,65 EUR | 8,0 | 10,6 |
 | 2023 | 8,67 USD | 2 april 2024 | 61,60 EUR | 7,8 | 8,7 |
 | 2024 | 6,69 USD | 15 april 2025 | 53,37 EUR | 8,3 | 6,4 |
 | 2025 | 5,78 USD | 7 april 2026 | 55,59 EUR | 11,3 | 9,8 |
@@ -194,10 +194,12 @@ Slotkoers, wisselkoers en dividend komen van EODHD (`TTE.PA`, `EURUSD.FOREX`).
 De grijze strook loopt daarmee van 6,4 tot 11,3.
 
 Twee versies van het verslag over 2022 melden 0,0785 en 7,85 USD.
-Het verslag over 2023 bevestigt 7,85 USD (zie 07b). Controleer in de
-levering of 28 maart 2023 de eerste registratie is van de versie met
-7,85 USD. Voor de driejaarsproef moet die versie uiterlijk op
-27 december 2023 aantoonbaar bekend zijn.
+Het verslag over 2023 bevestigt 7,85 USD (zie 07b). Op 26 december 2026 in
+de levering nagegaan: het ESEF-register noemt beide versies met
+`date_added` 28 maart 2023, de Britse met 7,85 USD om 11:22 en de Franse
+met 0,0785 USD om 11:26, zonder publicatiedatum. De versie met 7,85 USD was
+dus ruim vóór 27 december 2023 in het register. Laat de Loop dit via Opslag
+bevestigen.
 
 | Periode tot 24 december 2026 | Koers | Winst per aandeel | Koers / winst | Met dividend |
 |---|---|---|---|---|
