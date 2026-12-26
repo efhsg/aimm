@@ -95,7 +95,9 @@ function kaszin({ kasdekking: k, kas }: Weerbaarjaar) {
   if (k.reden != null) return `Of de kas${kas.waarde != null ? ` van ${miljoen(kas.waarde)}` : ""} nu volstaat voor ${VERVALT}, is open.`;
   if (k.oordeel === "niets") return "Nu vervalt er niets binnen een jaar.";
   if (k.oordeel === "onzeker") return `Of de kas nu volstaat voor ${VERVALT}, is onzeker: ${kasgrenzen(k)}.`;
-  return `De kas is nu ${k.oordeel === "tekort" ? "kleiner dan" : k.oordeel === "genoeg" ? "precies genoeg voor" : "groter dan"} ${VERVALT}: ${kasgrenzen(k)}.`;
+  // Genoeg is precies genoeg of meer. Alleen als beide grenzen gelijk zijn, staat vast dat er niets overblijft.
+  const genoeg = k.laag === k.hoog ? "precies genoeg voor" : "minstens genoeg voor";
+  return `De kas is nu ${k.oordeel === "tekort" ? "kleiner dan" : k.oordeel === "genoeg" ? genoeg : "groter dan"} ${VERVALT}: ${kasgrenzen(k)}.`;
 }
 
 /** Wat de kolom "stel" zegt, of waarom zij ontbreekt. */
@@ -396,6 +398,8 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
         <Posten kop="Zeker financiering" posten={v.zeker}/>
         <Posten kop="Kan financiering bevatten, telt alleen in hoogstens" posten={v.mogelijk}/>
         <Posten kop="Telt niet mee" posten={v.niet_geteld}/>
+        <Posten kop="Gaat van een post af. Minstens rekent alsof alles van de zekere financiering in die post afgaat" posten={v.aftrek}/>
+        <Posten kop="Verschil tussen het gemelde totaal en zijn onderdelen, maakt de grenzen ruimer" posten={v.verschil}/>
         {veld === "totaal" && j.verkoopgroep && <p>Verplichtingen bij activa die voor verkoop worden aangehouden tellen niet mee: {bedrag(j.verkoopgroep)}.</p>}
       </Bron>}
     </Regel>;
@@ -423,10 +427,13 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
   </section>;
 }
 
-const poststatus = (posten: Balanspost[] = []) => posten.length > 1 || posten.some(p => p.bewerking && p.bewerking !== "teken") ? "afgeleid uit meerdere posten" : "gerapporteerd";
+const poststatus = (posten: Balanspost[] = []) => posten.length > 1 || posten.some(p => p.bewerking && !["teken", "erbij", "eraf"].includes(p.bewerking)) ? "afgeleid uit meerdere posten" : "gerapporteerd";
 
 const BEWERKING = {
   teken: "het verslag meldt deze last als negatief bedrag; AIMM rekent met hetzelfde bedrag zonder minteken",
+  erbij: "het verslag meldt deze balanspost als negatief bedrag en trekt haar af; aftrekken van een negatief bedrag verhoogt de verplichtingen, dus AIMM telt het bedrag op",
+  eraf: "het verslag telt deze balanspost als negatief bedrag mee; dat verlaagt de verplichtingen, dus AIMM trekt het bedrag af",
+  verschil: "zoveel wijkt het gemelde totaal hieronder af van de som van zijn onderdelen; het verslag bewijst niet welk van beide klopt",
   som: "berekend: het verslag meldt alleen de delen hieronder",
   rest: "berekend: wat van de post overblijft na aftrek van de afzonderlijk gemelde delen",
   onderdelen: "berekend: het verslag meldt dit bedrag alleen per bedrijfsonderdeel; AIMM telt de onderdelen op",
@@ -440,11 +447,11 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
   return <>{kop && <p><strong>{kop}</strong></p>}
     {posten.map((p, i) => <div key={`${p.begrip}${i}`}>
       {p.bewerking && <p>{p.naam} · <strong>{miljoenbedrag(p.waarde)} {p.eenheid}</strong> · {BEWERKING[p.bewerking]}.</p>}
-      {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`,
+      {(p.in_post || p.in_mogelijk) && <p>{[p.in_post && `Zit in de balanspost “${p.in_post}”`, p.in_mogelijk && !p.in_post && "Kan in meer dan één balanspost zitten",
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
       {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het aan {aangehaald(p.ankers)}{p.bevat && ` en noemt ${aangehaald(p.bevat)} als onderdeel`}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
-        {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && "Afgetrokken"].filter(Boolean).join(" · ")}</strong></p>}
+        {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && (Number(f.waarde) < 0 ? "Negatief gemeld en afgetrokken: verhoogt de verplichtingen" : "Afgetrokken")].filter(Boolean).join(" · ")}</strong></p>}
         <Winstbron feit={f}/></Fragment>)}</div>)}</>;
 }
 

@@ -34,3 +34,169 @@ Daardoor gaat ook het deel verloren dat zelfs na volledige aftrek zeker financie
 - Bewaar onzekerheid waar de samenstelling ook na de aftrek ruimte laat voor meerdere uitkomsten.
   Een gemengd saldo bewijst op zichzelf geen financiering.
 - Vergelijk met de opgeslagen leveringen, in het bijzonder Netflix. Onderbouw een veranderd oordeel met de bronposten.
+
+## Reparatie
+
+**Keuze buiten het rapport.** Kan een aftrek ook een handelsschuld of andere uitgesloten post verkleinen, dan loopt de band van
+‘alles gaat van de zekere financiering af’ tot ‘eerst gaat af wat geen financiering is’. Een uitgesloten post telt ook in een saldo niet mee.
+
+### Oorzaak en herstel
+
+De verdeling gooide bij een aftrek de onderdelen weg en hield één bedrag over. Nu blijven alle onderdelen en de aftrek staan,
+met de post waarin zij zijn gesaldeerd. Eén functie, `_grenzen` in
+[verplichtingen.py](../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py), bepaalt daaruit per saldo:
+
+- minstens = zekere financiering − aftrek, nooit onder nul;
+- hoogstens = zekere en mogelijke financiering, en nooit meer dan het saldo.
+
+De herkomst toont de onderdelen, de post waar zij in zitten en onder een eigen kop de aftrek. `PUBLICATIEKEUZE` is met één verhoogd,
+zodat bewaarde jaarcijfers opnieuw worden bepaald.
+
+### Routes naar dezelfde regel
+
+Nagespeeld met de code van vóór en na het herstel, voor kort en totaal. ‘Open’ is geen ondergrens.
+
+| Route | Eerst | Nu |
+|---|---|---|
+| Voorbeeld uit dit rapport, met breder of smaller anker | open–60 | 60–60; kas 50 tekort, 60 genoeg, 80 overschot |
+| Dezelfde aftrek alleen in de rekenrelaties van de toelichting | open–60 | 60–60 |
+| Kortlopend totaal zelf: 100 lening + 500 handelsschuld − 40 | open–560 | 60–100 |
+| Tussentotaal binnen het saldo | open–60 | 60–60 |
+| Afgetrokken post is zelf een saldo (40 − 30), op de balans | open–90 | 60–90 |
+| Lease van 50 in een saldo van 100 overig − 40 | 50–60, onterecht tekort bij 40 kas | 10–60 |
+| Lease van 30 afgetrokken van een lening, maar aanwezig in een andere post | 30–170 | 100–170 |
+| Alleen handelsschuld − activa | open–60 | 0 |
+| Lease die in geen post kan zitten, naast 100 lening zonder leases − 40 | 30–60 | minstens 60, bovengrens open met reden |
+
+Een uitsplitsing in de toelichting die niet sluit, of waarvan de aftrek zelf een saldo is, bewijst niets: de band blijft open tot het saldo.
+
+### Opgeslagen leveringen
+
+Vergeleken met de startversie: alle 29 ondernemingen van `proef-09k` en de vier noteringen die alleen in het register staan
+(Netflix, Micron, Sligro en Shell Amsterdam), samen 282 boekjaren. Geen oordeel over kas of rente verandert.
+In geen enkel jaar bevat een verplichting een aftrek die de zekere financiering verkleint.
+
+Eén band verandert: **Netflix 2011, totaal**, van open–2.426,4 naar 200,0–2.190,6 miljoen dollar.
+
+- Zeker: `SeniorLongTermNotes` 200,0.
+- Telt niet mee: `DeferredRevenueCurrent` 148,8 en `AccountsPayableCurrent` 87,0. Samen het verschil in de bovengrens.
+- Mogelijk: onder meer `RelatedPartyTransactionDueFromToRelatedParty`. Het verslag meldt −200,0 met gewicht −1; dat verhoogt de
+  verplichtingen met 200,0. Het begrip bewijst geen financiering en telt dus alleen in hoogstens.
+
+Kort 2011 van Netflix blijft hoogstens 989,3 tegenover 797,8 kas: onzeker.
+
+### Controle
+
+De bestaande proef voor saldering is vervangen door `test_een_aftrek_laat_alleen_het_zekere_deel_over`: dezelfde invoer, plus een
+saldo met handelsschuld en een met een te kleine lening, op de balans en in de toelichting. `check.sh` (403 tests en de types),
+`architectuur.sh` en `opslagcontrole.sh` (36 van 36 leveringen) zijn groen.
+
+### Blijft open
+
+- Een negatief gemelde verplichting met gewicht +1 buiten een saldo laat de grenzen open met de bestaande reden, net als een saldo
+  met eigen vermogen erin. Dat komt in de 282 boekjaren niet voor en is niet verruimd.
+- Een saldo binnen een saldo wordt als één geheel gerekend. De band kan daardoor ruimer zijn dan nodig, niet te smal.
+- De nieuwe kop in de herkomst is op types gecontroleerd en niet in de browser bekeken. Geen opgeslagen verslag toont hem.
+
+### Herstel van R1
+
+**Keuze die de fout mogelijk maakte (R1-F1).** `_post` in
+[weerbaarheid.py](../../../backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) gaf elk bedrag dat van het gemelde feit afwijkt de uitleg
+voor een negatief gemelde rentelast. Een balanspost kan ook afwijken door haar gewicht. De uitleg volgt nu uit teken en gewicht samen:
+
+| Gemeld | Uitleg |
+|---|---|
+| Rentelast, negatief | ongewijzigd: gerekend zonder minteken |
+| Balanspost, negatief en afgetrokken | aftrekken van een negatief bedrag verhoogt de verplichtingen, dus AIMM telt het bedrag op |
+| Balanspost, negatief en opgeteld binnen een saldo | dat verlaagt de verplichtingen, dus AIMM trekt het bedrag af |
+
+Ook het label bij het feit zegt nu ‘Negatief gemeld en afgetrokken: verhoogt de verplichtingen’ in plaats van alleen ‘Afgetrokken’.
+Zo klopt het ook bij een post die uit meerdere feiten bestaat.
+
+**Ook hersteld, in `_grenzen`.**
+
+- R1-F2: de aftrek van een uitgesloten post telt alleen binnen een saldo. Lening 100 en losse handelsschuld −40 geeft weer 100–100.
+- R1-F4: een lease uit de toelichting kreeg één vaste plaats, de grootste post. Nu telt elk saldo waarin zij kan zitten: wat daar van de
+  aftrek overblijft, gaat in minstens van de lease af. Saldi 100 − 10 en 90 − 80 met een lease van 70 geven open–100 in plaats van
+  een ondergrens van 60. Hetzelfde geldt als de lease over twee saldi gespreid kan zijn (twee keer 100 − 40: open–120).
+  Wijst het verslag de lease aan een losse post toe, dan blijft zij volledig zeker (70–110).
+
+**Bewijs.** Achttien nagespeelde vormen, waaronder alle routes hierboven, geven voor kort en totaal de verwachte grenzen.
+Over 33 leveringen en 282 boekjaren wijkt alleen Netflix 2011, totaal, af van de startversie, met dezelfde 200,0–2.190,6 als hierboven.
+R1-F2 staat als één regel in de bestaande proef. `check.sh` (405 tests en de types), `architectuur.sh` en `opslagcontrole.sh`
+(36 van 36) zijn groen.
+
+De herkomst is in de browser bekeken op een klaargezette Netflix. Het scherm toont de laatste tien boekjaren en dus niet 2011. Voor de
+proef is de uitkomst van 2011 uit de broncache daarom in het antwoord aan de browser gezet. De post toont 200 miljoen met de nieuwe
+uitleg, daaronder het gemelde feit van −200 miljoen. De kop voor een aftrek is niet bekeken; geen opgeslagen verslag heeft er een.
+
+### Herstel van R2
+
+**Gedeelde aanname.** De berekening koos één antwoord waar het verslag er meer toelaat: de som van de onderdelen boven het gemelde
+saldo (R2-F1) en de grootste post als plaats van een lease (R2-F2). Beide keuzes zijn vervallen.
+Wat het verslag niet beslist, blijft als onzekerheid in de grenzen en in de herkomst staan.
+
+**Keuze.** Wijkt een gemeld totaal binnen de afrondingsmarge af van onderdelen met een aftrek, dan lopen de grenzen van de laagste
+tot de hoogste van beide. De marge zelf verruimt niets: sluit de optelling precies, dan blijft de band 60–60.
+
+| Gemeld, bij 100 lening − 40 en marge 0,5 | Eerst | Nu | Oordeel bij gelijke kas |
+|---|---|---|---|
+| 59 | 60–60, tekort | 59–60 | 59 kas: onzeker |
+| 60 | 60–60 | 60–60 | 60 kas: precies genoeg |
+| 61 | 60–60, overschot | 60–61 | 61 kas: precies genoeg |
+
+Bij 50 kas blijft het een tekort, bij 80 een overschot. Voor kort en totaal gelijk nagespeeld op elke route: de aftrek op de balans of in de toelichting,
+direct in het kortlopende totaal, met een saldo dat het verslag niet zelf meldt, en met alleen een afwijkend kortlopend totaal.
+
+**Leases.** Een lease uit de toelichting onthoudt nu alle posten waarin zij kan zitten. Alle leases samen moeten in die posten passen, hoe zij ook
+zijn verdeeld. De herkomst noemt alleen een balanspost als er één overblijft, en zegt anders ‘Kan in meer dan één balanspost zitten’.
+Dit kwam echt voor: bij **Alphabet 2019–2022** stond de financiële lease stellig in “Accrued Liabilities, Current”.
+De grenzen van die jaren zijn gelijk gebleven.
+
+**Bewijs.**
+
+- 32 nagespeelde vormen, waaronder de routes en leases van eerdere rondes, geven de verwachte grenzen.
+- In 120.000 willekeurige berekeningen (83.229 met een aftrek, ook met meerdere leases en afrondingsverschillen) ligt minstens nooit boven hoogstens.
+- 33 leveringen, 282 boekjaren tegenover de startversie: alleen de band van Netflix 2011, totaal, verandert, zoals hierboven.
+  Geen opgeslagen verslag heeft een afrondingsverschil bij een aftrek.
+- De gevallen 59 en 61 staan als twee regels in de bestaande proef. `check.sh` (413 tests en de types), `architectuur.sh` en
+  `opslagcontrole.sh` (36 van 36) zijn groen.
+- In de browser bekeken: Alphabet 2022 met de echte gegevens. De koppen voor een aftrek en een verschil zijn bekeken met een in de
+  browser ingevoegd voorbeeld van 59–60. Daarmee vervalt het open punt over de niet bekeken kop.
+
+**Blijft open.** Een gewone optelling zonder aftrek volgt bij een afrondingsverschil nog steeds de direct gemelde onderdelen, zoals in de
+startversie. Daar meldt het verslag de lening zelf; dit herstel gaat over saldi.
+
+### Herstel van R3
+
+**R3-F1.** De analyse gebruikt ‘genoeg’ voor precies genoeg of meer: de hoogste verplichting is gelijk aan de kas. De samenvatting in
+[weerbaarheid.tsx](../../../frontend/app/verdienkracht/weerbaarheid.tsx) maakte daar altijd ‘precies genoeg’ van. Zij zegt dat nu alleen
+als beide grenzen gelijk zijn, en anders ‘minstens genoeg’. De fout gold voor elke band, ook zonder afrondingsverschil,
+zoals 60 kas bij hoogstens 60. In de tabel onder ‘Herstel van R2’ lees je bij 61 dus ‘minstens genoeg’. De andere teksten bij de kas
+zeggen alleen ‘genoeg’ en kloppen al.
+
+| Kas en verplichting | Samenvatting in de browser |
+|---|---|
+| 61 bij 60–61 | minstens genoeg: 1,00 tot 1,02 keer |
+| 60 bij 60–60 | precies genoeg: 1,00 keer |
+| 1 bij hoogstens 1 | minstens genoeg: minstens 1,00 keer |
+
+**R3-F2.** Een uitkomst van nul gold als bewijs dat er niets is. Een verschil met het gemelde saldo telt nu mee zodra het saldo
+financiering kan bevatten. Hetzelfde gold omgekeerd: bij een gemeld saldo van nul werd niet naar de onderdelen gekeken.
+Nagespeeld met marge 0,5, voor kort en totaal, op de balans en in de toelichting:
+
+| Onderdelen | Gemeld | Eerst | Nu |
+|---|---|---|---|
+| 40 lening − 40 activa | 1 | 0–0 | hoogstens 1 |
+| 41 lening − 40 activa | 0 | 0–0 | hoogstens 1 |
+| 40 lening − 40 activa | 0 | 0–0 | 0–0 |
+| 100 handelsschuld − 40 activa | 61 | 0–0 | 0–0, want er zit geen financiering in |
+
+**Bewijs.**
+
+- De proeven met 59, 60 en 61 geven dezelfde grenzen als in de vorige ronde.
+- In 90.000 nieuwe willekeurige berekeningen, ook rond nul, ligt minstens nooit boven hoogstens.
+- 33 leveringen en 282 boekjaren geven dezelfde gegevens als de vorige ronde. Geen getoond jaar heeft nu het oordeel ‘genoeg’.
+- De zinnen zijn in de browser bekeken op de kaart van Alphabet, met de bedragen uit de tabel in de browser ingevoegd.
+- Eén regel in de bestaande proef bewaakt het saldo rond nul. `check.sh` (417 tests en de types), `architectuur.sh` en
+  `opslagcontrole.sh` (36 van 36) zijn groen.

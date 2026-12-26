@@ -15,7 +15,7 @@ from ..publicaties import verslagmoment
 from ..xbrl import bereik, verslagnaam
 from . import verplichtingen
 from .rentelast import RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
-from .verplichtingen import MOGELIJK, UITGESLOTEN, ZEKER, Begrippen, Open
+from .verplichtingen import AFTREK, MOGELIJK, UITGESLOTEN, VERSCHIL, ZEKER, Begrippen, Open
 
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
              False: koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]}
@@ -104,13 +104,16 @@ def _nieuwste(verslagen):
 
 def _post(bron, verslag, periode, begrip, bedrag, bronnen=None, **extra):
     """Een bedrag waarmee AIMM rekent, met in `feiten` de oorspronkelijke feiten. `bewerking` zegt hoe het bedrag daaruit volgt."""
-    pub, (start, eind, valuta) = verslag.pub, periode
+    pub, (start, eind, valuta), balans = verslag.pub, periode, bronnen is not None
     bronnen = bronnen or ((begrip, None, verslag.perioden[periode][begrip][0], 1),)
     feiten = [{**_feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (start or "", eind), t, gemeld, valuta),
                "naam": _naam(bron, verslag, t), "teken": 1 if gewicht > 0 else -1,
                **({"onderdeel": lidnaam(lid[1])} if lid else {})} for t, lid, gemeld, gewicht in bronnen]
-    bewerking = ("rest" if extra.pop("rest", None) else "onderdelen" if any(lid for _, lid, *_ in bronnen)
-                 else "som" if len(bronnen) > 1 or bronnen[0][0] != begrip else "teken" if bronnen[0][2] != bedrag else None)
+    bewerking = ("rest" if extra.pop("rest", None) else "verschil" if extra.pop("verschil", None) else "onderdelen" if any(lid for _, lid, *_ in bronnen)
+                 else "som" if len(bronnen) > 1 or bronnen[0][0] != begrip
+                 else None if bronnen[0][2] == bedrag else "teken" if not balans
+                 # Een negatief gemelde balanspost: het gewicht zegt of zij het totaal verhoogt of verlaagt.
+                 else "erbij" if bronnen[0][3] < 0 else "eraf")
     return {"begrip": begrip, "naam": _naam(bron, verslag, begrip), "waarde": str(bedrag), "eenheid": valuta, "feiten": feiten,
             **({"bewerking": bewerking} if bewerking else {}), **extra}
 
@@ -187,9 +190,10 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
         weerlegd |= tegen
         per_soort = {soort: [_post(bron, verslag, stand, d.begrip, d.bedrag, d.bronnen, **_toelichting(d, verslag, bron))
                              for d in sorted(delen, key=lambda d: -d.bedrag) if d.soort == soort]
-            for soort in (ZEKER, MOGELIJK, UITGESLOTEN)}
+            for soort in (ZEKER, MOGELIJK, UITGESLOTEN, AFTREK, VERSCHIL)}
         uit[veld] = {**verplichtingen.band(begrippen, delen, leasebewijs, volledig), "zeker": per_soort[ZEKER],
-                     "mogelijk": per_soort[MOGELIJK], "niet_geteld": per_soort[UITGESLOTEN]}
+                     "mogelijk": per_soort[MOGELIJK], "niet_geteld": per_soort[UITGESLOTEN],
+                     **{soort: per_soort[soort] for soort in (AFTREK, VERSCHIL) if per_soort[soort]}}
         if any(lid for d in delen for _, lid, *_ in d.bronnen):
             uit["per_onderdeel"] = True
         if veld == "totaal" and (verkoop := [d.bedrag for d in delen if d.begrip in begrippen.verkoopgroep]):
@@ -199,10 +203,12 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
 
 def _toelichting(deel, verslag, bron):
     extra = {}
-    if deel.post != deel.begrip:
-        extra["in_post"] = _naam(bron, verslag, deel.post)
+    if (houder := deel.post if deel.post != deel.begrip else deel.saldo):
+        extra["in_post"] = _naam(bron, verslag, houder)
     if deel.rest:
         extra["rest"] = True
+    if deel.soort == VERSCHIL:
+        extra["verschil"] = True
     if deel.in_mogelijk:
         extra["in_mogelijk"] = True
     if deel.soort == MOGELIJK and (breder := sorted(breed for breed, smal in verslag.ankers if smal == deel.begrip)):

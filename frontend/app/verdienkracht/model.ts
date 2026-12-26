@@ -280,12 +280,13 @@ export type Balanspost = {
   ankers?: string[];
   /** De smallere begrippen die volgens het verslag in deze post zitten, zonder eigen bedrag. */
   bevat?: string[];
-  bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
+  bewerking?: "teken" | "erbij" | "eraf" | "verschil" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };
 /** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */
 export type Verplichting = (Open & { zeker?: undefined }) | {
   reden?: undefined; laag: string | null; hoog: string | null; zeker: Balanspost[]; mogelijk: Balanspost[]; niet_geteld: Balanspost[];
+  /** Wat het verslag binnen een post aftrekt. */ aftrek?: Balanspost[]; /** Het gemelde totaal min zijn onderdelen, als die niet gelijk zijn. */ verschil?: Balanspost[];
   uitleg?: string; /** De leases zitten volgens de afleiding van AIMM in de leningen. */ leases_in_leningen?: boolean;
 };
 /** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
