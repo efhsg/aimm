@@ -1,6 +1,6 @@
 # 17 · Beslissing
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -17,7 +17,8 @@ dat de operationele marge minstens 8,3% bleef. In 2024 werd het 8,07% en in
 herstel. Een grens overschrijden is aanleiding om mijn reden opnieuw te bekijken.
 AIMM toetst het cijfer. Of mijn reden nog geldt, beoordeel ik zelf.
 
-Deze stap omvat het eerdere concept Koopreden.
+Deze stap omvat het eerdere concept Koopreden. Beschrijf ook in de roadmap
+dat ik per boekjaar zie of het cijfer binnen mijn grens blijft.
 
 ## Mijn keuze vastleggen
 
@@ -34,7 +35,8 @@ Deze stap omvat het eerdere concept Koopreden.
   zover aanwezig. Een rekenproef blijft als zodanig herkenbaar. Een nieuwe
   berekening vervangt mijn keuze nooit stil. Een afwijkend persoonlijk besluit
   blijft mogelijk en herkenbaar. Zonder koppeling geen afgeleide modeluitkomst.
-- Ik kies één of twee verschillende jaarcijfers met eigen procentgrenzen.
+- Ik kies één of twee verschillende jaarcijfers. Per cijfer kies ik
+  **minstens** of **hoogstens** en bepaal ik mijn procentgrens.
   AIMM stelt geen grens voor. Vooraf zie ik per cijfer de laatste vijf
   beschikbare boekjaren naast mijn grens, de jaren erbuiten en de open jaren.
   Het nieuwste opgeslagen boekjaar van Verdienkracht is het vertrekjaar,
@@ -52,11 +54,11 @@ Deze stap omvat het eerdere concept Koopreden.
 
 ## Welke jaarcijfers tellen
 
-| Model | Minstens | Hoogstens |
-|---|---|---|
-| Onderneming | Operationele marge, rendement op aangewend kapitaal, omzetgroei tegenover het vorige boekjaar | — |
-| Bank | Rendement op eigen vermogen vóór belasting | Kostenratio |
-| Verzekeraar | Groepsrendement vóór belasting, marge op verzekeringsdiensten waar deze maat past | — |
+| Model | Jaarcijfers |
+|---|---|
+| Onderneming | Operationele marge, rendement op aangewend kapitaal, omzetgroei tegenover het vorige boekjaar |
+| Bank | Rendement op eigen vermogen vóór belasting, kostenratio |
+| Verzekeraar | Groepsrendement vóór belasting, marge op verzekeringsdiensten waar deze maat past |
 
 Gebruik de definities, perioden, eenheden en voorbehouden van Verdienkracht.
 Maak de waarde herleidbaar tot het boekjaar en de onderliggende cijfers.
@@ -74,7 +76,10 @@ anders achter afronding verdwijnt.
 
 Toon per toets de waarde van toen, elk later boekjaar en de actuele stand.
 Een herzien vertrekjaar toont beide waarden zonder de oorspronkelijke te
-overschrijven. Een herziening in hetzelfde jaar is geen nieuw boekjaar.
+overschrijven. Voor de stand en telling telt elk later boekjaar één keer,
+met de laatste opgeslagen uitkomst uit Verdienkracht, ook als die open is.
+Wisselt dat jaar door een herziening tussen binnen, buiten en open, markeer
+dan de herziening en toon ook de eerdere waarde of de eerdere status ‘Open’.
 Bewaar de eenmaal getoonde latere jaren bij doorschuiven van het zichtbare
 jaarvenster. Verzin geen cijfers voor gemiste jaren.
 
@@ -87,7 +92,8 @@ jaarvenster. Verzin geen cijfers voor gemiste jaren.
 
 Geen terugval op een ouder gunstig cijfer. Een open of ontbrekend jaar
 onderbreekt de telling. Een eerder jaar buiten de grens blijft zichtbaar na
-herstel. Bij tijdelijk ontbrekende of achterlopende gegevens blijft de laatste
+herstel. Bij een mislukte verversing of tijdelijk ontbrekende of
+achterlopende gegevens blijft de laatste
 bekende stand herkenbaar gedateerd met de bestaande waarschuwing. Openen
 start geen bronvraag. De korte stand in Mijn aandelen en op Beslissing volgt
 bij twee toetsen in volgorde van aandacht **buiten, open, binnen, nog geen
@@ -126,7 +132,12 @@ Gebruik het register en voor NN de vaste lijst via Opslag. Simuleer een
 volgend jaarverslag met een eerst tot het vertrekjaar beperkte en daarna
 volledige analyse van dezelfde levering in een geïsoleerde proef. Dit bewijst
 het gedrag bij nieuwe jaren. Het reconstrueert geen historische publicaties.
-Toets ook met een gecontroleerde herziening en een overgeslagen jaar.
+Toets ook een overgeslagen jaar en gecontroleerde herzieningen van het
+vertrekjaar en een later jaar. Simuleer voor BAC over 2023 eerst een fictief
+rendement van 9% en daarna de [open uitkomst](../../bugfix/.archive/publicatiekeuze-jaar/report.md#acceptatie)
+uit Verdienkracht. Simuleer voor 2024 eerst de kostenratio
+met de oudere inkomsten uit het [bronnenonderzoek](../.archive/03-verdienkracht-banken/bronnenonderzoek.md)
+en daarna de herziene waarde, met 2024 nog steeds als laatste jaar.
 Laat de Loop de uitkomsten en de gebruikte proefopzet in het bouwverslag tonen.
 
 ## Acceptatietest eigenaar
@@ -144,10 +155,19 @@ Laat de Loop de uitkomsten en de gebruikte proefopzet in het bouwverslag tonen.
    tweede notering van dezelfde onderneming en de telefoonweergave.
 3. Controleer in de Loop-proef UNH vanaf 2023, twee jaar op rij buiten de
    grens. Controleer WMT vanaf 2022, nu binnen met 2023 nog zichtbaar.
+   Kies bij WMT na 2023 **verkopen** omdat ik verwacht dat de marge
+   hoogstens 3,9% blijft. Bij herstel naar 4,1677% in 2024 zie ik op
+   Beslissing en in Mijn aandelen “Buiten je grens · bekijk je reden opnieuw”.
    Bij een herzien vertrekjaar blijven toen en nu te onderscheiden. Een
    volgende beslissing bevriest de oude stand.
-4. Toets BAC vanaf 2022 met beide grenzen. In 2023 gaat buiten vóór open,
-   in 2024 open vóór binnen en in 2025 zijn beide binnen. Controleer de
-   reden voor het ontbrekende rendement en de richting van de kostenratio.
+4. Toets BAC vanaf 2022 met beide grenzen. Na herziening van het rendement
+   over 2023 zie ik “Open” met de reden. De 9% blijft herkenbaar als eerdere
+   waarde en telt niet meer mee als jaar buiten de grens. In de korte stand
+   gaat de kostenratio buiten de grens vóór het open rendement.
+   Bij 65,57% in 2024 staat de kostenratio twee jaar op rij buiten de grens.
+   Na herziening naar 63,12% blijft 65,57% herkenbaar als eerdere waarde,
+   eindigt de reeks buiten de grens en gaat open vóór binnen. In 2025
+   zijn beide binnen. Controleer de richting van de kostenratio.
    Controleer bij NN de eigen verzekeringsmarge. Geen handelsadvies.
-5. Controleer de plaats van stap 17 in de roadmap.
+5. Controleer de plaats van stap 17 in de roadmap en of de tekst de
+   cijfervergelijking aan AIMM laat en het oordeel over de reden aan mij.
