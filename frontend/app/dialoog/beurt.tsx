@@ -20,8 +20,9 @@ function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwij
   if (!cijfer) return { reden: "geen gegeven uit het pakket van deze vraag" };
   const gegeven = gegevens?.get(cijfer.id);
   if (gegeven && waardetekst(gegeven.cijfer) !== waardetekst(cijfer)) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
+  const basis = [...gegevens?.values().map(g => g.cijfer) ?? []];
   const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
-    cijfers: [...gegevens?.values().map(g => g.cijfer) ?? [], ...Object.values(verwijzingen)] });
+    begrippen: [...basis, ...Object.values(verwijzingen)].map(c => c.begrip), basis });
   return reden ? { reden } : { doel: { cijfer, gegeven } };
 }
 

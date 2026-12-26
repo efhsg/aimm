@@ -183,3 +183,32 @@ Typecontrole en architectuurcontrole slagen. Er is geen automatische test bijgek
   [≈ 905,6 miljoen aandelen]*. De zin noemt het jaar van het cijfer niet, dus de lezer ziet niet dat het om 2025 gaat.
 - *In 2026 komt de groepswinst met [18.119 miljoen USD → 2025] boven 2025* wordt bevestigd. Deze vorm is gelijk aan R1; het bewijsblok
   toont dat het bedrag van 2025 is.
+
+### Herstel na review 2
+
+Dit deel vervangt wat hierboven staat over onbekende jaren en over het jaar achter een bedrag in een aftrekking.
+
+**Gedeelde aanname.** Beide fouten lazen ontbreken als bewijs. Een jaar of maat die niet in de meegegeven cijfers stond, gold als iets
+wat AIMM niet kent. Het scherm krijgt bij een beurt alleen de cijfers die het antwoord aanwijst. De rest komt uit de vastgelegde basis, en die kan onleesbaar zijn.
+
+| Bevinding | Regel nu | Uitslag |
+|---|---|---|
+| R2-F1 | Alleen de gelezen basis bewijst wat AIMM niet kent, voor het jaar (R1) en voor de maat (R2). Zonder basis geldt de volgorderegel van D4.3. Een jaar verliest zijn voorrang alleen als het ná het laatste vastgelegde jaar van dat begrip komt; een eerder jaar kan buiten de gekozen periode vallen. | *In 2021 …* afgewezen, met en zonder basis. Ook *In 2019 lag de groepswinst met [18.119 → 2025] boven 2025*. |
+| R2-F2 | Een min trekt alleen af als het bedrag er direct vóór staat, eventueel tussen haakjes of met een toelichting tussen haakjes. Een los jaar ertussen telt niet meer. | 18.119 afgewezen, 20.630 bevestigd |
+
+`beurt.tsx` geeft de basis nu apart mee, naast de namen van de begrippen.
+
+**Bewijs.** Startversie en nieuwe versie naast elkaar. *Zonder basis* kreeg de controle alleen de cijfers die de tekst aanwijst.
+
+| Proef | Met basis | Zonder basis |
+|---|---|---|
+| 106 verwijzingen in de opgeslagen antwoorden | 99 naar 103 bevestigd: R1, R2, R3 en de zin van AD.AS over het niveau van 2025 | 100 naar 101: alleen R3 |
+| Nieuw afgewezen | 0 | 0 |
+| 35 zinnen: R1–R3, alle regels uit *Afgewezen blijft*, beide reviewrondes en varianten | Alle met de verwachte uitslag | Alleen zinnen met een aftrekking wijken af van de startversie |
+
+Typecontrole en architectuurcontrole slagen. De onleesbare basis is nagebootst in de proef, niet in de browser.
+
+**Open**
+
+- Is de basis niet te lezen, dan blijven R1 en R2 afgewezen, zoals in de startversie. AIMM kan dan niet aantonen welk jaar of welke maat het niet kent.
+- *[20.630 miljoen USD] in 2021 − [18.119 miljoen USD] in 2025* wijst het tweede bedrag af, zoals in de startversie. Met *(2021)* tussen haakjes is het bevestigd.

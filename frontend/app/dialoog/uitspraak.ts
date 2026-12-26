@@ -121,7 +121,7 @@ function naBedrag(tekst: string): boolean {
   const regel = tekst.split("\n").at(-1)!, [, buiten = regel, binnen = ""] = /^(.*)\(([^()]*)\)\s+$/.exec(regel) ?? [];
   return [buiten, /(?<!\d)(?:19|20)\d{2}\s*$/.test(buiten) ? "" : binnen].some(deel => {
     const bedrag = [...deel.matchAll(LOS_GETAL)].filter(([g]) => !JAARTAL.test(g)).at(-1);
-    return !!bedrag && /^(?:\s+\p{L}+\s+(?:19|20)\d{2})?\s*$/u.test(naEenheid(deel.slice(bedrag.index)));
+    return !!bedrag && !naEenheid(deel.slice(bedrag.index)).trim();
   });
 }
 
@@ -130,13 +130,14 @@ type Stuk = { begin: number; eind: number };
 /** Wat een tekst noemt: een begrip, jaar of munt. */
 type Vermelding = Stuk & { wat: string; /** De andere jaren van dezelfde periode. */ periode?: string[] };
 type Omgeving = { vindplaatsen: Vindplaats[]; /** Het cijfer achter een link van deze beurt. */ cijferVan: (sleutel: string) => Cijfer | undefined;
-  /** Alle vastgelegde cijfers. */ cijfers: Cijfer[] };
+  /** Alle begrippen uit de vastgelegde cijfers. */ begrippen: string[];
+  /** De vastgelegde cijfers zelf, leeg als ze niet te lezen zijn. Alleen zij bewijzen wat AIMM niet kent. */ basis: Cijfer[] };
 /** Hoe een begrip of periode in een tekst staat. */
 type Lezing = {
   noem: (tekst: string) => Vermelding[];
   /** Of alle vermeldingen samen bij het cijfer passen. Zonder uitsluitsel telt de ruimere omgeving. */ past: (genoemd: Vermelding[]) => boolean | undefined;
   /** Of een begrip na het getal volgens het pakket niet bij dit getal kan horen. */ uitgesloten?: (m: Vermelding) => boolean;
-  /** Of een jaar vóór het getal buiten het pakket valt, zoals een komend jaar. */ onbekend?: (m: Vermelding) => boolean;
+  /** Of een jaar vóór het getal na het laatste vastgelegde jaar komt. */ komend?: (m: Vermelding) => boolean;
   /** Alle vermeldingen in de zin gelden samen, zoals bij de periode van een groei. */ heleZin?: boolean;
 };
 
@@ -159,9 +160,9 @@ function getallenIn(plek: Vindplaats, vindplaatsen: Vindplaats[], genoemd: Stuk[
 
 /** Of de omgeving het cijfer tegenspreekt. AIMM leest geen zinnen: bij een getal hoort wat er sinds het vorige getal staat, anders wat er tot het
     volgende staat, en anders wat bij het vorige getal hoort. Dat moet allemaal passen. Alleen het pakket maakt daarop een uitzondering: een
-    begrip erna dat het uitsluit telt niet, en na een jaar dat het niet kent volstaat het eigen jaar direct naast het getal.
+    begrip erna dat het uitsluit telt niet, en na een jaar dat nog moet komen volstaat het eigen jaar direct naast het getal.
     Is er niets toe te wijzen, dan moet de hele zin passen. Pas zonder uitsluitsel in de zin tellen de tabel, een eerdere zin en wat erboven staat. */
-function weerlegd(plek: Vindplaats, { noem, past, uitgesloten, onbekend, heleZin }: Lezing, vindplaatsen: Vindplaats[]) {
+function weerlegd(plek: Vindplaats, { noem, past, uitgesloten, komend, heleZin }: Lezing, vindplaatsen: Vindplaats[]) {
   const { tekst } = plek.blok, genoemd = noem(tekst), { van, tot } = zinVan(plek);
   const binnen = (d: Stuk) => d.begin >= van && d.eind <= tot, hier = genoemd.filter(binnen), getallen = getallenIn(plek, vindplaatsen, genoemd).filter(binnen);
   const koppen = [plek.rij, plek.kolom].map(noem).filter(m => m.length);
@@ -179,7 +180,7 @@ function weerlegd(plek: Vindplaats, { noem, past, uitgesloten, onbekend, heleZin
     if (g === plek) { ervoor = voor; break; }
   }
   // Een jaar na het getal telt hier alleen bij het laatste getal; anders kan het bij het volgende horen.
-  if (onbekend && ervoor.some(onbekend) && ervoor.every(m => onbekend(m) || past([m]))
+  if (komend && ervoor.some(komend) && ervoor.every(m => komend(m) || past([m]))
     && hier.some(m => !m.periode?.length && ernaast(m) && past([m]) && (m.begin < plek.begin || getallen.at(-1) === plek))) return false;
   const inZin = hier.length ? past(bij.length ? bij : hier) : undefined;
   if (inZin !== undefined) return !inZin;
@@ -250,7 +251,7 @@ const jaren = (tekst: string): Vermelding[] => [...tekst.matchAll(/(?<!\d)(?:19|
 /** Wat tussen de jaren van één periode of vergelijking staat. */
 const PERIODE = /^\s*(?:[-–/→]|naar|en|tegen(?:over)?|tot(?: en met)?|t\/m)\s*$/;
 /** Een cijfer over een periode heeft een begin- en eindjaar. Een los begin- of eindjaar geeft geen uitsluitsel. */
-function anderJaar(plek: Vindplaats, { begrip, jaar, tekst }: Cijfer, { vindplaatsen, cijferVan, cijfers }: Omgeving) {
+function anderJaar(plek: Vindplaats, { begrip, jaar, tekst }: Cijfer, { vindplaatsen, cijferVan, basis }: Omgeving) {
   const periode = jaren(jaar).map(j => j.wat), reeks = periode.length > 1 && periode[0] !== periode.at(-1);
   // Een dividend of slotkoers heeft zelf een datum. De periode van de grafiek ernaast zegt daar niets over.
   const datum = [begrip, reeks ? tekst : ""].map(t => [...new Set(jaren(t).map(j => j.wat))]);
@@ -264,14 +265,14 @@ function anderJaar(plek: Vindplaats, { begrip, jaar, tekst }: Cijfer, { vindplaa
     if (genoemd.some(m => !over.includes(m.wat))) return false;
     return over.every(j => genoemd.some(m => m.wat === j)) || undefined;
   };
-  // Van een jaar waarin AIMM dit begrip niet kent, zoals een komend jaar, kan het bedrag niet zijn.
-  const bekend = new Set(cijfers.filter(c => kern(c.begrip) === kern(begrip)).flatMap(c => jaren(`${c.begrip} ${c.jaar}`)).map(j => j.wat));
-  const onbekend = (m: Vermelding) => !bekend.has(m.wat);
+  // Van een jaar na het laatste vastgelegde kan het bedrag niet zijn. Een eerder jaar kan buiten de gekozen periode vallen.
+  const laatste = basis.filter(c => kern(c.begrip) === kern(begrip)).flatMap(c => jaren(`${c.begrip} ${c.jaar}`)).map(j => j.wat).sort().at(-1);
+  const komend = (m: Vermelding) => laatste !== undefined && m.wat > laatste;
   // Delen jaarbedragen van één begrip een periode, dan staan ze in volgorde van tijd.
   const { van, tot } = zinVan(plek), inPeriode = noem(plek.blok.tekst).some(m => m.periode.length && m.begin >= van && m.eind <= tot);
   const jaarbedragen = vindplaatsen.filter(v => v.blok === plek.blok && v.begin >= van && v.eind <= tot).map(v => cijferVan(v.sleutel)).filter(c => c?.begrip === begrip).map(c => c!.jaar);
   const verwisseld = inPeriode && jaarbedragen.some((j, i) => i > 0 && j < jaarbedragen[i - 1]!);
-  if (!(eigen ?? periode).length || !verwisseld && !weerlegd(plek, { noem, past, onbekend, heleZin: !!over }, vindplaatsen)) return undefined;
+  if (!(eigen ?? periode).length || !verwisseld && !weerlegd(plek, { noem, past, komend, heleZin: !!over }, vindplaatsen)) return undefined;
   return `de verwijzing gaat over ${jaar || begrip}, hier staat een ander jaar of een andere periode`;
 }
 
@@ -285,7 +286,7 @@ const GEWOON = new Set(["verschil", "gemiddelde", "koers"]);
 function anderBegrip(plek: Vindplaats, cijfer: Cijfer, eenheidZegtGenoeg: boolean, omgeving: Omgeving) {
   if (eenheidZegtGenoeg) return undefined;
   const eigen = kern(cijfer.begrip);
-  const namen = [...new Set(omgeving.cijfers.map(c => kern(c.begrip)))].filter(n => n === eigen || !GEWOON.has(n)).sort((a, b) => b.length - a.length);
+  const namen = [...new Set(omgeving.begrippen.map(kern))].filter(n => n === eigen || !GEWOON.has(n)).sort((a, b) => b.length - a.length);
   const vorm = (naam: string) => naam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s*\/\s*/g, "\\s*\\/\\s*").replace(/[\s-]+/g, "[\\s-]+").replace(/^netto\[\\s-\]\+/, "(?:netto[\\s-]*)?").replace(/^winst\b/, "(?:verwaterde\\s+)?winst");
   const zoek = new RegExp(`(?<!\\p{L})(?:${[...namen.map(n => `(${vorm(n)})`), "(wpa|winst\\s*/\\s*aandeel)", "((?:netto)?winst)", "(per aandeel)"].join("|")})(?!\\p{L})`, "giu");
   const wat = [...namen, "winst per aandeel", "winst", "per aandeel"];
@@ -313,7 +314,7 @@ function anderBegrip(plek: Vindplaats, cijfer: Cijfer, eenheidZegtGenoeg: boolea
     return [schaal, munt && !/^(?:aandelen|keer)$/.test(munt) ? "geld" : munt].join(" ").trim();
   };
   const uitgesloten = (m: Vermelding) => {
-    const maten = omgeving.cijfers.filter(c => kern(c.begrip) === m.wat).map(maat).filter(Boolean);
+    const maten = omgeving.basis.filter(c => kern(c.begrip) === m.wat).map(maat).filter(Boolean);
     return maten.length > 0 && !maten.includes(maat(cijfer));
   };
   return weerlegd(plek, { noem, past, uitgesloten }, omgeving.vindplaatsen) ? `de verwijzing gaat over ${cijfer.begrip}, hier staat een ander begrip` : undefined;
