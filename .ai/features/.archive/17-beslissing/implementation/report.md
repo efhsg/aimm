@@ -136,3 +136,69 @@ Bij een tweede weigering blijven ook eerder vastgestelde wijzigingen staan tot b
 - Valt een jaar tijdelijk weg en komt het terug, dan blijven beide wisselingen bij dat jaar staan.
 - Het besluit staat niet in het cijferpakket en niet in een gesprek.
 - De roadmaptekst van stap 17 voldeed al aan de spec en is niet gewijzigd; de status staat nog op “gereviewd”.
+
+<!-- promptmanager-loop-run-trace run=819 -->
+## Runspoor AIMM #224
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #224 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #224
+- Keten: `Implementation`
+- Branch: `delivery/run-819-17-beslissing` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `1793ebdc272f`, spec `6f1b142a011b`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-26 14:23:54 na een positieve acceptatieproef (item #14122) en het oordeel van de Supervisor (item #14123).
+- Releasecommit: `354bdfc54c36`
+- Mergecommit: `ca28db116f81`
+- Gedeployde commit: `ca28db116f81`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1793ebdc272f`, spec `6f1b142a011b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1793ebdc272f`, spec `6f1b142a011b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1793ebdc272f`, spec `6f1b142a011b`
+- Eerdere controlerondes: 5
+
+### Hoofdbranch
+
+- Hoofdbranch `faec7b96e41d` samengevoegd vóór de review: merge `940bb7014389`
+- Controles op het samengevoegde resultaat (item #14101): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `e94a9e2633cc`, spec `6f1b142a011b`, bevindingen: 4
+  - hoog: Bij een wijziging van boekjaareinde kan een kort overgangsboekjaar buiten de jaarreeks vallen en berekent de nieuwe toets toch groei tussen opeenvolgende jaarnummers, zoals bevestigd met de omzetbedragen van AD.AS en twee geldige jaarperioden van 1 oktober 2023 tot 30 september 2024 en 30 december …
+  - hoog: De lijst koppelt standen uitsluitend aan het onveranderlijke aandeelnummer en behoudt oude standen tijdens laden en na een laadfout, waardoor na een beurswissel de keuze van de vorige notering bij de nieuwe kan staan en bij een wissel in een tweede browservenster zelfs een geslaagde standopvraag de…
+  - middel: Bij een wisseling van rapportagevaluta blijft de groeitoets terecht open, maar ‘Bekijk bedragen’ gebruikt voor beide omzetposten de valuta van het nieuwste jaar, waardoor in een proef met USD in 2024 en EUR in 2025 het oude dollarbedrag als eurobedrag verschijnt en de belegger de breuk verkeerd kan…
+  - middel: Wanneer een nieuwe publicatie het bedrijfsresultaat van het vertrekjaar herziet van rechtstreeks gerapporteerd naar afgeleid, toont het scherm de herziene waarde maar sluit het die uit van de lijst met beperkingen, waardoor de belegger bij het heroverwegen van zijn reden de gewijzigde vergelijkbaar…
+  - Tegelijk met de controles (item #14072): controles green in 95 s, review in 126 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `58c3ad007d99`, spec `6f1b142a011b`, bevindingen: 2
+  - hoog: De nieuwe tolerantie accepteert elk gat of elke overlap van minder dan zeven dagen, waardoor bij een overgang van kalenderjaar naar wekenjaar met de echte AD.AS-omzetten en een aangepast jaareinde op 31 december 2024 tegenover een start op 30 december 2024 ondanks twee dubbel getelde dagen zonder v…
+  - middel: Wanneer het vertrekjaar door een verschoven of verkorte jaarreeks het oudste zichtbare jaar wordt, verwerpt '\_verwerk' bij gelijke waarde alle gewijzigde onderbouwing vóór de herzieningscontrole, waardoor in de proef met AD.AS 2025 de overgang naar een afgeleid bedrijfsresultaat onzichtbaar bleef e…
+  - Tegelijk met de controles (item #14079): controles green in 114 s, review in 121 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `3eb6ac8f4a29`, spec `6f1b142a011b`, bevindingen: geen bevindingen
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `3f309bcf040c`, spec `6f1b142a011b`, bevindingen: 1
+  - middel: Als in een tweede venster zowel de jaarcijfers zijn ververst als een ander besluit is vastgelegd, meldt de server eerst het besluitconflict en onderdrukt de nieuwe waarschuwing daarna de aangetoonde versiewijziging, waardoor de belegger bij opnieuw vastleggen ongemerkt een andere grondslag kan acce…
+  - Tegelijk met de controles (item #14101): controles green in 89 s, review in 32 s
+- Reviewronde 5: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `7371d916a0cc`, spec `6f1b142a011b`, bevindingen: 1
+  - middel: Bij terugkeer van Prijs kan de belegger al vastleggen terwijl het scherm opnieuw laadt, en wanneer het leesantwoord vóór de weigering binnenkomt wist de 409-afhandeling beide vastgestelde wijzigingen, waardoor in de nagebootste UNH-proef na de hertoets alleen het besluitconflict zichtbaar bleef en …
+  - Tegelijk met de controles (item #14108): controles green in 95 s, review in 44 s
+- Reviewronde 6: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `1793ebdc272f`, spec `6f1b142a011b`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14115): controles green in 89 s, review in 31 s
+
+### Acceptatieproeven
+
+- Versie `b1c0815f5565`: AFKEUREN
+- Versie `354bdfc54c36`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

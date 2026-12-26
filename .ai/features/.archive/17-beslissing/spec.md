@@ -1,6 +1,6 @@
 # 17 · Beslissing
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -23,12 +23,12 @@ dat ik per boekjaar zie of het cijfer binnen mijn grens blijft.
 ## Mijn keuze vastleggen
 
 - Ik kies zelf **kopen, houden, verkopen of afwachten**. Geen voorselectie
-  uit de modelzone van [15](../.archive/15-persoonlijke-prijsgrenzen/spec.md).
+  uit de modelzone van [15](../15-persoonlijke-prijsgrenzen/spec.md).
   Ik beschrijf in eigen woorden waarom, inclusief een eventuele voorwaarde.
   Ook zonder bezit of berekende waardering kan ik een beslissing vastleggen.
   Keuze, niet-lege reden en minstens één toets zijn nodig. Er volgt geen order.
 - Ik kan desgewenst één al bewaarde berekening van **dezelfde notering** uit
-  [14](../.archive/14-economische-waarde/spec.md)–[16](../.archive/16-positiegrootte/spec.md)
+  [14](../14-economische-waarde/spec.md)–[16](../16-positiegrootte/spec.md)
   als onderbouwing kiezen. Vóór en na bewaren zie ik welke, met naam, datum,
   koers en horizon voor zover bekend. Ik kan die specifieke berekening
   terugzien met haar prijsgrenzen, zone, positielimiet en beperkingen voor
@@ -102,9 +102,9 @@ verloop, de grens en de stand ook op een telefoon leesbaar zonder kleur.
 
 ## Grenzen
 
-Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md), het
-[rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md) A.10 en
-het [ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij.
+Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md), het
+[rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md) A.10 en
+het [ontwerp](../../../../docs/ontwerp/design.md). Werk het ontwerp bij.
 Opslag bewaart besluiten los van broncache en leveringen. Analyse bepaalt
 de stand uit vastgelegde keuzes en opgeslagen cijfers. Rapportage toont die.
 Duiding leest of wijzigt geen besluit. Geen nieuwe bron, meldingen buiten
@@ -134,9 +134,9 @@ volledige analyse van dezelfde levering in een geïsoleerde proef. Dit bewijst
 het gedrag bij nieuwe jaren. Het reconstrueert geen historische publicaties.
 Toets ook een overgeslagen jaar en gecontroleerde herzieningen van het
 vertrekjaar en een later jaar. Simuleer voor BAC over 2023 eerst een fictief
-rendement van 9% en daarna de [open uitkomst](../../bugfix/.archive/publicatiekeuze-jaar/report.md#acceptatie)
+rendement van 9% en daarna de [open uitkomst](../../../bugfix/.archive/publicatiekeuze-jaar/report.md#acceptatie)
 uit Verdienkracht. Simuleer voor 2024 eerst de kostenratio
-met de oudere inkomsten uit het [bronnenonderzoek](../.archive/03-verdienkracht-banken/bronnenonderzoek.md)
+met de oudere inkomsten uit het [bronnenonderzoek](../03-verdienkracht-banken/bronnenonderzoek.md)
 en daarna de herziene waarde, met 2024 nog steeds als laatste jaar.
 Laat de Loop de uitkomsten en de gebruikte proefopzet in het bouwverslag tonen.
 
