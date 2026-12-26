@@ -1,11 +1,11 @@
 # 16 · Positiegrootte
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
 Hoe groot mag mijn belang zijn als het tegenzit? Op **Prijs**, bij de berekening
-van [15](../.archive/15-persoonlijke-prijsgrenzen/spec.md), kies ik expliciet
+van [15](../15-persoonlijke-prijsgrenzen/spec.md), kies ik expliciet
 één van mijn vier scenario’s als stresspad. Ik zie wat ik op dat pad per aandeel
 verlies, welk deel van mijn portefeuille ik maximaal in dit aandeel kan hebben
 en welke van mijn twee grenzen dat bepaalt. Vul ik mijn huidige belang in, dan
@@ -25,7 +25,7 @@ Ik zit er 1,29 procentpunt boven. Dit zijn fictieve aannames.
   na de laatste uitkering in de rekenvaluta. Verwijs voor de onderbouwing naar
   het pad en de verkoopkeuze. Ik herken een ontbrekende of verouderde motivering.
   Geen vooraf gekozen stresspad, ook niet bij een oudere waardering.
-- Ik zie de persoonlijke normen uit het [rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md)
+- Ik zie de persoonlijke normen uit het [rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md)
   A.10. Begin met 4% verliesbudget en 10% concentratiegrens. Ik kan ze per
   berekening veranderen en zie de gebruikte waarden terug. Beide en het
   optionele huidige belang zijn percentages van de huidige portefeuillewaarde,
@@ -45,7 +45,7 @@ Ik zit er 1,29 procentpunt boven. Dit zijn fictieve aannames.
 
 ## Rekening en grenzen
 
-Gebruik de ongeronde gegevens van [14](../.archive/14-economische-waarde/spec.md)
+Gebruik de ongeronde gegevens van [14](../14-economische-waarde/spec.md)
 en 15. De expliciete rol als stresspad staat los van de kansen voor verwacht
 rendement, ook bij nul gewicht of ontbrekende gewichten. De stresskeuze, het
 huidige belang en de limieten veranderen geen gewichten, prijsgrenzen,
@@ -76,8 +76,8 @@ of verkoopaanname rekent wel door in alle afhankelijke uitkomsten.
    niet vervallen. Een ontbrekende of verouderde stressonderbouwing laat
    hoogstens een herkenbaar voorwaardelijke proef toe.
 
-Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md) en het
-[ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij. Geen nieuwe
+Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md) en het
+[ontwerp](../../../../docs/ontwerp/design.md). Werk het ontwerp bij. Geen nieuwe
 bron of wijziging van jaarcijfers. De bestaande voorrang blijft gelden:
 passende directe standaardpost in XBRL eerst, alleen bij ontbreken of bewezen
 ongeschiktheid een eenduidig onderbouwde afleiding, anders open.
@@ -88,8 +88,8 @@ transacties, inflatie-invoer of persoonlijk koopbesluit. Dat besluit volgt bij 1
 
 Op 26 december 2026 via Opslag met AD.AS op `a33b2e1`. De levering voor 2025
 geeft 92.352 miljoen EUR omzet en 3.605 miljoen kas. Gebruik de
-[vaste invoer van 14](../.archive/14-economische-waarde/spec.md#bronproef)
-en de [vijfjaarsproef van 15](../.archive/15-persoonlijke-prijsgrenzen/spec.md#bronproef).
+[vaste invoer van 14](../14-economische-waarde/spec.md#bronproef)
+en de [vijfjaarsproef van 15](../15-persoonlijke-prijsgrenzen/spec.md#bronproef).
 Toetskoers €36,52 op 24 december 2026. Gebruik hier fictieve gewichten
 0, 25, 60 en 15 in de volgorde negatief, tegenvaller, basis en positief.
 Neem voor alle paden vervolgwaarde, behalve waar hieronder een eigen prijs staat.
