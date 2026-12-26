@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–13, D1, D2 en D4–D4.3.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–14, D1, D2 en D4–D4.3.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -43,10 +43,16 @@ De specialist weegt de bestaande kaarten, waaronder 08, en benoemt apart hoe ste
 De [inhoudsproeven van 08 en 12](onderzoek/klant-en-kwaliteit-acceptatie.md) vullen de
 [browserproef](../.ai/features/.archive/12-kwaliteitsoordeel/report.md) aan.
 
+[14 · Economische waarde en prijsoordeel](../.ai/features/.archive/14-economische-waarde/spec.md)
+staat live onder **Prijs → Is de koers verdedigbaar?** De [bouwproef](../.ai/features/.archive/14-economische-waarde/report.md)
+vergelijkt vier scenario’s met de vereiste marge. Na een onvolledig jaar kan een
+[aantoonbaar tekort](../.ai/bugfix/tekort-na-onvolledig-jaar/report.md) nog als open verschijnen.
+
 ## Volgorde
 
-1. Eerst 14, daarna 15–17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
-   Weeg 07j opnieuw na 14. Claude als keuze in de dialoog heeft nog geen spec.
+1. Eerst 15 met de scenario’s van 14, daarna 16 en 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+2. Advies na 14 is om 07j later te doen. De verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
+   Claude als keuze in de dialoog heeft nog geen spec.
 
 Erwin kiest na elke stap wat volgt.
 
@@ -201,7 +207,7 @@ en hoeveel extra operationele winst levert die groei later op?
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 13 · [Vereiste groei](../.ai/features/.archive/13-vereiste-groei/spec.md) | Welke groei vraagt de koers? | Ik zie bij een rendementseis van 7%, 8%, 9% en 10% hoeveel de kas per aandeel blijvend moet groeien om de koers te verklaren. Ik vergelijk dat met de eigen groei en zie wanneer blijvende groei niet volstaat. Gebouwd. Bij een open beurswaarde blijven de eigen groei en het deel zonder groei zichtbaar waar de winst dat toelaat. |
-| 14 · [Economische waarde en prijsoordeel](../.ai/features/.archive/14-economische-waarde/spec.md) (gereviewd) | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
+| 14 · [Economische waarde en prijsoordeel](../.ai/features/.archive/14-economische-waarde/spec.md) (gebouwd) | Is de koers verdedigbaar gezien wat het bedrijf kan waarmaken? | Ik zie de onderbouwing van de kapitaalkosten en welke groei of marge de koers dan vraagt. In hetzelfde model vergelijk ik die koersvereiste met mijn onderbouwde scenario’s en hun economische waarde. Ik zie of de benodigde groei financierbaar is, of de financiering sluit en hoe minder concurrentievoordeel de duurzame winst, het rendement op nieuwe investeringen en het prijsoordeel beïnvloedt. |
 
 **De open beurswaarde is hersteld op 25 december 2026.** AIMM vraagt geen bewijs meer van één soort aandelen,
 maar rekent na of het aantal gewone aandelen compleet is. Het aantal uit winst en winst per aandeel staat
@@ -253,7 +259,7 @@ voor modus 1, zichtbaar gescheiden van feiten.
 
 Begin bij reguliere ondernemingen. Gebruik de [bestaande definities](theorie/ondernemingen/doel-en-gegevens.md)
 en het [rekenkader](theorie/ondernemingen/rekenkader.md). De eerste prijsstap vraagt om
-een definitie van prijs, winstbasis en actualiteit. Werk de waarderingsaannames uit bij stap 14.
+een definitie van prijs, winstbasis en actualiteit. Stap 14 legt de waarderingsaannames per berekening vast.
 Voor [banken](theorie/banken/rekenkader.md) en [verzekeraars](theorie/verzekeraars/rekenkader.md)
 blijft Verdienkracht beschikbaar. Breid per vraag uit zodra de maatstaf voor dat bedrijfsmodel past.
 
