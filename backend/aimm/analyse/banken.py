@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from .herkomst import formule, met
 from .rendement import met_rendement, vermogen
-from .toetscijfer import per_jaar, punt, voorbehouden
+from .toetscijfer import per_jaar, punt
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
@@ -53,13 +53,12 @@ def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
     def rendement(rij):
         cijfer = rij["kapitaal"]["rendement"]
-        return punt(cijfer, rij, [("Resultaat vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))],
-                    voorbehouden(cijfer))
+        return punt(cijfer, rij, [("Resultaat vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
 
     def kostenratio(rij):
-        cijfer = {"waarde": rij["ratio"]} if "ratio" in rij else {"reden": rij.get("reden")}
+        cijfer = {**({"waarde": rij["ratio"]} if "ratio" in rij else {"reden": rij.get("reden")}), "breuk": rij.get("breuk"), "voorbehoud": rij.get("voorbehoud")}
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("ratio", rij),
-                    [("Bedrijfskosten", rij, ("kosten",)), ("Totale inkomsten", rij, ("inkomsten",))], voorbehouden(rij))
+                    [("Bedrijfskosten", rij, ("kosten",)), ("Totale inkomsten", rij, ("inkomsten",))])
 
     jaren = analyse["jaren"]
     return {"rendement": per_jaar(jaren, "Rendement op eigen vermogen vóór belasting", "resultaat vóór belasting / gemiddeld eigen vermogen × 100%", rendement),

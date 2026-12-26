@@ -71,12 +71,15 @@ def _punten(besluit, maat, cijfers):
 
 def _verwerk(oud, nieuw, toets):
     """Het punt dat nu geldt. Wisselt de status, dan blijft wat er eerst stond erbij staan."""
-    schoon = _schoon(nieuw)
     if oud is None:
-        return schoon
-    # Het oudste jaar van het venster mist zijn voorganger. Wat daardoor wegvalt, is geen herziening.
-    if nieuw.get("zonder_voorganger") or nieuw.get("oudste") and _gelijk(oud, nieuw):
-        return oud
+        return _schoon(nieuw)
+    # Het oudste jaar van het venster mist zijn voorganger. Wat alleen naast die voorganger vast te stellen is, blijft zoals het was;
+    # al het andere volgt de cijfers van nu.
+    if nieuw.get("oudste"):
+        nieuw = {**nieuw, "overgang": oud.get("overgang", [])}
+    if nieuw.get("zonder_voorganger") and _zelfde_bedrag(oud, nieuw):
+        nieuw = {**{k: v for k, v in nieuw.items() if k != "reden"}, **{k: oud[k] for k in ("waarde", "reden") if k in oud}, "posten": nieuw["posten"][:1] + oud["posten"][1:]}
+    schoon = _schoon(nieuw)
     eerder = list(oud.get("eerder", ()))
     if _status(oud, toets) != _status(nieuw, toets):
         eerder.append({k: oud[k] for k in ("jaar", "waarde", "reden", "opgehaald_op") if k in oud})
@@ -87,6 +90,14 @@ def _schoon(punt):
     return {k: v for k, v in punt.items() if k not in ("oudste", "zonder_voorganger")}
 
 
+def _zelfde_bedrag(oud, nieuw):
+    """Staat het eigen bedrag van dit jaar, de eerste post, nog zoals het in de oude uitkomst telde?"""
+    def eigen(punt):
+        post = punt["posten"][0] if punt["posten"] else {}
+        return post.get("bedrag") and Decimal(post["bedrag"]), post.get("valuta"), punt.get("start"), punt.get("datum")
+    return eigen(oud) == eigen(nieuw)
+
+
 def _gelijk(een, ander):
     if "waarde" in een and "waarde" in ander:
         return Decimal(een["waarde"]) == Decimal(ander["waarde"])
@@ -95,7 +106,11 @@ def _gelijk(een, ander):
 
 def _herzien(besluit, toen, nu):
     """Een andere waarde, of dezelfde waarde met een ander voorbehoud of op een andere grondslag."""
-    return not _gelijk(nu, toen) or nu.get("beperkingen", []) != toen.get("beperkingen", []) or nu.get("grondslag", besluit["grondslag"]) != besluit["grondslag"]
+    return not _gelijk(nu, toen) or _voorbehouden(nu) != _voorbehouden(toen) or nu.get("grondslag", besluit["grondslag"]) != besluit["grondslag"]
+
+
+def _voorbehouden(punt):
+    return [*punt.get("overgang", ()), *punt.get("beperkingen", ())]
 
 
 def _status(punt, toets):
@@ -132,7 +147,7 @@ def _op_rij(later):
 
 
 def _toon(punt, toets, naast=None):
-    uit = {**punt, "stand": _status(punt, toets)}
+    uit = {**{k: v for k, v in punt.items() if k != "overgang"}, "beperkingen": _voorbehouden(punt), "stand": _status(punt, toets)}
     if "waarde" in punt:
         uit["getoond"] = _afgerond(punt["waarde"], toets["grens"], (naast or {}).get("waarde"))
     if "eerder" in punt:

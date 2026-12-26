@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from .herkomst import formule
 from .rendement import met_maten, rendement, vermogen
-from .toetscijfer import per_jaar, punt, voorbehouden
+from .toetscijfer import per_jaar, punt
 from .vergelijking import jaarcontext
 
 
@@ -97,12 +97,12 @@ def toetscijfers(analyse):
     def rendement(rij):
         cijfer = rij["kapitaal"]["rendement"]
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("rendement", rij),
-                    [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))], voorbehouden(cijfer))
+                    [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
 
     def marge(rij):
         cijfer = rij["kapitaal"]["marge"]
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("marge", rij),
-                    [("Verzekeringsresultaat", rij, ("verzekeringsresultaat",)), ("Verzekeringsopbrengsten", rij, ("verzekeringsopbrengsten",))], voorbehouden(cijfer))
+                    [("Verzekeringsresultaat", rij, ("verzekeringsresultaat",)), ("Verzekeringsopbrengsten", rij, ("verzekeringsopbrengsten",))])
 
     jaren = analyse["jaren"]
     return {"rendement": per_jaar(jaren, "Groepsrendement vóór belasting", "winst vóór belasting / gemiddeld eigen vermogen × 100%", rendement),

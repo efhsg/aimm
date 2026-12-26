@@ -20,15 +20,16 @@ def lengteverschil(eerder, later):
 
 def sluit_niet_aan(eerder, later):
     """Waarom twee opeenvolgende boekjaren niet op elkaar aansluiten, of None. Een wijziging van het boekjaareinde laat een
-    overgangsperiode weg of telt haar dubbel, ook als de jaartallen doorlopen. Een verschuiving van minder dan een week hoort
-    bij een boekjaar van 52 of 53 weken."""
+    overgangsperiode weg of telt haar dubbel, ook als de jaartallen doorlopen. Ook een jaar van 52 of 53 weken begint op de dag
+    na het vorige; zijn andere lengte meldt `lengteverschil`."""
     if not eerder.get("datum") or not later.get("start"):
-        return None
+        return "Of de boekjaren op elkaar aansluiten, is niet vast te stellen: een begin- of einddatum ontbreekt."
     eind, begin = date.fromisoformat(eerder["datum"]), date.fromisoformat(later["start"])
     tussen = (begin - eind).days - 1
-    if abs(tussen) < 7:
+    if not tussen:
         return None
-    wat = f"Daartussen ontbreken {tussen} dagen" if tussen > 0 else f"Zij overlappen {-tussen} dagen"
+    dagen = "1 dag" if abs(tussen) == 1 else f"{abs(tussen)} dagen"
+    wat = f"Daartussen {'ligt' if tussen == 1 else 'liggen'} {dagen}" if tussen > 0 else f"Zij overlappen {dagen}"
     return (f"De boekjaren sluiten niet aan: het ene loopt tot en met {eind:%d-%m-%Y}, het volgende begint op {begin:%d-%m-%Y}. "
             f"{wat}, dus dit is geen groei over één jaar.")
 

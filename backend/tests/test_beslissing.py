@@ -46,10 +46,22 @@ def test_een_herziening_wist_het_eerdere_oordeel_niet_en_oude_cijfers_veranderen
     assert (achter["stand"], achter["achter"], achter["bijgewerkt_met"]) == ("buiten", True, "t/m 2023")
 
 
+def test_het_oudste_jaar_toont_een_nieuw_voorbehoud_en_verliest_de_overgang_niet():
+    def cijfers(jaren, beperkingen, **oudste):
+        c = _cijfers(jaren)
+        c["maten"]["marge"]["punten"][-1] |= {"beperkingen": beperkingen, "overgang": [] if oudste else ["Breuk."], **oudste}
+        return c
+
+    for beperkingen, nu in ((["Afgeleid."], ["Breuk.", "Afgeleid."]), ([], None)):
+        toets = _volg("minstens", "4", cijfers({2024: "5", 2025: "5"}, []), cijfers({2025: "5"}, beperkingen, oudste=True))["toetsen"][0]
+        assert (toets["vertrek_nu"] and toets["vertrek_nu"]["beperkingen"]) == nu
+
+
 def test_een_wijziging_van_boekjaareinde_is_geen_groei_over_een_jaar():
     def groei(eind, begin):
         vorige = {"jaar": 2024, "omzet": "100", "valuta": "EUR", "start": "2023-10-01", "datum": eind}
         return omzetgroei([vorige, vorige | {"jaar": 2025, "omzet": "103", "start": begin, "datum": "2025-12-28"}])
 
-    assert "2025" in groei("2024-09-30", "2024-12-30")["redenen"]
+    for eind in ("2024-09-30", "2024-12-31", "2024-12-28"):
+        assert "2025" in groei(eind, "2024-12-30")["redenen"]
     assert "2025" in groei("2024-12-29", "2024-12-30")["jaren"]

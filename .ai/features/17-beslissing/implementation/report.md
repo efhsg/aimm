@@ -56,17 +56,40 @@ De eerste drie fouten kwamen uit dezelfde soort aanname: een nummer of een buurr
 
 | Bevinding | Aanname en waar zij besliste | Nu | Proef |
 |---|---|---|---|
-| R1-F1 | Opeenvolgende jaarnummers sluiten aan. Besliste in de jaargroei van `kerncijfers.py`, dus op Beslissing en in de omzetgroei op Verdienkracht | De data van beide omzetperioden beslissen. Vanaf zeven dagen gat of overlap blijft de groei open met de reden; 52 en 53 weken blijven geldig | AD.AS met 2024 van 1 oktober 2023 t/m 30 september 2024: “Open”, 90 dagen ontbreken. Ongewijzigd: 3,35%, binnen |
+| R1-F1 | Opeenvolgende jaarnummers sluiten aan. Besliste in de jaargroei van `kerncijfers.py`, dus op Beslissing en in de omzetgroei op Verdienkracht | De data van beide omzetperioden beslissen. Begint het nieuwe boekjaar niet op de dag na het vorige, dan blijft de groei open met de reden; 52 en 53 weken blijven geldig | AD.AS met 2024 van 1 oktober 2023 t/m 30 september 2024: “Open”, 90 dagen ertussen. Ongewijzigd: 3,35%, binnen |
 | R1-F2 | Een aandeelnummer staat voor een notering. Besliste in de lijst en in `/api/v1/beslissingen` | De server noemt per aandeel ISIN en code; de lijst toont een stand alleen als beide kloppen. Oude standen vervallen bij laden en na een fout. Wijkt de lijst af van de server, dan leest zij zich opnieuw | Verouderde ticker AHOG.XETRA: geen stand bij de oude ticker, daarna AD.AS met zijn eigen besluit. Bij een fout geen standen, wel de melding |
 | R1-F3 | Alle bedragen onder een cijfer hebben de valuta van het nieuwste jaar. Besliste in `toetscijfer.py`, voor elk model | Elk bedrag draagt de valuta van zijn eigen bronpost | 2024 in USD en 2025 in EUR: 89.356 miljoen USD naast 92.352 miljoen EUR, groei open |
-| R1-F4 | Alleen een andere waarde is een herziening, en voorbehouden horen bij het punt van toen. Besliste in `beslissing.py` en op het scherm | Ook een ander voorbehoud of een andere grondslag telt. “Bij je besluit beperkt” en “Nu beperkt” staan apart | AD.AS 2025 van gerapporteerd naar afgeleid, bij 3,60%: het scherm toont “Nu beperkt 2025” naast 3,84% van toen. Bij gelijke waarde is de herziening alleen in het antwoord van de analyse gecontroleerd |
+| R1-F4 | Alleen een andere waarde is een herziening, en voorbehouden horen bij het punt van toen. Besliste in `beslissing.py` en op het scherm | Ook een ander voorbehoud of een andere grondslag telt. “Bij je besluit beperkt” en “Nu beperkt” staan apart | AD.AS 2025 van gerapporteerd naar afgeleid, bij 3,60%: het scherm toont “Nu beperkt 2025” naast 3,84% van toen. Gelijke waarde: zie de tweede ronde |
 
 De perioden, valuta en vaststelling in deze proeven zijn aangepast in een kopie van de echte AD.AS-cijfers. De verouderde lijst en de laadfout zijn in de browser nagebootst.
 De bronproeven hierboven zijn op deze versie herhaald voor UNH, WMT, BAC, NN en de omzetgroei van AD.AS, met dezelfde uitkomsten;
 bij UNH zonder de proeven met een ontbrekend jaar, achterlopende cijfers en een verschoven venster.
 Geen van de 36 leveringen krijgt door de aansluitingseis een open groeijaar. De analyseversie is verhoogd, zodat opgeslagen uitkomsten de eis ook krijgen.
 
-De bestaande backendtests met de vier nieuwe zijn geslaagd (429), net als de architectuurcontrole en de TypeScript-controle.
+De bestaande backendtests met de vijf nieuwe zijn geslaagd (430), net als de architectuurcontrole en de TypeScript-controle.
+
+### Tweede ronde
+
+- **R2-F1.** Aanname: een klein verschil in data hoort bij een boekjaar van 52 of 53 weken. Zij besliste alleen in `sluit_niet_aan`. Aansluiten en jaarlengte zijn
+  twee vragen: ook een wekenjaar begint op de dag na het vorige. De tolerantie is vervallen; een ontbrekende datum laat de groei ook open.
+  Een verschil in lengte blijft een voorbehoud.
+- **R2-F2.** Aanname: over het oudste zichtbare jaar zeggen nieuwe cijfers niets als de waarde gelijk is. Zij besliste in `_verwerk`, voor elk model, en bij omzetgroei zelfs
+  bij een andere waarde. Een toetscijfer scheidt nu wat het jaar zelf begrenst van wat alleen naast het vorige jaar is vast te stellen (`overgang`).
+  Valt de voorganger weg, dan blijft alleen dat tweede staan. Al het andere volgt de cijfers van nu.
+
+| Proef met AD.AS | Uitkomst |
+|---|---|
+| 2024 eindigt 29 december 2024, 2025 begint 30 december (de echte data) | 3,35%, binnen |
+| 2024 eindigt 31 december: 2 dagen overlap | Open met de reden |
+| 2024 eindigt 28 december: 1 dag ertussen | Open met de reden |
+| 2024 eindigt 30 september: 90 dagen ertussen | Open met de reden |
+| Latere reeks met alleen 2025, niets gewijzigd | Marge, rendement en omzetgroei blijven staan, geen herziening |
+| Zelfde reeks, bedrijfsresultaat 2025 afgeleid, marge gelijk | Scherm: “Onderbouwing herzien” en “Nu beperkt 2025. Het bedrijfsresultaat is afgeleid volgens AIMM.” |
+| Zelfde reeks, nieuw voorbehoud bij de omzet van 2025 | Groei blijft 3,35%, voorbehoud onder “Nu beperkt” |
+| Zelfde reeks, omzet van 2025 herzien | Groei van toen blijft 3,35%, die van nu is open |
+
+Alle 162 jaarovergangen met omzet in de 36 leveringen sluiten op de dag aan. De strengere eis laat dus geen bestaande groei vervallen.
+De bronproeven van UNH, ook met het verschoven venster, WMT, BAC en NN gaven dezelfde uitkomsten.
 
 ## Keuzes
 
@@ -75,10 +98,12 @@ De bestaande backendtests met de vier nieuwe zijn geslaagd (429), net als de arc
 - **Eén bijwerkpad.** De stand volgt `werk_bij`. Het tabblad en de lijst lezen alleen.
 - **Pagina openen op Beslissing.** De pagina van een aandeel vroeg ontbrekende cijfers altijd meteen op. Op dit tabblad doet zij dat niet meer; het
   gebeurt zodra Verdienkracht of Prijs opengaat.
-- **Vier tests** (`backend/tests/test_beslissing.py`): grens en gelijkheid, de telling op rij, herziening met achterlopende cijfers, en een gewijzigd boekjaareinde.
+- **Vijf tests** (`backend/tests/test_beslissing.py`): grens en gelijkheid, de telling op rij, herziening met achterlopende cijfers,
+  een nieuw voorbehoud bij het oudste jaar, en een gewijzigd boekjaareinde.
 
 ## Grenzen
 
+- Is de omzet van het oudste zichtbare jaar herzien en ontbreekt het jaar ervoor, dan staat de groei van nu open. De oude groei rust dan op een vervallen bedrag.
 - Een echt nieuw jaarverslag is nagespeeld, niet afgewacht.
 - De aansluitingseis geldt voor de groei van jaar op jaar. Meerjaarsgroei en het verschil in kas op Verdienkracht toetsen haar niet; dat gedrag bestond al.
 - Valt een jaar tijdelijk weg en komt het terug, dan blijven beide wisselingen bij dat jaar staan.

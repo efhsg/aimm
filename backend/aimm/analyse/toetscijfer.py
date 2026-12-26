@@ -6,17 +6,19 @@ def per_jaar(jaren, naam, formule, maak):
     return {"naam": naam, "formule": formule, "punten": [{"jaar": rij["jaar"], **maak(rij)} for rij in jaren]}
 
 
-def punt(cijfer, periode, posten, beperkingen=()):
-    """`cijfer` heeft een `waarde` of een `reden`. `posten`: per bedrag eronder de naam, zijn jaarrij en zijn pad."""
+def punt(cijfer, periode, posten, beperkingen=(), overgang=()):
+    """`cijfer` heeft een `waarde` of een `reden`, met wat Verdienkracht er zelf bij zet: een `voorbehoud` bij het jaar en een `breuk` met
+    het vorige. `posten`: per bedrag eronder de naam, zijn jaarrij en zijn pad. `overgang` blijft apart van `beperkingen`: alleen naast
+    het vorige boekjaar is vast te stellen of zij nog geldt."""
     waarde = {"waarde": cijfer["waarde"]} if "waarde" in cijfer else {"reden": cijfer.get("reden") or "Dit cijfer staat niet vast."}
     return {**waarde, **{k: periode[k] for k in ("start", "datum") if periode.get(k)},
-            "beperkingen": list(dict.fromkeys(t for t in beperkingen if t)),
+            "beperkingen": _teksten(cijfer.get("voorbehoud"), *beperkingen),
+            "overgang": _teksten((cijfer.get("breuk") or {}).get("uitleg"), *overgang),
             "posten": [{"naam": naam, "bedrag": _op(rij, pad), "valuta": _valuta(rij, pad), "pad": list(pad), "bron": _bron(rij, pad)} for naam, rij, pad in posten]}
 
 
-def voorbehouden(cijfer):
-    """Wat Verdienkracht zelf bij dit cijfer zet: een beperkt vergelijkbare overgang en een voorbehoud."""
-    return (cijfer.get("breuk") or {}).get("uitleg"), cijfer.get("voorbehoud")
+def _teksten(*teksten):
+    return list(dict.fromkeys(t for t in teksten if t))
 
 
 def _op(rij, pad):
