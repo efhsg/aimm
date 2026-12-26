@@ -166,3 +166,37 @@ De grenzen van die jaren zijn gelijk gebleven.
 
 **Blijft open.** Een gewone optelling zonder aftrek volgt bij een afrondingsverschil nog steeds de direct gemelde onderdelen, zoals in de
 startversie. Daar meldt het verslag de lening zelf; dit herstel gaat over saldi.
+
+### Herstel van R3
+
+**R3-F1.** De analyse gebruikt ‘genoeg’ voor precies genoeg of meer: de hoogste verplichting is gelijk aan de kas. De samenvatting in
+[weerbaarheid.tsx](../../../frontend/app/verdienkracht/weerbaarheid.tsx) maakte daar altijd ‘precies genoeg’ van. Zij zegt dat nu alleen
+als beide grenzen gelijk zijn, en anders ‘minstens genoeg’. De fout gold voor elke band, ook zonder afrondingsverschil,
+zoals 60 kas bij hoogstens 60. In de tabel onder ‘Herstel van R2’ lees je bij 61 dus ‘minstens genoeg’. De andere teksten bij de kas
+zeggen alleen ‘genoeg’ en kloppen al.
+
+| Kas en verplichting | Samenvatting in de browser |
+|---|---|
+| 61 bij 60–61 | minstens genoeg: 1,00 tot 1,02 keer |
+| 60 bij 60–60 | precies genoeg: 1,00 keer |
+| 1 bij hoogstens 1 | minstens genoeg: minstens 1,00 keer |
+
+**R3-F2.** Een uitkomst van nul gold als bewijs dat er niets is. Een verschil met het gemelde saldo telt nu mee zodra het saldo
+financiering kan bevatten. Hetzelfde gold omgekeerd: bij een gemeld saldo van nul werd niet naar de onderdelen gekeken.
+Nagespeeld met marge 0,5, voor kort en totaal, op de balans en in de toelichting:
+
+| Onderdelen | Gemeld | Eerst | Nu |
+|---|---|---|---|
+| 40 lening − 40 activa | 1 | 0–0 | hoogstens 1 |
+| 41 lening − 40 activa | 0 | 0–0 | hoogstens 1 |
+| 40 lening − 40 activa | 0 | 0–0 | 0–0 |
+| 100 handelsschuld − 40 activa | 61 | 0–0 | 0–0, want er zit geen financiering in |
+
+**Bewijs.**
+
+- De proeven met 59, 60 en 61 geven dezelfde grenzen als in de vorige ronde.
+- In 90.000 nieuwe willekeurige berekeningen, ook rond nul, ligt minstens nooit boven hoogstens.
+- 33 leveringen en 282 boekjaren geven dezelfde gegevens als de vorige ronde. Geen getoond jaar heeft nu het oordeel ‘genoeg’.
+- De zinnen zijn in de browser bekeken op de kaart van Alphabet, met de bedragen uit de tabel in de browser ingevoegd.
+- Eén regel in de bestaande proef bewaakt het saldo rond nul. `check.sh` (417 tests en de types), `architectuur.sh` en
+  `opslagcontrole.sh` (36 van 36) zijn groen.

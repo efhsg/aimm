@@ -57,6 +57,8 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
     # Het gemelde saldo wijkt binnen de afronding af van 100 min 40: geen van beide bewijst een tekort of overschot.
     ({LENING: 100, "gemeld": 59}, ("59", "60"), {"50": "tekort", "59": "onzeker", "80": "overschot"}),
     ({LENING: 100, "gemeld": 61}, ("60", "61"), {"50": "tekort", "61": "genoeg", "80": "overschot"}),
+    # Ook een saldo rond nul: er kan iets vervallen.
+    ({LENING: 40, "gemeld": 1}, (None, "1"), {"0": "onzeker", "1": "genoeg"}),
     # De aftrek kan ook de handelsschuld of de overige post verkleinen.
     ({LENING: 100, HANDEL: 50}, ("60", "100"), {"50": "tekort", "80": "onzeker", "105": "overschot"}),
     ({LENING: 30, OVERIG: 70}, (None, "60"), {"50": "onzeker", "80": "overschot"}),

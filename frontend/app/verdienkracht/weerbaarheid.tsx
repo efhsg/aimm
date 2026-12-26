@@ -95,7 +95,9 @@ function kaszin({ kasdekking: k, kas }: Weerbaarjaar) {
   if (k.reden != null) return `Of de kas${kas.waarde != null ? ` van ${miljoen(kas.waarde)}` : ""} nu volstaat voor ${VERVALT}, is open.`;
   if (k.oordeel === "niets") return "Nu vervalt er niets binnen een jaar.";
   if (k.oordeel === "onzeker") return `Of de kas nu volstaat voor ${VERVALT}, is onzeker: ${kasgrenzen(k)}.`;
-  return `De kas is nu ${k.oordeel === "tekort" ? "kleiner dan" : k.oordeel === "genoeg" ? "precies genoeg voor" : "groter dan"} ${VERVALT}: ${kasgrenzen(k)}.`;
+  // Genoeg is precies genoeg of meer. Alleen als beide grenzen gelijk zijn, staat vast dat er niets overblijft.
+  const genoeg = k.laag === k.hoog ? "precies genoeg voor" : "minstens genoeg voor";
+  return `De kas is nu ${k.oordeel === "tekort" ? "kleiner dan" : k.oordeel === "genoeg" ? genoeg : "groter dan"} ${VERVALT}: ${kasgrenzen(k)}.`;
 }
 
 /** Wat de kolom "stel" zegt, of waarom zij ontbreekt. */

@@ -169,8 +169,6 @@ class _Balans:
             return delen + self._verschil(post, 1, kort) if _gesaldeerd(delen) else delen
         if bedrag < 0 and soort != UITGESLOTEN:
             raise Open("De balans meldt een negatieve verplichting. De grenzen zijn dan niet te bepalen.")
-        if not bedrag:
-            return []
         if gesaldeerd and soort is None:
             return [d._replace(saldo=post) for d in self._saldo(post, 1, kort)]
         return self._los(post, bedrag, soort, kort)
@@ -183,7 +181,7 @@ class _Balans:
     def _los(self, post, bedrag, soort, kort):
         """Een balanspost zonder verdere opbouw op de balans."""
         if soort:
-            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))]
+            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))] if bedrag else []
         return self._uitsplitsing(post, bedrag, kort, post, frozenset((post,)))
 
     def _saldo(self, post, teken, kort):
@@ -198,13 +196,14 @@ class _Balans:
                 yield from self._saldo(kind, factor, kind_kort)
             elif bedrag < 0:
                 yield Deel(kind, -bedrag, AFTREK, kind_kort, kind, self._bronnen(kind, factor))
-            elif bedrag and factor == 1:
+            elif factor == 1 and self.waarden.get(kind) is not None:
                 yield from self._los(kind, bedrag, soort, kind_kort)
             elif bedrag:
                 yield Deel(kind, bedrag, MOGELIJK, kind_kort, kind, self._bronnen(kind, factor))
 
     def _uitsplitsing(self, post, bedrag, kort, balanspost, pad):
-        """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post."""
+        """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post. Is de post nul, dan
+        telt alleen een uitsplitsing met een aftrek: haar onderdelen kunnen binnen de afronding op iets anders dan nul uitkomen."""
         beste = [Deel(post, bedrag, MOGELIJK, kort, balanspost, self._bronnen(post))]
         for cal in self.andere if balanspost not in self.weerlegd else ():
             kinderen = cal.get(post)
@@ -226,14 +225,14 @@ class _Balans:
                     delen += [Deel(kind, waarde, AFTREK, kort, balanspost, self._bronnen(kind, -1))] if waarde else []
                 elif soort := self._soort(kind):
                     delen.append(Deel(kind, waarde, soort, kort, balanspost, self._bronnen(kind)))
-                elif waarde:
+                else:
                     delen += self._uitsplitsing(kind, waarde, kort, balanspost, pad | {kind})
             if rest and rest <= marge and _gesaldeerd(delen):
                 delen.append(Deel(post, rest, VERSCHIL, kort, balanspost, self._bronnen(post)))
             if af:
                 delen = [d._replace(saldo=post) for d in delen]
             beste = min((beste, delen), key=_ruimte)
-        return beste
+        return beste if bedrag or _gesaldeerd(beste) else []
 
 
 def _grenzen(delen):
@@ -253,7 +252,9 @@ def _grenzen(delen):
         laag += max(Decimal(0), sum(d.bedrag for s, d in leases if s == saldi) - sum(over[s] for s in saldi))
     hoog += sum(d.bedrag for _, d in leases if not d.in_mogelijk)
     verschillen = [d.bedrag for d in delen if d.soort == VERSCHIL]
-    return max(Decimal(0), laag + sum(v for v in verschillen if v < 0)), hoog and hoog + sum(v for v in verschillen if v > 0)
+    if any(d.soort in (ZEKER, MOGELIJK) for d in delen):
+        hoog += sum(v for v in verschillen if v > 0)
+    return max(Decimal(0), laag + sum(v for v in verschillen if v < 0)), hoog
 
 
 def _ruimte(delen):
