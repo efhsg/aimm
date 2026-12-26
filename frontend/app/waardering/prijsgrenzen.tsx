@@ -44,7 +44,8 @@ const opKoers = (grens: Grens, basis: Basis) => grens.in_koersvaluta ? perAandee
 const afstand = ({ afstand: a }: Grens) => a === null ? undefined : Number(a) === 0 ? "gelijk aan de koers" : `${Math.abs(Number(a)) < 0.05 ? "minder dan 0,1" : punt(Math.abs(Number(a)))}% ${Number(a) > 0 ? "boven" : "onder"} de koers`;
 const HANDELING: readonly Zone[] = ["KOPEN", "HOUDEN", "VERKOPEN"];
 
-function Antwoord({ u, g, i, basis }: Eigen) {
+/** Ook te lezen bij een besluit dat op een bewaarde berekening rust. */
+export function Antwoord({ u, g, i, basis }: Eigen) {
   const { normen } = g;
   const koers = u.koers.genoteerd, omgerekend = basis.koersvaluta !== basis.rekenvaluta, { wisselkoers, wisseldatum } = i.start;
   const valuta = koers ? basis.koersvaluta : basis.rekenvaluta;

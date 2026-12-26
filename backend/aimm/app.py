@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
-from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache
+from .opslag import Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
@@ -39,6 +39,7 @@ async def levensduur(app: FastAPI):
         Aandelen(db).initialiseer()
         Gesprekken(db).initialiseer()
         Waarderingen(db).initialiseer()
+        Beslissingen(db).initialiseer()
         db.execute("""
             CREATE TABLE IF NOT EXISTS opvragen (
                 aandeel bigint, code text, bezig boolean NOT NULL, fout text,
@@ -184,6 +185,11 @@ def wijzigen(id: int, keuze: Keuze):
         aandeel = Aandelen(db).wijzig(id, n)
         if not aandeel:
             raise HTTPException(409, "Geen andere notering voor dit aandeel.")
+        # Het besluit van deze notering stond stil zolang een andere notering in de lijst stond.
+        opslag = Jaarcijfers(db)
+        if sleutel := opslag.onderneming(id):
+            opslag.vergrendel(sleutel)
+            volg_besluiten(db, sleutel, opslag.uitkomst(opslag.actuele_levering(sleutel), "verdienkracht"))
         return {"aandeel": met_beursnaam(aandeel)}
 
 
@@ -235,8 +241,20 @@ def werk_bij(db, sleutel):
                 opslag.bewaar_uitkomst(actueel, naam, module.analyseer(reeksen[actueel]))
     if actueel != vorige:
         opslag.kies(sleutel, actueel)
+    volg_besluiten(db, sleutel, opslag.uitkomst(actueel, "verdienkracht") if actueel else None)
     db.commit()
     return reeksen, actueel, onleesbaar
+
+
+def volg_besluiten(db, sleutel, uitkomst):
+    """Leg bij het actieve besluit van elke notering van deze onderneming vast wat de jaarcijfers van nu zeggen, onder haar vergrendeling.
+    Zo blijft ook een jaar bewaard dat later uit het venster schuift of wordt herzien."""
+    besluiten, cijfers = Beslissingen(db), analyse.toetscijfers(uitkomst)
+    for isin, code in Jaarcijfers(db).noteringen(sleutel):
+        if rij := besluiten.actief(isin, code):
+            verloop = analyse.beslissing.volg(rij["besluit"], rij["verloop"], cijfers)
+            if verloop != rij["verloop"]:
+                besluiten.bewaar_verloop(rij["id"], verloop)
 
 
 def werk_alles_bij():
@@ -356,20 +374,24 @@ def lees_verdienkracht(id: int, code: str):
     berekening, zodat een gesprek het scherm kan bijwerken."""
     with verbinding() as db:
         controleer_notering(db, id, code)
-        opslag = Jaarcijfers(db)
-        sleutel = opslag.onderneming(id)
-        reeksen, actueel = (opslag.reeksen(sleutel), opslag.actuele_levering(sleutel)) if sleutel else ({}, None)
-        onleesbaar = {}
-        for levering, reeks in reeksen.items():
-            if normalisatie.verouderd(reeks):
-                try:
-                    opslag.levering(levering)
-                except Bronfout as fout:
-                    onleesbaar[levering] = fout
-        opvraag = db.execute("""
-            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s
-        """, (id, code)).fetchone() or (False, None, None, None)
-        return _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, *opvraag)
+        return _opgeslagen_verdienkracht(db, id, code)
+
+
+def _opgeslagen_verdienkracht(db, id, code):
+    opslag = Jaarcijfers(db)
+    sleutel = opslag.onderneming(id)
+    reeksen, actueel = (opslag.reeksen(sleutel), opslag.actuele_levering(sleutel)) if sleutel else ({}, None)
+    onleesbaar = {}
+    for levering, reeks in reeksen.items():
+        if normalisatie.verouderd(reeks):
+            try:
+                opslag.levering(levering)
+            except Bronfout as fout:
+                onleesbaar[levering] = fout
+    opvraag = db.execute("""
+        SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s
+    """, (id, code)).fetchone() or (False, None, None, None)
+    return _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, *opvraag)
 
 
 def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op):
@@ -383,7 +405,8 @@ def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seco
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
-def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None):
+def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | None = None, bron: bool = True):
+    """`bron=false`: een scherm dat alleen met opgeslagen jaarcijfers werkt, start ook zonder cijfers geen opvraag."""
     with verbinding() as db:
         opslag = Jaarcijfers(db)
         analyse, reeksen, actueel, onleesbaar = None, {}, None, {}
@@ -400,7 +423,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         bezig, fout, seconden, bekend, begonnen_op = opvraag or (False, None, None, False, None)
         nieuw = ververs and not bekend
         # Een levering die nu niet te lezen is, is er wel: openen vraagt haar niet opnieuw op.
-        starten = not bezig and (nieuw or (opvraag is None and analyse is None and not onleesbaar))
+        starten = not bezig and (nieuw or (bron and opvraag is None and analyse is None and not onleesbaar))
         if starten:
             eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
             db.execute("""
@@ -722,8 +745,12 @@ def heropen_waardering(id: int, nummer: int, code: str):
         rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
-    rij["uitkomst"] = _met_keuzes(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])
+    rij = _heropen(rij)
     return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"])}
+
+
+def _heropen(rij):
+    return {**rij, "uitkomst": _met_keuzes(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])}
 
 
 @app.post("/api/v1/aandelen/{id}/waardering/reken")
@@ -741,6 +768,118 @@ def bewaar_waardering(id: int, code: str, waardering: Waardering):
         opslag = Waarderingen(db)
         nummer = opslag.bewaar(aandeel["isin"], code, basis, invoer, uitkomst)
         return {"id": nummer, "uitkomst": uitkomst, "bewaard": opslag.lijst(aandeel["isin"], code)}
+
+
+# ------------------------------------------------------------ het besluit van de belegger en de jaarcijfers die het kunnen tegenspreken
+
+class Toets(Invoerdeel):
+    maat: Annotated[str, Field(max_length=40)]
+    richting: Literal[*analyse.beslissing.RICHTINGEN] | None
+    grens: Getal | None
+
+
+Toetsen = Annotated[list[Toets], Field(min_length=1, max_length=2)]
+
+
+class Toetsing(Invoerdeel):
+    """De gekozen jaarcijfers met hun grens, bij de jaarcijfers die de belegger zag (`versie`)."""
+    versie: str
+    toetsen: Toetsen
+
+    def leg_vast(self, uitkomst):
+        cijfers = analyse.toetscijfers(uitkomst)
+        if not cijfers or dialoog.versie(uitkomst) != self.versie:
+            raise HTTPException(409, "De jaarcijfers zijn intussen veranderd. Bekijk eerst de nieuwe cijfers naast je grens. Er is niets vastgelegd.")
+        maten = [t.maat for t in self.toetsen]
+        if len(set(maten)) < len(maten) or not set(maten) <= cijfers["maten"].keys():
+            raise HTTPException(422, "Kies één of twee verschillende jaarcijfers van deze onderneming.")
+        return analyse.beslissing.leg_vast(cijfers, [t.model_dump() for t in self.toetsen]), cijfers
+
+
+class Besluit(Toetsing):
+    keuze: Literal[*analyse.beslissing.KEUZES]
+    reden: Annotated[str, Field(min_length=1, max_length=5000, pattern=r"\S")]
+    waardering: int | None
+    # Het actieve besluit dat de belegger zag. Zo legt een herhaalde verzending niets dubbel vast.
+    vorige: int | None
+
+
+def _opgeslagen_uitkomst(db, id):
+    opslag = Jaarcijfers(db)
+    sleutel = opslag.onderneming(id)
+    actueel = opslag.actuele_levering(sleutel) if sleutel else None
+    return opslag.uitkomst(actueel, "verdienkracht") if actueel else None
+
+
+def _toon_besluit(db, rij, bewaard, cijfers=None):
+    """Een besluit met zijn stand en, als die is gekozen, de berekening van toen met haar modelzone."""
+    besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers)
+    gekoppeld = None
+    if rij["waardering"] is not None:
+        berekening = _heropen(Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]))
+        gekoppeld = {**bewaard[rij["waardering"]], **analyse.beslissing.tegenover_model(besluit["keuze"], berekening["uitkomst"])}
+    return {"id": rij["id"], "bewaard_op": rij["bewaard_op"], **besluit, "waardering": gekoppeld}
+
+
+def _beslissing(db, aandeel):
+    uitkomst = _opgeslagen_uitkomst(db, aandeel["id"])
+    cijfers, berekeningen = analyse.toetscijfers(uitkomst), Waarderingen(db).lijst(aandeel["isin"], aandeel["code"])
+    bewaard = {b["id"]: b for b in berekeningen}
+    rijen = [_toon_besluit(db, rij, bewaard, cijfers) for rij in Beslissingen(db).lijst(aandeel["isin"], aandeel["code"])]
+    return {"versie": dialoog.versie(uitkomst) if cijfers else None, "vertrekjaar": cijfers and cijfers["vertrekjaar"], "berekeningen": berekeningen,
+            "maten": [{"maat": maat, "naam": c["naam"]} for maat, c in cijfers["maten"].items()] if cijfers else [], "besluiten": rijen}
+
+
+@app.get("/api/v1/beslissingen")
+def lees_standen():
+    """Per aandeel in de lijst zijn notering van nu en de korte stand van haar besluit, of None zonder besluit, met wat er aan de
+    jaarcijfers mankeert. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen."""
+    with verbinding() as db:
+        uit = {}
+        for aandeel in Aandelen(db).lijst():
+            uit[aandeel["id"]] = {"isin": aandeel["isin"], "code": aandeel["code"], "besluit": None}
+            if rij := Beslissingen(db).actief(aandeel["isin"], aandeel["code"]):
+                nu = _opgeslagen_verdienkracht(db, aandeel["id"], aandeel["code"])
+                besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.toetscijfers(nu["analyse"]))
+                uit[aandeel["id"]]["besluit"] = {**{k: besluit[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
+                                                 "op_rij": max(t["op_rij"] for t in besluit["toetsen"]), "mislukt": bool(nu["fout"]),
+                                                 "jaarverslag": (nu["analyse"] or {}).get("jaarverslag")}
+        return uit
+
+
+@app.get("/api/v1/aandelen/{id}/beslissing")
+def lees_beslissing(id: int, code: str):
+    """De besluiten bij deze notering, de nieuwste eerst, en waaruit een nieuw besluit kan kiezen. Leest alleen."""
+    with verbinding() as db:
+        return _beslissing(db, lees_notering(db, id, code))
+
+
+@app.post("/api/v1/aandelen/{id}/beslissing/toets")
+def toets_beslissing(id: int, code: str, toetsing: Toetsing):
+    """De laatste boekjaren naast de grens van de belegger, vóór het bewaren."""
+    with verbinding() as db:
+        lees_notering(db, id, code)
+        return analyse.beslissing.beoordeel(toetsing.leg_vast(_opgeslagen_uitkomst(db, id))[0], None)
+
+
+@app.post("/api/v1/aandelen/{id}/beslissing")
+def bewaar_beslissing(id: int, code: str, besluit: Besluit):
+    with verbinding() as db:
+        aandeel = lees_notering(db, id, code)
+        besluiten, opslag = Beslissingen(db), Jaarcijfers(db)
+        if sleutel := opslag.onderneming(id):
+            # Vanaf hier wisselen de jaarcijfers niet meer.
+            opslag.vergrendel(sleutel)
+        if any(t.richting is None or t.grens is None for t in besluit.toetsen):
+            raise HTTPException(422, "Kies bij elk jaarcijfer minstens of hoogstens en vul je grens in.")
+        if ((actief := besluiten.actief(aandeel["isin"], code)) and actief["id"]) != besluit.vorige:
+            raise HTTPException(409, "Er is intussen een ander besluit vastgelegd. Bekijk dat eerst. Er is niets extra vastgelegd.")
+        if besluit.waardering is not None and not Waarderingen(db).lees(besluit.waardering, aandeel["isin"], code):
+            raise HTTPException(422, "Deze berekening hoort niet bij deze notering.")
+        vast, cijfers = besluit.leg_vast(_opgeslagen_uitkomst(db, id))
+        vast |= {"keuze": besluit.keuze, "reden": besluit.reden.strip()}
+        besluiten.bewaar(aandeel["isin"], code, vast, analyse.beslissing.volg(vast, None, cijfers), besluit.waardering)
+        return _beslissing(db, aandeel)
 
 
 def _bereken_prijs(db, id, isin, code, valuta):

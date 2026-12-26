@@ -1,0 +1,8 @@
+/* Het tabblad Beslissing. Velden, balken en bewaarde berekening volgen de kaarten van Prijs. */
+.stand strong { font-size: var(--fs-5); }
+.reden { margin: 0 0 var(--s5); padding-left: var(--s3); border-left: 3px solid var(--border-strong); white-space: pre-wrap; overflow-wrap: anywhere; }
+.regels { padding-left: var(--s5); }
+.bedragen { list-style: none; padding: 0; }
+.bedragen > li { padding: var(--s2) 0; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+.bedragen li summary { text-align: left; }
+.onderbouwing { padding: var(--s3); margin-bottom: var(--s3); background: var(--elevated); border-radius: var(--radius); }

@@ -1,9 +1,10 @@
 """Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`), de economische waarde bij aannames van
-de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`)
-en de grootte van een belang op het gekozen stresspad (`positie`)."""
+de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`),
+de grootte van een belang op het gekozen stresspad (`positie`) en de stand van een vastgelegd besluit (`beslissing`)."""
 
 from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from . import banken, ondernemingen, verzekeraars
+from . import beslissing as beslissing
 from .positie import positie as positie
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
@@ -17,7 +18,7 @@ from .waardering import waardeer as waardeer
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 38
+ANALYSEVERSIE = 40
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
@@ -69,3 +70,15 @@ def analyseer(reeks: dict) -> dict:
     if model:
         return model.analyseer(reeks)
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
+
+
+def toetscijfers(analyse: dict | None) -> dict | None:
+    """De jaarcijfers van Verdienkracht waaraan een besluit te toetsen is, of None zonder jaarreeks."""
+    model = _MODELLEN.get(analyse and analyse["model"])
+    if not model or analyse["reden"] or not analyse["jaren"] or "jaar" not in analyse["jaren"][-1]:
+        return None
+    maten = model.toetscijfers(analyse)
+    for maat in maten.values():
+        maat["punten"][0]["oudste"] = True
+    return {**{k: analyse.get(k) for k in ("model", "grondslag", "opgehaald_op", "waarschuwing")}, "verslag": analyse.get("verslag") or analyse["bron"],
+            "vertrekjaar": analyse["jaren"][-1]["jaar"], "maten": maten}

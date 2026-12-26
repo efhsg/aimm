@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Beslissing } from "./beslissing";
+import { useBeslissing } from "./beslissing/gegevens";
 import { Cijferpakket } from "./cijferpakket";
 import { Dialoog, type Oproep } from "./dialoog";
 import { afwijking } from "./dialoog/basis";
@@ -16,8 +18,8 @@ import { useWaardering } from "./waardering/gegevens";
 import styles from "./aandeel.module.css";
 import dialoogstijl from "./dialoog/dialoog.module.css";
 
-const tabbladen = { verdienkracht: "Verdienkracht", prijs: "Prijs" };
-type Tabblad = keyof typeof tabbladen;
+const tabbladen = { verdienkracht: "Verdienkracht", prijs: "Prijs", beslissing: "Beslissing" };
+export type Tabblad = keyof typeof tabbladen;
 export type Aandeel = { id: number; code: string; isin: string; naam: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
 
 /** Het vaste adres van een tabblad van één aandeel. */
@@ -27,7 +29,7 @@ export function adres(tabblad: Tabblad, id: number) {
 
 /** Eén kop per aandeel met een tabblad per vraag. Wat bij het wisselen moet blijven, staat hier. */
 export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; tabblad: Tabblad; lijst: Aandeel[] }) {
-  const cijfers = useJaarcijfers(aandeel);
+  const cijfers = useJaarcijfers(aandeel, { bron: tabblad !== "beslissing" });
   const [periode, kiesPeriode] = useState(5);
   const [pakket, toonPakket] = useState(false);
   const koersperiode = useState(KOERSBEGIN);
@@ -42,6 +44,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   // mij naar dat tabblad brengt.
   const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
   const waardering = useWaardering(aandeel, prijs.antwoord?.versie, tabblad === "prijs");
+  const beslissing = useBeslissing(aandeel, cijfers, tabblad === "beslissing");
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
 
@@ -154,6 +157,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     <div ref={analyse} hidden={!!controle && !huidig}><Besprekingsbron value={bespreking}>{tabblad === "prijs"
       ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} waardering={waardering} alleenLezen={alleenLezen} koersperiode={[koersperiode[0], keuze => { laatLos(); koersperiode[1](keuze); }]}
           werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
+      : tabblad === "beslissing" ? <Beslissing aandeel={aandeel} b={beslissing} cijfers={cijfers} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={jaren => { laatLos(); kiesPeriode(jaren); }}/>}</Besprekingsbron></div>
     {controle && huidig && <Markering wortel={analyse} controle={controle} onderbouwing/>}
     <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} meldKaarten={meldKaarten} meldControle={meldControle} scherm={scherm}/>

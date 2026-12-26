@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from .ontbrekend import meldingen, reden as open_reden
-from .vergelijking import lengteverschil
+from .vergelijking import lengteverschil, sluit_niet_aan
 
 MATEN = ("rendement", "marge", "omloop")
 NAMEN = {"rendement": "rendement", "marge": "operationele marge", "omloop": "omzet per 100 aangewend kapitaal"}
@@ -255,7 +255,7 @@ def _omzetvaluta(rij):
     return omzetperiode(rij).get("valuta")
 
 
-def _omzetgroei(reeks):
+def omzetgroei(reeks):
     """Groei van de omzet per jaar en van het eerste naar het laatste jaar van de periode."""
     def groei(van, tot):
         if van.get("omzet") is None or tot.get("omzet") is None:
@@ -273,6 +273,8 @@ def _omzetgroei(reeks):
     uitkomst = {"jaren": {}, "redenen": {}, "lengtes": {}}
     for vorige, huidige in zip(reeks, reeks[1:]):
         waarde, reden = groei(vorige, huidige)
+        if waarde is not None and (breuk := sluit_niet_aan(omzetperiode(vorige), omzetperiode(huidige))):
+            waarde, reden = None, breuk
         if waarde is None:
             uitkomst["redenen"][str(huidige["jaar"])] = reden
         else:
@@ -368,7 +370,7 @@ def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
             "marge": _tegenover_gemiddelde(reeks, "marge"),
             "rendement": _tegenover_gemiddelde(reeks, "rendement"),
             "kas_per_winst": _kas_per_winst(kas, reeks) if kas else {"reden": "Geen kasopgave."},
-            "omzet": _omzetgroei(reeks),
+            "omzet": omzetgroei(reeks),
             "kas_na_leases": _kas_na_leases(reeks),
             "ontleding": _ontleding(reeks),
             "ontbrekend": meldingen(reeks),

@@ -1069,10 +1069,12 @@ class Waarderingen:
         """)
 
     def lijst(self, isin, code):
-        """De nieuwste eerst, zonder inhoud."""
+        """De nieuwste eerst, met alleen waaraan de belegger haar herkent."""
         return self.db.execute("""
-            SELECT id, bewaard_op, invoer->>'naam' AS naam, invoer->>'soort' AS soort FROM waarderingen
-            WHERE isin = %s AND code = %s ORDER BY id DESC
+            SELECT id, bewaard_op, invoer->>'naam' AS naam, invoer->>'soort' AS soort, invoer->'start'->>'koers' AS koers,
+                   invoer->'start'->>'koersdatum' AS koersdatum, basis::jsonb->>'koersvaluta' AS koersvaluta,
+                   coalesce(uitkomst->'persoonlijk'->>'horizon', invoer->'persoonlijk'->>'horizon')::int AS horizon
+            FROM waarderingen WHERE isin = %s AND code = %s ORDER BY id DESC
         """, (isin, code)).fetchall()
 
     def lees(self, id, isin, code):
@@ -1083,6 +1085,41 @@ class Waarderingen:
         return self.db.execute("""
             INSERT INTO waarderingen (isin, code, basis, invoer, uitkomst) VALUES (%s, %s, %s, %s, %s) RETURNING id
         """, (isin, code, basis, Jsonb(invoer), Jsonb(uitkomst))).fetchone()["id"]
+
+
+class Beslissingen:
+    """De besluiten van de belegger per beursnotering. Elk besluit is een nieuwe rij die niet wijzigt; het nieuwste is actief.
+    `verloop` bewaart wat latere jaarcijfers over dat besluit zeggen en staat stil zodra een volgend besluit het vervangt.
+    De rijen verwijzen niet naar de aandelenlijst, leveringen of broncache, zodat verwijderen, verversen en opruimen ze niet raken."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS beslissingen (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, isin text NOT NULL, code text NOT NULL,
+                bewaard_op timestamptz NOT NULL DEFAULT now(), besluit jsonb NOT NULL, verloop jsonb,
+                waardering bigint REFERENCES waarderingen
+            )
+        """)
+
+    def lijst(self, isin, code):
+        """De nieuwste eerst."""
+        return self.db.execute("SELECT * FROM beslissingen WHERE isin = %s AND code = %s ORDER BY id DESC", (isin, code)).fetchall()
+
+    def actief(self, isin, code):
+        return self.db.execute("""
+            SELECT * FROM beslissingen WHERE isin = %s AND code = %s ORDER BY id DESC LIMIT 1
+        """, (isin, code)).fetchone()
+
+    def bewaar(self, isin, code, besluit, verloop, waardering):
+        self.db.execute("""
+            INSERT INTO beslissingen (isin, code, besluit, verloop, waardering) VALUES (%s, %s, %s, %s, %s)
+        """, (isin, code, Jsonb(besluit), Jsonb(verloop), waardering))
+
+    def bewaar_verloop(self, id, verloop):
+        self.db.execute("UPDATE beslissingen SET verloop = %s WHERE id = %s", (Jsonb(verloop), id))
 
 
 class Jaarcijfers:
@@ -1105,6 +1142,13 @@ class Jaarcijfers:
         rij = self.db.execute("SELECT onderneming FROM registraties WHERE aandeel = %s",
                               (aandeel,)).fetchone()
         return rij["onderneming"] if rij else None
+
+    def noteringen(self, sleutel):
+        """ISIN en code van elk aandeel in de lijst dat bij deze onderneming hoort."""
+        rijen = self.db.execute("""
+            SELECT a.isin, a.code FROM registraties r JOIN aandelen a ON a.id = r.aandeel WHERE r.onderneming = %s ORDER BY a.id
+        """, (sleutel,)).fetchall()
+        return [(r["isin"], r["code"]) for r in rijen]
 
     def vergrendel(self, sleutel):
         self.db.execute("INSERT INTO ondernemingen VALUES (%s) ON CONFLICT DO NOTHING", (sleutel,))

@@ -2,7 +2,7 @@
 
 Voor wie een nieuw scherm ontwerpt of bouwt. Dit document legt de keuzes uit.
 De waarden staan alleen in [globals.css](../../frontend/app/globals.css).
-Het beschrijft de app van december 2026: **Mijn aandelen**, per aandeel **Verdienkracht** en **Prijs**, en de [vergelijking](#vergelijking) van twee aandelen.
+Het beschrijft de app van december 2026: **Mijn aandelen**, per aandeel **Verdienkracht**, **Prijs** en **Beslissing**, en de [vergelijking](#vergelijking) van twee aandelen.
 Spreekt een ouder ontwerp de code tegen, dan geldt de code.
 De spec van een nieuw scherm verwijst hiernaar.
 
@@ -173,7 +173,7 @@ De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
 
 #### De kaart Is de koers verdedigbaar
 
-De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is met de twee kaarten eronder de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
+De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is met de twee kaarten eronder en het tabblad [Beslissing](#beslissing) de enige plek waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
 
 - **Antwoord eerst.** Boven de invoer staan de marge die de koers vraagt naast de eigen boekjaren, de waarde in vier paden, de financiering per pad,
   minder concurrentievoordeel en een andere schuld. Het oordeel van de belegger volgt daaronder. De invoer en de jaren per pad zijn ingeklapt;
@@ -258,6 +258,21 @@ Ernaast, op een smalle tegel eronder, staan in een eigen vlak op `--page` twee s
 lopende boekjaar tot en met het laatste bericht (donker). Een deel van een jaar staat zo niet naast een heel boekjaar. Het vlak noemt de periode,
 de statusregel beide bedragen en “niet op jaarbasis”. Een verlies ligt gearceerd onder de nullijn. Zonder bericht ontbreekt het vlak.
 Zie [twaalfmaanden.tsx](../../frontend/app/twaalfmaanden.tsx).
+
+### Beslissing
+
+Het tabblad staat in [beslissing/](../../frontend/app/beslissing/index.tsx) en gebruikt de velden en balken van de kaarten op Prijs. Een kaart per vraag:
+
+1. **Geldt mijn reden nog?** Bovenaan de stand als grote tekst, met daaronder het laatste boekjaar en de ophaaldatum. Dan keuze, reden en
+   per jaarcijfer een balk per boekjaar met de eigen grens als streeplijn. Naast elke balk staat “binnen je grens” of “buiten je grens”, dus kleur draagt niets.
+   Onder het jaartal staat of het ter vergelijking, het vertrekjaar of na het besluit is. Een herziening staat bij haar jaar, met de eerdere waarde.
+2. **Wat besluit ik?** Het formulier zonder voorgevulde keuze, richting of grens. De laatste vijf boekjaren verschijnen zodra een cijfer is gekozen.
+   Bestaat er al een besluit, dan opent een knop het formulier.
+3. **Wat besloot ik eerder?** Per vervangen besluit een uitklapregel met de stand bij vervanging.
+
+De standteksten staan alleen in [stand.tsx](../../frontend/app/beslissing/stand.tsx). **Mijn aandelen** toont dezelfde stand als link in een kolom
+die er alleen is als minstens één aandeel een besluit heeft. Op een telefoon staat zij over de volle breedte van het aandeel.
+Dit tabblad vraagt geen bron op, ook niet als er nog geen jaarcijfers zijn; dan verwijst het naar Verdienkracht.
 
 ### Vergelijking
 
@@ -423,7 +438,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 ### Gaten voor het prijsscherm
 
 1. **Waardering niet in het gesprek.** De kaarten “Is de koers verdedigbaar?”, “Welk rendement geeft deze koers mij?” en “Hoe groot mag mijn belang zijn als het tegenzit?” staan niet in het cijferpakket en zijn niet te bespreken.
-2. **De persoonlijke beslissing** heeft nog geen vorm.
+2. **Besluit niet in het gesprek.** Het tabblad [Beslissing](#beslissing) staat niet in het cijferpakket en is niet te bespreken.
 3. **Geen grafiek voor twee bedrijven.** De [vergelijking](#vergelijking) toont getallen in een tabel, zonder verloop per jaar.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 
