@@ -152,7 +152,8 @@ automatisch via de onderneming gevonden bron die de eerste handelsdag per soort 
 zoals een noteringsbericht via de SEC-indieningen. Een handmatig gekozen document of vaste datum volstaat
 niet. Voor Atos volstaan de twee ESEF-verslagen uit de [bronproef](#bronproef) en het
 antwoord van FIRDS. Toon eenmalig met de beide 20-F's van ASML uit de bronproef dat AIMM in beide
-verslagen 3,42 EUR over 2011 vindt en de lijn afkapt wegens de omruil van 100 naar 77.
+verslagen 3,42 EUR over 2011 vindt en de lijn toch afkapt: omdat één op één niet is bevestigd, of omdat het
+verslag 100 naar 77 meldt. Een lezer voor afwijkende verhoudingen is daarvoor niet nodig.
 
 ## Buiten deze stap
 
