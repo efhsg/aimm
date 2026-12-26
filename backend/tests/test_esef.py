@@ -170,7 +170,7 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
 def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
     nu = datetime(2026, 12, 22, tzinfo=UTC)
     register = json.dumps({"data": [{"attributes": {
-        "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "country": naam[:2],
+        "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "date_added": f"20{naam[2:]}-12-31", "country": naam[:2],
         "json_url": f"/LEI/{naam}.json", "package_url": f"/LEI/{naam}.zip"}} for naam in ("NL25", "GB25", "NL24", "NL15")]}).encode()
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
     bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}))}
@@ -238,7 +238,7 @@ def test_zonder_enig_bereikbaar_verslag_blijft_de_reden_zichtbaar(groep, sector)
     bestanden = {naam: Bronbestand(datetime(2026, 12, 22, tzinfo=UTC), json.dumps(inhoud).encode()) for naam, inhoud in {
         "EODHD": {"General": {"ISIN": isin, "GicGroup": groep, "GicSector": sector}},
         "GLEIF": {"data": [{"id": lei, "attributes": {"lei": lei}}]},
-        "ESEF-register": {"data": [{"attributes": {"period_end": "2025-12-31", "sha256": "a", "country": "NL",
+        "ESEF-register": {"data": [{"attributes": {"period_end": "2025-12-31", "sha256": "a", "date_added": "2026-03-01", "country": "NL",
                                                    "json_url": f"/{lei}/a.json", "package_url": f"/{lei}/a.zip"}}]}}.items()}
     reeks = normalisatie.normaliseer(Levering(f"LEI:{lei}", isin, "A.AS", bestanden))
     assert reeks["jaren"] == [] and "jaarverslag 2025 (NL)" in reeks["reden"]

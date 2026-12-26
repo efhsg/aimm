@@ -39,7 +39,8 @@ def groepen(register):
 def onbereikbaar(bestanden, *, pakketten):
     """De bestanden die het register noemt en die de levering mist, voor zover de getoonde reeks erop kan rusten.
     `pakketten`: of het model uitkomsten met het rapportpakket onderbouwt. Een verslag van vóór het eerste getoonde
-    boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans."""
+    boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans. `bekend_op` is de eerste dag waarop het
+    register het bestand noemt."""
     per_pakket = groepen(bestanden["ESEF-register"])
     eerste = max((boekjaar(einde) for einde, _ in per_pakket), default=0) + 1 - MAX_BOEKJAREN
     uit = []
@@ -48,7 +49,9 @@ def onbereikbaar(bestanden, *, pakketten):
             if soort == "rapportpakket" and not (pakketten and any(p.get(veld) for p in versies)):
                 continue
             if boekjaar(einde) >= eerste and not any(p.get(veld) in bestanden for p in versies):
+                eerst = min(versies, key=lambda p: lezer.opgave(p).date())
                 uit.append({"soort": soort, "boekjaar": boekjaar(einde), "eind": einde.isoformat(),
+                            "bekend_op": lezer.opgave(eerst).date().isoformat(), "bekend_soort": "publicatie" if eerst.get("published") else "register",
                             "landen": sorted({p["country"] for p in versies if p.get("country")})})
                 break  # zonder jaarverslag zegt het pakket niets extra
     return sorted(uit, key=lambda b: (b["eind"], b["soort"], b["landen"]), reverse=True)

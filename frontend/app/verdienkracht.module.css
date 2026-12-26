@@ -59,7 +59,7 @@
 }
 
 /* Ruimte boven een kaart waar een link naartoe springt; een regel over het bijwerken van de koers valt daarna weg. */
-.pagina :global(.card)[id] {
+.pagina :is(:global(.card), .prijstegels)[id] {
   scroll-margin-top: 48px;
 }
 
@@ -1033,23 +1033,49 @@
 .lijn_investeringen circle { stroke: var(--surface); stroke-width: 1.5; }
 .lijn_vervanging circle { stroke-width: 1.5; }
 
-/* De koersgrafiek op Prijs. */
-.koersperiode { margin-top: 0; }
-.koerslijn { position: relative; margin-bottom: var(--s3); }
-/* Het lichte vlak houdt de verandering met dividend apart van de lijn, die de slotkoers blijft. */
-.metdividend { padding: 2px 10px; border-radius: 8px; background: var(--muted); box-decoration-break: clone; }
-.wijslijn { stroke: var(--border-strong); }
+/* Koers, jaarwinst en koers / winst op één tijdas: links de getallen, rechts de grafieken aaneen zodat de stippellijnen doorlopen. */
+.koerskop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); margin-bottom: var(--s4); }
+.koerskop > * { margin: 0; }
+.leeszin { flex: 1 1 24rem; }
+.leeszin strong { font-size: var(--fs-4); }
+.drieluik { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); column-gap: var(--s4); margin-bottom: var(--s3); }
+.getallen { align-self: center; padding: var(--s2) 0; }
+.getallen h3 { margin: 0; font-size: var(--fs-3); }
+.getallen p { margin: 0; color: var(--text-2); font-size: var(--fs-2); }
+.getallen .hoofdgetal { color: var(--text); font-size: var(--fs-6); font-weight: 700; }
+.getallen .deelgetal { color: var(--text); font-size: var(--fs-5); font-weight: 700; }
+.richting { margin-right: var(--s1); fill: var(--text); }
+.richting .omlaag { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.deelgrafiek { position: relative; }
+.leeg { align-self: center; margin: 0; }
+.wijslijn, .nieuwewinst { position: absolute; top: 0; border-left: 1px solid var(--border-strong); pointer-events: none; }
+.nieuwewinst { border-left-style: dashed; }
+.beginpunt { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; }
+.eindwaarde { fill: var(--text); font-size: var(--fs-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.winstvak { fill: var(--elevated); stroke: var(--border-strong); }
+.winstvak[data-even] { fill: var(--muted); }
+.openvak { stroke-dasharray: 3 3; }
+.vaktekst { fill: var(--text); font-size: var(--fs-2); }
+.laatstevak { font-weight: 600; }
+.jaarband { fill: var(--muted); }
+.strookkleur { display: inline-block; width: 14px; height: 11px; margin-right: var(--s1); border: 1px solid var(--border-strong); background: var(--muted); }
+.toelichting p { margin: 0 0 var(--s1); font-size: var(--fs-2); }
 
 .aanwijzer {
   position: absolute;
   top: 0;
+  left: 0;
   padding: var(--s1) var(--s2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   font-size: var(--fs-2);
-  white-space: nowrap;
   pointer-events: none;
+}
+.aanwijzer > span { display: block; }
+
+@media (max-width: 800px) {
+  .drieluik { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {

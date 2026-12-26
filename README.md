@@ -60,6 +60,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   **Prijs** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen
   de bewaarde uitkomst.
+  [Koers en winst](backend/aimm/analyse/koerswinst.py) zet per koersdag de winst uit het toen bekende jaarverslag tegenover de koers, op de aandelenbasis
+  van de koerslijn en met de wisselkoers van die dag. Zo is te zien of een koersverandering uit winst of uit koers / winst kwam.
   Het koersverloop noemt ook de verandering met het dividend per aandeel van de notering, uit de dividendreeks van EODHD. Die loopt mee in
   dezelfde dagelijkse opvraag. [Normalisatie](backend/aimm/normalisatie/ondernemingen/uitkering.py) bepaalt per boekjaar het betaalde dividend en de bruto inkoop
   uit het kasstroomoverzicht. Een ontbrekende post is alleen nul als de financieringskasstroom sluit en geen andere post de betaling kan bevatten,

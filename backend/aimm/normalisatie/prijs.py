@@ -91,11 +91,14 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     def wisselkoersen(naar):
         return bestanden.get(_wisselbron((hoofd, naar)))
 
+    jaarwinsten = historie.jaarwinsten(reeks, dagen, begin, verloop["grenzen"], splits)
+
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
             "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
+            "jaarwinsten": jaarwinsten, "wisselkoersen": _dagwisselkoersen(jaarwinsten, verloop["punten"], hoofd, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin), "rente": rente.normaliseer(reeks, bestanden)}
 
@@ -132,6 +135,17 @@ def _wisselkoers(bestand, koers, paar, boekjaareinde):
         return {**stand, "reden": f"De wisselkoers van {van} naar {naar} op de koersdatum ontbreekt.", "eerder": eerder,
                 **({"opgehaald_op": bestand.opgehaald_op.isoformat()} if bestand else {})}
     return {**stand, "waarde": str(waarde), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+
+
+def _dagwisselkoersen(jaarwinsten, punten, hoofd, wisselkoersen):
+    """Per winstvaluta de wisselkoers op elke koersdag vanaf het eerste bekende jaarverslag, voor zover geleverd."""
+    vanaf = min((j["bekend"]["op"] for j in jaarwinsten), default=None)
+    uit = {}
+    for valuta in {b["valuta"] for j in jaarwinsten for b in j.get("bedragen", {}).values()} - {hoofd}:
+        if bestand := wisselkoersen(valuta):
+            dagen = slotkoersen(bestand.inhoud)
+            uit[valuta] = {dag: str(dagen[dag]) for dag, _ in punten if dag >= vanaf and dag in dagen}
+    return uit
 
 
 def _splitsingen(bestanden, dagen):

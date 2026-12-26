@@ -4,7 +4,7 @@ import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
 import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
 import { Bespreek, Kaartvak, type Kaart } from "./dialoog/kaarten";
 import { Melding } from "./melding";
-import { Historiegrafiek, berekend, historiebanden, historiezin, oud, verhouding, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Splitsing, type Spreiding,
+import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstappen, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Spreiding,
   type Verhouding } from "./prijshistorie";
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
@@ -141,6 +141,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
 export function Koersverloop({ a, periode }: { a: NonNullable<Antwoord["analyse"]>; periode?: Koerskeuze }) {
   return a.verloop.punten.length > 0
     ? <Koersgrafiek periode={periode} verloop={a.verloop} begin={a.begin} valuta={a.koers.valuta!} bronvaluta={a.koers.bronvaluta!}
+        twaalf={"twaalf_maanden" in a && a.twaalf_maanden?.koers_winst?.waarde != null} vereist={"vereiste_groei" in a && !!a.vereiste_groei}
         herkomst={<><Slotkoersbron a={a}/><Beginbron begin={a.begin} isin={a.notering.isin}/></>}/>
     : <Melding soort="info" kop="Geen koersgrafiek.">{a.koers.reden}</Melding>;
 }
@@ -231,7 +232,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     ...twaalf?.koers_winst?.waarde ? [{ waarde: twaalf.koers_winst.waarde, naam: twaalfTot(twaalf.eind!), leeftijd: oud(twaalf.leeftijd!),
       soort: "twaalf" as const, geschat: true }] : []];
   const deel = tussentijds(twaalf);
-  return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} aria-label="Prijsmaatstaven">
+  return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} id="prijsmaatstaven" aria-label="Prijsmaatstaven">
     <Tegel naam={punten.length > 1 ? `Koers / winst, op ${punten.length > 2 ? "drie" : "twee"} winsten` : "Koers / winst"}
       getal={<>
         {koersdag && <small className="muted">koers van {dag(koersdag)}</small>}
@@ -371,9 +372,6 @@ function Teken({ soort }: { soort: "open" | "dicht" | "geschat" | "pijl" }) {
   return <svg width={18} height={14} aria-hidden="true" className={{ open: styles.openpunt, dicht: styles.dichtpunt, geschat: styles.geschatpunt, pijl: styles.dichtpunt }[soort]}>
     {soort === "pijl" ? <path d="M0 6h9V2l8 5-8 5V8H0z"/> : PUNT}</svg>;
 }
-
-const splitsstappen = (splitsingen: Splitsing[] = []) => splitsingen.map(s =>
-  `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`);
 
 /** Koers / winst aan het eind van één boekjaar op één jaarwinst, stap voor stap na te rekenen. */
 function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; winstjaar: number }) {

@@ -83,7 +83,7 @@ export function Prijsbedragen({ titel, children }: { titel: string; children: Re
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, uit, children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, uit, tijdvak = "", children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
@@ -92,10 +92,12 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   /** Hoe het bedrag is vastgesteld. */
   status?: "gerapporteerd" | "berekend" | "afgeleid uit meerdere posten" | false;
   uit?: Uit;
+  /** De periode waarvoor het bedrag geldt, als dezelfde naam in meer perioden voorkomt. */
+  tijdvak?: string;
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr {...cijfer(naam, "", { uit, status: bedrag ? status : "open" })}>
+  return <tr {...cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open" })}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}

@@ -15,6 +15,8 @@ Alleen hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst o
 `nu` zegt per bedrag welke splitsingen het op de aandelenbasis van de laatste koers brengen. Meldt een volgend verslag over
 dezelfde jaren alleen andere bedragen die geen splitsing verklaart, zoals na bonusaandelen, dan is die basis onzeker voor
 elk bedrag uit het eerdere verslag en alle verslagen daarvoor.
+
+`jaarwinsten` geeft van elk jaarverslag in de levering hetzelfde gekozen bedrag met zijn `nu` en de dag waarop het bekend was.
 """
 
 from datetime import date, timedelta
@@ -38,15 +40,9 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
     if not verslagen:
         return []
     winsten = Winsten(verslagen, splitsingen.get("lijst", []))
-    gemist = {b["boekjaar"]: f"Het jaarverslag over {b['boekjaar']} is gepubliceerd, maar was niet op te halen."
-              for b in reeks.get("onbereikbaar", ()) if b["soort"] == "jaarverslag"}
-    gemeld = (reeks["per_aandeel"].get("vervanging") or {}).get("datum")
-    dag = max(dagen, default=splitsingen.get("tot"))
-
-    def vervangen(na, tot):
-        # Na het laatste verslag kan geen vergelijkend cijfer meer uitsluitsel geven. Alleen een nieuwe notering bewijst dan geen vervanging.
-        aanwijzingen = [g for g in (begin, *grenzen) if tot or g["soort"] != "beurs"]
-        return _vervanging(na, tot or dag or na, gemeld, {}, aanwijzingen)
+    gemist = {b["boekjaar"]: _niet_opgehaald(b) for b in _onbereikbaar(reeks)}
+    gemeld = _vervangdag(reeks)
+    naar_nu = _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen)
 
     uit = []
     for jaar in range(verslagen[-1]["boekjaar"] - PRIJSJAREN + 1, verslagen[-1]["boekjaar"] + 1):
@@ -60,11 +56,85 @@ def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen)
             eerdere = {soort: b if b["bevestigd"] or b["verslag"] >= jaar else {**b, "onzeker": wissel} for soort, b in eerdere.items()}
         uit.append({"jaar": jaar, "eind": eind, "koers": koers, **({"reden": reden} if reden else {}), "bedragen": {
             soort: {**_op_basis(b, koers, dagen, splitsingen, wisselkoersen),
-                    "nu": _naar_nu(b, winsten.breuk(winsten.bron(jaar), soort, vervangen), dag, dagen, splitsingen)}
+                    "nu": naar_nu(b, winsten.bron(jaar), soort)}
             for soort, b in bedragen.items()},
             "voor": {"jaar": jaar - 1, **({"reden": gemist.get(jaar - 1, geen)} if geen else {}), "bedragen": {
                 soort: _op_basis(b, koers, dagen, splitsingen, wisselkoersen, terug=True) for soort, b in eerdere.items()}}})
     return uit
+
+
+def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
+    """Per boekjaar met een aantoonbaar bekend jaarverslag, oudste eerst: dezelfde keuze als hierboven, met in `nu` de weg naar de
+    aandelenbasis van de koerslijn. `bekend` is de dag van het pakket dat het gekozen bedrag meldde; een latere bevestiging verschuift
+    die niet. `bekend` van het jaar is de eerste aantoonbare dag van een verslag over dat jaar, ook zonder winst of als het niet op te halen was:
+    vanaf die dag telt geen ouder jaar meer. Eerder dan het gekozen bedrag betekent dat de winst daartussen openstaat."""
+    verslagen = sorted(((reeks or {}).get("per_aandeel") or {}).get("verslagen", ()), key=lambda v: v["eind"])
+    winsten = Winsten(verslagen, splitsingen.get("lijst", []))
+    naar_nu = _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen)
+    gemist = {}
+    for b in _zonder_winst(reeks):
+        gemist.setdefault(b["boekjaar"], []).append(b)
+    uit = {jaar: {"jaar": jaar, "eind": b[0]["eind"], "reden": _zonder(b), "bekend": _bekend(b)} for jaar, b in gemist.items()}
+    for jaar in {v["boekjaar"] for v in verslagen}:
+        bron = winsten.bron(jaar)
+        if bekend := _bekend([*verslagen[bron]["versies"], *gemist.get(jaar, ())]):
+            eind, bedragen, reden = winsten.uit(bron, jaar)
+            uit[jaar] = {"jaar": jaar, "eind": eind or verslagen[bron]["eind"], "bekend": bekend, **({"reden": reden} if reden else {}),
+                         "bedragen": {soort: {**b, "nu": naar_nu(b, bron, soort)} for soort, b in bedragen.items()}}
+    return [uit[jaar] for jaar in sorted(uit)]
+
+
+def bekende_verslagen(reeks):
+    """Elk jaarverslag dat deze reeks aantoonbaar kent, met zijn boekjaar en eerste dag, ook zonder winst."""
+    verslagen = ((reeks or {}).get("per_aandeel") or {}).get("verslagen", ())
+    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort")}}
+            for v in verslagen for w in v["versies"] if "bekend_op" in w] + _zonder_winst(reeks)
+
+
+def _zonder_winst(reeks):
+    return [*_onbereikbaar(reeks), *((reeks or {}).get("per_aandeel") or {}).get("zonder_winst", ())]
+
+
+def _zonder(opgaven):
+    """Waarom een bekend jaarverslag geen winst geeft."""
+    if gemist := next((b for b in opgaven if b.get("soort") == "jaarverslag"), None):
+        return _niet_opgehaald(gemist)
+    return f"Er is een jaarverslag over {opgaven[0]['boekjaar']}, maar de gebruikte levering bevat zijn winst per aandeel nog niet."
+
+
+def _onbereikbaar(reeks):
+    return [b for b in (reeks or {}).get("onbereikbaar", ()) if b["soort"] == "jaarverslag"]
+
+
+def _niet_opgehaald(b):
+    return f"Het jaarverslag over {b['boekjaar']} is gepubliceerd, maar was niet op te halen."
+
+
+def _bekend(opgaven):
+    """De eerste dag waarop een van deze opgaven aantoonbaar bekend was, met waar die dag vandaan komt, of None.
+
+    Jaarcijfers van een eerdere versie noemen niet waar de dag vandaan komt (`bekend`), of van een pakket dat niet op te halen was
+    helemaal geen dag (`onbekend`). Dan geldt het boekjaareinde als vroegst mogelijke dag, zodat daarna geen ouder jaar doortelt."""
+    dagen = [(o["bekend_op"], o.get("bekend_soort") or ("indiening" if o.get("soort") == "SEC" else "bekend")) if o.get("bekend_op")
+             else (o["eind"], "onbekend") for o in opgaven if o.get("bekend_op") or "eind" in o]
+    op, soort = min(dagen, default=(None, None))
+    return op and {"op": op, "soort": soort}
+
+
+def _vervangdag(reeks):
+    return (((reeks or {}).get("per_aandeel") or {}).get("vervanging") or {}).get("datum")
+
+
+def _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen):
+    """Hoe een bedrag uit verslag `bron` op de aandelenbasis van de laatste koers komt, of wat daaraan onzeker is."""
+    gemeld, dag = _vervangdag(reeks), max(dagen, default=splitsingen.get("tot"))
+
+    def vervangen(na, tot):
+        # Na het laatste verslag kan geen vergelijkend cijfer meer uitsluitsel geven. Alleen een nieuwe notering bewijst dan geen vervanging.
+        aanwijzingen = [g for g in (begin, *grenzen) if tot or g["soort"] != "beurs"]
+        return _vervanging(na, tot or dag or na, gemeld, {}, aanwijzingen)
+
+    return lambda bedrag, bron, soort: _naar_nu(bedrag, winsten.breuk(bron, soort, vervangen), dag, dagen, splitsingen)
 
 
 def tussentijds(reeks, dagen, deler, splitsingen):
@@ -163,6 +233,8 @@ class Winsten:
                 "waarde": None if waarde is None else str(waarde), **({"reden": reden} if reden else {}), "valuta": versie["valuta"],
                 "voortgezet": versie["voortgezet"], "verslag": self.verslagen[bron]["boekjaar"],
                 "feit": self._bedrag(versie, jaar, soort).get("feit"), "bekend_op": versie["bekend_op"],
+                "bekend": None if waarde is None else _bekend([
+                    v for v, w in self._opgaven(bron, jaar, soort) if self._gelijk((v, w), (versie, waarde))]),
                 "basis": self.basis[id(versie)], "bevestigd": waarde is not None and self._bevestigd(bron, jaar, soort, (versie, waarde))}
         return gemeld[0]["eind"], bedragen, None
 
