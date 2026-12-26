@@ -104,3 +104,111 @@ De bronproef van D4.6 beschrijft deze drie toevoegingen en vervalt op dat punt n
 - De proef gebruikte de begrippen uit de `verwijzingen` van de beurt. Het scherm voegt de vastgelegde gegevens van de
   basis toe. De uitkomst was gelijk aan het scherm, dus dat verschil speelde hier niet.
 - Hoe vaak deze zinsvormen in andere gesprekken voorkomen, is niet gemeten. Alleen dit gesprek is nagespeeld.
+
+## Reparatie
+
+**Uitkomst.** R1, R2 en R3 zijn bevestigd; de drie Shell-beurten geven 23 van 23. Elke regel uit *Afgewezen blijft*, de foute links van
+de proefdienst en het spiegelbeeld van R3 blijven of worden afgewezen. Er is geen woordenlijst bijgekomen.
+
+**Wat is gewijzigd**, alles in [uitspraak.ts](../../../frontend/app/dialoog/uitspraak.ts):
+
+| Oorzaak | Regel nu |
+|---|---|
+| R1 | Spreekt het jaar vóór het getal tegen, dan telt ook het jaar dat er direct op volgt: hoogstens één woord ertussen, zonder komma. Kan dat jaar de aanloop van een volgend getal zijn, dan telt het niet. |
+| R2 | Een begrip of jaar na het getal verdringt niet wat vóór de getallen staat als het in een bijzin staat (na komma, haakje of streep, met minstens twee woorden ertussen). Hetzelfde geldt als het pakket aantoont dat het bij iets anders hoort: het volgende cijfer gaat erover, of AIMM kent het alleen in een andere maat, zoals aandelen naast USD. |
+| R3 | Een min met een spatie erna trekt af als er een bedrag vóór staat, eventueel met zijn jaar of een toelichting tussen haakjes. Anders is het een teken. Een jaartal is geen bedrag. |
+
+[beurt.tsx](../../../frontend/app/dialoog/beurt.tsx) geeft de cijfers zelf door in plaats van alleen hun namen, want de maat telt nu mee.
+De citaatregels in `vraag.py` en `antwoord.tsx` zijn gelijk gebleven.
+
+**Routes.** `controleer` in `beurt.tsx` is de enige aanroeper. De regels gelden voor begrip en jaar in elke zin, lijst en tabelcel.
+
+**Bewijs.** Nagespeeld in de container van de frontend met `react-markdown`, de oude en de nieuwe versie naast elkaar:
+
+| Proef | Uitkomst |
+|---|---|
+| Alle tien opgeslagen antwoorden met cijferverwijzingen (AD.AS, NKE.US, GPC.US, SHELL.AS) | 99 naar 102 van 106 bevestigd; alleen de drie van Shell veranderen |
+| Alle zinnen uit dit rapport en verwante zinnen, met de cijfers van Shell | Alle met de verwachte uitslag |
+| Elke link in die antwoorden vervangen door een ander jaar of begrip uit het pakket | 21 extra bevestigingen, alle in de drie zinnen van R1–R3. Geen daarvan noemt een ander begrip of jaar dan het cijfer. Niets wordt nieuw afgewezen. |
+| Elk cijfer uit de pakketten met zijn eigen naam en jaar | Zelfde uitkomst als voorheen |
+
+Ook hersteld bij dezelfde oorzaak: *naar 3,00 USD dankzij het lagere aantal aandelen* zonder komma; *de groepswinst daalde van … naar …,
+de winst per aandeel steeg van … naar …*; en *van … in 2024 naar … in 2025* na een eerder jaar. *− USD 18.119 miljoen*, met de munt buiten
+de link, werd als positief bedrag bevestigd en is nu afgewezen.
+
+Er is geen automatische test bijgekomen. De proef is niet in de browser gedaan.
+
+**Open**
+
+- Een foute koppeling kan bevestigd worden als het eigen jaar er direct achter staat (*In 2021 lag de groepswinst met [18.119 → 2025]
+  boven 2025*) of als het eigen begrip vooraan staat en een ander begrip in een bijzin volgt (*[3,00 → winst per aandeel], het betaalde
+  dividend per aandeel*). Op plaats alleen zijn deze niet te onderscheiden van de juiste zinnen. Het bewijsblok noemt altijd het echte begrip en jaar.
+- Vier juiste verwijzingen in andere gesprekken blijven afgewezen: *Daalt het aantal aandelen in 2026 verder onder ≈ 905,6 miljoen
+  aandelen, dan …*. Bij drie noemt de zin het jaar van het cijfer niet; bij de vierde staat *van 2025* vóór het getal, naast 2026.
+- Ook afgewezen, door een andere regel: *De winst steeg naar 3,00 USD per aandeel*, waar het getal het begrip in tweeën deelt.
+
+### Herstel na review 1
+
+Dit deel vervangt hierboven de regels, de tellingen en de open punten waar die afwijken.
+
+**Beslissing.** Een zin als *Sinds 2021 daalde de groepswinst naar [18.119 miljoen USD] in 2025* blijft afgewezen, hoewel zij juist is: zij heeft
+dezelfde vorm als het onjuiste *In 2021 lag de groepswinst met [18.119 miljoen USD] boven 2025*.
+
+**Gedeelde aanname.** De eerste versie leidde uit plaats, komma's en aantal woorden af bij welk getal een jaar of begrip hoort. Dat is opnieuw
+zinnen lezen, en elke vorm had een tegenvoorbeeld. `losVan` en `directNa` zijn vervallen. Nu mag alleen een feit uit het pakket de
+volgorderegel van D4.3 opzijzetten; plaats kan dat hooguit verder beperken.
+
+| Bevinding | Regel nu | Uitslag |
+|---|---|---|
+| R1-F1 | Alleen een jaar waarvoor AIMM dit begrip niet kent, zoals 2026, verliest zijn voorrang. Dan moet het eigen jaar direct naast het getal staan, en erna alleen bij het laatste getal van de zin. | Beide links afgewezen, ook met 2026 in plaats van 2024 |
+| R1-F2 | Een begrip na het getal vervalt alleen als AIMM het uitsluitend in een andere maat kent, zoals aandelen of miljoenen naast 3,00 USD, en het niet direct naast het getal staat. | 3,00 USD afgewezen; R2 blijft bevestigd |
+| R1-F3 | Een bedrag tussen haakjes vóór de min is een deel van de aftrekking. Alleen een toelichting achter een ander bedrag wordt overgeslagen. Een bedrag als toelichting bij een jaartal telt niet. | 3.591 afgewezen, 18.119 bevestigd, ook bij (a − b) − c |
+
+**Bewijs.** Startversie en nieuwe versie naast elkaar, op dezelfde manier als hierboven:
+
+| Proef | Uitkomst |
+|---|---|
+| Alle tien opgeslagen antwoorden met cijferverwijzingen | 99 naar 103 van 106 bevestigd; niets nieuw afgewezen. Shell 23 van 23. De vierde is *in 2026 verder onder het niveau van 2025 van ≈ 905,6 miljoen aandelen* (AD.AS). |
+| 54 zinnen: R1–R3, alle regels uit *Afgewezen blijft*, de links van de proefdienst, de drie bevindingen, beide zinnen van de monitor en varianten | Alle met de verwachte uitslag |
+| Links in die antwoorden vervangen door een ander jaar of begrip | 14 extra bevestigingen, alle in de zinnen van R2 en R3. Geen daarvan noemt een ander begrip of jaar dan het cijfer. |
+| Elk cijfer uit de vier pakketten met zijn eigen naam en jaar | Geen verschil |
+
+Typecontrole en architectuurcontrole slagen. Er is geen automatische test bijgekomen en geen browserproef gedaan.
+
+**Open**
+
+- Van de verwante gevallen blijven de twee zinnen bij R1 afgewezen (zie Beslissing). *Van … naar [18.119 miljoen USD], terwijl de
+  netto-omzet steeg* blijft dat ook: beide begrippen staan in miljoenen USD, net als bij een verkeerd begrip in R1-F2.
+- Drie verwijzingen in de opgeslagen antwoorden blijven afgewezen (AD.AS, NKE.US, GPC.US): *Daalt het aantal in 2026 verder onder
+  [≈ 905,6 miljoen aandelen]*. De zin noemt het jaar van het cijfer niet, dus de lezer ziet niet dat het om 2025 gaat.
+- *In 2026 komt de groepswinst met [18.119 miljoen USD → 2025] boven 2025* wordt bevestigd. Deze vorm is gelijk aan R1; het bewijsblok
+  toont dat het bedrag van 2025 is.
+
+### Herstel na review 2
+
+Dit deel vervangt wat hierboven staat over onbekende jaren en over het jaar achter een bedrag in een aftrekking.
+
+**Gedeelde aanname.** Beide fouten lazen ontbreken als bewijs. Een jaar of maat die niet in de meegegeven cijfers stond, gold als iets
+wat AIMM niet kent. Het scherm krijgt bij een beurt alleen de cijfers die het antwoord aanwijst. De rest komt uit de vastgelegde basis, en die kan onleesbaar zijn.
+
+| Bevinding | Regel nu | Uitslag |
+|---|---|---|
+| R2-F1 | Alleen de gelezen basis bewijst wat AIMM niet kent, voor het jaar (R1) en voor de maat (R2). Zonder basis geldt de volgorderegel van D4.3. Een jaar verliest zijn voorrang alleen als het ná het laatste vastgelegde jaar van dat begrip komt; een eerder jaar kan buiten de gekozen periode vallen. | *In 2021 …* afgewezen, met en zonder basis. Ook *In 2019 lag de groepswinst met [18.119 → 2025] boven 2025*. |
+| R2-F2 | Een min trekt alleen af als het bedrag er direct vóór staat, eventueel tussen haakjes of met een toelichting tussen haakjes. Een los jaar ertussen telt niet meer. | 18.119 afgewezen, 20.630 bevestigd |
+
+`beurt.tsx` geeft de basis nu apart mee, naast de namen van de begrippen.
+
+**Bewijs.** Startversie en nieuwe versie naast elkaar. *Zonder basis* kreeg de controle alleen de cijfers die de tekst aanwijst.
+
+| Proef | Met basis | Zonder basis |
+|---|---|---|
+| 106 verwijzingen in de opgeslagen antwoorden | 99 naar 103 bevestigd: R1, R2, R3 en de zin van AD.AS over het niveau van 2025 | 100 naar 101: alleen R3 |
+| Nieuw afgewezen | 0 | 0 |
+| 35 zinnen: R1–R3, alle regels uit *Afgewezen blijft*, beide reviewrondes en varianten | Alle met de verwachte uitslag | Alleen zinnen met een aftrekking wijken af van de startversie |
+
+Typecontrole en architectuurcontrole slagen. De onleesbare basis is nagebootst in de proef, niet in de browser.
+
+**Open**
+
+- Is de basis niet te lezen, dan blijven R1 en R2 afgewezen, zoals in de startversie. AIMM kan dan niet aantonen welk jaar of welke maat het niet kent.
+- *[20.630 miljoen USD] in 2021 − [18.119 miljoen USD] in 2025* wijst het tweede bedrag af, zoals in de startversie. Met *(2021)* tussen haakjes is het bevestigd.
