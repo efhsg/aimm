@@ -311,12 +311,13 @@ def sec(feiten, alle, bestanden, bron):
 def _zonder_winst(alle, bestanden, verslagen):
     """Elk jaarverslag dat de levering kent en dat geen versie in `verslagen` is, met zijn boekjaar en indieningsdag.
 
-    De lijst met indieningen kan een 10-K noemen die Companyfacts nog mist. Ook een verslag met een strijdige grondslag was bekend."""
+    De lijst met indieningen kan een 10-K noemen die Companyfacts nog mist. Ook een verslag met een strijdige grondslag was bekend.
+    Een periode die niet vóór de indiening eindigt, is geen boekjaareinde: de lijst noemt soms de indieningsdag zelf."""
     bekend = {}
     if "SEC-indieningen" in bestanden:
         try:
             bekend = {i.nummer: (i.periode, i.ingediend) for i in indieningen(bestanden["SEC-indieningen"].inhoud)
-                      if i.vorm in _JAARVERSLAG and i.periode}
+                      if i.vorm in _JAARVERSLAG and i.periode and i.periode < i.ingediend}
         except (AttributeError, KeyError, TypeError, ValueError):
             bekend = {}  # een onleesbare lijst bewijst niets en houdt de jaarcijfers niet tegen
     slot = {}

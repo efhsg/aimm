@@ -240,7 +240,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
       </>}
       beeld={<Winstschaal banden={banden} punten={punten}/>}
       vergelijking={[verschilzin(gem), banden.length > 0 && "Aan het eind van een boekjaar was het jaar zelf net afgelopen; de winst van het jaar ervoor was toen ongeveer twaalf maanden oud."].filter(Boolean).join(" ")}
-      status={[zonderBand, terugval, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), achterstand]}
+      status={[zonderBand, terugval, voortgezet, ...twaalfregels(twaalf, kw.reden), gemiddeldregel(gem, kw.reden), kw.nieuwer_verslag, achterstand]}
       link={twaalf?.ophalen ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined}/>
     <Tegel naam={staafnaam(gem)} periode={gem.valuta}
       getal={<div className={styles.metvlak}>
@@ -279,7 +279,7 @@ export function prijsmaatstaven(a: Prijsanalyse): Record<"jaarwinst" | "gemiddel
   return {
     jaarwinst: { periode: winst.boekjaar && `winst ${winst.boekjaar}`, vergelijking: reden,
       getal: kw.waarde ? <strong>{percentage(Number(kw.waarde))}</strong> : kw.niet_zinvol ? nietZinvol : ontbreekt,
-      status: [kw.waarde && `winst ${oud(kw.leeftijd!)}`, eerder(kw.datum), terugval, voortgezet] },
+      status: [kw.waarde && `winst ${oud(kw.leeftijd!)}`, eerder(kw.datum), terugval, voortgezet, kw.nieuwer_verslag] },
     gemiddelde: { periode: !!gem.mee?.length && `gemiddelde winst ${jarenreeks(gem.mee)}`, vergelijking: verschilzin(gem),
       getal: gkw?.waarde ? <strong>{metStatus(kwstatus(gem), gemiddeldgetal(gem))}</strong> : gkw?.niet_zinvol ? nietZinvol : ontbreekt,
       status: [gemiddeldregel(gem), gkw?.waarde && eerder(gkw.datum), voortgezet, ...buitenGemiddelde(gem)] },

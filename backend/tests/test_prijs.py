@@ -649,18 +649,22 @@ def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde)
     winst, netto = ([feit("a", 2016, "2017-01-27", Decimal("0.43")), feit("c", 2017, "2018-02-05", Decimal("1.25"))], [feit("b", 2017, "2018-01-29", 559)])
     feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": winst[::volgorde]}}, "NetIncomeLoss": {"units": {"USD": netto}}}
     # De lijst met indieningen noemt het verslag over 2018 al, Companyfacts nog niet.
-    lijst = bestand({"filings": {"recent": {"accessionNumber": ["d", "q"], "form": ["10-K", "10-Q"], "filingDate": ["2019-01-29", "2019-04-18"],
-                                            "reportDate": ["2018-12-31", "2019-03-31"], "isXBRL": [1, 1], "primaryDocument": ["", ""], "isInlineXBRL": [0, 0]}}})
+    lijst = bestand({"filings": {"recent": {"accessionNumber": ["d", "q", "z"], "form": ["10-K", "10-Q", "10-K/A"], "filingDate": ["2019-01-29", "2019-04-18", "2019-08-09"],
+                                            # Genuine Parts: een aanvulling met de indieningsdag als periode zegt niets over het lopende boekjaar.
+                                            "reportDate": ["2018-12-31", "2019-03-31", "2019-08-09"], "isXBRL": [1, 1, 0],
+                                            "primaryDocument": [""] * 3, "isInlineXBRL": [0] * 3}}})
     aandeel = per_aandeel.sec(feiten, {"us-gaap": feiten}, {"EODHD": bestand({}), "SEC-indieningen": lijst}, Bron())
     verwacht = [(2016, "2017-01-27", "indiening", "0.43"), (2017, "2018-01-29", "indiening", None), (2017, "2018-02-05", "indiening", "1.25"),
                 (2018, "2019-01-29", "indiening", None)]
     assert jaren(**aandeel) == verwacht
 
-    # Verdringt een verversing de gekozen levering niet, dan telt toch dat zij het nieuwe verslag kent.
+    # Kent alleen een andere levering het nieuwe verslag, dan telt dat toch: een verversing die de gekozen levering niet verdringt, of een
+    # eerdere levering waarna de lijst met indieningen ontbrak en Companyfacts achterliep.
     def reeks(uur, zonder_winst):
         return {"publicatiekeuze": normalisatie.PUBLICATIEKEUZE, "bevestigd": True, "opgehaald_op": NU.replace(hour=uur).isoformat(),
                 "per_aandeel": {"verslagen": aandeel["verslagen"], "zonder_winst": zonder_winst}}
 
-    gekozen = normalisatie.prijsreeks({1: reeks(1, []), 2: reeks(2, aandeel["zonder_winst"])}, 1)
-    assert jaren(**gekozen["per_aandeel"]) == verwacht
-    assert _herkomst(gekozen, {"notering": {}}, 1) != _herkomst(reeks(1, []), {"notering": {}}, 1)
+    for uur in (1, 3):
+        gekozen = normalisatie.prijsreeks({1: reeks(uur, []), 2: reeks(2, aandeel["zonder_winst"])}, 1)
+        assert jaren(**gekozen["per_aandeel"]) == verwacht
+        assert _herkomst(gekozen, {"notering": {}}, 1) != _herkomst(reeks(uur, []), {"notering": {}}, 1)

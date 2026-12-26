@@ -90,7 +90,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
         : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
       status: [kw.terugval && `Berekend op ${dag(kw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`,
         kw.waarde && !kw.terugval && `koers van ${dag(kw.datum!)}`,
-        winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten"] }],
+        winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten", kw.nieuwer_verslag] }],
   ];
 }
 
