@@ -1,6 +1,6 @@
 # D4.6 — Twijfel naast het getal
 
-**Status:** concept · vervolg op D4.5 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D4.5 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -10,7 +10,8 @@ Kan AIMM een getal van de specialist niet bevestigen, dan staat de reden nu tuss
 haakjes midden in de zin. Straks blijft de zin heel. Bij het getal staat een kort teken
 dat ik ook zonder kleur herken. Een klik toont de reden en het gegeven waar de
 specialist naar wees, zodat ik zelf kan vergelijken. Per antwoord zie ik hoeveel
-getallen niet te controleren zijn.
+vermeldingen het teken krijgen. Ik weet ook dat AIMM getallen zonder verwijzing
+niet heeft gecontroleerd.
 
 **Aanleiding.** De [beoordeling van de dialoog](https://claude.ai/artifact/2YuVZJdxyxGw9p9twgvZGJ)
 van 26 december 2026. Bij Ahold Delhaize staat in een antwoord van de Fundamentele belegger:
@@ -33,13 +34,15 @@ Met dat gegeven erbij zie ik zelf dat de specialist het aantal van 2025 als drem
 - **Hetzelfde voor elke mislukte verwijzing.** Ook een verwijzing naar een kaart, cijfer
   of passage die niet is meegegeven, krijgt het teken met haar reden. De vindplaats bij
   een geldige passage blijft staan zoals nu.
-- **Het aantal per antwoord.** Onder het antwoord staat naast *Gebruikte cijfers* hoeveel
-  getallen niet te controleren zijn. Dat aantal opent een lijst met elk getal en zijn
-  reden. Staat er geen, dan staat er niets. De rij van [D4.5](../.archive/d4-5-gesprek-overzien/spec.md)
-  toont hetzelfde aantal. Staat het getal in de eerste zin, dan toont de rij daar
-  hetzelfde teken; de reden open ik in de beurt zelf.
-- **De uitleg onder het antwoord** noemt beide tekens: een onderstreept getal klopt met
-  de cijfers, een getal met het teken kon AIMM niet controleren.
+- **Het aantal per antwoord.** Naast *Gebruikte cijfers* telt *Niet te controleren*
+  elke vermelding met het teken één keer, ook bij een kaart of passage. Het aantal
+  opent een lijst met per vermelding de tekst uit het antwoord en de reden. Zonder
+  teken vervalt het aantal. De rij van [D4.5](../.archive/d4-5-gesprek-overzien/spec.md)
+  toont hetzelfde aantal en dezelfde tekens in de eerste zin. De reden open ik in de beurt zelf.
+- **De uitleg onder het antwoord** maakt duidelijk dat een onderstreept getal klopt met
+  de cijfers en dat AIMM een vermelding met het teken niet kon controleren. Getallen
+  zonder streep of teken heeft AIMM niet gecontroleerd. Dat lees ik ook als er geen
+  aantal staat.
 
 ## Afspraken
 
@@ -47,7 +50,7 @@ Met dat gegeven erbij zie ik zelf dat de specialist het aantal van 2025 als drem
   gelijk. Alleen de weergave van een afwijzing verandert.
 - Een vermelding met het teken is niet te openen als gecontroleerd cijfer en telt niet
   mee bij *Gebruikte cijfers*. Hetzelfde gegeven kan elders in het antwoord wel zijn
-  bevestigd; het aantal niet te controleren telt vermeldingen, niet gegevens.
+  bevestigd.
 - De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
   direct achter het getal. Buiten AIMM is er geen teken om te openen.
 - Een citaat neemt het teken en de reden niet mee, zoals nu.
@@ -105,6 +108,10 @@ onbekend doel en een gegeven dat niet is meegegeven. Gebruik AD.AS uit de gedeel
 4. Kopieer het antwoord. De vijf redenen staan als tekst direct achter hun getal.
 5. Citeer een zin met een teken. Het citaat bevat het getal zonder teken en reden.
 6. Herhaal stap 1 en 2 op 390 × 844 en met het toetsenbord.
+7. Stel een gewone vraag met verslagpassages in het pakket. *jaarverslag, p. 999*
+   krijgt een teken en telt één keer mee in het antwoord, de lijst en de rij.
+   De losse aantallen in “Het geschatte aantal aandelen daalde van … naar …”
+   tellen niet mee. De uitleg zegt dat AIMM die getallen niet heeft gecontroleerd.
 
 ## Acceptatietest eigenaar
 
@@ -115,7 +122,8 @@ onbekend doel en een gegeven dat niet is meegegeven. Gebruik AD.AS uit de gedeel
 3. Klik op het teken. Je ziet de reden uit de bronproef en het gegeven
    Aantal aandelen 2025 · ≈ 905,6 miljoen aandelen · afgeleid · geschat. Erbij staat
    dat AIMM deze vermelding niet bevestigt. Sluit met Escape.
-4. Onder het antwoord staan *Gebruikte cijfers · 10* en één niet te controleren.
+4. Onder het antwoord staan *Gebruikte cijfers · 10* en *Niet te controleren · 1*.
+   De uitleg vermeldt dat AIMM getallen zonder streep of teken niet heeft gecontroleerd.
    Open de lijst: zij telt één regel met het getal en de reden. De rij toont hetzelfde aantal.
 5. Klik op een onderstreept getal in hetzelfde antwoord. De kaart wijst het aan, zoals nu.
 6. Kies *Kopieer antwoord* en plak. De reden staat als tekst direct achter het getal.
