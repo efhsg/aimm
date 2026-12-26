@@ -70,7 +70,7 @@ Nagespeeld met dezelfde cijfers van Shell. De links staan hier als tekst tussen 
 *Dankzij het lagere aantal aandelen steeg de winst per aandeel van [2,57 USD] naar [3,00 USD]* wijst beide bedragen af.
 Dat zijn twee begrippen vóór één getal, een grens die D4.3 al noemt. Zij valt buiten dit herstel.
 
-**Doorwerking.** De toevoeging gaat mee in de kopie van [D4.4](../../../features/d4-4-antwoord-meenemen/spec.md) en telt mee in
+**Doorwerking.** De toevoeging gaat mee in de kopie van [D4.4](../../../features/.archive/d4-4-antwoord-meenemen/spec.md) en telt mee in
 [D4.5](../../../features/d4-5-gesprek-overzien/spec.md) en [D4.6](../../../features/d4-6-twijfel-naast-het-getal/spec.md).
 De bronproef van D4.6 beschrijft deze drie toevoegingen en vervalt op dat punt na herstel.
 

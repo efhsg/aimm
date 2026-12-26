@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.3.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.4.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -59,7 +59,7 @@ financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzo
 1. Eerst 16 met de scenario’s van 14, daarna 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
 2. Advies na 14 is om 07j later te doen. De verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
    Claude als keuze in de dialoog heeft nog geen spec.
-3. [D4.4](../.ai/features/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) zijn kleine stappen in Rapportage. Ze kunnen los van 16 en 17, maar na elkaar: ze raken dezelfde bestanden.
+3. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md) staat live. [D4.5](../.ai/features/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) zijn kleine stappen in Rapportage en nog niet gereviewd. Ze kunnen los van 16 en 17, maar na elkaar: ze raken dezelfde bestanden.
 
 Erwin kiest na elke stap wat volgt.
 
@@ -245,9 +245,9 @@ blijft een latere stap.
 | [D4.1 · Meer ruimte voor de dialoog](../.ai/features/.archive/d4-1-dialoog/spec.md) | Kan ik de uitleg naast de kaart lezen en meteen doorvragen? | Ik lees het antwoord naast de kaart, zie welke kaarten ik meestuur en kan een openingsvraag invoegen die past bij de kaart en de rol. Uitgebracht. |
 | [D4.2 · De vraag verrijken in Tiptap](../.ai/features/.archive/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik kies een rol en opdracht, voeg aannames, cijfers en citaten toe en controleer vóór verzending wat de specialist krijgt. Uitgebracht. |
 | [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/.archive/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Bij een schatting zie ik de aannames en het bereik. Uitgebracht. |
-| [D4.4 · Antwoord meenemen](../.ai/features/d4-4-antwoord-meenemen/spec.md) | Kan ik een antwoord buiten AIMM gebruiken zonder te verliezen waar het op rust? | Ik kopieer één antwoord als tekst, met notering, periode, peildata, rol, mijn vraag en de gebruikte cijfers. Toevoegingen van AIMM, zoals *niet te controleren*, gaan mee. Concept, nog niet gereviewd. |
+| [D4.4 · Antwoord meenemen](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md) | Kan ik een antwoord buiten AIMM gebruiken zonder te verliezen waar het op rust? | Ik kopieer één antwoord als tekst, met notering, periode, peildata, rol, mijn vraag en de gebruikte cijfers. Toevoegingen van AIMM, zoals *niet te controleren*, gaan mee. Uitgebracht en [beproefd op het Shell-gesprek](../.ai/features/.archive/d4-4-antwoord-meenemen/report.md). |
 | [D4.5 · Het gesprek overzien](../.ai/features/d4-5-gesprek-overzien/spec.md) | Wat leverde elke beurt van dit gesprek op? | Ik zie per beurt een rij met mijn vraag, de eerste zin van het antwoord en het aantal gebruikte cijfers. Alleen de laatste beurt staat open. Bij Shell passen drie beurten dan in één blik, tegenover 5.429 px nu. Concept, nog niet gereviewd. |
-| [D4.6 · Twijfel naast het getal](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) | Welk getal kon AIMM niet controleren, en waarom? | De zin blijft heel. Bij het getal staat een teken; een klik toont de reden en het gegeven waar de specialist naar wees. Per antwoord zie ik het aantal. Concept, nog niet gereviewd. Bouw na het onderzoek naar de controle. |
+| [D4.6 · Twijfel naast het getal](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) | Welk getal kon AIMM niet controleren, en waarom? | De zin blijft heel. Bij het getal staat een teken; een klik toont de reden en het gegeven waar de specialist naar wees. Per antwoord zie ik het aantal. Concept, nog niet gereviewd. De controle is intussen hersteld; het Shell-gesprek toont geen toevoeging meer. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
 De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de module.
