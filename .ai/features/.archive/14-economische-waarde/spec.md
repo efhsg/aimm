@@ -1,6 +1,6 @@
 # 14 · Economische waarde en prijsoordeel
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -49,8 +49,8 @@ taxatie van Ahold.
 
 ## Economische afspraken
 
-Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md) en het
-[rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md), met name A.3–A.8
+Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md) en het
+[rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md), met name A.3–A.8
 en A.11. Gebruik één route voor gewone ondernemingen: de contante waarde van de
 ontvangsten per blijvend aandeel tegen de kosten van eigen vermogen. Scheid de
 economische waarde van de persoonlijke koopgrens en van de eenvoudige toets van 13.
@@ -76,7 +76,7 @@ economische waarde van de persoonlijke koopgrens en van de eenvoudige toets van 
   schuldaftrek. Onderbouw de sprong naar de eindfase. Geen extrapolatie bij
   onhoudbare groei, ontbrekende claims of ongeschikte aandelen- of valutabasis.
   Begrens alleen wat ervan afhangt. Laat bekende historie en andere paden staan.
-- Volg [architectuur](../../../CLAUDE.md#architectuur) en [ontwerp](../../../docs/ontwerp/design.md).
+- Volg [architectuur](../../../../CLAUDE.md#architectuur) en [ontwerp](../../../../docs/ontwerp/design.md).
   Werk het ontwerp bij. Modus 1 rekent deterministisch. Een oordeel is van de
   belegger. Bestaande XBRL-cijfers gaan voor, eerst passende gerapporteerde
   standaardbedragen, dan alleen eenduidig onderbouwde afleidingen of verankerde
@@ -89,10 +89,10 @@ economische waarde van de persoonlijke koopgrens en van de eenvoudige toets van 
 
 Via Opslag, AD.AS, Annual Report 2025, ESEF NL, bedragen en aandelen in miljoenen.
 Omzet 92.352, bedrijfsresultaat 3.542, afschrijvingen 3.586, investeringen 2.564,
-leasebetalingen 1.944 (hoofdsom en rente volgens [noot 28](../.archive/06-winstkwaliteit/spec.md))
+leasebetalingen 1.944 (hoofdsom en rente volgens [noot 28](../06-winstkwaliteit/spec.md))
 en kas 3.605. De historische marge liep van 4,39% in 2021
 via 3,12% in 2024 naar 3,84% in 2025. Koers €36,52 en 873,0 miljoen aandelen
-op 24 december 2026 volgens [13](../.archive/13-vereiste-groei/spec.md).
+op 24 december 2026 volgens [13](../13-vereiste-groei/spec.md).
 De publicatie van 2025 is geen openingsbalans van december 2026.
 
 **Vaste proefinvoer.** Gebruik voor deze illustratie de omzet en kas van 2025 als
@@ -103,7 +103,7 @@ ze aansluiten op de historie. Ze zijn geen standaard voor andere berekeningen.
 - EUR tienjaarsrente 3,25584% op 21 december uit Eurostat (13). Proxys voor een
   supermarkt met veel Amerikaanse activiteiten: [Damodaran, januari 2026](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/Betas.html),
   Retail (Grocery and Food), 15 Amerikaanse bedrijven, bèta zonder schuld 0,80.
-  [Marktpremie](../../../docs/onderzoek/fundamentele-kengetallen.md) 4,62% op
+  [Marktpremie](../../../../docs/onderzoek/fundamentele-kengetallen.md) 4,62% op
   1 december 2026. Doel B/E 50% als benadering van de sectorverhouding 51,95%,
   belasting en benutbaar voordeel 25%. Bèta na schuld 1,10, eigenvermogenskosten
   8,33784%. Schuldrente 5% inclusief opslag 1,74416 procentpunt.
@@ -141,7 +141,7 @@ In het positieve pad resteert in jaar 1 na 960,46 herinvestering nog 1.609,06
 voor uitkering. De uitbreiding eindigt na jaar 5. Bij de overgang van 4% naar
 2% groei daalt de herinvestering van 36,2% van de winst naar 1/6.
 
-**Gevoeligheid voor schuld.** De [toelichting over 2025](../.archive/10-weerbaarheid/spec.md)
+**Gevoeligheid voor schuld.** De [toelichting over 2025](../10-weerbaarheid/spec.md)
 geeft 18.403 (5.503 leningen, 11.974 leases en 926 roodstand en korte leningen).
 Gebruik dit controlebedrag alleen als alternatieve schatting van de schuld op de
 koersdatum. Bij gelijkblijvende 5% rente wordt de rentelast 920,15. Benader de
