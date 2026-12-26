@@ -70,12 +70,12 @@ laat bij UnitedHealth twee jaren buiten de gekozen grens zien en bij Walmart her
 Koers, jaarwinst per aandeel en koers / winst staan onder elkaar op één tijdas. Bij TotalEnergies over 1 jaar: koers +41,9%, winst van 6,69 naar 5,78 USD,
 koers / winst van 9,8 naar 14,6, boven de strook van 6,4 tot 11,3 over vijf jaareinden. Het [bouwverslag](../.ai/features/.archive/07j-volgde-de-koers-de-winst/report.md)
 beschrijft de proef bij elf ondernemingen en de grenzen. Langere perioden blijven open tot de jaarcijfers van een aandeel opnieuw zijn opgehaald.
-Twee punten wachten als bugfix: een [kleine herziening van de winst per aandeel](../.ai/bugfix/kleine-herziening-maakt-aandelenbasis-onzeker/report.md) laat bij Bank of America
+Twee punten wachten als bugfix: een [kleine herziening van de winst per aandeel](../.ai/bugfix/.archive/kleine-herziening-maakt-aandelenbasis-onzeker/report.md) laat bij Bank of America
 de vergelijking open, en bij [twee haperende SEC-bronnen](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md) kan de oude winst doortellen (alleen nagebootst).
 
 ## Volgorde
 
-1. Na 07j wachten twee bugfixrapporten: [kleine herziening](../.ai/bugfix/kleine-herziening-maakt-aandelenbasis-onzeker/report.md) en [haperende SEC-bron](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md).
+1. Na 07j wachten twee bugfixrapporten: [kleine herziening](../.ai/bugfix/.archive/kleine-herziening-maakt-aandelenbasis-onzeker/report.md) en [haperende SEC-bron](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md).
    Claude als keuze in de dialoog heeft nog geen spec.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
 

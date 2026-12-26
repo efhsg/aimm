@@ -3,15 +3,15 @@
 ## Symptoom
 
 Bij Bank of America (`BAC.US`) is op de kaart “Volgde de koers de winst?” uit
-[07j](../../features/.archive/07j-volgde-de-koers-de-winst/spec.md) de leeszin
+[07j](../../../features/.archive/07j-volgde-de-koers-de-winst/spec.md) de leeszin
 over 1 jaar open. De koers daalde 15,6%, maar de kaart zegt niet of dat uit
 winst of uit koers / winst kwam. Koers / winst loopt pas vanaf 25 februari 2026.
 
 De reden staat in het
-[bouwverslag](../../features/.archive/07j-volgde-de-koers-de-winst/report.md):
+[bouwverslag](../../../features/.archive/07j-volgde-de-koers-de-winst/report.md):
 het verslag over 2025 noemt voor 2024 een winst per aandeel van 3,19 USD, het
 verslag over 2024 zelf 3,21 USD. Geen splitsing verklaart dat verschil. De
-regel uit [07b](../../features/.archive/07b-prijs-in-perspectief/spec.md)
+regel uit [07b](../../../features/.archive/07b-prijs-in-perspectief/spec.md)
 noemt de aandelenbasis van elk ouder verslag dan onzeker. Bij Ford gebeurt
 hetzelfde over de oudere jaren.
 
@@ -32,7 +32,7 @@ een jaar in twee opeenvolgende verslagen. Elk verschil zonder verklarende
 splitsing telt als onzekere basis. De precieze plek en een passende grens
 zijn nog niet vastgesteld. Onderzoek eerst welke verschillen een splitsing
 minstens geeft en of de afrondingsmarge uit
-[afronding-winst-uit-eigen-verslag](../.archive/afronding-winst-uit-eigen-verslag/report.md)
+[afronding-winst-uit-eigen-verslag](../afronding-winst-uit-eigen-verslag/report.md)
 hier al bij hoort. Maak geen uitzondering per onderneming.
 
 ## Acceptatietest eigenaar
@@ -51,7 +51,7 @@ bestaat niet. Wordt er onder deze grens toch een gemist, dan verschuiven winst e
 
 **Oorzaak.** `Winsten.bewezen` in `historie.py` eiste minstens één exact gelijk bedrag tussen twee opeenvolgende verslagen. Bij Bank of
 America zijn beide gedeelde jaren herzien (2024: 3,21 naar 3,19; 2023: 3,08 naar 3,05 USD). Daardoor was elk verslag tot en met 2024
-onzeker. De marge uit [afronding-winst-uit-eigen-verslag](../.archive/afronding-winst-uit-eigen-verslag/report.md) hoort bij de winst in
+onzeker. De marge uit [afronding-winst-uit-eigen-verslag](../afronding-winst-uit-eigen-verslag/report.md) hoort bij de winst in
 miljoenen en speelt hier niet mee.
 
 **Herstel.**
@@ -115,3 +115,52 @@ Open blijven onder meer Iberdrola (rond 3% per jaar tussen 2020 en 2023), Air Li
 
 `check.sh`: 437 tests geslaagd en de typecontrole schoon. `architectuur.sh`: geen schendingen. `opslagcontrole.sh`: 36 van 36 leveringen groen.
 Vier gevallen in een bestaande test bewaken Bank of America, dezelfde herziening naast een splitsing bij ESEF, Iberdrola en Nordea.
+
+<!-- promptmanager-loop-run-trace run=823 -->
+### Runspoor AIMM #228
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #228 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #228
+- Keten: `Bugfix`
+- Branch: `delivery/run-823-kleine-herziening-maakt-aandelenbasis-onzeker` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `55d1b937422b`, spec `145a58430dd5`
+
+#### Release
+
+- Releasecommit: `ec6d61114e5f`
+- Mergecommit: `d8d1d4797115`
+- Gedeployde commit: `d8d1d4797115`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `55d1b937422b`, spec `145a58430dd5`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `55d1b937422b`, spec `145a58430dd5`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `55d1b937422b`, spec `145a58430dd5`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `6a0a43fbe105` samengevoegd na de acceptatie: merge `ec6d61114e5f`
+- Controles op het samengevoegde resultaat (item #14206): overgenomen van item #14199, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `55d1b937422b`, spec `145a58430dd5`, bevindingen: 2
+  - middel: Bij een geconstrueerd ESEF-verslag met een splitsing van 3 voor 1 tussen jaareinde en publicatie en een vergelijkend bedrag van 1,50 naar 1,48 EUR kiest de nieuwe regel de basis vóór de splitsing, hoewel dezelfde bedragen volgens '\_klein\_herzien' een grotere wijziging niet uitsluiten, waardoor de b…
+  - middel: Voor ieder bruikbaar bedrag zoeken '\_bevestigd' en '\_herzien' afzonderlijk hetzelfde volgende verslag, kiezen ze opnieuw recursief het bedrag en vergelijken ze dezelfde opgaven, ook bij Shell waar alle gedeelde bedragen gelijk zijn en bij analyses die 'herzien' weggooien, zodat één gezamenlijke ver…
+  - Tegelijk met de controles (item #14199): controles green in 71 s, review in 131 s
+
+#### Acceptatieproeven
+
+- Versie `048ddeeab7f5`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-26 16:31:27: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
