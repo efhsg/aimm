@@ -1053,6 +1053,38 @@ class Renten:
         """, (bron, bestand.opgehaald_op, bestand.inhoud))
 
 
+class Waarderingen:
+    """De bewaarde berekeningen van de belegger per beursnotering. Elke keer bewaren is een nieuwe rij met de grondslag van dat
+    moment, de invoer en de uitkomst; een bestaande rij wijzigt nooit. Verversen, opruimen of verwijderen raakt haar niet."""
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS waarderingen (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, isin text NOT NULL, code text NOT NULL,
+                bewaard_op timestamptz NOT NULL DEFAULT now(), basis text NOT NULL, invoer jsonb NOT NULL, uitkomst jsonb NOT NULL
+            )
+        """)
+
+    def lijst(self, isin, code):
+        """De nieuwste eerst, zonder inhoud."""
+        return self.db.execute("""
+            SELECT id, bewaard_op, invoer->>'naam' AS naam, invoer->>'soort' AS soort FROM waarderingen
+            WHERE isin = %s AND code = %s ORDER BY id DESC
+        """, (isin, code)).fetchall()
+
+    def lees(self, id, isin, code):
+        """Alleen bij de eigen notering: een berekening komt nooit bij een ander aandeel terecht."""
+        return self.db.execute("SELECT * FROM waarderingen WHERE id = %s AND isin = %s AND code = %s", (id, isin, code)).fetchone()
+
+    def bewaar(self, isin, code, basis, invoer, uitkomst):
+        return self.db.execute("""
+            INSERT INTO waarderingen (isin, code, basis, invoer, uitkomst) VALUES (%s, %s, %s, %s, %s) RETURNING id
+        """, (isin, code, basis, Jsonb(invoer), Jsonb(uitkomst))).fetchone()["id"]
+
+
 class Jaarcijfers:
     """Levering, reeks, uitkomst per analyse en keuze, elk afzonderlijk bewaard.
 

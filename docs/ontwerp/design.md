@@ -128,12 +128,13 @@ de lijn en waarom zij later begint. De verandering staat er zonder en met divide
 want de lijn blijft de slotkoers. De keuze geldt alleen voor deze kaart. Daaronder staan vijf tegels in twee rijen: koers / winst (de
 [brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde, kasrendement en
 [uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?”,
-[“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers) en “Is deze prijs hoog voor dit bedrijf?”
+[“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers),
+[“Is de koers verdedigbaar?”](#de-kaart-is-de-koers-verdedigbaar) en “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
 met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
 Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
-Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. Er is geen oordeel.
+Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. AIMM geeft geen oordeel; alleen de belegger legt er zelf een vast.
 Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
@@ -141,7 +142,7 @@ Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast
 koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. Een bedrag uit een
 toelichting heet in Bekijk bedragen “tabelbedrag”; Herkomst noemt dan regel, kolom, verklaring en aansluiting. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
-link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
+link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?”, “Is de koers verdedigbaar?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
 
 #### Uitkeringsrendement en de kaart Draagt de kas de uitkering
 
@@ -167,6 +168,23 @@ De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
 - **Ernaast** staat de eigen groei met haar jaren. **Eronder** staan de grens met rente, valuta en datum, het rekenvoorbeeld,
   de aanname en de bronnen met hun datum. Niets daarvan is ingeklapt. **Bekijk bedragen** geeft de invoer en de percentages met twee decimalen.
 - **Telefoon.** De naam van een regel staat boven zijn vier percentages, zodat alle kolommen zonder schuiven passen. De eigen groei staat onder de tabel.
+
+#### De kaart Is de koers verdedigbaar
+
+De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
+
+- **Antwoord eerst.** Boven de invoer staan de marge die de koers vraagt naast de eigen boekjaren, de waarde in vier paden, de financiering per pad,
+  minder concurrentievoordeel en een andere schuld. Het oordeel van de belegger volgt daaronder. De invoer en de jaren per pad zijn ingeklapt;
+  alleen in een nieuwe berekening staat de invoer open.
+- **Feit of aanname.** Een gerapporteerd jaar is een dichte balk. Een aanname of modeluitkomst is een lichte balk met gestreepte rand. De streeplijn
+  is het vergelijkingspunt: de vereiste marge of de toetskoers. In een tabel staat “aanname” in de kolomkop. Een toekomstig jaar heet “Jaar 1”, nooit een jaartal.
+- **Status in woorden.** Onder de titel staat of het een rekenproef is en of de berekening is bewaard. Een waarde die niet kan, heet “Open” met de reden bij het pad;
+  wat elk pad mist, staat er één keer. De andere paden blijven staan.
+- **Grondslag.** Zijn koers of jaarcijfers veranderd, dan noemt een melding per gegeven oud en nieuw. Pas de knop rekent met de nieuwe cijfers.
+- **Oordeel.** Geldt alleen bij de berekening waarbij het is bevestigd. Na een wijziging staat er “Nog te bevestigen”.
+- **Velden.** Elk veld heeft zijn naam erboven en eenheid of uitleg eronder. Een leeg pad toont lichtgrijs wat het overneemt van “Alle paden”.
+  Een getal dat niet eenduidig te lezen is, zoals 3.8, krijgt een rand en een melding en wordt niet gebruikt.
+- **Telefoon.** Naam en getal staan boven de balk. In de tabellen staat elke waarde met haar eigen naam onder elkaar; alleen de tabellen per jaar schuiven opzij.
 
 #### De brede tegel koers / winst
 
@@ -260,6 +278,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Hoe verliep de koers? | Dunne lijn per handelsdag, zonder vulling en zonder nul op de as. Aanwijzen, aanraken of de pijltjes tonen datum en koers; begin, einde en verandering staan in tekst erboven. De valuta staat één keer, boven de as | [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx) |
 | Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
+| Hoe verhoudt een aanname zich tot wat er was? | Liggende balken vanaf nul op één schaal: dicht is gerapporteerd, licht met gestreepte rand is aangenomen of berekend, met één streeplijn als vergelijkingspunt | [uitkomst.tsx](../../frontend/app/waardering/uitkomst.tsx) |
 | Hoeveel keer is het gedekt? | Per jaar één staaf vanaf nul, in twee rijen op dezelfde jaarkolommen, elk met een eigen schaal. Grijs is nodig en gedekt, de merkkleur blijft over, gearceerd is een bewezen tekort of verlies. Een licht vak met gestreepte rand loopt van de onder- naar de bovengrens; ligt de kas daarin, dan staat er een streep. De verhouding staat erboven, de bedragen eronder. Rechts, achter een streeplijn, één berekende kolom “stel” in lichtere tint. Deze kaart volgt de keuze voor 5 of 10 jaar niet. In smalle kolommen één regel per jaar | [weerbaarheid.tsx](../../frontend/app/verdienkracht/weerbaarheid.tsx) |
 | Hoe verhoudt nu zich tot eerdere jaren? | Per jaar twee verbonden punten vanaf nul, open voor wat toen bekend was en dicht voor het jaar zelf, met een pijl als daar ruimte voor is. Onder elk jaartal beide winsten per aandeel, welk punt ontbreekt en zo nodig de splitsing. Zonder punten is het jaar een grijs vlak met “open” of “verlies” | [prijshistorie.tsx](../../frontend/app/prijshistorie.tsx) |
 | Hoe komt een bedrag tot stand? | Liggende waterval van het nieuwste jaar, elke naam op één regel | Van winst naar kas in [winstkwaliteit.tsx](../../frontend/app/verdienkracht/winstkwaliteit.tsx) |
@@ -369,10 +388,8 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Gaten voor het prijsscherm
 
-1. **Geen vorm voor de waardering.** Het [kwaliteitskader](../theorie/kwaliteitskader.md) vraagt koers,
-   economische waarde en vereiste prestatie. Voor de laatste twee is er nog geen vorm.
-2. **Geen vorm voor schatting en projectie.** Nergens ligt vast hoe een aanname, scenario of
-   toekomstig jaar eruitziet naast een feit.
+1. **Waardering niet in het gesprek.** De kaart “Is de koers verdedigbaar?” staat niet in het cijferpakket en is niet te bespreken.
+2. **Persoonlijke normen** en de koopgrens hebben nog geen vorm.
 3. **Geen grafiek voor twee bedrijven.** De [vergelijking](#vergelijking) toont getallen in een tabel, zonder verloop per jaar.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 
