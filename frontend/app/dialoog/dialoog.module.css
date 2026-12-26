@@ -86,6 +86,11 @@
   font-size: var(--fs-2);
 }
 
+.bedrijf {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
 .basis {
   background: var(--elevated);
   font-size: var(--fs-2);
@@ -114,6 +119,7 @@
 /* Lezen krijgt voorrang: minstens de helft, en ook bij een lange vraag een flink deel. */
 .verloop {
   min-height: 50%;
+  scroll-padding-top: var(--s2);
 }
 
 .bijVraag {
@@ -184,7 +190,65 @@
 }
 
 .beurt {
-  margin-bottom: var(--s6);
+  margin-bottom: var(--s2);
+}
+
+/* De rij boven elke beurt. De pijl wijst omlaag als de beurt openstaat. */
+.rij {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--s2) var(--s3) var(--s2) var(--s6);
+  font-size: var(--fs-2);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.rij[aria-disabled="true"],
+.rij[aria-disabled="true"]:hover {
+  background: var(--surface);
+  cursor: default;
+}
+
+.rij::before {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  content: "▸" / "";
+  font-size: var(--fs-5);
+  line-height: 1;
+}
+
+.rij[aria-expanded="true"]::before {
+  content: "▾" / "";
+}
+
+.rijvraag,
+.rijzin:not(:has([data-toevoeging])) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rijvraag {
+  font-weight: 600;
+}
+
+.rijzin {
+  white-space: pre-line;
+}
+
+/* Een zin met een opmerking van AIMM bij een getal blijft heel. */
+.rijzin:not(:has([data-toevoeging])) {
+  -webkit-line-clamp: 3;
+}
+
+.inhoud {
+  padding: var(--s3) 0 var(--s4);
 }
 
 .vraag {

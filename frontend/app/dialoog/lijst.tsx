@@ -7,6 +7,9 @@ import styles from "./dialoog.module.css";
 const stand = (g: Vermelding) => loopt(g.status) ? "Bezig" : g.wacht_op_jou ? "Wacht op jou"
   : { onderbroken: "Onderbroken", mislukt: "Mislukt", gestopt: "Gestopt" }[g.status as string];
 
+/** Hoe een gesprek heet zolang er nog niets is verstuurd; daarna geldt het opgeslagen onderwerp. */
+export const conceptnaam = (c?: Concept) => c?.kaarten?.[0]?.naam ?? "Nieuw gesprek";
+
 /** De gesprekken van deze notering, het laatst gebruikte eerst. Een ongestuurd begin staat er als concept bij. */
 export function Lijst({ pad, concepten, kies, nieuw }: {
   pad: string; concepten: Record<string, Concept>; kies: (gesprek: string, nieuw: boolean) => void; nieuw: () => void;
@@ -34,7 +37,7 @@ export function Lijst({ pad, concepten, kies, nieuw }: {
       gesprek, of Bespreek deze kaart bij een kaart.</p>}
     <ul>
       {ongestuurd.map(([id, c]) => <li key={id}><button type="button" onClick={() => kies(id, true)}>
-        <strong>{c.kaarten?.[0] ? c.kaarten[0].naam : "Nieuw gesprek"}</strong>
+        <strong>{conceptnaam(c)}</strong>
         <span className="muted">Concept, nog niet verstuurd</span></button></li>)}
       {gesprekken?.map(g => <li key={g.id}><button type="button" onClick={() => kies(g.id, false)}>
         <strong>{g.onderwerp}</strong>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { AANNAME, Cijferchip, Citaatblok, VERWIJZINGEN, type Citaat } from "./verwijzingen";
-import type { Cijferverwijzing } from "./cijfers";
+import { AANNAME, Cijferchip, Citaatblok, VERWIJZINGEN, verwijzingen, type Citaat } from "./verwijzingen";
+import { cijfernaam, type Cijferverwijzing } from "./cijfers";
 import styles from "./dialoog.module.css";
 
 // Precies wat backend/aimm/duiding/vraag.py naar de modelinvoer omzet.
@@ -70,6 +70,18 @@ export function Schrijfvlak({ begin, wijzig, verstuur, klaar, typ, toets, knoppe
 }
 
 const DELEN = { paragraph: "p", bulletList: "ul", listItem: "li", blockquote: "blockquote" } as const;
+
+/** Het bericht op één regel, vanaf mijn eerste eigen woorden; een aanname houdt haar opschrift. Staat er alleen een citaat, dan dat citaat. */
+export function berichtregel(inhoud: JSONContent) {
+  const eigen = ({ type, text = "", attrs, content = [] }: JSONContent): string => {
+    if (type === "citaat") return "";
+    if (type === "hardBreak") return " ";
+    if (type === "cijfer") return `${cijfernaam(attrs as Cijferverwijzing)}: ${attrs!.tekst}`;
+    const tekst = text + content.map(eigen).join(type === "paragraph" ? "" : " ");
+    return type === "aanname" && tekst.trim() ? `${AANNAME}: ${tekst}` : tekst;
+  };
+  return eigen(inhoud).replace(/\s+/g, " ").trim() || verwijzingen<Citaat>(inhoud, "citaat").map(c => `“${c.passage}”`).join(" ");
+}
 
 /** Een verstuurd bericht zoals het is geschreven. */
 export function Bericht({ inhoud }: { inhoud: JSONContent }) {

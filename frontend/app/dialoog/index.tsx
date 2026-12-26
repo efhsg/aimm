@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
@@ -10,7 +11,7 @@ import { Bericht, Schrijfvlak } from "./editor";
 import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Basis, type Concept, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
-import { Lijst } from "./lijst";
+import { conceptnaam, Lijst } from "./lijst";
 import type { Controle } from "./onderbouwing";
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
@@ -52,6 +53,7 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
   const [vergroot, zetVergroot] = useState(false);
   const [wens, zetWens] = useState<Wens>();
   const [verschil, meldVerschil] = useState("");
+  const [onderwerp, meldOnderwerp] = useState("");
   const venster = useRef<HTMLDialogElement>(null);
   /** Sluit eerst de onderbouwing van een cijfer, als die openstaat. */
   const terugstap = useRef<() => void>(undefined);
@@ -111,13 +113,13 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
         else sluit();
       }}>
       <header className={styles.paneelkop}>
-        <h2 id="dialoogtitel">{lijst ? `Gesprekken over ${aandeel.naam}` : <><span className="visually-hidden">Dialoog over </span>{aandeel.naam}</>}</h2>
+        <h2 id="dialoogtitel">{lijst ? `Gesprekken over ${aandeel.naam}` : <><span className="visually-hidden">Dialoog over </span>{onderwerp}{!onderwerp.includes(aandeel.naam) && <span className={styles.bedrijf}>{onderwerp && " · "}{aandeel.naam}</span>}</>}</h2>
         {!lijst && <button type="button" onClick={() => wijzig({ lijst: true })}>Gesprekken</button>}
         {breed && <button type="button" onClick={() => zetVergroot(!vergroot)}>{vergroot ? "Naast de cijfers" : "Vergroten"}</button>}
         <button type="button" onClick={sluit}>Sluiten</button>
       </header>
       {lijst ? <Lijst pad={`/api/v1/aandelen/${aandeel.id}/gesprekken${query}`} concepten={paneel.concepten} kies={ga} nieuw={() => begin()}/>
-        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil} meldKaarten={meldKaarten}
+        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil} meldOnderwerp={meldOnderwerp} meldKaarten={meldKaarten}
             naast={!groot} meldControle={meldControle} terugstap={terugstap}
             wens={wens} vervuld={() => zetWens(undefined)} opnieuwBeginnen={begin}
             toon={(kaart, periode) => {
@@ -138,9 +140,9 @@ function Terug({ verschil, terug }: { verschil: string; terug: () => void }) {
   </div>;
 }
 
-function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldKaarten, naast, meldControle, terugstap, wens, vervuld, opnieuwBeginnen, toon }: {
+function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldOnderwerp, meldKaarten, naast, meldControle, terugstap, wens, vervuld, opnieuwBeginnen, toon }: {
   aandeel: { id: number }; query: string; paneel: ReturnType<typeof usePaneel>; scherm: Scherm; herlees: () => void;
-  meldVerschil: (tekst: string) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
+  meldVerschil: (tekst: string) => void; meldOnderwerp: (tekst: string) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
   /** De analyse staat naast het gesprek. */ naast: boolean; meldControle: (controle?: Controle) => void; terugstap: RefObject<(() => void) | undefined>;
 }) {
   const schermperiode = scherm.periode;
@@ -169,16 +171,41 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const laatste = gesprek?.beurten.at(-1);
   const actief = loopt(laatste?.status);
 
-  // Blijf bij het einde zolang ik daar lees, ook als het schrijfdeel groeit.
+  const wachtend = gesprek?.open_tegenvraag;
+  // Bij het openen staat alleen de laatste beurt open. Wat er daarna bij komt, begint open; verder geldt mijn eigen keuze. Een lopende
+  // beurt en een beurt met een open tegenvraag blijven open zolang dat duurt.
+  const eerder = useRef<string[]>(undefined);
+  eerder.current ??= gesprek?.beurten.slice(0, -1).map(b => b.id).filter(b => b !== wachtend);
+  const [geklapt, zetGeklapt] = useState<Record<string, boolean>>({});
+  const blijftOpen = (b: Gesprek["beurten"][number]) => loopt(b.status) || b.id === wachtend;
+  const isOpen = (b: Gesprek["beurten"][number]) => blijftOpen(b) || (geklapt[b.id] ?? !eerder.current?.includes(b.id));
+  const klap = (beurt: string, open: boolean) => {
+    leesplek.current = undefined;
+    if (!open && controle?.beurt === beurt) sluitControle(true);
+    zetGeklapt(g => ({ ...g, [beurt]: open }));
+  };
+
   const verloop = useRef<HTMLDivElement>(null);
-  const bijEinde = useRef(true);
+  /** Op een laag scherm schuift het paneel als geheel. */
+  const schuifvak = () => getComputedStyle(verloop.current!).overflowY === "visible" ? verloop.current!.closest("dialog")! : verloop.current!;
+  /** Waar het gesprek blijft staan terwijl de ruimte verandert: na openen bij het begin van de laatste vraag, na versturen bij het einde, en
+      zodra ik zelf schuif waar ik ben, of bij het einde als ik daar lees. */
+  const leesplek = useRef<"begin" | "einde" | undefined>("begin");
+  const geplaatst = useRef(0);
+  const naarBegin = () => {
+    const schuif = schuifvak(), beurt = verloop.current!.querySelector(`[data-beurt="${laatste!.id}"]`)!;
+    const onderkant = beurt.querySelector("[aria-expanded]")!.getBoundingClientRect().bottom - schuif.getBoundingClientRect().top + schuif.scrollTop;
+    // De eerdere rijen blijven erbij zolang de laatste rij, met het begin van mijn vraag, ook past.
+    if (onderkant <= schuif.clientHeight) schuif.scrollTop = 0;
+    else beurt.scrollIntoView({ block: "start" });
+    geplaatst.current = schuif.scrollTop;
+  };
   useLayoutEffect(() => {
-    if (bijEinde.current) verloop.current!.scrollTop = verloop.current!.scrollHeight;
+    const vak = verloop.current!;
+    if (leesplek.current === "einde") vak.scrollTop = vak.scrollHeight;
+    else if (leesplek.current && laatste && schuifvak() === vak) naarBegin();
   });
-  // Op een klein scherm schuift het paneel als geheel. Begin daar bovenaan de laatste vraag.
-  useLayoutEffect(() => {
-    if (laatste && getComputedStyle(verloop.current!).overflowY === "visible") verloop.current!.lastElementChild!.scrollIntoView({ block: "start" });
-  }, [laatste?.id]);
+  useLayoutEffect(() => { if (laatste && schuifvak() !== verloop.current) naarBegin(); }, [laatste?.id]);
 
   // Het getal dat ik in een antwoord controleer. Mijn concept, kaarten en selectie staan daar los van.
   const [controle, zetControle] = useState<{ beurt: string; plek: number }>();
@@ -186,7 +213,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const kijkpunt = useRef<{ knop: HTMLElement; top: number }>(undefined);
   const beweging = useRef<"blijf" | "volg" | "terug" | "weg">(undefined);
   const controleer = (beurt: string, plek: number, knop?: HTMLElement, uitTekst?: boolean) => {
-    bijEinde.current = false;
+    leesplek.current = undefined;
     if (knop) kijkpunt.current = { knop, top: knop.getBoundingClientRect().top };
     beweging.current = uitTekst ? "blijf" : "volg";
     zetControle({ beurt, plek });
@@ -199,7 +226,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     const [soort, punt] = [beweging.current, kijkpunt.current];
     beweging.current = undefined;
     if (!soort || !punt) return;
-    const vak = verloop.current!, schuif = getComputedStyle(vak).overflowY === "visible" ? vak.closest("dialog")! : vak;
+    const vak = verloop.current!, schuif = schuifvak();
     const zelfdePlek = () => { if (punt.knop.isConnected) schuif.scrollTop += punt.knop.getBoundingClientRect().top - punt.top; };
     if (controle) {
       const getal = vak.querySelector<HTMLElement>(`[data-beurt="${controle.beurt}"] [data-plek="${controle.plek}"]`);
@@ -316,6 +343,11 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
     verschil.versie && "Het scherm toont andere cijfers of waarschuwingen dan het gesprek."].filter(Boolean).join(" ") : "";
   useEffect(() => meldVerschil(verschiltekst), [meldVerschil, verschiltekst]);
+  const onderwerp = nieuw ? conceptnaam(concept) : gesprek?.onderwerp ?? "";
+  useLayoutEffect(() => {
+    meldOnderwerp(onderwerp);
+    return () => meldOnderwerp("");
+  }, [meldOnderwerp, onderwerp]);
   // Een kaart draagt alleen een vink als zij op het scherm precies zo bij de volgende vraag hoort.
   const opScherm = JSON.stringify(basis && !gesprek?.sessie_verloren ? kaarten.filter(k => !afwijking(k, basis, periode, scherm)) : []);
   useEffect(() => meldKaarten(JSON.parse(opScherm)), [meldKaarten, opScherm]);
@@ -357,7 +389,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     kiesRol: naam => pas({ rol: naam }), verloop });
   const { vervallen } = verrijking;
   const toonBeurt = (beurt: string) => {
-    bijEinde.current = false;
+    flushSync(() => klap(beurt, true));
     const element = verloop.current!.querySelector<HTMLElement>(`[data-beurt="${beurt}"]`);
     element?.scrollIntoView({ block: "start" });
     element?.focus({ preventScroll: true });
@@ -373,7 +405,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
 
   /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
   function rondAf(nieuwe: Gesprek, verzonden?: typeof concept) {
-    bijEinde.current = true;
+    leesplek.current = "einde";
     zetToonInvoer(false);
     neemOver(nieuwe);
     wijzig({ nieuw: false });
@@ -430,15 +462,21 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       </> : !laadfout && !fout && !eigen?.fout && !weigering && <p role="status" className="muted">Cijfers laden…</p>}
     </div>
     <div className={`${styles.verloop} ${toonInvoer ? styles.bijVoorvertoning : concept.inhoud ? styles.bijVraag : ""}`} ref={verloop} tabIndex={0} role="region" aria-label="Verloop van het gesprek"
-      onScroll={event => { const e = event.currentTarget; bijEinde.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60; }}>
+      onScroll={event => { const e = event.currentTarget;
+        if (leesplek.current === "begin" && Math.abs(e.scrollTop - geplaatst.current) < 1) return;
+        leesplek.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60 ? "einde" : undefined; }}>
       {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} gesprek={id} beurt={b}
         keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
-        tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={gesprek.open_tegenvraag === b.id}
+        tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={wachtend === b.id}
+        uitgeklapt={isOpen(b)} klap={blijftOpen(b) ? undefined : () => klap(b.id, !isOpen(b))}
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
-          ? () => doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`) : undefined}
+          ? () => {
+            leesplek.current = "einde";
+            doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`);
+          } : undefined}
         stop={() => doe(`${b.id}/stop`)}/>)}
       {nieuw && <p className="muted">Stel je eerste vraag. AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
     </div>
