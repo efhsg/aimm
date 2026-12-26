@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from aimm.analyse import gemiddeldewinst
 from aimm.analyse.groei import groei
 from aimm.analyse.kapitaalallocatie import _andere_activiteiten, _winst_gewoon, kapitaalallocatie
 from aimm.normalisatie.lezers.sec import indiening
@@ -145,3 +146,23 @@ def test_een_later_verslag_verdringt_de_winst_van_een_jaar_niet(uit_2023, uit_20
     # De kaart houdt winst en winst per aandeel uit één verslag.
     assert jaren[0]["teller"]["waarde"] == "-200"
     assert _winst_gewoon({}, jaren[0]).get("waarde") == verwacht
+
+
+@pytest.mark.parametrize("marges, onbeslist", [
+    # Het verslag over 2025 meldt over 2023 hetzelfde bedrag op duizenden. De afronding van het eigen verslag geldt, anders die van het volgende.
+    ({2023: 500000, 2024: 500, 2025: 500}, True),
+    ({2024: 500000, 2025: 500}, True),
+    ({2023: 500, 2024: 500000, 2025: 500000}, False),
+])
+def test_een_nauwkeuriger_later_verslag_maakt_een_onzekere_richting_niet_zeker(marges, onbeslist):
+    periode = "2023-01-01", "2023-12-31", "EUR"
+    feiten = {("ifrs-full:ProfitLoss", *periode, None): (Decimal(100_000_000), None)}
+    publicaties = {str(j): aandeelhouders._Publicatie(str(j), None, f"{j + 1}-02-01", f"{j}-12-31", feiten, aandeelhouders._ESEF, lambda *_, m=m: Decimal(m), dict)
+                   for j, m in marges.items()}
+    aandeel = {**dict(zip(("start", "eind", "eenheid"), periode)), "referentie": "2025", "begrip": "eps", "waarde": "1"}
+    jaar, = aandeelhouders.boekjaren([{"jaar": 2023}], [{"jaar": 2023, "bedragen": {"alle": {"feit": aandeel}}}], (publicaties, lambda *_: {}))
+    winst = _winst_gewoon({}, jaar)
+    winsten = {2023: gemiddeldewinst.Winst(Decimal(winst["waarde"]), Decimal(winst["marge"]), "bewezen"),
+               **dict.fromkeys((2024, 2025), gemiddeldewinst.Winst(Decimal(100_300_000), Decimal(500), "bewezen"))}
+    uit = gemiddeldewinst.verschil(winsten, [2023, 2024, 2025], 2025)
+    assert (f"{float(uit['waarde']):.4f}", uit.get("onbeslist", False)) == ("0.0998", onbeslist)
