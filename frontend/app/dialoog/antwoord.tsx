@@ -167,10 +167,10 @@ export function leesAntwoord(tekst: string) {
   return { inhoud, vindplaatsen, begin, alsMarkdown };
 }
 
-/** De eerste zin van een antwoord als gewone tekst, met wat AIMM bij een getal opmerkt. */
-export const Zin = ({ delen, betekenis }: { delen: Zindeel[]; betekenis: Betekenis }) => <>{delen.map(({ tekst, link }, i) => {
+/** De eerste zin van een antwoord zonder nadruk, met doorhalingen en wat AIMM bij een getal opmerkt. */
+export const Zin = ({ delen, betekenis }: { delen: Zindeel[]; betekenis: Betekenis }) => <>{delen.map(({ tekst, link, weg }, i) => {
   const bij = link && toevoeging(link, betekenis, true);
-  return <Fragment key={i}>{tekst}{bij && <Toevoeging>{bij}</Toevoeging>}</Fragment>;
+  return <Fragment key={i}>{weg ? <del>{tekst}</del> : tekst}{bij && <Toevoeging>{bij}</Toevoeging>}</Fragment>;
 })}</>;
 
 /** `citeerbaar` is de beurt waaruit ik kan citeren. */

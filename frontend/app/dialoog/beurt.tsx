@@ -39,7 +39,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; vorige?: Gegevens;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
-  uitgeklapt: boolean; klap: () => void;
+  uitgeklapt: boolean; /** Ontbreekt zolang de beurt open moet blijven. */ klap?: () => void;
   kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
   /** Alleen waar een nieuwe poging kan. */ opnieuw?: () => void;
   stop: () => void; verbonden: boolean;
@@ -79,7 +79,8 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>
     {vorige && (vorige.basis !== b.basis || vorige.periode !== b.periode) &&
       <p className={styles.overstap}>Vanaf hier geldt een andere basis: {b.periode} jaar{vorige.basis !== b.basis && ", met andere cijfers of waarschuwingen"}. Eerdere cijfers zijn historie.</p>}
-    <button type="button" className={styles.rij} aria-expanded={uitgeklapt} onClick={klap}>
+    <button type="button" className={styles.rij} aria-expanded={uitgeklapt} aria-disabled={!klap}
+      title={klap ? undefined : "Blijft open zolang deze beurt loopt of op jou wacht"} onClick={klap}>
       <span className={styles.rijvraag}>{b.nummer}. {berichtregel(b.inhoud)}</span>
       {!actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} betekenis={betekenis}/></span>}
       <span className="muted">{b.rol}{aantal && ` · ${aantal}`}{rijstand && <> · <b>{rijstand}</b></>}</span>

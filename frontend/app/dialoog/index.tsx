@@ -171,19 +171,19 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const laatste = gesprek?.beurten.at(-1);
   const actief = loopt(laatste?.status);
 
-  // Bij het openen staat alleen de laatste beurt open. Wat er daarna bij komt, begint open; verder geldt mijn eigen keuze.
+  const wachtend = gesprek?.open_tegenvraag;
+  // Bij het openen staat alleen de laatste beurt open. Wat er daarna bij komt, begint open; verder geldt mijn eigen keuze. Een lopende
+  // beurt en een beurt met een open tegenvraag blijven open zolang dat duurt.
   const eerder = useRef<string[]>(undefined);
-  eerder.current ??= gesprek?.beurten.slice(0, -1).map(b => b.id);
+  eerder.current ??= gesprek?.beurten.slice(0, -1).map(b => b.id).filter(b => b !== wachtend);
   const [geklapt, zetGeklapt] = useState<Record<string, boolean>>({});
-  const isOpen = (beurt: string) => geklapt[beurt] ?? !eerder.current?.includes(beurt);
+  const blijftOpen = (b: Gesprek["beurten"][number]) => loopt(b.status) || b.id === wachtend;
+  const isOpen = (b: Gesprek["beurten"][number]) => blijftOpen(b) || (geklapt[b.id] ?? !eerder.current?.includes(b.id));
   const klap = (beurt: string, open: boolean) => {
     leesplek.current = undefined;
     if (!open && controle?.beurt === beurt) sluitControle(true);
     zetGeklapt(g => ({ ...g, [beurt]: open }));
   };
-  // Een tegenvraag komt in beeld, ook als ik de beurt tijdens het wachten sloot.
-  const wachtend = gesprek?.open_tegenvraag;
-  useLayoutEffect(() => { if (wachtend) zetGeklapt(g => ({ ...g, [wachtend]: true })); }, [wachtend]);
 
   const verloop = useRef<HTMLDivElement>(null);
   /** Op een laag scherm schuift het paneel als geheel. */
@@ -469,7 +469,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} gesprek={id} beurt={b}
         keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
         tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={wachtend === b.id}
-        uitgeklapt={isOpen(b.id)} klap={() => klap(b.id, !isOpen(b.id))}
+        uitgeklapt={isOpen(b)} klap={blijftOpen(b) ? undefined : () => klap(b.id, !isOpen(b))}
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren

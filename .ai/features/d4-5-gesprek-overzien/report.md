@@ -18,11 +18,27 @@ Alleen Rapportage is gewijzigd; opslag, opdracht en controle zijn gelijk gebleve
 
 - Een ingeklapte beurt blijft in de pagina staan en is alleen verborgen. Citeren werkt daardoor zonder nieuwe code.
 - Een beurt die er na het openen bij komt, begint open. De eerdere blijven zoals ze staan.
-- Een lopende beurt of een beurt met een open tegenvraag kan ik zelf sluiten. De rij toont dan *Bezig* of *Wacht op jou*. Komt er een tegenvraag
-  binnen, dan gaat de beurt weer open.
-- Een label telt niet mee als het op een eigen regel staat of door een dubbele punt of streep wordt gevolgd.
+- Een lopende beurt en een beurt met een open tegenvraag blijven open zolang dat duurt; de rij toont *Bezig* of *Wacht op jou*. Elke andere beurt is vrij inklapbaar.
+- Een vette opening is alleen een label als zij de hele alinea is, of als er een dubbele punt of streep op volgt. Met een link erin, of met een getal
+  vóór die dubbele punt of streep, blijft zij staan. Bij twijfel toont de rij meer, niet minder.
+- De rij houdt doorhalingen, opmerkingen van AIMM en het opschrift *Mijn aanname*.
 - Na afkortingen als *N.V.* en *ca.* eindigt de zin niet. Citeren volgt dezelfde regel en geeft die zinnen nu ook heel.
 - Een zin langer dan drie regels wordt in de rij afgekapt, behalve als er *niet te controleren* in staat. De vraag krijgt twee regels.
+
+## Herstel na review 1
+
+Gedeelde aanname: wat de rij van opmaak en opschriften weglaat, verandert de betekenis niet. Zij besliste op drie plaatsen in de rij: bij het label en bij
+het platmaken van de zin in `zin.ts`, en bij `berichtregel` in `editor.tsx`. Daarnaast nam het inklappen aan dat mijn klik altijd voorgaat.
+
+| Bevinding | Herstel | Proef op de herstelde versie |
+|---|---|---|
+| R1-F1 | labelregel versmald zoals hierboven; een regeleinde binnen een alinea beëindigt geen zin | “Bij +16,2% (niet te controleren) jaarlijkse winstgroei is de koers verdedigbaar.” Ook met dubbele punt, als hele alinea, met “16%” zonder link vóór een streep, en met een afgedwongen regeleinde blijft de voorwaarde staan |
+| R1-F2 | een doorhaling gaat mee tot in de rij | “De koers is ~~niet~~ verdedigbaar.” met *niet* zichtbaar doorgestreept; ook binnen een link, met de opmerking erachter |
+| R1-F3 | het bestaande opschrift staat vóór de aanname | “Mijn aanname: De winst groeit jaarlijks met 12%.” Een lege aanname geeft geen opschrift |
+| R1-F4 | open volgt uit de toestand van de beurt, niet uit een eenmalige wijziging | klik en Enter laten een lopende beurt met *Stop* en een open tegenvraag open, ook als die tegenvraag na herladen niet meer de laatste beurt is. Na Stop of een voltooid antwoord is de beurt vrij inklapbaar |
+
+Op dezelfde versie zijn de beginvormen hieronder opnieuw afgelezen, met openen, sluiten, herladen en het aanwijzen en loslaten van een getal op de kaart.
+De overige metingen onder Bewijs zijn van vóór dit herstel; indeling en afmetingen van de rij zijn niet gewijzigd.
 
 ## Bewijs
 
@@ -38,7 +54,7 @@ de eigenaar.
 | Zin, daarna `## Onderzoeksprompt` (Shell 3) | Ik zou de volgende prompt gebruiken voor een diepgaand onderzoek met toegang tot de originele jaarverslagen. |
 | `**Ziet** — Proefantwoord …` (testdienst) | Proefantwoord van de forensisch accountant op … |
 | `**Conclusie** — …` en `**Conclusie**` met lege regel | de zin erna |
-| `**Ziet**` met één regeleinde | de zin erna |
+| `**Ziet**` met één regeleinde | label en zin samen: *Ziet De marge daalde in 2025.* |
 | `20.630 miljoen USD in 2021 naar 18.119 miljoen USD in 2025. Tegelijk …` | tot en met *in 2025.* |
 | `## Kop`, `**Let op:** … Shell N.V. Nederland daalde t.o.v. Q1 met ca. 5%.` | de hele zin zonder kop en label |
 | `**De winst daalt.** Dat …` en `**Shell** – een oliebedrijf – verdient meer.` | blijven zin, geen label |
@@ -56,7 +72,7 @@ overblijft.” Een citaat vooraan wordt overgeslagen; alleen een citaat geeft he
 | 2 · controleren | getal kiezen, ander cijfer op de kaart kiezen, beurt sluiten: aanwijzing en onderbouwing weg, focus blijft op de rij |
 | 3 · citeren uit een ingeklapte beurt | citaat in de vraag; een klik erop opent de beurt bovenaan het leesvak |
 | 4 · overstap en “ondanks” | nieuwe beurt open met *Bezig*; na Stop en inklappen eigen vraag en *Gestopt*, de regel over de andere basis blijft |
-| 5 · tegenvraag | beurt open met *Wacht op jou*, ook na herladen |
+| 5 · tegenvraag | beurt blijft open met *Wacht op jou*, ook na herladen |
 | 6 · modelinvoer | vijf verstuurde vragen, vijf verzoeken; openen, sluiten en herladen gaven er geen |
 | Lezing hangt of mislukt | “getallen controleren…” en “cijfers niet te lezen” in plaats van een aantal |
 | Tien rijen | de laatste vraag in beeld; op 900 × 500 begint het paneel bij die vraag |
@@ -66,5 +82,9 @@ overblijft.” Een citaat vooraan wordt overgeslagen; alleen een citaat geeft he
 
 - Het echte Shell-gesprek staat niet in deze testomgeving. De aantallen 8, 6 en 4 en de acceptatietest zijn daar te controleren op poort 8504.
 - Een vet label dat op een punt eindigt en waar de zin direct op volgt, zoals `**Kort antwoord.** De winst …`, is niet van een zin te onderscheiden. De rij toont dan dat label.
+- Een vette voorwaarde zonder getal of link, gevolgd door een dubbele punt of streep, zoals `**Bij aanhoudende groei:** …`, heeft dezelfde vorm als een label en valt weg.
+  De open beurt toont haar wel.
+- Citeren laat een doorhaling weg, zoals vóór deze stap: “De koers is ~~niet~~ verdedigbaar” wordt in een citaat “niet verdedigbaar”. De servercontrole leest het
+  antwoord ook zo. Herstel raakt beide kanten en valt buiten deze weergavestap.
 - Er is geen automatische test toegevoegd.
-- In de testdatabase staan twee nagebootste gesprekken, *Groei van omzet tot winst* en *Vormen*; de testdienst staat nog aan.
+- In de testdatabase staan nagebootste gesprekken: *Groei van omzet tot winst*, *Vormen* en *Herstel*; de testdienst staat nog aan.

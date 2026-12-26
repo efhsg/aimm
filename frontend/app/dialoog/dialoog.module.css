@@ -207,6 +207,12 @@
   text-align: left;
 }
 
+.rij[aria-disabled="true"],
+.rij[aria-disabled="true"]:hover {
+  background: var(--surface);
+  cursor: default;
+}
+
 .rij::before {
   position: absolute;
   top: var(--s2);

@@ -71,10 +71,15 @@ export function Schrijfvlak({ begin, wijzig, verstuur, klaar, typ, toets, knoppe
 
 const DELEN = { paragraph: "p", bulletList: "ul", listItem: "li", blockquote: "blockquote" } as const;
 
-/** Het bericht op één regel, vanaf mijn eerste eigen woorden. Staat er alleen een citaat, dan dat citaat. */
+/** Het bericht op één regel, vanaf mijn eerste eigen woorden; een aanname houdt haar opschrift. Staat er alleen een citaat, dan dat citaat. */
 export function berichtregel(inhoud: JSONContent) {
-  const eigen = ({ type, text = "", attrs, content = [] }: JSONContent): string => type === "citaat" ? "" : type === "hardBreak" ? " "
-    : type === "cijfer" ? `${cijfernaam(attrs as Cijferverwijzing)}: ${attrs!.tekst}` : text + content.map(eigen).join(type === "paragraph" ? "" : " ");
+  const eigen = ({ type, text = "", attrs, content = [] }: JSONContent): string => {
+    if (type === "citaat") return "";
+    if (type === "hardBreak") return " ";
+    if (type === "cijfer") return `${cijfernaam(attrs as Cijferverwijzing)}: ${attrs!.tekst}`;
+    const tekst = text + content.map(eigen).join(type === "paragraph" ? "" : " ");
+    return type === "aanname" && tekst.trim() ? `${AANNAME}: ${tekst}` : tekst;
+  };
   return eigen(inhoud).replace(/\s+/g, " ").trim() || verwijzingen<Citaat>(inhoud, "citaat").map(c => `“${c.passage}”`).join(" ");
 }
 

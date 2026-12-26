@@ -398,7 +398,7 @@ en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
 Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en het aantal gebruikte cijfers. [zin.ts](frontend/app/dialoog/zin.ts) beslist
-wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over.
+wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
 **Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met dezelfde toevoegingen als het scherm; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
 alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers en de herkomst van die beurt omheen, nooit die van het scherm.
