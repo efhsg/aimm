@@ -149,7 +149,7 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
       } catch (f) {
         const veranderd = (f as { veranderd?: boolean }).veranderd;
         // Het opnieuw laden hieronder stelt vast wat er is veranderd, ook als dat meer is dan de server noemt.
-        zetLetop(l => veranderd ? { geweigerd: uitleg(f) } : { ...l, onzeker: `${uitleg(f)} Of je besluit is vastgelegd, zie je na opnieuw laden hieronder.` });
+        zetLetop(l => veranderd ? { ...l, geweigerd: uitleg(f) } : { ...l, onzeker: `${uitleg(f)} Of je besluit is vastgelegd, zie je na opnieuw laden hieronder.` });
         if (veranderd) probeer(n => n + 1);
       }
       zetBezig(false);

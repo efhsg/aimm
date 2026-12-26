@@ -93,14 +93,15 @@ De bronproeven van UNH, ook met het verschoven venster, WMT, BAC en NN gaven dez
 
 ### Waarschuwing vóór het vastleggen
 
-Twee aannames in `frontend/app/beslissing/gegevens.ts` lieten een wijziging wegvallen:
+Drie aannames in `frontend/app/beslissing/gegevens.ts` lieten een wijziging wegvallen:
 
 - Een geslaagde hertoets betekent dat er niets meer te melden is. De automatische hertoets wiste zo de reden van een weigering.
 - Er is hoogstens één wijziging tegelijk (R4-F1). De server noemt bij een weigering alleen de eerste reden, en die onderdrukte de gewijzigde jaarcijfers.
   Een nieuw besluit uit een ander venster bleef zonder klik op vastleggen zelfs helemaal ongemeld.
+- Een weigering komt binnen vóór het opnieuw laden (R5-F1). De afhandeling begon daarom met een lege lijst en wiste wat het laden al had vastgesteld.
 
 Nu vergelijkt het scherm bij elk opnieuw laden zelf met wat er eerst stond: het actieve besluit en de versie van de jaarcijfers. Elke wijziging heeft een eigen regel
-en verdringt de andere niet. Alleen een geslaagd besluit of **Wissen** haalt de regels weg. De controle bij bewaren op de server is niet gewijzigd.
+en verdringt de andere niet. Een weigering voegt alleen haar eigen regel toe, dus de volgorde van de antwoorden doet er niet toe. Alleen een geslaagd besluit of **Wissen** haalt de regels weg. De controle bij bewaren op de server is niet gewijzigd.
 
 Browserproef met UNH, marge minstens 4,3%. Tussen bekijken en vastleggen veranderde de proefdatabase zoals een tweede venster dat doet. De marge over 2025 wisselde
 tussen de echte 4,24% (buiten) en 4,47% (binnen).
@@ -110,7 +111,12 @@ tussen de echte 4,24% (buiten) en 4,47% (binnen).
 | Cijfers en besluit | Geweigerd (409). Beide wijzigingen en “Er is niets vastgelegd.” zichtbaar bij 4,47%; ook na aanpassen van de reden | Bewaard met 4,47% |
 | Alleen cijfers | Geweigerd. Alleen de regel over de jaarcijfers | Bewaard met de getoonde waarde |
 | Alleen besluit | Geweigerd. Alleen de regel over het nieuwe besluit | Bewaard |
+| Beide, tijdens een bezoek aan Prijs; klik tijdens het laden, leesantwoord vóór de weigering | Geweigerd. Beide wijzigingen en “Er is niets vastgelegd.” zichtbaar bij 4,47% | Bewaard met 4,47% |
+| Zelfde, weigering vóór het leesantwoord | Zelfde uitkomst | Bewaard met 4,47% |
 | Beide, tijdens een bezoek aan Prijs | Zonder klik: beide regels bij terugkomst; weg na Wissen | Niet uitgevoerd |
+
+De twee antwoordvolgordes zijn afgedwongen door de antwoorden in de browser te vertragen. Zij zijn op de huidige versie getoetst; de overige regels vóór het herstel van R5-F1.
+Bij een tweede weigering blijven ook eerder vastgestelde wijzigingen staan tot bewaren of Wissen.
 
 ## Keuzes
 
