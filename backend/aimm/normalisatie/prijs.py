@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
-from . import historie, koersreeks, rente
+from . import historie, koersreeks, rente, wissel
 from .lezers import identificatie as lezer
 from .lezers.prijs import dagkoersen, dividenden, slotkoersen, splitsingen
 
@@ -42,11 +42,14 @@ def _wisselbron(paar):
 
 def onvolledig(bron, bestanden, vandaag):
     """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
-    vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren."""
+    vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren.
+    FIRDS is onvolledig zonder de namen van de effecten, die eerdere versies niet opvroegen; `wissel` koppelt daarmee de soorten."""
+    if bron == HANDEL:
+        return not any(r.naam for r in lezer.handel(bestanden[bron].inhoud))
     if bron in (SPLITSINGEN, DIVIDEND):
         # Een nieuwe koers kan al gesplitst of ex-dividend zijn; deze bronnen moeten dan even nieuw zijn.
         bron = KOERS
-    if bron in (EENHEID, HANDEL) or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
+    if bron == EENHEID or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
         return False
     dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
     kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31
@@ -74,6 +77,8 @@ def controleer(soort, bestand, vorige, isin, code):
                       for b in (bestand, vorige))
         if nu < eerder:
             raise ValueError("ESMA FIRDS bevestigt het begin van de notering nu niet.")
+        if vorige and (weg := koersreeks.verdwenen(*(lezer.handel(b.inhoud) for b in (vorige, bestand)), lezer.beurscode(code))):
+            raise ValueError(f"ESMA FIRDS noemt {' en '.join(weg)} op deze beurs nu niet.")
     elif not lezer.cfi(bestand.inhoud) and vorige and lezer.cfi(vorige.inhoud):
         raise ValueError("ESMA FIRDS noemt de CFI-code nu niet.")
 
@@ -82,9 +87,9 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     """De bewaarde bestanden van één notering, met de rente in de valuta van de kas, in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
     paar = _paar(reeks, valuta)
-    begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
     splits = _splitsingen(bestanden, dagen)
+    begin = _begin(bestanden.get(HANDEL), isin, code, (reeks or {}).get("per_aandeel") or {}, splits)
     hoofd, deler = hoofdvaluta(valuta)
     verloop = koersreeks.vergelijkbaar(dagen, deler, begin, splits)
 
@@ -112,12 +117,15 @@ def _koers(bestand, valuta):
             "datum": datum, "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _begin(bestand, isin, code, vervanging):
-    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag."""
+def _begin(bestand, isin, code, aandeel, splitsingen):
+    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag.
+    Kreeg het aandeel op deze beurs een nieuwe ISIN, dan beslist `wissel` of de reeks doorloopt."""
+    vervanging = aandeel.get("vervanging")
     if bestand is None:
         begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS heeft nog geen gegevens geleverd, dus ook een eerdere ISIN is niet uitgesloten."}
     else:
-        begin = {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
+        regels, beurs = lezer.handel(bestand.inhoud), lezer.beurscode(code)
+        begin = {**wissel.begin(koersreeks.begin(regels, isin, beurs), regels, isin, beurs, aandeel, splitsingen),
                  "opgehaald_op": bestand.opgehaald_op.isoformat()}
     return koersreeks.na_vervanging(begin, vervanging) if vervanging and begin["soort"] == "onbevestigd" else begin
 

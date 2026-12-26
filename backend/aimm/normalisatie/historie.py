@@ -261,7 +261,7 @@ class Winsten:
         if volgende is None:
             return False
         versie, waarde, _ = self._kies(volgende, jaar, soort)
-        return waarde is not None and (self._gelijk(opgave, (versie, waarde)) or self._klein_herzien(self.paren(i, volgende, soort), 1))
+        return waarde is not None and (self._gelijk(opgave, (versie, waarde)) or self.klein_herzien(self.paren(i, volgende, soort), 1))
 
     def _herzien(self, i, jaar, soort, opgave):
         """Het andere bedrag dat het volgende verslag over dit jaar onder hetzelfde begrip meldt, een splitsing daargelaten, of None."""
@@ -296,10 +296,14 @@ class Winsten:
         return n, vervangen(self.verslagen[i]["eind"], self.verslagen[n]["eind"] if n < len(self.verslagen) else None)
 
     def paren(self, i, n, soort):
-        """(jaar, opgave, opgave) voor elk jaar waarover beide verslagen onder hetzelfde begrip een bedrag melden. Nul zegt niets."""
+        """De `gedeelde` opgaven waaruit een verhouding volgt. Nul en een tegenstrijdige opgave zeggen daarover niets."""
+        return [p for p in self.gedeeld(i, n, soort) if p[1][1] and p[2][1]]
+
+    def gedeeld(self, i, n, soort):
+        """(jaar, opgave, opgave) voor elk jaar waarover beide verslagen onder hetzelfde begrip iets melden; None is tegenstrijdig."""
         jaren = dict.fromkeys(j["jaar"] for versie in self.versies[i] for j in versie["jaren"])
         return [(jaar, (a, x), (b, y)) for jaar in jaren for a, x in self._opgaven(i, jaar, soort) for b, y in self._opgaven(n, jaar, soort)
-                if x and y and (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
+                if (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
 
     def bewezen(self, paren, verhouding=1, andere=()):
         """Of de bedragen over gedeelde jaren samen bewijzen dat één aandeel er tussen beide verslagen `verhouding` werd, boven op de
@@ -307,13 +311,17 @@ class Winsten:
         met een passend bedrag in strijd zijn: de `andere` verhoudingen en wat een niet passend bedrag zelf aanwijst. Is die uitgesloten,
         dan is het niet passende bedrag herzien. Een afwijking binnen de afronding wijst niets anders aan. Zonder passend bedrag volstaat
         een kleine herziening."""
-        if self._klein_herzien(paren, verhouding):
+        if self.klein_herzien(paren, verhouding):
             return True
         passend = [p for p in paren if self._past(p, verhouding)]
         wijst_op = [x / y / f for p in paren if not self._past(p, verhouding, ruim=True) for (_, x), (_, y) in [p[1:]] if x * y > 0 for f in self._factoren(p)]
         return bool(passend) and all(any(not self._past(p, ander, ruim=True) for p in passend) for ander in [*andere, *wijst_op] if ander != verhouding)
 
-    def _klein_herzien(self, paren, verhouding):
+    def verschilt(self, paren):
+        """Of een van de paren ook binnen de afronding geen kleine herziening kan zijn."""
+        return not all(_wijkt_klein_af(x, y, f) for p in paren for (_, x), (_, y) in [p[1:]] for f in self._factoren(p))
+
+    def klein_herzien(self, paren, verhouding=1):
         """Of elk bedrag hooguit een kleine herziening kan zijn en de bedragen samen elke grotere wijziging uitsluiten. Een wijziging van de
         aandelenbasis raakt alle jaren gelijk: alleen een verhouding die binnen de afronding van elk paar valt, blijft dus mogelijk."""
         if not paren or any(len(self._factoren(p)) > 1 for p in paren):

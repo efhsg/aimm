@@ -144,7 +144,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 148
+PUBLICATIEKEUZE = 150
 
 
 def verouderd(reeks):
@@ -211,7 +211,7 @@ def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, on
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
     """De reeks van de actuele levering, met wat andere leveringen los van hun jaarcijfers bewijzen: elk jaarverslag uit `verslagbewijs`
-    en de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
+    het SEC-jaarverslag uit `wisselbewijs` en de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
     def bericht(r):
         return (r.get("per_aandeel") or {}).get("tussentijds")
 
@@ -221,6 +221,8 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
     bevestigd = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]), key=_tijd)
     aandeel = {**reeks["per_aandeel"]}
     aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *(b for _, b in verslagbewijs(reeksen, actueel))]
+    if (eerder := wisselbewijs(reeksen, actueel)) is not None:
+        aandeel["voor_esef"] = reeksen[eerder]["per_aandeel"]["voor_esef"]
     if bericht(reeks):
         aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
     return {**reeks, "per_aandeel": aandeel}
@@ -244,6 +246,18 @@ def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
             if jaar not in eerst or b["bekend_op"] < eerst[jaar]:
                 eerst[jaar], uit[jaar] = b["bekend_op"], (levering, b)
     return [uit[jaar] for jaar in sorted(uit)]
+
+
+def wisselbewijs(reeksen: dict, actueel):
+    """De nieuwste andere levering met een SEC-jaarverslag van vóór ESEF als de actuele dat mist, of None. Een storing bij de SEC tijdens het
+    verversen maakt een bewezen koerslijn zo niet korter. Opruimen bewaart deze levering."""
+    def heeft(r):
+        return bool(((r or {}).get("per_aandeel") or {}).get("voor_esef"))
+
+    if verouderd(reeksen.get(actueel)) or heeft(reeksen[actueel]):
+        return None
+    andere = [levering for levering, r in reeksen.items() if levering != actueel and not verouderd(r) and r["bevestigd"] and heeft(r)]
+    return max(andere, default=None, key=lambda levering: (_tijd(reeksen[levering]), levering))
 
 
 def reden(reeks):

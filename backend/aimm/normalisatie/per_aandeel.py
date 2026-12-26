@@ -4,7 +4,8 @@ De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor 
 onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
 waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
 `verslagen` geeft daarnaast per jaarverslag wat elke versie over haar eigen en eerdere boekjaren meldt en vanaf welke dag zij
-aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). `zonder_winst` noemt de dag
+aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). Bij ESEF staat erbij wanneer de jaarrekening is
+goedgekeurd en welke omruil van één op één het verslag meldt; `normalisatie/wissel.py` gebruikt dat. `zonder_winst` noemt de dag
 van elk ander jaarverslag dat de SEC-levering kent: het geeft geen winst, maar bewijst wel dat er een verslag was. Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
 elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
@@ -123,19 +124,26 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
     jaren = {pub: _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
     winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in recent]
-    verslagen = [_verslag(e, [{**jaren[pub], "referentie": pub.referentie, "soort": "ESEF",
+    verklaard = {pub: v for e, pubs in per_eind.items() for pub in pubs if (v := bron.verklaringen(pub.referentie, e))}
+
+    def omruil(pub):
+        """Wat het verslag over een omruil van aandelen zegt en wanneer zijn jaarrekening is goedgekeurd."""
+        if (v := verklaard.get(pub)) is None:
+            return {}
+        return {"goedgekeurd": v.goedgekeurd, "een_op_een": v.een_op_een, "link": bron.feit(pub.referentie, None, pub.verslagperiode, None, None)[2]}
+
+    verslagen = [_verslag(e, [{**jaren[pub], **omruil(pub), "referentie": pub.referentie, "soort": "ESEF",
                                "bekend_op": _controle(pub, e, bestanden)["bekend_op"], "bekend_soort": _bekend_soort(pub)} for pub in pubs])
                  for e, pubs in per_eind.items()]
     soorten = {soort for pub in recent for _, _, dag, _, soort, *_ in opgaven[pub] if dag == eind}
-    verklaard = [(pub, v) for pub in recent if (v := bron.verklaringen(pub.referentie, eind))]
     vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
-                 for pub, v in verklaard if v.vervanging]
+                 for pub, v in verklaard.items() if pub in recent and v.vervanging]
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
     return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
             "aantal": {**_eodhd(bestanden["EODHD"], eind), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
-                [(pub, v.klassen) for pub, v in verklaard if v.klassen])}}
+                [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}}
 
 
 def begrens(aandeel, onbereikbaar):

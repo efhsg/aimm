@@ -51,6 +51,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de laatste vijf boekjaren, beurswaarde en kasrendement, en koers / winst op de gemiddelde winst over die boekjaren. Dat
   [gemiddelde](backend/aimm/analyse/gemiddeldewinst.py) deelt de winst voor gewone aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar; dat aantal moet
   op de aandelenbasis van de koers staan. De winst en haar afronding komen uit het eigen verslag en anders uit het volgende. [Normalisatie](backend/aimm/normalisatie/ondernemingen/aandeelhouders.py) legt die apart vast (`aanvulling`) als de winst bij de gemelde winst per aandeel daarvan afwijkt.
+  Kreeg het aandeel op zijn beurs een nieuwe ISIN, dan beslist [Normalisatie](backend/aimm/normalisatie/wissel.py) eenmaal of de koersreeks doorloopt. Dat vraagt gelijke winst
+  per aandeel in de verslagen vóór en na de wissel en een uitdrukkelijke omruil van één op één. Voor een wissel rond het eerste ESEF-verslag bevat de levering ook het laatste
+  XBRL-jaarverslag bij de SEC van daarvoor; dat levert geen jaarcijfers.
   Voor koers / winst per boekjaareinde brengt [Normalisatie](backend/aimm/normalisatie/historie.py) elke winst per aandeel op de aandelenbasis van de koers. Met een tussentijds XBRL-bericht bij de SEC rekent zij ook met de
   winst over de laatste twaalf maanden. Dat bericht hoort bij de levering van de jaarcijfers: de applicatie zoekt het na de jaarstukken,
   en een mislukte zoekopdracht houdt de jaarcijfers niet tegen. Bij een Europese onderneming telt een 6-K alleen als

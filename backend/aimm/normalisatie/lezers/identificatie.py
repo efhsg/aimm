@@ -159,19 +159,34 @@ class Handel(NamedTuple):
     isin: str
     mic: str
     soort: str | None
-    start: date
-    eind: date | None     # None zolang de handel loopt
+    start: date | None    # None als FIRDS geen eerste handelsdag noemt
+    eind: date | None     # None zolang de handel loopt, of als FIRDS geen laatste handelsdag noemt
+    naam: str = ""
 
 
 def handel(inhoud):
-    """Elke FIRDS-regel met een eerste handelsdag. ValueError als het aantal regels niet klopt."""
+    """Elke FIRDS-regel van een handelsplaats, ook een onvolledige: wie de regels weegt, beslist wat die twijfel betekent. ValueError als het aantal regels niet klopt."""
     def dag(moment):
         # Een middernacht in Europa staat in FIRDS soms als de avond ervoor in UTC. Het jaar 9999 betekent onbepaald.
         if moment and not moment.startswith("9999"):
             return datetime.fromisoformat(moment).astimezone(ZoneInfo("Europe/Amsterdam")).date()
 
-    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), start, dag(r.get("mrkt_trdng_trmination_date")))
-            for r in _firdsregels(inhoud) if r.get("mic") and (start := dag(r.get("mrkt_trdng_start_date")))]
+    def laatste(moment):
+        # Het einde van een handelsdag staat er als 23:59:59; omgerekend naar Amsterdam zou dat de dag erna zijn.
+        return datetime.fromisoformat(moment).date() if moment and not moment.startswith("9999") else None
+
+    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), dag(r.get("mrkt_trdng_start_date")),
+                   laatste(r.get("mrkt_trdng_trmination_date")), r.get("gnr_full_name") or "")
+            for r in _firdsregels(inhoud) if r.get("mic")]
+
+
+def soortletters(namen):
+    """Per effectnaam de letter van zijn soort, of None. FIRDS-namen hebben geen vaste vorm: een losse of laatste letter kan ook bij een
+    rechtsvorm horen. Alleen namen die verder gelijk zijn en juist in één letter verschillen, wijzen hun soorten aan."""
+    if len({len(naam) for naam in namen}) != 1:
+        return None
+    verschil = [tekens for tekens in zip(*(naam.upper() for naam in namen)) if len(set(tekens)) > 1]
+    return list(verschil[0]) if len(verschil) == 1 and len(set(verschil[0])) == len(namen) and all("A" <= t <= "Z" for t in verschil[0]) else None
 
 
 def effectsoort(code):
