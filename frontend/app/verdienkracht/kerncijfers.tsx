@@ -108,7 +108,7 @@ export function kengetalVoluit(cijfers: Periodecijfers, maat: "marge" | "rendeme
       ...perTekst(Object.entries(c.ontbreekt).filter(([j]) => !gemeld.has(Number(j)) && (c.waarde || Number(j) !== c.jaar)))
         .map(([jaren, reden]) => `${jaren} ontbreekt: ${reden}`),
       ...c.beperkt.map(b => `beperkt vergelijkbaar: ${b.van}–${b.tot}. ${reeks.find(r => r.jaar === b.tot)?.kapitaal?.[maat].breuk?.uitleg ?? ""}`),
-      c.voorbehoud && `voorbehoud ${jarenreeks(c.voorbehoud.jaren)}: ${c.voorbehoud.tekst}`,
+      maat === "marge" && c.voorbehoud && `voorbehoud ${jarenreeks(c.voorbehoud.jaren)}: ${c.voorbehoud.tekst}`,
       kaartvoorbehoud && `voorbehoud: ${kaartvoorbehoud}`,
     ],
   };
