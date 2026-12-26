@@ -427,6 +427,15 @@ def per_klasse(verslag):
     # Is alleen het laatste jaar herzien, dan bewijst het jaar ervoor dat de aandelenbasis gelijk bleef.
     (False, [verslag(2022, "2023-01-26", ["5.00", "4.00"]), verslag(2023, "2024-01-26", ["6.00", "5.10", "4.00"])],
      {2021: "4.00", 2022: "5.00", 2023: "6.00"}),
+    # Bank of America: elk gedeeld jaar is hooguit 1% herzien. Dat sluit een andere aandelenbasis uit en het eigen bedrag blijft tellen.
+    (False, [verslag(2022, "2023-01-26", ["3.21", "3.08"]), verslag(2023, "2024-01-26", ["3.81", "3.19", "3.05"])],
+     {2021: "3.08", 2022: "3.21", 2023: "3.81"}),
+    # Dezelfde herziening naast een splitsing, ook als bij ESEF alleen die bedragen tonen dat het verslag haar bevat.
+    (True, [verslag(2022, "2023-01-26", ["9.63", "9.24"], "ESEF"), verslag(2023, "2024-03-15", ["3.81", "3.19", "3.05"], "ESEF")],
+     {2021: "3.08", 2022: "3.21", 2023: "3.81"}),
+    # Iberdrola: een jaarlijkse uitgifte van aandelen als dividend geeft 3% verschil. Nordea: door de afronding kan 1% ook 2% zijn.
+    (False, [verslag(2022, "2023-01-26", ["0.654"]), verslag(2023, "2024-01-26", ["0.717", "0.636"])], {2023: "0.72"}),
+    (False, [verslag(2022, "2023-01-26", ["0.95"]), verslag(2023, "2024-01-26", ["1.37", "0.94"])], {2023: "1.37"}),
     # Een ontbrekend jaar maakt de jaren ervoor niet onzeker.
     (False, [verslag(2021, "2022-01-26", ["3.00", "-2.00"]), verslag(2023, "2024-01-26", ["4.00"])], {2020: "-2.00", 2021: "3.00", 2023: "4.00"}),
 ])

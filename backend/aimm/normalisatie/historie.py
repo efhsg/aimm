@@ -10,11 +10,12 @@ splitsingen die wel in de winst en nog niet in de koers zitten, rekenen de koers
 `voor` geeft bij dezelfde slotkoers de winst van het boekjaar ervoor. Daar kan een splitsing tussen de twee jaren al in de
 koers zitten en nog niet in de winst; die rekent de koers dan terug naar de aandelenbasis van de winst. Zijn de
 aandelen tussen die twee jaareinden mogelijk vervangen, dan kan dat in een verhouding zijn die geen splitsingslijst noemt.
-Alleen hetzelfde bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
+Alleen hetzelfde of een klein herzien bedrag in het volgende verslag bewijst dan dat koers en winst op dezelfde basis staan.
 
 `nu` zegt per bedrag welke splitsingen het op de aandelenbasis van de laatste koers brengen. Meldt een volgend verslag over
 dezelfde jaren alleen andere bedragen die geen splitsing verklaart, zoals na bonusaandelen, dan is die basis onzeker voor
-elk bedrag uit het eerdere verslag en alle verslagen daarvoor.
+elk bedrag uit het eerdere verslag en alle verslagen daarvoor. Een kleine herziening (`_KLEIN`) maakt niets onzeker; het bedrag uit
+het eerdere verslag blijft tellen en `herzien` noemt het latere.
 
 `jaarwinsten` geeft van elk jaarverslag in de levering hetzelfde gekozen bedrag met zijn `nu` en de dag waarop het bekend was.
 """
@@ -32,6 +33,9 @@ from .lezers.prijs import slotkoersen
 _LAATSTE_DAG = timedelta(days=7)
 # Alleen over een splitsing onzeker: dan telt per boekjaar of koers en winst op dezelfde basis staan.
 _ALLEEN_SPLITSING = ("splitsing", "splitsingshistorie")
+# Tot deze verhouding is een ander bedrag over hetzelfde jaar een kleine herziening. Een kleinste splitsing of bonusuitgifte bestaat
+# niet, maar een gemiste wijziging onder deze grens verschuift winst en koers / winst ook minder dan 1%.
+_KLEIN = Decimal("1.01")
 
 
 def normaliseer(reeks, dagen, deler, begin, grenzen, splitsingen, wisselkoersen):
@@ -235,7 +239,8 @@ class Winsten:
                 "feit": self._bedrag(versie, jaar, soort).get("feit"), "bekend_op": versie["bekend_op"],
                 "bekend": None if waarde is None else _bekend([
                     v for v, w in self._opgaven(bron, jaar, soort) if self._gelijk((v, w), (versie, waarde))]),
-                "basis": self.basis[id(versie)], "bevestigd": waarde is not None and self._bevestigd(bron, jaar, soort, (versie, waarde))}
+                "basis": self.basis[id(versie)], "bevestigd": waarde is not None and self._bevestigd(bron, jaar, soort, (versie, waarde)),
+                **({"herzien": herzien} if waarde is not None and (herzien := self._herzien(bron, jaar, soort, (versie, waarde))) else {})}
         return gemeld[0]["eind"], bedragen, None
 
     @staticmethod
@@ -251,12 +256,22 @@ class Winsten:
             j["jaar"] == jaar and (soort is None or voor_soort(j["bedragen"], soort)) for v in self.versies[n] for j in v["jaren"])), None)
 
     def _bevestigd(self, i, jaar, soort, opgave):
-        """Of het verslag na verslag `i` hetzelfde bedrag over dit jaar meldt, een splitsing daargelaten."""
+        """Of het verslag na verslag `i` over dit jaar hetzelfde of een klein herzien bedrag meldt, een splitsing daargelaten."""
         volgende = self._volgende(i, jaar, soort)
         if volgende is None:
             return False
         versie, waarde, _ = self._kies(volgende, jaar, soort)
-        return waarde is not None and self._gelijk(opgave, (versie, waarde))
+        return waarde is not None and (self._gelijk(opgave, (versie, waarde)) or self._klein_herzien(self.paren(i, volgende, soort), 1))
+
+    def _herzien(self, i, jaar, soort, opgave):
+        """Het andere bedrag dat het volgende verslag over dit jaar onder hetzelfde begrip meldt, een splitsing daargelaten, of None."""
+        volgende = self._volgende(i, jaar, soort)
+        versie, waarde, _ = self._kies(volgende, jaar, soort) if volgende is not None else (None, None, None)
+        if waarde is None or self._gelijk(opgave, (versie, waarde)) or any(opgave[0][k] != versie[k] for k in ("valuta", "voortgezet")):
+            return None
+        van, tot = self.basis[id(opgave[0])], self.basis[id(versie)]
+        return None if None in (van, tot) else {"verslag": self.verslagen[volgende]["boekjaar"], "waarde": str(waarde),
+                                                **({"na_splitsing": True} if van != tot else {})}
 
     def breuk(self, i, soort, vervangen):
         """De laatste onverklaarde wijziging van de aandelenbasis na verslag `i`, of None."""
@@ -290,10 +305,24 @@ class Winsten:
         """Of de bedragen over gedeelde jaren samen bewijzen dat één aandeel er tussen beide verslagen `verhouding` werd, boven op de
         bekende splitsingen. Eén passend bedrag volstaat niet: 0,01 blijft na een halvering afgerond 0,01. Elke andere verklaring moet
         met een passend bedrag in strijd zijn: de `andere` verhoudingen en wat een niet passend bedrag zelf aanwijst. Is die uitgesloten,
-        dan is het niet passende bedrag herzien. Een afwijking binnen de afronding wijst niets anders aan."""
+        dan is het niet passende bedrag herzien. Een afwijking binnen de afronding wijst niets anders aan. Zonder passend bedrag volstaat
+        een kleine herziening."""
+        if self._klein_herzien(paren, verhouding):
+            return True
         passend = [p for p in paren if self._past(p, verhouding)]
         wijst_op = [x / y / f for p in paren if not self._past(p, verhouding, ruim=True) for (_, x), (_, y) in [p[1:]] if x * y > 0 for f in self._factoren(p)]
         return bool(passend) and all(any(not self._past(p, ander, ruim=True) for p in passend) for ander in [*andere, *wijst_op] if ander != verhouding)
+
+    def _klein_herzien(self, paren, verhouding):
+        """Of elk bedrag hooguit een kleine herziening kan zijn en de bedragen samen elke grotere wijziging uitsluiten. Een wijziging van de
+        aandelenbasis raakt alle jaren gelijk: alleen een verhouding die binnen de afronding van elk paar valt, blijft dus mogelijk."""
+        if not paren or any(len(self._factoren(p)) > 1 for p in paren):
+            return False
+        opgaven = [(x, y, f * verhouding) for p in paren for (_, x), (_, y) in [p[1:]] for f in self._factoren(p)]
+        if not all(_wijkt_klein_af(*o) for o in opgaven):
+            return False
+        lagen, hogen = zip(*(_grenzen(*o) for o in opgaven))
+        return min(hogen) < _KLEIN and max(lagen) > 1 / _KLEIN
 
     def _past(self, paar, verhouding, ruim=False):
         """Of beide bedragen aansluiten op een aandelenbasis die voor elke versie mogelijk is; `ruim`: altijd binnen de afronding."""
@@ -374,7 +403,8 @@ class Winsten:
         """Hoeveel splitsingen de bedragen van deze versie bevatten, of None.
 
         Alleen over splitsingen tussen het verslageinde en de publicatie is twijfel mogelijk. Daar gaan vergelijkende cijfers
-        voor op datums, maar alleen als er één basis past, met voor elke basis dezelfde afrondingsruimte. Een latere splitsing
+        voor op datums, maar alleen als er één basis past, met voor elke basis dezelfde afrondingsruimte. Past er geen, dan telt een
+        basis waarop het bedrag klein herzien kan zijn. Een latere splitsing
         kon er nog niet in zitten, ook als een herzien bedrag daar toevallig bij past."""
         laag, hoog = datums[id(versie)]
         if laag == hoog:
@@ -387,8 +417,8 @@ class Winsten:
             for j in versie["jaren"]:
                 for soort, b in j["bedragen"].items():
                     x, y = b["waarde"], self._bedrag(ander, j["jaar"], soort).get("waarde")
-                    passend = [k for k in range(laag, hoog + 1)
-                               if x and y and sluit_aan(Decimal(x), Decimal(y), self._factor(k, zeker))]
+                    bases = [(k, (Decimal(x), Decimal(y), self._factor(k, zeker))) for k in range(laag, hoog + 1)] if x and y else []
+                    passend = [k for k, o in bases if sluit_aan(*o)] or [k for k, o in bases if _wijkt_klein_af(*o)]
                     if len(passend) == 1:
                         gevonden["eerder" if n < i else "later"].add(passend[0])
         eerder, later = (next(iter(g)) if len(g) == 1 else None for g in gevonden.values())
@@ -401,9 +431,25 @@ class Winsten:
 
 def sluit_aan(x, y, factor):
     """Of x gedeeld door de splitsingsfactor y geeft, met de afronding van beide. Een weggelaten nul maakt niet ruimer."""
-    def marge(getal):
-        return Decimal("0.5").scaleb(min(getal.as_tuple().exponent, -2))
-    return abs(x / factor - y) <= marge(y) + marge(x) / factor
+    return abs(x / factor - y) <= _marge(y) + _marge(x) / factor
+
+
+def _marge(getal):
+    return Decimal("0.5").scaleb(min(getal.as_tuple().exponent, -2))
+
+
+def _grenzen(x, y, factor):
+    """De kleinste en grootste verhouding tussen x en y die hun afronding toelaat, naast de splitsingsfactor."""
+    return (abs(x) - _marge(x)) / (abs(y) + _marge(y)) / factor, (abs(x) + _marge(x)) / (abs(y) - _marge(y)) / factor
+
+
+def _wijkt_klein_af(x, y, factor):
+    """Of y, op de splitsingsfactor en de afronding na, hooguit een kleine herziening van x kan zijn. Een bedrag dat tot nul kan
+    zijn afgerond of van teken wisselt, bewijst dat niet."""
+    if x * y <= 0 or abs(y) <= _marge(y):
+        return False
+    laag, hoog = _grenzen(x, y, factor)
+    return laag < _KLEIN and hoog > 1 / _KLEIN
 
 
 def _getoond(versie, waarde):

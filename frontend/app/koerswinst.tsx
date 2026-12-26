@@ -17,6 +17,8 @@ type Vak = {
   gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit;
   /** Op de aandelenbasis van de koerslijn. */
   waarde?: string; splitsingen?: Splitsing[]; reden?: string;
+  /** Een ander bedrag over dit jaar in het volgende jaarverslag. `gemeld` blijft tellen. */
+  herzien?: { verslag: number; waarde: string; na_splitsing?: boolean };
 };
 type Strook = { jaareinden: { jaar: number; eind: string; zelf?: string; ervoor?: string }[]; laagste?: string; hoogste?: string; reden?: string };
 export type Winstverloop = { vakken: Vak[]; verhoudingen: [datum: string, waarde: string][];
@@ -353,7 +355,8 @@ export function Koerswinstrijen({ verloop, venster, valuta, tijdvak }: { verloop
   const zijden = [["begin", w.begin, venster.begin], ["einde", w.eind, venster.eind]] as const;
   return <>
     {inPeriode(vakken, venster).map(v => <Rij key={v.vanaf} tijdvak={tijdvak} status="gerapporteerd" naam={`Verwaterde winst per aandeel ${v.jaar}`}
-      bij={<>telt vanaf {dag(v.vanaf)}: {BEKEND[v.bekend_soort]}{v.voortgezet && <><br/>voortgezette activiteiten</>}</>}
+      bij={<>telt vanaf {dag(v.vanaf)}: {BEKEND[v.bekend_soort]}{v.voortgezet && <><br/>voortgezette activiteiten</>}
+        {v.herzien && <><br/>het jaarverslag over {v.herzien.verslag} noemt {gemeld(v.herzien.waarde, v.valuta!)}{v.herzien.na_splitsing && ", na een splitsing"}; {gemeld(v.gemeld!, v.valuta!)} telt</>}</>}
       bedrag={v.gemeld != null && gemeld(v.gemeld, v.valuta!)} reden={v.reden}
       stappen={v.splitsingen?.length ? [...splitsstappen(v.splitsingen), `= ${perAandeel(v.waarde!, v.valuta!, 8)} op de aandelenbasis van de koers`] : []}>
       {v.feit && <>{v.verslag !== v.jaar && <p>Vergelijkend cijfer uit het jaarverslag over {v.verslag}.</p>}<Winstbron feit={v.feit}/></>}</Rij>)}

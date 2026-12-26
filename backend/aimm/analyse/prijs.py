@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 28
+PRIJSVERSIE = 29
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -154,7 +154,9 @@ def _jaarvak(jaar, koers, eenheid):
     vak |= _gemeld(bedrag)
     if reden := _eenheid(eenheid):
         return {**vak, "reden": reden}
-    return {**vak, **_op_koersbasis(bedrag, eenheid)}
+    # Alleen naast een bedrag dat telt: anders noemt de reden al wat het latere verslag meldt.
+    op_basis = _op_koersbasis(bedrag, eenheid)
+    return {**vak, **op_basis, **({"herzien": bedrag["herzien"]} if "herzien" in bedrag and "waarde" in op_basis else {})}
 
 
 def _met_dividend(dividend, begin, eind, valuta):
