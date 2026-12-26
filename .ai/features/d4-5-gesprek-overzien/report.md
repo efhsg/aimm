@@ -19,8 +19,8 @@ Alleen Rapportage is gewijzigd; opslag, opdracht en controle zijn gelijk gebleve
 - Een ingeklapte beurt blijft in de pagina staan en is alleen verborgen. Citeren werkt daardoor zonder nieuwe code.
 - Een beurt die er na het openen bij komt, begint open. De eerdere blijven zoals ze staan.
 - Een lopende beurt en een beurt met een open tegenvraag blijven open zolang dat duurt; de rij toont *Bezig* of *Wacht op jou*. Elke andere beurt is vrij inklapbaar.
-- Een vette opening is alleen een label als zij de hele alinea is, of als er een dubbele punt of streep op volgt. Met een link erin, of met een getal
-  vóór die dubbele punt of streep, blijft zij staan. Bij twijfel toont de rij meer, niet minder.
+- Een vette opening is alleen een label als zij de hele alinea is, of als er een dubbele punt of streep op volgt. Bevat een kop of vette
+  opening een cijfer of link, dan is zij inhoud en geen label. Zij staat dan in de rij, zo nodig op een eigen regel boven de eerste zin.
 - De rij houdt doorhalingen, opmerkingen van AIMM en het opschrift *Mijn aanname*.
 - Na afkortingen als *N.V.* en *ca.* eindigt de zin niet. Citeren volgt dezelfde regel en geeft die zinnen nu ook heel.
 - Een zin langer dan drie regels wordt in de rij afgekapt, behalve als er *niet te controleren* in staat. De vraag krijgt twee regels.
@@ -39,6 +39,27 @@ het platmaken van de zin in `zin.ts`, en bij `berichtregel` in `editor.tsx`. Daa
 
 Op dezelfde versie zijn de beginvormen hieronder opnieuw afgelezen, met openen, sluiten, herladen en het aanwijzen en loslaten van een getal op de kaart.
 De overige metingen onder Bewijs zijn van vóór dit herstel; indeling en afmetingen van de rij zijn niet gewijzigd.
+
+## Herstel na review 2
+
+**R2-F1.** Aanname: aan de vorm is te zien of een kop of vette opening inhoudloos is. Zij besliste bij de alinea die alleen vette tekst is, bij de dubbele
+punt of streep, en ook bij gewone koppen; de eerdere bescherming gold niet overal. Nu beslist `draagtInhoud` in `zin.ts` vóór elk van die drie: een cijfer of link maakt
+er inhoud van. De opening en het oordeel erna staan samen in de rij. Een kop met een cijfer, zoals `## Bij 12% groei`, blijft dus ook staan. Dat is ruimer
+dan de spec, die koppen overslaat, maar volgt *toon bij twijfel meer*.
+
+**R2-F2.** Aanname: het laatste stuk van een link blijft altijd over. Nu draagt elk stuk de link en volgt de opmerking op het laatste zichtbare stuk.
+
+| Begin van het antwoord, op de herstelde versie | In de rij |
+|---|---|
+| `**Bij 12% groei**`, lege regel, oordeel (R2-F1); ook als `##`-kop, na `**Ziet**` en met een lijst erna | “Bij 12% groei”, daaronder “De koers is verdedigbaar.” |
+| `**Bij 12% groei:** De koers …` | Bij 12% groei: De koers is verdedigbaar. |
+| `**Bij [+16,2%](…) groei**`, lege regel, oordeel | “Bij +16,2% (niet te controleren) groei”, daaronder het oordeel |
+| `De groei is [**16%** ](…)`, met en zonder vervolg (R2-F2) | De groei is 16% (niet te controleren) |
+| Zin die midden in een link eindigt; doorhaling en vet binnen één link | de opmerking blijft, eenmaal |
+| `**Bij [+16,2%](…) jaarlijkse winstgroei**` met één regeleinde (R1-F1) | voorwaarde, opmerking en oordeel samen |
+| `**Staat vast** — …`, `**De vergelijking die mijn lezing draagt**` | de zin erna |
+
+In dezelfde run zijn de Shell-vormen, de testdienstvorm en de overige beginvormen hieronder ongewijzigd afgelezen.
 
 ## Bewijs
 
@@ -82,9 +103,10 @@ overblijft.” Een citaat vooraan wordt overgeslagen; alleen een citaat geeft he
 
 - Het echte Shell-gesprek staat niet in deze testomgeving. De aantallen 8, 6 en 4 en de acceptatietest zijn daar te controleren op poort 8504.
 - Een vet label dat op een punt eindigt en waar de zin direct op volgt, zoals `**Kort antwoord.** De winst …`, is niet van een zin te onderscheiden. De rij toont dan dat label.
-- Een vette voorwaarde zonder getal of link, gevolgd door een dubbele punt of streep, zoals `**Bij aanhoudende groei:** …`, heeft dezelfde vorm als een label en valt weg.
-  De open beurt toont haar wel.
+- Een kop of vette opening zonder cijfer of link die toch een voorwaarde draagt, zoals `**Onder voorbehoud**`, `**Bij twaalf procent groei**` of
+  `**Bij aanhoudende groei:** …`, is niet van een label te onderscheiden zonder woorden te herkennen. De belegger ziet in de rij dan alleen de zin erna,
+  bijvoorbeeld “De koers is verdedigbaar.” De open beurt toont de voorwaarde wel. Of dit in echte antwoorden voorkomt, is niet vastgesteld.
 - Citeren laat een doorhaling weg, zoals vóór deze stap: “De koers is ~~niet~~ verdedigbaar” wordt in een citaat “niet verdedigbaar”. De servercontrole leest het
   antwoord ook zo. Herstel raakt beide kanten en valt buiten deze weergavestap.
 - Er is geen automatische test toegevoegd.
-- In de testdatabase staan nagebootste gesprekken: *Groei van omzet tot winst*, *Vormen* en *Herstel*; de testdienst staat nog aan.
+- In de testdatabase staan nagebootste gesprekken: *Groei van omzet tot winst*, *Vormen*, *Herstel* en *Tweede ronde*; de testdienst staat nog aan.

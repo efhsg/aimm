@@ -169,7 +169,8 @@ export function leesAntwoord(tekst: string) {
 
 /** De eerste zin van een antwoord zonder nadruk, met doorhalingen en wat AIMM bij een getal opmerkt. */
 export const Zin = ({ delen, betekenis }: { delen: Zindeel[]; betekenis: Betekenis }) => <>{delen.map(({ tekst, link, weg }, i) => {
-  const bij = link && toevoeging(link, betekenis, true);
+  // Een link kan uit meer stukken bestaan; de opmerking volgt op het laatste dat zichtbaar is.
+  const bij = link && link !== delen[i + 1]?.link && toevoeging(link, betekenis, true);
   return <Fragment key={i}>{weg ? <del>{tekst}</del> : tekst}{bij && <Toevoeging>{bij}</Toevoeging>}</Fragment>;
 })}</>;
 

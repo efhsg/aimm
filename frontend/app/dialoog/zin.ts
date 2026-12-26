@@ -2,7 +2,7 @@ import type { Link } from "./antwoord";
 import { PLEK } from "./uitspraak";
 
 type Knoop = { type: string; tagName?: string; value?: unknown; properties?: Record<string, unknown>; children?: Knoop[] };
-/** Een stuk van een zin, met de link waar het in staat. `weg`: de specialist streepte het door. */
+/** Een stuk van een zin, met de link waar het in staat; de stukken van één link delen hetzelfde object. `weg`: de specialist streepte het door. */
 export type Zindeel = { tekst: string; link?: Link; weg?: boolean };
 
 const knipper = new Intl.Segmenter("nl", { granularity: "sentence" });
@@ -22,8 +22,7 @@ function plat({ type, tagName, value, properties, children = [] }: Knoop): Zinde
   if (tagName === "del") return delen.map(d => ({ ...d, weg: true }));
   if (tagName !== "a") return delen;
   const link: Link = { href: String(properties?.href ?? ""), tekst: alsTekst(delen), plek: properties?.[PLEK] as number | undefined };
-  // Een doorhaling binnen de link blijft staan; wat AIMM opmerkt, volgt eenmaal, na haar laatste stuk.
-  return delen.map((d, i) => i < delen.length - 1 ? d : { ...d, link });
+  return delen.map(d => ({ ...d, link }));
 }
 function snij(delen: Zindeel[], begin: number, eind = Infinity) {
   let plek = 0;
@@ -35,20 +34,27 @@ function snij(delen: Zindeel[], begin: number, eind = Infinity) {
   });
 }
 
-/** Hoeveel van de tekst na een vette opening nog bij het label hoort, of niets als die opening bij de zin hoort. Een label is de hele alinea,
-    of er volgt een dubbele punt of streep. Bij twijfel blijft de opening staan: een getal kan een voorwaarde zijn, en een link kan een
-    opmerking van AIMM dragen. Een paar strepen om een bijzin is geen label. */
+/** Een getal kan een voorwaarde zijn en een link kan een opmerking van AIMM dragen. Zo'n kop of vette opening is nooit alleen een label. */
+const draagtInhoud = (delen: Zindeel[]) => delen.some(d => d.link) || /\d/.test(alsTekst(delen));
+
+/** De inhoud van een alinea of punt zonder lege tekst eromheen. */
+const gevuld = (kinderen: Knoop[]) => {
+  const heeftTekst = (k: Knoop) => !!alsTekst(plat(k)).trim();
+  return kinderen.slice(Math.max(0, kinderen.findIndex(heeftTekst)), kinderen.findLastIndex(heeftTekst) + 1);
+};
+/** Of de hele alinea één vette tekst is die zelf geen zin afsluit. */
+const isOpschrift = ([eerste, ...rest]: Knoop[]) => eerste?.tagName === "strong" && !rest.length && !/[.!…]["”’)]*$/.test(alsTekst(plat(eerste)).trim());
+
+/** Hoeveel van de tekst na een vette opening nog bij het label hoort, of niets als die opening bij de zin hoort. Alleen met een dubbele punt
+    of streep erna is zij een label; een paar strepen om een bijzin maakt dat niet. */
 function labelrest(delen: Zindeel[], na: string) {
-  const opening = alsTekst(delen).trim();
-  if (delen.some(d => d.link)) return undefined;
-  if (!na.trim()) return /[.!…]["”’)]*$/.test(opening) ? undefined : na.length;
-  if (/\d/.test(opening)) return undefined;
-  return /^\s*(?::|[—–-]\s(?!\s*\p{Ll}[^.!?]*\s[—–-]\s))/u.exec(na)?.[0].length ?? (opening.endsWith(":") ? 0 : undefined);
+  if (draagtInhoud(delen)) return undefined;
+  return /^\s*(?::|[—–-]\s(?!\s*\p{Ll}[^.!?]*\s[—–-]\s))/u.exec(na)?.[0].length ?? (alsTekst(delen).trim().endsWith(":") ? 0 : undefined);
 }
 
-/** De eerste zin van één alinea; niets als er alleen een label staat. */
+/** De eerste zin van één alinea, zonder label. */
 function zinVan(kinderen: Knoop[]): Zindeel[] | undefined {
-  const [eerste, ...rest] = kinderen.slice(Math.max(0, kinderen.findIndex(k => alsTekst(plat(k)).trim())));
+  const [eerste, ...rest] = kinderen;
   if (!eerste) return undefined;
   const opening = plat(eerste), na = rest.flatMap(plat);
   const label = eerste.tagName === "strong" ? labelrest(opening, alsTekst(na)) : undefined;
@@ -58,16 +64,23 @@ function zinVan(kinderen: Knoop[]): Zindeel[] | undefined {
   return /[\p{L}\p{N}]/u.test(zin) ? snij(delen, begin, begin + zin.length) : undefined;
 }
 
-/** De eerste zin van een antwoord. Koppen en labels ervóór tellen niet mee; begint het met iets anders dan tekst, zoals een tabel, dan is
-    er geen eerste zin en is de uitkomst leeg. */
+/** De eerste zin van een antwoord. Koppen en labels ervóór tellen niet mee, behalve als zij inhoud dragen: dan staan zij op een eigen regel
+    boven de zin. Begint het antwoord met iets anders dan tekst, zoals een tabel, dan is er geen eerste zin. */
 export function eersteZin(kinderen: Knoop[]): Zindeel[] | undefined {
+  const boven: Zindeel[] = [];
   for (const { type, tagName = "", children = [] } of kinderen) {
-    if (type !== "element" || /^(h[1-6]|hr)$/.test(tagName)) continue;
-    if (!/^(p|ul|ol|li|blockquote)$/.test(tagName)) return [];
+    if (type !== "element" || tagName === "hr") continue;
+    const kop = /^h[1-6]$/.test(tagName);
+    if (!kop && !/^(p|ul|ol|li|blockquote)$/.test(tagName)) return boven;
     // Een lijstpunt heeft zijn tekst los of in een alinea, met daarna eventueel een geneste lijst.
-    const blok = tagName === "p" ? -1 : children.findIndex(k => /^(p|ul|ol|li|blockquote|table|pre)$/.test(k.tagName ?? ""));
-    const zin = zinVan(blok < 0 ? children : children.slice(0, blok)) ?? (blok < 0 ? undefined : eersteZin(children.slice(blok)));
-    if (zin) return zin;
+    const blok = children.findIndex(k => /^(p|ul|ol|li|blockquote|table|pre)$/.test(k.tagName ?? ""));
+    const tekst = gevuld(blok < 0 ? children : children.slice(0, blok)), opschrift = kop || isOpschrift(tekst);
+    if (opschrift) {
+      const delen = tekst.flatMap(plat);
+      if (draagtInhoud(delen)) boven.push(...delen, { tekst: "\n" });
+    }
+    const zin = (opschrift ? undefined : zinVan(tekst)) ?? (blok < 0 ? undefined : eersteZin(children.slice(blok)));
+    if (zin) return [...boven, ...zin];
   }
-  return undefined;
+  return boven.length ? boven : undefined;
 }

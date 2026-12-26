@@ -238,6 +238,10 @@
   font-weight: 600;
 }
 
+.rijzin {
+  white-space: pre-line;
+}
+
 /* Een zin met een opmerking van AIMM bij een getal blijft heel. */
 .rijzin:not(:has([data-toevoeging])) {
   -webkit-line-clamp: 3;
