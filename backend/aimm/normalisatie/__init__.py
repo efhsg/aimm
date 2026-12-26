@@ -144,7 +144,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 140
+PUBLICATIEKEUZE = 141
 
 
 def verouderd(reeks):

@@ -424,10 +424,12 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
   </section>;
 }
 
-const poststatus = (posten: Balanspost[] = []) => posten.length > 1 || posten.some(p => p.bewerking && p.bewerking !== "teken") ? "afgeleid uit meerdere posten" : "gerapporteerd";
+const poststatus = (posten: Balanspost[] = []) => posten.length > 1 || posten.some(p => p.bewerking && !["teken", "erbij", "eraf"].includes(p.bewerking)) ? "afgeleid uit meerdere posten" : "gerapporteerd";
 
 const BEWERKING = {
   teken: "het verslag meldt deze last als negatief bedrag; AIMM rekent met hetzelfde bedrag zonder minteken",
+  erbij: "het verslag meldt deze balanspost als negatief bedrag en trekt haar af; aftrekken van een negatief bedrag verhoogt de verplichtingen, dus AIMM telt het bedrag op",
+  eraf: "het verslag telt deze balanspost als negatief bedrag mee; dat verlaagt de verplichtingen, dus AIMM trekt het bedrag af",
   som: "berekend: het verslag meldt alleen de delen hieronder",
   rest: "berekend: wat van de post overblijft na aftrek van de afzonderlijk gemelde delen",
   onderdelen: "berekend: het verslag meldt dit bedrag alleen per bedrijfsonderdeel; AIMM telt de onderdelen op",
@@ -445,7 +447,7 @@ function Posten({ kop, posten }: { kop?: string; posten?: Balanspost[] }) {
         p.in_mogelijk && "Zit ook in een post die alleen in hoogstens telt en verhoogt die grens dus niet"].filter(Boolean).join(". ")}.</p>}
       {p.ankers && <p>Dit is een eigen begrip van het bedrijf. Het verslag koppelt het aan {aangehaald(p.ankers)}{p.bevat && ` en noemt ${aangehaald(p.bevat)} als onderdeel`}. Dat bewijst niet dat het hele bedrag financiering is.</p>}
       {p.feiten.map((f, n) => <Fragment key={n}>
-        {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && "Afgetrokken"].filter(Boolean).join(" · ")}</strong></p>}
+        {(f.onderdeel || f.teken < 0) && <p><strong>{[f.onderdeel && `Onderdeel ${f.onderdeel}`, f.teken < 0 && (Number(f.waarde) < 0 ? "Negatief gemeld en afgetrokken: verhoogt de verplichtingen" : "Afgetrokken")].filter(Boolean).join(" · ")}</strong></p>}
         <Winstbron feit={f}/></Fragment>)}</div>)}</>;
 }
 

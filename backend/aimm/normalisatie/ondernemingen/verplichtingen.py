@@ -59,6 +59,7 @@ class Deel(NamedTuple):
     rest: bool = False        # wat overblijft van de post na aftrek van de afzonderlijk gemelde delen
     in_mogelijk: bool = False # zit in een post die al bij de bovengrens telt
     saldo: str | None = None  # de post waarin dit deel met een aftrek is gesaldeerd; het bedrag is dat van vóór de aftrek
+    saldi: frozenset | None = None  # alleen bij een lease uit de toelichting: de saldi waarin zij kan zitten, None voor een losse post
 
 
 def balansrollen(tabel, staten, totaal):
@@ -188,7 +189,7 @@ class _Balans:
             if soort is None and kind in self.cal:
                 yield from self._saldo(kind, factor, kind_kort)
             elif bedrag < 0:
-                yield Deel(kind, -bedrag, AFTREK, kind_kort, kind, self._bronnen(kind, -1))
+                yield Deel(kind, -bedrag, AFTREK, kind_kort, kind, self._bronnen(kind, factor))
             elif bedrag and factor == 1:
                 yield from self._los(kind, bedrag, soort, kind_kort)
             elif bedrag:
@@ -227,18 +228,20 @@ class _Balans:
 
 def _grenzen(delen):
     """De onder- en bovengrens. Welk onderdeel een aftrek verkleint, zegt het verslag niet: in de ondergrens gaat zij geheel van de
-    zekere financiering in hetzelfde saldo af, in de bovengrens eerst van wat geen financiering is."""
-    laag = hoog = Decimal(0)
-    for saldo in {d.saldo for d in delen}:
-        som = dict.fromkeys((ZEKER, MOGELIJK, UITGESLOTEN, AFTREK), Decimal(0))
-        for d in delen:
-            if d.saldo == saldo:
-                som[d.soort] += d.bedrag
-                som[MOGELIJK] -= d.bedrag if d.in_mogelijk else 0
-        kan = som[ZEKER] + som[MOGELIJK]
-        laag += max(Decimal(0), som[ZEKER] - som[AFTREK])
-        hoog += min(kan, kan + som[UITGESLOTEN] - som[AFTREK])
-    return laag, hoog
+    zekere financiering in hetzelfde saldo af, in de bovengrens eerst van wat geen financiering is. Wat dan van de aftrek overblijft,
+    kan nog een lease verkleinen die in dat saldo kan zitten."""
+    laag, hoog, over = Decimal(0), Decimal(0), {}
+    leases = [d for d in delen if d.saldi is not None]
+    for saldo in {d.saldo for d in delen if d.saldi is None}:
+        zeker, mogelijk, uitgesloten, aftrek = (
+            sum((d.bedrag for d in delen if d.saldi is None and d.saldo == saldo and d.soort == soort), Decimal(0))
+            for soort in (ZEKER, MOGELIJK, UITGESLOTEN, AFTREK))
+        laag += max(Decimal(0), zeker - aftrek)
+        hoog += zeker + mogelijk + (min(Decimal(0), uitgesloten - aftrek) if saldo else 0)
+        over[saldo] = max(Decimal(0), aftrek - zeker)
+    for saldi in {d.saldi for d in leases}:
+        laag += max(Decimal(0), sum(d.bedrag for d in leases if d.saldi == saldi) - sum(over[s] for s in saldi))
+    return laag, hoog + sum(d.bedrag for d in leases if not d.in_mogelijk)
 
 
 def _ruimte(delen):
@@ -270,17 +273,19 @@ def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
         def ruimte():
             return sum(-d.bedrag if d.in_mogelijk else d.bedrag for d in passend() if d.soort == MOGELIJK or d.in_mogelijk)
 
+        def saldi(soort):
+            return frozenset(d.saldo for d in passend() if d.soort == soort)
+
         if any(d.soort == ZEKER and (d.begrip in verwezen or d.begrip not in begrippen.nooit_lease) for d in passend()):
             continue  # de lease zit volgens de verwijzing in een post die geheel zeker is, of kan al in een zekere post zitten
         totaal, balansposten = sum(b for _, b in leases), {d.post for d in passend()}
         if verwezen and balansposten and all(d.soort == UITGESLOTEN for d in passend()):
             plaats = passend()[0]
-            delen = delen + [Deel(t, b, ZEKER, plaats.kort, plaats.post, ((t, None, b, 1),), saldo=plaats.saldo) for t, b in leases]
+            delen = delen + [Deel(t, b, ZEKER, plaats.kort, plaats.post, ((t, None, b, 1),), saldi=saldi(UITGESLOTEN)) for t, b in leases]
             continue
         if balansposten and ruimte() >= totaal:
-            # Kan de lease in een saldo zitten, dan kan de aftrek ook haar verkleinen.
-            grootste = max((d for d in passend() if d.soort == MOGELIJK), key=lambda d: (d.saldo is not None, d.bedrag))
-            delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, ((t, None, b, 1),), in_mogelijk=True, saldo=grootste.saldo)
+            grootste = max((d for d in passend() if d.soort == MOGELIJK), key=lambda d: d.bedrag)
+            delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, ((t, None, b, 1),), in_mogelijk=True, saldi=saldi(MOGELIJK))
                              for t, b in leases]
         else:
             volledig = False

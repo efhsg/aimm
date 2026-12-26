@@ -104,13 +104,16 @@ def _nieuwste(verslagen):
 
 def _post(bron, verslag, periode, begrip, bedrag, bronnen=None, **extra):
     """Een bedrag waarmee AIMM rekent, met in `feiten` de oorspronkelijke feiten. `bewerking` zegt hoe het bedrag daaruit volgt."""
-    pub, (start, eind, valuta) = verslag.pub, periode
+    pub, (start, eind, valuta), balans = verslag.pub, periode, bronnen is not None
     bronnen = bronnen or ((begrip, None, verslag.perioden[periode][begrip][0], 1),)
     feiten = [{**_feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (start or "", eind), t, gemeld, valuta),
                "naam": _naam(bron, verslag, t), "teken": 1 if gewicht > 0 else -1,
                **({"onderdeel": lidnaam(lid[1])} if lid else {})} for t, lid, gemeld, gewicht in bronnen]
     bewerking = ("rest" if extra.pop("rest", None) else "onderdelen" if any(lid for _, lid, *_ in bronnen)
-                 else "som" if len(bronnen) > 1 or bronnen[0][0] != begrip else "teken" if bronnen[0][2] != bedrag else None)
+                 else "som" if len(bronnen) > 1 or bronnen[0][0] != begrip
+                 else None if bronnen[0][2] == bedrag else "teken" if not balans
+                 # Een negatief gemelde balanspost: het gewicht zegt of zij het totaal verhoogt of verlaagt.
+                 else "erbij" if bronnen[0][3] < 0 else "eraf")
     return {"begrip": begrip, "naam": _naam(bron, verslag, begrip), "waarde": str(bedrag), "eenheid": valuta, "feiten": feiten,
             **({"bewerking": bewerking} if bewerking else {}), **extra}
 

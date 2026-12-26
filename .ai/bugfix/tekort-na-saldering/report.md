@@ -97,3 +97,35 @@ saldo met handelsschuld en een met een te kleine lening, op de balans en in de t
   met eigen vermogen erin. Dat komt in de 282 boekjaren niet voor en is niet verruimd.
 - Een saldo binnen een saldo wordt als één geheel gerekend. De band kan daardoor ruimer zijn dan nodig, niet te smal.
 - De nieuwe kop in de herkomst is op types gecontroleerd en niet in de browser bekeken. Geen opgeslagen verslag toont hem.
+
+### Herstel van R1
+
+**Keuze die de fout mogelijk maakte (R1-F1).** `_post` in
+[weerbaarheid.py](../../../backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) gaf elk bedrag dat van het gemelde feit afwijkt de uitleg
+voor een negatief gemelde rentelast. Een balanspost kan ook afwijken door haar gewicht. De uitleg volgt nu uit teken en gewicht samen:
+
+| Gemeld | Uitleg |
+|---|---|
+| Rentelast, negatief | ongewijzigd: gerekend zonder minteken |
+| Balanspost, negatief en afgetrokken | aftrekken van een negatief bedrag verhoogt de verplichtingen, dus AIMM telt het bedrag op |
+| Balanspost, negatief en opgeteld binnen een saldo | dat verlaagt de verplichtingen, dus AIMM trekt het bedrag af |
+
+Ook het label bij het feit zegt nu ‘Negatief gemeld en afgetrokken: verhoogt de verplichtingen’ in plaats van alleen ‘Afgetrokken’.
+Zo klopt het ook bij een post die uit meerdere feiten bestaat.
+
+**Ook hersteld, in `_grenzen`.**
+
+- R1-F2: de aftrek van een uitgesloten post telt alleen binnen een saldo. Lening 100 en losse handelsschuld −40 geeft weer 100–100.
+- R1-F4: een lease uit de toelichting kreeg één vaste plaats, de grootste post. Nu telt elk saldo waarin zij kan zitten: wat daar van de
+  aftrek overblijft, gaat in minstens van de lease af. Saldi 100 − 10 en 90 − 80 met een lease van 70 geven open–100 in plaats van
+  een ondergrens van 60. Hetzelfde geldt als de lease over twee saldi gespreid kan zijn (twee keer 100 − 40: open–120).
+  Wijst het verslag de lease aan een losse post toe, dan blijft zij volledig zeker (70–110).
+
+**Bewijs.** Achttien nagespeelde vormen, waaronder alle routes hierboven, geven voor kort en totaal de verwachte grenzen.
+Over 33 leveringen en 282 boekjaren wijkt alleen Netflix 2011, totaal, af van de startversie, met dezelfde 200,0–2.190,6 als hierboven.
+R1-F2 staat als één regel in de bestaande proef. `check.sh` (405 tests en de types), `architectuur.sh` en `opslagcontrole.sh`
+(36 van 36) zijn groen.
+
+De herkomst is in de browser bekeken op een klaargezette Netflix. Het scherm toont de laatste tien boekjaren en dus niet 2011. Voor de
+proef is de uitkomst van 2011 uit de broncache daarom in het antwoord aan de browser gezet. De post toont 200 miljoen met de nieuwe
+uitleg, daaronder het gemelde feit van −200 miljoen. De kop voor een aftrek is niet bekeken; geen opgeslagen verslag heeft er een.

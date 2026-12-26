@@ -280,7 +280,7 @@ export type Balanspost = {
   ankers?: string[];
   /** De smallere begrippen die volgens het verslag in deze post zitten, zonder eigen bedrag. */
   bevat?: string[];
-  bewerking?: "teken" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
+  bewerking?: "teken" | "erbij" | "eraf" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };
 /** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */

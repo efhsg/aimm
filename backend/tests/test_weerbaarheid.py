@@ -26,6 +26,7 @@ _PUB = namedtuple("Pub", "referentie verslagperiode gepubliceerd bekend_op")("a"
     ("80", {OVERIG: 100}, (None, "100"), "onzeker"),
     # Handelsschulden en belastingen tellen aan geen van beide kanten mee.
     ("80", {LENING: 60, HANDEL: 500, BELASTING: 40}, ("60", "60"), "overschot"),
+    ("80", {LENING: 100, HANDEL: -40}, ("100", "100"), "tekort"),
     # Wat naast een eigen post staat, bewijst niet wat erin zit. Haar eigen rekenrelaties wel.
     ("80", {EIGEN: 100, HANDEL: 40, DERIVAAT: 10, REST: 30}, (None, "130"), "onzeker"),
     ("80", {EIGEN: {HANDEL: 60, LENING: 40}, DERIVAAT: 10, REST: 30}, ("40", "70"), "overschot"),
