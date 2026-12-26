@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.6.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–16, D1, D2 en D4–D4.6.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -55,9 +55,15 @@ uit de [Ahold-proef](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/repor
 3,76% per jaar, een koopgrens van €28,08 en een houdgrens van €34,60. Zonder volledige
 financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzone.
 
+[16 · Positiegrootte](../.ai/features/.archive/16-positiegrootte/spec.md) staat live onder
+**Prijs → Hoe groot mag mijn belang zijn als het tegenzit?** In de fictieve
+[Ahold-proef](../.ai/features/.archive/16-positiegrootte/report.md) begrenst een verliesbudget van 4%
+bij 59,62% stressverlies het belang op circa 6,71%, ook bij nul gewicht voor dat pad.
+Het [keuzeveld van stap 14](../.ai/bugfix/bewaarde-berekening-op-telefoon/report.md) kan op een telefoon uitsteken.
+
 ## Volgorde
 
-1. Eerst 16 met de scenario’s van 14, daarna 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+1. Hierna 17 · Beslissing. De conceptspecificatie [Koopreden](../.ai/features/koopreden/spec.md) beschrijft de kern.
 2. Advies na 14 is om 07j later te doen. De verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
    Claude als keuze in de dialoog heeft nog geen spec.
 3. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
