@@ -7,7 +7,7 @@ verandert die niet; gewichten tellen hier niet mee. Rekent in breuken, zodat een
 from decimal import Decimal
 from fractions import Fraction
 
-from .prijsgrenzen import verkoopkeuze
+from .prijsgrenzen import grondslag, verkoopkeuze
 from .waardering import ONDERBOUWING, PADEN, _d, _json, _plaats
 
 NORMEN = {"budget": Decimal(4), "concentratie": Decimal(10)}
@@ -15,7 +15,7 @@ _NAMEN = {"budget": "Je verliesbudget", "concentratie": "Je concentratiegrens", 
 _LEEG = {"pad": None, "keuzes": {}, "budget": None, "concentratie": None, "belang": None, "normmotivering": ""}
 
 
-def positie(invoer, uitkomst, grenzen):
+def positie(invoer, basis, uitkomst, grenzen):
     """`grenzen`: wat `prijsgrenzen` bij deze invoer gaf, ook als die eerder is bewaard."""
     persoonlijk = invoer.get("persoonlijk") or {}
     p = _LEEG | (persoonlijk.get("positie") or {})
@@ -26,7 +26,7 @@ def positie(invoer, uitkomst, grenzen):
     budget, concentratie = (None if naam in fout else Fraction(norm if ingevuld[naam] is None else ingevuld[naam]) for naam, norm in NORMEN.items())
     belang = None if "belang" in fout or ingevuld["belang"] is None else Fraction(ingevuld["belang"])
     normen = {"budget": budget, "concentratie": concentratie, "standaard": dict(NORMEN), "wijkt_af": any(ingevuld[naam] not in (None, norm) for naam, norm in NORMEN.items())}
-    momenten = {naam: _moment(grenzen, rij) | {"versie": grenzen["versies"][naam]} for naam, rij in (rijen or {}).items()}
+    momenten = {naam: _moment(grenzen, rij) | {"versie": grenzen["versies"][naam], "grondslag": grondslag(invoer, basis, uitkomst, naam)} for naam, rij in (rijen or {}).items()}
     uit = {"pad": pad, "normen": normen, "fout": fout, "belang": belang, "momenten": momenten, "normmotivering": p["normmotivering"].strip(),
            "boven_concentratie": belang - concentratie if None not in (belang, concentratie) and belang > concentratie else None}
     if not pad or not rijen:
@@ -88,12 +88,13 @@ def _moment(grenzen, rij):
 
 
 def _veranderd(toen, nu):
-    """Wat er sinds de stresskeuze veranderde, met de oude en de nieuwe grondslag."""
+    """Wat er sinds de stresskeuze veranderde, met de oude en de nieuwe grondslag. Bij het pad staat elke gewijzigde aanname apart."""
     if not toen:
         return []
     gelijk = {"horizon": toen["horizon"] == nu["horizon"], "pad": toen["versie"] == nu["versie"],
               "verkoop": toen["wijze"] == nu["wijze"] and _d(toen["verkoop"]) == _d(nu["verkoop"])}
-    return [{"wat": wat, "toen": toen, "nu": nu} for wat, zelfde in gelijk.items() if not zelfde]
+    aannames = [{"veld": veld, "toen": toen["grondslag"].get(veld, []), "nu": waarden} for veld, waarden in nu["grondslag"].items() if toen["grondslag"].get(veld) != waarden]
+    return [{"wat": wat, "toen": toen, "nu": nu, **({"aannames": aannames} if wat == "pad" else {})} for wat, zelfde in gelijk.items() if not zelfde]
 
 
 def _onderbouwing(invoer, persoonlijk, pad, grenzen):

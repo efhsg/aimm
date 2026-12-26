@@ -72,7 +72,7 @@ export type Persoonlijk = {
   positie: Positiekeuze;
 };
 /** Waarop een stresskeuze rust: ook de verkoop en de uitkeringen van toen, zoals de analyse ze gaf. */
-export type Stressmoment = NonNullable<Moment> & { wijze: keyof typeof VERKOOP | null; verkoop: string | null; uitkeringen: string | null };
+export type Stressmoment = NonNullable<Moment> & { wijze: keyof typeof VERKOOP | null; verkoop: string | null; uitkeringen: string | null; grondslag: Record<string, (string | null)[]> };
 /** Een lege grens volgt de standaard; een leeg belang wordt niet vergeleken. Elk pad houdt zijn eigen onderbouwing. */
 export type Positiekeuze = { pad: "" | Pad; keuzes: Partial<Record<Pad, { motivering: string; bij: Stressmoment | null }>>; budget: string; concentratie: string; belang: string; normmotivering: string };
 const PEIL = ["koers", "koersdatum", "wisselkoers", "wisseldatum"] as const;
@@ -144,7 +144,7 @@ export type Positie = {
   pad: Pad | null; stand: "open" | "geblokkeerd" | "voorwaardelijk" | "bruikbaar"; redenen: string[]; voorbehouden?: string[]; fout: Partial<Record<Positienorm | "belang", string>>;
   normen: Record<Positienorm, string | null> & { standaard: Record<Positienorm, string>; wijkt_af: boolean }; normmotivering: string; belang: string | null; boven_concentratie: string | null;
   /** Per pad de grondslag die een stresskeuze van nu vastlegt. */ momenten: Partial<Record<Pad, Stressmoment>>;
-  veranderd?: { wat: "horizon" | "pad" | "verkoop"; toen: Stressmoment; nu: Stressmoment }[]; te_bevestigen?: boolean;
+  veranderd?: { wat: "horizon" | "pad" | "verkoop"; toen: Stressmoment; nu: Stressmoment; /** Alleen bij het pad. */ aannames?: { veld: string; toen: (string | null)[]; nu: (string | null)[] }[] }[]; te_bevestigen?: boolean;
   onderbouwing?: { pad_mist: string[]; verkoop: string; verkoop_verouderd: boolean };
   horizon?: number; ontvangsten?: string[] | null; verkoop?: string | null; wijze?: keyof typeof VERKOOP | null; koers?: string | null; totaal?: string; verlies?: string; verliesdeel?: string;
   verliesgrens?: string | null; maximum?: string | null; bindend?: Positienorm[]; ruimte?: string; plaats?: Plaats; portefeuilleverlies?: string; boven_budget?: string | null; standaardmaximum?: string;

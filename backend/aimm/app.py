@@ -609,10 +609,11 @@ Onafgerond = Annotated[str, Field(pattern=r"^\d+(\.\d+)?$", max_length=100)]
 
 
 class Stressmoment(Moment):
-    """Bij welke uitkeringen en verkoop de belegger het stresspad koos, zoals de analyse ze gaf."""
+    """Bij welke aannames, uitkeringen en verkoop de belegger het stresspad koos, zoals de analyse ze gaf."""
     wijze: Literal[*analyse.VERKOOPWIJZEN] | None
     verkoop: Onafgerond | None
     uitkeringen: Onafgerond | None
+    grondslag: dict[Annotated[str, Field(max_length=40)], Annotated[list[Annotated[str, Field(max_length=100)] | None], Field(max_length=15)]]
 
 
 class Stresskeuze(Invoerdeel):
@@ -690,7 +691,7 @@ class Waardering(BaseModel):
 def _met_keuzes(invoer, basis, uitkomst):
     """Vult aan wat de uitkomst nog niet heeft; wat eerder is bewaard, blijft staan."""
     persoonlijk = uitkomst.get("persoonlijk") or analyse.prijsgrenzen(invoer, basis, uitkomst)
-    return {**uitkomst, "persoonlijk": persoonlijk, "positie": uitkomst.get("positie") or analyse.positie(invoer, uitkomst, persoonlijk)}
+    return {**uitkomst, "persoonlijk": persoonlijk, "positie": uitkomst.get("positie") or analyse.positie(invoer, basis, uitkomst, persoonlijk)}
 
 
 def _grondslagbewijs(tekst):

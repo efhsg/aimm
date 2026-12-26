@@ -214,11 +214,11 @@ en verandert de prijsgrenzen niet. Ook deze kaart gaat niet mee in het cijferpak
 - **Antwoord eerst.** Eén beeld met het huidige belang als dichte balk, beide grenzen als gestreepte balken en de maximale positie als streeplijn.
   Bij de grens die beslist staat “bepaalt je maximum”, bij gelijkheid bij allebei. Ernaast staan de ruimte of het teveel in woorden en het verlies op de portefeuille.
 - **Geen stresspad vooraf.** De belegger kiest het. De invoer staat open tot er een keuze is.
-- **Kleine verschillen.** Een verschil onder 0,01 heet “minder dan 0,01”, met de richting. Is de limiet naar boven afgerond, dan staat het afgekapte getal met zes decimalen erbij.
+- **Kleine verschillen.** Een verschil onder 0,01 heet “minder dan 0,01”, met de richting. Ligt een getoonde limiet of ruimte door afronding boven het echte getal, dan staat dat afgekapt op zes decimalen erbij.
 - **Status in woorden.** “Voorwaardelijk”, “geblokkeerd” of “open”, met de reden. Een overschreden concentratiegrens staat er ook zonder stressverlies.
   Bij een blokkade is er geen limiet en heet een berekend verlies technisch en niet bruikbaar.
 - **Terug te rekenen.** De uitkeringen per jaar, de verkoop, de toetskoers en het verlies staan onder elkaar, met links naar het pad en de verkoopkeuze.
-- **Herbeoordelen.** Na een ander pad, een andere horizon of een andere verkoop staat er wat het was en wat het is. Alleen de knop bevestigt de keuze opnieuw.
+- **Herbeoordelen.** Na een ander pad, een andere horizon of een andere verkoop staat er per gewijzigde aanname wat zij was en wat zij is, ook als de uitkeringen gelijk blijven. Alleen de knop bevestigt de keuze opnieuw.
 
 #### De brede tegel koers / winst
 
