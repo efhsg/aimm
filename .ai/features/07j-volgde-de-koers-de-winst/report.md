@@ -45,29 +45,41 @@ Winstfactor × factor koers / winst geeft de koersfactor: nagerekend op elke ber
 
 ## Herstel: aannames en waar zij beslisten
 
-**“De bekendmaking van een boekjaar is de dag van het laatst gelezen pakket, en die dag en haar soort zijn altijd bekend.”** Deze aanname besliste op
-drie plaatsen: in `jaarwinsten` van Normalisatie, waar een later onbereikbaar pakket het eerdere overschreef; in de keuze van de begindag, waar een
-gemist eerste pakket niet meetelde naast een gelezen tweede; en in `koerswinst.py` van Analyse, dat de soort van de dag altijd verwachtte.
+**“De bekenddag hangt aan het pakket met het bedrag.”** Hij hangt aan het boekjaar: vanaf de eerste aantoonbare dag van een verslag over dat jaar telt
+geen ouder jaar meer, ook als de winst daarin ontbreekt. De aanname besliste op vier plaatsen:
+
+- `jaarwinsten` in Normalisatie: een later onbereikbaar ESEF-pakket overschreef het eerdere.
+- de begindag daar: een gemist eerste pakket telde niet mee naast een gelezen tweede.
+- `met_winst` in `per_aandeel.py`: een SEC-indiening zonder winst viel weg zodra een aanvulling wel winst meldde.
+- `koerswinst.py` in Analyse: die verwachtte dat de soort van de dag altijd bekend was.
+
+**“Wat andere kaarten tonen, is wat de levering bevat.”** De grens van tien getoonde boekjaren en één ervoor besliste in de SEC-tak van `per_aandeel.py`
+ook hoever Prijs terugkeek. Analyse noemde het oudste overgebleven verslag daarna “het eerste”.
 
 **“Uit het bedrag volgt of het geldig is en waar het vandaan komt.”** Deze aanname besliste in `koerswinst.tsx`: Rapportage bepaalde daar “niet
 zinvol”, de drie factoren en de status van de winst.
 
 | Module | Herstel |
 |---|---|
-| Normalisatie | Neemt per boekjaar de eerste aantoonbare bekendmaking over alle pakketten, gelezen en onbereikbaar |
-| Analyse | Houdt koers en dividend beschikbaar bij jaarcijfers zonder datumsoort. Beslist over niet zinvol, factoren, berekend of gerapporteerd, en de reden |
-| Rapportage | Toont die velden in kaart en gesprek. Zet de tekst van een smal vak rechtop en toont het prijsvoorbehoud altijd |
+| Normalisatie | Neemt per boekjaar de eerste aantoonbare dag over alle indieningen en pakketten: met winst, zonder winst en onbereikbaar. Het bedrag telt vanaf zijn eigen versie. Levert Prijs elk SEC-jaarverslag uit Companyfacts; Groei en Kapitaalallocatie houden hun elf |
+| Analyse | Houdt koers en dividend beschikbaar bij jaarcijfers zonder datumsoort. Beslist over niet zinvol, factoren, berekend of gerapporteerd, en de reden. Zegt “het eerste in deze levering” |
+| Rapportage | Toont die velden in kaart en gesprek. Zet de tekst van een smal vak rechtop en toont het prijsvoorbehoud altijd. Toont een winst onder 0,005 niet als 0,00 |
 
 | Storing nagespeeld | Uitkomst |
 |---|---|
 | TotalEnergies, beide verslagen over 2024 onbereikbaar, twee registervolgordes | 7,4 op 28 maart 2025, open vanaf 31 maart |
 | TotalEnergies, alleen het Franse verslag over 2024 onbereikbaar, twee volgordes | Open van 31 maart tot en met 14 april 2025, daarna 8,5 vanaf 15 april |
 | TotalEnergies en Netflix met jaarcijfers van versie 143, zonder datumsoort | Koers- en dividendverandering in elke periode; TotalEnergies 1 jaar +41,9% en +48,1%. 1 en 3 jaar hebben een leeszin, langere perioden zijn open met reden |
+| Netflix, 10-K van 29 januari 2018 zonder verwaterde winst en een nagebootste aanvulling van 5 februari met 1,25 USD | 638,6 op 26 januari, open van 29 januari tot en met 2 februari, 203,4 vanaf 5 februari. Vóór het herstel stond er 661,8 op 29 januari |
+| Netflix bij Alles | 17 jaarwinsten vanaf 22 februari 2010 in plaats van 11 vanaf 28 januari 2016. De winst over 2014 telt vanaf 29 januari 2015: 4,32 USD ÷ 7 ÷ 10 = 0,062 |
+| UnitedHealth bij Alles | 17 jaarwinsten vanaf 10 februari 2010 (3,24 USD over 2009) in plaats van 11 vanaf 9 februari 2016 |
 | Micron, verlies over 2023 | “Koers / winst niet zinvol” bij aanwijzen, met de reden in Bekijk bedragen |
 | Walmart, 5 en 10 jaar, schermen van 320 tot 560 px | Elk vak van 20 tot 51 px toont jaar en bedrag. Alleen vakken van 7 tot 11 px zijn leeg |
 | Eén slotkoers, nagebootst in de browser | Koers, de melding uit 07a en “Deze kaart geeft geen oordeel over de hoogte van de prijs.” |
 
-Dagwaarden, strook, veranderingen en leeszin van TotalEnergies, Ahold Delhaize, Netflix en Micron zijn gelijk aan die van vóór het herstel.
+Bij elf ondernemingen (TotalEnergies, Ahold Delhaize, Sligro, Netflix, UnitedHealth, Walmart, Micron, Ford, Bank of America, Disney, Alphabet) is
+elke eerder getoonde dagwaarde, de grijze strook en elke periodeverandering gelijk aan die van vóór de langere historie. Ook de overige velden van
+Prijs en de reeksen voor Groei en Kapitaalallocatie zijn gelijk. Alleen de tekst over het eerste verslag en de dagen ervoor zijn nieuw.
 
 ## Controles
 
@@ -79,7 +91,7 @@ Dagwaarden, strook, veranderingen en leeszin van TotalEnergies, Ahold Delhaize, 
 ## Keuzes
 
 - Twee nieuwe tests. De eerste bewaakt de dag waarop een winst begint te tellen, de splitsing, de wisselkoers, de onderbreking bij verlies en de
-  leeszin. De tweede bewaakt dat een gemist verslag de oude winst op zijn eerste dag beëindigt, in elke registervolgorde. Een fout daarin geeft een
+  leeszin. De tweede bewaakt dat een verslag zonder bruikbare winst de oude winst op zijn eerste dag beëindigt, bij ESEF en SEC en in elke volgorde. Een fout daarin geeft een
   aannemelijk maar verkeerd getal.
 - Was een verslag eerder bekend dan het bedrag dat te lezen is, dan staat er een open vak tussen. De oude winst loopt niet door en de nieuwe
   telt niet met terugwerkende kracht.
@@ -91,5 +103,9 @@ Dagwaarden, strook, veranderingen en leeszin van TotalEnergies, Ahold Delhaize, 
 
 - Wisselt een onderneming van verslagvaluta, dan is alleen het wisselkoerspaar van de laatste valuta opgehaald. Koers / winst is dan open over de
   eerdere jaren, met het ontbrekende paar als reden. Dit geval zat niet in de proef.
+- De SEC-levering bewijst een indiening alleen als Companyfacts er jaarcijfers van heeft. Een 10-K zonder XBRL, zoals van vóór 2009 of 2010, staat er
+  niet in. Heeft een oorspronkelijke 10-K geen XBRL en de aanvulling wel, dan is de dag van de aanvulling de vroegst bewezen dag. De meegeleverde lijst
+  van recente indieningen noemt bij de zeven SEC-ondernemingen die haar hebben geen 10-K die in Companyfacts ontbreekt; bij Netflix gaat zij terug tot januari 2024.
+- Bij Bank of America en Ford blijft koers / winst over de toegevoegde oudere jaren open, omdat een later verslag een ander bedrag noemt (regel 07b).
 - Jaarcijfers van versie 143 bevatten hoogstens zes verslagen. Langere perioden blijven open tot de cijfers opnieuw zijn genormaliseerd.
 - Een vak smaller dan 14 px heeft geen tekst in de strook. Het bedrag staat in Bekijk bedragen.

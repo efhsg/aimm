@@ -4,7 +4,8 @@ De verwaterde winst per aandeel van het laatste boekjaar en van het jaar ervoor 
 onder hetzelfde begrip, zodat beide jaren op dezelfde basis staan. Per jaar staat elk bedrag bij de soort aandelen
 waarvoor de publicatie het meldt; `alle` betekent zonder uitsplitsing. Welke soort telt, beslist de analyse.
 `verslagen` geeft daarnaast per jaarverslag wat elke versie over haar eigen en eerdere boekjaren meldt en vanaf welke dag zij
-aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
+aantoonbaar bekend was (`bekend_op`, met in `bekend_soort` waar die dag vandaan komt). `zonder_winst` noemt de dag van elke andere
+indiening over dat jaar: zij is geen versie van de winst, maar bewijst wel dat er een verslag was. Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
 elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
 Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
@@ -280,12 +281,14 @@ def sec(feiten, alle, bestanden, bron):
                        for begrip, munt, r in gemeld if r["accn"] == nummer], slot[nummer], _US)
 
     verslagen = []
-    for e in sorted(set(slot.values()))[-MAX_BOEKJAREN - 1:]:
+    for e in sorted(set(slot.values())):
         nummers = sorted((ingediend[n], n) for n in slot if slot[n] == e)
         # Een aanvulling zonder jaarrekening is geen tweede versie van de winst.
         met_winst = [n for n in nummers if any(r["accn"] == n[1] and r["end"] == e for _, _, r in gemeld)]
-        verslagen.append(_verslag(e, [{**lees(n), "referentie": n, "soort": "SEC", "bekend_op": dag, "bekend_soort": "indiening"}
-                                      for dag, n in met_winst or nummers[:1]]))
+        versies = met_winst or nummers[:1]
+        verslagen.append({**_verslag(e, [{**lees(n), "referentie": n, "soort": "SEC", "bekend_op": dag, "bekend_soort": "indiening"}
+                                         for dag, n in versies]),
+                          "zonder_winst": [{"bekend_op": dag, "bekend_soort": "indiening"} for dag, n in nummers if (dag, n) not in versies]})
     laatste = verslagen[-1]["versies"][-1]
     dag = laatste["bekend_op"]
     winst = _winst({k: laatste[k] for k in ("valuta", "voortgezet", "jaren", "reden") if k in laatste}, eind,
@@ -300,7 +303,7 @@ def sec(feiten, alle, bestanden, bron):
         return [_feit(bron, nummer, ingediend[nummer], ingediend[nummer], (start, dag), begrip, waarde, "verhouding")
                 for begrip, start, dag, waarde in gevonden if begrip in _US["splitsing"]]
 
-    return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen, splitsingen),
+    return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen[-MAX_BOEKJAREN - 1:], splitsingen),
             "aantal": {**{k: v for k, v in _eodhd(bestanden["EODHD"], eind).items() if k in ("opgehaald_op", "controle", "jaarcijfer")},
                        **_voorblad(alle, bestanden, bron)}}
 

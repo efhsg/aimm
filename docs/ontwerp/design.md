@@ -154,7 +154,7 @@ De kaart staat in [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx), de dr
   Een dichte driehoek omhoog of een open driehoek omlaag geeft de richting, naast het teken. Er is geen kleur voor goed of slecht.
 - **Strook met jaarwinsten.** Eén vak per jaarwinst, afwisselend `--muted` en `--elevated`, vanaf de dag dat haar verslag bekend was. De tekst kort in van
   “winst 2025 · 5,78 USD · 11 maanden oud” naar jaar en bedrag, dan naar twee regels, dan rechtop in een hogere strook. Een vak smaller dan 14 px heeft geen
-  tekst; **Bekijk bedragen** noemt het. Een gestippelde rand is een winst die niet telt, met de reden onder de grafieken. Toont de tegel koers / winst
+  tekst; **Bekijk bedragen** noemt het. Een winst onder 0,005 krijgt meer decimalen, zodat zij niet als nul leest. Een gestippelde rand is een winst die niet telt, met de reden onder de grafieken. Toont de tegel koers / winst
   ook twaalf maanden, dan heeft het laatste jaar een `*` en verwijst de regel eronder naar de tegel.
 - **Stippellijn.** Loopt door de drie delen op de dag dat een nieuwe jaarwinst begon te tellen.
 - **Grijze strook.** `--muted`, van de laagste tot de hoogste koers / winst aan de laatste vijf jaareinden. Links staan een vlakje met het aantal en de grenzen,

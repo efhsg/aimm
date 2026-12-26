@@ -46,7 +46,12 @@ export type Winstvenster = {
 export const SAMEN = "waar de koersverandering vandaan kwam";
 export const geenOordeel = "Deze kaart geeft geen oordeel over de hoogte van de prijs.";
 const keer = (w?: string) => w == null ? "open" : percentage(Number(w));
-const kaal = (w: string) => perAandeel(w, "").trim();
+/** Twee decimalen, of meer als een klein bedrag anders als nul in beeld staat, zoals een oude winst na splitsingen. */
+const winstbedrag = (w: string, valuta: string) => {
+  const grootte = Math.abs(Number(w));
+  return perAandeel(w, valuta, grootte > 0 && grootte < 0.005 ? Math.ceil(-Math.log10(grootte)) : 2);
+};
+const kaal = (w: string) => winstbedrag(w, "").trim();
 const AANTAL = ["geen", "één", "twee", "drie", "vier", "vijf"];
 const jaareinden = (s: Strook) => `${AANTAL[s.jaareinden.length] ?? s.jaareinden.length} jaareinden`;
 const inPeriode = (vakken: Vak[], { begin, eind }: Venster) =>
@@ -63,7 +68,7 @@ export const koerswinstTekst = {
     const [van, tot] = [begin, eind].map(z => z.waarde ?? z.gemeld);
     if (van == null && tot == null) return undefined;
     const een = begin.valuta === eind.valuta;
-    return `${van == null ? "open" : een ? kaal(van) : perAandeel(van, begin.valuta!)} → ${tot == null ? "open" : perAandeel(tot, eind.valuta!)}`;
+    return `${van == null ? "open" : een ? kaal(van) : winstbedrag(van, begin.valuta!)} → ${tot == null ? "open" : winstbedrag(tot, eind.valuta!)}`;
   },
   omrekening: ({ begin, eind }: Winstvenster) => begin.berekend || eind.berekend ? ", omgerekend voor een splitsing" : "",
   omgerekend: (w: Winstvenster, valuta: string) => w.winst_in_koersvaluta && `${verschil(w.winst_in_koersvaluta.waarde)} in ${valuta}`,
@@ -77,7 +82,7 @@ export const koerswinstTekst = {
 
 const bedragtekst = (v: Vak, metValuta = true) => {
   const bedrag = v.waarde ?? v.gemeld;
-  return bedrag == null ? "open" : metValuta ? perAandeel(bedrag, v.valuta!) : kaal(bedrag);
+  return bedrag == null ? "open" : metValuta ? winstbedrag(bedrag, v.valuta!) : kaal(bedrag);
 };
 const winstnaam = (v: Vak) => v.soort === "verlies" ? "verlies" : "winst";
 const BEKEND = { publicatie: "gepubliceerd", register: "in het register sinds die dag; de publicatiedag is onzeker", indiening: "ingediend bij de SEC",

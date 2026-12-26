@@ -632,3 +632,12 @@ def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde)
         oud, (2024, "2025-03-31", "publicatie", None), (2024, "2025-04-15", "register", "6.69")]
     del vorig["versies"][0]["bekend_soort"], gemist[0]["bekend_op"]
     assert jaren([vorig], gemist[:1]) == [(2023, "2024-04-02", "bekend", "8.67"), (2024, "2024-12-31", "onbekend", None)]
+
+    # Bij de SEC telt de eerste indiening mee, ook als pas een aanvulling de winst meldt (nagebootst bij Netflix over 2017).
+    def feit(nummer, jaar, ingediend, val):
+        return {"accn": nummer, "form": "10-K", "filed": ingediend, "start": f"{jaar}-01-01", "end": f"{jaar}-12-31", "val": val}
+
+    winst, netto = ([feit("a", 2016, "2017-01-27", Decimal("0.43")), feit("c", 2017, "2018-02-05", Decimal("1.25"))], [feit("b", 2017, "2018-01-29", 559)])
+    feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": winst[::volgorde]}}, "NetIncomeLoss": {"units": {"USD": netto}}}
+    sec = per_aandeel.sec(feiten, {"us-gaap": feiten}, {"EODHD": bestand({})}, Bron())["verslagen"]
+    assert jaren(sec, []) == [(2016, "2017-01-27", "indiening", "0.43"), (2017, "2018-01-29", "indiening", None), (2017, "2018-02-05", "indiening", "1.25")]

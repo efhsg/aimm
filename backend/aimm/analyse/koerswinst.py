@@ -138,9 +138,9 @@ def _onbekend(dag, eerste, reden):
         return reden or "Er is geen jaarverslag met een aantoonbare datum."
     begin = f"Op {dagtekst(dag)} was" if dag else "Tot en met de laatste koers was"
     if eerste["bekend_soort"] == "onbekend":
-        return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Er is een verslag over {eerste['jaar']}, maar de dag waarop het bekend werd, "
+        return (f"{begin} nog geen jaarverslag aantoonbaar bekend. In deze levering staat een verslag over {eerste['jaar']}, maar de dag waarop het bekend werd, "
                 "is niet vastgelegd.")
-    return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Het eerste is dat over {eerste['jaar']}, "
+    return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Het eerste in deze levering is dat over {eerste['jaar']}, "
             f"{_BEKEND[eerste['bekend_soort']]} {dagtekst(eerste['vanaf'])}.")
 
 
