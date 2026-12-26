@@ -16,12 +16,13 @@ De live verversing van Shell en Ahold Delhaize is nog niet bevestigd.
 In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 6 keer een tekort en 4 keer een overschot.
 Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de dekking onzeker.
 Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
-Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/.archive/tekort-na-saldering/report.md).
+Bij [saldering](../.ai/bugfix/.archive/tekort-na-saldering/report.md) telt wat na aftrek zeker aan schuld overblijft.
+Een [gemelde nul in de bronproef](../.ai/bugfix/nulsaldo-in-bronproef/report.md) vraagt nog herstel in de testhulp.
 
 [07i · Gemiddelde winst per aandeel](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) staat live op **Prijs**.
 De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boekjaar.
 Het [bouwverslag](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md) beschrijft de bronkeuze.
-Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/.archive/afronding-winst-uit-eigen-verslag/report.md) de richting te stellig maken.
+Bij gelijk gemelde winsten houdt de vergelijking rekening met de [afrondingsmarge van het eigen of eerstvolgende verslag](../.ai/bugfix/.archive/afronding-winst-uit-eigen-verslag/report.md).
 
 [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) staat live via **Vergelijk met…**.
 Shell toont een geschatte 105% kas tegenover winst. Bij TotalEnergies blijft de conclusie bij 112% open.
@@ -45,8 +46,8 @@ De [inhoudsproeven van 08 en 12](onderzoek/klant-en-kwaliteit-acceptatie.md) vul
 
 [14 · Economische waarde en prijsoordeel](../.ai/features/.archive/14-economische-waarde/spec.md)
 staat live onder **Prijs → Is de koers verdedigbaar?** De [bouwproef](../.ai/features/.archive/14-economische-waarde/report.md)
-vergelijkt vier scenario’s met de vereiste marge. Na een onvolledig jaar kan een
-[aantoonbaar tekort](../.ai/bugfix/.archive/tekort-na-onvolledig-jaar/report.md) nog als open verschijnen.
+vergelijkt vier scenario’s met de vereiste marge. Ook na een onvolledig jaar toont de kaart
+[hoeveel kas er minstens ontbreekt](../.ai/bugfix/.archive/tekort-na-onvolledig-jaar/report.md) als de bekende bedragen dat bewijzen.
 
 [15 · Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md)
 staat live onder **Prijs → Welk rendement geeft deze koers mij?** De fictieve gewichten
