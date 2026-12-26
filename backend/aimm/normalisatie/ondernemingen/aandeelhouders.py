@@ -194,10 +194,12 @@ def _marge_per_aandeel(pub, aandeel):
 
 
 def _kern(bron):
-    """Wat Prijs van de winst van een jaar gebruikt, los van het verslag dat haar meldt."""
+    """Wat Prijs van de winst van een jaar gebruikt, los van het verslag dat haar meldt. De afronding hoort daarbij: een later verslag kan
+    hetzelfde bedrag nauwkeuriger opgeven en maakt een onzekere vergelijking dan ten onrechte zeker. Zonder opgave is de afronding van twee
+    verslagen niet te vergelijken en telt het verslag zelf."""
     teller, afgestoten = bron.get("teller", {}), bron.get("afgestoten")
     return ("waarde" in teller and Decimal(teller["waarde"]), teller.get("status"), bron.get("start"), bron.get("eind"), bron.get("valuta"),
-            bool(afgestoten), "voortgezet" in bron)
+            bool(afgestoten), "voortgezet" in bron, [Decimal(f["marge"]) if "marge" in f else f.get("referentie") for f in teller.get("feiten", ())])
 
 
 def _verslagjaar(pub):
