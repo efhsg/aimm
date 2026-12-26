@@ -144,7 +144,7 @@ def tussentijdse_bronnen(kenmerken, bestanden):
 
 
 TUSSENTIJDSE_ZOEKFOUT = ondernemingen.tussentijds.ZOEKFOUT
-PUBLICATIEKEUZE = 147
+PUBLICATIEKEUZE = 148
 
 
 def verouderd(reeks):
@@ -210,10 +210,8 @@ def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, on
 
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
-    """De reeks van de actuele levering, met wat nieuwere leveringen los van hun jaarcijfers bewijzen.
-
-    Een verversing waarin een jaarrapport ontbreekt, verdringt de actuele levering niet. Dat het verslag er is, blijft wel gelden, net als
-    de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
+    """De reeks van de actuele levering, met wat andere leveringen los van hun jaarcijfers bewijzen: elk jaarverslag uit `verslagbewijs`
+    en de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
     def bericht(r):
         return (r.get("per_aandeel") or {}).get("tussentijds")
 
@@ -222,13 +220,30 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
         return reeks
     bevestigd = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]), key=_tijd)
     aandeel = {**reeks["per_aandeel"]}
-    bekend = {(b["boekjaar"], b["bekend_op"]) for b in historie.bekende_verslagen(reeks)}
-    nieuwer = {sleutel: b for r in bevestigd if _tijd(r) > _tijd(reeks) for b in historie.bekende_verslagen(r)
-               if (sleutel := (b["boekjaar"], b["bekend_op"])) not in bekend}
-    aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *nieuwer.values()]
+    aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *(b for _, b in verslagbewijs(reeksen, actueel))]
     if bericht(reeks):
         aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
     return {**reeks, "per_aandeel": aandeel}
+
+
+def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
+    """(levering, verslag) per boekjaar waarvan een andere levering een eerder jaarverslag aantoont dan de actuele, of als enige.
+
+    Dat een verslag er is, blijft gelden: een nieuwere levering kan het noemen zonder de actuele te verdringen, en een oudere kan het
+    noemen terwijl de bron het nu niet meldt. Opruimen bewaart daarom precies deze leveringen; bij gelijk bewijs de nieuwste."""
+    if verouderd(reeksen.get(actueel)):
+        return []
+    eerst = {}
+    for b in historie.bekende_verslagen(reeksen[actueel]):
+        eerst[b["boekjaar"]] = min(b["bekend_op"], eerst.get(b["boekjaar"], b["bekend_op"]))
+    andere = [levering for levering, r in reeksen.items() if levering != actueel and not verouderd(r) and r["bevestigd"]]
+    uit = {}
+    for levering in sorted(andere, key=lambda levering: (_tijd(reeksen[levering]), levering), reverse=True):
+        for b in historie.bekende_verslagen(reeksen[levering]):
+            jaar = b["boekjaar"]
+            if jaar not in eerst or b["bekend_op"] < eerst[jaar]:
+                eerst[jaar], uit[jaar] = b["bekend_op"], (levering, b)
+    return [uit[jaar] for jaar in sorted(uit)]
 
 
 def reden(reeks):

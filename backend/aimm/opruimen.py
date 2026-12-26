@@ -98,6 +98,8 @@ def beoordeel(opslag, cache, sleutel=None):
     for reeksen, keuze, leveringen, wat in keuzes:
         for k, reden in _redenen(leveringen, reeksen, keuze, wat).items():
             blijft.setdefault(k, reden)
+        for k, _ in normalisatie.verslagbewijs(reeksen, keuze):
+            blijft.setdefault(k, "noemt een jaarverslag dat de gekozen levering mist")
     for reeksen, keuze, leveringen, _ in keuzes:
         if normalisatie.gegevensbasis({k: r for k, r in reeksen.items() if k in blijft}) != keuze:
             for k in leveringen:

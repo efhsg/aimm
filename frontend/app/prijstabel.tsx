@@ -51,6 +51,8 @@ export type Aandeeldeel = Koersdeel & {
     leeftijd?: number;
     /** Ouder dan de winst in elke reeks van de historie. */
     ouder_dan_historie?: boolean;
+    /** Er is al een jaarverslag over een later boekjaar, met waarom die winst nog niet telt. */
+    nieuwer_verslag?: string;
   };
   aantal: {
     bron?: "SEC" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;

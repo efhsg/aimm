@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 29
+PRIJSVERSIE = 30
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -50,7 +50,7 @@ def _herkomst(reeks, gegevens, analyseversie):
     return {"prijsversie": PRIJSVERSIE, "analyseversie": analyseversie, "publicatiekeuze": reeks and reeks.get("publicatiekeuze"),
             "jaarcijfers": reeks and reeks.get("opgehaald_op"),
             "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")],
-            # Ook een verversing die de gekozen levering niet verdringt, kan een nieuw jaarverslag kennen.
+            # Ook een andere levering dan de gekozen kan een jaarverslag aantonen.
             "zonder_winst": [[b["boekjaar"], b["bekend_op"]] for b in aandeel.get("zonder_winst", ())], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
                          for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")}}
@@ -78,6 +78,9 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     boekjaren = gegevens.pop("historie")
     historie = _historie(boekjaren, koers, eenheid, gegevens["splitsingen"])
     _met_winst(verloop, gegevens.pop("jaarwinsten"), gegevens.pop("wisselkoersen"), koers, eenheid, zonder["reden"], historie)
+    if (vak := next(iter(verloop["winst"]["vakken"][-1:]), None)) and vak["jaar"] > winst.get("boekjaar", vak["jaar"]) and "reden" in vak:
+        # De tegel houdt de laatst gelezen jaarwinst; dat er al een nieuwer verslag is, staat erbij.
+        koers_winst["nieuwer_verslag"] = vak["reden"]
     wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
     if op_boekwaarde:
         boekwaarde = _boekwaarde(reeks.get("boekwaarde") or zonder, aantal, koers, eenheid, gegevens, verloop["punten"])

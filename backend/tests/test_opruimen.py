@@ -36,7 +36,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             Aandelen(db).initialiseer()
             opslag = Jaarcijfers(db, cache)
 
-            def levering(sleutel, uur, jaren, isin="US0000000001", cik=None, registreer=True):
+            def levering(sleutel, uur, jaren, isin="US0000000001", cik=None, registreer=True, verslag=()):
                 opslag.vergrendel(sleutel)
                 bronnen = {"SEC": bestand(uur, sleutel=sleutel, uur=uur), "GEDEELD": bestand(uur, gelijk=sleutel)}
                 if cik:  # de identificatie bevestigt de CIK bij de LEI
@@ -45,6 +45,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
                 id_ = opslag.bewaar_levering(sleutel, isin, "A.US", bronnen)
                 opslag.bewaar_reeks(id_, {"model": "onderneming", "jaren": [{"jaar": 2025}] * jaren, "bevestigd": True,
                                           "reden": None if jaren else "Onbruikbaar.", "publicatiekeuze": PUBLICATIEKEUZE,
+                                          "per_aandeel": {"zonder_winst": verslag},
                                           "opgehaald_op": datetime(2026, 12, 21, uur, tzinfo=UTC).isoformat()})
                 if registreer:
                     cache.registreer(opslag.item(id_))
@@ -91,5 +92,15 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             assert keuze in {kenmerk(v.item) for v in cache.register()} and len(cache.register()) == 3
             for v in cache.register():
                 cache.levering(v.item)
+
+            # Een oudere levering blijft zolang alleen zij een jaarverslag aantoont, en verdwijnt zodra de gekozen levering het kent.
+            verslag = [{"boekjaar": 2025, "eind": "2025-12-31", "bekend_op": "2026-01-23", "bekend_soort": "indiening"}]
+            kent, achter = (levering("CIK:3", uur, 1, "US0000000003", registreer=False, verslag=v) for uur, v in ((1, verslag), (2, ())))
+            opslag.koppel(Aandelen(db).voeg_toe(Notering("US0000000003", "Proef", "C", "US", "USD"))[0]["id"], "CIK:3", achter)
+            opslag.kies("CIK:3", achter)
+            ruim_op(db, opslag, "CIK:3")
+            assert list(opslag.reeksen("CIK:3")) == [kent, achter]
+            opslag.kies("CIK:3", hersteld := levering("CIK:3", 3, 1, "US0000000003", registreer=False, verslag=verslag))
+            assert kent in ruim_op(db, opslag, "CIK:3").weg and hersteld in opslag.reeksen("CIK:3")
         finally:
             db.execute(f"DROP SCHEMA {schema} CASCADE")
