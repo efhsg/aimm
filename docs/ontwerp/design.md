@@ -129,7 +129,7 @@ want de lijn blijft de slotkoers. De keuze geldt alleen voor deze kaart. Daarond
 [brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde, kasrendement en
 [uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?”,
 [“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers),
-[“Is de koers verdedigbaar?”](#de-kaart-is-de-koers-verdedigbaar) en “Is deze prijs hoog voor dit bedrijf?”
+[“Is de koers verdedigbaar?”](#de-kaart-is-de-koers-verdedigbaar), [“Welk rendement geeft deze koers mij?”](#de-kaart-welk-rendement-geeft-deze-koers-mij) en “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
 met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
@@ -142,7 +142,7 @@ Bij een bank of verzekeraar staan onder de koersgrafiek drie gewone tegels naast
 koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. Een bedrag uit een
 toelichting heet in Bekijk bedragen “tabelbedrag”; Herkomst noemt dan regel, kolom, verklaring en aansluiting. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
-link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?”, “Is de koers verdedigbaar?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
+link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?”, “Is de koers verdedigbaar?”, “Welk rendement geeft deze koers mij?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
 
 #### Uitkeringsrendement en de kaart Draagt de kas de uitkering
 
@@ -171,7 +171,7 @@ De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
 
 #### De kaart Is de koers verdedigbaar
 
-De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
+De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is met de kaart eronder de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
 
 - **Antwoord eerst.** Boven de invoer staan de marge die de koers vraagt naast de eigen boekjaren, de waarde in vier paden, de financiering per pad,
   minder concurrentievoordeel en een andere schuld. Het oordeel van de belegger volgt daaronder. De invoer en de jaren per pad zijn ingeklapt;
@@ -186,6 +186,20 @@ De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is d
 - **Velden.** Elk veld heeft zijn naam erboven en eenheid of uitleg eronder. Een leeg pad toont lichtgrijs wat het overneemt van “Alle paden”.
   Een getal dat niet eenduidig te lezen is, zoals 3.8, krijgt een rand en een melding en wordt niet gebruikt.
 - **Telefoon.** Naam en getal staan boven de balk. In de tabellen staat elke waarde met haar eigen naam onder elkaar; alleen de tabellen per jaar schuiven opzij.
+
+#### De kaart Welk rendement geeft deze koers mij
+
+De kaart staat in [prijsgrenzen.tsx](../../frontend/app/waardering/prijsgrenzen.tsx), direct onder “Is de koers verdedigbaar?”. Zij deelt daarmee één berekening en
+één **Bewaar**, maar verandert de economische waarde en het prijsoordeel niet. Ook deze kaart gaat niet mee in het cijferpakket of een gesprek.
+
+- **Antwoord eerst.** Koop- en houdgrens zijn gestreepte balken met de toetskoers als streeplijn. Ernaast staan de modelzone, het rendement per jaar en wat nog openstaat.
+  Daarna volgen de bijdrage per pad, de ontvangsten per jaar en de invloed van de verkoopprijs. De invoer is ingeklapt zodra er gewichten zijn.
+- **Modelzone in woorden.** KOPEN, HOUDEN of VERKOPEN staat er alleen als alles is getoetst, zonder kleur. Anders staat er “voorwaardelijk”, “geblokkeerd”, “onbekend” of
+  “niet van toepassing”, met de reden per pad. Bij een blokkade staat er geen grens; het rendement heet dan technisch en niet bruikbaar.
+- **Terug te rekenen.** De tabel met ontvangsten eindigt in beide grenzen. Eronder staan ze onafgerond, zodat de belegger ze zelf als toetskoers kan invullen.
+- **Opnieuw onderbouwen.** Hoort een aanname bij een andere horizon of een eerdere versie van de paden, dan staat zij in een lijst met een knop om haar te bevestigen.
+  Een eigen verkoopprijs voor een ander jaar en een oude krediettoets tellen tot dan niet mee. Een vastgelegde schending blijft wel staan.
+- **Per pad afwijken.** Eerst de keuze voor alle paden; een afwijking per pad staat ingeklapt tot zij er is.
 
 #### De brede tegel koers / winst
 
@@ -389,8 +403,8 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Gaten voor het prijsscherm
 
-1. **Waardering niet in het gesprek.** De kaart “Is de koers verdedigbaar?” staat niet in het cijferpakket en is niet te bespreken.
-2. **Persoonlijke normen** en de koopgrens hebben nog geen vorm.
+1. **Waardering niet in het gesprek.** De kaarten “Is de koers verdedigbaar?” en “Welk rendement geeft deze koers mij?” staan niet in het cijferpakket en zijn niet te bespreken.
+2. **De persoonlijke beslissing** heeft nog geen vorm.
 3. **Geen grafiek voor twee bedrijven.** De [vergelijking](#vergelijking) toont getallen in een tabel, zonder verloop per jaar.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.
 

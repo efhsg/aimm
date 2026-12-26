@@ -17,7 +17,6 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   if (!c) return w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt.">{w.fout}</Melding></div></div> : null;
   const { invoer: i, basis } = c;
   const anders = w.nu ? verschillen(basis, w.nu.basis) : [];
-  const moment = bewaard.find(b => b.id === c.van);
   const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde) && !u?.vereist.pad;
   return <div className="card" id="waardering">
     <div className="card-h"><h2>Is de koers verdedigbaar?</h2>
@@ -28,11 +27,11 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
             {bewaard.map(b => <option key={b.id} value={b.id}>{ophaaldatum(b.bewaard_op, "short")} · {b.naam || (b.soort === "eigen" ? "eigen verwachting" : "rekenproef")}</option>)}
           </select></>}
         {(c.van !== undefined || c.gewijzigd) && w.nu && <button type="button" onClick={() => { if (weggooien(c.gewijzigd)) w.begin(); }}>Nieuwe berekening</button>}
-        <button type="button" className="btn-primary" disabled={!c.gewijzigd || !w.bijgewerkt || !!w.bezig || w.onleesbaar.length > 0} onClick={w.bewaar}>{w.bezig === "bewaren" ? "Bewaren…" : "Bewaar"}</button>
+        <Bewaarknop w={w}/>
       </div></div>
     <div className={`card-b ${styles.kaart}`}>
       <p><strong>Economische waarde en prijsoordeel</strong> · {i.soort === "rekenproef" ? <mark>Rekenproef, geen taxatie</mark> : "eigen verwachting"}{i.naam && ` · ${i.naam}`}
-        <br/><span role="status" className="muted">{w.onleesbaar.length ? "Wacht op leesbare invoer" : w.rekent ? "Rekent…" : c.gewijzigd ? "Berekend, nog niet bewaard" : moment ? `Bewaard op ${ophaaldatum(moment.bewaard_op, "short")}` : "Vul je aannames in om te rekenen"}
+        <br/><span role="status" className="muted">{berekeningstand(w)}
           {" · koers van "}{i.start.koersdatum ? dag(i.start.koersdatum) : "onbekende datum"}</span></p>
       {w.fout && <Melding soort="fout" kop="Dat lukte niet.">{w.fout}</Melding>}
       {w.onleesbaar.length > 0 && <Melding soort="fout" kop="Deze invoer is niet te lezen.">{opsomming.format(w.onleesbaar)}. De uitkomst hieronder hoort bij je vorige invoer.</Melding>}
@@ -51,6 +50,16 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
     <Aanloop basis={basis} invoer={i}/>
     {u && <><Kapitaalkosten u={u} invoer={i}/><Aannames u={u}/><Jaarpaden u={u} basis={basis}/></>}
   </div>;
+}
+
+/** Bewaart de waardering en de eigen prijsgrenzen samen: het is één berekening. */
+export const Bewaarknop = ({ w }: { w: Waarderingsstand }) => <button type="button" className="btn-primary" disabled={!w.concept?.gewijzigd || !w.bijgewerkt || !!w.bezig || w.onleesbaar.length > 0}
+  onClick={w.bewaar}>{w.bezig === "bewaren" ? "Bewaren…" : "Bewaar"}</button>;
+
+/** Waar de berekening staat: leesbaar, berekend en bewaard. */
+export function berekeningstand({ concept: c, onleesbaar, rekent, bewaard }: Waarderingsstand) {
+  const moment = bewaard.find(b => b.id === c?.van);
+  return onleesbaar.length ? "Wacht op leesbare invoer" : rekent ? "Rekent…" : c?.gewijzigd ? "Berekend, nog niet bewaard" : moment ? `Bewaard op ${ophaaldatum(moment.bewaard_op, "short")}` : "Vul je aannames in om te rekenen";
 }
 
 const weggooien = (gewijzigd: boolean) => !gewijzigd || confirm("Je wijzigingen zijn niet bewaard. Toch doorgaan?");

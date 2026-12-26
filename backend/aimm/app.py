@@ -487,7 +487,7 @@ def open_prijs(id: int, code: str):
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
 
 
-# ------------------------------------------------------------ de economische waarde bij aannames van de belegger
+# ------------------------------------------------------------ de economische waarde en de prijsgrenzen bij aannames van de belegger
 
 # Getallen blijven tekst: zo rekent en bewaart AIMM precies wat de belegger invulde.
 Getal = Annotated[str, Field(pattern=r"^-?\d{1,15}(\.\d{1,20})?$")]
@@ -556,6 +556,62 @@ class Schuldvariant(Invoerdeel):
     verhouding: Getal | None
 
 
+class Moment(Invoerdeel):
+    """Bij welke horizon en padversie de belegger een aanname onderbouwde."""
+    horizon: int
+    versie: Annotated[str, Field(max_length=64)]
+
+
+class Onderbouwd(Invoerdeel):
+    motivering: Tekst
+    bij: Moment | None
+
+
+class Gewichten(Onderbouwd):
+    waarden: dict[Pad, Getal | None]
+
+
+class Verkoopaanname(Onderbouwd):
+    wijze: Literal[*analyse.VERKOOPWIJZEN] | None
+    prijs: Getal | None
+
+
+class Kredietvoorwaarde(Invoerdeel):
+    definitie: Tekst
+    soort: Literal["hoogstens", "minstens"]
+    grens: Getal | None
+    uitkomst: Getal | None
+    moment: Tekst
+
+
+class Krediettoets(Invoerdeel):
+    stand: Literal["geen", "getoetst"] | None
+    voorwaarden: Annotated[list[Kredietvoorwaarde], Field(max_length=20)]
+    toelichting: Tekst
+    bij: Moment | None
+
+
+class Peilkoers(Invoerdeel):
+    koers: Getal | None
+    koersdatum: date | None
+    wisselkoers: Getal | None
+    wisseldatum: date | None
+
+
+class Persoonlijk(Invoerdeel):
+    horizon: Annotated[int, Field(ge=1, le=15)] | None
+    koopnorm: Getal | None
+    houdnorm: Getal | None
+    houdnorm_uit: bool
+    normmotivering: Tekst
+    gewichten: Gewichten
+    ontvangst: Onderbouwd
+    verkoop: dict[Literal["alle", *analyse.PADEN], Verkoopaanname]
+    realisatie: Getal | None
+    peil: Peilkoers
+    krediet: dict[Literal["alle", *analyse.PADEN], Krediettoets]
+
+
 class Waarderingsinvoer(Invoerdeel):
     naam: Annotated[str, Field(max_length=100)]
     soort: Literal["rekenproef", "eigen"]
@@ -569,6 +625,7 @@ class Waarderingsinvoer(Invoerdeel):
     paden: dict[Literal["alle", *analyse.PADEN], dict[Literal[*analyse.WAARDERINGSVELDEN], list[Getal | None]]]
     onderbouwing: dict[Pad, Onderbouwing]
     oordeel: Oordeel
+    persoonlijk: Persoonlijk
 
     @field_validator("paden", "onderbouwing")
     @classmethod
@@ -594,7 +651,11 @@ class Waardering(BaseModel):
         if (basis.get("notering") or {}).get("code") != aandeel["code"] or basis["notering"]["isin"] != aandeel["isin"]:
             raise HTTPException(409, "Deze grondslag hoort niet bij deze notering. Er is niets bewaard.")
         invoer = self.invoer.model_dump(mode="json")
-        return self.basis.tekst, invoer, analyse.waardeer(invoer, basis)
+        return self.basis.tekst, invoer, _met_prijsgrenzen(invoer, basis, analyse.waardeer(invoer, basis))
+
+
+def _met_prijsgrenzen(invoer, basis, uitkomst):
+    return {**uitkomst, "persoonlijk": analyse.prijsgrenzen(invoer, basis, uitkomst)}
 
 
 def _grondslagbewijs(tekst):
@@ -619,11 +680,14 @@ def lees_waardering(id: int, code: str):
 
 @app.get("/api/v1/aandelen/{id}/waardering/{nummer}")
 def heropen_waardering(id: int, nummer: int, code: str):
-    """Een bewaarde berekening met haar eigen grondslag en de uitkomst van toen."""
+    """Een bewaarde berekening met haar eigen grondslag en de uitkomst van toen. Is zij van vóór de prijsgrenzen, dan komen die er
+    op de bewaarde paden bij; de waarden van toen blijven staan."""
     with verbinding() as db:
         rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
+    if "persoonlijk" not in rij["uitkomst"]:
+        rij["uitkomst"] = _met_prijsgrenzen(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])
     return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"])}
 
 
