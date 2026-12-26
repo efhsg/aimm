@@ -84,8 +84,8 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik en wat veronderstelt de koers? | 07, 07a–07j, 13 en 14 |
-| Beslissing | Wat past bij mij? | 15–17 |
+| Prijs | Wat betaal ik, wat veronderstelt de koers en welk rendement geeft zij mij? | 07, 07a–07j en 13–15 |
+| Beslissing | Wat past bij mij? | 16–17 |
 
 De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de kop van een aandeel.
 

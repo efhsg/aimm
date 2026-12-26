@@ -20,6 +20,7 @@ import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import { Waarderingskaart } from "./waardering";
+import { Prijsgrenzenkaart } from "./waardering/prijsgrenzen";
 import type { Waarderingsstand } from "./waardering/gegevens";
 import styles from "./verdienkracht.module.css";
 
@@ -131,7 +132,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
       <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
-        na={{ vereistegroei: <Waarderingskaart w={waardering}/> }}/>
+        na={{ vereistegroei: <><Waarderingskaart w={waardering}/><Prijsgrenzenkaart w={waardering}/></> }}/>
     </>}
   </section>;
 }

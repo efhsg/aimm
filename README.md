@@ -80,6 +80,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   De [grondslag](backend/aimm/analyse/waarderingsbasis.py) is een momentopname van koers, aandelen en jaarcijfers. Zij gaat ondertekend naar het scherm en
   met elke berekening mee terug, zodat een nieuwe koers een oude berekening niet verandert. Opslag bewaart invoer, grondslag en uitkomst per
   notering in `waarderingen`; elke keer bewaren voegt een berekening toe. Alleen gewone ondernemingen hebben deze kaart.
+- [Prijsgrenzen](backend/aimm/analyse/prijsgrenzen.py) rekent op die ongeronde paden uit welk jaarrendement de koers geeft en welke koop- en houdgrens bij de eigen
+  normen passen, volgens A.6 en A.8–A.10. De keuzes staan onder `persoonlijk` in dezelfde invoer. Een berekening van vóór deze stap krijgt haar grenzen bij het
+  heropenen, op de bewaarde paden.
 - [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
   [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
   alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.

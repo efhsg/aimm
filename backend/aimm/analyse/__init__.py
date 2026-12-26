@@ -1,10 +1,12 @@
-"""Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`) en de economische waarde bij aannames van
-de belegger (`waardeer`, met `waarderingsbasis` als grondslag)."""
+"""Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`), de economische waarde bij aannames van
+de belegger (`waardeer`, met `waarderingsbasis` als grondslag) en de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`)."""
 
 from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from . import banken, ondernemingen, verzekeraars
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
+from .prijsgrenzen import WIJZEN as VERKOOPWIJZEN
+from .prijsgrenzen import prijsgrenzen as prijsgrenzen
 from .verwachting import jaarverslag as jaarverslag
 from .waardering import OORDELEN as OORDELEN
 from .waardering import PADEN as PADEN

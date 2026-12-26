@@ -15,7 +15,7 @@ const mln = (w?: string | null) => w == null ? "—" : punt(w, 2);
 const opKoers = (u: Paduitkomst) => u.in_koersvaluta ?? u.waarde;
 
 /** Een liggende balk vanaf nul, met één streeplijn als vergelijkingspunt op dezelfde schaal. */
-function Balken({ rijen, streep, label }: { rijen: { naam: ReactNode; sleutel: string; waarde?: number; tekst: ReactNode; aanname?: boolean; nadruk?: boolean }[]; streep?: number; label: string }) {
+export function Balken({ rijen, streep, label }: { rijen: { naam: ReactNode; sleutel: string; waarde?: number; tekst: ReactNode; aanname?: boolean; nadruk?: boolean }[]; streep?: number; label: string }) {
   const waarden = [0, ...rijen.flatMap(r => r.waarde ?? []), ...streep === undefined ? [] : [streep]];
   const [laag, hoog] = [Math.min(...waarden), Math.max(...waarden) || 1];
   const plek = (w: number) => (w - laag) / (hoog - laag) * 100;
@@ -108,7 +108,7 @@ const geldt = (u: Uitkomst, pad: Pad, veld: string) => {
   const reeks = u.aannames[pad][veld] ?? [];
   return reeks.every(w => w === null) ? "" : reeks.map(w => w === null ? "leeg" : naarVeld(w)).join("; ");
 };
-const aannames = (u: Uitkomst, pad: Pad) => [["groei", "groei"], ["marge", "marge"], ["capex", "investeringen"]].flatMap(([veld, naam]) => geldt(u, pad, veld!) ? [`${geldt(u, pad, veld!)}% ${naam}`] : []).join(" · ");
+export const aannames = (u: Uitkomst, pad: Pad) => [["groei", "groei"], ["marge", "marge"], ["capex", "investeringen"]].flatMap(([veld, naam]) => geldt(u, pad, veld!) ? [`${geldt(u, pad, veld!)}% ${naam}`] : []).join(" · ");
 
 /** Wat minder concurrentievoordeel met winst, rendement en waarde doet, eerst alleen het rendement en dan alles samen. */
 export function Concurrentievoordeel({ u, basis }: { u: Uitkomst; basis: Basis }) {
@@ -151,7 +151,7 @@ export function Financierbaarheid({ u, basis, jaren }: { u: Uitkomst; basis: Bas
         <td data-kop="Krapste moment">{groot(MOMENT[f.moment](f.jaar))}</td><td data-kop="Kas" className="num">{mln(f.kas)}</td><td data-kop="Buffer" className="num">{mln(f.buffer)}</td>
         <td data-kop="Ruimte" className="num">{mln(f.ruimte)}</td><td data-kop="Uitkomst">{standtekst(f, jaren)}</td></> : <td colSpan={5}>Open</td>}</tr>)}</tbody>
     </table></div>
-    <p className="muted">Miljoenen {basis.rekenvaluta}. De bestaande schuld wordt telkens doorgerold. Kredietvoorwaarden zijn niet getoetst en onbekende kredietruimte telt niet als geld.
+    <p className="muted">Miljoenen {basis.rekenvaluta}. De bestaande schuld wordt telkens doorgerold. Onbekende kredietruimte telt niet als geld. De toets van kredietvoorwaarden leg je vast bij <a href="#prijsgrenzen">je eigen prijsgrenzen</a>.
       Een waarde bij een tekort aan buffer of zonder toets binnen het jaar is voorwaardelijk.</p>
   </section>;
 }

@@ -54,6 +54,25 @@ export const ONDERBOUWING = {
   toetsmoment: ["Toetsmoment", "Welk signaal laat zien of het klopt, en wanneer?"],
 } as const;
 
+export const VERKOOP = { vervolgwaarde: "Economische vervolgwaarde", verhouding: "Huidige waarderingsverhouding", eigen: "Eigen verkoopprijs" } as const;
+/** Bij welke horizon en padversie de belegger een aanname onderbouwde. De analyse zegt of die nog gelden. */
+export type Moment = { horizon: number; versie: string } | null;
+export type Sleutel = Pad | "alle";
+export type Verkoopprijs = { prijs: string; motivering: string; bij: Moment };
+/** Elke keuze houdt haar eigen bedragen, onderbouwing en vastlegging, zodat wisselen of bevestigen geen andere keuze raakt. */
+export type Verkoopaanname = { wijze: "" | keyof typeof VERKOOP; keuzes: Partial<Record<keyof typeof VERKOOP, Verkoopprijs>> };
+export type Kredietvoorwaarde = { definitie: string; soort: "hoogstens" | "minstens"; grens: string; uitkomst: string; moment: string };
+export type Kredietbewijs = { voorwaarden: Kredietvoorwaarde[]; motivering: string; bij: Moment };
+export type Krediettoets = { stand: "" | "geen" | "getoetst"; keuzes: Partial<Record<"geen" | "getoetst", Kredietbewijs>> };
+/** De persoonlijke keuzes. Een leeg pad volgt "alle"; een lege horizon of norm volgt de standaard. */
+export type Persoonlijk = {
+  horizon: string; koopnorm: string; houdnorm: string; houdnorm_uit: boolean; normmotivering: string;
+  gewichten: { waarden: Record<Pad, string>; motivering: string; bij: Moment }; ontvangst: { motivering: string; bij: Moment };
+  verkoop: Record<Sleutel, Verkoopaanname>; realisatie: string; peil: Record<Peilveld, string>; krediet: Record<Sleutel, Krediettoets>;
+};
+const PEIL = ["koers", "koersdatum", "wisselkoers", "wisseldatum"] as const;
+type Peilveld = typeof PEIL[number];
+
 type Bronaanname = Record<"waarde" | "bron" | "datum" | "motivering", string>;
 /** De invoer zoals de belegger haar typt: Nederlandse getallen, en per jaar gescheiden door een puntkomma. */
 export type Invoer = {
@@ -62,6 +81,7 @@ export type Invoer = {
   zoek: Record<"van" | "tot", string>; variant: Record<"schuld" | "verhouding", string>;
   paden: Record<Pad | "alle", Record<string, string>>; onderbouwing: Record<Pad, Record<keyof typeof ONDERBOUWING, string>>;
   oordeel: { label: "" | keyof typeof OORDELEN; voorkeur: "" | Pad; motivering: string; alternatief: "" | Pad; tegenargument: string; omslag: string; bij: string | null };
+  persoonlijk: Persoonlijk;
 };
 
 export type Grondslag = { tekst: string; bewijs: string };
@@ -88,7 +108,31 @@ export type Paduitkomst = { waarde?: string; reden?: string; ontbreekt?: string[
 type Kapitaalkosten = { rente: string | null; beta?: string; eigen?: string; schuld?: string; ontbreekt?: string[]; fout?: string[] };
 export type Vereist = { stand: "gevonden" | "open" | "geen" | "meerdere" | "onbruikbaar"; van: string | null; tot: string | null; reden?: string; marge?: string; marges?: string[];
   pad?: Paduitkomst; historie?: { jaar: number; marge: string; plaats: Plaats }[] };
+/** Een grens per aandeel in de rekenvaluta en, bij een andere beursvaluta, omgerekend. */
+export type Grens = { waarde: string; in_koersvaluta: string | null; afstand: string | null };
+type Norm = "koop" | "houd";
+/** `haalt`: welke norm de koers haalt, onafgerond. */
+export type Weging = { verkoop?: string | null; rendement?: string | null; koopgrens?: Grens; houdgrens?: Grens; haalt?: Norm | "geen";
+  /** Rust op een pad waarvan de financiering of het krediet nog niet volledig is getoetst. */ voorwaardelijk?: boolean };
+export type Reden = { paden: Pad[]; tekst: string };
+export type Zone = "KOPEN" | "HOUDEN" | "VERKOPEN" | "voorwaardelijk" | "onbekend" | "geblokkeerd" | "niet van toepassing";
+export type Persoonlijkpad = { gewicht: string | null; ontvangsten: string[] | null; verkoop: string | null; wijze: keyof typeof VERKOOP | null; sleutel: Sleutel; vervolgwaarde: string | null;
+  bij_verhouding: string | null; verkoopverhouding?: string | null; modelprijs?: string; bijdrage?: string | null; geblokkeerd: boolean;
+  krediet: { stand: "onbekend" | "schending" | "voldoet"; reden?: string; sleutel?: Sleutel; voorwaarden?: (Record<"definitie" | "grens" | "uitkomst" | "moment" | "ruimte", string> & { soort: Kredietvoorwaarde["soort"] })[] } };
+/** Zonder bruikbare horizon zijn er alleen `versies`, `normen` en `redenen`. */
+export type Prijsgrenzen = Weging & {
+  versies: Record<Sleutel, string>; stand: "open" | "geblokkeerd" | "voorwaardelijk" | "bruikbaar"; redenen: Reden[];
+  normen: { koop: string; houd: string | null; standaard: Record<Norm, string>; wijkt_af: boolean; reden?: string };
+  horizon?: number; voorbehouden?: Reden[]; paden?: Record<Pad, Persoonlijkpad>; uitkeringen?: string[] | null; rendementreden?: string | null; zone?: Zone;
+  /** Contante waarde per jaar en als laatste die van de verkoop. */ opbouw?: Partial<Record<Norm, string[]>>;
+  verhouding?: { koers: string | null; datum: string | null; koers_rekenvaluta?: string; aandelen?: string; overtollig?: string; kasstroom?: string; waarde?: string; reden?: string };
+  standaard?: Weging & { zone: Zone }; varianten?: (Weging & { soort: "realisatie" | "vervolgwaarde" | "verhouding"; deel?: string })[];
+  vereist?: Partial<Record<"koop" | "quitte", { norm: string; verkoop: string; nodig: boolean; verhouding?: string; verhouding_paden?: Pad[]; tegenover: string | null }>>;
+  herzien?: { deel: "gewichten" | "ontvangst" | "verkoop" | "krediet"; sleutel: Sleutel | null; door: "horizon" | "pad" | "wijziging" }[];
+  onderbouwing?: { deel: "gewichten" | "ontvangst" | "verkoop" | "normen"; sleutel: Sleutel | null }[];
+};
 export type Uitkomst = {
+  persoonlijk: Prijsgrenzen;
   rekenversie: number; kenmerk: string; kapitaal: Kapitaalkosten; paden: Record<Pad, Paduitkomst>; vereist: Vereist;
   /** Per pad elke aanname zoals zij geldt, ook die van alle paden. Eén waarde geldt voor elk jaar. */ aannames: Record<Pad, Record<string, (string | null)[]>>;
   variant: { kapitaal: Kapitaalkosten; pad: Paduitkomst; vereist: Vereist } | null; koers: { waarde?: string; genoteerd?: string; datum?: string; reden?: string }; schuld_op_beurswaarde: string | null;
@@ -115,10 +159,22 @@ export const reeksUitVeld = (tekst: string) => tekst.trim() ? tekst.split(";").m
 const leeg = <K extends string>(velden: Record<K, unknown>) => Object.fromEntries(Object.keys(velden).map(k => [k, ""])) as Record<K, string>;
 const perPad = <T,>(maak: () => T) => Object.fromEntries(PADNAMEN.map(([pad]) => [pad, maak()])) as Record<Pad, T>;
 
+const SLEUTELS: Sleutel[] = ["alle", ...PADNAMEN.map(([pad]) => pad)];
+const perSleutel = <T,>(maak: (s: Sleutel) => T) => Object.fromEntries(SLEUTELS.map(s => [s, maak(s)])) as Record<Sleutel, T>;
+const perKeuze = <T, U>(keuzes: Partial<Record<string, T>>, maak: (k: T) => U) => Object.fromEntries(Object.entries(keuzes).map(([naam, k]) => [naam, maak(k!)]));
+/** De toetskoers als vaste peilkoers voor de waarderingsverhouding. */
+export const peilUit = (start: Invoer["start"]) => Object.fromEntries(PEIL.map(k => [k, start[k]])) as Persoonlijk["peil"];
+/** Geen verzonnen gewichten, verkoop of krediettoets. De realisatie is alleen een vergelijking. */
+const nieuwPersoonlijk = (start: Invoer["start"]): Persoonlijk => ({
+  horizon: "", koopnorm: "", houdnorm: "", houdnorm_uit: false, normmotivering: "", gewichten: { waarden: leeg(PADEN), motivering: "", bij: null }, ontvangst: { motivering: "", bij: null },
+  verkoop: perSleutel(() => ({ wijze: "", keuzes: {} })), realisatie: "90", peil: peilUit(start), krediet: perSleutel(() => ({ stand: "", keuzes: {} })),
+});
+
 /** Een nieuwe berekening: bekende cijfers staan ingevuld, aannames zijn leeg. */
 export function nieuw(b: Basis): Invoer {
+  const start = { ...leeg(START), toelichting: "", ...uitBasis(b) };
   return {
-    naam: "", soort: "rekenproef", jaren: "5", aanspraken: "", vergelijkingsgroep: "", start: { ...leeg(START), toelichting: "", ...uitBasis(b) },
+    naam: "", soort: "rekenproef", jaren: "5", aanspraken: "", vergelijkingsgroep: "", start, persoonlijk: nieuwPersoonlijk(start),
     kapitaal: { ...Object.fromEntries(Object.keys(KAPITAAL).map(k => [k, { waarde: "", bron: "", datum: "", motivering: "" }])) as Invoer["kapitaal"], rente: renteUit(b) },
     zoek: { van: "0", tot: "100" }, variant: { schuld: "", verhouding: "" },
     paden: { alle: Object.fromEntries(NUL.map(v => [v, "0"])), ...perPad(() => ({})) }, onderbouwing: perPad(() => leeg(ONDERBOUWING)),
@@ -155,8 +211,20 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
   const jaren = /^\d+$/.test(i.jaren.trim()) ? Number(i.jaren) : 0;
   if (jaren < 1 || jaren > 15) fouten.push("Aantal jaren (1 tot en met 15)");
   const namen = Object.fromEntries([...KERN, ...OVERIG].map(v => [v.veld, v.naam]));
+  const { persoonlijk: p } = i;
+  const horizon = p.horizon.trim();
+  if (horizon && !(/^\d{1,2}$/.test(horizon) && Number(horizon) >= 1 && Number(horizon) <= 15)) fouten.push("Horizon (hele jaren, 1 tot en met 15)");
+  const naamVan = (s: Sleutel) => s === "alle" ? "alle paden" : PADEN[s];
+  const persoonlijk = {
+    ...p, horizon: horizon ? Number(horizon) : null, koopnorm: getal("Koopnorm", p.koopnorm), houdnorm: getal("Houdnorm", p.houdnorm), realisatie: getal("Realisatie van de verkoopprijs", p.realisatie),
+    gewichten: { ...p.gewichten, waarden: Object.fromEntries(PADNAMEN.map(([pad, naam]) => [pad, getal(`Gewicht van ${naam}`, p.gewichten.waarden[pad])])) },
+    verkoop: perSleutel(s => ({ wijze: p.verkoop[s].wijze || null, keuzes: perKeuze(p.verkoop[s].keuzes, k => ({ ...k, prijs: getal(`Verkoopprijs bij ${naamVan(s)}`, k.prijs) })) })),
+    peil: { koers: getal("Peilkoers", p.peil.koers), koersdatum: p.peil.koersdatum || null, wisselkoers: getal("Wisselkoers van de peilkoers", p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum || null },
+    krediet: perSleutel(s => ({ stand: p.krediet[s].stand || null, keuzes: perKeuze(p.krediet[s].keuzes, k => ({ ...k, voorwaarden: k.voorwaarden.map(v =>
+      ({ ...v, grens: getal(`Grens van een kredietvoorwaarde bij ${naamVan(s)}`, v.grens), uitkomst: getal(`Uitkomst van een kredietvoorwaarde bij ${naamVan(s)}`, v.uitkomst) })) })) })),
+  };
   const invoer = {
-    naam: i.naam, soort: i.soort, jaren, aanspraken: i.aanspraken || null, vergelijkingsgroep: i.vergelijkingsgroep,
+    persoonlijk, naam: i.naam, soort: i.soort, jaren, aanspraken: i.aanspraken || null, vergelijkingsgroep: i.vergelijkingsgroep,
     start: { ...Object.fromEntries(Object.entries(bedragen).map(([k, t]) => [k, getal(START[k as keyof typeof START], t)])), koersdatum: koersdatum || null, wisseldatum: wisseldatum || null, toelichting },
     kapitaal: Object.fromEntries(Object.entries(i.kapitaal).map(([k, p]) => [k, { ...p, waarde: getal(KAPITAAL[k as Kapitaalveld][0], p.waarde) }])),
     zoek: { van: getal("Zoekinterval van", i.zoek.van), tot: getal("Zoekinterval tot", i.zoek.tot) },
@@ -175,9 +243,18 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
 /** Een bewaarde invoer terug in de vorm van het formulier. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function vanServer(b: any): Invoer {
+  const start = Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, DAGVELDEN.includes(k) || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])) as Invoer["start"];
+  const p = b.persoonlijk;
   return {
-    ...b, jaren: String(b.jaren), aanspraken: b.aanspraken ?? "",
-    start: Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, DAGVELDEN.includes(k) || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])),
+    ...b, jaren: String(b.jaren), aanspraken: b.aanspraken ?? "", start,
+    // Een berekening van vóór de prijsgrenzen begint zonder eigen keuzes, met haar eigen toetskoers als peilkoers.
+    persoonlijk: p ? {
+      ...p, horizon: p.horizon === null ? "" : String(p.horizon), koopnorm: naarVeld(p.koopnorm), houdnorm: naarVeld(p.houdnorm), realisatie: naarVeld(p.realisatie),
+      gewichten: { ...p.gewichten, waarden: Object.fromEntries(PADNAMEN.map(([pad]) => [pad, naarVeld(p.gewichten.waarden[pad])])) as Record<Pad, string> },
+      verkoop: perSleutel(s => ({ wijze: p.verkoop[s].wijze ?? "", keuzes: perKeuze(p.verkoop[s].keuzes, (k: Verkoopprijs) => ({ ...k, prijs: naarVeld(k.prijs) })) })),
+      peil: { koers: naarVeld(p.peil.koers), koersdatum: p.peil.koersdatum ?? "", wisselkoers: naarVeld(p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum ?? "" },
+      krediet: perSleutel(s => ({ stand: p.krediet[s].stand ?? "", keuzes: perKeuze(p.krediet[s].keuzes, (k: Kredietbewijs) => ({ ...k, voorwaarden: k.voorwaarden.map(v => ({ ...v, grens: naarVeld(v.grens), uitkomst: naarVeld(v.uitkomst) })) })) })),
+    } : nieuwPersoonlijk(start),
     kapitaal: Object.fromEntries(Object.entries(b.kapitaal).map(([k, p]) => [k, { ...p as Bronaanname, waarde: naarVeld((p as Bronaanname).waarde) }])),
     zoek: { van: naarVeld(b.zoek.van), tot: naarVeld(b.zoek.tot) }, variant: { schuld: naarVeld(b.variant.schuld), verhouding: naarVeld(b.variant.verhouding) },
     paden: Object.fromEntries(Object.entries(b.paden).map(([pad, velden]) =>

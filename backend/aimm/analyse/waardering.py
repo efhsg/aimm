@@ -39,8 +39,8 @@ HALVERINGEN = 60
 
 
 def kenmerk(invoer, basis):
-    """Waarop een oordeel rust: elke aanname met haar onderbouwing en de grondslag, niet het oordeel zelf."""
-    tekst = json.dumps([{k: v for k, v in invoer.items() if k not in ("oordeel", "naam")}, basis], ensure_ascii=False, sort_keys=True)
+    """Waarop een oordeel rust: elke aanname met haar onderbouwing en de grondslag, niet het oordeel zelf of een persoonlijke keuze."""
+    tekst = json.dumps([{k: v for k, v in invoer.items() if k not in ("oordeel", "naam", "persoonlijk")}, basis], ensure_ascii=False, sort_keys=True)
     return sha256(tekst.encode()).hexdigest()
 
 
@@ -49,8 +49,7 @@ def waardeer(invoer, basis):
     n, start = invoer["jaren"], {k: _d(v) for k, v in invoer["start"].items() if k not in ("koersdatum", "wisseldatum", "toelichting")}
     kapitaal = _kapitaalkosten({k: _d(p["waarde"]) for k, p in invoer["kapitaal"].items()})
     velden = {pad: _velden(invoer["paden"], pad, n) for pad in PADEN}
-    aanspraken = {"geen": None, "wel": "Er zijn andere aanspraken op de winst die deze berekening niet verwerkt."}.get(
-        invoer["aanspraken"], "Nog niet vastgesteld of anderen dan gewone aandeelhouders aanspraak op de winst hebben.")
+    aanspraken = aanspraakreden(invoer)
 
     def reken(pad, start=start, kapitaal=kapitaal, **anders):
         """Wat `anders` invult, vraagt het pad niet meer van de belegger."""
@@ -86,6 +85,11 @@ def waardeer(invoer, basis):
                 "variant": schuldvariant, "koers": {"waarde": koers, "genoteerd": start["koers"], "datum": invoer["start"]["koersdatum"]} if koers is not None else {"reden": koersreden},
                 "schuld_op_beurswaarde": start["schuld"] / beurswaarde * 100 if beurswaarde and start["schuld"] is not None else None}
     return _json({**uitkomst, "oordeel": _oordeel(invoer, uitkomst)})
+
+
+def aanspraakreden(invoer):
+    return {"geen": None, "wel": "Er zijn andere aanspraken op de winst die deze berekening niet verwerkt."}.get(
+        invoer["aanspraken"], "Nog niet vastgesteld of anderen dan gewone aandeelhouders aanspraak op de winst hebben.")
 
 
 def _d(waarde):
