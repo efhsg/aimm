@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.4.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.5.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -60,7 +60,7 @@ financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzo
 1. Eerst 16 met de scenario’s van 14, daarna 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
 2. Advies na 14 is om 07j later te doen. De verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
    Claude als keuze in de dialoog heeft nog geen spec.
-3. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md) staat live. [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) zijn kleine stappen in Rapportage en nog niet gereviewd. Ze kunnen los van 16 en 17, maar na elkaar: ze raken dezelfde bestanden.
+3. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md) en [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) staan live. [D4.6](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) is een kleine stap in Rapportage, nog niet gereviewd, en kan los van 16 en 17.
 
 Erwin kiest na elke stap wat volgt.
 
@@ -247,7 +247,7 @@ blijft een latere stap.
 | [D4.2 · De vraag verrijken in Tiptap](../.ai/features/.archive/d4-2-editor/spec.md) | Wat wil ik de tegenstem precies laten toetsen? | Ik kies een rol en opdracht, voeg aannames, cijfers en citaten toe en controleer vóór verzending wat de specialist krijgt. Uitgebracht. |
 | [D4.3 · Vanuit het antwoord naar het bewijs](../.ai/features/.archive/d4-3-cijferverwijzingen/spec.md) | Welk bedrag staat vast en wat is afgeleid? | Ik open vanuit een cijfer de oorspronkelijke bedragen, berekening en herkomst van die beurt. Bij een schatting zie ik de aannames en het bereik. Uitgebracht. |
 | [D4.4 · Antwoord meenemen](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md) | Kan ik een antwoord buiten AIMM gebruiken zonder te verliezen waar het op rust? | Ik kopieer één antwoord als tekst, met notering, periode, peildata, rol, mijn vraag en de gebruikte cijfers. Toevoegingen van AIMM, zoals *niet te controleren*, gaan mee. Uitgebracht en [beproefd op het Shell-gesprek](../.ai/features/.archive/d4-4-antwoord-meenemen/report.md). |
-| [D4.5 · Het gesprek overzien](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) | Wat leverde elke beurt van dit gesprek op? | Ik zie per beurt een rij met mijn vraag, de eerste zin van het antwoord en het aantal gebruikte cijfers. Alleen de laatste beurt staat open. Bij Shell passen drie beurten dan in één blik, tegenover 5.429 px eerder. Gebouwd. |
+| [D4.5 · Het gesprek overzien](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) | Wat leverde elke beurt van dit gesprek op? | Ik zie per beurt een rij met mijn vraag, de eerste zin van het antwoord en het aantal gebruikte cijfers. Alleen de laatste beurt staat open. Bij Shell passen drie beurten nu in één blik, tegenover 5.429 px eerder. Uitgebracht en [beproefd op het Shell-gesprek](../.ai/features/.archive/d4-5-gesprek-overzien/report.md). Bekende grens: een vette opening of kop zonder cijfer die een voorwaarde draagt, valt in de rij weg; de open beurt toont haar wel. |
 | [D4.6 · Twijfel naast het getal](../.ai/features/d4-6-twijfel-naast-het-getal/spec.md) | Welk getal kon AIMM niet controleren, en waarom? | De zin blijft heel. Bij het getal staat een teken; een klik toont de reden en het gegeven waar de specialist naar wees. Per antwoord zie ik het aantal. Concept, nog niet gereviewd. De controle is intussen hersteld; het Shell-gesprek toont geen toevoeging meer. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
@@ -258,6 +258,7 @@ van 26 december 2026 leidde tot D4.4, D4.5 en D4.6, in die volgorde. De controle
 Shell-gesprek drie keer een [juist bedrag af](../.ai/bugfix/.archive/juist-bedrag-afgewezen/report.md): een minteken van een aftrekking telde als
 teken van het bedrag, en een jaar of begrip elders in de zin verdrong wat bij het getal staat. Dat is hersteld met AIMM #209; het Shell-gesprek
 bevestigt nu alle 23 verwijzingen. De bouw van D4.6 kan daarna volgen.
+Een citaat kan een [doorgehaald woord als gewone tekst](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md) overnemen; dat is alleen in een bedacht voorbeeld gezien.
 Vervolgknoppen en een rustiger schrijfvlak hebben geen spec. Claude als keuze bij een nieuw gesprek heeft nog
 geen eigen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
 08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
