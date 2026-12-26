@@ -56,10 +56,12 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
 ## Volgorde
 
 Bij het schrijven van deze spec bleken de drie toevoegingen in het Shell-gesprek alle
-drie een juist bedrag af te wijzen. Dat is een vraag over de regels van de controle,
-niet over de weergave. Onderzoek haar eerst als bug. Bouw D4.6 daarna: de weergave
-dient dan de twijfel die overblijft. Deze spec leunt daarom voor haar bewijs op de
-testdienst, niet op de toevoegingen in het Shell-gesprek.
+drie een juist bedrag af te wijzen. Dat was een vraag over de regels van de controle,
+niet over de weergave. Zij is hersteld met het
+[bugfixrapport](../../bugfix/.archive/juist-bedrag-afgewezen/report.md) en AIMM #209.
+Sindsdien toont het Shell-gesprek geen toevoeging meer en zijn alle 23 verwijzingen
+bevestigd. D4.6 dient de twijfel die overblijft. Deze spec leunt daarom voor haar
+bewijs op de testdienst, niet op het Shell-gesprek.
 
 ## Bronproef
 
@@ -67,7 +69,7 @@ De testdienst uit de [README](../../../README.md) geeft op een vraag met “fout
 twee goede verwijzingen naast vijf onjuiste. Dat zijn vijf getallen die AIMM terecht
 niet bevestigt. Gebruik AD.AS uit de gedeelde cache.
 
-Het Shell-gesprek *Groei van omzet tot winst* toont op 26 december 2026 drie toevoegingen:
+Het Shell-gesprek *Groei van omzet tot winst* toonde op 26 december 2026, vóór het herstel van de controle, drie toevoegingen:
 
 | Beurt | Getal in de zin | Reden op het scherm | Gegeven waar de verwijzing naar wijst |
 |---|---|---|---|
@@ -75,7 +77,7 @@ Het Shell-gesprek *Groei van omzet tot winst* toont op 26 december 2026 drie toe
 | 1 | 3,00 USD | de verwijzing gaat over Winst per aandeel, hier staat een ander begrip | Winst per aandeel 2025 · 3,00 USD · verwaterd · gerapporteerd · voortgezette activiteiten |
 | 2 | 18.119 miljoen USD | AIMM legde 18.119 miljoen USD vast | Groepswinst 2025 · 18.119 miljoen USD · gerapporteerd · hele groep |
 
-Zolang deze toevoegingen bestaan, toont beurt 1 het aantal twee, beurt 2 één en beurt 3 geen.
+Na het herstel toont geen van de drie beurten nog een toevoeging. De tabel blijft staan als voorbeeld van de vorm.
 
 ## Proef in de Loop
 
