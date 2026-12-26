@@ -180,9 +180,13 @@ def handel(inhoud):
             for r in _firdsregels(inhoud) if r.get("mic")]
 
 
-def noemt(naam, soort):
-    """Of de naam van een effect deze letter als soort noemt, los of als slot: "ROYAL DUTCH SHEL B", "ROYAL DUTCH SHELLB"."""
-    return bool(re.search(rf"(?<![A-Z]){re.escape(soort)}(?![A-Z])|{re.escape(soort)}$", naam.upper()))
+def soortletters(namen):
+    """Per effectnaam de letter van zijn soort, of None. FIRDS-namen hebben geen vaste vorm: een losse of laatste letter kan ook bij een
+    rechtsvorm horen. Alleen namen die verder gelijk zijn en juist in één letter verschillen, wijzen hun soorten aan."""
+    if len({len(naam) for naam in namen}) != 1:
+        return None
+    verschil = [tekens for tekens in zip(*(naam.upper() for naam in namen)) if len(set(tekens)) > 1]
+    return list(verschil[0]) if len(verschil) == 1 and len(set(verschil[0])) == len(namen) and all("A" <= t <= "Z" for t in verschil[0]) else None
 
 
 def effectsoort(code):

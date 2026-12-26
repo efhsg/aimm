@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from . import koersreeks
 from .historie import Winsten
-from .lezers.identificatie import noemt
+from .lezers.identificatie import soortletters
 
 # Zo ver kan een melding van dezelfde gebeurtenis naast de eerste handelsdag liggen: een omruil in het weekend, een splitsing bij EODHD.
 _OMRUIL, _SPLITSING = timedelta(days=7), timedelta(days=31)
@@ -83,27 +83,29 @@ def _weeg(w, aandeel, splitsingen):
         return {**bewijs, "reden": {"soort": "splitsingshistorie"}}
     if bij:
         return {**bewijs, "reden": {"soort": "splitsing", **{k: bij[-1][k] for k in ("datum", "nieuw", "oud")}}}
-    omruil = _omruil([na, *verslagen], w)
-    return {**bewijs, "een_op_een": omruil} if omruil else {**bewijs, "reden": {"soort": "onbevestigd"}}
+    return {**bewijs, **_omruil([na, *verslagen], w)}
 
 
 def _omruil(verslagen, w):
-    """De eerste uitdrukkelijke bevestiging van één op één rond de wisseldag voor precies de soorten die toen vervielen."""
-    for v in verslagen:
-        for versie in v["versies"]:
-            for o in versie.get("een_op_een") or ():
-                if _nabij(o["datum"], w["datum"], _OMRUIL) and _dekt(o["soorten"], w["namen"]):
-                    return {**o, "verslag": v["boekjaar"], "referentie": versie["referentie"], "link": versie.get("link")}
-    return None
+    """De eerste verklaring van één op één rond de wisseldag die precies de vervallen soorten dekt. Dekt geen enkele hen, dan de eerste
+    verklaring met in `reden` waaraan het ligt; zonder verklaring alleen die reden."""
+    verklaringen = [{**o, "verslag": v["boekjaar"], "referentie": versie["referentie"], "link": versie.get("link")}
+                    for v in verslagen for versie in v["versies"] for o in versie.get("een_op_een") or () if _nabij(o["datum"], w["datum"], _OMRUIL)]
+    if not verklaringen:
+        return {"reden": {"soort": "onbevestigd"}}
+    if gedekt := next((o for o in verklaringen if _dekt(o["soorten"], w["namen"])), None):
+        return {"een_op_een": gedekt}
+    zonder_naam = [i for i, namen in w["namen"].items() if not namen]
+    mist = "regels" if len(verklaringen[0]["soorten"]) > len(w["namen"]) else "namen" if zonder_naam else None
+    return {"een_op_een": verklaringen[0], "reden": {"soort": "koppeling", "mist": mist, "zonder_naam": zonder_naam}}
 
 
 def _dekt(soorten, namen):
-    """Of elke soort uit de zin bij één vervallen ISIN hoort en andersom. Een letter moet in de naam bij FIRDS staan;
-    zonder letter kan alleen één soort bij één ISIN horen."""
+    """Of de zin precies de vervallen soorten noemt. Een zin zonder letter dekt één ISIN; letters moeten uit de namen bij FIRDS blijken."""
     if len(soorten) == len(namen) == 1 and len(soorten[0]) > 1:
         return True
-    bij = [[s for s in soorten if any(noemt(n, s) for n in ns)] for ns in namen.values()]
-    return all(len(b) == 1 for b in bij) and sorted(b[0] for b in bij) == sorted(soorten)
+    letters = soortletters([n for n, in namen.values()]) if all(len(n) == 1 for n in namen.values()) else None
+    return letters is not None and sorted(letters) == sorted(soorten)
 
 
 def _verslag(verslag, versie, jaar):
