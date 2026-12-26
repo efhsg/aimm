@@ -1,6 +1,6 @@
 # 07k · Koers over een ISIN-wissel
 
-**Status:** accepted · na [07j](../.archive/07j-volgde-de-koers-de-winst/spec.md) op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · na [07j](../07j-volgde-de-koers-de-winst/spec.md) op de [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -23,7 +23,7 @@ dan blijft de lijn afgekapt.
 
 Bij een gewone splitsing of samenvoeging worden vergelijkende bedragen aangepast
 ([IAS 33.64][ias] en ASC 260-10-55-12). Gebruik voor afronding en kleine herzieningen de grenzen van de
-[historie](../../../backend/aimm/normalisatie/historie.py). De bedragen samen moeten een andere verhouding
+[historie](../../../../backend/aimm/normalisatie/historie.py). De bedragen samen moeten een andere verhouding
 buiten die marge uitsluiten. Twee keer 0,01 volstaat dus niet. Melden de splitsingshistorie of de verslagen
 een andere verhouding, dan blijft de lijn ook bij exact gelijke bedragen afgekapt.
 Bij een gelijktijdige uitkering die de transactie tot een inkoop tegen reële waarde maakt,
@@ -33,14 +33,14 @@ kan de eerdere winst per aandeel gelijk blijven ([IAS 33.29][ias]).
 
 De regel geldt voor elke onderneming en elke wissel apart. Er is geen lijst per aandeel.
 De bouwer beslist welke bewerking de software nodig heeft.
-Beide beschrijvingen van 07k op de [roadmap](../../../docs/roadmap.md) vereisen ook bij gelijke winst
+Beide beschrijvingen van 07k op de [roadmap](../../../../docs/roadmap.md) vereisen ook bij gelijke winst
 per aandeel een aantoonbare omruil van één op één.
 
 ## Toegestane afwijking
 
 Bij Shell staat het gebruikte XBRL-jaarverslag van vóór de wissel bij de SEC: de 20-F over 2020, ingediend op
 11 maart 2021. Het oudste ESEF-verslag, over 2021, staat pas sinds 15 maart 2022 in het register.
-De [architectuur](../../../CLAUDE.md#architectuur) noemt ESEF/XBRL voor Europese verslaggeving.
+De [architectuur](../../../../CLAUDE.md#architectuur) noemt ESEF/XBRL voor Europese verslaggeving.
 Erwin heeft op 26 december 2026 toegestaan dat deze stap de 20-F gebruikt als tweede XBRL-publicatie van dezelfde
 IFRS-jaarrekening. Het akkoord geldt alleen voor het bewijs van de aandeleneenheid. De getoonde jaarcijfers
 blijven uit ESEF komen.
@@ -86,8 +86,8 @@ aandeel. De lijn blijft beginnen op de [ex-dag van 26 november 2012][asml]. Bij 
 
 ## Weergave
 
-Volg het [ontwerp van AIMM](../../../docs/ontwerp/design.md), in het bijzonder
-[de kaart Volgde de koers de winst](../../../docs/ontwerp/design.md#de-kaart-volgde-de-koers-de-winst).
+Volg het [ontwerp van AIMM](../../../../docs/ontwerp/design.md), in het bijzonder
+[de kaart Volgde de koers de winst](../../../../docs/ontwerp/design.md#de-kaart-volgde-de-koers-de-winst).
 Er komt geen nieuw beeld bij. Alleen de regel onder de grafiek verandert.
 
 Bij Shell vervangt deze tekst de regel "De lijn begint op 31 januari 2022: …":
@@ -114,7 +114,7 @@ Ontbreekt een van beide verslagen, dan blijft de bestaande regel staan. Beide ve
 - **Een eerdere wissel blijft een grens.** Onder **Alles** begint de lijn bij de eerstvolgende wissel zonder bewijs,
   met haar reden. Ook als de wissel zelf bewezen is, tellen alleen koersen mee vanaf de eerste aantoonbare
   handelsdag van de eerdere notering op deze beurs. Ontbreekt zo’n begindag, dan blijft de wissel de grens.
-  De bestaande [controles op de koersreeks](../../../backend/aimm/normalisatie/koersreeks.py) blijven gelden.
+  De bestaande [controles op de koersreeks](../../../../backend/aimm/normalisatie/koersreeks.py) blijven gelden.
 - **Twee soorten in één ISIN.** Bij Shell gingen A en B op in één ISIN. Het bewijs geldt alleen als de winst per
   aandeel voor alle gewone aandelen samen is gemeld. Meldt een onderneming winst per soort, dan blijft de lijn
   afgekapt. Het bouwverslag noemt van welke eerdere ISIN de geleverde koersen zijn, of dat de bron dat niet zegt.
@@ -145,9 +145,9 @@ en de koersen die EODHD op 26 december 2026 leverde; bij een latere koers schuiv
    Controleer bij beide vermeldingen van 07k op de roadmap dat de regel bij gelijke winst per aandeel
    doorlopen toestaat voor Shell (één op één) en uitsluit voor ASML (100 naar 77) en bij een onbekende verhouding.
 
-Bewijs voor de bouwer: de levering van Shell in de [gedeelde broncache](../../../docs/broncache.md), aangevuld met de 20-F over 2020
+Bewijs voor de bouwer: de levering van Shell in de [gedeelde broncache](../../../../docs/broncache.md), aangevuld met de 20-F over 2020
 (`0001306965-21-000025`). Toon voor A en B de begin- en einddagen op XAMS uit de bestaande
-[FIRDS-opvraag](../../../backend/aimm/ophalen/esef.py). Ontbreekt de begindag, dan volstaat een
+[FIRDS-opvraag](../../../../backend/aimm/ophalen/esef.py). Ontbreekt de begindag, dan volstaat een
 automatisch via de onderneming gevonden bron die de eerste handelsdag per soort op die beurs bevestigt,
 zoals een noteringsbericht via de SEC-indieningen. Een handmatig gekozen document of vaste datum volstaat
 niet. Voor Atos volstaan de twee ESEF-verslagen uit de [bronproef](#bronproef) en het

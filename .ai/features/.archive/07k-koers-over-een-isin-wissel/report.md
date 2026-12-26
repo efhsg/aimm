@@ -10,13 +10,13 @@ toont de kaart de oude, korte lijn met de bestaande regel. Openen van Prijs haal
 
 ## Hoe de beslissing valt
 
-[wissel.py](../../../backend/aimm/normalisatie/wissel.py) beslist eenmaal per wissel; elke kaart volgt het begin dat daaruit komt.
+[wissel.py](../../../../backend/aimm/normalisatie/wissel.py) beslist eenmaal per wissel; elke kaart volgt het begin dat daaruit komt.
 
 1. **Eerdere ISIN's.** FIRDS geeft op XAMS voor `GB00B03MLX29` en `GB00B03MM408` allebei 20 juli 2005 als eerste en 28 januari 2022 als laatste
    handelsdag. Een noteringsbericht is dus niet nodig. De bestaande opvraag volstaat.
 2. **Verslagen.** Het laatste verslag dat vóór de wisseldag bekend was, tegenover het eerste met een later boekjaareinde of een goedkeuring na de wissel.
    De goedkeuringsdag komt uit de tekst van het jaarverslag ("approved and authorised for issue … on March 9, 2022"). Noemt een verslag er meer, dan telt de vroegste.
-3. **Winst per aandeel.** De grens voor afronding en kleine herziening is die van de [historie](../../../backend/aimm/normalisatie/historie.py). Alleen winst voor
+3. **Winst per aandeel.** De grens voor afronding en kleine herziening is die van de [historie](../../../../backend/aimm/normalisatie/historie.py). Alleen winst voor
    alle gewone aandelen samen telt.
 4. **Eén op één.** Een verslag moet het als uitgevoerde omruil melden, in een hele zin van een vaste vorm: "On <dag>, each A share and each B share was converted into one
    ordinary share", of de naamwoordvorm van Shell. Wat daarbuiten in de zin staat, zoals een plan, een keuze of een uitkering, past niet. Elke soort in de zin moet

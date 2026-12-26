@@ -2,7 +2,7 @@
 
 ## Symptoom en bronproef
 
-[07k](../../features/07k-koers-over-een-isin-wissel/spec.md) belooft dat de koerslijn van Shell Amsterdam doorloopt
+[07k](../../features/.archive/07k-koers-over-een-isin-wissel/spec.md) belooft dat de koerslijn van Shell Amsterdam doorloopt
 over de ISIN-wissel van 31 januari 2022. Bij de acceptatie van AIMM #232 op 27 december 2026 was dat niet te zien.
 
 - ESMA FIRDS vulde zijn index opnieuw. Om 00:25 en 00:27 uur gaf het voor Shell geen enkele regel op XAMS.
@@ -34,6 +34,6 @@ lijn afgekapt met de reden erbij.
 2. Kies bij Shell Amsterdam **Opnieuw ophalen** op Verdienkracht en open daarna **Prijs**.
 3. **10 jaar** begint op 27 december 2016 bij 26,04 EUR; de regel “Kortere reeks” is weg. **5 jaar** begint op
    24 december 2021. **Alles** begint op 20 juli 2005. Bij een latere laatste koers schuiven begin en percentage mee.
-4. De tekst onder de grafiek is die uit [Weergave](../../features/07k-koers-over-een-isin-wissel/spec.md#weergave)
+4. De tekst onder de grafiek is die uit [Weergave](../../features/.archive/07k-koers-over-een-isin-wissel/spec.md#weergave)
    van de spec. **3 jaar** en **1 jaar** zijn gelijk gebleven.
 5. Blijft de lijn afgekapt, dan noemt de kaart de reden en volgt een herstel volgens Gewenst gedrag.

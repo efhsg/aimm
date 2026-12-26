@@ -2,7 +2,7 @@
 
 ## Symptoom en bronproef
 
-Sinds [07k](../../features/07k-koers-over-een-isin-wissel/spec.md) beslist AIMM met ESMA FIRDS welke eerdere ISIN's
+Sinds [07k](../../features/.archive/07k-koers-over-een-isin-wissel/spec.md) beslist AIMM met ESMA FIRDS welke eerdere ISIN's
 bij een wissel horen. Onder **Bekijk bedragen** op de kaart “Volgde de koers de winst?” staat de link naar die
 opvraag, met de velden `isin`, `mic`, `gnr_full_name`, `mrkt_trdng_start_date` en `mrkt_trdng_trmination_date`.
 
