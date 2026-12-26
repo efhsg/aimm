@@ -197,7 +197,7 @@ function Formulier({ b, aandeel, verdienkracht, bezig }: { b: Beslissingsstand; 
         opties={[["", "Geen berekening koppelen"], ...berekeningen.map((w): [string, string] => [String(w.id), `${ophaaldatum(w.bewaard_op, "short")} · ${w.naam || (w.soort === "eigen" ? "eigen verwachting" : "rekenproef")}`])]}
         uitleg="mag leeg blijven; een latere berekening vervangt je keuze niet"/> : <p className="muted">Er is nog geen bewaarde berekening van deze notering. Je kunt ook zonder vastleggen.</p>}
       {gekoppeld && <Onderbouwing key={gekoppeld.id} w={gekoppeld} aandeel={aandeel}/>}
-      {b.letop && <Melding soort="fout" kop="Kijk eerst opnieuw.">{b.letop}</Melding>}
+      {b.letop.length > 0 && <Melding soort="fout" kop="Kijk eerst opnieuw.">{b.letop.map(t => <span key={t}><br/>{t}</span>)}</Melding>}
       {b.fout && <Melding soort="fout" kop="Dat lukte niet.">{b.fout}</Melding>}
       {b.mist.length > 0 && <p className="muted">Nog nodig: {b.mist.join("; ")}.</p>}
       <button type="button" className="btn-primary" disabled={!b.actueel || b.bezig || b.mist.length > 0} onClick={b.bewaar}>{b.bezig ? "Vastleggen…" : "Leg besluit vast"}</button>
