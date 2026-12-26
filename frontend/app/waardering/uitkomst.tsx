@@ -136,9 +136,11 @@ const MOMENT = { start: () => "bij de start", eind: (j: number) => `eind jaar ${
 export const STAND = { tekort: "Ongedekt tekort", buffertekort: "Onder de buffer", open: "Nog open", voldoet: "Buffer gehaald" };
 const standtekst = (f: Financiering, jaren: number) => <span><strong>{STAND[f.stand]}</strong>
   {f.hoogstens && <small>Ook als de ontbrekende invoer zo gunstig mogelijk uitvalt</small>}
+  {!!f.begrensd?.length && <small>Alleen een ondergrens van het tekort: {opsomming.format(f.begrensd.map(m => MOMENT[m.moment](m.jaar)))}</small>}
   {f.stand === "tekort" ? !f.hoogstens && <small>De toets stopt bij dit moment</small> : <>
-  {f.getoetst_tot < jaren && <small>{f.getoetst_tot ? `Jaareinde getoetst tot en met jaar ${f.getoetst_tot} van ${jaren}` : "Nog geen jaareinde getoetst"}</small>}
-  <small>{f.tussentijds_open.length ? `Binnen het jaar niet getoetst: jaar ${jarenreeks(f.tussentijds_open)}` : "Ook binnen elk jaar getoetst"}</small></>}</span>;
+  {f.getoetst_tot < jaren && <small>{f.getoetst_tot ? `Jaareinde volledig getoetst tot en met jaar ${f.getoetst_tot} van ${jaren}` : "Nog geen jaareinde volledig getoetst"}</small>}
+  {f.tussentijds_open.length > 0 ? <small>Binnen het jaar niet getoetst: jaar {jarenreeks(f.tussentijds_open)}</small>
+    : !f.begrensd?.some(m => m.moment === "binnen") && <small>Ook binnen elk jaar getoetst</small>}</>}</span>;
 
 /** Per pad en bij de vereiste marge het krapste moment dat is getoetst. */
 export function Financierbaarheid({ u, basis, jaren }: { u: Uitkomst; basis: Basis; jaren: number }) {

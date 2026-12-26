@@ -28,8 +28,9 @@ EINDVELDEN = {"eindmarge": ("duurzame marge", None, 100), "eindgroei": ("duurzam
 VELDEN = JAARVELDEN | EINDVELDEN
 # Leeg heeft hier een eigen betekenis; elk ander leeg veld ontbreekt.
 MAG_LEEG = {"schuldrente", "kasbehoefte", "emissieprijs", "inkoopprijs", "eindmarge"}
-# Wat alleen geld kost en minstens nul is: ontbreekt het, dan is nul de gunstigste invulling voor de kas.
-ALLEEN_KOSTEN = ("capex", "leases", "belasting", "schuldrente", "aflossing", "inkoop")
+# Wat alleen geld kost en minstens nul is: ontbreekt het, dan is nul de gunstigste invulling voor de kas. De rente op schuld hoort hier niet
+# bij: leeg volgt zij de kapitaalkosten, en die rente kan ook negatief zijn.
+ALLEEN_KOSTEN = ("capex", "leases", "belasting", "aflossing", "inkoop")
 KAPITAAL = {"rente": ("risicovrije rente", None), "premie": ("marktpremie", 0), "beta": ("sectorbèta zonder schuld", 0),
             "verhouding": ("schuld ten opzichte van eigen vermogen", 0), "opslag": ("kredietopslag", 0), "voordeel": ("benutbaar belastingvoordeel", 0)}
 START = {"omzet": "omzet", "kas": "kas", "schuld": "schuld"}
@@ -205,7 +206,9 @@ def _pad(p, gebreken, start, n, kapitaal, aanspraken):
         gebreken["omzet"] = ("fout", "omzet bij de start moet positief zijn", 0)
     if None in p["schuldrente"]:
         if "schuld" in kapitaal:
-            p = {**p, "schuldrente": [kapitaal["schuld"] if r is None else r for r in p["schuldrente"]]}
+            # Alleen een niet ingevulde rente volgt de kapitaalkosten. Vanaf een geweigerde rente blijft zij onbekend.
+            geldig = gebreken["schuldrente"][2] if "schuldrente" in gebreken else n
+            p = {**p, "schuldrente": [kapitaal["schuld"] if r is None and t < geldig else r for t, r in enumerate(p["schuldrente"])]}
         else:
             _meld(gebreken, "schuldrente", ("ontbreekt", "rente op schuld, of risicovrije rente en kredietopslag", p["schuldrente"].index(None)))
     uit = {soort: teksten for soort in ("ontbreekt", "fout") if (teksten := [tekst for s, tekst, _ in gebreken.values() if s == soort])}
@@ -213,7 +216,7 @@ def _pad(p, gebreken, start, n, kapitaal, aanspraken):
     compleet = min([n, *(vanaf for veld, (_, _, vanaf) in gebreken.items() if veld != "buffer")])
     aandelen = start["aandelen"] if start["aandelen"] and start["aandelen"] > 0 else None
     jaren, reden = _jaren(p, start, compleet, aandelen)
-    grenzen = _kasgrenzen(p, start, n) if len(jaren) < n and not reden else []
+    grenzen = _kasgrenzen(p, start, n, aandelen) if len(jaren) < n and not reden else []
     financiering, tekort = _financiering(jaren, start["kas"], p, grenzen)
     uit |= {**({"jaren": jaren} if jaren else {}), **({"financiering": financiering} if financiering else {})}
     if reden := tekort or reden:
@@ -278,23 +281,29 @@ def _jaren(p, start, n, aandelen):
         if kas < 0 or (jaar["tussentijds"] or 0) < 0:
             return jaren, None
         if aandelen is not None:
-            aandelen += v["uitgegeven"] + (v["emissie"] / v["emissieprijs"] if v["emissie"] else 0) - (v["inkoop"] / v["inkoopprijs"] if v["inkoop"] else 0)
+            aandelen = _aandelen(v, aandelen)
             if aandelen <= 0:
                 return jaren, f"Na de inkoop in jaar {t + 1} blijven er geen aandelen over."
             jaar |= {"aandelen": aandelen, "per_aandeel": uitkering / aandelen}
     return jaren, None
 
 
-def _kasgrenzen(p, start, n):
+def _aandelen(v, aandelen):
+    return aandelen + v["uitgegeven"] + (v["emissie"] / v["emissieprijs"] if v["emissie"] else 0) - (v["inkoop"] / v["inkoopprijs"] if v["inkoop"] else 0)
+
+
+def _kasgrenzen(p, start, n, aandelen):
     """De momenten waarop de kas ook bij de gunstigste invulling van wat ontbreekt onder nul of onder de buffer ligt; `kas` is daar hoogstens.
 
     Kas boven de buffer wordt uitgekeerd. De eindkas van een onvolledig jaar is dus hoogstens de bekende buffer van dat jaar, en hoogstens de kas
-    vóór uitkering bij de gunstigste invulling. None is onbegrensd: dan volgt er niets uit. Schuld is steeds de laagst mogelijke."""
-    omzet, kas = (start[k] if start[k] is not None and start[k] >= 0 else None for k in ("omzet", "kas"))
-    schuld, uit = max(start["schuld"] or Decimal(0), Decimal(0)), []
+    vóór uitkering bij de gunstigste invulling. None is onbekend: dan volgt er niets uit. Wat het exacte pad afwijst, bewijst ook hier niets:
+    een onbruikbare start is onbekend, en bij een te hoge aflossing of inkoop stopt de toets."""
+    omzet, kas, schuld = (start[k] if start[k] is not None and start[k] >= 0 else None for k in ("omzet", "kas", "schuld"))
+    omzet, uit = omzet or None, []
     for t in range(n):
         v = {veld: p[veld][t] for veld in JAARVELDEN}
-        aflossing = schuld if v["aflossing"] is None else v["aflossing"]
+        # Zonder aflossing is de schuld erna onbekend, en daarmee elke latere rente.
+        schuld_na = None if None in (schuld, v["nieuwe_schuld"], v["aflossing"]) else schuld + v["nieuwe_schuld"] - v["aflossing"]
         v |= {veld: Decimal(0) for veld in ALLEEN_KOSTEN if v[veld] is None}
         if not v["inkoopprijs"]:
             v["inkoop"] = Decimal(0)     # zonder prijs staat de inkoop niet vast
@@ -306,12 +315,18 @@ def _kasgrenzen(p, start, n):
 
         if toets("binnen", None if None in (kas, v["kasbehoefte"]) else kas - v["kasbehoefte"]):
             break
+        if schuld is not None and v["aflossing"] > schuld:
+            break
         vorige, omzet = omzet, None if None in (omzet, v["groei"]) else omzet * (1 + v["groei"] / 100)
-        nodig = (omzet, kas, *(v[veld] for veld in ("marge", "afschrijvingen", "beloning", "werkkapitaal", "cashrente", "nieuwe_schuld", "eenmalig", "emissie")))
+        nodig = (omzet, kas, schuld, *(v[veld] for veld in ("marge", "afschrijvingen", "beloning", "werkkapitaal", "cashrente", "schuldrente", "nieuwe_schuld", "eenmalig", "emissie")))
         voor = None if None in nodig else kas + _brug(v, vorige, omzet, kas, schuld)["kasstroom"] + v["emissie"] - v["inkoop"]
-        schuld = max(schuld + (v["nieuwe_schuld"] or Decimal(0)) - aflossing, Decimal(0))
         if toets("eind", voor):
             break
+        uitgifte_bekend = None not in (aandelen, v["uitgegeven"], v["emissie"]) and (not v["emissie"] or v["emissieprijs"])
+        aandelen = _aandelen(v, aandelen) if uitgifte_bekend else None
+        if aandelen is not None and aandelen <= 0:
+            break
+        schuld = schuld_na
         kas = min((w for w in (voor, v["buffer"]) if w is not None), default=None)
     return uit
 
@@ -321,7 +336,8 @@ def _financiering(jaren, startkas, p, grenzen):
 
     `stand` geldt voor het hele pad: zonder elk jaareinde blijft zij open, tenzij een getoetst moment al een tekort bewijst.
     `getoetst_tot` is het laatste getoetste jaareinde; `tussentijds_open` noemt elk jaar waarvan de kas binnen het jaar niet is getoetst.
-    Na een onvolledig jaar telt alleen wat `grenzen` bewijst, met `hoogstens` bij de kas; het exacte moment gaat voor."""
+    Na een onvolledig jaar telt alleen wat `grenzen` bewijst, met `hoogstens` bij de kas; het exacte moment gaat voor. `begrensd` noemt die
+    momenten: het tekort staat daar vast, het bedrag is alleen een ondergrens."""
     n = len(p["buffer"])
     bekend = startkas is not None and startkas >= 0
     momenten = [{"jaar": 0, "moment": "start", "kas": startkas, "buffer": p["buffer"][0]}] if bekend else []
@@ -333,7 +349,8 @@ def _financiering(jaren, startkas, p, grenzen):
     if bekend and t < n and begin >= 0 and p["kasbehoefte"][t] is not None:
         momenten.append({"jaar": t + 1, "moment": "binnen", "kas": begin - p["kasbehoefte"][t], "buffer": p["buffer"][t]})
     exact = {(m["jaar"], m["moment"]) for m in momenten}
-    momenten += [m for m in grenzen if (m["jaar"], m["moment"]) not in exact]
+    grenzen = [m for m in grenzen if (m["jaar"], m["moment"]) not in exact]
+    momenten += grenzen
     if len(momenten) == bekend:
         return None, None
     for m in momenten:
@@ -342,8 +359,9 @@ def _financiering(jaren, startkas, p, grenzen):
     tekort = next((m for m in momenten if m["kas"] < 0), None)
     krapste = tekort or min(momenten, key=lambda m: (m["ruimte"] is None, m["kas"] if m["ruimte"] is None else m["ruimte"]))
     stand = "tekort" if tekort else "buffertekort" if (krapste["ruimte"] or 0) < 0 else "voldoet" if t == n else "open"
-    getoetst = {m["jaar"] for m in momenten if m["moment"] == "binnen" and ("hoogstens" not in m or m["kas"] < 0)}
-    return {**krapste, "stand": stand, "getoetst_tot": t, "tussentijds_open": [j for j in range(1, n + 1) if j not in getoetst]}, tekort and _tekortreden(tekort, p)
+    getoetst = {m["jaar"] for m in momenten if m["moment"] == "binnen"}
+    return {**krapste, "stand": stand, "getoetst_tot": t, "tussentijds_open": [j for j in range(1, n + 1) if j not in getoetst],
+            "begrensd": [{k: m[k] for k in ("jaar", "moment")} for m in grenzen]}, tekort and _tekortreden(tekort, p)
 
 
 def _tekortreden(m, p):

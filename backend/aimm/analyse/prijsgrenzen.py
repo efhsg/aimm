@@ -260,20 +260,26 @@ def _financierbaar(p, krediet, n):
     if f and f["stand"] == "tekort":
         dicht.append(p["reden"])
     elif f and f["stand"] == "buffertekort":
-        moment = {"start": "Bij de start", "binnen": f"Binnen jaar {f['jaar']}", "eind": f"Aan het eind van jaar {f['jaar']}"}[f["moment"]]
-        dicht.append(f"{moment} ligt de kas {'minstens ' if f.get('hoogstens') else ''}{_nl(-_d(f['ruimte']))} miljoen onder de vereiste buffer.")
+        dicht.append(f"{_moment(f)} ligt de kas {'minstens ' if f.get('hoogstens') else ''}{_nl(-_d(f['ruimte']))} miljoen onder de vereiste buffer.")
     if krediet["stand"] == "schending":
         dicht.append(krediet["reden"])
     # Een blokkade vervangt de reden waarom het pad niet af is; wat ontbreekt, blijft daarom hier staan.
     if dicht and (nodig := _nodig(p)):
         open_.append(nodig)
+    begrensd = f.get("begrensd") if f else None
+    if begrensd:
+        open_.append(f"Alleen een ondergrens van het tekort staat vast: {', '.join(_moment(m).lower() for m in begrensd)}. Het exacte bedrag hangt af van de ontbrekende invoer.")
     if not f or f["getoetst_tot"] < n:
-        open_.append(f"Het jaareinde is getoetst tot en met jaar {f['getoetst_tot'] if f else 0} van {n}.")
+        open_.append(f"Het jaareinde is volledig getoetst tot en met jaar {f['getoetst_tot']} van {n}." if f and f["getoetst_tot"] else "Nog geen jaareinde is volledig getoetst.")
     if not f or f["tussentijds_open"]:
         open_.append(f"De kas binnen het jaar is niet getoetst in jaar {', '.join(map(str, f['tussentijds_open'] if f else range(1, n + 1)))}.")
     if krediet["stand"] == "onbekend":
         open_.append(krediet["reden"])
     return dicht, open_
+
+
+def _moment(m):
+    return {"start": "Bij de start", "binnen": f"Binnen jaar {m['jaar']}", "eind": f"Aan het eind van jaar {m['jaar']}"}[m["moment"]]
 
 
 def _groepeer(regels):

@@ -101,7 +101,8 @@ export type Padjaar = { jaar: number } & Record<"omzet" | "groei" | "marge" | "r
 export type Eindfase = Record<"marge" | "resultaat" | "rente" | "belasting" | "winst" | "aanvulling", string> & Record<"groei" | "rendement", string | null> & { dekking?: "gedekt" | "tekort" | "open" }
   & Partial<Record<"herinvestering_deel" | "winst_volgend" | "herinvestering" | "uitkering_volgend" | "eindwaarde" | "aanvulling_contant" | "per_aandeel" | "contant" | "deel", string>>;
 export type Financiering = { jaar: number; moment: "start" | "eind" | "binnen"; kas: string; buffer: string | null; ruimte: string | null; stand: "tekort" | "buffertekort" | "open" | "voldoet"; getoetst_tot: number; tussentijds_open: number[];
-  /** Na een onvolledig jaar zijn kas en ruimte een bovengrens: het tekort is minstens zo groot. */ hoogstens?: boolean };
+  /** Na een onvolledig jaar zijn kas en ruimte een bovengrens: het tekort is minstens zo groot. */ hoogstens?: boolean;
+  /** Momenten waarop het tekort vaststaat en het bedrag alleen een ondergrens is. */ begrensd?: Pick<Financiering, "jaar" | "moment">[] };
 export type Plaats = "boven" | "onder" | "gelijk";
 /** `ontbreekt` en `fout`: invoer die nog nodig is. `reden`: wat er met de bekende invoer niet kan. */
 export type Paduitkomst = { waarde?: string; reden?: string; ontbreekt?: string[]; fout?: string[]; jaren?: Padjaar[]; financiering?: Financiering; eindfase?: Eindfase;

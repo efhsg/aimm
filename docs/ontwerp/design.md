@@ -180,8 +180,9 @@ De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is m
   is het vergelijkingspunt: de vereiste marge of de toetskoers. In een tabel staat “aanname” in de kolomkop. Een geschat bronbedrag houdt `≈` en zijn vaststelling, met eronder wat het voor de aanname betekent. Een toekomstig jaar heet “Jaar 1”, nooit een jaartal.
 - **Status in woorden.** Onder de titel staat of het een rekenproef is en of de berekening is bewaard. Een waarde die niet kan, heet “Open” met de reden bij het pad;
   wat elk pad mist, staat er één keer. De andere paden blijven staan.
-  De financiering heet pas “Buffer gehaald” als elk jaareinde is getoetst; anders “Nog open” met het laatste getoetste jaar. Een bewezen tekort gaat voor.
+  De financiering heet pas “Buffer gehaald” als elk jaareinde volledig is getoetst; anders “Nog open” met het laatste volledig getoetste jaar. Een bewezen tekort gaat voor.
   Volgt het tekort na een onvolledig jaar uit een grens, dan staat “hoogstens” bij kas en ruimte en “minstens” bij het tekort.
+  De uitkomst noemt de momenten waarvan alleen die ondergrens vaststaat; zo’n moment heet niet “niet getoetst”.
 - **Grondslag.** Zijn koers of jaarcijfers veranderd, dan noemt een melding per gegeven oud en nieuw. Pas de knop rekent met de nieuwe cijfers.
 - **Oordeel.** Geldt alleen bij de berekening waarbij het is bevestigd. Na een wijziging staat er “Nog te bevestigen”.
 - **Velden.** Elk veld heeft zijn naam erboven en eenheid of uitleg eronder. Een leeg pad toont lichtgrijs wat het overneemt van “Alle paden”.
