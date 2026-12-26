@@ -74,9 +74,14 @@ Een [kleine herziening van de winst per aandeel](../.ai/bugfix/.archive/kleine-h
 Bij Bank of America toont de kaart over 1 jaar nu winst van 3,21 naar 3,81 USD en koers / winst van 17,5 naar 12,5. Shell bleef gelijk.
 Eén punt wacht als bugfix: bij [twee haperende SEC-bronnen](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md) kan de oude winst doortellen (alleen nagebootst).
 
+[07k · Koers over een ISIN-wissel](../.ai/features/07k-koers-over-een-isin-wissel/spec.md) is een conceptspec en nog niet gebouwd.
+Bij Shell begint de koerslijn nu op 31 januari 2022, de dag van de nieuwe ISIN. Blijft de winst per aandeel over hetzelfde jaar
+in de verslagen vóór en na de wissel gelijk, dan loopt de lijn door. Erwin staat de 20-F van de SEC toe als bewijs voor de aandeleneenheid.
+
 ## Volgorde
 
 1. Na 07j wacht één bugfixrapport: [haperende SEC-bron](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md).
+   [07k](../.ai/features/07k-koers-over-een-isin-wissel/spec.md) is een conceptspec en wacht op een specreview.
    Claude als keuze in de dialoog heeft nog geen spec.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
 
@@ -100,6 +105,7 @@ Erwin kiest na elke stap wat volgt.
 | 07h · [Prijs van Europese banken](../.ai/features/.archive/07h-prijs-europese-banken/spec.md) | Welke winst en welk eigen vermogen komen bij een Europese bank aan mij als gewone aandeelhouder toe? | Bij een Europese bank zie ik een ondergrens van het rendement op boekwaarde, met in Herkomst de tabel of verklaring uit het jaarverslag en de aansluiting op XBRL. Over 2025: ABN AMRO minstens 7,5%, ING 12,7%, Nordea 14,8% en Santander 13,1%. Gebouwd. |
 | 07i · [Gemiddelde winst per aandeel van het laatste boekjaar](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) | Hoeveel keer de gemiddelde winst van het bedrijf betaal ik, per aandeel dat ik nu koop? | Bij koers / winst deelt AIMM de winst voor aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar. Inkoop of uitgifte vertekent het gemiddelde dan niet, en één zin zegt hoeveel de laatste winst van het gemiddelde afwijkt. Bij Shell Amsterdam is dat op 23 december 2026 12,5 in plaats van 14,6, tegenover 16,3 op 2025 alleen: het aantal aandelen daalde in 2021–2025 met ≈ 24% en de winst over 2025 ligt 22,9% onder het gemiddelde. Bij Ahold Delhaize is het op 24 december 15,5 in plaats van 16,5. Vervangt de noemer van 07f, volgens het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer). Geen nieuwe bron. Bij Sligro telt het verlies van 70 miljoen EUR in 2020 mee via het verslag over 2021. Gebouwd. |
 | 07j · [Volgde de koers de winst?](../.ai/features/.archive/07j-volgde-de-koers-de-winst/spec.md) | Kwam de koersverandering uit winst of uit een andere koers / winst? | Boven op Prijs zie ik voor de gekozen periode de koers, de jaarwinst per aandeel en koers / winst onder elkaar op dezelfde tijdas, met één zin over waar de verandering vandaan kwam. Een grijze strook toont koers / winst aan de laatste vijf jaareinden. Bij TotalEnergies in het jaar tot 24 december 2026: koers +41,9%, winst van 6,69 naar 5,78 USD, koers / winst van 9,8 naar 14,6, boven de strook van 6,4 tot 11,3. De winst is de laatst gepubliceerde jaarwinst; de kaart toont per dag welke winst telde en hoe oud de laatste is. De splitsing in groepswinst en aantal aandelen blijft bij 11. Geen nieuwe bron, geen oordeel over duur of goedkoop. De [bronproef](../.ai/features/.archive/07j-volgde-de-koers-de-winst/spec.md#bronproef) en het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal) dragen de vorm. Gebouwd; over 3 jaar vanaf 27 december 2023 is het +26,3% bij koers / winst van 8,8 naar 14,6. |
+| 07k · [Koers over een ISIN-wissel](../.ai/features/07k-koers-over-een-isin-wissel/spec.md) (concept) | Zie ik de koers over de volle periode, ook als het aandeel tussendoor een nieuwe ISIN kreeg? | De koerslijn loopt door over een wissel als de verslagen vóór en na dezelfde winst per aandeel over hetzelfde jaar melden. Anders blijft zij afgekapt, met de reden. |
 
 ### Pagina's per aandeel
 
