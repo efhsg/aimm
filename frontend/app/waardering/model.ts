@@ -58,9 +58,12 @@ export const VERKOOP = { vervolgwaarde: "Economische vervolgwaarde", verhouding:
 /** Bij welke horizon en padversie de belegger een aanname onderbouwde. De analyse zegt of die nog gelden. */
 export type Moment = { horizon: number; versie: string } | null;
 export type Sleutel = Pad | "alle";
-export type Verkoopaanname = { wijze: "" | keyof typeof VERKOOP; prijs: string; motivering: string; bij: Moment };
+export type Verkoopprijs = { prijs: string; motivering: string; bij: Moment };
+/** Elke keuze houdt haar eigen bedragen, onderbouwing en vastlegging, zodat wisselen of bevestigen geen andere keuze raakt. */
+export type Verkoopaanname = { wijze: "" | keyof typeof VERKOOP; keuzes: Partial<Record<keyof typeof VERKOOP, Verkoopprijs>> };
 export type Kredietvoorwaarde = { definitie: string; soort: "hoogstens" | "minstens"; grens: string; uitkomst: string; moment: string };
-export type Krediettoets = { stand: "" | "geen" | "getoetst"; voorwaarden: Kredietvoorwaarde[]; toelichting: string; bij: Moment };
+export type Kredietbewijs = { voorwaarden: Kredietvoorwaarde[]; motivering: string; bij: Moment };
+export type Krediettoets = { stand: "" | "geen" | "getoetst"; keuzes: Partial<Record<"geen" | "getoetst", Kredietbewijs>> };
 /** De persoonlijke keuzes. Een leeg pad volgt "alle"; een lege horizon of norm volgt de standaard. */
 export type Persoonlijk = {
   horizon: string; koopnorm: string; houdnorm: string; houdnorm_uit: boolean; normmotivering: string;
@@ -158,12 +161,13 @@ const perPad = <T,>(maak: () => T) => Object.fromEntries(PADNAMEN.map(([pad]) =>
 
 const SLEUTELS: Sleutel[] = ["alle", ...PADNAMEN.map(([pad]) => pad)];
 const perSleutel = <T,>(maak: (s: Sleutel) => T) => Object.fromEntries(SLEUTELS.map(s => [s, maak(s)])) as Record<Sleutel, T>;
+const perKeuze = <T, U>(keuzes: Partial<Record<string, T>>, maak: (k: T) => U) => Object.fromEntries(Object.entries(keuzes).map(([naam, k]) => [naam, maak(k!)]));
 /** De toetskoers als vaste peilkoers voor de waarderingsverhouding. */
 export const peilUit = (start: Invoer["start"]) => Object.fromEntries(PEIL.map(k => [k, start[k]])) as Persoonlijk["peil"];
 /** Geen verzonnen gewichten, verkoop of krediettoets. De realisatie is alleen een vergelijking. */
 const nieuwPersoonlijk = (start: Invoer["start"]): Persoonlijk => ({
   horizon: "", koopnorm: "", houdnorm: "", houdnorm_uit: false, normmotivering: "", gewichten: { waarden: leeg(PADEN), motivering: "", bij: null }, ontvangst: { motivering: "", bij: null },
-  verkoop: perSleutel(() => ({ wijze: "", prijs: "", motivering: "", bij: null })), realisatie: "90", peil: peilUit(start), krediet: perSleutel(() => ({ stand: "", voorwaarden: [], toelichting: "", bij: null })),
+  verkoop: perSleutel(() => ({ wijze: "", keuzes: {} })), realisatie: "90", peil: peilUit(start), krediet: perSleutel(() => ({ stand: "", keuzes: {} })),
 });
 
 /** Een nieuwe berekening: bekende cijfers staan ingevuld, aannames zijn leeg. */
@@ -214,10 +218,10 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
   const persoonlijk = {
     ...p, horizon: horizon ? Number(horizon) : null, koopnorm: getal("Koopnorm", p.koopnorm), houdnorm: getal("Houdnorm", p.houdnorm), realisatie: getal("Realisatie van de verkoopprijs", p.realisatie),
     gewichten: { ...p.gewichten, waarden: Object.fromEntries(PADNAMEN.map(([pad, naam]) => [pad, getal(`Gewicht van ${naam}`, p.gewichten.waarden[pad])])) },
-    verkoop: perSleutel(s => ({ ...p.verkoop[s], wijze: p.verkoop[s].wijze || null, prijs: getal(`Verkoopprijs bij ${naamVan(s)}`, p.verkoop[s].prijs) })),
+    verkoop: perSleutel(s => ({ wijze: p.verkoop[s].wijze || null, keuzes: perKeuze(p.verkoop[s].keuzes, k => ({ ...k, prijs: getal(`Verkoopprijs bij ${naamVan(s)}`, k.prijs) })) })),
     peil: { koers: getal("Peilkoers", p.peil.koers), koersdatum: p.peil.koersdatum || null, wisselkoers: getal("Wisselkoers van de peilkoers", p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum || null },
-    krediet: perSleutel(s => ({ ...p.krediet[s], stand: p.krediet[s].stand || null, voorwaarden: p.krediet[s].voorwaarden.map(v =>
-      ({ ...v, grens: getal(`Grens van een kredietvoorwaarde bij ${naamVan(s)}`, v.grens), uitkomst: getal(`Uitkomst van een kredietvoorwaarde bij ${naamVan(s)}`, v.uitkomst) })) })),
+    krediet: perSleutel(s => ({ stand: p.krediet[s].stand || null, keuzes: perKeuze(p.krediet[s].keuzes, k => ({ ...k, voorwaarden: k.voorwaarden.map(v =>
+      ({ ...v, grens: getal(`Grens van een kredietvoorwaarde bij ${naamVan(s)}`, v.grens), uitkomst: getal(`Uitkomst van een kredietvoorwaarde bij ${naamVan(s)}`, v.uitkomst) })) })) })),
   };
   const invoer = {
     persoonlijk, naam: i.naam, soort: i.soort, jaren, aanspraken: i.aanspraken || null, vergelijkingsgroep: i.vergelijkingsgroep,
@@ -247,9 +251,9 @@ export function vanServer(b: any): Invoer {
     persoonlijk: p ? {
       ...p, horizon: p.horizon === null ? "" : String(p.horizon), koopnorm: naarVeld(p.koopnorm), houdnorm: naarVeld(p.houdnorm), realisatie: naarVeld(p.realisatie),
       gewichten: { ...p.gewichten, waarden: Object.fromEntries(PADNAMEN.map(([pad]) => [pad, naarVeld(p.gewichten.waarden[pad])])) as Record<Pad, string> },
-      verkoop: perSleutel(s => ({ ...p.verkoop[s], wijze: p.verkoop[s].wijze ?? "", prijs: naarVeld(p.verkoop[s].prijs) })),
+      verkoop: perSleutel(s => ({ wijze: p.verkoop[s].wijze ?? "", keuzes: perKeuze(p.verkoop[s].keuzes, (k: Verkoopprijs) => ({ ...k, prijs: naarVeld(k.prijs) })) })),
       peil: { koers: naarVeld(p.peil.koers), koersdatum: p.peil.koersdatum ?? "", wisselkoers: naarVeld(p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum ?? "" },
-      krediet: perSleutel(s => ({ ...p.krediet[s], stand: p.krediet[s].stand ?? "", voorwaarden: p.krediet[s].voorwaarden.map((v: Kredietvoorwaarde) => ({ ...v, grens: naarVeld(v.grens), uitkomst: naarVeld(v.uitkomst) })) })),
+      krediet: perSleutel(s => ({ stand: p.krediet[s].stand ?? "", keuzes: perKeuze(p.krediet[s].keuzes, (k: Kredietbewijs) => ({ ...k, voorwaarden: k.voorwaarden.map(v => ({ ...v, grens: naarVeld(v.grens), uitkomst: naarVeld(v.uitkomst) })) })) })),
     } : nieuwPersoonlijk(start),
     kapitaal: Object.fromEntries(Object.entries(b.kapitaal).map(([k, p]) => [k, { ...p as Bronaanname, waarde: naarVeld((p as Bronaanname).waarde) }])),
     zoek: { van: naarVeld(b.zoek.van), tot: naarVeld(b.zoek.tot) }, variant: { schuld: naarVeld(b.variant.schuld), verhouding: naarVeld(b.variant.verhouding) },

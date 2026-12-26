@@ -571,9 +571,14 @@ class Gewichten(Onderbouwd):
     waarden: dict[Pad, Getal | None]
 
 
-class Verkoopaanname(Onderbouwd):
-    wijze: Literal[*analyse.VERKOOPWIJZEN] | None
+class Verkoopprijs(Onderbouwd):
     prijs: Getal | None
+
+
+class Verkoopaanname(Invoerdeel):
+    """De gekozen wijze, en per wijze wat de belegger daarbij invulde en bevestigde."""
+    wijze: Literal[*analyse.VERKOOPWIJZEN] | None
+    keuzes: dict[Literal[*analyse.VERKOOPWIJZEN], Verkoopprijs]
 
 
 class Kredietvoorwaarde(Invoerdeel):
@@ -584,11 +589,13 @@ class Kredietvoorwaarde(Invoerdeel):
     moment: Tekst
 
 
+class Kredietbewijs(Onderbouwd):
+    voorwaarden: Annotated[list[Kredietvoorwaarde], Field(max_length=20)]
+
+
 class Krediettoets(Invoerdeel):
     stand: Literal["geen", "getoetst"] | None
-    voorwaarden: Annotated[list[Kredietvoorwaarde], Field(max_length=20)]
-    toelichting: Tekst
-    bij: Moment | None
+    keuzes: dict[Literal["geen", "getoetst"], Kredietbewijs]
 
 
 class Peilkoers(Invoerdeel):

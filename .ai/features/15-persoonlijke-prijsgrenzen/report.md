@@ -46,7 +46,7 @@ De proef gebruikte een wisselkoers die in het formulier is leeggemaakt. Een som 
 **Onafhankelijke controle, A.12 voorbeeld 4.** De vier paden uit het rekenkader gaan met uitvoerbare financiering door dezelfde functie. Uitkomst: uitkeringen
 €1,45, €1,45 en €1,60 plus €67 verkoop, samen €68,60 in jaar drie. Bij €58 volgen €54,06, €61,96, 7,39% en **HOUDEN**.
 
-`backend/tests/test_prijsgrenzen.py` bewaakt zeven risico's: de bronproef, de omslagverhouding naast een eigen prijs, een afgekeurde wisselkoers, het label op de onafgeronde grens, geen label zonder volledige toets, geen stil verdwenen
+`backend/tests/test_prijsgrenzen.py` bewaakt acht risico's: een bevestiging die alleen voor haar eigen keuze geldt, de bronproef, de omslagverhouding naast een eigen prijs, een afgekeurde wisselkoers, het label op de onafgeronde grens, geen label zonder volledige toets, geen stil verdwenen
 pad of oude prijs, en voorbeeld 4. Herhalen: `sh scripts/check.sh`.
 
 ## Hersteld na de review
@@ -72,6 +72,25 @@ pad of oude prijs, en voorbeeld 4. Herhalen: `sh scripts/check.sh`.
 
 De aannames van Shell in deze proef zijn verzonnen; zij toetsen alleen de omrekening.
 
+## Hersteld na de tweede review
+
+**De aanname die niet klopte:** één invoervak zou één aanname zijn. Het vak voor verkoop en dat voor krediet bevatten meerdere keuzes, met één bevestiging en gedeelde
+gegevens. Wie de ene keuze bevestigde, maakte zo ook de verborgen bedragen van de andere geldig (R2-F1). Het herstel van R1-F1 regelde alleen bewerken, niet wisselen.
+Zij besliste in de vorm van de invoer (`app.py`, `model.ts`), het invullen (`keuzes.tsx`), de bevestigknop (`prijsgrenzen.tsx`) en de toets (`prijsgrenzen.py`).
+
+Elke keuze heeft nu eigen bedragen, een eigen onderbouwing en een eigen vastlegging, bij alle paden en per pad. Wisselen toont wat bij die keuze hoort, met het jaar en
+de padversie van toen. Gewichten en ontvangst kennen maar één keuze en veranderden niet.
+
+| Wisselproef met Ahold, vier gewichten, kasbehoefte nul | Uitkomst |
+|---|---|
+| Koers €30, eigen prijs €40 voor jaar 5; dan jaar 3 met vervolgwaarde, bevestigd | €28,79 en HOUDEN |
+| Terug naar de eigen prijs | koopgrens open: "Je verkoopprijs geldt voor jaar 5"; €40 blijft in beeld |
+| Pas na de knop "Geldt voor jaar 3" | €34,59 en KOPEN; na bewaren en heropenen gelijk |
+| Koers €27, limiet 16.500 getoetst bij schuld 16.000; schuld 17.000 met "Geen beperkende voorwaarden" | KOPEN op grond van die nieuwe verklaring |
+| Terug naar de getoetste voorwaarden | voorwaardelijk: de toets hoort bij een eerdere versie van het pad |
+| Uitkomst 17.000 ingevuld | geblokkeerd |
+| Bronproef vooraf | €28,08, €34,60 en 3,76%, gelijk |
+
 ## Keuzes
 
 - Koers en grens bepalen de zone, niet de benaderde rentevoet. Op de grens zelf is de norm dus precies gehaald.
@@ -84,6 +103,7 @@ De aannames van Shell in deze proef zijn verzonnen; zij toetsen alleen de omreke
 ## Wat open blijft
 
 - Dat een bewerking een oude toets niet bevestigt, zit in het scherm en is daar geproefd. Er is geen automatische test voor.
+- "Geen beperkende voorwaarden" is een eigen verklaring van de belegger en geldt ook als bij de andere keuze een schending staat.
 - Kiezen paden zowel de vervolgwaarde als de verhouding, dan beweegt in de omslagverhouding alleen de groep met de verhouding mee.
 - De uitkomst van een kredietvoorwaarde vult de belegger zelf in; AIMM vergelijkt haar met de grens, maar niet met het pad.
 - De kaart zit niet in het cijferpakket of een gesprek, net als die van 14.

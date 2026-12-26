@@ -102,7 +102,11 @@ export type Zet = (doe: (p: Persoonlijk) => Persoonlijk) => void;
 export const momentNu = (g: Prijsgrenzen, sleutel: Sleutel) => g.horizon ? { horizon: g.horizon, versie: g.versies[sleutel] } : null;
 function bevestig(p: Persoonlijk, g: Prijsgrenzen, deel: "gewichten" | "ontvangst" | "verkoop" | "krediet", sleutel: Sleutel | null): Persoonlijk {
   const bij = momentNu(g, sleutel ?? "alle");
-  return deel === "verkoop" || deel === "krediet" ? { ...p, [deel]: { ...p[deel], [sleutel!]: { ...p[deel][sleutel!], bij } } } : { ...p, [deel]: { ...p[deel], bij } };
+  // Alleen de gekozen wijze: wat bij een andere keuze staat, is nu niet beoordeeld.
+  const keuze = <T extends { keuzes: object }>(o: T, naam: string): T => ({ ...o, keuzes: { ...o.keuzes, [naam]: { ...(o.keuzes as Record<string, object>)[naam], bij } } });
+  if (deel === "verkoop") return { ...p, verkoop: { ...p.verkoop, [sleutel!]: keuze(p.verkoop[sleutel!], p.verkoop[sleutel!].wijze) } };
+  if (deel === "krediet") return { ...p, krediet: { ...p.krediet, [sleutel!]: keuze(p.krediet[sleutel!], p.krediet[sleutel!].stand) } };
+  return { ...p, [deel]: { ...p[deel], bij } };
 }
 
 const keer = (w?: string | null) => w == null ? undefined : `${punt(w, 2)} keer de kasstroom`;

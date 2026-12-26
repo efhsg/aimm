@@ -140,7 +140,12 @@ def _gewichten(waarden):
 def _keuze(deel, pad, veld):
     """Een leeg pad volgt wat voor alle paden geldt."""
     sleutel = pad if (deel.get(pad) or {}).get(veld) else "alle"
-    return sleutel, deel.get(sleutel) or {}
+    return sleutel, _actief(deel.get(sleutel) or {}, veld)
+
+
+def _actief(aanname, veld):
+    """Alleen wat bij de gekozen wijze hoort: haar eigen bedragen, onderbouwing en vastlegging. Een andere keuze in hetzelfde vak telt nergens mee."""
+    return {veld: gekozen, **aanname["keuzes"][gekozen]} if (gekozen := aanname.get(veld)) else {}
 
 
 def _jaar(pad, t, uitkomst):
@@ -224,7 +229,7 @@ def _krediet(krediet, pad, versies):
     sleutel, k = _keuze(krediet, pad, "stand")
     if not k.get("stand"):
         return {"stand": "onbekend", "reden": "De kredietvoorwaarden zijn onbekend."}
-    if not k["toelichting"].strip():
+    if not k["motivering"].strip():
         return {"stand": "onbekend", "reden": "De toets van de kredietvoorwaarden heeft nog geen onderbouwing."}
     rijen, compleet = [], True
     for v in k["voorwaarden"] if k["stand"] == "getoetst" else ():
@@ -339,7 +344,7 @@ def _herzien(p, h, versies):
     """Welke ingevulde aannames de belegger nog moet bevestigen: bij een andere horizon, een andere versie van de paden of na een wijziging daarin."""
     ingevuld = [("gewichten", None, p["gewichten"])] if any(w is not None for w in p["gewichten"]["waarden"].values()) else []
     ingevuld += [("ontvangst", None, p["ontvangst"])] if p["ontvangst"]["motivering"].strip() else []
-    ingevuld += [(deel, s, p[deel][s]) for deel, veld in (("verkoop", "wijze"), ("krediet", "stand")) for s in _gebruikt(p[deel], veld)]
+    ingevuld += [(deel, s, _actief(p[deel][s], veld)) for deel, veld in (("verkoop", "wijze"), ("krediet", "stand")) for s in _gebruikt(p[deel], veld)]
     uit = []
     for deel, sleutel, aanname in ingevuld:
         bij = aanname.get("bij")
@@ -354,5 +359,5 @@ def _gebruikt(deel, veld):
 
 def _zonder_onderbouwing(p, normen):
     uit = [{"deel": deel, "sleutel": None} for deel in ("gewichten", "ontvangst") if not p[deel]["motivering"].strip()]
-    uit += [{"deel": "verkoop", "sleutel": s} for s in _gebruikt(p["verkoop"], "wijze") if not p["verkoop"][s]["motivering"].strip()]
+    uit += [{"deel": "verkoop", "sleutel": s} for s in _gebruikt(p["verkoop"], "wijze") if not _actief(p["verkoop"][s], "wijze")["motivering"].strip()]
     return uit + ([{"deel": "normen", "sleutel": None}] if normen["wijkt_af"] and not p["normmotivering"].strip() else [])

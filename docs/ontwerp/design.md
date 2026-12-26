@@ -198,7 +198,8 @@ De kaart staat in [prijsgrenzen.tsx](../../frontend/app/waardering/prijsgrenzen.
   “niet van toepassing”, met de reden per pad. Bij een blokkade staat er geen grens; het rendement heet dan technisch en niet bruikbaar.
 - **Terug te rekenen.** De tabel met ontvangsten eindigt in beide grenzen. Eronder staan ze onafgerond, zodat de belegger ze zelf als toetskoers kan invullen.
 - **Opnieuw onderbouwen.** Hoort een aanname bij een andere horizon of een eerdere versie van de paden, dan staat zij in een lijst met een knop om haar te bevestigen.
-  Een bewerking bevestigt haar niet; alleen de knop doet dat. Een eigen verkoopprijs voor een ander jaar en een oude krediettoets tellen tot dan niet mee. Een vastgelegde schending blijft wel staan.
+  Een bewerking bevestigt haar niet; alleen de knop doet dat, en alleen voor de
+  gekozen wijze. Elke wijze in hetzelfde vak houdt haar eigen bedragen en onderbouwing. Een eigen verkoopprijs voor een ander jaar en een oude krediettoets tellen tot dan niet mee. Een vastgelegde schending blijft wel staan.
 - **Per pad afwijken.** Eerst de keuze voor alle paden; een afwijking per pad staat ingeklapt tot zij er is.
 
 #### De brede tegel koers / winst

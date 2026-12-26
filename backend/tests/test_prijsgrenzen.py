@@ -6,9 +6,17 @@ from test_waardering import BASIS, INVOER
 
 from aimm.analyse import PADEN, prijsgrenzen, waardeer
 
-GEEN_CONVENANT = {"stand": "geen", "voorwaarden": [], "toelichting": "De lening kent geen beperkende voorwaarden."}
-SCHULDLIMIET = {"stand": "getoetst", "toelichting": "contract", "voorwaarden": [
+GEEN_CONVENANT = {"stand": "geen", "voorwaarden": [], "motivering": "De lening kent geen beperkende voorwaarden."}
+SCHULDLIMIET = {"stand": "getoetst", "motivering": "contract", "voorwaarden": [
     {"definitie": "Schuld", "soort": "hoogstens", "grens": "15000", "uitkomst": "16000", "moment": "eind jaar 1"}]}
+
+
+def _kies(veld, gekozen, **gegevens):
+    return {veld: gekozen, "keuzes": {gekozen: gegevens}}
+
+
+def _krediet(toets, bij):
+    return _kies("stand", toets["stand"], bij=bij, **{k: w for k, w in toets.items() if k != "stand"})
 
 
 def _reken(*, koers="36.52", kasbehoefte="0", krediet=GEEN_CONVENANT, basispad=None, horizon=5, prijs=None, gewichten=("15", "25", "45", "15"), **persoonlijk):
@@ -23,8 +31,8 @@ def _reken(*, koers="36.52", kasbehoefte="0", krediet=GEEN_CONVENANT, basispad=N
         "gewichten": {"waarden": dict(zip(PADEN, gewichten)), "motivering": "", "bij": None}, "horizon": horizon,
         "peil": {"koers": "36.52", "koersdatum": "2026-12-24", "wisselkoers": None, "wisseldatum": None}, "realisatie": "90", **persoonlijk}
     bij = {"horizon": 5, "versie": bereken(invoer)["versies"]["alle"]}
-    invoer["persoonlijk"] |= {"krediet": {"alle": krediet | {"bij": bij}} if krediet else {},
-                              "verkoop": {"alle": {"wijze": "eigen" if prijs else "vervolgwaarde", "prijs": prijs, "motivering": "", "bij": bij}}}
+    invoer["persoonlijk"] |= {"krediet": {"alle": _krediet(krediet, bij)} if krediet else {},
+                              "verkoop": {"alle": _kies("wijze", "eigen" if prijs else "vervolgwaarde", prijs=prijs, motivering="", bij=bij)}}
     invoer["paden"]["basis"] |= basispad or {}
     return bereken(invoer)
 
@@ -71,8 +79,8 @@ def test_de_omslagverhouding_laat_een_eigen_verkoopprijs_staan():
     invoer = deepcopy(INVOER)
     invoer["start"]["koers"] = "27"
     invoer["persoonlijk"] = {"gewichten": {"waarden": dict(zip(PADEN, ("15", "25", "45", "15"))), "motivering": "", "bij": None}, "verkoop": {
-        "alle": {"wijze": "vervolgwaarde", "prijs": None, "motivering": "", "bij": None},
-        "negatief": {"wijze": "eigen", "prijs": "5", "motivering": "", "bij": {"horizon": 5, "versie": ""}}}}
+        "alle": _kies("wijze", "vervolgwaarde", prijs=None, motivering="", bij=None),
+        "negatief": _kies("wijze", "eigen", prijs="5", motivering="", bij={"horizon": 5, "versie": ""})}}
     vereist = prijsgrenzen(invoer, BASIS, waardeer(invoer, BASIS))["vereist"]["koop"]
     assert round(float(vereist["verhouding"]), 2) == 17.75 and "negatief" not in vereist["verhouding_paden"]
 
@@ -81,12 +89,25 @@ def test_een_afgekeurde_wisselkoers_rekent_geen_grens_om():
     invoer = deepcopy(INVOER)
     invoer["start"] |= {"wisselkoers": "1.25", "wisseldatum": "2025-12-24"}
     invoer["persoonlijk"] = {"gewichten": {"waarden": dict.fromkeys(PADEN, "1"), "motivering": "", "bij": None},
-                             "verkoop": {"alle": {"wijze": "vervolgwaarde", "prijs": None, "motivering": "", "bij": None}}}
+                             "verkoop": {"alle": _kies("wijze", "vervolgwaarde", prijs=None, motivering="", bij=None)}}
     basis = BASIS | {"rekenvaluta": "USD"}
     oud = prijsgrenzen(invoer, basis, waardeer(invoer, basis))["koopgrens"]
     invoer["start"]["wisseldatum"] = "2026-12-24"
     goed = prijsgrenzen(invoer, basis, waardeer(invoer, basis))["koopgrens"]
     assert oud["in_koersvaluta"] is None and goed["in_koersvaluta"] and oud["waarde"] == goed["waarde"]
+
+
+def test_een_bevestiging_geldt_alleen_voor_haar_eigen_keuze():
+    invoer = deepcopy(INVOER)
+    invoer["persoonlijk"] = {"horizon": 3, "gewichten": {"waarden": dict.fromkeys(PADEN, "1"), "motivering": "", "bij": None}}
+    versie = prijsgrenzen(invoer, BASIS, waardeer(invoer, BASIS))["versies"]["alle"]
+    nu, toen = {"horizon": 3, "versie": versie}, {"horizon": 5, "versie": "eerder pad"}
+    invoer["persoonlijk"] |= {
+        "verkoop": {"alle": {"wijze": "eigen", "keuzes": {"vervolgwaarde": {"prijs": None, "motivering": "m", "bij": nu}, "eigen": {"prijs": "40", "motivering": "m", "bij": toen}}}},
+        "krediet": {"alle": {"stand": "getoetst", "keuzes": {"geen": {"voorwaarden": [], "motivering": "m", "bij": nu}, "getoetst": {
+            "motivering": "m", "bij": toen, "voorwaarden": [{**SCHULDLIMIET["voorwaarden"][0], "grens": "16500"}]}}}}}
+    uit = prijsgrenzen(invoer, BASIS, waardeer(invoer, BASIS))
+    assert uit["stand"] == "open" and "koopgrens" not in uit and uit["paden"]["basis"]["krediet"]["stand"] == "onbekend"
 
 
 def test_voorbeeld_4_van_het_rekenkader():
@@ -97,8 +118,8 @@ def test_voorbeeld_4_van_het_rekenkader():
         for pad, reeks in ontvangsten.items()}}
     versies = prijsgrenzen(invoer, BASIS, uitkomst)["versies"]
     invoer["persoonlijk"] |= {
-        "verkoop": {pad: {"wijze": "eigen", "prijs": str(reeks[3]), "motivering": "", "bij": {"horizon": 3, "versie": versies[pad]}} for pad, reeks in ontvangsten.items()},
-        "krediet": {"alle": GEEN_CONVENANT | {"bij": {"horizon": 3, "versie": versies["alle"]}}}}
+        "verkoop": {pad: _kies("wijze", "eigen", prijs=str(reeks[3]), motivering="", bij={"horizon": 3, "versie": versies[pad]}) for pad, reeks in ontvangsten.items()},
+        "krediet": {"alle": _krediet(GEEN_CONVENANT, {"horizon": 3, "versie": versies["alle"]})}}
     uit = prijsgrenzen(invoer, BASIS, uitkomst)
     assert [float(w) for w in uit["uitkeringen"]] == [1.45, 1.45, 1.6] and float(uit["verkoop"]) == 67
     assert [round(w, 2) for w in _rond(uit, "koopgrens", "houdgrens", "rendement")] == [54.06, 61.96, 7.39] and uit["zone"] == "HOUDEN"
