@@ -105,6 +105,8 @@ const Getal = ({ w, groot }: { w?: string | null; groot?: boolean }) => <p class
 
 const [BOVEN, KOERS, WINST, VERHOUDING, ONDER, RUIM] = [24, 150, 34, 130, 24, 14];
 const LETTER = 7.2;
+/** Zoveel ruimte houdt een label bij een stippellijn tot de volgende lijn of het vorige label, zodat het bij één lijn hoort. */
+const AFSTAND = 16;
 /** De drie grafieken op één tijdas, elk met links haar getallen. `open`: waarom de koersverandering ontbreekt. */
 export function Drieluik({ verloop, venster, punten, valuta, dividend, open, twaalf }: {
   verloop: Verloop; venster: Venster; punten: Punt[]; valuta: string; dividend?: string | false; open?: string; twaalf: boolean;
@@ -132,7 +134,9 @@ export function Drieluik({ verloop, venster, punten, valuta, dividend, open, twa
   const x = (t: number) => links + (t - eerste) / (laatste - eerste) * (breed - links - rechts);
   const vakken = w ? inPeriode(verloop.winst!.vakken, venster) : [];
   /** Waar een nieuwe jaarwinst begon te tellen. */
-  const nieuw = vakken.filter(v => v.vanaf > venster.begin[0]).map(v => x(Date.parse(v.vanaf)));
+  const nieuw = vakken.filter(v => v.vanaf > venster.begin[0]).map(v => ({ v, x: x(Date.parse(v.vanaf)) }));
+  // Op een smal scherm staat de laatste koers boven het lijneinde; daar blijft het label weg. Op een breed scherm mag het de rechtermarge in.
+  const lijnteksten = lijnlabels(nieuw, links, smal ? breed - rechts - breedte(perAandeel(venster.eind[1], valuta)) : breed);
 
   const kiesbaar = punten.length > 1;
   function zoek({ clientX, currentTarget }: PointerEvent, deel: "koers" | "winst" | "verhouding") {
@@ -166,7 +170,7 @@ export function Drieluik({ verloop, venster, punten, valuta, dividend, open, twa
     style={{ transform: `translateX(clamp(0px, ${midden > breed / 2 ? `${midden - 8}px - 100%` : `${midden + 8}px`}, ${breed}px - 100%))` }}>{regels.map(r => <span key={r}>{r}</span>)}</span>;
   /** Wat door elk deel loopt: de dag van een nieuwe jaarwinst en de aangewezen dag. Buiten de svg, zodat de lijn ook een hogere rij vult. */
   const lijnen = (metAs = false) => <>
-    {nieuw.map(n => <i key={n} className={styles.nieuwewinst} style={{ left: n, bottom: metAs ? ONDER : 0 }}/>)}
+    {nieuw.map(({ x }) => <i key={x} className={styles.nieuwewinst} style={{ left: x, bottom: metAs ? ONDER : 0 }}/>)}
     {actief && <i className={styles.wijslijn} style={{ left: midden, bottom: metAs ? ONDER : 0 }}/>}</>;
   const as = (hoogte: number) => tijdmerken(eerste, laatste, breed - links - rechts).map(({ t, tekst, anker }) =>
     <text key={t} x={x(t)} y={hoogte - 6} textAnchor={anker} className="price-axis">{tekst}</text>);
@@ -214,6 +218,7 @@ export function Drieluik({ verloop, venster, punten, valuta, dividend, open, twa
       <svg ref={svg} viewBox={`0 0 ${breed} ${koershoogte}`} height={koershoogte} width="100%" aria-hidden="true">
         {raster(koersas, yKoers)}
         <text x={links - 8} y={12} textAnchor="end" className="price-axis">{valuta}</text>
+        {lijnteksten.map(l => <text key={l.x} x={l.x} y={12} textAnchor={l.anker} className="price-axis">{l.tekst}</text>)}
         {lijn(reeks.koers, yKoers, v => perAandeel(v, valuta))}
         {(smal || !w) && as(koershoogte)}
       </svg>{lijnen(smal || !w)}{wijzer("koers")}
@@ -286,6 +291,26 @@ function tijdmerken(eerste: number, laatste: number, breed: number): { t: number
   if (binnen.length < 2) return [{ t: eerste, tekst: maandjaar.format(eerste), anker: "start" }, { t: laatste, tekst: maandjaar.format(laatste), anker: "end" }];
   const sla = [1, 2, 4, 5, 10, 20].find(n => plek(binnen[n] ?? Infinity) - plek(binnen[0]!) >= ruimte) ?? 1;
   return binnen.filter((_, i) => i % sla === 0).map(t => ({ t, tekst: kort ? maandjaar.format(t) : String(new Date(t).getUTCFullYear()), anker: "middle" }));
+}
+
+const kortedag = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Bij elke stippellijn de dag en het boekjaar: rechts van de lijn, en alleen als daar geen plek is links. Alle lijnen krijgen dezelfde vorm:
+    past dag en boekjaar niet bij elke lijn, dan alleen de dag, en past ook die niet overal, dan niets. */
+function lijnlabels(lijnen: { v: Vak; x: number }[], links: number, rechts: number) {
+  const dagen = lijnen.map(({ v }) => kortedag.format(Date.parse(v.vanaf)));
+  for (const teksten of [dagen.map((d, n) => `${d} · boekjaar ${lijnen[n]!.v.jaar}`), dagen]) {
+    let bezet = links;
+    const labels = lijnen.flatMap(({ x }, n) => {
+      const lang = teksten[n]!.length * LETTER;
+      const rechtsvan = x + 5 + lang <= (lijnen[n + 1]?.x ?? rechts) - AFSTAND;
+      if (!rechtsvan && (x - 5 > rechts || x - 5 - lang < bezet + AFSTAND)) return [];
+      bezet = rechtsvan ? x + 5 + lang : x;
+      return [{ tekst: teksten[n]!, x: x + (rechtsvan ? 5 : -5), anker: rechtsvan ? "start" as const : "end" as const }];
+    });
+    if (labels.length === lijnen.length) return labels;
+  }
+  return [];
 }
 
 const vakzin = (v: Vak) => `${winstnaam(v)} ${v.jaar} ${bedragtekst(v)}${v.waarde == null && v.gemeld != null ? " gemeld, telt niet" : ""} vanaf ${dag(v.vanaf)}`;

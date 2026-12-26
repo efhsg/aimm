@@ -156,7 +156,9 @@ De kaart staat in [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx), de dr
   “winst 2025 · 5,78 USD · 11 maanden oud” naar jaar en bedrag, dan naar twee regels, dan rechtop in een hogere strook. Een vak smaller dan 14 px heeft geen
   tekst; **Bekijk bedragen** noemt het. Een winst onder 0,005 krijgt meer decimalen, zodat zij niet als nul leest. Een gestippelde rand is een winst die niet telt, met de reden onder de grafieken. Toont de tegel koers / winst
   ook twaalf maanden, dan heeft het laatste jaar een `*` en verwijst de regel eronder naar de tegel.
-- **Stippellijn.** Loopt door de drie delen op de dag dat een nieuwe jaarwinst begon te tellen.
+- **Stippellijn.** Loopt door de drie delen op de dag dat een nieuwe jaarwinst begon te tellen. Bovenaan staat in de kleine astekst de dag en het boekjaar,
+  “12 mrt 2026 · boekjaar 2025”, rechts van de lijn en alleen als daar geen plek is links. Alle lijnen krijgen dezelfde vorm: past dag en boekjaar niet bij elke lijn, dan alleen de dag;
+  past ook die niet overal, dan staat er niets en noemt **Bekijk bedragen** de dagen.
 - **Grijze strook.** `--muted`, van de laagste tot de hoogste koers / winst aan de laatste vijf jaareinden. Links staan een vlakje met het aantal en de grenzen,
   en of koers / winst nu hoger of lager is of ertussen ligt. De lijn stopt op dagen zonder uitkomst.
 - **Eronder** staan de leeftijd van de laatste winst, wat niet meetelt, “in het register sinds” als de publicatiedag onzeker is, en altijd dat de kaart geen
