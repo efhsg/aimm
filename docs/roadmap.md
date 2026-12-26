@@ -68,7 +68,7 @@ laat bij UnitedHealth twee jaren buiten de gekozen grens zien en bij Walmart her
 
 ## Volgorde
 
-1. [07j · Volgde de koers de winst?](../.ai/features/07j-volgde-de-koers-de-winst/spec.md) is de volgende stap (concept).
+1. [07j · Volgde de koers de winst?](../.ai/features/07j-volgde-de-koers-de-winst/spec.md) is de volgende stap (gereviewd).
    Claude als keuze in de dialoog heeft nog geen spec.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
 
