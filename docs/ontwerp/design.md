@@ -161,6 +161,7 @@ De kaart staat in [koersgrafiek.tsx](../../frontend/app/koersgrafiek.tsx), de dr
   en of koers / winst nu hoger of lager is of ertussen ligt. De lijn stopt op dagen zonder uitkomst.
 - **Eronder** staan de leeftijd van de laatste winst, wat niet meetelt, “in het register sinds” als de publicatiedag onzeker is, en altijd dat de kaart geen
   oordeel geeft over de hoogte van de prijs. De woorden “duur” en “goedkoop” staan er nergens.
+- **Aanwijzer.** Staat naast de lijn, aan de kant met de meeste ruimte. Past de tekst daar niet, dan schuift zij tot de rand van de grafiek.
 - **Telefoon.** Tot 800 px staan de getallen van een deel boven zijn eigen grafiek. Op een smalle grafiek staat het eindgetal boven het lijneinde en heeft
   ook de koers een tijdas.
 

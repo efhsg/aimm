@@ -158,8 +158,10 @@ export function Drieluik({ verloop, venster, punten, valuta, dividend, open, twa
   const kwOpDag = () => reeks.kw[i] !== undefined ? percentage(reeks.kw[i])
     : verloop.winst!.niet_zinvol.includes(punten[i]![0]) ? "niet zinvol" : "open";
   const regels = [`${dag(punten[i]![0])} · ${perAandeel(punten[i]![1], valuta)}`, ...w ? [`koers / winst ${kwOpDag()}`] : []];
+  /** Naast de aangewezen dag, aan de kant met de meeste ruimte. Past de tekst daar niet, dan schuift zij tot de rand van de grafiek; 100% is
+   * in `translateX` haar eigen breedte. */
   const wijzer = (deel: string) => actief?.deel === deel && <span className={styles.aanwijzer}
-    style={midden > breed / 2 ? { right: breed - midden + 8 } : { left: midden + 8 }}>{regels.map(r => <span key={r}>{r}</span>)}</span>;
+    style={{ transform: `translateX(clamp(0px, ${midden > breed / 2 ? `${midden - 8}px - 100%` : `${midden + 8}px`}, ${breed}px - 100%))` }}>{regels.map(r => <span key={r}>{r}</span>)}</span>;
   /** Wat door elk deel loopt: de dag van een nieuwe jaarwinst en de aangewezen dag. Buiten de svg, zodat de lijn ook een hogere rij vult. */
   const lijnen = (metAs = false) => <>
     {nieuw.map(n => <i key={n} className={styles.nieuwewinst} style={{ left: n, bottom: metAs ? ONDER : 0 }}/>)}

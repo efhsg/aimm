@@ -64,11 +64,14 @@ ook hoever Prijs terugkeek. Analyse noemde het oudste overgebleven verslag daarn
 **“Uit het bedrag volgt of het geldig is en waar het vandaan komt.”** Deze aanname besliste in `koerswinst.tsx`: Rapportage bepaalde daar “niet
 zinvol”, de drie factoren en de status van de winst.
 
+**“Aan de kant met de meeste ruimte past de tekst altijd.”** Deze aanname besliste in `wijzer` van `koerswinst.tsx`, die de aanwijzer van alle drie de
+grafiekdelen plaatst. Op een smalle grafiek is de tekst breder dan die ruimte en liep zij buiten beeld.
+
 | Module | Herstel |
 |---|---|
 | Normalisatie | Neemt per boekjaar de eerste aantoonbare dag over alle indieningen en pakketten: met winst, zonder winst, onbereikbaar, alleen genoemd in de indieningenlijst van de SEC of alleen bekend uit een nieuwere levering. Het bedrag telt vanaf zijn eigen versie. Levert Prijs elk SEC-jaarverslag uit Companyfacts; Groei en Kapitaalallocatie houden hun elf |
 | Analyse | Houdt koers en dividend beschikbaar bij jaarcijfers zonder datumsoort. Beslist over niet zinvol, factoren, berekend of gerapporteerd, en de reden. Zegt “het eerste in deze levering” |
-| Rapportage | Toont die velden in kaart en gesprek. Zet de tekst van een smal vak rechtop en toont het prijsvoorbehoud altijd. Toont een winst onder 0,005 niet als 0,00 |
+| Rapportage | Toont die velden in kaart en gesprek. Zet de tekst van een smal vak rechtop en toont het prijsvoorbehoud altijd. Toont een winst onder 0,005 niet als 0,00. Schuift de aanwijzer tot de rand van de grafiek als de tekst naast de lijn niet past |
 
 | Storing nagespeeld | Uitkomst |
 |---|---|
@@ -93,6 +96,9 @@ UnitedHealth, Walmart, Micron, Bank of America) de hele uitkomst van Prijs en de
 
 - 433 backendtests, de architectuurcontrole en TypeScript slagen.
 - Bij zeven ondernemingen zijn alle bestaande velden van Prijs gelijk aan die van de startcommit, op de versienummers na.
+- Aanraakproef bij TotalEnergies, 1 en 3 jaar, op 360, 390 en 430 px: 26 posities over de breedte van elk van de drie grafiekdelen, samen 468 metingen.
+  Datum, koers met valuta en koers / winst staan overal volledig binnen de grafiek en het scherm. Vóór het herstel liep de tekst bij 123 metingen
+  buiten haar grafiek, tot 55 px. Pijltjestoetsen werken; de plaats bij muisaanwijzing op 1200 px is gelijk gebleven.
 - Schermproef op 1200, 820 en 390 px, licht en donker, met aanwijzen, aanraken en pijltjes. Geen overloop en geen scriptfouten.
 - Gesprek met de openingsvraag klaargezet, niet verstuurd. Een gesprek van vóór deze stap toont alleen de koers.
 

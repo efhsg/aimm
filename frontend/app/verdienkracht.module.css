@@ -1064,12 +1064,12 @@
 .aanwijzer {
   position: absolute;
   top: 0;
+  left: 0;
   padding: var(--s1) var(--s2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   font-size: var(--fs-2);
-  white-space: nowrap;
   pointer-events: none;
 }
 .aanwijzer > span { display: block; }
