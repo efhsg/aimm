@@ -85,11 +85,17 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 /** De analyse over de laatste boekjaren van de gekozen periode. */
 export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => ({ ...analyse, jaren: analyse.jaren.slice(-periode) });
 
-/** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle boekjaren. */
-export function rendementsvoorbehoud({ kapitaal, kerncijfers, jaren }: Uitkomst["analyse"], periode: number) {
-  return kerncijfers?.perioden[periode]?.rendement.voorbehoud
-    ?? (kapitaal?.voorbehoud ? { jaren: jaren.map(r => r.jaar), tekst: kapitaal.voorbehoud } : undefined);
+/** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle
+    boekjaren. Dat geldt alleen letterlijk als de periode ze allemaal omvat; anders zijn de betrokken `jaren` niet bekend. */
+export function rendementsvoorbehoud({ kapitaal, kerncijfers }: Uitkomst["analyse"], periode: number): { tekst: string; jaren?: number[] } | undefined {
+  const eigen = kerncijfers?.perioden[periode];
+  if (eigen?.rendement.voorbehoud || !kapitaal?.voorbehoud) return eigen?.rendement.voorbehoud;
+  const alles = eigen && Object.values(kerncijfers!.perioden).every(p => p.jaren[0] >= eigen.jaren[0]);
+  return { tekst: alles ? kapitaal.voorbehoud : JAREN_ONBEKEND };
 }
+const JAREN_ONBEKEND = "Het afgeleide bedrijfsresultaat kan het resultaat uit deelnemingen weglaten. Voor welke jaren van deze periode dat geldt, "
+  + "is in deze eerder opgeslagen uitkomst niet bekend. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is dan "
+  + "beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.";
 
 /** De kaarten over de gekozen periode in hun vaste volgorde. Een kaart zonder uitkomst toont niets. */
 export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode: number }): [Kaart, ReactNode][] {

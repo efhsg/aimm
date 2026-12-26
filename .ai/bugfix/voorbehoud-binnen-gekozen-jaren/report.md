@@ -60,3 +60,44 @@ nieuwe test toegevoegd: de fout is zichtbaar op het scherm en de regel staat op 
 boekjaren. Rapportage blijft die tonen, omdat de beperking anders zou verdwijnen. In de database van de app geldt dat op
 26 december 2026 voor één vastlegging, van Shell. Daar vallen de genoemde jaren 2021–2025 samen met de periode van vijf jaar.
 Wie vóór de nieuwe versie een gesprek over Disney vastlegt, houdt daarin de oude tekst tot die overstapt op de cijfers van nu.
+
+### Vervolg: oudere uitkomsten en de omloop (A1-F1)
+
+Dit vervangt de alinea **Grens** hierboven en de uitleg over de openingsvraag waar die ervan afwijkt.
+
+**Oorzaak.** De terugval voor oudere uitkomsten behandelde een tekst over alle boekjaren alsof die over de gekozen periode
+ging en merkte elk jaar daarvan als geraakt aan. De vergelijking leest alleen wat is opgeslagen en kan zo'n uitkomst dus
+tonen tot zij is herrekend. Daarnaast gaf de openingsvraag het voorbehoud van het rendement door aan alle maten van de kaart.
+
+**Herstel.** In `rendementsvoorbehoud` (`frontend/app/verdienkracht/index.tsx`), de ene functie die alle schermen gebruiken:
+
+- Omvat de periode alle boekjaren van een oudere uitkomst, zoals bij tien jaar, dan klopt de oude tekst en blijft die staan.
+- Anders staat er een neutrale tekst zonder jaartallen: het bedrijfsresultaat kan het deelnemingsresultaat weglaten, en
+  voor welke jaren van deze periode dat geldt, is niet bekend. Dat geldt voor elke onderneming. Bij Shell zijn daardoor ook de
+  jaren weg die toevallig wel klopten, tot de uitkomst is herrekend.
+- De openingsvraag (`frontend/app/dialoog/kaartcijfers.ts`) noemt een ouder rendement "mogelijk met voorbehoud".
+
+De openingsvraag geeft dit voorbehoud alleen nog aan het rendement. De omloop bevat het bedrijfsresultaat niet. Ook de marge
+krijgt het niet meer: het voorbehoud gaat over een teller zonder en een noemer met deelnemingen, en de marge deelt door
+netto-omzet. De kerncijfertegel van de marge toonde het al niet. "Afgeleid volgens AIMM" blijft bij de marge staan, net als
+elk eigen voorbehoud van marge en omloop bij de omzet.
+
+**Proef.** In de testomgeving zijn Disney en Shell met de code van `94cff2b` opnieuw geanalyseerd en als versie 37 bewaard.
+
+| Route | Disney, oude uitkomst | Disney, nieuwe uitkomst |
+|---|---|---|
+| Vergelijking met Shell (vijf jaar) | Neutrale tekst, geen jaartal | 2022–2026 |
+| Cijferpakket, vijf jaar | Neutrale tekst, geen jaartal | 2022–2026 |
+| Cijferpakket, tien jaar | 2019 en 2021 tot en met 2026 | 2019 en 2021 tot en met 2026 |
+| Openingsvraag, rendement 2026 | "mogelijk met voorbehoud" | "met voorbehoud" |
+| Openingsvraag, marge en omloop 2026 | Geen voorbehoud | Geen voorbehoud |
+
+Shell toont in de vergelijking met een oude uitkomst dezelfde neutrale tekst. De vergelijking is ook getoetst met Disney nieuw
+en Shell oud: elke kolom volgt haar eigen uitkomst. Het gemiddelde (5,7%) en het laatste jaar (9,0%) van Disney blijven gelijk.
+Voor de openingsvraag met een oude uitkomst is die uitkomst in de browser in de vastgelegde cijfers gezet, omdat het openen
+van Verdienkracht haar anders eerst herrekent. `scripts/check.sh` (417 tests en TypeScript) en `scripts/architectuur.sh` zijn
+groen. De analyse is in deze stap niet gewijzigd; het bewijs over de 36 leveringen hierboven is hergebruikt.
+
+**Grens.** Vastgelegde cijfers, berichten en modelinvoer van eerdere gesprekken zijn niet gewijzigd. Wie de cijfers van zo'n
+gesprek opent of er verder in vraagt, ziet bij een kortere periode wel de neutrale tekst, want Rapportage maakt die weergave
+steeds opnieuw.

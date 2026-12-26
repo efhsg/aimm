@@ -23,8 +23,11 @@ const met = (tekst: string | undefined, ...bij: Bij[]) => tekst && [tekst, ...bi
 const begrensd = (v: { grens?: string }, tekst: string) => v.grens ? `${v.grens} ${tekst}` : tekst;
 const resultaatstatus = (analyse: Bron["analyse"], jaar?: number) =>
   analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.status === "afgeleid" && "afgeleid volgens AIMM";
-const rendementGeraakt = ({ analyse, periode }: Bron, jaar?: number) =>
-  !!analyse && jaar != null && !!rendementsvoorbehoud(analyse, periode)?.jaren.includes(jaar);
+/** Het voorbehoud van de kaart gaat alleen over het rendement, niet over marge of omloop. */
+function rendementstatus({ analyse, periode }: Bron, jaar?: number) {
+  const v = analyse && rendementsvoorbehoud(analyse, periode);
+  return v && (v.jaren ? v.jaren.includes(jaar!) && "met voorbehoud" : "mogelijk met voorbehoud");
+}
 
 /** Per kaart de cijfers waar zij om draait, uit dezelfde uitkomst en met dezelfde notatie als op de kaart. */
 const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
@@ -35,7 +38,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       [`operationele marge ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
         k?.marge.voorbehoud?.jaren.includes(k.marge.jaar) && "met voorbehoud")],
       [`rendement op aangewend kapitaal ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
-        resultaatstatus(analyse, k?.rendement.jaar), rendementGeraakt(bron, k?.rendement.jaar) && "met voorbehoud")],
+        resultaatstatus(analyse, k?.rendement.jaar), rendementstatus(bron, k?.rendement.jaar))],
     ];
   },
   groei({ analyse, periode }) {
@@ -73,7 +76,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     return (analyse?.kapitaal?.maten ?? [["rendement", "Rendement", "%"] as const]).map(([veld, naam, eenheid]) => {
       const maat = r?.kapitaal?.[veld];
       return [`${klein(naam)} ${r?.jaar ?? ""}`, met(maat?.waarde && punt(maat.waarde) + eenheid, resultaatstatus(analyse, veld === "omloop" ? undefined : r?.jaar),
-        (maat?.voorbehoud || rendementGeraakt(bron, r?.jaar)) && "met voorbehoud")];
+        maat?.voorbehoud ? "met voorbehoud" : veld === "rendement" && rendementstatus(bron, r?.jaar))];
     });
   },
   kas({ analyse, periode }) {
