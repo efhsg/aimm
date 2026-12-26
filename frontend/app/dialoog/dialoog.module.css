@@ -836,7 +836,15 @@ button.teken::after {
   content: "";
 }
 
-.teken[aria-pressed="true"] {
+/* In de lijst opent de hele vermelding haar reden. Een streep betekent bevestigd en hoort hier dus niet. */
+.onbevestigd,
+.onbevestigd:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.teken[aria-pressed="true"],
+.onbevestigd[aria-pressed="true"] > .teken {
   background: var(--text);
   color: var(--surface);
 }

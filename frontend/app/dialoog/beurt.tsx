@@ -131,7 +131,8 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
       {overzicht === "twijfels" && twijfels.length > 0 && <div className={styles.overzicht}>
         <ol aria-label={`Niet te controleren bij vraag ${b.nummer}`}>{twijfels.map(({ plek, tekst, reden }) => <li key={plek}>
-          <button type="button" className={styles.verwijzing} aria-pressed={plek === gekozen} onClick={() => keuze.kies(plek, twijfelknop.current!)}>{tekst}</button>: {reden}</li>)}</ol>
+          <button type="button" className={`${styles.verwijzing} ${styles.onbevestigd}`} title="Toon de reden" aria-pressed={plek === gekozen}
+            onClick={() => keuze.kies(plek, twijfelknop.current!)}><span className={styles.twijfel}>{tekst}</span><Teken/></button>: {reden}</li>)}</ol>
       </div>}
       {overzicht === "cijfers" && doelen.length > 0 && <div className={styles.overzicht}>
         <ol aria-label={`Gebruikte cijfers bij vraag ${b.nummer}`}>{doelen.map(({ doel: { cijfer }, plek }) => <li key={cijfer.id}>

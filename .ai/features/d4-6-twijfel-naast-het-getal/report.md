@@ -51,6 +51,19 @@ toegevoegd, onder *Let op* en met de eigen link van die beurt naar hetzelfde geg
 Ook afgelezen: tekens in vette tekst, een lijst, een tabel en de eerste zin van de rij; wisselen tussen teken en gecontroleerd getal; de reden sluit bij een
 ander tabblad en bij het inklappen. Tijdens het binnenkomen en zolang de controle hangt, staat er geen teken.
 
+## Herstel na review 1
+
+**R1-F1.** Aanname: de gewone linkstijl is neutraal en past bij alles wat te openen is. In een antwoord betekent de streep juist dat een getal klopt. Die
+aanname besliste nog op één plaats: de lijst achter *Niet te controleren* in `beurt.tsx`. De tekens in het antwoord, de rij en de uitleg hadden haar al niet.
+De streep staat verder alleen bij bevestigde cijfers, meegegeven kaarten en passages, en gewone handelingen.
+
+De lijst toont nu dezelfde vorm als het antwoord: gewone tekst met het teken erachter. De hele vermelding blijft de knop en heet voor een schermlezer
+bijvoorbeeld “+16,2% niet te controleren”. Een gekozen regel heeft een gevuld teken.
+
+Proef “foute links”, op 1440 × 900 en 390 × 844: vijf regels, elk met één teken en zonder streep, ook onder de aanwijzer. Een bevestigd cijfer in het antwoord en in
+*Gebruikte cijfers* houdt zijn streep. Elke regel opent met Enter haar eigen reden; Escape sluit die en zet de focus terug op de lijstknop.
+De aantallen blijven 2 en 5.
+
 ## Open
 
 - Het echte gesprek staat alleen op poort 8504. De acceptatietest daar, met tien gebruikte cijfers, is niet uitgevoerd.
