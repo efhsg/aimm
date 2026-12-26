@@ -143,4 +143,4 @@ Gebruik de testdienst uit de [README](../../../../README.md) met AD.AS uit de ge
 
 Het hele gesprek kopiëren, een antwoord bewaren als vondst en exporteren naar een bestand.
 De beurten als rijen volgen in [D4.5](../d4-5-gesprek-overzien/spec.md), de twijfel naast
-het getal in [D4.6](../../d4-6-twijfel-naast-het-getal/spec.md).
+het getal in [D4.6](../d4-6-twijfel-naast-het-getal/spec.md).

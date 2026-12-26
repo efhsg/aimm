@@ -1,6 +1,6 @@
 # D4.6 — Twijfel naast het getal
 
-**Status:** accepted · vervolg op D4.5 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D4.5 op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -37,7 +37,7 @@ Met dat gegeven erbij zie ik zelf dat de specialist het aantal van 2025 als drem
 - **Het aantal per antwoord.** Naast *Gebruikte cijfers* telt *Niet te controleren*
   elke vermelding met het teken één keer, ook bij een kaart of passage. Het aantal
   opent een lijst met per vermelding de tekst uit het antwoord en de reden. Zonder
-  teken vervalt het aantal. De rij van [D4.5](../.archive/d4-5-gesprek-overzien/spec.md)
+  teken vervalt het aantal. De rij van [D4.5](../d4-5-gesprek-overzien/spec.md)
   toont hetzelfde aantal en dezelfde tekens in de eerste zin. De reden open ik in de beurt zelf.
 - **De uitleg onder het antwoord** maakt duidelijk dat een onderstreept getal klopt met
   de cijfers en dat AIMM een vermelding met het teken niet kon controleren. Getallen
@@ -51,18 +51,18 @@ Met dat gegeven erbij zie ik zelf dat de specialist het aantal van 2025 als drem
 - Een vermelding met het teken is niet te openen als gecontroleerd cijfer en telt niet
   mee bij *Gebruikte cijfers*. Hetzelfde gegeven kan elders in het antwoord wel zijn
   bevestigd.
-- De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
+- De kopie van [D4.4](../d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
   direct achter het getal. Buiten AIMM is er geen teken om te openen.
 - Een citaat neemt het teken en de reden niet mee, zoals nu.
 - Zolang een antwoord binnenkomt of de controle loopt, staat er geen teken.
 - Het teken werkt naast de cijfers, vergroot, op de telefoon en met het toetsenbord,
-  in de [huisstijl](../../../docs/ontwerp/design.md). Status is zonder kleur te zien.
+  in de [huisstijl](../../../../docs/ontwerp/design.md). Status is zonder kleur te zien.
 - Geen automatische test, tenzij de bouwer een ernstig risico ziet dat de proef mist.
 
 ## Volgorde
 
 De controle is eerst hersteld met het
-[bugfixrapport](../../bugfix/.archive/juist-bedrag-afgewezen/report.md) en AIMM #209.
+[bugfixrapport](../../../bugfix/.archive/juist-bedrag-afgewezen/report.md) en AIMM #209.
 Sindsdien toont het Shell-gesprek geen toevoeging meer. D4.6 dient de twijfel die
 overblijft, zoals de zin bij Ahold Delhaize.
 

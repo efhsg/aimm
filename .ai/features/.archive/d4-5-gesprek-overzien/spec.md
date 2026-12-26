@@ -64,7 +64,7 @@ PromptManager toont elke ronde als rij en laat mij per ronde inklappen. Het
 De opdracht aan de specialist blijft gelijk: de vaste vorm en de twee slotregels uit
 [D2](../d2-rollen-en-opdracht/spec.md) veranderen niet. AIMM herkent geen koppen
 op naam. Het schrijfvlak en de gesprekkenlijst blijven zoals ze zijn. Twijfel naast
-het getal volgt in [D4.6](../../d4-6-twijfel-naast-het-getal/spec.md).
+het getal volgt in [D4.6](../d4-6-twijfel-naast-het-getal/spec.md).
 
 ## Bronproef
 
