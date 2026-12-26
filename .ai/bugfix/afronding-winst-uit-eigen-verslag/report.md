@@ -32,3 +32,44 @@ De belegger moet kunnen zien dat de richting onzeker blijft.
   Herkomst toont de gebruikte bron. De tegel, Bekijk bedragen en het cijferpakket geven hetzelfde voorbehoud.
 - Als ook het eigen verslag op duizenden rapporteert, blijft de stijging aantoonbaar.
 - Controleer de bestaande uitkomsten van Shell, Sligro en kaart 11. Het winstbedrag zelf verandert in deze proef niet.
+
+## Reparatie
+
+**Oorzaak.** Normalisatie legt voor Prijs een aparte winst vast (`aanvulling`) als het eigen of anders het volgende
+verslag iets anders geeft dan het verslag van de winst per aandeel. `_kern` in `aandeelhouders.py` bepaalt wat "anders" is.
+De afrondingsmarge hoorde daar niet bij, terwijl Prijs er wel mee rekent.
+
+**Herstel.** `_kern` vergelijkt nu ook de marge van elke bronpost. Geeft een verslag geen nauwkeurigheid op, dan zijn twee
+verslagen daarop niet te vergelijken en geldt het eigen of anders het volgende verslag. De analyse en het scherm zijn
+ongewijzigd. `PUBLICATIEKEUZE` gaat naar 139, zodat opgeslagen jaarcijfers opnieuw worden genormaliseerd. De README beschrijft de regel.
+
+**Proef.** Winsten van 100, 100,3 en 100,3 miljoen; de winst per aandeel over 2023 komt alleen uit het verslag over 2025.
+De winsten doorlopen Normalisatie, de winstkeuze voor Prijs en `verschil`. Het percentage is steeds +0,0998%.
+
+| Opgave over 2023 | Vóór: marge, bron, richting | Na: marge, bron, richting |
+|---|---|---|
+| Eigen verslag op miljoenen, 2025 op duizenden | 500, 2025, vast | 500.000, 2023, onbeslist |
+| Eigen ontbreekt, 2024 op miljoenen, 2025 op duizenden | 500, 2025, vast | 500.000, 2024, onbeslist |
+| Eigen verslag en 2025 op duizenden | 500, 2025, vast | 500, 2025, vast |
+| Eigen verslag zonder opgave, 2025 op duizenden | 500, 2025, vast | 500.000, 2023, onbeslist |
+| Beide zonder opgave | 500, 2025, vast | 500.000, 2023, onbeslist |
+
+Zonder opgave volgt de marge uit de nullen waarop het bedrag eindigt, hooguit een half miljoen. Dat is voorzichtig:
+een exact gemeld rond bedrag kan daardoor onzeker heten.
+
+**Routes.**
+
+- Alleen `boekjaren` in `aandeelhouders.py` maakt deze keuze, voor ESEF en SEC. Alleen Prijs leest `aanvulling`.
+- De tegel en **Bekijk bedragen** gebruiken voor `onbeslist` dezelfde zin (`verschilzin`). Herkomst toont de bronposten van de
+  gekozen winst en noemt het verslag als dat niet over het jaar zelf gaat. Dit is in de code nagegaan, niet opnieuw in het scherm of
+  in een gemaakt cijferpakket.
+- Kaart 11 houdt in elke proef winst en winst per aandeel uit één verslag.
+
+**Broncache.** Alle 40 leveringen uit `loop-65` en het register zijn met de startversie en het herstel genormaliseerd en
+geanalyseerd. Jaarcijfers en Verdienkracht, met kaart 11, zijn gelijk op het versienummer na. Ook de winsten en marges voor Prijs zijn
+gelijk, waaronder die van Shell en Sligro (−70 miljoen over 2020, uit het verslag over 2021). Buiten Sligro raakt de vergelijking
+alleen TotalEnergies, Air Liquide en LVMH; daar leveren beide routes hetzelfde verslag. De fout zelf komt in de cache dus niet voor en
+het herstel is alleen met de geconstrueerde proef aangetoond.
+
+**Controles.** `check.sh`: 391 tests geslaagd en de typecontrole schoon. `architectuur.sh`: geen schendingen.
+Eén nieuwe regressietest bewaakt de eerste, tweede en een omgekeerde variant van de derde rij.
