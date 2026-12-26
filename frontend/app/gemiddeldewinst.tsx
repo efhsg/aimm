@@ -1,9 +1,8 @@
-import { getalOfDeel } from "./koersgrafiek";
 import type { Splitsing } from "./prijshistorie";
 import type { Schaalpunt } from "./winstschaal";
 import { Winststaven, eps, staafruimte } from "./winststaven";
 import { useBreedte } from "./verdienkracht/grafieken";
-import { jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { getalOfDeel, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 

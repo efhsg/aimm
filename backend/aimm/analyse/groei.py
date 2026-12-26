@@ -7,7 +7,7 @@ eindjaar. Waar de vergelijking niet kan, blijven de bedragen staan met de reden.
 from decimal import Decimal
 
 from ..aandelensoort import voor_soort
-from .kerncijfers import GELIJK, hiaat, omzetperiode
+from .kerncijfers import GELIJK, hiaat, omzetperiode, overgang_in_woorden
 from .prijs import afrondingsmarge, andere_basis, omgerekend
 from .vergelijking import lengteverschil
 
@@ -221,7 +221,7 @@ def vergelijk(van, begin, jaar, punt, veld):
     if voorbehoud := {j: p["voorbehoud"] for j, p in ((van, begin), (jaar, punt)) if p.get("voorbehoud")}:
         uit["voorbehoud"] = {"jaren": list(voorbehoud), "tekst": next(iter(voorbehoud.values()))}
     if was <= 0 or nu <= 0:
-        return {**uit, "woorden": _in_woorden(was, nu, veld)}
+        return {**uit, "woorden": overgang_in_woorden(was, nu, *_REEKSEN[veld][1:])}
     verhouding = nu / was
     uit["groei"] = str((verhouding - 1) * 100)
     if jaar != van and (begin["afronding"] or punt["afronding"]):
@@ -262,16 +262,6 @@ def _onzekere_basis(breuk):
 
 def _activiteiten(basis):
     return "alleen de voortgezette activiteiten" if basis == _VOORTGEZET else "de hele groep"
-
-
-def _in_woorden(was, nu, veld):
-    _, winst, verlies = _REEKSEN[veld]
-    if was < 0 and nu < 0:
-        return f"{verlies} werd {'kleiner' if nu > was else 'groter'}" if nu != was else f"{verlies} bleef gelijk"
-    if was == nu:
-        return "bleef nul"
-    naam = [winst if w > 0 else verlies if w < 0 else "nul" for w in (was, nu)]
-    return f"van {naam[0]} naar {naam[1]}"
 
 
 def _tegenover(groei, omzet):

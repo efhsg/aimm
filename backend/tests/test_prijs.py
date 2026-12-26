@@ -11,9 +11,10 @@ import pytest
 
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
+from aimm.analyse.koerswinst import koers_en_winst
 from aimm.analyse.prijs import _beurswaarde, _nagerekend
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import koersreeks, per_aandeel
+from aimm.normalisatie import historie, koersreeks, per_aandeel
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
@@ -331,7 +332,8 @@ def test_alleen_een_voltooide_vervanging_met_datum_telt(zin, datum):
 def verslag(jaar, bekend, jaren, soort="SEC"):
     """Eén versie van een jaarverslag met de winst per aandeel over opeenvolgende boekjaren."""
     return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
-        "valuta": "USD", "voortgezet": False, "referentie": bekend, "soort": soort, "bekend_op": bekend, "jaren": [
+        "valuta": "USD", "voortgezet": False, "referentie": bekend, "soort": soort, "bekend_op": bekend,
+        "bekend_soort": "indiening" if soort == "SEC" else "register", "jaren": [
             {"jaar": jaar - n, "eind": f"{jaar - n}-12-31", "bedragen": {"alle": {"waarde": w}}} for n, w in enumerate(jaren)]}]}
 
 
@@ -588,3 +590,25 @@ def test_een_zoekuitkomst_uit_een_andere_levering_telt_alleen_bij_dezelfde_jaarc
     for eigen in ({"stand": "niet_gezocht", "jaarbasis": basis()}, bevestigd):
         uit = tussentijds.hergebruik(eigen, [eigen, bevestigd, nieuwste])
         assert (uit["stand"], uit["gezocht_op"]) == ("koppeling" if anders else "gevonden", "nieuw")
+
+
+def test_koers_en_winst_per_dag_volgen_het_toen_bekende_jaarverslag():
+    """De winst wisselt op de dag dat het gekozen bedrag bekend was, op de aandelenbasis van de lijn en met de wisselkoers van die dag."""
+    fout, goed = verslag(2022, "2023-03-20", ["0.06"]), verslag(2022, "2023-03-28", ["6.00"])
+    verslagen = [{**fout, "versies": fout["versies"] + goed["versies"]}, verslag(2023, "2024-03-15", ["-1.00", "6.00"]),
+                 verslag(2024, "2025-03-14", ["2.00", "-0.50", "3.00"])]
+    dagen = dict.fromkeys(["2023-03-27", "2023-03-28", "2024-03-15", "2025-03-14"], (Decimal(30), None))
+    splitsing = {"datum": "2024-06-03", "nieuw": "2", "oud": "1"}
+    jaren = historie.jaarwinsten({"per_aandeel": {"verslagen": verslagen}}, dagen, {"soort": "beurs"}, [], {"lijst": [splitsing], "tot": "2025-12-31"})
+    assert [(j["jaar"], (j["bedragen"]["alle"]["bekend"] or j["bekend"])["op"]) for j in jaren] == [(2022, "2023-03-28"), (2023, "2024-03-15"), (2024, "2025-03-14")]
+
+    vakken = [{"jaar": j["jaar"], "vanaf": b["bekend"]["op"], "bekend_soort": "indiening", "gemeld": b["waarde"], "valuta": "USD", "voortgezet": False,
+               "waarde": str(Decimal(b["waarde"]) / (2 if b["nu"]["splitsingen"] else 1))} for j in jaren for b in [j["bedragen"]["alle"]]]
+    punten = [[dag, koers] for dag, koers in zip(dagen, ("20", "30", "25", "45"))]
+    venster = {"begin": punten[1], "eind": punten[3], "verandering": "50"}
+    verloop, per = koers_en_winst(vakken, None, punten, {"3": venster, "alles": {**venster, "begin": punten[0]}}, "EUR",
+                                  {"USD": dict(zip(dagen, ("1", "1.2", "1", "1.0")))}, {"reden": "geen"})
+    assert [(dag, float(w)) for dag, w in verloop["verhoudingen"]] == [("2023-03-28", 12.0), ("2025-03-14", 22.5)]
+    assert per["3"]["leeszin"] == {"tekst": "De stijging kwam geheel uit een hogere koers / winst. De winst daalde."}
+    assert [float(per["3"][k]["waarde"]) for k in ("winst_in_koersvaluta", "koers_winst")] == [-20.0, 87.5]  # 0,8 × 1,875 = 1,5
+    assert "28 maart 2023" in per["alles"]["leeszin"]["reden"]

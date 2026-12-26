@@ -95,6 +95,10 @@ export function metTeken(waarde: number, tekst: string) {
   return waarde > 0 ? `+${tekst}` : waarde < 0 ? `${MIN}${tekst.replace(/^-/, "")}` : tekst;
 }
 
+/** Een verandering in procenten met haar richting. */
+export const verschil = (w: string, decimalen?: number) => `${metTeken(Number(w), percentage(Math.abs(Number(w)), decimalen))}%`;
+export const getalOfDeel = (w: string) => Number(w).toLocaleString("nl-NL", { maximumFractionDigits: 6 });
+
 export function bereik(jaren?: number[]) {
   if (!jaren?.length) return "";
   const [laag, hoog] = [Math.min(...jaren), Math.max(...jaren)];

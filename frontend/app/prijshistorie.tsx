@@ -1,6 +1,5 @@
-import { getalOfDeel } from "./koersgrafiek";
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
-import { dag, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { getalOfDeel, dag, jarenreeks, klein, miljoenen, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
 import type { Band } from "./winstschaal";
 import styles from "./verdienkracht.module.css";
 
@@ -33,6 +32,9 @@ export type Actueel = { datum: string;
   twaalf?: Laatste & { eind: string } };
 
 export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${getalOfDeel(s.oud)}`;
+/** Hoe een splitsing een bedrag per aandeel omrekent. */
+export const splitsstappen = (splitsingen: Splitsing[] = []) => splitsingen.map(s =>
+  `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`);
 export const berekend = (reeks: (Verhouding | undefined)[]) => reeks.some(v => v?.waarde != null);
 const getal = (w: string | number) => percentage(Number(w));
 const eps = (v?: Verhouding) => v?.winst?.waarde == null ? "\u2014" : perAandeel(v.winst.waarde, "").trim();

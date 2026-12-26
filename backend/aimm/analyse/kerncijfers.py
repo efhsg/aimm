@@ -12,6 +12,21 @@ MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augu
            "september", "oktober", "november", "december")
 
 
+def dagtekst(iso):
+    dag = date.fromisoformat(iso)
+    return f"{dag.day} {MAANDEN[dag.month - 1]} {dag.year}"
+
+
+def overgang_in_woorden(was, nu, winst="winst", verlies="verlies"):
+    """De verandering van een bedrag dat aan het begin of einde nul of negatief is: een percentage zegt dan niets."""
+    if was < 0 and nu < 0:
+        return f"{verlies} werd {'kleiner' if nu > was else 'groter'}" if nu != was else f"{verlies} bleef gelijk"
+    if was == nu:
+        return "bleef nul"
+    naam = [winst if w > 0 else verlies if w < 0 else "nul" for w in (was, nu)]
+    return f"van {naam[0]} naar {naam[1]}"
+
+
 def maandnummer(dag):
     """Doorlopend genummerde maanden: `divmod(nummer, 12)` geeft het kalenderjaar en de plaats in MAANDEN."""
     return 12 * dag.year + dag.month - 1
