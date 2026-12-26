@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–14, D1, D2 en D4–D4.3.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–15, D1, D2 en D4–D4.3.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -48,9 +48,15 @@ staat live onder **Prijs → Is de koers verdedigbaar?** De [bouwproef](../.ai/f
 vergelijkt vier scenario’s met de vereiste marge. Na een onvolledig jaar kan een
 [aantoonbaar tekort](../.ai/bugfix/tekort-na-onvolledig-jaar/report.md) nog als open verschijnen.
 
+[15 · Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md)
+staat live onder **Prijs → Welk rendement geeft deze koers mij?** De fictieve gewichten
+uit de [Ahold-proef](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/report.md) geven bij €36,52 over vijf jaar
+3,76% per jaar, een koopgrens van €28,08 en een houdgrens van €34,60. Zonder volledige
+financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzone.
+
 ## Volgorde
 
-1. Eerst 15 met de scenario’s van 14, daarna 16 en 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
+1. Eerst 16 met de scenario’s van 14, daarna 17. [Koopreden](../.ai/features/koopreden/spec.md) kan eerder met opgeslagen cijfers.
 2. Advies na 14 is om 07j later te doen. De verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
    Claude als keuze in de dialoog heeft nog geen spec.
 
@@ -251,7 +257,7 @@ voor modus 1, zichtbaar gescheiden van feiten.
 
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
-| 15 · [Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md) (gereviewd) | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
+| 15 · [Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md) (gebouwd) | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
 | 16 · Positiegrootte | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
 | 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. De kern staat in de conceptspecificatie [Waarom bezit ik dit?](../.ai/features/koopreden/spec.md), nog niet beoordeeld. |
 
