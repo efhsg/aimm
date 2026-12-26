@@ -252,11 +252,12 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
       {begin.reden && <><br/>{begin.reden}</>}</>}
     {begin.soort === "vervangen" && <>Op deze beurs staat alleen {opsomming.format(begin.eerder!)}</>}
     {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
-    {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>gnr_full_name</code>, <code>gnr_cfi_code</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS,
-      bij alle aandelen en certificaten van de onderneming. Een <code>gnr_cfi_code</code> met ES is een gewoon aandeel, met EP een preferent aandeel en met ED een certificaat.
+    {begin.opgehaald_op && <><br/>Velden <code>lei</code>, <code>mic</code>, <code>gnr_full_name</code>, <code>gnr_cfi_code</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS,
+      bij alle aandelen en certificaten waar FIRDS dezelfde LEI vermeldt als bij {isin}. Daar kan een effect van een andere onderneming tussen staan; een regel bewijst dus geen eerdere ISIN.
+      Een <code>gnr_cfi_code</code> met ES is een gewoon aandeel, met EP een preferent aandeel en met ED een certificaat.
       <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
         // Dezelfde regels als Ophalen opvraagt: elk aandeel en certificaat met de LEI van dit ISIN, ook wat Normalisatie uitsluit.
         q: `{!join from=lei to=lei}isin:${isin}`, fq: "gnr_cfi_code:(ES* OR EP* OR ED*) AND latest_received_flag:1",
-        fl: "isin,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", sort: "isin asc,mic asc", rows: "5000", wt: "json" })}`}
+        fl: "isin,lei,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", sort: "isin asc,mic asc", rows: "5000", wt: "json" })}`}
         target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p></>;
 }

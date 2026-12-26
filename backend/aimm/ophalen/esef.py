@@ -25,8 +25,9 @@ def effect(isin: str, **opties) -> Antwoord:
 
 
 def handel(isin: str, **opties) -> Antwoord:
-    """De FIRDS-regels van alle aandelen en certificaten van de onderneming bij dit ISIN: per handelsplaats de eerste
-    en de laatste handelsdag, ook van een vervallen ISIN. Zonder LEI in FIRDS alleen het antwoord bij het ISIN."""
+    """De FIRDS-regels van alle aandelen en certificaten met dezelfde LEI als dit ISIN: per handelsplaats de eerste
+    en de laatste handelsdag, ook van een vervallen ISIN. FIRDS kan die LEI ook bij een effect van een andere onderneming
+    vermelden. Zonder LEI in FIRDS alleen het antwoord bij het ISIN."""
     antwoord = effect(isin, **opties)
     if antwoord.inhoud is None:
         return antwoord

@@ -69,3 +69,29 @@ FIRDS-link, bij de verhandelde eenheid in [prijstabel.tsx](../../../frontend/app
 - ESMA vult zijn index nog. Shell gaf 40 regels, tegen 245 in de opgeslagen levering, en de regels op XAMS ontbreken nog.
   Dat valt onder [het open punt over Shell](../shell-lange-lijn-wacht-op-firds/report.md).
 - Er is geen test toegevoegd: de link raakt geen cijfer en is met één klik te controleren.
+
+### Herstel van R1-F1: een LEI bij FIRDS is geen bewijs van de onderneming
+
+Dit vervangt hierboven de omschrijving “alle aandelen en certificaten van de onderneming”.
+
+**Oorzaak.** De toelichting nam aan dat elk effect met dezelfde LEI van de onderneming zelf is. FIRDS vermeldt de LEI van
+Shell ook bij BERENDSEN (`GB00B0F99717`, `ESVUFR`), een gewoon aandeel van een ander bedrijf. De belegger kon daar een
+eerder aandeel van Shell in zien.
+
+**Herstel.**
+
+- De regel boven de link noemt nu alle aandelen en certificaten waar FIRDS dezelfde LEI vermeldt als bij het ISIN. Hij
+  zegt dat daar een effect van een andere onderneming tussen kan staan en dat een regel geen eerdere ISIN bewijst.
+- De link vraagt ook `lei` op. Zo is de koppeling in het antwoord zelf te zien. De brede vraag is gelijk gebleven.
+- De beschrijving van `handel` in [esef.py](../../../backend/aimm/ophalen/esef.py) deed dezelfde aanname en is aangepast.
+  De opvraag zelf is niet gewijzigd.
+
+**Bewijs van 27 december 2026.** `Beginbron` is opnieuw gerenderd voor de negen noteringen in de app en elke link is bij
+ESMA geopend. Elke regel had een CFI-code en per notering stond er één LEI in het antwoord. Bij Shell staan BERENDSEN en
+de LEI `21380068P1DRHMJ8KU70` in dezelfde regel. De tekst boven de veldenregel is gelijk aan die van de startversie.
+`scripts/check.sh` (457 tests en TypeScript) en `scripts/architectuur.sh` zijn groen.
+
+**Doorwerking.** In de opgeslagen antwoorden van de negen noteringen staat BERENDSEN niet op XAMS. AIMM noemt het bij Shell
+dan ook niet als eerdere ISIN. De regel geldt voor elke notering, want alle links komen uit `Beginbron`.
+
+**Grens.** ESMA antwoordde soms pas na meer dan tien seconden. Drie links lukten daardoor pas bij herhaling.
