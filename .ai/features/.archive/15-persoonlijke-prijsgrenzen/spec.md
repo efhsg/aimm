@@ -1,11 +1,11 @@
 # 15 · Persoonlijke prijsgrenzen
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
 Welk jaarrendement volgt uit de koers en mijn verwachtingen? Op **Prijs** zie ik
-bij de vier scenario’s van [14](../.archive/14-economische-waarde/spec.md) de koers,
+bij de vier scenario’s van [14](../14-economische-waarde/spec.md) de koers,
 mijn koop- en houdgrens en de modelzone naast elkaar. Ik kan van elke grens
 terug naar de ontvangsten per aandeel, mijn horizon, gewichten en normen.
 Werk in de roadmap ‘Pagina’s per aandeel’ bij zodat stap 15 bij Prijs staat
@@ -56,11 +56,11 @@ geen handelingsadvies.
 
 ## Rekenafspraken en grenzen
 
-Volg het [rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md) A.6 en
-A.8–A.10 en het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md).
+Volg het [rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md) A.6 en
+A.8–A.10 en het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md).
 Gebruik de ongeronde paden van 14, met hun financieringsbeperkingen. Geen nieuwe
-bron of wijziging van historische bedragen. Volg de [architectuur](../../../CLAUDE.md#architectuur)
-en het [ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij.
+bron of wijziging van historische bedragen. Volg de [architectuur](../../../../CLAUDE.md#architectuur)
+en het [ontwerp](../../../../docs/ontwerp/design.md). Werk het ontwerp bij.
 
 - Bij horizon H vóór het laatste modeljaar N is de vervolgwaarde op H de som
   van de latere uitkeringen en de resterende eindwaarde, teruggerekend naar H
@@ -98,7 +98,7 @@ en het [ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij.
 
 ## Bronproef
 
-Op 26 december 2026 via Opslag met AD.AS en de [vaste proefinvoer van 14](../.archive/14-economische-waarde/spec.md#bronproef)
+Op 26 december 2026 via Opslag met AD.AS en de [vaste proefinvoer van 14](../14-economische-waarde/spec.md#bronproef)
 op `8cb9586`. Omzet 92.352 en kas 3.605 miljoen EUR uit 2025 als startschattingen.
 Proefkoers €36,52 op 24 december 2026, 873 miljoen aandelen. Kosten eigen vermogen
 8,33784%. Onderstaande gewichten zijn uitsluitend fictieve proefinvoer uit voorbeeld 4
