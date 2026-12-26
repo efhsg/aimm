@@ -21,7 +21,7 @@ Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/
 [07i · Gemiddelde winst per aandeel](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) staat live op **Prijs**.
 De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boekjaar.
 Het [bouwverslag](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md) beschrijft de bronkeuze.
-Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/afronding-winst-uit-eigen-verslag/report.md) de richting te stellig maken.
+Bij gelijk gemelde winsten kan een [andere afrondingsmarge](../.ai/bugfix/.archive/afronding-winst-uit-eigen-verslag/report.md) de richting te stellig maken.
 
 [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) staat live via **Vergelijk met…**.
 Shell toont een geschatte 105% kas tegenover winst. Bij TotalEnergies blijft de conclusie bij 112% open.
