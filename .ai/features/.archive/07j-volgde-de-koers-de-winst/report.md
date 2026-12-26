@@ -125,7 +125,7 @@ UnitedHealth, Walmart, Micron, Bank of America) de hele uitkomst van Prijs en de
   verversing en loopt Companyfacts nog achter, dan telt de oude winst weer door en kan de leeszin de koersverandering ten onrechte aan winst
   toeschrijven (R4-F1). Dit is alleen nagebootst; een volgende verversing waarin de SEC het verslag wel noemt, herstelt het. De oorzaak zit op twee
   plekken in de code: `prijsreeks` weegt alleen nieuwere leveringen mee, en `beoordeel` in Opruimen bewaart op `main` een oudere levering niet om dit
-  bewijs. Het herstel volgt apart in het bugfixrapport `.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md` op `main`.
+  bewijs. Het herstel volgt apart in het bugfixrapport `.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md` op `main`.
 - De tegel koers / winst volgt de regels van 07 en rekent met het laatste gelezen jaarverslag. In beide nagespeelde verversingen kan zij dus nog een
   uitkomst op de vorige jaarwinst tonen, terwijl de kaart open is.
 - Bij Bank of America en Ford blijft koers / winst over de toegevoegde oudere jaren open, omdat een later verslag een ander bedrag noemt (regel 07b).

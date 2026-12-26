@@ -72,11 +72,11 @@ koers / winst van 9,8 naar 14,6, boven de strook van 6,4 tot 11,3 over vijf jaar
 beschrijft de proef bij elf ondernemingen en de grenzen. Langere perioden blijven open tot de jaarcijfers van een aandeel opnieuw zijn opgehaald.
 Een [kleine herziening van de winst per aandeel](../.ai/bugfix/.archive/kleine-herziening-maakt-aandelenbasis-onzeker/report.md) maakt de aandelenbasis niet meer onzeker.
 Bij Bank of America toont de kaart over 1 jaar nu winst van 3,21 naar 3,81 USD en koers / winst van 17,5 naar 12,5. Shell bleef gelijk.
-Eén punt wacht als bugfix: bij [twee haperende SEC-bronnen](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md) kan de oude winst doortellen (alleen nagebootst).
+Eén punt wacht als bugfix: bij [twee haperende SEC-bronnen](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) kan de oude winst doortellen (alleen nagebootst).
 
 ## Volgorde
 
-1. Na 07j wacht één bugfixrapport: [haperende SEC-bron](../.ai/bugfix/oude-winst-bij-haperende-sec-bron/report.md).
+1. Na 07j wacht één bugfixrapport: [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md).
    Claude als keuze in de dialoog heeft nog geen spec.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
 
