@@ -3,7 +3,7 @@
 ## Symptoom
 
 De kaart “Volgde de koers de winst?” uit
-[07j](../../features/07j-volgde-de-koers-de-winst/spec.md) laat de winst van
+[07j](../../features/.archive/07j-volgde-de-koers-de-winst/spec.md) laat de winst van
 het vorige boekjaar doortellen in één nagebootst geval. De SEC-lijst met
 indieningen noemde het nieuwe jaarverslag al, maar ontbreekt bij een volgende
 verversing, terwijl de jaarfeiten in Companyfacts nog achterlopen. De kaart
@@ -12,7 +12,7 @@ Volgens de spec hoort het nieuwe boekjaar vanaf de indieningsdag een open vak
 te krijgen.
 
 Geen echte levering in de gedeelde broncache toont dit. De review van
-[AIMM #227](../../features/07j-volgde-de-koers-de-winst/report.md) vond het
+[AIMM #227](../../features/.archive/07j-volgde-de-koers-de-winst/report.md) vond het
 met een nagebootste proef (R4-F1, eerder R3-F1). De tegel koers / winst toont
 in dat geval dezelfde oude winst, dus de pagina spreekt zichzelf niet tegen.
 Na een volgende geslaagde verversing herstelt het vanzelf.

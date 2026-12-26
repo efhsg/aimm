@@ -1,6 +1,6 @@
 # 07j · Volgde de koers de winst?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -33,13 +33,13 @@ bedrag en de toegepaste splitsingsfactor.
 
 Deze stap vervangt het voorstel in de roadmap dat de winst in groepswinst en
 aantal aandelen splitste, vanaf elk boekjaareinde. Die splitsing staat al bij
-[11 · Kapitaalallocatie](../.archive/11-kapitaalallocatie/spec.md). De
+[11 · Kapitaalallocatie](../11-kapitaalallocatie/spec.md). De
 periodekeuze van de kaart toont de verschillende beginpunten.
 
 ## Wat de kaart toont
 
-Alles uit [07a](../.archive/07a-koersverloop/spec.md) en
-[07e](../.archive/07e-uitkering-in-de-prijs/spec.md) blijft: de laatste
+Alles uit [07a](../07a-koersverloop/spec.md) en
+[07e](../07e-uitkering-in-de-prijs/spec.md) blijft: de laatste
 slotkoers, de periodekeuze met één jaar als begin, de verandering zonder en met
 dividend, splitsingen, het begin van de notering, **Bekijk bedragen** en
 Herkomst. Nieuw is:
@@ -93,18 +93,18 @@ de wisselkoers. Koers / winst daalde.”
 
 Een getal dat afgerond 0,0% is, telt als gelijk gebleven; de bouwer kiest de
 zin die dan klopt. De schetsen voor
-[1 jaar](../../../docs/ontwerp/prijs-07j/totalenergies-1-jaar.html) en
-[3 jaar](../../../docs/ontwerp/prijs-07j/totalenergies-3-jaar.html) tonen de vorm.
+[1 jaar](../../../../docs/ontwerp/prijs-07j/totalenergies-1-jaar.html) en
+[3 jaar](../../../../docs/ontwerp/prijs-07j/totalenergies-3-jaar.html) tonen de vorm.
 
 ## Welke winst telt
 
 - Gebruik de jaarwinst per aandeel en de voorbehouden uit
-  [07](../.archive/07-huidige-prijs/spec.md). Bij een splitsing gebruikt de
+  [07](../07-huidige-prijs/spec.md). Bij een splitsing gebruikt de
   kaart de bestaande omrekening van Normalisatie naar de aandelenbasis van
   de koerslijn zodra die aantoonbaar is. Waar de tegel en de kaart voor
   dezelfde dag koers / winst op de jaarwinst tonen, zijn die waarden gelijk.
 - Per boekjaar geldt de keuze van Normalisatie uit
-  [07b](../.archive/07b-prijs-in-perspectief/spec.md). Bij tegenstrijdige
+  [07b](../07b-prijs-in-perspectief/spec.md). Bij tegenstrijdige
   versies telt alleen het bedrag dat het volgende verslag op dezelfde
   aandelenbasis bevestigt. Zonder uitsluitsel blijft dat jaar open met de reden.
   Een latere bevestiging verschuift de begindag van het gekozen bedrag niet.
@@ -126,7 +126,7 @@ zin die dan klopt. De schetsen voor
   gedeeld door de beginwaarde.
 - Geen tussentijdse winst in deze stap. Begin en einde gebruiken zo een winst
   van vergelijkbare leeftijd. Toont de tegel koers / winst een winst over de
-  laatste twaalf maanden uit [07d](../.archive/07d-winst-sinds-het-jaarverslag/spec.md),
+  laatste twaalf maanden uit [07d](../07d-winst-sinds-het-jaarverslag/spec.md),
   dan verwijst het laatste vak van de strook daarnaar.
 
 ## Als de vergelijking niet kan
@@ -150,9 +150,9 @@ bestaat koers / winst.
 
 ## Grenzen
 
-Volg het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md), het
-[kengetallenonderzoek](../../../docs/onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal)
-en het [ontwerp](../../../docs/ontwerp/design.md). Werk het ontwerp bij: de
+Volg het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md), het
+[kengetallenonderzoek](../../../../docs/onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal)
+en het [ontwerp](../../../../docs/ontwerp/design.md). Werk het ontwerp bij: de
 koerskaart krijgt een strook met jaarwinsten en een grafiek van koers / winst.
 
 Analyse berekent koers / winst per dag, de vakken en de grenzen van de grijze
