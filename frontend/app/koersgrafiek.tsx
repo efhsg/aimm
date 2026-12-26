@@ -20,11 +20,20 @@ type Dividendreeks = { lijst?: { datum: string; waarde: string; valuta: string }
 export type Verloop = { punten: Punt[]; splitsingen: Splitsing[]; grenzen: Grens[]; perioden: Record<string, Venster>; dividend?: Dividendreeks;
   /** Ontbreekt in een gesprek dat vóór stap 07j is vastgelegd. */
   winst?: Winstverloop };
+type Wisselverslag = { boekjaar: number; referentie: string; bekend_op: string; bekend_soort: string; goedgekeurd?: string;
+  feit?: { link?: string | null; begrip: string } };
+/** Een dag waarop het aandeel op deze beurs een nieuwe ISIN kreeg. Met `een_op_een` loopt de lijn door, met `reden` niet. */
+type Wissel = { datum: string; laatste: string; eerder: string[]; vanaf: string;
+  winst?: { jaar: number; valuta: string; van: string; naar: string }; voor?: Wisselverslag; na?: Wisselverslag;
+  een_op_een?: { soorten: string[]; citaat: string; verslag: number; referentie: string; link?: string | null };
+  reden?: { soort: string; datum?: string; nieuw?: string; oud?: string } };
 export type Begin = {
-  soort: "beurs" | "wisseling" | "verslag" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
+  soort: "beurs" | "voorganger" | "wisseling" | "verslag" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
   handelsplaatsen?: number; eerder?: string[]; reden?: string; opgehaald_op?: string;
   /** Uit het jaarverslag, als FIRDS geen datum geeft. */
   citaat?: string; referentie?: string; link?: string | null;
+  /** De bewezen ISIN-wissels, de nieuwste eerst, en de eerste zonder bewijs. */
+  doorloop?: Wissel[]; wissel?: Wissel;
 };
 
 const KEUZES = [["alles", "Alles"], ["10", "10 jaar"], ["5", "5 jaar"], ["3", "3 jaar"], ["1", "1 jaar"]] as const;
@@ -48,6 +57,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
   const { verandering, dividend: met } = venster;
   const dividenden = dividendenIn(verloop, venster);
   const uitleg = keuze === "alles" || venster.korter ? verloop.grenzen.map(g => grenstekst(g, begin)) : [];
+  const wissels = (begin.doorloop ?? []).filter(w => w.datum > venster.begin[0]).map(doorlooptekst);
   const splitsingen = verloop.splitsingen.filter(s => s.datum > venster.begin[0]);
   const onbevestigd = begin.soort === "onbevestigd" && <><strong>Let op.</strong> De koersverandering betreft de getoonde reeks. Het begin van
     deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen.</>;
@@ -60,6 +70,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
       <Koerswinsttekst verloop={verloop} venster={verloop.perioden[naam]!} valuta={valuta}/>
       {verloop.perioden[naam]!.korter && <div>{korter(naam, verloop.grenzen.length > 0)}</div>}</li>)}</ul>
     {onbevestigd && <p>{onbevestigd}</p>}
+    {begin.doorloop?.map(w => <p key={w.datum}>{doorlooptekst(w)}</p>)}
     {verloop.grenzen.map(g => <p key={g.soort + g.vanaf}>{grenstekst(g, begin)}</p>)}
     <Toelichting verloop={verloop} venster={verloop.perioden.alles!} valuta={valuta} datum={datum} twaalf={twaalf} vereist={vereist}/>
   </>;
@@ -81,7 +92,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
       {met?.reden && <p><strong>Verandering met dividend open.</strong> {met.reden}</p>}
       {verandering != null && onbevestigd && <p>{onbevestigd}</p>}
       {venster.korter && <p>{korter(keuze, uitleg.length > 0)}</p>}
-      {uitleg.map(tekst => <p key={tekst}>{tekst}</p>)}
+      {[...wissels, ...uitleg].map(tekst => <p key={tekst}>{tekst}</p>)}
       <Toelichting verloop={verloop} venster={venster} valuta={valuta} datum={datum} twaalf={twaalf} vereist={vereist}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van koers, jaarwinst en koers / winst</span></summary>
@@ -145,8 +156,48 @@ const metDividend = (verloop: Verloop, venster: Venster, valuta: string) => {
     ? `${verschil(met.verandering)} met ${perAandeel(met.som, valuta)} dividend` : "geen dividend in deze periode");
 };
 
+const BEKEND: Record<string, string> = { publicatie: "gepubliceerd op", register: "in het register sinds", indiening: "ingediend bij de SEC op" };
+const bekendOp = (v: Wisselverslag) => `${BEKEND[v.bekend_soort] ?? "bekend op"} ${dag(v.bekend_op)}`;
+const verwerktOp = (v: Wisselverslag) => v.goedgekeurd ? `goedgekeurd op ${dag(v.goedgekeurd)}` : bekendOp(v);
+
+/** Waarom de lijn over een nieuwe ISIN doorloopt. */
+function doorlooptekst({ datum, laatste, eerder, winst, voor, na, een_op_een: omruil }: Wissel) {
+  const [van, naar] = [winst!.van, winst!.naar].map(w => perAandeel(w, winst!.valuta, 8));
+  const gelijk = Number(winst!.van) === Number(winst!.naar);
+  const soorten = omruil!.soorten.every(s => /^[A-Z]$/.test(s)) && omruil!.soorten.length > 0
+    ? `${omruil!.soorten.slice(0, -1).map(s => `${s}-`).join(", ")}${omruil!.soorten.length > 1 ? " of " : ""}${omruil!.soorten.at(-1)}-aandeel` : "oud aandeel";
+  return `De lijn loopt door over de ISIN-wissel van ${dag(datum)}. Het jaarverslag over ${voor!.boekjaar}, ${bekendOp(voor!)}, en het jaarverslag over ${
+    na!.boekjaar}, ${verwerktOp(na!)}, melden over ${winst!.jaar} ${gelijk ? `dezelfde verwaterde winst per aandeel: ${van}` : `vrijwel dezelfde verwaterde winst per aandeel: ${van} en ${naar}`
+    }. Volgens het verslag over ${omruil!.verslag} werd elk ${soorten} één ${/\bone\s+(new\s+)?(ordinary|common)\b/i.test(omruil!.citaat) ? "gewoon" : "nieuw"} aandeel. Tot en met ${
+    dag(laatste)} handelde het aandeel op deze beurs onder ISIN ${opsomming.format(eerder)}.`;
+}
+
+/** Waarom de lijn bij een nieuwe ISIN begint, of undefined als er geen twee verslagen zijn om te vergelijken. */
+function wisselreden({ reden, winst, voor, na }: Wissel) {
+  const bedrag = (w: string) => perAandeel(w, winst!.valuta, 8);
+  const gelijk = () => `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} wel een vergelijkbare verwaterde winst per aandeel`;
+  switch (reden?.soort) {
+    case "winst": return `Het jaarverslag over ${na!.boekjaar} meldt over ${winst!.jaar} een andere verwaterde winst per aandeel (${bedrag(winst!.naar)}) dan het verslag over ${
+      voor!.boekjaar} (${bedrag(winst!.van)}). Oudere koersen zijn daarom niet vergelijkbaar en tellen niet mee.`;
+    case "afronding": return `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} een verwaterde winst per aandeel van ${bedrag(winst!.van)} en ${
+      bedrag(winst!.naar)}. Die bedragen sluiten een andere verhouding dan één op één niet uit. Oudere koersen tellen daarom niet mee.`;
+    case "per_soort": return "De onderneming meldt de winst per soort aandeel. Daarmee staat niet vast dat elk oud aandeel één nieuw aandeel werd; oudere koersen tellen niet mee.";
+    case "splitsing": return `${gelijk()}, maar EODHD meldt rond die dag een omruil van ${getalOfDeel(reden.oud!)} oude in ${getalOfDeel(reden.nieuw!)} nieuwe aandelen (${
+      dag(reden.datum!)}). Oudere koersen tellen daarom niet mee.`;
+    case "splitsingshistorie": return `${gelijk()}, maar de splitsingshistorie dekt die dag niet. Oudere koersen tellen daarom niet mee.`;
+    case "onbevestigd": return `${gelijk()}, maar AIMM vindt geen uitdrukkelijke bevestiging dat elk oud aandeel één nieuw aandeel werd. Oudere koersen tellen daarom niet mee.`;
+  }
+}
+
 /** Waarom de lijn later begint dan de geleverde koersen. */
 function grenstekst(g: Grens, begin: Begin) {
+  if ((g.soort === "beurs" || g.soort === "voorganger") && begin.wissel) {
+    const reden = wisselreden(begin.wissel);
+    if (reden || g.soort === "voorganger") return `De lijn begint op ${dag(g.vanaf)}: ${g.vanaf === begin.wissel.datum ? "die dag" : `op ${dag(begin.wissel.datum)}`
+      } kreeg het aandeel een nieuwe ISIN. ${reden ?? "Oudere koersen zijn niet aantoonbaar vergelijkbaar en tellen niet mee."}`;
+  }
+  if (g.soort === "voorganger") return `De lijn begint op ${dag(g.vanaf)}. De handel onder ISIN ${opsomming.format(begin.doorloop!.at(-1)!.eerder)} op deze beurs begon op ${
+    dag(begin.vanaf!)}; dat koersen van een eerdere notering daarmee vergelijkbaar zijn, is niet aangetoond.`;
   const oud = begin.eerder && `ISIN ${opsomming.format(begin.eerder)}`;
   if (g.soort === "beurs") return `De lijn begint op ${dag(g.vanaf)}: de handel onder deze ISIN op deze beurs begon op ${
     dag(begin.vanaf!)}. Oudere koersen horen bij een eerder effect en tellen niet mee.`;
@@ -165,8 +216,15 @@ function grenstekst(g: Grens, begin: Begin) {
 
 /** Waaruit het begin van de notering blijkt. */
 export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
-  return <p><strong>Begin van de notering</strong><br/>
+  const wissels = [...begin.doorloop ?? [], ...begin.wissel ? [begin.wissel] : []];
+  return <>{wissels.filter(w => w.winst).map(w => <p key={w.datum}><strong>ISIN-wissel van {dag(w.datum)}</strong>
+    {([[w.voor!, w.winst!.van, bekendOp(w.voor!)], [w.na!, w.winst!.naar, verwerktOp(w.na!)]] as const).map(([v, bedrag, moment]) => <span key={v.referentie}>
+      <br/>Verwaterde winst per aandeel over {w.winst!.jaar}: {perAandeel(bedrag, w.winst!.valuta, 8)}, uit het jaarverslag over {v.boekjaar}, {moment}
+      <br/><code>{v.feit?.begrip}</code> in {v.referentie}{v.feit?.link && <> · <a href={v.feit.link} target="_blank" rel="noopener noreferrer">open de publicatie</a></>}</span>)}
+    {w.een_op_een && <><br/>“{w.een_op_een.citaat}”<br/>Uit {w.een_op_een.referentie}{w.een_op_een.link && <> · <a href={w.een_op_een.link}
+      target="_blank" rel="noopener noreferrer">open de publicatie</a></>}</>}</p>)}<p><strong>Begin van de notering</strong><br/>
     {begin.soort === "beurs" && <>Eerste handelsdag {dag(begin.vanaf!)} op <code>{begin.mic}</code></>}
+    {begin.soort === "voorganger" && <>De eerdere notering op <code>{begin.mic}</code> begon op {dag(begin.vanaf!)}</>}
     {begin.soort === "wisseling" && <>{opsomming.format(begin.eerder!)} eindigde en {isin} begon op {begin.handelsplaatsen} handelsplaatsen,
       op {dag(begin.datum!)}. Deze beurs zelf staat er niet bij</>}
     {begin.soort === "verslag" && <>Vervanging van aandelen op {dag(begin.datum!)}: “{begin.citaat}”
@@ -176,7 +234,7 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
     {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
     {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS.
       <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
-        q: `isin:(${[isin, ...begin.eerder ?? []].join(" OR ")}) AND latest_received_flag:1${begin.mic ? ` AND mic:${begin.mic}` : ""}`,
+        q: `isin:(${[isin, ...begin.eerder ?? [], ...wissels.flatMap(w => w.eerder)].join(" OR ")}) AND latest_received_flag:1${begin.mic ? ` AND mic:${begin.mic}` : ""}`,
         fl: "isin,mic,mrkt_trdng_start_date,mrkt_trdng_trmination_date", rows: "500", wt: "json" })}`}
-        target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p>;
+        target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p></>;
 }

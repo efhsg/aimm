@@ -261,7 +261,7 @@ class Winsten:
         if volgende is None:
             return False
         versie, waarde, _ = self._kies(volgende, jaar, soort)
-        return waarde is not None and (self._gelijk(opgave, (versie, waarde)) or self._klein_herzien(self.paren(i, volgende, soort), 1))
+        return waarde is not None and (self._gelijk(opgave, (versie, waarde)) or self.klein_herzien(self.paren(i, volgende, soort), 1))
 
     def _herzien(self, i, jaar, soort, opgave):
         """Het andere bedrag dat het volgende verslag over dit jaar onder hetzelfde begrip meldt, een splitsing daargelaten, of None."""
@@ -307,13 +307,17 @@ class Winsten:
         met een passend bedrag in strijd zijn: de `andere` verhoudingen en wat een niet passend bedrag zelf aanwijst. Is die uitgesloten,
         dan is het niet passende bedrag herzien. Een afwijking binnen de afronding wijst niets anders aan. Zonder passend bedrag volstaat
         een kleine herziening."""
-        if self._klein_herzien(paren, verhouding):
+        if self.klein_herzien(paren, verhouding):
             return True
         passend = [p for p in paren if self._past(p, verhouding)]
         wijst_op = [x / y / f for p in paren if not self._past(p, verhouding, ruim=True) for (_, x), (_, y) in [p[1:]] if x * y > 0 for f in self._factoren(p)]
         return bool(passend) and all(any(not self._past(p, ander, ruim=True) for p in passend) for ander in [*andere, *wijst_op] if ander != verhouding)
 
-    def _klein_herzien(self, paren, verhouding):
+    def verschilt(self, paren):
+        """Of een van de paren ook binnen de afronding geen kleine herziening kan zijn."""
+        return not all(_wijkt_klein_af(x, y, f) for p in paren for (_, x), (_, y) in [p[1:]] for f in self._factoren(p))
+
+    def klein_herzien(self, paren, verhouding=1):
         """Of elk bedrag hooguit een kleine herziening kan zijn en de bedragen samen elke grotere wijziging uitsluiten. Een wijziging van de
         aandelenbasis raakt alle jaren gelijk: alleen een verhouding die binnen de afronding van elk paar valt, blijft dus mogelijk."""
         if not paren or any(len(self._factoren(p)) > 1 for p in paren):

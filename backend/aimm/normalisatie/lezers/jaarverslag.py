@@ -1,5 +1,6 @@
 """Het volledige ESEF-jaarverslag als tekst: wat de onderneming zegt over de soorten aandelen die uitstaan, en of zij
-haar aandelen op een genoemde dag door andere verving.
+haar aandelen op een genoemde dag door andere verving, of elk oud aandeel toen één nieuw aandeel werd, en wanneer de
+jaarrekening is goedgekeurd.
 
 Alleen een uitdrukkelijke verklaring in de tegenwoordige tijd telt. Eén klasse gewone aandelen sluit alleen andere
 gewone klassen uit; daarnaast moet een tabel over het geplaatste kapitaal op het verslageinde gewone aandelen als enige
@@ -37,8 +38,18 @@ _VERVANGEN = re.compile(r"\b(?:assimilation|unification|reclassification|consoli
                         + _EFFECT + r"\s+(?:were|was)\s+(?:\w+\s+)?(?:assimilated|unified|reclassified|consolidated|converted|exchanged|replaced)\s+"
                         r"(?:into|for|by)\s+(?:one|a|the|new|\d+)\b[^.]{0,60}?(?:\bclass\b|" + _EFFECT + ")", re.I)
 _VOLTOOID = re.compile(r"\b(?:completed|effected|implemented|became\s+effective|took\s+effect|was|were)\b", re.I)
-_GEEN_VERVANGING = re.compile(r"\b(?:may|might|could|would|will|if|propos\w+|authori[sz]\w+|options?|awards?|bonds?|notes?|treasury|subsidiar\w+|"
+# "May" gevolgd door een cijfer is de maand.
+_GEEN_VERVANGING = re.compile(r"\b(?:may(?!\s+\d)|might|could|would|will|if|propos\w+|authori[sz]\w+|options?|awards?|bonds?|notes?|treasury|subsidiar\w+|"
                               r"bearer|registered)\b", re.I)
+# Elk genoemd oud aandeel werd precies één nieuw aandeel; `soorten` somt de oude soorten op.
+_EEN_OUD = r"each\s+(?!and\b)(?:[\w-]+\s+){0,3}?share(?!s)\b"
+_EEN_OP_EEN = re.compile(r"\b(?P<soorten>" + _EEN_OUD + r"(?:(?:\s*,\s*|\s*,?\s+and\s+)" + _EEN_OUD + r")*)\s+(?:[\w-]+\s+){0,4}?(?:into|for|by)\s+"
+                         r"one\s+(?:new\s+)?(?:(?:ordinary|common)\s+)?share(?!s)\b", re.I)
+_OUDE_SOORT = re.compile(r"each\s+(.*?)\s*share\b", re.I | re.S)
+# Een breuk, een getal of een uitkering naast het nieuwe aandeel maakt de omruil geen zuivere één op één.
+_NIET_ZUIVER = re.compile(r"\d|%|\band\s+(?:one|an?)\b|\b(?:cash|capital|repayment|payment|consideration|plus|fraction\w*|warrants?|half|third|quarter|tenth|hundred\w*|thousand\w*)\b", re.I)
+_GOEDGEKEURD = re.compile(r"\bFinancial\s+Statements\s+(?:were|have\s+been)\s+(?:approved\s+and\s+)?authori[sz]ed\s+for\s+(?:issue|issuance|publication)\b"
+                          r"[^.]{0,120}?\bon\s+(?=[A-Z0-9])", re.I)
 _KLASSENKOP = re.compile(r"(?i)(?:share class|class(?:es)? of shares?)")
 _KOPCEL = re.compile(rb"(?i)>\s*(?:share\s+class|class(?:es)?\s+of\s+shares?)\s*<")
 _KAPITAAL = re.compile(r"(?i)\b(?:issued\s+)?share\s+capital\b")
@@ -77,16 +88,22 @@ class Verklaringen(NamedTuple):
     """Wat één jaarverslag over de aandelen verklaart; None waar het niets herkenbaars zegt."""
     klassen: Klassen | None
     vervanging: dict | None
+    een_op_een: list
+    goedgekeurd: str | None
 
 
 def verklaringen(pakket, eind):
     """De verklaringen over de aandelen in het jaarverslag in dit pakket; `eind` is het verslageinde."""
     klassen = vervanging = None
+    omruil, goedgekeurd = [], []
     for pad, html in verslagen(pakket):
         tekst = _tekst(html)
         klassen = klassen or _klassen(pad, html, tekst, eind)
         vervanging = max(filter(None, (vervanging, _vervanging(tekst))), key=lambda v: v["datum"], default=None)
-    return Verklaringen(klassen, vervanging)
+        omruil += _een_op_een(tekst)
+        goedgekeurd += _goedgekeurd(tekst)
+    # Noemt het verslag meer goedkeuringsdagen, dan bewijst alleen de eerste wat elke jaarrekening erin kon verwerken.
+    return Verklaringen(klassen, vervanging, omruil, min(goedgekeurd, default=None))
 
 
 def _zin(tekst, begin, eind):
@@ -108,6 +125,22 @@ def _vervanging(tekst):
             ervoor = [dag for plek, dag in dagen if plek < kern]
             gevonden.append({"datum": ervoor[-1] if ervoor else dagen[0][1], "citaat": zin})
     return max(gevonden, key=lambda v: v["datum"], default=None)
+
+
+def _een_op_een(tekst):
+    """Elke voltooide omruil van één oud in één nieuw aandeel als datum, oude soorten en citaat."""
+    uit = []
+    for m in _EEN_OP_EEN.finditer(tekst):
+        zin = _schoon(_zin(tekst, m.start(), m.end()))
+        dagen = {dag for d in _MOMENT.finditer(zin) if (dag := _dag(d))}
+        if len(zin) < 600 and len(dagen) == 1 and _VOLTOOID.search(zin) and not _GEEN_VERVANGING.search(zin) and not _NIET_ZUIVER.search(_MOMENT.sub("", zin)):
+            uit.append({"datum": dagen.pop(), "soorten": list(dict.fromkeys(map(_schoon, _OUDE_SOORT.findall(m["soorten"])))), "citaat": zin})
+    return uit
+
+
+def _goedgekeurd(tekst):
+    """De dagen waarop een jaarrekening in dit verslag voor publicatie is goedgekeurd."""
+    return [dag for m in _GOEDGEKEURD.finditer(tekst) if (d := _MOMENT.match(tekst, m.end())) and (dag := _dag(d))]
 
 
 def _dag(moment):

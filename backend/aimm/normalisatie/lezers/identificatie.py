@@ -170,7 +170,11 @@ def handel(inhoud):
         if moment and not moment.startswith("9999"):
             return datetime.fromisoformat(moment).astimezone(ZoneInfo("Europe/Amsterdam")).date()
 
-    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), start, dag(r.get("mrkt_trdng_trmination_date")))
+    def laatste(moment):
+        # Het einde van een handelsdag staat er als 23:59:59; omgerekend naar Amsterdam zou dat de dag erna zijn.
+        return datetime.fromisoformat(moment).date() if moment and not moment.startswith("9999") else None
+
+    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), start, laatste(r.get("mrkt_trdng_trmination_date")))
             for r in _firdsregels(inhoud) if r.get("mic") and (start := dag(r.get("mrkt_trdng_start_date")))]
 
 

@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 30
+PRIJSVERSIE = 31
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -646,6 +646,7 @@ def _zonder_koers(grens, eind):
     vanaf = _dag(grens["vanaf"])
     return {
         "beurs": f"De huidige notering begon op {vanaf}, na het einde van dit boekjaar.",
+        "voorganger": f"De eerdere notering op deze beurs begon op {vanaf}, na het einde van dit boekjaar.",
         "wisseling": f"De huidige notering is pas vanaf {vanaf} bevestigd, na het einde van dit boekjaar.",
         "verslag": f"De aandelen zijn door andere vervangen. Koersen tellen pas vanaf {vanaf}, na het einde van dit boekjaar.",
         "vervangen": "Op deze beurs is eerder een andere ISIN verhandeld en de dag van de wisseling is niet bekend.",

@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
-from . import historie, koersreeks, rente
+from . import historie, koersreeks, rente, wissel
 from .lezers import identificatie as lezer
 from .lezers.prijs import dagkoersen, dividenden, slotkoersen, splitsingen
 
@@ -82,9 +82,9 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     """De bewaarde bestanden van één notering, met de rente in de valuta van de kas, in één vorm. Wat ontbreekt, heeft een reden."""
     koers = _koers(bestanden.get(KOERS), valuta)
     paar = _paar(reeks, valuta)
-    begin = _begin(bestanden.get(HANDEL), isin, code, ((reeks or {}).get("per_aandeel") or {}).get("vervanging"))
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
     splits = _splitsingen(bestanden, dagen)
+    begin = _begin(bestanden.get(HANDEL), isin, code, (reeks or {}).get("per_aandeel") or {}, splits)
     hoofd, deler = hoofdvaluta(valuta)
     verloop = koersreeks.vergelijkbaar(dagen, deler, begin, splits)
 
@@ -112,12 +112,15 @@ def _koers(bestand, valuta):
             "datum": datum, "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
-def _begin(bestand, isin, code, vervanging):
-    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag."""
+def _begin(bestand, isin, code, aandeel, splitsingen):
+    """Wat FIRDS over het begin zegt; zwijgt FIRDS, dan telt een vervanging van aandelen uit het opgeslagen jaarverslag.
+    Kreeg het aandeel op deze beurs een nieuwe ISIN, dan beslist `wissel` of de reeks doorloopt."""
+    vervanging = aandeel.get("vervanging")
     if bestand is None:
         begin = {"soort": "onbevestigd", "reden": "ESMA FIRDS heeft nog geen gegevens geleverd, dus ook een eerdere ISIN is niet uitgesloten."}
     else:
-        begin = {**koersreeks.begin(lezer.handel(bestand.inhoud), isin, lezer.beurscode(code)),
+        regels, beurs = lezer.handel(bestand.inhoud), lezer.beurscode(code)
+        begin = {**wissel.begin(koersreeks.begin(regels, isin, beurs), regels, isin, beurs, aandeel, splitsingen),
                  "opgehaald_op": bestand.opgehaald_op.isoformat()}
     return koersreeks.na_vervanging(begin, vervanging) if vervanging and begin["soort"] == "onbevestigd" else begin
 

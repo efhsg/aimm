@@ -1,0 +1,66 @@
+# Bouwverslag 07k · Koers over een ISIN-wissel
+
+## Resultaat
+
+Bij Shell Amsterdam loopt de koerslijn door over 31 januari 2022, terug tot 20 juli 2005. **10 jaar** begint op 27 december 2016 bij
+26,04 EUR (+75,9%), **5 jaar** op 24 december 2021 bij 19,438 EUR (+135,6%). "Kortere reeks" is weg. Bij Atos blijft de lijn afgekapt, met de reden.
+
+**Eenmaal nodig na het vrijgeven:** kies bij Shell **Opnieuw ophalen** op Verdienkracht. De opgeslagen levering mist de 20-F over 2020. Tot dan
+toont de kaart de oude, korte lijn met de bestaande regel. Openen van Prijs haalt nooit jaarstukken op.
+
+## Hoe de beslissing valt
+
+[wissel.py](../../../backend/aimm/normalisatie/wissel.py) beslist eenmaal per wissel; elke kaart volgt het begin dat daaruit komt.
+
+1. **Eerdere ISIN's.** FIRDS geeft op XAMS voor `GB00B03MLX29` en `GB00B03MM408` allebei 20 juli 2005 als eerste en 28 januari 2022 als laatste
+   handelsdag. Een noteringsbericht is dus niet nodig. De bestaande opvraag volstaat.
+2. **Verslagen.** Het laatste verslag dat vóór de wisseldag bekend was, tegenover het eerste met een later boekjaareinde of een goedkeuring na de wissel.
+   De goedkeuringsdag komt uit de tekst van het jaarverslag ("approved and authorised for issue … on March 9, 2022"). Noemt een verslag er meer, dan telt de vroegste.
+3. **Winst per aandeel.** De grens voor afronding en kleine herziening is die van de [historie](../../../backend/aimm/normalisatie/historie.py). Alleen winst voor
+   alle gewone aandelen samen telt.
+4. **Eén op één.** Een verslag moet het in één zin met de dag zeggen, voor minstens zoveel soorten als er ISIN's vervielen. Een uitkering, breuk of ander getal
+   in die zin sluit haar uit. Een splitsing bij EODHD binnen 31 dagen van de wissel kapt de lijn af.
+
+De 20-F komt mee in de bestaande zoekopdracht bij de SEC: het laatste XBRL-jaarverslag over een boekjaar vóór het eerste ESEF-verslag. Het telt pas als het
+over elk gedeeld jaar dezelfde winst als bedrag meldt als ESEF. Het staat apart (`voor_esef`) en levert geen jaarcijfers. Mist een latere levering het door een storing,
+dan geldt dat uit een eerdere levering; opruimen bewaart die.
+
+## Wat bij Shell verandert
+
+Vergeleken met de opgeslagen uitkomst van `main`, bij dezelfde koersen.
+
+| Onderdeel | Was | Is |
+|---|---|---|
+| 10 jaar: begin, zonder dividend, met dividend | 31 januari 2022, +102,9%, +129,3% | 27 december 2016, +75,9%, +123,6% |
+| 5 jaar: begin, zonder dividend, met dividend | 31 januari 2022, +102,9%, +129,3% | 24 december 2021, +135,6%, +166,3% |
+| Alles: begin, zonder dividend, met dividend | 31 januari 2022, +102,9%, +129,3% | 20 juli 2005 (25,40 EUR), +80,3%, +187,1% |
+| Grijze strook | 4 jaareinden, 5,0 tot 14,6 | 5 jaareinden, 5,0 tot 14,6 |
+| Is deze prijs hoog: 2021, winst van het jaar zelf | open, notering begon later | 8,5 (19,31 EUR × 1,1325 ÷ 2,57 USD) |
+| Is deze prijs hoog: 2021, winst van het jaar ervoor | open, notering begon later | niet zinvol, verlies over 2020 |
+| Is deze prijs hoog: middelste waarde | 11,9 | 11,5 |
+
+**3 jaar** en **1 jaar** zijn volledig gelijk, met winst, koers / winst en veranderingen. Bij 5 en 10 jaar blijven winst en koers / winst open met de
+reden over 15 maart 2022. Andere uitkomsten op Prijs veranderen niet.
+
+## Bewijs
+
+- **Shell** is in de testomgeving opgehaald via **Opnieuw ophalen** en daarna op het scherm bekeken bij 10 jaar, 5 jaar, 3 jaar en Alles.
+- **Ahold Delhaize en TotalEnergies** zijn vergeleken met de uitkomst van `main`: gelijk. **ASML** staat niet berekend op `main`; de lijn begint op 26 november 2012 met de bestaande regel.
+- **ASML 2012**, eenmalig met beide 20-F's (`0001193125-12-058548`, `0001193125-13-053249`): AIMM vindt in beide 3,42 EUR over 2011 en kapt af. Zonder melding
+  is de reden "niet bevestigd"; met een splitsing van 100 naar 77 is dat die splitsing. De ISIN-regels en die splitsing zijn hier ingevoerd, niet opgehaald.
+- **Atos** is in de testomgeving toegevoegd en op het scherm bekeken. De lijn begint op 24 april 2025 en de tekst is die uit de spec, met 0,031 en 311,72 EUR over 2024.
+  Het verslag over 2024 was op 10 april 2025 gepubliceerd, dus vóór de wissel. Het ESEF-register was traag: de eerste ophaalpoging mislukte, de tweede duurde minuten.
+- **De zin over de omruil** is gezocht in alle 43 ESEF-verslagen in de gedeelde cache: alleen Shell heeft er een. De bestaande herkenning van een vervanging las
+  de maand "May" als "kan" en sloeg zulke zinnen over. Dat is hersteld en verandert in die 43 verslagen niets.
+- **Regressietest** `test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een` dekt tien gevallen waarin de lijn wel of niet mag doorlopen.
+- De backendsuite en de architectuurcontrole zijn groen; de 16 tests die een database vragen, sloeg deze run buiten de container over.
+
+## Grenzen
+
+- **Van welke ISIN de koersen zijn.** EODHD noemt dat niet. De koers van vóór 31 januari 2022 kan van A of B zijn.
+- **Londen.** FIRDS kent Londen alleen tot en met 2020 en bevestigt de wisseldag daar niet. Bij Shell Londen verandert dus niets.
+- **Taal.** De zinnen over de omruil en de goedkeuring worden alleen in het Engels herkend. In een ander verslag blijft de lijn afgekapt, met de reden dat de bevestiging ontbreekt
+  of met de bestaande regel als ook de goedkeuringsdag nodig was.
+- **Meer soorten naar één ISIN.** AIMM telt de soorten in de zin en koppelt ze niet op naam: FIRDS schrijft de namen te wisselend ("ROYAL DUTCH SHELLA").
+- **Banken en verzekeraars.** De 20-F van vóór ESEF wordt alleen bij gewone ondernemingen gezocht. Een wissel tussen twee ESEF-verslagen werkt voor elk model.
+- **Tijd.** De tekst van elk ESEF-verslag wordt nu gelezen in plaats van alleen het nieuwste: ongeveer 2 seconden per pakket bij het normaliseren.

@@ -51,6 +51,22 @@ def begin(regels, isin, beurs):
     return {"soort": "onbevestigd"}
 
 
+def wissel(regels, isin, beurs):
+    """De dag waarop dit ISIN op de beurs zelf een of meer eerdere ISIN's van dezelfde soort opvolgde, of None. `laatste` is hun laatste
+    handelsdag en `vanaf` de eerste dag waarop zij daar alle aantoonbaar handelden."""
+    hier = [r for r in regels if r.mic in HANDELSPLAATSEN.get(beurs, ())]
+    if not (eigen := [r for r in hier if r.isin == isin]):
+        return None
+    start, soorten, eerder = min(r.start for r in eigen), {r.soort for r in eigen}, {}
+    for r in hier:
+        if r.isin != isin and r.soort in soorten and r.start < start:
+            eerder.setdefault(r.isin, []).append(r)
+    # Loopt een eerder ISIN op een van de handelsplaatsen van deze beurs door, dan is het niet opgevolgd.
+    oud = {i: rs for i, rs in eerder.items() if all(r.eind and r.eind < start for r in rs) and start - max(r.eind for r in rs) <= _OPVOLGING}
+    return {"datum": start.isoformat(), "laatste": max(r.eind for rs in oud.values() for r in rs).isoformat(), "eerder": sorted(oud),
+            "vanaf": max(min(r.start for r in rs) for rs in oud.values()).isoformat()} if oud else None
+
+
 def na_vervanging(begin, vervanging):
     """Het begin als alleen het jaarverslag een vervanging van aandelen meldt. Die datum is geen eerste handelsdag: een beurs
     kan enkele dagen later overgaan. Daarom telt pas een koers van na de termijn waarbinnen handelsplaatsen opvolgen."""

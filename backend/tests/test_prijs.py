@@ -14,7 +14,7 @@ from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
 from aimm.analyse.prijs import _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import historie, koersreeks, per_aandeel
+from aimm.normalisatie import historie, koersreeks, per_aandeel, wissel
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
@@ -668,3 +668,38 @@ def test_een_gemist_verslag_beeindigt_de_oude_winst_op_zijn_eerste_dag(volgorde)
         gekozen = normalisatie.prijsreeks({1: reeks(uur, []), 2: reeks(2, aandeel["zonder_winst"])}, 1)
         assert jaren(**gekozen["per_aandeel"]) == verwacht
         assert _herkomst(gekozen, {"notering": {}}, 1) != _herkomst(reeks(uur, []), {"notering": {}}, 1)
+
+
+_OMRUIL = "On January 29, 2022, one line of shares was established through assimilation of each A share and each B share into one ordinary share."
+
+
+@pytest.mark.parametrize("anders, vanaf, reden", [
+    ({}, "2005-07-20", None),
+    # Atos: 10.000 aandelen werden er één.
+    ({"later": "311.72", "eerder": "0.031"}, "2022-01-31", "winst"),
+    ({"later": "0.01", "eerder": "0.01"}, "2022-01-31", "afronding"),
+    # ASML 2012: gelijke winst per aandeel, maar 100 aandelen werden er 77.
+    ({"splitsing": {"datum": "2022-02-02", "nieuw": "77", "oud": "100"}}, "2022-01-31", "splitsing"),
+    ({"zin": "On January 29, 2022, each A share and each B share were converted into one ordinary share and €9.18 in cash."}, "2022-01-31", "onbevestigd"),
+    # Van B staat dan niet vast wat er gebeurde.
+    ({"zin": "On January 29, 2022, each A share was converted into one ordinary share."}, "2022-01-31", "onbevestigd"),
+    # Een latere registerdag alleen bewijst niet dat de jaarrekening de wissel kon verwerken.
+    ({"goedgekeurd": None}, "2022-01-31", "geen_verslag"),
+    ({"bekend": "2022-02-10"}, "2022-01-31", "geen_verslag"),
+    ({"zin": _OMRUIL.replace("one line", "following a capital repayment, one line")}, "2022-01-31", "onbevestigd"),
+    ({"soort": "gewoon"}, "2022-01-31", "per_soort"),
+])
+def test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een(anders, vanaf, reden):
+    def verslag(jaar, bedrag, **extra):
+        return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
+            "referentie": str(jaar), "soort": "ESEF", "bekend_soort": "register", "valuta": "USD", "voortgezet": False,
+            "jaren": [{"jaar": 2020, "eind": "2020-12-31", "bedragen": {anders.get("soort", "alle"): {"waarde": bedrag, "feit": {}}}}], **extra}]}
+
+    verslagen = [verslag(2020, anders.get("eerder", "-2.78"), bekend_op=anders.get("bekend", "2021-03-11")),
+                 verslag(2021, anders.get("later", "-2.78"), bekend_op="2022-03-15", goedgekeurd=anders.get("goedgekeurd", "2022-03-09"),
+                         een_op_een=jaarverslag._een_op_een(anders.get("zin", _OMRUIL)))]
+    regels = [Handel(isin, "XAMS", "gewoon", date(2005, 7, 20), date(2022, 1, 28)) for isin in ("GB00B03MLX29", "GB00B03MM408")]
+    regels.append(Handel(ISIN, "XAMS", "gewoon", date(2022, 1, 31), None))
+    splitsingen = {"vanaf": "1900-01-01", "tot": "2026-12-22", "lijst": [s] if (s := anders.get("splitsing")) else []}
+    uit = wissel.begin(koersreeks.begin(regels, ISIN, "AS"), regels, ISIN, "AS", {"verslagen": verslagen}, splitsingen)
+    assert (uit["vanaf"], uit.get("wissel", {}).get("reden", {}).get("soort")) == (vanaf, reden)
