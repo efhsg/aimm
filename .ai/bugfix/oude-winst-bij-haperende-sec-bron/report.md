@@ -1,0 +1,38 @@
+# Oude jaarwinst telt door als twee SEC-bronnen tegelijk haperen
+
+## Symptoom
+
+De kaart “Volgde de koers de winst?” uit
+[07j](../../features/07j-volgde-de-koers-de-winst/spec.md) laat de winst van
+het vorige boekjaar doortellen in één nagebootst geval. De SEC-lijst met
+indieningen noemde het nieuwe jaarverslag al, maar ontbreekt bij een volgende
+verversing, terwijl de jaarfeiten in Companyfacts nog achterlopen. De kaart
+rekent dan met de oude winst en schrijft een koersstijging aan winst toe.
+Volgens de spec hoort het nieuwe boekjaar vanaf de indieningsdag een open vak
+te krijgen.
+
+Geen echte levering in de gedeelde broncache toont dit. De review van
+[AIMM #227](../../features/07j-volgde-de-koers-de-winst/report.md) vond het
+met een nagebootste proef (R4-F1, eerder R3-F1). De tegel koers / winst toont
+in dat geval dezelfde oude winst, dus de pagina spreekt zichzelf niet tegen.
+Na een volgende geslaagde verversing herstelt het vanzelf.
+
+## Reproductie en mogelijke oorzaak
+
+Neem de levering van Netflix (`NFLX.US`). Bootst na dat de indiening van het
+jaarverslag op 23 januari 2026 al in een eerdere levering stond. Laat bij de
+volgende verversing de SEC-lijst ontbreken en Companyfacts de jaarfeiten over
+2025 nog niet bevatten. Een koers van 80 naar 100 USD geeft dan 50,4 keer de
+oude winst en een leeszin over winstgroei, in plaats van een open vergelijking.
+
+De reviewer wijst naar `prijsreeks`: die weegt alleen nieuwere leveringen mee,
+waardoor een eerder bewezen indiening verdwijnt. De precieze oorzaak is nog
+niet onafhankelijk vastgesteld.
+
+## Acceptatietest eigenaar
+
+Herhaal de nagebootste proef. Vanaf 23 januari 2026 toont de strook een open
+vak voor 2025 met de reden, koers / winst is onderbroken en de leeszin is open.
+De koerslijn en haar verandering blijven staan. Controleer met de echte
+leveringen van Netflix en TotalEnergies dat hun uitkomsten uit het bouwverslag
+van 07j gelijk blijven.
