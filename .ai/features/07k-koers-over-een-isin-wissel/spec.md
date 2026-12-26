@@ -10,10 +10,10 @@ Bij Shell in Amsterdam begint de koerslijn nu op 31 januari 2022. Die dag kreeg 
 `GB00BP6MXD84`. **10 jaar**, **5 jaar** en **Alles** tonen daardoor dezelfde korte lijn, met de regel
 "Kortere reeks". Na deze stap loopt de lijn door over de wissel en beginnen 10 en 5 jaar op hun eigen dag.
 
-De lijn loopt door als de verwaterde winst per aandeel over de gedeelde boekjaren dezelfde aandeleneenheid
-ondersteunt en de splitsingshistorie en de beschikbare verslagen geen andere omruilverhouding dan
-één op één melden. Bij een gemelde vervanging moet voor elke soort vaststaan dat elk oud aandeel
-één nieuw aandeel werd. Anders blijft de lijn afgekapt en noemt de kaart de reden.
+De lijn loopt alleen door als de verwaterde winst per aandeel over de gedeelde boekjaren dezelfde
+aandeleneenheid ondersteunt en een bron voor elke oude soort uitdrukkelijk bevestigt dat elk oud aandeel
+één nieuw aandeel werd. Ontbreekt die bevestiging of herkent AIMM haar niet, dan blijft de lijn
+afgekapt en noemt de kaart de reden.
 
 Vergelijk een jaarverslag dat aantoonbaar vóór de wisseldag bekend was met het eerste verslag met een gedeeld
 boekjaar waarvan vaststaat dat de jaarrekening de wissel kon verwerken. Dat blijkt bijvoorbeeld uit een
@@ -24,16 +24,17 @@ dan blijft de lijn afgekapt.
 Bij een gewone splitsing of samenvoeging worden vergelijkende bedragen aangepast
 ([IAS 33.64][ias] en ASC 260-10-55-12). Gebruik voor afronding en kleine herzieningen de grenzen van de
 [historie](../../../backend/aimm/normalisatie/historie.py). De bedragen samen moeten een andere verhouding
-buiten die marge uitsluiten. Twee keer 0,01 volstaat dus niet. Ook bij exact gelijke bedragen gaat een gemelde
-afwijking van één op één voor. Bij een gelijktijdige uitkering die de transactie tot een inkoop tegen reële waarde maakt,
+buiten die marge uitsluiten. Twee keer 0,01 volstaat dus niet. Melden de splitsingshistorie of de verslagen
+een andere verhouding, dan blijft de lijn ook bij exact gelijke bedragen afgekapt.
+Bij een gelijktijdige uitkering die de transactie tot een inkoop tegen reële waarde maakt,
 kan de eerdere winst per aandeel gelijk blijven ([IAS 33.29][ias]).
 
 [ias]: https://www.ifrs.org/content/dam/ifrs/publications/pdf-standards/english/2023/issued/part-a/ias-33-earnings-per-share.pdf?bypass=on
 
 De regel geldt voor elke onderneming en elke wissel apart. Er is geen lijst per aandeel.
 De bouwer beslist welke bewerking de software nodig heeft.
-Ook in beide beschrijvingen van 07k op de [roadmap](../../../docs/roadmap.md) moet duidelijk zijn
-dat gelijke winst alleen niet volstaat en een gemelde vervanging aantoonbaar één op één moet zijn.
+Beide beschrijvingen van 07k op de [roadmap](../../../docs/roadmap.md) vereisen ook bij gelijke winst
+per aandeel een aantoonbare omruil van één op één.
 
 ## Toegestane afwijking
 
@@ -132,14 +133,17 @@ en de koersen die EODHD op 26 december 2026 leverde; bij een latere koers schuiv
 3. **De wissel.** Op 28 en 31 januari 2022 loopt de lijn door, van 22,795 naar 22,57 EUR volgens de bron. De tekst onder de grafiek
    is die uit [Weergave](#weergave).
 4. **Winst.** Winst per aandeel en koers / winst zijn bij 10 en 5 jaar open, met de reden over 15 maart 2022.
-   Bij 3 jaar en 1 jaar is elk getal gelijk aan dat van vóór deze stap.
+   Bij 3 jaar en 1 jaar blijven de koers, de winst per aandeel, koers / winst en hun veranderingen
+   binnen de gekozen periode gelijk aan die van vóór deze stap. De grijze strook geldt voor alle periodes.
+   Is koers / winst eind 2021 berekenbaar, dan telt dat jaareinde mee en staat het onder **Bekijk bedragen**.
+   Vergelijk het aantal jaareinden en de onder- en bovengrens van de strook met het bouwverslag.
 5. **Atos.** Voeg Atos Parijs toe. De lijn begint op 24 april 2025 en de tekst is die uit [Weergave](#weergave).
 6. **Alles bij Shell Amsterdam.** De lijn begint bij de eerste geleverde slotkoers op of na 20 juli 2005.
    Onder de grafiek staat waarom eerdere koersen wegvallen. De handel in A en B in Amsterdam begon op
    20 juli 2005 en de vergelijkbaarheid met de eerdere notering is niet aangetoond.
 7. **Andere aandelen.** Bij Ahold Delhaize, ASML en TotalEnergies is de kaart gelijk gebleven.
    Controleer bij beide vermeldingen van 07k op de roadmap dat de regel bij gelijke winst per aandeel
-   doorlopen toestaat voor Shell (één op één) en uitsluit voor ASML (100 naar 77).
+   doorlopen toestaat voor Shell (één op één) en uitsluit voor ASML (100 naar 77) en bij een onbekende verhouding.
 
 Bewijs voor de bouwer: de levering van Shell in de [gedeelde broncache](../../../docs/broncache.md), aangevuld met de 20-F over 2020
 (`0001306965-21-000025`). Toon voor A en B de begin- en einddagen op XAMS uit de bestaande
@@ -147,7 +151,8 @@ Bewijs voor de bouwer: de levering van Shell in de [gedeelde broncache](../../..
 automatisch via de onderneming gevonden bron die de eerste handelsdag per soort op die beurs bevestigt,
 zoals een noteringsbericht via de SEC-indieningen. Een handmatig gekozen document of vaste datum volstaat
 niet. Voor Atos volstaan de twee ESEF-verslagen uit de [bronproef](#bronproef) en het
-antwoord van FIRDS.
+antwoord van FIRDS. Toon eenmalig met de beide 20-F's van ASML uit de bronproef dat AIMM in beide
+verslagen 3,42 EUR over 2011 vindt en de lijn afkapt wegens de omruil van 100 naar 77.
 
 ## Buiten deze stap
 
