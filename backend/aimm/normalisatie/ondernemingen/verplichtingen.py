@@ -7,12 +7,13 @@ of de posten ernaast.
 """
 
 from decimal import Decimal
+from itertools import combinations
 from typing import NamedTuple
 
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
 from ..xbrl import bereik
 
-ZEKER, MOGELIJK, UITGESLOTEN = "zeker", "mogelijk", "uitgesloten"
+ZEKER, MOGELIJK, UITGESLOTEN, AFTREK, VERSCHIL = "zeker", "mogelijk", "uitgesloten", "aftrek", "verschil"
 GEEN_RELATIES = "De balans in het verslag heeft geen bruikbare rekenrelaties."
 
 
@@ -58,6 +59,8 @@ class Deel(NamedTuple):
     bronnen: tuple            # (begrip, bedrijfsonderdeel of None, gemeld bedrag, gewicht): waaruit het bedrag volgt
     rest: bool = False        # wat overblijft van de post na aftrek van de afzonderlijk gemelde delen
     in_mogelijk: bool = False # zit in een post die al bij de bovengrens telt
+    saldo: str | None = None  # de post waarin dit deel met een aftrek is gesaldeerd; het bedrag is dat van vóór de aftrek
+    plaatsen: frozenset = frozenset()  # alleen bij een lease uit de toelichting: de delen waarin zij kan zitten
 
 
 def balansrollen(tabel, staten, totaal):
@@ -161,40 +164,114 @@ class _Balans:
         gesaldeerd = any(g != 1 and self.waarden.get(kind) for kind, g in self.cal.get(post, {}).items())
         if gesaldeerd and soort is None and any(self.waarden.get(t) for t in bereik(self.cal, [post]) & self.b.eigen_vermogen):
             raise Open("De balans trekt posten van elkaar af. De grenzen zijn dan niet te bepalen.")
-        # Van een saldo staat alleen de uitkomst vast. Welk onderdeel de aftrek verkleint, laat de balans niet zien.
         if soort is None and post in self.cal and not gesaldeerd:
-            return [deel for kind in self.cal[post] for deel in self.verdeel(kind, kort)]
+            delen = [deel for kind in self.cal[post] for deel in self.verdeel(kind, kort)]
+            return delen + self._verschil(post, 1, kort) if _gesaldeerd(delen) else delen
         if bedrag < 0 and soort != UITGESLOTEN:
             raise Open("De balans meldt een negatieve verplichting. De grenzen zijn dan niet te bepalen.")
-        if not bedrag:
-            return []
+        if gesaldeerd and soort is None:
+            return [d._replace(saldo=post) for d in self._saldo(post, 1, kort)]
+        return self._los(post, bedrag, soort, kort)
+
+    def _verschil(self, post, teken, kort):
+        """Wat het gemelde totaal binnen de afrondingsmarge van zijn onderdelen afwijkt: het verslag bewijst niet welk van beide klopt."""
+        verschil = self.waarden[post] - sum(g * (self.waarden.get(kind) or 0) for kind, g in self.cal[post].items())
+        return [Deel(post, teken * verschil, VERSCHIL, kort, post, self._bronnen(post))] if verschil else []
+
+    def _los(self, post, bedrag, soort, kort):
+        """Een balanspost zonder verdere opbouw op de balans."""
         if soort:
-            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))]
+            return [Deel(post, bedrag, soort, kort, post, self._bronnen(post))] if bedrag else []
         return self._uitsplitsing(post, bedrag, kort, post, frozenset((post,)))
 
+    def _saldo(self, post, teken, kort):
+        """Alle onderdelen van een saldo vóór de aftrek. Ook een saldo binnen dit saldo valt uiteen: anders blijft een deel van de
+        aftrek verborgen."""
+        yield from self._verschil(post, teken, kort)
+        for kind, gewicht in self.cal[post].items():
+            factor, soort = teken * gewicht, self._soort(kind)
+            waarde, kind_kort = self.waarden.get(kind) or Decimal(0), kort or kind in self.b.kortlopend
+            bedrag = waarde if factor == 1 else -waarde if factor == -1 else factor * waarde
+            if soort is None and kind in self.cal:
+                yield from self._saldo(kind, factor, kind_kort)
+            elif bedrag < 0:
+                yield Deel(kind, -bedrag, AFTREK, kind_kort, kind, self._bronnen(kind, factor))
+            elif factor == 1 and self.waarden.get(kind) is not None:
+                yield from self._los(kind, bedrag, soort, kind_kort)
+            elif bedrag:
+                yield Deel(kind, bedrag, MOGELIJK, kind_kort, kind, self._bronnen(kind, factor))
+
     def _uitsplitsing(self, post, bedrag, kort, balanspost, pad):
-        """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post."""
+        """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post. Is de post nul, dan
+        telt alleen een uitsplitsing met een aftrek: haar onderdelen kunnen binnen de afronding op iets anders dan nul uitkomen."""
         beste = [Deel(post, bedrag, MOGELIJK, kort, balanspost, self._bronnen(post))]
         for cal in self.andere if balanspost not in self.weerlegd else ():
             kinderen = cal.get(post)
-            if not kinderen or set(kinderen.values()) != {1} or kinderen.keys() & (self.waarden.keys() | pad):
+            if not kinderen or not set(kinderen.values()) <= {1, -1} or kinderen.keys() & (self.waarden.keys() | pad):
                 continue
             gemeld = {t: self.feiten[t] for t in kinderen if t in self.feiten}
             if not gemeld or any(w is None or w < 0 for w, _ in gemeld.values()):
                 continue
-            rest = bedrag - sum(w for w, _ in gemeld.values())
+            af = {t for t, gewicht in kinderen.items() if gewicht < 0}
+            rest = bedrag - sum(-w if t in af else w for t, (w, _) in gemeld.items())
             marge = self.feiten.get(post, (None, Decimal(0)))[1] + sum(m for _, m in gemeld.values())
-            if rest < -marge:
+            # Met een aftrek kan een rest een niet gemelde aftrek verbergen, net als een saldo binnen de aftrek zelf.
+            if rest < -marge or af and (rest > marge or any(g < 0 for c in self.andere for t in bereik(c, af) for g in c.get(t, {}).values())):
                 continue
-            af = tuple((t, None, w, -1) for t, (w, _) in gemeld.items() if w)
-            delen = [Deel(post, rest, MOGELIJK, kort, balanspost, self._bronnen(post) + af, rest=True)] if rest > marge else []
+            min_gemeld = tuple((t, None, w, -1) for t, (w, _) in gemeld.items() if w)
+            delen = [Deel(post, rest, MOGELIJK, kort, balanspost, self._bronnen(post) + min_gemeld, rest=True)] if rest > marge else []
             for kind, (waarde, _) in gemeld.items():
-                if soort := self._soort(kind):
+                if kind in af:
+                    delen += [Deel(kind, waarde, AFTREK, kort, balanspost, self._bronnen(kind, -1))] if waarde else []
+                elif soort := self._soort(kind):
                     delen.append(Deel(kind, waarde, soort, kort, balanspost, self._bronnen(kind)))
-                elif waarde:
+                else:
                     delen += self._uitsplitsing(kind, waarde, kort, balanspost, pad | {kind})
-            beste = min((beste, delen), key=lambda d: sum(x.bedrag for x in d if x.soort == MOGELIJK))
-        return beste
+            if rest and rest <= marge and _gesaldeerd(delen):
+                delen.append(Deel(post, rest, VERSCHIL, kort, balanspost, self._bronnen(post)))
+            if af:
+                delen = [d._replace(saldo=post) for d in delen]
+            beste = min((beste, delen), key=_ruimte)
+        return beste if bedrag or _gesaldeerd(beste) else []
+
+
+def _grenzen(delen):
+    """De onder- en bovengrens. Welk onderdeel een aftrek verkleint, zegt het verslag niet: in de ondergrens gaat zij geheel van de
+    zekere financiering in hetzelfde saldo af, in de bovengrens eerst van wat geen financiering is. Wat dan van de aftrek overblijft,
+    kan nog een lease verkleinen die in dat saldo kan zitten. Een verschil met het gemelde totaal maakt de band zoveel ruimer."""
+    laag, hoog, over = Decimal(0), Decimal(0), {}
+    leases = [(frozenset(p.saldo for p in d.plaatsen), d) for d in delen if d.plaatsen]
+    for saldo in {d.saldo for d in delen if not d.plaatsen}:
+        zeker, mogelijk, uitgesloten, aftrek = (
+            sum((d.bedrag for d in delen if not d.plaatsen and d.saldo == saldo and d.soort == soort), Decimal(0))
+            for soort in (ZEKER, MOGELIJK, UITGESLOTEN, AFTREK))
+        laag += max(Decimal(0), zeker - aftrek)
+        hoog += max(Decimal(0), zeker + mogelijk + (min(Decimal(0), uitgesloten - aftrek) if saldo else 0))
+        over[saldo] = max(Decimal(0), aftrek - zeker)
+    for saldi in {saldi for saldi, _ in leases}:
+        laag += max(Decimal(0), sum(d.bedrag for s, d in leases if s == saldi) - sum(over[s] for s in saldi))
+    hoog += sum(d.bedrag for _, d in leases if not d.in_mogelijk)
+    verschillen = [d.bedrag for d in delen if d.soort == VERSCHIL]
+    if any(d.soort in (ZEKER, MOGELIJK) for d in delen):
+        hoog += sum(v for v in verschillen if v > 0)
+    return max(Decimal(0), laag + sum(v for v in verschillen if v < 0)), hoog
+
+
+def _ruimte(delen):
+    """Hoe ver de onderdelen de grenzen uiteen laten, los van een verschil met het totaal. Bij gelijke afstand gaat een uitsplitsing
+    met een aftrek voor: die kan ook een lease verkleinen."""
+    laag, hoog = _grenzen(delen)
+    return hoog - laag - sum(abs(d.bedrag) for d in delen if d.soort == VERSCHIL), not _gesaldeerd(delen)
+
+
+def _gesaldeerd(delen):
+    return any(d.soort == AFTREK for d in delen)
+
+
+def _passen(leases):
+    """Of alle leases samen in hun mogelijke posten passen, hoe zij ook over die posten zijn verdeeld."""
+    return all(sum(d.bedrag for d in groep) <= sum(p.bedrag for p in frozenset().union(*(d.plaatsen for d in groep)))
+               for n in range(1, len(leases) + 1) for groep in combinations(leases, n))
 
 
 def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
@@ -205,7 +282,7 @@ def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
     leases uit, dan zit de lease in een post die er nog mee kan rekenen. Een lease in zo'n post verhoogt alleen de ondergrens.
     Past zij niet naast de afzonderlijk gemelde delen van die post, dan bewijst die uitsplitsing niet wat er wel en niet in zit.
     """
-    geteld = {d.begrip for d in delen} | posten
+    geteld = {d.begrip for d in delen if d.soort not in (AFTREK, VERSCHIL)} | posten
     in_zeker = {kind for d in delen if d.soort == ZEKER for _, (_, cal) in staten.items() for kind in opgeteld(cal).get(d.begrip, {})}
     kortlopend, groepen, volledig, weerlegd = frozenset(begrippen.tabel.get("kortlopende_leases", ())), {}, True, set()
     for lijst, lease in begrippen.tabel.get("leaseplaatsen", {}).items():
@@ -214,24 +291,21 @@ def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
             groepen.setdefault((lease in kortlopend, frozenset(plaatsen.get(lijst, ()))), []).append((lease, bedrag))
     # Eerst de leases met een verwijzing: zij nemen ruimte in hun eigen post.
     for (kort, verwezen), leases in sorted(groepen.items(), key=lambda g: (not g[0][1], g[0][0])):
-        def passend():
-            return [d for d in delen if (verwezen & {d.post, d.begrip} if verwezen else d.kort == kort)]
-
-        def ruimte():
-            return sum(-d.bedrag if d.in_mogelijk else d.bedrag for d in passend() if d.soort == MOGELIJK or d.in_mogelijk)
-
-        if any(d.soort == ZEKER and (d.begrip in verwezen or d.begrip not in begrippen.nooit_lease) for d in passend()):
+        passend = [d for d in delen if d.soort not in (AFTREK, VERSCHIL) and not d.plaatsen
+                   and (verwezen & {d.post, d.begrip, d.saldo} if verwezen else d.kort == kort)]
+        if any(d.soort == ZEKER and (d.begrip in verwezen or d.begrip not in begrippen.nooit_lease) for d in passend):
             continue  # de lease zit volgens de verwijzing in een post die geheel zeker is, of kan al in een zekere post zitten
-        totaal, balansposten = sum(b for _, b in leases), {d.post for d in passend()}
-        if verwezen and balansposten and all(d.soort == UITGESLOTEN for d in passend()):
-            delen = delen + [Deel(t, b, ZEKER, passend()[0].kort, passend()[0].post, ((t, None, b, 1),)) for t, b in leases]
-            continue
-        if balansposten and ruimte() >= totaal:
-            grootste = max((d for d in passend() if d.soort == MOGELIJK), key=lambda d: d.bedrag)
-            delen = delen + [Deel(t, b, ZEKER, grootste.kort, grootste.post, ((t, None, b, 1),), in_mogelijk=True) for t, b in leases]
+        # Alleen als er één post overblijft, staat vast waar de lease zit.
+        uitgesloten = bool(verwezen and passend and all(d.soort == UITGESLOTEN for d in passend))
+        plekken = frozenset(d for d in passend if uitgesloten or d.soort == MOGELIJK)
+        balansposten = {d.post for d in plekken}
+        erbij = [Deel(t, b, ZEKER, kort, next(iter(balansposten)) if len(balansposten) == 1 else t, ((t, None, b, 1),),
+                      in_mogelijk=not uitgesloten, plaatsen=plekken) for t, b in leases]
+        if uitgesloten or plekken and _passen([d for d in delen if d.in_mogelijk] + erbij):
+            delen = delen + erbij
         else:
             volledig = False
-            weerlegd |= {d.post for d in passend() if d.begrip != d.post}
+            weerlegd |= {d.post for d in passend if d.begrip != d.post}
     return delen, volledig, weerlegd
 
 
@@ -239,8 +313,7 @@ def band(begrippen, delen, leasebewijs, volledig):
     """De onder- en bovengrens uit deze delen. Zonder zekere post is er geen ondergrens: ontbrekend is geen nul."""
     zeker = [d for d in delen if d.soort == ZEKER]
     mogelijk = [d for d in delen if d.soort == MOGELIJK]
-    laag = sum((d.bedrag for d in zeker), Decimal(0))
-    hoog = laag + sum(d.bedrag for d in mogelijk) - sum(d.bedrag for d in zeker if d.in_mogelijk)
+    laag, hoog = _grenzen(delen)
     uit = {"laag": str(laag) if laag or not hoog else None, "hoog": str(hoog)}
     if not volledig:
         uit["hoog"], uit["uitleg"] = None, "Een lease uit de toelichting past in geen enkele balanspost. Alleen het zekere deel telt."

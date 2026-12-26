@@ -26,6 +26,7 @@ _PUB = namedtuple("Pub", "referentie verslagperiode gepubliceerd bekend_op")("a"
     ("80", {OVERIG: 100}, (None, "100"), "onzeker"),
     # Handelsschulden en belastingen tellen aan geen van beide kanten mee.
     ("80", {LENING: 60, HANDEL: 500, BELASTING: 40}, ("60", "60"), "overschot"),
+    ("80", {LENING: 100, HANDEL: -40}, ("100", "100"), "tekort"),
     # Wat naast een eigen post staat, bewijst niet wat erin zit. Haar eigen rekenrelaties wel.
     ("80", {EIGEN: 100, HANDEL: 40, DERIVAAT: 10, REST: 30}, (None, "130"), "onzeker"),
     ("80", {EIGEN: {HANDEL: 60, LENING: 40}, DERIVAAT: 10, REST: 30}, ("40", "70"), "overschot"),
@@ -50,12 +51,29 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
 
 
 @pytest.mark.parametrize("anker", ["ifrs-full:CurrentFinancialLiabilities", "ifrs-full:Borrowings"])
-def test_een_saldo_telt_nooit_voor_meer_dan_zijn_uitkomst(anker):
-    begrippen, kort, passiva, activa = Begrippen(_TABEL), _TABEL["kortlopend"][0], _TABEL["passiva"], "ifrs-full:CurrentFinancialAssets"
-    feiten = {t: (Decimal(w), Decimal(0)) for t, w in {passiva: 60, kort: 60, EIGEN: 60, LENING: 100, activa: 40}.items()}
-    staten = {"balans": ({}, {passiva: {kort: 1}, kort: {EIGEN: 1}, EIGEN: {LENING: 1, activa: -1}})}
-    delen, _ = opbouw(begrippen, feiten, staten, {(anker, EIGEN)}, lambda _: {}, True, set())
-    assert _kasdekking({"waarde": "80"}, band(begrippen, delen, False, True))["oordeel"] == "overschot"
+@pytest.mark.parametrize("toelichting", [False, True])
+@pytest.mark.parametrize("posten, grenzen, oordelen", [
+    ({LENING: 100}, ("60", "60"), {"50": "tekort", "60": "genoeg", "80": "overschot"}),
+    # Het gemelde saldo wijkt binnen de afronding af van 100 min 40: geen van beide bewijst een tekort of overschot.
+    ({LENING: 100, "gemeld": 59}, ("59", "60"), {"50": "tekort", "59": "onzeker", "80": "overschot"}),
+    ({LENING: 100, "gemeld": 61}, ("60", "61"), {"50": "tekort", "61": "genoeg", "80": "overschot"}),
+    # Ook een saldo rond nul: er kan iets vervallen.
+    ({LENING: 40, "gemeld": 1}, (None, "1"), {"0": "onzeker", "1": "genoeg"}),
+    # De aftrek kan ook de handelsschuld of de overige post verkleinen.
+    ({LENING: 100, HANDEL: 50}, ("60", "100"), {"50": "tekort", "80": "onzeker", "105": "overschot"}),
+    ({LENING: 30, OVERIG: 70}, (None, "60"), {"50": "onzeker", "80": "overschot"}),
+])
+def test_een_aftrek_laat_alleen_het_zekere_deel_over(anker, toelichting, posten, grenzen, oordelen):
+    kort, passiva, activa = _TABEL["kortlopend"][0], _TABEL["passiva"], "ifrs-full:CurrentFinancialAssets"
+    posten = dict(posten)
+    netto = posten.pop("gemeld", None) or sum(posten.values()) - 40
+    feiten = {t: (Decimal(w), Decimal("0.5")) for t, w in {passiva: netto, kort: netto, EIGEN: netto, activa: 40, **posten}.items()}
+    balans, saldo = {passiva: {kort: 1}, kort: {EIGEN: 1}}, {EIGEN: {**dict.fromkeys(posten, 1), activa: -1}}
+    staten = {"balans": ({}, balans), "toelichting": ({}, saldo)} if toelichting else {"balans": ({}, balans | saldo)}
+    delen, _ = opbouw(Begrippen(_TABEL), feiten, staten, {(anker, EIGEN)}, lambda _: {}, True, set())
+    uit = band(Begrippen(_TABEL), delen, False, True)
+    assert (uit["laag"], uit["hoog"]) == grenzen
+    assert {kas: _kasdekking({"waarde": kas}, uit)["oordeel"] for kas in oordelen} == oordelen
 
 
 def test_opgelopen_rente_in_een_post_bewijst_niet_dat_de_lease_daar_al_telt():
