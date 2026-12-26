@@ -34,3 +34,66 @@ Daardoor gaat ook het deel verloren dat zelfs na volledige aftrek zeker financie
 - Bewaar onzekerheid waar de samenstelling ook na de aftrek ruimte laat voor meerdere uitkomsten.
   Een gemengd saldo bewijst op zichzelf geen financiering.
 - Vergelijk met de opgeslagen leveringen, in het bijzonder Netflix. Onderbouw een veranderd oordeel met de bronposten.
+
+## Reparatie
+
+**Keuze buiten het rapport.** Kan een aftrek ook een handelsschuld of andere uitgesloten post verkleinen, dan loopt de band van
+‘alles gaat van de zekere financiering af’ tot ‘eerst gaat af wat geen financiering is’. Een uitgesloten post telt ook in een saldo niet mee.
+
+### Oorzaak en herstel
+
+De verdeling gooide bij een aftrek de onderdelen weg en hield één bedrag over. Nu blijven alle onderdelen en de aftrek staan,
+met de post waarin zij zijn gesaldeerd. Eén functie, `_grenzen` in
+[verplichtingen.py](../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py), bepaalt daaruit per saldo:
+
+- minstens = zekere financiering − aftrek, nooit onder nul;
+- hoogstens = zekere en mogelijke financiering, en nooit meer dan het saldo.
+
+De herkomst toont de onderdelen, de post waar zij in zitten en onder een eigen kop de aftrek. `PUBLICATIEKEUZE` is met één verhoogd,
+zodat bewaarde jaarcijfers opnieuw worden bepaald.
+
+### Routes naar dezelfde regel
+
+Nagespeeld met de code van vóór en na het herstel, voor kort en totaal. ‘Open’ is geen ondergrens.
+
+| Route | Eerst | Nu |
+|---|---|---|
+| Voorbeeld uit dit rapport, met breder of smaller anker | open–60 | 60–60; kas 50 tekort, 60 genoeg, 80 overschot |
+| Dezelfde aftrek alleen in de rekenrelaties van de toelichting | open–60 | 60–60 |
+| Kortlopend totaal zelf: 100 lening + 500 handelsschuld − 40 | open–560 | 60–100 |
+| Tussentotaal binnen het saldo | open–60 | 60–60 |
+| Afgetrokken post is zelf een saldo (40 − 30), op de balans | open–90 | 60–90 |
+| Lease van 50 in een saldo van 100 overig − 40 | 50–60, onterecht tekort bij 40 kas | 10–60 |
+| Lease van 30 afgetrokken van een lening, maar aanwezig in een andere post | 30–170 | 100–170 |
+| Alleen handelsschuld − activa | open–60 | 0 |
+| Lease die in geen post kan zitten, naast 100 lening zonder leases − 40 | 30–60 | minstens 60, bovengrens open met reden |
+
+Een uitsplitsing in de toelichting die niet sluit, of waarvan de aftrek zelf een saldo is, bewijst niets: de band blijft open tot het saldo.
+
+### Opgeslagen leveringen
+
+Vergeleken met de startversie: alle 29 ondernemingen van `proef-09k` en de vier noteringen die alleen in het register staan
+(Netflix, Micron, Sligro en Shell Amsterdam), samen 282 boekjaren. Geen oordeel over kas of rente verandert.
+In geen enkel jaar bevat een verplichting een aftrek die de zekere financiering verkleint.
+
+Eén band verandert: **Netflix 2011, totaal**, van open–2.426,4 naar 200,0–2.190,6 miljoen dollar.
+
+- Zeker: `SeniorLongTermNotes` 200,0.
+- Telt niet mee: `DeferredRevenueCurrent` 148,8 en `AccountsPayableCurrent` 87,0. Samen het verschil in de bovengrens.
+- Mogelijk: onder meer `RelatedPartyTransactionDueFromToRelatedParty`. Het verslag meldt −200,0 met gewicht −1; dat verhoogt de
+  verplichtingen met 200,0. Het begrip bewijst geen financiering en telt dus alleen in hoogstens.
+
+Kort 2011 van Netflix blijft hoogstens 989,3 tegenover 797,8 kas: onzeker.
+
+### Controle
+
+De bestaande proef voor saldering is vervangen door `test_een_aftrek_laat_alleen_het_zekere_deel_over`: dezelfde invoer, plus een
+saldo met handelsschuld en een met een te kleine lening, op de balans en in de toelichting. `check.sh` (403 tests en de types),
+`architectuur.sh` en `opslagcontrole.sh` (36 van 36 leveringen) zijn groen.
+
+### Blijft open
+
+- Een negatief gemelde verplichting met gewicht +1 buiten een saldo laat de grenzen open met de bestaande reden, net als een saldo
+  met eigen vermogen erin. Dat komt in de 282 boekjaren niet voor en is niet verruimd.
+- Een saldo binnen een saldo wordt als één geheel gerekend. De band kan daardoor ruimer zijn dan nodig, niet te smal.
+- De nieuwe kop in de herkomst is op types gecontroleerd en niet in de browser bekeken. Geen opgeslagen verslag toont hem.

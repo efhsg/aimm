@@ -396,6 +396,7 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
         <Posten kop="Zeker financiering" posten={v.zeker}/>
         <Posten kop="Kan financiering bevatten, telt alleen in hoogstens" posten={v.mogelijk}/>
         <Posten kop="Telt niet mee" posten={v.niet_geteld}/>
+        <Posten kop="Gaat van een post af. Minstens rekent alsof alles van de zekere financiering in die post afgaat" posten={v.aftrek}/>
         {veld === "totaal" && j.verkoopgroep && <p>Verplichtingen bij activa die voor verkoop worden aangehouden tellen niet mee: {bedrag(j.verkoopgroep)}.</p>}
       </Bron>}
     </Regel>;

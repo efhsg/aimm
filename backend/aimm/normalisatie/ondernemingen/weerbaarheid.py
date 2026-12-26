@@ -15,7 +15,7 @@ from ..publicaties import verslagmoment
 from ..xbrl import bereik, verslagnaam
 from . import verplichtingen
 from .rentelast import RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
-from .verplichtingen import MOGELIJK, UITGESLOTEN, ZEKER, Begrippen, Open
+from .verplichtingen import AFTREK, MOGELIJK, UITGESLOTEN, ZEKER, Begrippen, Open
 
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
              False: koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]}
@@ -187,9 +187,10 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
         weerlegd |= tegen
         per_soort = {soort: [_post(bron, verslag, stand, d.begrip, d.bedrag, d.bronnen, **_toelichting(d, verslag, bron))
                              for d in sorted(delen, key=lambda d: -d.bedrag) if d.soort == soort]
-            for soort in (ZEKER, MOGELIJK, UITGESLOTEN)}
+            for soort in (ZEKER, MOGELIJK, UITGESLOTEN, AFTREK)}
         uit[veld] = {**verplichtingen.band(begrippen, delen, leasebewijs, volledig), "zeker": per_soort[ZEKER],
-                     "mogelijk": per_soort[MOGELIJK], "niet_geteld": per_soort[UITGESLOTEN]}
+                     "mogelijk": per_soort[MOGELIJK], "niet_geteld": per_soort[UITGESLOTEN],
+                     **({"aftrek": per_soort[AFTREK]} if per_soort[AFTREK] else {})}
         if any(lid for d in delen for _, lid, *_ in d.bronnen):
             uit["per_onderdeel"] = True
         if veld == "totaal" and (verkoop := [d.bedrag for d in delen if d.begrip in begrippen.verkoopgroep]):
@@ -199,8 +200,8 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
 
 def _toelichting(deel, verslag, bron):
     extra = {}
-    if deel.post != deel.begrip:
-        extra["in_post"] = _naam(bron, verslag, deel.post)
+    if (houder := deel.post if deel.post != deel.begrip else deel.saldo):
+        extra["in_post"] = _naam(bron, verslag, houder)
     if deel.rest:
         extra["rest"] = True
     if deel.in_mogelijk:

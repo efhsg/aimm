@@ -286,6 +286,7 @@ type Open = { reden: string };
 /** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */
 export type Verplichting = (Open & { zeker?: undefined }) | {
   reden?: undefined; laag: string | null; hoog: string | null; zeker: Balanspost[]; mogelijk: Balanspost[]; niet_geteld: Balanspost[];
+  /** Wat het verslag binnen een post aftrekt. */ aftrek?: Balanspost[];
   uitleg?: string; /** De leases zitten volgens de afleiding van AIMM in de leningen. */ leases_in_leningen?: boolean;
 };
 /** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
