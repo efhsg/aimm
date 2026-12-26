@@ -67,6 +67,28 @@ def test_een_gewogen_pad_of_oude_prijs_verdwijnt_niet_stil():
     assert _rond(_reken(prijs="30"), "verkoop") == [30]
 
 
+def test_de_omslagverhouding_laat_een_eigen_verkoopprijs_staan():
+    invoer = deepcopy(INVOER)
+    invoer["start"]["koers"] = "27"
+    invoer["persoonlijk"] = {"gewichten": {"waarden": dict(zip(PADEN, ("15", "25", "45", "15"))), "motivering": "", "bij": None}, "verkoop": {
+        "alle": {"wijze": "vervolgwaarde", "prijs": None, "motivering": "", "bij": None},
+        "negatief": {"wijze": "eigen", "prijs": "5", "motivering": "", "bij": {"horizon": 5, "versie": ""}}}}
+    vereist = prijsgrenzen(invoer, BASIS, waardeer(invoer, BASIS))["vereist"]["koop"]
+    assert round(float(vereist["verhouding"]), 2) == 17.75 and "negatief" not in vereist["verhouding_paden"]
+
+
+def test_een_afgekeurde_wisselkoers_rekent_geen_grens_om():
+    invoer = deepcopy(INVOER)
+    invoer["start"] |= {"wisselkoers": "1.25", "wisseldatum": "2025-12-24"}
+    invoer["persoonlijk"] = {"gewichten": {"waarden": dict.fromkeys(PADEN, "1"), "motivering": "", "bij": None},
+                             "verkoop": {"alle": {"wijze": "vervolgwaarde", "prijs": None, "motivering": "", "bij": None}}}
+    basis = BASIS | {"rekenvaluta": "USD"}
+    oud = prijsgrenzen(invoer, basis, waardeer(invoer, basis))["koopgrens"]
+    invoer["start"]["wisseldatum"] = "2026-12-24"
+    goed = prijsgrenzen(invoer, basis, waardeer(invoer, basis))["koopgrens"]
+    assert oud["in_koersvaluta"] is None and goed["in_koersvaluta"] and oud["waarde"] == goed["waarde"]
+
+
 def test_voorbeeld_4_van_het_rekenkader():
     ontvangsten = {"negatief": (0, 0, 1, 35), "tegenvaller": (1, 1, 1, 55), "basis": (2, 2, 2, 75), "positief": (2, 2, 2, 95)}
     invoer = {**INVOER, "jaren": 3, "persoonlijk": {"gewichten": {"waarden": dict(zip(PADEN, ("15", "25", "45", "15"))), "motivering": "", "bij": None}}}

@@ -109,7 +109,8 @@ export type Vereist = { stand: "gevonden" | "open" | "geen" | "meerdere" | "onbr
 export type Grens = { waarde: string; in_koersvaluta: string | null; afstand: string | null };
 type Norm = "koop" | "houd";
 /** `haalt`: welke norm de koers haalt, onafgerond. */
-export type Weging = { verkoop?: string | null; rendement?: string | null; koopgrens?: Grens; houdgrens?: Grens; haalt?: Norm | "geen" };
+export type Weging = { verkoop?: string | null; rendement?: string | null; koopgrens?: Grens; houdgrens?: Grens; haalt?: Norm | "geen";
+  /** Rust op een pad waarvan de financiering of het krediet nog niet volledig is getoetst. */ voorwaardelijk?: boolean };
 export type Reden = { paden: Pad[]; tekst: string };
 export type Zone = "KOPEN" | "HOUDEN" | "VERKOPEN" | "voorwaardelijk" | "onbekend" | "geblokkeerd" | "niet van toepassing";
 export type Persoonlijkpad = { gewicht: string | null; ontvangsten: string[] | null; verkoop: string | null; wijze: keyof typeof VERKOOP | null; sleutel: Sleutel; vervolgwaarde: string | null;
@@ -123,8 +124,8 @@ export type Prijsgrenzen = Weging & {
   /** Contante waarde per jaar en als laatste die van de verkoop. */ opbouw?: Partial<Record<Norm, string[]>>;
   verhouding?: { koers: string | null; datum: string | null; koers_rekenvaluta?: string; aandelen?: string; overtollig?: string; kasstroom?: string; waarde?: string; reden?: string };
   standaard?: Weging & { zone: Zone }; varianten?: (Weging & { soort: "realisatie" | "vervolgwaarde" | "verhouding"; deel?: string })[];
-  vereist?: Partial<Record<"koop" | "quitte", { norm: string; verkoop: string; nodig: boolean; verhouding: string | null; tegenover: string | null }>>;
-  herzien?: { deel: "gewichten" | "ontvangst" | "verkoop" | "krediet"; sleutel: Sleutel | null; door: "horizon" | "pad" }[];
+  vereist?: Partial<Record<"koop" | "quitte", { norm: string; verkoop: string; nodig: boolean; verhouding?: string; verhouding_paden?: Pad[]; tegenover: string | null }>>;
+  herzien?: { deel: "gewichten" | "ontvangst" | "verkoop" | "krediet"; sleutel: Sleutel | null; door: "horizon" | "pad" | "wijziging" }[];
   onderbouwing?: { deel: "gewichten" | "ontvangst" | "verkoop" | "normen"; sleutel: Sleutel | null }[];
 };
 export type Uitkomst = {

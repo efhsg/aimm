@@ -30,7 +30,8 @@ def prijsgrenzen(invoer, basis, uitkomst):
     if not 1 <= h <= n:
         return _json({**uit, "stand": "open", "redenen": [{"paden": [], "tekst": f"Je horizon van {h} jaar past niet binnen de prognose van {n} jaar."}]})
     koers = _d(uitkomst["koers"].get("waarde"))
-    wissel = _d(invoer["start"]["wisselkoers"]) if basis["koersvaluta"] != basis["rekenvaluta"] else Decimal(1)
+    # Alleen een koers die `waardeer` met haar wisselkoers en datum goedkeurde, draagt een omgerekende grens.
+    wissel = None if koers is None else _d(invoer["start"]["wisselkoers"]) if basis["koersvaluta"] != basis["rekenvaluta"] else Decimal(1)
     verhouding = _verhouding(p["peil"] or invoer["start"], invoer, basis, uitkomst)
     gewichten, gewichtreden = _gewichten(p["gewichten"]["waarden"])
 
@@ -73,7 +74,7 @@ def prijsgrenzen(invoer, basis, uitkomst):
             return {"verkoop": verkoop}
         reeks = _reeks(uitkeringen, verkoop)
         rendement = _rendement(reeks, koers) if koers is not None else None
-        res = {"verkoop": verkoop, "rendement": rendement}
+        res = {"verkoop": verkoop, "rendement": rendement, "voorwaardelijk": bool(voorbehouden)}
         if stand == "geblokkeerd":
             return res
         for naam, norm in zip(NORMEN, normen):
@@ -97,7 +98,7 @@ def prijsgrenzen(invoer, basis, uitkomst):
         uit["standaard"] = {**(s := bij(eigen, tuple(NORMEN.values()))), "zone": _zone({**uit, "haalt": s.get("haalt")}, *NORMEN.values(), {})}
     uit["varianten"] = _varianten(paden, mee, p, bij)
     if uitkeringen is not None and koers is not None:
-        met = [(gewichten[pad], _jaar(pad, h, uitkomst)) for pad in mee]
+        met = {pad: (gewichten[pad], _jaar(pad, h, uitkomst), paden[pad]) for pad in mee}
         uit["vereist"] = {naam: _vereist(koers, uitkeringen, norm, uit["verkoop"], met) for naam, norm in (("koop", koop), ("quitte", Decimal(0))) if norm is not None}
     return _json({**uit, "herzien": _herzien(p, h, versies), "onderbouwing": _zonder_onderbouwing(p, normen)})
 
@@ -239,7 +240,8 @@ def _krediet(krediet, pad, versies):
     if not compleet or k["stand"] == "getoetst" and not rijen:
         return {**uit, "stand": "onbekend", "reden": "De toets van de kredietvoorwaarden is niet volledig ingevuld."}
     if (k.get("bij") or {}).get("versie") != versies[sleutel]:
-        return {**uit, "stand": "onbekend", "reden": "De toets van de kredietvoorwaarden hoort bij een eerdere versie van het pad."}
+        return {**uit, "stand": "onbekend", "reden": "De toets van de kredietvoorwaarden "
+                + ("hoort bij een eerdere versie van het pad." if k.get("bij") else "is nog niet bevestigd voor dit pad.")}
     return {**uit, "stand": "voldoet"}
 
 
@@ -315,27 +317,34 @@ def _varianten(paden, mee, p, bij):
     return uit
 
 
-def _vereist(koers, uitkeringen, norm, verkoop, jaren):
+def _vereist(koers, uitkeringen, norm, verkoop, met):
     """A.9: de gewogen verkoopprijs die bij dezelfde uitkeringen precies de norm geeft. Niet positief: de uitkeringen volstaan."""
     prijs = (koers - _contant(uitkeringen, norm)) * (1 + norm / 100) ** len(uitkeringen)
-    return {"norm": norm, "verkoop": prijs, "nodig": prijs > 0, "verhouding": _als_verhouding(prijs, jaren) if prijs > 0 else None,
-            "tegenover": (prijs / verkoop - 1) * 100 if verkoop else None}
+    return {"norm": norm, "verkoop": prijs, "nodig": prijs > 0, "tegenover": (prijs / verkoop - 1) * 100 if verkoop else None, **_omslag(prijs, met)}
+
+
+def _omslag(prijs, met):
+    """A.9: de ene verhouding die de paden met dezelfde maat samen nodig hebben, terwijl elk ander pad zijn gekozen verkoop houdt.
+    Die maat is de verhouding zelf; kiest geen pad haar, dan de vervolgwaarde. Een eigen prijs beweegt nooit mee."""
+    wijzen = {rij["wijze"] for *_, rij in met.values()}
+    maat = next((w for w in ("verhouding", "vervolgwaarde") if w in wijzen), None)
+    vast = [w * rij["verkoop"] if rij["verkoop"] is not None else None for w, _, rij in met.values() if rij["wijze"] != maat]
+    if maat is None or None in vast:
+        return {}
+    verhouding = _als_verhouding(prijs - sum(vast), [(w, jaar) for w, jaar, rij in met.values() if rij["wijze"] == maat])
+    return {"verhouding": verhouding, "verhouding_paden": [pad for pad, (*_, rij) in met.items() if rij["wijze"] == maat]} if verhouding is not None and verhouding > 0 else {}
 
 
 def _herzien(p, h, versies):
-    """Welke ingevulde aannames bij een andere horizon of een andere versie van de paden horen."""
+    """Welke ingevulde aannames de belegger nog moet bevestigen: bij een andere horizon, een andere versie van de paden of na een wijziging daarin."""
+    ingevuld = [("gewichten", None, p["gewichten"])] if any(w is not None for w in p["gewichten"]["waarden"].values()) else []
+    ingevuld += [("ontvangst", None, p["ontvangst"])] if p["ontvangst"]["motivering"].strip() else []
+    ingevuld += [(deel, s, p[deel][s]) for deel, veld in (("verkoop", "wijze"), ("krediet", "stand")) for s in _gebruikt(p[deel], veld)]
     uit = []
-    oud = lambda d, sleutel: (d.get("bij") or {}).get("versie") != versies[sleutel]
-    if any(w is not None for w in p["gewichten"]["waarden"].values()) and oud(p["gewichten"], "alle"):
-        uit.append({"deel": "gewichten", "sleutel": None, "door": "pad"})
-    if p["ontvangst"]["motivering"].strip() and oud(p["ontvangst"], "alle"):
-        uit.append({"deel": "ontvangst", "sleutel": None, "door": "pad"})
-    for deel, veld in (("verkoop", "wijze"), ("krediet", "stand")):
-        for sleutel in _gebruikt(p[deel], veld):
-            d = p[deel][sleutel]
-            anders = deel == "verkoop" and (d.get("bij") or {}).get("horizon") != h
-            if anders or oud(d, sleutel):
-                uit.append({"deel": deel, "sleutel": sleutel, "door": "horizon" if anders else "pad"})
+    for deel, sleutel, aanname in ingevuld:
+        bij = aanname.get("bij")
+        if door := "wijziging" if not bij else "horizon" if deel == "verkoop" and bij["horizon"] != h else "pad" if bij["versie"] != versies[sleutel or "alle"] else None:
+            uit.append({"deel": deel, "sleutel": sleutel, "door": door})
     return uit
 
 

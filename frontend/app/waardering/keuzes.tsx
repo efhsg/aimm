@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { perAandeel } from "../verdienkracht/notatie";
 import { Keuze, Veldje } from "./invoer";
-import { PADNAMEN, VERKOOP, naarVeld, type Basis, type Krediettoets, type Kredietvoorwaarde, type Persoonlijk, type Prijsgrenzen, type Sleutel, type Verkoopaanname } from "./model";
+import { PADNAMEN, VERKOOP, naarVeld, type Basis, type Krediettoets, type Kredietvoorwaarde, type Moment, type Persoonlijk, type Prijsgrenzen, type Sleutel, type Verkoopaanname } from "./model";
 import { momentNu, type Zet } from "./prijsgrenzen";
 import { Uitklap } from "./uitkomst";
 import styles from "./waardering.module.css";
@@ -15,12 +15,20 @@ function PerPad({ wat, eigen, vak }: { wat: string; eigen: (s: Sleutel) => boole
 }
 const Vak = ({ naam, children }: { naam: string; children: ReactNode }) => <fieldset className={styles.keuzevak}><legend>{naam}</legend>{children}</fieldset>;
 
-/** De persoonlijke keuzes. Wie een aanname wijzigt, legt haar vast bij de horizon en de paden van dat moment. */
+/** De persoonlijke keuzes. Elke aanname onthoudt bij welke horizon en paden de belegger haar vastlegde. */
 export function Keuzeformulier({ p, g, basis, zet, begin }: { p: Persoonlijk; g: Prijsgrenzen; basis: Basis; zet: Zet; begin: boolean }) {
   const { standaard } = g.normen;
-  const gewicht = (deel: Partial<Persoonlijk["gewichten"]>) => zet(v => ({ ...v, gewichten: { ...v.gewichten, ...deel, bij: momentNu(g, "alle") } }));
-  const verkoop = (s: Sleutel, deel: Partial<Verkoopaanname>) => zet(v => ({ ...v, verkoop: { ...v.verkoop, [s]: { ...v.verkoop[s], ...deel, bij: momentNu(g, s) } } }));
-  const krediet = (s: Sleutel, doe: (k: Krediettoets) => Partial<Krediettoets>) => zet(v => ({ ...v, krediet: { ...v.krediet, [s]: { ...v.krediet[s], ...doe(v.krediet[s]), bij: momentNu(g, s) } } }));
+  /** Alleen wat nog leeg was, geldt vanzelf voor het pad en de horizon van nu. Wie een verouderde aanname bewerkt, bevestigt haar daarna zelf. */
+  const bij = (oud: Moment, s: Sleutel, ...inhoud: string[]): Moment => {
+    const nu = momentNu(g, s);
+    return inhoud.every(t => !t.trim()) || oud?.versie === nu?.versie && oud?.horizon === nu?.horizon ? nu : null;
+  };
+  const gewicht = (deel: Partial<Persoonlijk["gewichten"]>) => zet(v => { const o = v.gewichten; return { ...v, gewichten: { ...o, ...deel, bij: bij(o.bij, "alle", o.motivering, ...Object.values(o.waarden)) } }; });
+  const verkoop = (s: Sleutel, deel: Partial<Verkoopaanname>) => zet(v => { const o = v.verkoop[s]; return { ...v, verkoop: { ...v.verkoop, [s]: { ...o, ...deel, bij: bij(o.bij, s, o.wijze, o.prijs, o.motivering) } } }; });
+  const krediet = (s: Sleutel, doe: (k: Krediettoets) => Partial<Krediettoets>) => zet(v => {
+    const o = v.krediet[s];
+    return { ...v, krediet: { ...v.krediet, [s]: { ...o, ...doe(o), bij: bij(o.bij, s, o.stand, o.toelichting, ...o.voorwaarden.flatMap(w => [w.definitie, w.moment, w.grens, w.uitkomst])) } } };
+  });
   const voorwaarde = (s: Sleutel, n: number, deel: Partial<Kredietvoorwaarde>) => krediet(s, k => ({ voorwaarden: k.voorwaarden.map((v, m) => m === n ? { ...v, ...deel } : v) }));
   return <>
     <Uitklap titel="Invoer: horizon, normen en gewichten" open={begin}>
@@ -36,7 +44,7 @@ export function Keuzeformulier({ p, g, basis, zet, begin }: { p: Persoonlijk; g:
       <Veldje naam="Waarom deze kansen, en waarom in deze verhouding?" lang waarde={p.gewichten.motivering} zet={motivering => gewicht({ motivering })} uitleg="AIMM kent geen kansen; jij kiest ze bij de beschreven paden"/>
     </Uitklap>
     <Uitklap titel="Invoer: uitkering en verkoop" open={begin}>
-      <Veldje naam="Waarom gebruik je de uitkeerbare ruimte als ontvangst?" lang waarde={p.ontvangst.motivering} zet={motivering => zet(v => ({ ...v, ontvangst: { motivering, bij: momentNu(g, "alle") } }))}
+      <Veldje naam="Waarom gebruik je de uitkeerbare ruimte als ontvangst?" lang waarde={p.ontvangst.motivering} zet={motivering => zet(v => ({ ...v, ontvangst: { motivering, bij: bij(v.ontvangst.bij, "alle", v.ontvangst.motivering) } }))}
         uitleg="en wat betekent een ander dividendbeleid voor je ontvangsten en de verkoopprijs?"/>
       <h4>Verkoop aan het eind van jaar {g.horizon ?? "…"}</h4>
       <p>Een leeg pad volgt <strong>Alle paden</strong>. Een eigen prijs geldt alleen voor de horizon waarbij je haar invult.</p>

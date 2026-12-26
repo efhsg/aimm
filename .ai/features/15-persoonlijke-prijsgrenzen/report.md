@@ -46,8 +46,31 @@ De proef gebruikte een wisselkoers die in het formulier is leeggemaakt. Een som 
 **Onafhankelijke controle, A.12 voorbeeld 4.** De vier paden uit het rekenkader gaan met uitvoerbare financiering door dezelfde functie. Uitkomst: uitkeringen
 €1,45, €1,45 en €1,60 plus €67 verkoop, samen €68,60 in jaar drie. Bij €58 volgen €54,06, €61,96, 7,39% en **HOUDEN**.
 
-`backend/tests/test_prijsgrenzen.py` bewaakt vijf risico's: de bronproef, het label op de onafgeronde grens, geen label zonder volledige toets, geen stil verdwenen
+`backend/tests/test_prijsgrenzen.py` bewaakt zeven risico's: de bronproef, de omslagverhouding naast een eigen prijs, een afgekeurde wisselkoers, het label op de onafgeronde grens, geen label zonder volledige toets, geen stil verdwenen
 pad of oude prijs, en voorbeeld 4. Herhalen: `sh scripts/check.sh`.
+
+## Hersteld na de review
+
+**De aanname die niet klopte:** een ingevuld of berekend getal zou zijn geldigheid vanzelf meenemen naar een andere plek. Zij besliste hier:
+
+| Bevinding | Waar de aanname besliste | Nu |
+|---|---|---|
+| R1-F1 | `keuzes.tsx`: elke bewerking legde de hele aanname vast bij het pad van dat moment. Dat gold voor krediet, verkoop, gewichten en ontvangst | Alleen een nog lege aanname wordt bij het invullen vastgelegd. Een bewerking van een verouderde aanname wist haar vastlegging; alleen de knop bevestigt. Een schending blijft gelden |
+| R1-F2 | `prijsgrenzen.py`: één omslagverhouding verving elke gekozen verkoop | Eigen prijzen en andere verkoopwijzen blijven staan. De verhouding geldt alleen voor de paden met dezelfde maat, en de kaart noemt die |
+| R1-F3 | `prijsgrenzen.py` en de kaart gebruikten de ruwe wisselkoers | Omrekenen kan alleen als `waardeer` de koers met haar wisselkoers en datum goedkeurde. Anders staat de grens in de rekenvaluta |
+| R1-F4 | De kaart toonde het voorbehoud alleen bij de hoofdstatus "voorwaardelijk" | Analyse geeft het voorbehoud per berekende uitkomst; de kaart toont het in elke regel en ook bij een open hoofdkeuze |
+
+| Proef in de app | Uitkomst |
+|---|---|
+| Ahold bij €27, limiet 16.500, schuld van 16.000 naar 17.000, daarna een punt in de toelichting | KOPEN wordt voorwaardelijk en blijft dat; de toets vraagt bevestiging |
+| Daarna uitkomst 17.000; dan 16.400; dan de knop | geblokkeerd; voorwaardelijk; pas na de knop weer KOPEN |
+| Eigen verkoopprijs, horizon naar drie jaar, tekst gewijzigd | de prijs telt niet mee tot de knop haar voor jaar 3 bevestigt |
+| Ahold bij €27, Negatief op een eigen prijs van €5 | 17,75 keer de kasstroom in de drie andere paden, met die paden genoemd |
+| Shell, koersdatum een jaar terug of zonder datum van de wisselkoers | grens in USD met de reden; op dezelfde dag weer in GBP |
+| Ahold met vier gewichten, nog zonder verkoopkeuze | 3,76% en 5,23% staan er als voorwaardelijk, met de open toetsen erboven |
+| Bronproef opnieuw | alle bedragen gelijk |
+
+De aannames van Shell in deze proef zijn verzonnen; zij toetsen alleen de omrekening.
 
 ## Keuzes
 
@@ -60,6 +83,8 @@ pad of oude prijs, en voorbeeld 4. Herhalen: `sh scripts/check.sh`.
 
 ## Wat open blijft
 
+- Dat een bewerking een oude toets niet bevestigt, zit in het scherm en is daar geproefd. Er is geen automatische test voor.
+- Kiezen paden zowel de vervolgwaarde als de verhouding, dan beweegt in de omslagverhouding alleen de groep met de verhouding mee.
 - De uitkomst van een kredietvoorwaarde vult de belegger zelf in; AIMM vergelijkt haar met de grens, maar niet met het pad.
 - De kaart zit niet in het cijferpakket of een gesprek, net als die van 14.
 - Alleen een andere koersdatum maakt aannames niet verouderd; de datum staat wel bij de uitkomst.

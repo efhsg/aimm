@@ -47,7 +47,7 @@ const HANDELING: readonly Zone[] = ["KOPEN", "HOUDEN", "VERKOPEN"];
 function Antwoord({ u, g, i, basis }: Eigen) {
   const { normen } = g;
   const koers = u.koers.genoteerd, omgerekend = basis.koersvaluta !== basis.rekenvaluta, { wisselkoers, wisseldatum } = i.start;
-  const valuta = omgerekend && !wisselkoers ? basis.rekenvaluta : basis.koersvaluta;
+  const valuta = koers ? basis.koersvaluta : basis.rekenvaluta;
   const rijen = ([["koop", "Koopgrens", g.koopgrens, normen.koop], ["houd", "Houdgrens", g.houdgrens, normen.houd]] as const).map(([sleutel, naam, grens, n]) => ({
     sleutel, naam: <>{naam}<small className="muted">{n === null ? "houdnorm staat uit" : `bij ${norm(n)} per jaar`}</small></>, aanname: true, nadruk: sleutel === "koop",
     waarde: grens && Number(grens.in_koersvaluta ?? grens.waarde),
@@ -73,13 +73,13 @@ function Antwoord({ u, g, i, basis }: Eigen) {
             {g.zone === "niet van toepassing" && " Je houdnorm staat uit; daarom is er geen houdgrens en geen modelzone. De kooptoets blijft."}</p>
         : <p><strong>Geen rendement.</strong> {g.rendementreden}</p>}
         {g.stand === "voorwaardelijk" && <><p><strong>Voorwaardelijk, zonder handelingslabel.</strong> Dit staat nog open:</p><Redenen redenen={g.voorbehouden ?? []}/></>}
-        {g.stand === "geblokkeerd" && (g.voorbehouden?.length ?? 0) > 0 && <><p>Daarnaast staat nog open:</p><Redenen redenen={g.voorbehouden!}/></>}
+        {(g.stand === "geblokkeerd" || g.stand === "open") && (g.voorbehouden?.length ?? 0) > 0 && <><p>Daarnaast staat nog open:</p><Redenen redenen={g.voorbehouden!}/></>}
         {voldoet && <p className="muted">De modelzone volgt uit jouw aannames en normen. Zij is geen advies en geen besluit.</p>}
       </div>
     </div>
     <p className="muted">Toetskoers {koers ? perAandeel(koers, basis.koersvaluta) : i.start.koers || "onbekend"}{i.start.koersdatum && ` van ${dag(i.start.koersdatum)}`} · prognose {i.jaren} jaar · verkoop {g.horizon ? `aan het eind van jaar ${g.horizon}` : "open"} · padversie {g.versies.alle.slice(0, 8)}.
       Nominale bedragen per aandeel in {basis.rekenvaluta}, vóór je eigen belasting en kosten.
-      {omgerekend && wisselkoers && ` De grenzen naast de koers zijn omgerekend met ${wisselkoers} ${basis.rekenvaluta} per ${basis.koersvaluta}${wisseldatum ? ` van ${dag(wisseldatum)}` : ", zonder datum"}. Zo'n grens geldt vandaag en voorspelt niet je rendement in ${basis.koersvaluta}.`}</p>
+      {omgerekend && koers && wisseldatum && ` De grenzen naast de koers zijn omgerekend met ${wisselkoers} ${basis.rekenvaluta} per ${basis.koersvaluta} van ${dag(wisseldatum)}. Zo'n grens geldt vandaag en voorspelt niet je rendement in ${basis.koersvaluta}.`}</p>
   </section>;
 }
 
@@ -93,8 +93,8 @@ function Nalopen({ g, zet }: { g: Prijsgrenzen; zet: Zet }) {
   return <section>
     {herzien.length > 0 && <><h3>Kijk opnieuw naar deze aannames</h3>
       <ul className={styles.nalopen}>{herzien.map(({ deel, sleutel, door }) => <li key={`${deel}${sleutel}`}>
-        <span><strong>{groot(DEEL[deel])}{sleutelnaam(sleutel)}</strong>: vastgelegd bij {door === "horizon" ? "een andere horizon" : "een eerdere versie van de paden"}.</span>
-        <button type="button" onClick={() => zet(p => bevestig(p, g, deel, sleutel))}>{g.horizon && door === "horizon" ? `Geldt ook voor jaar ${g.horizon}` : "Klopt nog"}<span className="visually-hidden"> van {DEEL[deel]}{sleutelnaam(sleutel)}</span></button></li>)}</ul></>}
+        <span><strong>{groot(DEEL[deel])}{sleutelnaam(sleutel)}</strong>: {{ horizon: "vastgelegd bij een andere horizon", pad: "vastgelegd bij een eerdere versie van de paden", wijziging: "gewijzigd en nog niet bevestigd" }[door]}.</span>
+        <button type="button" onClick={() => zet(p => bevestig(p, g, deel, sleutel))}>{g.horizon && deel === "verkoop" && door !== "pad" ? `Geldt voor jaar ${g.horizon}` : "Klopt voor deze paden"}<span className="visually-hidden"> van {DEEL[deel]}{sleutelnaam(sleutel)}</span></button></li>)}</ul></>}
     {mist.length > 0 && <p><strong>Nog zonder onderbouwing:</strong> {opsomming.format(mist.map(m => `${DEEL[m.deel]}${sleutelnaam(m.sleutel)}`))}. De uitkomst rust daar wel op.</p>}
   </section>;
 }
@@ -172,10 +172,11 @@ function Verkoop({ g, i, basis, zet }: Eigen & { zet: Zet }) {
   const grens = (w: Weging, n: "koopgrens" | "houdgrens") => w[n] ? perAandeel(w[n].waarde, basis.rekenvaluta) : n === "houdgrens" && normen.houd === null ? "n.v.t." : dicht ? "Geblokkeerd" : "Open";
   const rij = (naam: string, bij: string | undefined, w: Weging) => <tr key={naam}><th scope="row">{naam}{bij && <small className="muted">{bij}</small>}</th>
     <td data-kop="Gewogen verkoop" className="num">{w.verkoop == null ? "Open" : perAandeel(w.verkoop, basis.rekenvaluta)}</td><td data-kop="Koopgrens" className="num">{grens(w, "koopgrens")}</td><td data-kop="Houdgrens" className="num">{grens(w, "houdgrens")}</td>
-    <td data-kop="Rendement per jaar" className="num"><span>{w.rendement ? pct(w.rendement) : "Open"}<small className="muted">{dicht ? w.rendement && "technisch, niet bruikbaar" : haalt(w, normen)}</small></span></td></tr>;
+    <td data-kop="Rendement per jaar" className="num"><span>{w.rendement ? pct(w.rendement) : "Open"}<small className="muted">{dicht ? w.rendement && "technisch, niet bruikbaar" : [w.rendement && w.voorwaardelijk && "voorwaardelijk", haalt(w, normen)].filter(Boolean).join("; ")}</small></span></td></tr>;
   const peil = peilUit(i.start), anders = JSON.stringify(peil) !== JSON.stringify(peilUit({ ...i.start, ...i.persoonlijk.peil }));
+  const mee = PADNAMEN.filter(([pad]) => Number(g.paden![pad].gewicht) > 0);
   const nodig = (deel: NonNullable<NonNullable<typeof vereist>["koop"]>, doel: string) => deel.nodig
-    ? <li>{doel} is gewogen <strong>{perAandeel(deel.verkoop, basis.rekenvaluta)}</strong> verkoop nodig{keer(deel.verhouding) && `, ${keer(deel.verhouding)}`}{deel.tegenover !== null && `. Dat is ${punt(Math.abs(Number(deel.tegenover)))}% ${Number(deel.tegenover) < 0 ? "onder" : "boven"} je verkoopaanname`}.</li>
+    ? <li>{doel} is gewogen <strong>{perAandeel(deel.verkoop, basis.rekenvaluta)}</strong> verkoop nodig{deel.verhouding && `, ${keer(deel.verhouding)}${deel.verhouding_paden && deel.verhouding_paden.length < mee.length ? ` in ${opsomming.format(deel.verhouding_paden.map(pad => PADEN[pad]))}, terwijl de andere paden hun gekozen verkoop houden` : ""}`}{deel.tegenover !== null && `. Dat is ${punt(Math.abs(Number(deel.tegenover)))}% ${Number(deel.tegenover) < 0 ? "onder" : "boven"} je verkoopaanname`}.</li>
     : <li>{doel} is geen verkoopopbrengst nodig: de uitkeringen volstaan.</li>;
   const NAAM = { realisatie: "Lagere of hogere realisatie", vervolgwaarde: VERKOOP.vervolgwaarde, verhouding: "Huidige waarderingsverhouding blijft" };
   return <section>
