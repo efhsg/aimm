@@ -9,9 +9,9 @@ type Element = NonNullable<ExtraProps["node"]>;
 type Knoop = { type: string; value?: string; tagName?: string; properties?: Element["properties"]; children?: Knoop[] };
 type Blok = { tekst: string };
 
-/** Een verwijzing in een antwoord: van `begin` tot `eind` in de tekst van haar blok. In een tabel horen de `rij` en `kolom` erbij.
+/** Een cijferverwijzing in een antwoord, met haar `plek` onder alle verwijzingen: van `begin` tot `eind` in de tekst van haar blok. In een tabel horen de `rij` en `kolom` erbij.
     `boven` is wat het blok inleidt, het dichtste eerst: de hoek van een tabel, een regel vóór een lijst of tabel en de laatste kop. */
-export type Vindplaats = { sleutel: string; blok: Blok; begin: number; eind: number; rij: string; kolom: string; boven: string[] };
+export type Vindplaats = { plek: number; sleutel: string; blok: Blok; begin: number; eind: number; rij: string; kolom: string; boven: string[] };
 
 export const PLEK = "data-plek", PLEKKEN = "data-plekken";
 const BLOKKEN = /^(p|li|td|th|h[1-6])$/;
@@ -23,7 +23,7 @@ export function verzamel(gevonden: Vindplaats[]) {
   return () => (boom: unknown) => {
     const afmaken: (() => void)[] = [];
     type Plaats = { blok: Blok; boven: Blok[]; houder?: Knoop; koppen?: Blok[]; rij?: { kop?: Blok; kolom: number } };
-    let kop: Blok | undefined, vorige: Blok | undefined;
+    let kop: Blok | undefined, vorige: Blok | undefined, aantal = 0;
     const loop = (knoop: Knoop, plaats: Plaats) => {
       const { tagName: naam, properties } = knoop;
       if (knoop.type === "text") plaats.blok.tekst += knoop.value;
@@ -47,17 +47,21 @@ export function verzamel(gevonden: Vindplaats[]) {
         if (/^h/.test(naam)) kop = hier.blok;
       }
       const sleutel = naam === "a" ? sleutelVan(properties?.href) : undefined;
+      // Ook een kaart of passage krijgt een plek, want ook zo'n verwijzing kan mislukken.
+      const plek = naam === "a" && String(properties?.href).startsWith("aimm:") ? aantal++ : undefined;
+      if (plek !== undefined) {
+        properties![PLEK] = plek;
+        if (hier.houder) hier.houder.properties = { ...hier.houder.properties, [PLEKKEN]: [hier.houder.properties?.[PLEKKEN], plek].filter(d => d !== undefined).join(" ") };
+      }
       // Het jaar en de pagina van een verslagverwijzing zeggen niets over een getal in dezelfde zin.
       if (naam === "a" && passageVan(String(properties?.href))) return;
       const [begin, kolom] = [hier.blok.tekst.length, hier.rij?.kolom];
       knoop.children?.forEach(kind => loop(kind, hier));
       if (!sleutel) return;
-      const { blok, boven, houder, koppen, rij } = hier, plek = gevonden.length;
-      const vindplaats: Vindplaats = { sleutel, blok, begin, eind: blok.tekst.length, rij: "", kolom: "",
+      const { blok, boven, koppen, rij } = hier;
+      const vindplaats: Vindplaats = { plek: plek!, sleutel, blok, begin, eind: blok.tekst.length, rij: "", kolom: "",
         boven: [...boven, ...kop && kop !== blok ? [kop] : []].map(b => b.tekst) };
       gevonden.push(vindplaats);
-      properties![PLEK] = plek;
-      if (houder) houder.properties = { ...houder.properties, [PLEKKEN]: [houder.properties?.[PLEKKEN], plek].filter(d => d !== undefined).join(" ") };
       // De kop van een rij kan zelf nog een verwijzing bevatten en is pas bekend als de hele boom is gelezen.
       if (kolom !== undefined) afmaken.push(() => {
         vindplaats.kolom = koppen?.[kolom]?.tekst ?? "";

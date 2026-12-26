@@ -2,7 +2,7 @@ import { createContext, Fragment, useContext, type ComponentProps, type ReactNod
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
-import { PLEK, PLEKKEN, verzamel, type Vindplaats } from "./uitspraak";
+import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
 import { eersteZin, knipZinnen, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
@@ -12,70 +12,71 @@ const UITBREIDINGEN = [[remarkGfm, { singleTilde: false }]] satisfies Options["r
 /** Wat AIMM aan het antwoord toevoegt, hoort niet in een citaat. */
 const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-toevoeging=""> ({children})</span>;
 
-/** Wat een antwoord van zijn beurt moet weten. `cijfer` geeft per plek het gecontroleerde gegeven of de reden waarom dat ontbreekt; zolang het
+/** Een link in een antwoord met haar tekst; `plek` alleen bij een verwijzing binnen AIMM. */
+export type Link = { href: string; tekst: string; plek?: number };
+/** Waaruit volgt wat een link betekent. `cijfer` geeft per plek het gecontroleerde gegeven of de reden waarom dat ontbreekt; zolang het
     antwoord binnenkomt of de controle loopt, geen van beide. */
-export type Omgeving = {
-  kaarten: readonly Gekozen[]; openKaart: (kaart: string) => void;
-  cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
-  /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>; openPassage: (nummer: number) => void;
+export type Betekenis = {
+  kaarten: readonly Gekozen[]; cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
+  /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>;
+};
+/** Wat een antwoord van zijn beurt moet weten. */
+export type Omgeving = Betekenis & {
+  openKaart: (kaart: string) => void; openPassage: (nummer: number) => void;
+  /** Of deze plek het teken krijgt. */ twijfel: (plek?: number) => boolean;
   gekozen?: number; kies: (plek: number, knop: HTMLElement) => void;
-  /** De onderbouwing onder de alinea of tabel met het gekozen getal, als zij niet naast het gesprek staat. */ blok?: ReactNode;
+  /** De onderbouwing of reden onder de alinea of tabel met de gekozen plek, als zij niet naast het gesprek staat. */ blok?: ReactNode;
 };
 const Beurtbron = createContext<Omgeving | undefined>(undefined);
 
-/** Een link in een antwoord met haar tekst; `plek` alleen bij een cijferverwijzing. */
-export type Link = { href: string; tekst: string; plek?: number };
-/** Wat een link betekent, volgt alleen uit wat bij deze beurt hoort. */
-export type Betekenis = Pick<Omgeving, "kaarten" | "passages" | "cijfer">;
-const kaartVan = (href: string, kaarten: readonly Gekozen[]) => kaarten.find(k => href === `aimm:${k.id}`);
-
-/** Wat AIMM achter een link zet, op het scherm en in de kopie. `kort`: zonder de reden en zonder webadres, voor de rij van een beurt. */
-function toevoeging({ href, tekst, plek }: Link, { kaarten, passages, cijfer }: Betekenis, kort?: boolean) {
+/** Wat een link aanwijst, of waarom AIMM haar niet bevestigt. Dat volgt alleen uit wat bij deze beurt hoort. */
+export function duid({ href, plek }: Link, { kaarten, passages, cijfer }: Betekenis): { passage?: Aangehaald; kaart?: Gekozen; naam?: string; reden?: string } {
   const verslag = passageVan(href);
-  if (verslag) {
-    const passage = passages?.[verslag];
-    if (!passage) return passages && "geen meegegeven passage";
-    // De vindplaats komt uit het vastgelegde, ook als de specialist andere woorden tussen de haken zette.
-    const bron = `${passage.naam}, ${passage.plaats}`;
-    return tekst.includes(bron) ? undefined : bron;
-  }
-  if (plek !== undefined) {
-    const reden = cijfer(plek)?.reden;
-    return reden && `niet te controleren${kort ? "" : `: ${reden}`}`;
-  }
-  if (!href.startsWith("aimm:")) return kort ? undefined : href;
-  return kaartVan(href, kaarten) ? undefined : "geen meegegeven kaart of cijfer";
+  if (verslag) return !passages ? {} : passages[verslag] ? { passage: passages[verslag] } : { reden: "geen meegegeven passage" };
+  if (sleutelVan(href)) return cijfer(plek!) ?? {};
+  if (!href.startsWith("aimm:")) return {};
+  const kaart = kaarten.find(k => href === `aimm:${k.id}`);
+  return kaart ? { kaart } : { reden: "geen meegegeven kaart of cijfer" };
 }
+
+/** Wat AIMM achter een link zet: het webadres, of de vindplaats uit het vastgelegde als de specialist die wegliet. */
+function vindplaats({ href, tekst }: Link, passage?: Aangehaald) {
+  if (!href.startsWith("aimm:")) return href;
+  const bron = passage && `${passage.naam}, ${passage.plaats}`;
+  return bron && !tekst.includes(bron) ? bron : undefined;
+}
+
+/** Het teken bij een vermelding die AIMM niet kon controleren. De vorm komt uit de stijl, zodat zij niet meegaat in een selectie of citaat. */
+export const Teken = () => <span className={styles.teken} role="img" aria-label="niet te controleren" title="Niet te controleren" data-toevoeging=""/>;
 
 type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam> & ExtraProps;
 const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
 
 /** Alleen een verwijzing naar een meegegeven kaart of een gecontroleerd gegeven is te openen; elke andere link blijft tekst, want de
-    specialist kon haar niet openen en AIMM heeft haar niet gecontroleerd. */
+    specialist kon haar niet openen en AIMM heeft haar niet bevestigd. Een mislukte verwijzing krijgt het teken, dat de reden opent. */
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
-  const omgeving = useContext(Beurtbron)!;
-  const { kaarten, openKaart, passages, openPassage, cijfer, gekozen, kies } = omgeving;
-  const plek = plekVan(node, PLEK) as number | undefined, tekst = tekstVan(node!);
-  const bij = toevoeging({ href, tekst, plek }, omgeving), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
-  const passage = passages?.[passageVan(href) ?? ""], kaart = kaartVan(href, kaarten);
+  const omgeving = useContext(Beurtbron)!, { gekozen, kies, twijfel } = omgeving;
+  const link: Link = { href, tekst: tekstVan(node!), plek: plekVan(node, PLEK) as number | undefined }, { tekst, plek } = link;
+  const { passage, kaart, naam } = duid(link, omgeving), bij = vindplaats(link, passage), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
+  /** Een knop die toont wat er achter deze plek zit. Mijn tekstselectie voor een citaat blijft staan. */
+  const controle: ComponentProps<"button"> = { type: "button", "aria-pressed": plek === gekozen, onMouseDown: event => event.preventDefault(), onClick: event => {
+    event.currentTarget.focus({ preventScroll: true });
+    kies(plek!, event.currentTarget);
+  } };
   if (passage) return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekst}, open de passage: ${passage.naam}, ${passage.plaats}`}
-    onClick={() => openPassage(passage.nummer)}>{children}</button>{erachter}</>;
-  if (kaart) return <button type="button" className={styles.verwijzing} onClick={() => openKaart(kaart.id)}>{children}</button>;
-  const naam = plek === undefined ? undefined : cijfer(plek)?.naam;
-  if (naam === undefined) return <>{children}{erachter}</>;
-  return <button type="button" className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek} aria-pressed={plek === gekozen}
-    aria-label={`${tekst}, controleer ${naam}`} title={naam}
-    // Een cijfer controleren laat mijn tekstselectie voor een citaat staan.
-    onMouseDown={event => event.preventDefault()} onClick={event => {
-      event.currentTarget.focus({ preventScroll: true });
-      kies(plek!, event.currentTarget);
-    }}>{children}</button>;
+    onClick={() => omgeving.openPassage(passage.nummer)}>{children}</button>{erachter}</>;
+  if (kaart) return <button type="button" className={styles.verwijzing} onClick={() => omgeving.openKaart(kaart.id)}>{children}</button>;
+  if (naam !== undefined) return <button {...controle} className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek}
+    aria-label={`${tekst}, controleer ${naam}`} title={naam}>{children}</button>;
+  if (twijfel(plek)) return <><span className={styles.twijfel}>{children}</span><button {...controle} className={styles.teken} data-plek={plek} data-toevoeging=""
+    aria-label={`niet te controleren: ${tekst}, toon de reden`} title="Niet te controleren"/></>;
+  return <>{children}{erachter}</>;
 }
 
 const tekstVan = (knoop: { value?: unknown; children?: unknown[] }): string =>
   typeof knoop.value === "string" ? knoop.value : (knoop.children ?? []).map(k => tekstVan(k as typeof knoop)).join("");
 
-/** De onderbouwing als dit het tekstdeel met het gekozen getal is. */
+/** De onderbouwing of reden als dit het tekstdeel met de gekozen plek is. */
 function useBlok(node: ExtraProps["node"]) {
   const { gekozen, blok } = useContext(Beurtbron)!;
   return gekozen !== undefined && blok && String(plekVan(node, PLEKKEN) ?? "").split(" ").includes(String(gekozen)) ? blok : null;
@@ -128,13 +129,14 @@ const plaatsVan = (knoop?: Boom) => {
 };
 
 /** Elke link wordt haar tekst en elk beeld zijn beschrijving, zoals op het scherm. */
-const wisselLinks = (wissels: Wissel[]) => () => (boom: unknown) => {
+const wisselLinks = (wissels: Wissel[], links: Link[]) => () => (boom: unknown) => {
   for (const knoop of alle(boom as Boom)) {
     const geheel = plaatsVan(knoop), { href, alt, [PLEK]: plek } = knoop.properties ?? {};
     if (!geheel) continue;
     if (knoop.tagName === "img") wissels.push({ ...geheel, door: String(alt ?? "") });
     if (knoop.tagName !== "a") continue;
     const link: Link = { href: String(href ?? ""), tekst: tekstVan(knoop), plek: plek as number | undefined };
+    if (link.plek !== undefined) links.push(link);
     const eerste = plaatsVan(knoop.children?.[0]), laatste = plaatsVan(knoop.children?.at(-1));
     if (eerste && laatste) wissels.push({ begin: geheel.begin, eind: eerste.begin, door: "" }, { begin: laatste.eind, eind: geheel.eind, door: link });
     else if (!knoop.children?.length) wissels.push({ ...geheel, door: link });
@@ -149,29 +151,33 @@ const wisselRest = (wissels: Wissel[], bron: string) => () => (boom: unknown) =>
   if (hek && !new RegExp(`\\n {0,3}${hek}+\\s*$`).test(code)) wissels.push({ begin: bron.length, eind: bron.length, door: `\n${hek}` });
 };
 
-/** Het antwoord als Markdown, zonder HTML of beelden, met de plek van elke cijferverwijzing in leesvolgorde. `alsMarkdown` geeft
-    de opgeslagen tekst met dezelfde toevoegingen als het scherm, leesbaar zonder AIMM. */
+/** Het antwoord als Markdown, zonder HTML of beelden, met elke verwijzing binnen AIMM in leesvolgorde. `alsMarkdown` geeft de opgeslagen
+    tekst met de toevoegingen van het scherm en bij een mislukte verwijzing de reden zelf, leesbaar zonder AIMM. */
 export function leesAntwoord(tekst: string) {
-  const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [], begin: Zindeel[] = [];
-  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels),
+  const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [], begin: Zindeel[] = [], links: Link[] = [];
+  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels, links),
     () => (boom: unknown) => { begin.push(...eersteZin((boom as Boom).children ?? []) ?? []); }],
     urlTransform: url => url, components: DELEN });
   const alsMarkdown = (betekenis: Betekenis) => {
     /** Buiten het scherm is een kaart niet te openen; dan zegt haar naam welke het is. */
     const erachter = (link: Link) => {
-      const kaart = kaartVan(link.href, betekenis.kaarten), bij = toevoeging(link, betekenis) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
+      const { passage, kaart, reden } = duid(link, betekenis);
+      const bij = reden ? `${sleutelVan(link.href) ? "niet te controleren: " : ""}${reden}`
+        : vindplaats(link, passage) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
       return bij ? ` (${bij})` : "";
     };
     return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
   };
-  return { inhoud, vindplaatsen, begin, alsMarkdown };
+  return { inhoud, vindplaatsen, links, begin, alsMarkdown };
 }
 
-/** De eerste zin van een antwoord zonder nadruk, met doorhalingen en wat AIMM bij een getal opmerkt. */
-export const Zin = ({ delen, betekenis }: { delen: Zindeel[]; betekenis: Betekenis }) => <>{delen.map(({ tekst, link, weg }, i) => {
-  // Een link kan uit meer stukken bestaan; de opmerking volgt op het laatste dat zichtbaar is.
-  const bij = link && link !== delen[i + 1]?.link && toevoeging(link, betekenis, true);
-  return <Fragment key={i}>{weg ? <del>{tekst}</del> : tekst}{bij && <Toevoeging>{bij}</Toevoeging>}</Fragment>;
+/** De eerste zin van een antwoord zonder nadruk, met doorhalingen, de vindplaats van een passage en het teken. */
+export const Zin = ({ delen, omgeving }: { delen: Zindeel[]; omgeving: Omgeving }) => <>{delen.map(({ tekst, link, weg }, i) => {
+  // Een link kan uit meer stukken bestaan; wat AIMM erachter zet, volgt op het laatste dat zichtbaar is.
+  const einde = link && link !== delen[i + 1]?.link ? link : undefined, twijfel = einde && omgeving.twijfel(einde.plek);
+  const bij = einde?.plek !== undefined && vindplaats(einde, duid(einde, omgeving).passage);
+  const zichtbaar = weg ? <del>{tekst}</del> : tekst;
+  return <Fragment key={i}>{twijfel ? <><span className={styles.twijfel}>{zichtbaar}</span><Teken/></> : <>{zichtbaar}{bij && <Toevoeging>{bij}</Toevoeging>}</>}</Fragment>;
 })}</>;
 
 /** `citeerbaar` is de beurt waaruit ik kan citeren. */

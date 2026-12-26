@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
-import { Antwoord, leesAntwoord, Zin, type Betekenis, type Omgeving } from "./antwoord";
+import { Antwoord, duid, leesAntwoord, Teken, Zin, type Betekenis, type Omgeving } from "./antwoord";
 import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht, berichtregel } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
 import { antwoordkopie } from "./kopie";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
-import { Onderbouwing, VasteKaart, type Controle, type Doel } from "./onderbouwing";
-import { afwijkendeWeergave, type Vindplaats } from "./uitspraak";
+import { Onderbouwing, Reden, VasteKaart, type Afwijzing, type Controle, type Doel } from "./onderbouwing";
+import { afwijkendeWeergave, sleutelVan, type Vindplaats } from "./uitspraak";
 import { metVerslagtekst, passageplek, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron } from "./verwijzingen";
 import styles from "./dialoog.module.css";
@@ -28,10 +28,10 @@ function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwij
   return reden ? { reden } : { doel: { cijfer, gegeven } };
 }
 
-/** Het getal dat ik in één antwoord controleer. `kies` krijgt de knop waarmee ik dat vroeg; zonder knop koos ik op de kaart. */
+/** Het getal of teken dat ik in één antwoord opende. `kies` krijgt de knop waarmee ik dat vroeg; zonder knop koos ik op de kaart. */
 export type Keuze = {
   plek?: number; /** De analyse staat naast het gesprek. */ naast: boolean; scherm: Scherm;
-  kies: (plek: number, knop?: HTMLElement, uitTekst?: boolean) => void; sluit: (stil?: boolean) => void; meld: (controle?: Controle) => void;
+  kies: (plek: number, knop?: HTMLElement, uitTekst?: boolean) => void; sluit: (stil?: boolean) => void; meld: (getoond?: Controle | Afwijzing) => void;
 };
 
 /** Eén vraag met het antwoord dat erbij hoort, onder een rij die de beurt samenvat. Ingeklapt blijft alles staan, zodat ik eruit kan citeren. */
@@ -48,29 +48,38 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   /** De ingang Kwaliteitsoordeel toont zelf geen cijfers. */
   const kaarten = b.kaarten.filter(k => k.id !== "kwaliteit");
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
-  const [overzicht, zetOverzicht] = useState(false);
-  const overzichtknop = useRef<HTMLButtonElement>(null);
-  const { inhoud, vindplaatsen, begin, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
+  /** Welke lijst onder het antwoord openstaat. */
+  const [overzicht, zetOverzicht] = useState<"cijfers" | "twijfels">();
+  const overzichtknop = useRef<HTMLButtonElement>(null), twijfelknop = useRef<HTMLButtonElement>(null);
+  const { inhoud, vindplaatsen, links, begin, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
   const verwijst = vindplaatsen.length > 0, beantwoord = !actief && !!(b.antwoord || b.tegenvraag);
   const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, beantwoord);
-  const uitslagen = useMemo(() => vast && !actief ? vindplaatsen.map(v => controleer(v, vindplaatsen, b, vast)) : [], [vast, actief, vindplaatsen, b.verwijzingen]);
+  const uitslagen = useMemo(() => new Map(vast && !actief ? vindplaatsen.map(v => [v.plek, controleer(v, vindplaatsen, b, vast)]) : []), [vast, actief, vindplaatsen, b.verwijzingen]);
   /** Elk gegeven eenmaal, in leesvolgorde, met zijn eerste plek. */
-  const doelen = useMemo(() => [...new Map(uitslagen.flatMap(({ doel }, plek) => doel ? [{ doel, plek }] : []).reverse()
+  const doelen = useMemo(() => [...new Map([...uitslagen].flatMap(([plek, { doel }]) => doel ? [{ doel, plek }] : []).reverse()
     .map(d => [d.doel.cijfer.id, d])).values()].sort((x, y) => x.plek - y.plek), [uitslagen]);
   const { plek: gekozen, naast, scherm, meld } = keuze;
-  const doel = gekozen === undefined ? undefined : uitslagen[gekozen]?.doel;
+  const doel = gekozen === undefined ? undefined : uitslagen.get(gekozen)?.doel;
   const controle: Controle | undefined = doel && vast && { nummer: b.nummer, periode: b.periode, vast, doel, doelen: doelen.map(d => d.doel),
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
-  // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
-  useEffect(() => { if (gekozen !== undefined) meld(naast ? controle : undefined); }, [gekozen, naast, doel, doelen, meld]);
   const onvolledig = (b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && !!b.antwoord;
   const betekenis: Betekenis = { kaarten, passages: actief ? undefined : b.passages,
-    cijfer: plek => { const u = uitslagen[plek]; return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
+    cijfer: plek => { const u = uitslagen.get(plek); return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
+  /** Elke mislukte verwijzing in leesvolgorde. Alleen deze krijgen het teken; zij staan pas vast als de controle niet meer loopt. */
+  const twijfels = useMemo(() => beantwoord && (vast || fout || !verwijst) ? links.flatMap(link => {
+    const { reden } = duid(link, betekenis);
+    return reden ? [{ plek: link.plek!, tekst: link.tekst.trim() || "verwijzing zonder tekst", reden, cijfer: b.verwijzingen[sleutelVan(link.href) ?? ""] }] : [];
+  }) : [], [beantwoord, vast, fout, verwijst, links, uitslagen, b]);
+  const twijfel = twijfels.find(t => t.plek === gekozen);
+  const afwijzing: Afwijzing | undefined = twijfel && { ...twijfel, nummer: b.nummer, periode: b.periode, vast, sluit: keuze.sluit };
+  // De analyse hoort bij de pagina; die krijgt alleen een nieuwe keuze, niet elke weergave.
+  useEffect(() => { if (gekozen !== undefined) meld(naast ? controle ?? afwijzing : undefined); }, [gekozen, naast, doel, doelen, twijfel, meld]);
   const kopie = useMemo(() => beantwoord ? antwoordkopie({ beurt: b, dienst, tegenvraag, antwoord: alsMarkdown(betekenis), stand: onvolledig ? STAND[b.status] : undefined,
     vast, fout, verwijst, cijfers: doelen.map(d => d.doel.cijfer) }) : undefined, [beantwoord, b, dienst, tegenvraag, alsMarkdown, vast, fout, doelen]);
   const omgeving: Omgeving = {
     ...betekenis, openKaart: toonCijfers, openPassage: nummer => toonCijfers(passageplek(nummer)), gekozen, kies: (plek, knop) => keuze.kies(plek, knop, true),
-    blok: controle && !naast && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
+    twijfel: plek => twijfels.some(t => t.plek === plek),
+    blok: naast ? undefined : afwijzing ? <Reden key={gekozen} afwijzing={afwijzing} scherm={scherm}/> : controle && <Onderbouwing key={controle.doel.cijfer.id} controle={controle} scherm={scherm} kaart={controle.doel.gegeven && <Kaartdeel controle={controle}/>}/>,
   };
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
   const aantal = !beantwoord ? "" : fout || vast?.fout ? "cijfers niet te lezen" : verwijst && !vast ? "getallen controleren…"
@@ -82,8 +91,8 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
     <button type="button" className={styles.rij} aria-expanded={uitgeklapt} aria-disabled={!klap}
       title={klap ? undefined : "Blijft open zolang deze beurt loopt of op jou wacht"} onClick={klap}>
       <span className={styles.rijvraag}>{b.nummer}. {berichtregel(b.inhoud)}</span>
-      {!actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} betekenis={betekenis}/></span>}
-      <span className="muted">{b.rol}{aantal && ` · ${aantal}`}{rijstand && <> · <b>{rijstand}</b></>}</span>
+      {!actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} omgeving={omgeving}/></span>}
+      <span className="muted">{b.rol}{aantal && ` · ${aantal}`}{twijfels.length > 0 && ` · ${twijfels.length} niet te controleren`}{rijstand && <> · <b>{rijstand}</b></>}</span>
     </button>
     <div className={styles.inhoud} hidden={!uitgeklapt}>
     {b.poging_van ? <p className="muted">Nieuwe poging op dezelfde vraag</p> : <div className={styles.vraag}>
@@ -108,17 +117,24 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
       </div>}
       <div className={styles.acties}>
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
-        {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht} onClick={() => zetOverzicht(!overzicht)}>Gebruikte cijfers · {doelen.length}</button>
+        {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht === "cijfers"} onClick={() => zetOverzicht(overzicht === "cijfers" ? undefined : "cijfers")}>Gebruikte cijfers · {doelen.length}</button>
           : <button type="button" onClick={() => toonCijfers()}>Gebruikte cijfers</button>)}
+        {twijfels.length > 0 && <button ref={twijfelknop} type="button" aria-expanded={overzicht === "twijfels"}
+          onClick={() => zetOverzicht(overzicht === "twijfels" ? undefined : "twijfels")}>Niet te controleren · {twijfels.length}</button>}
         {kopie && <Kopieerknop tekst={kopie}/>}
         {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
-        {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && (doelen.length > 0 ? " Een onderstreept getal klopt met de cijfers; de uitleg keurt AIMM niet."
-          : ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`)}</small>}
+        {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && <> Een onderstreept getal klopt met de cijfers. Een vermelding
+          met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd. De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
       </div>
       {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
-      {overzicht && doelen.length > 0 && <div className={styles.overzicht}>
+      {overzicht === "twijfels" && twijfels.length > 0 && <div className={styles.overzicht}>
+        <ol aria-label={`Niet te controleren bij vraag ${b.nummer}`}>{twijfels.map(({ plek, tekst, reden }) => <li key={plek}>
+          <button type="button" className={`${styles.verwijzing} ${styles.onbevestigd}`} title="Toon de reden" aria-pressed={plek === gekozen}
+            onClick={() => keuze.kies(plek, twijfelknop.current!)}><span className={styles.twijfel}>{tekst}</span><Teken/></button>: {reden}</li>)}</ol>
+      </div>}
+      {overzicht === "cijfers" && doelen.length > 0 && <div className={styles.overzicht}>
         <ol aria-label={`Gebruikte cijfers bij vraag ${b.nummer}`}>{doelen.map(({ doel: { cijfer }, plek }) => <li key={cijfer.id}>
           <button type="button" className={styles.verwijzing} aria-pressed={doel?.cijfer.id === cijfer.id}
             onClick={() => keuze.kies(plek, overzichtknop.current!)}>

@@ -12,7 +12,7 @@ import { loopt, reden, useGesprek, usePaneel, useRust, vraag, Weigering, type Ba
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { conceptnaam, Lijst } from "./lijst";
-import type { Controle } from "./onderbouwing";
+import type { Afwijzing, Controle } from "./onderbouwing";
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
@@ -39,10 +39,10 @@ type Toon = (kaart: Gekozen | undefined, periode: number) => void;
 
 /** De dialoog bij één notering. Een gesprek begint met precies de cijfers van het `scherm`. `toon` brengt een kaart in beeld,
     `herlees` ververst het scherm vanuit de opslag. `meldKaarten` noemt de kaarten op het scherm die bij de volgende vraag horen.
-    `meldControle` geeft het cijfer dat ik in een antwoord controleer, zodat de analyse ernaast het aanwijst. */
+    `meldControle` geeft wat ik in een antwoord controleer: een cijfer, dat de analyse ernaast aanwijst, of een vermelding die AIMM niet bevestigt. */
 export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meldKaarten, meldControle }: {
   aandeel: { id: number; code: string; naam: string }; scherm: Scherm; oproep?: Oproep;
-  toon: Toon; herlees: () => void; meldOpen: (open: boolean) => void; meldKaarten: (kaarten: Gekozen[]) => void; meldControle: (controle?: Controle) => void;
+  toon: Toon; herlees: () => void; meldOpen: (open: boolean) => void; meldKaarten: (kaarten: Gekozen[]) => void; meldControle: (getoond?: Controle | Afwijzing) => void;
 }) {
   const schermperiode = scherm.periode;
   const query = `?${new URLSearchParams({ code: aandeel.code })}`;
@@ -143,7 +143,7 @@ function Terug({ verschil, terug }: { verschil: string; terug: () => void }) {
 function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldOnderwerp, meldKaarten, naast, meldControle, terugstap, wens, vervuld, opnieuwBeginnen, toon }: {
   aandeel: { id: number }; query: string; paneel: ReturnType<typeof usePaneel>; scherm: Scherm; herlees: () => void;
   meldVerschil: (tekst: string) => void; meldOnderwerp: (tekst: string) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
-  /** De analyse staat naast het gesprek. */ naast: boolean; meldControle: (controle?: Controle) => void; terugstap: RefObject<(() => void) | undefined>;
+  /** De analyse staat naast het gesprek. */ naast: boolean; meldControle: (getoond?: Controle | Afwijzing) => void; terugstap: RefObject<(() => void) | undefined>;
 }) {
   const schermperiode = scherm.periode;
   const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
@@ -207,7 +207,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   });
   useLayoutEffect(() => { if (laatste && schuifvak() !== verloop.current) naarBegin(); }, [laatste?.id]);
 
-  // Het getal dat ik in een antwoord controleer. Mijn concept, kaarten en selectie staan daar los van.
+  // Het getal of teken dat ik in een antwoord opende. Mijn concept, kaarten en selectie staan daar los van.
   const [controle, zetControle] = useState<{ beurt: string; plek: number }>();
   /** De knop waarmee ik keek, met haar plaats op het scherm. */
   const kijkpunt = useRef<{ knop: HTMLElement; top: number }>(undefined);

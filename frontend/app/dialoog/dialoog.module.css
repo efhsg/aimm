@@ -797,6 +797,70 @@
   content: "☞ " / "";
 }
 
+/* Een vermelding die AIMM niet kon controleren: gewone tekst met een omrand vraagteken erachter. Het teken staat in de ruimte achter het
+   laatste woord en neemt zelf geen breedte in, zodat het nooit alleen op een nieuwe regel komt. */
+.twijfel {
+  padding-right: 1.2em;
+}
+
+.twijfel + .teken {
+  margin: 0 0.15em 0 -1.4em;
+}
+
+.teken,
+.teken:hover {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  min-height: 0;
+  height: 1.25em;
+  padding: 0;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 0.75em/1 var(--font);
+  vertical-align: 0.1em;
+}
+
+.teken::before {
+  content: "?" / "";
+}
+
+/* Een ruimer raakvlak dan het teken zelf, zonder de regel te verhogen. */
+button.teken::after {
+  position: absolute;
+  inset: -7px;
+  content: "";
+}
+
+/* In de lijst opent de hele vermelding haar reden. Een streep betekent bevestigd en hoort hier dus niet. */
+.onbevestigd,
+.onbevestigd:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.teken[aria-pressed="true"],
+.onbevestigd[aria-pressed="true"] > .teken {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.teken:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+/* Naast het gesprek blijft de reden in beeld terwijl ik in de analyse vergelijk. */
+.naastAnalyse {
+  position: sticky;
+  top: var(--s2);
+  z-index: 3;
+}
+
 .overzicht {
   margin-top: var(--s2);
   font-size: var(--fs-2);

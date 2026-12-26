@@ -395,12 +395,13 @@ De browser stuurt alleen verwijzingen. De API vraagt het gesprekspakket bij de v
 Een getal in een antwoord is te controleren via een link die AIMM meegeeft. [verwijzing.py](backend/aimm/duiding/verwijzing.py) maakt per beurt de lijst met
 links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt pas actief als zij in die lijst staat, de vastgelegde uitkomst haar bevestigt
 en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
-[onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
+Een mislukte verwijzing, ook naar een kaart of passage, krijgt een teken; `duid` in [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) bepaalt de reden voor scherm, lijst en kopie.
+[onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart of toont die reden. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
-Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en het aantal gebruikte cijfers. [zin.ts](frontend/app/dialoog/zin.ts) beslist
+Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
-**Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met dezelfde toevoegingen als het scherm; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
+**Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
 alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers en de herkomst van die beurt omheen, nooit die van het scherm.
 
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.

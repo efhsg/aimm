@@ -20,6 +20,10 @@ export type Controle = {
   /** Open alle vastgelegde cijfers bij deze kaart. */ toonAlles: (kaart?: string) => void;
 };
 
+/** Een vermelding die AIMM niet kon controleren: de tekst uit het antwoord, de reden en het gegeven waar de specialist naar wees, als dat in
+    het pakket staat. */
+export type Afwijzing = { nummer: number; periode: number; vast?: Vast; tekst: string; reden: string; cijfer?: Cijfer; sluit: (stil?: boolean) => void };
+
 const status = (cijfer: Cijfer) => cijfer.tekst.split(" · ").slice(1).join(" · ");
 
 /** De bedragen achter één cijfer: eerst wat ik nodig heb om het te toetsen, uitgeklapt de bronposten. */
@@ -33,7 +37,6 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
   const later = eigen.slice(direct.length);
   const zelfde = invoer.every(({ cijfer: c }) => c.begrip === invoer[0]!.cijfer.begrip && c.jaar);
   const datum = vast.basis && gegeven && peildatum(vast.basis.inhoud, periode, gegeven.kaart);
-  const anders = scherm && vast.basis && gegeven && (!scherm.klaar || afwijking({ id: gegeven.kaart, naam: "" }, vast.basis, periode, scherm));
   return <section className={styles.onderbouwing} data-onderbouwing="" data-toevoeging="" aria-label={`Gebruikte cijfers bij vraag ${nummer}`}>
     <div className={styles.onderbouwingskop}><strong>Gebruikte cijfers · Vraag {nummer}</strong>
       <button type="button" onClick={() => sluit()}>Sluiten</button></div>
@@ -50,9 +53,28 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
       {[...invoer, gegeven].map(g => <Bronposten key={g.cijfer.id} gegeven={g}/>)}
     </details> : <p role="status">De kaart van toen is niet te tonen: {vast.fout ?? "deze versie van AIMM toont dit gegeven niet meer."} Dit zijn de bedragen zoals
       zij bij het versturen zijn vastgelegd.</p>}
-    {anders && <p>Vastgelegd bij vraag {nummer}: {Object.values(bestek(vast.basis!.inhoud, periode)).join(" · ")}<br/>
-      <span className="muted">Op het scherm: {opScherm(vast.basis!, periode, scherm!)}</span></p>}
+    <Verschil nummer={nummer} periode={periode} vast={vast} gegeven={gegeven} scherm={scherm}/>
     {kaart}
+  </section>;
+}
+
+/** Of het scherm bij dit gegeven iets anders toont dan bij de beurt is vastgelegd. */
+function Verschil({ nummer, periode, vast, gegeven, scherm }: { nummer: number; periode: number; vast?: Vast; gegeven?: Gegeven; scherm?: Scherm }) {
+  const basis = vast?.basis;
+  if (!scherm || !basis || !gegeven || scherm.klaar && !afwijking({ id: gegeven.kaart, naam: "" }, basis, periode, scherm)) return null;
+  return <p>Vastgelegd bij vraag {nummer}: {Object.values(bestek(basis.inhoud, periode)).join(" · ")}<br/>
+    <span className="muted">Op het scherm: {opScherm(basis, periode, scherm)}</span></p>;
+}
+
+/** Waarom AIMM een vermelding niet bevestigt, met het gegeven erbij zodat ik zelf kan vergelijken. */
+export function Reden({ afwijzing: { nummer, periode, vast, tekst, reden, cijfer, sluit }, scherm }: { afwijzing: Afwijzing; scherm: Scherm }) {
+  return <section className={styles.onderbouwing} data-onderbouwing="" data-toevoeging="" aria-label={`Niet te controleren bij vraag ${nummer}`}>
+    <div className={styles.onderbouwingskop}><strong>Niet te controleren · Vraag {nummer}</strong>
+      <button type="button" onClick={() => sluit()}>Sluiten</button></div>
+    <p>AIMM bevestigt deze vermelding niet: “{tekst}”.</p>
+    <p><strong>Reden:</strong> {reden}.</p>
+    {cijfer && <p><strong>De verwijzing wees naar:</strong> {cijfernaam(cijfer)} · {cijfer.tekst}</p>}
+    <Verschil nummer={nummer} periode={periode} vast={vast} gegeven={cijfer && vast?.gegevens?.get(cijfer.id)} scherm={scherm}/>
   </section>;
 }
 
