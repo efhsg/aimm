@@ -85,12 +85,25 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 /** De analyse over de laatste boekjaren van de gekozen periode. */
 export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => ({ ...analyse, jaren: analyse.jaren.slice(-periode) });
 
+/** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle
+    boekjaren. Dat geldt alleen letterlijk als de periode ze allemaal omvat; anders zijn de betrokken `jaren` niet bekend. */
+export function rendementsvoorbehoud({ kapitaal, kerncijfers }: Uitkomst["analyse"], periode: number): { tekst: string; jaren?: number[] } | undefined {
+  const eigen = kerncijfers?.perioden[periode];
+  if (eigen?.rendement.voorbehoud || !kapitaal?.voorbehoud) return eigen?.rendement.voorbehoud;
+  const alles = eigen && Object.values(kerncijfers!.perioden).every(p => p.jaren[0] >= eigen.jaren[0]);
+  return { tekst: alles ? kapitaal.voorbehoud : JAREN_ONBEKEND };
+}
+const JAREN_ONBEKEND = "Het afgeleide bedrijfsresultaat kan het resultaat uit deelnemingen weglaten. Voor welke jaren van deze periode dat geldt, "
+  + "is in deze eerder opgeslagen uitkomst niet bekend. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is dan "
+  + "beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.";
+
 /** De kaarten over de gekozen periode in hun vaste volgorde. Een kaart zonder uitkomst toont niets. */
 export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode: number }): [Kaart, ReactNode][] {
   const nieuwste = analyse.jaren.findLast(r => r.ratio != null) ?? analyse.jaren.at(-1);
+  const voorbehoud = rendementsvoorbehoud(analyse, periode);
   return [
     ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <><Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
-      reeks={analyse.jaren} voorbehoud={!!analyse.kapitaal?.voorbehoud}/><Bespreek kaart="kerncijfers"/></>],
+      reeks={analyse.jaren} voorbehoud={!!voorbehoud}/><Bespreek kaart="kerncijfers"/></>],
     ["groei", <Groei analyse={analyse} periode={periode}/>],
     ["aandeelhouder", <Kapitaalallocatie analyse={analyse} periode={periode}/>],
     ["marge", (!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
@@ -104,7 +117,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     </div>],
     ["klant", <Klant analyse={analyse}/>],
     ["rendement", analyse.kapitaal && <Rendement analyse={analyse} kaart={analyse.kapitaal}
-      ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding}/>],
+      ontleding={analyse.kerncijfers?.perioden[periode]?.ontleding} voorbehoud={voorbehoud?.tekst}/>],
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
     ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
     ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],

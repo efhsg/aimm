@@ -4,7 +4,7 @@ import { KOERSBEGIN, verschil } from "../koersgrafiek";
 import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
-import { overPeriode } from "../verdienkracht";
+import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
@@ -23,16 +23,22 @@ const met = (tekst: string | undefined, ...bij: Bij[]) => tekst && [tekst, ...bi
 const begrensd = (v: { grens?: string }, tekst: string) => v.grens ? `${v.grens} ${tekst}` : tekst;
 const resultaatstatus = (analyse: Bron["analyse"], jaar?: number) =>
   analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.status === "afgeleid" && "afgeleid volgens AIMM";
+/** Het voorbehoud van de kaart gaat alleen over het rendement, niet over marge of omloop. */
+function rendementstatus({ analyse, periode }: Bron, jaar?: number) {
+  const v = analyse && rendementsvoorbehoud(analyse, periode);
+  return v && (v.jaren ? v.jaren.includes(jaar!) && "met voorbehoud" : "mogelijk met voorbehoud");
+}
 
 /** Per kaart de cijfers waar zij om draait, uit dezelfde uitkomst en met dezelfde notatie als op de kaart. */
 const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
-  kerncijfers({ analyse, periode }) {
+  kerncijfers(bron) {
+    const { analyse, periode } = bron;
     const k = analyse?.kerncijfers?.perioden[periode];
     return [
       [`operationele marge ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
         k?.marge.voorbehoud?.jaren.includes(k.marge.jaar) && "met voorbehoud")],
       [`rendement op aangewend kapitaal ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
-        resultaatstatus(analyse, k?.rendement.jaar), analyse?.kapitaal?.voorbehoud && "met voorbehoud")],
+        resultaatstatus(analyse, k?.rendement.jaar), rendementstatus(bron, k?.rendement.jaar))],
     ];
   },
   groei({ analyse, periode }) {
@@ -64,12 +70,13 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const r = analyse?.jaren.findLast(j => per100(j)) ?? analyse?.jaren.at(-1);
     return [[`${klein(MAAT)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
   },
-  rendement({ analyse }) {
+  rendement(bron) {
+    const { analyse } = bron;
     const r = analyse?.jaren.at(-1);
     return (analyse?.kapitaal?.maten ?? [["rendement", "Rendement", "%"] as const]).map(([veld, naam, eenheid]) => {
       const maat = r?.kapitaal?.[veld];
       return [`${klein(naam)} ${r?.jaar ?? ""}`, met(maat?.waarde && punt(maat.waarde) + eenheid, resultaatstatus(analyse, veld === "omloop" ? undefined : r?.jaar),
-        (maat?.voorbehoud || analyse?.kapitaal?.voorbehoud) && "met voorbehoud")];
+        maat?.voorbehoud ? "met voorbehoud" : veld === "rendement" && rendementstatus(bron, r?.jaar))];
     });
   },
   kas({ analyse, periode }) {

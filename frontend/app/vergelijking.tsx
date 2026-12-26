@@ -6,7 +6,7 @@ import { Melding } from "./melding";
 import { KASRENDEMENT_GRENS, prijsmaatstaven, usePrijs, type Prijsuitkomst } from "./prijs";
 import { Vergelijkkeuze } from "./vergelijkkeuze";
 import { Ophaalmelding, Verslagmelding } from "./verslagmelding";
-import { overPeriode } from "./verdienkracht";
+import { overPeriode, rendementsvoorbehoud } from "./verdienkracht";
 import { groeimaatstaf } from "./verdienkracht/groei";
 import { uitPosten, vind } from "./verdienkracht/herkomst";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
@@ -165,7 +165,7 @@ const NIET_OPGESLAGEN: Tegelinhoud = { getal: ontbreekt, vergelijking: "Niet in 
 
 function kengetal(a: Analyse, veld: "marge" | "rendement"): Inhoud {
   const cijfers = a.kerncijfers?.perioden[PERIODE];
-  return cijfers ? kengetalVoluit(cijfers, veld, a.jaren, veld === "rendement" ? a.kapitaal?.voorbehoud : undefined) : NIET_OPGESLAGEN;
+  return cijfers ? kengetalVoluit(cijfers, veld, a.jaren, veld === "rendement" ? rendementsvoorbehoud(a, PERIODE)?.tekst : undefined) : NIET_OPGESLAGEN;
 }
 
 /** Welke bedragen achter een jaaruitkomst AIMM uit meer posten berekende, volgens haar eigen herkomst. */
@@ -181,8 +181,8 @@ function kostenratio(a: Analyse): Inhoud {
 
 /** Een maat van de rendementskaart van een bank of verzekeraar in het laatste boekjaar. */
 function maat(a: Analyse, veld: "rendement" | "marge" | "omloop", eenheid: string): Inhoud {
-  const rij = a.jaren.at(-1)!, kaart = a.kapitaal;
+  const rij = a.jaren.at(-1)!;
   const { waarde, reden, voorbehoud } = rij.kapitaal?.[veld] ?? {};
   return { periode: rij.jaar, getal: waarde != null ? <strong>{percentage(Number(waarde))}{eenheid}</strong> : ontbreekt, vergelijking: reden,
-    status: [...afgeleid(rij, ["kapitaal", veld]), voorbehoud && `voorbehoud: ${voorbehoud}`, kaart?.voorbehoud && `voorbehoud: ${kaart.voorbehoud}`] };
+    status: [...afgeleid(rij, ["kapitaal", veld]), voorbehoud && `voorbehoud: ${voorbehoud}`] };
 }

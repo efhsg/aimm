@@ -29,7 +29,8 @@ type MetHerkomst = { herkomst?: Record<string, Herkomst> };
 export type Post = "voor_belasting" | "belasting" | "na_belasting" | "groepswinst" | "verzekeringsresultaat" |
   "verzekeringsopbrengsten" | "resultaat" | "omzet" | "inkomsten";
 export type Kaart = {
-  basis: string; toelichting: string; voorbehoud?: string;
+  basis: string; toelichting: string;
+  /** Alleen in een oudere uitkomst: het voorbehoud bij het rendement, over alle boekjaren. */ voorbehoud?: string;
   maten: [Maat, string, string][];
 } & ({ titel: string; posten: [Post, string][]; uitleg: string } | {
   teller: string; inkomsten: string;
@@ -218,6 +219,7 @@ export type Gemiddelde = {
   jaar: number; waarde?: string; reden?: string; vergelijking_reden?: string;
   gemiddeld?: string; gemiddeld_jaren?: number[]; verschil?: string; plaats?: Plaats;
   ontbreekt: Record<string, string>; beperkt: { van: number; tot: number }[];
+  /** Bij de marge hoort de tekst bij de omzet van deze jaren; bij het rendement noemt de tekst de jaren zelf. */
   voorbehoud?: Voorbehoud;
   invloed?: { jaar: number; waarde: string; soort: "piek" | "laag" | "verlies" }[];
 };
