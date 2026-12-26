@@ -91,6 +91,24 @@ de padversie van toen. Gewichten en ontvangst kennen maar één keuze en verande
 | Uitkomst 17.000 ingevuld | geblokkeerd |
 | Bronproef vooraf | €28,08, €34,60 en 3,76%, gelijk |
 
+## Hersteld na de derde review
+
+**De aanname die niet klopte:** de lijst met te bevestigen aannames zou altijd bij de invoer van nu horen. Tijdens het rekenen en bij onleesbare invoer staat de vorige
+uitkomst nog in beeld. De bevestigknop in `prijsgrenzen.tsx` schreef dan in een keuze die al gewist kon zijn; `naarServer` liep daarop vast (R3-F1).
+
+De knop is nu alleen te gebruiken als de getoonde berekening bij de invoer hoort, met dezelfde status als **Bewaar**. De bevestigknop van het prijsoordeel deed dat al.
+Het formulier legt een eerste keuze tijdens het rekenen vast bij de vorige versie; die vraagt daarna gewoon bevestiging. De peilkoersknop leest alleen de invoer zelf.
+
+Proef in de app met Ahold: een verouderde keuze wissen en dan de bevestigknop gebruiken, ook met een klik vanuit het script. Tijdens het rekenen is de server
+vertraagd; de onleesbare invoer is een letter bij Horizon.
+
+| Keuze | Tijdens het rekenen | Bij onleesbare invoer |
+|---|---|---|
+| Verkoop | knop uit, geen lege keuze; bewaard en heropend | knop uit, geen lege keuze; na herstel van de invoer bewaard en heropend |
+| Krediet | knop uit, geen lege keuze; bewaard en heropend | knop uit, geen lege keuze; na herstel van de invoer bewaard en heropend |
+
+De wisselproeven en de bronproef geven dezelfde uitkomsten als hierboven.
+
 ## Keuzes
 
 - Koers en grens bepalen de zone, niet de benaderde rentevoet. Op de grens zelf is de norm dus precies gehaald.

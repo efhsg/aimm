@@ -24,7 +24,7 @@ export function Prijsgrenzenkaart({ w }: { w: Waarderingsstand }) {
         <br/><span role="status" className="muted">{berekeningstand(w)} · hoort bij <a href="#waardering">de vier paden hierboven</a> en verandert de economische waarde niet</span></p>
       <div className={w.bijgewerkt ? undefined : styles.oud} aria-busy={w.rekent}>
         <Antwoord {...deel}/>
-        <Nalopen g={g} zet={zet}/>
+        <Nalopen g={g} zet={zet} actueel={w.bijgewerkt}/>
         {g.paden && g.horizon && <><Bijdragen {...deel}/><Ontvangsten {...deel}/><Verkoop {...deel} zet={zet}/></>}
         <Normvergelijking {...deel}/>
       </div>
@@ -86,15 +86,16 @@ function Antwoord({ u, g, i, basis }: Eigen) {
 const sleutelnaam = (s: Sleutel | null) => s === null ? "" : s === "alle" ? " voor alle paden" : ` voor ${PADEN[s]}`;
 const DEEL = { gewichten: "je gewichten", ontvangst: "de uitkering als ontvangst", verkoop: "je verkoopaanname", krediet: "je krediettoets", normen: "je afwijkende normen" };
 
-/** Welke aannames na een wijziging opnieuw onderbouwing vragen en welke er nog geen hebben. Alleen de belegger bevestigt. */
-function Nalopen({ g, zet }: { g: Prijsgrenzen; zet: Zet }) {
+/** Welke aannames na een wijziging opnieuw onderbouwing vragen en welke er nog geen hebben. Alleen de belegger bevestigt,
+    en alleen als deze lijst bij de invoer van nu hoort (`actueel`): anders kan de keuze al gewist of veranderd zijn. */
+function Nalopen({ g, zet, actueel }: { g: Prijsgrenzen; zet: Zet; actueel: boolean }) {
   const herzien = g.herzien ?? [], mist = g.onderbouwing ?? [];
   if (!herzien.length && !mist.length) return null;
   return <section>
     {herzien.length > 0 && <><h3>Kijk opnieuw naar deze aannames</h3>
       <ul className={styles.nalopen}>{herzien.map(({ deel, sleutel, door }) => <li key={`${deel}${sleutel}`}>
         <span><strong>{groot(DEEL[deel])}{sleutelnaam(sleutel)}</strong>: {{ horizon: "vastgelegd bij een andere horizon", pad: "vastgelegd bij een eerdere versie van de paden", wijziging: "gewijzigd en nog niet bevestigd" }[door]}.</span>
-        <button type="button" onClick={() => zet(p => bevestig(p, g, deel, sleutel))}>{g.horizon && deel === "verkoop" && door !== "pad" ? `Geldt voor jaar ${g.horizon}` : "Klopt voor deze paden"}<span className="visually-hidden"> van {DEEL[deel]}{sleutelnaam(sleutel)}</span></button></li>)}</ul></>}
+        <button type="button" disabled={!actueel} onClick={() => zet(p => bevestig(p, g, deel, sleutel))}>{g.horizon && deel === "verkoop" && door !== "pad" ? `Geldt voor jaar ${g.horizon}` : "Klopt voor deze paden"}<span className="visually-hidden"> van {DEEL[deel]}{sleutelnaam(sleutel)}</span></button></li>)}</ul></>}
     {mist.length > 0 && <p><strong>Nog zonder onderbouwing:</strong> {opsomming.format(mist.map(m => `${DEEL[m.deel]}${sleutelnaam(m.sleutel)}`))}. De uitkomst rust daar wel op.</p>}
   </section>;
 }
