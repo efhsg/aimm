@@ -21,7 +21,7 @@ function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwij
   const gegeven = gegevens?.get(cijfer.id);
   if (gegeven && waardetekst(gegeven.cijfer) !== waardetekst(cijfer)) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
   const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
-    begrippen: [...gegevens?.values().map(g => g.cijfer) ?? [], ...Object.values(verwijzingen)].map(c => c.begrip) });
+    cijfers: [...gegevens?.values().map(g => g.cijfer) ?? [], ...Object.values(verwijzingen)] });
   return reden ? { reden } : { doel: { cijfer, gegeven } };
 }
 

@@ -104,3 +104,45 @@ De bronproef van D4.6 beschrijft deze drie toevoegingen en vervalt op dat punt n
 - De proef gebruikte de begrippen uit de `verwijzingen` van de beurt. Het scherm voegt de vastgelegde gegevens van de
   basis toe. De uitkomst was gelijk aan het scherm, dus dat verschil speelde hier niet.
 - Hoe vaak deze zinsvormen in andere gesprekken voorkomen, is niet gemeten. Alleen dit gesprek is nagespeeld.
+
+## Reparatie
+
+**Uitkomst.** R1, R2 en R3 zijn bevestigd; de drie Shell-beurten geven 23 van 23. Elke regel uit *Afgewezen blijft*, de foute links van
+de proefdienst en het spiegelbeeld van R3 blijven of worden afgewezen. Er is geen woordenlijst bijgekomen.
+
+**Wat is gewijzigd**, alles in [uitspraak.ts](../../../frontend/app/dialoog/uitspraak.ts):
+
+| Oorzaak | Regel nu |
+|---|---|
+| R1 | Spreekt het jaar vóór het getal tegen, dan telt ook het jaar dat er direct op volgt: hoogstens één woord ertussen, zonder komma. Kan dat jaar de aanloop van een volgend getal zijn, dan telt het niet. |
+| R2 | Een begrip of jaar na het getal verdringt niet wat vóór de getallen staat als het in een bijzin staat (na komma, haakje of streep, met minstens twee woorden ertussen). Hetzelfde geldt als het pakket aantoont dat het bij iets anders hoort: het volgende cijfer gaat erover, of AIMM kent het alleen in een andere maat, zoals aandelen naast USD. |
+| R3 | Een min met een spatie erna trekt af als er een bedrag vóór staat, eventueel met zijn jaar of een toelichting tussen haakjes. Anders is het een teken. Een jaartal is geen bedrag. |
+
+[beurt.tsx](../../../frontend/app/dialoog/beurt.tsx) geeft de cijfers zelf door in plaats van alleen hun namen, want de maat telt nu mee.
+De citaatregels in `vraag.py` en `antwoord.tsx` zijn gelijk gebleven.
+
+**Routes.** `controleer` in `beurt.tsx` is de enige aanroeper. De regels gelden voor begrip en jaar in elke zin, lijst en tabelcel.
+
+**Bewijs.** Nagespeeld in de container van de frontend met `react-markdown`, de oude en de nieuwe versie naast elkaar:
+
+| Proef | Uitkomst |
+|---|---|
+| Alle tien opgeslagen antwoorden met cijferverwijzingen (AD.AS, NKE.US, GPC.US, SHELL.AS) | 99 naar 102 van 106 bevestigd; alleen de drie van Shell veranderen |
+| Alle zinnen uit dit rapport en verwante zinnen, met de cijfers van Shell | Alle met de verwachte uitslag |
+| Elke link in die antwoorden vervangen door een ander jaar of begrip uit het pakket | 21 extra bevestigingen, alle in de drie zinnen van R1–R3. Geen daarvan noemt een ander begrip of jaar dan het cijfer. Niets wordt nieuw afgewezen. |
+| Elk cijfer uit de pakketten met zijn eigen naam en jaar | Zelfde uitkomst als voorheen |
+
+Ook hersteld bij dezelfde oorzaak: *naar 3,00 USD dankzij het lagere aantal aandelen* zonder komma; *de groepswinst daalde van … naar …,
+de winst per aandeel steeg van … naar …*; en *van … in 2024 naar … in 2025* na een eerder jaar. *− USD 18.119 miljoen*, met de munt buiten
+de link, werd als positief bedrag bevestigd en is nu afgewezen.
+
+Er is geen automatische test bijgekomen. De proef is niet in de browser gedaan.
+
+**Open**
+
+- Een foute koppeling kan bevestigd worden als het eigen jaar er direct achter staat (*In 2021 lag de groepswinst met [18.119 → 2025]
+  boven 2025*) of als het eigen begrip vooraan staat en een ander begrip in een bijzin volgt (*[3,00 → winst per aandeel], het betaalde
+  dividend per aandeel*). Op plaats alleen zijn deze niet te onderscheiden van de juiste zinnen. Het bewijsblok noemt altijd het echte begrip en jaar.
+- Vier juiste verwijzingen in andere gesprekken blijven afgewezen: *Daalt het aantal aandelen in 2026 verder onder ≈ 905,6 miljoen
+  aandelen, dan …*. Bij drie noemt de zin het jaar van het cijfer niet; bij de vierde staat *van 2025* vóór het getal, naast 2026.
+- Ook afgewezen, door een andere regel: *De winst steeg naar 3,00 USD per aandeel*, waar het getal het begrip in tweeën deelt.
