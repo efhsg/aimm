@@ -135,7 +135,8 @@ export function Concurrentievoordeel({ u, basis }: { u: Uitkomst; basis: Basis }
 const MOMENT = { start: () => "bij de start", eind: (j: number) => `eind jaar ${j}`, binnen: (j: number) => `binnen jaar ${j}` };
 export const STAND = { tekort: "Ongedekt tekort", buffertekort: "Onder de buffer", open: "Nog open", voldoet: "Buffer gehaald" };
 const standtekst = (f: Financiering, jaren: number) => <span><strong>{STAND[f.stand]}</strong>
-  {f.stand === "tekort" ? <small>De toets stopt bij dit moment</small> : <>
+  {f.hoogstens && <small>Ook als de ontbrekende invoer zo gunstig mogelijk uitvalt</small>}
+  {f.stand === "tekort" ? !f.hoogstens && <small>De toets stopt bij dit moment</small> : <>
   {f.getoetst_tot < jaren && <small>{f.getoetst_tot ? `Jaareinde getoetst tot en met jaar ${f.getoetst_tot} van ${jaren}` : "Nog geen jaareinde getoetst"}</small>}
   <small>{f.tussentijds_open.length ? `Binnen het jaar niet getoetst: jaar ${jarenreeks(f.tussentijds_open)}` : "Ook binnen elk jaar getoetst"}</small></>}</span>;
 
@@ -148,8 +149,8 @@ export function Financierbaarheid({ u, basis, jaren }: { u: Uitkomst; basis: Bas
     <div className={`table-box ${styles.stapel}`}><table className="table">
       <thead><tr><th scope="col">Pad</th><th scope="col">Krapste moment</th><th scope="col" className="num">Kas</th><th scope="col" className="num">Buffer</th><th scope="col" className="num">Ruimte</th><th scope="col">Uitkomst</th></tr></thead>
       <tbody>{rijen.map(([naam, f]) => <tr key={naam}><th scope="row">{naam}</th>{f ? <>
-        <td data-kop="Krapste moment">{groot(MOMENT[f.moment](f.jaar))}</td><td data-kop="Kas" className="num">{mln(f.kas)}</td><td data-kop="Buffer" className="num">{mln(f.buffer)}</td>
-        <td data-kop="Ruimte" className="num">{mln(f.ruimte)}</td><td data-kop="Uitkomst">{standtekst(f, jaren)}</td></> : <td colSpan={5}>Open</td>}</tr>)}</tbody>
+        <td data-kop="Krapste moment">{groot(MOMENT[f.moment](f.jaar))}</td><td data-kop="Kas" className="num">{f.hoogstens && "hoogstens "}{mln(f.kas)}</td><td data-kop="Buffer" className="num">{mln(f.buffer)}</td>
+        <td data-kop="Ruimte" className="num">{f.hoogstens && f.ruimte != null && "hoogstens "}{mln(f.ruimte)}</td><td data-kop="Uitkomst">{standtekst(f, jaren)}</td></> : <td colSpan={5}>Open</td>}</tr>)}</tbody>
     </table></div>
     <p className="muted">Miljoenen {basis.rekenvaluta}. De bestaande schuld wordt telkens doorgerold. Onbekende kredietruimte telt niet als geld. De toets van kredietvoorwaarden leg je vast bij <a href="#prijsgrenzen">je eigen prijsgrenzen</a>.
       Een waarde bij een tekort aan buffer of zonder toets binnen het jaar is voorwaardelijk.</p>

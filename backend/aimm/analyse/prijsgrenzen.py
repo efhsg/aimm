@@ -195,8 +195,12 @@ def _ontvangsten(pad, h, invoer, uitkomst):
 
 
 def _padreden(p):
+    return p.get("reden") or _nodig(p) or "Het aantal aandelen of de kapitaalkosten ontbreken."
+
+
+def _nodig(p):
     nodig = [*p.get("ontbreekt", ()), *p.get("fout", ())]
-    return p.get("reden") or (f"Voor dit pad is nog nodig: {'; '.join(nodig)}." if nodig else "Het aantal aandelen of de kapitaalkosten ontbreken.")
+    return f"Voor dit pad is nog nodig: {'; '.join(nodig)}." if nodig else None
 
 
 def _verkoop(wijze, pad, h, uitkomst, verhouding, keuze):
@@ -257,9 +261,12 @@ def _financierbaar(p, krediet, n):
         dicht.append(p["reden"])
     elif f and f["stand"] == "buffertekort":
         moment = {"start": "Bij de start", "binnen": f"Binnen jaar {f['jaar']}", "eind": f"Aan het eind van jaar {f['jaar']}"}[f["moment"]]
-        dicht.append(f"{moment} ligt de kas {_nl(-_d(f['ruimte']))} miljoen onder de vereiste buffer.")
+        dicht.append(f"{moment} ligt de kas {'minstens ' if f.get('hoogstens') else ''}{_nl(-_d(f['ruimte']))} miljoen onder de vereiste buffer.")
     if krediet["stand"] == "schending":
         dicht.append(krediet["reden"])
+    # Een blokkade vervangt de reden waarom het pad niet af is; wat ontbreekt, blijft daarom hier staan.
+    if dicht and (nodig := _nodig(p)):
+        open_.append(nodig)
     if not f or f["getoetst_tot"] < n:
         open_.append(f"Het jaareinde is getoetst tot en met jaar {f['getoetst_tot'] if f else 0} van {n}.")
     if not f or f["tussentijds_open"]:
