@@ -75,8 +75,23 @@ De drie rijen tonen:
 | 2 | Waarom ligt de groepwinst zoveel lager dan het bedrijfsresultaat. | Ja, juist het verschil tussen bedrijfsresultaat en groepswinst vind ik interessant. | 6 |
 | 3 | Shell verdient operationeel meer, terwijl er onderaan de streep minder overblijft. | Ik zou de volgende prompt gebruiken voor een diepgaand onderzoek met toegang tot de originele jaarverslagen. | 4 |
 
-In beurt 1 staat vóór de eerste zin het vette label *Ziet*; dat telt niet mee.
-Alle drie de beurten zijn van de Sectorkenner. Het gesprek staat in de vervangbare
+De antwoorden zijn opgeslagen als Markdown. Zo beginnen ze letterlijk:
+
+```
+Beurt 1:  **Ziet**
+          (lege regel)
+          De **groepswinst is de nettowinst van Shell als geheel**. Het is wat er overblijft nadat …
+Beurt 2:  Ja, juist het verschil tussen bedrijfsresultaat en groepswinst vind ik interessant. Het laat zien …
+Beurt 3:  Ik zou de volgende prompt gebruiken voor een diepgaand onderzoek met toegang tot de originele jaarverslagen.
+          (lege regel)
+          ## Onderzoeksprompt — Waar blijft de winst van Shell?
+```
+
+In beurt 1 staat vóór de eerste zin het vette label *Ziet* op een eigen regel; dat telt
+niet mee. De eerste zin zelf bevat vette woorden; de rij toont de woorden, met of zonder
+nadruk. Mijn vraag in beurt 3 begint met een vette zin die ik uit het vorige antwoord
+overnam. Alle drie de beurten zijn van de Sectorkenner. De hoogtes zijn gemeten vóór
+D4.4; de knop *Kopieer antwoord* staat er sindsdien bij. Het gesprek staat in de vervangbare
 appdata van de ontwikkelomgeving. Ontbreekt het, dan volstaat een nieuw gesprek met
 drie beurten: de vorm van de rijen is het bewijs.
 
