@@ -46,7 +46,7 @@ PromptManager toont elke ronde als rij en laat mij per ronde inklappen. Het
   Zonder zin, bijvoorbeeld bij een antwoord dat met een tabel begint, toont de rij
   alleen vraag, rol en stand.
 - Alles wat [D4](../.archive/d4-geintegreerde-dialoog/spec.md) tot en met
-  [D4.3](../.archive/d4-3-cijferverwijzingen/spec.md) en [D4.4](../d4-4-antwoord-meenemen/spec.md)
+  [D4.3](../.archive/d4-3-cijferverwijzingen/spec.md) en [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md)
   bieden, blijft werken: controleren naast de kaart, citeren, hervatten, stoppen,
   opnieuw proberen en kopiëren.
 - De rijen werken naast de cijfers, vergroot, op de telefoon en met het toetsenbord.

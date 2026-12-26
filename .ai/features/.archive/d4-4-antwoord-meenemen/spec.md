@@ -1,6 +1,6 @@
 # D4.4 — Antwoord meenemen
 
-**Status:** accepted · vervolg op D4.3 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D4.3 op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -15,7 +15,7 @@ Ontbreekt een deel van de herkomst, dan zie ik welk deel en waarom.
 
 **Aanleiding.** De [beoordeling van de dialoog](https://claude.ai/artifact/2YuVZJdxyxGw9p9twgvZGJ)
 van 26 december 2026 vond geen enkele route om een antwoord mee te nemen. Het
-[ontwerp van de dialoog](../../../docs/ontwerp/dialoog/design.md) noemt bewaren als latere stap.
+[ontwerp van de dialoog](../../../../docs/ontwerp/dialoog/design.md) noemt bewaren als latere stap.
 Kopiëren is de kleinste stap die het knelpunt oplost.
 
 ## Wat ik zie
@@ -57,10 +57,10 @@ Kopiëren is de kleinste stap die het knelpunt oplost.
 - De tekst is te lezen zonder AIMM en bruikbaar als Markdown.
 - Kopiëren start geen beurt, vraagt niets aan Codex en wijzigt geen gesprek,
   cijfer of beslissing. Het is weergave van wat Opslag bij de beurt bewaarde.
-- Kopiëren gedraagt zich als in het [cijferpakket](../../../frontend/app/cijferpakket.tsx):
+- Kopiëren gedraagt zich als in het [cijferpakket](../../../../frontend/app/cijferpakket.tsx):
   dezelfde melding bij succes en bij mislukken.
 - De knop werkt naast de cijfers, vergroot, op de telefoon en met het toetsenbord,
-  in de [huisstijl](../../../docs/ontwerp/design.md).
+  in de [huisstijl](../../../../docs/ontwerp/design.md).
 - Geen automatische test, tenzij de bouwer een ernstig risico ziet dat de proef mist.
 
 ## Bronproef
@@ -104,7 +104,7 @@ niet de woorden van de specialist.
 
 ## Proef in de Loop
 
-Gebruik de testdienst uit de [README](../../../README.md) met AD.AS uit de gedeelde cache:
+Gebruik de testdienst uit de [README](../../../../README.md) met AD.AS uit de gedeelde cache:
 `sh scripts/klaarzetten.sh AD.AS` en `sh scripts/proef_dialoog.sh aan`.
 
 1. Stel een gewone vraag op de groeikaart. Het antwoord verwijst naar drie cijfers.
@@ -142,5 +142,5 @@ Gebruik de testdienst uit de [README](../../../README.md) met AD.AS uit de gedee
 ## Buiten deze stap
 
 Het hele gesprek kopiëren, een antwoord bewaren als vondst en exporteren naar een bestand.
-De beurten als rijen volgen in [D4.5](../d4-5-gesprek-overzien/spec.md), de twijfel naast
-het getal in [D4.6](../d4-6-twijfel-naast-het-getal/spec.md).
+De beurten als rijen volgen in [D4.5](../../d4-5-gesprek-overzien/spec.md), de twijfel naast
+het getal in [D4.6](../../d4-6-twijfel-naast-het-getal/spec.md).

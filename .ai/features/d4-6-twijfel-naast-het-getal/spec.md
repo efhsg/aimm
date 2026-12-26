@@ -45,7 +45,7 @@ Groepswinst 2021, 20.630 miljoen USD, hetzelfde bedrag als in de zin.
   gelijk. Alleen de weergave van een afwijzing verandert.
 - Een getal met het teken is niet te openen als gecontroleerd cijfer en telt niet mee
   bij *Gebruikte cijfers*.
-- De kopie van [D4.4](../d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
+- De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) houdt de reden als tekst
   direct achter het getal. Buiten AIMM is er geen teken om te openen.
 - Een citaat neemt het teken en de reden niet mee, zoals nu.
 - Zolang een antwoord binnenkomt of de controle loopt, staat er geen teken.
