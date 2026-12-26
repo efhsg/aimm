@@ -92,8 +92,8 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik, wat veronderstelt de koers en welk rendement geeft zij mij? | 07, 07a–07j en 13–15 |
-| Beslissing | Wat past bij mij? | 16–17 |
+| Prijs | Wat betaal ik, wat veronderstelt de koers, welk rendement geeft zij mij en hoe groot mag mijn belang zijn? | 07, 07a–07j en 13–16 |
+| Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | 17 |
 
 De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de kop van een aandeel.
 
@@ -269,7 +269,7 @@ voor modus 1, zichtbaar gescheiden van feiten.
 | Stap | Vraag van de belegger | Wat ik op het scherm kan beoordelen |
 |---|---|---|
 | 15 · [Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md) (gebouwd) | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
-| 16 · [Positiegrootte](../.ai/features/16-positiegrootte/spec.md) (gereviewd) | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
+| 16 · [Positiegrootte](../.ai/features/16-positiegrootte/spec.md) (gebouwd) | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
 | 17 · Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. De kern staat in de conceptspecificatie [Waarom bezit ik dit?](../.ai/features/koopreden/spec.md), nog niet beoordeeld. |
 
 ## Afbakening

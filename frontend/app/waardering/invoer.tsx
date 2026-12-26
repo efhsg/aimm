@@ -8,16 +8,18 @@ import styles from "./waardering.module.css";
 type Doe = (doe: (i: Invoer) => Invoer) => void;
 
 /** Eén veld met zijn naam, uitleg en melding. `verborgen`: de naam staat al in de tabel eromheen. */
-export function Veldje({ naam, uitleg, verborgen, waarde, zet, soort = "tekst", lang, plaats }: {
+export function Veldje({ naam, uitleg, verborgen, waarde, zet, soort = "tekst", lang, plaats, fout: geweigerd }: {
   naam: string; uitleg?: ReactNode; verborgen?: boolean; waarde: string; zet: (w: string) => void; soort?: "tekst" | "getal" | "reeks" | "datum"; lang?: boolean; plaats?: string;
+  /** Waarom de analyse deze leesbare waarde niet gebruikt. */ fout?: string;
 }) {
   const id = useId();
-  const fout = soort === "getal" ? uitVeld(waarde) === undefined : soort === "reeks" && reeksUitVeld(waarde).includes(undefined);
-  const eigen = { id, value: waarde, onChange: (e: { target: { value: string } }) => zet(e.target.value), "aria-describedby": fout || uitleg ? `${id}u` : undefined, "aria-invalid": fout || undefined, placeholder: plaats };
+  const onleesbaar = soort === "getal" ? uitVeld(waarde) === undefined : soort === "reeks" && reeksUitVeld(waarde).includes(undefined);
+  const fout = onleesbaar ? "Niet te lezen. Schrijf bijvoorbeeld 1.234,5" : geweigerd;
+  const eigen = { id, value: waarde, onChange: (e: { target: { value: string } }) => zet(e.target.value), "aria-describedby": fout || uitleg ? `${id}u` : undefined, "aria-invalid": !!fout || undefined, placeholder: plaats };
   return <div className={styles.veld}>
     <label htmlFor={id} className={verborgen ? "visually-hidden" : undefined}>{naam}</label>
     {lang ? <textarea rows={2} maxLength={2000} {...eigen}/> : <input type={soort === "datum" ? "date" : "text"} inputMode={soort === "getal" ? "decimal" : undefined} autoComplete="off" {...eigen}/>}
-    {(fout || uitleg) && <small id={`${id}u`} className={fout ? styles.fout : "muted"}>{fout ? "Niet te lezen. Schrijf bijvoorbeeld 1.234,5" : uitleg}</small>}
+    {(fout || uitleg) && <small id={`${id}u`} className={fout ? styles.fout : "muted"}>{fout ?? uitleg}</small>}
   </div>;
 }
 

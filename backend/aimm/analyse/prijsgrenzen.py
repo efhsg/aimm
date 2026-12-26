@@ -44,7 +44,9 @@ def prijsgrenzen(invoer, basis, uitkomst):
         krediet = _krediet(p["krediet"], pad, versies)
         dicht, open_ = _financierbaar(uitkomst["paden"][pad], krediet, n)
         paden[pad] = rij = {"gewicht": gewichten and gewichten[pad] * 100, "ontvangsten": ontvangsten, "verkoop": verkoop, "wijze": keuze.get("wijze"), "sleutel": sleutel,
-                            "vervolgwaarde": verkopen["vervolgwaarde"][0], "bij_verhouding": verkopen["verhouding"][0], "krediet": krediet, "geblokkeerd": bool(dicht)}
+                            "vervolgwaarde": verkopen["vervolgwaarde"][0], "bij_verhouding": verkopen["verhouding"][0], "krediet": krediet, "geblokkeerd": bool(dicht),
+                            # Per pad, ook bij gewicht nul: `positie` toetst het stresspad los van de weging.
+                            "blokkades": dicht, "mist": [t for t in (reden, None if reden else verkoopreden) if t], "voorbehouden": open_}
         if ontvangsten and verkoop is not None:
             rij["verkoopverhouding"] = _als_verhouding(verkoop, [(Decimal(1), _jaar(pad, h, uitkomst))])
             if not dicht and koop is not None:
@@ -53,7 +55,7 @@ def prijsgrenzen(invoer, basis, uitkomst):
         # Een pad met gewicht nul telt nergens in mee; een ander pad verdwijnt nooit stil uit de weging.
         if gewichten and gewichten[pad]:
             blokkades += [(pad, t) for t in dicht]
-            gaten += [(pad, t) for t in (reden, None if reden else verkoopreden) if t]
+            gaten += [(pad, t) for t in rij["mist"]]
             voorbehouden += [(pad, t) for t in open_]
     mee = [pad for pad in PADEN if gewichten and gewichten[pad]]
     if gewichtreden:
@@ -112,6 +114,13 @@ def _versies(invoer, basis, uitkomst):
     return {"alle": maak(per_pad), **per_pad}
 
 
+def grondslag(invoer, basis, uitkomst, pad):
+    """Dezelfde aannames als waarop de versie van het pad rust, maar leesbaar: per veld de waarden, zodat te zeggen is wat er veranderde."""
+    return {**uitkomst["aannames"][pad], "jaren": [str(invoer["jaren"])], "aanspraken": [invoer["aanspraken"]],
+            **{k: [invoer["start"][k]] for k in ("aandelen", "omzet", "kas", "schuld")}, **{k: [p["waarde"]] for k, p in invoer["kapitaal"].items()},
+            "jaarcijfers": [sha256(json.dumps(basis["jaren"], ensure_ascii=False, sort_keys=True).encode()).hexdigest()]}
+
+
 def _normen(p):
     """(koopnorm, houdnorm, wat ervan te tonen is). Een norm die niet kan, is None; een uitgezette houdnorm ook."""
     koop, houd = ((_d(p[f"{naam}norm"]) if p[f"{naam}norm"] is not None else norm) for naam, norm in NORMEN.items())
@@ -141,6 +150,11 @@ def _keuze(deel, pad, veld):
     """Een leeg pad volgt wat voor alle paden geldt."""
     sleutel = pad if (deel.get(pad) or {}).get(veld) else "alle"
     return sleutel, _actief(deel.get(sleutel) or {}, veld)
+
+
+def verkoopkeuze(persoonlijk, pad):
+    """(waar de verkoop van dit pad is gekozen, de gekozen wijze met haar onderbouwing)."""
+    return _keuze(persoonlijk["verkoop"], pad, "wijze")
 
 
 def _actief(aanname, veld):

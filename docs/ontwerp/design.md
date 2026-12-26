@@ -173,7 +173,7 @@ De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
 
 #### De kaart Is de koers verdedigbaar
 
-De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is met de kaart eronder de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
+De kaart staat in [waardering/](../../frontend/app/waardering/index.tsx) en is met de twee kaarten eronder de enige waar de belegger zelf invult. Zij gaat niet mee in het cijferpakket of een gesprek.
 
 - **Antwoord eerst.** Boven de invoer staan de marge die de koers vraagt naast de eigen boekjaren, de waarde in vier paden, de financiering per pad,
   minder concurrentievoordeel en een andere schuld. Het oordeel van de belegger volgt daaronder. De invoer en de jaren per pad zijn ingeklapt;
@@ -205,6 +205,20 @@ De kaart staat in [prijsgrenzen.tsx](../../frontend/app/waardering/prijsgrenzen.
   Een bewerking bevestigt haar niet; alleen de knop doet dat, en alleen voor de
   gekozen wijze. Elke wijze in hetzelfde vak houdt haar eigen bedragen en onderbouwing. Een eigen verkoopprijs voor een ander jaar en een oude krediettoets tellen tot dan niet mee. Een vastgelegde schending blijft wel staan.
 - **Per pad afwijken.** Eerst de keuze voor alle paden; een afwijking per pad staat ingeklapt tot zij er is.
+
+#### De kaart Hoe groot mag mijn belang zijn als het tegenzit
+
+De kaart staat in [positie.tsx](../../frontend/app/waardering/positie.tsx), onder “Welk rendement geeft deze koers mij?”. Zij deelt daarmee de berekening en **Bewaar**
+en verandert de prijsgrenzen niet. Ook deze kaart gaat niet mee in het cijferpakket of een gesprek.
+
+- **Antwoord eerst.** Eén beeld met het huidige belang als dichte balk, beide grenzen als gestreepte balken en de maximale positie als streeplijn.
+  Bij de grens die beslist staat “bepaalt je maximum”, bij gelijkheid bij allebei. Ernaast staan de ruimte of het teveel in woorden en het verlies op de portefeuille.
+- **Geen stresspad vooraf.** De belegger kiest het. De invoer staat open tot er een keuze is.
+- **Kleine verschillen.** Een verschil onder 0,01 heet “minder dan 0,01”, met de richting. Ligt een getoonde limiet of ruimte door afronding boven het echte getal, dan staat dat afgekapt op zes decimalen erbij.
+- **Status in woorden.** “Voorwaardelijk”, “geblokkeerd” of “open”, met de reden. Een overschreden concentratiegrens staat er ook zonder stressverlies.
+  Bij een blokkade is er geen limiet en heet een berekend verlies technisch en niet bruikbaar.
+- **Terug te rekenen.** De uitkeringen per jaar, de verkoop, de toetskoers en het verlies staan onder elkaar, met links naar het pad en de verkoopkeuze.
+- **Herbeoordelen.** Na een ander pad, een andere horizon of een andere verkoop staat er per gewijzigde aanname wat zij was en wat zij is, ook als de uitkeringen gelijk blijven. Alleen de knop bevestigt de keuze opnieuw.
 
 #### De brede tegel koers / winst
 
@@ -408,7 +422,7 @@ Gevonden, niet opgelost. Paden zonder map staan in `frontend/app/verdienkracht/`
 
 ### Gaten voor het prijsscherm
 
-1. **Waardering niet in het gesprek.** De kaarten “Is de koers verdedigbaar?” en “Welk rendement geeft deze koers mij?” staan niet in het cijferpakket en zijn niet te bespreken.
+1. **Waardering niet in het gesprek.** De kaarten “Is de koers verdedigbaar?”, “Welk rendement geeft deze koers mij?” en “Hoe groot mag mijn belang zijn als het tegenzit?” staan niet in het cijferpakket en zijn niet te bespreken.
 2. **De persoonlijke beslissing** heeft nog geen vorm.
 3. **Geen grafiek voor twee bedrijven.** De [vergelijking](#vergelijking) toont getallen in een tabel, zonder verloop per jaar.
 4. **Ongebruikte vulling.** Van de klassen `price-*` in `globals.css` gebruikt de koersgrafiek `price-area` en `price-line` niet.

@@ -83,6 +83,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Prijsgrenzen](backend/aimm/analyse/prijsgrenzen.py) rekent op die ongeronde paden uit welk jaarrendement de koers geeft en welke koop- en houdgrens bij de eigen
   normen passen, volgens A.6 en A.8–A.10. De keuzes staan onder `persoonlijk` in dezelfde invoer. Een berekening van vóór deze stap krijgt haar grenzen bij het
   heropenen, op de bewaarde paden.
+- [Positie](backend/aimm/analyse/positie.py) rekent op diezelfde ontvangsten en verkoop uit hoeveel het gekozen stresspad verliest en welk belang dan
+  binnen het eigen verliesbudget en de concentratiegrens past, volgens A.10. De keuze staat onder `persoonlijk.positie`; een oudere berekening heeft er geen.
 - [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
   [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
   alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.

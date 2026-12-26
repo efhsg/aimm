@@ -59,6 +59,9 @@
 .voorwaarde > button { align-self: center; }
 .nalopen { list-style: none; padding: 0; }
 .nalopen li { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--border-subtle); }
+/* Naam en bedrag, ook op een telefoon naast elkaar. */
+.som :is(th, td) { white-space: normal; }
+.som [data-som] > * { font-weight: 600; border-top: 1px solid var(--border-strong); }
 .lang { overflow-wrap: anywhere; }
 .stapel [data-som] > * { font-weight: 600; border-top: 1px solid var(--border-strong); }
 .pad { border-top: 1px solid var(--border-subtle); }

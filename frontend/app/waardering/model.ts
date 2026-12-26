@@ -69,7 +69,12 @@ export type Persoonlijk = {
   horizon: string; koopnorm: string; houdnorm: string; houdnorm_uit: boolean; normmotivering: string;
   gewichten: { waarden: Record<Pad, string>; motivering: string; bij: Moment }; ontvangst: { motivering: string; bij: Moment };
   verkoop: Record<Sleutel, Verkoopaanname>; realisatie: string; peil: Record<Peilveld, string>; krediet: Record<Sleutel, Krediettoets>;
+  positie: Positiekeuze;
 };
+/** Waarop een stresskeuze rust: ook de verkoop en de uitkeringen van toen, zoals de analyse ze gaf. */
+export type Stressmoment = NonNullable<Moment> & { wijze: keyof typeof VERKOOP | null; verkoop: string | null; uitkeringen: string | null; grondslag: Record<string, (string | null)[]> };
+/** Een lege grens volgt de standaard; een leeg belang wordt niet vergeleken. Elk pad houdt zijn eigen onderbouwing. */
+export type Positiekeuze = { pad: "" | Pad; keuzes: Partial<Record<Pad, { motivering: string; bij: Stressmoment | null }>>; budget: string; concentratie: string; belang: string; normmotivering: string };
 const PEIL = ["koers", "koersdatum", "wisselkoers", "wisseldatum"] as const;
 type Peilveld = typeof PEIL[number];
 
@@ -133,8 +138,19 @@ export type Prijsgrenzen = Weging & {
   herzien?: { deel: "gewichten" | "ontvangst" | "verkoop" | "krediet"; sleutel: Sleutel | null; door: "horizon" | "pad" | "wijziging" }[];
   onderbouwing?: { deel: "gewichten" | "ontvangst" | "verkoop" | "normen"; sleutel: Sleutel | null }[];
 };
+type Positienorm = "budget" | "concentratie";
+/** Percentages van de portefeuille. Wat niet vaststaat, ontbreekt of is null; `redenen` zegt waarom. */
+export type Positie = {
+  pad: Pad | null; stand: "open" | "geblokkeerd" | "voorwaardelijk" | "bruikbaar"; redenen: string[]; voorbehouden?: string[]; fout: Partial<Record<Positienorm | "belang", string>>;
+  normen: Record<Positienorm, string | null> & { standaard: Record<Positienorm, string>; wijkt_af: boolean }; normmotivering: string; belang: string | null; boven_concentratie: string | null;
+  /** Per pad de grondslag die een stresskeuze van nu vastlegt. */ momenten: Partial<Record<Pad, Stressmoment>>;
+  veranderd?: { wat: "horizon" | "pad" | "verkoop"; toen: Stressmoment; nu: Stressmoment; /** Alleen bij het pad. */ aannames?: { veld: string; toen: (string | null)[]; nu: (string | null)[] }[] }[]; te_bevestigen?: boolean;
+  onderbouwing?: { pad_mist: string[]; verkoop: string; verkoop_verouderd: boolean };
+  horizon?: number; ontvangsten?: string[] | null; verkoop?: string | null; wijze?: keyof typeof VERKOOP | null; koers?: string | null; totaal?: string; verlies?: string; verliesdeel?: string;
+  verliesgrens?: string | null; maximum?: string | null; bindend?: Positienorm[]; ruimte?: string; plaats?: Plaats; portefeuilleverlies?: string; boven_budget?: string | null; standaardmaximum?: string;
+};
 export type Uitkomst = {
-  persoonlijk: Prijsgrenzen;
+  persoonlijk: Prijsgrenzen; positie: Positie;
   rekenversie: number; kenmerk: string; kapitaal: Kapitaalkosten; paden: Record<Pad, Paduitkomst>; vereist: Vereist;
   /** Per pad elke aanname zoals zij geldt, ook die van alle paden. Eén waarde geldt voor elk jaar. */ aannames: Record<Pad, Record<string, (string | null)[]>>;
   variant: { kapitaal: Kapitaalkosten; pad: Paduitkomst; vereist: Vereist } | null; koers: { waarde?: string; genoteerd?: string; datum?: string; reden?: string }; schuld_op_beurswaarde: string | null;
@@ -166,10 +182,12 @@ const perSleutel = <T,>(maak: (s: Sleutel) => T) => Object.fromEntries(SLEUTELS.
 const perKeuze = <T, U>(keuzes: Partial<Record<string, T>>, maak: (k: T) => U) => Object.fromEntries(Object.entries(keuzes).map(([naam, k]) => [naam, maak(k!)]));
 /** De toetskoers als vaste peilkoers voor de waarderingsverhouding. */
 export const peilUit = (start: Invoer["start"]) => Object.fromEntries(PEIL.map(k => [k, start[k]])) as Persoonlijk["peil"];
+/** AIMM kiest geen stresspad, ook niet bij een oudere berekening. */
+const NIEUWE_POSITIE: Positiekeuze = { pad: "", keuzes: {}, budget: "", concentratie: "", belang: "", normmotivering: "" };
 /** Geen verzonnen gewichten, verkoop of krediettoets. De realisatie is alleen een vergelijking. */
 const nieuwPersoonlijk = (start: Invoer["start"]): Persoonlijk => ({
   horizon: "", koopnorm: "", houdnorm: "", houdnorm_uit: false, normmotivering: "", gewichten: { waarden: leeg(PADEN), motivering: "", bij: null }, ontvangst: { motivering: "", bij: null },
-  verkoop: perSleutel(() => ({ wijze: "", keuzes: {} })), realisatie: "90", peil: peilUit(start), krediet: perSleutel(() => ({ stand: "", keuzes: {} })),
+  verkoop: perSleutel(() => ({ wijze: "", keuzes: {} })), realisatie: "90", peil: peilUit(start), krediet: perSleutel(() => ({ stand: "", keuzes: {} })), positie: NIEUWE_POSITIE,
 });
 
 /** Een nieuwe berekening: bekende cijfers staan ingevuld, aannames zijn leeg. */
@@ -224,6 +242,7 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
     peil: { koers: getal("Peilkoers", p.peil.koers), koersdatum: p.peil.koersdatum || null, wisselkoers: getal("Wisselkoers van de peilkoers", p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum || null },
     krediet: perSleutel(s => ({ stand: p.krediet[s].stand || null, keuzes: perKeuze(p.krediet[s].keuzes, k => ({ ...k, voorwaarden: k.voorwaarden.map(v =>
       ({ ...v, grens: getal(`Grens van een kredietvoorwaarde bij ${naamVan(s)}`, v.grens), uitkomst: getal(`Uitkomst van een kredietvoorwaarde bij ${naamVan(s)}`, v.uitkomst) })) })) })),
+    positie: { ...p.positie, pad: p.positie.pad || null, budget: getal("Verliesbudget", p.positie.budget), concentratie: getal("Concentratiegrens", p.positie.concentratie), belang: getal("Huidig belang", p.positie.belang) },
   };
   const invoer = {
     persoonlijk, naam: i.naam, soort: i.soort, jaren, aanspraken: i.aanspraken || null, vergelijkingsgroep: i.vergelijkingsgroep,
@@ -256,6 +275,7 @@ export function vanServer(b: any): Invoer {
       verkoop: perSleutel(s => ({ wijze: p.verkoop[s].wijze ?? "", keuzes: perKeuze(p.verkoop[s].keuzes, (k: Verkoopprijs) => ({ ...k, prijs: naarVeld(k.prijs) })) })),
       peil: { koers: naarVeld(p.peil.koers), koersdatum: p.peil.koersdatum ?? "", wisselkoers: naarVeld(p.peil.wisselkoers), wisseldatum: p.peil.wisseldatum ?? "" },
       krediet: perSleutel(s => ({ stand: p.krediet[s].stand ?? "", keuzes: perKeuze(p.krediet[s].keuzes, (k: Kredietbewijs) => ({ ...k, voorwaarden: k.voorwaarden.map(v => ({ ...v, grens: naarVeld(v.grens), uitkomst: naarVeld(v.uitkomst) })) })) })),
+      positie: p.positie ? { ...p.positie, pad: p.positie.pad ?? "", budget: naarVeld(p.positie.budget), concentratie: naarVeld(p.positie.concentratie), belang: naarVeld(p.positie.belang) } : NIEUWE_POSITIE,
     } : nieuwPersoonlijk(start),
     kapitaal: Object.fromEntries(Object.entries(b.kapitaal).map(([k, p]) => [k, { ...p as Bronaanname, waarde: naarVeld((p as Bronaanname).waarde) }])),
     zoek: { van: naarVeld(b.zoek.van), tot: naarVeld(b.zoek.tot) }, variant: { schuld: naarVeld(b.variant.schuld), verhouding: naarVeld(b.variant.verhouding) },

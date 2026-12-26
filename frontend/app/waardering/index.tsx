@@ -52,7 +52,7 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   </div>;
 }
 
-/** Bewaart de waardering en de eigen prijsgrenzen samen: het is één berekening. */
+/** Bewaart de waardering, de eigen prijsgrenzen en de positiegrootte samen: het is één berekening. */
 export const Bewaarknop = ({ w }: { w: Waarderingsstand }) => <button type="button" className="btn-primary" disabled={!w.concept?.gewijzigd || !w.bijgewerkt || !!w.bezig || w.onleesbaar.length > 0}
   onClick={w.bewaar}>{w.bezig === "bewaren" ? "Bewaren…" : "Bewaar"}</button>;
 

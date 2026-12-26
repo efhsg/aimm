@@ -487,7 +487,7 @@ def open_prijs(id: int, code: str):
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
 
 
-# ------------------------------------------------------------ de economische waarde en de prijsgrenzen bij aannames van de belegger
+# ------------------------------------------------------------ de economische waarde, de prijsgrenzen en de positiegrootte bij aannames van de belegger
 
 # Getallen blijven tekst: zo rekent en bewaart AIMM precies wat de belegger invulde.
 Getal = Annotated[str, Field(pattern=r"^-?\d{1,15}(\.\d{1,20})?$")]
@@ -605,6 +605,32 @@ class Peilkoers(Invoerdeel):
     wisseldatum: date | None
 
 
+Onafgerond = Annotated[str, Field(pattern=r"^\d+(\.\d+)?$", max_length=100)]
+
+
+class Stressmoment(Moment):
+    """Bij welke aannames, uitkeringen en verkoop de belegger het stresspad koos, zoals de analyse ze gaf."""
+    wijze: Literal[*analyse.VERKOOPWIJZEN] | None
+    verkoop: Onafgerond | None
+    uitkeringen: Onafgerond | None
+    grondslag: dict[Annotated[str, Field(max_length=40)], Annotated[list[Annotated[str, Field(max_length=100)] | None], Field(max_length=15)]]
+
+
+class Stresskeuze(Invoerdeel):
+    motivering: Tekst
+    bij: Stressmoment | None
+
+
+class Positie(Invoerdeel):
+    """Het gekozen stresspad, en per pad waarom het een passende stress is. De normen en het belang zijn percentages van de portefeuille."""
+    pad: Pad | None
+    keuzes: dict[Pad, Stresskeuze]
+    budget: Getal | None
+    concentratie: Getal | None
+    belang: Getal | None
+    normmotivering: Tekst
+
+
 class Persoonlijk(Invoerdeel):
     horizon: Annotated[int, Field(ge=1, le=15)] | None
     koopnorm: Getal | None
@@ -617,6 +643,7 @@ class Persoonlijk(Invoerdeel):
     realisatie: Getal | None
     peil: Peilkoers
     krediet: dict[Literal["alle", *analyse.PADEN], Krediettoets]
+    positie: Positie
 
 
 class Waarderingsinvoer(Invoerdeel):
@@ -658,11 +685,13 @@ class Waardering(BaseModel):
         if (basis.get("notering") or {}).get("code") != aandeel["code"] or basis["notering"]["isin"] != aandeel["isin"]:
             raise HTTPException(409, "Deze grondslag hoort niet bij deze notering. Er is niets bewaard.")
         invoer = self.invoer.model_dump(mode="json")
-        return self.basis.tekst, invoer, _met_prijsgrenzen(invoer, basis, analyse.waardeer(invoer, basis))
+        return self.basis.tekst, invoer, _met_keuzes(invoer, basis, analyse.waardeer(invoer, basis))
 
 
-def _met_prijsgrenzen(invoer, basis, uitkomst):
-    return {**uitkomst, "persoonlijk": analyse.prijsgrenzen(invoer, basis, uitkomst)}
+def _met_keuzes(invoer, basis, uitkomst):
+    """Vult aan wat de uitkomst nog niet heeft; wat eerder is bewaard, blijft staan."""
+    persoonlijk = uitkomst.get("persoonlijk") or analyse.prijsgrenzen(invoer, basis, uitkomst)
+    return {**uitkomst, "persoonlijk": persoonlijk, "positie": uitkomst.get("positie") or analyse.positie(invoer, basis, uitkomst, persoonlijk)}
 
 
 def _grondslagbewijs(tekst):
@@ -687,14 +716,13 @@ def lees_waardering(id: int, code: str):
 
 @app.get("/api/v1/aandelen/{id}/waardering/{nummer}")
 def heropen_waardering(id: int, nummer: int, code: str):
-    """Een bewaarde berekening met haar eigen grondslag en de uitkomst van toen. Is zij van vóór de prijsgrenzen, dan komen die er
-    op de bewaarde paden bij; de waarden van toen blijven staan."""
+    """Een bewaarde berekening met haar eigen grondslag en de uitkomst van toen. Is zij van vóór de prijsgrenzen of de positiegrootte,
+    dan komen die er op de bewaarde paden bij; de waarden van toen blijven staan."""
     with verbinding() as db:
         rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
-    if "persoonlijk" not in rij["uitkomst"]:
-        rij["uitkomst"] = _met_prijsgrenzen(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])
+    rij["uitkomst"] = _met_keuzes(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])
     return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"])}
 
 
