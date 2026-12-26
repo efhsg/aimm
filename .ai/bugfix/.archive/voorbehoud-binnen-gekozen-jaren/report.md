@@ -101,3 +101,59 @@ groen. De analyse is in deze stap niet gewijzigd; het bewijs over de 36 levering
 **Grens.** Vastgelegde cijfers, berichten en modelinvoer van eerdere gesprekken zijn niet gewijzigd. Wie de cijfers van zo'n
 gesprek opent of er verder in vraagt, ziet bij een kortere periode wel de neutrale tekst, want Rapportage maakt die weergave
 steeds opnieuw.
+
+<!-- promptmanager-loop-run-trace run=810 -->
+### Runspoor AIMM #215
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #215 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #215
+- Keten: `Bugfix`
+- Branch: `delivery/run-810-voorbehoud-binnen-gekozen-jaren` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6eb2ad81bdea`, spec `cbcc1a7cacc2`
+
+#### Release
+
+- Releasecommit: `4e6ffc4ed8ef`
+- Mergecommit: `976227a6703d`
+- Gedeployde commit: `976227a6703d`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-26 05:10:24: eigenaar via MCP wees af de release: De afgesproken periodezuiverheid geldt ook naast een tweede aandeel met nog opgeslagen oudere analyse. R1-F1: rendementsvoorbehoud valt terug op alle jaren. Behoud de waarschuwing zonder jaren buiten de keuze te suggereren, bijvoorbeeld met een neutrale tekst dat de betrokken jaren voor deze period…
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6eb2ad81bdea`, spec `cbcc1a7cacc2`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6eb2ad81bdea`, spec `cbcc1a7cacc2`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6eb2ad81bdea`, spec `cbcc1a7cacc2`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `a17127260f44` samengevoegd vóór de review: merge `c64fe2ff2f29`
+- Controles op het samengevoegde resultaat (item #13953): uitkomst green
+- Hoofdbranch `7b5d21c1767a` samengevoegd vóór de review: merge `4e6ffc4ed8ef`
+- Controles op het samengevoegde resultaat (item #13969): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `3eb42ae56d38`, spec `cbcc1a7cacc2`, bevindingen: 2
+  - hoog: Zolang de achtergrondherberekening na de start nog loopt of als die mislukt, leest de vergelijking de oude opgeslagen analyse en toont de terugval bij Disney voor vijf jaar opnieuw 2019 en 2021 naast het gemiddelde over 2022–2026, zonder duidelijk te maken dat die jaren buiten de berekening vallen.
+  - middel: De openingsvraag past het rendementsvoorbehoud toe op alle drie de maten, waardoor bij Disney ook de kapitaalomloop van 61,2 in 2026 als beperkt verschijnt terwijl het weggelaten deelnemingsresultaat geen onderdeel is van die berekening.
+  - Tegelijk met de controles (item #13953): controles green in 72 s, review in 133 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `6eb2ad81bdea`, spec `cbcc1a7cacc2`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #13969): controles green in 87 s, review in 73 s
+
+#### Acceptatieproeven
+
+- Versie `c64fe2ff2f29`: geen gevraagde controles
+- Versie `4e6ffc4ed8ef`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-26 05:10:24: release afgewezen via MCP
+- 2026-12-26 05:14:44: release geaccepteerd via MCP
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
