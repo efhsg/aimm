@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from .herkomst import formule, met
 from .rendement import met_rendement, vermogen
+from .toetscijfer import per_jaar, punt, voorbehouden
 from .vergelijking import jaarcontext, markeer_breuken, procent
 
 
@@ -46,3 +47,20 @@ def analyseer(reeks):
         baten="inkomsten", inkomsten="Totale inkomsten", marge="Resultaat vóór belasting per 100 inkomsten",
         marge_eenheid="", toelichting="Weinig eigen vermogen kan het rendement én het risico verhogen.",
     )
+
+
+def toetscijfers(analyse):
+    """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
+    def rendement(rij):
+        cijfer = rij["kapitaal"]["rendement"]
+        return punt(cijfer, rij, [("Resultaat vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))],
+                    voorbehouden(cijfer))
+
+    def kostenratio(rij):
+        cijfer = {"waarde": rij["ratio"]} if "ratio" in rij else {"reden": rij.get("reden")}
+        return punt(cijfer, rij.get("afwijkende_perioden", {}).get("ratio", rij),
+                    [("Bedrijfskosten", rij, ("kosten",)), ("Totale inkomsten", rij, ("inkomsten",))], voorbehouden(rij))
+
+    jaren = analyse["jaren"]
+    return {"rendement": per_jaar(jaren, "Rendement op eigen vermogen vóór belasting", "resultaat vóór belasting / gemiddeld eigen vermogen × 100%", rendement),
+            "kostenratio": per_jaar(jaren, "Kostenratio", "bedrijfskosten / totale inkomsten × 100%", kostenratio)}

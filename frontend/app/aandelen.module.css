@@ -19,6 +19,18 @@
   vertical-align: middle;
 }
 
+.besluit {
+  max-width: 22rem;
+}
+
+.lijst thead th, .lijst td:is([data-label="Ticker"], [data-label="Valuta"]) {
+  white-space: nowrap;
+}
+
+.besluit small {
+  display: block;
+}
+
 .venster {
   width: min(36rem, 96vw);
   padding: var(--s5);
@@ -150,8 +162,13 @@ label.regel {
     border: none;
   }
 
-  .lijst th, .lijst td:last-child {
+  .lijst th, .lijst td:last-child, .lijst .besluit {
     grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .lijst .zonder {
+    display: none;
   }
 
   .lijst td[data-label]::before {

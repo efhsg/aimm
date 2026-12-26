@@ -85,7 +85,11 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   heropenen, op de bewaarde paden.
 - [Positie](backend/aimm/analyse/positie.py) rekent op diezelfde ontvangsten en verkoop uit hoeveel het gekozen stresspad verliest en welk belang dan
   binnen het eigen verliesbudget en de concentratiegrens past, volgens A.10. De keuze staat onder `persoonlijk.positie`; een oudere berekening heeft er geen.
-- [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
+- [Beslissing](backend/aimm/analyse/beslissing.py) vergelijkt een of twee jaarcijfers met de grens die de belegger bij een besluit vastlegde. Elk model kiest zijn
+  cijfers met `toetscijfers`, met de waarden van Verdienkracht. Een besluit bevriest de cijfers van dat moment; `verloop` in de tabel `beslissingen` volgt
+  daarna elk boekjaar en bewaart de eerdere waarde als een herziening de uitkomst omkeert. `werk_bij` werkt dat verloop bij, dus na elk ophalen
+  en bij openen. Een nieuw besluit is een nieuwe rij en zet het vorige stil. Duiding leest geen besluiten.
+- [Cijferpakket](frontend/app/cijferpakket.tsx) geeft Verdienkracht en Prijs van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
   [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
   alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.
 - [Duiding](duiding/) bevat de rollen, het sjabloon en de openingsvraag van de opdracht voor een specialist. Elk bestand in `duiding/rollen` is een rol

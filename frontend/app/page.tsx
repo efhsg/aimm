@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
+import { KorteStand, type Standen } from "./beslissing/stand";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { Vergelijking } from "./vergelijking";
@@ -54,10 +55,12 @@ export default function Start() {
 
 function Aandelen() {
   const adresdelen = useSearchParams()!; // Alleen buiten de map app is dit leeg.
-  const tabblad = adresdelen.has("prijs") ? "prijs" : "verdienkracht";
+  const tabblad = (["prijs", "beslissing"] as const).find(naam => adresdelen.has(naam)) ?? "verdienkracht";
   const selectie = adresdelen.get(tabblad);
   const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
+  const [standen, zetStanden] = useState<Standen>({});
+  const [standfout, zetStandfout] = useState(false);
   const [poging, zetPoging] = useState(0);
   const [laden, zetLaden] = useState(true);
   const [laadfout, zetLaadfout] = useState(false);
@@ -84,6 +87,15 @@ function Aandelen() {
     return () => controller.abort();
   }, [poging]);
 
+  const inLijst = !!lijst && selectie === null;
+  useEffect(() => {
+    if (!inLijst) return;
+    const controller = new AbortController();
+    vraag("/api/v1/beslissingen", { signal: controller.signal }).then(rijen => { zetStanden(rijen); zetStandfout(false); })
+      .catch(() => { if (!controller.signal.aborted) zetStandfout(true); });
+    return () => controller.abort();
+  }, [inLijst, lijst]);
+
   function klaar(aandeel: Aandeel, nieuw?: boolean) {
     if (!lijst) return;
     const verwijderen = actie?.soort === "verwijderen";
@@ -109,6 +121,7 @@ function Aandelen() {
   if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
+  const metBesluit = lijst?.some(a => standen[a.id]);
   return (
     <section>
       <div className="page-head">
@@ -124,11 +137,12 @@ function Aandelen() {
       {bestaand && <Melding soort="info" kop={`${bestaand.naam} staat al in Mijn aandelen.`}>
         Notering: {bestaand.ticker} · {bestaand.beursnaam ?? bestaand.beurs} · {bestaand.valuta}.
       </Melding>}
+      {standfout && !!lijst?.length && <Melding soort="info" kop="De stand van je besluiten is niet geladen.">Open een aandeel om je besluit te bekijken.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <div className={`card ${styles.kaart}`}>
         <table className={`table ${styles.lijst}`}>
           <thead><tr>
-            <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>
+            <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>{metBesluit && <th>Beslissing</th>}
             <th><span className="visually-hidden">Acties</span></th>
           </tr></thead>
           <tbody>{lijst.map((a) => (
@@ -137,6 +151,8 @@ function Aandelen() {
               <td data-label="Ticker">{a.ticker}</td>
               <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
+              {metBesluit && (standen[a.id] ? <td data-label="Beslissing" className={styles.besluit}><KorteStand s={standen[a.id]!} naam={a.naam} adres={adres("beslissing", a.id)}/></td>
+                : <td className={styles.zonder}/>)}
               <td><div className={styles.acties}>
                 <button onClick={() => kies({ soort: "wijzigen", aandeel: a })}>
                   Beursnotering wijzigen<span className="visually-hidden"> voor {a.naam}</span>

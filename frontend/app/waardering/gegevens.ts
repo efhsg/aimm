@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { haal } from "../toegang";
 import { naarServer, nieuw, opNieuweBasis, vanServer, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
 
-export type Bewaard = { id: number; bewaard_op: string; naam: string; soort: Invoer["soort"] };
+export type Bewaard = { id: number; bewaard_op: string; naam: string; soort: Invoer["soort"]; koers: string | null; koersdatum: string | null; koersvaluta: string; horizon: number | null };
 type Concept = {
   invoer: Invoer; grondslag: Grondslag; basis: Basis; uitkomst?: Uitkomst;
   /** De bewaarde berekening waar dit concept mee begon. */ van?: number;

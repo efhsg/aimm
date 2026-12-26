@@ -255,7 +255,7 @@ def _omzetvaluta(rij):
     return omzetperiode(rij).get("valuta")
 
 
-def _omzetgroei(reeks):
+def omzetgroei(reeks):
     """Groei van de omzet per jaar en van het eerste naar het laatste jaar van de periode."""
     def groei(van, tot):
         if van.get("omzet") is None or tot.get("omzet") is None:
@@ -368,7 +368,7 @@ def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
             "marge": _tegenover_gemiddelde(reeks, "marge"),
             "rendement": _tegenover_gemiddelde(reeks, "rendement"),
             "kas_per_winst": _kas_per_winst(kas, reeks) if kas else {"reden": "Geen kasopgave."},
-            "omzet": _omzetgroei(reeks),
+            "omzet": omzetgroei(reeks),
             "kas_na_leases": _kas_na_leases(reeks),
             "ontleding": _ontleding(reeks),
             "ontbrekend": meldingen(reeks),

@@ -9,14 +9,17 @@ export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "f
 
 /** De opgeslagen jaarcijfers van één notering en de stand van haar ophaalbeurt. Hoort bij de pagina van het
     aandeel, niet bij een tabblad: zo loopt een ophaalbeurt door en blijft de vergelijking bij het wisselen.
-    Met `alleenLezen` haalt en rekent ook het openen niets. */
-export function useJaarcijfers({ id, code }: { id: number; code: string }, alleenLezen = false) {
+    Met `alleenLezen` haalt en rekent ook het openen niets. Zonder `bron` vraagt openen ontbrekende cijfers niet op; dat
+    gebeurt alsnog bij het eerste tabblad dat daarom vraagt. */
+export function useJaarcijfers({ id, code }: { id: number; code: string }, { alleenLezen = false, bron = true } = {}) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
   const [versie, zetVersie] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
   /** De laatste handeling. `klik` vraagt de bron, `lees` toont alleen wat is opgeslagen; zonder een van beide opent de pagina. */
   const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({ lees: alleenLezen });
   const { klik, lees } = handeling;
+  const [mag, sta] = useState(bron);
+  useEffect(() => { if (bron) sta(true); }, [bron]);
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const [opmerking, noteer] = useState("");
@@ -32,7 +35,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, allee
     let vorige = klik ? volledig : undefined;
     let gestart = false;
     let stap = klik ? "verversen" : "openen";
-    let query = new URLSearchParams({ code });
+    let query = new URLSearchParams({ code, ...!mag && { bron: "false" } });
     if (klik) {
       query.set("ververs", "true");
       query.set("klik", klik);
@@ -86,7 +89,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, allee
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, code, handeling]);
+  }, [id, code, handeling, mag]);
 
   function ververs() {
     meld("");

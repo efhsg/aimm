@@ -59,7 +59,7 @@ type Kant = ReturnType<typeof useKant>;
 
 /** Eén kolom: wat voor dit aandeel is opgeslagen. Haalt niets op en rekent niets na. */
 function useKant(aandeel: Aandeel) {
-  const cijfers = useJaarcijfers(aandeel, true);
+  const cijfers = useJaarcijfers(aandeel, { alleenLezen: true });
   const prijs = usePrijs(aandeel, cijfers, "lezen");
   const { status, volledig } = cijfers;
   return { aandeel, cijfers, prijs, analyse: volledig && overPeriode(volledig, PERIODE), prijsanalyse: prijs.passend?.analyse ?? undefined,

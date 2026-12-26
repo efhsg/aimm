@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from .herkomst import formule
 from .rendement import met_maten, rendement, vermogen
+from .toetscijfer import per_jaar, punt, voorbehouden
 from .vergelijking import jaarcontext
 
 
@@ -88,3 +89,22 @@ def analyseer(reeks):
     return met_maten({**reeks, "berekend": False, "jaren": jaren}, kaart, bereken,
                     {"rendement": ("begin", "eind", "voor_belasting") + (("belasting", "groepswinst") if amerikaans else ()),
                      "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")})
+
+
+def toetscijfers(analyse):
+    """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht.
+    Onder US GAAP past de marge op verzekeringsdiensten niet."""
+    def rendement(rij):
+        cijfer = rij["kapitaal"]["rendement"]
+        return punt(cijfer, rij.get("afwijkende_perioden", {}).get("rendement", rij),
+                    [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))], voorbehouden(cijfer))
+
+    def marge(rij):
+        cijfer = rij["kapitaal"]["marge"]
+        return punt(cijfer, rij.get("afwijkende_perioden", {}).get("marge", rij),
+                    [("Verzekeringsresultaat", rij, ("verzekeringsresultaat",)), ("Verzekeringsopbrengsten", rij, ("verzekeringsopbrengsten",))], voorbehouden(cijfer))
+
+    jaren = analyse["jaren"]
+    return {"rendement": per_jaar(jaren, "Groepsrendement vóór belasting", "winst vóór belasting / gemiddeld eigen vermogen × 100%", rendement),
+            **({} if analyse["grondslag"] == "US GAAP" else {
+                "marge": per_jaar(jaren, "Marge op verzekeringsdiensten", "verzekeringsresultaat / verzekeringsopbrengsten × 100%", marge)})}

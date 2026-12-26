@@ -1,0 +1,69 @@
+# Bouwverslag 17 · Beslissing
+
+## Wat de belegger nu kan
+
+Naast Verdienkracht en Prijs staat per notering het tabblad **Beslissing**. De belegger legt een keuze, een reden en een of twee jaarcijfers
+met een eigen grens vast, met of zonder een bewaarde berekening. AIMM vergelijkt elk later boekjaar met die grens.
+**Mijn aandelen** toont dezelfde stand, bijvoorbeeld “Buiten je grens · bekijk je reden opnieuw”. Een nieuw besluit vervangt het vorige; dat blijft leesbaar met zijn laatste stand.
+
+## Proefopzet
+
+Invoer: de leveringen van UNH, WMT, BAC, NN en AD.AS uit de gedeelde broncache, alleen-lezen, in de eigen testomgeving van de worktree.
+
+- **Bronproef.** De jaarcijfers uit elke levering zijn naast de tabel in de spec gelegd. Alle waarden daarin komen overeen.
+- **Volgend jaarverslag.** De genormaliseerde jaarreeks is eerst beperkt tot het vertrekjaar, geanalyseerd en als uitkomst bewaard. Daarna is via de
+  functie achter de route een besluit vastgelegd en is dezelfde levering met meer jaren opnieuw verwerkt via `werk_bij`, de route die ook na echt ophalen loopt.
+- **Herziening.** Eén jaarwaarde in de analyse-uitkomst is vervangen. De 9% van BAC over 2023 en de 8,7051% van UNH over 2023 zijn verzonnen.
+  De 65,57% van BAC over 2024 is berekend met de eerdere inkomsten van 101.887 miljoen.
+- **Scherm.** In een echte browser op 1280 en 390 pixels breed. De twee berekeningen bij AD.AS en de tweede notering (ADRNY.US) zijn als testgegevens in de proefdatabase gezet.
+
+## Uitkomsten
+
+| Proef | Stand | Verloop |
+|---|---|---|
+| UNH vanaf 2023, marge minstens 8,3% | Buiten, 2 jaar op rij | 2023 8,71% · 2024 8,07% · 2025 4,24% |
+| UNH, vertrekjaar herzien | Buiten, 2 op rij | 2023 toen 8,707%, nu 8,705% |
+| UNH, 2024 ontbreekt | Buiten, 1 op rij | 2024 open, eerder 8,07% |
+| UNH, cijfers lopen niet verder dan 2024 | Laatste bekende stand t/m 2025, zo gemeld | Ongewijzigd |
+| UNH, reeks begint pas in 2025 | Buiten, 2 op rij | 2023 en 2024 blijven staan |
+| WMT vanaf 2022, marge minstens 3,9% | Binnen | 2023 3,34% buiten · 2024 4,17% · 2025 4,31% · 2026 4,18% |
+| WMT na 2023 verkopen, hoogstens 3,9% | Buiten in 2024 bij 4,17% | Het eerdere besluit blijft op de stand van 2023 |
+| BAC vanaf 2022, 2023 fictief 9% en 64,07% | Buiten | Rendement en kostenratio beide buiten |
+| BAC, rendement 2023 herzien naar open | Buiten, door de kostenratio | Rendement: “Open”, eerder 9,00%, telt niet mee |
+| BAC, 2024 met 65,57% | Buiten, 2 op rij | Kostenratio 64,07% · 65,57% |
+| BAC, 2024 herzien naar 63,12% | Open vóór binnen | Kostenratio binnen, eerder 65,57% |
+| BAC, 2025 | Binnen | Rendement 12,62% · kostenratio 61,65% |
+| NN vanaf 2023, verzekeringsmarge minstens 10% | Binnen | 2023 9,22% · 2024 11,74% · 2025 11,89% |
+
+AD.AS op het scherm: bij marge minstens 3,5% vallen 2023 en 2024 vooraf buiten de grens. Na vastleggen staat er “Nog geen nieuw jaarverslag” met
+vertrekjaar 2025. Bij het tweede besluit voldoet de omzetgroei van 2023 (2,01%) en toont de marge van 2025 als 3,835%, buiten de grens van 3,84%.
+De gekoppelde rekenproef gaat open met prijsgrenzen, zone en positielimiet, en blijft gekoppeld nadat een andere berekening is bewaard.
+
+| Randgeval | Uitkomst |
+|---|---|
+| Jaarcijfers veranderd tussen bekijken en vastleggen, of een besluit twee keer verzonden | Geweigerd met de reden, niets extra bewaard |
+| Lege reden, geen grens, twee keer hetzelfde cijfer, berekening van een andere notering | Geweigerd |
+| AD.AS verwijderd en herplaatst | Beide besluiten terug, met de melding dat dit de laatste bekende stand is; na openen van Verdienkracht weer actueel |
+| Tweede notering van dezelfde onderneming | Begint leeg en houdt een eigen besluit |
+| Beslissing openen zonder jaarcijfers | Geen bronvraag; verwijzing naar Verdienkracht |
+| Telefoon, 390 pixels | Geen horizontale overloop; elke stand staat in tekst |
+
+In de 36 leveringen van de standaardlijst en het register rust elke berekende omzetgroei op aansluitende boekjaren.
+
+De bestaande backendtests met de drie nieuwe zijn geslaagd (428), net als de architectuurcontrole en de TypeScript-controle.
+
+## Keuzes
+
+- **Grens op de ongeronde waarde.** Het scherm toont zoveel decimalen als nodig is om te zien aan welke kant van de grens een waarde ligt.
+- **Bevroren met herkomst.** Een besluit bewaart de bedragen en bronnen van toen, zodat het leesbaar blijft als de jaarcijfers veranderen.
+- **Eén bijwerkpad.** De stand volgt `werk_bij`. Het tabblad en de lijst lezen alleen.
+- **Pagina openen op Beslissing.** De pagina van een aandeel vroeg ontbrekende cijfers altijd meteen op. Op dit tabblad doet zij dat niet meer; het
+  gebeurt zodra Verdienkracht of Prijs opengaat.
+- **Drie tests** (`backend/tests/test_beslissing.py`): grens en gelijkheid, de telling op rij, en herziening met achterlopende cijfers.
+
+## Grenzen
+
+- Een echt nieuw jaarverslag is nagespeeld, niet afgewacht.
+- Valt een jaar tijdelijk weg en komt het terug, dan blijven beide wisselingen bij dat jaar staan.
+- Het besluit staat niet in het cijferpakket en niet in een gesprek.
+- De roadmaptekst van stap 17 voldeed al aan de spec en is niet gewijzigd; de status staat nog op “gereviewd”.

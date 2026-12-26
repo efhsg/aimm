@@ -8,9 +8,10 @@ from .herkomst import formule, met
 from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie
 from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
-from .kerncijfers import kerncijfers
+from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
 from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
 from .rendement import met_rendement
+from .toetscijfer import per_jaar, punt, voorbehouden
 from .vergelijking import breuken, jaarcontext, markeer_breuken, procent
 from .weerbaarheid import weerbaarheid
 
@@ -255,3 +256,43 @@ def _segment(deel, veld):
     """Het begrip en het segmentlid, zonder voorvoegsel, waarmee de publicatie de afgestoten activiteiten uitsplitst."""
     feiten = deel.get("herkomst", {}).get(veld, {}).get("feiten", ())
     return next(([f["begrip"], f["lid"].rpartition(":")[2]] for f in feiten if f.get("lid")), ["Uitsplitsing"])
+
+
+def toetscijfers(analyse):
+    """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
+    jaren = analyse["jaren"]
+    groei = omzetgroei(jaren)
+    # Verdienkracht bundelt de overgangen van marge en omzet per jaar; hier telt alleen die van de omzet.
+    overgang = {rij["jaar"]: breuk["uitleg"] for rij, _, breuk in breuken(
+        jaren, lambda opgave: opgave, [("omzet", "omzet", _miljoenen)], {"omzet": ("omzet",)})}
+    vorige = {na["jaar"]: voor for voor, na in zip(jaren, jaren[1:])}
+
+    def marge(rij):
+        cijfer = rij["kapitaal"]["marge"]
+        return punt(cijfer, rij.get("afwijkende_perioden", {}).get("marge", rij),
+                    [("Bedrijfsresultaat", rij, ("resultaat",)), ("Netto-omzet", rij, ("omzet",))], (*voorbehouden(cijfer), _vaststelling(rij)))
+
+    def rendement(rij):
+        cijfer = rij["kapitaal"]["rendement"]
+        return punt(cijfer, rij, [("Bedrijfsresultaat", rij, ("resultaat",)), ("Gemiddeld aangewend kapitaal", rij, ("kapitaal", "gemiddeld"))],
+                    (*voorbehouden(cijfer), (_deelnemingen_voorbehoud([rij]) or {}).get("tekst"), _vaststelling(rij)))
+
+    def omzet(rij):
+        jaar, voor = str(rij["jaar"]), vorige.get(rij["jaar"])
+        posten = [(f"Netto-omzet {r['jaar']}", r, ("omzet",)) for r in (rij, voor) if r]
+        if not voor:
+            return {**punt({"reden": f"Het boekjaar vóór {jaar} staat niet in Verdienkracht."}, omzetperiode(rij), posten), "zonder_voorganger": True}
+        if jaar not in groei["jaren"]:
+            return punt({"reden": groei["redenen"][jaar]}, omzetperiode(rij), posten)
+        lengte = groei["lengtes"].get(jaar)
+        return punt({"waarde": groei["jaren"][jaar]}, omzetperiode(rij), posten, (
+            overgang.get(rij["jaar"]), voor.get("voorbehoud"), rij.get("voorbehoud"),
+            lengte and f"{voor['jaar']} telt {lengte['van']} weken, {jaar} telt er {lengte['tot']}. De groei is beperkt vergelijkbaar."))
+
+    return {"marge": per_jaar(jaren, "Operationele marge", "bedrijfsresultaat / netto-omzet × 100%", marge),
+            "rendement": per_jaar(jaren, "Rendement op aangewend kapitaal", "bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%", rendement),
+            "omzetgroei": per_jaar(jaren, "Omzetgroei tegenover het vorige boekjaar", "(omzet / vorige omzet − 1) × 100%", omzet)}
+
+
+def _vaststelling(rij):
+    return "Het bedrijfsresultaat is afgeleid volgens AIMM." if _status(rij) == "afgeleid" else None

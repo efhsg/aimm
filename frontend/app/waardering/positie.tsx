@@ -49,7 +49,8 @@ export function Positiekaart({ w }: { w: Waarderingsstand }) {
 
 const GRENS = { budget: "je verliesbudget", concentratie: "je concentratiegrens" } as const;
 
-function Antwoord({ s }: Eigen) {
+/** Ook te lezen bij een besluit dat op een bewaarde berekening rust. */
+export function Antwoord({ s }: Pick<Eigen, "s">) {
   const { normen: { budget, concentratie, standaard, wijkt_af }, belang, maximum } = s;
   const dicht = s.stand === "geblokkeerd", bindend = s.bindend ?? [];
   const bepaalt = (g: keyof typeof GRENS) => bindend.includes(g) && <small>bepaalt je maximum</small>;
