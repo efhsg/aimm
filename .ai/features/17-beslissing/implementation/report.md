@@ -91,6 +91,24 @@ De bestaande backendtests met de vijf nieuwe zijn geslaagd (430), net als de arc
 Alle 162 jaarovergangen met omzet in de 36 leveringen sluiten op de dag aan. De strengere eis laat dus geen bestaande groei vervallen.
 De bronproeven van UNH, ook met het verschoven venster, WMT, BAC en NN gaven dezelfde uitkomsten.
 
+### Waarschuwing bij gewijzigde brongegevens
+
+Aanname: een geslaagde hertoets betekent dat er niets meer te melden is. Zij besliste in `frontend/app/beslissing/gegevens.ts`, waar één melding zowel de hertoets
+als het vastleggen diende. Na een weigering wiste de automatische hertoets zo de reden. Wisselden de cijfers terwijl een ander tabblad openstond, dan verscheen er
+zelfs geen melding. Nu staat de waarschuwing apart. Alleen een geslaagd besluit of **Wissen** haalt haar weg. Zij verschijnt ook als de versie van de
+jaarcijfers afwijkt van wat het laatst naast de grens stond. De controle bij bewaren op de server is niet gewijzigd.
+
+Browserproef met UNH, marge minstens 4,3%. De marge over 2025 is tussen bekijken en vastleggen in de proefdatabase gewijzigd van 4,24% naar 4,47%.
+
+| Stap | Op het scherm | Bewaard |
+|---|---|---|
+| Vooraf | 2025 4,24%, buiten je grens | Niets |
+| Eerste klik op vastleggen, daarna de hertoets | 2025 4,47%, binnen je grens, met “Kijk eerst opnieuw. De jaarcijfers zijn intussen veranderd. … Er is niets vastgelegd.” | Niets: geweigerd (409) |
+| Reden aangepast | Waarschuwing blijft staan | Niets |
+| Bewust opnieuw vastleggen | Besluit met 2025 op 4,47% | 4,47% als waarde van het vertrekjaar |
+| Variant: cijfers wijzigen tijdens een bezoek aan Prijs | Terug op Beslissing: nieuwe waarde met waarschuwing | Niets |
+| Variant: Wissen en opnieuw invullen | Geen waarschuwing | Niets |
+
 ## Keuzes
 
 - **Grens op de ongeronde waarde.** Het scherm toont zoveel decimalen als nodig is om te zien aan welke kant van de grens een waarde ligt.

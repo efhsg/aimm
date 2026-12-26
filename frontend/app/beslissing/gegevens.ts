@@ -28,6 +28,8 @@ export type Getoetst = {
 export type Besluit = Getoetst & { id: number; bewaard_op: string; keuze: Keuze; reden: string; waardering: (Bewaard & { zone: string | null; wijkt_af: boolean }) | null };
 type Gegevens = { versie: string | null; vertrekjaar: number | null; maten: { maat: string; naam: string }[]; berekeningen: Bewaard[]; besluiten: Besluit[] };
 
+const VERANDERD = "De jaarcijfers zijn intussen veranderd. Bekijk de nieuwe cijfers naast je grens voordat je vastlegt.";
+
 type Toetskeuze = { maat: string; richting: "" | Richting; grens: string };
 export type Concept = { keuze: "" | Keuze; reden: string; waardering: string; toetsen: Toetskeuze[] };
 export const LEGE_TOETS: Toetskeuze = { maat: "", richting: "", grens: "" };
@@ -41,6 +43,11 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
   const [concept, zet] = useState<Concept>(LEEG);
   const [vooraf, zetVooraf] = useState<{ sleutel: string; uitkomst: Getoetst }>();
   const [fout, meld] = useState("");
+  /** Wat de belegger moet weten vóór hij opnieuw vastlegt. Alleen een geslaagd besluit of wissen haalt dit weg, nooit een hertoets.
+      `geweigerd`: de server legde niets vast en zegt waarom. */
+  const [letop, zetLetop] = useState<{ tekst: string; geweigerd?: boolean }>();
+  /** De versie van de jaarcijfers die het laatst naast de grens stonden. */
+  const gezien = useRef<string>(undefined);
   const [laadfout, meldLaden] = useState("");
   const [bezig, zetBezig] = useState(false);
   const [poging, probeer] = useState(0);
@@ -58,7 +65,12 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
   useEffect(() => {
     if (!actief || !gelezen) return;
     let weg = false;
-    vraag("").then(data => { if (!weg) { toon(data); meldLaden(""); } }).catch(f => { if (!weg) meldLaden(uitleg(f)); });
+    vraag("").then(data => {
+      if (weg) return;
+      toon(data);
+      meldLaden("");
+      if (gezien.current && data.versie !== gezien.current) zetLetop(l => l?.geweigerd ? l : { tekst: VERANDERD });
+    }).catch(f => { if (!weg) meldLaden(uitleg(f)); });
     return () => { weg = true; };
   }, [id, code, versie, gelezen, actief, poging]);
 
@@ -72,7 +84,11 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
     const controller = new AbortController();
     const klok = setTimeout(() => {
       vraag("/toets", { ...stuur(JSON.parse(sleutel)), signal: controller.signal }).then(uitkomst => {
-        if (!controller.signal.aborted) { zetVooraf({ sleutel, uitkomst }); meld(""); }
+        if (!controller.signal.aborted) {
+          zetVooraf({ sleutel, uitkomst });
+          gezien.current = JSON.parse(sleutel).versie;
+          meld("");
+        }
       }).catch(f => {
         if (controller.signal.aborted) return;
         meld(uitleg(f));
@@ -81,6 +97,13 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
     }, 300);
     return () => { clearTimeout(klok); controller.abort(); };
   }, [sleutel]);
+
+  function wis() {
+    meld("");
+    zetLetop(undefined);
+    gezien.current = undefined;
+    zet(LEEG);
+  }
 
   const begonnen = JSON.stringify(concept) !== JSON.stringify(LEEG);
   useEffect(() => {
@@ -97,27 +120,24 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
       return !t.maat ? [`kies ${i ? "een tweede" : "een"} jaarcijfer`] : [!t.richting && `kies ${welk}minstens of hoogstens`, uitVeld(t.grens) == null && `vul ${welk}je grens in`];
     }),
   ].filter((t): t is string => !!t);
-  const bij = useRef(sleutel);
-  bij.current = sleutel;
 
   return {
-    gegevens, concept, fout, laadfout, bezig, begonnen, mist,
+    gegevens, concept, fout, letop: letop?.tekst, laadfout, bezig, begonnen, mist,
     /** De laatste vijf boekjaren naast de grens; `actueel` als zij bij de invoer van nu horen. */
     vooraf: toetsing && vooraf?.uitkomst, actueel: !!sleutel && vooraf?.sleutel === sleutel,
     opnieuw: () => probeer(poging + 1),
     wijzig: (deel: Partial<Concept>) => { meld(""); zet(c => ({ ...c, ...deel })); },
-    wis: () => { meld(""); zet(LEEG); },
+    wis,
     async bewaar() {
       if (!toetsing || mist.length || bezig) return;
       zetBezig(true);
       try {
         toon(await vraag("", stuur({ ...toetsing, keuze: concept.keuze, reden: concept.reden, waardering: concept.waardering ? Number(concept.waardering) : null,
           vorige: gegevens!.besluiten[0]?.id ?? null })));
-        zet(LEEG);
-        meld("");
+        wis();
       } catch (f) {
         const veranderd = (f as { veranderd?: boolean }).veranderd;
-        meld(veranderd ? uitleg(f) : `${uitleg(f)} Of je besluit is vastgelegd, zie je na opnieuw laden hieronder.`);
+        zetLetop(veranderd ? { tekst: uitleg(f), geweigerd: true } : { tekst: `${uitleg(f)} Of je besluit is vastgelegd, zie je na opnieuw laden hieronder.` });
         if (veranderd) probeer(n => n + 1);
       }
       zetBezig(false);
