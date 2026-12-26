@@ -77,14 +77,15 @@ function Verloop({ t, x, vooraf }: { t: Toets; x: Getoetst; vooraf?: boolean }) 
   const met = (stand: Punt["stand"]) => t.uitgang.filter(p => p.stand === stand).map(p => p.jaar);
   const [buiten, open] = [met("buiten"), met("open")];
   const gemist = Array.from({ length: x.laatste - x.vertrekjaar }, (_, i) => x.vertrekjaar + 1 + i).filter(j => !t.later.some(p => p.jaar === j));
-  const anders = t.later.filter(p => p.grondslag !== undefined && p.grondslag !== x.grondslag);
+  const nu = t.vertrek_nu, gewoon = alle.filter(p => !nu || p !== toen);
+  const anders = [...nu ? [nu] : [], ...t.later].filter(p => p.grondslag !== undefined && p.grondslag !== x.grondslag);
   const rij = (p: Punt, later: boolean) => {
     const herzien = p === toen ? t.vertrek_nu : null;
     return { sleutel: String(p.jaar), nadruk: p === (nieuwste ?? toen), waarde: p.waarde === undefined ? undefined : Number(p.waarde),
       naam: <>{p.jaar}<small className="muted">{later ? "na je besluit" : p === toen ? "vertrekjaar" : "ter vergelijking"}</small></>,
       tekst: <><strong>{waarde(p)}</strong>{herzien && <small>toen</small>}{p.stand && p.stand !== "open" && <small>{PUNT[p.stand]}</small>}
         {p.eerder?.map((e, i) => <small key={i}>Herzien, eerder {waarde(e)}{oordeel(e)}</small>)}
-        {herzien && <small><strong>Herzien, nu {waarde(herzien)}</strong>{oordeel(herzien)}</small>}</> };
+        {herzien && <small><strong>{herzien.getoond === p.getoond ? "Onderbouwing herzien" : <>Herzien, nu {waarde(herzien)}</>}</strong>{oordeel(herzien)}</small>}</> };
   };
   return <section>
     <h3>{t.naam}: {grenstekst(t)}</h3>
@@ -96,8 +97,8 @@ function Verloop({ t, x, vooraf }: { t: Toets; x: Getoetst; vooraf?: boolean }) 
     <Balken label={`${t.naam} per boekjaar in procent, naast je grens`} streep={t.grens === null ? undefined : Number(t.grens)}
       rijen={[...t.uitgang.map(p => rij(p, false)), ...t.later.map(p => rij(p, true))]}/>
     {t.grens !== null && <p className="muted">Streeplijn: je grens van {naarVeld(t.grens)}%. Precies op je grens telt als binnen.</p>}
-    <Regels kop="Open" regels={[...alle, ...t.vertrek_nu ? [t.vertrek_nu] : []].filter(p => p.reden).map(p => [String(p.jaar), p.reden!])}/>
-    <Regels kop="Beperkt" regels={alle.flatMap(p => (p.beperkingen ?? []).map((r): [string, string] => [String(p.jaar), r]))}/>
+    <Redenen punten={gewoon}/>
+    {nu && <><Redenen punten={[toen]} wanneer="Bij je besluit"/><Redenen punten={[nu]} wanneer="Nu"/></>}
     {gemist.length > 0 && <p>Over {jarenreeks(gemist)} is bij dit besluit geen cijfer bekend.</p>}
     {anders.length > 0 && <p><strong>Andere grondslag.</strong> {jarenreeks(anders.map(p => p.jaar))} volgt {anders.at(-1)!.grondslag ?? "een open grondslag"}, je besluit {x.grondslag ?? "een open grondslag"}. De cijfers zijn beperkt vergelijkbaar.</p>}
     <details><summary>Bekijk bedragen</summary>
@@ -108,6 +109,12 @@ function Verloop({ t, x, vooraf }: { t: Toets; x: Getoetst; vooraf?: boolean }) 
   </section>;
 }
 
+/** Waarom jaren open of beperkt zijn. `wanneer` scheidt bij een herzien vertrekjaar wat toen gold van wat nu geldt. */
+const Redenen = ({ punten, wanneer }: { punten: Punt[]; wanneer?: string }) => <>
+  <Regels kop={wanneer ? `${wanneer} open` : "Open"} regels={punten.filter(p => p.reden).map(p => [String(p.jaar), p.reden!])}/>
+  <Regels kop={wanneer ? `${wanneer} beperkt` : "Beperkt"} regels={punten.flatMap(p => (p.beperkingen ?? []).map((r): [string, string] => [String(p.jaar), r]))}/>
+</>;
+
 const Regels = ({ kop, regels }: { kop: string; regels: [string, string][] }) => regels.length > 0
   ? <ul className={styles.regels}>{perTekst(regels).map(([jaren, tekst]) => <li key={tekst}><strong>{kop} {jaren}.</strong> {tekst}</li>)}</ul> : null;
 
@@ -115,7 +122,7 @@ const Regels = ({ kop, regels }: { kop: string; regels: [string, string][] }) =>
 function Bedragen({ p, toen, nu }: { p: Punt; toen?: boolean; nu?: boolean }) {
   return <li><strong>{p.jaar}{toen && " · toen"}{nu && " · nu"}: {waarde(p)}</strong>
     {p.start && p.datum && <span className="muted"> · {dagen(p.start, p.datum)}</span>}
-    <ul>{p.posten?.map(post => <li key={post.naam}>{post.naam}: {post.bedrag === null ? "open" : `${miljoen(post.bedrag)} miljoen ${p.valuta ?? ""}`}
+    <ul>{p.posten?.map(post => <li key={post.naam}>{post.naam}: {post.bedrag === null ? "open" : `${miljoen(post.bedrag)} miljoen ${post.valuta ?? ""}`}
       <Herkomst rij={post.bron} pad={post.pad} naam={`${post.naam} in ${p.jaar}`}/></li>)}</ul></li>;
 }
 

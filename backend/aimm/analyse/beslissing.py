@@ -93,6 +93,11 @@ def _gelijk(een, ander):
     return "waarde" not in een and "waarde" not in ander
 
 
+def _herzien(besluit, toen, nu):
+    """Een andere waarde, of dezelfde waarde met een ander voorbehoud of op een andere grondslag."""
+    return not _gelijk(nu, toen) or nu.get("beperkingen", []) != toen.get("beperkingen", []) or nu.get("grondslag", besluit["grondslag"]) != besluit["grondslag"]
+
+
 def _status(punt, toets):
     """De ongeronde waarde tegenover de grens; precies op de grens telt als binnen."""
     if "waarde" not in punt:
@@ -106,13 +111,14 @@ def _status(punt, toets):
 def _toets(besluit, toets, verloop):
     """Eén toets met zijn uitgangsjaren, de herziening van het vertrekjaar en elk later boekjaar."""
     toen = toets["uitgang"][-1]
-    nu = next((p for p in verloop if p["jaar"] == besluit["vertrekjaar"] and not _gelijk(p, toen)), None)
+    nu = next((p for p in verloop if p["jaar"] == besluit["vertrekjaar"] and _herzien(besluit, toen, p)), None)
+    anders = nu if nu and not _gelijk(nu, toen) else None
     later = [p for p in verloop if p["jaar"] > besluit["vertrekjaar"]]
     getoond = [_toon(p, toets) for p in later]
     stand = getoond[-1]["stand"] if getoond else "geen"
     return {**toets, "grens": toets["grens"] and _kort(toets["grens"]), "stand": stand, "op_rij": _op_rij(getoond),
-            "uitgang": [_toon(p, toets, nu if p is toen else None) for p in toets["uitgang"]],
-            "vertrek_nu": nu and _toon(nu, toets, toen), "later": getoond}
+            "uitgang": [_toon(p, toets, anders if p is toen else None) for p in toets["uitgang"]],
+            "vertrek_nu": nu and _toon(nu, toets, toen if anders else None), "later": getoond}
 
 
 def _op_rij(later):

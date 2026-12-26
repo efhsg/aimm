@@ -832,16 +832,18 @@ def _beslissing(db, aandeel):
 
 @app.get("/api/v1/beslissingen")
 def lees_standen():
-    """Per aandeel met een besluit de korte stand voor de lijst, met wat er aan de jaarcijfers mankeert. Leest alleen."""
+    """Per aandeel in de lijst zijn notering van nu en de korte stand van haar besluit, of None zonder besluit, met wat er aan de
+    jaarcijfers mankeert. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen."""
     with verbinding() as db:
         uit = {}
         for aandeel in Aandelen(db).lijst():
+            uit[aandeel["id"]] = {"isin": aandeel["isin"], "code": aandeel["code"], "besluit": None}
             if rij := Beslissingen(db).actief(aandeel["isin"], aandeel["code"]):
                 nu = _opgeslagen_verdienkracht(db, aandeel["id"], aandeel["code"])
                 besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.toetscijfers(nu["analyse"]))
-                uit[aandeel["id"]] = {**{k: besluit[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
-                                      "op_rij": max(t["op_rij"] for t in besluit["toetsen"]), "mislukt": bool(nu["fout"]),
-                                      "jaarverslag": (nu["analyse"] or {}).get("jaarverslag")}
+                uit[aandeel["id"]]["besluit"] = {**{k: besluit[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
+                                                 "op_rij": max(t["op_rij"] for t in besluit["toetsen"]), "mislukt": bool(nu["fout"]),
+                                                 "jaarverslag": (nu["analyse"] or {}).get("jaarverslag")}
         return uit
 
 

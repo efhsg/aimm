@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from aimm.analyse import beslissing
+from aimm.analyse.kerncijfers import omzetgroei
 
 
 def _cijfers(waarden, **meer):
@@ -43,3 +44,12 @@ def test_een_herziening_wist_het_eerdere_oordeel_niet_en_oude_cijfers_veranderen
     assert [(p["waarde"], p["stand"]) for p in toets["later"][0]["eerder"]] == [("3", "buiten")]
     achter = _volg("minstens", "4", _cijfers({2022: "5"}), oud, _cijfers({2022: "5"}))
     assert (achter["stand"], achter["achter"], achter["bijgewerkt_met"]) == ("buiten", True, "t/m 2023")
+
+
+def test_een_wijziging_van_boekjaareinde_is_geen_groei_over_een_jaar():
+    def groei(eind, begin):
+        vorige = {"jaar": 2024, "omzet": "100", "valuta": "EUR", "start": "2023-10-01", "datum": eind}
+        return omzetgroei([vorige, vorige | {"jaar": 2025, "omzet": "103", "start": begin, "datum": "2025-12-28"}])
+
+    assert "2025" in groei("2024-09-30", "2024-12-30")["redenen"]
+    assert "2025" in groei("2024-12-29", "2024-12-30")["jaren"]

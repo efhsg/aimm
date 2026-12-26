@@ -13,13 +13,13 @@ export type Stand = "geen" | "binnen" | "buiten" | "open";
 export type Punt = {
   jaar: number; waarde?: string; reden?: string; stand: Exclude<Stand, "geen"> | null;
   /** Afgerond voor weergave, met genoeg decimalen om de kant van de grens te zien. */ getoond?: string;
-  start?: string; datum?: string; valuta?: string; beperkingen?: string[]; grondslag?: string | null; opgehaald_op?: string;
-  posten?: { naam: string; bedrag: string | null; pad: string[]; bron: Jaar }[];
+  start?: string; datum?: string; beperkingen?: string[]; grondslag?: string | null; opgehaald_op?: string;
+  posten?: { naam: string; bedrag: string | null; valuta: string | null; pad: string[]; bron: Jaar }[];
   /** Wat er stond vóór een herziening die de status veranderde. */ eerder?: Punt[];
 };
 export type Toets = {
   maat: string; naam: string; formule: string; richting: Richting | null; grens: string | null; stand: Stand; op_rij: number;
-  uitgang: Punt[]; /** Het vertrekjaar volgens de jaarcijfers van nu, alleen als het is herzien. */ vertrek_nu: Punt | null; later: Punt[];
+  uitgang: Punt[]; /** Het vertrekjaar volgens de jaarcijfers van nu, alleen als waarde, voorbehoud of grondslag is herzien. */ vertrek_nu: Punt | null; later: Punt[];
 };
 export type Getoetst = {
   toetsen: Toets[]; stand: Stand; vertrekjaar: number; laatste: number; grondslag: string | null; verslag: string; waarschuwing?: string | null;

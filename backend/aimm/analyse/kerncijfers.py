@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from .ontbrekend import meldingen, reden as open_reden
-from .vergelijking import lengteverschil
+from .vergelijking import lengteverschil, sluit_niet_aan
 
 MATEN = ("rendement", "marge", "omloop")
 NAMEN = {"rendement": "rendement", "marge": "operationele marge", "omloop": "omzet per 100 aangewend kapitaal"}
@@ -273,6 +273,8 @@ def omzetgroei(reeks):
     uitkomst = {"jaren": {}, "redenen": {}, "lengtes": {}}
     for vorige, huidige in zip(reeks, reeks[1:]):
         waarde, reden = groei(vorige, huidige)
+        if waarde is not None and (breuk := sluit_niet_aan(omzetperiode(vorige), omzetperiode(huidige))):
+            waarde, reden = None, breuk
         if waarde is None:
             uitkomst["redenen"][str(huidige["jaar"])] = reden
         else:

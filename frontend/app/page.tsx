@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
-import { KorteStand, type Standen } from "./beslissing/stand";
+import { KorteStand, standVan, zelfdeLijst, type Standen } from "./beslissing/stand";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { Vergelijking } from "./vergelijking";
@@ -91,8 +91,14 @@ function Aandelen() {
   useEffect(() => {
     if (!inLijst) return;
     const controller = new AbortController();
-    vraag("/api/v1/beslissingen", { signal: controller.signal }).then(rijen => { zetStanden(rijen); zetStandfout(false); })
-      .catch(() => { if (!controller.signal.aborted) zetStandfout(true); });
+    zetStanden({});
+    zetStandfout(false);
+    vraag("/api/v1/beslissingen", { signal: controller.signal }).then((rijen: Standen) => {
+      if (controller.signal.aborted) return;
+      zetStanden(rijen);
+      // In een ander venster gewijzigd: lees de lijst opnieuw, daarna volgen de standen.
+      if (!zelfdeLijst(rijen, lijst)) zetPoging(n => n + 1);
+    }).catch(() => { if (!controller.signal.aborted) zetStandfout(true); });
     return () => controller.abort();
   }, [inLijst, lijst]);
 
@@ -121,7 +127,7 @@ function Aandelen() {
   if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
-  const metBesluit = lijst?.some(a => standen[a.id]);
+  const metBesluit = lijst?.some(a => standVan(standen, a));
   return (
     <section>
       <div className="page-head">
@@ -145,13 +151,13 @@ function Aandelen() {
             <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>{metBesluit && <th>Beslissing</th>}
             <th><span className="visually-hidden">Acties</span></th>
           </tr></thead>
-          <tbody>{lijst.map((a) => (
+          <tbody>{lijst.map((a) => { const stand = standVan(standen, a); return (
             <tr key={a.id}>
               <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
               <td data-label="Ticker">{a.ticker}</td>
               <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
-              {metBesluit && (standen[a.id] ? <td data-label="Beslissing" className={styles.besluit}><KorteStand s={standen[a.id]!} naam={a.naam} adres={adres("beslissing", a.id)}/></td>
+              {metBesluit && (stand ? <td data-label="Beslissing" className={styles.besluit}><KorteStand s={stand} naam={a.naam} adres={adres("beslissing", a.id)}/></td>
                 : <td className={styles.zonder}/>)}
               <td><div className={styles.acties}>
                 <button onClick={() => kies({ soort: "wijzigen", aandeel: a })}>
@@ -162,7 +168,7 @@ function Aandelen() {
                 </button>
               </div></td>
             </tr>
-          ))}</tbody>
+          ); })}</tbody>
         </table>
       </div>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}

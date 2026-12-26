@@ -9,9 +9,9 @@ def per_jaar(jaren, naam, formule, maak):
 def punt(cijfer, periode, posten, beperkingen=()):
     """`cijfer` heeft een `waarde` of een `reden`. `posten`: per bedrag eronder de naam, zijn jaarrij en zijn pad."""
     waarde = {"waarde": cijfer["waarde"]} if "waarde" in cijfer else {"reden": cijfer.get("reden") or "Dit cijfer staat niet vast."}
-    return {**waarde, **{k: periode[k] for k in ("start", "datum", "valuta") if periode.get(k)},
+    return {**waarde, **{k: periode[k] for k in ("start", "datum") if periode.get(k)},
             "beperkingen": list(dict.fromkeys(t for t in beperkingen if t)),
-            "posten": [{"naam": naam, "bedrag": _op(rij, pad), "pad": list(pad), "bron": _bron(rij, pad)} for naam, rij, pad in posten]}
+            "posten": [{"naam": naam, "bedrag": _op(rij, pad), "valuta": _valuta(rij, pad), "pad": list(pad), "bron": _bron(rij, pad)} for naam, rij, pad in posten]}
 
 
 def voorbehouden(cijfer):
@@ -23,6 +23,11 @@ def _op(rij, pad):
     for stap in pad:
         rij = (rij or {}).get(stap)
     return rij
+
+
+def _valuta(rij, pad):
+    """De valuta van het bedrag zelf. Een bronpost kan een andere context hebben dan zijn jaarrij of het jaar ernaast."""
+    return rij.get("perioden", {}).get(pad[0], rij).get("valuta")
 
 
 def _bron(rij, pad):
