@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 26 december 2026
 
-Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–16, D1, D2 en D4–D4.6.
+Op `main` staan 01–07i, 08, 09 en 09a–09m, 10–17, D1, D2 en D4–D4.6.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -61,12 +61,16 @@ financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzo
 bij 59,62% stressverlies het belang op circa 6,71%, ook bij nul gewicht voor dat pad.
 Het [keuzeveld van stap 14](../.ai/bugfix/bewaarde-berekening-op-telefoon/report.md) kan op een telefoon uitsteken.
 
+[17 · Beslissing](../.ai/features/.archive/17-beslissing/spec.md) met Koopreden staat live naast **Verdienkracht** en **Prijs**.
+Per notering leg ik mijn besluit en reden vast met één of twee grenzen. **Mijn aandelen**
+toont welke besluiten aandacht vragen. De [bouwproef](../.ai/features/.archive/17-beslissing/implementation/report.md)
+laat bij UnitedHealth twee jaren buiten de gekozen grens zien en bij Walmart herstel.
+
 ## Volgorde
 
-1. Hierna [17 · Beslissing](../.ai/features/.archive/17-beslissing/spec.md) met Koopreden (gereviewd).
-2. [07j · Volgde de koers de winst?](../.ai/features/07j-volgde-de-koers-de-winst/spec.md) is een concept. Het advies na 14 blijft om 07j later te doen: de verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
+1. [07j · Volgde de koers de winst?](../.ai/features/07j-volgde-de-koers-de-winst/spec.md) is een concept. Het advies na 14 blijft om 07j later te doen: de verklaring van eerdere koersbewegingen is geen voorwaarde voor de persoonlijke prijsgrenzen.
    Claude als keuze in de dialoog heeft nog geen spec.
-3. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
+2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
 
 Erwin kiest na elke stap wat volgt.
 
@@ -276,7 +280,7 @@ voor modus 1, zichtbaar gescheiden van feiten.
 |---|---|---|
 | 15 · [Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md) (gebouwd) | Welk rendement mag ik bij deze koers en mijn horizon verwachten? | Het jaarrendement bij de huidige koers uit de gewogen ontvangsten van vier scenario’s, mijn koop- en houdgrens en de modelzone. De verkoopprijs op mijn horizon staat apart van de economische waarde vandaag. |
 | 16 · [Positiegrootte](../.ai/features/.archive/16-positiegrootte/spec.md) (gebouwd) | Hoe groot mag mijn belang zijn als het tegenzit? | Het verlies in het gekozen stressscenario en de maximale positie bij mijn verliesbudget en concentratiegrens. Vul ik mijn huidige belang in, dan zie ik hoeveel ruimte resteert of hoeveel ik boven de grens zit. |
-| 17 · [Beslissing](../.ai/features/.archive/17-beslissing/spec.md) (gereviewd) | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. Ik zie per boekjaar of het cijfer binnen mijn grens blijft en beoordeel zelf of mijn reden nog standhoudt. Eerdere besluiten blijven leesbaar. |
+| 17 · [Beslissing](../.ai/features/.archive/17-beslissing/spec.md) (gebouwd) | Wat besluit ik en wanneer heroverweeg ik dat? | Bij mijn keuze leg ik de dragende verwachting vast en welke waarneembare verandering aanleiding geeft om die opnieuw te toetsen, bijvoorbeeld een daling van de marge onder een gekozen grens. Ik zie per boekjaar of het cijfer binnen mijn grens blijft en beoordeel zelf of mijn reden nog standhoudt. Eerdere besluiten blijven leesbaar. |
 
 ## Afbakening
 
