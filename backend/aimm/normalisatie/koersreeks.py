@@ -29,6 +29,7 @@ def begin(regels, isin, beurs):
     ISIN van dezelfde soort door dit ISIN. Dat bewijst de eerste dag op deze beurs niet; daarom telt pas de dag erna.
     `vervangen`: de beurs noemt alleen een ander ISIN. `onbevestigd`: geen datum en geen aanwijzing voor een wisseling.
     """
+    regels = [r for r in regels if r.start]
     eigen = {r.mic: r for r in regels if r.isin == isin}
     plaatsen = HANDELSPLAATSEN.get(beurs, ())
     if direct := [eigen[mic] for mic in plaatsen if mic in eigen]:
@@ -53,18 +54,30 @@ def begin(regels, isin, beurs):
 
 def wissel(regels, isin, beurs):
     """De dag waarop dit ISIN op de beurs zelf een of meer eerdere ISIN's van dezelfde soort opvolgde, of None. `laatste` is hun laatste
-    handelsdag en `vanaf` de eerste dag waarop zij daar alle aantoonbaar handelden."""
+    handelsdag, `vanaf` de eerste dag waarop zij daar alle aantoonbaar handelden en `namen` hoe FIRDS ze daar noemt. Mist van een
+    ISIN dat rond de wissel meetelt een begindag of einddag, dan noemt `onvolledig` het en ontbreekt `vanaf`."""
     hier = [r for r in regels if r.mic in HANDELSPLAATSEN.get(beurs, ())]
-    if not (eigen := [r for r in hier if r.isin == isin]):
+    eigen = [r for r in hier if r.isin == isin]
+    if not (starts := [r.start for r in eigen if r.start]):
         return None
-    start, soorten, eerder = min(r.start for r in eigen), {r.soort for r in eigen}, {}
+    start, soorten, eerder = min(starts), {r.soort for r in eigen}, {}
     for r in hier:
-        if r.isin != isin and r.soort in soorten and r.start < start:
+        if r.isin != isin and r.soort in soorten and (r.start is None or r.start < start):
             eerder.setdefault(r.isin, []).append(r)
-    # Loopt een eerder ISIN op een van de handelsplaatsen van deze beurs door, dan is het niet opgevolgd.
-    oud = {i: rs for i, rs in eerder.items() if all(r.eind and r.eind < start for r in rs) and start - max(r.eind for r in rs) <= _OPVOLGING}
-    return {"datum": start.isoformat(), "laatste": max(r.eind for rs in oud.values() for r in rs).isoformat(), "eerder": sorted(oud),
-            "vanaf": max(min(r.start for r in rs) for rs in oud.values()).isoformat()} if oud else None
+    # Wat ruim voor de wisseldag eindigde, hoort bij een eerdere wissel. Wat er aantoonbaar overheen liep, is niet opgevolgd.
+    rond = {i: rs for i, rs in eerder.items() if any(r.eind is None or start - r.eind <= _OPVOLGING for r in rs)}
+    opgevolgd = {i: rs for i, rs in rond.items() if all(r.eind and r.eind < start for r in rs)}
+    if not opgevolgd:
+        return None
+    onvolledig = [i for i, rs in rond.items() if not any(r.start for r in rs) or any(r.eind is None for r in rs)]
+    if len(starts) < len(eigen):
+        onvolledig.append(isin)
+    oud = sorted({*opgevolgd, *onvolledig} - {isin})
+    uit = {"datum": start.isoformat(), "laatste": max(r.eind for rs in opgevolgd.values() for r in rs).isoformat(), "eerder": oud,
+           "namen": {i: sorted({r.naam for r in rond[i] if r.naam}) for i in oud}}
+    if onvolledig:
+        return {**uit, "onvolledig": sorted(onvolledig)}
+    return {**uit, "vanaf": max(min(r.start for r in rs if r.start) for rs in opgevolgd.values()).isoformat()}
 
 
 def na_vervanging(begin, vervanging):

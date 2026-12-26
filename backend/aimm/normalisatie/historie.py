@@ -296,10 +296,14 @@ class Winsten:
         return n, vervangen(self.verslagen[i]["eind"], self.verslagen[n]["eind"] if n < len(self.verslagen) else None)
 
     def paren(self, i, n, soort):
-        """(jaar, opgave, opgave) voor elk jaar waarover beide verslagen onder hetzelfde begrip een bedrag melden. Nul zegt niets."""
+        """De `gedeelde` opgaven waaruit een verhouding volgt. Nul en een tegenstrijdige opgave zeggen daarover niets."""
+        return [p for p in self.gedeeld(i, n, soort) if p[1][1] and p[2][1]]
+
+    def gedeeld(self, i, n, soort):
+        """(jaar, opgave, opgave) voor elk jaar waarover beide verslagen onder hetzelfde begrip iets melden; None is tegenstrijdig."""
         jaren = dict.fromkeys(j["jaar"] for versie in self.versies[i] for j in versie["jaren"])
         return [(jaar, (a, x), (b, y)) for jaar in jaren for a, x in self._opgaven(i, jaar, soort) for b, y in self._opgaven(n, jaar, soort)
-                if x and y and (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
+                if (a["valuta"], a["voortgezet"]) == (b["valuta"], b["voortgezet"])]
 
     def bewezen(self, paren, verhouding=1, andere=()):
         """Of de bedragen over gedeelde jaren samen bewijzen dat één aandeel er tussen beide verslagen `verhouding` werd, boven op de

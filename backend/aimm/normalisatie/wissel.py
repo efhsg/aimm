@@ -2,7 +2,7 @@
 
 Dat mag alleen met twee bewijzen samen. De verwaterde winst per aandeel over gedeelde boekjaren is gelijk in het laatste verslag dat
 vóór de wissel bekend was en het eerste waarvan de jaarrekening de wissel kon verwerken. En een verslag zegt uitdrukkelijk dat elk oud
-aandeel één nieuw aandeel werd. Gelijke winst alleen volstaat niet: bij een omruil met een uitkering tegen reële waarde
+aandeel van elke betrokken soort één nieuw aandeel werd. Gelijke winst alleen volstaat niet: bij een omruil met een uitkering tegen reële waarde
 past IFRS de eerdere winst per aandeel niet aan (IAS 33.29), zoals bij ASML in 2012. Elke twijfel laat de reeks op de wisseldag beginnen.
 """
 
@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from . import koersreeks
 from .historie import Winsten
+from .lezers.identificatie import noemt
 
 # Zo ver kan een melding van dezelfde gebeurtenis naast de eerste handelsdag liggen: een omruil in het weekend, een splitsing bij EODHD.
 _OMRUIL, _SPLITSING = timedelta(days=7), timedelta(days=31)
@@ -37,6 +38,8 @@ def begin(begin, regels, isin, beurs, aandeel, splitsingen):
 
 
 def _weeg(w, aandeel, splitsingen):
+    if "onvolledig" in w:
+        return {"reden": {"soort": "handelsdagen"}}
     dag = w["datum"]
     verslagen = sorted(filter(None, [*aandeel.get("verslagen", ()), aandeel.get("voor_esef")]), key=lambda v: v["eind"])
     # Een splitsing op de wisseldag hoort bij de omruil zelf en verklaart geen verschil; elke andere wel.
@@ -58,7 +61,12 @@ def _weeg(w, aandeel, splitsingen):
         if any(s != "alle" for v in (voor, na) for versie in v["versies"] for j in versie["jaren"] for s in j["bedragen"]):
             return {"reden": {"soort": "per_soort"}}
         winsten = Winsten([voor, na], rest)
-        if paren := winsten.paren(0, 1, "alle"):
+        gedeeld = winsten.gedeeld(0, 1, "alle")
+        if open_ := [(p[0], v) for p in gedeeld for v, (_, waarde) in zip((voor, na), p[1:]) if waarde is None]:
+            jaar, v = max(open_, key=lambda o: o[0])
+            return {"reden": {"soort": "tegenstrijdig", "jaar": jaar, "verslag": v["boekjaar"]}}
+        # Twee keer nul zegt niets over de verhouding; nul naast een bedrag is een andere winst.
+        if paren := [p for p in gedeeld if p[1][1] or p[2][1]]:
             break
     else:
         return {"reden": {"soort": "geen_verslag"}}
@@ -80,13 +88,22 @@ def _weeg(w, aandeel, splitsingen):
 
 
 def _omruil(verslagen, w):
-    """De eerste uitdrukkelijke bevestiging van één op één rond de wisseldag die niet minder soorten noemt dan er ISIN's vervielen."""
+    """De eerste uitdrukkelijke bevestiging van één op één rond de wisseldag voor precies de soorten die toen vervielen."""
     for v in verslagen:
         for versie in v["versies"]:
             for o in versie.get("een_op_een") or ():
-                if _nabij(o["datum"], w["datum"], _OMRUIL) and len(o["soorten"]) >= len(w["eerder"]):
+                if _nabij(o["datum"], w["datum"], _OMRUIL) and _dekt(o["soorten"], w["namen"]):
                     return {**o, "verslag": v["boekjaar"], "referentie": versie["referentie"], "link": versie.get("link")}
     return None
+
+
+def _dekt(soorten, namen):
+    """Of elke soort uit de zin bij één vervallen ISIN hoort en andersom. Een letter moet in de naam bij FIRDS staan;
+    zonder letter kan alleen één soort bij één ISIN horen."""
+    if len(soorten) == len(namen) == 1 and len(soorten[0]) > 1:
+        return True
+    bij = [[s for s in soorten if any(noemt(n, s) for n in ns)] for ns in namen.values()]
+    return all(len(b) == 1 for b in bij) and sorted(b[0] for b in bij) == sorted(soorten)
 
 
 def _verslag(verslag, versie, jaar):

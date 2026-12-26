@@ -35,7 +35,7 @@ def handel(isin: str, **opties) -> Antwoord:
     if not leis:
         return antwoord
     return _firds(f"lei:({' OR '.join(leis)}) AND gnr_cfi_code:(ES* OR EP* OR ED*)",
-                  "isin,mic,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", **opties)
+                  "isin,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", **opties)
 
 
 def _firds(vraag, velden, **opties):

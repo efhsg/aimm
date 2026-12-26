@@ -23,10 +23,10 @@ export type Verloop = { punten: Punt[]; splitsingen: Splitsing[]; grenzen: Grens
 type Wisselverslag = { boekjaar: number; referentie: string; bekend_op: string; bekend_soort: string; goedgekeurd?: string;
   feit?: { link?: string | null; begrip: string } };
 /** Een dag waarop het aandeel op deze beurs een nieuwe ISIN kreeg. Met `een_op_een` loopt de lijn door, met `reden` niet. */
-type Wissel = { datum: string; laatste: string; eerder: string[]; vanaf: string;
+type Wissel = { datum: string; laatste: string; eerder: string[]; vanaf?: string; onvolledig?: string[];
   winst?: { jaar: number; valuta: string; van: string; naar: string }; voor?: Wisselverslag; na?: Wisselverslag;
   een_op_een?: { soorten: string[]; citaat: string; verslag: number; referentie: string; link?: string | null };
-  reden?: { soort: string; datum?: string; nieuw?: string; oud?: string } };
+  reden?: { soort: string; datum?: string; nieuw?: string; oud?: string; jaar?: number; verslag?: number } };
 export type Begin = {
   soort: "beurs" | "voorganger" | "wisseling" | "verslag" | "vervangen" | "onbevestigd"; vanaf?: string; mic?: string; datum?: string;
   handelsplaatsen?: number; eerder?: string[]; reden?: string; opgehaald_op?: string;
@@ -173,7 +173,7 @@ function doorlooptekst({ datum, laatste, eerder, winst, voor, na, een_op_een: om
 }
 
 /** Waarom de lijn bij een nieuwe ISIN begint, of undefined als er geen twee verslagen zijn om te vergelijken. */
-function wisselreden({ reden, winst, voor, na }: Wissel) {
+function wisselreden({ reden, winst, voor, na, eerder, onvolledig }: Wissel) {
   const bedrag = (w: string) => perAandeel(w, winst!.valuta, 8);
   const gelijk = () => `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} wel een vergelijkbare verwaterde winst per aandeel`;
   switch (reden?.soort) {
@@ -181,11 +181,13 @@ function wisselreden({ reden, winst, voor, na }: Wissel) {
       voor!.boekjaar} (${bedrag(winst!.van)}). Oudere koersen zijn daarom niet vergelijkbaar en tellen niet mee.`;
     case "afronding": return `De verslagen over ${voor!.boekjaar} en ${na!.boekjaar} melden over ${winst!.jaar} een verwaterde winst per aandeel van ${bedrag(winst!.van)} en ${
       bedrag(winst!.naar)}. Die bedragen sluiten een andere verhouding dan één op één niet uit. Oudere koersen tellen daarom niet mee.`;
+    case "handelsdagen": return `ESMA FIRDS noemt niet alle handelsdagen van ISIN ${opsomming.format(onvolledig!)} op deze beurs. Oudere koersen zijn daarom niet aantoonbaar vergelijkbaar en tellen niet mee.`;
+    case "tegenstrijdig": return `Het jaarverslag over ${reden.verslag} meldt over ${reden.jaar} tegenstrijdige bedragen voor de verwaterde winst per aandeel. Oudere koersen tellen daarom niet mee.`;
     case "per_soort": return "De onderneming meldt de winst per soort aandeel. Daarmee staat niet vast dat elk oud aandeel één nieuw aandeel werd; oudere koersen tellen niet mee.";
     case "splitsing": return `${gelijk()}, maar EODHD meldt rond die dag een omruil van ${getalOfDeel(reden.oud!)} oude in ${getalOfDeel(reden.nieuw!)} nieuwe aandelen (${
       dag(reden.datum!)}). Oudere koersen tellen daarom niet mee.`;
     case "splitsingshistorie": return `${gelijk()}, maar de splitsingshistorie dekt die dag niet. Oudere koersen tellen daarom niet mee.`;
-    case "onbevestigd": return `${gelijk()}, maar AIMM vindt geen uitdrukkelijke bevestiging dat elk oud aandeel één nieuw aandeel werd. Oudere koersen tellen daarom niet mee.`;
+    case "onbevestigd": return `${gelijk()}, maar AIMM vindt geen uitdrukkelijke bevestiging dat elk aandeel onder ISIN ${opsomming.format(eerder)} één nieuw aandeel werd. Oudere koersen tellen daarom niet mee.`;
   }
 }
 

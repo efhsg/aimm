@@ -42,11 +42,14 @@ def _wisselbron(paar):
 
 def onvolledig(bron, bestanden, vandaag):
     """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
-    vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren."""
+    vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren.
+    FIRDS is onvolledig zonder de namen van de effecten, die eerdere versies niet opvroegen; `wissel` koppelt daarmee de soorten."""
+    if bron == HANDEL:
+        return not any(r.naam for r in lezer.handel(bestanden[bron].inhoud))
     if bron in (SPLITSINGEN, DIVIDEND):
         # Een nieuwe koers kan al gesplitst of ex-dividend zijn; deze bronnen moeten dan even nieuw zijn.
         bron = KOERS
-    if bron in (EENHEID, HANDEL) or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
+    if bron == EENHEID or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
         return False
     dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
     kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31

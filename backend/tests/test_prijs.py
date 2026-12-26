@@ -688,17 +688,26 @@ _OMRUIL = "On January 29, 2022, one line of shares was established through assim
     ({"bekend": "2022-02-10"}, "2022-01-31", "geen_verslag"),
     ({"zin": _OMRUIL.replace("one line", "following a capital repayment, one line")}, "2022-01-31", "onbevestigd"),
     ({"soort": "gewoon"}, "2022-01-31", "per_soort"),
+    # Wat onvolledig of onbruikbaar is, blijft twijfel: het gelijke bedrag over 2019 maakt die niet goed.
+    ({"start": None}, "2022-01-31", "handelsdagen"),
+    ({"later": None, "2019": "1.95"}, "2022-01-31", "tegenstrijdig"),
+    ({"later": "0", "2019": "1.95"}, "2022-01-31", "winst"),
+    ({"zin": "On January 29, 2022, the plan to convert each A share and each B share into one ordinary share was cancelled."}, "2022-01-31", "onbevestigd"),
+    ({"zin": "On January 29, 2022, each A share and each B share was converted into one ordinary share at the option of the holder."}, "2022-01-31", "onbevestigd"),
+    ({"zin": "On January 29, 2022, each A share and each C share was converted into one ordinary share."}, "2022-01-31", "onbevestigd"),
 ])
 def test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een(anders, vanaf, reden):
     def verslag(jaar, bedrag, **extra):
         return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
             "referentie": str(jaar), "soort": "ESEF", "bekend_soort": "register", "valuta": "USD", "voortgezet": False,
-            "jaren": [{"jaar": 2020, "eind": "2020-12-31", "bedragen": {anders.get("soort", "alle"): {"waarde": bedrag, "feit": {}}}}], **extra}]}
+            "jaren": [{"jaar": j, "eind": f"{j}-12-31", "bedragen": {anders.get("soort", "alle"): {"waarde": w, "feit": {}}}}
+                      for j, w in ((2020, bedrag), (2019, anders.get("2019"))) if j == 2020 or w], **extra}]}
 
     verslagen = [verslag(2020, anders.get("eerder", "-2.78"), bekend_op=anders.get("bekend", "2021-03-11")),
                  verslag(2021, anders.get("later", "-2.78"), bekend_op="2022-03-15", goedgekeurd=anders.get("goedgekeurd", "2022-03-09"),
                          een_op_een=jaarverslag._een_op_een(anders.get("zin", _OMRUIL)))]
-    regels = [Handel(isin, "XAMS", "gewoon", date(2005, 7, 20), date(2022, 1, 28)) for isin in ("GB00B03MLX29", "GB00B03MM408")]
+    regels = [Handel("GB00B03MLX29", "XAMS", "gewoon", date(2018, 1, 2) if "start" in anders else date(2005, 7, 20), date(2022, 1, 28), "ROYAL DUTCH SHELLA"),
+              Handel("GB00B03MM408", "XAMS", "gewoon", anders.get("start", date(2005, 7, 20)), date(2022, 1, 28), "ROYAL DUTCH SHELLB")]
     regels.append(Handel(ISIN, "XAMS", "gewoon", date(2022, 1, 31), None))
     splitsingen = {"vanaf": "1900-01-01", "tot": "2026-12-22", "lijst": [s] if (s := anders.get("splitsing")) else []}
     uit = wissel.begin(koersreeks.begin(regels, ISIN, "AS"), regels, ISIN, "AS", {"verslagen": verslagen}, splitsingen)

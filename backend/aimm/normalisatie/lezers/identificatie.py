@@ -159,12 +159,13 @@ class Handel(NamedTuple):
     isin: str
     mic: str
     soort: str | None
-    start: date
-    eind: date | None     # None zolang de handel loopt
+    start: date | None    # None als FIRDS geen eerste handelsdag noemt
+    eind: date | None     # None zolang de handel loopt, of als FIRDS geen laatste handelsdag noemt
+    naam: str = ""
 
 
 def handel(inhoud):
-    """Elke FIRDS-regel met een eerste handelsdag. ValueError als het aantal regels niet klopt."""
+    """Elke FIRDS-regel van een handelsplaats, ook een onvolledige: wie de regels weegt, beslist wat die twijfel betekent. ValueError als het aantal regels niet klopt."""
     def dag(moment):
         # Een middernacht in Europa staat in FIRDS soms als de avond ervoor in UTC. Het jaar 9999 betekent onbepaald.
         if moment and not moment.startswith("9999"):
@@ -174,8 +175,14 @@ def handel(inhoud):
         # Het einde van een handelsdag staat er als 23:59:59; omgerekend naar Amsterdam zou dat de dag erna zijn.
         return datetime.fromisoformat(moment).date() if moment and not moment.startswith("9999") else None
 
-    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), start, laatste(r.get("mrkt_trdng_trmination_date")))
-            for r in _firdsregels(inhoud) if r.get("mic") and (start := dag(r.get("mrkt_trdng_start_date")))]
+    return [Handel(r["isin"], r["mic"], effectsoort(r.get("gnr_cfi_code") or ""), dag(r.get("mrkt_trdng_start_date")),
+                   laatste(r.get("mrkt_trdng_trmination_date")), r.get("gnr_full_name") or "")
+            for r in _firdsregels(inhoud) if r.get("mic")]
+
+
+def noemt(naam, soort):
+    """Of de naam van een effect deze letter als soort noemt, los of als slot: "ROYAL DUTCH SHEL B", "ROYAL DUTCH SHELLB"."""
+    return bool(re.search(rf"(?<![A-Z]){re.escape(soort)}(?![A-Z])|{re.escape(soort)}$", naam.upper()))
 
 
 def effectsoort(code):

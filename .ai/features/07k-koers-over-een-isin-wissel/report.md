@@ -5,7 +5,7 @@
 Bij Shell Amsterdam loopt de koerslijn door over 31 januari 2022, terug tot 20 juli 2005. **10 jaar** begint op 27 december 2016 bij
 26,04 EUR (+75,9%), **5 jaar** op 24 december 2021 bij 19,438 EUR (+135,6%). "Kortere reeks" is weg. Bij Atos blijft de lijn afgekapt, met de reden.
 
-**Eenmaal nodig na het vrijgeven:** kies bij Shell **Opnieuw ophalen** op Verdienkracht. De opgeslagen levering mist de 20-F over 2020. Tot dan
+**Nodig na het vrijgeven:** FIRDS moet de regels van Shell met naam leveren (zie Grenzen). Daarnaast eenmaal: kies bij Shell **Opnieuw ophalen** op Verdienkracht. De opgeslagen levering mist de 20-F over 2020. Tot dan
 toont de kaart de oude, korte lijn met de bestaande regel. Openen van Prijs haalt nooit jaarstukken op.
 
 ## Hoe de beslissing valt
@@ -18,12 +18,39 @@ toont de kaart de oude, korte lijn met de bestaande regel. Openen van Prijs haal
    De goedkeuringsdag komt uit de tekst van het jaarverslag ("approved and authorised for issue … on March 9, 2022"). Noemt een verslag er meer, dan telt de vroegste.
 3. **Winst per aandeel.** De grens voor afronding en kleine herziening is die van de [historie](../../../backend/aimm/normalisatie/historie.py). Alleen winst voor
    alle gewone aandelen samen telt.
-4. **Eén op één.** Een verslag moet het in één zin met de dag zeggen, voor minstens zoveel soorten als er ISIN's vervielen. Een uitkering, breuk of ander getal
-   in die zin sluit haar uit. Een splitsing bij EODHD binnen 31 dagen van de wissel kapt de lijn af.
+4. **Eén op één.** Een verslag moet het als uitgevoerde omruil melden, in een hele zin van een vaste vorm: "On <dag>, each A share and each B share was converted into one
+   ordinary share", of de naamwoordvorm van Shell. Wat daarbuiten in de zin staat, zoals een plan, een keuze of een uitkering, past niet. Elke soort in de zin moet
+   bij precies één vervallen ISIN horen, volgens de naam in FIRDS ("ROYAL DUTCH SHELLA", "ROYAL DUTCH SHELLB"), en andersom. Een splitsing bij EODHD binnen 31 dagen van de wissel kapt de lijn af.
 
 De 20-F komt mee in de bestaande zoekopdracht bij de SEC: het laatste XBRL-jaarverslag over een boekjaar vóór het eerste ESEF-verslag. Het telt pas als het
 over elk gedeeld jaar dezelfde winst als bedrag meldt als ESEF. Het staat apart (`voor_esef`) en levert geen jaarcijfers. Mist een latere levering het door een storing,
 dan geldt dat uit een eerdere levering; opruimen bewaart die.
+
+## Herstel van R1-F1, R1-F2 en R1-F3
+
+De gedeelde aanname was: wat onvolledig of onbruikbaar is, mag vóór de beoordeling wegvallen. Zo telde twijfel als "niets aan de hand". Zij besliste op drie plekken.
+
+| Bevinding | Waar de twijfel wegviel | Nu |
+|---|---|---|
+| R1-F1 | De FIRDS-lezer gaf regels zonder begindag niet door; de wissel sloeg een oude soort zonder einddag over | De lezer geeft elke regel door. Mist een ISIN rond de wissel een dag, dan kapt de wissel af en noemt de kaart die ISIN. Voor het begin van de notering zelf verandert niets |
+| R1-F2 | Een los "was" gold als voltooid en het aantal soorten als bewijs | Alleen de vaste zinsvormen tellen, en elke soort wordt op naam aan een ISIN gekoppeld |
+| R1-F3 | Alleen bedragparen zonder nul of tegenspraak telden | Eerst worden alle gedeelde boekjaren bekeken. Een tegenstrijdige opgave kapt af; nul naast een bedrag is een andere winst. Twee keer nul zegt niets |
+
+Uitkomst met Shells opgeslagen levering, koersen en FIRDS-antwoord, met de namen op XAMS toegevoegd zoals FIRDS ze eerder op 26 december 2026 gaf:
+
+| Proef | Lijn begint | Reden |
+|---|---|---|
+| Ongewijzigd | 20 juli 2005 | loopt door |
+| B zonder begindag, A vanaf 2 januari 2018 | 31 januari 2022 | FIRDS mist handelsdagen van `GB00B03MM408` |
+| B zonder einddag | 31 januari 2022 | idem |
+| A ontbreekt geheel in FIRDS | 31 januari 2022 | niet bevestigd |
+| "the plan to convert … was cancelled" | 31 januari 2022 | niet bevestigd |
+| "… at the option of the holder" | 31 januari 2022 | niet bevestigd |
+| 2020 tegenstrijdig, 2019 gelijk (alle versies of één) | 31 januari 2022 | tegenstrijdige bedragen over 2020 |
+| 2020 nul tegenover −2,78 USD, 2019 gelijk | 31 januari 2022 | andere winst |
+
+**Behouden.** Op de opgeslagen gegevens geeft Shell dezelfde getallen als in de tabel hieronder; winst en koers / winst beginnen op 15 maart 2022. Atos, ASML, Ahold Delhaize en
+TotalEnergies zijn in elk veld gelijk aan de opgeslagen uitkomst. In de 43 ESEF-verslagen in de cache heeft alleen Shell een passende zin, in elk van zijn 10 publicaties.
 
 ## Wat bij Shell verandert
 
@@ -44,7 +71,7 @@ reden over 15 maart 2022. Andere uitkomsten op Prijs veranderen niet.
 
 ## Bewijs
 
-- **Shell** is in de testomgeving opgehaald via **Opnieuw ophalen** en daarna op het scherm bekeken bij 10 jaar, 5 jaar, 3 jaar en Alles.
+- **Shell** is na het herstel op het scherm bekeken bij 10 jaar, 5 jaar, 3 jaar en Alles, met doorlopende lijn, met een ontbrekende begindag van B en zonder namen. Eerder is het in de testomgeving opgehaald via **Opnieuw ophalen** en daarna op het scherm bekeken bij 10 jaar, 5 jaar, 3 jaar en Alles.
 - **Ahold Delhaize en TotalEnergies** zijn vergeleken met de uitkomst van `main`: gelijk. **ASML** staat niet berekend op `main`; de lijn begint op 26 november 2012 met de bestaande regel.
 - **ASML 2012**, eenmalig met beide 20-F's (`0001193125-12-058548`, `0001193125-13-053249`): AIMM vindt in beide 3,42 EUR over 2011 en kapt af. Zonder melding
   is de reden "niet bevestigd"; met een splitsing van 100 naar 77 is dat die splitsing. De ISIN-regels en die splitsing zijn hier ingevoerd, niet opgehaald.
@@ -52,15 +79,20 @@ reden over 15 maart 2022. Andere uitkomsten op Prijs veranderen niet.
   Het verslag over 2024 was op 10 april 2025 gepubliceerd, dus vóór de wissel. Het ESEF-register was traag: de eerste ophaalpoging mislukte, de tweede duurde minuten.
 - **De zin over de omruil** is gezocht in alle 43 ESEF-verslagen in de gedeelde cache: alleen Shell heeft er een. De bestaande herkenning van een vervanging las
   de maand "May" als "kan" en sloeg zulke zinnen over. Dat is hersteld en verandert in die 43 verslagen niets.
-- **Regressietest** `test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een` dekt tien gevallen waarin de lijn wel of niet mag doorlopen.
+- **Regressietest** `test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een` dekt zestien gevallen waarin de lijn wel of niet mag doorlopen.
 - De backendsuite en de architectuurcontrole zijn groen; de 16 tests die een database vragen, sloeg deze run buiten de container over.
 
 ## Grenzen
 
 - **Van welke ISIN de koersen zijn.** EODHD noemt dat niet. De koers van vóór 31 januari 2022 kan van A of B zijn.
 - **Londen.** FIRDS kent Londen alleen tot en met 2020 en bevestigt de wisseldag daar niet. Bij Shell Londen verandert dus niets.
-- **Taal.** De zinnen over de omruil en de goedkeuring worden alleen in het Engels herkend. In een ander verslag blijft de lijn afgekapt, met de reden dat de bevestiging ontbreekt
+- **FIRDS moet de namen leveren.** Een eerder opgehaald bestand mist ze. AIMM vraagt het bij het openen van Prijs opnieuw als het ouder is dan een uur. In de avond van
+  26 december 2026 werd de index van FIRDS opnieuw gevuld en ontbraken alle regels van Shell op XAMS. Tot 23:51 uur kwamen zij niet terug.
+  AIMM weigerde dat onvolledige antwoord en hield het vorige bestand. **Shell met een vers FIRDS-antwoord mét namen is daarom nog niet live gezien.** De schermproef gebruikte het opgeslagen
+  antwoord met de twee namen die FIRDS eerder die dag gaf; daarna is het oorspronkelijke bestand teruggezet. In de testomgeving staat Shell dus afgekapt tot FIRDS weer volledig antwoordt.
+- **Wat naast de zin staat.** Een uitkering die alleen in een andere zin staat, ziet de herkenning niet. Dan moeten de splitsingshistorie of de winst per aandeel haar tonen.
+- **Een andere gewone soort die doorloopt.** FIRDS laat de einddag weg zolang de handel loopt. Dat is niet te onderscheiden van een vergeten einddag, dus ook dan kapt AIMM af.
+- **Taal en vorm.** De zinnen over de omruil en de goedkeuring worden alleen in het Engels herkend, en de omruil alleen in de vaste vormen. In een ander verslag blijft de lijn afgekapt, met de reden dat de bevestiging ontbreekt
   of met de bestaande regel als ook de goedkeuringsdag nodig was.
-- **Meer soorten naar één ISIN.** AIMM telt de soorten in de zin en koppelt ze niet op naam: FIRDS schrijft de namen te wisselend ("ROYAL DUTCH SHELLA").
 - **Banken en verzekeraars.** De 20-F van vóór ESEF wordt alleen bij gewone ondernemingen gezocht. Een wissel tussen twee ESEF-verslagen werkt voor elk model.
 - **Tijd.** De tekst van elk ESEF-verslag wordt nu gelezen in plaats van alleen het nieuwste: ongeveer 2 seconden per pakket bij het normaliseren.
