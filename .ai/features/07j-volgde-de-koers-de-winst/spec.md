@@ -207,8 +207,11 @@ bevestigen.
 
 De wisselkoers was 1,1785 USD per EUR op 24 december 2025 en 1,0705 op
 24 december 2026. In EUR daalde de winst over één jaar 4,9%.
-Op 7 april 2026 verspringt koers / winst van
-13,7 op 2 april naar 15,9, bij een koers van 79,42 en 79,26 EUR.
+Voor de Franse pakketten over 2024 en 2025 vermeldt het ESEF-register ook
+de publicatiedata 31 maart 2025 en 27 maart 2026. Vanaf die dagen telt
+de nieuwe jaarwinst. De tabel hierboven noemt de latere registratiedata.
+Koers / winst verspringt van 13,6 op 26 maart naar 15,6 op 27 maart 2026.
+Op 2 en 7 april 2026 is zij respectievelijk 15,8 en 15,9.
 
 Voor 3 jaar telt volgens 07a de eerste handelsdag vanaf 24 december 2023,
 dus 27 december 2023. De schets begint op 22 december en toont alleen de vorm.
@@ -259,8 +262,10 @@ wisselkoers op 24 december 2026.
 3. Kies 3 jaar. De eerste koers is van 27 december 2023. De strook heeft
    vier vakken, van 2022 met 7,85 USD tot en met 2025. Drie
    stippellijnen lopen door alle delen, telkens in het voorjaar. Koers / winst
-   ligt tot begin 2026 grotendeels in de grijze strook, zakt eind 2024 en
-   in april 2025 kort eronder en komt er in 2026 boven. Wijs een dag aan
+   ligt tot begin 2026 grotendeels in de grijze strook, zakt eind 2024 kort
+   eronder en komt er in 2026 boven. Vanaf 31 maart 2025 telt de winst over
+   2024. Het laagste punt in april 2025 ligt binnen de strook, op 9 april
+   bij 7,9. Vanaf 27 maart 2026 telt de winst over 2025. Wijs een dag aan
    om de datum, de koers en koers / winst van die dag te zien.
 4. Kies 5 jaar en 10 jaar. De koerslijn en haar verandering blijven staan. De
    strook en koers / winst beginnen later. De leeszin is open met de reden.
