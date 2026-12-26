@@ -46,7 +46,7 @@ De [inhoudsproeven van 08 en 12](onderzoek/klant-en-kwaliteit-acceptatie.md) vul
 [14 · Economische waarde en prijsoordeel](../.ai/features/.archive/14-economische-waarde/spec.md)
 staat live onder **Prijs → Is de koers verdedigbaar?** De [bouwproef](../.ai/features/.archive/14-economische-waarde/report.md)
 vergelijkt vier scenario’s met de vereiste marge. Na een onvolledig jaar kan een
-[aantoonbaar tekort](../.ai/bugfix/tekort-na-onvolledig-jaar/report.md) nog als open verschijnen.
+[aantoonbaar tekort](../.ai/bugfix/.archive/tekort-na-onvolledig-jaar/report.md) nog als open verschijnen.
 
 [15 · Persoonlijke prijsgrenzen](../.ai/features/.archive/15-persoonlijke-prijsgrenzen/spec.md)
 staat live onder **Prijs → Welk rendement geeft deze koers mij?** De fictieve gewichten

@@ -86,6 +86,42 @@ def test_ontbrekende_invoer_begrenst_alleen_wat_ervan_afhangt():
     assert _reken(**tot_vier)["paden"]["basis"]["financiering"]["stand"] == "open"
 
 
+def test_een_tekort_na_een_onvolledig_jaar_volgt_alleen_uit_wat_vaststaat():
+    gat, piek = ["2.8", "2.8", "2.8", None, "2.8"], ["0", "0", "0", "0", "3800"]
+    uit = _reken(capex=gat, kasbehoefte=piek)
+    pad, f = uit["paden"]["basis"], uit["paden"]["basis"]["financiering"]
+    assert "Binnen jaar 5" in pad["reden"] and "minstens 195,00" in pad["reden"] and pad["ontbreekt"] == ["investeringen vanaf jaar 4"]
+    assert (f["stand"], f["getoetst_tot"], f["hoogstens"]) == ("tekort", 3, True) and "minstens 195,00" in uit["vereist"]["reden"]
+    assert [_waarde(uit, pad) for pad in PADEN] == [19.87, 26.91, None, 40.05]
+    # Een hogere of onbekende buffer in jaar 4 begrenst de kas niet op die van een ander jaar.
+    for buffer in ("4000", None):
+        assert _reken(capex=gat, kasbehoefte=piek, buffer=["3605", "3605", "3605", buffer, "3605"])["paden"]["basis"]["financiering"]["stand"] != "tekort"
+    # Ook een uitgave na het gat en een tekort aan buffer volgen uit dezelfde grens; een ontbrekende opbrengst bewijst niets.
+    assert "Aan het eind van jaar 5" in _reken(capex=gat, eenmalig=["0", "0", "0", "0", "9000"])["paden"]["basis"]["reden"]
+    assert _reken(capex=gat, kasbehoefte=["0", "0", "0", "0", "1000"])["paden"]["basis"]["financiering"]["stand"] == "buffertekort"
+    # Een bewezen moment heet niet tegelijk niet getoetst; alleen het bedrag is een ondergrens.
+    f = _reken(capex=gat, kasbehoefte=piek, buffer=["3605", "3605", "3605", "4000", "3605"])["paden"]["basis"]["financiering"]
+    assert f["ruimte"] == "-3405" and f["tussentijds_open"] == [] and f["begrensd"] == [{"jaar": 5, "moment": "binnen"}]
+    assert _reken(marge=["3.8", "3.8", "3.8", None, "3.8"], eenmalig=["0", "0", "0", "9000", "0"])["paden"]["basis"]["financiering"]["stand"] == "open"
+
+
+def test_een_grens_rust_nooit_op_invoer_die_het_pad_afwijst():
+    gat = ["2.8", "2.8", "2.8", None, "2.8"]
+    for start, rente, basispad in (({"omzet": "0"}, "3.25584", {"eenmalig": ["4000", "0", "0", "0", "0"]}),
+                                   ({}, "3.25584", {"capex": gat, "aflossing": ["0", "0", "0", "17000", "0"]}),
+                                   ({}, "3.25584", {"capex": gat, "inkoop": ["0", "0", "0", "900", "0"], "inkoopprijs": ["1"], "eenmalig": ["0", "0", "0", "0", "9000"]}),
+                                   # Een geweigerde rente op schuld is onbekend en valt niet terug op de kapitaalkosten, los of als hele reeks.
+                                   *(({}, "3.25584", {"capex": gat, "eenmalig": ["0", "0", "0", "0", "6000"], "schuldrente": rente})
+                                     for rente in (["5", "5", "5", "5", "-0.5"], ["5", "5"])),
+                                   # Een lege rente op schuld volgt de kapitaalkosten en kan negatief zijn: nul is daar geen gunstigste geval.
+                                   ({}, None, {"eenmalig": ["0", "0", "0", "0", "6120"]})):
+        invoer = deepcopy(INVOER)
+        invoer["start"] |= start
+        invoer["kapitaal"]["rente"]["waarde"] = rente
+        invoer["paden"]["basis"] |= basispad
+        assert waardeer(invoer, BASIS)["paden"]["basis"].get("financiering", {}).get("stand") != "tekort"
+
+
 def test_dekking_van_de_eindbuffer_blijft_open_tot_zij_bekend_is():
     uitgave = {"eenmalig": ["0", "0", "0", "0", "3000"]}
     assert [_reken(**uitgave, rendement=[r])["paden"]["basis"]["eindfase"]["dekking"] for r in (None, "12", "2.1")] == ["open", "gedekt", "tekort"]
