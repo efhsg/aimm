@@ -1,6 +1,7 @@
 import type { Verslagtekst } from "./dialoog/verslagtekst";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { stelSamen, useDuiding } from "./duiding";
+import { Kopiemelding, useKopie } from "./kopieren";
 import { Melding } from "./melding";
 import { Koersverloop, Mislukt, Prijsmaten, passend, type Prijsstand, type Prijsuitkomst } from "./prijs";
 import { Slotkoersbron } from "./prijstabel";
@@ -32,8 +33,6 @@ export const pakkettekst = (gegevens: Gegevens) => alsTekst(<Inhoud {...gegevens
 /** De cijfers van beide tabbladen als tekst, op zichzelf of in een opdracht voor een specialist, om te bekijken en te kopiëren. */
 export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsstand; sluit: () => void }) {
   const dialoog = useRef<HTMLDialogElement>(null);
-  const veld = useRef<HTMLTextAreaElement>(null);
-  const [uitslag, meld] = useState<{ tekst: string; gelukt: boolean }>();
   const duiding = useDuiding();
   const [rolnaam, kiesRol] = useState<string>();
   const [vraag, zetVraag] = useState("");
@@ -45,6 +44,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsst
     [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
   // Zonder pakket is er ook geen opdracht.
   const tekst = pakket != null && rol ? stelSamen(duiding, { bedrijf: aandeel.naam, rol: rol.tekst, cijferpakket: pakket, vraag }) : pakket;
+  const { veld, kopieer, uitslag } = useKopie(tekst);
 
   // Sluit vóór het venster verdwijnt, zodat de browser de focus teruggeeft aan de knop.
   useLayoutEffect(() => {
@@ -53,21 +53,6 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsst
     return () => venster.close();
   }, []);
 
-  async function kopieer() {
-    if (!tekst) return;
-    let gelukt = true;
-    try {
-      await navigator.clipboard.writeText(tekst);
-    } catch {
-      gelukt = false;
-      veld.current?.focus();
-      veld.current?.select();
-    }
-    meld({ tekst, gelukt });
-  }
-
-  // Een melding hoort bij de tekst die is gekopieerd; na een wijziging geldt zij niet meer.
-  const melding = uitslag?.tekst === tekst ? uitslag : undefined;
   return <dialog ref={dialoog} className={styles.pakket} aria-labelledby="pakkettitel" onCancel={sluit}>
     <h2 id="pakkettitel">Cijferpakket {aandeel.naam}</h2>
     <fieldset className={styles.rollen}>
@@ -84,8 +69,8 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsst
     </>}
     {tekst == null ? <p role="status" className="muted">Cijfers laden…</p>
       : <textarea ref={veld} className={styles.tekst} readOnly value={tekst} aria-label={rol ? "Opdracht als tekst" : "Cijferpakket als tekst"}/>}
-    <div role="status">{melding && (melding.gelukt ? <strong>Gekopieerd.</strong>
-      : <><strong>Kopiëren is niet gelukt.</strong> De tekst is geselecteerd; kopieer haar zelf.</>)}</div>
+    {/* De melding hoort bij de gekopieerde tekst; na mijn keuze of vraag geldt zij niet meer. */}
+    <Kopiemelding uitslag={uitslag?.tekst === tekst ? uitslag : undefined}/>
     <div className={styles.knoppen}>
       <button onClick={sluit}>Sluiten</button>
       <button className="btn-primary" disabled={tekst == null} onClick={kopieer}>Kopiëren</button>

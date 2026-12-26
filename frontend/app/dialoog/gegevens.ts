@@ -13,6 +13,7 @@ export type Scherm = { klaar: boolean; versie: Versie; inhoud: Basisinhoud; peri
 export type Status = "wacht" | "bezig" | "klaar" | "gestopt" | "mislukt" | "onderbroken";
 export type Beurt = {
   id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
+  /** Mijn vraag zoals de specialist haar kreeg. */ vraag: string;
   kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
@@ -54,7 +55,7 @@ async function leesVast(gesprek: string, beurt: string, periode: number): Promis
   }
 }
 
-/** De vastgelegde uitkomst achter een antwoord, zodra dat naar cijfers verwijst. */
+/** De vastgelegde uitkomst achter een antwoord. */
 export function useVast(gesprek: string, { id, basis, periode }: Beurt, nodig: boolean) {
   const [vast, zet] = useState<Vast>();
   const [fout, meld] = useState("");

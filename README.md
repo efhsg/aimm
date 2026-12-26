@@ -397,6 +397,9 @@ links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt p
 en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
+**Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met dezelfde toevoegingen als het scherm; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
+alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers en de herkomst van die beurt omheen, nooit die van het scherm.
+
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
 De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.
 
