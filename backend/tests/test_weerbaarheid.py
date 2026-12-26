@@ -59,6 +59,7 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
     ({LENING: 100, "gemeld": 61}, ("60", "61"), {"50": "tekort", "61": "genoeg", "80": "overschot"}),
     # Ook een saldo rond nul: er kan iets vervallen.
     ({LENING: 40, "gemeld": 1}, (None, "1"), {"0": "onzeker", "1": "genoeg"}),
+    ({LENING: 41, "gemeld": 0}, (None, "1"), {"0": "onzeker", "1": "genoeg"}),
     # De aftrek kan ook de handelsschuld of de overige post verkleinen.
     ({LENING: 100, HANDEL: 50}, ("60", "100"), {"50": "tekort", "80": "onzeker", "105": "overschot"}),
     ({LENING: 30, OVERIG: 70}, (None, "60"), {"50": "onzeker", "80": "overschot"}),
@@ -66,7 +67,7 @@ def test_alleen_bewezen_financiering_bewijst_een_tekort(kas, posten, grenzen, oo
 def test_een_aftrek_laat_alleen_het_zekere_deel_over(anker, toelichting, posten, grenzen, oordelen):
     kort, passiva, activa = _TABEL["kortlopend"][0], _TABEL["passiva"], "ifrs-full:CurrentFinancialAssets"
     posten = dict(posten)
-    netto = posten.pop("gemeld", None) or sum(posten.values()) - 40
+    netto = posten.pop("gemeld", sum(posten.values()) - 40)
     feiten = {t: (Decimal(w), Decimal("0.5")) for t, w in {passiva: netto, kort: netto, EIGEN: netto, activa: 40, **posten}.items()}
     balans, saldo = {passiva: {kort: 1}, kort: {EIGEN: 1}}, {EIGEN: {**dict.fromkeys(posten, 1), activa: -1}}
     staten = {"balans": ({}, balans), "toelichting": ({}, saldo)} if toelichting else {"balans": ({}, balans | saldo)}
