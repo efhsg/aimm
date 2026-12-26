@@ -47,9 +47,13 @@ Die toelichting bestaat. Zij staat in het bericht waaruit AIMM de 2,91 USD haald
 
 ## Afspraken
 
-- **Hetzelfde bericht als de cijfers.** De passages komen uit het document van de
-  indiening waaruit AIMM de tussentijdse winst las. Een ouder of ander bericht vervangt
-  het nooit. De regel is voor elke onderneming gelijk.
+- **Hetzelfde bericht als de cijfers.** De passages komen uit de indiening waarvan
+  AIMM de tussentijdse winst toont. Een ouder of ander bericht vervangt haar nooit. De
+  regel is voor elke onderneming gelijk.
+- **Dezelfde periode als de winst.** Een bericht vergelijkt soms ook een los kwartaal.
+  Bij elke passage staat welke periode zij vergelijkt, als de tekst dat zegt. De
+  specialist verklaart de winst in het pakket niet met een passage over een andere
+  periode zonder dat te zeggen.
 - **Bronmateriaal, geen invoer.** Geen berekening, kaart of oordeel van AIMM gebruikt
   deze tekst. Dat is de afspraak die voor verslagtekst al geldt.
 - **Een getal uit een passage** mag de specialist noemen met de link van die passage.
@@ -92,7 +96,7 @@ en de XBRL-cijfers `0001628280-26-050763_htm.xml`. De lijst met indieningen noem
 | Bijlage EX-99.2 | `shel-20260630.htm`, het halfjaarbericht met de XBRL-cijfers |
 
 Het hoofddocument is dus niet altijd het bericht. De bijlage met de XBRL-cijfers is dat
-bij Shell wel. Zij telt 3.532 XBRL-bedragen en ongeveer 116.000 tekens leesbare tekst.
+bij Shell wel. Zij telt 1.766 XBRL-bedragen en ongeveer 116.000 tekens leesbare tekst.
 
 **Het bericht beantwoordt de vraag.** De bijlage bevat negen zinnen met "compared with
 the first half 2025". Eén ervan, over de groep:
@@ -108,15 +112,21 @@ volume. De olieprijs is volgens Shell dus één van meer oorzaken, en de product
 2026 (`nflx-20260930.htm`, ingediend 21 oktober 2026) is zelf het hoofddocument. Het
 bevat *Results of Operations* en 61 zinsdelen als "primarily due to" en "as compared to".
 
-**Dekking in de broncache.** Dertien van de 21 leveringen hebben een lijst met
-indieningen bij de SEC: twaalf Amerikaanse ondernemingen en Shell. De overige Europese
-ondernemingen, zoals Ahold Delhaize, ASML en TotalEnergies, hebben in hun levering geen
-tussentijds bericht. Zij tonen de reden.
+**Dekking in de broncache.** De cache telt 21 leveringen van twintig ondernemingen.
+Dertien leveringen hebben een lijst met indieningen bij de SEC: elf Amerikaanse
+ondernemingen, waarvan Bank of America tweemaal, en Shell. De levering van Alphabet
+heeft wel SEC-cijfers en geen lijst. De zeven overige Europese ondernemingen, zoals
+Ahold Delhaize, ASML en TotalEnergies, hebben geen tussentijds bericht. Zonder lijst
+of bericht toont AIMM de reden.
+
+**Het document zelf is nieuw voor AIMM.** Bij een Amerikaanse onderneming komt de
+tussentijdse winst uit Companyfacts. Bij Shell haalt AIMM alleen de XBRL-cijfers van
+het bericht op. De leesbare tekst haalt AIMM in beide gevallen nog niet op.
 
 **Nog te bewijzen door de bouwer.**
 
-1. De regel "het document met de XBRL-cijfers" wijst bij alle dertien leveringen het
-   bericht aan. Meld elke levering waar dat niet zo is.
+1. De regel "het document met de XBRL-cijfers" wijst bij alle leveringen met een
+   tussentijdse winst het bericht aan. Meld elke levering waar dat niet zo is.
 2. De woordenlijst levert bij ten minste Shell, Netflix en een bank passages die een
    verandering verklaren. Meld per onderneming het aantal en één voorbeeld.
 
@@ -130,9 +140,6 @@ Onderzocht op 26 december 2026 met Codex 0.180.0 en het abonnement, in wegwerpse
 - AIMM zet `code_mode_host` uit. Het hulpprogramma zit ook niet in het image.
 - Zoeken zou het model dus eigen code laten uitvoeren. "Alleen zoeken en lezen" is zo
   niet te begrenzen. Erwin koos daarom voor zelf ophalen.
-- Het webadres van een onderneming staat wel in de broncache: `General.WebURL` in het
-  EODHD-bestand, bij alle 21 leveringen. Het veld `website` van de SEC is leeg bij alle
-  twaalf Amerikaanse leveringen. Deze stap gebruikt het adres niet.
 
 ## Proef in de Loop
 
