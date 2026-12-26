@@ -16,7 +16,7 @@ De live verversing van Shell en Ahold Delhaize is nog niet bevestigd.
 In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 6 keer een tekort en 4 keer een overschot.
 Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de dekking onzeker.
 Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
-Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/tekort-na-saldering/report.md).
+Bij een gesaldeerde schuld kan de kaart een [zeker tekort missen](../.ai/bugfix/.archive/tekort-na-saldering/report.md).
 
 [07i · Gemiddelde winst per aandeel](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) staat live op **Prijs**.
 De winst van elk jaar wordt gedeeld door het aantal aandelen van het laatste boekjaar.

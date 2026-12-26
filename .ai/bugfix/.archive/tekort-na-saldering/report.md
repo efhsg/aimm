@@ -6,7 +6,7 @@ Bij 50 miljoen kas en een kortlopende schuld van 100 miljoen min 40 miljoen verr
 toont **Verdienkracht → Kan het bedrijf een klap aan?** een onzekere dekking van minstens 0,83 keer.
 Zelfs na de volledige aftrek resteert 60 miljoen schuld. Er ontbreekt dus zeker 10 miljoen.
 
-Dit is het open punt R6-F1 uit AIMM #191, na het [herstel van R5](../../features/.archive/10-weerbaarheid/report.md#herstel-van-r5).
+Dit is het open punt R6-F1 uit AIMM #191, na het [herstel van R5](../../../features/.archive/10-weerbaarheid/report.md#herstel-van-r5).
 Het gaat om een gereproduceerd rekenvoorbeeld. Van de 182 onderzochte boekjaren bij 22 ondernemingen
 is geen verkeerd oordeel door deze fout bekend.
 
@@ -14,7 +14,7 @@ is geen verkeerd oordeel door deze fout bekend.
 
 Op de uitgebrachte versie van 25 december 2026 geeft het bestaande voorbeeld
 `test_een_saldo_telt_nooit_voor_meer_dan_zijn_uitkomst` in
-[de bronproef voor saldering](../../../backend/tests/test_weerbaarheid.py) de invoer.
+[de bronproef voor saldering](../../../../backend/tests/test_weerbaarheid.py) de invoer.
 
 1. Neem het brede anker `ifrs-full:CurrentFinancialLiabilities`. Het eigen subtotaal is de enige verplichting.
    De rekenrelaties bewijzen 100 kortlopende leningen met gewicht +1 en 40 financiële activa met gewicht −1.
@@ -23,7 +23,7 @@ Op de uitgebrachte versie van 25 december 2026 geeft het bestaande voorbeeld
 
 ## Oorzaak
 
-De [verdeling van verplichtingen](../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py)
+De [verdeling van verplichtingen](../../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py)
 behoudt bij een onbekende samenstelling met een aftrekpost alleen het saldo als maximum.
 Daardoor gaat ook het deel verloren dat zelfs na volledige aftrek zeker financiering blijft.
 
@@ -44,7 +44,7 @@ Daardoor gaat ook het deel verloren dat zelfs na volledige aftrek zeker financie
 
 De verdeling gooide bij een aftrek de onderdelen weg en hield één bedrag over. Nu blijven alle onderdelen en de aftrek staan,
 met de post waarin zij zijn gesaldeerd. Eén functie, `_grenzen` in
-[verplichtingen.py](../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py), bepaalt daaruit per saldo:
+[verplichtingen.py](../../../../backend/aimm/normalisatie/ondernemingen/verplichtingen.py), bepaalt daaruit per saldo:
 
 - minstens = zekere financiering − aftrek, nooit onder nul;
 - hoogstens = zekere en mogelijke financiering, en nooit meer dan het saldo.
@@ -101,7 +101,7 @@ saldo met handelsschuld en een met een te kleine lening, op de balans en in de t
 ### Herstel van R1
 
 **Keuze die de fout mogelijk maakte (R1-F1).** `_post` in
-[weerbaarheid.py](../../../backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) gaf elk bedrag dat van het gemelde feit afwijkt de uitleg
+[weerbaarheid.py](../../../../backend/aimm/normalisatie/ondernemingen/weerbaarheid.py) gaf elk bedrag dat van het gemelde feit afwijkt de uitleg
 voor een negatief gemelde rentelast. Een balanspost kan ook afwijken door haar gewicht. De uitleg volgt nu uit teken en gewicht samen:
 
 | Gemeld | Uitleg |
@@ -170,7 +170,7 @@ startversie. Daar meldt het verslag de lening zelf; dit herstel gaat over saldi.
 ### Herstel van R3
 
 **R3-F1.** De analyse gebruikt ‘genoeg’ voor precies genoeg of meer: de hoogste verplichting is gelijk aan de kas. De samenvatting in
-[weerbaarheid.tsx](../../../frontend/app/verdienkracht/weerbaarheid.tsx) maakte daar altijd ‘precies genoeg’ van. Zij zegt dat nu alleen
+[weerbaarheid.tsx](../../../../frontend/app/verdienkracht/weerbaarheid.tsx) maakte daar altijd ‘precies genoeg’ van. Zij zegt dat nu alleen
 als beide grenzen gelijk zijn, en anders ‘minstens genoeg’. De fout gold voor elke band, ook zonder afrondingsverschil,
 zoals 60 kas bij hoogstens 60. In de tabel onder ‘Herstel van R2’ lees je bij 61 dus ‘minstens genoeg’. De andere teksten bij de kas
 zeggen alleen ‘genoeg’ en kloppen al.
@@ -200,3 +200,69 @@ Nagespeeld met marge 0,5, voor kort en totaal, op de balans en in de toelichting
 - De zinnen zijn in de browser bekeken op de kaart van Alphabet, met de bedragen uit de tabel in de browser ingevoegd.
 - Eén regel in de bestaande proef bewaakt het saldo rond nul. `check.sh` (417 tests en de types), `architectuur.sh` en
   `opslagcontrole.sh` (36 van 36) zijn groen.
+
+<!-- promptmanager-loop-run-trace run=807 -->
+### Runspoor AIMM #212
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #212 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #212
+- Keten: `Bugfix`
+- Branch: `delivery/run-807-tekort-na-saldering` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `8091be730300`, spec `2dceb3dedf33`
+
+#### Release
+
+- Releasecommit: `b5d9cff444e1`
+- Mergecommit: `13ca0dfdab2e`
+- Gedeployde commit: `13ca0dfdab2e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8091be730300`, spec `2dceb3dedf33`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8091be730300`, spec `2dceb3dedf33`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8091be730300`, spec `2dceb3dedf33`
+- Eerdere controlerondes: 3
+
+#### Hoofdbranch
+
+- Hoofdbranch `53c919a324d0` samengevoegd vóór de review: merge `b1b9b4ca63cd`
+- Controles op het samengevoegde resultaat (item #13880): uitkomst green
+- Hoofdbranch `1d0ef8799044` samengevoegd vóór de review: merge `38417eabdc05`
+- Controles op het samengevoegde resultaat (item #13916): uitkomst green
+- Hoofdbranch `d695dbb03e00` samengevoegd na de acceptatie: merge `b5d9cff444e1`
+- Controles op het samengevoegde resultaat (item #13942): overgenomen van item #13935, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `bb2efe1ef8d7`, spec `2dceb3dedf33`, bevindingen: 4
+  - hoog: Bij Netflix 2011 bevestigt het SEC-verslag van 1 februari 2013 dat RelatedPartyTransactionDueFromToRelatedParty met −200 miljoen USD en gewicht −1 de verplichtingen verhoogt, maar de nieuwe herkomst noemt dit een negatieve last waarvan AIMM het minteken weglaat, waardoor de belegger een balansbedra…
+  - middel: Bij een lening van 100 en een afzonderlijke uitgesloten handelsschuld van −40 met gewicht +1 geeft de nieuwe berekening voor kort en totaal minstens 100 en hoogstens 60, waardoor bij 80 kas tegelijk een tekort en een minimale dekking van 1,33 verschijnen terwijl de startversie de uitgesloten post b…
+  - middel: Bij een gerapporteerd saldo van 59, een lening van 100 en een aftrek van 40 met elk 0,5 afrondingsmarge accepteert de balanscontrole de uitsplitsing maar maakt de nieuwe berekening beide grenzen 60, zodat 59 kas een tekort oplevert ondanks het rechtstreeks gemelde saldo van 59.
+  - middel: Bij twee mogelijke saldi van 100 − 10 en 90 − 80 en een lease van 70 zonder verwijzing kiest de code uitsluitend de grootste brutopost, waardoor minstens 60 financiering resteert en 50 kas een tekort geeft hoewel de lease ook volledig door de tweede aftrek kan worden verkleind.
+  - Tegelijk met de controles (item #13880): controles green in 183 s, review in 116 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `9ee8083e0b99`, spec `2dceb3dedf33`, bevindingen: 2
+  - hoog: De expliciet gevraagde proef uit stuurbericht #142 geeft bij gemeld saldo 59 of 61 en marges van 0,5 nog steeds voor kort en totaal 60–60, zowel via de balans als de toelichting, waardoor gelijke kas respectievelijk een tekort of overschot oplevert en de eerdere triagegrond niet meer volstaat omdat…
+  - middel: Bij de twee saldi 100 − 10 en 90 − 80 met een lease van 70 houdt de berekening terecht beide plaatsen open, maar de herkomst vermeldt nog steeds stellig dat de lease in de grootste brutopost zit, waardoor de belegger een onbewezen toewijzing als bronfeit leest en de selectie van de grootste post on…
+  - Tegelijk met de controles (item #13899): controles green in 116 s, review in 77 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `a7963676e8ea`, spec `2dceb3dedf33`, bevindingen: 2
+  - hoog: Bij de expliciete proef uit stuurbericht #142 met 61 kas en 61 gemeld saldo geeft de berekening terecht 60–61 verplichtingen, maar de samenvatting zegt ‘precies genoeg’ terwijl ook een overschot van 1 mogelijk blijft en alleen voldoende dekking vaststaat.
+  - middel: Bij 40 lening min 40 activa, een rechtstreeks gemeld saldo van 1 en marges van 0,5 geven zowel balans als toelichting voor kort en totaal 0–0 doordat een bovengrens van nul het positieve verschil onderdrukt, zodat de belegger ten onrechte leest dat er niets vervalt.
+  - Tegelijk met de controles (item #13916): controles green in 121 s, review in 102 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `8091be730300`, spec `2dceb3dedf33`, bevindingen: 1
+  - laag: Bij 41 lening min 40 activa en gemeld saldo 0 vervangt de proef door 'or' de gemelde nul door 1, waardoor deze proef het omgekeerde afrondingsgeval uit het herstelverslag niet betrouwbaar kan toetsen, hoewel de productiecode bij onafhankelijke controle wel de juiste bovengrens van 1 geeft.
+  - Tegelijk met de controles (item #13935): controles green in 95 s, review in 58 s
+
+#### Acceptatieproeven
+
+- Versie `23b75ee8557e`: geen gevraagde controles
+
+#### Eigenaarsbesluiten
+
+- 2026-12-26 04:57:06: release geaccepteerd via MCP
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
