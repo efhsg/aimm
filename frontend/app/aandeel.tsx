@@ -12,6 +12,7 @@ import { Prijs, usePrijs } from "./prijs";
 import { Verdienkracht } from "./verdienkracht";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
 import { Vergelijkkeuze } from "./vergelijkkeuze";
+import { useWaardering } from "./waardering/gegevens";
 import styles from "./aandeel.module.css";
 
 const tabbladen = { verdienkracht: "Verdienkracht", prijs: "Prijs" };
@@ -39,6 +40,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
   // mij naar dat tabblad brengt.
   const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
+  const waardering = useWaardering(aandeel, prijs.antwoord?.versie, tabblad === "prijs");
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
 
@@ -139,7 +141,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     </header>
     {controle && !huidig && <VasteKaart key={controle.nummer} controle={controle} scherm={scherm}/>}
     <div ref={analyse} hidden={!!controle && !huidig}><Besprekingsbron value={bespreking}>{tabblad === "prijs"
-      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} alleenLezen={alleenLezen} koersperiode={[koersperiode[0], keuze => { laatLos(); koersperiode[1](keuze); }]}
+      ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} waardering={waardering} alleenLezen={alleenLezen} koersperiode={[koersperiode[0], keuze => { laatLos(); koersperiode[1](keuze); }]}
           werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={jaren => { laatLos(); kiesPeriode(jaren); }}/>}</Besprekingsbron></div>
     {controle && huidig && <Markering wortel={analyse} controle={controle} onderbouwing/>}

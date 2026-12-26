@@ -19,6 +19,8 @@ import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
+import { Waarderingskaart } from "./waardering";
+import type { Waarderingsstand } from "./waardering/gegevens";
 import styles from "./verdienkracht.module.css";
 
 export type Prijsanalyse = Aandeeldeel & {
@@ -106,8 +108,8 @@ export const passend = (antwoord: Antwoord | undefined, stand: string | null) =>
   antwoord?.analyse?.basis.jaarcijfers === stand ? antwoord : undefined;
 
 /** De prijs op de laatste slotkoers. */
-export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, gelezen }, werkBij, alleenLezen, koersperiode, verdienkracht }: {
-  aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand; werkBij: () => void; koersperiode: Koerskeuze;
+export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {
+  aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand; waardering: Waarderingsstand; werkBij: () => void; koersperiode: Koerskeuze;
   /** Ik kwam hier vanuit een gesprek; dat vraagt niets op bij een bron. */
   alleenLezen: boolean;
   /** Het adres van het tabblad met de jaarcijfers. */
@@ -128,7 +130,8 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
       <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
-      <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}/>
+      <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
+        na={{ vereistegroei: <Waarderingskaart w={waardering}/> }}/>
     </>}
   </section>;
 }
@@ -157,9 +160,10 @@ export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [K
   ];
 }
 
-export function Prijsmaten(maten: Maten) {
+/** `na`: wat op de pagina na een kaart staat en niet bij het cijferpakket of een gesprek hoort. */
+export function Prijsmaten({ na, ...maten }: Maten & { na?: Partial<Record<Kaart, ReactNode>> }) {
   return <>
-    {prijskaarten(maten).map(([kaart, inhoud]) => <Kaartvak key={kaart} kaart={kaart}>{inhoud}</Kaartvak>)}
+    {prijskaarten(maten).map(([kaart, inhoud]) => <Fragment key={kaart}><Kaartvak kaart={kaart}>{inhoud}</Kaartvak>{na?.[kaart]}</Fragment>)}
     <Kaartvak kaart="prijsmaatstaven"><Prijsberekening {...maten}/></Kaartvak>
   </>;
 }

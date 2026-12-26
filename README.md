@@ -75,6 +75,11 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   Bij een Europese bank mag de toelichting op de winst per aandeel de winst voor gewone aandeelhouders preciezer maken.
   De [lezer](backend/aimm/normalisatie/lezers/banktoelichting.py) neemt alleen wat de bank zelf aanwijst; het
   [bewijs](backend/aimm/normalisatie/toelichtingsbewijs.py) beslist of het aansluit op de XBRL-feiten. Tegenspraak of een onbegrepen eenheid laat de grens staan.
+- [Waardering](backend/aimm/analyse/waardering.py) rekent uit eigen aannames de economische waarde per aandeel in vier paden en de operationele marge die
+  de koers vraagt, volgens A.3–A.8 en A.11 van het [rekenkader](docs/theorie/ondernemingen/rekenkader.md). Ook of een vastgelegd oordeel nog geldt, staat daar.
+  De [grondslag](backend/aimm/analyse/waarderingsbasis.py) is een momentopname van koers, aandelen en jaarcijfers. Zij gaat ondertekend naar het scherm en
+  met elke berekening mee terug, zodat een nieuwe koers een oude berekening niet verandert. Opslag bewaart invoer, grondslag en uitkomst per
+  notering in `waarderingen`; elke keer bewaren voegt een berekening toe. Alleen gewone ondernemingen hebben deze kaart.
 - [Cijferpakket](frontend/app/cijferpakket.tsx) geeft beide tabbladen van een aandeel als tekst om te kopiëren. Het rendert dezelfde componenten in hun
   [tekstvorm](frontend/app/tekstvorm.tsx): een nieuwe maatstaf op het scherm komt vanzelf mee, een grafiek via haar `aria-label`. Uitklapbaar bewijs valt weg. Het leest
   alleen opgeslagen uitkomsten en toont een prijs alleen bij de jaarcijfers waarop zij rust.

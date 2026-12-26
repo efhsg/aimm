@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from "react";
+import { haal } from "../toegang";
+import { naarServer, nieuw, opNieuweBasis, vanServer, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
+
+export type Bewaard = { id: number; bewaard_op: string; naam: string; soort: Invoer["soort"] };
+type Concept = {
+  invoer: Invoer; grondslag: Grondslag; basis: Basis; uitkomst?: Uitkomst;
+  /** De bewaarde berekening waar dit concept mee begon. */ van?: number;
+  /** Hoeveelste nieuwe berekening: haar invoer begint weer open. */ ronde?: number;
+  /** Er is iets ingevuld of gewijzigd dat nog niet is bewaard. */ gewijzigd: boolean;
+};
+export type Waarderingsstand = ReturnType<typeof useWaardering>;
+
+/** De berekening van de belegger bij één notering. Hoort bij de pagina van het aandeel, zodat een ander tabblad haar niet wist.
+    `prijsversie`: de getoonde prijs; een nieuwe prijs geeft een nieuwe grondslag naast de berekening, niet erin. */
+export function useWaardering({ id, code }: { id: number; code: string }, prijsversie: string | null | undefined, actief: boolean) {
+  const [nu, zetNu] = useState<{ grondslag: Grondslag; basis: Basis }>();
+  const [reden, zetReden] = useState<string>();
+  const [bewaard, zetBewaard] = useState<Bewaard[]>([]);
+  const [concept, zet] = useState<Concept>();
+  const [fout, meld] = useState("");
+  const [bezig, zetBezig] = useState<"bewaren" | "openen">();
+  const heeft = useRef(false);
+  heeft.current = !!concept?.gewijzigd || concept?.van !== undefined;
+
+  async function vraag(pad: string, init?: RequestInit) {
+    const reactie = await haal(`/api/v1/aandelen/${id}/waardering${pad}?${new URLSearchParams({ code })}`, { signal: AbortSignal.timeout(30000), ...init });
+    const data = await reactie.json();
+    if (!reactie.ok) throw new Error(typeof data.detail === "string" ? data.detail : "De server kon deze berekening niet lezen.");
+    return data;
+  }
+  const stuur = (c: Concept, invoer: unknown) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoer, basis: c.grondslag }) });
+  const uitleg = (f: unknown) => f instanceof Error && f.name === "Error" ? f.message : "Geen verbinding met AIMM.";
+
+  async function open(nummer: number) {
+    zetBezig("openen");
+    try {
+      const b = await vraag(`/${nummer}`);
+      zet(c => ({ ronde: c?.ronde, invoer: vanServer(b.invoer), uitkomst: b.uitkomst, grondslag: b.basis, basis: JSON.parse(b.basis.tekst), van: nummer, gewijzigd: false }));
+      meld("");
+    } catch (f) {
+      meld(uitleg(f));
+    }
+    zetBezig(undefined);
+  }
+
+  useEffect(() => {
+    if (!actief || !prijsversie) return;
+    let weg = false;
+    vraag("").then(async data => {
+      if (weg) return;
+      zetReden(data.reden ?? undefined);
+      zetBewaard(data.bewaard);
+      const vers = data.basis && { grondslag: data.basis as Grondslag, basis: JSON.parse(data.basis.tekst) as Basis };
+      zetNu(vers ?? undefined);
+      if (heeft.current) return;
+      if (data.bewaard.length) await open(data.bewaard[0].id);
+      else zet(vers && { ...vers, invoer: nieuw(vers.basis), gewijzigd: false });
+    }).catch(f => { if (!weg) meld(uitleg(f)); });
+    return () => { weg = true; };
+  }, [id, code, prijsversie, actief]);
+
+  // Elke wijziging rekent vanzelf door. Een heropende berekening houdt haar bewaarde uitkomst tot er iets wijzigt.
+  const { fouten, invoer } = concept ? naarServer(concept.invoer) : { fouten: [], invoer: undefined };
+  const nodig = concept && !concept.uitkomst && invoer ? JSON.stringify(invoer) : undefined;
+  useEffect(() => {
+    if (!concept || !nodig) return;
+    const controller = new AbortController();
+    const klok = setTimeout(() => {
+      vraag("/reken", { ...stuur(concept, invoer), signal: controller.signal }).then(uitkomst => {
+        if (controller.signal.aborted) return;
+        zet(c => c && { ...c, uitkomst });
+        meld("");
+      }).catch(f => { if (!controller.signal.aborted) meld(uitleg(f)); });
+    }, 300);
+    return () => { clearTimeout(klok); controller.abort(); };
+  }, [nodig, concept?.grondslag]);
+
+  useEffect(() => {
+    if (!concept?.gewijzigd) return;
+    const waarschuw = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", waarschuw);
+    return () => removeEventListener("beforeunload", waarschuw);
+  }, [concept?.gewijzigd]);
+
+  // De laatste uitkomst blijft in beeld terwijl de nieuwe wordt berekend, met de melding dat zij nog niet bij de invoer past.
+  const vorige = useRef<Uitkomst>(undefined);
+  if (concept?.uitkomst) vorige.current = concept.uitkomst;
+
+  return {
+    nu, reden, bewaard, concept, fout, bezig, onleesbaar: fouten, open,
+    uitkomst: concept?.uitkomst ?? vorige.current, rekent: !!nodig, bijgewerkt: !!concept?.uitkomst,
+    wijzig: (doe: (i: Invoer) => Invoer) => zet(c => c && { ...c, invoer: doe(c.invoer), uitkomst: undefined, gewijzigd: true }),
+    begin: () => { if (nu) { vorige.current = undefined; zet(c => ({ ...nu, invoer: nieuw(nu.basis), ronde: (c?.ronde ?? 0) + 1, gewijzigd: false })); } },
+    neemNieuweBasis: () => { if (nu) zet(c => c && { ...c, ...nu, invoer: opNieuweBasis(c.invoer, c.basis, nu.basis), uitkomst: undefined, gewijzigd: true }); },
+    async bewaar() {
+      if (!concept?.uitkomst || !invoer) return;
+      zetBezig("bewaren");
+      try {
+        const data = await vraag("", stuur(concept, invoer));
+        zetBewaard(data.bewaard);
+        // Wat intussen is getypt, blijft als nog niet bewaarde wijziging staan.
+        zet(c => c && (c.invoer === concept.invoer && c.grondslag === concept.grondslag ? { ...c, uitkomst: data.uitkomst, van: data.id, gewijzigd: false } : { ...c, van: data.id }));
+        meld("");
+      } catch (f) {
+        meld(`${uitleg(f)} De berekening is niet bewaard.`);
+      }
+      zetBezig(undefined);
+    },
+  };
+}

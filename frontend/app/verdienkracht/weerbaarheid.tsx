@@ -34,14 +34,14 @@ const kasgrenzen = ({ laag, hoog }: Kasdekking) => laag && laag === hoog ? `${ke
 export const kasdekkingtekst = (k: Kasdekking) => k.oordeel === "niets" ? "er vervalt niets binnen een jaar" : k.oordeel && `${kasgrenzen(k)}, ${k.oordeel}`;
 
 const vast = (v: Verplichting) => v.reden === undefined && v.laag != null && v.laag === v.hoog;
-const verplichtingtekst = (v: Verplichting, bedrag: (w: string) => string) => v.reden !== undefined ? undefined
+export const verplichtingtekst = (v: Verplichting, bedrag: (w: string) => string) => v.reden !== undefined ? undefined
   : vast(v) ? bedrag(v.laag!) : v.laag && v.hoog ? `${bedrag(v.laag)} tot ${bedrag(v.hoog)}`
   : v.laag ? `minstens ${bedrag(v.laag)}` : v.hoog ? `hoogstens ${bedrag(v.hoog)}` : undefined;
 
 const RENTE = { bruto: "", financieringslasten: "hoogstens ", betaald: "≈ " } as const;
 const RENTETEKEN = { bruto: "", financieringslasten: "≤ ", betaald: "≈ " } as const;
 type Rente = Partial<Weerbaarjaar["rente"]>;
-const rentegrens = (r: Rente) => r.onbewezen ? "minstens " : r.soort ? RENTE[r.soort] : "";
+export const rentegrens = (r: Rente) => r.onbewezen ? "minstens " : r.soort ? RENTE[r.soort] : "";
 const renteteken = (r: Rente) => r.onbewezen ? "≥ " : r.soort ? RENTETEKEN[r.soort] : "";
 const MERK = { vast: "krapste jaar", ondergrens: "laagste ondergrens", bovengrens: "laagste bovengrens", schatting: "laagste schatting", verlies: "verliesjaar" } as const;
 const opdragen = (jaren: number[]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "zijn" : "is"} open`;

@@ -6,18 +6,19 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
-from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, broncache as _broncache
+from .opslag import Aandelen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
@@ -37,6 +38,7 @@ async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
         Gesprekken(db).initialiseer()
+        Waarderingen(db).initialiseer()
         db.execute("""
             CREATE TABLE IF NOT EXISTS opvragen (
                 aandeel bigint, code text, bezig boolean NOT NULL, fout text,
@@ -483,6 +485,163 @@ def open_prijs(id: int, code: str):
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
         uitkomst = _bereken_prijs(db, id, *notering)
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
+
+
+# ------------------------------------------------------------ de economische waarde bij aannames van de belegger
+
+# Getallen blijven tekst: zo rekent en bewaart AIMM precies wat de belegger invulde.
+Getal = Annotated[str, Field(pattern=r"^-?\d{1,15}(\.\d{1,20})?$")]
+Tekst = Annotated[str, Field(max_length=5000)]
+Pad = Literal[*analyse.PADEN]
+
+
+class Invoerdeel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Startstand(Invoerdeel):
+    koers: Getal | None
+    koersdatum: date | None
+    wisselkoers: Getal | None
+    wisseldatum: date | None
+    aandelen: Getal | None
+    omzet: Getal | None
+    kas: Getal | None
+    schuld: Getal | None
+    toelichting: Tekst
+
+
+class Bronaanname(Invoerdeel):
+    waarde: Getal | None
+    bron: Tekst
+    datum: Tekst
+    motivering: Tekst
+
+
+class Kapitaalkosten(Invoerdeel):
+    rente: Bronaanname
+    premie: Bronaanname
+    beta: Bronaanname
+    verhouding: Bronaanname
+    opslag: Bronaanname
+    voordeel: Bronaanname
+
+
+class Onderbouwing(Invoerdeel):
+    waarneming: Tekst
+    mechanisme: Tekst
+    bereik: Tekst
+    timing: Tekst
+    tegenbewijs: Tekst
+    toetsmoment: Tekst
+
+
+class Oordeel(Invoerdeel):
+    label: Literal[*analyse.OORDELEN] | None
+    voorkeur: Pad | None
+    motivering: Tekst
+    alternatief: Pad | None
+    tegenargument: Tekst
+    omslag: Tekst
+    bij: Annotated[str, Field(max_length=64)] | None
+
+
+class Zoekinterval(Invoerdeel):
+    van: Getal | None
+    tot: Getal | None
+
+
+class Schuldvariant(Invoerdeel):
+    schuld: Getal | None
+    verhouding: Getal | None
+
+
+class Waarderingsinvoer(Invoerdeel):
+    naam: Annotated[str, Field(max_length=100)]
+    soort: Literal["rekenproef", "eigen"]
+    jaren: int = Field(ge=1, le=15)
+    aanspraken: Literal["geen", "wel"] | None
+    vergelijkingsgroep: Tekst
+    start: Startstand
+    kapitaal: Kapitaalkosten
+    zoek: Zoekinterval
+    variant: Schuldvariant
+    paden: dict[Literal["alle", *analyse.PADEN], dict[Literal[*analyse.WAARDERINGSVELDEN], list[Getal | None]]]
+    onderbouwing: dict[Pad, Onderbouwing]
+    oordeel: Oordeel
+
+    @field_validator("paden", "onderbouwing")
+    @classmethod
+    def volledig(cls, waarde, info):
+        if missend := {*analyse.PADEN, *(["alle"] if info.field_name == "paden" else [])} - waarde.keys():
+            raise ValueError(f"Deze paden ontbreken: {', '.join(sorted(missend))}")
+        return waarde
+
+
+class Grondslag(BaseModel):
+    """De grondslag zoals de server haar gaf, met het bewijs dat zij ongewijzigd terugkomt."""
+    tekst: str
+    bewijs: str
+
+
+class Waardering(BaseModel):
+    invoer: Waarderingsinvoer
+    basis: Grondslag
+
+    def reken(self, aandeel):
+        """(tekst van de grondslag, invoer, uitkomst) voor precies deze notering."""
+        basis = json.loads(self.basis.tekst) if hmac.compare_digest(self.basis.bewijs.encode(), _grondslagbewijs(self.basis.tekst).encode()) else {}
+        if (basis.get("notering") or {}).get("code") != aandeel["code"] or basis["notering"]["isin"] != aandeel["isin"]:
+            raise HTTPException(409, "Deze grondslag hoort niet bij deze notering. Er is niets bewaard.")
+        invoer = self.invoer.model_dump(mode="json")
+        return self.basis.tekst, invoer, analyse.waardeer(invoer, basis)
+
+
+def _grondslagbewijs(tekst):
+    return hmac.digest(os.environ["AIMM_API_KEY"].encode(), b"grondslag:" + tekst.encode(), "sha256").hex()
+
+
+def _grondslag(tekst):
+    return {"tekst": tekst, "bewijs": _grondslagbewijs(tekst)}
+
+
+@app.get("/api/v1/aandelen/{id}/waardering")
+def lees_waardering(id: int, code: str):
+    """De grondslag van nu en de bewaarde berekeningen. Leest alleen."""
+    with verbinding() as db:
+        uitkomsten = lees_gespreksbasis(db, id, code)[0]
+        aandeel, verdienkracht, prijs = (uitkomsten[k] for k in ("aandeel", "verdienkracht", "prijs"))
+        passend = prijs and prijs["basis"]["jaarcijfers"] == (verdienkracht or {}).get("opgehaald_op")
+        basis = analyse.waarderingsbasis(prijs if passend else None, verdienkracht)
+        return {"reden": basis.get("reden"), "bewaard": Waarderingen(db).lijst(aandeel["isin"], code),
+                "basis": None if "reden" in basis else _grondslag(json.dumps(basis, ensure_ascii=False, sort_keys=True))}
+
+
+@app.get("/api/v1/aandelen/{id}/waardering/{nummer}")
+def heropen_waardering(id: int, nummer: int, code: str):
+    """Een bewaarde berekening met haar eigen grondslag en de uitkomst van toen."""
+    with verbinding() as db:
+        rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
+    if not rij:
+        raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
+    return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"])}
+
+
+@app.post("/api/v1/aandelen/{id}/waardering/reken")
+def reken_waardering(id: int, code: str, waardering: Waardering):
+    with verbinding() as db:
+        aandeel = lees_notering(db, id, code)
+    return waardering.reken(aandeel)[2]
+
+
+@app.post("/api/v1/aandelen/{id}/waardering")
+def bewaar_waardering(id: int, code: str, waardering: Waardering):
+    with verbinding() as db:
+        aandeel = lees_notering(db, id, code)
+        basis, invoer, uitkomst = waardering.reken(aandeel)
+        opslag = Waarderingen(db)
+        nummer = opslag.bewaar(aandeel["isin"], code, basis, invoer, uitkomst)
+        return {"id": nummer, "uitkomst": uitkomst, "bewaard": opslag.lijst(aandeel["isin"], code)}
 
 
 def _bereken_prijs(db, id, isin, code, valuta):
