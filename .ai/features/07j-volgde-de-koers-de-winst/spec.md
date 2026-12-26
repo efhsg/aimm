@@ -48,11 +48,16 @@ het begin van de notering, **Bekijk bedragen** en Herkomst. Nieuw is:
 - **Grafiek.** De slotkoers als doorgetrokken lijn en het winstspoor als
   streeplijn, op een verhoudingsschaal: gelijke afstand is gelijk percentage.
   Het winstspoor verspringt op de dag dat een nieuwe jaarwinst bekend is. Het
-  vlak tussen beide lijnen is de verandering van de waardering. Waar het past,
-  staat in het vlak “koers liep voor op de winst” of “winst liep voor op de
-  koers”. Aan het lijneinde staat bij de koers het bedrag met koers / winst
+  vlak tussen beide lijnen is de verandering van de waardering. De legenda
+  noemt het “verschil in waardering sinds het begin”; in het vlak staat geen
+  tekst. Aan het lijneinde staat bij de koers het bedrag met koers / winst
   van nu, bij het winstspoor alleen de koers / winst van het begin. Het
   winstspoor krijgt geen bedrag: het is geen waarde en geen koersdoel.
+- **Aanwijzer.** De bestaande aanwijzer toont naast datum en koers ook
+  koers / winst van die dag, ook bij aanraken en met de pijltjes. Is
+  koers / winst die dag open, dan toont hij alleen datum en koers. Wat het
+  beeld betekent, staat in de leeszin en de legenda; aanwijzen is daarvoor
+  niet nodig.
 - **Verwijzing.** Eén vaste regel: de kaart vergelijkt met het begin en geeft
   geen oordeel over de hoogte van de prijs, met een link naar “Welke groei
   vraagt de koers?”.
@@ -69,7 +74,8 @@ het begin van de notering, **Bekijk bedragen** en Herkomst. Nieuw is:
 Een getal dat afgerond 0,0% is, telt als gelijk gebleven; de bouwer kiest de
 zin die dan klopt. De schetsen voor
 [1 jaar](../../../docs/ontwerp/prijs-07j/totalenergies-1-jaar.html) en
-[3 jaar](../../../docs/ontwerp/prijs-07j/totalenergies-3-jaar.html) tonen de vorm.
+[3 jaar](../../../docs/ontwerp/prijs-07j/totalenergies-3-jaar.html) tonen de vorm,
+met de aanwijzer op één dag als voorbeeld.
 
 ## Welke winst telt
 
@@ -124,7 +130,9 @@ telt niet. Geen regels per onderneming.
 
 Niet in deze stap: koers / winst van toen en nu op de gemiddelde winst, de
 waarde per aandeel als lijn, percentages op de periodeknoppen, een andere
-beginperiode dan één jaar en een oordeel over duur of goedkoop.
+beginperiode dan één jaar, perioden korter dan één jaar en een oordeel over
+duur of goedkoop. Binnen een jaar verandert de
+jaarwinst niet; de kaart zou dan alleen de wisselkoers en de waardering tonen.
 
 ## Bronproef
 
@@ -181,13 +189,15 @@ jaarwinst bekend. De splitsing blijft dan open; het bouwverslag noemt de reden.
    5,78 USD over 2025, met beide wisselkoersen. De drie veranderingen
    vermenigvuldigen tot de koersverandering.
 3. Kies 3 jaar. Het winstspoor verspringt drie keer, telkens in het voorjaar.
-   Het vlak draagt waar het past “koers liep voor op de winst” en “winst liep
-   voor op de koers”. Bij het winstspoor staat geen bedrag.
+   In het vlak staat geen tekst; de legenda noemt het “verschil in waardering
+   sinds het begin”. Bij het winstspoor staat geen bedrag. Wijs een dag aan:
+   ik zie de datum, de koers en koers / winst van die dag.
 4. Kies 5 jaar en 10 jaar. De koerslijn en de verandering blijven staan. De
    splitsing is open met de reden.
 5. Open Ahold Delhaize (`AD.AS`). Er staat geen wisselkoers. Open een bank.
    De kaart werkt daar ook.
-6. Bekijk de kaart op een telefoon en zonder kleur. Open “Bespreek deze kaart”
+6. Bekijk de kaart op een telefoon en zonder kleur. Aanraken toont dezelfde
+   aanwijzer. Open “Bespreek deze kaart”
    en controleer dat het gesprek dezelfde drie getallen en dezelfde leeszin kent.
 7. Controleer de plaats van 07j in de roadmap en dat de kaart nergens zegt of
    het aandeel duur of goedkoop is.
