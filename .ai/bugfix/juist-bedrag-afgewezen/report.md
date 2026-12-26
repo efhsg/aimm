@@ -146,3 +146,40 @@ Er is geen automatische test bijgekomen. De proef is niet in de browser gedaan.
 - Vier juiste verwijzingen in andere gesprekken blijven afgewezen: *Daalt het aantal aandelen in 2026 verder onder ≈ 905,6 miljoen
   aandelen, dan …*. Bij drie noemt de zin het jaar van het cijfer niet; bij de vierde staat *van 2025* vóór het getal, naast 2026.
 - Ook afgewezen, door een andere regel: *De winst steeg naar 3,00 USD per aandeel*, waar het getal het begrip in tweeën deelt.
+
+### Herstel na review 1
+
+Dit deel vervangt hierboven de regels, de tellingen en de open punten waar die afwijken.
+
+**Beslissing.** Een zin als *Sinds 2021 daalde de groepswinst naar [18.119 miljoen USD] in 2025* blijft afgewezen, hoewel zij juist is: zij heeft
+dezelfde vorm als het onjuiste *In 2021 lag de groepswinst met [18.119 miljoen USD] boven 2025*.
+
+**Gedeelde aanname.** De eerste versie leidde uit plaats, komma's en aantal woorden af bij welk getal een jaar of begrip hoort. Dat is opnieuw
+zinnen lezen, en elke vorm had een tegenvoorbeeld. `losVan` en `directNa` zijn vervallen. Nu mag alleen een feit uit het pakket de
+volgorderegel van D4.3 opzijzetten; plaats kan dat hooguit verder beperken.
+
+| Bevinding | Regel nu | Uitslag |
+|---|---|---|
+| R1-F1 | Alleen een jaar waarvoor AIMM dit begrip niet kent, zoals 2026, verliest zijn voorrang. Dan moet het eigen jaar direct naast het getal staan, en erna alleen bij het laatste getal van de zin. | Beide links afgewezen, ook met 2026 in plaats van 2024 |
+| R1-F2 | Een begrip na het getal vervalt alleen als AIMM het uitsluitend in een andere maat kent, zoals aandelen of miljoenen naast 3,00 USD, en het niet direct naast het getal staat. | 3,00 USD afgewezen; R2 blijft bevestigd |
+| R1-F3 | Een bedrag tussen haakjes vóór de min is een deel van de aftrekking. Alleen een toelichting achter een ander bedrag wordt overgeslagen. Een bedrag als toelichting bij een jaartal telt niet. | 3.591 afgewezen, 18.119 bevestigd, ook bij (a − b) − c |
+
+**Bewijs.** Startversie en nieuwe versie naast elkaar, op dezelfde manier als hierboven:
+
+| Proef | Uitkomst |
+|---|---|
+| Alle tien opgeslagen antwoorden met cijferverwijzingen | 99 naar 103 van 106 bevestigd; niets nieuw afgewezen. Shell 23 van 23. De vierde is *in 2026 verder onder het niveau van 2025 van ≈ 905,6 miljoen aandelen* (AD.AS). |
+| 54 zinnen: R1–R3, alle regels uit *Afgewezen blijft*, de links van de proefdienst, de drie bevindingen, beide zinnen van de monitor en varianten | Alle met de verwachte uitslag |
+| Links in die antwoorden vervangen door een ander jaar of begrip | 14 extra bevestigingen, alle in de zinnen van R2 en R3. Geen daarvan noemt een ander begrip of jaar dan het cijfer. |
+| Elk cijfer uit de vier pakketten met zijn eigen naam en jaar | Geen verschil |
+
+Typecontrole en architectuurcontrole slagen. Er is geen automatische test bijgekomen en geen browserproef gedaan.
+
+**Open**
+
+- Van de verwante gevallen blijven de twee zinnen bij R1 afgewezen (zie Beslissing). *Van … naar [18.119 miljoen USD], terwijl de
+  netto-omzet steeg* blijft dat ook: beide begrippen staan in miljoenen USD, net als bij een verkeerd begrip in R1-F2.
+- Drie verwijzingen in de opgeslagen antwoorden blijven afgewezen (AD.AS, NKE.US, GPC.US): *Daalt het aantal in 2026 verder onder
+  [≈ 905,6 miljoen aandelen]*. De zin noemt het jaar van het cijfer niet, dus de lezer ziet niet dat het om 2025 gaat.
+- *In 2026 komt de groepswinst met [18.119 miljoen USD → 2025] boven 2025* wordt bevestigd. Deze vorm is gelijk aan R1; het bewijsblok
+  toont dat het bedrag van 2025 is.
