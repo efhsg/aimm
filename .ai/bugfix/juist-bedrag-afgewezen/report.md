@@ -1,0 +1,106 @@
+# De dialoog wijst een juist bedrag af om wat ernaast staat
+
+## Symptoom
+
+In het gesprek *Groei van omzet tot winst* bij Shell PLC (SHELL.AS, vijf jaar, 2021–2025) staat bij drie
+bedragen *niet te controleren*. Elk bedrag is gelijk aan het vastgelegde cijfer waar de specialist naar verwees.
+De belegger leest twijfel over cijfers die vaststaan en kan op die plek het bewijs niet openen.
+
+De drie beurten bevatten 23 cijferverwijzingen. Twintig zijn bevestigd, drie afgewezen, alle drie onterecht.
+Dezelfde drie verwijzingen zijn elders in hetzelfde antwoord wel bevestigd. De afwijzing komt dus uit de zin, niet uit het cijfer.
+
+Stand: `main` op 26 december 2026. De beslissing staat alleen in
+[uitspraak.ts](../../../frontend/app/dialoog/uitspraak.ts), ongewijzigd sinds `41cdf51`.
+
+## Reproductie
+
+De opgeslagen antwoorden zijn nagespeeld met de onveranderde regels: het antwoord gelezen zoals `leesAntwoord`
+dat doet en per vindplaats `afwijkendeWeergave` aangeroepen met de `verwijzingen` van de beurt. Dat gaf precies
+de drie afwijzingen van het scherm, met dezelfde woorden. Er is geen beurt verstuurd.
+
+| | Zin in het antwoord | De verwijzing wijst naar | Uitslag nu |
+|---|---|---|---|
+| R1 · beurt 1 | Komt de groepswinst in 2026 boven de `[20.630 miljoen USD](aimm:423f-24)` van 2021, dan is de daling sinds dat jaar volledig goedgemaakt. | Groepswinst 2021 · 20.630 miljoen USD | de verwijzing gaat over 2021, hier staat een ander jaar of een andere periode |
+| R2 · beurt 1 | Tegelijk steeg de winst per aandeel van `[2,57 USD](aimm:423f-25)` naar `[3,00 USD](aimm:423f-9)`, dankzij het lagere aantal aandelen. | Winst per aandeel 2025 · 3,00 USD | de verwijzing gaat over Winst per aandeel, hier staat een ander begrip |
+| R3 · beurt 2 | Het totale verschil bedraagt `[27.582 miljoen USD](aimm:423f-7)` − `[18.119 miljoen USD](aimm:423f-8)` = **9.463 miljoen USD**. | Groepswinst 2025 · 18.119 miljoen USD | AIMM legde 18.119 miljoen USD vast |
+
+**Verwacht:** alle drie bevestigd, met het bewijs van dat cijfer te openen. In R2 is 2,57 USD al bevestigd, in R3 27.582 miljoen USD.
+
+## Oorzaak
+
+**R1 — het jaar vóór het getal wint altijd.** `weerlegd` geeft een getal wat er sinds het vorige getal staat.
+Alleen als daar niets staat, telt wat volgt. Hier staat 2026 ervoor, dus *van 2021* direct na het bedrag telt niet mee.
+Dit is een bewuste, voorzichtige regel. Het [bouwverslag van D4.3](../../features/.archive/d4-3-cijferverwijzingen/implementation/report.md#open)
+noemt hem onder *Soms te streng*: “een ander jaar vóór het getal dan erna”. De code doet wat is afgesproken; de uitkomst voor de belegger is onjuist.
+
+**R2 — een begrip na het tweede getal verdringt het begrip van de zin.** *Winst per aandeel* is aan 2,57 USD gegeven.
+Voor 3,00 USD blijft alleen *aantal aandelen* uit de bijzin over, en dat telt als zijn begrip. Wat bij het vorige getal
+hoort, geldt pas als er niets volgt. Dit is dezelfde bewuste regel; dit gevolg staat niet bij de bekende kosten.
+
+**R3 — het minteken van een aftrekking telt als teken van het bedrag.** `ontleed` zoekt een teken in de tekens vlak
+vóór de verwijzing en staat daar één spatie toe. Wat vóór het teken staat, weegt niet mee. Dit is een fout:
+
+- De [spec van D4.3](../../features/.archive/d4-3-cijferverwijzingen/spec.md) staat toe dat een eigen berekening van de specialist verwijst naar de gebruikte invoer.
+- De opmerking boven de regel zegt dat een min met een spatie een gedachtestreep is. De regel doet dat niet.
+- `inBerekening` in hetzelfde bestand herkent ` − ` tussen bedragen wel als berekening, maar alleen voor het begrip en pas ná de controle van het teken.
+- D4.3 bewees berekeningen met een deling (`2.264 / 2,50`). Alleen bij een aftrekking is het bewerkingsteken ook een teken van een getal.
+
+**De gedeelde keuze.** AIMM leest geen zinnen; alleen volgorde beslist. Die grens koos de herziening na review 4 van D4.3
+bewust, omdat elke taalregel een nieuw gat gaf. De voorrang is daarbij hard gemaakt: vóór gaat boven na, na boven het
+vorige getal, en het teken kijkt niet verder dan één plek terug. Een herstel hoort die grens te houden: geen woordenlijst.
+
+**De server doet niet mee.** [vraag.py](../../../backend/aimm/duiding/vraag.py) beoordeelt geen cijferverwijzingen.
+Zij leest een antwoord alleen om te toetsen of een citaat er woordelijk in staat. Die regel (`_TEKEN`) en de selectie in
+[antwoord.tsx](../../../frontend/app/dialoog/antwoord.tsx) lezen ` − ` vóór een getal ook als teken. Het gevolg is dat een
+citaat dat bij 18.119 begint het minteken meeneemt. Dat is juist en hoeft niet te veranderen.
+
+## Verwante gevallen
+
+Nagespeeld met dezelfde cijfers van Shell. De links staan hier als tekst tussen haken.
+
+| Oorzaak | Zin | Uitslag nu | Oordeel |
+|---|---|---|---|
+| R1 | Sinds 2021 daalde de groepswinst naar [18.119 miljoen USD] in 2025. | afgewezen: ander jaar | onterecht |
+| R1 | Vergeleken met 2021 is de groepswinst van [18.119 miljoen USD] over 2025 lager. | afgewezen: ander jaar | onterecht |
+| R2 | … van [2,57 USD] naar [3,00 USD], terwijl de groepswinst daalde. | 3,00 USD afgewezen: ander begrip | onterecht |
+| R3 | [27.582 miljoen USD] - [18.119 miljoen USD], ook met – en met een eerste bedrag zonder link | tweede bedrag afgewezen | onterecht |
+| R3 | [20.630 miljoen USD] − [3.591 miljoen USD], link naar Saldo van rente en dividend 2021 · -3.591 miljoen USD | bevestigd | onterecht bevestigd: de aftrekking levert het teken dat bij het bedrag ontbreekt |
+| R3 | De groepswinst kwam – [18.119 miljoen USD] in 2025 – lager uit. | afgewezen | de gedachtestreep uit de opmerking; mag afgewezen blijven |
+
+*Dankzij het lagere aantal aandelen steeg de winst per aandeel van [2,57 USD] naar [3,00 USD]* wijst beide bedragen af.
+Dat zijn twee begrippen vóór één getal, een grens die D4.3 al noemt. Zij valt buiten dit herstel.
+
+**Doorwerking.** De toevoeging gaat mee in de kopie van [D4.4](../../features/d4-4-antwoord-meenemen/spec.md) en telt mee in
+[D4.5](../../features/d4-5-gesprek-overzien/spec.md) en [D4.6](../../features/d4-6-twijfel-naast-het-getal/spec.md).
+De bronproef van D4.6 beschrijft deze drie toevoegingen en vervalt op dat punt na herstel.
+
+## Controle op herstel
+
+- **Bevestigd na herstel.** R1, R2 en R3. Het Shell-gesprek toont 23 van 23 verwijzingen als gecontroleerd getal.
+  De onterechte afwijzingen uit Verwante gevallen volgen hun oorzaak.
+- **Afgewezen blijft** elke regel hieronder, met de cijfers van Shell. Vandaag zijn ze allemaal afgewezen.
+
+  | Zin | Waarom |
+  |---|---|
+  | Komt de groepswinst in 2026 boven de [18.119 miljoen USD → 2025] van 2021, dan … | het jaar erna spreekt tegen |
+  | In 2024 was de groepswinst [18.119 → 2025], in 2025 [16.521 → 2024]. Ook met *en in 2025*. | verwisselde jaren, beide |
+  | In 2021 was de winst per aandeel [3,00 USD → 2025], hoger dan in 2025 verwacht. | het jaar ervoor spreekt tegen |
+  | De winst per aandeel was [2,57 USD] tegenover [3,00 USD → winst per aandeel] dividend per aandeel. | begrip direct na het getal |
+  | Dat is [17.837 → winst voor aandeelhouders] voor de groepswinst en [18.119 → groepswinst] voor de winst voor aandeelhouders. | verwisselde begrippen, beide |
+  | De groepswinst veranderde in 2021–2025 met [12,2% → −12,2%]. | teken ontbreekt |
+  | De groepswinst was in 2025 −[18.119 miljoen USD], ook met een spatie na de min. | positief bedrag als negatief getoond |
+
+- **De vijf foute links van de proefdienst** ([README](../../../README.md), AD.AS) blijven afgewezen en de twee goede bevestigd.
+  Met de cijfers van Shell geven dezelfde zinnen vandaag die uitkomst. De vijfde, `aimm:inkoopprijs`, is geen
+  cijferverwijzing; `antwoord.tsx` wijst haar af en deze regels raken haar niet.
+- **Het spiegelbeeld van R3** hoort na herstel afgewezen te zijn: 3.591 staat er zonder zijn minteken.
+- **Geen woordenlijst.** Het herstel gebruikt alleen plaats, leestekens of gegevens uit het pakket. Lukt R1 of R2 niet
+  zonder een regel uit de tabel goed te keuren, dan blijft die afwijzing staan en meldt het verslag dat. R3 is hoe dan ook te herstellen.
+- De citaatregels in `vraag.py` en `antwoord.tsx` blijven gelijk.
+- Geen automatische test, tenzij de bouwer een ernstig risico ziet dat deze proef mist.
+
+## Onzeker
+
+- De proef gebruikte de begrippen uit de `verwijzingen` van de beurt. Het scherm voegt de vastgelegde gegevens van de
+  basis toe. De uitkomst was gelijk aan het scherm, dus dat verschil speelde hier niet.
+- Hoe vaak deze zinsvormen in andere gesprekken voorkomen, is niet gemeten. Alleen dit gesprek is nagespeeld.
