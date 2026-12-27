@@ -1,6 +1,6 @@
 # Mijn aandelen compact
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
