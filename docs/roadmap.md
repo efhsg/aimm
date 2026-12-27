@@ -79,14 +79,16 @@ Bij Shell Amsterdam loopt de koerslijn over de ISIN-wissel van 31 januari 2022 t
 De [liveproef van 27 december 2026](../.ai/bugfix/.archive/shell-lange-lijn-wacht-op-firds/report.md) bevestigt over tien jaar een stijging van 75,9% vanaf 26,04 EUR tot de slotkoers van 24 december 2026, zonder dividend.
 De lijn loopt door als de winst per aandeel over hetzelfde jaar
 in de verslagen vóór en na de wissel gelijk is en elk oud aandeel één nieuw aandeel werd. Bij een andere of onbekende verhouding,
-zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe als bewijs voor de aandeleneenheid.
+zoals bij ASML in 2012, blijft zij afgekapt.
+
+[07l · Winst vóór ESEF](../.ai/features/07l-winst-voor-esef/spec.md) is in concept. Erwin staat SEC/XBRL bij dezelfde grondslag ook toe voor historische winst per aandeel. Bij Shell kan de vijfjaarskaart zo het verlies over 2020 tonen.
 
 ## Volgorde
 
 1. Na [07k](../.ai/features/.archive/07k-koers-over-een-isin-wissel/report.md) staat geen bugfixrapport meer open.
    De [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) is hersteld.
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
-   Claude als keuze in de dialoog heeft nog geen spec.
+   Eerst 07l. Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
