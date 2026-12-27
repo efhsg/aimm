@@ -2,8 +2,10 @@
 .kaart section { margin-bottom: var(--s6); }
 .kaart > section:last-child { margin-bottom: 0; }
 .naast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s8); }
+/* De eigen naam van een berekening kan een lang woord zijn. */
+.kaart p { overflow-wrap: anywhere; }
 .oud { opacity: 0.55; }
-.knoppen { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.knoppen { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; }
 .knoppen select { max-width: 100%; min-width: 0; }
 
 .balken { list-style: none; padding: 0; margin-bottom: var(--s2); }
