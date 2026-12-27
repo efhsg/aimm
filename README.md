@@ -402,7 +402,8 @@ De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer 
 Staat de uitleg bij een ander cijfer, dan noemt de kaart dat cijfer met `uit`; zijn uitleg en voorbehoud gaan dan mee.
 
 De browser stuurt alleen verwijzingen. De API vraagt het gesprekspakket bij de vastgelegde cijfers op bij Rapportage
-([gesprekspakket.ts](frontend/pages/api/gesprekspakket.ts)) en toetst elk cijfer daaraan. Voorvertoning en verzending hebben dus ook de webcontainer nodig.
+([gesprekspakket.ts](frontend/pages/api/gesprekspakket.ts)) en toetst elk cijfer daaraan. Rapportage geeft daarbij ook de
+tekst van de eerdere antwoorden zoals het scherm die toont; daaraan toetst de API een citaat. Voorvertoning en verzending hebben dus ook de webcontainer nodig.
 
 Een getal in een antwoord is te controleren via een link die AIMM meegeeft. [verwijzing.py](backend/aimm/duiding/verwijzing.py) maakt per beurt de lijst met
 links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt pas actief als zij in die lijst staat, de vastgelegde uitkomst haar bevestigt

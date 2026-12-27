@@ -1,13 +1,11 @@
 """De vraag uit de editor als Markdown, met gecontroleerde verwijzingen.
 
 Een citaat, een cijfer en een aanname houden in de modelinvoer hun afzender en status. Een citaat telt alleen als het
-letterlijk in het antwoord van de genoemde beurt staat, een cijfer alleen bij de cijfers en periode van deze beurt.
+letterlijk staat in het antwoord van de genoemde beurt, zoals het scherm dat toont, een cijfer alleen bij de cijfers en periode van deze beurt.
 """
 
 import re
 from dataclasses import dataclass
-
-from markdown_it import MarkdownIt
 
 
 class Opdrachtfout(ValueError):
@@ -17,7 +15,8 @@ class Opdrachtfout(ValueError):
 @dataclass(frozen=True)
 class Bronnen:
     """Waarnaar een vraag mag verwijzen. `beurten`: per id de voltooide of afgebroken beurten van dit gesprek met `nummer`,
-    `rol`, `antwoord` en `historie` (rust op andere cijfers of een andere periode). `cijfers`: per id de betekenis volgens
+    `rol`, `gelezen` (het antwoord zoals het scherm het toont, volgens Rapportage) en `historie` (rust op andere cijfers of een
+    andere periode). `cijfers`: per id de betekenis volgens
     Rapportage bij de cijfers met kenmerk `basis` over `periode` jaar."""
     beurten: dict
     cijfers: dict
@@ -103,7 +102,7 @@ class _Vertaling:
         beurt = self.bronnen.beurten.get(citaat["beurt"])
         if not beurt or (beurt["nummer"], beurt["rol"]) != (citaat["nummer"], citaat["rol"]):
             raise Opdrachtfout("Een citaat verwijst naar een beurt die niet in dit gesprek staat. Verwijder het of citeer opnieuw.")
-        if not _staat_in(citaat["passage"], beurt["antwoord"]):
+        if not _staat_in(citaat["passage"], beurt["gelezen"]):
             raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Citeer opnieuw, met hele woorden en getallen en een teken als ≈ of −, of verwijder het.")
         self.verwijst = True
         historie = " Historie: dat antwoord berustte op andere cijfers of een andere periode dan dit bericht." if beurt["historie"] else ""
@@ -131,39 +130,6 @@ class _Vertaling:
 
 # ------------------------------------------------------------ een passage in een antwoord
 
-_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
-
-
-def _gelezen(antwoord):
-    """Het antwoord zoals de belegger het leest: zonder opmaak en zonder doorgehaalde tekst, met elk ander teken en een |
-    tussen de cellen van een tabel. Een spatie staat binnen een alinea, punt of cel; daartussen staat een nieuwe regel."""
-    delen = []
-    for deel in _MARKDOWN.parse(antwoord):
-        if deel.type == "inline":
-            delen.append(_leesbaar(deel.children))
-        elif deel.type in ("fence", "code_block"):
-            delen.append(deel.content)
-        elif deel.type in ("td_close", "th_close"):
-            delen.append("|")
-        elif deel.type == "tr_close":
-            delen.pop()
-    return "\n".join(" ".join(deel.split()) for deel in delen)
-
-
-def _leesbaar(delen):
-    tekst, doorgehaald = "", 0
-    for deel in delen:
-        if deel.tag == "s":
-            doorgehaald += deel.nesting
-        elif doorgehaald:
-            continue
-        elif deel.type == "image":  # het scherm toont de beschrijving als platte tekst, dus zonder doorhaling
-            tekst += _leesbaar([d for d in deel.children if d.tag != "s"])
-        else:
-            tekst += " " if deel.type in ("softbreak", "hardbreak") else deel.content
-    return tekst
-
-
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 # valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
 # duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
@@ -183,14 +149,24 @@ def _in_getal(tekst, plek):
     return bool(_GROEP.match(tekst, plek) and _GROEPEN.search(tekst[:plek])) if plek >= 0 else False
 
 
-def _staat_in(passage, antwoord):
-    """Of de passage woordelijk in het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een regel die
-    met een streepje begint, is een punt uit een lijst of een tekst waarin dat streepje zelf staat."""
-    tekst = _gelezen(antwoord)
-    for kern in (passage.split(), re.sub(r"^- ", "", passage, flags=re.M).split()):
-        for plek in re.finditer(rf"(?=({r'\s+'.join(map(re.escape, kern))}))", tekst) if kern else ():
+_PUNT = "\x01"  # waar in de gelezen tekst een lijstpunt begint; frontend/app/dialoog/antwoord.tsx zet het teken
+
+
+def _staat_in(passage, tekst):
+    """Of de passage woordelijk in de tekst van het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een
+    streepje vooraan een regel staat zelf in de tekst of hoort bij een lijstpunt. Eén los punt vooraan heeft er in een citaat geen:
+    dat zou een minteken lijken."""
+    regels = []
+    for regel in passage.split("\n"):
+        punt = regel.startswith("- ") and regel[2:].strip()
+        if woorden := (punt or regel).split():
+            regels.append((rf"[-{_PUNT}]\s+" if punt else "") + r"\s+".join(map(re.escape, woorden)))
+    if regels:
+        for plek in re.finditer(rf"(?=({r'\s+'.join(regels)}))", tekst):
             begin, eind = plek.span(1)
-            voor = tekst[:begin]
+            voor, stuk = tekst[:begin], plek[1]
+            if stuk.startswith(_PUNT) and stuk.count(_PUNT) == 1:
+                continue
             if not (_BEGRENST.search(voor) or _GETAL.match(tekst, begin) and _TEKEN.search(voor) or _VERVOLG.match(tekst, eind)
                     or _in_getal(tekst, begin - 1) or _in_getal(tekst, eind)):
                 return True
