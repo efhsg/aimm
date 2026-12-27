@@ -1,6 +1,6 @@
 # Verdienkracht — cijfers eerst
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
 
 ## Resultaat
 
@@ -67,7 +67,10 @@ Direct onder de tabbladen van Verdienkracht staat één rij.
 | Net opgehaald | De ophaalkaart van nu, met "Bijgewerkt: … gewijzigd" en de lijst, of "Opnieuw opgehaald: uitkomsten ongewijzigd". |
 | Fout, geen verbinding of een verwacht jaarverslag dat uitblijft | De melding van nu, boven de tegels. |
 
-De zin "Het kan eerder beschikbaar zijn" vervalt; "uiterlijk" zegt hetzelfde.
+Zijn er minder boekjaren dan gekozen, dan blijft "Geen eerdere boekjaren beschikbaar"
+bij de jaren staan. Is een verslag over het verwachte boekjaar uitgesloten, dan blijft
+de link naar de reden onder "Niet in de vergelijking" bij de melding over dat verslag.
+Alleen de zin "Het kan eerder beschikbaar zijn" vervalt.
 
 ### Tegels
 
@@ -86,19 +89,19 @@ een open gesprek.
 |---|---|
 | Naam en link | "Winst per aandeel". De link "Groei per aandeel ›" gaat naar "Komt de groei bij mij als aandeelhouder aan?". |
 | Getal | De groei van de winst per aandeel zoals op die kaart: **+16,7%**, met `≈` als de kaart die toont. Daaronder de jaren van die kaart: "2021 → 2025". Toont de kaart woorden in plaats van een percentage, dan staan die woorden er. |
-| Beeld | Twee staven vanuit dezelfde nullijn: "het bedrijf" voor de winst voor aandeelhouders en "per aandeel". Elke staaf draagt haar percentage. Een daling loopt omlaag en heeft een gestreepte omtrek. Is een van beide open, dan valt het beeld weg. |
+| Beeld | Twee staven vanuit dezelfde nullijn: "het bedrijf" voor de winst voor aandeelhouders en "per aandeel". Elke staaf draagt haar percentage. Een daling ligt gearceerd onder de nullijn. Is een van beide open, dan valt het beeld weg. |
 | Vergelijking | De conclusie van de kaart, in dezelfde woorden. |
-| Status | De verandering van het aantal aandelen met de herkomst van de kaart: "Aantal aandelen ≈ −24,0% · ≈ afgeleid, gemiddeld over het jaar". Staat de verandering niet vast, dan alleen de regel van de kaart. |
+| Status | De verandering van het aantal aandelen met de herkomst van de kaart: "Aantal aandelen ≈ −24,0% · ≈ afgeleid, gemiddeld over het jaar". Staat de verandering niet vast, dan vervalt het percentage van het aantal aandelen en blijft de herkomstregel. Meldt de kaart ongelijke boekjaren, dan staat er ook "beperkt vergelijkbaar" met het aantal weken per boekjaar. |
 
 **Resultaat tegenover rente**
 
 | Regel | Inhoud |
 |---|---|
 | Naam en link | "Resultaat tegenover rente". De link "Rente en kas per jaar ›" gaat naar "Kan het bedrijf een klap aan?". |
-| Getal | Hoeveel keer het resultaat de rente dekt in het nieuwste jaar van die kaart, genoteerd zoals in haar beeld: **5,9×**. Daaronder het jaar. Bij verlies staat er "Verlies". Is de uitkomst open, dan staat er "Ontbreekt" met de reden van de kaart. |
-| Beeld | Eén staaf per jaar van die kaart. Het nieuwste jaar is donker. Een verliesjaar loopt omlaag met een gestreepte omtrek. Een jaar zonder uitkomst heeft geen staaf. |
-| Vergelijking | De twee zinnen waarmee de kaart opent, in dezelfde woorden. |
-| Status | "Bedrijfsresultaat afgeleid volgens AIMM" als dat voor het getal geldt, en de jaren van het beeld: "2019–2025, alle beschikbare jaren". |
+| Getal | Hoeveel keer het resultaat de rente dekt in het nieuwste jaar van die kaart, bijvoorbeeld **5,9×**. Behoud ≈ bij een schatting. Schrijf een grens vóór het getal als "minstens" of "hoogstens", bijvoorbeeld **minstens 2,4×**. Daaronder het jaar. Bij verlies staat er "Verlies". Is de uitkomst open, dan staat de reden van de kaart één keer onder "Ontbreekt". |
+| Beeld | Eén plaats per jaar van de kaart. De dekkingscijfers delen één schaal. Het nieuwste jaar is donker. Bij een grens blijft de vulling lichter en is de rand gestreept, ook in het nieuwste jaar. Het `aria-label` noemt bij dat jaar "minstens" of "hoogstens". Een verliesjaar krijgt een vaste korte, gearceerde staaf onder de nullijn en "verlies" bij dat jaar in het `aria-label`. Een open jaar blijft leeg. Bij minder dan twee bekende jaren (inclusief verliesjaren) vervallen het beeld en de jarenreeks in de status. |
+| Vergelijking | Altijd beide openingszinnen van de kaart, in dezelfde woorden. |
+| Status | "Bedrijfsresultaat afgeleid volgens AIMM" als dat voor het getal geldt, en de jaren van het beeld: "2019–2025, alle beschikbare jaren". Bij een grens of ≈ in het getal staat hier één keer kort waarom de kaart alleen een grens geeft of de dekking als geschat aanduidt. |
 
 De keuze voor 5 of 10 jaar verandert de tegel *Resultaat tegenover rente* niet. De
 kaart toont alle beschikbare jaren; de tegel volgt haar.
@@ -122,13 +125,13 @@ Ontbrekend is geen nul. Wat vaststaat, blijft staan.
 | Situatie | Wat ik zie | Voorbeeld in de broncache |
 |---|---|---|
 | De kaart van een nieuwe tegel ontbreekt | De tegel ontbreekt. De andere blijven. | Niet gezien bij een onderneming |
-| De rente van het nieuwste jaar is open | "Ontbreekt" met de reden, één keer. De zin over de kas blijft. | Nike, TotalEnergies |
+| De rentedekking van het nieuwste jaar is open | Onder "Ontbreekt" staat de reden. Beide zinnen blijven, ook wat bekend is over eerdere jaren. | Nike, TotalEnergies |
 | De kas of wat vervalt is open | Het getal blijft. De zin van de kaart zegt dat het open is. | Genuine Parts |
 | Het resultaat tegenover rente heeft alleen een grens | Het getal draagt de grens van de kaart. | Sligro 2024: minstens 2,4 keer |
-| Het aantal aandelen is open of een bovengrens | Getal en beeld blijven. Vergelijking en status noemen wat open is. | TotalEnergies, Sligro |
+| Het aantal aandelen is open of een bovengrens | Getal en beeld blijven. De vergelijking zegt wat open is. De status toont de herkomstregel van de kaart. | TotalEnergies, Sligro |
 | De kaart beslaat minder jaren dan de gekozen periode | De tegel toont de jaren van de kaart. | Sligro: 2021 → 2024 |
 | Beide groeicijfers zijn een daling | Beide staven lopen omlaag. | Nike, Genuine Parts |
-| Eén jaar steekt ver boven de rest uit | De staven houden één schaal. Het getal en de zin dragen de conclusie. | Micron 2026: 937,2 keer |
+| Eén jaar steekt ver boven de rest uit | De dekkingscijfers houden één schaal. Het getal en de zin dragen de conclusie. | Micron 2026: 937,2 keer |
 | Bank of verzekeraar | Geen tegels en geen regel voor het kwaliteitsoordeel, zoals nu. Kop en rij hebben de nieuwe vorm. | Bank of America |
 | Geen analyse | De melding van nu. | Alibaba in de ontwikkelomgeving |
 
@@ -179,12 +182,13 @@ Open **Verdienkracht** bij vijf jaar, in een venster van 1280 × 900.
 2. **Shell, bestaande tegels.** Ze tonen **10,3%**, **9,5%**, **≈ 105,0%** en
    **≈ 16.507** miljoen USD, met dezelfde vergelijking en status als vóór deze stap.
 3. **Shell, winst per aandeel.** De tegel toont **+16,7%** en "2021 → 2025". De staaf
-   "per aandeel" loopt omhoog met +16,7%; "het bedrijf" loopt omlaag met −11,3% en een
-   gestreepte omtrek. De zin is "De winst van het bedrijf daalde. De winst per aandeel
+   "per aandeel" loopt omhoog met +16,7%. De staaf "het bedrijf" ligt met −11,3%
+   gearceerd onder de nullijn. De zin is "De winst van het bedrijf daalde. De winst per aandeel
    steeg alleen doordat er minder aandelen zijn." De status is "Aantal aandelen ≈ −24,0% ·
    ≈ afgeleid, gemiddeld over het jaar". De link opent de kaart.
 4. **Shell, resultaat tegenover rente.** De tegel toont **5,9×** en "2025". Het beeld
-   heeft zeven jaren; 2020 loopt omlaag met een gestreepte omtrek. De zinnen zijn die uit
+   heeft zeven jaren. De korte staaf voor 2020 ligt gearceerd onder de nullijn.
+   Het `aria-label` noemt 2020 een verliesjaar. De zinnen zijn die uit
    de [bronproef](#bronproef). Bij tien jaar blijft deze tegel gelijk.
 5. **Shell, gesprek.** Onder de tegels staat één regel voor het kwaliteitsoordeel.
    **Bespreek de kerncijfers** toont drie kaarten boven het schrijfveld. Ik verstuur niets.
@@ -192,16 +196,22 @@ Open **Verdienkracht** bij vijf jaar, in een venster van 1280 × 900.
    daarna de uitslag. De tegels tonen intussen de cijfers van 27 december.
 7. **Ahold Delhaize.** De vijfde tegel toont **+15,2%**, met "het bedrijf" op +0,8%. De
    zesde toont **4,3×**. De zinnen zijn die uit de bronproef.
-8. **Nike.** De vijfde tegel toont **−44,0%**; beide staven lopen omlaag. De zesde toont
-   "Ontbreekt" met de reden één keer, en de zin over de kas: 1,14 tot 3,64 keer.
+8. **Nike.** De vijfde tegel toont **−44,0%**. Beide staven liggen gearceerd onder de nullijn. De zesde toont
+   "Ontbreekt" met de reden één keer en beide zinnen uit de bronproef. Het beeld en de
+   jarenreeks in de status ontbreken.
 9. **TotalEnergies en Sligro.** Bij TotalEnergies noemen vergelijking en status de
-   bovengrens van het aantal aandelen. Bij Sligro staat "2021 → 2024" en draagt de zesde
-   tegel de grens "minstens".
+   bovengrens van het aantal aandelen. De zesde tegel noemt het verlies in 2020 en de
+   open jaren 2021–2024. Bij Sligro staat "2021 → 2024" en toont de zesde tegel
+   **minstens 2,4×**. De status vermeldt dat het verslag alleen de totale financieringslasten
+   meldt. De staven voor 2023 en 2024 hebben een lichte vulling en een gestreepte rand.
+   Het `aria-label` noemt voor 2023 minstens 0,9 keer en voor 2024 minstens 2,4 keer.
 10. **Bank of America.** Kop en rij hebben de nieuwe vorm. Er staan geen tegels en geen
     regel voor het kwaliteitsoordeel.
 11. **Prijs en Beslissing.** De kop heeft de nieuwe vorm. De inhoud is gelijk.
 12. **Smal en donker.** Bekijk Shell op een telefoon, in donker en met het gesprek open.
     Elke tegel toont al haar regels.
+13. **Disney.** Bij **+227,3%** staat in de status dat de boekjaren beperkt vergelijkbaar
+    zijn. De kaart en de tegel vermelden beide dat 2026 53 weken telt.
 
 Vergelijk bij Shell, Ahold Delhaize en Nike elk getal in de twee nieuwe tegels met de
 kaart waar de link heen gaat.

@@ -4,7 +4,7 @@ Hoort bij de [spec](spec.md). Het ontwerp is op 27 december 2026 met Erwin op he
 gemaakt, met de cijfers van Shell over 2021–2025 zoals ze die dag op het scherm stonden.
 De [schets](../../../docs/ontwerp/verdienkracht-cijfers-eerst/shell-5jaar.html) toont het
 eerste scherm bij 1280 px breed. Ze is naslag voor vorm en maten. Voor tekst en
-schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
+de aanduiding van dalingen, verliezen, grenzen en schattingen geldt de [spec](spec.md#weergave).
 
 | Onderdeel | In de schets |
 |---|---|
@@ -31,8 +31,9 @@ schattingsmarkeringen geldt de [spec](spec.md#weergave), ook bij veranderingen.
 - **Een nieuwe tegel vat een bestaande kaart samen.** Getal, zin en herkomst zijn die
   van de kaart, in dezelfde woorden. De tegel rekent niets uit.
 - **Staven lopen vanuit één nullijn.** Een stijging loopt omhoog en is dicht. Een daling
-  of verlies loopt omlaag met een gestreepte omtrek, zodat de richting ook zonder kleur
-  leesbaar is.
+  of verlies ligt gearceerd onder de nullijn. Bij verlies geeft de vaste korte staaf
+  alleen de richting aan. De kaart geeft voor dat jaar geen verhouding tot de rente.
+  Een lichtere staaf met gestreepte rand geeft een grens aan.
 - **Het verloop staat naast het getal als de tegel breed genoeg is.** Zes tegels vragen
   zo evenveel hoogte als vier tegels eerder. De link staat dan naast de naam en de
   periode onder het getal. Een smalle tegel houdt de regels onder elkaar.
