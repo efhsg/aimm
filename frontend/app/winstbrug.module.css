@@ -1,0 +1,26 @@
+/* Van bedrijfsresultaat naar groepswinst: per bedrag twee jaren op één schaal. Een min is altijd gearceerd, zodat hij ook zonder kleur te zien is. */
+.legenda { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--text-2); font-size: var(--fs-2); }
+.vak { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+
+.brug { --jaar: 2.75rem; --label: 6.5rem; max-width: 960px; margin: var(--s2) 0 var(--s4); padding: 0; list-style: none; }
+.brug > li { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 0 var(--s4); }
+.brug > li > div:first-child { padding: var(--s2) 0; }
+.brug > li > div:first-child small { display: block; }
+/* De uitkomst staat onder een streep, als som van de drie erboven. */
+.brug > li:last-child { border-top: 1px solid var(--border-strong); }
+
+.sporen { position: relative; padding: var(--s2) 0; }
+.nul { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border-strong); }
+.regel { display: grid; grid-template-columns: var(--jaar) minmax(0, 1fr); align-items: center; padding-right: var(--label); }
+.regel > small { color: var(--text-2); }
+.spoor { position: relative; height: 22px; }
+.staaf { position: absolute; top: 4px; height: 14px; min-width: 2px; }
+.staaf, .vak { background-color: var(--border-strong); }
+.staaf.eind, .vak.eind { background-color: var(--brand); }
+.staaf.min, .vak.min { background-image: repeating-linear-gradient(135deg, transparent 0 2px, var(--surface) 2px 5px); outline: 1px solid var(--text); outline-offset: -1px; }
+.label { position: absolute; top: 0; margin-left: 6px; line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 800px) {
+  .brug > li { grid-template-columns: minmax(0, 1fr); }
+  .brug > li > div:first-child { padding-bottom: 0; }
+}

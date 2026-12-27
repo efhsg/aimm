@@ -13,6 +13,7 @@ import { MAAT, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
+import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
 import type { Gekozen, Kaart } from "./kaarten";
 
 type Bron = { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number; keuze?: string | null };
@@ -52,6 +53,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
         punten.some(p => p.basis_onzeker) && ONZEKER)];
     });
   },
+  winstbrug: ({ analyse, periode }) => brugcijfers(analyse, periode),
   aandeelhouder({ analyse, periode }) {
     const p = analyse?.kapitaalallocatie?.perioden[periode];
     const keten = p?.keten;
@@ -153,6 +155,7 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
     const g = analyse?.groei?.perioden[periode];
     return g ? basisverschillen(g) : [];
   },
+  winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],
   herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.voorbehoud],
   koers({ a, keuze }) {

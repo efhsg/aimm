@@ -223,6 +223,7 @@ def _groepswinst(rij, opties, kasbronnen, vervang):
     bedrag = str(next(iter(waarden)))
     rij["bedragen"]["groepswinst"] = bedrag
     rij["bronnen"]["groepswinst"] = {keuze.begrip: bedrag}
+    rij["winst_bevestigd"] = keuze.bevestigd
     if keuze.uitleg:
         rij["uitleg"]["groepswinst"] = keuze.uitleg
     if set(actueel) != set(kasbronnen):
