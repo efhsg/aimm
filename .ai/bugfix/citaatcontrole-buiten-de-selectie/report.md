@@ -144,3 +144,35 @@ tegenstem* delen `passagetekst`; Tegenstem is na dit vervolgherstel niet opnieuw
 
 **Grens.** Een oud concept waarvan de losse `|` aan de rand toevallig ook letterlijk naast die woorden in het antwoord
 staat, wordt aanvaard: die passage staat er dan woordelijk.
+
+### Vervolgherstel: R2-F1
+
+**Oorzaak.** Het vorige vervolgherstel gaf een celscheiding alleen in de servertekst een eigen teken. Op het scherm bleef zij
+een gewone `|`, en de zinnenlijst knipte elke `|` aan een rand weg. Zo werd de cel `|−3%|` in de lijst `−3%`. De server
+aanvaardde dat, omdat hij een `|` tegen een getal aan niet als deel van dat getal zag. Dat laatste kon in de startversie ook al.
+
+**Herstel.**
+
+- `passagetekst` in `antwoord.tsx` gebruikt hetzelfde teken `CEL` als de servertekst. `alsCitaat` haalt alleen dat teken aan een
+  rand weg en maakt van de overige een `|`. De zinnenlijst en de eigen selectie gebruiken dezelfde functie. Een `|` van de
+  specialist wordt nergens meer weggeknipt.
+- De server weigert een passage die direct na een `|` begint, zoals `−3%` uit `|−3%|`. Een eigen selectie neemt de
+  strepen al mee, omdat zij tot het hele woord aanvult.
+
+**Bewijs.** Zelfde testomgeving, een geconstrueerd antwoord met formules in cellen, een alinea, vette tekst en een link.
+
+| Proef | Uitkomst |
+|---|---|
+| Cel `\|−3%\|` in de zinnenlijst | De hele rij met alle strepen, aanvaard |
+| Alleen het getal geselecteerd binnen vijf formules `\|…\|` | Steeds met beide strepen, aanvaard |
+| De vijf getallen zonder strepen, rechtstreeks naar de server | Geweigerd |
+| Losse celscheidingen uit R1-F1, waaronder `Marge \|` en `\| - 3% \|` | Nog steeds geweigerd |
+| Hele zinnenlijst en 205 citaten uit 656 willekeurige selecties | Alle aanvaard |
+| *Vraag de tegenstem* op de cel `\|−3%\|`, verstuurd | 200; de vraag bevat `\|−3%\|` |
+
+`check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd.
+
+**Routes.** Zinnenlijst, eigen selectie en Tegenstem zijn beproefd. Voorvertoning en verzending delen dezelfde servercontrole.
+
+**Grens.** Staan er spaties binnen de strepen, zoals `| −4% |`, dan houdt de zinnenlijst ze. Wie zelf alleen `−4%` selecteert,
+citeert alleen dat, zoals in de startversie: een losse `|` tussen spaties kan ook een gewoon scheidingsteken zijn.

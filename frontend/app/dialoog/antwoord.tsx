@@ -249,7 +249,7 @@ export function geselecteerd(): Passage | null | undefined {
     rest.exec(eind.tekst);
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
-  const passage = passagetekst(gekozenDeel(bereik));
+  const passage = alsCitaat(passagetekst(gekozenDeel(bereik)));
   // Een | alleen zegt niets; de server weigert het ook.
   return /[^|\s]/.test(passage) ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
@@ -353,21 +353,22 @@ function punt(blok: Element, index: number): [Node, number] {
 export function zinnen(wortel: Element): Passage[] {
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
-      .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!,
-        // Knipt een zin een rij bij een cel, dan hoort de celscheiding bij geen van beide.
-        passage: (blok.nodeName === "TR" ? zin.replace(/^(?:\s*\|)+|(?:\|\s*)+$/g, "") : zin).trim() })))
+      .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: alsCitaat(zin) })))
       .filter(({ passage }) => WOORD.test(passage)));
 }
 
+/** Knipt een zin een rij bij een cel, dan hoort de celscheiding bij geen van beide. Een | dat de specialist schreef, blijft staan. */
+const alsCitaat = (tekst: string) => tekst.replace(/^[\s\u0002]+|[\s\u0002]+$/g, "").replaceAll(CEL, "|");
+
 /** De leesbare tekst, met een regel per alinea of punt en een streepje vóór elk punt. Eén los punt vooraan krijgt er geen: dat zou een
-    minteken lijken. */
+    minteken lijken. Tussen twee cellen staat CEL; `alsCitaat` maakt er een | van. */
 function passagetekst(wortel: Node) {
   const lees = (knoop: Node): string => {
     if (knoop.nodeType === Node.TEXT_NODE) return zonderWit(knoop.textContent!);
     if (knoop.nodeName === "BR") return "\n";
     const kinderen = [...knoop.childNodes], cellen = kinderen.filter(k => /^T[DH]$/.test(k.nodeName));
     // Kies ik alleen cellen uit één rij, dan staat hun rij niet in de kopie.
-    if (cellen.length) return `\n${alsRij(cellen.map(lees), " | ")}\n`;
+    if (cellen.length) return `\n${alsRij(cellen.map(lees), ` ${CEL} `)}\n`;
     const tekst = kinderen.map(lees).join("");
     if (knoop.nodeName === "LI") return !heeftTekst(kinderen, k => k.nodeName, lees) ? tekst
       : (knoop as HTMLElement).dataset.vervolg === undefined ? alsPunt(tekst) : `\n${tekst}\n`;

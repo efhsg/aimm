@@ -146,11 +146,12 @@ class _Vertaling:
 
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 # valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
-# duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
+# duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in. Een | tegen een woord aan hoort
+# erbij: |−3%| is een absolute waarde.
 # De selectie in frontend/app/dialoog/antwoord.tsx volgt dezelfde regels.
 _CODE = r"[A-Z]{3}"
 _MUNT = rf"(?:[A-Z]{{0,3}}[$¢-¥₠-⃏]|{_CODE})"
-_BEGRENST = re.compile(r"[\w+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
+_BEGRENST = re.compile(r"[\w|+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
 _TEKEN = re.compile(rf"[+\-−–—‐‑~≈≤≥<>±] ?(?:{_MUNT} ?)?\Z")
 _GETAL = re.compile(rf"{_MUNT}? ?[.,]?\d")
 _VERVOLG = re.compile(r"\w|[.,'’]\d| ?%")
