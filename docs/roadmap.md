@@ -88,7 +88,7 @@ zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe 
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.
-2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. De [controle van de gekozen passage](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) vraagt nog herstel.
+2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. De [sluitstreep van een absolute waarde](../.ai/bugfix/citaat-mist-sluitstreep/report.md) vraagt nog controle.
 
 Erwin kiest na elke stap wat volgt.
 
