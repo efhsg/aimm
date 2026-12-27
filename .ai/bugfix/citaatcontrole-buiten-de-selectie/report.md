@@ -35,6 +35,9 @@ bron blokkeert dat citaat met een passende uitleg. Laat de belegger geen cijfers
 2. Citeer het onleesbare antwoord zelf. Weiger zonder verzending en zonder verlies
    van het concept. Controleer ook een vervalst citaat en een andere beurt.
 3. Citeer via selectie en Tegenstem bij beide randen van een cel en een toegevoegd
-   adres. De geselecteerde antwoordwoorden blijven bruikbaar. Alleen een toevoeging
+   adres. Selecteer de tekst van de eerste cel vanaf het einde van de vorige rij
+   en die van de laatste cel tot het begin van de volgende rij.
+   De server aanvaardt de gekozen antwoordtekst. Een celscheiding hoort alleen
+   tussen gekozen teksten uit dezelfde rij. Alleen een celscheiding of toevoeging
    levert geen citaat op. Behoud mintekens en laat doorgehaalde woorden weg.
 4. Laat oude onjuiste citaten opnieuw kiezen. Verander geen opgeslagen tekst.
