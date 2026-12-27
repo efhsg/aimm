@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Bij [AIMM #236](../.archive/doorhaling-valt-weg-in-citaat/report.md) bleek in de tweede review
+Bij [AIMM #236](../doorhaling-valt-weg-in-citaat/report.md) bleek in de tweede review
 dat een nagebootste leesfout in een oud antwoord ook een vraag zonder citaat blokkeert.
 De melding wijst naar de cijfers. Bij veertig leesbare antwoorden was geen vertraging meetbaar.
 Een storing bij een belegger is niet vastgesteld.
@@ -23,7 +23,7 @@ wordt aangeboden met wat de server aanvaardt.
 
 ## Gewenst gedrag
 
-Volgens [D4.2](../../features/.archive/d4-2-editor/spec.md) mag alleen een echte passage
+Volgens [D4.2](../../../features/.archive/d4-2-editor/spec.md) mag alleen een echte passage
 uit de bedoelde beurt mee. Beperk de tekstcontrole tot de geciteerde antwoorden.
 Behoud de gesprekscontext, rol, bronversie en betekenis. Een onleesbare geciteerde
 bron blokkeert dat citaat met een passende uitleg. Laat de belegger geen cijfers wijzigen.
@@ -176,3 +176,54 @@ aanvaardde dat, omdat hij een `|` tegen een getal aan niet als deel van dat geta
 
 **Grens.** Staan er spaties binnen de strepen, zoals `| −4% |`, dan houdt de zinnenlijst ze. Wie zelf alleen `−4%` selecteert,
 citeert alleen dat, zoals in de startversie: een losse `|` tussen spaties kan ook een gewoon scheidingsteken zijn.
+
+<!-- promptmanager-loop-run-trace run=833 -->
+### Runspoor AIMM #238
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #238 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #238
+- Keten: `Bugfix`
+- Branch: `delivery/run-833-citaatcontrole-buiten-de-selectie` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `b5b5b7ff9c13`, spec `da967c48bc6c`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-27 02:27:26 na een positieve acceptatieproef (item #14338).
+- Releasecommit: `96382486c839`
+- Mergecommit: `b538991c0ffa`
+- Gedeployde commit: `b538991c0ffa`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b5b5b7ff9c13`, spec `da967c48bc6c`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b5b5b7ff9c13`, spec `da967c48bc6c`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b5b5b7ff9c13`, spec `da967c48bc6c`
+- Eerdere controlerondes: 2
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `2407e246965c`, spec `da967c48bc6c`, bevindingen: 2
+  - hoog: Met de tabeltekst uit de huidige webcontainer accepteert vraagtekst zowel '|' als '| - 3% |' als letterlijk citaat, waardoor een oud concept zonder opnieuw kiezen zelfs een inhoudsloze passage aan een specialist kan toeschrijven, in strijd met acceptatiepunten 3 en 4.
+  - middel: Hoewel Rapportage alleen geciteerde antwoorden verwerkt, haalt de applicatie vóór verzending driemaal alle beurtkolommen op, inclusief ongeciteerde antwoordteksten en modelinvoer, terwijl de controles grotendeels aan beurtgegevens genoeg hebben en voor dit extra werk geen merkbare vertraging is aan…
+  - Tegelijk met de controles (item #14317): controles green in 113 s, review in 57 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `7bc7fc909f15`, spec `da967c48bc6c`, bevindingen: 1
+  - hoog: Bij een tabelcel met de letterlijke formule '|−3%|' biedt de zinnenlijst nu '−3%' aan en accepteert de server dit als citaat, terwijl de startversie beide strepen behield, waardoor de belegger een negatieve waarde aan de specialist kan toeschrijven waar die een absolute waarde schreef.
+  - Tegelijk met de controles (item #14324): controles green in 118 s, review in 65 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `b5b5b7ff9c13`, spec `da967c48bc6c`, bevindingen: 1
+  - hoog: De server controleert een aangehechte '|' alleen aan het begin, waardoor 'vraagtekst' het door de vorige zinnenlijst gemaakte 'Marge | |−3%' uit 'Marge | |−3%|' nog accepteert en de belegger een onvolledige absolute waarde aan de specialist kan toeschrijven zonder opnieuw te kiezen.
+  - Tegelijk met de controles (item #14331): controles green in 116 s, review in 48 s
+
+#### Acceptatieproeven
+
+- Versie `96382486c839`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
