@@ -7,6 +7,6 @@ die alles via Opslag leest en bewaart. Ze kent geen database, broncache of ander
 from .codex import Antwoord, voer_uit
 from .opdracht import DIENST, SCHEMAVERSIE, Opdracht, stel_op
 from .verwijzing import aangewezen
-from .vraag import Bronnen, Opdrachtfout
+from .vraag import Bronnen, Opdrachtfout, geciteerd
 
-__all__ = ["DIENST", "SCHEMAVERSIE", "Antwoord", "Bronnen", "Opdracht", "Opdrachtfout", "aangewezen", "stel_op", "voer_uit"]
+__all__ = ["DIENST", "SCHEMAVERSIE", "Antwoord", "Bronnen", "Opdracht", "Opdrachtfout", "aangewezen", "geciteerd", "stel_op", "voer_uit"]

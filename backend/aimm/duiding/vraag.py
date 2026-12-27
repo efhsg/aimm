@@ -15,13 +15,25 @@ class Opdrachtfout(ValueError):
 @dataclass(frozen=True)
 class Bronnen:
     """Waarnaar een vraag mag verwijzen. `beurten`: per id de voltooide of afgebroken beurten van dit gesprek met `nummer`,
-    `rol`, `gelezen` (het antwoord zoals het scherm het toont, volgens Rapportage) en `historie` (rust op andere cijfers of een
-    andere periode). `cijfers`: per id de betekenis volgens
-    Rapportage bij de cijfers met kenmerk `basis` over `periode` jaar."""
+    `rol`, `historie` (rust op andere cijfers of een andere periode) en `gelezen`: het antwoord zoals het scherm het toont, volgens
+    Rapportage. Dat is alleen nodig bij een beurt die de vraag citeert, en None als het niet te lezen is. `cijfers`: per id de
+    betekenis volgens Rapportage bij de cijfers met kenmerk `basis` over `periode` jaar."""
     beurten: dict
     cijfers: dict
     basis: str
     periode: int
+
+
+def geciteerd(inhoud):
+    """De id's van de beurten waaruit de vraag citeert, zoals de browser ze opgeeft."""
+    beurten, knopen = set(), [inhoud]
+    while knopen:
+        match knopen.pop():
+            case {"type": "citaat", "attrs": {"beurt": str(beurt)}}:
+                beurten.add(beurt)
+            case {"content": [*kinderen]}:
+                knopen += kinderen
+    return beurten
 
 
 def vraagtekst(inhoud, bronnen):
@@ -102,6 +114,8 @@ class _Vertaling:
         beurt = self.bronnen.beurten.get(citaat["beurt"])
         if not beurt or (beurt["nummer"], beurt["rol"]) != (citaat["nummer"], citaat["rol"]):
             raise Opdrachtfout("Een citaat verwijst naar een beurt die niet in dit gesprek staat. Verwijder het of citeer opnieuw.")
+        if beurt["gelezen"] is None:
+            raise Opdrachtfout(f"AIMM kan het antwoord op vraag {beurt['nummer']} nu niet lezen en het citaat daaruit niet controleren. Verwijder dat citaat om te versturen. Er is niets verstuurd.")
         if not _staat_in(citaat["passage"], beurt["gelezen"]):
             raise Opdrachtfout(f"Een citaat staat niet zo in het antwoord op vraag {beurt['nummer']}. Citeer opnieuw, met hele woorden en getallen en een teken als ≈ of −, of verwijder het.")
         self.verwijst = True
@@ -132,11 +146,12 @@ class _Vertaling:
 
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 # valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
-# duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in.
+# duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in. Een | tegen een woord aan hoort
+# erbij: |−3%| is een absolute waarde.
 # De selectie in frontend/app/dialoog/antwoord.tsx volgt dezelfde regels.
 _CODE = r"[A-Z]{3}"
 _MUNT = rf"(?:[A-Z]{{0,3}}[$¢-¥₠-⃏]|{_CODE})"
-_BEGRENST = re.compile(r"[\w+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
+_BEGRENST = re.compile(r"[\w|+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
 _TEKEN = re.compile(rf"[+\-−–—‐‑~≈≤≥<>±] ?(?:{_MUNT} ?)?\Z")
 _GETAL = re.compile(rf"{_MUNT}? ?[.,]?\d")
 _VERVOLG = re.compile(r"\w|[.,'’]\d| ?%")
@@ -149,18 +164,24 @@ def _in_getal(tekst, plek):
     return bool(_GROEP.match(tekst, plek) and _GROEPEN.search(tekst[:plek])) if plek >= 0 else False
 
 
-_PUNT = "\x01"  # waar in de gelezen tekst een lijstpunt begint; frontend/app/dialoog/antwoord.tsx zet het teken
+# Waar in de gelezen tekst een lijstpunt begint en waar een nieuwe cel in dezelfde rij; frontend/app/dialoog/antwoord.tsx zet de tekens.
+_PUNT, _CEL = "\x01", "\x02"
 
 
 def _staat_in(passage, tekst):
     """Of de passage woordelijk in de tekst van het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een
     streepje vooraan een regel staat zelf in de tekst of hoort bij een lijstpunt. Eén los punt vooraan heeft er in een citaat geen:
-    dat zou een minteken lijken."""
+    dat zou een minteken lijken. Een | tussen woorden staat zelf in de tekst of scheidt twee cellen; aan een rand van een regel telt alleen
+    een | uit de tekst, want een celscheiding is geen antwoordtekst. Alleen | zegt niets en is geen citaat."""
+    if _PUNT in passage or _CEL in passage or not passage.replace("|", "").strip():
+        return False
     regels = []
     for regel in passage.split("\n"):
-        punt = regel.startswith("- ") and regel[2:].strip()
-        if woorden := (punt or regel).split():
-            regels.append((rf"[-{_PUNT}]\s+" if punt else "") + r"\s+".join(map(re.escape, woorden)))
+        if woorden := regel.split():
+            delen = [rf"[|{_CEL}]" if w == "|" and 0 < i < len(woorden) - 1 else re.escape(w) for i, w in enumerate(woorden)]
+            if regel.startswith("- ") and len(woorden) > 1:
+                delen[0] = f"[-{_PUNT}]"
+            regels.append(r"\s+".join(delen))
     if regels:
         for plek in re.finditer(rf"(?=({r'\s+'.join(regels)}))", tekst):
             begin, eind = plek.span(1)

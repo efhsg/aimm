@@ -41,3 +41,138 @@ bron blokkeert dat citaat met een passende uitleg. Laat de belegger geen cijfers
    tussen gekozen teksten uit dezelfde rij. Alleen een celscheiding of toevoeging
    levert geen citaat op. Behoud mintekens en laat doorgehaalde woorden weg.
 4. Laat oude onjuiste citaten opnieuw kiezen. Verander geen opgeslagen tekst.
+
+## Reparatie
+
+### Oorzaak
+
+- **Te veel gelezen.** `stel_op` in `dialoog.py` liet Rapportage bij elke vraag alle eerdere antwoorden lezen.
+  Eén leesfout maakte het hele pakket ongeldig, met een melding over de cijfers.
+- **Grens zonder tekst.** Het scherm nam de grens van de selectie letterlijk. Lag die op een celrand, in een webadres
+  van AIMM of voorbij het antwoord, dan kwam er een losse celscheiding in het citaat, werd een woord of getal niet
+  aangevuld of werd er niets aangeboden.
+
+### Herstel
+
+- `geciteerd` in `duiding/vraag.py` bepaalt uit welke beurten de vraag citeert. De applicatie geeft alleen die
+  antwoorden mee. De beurtgegevens voor de controle van nummer, rol en historie blijven volledig.
+- `gesprekspakket.ts` geeft een onleesbaar antwoord als `null` terug. Duiding weigert dan alleen dat citaat en zegt
+  welk antwoord niet te lezen is. De melding noemt geen cijfers en stelt voor het citaat te verwijderen.
+- `begrens` in `antwoord.tsx` zet beide grenzen eerst op de gekozen antwoordtekst. Toevoegingen van AIMM tellen,
+  net als doorhalingen, ook niet mee bij het aanvullen tot hele woorden en bedragen.
+- `alsRij` plaatst een celscheiding alleen tussen gekozen cellen met tekst uit dezelfde rij. Het citaat en de tekst
+  waaraan de server toetst, gebruiken dezelfde regel. Een lege cel tussen twee gevulde blijft zichtbaar.
+- `README.md` noemt beide regels.
+
+### Bewijs
+
+Eigen testomgeving, Ahold Delhaize uit de broncache, Chromium en de testdienst. De twee antwoorden zijn geconstrueerd.
+De leesfout is in de draaiende webcontainer nagebootst bij alleen het eerste antwoord; daar is ook vastgelegd welke
+antwoorden werden gelezen. Dezelfde proef draaide op de startversie en op het herstel.
+
+| Proef | Startversie | Herstel |
+|---|---|---|
+| Vraag zonder citaat | 422, “stap over op de cijfers van nu” | 200; geen antwoord gelezen |
+| Citaat uit het tweede antwoord | 422, zelfde melding | 200; alleen het tweede gelezen |
+| Citaat uit het onleesbare antwoord | 422, zelfde melding | 422 met passende uitleg; geen beurt erbij, concept gelijk |
+| Vervalst citaat, onbekende beurt, verkeerd nummer | Geweigerd | Geweigerd |
+| Oud citaat met webadres erin | Geweigerd met “citeer opnieuw” | Gelijk |
+| Eerste cel vanaf het eind van de vorige rij | Losse celscheiding, geweigerd | `Marge`, aanvaard |
+| Laatste cel tot het begin van de volgende rij | Losse celscheiding, geweigerd | Alleen de celtekst, aanvaard |
+| Minteken-cel tussen beide buren | `\| - 3% \|` | `- 3%`, aanvaard |
+| `100` met webadres, gevolgd door `%` | `100`, geweigerd | `100 %`, aanvaard |
+| Alleen een celscheiding of webadres | `\|` of `,` aangeboden | Niets aangeboden |
+| Drievoudige klik op de slotalinea | Vorige selectie bleef staan | De slotalinea, aanvaard |
+
+Vanaf de vierde rij is de startversie zonder leesfout gemeten.
+
+- Alle 25 vaste grensgevallen geven een aanvaard citaat of, waar geen antwoordtekst is gekozen, geen aanbod.
+- Willekeurige selecties: op de startversie weigerde de server 227 van 1.222, na herstel 0 van 542.
+- Alle zinnen uit de zinnenlijst worden aanvaard, zonder celscheiding aan een rand.
+- `check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd:
+  lopen scherm en server uiteen, dan weigert de server zichtbaar.
+
+### Routes
+
+- Voorvertoning en verzending: beide beproefd in het scherm, ook met het onleesbare antwoord.
+- *Citeer antwoord* met een eigen selectie, de zinnenlijst en *Vraag de tegenstem*: beproefd. Tegenstem is met een cel
+  en een webadres ook verstuurd; bij alleen een webadres komt er geen citaat.
+- *Opnieuw proberen* gebruikt de vastgelegde modelinvoer en leest geen antwoord. Niet gewijzigd, niet beproefd.
+
+### Grenzen
+
+- Direct tegen een link aan geschreven tekst telt nu als één woord, zoals elders in een alinea: `jaarverslag` met een komma
+  na het webadres wordt `jaarverslag,`.
+- Begint een selectie vóór een lijstpunt met subpunten en eindigt zij daarin, dan vervalt het streepje van dat eerste
+  punt, zoals al gebeurde bij een selectie vanaf het punt zelf.
+- Opgeslagen vragen en concepten zijn niet aangepast. Een oud onjuist citaat vraagt om opnieuw te citeren.
+- Alleen Chromium is beproefd. Naar een echte leesfout in een opgeslagen antwoord is niet gezocht.
+
+### Vervolgherstel: R1-F1
+
+**Keuze:** een citaat dat alleen uit `|` bestaat, vervalt altijd, ook als het antwoord dat teken letterlijk bevat. In een
+oud concept is het niet van een celscheiding te onderscheiden en het zegt niets.
+
+**Oorzaak.** Het eerste herstel veranderde alleen wat het scherm aanbiedt. De tekst waaraan de server toetst, schreef een
+celscheiding als gewone `|`. De server kon haar dus niet van antwoordtekst onderscheiden en aanvaardde `|`, `Marge |` en
+`| - 3% |` uit een oud concept nog steeds. Voor het streepje van een lijstpunt was dit in #236 al opgelost met een eigen
+teken; voor cellen niet.
+
+**Herstel.**
+
+- `leestekst` in `antwoord.tsx` markeert een celgrens met een eigen teken, `CEL`, zoals `PUNT` bij een lijstpunt.
+- `_staat_in` in `vraag.py` laat een `|` alleen als celgrens gelden tussen woorden op dezelfde regel. Aan een rand van een
+  regel telt alleen een `|` dat letterlijk in het antwoord staat. Een passage met een van beide tekens zelf wordt geweigerd.
+- Scherm en server laten een passage van alleen `|` vallen.
+
+**Bewijs.** Zelfde testomgeving, een geconstrueerd antwoord met ook letterlijke pijptekens in een alinea en een cel.
+
+| Proef | Uitkomst |
+|---|---|
+| Zestien foute passages, waaronder `\|`, `\| - 3% \|`, `Marge \|`, `\| 110`, een scheiding over twee rijen en de eigen tekens | Alle geweigerd |
+| Dertien juiste passages, waaronder `- 3%`, hele rijen, een lege middencel, `- \| 7%` en letterlijke `\|` | Alle aanvaard |
+| 170 verschillende citaten uit 568 willekeurige selecties | Alle aanvaard |
+| Alle zinnen uit de zinnenlijst van dit antwoord | Alle aanvaard |
+| Alleen het letterlijke `\|` geselecteerd | Niet aangeboden |
+| Concept met `Marge \|`, onderweg teruggezet naar de oude vorm | Voorvertoning en verzending weigeren; geen beurt erbij, concept gelijk |
+| Dezelfde passage opnieuw gekozen | 200 |
+
+`check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd.
+
+**Routes.** Voorvertoning en verzending delen `_staat_in`; beide zijn beproefd. Eigen selectie, zinnenlijst en *Vraag de
+tegenstem* delen `passagetekst`; Tegenstem is na dit vervolgherstel niet opnieuw beproefd.
+
+**Grens.** Een oud concept waarvan de losse `|` aan de rand toevallig ook letterlijk naast die woorden in het antwoord
+staat, wordt aanvaard: die passage staat er dan woordelijk.
+
+### Vervolgherstel: R2-F1
+
+**Oorzaak.** Het vorige vervolgherstel gaf een celscheiding alleen in de servertekst een eigen teken. Op het scherm bleef zij
+een gewone `|`, en de zinnenlijst knipte elke `|` aan een rand weg. Zo werd de cel `|−3%|` in de lijst `−3%`. De server
+aanvaardde dat, omdat hij een `|` tegen een getal aan niet als deel van dat getal zag. Dat laatste kon in de startversie ook al.
+
+**Herstel.**
+
+- `passagetekst` in `antwoord.tsx` gebruikt hetzelfde teken `CEL` als de servertekst. `alsCitaat` haalt alleen dat teken aan een
+  rand weg en maakt van de overige een `|`. De zinnenlijst en de eigen selectie gebruiken dezelfde functie. Een `|` van de
+  specialist wordt nergens meer weggeknipt.
+- De server weigert een passage die direct na een `|` begint, zoals `−3%` uit `|−3%|`. Een eigen selectie neemt de
+  strepen al mee, omdat zij tot het hele woord aanvult.
+
+**Bewijs.** Zelfde testomgeving, een geconstrueerd antwoord met formules in cellen, een alinea, vette tekst en een link.
+
+| Proef | Uitkomst |
+|---|---|
+| Cel `\|−3%\|` in de zinnenlijst | De hele rij met alle strepen, aanvaard |
+| Alleen het getal geselecteerd binnen vijf formules `\|…\|` | Steeds met beide strepen, aanvaard |
+| De vijf getallen zonder strepen, rechtstreeks naar de server | Geweigerd |
+| Losse celscheidingen uit R1-F1, waaronder `Marge \|` en `\| - 3% \|` | Nog steeds geweigerd |
+| Hele zinnenlijst en 205 citaten uit 656 willekeurige selecties | Alle aanvaard |
+| *Vraag de tegenstem* op de cel `\|−3%\|`, verstuurd | 200; de vraag bevat `\|−3%\|` |
+
+`check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd.
+
+**Routes.** Zinnenlijst, eigen selectie en Tegenstem zijn beproefd. Voorvertoning en verzending delen dezelfde servercontrole.
+
+**Grens.** Staan er spaties binnen de strepen, zoals `| −4% |`, dan houdt de zinnenlijst ze. Wie zelf alleen `−4%` selecteert,
+citeert alleen dat, zoals in de startversie: een losse `|` tussen spaties kan ook een gewoon scheidingsteken zijn.
