@@ -1,15 +1,18 @@
 # Mijn aandelen per sector
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
 **Welke van mijn aandelen zitten in dezelfde sector en industrie?** In **Mijn aandelen** staan mijn
 aandelen per GICS-sector bij elkaar, met bij elk aandeel zijn GICS-industrie. Zo zie ik waar mijn
 lijst geconcentreerd is en welke ondernemingen voor een vergelijking in aanmerking komen.
+Als de bron de onderneming bevestigt en de sector noemt, zie ik die sector al bij de eerste
+opvraag, ook als een passend rekenmodel ontbreekt of het ophalen van de jaarstukken mislukt.
 
 GICS is de sectorindeling van MSCI en S&P. AIMM ontvangt haar al via EODHD, voor Europese en
-Amerikaanse ondernemingen. De namen staan er zoals de bron ze levert. De indeling helpt zoeken en is
+Amerikaanse ondernemingen. Mijn aandelen toont de namen letterlijk en neemt de sector over zonder
+de combinatie met de industriegroep te toetsen. De indeling helpt zoeken en is
 geen oordeel: dezelfde industrie bewijst niet dat twee ondernemingen vergelijkbaar zijn.
 Volg het [ontwerp](../../../docs/ontwerp/design.md).
 
@@ -20,7 +23,8 @@ De voorbeelden zijn te bekijken op het [canvas](https://claude.ai/artifact/FqT42
 - [Lijst](../../../docs/ontwerp/mijn-aandelen-per-sector/lijst.html): één kaart met een kop per sector en een kolom Industrie.
 - [Telefoon](../../../docs/ontwerp/mijn-aandelen-per-sector/telefoon.html): de industrie staat voluit onder het aandeel.
 - [Onzeker en herkomst](../../../docs/ontwerp/mijn-aandelen-per-sector/onzeker-en-herkomst.html): de reden staat op de plek van
-  de industrie. **Herkomst per aandeel** staat onderaan en is ingeklapt.
+  de industrie. **Herkomst per aandeel** staat onderaan en is ingeklapt. Het voorbeeld waarin
+  Voorbeeld NV wegens de industriegroep onder “Sector nog onbekend” staat, vervalt.
 - [Variant met verdeling](../../../docs/ontwerp/mijn-aandelen-per-sector/variant-verdeling.html): alleen ter keuze, geen onderdeel van deze stap.
 
 ## Bronproef
@@ -52,18 +56,22 @@ De proef begrenst ook wat bruikbaar is:
 
 ## Afspraken
 
-- **Bron.** Gebruik `GicSector` en `GicIndustry` letterlijk, zonder vertaling, eigen groepen, handmatige
-  correctie of uitzondering per onderneming.
-- **Eigenaar.** De indeling hoort bij de rapporterende onderneming. Normalisatie stelt haar vast uit de
-  opgeslagen levering, Opslag bewaart haar en Rapportage toont haar. Een andere beursnotering van
+- **Bron.** Neem `GicSector`, `GicIndustry` en de ophaaldatum uit hetzelfde EODHD-bestand, het meest
+  recent opgehaalde dat de onderneming bevestigt. Gebruik de namen letterlijk, zonder vertaling,
+  eigen groepen, handmatige correctie of uitzondering per onderneming.
+- **Eigenaar.** De indeling hoort bij de rapporterende onderneming. Normalisatie stelt haar vast uit
+  het opgeslagen EODHD-bestand, Opslag bewaart haar en Rapportage toont haar. Een andere beursnotering van
   dezelfde onderneming verandert haar niet.
-- **Los van het rekenmodel.** De keuze tussen bank, verzekeraar en onderneming blijft gelijk. Een
-  onderneming zonder passend rekenmodel toont wel haar sector als de bron die noemt.
+- **Los van de jaarstukken.** Opslag bewaart de bevestigde identificatie met haar bronbestand voor
+  de indeling, ook als er geen jaarstukken volgen. Die identificatie alleen verdringt geen bestaande
+  jaarcijfers of oordelen. De keuze tussen bank, verzekeraar en onderneming blijft gelijk.
 - **Geen vaste lijst.** Een nieuwe of hernoemde sector of industrie verschijnt zonder aanpassing van de
   code. MSCI en S&P [wijzigen GICS in 2028](https://press.spglobal.com/2026-11-30-S-P-DOW-JONES-INDICES-AND-MSCI-ANNOUNCE-REVISIONS-TO-THE-GLOBAL-INDUSTRY-CLASSIFICATION-STANDARD-GICS-R-STRUCTURE-IN-2028).
-- **Onzeker blijft open.** Zonder levering, sector of bevestigde identiteit staat het aandeel onder
-  “Sector nog onbekend”, met de reden. Dat geldt ook als sector en industriegroep elkaar tegenspreken.
+- **Onzeker blijft open.** Zonder opgeslagen bronbestand, sector of bevestigde identiteit staat het aandeel onder
+  “Sector nog onbekend”, met de reden.
   Ontbreekt alleen de industrie, dan blijft de sector staan.
+  Maak onderscheid tussen nog niet opgevraagd, bezig met bijwerken en mislukt. Toon bij een mislukte
+  opvraag of leesfout de vastgelegde oorzaak.
 - **Alleen lezen.** Mijn aandelen openen haalt niets op bij een bron. Bestaande leveringen tonen hun
   indeling direct na de uitgave, zonder dat ik elk aandeel open of ververs.
 - **Volgorde.** Sectoren staan op alfabet, met “Sector nog onbekend” onderaan. Binnen een sector staan
@@ -75,14 +83,23 @@ De proef begrenst ook wat bruikbaar is:
 
 1. Open **Mijn aandelen**. De 12 aandelen uit de bronproef staan onder de sector en met de industrie uit
    de tabel. De koppen Communication Services en Energy noemen 3 en 2 aandelen.
-2. Zoek Alibaba. Zonder levering staat het onder “Sector nog onbekend”, met de reden. Na een geslaagde
-   opvraag via **Verdienkracht** staat het bij de sector die EODHD noemt.
-3. Vergelijk Shell en Micron met hun bronbestand. Sector en industrie zijn letterlijk gelijk aan
-   `GicSector` en `GicIndustry`, en de ophaaldatum klopt.
-4. Wijzig de beursnotering van een aandeel. Zodra de onderneming opnieuw is bevestigd, staat het in
-   dezelfde sector. Voeg een aandeel toe en verwijder het weer. De aantallen in de koppen kloppen steeds.
+2. Zoek Alibaba. Zonder levering staat het onder “Sector nog onbekend”. Open **Verdienkracht** voor
+   de eerste opvraag of kies daar na een fout **Opnieuw ophalen**. Bij bevestiging met sector staat
+   Alibaba onder die sector. Mislukt daarna het ophalen van de jaarstukken, dan blijft de sector
+   staan en toont **Verdienkracht** de fout. Mislukt de identificatie, dan blijft Alibaba onder
+   “Sector nog onbekend” met dezelfde reden als op **Verdienkracht**.
+3. Vergelijk Shell en Micron met het nieuwste EODHD-bestand dat de onderneming bevestigt. Sector en
+   industrie zijn letterlijk gelijk aan `GicSector` en `GicIndustry`. De ophaaldatum is die van dat bestand.
+4. Wijzig de beursnotering van een ingedeeld aandeel met behoud van het ISIN. Het staat direct in
+   dezelfde sector, zonder nieuwe opvraag. Voeg een aandeel toe en verwijder het weer. De aantallen
+   in de koppen kloppen steeds.
 5. Open Bank of America, Shell en Netflix. Rekenmodel, cijfers en oordelen zijn gelijk aan vóór de uitgave.
 6. Bekijk de lijst op een telefoon. Sector, industrie en knoppen zijn leesbaar en bruikbaar.
+7. Vraag via **Verdienkracht** voor het eerst een aandeel zonder passend rekenmodel op. Als bewijs
+   volstaat één EODHD-antwoord met bevestigde onderneming en ingevuld `GicSector`. Open **Mijn aandelen**
+   opnieuw. De sector en ophaaldatum kloppen met het bewaarde bronbestand, ook zonder jaarstukken.
+   Noemt de bron zoals bij Voorbeeld NV sector Industrials en industriegroep Banks, dan staat het
+   aandeel onder Industrials.
 
 ## Buiten deze stap
 
