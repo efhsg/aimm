@@ -1,6 +1,6 @@
 # 07l · Winst vóór ESEF
 
-**Status:** accepted · na [07k](../.archive/07k-koers-over-een-isin-wissel/spec.md) op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · na [07k](../07k-koers-over-een-isin-wissel/spec.md) op de [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -9,12 +9,12 @@ zie ik de toen bekende jaarwinst per aandeel ook over jaren vóór het eerste ES
 SEC/XBRL-jaarverslag van dezelfde onderneming op dezelfde grondslag dat bewijst.
 Dit geldt ook voor banken en verzekeraars.
 Op 27 december 2026 heeft Erwin dit gebruik goedgekeurd. De eerdere beperking van 07k
-tot bewijs van de aandeleneenheid vervalt hiervoor. Volg het [ontwerp](../../../docs/ontwerp/design.md)
-en de periode-, valuta- en verliesregels van [07j](../.archive/07j-volgde-de-koers-de-winst/spec.md).
+tot bewijs van de aandeleneenheid vervalt hiervoor. Volg het [ontwerp](../../../../docs/ontwerp/design.md)
+en de periode-, valuta- en verliesregels van [07j](../07j-volgde-de-koers-de-winst/spec.md).
 
 ## Bronproef
 
-Shell Amsterdam, levering 105 op 27 december 2026. De [liveproef](../../bugfix/.archive/shell-lange-lijn-wacht-op-firds/report.md)
+Shell Amsterdam, levering 105 op 27 december 2026. De [liveproef](../../../bugfix/.archive/shell-lange-lijn-wacht-op-firds/report.md)
 bewijst de doorlopende koers. De opgeslagen 20-F over 2020 (SEC 0001306965-21-000025,
 ingediend 11 maart 2021) meldt rechtstreeks in IFRS/XBRL
 `DilutedEarningsLossPerShareFromContinuingOperations` van −2,78 USD.
