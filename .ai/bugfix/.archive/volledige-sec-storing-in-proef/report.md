@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-De [review van 07l](../../features/.archive/07l-winst-voor-esef/implementation/report.md)
+De [review van 07l](../../../features/.archive/07l-winst-voor-esef/implementation/report.md)
 vond R5-F1. De automatische proef kan slagen terwijl de derde levering zelf nog
 de koppeling bewijst. De afzonderlijke proef met echte leveringen slaagde.
 Dit betreft de betrouwbaarheid van de testhulp.
@@ -77,3 +77,46 @@ proeven met `oudere_jaren` passen de verzameling aan of vragen een nieuwe leveri
 
 **Grens.** Dit bewijs gebruikt nagebouwde leveringen. De proef met echte leveringen staat in het verslag van
 07l en is niet herhaald, omdat het product gelijk bleef.
+
+<!-- promptmanager-loop-run-trace run=842 -->
+### Runspoor AIMM #247
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #247 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #247
+- Keten: `Bugfix`
+- Branch: `delivery/run-842-volledige-sec-storing-in-proef` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `5775ad98b818`, spec `35bf780fc0be`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-27 18:26:34 na een positieve acceptatieproef (item #14467).
+- Releasecommit: `66773e5a6dc6`
+- Mergecommit: `7b9fc9aa775d`
+- Gedeployde commit: `7b9fc9aa775d`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5775ad98b818`, spec `35bf780fc0be`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5775ad98b818`, spec `35bf780fc0be`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `5775ad98b818`, spec `35bf780fc0be`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `5775ad98b818`, spec `35bf780fc0be`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14462): controles green in 128 s, review in 51 s
+
+#### Acceptatieproeven
+
+- Versie `66773e5a6dc6`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
