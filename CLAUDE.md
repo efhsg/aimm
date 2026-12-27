@@ -51,9 +51,10 @@ Codex, in een eigen sessie op het abonnement. Via Opslag krijgt zij per beurt he
 dat de belegger vóór verzending zag. Rapportage maakt dat pakket uit de vastgelegde
 analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
 beurt de modelinvoer en de gebruikte uitkomsten met hun herkomst, los van leveringen en
-broncache. Het model heeft geen gereedschap, web, geheimen, database of broncache. Alleen een
-uitdrukkelijke verzending of nieuwe poging start een beurt. Een gesprek haalt nooit financiële
-bronnen op en wijzigt geen berekening, these of beslissing.
+broncache. Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen.
+Ander gereedschap, geheimen, database en broncache heeft het niet. Alleen een uitdrukkelijke
+verzending of nieuwe poging start een beurt. Een gesprek wijzigt geen jaarcijfers, berekening,
+these of beslissing.
 
 **Gedeelde broncache voor alle aandelen.** Alleen Opslag leest, controleert en schrijft
 de cache. Via haar publieke API levert zij een volledige `Levering` per rapporterende

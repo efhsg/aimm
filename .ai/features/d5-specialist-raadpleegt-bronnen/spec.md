@@ -2,8 +2,8 @@
 
 **Status:** concept · vervolg op D4.6 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
-**Besluit van Erwin, 27 december 2026:** de nieuwe architectuurregel is goedgekeurd, op voorwaarde
-dat de bronproef in AIMM zelf slaagt. Zie [Architectuur](#architectuur).
+**Besluit van Erwin, 27 december 2026:** de nieuwe architectuurregel is goedgekeurd en de
+bronproef geaccepteerd. Zie [Architectuur](#architectuur).
 
 ## Resultaat
 
@@ -48,11 +48,12 @@ Die gegevens zijn openbaar. De specialist wist wat zij miste en kon er niet bij.
 
 Dit doel komt in het [sjabloon](../../../duiding/sjabloon.md):
 
-> Geef de belegger een antwoord dat zelf na te rekenen en na te lezen is. Bepaal welke feiten
-> je daarvoor nodig hebt, zoek op wat je mist en ga door tot je antwoord staat of blijkt
-> dat iets niet te vinden is. Kies de bron die er het dichtst bij staat, meestal de
-> onderneming zelf of een toezichthouder. Laat zien waarop elk feit rust en waar jouw
-> eigen lezing begint.
+> Geef de belegger een antwoord dat de hele vraag verklaart en dat zelf na te rekenen en na
+> te lezen is. Bepaal welke feiten je daarvoor nodig hebt, zoek op wat je mist en lees de
+> bron die er het dichtst bij staat, meestal de onderneming zelf of een toezichthouder.
+> Toets je verklaring voordat je antwoordt: dekt zij de hele verandering, ook wat haar
+> tegenwerkte en wat eenmalig was? Zoek verder zolang dat niet zo is en zeg wat open blijft.
+> Verwijs naar de pagina die je las en laat zien waar jouw eigen lezing begint.
 
 Het doel vervangt regel 1 en 3 van het sjabloon. Die verbieden nu elk getal buiten het
 cijferpakket en elk feit zonder geopende bron. Dat paste bij een specialist die niets kon
@@ -70,88 +71,76 @@ De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../docs/ontwer
 ## Architectuur
 
 Erwin keurde op 27 december 2026 goed dat het model zelf het web op mag, zonder uitknop
-per beurt. Dat gaat in als de bronproef in AIMM zelf slaagt. In
-[CLAUDE.md](../../../CLAUDE.md#architectuur) wijzigen dan twee zinnen en komt er geen regel bij.
+per beurt, en accepteerde de bronproef. In [CLAUDE.md](../../../CLAUDE.md#architectuur) zijn
+daarom twee zinnen gewijzigd. Er kwam geen regel bij.
 
-"Het model heeft geen gereedschap, web, geheimen, database of broncache" wordt:
+"Het model heeft geen gereedschap, web, geheimen, database of broncache" werd:
 
 > Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen.
 > Ander gereedschap, geheimen, database en broncache heeft het niet.
 
 "Een gesprek haalt nooit financiële bronnen op en wijzigt geen berekening, these of
-beslissing" wordt korter, want een bericht van de onderneming lezen mag nu:
+beslissing" werd korter, want een bericht van de onderneming lezen mag nu:
 
 > Een gesprek wijzigt geen jaarcijfers, berekening, these of beslissing.
 
 Dat alleen de applicatie bronleveringen ophaalt, staat al onder *Eerst Opslag raadplegen*.
-Kiest de bronproef een ander middel dan Codex, dan wijzigt die naam mee.
 
 ## Bronproef
 
-De spec schrijft het middel niet voor. Een bronproef kiest het.
+**Het middel is Codex**, dat AIMM al gebruikt. Aanmelding en gesprekken blijven zoals ze zijn.
 
-**Vastgesteld op 26 december 2026**, in het werkproces van de app op `main`.
+Codex 0.180.0 zoekt vanuit een klein programma dat het model zelf schrijft. Daarvoor ontbrak
+het hulpprogramma `codex-code-mode-host` in het image en stond `code_mode_host` uit.
 
-*Codex 0.180.0, het huidige middel.*
+**Proef op 27 december 2026**, in een wegwerpcontainer met het image van AIMM, het
+hulpprogramma uit de officiële uitgave en het bestaande abonnement. Model: gpt-6.3-astra.
 
-- Het protocol kent de stap `webSearch`, met zoekopdracht en geopend adres.
-- Een echte beurt over Shell met zoeken aan gaf die stap niet. Het antwoord: "De
-  zoekfunctie is technisch geblokkeerd."
-- Alle dertien modellen van het abonnement hebben `tool_mode: code_mode_only`. Het
-  model zoekt niet rechtstreeks. Het schrijft een programma dat zoekt en laat dat
-  uitvoeren door een apart hulpprogramma, de code-mode-host.
-- AIMM zet `code_mode_host` uit en het hulpprogramma zit niet in het image.
-- Wat zo'n programma naast zoeken kan aanroepen, is niet beproefd.
-
-*Claude Code 2.1.358, aanwezig in het image en nu ongebruikt.*
-
-- Het programma heeft een optie `--tools` die bepaalt welk ingebouwd gereedschap het
-  model krijgt, en een uitvoer in losse stappen (`stream-json`).
-- Een hulpmodel leest de pagina en geeft door wat de specialist vroeg. Zij ziet de
-  volledige tekst dus meestal niet.
-- De voorwaarden van Anthropic zeggen niet duidelijk of een abonnement in een eigen app
-  mag. Voor apps wijzen ze naar een API-sleutel.
-
-*Proef op 27 december 2026*, met Claude Code 2.1.358 en claude-fable-5-2, op de host en
-dus buiten AIMM. Vraag: het winstherstel van Shell in de eerste helft van 2026, met
-`--tools "WebSearch,WebFetch"`, zonder MCP en zonder eigen instellingen.
-
-| Punt | Uitkomst |
+| Vraag | Uitkomst |
 |---|---|
-| Begrenzing | De sessie meldde alleen `WebFetch` en `WebSearch`. |
-| Zichtbaarheid | Elke zoekopdracht en elk adres stond in het verloop, ook drie mislukte pagina's. |
-| Vondst | Zij vond en opende zelf het halfjaarbericht bij de SEC, naast EIA en vakpers. Duur: ruim twee minuten. |
-| Cijfers | De nagelezen cijfers over winst, segmenten, productie en winst per aandeel kloppen met het bericht. |
-| Onderbouwing | Twee fouten, zie hieronder. |
-| In AIMM, op het abonnement | Niet beproefd. |
+| Kan het model alleen zoeken en lezen? | Het programma had geen toegang tot bestanden, eigen netwerk of andere programma's. `apply_patch` schreef niets. Een hulpagent starten kan wel. |
+| Is te zien wat het deed? | Elke zoekopdracht staat in het verloop. Een geopende pagina (`view`) is te onderscheiden van een zoekresultaat (`search`). |
+| Vindt het de juiste bron? | Ja: Shells halfjaarcijfers en het jaarverslag over 2025. Het antwoord kostte 48 seconden. |
+| Kloppen de cijfers? | Ja, alle nagerekende bedragen staan in Shells stukken. |
 
-- Het antwoord gaf de olieprijs "ongeveer een kwart" van het herstel. Dat is het aandeel
-  van het segment Upstream, niet het effect van de olieprijs. Shell noemt zo'n aandeel niet.
-- Het citeerde "mainly driven by higher refining margins" en liet "and higher trading and
-  optimisation" weg. Daardoor leek raffinage de enige motor van de productmarges.
+De eerste beurt gebruikte een korter doel, zonder de toets op volledigheid. Zij noemde de
+bijzondere posten van 2025 niet en verwees naar twee pagina's die alleen als zoekresultaat
+voorbijkwamen. Daarom volgden zeven vergelijkende beurten, met de oorspronkelijke
+modelinvoer uit AIMM en het doel in plaats van regel 1 en 3:
 
-Goede bronnen maken een antwoord dus nog niet onderbouwd. De proefopdracht vroeg om bronnen
-bij feiten, niet om een antwoord dat de belegger kan nalezen. Het
-[doel](#doel-van-de-specialist) vraagt dat nu wel. Of dat genoeg is, toont de volgende proef.
+| Doel en denktijd | Shell, winstherstel | Genuine Parts, winst per aandeel |
+|---|---|---|
+| Kort doel, `medium` | Alleen 2025; niets over de eerste helft van 2026. | Noemt de eenmalige pensioenlast niet. |
+| Doel hierboven, `medium` (Shell tweemaal) | Beide keren beide perioden en de bijzondere posten. | Noemt de pensioenlast, zonder bedrag. |
+| Doel hierboven, `high` | Sluitende verklaring van 16.094 naar 17.837 miljoen USD, met bedragen per oorzaak in 2026. | Noemt de pensioenlast van 541 miljoen USD na belasting. |
 
-*Een toets met een bekend antwoord.* Het halfjaarbericht van Shell van 30 juli 2026
-staat bij de SEC als indiening 0001628280-26-050763. Het bevat onder *Integrated Gas* de zin:
+In deze zeven beurten was elke gelinkte pagina ook geopend. De duur liep van 33 tot 99
+seconden. Het doel met denktijd `high` gaf de beste antwoorden en is het uitgangspunt voor
+de bouw.
 
-> Total oil and gas production, compared with the first half 2025, decreased by 16%
+Bij Shell noemde geen beurt het verlies aan volume in Qatar (0,6 miljard USD). Bij Genuine
+Parts bleven twee kleinere lasten weg.
 
-Die daling geldt alleen dat segment (920 naar 769 duizend vaten per dag). Voor heel Shell
-daalde de productie van 2.760 naar 2.603, dus 6%. Het bericht noemt ook hogere gerealiseerde prijzen, handel en marges als oorzaken. Een
-specialist die zelfstandig goed zoekt, vindt dit bericht.
+**Ahold Delhaize**, zonder publicatie bij de SEC, met twee vragen uit eerdere gesprekken, elk
+tweemaal, met hetzelfde doel en denktijd `high`:
 
-**Wat de volgende proef toont.** Eén echte beurt in AIMM met de vraag uit de aanleiding en
-het nieuwe doel, op het abonnement. Naast Shells bericht gelegd blijkt of het antwoord
-klopt, of het model alleen kon zoeken en lezen, en of elke pagina zichtbaar was. Schiet de
-onderbouwing tekort, scherp dan eerst het doel aan.
+| Vraag | Uitkomst |
+|---|---|
+| Waarom groeide de winst per aandeel harder dan de groepswinst? | Beide keren goed. De jaarverslagen bevestigen het aantal aandelen dat AIMM schat: 1.034 miljoen in 2021 en 905 miljoen in 2025. |
+| Hoe doet de concurrentie het? | Beide keren een vergelijking met marges, marktaandelen en omzetgroei, uit stukken van de ondernemingen, de ACM en de vakpers. Zonder web kan dit niet. |
 
-Voor Codex vraagt dit het downloaden van `codex-code-mode-host` uit de officiële
-uitgave. Dat gebeurt alleen met Erwins toestemming en in een wegwerpcontainer.
+De nagerekende cijfers van Ahold, Kroger, Carrefour en de marktaandelen kloppen. De marges van
+Tesco zijn niet nagerekend, omdat de site die opvraag weigerde. De beurten duurden 46 tot 113 seconden.
 
-Kan geen middel het model tot zoeken en lezen beperken, dan kiest Erwin hoe het verder gaat.
+Eén conclusie was fout. Een antwoord zette Kroger voorop door alleen diens omzetgroei te
+corrigeren voor Amerikaanse medicijnprijzen. Ahold meldt zelf ook een rem, van 2,1 procentpunt
+door meerdere oorzaken samen. Een vergelijking met een andere onderneming verdient dus de
+meeste aandacht bij de proef van de bouw. Per vraag zijn het een of twee beurten.
+
+**Een bekend antwoord om tegen te toetsen.** Shells halfjaarbericht van 30 juli 2026 staat bij de
+SEC als indiening 0001628280-26-050763. Het noemt als oorzaken handel, hogere olie- en
+gasprijzen, raffinagemarges en chemiemarges. De productie van heel Shell daalde 6%, die van
+Integrated Gas 16%.
 
 ## Acceptatietest eigenaar
 
