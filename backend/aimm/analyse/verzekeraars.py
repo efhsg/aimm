@@ -12,8 +12,8 @@ from .vergelijking import jaarcontext
 UITKOMSTEN = "groepsrendement en de marge op verzekeringsdiensten"
 # Prijs zet de koers af tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = True
-# De gangbare afkorting van het rendement, als die er is.
-RENDEMENT_AFKORTING = None
+# Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
+RENDEMENT = ("Groepsrendement vóór belasting", "winst vóór belasting / gemiddeld eigen vermogen × 100%", None)
 
 
 def _marge(rij, amerikaans):
@@ -93,20 +93,21 @@ def analyseer(reeks):
                      "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")})
 
 
+def jaarrendement(rij):
+    """Het opgeslagen rendement van één boekjaar, met de voorbehouden van Verdienkracht."""
+    return punt(rij["kapitaal"]["rendement"], rij.get("afwijkende_perioden", {}).get("rendement", rij),
+                [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
+
+
 def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht.
     Onder US GAAP past de marge op verzekeringsdiensten niet."""
-    def rendement(rij):
-        cijfer = rij["kapitaal"]["rendement"]
-        return punt(cijfer, rij.get("afwijkende_perioden", {}).get("rendement", rij),
-                    [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
-
     def marge(rij):
         cijfer = rij["kapitaal"]["marge"]
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("marge", rij),
                     [("Verzekeringsresultaat", rij, ("verzekeringsresultaat",)), ("Verzekeringsopbrengsten", rij, ("verzekeringsopbrengsten",))])
 
     jaren = analyse["jaren"]
-    return {"rendement": per_jaar(jaren, "Groepsrendement vóór belasting", "winst vóór belasting / gemiddeld eigen vermogen × 100%", rendement),
+    return {"rendement": per_jaar(jaren, *RENDEMENT[:2], jaarrendement),
             **({} if analyse["grondslag"] == "US GAAP" else {
                 "marge": per_jaar(jaren, "Marge op verzekeringsdiensten", "verzekeringsresultaat / verzekeringsopbrengsten × 100%", marge)})}

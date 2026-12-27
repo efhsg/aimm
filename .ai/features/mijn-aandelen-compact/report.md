@@ -7,8 +7,8 @@ ISIN, beurs, valuta, redenen, voorbehouden en beheer staan achter één knop ⋮
 
 ## Keuzes
 
-- **Analyse** beslist wat Kwaliteit toont (`kwaliteit`). Zij gebruikt de rendementen en voorbehouden die een besluit al toetst (`toetscijfers`), dus er is geen
-  nieuwe rekenregel en elk model levert zijn eigen maat. Is het laatste jaar open, dan volgt de reden en nooit een eerder jaar.
+- **Analyse** beslist wat Kwaliteit toont (`kwaliteit`). Elk model levert zijn eigen maat met `jaarrendement`: het opgeslagen rendement van één boekjaar
+  met zijn voorbehouden. Een besluit gebruikt dezelfde functie, dus er is geen nieuwe rekenregel. Is het laatste jaar open, dan volgt de reden en nooit een eerder jaar.
 - **Eén leesroute.** `GET /api/v1/aandelen/standen` vervangt `/api/v1/beslissingen` en geeft koers, kwaliteit en besluit met ISIN en noteringscode. Het scherm
   toont ze alleen als beide bij de rij horen. Een veld dat niet te lezen is, houdt de andere velden en aandelen niet tegen.
 - **Koers** komt rechtstreeks uit de opgeslagen uitkomst van Prijs. Zij blijft staan als de jaarcijfers intussen zijn ververst, want de slotkoers hangt daar niet van af.
@@ -35,6 +35,28 @@ Eigen testomgeving met dezelfde 13 noteringen en de leveringen uit de gedeelde b
 
 Het besluit buiten de grens is voor de proef met de eigen functies vastgelegd alsof het in 2023 was genomen, want een nieuw besluit heeft nog geen later jaar.
 Er is geen automatische test toegevoegd: de uitkomst is zichtbaar op het scherm en de rekenregels zijn niet gewijzigd.
+
+## Herstel na review
+
+**Aanname: de lijst heeft altijd alle toetscijfers nodig (R1-F1).** Zij besliste in `kwaliteit` en in de leesroute, die beide de volledige `toetscijfers`
+opbouwden, inclusief omzetgroei. Nu leest `kwaliteit` alleen het laatste boekjaar. `toetscijfers` draait alleen bij een aandeel met een actief besluit.
+
+**Aanname: een gegeven dat er is, is volledig (R1-F2, R1-F3).** Zij besliste op vijf plekken op het scherm:
+
+| Plek | Nu |
+|---|---|
+| Koers in de cel en achter ⋮ | Zonder geldige waarde, valuta of koersdatum “Koers ontbreekt”, met wat er mist achter ⋮ |
+| Ophaaldatum bij het rendement en bij het besluit | “ophaaldatum onbekend”; rendement en waarschuwing blijven staan |
+| Een besluit dat niet te lezen is | Achter ⋮ de reden en waar het te openen is, net als bij koers en kwaliteit |
+
+| Proef met dezelfde 13 noteringen | Uitkomst |
+|---|---|
+| Aanroepen van `omzetgroei` bij openen, zonder besluit | 0 (was 22) |
+| Hetzelfde met één actief besluit bij Shell | 1; “buiten”, 2 jaar op rij |
+| Naam, formule, jaar, onafgeronde waarde en voorbehoud naast `toetscijfers` | 12 van 12 gelijk; Alibaba heeft geen jaarcijfers |
+| In het antwoord weggenomen: koersdatum Netflix, valuta Alphabet, beide ophaaldatums; koersdatum TotalEnergies ongeldig; besluit Disney onleesbaar | Alle 13 rijen blijven, zonder fout in de browser. De waarschuwing bij Shell en alle rendementen staan er nog |
+
+`test_beslissing.py` en de architectuurcontrole zijn groen.
 
 ## Grenzen
 

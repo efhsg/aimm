@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
-import { dag, klein, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
+import { dag, isDatum, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
 import { achterstand } from "./verslagmelding";
 
 type Notering = { id: number; isin: string; code: string };
@@ -26,6 +26,13 @@ export const standVan = (standen: Standen | undefined, a: Notering) => hoortBij(
 /** Noemt de server dezelfde aandelen met dezelfde noteringen? Zo niet, dan is de lijst elders gewijzigd. */
 export const zelfdeLijst = (standen: Standen, lijst: Notering[]) => Object.keys(standen).length === lijst.length && lijst.every(a => hoortBij(a, standen[a.id]));
 
+/** Waarom de koers niet te tonen is, of undefined als waarde, valuta en koersdatum er alle drie zijn. */
+function koersgebrek({ waarde, valuta, datum, reden }: Koers) {
+  if (waarde == null && reden) return reden;
+  const mist = [(waarde == null || !Number.isFinite(Number(waarde))) && "een geldige waarde", !valuta && "de valuta", !isDatum(datum) && "een geldige koersdatum"].filter(m => m !== false);
+  return mist.length ? `De opgeslagen koers mist ${opsomming.format(mist)}. Open Prijs om haar opnieuw vast te leggen.` : undefined;
+}
+
 type Cel = { aandeel: Notering & { naam: string }; stand?: Stand; /** Of het lezen van alle standen mislukte. */ mislukt: boolean };
 const van = (naam: string) => <span className="visually-hidden"> van {naam}</span>;
 
@@ -36,10 +43,13 @@ function Veld({ veld, stand, mislukt, children }: Omit<Cel, "aandeel"> & { veld:
 }
 
 export function Koerscel({ aandeel: { id, naam }, ...rest }: Cel) {
-  return <Veld veld="koers" {...rest}>{({ koers }) => <>
-    <Link href={adres("prijs", id)}>{koers?.waarde ? perAandeel(koers.waarde, koers.valuta!) : koers ? "Koers ontbreekt" : "Nog geen koers"}{van(naam)}</Link>
-    {koers?.waarde && <small className="muted">{dag(koers.datum!)}</small>}
-  </>}</Veld>;
+  return <Veld veld="koers" {...rest}>{({ koers }) => {
+    const gebrek = koers && koersgebrek(koers);
+    return <>
+      <Link href={adres("prijs", id)}>{!koers ? "Nog geen koers" : gebrek ? "Koers ontbreekt" : perAandeel(koers.waarde!, koers.valuta!)}{van(naam)}</Link>
+      {koers && <small className="muted">{gebrek ? "reden bij details" : dag(koers.datum!)}</small>}
+    </>;
+  }}</Veld>;
 }
 
 export function Kwaliteitcel({ aandeel: { id, naam }, ...rest }: Cel) {
@@ -69,18 +79,19 @@ export function Toelichting({ stand }: { stand?: Stand }) {
   if (!stand) return null;
   const { koers, kwaliteit, fouten } = stand;
   const { cijfer, status, fout } = kwaliteit ?? {};
-  const leesfout = "AIMM kon dit opgeslagen gegeven niet lezen. Laad de pagina opnieuw.";
+  const leesfout = (wat: string, tabblad: string) => `AIMM kon ${wat} niet lezen. Laad de pagina opnieuw of open ${tabblad}.`;
   return <>
-    <dt>Koers</dt><dd>{fouten.includes("koers") ? leesfout : koers?.waarde ? `Laatst opgeslagen slotkoers, van ${dag(koers.datum!)}.`
-      : koers?.reden ?? "Nog niet opgehaald voor deze notering. Open Prijs om haar op te halen."}</dd>
+    <dt>Koers</dt><dd>{fouten.includes("koers") ? leesfout("de opgeslagen koers", "Prijs")
+      : koers ? koersgebrek(koers) ?? `Laatst opgeslagen slotkoers, van ${dag(koers.datum!)}.` : "Nog niet opgehaald voor deze notering. Open Prijs om haar op te halen."}</dd>
     <dt>Kwaliteit</dt><dd>
-      {fouten.includes("kwaliteit") && leesfout}
+      {fouten.includes("kwaliteit") && leesfout("de opgeslagen jaarcijfers", "Verdienkracht")}
       {cijfer?.naam && <p>{cijfer.naam}{cijfer.afkorting && ` (${cijfer.afkorting})`} = {klein(cijfer.formule!)}. {cijfer.grondslag ?? "Grondslag open"},
-        opgehaald op {ophaaldatum(cijfer.opgehaald_op!)}.</p>}
+        {" "}{isDatum(cijfer.opgehaald_op) ? `opgehaald op ${ophaaldatum(cijfer.opgehaald_op)}` : "ophaaldatum onbekend"}.</p>}
       {cijfer?.reden && <p>{cijfer.jaar && `${cijfer.jaar}: `}{cijfer.reden}</p>}
       {cijfer?.voorbehoud?.map(tekst => <p key={tekst}><strong>Let op.</strong> {tekst}</p>)}
       {fout && <p className={styles.regels}>{fout}</p>}
       {status === "bezig" ? <p>De jaarcijfers worden opgehaald.</p> : status && !cijfer && !fout && <p>Nog niet opgevraagd. Open Verdienkracht om de jaarcijfers op te halen.</p>}
     </dd>
+    {fouten.includes("besluit") && <><dt>Beslissing</dt><dd>{leesfout("je opgeslagen beslissing", "Beslissing")} Zij is niet gewijzigd.</dd></>}
   </>;
 }

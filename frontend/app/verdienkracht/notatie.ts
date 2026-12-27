@@ -9,6 +9,9 @@ export function ophaaldatum(moment: string, tijd?: "short") {
     .format(new Date(moment));
 }
 
+/** Of een opgeslagen datum of moment te tonen is. Een ontbrekende datum mag de rest van het scherm niet meenemen. */
+export const isDatum = (waarde?: string | null): waarde is string => !!waarde && !Number.isNaN(Date.parse(waarde));
+
 /** Een kalenderdag voluit: 21 december 2026. */
 export function dag(datum: string) {
   return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));

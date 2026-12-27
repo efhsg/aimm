@@ -20,8 +20,8 @@ from .weerbaarheid import weerbaarheid
 UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
 # Prijs zet de koers af tegen de kas, niet tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = False
-# De gangbare afkorting van het rendement, als die er is.
-RENDEMENT_AFKORTING = "ROCE"
+# Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
+RENDEMENT = ("Rendement op aangewend kapitaal", "bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%", "ROCE")
 # Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
 _DEELNEMINGEN = "ondernemingen.deelnemingen"
 
@@ -260,6 +260,13 @@ def _segment(deel, veld):
     return next(([f["begrip"], f["lid"].rpartition(":")[2]] for f in feiten if f.get("lid")), ["Uitsplitsing"])
 
 
+def jaarrendement(rij):
+    """Het opgeslagen rendement van één boekjaar, met de voorbehouden van Verdienkracht."""
+    return punt(rij["kapitaal"]["rendement"], rij,
+                [("Bedrijfsresultaat", rij, ("resultaat",)), ("Gemiddeld aangewend kapitaal", rij, ("kapitaal", "gemiddeld"))],
+                ((_deelnemingen_voorbehoud([rij]) or {}).get("tekst"), _vaststelling(rij)))
+
+
 def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
     jaren = analyse["jaren"]
@@ -274,11 +281,6 @@ def toetscijfers(analyse):
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("marge", rij),
                     [("Bedrijfsresultaat", rij, ("resultaat",)), ("Netto-omzet", rij, ("omzet",))], (_vaststelling(rij),))
 
-    def rendement(rij):
-        cijfer = rij["kapitaal"]["rendement"]
-        return punt(cijfer, rij, [("Bedrijfsresultaat", rij, ("resultaat",)), ("Gemiddeld aangewend kapitaal", rij, ("kapitaal", "gemiddeld"))],
-                    ((_deelnemingen_voorbehoud([rij]) or {}).get("tekst"), _vaststelling(rij)))
-
     def omzet(rij):
         jaar, voor = str(rij["jaar"]), vorige.get(rij["jaar"])
         posten = [(f"Netto-omzet {r['jaar']}", r, ("omzet",)) for r in (rij, voor) if r]
@@ -292,7 +294,7 @@ def toetscijfers(analyse):
             lengte and f"{voor['jaar']} telt {lengte['van']} weken, {jaar} telt er {lengte['tot']}. De groei is beperkt vergelijkbaar."))
 
     return {"marge": per_jaar(jaren, "Operationele marge", "bedrijfsresultaat / netto-omzet × 100%", marge),
-            "rendement": per_jaar(jaren, "Rendement op aangewend kapitaal", "bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%", rendement),
+            "rendement": per_jaar(jaren, *RENDEMENT[:2], jaarrendement),
             "omzetgroei": per_jaar(jaren, "Omzetgroei tegenover het vorige boekjaar", "(omzet / vorige omzet − 1) × 100%", omzet)}
 
 

@@ -73,10 +73,15 @@ def analyseer(reeks: dict) -> dict:
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
 
 
+def _model_met_jaren(analyse):
+    """Het model van een uitkomst met een jaarreeks, of None."""
+    model = _MODELLEN.get(analyse and analyse["model"])
+    return model if model and not analyse["reden"] and analyse["jaren"] and "jaar" in analyse["jaren"][-1] else None
+
+
 def toetscijfers(analyse: dict | None) -> dict | None:
     """De jaarcijfers van Verdienkracht waaraan een besluit te toetsen is, of None zonder jaarreeks."""
-    model = _MODELLEN.get(analyse and analyse["model"])
-    if not model or analyse["reden"] or not analyse["jaren"] or "jaar" not in analyse["jaren"][-1]:
+    if not (model := _model_met_jaren(analyse)):
         return None
     maten = model.toetscijfers(analyse)
     for maat in maten.values():
@@ -90,10 +95,10 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     Blijft dat jaar open, dan volgt de reden en nooit een eerder jaar. None zonder opgeslagen uitkomst."""
     if not analyse:
         return None
-    if not (cijfers := toetscijfers(analyse)):
+    if not (model := _model_met_jaren(analyse)):
         return {"reden": analyse["reden"] or "Er zijn geen boekjaren met een rendement."}
-    maat = cijfers["maten"]["rendement"]
-    laatste = maat["punten"][-1]
-    return {"naam": maat["naam"], "afkorting": _MODELLEN[cijfers["model"]].RENDEMENT_AFKORTING, "formule": maat["formule"],
-            **{k: cijfers[k] for k in ("grondslag", "opgehaald_op")}, **{k: laatste[k] for k in ("jaar", "waarde", "reden") if k in laatste},
-            "voorbehoud": [t for t in (cijfers["waarschuwing"], *laatste["beperkingen"]) if t]}
+    naam, formule, afkorting = model.RENDEMENT
+    laatste = {"jaar": analyse["jaren"][-1]["jaar"], **model.jaarrendement(analyse["jaren"][-1])}
+    return {"naam": naam, "afkorting": afkorting, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
+            **{k: laatste[k] for k in ("jaar", "waarde", "reden") if k in laatste},
+            "voorbehoud": [t for t in (analyse.get("waarschuwing"), *laatste["beperkingen"]) if t]}

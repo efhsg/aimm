@@ -918,18 +918,18 @@ def _stand(db, aandeel):
     def kwaliteit():
         nu = _opgeslagen_verdienkracht(db, id, code)
         return {"status": nu["status"], "fout": nu["fout"], "jaarverslag": (nu["analyse"] or {}).get("jaarverslag"),
-                "cijfer": analyse.kwaliteit(nu["analyse"])}, analyse.toetscijfers(nu["analyse"])
+                "cijfer": analyse.kwaliteit(nu["analyse"])}, nu["analyse"]
 
     def besluit():
         if not (rij := Beslissingen(db).actief(isin, code)):
             return None
         # Zijn de jaarcijfers niet te lezen, dan blijft de laatst bekende stand staan, met het signaal dat vernieuwen mislukte.
-        stand = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers)
+        stand = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.toetscijfers(uitkomst))
         return {**{k: stand[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
                 "op_rij": max(t["op_rij"] for t in stand["toetsen"]), "mislukt": indicator is None or bool(indicator["fout"]),
                 "jaarverslag": indicator and indicator["jaarverslag"]}
 
-    indicator, cijfers = lees("kwaliteit", kwaliteit) or (None, None)
+    indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
     return {"isin": isin, "code": code, "koers": lees("koers", koers), "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 
