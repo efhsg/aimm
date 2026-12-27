@@ -58,9 +58,8 @@ Dit doel komt in het [sjabloon](../../../duiding/sjabloon.md):
 > Verwijs bij elk webfeit naar de pagina die je las. Markeer eigen vakkennis als mogelijk
 > verouderd en laat zien waar jouw eigen lezing begint.
 
-In regel 1 van het sjabloon vervalt de beperking tot getallen uit het cijferpakket.
-De bronplicht uit regel 3 blijft gelden. Eigen kennis en zoekresultaten volstaan
-daarvoor niet. Het doel geldt in elk gesprek. In [dialoog.md](../../../duiding/dialoog.md)
+Het doel vervangt regel 1 en 3 van het sjabloon, zoals in de geaccepteerde bronproef. Het
+geldt in elk gesprek. In [dialoog.md](../../../duiding/dialoog.md)
 vervallen het webverbod en de beperking tot meegegeven bewijs bij klant en concurrentie
 en bij het kwaliteitsoordeel. Ook zonder verslagpassages kan een gelezen bron een
 klantvoordeel onderbouwen.
@@ -70,7 +69,8 @@ klantvoordeel onderbouwen.
 - AIMM toont en bewaart bij de beurt waarop is gezocht en welke pagina's zijn geopend, met
   hun herkomst. De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) neemt ze mee.
 - Alleen cijfers van AIMM krijgen een streep en openen een kaart, zoals nu.
-- De specialist zoekt en leest zelf, zonder hulpagent.
+- De specialist zoekt en leest zelf, zonder hulpagent. In de bronproef kon Codex er toch een
+  starten terwijl `multi_agent` uitstond.
 - Lukt raadplegen niet, dan komt er toch een antwoord en zegt het dat.
 
 De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../docs/ontwerp/design.md).
