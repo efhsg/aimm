@@ -83,9 +83,9 @@ zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe 
 ## Volgorde
 
 1. Na 07j wacht geen bugfixrapport meer; de [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) is hersteld.
-   [07k](../.ai/features/.archive/07k-koers-over-een-isin-wissel/spec.md) staat live ([bouwverslag](../.ai/features/.archive/07k-koers-over-een-isin-wissel/report.md)). Twee bugfixrapporten wachten:
-   de [live bevestiging van Shells lange koerslijn](../.ai/bugfix/shell-lange-lijn-wacht-op-firds/report.md) zodra FIRDS weer volledig is, en de
-   [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md).
+   [07k](../.ai/features/.archive/07k-koers-over-een-isin-wissel/spec.md) staat live ([bouwverslag](../.ai/features/.archive/07k-koers-over-een-isin-wissel/report.md)). Eén bugfixrapport wacht:
+   de [live bevestiging van Shells lange koerslijn](../.ai/bugfix/shell-lange-lijn-wacht-op-firds/report.md) zodra FIRDS weer volledig is.
+   De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
