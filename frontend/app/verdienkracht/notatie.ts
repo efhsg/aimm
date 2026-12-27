@@ -1,4 +1,4 @@
-import type { Jaar, Lengte } from "./model";
+import type { Jaar, Lengte, Vergeleken } from "./model";
 
 export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 export const opsomming = new Intl.ListFormat("nl");
@@ -69,6 +69,13 @@ export function perTekst(regels: [string, string][]) {
   return [...groepen].map(([tekst, jaren]) => [jarenreeks(jaren), tekst] as const);
 }
 
+/** Eén tekst als zij voor elk jaar geldt; anders noemt elke tekst haar jaren. */
+export function samenOfPerJaar(regels: [jaar: number, tekst: string | undefined][]) {
+  const bekend = regels.flatMap(([jaar, tekst]) => tekst ? [[String(jaar), tekst] as [string, string]] : []);
+  const delen = perTekst(bekend);
+  return delen.length === 1 && bekend.length === regels.length ? delen[0]![1] : opsomming.format(delen.map(([jaren, tekst]) => `${tekst} (${jaren})`));
+}
+
 /** Opeenvolgende boekjaren als bereik: 2017–2019 en 2021. */
 export function jarenreeks(jaren: (number | string)[]) {
   const reeks = jaren.map(Number).toSorted((a, b) => a - b);
@@ -84,6 +91,12 @@ export function jarenreeks(jaren: (number | string)[]) {
 /** Beide lengtes van twee boekjaren die minstens een week verschillen; `tot` mag meer jaren met dezelfde lengte noemen. */
 export const lengtetekst = (van: number, tot: number | string, lengte: Lengte) =>
   `${van} telt ${lengte.van} weken, ${tot} ${/^\d+$/.test(String(tot)) ? "telt" : "tellen"} er ${lengte.tot}`;
+
+/** Hoe het bedrijfsresultaat van twee boekjaren verschillend is vastgesteld. */
+export const vaststellingzin = (van: number, tot: number | string, { van: was, tot: nu }: NonNullable<Vergeleken["vaststelling"]>) => {
+  const naam = (s: string) => s === "afgeleid" ? "afgeleid volgens AIMM" : s;
+  return `${van} is ${naam(was)}, ${tot} ${naam(nu)}. Andere baten en lasten kunnen meetellen.`;
+};
 
 /** De eerste letter klein of groot, voor een tekst uit de analyse binnen of aan het begin van een zin. */
 export const klein = (tekst: string) => tekst.charAt(0).toLowerCase() + tekst.slice(1);

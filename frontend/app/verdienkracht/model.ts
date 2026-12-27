@@ -69,6 +69,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   };
   /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `betekenis`: wat het verschil bewijst; een ondergrens onder nul geen tekort. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
   herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
+  /** De vier bedragen van bedrijfsresultaat naar groepswinst, elk als bijdrage aan de winst: een belastinglast is negatief. */
+  winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt>;
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -152,7 +154,7 @@ type Reeksmaat = {
 export type Lengte = { van: number; tot: number };
 export type Groeireeks = "omzet" | "resultaat" | "groepswinst" | "per_aandeel";
 /** Wat voor de groei en voor elk punt van het verloop geldt, telkens tegenover het beginjaar. */
-type Vergeleken = { geschat?: boolean; lengte?: Lengte; vaststelling?: { van: string; tot: string }; woorden?: string };
+export type Vergeleken = { geschat?: boolean; lengte?: Lengte; vaststelling?: { van: string; tot: string }; woorden?: string };
 export type Groeipunt = Vergeleken & {
   jaar: number; bedrag?: string; valuta?: string; start?: string; datum?: string; basis?: string; status?: string; soort?: string;
   /** Waarom het bedrag openblijft, of waarom het niet met het beginjaar te vergelijken is. */
@@ -173,6 +175,15 @@ export type Groei = {
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
+export type Winstbrugpost = "resultaat" | "saldo" | "belasting" | "groepswinst";
+/** `afgeleid`: het berekende saldo rust op een afgeleid bedrag. */
+export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; afgeleid?: boolean; reden?: string };
+/** De brug van begin- en eindjaar vergeleken, in geld, of de reden waarom dat openblijft. */
+export type Winstbrug = Pick<Vergeleken, "lengte" | "vaststelling"> & { van?: number; tot?: number } & (
+  { reden: string } |
+  { reden?: undefined; van: number; tot: number; verandering: Record<Winstbrugpost, string>; verschil: string;
+    /** De grootste bijdrage in de richting van het verschil, of beide als ze gelijk zijn; `enige`: de andere werkt niet mee. */
+    oorzaken: ("saldo" | "belasting")[]; enige: boolean });
 type Groeiuitkomst = NonNullable<Groei["reeksen"]>[Groeireeks]["groei"];
 /** Een bronbedrag met zijn feiten, of de reden waarom het openblijft. */
 type Bronbedrag = { waarde?: string; reden?: string; feiten?: (Aandeelfeit & { teken?: number })[] };
@@ -332,6 +343,7 @@ export type Uitkomst = { analyse: {
     }>;
   } | null;
   groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; perioden: Record<number, Groei> } | null;
+  winstbrug?: { perioden: Record<number, Winstbrug> } | null;
   kapitaalallocatie?: { boekjaren: Record<string, Aandeelhoudersbron>; perioden: Record<number, Kapitaalallocatie> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;

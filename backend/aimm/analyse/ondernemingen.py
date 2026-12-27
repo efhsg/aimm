@@ -14,6 +14,7 @@ from .rendement import met_rendement
 from .toetscijfer import per_jaar, punt
 from .vergelijking import breuken, jaarcontext, markeer_breuken, procent
 from .weerbaarheid import weerbaarheid
+from .winstbrug import winstbrug
 
 
 # De uitkomsten die vervallen als de reeks geen jaarcijfers geeft.
@@ -213,6 +214,7 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
         if voorbehoud := _deelnemingen_voorbehoud(analyse["jaren"][-int(n):]):
             periode["rendement"]["voorbehoud"] = voorbehoud
     analyse["groei"] = groei(analyse["jaren"], winsten, reeks.get("onbereikbaar") or ())
+    analyse["winstbrug"] = winstbrug(analyse["jaren"], analyse["groei"], reeks.get("onbereikbaar") or ())
     analyse["kapitaalallocatie"] = kapitaalallocatie(analyse["groei"], analyse["jaren"], winsten, aandeelhouders, uitkering)
     analyse["weerbaarheid"] = weerbaarheid(analyse["jaren"], gegevens)
     return analyse

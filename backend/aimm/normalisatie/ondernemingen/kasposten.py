@@ -45,7 +45,7 @@ def alle_posten(publicatie, posten, feiten):
 
 
 class Winst(NamedTuple):
-    """De groepswinst waarover alle actuele opgaven het eens zijn."""
+    """De groepswinst, of de belasting daarop, waarover alle actuele opgaven het eens zijn."""
     begrip: str
     opgaven: dict            # (publicatie, periode) -> gemelde bedragen
     actueel: list
@@ -59,14 +59,20 @@ class Winst(NamedTuple):
     def waarden(self):
         return self.opgaven[self.actueel[0]]
 
+    @property
+    def bevestigd(self):
+        """Elke publicatie die voor dezelfde periode en valuta hetzelfde bedrag meldt."""
+        return sorted({pub.referentie for (pub, periode), waarden in self.opgaven.items()
+                       if periode == self.periode and waarden == self.waarden})
 
-def eenduidige_winst(begrip, opgaven):
-    """De winst uit de actuele opgaven en None, of None en de reden waarom zij open blijft."""
+
+def eenduidige_winst(begrip, opgaven, naam="groepswinst"):
+    """De winst, of met `naam` de winstbelasting, uit de actuele opgaven en None, of None en de reden waarom zij open blijft."""
     if not opgaven:
         return None, "Geen afzonderlijke XBRL-post"
     winst = Winst(begrip, opgaven, actuele_opgaven(opgaven))
     if any(k[1] != winst.periode or opgaven[k] != winst.waarden for k in winst.actueel):
-        return None, "Geen eenduidige groepswinst, periode of valuta"
+        return None, f"Geen eenduidige {naam}, periode of valuta"
     if len(winst.waarden) != 1 or None in winst.waarden:
         return None, "Tegenstrijdig of ongeldig bedrag"
     return winst, None

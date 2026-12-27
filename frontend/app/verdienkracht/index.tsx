@@ -11,6 +11,7 @@ import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } fro
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
+import { Winstbrug } from "./winstbrug";
 import { Aandeelhouderstegel, Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
@@ -107,6 +108,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
       <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid}/>}</AlleenScherm>
     </Kerncijfers>],
     ["groei", <Groei analyse={analyse} periode={periode}/>],
+    ["winstbrug", <Winstbrug analyse={analyse} periode={periode}/>],
     ["aandeelhouder", <Kapitaalallocatie analyse={analyse} periode={periode}/>],
     ["marge", (!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
       {/* De vraag staat er alleen als de grafiek haar beantwoordt. */}

@@ -22,9 +22,9 @@ def groei(jaren, winsten, onbereikbaar, perioden=(5, 10)):
     reden waarom dat niet vaststaat."""
     if not jaren or not all("jaar" in rij for rij in jaren):
         return None
-    gemist = _gemist(onbereikbaar)
+    gemist = gemiste_jaren(onbereikbaar)
     per_aandeel = _per_aandeel([rij["jaar"] for rij in jaren[-max(perioden):]], winsten, gemist)
-    punten = {rij["jaar"]: {"omzet": _omzet(rij, gemist), "resultaat": _resultaat(rij, gemist), "groepswinst": _groepswinst(rij, gemist),
+    punten = {rij["jaar"]: {"omzet": _omzet(rij, gemist), "resultaat": resultaatpunt(rij, gemist), "groepswinst": groepswinstpunt(rij, gemist),
                             "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren[-max(perioden):]}
     return {"winst_per_aandeel": {str(jaar): {k: v for k, v in punt.items() if k not in ("afronding", "breuken")}
                                   for jaar, punt in per_aandeel.items()},
@@ -39,9 +39,9 @@ def winstgroei(verdienkracht, reeks, aantal):
     jaren = (verdienkracht.get("jaren") or ())[-aantal:]
     if not jaren or not all("jaar" in rij for rij in jaren):
         return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met winst."}
-    gemist, winsten = _gemist(reeks.get("onbereikbaar") or ()), (reeks.get("per_aandeel") or {}).get("boekjaren", ())
+    gemist, winsten = gemiste_jaren(reeks.get("onbereikbaar") or ()), (reeks.get("per_aandeel") or {}).get("boekjaren", ())
     per_aandeel = _per_aandeel([rij["jaar"] for rij in jaren], winsten, gemist)
-    punten = {rij["jaar"]: {"groepswinst": _groepswinst(rij, gemist), "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren}
+    punten = {rij["jaar"]: {"groepswinst": groepswinstpunt(rij, gemist), "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren}
     bekend = [rij["jaar"] for rij in jaren if rij.get("verslag")]
     if len(bekend) < 2:
         return {"reden": "De groei van de winst vraagt minstens twee boekjaren met jaarcijfers."}
@@ -61,14 +61,14 @@ def _punt(punt):
     return {k: punt[k] for k in ("bedrag", "valuta", "basis", "status", "basis_onzeker") if k in punt}
 
 
-def _gemist(onbereikbaar):
+def gemiste_jaren(onbereikbaar):
     return {b["boekjaar"] for b in onbereikbaar if b["soort"] == "jaarverslag"}
 
 
 # ---------------------------------------------------------------- de bedragen per boekjaar
 
 
-def _open(rij, gemist, reden, verslag=None):
+def open_bedrag(rij, gemist, reden, verslag=None):
     """Waarom een bedrag openblijft: het jaarverslag ontbreekt, was niet op te halen of geeft geen eenduidig bedrag."""
     if rij["jaar"] in gemist:
         return {"reden": _onbereikbaar(rij["jaar"])}
@@ -102,26 +102,26 @@ def _termen(herkomst):
 def _omzet(rij, gemist):
     herkomst = rij.get("herkomst", {}).get("omzet")
     if rij.get("omzet") is None:
-        return _open(rij, gemist, "Geen eenduidige netto-omzet")
+        return open_bedrag(rij, gemist, "Geen eenduidige netto-omzet")
     periode = omzetperiode(rij)
     return {"bedrag": rij["omzet"], **_context(periode), "status": "afgeleid" if len(_termen(herkomst)) > 1 else "gerapporteerd",
             "afronding": _afronding(rij, herkomst), **({"voorbehoud": rij["voorbehoud"]} if rij.get("voorbehoud") else {})}
 
 
-def _resultaat(rij, gemist):
+def resultaatpunt(rij, gemist):
     if rij.get("resultaat") is None:
-        return _open(rij, gemist, "Geen eenduidig bedrijfsresultaat")
+        return open_bedrag(rij, gemist, "Geen eenduidig bedrijfsresultaat")
     return {"bedrag": rij["resultaat"], **_context(rij.get("perioden", {}).get("resultaat", rij)),
             "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status", "onbekend"),
             "afronding": _afronding(rij, rij.get("herkomst", {}).get("resultaat"))}
 
 
-def _groepswinst(rij, gemist):
+def groepswinstpunt(rij, gemist):
     kas = rij.get("kas", {})
     bedrag, herkomst = (kas.get(k, {}).get("groepswinst") for k in ("bedragen", "herkomst"))
     if bedrag is None:
         # Een grens geeft geen groei.
-        return _open(rij, gemist, kas.get("ontbreekt", {}).get("groepswinst") or kas.get("reden"), kas.get("verslag"))
+        return open_bedrag(rij, gemist, kas.get("ontbreekt", {}).get("groepswinst") or kas.get("reden"), kas.get("verslag"))
     return {"bedrag": bedrag, **_context(kas.get("winstbron") or kas), "basis": kas["winstbasis"],
             "status": "afgeleid" if len(_termen(herkomst)) > 1 else "gerapporteerd", "afronding": _afronding(rij, herkomst)}
 

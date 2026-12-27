@@ -1,5 +1,5 @@
 import type { Groei as Periodegroei, Groeipunt, Groeireeks, Jaar, Uitkomst } from "./model";
-import { bedragNotatie, dagen, gemeld, jarenreeks, klein, lengtetekst, metTeken, miljoen, MIN, opsomming, perAandeel, perTekst, percentage, punt } from "./notatie";
+import { bedragNotatie, dagen, gemeld, jarenreeks, klein, lengtetekst, metTeken, miljoen, MIN, opsomming, perAandeel, perTekst, percentage, punt, samenOfPerJaar, vaststellingzin } from "./notatie";
 import { Herkomst } from "./herkomst";
 import { ontbreekt, type Tegelinhoud } from "./kerncijfers";
 import { verhouding } from "../prijshistorie";
@@ -7,6 +7,7 @@ import { WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { cijfer } from "../cijferkenmerk";
+import { WINSTBRUGVRAAG } from "./winstbrug";
 import styles from "../verdienkracht.module.css";
 
 const REEKSEN: [Groeireeks, string, lidwoord: string][] = [["omzet", "Netto-omzet", "de"], ["resultaat", "Bedrijfsresultaat", "het"],
@@ -26,7 +27,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
       {!reeksen || van == null || tot == null ? <><div className={styles.ontbreekt}>Ontbreekt</div><p>{groei.reden}</p></> : <>
         <Periode groei={groei} van={van} tot={tot} reeksen={reeksen}/>
         <Verloop van={van} reeksen={reeksen}/>
-        <Toelichting groei={groei} van={van} tot={tot} reeksen={reeksen}/>
+        <Toelichting groei={groei} van={van} tot={tot} reeksen={reeksen} metBrug={!!analyse.winstbrug}/>
       </>}
       {buitenPeriode(groei).map(regel => <p key={regel}>{regel}</p>)}
       <AlleenTekst><p>{WINST} per boekjaar · {reeksregel(analyse.jaren.map(({ jaar }) => {
@@ -61,13 +62,8 @@ function bedragen(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
 function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
   const naam: Record<string, string> = { gerapporteerd: "gerapporteerd", afgeleid: veld === "resultaat" ? "afgeleid volgens AIMM" : "afgeleid uit meerdere posten",
     omgerekend: "omgerekend voor een splitsing" };
-  const per = (tekst: (p: Groeipunt) => string | undefined) => {
-    const bekend = [begin, eind].filter(p => p.bedrag != null);
-    const regels = bekend.flatMap(p => { const t = tekst(p); return t ? [[String(p.jaar), t] as [string, string]] : []; });
-    const delen = perTekst(regels);
-    // Wat maar voor één van beide bedragen geldt, noemt zijn jaar.
-    return delen.length === 1 && regels.length === bekend.length ? delen[0]![1] : delen.map(([jaar, t]) => `${t} (${jaar})`).join(" en ");
-  };
+  const per = (tekst: (p: Groeipunt) => string | undefined) =>
+    samenOfPerJaar([begin, eind].filter(p => p.bedrag != null).map(p => [p.jaar, tekst(p)]));
   return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => naam[p.status ?? ""]), per(p => p.basis?.toLowerCase()),
     per(p => p.basis_onzeker && ONZEKER)]
     .filter(Boolean).join(" · ");
@@ -96,10 +92,6 @@ export function groeimaatstaf(groei: Periodegroei | undefined, veld: Groeireeks)
 
 const AFRONDING = "≈ De afronding in het verslag kan deze uitkomst merkbaar veranderen.";
 const lengtezin = (van: number, tot: number | string, lengte: NonNullable<Groeipunt["lengte"]>) => `${lengtetekst(van, tot, lengte)}. De groei is niet omgerekend.`;
-const vaststellingzin = (van: number, tot: number | string, { van: was, tot: nu }: NonNullable<Groeipunt["vaststelling"]>) => {
-  const naam = (s: string) => s === "afgeleid" ? "afgeleid volgens AIMM" : s;
-  return `${van} is ${naam(was)}, ${tot} ${naam(nu)}. Andere baten en lasten kunnen meetellen.`;
-};
 /** Waarom een jaarbedrag openblijft of niet met het beginjaar te vergelijken is. */
 function puntreden(p: Groeipunt) {
   const reden = p.onvergelijkbaar ?? p.reden;
@@ -176,7 +168,7 @@ function Verloop({ van, reeksen }: { van: number; reeksen: NonNullable<Periodegr
 }
 
 /** Wat vaststaat, wat een groei begrenst en wat de kaart niet bewijst. */
-function Toelichting({ groei, van, tot, reeksen }: { groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
+function Toelichting({ groei, van, tot, reeksen, metBrug }: { groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]>; metBrug: boolean }) {
   const punten = REEKSEN.flatMap(([veld, naam]) => reeksen[veld].punten.map(p => ({ ...p, naam })));
   // De lengte geldt voor alle reeksen tegelijk; eenmaal noemen volstaat.
   const lengtes = perTekst(punten.flatMap(p => p.lengte ? [[String(p.jaar), `${p.lengte.van}-${p.lengte.tot}`] as [string, string]] : [])
@@ -198,7 +190,7 @@ function Toelichting({ groei, van, tot, reeksen }: { groei: Periodegroei; van: n
     {voorbehoud && <p><strong>Voorbehoud</strong> bij de omzet van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
     {redenen.length > 0 && <ul>{redenen.map(r => <li key={r}>{r}</li>)}</ul>}
     <p><strong>Let op:</strong> deze kaart verklaart het verschil in groei niet. Tussen bedrijfsresultaat en groepswinst staan rente, belasting en
-      overige posten; die toont AIMM nog niet. Wat het aantal aandelen met de winst per aandeel deed, staat
+      overige posten.{metBrug && <>{" "}Wat zij deden, staat in <a href="#winstbrug">{WINSTBRUGVRAAG}</a></>} Wat het aantal aandelen met de winst per aandeel deed, staat
       in <a href="#aandeelhouder">Komt de groei bij mij als aandeelhouder aan?</a>
       {basisverschillen(groei).map(tekst => ` ${tekst}`)}</p>
   </>;

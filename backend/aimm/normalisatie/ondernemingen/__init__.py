@@ -11,7 +11,7 @@ from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
 from ..lezers.xbrl import beste_feit
 from ..xbrl import esef
-from . import aandeelhouders, afschrijvingen, kostprijs, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid
+from . import aandeelhouders, afschrijvingen, kostprijs, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid, winstbelasting
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar
 from .groepsstaat import _bedrag
@@ -141,6 +141,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
             rij.setdefault("onderbouwing", {})["resultaat"] = {"status": "onbekend", "reden": reden}
     kasopgaven(jaren, kas, ankers, segmentgegevens)
     kasbruggen(jaren, kas, ankers)
+    winstbelasting.vul_aan(jaren, kas)
     zonder_leases = (leasetoelichting.vul_aan(jaren, kas, feiten, bestanden, dossiers(feiten))
                      if reeks["bron"] == "SEC" else ())
     afschrijvingen.vergelijkbaar(jaren, kas, toelichtingen, uitsplitsingen[None], zonder_leases)

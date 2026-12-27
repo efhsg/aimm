@@ -311,6 +311,16 @@ def _kas(bron, kas):
     kas["herkomst"] = herkomst
 
 
+def _winstbelasting(bron, belasting):
+    if "reden" in belasting:
+        keuze = {}, None, None, None, (), belasting["reden"]
+    else:
+        keuze = (_termen({belasting["begrip"]: belasting["bedrag"]}, {}), belasting["referentie"],
+                 (belasting["publicatie"], belasting["bekend_op"]),
+                 (belasting["start"], belasting["datum"], belasting["valuta"]), belasting["bronnen"])
+    belasting["herkomst"] = {"bedrag": _bedrag(bron, *keuze)}
+
+
 def _deel(bron, deel, stand, publicatie=None):
     """Een afgeleide stand binnen een balansstand: voortgezette activiteiten, segmentactiva of kwartaal."""
     if not isinstance(deel, dict):
@@ -412,6 +422,8 @@ def vul_aan(jaren, bron):
                 _delen(bron, stand)
         if rij.get("kas"):
             _kas(bron, rij["kas"])
+        if "winstbelasting" in rij:
+            _winstbelasting(bron, rij["winstbelasting"])
     # Een stand die alleen in een opgave voorkomt, wordt niet getoond en houdt geen tussenstap.
     for rij in jaren:
         for opgave in rij.get("opgaven", ()):
