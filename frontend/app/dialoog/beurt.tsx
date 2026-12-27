@@ -8,7 +8,7 @@ import type { Beurt as Gegevens } from "./gegevens";
 import { antwoordkopie } from "./kopie";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, Reden, VasteKaart, type Afwijzing, type Controle, type Doel } from "./onderbouwing";
-import { Bronnen, isLeeg } from "./raadpleging";
+import { Bronnen, isLeeg, type Geopend } from "./raadpleging";
 import { afwijkendeWeergave, sleutelVan, type Vindplaats } from "./uitspraak";
 import { metVerslagtekst, passageplek, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron } from "./verwijzingen";
@@ -38,7 +38,7 @@ export type Keuze = {
 /** Eén vraag met het antwoord dat erbij hoort, onder een rij die de beurt samenvat. Ingeklapt blijft alles staan, zodat ik eruit kan citeren. */
 export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegenvraag, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
   gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; vorige?: Gegevens;
-  /** De pagina's die in dit gesprek tot en met deze beurt zijn geopend. */ geopend: ReadonlySet<string>;
+  /** De pagina's die in dit gesprek tot en met deze beurt zijn geopend. */ geopend: Geopend;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
   uitgeklapt: boolean; /** Ontbreekt zolang de beurt open moet blijven. */ klap?: () => void;
@@ -128,7 +128,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegen
         {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
         {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && <> Een onderstreept getal klopt met de cijfers. Een vermelding
-          met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken, ook van een webpagina, heeft AIMM niet gecontroleerd. De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
+          met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
       </div>
       {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}

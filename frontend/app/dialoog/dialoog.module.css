@@ -825,6 +825,21 @@
   content: "☞ " / "";
 }
 
+/* Een streep betekent in een antwoord dat AIMM het getal bevestigt. Een link naar een webpagina, passage of kaart heeft daarom een pijl. */
+.naarWeb,
+.naarBron,
+.naarBron:hover {
+  text-decoration: none;
+}
+
+.naarWeb::after {
+  content: "\00a0↗" / "";
+}
+
+.naarBron::after {
+  content: "\00a0›" / "";
+}
+
 /* Een vermelding die AIMM niet kon controleren: gewone tekst met een omrand vraagteken erachter. Het teken staat in de ruimte achter het
    laatste woord en neemt zelf geen breedte in, zodat het nooit alleen op een nieuwe regel komt. */
 .twijfel {

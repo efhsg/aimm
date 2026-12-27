@@ -432,7 +432,8 @@ alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de
 De specialist zoekt en leest zelf op het web, met het ingebouwde zoeken van Codex. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
 pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Alleen een resultaat met `view` in zijn kenmerk is geopend. Van wie een pagina is, noemt de specialist in een blok
 `herkomst` onder haar bericht, dat [codex.py](backend/aimm/duiding/codex.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
-toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend.
+toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend, en opent het adres waarop dat lukte.
+Alleen een getal dat AIMM bevestigt is onderstreept; een webpagina heeft ↗, een passage of kaart ›.
 
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
 De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.

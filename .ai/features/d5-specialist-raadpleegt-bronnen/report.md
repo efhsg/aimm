@@ -19,7 +19,8 @@ Lukt raadplegen niet, dan komt er toch een antwoord dat dit zegt.
 - **Van wie een pagina is, noemt de specialist.** Titels en domeinen zeggen dat niet: Shells jaarverslag heet bij de SEC `shel-20251231`. AIMM voegt
   alleen toe dat `sec.gov` toezicht is. Het scherm zegt dat de specialist de herkomst noemt.
 - **Een weblink werkt alleen naar een geopende pagina.** Anders staat er “niet geopend” met het adres. Een plek in de pagina (`#…`) en een slotstreep
-  tellen niet als verschil.
+  tellen niet als verschil. De link, haar titel en de kopie gebruiken het adres waarop het openen lukte, met de plek die de specialist noemt.
+- **Een streep betekent in een antwoord altijd: AIMM bevestigt dit getal.** Een webpagina heeft ↗, een passage of kaart ›, beide zonder streep.
 - **De hulpagent is weg** met `agents.enabled=false`; `multi_agent` uitzetten was niet genoeg. Het model somde zijn gereedschap op en kon er geen starten.
 
 ## Bewijs
@@ -41,6 +42,23 @@ de marktaandelen in het ACM-rapport (p. 27), de 3,0% in Aholds jaarverslag en de
 
 **Onderweg hersteld.** Met het web uit vroeg het model de lege lijst met MCP-bronnen van Codex op en stopte AIMM de hele beurt. Die ene ingebouwde
 opvraag mag nu; elk ander gereedschap stopt de beurt nog steeds.
+
+## Herstel na review
+
+| Aanname die niet klopte | Waar zij besliste | Herstel |
+|---|---|---|
+| Alleen AIMM-cijfers staan als onderstreepte link in een antwoord | Weblinks, maar ook links naar een passage of kaart; de uitleg onder het antwoord bouwt erop | Alleen een bevestigd getal houdt de streep; de andere drie kregen een pijl (stijl in `dialoog.module.css`). Ook de titels in de paginalijst. |
+| Wie een pagina herkent, kent ook haar adres | Klikdoel, titel en kopie namen het adres van het model over | `geopendAdres` levert het werkelijk geopende adres. De vergelijking zelf is gelijk gebleven. |
+
+**Proef**, zonder nieuwe modelbeurt: in de testdatabase kreeg de Ahold-beurt hieronder tijdelijk een extra alinea met links, daarna is zij hersteld.
+
+| Link in het antwoord | Op het scherm |
+|---|---|
+| Aholds newsroombericht uit stuurbericht #180, met slotstreep | ↗, opent het adres zonder slotstreep; titel en kopie gelijk |
+| `[3,0%]` naar Aholds jaarstuk, als `….pdf/#page=12` | Geen streep, ook niet onder de muis; opent `….pdf#page=12`. Met slotstreep geeft de site 404, zonder 200. |
+| `[58%]` naar een passage, `[12%]` naar een kaart | Geen streep, wel › |
+| `[7%]` naar een pagina die niet is geopend | Tekst met “niet geopend” |
+| 3,84% van AIMM | Streep; opent de kaart met de berekening |
 
 ## Afwijking van de spec
 

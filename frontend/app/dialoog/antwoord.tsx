@@ -2,7 +2,7 @@ import { createContext, Fragment, useContext, type ComponentProps, type ReactNod
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
-import { isGeopend } from "./raadpleging";
+import { geopendAdres, type Geopend } from "./raadpleging";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
 import { eersteZin, formuleRond, knipZinnen, type Zindeel } from "./zin";
@@ -20,7 +20,7 @@ export type Link = { href: string; tekst: string; plek?: number };
 export type Betekenis = {
   kaarten: readonly Gekozen[]; cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
   /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>;
-  /** De adressen van de pagina's die de specialist tot en met deze beurt opende. */ geopend: ReadonlySet<string>;
+  /** De adressen van de pagina's die de specialist tot en met deze beurt opende. */ geopend: Geopend;
 };
 /** Wat een antwoord van zijn beurt moet weten. */
 export type Omgeving = Betekenis & {
@@ -43,8 +43,8 @@ export function duid({ href, plek }: Link, { kaarten, passages, cijfer }: Beteke
 
 /** Wat AIMM achter een link zet: het webadres, met erbij of de specialist die pagina niet opende, of de vindplaats uit het vastgelegde
     als de specialist die wegliet. */
-function vindplaats({ href, tekst }: Link, geopend: ReadonlySet<string>, passage?: Aangehaald) {
-  if (!href.startsWith("aimm:")) return isGeopend(href, geopend) ? href : `niet geopend: ${href}`;
+function vindplaats({ href, tekst }: Link, geopend: Geopend, passage?: Aangehaald) {
+  if (!href.startsWith("aimm:")) return geopendAdres(href, geopend) ?? `niet geopend: ${href}`;
   const bron = passage && `${passage.naam}, ${passage.plaats}`;
   return bron && !tekst.includes(bron) ? bron : undefined;
 }
@@ -56,7 +56,8 @@ type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam>
 const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
 
 /** Te openen zijn een meegegeven kaart, een gecontroleerd gegeven en een webpagina die de specialist zelf opende. Elke andere link blijft
-    tekst: niemand heeft gelezen wat erachter staat. Een mislukte verwijzing krijgt het teken, dat de reden opent. */
+    tekst: niemand heeft gelezen wat erachter staat. Een mislukte verwijzing krijgt het teken, dat de reden opent.
+    Alleen een gecontroleerd gegeven is onderstreept: ook in een andere link kan een getal staan. */
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
   const omgeving = useContext(Beurtbron)!, { gekozen, kies, twijfel } = omgeving;
   const link: Link = { href, tekst: tekstVan(node!), plek: plekVan(node, PLEK) as number | undefined }, { tekst, plek } = link;
@@ -66,10 +67,11 @@ function Verwijzing({ node, href = "", children }: Deel<"a">) {
     event.currentTarget.focus({ preventScroll: true });
     kies(plek!, event.currentTarget);
   } };
-  if (passage) return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekst}, open de passage: ${passage.naam}, ${passage.plaats}`}
+  if (passage) return <><button type="button" className={`${styles.verwijzing} ${styles.naarBron}`} title={passage.koppen.join(" › ")} aria-label={`${tekst}, open de passage: ${passage.naam}, ${passage.plaats}`}
     onClick={() => omgeving.openPassage(passage.nummer)}>{children}</button>{erachter}</>;
-  if (isGeopend(href, omgeving.geopend)) return <a href={href} target="_blank" rel="noreferrer" title={href}>{children}</a>;
-  if (kaart) return <button type="button" className={styles.verwijzing} onClick={() => omgeving.openKaart(kaart.id)}>{children}</button>;
+  const adres = geopendAdres(href, omgeving.geopend);
+  if (adres) return <a className={styles.naarWeb} href={adres} target="_blank" rel="noreferrer" title={adres}>{children}</a>;
+  if (kaart) return <button type="button" className={`${styles.verwijzing} ${styles.naarBron}`} onClick={() => omgeving.openKaart(kaart.id)}>{children}</button>;
   if (naam !== undefined) return <button {...controle} className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek}
     aria-label={`${tekst}, controleer ${naam}`} title={naam}>{children}</button>;
   if (twijfel(plek)) return <><span className={styles.twijfel}>{children}</span><button {...controle} className={styles.teken} data-plek={plek} data-toevoeging=""
