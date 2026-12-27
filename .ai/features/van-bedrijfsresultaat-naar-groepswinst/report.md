@@ -72,6 +72,23 @@ analyse, op de nieuwe velden en versienummers na. Dat geldt voor de twintig leve
 standaardlijst (`sh scripts/vergelijk.sh df6176e`) en apart voor Netflix, Disney, Micron en Sligro.
 De vergelijking betreft de gegevens; de overige kaarten zijn niet beeld voor beeld vergeleken.
 
+**Melding na verversen (R1-F1).** De vergelijking na **Opnieuw ophalen** gebruikt een eigen lijst van maten in
+`uitkomsten()`. De foute aanname was dat groepswinst en marge samen elke wijziging op de nieuwe kaart dekken. Een
+verschuiving tussen belasting en overig laat beide gelijk, terwijl de oorzaak kan omslaan. De aanname werkte alleen
+in die lijst; het gesprek en het cijferpakket gebruiken de winstbrug al rechtstreeks. De lijst neemt nu belasting en saldo per boekjaar
+over uit `bijdragen()` in `winstbrug.tsx`, met de tekst van de kaart. De berekeningen zijn niet gewijzigd.
+
+Proef in de testomgeving op Ahold Delhaize, met een in de browser nagebootste verversing zonder bronvraag. De
+gewijzigde uitkomst komt uit de echte analyse, met alleen het genormaliseerde belastingbedrag aangepast.
+
+| Verversing | Melding | Oorzaakzin |
+|---|---|---|
+| Gelijke uitkomst | “uitkomsten ongewijzigd” | blijft “vooral door het lagere saldo …” |
+| Belasting 2025 van 649 naar 849 miljoen EUR, groepswinst gelijk | 2 gewijzigd: belasting −649 → −849, saldo −629 → −429 | wordt “door de hogere belasting” |
+| Belasting 2024 van 481 naar 481,1 miljoen EUR | alleen 2024 gewijzigd, twee uitkomsten | blijft gelijk |
+
+De laatste regel toont dat een extra decimaal in één jaar andere jaren niet als gewijzigd meldt.
+
 **Test.** Eén nieuwe test, [test_winstbrug.py](../../../backend/tests/test_winstbrug.py), bewaakt dat een
 niet samen bevestigd saldo openblijft en dat een bate optelt. Zonder die regel faalt hij.
 

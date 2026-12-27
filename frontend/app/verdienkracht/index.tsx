@@ -11,7 +11,7 @@ import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } fro
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
-import { Winstbrug } from "./winstbrug";
+import { Winstbrug, bijdragen } from "./winstbrug";
 import { Aandeelhouderstegel, Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
@@ -196,6 +196,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   if (analyse.model === "onderneming") {
     maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
+    for (const [naam, perJaar] of bijdragen(analyse.jaren)) maten.set(naam, perJaar);
     maten.set(MAAT, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
     maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
       const winst = analyse.groei?.winst_per_aandeel[jaar];

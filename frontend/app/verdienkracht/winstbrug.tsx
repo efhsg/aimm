@@ -146,6 +146,12 @@ function Beeld({ kolommen, getal }: { kolommen: Brugjaar[]; getal: ReturnType<ty
 const tekst = (veld: Winstbrugpost, p: Winstbrugpunt, getal: ReturnType<typeof notatie>) => p.bedrag == null ? "open"
   : `${getal(veld, p.bedrag)} miljoen ${p.valuta}, ${status(veld, p)}`;
 
+/** De twee bijdragen per jaar zoals de kaart ze toont, voor de vergelijking na verversen. Resultaat en groepswinst vergelijkt die al. Elk
+    bedrag houdt zijn eigen decimalen, zodat een wijziging elders het niet anders laat lijken. */
+export const bijdragen = (jaren: Jaar[]) => POSTEN.filter(([veld]) => veld === "saldo" || veld === "belasting").map(([veld, naam]) =>
+  [`${naam}, bijdrage aan de groepswinst`, new Map(jaren.map(({ jaar, winstbrug }) => [jaar, winstbrug?.[veld].bedrag == null ? undefined
+    : tekst(veld, winstbrug[veld], (_, w) => metTeken(Number(w), bedragNotatie([w])(w)))]))] as const);
+
 /** De vier bedragen van elk jaar van de periode met hun herkomst. */
 function Bedragen({ rijen, getal }: { rijen: Brugjaar[]; getal: ReturnType<typeof notatie> }) {
   const munt = rijen.flatMap(valutas).at(-1);
