@@ -1,10 +1,10 @@
 # Waardoor verschilt de groepswinst van het bedrijfsresultaat?
 
-**Status:** concept · vervolg op [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md) op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
+**Status:** accepted · vervolg op [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md) op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
 
 ## Resultaat
 
-**Waardoor verschilt de groepswinst van het bedrijfsresultaat, en waardoor groeien ze anders?**
+**Waardoor verschilt de groepswinst van het bedrijfsresultaat, en waardoor verandert dat verschil?**
 
 Op **Verdienkracht** zie ik bij een reguliere onderneming per boekjaar de weg van
 bedrijfsresultaat naar groepswinst in vier bedragen: het bedrijfsresultaat, de
@@ -36,8 +36,9 @@ toont een voorstel met de cijfers van Shell en Alphabet. Volg het
 
 - **Een eigen kaart** direct onder de groeikaart, met de vraag uit de titel. Zij volgt de
   keuze voor vijf of tien jaar.
-- **Begin- en eindjaar naast elkaar,** op één schaal, met dezelfde twee jaren als de
-  groeikaart. Per jaar vier bedragen met eenheid en status:
+- **Begin- en eindjaar naast elkaar,** dezelfde twee jaren als op de groeikaart.
+  Bedragen in dezelfde valuta staan op één schaal, die in een andere valuta in tekst.
+  Per jaar zie ik vier bedragen met eenheid en status:
 
   | Bedrag | Status |
   |---|---|
@@ -46,9 +47,12 @@ toont een voorstel met de cijfers van Shell en Alphabet. Volg het
   | Winstbelasting | Gerapporteerd |
   | Groepswinst | Zoals nu: gerapporteerd |
 
-- **Eén zin met de oorzaak.** Zij zegt of de groepswinst harder of minder hard veranderde
-  dan het bedrijfsresultaat en welke van de twee posten daartussen het meest veranderde.
-  De bedragen staan in het beeld, niet in de zin.
+- **Eén zin met de oorzaak.** De zin vergelijkt de veranderingen in geld tussen begin-
+  en eindjaar en noemt de grootste bijdrage in de richting van het verschil.
+  De verandering van de groepswinst min die van het bedrijfsresultaat is de som van
+  de veranderingen in het saldo en de getoonde belasting, elk met zijn teken.
+  Bij gelijke bijdragen noemt de zin beide. Blijft het verschil gelijk, dan zegt de
+  zin dat. De bedragen staan in het beeld, niet in de zin.
 - **De bedragen per jaar** voor alle jaren van de periode, in een tabel.
 - **Herkomst** van de winstbelasting: bronpost, publicatie en indieningsdag, zoals bij de
   andere jaarcijfers.
@@ -69,23 +73,29 @@ binnen het ontwerp.
      [koppeltabellen](../../../backend/aimm/normalisatie/tabellen).
   2. Ontbreekt die post, dan blijft de winstbelasting open met de reden. AIMM leidt haar
      niet af uit de winst vóór belasting: die meldt niet elk verslag.
-- **Dezelfde publicatie.** De winstbelasting komt uit de publicatie die Normalisatie voor
-  dat boekjaar al kiest. Een herzien bedrag volgt de bestaande keuze.
-- **Het teken volgt de bron.** Een last gaat van de winst af. Een belastingbate telt erbij
-  en heet dan ook zo.
+- **Dezelfde publicatie.** Normalisatie kiest ook voor de winstbelasting de actuele
+  opgave per veld. Voor het saldo moet een actuele publicatie van de gekozen groepswinst
+  ook de gekozen winstbelasting en het gekozen bedrijfsresultaat bevestigen voor
+  dezelfde periode en valuta. Zo telt een herziening niet als overige post.
+- **Het teken volgt de bron.** Een belastinglast is in de bron positief, een bate
+  negatief. De kaart en het cijferpakket tonen de bijdrage aan de winst, dus een
+  last met een min en een belastingbate met een plus.
 - **Het saldo is geen bronbedrag.** Analyse berekent per jaar
-  groepswinst + winstbelasting − bedrijfsresultaat en bewaart het als berekend verschil.
-  Het bevat rente, resultaat uit deelnemingen, overige baten en lasten en het resultaat
-  uit beëindigde activiteiten. AIMM splitst het niet uit.
+  groepswinst + winstbelasting uit de bron − bedrijfsresultaat en bewaart het als
+  berekend verschil. Het omvat rente, resultaat uit deelnemingen en overige baten
+  en lasten. Resultaat uit beëindigde activiteiten telt alleen mee als de groepswinst
+  de hele groep betreft. AIMM splitst het saldo niet uit.
 - **De status erft.** Is het bedrijfsresultaat afgeleid, dan draagt het saldo dat ook.
-  Is een van de drie bedragen open, dan blijven saldo en vergelijking open met de
-  bestaande reden. De bekende bedragen blijven staan. Ontbrekend is geen nul.
-- **Winstbasis.** De winstbelasting betreft volgens de taxonomie de voortgezette
-  activiteiten. De kaart zegt dat. Betreft de groepswinst in een jaar alleen de
-  voortgezette activiteiten, dan noemt de kaart dat jaar, zoals de groeikaart nu doet.
+  Ontbreekt een bedrag of de gezamenlijke bevestiging, dan blijft het saldo voor dat
+  jaar open met de reden. De bekende bedragen blijven staan. Ontbrekend is geen nul.
+- **Winstbasis.** De kaart vermeldt dat de winstbelasting de voortgezette activiteiten
+  betreft en noemt de jaren waarin ook de groepswinst alleen die activiteiten betreft.
 - **Geen percentage.** De kaart toont bedragen. Een verliesjaar blijft daardoor leesbaar.
-- **Vergelijkbaarheid.** Een boekjaar van 53 weken en een andere valuta krijgen het
-  voorbehoud dat de groeikaart al gebruikt.
+- **Vergelijkbaarheid.** Is het saldo in het begin- of eindjaar open of verschillen die
+  jaren in winstbasis of valuta, dan blijft de vergelijking open met de reden in plaats
+  van een oorzaakzin. De jaarbedragen blijven staan. Voor winstbasis en valuta geldt
+  dezelfde regel als op de groeikaart. Een boekjaar van 53 weken krijgt alleen het
+  bestaande voorbehoud.
 - **Eigenaar.** Normalisatie stelt de winstbelasting vast, Opslag bewaart haar bij de
   jaarcijfers, Analyse berekent en bewaart de brug en Rapportage toont de opgeslagen
   uitkomst, volgens de [architectuur](../../../CLAUDE.md#architectuur). Geen regel per
@@ -154,25 +164,33 @@ staan onder [Afspraken](#afspraken).
 1. Open Shell op **Verdienkracht**, vijf jaar. Onder de groeikaart staat de nieuwe kaart
    met 2021 naast 2025 en de acht bedragen uit de bronproef. Het bedrijfsresultaat heet
    afgeleid, het saldo berekend. De zin zegt dat de groepswinst daalde terwijl het
-   bedrijfsresultaat steeg, en noemt de overige posten vóór de belasting.
+   bedrijfsresultaat steeg en noemt het lagere saldo als grootste oorzaak. Het saldo
+   daalde met 5.372 miljoen USD en de belasting steeg met 2.438 miljoen USD.
 2. Open Alphabet. De bedragen zijn die uit de bronproef. De zin zegt dat de groepswinst
-   harder groeide dan het bedrijfsresultaat en noemt de overige posten.
+   in dollars meer steeg dan het bedrijfsresultaat door het hogere saldo.
+   Bij ASML noemt de zin de hogere belasting als reden dat de groepswinst in euro’s
+   minder steeg dan het bedrijfsresultaat
+   (1.098,6 miljoen EUR meer belasting tegenover 166,9 miljoen EUR meer saldo).
 3. Open Ahold Delhaize en TotalEnergies. Beide tonen een volledige brug met de bedragen
    uit de bronproef. Onder **Herkomst** staat bij de winstbelasting van Ahold Delhaize
    over 2025 de post `ifrs-full:IncomeTaxExpenseContinuingOperations` met haar publicatie.
 4. Open Disney. Over 2025 telt de belasting er 1.428 miljoen USD bij en heet zij een bate.
    Bij 2022 staat dat de groepswinst alleen de voortgezette activiteiten betreft. Bij 2026
-   staat het voorbehoud voor 53 weken.
+   staat het voorbehoud voor 53 weken. De bedragen van beide jaren blijven zichtbaar.
+   De vergelijking van 2022 met 2026 blijft open omdat 2026 de hele groep betreft.
 5. Open Micron. Over 2022 staat de brug volledig. Over 2023–2026 staan bedrijfsresultaat
    en winstbelasting, en blijven groepswinst en saldo open met de bestaande reden. De
    vergelijking van begin- en eindjaar blijft open.
 6. Open Sligro. De brug loopt van 2021 naar 2024 met de bedragen uit de bronproef.
-7. Kies bij Shell tien jaar. In elk getoond jaar geldt
-   bedrijfsresultaat + saldo − winstbelasting = groepswinst. Een jaar waarin een bedrag
-   ontbreekt, blijft open met de reden.
+7. Kies bij Shell tien jaar. In elk volledig jaar tellen bedrijfsresultaat, saldo en
+   getoonde belasting met hun teken op tot de groepswinst. Bij een open saldo staat de
+   reden. Controleer voor één jaar vóór 2021 met bekende belasting via **Herkomst** of
+   periode, valuta en belastingbedrag overeenkomen met het verslag. Een last staat
+   op de kaart als aftrek.
 8. Open Bank of America. De kaart ontbreekt.
 9. Kies bij Shell **Bespreek** op de nieuwe kaart en bekijk **Wat stuur ik mee?** zonder
    te verzenden. De acht bedragen staan er als tekst, met jaar, eenheid en status.
+   De belasting over 2025 staat er als −11.637 miljoen USD.
 10. De groeikaart van Shell verwijst naar de nieuwe kaart. De tegels en de overige kaarten
     van Shell, Ahold Delhaize en Netflix tonen dezelfde cijfers als vóór de uitgave. Ik heb
     nergens **Opnieuw ophalen** gekozen.
