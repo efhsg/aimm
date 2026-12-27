@@ -24,16 +24,32 @@ XAMS andere namen, dan blijft Shell afgekapt en is de hoofdbelofte van 07k niet 
 Met een volledig FIRDS-antwoord en na eenmaal **Opnieuw ophalen** op Verdienkracht toont Shell Amsterdam de
 doorlopende lijn uit de spec, zonder nagebootste gegevens.
 
-Lukt dat niet door de namen bij FIRDS, dan is een ander bewijs nodig dat elke soort bij haar ISIN hoort. Dat bewijs
-is generiek en komt uit een publieke bron; er komt geen regel of lijst voor Shell. Zolang het ontbreekt, blijft de
-lijn afgekapt met de reden erbij.
+Mislukt een benodigde opvraag, dan blijft de proef open. Hetzelfde geldt als AIMM het verse FIRDS-antwoord
+weigert, een van de drie regels op XAMS ontbreekt of de levering de 20-F over 2020 mist. Probeer het dan
+later opnieuw zonder de koppeling te wijzigen.
+
+Alleen als de namen in het geaccepteerde antwoord ontbreken of de soorten A en B niet onderscheiden,
+is ander publiek bewijs nodig dat elke soort bij haar ISIN hoort. Gebruik een generieke oplossing zonder
+regel of lijst voor Shell. Zolang dat bewijs ontbreekt, blijft de lijn afgekapt met de reden erbij.
 
 ## Acceptatie
 
-1. FIRDS levert voor `GB00BP6MXD84`, `GB00B03MLX29` en `GB00B03MM408` weer regels op XAMS, met naam.
-2. Kies bij Shell Amsterdam **Opnieuw ophalen** op Verdienkracht en open daarna **Prijs**.
-3. **10 jaar** begint op 27 december 2016 bij 26,04 EUR; de regel “Kortere reeks” is weg. **5 jaar** begint op
-   24 december 2021. **Alles** begint op 20 juli 2005. Bij een latere laatste koers schuiven begin en percentage mee.
+De voorbeelden gelden bij de slotkoers van 24 december 2026 (45,81 EUR). Bij een latere slotkoers
+schuiven het begin van de vaste perioden en de percentages mee.
+
+1. Kies bij Shell Amsterdam **Opnieuw ophalen** op Verdienkracht en open daarna **Prijs**. Controleer de
+   ophaalmeldingen. Ga alleen verder als de benodigde opvragen zijn gelukt, de levering de 20-F over 2020
+   bevat en AIMM een vers FIRDS-antwoord
+   heeft aanvaard met regels op XAMS voor `GB00BP6MXD84`, `GB00B03MLX29` en `GB00B03MM408`.
+2. Controleer onder **Herkomst** van de koerslijn welke namen bij de twee oude ISIN's staan. Blijft de lijn
+   afgekapt door ontbrekende of onduidelijke namen, dan noemt de kaart dat als reden. Het rapport blijft
+   open zolang de lijn is afgekapt.
+3. **10 jaar** begint op 27 december 2016 bij 26,04 EUR. De regel “Kortere reeks” is weg. **5 jaar** begint op
+   24 december 2021. **Alles** begint op 20 juli 2005.
 4. De tekst onder de grafiek is die uit [Weergave](../../features/.archive/07k-koers-over-een-isin-wissel/spec.md#weergave)
-   van de spec. **3 jaar** en **1 jaar** zijn gelijk gebleven.
-5. Blijft de lijn afgekapt, dan noemt de kaart de reden en volgt een herstel volgens Gewenst gedrag.
+   van de spec. Bij dezelfde laatste slotkoers blijven koers, winst per aandeel, koers / winst en hun veranderingen
+   voor **3 jaar** en **1 jaar** gelijk aan die vóór het doortrekken van de lijn. De koers steeg in het voorbeeld
+   met respectievelijk 53,6% en 47,7%. De grijze strook mag voor alle perioden van 4 naar 5 jaareinden gaan
+   met dezelfde grenzen van 5,0 tot 14,6, zoals in het [bouwverslag](../../features/.archive/07k-koers-over-een-isin-wissel/report.md#wat-bij-shell-verandert).
+
+Slaagt de proef met de bestaande koppeling, dan is geen codewijziging nodig.
