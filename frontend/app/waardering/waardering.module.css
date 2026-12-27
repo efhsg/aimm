@@ -5,8 +5,14 @@
 /* De eigen naam van een berekening kan een lang woord zijn. */
 .kaart p { overflow-wrap: anywhere; }
 .oud { opacity: 0.55; }
-.knoppen { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; }
-.knoppen select { max-width: 100%; min-width: 0; }
+.knoppen { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Elke bewaarde berekening staat voluit in de lijst, ook op een telefoon. */
+.berekeningen { max-width: 100%; }
+.berekeningen[open] { flex-basis: 100%; }
+.berekeningen ul { list-style: none; padding: 0; margin: var(--s2) 0; max-height: 24rem; overflow-y: auto; }
+.berekeningen li button { display: block; width: 100%; padding: var(--s2) var(--s3); margin-bottom: var(--s1); text-align: left; overflow-wrap: anywhere; }
+.berekeningen [aria-current] { border-color: var(--brand); border-width: 2px; }
+.berekeningen small { display: block; font-weight: 400; }
 
 .balken { list-style: none; padding: 0; margin-bottom: var(--s2); }
 .balken li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 7.5rem; gap: var(--s3); align-items: center; padding: var(--s1) 0; }
@@ -42,7 +48,7 @@
 .veld label { display: block; font-weight: 500; }
 .veld small { display: block; font-size: var(--fs-1); }
 .veld .fout { color: var(--err); }
-.veld :is(input, select, textarea), .knoppen select {
+.veld :is(input, select, textarea) {
   width: 100%;
   min-height: 44px;
   padding: var(--s2) var(--s3);
@@ -52,7 +58,6 @@
   border-radius: var(--radius);
   font: inherit;
 }
-.knoppen select { width: auto; }
 .veld [aria-invalid] { border-color: var(--err); border-width: 2px; }
 .bronvelden { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 11rem minmax(0, 2fr); gap: 0 var(--s3); padding: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .keuzevak { padding: var(--s2) var(--s3); margin-bottom: var(--s3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 var(--s3); align-items: start; }

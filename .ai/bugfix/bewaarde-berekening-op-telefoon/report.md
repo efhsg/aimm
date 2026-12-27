@@ -66,3 +66,32 @@ de volledige naam van de geopende berekening; bij de twee bijna gelijke namen is
 datum, tijd en de volledige naam, maar hoe iOS of Android een zeer lange optie toont, is hier niet geproefd.
 De 7 px uit de melding is niet apart nagemeten met alleen ‘Proef AD.AS’ in de lijst; de proef had langere namen erbij.
 Er is geen automatische test toegevoegd: de fout is op het scherm direct zichtbaar.
+
+### Herstel van R1-F1 en stuurbericht #154
+
+**Aanname die niet klopte.** De volledige naam na het openen zou genoeg zijn om een berekening te herkennen.
+Een native keuzelijst laat de telefoon bepalen hoeveel van een optie leesbaar is. Datum en gelijk begin
+staan vooraan, dus juist het verschil viel weg. Beslissing koos een berekening met net zo'n lijst.
+
+**Herstel.** `Berekeningkeuze` in `frontend/app/waardering/bewaard.tsx` vervangt beide lijsten. De knop
+klapt een lijst uit waarin elke naam voluit staat en afbreekt over meer regels. Daaronder staan bewaarmoment,
+koers en horizon, met dezelfde `kenmerken` die Beslissing al gebruikte. Een vinkje en `aria-current` wijzen
+de huidige keuze aan. De knop op Prijs noemt het aantal; de naam van de geopende berekening staat eronder in de kaart.
+De regels voor het oude keuzeveld, met `min-width: 0` op `.knoppen`, zijn vervallen: de fout van de 7 px
+kan zonder dat veld niet terugkomen. Het afbreken van lange namen in alinea's blijft.
+
+**Proef** in Chromium met de eerdere bewaarde Ahold-berekeningen, aangevuld met twee namen van 85 A's plus B of C,
+bewaard op 375 px. Gemeten op 375, 320 en 1280 px, op elke breedte met dezelfde uitkomst:
+
+| Handeling | Uitkomst |
+|---|---|
+| Lijst openen op Prijs en op Beslissing | elke keuze binnen de kaart, niets afgekapt, pagina schuift niet |
+| ‘voorzichtig’, ‘optimistisch’, A's plus B, A's plus C en ‘Proef AD.AS’ op Prijs kiezen | steeds de bedoelde geopend, lijst dicht, focus terug op de knop, pagina schuift niet |
+| Met het toetsenbord kiezen bij niet-bewaarde invoer | de waarschuwing verschijnt eenmaal, daarna opent de gekozen berekening |
+| Op Beslissing A's plus B, ‘voorzichtig’ en geen berekening kiezen | de bedoelde gekoppeld, of geen |
+
+Na de proef zijn alleen twee ongebruikte imports verwijderd; de build met typecontrole en de architectuurcontrole slagen.
+
+**Open.** Twee berekeningen met dezelfde naam, minuut, koers en horizon zien er in de lijst gelijk uit; de nieuwste staat boven.
+Alleen een andere naam onderscheidt ze. De proef liep in Chromium, niet op een echte telefoon. De lijst is gewone
+paginatekst, dus haar leesbaarheid hangt niet meer af van de keuzelijst van iOS of Android.

@@ -4,8 +4,9 @@ import { Melding } from "../melding";
 import { haal } from "../toegang";
 import { Herkomst } from "../verdienkracht/herkomst";
 import type { Jaarcijfers } from "../verdienkracht/jaarcijfers";
-import { dag, dagen, jarenreeks, klein, miljoen, ophaaldatum, perAandeel, perTekst } from "../verdienkracht/notatie";
+import { dagen, jarenreeks, klein, miljoen, ophaaldatum, perTekst } from "../verdienkracht/notatie";
 import { Ophaalmelding, Verslagmelding } from "../verslagmelding";
+import { Berekeningkeuze, kenmerken } from "../waardering/bewaard";
 import type { Bewaard } from "../waardering/gegevens";
 import { Keuze as Keuzeveld, Veldje } from "../waardering/invoer";
 import { naarVeld, vanServer, type Basis, type Invoer, type Uitkomst } from "../waardering/model";
@@ -126,13 +127,9 @@ function Bedragen({ p, toen, nu }: { p: Punt; toen?: boolean; nu?: boolean }) {
       <Herkomst rij={post.bron} pad={post.pad} naam={`${post.naam} in ${p.jaar}`}/></li>)}</ul></li>;
 }
 
-/** Waaraan de belegger een bewaarde berekening herkent. */
-const kenmerken = (w: Bewaard) => [w.naam || (w.soort === "eigen" ? "eigen verwachting" : "rekenproef"), `bewaard op ${ophaaldatum(w.bewaard_op, "short")}`,
-  w.koers && `koers ${perAandeel(w.koers, w.koersvaluta)}${w.koersdatum ? ` van ${dag(w.koersdatum)}` : ""}`, w.horizon && `horizon ${w.horizon} jaar`].filter(Boolean).join(" · ");
-
 function Onderbouwing({ w, aandeel, children }: { w: Bewaard; aandeel: Notering; children?: React.ReactNode }) {
   return <div className={styles.onderbouwing}>
-    <p><strong>Onderbouwd met:</strong> {kenmerken(w)}. {w.soort === "rekenproef" && <mark>Rekenproef, geen verwachting over dit aandeel</mark>}{children}</p>
+    <p><strong>Onderbouwd met:</strong> {kenmerken(w).join(" · ")}. {w.soort === "rekenproef" && <mark>Rekenproef, geen verwachting over dit aandeel</mark>}{children}</p>
     <Berekening nummer={w.id} aandeel={aandeel}/>
   </div>;
 }
@@ -193,9 +190,10 @@ function Formulier({ b, aandeel, verdienkracht, bezig }: { b: Beslissingsstand; 
       })}
       {c.toetsen.length < 2 && maten.length > 1 && <p><button type="button" onClick={() => b.wijzig({ toetsen: [...c.toetsen, LEGE_TOETS] })}>Tweede jaarcijfer toevoegen</button></p>}
       <h3>Waarop rust mijn besluit?</h3>
-      {berekeningen.length ? <Keuzeveld naam="Bewaarde berekening van deze notering" waarde={c.waardering} zet={waardering => b.wijzig({ waardering })}
-        opties={[["", "Geen berekening koppelen"], ...berekeningen.map((w): [string, string] => [String(w.id), `${ophaaldatum(w.bewaard_op, "short")} · ${w.naam || (w.soort === "eigen" ? "eigen verwachting" : "rekenproef")}`])]}
-        uitleg="mag leeg blijven; een latere berekening vervangt je keuze niet"/> : <p className="muted">Er is nog geen bewaarde berekening van deze notering. Je kunt ook zonder vastleggen.</p>}
+      {berekeningen.length ? <div className={vorm.veld} role="group" aria-label="Bewaarde berekening van deze notering">
+        <Berekeningkeuze titel={gekoppeld ? "Kies een andere berekening" : "Geen berekening gekoppeld"} bewaard={berekeningen} gekozen={gekoppeld?.id} leeg="Geen berekening koppelen"
+          kies={id => b.wijzig({ waardering: id === undefined ? "" : String(id) })}/>
+        <small className="muted">mag leeg blijven; een latere berekening vervangt je keuze niet</small></div> : <p className="muted">Er is nog geen bewaarde berekening van deze notering. Je kunt ook zonder vastleggen.</p>}
       {gekoppeld && <Onderbouwing key={gekoppeld.id} w={gekoppeld} aandeel={aandeel}/>}
       {b.letop.length > 0 && <Melding soort="fout" kop="Kijk eerst opnieuw.">{b.letop.map(t => <span key={t}><br/>{t}</span>)}</Melding>}
       {b.fout && <Melding soort="fout" kop="Dat lukte niet.">{b.fout}</Melding>}
