@@ -2,7 +2,7 @@
 
 ## Symptoom en reproductie
 
-De [review van #238](../.archive/citaatcontrole-buiten-de-selectie/report.md) vond R3-F1.
+De [review van #238](../citaatcontrole-buiten-de-selectie/report.md) vond R3-F1.
 Bij een tabel met de cellen `Marge` en `|−3%|` aanvaardt de server ook
 `Marge | |−3%` en `|−3%`. Bevestigd met de gelezen rij
 `Marge\n\x02\n|−3%|` en de echte servercontrole in `duiding/vraag.py`.
@@ -140,3 +140,54 @@ dan weigert de server dat zichtbaar.
 
 **Routes.** *Citeer antwoord* en *Vraag de tegenstem* gebruiken dezelfde `geselecteerd`; de aangeboden tekst is beproefd, de knoppen zelf niet
 opnieuw. De zinnenlijst vult niets aan en is niet gewijzigd.
+
+<!-- promptmanager-loop-run-trace run=837 -->
+### Runspoor AIMM #242
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #242 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #242
+- Keten: `Bugfix`
+- Branch: `delivery/run-837-citaat-mist-sluitstreep` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ff8fadc06891`, spec `02941407be00`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-27 03:16:04 na een positieve acceptatieproef (item #14381).
+- Releasecommit: `683d70382c70`
+- Mergecommit: `c0463bb97d27`
+- Gedeployde commit: `c0463bb97d27`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ff8fadc06891`, spec `02941407be00`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ff8fadc06891`, spec `02941407be00`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ff8fadc06891`, spec `02941407be00`
+- Eerdere controlerondes: 2
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `23e89d67cd91`, spec `02941407be00`, bevindingen: 2
+  - hoog: Bij het geconstrueerde antwoord 'Het verschil is |€ 5 mln. − € 8 mln.|.' knipt de echte zinnenknipper vóór de sluitstreep en verdwijnt het resterende '|.' uit de lijst, waardoor de belegger alleen een onvolledig citaat kan kiezen dat de gerepareerde server terecht weigert en hij de formule alsnog h…
+  - middel: De nieuwe algemene grenscontrole weigert ook 'Omzet' uit 'Omzet|Winst', terwijl de startversie dit aanvaardde en er geen absolute waarde staat, waardoor een gewijzigd citaat onnodig kan worden afgewezen hoewel het scherm zelf al beide woorden selecteert.
+  - Tegelijk met de controles (item #14362): controles green in 114 s, review in 53 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `efd2bd96936f`, spec `02941407be00`, bevindingen: 1
+  - hoog: Bij selectie van '2%' uit '|marge − doel| - 2%' verplaatst de aanvulling voor het minteken de selectie na de formulecontrole terug tot 'doel| - 2%', waardoor de server het automatisch gevormde citaat terecht weigert en de belegger opnieuw moet selecteren.
+  - Tegelijk met de controles (item #14369): controles green in 116 s, review in 47 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `ff8fadc06891`, spec `02941407be00`, bevindingen: 1
+  - middel: Bij selectie van '2%' uit '−|x|− 2%' levert de aanvulling '|x|− 2%' op doordat zij precies bij de openingsstreep stopt, waarna de server het ontbrekende minteken terecht opmerkt en de belegger opnieuw moet selecteren; deze combinatie kwam niet voor in de vijf opgeslagen antwoorden van de testomgevi…
+  - Tegelijk met de controles (item #14376): controles green in 121 s, review in 69 s
+
+#### Acceptatieproeven
+
+- Versie `683d70382c70`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
