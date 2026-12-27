@@ -109,6 +109,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
   Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
   blijft staan. Zo'n identificatie wijzigt geen registratie, overgang of gekozen levering. Zij groeit na een geslaagde opvraag uit tot de volledige levering.
+  Ook het bewijs van leveringen die alleen in het register staan, telt mee. Levert GLEIF niet, dan volstaat het exacte ISIN bij EODHD voor dit ene aandeel.
+  Een indeling telt alleen zolang haar bewijs in de broncache te lezen is.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

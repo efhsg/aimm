@@ -62,9 +62,12 @@ function perSector(lijst: Aandeel[]) {
 
 const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mislukt: "Ophalen mislukt.", onbekend: "", bekend: "" };
 
+const NIEUWER = "Mogelijk niet de nieuwste indeling.";
+
 /** De industrie, of op die plek waarom de sector of industrie ontbreekt. */
 function Industrie({ aandeel: { id, naam, indeling } }: { aandeel: Aandeel }) {
-  if (indeling.sector) return indeling.industrie ?? <span className="muted">EODHD noemt geen industrie.</span>;
+  if (indeling.sector) return <>{indeling.industrie ?? <span className="muted">EODHD noemt geen industrie.</span>}
+    {indeling.opmerking && <><br/><small className="muted">{NIEUWER} Zie Herkomst per aandeel.</small></>}</>;
   return <><span className="muted">{WAAROM[indeling.stand]} {indeling.reden}</span><br/>
     <Link href={adres("verdienkracht", id)}>Open Verdienkracht<span className="visually-hidden"> van {naam}</span></Link></>;
 }
@@ -79,7 +82,7 @@ function Herkomst({ aandelen }: { aandelen: Aandeel[] }) {
         <thead><tr><th>Aandeel</th><th>Sector (GicSector)</th><th>Industrie (GicIndustry)</th><th>Opgehaald op</th></tr></thead>
         <tbody>{aandelen.map(({ id, naam, indeling }) => <tr key={id}>
           <th scope="row">{naam}</th><td>{indeling.sector ?? "Ontbreekt"}</td><td>{indeling.industrie ?? "Ontbreekt"}</td>
-          <td>{ophaaldatum(indeling.opgehaald_op!)}{indeling.opmerking && <><br/>Een nieuwer bestand telt niet mee. {indeling.opmerking}</>}</td>
+          <td>{ophaaldatum(indeling.opgehaald_op!)}{indeling.opmerking && <><br/>{NIEUWER} {indeling.opmerking}</>}</td>
         </tr>)}</tbody>
       </table>
     </details>}

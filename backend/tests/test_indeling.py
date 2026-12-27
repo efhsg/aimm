@@ -34,10 +34,10 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
     def bron(inhoud):
         return Bronbestand(datetime.now(UTC), json.dumps(inhoud).encode())
 
-    algemeen = {}
+    algemeen, storing = {}, []
 
     def aanvulling(naam, isin, *_):
-        if naam != "GLEIF":
+        if naam != "GLEIF" or storing:
             raise ValueError("Het register antwoordt niet.")
         # Zonder LEI en CIK bevestigt alleen het ISIN het aandeel.
         return {"GLEIF": bron({"data": [] if isin == LOS else [{"id": LEI, "attributes": {"lei": LEI}}]})}
@@ -86,5 +86,22 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
                 assert not any(opslag.onderneming(id_) for id_ in ids.values()) and not opslag.leveringen(f"LEI:{LEI}")
                 assert app.ruim_op(db, opslag).weg
             assert stand(ANDER) == (None, "onbekend", "EODHD noemt geen sector.") and stand(LOS)[0] == "Energy"
+
+            # Bij een storing van GLEIF volstaat het exacte ISIN voor dit aandeel, niet voor de andere notering.
+            storing.append(True)
+            vraag_op(EIGEN, GicSector="Materials")
+            assert stand(EIGEN)[0] == "Materials" and stand(ANDER)[0] is None
+            storing.clear()
+            # De beheeropdracht schrijft alleen in het register. Haar nieuwere levering telt zonder opvraag, tot haar bestand ontbreekt.
+            cache = Broncache(tmp_path, voorlopig=normalisatie.voorlopig)
+            nieuw = {"EODHD": bron({"General": {"ISIN": ANDER, "GicGroup": "Energy", "GicSector": "Health Care"}}), **aanvulling("GLEIF", ANDER)}
+            cache.registreer({"onderneming": f"LEI:{LEI}", "isin": ANDER, "code": "2.AS",
+                              "bestanden": [cache.bewaar_bestand(naam, b) for naam, b in nieuw.items()]})
+            assert stand(EIGEN) == stand(ANDER) == ("Health Care", "bekend", None)
+            with app.verbinding() as db:
+                assert not Jaarcijfers(db).leveringen(f"LEI:{LEI}")
+            (tmp_path / "bronnen" / nieuw["EODHD"].digest[:2] / nieuw["EODHD"].digest).unlink()
+            eigen, ander, _ = (a["indeling"] for a in app.lijst())
+            assert eigen["sector"] == "Materials" and "ontbreekt" in eigen["opmerking"] and ander["sector"] is None
         finally:
             beheer.execute(f"DROP SCHEMA {schema} CASCADE")

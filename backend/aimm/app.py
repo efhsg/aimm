@@ -82,44 +82,54 @@ def met_beursnaam(aandeel: dict) -> dict:
 
 
 def werk_indelingen_bij(db):
-    """Leg de indeling vast van elke levering die nog niet is beoordeeld, zonder bronvraag. Geeft per onleesbare levering de reden."""
-    opslag, onleesbaar = Jaarcijfers(db), {}
-    for levering in opslag.zonder_indeling():
+    """Leg de indeling vast van elke levering in database en register die nog niet is beoordeeld, zonder bronvraag. Een
+    beoordeelde levering telt alleen zolang haar bewijs te lezen is. Geeft per onleesbare levering de reden, en waarom het
+    register niet te lezen is of None."""
+    opslag, onleesbaar, registerfout = Jaarcijfers(db), {}, None
+    try:
+        opslag.neem_register_op()
+    except (Ontbreekt, ValueError) as fout:
+        registerfout = str(fout)
+    for levering, beoordeeld in opslag.met_eodhd():
         try:
             bron = opslag.identificatie(levering)
         except Bronfout as fout:
             onleesbaar[levering] = str(fout)
         else:
-            opslag.bewaar_indeling(levering, normalisatie.indeling(bron))
-            opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(bron))
+            if not beoordeeld:
+                opslag.bewaar_indeling(levering, normalisatie.indeling(bron))
+                opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(bron))
     db.commit()
-    return onleesbaar
+    return onleesbaar, registerfout
 
 
 def met_indeling(db, *aandelen):
     """De aandelen zoals Mijn aandelen ze toont, met de sector en industrie van hun onderneming, zonder bronvraag.
     Zonder sector zegt `stand` waarom: `nieuw` (nog niet opgevraagd), `bezig`, `mislukt` of `onbekend`, met de reden."""
-    onleesbaar = werk_indelingen_bij(db)
+    onleesbaar, registerfout = werk_indelingen_bij(db)
     leveringen, uit = Jaarcijfers(db).indelingen(), []
     opvragen = {(id, code): rest for id, code, *rest in db.execute("SELECT aandeel, code, bezig, fout, begonnen_op FROM opvragen")}
     for a in aandelen:
-        van = leveringen.get(a["id"], ())
+        van = [{**v, "indeling": None if v["id"] in onleesbaar else v["indeling"]} for v in leveringen.get(a["id"], ())]
         keuze = normalisatie.kies_indeling(van)
         indeling = keuze and keuze["indeling"] or {"bevestigd": False, "sector": None, "industrie": None, "reden": None}
         opgehaald_op = keuze["opgehaald_op"] if indeling["bevestigd"] else None
         bezig, fout, begonnen_op = opvragen.get((a["id"], a["code"]), (False, None, None))
         stand, reden = "bekend", None
         if not indeling["sector"]:
-            # Een bevestigd bestand van na het begin van de opvraag zegt meer over de sector dan haar latere fout.
+            # Een bevestigd of nu onleesbaar bestand van na het begin van de opvraag zegt meer over de sector dan haar latere fout.
+            moment = opgehaald_op or keuze and keuze["id"] in onleesbaar and keuze["opgehaald_op"]
             if bezig:
                 stand = "bezig"
-            elif fout and not (opgehaald_op and begonnen_op and opgehaald_op >= begonnen_op):
+            elif fout and not (moment and begonnen_op and moment >= begonnen_op):
                 stand, reden = "mislukt", fout
+            elif keuze or registerfout:
+                stand, reden = "onbekend", keuze and (onleesbaar.get(keuze["id"]) or indeling["reden"]) or registerfout
             else:
-                stand, reden = ("onbekend", onleesbaar.get(keuze["id"]) or indeling["reden"]) if keuze else ("nieuw", None)
-        # Een nieuwer bestand dat niet te lezen is, kan een andere indeling noemen.
+                stand = "nieuw"
+        # Een nieuwer bestand of een register dat niet te lezen is, kan een andere indeling noemen.
         nieuwer = [onleesbaar[v["id"]] for v in van
-                   if opgehaald_op and v["id"] in onleesbaar and v["opgehaald_op"] > opgehaald_op]
+                   if opgehaald_op and v["id"] in onleesbaar and v["opgehaald_op"] > opgehaald_op] + [registerfout] * bool(registerfout)
         uit.append({**met_beursnaam(a), "indeling": {
             "sector": indeling["sector"], "industrie": indeling["industrie"], "opgehaald_op": opgehaald_op,
             "stand": stand, "reden": reden, "opmerking": " ".join(nieuwer) or None}})
@@ -1108,6 +1118,12 @@ class Verdienkracht:
             opslag.vergrendel(betrokken)
         if normalisatie.bevestigde_koppeling(self._bevestigingen(opslag), kenmerken) is not None:
             raise ValueError("De onderneming kreeg tijdens het ophalen een bevestigde LEI. Haal opnieuw op.")
+
+    def bewaar_isin(self, levering):
+        """Alleen voor de indeling van dit aandeel: onder zijn eigen ISIN-sleutel, zonder koppeling aan een onderneming."""
+        with verbinding() as db:
+            controleer_notering(db, self.id, levering.code)
+            Jaarcijfers(db, self.cache).bewaar_levering(levering.onderneming, levering.isin, levering.code, levering.bestanden, volledig=False)
 
     def bewaar_identificatie(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         """Leg de getoetste identificatie vast vóór de jaarstukken. Zij draagt de indeling, ook als er geen jaarstukken

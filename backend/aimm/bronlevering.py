@@ -7,7 +7,7 @@ de gedeelde broncache (scripts/broncache.py) dezelfde beslissing over hergebruik
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from .brondata import Bronbestand
+from .brondata import Bronbestand, Levering
 from .ophalen import BESCHRIJVING, haal_aanvulling, haal_jaarcijfers, ongewijzigd
 from .opslag import Leesfout, Vermelding, bewijs
 from . import normalisatie
@@ -94,6 +94,10 @@ class Gedeeld:
     def bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
         return None  # alleen de database van de app bewaart een identificatie zonder jaarstukken
 
+    @staticmethod
+    def bewaar_isin(levering):
+        pass  # om dezelfde reden
+
     def deel(self, sleutel, code, kenmerken, identificatie):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
         return self._gekozen(self.cache.van(sleutel, *self.zoek, alleen_huidig=True))
@@ -134,6 +138,8 @@ def lever(opslag, isin, code, *, ververs=False):
     `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
 
+    Levert het register van de LEI's niet, dan legt `bewaar_isin(levering)` alleen vast dat EODHD precies dit ISIN noemt. Dat
+    volstaat voor de indeling van dit aandeel en koppelt geen onderneming; de opvraag stopt zoals altijd.
     Zodra de koppeling is getoetst, bewaart Opslag de identificatie. Wat daarna mislukt, laat haar staan voor de indeling.
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
@@ -158,7 +164,13 @@ def lever(opslag, isin, code, *, ververs=False):
         kenmerken = normalisatie.identiteit(bestanden, isin, code)
         for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
             opgevraagd.append(bron)
-            bestanden.update(haal_aanvulling(bron, identificatie))
+            try:
+                bestanden.update(haal_aanvulling(bron, identificatie))
+            except Exception:
+                los = Levering(normalisatie.onderneming(isin, []), isin, code, bestanden)
+                if normalisatie.indeling(los)["bevestigd"]:
+                    opslag.bewaar_isin(los)
+                raise
             kenmerken = normalisatie.identiteit(bestanden, isin, code)
         bevestiging = normalisatie.bevestigde_koppeling(opslag.bevestigingen(), kenmerken)
         if bevestiging is not None:
