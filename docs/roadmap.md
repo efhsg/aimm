@@ -97,6 +97,7 @@ Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/fea
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept. Erwin keurde de architectuurregel op 27 december 2026 goed en accepteerde de bronproef met Codex. De specreview is de volgende stap.
    [Verdienkracht — cijfers eerst](../.ai/features/.archive/verdienkracht-cijfers-eerst/spec.md) staat live. De [schermproef](../.ai/features/.archive/verdienkracht-cijfers-eerst/report.md) en de liveverversing van Shell zijn geslaagd.
    [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../.ai/features/van-bedrijfsresultaat-naar-groepswinst/spec.md) is gereviewd (AIMM #252) en wacht op de bouw.
+   [Sneller verversen](../.ai/features/sneller-verversen/spec.md) is een concept. De specreview is de volgende stap.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
 Erwin kiest na elke stap wat volgt.
@@ -175,6 +176,7 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09k · [Gemelde posten gebruiken en tonen](../.ai/features/.archive/09k-gemelde-posten-gebruiken/spec.md) | Staat een bedrag in het jaarverslag, dan zie ik het, of ik zie waarom AIMM het niet gebruikt. | Walmart, Philip Morris en ASML krijgen hun omzet terug; bij negen ondernemingen uit de proef vult dit open bedragen. Bestaande bedragen blijven gelijk. Gebouwd. |
 | 09l · [Eén broncache](../.ai/features/.archive/09l-een-broncache/spec.md) | Rekent en toetst AIMM met dezelfde jaarverslagen als die ik op het scherm zie? | Elk aandeel dat ik toevoeg, wordt vanaf dan bij elke bouw meegetoetst. Staat een onderneming al in de cache, dan toont AIMM haar zonder de jaarverslagen opnieuw op te halen. Mijn cijfers blijven gelijk. Gebouwd; de overgang op de host is op 22 december 2026 afgerond. |
 | 09m · [Nieuw jaarverslag](../.ai/features/.archive/09m-nieuw-jaarverslag/spec.md) | Reken ik met het nieuwste jaarverslag, of is er waarschijnlijk een nieuwer? | Bij elk aandeel zie ik wanneer het volgende jaarverslag er uiterlijk hoort te zijn, en een melding als die maand voorbij is. Bij Sligro staat dat 2025 ontbreekt in de jaarcijfers. Gebouwd. |
+| [Sneller verversen](../.ai/features/sneller-verversen/spec.md) | Is er een nieuw jaarverslag, en hoe snel weet ik dat? | Na **Opnieuw ophalen** zegt AIMM of er een nieuw of gewijzigd jaarverslag is. Bekende verslagen verwerkt AIMM niet opnieuw. Bij Shell scheelt dat ongeveer een halve minuut. De cijfers blijven exact gelijk. Concept. |
 
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
