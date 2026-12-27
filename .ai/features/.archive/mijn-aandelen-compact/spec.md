@@ -1,13 +1,13 @@
 # Mijn aandelen compact
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
 Binnen enkele seconden zie ik welke ondernemingen ik wil openen. De naam en ticker, industrie,
 slotkoers, een maat voor kwaliteit en mijn eigen beslissing staan naast elkaar. Een waarschuwing
-bij mijn koopreden valt eerder op dan beheer. Volg het [ontwerp](../../../docs/ontwerp/design.md)
-en behoud de [sectorindeling en herkomst](../.archive/mijn-aandelen-per-sector/spec.md).
+bij mijn koopreden valt eerder op dan beheer. Volg het [ontwerp](../../../../docs/ontwerp/design.md)
+en behoud de [sectorindeling en herkomst](../mijn-aandelen-per-sector/spec.md).
 
 | Aandeel | Industrie | Koers | Kwaliteit | Beslissing | |
 |---|---|---:|---|---|---|
