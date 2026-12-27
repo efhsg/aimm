@@ -1,12 +1,20 @@
-"""Bronproef: wat verandert er in de jaarcijfers als alleen de identificatie (EODHD, GLEIF) nieuw is?
+# Bronproef sneller verversen
 
-Leest de gedeelde broncache alleen en vraagt niets op. Vanuit de hoofdmap van AIMM:
+Wat verandert er in de jaarcijfers als alleen de identificatie (EODHD, GLEIF) nieuw is?
+Het script leest de gedeelde broncache alleen en vraagt niets op. De uitkomst staat in de
+[spec](spec.md#bronproef).
 
+Bewaar het script buiten de repository als `bronproef.py` en zet het pad in `PROEF`.
+Draai daarna vanuit de hoofdmap van AIMM:
+
+```bash
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -v /opt/dev/aim/aimm-cache:/broncache:ro -v "$PWD/backend:/code:ro" \
-  -v "$PWD/.ai/features/sneller-verversen/bronproef.py:/proef.py:ro" \
-  --entrypoint python3 python:3-alpine -B /proef.py
-"""
+  -v "$PROEF:/proef.py:ro" --entrypoint python3 python:3-alpine -B /proef.py
+```
+
+```python
+"""Leest de gedeelde broncache alleen en vraagt niets op."""
 import dataclasses
 import json
 import sys
@@ -59,3 +67,4 @@ for items in per_onderneming.values():
         for veld in sorted(oud.keys() | nieuw.keys()):
             if oud.get(veld) != nieuw.get(veld):
                 print(f"    {veld}: {oud.get(veld)} -> {nieuw.get(veld)}")
+```

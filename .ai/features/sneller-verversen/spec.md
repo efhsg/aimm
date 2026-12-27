@@ -71,7 +71,7 @@ enkel verslag wijzigde, volstaat.
 
 ## Bronproef
 
-Gedeelde broncache en ESEF-register, 27 december 2026. [bronproef.py](bronproef.py)
+Gedeelde broncache en ESEF-register, 27 december 2026. [bronproef.md](bronproef.md)
 verwerkt opeenvolgende leveringen van dezelfde onderneming met de oude en met de nieuwe
 identificatie. Het script leest alleen.
 
