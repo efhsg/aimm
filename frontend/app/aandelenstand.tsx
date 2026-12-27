@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
-import { dag, isDatum, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
+import { dag, isDag, isMoment, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
 import { achterstand } from "./verslagmelding";
 
 type Notering = { id: number; isin: string; code: string };
@@ -29,7 +29,7 @@ export const zelfdeLijst = (standen: Standen, lijst: Notering[]) => Object.keys(
 /** Waarom de koers niet te tonen is, of undefined als waarde, valuta en koersdatum er alle drie zijn. */
 function koersgebrek({ waarde, valuta, datum, reden }: Koers) {
   if (waarde == null && reden) return reden;
-  const mist = [(waarde == null || !Number.isFinite(Number(waarde))) && "een geldige waarde", !valuta && "de valuta", !isDatum(datum) && "een geldige koersdatum"].filter(m => m !== false);
+  const mist = [(waarde == null || !Number.isFinite(Number(waarde))) && "een geldige waarde", !valuta && "de valuta", !isDag(datum) && "een geldige koersdatum"].filter(m => m !== false);
   return mist.length ? `De opgeslagen koers mist ${opsomming.format(mist)}. Open Prijs om haar opnieuw vast te leggen.` : undefined;
 }
 
@@ -86,7 +86,7 @@ export function Toelichting({ stand }: { stand?: Stand }) {
     <dt>Kwaliteit</dt><dd>
       {fouten.includes("kwaliteit") && leesfout("de opgeslagen jaarcijfers", "Verdienkracht")}
       {cijfer?.naam && <p>{cijfer.naam}{cijfer.afkorting && ` (${cijfer.afkorting})`} = {klein(cijfer.formule!)}. {cijfer.grondslag ?? "Grondslag open"},
-        {" "}{isDatum(cijfer.opgehaald_op) ? `opgehaald op ${ophaaldatum(cijfer.opgehaald_op)}` : "ophaaldatum onbekend"}.</p>}
+        {" "}{isMoment(cijfer.opgehaald_op) ? `opgehaald op ${ophaaldatum(cijfer.opgehaald_op)}` : "ophaaldatum onbekend"}.</p>}
       {cijfer?.reden && <p>{cijfer.jaar && `${cijfer.jaar}: `}{cijfer.reden}</p>}
       {cijfer?.voorbehoud?.map(tekst => <p key={tekst}><strong>Let op.</strong> {tekst}</p>)}
       {fout && <p className={styles.regels}>{fout}</p>}

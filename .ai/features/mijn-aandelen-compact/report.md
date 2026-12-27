@@ -38,10 +38,13 @@ Er is geen automatische test toegevoegd: de uitkomst is zichtbaar op het scherm 
 
 ## Herstel na review
 
-**Aanname: de lijst heeft altijd alle toetscijfers nodig (R1-F1).** Zij besliste in `kwaliteit` en in de leesroute, die beide de volledige `toetscijfers`
-opbouwden, inclusief omzetgroei. Nu leest `kwaliteit` alleen het laatste boekjaar. `toetscijfers` draait alleen bij een aandeel met een actief besluit.
+**Aanname: de lijst heeft toetscijfers nodig (R1-F1, R2-F1).** Zij besliste in `kwaliteit` en in de leesroute, die beide de volledige `toetscijfers`
+opbouwden, inclusief omzetgroei. Nu leest `kwaliteit` alleen het laatste boekjaar. Het eerste
+herstel liet de toetscijfers staan bij een actief besluit. Ook dat was onnodig: `beoordeel` gebruikte er alleen het laatste boekjaar van, om te zien of de cijfers
+achterlopen. Zij krijgt nu alleen dat jaar (`laatste_boekjaar`). De toetsstand en de duur komen uit het opgeslagen verloop. Een gebrek in een ouder boekjaar raakt de
+waarschuwing dus niet meer. `toetscijfers` draait nog wel op het tabblad Beslissing en bij het vastleggen, waar alle jaren nodig zijn.
 
-**Aanname: een gegeven dat er is, is volledig (R1-F2, R1-F3).** Zij besliste op vijf plekken op het scherm:
+**Aanname: een gegeven dat er is, is volledig (R1-F2, R1-F3, R2-F2).** Zij besliste op vijf plekken op het scherm:
 
 | Plek | Nu |
 |---|---|
@@ -49,12 +52,17 @@ opbouwden, inclusief omzetgroei. Nu leest `kwaliteit` alleen het laatste boekjaa
 | Ophaaldatum bij het rendement en bij het besluit | “ophaaldatum onbekend”; rendement en waarschuwing blijven staan |
 | Een besluit dat niet te lezen is | Achter ⋮ de reden en waar het te openen is, net als bij koers en kwaliteit |
 
+Een kalenderdag en een ophaalmoment hebben elk hun eigen toets, naast de functie die ze toont. `isDag` leest precies wat `dag` leest, dus een
+tijdstempel als koersdatum komt er niet meer doorheen.
+
 | Proef met dezelfde 13 noteringen | Uitkomst |
 |---|---|
-| Aanroepen van `omzetgroei` bij openen, zonder besluit | 0 (was 22) |
-| Hetzelfde met één actief besluit bij Shell | 1; “buiten”, 2 jaar op rij |
+| Aanroepen van `omzetgroei` en `toetscijfers` bij openen, met het actieve Shell-besluit | 0 en 0 (`omzetgroei` was eerst 22) |
+| Oudste boekjaar zonder kapitaal | Shell blijft “buiten”, 2 jaar op rij; ROCE 9,5% |
+| Nieuwste boekjaar weggenomen, of zonder kapitaal | Waarschuwing blijft, met het signaal “achter”; zonder kapitaal is alleen Kwaliteit niet te lezen |
 | Naam, formule, jaar, onafgeronde waarde en voorbehoud naast `toetscijfers` | 12 van 12 gelijk; Alibaba heeft geen jaarcijfers |
-| In het antwoord weggenomen: koersdatum Netflix, valuta Alphabet, beide ophaaldatums; koersdatum TotalEnergies ongeldig; besluit Disney onleesbaar | Alle 13 rijen blijven, zonder fout in de browser. De waarschuwing bij Shell en alle rendementen staan er nog |
+| Koersdatum Netflix als `2026-12-24T00:00:00Z`, bij Bank of America weg, bij TotalEnergies ongeldig; ophaaldatum van het Shell-besluit weg | Alle 13 rijen blijven, zonder fout in de browser. Alleen die drie koersen heten “Koers ontbreekt”; de waarschuwing bij Shell staat er nog |
+| Eerder in het antwoord weggenomen: koersdatum Netflix, valuta Alphabet, beide ophaaldatums; koersdatum TotalEnergies ongeldig; besluit Disney onleesbaar | Alle 13 rijen blijven, zonder fout in de browser. De waarschuwing bij Shell en alle rendementen staan er nog |
 
 `test_beslissing.py` en de architectuurcontrole zijn groen.
 

@@ -23,7 +23,7 @@ def leg_vast(cijfers, toetsen):
 def volg(besluit, verloop, cijfers):
     """Het verloop met de jaarcijfers van nu erin verwerkt. Zonder jaarcijfers, of als die achterlopen bij wat al bekend was,
     blijft het verloop zoals het was."""
-    if _loopt_achter(besluit, verloop, cijfers):
+    if _loopt_achter(besluit, verloop, cijfers and cijfers["vertrekjaar"]):
         return verloop
     jaren = {}
     for toets in besluit["toetsen"]:
@@ -38,13 +38,13 @@ def volg(besluit, verloop, cijfers):
     return {"opgehaald_op": cijfers["opgehaald_op"], "jaren": jaren}
 
 
-def beoordeel(besluit, verloop, cijfers=None):
+def beoordeel(besluit, verloop, nieuwste=None):
     """Het besluit zoals het scherm het toont, met per toets de stand en over het geheel de stand die de meeste aandacht vraagt.
-    `achter`: de jaarcijfers van nu bevatten minder dan de stand waarop dit oordeel rust."""
+    `nieuwste`: het laatste boekjaar van nu, of None zonder jaarcijfers. `achter`: de jaarcijfers van nu bevatten minder dan de stand waarop dit oordeel rust."""
     toetsen = [_toets(besluit, toets, (verloop or {}).get("jaren", {}).get(toets["maat"], ())) for toets in besluit["toetsen"]]
     laatste = _laatste(besluit, verloop)
     return {**besluit, "toetsen": toetsen, "stand": min((t["stand"] for t in toetsen), key=_AANDACHT.index),
-            "laatste": laatste, "bijgewerkt_met": (verloop or besluit)["opgehaald_op"], "achter": _loopt_achter(besluit, verloop, cijfers)}
+            "laatste": laatste, "bijgewerkt_met": (verloop or besluit)["opgehaald_op"], "achter": _loopt_achter(besluit, verloop, nieuwste)}
 
 
 def tegenover_model(keuze, uitkomst):
@@ -57,8 +57,8 @@ def _laatste(besluit, verloop):
     return max([besluit["vertrekjaar"], *(p["jaar"] for punten in (verloop or {}).get("jaren", {}).values() for p in punten)])
 
 
-def _loopt_achter(besluit, verloop, cijfers):
-    return not cijfers or cijfers["vertrekjaar"] < _laatste(besluit, verloop)
+def _loopt_achter(besluit, verloop, nieuwste):
+    return nieuwste is None or nieuwste < _laatste(besluit, verloop)
 
 
 def _punten(besluit, maat, cijfers):

@@ -79,6 +79,11 @@ def _model_met_jaren(analyse):
     return model if model and not analyse["reden"] and analyse["jaren"] and "jaar" in analyse["jaren"][-1] else None
 
 
+def laatste_boekjaar(analyse: dict | None) -> int | None:
+    """Het laatste boekjaar waaraan een besluit te toetsen is, of None zonder jaarreeks. Rekent geen jaarcijfer uit."""
+    return analyse["jaren"][-1]["jaar"] if _model_met_jaren(analyse) else None
+
+
 def toetscijfers(analyse: dict | None) -> dict | None:
     """De jaarcijfers van Verdienkracht waaraan een besluit te toetsen is, of None zonder jaarreeks."""
     if not (model := _model_met_jaren(analyse)):
@@ -87,7 +92,7 @@ def toetscijfers(analyse: dict | None) -> dict | None:
     for maat in maten.values():
         maat["punten"][0]["oudste"] = True
     return {**{k: analyse.get(k) for k in ("model", "grondslag", "opgehaald_op", "waarschuwing")}, "verslag": analyse.get("verslag") or analyse["bron"],
-            "vertrekjaar": analyse["jaren"][-1]["jaar"], "maten": maten}
+            "vertrekjaar": laatste_boekjaar(analyse), "maten": maten}
 
 
 def kwaliteit(analyse: dict | None) -> dict | None:

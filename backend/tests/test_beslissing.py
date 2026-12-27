@@ -19,7 +19,7 @@ def _volg(richting, grens, *standen):
     for cijfers in standen:
         verloop = beslissing.volg(besluit, verloop, cijfers)
     assert besluit == toen
-    return beslissing.beoordeel(besluit, verloop, standen[-1])
+    return beslissing.beoordeel(besluit, verloop, standen[-1]["vertrekjaar"])
 
 
 def test_de_ongeronde_waarde_beslist_en_gelijk_is_binnen():

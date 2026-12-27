@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isDatum, klein, ophaaldatum } from "../verdienkracht/notatie";
+import { isMoment, klein, ophaaldatum } from "../verdienkracht/notatie";
 import { achterstand } from "../verslagmelding";
 import type { Uitkomst } from "../verdienkracht/model";
 import { KEUZES, type Getoetst, type Keuze, type Stand } from "./gegevens";
@@ -15,7 +15,7 @@ export function KorteStand({ s, naam, adres }: { s: Kort; naam: string; adres: s
   const melding = s.achter ? "De jaarcijfers van nu bevatten dit boekjaar niet. Dit is de laatste bekende stand." : s.mislukt ? "Jaarcijfers vernieuwen mislukt." : achterstand(s.jaarverslag);
   return <>
     <Link href={adres}>{KEUZES[s.keuze]} · {klein(STAND[s.stand])}<span className="visually-hidden"> bij {naam}</span></Link>
-    <small className="muted">{s.stand === "buiten" && `${opRij(s.op_rij)} · `}cijfers t/m {s.laatste}, {isDatum(s.bijgewerkt_met) ? `opgehaald op ${ophaaldatum(s.bijgewerkt_met)}` : "ophaaldatum onbekend"}</small>
+    <small className="muted">{s.stand === "buiten" && `${opRij(s.op_rij)} · `}cijfers t/m {s.laatste}, {isMoment(s.bijgewerkt_met) ? `opgehaald op ${ophaaldatum(s.bijgewerkt_met)}` : "ophaaldatum onbekend"}</small>
     {melding && <small>{melding}</small>}
   </>;
 }

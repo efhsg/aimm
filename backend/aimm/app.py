@@ -874,7 +874,7 @@ def _opgeslagen_uitkomst(db, id):
 
 def _toon_besluit(db, rij, bewaard, cijfers=None):
     """Een besluit met zijn stand en, als die is gekozen, de berekening van toen met haar modelzone."""
-    besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers)
+    besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers and cijfers["vertrekjaar"])
     gekoppeld = None
     if rij["waardering"] is not None:
         berekening = _heropen(Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]))
@@ -924,7 +924,7 @@ def _stand(db, aandeel):
         if not (rij := Beslissingen(db).actief(isin, code)):
             return None
         # Zijn de jaarcijfers niet te lezen, dan blijft de laatst bekende stand staan, met het signaal dat vernieuwen mislukte.
-        stand = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.toetscijfers(uitkomst))
+        stand = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.laatste_boekjaar(uitkomst))
         return {**{k: stand[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
                 "op_rij": max(t["op_rij"] for t in stand["toetsen"]), "mislukt": indicator is None or bool(indicator["fout"]),
                 "jaarverslag": indicator and indicator["jaarverslag"]}
