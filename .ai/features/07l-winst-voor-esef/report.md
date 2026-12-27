@@ -17,6 +17,24 @@ Het kwaliteitsoordeel verandert niet.
 - De centrale bronlevering vraagt eerst het nieuwste oudere verslag op, en de rest alleen als dat verslag IFRS-winst meldt. Zij gaat niet verder
   terug dan het laatste verslag dat op de eerste koersdag was ingediend.
 
+## Herstel na review (R2)
+
+**F1, aanname die niet klopte:** de onderneming staat pas vast als een SEC-verslag van vóór ESEF telt. Daardoor bepaalde de begrensde opvraag ook
+of de bekende indieningsdagen meetelden. Dat gold in `voor_esef` bij elke uitkomst zonder tellend ouder verslag. Nu volstaat ook een SEC-jaarverslag
+waarvan elk gedeeld winstbedrag gelijk is aan het ESEF-verslag over hetzelfde boekjaar. Is geen ouder jaar nodig, dan vraagt de opvraag alleen het SEC-verslag
+over het laatste ESEF-boekjaar. Wijkt de winst af, dan staat de onderneming niet vast en telt alleen de dag uit ESEF.
+
+**F2, aanname die niet klopte:** `sec_bewijs` geeft twee waarden. Alleen `opruimen.py` rekende daar nog op; `prijsreeks` was al aangepast.
+
+| Proef met Shells echte gegevens | Uitkomst |
+|---|---|
+| Koersen vanaf 2 januari 2023, gewone verversing zonder eerdere leveringen | Tot en met 8 maart 2023 telt 2021 (koers / winst 11,9). Van 9 tot en met 13 maart open. Vanaf 14 maart telt 2022 uit ESEF (5,3). Heropend gelijk |
+| Opgevraagd bij de SEC in die proef | Alleen de indieningenlijst. Het 20-F over 2025 en één tussentijds bericht kwamen uit de cache; geen ouder verslag |
+| Levering met de originele 20-F, daarna een levering zonder; opruimen op een kopie van Shells bestanden | Opruimen slaagt en bewaart beide. De 20-F blijft leesbaar. Na heropenen 5 jaar −2,78 → 3,00 USD, 1 en 3 jaar ongewijzigd, koerslijn vanaf 20 juli 2005 |
+
+De namenlijst van de SEC kwam in de eerste proef uit de cache, omdat www.sec.gov zonder contactadres weigert. Een regressietest dekt de begrensde opvraag met
+een passende en een afwijkende winst; de bestaande opruimtest dekt nu ook een ontbrekend SEC-bestand.
+
 ## Herstel na review (R1)
 
 **Aanname die niet klopte:** een oordeel over een SEC-verslag is los te bewaren en later samen te voegen. Zij besliste op vier plaatsen:
@@ -48,7 +66,7 @@ Begrenzing, door de echte opvraag met Shells indieningenlijst van de SEC:
 |---|---|
 | 1986 | 2017 tot en met 2020 |
 | 3 juni 2019 | 2018, 2019 en 2020; 2020 kwam uit de cache. De lijst met oudere indieningen is niet opgevraagd |
-| 2 januari 2023 | geen |
+| 2 januari 2023 | geen; zie R2 voor de indieningsdagen |
 
 De regressietests in `test_prijs.py` dekken de keten, het onleesbare jaar, de begrensde opvraag en beide conflicten na verversen.
 
@@ -110,7 +128,7 @@ De kaart noemt dat en vraagt om de jaarcijfers opnieuw op te halen. Daarna horen
    - *Robuust*: twijfel opent alleen het betrokken jaar.
    - *Voldoende*: ja voor Shell en TotalEnergies. Bij geen van de getoetste banken en verzekeraars levert het nu een bruikbare winst van vóór ESEF op.
 
-Backendtests: 472 geslaagd. Architectuurcontrole: geen schendingen.
+Backendtests: 473 geslaagd. Architectuurcontrole: geen schendingen.
 
 ## Risico's en open punten
 

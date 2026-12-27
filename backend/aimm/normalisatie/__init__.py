@@ -162,7 +162,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 153
+PUBLICATIEKEUZE = 154
 
 
 def verouderd(reeks):

@@ -572,7 +572,7 @@ WINST = {2017: ("1", "10"), 2018: ("2", "20"), 2019: ("3", "30"), 2020: ("4", "4
 def oudere_jaren(monkeypatch):
     """Haalt SEC-jaarverslagen over 2018, 2019 en 2020 op, met `correctie` ook een 20-F/A over 2020, en weegt ze naast een ESEF-verslag over 2021."""
     velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
-    nummer = {jaar: f"0000000001-{jaar - 1999}-000001" for jaar in (2018, 2019, 2020)} | {"correctie": "0000000001-21-000002"}
+    nummer = {jaar: f"0000000001-{jaar - 1999}-000001" for jaar in (2018, 2019, 2020, 2021)} | {"correctie": "0000000001-21-000002"}
 
     def lijst(*namen):
         return dict(zip(velden, zip(*((nummer[n], "20-F", f"{n + 1}-03-11", f"{n}-12-31", 1, "", 1) if n != "correctie" else
@@ -584,7 +584,7 @@ def oudere_jaren(monkeypatch):
 
     def haal(correctie=None, vergelijking=WINST[2020], sinds=None, zonder=()):
         ouder = "CIK0000000001-submissions-001.json"
-        recent = [2020, *(["correctie"] if correctie else [])]
+        recent = [2021, 2020, *(["correctie"] if correctie else [])]
         bron = {"submissions/CIK0000000001.json": json.dumps({"filings": {"recent": lijst(*recent), "files": [{"name": ouder, "filingTo": "2020-12-31"}]}}).encode(),
                 f"submissions/{ouder}": json.dumps(lijst(2019, 2018)).encode()}
         for naam in (*recent, 2019, 2018):
@@ -612,6 +612,7 @@ def oudere_jaren(monkeypatch):
             aandeel = {"verslagen": esef, "voor_esef": voor_esef.jaarverslagen(kenmerken, esef, vindplaatsen, bestanden)}
             return json.loads(json.dumps({"publicatiekeuze": normalisatie.PUBLICATIEKEUZE, "bevestigd": True, "opgehaald_op": f"2026-12-20T0{uur}:00:00+00:00",
                                           "per_aandeel": aandeel}))
+
         return SimpleNamespace(bestanden=bestanden, reeks=reeks, gevraagd=gevraagd, nummer=nummer)
     return haal
 
@@ -633,6 +634,17 @@ def test_oudere_sec_jaarverslagen_komen_mee_en_een_onleesbaar_jaar_raakt_alleen_
     assert oudere_winst(heel, levering.reeks(2)) == oudere_winst(heel)
     # Een koers vanaf eind 2020 begint met de winst over 2019.
     assert oudere_jaren(sinds="2020-12-24").gevraagd == {2019, 2020}
+
+
+def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_bestanden(oudere_jaren):
+    def bekend(levering):
+        jaren = historie.jaarwinsten(normalisatie.prijsreeks({1: levering.reeks(1)}, 1), {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-20"})
+        return next(j["bekend"]["op"] for j in jaren if j["jaar"] == 2021)
+
+    kort = oudere_jaren(sinds="2022-03-12")
+    assert (kort.gevraagd, bekend(kort)) == ({2021}, "2022-03-11")
+    # Een andere winst over hetzelfde boekjaar bewijst de onderneming niet; dan telt alleen de dag uit ESEF.
+    assert bekend(oudere_jaren(sinds="2022-03-12", vergelijking=("4", "39"))) == "2022-03-15"
 
 
 def test_een_storing_brengt_een_weersproken_ouder_bedrag_niet_terug(oudere_jaren):
