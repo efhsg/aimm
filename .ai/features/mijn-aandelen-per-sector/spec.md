@@ -69,6 +69,9 @@ De proef begrenst ook wat bruikbaar is:
   code. MSCI en S&P [wijzigen GICS in 2028](https://press.spglobal.com/2026-11-30-S-P-DOW-JONES-INDICES-AND-MSCI-ANNOUNCE-REVISIONS-TO-THE-GLOBAL-INDUSTRY-CLASSIFICATION-STANDARD-GICS-R-STRUCTURE-IN-2028).
 - **Onzeker blijft open.** Zonder opgeslagen bronbestand, sector of bevestigde identiteit staat het aandeel onder
   “Sector nog onbekend”, met de reden.
+  Voor de indeling van dat aandeel volstaat ook een exact overeenkomend ISIN in EODHD
+  zonder identificatiefout, zelfs als LEI en CIK ontbreken. Dit bewijst geen koppeling
+  met een ander ISIN en verandert de voorwaarden voor jaarcijfers niet.
   Ontbreekt alleen de industrie, dan blijft de sector staan.
   Maak onderscheid tussen nog niet opgevraagd, bezig met bijwerken en mislukt. Toon bij een mislukte
   opvraag of leesfout de vastgelegde oorzaak.
