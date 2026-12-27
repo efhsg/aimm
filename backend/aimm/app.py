@@ -81,10 +81,55 @@ def met_beursnaam(aandeel: dict) -> dict:
     return {**aandeel, "beursnaam": beursnaam(aandeel["beurs"])}
 
 
+def werk_indelingen_bij(db):
+    """Leg de indeling vast van elke levering die nog niet is beoordeeld, zonder bronvraag. Geeft per onleesbare levering de reden."""
+    opslag, onleesbaar = Jaarcijfers(db), {}
+    for levering in opslag.zonder_indeling():
+        try:
+            bron = opslag.identificatie(levering)
+        except Bronfout as fout:
+            onleesbaar[levering] = str(fout)
+        else:
+            opslag.bewaar_indeling(levering, normalisatie.indeling(bron))
+            opslag.bewaar_bevestigt(levering, normalisatie.bevestigt(bron))
+    db.commit()
+    return onleesbaar
+
+
+def met_indeling(db, *aandelen):
+    """De aandelen zoals Mijn aandelen ze toont, met de sector en industrie van hun onderneming, zonder bronvraag.
+    Zonder sector zegt `stand` waarom: `nieuw` (nog niet opgevraagd), `bezig`, `mislukt` of `onbekend`, met de reden."""
+    onleesbaar = werk_indelingen_bij(db)
+    leveringen, uit = Jaarcijfers(db).indelingen(), []
+    opvragen = {(id, code): rest for id, code, *rest in db.execute("SELECT aandeel, code, bezig, fout, begonnen_op FROM opvragen")}
+    for a in aandelen:
+        van = leveringen.get(a["id"], ())
+        keuze = normalisatie.kies_indeling(van)
+        indeling = keuze and keuze["indeling"] or {"bevestigd": False, "sector": None, "industrie": None, "reden": None}
+        opgehaald_op = keuze["opgehaald_op"] if indeling["bevestigd"] else None
+        bezig, fout, begonnen_op = opvragen.get((a["id"], a["code"]), (False, None, None))
+        stand, reden = "bekend", None
+        if not indeling["sector"]:
+            # Een bevestigd bestand van na het begin van de opvraag zegt meer over de sector dan haar latere fout.
+            if bezig:
+                stand = "bezig"
+            elif fout and not (opgehaald_op and begonnen_op and opgehaald_op >= begonnen_op):
+                stand, reden = "mislukt", fout
+            else:
+                stand, reden = ("onbekend", onleesbaar.get(keuze["id"]) or indeling["reden"]) if keuze else ("nieuw", None)
+        # Een nieuwer bestand dat niet te lezen is, kan een andere indeling noemen.
+        nieuwer = [onleesbaar[v["id"]] for v in van
+                   if opgehaald_op and v["id"] in onleesbaar and v["opgehaald_op"] > opgehaald_op]
+        uit.append({**met_beursnaam(a), "indeling": {
+            "sector": indeling["sector"], "industrie": indeling["industrie"], "opgehaald_op": opgehaald_op,
+            "stand": stand, "reden": reden, "opmerking": " ".join(nieuwer) or None}})
+    return uit
+
+
 @app.get("/api/v1/aandelen")
 def lijst():
     with verbinding() as db:
-        return [met_beursnaam(a) for a in Aandelen(db).lijst()]
+        return met_indeling(db, *Aandelen(db).lijst())
 
 
 def handtekening(n: Notering) -> str:
@@ -175,7 +220,7 @@ def toevoegen(keuze: Keuze):
         aandeel, nieuw = Aandelen(db).voeg_toe(n)
         if not aandeel:
             raise HTTPException(409, "Aandeel inmiddels verwijderd.")
-        return {"aandeel": met_beursnaam(aandeel), "nieuw": nieuw}
+        return {"aandeel": met_indeling(db, aandeel)[0], "nieuw": nieuw}
 
 
 @app.put("/api/v1/aandelen/{id}")
@@ -190,7 +235,7 @@ def wijzigen(id: int, keuze: Keuze):
         if sleutel := opslag.onderneming(id):
             opslag.vergrendel(sleutel)
             volg_besluiten(db, sleutel, opslag.uitkomst(opslag.actuele_levering(sleutel), "verdienkracht"))
-        return {"aandeel": met_beursnaam(aandeel)}
+        return {"aandeel": met_indeling(db, aandeel)[0]}
 
 
 @app.delete("/api/v1/aandelen/{id}", status_code=204)
@@ -1064,7 +1109,17 @@ class Verdienkracht:
         if normalisatie.bevestigde_koppeling(self._bevestigingen(opslag), kenmerken) is not None:
             raise ValueError("De onderneming kreeg tijdens het ophalen een bevestigde LEI. Haal opnieuw op.")
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
+    def bewaar_identificatie(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
+        """Leg de getoetste identificatie vast vóór de jaarstukken. Zij draagt de indeling, ook als er geen jaarstukken
+        volgen, en wijzigt geen registratie, overgang of gekozen levering."""
+        with verbinding() as db:
+            controleer_notering(db, self.id, code)
+            opslag = Jaarcijfers(db, self.cache)
+            self._toets(opslag, sleutel, kenmerken)
+            return opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False,
+                                          bevestiging=self._vastgelegd(opslag, bevestiging))
+
+    def deel(self, sleutel, code, kenmerken, identificatie):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db, self.cache)
@@ -1074,33 +1129,30 @@ class Verdienkracht:
                 vorige = normalisatie.voorgangers(kenmerken)
                 if self.neem_op(opslag, sleutel, self.cache.van(sleutel, vorige=vorige)) is None:
                     return None
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, volledig=False,
-                                              bevestiging=self._vastgelegd(opslag, bevestiging))
-            opslag.koppel(self.id, sleutel, levering)
+            opslag.koppel(self.id, sleutel, identificatie)
             opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
-            return levering
+            return identificatie
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie):
         with verbinding() as db:
             controleer_notering(db, self.id, code)
             opslag = Jaarcijfers(db, self.cache)
             self._toets(opslag, sleutel, kenmerken)
             registratie = opslag.onderneming(self.id)
             # De levering staat vast in een eigen transactie. Wat volgt, haalt een volgende doorloop in.
-            levering = opslag.bewaar_levering(sleutel, isin, code, bestanden, bijlagen=bijlagen,
-                                              bevestiging=self._vastgelegd(opslag, bevestiging))
-            opslag.koppel(self.id, sleutel, levering)
+            opslag.maak_volledig(identificatie, bestanden, bijlagen)
+            opslag.koppel(self.id, sleutel, identificatie)
             # In dezelfde transactie volgen alle aandelen van een bevestigde vorige sleutel. Hun vorige
             # leveringen blijven in de gegevensbasis, zodat een onbruikbare nieuwe levering niets verdringt.
             opslag.leg_overgang_vast(sleutel, normalisatie.voorgangers(kenmerken))
             # Eerst de bestanden, dan het register, dan de database. Na een onderbreking hiertussen vindt de
             # volgende verversing de levering in het register.
-            self.cache.registreer(opslag.item(levering),
+            self.cache.registreer(opslag.item(identificatie),
                                   {*opslag.voorgangers(sleutel), registratie} - {None, sleutel})
-        return levering
+        return identificatie
 
 
 def verzamel(id, code, isin, ververs):
@@ -1134,6 +1186,7 @@ def _ruim_onderneming_op(sleutel):
     """De nieuwe levering is gekozen en vastgelegd; een fout bij het opruimen raakt haar niet meer."""
     try:
         with verbinding() as db:
+            werk_indelingen_bij(db)
             oordeel = ruim_op(db, Jaarcijfers(db, broncache()), sleutel)
         print(f"{sleutel}: niets opgeruimd. {oordeel.gestopt}" if oordeel.gestopt else
               f"{sleutel}: {len(oordeel.weg)} oude leveringen en {len(oordeel.bestanden)} bestanden opgeruimd.", flush=True)

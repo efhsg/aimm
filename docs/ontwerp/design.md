@@ -109,6 +109,13 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 
 Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje met een i.
 
+### Mijn aandelen
+
+De lijst is één kaart met één tabel ([page.tsx](../../frontend/app/page.tsx)). Elke GICS-sector heeft een koprij in `--elevated` met haar naam en het
+aantal aandelen, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen volgen de aandelen op industrie en naam. De namen blijven zoals de bron
+ze geeft, in het Engels. Ontbreekt de sector, dan staat de reden met een link naar Verdienkracht op de plek van de industrie. Onderaan staat de bron en,
+ingeklapt, **Herkomst per aandeel**. Op een telefoon staat de industrie voluit onder het aandeel.
+
 ### Kop en tabbladen
 
 Elke pagina van een aandeel begint met dezelfde kop: kruimelpad, naam van het aandeel als

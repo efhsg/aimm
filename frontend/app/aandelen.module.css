@@ -15,12 +15,46 @@
   overflow-wrap: anywhere;
 }
 
-.lijst tbody td {
+.lijst tbody :is(th, td) {
   vertical-align: middle;
 }
 
 .besluit {
   max-width: 22rem;
+}
+
+.lijst thead th {
+  background: var(--surface);
+}
+
+.lijst .sector th {
+  padding: var(--s3);
+  background: var(--elevated);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.sector h2 {
+  display: inline;
+  margin-right: var(--s2);
+  font-size: var(--fs-4);
+}
+
+.lijst :is(th, td):first-child {
+  padding-left: var(--s5);
+}
+
+.herkomst summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.herkomst table {
+  color: var(--text);
 }
 
 .lijst thead th, .lijst td:is([data-label="Ticker"], [data-label="Valuta"]) {
@@ -154,21 +188,40 @@ label.regel {
   .lijst tr {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    padding: var(--s2);
+    padding: var(--s2) 0;
     border-bottom: 1px solid var(--border-subtle);
   }
 
   .lijst tbody tr :is(td, th) {
+    padding-left: var(--s3);
+  }
+
+  .lijst tbody tr:not(.sector) :is(td, th) {
     border: none;
   }
 
-  .lijst th, .lijst td:last-child, .lijst .besluit {
+  .lijst .sector {
+    padding: 0;
+    border: none;
+  }
+
+  .lijst th, .lijst td:last-child, .lijst .industrie, .lijst .besluit {
     grid-column: 1 / -1;
     max-width: none;
   }
 
   .lijst .zonder {
     display: none;
+  }
+
+  /* Op een smal scherm volstaan naam en datum; sector en industrie staan al in de lijst. */
+  .herkomst thead, .herkomst td:not(:last-child) {
+    display: none;
+  }
+
+  .herkomst :is(th, td) {
+    display: block;
+    border: none;
   }
 
   .lijst td[data-label]::before {

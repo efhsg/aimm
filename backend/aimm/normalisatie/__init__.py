@@ -81,6 +81,31 @@ def _identiteit(bestanden, isin=None, code=None):
     return kenmerken
 
 
+def indeling(levering: Levering):
+    """De GICS-indeling uit het EODHD-bestand van deze levering, en of haar identificatie de onderneming bevestigt.
+    Bij een geïsoleerde sleutel volstaat precies hetzelfde ISIN bij EODHD: dat bewijst dit aandeel, geen ander ISIN.
+    `reden` zegt waarom de sector open blijft. De modelkeuze en de jaarcijfers staan hier los van."""
+    kenmerken = identiteit(levering.bestanden, levering.isin, levering.code, levering.bevestiging)
+    reden = kenmerken.fout
+    if not reden:
+        inhoud = levering.bestanden["EODHD"].inhoud
+        algemeen = lezer.eodhd(inhoud)
+        if kenmerken.onderneming == levering.onderneming or (
+                voorlopig(levering.onderneming) and algemeen and algemeen.isins == {lezer.isin(levering.isin)}):
+            sector, industrie = lezer.gics(inhoud)
+            return {"bevestigd": True, "sector": sector, "industrie": industrie,
+                    "reden": None if sector else "EODHD noemt geen sector."}
+        reden = "De bronnen bevestigen de onderneming niet."
+    return {"bevestigd": False, "sector": None, "industrie": None, "reden": reden}
+
+
+def kies_indeling(leveringen):
+    """De levering met het nieuwste EODHD-bestand dat de onderneming bevestigt, of zonder bevestiging het nieuwste.
+    `leveringen` noemt per levering `id`, `opgehaald_op` van dat bestand en `indeling` (None als zij niet te lezen is)."""
+    bevestigd = [v for v in leveringen if v["indeling"] and v["indeling"]["bevestigd"]]
+    return max(bevestigd or leveringen, key=lambda v: (v["opgehaald_op"], v["id"]), default=None)
+
+
 def notering(bestanden: dict[str, Bronbestand]):
     """Naam en noteringsvaluta van de notering van het verzoek, uit het EODHD-bestand van de levering.
 

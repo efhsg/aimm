@@ -10,9 +10,15 @@ import { Melding } from "./melding";
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
+import { ophaaldatum } from "./verdienkracht/notatie";
 
 type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
-type Aandeel = Notering & { id: number; code: string; beursnaam: string | null };
+/** De GICS-indeling van de onderneming. Zonder sector zegt `stand` waarom, met de `reden` van de server. */
+type Indeling = {
+  sector: string | null; industrie: string | null; opgehaald_op: string | null;
+  stand: "bekend" | "nieuw" | "bezig" | "mislukt" | "onbekend"; reden: string | null; opmerking: string | null;
+};
+type Aandeel = Notering & { id: number; code: string; beursnaam: string | null; indeling: Indeling };
 type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[]; uitleg: string | null };
@@ -41,6 +47,43 @@ function land(isin: string) {
 function Beurs({ naam, code }: { naam: string | null; code: string }) {
   if (!naam || naam.toUpperCase() === code) return <>{naam ?? code}</>;
   return <>{naam} <small className={`muted ${styles.code}`}>{code}</small></>;
+}
+
+const vergelijkNaam = new Intl.Collator("nl").compare;
+
+/** De aandelen per sector op alfabet, daarbinnen op industrie en naam. Wat ontbreekt, staat onderaan. */
+function perSector(lijst: Aandeel[]) {
+  const achteraan = (a: string | null, b: string | null) => a === b ? 0 : a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b);
+  const groepen = new Map<string | null, Aandeel[]>();
+  for (const a of lijst) groepen.set(a.indeling.sector, [...groepen.get(a.indeling.sector) ?? [], a]);
+  return [...groepen].sort(([a], [b]) => achteraan(a, b)).map(([sector, aandelen]) => [sector, aandelen.sort((a, b) =>
+    achteraan(a.indeling.industrie, b.indeling.industrie) || vergelijkNaam(a.naam, b.naam))] as const);
+}
+
+const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mislukt: "Ophalen mislukt.", onbekend: "", bekend: "" };
+
+/** De industrie, of op die plek waarom de sector of industrie ontbreekt. */
+function Industrie({ aandeel: { id, naam, indeling } }: { aandeel: Aandeel }) {
+  if (indeling.sector) return indeling.industrie ?? <span className="muted">EODHD noemt geen industrie.</span>;
+  return <><span className="muted">{WAAROM[indeling.stand]} {indeling.reden}</span><br/>
+    <Link href={adres("verdienkracht", id)}>Open Verdienkracht<span className="visually-hidden"> van {naam}</span></Link></>;
+}
+
+/** Bron en ophaaldatum van elke indeling die uit een bevestigd bestand komt. */
+function Herkomst({ aandelen }: { aandelen: Aandeel[] }) {
+  return <div className="card-note">
+    <strong>Indeling: GICS via EODHD.</strong> De namen zijn die van de bron. Dezelfde industrie betekent nog niet dat twee ondernemingen vergelijkbaar zijn.
+    {aandelen.length > 0 && <details className={styles.herkomst}>
+      <summary>Herkomst per aandeel</summary>
+      <table className="table">
+        <thead><tr><th>Aandeel</th><th>Sector (GicSector)</th><th>Industrie (GicIndustry)</th><th>Opgehaald op</th></tr></thead>
+        <tbody>{aandelen.map(({ id, naam, indeling }) => <tr key={id}>
+          <th scope="row">{naam}</th><td>{indeling.sector ?? "Ontbreekt"}</td><td>{indeling.industrie ?? "Ontbreekt"}</td>
+          <td>{ophaaldatum(indeling.opgehaald_op!)}{indeling.opmerking && <><br/>Een nieuwer bestand telt niet mee. {indeling.opmerking}</>}</td>
+        </tr>)}</tbody>
+      </table>
+    </details>}
+  </div>;
 }
 
 async function vraag(url: string, init?: RequestInit) {
@@ -73,11 +116,16 @@ function Aandelen() {
   }
   const toevoegen = useRef<HTMLButtonElement>(null);
 
+  // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
+  const opLijst = selectie === null;
+  const geladen = !!lijst;
   useEffect(() => {
+    if (!opLijst && geladen) return;
     const controller = new AbortController();
     zetLaden(true);
     vraag(pad, { signal: controller.signal }).then((rijen) => {
-      zetLijst(rijen);
+      if (controller.signal.aborted) return;
+      zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
       zetLaadfout(false);
     }).catch(() => {
       if (!controller.signal.aborted) zetLaadfout(true);
@@ -85,9 +133,17 @@ function Aandelen() {
       if (!controller.signal.aborted) zetLaden(false);
     });
     return () => controller.abort();
-  }, [poging]);
+  }, [poging, opLijst]);
 
-  const inLijst = !!lijst && selectie === null;
+  // Zolang een onbekende sector wordt opgehaald, volgt de lijst vanzelf.
+  const wacht = opLijst && !!lijst?.some(a => a.indeling.stand === "bezig");
+  useEffect(() => {
+    if (!wacht || laden) return;
+    const timer = setTimeout(() => zetPoging(n => n + 1), 5000);
+    return () => clearTimeout(timer);
+  }, [wacht, laden]);
+
+  const inLijst = !!lijst && opLijst;
   useEffect(() => {
     if (!inLijst) return;
     const controller = new AbortController();
@@ -128,6 +184,7 @@ function Aandelen() {
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
   const metBesluit = lijst?.some(a => standVan(standen, a));
+  const sectoren = perSector(lijst ?? []);
   return (
     <section>
       <div className="page-head">
@@ -148,12 +205,17 @@ function Aandelen() {
       {!!lijst?.length && <div className={`card ${styles.kaart}`}>
         <table className={`table ${styles.lijst}`}>
           <thead><tr>
-            <th>Aandeel</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>{metBesluit && <th>Beslissing</th>}
+            <th>Aandeel</th><th>Industrie</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>{metBesluit && <th>Beslissing</th>}
             <th><span className="visually-hidden">Acties</span></th>
           </tr></thead>
-          <tbody>{lijst.map((a) => { const stand = standVan(standen, a); return (
+          {sectoren.map(([sector, aandelen]) => <tbody key={sector ?? ""}>
+            <tr className={styles.sector}><th scope="rowgroup" colSpan={metBesluit ? 7 : 6}>
+              <h2>{sector ?? "Sector nog onbekend"}</h2> <span className="muted">{aandelen.length} {aandelen.length === 1 ? "aandeel" : "aandelen"}</span>
+            </th></tr>
+            {aandelen.map((a) => { const stand = standVan(standen, a); return (
             <tr key={a.id}>
               <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
+              <td data-label={a.indeling.sector ? "Industrie" : undefined} className={styles.industrie}><Industrie aandeel={a}/></td>
               <td data-label="Ticker">{a.ticker}</td>
               <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
               <td data-label="Valuta">{a.valuta}</td>
@@ -168,8 +230,9 @@ function Aandelen() {
                 </button>
               </div></td>
             </tr>
-          ); })}</tbody>
+          ); })}</tbody>)}
         </table>
+        <Herkomst aandelen={sectoren.flatMap(([, aandelen]) => aandelen).filter(a => a.indeling.opgehaald_op)}/>
       </div>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
     </section>
