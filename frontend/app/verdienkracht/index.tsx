@@ -38,7 +38,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 
   return <section className={styles.pagina}>
     {(analyse || !laden) && <div className={styles.bronrij}>
-      {metJaren && <div className={styles.keuze} role="group" aria-label="Boekjaren">{[5, 10].map(n => <button key={n} aria-pressed={periode === n}
+      {metJaren && <div className={styles.keuze} role="group" aria-label="Boekjaren">{[10, 5].map(n => <button key={n} aria-pressed={periode === n}
         className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}</div>}
       <span className="muted">{metJaren && <>{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
         {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</>}
