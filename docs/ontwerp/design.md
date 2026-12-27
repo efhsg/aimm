@@ -389,7 +389,7 @@ zijn even hoog. Staan de regels onder elkaar, dan staan de links onderaan op é�
 - **Legenda.** Boven de grafiek, met alleen de soorten die er echt in staan.
 - **Zelfde kolommen.** Grafieken die onder elkaar horen, delen hun jaarkolommen.
 - **Schaal.** Een andere valuta komt niet op dezelfde schaal. Het bedrag staat dan in tekst.
-- **5 en 10 jaar.** De start is 5 jaar. De keuze geldt voor het hele scherm, ook
+- **5 en 10 jaar.** De start is 5 jaar. De knoppen staan van lang naar kort, zoals op Prijs: 10 jaar, 5 jaar. De keuze geldt voor het hele scherm, ook
   voor gemiddelden en sommen. Alleen “Kan het bedrijf een klap aan?” toont altijd alle jaren tot tien en zegt dat. Zijn er minder jaren, dan blijven ze staan met
   “Geen eerdere boekjaren beschikbaar”. In smalle kolommen staan bedragen
   verticaal of worden jaartallen ingekort.
