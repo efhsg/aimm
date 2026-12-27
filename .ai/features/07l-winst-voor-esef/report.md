@@ -17,6 +17,30 @@ Het kwaliteitsoordeel verandert niet.
 - De centrale bronlevering vraagt eerst het nieuwste oudere verslag op, en de rest alleen als dat verslag IFRS-winst meldt. Zij gaat niet verder
   terug dan het laatste verslag dat op de eerste koersdag was ingediend.
 
+## Herstel na review (R3)
+
+**Aanname die niet klopte:** een SEC-verslag uit een ESEF-jaar kan geen ontbrekend bewijs zijn, omdat ESEF dat jaar al levert.
+Datzelfde verslag bewijst sinds R2 ook van welke onderneming de indieningsdagen zijn. Zij besliste op drie plaatsen:
+
+| Plaats | Gevolg | Herstel |
+|---|---|---|
+| `sec_bewijs`, begin | Zonder ontbrekend ouder jaar werd er nooit aangevuld | Ook aanvullen als de koppeling in de actuele levering niet te bewijzen is en in een eerdere wel |
+| `sec_bewijs`, wat al bekend is | Een onleesbaar koppelverslag gold als gelezen | Alleen een verslag waarvan de inhoud of de reden van afwijzing vaststaat, geldt als gelezen |
+| `voor_esef`, wegen van oudere jaren | Een aangevuld verslag uit een ESEF-jaar kon als ouder jaar meewegen | Alleen verslagen van vóór ESEF wegen daar mee |
+
+Het eerdere oordeel komt niet terug. Alleen het bewijs wordt aangevuld en opnieuw vergeleken met het ESEF-verslag van nu.
+
+**Proef** met Shells echte gegevens in aparte databases, die daarna zijn verwijderd. Koersen vanaf 2 januari 2023. In de eerdere levering staat de koppeling vast
+en is het 20-F over 2022 uit de indieningenlijst gehaald. De latere levering noemt dat verslag wel (ingediend 9 maart 2023), maar het koppelverslag is weg of onleesbaar.
+
+| Geval | Uitkomst |
+|---|---|
+| Koppelverslag ontbreekt, en koppelverslag onleesbaar | De nieuwe levering bewijst de koppeling zelf niet; het verslag komt uit de eerdere. Tot en met 8 maart 2023 telt 2021 (koers / winst 11,9). Van 9 tot en met 13 maart open. Vanaf 14 maart telt 2022 uit ESEF (5,3). Heropend gelijk |
+| Gewone koershistorie met de eerdere SEC-storing | Ongewijzigd: 5 jaar −2,78 → 3,00 USD, 1 jaar 2,53 → 3,00, 3 jaar 5,71 → 3,00, koerslijn vanaf 20 juli 2005. Heropend gelijk |
+
+In Shells bestanden is het 20-F over 2025 het koppelverslag; de proef uit de bevinding gebruikt dat over 2021. De regressietest in `test_prijs.py` dekt 2021,
+ontbrekend en onleesbaar, en ook dat een koppeling die ESEF nu tegenspreekt niet meer telt.
+
 ## Herstel na review (R2)
 
 **F1, aanname die niet klopte:** de onderneming staat pas vast als een SEC-verslag van vóór ESEF telt. Daardoor bepaalde de begrensde opvraag ook

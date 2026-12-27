@@ -113,6 +113,16 @@ def _indiening(cik, i, eerste, bestanden, bron):
     return {**uit, "jaren": jaren, "link": bron.feit(i.nummer, None, i.periode, None, None)[2], "winst": winst}
 
 
+def gelezen(indiening):
+    """Of vaststaat wat deze indiening meldt, of waarom zij niets meldt. Een ontbrekend of onleesbaar bestand zegt niets."""
+    return not indiening.get("ontbreekt") and ("winst" in indiening or "reden" in indiening)
+
+
+def bewezen(oordeel):
+    """Of de SEC-onderneming in dit oordeel vaststaat; alleen dan noemt het haar jaarverslagen."""
+    return bool(oordeel.get("verslagen") or oordeel.get("bekend"))
+
+
 def vul_aan(bewijs, eerder):
     """Het bewijs met de ontbrekende indieningen uit `eerder`: (SEC-nummer, indiening) uit andere leveringen."""
     per_cik = {k["cik"]: {i["referentie"]: i for i in k["indieningen"]} for k in bewijs["kandidaten"]}
@@ -135,7 +145,7 @@ def _kandidaat(indieningen, bewijs, eerste):
     volgende, winst, streng = eerste, bewijs["esef"][eerste["eind"]], True
     uit, zonder = [], {i["referentie"]: i["reden"] for i in indieningen if "reden" in i}
     for eind in dict.fromkeys(i["eind"] for i in indieningen):
-        versies = [i for i in indieningen if i["eind"] == eind and "jaren" in i]
+        versies = [i for i in indieningen if i["eind"] == eind and eind < bewijs["eerste"] and "jaren" in i]
         bezwaren = {i["referentie"]: _bezwaar(i, volgende, winst, streng) for i in versies}
         if None not in bezwaren.values():
             zonder |= bezwaren

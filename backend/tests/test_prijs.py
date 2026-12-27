@@ -572,7 +572,7 @@ WINST = {2017: ("1", "10"), 2018: ("2", "20"), 2019: ("3", "30"), 2020: ("4", "4
 def oudere_jaren(monkeypatch):
     """Haalt SEC-jaarverslagen over 2018, 2019 en 2020 op, met `correctie` ook een 20-F/A over 2020, en weegt ze naast een ESEF-verslag over 2021."""
     velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
-    nummer = {jaar: f"0000000001-{jaar - 1999}-000001" for jaar in (2018, 2019, 2020, 2021)} | {"correctie": "0000000001-21-000002"}
+    nummer = {jaar: f"0000000001-{jaar - 1999}-000001" for jaar in (2018, 2019, 2020, 2021, 2022)} | {"correctie": "0000000001-21-000002"}
 
     def lijst(*namen):
         return dict(zip(velden, zip(*((nummer[n], "20-F", f"{n + 1}-03-11", f"{n}-12-31", 1, "", 1) if n != "correctie" else
@@ -582,9 +582,9 @@ def oudere_jaren(monkeypatch):
         jaar, winst = (2020, WINST | {2020: correctie}) if naam == "correctie" else (naam, WINST)
         return instantie(*((wat, f"{j}-01-01", f"{j}-12-31", w) for j in (jaar, jaar - 1) for wat, w in zip(("per_aandeel", "winst"), winst[j]))).inhoud
 
-    def haal(correctie=None, vergelijking=WINST[2020], sinds=None, zonder=()):
+    def haal(correctie=None, vergelijking=WINST[2020], sinds=None, zonder=(), nieuw=()):
         ouder = "CIK0000000001-submissions-001.json"
-        recent = [2021, 2020, *(["correctie"] if correctie else [])]
+        recent = [*nieuw, 2021, 2020, *(["correctie"] if correctie else [])]
         bron = {"submissions/CIK0000000001.json": json.dumps({"filings": {"recent": lijst(*recent), "files": [{"name": ouder, "filingTo": "2020-12-31"}]}}).encode(),
                 f"submissions/{ouder}": json.dumps(lijst(2019, 2018)).encode()}
         for naam in (*recent, 2019, 2018):
@@ -643,6 +643,16 @@ def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_
 
     kort = oudere_jaren(sinds="2022-03-12")
     assert (kort.gevraagd, bekend(kort)) == ({2021}, "2022-03-11")
+    # Een later verslag telt ook mee als het koppelverslag bij het verversen ontbreekt of onleesbaar is, zolang het nog op ESEF aansluit.
+    def ververst(onleesbaar=False, **anders):
+        later = oudere_jaren(sinds="2022-03-12", nieuw=(2022,), zonder=(2021, 2022), **anders)
+        if onleesbaar:
+            later.bestanden[f"{later.nummer[2021]}_htm.xml"] = bestand("onleesbaar")
+        reeks = normalisatie.prijsreeks({1: kort.reeks(1), 2: later.reeks(2)}, 2)
+        return {b["bekend_op"] for b in historie.bekende_verslagen(reeks) if b["boekjaar"] == 2022}
+
+    assert ververst() == ververst(onleesbaar=True) == {"2023-03-11"}
+    assert ververst(vergelijking=("4", "39")) == set()
     # Een andere winst over hetzelfde boekjaar bewijst de onderneming niet; dan telt alleen de dag uit ESEF.
     assert bekend(oudere_jaren(sinds="2022-03-12", vergelijking=("4", "39"))) == "2022-03-15"
 

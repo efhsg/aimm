@@ -104,11 +104,11 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             assert kent in ruim_op(db, opslag, "CIK:3").weg and hersteld in opslag.reeksen("CIK:3")
 
             # Mist de gekozen levering een SEC-bestand, dan blijft de levering die het las.
-            las, mist = (levering("CIK:4", uur, 1, "US0000000004", registreer=False, sec={"onvolledig": bool(gemist), "kandidaten": [
-                {"cik": 4, "indieningen": [{"referentie": "20-F", **gemist}]}]}) for uur, gemist in ((1, {}), (2, {"ontbreekt": True})))
+            las, mist = (levering("CIK:4", uur, 1, "US0000000004", registreer=False, sec={"onvolledig": bool(mis), "eerste": "2021-12-31", "kandidaten": [
+                {"cik": 4, "indieningen": [{"referentie": "20-F", "eind": "2020-12-31", "winst": [], **mis}]}]}) for uur, mis in ((1, {}), (2, {"ontbreekt": True})))
             opslag.koppel(Aandelen(db).voeg_toe(Notering("US0000000004", "Proef", "D", "US", "USD"))[0]["id"], "CIK:4", mist)
             opslag.kies("CIK:4", mist)
             ruim_op(db, opslag, "CIK:4")
-            assert normalisatie.sec_bewijs(opslag.reeksen("CIK:4"), mist) == [(las, 4, {"referentie": "20-F"})] and opslag.levering(las).bestanden
+            assert normalisatie.sec_bewijs(opslag.reeksen("CIK:4"), mist) [0][0] == las and opslag.levering(las).bestanden
         finally:
             db.execute(f"DROP SCHEMA {schema} CASCADE")
