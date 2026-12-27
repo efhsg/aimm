@@ -270,9 +270,9 @@ def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
 
 
 def sec_bewijs(reeksen: dict, actueel) -> list[tuple]:
-    """(levering, SEC-nummer, indiening) uit andere leveringen, de nieuwste eerst, voor wat de actuele door een ontbrekend of onleesbaar bestand mist:
-    elke indiening van vóór ESEF, en het jaarverslag dat de onderneming bewijst als dat in de actuele niet lukt. Een storing bij de SEC wist
-    zo geen bewijs. Of het telt, beslist `voor_esef.weeg`. Opruimen bewaart deze leveringen."""
+    """(levering, SEC-nummer, indiening) uit andere leveringen voor wat de actuele door een storing bij de SEC mist. Per indiening de nieuwste
+    levering die haar las, en anders de nieuwste die haar noemt: dat zij is ingediend en wat zij meldt, kan uit verschillende leveringen komen.
+    Een levering hoeft de onderneming daarvoor niet zelf te bewijzen. Of het samen telt, beslist `voor_esef.weeg`. Opruimen bewaart deze leveringen."""
     def oordeel(r):
         return (r.get("per_aandeel") or {}).get("voor_esef") or {}
 
@@ -281,19 +281,17 @@ def sec_bewijs(reeksen: dict, actueel) -> list[tuple]:
     if not bewijs or not (bewijs["onvolledig"] or bewijs["kandidaten"]):
         return []
     ciks = {k["cik"] for k in bewijs["kandidaten"]}
-    gezien = {i["referentie"] for k in bewijs["kandidaten"] for i in k["indieningen"] if voor_esef.gelezen(i)}
-    uit = []
+    beste = {i["referentie"]: (None, k["cik"], i) for k in bewijs["kandidaten"] for i in k["indieningen"]}
     for levering in sorted((k for k, r in reeksen.items() if k != actueel and not verouderd(r) and r["bevestigd"]),
                            key=lambda k: (_tijd(reeksen[k]), k), reverse=True):
-        ander = oordeel(reeksen[levering])
-        koppelt = voor_esef.bewezen(ander) and not voor_esef.bewezen(eigen)
-        for kandidaat in (ander.get("bewijs") or {"kandidaten": ()})["kandidaten"]:
+        for kandidaat in (oordeel(reeksen[levering]).get("bewijs") or {"kandidaten": ()})["kandidaten"]:
             for i in kandidaat["indieningen"]:
-                nodig = bewijs["onvolledig"] if i["eind"] < bewijs["eerste"] else koppelt
-                if nodig and (not ciks or kandidaat["cik"] in ciks) and i["referentie"] not in gezien and voor_esef.gelezen(i):
-                    gezien.add(i["referentie"])
-                    uit.append((levering, kandidaat["cik"], i))
-    return uit
+                ouder, al = i["eind"] < bewijs["eerste"], beste.get(i["referentie"])
+                # De inhoud van een verslag uit een ESEF-jaar bewijst alleen de onderneming.
+                leest = voor_esef.gelezen(i) and al and not voor_esef.gelezen(al[2]) and (ouder or not voor_esef.bewezen(eigen))
+                if (not ciks or kandidaat["cik"] in ciks) and (bewijs["onvolledig"] or not ouder) and (not al or leest):
+                    beste[i["referentie"]] = (levering, kandidaat["cik"], i)
+    return [b for b in beste.values() if b[0] is not None]
 
 
 def reden(reeks):

@@ -17,6 +17,38 @@ Het kwaliteitsoordeel verandert niet.
 - De centrale bronlevering vraagt eerst het nieuwste oudere verslag op, en de rest alleen als dat verslag IFRS-winst meldt. Zij gaat niet verder
   terug dan het laatste verslag dat op de eerste koersdag was ingediend.
 
+## Herstel na review (R4)
+
+**De bevinding klopt en is via de normale route bereikbaar.** Een levering met een SEC-storing wordt de gekozen levering: `gegevensbasis` weegt ontbrekende
+ESEF-pakketten en de ophaaltijd, niet de SEC. Dat hoort zo, want de storing raakt de jaarcijfers niet. De fout zat in het aanvullen daarna.
+
+**Aanname die niet klopte:** een andere levering is pas bewijs als zij in haar eentje de onderneming bewijst en het verslag heeft gelezen.
+Dat een verslag is ingediend, wat het meldt en van welke onderneming het is, kan uit verschillende leveringen komen. Zij besliste in `sec_bewijs`:
+
+| Plaats | Gevolg | Herstel |
+|---|---|---|
+| Voorwaarde dat de andere levering de onderneming zelf bewijst | De levering met de nieuwe indieningsdag viel af | Vervallen. `weeg` toetst het samengevoegde bewijs aan het ESEF-verslag van nu |
+| Voorwaarde dat het verslag daar is gelezen | Een indiening die alleen in de lijst stond, viel af | Per indiening telt de nieuwste levering die haar las, en anders de nieuwste die haar noemt |
+
+`prijsreeks` en `opruimen` gebruiken allebei deze functie. Hergebruik en bewaren volgen dus vanzelf dezelfde regel; aan `opruimen.py` en `gegevensbasis` is niets gewijzigd.
+
+**Proef** met Shells bestanden in een aparte database, langs `werk_bij`, `prijsreeks`, opslag, heropenen en `ruim_op`. Koersen vanaf 2 januari 2023.
+De eerste levering bewijst de koppeling, zonder het 20-F over 2022 in de lijst. De tweede noemt dat verslag (9 maart 2023), zonder koppelverslag.
+De derde is de echte storingslevering van Shell, waarin de zoekopdracht bij de SEC mislukte.
+
+| Stap | Gekozen | Vóór dit herstel, 9 tot en met 13 maart 2023 | Nu |
+|---|---|---|---|
+| Na de tweede | tweede | open | open |
+| Na de storing | derde | winst over 2021, koers / winst 11,5 tot 11,9 | open |
+| Na opruimen | derde | winst over 2021 | open |
+
+Op 8 maart geldt 11,9 en vanaf 14 maart 5,3, in alle gevallen. Elke uitkomst is gelijk heropend. Shell met de volledige koershistorie is ongewijzigd:
+5 jaar −2,78 → 3,00 USD, 1 jaar 2,53 → 3,00, 3 jaar 5,71 → 3,00, koerslijn vanaf 20 juli 2005.
+
+Bewijsgrens: in deze proef bleven beide eerdere leveringen ook vóór het herstel bewaard, omdat zij oudere SEC-jaren noemen. Dat opruimen precies bewaart wat
+het gezamenlijke bewijs nodig heeft, volgt uit de regressietest in `test_prijs.py`: met alleen de leveringen uit `sec_bewijs` is de uitkomst gelijk.
+Die test faalt op de vorige versie en dekt ook een onleesbaar koppelverslag en een koppeling die ESEF nu tegenspreekt.
+
 ## Herstel na review (R3)
 
 **Aanname die niet klopte:** een SEC-verslag uit een ESEF-jaar kan geen ontbrekend bewijs zijn, omdat ESEF dat jaar al levert.
@@ -24,7 +56,7 @@ Datzelfde verslag bewijst sinds R2 ook van welke onderneming de indieningsdagen 
 
 | Plaats | Gevolg | Herstel |
 |---|---|---|
-| `sec_bewijs`, begin | Zonder ontbrekend ouder jaar werd er nooit aangevuld | Ook aanvullen als de koppeling in de actuele levering niet te bewijzen is en in een eerdere wel |
+| `sec_bewijs`, begin | Zonder ontbrekend ouder jaar werd er nooit aangevuld | Ook aanvullen als de koppeling in de actuele levering niet te bewijzen is |
 | `sec_bewijs`, wat al bekend is | Een onleesbaar koppelverslag gold als gelezen | Alleen een verslag waarvan de inhoud of de reden van afwijzing vaststaat, geldt als gelezen |
 | `voor_esef`, wegen van oudere jaren | Een aangevuld verslag uit een ESEF-jaar kon als ouder jaar meewegen | Alleen verslagen van vóór ESEF wegen daar mee |
 

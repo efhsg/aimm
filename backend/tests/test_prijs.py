@@ -648,8 +648,15 @@ def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_
         later = oudere_jaren(sinds="2022-03-12", nieuw=(2022,), zonder=(2021, 2022), **anders)
         if onleesbaar:
             later.bestanden[f"{later.nummer[2021]}_htm.xml"] = bestand("onleesbaar")
-        reeks = normalisatie.prijsreeks({1: kort.reeks(1), 2: later.reeks(2)}, 2)
-        return {b["bekend_op"] for b in historie.bekende_verslagen(reeks) if b["boekjaar"] == 2022}
+        # Daarna is de SEC onbereikbaar: die levering wordt de gekozen, en de eerste twee bewijzen de dag alleen samen. Ook na opruimen.
+        storing = oudere_jaren(sinds="2022-03-12", **anders)
+        storing.bestanden = {"ESEF-register": storing.bestanden["ESEF-register"], normalisatie.SEC_ZOEKFOUT: bestand("storing")}
+        reeksen = {1: kort.reeks(1), 2: later.reeks(2), 3: storing.reeks(3)}
+        over = {3: reeksen[3], **{k: reeksen[k] for k, *_ in normalisatie.sec_bewijs(reeksen, 3)}}
+        uit = [{b["bekend_op"] for b in historie.bekende_verslagen(normalisatie.prijsreeks(r, max(r))) if b["boekjaar"] == 2022}
+               for r in ({1: reeksen[1], 2: reeksen[2]}, reeksen, over)]
+        assert uit[0] == uit[1] == uit[2]
+        return uit[0]
 
     assert ververst() == ververst(onleesbaar=True) == {"2023-03-11"}
     assert ververst(vergelijking=("4", "39")) == set()
