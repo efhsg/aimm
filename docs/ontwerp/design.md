@@ -51,7 +51,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 | `--border-subtle` | Lijnen binnen een kaart, tabelregels en rasterlijnen. |
 | `--border-strong` | Rand van knop en veld, nullijn, tweede reeks en stippelrand van iets dat ontbreekt. |
 | `--err`, `--err-bg` | Foutmelding, verwijderknop, uitgaande investeringen en negatieve kas. |
-| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. |
+| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. In Mijn aandelen een beslissing buiten de eigen grens. |
 | `--ok`, `--ok-bg` | Alleen een ontvangst die in de kasopbouw wordt opgeteld. Geen oordeel “goed”. |
 | `--info-bg` | Gekozen regel in een lijst. |
 | `--link`, `--focus` | Links en de rand om het element met toetsenbordfocus. |
@@ -114,7 +114,15 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 De lijst is één kaart met één tabel ([page.tsx](../../frontend/app/page.tsx)). Elke GICS-sector heeft een koprij in `--elevated` met haar naam en het
 aantal aandelen, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen volgen de aandelen op industrie en naam. De namen blijven zoals de bron
 ze geeft, in het Engels. Ontbreekt de sector, dan staat de reden met een link naar Verdienkracht op de plek van de industrie. Onderaan staat de bron en,
-ingeklapt, **Herkomst per aandeel**. Op een telefoon staat de industrie voluit onder het aandeel.
+ingeklapt, **Herkomst per aandeel**.
+
+- **Rij.** 48 px op een breed scherm, met hooguit een tweede regel in `--fs-1` voor datum of voorbehoud. Naam en ticker, industrie, koers, kwaliteit en
+  beslissing. De naam en het rendement openen Verdienkracht, de koers opent Prijs en de beslissing haar tabblad.
+- **Kwaliteit** is één indicator: het rendement van het laatste boekjaar volgens het eigen model. De kolomkop en de regel boven de tabel zeggen dat. Er is geen kleur, score of rangorde.
+- **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “Nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
+- **Beslissing** staat er altijd; een streep is “nog geen beslissing”. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
+- **Knop ⋮** ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)) toont ISIN, beurs, valuta, de toelichting en redenen voluit, en het beheer. Het vlak opent boven de knop als het eronder niet past.
+- **Telefoon.** De velden staan met hun naam onder elkaar, de knop ⋮ staat rechtsboven.
 
 ### Kop en tabbladen
 
@@ -302,8 +310,7 @@ Het tabblad staat in [beslissing/](../../frontend/app/beslissing/index.tsx) en g
    Bestaat er al een besluit, dan opent een knop het formulier.
 3. **Wat besloot ik eerder?** Per vervangen besluit een uitklapregel met de stand bij vervanging.
 
-De standteksten staan alleen in [stand.tsx](../../frontend/app/beslissing/stand.tsx). **Mijn aandelen** toont dezelfde stand als link in een kolom
-die er alleen is als minstens één aandeel een besluit heeft. Op een telefoon staat zij over de volle breedte van het aandeel.
+De standteksten staan alleen in [stand.tsx](../../frontend/app/beslissing/stand.tsx). [Mijn aandelen](#mijn-aandelen) toont de keuze met dezelfde stand als link.
 Dit tabblad vraagt geen bron op, ook niet als er nog geen jaarcijfers zijn; dan verwijst het naar Verdienkracht.
 
 ### Vergelijking

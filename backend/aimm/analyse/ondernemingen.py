@@ -20,6 +20,8 @@ from .weerbaarheid import weerbaarheid
 UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
 # Prijs zet de koers af tegen de kas, niet tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = False
+# De gangbare afkorting van het rendement, als die er is.
+RENDEMENT_AFKORTING = "ROCE"
 # Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
 _DEELNEMINGEN = "ondernemingen.deelnemingen"
 

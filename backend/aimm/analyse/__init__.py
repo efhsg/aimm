@@ -1,6 +1,7 @@
 """Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`), de economische waarde bij aannames van
 de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`),
-de grootte van een belang op het gekozen stresspad (`positie`) en de stand van een vastgelegd besluit (`beslissing`)."""
+de grootte van een belang op het gekozen stresspad (`positie`) de stand van een vastgelegd besluit (`beslissing`)
+en de ene indicator voor de lijst met aandelen (`kwaliteit`)."""
 
 from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from . import banken, ondernemingen, verzekeraars
@@ -82,3 +83,17 @@ def toetscijfers(analyse: dict | None) -> dict | None:
         maat["punten"][0]["oudste"] = True
     return {**{k: analyse.get(k) for k in ("model", "grondslag", "opgehaald_op", "waarschuwing")}, "verslag": analyse.get("verslag") or analyse["bron"],
             "vertrekjaar": analyse["jaren"][-1]["jaar"], "maten": maten}
+
+
+def kwaliteit(analyse: dict | None) -> dict | None:
+    """De ene indicator voor kwaliteit in Mijn aandelen: het rendement van het laatste boekjaar volgens het eigen model, met wat het begrenst.
+    Blijft dat jaar open, dan volgt de reden en nooit een eerder jaar. None zonder opgeslagen uitkomst."""
+    if not analyse:
+        return None
+    if not (cijfers := toetscijfers(analyse)):
+        return {"reden": analyse["reden"] or "Er zijn geen boekjaren met een rendement."}
+    maat = cijfers["maten"]["rendement"]
+    laatste = maat["punten"][-1]
+    return {"naam": maat["naam"], "afkorting": _MODELLEN[cijfers["model"]].RENDEMENT_AFKORTING, "formule": maat["formule"],
+            **{k: cijfers[k] for k in ("grondslag", "opgehaald_op")}, **{k: laatste[k] for k in ("jaar", "waarde", "reden") if k in laatste},
+            "voorbehoud": [t for t in (cijfers["waarschuwing"], *laatste["beperkingen"]) if t]}

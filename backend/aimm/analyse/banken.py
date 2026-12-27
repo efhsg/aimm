@@ -12,6 +12,8 @@ from .vergelijking import jaarcontext, markeer_breuken, procent
 UITKOMSTEN = "kostenratio en rendement op eigen vermogen"
 # Prijs zet de koers af tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = True
+# De gangbare afkorting van het rendement, als die er is.
+RENDEMENT_AFKORTING = None
 
 
 def _kostenratio(rij):
