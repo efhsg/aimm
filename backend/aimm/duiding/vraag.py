@@ -135,8 +135,8 @@ _MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "striketh
 
 
 def _gelezen(antwoord):
-    """Het antwoord zoals de belegger het leest: zonder opmaak, met elk ander teken en een | tussen de cellen van een tabel.
-    Een spatie staat binnen een alinea, punt of cel; daartussen staat een nieuwe regel."""
+    """Het antwoord zoals de belegger het leest: zonder opmaak en zonder doorgehaalde tekst, met elk ander teken en een |
+    tussen de cellen van een tabel. Een spatie staat binnen een alinea, punt of cel; daartussen staat een nieuwe regel."""
     delen = []
     for deel in _MARKDOWN.parse(antwoord):
         if deel.type == "inline":
@@ -151,7 +151,17 @@ def _gelezen(antwoord):
 
 
 def _leesbaar(delen):
-    return "".join(" " if d.type in ("softbreak", "hardbreak") else _leesbaar(d.children) if d.type == "image" else d.content for d in delen)
+    tekst, doorgehaald = "", 0
+    for deel in delen:
+        if deel.tag == "s":
+            doorgehaald += deel.nesting
+        elif doorgehaald:
+            continue
+        elif deel.type == "image":  # het scherm toont de beschrijving als platte tekst, dus zonder doorhaling
+            tekst += _leesbaar([d for d in deel.children if d.tag != "s"])
+        else:
+            tekst += " " if deel.type in ("softbreak", "hardbreak") else deel.content
+    return tekst
 
 
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een

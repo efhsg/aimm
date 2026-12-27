@@ -57,3 +57,62 @@ een geldig citaat laten afwijzen; bekijk beide kanten samen.
    Een selectie van uitsluitend doorgehaalde woorden wordt herkenbaar geciteerd
    of niet aangeboden. De server weigert een vervalst citaat. De oorspronkelijke
    Markdown en de doorhaling in het antwoord en het overzicht blijven intact.
+
+## Reparatie
+
+**Keuze:** doorgehaalde woorden vallen weg uit het citaat. Het citaat blijft zo platte tekst die
+woordelijk te controleren is, zonder een tweede schrijfwijze voor opmaak.
+
+### Oorzaak
+
+Scherm en server lazen het antwoord allebei zonder doorhaling te kennen. Drie plekken op het scherm
+rekenden met die tekst: de zinnenlijst, de eigen selectie en het aanvullen van een selectie tot hele
+woorden en bedragen. De servercontrole keurde “niet verdedigbaar” daardoor goed.
+
+### Herstel
+
+- `frontend/app/dialoog/antwoord.tsx`: `zonderDoorhaling` haalt doorgehaalde tekst weg, voor de citaattekst
+  en voor het aanvullen. In `≈ ~~100~~ 110` hoort het teken zo bij 110. Een selectie van uitsluitend
+  doorgehaalde woorden wordt niet aangeboden.
+- `backend/aimm/duiding/vraag.py`: `_leesbaar` laat dezelfde tekst weg. In de beschrijving van een beeld toont
+  het scherm geen doorhaling; daar blijft de tekst staan.
+- Een lijstpunt zonder eigen tekst levert geen los streepje meer op. Zonder dit weigerde de server een selectie
+  over een volledig doorgehaald punt.
+- `README.md` noemt de regel.
+
+### Bewijs
+
+Eigen testomgeving, Ahold Delhaize uit de broncache, beurten via de testdienst. De antwoorden zijn
+geconstrueerd en in de proefdatabase gezet. Echte antwoorden met een doorhaling zijn niet gezocht.
+
+| Proef in de browser | Uitkomst |
+|---|---|
+| Zin uit de reproductie via *Citeer antwoord* | “De koers is verdedigbaar.” |
+| Selectie van midden in *niet* tot in *verdedigbaar* | “verdedigbaar.” |
+| Alleen *niet* geselecteerd | Niet aangeboden; het menu vraagt een zin te kiezen |
+| Vraag met beide citaten verstuurd | 200, de beurt start |
+| Zelfde verzoek, onderweg vervalst tot “niet verdedigbaar” | 422, citaat geweigerd |
+| Doorhaling in het antwoord na verzenden | Alle 13 staan er nog |
+
+Daarnaast zijn oude en nieuwe code vergeleken op willekeurige selecties in drie antwoorden, met doorhalingen
+in alinea's, koppen, lijsten, tabellen, bedragen, links en nadruk. Elk citaat ging door de servercontrole.
+
+- Alle zinnen uit de zinnenlijst van de drie antwoorden worden aanvaard.
+- Zonder doorhaling: 6.981 selecties. Elk citaat dat de server al aanvaardde, is gelijk gebleven. De 85
+  verschillende gevallen betreffen het losse streepje; die citaten weigerde de server eerder allemaal.
+- Backendtests (457) en typecontrole slagen. Er is geen test toegevoegd: loopt één kant uit de pas, dan
+  weigert de server het citaat zichtbaar.
+
+### Routes
+
+- Zinnenlijst, eigen selectie en *Vraag de tegenstem* gebruiken dezelfde citaattekst. De laatste is niet apart beproefd.
+- Voorvertoning en verzending gebruiken dezelfde servercontrole; alleen verzending is beproefd.
+- De kopie en de rij in het overzicht lezen de opgeslagen Markdown en zijn niet gewijzigd.
+
+### Blijft open
+
+- Een concept met een oud citaat waarin doorgehaalde woorden staan, wordt bij verzenden geweigerd met het verzoek
+  opnieuw te citeren. Dat is bedoeld: dat citaat zegt iets anders dan het antwoord.
+- De server weigert een selectie die precies op een celrand van een tabel begint of eindigt, of in een toevoeging
+  van AIMM zoals een webadres. Hetzelfde geldt voor een selectie die met een los minteken begint en over een lijst
+  doorloopt. De eerste twee gebeuren ook zonder doorhaling. De melding vraagt opnieuw te citeren.

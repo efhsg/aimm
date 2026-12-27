@@ -396,7 +396,8 @@ de Codex-aanmelding. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
 
 Een bericht kan een eigen aanname, een citaat en een cijfer bevatten. [vraag.py](backend/aimm/duiding/vraag.py) maakt er de vraagtekst van, die
 **Wat stuur ik mee?** letterlijk toont, en weigert een citaat dat niet woordelijk in de genoemde beurt van dit gesprek staat en een cijfer van een
-andere gegevensversie of periode. De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer aan met `cijfer(…)` uit
+andere gegevensversie of periode. Wat de specialist doorhaalde, telt in een citaat niet mee.
+De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer aan met `cijfer(…)` uit
 [cijferkenmerk.ts](frontend/app/cijferkenmerk.ts) en [cijfers.tsx](frontend/app/dialoog/cijfers.tsx) leest er waarde, eenheid, status en herkomst uit.
 Staat de uitleg bij een ander cijfer, dan noemt de kaart dat cijfer met `uit`; zijn uitleg en voorbehoud gaan dan mee.
 

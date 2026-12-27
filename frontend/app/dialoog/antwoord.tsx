@@ -188,7 +188,8 @@ export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; 
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik zonder selectie in een antwoord. */
+/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
+    zonder selectie in een antwoord, of als alles wat ik koos is doorgehaald. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
   if (!selectie?.rangeCount) return undefined;
@@ -197,6 +198,8 @@ export function geselecteerd(): Passage | null | undefined {
   if (!antwoord) return undefined;
   if (selectie.isCollapsed) return null;
   if (van(bereik.endContainer) !== antwoord) return undefined;
+  const keuze = bereik.cloneContents();
+  if (elementVan(bereik.commonAncestorContainer)?.closest(DOORGEHAALD) || keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
     const van = begin.index + /^\s*/.exec(begin.tekst.slice(begin.index))![0].length;
@@ -205,7 +208,7 @@ export function geselecteerd(): Passage | null | undefined {
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
   if (eind) {
-    const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]\d{3})+(?!\d)\S*)?(?:(?<=\d)\s%)?`, "y");
+    const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]+\d{3})+(?!\d)\S*)?(?:(?<=\d)\s+%)?`, "y");
     rest.lastIndex = eind.tekst.slice(0, eind.index).trimEnd().length;
     if (rest.lastIndex) rest.exec(eind.tekst);
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
@@ -214,21 +217,33 @@ export function geselecteerd(): Passage | null | undefined {
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
 
+const elementVan = (knoop: Node) => knoop instanceof Element ? knoop : knoop.parentElement;
+const WOORD = /[\p{L}\p{N}]/u;
+/** Wat de specialist doorhaalde, zegt het antwoord niet meer. Het telt nergens in een citaat mee, ook niet bij het aanvullen tot hele woorden.
+    De servercontrole in backend/aimm/duiding/vraag.py laat het ook weg. */
+const DOORGEHAALD = "del";
+function zonderDoorhaling<T extends Node>(deel: T): T {
+  const kopie = deel.cloneNode(true) as T & ParentNode;
+  kopie.querySelectorAll(DOORGEHAALD).forEach(d => d.remove());
+  return kopie;
+}
+
 /** Het antwoord waar een plek in staat. De onderbouwing die AIMM eronder zet, hoort daar niet bij. */
 function van(knoop: Node) {
-  const element = knoop instanceof Element ? knoop : knoop.parentElement;
+  const element = elementVan(knoop);
   return element?.closest("[data-onderbouwing]") ? undefined : element?.closest<HTMLElement>("[data-antwoord]");
 }
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
-// jaartal past daar niet in. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
+// jaartal past daar niet in. Rond een doorhaling staan soms twee spaties; die tellen als één. De servercontrole in
+// backend/aimm/duiding/vraag.py volgt dezelfde regels.
 const CODE = "[A-Z]{3}";
 const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
-const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]\d{3})*`;
-const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]$`);
-const GETAL = new RegExp(String.raw`^${MUNT}?\s?[.,]?\d`);
-const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s?(?:${MUNT}\s?)?$`);
+const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]+\d{3})*`;
+const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]+$`);
+const GETAL = new RegExp(String.raw`^${MUNT}?\s*[.,]?\d`);
+const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s*(?:${MUNT}\s*)?$`);
 
 /** De lengte van wat vóór dit woord nog bij het bedrag hoort: de eerdere duizendtallen of een los teken. Een min of plus telt
     alleen vóór een getal. Een streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. */
@@ -241,17 +256,18 @@ function hoortErvoor(voor: string, woord: string) {
 
 /** Een grens van de selectie als plek in de tekst van haar alinea, punt of cel; een teken kan vóór een vet getal staan. */
 function plaats(knoop: Node, plek: number) {
-  const blok = (knoop instanceof Element ? knoop : knoop.parentElement)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
+  const blok = elementVan(knoop)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
   if (!blok) return undefined;
   const voor = document.createRange();
   voor.setStart(blok, 0);
   voor.setEnd(knoop, plek);
-  return { blok, tekst: blok.textContent!, index: voor.toString().length };
+  return { blok, tekst: zonderDoorhaling(blok).textContent!, index: zonderDoorhaling(voor.cloneContents()).textContent!.length };
 }
 
 /** De plek in het document bij een plek in de tekst van een blok. */
 function punt(blok: Element, index: number): [Node, number] {
-  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT);
+  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT,
+    knoop => knoop.parentElement!.closest(DOORGEHAALD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   for (let knoop; (knoop = teksten.nextNode()); index -= knoop.textContent!.length)
     if (index <= knoop.textContent!.length) return [knoop, index];
   return [blok, blok.childNodes.length];
@@ -262,7 +278,7 @@ export function zinnen(wortel: Element): Passage[] {
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
       .flatMap(blok => knipZinnen(passagetekst(blok).replace(/^- /, "")).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: zin.trim() })))
-      .filter(({ passage }) => /[\p{L}\p{N}]/u.test(passage)));
+      .filter(({ passage }) => WOORD.test(passage)));
 }
 
 /** De leesbare tekst, met een regel per alinea of punt. */
@@ -271,10 +287,11 @@ function passagetekst(wortel: Node) {
     if (knoop.nodeType === Node.TEXT_NODE) return knoop.textContent!.replace(/\s+/g, " ");
     if (knoop instanceof HTMLElement && knoop.dataset.toevoeging !== undefined) return "";
     if (knoop.nodeName === "BR") return "\n";
-    const tekst = [...knoop.childNodes].map(lees).join("");
-    if (knoop.nodeName === "LI") return `\n- ${tekst.trim()}\n`;
+    const kinderen = [...knoop.childNodes], tekst = kinderen.map(lees).join("");
+    // Zonder eigen tekst, zoals na een doorhaling, blijft alleen over wat eronder hangt.
+    if (knoop.nodeName === "LI") return kinderen.some(k => !["UL", "OL"].includes(k.nodeName) && lees(k).trim()) ? `\n- ${tekst.trim()}\n` : tekst;
     if (knoop.nodeName === "TD" || knoop.nodeName === "TH") return `${tekst} | `;
     return ["P", "TR", "PRE", "BLOCKQUOTE", "UL", "OL"].includes(knoop.nodeName) || /^H\d$/.test(knoop.nodeName) ? `\n${tekst}\n` : tekst;
   };
-  return lees(wortel).split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/ \|$/, "")).filter(Boolean).join("\n");
+  return lees(zonderDoorhaling(wortel)).split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/ \|$/, "")).filter(Boolean).join("\n");
 }
