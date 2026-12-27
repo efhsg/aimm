@@ -83,8 +83,8 @@ zoals bij ASML in 2012, blijft zij afgekapt.
 
 [07l · Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) staat live. De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt voor Shell over vijf jaar de overgang van −2,78 naar 3,00 USD. Bij verlies is koers/winst niet zinvol.
 
-[Mijn aandelen per sector](../.ai/features/.archive/mijn-aandelen-per-sector/spec.md) is gereviewd en geaccepteerd voor de bouw.
-De broncache bevat de GICS-sector en industrie voor 12 van de 13 aandelen.
+[Mijn aandelen per sector](../.ai/features/.archive/mijn-aandelen-per-sector/spec.md) staat live. Op 27 december 2026 staan 12 van de 13 aandelen in zes GICS-sectoren, met industrie en ophaaldatum via EODHD.
+Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/features/.archive/mijn-aandelen-per-sector/report.md) tonen dat de indeling ook bij lege registers beschikbaar blijft als EODHD het ISIN bevestigt. Alle 140 financiële vergelijkingspunten bleven gelijk.
 
 ## Volgorde
 
