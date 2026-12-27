@@ -1,12 +1,13 @@
 # 07l · Winst vóór ESEF
 
-**Status:** concept · na [07k](../.archive/07k-koers-over-een-isin-wissel/spec.md) op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · na [07k](../.archive/07k-koers-over-een-isin-wissel/spec.md) op de [roadmap](../../../docs/roadmap.md)
 
 ## Resultaat
 
 **Ging het bedrijf van verlies naar winst terwijl de koers steeg?** Op **Prijs → Volgde de koers de winst?**
-zie ik ook vóór het eerste Europese verslag de toen bekende jaarwinst per aandeel als een
+zie ik de toen bekende jaarwinst per aandeel ook over jaren vóór het eerste ESEF-boekjaar als een
 SEC/XBRL-jaarverslag van dezelfde onderneming op dezelfde grondslag dat bewijst.
+Dit geldt ook voor banken en verzekeraars.
 Op 27 december 2026 heeft Erwin dit gebruik goedgekeurd. De eerdere beperking van 07k
 tot bewijs van de aandeleneenheid vervalt hiervoor. Volg het [ontwerp](../../../docs/ontwerp/design.md)
 en de periode-, valuta- en verliesregels van [07j](../.archive/07j-volgde-de-koers-de-winst/spec.md).
@@ -68,12 +69,16 @@ al een gekoppeld verslag vóór ESEF. Dit zegt niets over de dekking na ververse
    −2,78 USD. Einde toont 2025, 3,00 USD. Lees “van verlies naar winst”, zonder
    groeipercentage. Koers/winst begint als niet zinvol en eindigt op 16,3.
    Geen verzonnen lijn of factor over het verlies. Controleer de 20-F en de datum bij de bedragen.
-2. Controleer vóór en op 11 maart 2021 en bij de overgang naar ESEF. De winst over 2020
-   telt pas vanaf de indiening. Controleer 10 jaar en Alles ook na verversen en heropenen.
+2. Controleer vóór en op 11 maart 2021. De winst over 2020 telt pas vanaf de indiening
+   en stopt op 10 maart 2022 bij de [20-F over 2021](https://www.sec.gov/Archives/edgar/data/1306965/000130696522000012/0001306965-22-000012-index.htm).
+   Van 10 tot en met 14 maart toont de strook boekjaar 2021 en legt uit dat het ESEF-bedrag
+   pas vanaf de registratie op 15 maart aantoonbaar bekend is. Tot dan blijven winst en koers/winst open.
+   Controleer 10 jaar en Alles ook na verversen en heropenen.
    Leg per gevonden ouder jaar vast welk bewijs telt of wat ontbreekt. Op 27 december
    2016 ontbreekt in de bronproef toen bekend XBRL. Laat dat begin open.
 3. Vergelijk 1 en 3 jaar, de koersen van alle perioden, aandeleneenheid en kwaliteit
-   met de nulmeting. Verklaar elk verschil. Controleer een tweede onderneming en een
+   met de nulmeting. Verklaar elk verschil. Controleer bij een bank of verzekeraar met een
+   SEC-jaarverslag van vóór ESEF welk bedrag telt of welk bewijs ontbreekt. Controleer ook een
    onderneming zonder passend SEC-bewijs. Herhaal met ontbrekend of tegenstrijdig bewijs
    en controleer dat alleen de afhankelijke uitkomst verandert.
 4. Rapporteer per criterium permanent, generiek, robuust en voldoende de uitkomst en
