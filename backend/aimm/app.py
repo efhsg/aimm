@@ -874,7 +874,7 @@ def _opgeslagen_uitkomst(db, id):
 
 def _toon_besluit(db, rij, bewaard, cijfers=None):
     """Een besluit met zijn stand en, als die is gekozen, de berekening van toen met haar modelzone."""
-    besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers)
+    besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers and cijfers["vertrekjaar"])
     gekoppeld = None
     if rij["waardering"] is not None:
         berekening = _heropen(Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]))
@@ -891,21 +891,46 @@ def _beslissing(db, aandeel):
             "maten": [{"maat": maat, "naam": c["naam"]} for maat, c in cijfers["maten"].items()] if cijfers else [], "besluiten": rijen}
 
 
-@app.get("/api/v1/beslissingen")
+@app.get("/api/v1/aandelen/standen")
 def lees_standen():
-    """Per aandeel in de lijst zijn notering van nu en de korte stand van haar besluit, of None zonder besluit, met wat er aan de
-    jaarcijfers mankeert. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen."""
+    """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers, de indicator voor kwaliteit en de korte stand van het actieve
+    besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
     with verbinding() as db:
-        uit = {}
-        for aandeel in Aandelen(db).lijst():
-            uit[aandeel["id"]] = {"isin": aandeel["isin"], "code": aandeel["code"], "besluit": None}
-            if rij := Beslissingen(db).actief(aandeel["isin"], aandeel["code"]):
-                nu = _opgeslagen_verdienkracht(db, aandeel["id"], aandeel["code"])
-                besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.toetscijfers(nu["analyse"]))
-                uit[aandeel["id"]]["besluit"] = {**{k: besluit[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
-                                                 "op_rij": max(t["op_rij"] for t in besluit["toetsen"]), "mislukt": bool(nu["fout"]),
-                                                 "jaarverslag": (nu["analyse"] or {}).get("jaarverslag")}
-        return uit
+        return {a["id"]: _stand(db, a) for a in Aandelen(db).lijst()}
+
+
+def _stand(db, aandeel):
+    id, isin, code = (aandeel[k] for k in ("id", "isin", "code"))
+    fouten = []
+
+    def lees(veld, wat):
+        try:
+            with db.transaction():
+                return wat()
+        except Exception as fout:  # noqa: BLE001 - een onleesbaar veld houdt de andere velden en aandelen niet tegen
+            print(f"{aandeel['naam']}: {veld} niet te lezen: {fout!r}", flush=True)
+            fouten.append(veld)
+
+    def koers():
+        gevonden = Prijzen(db).koers(id, code)
+        return gevonden and {k: gevonden[k] for k in ("waarde", "valuta", "datum", "reden") if k in gevonden}
+
+    def kwaliteit():
+        nu = _opgeslagen_verdienkracht(db, id, code)
+        return {"status": nu["status"], "fout": nu["fout"], "jaarverslag": (nu["analyse"] or {}).get("jaarverslag"),
+                "cijfer": analyse.kwaliteit(nu["analyse"])}, nu["analyse"]
+
+    def besluit():
+        if not (rij := Beslissingen(db).actief(isin, code)):
+            return None
+        # Zijn de jaarcijfers niet te lezen, dan blijft de laatst bekende stand staan, met het signaal dat vernieuwen mislukte.
+        stand = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], analyse.laatste_boekjaar(uitkomst))
+        return {**{k: stand[k] for k in ("keuze", "stand", "laatste", "bijgewerkt_met", "achter")},
+                "op_rij": max(t["op_rij"] for t in stand["toetsen"]), "mislukt": indicator is None or bool(indicator["fout"]),
+                "jaarverslag": indicator and indicator["jaarverslag"]}
+
+    indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
+    return {"isin": isin, "code": code, "koers": lees("koers", koers), "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 
 @app.get("/api/v1/aandelen/{id}/beslissing")

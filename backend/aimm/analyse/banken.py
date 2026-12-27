@@ -12,6 +12,8 @@ from .vergelijking import jaarcontext, markeer_breuken, procent
 UITKOMSTEN = "kostenratio en rendement op eigen vermogen"
 # Prijs zet de koers af tegen de boekwaarde.
 PRIJS_OP_BOEKWAARDE = True
+# Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
+RENDEMENT = ("Rendement op eigen vermogen vóór belasting", "resultaat vóór belasting / gemiddeld eigen vermogen × 100%", None)
 
 
 def _kostenratio(rij):
@@ -49,17 +51,19 @@ def analyseer(reeks):
     )
 
 
+def jaarrendement(rij):
+    """Het opgeslagen rendement van één boekjaar, met de voorbehouden van Verdienkracht."""
+    return punt(rij["kapitaal"]["rendement"], rij,
+                [("Resultaat vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
+
+
 def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
-    def rendement(rij):
-        cijfer = rij["kapitaal"]["rendement"]
-        return punt(cijfer, rij, [("Resultaat vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
-
     def kostenratio(rij):
         cijfer = {**({"waarde": rij["ratio"]} if "ratio" in rij else {"reden": rij.get("reden")}), "breuk": rij.get("breuk"), "voorbehoud": rij.get("voorbehoud")}
         return punt(cijfer, rij.get("afwijkende_perioden", {}).get("ratio", rij),
                     [("Bedrijfskosten", rij, ("kosten",)), ("Totale inkomsten", rij, ("inkomsten",))])
 
     jaren = analyse["jaren"]
-    return {"rendement": per_jaar(jaren, "Rendement op eigen vermogen vóór belasting", "resultaat vóór belasting / gemiddeld eigen vermogen × 100%", rendement),
+    return {"rendement": per_jaar(jaren, *RENDEMENT[:2], jaarrendement),
             "kostenratio": per_jaar(jaren, "Kostenratio", "bedrijfskosten / totale inkomsten × 100%", kostenratio)}

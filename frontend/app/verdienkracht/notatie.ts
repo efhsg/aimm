@@ -9,9 +9,16 @@ export function ophaaldatum(moment: string, tijd?: "short") {
     .format(new Date(moment));
 }
 
+/** Of `ophaaldatum` dit moment kan tonen. Een ontbrekende datum mag de rest van het scherm niet meenemen. */
+export const isMoment = (waarde?: string | null): waarde is string => !!waarde && !Number.isNaN(Date.parse(waarde));
+
+const middernacht = (datum: string) => `${datum}T00:00:00Z`;
+/** Of `dag` deze datum kan tonen: precies wat zij leest. */
+export const isDag = (datum?: string | null): datum is string => !!datum && isMoment(middernacht(datum));
+
 /** Een kalenderdag voluit: 21 december 2026. */
 export function dag(datum: string) {
-  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
+  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(middernacht(datum)));
 }
 
 /** Een periode voluit: 1 januari t/m 31 december 2025. Het jaartal staat er één keer als begin en einde in hetzelfde jaar vallen. */

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
-import { KorteStand, standVan, zelfdeLijst, type Standen } from "./beslissing/stand";
+import { Aandeelmenu } from "./aandeelmenu";
+import { Beslissingcel, Koerscel, Kwaliteitcel, standVan, Toelichting, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { Vergelijking } from "./vergelijking";
@@ -105,8 +106,9 @@ function Aandelen() {
   const selectie = adresdelen.get(tabblad);
   const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
-  const [standen, zetStanden] = useState<Standen>({});
+  const [standen, zetStanden] = useState<Standen>();
   const [standfout, zetStandfout] = useState(false);
+  const [gelezen, zetGelezen] = useState(0);
   const [poging, zetPoging] = useState(0);
   const [laden, zetLaden] = useState(true);
   const [laadfout, zetLaadfout] = useState(false);
@@ -130,6 +132,7 @@ function Aandelen() {
       if (controller.signal.aborted) return;
       zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
       zetLaadfout(false);
+      zetGelezen(n => n + 1);
     }).catch(() => {
       if (!controller.signal.aborted) zetLaadfout(true);
     }).finally(() => {
@@ -138,28 +141,33 @@ function Aandelen() {
     return () => controller.abort();
   }, [poging, opLijst]);
 
-  // Zolang een onbekende sector wordt opgehaald, volgt de lijst vanzelf.
-  const wacht = opLijst && !!lijst?.some(a => a.indeling.stand === "bezig");
+  // Zolang een opvraag loopt, volgt de lijst vanzelf.
+  const wacht = opLijst && !!lijst?.some(a => a.indeling.stand === "bezig" || standVan(standen, a)?.kwaliteit?.status === "bezig");
   useEffect(() => {
     if (!wacht || laden) return;
     const timer = setTimeout(() => zetPoging(n => n + 1), 5000);
     return () => clearTimeout(timer);
   }, [wacht, laden]);
 
-  const inLijst = !!lijst && opLijst;
+  // Bij het openen van de lijst vervalt wat eerder is gelezen: een besluit of koers kan intussen zijn gewijzigd.
+  useEffect(() => zetStanden(undefined), [opLijst]);
+  // Na elk antwoord met de lijst en na elke wijziging. Tijdens het lezen blijft staan wat bij dezelfde notering hoort.
   useEffect(() => {
-    if (!inLijst) return;
+    if (!lijst || !opLijst) return;
     const controller = new AbortController();
-    zetStanden({});
-    zetStandfout(false);
-    vraag("/api/v1/beslissingen", { signal: controller.signal }).then((rijen: Standen) => {
+    vraag(`${pad}/standen`, { signal: controller.signal }).then((rijen: Standen) => {
       if (controller.signal.aborted) return;
       zetStanden(rijen);
+      zetStandfout(false);
       // In een ander venster gewijzigd: lees de lijst opnieuw, daarna volgen de standen.
       if (!zelfdeLijst(rijen, lijst)) zetPoging(n => n + 1);
-    }).catch(() => { if (!controller.signal.aborted) zetStandfout(true); });
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      zetStanden(undefined);
+      zetStandfout(true);
+    });
     return () => controller.abort();
-  }, [inLijst, lijst]);
+  }, [gelezen, lijst]);
 
   function klaar(aandeel: Aandeel, nieuw?: boolean) {
     if (!lijst) return;
@@ -186,7 +194,6 @@ function Aandelen() {
   if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
-  const metBesluit = lijst?.some(a => standVan(standen, a));
   const sectoren = perSector(lijst ?? []);
   return (
     <section>
@@ -203,37 +210,40 @@ function Aandelen() {
       {bestaand && <Melding soort="info" kop={`${bestaand.naam} staat al in Mijn aandelen.`}>
         Notering: {bestaand.ticker} · {bestaand.beursnaam ?? bestaand.beurs} · {bestaand.valuta}.
       </Melding>}
-      {standfout && !!lijst?.length && <Melding soort="info" kop="De stand van je besluiten is niet geladen.">Open een aandeel om je besluit te bekijken.</Melding>}
+      {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, kwaliteit en beslissingen zijn niet geladen."
+        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
+      {!!lijst?.length && <p className={`status-line ${styles.leeswijzer}`}>Kwaliteit is één indicator, geen totaaloordeel. ROCE is het rendement op aangewend
+        kapitaal. Een streep betekent: nog geen beslissing. Details en beheer staan achter ⋮.</p>}
       {!!lijst?.length && <div className={`card ${styles.kaart}`}>
         <table className={`table ${styles.lijst}`}>
           <thead><tr>
-            <th>Aandeel</th><th>Industrie</th><th>Ticker</th><th>Beurs</th><th>Valuta</th>{metBesluit && <th>Beslissing</th>}
-            <th><span className="visually-hidden">Acties</span></th>
+            <th>Aandeel</th><th>Industrie</th><th className="num">Koers</th><th>Kwaliteit · één indicator</th><th>Beslissing</th>
+            <th><span className="visually-hidden">Details en beheer</span></th>
           </tr></thead>
           {sectoren.map(([sector, aandelen]) => <tbody key={sector ?? ""}>
-            <tr className={styles.sector}><th scope="rowgroup" colSpan={metBesluit ? 7 : 6}>
+            <tr className={styles.sector}><th scope="rowgroup" colSpan={6}>
               <h2>{sector ?? "Sector nog onbekend"}</h2> <span className="muted">{aandelen.length} {aandelen.length === 1 ? "aandeel" : "aandelen"}</span>
             </th></tr>
-            {aandelen.map((a) => { const stand = standVan(standen, a); return (
-            <tr key={a.id}>
-              <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link><br/><code className="muted">{a.isin}</code></th>
-              <td data-label={a.indeling.sector ? "Industrie" : undefined} className={styles.industrie}><Industrie aandeel={a}/></td>
-              <td data-label="Ticker">{a.ticker}</td>
-              <td data-label="Beurs"><Beurs naam={a.beursnaam} code={a.beurs}/></td>
-              <td data-label="Valuta">{a.valuta}</td>
-              {metBesluit && (stand ? <td data-label="Beslissing" className={styles.besluit}><KorteStand s={stand} naam={a.naam} adres={adres("beslissing", a.id)}/></td>
-                : <td className={styles.zonder}/>)}
-              <td><div className={styles.acties}>
-                <button onClick={() => kies({ soort: "wijzigen", aandeel: a })}>
-                  Beursnotering wijzigen<span className="visually-hidden"> voor {a.naam}</span>
-                </button>
-                <button onClick={() => kies({ soort: "verwijderen", aandeel: a })}>
-                  Verwijderen<span className="visually-hidden"> van {a.naam}</span>
-                </button>
-              </div></td>
-            </tr>
-          ); })}</tbody>)}
+            {aandelen.map(a => {
+              const cel = { aandeel: a, stand: standVan(standen, a), mislukt: standfout || laadfout };
+              return <tr key={a.id}>
+                <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link> <span className={`muted ${styles.ticker}`}>· {a.ticker}</span></th>
+                <td data-label={a.indeling.sector ? "Industrie" : undefined} className={styles.industrie}><Industrie aandeel={a}/></td>
+                <td data-label="Koers" className={`num ${styles.cijfer}`}><Koerscel {...cel}/></td>
+                <td data-label="Kwaliteit · één indicator" className={styles.cijfer}><Kwaliteitcel {...cel}/></td>
+                <td data-label="Beslissing" className={`${styles.besluit} ${cel.stand?.besluit?.stand === "buiten" ? styles.buiten : ""}`}><Beslissingcel {...cel}/></td>
+                <td className={styles.beheer}><Aandeelmenu id={a.id} naam={a.naam} acties={[
+                  ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
+                  ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
+                ]}>
+                  <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
+                  <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
+                  <dt>Valuta</dt><dd>{a.valuta}</dd>
+                  <Toelichting stand={cel.stand}/>
+                </Aandeelmenu></td>
+              </tr>;
+            })}</tbody>)}
         </table>
         <Herkomst aandelen={sectoren.flatMap(([, aandelen]) => aandelen).filter(a => a.indeling.opgehaald_op)}/>
       </div>}
@@ -350,7 +360,13 @@ function Venster({ actie, concept, sluit, klaar }: {
 
   return (
     <dialog ref={dialoog} className={styles.venster} aria-labelledby="titel"
-      onCancel={(event) => { if (bezig) event.preventDefault(); else sluit(); }}>
+      onCancel={(event) => {
+        // Zelf sluiten vóór het venster verdwijnt: anders krijgt de knop die het opende de focus niet terug.
+        event.preventDefault();
+        if (bezig) return;
+        dialoog.current?.close();
+        sluit();
+      }}>
       <h2 id="titel">{verwijderen ? `${huidig?.naam} verwijderen uit Mijn aandelen?`
         : huidig ? "Beursnotering wijzigen" : "Aandeel toevoegen"}</h2>
       {huidig ? <>

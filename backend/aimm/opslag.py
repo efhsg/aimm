@@ -1032,6 +1032,13 @@ class Prijzen:
         """, (aandeel, code)).fetchone()
         return rij["uitkomst"] if rij else None
 
+    def koers(self, aandeel, code):
+        """Alleen de laatste slotkoers uit de uitkomst van deze notering, of None. Zij hangt niet van de jaarcijfers af."""
+        rij = self.db.execute("""
+            SELECT uitkomst->'koers' AS koers FROM prijzen WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone()
+        return rij["koers"] if rij else None
+
     def bewaar_uitkomst(self, aandeel, code, uitkomst):
         self.db.execute("""
             INSERT INTO prijzen VALUES (%s, %s, %s)

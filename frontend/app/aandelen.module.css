@@ -19,8 +19,107 @@
   vertical-align: middle;
 }
 
+/* Een gewone rij is 48 px: twee regels, of de knop ⋮ van 44 px. */
+.lijst tbody tr:not(.sector) :is(th, td) {
+  padding-top: 0;
+  padding-bottom: 0;
+  height: 48px;
+  line-height: 1.4;
+}
+
+.lijst tbody tr:not(.sector) > :is(.industrie, .cijfer, .besluit) {
+  padding-top: var(--s1);
+  padding-bottom: var(--s1);
+}
+
+.lijst tbody th a {
+  font-weight: 600;
+}
+
+.ticker {
+  white-space: nowrap;
+}
+
+.lijst .beheer {
+  width: 44px;
+  padding-left: 0;
+  padding-right: var(--s2);
+}
+
+.cijfer small {
+  display: block;
+  font-family: var(--font);
+}
+
+.lijst .leesfout {
+  color: var(--err);
+}
+
 .besluit {
-  max-width: 22rem;
+  max-width: 20rem;
+}
+
+/* Een geschonden koopreden valt op door de rand, het vlak en de vette tekst, niet alleen door kleur. */
+.lijst .buiten {
+  background: var(--warn-bg);
+  box-shadow: inset 4px 0 var(--warn);
+}
+
+.buiten a {
+  font-weight: 700;
+}
+
+.leeswijzer {
+  margin-bottom: var(--s2);
+}
+
+.meerknop {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-size: var(--fs-5);
+}
+
+.menu {
+  position: absolute;
+  inset: auto;
+  width: min(24rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: var(--s4);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 16px var(--backdrop);
+  font-weight: 400;
+  text-align: left;
+}
+
+.menu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s3);
+  margin: var(--s2) 0 var(--s3);
+  font-size: var(--fs-2);
+}
+
+.menu dt {
+  color: var(--text-2);
+}
+
+.menu dd, .menu dd p {
+  margin: 0;
+}
+
+.menu .regels {
+  white-space: pre-line;
+}
+
+.menu .acties {
+  justify-content: flex-start;
 }
 
 .lijst thead th {
@@ -28,7 +127,7 @@
 }
 
 .lijst .sector th {
-  padding: var(--s3);
+  padding: var(--s1) var(--s3);
   background: var(--elevated);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border-subtle);
@@ -57,7 +156,7 @@
   color: var(--text);
 }
 
-.lijst thead th, .lijst td:is([data-label="Ticker"], [data-label="Valuta"]) {
+.lijst thead th {
   white-space: nowrap;
 }
 
@@ -187,13 +286,17 @@ label.regel {
 
   .lijst tr {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 1fr 52px;
     padding: var(--s2) 0;
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .lijst tbody tr :is(td, th) {
-    padding-left: var(--s3);
+  .lijst tbody tr:not(.sector) :is(td, th):not(.beheer) {
+    padding-left: var(--s4);
+  }
+
+  .lijst .sector th {
+    padding-left: var(--s4);
   }
 
   .lijst tbody tr:not(.sector) :is(td, th) {
@@ -205,13 +308,31 @@ label.regel {
     border: none;
   }
 
-  .lijst th, .lijst td:last-child, .lijst .industrie, .lijst .besluit {
-    grid-column: 1 / -1;
-    max-width: none;
+  .lijst tbody tr:not(.sector) :is(td, th) {
+    height: auto;
   }
 
-  .lijst .zonder {
-    display: none;
+  .lijst th {
+    grid-column: 1 / 3;
+    align-self: center;
+  }
+
+  .lijst .beheer {
+    grid-area: 1 / 3;
+  }
+
+  .lijst .cijfer {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .lijst .cijfer + .cijfer {
+    grid-column: 2 / -1;
+  }
+
+  .lijst .sector th, .lijst .industrie, .lijst .besluit {
+    grid-column: 1 / -1;
+    max-width: none;
   }
 
   /* Op een smal scherm volstaan naam en datum; sector en industrie staan al in de lijst. */
@@ -228,11 +349,8 @@ label.regel {
     content: attr(data-label);
     display: block;
     color: var(--text-2);
+    font-family: var(--font);
     font-size: var(--fs-2);
-  }
-
-  .lijst .acties {
-    justify-content: flex-start;
   }
 }
 
