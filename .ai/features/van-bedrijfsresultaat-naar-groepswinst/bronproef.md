@@ -1,6 +1,22 @@
+# Bronproef — winstbelasting in de opgeslagen XBRL
+
+Hoort bij de [spec](spec.md#bronproef). Het script leest alleen de gedeelde broncache en schrijft niets.
+Het telt per onderneming in het register, over de laatste vijf boekjaren, of winst vóór belasting en
+winstbelasting als standaardpost voor de hele groep zijn gemeld en of zij samen de groepswinst geven.
+
+Bewaar het script als `bronproef.py` buiten de repository en draai het vanuit die map:
+
+```sh
+python3 -I bronproef.py /opt/dev/aim/aimm-cache
+python3 -I bronproef.py /opt/dev/aim/aimm-cache --bedragen
+```
+
+De tweede opdracht toont ook de gemelde bedragen per boekjaar, in miljoenen.
+
+```python
 """Bronproef: staan winst vóór belasting en winstbelasting als standaardbegrip in de opgeslagen XBRL?
 
-Leest alleen. Gebruik: python3 -I bronproef.py /opt/dev/aim/aimm-cache [--bedragen]
+Leest alleen.
 """
 import collections
 import datetime
@@ -134,3 +150,4 @@ if len(sys.argv) > 2 and sys.argv[2] == "--bedragen":
             f = jaren[j]
             toon = lambda s: "; ".join(f"{b[:28]}={'/'.join(f'{w / 1e6:.1f}' for w in sorted(ws))}" for b, ws in f.get(s, {}).items()) or "—"
             print(f"{code} | {j} | {toon('belasting')} | {toon('voor')} | {toon('winst')}")
+```

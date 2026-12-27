@@ -95,7 +95,7 @@ binnen het ontwerp.
 
 ## Bronproef
 
-Gedeelde broncache, 27 december 2026. [bronproef.py](bronproef.py) leest de opgeslagen
+Gedeelde broncache, 27 december 2026. Het script in [bronproef.md](bronproef.md) leest de opgeslagen
 XBRL van alle 20 ondernemingen in het register: alleen feiten voor de hele groep, over
 een periode van minstens 350 dagen, de laatste vijf boekjaren. Het script leest alleen.
 NextEra heeft in haar levering geen XBRL-jaarfeiten en telt niet mee.
