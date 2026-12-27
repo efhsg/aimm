@@ -2,6 +2,7 @@ import { createContext, Fragment, useContext, type ComponentProps, type ReactNod
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
+import { isGeopend } from "./raadpleging";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
 import { eersteZin, formuleRond, knipZinnen, type Zindeel } from "./zin";
@@ -19,6 +20,7 @@ export type Link = { href: string; tekst: string; plek?: number };
 export type Betekenis = {
   kaarten: readonly Gekozen[]; cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
   /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>;
+  /** De adressen van de pagina's die de specialist tot en met deze beurt opende. */ geopend: ReadonlySet<string>;
 };
 /** Wat een antwoord van zijn beurt moet weten. */
 export type Omgeving = Betekenis & {
@@ -39,9 +41,10 @@ export function duid({ href, plek }: Link, { kaarten, passages, cijfer }: Beteke
   return kaart ? { kaart } : { reden: "geen meegegeven kaart of cijfer" };
 }
 
-/** Wat AIMM achter een link zet: het webadres, of de vindplaats uit het vastgelegde als de specialist die wegliet. */
-function vindplaats({ href, tekst }: Link, passage?: Aangehaald) {
-  if (!href.startsWith("aimm:")) return href;
+/** Wat AIMM achter een link zet: het webadres, met erbij of de specialist die pagina niet opende, of de vindplaats uit het vastgelegde
+    als de specialist die wegliet. */
+function vindplaats({ href, tekst }: Link, geopend: ReadonlySet<string>, passage?: Aangehaald) {
+  if (!href.startsWith("aimm:")) return isGeopend(href, geopend) ? href : `niet geopend: ${href}`;
   const bron = passage && `${passage.naam}, ${passage.plaats}`;
   return bron && !tekst.includes(bron) ? bron : undefined;
 }
@@ -52,12 +55,12 @@ export const Teken = () => <span className={styles.teken} role="img" aria-label=
 type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam> & ExtraProps;
 const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
 
-/** Alleen een verwijzing naar een meegegeven kaart of een gecontroleerd gegeven is te openen; elke andere link blijft tekst, want de
-    specialist kon haar niet openen en AIMM heeft haar niet bevestigd. Een mislukte verwijzing krijgt het teken, dat de reden opent. */
+/** Te openen zijn een meegegeven kaart, een gecontroleerd gegeven en een webpagina die de specialist zelf opende. Elke andere link blijft
+    tekst: niemand heeft gelezen wat erachter staat. Een mislukte verwijzing krijgt het teken, dat de reden opent. */
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
   const omgeving = useContext(Beurtbron)!, { gekozen, kies, twijfel } = omgeving;
   const link: Link = { href, tekst: tekstVan(node!), plek: plekVan(node, PLEK) as number | undefined }, { tekst, plek } = link;
-  const { passage, kaart, naam } = duid(link, omgeving), bij = vindplaats(link, passage), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
+  const { passage, kaart, naam } = duid(link, omgeving), bij = vindplaats(link, omgeving.geopend, passage), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
   /** Een knop die toont wat er achter deze plek zit. Mijn tekstselectie voor een citaat blijft staan. */
   const controle: ComponentProps<"button"> = { type: "button", "aria-pressed": plek === gekozen, onMouseDown: event => event.preventDefault(), onClick: event => {
     event.currentTarget.focus({ preventScroll: true });
@@ -65,6 +68,7 @@ function Verwijzing({ node, href = "", children }: Deel<"a">) {
   } };
   if (passage) return <><button type="button" className={styles.verwijzing} title={passage.koppen.join(" › ")} aria-label={`${tekst}, open de passage: ${passage.naam}, ${passage.plaats}`}
     onClick={() => omgeving.openPassage(passage.nummer)}>{children}</button>{erachter}</>;
+  if (isGeopend(href, omgeving.geopend)) return <a href={href} target="_blank" rel="noreferrer" title={href}>{children}</a>;
   if (kaart) return <button type="button" className={styles.verwijzing} onClick={() => omgeving.openKaart(kaart.id)}>{children}</button>;
   if (naam !== undefined) return <button {...controle} className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek}
     aria-label={`${tekst}, controleer ${naam}`} title={naam}>{children}</button>;
@@ -197,7 +201,7 @@ export function leesAntwoord(tekst: string) {
     const erachter = (link: Link) => {
       const { passage, kaart, reden } = duid(link, betekenis);
       const bij = reden ? `${sleutelVan(link.href) ? "niet te controleren: " : ""}${reden}`
-        : vindplaats(link, passage) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
+        : vindplaats(link, betekenis.geopend, passage) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
       return bij ? ` (${bij})` : "";
     };
     return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
@@ -209,7 +213,7 @@ export function leesAntwoord(tekst: string) {
 export const Zin = ({ delen, omgeving }: { delen: Zindeel[]; omgeving: Omgeving }) => <>{delen.map(({ tekst, link, weg }, i) => {
   // Een link kan uit meer stukken bestaan; wat AIMM erachter zet, volgt op het laatste dat zichtbaar is.
   const einde = link && link !== delen[i + 1]?.link ? link : undefined, twijfel = einde && omgeving.twijfel(einde.plek);
-  const bij = einde?.plek !== undefined && vindplaats(einde, duid(einde, omgeving).passage);
+  const bij = einde?.plek !== undefined && vindplaats(einde, omgeving.geopend, duid(einde, omgeving).passage);
   const zichtbaar = weg ? <del>{tekst}</del> : tekst;
   return <Fragment key={i}>{twijfel ? <><span className={styles.twijfel}>{zichtbaar}</span><Teken/></> : <>{zichtbaar}{bij && <Toevoeging>{bij}</Toevoeging>}</>}</Fragment>;
 })}</>;

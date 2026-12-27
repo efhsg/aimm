@@ -1092,3 +1092,25 @@ td > .onderbouwingsvak {
   padding: var(--s1) var(--s3);
   border-left: 3px solid var(--border-strong);
 }
+
+/* De webpagina's onder een antwoord: eerst van wie, dan welke pagina. */
+.bronnen {
+  margin-bottom: var(--s3);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-2);
+}
+
+.bronnen h4 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-3);
+}
+
+.bronnen :is(ol, ul) {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s5);
+}
+
+.bronnen li {
+  margin-bottom: var(--s1);
+}

@@ -3,6 +3,7 @@ import { vervang } from "./antwoord";
 import { bestek } from "./basis";
 import { cijfernaam, waardetekst, type Cijfer } from "./cijfers";
 import type { Beurt, Vast } from "./gegevens";
+import { herkomstVan, paginaVan } from "./raadpleging";
 
 /** Een intern adres dat geen link werd, zoals in een vraag, een codeblok of een afgebroken antwoord. */
 const zonderAdres = (tekst: string) => vervang(tekst, [...tekst.matchAll(/\[([^\]\n]*)\]\(aimm:[^)\s]*\)?/g)]
@@ -37,8 +38,11 @@ export function antwoordkopie({ beurt: b, dienst, tegenvraag, antwoord, stand, v
     "## Gebruikte cijfers",
     verwijst && !vast ? `De getallen in dit antwoord zijn nog niet gecontroleerd. ${reden}`
       : cijfers.map(c => `- ${cijfernaam(c)}: ${waardetekst(c)}`).join("\n") || "AIMM kon geen getal in dit antwoord bevestigen.",
+    b.raadpleging && "## Geopende webpagina's",
+    b.raadpleging && (b.raadpleging.paginas.map(p => `- ${herkomstVan(p)}: ${paginaVan(p)}, geopend ${ophaaldatum(p.geopend_op, "short")}, ${p.url}`).join("\n") || "Geen."),
+    !!b.raadpleging?.zoekopdrachten.length && `Gezocht op: ${b.raadpleging.zoekopdrachten.map(z => `“${z}”`).join(" · ")}`,
     "## Let op",
-    `Een AI-antwoord kan fouten bevatten. AIMM keurt de uitleg niet.${cijfers.length ? " AIMM heeft alleen de cijfers onder Gebruikte cijfers bij hun verwijzing bevestigd. "
+    `Een AI-antwoord kan fouten bevatten. AIMM keurt de uitleg niet en controleert webpagina's niet.${cijfers.length ? " AIMM heeft alleen de cijfers onder Gebruikte cijfers bij hun verwijzing bevestigd. "
       + "Getallen zonder verwijzing zijn niet gecontroleerd, ook als dezelfde waarde in de lijst staat." : ""}`,
   ];
   return zonderAdres(delen.filter(Boolean).join("\n\n")) + "\n";

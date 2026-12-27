@@ -153,7 +153,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         beurten = gesprekken.beurten(gid)
         vraag = open_tegenvraag(beurten)
         velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "periode",
-                  "status", "stoppen", "model", "antwoord", "tegenvraag", "fout", "gemaakt_op", "gewijzigd_op")
+                  "status", "stoppen", "model", "antwoord", "tegenvraag", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
                 "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
@@ -283,7 +283,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.get("/api/v1/gesprekken/{gid}/beurten/{bid}/voortgang")
     async def voortgang(gid: UUID, bid: UUID, vanaf: int = 0, last_event_id: Annotated[int | None, Header()] = None):
-        """Het antwoord vanaf teken `vanaf`, of vanaf de laatst ontvangen gebeurtenis na een verbroken verbinding."""
+        """Het antwoord vanaf teken `vanaf` met wat de specialist raadpleegde, of vanaf de laatst ontvangen gebeurtenis na een verbroken verbinding."""
         def stand(plek):
             with verbinding() as db:
                 gesprekken = Gesprekken(db)
@@ -291,11 +291,11 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 return gesprekken.voortgang(bid, plek)
 
         async def stroom(plek):
-            stil, vorige = 0, None
+            stil, vorige, geraadpleegd = 0, None, None
             while (nu := await run_in_threadpool(stand, plek)) is not None:
-                if nu["tekst"] or nu["status"] != vorige:
-                    gegevens = json.dumps({"vanaf": plek, "tekst": nu["tekst"], "status": nu["status"]})
-                    plek, vorige, stil = max(plek, nu["lengte"]), nu["status"], 0
+                if nu["tekst"] or (nu["status"], nu["raadpleging"]) != (vorige, geraadpleegd):
+                    gegevens = json.dumps({"vanaf": plek, "tekst": nu["tekst"], "status": nu["status"], "raadpleging": nu["raadpleging"]})
+                    plek, vorige, geraadpleegd, stil = max(plek, nu["lengte"]), nu["status"], nu["raadpleging"], 0
                     soort = "deel" if vorige in ACTIEF else "einde"
                     yield f"id: {plek}\nevent: {soort}\ndata: {gegevens}\n\n"
                     if soort == "einde":

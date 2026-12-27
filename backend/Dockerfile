@@ -4,11 +4,12 @@ FROM scratch AS duiding
 FROM python:3.15.2-slim-trixie
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/
 # De programma's van Codex en Claude, voor de AI-koppeling. De versie van Codex staat vast, omdat aimm/duiding/codex.py
-# per versie bepaalt welk gereedschap het model krijgt.
+# per versie bepaalt welk gereedschap het model krijgt. Zoeken op het web loopt via het hulpprogramma codex-code-mode-host.
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-x86_64-unknown-linux-musl.tar.gz | tar -xz -C /tmp \
-    && mv /tmp/codex-x86_64-unknown-linux-musl /usr/local/bin/codex \
+    && for deel in codex codex-code-mode-host; do \
+        curl -fsSL "https://github.com/openai/codex/releases/download/rust-v0.180.0/$deel-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C /tmp \
+        && mv "/tmp/$deel-x86_64-unknown-linux-musl" "/usr/local/bin/$deel" || exit 1; done \
     && curl -fsSL https://claude.ai/install.sh | HOME=/opt/claude bash \
     && cp -L /opt/claude/.local/bin/claude /usr/local/bin/claude && rm -rf /opt/claude \
     && codex --version && claude --version

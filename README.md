@@ -427,7 +427,12 @@ Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwo
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
 **Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
-alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers en de herkomst van die beurt omheen, nooit die van het scherm.
+alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers, de geopende webpagina's en de herkomst van die beurt omheen, nooit die van het scherm.
+
+De specialist zoekt en leest zelf op het web, met het ingebouwde zoeken van Codex. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
+pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Alleen een resultaat met `view` in zijn kenmerk is geopend. Van wie een pagina is, noemt de specialist in een blok
+`herkomst` onder haar bericht, dat [codex.py](backend/aimm/duiding/codex.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
+toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend.
 
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
 De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.
@@ -456,7 +461,9 @@ klaargezette cijfers, met een nagebootste modeldienst.
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug.
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
 De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
-dat het model alleen `message_user` krijgt.
+dat het proefmodel alleen `message_user` en `web_search` krijgt. Het echte model zoekt vanuit een klein programma (`codex-code-mode-host`) en
+krijgt meer namen te zien dan dat. Laat het in een echte beurt `ALL_TOOLS` opnoemen: naast `web__run` stonden daar bij 0.180.0 alleen `apply_patch`, de klok,
+een vraag aan de gebruiker en de lege lijst met MCP-bronnen, en geen hulpagent.
 
 ## Back-up en herstel
 

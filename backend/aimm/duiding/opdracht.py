@@ -84,7 +84,7 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, verslag=
         gesprek.append(delen["Nieuwe basis"])
     if tegenvraag:
         gesprek.append(_vul(delen["Antwoord op je tegenvraag"], tegenvraag=tegenvraag))
-    gesprek.append(delen["Tegenvraag"])
+    gesprek += [delen["Herkomst"], delen["Tegenvraag"]]
     opdracht = _vul(_delen(sjabloon)["Opdracht"], bedrijf=bedrijf, rol=roltekst, cijferpakket=cijferpakket, vraag=vraag)
     return Opdracht("\n\n".join([opdracht, "===== DIT GESPREK =====", *gesprek]), vraag,
                     sha256("\0".join([sjabloon, dialoog, roltekst]).encode()).hexdigest()[:12], verwijzingen)

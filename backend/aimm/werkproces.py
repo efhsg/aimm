@@ -20,7 +20,8 @@ def voer_uit(gesprekken, beurt):
     try:
         antwoord = duiding.voer_uit(beurt["modelinvoer"], beurt["sessie"],
                                     begonnen=lambda sessie, model: gesprekken.koppel_sessie(id_, sessie, model),
-                                    deel=lambda tekst: gesprekken.vul_aan(id_, tekst))
+                                    deel=lambda tekst: gesprekken.vul_aan(id_, tekst),
+                                    geraadpleegd=lambda stand: gesprekken.leg_raadpleging_vast(id_, stand))
     except psycopg.Error:
         raise
     except Exception as fout:  # noqa: BLE001 - de belegger ziet de fout bij de beurt

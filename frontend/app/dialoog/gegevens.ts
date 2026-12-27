@@ -4,6 +4,7 @@ import type { Basisinhoud } from "../cijferpakket";
 import { haal } from "../toegang";
 import { vasteGegevens, type Cijfer, type Gegeven } from "./cijfers";
 import type { Gekozen } from "./kaarten";
+import type { Raadpleging } from "./raadpleging";
 import type { Aangehaald } from "./verslagtekst";
 
 type Versie = { verdienkracht: string | null; prijs: string | null };
@@ -19,6 +20,7 @@ export type Beurt = {
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
   verwijzingen: Record<string, Cijfer>;
   /** Hetzelfde voor de passages uit het jaarverslag. */ passages: Record<string, Aangehaald>;
+  /** Leeg bij een beurt van vóór het raadplegen van bronnen en zolang zij niet is begonnen. */ raadpleging: Raadpleging | null;
 };
 export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
 export type Vermelding = { id: string; onderwerp: string; vraag: string; activiteit: string; status: Status; wacht_op_jou: boolean };
@@ -123,13 +125,13 @@ export function useGesprek(id: string, bestaat: boolean) {
     // Na een verbroken verbinding vraagt de browser zelf verder vanaf de laatst ontvangen gebeurtenis.
     const bron = new EventSource(`/api/v1/gesprekken/${id}/beurten/${actief}/voortgang?vanaf=${lengte.current}`);
     const verwerk = (event: MessageEvent<string>) => {
-      const { vanaf, tekst, status } = JSON.parse(event.data) as { vanaf: number; tekst: string; status: Status };
+      const { vanaf, tekst, status, raadpleging } = JSON.parse(event.data) as { vanaf: number; tekst: string; status: Status; raadpleging: Raadpleging | null };
       zetVerbonden(true);
       zet(g => g?.id !== id ? g : { ...g, beurten: g.beurten.map(b => {
         if (b.id !== actief) return b;
         // De server telt tekens zoals Python. Wat al binnen is, telt niet nogmaals.
         const nieuw = [...tekst].slice(b.lengte - vanaf);
-        return { ...b, status: event.type === "einde" ? b.status : status, antwoord: b.antwoord + nieuw.join(""), lengte: b.lengte + nieuw.length };
+        return { ...b, raadpleging, status: event.type === "einde" ? b.status : status, antwoord: b.antwoord + nieuw.join(""), lengte: b.lengte + nieuw.length };
       }) });
     };
     bron.addEventListener("deel", verwerk);
