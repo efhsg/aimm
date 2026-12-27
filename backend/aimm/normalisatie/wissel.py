@@ -41,7 +41,8 @@ def _weeg(w, aandeel, splitsingen):
     """Wat de verslagen over de wissel aantonen, met `reden` als de reeks niet mag doorlopen. De verslagen worden ook gewogen als er
     beursregels ontbreken: hun feiten leggen de grens uit, maar vullen die regels nooit aan."""
     dag = w["datum"]
-    verslagen = sorted(filter(None, [*aandeel.get("verslagen", ()), aandeel.get("voor_esef")]), key=lambda v: v["eind"])
+    # Van vóór ESEF volstaat het laatste SEC-jaarverslag: het deelt een boekjaar met het eerste ESEF-verslag.
+    verslagen = sorted([*(aandeel.get("voor_esef") or {}).get("verslagen", ())[-1:], *aandeel.get("verslagen", ())], key=lambda v: v["eind"])
     # Een splitsing op de wisseldag hoort bij de omruil zelf en verklaart geen verschil; elke andere wel.
     lijst = splitsingen.get("lijst", [])
     bij = [s for s in lijst if any(_nabij(s[k], dag, _SPLITSING) for k in ("datum", "gemeld") if k in s)]

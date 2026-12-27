@@ -102,14 +102,10 @@
     },
     "winstverdeling": {
       "winst_aandeelhouders": 1,
-      "ifrs-full:ProfitLossAttributableToNoncontrollingInterests": 1
+      "minderheidswinst": 1
     },
     "resultaatkop": "resultaatkop",
     "winstkop": "ifrs-full:ProfitLossAbstract",
-    "winstkoppeling": [
-      "nettowinst",
-      "winstverdeling"
-    ],
     "balans": {
       "activa": "activa",
       "kortlopend": "kortlopende_verplichtingen"
@@ -541,6 +537,12 @@
     "resultaatkop": "ifrs-full:IncomeStatementAbstract",
     "balanskop": "ifrs-full:StatementOfFinancialPositionAbstract",
     "winst_aandeelhouders": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+    "minderheidswinst": "ifrs-full:ProfitLossAttributableToNoncontrollingInterests",
+    "winstkoppeling": [
+      "nettowinst",
+      "winst_aandeelhouders",
+      "minderheidswinst"
+    ],
     "aandelenkapitaal": "ifrs-full:IssuedCapital",
     "agio": "ifrs-full:SharePremium",
     "per_aandeel": {

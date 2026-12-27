@@ -57,6 +57,12 @@ class Sec:
         """Per onderneming haar indieningen."""
         return {f"SEC-indieningen {cik}": self._verplicht(self.indieningen(cik)) for cik in ciks}
 
+    def vervolglijsten(self, namen):
+        """Per onderneming de lijsten met haar oudere indieningen. Wat niet te bereiken is, ontbreekt."""
+        antwoorden = {naam: haal(f"{_URL}/submissions/{naam}", "SEC", self._user_agent) for lijst in namen.values() for naam in lijst
+                      if re.fullmatch(r"CIK[0-9]{10}-submissions-[0-9]+\.json", naam)}
+        return {naam: Bronbestand(a.opgehaald_op, a.inhoud) for naam, a in antwoorden.items() if a.inhoud is not None}
+
     @staticmethod
     def _verplicht(antwoord):
         if antwoord.inhoud is None:

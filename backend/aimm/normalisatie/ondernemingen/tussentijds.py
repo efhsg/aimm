@@ -5,10 +5,7 @@ lijst met indieningen bepaalt welk bericht het nieuwste is; zonder die lijst of 
 Europese onderneming heeft haar jaarcijfers in ESEF. Haar 6-K telt alleen als haar jaarverslag bij de SEC over hetzelfde
 boekjaar dezelfde winst meldt: ESEF kent de LEI en de SEC een eigen nummer, dus een naam levert alleen een kandidaat op.
 
-Uit dezelfde SEC-lijst komt `jaarverslag_voor_esef`: het laatste XBRL-jaarverslag van vóór het eerste ESEF-verslag, alleen als bewijs
-bij een ISIN-wissel (`normalisatie/wissel.py`).
-
-`bronnen` noemt wat de applicatie daarvoor nog moet ophalen. `sec` en `esef` geven de `stand` van de zoekopdracht en, als
+`bronnen` en `berichten` noemen wat de applicatie daarvoor nog moet ophalen. `sec` en `esef` geven de `stand` van de zoekopdracht en, als
 die `gevonden` is, de winst van het lopende boekjaar en van dezelfde periode een jaar eerder. Beide komen uit het nieuwste
 bericht en staan in het begrip van de jaarwinst. Wat een stand betekent voor de belegger, beslist de analyse.
 """
@@ -16,20 +13,18 @@ bericht en staan in het begrip van de jaarwinst. Wat een stand betekent voor de 
 from datetime import date, timedelta
 from typing import NamedTuple
 
-from .. import grondslag, herkomst, koppeltabellen, per_aandeel as jaarwinst
+from .. import herkomst, per_aandeel as jaarwinst
 from ..identificatie import sec_bron
 from ..lezers import identificatie as naamlezer
-from ..lezers.esef import register
-from ..lezers.sec import indieningen, naamgenoten, regels, verslagfeiten
+from ..lezers.sec import indieningen, regels
 from ..lezers.xbrl import US_GAAP, boekjaar, per_aandeel as per_stuk, samengesteld
-from ..per_aandeel import _IFRS, _US, _getal
+from ..per_aandeel import _getal
+from ..sec_kandidaat import (INDIENINGEN, JAARVERSLAG as _BUITENLANDS_JAARVERSLAG, KOPPELING as _KOPPELING, NAMEN, WINST as _WINST, ZOEKFOUT,
+                             bedragen, instantie as _instantie, kandidaten as _kandidaten, lijst as _lijst)
 
-NAMEN, INDIENINGEN, BERICHTEN, ZOEKFOUT = "SEC-namen", "SEC-indieningen", "SEC-berichten", "SEC-zoekfout"
+BERICHTEN = "SEC-berichten"
 _KWARTAALBERICHT, _JAARVERSLAG = {"10-Q", "10-Q/A"}, {"10-K", "10-K/A"}
-_BUITENLANDS, _BUITENLANDS_JAARVERSLAG = {"6-K", "6-K/A"}, {"20-F", "20-F/A", "40-F", "40-F/A"}
-_WINST = {b for tabel in (_IFRS, _US) for groep in ("winst", "winst_voortgezet") for b in tabel[groep]}
-# De winst waarmee een jaarverslag bij de SEC aan ESEF is te koppelen.
-_KOPPELING = koppeltabellen.ifrs("ondernemingen")["winstkoppeling"]
+_BUITENLANDS = {"6-K", "6-K/A"}
 # Van meer SEC-kandidaten telt de eerste stand in deze volgorde.
 _VOLGORDE = ("gevonden", "mislukt", "koppeling", "geen_nieuwer", "geen")
 # Korter is geen verslagperiode, zoals de dagen na het einde van een kwartaal.
@@ -48,49 +43,24 @@ class _Bericht(NamedTuple):
 
 
 def bronnen(kenmerken, bestanden):
-    """De volgende bron voor de zoekopdracht, of leeg."""
-    if kenmerken.fout or kenmerken.model != "onderneming":
+    """De berichten die bij een SEC-levering nog ontbreken, of leeg."""
+    if not kenmerken.cik or not {"SEC", INDIENINGEN} <= bestanden.keys():
         return {}
-    if not grondslag.esef(kenmerken, bestanden):
-        if not kenmerken.cik or not {"SEC", INDIENINGEN} <= bestanden.keys():
-            return {}
-        lijst = indieningen(bestanden[INDIENINGEN].inhoud)
-        laatste = max((i.periode for i in lijst if i.vorm in _JAARVERSLAG), default="")
-        gemist = _zonder_winst(lijst, laatste, _uit_companyfacts(
-            sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get(US_GAAP, {})))
-        return {BERICHTEN: {kenmerken.cik: [i.nummer for i in gemist]}} if gemist else {}
-    if not kenmerken.cik and NAMEN not in bestanden:
-        return {NAMEN: None}
-    kandidaten = _kandidaten(kenmerken, bestanden)
-    if any(_lijst(cik) not in bestanden for cik in kandidaten):
-        return {INDIENINGEN: kandidaten}
-    einden = [r["period_end"] for r in register(bestanden["ESEF-register"].inhoud)]
-    nodig = {}
-    for cik in kandidaten:
-        lijst = indieningen(bestanden[_lijst(cik)].inhoud)
-        berichten, jaarverslagen = _nodig(lijst, max(einden))
-        if gevraagd := [*(berichten + jaarverslagen if berichten else ()), *_voor_esef(lijst, min(einden))]:
-            nodig[cik] = [i.nummer for i in gevraagd]
-    return {BERICHTEN: nodig} if nodig else {}
+    lijst = indieningen(bestanden[INDIENINGEN].inhoud)
+    laatste = max((i.periode for i in lijst if i.vorm in _JAARVERSLAG), default="")
+    gemist = _zonder_winst(lijst, laatste, _uit_companyfacts(
+        sec_bron(bestanden["SEC"], kenmerken.cik)["facts"].get(US_GAAP, {})))
+    return {BERICHTEN: {kenmerken.cik: [i.nummer for i in gemist]}} if gemist else {}
 
 
-def _lijst(cik):
-    return f"{INDIENINGEN} {cik}"
-
-
-def _instantie(nummer):
-    return f"{nummer}_htm.xml"
+def berichten(cik, bestanden, eind):
+    """De indieningen die bij jaarcijfers uit ESEF tot en met `eind` nodig zijn: elk later bericht en het jaarverslag waarmee het koppelt."""
+    nieuw, jaarverslagen = _nodig(indieningen(bestanden[_lijst(cik)].inhoud), eind)
+    return [i.nummer for i in nieuw + jaarverslagen] if nieuw else []
 
 
 def _dag(tekst):
     return date.fromisoformat(tekst)
-
-
-def _kandidaten(kenmerken, bestanden):
-    if kenmerken.cik:
-        return [kenmerken.cik]
-    gleif = bestanden.get("GLEIF")
-    return naamgenoten(bestanden[NAMEN].inhoud, naamlezer.namen(bestanden["EODHD"].inhoud, gleif and gleif.inhoud))
 
 
 def _nodig(lijst, eind):
@@ -98,13 +68,6 @@ def _nodig(lijst, eind):
     lijst = sorted((i for i in lijst if i.xbrl), key=lambda i: (i.ingediend, i.nummer), reverse=True)
     return ([i for i in lijst if i.vorm in _BUITENLANDS and i.ingediend > eind],
             [i for i in lijst if i.vorm in _BUITENLANDS_JAARVERSLAG and i.periode == eind])
-
-
-def _voor_esef(lijst, eerste):
-    """Het laatste XBRL-jaarverslag over een boekjaar vóór het eerste ESEF-verslag, met zijn aanvullingen."""
-    eerder = [i for i in lijst if i.xbrl and i.vorm in _BUITENLANDS_JAARVERSLAG and i.periode and i.periode < eerste]
-    laatste = max((i.periode for i in eerder), default=None)
-    return [i for i in eerder if i.periode == laatste]
 
 
 def _uit_companyfacts(feiten):
@@ -181,53 +144,13 @@ def _kandidaat(cik, winst, vindplaatsen, bestanden):
         return {"stand": "geen_nieuwer" if any(i.xbrl and i.vorm in _BUITENLANDS for i in lijst) else "geen"}
     if gemist := next((i for i in nieuw + jaarverslagen if _instantie(i.nummer) not in bestanden), None):
         return _onbereikbaar(gemist)
-    bron = herkomst.sec_berichten("ondernemingen", cik, bestanden[_lijst(cik)])
+    bron = herkomst.sec_berichten("ondernemingen", cik, lijst)
     uitkomst = _uitkomst([_lees(i, bestanden, cik) for i in nieuw], winst, bron)
     if "lopend" not in uitkomst:
         return uitkomst
     koppeling = _koppeling(winst, vindplaatsen, [
-        (i, _per_sleutel(verslagfeiten(bestanden[_instantie(i.nummer)].inhoud, cik))) for i in jaarverslagen], bron)
+        (i, bedragen(i.nummer, bestanden, cik)) for i in jaarverslagen], bron)
     return {**uitkomst, "koppeling": koppeling} if "bedragen" in koppeling else {"stand": "koppeling", "koppeling": koppeling}
-
-
-def jaarverslag_voor_esef(kenmerken, verslagen, vindplaatsen, bestanden):
-    """Het SEC-jaarverslag van dezelfde IFRS-jaarrekeningen uit de tijd vóór ESEF, in de vorm van `per_aandeel.verslagen`, of None.
-
-    Het dient alleen als bewijs voor de aandeleneenheid en levert geen jaarcijfers. Het telt pas als het over elk jaar dat ook het
-    eerste ESEF-verslag noemt, dezelfde winst als bedrag meldt: een naam bewijst de onderneming niet. De winst per aandeel hoort niet
-    bij die koppeling, want zij kan juist door de omruil verschillen."""
-    try:
-        if (not kenmerken.cik and NAMEN not in bestanden) or not verslagen:
-            return None
-        eerste = min(r["period_end"] for r in register(bestanden["ESEF-register"].inhoud))
-        esef = next((v for v in verslagen if v["eind"] == eerste), None)
-        if esef is None:
-            return None
-        daar = {}
-        for versie in esef["versies"]:
-            for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[versie["referentie"]].ids.items():
-                if begrip in _KOPPELING and start:
-                    daar[begrip, start, eind, munt] = _getal(waarde)
-        for cik in _kandidaten(kenmerken, bestanden):
-            if _lijst(cik) not in bestanden:
-                continue
-            bron = herkomst.sec_berichten("ondernemingen", cik, bestanden[_lijst(cik)])
-            versies = []
-            for i in _voor_esef(indieningen(bestanden[_lijst(cik)].inhoud), eerste):
-                if _instantie(i.nummer) not in bestanden:
-                    continue
-                feiten = _per_sleutel(verslagfeiten(bestanden[_instantie(i.nummer)].inhoud, cik))
-                samen = [(waarde, daar[s[:4]]) for s, waarde in feiten.items() if s[4] == "alle" and s[:4] in daar]
-                jaren = jaarwinst._jaren([(b, s, e, m, soort, waarde, jaarwinst._feit(bron, i.nummer, i.ingediend, i.ingediend, (s, e), b, waarde, m))
-                                          for (b, s, e, m, soort), waarde in feiten.items() if b in _WINST and m and jaarwinst._jaarlang(s, e)], i.periode, _IFRS)
-                if samen and all(hier is not None and hier == ginds for hier, ginds in samen) and "jaren" in jaren:
-                    versies.append({**jaren, "referentie": i.nummer, "soort": "SEC", "bekend_op": i.ingediend, "bekend_soort": "indiening",
-                                    "link": bron.feit(i.nummer, None, i.periode, None, None)[2]})
-            if versies:
-                return jaarwinst._verslag(versies[0]["jaren"][0]["eind"], versies)
-    except (AttributeError, KeyError, TypeError, ValueError):
-        return None  # een onleesbaar SEC-bestand bewijst niets en houdt de jaarcijfers niet tegen
-    return None
 
 
 def _jaarfeiten(winst, vindplaatsen=None):
@@ -291,24 +214,9 @@ def _koppeling(winst, vindplaatsen, jaarverslagen, bron):
 # ---------------------------------------------------------------- het bericht
 
 
-def _per_sleutel(feiten):
-    """De bedragen van de groep, ook per soort aandelen, zonder andere uitsplitsing."""
-    uit = {}
-    for f, waarde in feiten.items():
-        if (f.begrip in _WINST) != f.per_aandeel:
-            continue
-        if not f.uitsplitsing:
-            uit[f.begrip, f.start, f.eind, f.valuta, "alle"] = waarde
-        elif len(f.uitsplitsing) == 1 and f.uitsplitsing[0][0] == _IFRS["soortas"]:
-            soort = jaarwinst._SOORTEN.get(f.uitsplitsing[0][1], "onbekend")
-            uit[f.begrip, f.start, f.eind, f.valuta, soort] = waarde
-    return uit
-
-
 def _lees(indiening, bestanden, cik):
-    feiten = verslagfeiten(bestanden[_instantie(indiening.nummer)].inhoud, cik)
     return _bericht(indiening.nummer, indiening.vorm, indiening.ingediend,
-                    [(*sleutel, waarde) for sleutel, waarde in _per_sleutel(feiten).items()], indiening.periode)
+                    [(*sleutel, waarde) for sleutel, waarde in bedragen(indiening.nummer, bestanden, cik).items()], indiening.periode)
 
 
 def _bericht(nummer, vorm, ingediend, opgaven, gemeld=""):

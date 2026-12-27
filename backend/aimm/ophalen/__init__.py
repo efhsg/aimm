@@ -50,6 +50,8 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
 # Per bron het bestand waarmee een eerdere levering haar verslagen beschreef; `ongewijzigd` vergelijkt daarmee.
 BESCHRIJVING = {"ESEF": "ESEF-register"}
 _BERICHT = ("_htm.xml",)
+# Van deze indieningen volstaat de XBRL-instantie.
+_INSTANTIES = ("SEC-berichten", "SEC-jaarverslagen")
 
 
 def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], beschreven: Mapping[str, bytes]) -> dict[str, list[dict]]:
@@ -60,7 +62,7 @@ def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], be
         return esef.ongewijzigd(identificatie[1], eerdere, beschreven)
     if bron == "SEC-bijlagen":
         return sec_bron.ongewijzigd(identificatie[1], eerdere)
-    if bron == "SEC-berichten":
+    if bron in _INSTANTIES:
         return sec_bron.ongewijzigd([d for dossiers in identificatie.values() for d in dossiers], eerdere, _BERICHT)
     return {}
 
@@ -74,13 +76,15 @@ def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand]
         return esef.register(str(identificatie)).items()
     if bron == "GLEIF":
         return esef.identificatie(str(identificatie)).items()
-    if bron in ("SEC", "SEC-bijlagen", "SEC-namen", "SEC-indieningen", "SEC-berichten"):
+    if bron in ("SEC", "SEC-bijlagen", "SEC-namen", "SEC-indieningen", "SEC-lijsten", *_INSTANTIES):
         sec = Sec(os.getenv("SEC_CONTACT", ""))
         if bron == "SEC-namen":
             return sec.namen().items()
         if bron == "SEC-indieningen":
             return sec.lijsten(identificatie).items()
-        if bron == "SEC-berichten":
+        if bron == "SEC-lijsten":
+            return sec.vervolglijsten(identificatie).items()
+        if bron in _INSTANTIES:
             return [b for cik, dossiers in identificatie.items()
                     for b in sec.bijlagen(cik, dossiers, bewaard, _BERICHT).items()]
         if bron == "SEC-bijlagen":

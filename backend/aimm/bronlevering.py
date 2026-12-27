@@ -130,7 +130,7 @@ def lever(opslag, isin, code, *, ververs=False):
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
     Een bewaard labelbestand geldt alleen als de taxonomie zelf niet levert.
 
-    Na de jaarstukken volgt de zoekopdracht naar tussentijdse berichten; een fout van de SEC
+    Na de jaarstukken volgt de zoekopdracht bij de SEC naar tussentijdse berichten en jaarverslagen van vóór ESEF; een fout
     daarbij houdt de levering nooit tegen, een leesfout van Opslag wel.
 
     Normalisatie toetst een CIK aan alle eerdere bevestigingen in Opslag. Levert een notering alleen een CIK
@@ -176,7 +176,7 @@ def lever(opslag, isin, code, *, ververs=False):
             for naam, bestand in haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie)):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
         try:
-            while bronnen := {b: i for b, i in normalisatie.tussentijdse_bronnen(kenmerken, bestanden).items()
+            while bronnen := {b: i for b, i in normalisatie.sec_bronnen(kenmerken, bestanden, opgevraagd).items()
                               if b not in opgevraagd}:
                 for bron, identificatie in bronnen.items():
                     opgevraagd.append(bron)
@@ -184,9 +184,9 @@ def lever(opslag, isin, code, *, ververs=False):
         except Leesfout:
             raise  # een bewaard bericht dat niet te lezen is, is niet hetzelfde als geen bericht
         except (AttributeError, KeyError, TypeError, ValueError) as fout:
-            # Zonder tussentijdse berichten blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
+            # Zonder deze berichten en oudere jaarverslagen blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
             reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."
-            bestanden[normalisatie.TUSSENTIJDSE_ZOEKFOUT] = Bronbestand(datetime.now(UTC), reden.encode())
+            bestanden[normalisatie.SEC_ZOEKFOUT] = Bronbestand(datetime.now(UTC), reden.encode())
         levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)
     except Exception as fout:
         # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.

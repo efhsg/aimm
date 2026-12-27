@@ -6,7 +6,7 @@ beslist `toelichtingsbewijs`. Een rechtstreeks XBRL-bedrag gaat voor.
 
 from decimal import Decimal
 
-from ... import koppeltabellen, per_aandeel, toelichtingsbewijs
+from ... import koppeltabellen, per_aandeel, toelichtingsbewijs, voor_esef
 from ...lezers.xbrl import beste_feit
 from ...per_aandeel import _getal
 from ..opbouw import Verslag, ontleed, openstaand, uitkomst
@@ -23,12 +23,13 @@ def esef_verzameling(*toelichtingen):
             "uitsplitsingen": {_IFRS["as"]: {}, None: {}}}
 
 
-def esef(verzameling, onderbouwing, bron, bestanden):
-    """De gegevens per aandeel en de boekwaarde. `onderbouwing`: per publicatie de rekenstaten, ankers en marges."""
+def esef(verzameling, onderbouwing, bron, bestanden, kenmerken):
+    """De gegevens per aandeel, ook van vóór ESEF, en de boekwaarde. `onderbouwing`: per publicatie de rekenstaten, ankers en marges."""
     if not onderbouwing:
         return {}
     aandeel = per_aandeel.esef(onderbouwing, verzameling["per_aandeel"], verzameling["toelichtingen"][per_aandeel.TOELICHTING],
                                bron, bestanden)
+    aandeel["voor_esef"] = voor_esef.jaarverslagen(kenmerken, aandeel["verslagen"], bron.vindplaatsen, bestanden)
     eind = aandeel["winst"]["eind"]
     een_soort = aandeel["aantal"]["enige_soort"]["stand"] == "bewezen"
     publicaties = sorted((p for p in onderbouwing if p.verslagperiode == eind), key=lambda p: p.referentie)

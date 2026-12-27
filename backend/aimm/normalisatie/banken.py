@@ -267,7 +267,7 @@ def dossiers(feiten):
     return boekwaarde.dossiers(feiten)
 
 
-def _esef_reeks(lei, bestanden, publicaties):
+def _esef_reeks(kenmerken, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
     # Bij een Europese bank telt ook de toelichting op de winst per aandeel mee.
     staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling(toelichtingsbewijs.WINST)
@@ -276,7 +276,7 @@ def _esef_reeks(lei, bestanden, publicaties):
         return _esef_jaar(jaar, publicatie, sleutel, posten, *staten[publicatie])
 
     try:
-        jaren = jaarreeks(esef(bestanden, lei, publicaties, staten, vindplaatsen=vindplaatsen, **verzameling), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
+        jaren = jaarreeks(esef(bestanden, kenmerken.lei, publicaties, staten, vindplaatsen=vindplaatsen, **verzameling), tijd.date(), _RESULTAATPOSTEN, maak_jaar, "voor_belasting",
                           eigen_vermogen, {"vermogen"}, omzet="inkomsten")
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldige ESEF-levering.") from fout
@@ -287,12 +287,12 @@ def _esef_reeks(lei, bestanden, publicaties):
     bron = herkomst.esef("banken", vindplaatsen, staten)
     herkomst.vul_aan(jaren, bron)
     return dict(model="bank", bron="ESEF", verslag="ESEF", jaren=jaren,
-                opgehaald_op=tijd.isoformat(), reden=reden, **boekwaarde.esef(verzameling, staten, bron, bestanden))
+                opgehaald_op=tijd.isoformat(), reden=reden, **boekwaarde.esef(verzameling, staten, bron, bestanden, kenmerken))
 
 
 def normaliseer(kenmerken, bestanden, publicaties):
     if grondslag.esef(kenmerken, bestanden):
-        return _esef_reeks(kenmerken.lei, bestanden, publicaties)
+        return _esef_reeks(kenmerken, bestanden, publicaties)
     verwacht_cik = kenmerken.cik
     bestand = bestanden.get("SEC")
     reeks = {"model": "bank", "bron": "SEC" if bestand else "EODHD",
