@@ -130,6 +130,8 @@ const plaatsVan = (knoop?: Boom) => {
 
 /** Waar een lijstpunt begint, los van een streepje dat in de tekst zelf staat. backend/aimm/duiding/vraag.py kent hetzelfde teken. */
 const PUNT = "\u0001";
+/** De grens tussen twee cellen, los van een | dat in de tekst zelf staat. Ook dit teken kent backend/aimm/duiding/vraag.py. */
+const CEL = "\u0002";
 const alsPunt = (tekst: string) => `\n${PUNT} ${tekst.trim()}\n`;
 /** Of een punt eigen tekst heeft vóór wat eronder hangt; na een doorhaling kan die ontbreken. */
 function heeftTekst<K>(kinderen: K[], naam: (kind: K) => string | undefined, lees: (kind: K) => string) {
@@ -139,19 +141,19 @@ function heeftTekst<K>(kinderen: K[], naam: (kind: K) => string | undefined, lee
 /** De tekst van een tabelrij: een | alleen tussen cellen met tekst, dus niet aan een rand of naast een lege cel aan het eind. */
 const alsRij = (cellen: string[], tussen: string) =>
   cellen.slice(cellen.findIndex(c => c.trim()), cellen.findLastIndex(c => c.trim()) + 1).join(tussen);
-const zonderWit = (tekst: string) => tekst.replace(/[\s\u0001]+/g, " ");
+const zonderWit = (tekst: string) => tekst.replace(/[\s\u0001\u0002]+/g, " ");
 const regels = (tekst: string) => tekst.split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/^(?:\u0001 ?)+/, `${PUNT} `)).filter(Boolean);
 
 const BLOK = /^(?:p|h[1-6]|ul|ol|pre|blockquote|section|table)$/;
 /** De tekst die op het scherm staat, zonder opmaak, wat is doorgehaald en wat AIMM toevoegt. Een alinea, punt en cel staan op een eigen
-    regel, met een | tussen de cellen en PUNT vóór een punt. Hieraan toetst backend/aimm/duiding/vraag.py een citaat, zodat server en scherm één lezer delen. */
+    regel, met CEL tussen de cellen en PUNT vóór een punt. Hieraan toetst backend/aimm/duiding/vraag.py een citaat, zodat server en scherm één lezer delen. */
 function leestekst(boom: Boom) {
   const lees = ({ type, value = "", tagName = "", properties, children = [] }: Boom): string => {
     if (type === "text" || type === "raw") return zonderWit(value);
     if (tagName === DOORGEHAALD) return "";
     if (tagName === "br") return " ";
     if (tagName === "img") return zonderWit(String(properties?.alt ?? ""));
-    if (tagName === "tr") return `\n${alsRij(children.filter(k => k.tagName).map(lees), "\n|\n")}\n`;
+    if (tagName === "tr") return `\n${alsRij(children.filter(k => k.tagName).map(lees), `\n${CEL}\n`)}\n`;
     const tekst = children.map(lees).join("");
     if (tagName === "li") return heeftTekst(children, k => k.tagName, lees) ? alsPunt(tekst) : tekst;
     return BLOK.test(tagName) ? `\n${tekst}\n` : tekst;
@@ -248,7 +250,8 @@ export function geselecteerd(): Passage | null | undefined {
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
   const passage = passagetekst(gekozenDeel(bereik));
-  return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
+  // Een | alleen zegt niets; de server weigert het ook.
+  return /[^|\s]/.test(passage) ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
 
 /** Zet beide grenzen op de tekst die ik koos. Een selectie kan ook eindigen op een celrand, voorbij het antwoord, in een doorhaling of in

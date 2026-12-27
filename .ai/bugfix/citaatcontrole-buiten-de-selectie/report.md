@@ -107,3 +107,40 @@ Vanaf de vierde rij is de startversie zonder leesfout gemeten.
   punt, zoals al gebeurde bij een selectie vanaf het punt zelf.
 - Opgeslagen vragen en concepten zijn niet aangepast. Een oud onjuist citaat vraagt om opnieuw te citeren.
 - Alleen Chromium is beproefd. Naar een echte leesfout in een opgeslagen antwoord is niet gezocht.
+
+### Vervolgherstel: R1-F1
+
+**Keuze:** een citaat dat alleen uit `|` bestaat, vervalt altijd, ook als het antwoord dat teken letterlijk bevat. In een
+oud concept is het niet van een celscheiding te onderscheiden en het zegt niets.
+
+**Oorzaak.** Het eerste herstel veranderde alleen wat het scherm aanbiedt. De tekst waaraan de server toetst, schreef een
+celscheiding als gewone `|`. De server kon haar dus niet van antwoordtekst onderscheiden en aanvaardde `|`, `Marge |` en
+`| - 3% |` uit een oud concept nog steeds. Voor het streepje van een lijstpunt was dit in #236 al opgelost met een eigen
+teken; voor cellen niet.
+
+**Herstel.**
+
+- `leestekst` in `antwoord.tsx` markeert een celgrens met een eigen teken, `CEL`, zoals `PUNT` bij een lijstpunt.
+- `_staat_in` in `vraag.py` laat een `|` alleen als celgrens gelden tussen woorden op dezelfde regel. Aan een rand van een
+  regel telt alleen een `|` dat letterlijk in het antwoord staat. Een passage met een van beide tekens zelf wordt geweigerd.
+- Scherm en server laten een passage van alleen `|` vallen.
+
+**Bewijs.** Zelfde testomgeving, een geconstrueerd antwoord met ook letterlijke pijptekens in een alinea en een cel.
+
+| Proef | Uitkomst |
+|---|---|
+| Zestien foute passages, waaronder `\|`, `\| - 3% \|`, `Marge \|`, `\| 110`, een scheiding over twee rijen en de eigen tekens | Alle geweigerd |
+| Dertien juiste passages, waaronder `- 3%`, hele rijen, een lege middencel, `- \| 7%` en letterlijke `\|` | Alle aanvaard |
+| 170 verschillende citaten uit 568 willekeurige selecties | Alle aanvaard |
+| Alle zinnen uit de zinnenlijst van dit antwoord | Alle aanvaard |
+| Alleen het letterlijke `\|` geselecteerd | Niet aangeboden |
+| Concept met `Marge \|`, onderweg teruggezet naar de oude vorm | Voorvertoning en verzending weigeren; geen beurt erbij, concept gelijk |
+| Dezelfde passage opnieuw gekozen | 200 |
+
+`check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd.
+
+**Routes.** Voorvertoning en verzending delen `_staat_in`; beide zijn beproefd. Eigen selectie, zinnenlijst en *Vraag de
+tegenstem* delen `passagetekst`; Tegenstem is na dit vervolgherstel niet opnieuw beproefd.
+
+**Grens.** Een oud concept waarvan de losse `|` aan de rand toevallig ook letterlijk naast die woorden in het antwoord
+staat, wordt aanvaard: die passage staat er dan woordelijk.

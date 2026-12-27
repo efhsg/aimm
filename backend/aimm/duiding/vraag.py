@@ -163,18 +163,24 @@ def _in_getal(tekst, plek):
     return bool(_GROEP.match(tekst, plek) and _GROEPEN.search(tekst[:plek])) if plek >= 0 else False
 
 
-_PUNT = "\x01"  # waar in de gelezen tekst een lijstpunt begint; frontend/app/dialoog/antwoord.tsx zet het teken
+# Waar in de gelezen tekst een lijstpunt begint en waar een nieuwe cel in dezelfde rij; frontend/app/dialoog/antwoord.tsx zet de tekens.
+_PUNT, _CEL = "\x01", "\x02"
 
 
 def _staat_in(passage, tekst):
     """Of de passage woordelijk in de tekst van het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een
     streepje vooraan een regel staat zelf in de tekst of hoort bij een lijstpunt. Eén los punt vooraan heeft er in een citaat geen:
-    dat zou een minteken lijken."""
+    dat zou een minteken lijken. Een | tussen woorden staat zelf in de tekst of scheidt twee cellen; aan een rand van een regel telt alleen
+    een | uit de tekst, want een celscheiding is geen antwoordtekst. Alleen | zegt niets en is geen citaat."""
+    if _PUNT in passage or _CEL in passage or not passage.replace("|", "").strip():
+        return False
     regels = []
     for regel in passage.split("\n"):
-        punt = regel.startswith("- ") and regel[2:].strip()
-        if woorden := (punt or regel).split():
-            regels.append((rf"[-{_PUNT}]\s+" if punt else "") + r"\s+".join(map(re.escape, woorden)))
+        if woorden := regel.split():
+            delen = [rf"[|{_CEL}]" if w == "|" and 0 < i < len(woorden) - 1 else re.escape(w) for i, w in enumerate(woorden)]
+            if regel.startswith("- ") and len(woorden) > 1:
+                delen[0] = f"[-{_PUNT}]"
+            regels.append(r"\s+".join(delen))
     if regels:
         for plek in re.finditer(rf"(?=({r'\s+'.join(regels)}))", tekst):
             begin, eind = plek.span(1)
