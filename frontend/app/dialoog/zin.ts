@@ -8,9 +8,15 @@ export type Zindeel = { tekst: string; link?: Link; weg?: boolean };
 const knipper = new Intl.Segmenter("nl", { granularity: "sentence" });
 /** Een punt die bij een afkorting hoort, beëindigt de zin niet, ook niet vóór een hoofdletter. */
 const AFKORTING = /(?:(?<![\p{L}\p{N}])(?:\p{L}\.){2,}|(?<!\p{L})(?:bijv|ca|vs|nr|resp|incl|excl)\.)[^\S\n]+$/iu;
-/** De zinnen van een tekst. Een regeleinde begint altijd een nieuwe. */
-export const knipZinnen = (tekst: string) => [...knipper.segment(tekst)].reduce<string[]>((zinnen, { segment }) =>
-  AFKORTING.test(zinnen.at(-1) ?? "") ? [...zinnen.slice(0, -1), zinnen.at(-1) + segment] : [...zinnen, segment], []);
+/** Een absolute waarde, ook met spaties erin, zoals |a − b| of 2|a − b|: de strepen staan tegen de inhoud aan en niet tegen een woord erbuiten.
+    De servercontrole in backend/aimm/duiding/vraag.py kent dezelfde regel. \u0002 is de grens tussen twee cellen. */
+const FORMULE = /(?<![\p{L}_])\|(?!\s)[^|\u0002]+(?<!\s)\|(?![\p{L}\p{N}_])/gu;
+/** De formule waar deze plek middenin valt. */
+export const formuleRond = (tekst: string, plek: number) => [...tekst.matchAll(FORMULE)]
+  .map(f => ({ begin: f.index, eind: f.index + f[0].length })).find(f => f.begin < plek && plek < f.eind);
+/** De zinnen van een tekst. Een regeleinde begint een nieuwe. Midden in een formule of tegen de vorige tekst aan begint er geen. */
+export const knipZinnen = (tekst: string) => [...knipper.segment(tekst)].reduce<string[]>((zinnen, { segment, index }) =>
+  AFKORTING.test(zinnen.at(-1) ?? "") || /\S$/.test(zinnen.at(-1) ?? "") || formuleRond(tekst, index) ? [...zinnen.slice(0, -1), zinnen.at(-1) + segment] : [...zinnen, segment], []);
 
 const alsTekst = (delen: Zindeel[]) => delen.map(d => d.tekst).join("");
 /** De leesbare tekst, zonder nadruk maar met doorhalingen. Een regeleinde binnen een alinea beëindigt geen zin. */

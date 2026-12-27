@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
-import { eersteZin, knipZinnen, type Zindeel } from "./zin";
+import { eersteZin, formuleRond, knipZinnen, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door.
@@ -222,7 +222,7 @@ export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; 
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
+/** De geselecteerde passage uit één antwoord, tot hele woorden en formules aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
     zonder selectie in een antwoord, of als alles wat ik koos is doorgehaald. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
@@ -235,18 +235,23 @@ export function geselecteerd(): Passage | null | undefined {
   if (keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
-    let woord = begin.tekst.slice(0, begin.index).search(/\S*$/);
-    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) {
-      woord -= deel;
-      // Het teken kan vastzitten aan een woord, zoals bij letterlijke tildes.
-      woord = begin.tekst.slice(0, woord).search(/[\p{L}\p{N}_~]*$/u);
-    }
+    /** Het begin van het woord en van elke formule waar dat in valt; ook een teken ervoor kan in een formule uitkomen. */
+    const naarBegin = (plek: number, woord: RegExp): number => {
+      const nieuw = begin.tekst.slice(0, plek).search(woord), formule = formuleRond(begin.tekst, nieuw);
+      return formule ? naarBegin(formule.begin, /\S*$/) : nieuw;
+    };
+    let woord = naarBegin(begin.index, /\S*$/);
+    // Het teken kan vastzitten aan een woord of streep, zoals bij letterlijke tildes.
+    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));)
+      woord = naarBegin(woord - deel, /[\p{L}\p{N}_~|]*$/u);
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
   if (eind) {
     const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]+\d{3})+(?!\d)\S*)?(?:(?<=\d)\s+%)?`, "y");
-    rest.lastIndex = eind.index;
-    rest.exec(eind.tekst);
+    for (let grens: number | undefined = eind.index; grens !== undefined; grens = formuleRond(eind.tekst, rest.lastIndex)?.eind) {
+      rest.lastIndex = grens;
+      rest.exec(eind.tekst);
+    }
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
   const passage = alsCitaat(passagetekst(gekozenDeel(bereik)));
@@ -295,8 +300,8 @@ function van(knoop: Node) {
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
-// jaartal past daar niet in. Rond een doorhaling staan soms twee spaties; die tellen als één. De servercontrole in
-// backend/aimm/duiding/vraag.py volgt dezelfde regels.
+// jaartal past daar niet in. Wat een formule is, staat in zin.ts. Rond een doorhaling staan
+// soms twee spaties; die tellen als één. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
 const CODE = "[A-Z]{3}";
 const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
 const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]+\d{3})*`;
