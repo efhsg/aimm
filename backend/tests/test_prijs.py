@@ -609,11 +609,12 @@ def oudere_jaren(monkeypatch):
         gevraagd = {n for n, i in nummer.items() if any(i in url for url in gevraagd)}
 
         def reeks(uur):
-            aandeel = {"verslagen": esef, "voor_esef": voor_esef.jaarverslagen(kenmerken, esef, vindplaatsen, bestanden)}
+            aandeel = {"verslagen": esef, "voor_esef": voor_esef.jaarverslagen(kenmerken, esef, vindplaatsen, levering.bestanden)}
             return json.loads(json.dumps({"publicatiekeuze": normalisatie.PUBLICATIEKEUZE, "bevestigd": True, "opgehaald_op": f"2026-12-20T0{uur}:00:00+00:00",
                                           "per_aandeel": aandeel}))
 
-        return SimpleNamespace(bestanden=bestanden, reeks=reeks, gevraagd=gevraagd, nummer=nummer)
+        levering = SimpleNamespace(bestanden=bestanden, reeks=reeks, gevraagd=gevraagd, nummer=nummer)
+        return levering
     return haal
 
 
@@ -652,6 +653,7 @@ def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_
         storing = oudere_jaren(sinds="2022-03-12", **anders)
         storing.bestanden = {"ESEF-register": storing.bestanden["ESEF-register"], normalisatie.SEC_ZOEKFOUT: bestand("storing")}
         reeksen = {1: kort.reeks(1), 2: later.reeks(2), 3: storing.reeks(3)}
+        assert not voor_esef.bewezen(reeksen[3]["per_aandeel"]["voor_esef"])
         over = {3: reeksen[3], **{k: reeksen[k] for k, *_ in normalisatie.sec_bewijs(reeksen, 3)}}
         uit = [{b["bekend_op"] for b in historie.bekende_verslagen(normalisatie.prijsreeks(r, max(r))) if b["boekjaar"] == 2022}
                for r in ({1: reeksen[1], 2: reeksen[2]}, reeksen, over)]

@@ -28,3 +28,52 @@ leveringen de indieningsdag. Gebruik dezelfde testhulp voor alle varianten.
    leveringen blijft 11 maart 2023 bekend, ook na opruimen.
 3. Behoud de proef met een onleesbaar koppelverslag en de tegenproef met
    afwijkende bedragen. Verander geen productgedrag voor een fout in de test.
+
+## Reparatie
+
+**Oorzaak.** De testhulp `oudere_jaren` gaf de bestanden op twee plekken door: als attribuut van
+de levering en als variabele die `reeks` rechtstreeks las. Aanpassen binnen de verzameling werkte
+op beide, vervangen van de verzameling alleen op het attribuut.
+
+**Herstel**, alleen in `backend/tests/test_prijs.py`:
+
+- `reeks` leest de bestanden van de levering zelf (`levering.bestanden`). Aanpassen en vervangen werken nu allebei.
+- De proef eist dat de storingslevering de SEC-onderneming zelf niet bewijst. Leest de hulp ooit weer
+  de oude bestanden, dan faalt de proef.
+
+Productcode is niet gewijzigd.
+
+**Wat de derde levering leest**, gemeten bij de aanroep van `voor_esef.jaarverslagen`:
+
+| | Bestanden | Bewijst zelf de SEC-onderneming |
+|---|---|---|
+| Vóór | `0000000001-22-000001_htm.xml`, `ESEF-register`, `SEC-indieningen 1` | ja |
+| Na | `ESEF-register`, `SEC-zoekfout` | nee |
+
+In de tegenproef met afwijkende bedragen las de derde levering vóór herstel dezelfde drie bestanden,
+maar bewees zij de onderneming al niet. Na herstel leest ook zij alleen het register en de zoekfout.
+
+**Indieningsdag van het verslag over 2022, na herstel:**
+
+| Leveringen | Koppelverslag ontbreekt | Koppelverslag onleesbaar | Afwijkende bedragen |
+|---|---|---|---|
+| Elke levering alleen | open | open | open |
+| Eerste en tweede | 11 maart 2023 | 11 maart 2023 | open |
+| Alle drie | 11 maart 2023 | 11 maart 2023 | open |
+| Na opruimen | 11 maart 2023 | 11 maart 2023 | open |
+
+Opruimen bewaart nu alle drie de leveringen. Vóór herstel volstonden de tweede en derde, omdat de derde
+de koppeling zelf meebracht.
+
+**Vangt de proef nu wat zij miste?** Met een tijdelijke fout in `sec_bewijs`, waarbij alleen de nieuwste
+andere levering meetelt, slaagde de oude proef en faalt de herstelde. De fout zelf uit reviewronde 4 van 07l
+(een levering telt alleen als zij de onderneming zelf bewijst) deed beide proeven falen; de oude miste dus
+niet elke terugkeer.
+
+**Andere routes.** Dit was de enige plek in `backend/tests` die `bestanden` van een levering vervangt. De andere
+proeven met `oudere_jaren` passen de verzameling aan of vragen een nieuwe levering, en slagen ongewijzigd.
+
+**Controle.** `sh scripts/check.sh` slaagt: 473 backendtests en de TypeScript-controle.
+
+**Grens.** Dit bewijs gebruikt nagebouwde leveringen. De proef met echte leveringen staat in het verslag van
+07l en is niet herhaald, omdat het product gelijk bleef.
