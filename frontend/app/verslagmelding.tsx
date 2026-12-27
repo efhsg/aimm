@@ -13,10 +13,10 @@ export function Uitgesloten({ verslag, pagina = "" }: { verslag: Verslag; pagina
     <a href={`${pagina}#uitgesloten-${verslag.boekjaar}`}>Niet in de vergelijking</a>, met de reden.</> : null;
 }
 
-/** Wanneer het volgende jaarverslag wordt verwacht zolang de jaarcijfers actueel zijn. */
+/** Wanneer het volgende jaarverslag wordt verwacht zolang de jaarcijfers actueel zijn; volgt op de ophaaldatum. */
 export function Verslagverwachting({ verslag }: { verslag?: Verslag | null }) {
-  return verslag?.stand === "actueel" && <div>Jaarverslag over {verslag.boekjaar} verwacht uiterlijk
-    eind {verslag.uiterlijk}. Het kan eerder beschikbaar zijn.<Uitgesloten verslag={verslag}/></div>;
+  return verslag?.stand === "actueel" && <> · jaarverslag over {verslag.boekjaar} verwacht uiterlijk
+    eind {verslag.uiterlijk}{verslag.uitgesloten && "."}<Uitgesloten verslag={verslag}/></>;
 }
 
 /** Elke regel van de server op een eigen regel, ook in het cijferpakket. */

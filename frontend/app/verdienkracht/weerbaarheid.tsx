@@ -3,6 +3,8 @@ import type { Balanspost, Jaar, Rentedekking, Uitkomst, Verplichting, Weerbaarhe
 import { dag, groot, jarenreeks, klein, miljoen, percentage, perTekst, punt } from "./notatie";
 import { Herkomst } from "./herkomst";
 import { useBreedte } from "./grafieken";
+import { ontbreekt, Tegel } from "./kerncijfers";
+import { Dekkingstaven } from "./minigrafiek";
 import { Winstbron, miljoenbedrag } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
@@ -56,7 +58,7 @@ export function Weerbaarheidskaart({ w, grondslag }: { w: Weerbaarheid; grondsla
     <div className="card-b">
       <div className="muted">{jarenreeks(jaren.map(j => j.jaar))}, alle beschikbare jaren tot tien; de keuze voor 5 of 10 jaar geldt hier niet
         {nu.valuta && ` · miljoenen ${nu.valuta}`}</div>
-      <p className={eigen.antwoord}>{rentezin(w)} {kaszin(nu)}</p>
+      <p className={eigen.antwoord}>{openingszinnen(w)}</p>
       {alsTekst ? <ul>{jaren.map(j => <li key={j.jaar}>{jaarzin(j, w)}</li>)}</ul> : <>
         <Legenda w={w}/>
         <Beeld w={w}/>
@@ -66,6 +68,35 @@ export function Weerbaarheidskaart({ w, grondslag }: { w: Weerbaarheid; grondsla
     </div>
     <Bedragen w={w}/>
   </div>;
+}
+
+const openingszinnen = (w: Weerbaarheid) => `${rentezin(w)} ${kaszin(w.jaren.at(-1)!)}`;
+
+/** Waarom de rente een grens of benadering is, en daarmee de dekking. */
+const GRENSREDEN = {
+  financieringslasten: "het verslag meldt alleen de totale financieringslasten",
+  betaald: "op betaalde rente, want het verslag meldt geen brutorente",
+  onbewezen: "naast de rente staat in het verslag een eigen last van het bedrijf die ook rente kan zijn",
+  onderdeel: "de schuld is per bedrijfsonderdeel gemeld. Een deel van de rente kan daardoor al in de bedrijfslasten zitten",
+} as const;
+const grensreden = ({ dekking, rente }: Weerbaarjaar) => !dekking.grens ? undefined : rente.onbewezen ? GRENSREDEN.onbewezen
+  : rente.soort === "betaald" ? `≈ ${GRENSREDEN.betaald}` : rente.soort === "financieringslasten" ? GRENSREDEN.financieringslasten : GRENSREDEN.onderdeel;
+
+/** De bovenste rij van deze kaart in één tegel, met beide openingszinnen. Net als de kaart volgt zij de keuze voor 5 of 10 jaar niet. */
+export function Rentetegel({ w }: { w: Weerbaarheid }) {
+  const nu = w.jaren.at(-1)!;
+  const { dekking: d } = nu;
+  const verloop = w.jaren.filter(j => j.dekking.verlies || j.dekking.waarde != null).length > 1;
+  return <Tegel naam="Resultaat tegenover rente" periode={nu.jaar} link={["#weerbaarheid", "Rente en kas per jaar"]}
+    getal={d.verlies ? <span className={styles.ontbreekt}>Verlies</span> : d.waarde == null ? ontbreekt
+      : <strong>{d.grens && d.grens !== "ongeveer" ? <small>{WOORD[d.grens]}</small> : d.grens && WOORD[d.grens]}{verhouding(d)}×</strong>}
+    beeld={verloop && <Dekkingstaven jaren={w.jaren.map(({ jaar, dekking: { waarde, grens, verlies } }) => ({ jaar, waarde: waarde == null ? undefined : Number(waarde),
+      verlies, grens: grens === "minstens" || grens === "hoogstens" }))}
+      label={`Resultaat gedeeld door rente per jaar. ${w.jaren.map(j => `${j.jaar}: ${dekkingtekst(j.dekking, j.per_onderdeel) ?? "open"}${
+        j.dekking.grens === "ongeveer" ? ", geschat" : ""}`).join(". ")}.`}/>}
+    vergelijking={<>{d.reden && <>{groot(d.reden)}<br/></>}{openingszinnen(w)}</>}
+    status={[(d.verlies || d.waarde != null) && nu.resultaat.status === "afgeleid" && "Bedrijfsresultaat afgeleid volgens AIMM", grensreden(nu),
+      verloop && `${jarenreeks(w.jaren.map(j => j.jaar))}, alle beschikbare jaren`]}/>;
 }
 
 /** Het krapste jaar en nu, met de jaren die in de vergelijking ontbreken. */
@@ -353,10 +384,10 @@ function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?:
     jaren.filter(j => j.kort.reden === undefined && j.kort.leases_in_leningen || j.totaal.reden === undefined && j.totaal.leases_in_leningen)].map(r => r.map(j => j.jaar)) as [number[], number[]];
   const verdeeld = nu.kort.reden === undefined ? nu.kort.zeker.find(p => p.bewerking === "onderdelen") : undefined;
   const regels: ReactNode[] = [
-    lasten.length > 0 && `${jarenreeks(lasten)}: het verslag meldt alleen de totale financieringslasten. De rente is hoogstens zo hoog, de dekking dus minstens wat er staat.`,
-    betaald.length > 0 && `${jarenreeks(betaald)}: op betaalde rente, want het verslag meldt geen brutorente.`,
-    onbewezen.length > 0 && `${jarenreeks(onbewezen)}: naast de rente staat in het verslag een eigen last van het bedrijf die ook rente kan zijn. De rente is daarom minstens wat er staat, de dekking hoogstens.`,
-    onderdeel.length > 0 && `${jarenreeks(onderdeel.map(j => j.jaar))}: de schuld is per bedrijfsonderdeel gemeld. Een deel van de rente kan daardoor al in de bedrijfslasten zitten. Boven 1 is de dekking dus hoogstens wat er staat, onder 1 minstens. Bij een verlies staat niet vast of er vóór die rente ook verlies was.`,
+    lasten.length > 0 && `${jarenreeks(lasten)}: ${GRENSREDEN.financieringslasten}. De rente is hoogstens zo hoog, de dekking dus minstens wat er staat.`,
+    betaald.length > 0 && `${jarenreeks(betaald)}: ${GRENSREDEN.betaald}.`,
+    onbewezen.length > 0 && `${jarenreeks(onbewezen)}: ${GRENSREDEN.onbewezen}. De rente is daarom minstens wat er staat, de dekking hoogstens.`,
+    onderdeel.length > 0 && `${jarenreeks(onderdeel.map(j => j.jaar))}: ${GRENSREDEN.onderdeel}. Boven 1 is de dekking dus hoogstens wat er staat, onder 1 minstens. Bij een verlies staat niet vast of er vóór die rente ook verlies was.`,
     verdeeld && `Van de ${miljoen(verdeeld.waarde)} aan kortlopende leningen in ${nu.jaar} hoort ${verdeeld.feiten.map(f => `${miljoen(f.waarde)} bij ${f.onderdeel}`).join(" en ")}. Tegenover de schuld van een financieringsbedrijf staan leningen aan klanten.`,
     jaren.some(j => j.kort.reden === undefined && !vast(j.kort)) && `Binnen een jaar en totaal: minstens is wat zeker aan geldgevers, verhuurders en andere financiers betaald moet worden. Hoogstens telt ook posten mee die financiering kunnen bevatten. Handelsschulden en derivaten met een eigen post tellen niet mee.`,
     afgeleid.length > 0 && `Bedrijfsresultaat over ${jarenreeks(afgeleid)}: afgeleid volgens AIMM.`,

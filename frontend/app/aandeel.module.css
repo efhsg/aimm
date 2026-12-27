@@ -12,7 +12,7 @@
 .tabbladen {
   display: flex;
   gap: var(--s2);
-  margin-bottom: var(--s4);
+  margin-bottom: var(--s3);
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
 }
@@ -44,12 +44,34 @@
   outline-offset: -3px;
 }
 
+/* Naam en notering links, de knoppen rechts; past dat niet, dan staan de knoppen eronder. */
+.koprij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.koprij :is(h1, p) {
+  margin: 0;
+}
+
 .kopknoppen {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--s2);
-  margin-bottom: var(--s3);
+}
+
+/* De open lijst van Vergelijk met… ligt over de pagina, zodat de kop zijn vorm houdt. */
+@media (min-width: 801px) {
+  .kopknoppen details > :is(ul, p) {
+    position: absolute;
+    right: 0;
+    z-index: 2;
+  }
 }
 
 .pakket {

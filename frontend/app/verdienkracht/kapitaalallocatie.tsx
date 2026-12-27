@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import type { Aandeelhoudersbron, Aandeelhoudersjaar, Kapitaalallocatie as Allocatie, Uitkomst } from "./model";
 import { useBreedte } from "./grafieken";
 import { groeitekst } from "./groei";
-import { dagen, gemeld, klein, metTeken, miljoen, percentage, perTekst } from "./notatie";
+import { ontbreekt, Tegel } from "./kerncijfers";
+import { Groeistaven } from "./minigrafiek";
+import { dagen, gemeld, klein, lengtetekst, metTeken, miljoen, percentage, perTekst } from "./notatie";
 import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
@@ -27,7 +29,7 @@ export function Kapitaalallocatie({ analyse, periode }: Uitkomst & { periode: nu
         <Vaststelling p={compleet}/>
         <Verloop p={compleet}/>
         <p className={styles.allocatienoot}><strong>Let op:</strong> {compleet.voorbehoud.join(" ")}</p>
-        <p className="muted">{herkomstregel(analyse, compleet)}</p>
+        <p className="muted">{AANTAL}: {herkomstregel(analyse, compleet)}</p>
       </> : <><div className={styles.ontbreekt}>Ontbreekt</div><p>{p.reden}</p></>}
     </div>
     {compleet && <Bedragen analyse={analyse} p={compleet}/>}
@@ -79,12 +81,12 @@ function Keten({ p: { keten, jaren, voorbehoud } }: { p: Compleet }) {
   const [begin, eind] = [jaren[0]!, jaren.at(-1)!];
   const rijen = [
     { naam: "Winst van het bedrijf", begrip: `Groei van de winst voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`,
-      uit: [begin.jaar, eind.jaar].map(jaar => ["aandeelhouder", `Winst voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`, jaar] as const), daling: (w ?? 0) < 0, bij: [`voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`,
+      uit: [begin.jaar, eind.jaar].map(jaar => ["aandeelhouder", winstnaam(keten), jaar] as const), daling: (w ?? 0) < 0, bij: [`voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`,
       moederwinst && `voor alle aandeelhouders van de moeder: ${groeitekst(moederwinst) ?? moederwinst.woorden ?? "open"}`],
       van: 0, tot: w, tekst: groeitekst(winst) ?? winst.woorden ?? "open", soort: "" },
     // Het eigen teken: door afronding kan een kleine stijging op de schaal net omlaag wijzen.
     { naam: "Mijn deel per aandeel", daling: Number(deel.groei) < 0, bij: [`aantal aandelen ${aantaltekst(begin)} → ${aantaltekst(eind)} miljoen${
-      deel.aantal != null && !deel.onbeslist ? `, ${circa(deel)}${verandering(deel.aantal)}` : ""}`],
+      aantalverandering(deel) ? `, ${aantalverandering(deel)}` : ""}`],
       van: w ?? 0, tot: reden || deel.onbeslist ? undefined : e, soort: styles.ketendeel,
       tekst: deeltekst(keten) ?? "open" },
     { naam: "Winst per aandeel", begrip: "Groei van de winst per aandeel", uit: [["groei", "Winst per aandeel", begin.jaar], ["groei", "Winst per aandeel", eind.jaar]] as const, daling: (e ?? 0) < 0, bij: ["de uitkomst"], van: 0, tot: e, tekst: groeitekst(per_aandeel) ?? per_aandeel.woorden ?? "open", soort: "" },
@@ -112,18 +114,45 @@ function Keten({ p: { keten, jaren, voorbehoud } }: { p: Compleet }) {
 }
 
 /** Eén conclusie; blijft zij open, dan de reden met het verschil in groei. */
-function Vaststelling({ p: { keten, conclusie: [voor, kern, na] } }: { p: Compleet }) {
-  return <p>{voor && `${voor} `}<strong>{kern}</strong>{na && `${na.startsWith(",") ? "" : " "}${na}`}
-    {keten.reden && ` ${keten.reden}`}{keten.verschil && ` De groei van de winst per aandeel ligt ${percentage(Math.abs(Number(keten.verschil)))} procentpunt ${
-      Number(keten.verschil) < 0 ? "lager" : "hoger"} dan die van de winst.`}</p>;
+function Vaststelling({ p }: { p: Compleet }) {
+  const [voor, kern, na] = conclusiedelen(p);
+  return <p>{voor}<strong>{kern}</strong>{na}</p>;
 }
+const conclusiedelen = ({ keten, conclusie: [voor, kern, na] }: Compleet) => [voor && `${voor} `, kern, [
+  na && `${na.startsWith(",") ? "" : " "}${na}`, keten.reden && ` ${keten.reden}`,
+  keten.verschil && ` De groei van de winst per aandeel ligt ${percentage(Math.abs(Number(keten.verschil)))} procentpunt ${
+    Number(keten.verschil) < 0 ? "lager" : "hoger"} dan die van de winst.`].filter(Boolean).join("")] as const;
+
+/** Deze kaart in één tegel: de groei per aandeel tegenover die van het bedrijf, met de conclusie en de herkomst van de kaart. */
+export function Aandeelhouderstegel({ analyse, periode }: Uitkomst & { periode: number }) {
+  const p = analyse.kapitaalallocatie?.perioden[periode];
+  if (!p) return null;
+  const vast = { naam: "Winst per aandeel", link: ["#aandeelhouder", "Groei per aandeel"] as [string, string], periode: p.van != null && `${p.van} → ${p.tot}` };
+  if (!p.keten) return <Tegel {...vast} getal={ontbreekt} vergelijking={p.reden} status={[]}/>;
+  const compleet = p as Compleet;
+  const { winst, per_aandeel, deel } = compleet.keten;
+  const [bedrijf, aandeel] = [groeitekst(winst), groeitekst(per_aandeel)];
+  const aantal = aantalverandering(deel), herkomst = herkomstregel(analyse, compleet);
+  const lengte = winst.lengte ?? per_aandeel.lengte;
+  return <Tegel {...vast} getal={aandeel ? <strong>{aandeel}</strong> : <span className={styles.ontbreekt}>{per_aandeel.woorden ?? "open"}</span>}
+    beeld={bedrijf && aandeel && <Groeistaven label={`Groei van ${p.van} naar ${p.tot} vanaf dezelfde nullijn. ${winstnaam(compleet.keten)}: ${bedrijf}. Winst per aandeel: ${aandeel}.`}
+      staven={[["het bedrijf", Number(winst.groei), bedrijf], ["per aandeel", Number(per_aandeel.groei), aandeel]]}/>}
+    vergelijking={conclusiedelen(compleet).join("")}
+    status={[...aantal ? [`${AANTAL} ${aantal}`, herkomst] : [`${AANTAL}: ${herkomst}`],
+      lengte && `beperkt vergelijkbaar: ${lengtetekst(compleet.van, compleet.tot, lengte)}`]}/>;
+}
+
+const AANTAL = "Aantal aandelen";
+const winstnaam = ({ soort }: Compleet["keten"]) => `Winst voor ${soort === "gewoon" ? "gewone " : ""}aandeelhouders`;
+/** De verandering van het aantal aandelen, of niets als zij niet vaststaat. */
+const aantalverandering = (deel: Compleet["keten"]["deel"]) => deel.aantal != null && !deel.onbeslist ? `${circa(deel)}${verandering(deel.aantal)}` : undefined;
 
 /** De bron van het aantal aandelen, in één regel. */
 function herkomstregel(analyse: Uitkomst["analyse"], { methode, jaren, keten }: Compleet) {
   const splitsing = jaren.some(j => analyse.groei?.winst_per_aandeel[j.jaar]?.splitsingen?.length);
   const status = methode === "gemeld" ? "gemeld" : jaren.some(j => j.aantal.grens) ? "hoogstens (≤), afgeleid" : `${jaren.some(j => j.aantal.onzeker) ? "≈ " : ""}afgeleid`;
   const afgerond = keten.winst.geschat || keten.per_aandeel.geschat || jaren.some(j => j.aantal.ruim || j.deel.ruim);
-  return [`Aantal aandelen: ${status}${splitsing ? ", omgerekend voor de splitsing" : ""}, gemiddeld over het jaar`,
+  return [`${status}${splitsing ? ", omgerekend voor de splitsing" : ""}, gemiddeld over het jaar`,
     afgerond && `≈ ${jaren.some(j => j.aantal.onzeker) ? "ook " : ""}door afronding in het verslag`].filter(Boolean).join(" · ");
 }
 

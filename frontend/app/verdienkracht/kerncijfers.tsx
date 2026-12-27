@@ -19,8 +19,9 @@ export type Tegelinhoud = {
   status: Delen; link?: [string, string];
 };
 
-/** Bovenaan: per kerncijfer het getal, zijn verloop, één vergelijking, één statusregel en de kaart met het verloop. */
-export function Kerncijfers({ cijfers, reeks, voorbehoud }: { cijfers: Periodecijfers; reeks: Jaar[];
+/** Bovenaan: per kerncijfer het getal, zijn verloop, één vergelijking, één statusregel en de kaart met het verloop.
+    `children`: de tegels die een andere kaart samenvatten. */
+export function Kerncijfers({ cijfers, reeks, voorbehoud, children }: { children?: ReactNode; cijfers: Periodecijfers; reeks: Jaar[];
   /** Of de kaart van het rendement een voorbehoud toont. */
   voorbehoud: boolean;
 }) {
@@ -28,7 +29,7 @@ export function Kerncijfers({ cijfers, reeks, voorbehoud }: { cijfers: Periodeci
   const alsTekst = useTekstvorm();
   const [eerste, laatste] = cijfers.jaren;
   return <>{cijfers.ontbrekend.map(m => <Melding key={m.invoer} soort="info" kop="Ontbreekt.">{m.tekst}</Melding>)}
-  <ul className={styles.kerncijfers} aria-label={`Kerncijfers ${eerste}–${laatste}`}>
+  <div className={styles.tegelvak}><ul className={`${styles.kerncijfers} ${styles.brede}`} id="kerncijfers" aria-label={`Kerncijfers ${eerste}–${laatste}`}>
     <Kengetal naam="Operationele marge" cijfer={marge} waarden={cijfers.ontleding.maten.marge.waarden} reeks={reeks}
       link={["#marge", "Marge per jaar"]}
       bij={marge.voorbehoud && `voorbehoud ${jarenreeks(marge.voorbehoud.jaren)}: ${marge.voorbehoud.tekst}`}/>
@@ -36,7 +37,8 @@ export function Kerncijfers({ cijfers, reeks, voorbehoud }: { cijfers: Periodeci
       link={["#rendement", "Rendement per jaar"]} bij={voorbehoud && `voorbehoud, zie ${alsTekst ? "‘Let op’ hieronder" : "de kaart"}`}/>
     <KasPerWinst kas={cijfers.kas_per_winst} reeks={reeks}/>
     <KasNaLeases vrij={cijfers.kas_na_leases} reeks={reeks}/>
-  </ul></>;
+    {children}
+  </ul></div></>;
 }
 
 export function Tegel({ naam, periode, getal, beeld, vergelijking, status, link, kenmerk }: Tegelinhoud & {
@@ -53,8 +55,8 @@ export function Tegel({ naam, periode, getal, beeld, vergelijking, status, link,
   return <li className="card" {...kenmerk}>
     <span className={`muted ${styles.tegelkop}`} data-naam=""><span>{naam}</span><span>{periode}</span></span>
     {getal}
-    {beeld}
-    {vergelijking && <span>{vergelijking}</span>}
+    {beeld && <div className={styles.tegelbeeld}>{beeld}</div>}
+    {vergelijking && <span className={styles.tegelzin}>{vergelijking}</span>}
     {regel && <small className={`muted ${styles.tegelstatus}`}>{regel}</small>}
     {/* Via Next, anders werkt de terugknop van de browser niet meer tussen de tabbladen. */}
     {link && <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>}
