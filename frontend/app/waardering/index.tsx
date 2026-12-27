@@ -1,6 +1,6 @@
-import { useId } from "react";
 import { Melding } from "../melding";
 import { dag, klein, opsomming, ophaaldatum, perAandeel } from "../verdienkracht/notatie";
+import { Berekeningkeuze } from "./bewaard";
 import type { Waarderingsstand } from "./gegevens";
 import { Formulier, Keuze, Veldje } from "./invoer";
 import { OORDELEN, PADEN, PADNAMEN, verschillen, type Basis, type Invoer, type Pad, type Uitkomst } from "./model";
@@ -11,7 +11,6 @@ import styles from "./waardering.module.css";
     Alle uitkomsten komen uit de analyse; deze kaart toont ze en legt de invoer vast. */
 export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   const { concept: c, uitkomst: u, bewaard } = w;
-  const keuze = useId();
   // Bij een bank of verzekeraar past deze berekening niet; dan is er geen kaart.
   if (w.reden && !c && !bewaard.length) return null;
   if (!c) return w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt.">{w.fout}</Melding></div></div> : null;
@@ -21,11 +20,8 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   return <div className="card" id="waardering">
     <div className="card-h"><h2>Is de koers verdedigbaar?</h2>
       <div className={styles.knoppen}>
-        {bewaard.length > 0 && <><label htmlFor={keuze} className="visually-hidden">Bewaarde berekening</label>
-          <select id={keuze} value={c.van ?? ""} disabled={!!w.bezig} onChange={e => { if (e.target.value && weggooien(c.gewijzigd)) w.open(Number(e.target.value)); }}>
-            {c.van === undefined && <option value="">Nieuwe berekening</option>}
-            {bewaard.map(b => <option key={b.id} value={b.id}>{ophaaldatum(b.bewaard_op, "short")} · {b.naam || (b.soort === "eigen" ? "eigen verwachting" : "rekenproef")}</option>)}
-          </select></>}
+        {bewaard.length > 0 && <Berekeningkeuze titel={`Bewaarde berekeningen (${bewaard.length})`} bewaard={bewaard} gekozen={c.van} bezig={!!w.bezig}
+          kies={id => { if (id !== undefined && weggooien(c.gewijzigd)) w.open(id); }}/>}
         {(c.van !== undefined || c.gewijzigd) && w.nu && <button type="button" onClick={() => { if (weggooien(c.gewijzigd)) w.begin(); }}>Nieuwe berekening</button>}
         <Bewaarknop w={w}/>
       </div></div>
