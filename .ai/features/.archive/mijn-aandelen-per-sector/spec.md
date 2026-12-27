@@ -1,6 +1,6 @@
 # Mijn aandelen per sector
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -14,18 +14,18 @@ GICS is de sectorindeling van MSCI en S&P. AIMM ontvangt haar al via EODHD, voor
 Amerikaanse ondernemingen. Mijn aandelen toont de namen letterlijk en neemt de sector over zonder
 de combinatie met de industriegroep te toetsen. De indeling helpt zoeken en is
 geen oordeel: dezelfde industrie bewijst niet dat twee ondernemingen vergelijkbaar zijn.
-Volg het [ontwerp](../../../docs/ontwerp/design.md).
+Volg het [ontwerp](../../../../docs/ontwerp/design.md).
 
 ## Schermontwerp
 
 De voorbeelden zijn te bekijken op het [canvas](https://claude.ai/artifact/FqT42USXPSDumPaxUqjDXG) en staan ook in de repository:
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-per-sector/lijst.html): één kaart met een kop per sector en een kolom Industrie.
-- [Telefoon](../../../docs/ontwerp/mijn-aandelen-per-sector/telefoon.html): de industrie staat voluit onder het aandeel.
-- [Onzeker en herkomst](../../../docs/ontwerp/mijn-aandelen-per-sector/onzeker-en-herkomst.html): de reden staat op de plek van
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-per-sector/lijst.html): één kaart met een kop per sector en een kolom Industrie.
+- [Telefoon](../../../../docs/ontwerp/mijn-aandelen-per-sector/telefoon.html): de industrie staat voluit onder het aandeel.
+- [Onzeker en herkomst](../../../../docs/ontwerp/mijn-aandelen-per-sector/onzeker-en-herkomst.html): de reden staat op de plek van
   de industrie. **Herkomst per aandeel** staat onderaan en is ingeklapt. Het voorbeeld waarin
   Voorbeeld NV wegens de industriegroep onder “Sector nog onbekend” staat, vervalt.
-- [Variant met verdeling](../../../docs/ontwerp/mijn-aandelen-per-sector/variant-verdeling.html): alleen ter keuze, geen onderdeel van deze stap.
+- [Variant met verdeling](../../../../docs/ontwerp/mijn-aandelen-per-sector/variant-verdeling.html): alleen ter keuze, geen onderdeel van deze stap.
 
 ## Bronproef
 

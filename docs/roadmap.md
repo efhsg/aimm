@@ -83,7 +83,7 @@ zoals bij ASML in 2012, blijft zij afgekapt.
 
 [07l · Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) staat live. De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt voor Shell over vijf jaar de overgang van −2,78 naar 3,00 USD. Bij verlies is koers/winst niet zinvol.
 
-[Mijn aandelen per sector](../.ai/features/mijn-aandelen-per-sector/spec.md) is gereviewd en geaccepteerd voor de bouw.
+[Mijn aandelen per sector](../.ai/features/.archive/mijn-aandelen-per-sector/spec.md) is gereviewd en geaccepteerd voor de bouw.
 De broncache bevat de GICS-sector en industrie voor 12 van de 13 aandelen.
 
 ## Volgorde
