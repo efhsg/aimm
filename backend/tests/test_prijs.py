@@ -14,11 +14,13 @@ from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
 from aimm.analyse.prijs import _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import historie, koersreeks, per_aandeel, wissel
+from aimm.normalisatie import historie, koersreeks, per_aandeel, voor_esef, wissel
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
 from aimm.normalisatie.ondernemingen import tussentijds
+from aimm.ophalen import haal_aanvulling, sec
+from aimm.ophalen.web import Antwoord
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
 ISIN = "GB00BP6MXD84"
@@ -528,6 +530,18 @@ def test_de_twaalfmaandswinst_en_de_koers_staan_op_de_aandelenbasis_van_het_beri
     assert winst or "30 juli 2026" in uit["reden"]
 
 
+def instantie(*opgaven):
+    begrippen = {"per_aandeel": ("DilutedEarningsLossPerShare", "p"), "winst": ("ProfitLoss", "u")}
+    return Bronbestand(NU, ("""<x xmlns="http://www.xbrl.org/2003/instance" xmlns:i="http://xbrl.ifrs.org/taxonomy/2025-03-27/ifrs-full"
+        xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:xbrli="http://www.xbrl.org/2003/instance">
+        <unit id="u"><measure>iso4217:USD</measure></unit><unit id="p"><divide><unitNumerator><measure>iso4217:USD</measure></unitNumerator>
+        <unitDenominator><measure>xbrli:shares</measure></unitDenominator></divide></unit>""" + "".join(
+        f"""<context id="c{n}"><entity><identifier scheme="http://www.sec.gov/CIK">0000000001</identifier></entity>
+            <period><startDate>{start}</startDate><endDate>{eind}</endDate></period></context>
+            <i:{begrippen[wat][0]} contextRef="c{n}" unitRef="{begrippen[wat][1]}" decimals="2">{waarde}</i:{begrippen[wat][0]}>"""
+        for n, (wat, start, eind, waarde) in enumerate(opgaven)) + "</x>").encode())
+
+
 @pytest.mark.parametrize("jaarverslag_sec, stand", [
     ({"per_aandeel": "3.00", "winst": "18119"}, "gevonden"),
     ({"per_aandeel": "3.01", "winst": "18119"}, "koppeling"),
@@ -536,18 +550,6 @@ def test_de_twaalfmaandswinst_en_de_koers_staan_op_de_aandelenbasis_van_het_beri
     (None, "koppeling"),
 ])
 def test_een_sec_bericht_telt_bij_esef_alleen_na_een_gelijk_jaarverslag(jaarverslag_sec, stand):
-    begrippen = {"per_aandeel": ("DilutedEarningsLossPerShare", "p"), "winst": ("ProfitLoss", "u")}
-
-    def instantie(*opgaven):
-        return Bronbestand(NU, ("""<x xmlns="http://www.xbrl.org/2003/instance" xmlns:i="http://xbrl.ifrs.org/taxonomy/2025-03-27/ifrs-full"
-            xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:xbrli="http://www.xbrl.org/2003/instance">
-            <unit id="u"><measure>iso4217:USD</measure></unit><unit id="p"><divide><unitNumerator><measure>iso4217:USD</measure></unitNumerator>
-            <unitDenominator><measure>xbrli:shares</measure></unitDenominator></divide></unit>""" + "".join(
-            f"""<context id="c{n}"><entity><identifier scheme="http://www.sec.gov/CIK">0000000001</identifier></entity>
-                <period><startDate>{start}</startDate><endDate>{eind}</endDate></period></context>
-                <i:{begrippen[wat][0]} contextRef="c{n}" unitRef="{begrippen[wat][1]}" decimals="2">{waarde}</i:{begrippen[wat][0]}>"""
-            for n, (wat, start, eind, waarde) in enumerate(opgaven)) + "</x>").encode())
-
     boekjaar = "2025-01-01", "2025-12-31"
     lijst = [("b", "6-K", "2026-07-30", "2026-06-30")] + [("j", "20-F", "2026-03-12", "2025-12-31")] * bool(jaarverslag_sec)
     bestanden = {
@@ -561,6 +563,117 @@ def test_een_sec_bericht_telt_bij_esef_alleen_na_een_gelijk_jaarverslag(jaarvers
     vindplaatsen = {"esef": SimpleNamespace(ids={(*boekjaar, "USD", "ifrs-full:ProfitLoss"): (None, "18119")})}
     uit = tussentijds.esef(SimpleNamespace(cik=1), winst, vindplaatsen, bestanden)
     assert (uit["stand"], "lopend" in uit) == (stand, stand == "gevonden"), uit
+
+
+WINST = {2017: ("1", "10"), 2018: ("2", "20"), 2019: ("3", "30"), 2020: ("4", "40"), 2021: ("5", "50")}
+
+
+@pytest.fixture
+def oudere_jaren(monkeypatch):
+    """Haalt SEC-jaarverslagen over 2018, 2019 en 2020 op, met `correctie` ook een 20-F/A over 2020, en weegt ze naast een ESEF-verslag over 2021."""
+    velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
+    nummer = {jaar: f"0000000001-{jaar - 1999}-000001" for jaar in (2018, 2019, 2020, 2021, 2022)} | {"correctie": "0000000001-21-000002"}
+
+    def lijst(*namen):
+        return dict(zip(velden, zip(*((nummer[n], "20-F", f"{n + 1}-03-11", f"{n}-12-31", 1, "", 1) if n != "correctie" else
+                                      (nummer[n], "20-F/A", "2021-06-01", "2020-12-31", 1, "", 1) for n in namen))))
+
+    def verslag(naam, correctie):
+        jaar, winst = (2020, WINST | {2020: correctie}) if naam == "correctie" else (naam, WINST)
+        return instantie(*((wat, f"{j}-01-01", f"{j}-12-31", w) for j in (jaar, jaar - 1) for wat, w in zip(("per_aandeel", "winst"), winst[j]))).inhoud
+
+    def haal(correctie=None, vergelijking=WINST[2020], sinds=None, zonder=(), nieuw=()):
+        ouder = "CIK0000000001-submissions-001.json"
+        recent = [*nieuw, 2021, 2020, *(["correctie"] if correctie else [])]
+        bron = {"submissions/CIK0000000001.json": json.dumps({"filings": {"recent": lijst(*recent), "files": [{"name": ouder, "filingTo": "2020-12-31"}]}}).encode(),
+                f"submissions/{ouder}": json.dumps(lijst(2019, 2018)).encode()}
+        for naam in (*recent, 2019, 2018):
+            pad = f"/Archives/edgar/data/1/{nummer[naam].replace('-', '')}/"
+            if naam not in zonder:
+                bron |= {f"{pad}{nummer[naam]}-index.htm": f'<a href="{pad}x_htm.xml">x</a>'.encode(), f"{pad}x_htm.xml": verslag(naam, correctie)}
+        gevraagd = []
+        monkeypatch.setattr(sec, "haal", lambda url, *_, **__: gevraagd.append(url) or Antwoord(NU, next((i for naam, i in bron.items() if url.endswith(naam)), None)))
+        monkeypatch.setattr(sec.time, "sleep", lambda _: None)
+        kenmerken = SimpleNamespace(cik=1, lei="L", fout=None, model="bank")
+        bestanden, opgevraagd = {"ESEF-register": bestand({"data": [{"attributes": {"period_end": "2021-12-31"}}]})}, []
+        while bronnen := normalisatie.sec_bronnen(kenmerken, bestanden, opgevraagd, sinds):
+            for naam, wat in bronnen.items():
+                opgevraagd.append(naam)
+                bestanden.update(haal_aanvulling(naam, wat))
+        winst = WINST | {2020: vergelijking}
+        jaren = [{"jaar": j, "eind": f"{j}-12-31", "bedragen": {"alle": {
+            "waarde": winst[j][0], "feit": {"begrip": "ifrs-full:DilutedEarningsLossPerShare"}}}} for j in (2021, 2020)]
+        esef = [{"boekjaar": 2021, "eind": "2021-12-31", "versies": [
+            {"valuta": "USD", "voortgezet": False, "referentie": "esef", "bekend_op": "2022-03-15", "jaren": jaren}]}]
+        vindplaatsen = {"esef": SimpleNamespace(ids={(f"{j}-01-01", f"{j}-12-31", "USD", "ifrs-full:ProfitLoss"): (None, winst[j][1]) for j in (2021, 2020)})}
+        gevraagd = {n for n, i in nummer.items() if any(i in url for url in gevraagd)}
+
+        def reeks(uur):
+            aandeel = {"verslagen": esef, "voor_esef": voor_esef.jaarverslagen(kenmerken, esef, vindplaatsen, bestanden)}
+            return json.loads(json.dumps({"publicatiekeuze": normalisatie.PUBLICATIEKEUZE, "bevestigd": True, "opgehaald_op": f"2026-12-20T0{uur}:00:00+00:00",
+                                          "per_aandeel": aandeel}))
+
+        return SimpleNamespace(bestanden=bestanden, reeks=reeks, gevraagd=gevraagd, nummer=nummer)
+    return haal
+
+
+def oudere_winst(*reeksen):
+    """Per boekjaar vóór ESEF de winst bij de laatste levering, met de eerdere leveringen als aanvulling, of waarom die openstaat."""
+    reeks = normalisatie.prijsreeks(dict(enumerate(reeksen)), len(reeksen) - 1)
+    return {j["jaar"]: j.get("reden") or j["bedragen"]["alle"].get("reden") or j["bedragen"]["alle"]["waarde"]
+            for j in historie.jaarwinsten(reeks, {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-20"}) if j["jaar"] < 2021}
+
+
+def test_oudere_sec_jaarverslagen_komen_mee_en_een_onleesbaar_jaar_raakt_alleen_zichzelf(oudere_jaren):
+    """Van de bronvraag tot de jaren die tellen. Een fout bij de SEC houdt de levering niet tegen en valt daardoor niet op."""
+    levering = oudere_jaren()
+    heel = levering.reeks(1)
+    assert oudere_winst(heel) == {2018: "2", 2019: "3", 2020: "4"}
+    levering.bestanden[f"{levering.nummer[2018]}_htm.xml"] = bestand("onleesbaar")
+    assert "onleesbaar" in oudere_winst(levering.reeks(2))[2018]
+    assert oudere_winst(heel, levering.reeks(2)) == oudere_winst(heel)
+    # Een koers vanaf eind 2020 begint met de winst over 2019.
+    assert oudere_jaren(sinds="2020-12-24").gevraagd == {2019, 2020}
+
+
+def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_bestanden(oudere_jaren):
+    def bekend(levering):
+        jaren = historie.jaarwinsten(normalisatie.prijsreeks({1: levering.reeks(1)}, 1), {}, {"soort": "beurs"}, [], {"lijst": [], "tot": "2026-12-20"})
+        return next(j["bekend"]["op"] for j in jaren if j["jaar"] == 2021)
+
+    kort = oudere_jaren(sinds="2022-03-12")
+    assert (kort.gevraagd, bekend(kort)) == ({2021}, "2022-03-11")
+    # Een later verslag telt ook mee als het koppelverslag bij het verversen ontbreekt of onleesbaar is, zolang het nog op ESEF aansluit.
+    def ververst(onleesbaar=False, **anders):
+        later = oudere_jaren(sinds="2022-03-12", nieuw=(2022,), zonder=(2021, 2022), **anders)
+        if onleesbaar:
+            later.bestanden[f"{later.nummer[2021]}_htm.xml"] = bestand("onleesbaar")
+        # Daarna is de SEC onbereikbaar: die levering wordt de gekozen, en de eerste twee bewijzen de dag alleen samen. Ook na opruimen.
+        storing = oudere_jaren(sinds="2022-03-12", **anders)
+        storing.bestanden = {"ESEF-register": storing.bestanden["ESEF-register"], normalisatie.SEC_ZOEKFOUT: bestand("storing")}
+        reeksen = {1: kort.reeks(1), 2: later.reeks(2), 3: storing.reeks(3)}
+        over = {3: reeksen[3], **{k: reeksen[k] for k, *_ in normalisatie.sec_bewijs(reeksen, 3)}}
+        uit = [{b["bekend_op"] for b in historie.bekende_verslagen(normalisatie.prijsreeks(r, max(r))) if b["boekjaar"] == 2022}
+               for r in ({1: reeksen[1], 2: reeksen[2]}, reeksen, over)]
+        assert uit[0] == uit[1] == uit[2]
+        return uit[0]
+
+    assert ververst() == ververst(onleesbaar=True) == {"2023-03-11"}
+    assert ververst(vergelijking=("4", "39")) == set()
+    # Een andere winst over hetzelfde boekjaar bewijst de onderneming niet; dan telt alleen de dag uit ESEF.
+    assert bekend(oudere_jaren(sinds="2022-03-12", vergelijking=("4", "39"))) == "2022-03-15"
+
+
+def test_een_storing_brengt_een_weersproken_ouder_bedrag_niet_terug(oudere_jaren):
+    eerder = oudere_jaren().reeks(1)
+    # Het ESEF-verslag meldt nu een andere winst over 2020; van de SEC ontbreken intussen oudere bestanden, of ook dat over 2020 zelf.
+    for zonder in ((2018, 2019), (2018, 2019, 2020)):
+        assert "meldt een andere winst" in oudere_winst(eerder, oudere_jaren(vergelijking=("4", "39"), zonder=zonder).reeks(2))[2020]
+    # Een correctie die het volgende verslag net zo min bevestigt als het eerste bedrag, laat het jaar open; ook als zij later ontbreekt.
+    strijdig = {"correctie": ("3.5", "35"), "vergelijking": ("3.9", "40")}
+    beide = oudere_jaren(**strijdig).reeks(2)
+    assert "Twee versies" in oudere_winst(beide)[2020]
+    assert "Twee versies" in oudere_winst(beide, oudere_jaren(**strijdig, zonder=("correctie",)).reeks(3))[2020]
 
 
 @pytest.mark.parametrize("lijst, delen, stand, eind", [

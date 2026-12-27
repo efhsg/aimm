@@ -5,7 +5,7 @@ from collections import defaultdict
 from decimal import Decimal
 from functools import cache
 
-from .. import grondslag, herkomst, per_aandeel
+from .. import grondslag, herkomst, per_aandeel, voor_esef
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
@@ -156,7 +156,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
                else tussentijds.esef(kenmerken, aandeel["winst"], vindplaatsen, bestanden)),
             "jaarbasis": tussentijds.jaarbasis(aandeel["winst"], None if reeks["bron"] == "SEC" else vindplaatsen)}
         if reeks["bron"] == "ESEF":
-            aandeel["voor_esef"] = tussentijds.jaarverslag_voor_esef(kenmerken, aandeel["verslagen"], vindplaatsen, bestanden)
+            aandeel["voor_esef"] = voor_esef.jaarverslagen(kenmerken, aandeel["verslagen"], vindplaatsen, bestanden)
     bewijzen = (aandeelhouders.sec(feiten, bron, bestanden, kenmerken.cik, bewijs) if reeks["bron"] == "SEC"
                 else aandeelhouders.esef(uitsplitsingen, ankers, bron))
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)

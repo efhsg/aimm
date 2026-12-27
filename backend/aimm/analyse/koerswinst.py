@@ -20,11 +20,12 @@ _BEKEND = {"publicatie": "gepubliceerd op", "register": "in het register sinds",
 _NIET_ZINVOL = "Koers / winst is dan niet zinvol."
 
 
-def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, historie):
+def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, historie, eerder=None):
     """(verloop, per venster de drie veranderingen met de leeszin).
 
     `jaren`: per boekjaar de dag waarop zijn verslag bekend was (`vanaf`) en `waarde`, de winst per aandeel op de aandelenbasis van de
     lijn, of de `reden` waarom die niet telt. `vensters`: per periode begin, einde en verandering van de koers.
+    `eerder`: waarom er geen ouder jaarverslag telt; het staat bij een begin zonder bekend verslag.
     In `verloop` staan de dagen met een uitkomst in `verhoudingen` en die waarop zij niet zinvol is in `niet_zinvol`; elke andere dag is open."""
     vakken = [{**v, **_soort(v)} for v in _vakken(jaren) if v["vanaf"] <= punten[-1][0]] if punten else []
     dagen, verhoudingen, zinloos, gemist = {}, [], [], []
@@ -42,6 +43,7 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
     strook = _strook(historie)
     # Vóór het eerste bekende verslag noemt de reden dat verslag, ook als het pas na de laatste koers bekend werd.
     eerste = min(jaren, key=lambda j: (j["vanaf"], -j["jaar"]), default=None)
+    eerste = eerste and {**eerste, "eerder": f" {eerder}" if eerder else ""}
 
     def venster(v):
         begin, eind = v["begin"][0], v["eind"][0]
@@ -139,9 +141,9 @@ def _onbekend(dag, eerste, reden):
     begin = f"Op {dagtekst(dag)} was" if dag else "Tot en met de laatste koers was"
     if eerste["bekend_soort"] == "onbekend":
         return (f"{begin} nog geen jaarverslag aantoonbaar bekend. In deze levering staat een verslag over {eerste['jaar']}, maar de dag waarop het bekend werd, "
-                "is niet vastgelegd.")
+                f"is niet vastgelegd.{eerste['eerder']}")
     return (f"{begin} nog geen jaarverslag aantoonbaar bekend. Het eerste in deze levering is dat over {eerste['jaar']}, "
-            f"{_BEKEND[eerste['bekend_soort']]} {dagtekst(eerste['vanaf'])}.")
+            f"{_BEKEND[eerste['bekend_soort']]} {dagtekst(eerste['vanaf'])}.{eerste['eerder']}")
 
 
 def _ander_begrip(begin, eind):

@@ -29,7 +29,7 @@ type Zijde = {
   /** De winst is omgerekend voor deze splitsingen en dus niet het gemelde bedrag. */
   berekend?: boolean; splitsingen?: Splitsing[];
   /** `geen_wisselkoers`: waarom de winst niet in de koersvaluta staat. `zonder`: waarom koers / winst ontbreekt. */
-  wisselkoers?: string; geen_wisselkoers?: string; in_koersvaluta?: string; koers_winst?: string; zonder?: string;
+  wisselkoers?: string; geen_wisselkoers?: string; niet_zinvol?: boolean; in_koersvaluta?: string; koers_winst?: string; zonder?: string;
 };
 type Open = { reden: string };
 /** Van begin naar einde van een periode: beide winsten, de drie veranderingen en waar de koersverandering vandaan kwam. */
@@ -48,6 +48,7 @@ export type Winstvenster = {
 export const SAMEN = "waar de koersverandering vandaan kwam";
 export const geenOordeel = "Deze kaart geeft geen oordeel over de hoogte van de prijs.";
 const keer = (w?: string) => w == null ? "open" : percentage(Number(w));
+const verhoudingOp = (z: Zijde) => z.niet_zinvol ? "niet zinvol" : keer(z.koers_winst);
 /** Twee decimalen, of meer als een klein bedrag anders als nul in beeld staat, zoals een oude winst na splitsingen. */
 const winstbedrag = (w: string, valuta: string) => {
   const grootte = Math.abs(Number(w));
@@ -74,7 +75,7 @@ export const koerswinstTekst = {
   },
   omrekening: ({ begin, eind }: Winstvenster) => begin.berekend || eind.berekend ? ", omgerekend voor een splitsing" : "",
   omgerekend: (w: Winstvenster, valuta: string) => w.winst_in_koersvaluta && `${verschil(w.winst_in_koersvaluta.waarde)} in ${valuta}`,
-  verhouding: ({ begin, eind }: Winstvenster) => `${keer(begin.koers_winst)} → ${keer(eind.koers_winst)}`,
+  verhouding: ({ begin, eind }: Winstvenster) => `${verhoudingOp(begin)} → ${verhoudingOp(eind)}`,
   /** Hoe oud de laatste jaarwinst is op de dag van de laatste koers. */
   leeftijd({ vakken }: Winstverloop, { koers: { datum } }: { koers: { datum?: string } }) {
     const v = vakken.at(-1);
@@ -89,6 +90,9 @@ const bedragtekst = (v: Vak, metValuta = true) => {
 const winstnaam = (v: Vak) => v.soort === "verlies" ? "verlies" : "winst";
 const BEKEND = { publicatie: "gepubliceerd", register: "in het register sinds die dag; de publicatiedag is onzeker", indiening: "ingediend bij de SEC",
   bekend: "die dag aantoonbaar bekend", onbekend: "het boekjaareinde; de dag van het verslag is niet vastgelegd" };
+
+/** Hoe een bedrag uit ESEF bekend werd. */
+const ESEF: Partial<Record<Vak["bekend_soort"], string>> = { register: "de registratie in ESEF op", publicatie: "de publicatie in ESEF op" };
 
 export function Leeszin({ venster: { winst: w } }: { venster: Venster }) {
   return w && <p className={styles.leeszin}>{w.leeszin.reden === undefined ? <strong>{w.leeszin.tekst}</strong>
@@ -299,15 +303,17 @@ const kortedag = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "shor
     Het boekjaar staat in het winstvak onder de lijn. */
 function lijnlabels(lijnen: { v: Vak; x: number }[], links: number, rechts: number) {
   let bezet = links;
-  const labels = lijnen.flatMap(({ v, x }, n) => {
+  // Twee lijnen vlak bij elkaar over hetzelfde boekjaar delen de dag waarop de winst ging tellen.
+  const genoemd = lijnen.filter(({ v, x }, n) => !(lijnen[n + 1]?.v.jaar === v.jaar && lijnen[n + 1]!.x - x < AFSTAND));
+  const labels = genoemd.flatMap(({ v, x }, n) => {
     const tekst = kortedag.format(Date.parse(v.vanaf));
     const lang = tekst.length * LETTER;
-    const rechtsvan = x + 5 + lang <= (lijnen[n + 1]?.x ?? rechts) - AFSTAND;
+    const rechtsvan = x + 5 + lang <= (genoemd[n + 1]?.x ?? rechts) - AFSTAND;
     if (!rechtsvan && (x - 5 > rechts || x - 5 - lang < bezet + AFSTAND)) return [];
     bezet = rechtsvan ? x + 5 + lang : x;
     return [{ tekst, x: x + (rechtsvan ? 5 : -5), anker: rechtsvan ? "start" as const : "end" as const }];
   });
-  return labels.length === lijnen.length ? labels : [];
+  return labels.length === genoemd.length ? labels : [];
 }
 
 const vakzin = (v: Vak) => `${winstnaam(v)} ${v.jaar} ${bedragtekst(v)}${v.waarde == null && v.gemeld != null ? " gemeld, telt niet" : ""} vanaf ${dag(v.vanaf)}`;
@@ -340,12 +346,20 @@ export function Toelichting({ verloop: { winst }, venster, valuta, datum, twaalf
   const vakken = inPeriode(winst.vakken, venster);
   const laatste = winst.vakken.at(-1);
   const register = vakken.filter(v => v.bekend_soort === "register");
-  const voortgezet = vakken.filter(v => v.voortgezet);
+  const voortgezet = vakken.filter(v => v.voortgezet && v.gemeld != null);
+  // Het verslag was al bekend, het bedrag dat telt pas in het volgende vak over hetzelfde boekjaar.
+  const opvolger = (v: Vak) => winst.vakken.find(w => w.jaar === v.jaar && w.vanaf > v.vanaf);
+  const wachtend = vakken.filter(v => v.reden && opvolger(v));
+  const sec = winst.vakken.some(v => ESEF[v.bekend_soort]) ? vakken.filter(v => v.bekend_soort === "indiening" && v.gemeld != null) : [];
   const { zonder_wisselkoers: zonder } = venster.winst;
   return <div className={styles.toelichting}>
     {laatste && <p>{twaalf && <AlleenScherm>* </AlleenScherm>}{koerswinstTekst.leeftijd(winst, { koers: { datum } })}{twaalf && <> De tegel <a href="#prijsmaatstaven">Koers / winst</a> toont ook de winst over de laatste twaalf maanden.</>}</p>}
-    {perTekst(vakken.flatMap(v => v.reden ? [[String(v.jaar), v.reden] as [string, string]] : [])).map(([jaren, reden]) =>
+    {perTekst(vakken.flatMap(v => v.reden && !opvolger(v) ? [[String(v.jaar), v.reden] as [string, string]] : [])).map(([jaren, reden]) =>
       <p key={reden}><strong>Winst {jaren} open.</strong> {reden}</p>)}
+    {wachtend.length > 0 && <p><strong>Winst tijdelijk open.</strong> Het jaarverslag was al bekend, het bedrag dat telt nog niet aantoonbaar: {
+      wachtend.map(v => `${v.jaar} van ${dag(v.vanaf)} tot ${ESEF[opvolger(v)!.bekend_soort] ?? "de indiening op"} ${dag(opvolger(v)!.vanaf)}`).join(", ")}.</p>}
+    {sec.length > 0 && <p>Uit het IFRS-jaarverslag bij de SEC, van vóór het eerste ESEF-verslag: {
+      sec.map(v => `winst ${v.jaar}, ingediend op ${dag(v.vanaf)}`).join("; ")}. Latere winst komt uit ESEF.</p>}
     {voortgezet.length > 0 && <p>Winst {jarenreeks(voortgezet.map(v => v.jaar))}: alleen uit voortgezette activiteiten.</p>}
     {zonder && <p>{zonder.aantal === 1 ? `Op ${dag(zonder.eerste)}` : `Op ${zonder.aantal} dagen van ${dag(zonder.eerste)} tot en met ${dag(zonder.laatste)}`} ontbreekt
       {" "}de wisselkoers van {zonder.van} naar {opsomming.format(zonder.naar)}. Koers / winst is daar onderbroken.</p>}

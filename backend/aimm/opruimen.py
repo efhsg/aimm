@@ -100,8 +100,8 @@ def beoordeel(opslag, cache, sleutel=None):
             blijft.setdefault(k, reden)
         for k, _ in normalisatie.verslagbewijs(reeksen, keuze):
             blijft.setdefault(k, "noemt een jaarverslag dat de gekozen levering mist")
-        if (k := normalisatie.wisselbewijs(reeksen, keuze)) is not None:
-            blijft.setdefault(k, "bevat het SEC-jaarverslag dat een ISIN-wissel bewijst")
+        for k, *_ in normalisatie.sec_bewijs(reeksen, keuze):
+            blijft.setdefault(k, "bevat een SEC-jaarverslag van vóór ESEF dat de gekozen levering mist")
     for reeksen, keuze, leveringen, _ in keuzes:
         if normalisatie.gegevensbasis({k: r for k, r in reeksen.items() if k in blijft}) != keuze:
             for k in leveringen:

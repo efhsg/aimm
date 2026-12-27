@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 31
+PRIJSVERSIE = 32
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -51,7 +51,8 @@ def _herkomst(reeks, gegevens, analyseversie):
             "jaarcijfers": reeks and reeks.get("opgehaald_op"),
             "tussentijds": [bericht.get("stand"), bericht.get("gezocht_op")],
             # Ook een andere levering dan de gekozen kan een jaarverslag aantonen.
-            "zonder_winst": [[b["boekjaar"], b["bekend_op"]] for b in aandeel.get("zonder_winst", ())], "notering": gegevens["notering"],
+            "zonder_winst": [[b["boekjaar"], b["bekend_op"]] for b in aandeel.get("zonder_winst", ())],
+            "voor_esef": [w["referentie"] for v in (aandeel.get("voor_esef") or {}).get("verslagen", ()) for w in v["versies"]], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
                          for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")}}
 
@@ -77,7 +78,8 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
     boekjaren = gegevens.pop("historie")
     historie = _historie(boekjaren, koers, eenheid, gegevens["splitsingen"])
-    _met_winst(verloop, gegevens.pop("jaarwinsten"), gegevens.pop("wisselkoersen"), koers, eenheid, zonder["reden"], historie)
+    _met_winst(verloop, gegevens.pop("jaarwinsten"), gegevens.pop("wisselkoersen"), koers, eenheid, zonder["reden"], historie,
+               (aandeel.get("voor_esef") or {}).get("reden"))
     if (vak := next(iter(verloop["winst"]["vakken"][-1:]), None)) and vak["jaar"] > winst.get("boekjaar", vak["jaar"]) and "reden" in vak:
         # De tegel houdt de laatst gelezen jaarwinst; dat er al een nieuwer verslag is, staat erbij.
         koers_winst["nieuwer_verslag"] = vak["reden"]
@@ -126,10 +128,11 @@ def _verloop(reeks, dividend, valuta):
     return {**reeks, "perioden": perioden, "dividend": dividend}
 
 
-def _met_winst(verloop, jaren, wisselkoersen, koers, eenheid, reden, historie):
-    """Zet de jaarwinsten en koers / winst per dag bij het koersverloop, en per periode waar de koersverandering vandaan kwam."""
+def _met_winst(verloop, jaren, wisselkoersen, koers, eenheid, reden, historie, eerder):
+    """Zet de jaarwinsten en koers / winst per dag bij het koersverloop, en per periode waar de koersverandering vandaan kwam.
+    `eerder`: waarom er geen jaarverslag van vóór ESEF telt."""
     vakken = [vak for j in jaren for vak in _jaarvakken(j, koers, eenheid)] if verloop["punten"] else []
-    verloop["winst"], per_periode = koers_en_winst(vakken, reden, verloop["punten"], verloop["perioden"], koers.get("valuta"), wisselkoersen, historie)
+    verloop["winst"], per_periode = koers_en_winst(vakken, reden, verloop["punten"], verloop["perioden"], koers.get("valuta"), wisselkoersen, historie, eerder)
     for naam, veranderingen in per_periode.items():
         verloop["perioden"][naam]["winst"] = veranderingen
 
@@ -140,9 +143,11 @@ def _jaarvakken(jaar, koers, eenheid):
     vak, eerst = _jaarvak(jaar, koers, eenheid), jaar["bekend"]
     if eerst["op"] >= vak["vanaf"]:
         return [vak]
-    wanneer = ("maar de dag waarop het bekend werd, is niet vastgelegd" if eerst["soort"] == "onbekend" else f"dat op {_dag(eerst['op'])} al bekend was")
+    wanneer = ("maar de dag waarop het bekend werd, is niet vastgelegd" if eerst["soort"] == "onbekend" else f"dat op {_dag(eerst['op'])} al {'bij de SEC was ingediend' if eerst['soort'] == 'indiening' else 'bekend was'}")
+    telt = (f"De winst die telt, komt uit ESEF en is aantoonbaar bekend vanaf {'de registratie op ' if vak['bekend_soort'] == 'register' else ''}{_dag(vak['vanaf'])}."
+            if vak["bekend_soort"] in ("register", "publicatie") else f"De winst die telt, is aantoonbaar vanaf {_dag(vak['vanaf'])}.")
     return [{**{k: vak[k] for k in ("jaar", "eind", "leeftijd")}, "vanaf": eerst["op"], "bekend_soort": eerst["soort"],
-             "reden": f"Er is een jaarverslag over {jaar['jaar']}, {wanneer}. De winst die telt, is aantoonbaar vanaf {_dag(vak['vanaf'])}."}, vak]
+             "reden": f"Er is een jaarverslag over {jaar['jaar']}, {wanneer}. {telt}"}, vak]
 
 
 def _jaarvak(jaar, koers, eenheid):

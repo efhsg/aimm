@@ -147,7 +147,7 @@ class _SecBerichten(_Sec):
 
     def __init__(self, groep, cik, indieningen):
         _Bron.__init__(self, groep)
-        self.cik, self.namen, self.documenten = cik, {}, sec_lezer.hoofddocumenten(indieningen.inhoud)
+        self.cik, self.namen, self.documenten = cik, {}, {i.nummer: (i.document, i.inline) for i in indieningen}
 
 
 def sec_berichten(groep, cik, indieningen):

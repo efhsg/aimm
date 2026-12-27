@@ -338,11 +338,21 @@ class Indiening(NamedTuple):
 
 
 def indieningen(inhoud):
-    """De recente indieningen van één onderneming (SEC submissions)."""
-    recent = json.loads(inhoud)["filings"]["recent"]
+    """De recente indieningen van één onderneming (SEC submissions), of de oudere uit een vervolglijst."""
+    lijst = json.loads(inhoud)
+    recent = lijst["filings"]["recent"] if "filings" in lijst else lijst
     velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
     return [Indiening(nummer, vorm, ingediend, periode, bool(xbrl), document or None, bool(inline))
             for nummer, vorm, ingediend, periode, xbrl, document, inline in zip(*(recent[v] for v in velden), strict=True)]
+
+
+# Vóór 2009 vroeg de SEC geen XBRL; een vervolglijst die eerder eindigt, kan geen XBRL-jaarverslag noemen.
+_XBRL_SINDS = "2009-01-01"
+
+
+def oudere_lijsten(inhoud):
+    """De bestandsnaam van elke vervolglijst die een XBRL-jaarverslag kan noemen. De SEC verdeelt een lange lijst met indieningen."""
+    return [f["name"] for f in json.loads(inhoud)["filings"].get("files", ()) if f["filingTo"] >= _XBRL_SINDS]
 
 
 def hoofddocumenten(inhoud):

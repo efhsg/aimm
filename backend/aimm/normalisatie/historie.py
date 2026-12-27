@@ -17,7 +17,8 @@ dezelfde jaren alleen andere bedragen die geen splitsing verklaart, zoals na bon
 elk bedrag uit het eerdere verslag en alle verslagen daarvoor. Een kleine herziening (`_KLEIN`) maakt niets onzeker; het bedrag uit
 het eerdere verslag blijft tellen en `herzien` noemt het latere.
 
-`jaarwinsten` geeft van elk jaarverslag in de levering hetzelfde gekozen bedrag met zijn `nu` en de dag waarop het bekend was.
+`jaarwinsten` geeft van elk jaarverslag in de levering hetzelfde gekozen bedrag met zijn `nu` en de dag waarop het bekend was. Alleen daar
+tellen ook de SEC-jaarverslagen van vóór het eerste ESEF-verslag mee (`voor_esef`).
 """
 
 from datetime import date, timedelta
@@ -73,6 +74,8 @@ def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
     die niet. `bekend` van het jaar is de eerste aantoonbare dag van een verslag over dat jaar, ook zonder winst of als het niet op te halen was:
     vanaf die dag telt geen ouder jaar meer. Eerder dan het gekozen bedrag betekent dat de winst daartussen openstaat."""
     verslagen = sorted(((reeks or {}).get("per_aandeel") or {}).get("verslagen", ()), key=lambda v: v["eind"])
+    if verslagen:
+        verslagen = [v for v in _voor_esef(reeks).get("verslagen", ()) if v["eind"] < verslagen[0]["eind"]] + verslagen
     winsten = Winsten(verslagen, splitsingen.get("lijst", []))
     naar_nu = _omrekening(reeks, winsten, dagen, begin, grenzen, splitsingen)
     gemist = {}
@@ -91,18 +94,24 @@ def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
 def bekende_verslagen(reeks):
     """Elk jaarverslag dat deze reeks aantoonbaar kent, met zijn boekjaar en eerste dag, ook zonder winst."""
     verslagen = ((reeks or {}).get("per_aandeel") or {}).get("verslagen", ())
-    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort")}}
-            for v in verslagen for w in v["versies"] if "bekend_op" in w] + _zonder_winst(reeks)
+    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort", "referentie") if k in w}}
+            for v in (*_voor_esef(reeks).get("verslagen", ()), *verslagen) for w in v["versies"] if "bekend_op" in w] + _zonder_winst(reeks)
 
 
 def _zonder_winst(reeks):
-    return [*_onbereikbaar(reeks), *((reeks or {}).get("per_aandeel") or {}).get("zonder_winst", ())]
+    return [*_onbereikbaar(reeks), *((reeks or {}).get("per_aandeel") or {}).get("zonder_winst", ()), *_voor_esef(reeks).get("bekend", ())]
+
+
+def _voor_esef(reeks):
+    return ((reeks or {}).get("per_aandeel") or {}).get("voor_esef") or {}
 
 
 def _zonder(opgaven):
     """Waarom een bekend jaarverslag geen winst geeft."""
     if gemist := next((b for b in opgaven if b.get("soort") == "jaarverslag"), None):
         return _niet_opgehaald(gemist)
+    if reden := next((b["reden"] for b in opgaven if "reden" in b), None):
+        return reden
     return f"Er is een jaarverslag over {opgaven[0]['boekjaar']}, maar de gebruikte levering bevat zijn winst per aandeel nog niet."
 
 

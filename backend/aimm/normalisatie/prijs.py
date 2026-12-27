@@ -27,6 +27,11 @@ def bronnen(reeks, isin, code, valuta):
     return uit
 
 
+def koersbegin(bestanden):
+    """De eerste dag waarvan een slotkoers is geleverd, of None. De lijn op Prijs kan later beginnen, nooit eerder."""
+    return min(slotkoersen(bestanden[KOERS].inhoud)) if KOERS in bestanden else None
+
+
 def _paar(reeks, valuta):
     """(koersvaluta, winstvaluta) als die verschillen: de wisselkoers geeft één koersvaluta in de winstvaluta. Zonder
     winst per aandeel telt de valuta van de boekwaarde."""

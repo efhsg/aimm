@@ -61,5 +61,5 @@ def normaliseer(kenmerken, bestanden, publicaties):
         prijs = boekwaarde.sec(feiten, bestanden, kenmerken.cik, bron)
     else:
         bron = herkomst.esef("verzekeraars", vindplaatsen)
-        prijs = boekwaarde.esef(verzameling, staten, bron, bestanden)
+        prijs = boekwaarde.esef(verzameling, staten, bron, bestanden, kenmerken)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "reden": None, **prijs}
