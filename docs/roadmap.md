@@ -76,7 +76,7 @@ Ook de [oude winst bij twee haperende SEC-bronnen](../.ai/bugfix/.archive/oude-w
 
 [07k · Koers over een ISIN-wissel](../.ai/features/.archive/07k-koers-over-een-isin-wissel/spec.md) staat live op **Prijs**.
 Bij Shell Amsterdam kan de koerslijn doorlopen over 31 januari 2022, de dag van de nieuwe ISIN, terug tot 20 juli 2005 (10 jaar: +75,9% vanaf 26,04 EUR).
-Dat is [nog niet live bevestigd](../.ai/bugfix/shell-lange-lijn-wacht-op-firds/report.md): ESMA FIRDS leverde op 27 december 2026 een onvolledig antwoord, en tot het herstel toont de kaart de korte lijn met de reden. De lijn loopt door als de winst per aandeel over hetzelfde jaar
+Dat is [nog niet live bevestigd](../.ai/bugfix/.archive/shell-lange-lijn-wacht-op-firds/report.md): ESMA FIRDS leverde op 27 december 2026 een onvolledig antwoord, en tot het herstel toont de kaart de korte lijn met de reden. De lijn loopt door als de winst per aandeel over hetzelfde jaar
 in de verslagen vóór en na de wissel gelijk is en elk oud aandeel één nieuw aandeel werd. Bij een andere of onbekende verhouding,
 zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe als bewijs voor de aandeleneenheid.
 
@@ -84,7 +84,7 @@ zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe 
 
 1. Na 07j wacht geen bugfixrapport meer; de [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) is hersteld.
    [07k](../.ai/features/.archive/07k-koers-over-een-isin-wissel/spec.md) staat live ([bouwverslag](../.ai/features/.archive/07k-koers-over-een-isin-wissel/report.md)). Eén bugfixrapport wacht:
-   de [live bevestiging van Shells lange koerslijn](../.ai/bugfix/shell-lange-lijn-wacht-op-firds/report.md) zodra FIRDS weer volledig is.
+   de [live bevestiging van Shells lange koerslijn](../.ai/bugfix/.archive/shell-lange-lijn-wacht-op-firds/report.md) zodra FIRDS weer volledig is.
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.

@@ -67,7 +67,7 @@ FIRDS-link, bij de verhandelde eenheid in [prijstabel.tsx](../../../../frontend/
 - Berekening, koerslijn en grafiektekst zijn niet aangeraakt. Ze zijn niet opnieuw in de browser vergeleken. Atos staat
   niet in de app en is alleen bij ESMA getoetst.
 - ESMA vult zijn index nog. Shell gaf 40 regels, tegen 245 in de opgeslagen levering, en de regels op XAMS ontbreken nog.
-  Dat valt onder [het open punt over Shell](../../shell-lange-lijn-wacht-op-firds/report.md).
+  Dat valt onder [het open punt over Shell](../shell-lange-lijn-wacht-op-firds/report.md).
 - Er is geen test toegevoegd: de link raakt geen cijfer en is met één klik te controleren.
 
 ### Herstel van R1-F1: een LEI bij FIRDS is geen bewijs van de onderneming
