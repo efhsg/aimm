@@ -16,9 +16,9 @@ groepswinst. Eén zin noemt de grootste oorzaak van het verschil. Een aftrek is 
 
 | Beslissing | Plek |
 |---|---|
-| Welk belastingbedrag geldt en welke publicaties het bevestigen | [winstbelasting.py](../../../backend/aimm/normalisatie/ondernemingen/winstbelasting.py), met de bestaande koppeltabellen |
-| Teken, saldo, vergelijking en oorzaak | [winstbrug.py](../../../backend/aimm/analyse/winstbrug.py) |
-| Beeld en woorden | [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx) |
+| Welk belastingbedrag geldt en welke publicaties het bevestigen | [winstbelasting.py](../../../../backend/aimm/normalisatie/ondernemingen/winstbelasting.py), met de bestaande koppeltabellen |
+| Teken, saldo, vergelijking en oorzaak | [winstbrug.py](../../../../backend/aimm/analyse/winstbrug.py) |
+| Beeld en woorden | [winstbrug.tsx](../../../../frontend/app/verdienkracht/winstbrug.tsx) |
 
 Het saldo blijft open als geen publicatie bedrijfsresultaat, belasting en groepswinst samen bevestigt.
 Anders zou een herziening als “overig” meetellen. Er zijn geen regels per onderneming.
@@ -89,7 +89,7 @@ gewijzigde uitkomst komt uit de echte analyse, met alleen het genormaliseerde be
 
 De laatste regel toont dat een extra decimaal in één jaar andere jaren niet als gewijzigd meldt.
 
-**Test.** Eén nieuwe test, [test_winstbrug.py](../../../backend/tests/test_winstbrug.py), bewaakt dat een
+**Test.** Eén nieuwe test, [test_winstbrug.py](../../../../backend/tests/test_winstbrug.py), bewaakt dat een
 niet samen bevestigd saldo openblijft en dat een bate optelt. Zonder die regel faalt hij.
 
 ## Resterende risico's

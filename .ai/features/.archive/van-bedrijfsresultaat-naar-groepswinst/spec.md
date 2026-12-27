@@ -1,6 +1,6 @@
 # Waardoor verschilt de groepswinst van het bedrijfsresultaat?
 
-**Status:** accepted · vervolg op [Groeit de winst mee met de omzet?](../.archive/groei-van-omzet-tot-winst/spec.md) op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
+**Status:** accepted · vervolg op [Groeit de winst mee met de omzet?](../groei-van-omzet-tot-winst/spec.md) op de [roadmap](../../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
 
 ## Resultaat
 
@@ -12,7 +12,7 @@ winstbelasting, wat daartussen overblijft, en de groepswinst. Het begin- en eind
 de gekozen periode staan naast elkaar. Zo zie ik of een achterblijvende groepswinst uit
 de belasting komt of uit de overige posten.
 
-De [groeikaart](../.archive/groei-van-omzet-tot-winst/spec.md) zegt nu: "Tussen
+De [groeikaart](../groei-van-omzet-tot-winst/spec.md) zegt nu: "Tussen
 bedrijfsresultaat en groepswinst staan rente, belasting en overige posten; die toont
 AIMM nog niet." Deze stap toont ze, in de vorm die elk verslag draagt.
 
@@ -25,12 +25,12 @@ accountant via Codex (gpt-6.3-astra), kaart *Groei van omzet tot winst*, door Er
 De specialist rekende uit dat de posten vóór belasting 5.372 miljoen USD verslechterden
 en dat de belasting 2.438 miljoen USD steeg. Onder *Wat ik miste* stond: "De volledige
 aansluiting tussen bedrijfsresultaat en groepswinst". De
-[eerste ronde van D3](../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) noemde
+[eerste ronde van D3](../../../../docs/onderzoek/duiding-oogst/ronde-1/README.md) noemde
 dezelfde posten al bij Alphabet, Disney en Bank of America.
 
-De [schets](../../../docs/ontwerp/van-bedrijfsresultaat-naar-groepswinst/shell-en-alphabet-5jaar.html)
+De [schets](../../../../docs/ontwerp/van-bedrijfsresultaat-naar-groepswinst/shell-en-alphabet-5jaar.html)
 toont een voorstel met de cijfers van Shell en Alphabet. Volg het
-[ontwerp](../../../docs/ontwerp/design.md), onderdeel "Waardoor verschillen twee bedragen?".
+[ontwerp](../../../../docs/ontwerp/design.md), onderdeel "Waardoor verschillen twee bedragen?".
 
 ## Wat ik zie
 
@@ -70,7 +70,7 @@ binnen het ontwerp.
   publicatie en boekjaar vast, voor de hele groep. De volgorde is:
   1. De rechtstreeks gerapporteerde standaardpost: `ifrs-full:IncomeTaxExpenseContinuingOperations`
      onder IFRS, `us-gaap:IncomeTaxExpenseBenefit` onder US GAAP. Beide staan al in de
-     [koppeltabellen](../../../backend/aimm/normalisatie/tabellen).
+     [koppeltabellen](../../../../backend/aimm/normalisatie/tabellen).
   2. Ontbreekt die post, dan blijft de winstbelasting open met de reden. AIMM leidt haar
      niet af uit de winst vóór belasting: die meldt niet elk verslag.
 - **Dezelfde publicatie.** Normalisatie kiest ook voor de winstbelasting de actuele
@@ -98,7 +98,7 @@ binnen het ontwerp.
   bestaande voorbehoud.
 - **Eigenaar.** Normalisatie stelt de winstbelasting vast, Opslag bewaart haar bij de
   jaarcijfers, Analyse berekent en bewaart de brug en Rapportage toont de opgeslagen
-  uitkomst, volgens de [architectuur](../../../CLAUDE.md#architectuur). Geen regel per
+  uitkomst, volgens de [architectuur](../../../../CLAUDE.md#architectuur). Geen regel per
   onderneming.
 - **Alleen lezen.** Bestaande leveringen tonen de kaart na de uitgave, zonder opnieuw
   ophalen. Alle bestaande cijfers en oordelen blijven gelijk.
@@ -206,4 +206,4 @@ staan onder [Afspraken](#afspraken).
 - Een tegel, het kwaliteitsoordeel en **Vergelijk met…**.
 - Banken en verzekeraars. Zij hebben een eigen resultaat vóór belasting.
 - De weg van groepswinst naar winst voor aandeelhouders; die staat bij
-  [Komt de groei bij mij als aandeelhouder aan?](../.archive/11-kapitaalallocatie/spec.md)
+  [Komt de groei bij mij als aandeelhouder aan?](../11-kapitaalallocatie/spec.md)
