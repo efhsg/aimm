@@ -74,9 +74,9 @@ binnen het ontwerp.
   2. Ontbreekt die post, dan blijft de winstbelasting open met de reden. AIMM leidt haar
      niet af uit de winst vóór belasting: die meldt niet elk verslag.
 - **Dezelfde publicatie.** Normalisatie kiest ook voor de winstbelasting de actuele
-  opgave per veld. Voor het saldo moet een actuele publicatie van de gekozen groepswinst
-  ook de gekozen winstbelasting en het gekozen bedrijfsresultaat bevestigen voor
-  dezelfde periode en valuta. Zo telt een herziening niet als overige post.
+  opgave per veld. Voor het saldo moet één publicatie de drie gekozen bedragen samen
+  bevestigen, voor dezelfde periode en valuta. Een latere herhaling van een ongewijzigd
+  bedrag doet daar niets aan af. Zo telt een herziening niet als overige post.
 - **Het teken volgt de bron.** Een belastinglast is in de bron positief, een bate
   negatief. De kaart en het cijferpakket tonen de bijdrage aan de winst, dus een
   last met een min en een belastingbate met een plus.
