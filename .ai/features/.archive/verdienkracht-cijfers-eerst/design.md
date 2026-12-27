@@ -2,7 +2,7 @@
 
 Hoort bij de [spec](spec.md). Het ontwerp is op 27 december 2026 met Erwin op het canvas
 gemaakt, met de cijfers van Shell over 2021–2025 zoals ze die dag op het scherm stonden.
-De [schets](../../../docs/ontwerp/verdienkracht-cijfers-eerst/shell-5jaar.html) toont het
+De [schets](../../../../docs/ontwerp/verdienkracht-cijfers-eerst/shell-5jaar.html) toont het
 eerste scherm bij 1280 px breed. Ze is naslag voor vorm en maten. Voor tekst en
 de aanduiding van dalingen, verliezen, grenzen en schattingen geldt de [spec](spec.md#weergave).
 
@@ -42,15 +42,15 @@ de aanduiding van dalingen, verliezen, grenzen en schattingen geldt de [spec](sp
 
 ## Wat verandert in het ontwerp van AIMM
 
-De bouwer werkt [design.md](../../../docs/ontwerp/design.md) in dezelfde stap bij.
+De bouwer werkt [design.md](../../../../docs/ontwerp/design.md) in dezelfde stap bij.
 
 | Deel | Nu | Wordt |
 |---|---|---|
-| [Kop en tabbladen](../../../docs/ontwerp/design.md#kop-en-tabbladen) | Kruimelpad, naam, notering en daaronder de knoppen | De knoppen staan rechts naast naam en notering; bij te weinig breedte eronder |
+| [Kop en tabbladen](../../../../docs/ontwerp/design.md#kop-en-tabbladen) | Kruimelpad, naam, notering en daaronder de knoppen | De knoppen staan rechts naast naam en notering; bij te weinig breedte eronder |
 | Kop en tabbladen, periodekeuze | Onder de tabbladen of in haar kaart | Op Verdienkracht in één rij met de herkomst en **Opnieuw ophalen** |
-| [Opbouw van een tegel](../../../docs/ontwerp/design.md#opbouw-van-een-tegel) | Zes regels onder elkaar | Bij een brede tegel staat het verloop naast het getal, de periode onder het getal en de link naast de naam |
+| [Opbouw van een tegel](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel) | Zes regels onder elkaar | Bij een brede tegel staat het verloop naast het getal, de periode onder het getal en de link naast de naam |
 | Opbouw van een tegel, beeld | Een minigrafiek met een lijn of punten | Ook twee staven vanuit één nullijn, en een staaf per jaar |
-| [Onderdelen](../../../docs/ontwerp/design.md#3-onderdelen), kaart | Het kwaliteitsoordeel is een kaart met uitleg | Eén regel met twee knoppen |
+| [Onderdelen](../../../../docs/ontwerp/design.md#3-onderdelen), kaart | Het kwaliteitsoordeel is een kaart met uitleg | Eén regel met twee knoppen |
 
 ## Niet getekend
 

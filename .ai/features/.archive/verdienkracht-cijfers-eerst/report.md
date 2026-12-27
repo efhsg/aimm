@@ -14,7 +14,7 @@ regel voor het kwaliteitsoordeel. De 10,3% eindigt op 396 px, de laatste tegel o
 - **Kwaliteitsoordeel.** Eén regel. **Bespreek de kerncijfers** zet drie kaarten boven het
   schrijfveld. Past de periode niet bij het gesprek, dan noemt de melding alle drie de kaarten.
 
-Alleen `frontend/app` en [design.md](../../../docs/ontwerp/design.md) zijn gewijzigd. Er is geen
+Alleen `frontend/app` en [design.md](../../../../docs/ontwerp/design.md) zijn gewijzigd. Er is geen
 berekening aangepast en geen nieuwe analyse-uitkomst nodig. Er is geen automatische test toegevoegd.
 
 ## Bewijs

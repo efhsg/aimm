@@ -1,6 +1,6 @@
 # Verdienkracht — cijfers eerst
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
 
 ## Resultaat
 
@@ -18,7 +18,7 @@ aankan, staat op 7.425 px. Na deze stap geldt het volgende.
 3. **De kerncijfers staan direct daaronder.** Bij Shell staat het eerste cijfer boven 400 px.
 4. **Er zijn zes tegels.** Nieuw zijn *Winst per aandeel* en *Resultaat tegenover rente*.
    Samen dekken de tegels de vier onderwerpen van het
-   [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md#van-klantwaarde-naar-aandeelhouderswaarde).
+   [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md#van-klantwaarde-naar-aandeelhouderswaarde).
 5. **Het kwaliteitsoordeel is één regel onder de tegels.** Ik zie eerst de cijfers en
    vraag daarna om een oordeel.
 
@@ -44,9 +44,9 @@ buiten deze stap. De bouwer meldt het en bouwt de rest.
 ## Weergave
 
 Volg het [ontwerp van deze stap](design.md) en de
-[schets voor Shell](../../../docs/ontwerp/verdienkracht-cijfers-eerst/shell-5jaar.html).
+[schets voor Shell](../../../../docs/ontwerp/verdienkracht-cijfers-eerst/shell-5jaar.html).
 De vaste keuzes staan in het ontwerp. De bouwer werkt het
-[ontwerp van AIMM](../../../docs/ontwerp/design.md) bij zoals het ontwerp van deze stap beschrijft.
+[ontwerp van AIMM](../../../../docs/ontwerp/design.md) bij zoals het ontwerp van deze stap beschrijft.
 
 ### Kop
 
@@ -219,7 +219,7 @@ kaart waar de link heen gaat.
 ## Buiten deze stap
 
 - **De koers in de kop.** Shell stond op 24 december 2026 op 45,81 EUR. Verdienkracht
-  leest nu bewust geen koers; het tabblad Overzicht op de [roadmap](../../../docs/roadmap.md#paginas-per-aandeel)
+  leest nu bewust geen koers; het tabblad Overzicht op de [roadmap](../../../../docs/roadmap.md#paginas-per-aandeel)
   is daarvoor de plek.
 - **Een maatstaf bij het rendement.** Er is nog geen kapitaalkostenvoet.
 - **Het oordeel van de specialist bovenaan tonen.** De regel opent het gesprek en toont
