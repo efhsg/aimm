@@ -41,15 +41,19 @@ een geldig citaat laten afwijzen; bekijk beide kanten samen.
 - Of dit in echte antwoorden voorkomt. De opdracht aan de specialist vraagt niet om doorhalingen.
 - Wat de server doet met een citaat waarin de doorgehaalde woorden ontbreken.
 
-## Controle op herstel
+## Gewenst gedrag
 
 - Het citaat van de zin uit de reproductie zegt niet langer “niet verdedigbaar” als gewone tekst.
 - Een citaat zonder doorhaling is woord voor woord gelijk aan nu.
 - De server aanvaardt het herstelde citaat bij verzenden.
 
-## Acceptatietest eigenaar
+## Acceptatie
 
 1. Zet in de testomgeving een antwoord met `De koers is ~~niet~~ verdedigbaar.` in een gesprek.
 2. Citeer die zin via *+ Invoegen → Citeer antwoord*. Het citaat bevat *niet* niet als gewone tekst.
 3. Verstuur de vraag met de testdienst. De beurt start zonder weigering van het citaat.
 4. Citeer een zin zonder doorhaling. Het citaat is gelijk aan de zin op het scherm.
+5. Herhaal met een eigen selectie, ook als die in een doorhaling begint of eindigt.
+   Een selectie van uitsluitend doorgehaalde woorden wordt herkenbaar geciteerd
+   of niet aangeboden. De server weigert een vervalst citaat. De oorspronkelijke
+   Markdown en de doorhaling in het antwoord en het overzicht blijven intact.

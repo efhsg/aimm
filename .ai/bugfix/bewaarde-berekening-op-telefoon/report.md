@@ -15,8 +15,17 @@ Het veld bevat datum en naam. Controleer de beschikbare breedte van de
 knoppengroep en het veld samen in `frontend/app/waardering/index.tsx` en
 `waardering.module.css`. De precieze oorzaak is nog niet vastgesteld.
 
-## Acceptatietest eigenaar
+## Gewenst gedrag
 
 Herhaal met de genoemde naam en een langere naam op een telefoon.
 Het keuzeveld en de knoppen passen zonder horizontaal schuiven. Ik kan
 berekeningen onderscheiden, openen en bewaren. Controleer dit ook op desktop.
+
+## Acceptatie
+
+1. Herhaal de proef op 375 CSS-pixels met ‘Proef AD.AS’ en een langere naam.
+   Controleer na openen en wisselen dat veld en knoppen binnen de kaart blijven
+   en de pagina niet horizontaal schuift.
+2. Bewaar en heropen twee berekeningen met een lang gelijk begin en een verschillend
+   einde. Controleer dat ik de bedoelde berekening kan herkennen en kiezen.
+3. Controleer dezelfde handelingen op desktop.
