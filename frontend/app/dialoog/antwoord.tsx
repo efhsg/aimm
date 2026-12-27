@@ -7,7 +7,7 @@ import { passageVan, type Aangehaald } from "./verslagtekst";
 import { eersteZin, knipZinnen, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
 
-// Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door. Zo leest ook backend/aimm/duiding/vraag.py het antwoord.
+// Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door.
 const UITBREIDINGEN = [[remarkGfm, { singleTilde: false }]] satisfies Options["remarkPlugins"];
 /** Wat AIMM aan het antwoord toevoegt, hoort niet in een citaat. */
 const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-toevoeging=""> ({children})</span>;
@@ -120,13 +120,41 @@ export function vervang(tekst: string, wissels: Wissel<string>[]) {
   return uit;
 }
 
-type Boom = { type: string; tagName?: string; properties?: Record<string, unknown>; children?: Boom[]; position?: { start: { offset?: number }; end: { offset?: number } } };
+type Boom = { type: string; value?: string; tagName?: string; properties?: Record<string, unknown>; children?: Boom[]; position?: { start: { offset?: number }; end: { offset?: number } } };
 const alle = (knoop: Boom): Boom[] => [knoop, ...(knoop.children ?? []).flatMap(alle)];
 /** Waar een knoop in de Markdown staat; wat de lezer zelf toevoegt, zoals een voetnootnummer, heeft geen plaats. */
 const plaatsVan = (knoop?: Boom) => {
   const [begin, eind] = [knoop?.position?.start.offset, knoop?.position?.end.offset];
   return begin === undefined || eind === undefined ? undefined : { begin, eind };
 };
+
+/** Waar een lijstpunt begint, los van een streepje dat in de tekst zelf staat. backend/aimm/duiding/vraag.py kent hetzelfde teken. */
+const PUNT = "\u0001";
+const alsPunt = (tekst: string) => `\n${PUNT} ${tekst.trim()}\n`;
+/** Of een punt eigen tekst heeft vóór wat eronder hangt; na een doorhaling kan die ontbreken. */
+function heeftTekst<K>(kinderen: K[], naam: (kind: K) => string | undefined, lees: (kind: K) => string) {
+  const lijst = kinderen.findIndex(k => /^[uo]l$/i.test(naam(k) ?? ""));
+  return kinderen.slice(0, lijst < 0 ? undefined : lijst).some(k => lees(k).trim());
+}
+const zonderWit = (tekst: string) => tekst.replace(/[\s\u0001]+/g, " ");
+const regels = (tekst: string) => tekst.split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/^(?:\u0001 ?)+/, `${PUNT} `)).filter(Boolean);
+
+const BLOK = /^(?:p|h[1-6]|ul|ol|pre|blockquote|section|table)$/;
+/** De tekst die op het scherm staat, zonder opmaak, wat is doorgehaald en wat AIMM toevoegt. Een alinea, punt en cel staan op een eigen
+    regel, met een | tussen de cellen en PUNT vóór een punt. Hieraan toetst backend/aimm/duiding/vraag.py een citaat, zodat server en scherm één lezer delen. */
+function leestekst(boom: Boom) {
+  const lees = ({ type, value = "", tagName = "", properties, children = [] }: Boom): string => {
+    if (type === "text" || type === "raw") return zonderWit(value);
+    if (tagName === DOORGEHAALD) return "";
+    if (tagName === "br") return " ";
+    if (tagName === "img") return zonderWit(String(properties?.alt ?? ""));
+    if (tagName === "tr") return `\n${children.filter(k => k.tagName).map(lees).join("\n|\n")}\n`;
+    const tekst = children.map(lees).join("");
+    if (tagName === "li") return heeftTekst(children, k => k.tagName, lees) ? alsPunt(tekst) : tekst;
+    return BLOK.test(tagName) ? `\n${tekst}\n` : tekst;
+  };
+  return regels(lees(boom)).join("\n");
+}
 
 /** Elke link wordt haar tekst en elk beeld zijn beschrijving, zoals op het scherm. */
 const wisselLinks = (wissels: Wissel[], links: Link[]) => () => (boom: unknown) => {
@@ -155,8 +183,9 @@ const wisselRest = (wissels: Wissel[], bron: string) => () => (boom: unknown) =>
     tekst met de toevoegingen van het scherm en bij een mislukte verwijzing de reden zelf, leesbaar zonder AIMM. */
 export function leesAntwoord(tekst: string) {
   const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [], begin: Zindeel[] = [], links: Link[] = [];
+  let boom: Boom;
   const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels, links),
-    () => (boom: unknown) => { begin.push(...eersteZin((boom as Boom).children ?? []) ?? []); }],
+    () => (gelezen: unknown) => { boom = gelezen as Boom; begin.push(...eersteZin(boom.children ?? []) ?? []); }],
     urlTransform: url => url, components: DELEN });
   const alsMarkdown = (betekenis: Betekenis) => {
     /** Buiten het scherm is een kaart niet te openen; dan zegt haar naam welke het is. */
@@ -168,7 +197,7 @@ export function leesAntwoord(tekst: string) {
     };
     return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
   };
-  return { inhoud, vindplaatsen, links, begin, alsMarkdown };
+  return { inhoud, vindplaatsen, links, begin, alsMarkdown, leestekst: () => leestekst(boom) };
 }
 
 /** De eerste zin van een antwoord zonder nadruk, met doorhalingen, de vindplaats van een passage en het teken. */
@@ -188,7 +217,8 @@ export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; 
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik zonder selectie in een antwoord. */
+/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
+    zonder selectie in een antwoord, of als alles wat ik koos is doorgehaald. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
   if (!selectie?.rangeCount) return undefined;
@@ -197,38 +227,55 @@ export function geselecteerd(): Passage | null | undefined {
   if (!antwoord) return undefined;
   if (selectie.isCollapsed) return null;
   if (van(bereik.endContainer) !== antwoord) return undefined;
+  const keuze = bereik.cloneContents();
+  if (elementVan(bereik.commonAncestorContainer)?.closest(DOORGEHAALD) || keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
     const van = begin.index + /^\s*/.exec(begin.tekst.slice(begin.index))![0].length;
     let woord = van === begin.tekst.length ? van : begin.tekst.slice(0, van).search(/\S*$/);
-    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) woord -= deel;
+    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) {
+      woord -= deel;
+      // Het teken kan vastzitten aan een woord, zoals bij letterlijke tildes.
+      woord = begin.tekst.slice(0, woord).search(/[\p{L}\p{N}_~]*$/u);
+    }
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
   if (eind) {
-    const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]\d{3})+(?!\d)\S*)?(?:(?<=\d)\s%)?`, "y");
+    const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]+\d{3})+(?!\d)\S*)?(?:(?<=\d)\s+%)?`, "y");
     rest.lastIndex = eind.tekst.slice(0, eind.index).trimEnd().length;
     if (rest.lastIndex) rest.exec(eind.tekst);
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
-  const passage = passagetekst(bereik.cloneContents());
+  const passage = passagetekst(gekozenDeel(bereik));
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
+}
+
+const elementVan = (knoop: Node) => knoop instanceof Element ? knoop : knoop.parentElement;
+const WOORD = /[\p{L}\p{N}]/u;
+/** Wat de specialist doorhaalde, zegt het antwoord niet meer. Het telt nergens in een citaat mee, ook niet bij het aanvullen tot hele woorden. */
+const DOORGEHAALD = "del";
+function zonderDoorhaling<T extends Node>(deel: T): T {
+  const kopie = deel.cloneNode(true) as T & ParentNode;
+  kopie.querySelectorAll(DOORGEHAALD).forEach(d => d.remove());
+  return kopie;
 }
 
 /** Het antwoord waar een plek in staat. De onderbouwing die AIMM eronder zet, hoort daar niet bij. */
 function van(knoop: Node) {
-  const element = knoop instanceof Element ? knoop : knoop.parentElement;
+  const element = elementVan(knoop);
   return element?.closest("[data-onderbouwing]") ? undefined : element?.closest<HTMLElement>("[data-antwoord]");
 }
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
-// jaartal past daar niet in. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
+// jaartal past daar niet in. Rond een doorhaling staan soms twee spaties; die tellen als één. De servercontrole in
+// backend/aimm/duiding/vraag.py volgt dezelfde regels.
 const CODE = "[A-Z]{3}";
 const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
-const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]\d{3})*`;
-const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]$`);
-const GETAL = new RegExp(String.raw`^${MUNT}?\s?[.,]?\d`);
-const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s?(?:${MUNT}\s?)?$`);
+const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]+\d{3})*`;
+const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]+$`);
+const GETAL = new RegExp(String.raw`^${MUNT}?\s*[.,]?\d`);
+const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s*(?:${MUNT}\s*)?$`);
 
 /** De lengte van wat vóór dit woord nog bij het bedrag hoort: de eerdere duizendtallen of een los teken. Een min of plus telt
     alleen vóór een getal. Een streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. */
@@ -239,19 +286,38 @@ function hoortErvoor(voor: string, woord: string) {
   return teken?.[0].length ?? 0;
 }
 
-/** Een grens van de selectie als plek in de tekst van haar alinea, punt of cel; een teken kan vóór een vet getal staan. */
-function plaats(knoop: Node, plek: number) {
-  const blok = (knoop instanceof Element ? knoop : knoop.parentElement)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
-  if (!blok) return undefined;
+/** Wat er in een blok nog te lezen staat vóór deze plek. */
+function tekstVoor(blok: Element, knoop: Node, plek: number) {
   const voor = document.createRange();
   voor.setStart(blok, 0);
   voor.setEnd(knoop, plek);
-  return { blok, tekst: blok.textContent!, index: voor.toString().length };
+  return zonderDoorhaling(voor.cloneContents()).textContent!;
+}
+
+/** Een kopie van de selectie. Een punt waarvan het begin buiten de selectie valt, krijgt `data-vervolg`: het begint hier niet. */
+function gekozenDeel(bereik: Range) {
+  const deel = bereik.cloneContents(), { startContainer, startOffset, commonAncestorContainer } = bereik, punten: Element[] = [];
+  for (let e = elementVan(startContainer); e && !e.contains(commonAncestorContainer); e = e.parentElement) if (e.nodeName === "LI") punten.unshift(e);
+  // In de kopie is het afgesneden deel op elk niveau het eerste kind.
+  let kopie: Node | null = deel;
+  for (const punt of punten) {
+    do kopie = kopie!.firstChild; while (kopie && kopie.nodeName !== "LI");
+    if (tekstVoor(punt, startContainer, startOffset).trim()) (kopie as HTMLElement | null)?.setAttribute("data-vervolg", "");
+  }
+  return deel;
+}
+
+/** Een grens van de selectie als plek in de tekst van haar alinea, punt of cel; een teken kan vóór een vet getal staan. */
+function plaats(knoop: Node, plek: number) {
+  const blok = elementVan(knoop)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
+  if (!blok) return undefined;
+  return { blok, tekst: zonderDoorhaling(blok).textContent!, index: tekstVoor(blok, knoop, plek).length };
 }
 
 /** De plek in het document bij een plek in de tekst van een blok. */
 function punt(blok: Element, index: number): [Node, number] {
-  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT);
+  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT,
+    knoop => knoop.parentElement!.closest(DOORGEHAALD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   for (let knoop; (knoop = teksten.nextNode()); index -= knoop.textContent!.length)
     if (index <= knoop.textContent!.length) return [knoop, index];
   return [blok, blok.childNodes.length];
@@ -261,20 +327,23 @@ function punt(blok: Element, index: number): [Node, number] {
 export function zinnen(wortel: Element): Passage[] {
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
-      .flatMap(blok => knipZinnen(passagetekst(blok).replace(/^- /, "")).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: zin.trim() })))
-      .filter(({ passage }) => /[\p{L}\p{N}]/u.test(passage)));
+      .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: zin.trim() })))
+      .filter(({ passage }) => WOORD.test(passage)));
 }
 
-/** De leesbare tekst, met een regel per alinea of punt. */
+/** De leesbare tekst, met een regel per alinea of punt en een streepje vóór elk punt. Eén los punt vooraan krijgt er geen: dat zou een
+    minteken lijken. */
 function passagetekst(wortel: Node) {
   const lees = (knoop: Node): string => {
-    if (knoop.nodeType === Node.TEXT_NODE) return knoop.textContent!.replace(/\s+/g, " ");
+    if (knoop.nodeType === Node.TEXT_NODE) return zonderWit(knoop.textContent!);
     if (knoop instanceof HTMLElement && knoop.dataset.toevoeging !== undefined) return "";
     if (knoop.nodeName === "BR") return "\n";
-    const tekst = [...knoop.childNodes].map(lees).join("");
-    if (knoop.nodeName === "LI") return `\n- ${tekst.trim()}\n`;
+    const kinderen = [...knoop.childNodes], tekst = kinderen.map(lees).join("");
+    if (knoop.nodeName === "LI") return !heeftTekst(kinderen, k => k.nodeName, lees) ? tekst
+      : (knoop as HTMLElement).dataset.vervolg === undefined ? alsPunt(tekst) : `\n${tekst}\n`;
     if (knoop.nodeName === "TD" || knoop.nodeName === "TH") return `${tekst} | `;
     return ["P", "TR", "PRE", "BLOCKQUOTE", "UL", "OL"].includes(knoop.nodeName) || /^H\d$/.test(knoop.nodeName) ? `\n${tekst}\n` : tekst;
   };
-  return lees(wortel).split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/ \|$/, "")).filter(Boolean).join("\n");
+  const tekst = regels(lees(zonderDoorhaling(wortel))).map(r => r.replace(/ \|$/, "")).join("\n");
+  return (tekst.lastIndexOf(PUNT) ? tekst : tekst.slice(2)).replaceAll(PUNT, "-");
 }

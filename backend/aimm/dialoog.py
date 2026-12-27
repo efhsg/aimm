@@ -53,10 +53,12 @@ class Scherm(BaseModel):
     fouten: dict[str, str] = Field(max_length=20)
 
 
-def rapporteer(basis, periode):
-    """Het gesprekspakket bij deze vastgelegde cijfers: `pakket` als tekst en de betekenis van elk cijfer in `cijfers`. Rapportage maakt
-    het met dezelfde definitie als op het scherm; de applicatie geeft haar de vastgelegde uitkomsten, nooit iets uit het verzoek."""
-    verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {basis}}}'.encode(), {"Content-Type": "application/json"})
+def rapporteer(basis, periode, antwoorden=None):
+    """Het gesprekspakket bij deze vastgelegde cijfers: `pakket` als tekst en de betekenis van elk cijfer in `cijfers`. Bij opgeslagen
+    `antwoorden` per id ook `gelezen`, hun tekst zoals het scherm die toont. Rapportage maakt het met dezelfde definitie als op het
+    scherm; de applicatie geeft haar wat is vastgelegd, nooit iets uit het verzoek."""
+    antwoorden = json.dumps(antwoorden or {})
+    verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {basis}, "antwoorden": {antwoorden}}}'.encode(), {"Content-Type": "application/json"})
     try:
         with urlopen(verzoek, timeout=60) as antwoord:
             return json.load(antwoord)
@@ -118,16 +120,16 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         if gesprek and (gesprek["isin"], gesprek["code"]) != (aandeel["isin"], code):
             raise HTTPException(409, "Dit gesprek hoort bij een andere notering.")
         basis, inhoud = zoek_basis(gesprekken, aandeel, beurt.basis)
-        rapport = rapporteer(inhoud, beurt.periode)
+        klaar = [b for b in beurten if b["status"] not in ACTIEF]
+        rapport = rapporteer(inhoud, beurt.periode, {str(b["id"]): b["antwoord"] for b in klaar})
         # Verslagtekst gaat alleen mee als de belegger over klant en concurrentie praat; het scherm toont haar dan vooraf.
         verslag = any(k.id == "klant" for k in beurt.kaarten) and (json.loads(inhoud).get("verslagtekst") or {"passages": [], "reden": None})
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
         bronnen = duiding.Bronnen(
-            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol", "antwoord")},
-                                    "historie": (b["periode"], b["basis"]) != (beurt.periode, basis)}
-                     for b in beurten if b["status"] not in ACTIEF},
+            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol")}, "gelezen": rapport["gelezen"][str(b["id"])],
+                                    "historie": (b["periode"], b["basis"]) != (beurt.periode, basis)} for b in klaar},
             cijfers={c["id"]: c for c in rapport["cijfers"]}, basis=beurt.basis, periode=beurt.periode)
         try:
             opdracht = duiding.stel_op(
