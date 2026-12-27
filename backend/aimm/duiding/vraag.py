@@ -147,7 +147,7 @@ class _Vertaling:
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 # valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
 # duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in. Een | tegen een woord aan hoort
-# erbij. Een formule is een absolute waarde, ook met spaties erin, zoals |a − b|: de strepen staan tegen de inhoud aan en niet tegen
+# erbij. Een formule is een absolute waarde, ook met spaties erin, zoals |a − b| of 2|a − b|: de strepen staan tegen de inhoud aan en niet tegen
 # een woord erbuiten.
 # De selectie in frontend/app/dialoog/antwoord.tsx volgt dezelfde regels.
 _CODE = r"[A-Z]{3}"
@@ -158,7 +158,7 @@ _GETAL = re.compile(rf"{_MUNT}? ?[.,]?\d")
 _VERVOLG = re.compile(r"[\w|]|[.,'’]\d| ?%")
 _GROEPEN = re.compile(rf"(?:(?<![\w.,'’])|(?<={_CODE}))[1-9]\d{{0,2}}(?: \d{{3}})*\Z")
 _GROEP = re.compile(r" \d{3}(?!\d)")
-_FORMULE = re.compile(r"(?<!\w)\|(?!\s)[^|\n]+(?<!\s)\|(?!\w)")
+_FORMULE = re.compile(r"(?<![^\W\d])\|(?!\s)[^|\n]+(?<!\s)\|(?!\w)")
 
 
 def _in_getal(tekst, plek):

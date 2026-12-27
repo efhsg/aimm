@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { Gekozen } from "./kaarten";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
-import { eersteZin, knipZinnen, type Zindeel } from "./zin";
+import { eersteZin, formuleRond, knipZinnen, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door.
@@ -299,7 +299,7 @@ function van(knoop: Node) {
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
-// jaartal past daar niet in. Een formule is een absolute waarde, ook met spaties erin, zoals |a − b|. Rond een doorhaling staan
+// jaartal past daar niet in. Wat een formule is, staat in zin.ts. Rond een doorhaling staan
 // soms twee spaties; die tellen als één. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
 const CODE = "[A-Z]{3}";
 const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
@@ -307,11 +307,6 @@ const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n
 const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]+$`);
 const GETAL = new RegExp(String.raw`^${MUNT}?\s*[.,]?\d`);
 const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s*(?:${MUNT}\s*)?$`);
-const FORMULE = /(?<![\p{L}\p{N}_])\|(?!\s)[^|]+(?<!\s)\|(?![\p{L}\p{N}_])/gu;
-
-/** De formule waar deze plek middenin valt. */
-const formuleRond = (tekst: string, plek: number) => [...tekst.matchAll(FORMULE)]
-  .map(f => ({ begin: f.index, eind: f.index + f[0].length })).find(f => f.begin < plek && plek < f.eind);
 
 /** De lengte van wat vóór dit woord nog bij het bedrag hoort: de eerdere duizendtallen of een los teken. Een min of plus telt
     alleen vóór een getal. Een streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. */

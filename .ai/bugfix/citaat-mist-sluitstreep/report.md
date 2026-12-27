@@ -77,3 +77,40 @@ een alinea, tabelcellen, vette tekst en rond een link, naast gewone tabelrijen, 
   niet als geheel. `2|a` wordt dan nog aanvaard; `2|−7%|` is wel beschermd.
 - Uit `A|B` is `A` alleen niet meer te citeren, net als `B` al niet. Het scherm bood altijd al `A|B` aan.
 - Een oud concept met een afgebroken formule vraagt om opnieuw te citeren. Opgeslagen vragen zijn niet aangepast.
+
+### Vervolgherstel: R1-F1
+
+**Oorzaak.** De regel voor een hele formule gold bij de servercontrole en de eigen selectie, maar niet bij het knippen van
+zinnen. De punt van een afkorting, zoals in `|€ 5 mln. − € 8 mln.|`, gold daar als einde van de zin. De zinnenlijst bood dan alleen
+een half citaat aan, dat de server terecht weigerde. De eerste zin in de rij van een beurt gebruikt dezelfde knipper.
+
+**Herstel.**
+
+- `knipZinnen` in `frontend/app/dialoog/zin.ts` begint geen zin midden in een formule, en ook niet waar geen witruimte staat. Dat laatste
+  houdt een streep na een afkorting ook bij de zin als AIMM de formule niet herkent, zoals in `x|5 mln.|`.
+- De formuleregel staat voor het scherm nu alleen in `zin.ts`; de eigen selectie in `antwoord.tsx` gebruikt haar daarvandaan.
+- Een factor vóór de streep telt nu mee: `2|a − b|` is een formule, op het scherm en bij de server. Dit vervangt de tweede grens
+  hierboven voor cijfers; `2|a` wordt nu geweigerd.
+
+**Bewijs.** Zelfde testomgeving, een geconstrueerd antwoord met het gemelde geval en varianten: twee zinnen in één alinea, `EUR` na de
+afkorting, een factor, vette tekst in een lijstpunt en een tabelcel, naast de gewone gevallen van hierboven.
+
+| Proef | Uitkomst |
+|---|---|
+| Vorige knipper op het gemelde geval | `Het verschil is \|€ 5 mln. − € 8 mln.` en los `\|.` |
+| Zinnenlijst na herstel, 18 zinnen | Alle aanvaard, formules heel; gewone zinnen, `Bijv.` en `vs.` geknipt zoals voorheen |
+| Eerste zin in de rij van de beurt | `Het verschil is \|€ 5 mln. − € 8 mln.\|.` |
+| Gemelde zin uit de lijst gekozen, bekeken en verstuurd via het scherm | Aanvaard, met beide strepen |
+| 9 juiste en 9 onvolledige citaten rechtstreeks naar de server | Juiste aanvaard; onvolledige geweigerd, geen beurt erbij |
+| 6 vaste selecties en 98 verschillende citaten uit 120 willekeurige | Formules heel; alle willekeurige aanvaard |
+
+De regressieproef bevat nu ook de factor. Voor de zinnenknipper is geen test toegevoegd: knipt hij toch verkeerd, dan weigert de server
+dat zichtbaar. `check.sh` (470 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen.
+
+**Routes.** `knipZinnen` heeft twee aanroepers, de zinnenlijst en de eerste zin in de rij; beide zijn beproefd.
+
+**Grenzen.**
+
+- Staat een letter tegen de streep aan en staan er spaties binnen, zoals `x|a − b|`, dan herkent AIMM de formule nog niet als
+  geheel. Een letter ervoor is niet te onderscheiden van een gewoon scheidingsteken, zoals in `A|B en C|`.
+- Zinnen die zonder spatie aan elkaar staan, zoals `steeg.[1] Kosten daalden.`, vormen nu samen één zin.
