@@ -59,7 +59,7 @@ financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzo
 **Prijs → Hoe groot mag mijn belang zijn als het tegenzit?** In de fictieve
 [Ahold-proef](../.ai/features/.archive/16-positiegrootte/report.md) begrenst een verliesbudget van 4%
 bij 59,62% stressverlies het belang op circa 6,71%, ook bij nul gewicht voor dat pad.
-Het [keuzeveld van stap 14](../.ai/bugfix/.archive/bewaarde-berekening-op-telefoon/report.md) kan op een telefoon uitsteken.
+Bij [bewaarde berekeningen](../.ai/bugfix/.archive/bewaarde-berekening-op-telefoon/report.md) op **Prijs** en **Beslissing** zijn ook op een telefoon de volledige namen vóór het kiezen leesbaar.
 
 [17 · Beslissing](../.ai/features/.archive/17-beslissing/spec.md) met Koopreden staat live naast **Verdienkracht** en **Prijs**.
 Per notering leg ik mijn besluit en reden vast met één of twee grenzen. **Mijn aandelen**
@@ -88,7 +88,7 @@ zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe 
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.
-2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. De [sluitstreep van een absolute waarde](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) vraagt nog controle.
+2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
 Erwin kiest na elke stap wat volgt.
 
