@@ -7,7 +7,7 @@ de gedeelde broncache (scripts/broncache.py) dezelfde beslissing over hergebruik
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from .brondata import Bronbestand
+from .brondata import Bronbestand, Levering
 from .ophalen import BESCHRIJVING, haal_aanvulling, haal_jaarcijfers, ongewijzigd
 from .opslag import Leesfout, Vermelding, bewijs
 from . import normalisatie
@@ -90,14 +90,22 @@ class Gedeeld:
     def bevestiging(verwijzing):
         return verwijzing.cache.levering(verwijzing.item)
 
-    def deel(self, sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
+    @staticmethod
+    def bewaar_isin(levering):
+        return None  # alleen de database van de app bewaart bewijs zonder jaarstukken
+
+    @staticmethod
+    def bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen):
+        return None  # om dezelfde reden
+
+    def deel(self, sleutel, code, kenmerken, identificatie):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
         return self._gekozen(self.cache.van(sleutel, *self.zoek, alleen_huidig=True))
 
     def bewaar_bestand(self, naam, bestand):
         return self.cache.bewaar_bestand(naam, bestand)
 
-    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None):
+    def bewaar(self, sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging=None, identificatie=None):
         levering = {"onderneming": sleutel, "isin": isin, "code": code, "volledig": True,
                     "bestanden": [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()] + bijlagen}
         if bevestiging is not None:
@@ -126,8 +134,13 @@ def lever(opslag, isin, code, *, ververs=False):
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)`, `bewaar_bestand(naam, bestand)` en
-    `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)`.
+    `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)`,
+    `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)` en
+    `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
+
+    Noemt het EODHD-bestand precies dit ISIN, dan legt `bewaar_isin(levering)` dat meteen vast, vóór elk ander register en elke
+    koppelingstoets. Dat volstaat voor de indeling van dit aandeel en koppelt geen onderneming.
+    Zodra de koppeling is getoetst, brengt `bewaar_identificatie` dat bewijs bij de onderneming. Wat daarna mislukt, laat haar staan voor de indeling.
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
@@ -148,6 +161,8 @@ def lever(opslag, isin, code, *, ververs=False):
     try:
         opgevraagd.append("EODHD")
         bestanden = haal_jaarcijfers(code)
+        los = Levering(normalisatie.onderneming(isin, []), isin, code, dict(bestanden))
+        eigen = opslag.bewaar_isin(los) if normalisatie.indeling(los)["isin"] else None
         kenmerken = normalisatie.identiteit(bestanden, isin, code)
         for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
             opgevraagd.append(bron)
@@ -161,7 +176,8 @@ def lever(opslag, isin, code, *, ververs=False):
         vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
         # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
         normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
-        if not ververs and (gedeeld := opslag.deel(sleutel, isin, code, bestanden, kenmerken, bevestiging)) is not None:
+        vastgelegd = opslag.bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)
+        if not ververs and (gedeeld := opslag.deel(sleutel, code, kenmerken, vastgelegd)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
@@ -192,7 +208,7 @@ def lever(opslag, isin, code, *, ververs=False):
             # Zonder deze berichten en oudere jaarverslagen blijven de jaarcijfers staan; de levering bewaart waarom ze ontbreken.
             reden = str(fout) if type(fout) is ValueError else "De SEC gaf een onleesbaar antwoord."
             bestanden[normalisatie.SEC_ZOEKFOUT] = Bronbestand(datetime.now(UTC), reden.encode())
-        levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging)
+        levering = opslag.bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, vastgelegd)
     except Exception as fout:
         # Ook bij een onderbreking blijft zichtbaar welke bronnen al zijn opgevraagd.
         fout.add_note(f"Opgevraagd: {', '.join(opgevraagd) or 'geen'}.")

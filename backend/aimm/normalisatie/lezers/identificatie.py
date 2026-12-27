@@ -92,16 +92,22 @@ def eodhd(inhoud):
                  algemeen.get("PrimaryTicker"), algemeen.get("Code"), cik(algemeen.get("CIK")))
 
 
+def _algemeen(inhoud, *velden):
+    """De tekst van elk algemeen veld bij EODHD; None voor een ontbrekend of leeg veld."""
+    algemeen = json.loads(inhoud).get("General")
+    waarden = [algemeen.get(veld) if isinstance(algemeen, dict) else None for veld in velden]
+    return tuple(w.strip() or None if isinstance(w, str) else None for w in waarden)
+
+
 def notering(inhoud):
     """Naam en noteringsvaluta zoals EODHD ze bij de notering vermeldt; None voor een ontbrekend veld."""
-    algemeen = json.loads(inhoud).get("General")
-    if not isinstance(algemeen, dict):
-        return None, None
+    return _algemeen(inhoud, "Name", "CurrencyCode")
 
-    def tekst(veld):
-        waarde = algemeen.get(veld)
-        return waarde.strip() or None if isinstance(waarde, str) else None
-    return tekst("Name"), tekst("CurrencyCode")
+
+def gics(inhoud):
+    """De GICS-sector en -industrie zoals EODHD ze noemt; None voor een ontbrekend veld. `Sector`, `Industry` en
+    `GicSubIndustry` tellen niet: de eerste twee volgen een andere indeling en de laatste is onbetrouwbaar."""
+    return _algemeen(inhoud, "GicSector", "GicIndustry")
 
 
 def tekst(inhoud):

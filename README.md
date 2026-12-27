@@ -105,6 +105,12 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
+- [Mijn aandelen](frontend/app/page.tsx) groepeert de aandelen op GICS-sector, met per aandeel de industrie. [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
+  `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
+  Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
+  blijft staan. Zo'n identificatie wijzigt geen registratie, overgang of gekozen levering. Zij groeit na een geslaagde opvraag uit tot de volledige levering.
+  Ook het bewijs van leveringen die alleen in het register staan, telt mee. Voor het aandeel zelf volstaat het exacte ISIN in
+  het EODHD-bestand, los van andere registers. Een indeling telt alleen zolang dat bestand in de broncache te lezen is.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

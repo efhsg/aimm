@@ -309,8 +309,8 @@ class Broncache:
             raise ValueError(f"Selectie {naam} is ongeldig: {fout!r}") from fout
         return self._controleer(f"Selectie {naam}", leveringen)
 
-    def _controleer(self, naam, leveringen, *, ook_bewijs=False):
-        """Volledigheid, ophaaltijden, verwijzingen en aanwezigheid van elk bestand van de leveringen."""
+    def _controleer(self, naam, leveringen, *, ook_bewijs=False, aanwezig=True):
+        """Volledigheid, ophaaltijden en verwijzingen van de leveringen, en met `aanwezig` of elk bestand er is."""
         try:
             for levering in leveringen:
                 if not ((levering["volledig"] or ook_bewijs) and isinstance(levering["onderneming"], str)
@@ -326,7 +326,7 @@ class Broncache:
             raise ValueError(f"{naam} is ongeldig: {fout!r}") from fout
         if len({levering["id"] for levering in leveringen}) != len(leveringen):
             raise ValueError(f"{naam} noemt een levering dubbel.")
-        if gebreken := [g for levering in leveringen for g in self.gebreken(levering)]:
+        if aanwezig and (gebreken := [g for levering in leveringen for g in self.gebreken(levering)]):
             soort = Ontbreekt if all(g.ontbreekt for g in gebreken) else Leesfout
             raise soort(f"{naam}: {' '.join(sorted({str(g) for g in gebreken}))}")
         return leveringen
@@ -382,8 +382,9 @@ class Broncache:
                         self.levering(bevestiging[0]) if bevestiging else None)
 
     def identificatie(self, item):
-        """De levering met haar verzoek en alleen haar identificatiebestanden."""
-        return self.levering({**bewijs(item), "plek": _plek(item)})
+        """De levering met haar verzoek en alleen haar identificatiebestanden, en zo nodig haar bevestiging."""
+        bevestiging = {"bevestiging": item["bevestiging"]} if item.get("bevestiging") else {}
+        return self.levering({**bewijs(item), **bevestiging, "plek": _plek(item)})
 
     def controleer(self, item):
         """Lees elk bestand van de levering en van haar bevestiging, zonder de levering in het geheugen te houden."""
@@ -425,8 +426,9 @@ class Broncache:
                 if not _bestaat(self.map / naam, als_map=True):
                     raise Ontbreekt(f"De gedeelde broncache {self.map} is niet bereikbaar.{gevolg}")
 
-    def register(self):
-        """De vermeldingen van elke afzonderlijk bewaarde levering, gecontroleerd tegen hun naam."""
+    def register(self, *, aanwezig=True):
+        """De vermeldingen van elke afzonderlijk bewaarde levering, gecontroleerd tegen hun naam. Zonder `aanwezig` houdt een
+        ontbrekend bronbestand van de ene onderneming de vermeldingen van de andere niet tegen."""
         self._vereis("bronnen")
         with _lezen("het register van de broncache"):
             paden = {pad.name: pad for map_ in (self.map, self.eigen) if map_
@@ -443,7 +445,7 @@ class Broncache:
             if naam != f"{digest}.json":
                 raise ValueError(f"De registervermelding {naam} is beschadigd.")
             uit.append(Vermelding(self, None, {"id": digest[:12], **json.loads(inhoud)}, pad))
-        self._controleer("Het register", [v.item for v in uit], ook_bewijs=True)
+        self._controleer("Het register", [v.item for v in uit], ook_bewijs=True, aanwezig=aanwezig)
         return uit
 
     def _vermeldingen(self, lijst=None, verwacht=None, lokaal=None):
@@ -925,6 +927,8 @@ class Aandelen:
                 PRIMARY KEY (levering, naam)
             );
         """)
+        # `indeling`: de GICS-indeling uit het EODHD-bestand van de levering, NULL zolang dat niet is beoordeeld.
+        self.db.execute("ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS indeling jsonb")
         # De tabellen van vóór de leveringen verdwijnen alleen als zij leeg zijn.
         self.db.execute("""
             DO $$
@@ -1182,12 +1186,28 @@ class Jaarcijfers:
             VALUES (%s, %s, %s, %s, %s) RETURNING id
         """, (sleutel, isin, code, volledig, bevestiging)).fetchone()["id"]
 
-    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bijlagen=(), bevestiging=None):
-        """`bijlagen` noemt al vastgelegde bestanden, zoals `Broncache.bewaar_bestand` ze teruggeeft."""
+    def bewaar_levering(self, sleutel, isin, code, bestanden, *, volledig=True, bevestiging=None):
         levering = self.nieuwe_levering(sleutel, isin, code, volledig, bevestiging)
-        bronnen = [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()]
-        self._verwijs(levering, [*bronnen, *bijlagen])
+        self._verwijs(levering, [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()])
         return levering
+
+    def koppel_levering(self, levering, sleutel, bestanden, bevestiging=None):
+        """Breng een levering die alleen het EODHD-bestand van dezelfde opvraag bevat bij haar getoetste onderneming."""
+        self._vul_aan(levering, bestanden)
+        self.db.execute("""
+            UPDATE leveringen SET onderneming = %s, bevestiging = %s, indeling = NULL, bevestigt = NULL WHERE id = %s
+        """, (sleutel, bevestiging, levering))
+
+    def maak_volledig(self, levering, bestanden, bijlagen=()):
+        """Vul een levering voor identificatie met de rest van dezelfde opvraag aan tot een volledige levering.
+        `bijlagen` noemt al vastgelegde bestanden, zoals `Broncache.bewaar_bestand` ze teruggeeft."""
+        self._vul_aan(levering, bestanden, bijlagen)
+        self.db.execute("UPDATE leveringen SET volledig = true WHERE id = %s", (levering,))
+
+    def _vul_aan(self, levering, bestanden, bijlagen=()):
+        aanwezig = {b["bron"] for b in self.item(levering)["bestanden"]}
+        nieuw = [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items() if naam not in aanwezig]
+        self._verwijs(levering, [*nieuw, *bijlagen])
 
     def _verwijs(self, levering, bestanden):
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
@@ -1238,6 +1258,11 @@ class Jaarcijfers:
         """De levering met haar verzoek en alleen haar identificatiebestanden."""
         return self.cache.identificatie(self.item(id))
 
+    def met_alleen_eodhd(self, id):
+        """De levering met haar verzoek en alleen haar EODHD-bestand."""
+        item = self.item(id)
+        return self.cache.levering({**bewijs(item), "bestanden": [b for b in item["bestanden"] if b["bron"] == "EODHD"]})
+
     def onbeoordeeld(self):
         """Per levering waarvan nog niet vastligt welke sleutels haar identificatie bevestigt, haar id en onderneming."""
         rijen = self.db.execute("SELECT id, onderneming FROM leveringen WHERE bevestigt IS NULL ORDER BY id").fetchall()
@@ -1252,6 +1277,56 @@ class Jaarcijfers:
             SELECT id, onderneming, bevestigt FROM leveringen WHERE cardinality(bevestigt) > 0 ORDER BY id
         """).fetchall()
         return [(r["id"], r["onderneming"], r["bevestigt"]) for r in rijen]
+
+    def neem_register_op(self):
+        """Leg van elke levering die alleen het register kent het verzoek en de identificatiebestanden vast, zoals na de
+        beheeropdracht. Het EODHD-bestand met zijn ophaaltijd wijst haar aan. Alleen als bewijs: jaarcijfers, registraties
+        en keuzes wijzigen niet. Een onleesbaar register is een fout; een ontbrekend bronbestand blijkt pas bij het lezen."""
+        def eodhd(bestanden):
+            return {(b["sha256"], _moment(b["opgehaald_op"])) for b in bestanden if b["bron"] == "EODHD"}
+
+        register = [v.item for v in self.cache.register(aanwezig=False)]
+        self.db.execute("SELECT bron, opgehaald_op, sha256 FROM bestanden WHERE bron = 'EODHD'")
+        bekend = eodhd(self._verwijzingen())
+        for item in register:
+            if eodhd(item["bestanden"]) - bekend:
+                self.neem_op({**bewijs(item), "bevestiging": item.get("bevestiging")})
+
+    def met_eodhd(self):
+        """Per levering met een EODHD-bestand haar id en of haar indeling al is beoordeeld."""
+        return [(r["id"], r["beoordeeld"]) for r in self.db.execute("""
+            SELECT id, indeling IS NOT NULL AS beoordeeld FROM leveringen l
+            WHERE EXISTS (SELECT FROM bestanden WHERE levering = l.id AND bron = 'EODHD') ORDER BY id
+        """).fetchall()]
+
+    def bewaar_indeling(self, id, indeling):
+        self.db.execute("UPDATE leveringen SET indeling = %s WHERE id = %s", (Jsonb(indeling), id))
+
+    def indelingen(self, nu={}):
+        """Per aandeel in de lijst elke levering met een EODHD-bestand van zijn onderneming, met `id`, `opgehaald_op` van
+        dat bestand, `indeling`, `eigen` (gevraagd voor het ISIN van dit aandeel) en `koppelt` (alleen zij verbindt dit
+        aandeel met de onderneming). `nu` noemt per levering de indeling die nu in plaats van de bewaarde geldt. Ook een levering
+        voor alleen identificatie telt, en een aandeel zonder registratie vindt haar op zijn ISIN. Een bevestigde sleutel verwijst door, ook als de overgang nog niet is vastgelegd.
+        Alleen een bevestigde levering brengt een aandeel zonder registratie bij de andere leveringen van haar onderneming."""
+        rijen = self.db.execute("""
+            SELECT l.id, coalesce(o.opvolger, l.onderneming) AS onderneming, l.isin, l.bevestigt, l.indeling, b.opgehaald_op
+            FROM leveringen l JOIN bestanden b ON b.levering = l.id AND b.bron = 'EODHD'
+            LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming ORDER BY l.id
+        """).fetchall()
+        nieuwer = {oud: r["onderneming"] for r in rijen for oud in r["bevestigt"] or ()}
+        for r in rijen:
+            r["onderneming"] = nieuwer.get(r["onderneming"], r["onderneming"])
+            r["indeling"] = nu.get(r["id"], r["indeling"])
+        uit = {}
+        for a in self.db.execute("""
+            SELECT a.id, a.isin, r.onderneming FROM aandelen a LEFT JOIN registraties r ON r.aandeel = a.id
+        """).fetchall():
+            sleutels = {nieuwer.get(a["onderneming"], a["onderneming"])} | {
+                r["onderneming"] for r in rijen if r["isin"] == a["isin"] and r["indeling"] and r["indeling"]["bevestigd"]}
+            uit[a["id"]] = [{**r, "eigen": r["isin"] == a["isin"], "koppelt": a["onderneming"] is None and r["isin"] == a["isin"]
+                             and bool(r["indeling"] and r["indeling"]["bevestigd"])}
+                            for r in rijen if r["isin"] == a["isin"] or r["onderneming"] in sleutels]
+        return uit
 
     def leg_overgang_vast(self, sleutel, voorgangers):
         """Laat elk aandeel van de bevestigde voorgangers `sleutel` volgen, zodat alle noteringen van de

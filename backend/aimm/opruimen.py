@@ -77,6 +77,13 @@ def beoordeel(opslag, cache, sleutel=None):
         if k in vast:
             blijft.setdefault(k, "staat in een vaste lijst")
 
+    # Ook een oudere levering, of een levering voor alleen identificatie, kan de sector van een aandeel dragen. Zonder
+    # registratie verbindt alleen een levering met het eigen ISIN het aandeel met zijn onderneming.
+    for leveringen in opslag.indelingen().values():
+        for keuze in map(normalisatie.kies_indeling, (leveringen, [v for v in leveringen if v["koppelt"]])):
+            if keuze and keuze["bevestigd"]:
+                blijft.setdefault(kenmerken[keuze["id"]], "geeft de indeling van een aandeel in de lijst")
+
     per_onderneming, keuzes = {}, []
     for r in rijen:
         per_onderneming.setdefault(r["huidig"], []).append(r)
