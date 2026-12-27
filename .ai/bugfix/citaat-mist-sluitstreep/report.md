@@ -114,3 +114,29 @@ dat zichtbaar. `check.sh` (470 tests en typecontrole), `architectuur.sh` en `ops
 - Staat een letter tegen de streep aan en staan er spaties binnen, zoals `x|a − b|`, dan herkent AIMM de formule nog niet als
   geheel. Een letter ervoor is niet te onderscheiden van een gewoon scheidingsteken, zoals in `A|B en C|`.
 - Zinnen die zonder spatie aan elkaar staan, zoals `steeg.[1] Kosten daalden.`, vormen nu samen één zin.
+
+### Vervolgherstel: R2-F1
+
+**Oorzaak.** `geselecteerd` vulde het begin van een selectie in vaste volgorde aan: eerst het woord en de formule, daarna het teken
+vóór een getal. Bij een streepje hoort ook het woord ervoor, en dat kon het einde van een formule zijn. Daarna keek het scherm niet opnieuw
+of het begin in een formule viel. Zo werd `2%` in `|marge − doel| - 2%` het citaat `doel| - 2%`, dat de server terecht weigerde.
+
+**Herstel.** In `frontend/app/dialoog/antwoord.tsx` loopt elke verplaatsing van het begin nu door één functie, `naarBegin`. Die gaat steeds
+verder terug tot het begin buiten elke formule ligt. Staat een teken direct tegen een sluitstreep, zoals in `|a − b|− 2%`, dan gaat die formule ook
+mee. Bij het einde van een selectie gebeurde die herhaling al. De servercontrole is niet gewijzigd.
+
+**Bewijs.** Zelfde testomgeving. Een geconstrueerd antwoord combineert 7 linkerdelen, 9 scheidingen en 6 rechterdelen: formules, een factor,
+bedragen, duizendtallen, mintekens, `≈`, `~`, `|` en gewone woorden. Daarnaast het gemelde geval, vette tekst en een tabelcel.
+
+| Proef | Uitkomst |
+|---|---|
+| `2%` geselecteerd in `\|marge − doel\| - 2%`, ook vet en als `\|m − d\| - 2%` in een tabelcel | De hele tekst, met de formule heel |
+| `2%` in `\|a − b\| - \|c − d\| - 2%` | `\|c − d\| - 2%` |
+| 825 selecties van één woord of getal, samen 151 verschillende citaten | Bij elke selectie een aanbod; de server aanvaardt alle citaten |
+| Citaat van het gemelde geval, rechtstreeks naar de server verstuurd | Aanvaard |
+
+`check.sh` (470 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd: vult het scherm verkeerd aan,
+dan weigert de server dat zichtbaar.
+
+**Routes.** *Citeer antwoord* en *Vraag de tegenstem* gebruiken dezelfde `geselecteerd`; de aangeboden tekst is beproefd, de knoppen zelf niet
+opnieuw. De zinnenlijst vult niets aan en is niet gewijzigd.

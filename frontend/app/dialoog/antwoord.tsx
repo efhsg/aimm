@@ -235,14 +235,15 @@ export function geselecteerd(): Passage | null | undefined {
   if (keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
-    let woord = begin.index;
-    for (let grens: number | undefined = woord; grens !== undefined; grens = formuleRond(begin.tekst, woord)?.begin)
-      woord = begin.tekst.slice(0, grens).search(/\S*$/);
-    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) {
-      woord -= deel;
-      // Het teken kan vastzitten aan een woord, zoals bij letterlijke tildes.
-      woord = begin.tekst.slice(0, woord).search(/[\p{L}\p{N}_~]*$/u);
-    }
+    /** Het begin van het woord en van elke formule waar dat in valt; ook een teken ervoor kan in een formule uitkomen. */
+    const naarBegin = (plek: number, woord: RegExp): number => {
+      const nieuw = begin.tekst.slice(0, plek).search(woord), formule = formuleRond(begin.tekst, nieuw);
+      return formule ? naarBegin(formule.begin, /\S*$/) : nieuw;
+    };
+    let woord = naarBegin(begin.index, /\S*$/);
+    // Het teken kan vastzitten aan een woord of streep, zoals bij letterlijke tildes.
+    for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));)
+      woord = naarBegin(woord - deel, /[\p{L}\p{N}_~|]*$/u);
     if (woord < begin.index) bereik.setStart(...punt(begin.blok, woord));
   }
   if (eind) {
