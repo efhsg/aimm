@@ -351,9 +351,9 @@
   font-weight: 400;
 }
 
-/* Zes tegels in rijen van hooguit drie. */
+/* Zes tegels in rijen van hooguit drie. Een tegel is minstens zo breed als een getal met zijn eenheid; anders komen er minder naast elkaar. */
 .tegelvak { container-type: inline-size; }
-.brede { grid-template-columns: repeat(auto-fit, minmax(max(11rem, calc((100% - 2 * var(--s3)) / 3)), 1fr)); margin-bottom: var(--s3); }
+.brede { grid-template-columns: repeat(auto-fit, minmax(max(min(15rem, 100%), calc((100% - 2 * var(--s3)) / 3)), 1fr)); margin-bottom: var(--s3); }
 
 .tegelbeeld {
   display: flex;
@@ -398,11 +398,12 @@
   border-left: 2px dashed var(--border-strong);
 }
 
-/* Een brede tegel: de link naast de naam, het verloop naast het getal en de periode onder het getal. */
-@container (min-width: 60rem) {
+/* Een brede tegel: de link naast de naam, het verloop naast het getal en de periode onder het getal.
+   Dat kan vanaf 23,5rem per tegel (drie in 72rem). Het getal krijgt eerst zijn volle breedte, het verloop de rest. */
+@container (min-width: 72rem) {
   .brede li {
     display: grid;
-    grid-template: "naam naam link" auto "getal beeld beeld" auto "periode beeld beeld" auto "zin zin zin" auto "status status status" auto / minmax(0, 1fr) auto max-content;
+    grid-template: "naam naam link" auto "getal beeld beeld" auto "periode beeld beeld" auto "zin zin zin" auto "status status status" auto / fit-content(calc(100% - 8.5rem)) minmax(0, 1fr) auto;
     align-content: start;
     gap: var(--s1) 0;
   }
@@ -413,7 +414,14 @@
   .brede .tegellink { grid-area: link; margin: 0; padding: 0 0 0 var(--s3); }
   .brede li > :is(strong, .ontbreekt) { grid-area: getal; align-self: end; }
   .brede strong small { white-space: nowrap; }
-  .brede .tegelbeeld { grid-area: beeld; justify-self: end; width: 10.5rem; margin-left: var(--s3); }
+  .brede .tegelbeeld { grid-area: beeld; justify-self: end; box-sizing: border-box; width: 100%; max-width: calc(10.5rem + var(--s3)); padding-left: var(--s3); }
+
+  /* Een grens met een eenheid, zoals “hoogstens 71.278 miljoen USD”, laat ook hier geen plaats voor het verloop. */
+  .brede li:has(strong > small ~ small) {
+    grid-template: "naam naam link" auto "getal getal getal" auto "periode periode periode" auto "beeld beeld beeld" auto "zin zin zin" auto "status status status" auto / auto minmax(0, 1fr) auto;
+  }
+  .brede li:has(strong > small ~ small) .tegelbeeld { max-width: none; padding: 0; }
+
   .brede .tegelzin { grid-area: zin; }
   .brede .tegelstatus { grid-area: status; }
 }

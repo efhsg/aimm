@@ -35,6 +35,24 @@ Gemeten in de testomgeving van deze worktree, op de leveringen in de gedeelde br
 | Gesprek | Drie kaarten erbij en weer weg, aanvullen, weigeren bij een andere periode. Er is niets verstuurd. |
 | Nagebootste antwoorden | Ophalen bezig, klaar en mislukt; geen verbinding; geen jaren; uitgesloten verslag; ontbrekende kaarten |
 
+### Plaats per tegel (R1-F1)
+
+**Verkeerde aanname:** een vaste breedte van het hele vak zou zeggen of getal en verloop in een tegel passen.
+Zij besliste op twee plaatsen in `verdienkracht.module.css`: het aantal kolommen (minstens 11rem per
+tegel) en de overgang naar het verloop naast het getal (vak van 60rem, verloop altijd 10,5rem).
+
+**Nu:** een tegel is minstens 15rem breed, genoeg voor een getal met zijn eenheid. Het verloop staat
+pas naast het getal vanaf 23,5rem per tegel. Het getal krijgt eerst zijn breedte, het verloop de rest.
+Een grens met een eenheid ("hoogstens 71.278 miljoen USD") laat ook dan te weinig over; die tegel
+houdt de regels onder elkaar.
+
+| Proef in de browser | Uitkomst |
+|---|---|
+| Shell, 414 en 430 px | Eén kolom, regels onder elkaar, geen afgebroken woord |
+| Disney, 1020 px | Drie kolommen, regels onder elkaar, +227,3% op één regel |
+| Shell, 1280 × 900 | Twee rijen van drie, verloop naast het getal; 10,3% eindigt op 396 px, de laatste tegel op 819 px |
+| Elf aandelen met tegels, 13 breedtes van 320 tot 1600 px | Geen woord of percentage breekt af, niets overlapt of loopt uit een tegel |
+
 De typecontrole en de webbuild slagen.
 
 ## Keuzes
@@ -57,3 +75,8 @@ De typecontrole en de webbuild slagen.
   bronproef 175,3 noemt. De spec laat het scherm voorgaan.
 - **Veel jaren in een brede tegel.** Bij Disney (tien jaren) staan alleen het eerste en laatste
   jaartal onder de staven. Alle jaren staan in het `aria-label` en in de kaart.
+- **Heel lange getallen.** "hoogstens 71.278 miljoen USD" loopt in een smalle tegel tussen twee
+  woorden door naar een tweede regel. Een bedrag van zeven cijfers zet zijn eenheid op een breed
+  scherm op een tweede regel; zo'n bedrag zat niet in de proef.
+- **Sligro op 320 px.** De tabel *Verloop per jaar* in de groeikaart is breder dan het scherm. Die
+  kaart valt buiten deze stap.

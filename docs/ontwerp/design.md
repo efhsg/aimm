@@ -332,14 +332,16 @@ De regels staan in een vaste volgorde onder elkaar:
 6. Een halfvette link in `--fs-2` naar de kaart met het verloop, met `›` erachter.
 
 Bij een brede tegel, drie op een rij in de volle breedte, staat het verloop naast het getal, de periode onder het getal
-en de link naast de naam. Naast een gesprek en op een smal scherm geldt de volgorde hierboven.
+en de link naast de naam. Dat kan pas als het verloop
+naast het volledige getal past; anders geldt de volgorde hierboven, zoals naast een gesprek.
 
 Een regel zonder inhoud valt weg, ook de link. De tegel noemt geen bron; die staat in
 de kaart waar de link heen gaat. Bedrijf en beurs staan in de regel onder de paginatitel.
 
 `.card` alleen is nog geen tegel. De tegel zet de ondermarge van `.card` op nul en
 krijgt `--s3` boven en onder, `--s4` opzij en `--s1` tussen de regels. De naam is
-gewone tekst, geen kop. Tegels zijn minstens 11rem breed en vullen samen de rij. Ze
+gewone tekst, geen kop. Tegels zijn minstens 11rem breed en vullen samen de rij. Op
+Verdienkracht is dat 15rem, zodat een getal met zijn eenheid past; op een telefoon staan ze onder elkaar. Ze
 zijn even hoog. Staan de regels onder elkaar, dan staan de links onderaan op één lijn. Zie `.kerncijfers` in
 [verdienkracht.module.css](../../frontend/app/verdienkracht.module.css).
 
