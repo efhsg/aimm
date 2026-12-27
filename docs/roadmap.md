@@ -59,7 +59,7 @@ financierings- en krediettoets blijft dit voorwaardelijk en ontbreekt de modelzo
 **Prijs → Hoe groot mag mijn belang zijn als het tegenzit?** In de fictieve
 [Ahold-proef](../.ai/features/.archive/16-positiegrootte/report.md) begrenst een verliesbudget van 4%
 bij 59,62% stressverlies het belang op circa 6,71%, ook bij nul gewicht voor dat pad.
-Het [keuzeveld van stap 14](../.ai/bugfix/bewaarde-berekening-op-telefoon/report.md) kan op een telefoon uitsteken.
+Het [keuzeveld van stap 14](../.ai/bugfix/.archive/bewaarde-berekening-op-telefoon/report.md) kan op een telefoon uitsteken.
 
 [17 · Beslissing](../.ai/features/.archive/17-beslissing/spec.md) met Koopreden staat live naast **Verdienkracht** en **Prijs**.
 Per notering leg ik mijn besluit en reden vast met één of twee grenzen. **Mijn aandelen**

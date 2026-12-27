@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Bij de [schermproef van stap 16](../../features/.archive/16-positiegrootte/report.md)
+Bij de [schermproef van stap 16](../../../features/.archive/16-positiegrootte/report.md)
 op 375 px stak het veld ‘Bewaarde berekening’ van stap 14 met de naam
 ‘Proef AD.AS’ 7 px uit. De kaart voor positiegrootte zelf past.
 
@@ -95,3 +95,49 @@ Na de proef zijn alleen twee ongebruikte imports verwijderd; de build met typeco
 **Open.** Twee berekeningen met dezelfde naam, minuut, koers en horizon zien er in de lijst gelijk uit; de nieuwste staat boven.
 Alleen een andere naam onderscheidt ze. De proef liep in Chromium, niet op een echte telefoon. De lijst is gewone
 paginatekst, dus haar leesbaarheid hangt niet meer af van de keuzelijst van iOS of Android.
+
+<!-- promptmanager-loop-run-trace run=835 -->
+### Runspoor AIMM #240
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #240 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #240
+- Keten: `Bugfix`
+- Branch: `delivery/run-835-bewaarde-berekening-op-telefoon` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ca00e581c83a`, spec `ef6062d956d4`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-27 02:42:11 na een positieve acceptatieproef (item #14356).
+- Releasecommit: `1071ac88bc0d`
+- Mergecommit: `5ecad8d41c5e`
+- Gedeployde commit: `5ecad8d41c5e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ca00e581c83a`, spec `ef6062d956d4`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ca00e581c83a`, spec `ef6062d956d4`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ca00e581c83a`, spec `ef6062d956d4`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `3d13a10e2791`, spec `ef6062d956d4`, bevindingen: 1
+  - hoog: Bij de twee werkelijk bewaarde Ahold-varianten ‘optimistisch’ en ‘voorzichtig’ is het gezamenlijke begin inclusief tijdstip 780 px breed en staat geen van beide namen buiten de keuzelijst, waardoor de belegger bij afgekorte opties op 375 px moet gokken welke berekening hij opent en acceptatiecriter…
+  - Tegelijk met de controles (item #14344): controles green in 118 s, review in 68 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `ca00e581c83a`, spec `ef6062d956d4`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14351): controles green in 119 s, review in 57 s
+
+#### Acceptatieproeven
+
+- Versie `1071ac88bc0d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
