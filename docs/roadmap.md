@@ -5,7 +5,7 @@ te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
 ## Stand op 27 december 2026
 
-Op `main` staan 01–07k, 08, 09 en 09a–09m, 10–17, D1, D2 en D4–D4.6.
+Op `main` staan 01–07l, 08, 09 en 09a–09m, 10–17, D1, D2 en D4–D4.6.
 Ook de [groeikaart](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md),
 [kasbrug](../.ai/features/.archive/brug-van-winst-naar-kas/spec.md) en
 [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.md) zijn gebouwd.
@@ -81,16 +81,16 @@ De lijn loopt door als de winst per aandeel over hetzelfde jaar
 in de verslagen vóór en na de wissel gelijk is en elk oud aandeel één nieuw aandeel werd. Bij een andere of onbekende verhouding,
 zoals bij ASML in 2012, blijft zij afgekapt.
 
-[07l · Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) is gereviewd en geaccepteerd voor de bouw. Erwin staat SEC/XBRL bij dezelfde grondslag ook toe voor historische winst per aandeel. Bij Shell kan de vijfjaarskaart zo het verlies over 2020 tonen.
+[07l · Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) staat live. De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt voor Shell over vijf jaar de overgang van −2,78 naar 3,00 USD. Bij verlies is koers/winst niet zinvol.
 
 ## Volgorde
 
-1. Na [07k](../.ai/features/.archive/07k-koers-over-een-isin-wissel/report.md) staat geen bugfixrapport meer open.
+1. Na [07l](../.ai/features/.archive/07l-winst-voor-esef/report.md) en de [testhulp voor SEC-uitval](../.ai/bugfix/.archive/volledige-sec-storing-in-proef/report.md) staat geen bugfixrapport meer open.
    De [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) is hersteld.
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
-   Eerst 07l. Claude als keuze in de dialoog heeft nog geen spec.
+   Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept. Erwin keurde de architectuurregel op 27 december 2026 goed, op voorwaarde dat de bronproef in AIMM slaagt; die proef is de volgende stap.
-   [Verdienkracht — cijfers eerst](../.ai/features/verdienkracht-cijfers-eerst/spec.md) is een concept en wacht op review.
+   [Verdienkracht — cijfers eerst](../.ai/features/verdienkracht-cijfers-eerst/spec.md) is gereviewd en geaccepteerd voor de bouw.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
 Erwin kiest na elke stap wat volgt.
@@ -114,6 +114,7 @@ Erwin kiest na elke stap wat volgt.
 | 07i · [Gemiddelde winst per aandeel van het laatste boekjaar](../.ai/features/.archive/07i-gemiddelde-winst-per-aandeel/spec.md) | Hoeveel keer de gemiddelde winst van het bedrijf betaal ik, per aandeel dat ik nu koop? | Bij koers / winst deelt AIMM de winst voor aandeelhouders van elk jaar door het aantal aandelen van het laatste boekjaar. Inkoop of uitgifte vertekent het gemiddelde dan niet, en één zin zegt hoeveel de laatste winst van het gemiddelde afwijkt. Bij Shell Amsterdam is dat op 23 december 2026 12,5 in plaats van 14,6, tegenover 16,3 op 2025 alleen: het aantal aandelen daalde in 2021–2025 met ≈ 24% en de winst over 2025 ligt 22,9% onder het gemiddelde. Bij Ahold Delhaize is het op 24 december 15,5 in plaats van 16,5. Vervangt de noemer van 07f, volgens het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#82-welke-winst-in-de-noemer). Geen nieuwe bron. Bij Sligro telt het verlies van 70 miljoen EUR in 2020 mee via het verslag over 2021. Gebouwd. |
 | 07j · [Volgde de koers de winst?](../.ai/features/.archive/07j-volgde-de-koers-de-winst/spec.md) | Kwam de koersverandering uit winst of uit een andere koers / winst? | Boven op Prijs zie ik voor de gekozen periode de koers, de jaarwinst per aandeel en koers / winst onder elkaar op dezelfde tijdas, met één zin over waar de verandering vandaan kwam. Een grijze strook toont koers / winst aan de laatste vijf jaareinden. Bij TotalEnergies in het jaar tot 24 december 2026: koers +41,9%, winst van 6,69 naar 5,78 USD, koers / winst van 9,8 naar 14,6, boven de strook van 6,4 tot 11,3. De winst is de laatst gepubliceerde jaarwinst; de kaart toont per dag welke winst telde en hoe oud de laatste is. De splitsing in groepswinst en aantal aandelen blijft bij 11. Geen nieuwe bron, geen oordeel over duur of goedkoop. De [bronproef](../.ai/features/.archive/07j-volgde-de-koers-de-winst/spec.md#bronproef) en het [kengetallenonderzoek](onderzoek/fundamentele-kengetallen.md#83-koers-of-winst-waardoor-verandert-het-getal) dragen de vorm. Gebouwd; over 3 jaar vanaf 27 december 2023 is het +26,3% bij koers / winst van 8,8 naar 14,6. |
 | 07k · [Koers over een ISIN-wissel](../.ai/features/.archive/07k-koers-over-een-isin-wissel/spec.md) | Zie ik de koers over de volle periode, ook als het aandeel tussendoor een nieuwe ISIN kreeg? | De koerslijn loopt door over een wissel als de verslagen vóór en na dezelfde winst per aandeel over hetzelfde jaar melden en elk oud aandeel één nieuw aandeel werd. Anders blijft zij afgekapt, met de reden. Gebouwd. |
+| 07l · [Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) | Was er bij het begin al winst? | SEC-jaarverslagen vullen de historische winst per aandeel aan bij bewezen aansluiting. Gebouwd en [live getoetst](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md). |
 
 ### Pagina's per aandeel
 
@@ -124,7 +125,7 @@ als er iets op te beoordelen valt. Prijs loopt daar met 06b één stap op voorui
 |---|---|---|
 | Overzicht | Wat is het oordeel over kwaliteit en prijs? | Vanaf 12, met het prijsoordeel vanaf 14 |
 | Verdienkracht | Is dit een goed bedrijf? | 01–06a en 08–11 |
-| Prijs | Wat betaal ik, wat veronderstelt de koers, welk rendement geeft zij mij en hoe groot mag mijn belang zijn? | 07, 07a–07k en 13–16 |
+| Prijs | Wat betaal ik, wat veronderstelt de koers, welk rendement geeft zij mij en hoe groot mag mijn belang zijn? | 07, 07a–07l en 13–16 |
 | Beslissing | Wat besluit ik en wanneer heroverweeg ik dat? | 17 |
 
 De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de kop van een aandeel.
@@ -141,7 +142,7 @@ De vergelijking van twee aandelen is een eigen pagina. Ik open haar vanuit de ko
 | 11 · [Kapitaalallocatie](../.ai/features/.archive/11-kapitaalallocatie/spec.md) | Hoeveel van de groei komt bij mij als aandeelhouder terecht? | Ik zie hoe het aantal aandelen veranderde, wat het bedrijf voor inkoop betaalde en welk deel van de winst dat was, en de groei van de winst in totaal en per aandeel. Bij Ahold Delhaize daalde het gewogen gemiddelde aantal over 2021–2025 met ≈ 12,5%; bij Micron steeg het met 1,9%, ondanks 3.807 miljoen USD inkoop. Dividend per aandeel en de aantallen ingekochte en uitgegeven aandelen volgen apart: de verslagen melden ze niet breed genoeg. Een oordeel over de inkoopprijs vereist een waardering. Gebouwd en gedeployd. |
 | · [Twee aandelen naast elkaar](../.ai/features/.archive/twee-aandelen-naast-elkaar/spec.md) | Is dit bedrijf beter of goedkoper dan het alternatief dat ik zelf kies? | Ik zet twee aandelen uit Mijn aandelen naast elkaar, met per getal de periode en het voorbehoud. Ahold Delhaize en Walmart hebben bijna dezelfde marge (3,8% en 4,2%), maar Walmart verdient meer op zijn kapitaal (17,5% tegenover 10,6%). AIMM wijst geen winnaar aan. Gebouwd. Elk cijfer opent de bijbehorende kaart met Herkomst. |
 | 12 · [Kwaliteitsoordeel](../.ai/features/.archive/12-kwaliteitsoordeel/spec.md) (gebouwd) | Hoe sterk is deze onderneming en wat kan dat oordeel veranderen? | Een onderbouwde conclusie die klantvoordeel verbindt met rendement, kas en weerbaarheid, met het sterkste tegenbewijs. Ik zie apart hoe stevig het bewijs voor dat oordeel is. |
-| · [Cijfers eerst](../.ai/features/verdienkracht-cijfers-eerst/spec.md) | Zie ik bij het openen van een aandeel meteen hoe het bedrijf ervoor staat? | De kerncijfers staan direct onder de tabbladen. Bij Shell staat het eerste cijfer nu op 685 px van een venster van 1280 × 900; dat wordt boven 400 px. Er komen twee tegels bij: de winst per aandeel tegenover de winst van het bedrijf (+16,7% tegenover −11,3%) en het resultaat tegenover de rente (5,9 keer, verlies in 2020). Het kwaliteitsoordeel wordt één regel onder de tegels. Geen nieuwe bron en geen nieuwe berekening. Concept, met [ontwerp](../.ai/features/verdienkracht-cijfers-eerst/design.md). |
+| · [Cijfers eerst](../.ai/features/verdienkracht-cijfers-eerst/spec.md) | Zie ik bij het openen van een aandeel meteen hoe het bedrijf ervoor staat? | De kerncijfers staan direct onder de tabbladen. Bij Shell staat het eerste cijfer nu op 685 px van een venster van 1280 × 900; dat wordt boven 400 px. Er komen twee tegels bij: de winst per aandeel tegenover de winst van het bedrijf (+16,7% tegenover −11,3%) en het resultaat tegenover de rente (5,9 keer, verlies in 2020). Het kwaliteitsoordeel wordt één regel onder de tegels. Geen nieuwe bron en geen nieuwe berekening. Geaccepteerd, met [ontwerp](../.ai/features/verdienkracht-cijfers-eerst/design.md). |
 
 ## Fundament onder de volgende stappen
 
