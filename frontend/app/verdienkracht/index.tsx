@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Bespreek, Kaartvak, Kwaliteitsoordeel, type Kaart } from "../dialoog/kaarten";
 import { Melding } from "../melding";
+import { AlleenScherm } from "../tekstvorm";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
@@ -10,13 +11,13 @@ import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } fro
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
-import { Kapitaalallocatie } from "./kapitaalallocatie";
+import { Aandeelhouderstegel, Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Kasbrug } from "./kasbrug";
 import { Klant, MAAT, per100 } from "./klant";
 import { Herinvestering } from "./herinvestering";
-import { Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
+import { Rentetegel, Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
 import styles from "../verdienkracht.module.css";
 
 export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
@@ -33,23 +34,30 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
 
+  const metJaren = !!analyse?.jaren.length;
+
   return <section className={styles.pagina}>
-    <div className={`card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}`}>
+    {(analyse || !laden) && <div className={styles.bronrij}>
+      {metJaren && <div className={styles.keuze} role="group" aria-label="Boekjaren">{[5, 10].map(n => <button key={n} aria-pressed={periode === n}
+        className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}</div>}
+      <span className="muted">{metJaren && <>{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
+        {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</>}
+        {/* Tijdens het ophalen noemt de kaart de datum. */}
+        {analyse && !bezig && <>{metJaren ? " · jaarcijfers" : "Jaarcijfers"} opgehaald op {opgehaald}</>}<Verslagverwachting verslag={analyse?.jaarverslag}/></span>
+      {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
+    </div>}
+    {/* Alleen een kaart als er iets te melden is. De status blijft staan, zodat een schermlezer een nieuwe melding voorleest. */}
+    <div className={bezig || verschillen ? `card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}` : undefined}>
       <div className={styles.bron}>
-        <div>
-          <div role="status">
-            {status === "controleren" && "Cijfers laden…"}
-            {status === "bezig" && <strong>{analyse ? "Nieuwe cijfers ophalen…" : "Jaarcijfers ophalen…"}</strong>}
-            {status === "onbekend" && <strong>Geen verbinding. We proberen het opnieuw.</strong>}
-            {verschillen && <strong>{aantal
-              ? `Bijgewerkt: ${aantal} ${aantal === 1 ? "uitkomst" : "uitkomsten"} gewijzigd`
-              : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
-          </div>
-          {analyse && !bezig && <div className="muted">Opgehaald op {opgehaald}</div>}
-          <Verslagverwachting verslag={analyse?.jaarverslag}/>
+        <div role="status">
+          {status === "controleren" && "Cijfers laden…"}
+          {status === "bezig" && <strong>{analyse ? "Nieuwe cijfers ophalen…" : "Jaarcijfers ophalen…"}</strong>}
+          {status === "onbekend" && <strong>Geen verbinding. We proberen het opnieuw.</strong>}
+          {verschillen && <strong>{aantal
+            ? `Bijgewerkt: ${aantal} ${aantal === 1 ? "uitkomst" : "uitkomsten"} gewijzigd`
+            : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
-        {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
       </div>
       {status === "bezig" && <div className={styles.balk} aria-hidden="true"><i/></div>}
       {bezig && <div className="muted">
@@ -68,15 +76,6 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
       <Melding soort="info" kop="AIMM is bijgewerkt.">Kies ‘Opnieuw ophalen’ om de cijfers te verversen.</Melding>}
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
     <Verslagmelding cijfers={cijfers}/>
-    {analyse && analyse.jaren.length > 0 && <div className={styles.periode} role="group" aria-label="Boekjaren">
-      {[5, 10].map(n => <button key={n} aria-pressed={periode === n}
-        className={periode === n ? "btn-primary" : undefined} onClick={() => kiesPeriode(n)}>{n} jaar</button>)}
-      <span className="muted">{analyse.jaren[0]?.jaar}{analyse.jaren.length > 1 && `–${analyse.jaren.at(-1)?.jaar}`}
-        {analyse.jaren.length < periode && " · Geen eerdere boekjaren beschikbaar"}</span>
-    </div>}
-    {/* Voor banken en verzekeraars geldt een eigen beoordeling. */}
-    {analyse?.model === "onderneming" && !analyse.reden && analyse.jaren.length > 0 && <Kwaliteitsoordeel
-      kaarten={() => verdienkrachtkaarten({ analyse, periode }).flatMap(([kaart, deel]) => renderToStaticMarkup(deel) ? [kaart] : [])}/>}
     {analyse ? <Uitkomsten analyse={analyse} periode={periode}/>
       : <div className="card"><div className="card-h"><h2>Jaarcijfers</h2></div></div>}
   </section>;
@@ -102,8 +101,11 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
   const nieuwste = analyse.jaren.findLast(r => r.ratio != null) ?? analyse.jaren.at(-1);
   const voorbehoud = rendementsvoorbehoud(analyse, periode);
   return [
-    ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <><Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
-      reeks={analyse.jaren} voorbehoud={!!voorbehoud}/><Bespreek kaart="kerncijfers"/></>],
+    ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
+      reeks={analyse.jaren} voorbehoud={!!voorbehoud}>
+      {/* Deze twee vatten hun kaart samen in haar eigen woorden; als tekst volstaat die kaart. */}
+      <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid}/>}</AlleenScherm>
+    </Kerncijfers>],
     ["groei", <Groei analyse={analyse} periode={periode}/>],
     ["aandeelhouder", <Kapitaalallocatie analyse={analyse} periode={periode}/>],
     ["marge", (!analyse.kapitaal || analyse.vraag) && <div className="card" id="marge">
@@ -127,8 +129,14 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
 
 /** Alle uitkomsten over de gekozen periode, los van het ophalen. */
 export function Uitkomsten({ analyse, periode }: Uitkomst & { periode: number }) {
+  const kaarten = verdienkrachtkaarten({ analyse, periode });
+  const tegels = analyse.kerncijfers?.perioden[periode] ? (["kerncijfers", "aandeelhouder", "weerbaarheid"] as const).filter(k =>
+    k === "kerncijfers" || (k === "aandeelhouder" ? analyse.kapitaalallocatie?.perioden[periode] : analyse.weerbaarheid)) : [];
   return <>
-    {verdienkrachtkaarten({ analyse, periode }).map(([kaart, inhoud]) => <Kaartvak key={kaart} kaart={kaart}>{inhoud}</Kaartvak>)}
+    {kaarten.map(([kaart, inhoud]) => <Fragment key={kaart}><Kaartvak kaart={kaart}>{inhoud}</Kaartvak>
+      {/* Voor banken en verzekeraars geldt een eigen beoordeling. */}
+      {kaart === "kerncijfers" && analyse.model === "onderneming" && !analyse.reden && analyse.jaren.length > 0 && <Kwaliteitsoordeel tegels={tegels}
+        kaarten={() => kaarten.flatMap(([id, deel]) => renderToStaticMarkup(deel) ? [id] : [])}/>}</Fragment>)}
     <Uitkomstnoot analyse={analyse}/>
   </>;
 }

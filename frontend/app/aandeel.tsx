@@ -37,7 +37,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   const [alleenLezen, zetAlleenLezen] = useState(false);
   const [oproep, roep] = useState<Oproep>();
   const [kaarten, meldKaarten] = useState<Gekozen[]>([]);
-  const bespreking = useMemo(() => ({ inGesprek: kaarten, bespreek: (kaart: Gekozen, weg: boolean) => roep({ kaart, weg }),
+  const bespreking = useMemo(() => ({ inGesprek: kaarten, bespreek: (kaarten: Gekozen[], weg: boolean) => roep({ kaarten, weg }),
     beoordeel: (ids: Kaart[], loopt: boolean) => roep({ oordeel: ids.map(id => ({ id, naam: KAARTEN[id][1] })), loopt }) }), [kaarten]);
   const router = useRouter();
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
@@ -139,13 +139,17 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
       <nav className={styles.kruimelpad} aria-label="Kruimelpad">
         <Link href="/">Mijn aandelen</Link> <span aria-hidden="true">/</span> <span>{aandeel.naam}</span>
       </nav>
-      <h1>{aandeel.naam}</h1>
-      <p className="muted">{aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs} · noteert in {aandeel.valuta}
-        {afsluitmaand && ` · boekjaar loopt tot eind ${afsluitmaand}`}</p>
-      <div className={styles.kopknoppen}>
-        <button onClick={() => roep({})}>Dialoog</button>
-        <button onClick={() => toonPakket(true)}>Cijferpakket bekijken</button>
-        <Vergelijkkeuze aandeel={aandeel} lijst={lijst}/>
+      <div className={styles.koprij}>
+        <div>
+          <h1>{aandeel.naam}</h1>
+          <p className="muted">{aandeel.ticker} · {aandeel.beursnaam ?? aandeel.beurs} · noteert in {aandeel.valuta}
+            {afsluitmaand && ` · boekjaar loopt tot eind ${afsluitmaand}`}</p>
+        </div>
+        <div className={styles.kopknoppen}>
+          <button onClick={() => roep({})}>Dialoog</button>
+          <button onClick={() => toonPakket(true)}>Cijferpakket bekijken</button>
+          <Vergelijkkeuze aandeel={aandeel} lijst={lijst}/>
+        </div>
       </div>
       <nav className={styles.tabbladen} aria-label="Tabbladen">
         {(Object.keys(tabbladen) as Tabblad[]).map(naam => <Link key={naam} href={adres(naam, aandeel.id)}

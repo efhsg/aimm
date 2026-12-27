@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
+import { opsomming } from "../verdienkracht/notatie";
 import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
@@ -30,10 +31,10 @@ const volg = (meld: () => void) => {
 /** Tekst verandert niet mee met een overstap, en AIMM herkent er geen cijfers in. */
 const NAGAAN = "Kijk je tekst na: getallen die er al stonden, kunnen bij de eerdere cijfers horen.";
 
-/** Wat de pagina vraagt: de gesprekken openen, deze kaart bespreken of haar uit het gesprek halen, of een kwaliteitsoordeel op de kaarten
+/** Wat de pagina vraagt: de gesprekken openen, deze kaarten bespreken of ze uit het gesprek halen, of een kwaliteitsoordeel op de kaarten
     in `oordeel`. `loopt`: het open gesprek geeft dat oordeel al bij dit scherm. */
-export type Oproep = { kaart?: Gekozen; weg?: boolean; oordeel?: Gekozen[]; loopt?: boolean };
-type Wens = { kaart: Gekozen; weg?: boolean };
+export type Oproep = { kaarten?: Gekozen[]; weg?: boolean; oordeel?: Gekozen[]; loopt?: boolean };
+type Wens = { kaarten: Gekozen[]; weg?: boolean };
 
 type Toon = (kaart: Gekozen | undefined, periode: number) => void;
 
@@ -72,17 +73,17 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
     if (!oproep || verwerkt.current === oproep) return;
     verwerkt.current = oproep;
     // Weghalen kan vanaf de kaart zelf; dan blijf ik daar.
-    if (oproep.kaart && oproep.weg) return zetWens({ kaart: oproep.kaart, weg: true });
+    if (oproep.kaarten && oproep.weg) return zetWens({ kaarten: oproep.kaarten, weg: true });
     herkomst.current = document.activeElement;
     if (oproep.oordeel) {
       // Een oordeel is een eigen gesprek; wat er al klaarstaat of loopt, komt alleen weer in beeld.
       if (oproep.loopt || oordeelKlaar) wijzig({ open: true, lijst: false, weg: false });
       else begin({ kaarten: oproep.oordeel, rol: OORDEELROL, inhoud: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: oordeelvraag }] }] } });
-    } else if (!oproep.kaart) wijzig({ open: true, lijst: true, weg: false });
-    else if (!open || lijst) begin({ kaarten: [oproep.kaart] });
+    } else if (!oproep.kaarten) wijzig({ open: true, lijst: true, weg: false });
+    else if (!open || lijst) begin({ kaarten: oproep.kaarten });
     else {
       wijzig({ weg: false });
-      zetWens({ kaart: oproep.kaart });
+      zetWens({ kaarten: oproep.kaarten });
     }
   }, [oproep, open, lijst, wijzig, begin, oordeelKlaar, oordeelvraag]);
 
@@ -156,7 +157,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const [vaste, zetVaste] = useState<Meegestuurd & { nummer: number }>();
   const [laadfout, meldLaadfout] = useState("");
   const [melding, meld] = useState("");
-  const [geweigerd, weiger] = useState<{ kaart: Gekozen; reden: string }>();
+  const [geweigerd, weiger] = useState<{ kaarten: Gekozen[]; reden: string }>();
   const [verstuurt, zetVerstuurt] = useState(false);
   const [bewijs, toonBewijs] = useState<{ beurt?: string; kaart?: string; cijfer?: Cijferverwijzing }>();
   const [toonInvoer, zetToonInvoer] = useState(false);
@@ -353,30 +354,29 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   useEffect(() => meldKaarten(JSON.parse(opScherm)), [meldKaarten, opScherm]);
   useEffect(() => () => meldKaarten([]), [meldKaarten]);
   // Dezelfde kaart met een andere grafiekperiode vervangt de vorige.
-  const met = (kaart: Gekozen) => kaarten.some(k => k.id === kaart.id) ? kaarten.map(k => k.id === kaart.id ? kaart : k) : [...kaarten, kaart];
-  async function stapOver(kaart?: Gekozen) {
+  const met = (extra: Gekozen[]) => extra.reduce((alle, kaart) => alle.some(k => k.id === kaart.id) ? alle.map(k => k.id === kaart.id ? kaart : k) : [...alle, kaart], kaarten);
+  async function stapOver(extra?: Gekozen[]) {
     meld("");
     if (!scherm.klaar) return meld("De cijfers op het scherm laden nog. Stap daarna over.");
     const nieuwe = await legVast();
     if (!nieuwe) return;
-    pas({ basis: nieuwe, periode: schermperiode, nagaan: !!concept.inhoud, kaarten: kaart ? met(kaart) : concept.kaarten });
+    pas({ basis: nieuwe, periode: schermperiode, nagaan: !!concept.inhoud, kaarten: extra ? met(extra) : concept.kaarten });
     weiger(undefined);
   }
 
-  // Een gekozen kaart komt erbij zodra bekend is op welke cijfers het gesprek rust.
+  // Wat ik koos komt erbij zodra bekend is op welke cijfers het gesprek rust.
   useEffect(() => {
     if (wens?.weg) {
       vervuld();
-      return pas({ kaarten: kaarten.filter(k => !gelijk(k, wens.kaart)) });
+      return pas({ kaarten: kaarten.filter(k => !wens.kaarten.some(w => gelijk(k, w))) });
     }
     const onleesbaar = volgtVast && eigen?.fout;
     if (!wens || !scherm.klaar || !basis && !onleesbaar) return;
     vervuld();
-    const { kaart } = wens;
-    const reden = onleesbaar ? "De cijfers van dit gesprek zijn niet te lezen." : afwijking(kaart, basis!, periode, scherm);
-    if (reden) return weiger({ kaart, reden });
+    const reden = onleesbaar ? "De cijfers van dit gesprek zijn niet te lezen." : wens.kaarten.map(k => afwijking(k, basis!, periode, scherm)).find(Boolean);
+    if (reden) return weiger({ kaarten: wens.kaarten, reden });
     weiger(undefined);
-    pas({ kaarten: met(kaart) });
+    pas({ kaarten: met(wens.kaarten) });
     editor.current?.commands.focus();
   });
 
@@ -488,9 +488,9 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         knop={weigering.verouderd && <button type="button" onClick={herlees}>Scherm bijwerken</button>}>{weigering.reden}</Melding>}
       {(pakketfout || volgtVast && eigen?.fout) && <Melding soort="fout" kop="De cijfers van dit gesprek zijn niet te lezen."
         knop={<button type="button" onClick={() => stapOver()}>Overstappen</button>}>{pakketfout || eigen?.fout}</Melding>}
-      {geweigerd ? <Melding soort="info" kop={`${geweigerd.kaart.naam} is niet toegevoegd.`} knop={<span className={styles.acties}>
+      {geweigerd ? <Melding soort="info" kop={`${opsomming.format(geweigerd.kaarten.map(k => k.naam))} ${geweigerd.kaarten.length > 1 ? "zijn" : "is"} niet toegevoegd.`} knop={<span className={styles.acties}>
         <button type="button" onClick={() => weiger(undefined)}>Blijf bij deze cijfers</button>
-        <button type="button" onClick={() => stapOver(geweigerd.kaart)}>Overstappen en toevoegen</button></span>}>{geweigerd.reden}</Melding>
+        <button type="button" onClick={() => stapOver(geweigerd.kaarten)}>Overstappen en toevoegen</button></span>}>{geweigerd.reden}</Melding>
         : verschil && (verschil.versie || verschil.periode) && <Regel knop="Overstappen" doe={() => stapOver()}>
           {verschil.periode && <>Scherm <strong>{schermperiode} jaar</strong>, gesprek <strong>{periode} jaar</strong>. </>}
           {verschil.versie && `Het scherm toont andere cijfers of waarschuwingen.${verschil.periode ? "" : " De peildata staan bovenaan."}`}</Regel>}

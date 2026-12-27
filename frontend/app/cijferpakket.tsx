@@ -105,8 +105,7 @@ function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {
     <h1>Verdienkracht{jaren.length > 0 && ` · boekjaren ${bereik(jaren.map(r => r.jaar))}`}</h1>
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
     {analyse ? <>
-      <p>Jaarcijfers opgehaald op {ophaaldatum(analyse.opgehaald_op, "short")}</p>
-      <Verslagverwachting verslag={verslag}/>
+      <p>Jaarcijfers opgehaald op {ophaaldatum(analyse.opgehaald_op, "short")}<Verslagverwachting verslag={verslag}/></p>
       <Verslagmelding cijfers={cijfers}/>
       {analyse.kerncijfers?.afsluitmaand && <p>Boekjaar loopt tot eind {analyse.kerncijfers.afsluitmaand}</p>}
       {jaren.length > 0 && jaren.length < periode && <p>Geen {periode} boekjaren beschikbaar</p>}

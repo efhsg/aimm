@@ -15,12 +15,13 @@ verlopen, foto's of versierende pictogrammen. Beweging is er alleen bij het lade
 Op **Verdienkracht** ziet de belegger van boven naar beneden:
 
 1. **Waar ben ik?** De [kop met tabbladen](#kop-en-tabbladen), gelijk op elk tabblad van het aandeel.
-2. **Hoe vers is dit?** Ophaaldatum, de uiterste maand voor het volgende jaarverslag en de knop **Opnieuw ophalen**.
-   Lopen de cijfers achter, dan staat daar een melding.
-3. **Welke periode?** 5 of 10 jaar, met de getoonde jaren ernaast.
-   Bij een reguliere onderneming volgt de kaart **Kwaliteitsoordeel**: één knop zet een gesprek met de vraag, de rol en de dragende kaarten klaar.
-   Ze toont zelf geen oordeel, want dat komt van Duiding. Een bank of verzekeraar heeft deze kaart niet.
-4. **Wat is het antwoord?** Een rij tegels met kerncijfers. Dit valt als eerste op.
+2. **Welke periode, en hoe vers?** Eén rij: 5 of 10 jaar, de getoonde jaren, de ophaaldatum, de uiterste maand voor het
+   volgende jaarverslag en de knop **Opnieuw ophalen**. Lopen de cijfers achter, dan volgt een melding. Een kaart over het
+   ophalen verschijnt alleen als er iets te melden is: het loopt, het is net klaar of er is geen verbinding.
+3. **Wat is het antwoord?** Tegels met kerncijfers. Dit valt als eerste op.
+4. **Wat vindt een specialist?** Bij een reguliere onderneming volgt één regel **Kwaliteitsoordeel** met twee knoppen:
+   **Bespreek de kerncijfers** zet de kaarten achter de tegels in een gesprek, **Vraag een kwaliteitsoordeel** ook de vraag en de rol.
+   AIMM toont zelf geen oordeel, want dat komt van Duiding. Een bank of verzekeraar heeft deze regel niet.
 5. **Hoe kwam dat zo?** Per vraag een kaart met een grafiek.
    “Klant en concurrentie” volgt op de jaarcijfers: de kostprijs per 100 omzet en de ingang naar het gesprek. Zonder kostprijs blijft de kaart staan.
 6. **Klopt het?** Onderaan elke kaart **Bekijk bedragen**, en per bedrag **Herkomst**.
@@ -93,7 +94,7 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 
 | Onderdeel | Wel | Niet | Waar |
 |---|---|---|---|
-| **Kaart** `.card` | Eén vraag met haar grafiek, uitleg en bedragen. Kop in `.card-h`, inhoud in `.card-b`. | Voor één losse zin of melding. Een kaart staat niet in een kaart. | `globals.css`, gebruik in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
+| **Kaart** `.card` | Eén vraag met haar grafiek, uitleg en bedragen. Kop in `.card-h`, inhoud in `.card-b`. | Voor één losse zin of melding. Een kaart staat niet in een kaart. Het kwaliteitsoordeel is geen kaart met uitleg, maar één regel met twee knoppen. | `globals.css`, gebruik in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
 | **Tegel** | Eén kerncijfer met zijn vergelijking. | Voor een getal zonder periode of een reeks jaren. | `Tegel` in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | **Tabel** `.table` | Exacte bedragen en de lijst met aandelen. | Als eerste beeld wanneer een grafiek hetzelfde laat zien. | `Bedragen` in [bronverantwoording.tsx](../../frontend/app/verdienkracht/bronverantwoording.tsx), lijst in [page.tsx](../../frontend/app/page.tsx) |
 | **Knop** `button` | Een handeling. Kaal is de gewone vorm. `.btn-primary` wijst de volgende stap of de gekozen periode aan. `.btn-danger` bevestigt verwijderen. | Om naar een andere plek te gaan; dat is een link. | `globals.css` |
@@ -111,7 +112,8 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 ### Kop en tabbladen
 
 Elke pagina van een aandeel begint met dezelfde kop: kruimelpad, naam van het aandeel als
-paginatitel en één regel met de notering in `--text-2`. Daaronder staan de tabbladen.
+paginatitel en één regel met de notering in `--text-2`. Rechts daarnaast staan **Dialoog**, **Cijferpakket bekijken** en
+**Vergelijk met…**; bij te weinig breedte staan ze eronder. Daaronder staan de tabbladen.
 Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../frontend/app/aandeel.module.css).
 
 - Een tabblad is één vraag van de belegger. Het is een link met een eigen adres, geen knop.
@@ -120,7 +122,7 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 - Het actieve tabblad is halfvet in `--text`, met een lijn van 3 px in `--text` eronder en
   `aria-current="page"`. De andere staan in `--text-2`.
 - Op een telefoon blijft het één rij. Past die niet, dan schuift alleen de rij opzij.
-- Een pagina heeft hooguit één periodekeuze. Die staat onder de tabbladen of in haar kaart.
+- Een pagina heeft hooguit één periodekeuze. Die staat in haar kaart of, op Verdienkracht, onder de tabbladen in één rij met de herkomst en **Opnieuw ophalen**.
 
 ### Prijs
 
@@ -319,7 +321,8 @@ De regels staan in een vaste volgorde onder elkaar:
 2. Het getal, in `--fs-6` en vet. Een percentage staat er direct achter. Bij een
    bedrag volgt de eenheid klein en niet vet: **21.768** miljoen USD.
 3. Een [minigrafiek](../../frontend/app/verdienkracht/minigrafiek.tsx) over de gekozen periode, met het
-   vergelijkingspunt erin. Bij minder dan twee waarden valt zij weg. Een jaar zonder lijn naar een buurjaar krijgt een punt.
+   vergelijkingspunt erin. Het beeld kan ook bestaan uit twee staven vanuit één nullijn, zoals bedrijf en aandeel, of
+   uit een staaf per beschikbaar jaar; die laatste volgt de keuze voor 5 of 10 jaar niet. Bij minder dan twee waarden valt zij weg. Een jaar zonder lijn naar een buurjaar krijgt een punt.
 4. Eén vergelijking in woorden, in gewone tekst: “… ten opzichte van 2024”. Ontbreekt
    het getal of de vergelijking, dan staat hier de reden. Staat het oordeel over kas en winst vast, dan sluit het hier af.
    Zegt een los jaar iets anders dan het totaal, dan volgt “Per jaar:” met de jaren per oordeel.
@@ -328,13 +331,18 @@ De regels staan in een vaste volgorde onder elkaar:
    is vastgesteld, welke jaren ontbreken, welke betaling nog niet is afgetrokken of waarom een conclusie open is.
 6. Een halfvette link in `--fs-2` naar de kaart met het verloop, met `›` erachter.
 
+Bij een brede tegel, drie op een rij in de volle breedte, staat het verloop naast het getal, de periode onder het getal
+en de link naast de naam. Dat kan pas als het verloop
+naast het volledige getal past; anders geldt de volgorde hierboven, zoals naast een gesprek.
+
 Een regel zonder inhoud valt weg, ook de link. De tegel noemt geen bron; die staat in
 de kaart waar de link heen gaat. Bedrijf en beurs staan in de regel onder de paginatitel.
 
 `.card` alleen is nog geen tegel. De tegel zet de ondermarge van `.card` op nul en
 krijgt `--s3` boven en onder, `--s4` opzij en `--s1` tussen de regels. De naam is
-gewone tekst, geen kop. Tegels zijn minstens 11rem breed en vullen samen de rij. Ze
-zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
+gewone tekst, geen kop. Tegels zijn minstens 11rem breed en vullen samen de rij. Op
+Verdienkracht is dat 15rem, zodat een getal met zijn eenheid past; op een telefoon staan ze onder elkaar. Ze
+zijn even hoog. Staan de regels onder elkaar, dan staan de links onderaan op één lijn. Zie `.kerncijfers` in
 [verdienkracht.module.css](../../frontend/app/verdienkracht.module.css).
 
 ## 4. Grafieken
@@ -347,7 +355,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
 | Hoe verloopt de afstand tussen twee bedragen? | Twee lijnen met de ruimte ertussen als band. Het verschil staat vet in de band, de bedragen lichter bij de punten. Een feit is een doorgetrokken lijn met dichte punten, een schatting een stippellijn met open punten. | Groei en herinvestering in [verschilgrafiek.tsx](../../frontend/app/verdienkracht/verschilgrafiek.tsx) |
 | Groeien bedragen even hard? | Per bedrag één liggende staaf vanaf nul, alle op één schaal, met de groei van de omzet als streeplijn. Een daling ligt gearceerd links van de nullijn. Zonder percentage staat er “open” of wat er gebeurde, zoals “van verlies naar winst”. Daaronder het verloop per jaar met het beginjaar op 100 | [groei.tsx](../../frontend/app/verdienkracht/groei.tsx) |
 | Waar komt de groei per aandeel vandaan? | Keten van drie liggende staven op een verhoudingsschaal, met de percentages als label: de tweede stap begint waar de eerste eindigt en eindigt waar de uitkomst eindigt. Daaronder per jaar mijn deel per aandeel als staaf vanaf nul, op minstens vijftien procentpunt, en de inkoop met de winst als streeplijn op 100%. De afrondingsmarge is een streep over een gestippelde staaf. Zijn de kolommen te smal, dan één regel per boekjaar | [kapitaalallocatie.tsx](../../frontend/app/verdienkracht/kapitaalallocatie.tsx) |
-| Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, of per jaar een punt voor de kas en een streep voor de winst | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
+| Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, per jaar een punt voor de kas en een streep voor de winst, twee staven vanuit één nullijn, of een staaf per jaar. Een verlies of daling ligt gearceerd onder de nullijn, een grens heeft een gestreepte rand | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Volgde de koers de winst? | Drie delen op één tijdas: een dunne lijn per handelsdag voor de koers, een strook met één vak per jaarwinst, en een lijn per dag voor koers / winst met een grijze strook voor eerdere jaareinden. De assen hoeven niet op nul te beginnen. Aanwijzen, aanraken of de pijltjes tonen datum, koers en koers / winst; wat het beeld betekent, staat in de leeszin en bij de getallen | [koerswinst.tsx](../../frontend/app/koerswinst.tsx) |
 | Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
 | Hoe verhoudt een aanname zich tot wat er was? | Liggende balken vanaf nul op één schaal: dicht is gerapporteerd, licht met gestreepte rand is aangenomen of berekend, met één streeplijn als vergelijkingspunt | [uitkomst.tsx](../../frontend/app/waardering/uitkomst.tsx) |
@@ -367,7 +375,7 @@ zijn even hoog en de links staan onderaan op één lijn. Zie `.kerncijfers` in
   staan in de legenda of direct eronder.
 - **Labels.** Behalve in de twee daglijnen van de koerskaart draagt elke staaf en elk punt zijn waarde. De belegger hoeft niets van
   een as af te lezen of aan te wijzen met de muis. Past de tekst niet in de staaf, dan staat ze ernaast.
-  Een minigrafiek heeft geen waarden bij de punten; die staan in de kaart en in het `aria-label`.
+  Een minigrafiek heeft geen waarden bij de punten of jaarstaven; die staan in de kaart en in het `aria-label`. Alleen bij twee staven staat de waarde erbij.
 - **Labels in een lijngrafiek** raken elkaar, een punt of een lijn niet:
   - Per jaar staat de hoogste waarde boven haar punt en de laagste eronder. Gelijke waarden krijgen één label.
   - Het nieuwste jaar staat alleen in het eindlabel; op een smal scherm in de regel onder de grafiek.

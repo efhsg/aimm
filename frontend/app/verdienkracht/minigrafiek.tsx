@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { punt } from "./notatie";
 import styles from "../verdienkracht.module.css";
@@ -74,5 +75,61 @@ export function Minigrafiek({ jaren, gemiddeld, uitschieters = [], allePunten, l
     </g>
     <text x={0} y={hoogte - 2}>{jaren[0]?.jaar}</text>
     <text x={breed} y={hoogte - 2} textAnchor="end">{jaren.at(-1)?.jaar}</text>
+  </svg>;
+}
+
+/** Arcering voor wat onder de nullijn ligt. */
+const Arcering = ({ id }: { id: string }) => <defs><pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+  <rect width="6" height="6" className={styles.deelgrond}/><rect width="1.5" height="6" className={styles.deelstreep}/></pattern></defs>;
+
+/** Groeicijfers naast elkaar vanaf één nullijn, elk met zijn naam en percentage. */
+export function Groeistaven({ staven, label }: { staven: [naam: string, groei: number, tekst: string][]; label: string }) {
+  const [svg, breed] = useBreedte(168, 100);
+  const daling = useId();
+  const kolom = Math.min(breed / staven.length, 110), links = (breed - kolom * staven.length) / 2;
+  const [hoog, laag] = [Math.max(0, ...staven.map(s => s[1])), Math.min(0, ...staven.map(s => s[1]))];
+  const y = (w: number) => (hoog - w) / (hoog - laag || 1) * 40;
+  // Aan beide kanten van de nullijn is plaats voor een tekstregel: het percentage buiten de staaf, de naam aan de andere kant.
+  const boven = REGEL + 4, nul = y(0), hoogte = boven + 40 + REGEL + 6;
+  return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.mini} role="img" aria-label={label}>
+    <Arcering id={daling}/>
+    <g transform={`translate(0 ${boven})`}>
+      {staven.map(([naam, groei, tekst], i) => {
+        const min = groei < 0, x = links + (i + 0.5) * kolom;
+        return <g key={naam}>
+          <rect x={x - 16} width={32} y={Math.min(nul, y(groei))} height={Math.max(1, Math.abs(y(groei) - nul))}
+            className={min ? styles.deelrand : styles.deelnu} fill={min ? `url(#${daling})` : undefined}/>
+          <text x={x} y={min ? y(groei) + REGEL + 1 : y(groei) - 4} textAnchor="middle" className={styles.minigetal}>{tekst}</text>
+          <text x={x} y={min ? nul - 4 : nul + REGEL + 1} textAnchor="middle">{naam}</text>
+        </g>;
+      })}
+      <line x1={0} x2={breed} y1={nul} y2={nul} className={styles.nullijn}/>
+    </g>
+  </svg>;
+}
+
+/** Eén plaats per jaar op één schaal. Een grens is lichter met een gestreepte rand; een verlies geeft alleen de richting aan. */
+export function Dekkingstaven({ jaren, label }: { jaren: { jaar: number; waarde?: number; grens?: boolean; verlies?: boolean }[]; label: string }) {
+  const [svg, breed] = useBreedte(168, 100);
+  const daling = useId();
+  const kolom = breed / jaren.length, dik = Math.min(28, kolom * 0.7);
+  const hoog = Math.max(0, ...jaren.map(j => j.waarde ?? 0));
+  const [nul, VERLIES] = [PLOT - 8, 9];
+  const hoogte = nul + (jaren.some(j => j.verlies) ? VERLIES : 0) + REGEL + 5;
+  return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.mini} role="img" aria-label={label}>
+    <Arcering id={daling}/>
+    {jaren.map(({ jaar, waarde, grens, verlies }, i) => {
+      const x = (i + 0.5) * kolom, nieuwste = i === jaren.length - 1;
+      const lengte = Math.max(1, (waarde ?? 0) / (hoog || 1) * (nul - 2));
+      return <g key={jaar}>
+        {verlies ? <rect x={x - dik / 2} width={dik} y={nul} height={VERLIES} className={styles.deelrand} fill={`url(#${daling})`}/>
+          : waarde != null && <rect x={x - dik / 2} width={dik} y={nul - lengte} height={lengte}
+            className={grens ? styles.kas_vrij + " " + styles.kas_grens : nieuwste ? styles.deelnu : styles.deelstaaf}/>}
+        {/* In een smalle kolom staan alleen het eerste en het laatste jaar. */}
+        {kolom >= 20 ? <text x={x} y={hoogte - 2} textAnchor="middle">’{String(jaar).slice(2)}</text>
+          : (i === 0 || nieuwste) && <text x={i ? breed : 0} y={hoogte - 2} textAnchor={i ? "end" : "start"}>{jaar}</text>}
+      </g>;
+    })}
+    <line x1={0} x2={breed} y1={nul} y2={nul} className={styles.nullijn}/>
   </svg>;
 }

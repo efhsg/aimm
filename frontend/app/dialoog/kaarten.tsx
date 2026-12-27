@@ -35,7 +35,7 @@ export const gelijk = (a: Gekozen, b: Gekozen) => a.id === b.id && (a.keuze ?? u
 
 /** Alleen op de pagina van een aandeel is een kaart te bespreken, niet in het cijferpakket of bij vastgelegde cijfers.
     `inGesprek`: de kaarten op dit scherm die precies zo bij de volgende vraag horen. `beoordeel` zet het kwaliteitsoordeel op deze kaarten klaar. */
-const Bespreking = createContext<{ inGesprek: Gekozen[]; bespreek: (kaart: Gekozen, weg: boolean) => void; beoordeel: (kaarten: Kaart[], loopt: boolean) => void } | undefined>(undefined);
+const Bespreking = createContext<{ inGesprek: Gekozen[]; bespreek: (kaarten: Gekozen[], weg: boolean) => void; beoordeel: (kaarten: Kaart[], loopt: boolean) => void } | undefined>(undefined);
 export const Besprekingsbron = Bespreking.Provider;
 
 export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: string; toevoeging?: string }) {
@@ -45,23 +45,28 @@ export function Bespreek({ kaart, keuze, toevoeging }: { kaart: Kaart; keuze?: s
   const gekozen = bespreking.inGesprek.some(k => gelijk(k, deze));
   return <button type="button" className={`${styles.bespreek}${gekozen ? ` ${styles.gekozen}` : ""}`} data-kaart={kaart}
     aria-label={gekozen ? `✓ In gesprek: ${deze.naam}. Haal uit het gesprek` : `Bespreek deze kaart: ${KAARTEN[kaart][1]}`}
-    onClick={() => bespreking.bespreek(deze, gekozen)}>{gekozen ? "✓ In gesprek" : "Bespreek deze kaart"}</button>;
+    onClick={() => bespreking.bespreek([deze], gekozen)}>{gekozen ? "✓ In gesprek" : "Bespreek deze kaart"}</button>;
 }
 
-/** De ingang naar het kwaliteitsoordeel. `kaarten` geeft de kaarten die iets tonen; daaruit gaan de kaarten mee die het oordeel dragen. */
-export function Kwaliteitsoordeel({ kaarten }: { kaarten: () => Kaart[] }) {
+/** De ingang naar een gesprek onder de tegels. `kaarten` geeft de kaarten die iets tonen; daaruit gaan de kaarten mee die het oordeel dragen.
+    `tegels`: de kaarten waaruit de tegels erboven komen. */
+export function Kwaliteitsoordeel({ kaarten, tegels }: { kaarten: () => Kaart[]; tegels: Kaart[] }) {
   const bespreking = useContext(Bespreking);
   if (!bespreking) return null;
   const loopt = bespreking.inGesprek.some(k => k.id === "kwaliteit");
-  return <div className="card" id="kwaliteit">
-    <div className="card-h"><h2>Kwaliteitsoordeel</h2>
-      <button type="button" className={`${styles.bespreek}${loopt ? ` ${styles.gekozen}` : ""}`} data-kaart="kwaliteit"
+  const vanTegels = tegels.map((id): Gekozen => ({ id, naam: KAARTEN[id][1] }));
+  const besproken = vanTegels.every(k => bespreking.inGesprek.some(g => gelijk(g, k)));
+  return <div className={`card ${styles.oordeelrij}`} id="kwaliteit">
+    <div><h2>Kwaliteitsoordeel</h2>
+      <p className="muted">Hoe sterk is deze onderneming en wat zou dat oordeel veranderen? Je ziet eerst wat er meegaat.</p></div>
+    <div>
+      {tegels.length > 0 && <button type="button" className={besproken ? styles.gekozen : undefined} data-kaart="kerncijfers"
+        aria-label={besproken ? "✓ In gesprek: de kerncijfers. Haal uit het gesprek" : undefined}
+        onClick={() => bespreking.bespreek(vanTegels, besproken)}>{besproken ? "✓ In gesprek" : "Bespreek de kerncijfers"}</button>}
+      <button type="button" className={loopt ? styles.gekozen : undefined} data-kaart="kwaliteit"
         aria-label={loopt ? "✓ In gesprek: Kwaliteitsoordeel. Ga naar het gesprek" : undefined}
         onClick={() => bespreking.beoordeel(["kwaliteit", ...kaarten().filter(k => OORDEELKAARTEN.has(k))], loopt)}>
-        {loopt ? "✓ In gesprek" : "Vraag een kwaliteitsoordeel"}</button></div>
-    <div className="card-b">
-      <p>Hoe sterk is deze onderneming en wat zou dat oordeel veranderen? Een AI-specialist weegt klant, rendement, kas, schuld en aandelen in één gesprek.</p>
-      <p className="muted">De vraag en de kaarten staan voor je klaar. Je ziet eerst wat er meegaat; pas als je verstuurt, begint het gesprek.</p>
+        {loopt ? "✓ In gesprek" : "Vraag een kwaliteitsoordeel"}</button>
     </div>
   </div>;
 }
@@ -73,7 +78,8 @@ export function toonKaart(kaart: Kaart) {
   const zoek = () => {
     const knop = document.querySelector<HTMLElement>(`[data-kaart="${kaart}"]`);
     if (!knop) return ++pogingen < 100 ? void setTimeout(zoek, 100) : undefined;
-    (knop.closest(".card") ?? knop).scrollIntoView({ block: "start" });
+    // De knop van de tegels staat eronder, niet erin.
+    (document.getElementById(kaart) ?? knop.closest(".card") ?? knop).scrollIntoView({ block: "start" });
     knop.focus({ preventScroll: true });
   };
   setTimeout(zoek);

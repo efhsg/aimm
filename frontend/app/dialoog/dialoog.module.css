@@ -10,6 +10,29 @@
   margin-bottom: 0;
 }
 
+/* De ingang naar het gesprek onder de tegels: één regel, geen kaart met uitleg. */
+.oordeelrij,
+.oordeelrij > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+
+.oordeelrij {
+  justify-content: space-between;
+  padding: var(--s1) var(--s4);
+}
+
+.oordeelrij :is(h2, p) {
+  margin: 0;
+  font-size: var(--fs-2);
+}
+
+.oordeelrij h2 {
+  font-size: var(--fs-4);
+}
+
 .gekozen,
 .gekozen:hover {
   border-color: var(--brand);
@@ -331,6 +354,10 @@
 
 /* Smal slaat de bediening om en vraagt zij meer hoogte; dan wijkt het gesprek, niet het schrijfvlak. */
 @media (max-width: 700px) {
+  .oordeelrij {
+    padding-block: var(--s3);
+  }
+
   .verloop {
     min-height: 25%;
   }
@@ -517,7 +544,8 @@
   font-size: var(--fs-2);
 }
 
-.meerij > button {
+/* Even specifiek als .verwijzing:hover, anders krimpt de knop onder de muis en trilt het paneel. */
+.meerij > .verwijzing {
   min-height: 28px;
 }
 

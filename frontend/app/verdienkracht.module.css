@@ -11,7 +11,20 @@
   gap: var(--s3);
 }
 
+/* Periode, herkomst en de knop op één rij; op een smal scherm onder elkaar. */
+.bronrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.bronrij > .keuze { display: flex; gap: var(--s2); }
+.bronrij > span { flex: 1 1 16rem; font-size: var(--fs-2); }
+
 .ophalen {
+  margin-bottom: var(--s3);
   padding: var(--s3) var(--s5);
 }
 
@@ -59,7 +72,7 @@
 }
 
 /* Ruimte boven een kaart waar een link naartoe springt; een regel over het bijwerken van de koers valt daarna weg. */
-.pagina :is(:global(.card), .prijstegels)[id] {
+.pagina :is(:global(.card), .kerncijfers)[id] {
   scroll-margin-top: 48px;
 }
 
@@ -338,6 +351,16 @@
   font-weight: 400;
 }
 
+/* Zes tegels in rijen van hooguit drie. Een tegel is minstens zo breed als een getal met zijn eenheid; anders komen er minder naast elkaar. */
+.tegelvak { container-type: inline-size; }
+.brede { grid-template-columns: repeat(auto-fit, minmax(max(min(15rem, 100%), calc((100% - 2 * var(--s3)) / 3)), 1fr)); margin-bottom: var(--s3); }
+
+.tegelbeeld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
 .tegelkop {
   display: flex;
   justify-content: space-between;
@@ -375,10 +398,39 @@
   border-left: 2px dashed var(--border-strong);
 }
 
+/* Een brede tegel: de link naast de naam, het verloop naast het getal en de periode onder het getal.
+   Dat kan vanaf 23,5rem per tegel (drie in 72rem). Het getal krijgt eerst zijn volle breedte, het verloop de rest. */
+@container (min-width: 72rem) {
+  .brede li {
+    display: grid;
+    grid-template: "naam naam link" auto "getal beeld beeld" auto "periode beeld beeld" auto "zin zin zin" auto "status status status" auto / fit-content(calc(100% - 8.5rem)) minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--s1) 0;
+  }
+
+  .brede .tegelkop { display: contents; }
+  .brede .tegelkop span:first-child { grid-area: naam; }
+  .brede .tegelkop span + span { grid-area: periode; align-self: start; }
+  .brede .tegellink { grid-area: link; margin: 0; padding: 0 0 0 var(--s3); }
+  .brede li > :is(strong, .ontbreekt) { grid-area: getal; align-self: end; }
+  .brede strong small { white-space: nowrap; }
+  .brede .tegelbeeld { grid-area: beeld; justify-self: end; box-sizing: border-box; width: 100%; max-width: calc(10.5rem + var(--s3)); padding-left: var(--s3); }
+
+  /* Een grens met een eenheid, zoals “hoogstens 71.278 miljoen USD”, laat ook hier geen plaats voor het verloop. */
+  .brede li:has(strong > small ~ small) {
+    grid-template: "naam naam link" auto "getal getal getal" auto "periode periode periode" auto "beeld beeld beeld" auto "zin zin zin" auto "status status status" auto / auto minmax(0, 1fr) auto;
+  }
+  .brede li:has(strong > small ~ small) .tegelbeeld { max-width: none; padding: 0; }
+
+  .brede .tegelzin { grid-area: zin; }
+  .brede .tegelstatus { grid-area: status; }
+}
+
 /* Het verloop in een tegel: dicht is gerapporteerd, open of gestippeld is geschat of open. */
 .mini { display: block; width: 100%; margin: var(--s1) 0; font-size: var(--fs-1); }
 .mini text { fill: var(--text-2); }
 .mini .minilabel { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.mini .minigetal { fill: var(--text); font-weight: 600; }
 .minilijn, .miniverschil { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; }
 .miniverschil { stroke-width: 1.5; }
 .gestippeld { stroke-dasharray: 2 4; }
@@ -1156,6 +1208,7 @@
 .deelperiode { fill: var(--text); }
 .index .opvlak { fill: var(--surface); }
 .deeldaling { fill: url(#deel-daling); stroke: var(--text); }
+.deelrand { stroke: var(--text); }
 .deelgrond { fill: var(--surface); }
 .deelstreep { fill: var(--text); }
 .deelruim { fill: none; stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 3 3; }
