@@ -222,7 +222,7 @@ export function Antwoord({ inhoud, omgeving, citeerbaar }: { inhoud: ReactNode; 
 /** Een aangewezen deel van een antwoord. */
 export type Passage = { beurt: string; passage: string };
 
-/** De geselecteerde passage uit één antwoord, tot hele woorden aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
+/** De geselecteerde passage uit één antwoord, tot hele woorden en formules aangevuld, met het teken dat bij het getal hoort, zoals ≈ of −. `null` na een klik
     zonder selectie in een antwoord, of als alles wat ik koos is doorgehaald. */
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
@@ -235,7 +235,9 @@ export function geselecteerd(): Passage | null | undefined {
   if (keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
-    let woord = begin.tekst.slice(0, begin.index).search(/\S*$/);
+    let woord = begin.index;
+    for (let grens: number | undefined = woord; grens !== undefined; grens = formuleRond(begin.tekst, woord)?.begin)
+      woord = begin.tekst.slice(0, grens).search(/\S*$/);
     for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) {
       woord -= deel;
       // Het teken kan vastzitten aan een woord, zoals bij letterlijke tildes.
@@ -245,8 +247,10 @@ export function geselecteerd(): Passage | null | undefined {
   }
   if (eind) {
     const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]+\d{3})+(?!\d)\S*)?(?:(?<=\d)\s+%)?`, "y");
-    rest.lastIndex = eind.index;
-    rest.exec(eind.tekst);
+    for (let grens: number | undefined = eind.index; grens !== undefined; grens = formuleRond(eind.tekst, rest.lastIndex)?.eind) {
+      rest.lastIndex = grens;
+      rest.exec(eind.tekst);
+    }
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
   const passage = alsCitaat(passagetekst(gekozenDeel(bereik)));
@@ -295,14 +299,19 @@ function van(knoop: Node) {
 
 // Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 // valutateken. Een spatie in een getal scheidt duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een
-// jaartal past daar niet in. Rond een doorhaling staan soms twee spaties; die tellen als één. De servercontrole in
-// backend/aimm/duiding/vraag.py volgt dezelfde regels.
+// jaartal past daar niet in. Een formule is een absolute waarde, ook met spaties erin, zoals |a − b|. Rond een doorhaling staan
+// soms twee spaties; die tellen als één. De servercontrole in backend/aimm/duiding/vraag.py volgt dezelfde regels.
 const CODE = "[A-Z]{3}";
 const MUNT = String.raw`(?:[A-Z]{0,3}[$¢-¥₠-⃏]|${CODE})`;
 const GROEPEN = String.raw`(?:(?<![\w.,'’])|(?<=${CODE}))[1-9]\d{0,2}(?:[^\S\n]+\d{3})*`;
 const EERDERE_GROEPEN = new RegExp(String.raw`\S*?${GROEPEN}[^\S\n]+$`);
 const GETAL = new RegExp(String.raw`^${MUNT}?\s*[.,]?\d`);
 const TEKEN = new RegExp(String.raw`(?:(?:\S+\s+)?-|[+−–—‐‑~≈≤≥<>±])\s*(?:${MUNT}\s*)?$`);
+const FORMULE = /(?<![\p{L}\p{N}_])\|(?!\s)[^|]+(?<!\s)\|(?![\p{L}\p{N}_])/gu;
+
+/** De formule waar deze plek middenin valt. */
+const formuleRond = (tekst: string, plek: number) => [...tekst.matchAll(FORMULE)]
+  .map(f => ({ begin: f.index, eind: f.index + f[0].length })).find(f => f.begin < plek && plek < f.eind);
 
 /** De lengte van wat vóór dit woord nog bij het bedrag hoort: de eerdere duizendtallen of een los teken. Een min of plus telt
     alleen vóór een getal. Een streepje kan ook een opsomming openen; met het woord ervoor blijft het een teken. */

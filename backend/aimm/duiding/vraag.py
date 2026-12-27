@@ -147,16 +147,18 @@ class _Vertaling:
 # Een bedrag is een teken, een munt en een getal, met of zonder spatie ertussen. Een munt is een code van drie hoofdletters of een
 # valutateken. Een min of plus telt alleen vóór een getal: anders is het een gedachtestreep. Een spatie in een getal scheidt
 # duizendtallen: hoogstens drie cijfers en daarna groepen van precies drie. Een jaartal past daar niet in. Een | tegen een woord aan hoort
-# erbij: |−3%| is een absolute waarde.
+# erbij. Een formule is een absolute waarde, ook met spaties erin, zoals |a − b|: de strepen staan tegen de inhoud aan en niet tegen
+# een woord erbuiten.
 # De selectie in frontend/app/dialoog/antwoord.tsx volgt dezelfde regels.
 _CODE = r"[A-Z]{3}"
 _MUNT = rf"(?:[A-Z]{{0,3}}[$¢-¥₠-⃏]|{_CODE})"
 _BEGRENST = re.compile(r"[\w|+\-−–—‐‑~≈≤≥<>±]\Z|[~≈≤≥<>±] \Z|\d[.,'’]\Z")
 _TEKEN = re.compile(rf"[+\-−–—‐‑~≈≤≥<>±] ?(?:{_MUNT} ?)?\Z")
 _GETAL = re.compile(rf"{_MUNT}? ?[.,]?\d")
-_VERVOLG = re.compile(r"\w|[.,'’]\d| ?%")
+_VERVOLG = re.compile(r"[\w|]|[.,'’]\d| ?%")
 _GROEPEN = re.compile(rf"(?:(?<![\w.,'’])|(?<={_CODE}))[1-9]\d{{0,2}}(?: \d{{3}})*\Z")
 _GROEP = re.compile(r" \d{3}(?!\d)")
+_FORMULE = re.compile(r"(?<!\w)\|(?!\s)[^|\n]+(?<!\s)\|(?!\w)")
 
 
 def _in_getal(tekst, plek):
@@ -169,7 +171,7 @@ _PUNT, _CEL = "\x01", "\x02"
 
 
 def _staat_in(passage, tekst):
-    """Of de passage woordelijk in de tekst van het antwoord staat, met hele woorden en getallen en met het teken van een getal. Een
+    """Of de passage woordelijk in de tekst van het antwoord staat, met hele woorden, getallen en formules en met het teken van een getal. Een
     streepje vooraan een regel staat zelf in de tekst of hoort bij een lijstpunt. Eén los punt vooraan heeft er in een citaat geen:
     dat zou een minteken lijken. Een | tussen woorden staat zelf in de tekst of scheidt twee cellen; aan een rand van een regel telt alleen
     een | uit de tekst, want een celscheiding is geen antwoordtekst. Alleen | zegt niets en is geen citaat."""
@@ -183,12 +185,14 @@ def _staat_in(passage, tekst):
                 delen[0] = f"[-{_PUNT}]"
             regels.append(r"\s+".join(delen))
     if regels:
+        formules = [f.span() for f in _FORMULE.finditer(tekst)]
         for plek in re.finditer(rf"(?=({r'\s+'.join(regels)}))", tekst):
             begin, eind = plek.span(1)
             voor, stuk = tekst[:begin], plek[1]
             if stuk.startswith(_PUNT) and stuk.count(_PUNT) == 1:
                 continue
             if not (_BEGRENST.search(voor) or _GETAL.match(tekst, begin) and _TEKEN.search(voor) or _VERVOLG.match(tekst, eind)
-                    or _in_getal(tekst, begin - 1) or _in_getal(tekst, eind)):
+                    or _in_getal(tekst, begin - 1) or _in_getal(tekst, eind)
+                    or any(van < grens < tot for van, tot in formules for grens in (begin, eind))):
                 return True
     return False
