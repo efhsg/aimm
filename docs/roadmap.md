@@ -81,7 +81,7 @@ De lijn loopt door als de winst per aandeel over hetzelfde jaar
 in de verslagen vóór en na de wissel gelijk is en elk oud aandeel één nieuw aandeel werd. Bij een andere of onbekende verhouding,
 zoals bij ASML in 2012, blijft zij afgekapt.
 
-[07l · Winst vóór ESEF](../.ai/features/07l-winst-voor-esef/spec.md) is in concept. Erwin staat SEC/XBRL bij dezelfde grondslag ook toe voor historische winst per aandeel. Bij Shell kan de vijfjaarskaart zo het verlies over 2020 tonen.
+[07l · Winst vóór ESEF](../.ai/features/07l-winst-voor-esef/spec.md) is gereviewd en geaccepteerd voor de bouw. Erwin staat SEC/XBRL bij dezelfde grondslag ook toe voor historische winst per aandeel. Bij Shell kan de vijfjaarskaart zo het verlies over 2020 tonen.
 
 ## Volgorde
 
