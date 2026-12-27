@@ -91,12 +91,12 @@ class Gedeeld:
         return verwijzing.cache.levering(verwijzing.item)
 
     @staticmethod
-    def bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging=None):
-        return None  # alleen de database van de app bewaart een identificatie zonder jaarstukken
+    def bewaar_isin(levering):
+        return None  # alleen de database van de app bewaart bewijs zonder jaarstukken
 
     @staticmethod
-    def bewaar_isin(levering):
-        pass  # om dezelfde reden
+    def bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen):
+        return None  # om dezelfde reden
 
     def deel(self, sleutel, code, kenmerken, identificatie):
         # Een levering voor alleen identificatie volstaat niet; alleen een volledige levering telt.
@@ -134,13 +134,13 @@ def lever(opslag, isin, code, *, ververs=False):
     van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging)`,
+    `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)`,
     `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
 
-    Levert het register van de LEI's niet, dan legt `bewaar_isin(levering)` alleen vast dat EODHD precies dit ISIN noemt. Dat
-    volstaat voor de indeling van dit aandeel en koppelt geen onderneming; de opvraag stopt zoals altijd.
-    Zodra de koppeling is getoetst, bewaart Opslag de identificatie. Wat daarna mislukt, laat haar staan voor de indeling.
+    Noemt het EODHD-bestand precies dit ISIN, dan legt `bewaar_isin(levering)` dat meteen vast, vóór elk ander register en elke
+    koppelingstoets. Dat volstaat voor de indeling van dit aandeel en koppelt geen onderneming.
+    Zodra de koppeling is getoetst, brengt `bewaar_identificatie` dat bewijs bij de onderneming. Wat daarna mislukt, laat haar staan voor de indeling.
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
@@ -161,16 +161,12 @@ def lever(opslag, isin, code, *, ververs=False):
     try:
         opgevraagd.append("EODHD")
         bestanden = haal_jaarcijfers(code)
+        los = Levering(normalisatie.onderneming(isin, []), isin, code, dict(bestanden))
+        eigen = opslag.bewaar_isin(los) if normalisatie.indeling(los)["isin"] else None
         kenmerken = normalisatie.identiteit(bestanden, isin, code)
         for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
             opgevraagd.append(bron)
-            try:
-                bestanden.update(haal_aanvulling(bron, identificatie))
-            except Exception:
-                los = Levering(normalisatie.onderneming(isin, []), isin, code, bestanden)
-                if normalisatie.indeling(los)["bevestigd"]:
-                    opslag.bewaar_isin(los)
-                raise
+            bestanden.update(haal_aanvulling(bron, identificatie))
             kenmerken = normalisatie.identiteit(bestanden, isin, code)
         bevestiging = normalisatie.bevestigde_koppeling(opslag.bevestigingen(), kenmerken)
         if bevestiging is not None:
@@ -180,7 +176,7 @@ def lever(opslag, isin, code, *, ververs=False):
         vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
         # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
         normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
-        vastgelegd = opslag.bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging)
+        vastgelegd = opslag.bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)
         if not ververs and (gedeeld := opslag.deel(sleutel, code, kenmerken, vastgelegd)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):

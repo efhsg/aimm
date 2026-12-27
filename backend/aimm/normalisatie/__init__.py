@@ -82,28 +82,38 @@ def _identiteit(bestanden, isin=None, code=None):
 
 
 def indeling(levering: Levering):
-    """De GICS-indeling uit het EODHD-bestand van deze levering, en of haar identificatie de onderneming bevestigt.
-    Bij een geïsoleerde sleutel volstaat precies hetzelfde ISIN bij EODHD: dat bewijst dit aandeel, geen ander ISIN.
-    `reden` zegt waarom de sector open blijft. De modelkeuze en de jaarcijfers staan hier los van."""
+    """De GICS-indeling uit het EODHD-bestand van deze levering, met twee oordelen die los van elkaar staan:
+
+    - `isin`: het EODHD-bestand zelf noemt foutloos precies het gevraagde ISIN. Dat volstaat voor dit aandeel, wat andere
+      registers of de koppeling voor de jaarcijfers ook zeggen, en bewijst niets over een ander ISIN.
+    - `bevestigd`: alle identificatiebestanden samen bevestigen de onderneming, dus ook haar andere noteringen.
+
+    `reden` zegt waarom de onderneming niet is bevestigd. De modelkeuze en de jaarcijfers staan hier los van."""
     kenmerken = identiteit(levering.bestanden, levering.isin, levering.code, levering.bevestiging)
-    reden = kenmerken.fout
-    if not reden:
+    bevestigd = not kenmerken.fout and kenmerken.onderneming == levering.onderneming
+    eigen, sector, industrie = False, None, None
+    if not _identiteit({"EODHD": levering.bestanden["EODHD"]}, levering.isin, levering.code).fout:
         inhoud = levering.bestanden["EODHD"].inhoud
         algemeen = lezer.eodhd(inhoud)
-        if kenmerken.onderneming == levering.onderneming or (
-                voorlopig(levering.onderneming) and algemeen and algemeen.isins == {lezer.isin(levering.isin)}):
-            sector, industrie = lezer.gics(inhoud)
-            return {"bevestigd": True, "sector": sector, "industrie": industrie,
-                    "reden": None if sector else "EODHD noemt geen sector."}
-        reden = "De bronnen bevestigen de onderneming niet."
-    return {"bevestigd": False, "sector": None, "industrie": None, "reden": reden}
+        eigen = bool(algemeen) and algemeen.isins == {lezer.isin(levering.isin)}
+        sector, industrie = lezer.gics(inhoud)
+    return {"isin": eigen, "bevestigd": bevestigd, "sector": sector, "industrie": industrie,
+            "reden": None if bevestigd else kenmerken.fout or "De bronnen bevestigen de onderneming niet."}
 
 
 def kies_indeling(leveringen):
-    """De levering met het nieuwste EODHD-bestand dat de onderneming bevestigt, of zonder bevestiging het nieuwste.
-    `leveringen` noemt per levering `id`, `opgehaald_op` van dat bestand en `indeling` (None als zij niet te lezen is)."""
-    bevestigd = [v for v in leveringen if v["indeling"] and v["indeling"]["bevestigd"]]
-    return max(bevestigd or leveringen, key=lambda v: (v["opgehaald_op"], v["id"]), default=None)
+    """De indeling van een aandeel uit het nieuwste EODHD-bestand dat het aandeel of zijn onderneming bevestigt, of None
+    zonder leveringen. Zonder bevestiging blijft de sector open, met de `reden` bij het nieuwste bestand.
+    `leveringen` noemt per levering `id`, `opgehaald_op` van dat bestand, `eigen` (gevraagd voor het ISIN van dit aandeel)
+    en `indeling` (None als het bestand niet te lezen is)."""
+    telt = [v for v in leveringen if (i := v["indeling"]) and (i["bevestigd"] or v["eigen"] and i["isin"])]
+    keuze = max(telt or leveringen, key=lambda v: (v["opgehaald_op"], v["id"]), default=None)
+    if keuze is None:
+        return None
+    sector, industrie = (keuze["indeling"]["sector"], keuze["indeling"]["industrie"]) if telt else (None, None)
+    reden = (None if sector else "EODHD noemt geen sector.") if telt else (keuze["indeling"] or {}).get("reden")
+    return {"id": keuze["id"], "opgehaald_op": keuze["opgehaald_op"], "bevestigd": bool(telt),
+            "sector": sector, "industrie": industrie, "reden": reden}
 
 
 def notering(bestanden: dict[str, Bronbestand]):

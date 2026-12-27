@@ -37,10 +37,10 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
     algemeen, storing = {}, []
 
     def aanvulling(naam, isin, *_):
-        if naam != "GLEIF" or storing:
+        if naam != "GLEIF" or "fout" in storing:
             raise ValueError("Het register antwoordt niet.")
         # Zonder LEI en CIK bevestigt alleen het ISIN het aandeel.
-        return {"GLEIF": bron({"data": [] if isin == LOS else [{"id": LEI, "attributes": {"lei": LEI}}]})}
+        return {"GLEIF": bron({"data": [] if isin == LOS or storing else [{"id": LEI, "attributes": {"lei": LEI}}]})}
 
     monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: {"EODHD": bron({"General": algemeen})})
     monkeypatch.setattr(bronlevering, "haal_aanvulling", aanvulling)
@@ -87,8 +87,17 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
                 assert app.ruim_op(db, opslag).weg
             assert stand(ANDER) == (None, "onbekend", "EODHD noemt geen sector.") and stand(LOS)[0] == "Energy"
 
-            # Bij een storing van GLEIF volstaat het exacte ISIN voor dit aandeel, niet voor de andere notering.
-            storing.append(True)
+            # Het exacte ISIN volstaat voor dit aandeel, niet voor de andere notering: ook als GLEIF niets kent en de
+            # koppeling voor de jaarcijfers wordt geweigerd, en bij een storing.
+            with app.verbinding() as db:
+                Jaarcijfers(db).vergrendel(f"LEI:{LEI}")
+                Jaarcijfers(db).koppel(ids[EIGEN], f"LEI:{LEI}", None)
+            storing.append("leeg")
+            vraag_op(EIGEN, GicSector="Financials")
+            assert stand(EIGEN)[0] == "Financials" and stand(ANDER)[0] is None
+            with app.verbinding() as db:
+                assert "bevestigt de eerder vastgestelde" in db.execute("SELECT fout FROM opvragen WHERE aandeel = %s", (ids[EIGEN],)).fetchone()[0]
+            storing[:] = ["fout"]
             vraag_op(EIGEN, GicSector="Materials")
             assert stand(EIGEN)[0] == "Materials" and stand(ANDER)[0] is None
             storing.clear()
@@ -100,6 +109,12 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
             assert stand(EIGEN) == stand(ANDER) == ("Health Care", "bekend", None)
             with app.verbinding() as db:
                 assert not Jaarcijfers(db).leveringen(f"LEI:{LEI}")
+            # Zonder het GLEIF-bestand bewijst het EODHD-bestand alleen nog het eigen ISIN.
+            gleif = tmp_path / "bronnen" / nieuw["GLEIF"].digest[:2] / nieuw["GLEIF"].digest
+            weg = gleif.rename(tmp_path / "weg")
+            assert stand(ANDER)[0] == "Health Care" and stand(EIGEN)[0] == "Materials"
+            weg.rename(gleif)
+            assert stand(EIGEN)[0] == "Health Care"
             (tmp_path / "bronnen" / nieuw["EODHD"].digest[:2] / nieuw["EODHD"].digest).unlink()
             eigen, ander, _ = (a["indeling"] for a in app.lijst())
             assert eigen["sector"] == "Materials" and "ontbreekt" in eigen["opmerking"] and ander["sector"] is None

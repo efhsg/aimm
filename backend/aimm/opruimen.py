@@ -81,7 +81,7 @@ def beoordeel(opslag, cache, sleutel=None):
     # registratie verbindt alleen een levering met het eigen ISIN het aandeel met zijn onderneming.
     for leveringen in opslag.indelingen().values():
         for keuze in map(normalisatie.kies_indeling, (leveringen, [v for v in leveringen if v["koppelt"]])):
-            if keuze and keuze["indeling"] and keuze["indeling"]["bevestigd"]:
+            if keuze and keuze["bevestigd"]:
                 blijft.setdefault(kenmerken[keuze["id"]], "geeft de indeling van een aandeel in de lijst")
 
     per_onderneming, keuzes = {}, []

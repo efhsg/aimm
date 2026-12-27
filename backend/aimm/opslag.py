@@ -1191,13 +1191,23 @@ class Jaarcijfers:
         self._verwijs(levering, [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items()])
         return levering
 
+    def koppel_levering(self, levering, sleutel, bestanden, bevestiging=None):
+        """Breng een levering die alleen het EODHD-bestand van dezelfde opvraag bevat bij haar getoetste onderneming."""
+        self._vul_aan(levering, bestanden)
+        self.db.execute("""
+            UPDATE leveringen SET onderneming = %s, bevestiging = %s, indeling = NULL, bevestigt = NULL WHERE id = %s
+        """, (sleutel, bevestiging, levering))
+
     def maak_volledig(self, levering, bestanden, bijlagen=()):
         """Vul een levering voor identificatie met de rest van dezelfde opvraag aan tot een volledige levering.
         `bijlagen` noemt al vastgelegde bestanden, zoals `Broncache.bewaar_bestand` ze teruggeeft."""
+        self._vul_aan(levering, bestanden, bijlagen)
+        self.db.execute("UPDATE leveringen SET volledig = true WHERE id = %s", (levering,))
+
+    def _vul_aan(self, levering, bestanden, bijlagen=()):
         aanwezig = {b["bron"] for b in self.item(levering)["bestanden"]}
         nieuw = [self.cache.bewaar_bestand(naam, b) for naam, b in bestanden.items() if naam not in aanwezig]
         self._verwijs(levering, [*nieuw, *bijlagen])
-        self.db.execute("UPDATE leveringen SET volledig = true WHERE id = %s", (levering,))
 
     def _verwijs(self, levering, bestanden):
         self.db.executemany("INSERT INTO bestanden VALUES (%s,%s,%s,%s)",
@@ -1248,6 +1258,11 @@ class Jaarcijfers:
         """De levering met haar verzoek en alleen haar identificatiebestanden."""
         return self.cache.identificatie(self.item(id))
 
+    def met_alleen_eodhd(self, id):
+        """De levering met haar verzoek en alleen haar EODHD-bestand."""
+        item = self.item(id)
+        return self.cache.levering({**bewijs(item), "bestanden": [b for b in item["bestanden"] if b["bron"] == "EODHD"]})
+
     def onbeoordeeld(self):
         """Per levering waarvan nog niet vastligt welke sleutels haar identificatie bevestigt, haar id en onderneming."""
         rijen = self.db.execute("SELECT id, onderneming FROM leveringen WHERE bevestigt IS NULL ORDER BY id").fetchall()
@@ -1287,9 +1302,10 @@ class Jaarcijfers:
     def bewaar_indeling(self, id, indeling):
         self.db.execute("UPDATE leveringen SET indeling = %s WHERE id = %s", (Jsonb(indeling), id))
 
-    def indelingen(self):
+    def indelingen(self, nu={}):
         """Per aandeel in de lijst elke levering met een EODHD-bestand van zijn onderneming, met `id`, `opgehaald_op` van
-        dat bestand, `indeling` en `koppelt`: alleen haar ISIN verbindt dit aandeel met de onderneming. Ook een levering
+        dat bestand, `indeling`, `eigen` (gevraagd voor het ISIN van dit aandeel) en `koppelt` (alleen zij verbindt dit
+        aandeel met de onderneming). `nu` noemt per levering de indeling die nu in plaats van de bewaarde geldt. Ook een levering
         voor alleen identificatie telt, en een aandeel zonder registratie vindt haar op zijn ISIN. Een bevestigde sleutel verwijst door, ook als de overgang nog niet is vastgelegd.
         Alleen een bevestigde levering brengt een aandeel zonder registratie bij de andere leveringen van haar onderneming."""
         rijen = self.db.execute("""
@@ -1300,13 +1316,15 @@ class Jaarcijfers:
         nieuwer = {oud: r["onderneming"] for r in rijen for oud in r["bevestigt"] or ()}
         for r in rijen:
             r["onderneming"] = nieuwer.get(r["onderneming"], r["onderneming"])
+            r["indeling"] = nu.get(r["id"], r["indeling"])
         uit = {}
         for a in self.db.execute("""
             SELECT a.id, a.isin, r.onderneming FROM aandelen a LEFT JOIN registraties r ON r.aandeel = a.id
         """).fetchall():
             sleutels = {nieuwer.get(a["onderneming"], a["onderneming"])} | {
                 r["onderneming"] for r in rijen if r["isin"] == a["isin"] and r["indeling"] and r["indeling"]["bevestigd"]}
-            uit[a["id"]] = [{**r, "koppelt": a["onderneming"] is None and r["isin"] == a["isin"]}
+            uit[a["id"]] = [{**r, "eigen": r["isin"] == a["isin"], "koppelt": a["onderneming"] is None and r["isin"] == a["isin"]
+                             and bool(r["indeling"] and r["indeling"]["bevestigd"])}
                             for r in rijen if r["isin"] == a["isin"] or r["onderneming"] in sleutels]
         return uit
 
