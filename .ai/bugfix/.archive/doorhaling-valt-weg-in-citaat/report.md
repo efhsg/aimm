@@ -168,3 +168,52 @@ beproefd. Zinnenlijst, eigen selectie en *Vraag de tegenstem* delen `passageteks
   te citeren.
 - Een selectie die op een celrand of in een toegevoegd webadres begint of eindigt, wordt nog geweigerd. Dat
   gebeurde al en staat los van doorhaling. De eerder genoemde weigering bij een los minteken vóór een lijst is verholpen.
+
+<!-- promptmanager-loop-run-trace run=831 -->
+### Runspoor AIMM #236
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #236 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #236
+- Keten: `Bugfix`
+- Branch: `delivery/run-831-doorhaling-valt-weg-in-citaat` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `280638d68d1a`, spec `b7069b4cdc4f`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-27 01:46:37 na een positieve acceptatieproef (item #14309).
+- Releasecommit: `33bb98c93374`
+- Mergecommit: `4c65b5237d20`
+- Gedeployde commit: `4c65b5237d20`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `280638d68d1a`, spec `b7069b4cdc4f`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `280638d68d1a`, spec `b7069b4cdc4f`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `280638d68d1a`, spec `b7069b4cdc4f`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `d6d8d9df55f3`, spec `b7069b4cdc4f`, bevindingen: 3
+  - hoog: Bij '~~+ 5%~~ - 3%' biedt de zinnenlijst in Chromium '3%' aan doordat zij het overgebleven minteken als lijstmarkering verwijdert, waarna de server het citaat weigert, terwijl een eigen selectie correct '- 3%' oplevert en wordt aanvaard.
+  - hoog: Bij 'De koers is ~~~~niet~~~~ verdedigbaar.' toont Chromium het woord met de letterlijke tildes zonder doorhaling, terwijl de gewijzigde server het verwijdert en daardoor het vervalste citaat 'De koers is verdedigbaar.' aanvaardt dat de startversie nog weigerde.
+  - middel: Bij iedere selectiewijziging worden beide grensblokken en hun voorafgaande inhoud gekopieerd, ook binnen dezelfde alinea zonder doorhaling, en worden reeds gekopieerde fragmenten opnieuw gekloond om doorhalingen te verwijderen, terwijl de bestaande tekstlezers die knopen rechtstreeks kunnen oversla…
+  - Tegelijk met de controles (item #14295): controles green in 112 s, review in 102 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `280638d68d1a`, spec `b7069b4cdc4f`, bevindingen: 1
+  - hoog: Voor elke voorvertoning en verzending worden alle eerdere antwoorden opnieuw verstuurd en ontleed, waardoor een gesimuleerde leesfout in één ongeciteerd antwoord zelfs een vraag zonder citaat blokkeert en de belegger ten onrechte het advies krijgt over te stappen op andere cijfers of een nieuw gesp…
+  - Tegelijk met de controles (item #14302): controles green in 106 s, review in 95 s
+
+#### Acceptatieproeven
+
+- Versie `33bb98c93374`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

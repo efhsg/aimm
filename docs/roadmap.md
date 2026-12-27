@@ -88,7 +88,7 @@ zoals bij ASML in 2012, blijft zij afgekapt. Erwin staat de 20-F van de SEC toe 
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/d5-specialist-raadpleegt-bronnen/spec.md) is een concept en wacht op Erwins besluit over de architectuurregel.
-2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md).
+2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Uit de beoordeling van de dialoog wacht alleen nog de bug met een [doorhaling in een citaat](../.ai/bugfix/.archive/doorhaling-valt-weg-in-citaat/report.md).
 
 Erwin kiest na elke stap wat volgt.
 
@@ -288,7 +288,7 @@ van 26 december 2026 leidde tot D4.4, D4.5 en D4.6, in die volgorde. De controle
 Shell-gesprek drie keer een [juist bedrag af](../.ai/bugfix/.archive/juist-bedrag-afgewezen/report.md): een minteken van een aftrekking telde als
 teken van het bedrag, en een jaar of begrip elders in de zin verdrong wat bij het getal staat. Dat is hersteld met AIMM #209; het Shell-gesprek
 bevestigt nu alle 23 verwijzingen. D4.6 is daarna gebouwd.
-Een citaat kan een [doorgehaald woord als gewone tekst](../.ai/bugfix/doorhaling-valt-weg-in-citaat/report.md) overnemen; dat is alleen in een bedacht voorbeeld gezien.
+Een citaat kan een [doorgehaald woord als gewone tekst](../.ai/bugfix/.archive/doorhaling-valt-weg-in-citaat/report.md) overnemen; dat is alleen in een bedacht voorbeeld gezien.
 Vervolgknoppen en een rustiger schrijfvlak hebben geen spec. Claude als keuze bij een nieuw gesprek heeft nog
 geen eigen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
 08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
