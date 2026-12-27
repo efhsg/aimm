@@ -235,8 +235,6 @@ function grenstekst(g: Grens, begin: Begin) {
 /** Waaruit het begin van de notering blijkt. */
 export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
   const wissels = [...begin.doorloop ?? [], ...begin.wissel ? [begin.wissel] : []];
-  // Ontbreekt op deze beurs een regel, dan laten de andere handelsplaatsen zien om welke ISIN het gaat.
-  const overal = wissels.some(w => w.elders?.length);
   return <>{wissels.filter(w => w.winst).map(w => <p key={w.datum}><strong>ISIN-wissel van {dag(w.datum)}</strong>
     {([[w.voor!, w.winst!.van, bekendOp(w.voor!)], [w.na!, w.winst!.naar, verwerktOp(w.na!)]] as const).map(([v, bedrag, moment]) => <span key={v.referentie}>
       <br/>Verwaterde winst per aandeel over {w.winst!.jaar}: {perAandeel(bedrag, w.winst!.valuta, 8)}, uit het jaarverslag over {v.boekjaar}, {moment}
@@ -254,9 +252,12 @@ export function Beginbron({ begin, isin }: { begin: Begin; isin: string }) {
       {begin.reden && <><br/>{begin.reden}</>}</>}
     {begin.soort === "vervangen" && <>Op deze beurs staat alleen {opsomming.format(begin.eerder!)}</>}
     {begin.soort === "onbevestigd" && (begin.reden ?? "Geen eerste handelsdag op deze beurs en geen aanwijzing voor een eerdere ISIN")}
-    {begin.opgehaald_op && <><br/>Velden <code>mic</code>, <code>gnr_full_name</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS.
+    {begin.opgehaald_op && <><br/>Velden <code>lei</code>, <code>mic</code>, <code>gnr_full_name</code>, <code>gnr_cfi_code</code>, <code>mrkt_trdng_start_date</code> en <code>mrkt_trdng_trmination_date</code> in ESMA FIRDS,
+      bij alle aandelen en certificaten waar FIRDS dezelfde LEI vermeldt als bij {isin}. Daar kan een effect van een andere onderneming tussen staan; een regel bewijst dus geen eerdere ISIN.
+      Een <code>gnr_cfi_code</code> met ES is een gewoon aandeel, met EP een preferent aandeel en met ED een certificaat.
       <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
-        q: `isin:(${[isin, ...begin.eerder ?? [], ...wissels.flatMap(w => w.eerder)].join(" OR ")}) AND latest_received_flag:1${begin.mic && !overal ? ` AND mic:${begin.mic}` : ""}`,
-        fl: "isin,mic,gnr_full_name,mrkt_trdng_start_date,mrkt_trdng_trmination_date", rows: "500", wt: "json" })}`}
+        // Dezelfde regels als Ophalen opvraagt: elk aandeel en certificaat met de LEI van dit ISIN, ook wat Normalisatie uitsluit.
+        q: `{!join from=lei to=lei}isin:${isin}`, fq: "gnr_cfi_code:(ES* OR EP* OR ED*) AND latest_received_flag:1",
+        fl: "isin,lei,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", sort: "isin asc,mic asc", rows: "5000", wt: "json" })}`}
         target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></>}</p></>;
 }
