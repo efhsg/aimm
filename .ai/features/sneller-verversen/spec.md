@@ -1,16 +1,18 @@
 # Sneller verversen
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
 
 ## Resultaat
 
 **Is er een nieuw jaarverslag, en hoe snel weet ik dat?**
 
 Kies ik op **Verdienkracht** voor **Opnieuw ophalen**, dan zegt AIMM of de bron een nieuw
-of gewijzigd jaarverslag heeft. Is dat er niet, dan verwerkt AIMM de bekende verslagen
-niet nog eens. Bij Shell scheelt dat ongeveer een halve minuut per keer. Een Europees
-aandeel dat ik voor het eerst open, is sneller klaar omdat AIMM een paar verslagen
-tegelijk ophaalt.
+of gewijzigd jaarverslag heeft. Staat vast dat dezelfde verslagen, cijferberichten
+en rekenregels dezelfde uitkomst geven, dan verwerkt AIMM de bekende verslagen
+niet nog eens. Bij Shell scheelt dat ongeveer een halve minuut. Na de laatste
+bronopvraag duurt de verwerking dan hoogstens 5 seconden, ook als de SEC een extra
+indiening zonder invloed op de cijfers vermeldt. Een Europees aandeel dat ik voor
+het eerst open, is sneller klaar omdat AIMM een paar verslagen tegelijk ophaalt.
 
 Elk cijfer blijft exact gelijk aan wat volledige verwerking zou geven. Ook het aantal
 aandelen blijft actueel. De wachttijd op het Europese verslagregister zelf blijft.
@@ -21,12 +23,14 @@ aandelen blijft actueel. De wachttijd op het Europese verslagregister zelf blijf
   - "Geen nieuw of gewijzigd jaarverslag."
   - "Nieuw of gewijzigd jaarverslag verwerkt."
 
-  De bestaande regel over gewijzigde uitkomsten blijft ernaast staan. Een uitkomst kan
-  ook zonder nieuw jaarverslag wijzigen, bijvoorbeeld door een nieuwe versie van AIMM.
+  De zin gaat over ingediende jaarverslagen en aanvullingen daarop. Bij de SEC
+  onderscheidt het indieningsnummer die stukken. Verandert Companyfacts alleen
+  door een nieuw kwartaalbericht, dan verschijnt de eerste zin.
+  De bestaande regel over gewijzigde uitkomsten blijft ernaast staan.
 - **De ophaaldatum** is die van deze verversing: de bron is dan opnieuw geraadpleegd.
 - **Tijdens het ophalen** blijft alles zoals nu, met de oude cijfers in beeld.
 - **Staat niet vast** of een verslag wijzigde, bijvoorbeeld omdat een bestand onbereikbaar
-  is, dan verschijnt geen van beide zinnen. De bestaande melding noemt dan de oorzaak.
+  is, dan zie ik in plaats van die zinnen waarom AIMM dit niet kan vaststellen.
 
 ## Afspraken
 
@@ -44,13 +48,13 @@ aandelen blijft actueel. De wachttijd op het Europese verslagregister zelf blijf
 - **Een later verslag kan oude jaren herzien.** Bij een nieuw of gewijzigd verslag kiest
   Normalisatie de jaarcijfers opnieuw over alle verslagen samen. AIMM plakt nooit alleen
   het nieuwste jaar aan de oude reeks.
-- **Tussentijdse berichten tellen mee.** Een nieuw bericht bij de SEC wijzigt de winst van
-  de laatste twaalf maanden, ook zonder nieuw jaarverslag.
+- **Tussentijdse berichten tellen mee.** Een nieuw bericht bij de SEC kan de winst van
+  de laatste twaalf maanden wijzigen, ook zonder nieuw jaarverslag.
 - **Eigenaar.** Normalisatie beslist wat zij kan overnemen, op grond van gegevens die de
   applicatie via Opslag aanreikt. Ophalen en Analyse kennen deze regel niet.
 
 De bouwer kiest de eenvoudigste vorm die dit bewijst. Een vorm die alleen werkt als geen
-enkel verslag wijzigde, volstaat.
+enkel verslag of cijferbericht wijzigde, volstaat.
 
 ### Verslagen tegelijk ophalen
 
@@ -103,17 +107,26 @@ een ander bedrag voor hetzelfde jaar.
 
 ## Acceptatietest eigenaar
 
-1. Open Shell op **Verdienkracht** en kies **Opnieuw ophalen**. Zonder nieuw verslag staat
-   er "Geen nieuw of gewijzigd jaarverslag." De cijfers zijn gelijk en de ophaaldatum is
-   van nu.
+1. Open Shell op **Verdienkracht** en kies **Opnieuw ophalen**. Bij ongewijzigde
+   jaarverslagen staat er "Geen nieuw of gewijzigd jaarverslag." De ophaaldatum is
+   van nu. Bij gelijke broncijfers en rekenregels blijven de cijfers gelijk.
 2. Open **Prijs**. Het aantal aandelen en de beurswaarde staan er met de nieuwe datum.
 
 **Bewijs van de bouwer**, met de leveringen in de gedeelde broncache:
 
-- Bij de vijf ondernemingen uit de bronproef zijn de jaarcijfers en de analyse na
-  overnemen exact gelijk aan die na volledige verwerking van dezelfde levering.
-- Bij Shell, met alleen een nieuwe identificatie, duurt de verwerking na de laatste
-  bronopvraag hoogstens 5 seconden.
+- Vergelijk bij de vijf ondernemingen uit de bronproef de jaarcijfers en de analyse
+  met volledige verwerking van dezelfde levering. Ze zijn exact gelijk, inclusief
+  de zoek- en ophaaldatums. Vermeld per onderneming wat werkelijk is overgenomen.
+- Controleer bij Shell de grens van 5 seconden na de laatste bronopvraag zowel
+  met alleen een nieuwe identificatie als bij een gewone vervolgverversing.
+  Bij die verversing zijn ook het ESEF-register en de SEC-lijsten opnieuw opgehaald
+  en bevat de SEC-lijst één extra indiening zonder invloed op de cijfers. Verslagen,
+  cijferberichten en rekenregels zijn ongewijzigd. Toon de tijdwinst ten opzichte
+  van volledige verwerking van dezelfde levering.
+- Laat bij een Amerikaanse onderneming in de eerdere levering alleen de nieuwste
+  10-Q met winst per aandeel weg. Na verversen telt die 10-Q mee in de winst over
+  de laatste twaalf maanden, net als bij volledige verwerking. Er staat
+  "Geen nieuw of gewijzigd jaarverslag."
 - Ontbreekt in de eerdere levering het nieuwste jaarverslag, dan volgt volledige
   verwerking en verschijnt het nieuwe jaar.
 - Een nagebootst register met dubbele indieningen en een onbereikbaar bestand levert bij
