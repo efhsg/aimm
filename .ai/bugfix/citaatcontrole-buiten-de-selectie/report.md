@@ -41,3 +41,69 @@ bron blokkeert dat citaat met een passende uitleg. Laat de belegger geen cijfers
    tussen gekozen teksten uit dezelfde rij. Alleen een celscheiding of toevoeging
    levert geen citaat op. Behoud mintekens en laat doorgehaalde woorden weg.
 4. Laat oude onjuiste citaten opnieuw kiezen. Verander geen opgeslagen tekst.
+
+## Reparatie
+
+### Oorzaak
+
+- **Te veel gelezen.** `stel_op` in `dialoog.py` liet Rapportage bij elke vraag alle eerdere antwoorden lezen.
+  Eén leesfout maakte het hele pakket ongeldig, met een melding over de cijfers.
+- **Grens zonder tekst.** Het scherm nam de grens van de selectie letterlijk. Lag die op een celrand, in een webadres
+  van AIMM of voorbij het antwoord, dan kwam er een losse celscheiding in het citaat, werd een woord of getal niet
+  aangevuld of werd er niets aangeboden.
+
+### Herstel
+
+- `geciteerd` in `duiding/vraag.py` bepaalt uit welke beurten de vraag citeert. De applicatie geeft alleen die
+  antwoorden mee. De beurtgegevens voor de controle van nummer, rol en historie blijven volledig.
+- `gesprekspakket.ts` geeft een onleesbaar antwoord als `null` terug. Duiding weigert dan alleen dat citaat en zegt
+  welk antwoord niet te lezen is. De melding noemt geen cijfers en stelt voor het citaat te verwijderen.
+- `begrens` in `antwoord.tsx` zet beide grenzen eerst op de gekozen antwoordtekst. Toevoegingen van AIMM tellen,
+  net als doorhalingen, ook niet mee bij het aanvullen tot hele woorden en bedragen.
+- `alsRij` plaatst een celscheiding alleen tussen gekozen cellen met tekst uit dezelfde rij. Het citaat en de tekst
+  waaraan de server toetst, gebruiken dezelfde regel. Een lege cel tussen twee gevulde blijft zichtbaar.
+- `README.md` noemt beide regels.
+
+### Bewijs
+
+Eigen testomgeving, Ahold Delhaize uit de broncache, Chromium en de testdienst. De twee antwoorden zijn geconstrueerd.
+De leesfout is in de draaiende webcontainer nagebootst bij alleen het eerste antwoord; daar is ook vastgelegd welke
+antwoorden werden gelezen. Dezelfde proef draaide op de startversie en op het herstel.
+
+| Proef | Startversie | Herstel |
+|---|---|---|
+| Vraag zonder citaat | 422, “stap over op de cijfers van nu” | 200; geen antwoord gelezen |
+| Citaat uit het tweede antwoord | 422, zelfde melding | 200; alleen het tweede gelezen |
+| Citaat uit het onleesbare antwoord | 422, zelfde melding | 422 met passende uitleg; geen beurt erbij, concept gelijk |
+| Vervalst citaat, onbekende beurt, verkeerd nummer | Geweigerd | Geweigerd |
+| Oud citaat met webadres erin | Geweigerd met “citeer opnieuw” | Gelijk |
+| Eerste cel vanaf het eind van de vorige rij | Losse celscheiding, geweigerd | `Marge`, aanvaard |
+| Laatste cel tot het begin van de volgende rij | Losse celscheiding, geweigerd | Alleen de celtekst, aanvaard |
+| Minteken-cel tussen beide buren | `\| - 3% \|` | `- 3%`, aanvaard |
+| `100` met webadres, gevolgd door `%` | `100`, geweigerd | `100 %`, aanvaard |
+| Alleen een celscheiding of webadres | `\|` of `,` aangeboden | Niets aangeboden |
+| Drievoudige klik op de slotalinea | Vorige selectie bleef staan | De slotalinea, aanvaard |
+
+Vanaf de vierde rij is de startversie zonder leesfout gemeten.
+
+- Alle 25 vaste grensgevallen geven een aanvaard citaat of, waar geen antwoordtekst is gekozen, geen aanbod.
+- Willekeurige selecties: op de startversie weigerde de server 227 van 1.222, na herstel 0 van 542.
+- Alle zinnen uit de zinnenlijst worden aanvaard, zonder celscheiding aan een rand.
+- `check.sh` (457 tests en typecontrole), `architectuur.sh` en `opslagcontrole.sh` slagen. Er is geen test toegevoegd:
+  lopen scherm en server uiteen, dan weigert de server zichtbaar.
+
+### Routes
+
+- Voorvertoning en verzending: beide beproefd in het scherm, ook met het onleesbare antwoord.
+- *Citeer antwoord* met een eigen selectie, de zinnenlijst en *Vraag de tegenstem*: beproefd. Tegenstem is met een cel
+  en een webadres ook verstuurd; bij alleen een webadres komt er geen citaat.
+- *Opnieuw proberen* gebruikt de vastgelegde modelinvoer en leest geen antwoord. Niet gewijzigd, niet beproefd.
+
+### Grenzen
+
+- Direct tegen een link aan geschreven tekst telt nu als één woord, zoals elders in een alinea: `jaarverslag` met een komma
+  na het webadres wordt `jaarverslag,`.
+- Begint een selectie vóór een lijstpunt met subpunten en eindigt zij daarin, dan vervalt het streepje van dat eerste
+  punt, zoals al gebeurde bij een selectie vanaf het punt zelf.
+- Opgeslagen vragen en concepten zijn niet aangepast. Een oud onjuist citaat vraagt om opnieuw te citeren.
+- Alleen Chromium is beproefd. Naar een echte leesfout in een opgeslagen antwoord is niet gezocht.

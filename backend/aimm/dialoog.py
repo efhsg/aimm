@@ -55,8 +55,8 @@ class Scherm(BaseModel):
 
 def rapporteer(basis, periode, antwoorden=None):
     """Het gesprekspakket bij deze vastgelegde cijfers: `pakket` als tekst en de betekenis van elk cijfer in `cijfers`. Bij opgeslagen
-    `antwoorden` per id ook `gelezen`, hun tekst zoals het scherm die toont. Rapportage maakt het met dezelfde definitie als op het
-    scherm; de applicatie geeft haar wat is vastgelegd, nooit iets uit het verzoek."""
+    `antwoorden` per id ook `gelezen`, hun tekst zoals het scherm die toont of None als die niet te lezen is. Rapportage maakt het met
+    dezelfde definitie als op het scherm; de applicatie geeft haar wat is vastgelegd, nooit iets uit het verzoek."""
     antwoorden = json.dumps(antwoorden or {})
     verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {basis}, "antwoorden": {antwoorden}}}'.encode(), {"Content-Type": "application/json"})
     try:
@@ -121,14 +121,15 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             raise HTTPException(409, "Dit gesprek hoort bij een andere notering.")
         basis, inhoud = zoek_basis(gesprekken, aandeel, beurt.basis)
         klaar = [b for b in beurten if b["status"] not in ACTIEF]
-        rapport = rapporteer(inhoud, beurt.periode, {str(b["id"]): b["antwoord"] for b in klaar})
+        citaten = duiding.geciteerd(beurt.inhoud)
+        rapport = rapporteer(inhoud, beurt.periode, {str(b["id"]): b["antwoord"] for b in klaar if str(b["id"]) in citaten})
         # Verslagtekst gaat alleen mee als de belegger over klant en concurrentie praat; het scherm toont haar dan vooraf.
         verslag = any(k.id == "klant" for k in beurt.kaarten) and (json.loads(inhoud).get("verslagtekst") or {"passages": [], "reden": None})
         # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
         bronnen = duiding.Bronnen(
-            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol")}, "gelezen": rapport["gelezen"][str(b["id"])],
+            beurten={str(b["id"]): {**{v: b[v] for v in ("nummer", "rol")}, "gelezen": rapport["gelezen"].get(str(b["id"])),
                                     "historie": (b["periode"], b["basis"]) != (beurt.periode, basis)} for b in klaar},
             cijfers={c["id"]: c for c in rapport["cijfers"]}, basis=beurt.basis, periode=beurt.periode)
         try:

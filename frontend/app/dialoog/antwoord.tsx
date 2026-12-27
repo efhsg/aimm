@@ -136,6 +136,9 @@ function heeftTekst<K>(kinderen: K[], naam: (kind: K) => string | undefined, lee
   const lijst = kinderen.findIndex(k => /^[uo]l$/i.test(naam(k) ?? ""));
   return kinderen.slice(0, lijst < 0 ? undefined : lijst).some(k => lees(k).trim());
 }
+/** De tekst van een tabelrij: een | alleen tussen cellen met tekst, dus niet aan een rand of naast een lege cel aan het eind. */
+const alsRij = (cellen: string[], tussen: string) =>
+  cellen.slice(cellen.findIndex(c => c.trim()), cellen.findLastIndex(c => c.trim()) + 1).join(tussen);
 const zonderWit = (tekst: string) => tekst.replace(/[\s\u0001]+/g, " ");
 const regels = (tekst: string) => tekst.split("\n").map(r => r.replace(/ +/g, " ").trim().replace(/^(?:\u0001 ?)+/, `${PUNT} `)).filter(Boolean);
 
@@ -148,7 +151,7 @@ function leestekst(boom: Boom) {
     if (tagName === DOORGEHAALD) return "";
     if (tagName === "br") return " ";
     if (tagName === "img") return zonderWit(String(properties?.alt ?? ""));
-    if (tagName === "tr") return `\n${children.filter(k => k.tagName).map(lees).join("\n|\n")}\n`;
+    if (tagName === "tr") return `\n${alsRij(children.filter(k => k.tagName).map(lees), "\n|\n")}\n`;
     const tekst = children.map(lees).join("");
     if (tagName === "li") return heeftTekst(children, k => k.tagName, lees) ? alsPunt(tekst) : tekst;
     return BLOK.test(tagName) ? `\n${tekst}\n` : tekst;
@@ -222,17 +225,15 @@ export type Passage = { beurt: string; passage: string };
 export function geselecteerd(): Passage | null | undefined {
   const selectie = getSelection();
   if (!selectie?.rangeCount) return undefined;
-  const bereik = selectie.getRangeAt(0).cloneRange();
+  const heel = selectie.getRangeAt(0), bereik = heel.cloneRange();
+  if (selectie.isCollapsed || !begrens(bereik)) return van(heel.startContainer) ? null : undefined;
   const antwoord = van(bereik.startContainer);
-  if (!antwoord) return undefined;
-  if (selectie.isCollapsed) return null;
-  if (van(bereik.endContainer) !== antwoord) return undefined;
-  const keuze = bereik.cloneContents();
-  if (elementVan(bereik.commonAncestorContainer)?.closest(DOORGEHAALD) || keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
+  if (!antwoord || van(bereik.endContainer) !== antwoord) return undefined;
+  const keuze = heel.cloneContents();
+  if (keuze.querySelector(DOORGEHAALD) && !WOORD.test(passagetekst(keuze))) return null;
   const begin = plaats(bereik.startContainer, bereik.startOffset), eind = plaats(bereik.endContainer, bereik.endOffset);
   if (begin) {
-    const van = begin.index + /^\s*/.exec(begin.tekst.slice(begin.index))![0].length;
-    let woord = van === begin.tekst.length ? van : begin.tekst.slice(0, van).search(/\S*$/);
+    let woord = begin.tekst.slice(0, begin.index).search(/\S*$/);
     for (let deel; (deel = hoortErvoor(begin.tekst.slice(0, woord), begin.tekst.slice(woord)));) {
       woord -= deel;
       // Het teken kan vastzitten aan een woord, zoals bij letterlijke tildes.
@@ -242,23 +243,46 @@ export function geselecteerd(): Passage | null | undefined {
   }
   if (eind) {
     const rest = new RegExp(String.raw`\S*(?:(?<=${GROEPEN})(?:[^\S\n]+\d{3})+(?!\d)\S*)?(?:(?<=\d)\s+%)?`, "y");
-    rest.lastIndex = eind.tekst.slice(0, eind.index).trimEnd().length;
-    if (rest.lastIndex) rest.exec(eind.tekst);
+    rest.lastIndex = eind.index;
+    rest.exec(eind.tekst);
     if (rest.lastIndex > eind.index) bereik.setEnd(...punt(eind.blok, rest.lastIndex));
   }
   const passage = passagetekst(gekozenDeel(bereik));
   return passage ? { beurt: antwoord.dataset.antwoord!, passage } : null;
 }
 
+/** Zet beide grenzen op de tekst die ik koos. Een selectie kan ook eindigen op een celrand, voorbij het antwoord, in een doorhaling of in
+    wat AIMM toevoegt. `false` als er dan niets overblijft. */
+function begrens(bereik: Range) {
+  const { startContainer, startOffset, endContainer, endOffset } = bereik;
+  const teksten = leesbareTeksten(elementVan(bereik.commonAncestorContainer)!);
+  let begin: [Node, number] | undefined, eind = begin;
+  for (let knoop; (knoop = teksten.nextNode());) {
+    if (!bereik.intersectsNode(knoop)) continue;
+    const van = knoop === startContainer ? startOffset : 0;
+    const gekozen = knoop.textContent!.slice(van, knoop === endContainer ? endOffset : undefined);
+    if (!gekozen.trim()) continue;
+    begin ??= [knoop, van + gekozen.search(/\S/)];
+    eind = [knoop, van + gekozen.trimEnd().length];
+  }
+  if (!begin || !eind) return false;
+  bereik.setStart(...begin);
+  bereik.setEnd(...eind);
+  return true;
+}
+
 const elementVan = (knoop: Node) => knoop instanceof Element ? knoop : knoop.parentElement;
 const WOORD = /[\p{L}\p{N}]/u;
-/** Wat de specialist doorhaalde, zegt het antwoord niet meer. Het telt nergens in een citaat mee, ook niet bij het aanvullen tot hele woorden. */
-const DOORGEHAALD = "del";
-function zonderDoorhaling<T extends Node>(deel: T): T {
+/** Wat de specialist doorhaalde, zegt het antwoord niet meer, en wat AIMM toevoegt heeft het nooit gezegd. Beide tellen nergens in een
+    citaat mee, ook niet bij het aanvullen tot hele woorden. */
+const DOORGEHAALD = "del", GEEN_CITAAT = `${DOORGEHAALD}, [data-toevoeging]`;
+function citeerbareTekst<T extends Node>(deel: T): T {
   const kopie = deel.cloneNode(true) as T & ParentNode;
-  kopie.querySelectorAll(DOORGEHAALD).forEach(d => d.remove());
+  kopie.querySelectorAll(GEEN_CITAAT).forEach(d => d.remove());
   return kopie;
 }
+const leesbareTeksten = (wortel: Node) => document.createTreeWalker(wortel, NodeFilter.SHOW_TEXT,
+  knoop => knoop.parentElement!.closest(GEEN_CITAAT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
 
 /** Het antwoord waar een plek in staat. De onderbouwing die AIMM eronder zet, hoort daar niet bij. */
 function van(knoop: Node) {
@@ -291,7 +315,7 @@ function tekstVoor(blok: Element, knoop: Node, plek: number) {
   const voor = document.createRange();
   voor.setStart(blok, 0);
   voor.setEnd(knoop, plek);
-  return zonderDoorhaling(voor.cloneContents()).textContent!;
+  return citeerbareTekst(voor.cloneContents()).textContent!;
 }
 
 /** Een kopie van de selectie. Een punt waarvan het begin buiten de selectie valt, krijgt `data-vervolg`: het begint hier niet. */
@@ -311,13 +335,12 @@ function gekozenDeel(bereik: Range) {
 function plaats(knoop: Node, plek: number) {
   const blok = elementVan(knoop)?.closest("p, li, td, th, h1, h2, h3, h4, h5, h6, pre");
   if (!blok) return undefined;
-  return { blok, tekst: zonderDoorhaling(blok).textContent!, index: tekstVoor(blok, knoop, plek).length };
+  return { blok, tekst: citeerbareTekst(blok).textContent!, index: tekstVoor(blok, knoop, plek).length };
 }
 
 /** De plek in het document bij een plek in de tekst van een blok. */
 function punt(blok: Element, index: number): [Node, number] {
-  const teksten = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT,
-    knoop => knoop.parentElement!.closest(DOORGEHAALD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  const teksten = leesbareTeksten(blok);
   for (let knoop; (knoop = teksten.nextNode()); index -= knoop.textContent!.length)
     if (index <= knoop.textContent!.length) return [knoop, index];
   return [blok, blok.childNodes.length];
@@ -327,7 +350,9 @@ function punt(blok: Element, index: number): [Node, number] {
 export function zinnen(wortel: Element): Passage[] {
   return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
-      .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: zin.trim() })))
+      .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!,
+        // Knipt een zin een rij bij een cel, dan hoort de celscheiding bij geen van beide.
+        passage: (blok.nodeName === "TR" ? zin.replace(/^(?:\s*\|)+|(?:\|\s*)+$/g, "") : zin).trim() })))
       .filter(({ passage }) => WOORD.test(passage)));
 }
 
@@ -336,14 +361,15 @@ export function zinnen(wortel: Element): Passage[] {
 function passagetekst(wortel: Node) {
   const lees = (knoop: Node): string => {
     if (knoop.nodeType === Node.TEXT_NODE) return zonderWit(knoop.textContent!);
-    if (knoop instanceof HTMLElement && knoop.dataset.toevoeging !== undefined) return "";
     if (knoop.nodeName === "BR") return "\n";
-    const kinderen = [...knoop.childNodes], tekst = kinderen.map(lees).join("");
+    const kinderen = [...knoop.childNodes], cellen = kinderen.filter(k => /^T[DH]$/.test(k.nodeName));
+    // Kies ik alleen cellen uit één rij, dan staat hun rij niet in de kopie.
+    if (cellen.length) return `\n${alsRij(cellen.map(lees), " | ")}\n`;
+    const tekst = kinderen.map(lees).join("");
     if (knoop.nodeName === "LI") return !heeftTekst(kinderen, k => k.nodeName, lees) ? tekst
       : (knoop as HTMLElement).dataset.vervolg === undefined ? alsPunt(tekst) : `\n${tekst}\n`;
-    if (knoop.nodeName === "TD" || knoop.nodeName === "TH") return `${tekst} | `;
-    return ["P", "TR", "PRE", "BLOCKQUOTE", "UL", "OL"].includes(knoop.nodeName) || /^H\d$/.test(knoop.nodeName) ? `\n${tekst}\n` : tekst;
+    return ["P", "PRE", "BLOCKQUOTE", "UL", "OL"].includes(knoop.nodeName) || /^H\d$/.test(knoop.nodeName) ? `\n${tekst}\n` : tekst;
   };
-  const tekst = regels(lees(zonderDoorhaling(wortel))).map(r => r.replace(/ \|$/, "")).join("\n");
+  const tekst = regels(lees(citeerbareTekst(wortel))).join("\n");
   return (tekst.lastIndexOf(PUNT) ? tekst : tekst.slice(2)).replaceAll(PUNT, "-");
 }
