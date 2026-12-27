@@ -8,7 +8,7 @@ from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, per_aandeel, sec_kandidaat, verslagtekst, verzekeraars, voor_esef, xbrl
-from .prijs import (bronnen as prijsbronnen, controleer as controleer_prijsbron, normaliseer as normaliseer_prijs,
+from .prijs import (KOERS, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
 
@@ -139,9 +139,10 @@ def bijlagen(kenmerken, bestanden):
     return {"SEC-bijlagen": (kenmerken.cik, dossiers)} if dossiers else {}
 
 
-def sec_bronnen(kenmerken, bestanden, opgevraagd=()):
+def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
     """De volgende bron bij de SEC voor de winst sinds het jaarverslag en die van vóór ESEF, of leeg. Mislukt zij, dan blijft de levering
-    bruikbaar. Wat al is `opgevraagd` maar ontbreekt, houdt de volgende bron niet tegen."""
+    bruikbaar. Wat al is `opgevraagd` maar ontbreekt, houdt de volgende bron niet tegen. `sinds`: de eerste koersdag (`koersbegin`); een
+    jaarverslag van vóór het laatste dat toen bekend was, verandert de vergelijking met de koers niet. Zonder die dag is er geen grens."""
     if kenmerken.fout or not kenmerken.model:
         return {}
     tussentijds = ondernemingen.tussentijds if kenmerken.model == "onderneming" else None
@@ -151,17 +152,17 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=()):
         return zoek
     eind = max(r["period_end"] for r in register(bestanden["ESEF-register"].inhoud))
     stappen = {
-        sec_kandidaat.LIJSTEN: lambda cik: sec_kandidaat.vervolglijsten(cik, bestanden),
+        sec_kandidaat.LIJSTEN: lambda cik: () if voor_esef.bij_aanvang(cik, bestanden, sinds) else sec_kandidaat.vervolglijsten(cik, bestanden),
         ondernemingen.tussentijds.BERICHTEN: lambda cik: list(dict.fromkeys([
-            *(tussentijds.berichten(cik, bestanden, eind) if tussentijds else ()), *voor_esef.nieuwste(cik, bestanden)])),
-        voor_esef.JAARVERSLAGEN: lambda cik: voor_esef.oudere(cik, bestanden)}
+            *(tussentijds.berichten(cik, bestanden, eind) if tussentijds else ()), *voor_esef.nieuwste(cik, bestanden, sinds)])),
+        voor_esef.JAARVERSLAGEN: lambda cik: voor_esef.oudere(cik, bestanden, sinds)}
     ciks = sec_kandidaat.kandidaten(kenmerken, bestanden)
     return next(({bron: nodig} for bron, wat in stappen.items() if bron not in opgevraagd and (
         nodig := {cik: namen for cik in ciks if (namen := wat(cik))})), {})
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 152
+PUBLICATIEKEUZE = 153
 
 
 def verouderd(reeks):
@@ -228,7 +229,7 @@ def gegevensbasis(reeksen: dict[int, dict | None], vorige: int | None = None, on
 
 def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | None:
     """De reeks van de actuele levering, met wat andere leveringen los van hun jaarcijfers bewijzen: elk jaarverslag uit `verslagbewijs`,
-    elk SEC-jaarverslag uit `sec_bewijs` en de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
+    elke indiening uit `sec_bewijs`, opnieuw gewogen, en de nieuwste zoekopdracht naar tussentijdse berichten bij dezelfde jaarcijfers."""
     def bericht(r):
         return (r.get("per_aandeel") or {}).get("tussentijds")
 
@@ -237,13 +238,12 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
         return reeks
     bevestigd = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]), key=_tijd)
     aandeel = {**reeks["per_aandeel"]}
-    aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *(b for _, b in verslagbewijs(reeksen, actueel))]
     if eerder := sec_bewijs(reeksen, actueel):
-        per_eind = {}
-        for v in (*aandeel["voor_esef"]["verslagen"], *(v for _, v in eerder)):
-            per_eind.setdefault(v["eind"], {**v, "versies": []})["versies"].extend(v["versies"])
-        aandeel["voor_esef"] = {**{k: v for k, v in aandeel["voor_esef"].items() if k != "reden"},
-                                "verslagen": [per_eind[eind] for eind in sorted(per_eind)]}
+        aandeel["voor_esef"] = voor_esef.weeg(voor_esef.vul_aan(aandeel["voor_esef"]["bewijs"], [bewijs for _, *bewijs in eerder]), aandeel["verslagen"])
+    # Een jaarverslag dat nu niet telt, blijft bekend uit een andere levering, met de reden van nu.
+    zonder = (aandeel.get("voor_esef") or {}).get("zonder", {})
+    aandeel["zonder_winst"] = [*aandeel.get("zonder_winst", ()), *(
+        {**b, "reden": zonder[b["referentie"]]} if b.get("referentie") in zonder else b for _, b in verslagbewijs(reeksen, actueel))]
     if bericht(reeks):
         aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
     return {**reeks, "per_aandeel": aandeel}
@@ -270,22 +270,24 @@ def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
 
 
 def sec_bewijs(reeksen: dict, actueel) -> list[tuple]:
-    """(levering, SEC-jaarverslag van vóór ESEF) voor elke indiening die de actuele door een ontbrekend bestand niet kon wegen; de nieuwste
-    andere levering die haar bewijst, gaat voor. Een storing bij de SEC wist zo geen bewezen winst en maakt een koerslijn niet korter.
-    Opruimen bewaart deze leveringen."""
+    """(levering, SEC-nummer, indiening) voor elke indiening van vóór ESEF die in de actuele levering ontbreekt en in een andere te lezen was;
+    de nieuwste gaat voor. Een storing bij de SEC wist zo geen bewijs. Of het telt, beslist `voor_esef.weeg`. Opruimen bewaart deze leveringen."""
     def bewijs(r):
-        return (r.get("per_aandeel") or {}).get("voor_esef") if not verouderd(r) and r["bevestigd"] else None
+        return ((r.get("per_aandeel") or {}).get("voor_esef") or {}).get("bewijs")
 
-    eigen = None if verouderd(reeksen.get(actueel)) else (reeksen[actueel].get("per_aandeel") or {}).get("voor_esef")
+    eigen = None if verouderd(reeksen.get(actueel)) else bewijs(reeksen[actueel])
     if not eigen or not eigen["onvolledig"]:
         return []
-    gezien = {w["referentie"] for v in eigen["verslagen"] for w in v["versies"]} | {b["referentie"] for b in eigen["bekend"] if not b.get("ontbreekt")}
+    ciks = {k["cik"] for k in eigen["kandidaten"]}
+    gezien = {i["referentie"] for k in eigen["kandidaten"] for i in k["indieningen"] if not i.get("ontbreekt")}
     uit = []
-    for levering in sorted((k for k in reeksen if k != actueel), key=lambda k: (_tijd(reeksen[k]), k), reverse=True):
-        for v in (bewijs(reeksen[levering]) or {"verslagen": ()})["verslagen"]:
-            if versies := [w for w in v["versies"] if w["referentie"] not in gezien]:
-                gezien |= {w["referentie"] for w in versies}
-                uit.append((levering, {**v, "versies": versies}))
+    for levering in sorted((k for k, r in reeksen.items() if k != actueel and not verouderd(r) and r["bevestigd"]),
+                           key=lambda k: (_tijd(reeksen[k]), k), reverse=True):
+        for kandidaat in (bewijs(reeksen[levering]) or {"kandidaten": ()})["kandidaten"]:
+            for i in kandidaat["indieningen"]:
+                if (not ciks or kandidaat["cik"] in ciks) and i["referentie"] not in gezien and not i.get("ontbreekt"):
+                    gezien.add(i["referentie"])
+                    uit.append((levering, kandidaat["cik"], i))
     return uit
 
 

@@ -94,7 +94,7 @@ def jaarwinsten(reeks, dagen, begin, grenzen, splitsingen):
 def bekende_verslagen(reeks):
     """Elk jaarverslag dat deze reeks aantoonbaar kent, met zijn boekjaar en eerste dag, ook zonder winst."""
     verslagen = ((reeks or {}).get("per_aandeel") or {}).get("verslagen", ())
-    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort")}}
+    return [{"boekjaar": v["boekjaar"], "eind": v["eind"], **{k: w[k] for k in ("bekend_op", "bekend_soort", "referentie") if k in w}}
             for v in (*_voor_esef(reeks).get("verslagen", ()), *verslagen) for w in v["versies"] if "bekend_op" in w] + _zonder_winst(reeks)
 
 

@@ -1012,6 +1012,25 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             return self.cache.eerdere(sleutels, ook=[opslag.item(i) for s in sleutels for i in opslag.leveringen(s)])
 
+    def koersbegin(self, sleutels):
+        """De eerste koersdag van alle noteringen van deze onderneming, of None als die van een ervan niet bekend is. De koers van dit aandeel
+        komt zo nodig nu binnen; Prijs gebruikt daarna hetzelfde bestand."""
+        with verbinding() as db:
+            aandelen = {a["id"]: a for a in Aandelen(db).lijst()}
+            eigen, opslag = aandelen[self.id], Jaarcijfers(db)
+            groep = [a for a in aandelen.values() if a["id"] == self.id or opslag.onderneming(a["id"]) in sleutels]
+            bronnen = {a["id"]: Prijzen(db).bronnen(a["id"], a["code"]) for a in groep}
+        koers = {b: i for b, i in normalisatie.prijsbronnen(None, eigen["isin"], eigen["code"], eigen["valuta"]).items() if b == normalisatie.KOERS}
+        nieuw, _ = _haal_prijsbronnen(koers, bronnen[self.id], eigen["isin"], eigen["code"])
+        if nieuw:
+            with verbinding() as db:
+                controleer_notering(db, self.id, eigen["code"])
+                for bron, bestand in nieuw.items():
+                    Prijzen(db).bewaar_bron(self.id, eigen["code"], bron, bestand)
+            bronnen[self.id] |= nieuw
+        begin = [normalisatie.koersbegin(b) for b in bronnen.values()]
+        return None if None in begin else min(begin)
+
     def lees(self, verwijzingen):
         return self.cache.lees(verwijzingen)
 

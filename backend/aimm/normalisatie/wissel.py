@@ -49,7 +49,7 @@ def _weeg(w, aandeel, splitsingen):
     rest = [s for s in lijst if s not in bij]
 
     def met(v, telt):
-        versies = [w for w in v["versies"] if "jaren" in w and w.get("bekend_op") and telt(w)]
+        versies = [w for w in v["versies"] if "jaren" in w and w.get("bekend_op") and w.get("sluit_aan", True) and telt(w)]
         return {**v, "versies": versies} if versies else None
 
     voor = next((v for verslag in reversed(verslagen) if (v := met(verslag, lambda versie: versie["bekend_op"] < dag))), None)

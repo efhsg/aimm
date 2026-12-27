@@ -11,10 +11,48 @@ Het kwaliteitsoordeel verandert niet.
 - `normalisatie/voor_esef.py` beslist welk SEC-jaarverslag telt. Het moet IFRS-winst per aandeel melden. Elke gedeelde winst moet gelijk zijn
   aan die in het eerste ESEF-verslag. Elk ouder verslag sluit daarna aan op het volgende.
 - Een SEC-jaar vervangt nooit een ESEF-jaar. `sec_kandidaat.py` deelt de zoekstap met de tussentijdse winst.
-- De centrale bronlevering vraagt eerst het nieuwste oudere verslag op. De rest volgt alleen als dat verslag IFRS-winst meldt.
-- Mist een verversing een SEC-bestand, dan blijft het bewijs uit een eerdere levering gelden (`sec_bewijs`). Opruimen bewaart die levering.
+- Per indiening staat vast wat zij meldt, of waarom zij niets meldt: ontbrekend, zonder XBRL of US GAAP. `weeg` beslist over al dat bewijs samen.
+  Ontbreekt een bestand, dan vult `sec_bewijs` het bewijs aan uit een eerdere levering. Het oordeel volgt daarna opnieuw uit het ESEF-verslag van nu.
+- Sluit één versie van een boekjaar aan, dan gaan ook de andere versies naar de bestaande versiecontrole (`historie`). Die beslist over een correctie.
+- De centrale bronlevering vraagt eerst het nieuwste oudere verslag op, en de rest alleen als dat verslag IFRS-winst meldt. Zij gaat niet verder
+  terug dan het laatste verslag dat op de eerste koersdag was ingediend.
 
-## Hersteld in deze hervatting
+## Herstel na review (R1)
+
+**Aanname die niet klopte:** een oordeel over een SEC-verslag is los te bewaren en later samen te voegen. Zij besliste op vier plaatsen:
+
+| Plaats | Gevolg | Herstel |
+|---|---|---|
+| `voor_esef`, geen enkel verslag aanvaard | De afwijzing verdween (F1) | Bewijs en reden blijven altijd per indiening staan |
+| `sec_bewijs` en `prijsreeks` | Een eerder oordeel kwam terug naast een nieuw ESEF-verslag (F1) | Alleen bewijs wordt aangevuld en daarna opnieuw gewogen |
+| `voor_esef`, versies van één boekjaar | Een correctie met een andere winst viel weg vóór de versiecontrole (F2) | Alle versies van een aangesloten jaar gaan mee |
+| `wissel` | Zou door de vorige regel een strijdige winstcorrectie als bewijs over de aandelenruil lezen | Alleen de versie die zelf aansluit, telt daar, zoals in 07k |
+
+F3: Opslag geeft de eerste koersdag van alle noteringen van de onderneming. Is de koers van dit aandeel nog niet bekend, dan haalt de applicatie die
+eerst op; Prijs gebruikt daarna hetzelfde bestand. Is een begin onbekend, of loopt de opvraag via de beheeropdracht voor de gedeelde cache, dan geldt geen grens.
+
+**Proef** op Shells oorspronkelijke bestanden, via Opslag in aparte databases die daarna zijn verwijderd. Levering 1 bevat de originele 20-F over 2020.
+Levering 2 is de latere verversing. Elke uitkomst is berekend, bewaard en gelijk heropend.
+
+| Geval | 2020 | Koerslijn vanaf | 1 en 3 jaar |
+|---|---|---|---|
+| Zuivere bronstoring (SEC gaf 403) | −2,78 → 3,00 USD, "niet zinvol" → 16,3 | 20 juli 2005 | 2,53 → 3,00 en 5,71 → 3,00 |
+| ESEF-winst over 2020 gewijzigd naar −20.534 mln, oudere bestanden ontbreken | Open: "meldt een andere winst dan het verslag over 2021" | 31 januari 2022 | gelijk |
+| 20-F/A met −2,65, ESEF meldt −2,77, daarna storing | Open: "Twee versies … melden −2,78 USD en −2,65 USD" | 20 juli 2005 | gelijk |
+
+In het tweede geval begint de koerslijn later, omdat hetzelfde verslag ook de aandelenruil moest bewijzen. Dat is de bestaande regel van 07k.
+
+Begrenzing, door de echte opvraag met Shells indieningenlijst van de SEC:
+
+| Koersen vanaf | Oudere jaarverslagen |
+|---|---|
+| 1986 | 2017 tot en met 2020 |
+| 3 juni 2019 | 2018, 2019 en 2020; 2020 kwam uit de cache. De lijst met oudere indieningen is niet opgevraagd |
+| 2 januari 2023 | geen |
+
+De regressietests in `test_prijs.py` dekken de keten, het onleesbare jaar, de begrensde opvraag en beide conflicten na verversen.
+
+## Eerder hersteld
 
 | Aanname die niet klopte | Waar zij besliste | Herstel |
 |---|---|---|
@@ -22,9 +60,10 @@ Het kwaliteitsoordeel verandert niet.
 | Eén onleesbaar SEC-bestand zegt iets over alle jaren | `voor_esef` opende dan ook het bewezen 2020 | Alleen dat jaar blijft open, met reden |
 | Winst per aandeel staat in één valuta | TotalEnergies meldt USD en omgerekend EUR | De valuta van de winst in de jaarrekening wijst het bedrag aan |
 
-Eén regressietest in `test_prijs.py` loopt van bronvraag tot tellende jaren. Hij faalt zonder elk van de eerste twee herstelpunten.
-
 ## Hoe de verversing is getoetst
+
+Deze proef en de dekking hieronder komen uit de vorige versie. Het lezen van de bestanden en de aansluiting op ESEF zijn sindsdien niet gewijzigd;
+alleen Shell is opnieuw gedraaid.
 
 **Er is geen verversing gedaan met de oorspronkelijke SEC-bestanden.** www.sec.gov weigert verzoeken zonder contactadres (HTTP 403).
 De testomgeving heeft een adres, maar dat is niet verstuurd: daarvoor is Erwins uitdrukkelijke akkoord nodig.
@@ -62,7 +101,8 @@ De kaart noemt dat en vraagt om de jaarcijfers opnieuw op te halen. Daarna horen
    - Bij Shell, TotalEnergies, Sligro, Netflix en Bank of America is ook Prijs volledig vergeleken. Buiten de winst en koers / winst van 5 jaar,
      10 jaar en Alles, de winststrook en de versiegegevens verschilt niets.
    - Eén jaar ontbrekend, onleesbaar of met strijdige winst: alleen dat jaar wordt open.
-   - Een afwijkend bedrag per aandeel in één ouder verslag geldt als latere herziening. Het bedrag van toen blijft staan.
+   - Een afwijkend bedrag per aandeel tussen twee boekjaarverslagen geldt als latere herziening. Het bedrag van toen blijft staan.
+   - Twee versies van hetzelfde jaarverslag die elkaar tegenspreken, laten het jaar open als het volgende verslag geen van beide bevestigt.
    - SEC onbereikbaar bij verversen: de oudere jaren van Shell en Santander blijven gelijk, ook na heropenen.
 4. **Eigenschappen.**
    - *Permanent*: bewijs blijft bij storing en opruimen behouden.
@@ -70,7 +110,7 @@ De kaart noemt dat en vraagt om de jaarcijfers opnieuw op te halen. Daarna horen
    - *Robuust*: twijfel opent alleen het betrokken jaar.
    - *Voldoende*: ja voor Shell en TotalEnergies. Bij geen van de getoetste banken en verzekeraars levert het nu een bruikbare winst van vóór ESEF op.
 
-Backendtests: 471 geslaagd. Architectuurcontrole: geen schendingen.
+Backendtests: 472 geslaagd. Architectuurcontrole: geen schendingen.
 
 ## Risico's en open punten
 

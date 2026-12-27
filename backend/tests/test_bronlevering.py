@@ -110,6 +110,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
         "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron({"data": [{"attributes": {"period_end": "2025-12-31"}}]})},
         "ESEF": [("rapport.zip", bron("rapport"))], "SEC-namen": None}[naam]))
 
+    monkeypatch.setattr(app, "haal_prijsbron", lambda soort, _: bron([{"date": "2026-01-05", "close": 10}]))
+
     schema = "proef_" + uuid4().hex
     with psycopg.connect(url, autocommit=True) as beheer:
         beheer.execute(f"CREATE SCHEMA {schema}")

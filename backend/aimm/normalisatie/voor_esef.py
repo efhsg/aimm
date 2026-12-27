@@ -5,8 +5,15 @@ in het volgende verslag: op het eerste ESEF-verslag elk gedeeld bedrag, want een
 SEC-nummer, minstens één. En beide verslagen melden de winst per aandeel over een gedeeld jaar onder hetzelfde begrip, zodat `historie` de
 aandelenbasis kan vergelijken. Wat zij daar verschillend melden, hoort niet bij de koppeling: dat kan juist door een omruil komen.
 
+Sluit één versie van een jaarverslag aan, dan staan ook de andere versies vast als verslag van deze onderneming. Een correctie met een andere
+winst gaat dus mee; welk bedrag telt, beslist `historie`. `sluit_aan` noemt de versie die zelf aansluit; alleen die bewijst iets bij een omruil.
+
+`_bewijs` leest per indiening wat zij meldt, of waarom zij niets meldt. `weeg` beslist daarna over al het bewijs samen. Een indiening wijzigt
+niet, dus wat in deze levering ontbreekt, kan uit een eerdere komen (`vul_aan`). Het oordeel volgt altijd opnieuw uit het ESEF-verslag van nu:
+een eerder oordeel komt nooit terug.
+
 De uitkomst staat naast de ESEF-verslagen en vervangt er geen. `bekend` noemt elk ander jaarverslag van deze onderneming bij de SEC: het
-geeft geen winst, maar bewijst dat het er op die dag was. `onvolledig`: er ontbrak een bestand, dus eerder bewijs blijft bruikbaar.
+geeft geen winst, maar bewijst dat het er op die dag was. `zonder`: per indiening waarom zij niet telt, ook als er geen enkele telt.
 """
 
 from datetime import date
@@ -21,19 +28,26 @@ from .sec_kandidaat import IFRS_WINST, JAARVERSLAG, KOPPELING, WINST, ZOEKFOUT, 
 JAARVERSLAGEN = "SEC-jaarverslagen"
 
 
-def nieuwste(cik, bestanden):
+def nieuwste(cik, bestanden, sinds=None):
     """Het laatste XBRL-jaarverslag van vóór ESEF, met zijn aanvullingen."""
-    return _nummers(cik, bestanden)[0]
+    return _nummers(cik, bestanden, sinds)[0]
 
 
-def oudere(cik, bestanden):
+def oudere(cik, bestanden, sinds=None):
     """Alle eerdere XBRL-jaarverslagen, als het laatste aantoont dat deze SEC-onderneming winst per aandeel volgens IFRS meldt."""
-    laatste, rest = _nummers(cik, bestanden)
+    laatste, rest = _nummers(cik, bestanden, sinds)
     return rest if any(b in IFRS_WINST for n in laatste if instantie(n) in bestanden for b, *_ in bedragen(n, bestanden, cik)) else []
 
 
-def _nummers(cik, bestanden):
-    eerder = [i for i in _jaarverslagen(cik, bestanden)[0] if i.xbrl and i.periode < _eerste(bestanden)]
+def bij_aanvang(cik, bestanden, sinds):
+    """Het boekjaareinde van het laatste jaarverslag dat op de eerste koersdag `sinds` was ingediend, of None. Een ouder jaar kan de
+    vergelijking met de koers niet veranderen."""
+    return max((i.periode for i in _jaarverslagen(cik, bestanden)[0] if sinds and i.ingediend <= sinds), default=None)
+
+
+def _nummers(cik, bestanden, sinds):
+    vanaf = bij_aanvang(cik, bestanden, sinds) or ""
+    eerder = [i for i in _jaarverslagen(cik, bestanden)[0] if i.xbrl and vanaf <= i.periode < _eerste(bestanden)]
     laatste = max((i.periode for i in eerder), default=None)
     return [i.nummer for i in eerder if i.periode == laatste], [i.nummer for i in eerder if i.periode != laatste]
 
@@ -49,60 +63,87 @@ def _jaarverslagen(cik, bestanden):
 
 
 def jaarverslagen(kenmerken, verslagen, vindplaatsen, bestanden):
-    """De SEC-jaarverslagen in de vorm van `per_aandeel.verslagen`, oudste eerst, met `bekend`, `onvolledig` en zo nodig de `reden` zonder."""
+    """De SEC-jaarverslagen in de vorm van `per_aandeel.verslagen`, oudste eerst, met `bekend`, `zonder`, zo nodig de `reden` en het `bewijs`."""
+    return weeg(_bewijs(kenmerken, verslagen[0], vindplaatsen, bestanden), verslagen)
+
+
+def _bewijs(kenmerken, eerste, vindplaatsen, bestanden):
+    """Wat deze levering over de oudere jaren bevat, zonder oordeel. `onvolledig`: er ontbrak een bestand."""
+    uit = {"eerste": _eerste(bestanden), "esef": _esefwinst(eerste, vindplaatsen), "onvolledig": True, "kandidaten": []}
     try:
         if zoekbronnen(kenmerken, bestanden):
-            return _open("De zoekopdracht naar oudere jaarverslagen bij de SEC mislukte." if ZOEKFOUT in bestanden
-                         else "Oudere jaarverslagen bij de SEC zijn voor deze levering nog niet opgezocht.", True)
-        uitkomsten = [_kandidaat(cik, verslagen, vindplaatsen, bestanden) for cik in kandidaten(kenmerken, bestanden)]
+            return {**uit, "reden": "De zoekopdracht naar oudere jaarverslagen bij de SEC mislukte." if ZOEKFOUT in bestanden
+                    else "Oudere jaarverslagen bij de SEC zijn voor deze levering nog niet opgezocht."}
+        gelezen = [(cik, *_jaarverslagen(cik, bestanden)) for cik in kandidaten(kenmerken, bestanden)]
+        uit["kandidaten"] = [{"cik": cik, "indieningen": [_indiening(cik, i, uit["eerste"], bestanden, herkomst.sec_berichten("gedeeld", cik, lijst))
+                                                          for i in lijst]} for cik, lijst, _ in gelezen]
     except (AttributeError, KeyError, TypeError, ValueError):
         # Een onleesbaar SEC-bestand bewijst niets en houdt de jaarcijfers niet tegen.
-        return _open("De SEC gaf een onleesbaar antwoord op de zoekopdracht naar oudere jaarverslagen.", True)
-    return next((u for u in uitkomsten if u["verslagen"]), uitkomsten[0] if uitkomsten
-                else _open("Bij de SEC staat geen onderneming met deze naam."))
+        return {**uit, "kandidaten": [], "reden": "De SEC gaf een onleesbaar antwoord op de zoekopdracht naar oudere jaarverslagen."}
+    uit["onvolledig"] = any(mist for *_, mist in gelezen) or any(i.get("ontbreekt") for k in uit["kandidaten"] for i in k["indieningen"])
+    return uit
 
 
-def _open(reden, onvolledig=False):
-    return {"verslagen": [], "bekend": [], "onvolledig": onvolledig, "reden": reden}
+def _indiening(cik, i, eerste, bestanden, bron):
+    """Eén indiening met de winst per aandeel (`jaren`) en de `winst` waarmee zij aansluit, of de `reden` waarom zij die niet geeft."""
+    uit = {"referentie": i.nummer, "eind": i.periode, "bekend_op": i.ingediend, "xbrl": i.xbrl}
+    if i.periode >= eerste:
+        return uit
+    if instantie(i.nummer) not in bestanden:
+        return {**uit, "ontbreekt": True, "reden": _tekst(i.periode, "staat bij de SEC, maar zijn XBRL-bestand ontbreekt in deze levering. Haal de jaarcijfers opnieuw op")
+                } if i.xbrl else {**uit, "reden": "Het jaarverslag staat bij de SEC zonder XBRL."}
+    try:
+        feiten = bedragen(i.nummer, bestanden, cik)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {**uit, "ontbreekt": True, "reden": _tekst(i.periode, "staat bij de SEC, maar zijn XBRL-bestand is onleesbaar")}
+    jaren = _winst(i, feiten, bron)
+    if "reden" in jaren:
+        ander = any(b in WINST and b not in IFRS_WINST for b, *_ in feiten)
+        return {**uit, "reden": _tekst(i.periode, "staat bij de SEC, maar volgt US GAAP. ESEF volgt IFRS") if ander else jaren["reden"]}
+    return {**uit, "jaren": jaren, "link": bron.feit(i.nummer, None, i.periode, None, None)[2],
+            "winst": _bedragen({s[:4]: w for s, w in feiten.items() if s[0] in KOPPELING and s[4] == "alle"})}
 
 
-def _kandidaat(cik, verslagen, vindplaatsen, bestanden):
-    lijst, onvolledig = _jaarverslagen(cik, bestanden)
-    bron = herkomst.sec_berichten("gedeeld", cik, lijst)
+def vul_aan(bewijs, eerder):
+    """Het bewijs met de ontbrekende indieningen uit `eerder`: (SEC-nummer, indiening) uit andere leveringen."""
+    per_cik = {k["cik"]: {i["referentie"]: i for i in k["indieningen"]} for k in bewijs["kandidaten"]}
+    for cik, i in eerder:
+        per_cik.setdefault(cik, {})[i["referentie"]] = i
+    return {**bewijs, "kandidaten": [{"cik": cik, "indieningen": sorted(per.values(), key=lambda i: (i["eind"], i["bekend_op"], i["referentie"]), reverse=True)}
+                                     for cik, per in per_cik.items()]}
+
+
+def weeg(bewijs, verslagen):
+    """Welke indieningen uit dit bewijs tellen, naast deze ESEF-verslagen."""
+    uitkomsten = [_kandidaat(k["indieningen"], bewijs, verslagen[0]) for k in bewijs["kandidaten"]]
+    uit = next((u for u in uitkomsten if u["verslagen"]), uitkomsten[0] if uitkomsten else {
+        "verslagen": [], "bekend": [], "zonder": {}, "reden": bewijs.get("reden") or "Bij de SEC staat geen onderneming met deze naam."})
+    return {**uit, "bewijs": bewijs}
+
+
+def _kandidaat(indieningen, bewijs, eerste):
     # Van nieuw naar oud: elk verslag sluit aan op het volgende dat al telt.
-    volgende, winst, streng = verslagen[0], _esefwinst(verslagen[0], vindplaatsen), True
-    uit, zonder, eerste = [], {}, _eerste(bestanden)
-    for eind in dict.fromkeys(i.periode for i in lijst if i.periode < eerste):
-        versies, winsten = [], []
-        for i in (i for i in lijst if i.periode == eind):
-            if instantie(i.nummer) not in bestanden:
-                zonder[i.nummer] = {"ontbreekt": True, "reden": _tekst(eind, "staat bij de SEC, maar zijn XBRL-bestand ontbreekt in deze levering. Haal de jaarcijfers opnieuw op")
-                                    } if i.xbrl else {"reden": "Het jaarverslag staat bij de SEC zonder XBRL."}
-                onvolledig = onvolledig or i.xbrl
-                continue
-            try:
-                feiten = bedragen(i.nummer, bestanden, cik)
-            except (AttributeError, KeyError, TypeError, ValueError):
-                # Alleen dit verslag blijft open; de andere bewijzen zichzelf.
-                zonder[i.nummer], onvolledig = {"ontbreekt": True, "reden": _tekst(eind, "staat bij de SEC, maar zijn XBRL-bestand is onleesbaar")}, True
-                continue
-            jaren = _winst(i, feiten, bron)
-            if reden := _bezwaar(eind, feiten, jaren, volgende, winst, streng):
-                zonder[i.nummer] = {"reden": reden}
-                continue
-            winsten.append({s[:4]: w for s, w in feiten.items() if s[0] in KOPPELING and s[4] == "alle"})
-            versies.append({**jaren, "referentie": i.nummer, "soort": "SEC", "bekend_op": i.ingediend, "bekend_soort": "indiening",
-                            "link": bron.feit(i.nummer, None, eind, None, None)[2]})
-        if versies:
-            volgende, winst, streng = _verslag(eind, versies), winsten, False
-            uit.append(volgende)
+    volgende, winst, streng = eerste, [_winstbedragen(w) for w in bewijs["esef"]], True
+    uit, zonder = [], {i["referentie"]: i["reden"] for i in indieningen if "reden" in i}
+    for eind in dict.fromkeys(i["eind"] for i in indieningen):
+        versies = [i for i in indieningen if i["eind"] == eind and "jaren" in i]
+        bezwaren = {i["referentie"]: _bezwaar(i, volgende, winst, streng) for i in versies}
+        if None not in bezwaren.values():
+            zonder |= bezwaren
+            continue
+        volgende, winst, streng = _verslag(eind, [
+            {**i["jaren"], "referentie": i["referentie"], "soort": "SEC", "bekend_op": i["bekend_op"], "bekend_soort": "indiening", "link": i["link"],
+             "sluit_aan": bezwaren[i["referentie"]] is None}
+            for i in versies]), [_winstbedragen(i["winst"]) for i in versies], False
+        uit.append(volgende)
     if not uit:
-        reden = next((zonder[i.nummer]["reden"] for i in lijst if i.xbrl and i.nummer in zonder), None)
-        return _open(reden or "Bij de SEC staat geen XBRL-jaarverslag van vóór het eerste ESEF-verslag.", onvolledig)
+        reden = next((zonder[i["referentie"]] for i in indieningen if i["xbrl"] and i["referentie"] in zonder), None)
+        return {"verslagen": [], "bekend": [], "zonder": zonder,
+                "reden": reden or "Bij de SEC staat geen XBRL-jaarverslag van vóór het eerste ESEF-verslag."}
     telt = {v["referentie"] for verslag in uit for v in verslag["versies"]}
-    return {"verslagen": uit[::-1], "onvolledig": onvolledig, "bekend": [
-        {"boekjaar": _jaar(i.periode), "eind": i.periode, "referentie": i.nummer, "bekend_op": i.ingediend, "bekend_soort": "indiening",
-         **zonder.get(i.nummer, {})} for i in lijst if i.nummer not in telt]}
+    return {"verslagen": uit[::-1], "zonder": zonder, "bekend": [
+        {"boekjaar": _jaar(i["eind"]), "eind": i["eind"], "referentie": i["referentie"], "bekend_op": i["bekend_op"], "bekend_soort": "indiening",
+         **({"reden": zonder[i["referentie"]]} if i["referentie"] in zonder else {})} for i in indieningen if i["referentie"] not in telt]}
 
 
 def _jaar(eind):
@@ -122,12 +163,10 @@ def _winst(indiening, feiten, bron):
     return _jaren(([o for o in opgaven if o[3] in munten] if len(munten) == 1 else []) or opgaven, indiening.periode, _IFRS)
 
 
-def _bezwaar(eind, feiten, jaren, volgende, winsten, streng):
-    """Waarom dit SEC-jaarverslag niet telt, of None."""
-    if "reden" in jaren:
-        ander = any(b in WINST and b not in IFRS_WINST for b, *_ in feiten)
-        return _tekst(eind, "staat bij de SEC, maar volgt US GAAP. ESEF volgt IFRS") if ander else jaren["reden"]
-    samen = [(waarde, daar[s[:4]]) for daar in winsten for s, waarde in feiten.items() if s[4] == "alle" and s[:4] in daar]
+def _bezwaar(indiening, volgende, winsten, streng):
+    """Waarom dit SEC-jaarverslag niet aansluit op het volgende verslag, of None."""
+    eind, jaren = indiening["eind"], indiening["jaren"]
+    samen = [(waarde, daar[s]) for daar in winsten for s, waarde in _winstbedragen(indiening["winst"]).items() if s in daar]
     gelijk = [hier is not None and hier == ginds for hier, ginds in samen]
     if not (gelijk and all(gelijk) if streng else any(gelijk)):
         wat = "meldt een andere winst dan" if gelijk else "deelt geen winstbedrag met"
@@ -141,5 +180,14 @@ def _bezwaar(eind, feiten, jaren, volgende, winsten, streng):
 
 def _esefwinst(verslag, vindplaatsen):
     """Per versie van het eerste gelezen ESEF-verslag de winstbedragen van de groep."""
-    return [{(begrip, start, eind, munt): _getal(waarde) for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[v["referentie"]].ids.items()
-             if begrip in KOPPELING and start} for v in verslag["versies"] if v.get("referentie") in vindplaatsen]
+    return [_bedragen({(begrip, start, eind, munt): _getal(waarde) for (start, eind, munt, begrip), (_, waarde) in vindplaatsen[v["referentie"]].ids.items()
+                       if begrip in KOPPELING and start}) for v in verslag["versies"] if v.get("referentie") in vindplaatsen]
+
+
+def _bedragen(per_sleutel):
+    """(begrip, start, eind, valuta, bedrag), zoals Opslag ze bewaart. Een tegenstrijdig bedrag blijft leeg."""
+    return [[*s, None if w is None else str(w)] for s, w in per_sleutel.items()]
+
+
+def _winstbedragen(opgeslagen):
+    return {tuple(s): _getal(w) for *s, w in opgeslagen}
