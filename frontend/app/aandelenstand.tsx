@@ -4,17 +4,20 @@ import { adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
 import type { Uitkomst } from "./verdienkracht/model";
-import { dag, groot, isDag, isMoment, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
+import { dag, groot, isDag, isMoment, jarenreeks, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
 import { achterstand } from "./verslagmelding";
 
 export const NIEUWER = "Mogelijk niet de nieuwste indeling.";
 
 type Notering = { id: number; isin: string; code: string };
 type Koers = { waarde?: string; valuta?: string; datum?: string; reden?: string };
-/** Het rendement van het laatste boekjaar volgens het eigen model, of alleen de reden waarom er geen jaarcijfers zijn. */
+/** Waarom het gemiddelde een voorbehoud heeft. Zonder `jaren` geldt het voor alle meegetelde jaren. */
+type Voorbehoud = { tekst: string; jaren?: number[]; /** Tussen twee meegetelde jaren. */ overgang?: true };
+/** Het gemiddelde rendement volgens het eigen model met zijn boekjaren, en `waarde` of `reden` van het laatste boekjaar.
+    Zonder jaarcijfers alleen de reden daarvan. */
 type Cijfer = {
   naam?: string; afkorting?: string | null; formule?: string; grondslag?: string | null; opgehaald_op?: string;
-  jaar?: number; waarde?: string; reden?: string; voorbehoud?: string[];
+  gemiddeld?: string; gemiddeld_jaren?: number[]; jaar?: number; waarde?: string; reden?: string; voorbehoud?: Voorbehoud[];
 };
 type Kwaliteit = { status: "gereed" | "bezig" | "mislukt"; fout: string | null; jaarverslag?: Uitkomst["analyse"]["jaarverslag"]; cijfer: Cijfer | null };
 /** Wat voor één notering is opgeslagen. `fouten`: de velden die de server niet kon lezen; null is anders: er is niets opgeslagen. */
@@ -45,38 +48,41 @@ const leesstand = (veld: Stand["fouten"][number], stand: Stand | undefined, misl
 
 type Vlak = {
   aandeel: Notering & { naam: string; ticker: string; indeling: { stand: string; opmerking: string | null } };
-  stand?: Stand; /** Of het lezen van alle standen mislukte. */ mislukt: boolean; beheren: boolean;
+  stand?: Stand; /** Of het lezen van alle standen mislukte. */ mislukt: boolean;
 };
 
-/** Rechts in het vlak: het rendement met zijn boekjaar, of een streep met kort waarom. De reden voluit staat alleen in Toelichting. */
+/** Rechts in het vlak: het gemiddelde rendement met zijn boekjaren, of een streep met kort waarom. De reden voluit staat alleen in Toelichting. */
 function rendement({ cijfer, fout }: Kwaliteit): [waarde: string, eronder: ReactNode] {
-  if (cijfer?.waarde) return [`${punt(cijfer.waarde)}%`, <>{cijfer.jaar}{!!cijfer.voorbehoud?.length && <> · <span className={styles.let}>met voorbehoud</span></>}</>];
+  if (cijfer?.gemiddeld) return [`${punt(cijfer.gemiddeld)}%`, <>{boekjaren(cijfer)}{!!cijfer.voorbehoud?.length && <> · <span className={styles.let}>met voorbehoud</span></>}</>];
   return ["–", cijfer?.jaar ? `${cijfer.jaar} · staat niet vast` : cijfer || fout ? "geen jaarcijfers" : "nog geen jaarcijfers"];
 }
 
+/** De boekjaren waarop het gemiddelde rust: “2021–2022 en 2024”, of “alleen 2025”. */
+const boekjaren = ({ gemiddeld_jaren: jaren = [] }: Cijfer) => `${jaren.length === 1 ? "alleen " : ""}${jarenreeks(jaren)}`;
+
 /** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. */
-export function Aandeelvlak({ aandeel: { id, naam, ticker, indeling }, stand, mislukt, beheren }: Vlak) {
+export function Aandeelvlak({ aandeel: { id, naam, ticker, indeling }, stand, mislukt }: Vlak) {
   const [koersstand, cijferstand, besluitstand] = (["koers", "kwaliteit", "besluit"] as const).map(veld => leesstand(veld, stand, mislukt));
   const { koers, kwaliteit, besluit } = stand ?? {};
   const [waarde, eronder] = kwaliteit ? rendement(kwaliteit) : [];
-  const zie = `mislukt, zie ${beheren ? "de details" : "Beheren"}.`;
   // Zonder gelezen jaarcijfers zegt de indeling nog hoe de laatste opvraag staat.
   const bezig = (kwaliteit?.status ?? indeling.stand) === "bezig";
   const fout = kwaliteit ? kwaliteit.fout : indeling.stand === "mislukt";
   const signalen = [
-    !bezig && fout && (kwaliteit?.cijfer ? `Jaarcijfers vernieuwen ${zie}` : `Ophalen ${zie}`),
+    !bezig && fout && `${kwaliteit?.cijfer ? "Jaarcijfers vernieuwen" : "Ophalen"} mislukt, zie details.`,
     achterstand(kwaliteit?.jaarverslag),
+    kwaliteit?.cijfer?.gemiddeld && !kwaliteit.cijfer.waarde && `Rendement ${kwaliteit.cijfer.jaar} staat niet vast, zie details.`,
     indeling.opmerking && `${NIEUWER} Zie Herkomst per aandeel.`,
     stand || mislukt ? besluitstand && `Beslissing ${besluitstand}.` : undefined,
   ].filter((s): s is string => !!s);
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
       <span className={styles.paar}><span className={styles.naam}>{naam}</span>
-        {!beheren && (cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <strong>{waarde}</strong>)}</span>
+        {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <strong>{waarde}</strong>}</span>
       <span className={`${styles.paar} ${styles.stil}`}>
         <span>{ticker} · {koersstand ? `Koers ${koersstand}` : !koers ? "nog geen koers"
           : bruikbareKoers(stand) ? perAandeel(koers.waarde!, koers.valuta!) : "Koers ontbreekt"}</span>
-        {!stand && !mislukt ? <span>Beslissing laden…</span> : !beheren && eronder && <span>{eronder}</span>}
+        {!stand && !mislukt ? <span>Beslissing laden…</span> : eronder && <span>{eronder}</span>}
       </span>
       {bezig && <span className={styles.stil}>Bezig met ophalen</span>}
       {signalen.map(s => <span key={s} className={styles.let}>{s}</span>)}
@@ -110,10 +116,9 @@ export function Voetregel({ rijen }: { rijen: { naam: string; stand?: Stand }[] 
   }
   const [eerste, ...andere] = [...maten].sort(([, a], [, b]) => b.length - a.length);
   const datums = rijen.flatMap(({ stand }) => bruikbareKoers(stand)?.datum ?? []).sort();
-  return <p>{eerste && `${eerste[0]} over het laatste boekjaar. `}
+  return <p>{eerste && `Gemiddeld ${klein(eerste[0])} over de genoemde boekjaren. `}
     {andere.map(([maat, namen]) => `Bij ${opsomming.format(namen)}: ${klein(maat)}. `)}
-    {datums.length > 0 && `Slotkoersen van ${koersdagen(datums)}. `}
-    Details en redenen per aandeel staan onder Beheren.</p>;
+    {datums.length > 0 && `Slotkoersen van ${koersdagen(datums)}.`}</p>;
 }
 
 /** Wat het vlak kort meldt, voluit: waar het getal voor staat, wat het begrenst en waarom iets ontbreekt. */
@@ -127,10 +132,13 @@ export function Toelichting({ stand }: { stand?: Stand }) {
       : koers ? koersgebrek(koers) ?? `Laatst opgeslagen slotkoers, van ${dag(koers.datum!)}.` : "Nog niet opgehaald voor deze notering. Open Prijs om haar op te halen."}</dd>
     <dt>Rendement</dt><dd>
       {fouten.includes("kwaliteit") && leesfout("de opgeslagen jaarcijfers", "Verdienkracht")}
+      {cijfer?.gemiddeld && <p>{cijfer.gemiddeld_jaren!.length > 1 ? "Gemiddeld" : "Eén bekend jaar:"} {punt(cijfer.gemiddeld)}% over {jarenreeks(cijfer.gemiddeld_jaren!)}.
+        {cijfer.waarde && ` Laatste boekjaar ${cijfer.jaar}: ${punt(cijfer.waarde)}%.`}</p>}
       {cijfer?.naam && <p>{cijfer.naam}{cijfer.afkorting && ` (${cijfer.afkorting})`} = {klein(cijfer.formule!)}. {cijfer.grondslag ?? "Grondslag open"},
         {" "}{isMoment(cijfer.opgehaald_op) ? `opgehaald op ${ophaaldatum(cijfer.opgehaald_op)}` : "ophaaldatum onbekend"}.</p>}
       {cijfer?.reden && <p>{cijfer.jaar && `${cijfer.jaar}: `}{cijfer.reden}</p>}
-      {cijfer?.voorbehoud?.map(tekst => <p key={tekst}><strong>Let op.</strong> {tekst}</p>)}
+      {cijfer?.voorbehoud?.map(({ tekst, jaren, overgang }) => <p key={`${jaren} ${tekst}`}><strong>Let op.</strong>
+        {jaren && ` ${overgang ? "Overgang " : ""}${jarenreeks(jaren)}:`} {tekst}</p>)}
       {fout && <p className={styles.regels}>{fout}</p>}
       {status === "bezig" ? <p>De jaarcijfers worden opgehaald.</p> : status && !cijfer && !fout && <p>Nog niet opgevraagd. Open Verdienkracht om de jaarcijfers op te halen.</p>}
     </dd>

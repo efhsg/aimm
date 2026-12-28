@@ -23,6 +23,8 @@ UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
 PRIJS_OP_BOEKWAARDE = False
 # Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
 RENDEMENT = ("Rendement op aangewend kapitaal", "bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%", "ROCE")
+_DEELNEMINGEN_GEVOLG = ("Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is daardoor beperkt vergelijkbaar met die "
+                        "van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
 # Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
 _DEELNEMINGEN = "ondernemingen.deelnemingen"
 
@@ -162,8 +164,7 @@ def _deelnemingen_voorbehoud(jaren):
         return None
     zinnen = [f"In {_jaren_tekst(reeks)} laat het afgeleide bedrijfsresultaat {weg}." for weg, reeks in getroffen.items()]
     return {"jaren": sorted(jaar for reeks in getroffen.values() for jaar in reeks),
-            "tekst": " ".join(zinnen) + " Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is "
-            "daardoor beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert."}
+            "tekst": " ".join([*zinnen, _DEELNEMINGEN_GEVOLG])}
 
 
 def _jaren_tekst(jaren):
@@ -264,9 +265,19 @@ def _segment(deel, veld):
 
 def jaarrendement(rij):
     """Het opgeslagen rendement van één boekjaar, met de voorbehouden van Verdienkracht."""
+    return _rendementspunt(rij, (_deelnemingen_voorbehoud([rij]) or {}).get("tekst"))
+
+
+def reeksrendement(rij):
+    """Als `jaarrendement`, voor een reeks die zelf de jaren bij elk voorbehoud noemt: dezelfde reden heeft elk jaar dezelfde tekst."""
+    weg = _zonder_deelnemingen(rij)
+    return _rendementspunt(rij, weg and f"Het afgeleide bedrijfsresultaat laat {weg}. {_DEELNEMINGEN_GEVOLG}")
+
+
+def _rendementspunt(rij, deelnemingen):
     return punt(rij["kapitaal"]["rendement"], rij,
                 [("Bedrijfsresultaat", rij, ("resultaat",)), ("Gemiddeld aangewend kapitaal", rij, ("kapitaal", "gemiddeld"))],
-                ((_deelnemingen_voorbehoud([rij]) or {}).get("tekst"), _vaststelling(rij)))
+                (deelnemingen, _vaststelling(rij)))
 
 
 def toetscijfers(analyse):

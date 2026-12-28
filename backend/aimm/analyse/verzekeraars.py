@@ -99,6 +99,10 @@ def jaarrendement(rij):
                 [("Winst vóór belasting", rij, ("voor_belasting",)), ("Gemiddeld eigen vermogen", rij, ("kapitaal", "gemiddeld"))])
 
 
+# Geen voorbehoud van dit model noemt zijn eigen jaar.
+reeksrendement = jaarrendement
+
+
 def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht.
     Onder US GAAP past de marge op verzekeringsdiensten niet."""

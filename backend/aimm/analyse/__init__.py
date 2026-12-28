@@ -3,9 +3,12 @@ de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen
 de grootte van een belang op het gekozen stresspad (`positie`) de stand van een vastgelegd besluit (`beslissing`)
 en de ene indicator voor de lijst met aandelen (`kwaliteit`)."""
 
+from decimal import Decimal
+
 from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from . import banken, ondernemingen, verzekeraars
 from . import beslissing as beslissing
+from .kerncijfers import PERIODEN, gemiddelde
 from .positie import positie as positie
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
@@ -96,14 +99,29 @@ def toetscijfers(analyse: dict | None) -> dict | None:
 
 
 def kwaliteit(analyse: dict | None) -> dict | None:
-    """De ene indicator voor kwaliteit in Mijn aandelen: het rendement van het laatste boekjaar volgens het eigen model, met wat het begrenst.
-    Blijft dat jaar open, dan volgt de reden en nooit een eerder jaar. None zonder opgeslagen uitkomst."""
+    """De ene indicator voor kwaliteit in Mijn aandelen: het gemiddelde rendement volgens het eigen model over de bekende jaren in de korte
+    periode van Verdienkracht, met wat het begrenst, en het laatste boekjaar apart met zijn waarde of reden. None zonder opgeslagen uitkomst."""
     if not analyse:
         return None
     if not (model := _model_met_jaren(analyse)):
         return {"reden": analyse["reden"] or "Er zijn geen boekjaren met een rendement."}
     naam, formule, afkorting = model.RENDEMENT
-    laatste = {"jaar": analyse["jaren"][-1]["jaar"], **model.jaarrendement(analyse["jaren"][-1])}
+    punten = {rij["jaar"]: model.reeksrendement(rij) for rij in analyse["jaren"][-PERIODEN[0]:]}
+    bekend = {jaar: Decimal(p["waarde"]) for jaar, p in punten.items() if "waarde" in p}
+    jaar, laatste = next(reversed(punten.items()))
     return {"naam": naam, "afkorting": afkorting, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
-            **{k: laatste[k] for k in ("jaar", "waarde", "reden") if k in laatste},
-            "voorbehoud": [t for t in (analyse.get("waarschuwing"), *laatste["beperkingen"]) if t]}
+            "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, **(gemiddelde(bekend) if bekend else {}),
+            "voorbehoud": _voorbehouden(analyse.get("waarschuwing"), {jaar: punten[jaar] for jaar in bekend})}
+
+
+def _voorbehouden(waarschuwing, punten):
+    """Elke reden voor een voorbehoud bij het gemiddelde van deze jaren, één keer. `jaren` ontbreekt als zij voor alles geldt.
+    Een `overgang` telt alleen als ook het jaar ervoor meetelt."""
+    per_tekst = {}
+    for jaar, punt in punten.items():
+        for tekst in punt["beperkingen"]:
+            per_tekst.setdefault(tekst, []).append(jaar)
+    return [*([{"tekst": waarschuwing}] if waarschuwing else []),
+            *({"tekst": tekst, **({"jaren": jaren} if len(jaren) < len(punten) else {})} for tekst, jaren in per_tekst.items()),
+            *({"tekst": tekst, "jaren": [jaar - 1, jaar], "overgang": True}
+              for jaar, punt in punten.items() if jaar - 1 in punten for tekst in punt["overgang"])]

@@ -116,14 +116,16 @@ Eén rustig overzicht zonder tabel ([page.tsx](../../frontend/app/page.tsx), [aa
 is een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
 in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
 
-- **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts het boekjaar. Alleen de beslissing heeft een eigen link.
-- **Rendement** is dat van het laatste boekjaar volgens het eigen model, zonder kleur, score of rangorde. Rust het op een voorbehoud, dan staat dat in
-  `--warn` naast het jaar. Een streep is “ontbreekt”, met eronder kort waarom: “2025 · staat niet vast” of “geen jaarcijfers”. De reden voluit staat onder Beheren. De voetregel noemt de maten en de koersdagen.
+- **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts de boekjaren; passen die er niet naast, dan staan zij op een eigen regel. Alleen de beslissing heeft een eigen link.
+- **Rendement** is het gemiddelde van de bekende jaren in de laatste vijf boekjaren volgens het eigen model, zonder kleur, score of rangorde. Boven elk blok staat
+  “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. “met voorbehoud” staat er in `--warn` naast als een reden
+  geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Zonder bekend jaar staat er een streep, met eronder kort waarom:
+  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten en de koersdagen.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
-- **Derde regel** alleen als iets aandacht vraagt: ophalen, achterstand, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
+- **Derde regel** alleen als iets aandacht vraagt: ophalen, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
-- **Beheren** verbergt het rendement en geeft elk aandeel de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)) met ISIN, beurs, valuta, industrie,
-  de toelichting en redenen voluit, en het beheer. Het vlak opent boven de knop als het eronder niet past.
+- **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
+  het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
 - **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
 
 ### Kop en tabbladen
