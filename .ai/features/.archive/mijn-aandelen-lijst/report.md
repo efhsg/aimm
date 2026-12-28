@@ -7,8 +7,8 @@ Mijn aandelen heeft in beide weergaven een zoekveld: typen filtert, Enter opent 
 
 ## Keuzes
 
-- **Eén plek per beslissing.** [overzicht.ts](../../../frontend/app/overzicht.ts) kiest welke aandelen er staan, in welke volgorde, en welk aandeel Enter opent.
-  [aandelenstand.tsx](../../../frontend/app/aandelenstand.tsx) levert de velden van één aandeel aan het vlak en aan de rij. De maat waarop de lijst groepeert is die van de voetregel, over alle aandelen: een filter verandert niet wat “andere maat” heet.
+- **Eén plek per beslissing.** [overzicht.ts](../../../../frontend/app/overzicht.ts) kiest welke aandelen er staan, in welke volgorde, en welk aandeel Enter opent.
+  [aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx) levert de velden van één aandeel aan het vlak en aan de rij. De maat waarop de lijst groepeert is die van de voetregel, over alle aandelen: een filter verandert niet wat “andere maat” heet.
 - **Telefoonweergave onder 1000 px.** Daar passen de kolommen niet. De lijst gebruikt dan de vlakken van Per sector, met de industrie erbij.
 - **Nog niet gelezen.** Bij laden of een leesfout staat een aandeel onder zijn leesstand, zoals “Rendement niet te lezen”, tussen de maten en “Zonder rendement”.
 - **Enter en Escape** werken ook als niets de focus heeft. Zo werken zij direct na terugkeer, zonder dat een telefoon haar toetsenbord opent.

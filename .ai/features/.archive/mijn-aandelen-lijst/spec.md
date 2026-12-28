@@ -1,7 +1,7 @@
 # Mijn aandelen: zoeken en lijst
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: gemiddeld rendement en beheer per aandeel](../.archive/mijn-aandelen-gemiddeld-rendement/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: gemiddeld rendement en beheer per aandeel](../mijn-aandelen-gemiddeld-rendement/spec.md)
 
 ## Resultaat
 
@@ -20,26 +20,26 @@ Shell PLC  SHELL        Oil, Gas & …    45,81 EUR    11,3%  2021–2025 · met
 
 De lijst toont dezelfde opgeslagen uitkomsten als de weergave per sector. Er komt geen nieuwe
 bron, berekening of maat bij; de wijziging ligt in Rapportage. Volg het
-[ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn aandelen bij.
+[ontwerp](../../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn aandelen bij.
 
 ## Schermontwerp
 
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-LijstModus)
 en in de repository. De cijfers en koersen zijn die van AIMM op 28 december 2026.
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-lijst/lijst.html): alle dertien op naam. Op 1280 × 800
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-lijst/lijst.html): alle dertien op naam. Op 1280 × 800
   eindigt de lijst op 786 px.
-- [Lijst op rendement](../../../docs/ontwerp/mijn-aandelen-lijst/lijst-op-rendement.html): elke maat
+- [Lijst op rendement](../../../../docs/ontwerp/mijn-aandelen-lijst/lijst-op-rendement.html): elke maat
   in haar eigen groep.
-- [Lijst met beslissingen](../../../docs/ontwerp/mijn-aandelen-lijst/lijst-met-beslissingen.html): de
+- [Lijst met beslissingen](../../../../docs/ontwerp/mijn-aandelen-lijst/lijst-met-beslissingen.html): de
   drie beslissingen zijn verzonnen.
-- [Keuzelijst open](../../../docs/ontwerp/mijn-aandelen-lijst/keuzelijst-open.html): getekend; in de
+- [Keuzelijst open](../../../../docs/ontwerp/mijn-aandelen-lijst/keuzelijst-open.html): getekend; in de
   app is het de lijst van het systeem.
-- [Lijst gezocht](../../../docs/ontwerp/mijn-aandelen-lijst/lijst-gezocht.html) en
-  [per sector gezocht](../../../docs/ontwerp/mijn-aandelen-lijst/per-sector-gezocht.html): zoeken in
+- [Lijst gezocht](../../../../docs/ontwerp/mijn-aandelen-lijst/lijst-gezocht.html) en
+  [per sector gezocht](../../../../docs/ontwerp/mijn-aandelen-lijst/per-sector-gezocht.html): zoeken in
   beide weergaven.
-- [Geen treffer](../../../docs/ontwerp/mijn-aandelen-lijst/geen-treffer.html).
-- [Telefoon](../../../docs/ontwerp/mijn-aandelen-lijst/telefoon.html): de lijst op 390 px.
+- [Geen treffer](../../../../docs/ontwerp/mijn-aandelen-lijst/geen-treffer.html).
+- [Telefoon](../../../../docs/ontwerp/mijn-aandelen-lijst/telefoon.html): de lijst op 390 px.
 
 ## Afspraken
 
