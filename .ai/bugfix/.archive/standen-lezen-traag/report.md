@@ -161,3 +161,60 @@ Nieuw is één kleine test: een gebrek in Prijs laat de koers in de kern staan e
 
 **Grens.** De uitschieter van 2126 ms viel na middernacht, toen alle koersen aan de beurt waren. Heropenen tijdens die ronde kan
 dus langer duren dan de eerder genoemde 1,3 s. De eerste lezing van de dag gaat aan die ronde vooraf.
+
+<!-- promptmanager-loop-run-trace run=878 -->
+### Runspoor AIMM #283
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #283 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #283
+- Keten: `Bugfix`
+- Branch: `delivery/run-878-standen-lezen-traag` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `faa9e2c7d966`, spec `d6330c91dc92`
+
+#### Release
+
+- Releasecommit: `3d73a37f0dae`
+- Mergecommit: `f1783160c2ec`
+- Gedeployde commit: `f1783160c2ec`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `faa9e2c7d966`, spec `d6330c91dc92`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `faa9e2c7d966`, spec `d6330c91dc92`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `faa9e2c7d966`, spec `d6330c91dc92`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `bcaf25a0fe08` samengevoegd vóór de review: merge `afea54df69ea`
+- Controles op het samengevoegde resultaat (item #15006): uitkomst green
+- Hoofdbranch `763c9a8d71d3` samengevoegd vóór de review: merge `1f0507a9da8e`
+- Controles op het samengevoegde resultaat (item #15014): uitkomst green
+- Hoofdbranch `daee4d72972a` samengevoegd na de acceptatie: merge `3d73a37f0dae`
+- Controles op het samengevoegde resultaat (item #15021): overgenomen van item #15014, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `40b9badbb5ec`, spec `d6330c91dc92`, bevindingen: 2
+  - hoog: Bij een gesimuleerde ontbrekende koers\_winst in de opgeslagen uitkomst van AD.AS behield de startversie de leesbare koers van € 36,49 en meldde alleen prijs als fout, terwijl de gezamenlijke kern mislukt en de nieuwe lijst ook de koers verbergt, in strijd met de vereiste veldgelijkheid en het behou…
+  - middel: Bij iedere opening leest de snelle route voor elk aandeel en elke aanvulstap alle rentebestanden volledig, ook wanneer uitsluitend de koers of FIRDS wordt gecontroleerd en de ophaalregel alleen het tijdstip nodig heeft, wat bij de dertien aanwezige aandelen ruim 1,3 MB overbodige overdracht per ron…
+  - Tegelijk met de controles (item #15006): controles green in 206 s, review in 77 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `faa9e2c7d966`, spec `d6330c91dc92`, bevindingen: 1
+  - middel: Bij dertien echte aandelen las '\_stand' de twaalf beschikbare verzamelingen van jaarcijferkernen elk tweemaal en de koerscontrole elk driemaal, samen circa 984 kB herhaalde JSON-verwerking die binnen dezelfde handeling vermijdbaar is met behoud van afzonderlijke foutafhandeling en zonder aantoonbaa…
+  - Tegelijk met de controles (item #15014): controles green in 207 s, review in 106 s
+
+#### Acceptatieproeven
+
+- Versie `1f0507a9da8e`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-28 23:46:53: beschermde paden geaccepteerd: `scripts/architectuur/regels.toml`
+- 2026-12-29 00:21:56: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
