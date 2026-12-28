@@ -1,6 +1,6 @@
 # Mijn aandelen: gemiddeld rendement en beheer per aandeel
 
-**Status:** draft · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen als overzicht](../.archive/mijn-aandelen-overzicht/spec.md)
 
 ## Resultaat
@@ -20,9 +20,10 @@ Micron Technology Inc                          21,5%   ⋮
 MU · 760,19 USD                            2022–2026
 ```
 
-Het gemiddelde is hetzelfde getal als op de tegel van Verdienkracht bij 5 jaar. Er komt geen
-nieuwe bron bij. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf
-Mijn aandelen bij.
+Het gemiddelde is hetzelfde getal als op de tegel van Verdienkracht bij 5 jaar. Zijn twee
+meegetelde jaren beperkt vergelijkbaar, dan zie ik een voorbehoud in de lijst en lees ik in
+de details om welke jaren het gaat en waarom. Er komt geen nieuwe bron bij. Volg het
+[ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn aandelen bij.
 
 ## Schermontwerp
 
@@ -52,7 +53,10 @@ stap vervalt.
   blijft het gemiddelde van de bekende jaren staan. Een derde regel zegt dan in woorden welk
   boekjaar niet vaststaat.
 - **Voorbehoud.** “met voorbehoud” staat naast de boekjaren als een voorbehoud geldt voor
-  minstens één jaar van het gemiddelde of voor de hele analyse. De reden staat in de details.
+  minstens één jaar van het gemiddelde of voor de hele analyse. De details noemen de reden
+  en, als die voor een deel van de meegetelde jaren geldt, welke jaren dat zijn.
+  Een beperkt vergelijkbare overgang geeft ook “met voorbehoud” als beide rendementsjaren
+  meetellen. De details noemen de overgang en de reden uit de analyse.
 - **Woorden.** Boven elk blok staat rechts “Gem. rendement”. De voetregel noemt elke maat die in
   de lijst voorkomt, zoals nu, en zegt dat het een gemiddelde over de genoemde boekjaren is.
 - **Details.** Het venster achter ⋮ noemt het gemiddelde met zijn boekjaren en het rendement van
@@ -80,15 +84,15 @@ in de uitkomst van Verdienkracht bij 5 jaar.
 |---|---:|---:|---|
 | MU.US | 82,9% | 21,5% | 2022–2026 |
 | NFLX.US | 30,5% | 21,2% | 2021–2025 |
-| GPC.US | 8,8% | 14,7% | 2021–2025, met voorbehoud |
-| TTE.PA | 10,8% | 15,3% | 2021–2025, met voorbehoud |
-| NKE.US | 14,6% | 18,9% | 2022–2026, met voorbehoud |
+| GPC.US | 8,8% | 14,7% | 2021–2025 |
+| TTE.PA | 10,8% | 15,3% | 2021–2025 |
+| NKE.US | 14,6% | 18,9% | 2022–2026 |
 | SLIGR.AS | 5,2% | 4,4% | 2021–2022 en 2024 |
 | ASML.AS | 37,9% | 36,1% | 2021–2025 |
 | GOOGL.US | 30,2% | 28,8% | 2021–2025 |
-| SHELL.AS | 9,5% | 11,3% | 2021–2025, met voorbehoud |
+| SHELL.AS | 9,5% | 11,3% | 2021–2025 |
 | AD.AS | 10,6% | 10,1% | 2021–2025 |
-| DIS.US | 9,0% | 5,7% | 2022–2026, met voorbehoud |
+| DIS.US | 9,0% | 5,7% | 2022–2026 |
 
 Bij Sligro ontbreekt het jaarverslag over 2020 en is het gemiddeld aangewend kapitaal van 2023
 niet vast te stellen. Het gemiddelde rust daar op drie jaren.
@@ -98,8 +102,15 @@ belasting zijn 12,51% over 2021, 11,40% over 2022 en 12,62% over 2025. 2023 en 2
 door een onzekere balans. Met dezelfde regel volgt (12,51 + 11,40 + 12,62) / 3 = 12,2% over
 “2021–2022 en 2025”. Deze som is nagerekend voor deze spec en nog geen uitkomst van AIMM.
 
-Alibaba heeft geen jaarcijfers. De vijf voorbehouden zijn die van het scherm van nu; bij Nike
-en Genuine Parts luidt de tekst “Het bedrijfsresultaat is afgeleid volgens AIMM.”
+Alibaba heeft geen jaarcijfers.
+
+De huidige lijst toetst alleen het laatste boekjaar en de analyse als geheel. De vijf meldingen
+bij GPC, TTE, NKE, SHELL en DIS blijven gelden omdat het laatste jaar telkens meetelt.
+Voor de overige gemiddelden is niet nagegaan of eerdere jaren een voorbehoud hebben.
+Beperkt vergelijkbare overgangen zijn in deze bronproef niet onderzocht.
+Bij Nike en Genuine Parts luidt de melding “Het bedrijfsresultaat is afgeleid volgens AIMM.”
+De [bronproef voor Genuine Parts](../../../docs/onderzoek/bedrijfsresultaat-gpc.md) onderbouwt
+die afleiding ook voor 2023 en 2024.
 
 De voetregel luidt: “Gemiddeld rendement op aangewend kapitaal (ROCE) over de genoemde
 boekjaren. Bij Bank of America Corp: rendement op eigen vermogen vóór belasting. Slotkoersen van
@@ -117,6 +128,13 @@ boekjaren. Bij Bank of America Corp: rendement op eigen vermogen vóór belastin
    Alibaba: een streep, “geen jaarcijfers” en “Ophalen mislukt, zie details.”
 3. Open Verdienkracht van Netflix bij 5 jaar. De tegel Rendement op aangewend kapitaal noemt
    hetzelfde gemiddelde van 21,2% over 2021–2025. Herhaal dit voor Micron met 21,5%.
+   Controleer ook een gemiddelde met alleen een voorbehoud bij één ouder meegeteld jaar.
+   Ontbreekt zo'n voorbeeld, gebruik dan een geïsoleerde kopie van Netflix met alleen bij
+   het rendement van 2023 een voorbehoud. Ik zie “met voorbehoud” bij het ongewijzigde
+   gemiddelde en achter ⋮ de reden bij dat oudere jaar, zonder voorbehoud bij het laatste jaar.
+   Herhaal de proef met als enige voorbehoud een beperkt vergelijkbare overgang tussen twee
+   meegetelde jaren, bijvoorbeeld 2022–2023 in de kopie. Het gemiddelde blijft gelijk, de
+   lijst toont “met voorbehoud” en achter ⋮ staan beide jaren en de reden uit de analyse.
 4. Kies op een proeflijst ⋮ bij een aandeel, dan Verwijderen en bevestig. Het aandeel is weg na
    drie klikken. Annuleer bij een tweede aandeel: het blijft staan en de focus staat op ⋮.
    Wijzig bij een derde de notering.
