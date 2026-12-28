@@ -130,3 +130,34 @@ Anders verdwijnt koers / winst ongemerkt of blijft een oude staan.
 - Is een reeks na een nieuwe versie nog niet bijgewerkt, dan leest de lijst net als voorheen de bronbestanden om te zien of
   dat kan. Dat duurt tot het bijwerken na de start klaar is, of zolang een bronbestand onleesbaar blijft.
 - Wie een origineel rechtstreeks in de database wijzigt, ziet dat in de lijst pas na een herstart.
+
+### Herstel van R1-F1: één gebrek verborg ook wat wel leesbaar was
+
+**Wat er misging.** Miste de opgeslagen uitkomst van Prijs één veld, dan verdween naast koers / winst ook de leesbare koers uit
+de lijst. De proef met één beschadigd veld per keer liet meer zien: een gebrek in de jaren van een reeks verborg rendement
+én koers / winst, terwijl de startversie beide toonde. Ook had zo'n gebrek het bewaren van een nieuwe uitkomst tegengehouden.
+
+**Oorzaak.** De kern was deels een berekening en veronderstelde gave gegevens. Mislukte één onderdeel, dan was er geen kern en
+dus geen enkel veld. De startversie las elk veld apart.
+
+**Herstel.** De kernen van reeks, prijsgegevens en Prijs zijn nu zuivere selecties (`brondata.kies`). Die rekenen en keuren niet: wat
+ontbreekt of een andere vorm heeft, blijft zo. `prijsindicator` en de andere regels beslissen pas bij het lezen, zoals in de
+startversie. Alleen de indicator voor kwaliteit blijft vooraf berekend. Lukt dat niet, dan ontbreekt hij in de kern: de uitkomst
+wordt wel bewaard en de lijst meldt alleen dat veld. Dit vervangt wat hierboven staat over de indicator in `prijskern`.
+
+**Bewijs**, startversie en deze versie in één proces op dezelfde testdatabase:
+
+| Proef | Uitkomst |
+|---|---|
+| 42 velden in de vier opgeslagen documenten, elk weg, null of tekst, bij AD, BAC, NKE en TTE: 504 vergelijkingen | geen verschil; vóór dit herstel tientallen, waaronder het geval van AD.AS |
+| Standen op 13 gave of gewone afwijkende toestanden, alle dertien aandelen | geen verschil |
+| `POST /koers` en aanvullen, nu en een dag later | zelfde antwoord, bronvragen en herberekening |
+| Kern van alle 20 leveringen van `loop-65` | zelfde antwoorden als het origineel |
+| `_stand`, oud en nieuw om en om gemeten | 1203 en 50 ms; per aandeel hoogstens 0,13 van de oude tijd |
+| `GET /standen` in de browser, zes openingen op beide formaten | vijf keer 86 tot 173 ms, één keer 2126 ms |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | groen: 486 tests, geen schendingen, 37 van 37 leveringen |
+
+Nieuw is één kleine test: een gebrek in Prijs laat de koers in de kern staan en komt pas boven bij koers / winst.
+
+**Grens.** De uitschieter van 2126 ms viel na middernacht, toen alle koersen aan de beurt waren. Heropenen tijdens die ronde kan
+dus langer duren dan de eerder genoemde 1,3 s. De eerste lezing van de dag gaat aan die ronde vooraf.

@@ -23,6 +23,16 @@ class Bronbestand:
         return sha256(self.buffer).hexdigest()
 
 
+def kies(deel, velden):
+    """Alleen de genoemde velden van opgeslagen gegevens, ook binnen lijsten; None neemt een veld in zijn geheel mee. Rekent niet en
+    keurt niets: wat ontbreekt of een andere vorm heeft, blijft zo. Een gebrek raakt daardoor alleen wie dat veld leest."""
+    if velden is None or not isinstance(deel, dict | list):
+        return deel
+    if isinstance(deel, list):
+        return [kies(d, velden) for d in deel]
+    return {k: kies(deel[k], onder) for k, onder in velden.items() if k in deel}
+
+
 @dataclass(frozen=True)
 class Bronstand:
     """Een bewaard bestand zonder zijn inhoud: wanneer het is opgehaald en de kern die Normalisatie eruit bewaarde.

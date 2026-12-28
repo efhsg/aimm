@@ -105,6 +105,14 @@ def test_zonder_bewijs_over_de_soorten_telt_alleen_een_compleet_nagerekend_aanta
     assert ("waarde" in uit) == compleet
 
 
+def test_een_gebrek_in_de_uitkomst_verbergt_de_koers_in_de_lijst_niet():
+    """Anders verdwijnt een leesbare koers door een fout in een ander veld, of houdt die fout het bewaren van de uitkomst tegen."""
+    kern = analyse.prijskern({"basis": {}, "koers": {"waarde": "36.49"}, "winst": {"boekjaar": 2025}, "gemiddelde_winst": None})
+    assert kern["koers"] == {"waarde": "36.49"}
+    with pytest.raises(KeyError):  # de lijst meldt alleen koers / winst als niet te lezen
+        analyse.prijsindicator(kern)
+
+
 def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypatch):
     def haal(soort, identificatie):
         raise ValueError("EODHD is niet bereikbaar.")
@@ -719,7 +727,7 @@ def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_
         reeksen = {1: kort.reeks(1), 2: later.reeks(2), 3: storing.reeks(3)}
         assert not voor_esef.bewezen(reeksen[3]["per_aandeel"]["voor_esef"])
         # Mijn aandelen leest alleen de kernen. Die moeten dezelfde herkomst geven, anders verdwijnt koers / winst of staat er een oude.
-        kernen = {k: normalisatie.kern({**r, "jaren": []}) for k, r in reeksen.items()}
+        kernen = {k: normalisatie.kern(r) for k, r in reeksen.items()}
         assert _herkomst(normalisatie.prijsreeks(kernen, 3), {"notering": None}, 1) == _herkomst(normalisatie.prijsreeks(reeksen, 3), {"notering": None}, 1)
         over = {3: reeksen[3], **{k: reeksen[k] for k, *_ in normalisatie.sec_bewijs(reeksen, 3)}}
         uit = [{b["bekend_op"] for b in historie.bekende_verslagen(normalisatie.prijsreeks(r, max(r))) if b["boekjaar"] == 2022}

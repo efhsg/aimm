@@ -6,6 +6,7 @@ en per aandeel in de lijst de ene indicator voor kwaliteit (`kwaliteit`) en die 
 from decimal import Decimal
 
 from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
+from ..brondata import kies
 from . import banken, ondernemingen, verzekeraars
 from . import beslissing as beslissing
 from .kerncijfers import PERIODEN, gemiddelde
@@ -116,14 +117,19 @@ def kwaliteit(analyse: dict | None) -> dict | None:
 
 
 def kern(analyse: dict) -> dict:
-    """Wat Mijn aandelen van Verdienkracht toont: de indicator, met genoeg voor `jaarverslag`, `laatste_boekjaar` en `verouderd`."""
-    return {**{k: analyse[k] for k in ("model", "reden", "opgehaald_op", "grondslagbewijs", "analyseversie", "max_boekjaren", "publicatiekeuze") if k in analyse},
-            "jaren": [{k: rij[k] for k in ("jaar", "datum") if k in rij} for rij in analyse["jaren"]], "kwaliteit": kwaliteit(analyse)}
+    """Wat Mijn aandelen van Verdienkracht toont: de indicator, met genoeg voor `jaarverslag`, `laatste_boekjaar` en `verouderd`.
+    Is de indicator niet te bepalen, dan ontbreekt hij: dat houdt het bewaren van de uitkomst niet tegen en blijkt bij het lezen."""
+    uit = kies(analyse, {**dict.fromkeys(("model", "reden", "opgehaald_op", "grondslagbewijs", "analyseversie", "max_boekjaren", "publicatiekeuze")),
+                         "jaren": {"jaar": None, "datum": None}})
+    try:
+        return {**uit, "kwaliteit": kwaliteit(analyse)}
+    except Exception:  # noqa: BLE001 - elk gebrek in de jaarcijfers geldt hier hetzelfde
+        return uit
 
 
 def prijskern(uitkomst: dict) -> dict:
-    """Wat Mijn aandelen van Prijs toont: de koers en de indicator, met de basis voor `prijs_verouderd`."""
-    return {"basis": uitkomst["basis"], "koers": uitkomst["koers"], "indicator": prijsindicator(uitkomst)}
+    """Het korte deel van Prijs waarop `prijsindicator` en `prijs_verouderd` hetzelfde antwoord geven als op de hele uitkomst, met de koers."""
+    return kies(uitkomst, {**dict.fromkeys(("basis", "koers", "winst", "koers_winst")), "gemiddelde_winst": dict.fromkeys(("basisjaar", "mee", "koers_winst"))})
 
 
 def prijsindicator(uitkomst: dict | None) -> dict | None:

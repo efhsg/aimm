@@ -16,6 +16,7 @@ from statistics import median
 
 from ..aandelensoort import voor_soort
 from ..boekjaren import PRIJSJAREN
+from ..brondata import kies
 from . import gemiddeldewinst
 from .boekwaarde import verhoudingen
 from .kasstroom import gemiddelde
@@ -48,7 +49,7 @@ _BRONNEN = ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin
 
 def gegevenskern(gegevens):
     """Het korte deel van de gegevens waaraan `verouderd` genoeg heeft."""
-    return {"notering": gegevens["notering"], **{naam: {"opgehaald_op": (gegevens.get(naam) or {}).get("opgehaald_op")} for naam in _BRONNEN}}
+    return kies(gegevens, {"notering": None, **{naam: {"opgehaald_op": None} for naam in _BRONNEN}})
 
 
 def _herkomst(reeks, gegevens, analyseversie):

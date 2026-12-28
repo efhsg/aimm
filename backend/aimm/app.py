@@ -578,7 +578,7 @@ def werk_koers_bij(id: int, code: str, daarna: BackgroundTasks):
     taak = id, code, object()
     _aanvullend.add(taak)
     daarna.add_task(_vul_firds_aan, taak)
-    return {"koers": _korte_koers(kern["koers"]), "prijs": kern["indicator"], "fout": fouten.get(normalisatie.KOERS)}
+    return {"koers": _korte_koers(kern["koers"]), "prijs": analyse.prijsindicator(kern), "fout": fouten.get(normalisatie.KOERS)}
 
 
 _FIRDS = normalisatie.HANDEL, normalisatie.EENHEID
@@ -1034,7 +1034,7 @@ def _stand(db, aandeel):
     indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
     return {"isin": isin, "code": code, "koers": lees("koers", lambda: _korte_koers((Prijzen(db).uitkomst(id, code, kern=True) or {}).get("koers"))),
             "koersopvraag": bool(lees("koers", lambda: _aan_de_beurt(normalisatie.KOERS, Prijzen(db).bronstanden(id, code), datetime.now(TIJDZONE)))),
-            "prijs": lees("prijs", lambda: (_opgeslagen_prijs(db, id, code, kern=True) or {}).get("indicator")), "aanvullen": aanvullen,
+            "prijs": lees("prijs", lambda: analyse.prijsindicator(_opgeslagen_prijs(db, id, code, kern=True))), "aanvullen": aanvullen,
             "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 

@@ -3,7 +3,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from ..brondata import Bronbestand, Levering
+from ..brondata import Bronbestand, Levering, kies
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
@@ -230,10 +230,12 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
 def kern(reeks: dict) -> dict:
     """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `prijsbronnen`,
     `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
-    aandeel = reeks.get("per_aandeel")
-    return {**{k: reeks[k] for k in ("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde") if k in reeks},
-            "jaren": [{**{k: rij[k] for k in ("jaar",) if k in rij}, "kas": {"valuta": (rij.get("kas") or {}).get("valuta")}} for rij in reeks["jaren"]],
-            **({"per_aandeel": {k: aandeel[k] for k in ("winst", "verslagen", "voor_esef", "zonder_winst", "tussentijds") if k in aandeel}} if aandeel else {})}
+    return kies(reeks, _KERN)
+
+
+_KERN = {**dict.fromkeys(("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde")),
+         "jaren": {"jaar": None, "kas": {"valuta": None}},
+         "per_aandeel": dict.fromkeys(("winst", "verslagen", "voor_esef", "zonder_winst", "tussentijds"))}
 
 
 def heeft_jaarcijfers(reeks):
