@@ -1,6 +1,6 @@
 # Mijn aandelen: zoeken en lijst
 
-**Status:** draft · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: gemiddeld rendement en beheer per aandeel](../.archive/mijn-aandelen-gemiddeld-rendement/spec.md)
 
 ## Resultaat
@@ -51,12 +51,16 @@ en in de repository. De cijfers en koersen zijn die van AIMM op 28 december 2026
   zonder onderscheid tussen hoofd- en kleine letters. De teller zegt hoeveel aandelen er staan,
   zoals “4 van 13”. Per sector vervalt een sector zonder treffer.
 - **Toetsenbord.** De toets “/” zet de cursor in het zoekveld, behalve als ik al in een veld typ.
-  Enter opent Verdienkracht van de bovenste treffer. Die treffer is herkenbaar aan een lichte
-  achtergrond en het etiket “Enter”. Escape wist de zoekterm. Op een aanraakscherm staat de
-  hint “/” er niet.
-- **Geen treffer.** Er staat dan “Geen aandeel met “tesla” in Mijn aandelen.” met twee knoppen:
-  de zoekterm wissen, en dezelfde term zoeken om toe te voegen. De tweede opent het venster
-  Aandeel toevoegen met de term ingevuld.
+  In het zoekveld opent Enter Verdienkracht van de bovenste treffer en wist Escape de zoekterm.
+  Ook direct na terugkeer met een zoekterm werken beide toetsen zo. De treffer die Enter opent
+  heeft een lichte achtergrond en het etiket “Enter”. Op een knop of link bedient Enter die
+  knop of link. In een open venster volgen de toetsen de bediening van dat venster. Escape
+  sluit het venster als dat kan en laat de zoekterm in Mijn aandelen staan.
+  Op een aanraakscherm of in de telefoonweergave ontbreekt de hint “/”.
+- **Geen treffer.** Past de term alleen buiten de gekozen sector of industrie, dan noemt de
+  melding die keuze en kan ik met dezelfde term in “Alle sectoren” zoeken. Alleen als de term
+  nergens past, staat er bijvoorbeeld ‘Geen aandeel met “tesla” in Mijn aandelen.’
+  De eerste knop wist de term, de tweede opent Aandeel toevoegen met de term ingevuld.
 - **Kolommen van de lijst.** Aandeel met ticker, Industrie, Koers, Gem. rendement met de
   boekjaren en “met voorbehoud”, Beslissing en de knop ⋮. De sector staat niet in de lijst; zij
   zit in de keuzelijst en in de weergave per sector. Een signaal staat onder de naam, in de
@@ -72,11 +76,15 @@ en in de repository. De cijfers en koersen zijn die van AIMM op 28 december 2026
 - **Sorteren op rendement.** Twee rendementsmaten staan nooit door elkaar. De meest voorkomende
   maat staat eerst, van hoog naar laag. Elke andere maat volgt in een eigen groep met haar naam,
   zoals “Andere maat: rendement op eigen vermogen vóór belasting”. Daarna volgt “Zonder
-  rendement”. Omkeren keert de volgorde binnen elke groep om, niet de groepen.
+  rendement” voor aandelen waarvan vaststaat dat het gemiddelde ontbreekt. Bij laden of een
+  leesfout blijft de leesstand zichtbaar buiten die groep. Omkeren keert alleen de volgorde
+  binnen elke groep om.
 - **Beslissing in de lijst.** De kolom toont de keuze met haar stand in woorden, als link naar
   Beslissing: “Houden · binnen je grens”. Buiten de grens krijgt zij een rand, een vlak in
-  `--warn-bg` en vette tekst. Zonder nieuw jaarverslag staat alleen de keuze. Een melding bij
-  de beslissing blijft zichtbaar in dezelfde cel. Zonder beslissing is de cel leeg. Sorteren
+  `--warn-bg` en vette tekst. Dan staat erbij hoeveel jaar op rij het aandeel buiten de grens valt.
+  Zonder nieuw jaarverslag staat alleen de keuze. Meldingen zoals “Dit is de laatste bekende
+  stand.” blijven net als bij Per sector zichtbaar in dezelfde cel. De rij mag daarvoor hoger
+  worden. Zonder beslissing is de cel leeg. Sorteren
   zet eerst wat aandacht vraagt: buiten de grens, open, binnen de grens, nog niet getoetst.
 - **Keuzelijst.** Alleen in de lijst. Zij noemt “Alle sectoren”, elke sector uit mijn aandelen
   en “Sector nog onbekend” als dat voorkomt. Een sector toont haar industrieën alleen als zij
@@ -85,15 +93,16 @@ en in de repository. De cijfers en koersen zijn die van AIMM op 28 december 2026
   Zoekterm en keuze blijven staan tot ik ze wis of het tabblad sluit, ook als ik een aandeel
   open en terugkom.
 - **Telefoon.** Op 390 px is elke rij een blok met naam en rendement, ticker met koers en
-  boekjaren, en de industrie. Keuzelijst en sortering zitten achter één knop “Filter en
+  boekjaren, en de industrie. Ook signalen en de beslissing met haar eigen link blijven
+  zichtbaar. Keuzelijst en sortering zitten achter één knop “Filter en
   sorteer”; een regel eronder zegt wat nu geldt. Er schuift niets opzij.
 - **Wat blijft.** De voetregel, Herkomst per aandeel, de standen per veld, het venster achter ⋮
   en de toegankelijke namen. Openen leest alleen opgeslagen uitkomsten.
 
 ## Bronproef
 
-Opgeslagen standen van 28 december 2026: dertien aandelen, zeven industrieën met een bekende
-sector, geen actieve beslissing. Twee sectoren hebben meer dan één industrie in de lijst.
+Op 28 december 2026 staan er dertien aandelen zonder actieve beslissing in Mijn aandelen.
+Twee sectoren hebben meer dan één industrie in de lijst.
 
 De keuzelijst telt daarmee twaalf keuzes, in deze volgorde: Alle sectoren, Communication
 Services, Entertainment, Interactive Media & Services, Consumer Discretionary, Distributors,
@@ -124,16 +133,24 @@ Semiconductor Equipment” en “2022–2026 · met voorbehoud”.
    opent. Ga terug: de zoekterm staat er nog. Druk op Escape: alle dertien staan er weer.
 3. Kies Per sector en typ “ne”. Ik zie drie sectoren met vier aandelen; Netflix heeft het etiket
    “Enter”. Wis de zoekterm en typ “tesla”: ik lees “Geen aandeel met “tesla” in Mijn aandelen.”
-   De tweede knop opent Aandeel toevoegen met “tesla” ingevuld.
+   Ga met Tab naar de tweede knop en druk op Enter. Aandeel toevoegen opent met “tesla” ingevuld.
+   Escape sluit het venster. “tesla” staat nog in Mijn aandelen. Wis de term.
 4. Kies Lijst en klik op de kop Gem. rendement. De volgorde en de groepen zijn die van de
    bronproef. Klik nogmaals: Sligro staat nu bovenaan, Bank of America en Alibaba blijven
    onderaan in hun groep. Klik op de kop Koers: er gebeurt niets.
 5. Open de keuzelijst. Zij noemt de twaalf keuzes van de bronproef. Kies Energy: ik zie Shell en
-   TotalEnergies en de teller zegt “2 van 13”. Kies Entertainment: ik zie Netflix en Walt Disney.
+   TotalEnergies en de teller zegt “2 van 13”. Typ “netflix”. Ik lees dat er in Energy geen
+   treffer is. Kies “Alle sectoren”. Met dezelfde term zie ik alleen Netflix. Wis de term en
+   kies Entertainment. Ik zie Netflix en Walt Disney. Kies weer “Alle sectoren”.
 6. Leg in een geïsoleerde kopie bij Shell een beslissing vast die buiten de grens valt en bij
-   Netflix een nieuwe beslissing. Bij Shell staat de keuze met “buiten je grens” in een omrand
-   vlak; een klik opent Beslissing. Bij Netflix staat alleen de keuze. Klik op de kop
-   Beslissing: Shell staat bovenaan, de aandelen zonder beslissing onderaan.
+   Netflix een nieuwe beslissing. Sorteer op Beslissing. Shell staat bovenaan, de aandelen
+   zonder beslissing onderaan. Bij Shell zie ik in een omrand vlak de keuze en evenveel jaren
+   buiten de grens als bij Per sector. Bij Netflix staat alleen de keuze. De link bij de
+   beslissing van Shell opent Beslissing. Ga terug naar de lijst.
 7. Sorteer op rendement en laad de pagina opnieuw. De lijst staat er nog, op rendement.
-8. Herhaal stap 1, 2 en 5 op 390 px breed. Elke rij is een blok, de keuzelijst zit achter
-   “Filter en sorteer”, het zoekveld toont geen “/” en niets schuift opzij.
+8. Open Lijst op 390 px breed en sorteer op naam via “Filter en sorteer”. Ik kan alle dertien blokken
+   bekijken zonder zijwaarts te schuiven. Bij Alibaba zie ik het signaal over het mislukte
+   ophalen. Tik in het zoekveld zonder “/”-hint en typ “al”. Controleer de teller en vier
+   treffers uit stap 2. Tik op Alibaba, ga terug en wis de bewaarde term. Herhaal stap 5 via
+   “Filter en sorteer”. Sorteer daar op Beslissing en controleer de volgorde, de tekst en
+   de link uit stap 6.
