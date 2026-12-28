@@ -321,6 +321,21 @@ def _winstbelasting(bron, belasting):
     belasting["herkomst"] = {"bedrag": _bedrag(bron, *keuze)}
 
 
+def _winstposten(bron, posten):
+    if "referentie" not in posten:
+        return
+    referentie, periode, herkomst = posten["referentie"], (posten["start"], posten["datum"], posten["valuta"]), {}
+    for veld in ("deelnemingen", "rente"):
+        if "reden" in (post := posten[veld]):
+            herkomst[veld] = {"reden": post["reden"], "feiten": []}
+            continue
+        keuze = {"termen": [[tag, teken, {"waarde": waarde}] for tag, teken, waarde in post["posten"]], "uitleg": post.get("uitleg"),
+                 "strategie": "som_van_posten" if len(post["posten"]) > 1 else None,
+                 "niet_gebruikt": [[tag, 0, {"waarde": waarde}] for tag, waarde in post.get("onbewezen", {}).items()]}
+        herkomst[veld] = _bedrag(bron, keuze, referentie, bron.bekend.get(referentie), periode)
+    posten["herkomst"] = herkomst
+
+
 def _deel(bron, deel, stand, publicatie=None):
     """Een afgeleide stand binnen een balansstand: voortgezette activiteiten, segmentactiva of kwartaal."""
     if not isinstance(deel, dict):
@@ -424,6 +439,8 @@ def vul_aan(jaren, bron):
             _kas(bron, rij["kas"])
         if "winstbelasting" in rij:
             _winstbelasting(bron, rij["winstbelasting"])
+        if "winstposten" in rij:
+            _winstposten(bron, rij["winstposten"])
     # Een stand die alleen in een opgave voorkomt, wordt niet getoond en houdt geen tussenstap.
     for rij in jaren:
         for opgave in rij.get("opgaven", ()):

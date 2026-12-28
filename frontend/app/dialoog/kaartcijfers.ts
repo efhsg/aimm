@@ -53,7 +53,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
         punten.some(p => p.basis_onzeker) && ONZEKER)];
     });
   },
-  winstbrug: ({ analyse, periode }) => brugcijfers(analyse, periode),
+  winstbrug: ({ analyse }) => brugcijfers(analyse),
   aandeelhouder({ analyse, periode }) {
     const p = analyse?.kapitaalallocatie?.perioden[periode];
     const keten = p?.keten;

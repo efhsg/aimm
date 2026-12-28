@@ -124,7 +124,7 @@ def termen(paren):
 
 
 def afgeleid(invoer, rol, bedrag, onderbouwing, strategie, berekening, tegenproef, uitsplitsing=False):
-    """Een afgeleid bedrag met de termen van de berekening en van de tegenproef.
+    """Een afgeleid bedrag met de termen van de berekening en van de tegenproef; die begint bij de winst waarvan zij uitgaat.
 
     Een groepsstaat waarin de brutowinst precies goederenomzet min goederenkostprijs is, bevestigt
     goederenomzet als volledige omzet. Een dubbele berekening tot de nettowinst bevestigt de contractomzet.

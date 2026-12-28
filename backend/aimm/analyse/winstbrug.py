@@ -1,38 +1,56 @@
-"""Waardoor de groepswinst van het bedrijfsresultaat verschilt: de winstbelasting en wat daarnaast overblijft.
+"""De winst als stroom: wat er tussen bedrijfsresultaat en groepswinst bij komt en af gaat, per boekjaar.
 
-Elk bedrag is een bijdrage aan de winst: een belastinglast telt negatief, een bate positief. Het saldo van rente, deelnemingen en
-overige posten is een berekend verschil. Het blijft open als geen publicatie de drie andere bedragen samen bevestigt, zodat een
-herziening niet als overige post telt.
+Elk bedrag is een bijdrage aan de winst: een last telt negatief, een bate positief. Deelnemingen en rente komen uit de publicatie die
+bedrijfsresultaat, winstbelasting en groepswinst samen bevestigt; Overig is de berekende rest, zodat de stroom sluit. Zonder zo'n
+publicatie blijft het jaar open, zodat een herziening niet als overige post telt.
 """
 
 from decimal import Decimal
 
-from .groei import gemiste_jaren, groepswinstpunt, onvergelijkbaar, open_bedrag, resultaatpunt, vergelijk
+from .groei import gemiste_jaren, groepswinstpunt, open_bedrag, resultaatpunt
 from .herkomst import formule
+from .vergelijking import weken
 
-_SALDO = formule("Groepswinst + winstbelasting volgens het verslag − bedrijfsresultaat", ("Groepswinst", ["kas", "groepswinst"]),
-                 ("Winstbelasting", ["winstbelasting", "bedrag"]), ("Bedrijfsresultaat", ["resultaat"]))
-_POSTEN = ("resultaat", "saldo", "belasting", "groepswinst")
+# Per uitsplitsing: de naam in de berekening en waar haar herkomst staat.
+_UITSPLITSINGEN = {"deelnemingen": ("deelnemingen", ["winstposten", "deelnemingen"]), "rente": ("rente", ["winstposten", "rente"])}
+_HOOFD = "resultaat", "belasting", "groepswinst"
 
 
 def winstbrug(jaren, groei, onbereikbaar):
-    """Leg per jaar de vier bedragen vast en vergelijk per periode begin- en eindjaar van de groei."""
+    """Leg per jaar de stroom vast, en per periode waarin haar jaren verschillen."""
     if groei is None:
         return None
     gemist = gemiste_jaren(onbereikbaar)
-    per_jaar = {rij["jaar"]: _jaar(rij, gemist) for rij in jaren}
     for rij in jaren:
-        punten = per_jaar[rij["jaar"]]
-        saldo = {"reden": punten["saldo"]["reden"], "feiten": []} if "reden" in punten["saldo"] else dict(_SALDO)
-        # De afronding dient alleen de vergelijking.
-        rij["winstbrug"] = {**{veld: {k: v for k, v in punt.items() if k != "afronding"} for veld, punt in punten.items()},
-                            "herkomst": {"saldo": saldo}}
-    return {"perioden": {n: _periode(periode, per_jaar) for n, periode in groei["perioden"].items()}}
+        rij["winstbrug"] = _jaar(rij, gemist)
+    return {"perioden": {n: _verschillen(jaren[-int(n):]) for n in groei["perioden"]}}
 
 
 def _jaar(rij, gemist):
     punten = {"resultaat": resultaatpunt(rij, gemist), "belasting": _belasting(rij, gemist), "groepswinst": groepswinstpunt(rij, gemist)}
-    return {**punten, "saldo": _saldo(rij, punten)}
+    # De afronding dient alleen de vergelijking van de groei.
+    punten = {veld: {k: v for k, v in punt.items() if k != "afronding"} for veld, punt in punten.items()}
+    posten = rij.get("winstposten", {})
+    if redenen := dict.fromkeys(p["reden"] for p in (*punten.values(), posten) if "reden" in p):
+        open_ = {"reden": " ".join(redenen)}
+        return {**punten, **{veld: open_ for veld in (*_UITSPLITSINGEN, "overig", "per_100")},
+                "herkomst": {"overig": {**open_, "feiten": []}}}
+    for veld in _UITSPLITSINGEN:
+        punten[veld] = _uitsplitsing(posten[veld], posten["valuta"])
+    resultaat, belasting, winst = (Decimal(punten[veld]["bedrag"]) for veld in _HOOFD)
+    apart = [veld for veld in _UITSPLITSINGEN if "bedrag" in punten[veld]]
+    rest = winst - resultaat - belasting - sum(Decimal(punten[veld]["bedrag"]) for veld in apart)
+    afgeleid = {"afgeleid": True} if "afgeleid" in (punten["resultaat"]["status"], punten["groepswinst"]["status"]) else {}
+    punten["overig"] = {"bedrag": str(rest), "valuta": posten["valuta"], "status": "berekend", **afgeleid}
+    per_100 = {"verlies": True} if min(resultaat, winst) <= 0 else {
+        "waarde": str(100 * winst / resultaat), "status": punten["resultaat"]["status"]}
+    namen = {veld: _UITSPLITSINGEN[veld] for veld in apart}
+    return {**punten, "per_100": per_100, "herkomst": {
+        "overig": formule("Groepswinst − bedrijfsresultaat" + "".join(f" − {naam}" for naam, _ in namen.values())
+                          + " − winstbelasting, elk als bijdrage aan de winst: een last telt negatief", ("Groepswinst", ["kas", "groepswinst"]),
+                          ("Bedrijfsresultaat", ["resultaat"]), *((naam.capitalize(), pad) for naam, pad in namen.values()),
+                          ("Winstbelasting", ["winstbelasting", "bedrag"])),
+        "per_100": formule("100 × groepswinst / bedrijfsresultaat", ("Groepswinst", ["kas", "groepswinst"]), ("Bedrijfsresultaat", ["resultaat"]))}}
 
 
 def _belasting(rij, gemist):
@@ -43,36 +61,23 @@ def _belasting(rij, gemist):
             "status": "gerapporteerd"}
 
 
-def _saldo(rij, punten):
-    if redenen := dict.fromkeys(p["reden"] for p in punten.values() if "reden" in p):
-        return {"reden": " ".join(redenen)}
-    if len({(p["valuta"], p["start"], p["datum"]) for p in punten.values()}) > 1:
-        return {"reden": "Bedrijfsresultaat, winstbelasting en groepswinst betreffen niet dezelfde periode en valuta."}
-    bronnen = (rij.get("bronnen", {}).get("resultaat"), rij["winstbelasting"]["bronnen"], rij["kas"].get("winst_bevestigd"))
-    if not set.intersection(*(set(b or ()) for b in bronnen)):
-        return {"reden": "Geen publicatie bevestigt bedrijfsresultaat, winstbelasting en groepswinst samen."}
-    resultaat, belasting, winst = (Decimal(punten[k]["bedrag"]) for k in ("resultaat", "belasting", "groepswinst"))
-    afgeleid = any(p["status"] == "afgeleid" for p in punten.values())
-    return {"bedrag": str(winst - belasting - resultaat), "valuta": punten["resultaat"]["valuta"], "status": "berekend",
-            **({"afgeleid": True} if afgeleid else {})}
+def _uitsplitsing(post, valuta):
+    """Een apart bewezen post. `minstens`: ernaast staat een last die ook rente kan zijn."""
+    if "reden" in post:
+        return {"reden": post["reden"]}
+    return {"bedrag": post["bedrag"], "valuta": valuta, "status": "opgeteld" if len(post["posten"]) > 1 else "gerapporteerd",
+            **{k: post[k] for k in ("soort", "uitleg") if k in post}, **({"minstens": True} if "onbewezen" in post else {})}
 
 
-def _periode(groei, per_jaar):
-    van, tot = groei.get("van"), groei.get("tot")
-    uit = {k: groei[k] for k in ("van", "tot") if k in groei}
-    if van is None or van == tot:
-        return {**uit, "reden": groei["reden"]}
-    begin, eind = per_jaar[van], per_jaar[tot]
-    # De lengte van de boekjaren en de vaststelling van het bedrijfsresultaat blijven een voorbehoud, ook als de vergelijking openblijft.
-    uit.update({k: v for k, v in vergelijk(van, begin["resultaat"], tot, eind["resultaat"], "resultaat").items()
-                if k in ("lengte", "vaststelling")})
-    if redenen := {jaar: p["saldo"]["reden"] for jaar, p in ((van, begin), (tot, eind)) if "reden" in p["saldo"]}:
-        return {**uit, "reden": f"Het saldo van {' en '.join(map(str, redenen))} staat niet vast."}
-    if reden := onvergelijkbaar(van, begin["groepswinst"], eind["groepswinst"]):
-        return {**uit, "reden": f"Groepswinst {tot}: {reden[0].lower()}{reden[1:]}"}
-    verandering = {k: Decimal(eind[k]["bedrag"]) - Decimal(begin[k]["bedrag"]) for k in _POSTEN}
-    verschil = verandering["groepswinst"] - verandering["resultaat"]
-    # Alleen wat in de richting van het verschil werkt, kan de oorzaak zijn.
-    mee = {k: abs(verandering[k]) for k in ("saldo", "belasting") if verandering[k] * verschil > 0}
-    return {**uit, "verandering": {k: str(v) for k, v in verandering.items()}, "verschil": str(verschil),
-            "oorzaken": [k for k, v in mee.items() if v == max(mee.values())], "enige": len(mee) == 1}
+def _verschillen(jaren):
+    """Waarin de bevestigde jaren van een periode verschillen: de lengte van het boekjaar en hoe het bedrijfsresultaat is vastgesteld."""
+    bekend = [rij for rij in jaren if "bedrag" in rij["winstbrug"]["overig"]]
+    per = {"weken": lambda punt: str(weken(punt)), "vaststelling": lambda punt: punt["status"]}
+    uit = {}
+    for naam, kenmerk in per.items():
+        groepen = {}
+        for rij in bekend:
+            groepen.setdefault(kenmerk(rij["winstbrug"]["resultaat"]), []).append(rij["jaar"])
+        if len(groepen) > 1:
+            uit[naam] = groepen
+    return uit

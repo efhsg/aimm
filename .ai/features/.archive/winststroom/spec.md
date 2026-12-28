@@ -1,6 +1,6 @@
 # De winst als stroom
 
-**Status:** accepted · vervangt het beeld van [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md) op de [roadmap](../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
+**Status:** accepted · vervangt het beeld van [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../van-bedrijfsresultaat-naar-groepswinst/spec.md) op de [roadmap](../../../../docs/roadmap.md#hoe-houdbaar-is-de-verdienkracht)
 
 ## Resultaat
 
@@ -18,7 +18,7 @@ jaar. Bij elk jaar staat dat getal, zodat ik de jaren vergelijk zonder vijf graf
 
 Het [ontwerp](https://claude.ai/artifact/CAKcFyEyF1c8LNPwz7hALT#artboard-VanNaar) staat
 op het canvas, artboard *D · De stroom*, met de cijfers van Shell. Volg de
-[huisstijl](../../../docs/ontwerp/design.md); de stroom is daar een nieuwe vorm.
+[huisstijl](../../../../docs/ontwerp/design.md); de stroom is daar een nieuwe vorm.
 
 ## Wat ik zie
 
@@ -48,7 +48,7 @@ op het canvas, artboard *D · De stroom*, met de cijfers van Shell. Volg de
 
 ## Afspraken
 
-- **Dezelfde publicatie.** Zoals in de [bestaande analyse](../../../backend/aimm/analyse/winstbrug.py)
+- **Dezelfde publicatie.** Zoals in de [bestaande analyse](../../../../backend/aimm/analyse/winstbrug.py)
   blijft een jaar *open* met de reden als geen publicatie bedrijfsresultaat,
   winstbelasting en groepswinst samen bevestigt voor dezelfde periode en valuta.
   Dan is er geen stroom of getal per 100.
@@ -66,8 +66,8 @@ op het canvas, artboard *D · De stroom*, met de cijfers van Shell. Volg de
   rentesoort waarvan plaats en teken bewezen zijn.
   1. *Deelnemingen* alleen als rechtstreeks gerapporteerde standaardpost: `ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod`
      onder IFRS, `us-gaap:IncomeLossFromEquityMethodInvestments` onder US GAAP. Beide
-     staan al in de [koppeltabellen](../../../backend/aimm/normalisatie/tabellen).
-  2. *Rentelasten* volgen de bestaande [rentekeuze per publicatie](../../../backend/aimm/normalisatie/ondernemingen/rentelast.py).
+     staan al in de [koppeltabellen](../../../../backend/aimm/normalisatie/tabellen).
+  2. *Rentelasten* volgen de bestaande [rentekeuze per publicatie](../../../../backend/aimm/normalisatie/ondernemingen/rentelast.py).
      Eerst brutorente, anders de totale *Financieringslasten* onder die naam.
      Betaalde rente uit het kasstroomoverzicht en een saldo van lasten en baten
      tellen niet mee. Vermeld een optelsom van gerapporteerde posten als zodanig
@@ -111,7 +111,7 @@ broncache, miljoen USD. Het bedrijfsresultaat is het afgeleide bedrag dat AIMM n
 | Per 100 bedrijfsresultaat | 93 | 68 | 64 | 55 | 66 |
 
 De stroom sluit in elk jaar. Overig valt bij Shell samen met de eigen post
-*Interest and other income* en bevat dus ook de rentebaten. De [tegenproef voor Shell](../.archive/09g-bedrijfsresultaat/spec.md)
+*Interest and other income* en bevat dus ook de rentebaten. De [tegenproef voor Shell](../09g-bedrijfsresultaat/spec.md)
 laat voor 2025 zien welke posten buiten het bedrijfsresultaat vallen.
 Van 29.756 vóór belasting kom je met +4.671 −1.618 −5.227 op 27.582.
 De stroom volgt de omgekeerde richting.
@@ -125,9 +125,9 @@ kaart, lijkt de groepswinst achter te blijven.
 
 - Deelnemingen als standaardpost bij tien van de negentien ondernemingen in het
   ondernemingsmodel. Bij de andere negen is er geen eigen stroom.
-- [Ford 2025](../.archive/09k-gemelde-posten-gebruiken/spec.md) heeft een
+- [Ford 2025](../09k-gemelde-posten-gebruiken/spec.md) heeft een
   bedrijfsresultaat van −9.169 miljoen USD en dus geen stroom.
-- [Disney 2025](../.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md) heeft
+- [Disney 2025](../van-bedrijfsresultaat-naar-groepswinst/spec.md) heeft
   13.013 bedrijfsresultaat en 13.431 groepswinst, met een belastingbate van 1.428
   miljoen USD. De rentelast staat in de bron met een min.
 - Bij NextEra, Air Liquide, LVMH, TotalEnergies en Nike vond de telling geen

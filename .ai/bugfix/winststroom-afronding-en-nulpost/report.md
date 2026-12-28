@@ -2,7 +2,7 @@
 
 ## Symptoom en bronproef
 
-Twee bevindingen uit de review van [De winst als stroom](../../features/winststroom/spec.md),
+Twee bevindingen uit de review van [De winst als stroom](../../features/.archive/winststroom/spec.md),
 AIMM #277 op 28 december 2026 (R1-F1 en R1-F2). Beide zijn door de reviewer gemeld op de
 leveringen uit de gedeelde broncache; ze zijn niet opnieuw nagerekend.
 

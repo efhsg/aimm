@@ -1,26 +1,27 @@
-/* Van bedrijfsresultaat naar groepswinst: per bedrag twee jaren op één schaal. Een min is altijd gearceerd, zodat hij ook zonder kleur te zien is. */
-.legenda { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--text-2); font-size: var(--fs-2); }
-.vak { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+/* Van bedrijfsresultaat naar groepswinst als stroom. Wat eraf gaat is altijd gearceerd, zodat het ook zonder kleur te zien is. */
+.kern { font-size: var(--fs-4); }
+.noot { max-width: 960px; color: var(--text-2); font-size: var(--fs-2); }
 
-.brug { --jaar: 2.75rem; --label: 6.5rem; max-width: 960px; margin: var(--s2) 0 var(--s4); padding: 0; list-style: none; }
-.brug > li { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 0 var(--s4); }
-.brug > li > div:first-child { padding: var(--s2) 0; }
-.brug > li > div:first-child small { display: block; }
-/* De uitkomst staat onder een streep, als som van de drie erboven. */
-.brug > li:last-child { border-top: 1px solid var(--border-strong); }
+.stroom { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 9.5rem; gap: var(--s3); max-width: 960px; margin: var(--s4) 0; }
+.stroom > div { min-width: 0; overflow: hidden; }
+.stroom svg { display: block; }
+.stroom ul { position: relative; margin: 0; padding: 0; list-style: none; }
+.stroom li { position: absolute; left: 0; right: 0; margin: 0; line-height: 1.3; transform: translateY(-50%); }
+.stroom li > * { display: block; }
+.stroom .links { text-align: right; }
 
-.sporen { position: relative; padding: var(--s2) 0; }
-.nul { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border-strong); }
-.regel { display: grid; grid-template-columns: var(--jaar) minmax(0, 1fr); align-items: center; padding-right: var(--label); }
-.regel > small { color: var(--text-2); }
-.spoor { position: relative; height: 22px; }
-.staaf { position: absolute; top: 4px; height: 14px; min-width: 2px; }
-.staaf, .vak { background-color: var(--border-strong); }
-.staaf.eind, .vak.eind { background-color: var(--brand); }
-.staaf.min, .vak.min { background-image: repeating-linear-gradient(135deg, transparent 0 2px, var(--surface) 2px 5px); outline: 1px solid var(--text); outline-offset: -1px; }
-.label { position: absolute; top: 0; margin-left: 6px; line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.door { fill: var(--brand); }
+.erbij { fill: var(--border-strong); }
+.eraf { stroke: var(--text-2); }
+.grond { fill: var(--surface); }
+.streep { fill: var(--border-strong); }
 
-@media (max-width: 800px) {
-  .brug > li { grid-template-columns: minmax(0, 1fr); }
-  .brug > li > div:first-child { padding-bottom: 0; }
+.jaren { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s4); font-variant-numeric: tabular-nums; }
+
+/* Een telefoon houdt de namen heel en geeft de rest aan de stroom. */
+@media (max-width: 600px) {
+  .stroom { grid-template-columns: 6.1rem minmax(0, 1fr) 6.75rem; gap: 6px; }
+  .stroom li { font-size: var(--fs-1); }
+  .stroom li strong { font-size: var(--fs-2); }
+  .jaren button { padding: 0 var(--s3); }
 }
