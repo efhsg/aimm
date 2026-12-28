@@ -2,7 +2,7 @@
 
 ## Symptoom en bronproef
 
-Live app op 28 december 2026, na [Mijn aandelen: zoeken en lijst](../../features/.archive/mijn-aandelen-lijst/spec.md),
+Live app op 28 december 2026, na [Mijn aandelen: zoeken en lijst](../../../features/.archive/mijn-aandelen-lijst/spec.md),
 op 1280 × 800 in de weergave Lijst met twaalf aandelen.
 
 Typ “al” in het zoekveld. Alphabet is de bovenste treffer en krijgt het etiket “Enter”.
@@ -123,3 +123,49 @@ Onder een tussenkop (sorteren op rendement, “bank”) geldt hetzelfde. In het 
 is het etiket leesbaar. `scripts/check.sh` slaagt (483 tests); `scripts/architectuur.sh` meldt geen schendingen.
 
 **Grens.** Het etiket staat dicht op de naam, want meer witruimte is er binnen een rij van 44 px niet.
+
+<!-- promptmanager-loop-run-trace run=862 -->
+### Runspoor AIMM #267
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #267 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #267
+- Keten: `Bugfix`
+- Branch: `delivery/run-862-rij-verspringt-bij-etiket-enter` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `f582f4a8e5a5`, spec `0722138c1f36`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 16:54:43 na een positieve acceptatieproef (item #14773).
+- Releasecommit: `3f68c032843b`
+- Mergecommit: `6344ced4d138`
+- Gedeployde commit: `6344ced4d138`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f582f4a8e5a5`, spec `0722138c1f36`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f582f4a8e5a5`, spec `0722138c1f36`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f582f4a8e5a5`, spec `0722138c1f36`
+- Eerdere controlerondes: 1
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `710a75dc9b43`, spec `0722138c1f36`, bevindingen: 1
+  - hoog: Bij 1280 × 800 en zoekterm ‘al’ valt de bovenste helft van het etiket door de negatieve verschuiving en pointer-events: none over de sorteerknop Aandeel, waardoor een klik 4 px onder de bovenrand de volgorde omkeert en Enter vervolgens TotalEnergies opent in plaats van Alphabet.
+  - Tegelijk met de controles (item #14761): controles green in 178 s, review in 79 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `f582f4a8e5a5`, spec `0722138c1f36`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14768): controles green in 184 s, review in 72 s
+
+#### Acceptatieproeven
+
+- Versie `3f68c032843b`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
