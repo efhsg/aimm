@@ -80,7 +80,7 @@ def _weeg(w, aandeel, splitsingen):
               "voor": _verslag(voor, eerst, jaar), "na": _verslag(na, later, jaar)}
     if not gelijk:
         return {**bewijs, "reden": {"soort": "winst" if winsten.verschilt(paren) else "afronding"}}
-    if "lijst" not in splitsingen or splitsingen["tot"] < dag:
+    if "reden" in splitsingen or splitsingen["tot"] < dag:
         return {**bewijs, "reden": {"soort": "splitsingshistorie"}}
     if bij:
         return {**bewijs, "reden": {"soort": "splitsing", **{k: bij[-1][k] for k in ("datum", "nieuw", "oud")}}}

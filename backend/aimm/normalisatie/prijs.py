@@ -4,7 +4,7 @@ Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen
 """
 
 from bisect import bisect_left
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
@@ -46,14 +46,9 @@ def _wisselbron(paar):
 
 
 def loopt_achter(bron, bestanden):
-    """Of dit een splitsings- of dividendreeks is die vóór het koersbestand is opgevraagd. Een koers van daarna, hoe kort ook, kan een
-    splitsing of dividend van dezelfde dag al bevatten die de reeks nog niet noemt."""
-    return bron in (SPLITSINGEN, _EERDERE_SPLITSINGEN, DIVIDEND) and KOERS in bestanden and bestanden[bron].opgehaald_op < bestanden[KOERS].opgehaald_op
-
-
-def _dekt_tot(bron, bestanden):
-    """De laatste dag die de reeks bevestigt: de dag van ophalen, of de dag ervoor als zij achterloopt op de koers."""
-    return (bestanden[bron].opgehaald_op.date() - timedelta(days=loopt_achter(bron, bestanden))).isoformat()
+    """Of dit een splitsings- of dividendreeks is die vóór het koersbestand is opgevraagd. Een later koersbestand kan voor elke dag, ook een
+    eerdere handelsdag, een splitsing of dividend verwerken die de reeks nog niet noemt. De reeks bevestigt dan geen enkele dag."""
+    return bron in (SPLITSINGEN, _EERDERE_SPLITSINGEN, DIVIDEND) and {KOERS, bron} <= bestanden.keys() and bestanden[bron].opgehaald_op < bestanden[KOERS].opgehaald_op
 
 
 def onvolledig(bron, bestanden, vandaag):
@@ -114,8 +109,9 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
-            "reeks": verloop, "dividend": {**_dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
-                                          **({"tot": _dekt_tot(DIVIDEND, bestanden)} if DIVIDEND in bestanden else {})},
+            "reeks": verloop, "dividend": {"reden": "De dividendreeks is ouder dan de koers en kan een dividend missen.",
+                                          "opgehaald_op": bestanden[DIVIDEND].opgehaald_op.isoformat()} if loopt_achter(DIVIDEND, bestanden)
+            else _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "jaarwinsten": jaarwinsten, "wisselkoersen": _dagwisselkoersen(jaarwinsten, verloop["punten"], hoofd, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
@@ -180,8 +176,10 @@ def _splitsingen(bestanden, dagen):
     lijst = [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
              for datum, nieuw, oud in dict.fromkeys(splitsingen(bestand.inhoud)) if nieuw != oud]
     exdagen = {d[0] for d in (DIVIDEND in bestanden and _leesbaar(bestanden[DIVIDEND])) or ()}
-    return {"vanaf": vanaf, "tot": _dekt_tot(bron, bestanden), "opgehaald_op": bestand.opgehaald_op.isoformat(),
-            "lijst": koersreeks.overgangen(dagen, lijst, exdagen)}
+    # Wat de lijst noemt, blijft bekend; wat zij dekt, staat alleen vast als zij niet achterloopt.
+    dekking = ({"reden": "De splitsingshistorie is ouder dan de koers en kan een splitsing missen."} if loopt_achter(bron, bestanden)
+               else {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat()})
+    return {**dekking, "opgehaald_op": bestand.opgehaald_op.isoformat(), "lijst": koersreeks.overgangen(dagen, lijst, exdagen)}
 
 
 def _dividend(bestand, punten, splits, dagen):

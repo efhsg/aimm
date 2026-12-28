@@ -24,12 +24,13 @@ oudste is opgehaald. Een koers die niet lukt, houdt haar oude waarde met een sig
 ## Herstel: alleen wat na de koers is opgevraagd, bevestigt haar
 
 De aanname die niet houdt: nabijheid in tijd bewijst dat een splitsings- of dividendreeks bij het koersbestand hoort. Eerst was dat “dezelfde dag”,
-daarna “hoogstens een uur verschil”. Die aanname besliste op twee plekken: tot welke dag de reeks bevestigt, en of zij opnieuw aan de beurt is. Op
+daarna “hoogstens een uur verschil”, en ten slotte “de dag vóór het ophalen staat altijd vast”. Ook dat laatste klopt niet: een later koersbestand
+kan een vertraagde of gecorrigeerde slotkoers van een eerdere handelsdag bevatten. De bevestiging gaat over het koersbestand, niet over een kalenderdag. Op
 `main` bleef zij verborgen, omdat Prijs koers en reeksen altijd in dezelfde ronde opvroeg.
 
 - **Bewijs.** `loopt_achter` in [prijs.py](../../../../backend/aimm/normalisatie/prijs.py) vergelijkt alleen de volgorde. Is de reeks vóór de koers
-  opgevraagd, dan bevestigt zij haar ophaaldag niet. De bestaande analyseregel laat koers / winst, beurswaarde en rendement met dividend dan open,
-  in Prijs en in de vergelijking. Een koers van een eerdere dag blijft bevestigd.
+  opgevraagd, dan bevestigt zij geen enkele dag en geeft normalisatie de reden mee. Koers / winst, het gemiddelde, beurswaarde en de verandering met
+  dividend blijven dan open, in Prijs en in de vergelijking. De koers zelf blijft staan en splitsingen die de historie al noemt, blijven bekend.
 - **Opnieuw ophalen.** Een reeks die achterloopt is bij de volgende gelegenheid aan de beurt, zonder wachttijd. Het uur geldt alleen nog voor een
   koers of wisselkoers waarin de nieuwste dag ontbreekt.
 - **Volgorde.** `_haal_prijsbronnen` haalt eerst de koers en beslist daarna wat nog nodig is. Een gewone ronde bevestigt zichzelf dus altijd.
@@ -60,11 +61,13 @@ Herhaling van de reviewproeven. Nike met echte bestanden, een nagebootste splits
 
 | Proef | Uitkomst |
 |---|---|
-| 1. Historie drie uur ouder, nieuwe koers, aanvulling mislukt | Koers 16,65 USD direct; koers / winst open: de historie “loopt tot 27 december 2026 en reikt niet tot 28 december 2026” |
+| 1. Historie drie uur ouder, nieuwe koers, aanvulling mislukt | Koers 16,65 USD direct; koers / winst open: “De splitsingshistorie is ouder dan de koers en kan een splitsing missen.” Verandering met dividend open: “De dividendreeks is ouder dan de koers en kan een dividend missen.” |
 | 1. Vijf minuten later opnieuw openen | Geen koersopvraag, wel splitsingen en dividend; “Het aandeel is gesplitst op 28 december 2026 (2 voor 1).” |
 | 2. Koersopvraag mislukt, historie komt binnen | Koers van 24 december blijft, koers / winst blijft 15,9 |
 | 2. Koers volgt na veertig minuten, aanvulling mislukt | Koers / winst open met dezelfde reden |
 | 2. Twee uur later opnieuw openen | Splitsingen opnieuw gevraagd; de reden noemt de splitsing |
+| 3. Als 2, maar de late koers is een gehalveerde slotkoers van de vorige handelsdag, 24 december | Koers 16,65 USD van 24 december; koers / winst en dividend open met dezelfde redenen, geen 7,96× |
+| 3. Twee uur later opnieuw openen | “Het aandeel is gesplitst op 24 december 2026 (2 voor 1).” Dividend weer beschikbaar |
 | Gewone ronde van Prijs | Koers / winst 15,852, gelijk aan de eerste bouw |
 
 Uit de vorige herstelronde, ongewijzigde schermcode:
@@ -75,10 +78,12 @@ Uit de vorige herstelronde, ongewijzigde schermcode:
 | Zoeken op “alphabet”, terwijl Nike mislukte | Alleen de dag en het tijdstip van Alphabet, zonder Nikes melding; de rendementsvoetregel blijft gelijk |
 
 `test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar` bewaakt dit voor splitsingen en dividend: een mislukte koers, een koers veertig
-minuten later met mislukte aanvulling, herstel een minuut daarna en een gewone ronde van Prijs. Een gemiste splitsing is op het scherm niet te zien.
+minuten later die niet verder reikt dan de vorige handelsdag, met mislukte aanvulling, herstel een minuut daarna en een gewone ronde van Prijs. Een gemiste splitsing is op het scherm niet te zien.
 
 ## Grenzen
 
+- Zolang de splitsingshistorie achterloopt, kan de koerslijn in Prijs veel korter zijn; in de proeven begon zij pas bij de laatste koers. Na een
+  geslaagde aanvulling loopt zij weer vanaf 1989.
 - Prijs vraagt de koers nu vóór de andere bronnen op en niet meer tegelijk. Dat kost één opvraag bij EODHD extra wachttijd.
 - Meldt EODHD een splitsing nog niet in een historie van na de koers, dan ziet AIMM haar pas bij de volgende verversing, zoals vóór deze stap.
 - De proef had vijf aandelen, niet de twaalf van de live lijst. Toevoegen via Zoeken is niet apart gespeeld; een notering zonder koers wel.

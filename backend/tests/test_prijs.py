@@ -129,7 +129,7 @@ def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatc
             return klok[0].astimezone(tz)
 
     def koersen():
-        return [{"date": dag, "close": 44} for dag in ("2026-10-01", "2026-12-21", "2026-12-22", "2026-12-23") if dag <= klok[0].date().isoformat()]
+        return [{"date": dag, "close": 44} for dag in ("2026-10-01", "2026-12-21", "2026-12-22", "2026-12-23") if dag < klok[0].date().isoformat()]
 
     def haal(soort, _):
         if soort in mislukt:
@@ -140,8 +140,8 @@ def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatc
     def bevestigd():
         with app.verbinding() as db:
             gegevens = Prijzen(db).gegevens(id, "SHELL.AS")
-        dag = gegevens["koers"]["datum"]
-        return [_basis(gegevens["splitsingen"], "2026-03-12", "2026-03-18", "de publicatie", dag)[0] is not None, gegevens["dividend"]["tot"] >= dag]
+        periode, _ = _basis(gegevens["splitsingen"], "2026-03-12", "2026-03-18", "de publicatie", gegevens["koers"]["datum"])
+        return [periode is not None, "reden" not in gegevens["dividend"]]
 
     def open_lijst(moment, *fout):
         klok[0] = moment
@@ -165,7 +165,8 @@ def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatc
                     Prijzen(db).bewaar_bron(id, "SHELL.AS", bron, bestand(inhoud))
             middag = datetime(2026, 12, 22, 17, tzinfo=UTC)
             ja, nee = [True, True], [False, False]
-            assert open_lijst(middag, "koersen") == ja                                        # de koers van gisteren blijft bevestigd
+            assert open_lijst(middag, "koersen") == ja                                        # het vorige koersbestand blijft bevestigd
+            # Ook als het nieuwe koersbestand niet verder reikt dan de vorige handelsdag.
             assert open_lijst(middag + timedelta(minutes=40), "splitsingen", "dividenden") == nee
             assert open_lijst(middag + timedelta(minutes=41)) == ja                           # zonder wachttijd, ook bij een volledig koersbestand
             klok[0] = middag + timedelta(days=1)

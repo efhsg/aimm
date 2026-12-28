@@ -662,7 +662,7 @@ def _zonder_koers(grens, eind):
 def andere_basis(onzeker, wat="koers en winst"):
     if onzeker["soort"] == "splitsingshistorie":
         return (f"Niet vast te stellen of {wat} op dezelfde aandelenbasis staan. De splitsingshistorie "
-                + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt."))
+                + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt of is ouder dan de koers."))
     if onzeker["soort"] == "vergelijking":
         van, naar = (f"{Decimal(onzeker[k]):.{max(2, -Decimal(onzeker[k]).as_tuple().exponent)}f}".replace(".", ",") for k in ("van", "naar"))
         return (f"Niet vast te stellen op welke aandelenbasis deze winst per aandeel staat. Het jaarverslag over {onzeker['verslag']} noemt "
