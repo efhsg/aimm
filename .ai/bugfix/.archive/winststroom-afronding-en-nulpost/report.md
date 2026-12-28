@@ -2,7 +2,7 @@
 
 ## Symptoom en bronproef
 
-Twee bevindingen uit de review van [De winst als stroom](../../features/.archive/winststroom/spec.md),
+Twee bevindingen uit de review van [De winst als stroom](../../../features/.archive/winststroom/spec.md),
 AIMM #277 op 28 december 2026 (R1-F1 en R1-F2). Beide zijn door de reviewer gemeld op de
 leveringen uit de gedeelde broncache; ze zijn niet opnieuw nagerekend.
 
@@ -31,7 +31,7 @@ zonder band, zodat duidelijk is dat zij vaststaat en niet ontbreekt.
 
 ## Reparatie
 
-**Oorzaken.** Beide zaten alleen in de weergave, in [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx).
+**Oorzaken.** Beide zaten alleen in de weergave, in [winstbrug.tsx](../../../../frontend/app/verdienkracht/winstbrug.tsx).
 De opgeslagen bedragen sluiten in elk bevestigd jaar.
 
 1. De kaart rondt elk bedrag apart af. Een som van afgeronde bedragen is niet altijd het afgeronde totaal,
@@ -44,10 +44,10 @@ De opgeslagen bedragen sluiten in elk bevestigd jaar.
   bedragen als tekst. Het is de bestaande regel en zin van *Hoeveel droeg elke factor bij?*, met dezelfde
   functie `afrondingsverschil`. Geen bedrag is aangepast en er zijn geen extra decimalen.
 - De som gebruikt precies de getoonde waarden. De afrondregel staat daarvoor op één plek: `kort` in
-  [notatie.ts](../../../frontend/app/verdienkracht/notatie.ts), die ook `afgerond` gebruikt.
+  [notatie.ts](../../../../frontend/app/verdienkracht/notatie.ts), die ook `afgerond` gebruikt.
 - Elke post met een vastgesteld bedrag staat in de stroom. Bij nul is er geen band. Winstbelasting en rente staan
   dan rechts, deelnemingen en Overig links. Een post zonder bedrag heeft geen regel, zoals eerst.
-- [design.md](../../../docs/ontwerp/design.md) noemt beide regels bij deze vorm.
+- [design.md](../../../../docs/ontwerp/design.md) noemt beide regels bij deze vorm.
 
 **Bevestiging op de broncache.** Doorgerekend met de code van de werkmap: 153 bevestigde jaren van 20 ondernemingen,
 uit het register en `loop-65`.
@@ -82,3 +82,54 @@ zij zijn niet gewijzigd.
   het valt buiten dit rapport.
 - Op 390 pixels breekt *Financieringslasten* af vóór de laatste letter. De labelbreedte is niet gewijzigd.
 - Er is geen automatische test toegevoegd: het gedrag is zichtbaar op de kaart.
+
+<!-- promptmanager-loop-run-trace run=877 -->
+### Runspoor AIMM #282
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #282 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #282
+- Keten: `Bugfix`
+- Branch: `delivery/run-877-winststroom-afronding-en-nulpost` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `d96fbb595756`, spec `13492a92f265`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 22:48:15 na een positieve acceptatieproef (item #14987).
+- Releasecommit: `eddbb1a89cf6`
+- Mergecommit: `23fe7e0a1a1c`
+- Gedeployde commit: `23fe7e0a1a1c`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d96fbb595756`, spec `13492a92f265`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d96fbb595756`, spec `13492a92f265`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d96fbb595756`, spec `13492a92f265`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `f6f22dac83f8` samengevoegd vóór de review: merge `c0f81087e573`
+- Controles op het samengevoegde resultaat (item #14981): uitkomst green
+- Hoofdbranch `1d00a47bb3c3` samengevoegd na de acceptatie: merge `eddbb1a89cf6`
+- Controles op het samengevoegde resultaat (item #14989): overgenomen van item #14981, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `d96fbb595756`, spec `13492a92f265`, bevindingen: 1
+  - middel: De winstbrug rondt dezelfde bedragen afzonderlijk af voor de labels en de som, waarna afrondingsverschil ze opnieuw formatteert en terugleest als getallen, terwijl ook andere grafieken via afgerond een extra conversie krijgen zonder zichtbaar voordeel of afwijkingen in de 115 gecontroleerde boekjar…
+  - Tegelijk met de controles (item #14981): controles green in 244 s, review in 58 s
+
+#### Acceptatieproeven
+
+- Versie `c0f81087e573`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
