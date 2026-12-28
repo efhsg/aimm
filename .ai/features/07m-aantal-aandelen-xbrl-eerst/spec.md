@@ -26,7 +26,8 @@ in het verslag. Bij 3 zie ik dat het aantal van EODHD komt, wanneer het is opgeh
 verslag het niet levert.
 
 Voor Amerikaanse ondernemingen verandert niets: het aantal staat al als XBRL-feit op het
-SEC-voorblad, met zijn peildatum.
+SEC-voorblad, met zijn peildatum. Deze stap vervangt de regel "gebruik anders EODHD" uit
+[stap 07](../.archive/07-huidige-prijs/spec.md) door de volgorde hierboven.
 
 Dit berust op de [bronproef](bronproef.md) op de gedeelde broncache. Van de 8 Europese
 ondernemingen in het register krijgen er 2 een aantal uit XBRL met een peildatum:
@@ -57,6 +58,9 @@ ondernemingen in het register krijgen er 2 een aantal uit XBRL met een peildatum
 
 - Het aantal komt uit hetzelfde jaarverslag als de winst per aandeel van het laatste boekjaar en
   geldt op het verslageinde. Een vergelijkend cijfer van een eerder jaar telt niet.
+- Een rechtstreeks gemeld aantal telt ook als het verslag het bij het onderdeel geplaatst kapitaal
+  van het eigen vermogen meldt en onder dat begrip geen ander onderdeel noemt. ASML deed dat tot en
+  met 2024.
 - Een afleiding telt alleen met standaardbegrippen en standaardonderdelen van het eigen vermogen, op
   dezelfde dag en in dezelfde eenheid. Uitgegeven aandelen zonder gemeld aantal ingekochte aandelen
   zijn geen uitstaande aandelen; dan volgt de andere bron.

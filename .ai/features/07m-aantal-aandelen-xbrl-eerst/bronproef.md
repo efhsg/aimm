@@ -3,6 +3,13 @@
 Proef op 29 december 2026 op de gedeelde broncache `/opt/dev/aim/aimm-cache`, alleen gelezen. Er is niets
 opgehaald. De proef hoort bij de [spec](spec.md).
 
+## Aanleiding
+
+De spec van [stap 07](../.archive/07-huidige-prijs/spec.md) schreef voor: bij SEC het voorblad en
+"gebruik anders EODHD". Haar bronproef onderzocht niet of een ESEF-verslag het aantal in XBRL meldt. De
+koppeltabel voor IFRS kent daardoor geen begrip voor het aantal uitstaande aandelen, alleen het
+verwaterde gewogen gemiddelde.
+
 ## Opzet
 
 - **Register:** 20 ondernemingen, waarvan 8 Europese met ESEF-verslagen en 12 Amerikaanse.
@@ -50,6 +57,10 @@ over 2025. LVMH meldt 499.412.515 en 499.681.046 over 2024.
 - **ASML** meldt het aantal in het mutatieoverzicht van het eigen vermogen, kolom "Number" onder
   "Share capital", regel "Balance at December 31, 2025": 385,4 miljoen. De mutaties in dezelfde
   kolom zijn uitgifte (+0,4 miljoen) en inkoop (−8,3 miljoen). Het is dus de stand na inkoop.
+  In de verslagen over 2021 tot en met 2024 staat hetzelfde feit bij het onderdeel
+  `IssuedCapitalMember` op `ComponentsOfEquityAxis`, zonder ander onderdeel onder dat begrip. Het
+  verslag over 2025 meldt het zonder onderdeel. De stand per 31 december 2024 is in beide vormen
+  393,3 miljoen.
 - **Nordea** meldt onder hetzelfde begrip "Totalt antal registrerade aktier": 3.434 miljoen, en noemt
   in dezelfde zin 14,0 miljoen eigen aandelen, 0,4% van het totaal. Het begrip
   `NumberOfSharesOutstanding` garandeert dus niet dat eigen aandelen eraf zijn.
