@@ -221,7 +221,7 @@ function Aandelen() {
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
           <Koersregel rijen={rijen(inBeeld)}/>
-          <Voetregel rijen={rijen(overzicht.alle)} inBeeld={rijen(inBeeld)} tabel={overzicht.tabel}/>
+          <Voetregel rijen={rijen(overzicht.alle)} inBeeld={rijen(inBeeld)}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}

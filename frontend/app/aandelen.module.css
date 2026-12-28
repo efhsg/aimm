@@ -423,17 +423,11 @@
   text-align: right;
 }
 
-/* Een nieuwe koers mag de boekjaren niet naar een andere regel duwen: elke gewone koers krijgt evenveel ruimte, en een
-   eerste koers houdt zolang de lijst openstaat ook die van “nog geen koers”. */
-.koers {
-  display: grid;
-  min-width: 8.4rem;
-}
-
-.koers::after {
-  content: attr(data-ruimte);
-  height: 0;
-  visibility: hidden;
+/* Een vaste breedte, zodat alleen de breedte van het vlak bepaalt of de boekjaren ernaast passen: die van “27,1 × winst 2025”.
+   Elke status is korter; een langer getal steekt hooguit een paar pixels uit, in de ruimte vóór de boekjaren. */
+.prijs {
+  display: inline-block;
+  width: 8.5em;
   white-space: nowrap;
 }
 
@@ -447,6 +441,11 @@
 .paar strong {
   font-size: var(--fs-4);
   font-weight: 600;
+}
+
+.paar .prijs strong {
+  color: var(--text);
+  font-size: inherit;
 }
 
 .stil {
