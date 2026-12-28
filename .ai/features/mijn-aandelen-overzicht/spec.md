@@ -1,0 +1,123 @@
+# Mijn aandelen als overzicht
+
+**Status:** draft · op de [roadmap](../../../docs/roadmap.md)
+
+## Resultaat
+
+**Welke aandelen heb ik onderzocht, en hoe open ik er snel één?** Mijn aandelen is één rustig
+overzicht. Al mijn aandelen staan per sector in beeld en één klik opent een aandeel. Bij dertien
+aandelen hoef ik op een laptop niet te scrollen. Het scherm is geen tabel meer en geen werklijst.
+
+Per aandeel staan er twee regels. Meer komt er alleen bij als iets mijn aandacht vraagt.
+
+```
+Communication Services                        Rendement
+Netflix Inc                                       30,5%
+NFLX · 65,59 USD                                   2025
+Walt Disney Company                                9,0%
+DIS · 132,15 USD                  2026 · met voorbehoud
+```
+
+Het scherm toont dezelfde opgeslagen uitkomsten als nu, met minder woorden. Er komt geen nieuwe
+bron, berekening of maat bij. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin
+de paragraaf Mijn aandelen bij. Deze stap vervangt de tabel van
+[Mijn aandelen compact](../.archive/mijn-aandelen-compact/spec.md) en behoudt de indeling en herkomst
+van [Mijn aandelen per sector](../.archive/mijn-aandelen-per-sector/spec.md).
+
+## Schermontwerp
+
+De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-OverzichtCijfer)
+en in de repository. De cijfers en koersen zijn die van AIMM op 27 december 2026.
+
+- [Overzicht](../../../docs/ontwerp/mijn-aandelen-overzicht/overzicht.html): het gekozen ontwerp.
+  Op 1280 × 800 eindigt het laatste blok op 547 px en de voetregel op 630 px.
+- [Beslissingen en signalen](../../../docs/ontwerp/mijn-aandelen-overzicht/signalen.html): de derde
+  regel. De beslissingen en signalen in dit voorbeeld zijn verzonnen.
+- [Beheren](../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html): de beheerstand.
+
+Op 390 px breed staan dezelfde blokken in één kolom, zonder horizontaal scrollen.
+
+## Afspraken
+
+- **Blokken.** Elke GICS-sector is een blok met haar naam erboven, op alfabet, met “Sector nog
+  onbekend” onderaan. Binnen een blok staan de aandelen op naam. Op een breed scherm staan de
+  blokken in drie kolommen, smaller in twee of één. Een blok breekt niet over twee kolommen.
+  Het aantal aandelen per sector vervalt.
+- **Eén klik.** Het hele vlak van een aandeel opent Verdienkracht van dat aandeel, ook met het
+  toetsenbord. De koers is geen eigen link meer. Alleen de regel met een beslissing heeft een
+  eigen link, naar Beslissing.
+- **Eerste regel.** Links de naam zoals de bron haar geeft. Rechts het rendement van het laatste
+  opgeslagen boekjaar volgens het eigen model, met één decimaal. De cijfers staan binnen een
+  kolom recht onder elkaar.
+- **Tweede regel.** Links de ticker en de laatst opgeslagen slotkoers van deze notering met
+  valuta. Rechts het boekjaar van het rendement.
+- **Rendement, geen kwaliteitsoordeel.** Boven elk blok staat rechts het woord “Rendement”.
+  De kolom heet niet langer Kwaliteit en krijgt geen kleur, score of rangorde. Eén voetregel
+  noemt elke maat die in de lijst voorkomt, met de naam en afkorting uit de analyse. De meest
+  voorkomende staat eerst, elke andere met haar aandelen erbij. De regel boven de lijst vervalt.
+- **Onzekerheid in woorden.** Rust het rendement op een voorbehoud, dan staat naast het boekjaar
+  “met voorbehoud” in `--warn`. De reden staat op Verdienkracht en in de details. Ontbreekt het
+  rendement, dan staat er een streep met de reden eronder, zoals “geen jaarcijfers”. Ontbreekt de
+  koers, dan staat er “nog geen koers”. Ontbrekend is geen nul en geen leeg vlak.
+- **Stand per veld.** Laden, niet geladen, niet te lezen en ontbreken blijven verschillende
+  woorden, per veld. Wat wel bekend is, blijft staan. Na een wissel van notering toont het vlak
+  nooit de oude koers of beslissing.
+- **Derde regel alleen bij aandacht.** Een aandeel krijgt een derde regel als er jaarcijfers
+  worden opgehaald, als ophalen of vernieuwen mislukte of als de jaarcijfers achterlopen.
+  Gebruik de woorden van nu. Een aandeel zonder signaal houdt twee regels.
+- **Beslissing.** Een actieve beslissing staat als derde regel met keuze en stand, als link naar
+  Beslissing. Buiten de grens krijgt zij een rand in `--warn`, een vlak in `--warn-bg`, vette
+  tekst en het aantal jaren op rij. De meldingen bij achterstand en een mislukte vernieuwing
+  blijven. Zonder beslissing staat er niets, ook geen streep. De regel met boekjaar en ophaaldatum
+  staat alleen nog op Beslissing.
+- **Beheren.** Eén knop naast “+ Aandeel toevoegen” zet de lijst in de beheerstand. Elk aandeel
+  toont dan zijn knop ⋮ met ISIN, beurs, valuta, industrie, de toelichting voluit, notering
+  wijzigen en verwijderen. Het rendement is in die stand verborgen. “Klaar met beheren” zet de
+  lijst terug. Toevoegen blijft altijd direct bereikbaar. Toetsenbord, aanraking, Escape en de
+  teruggave van de focus werken als nu.
+- **Herkomst.** Onderaan staat ingeklapt “Indeling: GICS via EODHD · Herkomst per aandeel”.
+  Daar vind ik per aandeel de sector, de industrie, de ophaaldatum van de indeling en de
+  koersdatum. De voetregel noemt de oudste en de nieuwste koersdatum in de lijst. Ontbreekt de
+  sector, dan staat de reden in de details van het aandeel.
+- **Alleen lezen.** Openen leest de opgeslagen standen, haalt niets extern op en wijzigt niets.
+  De wijziging ligt in Rapportage. De lijst volgt een lopende opvraag vanzelf, zoals nu.
+
+## Bronproef
+
+Op 27 december 2026 staan 13 noteringen in Mijn aandelen, in zes GICS-sectoren en één blok
+zonder sector. Negen hebben een opgeslagen koers, twaalf een jaarrendement en geen een actieve
+beslissing. Vijf rendementen rusten op een voorbehoud. De koersdatums zijn 22 en 24 december 2026.
+De bron is de opgeslagen stand per notering, dezelfde als van het scherm van nu.
+
+| Notering | Eerste regel | Tweede regel |
+|---|---|---|
+| NFLX.US | Netflix Inc · 30,5% | NFLX · 65,59 USD · 2025 |
+| DIS.US | Walt Disney Company · 9,0% | DIS · 132,15 USD · 2026 · met voorbehoud |
+| BAC.US | Bank of America Corp · 12,6% | BAC · 46,53 USD · 2025 |
+| ASML.AS | ASML Holding N.V. · 37,9% | ASML · nog geen koers · 2025 |
+| BABA.US | Alibaba Group Holding Ltd · – | BABA · nog geen koers · geen jaarcijfers |
+
+Twaalf noteringen gebruiken het rendement op aangewend kapitaal (ROCE). Bank of America gebruikt
+het rendement op eigen vermogen vóór belasting. De voetregel luidt dan: “Rendement op aangewend
+kapitaal (ROCE) over het laatste boekjaar. Bij Bank of America Corp: rendement op eigen vermogen
+vóór belasting. Slotkoersen van 22 tot en met 24 december 2026.”
+
+## Acceptatietest eigenaar
+
+1. Open Mijn aandelen op 1280 × 800 bij 100% zoom, met de lijst van 13 zonder beslissingen.
+   Ik zie alle dertien aandelen volledig, in zeven blokken en drie kolommen, zonder scrollen.
+   Voorheen waren dat er negen op 1351 × 832. Elk blok staat op naam.
+2. Vergelijk de vijf noteringen uit de bronproef met het scherm en met de opgeslagen uitkomsten
+   van dezelfde versie. Bij nieuwere data geldt de nieuwe stand. De voetregel noemt Bank of America
+   bij naam. Openen haalt niets extern op.
+3. Klik op de koers van Netflix. Verdienkracht van Netflix opent. Ga terug en loop met Tab door
+   de lijst: elk aandeel krijgt één keer de focus en Enter opent het.
+4. Leg in een geïsoleerde kopie bij één aandeel een beslissing vast die buiten de grens valt.
+   Dat aandeel krijgt een derde regel met rand en vette tekst, die Beslissing opent. De andere
+   aandelen houden twee regels. Wissel daarna de notering bij gelijk ISIN: de regel verdwijnt.
+5. Kies Beheren op een proeflijst. Elk aandeel toont ⋮ met ISIN, beurs, valuta en industrie.
+   Wijzig een notering, annuleer en verwijder een aandeel. Kies “Klaar met beheren”: de
+   rendementen staan er weer.
+6. Open “Herkomst per aandeel”. Bij Netflix staan sector, industrie, de ophaaldatum van de
+   indeling en de koersdatum 24 december 2026.
+7. Herhaal stap 1, 3 en 5 op 390 px breed. De blokken staan in één kolom en niets schuift opzij.
