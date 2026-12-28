@@ -1,6 +1,6 @@
 # 07m · Aantal aandelen: XBRL eerst
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken) ·
 volgt de regel over XBRL in de [architectuur](../../../CLAUDE.md#architectuur) (akkoord Erwin, 29 december 2026)
 
 ## Resultaat
@@ -70,10 +70,13 @@ ondernemingen in het register krijgen er 2 een aantal uit XBRL met een peildatum
   open, met de reden.
 - Meldt de publicatie het aantal per soort aandelen, dan staat elk aantal bij zijn soort. Een totaal
   telt alleen als de publicatie het zelf meldt. De cache bevat hiervan geen Europees voorbeeld.
-- Een aantal uit XBRL is de stand op het verslageinde. Het verschil met een later controlecijfer staat
-  erbij, maar houdt de beurswaarde niet open: inkoop of uitgifte na het verslageinde is geen fout in
-  het aantal. Voor een aantal van EODHD blijft de bestaande marge gelden.
-- Het bewijs of alleen gewone aandelen uitstaan verandert niet.
+- Het bewijs of alleen gewone aandelen uitstaan verandert niet. Rekent AIMM bij open bewijs de
+  volledigheid na, dan blijft de controle via winst en winst per aandeel gelden. De stand uit XBRL
+  op het verslageinde mag daarbij hooguit 5% afwijken van het EODHD-jaarcijfer over dat boekjaar.
+  **Herkomst** toont die vergelijking. Het verschil met een later kwartaalcijfer is alleen ter
+  informatie, ook boven 5%. Voor een aantal van EODHD blijft de bestaande marge gelden.
+- Bij een splitsing na de peildatum van het XBRL-aantal blijft de beurswaarde net als bij het
+  SEC-voorblad open met vermelding van de splitsingsdatum.
 - Er komt geen regel per onderneming. De bouwer beslist welke bewerking nodig is, binnen de
   [architectuur](../../../CLAUDE.md#architectuur).
 
@@ -100,7 +103,8 @@ Met de leveringen in de gedeelde broncache, zolang de jaarverslagen over 2025 de
 1. Open **ASML** (`ASML.AS`) op **Prijs**. De statusregel bij de beurswaarde noemt het aantal per
    31 december 2025 en een verschil van 0,5% met het kwartaalcijfer per 30 september 2026.
 2. Open daar **Herkomst**. Het aantal is 385,4 miljoen aandelen, gerapporteerd, met het begrip
-   `ifrs-full:NumberOfSharesOutstanding`. De link opent het jaarverslag over 2025 bij het
+   `ifrs-full:NumberOfSharesOutstanding`. Bij de controle op volledigheid zie ik dat dit aantal
+   0,9% onder het EODHD-jaarcijfer over 2025 ligt. De link opent het jaarverslag over 2025 bij het
    mutatieoverzicht van het eigen vermogen, regel "Balance at December 31, 2025".
 3. Kijk bij het uitkeringsrendement van ASML. De reden "het aantal aandelen heeft geen peildatum"
    staat er niet meer.
