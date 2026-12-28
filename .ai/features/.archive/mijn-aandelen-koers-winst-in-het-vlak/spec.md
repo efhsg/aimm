@@ -1,7 +1,7 @@
 # Mijn aandelen: koers / winst in het vlak
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: koers / winst in de lijst](../.archive/mijn-aandelen-koers-winst/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: koers / winst in de lijst](../mijn-aandelen-koers-winst/spec.md)
 
 ## Resultaat
 
@@ -22,7 +22,7 @@ vergelijken.
 
 Het getal is dezelfde prijsindicator als in de lijst: koers / winst op de laatste jaarwinst
 uit de opgeslagen uitkomst van Prijs. Er komt geen nieuwe bron, berekening of maat bij; de
-wijziging ligt in Rapportage. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk
+wijziging ligt in Rapportage. Volg het [ontwerp](../../../../docs/ontwerp/design.md) en werk
 daarin de paragraaf Mijn aandelen bij.
 
 ## Schermontwerp
@@ -30,11 +30,11 @@ daarin de paragraaf Mijn aandelen bij.
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-VlakTelefoon)
 en in de repository. De getallen zijn die van de live app op 28 december 2026, ’s avonds.
 
-- [Telefoon](../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/telefoon.html): de
+- [Telefoon](../../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/telefoon.html): de
   lijst op 375 px, alle twaalf op naam.
-- [Telefoon gesorteerd](../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/telefoon-gesorteerd.html):
+- [Telefoon gesorteerd](../../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/telefoon-gesorteerd.html):
   op koers / winst, met “Filter en sorteer” open.
-- [Per sector](../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/per-sector.html):
+- [Per sector](../../../../docs/ontwerp/mijn-aandelen-koers-winst-in-het-vlak/per-sector.html):
   hetzelfde vlak op 1280 px.
 
 ## Afspraken
