@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import psycopg
-import pytest
 
 from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand
@@ -21,9 +20,7 @@ LEI = "0" * 19 + "1"
 
 
 def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor de route van de belegger is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     from aimm import app
 
     monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)
