@@ -237,3 +237,83 @@ Fundamentele belegger, 5 jaar, kaart *Klant en concurrentie*, met het huidige do
 | Kroger, ingediend bij de SEC (toezicht) | [Kroger Co._November 7, 2026](https://www.sec.gov/Archives/edgar/data/56873/000110465926136547/kr-20261107x10q.htm) |
 
 Zoekopdrachten: 15.
+
+## Aanvullende Shell-proef na vrijgave van AIMM-loop 258
+
+Op 28 december 2026 kreeg de Fundamentele belegger via *Dialoog* een nieuwe vraag over Shell plc. De gekozen periode was vijf jaar.
+AIMM sloeg het antwoord van `gpt-6.3-astra` na 112 seconden op met status **klaar**
+(08:15:14–08:17:06 UTC). Na heropenen waren de drie bronlinks zichtbaar. AIMM registreerde zes zoekopdrachten.
+
+Tijdens de oorspronkelijke acceptatieproef ontbrak de Codex-aanmelding. Deze herhaling gebruikte tijdelijk de bestaande
+AIMM-aanmelding in een aparte werkmap met een eigen testdatabase en alleen-lezen toegang tot de broncache.
+De applicatiecode op `3150afb` was gelijk aan die van de aangeboden versie `d95d799`.
+
+De proef bevestigt dat een nieuwe beurt met webbronnen werkt. Het antwoord noemt de daling van de groepsproductie
+en becijfert het effect van lagere gasvolumes. Het afzonderlijke effect van de totale productiedaling op de groepswinst
+blijft onduidelijk.
+
+**Vraag:** Hoe verklaren we het winstherstel. Is dat alleen de hogere olieprijs?
+
+### Opgeslagen modelantwoord
+
+De interne cijferlinks uit de tijdelijke testomgeving staan hieronder als tekst.
+
+> **Ziet**
+>
+> Nee. In 2025 herstelde de groepswinst ondanks lagere olieprijzen. In 2026 hielpen hogere olieprijzen wél, maar raffinage en handel droegen aanzienlijk meer bij dan alleen de prijsstijging bij de winning.
+>
+> **Staat vast**
+>
+> In 2025 daalde de gerealiseerde olieprijs bij Shell-dochterbedrijven van 74,04 naar 63,83 USD per vat. De olie- en gasproductie daalde van 2,836 naar 2,800 miljoen vaten olie-equivalent per dag.
+>
+> Toch steeg de groepswinst met 1.598 miljoen USD. Mijn berekening uit Shells jaarverslag verklaart die volledig.
+>
+> | Verandering 2025 tegenover 2024 | Miljoen USD |
+> |---|---:|
+> | Onderliggende groepswinst | −5.326 |
+> | Minder bijzondere verliezen | +7.293 |
+> | Voorraadwaardering | −369 |
+> | **Totaal** | **+1.598** |
+>
+> Vooral verkoopwinsten, lagere afwaarderingen en gunstigere waardering van derivaten hielpen.
+>
+> **In de eerste negen maanden van 2026** steeg de groepswinst tegenover dezelfde periode van 13.940 naar 28.709 miljoen USD.
+>
+> Shell specificeert voor de aangepaste segmentwinsten, in miljoenen USD:
+>
+> - Raffinage en handel: +7.031.
+> - Prijzen en marges bij winning: +4.137.
+> - Gasprijzen en gashandel samen: +3.783.
+> - Lagere gasvolumes: −1.279.
+>
+> De totale productie daalde van 2,781 naar 2,593 miljoen vaten olie-equivalent per dag. De operationele kosten stegen met 297 miljoen USD.
+>
+> **Wankel**
+>
+> Shell splitst het afzonderlijke olieprijseffect op de groepswinst niet volledig uit.
+>
+> **Let op**
+>
+> Een aangepaste aandeelhouderswinst over 2026 boven 23.716 miljoen USD bevestigt herstel boven het niveau van 2024.
+>
+> **Hardheid**
+>
+> Hard voor de gerapporteerde winst. AIMM berekende de marge. De uitsplitsing naar oorzaken blijft gedeeltelijk open.
+>
+> **Bronnen**
+>
+> [Shell, jaarverslag 2025, 12 maart 2026](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm) · [Shell, negenmaandscijfers, 29 oktober 2026](https://www.shell.com/investors/investor-presentations/_jcr_content/root/main/section_1529014047_c_540020954/tabs/tab_1774293805/text_copy_copy_copy__900772623/links/item1.stream/1793238865458/4bc70d25b73a07e71802c547bf6df9afbb724171/q3-2026-qra-document.pdf#page=1)
+>
+> **De vergelijking die mijn lezing draagt**
+>
+> Groepswinst 2024–2025 van 16.521 miljoen USD naar 18.119 miljoen USD, terwijl de operationele marge daalde van 10,55% naar 10,33%.
+>
+> **Wat ik miste**
+>
+> Het zuivere olieprijseffect na belasting voor heel Shell.
+
+### Geopende pagina’s
+
+- [Shell, financiële kwartaalrapportage (onderneming zelf)](https://www.shell.com/investors/investor-presentations/_jcr_content/root/main/section_1529014047_c_540020954/tabs/tab_1774293805/text_copy_copy_copy__900772623/links/item1.stream/1793238865458/4bc70d25b73a07e71802c547bf6df9afbb724171/q3-2026-qra-document.pdf)
+- [Shell, jaarverslag ingediend bij de SEC (toezicht)](https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm)
+- [Shell, kwartaalpersbericht (onderneming zelf)](https://www.shell.com/investors/investor-presentations/_jcr_content/root/main/section_1529014047_c_540020954/tabs/tab_1774293805/text_copy_copy_copy__900772623/links/item0.stream/1793238861562/c51182ec68b70b120e29f5a1ede9bd4911d54432/q3-2026-quarterly-press-release.pdf)
