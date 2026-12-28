@@ -13,12 +13,12 @@ Shell 2021–2025 is gelijk aan de bronproef: alle zes bedragen per jaar en 93, 
 
 | Beslissing | Plek |
 |---|---|
-| Welke publicatie, en of plaats en teken van deelnemingen en rente bewezen zijn | [winstposten.py](../../../backend/aimm/normalisatie/ondernemingen/winstposten.py) |
-| Welke rentesoort eerst komt | [rentelast.py](../../../backend/aimm/normalisatie/ondernemingen/rentelast.py), de regel zelf is ongewijzigd |
-| Overig, het getal per 100, verlies, open en verschillen tussen jaren | [winstbrug.py](../../../backend/aimm/analyse/winstbrug.py) |
-| Beeld, tabel en tekst voor het cijferpakket | [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx) |
+| Welke publicatie, en of plaats en teken van deelnemingen en rente bewezen zijn | [winstposten.py](../../../../backend/aimm/normalisatie/ondernemingen/winstposten.py) |
+| Welke rentesoort eerst komt | [rentelast.py](../../../../backend/aimm/normalisatie/ondernemingen/rentelast.py), de regel zelf is ongewijzigd |
+| Overig, het getal per 100, verlies, open en verschillen tussen jaren | [winstbrug.py](../../../../backend/aimm/analyse/winstbrug.py) |
+| Beeld, tabel en tekst voor het cijferpakket | [winstbrug.tsx](../../../../frontend/app/verdienkracht/winstbrug.tsx) |
 
-De nieuwe vorm staat in [design.md](../../../docs/ontwerp/design.md). Normalisatie en analyse kregen een
+De nieuwe vorm staat in [design.md](../../../../docs/ontwerp/design.md). Normalisatie en analyse kregen een
 nieuw versienummer, zodat opgeslagen uitkomsten opnieuw worden berekend uit de broncache.
 
 ## Bewijs per onderneming
@@ -70,7 +70,7 @@ eraf gaat, bewaakt de test; Disney 2025, Genuine Parts 2025 en Ford 2025 laten h
 **Foute aanname.** De tegenproef van een afgeleid bedrijfsresultaat zou altijd bij een standaardpost voor winst
 beginnen. Airbus begint bij een eigen subtotaal vóór financieel resultaat en belasting,
 `airbus:ProfitLossBeforeFinancialResultAndIncomeTaxes`. De aanname besliste op twee plaatsen in `_grens` van
-[winstposten.py](../../../backend/aimm/normalisatie/ondernemingen/winstposten.py): waar de weg vanaf de winst
+[winstposten.py](../../../../backend/aimm/normalisatie/ondernemingen/winstposten.py): waar de weg vanaf de winst
 stopt, en welke termen buiten het bedrijfsresultaat vallen. Beide volgen nu het vertrekpunt dat de afleiding zelf
 vooraan zet.
 
