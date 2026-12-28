@@ -79,9 +79,7 @@ GEVALLEN = {
 
 @pytest.mark.parametrize("geval", GEVALLEN, ids=list(GEVALLEN))
 def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, tmp_path, monkeypatch):
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor de route van de belegger is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     from aimm import app  # vraagt de instellingen van de API, die er zonder database niet zijn
 
     eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst = GEVALLEN[geval]
