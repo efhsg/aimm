@@ -5,76 +5,166 @@
   gap: var(--s2);
 }
 
-/* De grijze kopregel volgt de ronde hoeken van de kaart. */
-.kaart {
-  overflow: hidden;
+/* Blokken per sector in hooguit drie kolommen; een blok blijft heel. */
+.blokken {
+  columns: 3 300px;
+  column-gap: var(--s5);
 }
 
-.lijst {
-  margin: 0;
+.blok {
+  break-inside: avoid;
+  padding-bottom: var(--s5);
   overflow-wrap: anywhere;
 }
 
-.lijst tbody :is(th, td) {
-  vertical-align: middle;
+.kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  margin-bottom: 6px;
+  padding: 0 17px;
+  color: var(--text-2);
+  font-size: var(--fs-2);
 }
 
-/* Een gewone rij is 48 px: twee regels, of de knop ⋮ van 44 px. */
-.lijst tbody tr:not(.sector) :is(th, td) {
-  padding-top: 0;
-  padding-bottom: 0;
-  height: 48px;
-  line-height: 1.4;
+.kop h2 {
+  margin: 0;
+  font-size: inherit;
 }
 
-.lijst tbody tr:not(.sector) > :is(.industrie, .cijfer, .besluit) {
-  padding-top: var(--s1);
-  padding-bottom: var(--s1);
+.blok ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
-.lijst tbody th a {
+.blok li {
+  display: flex;
+  align-items: center;
+}
+
+.blok li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* De link naar Verdienkracht vult het hele vlak, ook rond de beslissing. */
+.vlak {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 10px var(--s4);
+}
+
+.vlak a {
+  display: block;
+  text-decoration: none;
+}
+
+.open, .open:hover {
+  color: var(--text);
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.vlak:has(.open:hover) {
+  background: var(--elevated);
+  border-radius: var(--radius-card);
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.open > span {
+  display: block;
+  font-size: var(--fs-2);
+}
+
+.open > .paar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--s3);
+  font-variant-numeric: tabular-nums;
+}
+
+.paar > :last-child:not(:first-child) {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Een lange naam breekt binnen haar eigen helft, zodat het rendement ernaast blijft. */
+.paar > .naam {
+  flex: 1;
+  font-size: 15px;
   font-weight: 600;
 }
 
-.ticker {
-  white-space: nowrap;
+.paar strong {
+  font-size: var(--fs-4);
+  font-weight: 600;
 }
 
-.lijst .beheer {
-  width: 44px;
-  padding-left: 0;
-  padding-right: var(--s2);
+.stil {
+  color: var(--text-2);
 }
 
-.cijfer small {
+.let {
+  color: var(--warn);
+}
+
+.vlak .besluit {
+  position: relative;
+  width: fit-content;
+  font-size: var(--fs-2);
+}
+
+.besluit small {
   display: block;
-  font-family: var(--font);
-}
-
-.lijst .leesfout {
-  color: var(--err);
-}
-
-.besluit {
-  max-width: 20rem;
+  font-size: inherit;
 }
 
 /* Een geschonden koopreden valt op door de rand, het vlak en de vette tekst, niet alleen door kleur. */
-.lijst .buiten {
+.vlak .buiten {
+  width: auto;
+  margin-top: var(--s2);
+  padding: 6px 10px;
   background: var(--warn-bg);
-  box-shadow: inset 4px 0 var(--warn);
-}
-
-.buiten a {
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  color: var(--text);
   font-weight: 700;
 }
 
-.leeswijzer {
-  margin-bottom: var(--s2);
+.voet {
+  padding: 0 17px;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.voet p {
+  margin: 0;
 }
 
 .meerknop {
+  flex: none;
   width: 44px;
+  margin-right: var(--s1);
   padding: 0;
   border-color: transparent;
   background: none;
@@ -122,46 +212,16 @@
   justify-content: flex-start;
 }
 
-.lijst thead th {
-  background: var(--surface);
-}
-
-.lijst .sector th {
-  padding: var(--s1) var(--s3);
-  background: var(--elevated);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: var(--fs-2);
-  font-weight: 400;
-}
-
-.sector h2 {
-  display: inline;
-  margin-right: var(--s2);
-  font-size: var(--fs-4);
-}
-
-.lijst :is(th, td):first-child {
-  padding-left: var(--s5);
-}
-
 .herkomst summary {
-  min-height: 44px;
-  line-height: 44px;
+  padding: var(--s3) 0;
   color: var(--text);
   font-weight: 500;
 }
 
 .herkomst table {
+  margin-top: var(--s2);
   color: var(--text);
-}
-
-.lijst thead th {
-  white-space: nowrap;
-}
-
-.besluit small {
-  display: block;
+  overflow-wrap: anywhere;
 }
 
 .venster {
@@ -275,82 +335,27 @@ label.regel {
   font-size: var(--fs-2);
 }
 
+/* Op een smal scherm staan de velden per aandeel onder elkaar, met hun naam ervoor. */
 @media (max-width: 800px) {
-  .lijst, .lijst tbody {
-    display: block;
-  }
-
-  .lijst thead {
+  .herkomst thead {
     display: none;
   }
 
-  .lijst tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr 52px;
+  .herkomst tr {
+    display: block;
     padding: var(--s2) 0;
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .lijst tbody tr:not(.sector) :is(td, th):not(.beheer) {
-    padding-left: var(--s4);
-  }
-
-  .lijst .sector th {
-    padding-left: var(--s4);
-  }
-
-  .lijst tbody tr:not(.sector) :is(td, th) {
-    border: none;
-  }
-
-  .lijst .sector {
+  .herkomst tbody :is(th, td) {
+    display: block;
     padding: 0;
     border: none;
   }
 
-  .lijst tbody tr:not(.sector) :is(td, th) {
-    height: auto;
-  }
-
-  .lijst th {
-    grid-column: 1 / 3;
-    align-self: center;
-  }
-
-  .lijst .beheer {
-    grid-area: 1 / 3;
-  }
-
-  .lijst .cijfer {
-    text-align: left;
-    white-space: normal;
-  }
-
-  .lijst .cijfer + .cijfer {
-    grid-column: 2 / -1;
-  }
-
-  .lijst .sector th, .lijst .industrie, .lijst .besluit {
-    grid-column: 1 / -1;
-    max-width: none;
-  }
-
-  /* Op een smal scherm volstaan naam en datum; sector en industrie staan al in de lijst. */
-  .herkomst thead, .herkomst td:not(:last-child) {
-    display: none;
-  }
-
-  .herkomst :is(th, td) {
-    display: block;
-    border: none;
-  }
-
-  .lijst td[data-label]::before {
-    content: attr(data-label);
-    display: block;
+  .herkomst td::before {
+    content: attr(data-label) ": ";
     color: var(--text-2);
-    font-family: var(--font);
-    font-size: var(--fs-2);
   }
 }
 
