@@ -18,11 +18,13 @@ export const vergelijkNaam = new Intl.Collator("nl").compare;
 const vergelijkBegrip = (a: string | null, b: string | null) => a === b ? 0 : a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b);
 export const SECTOR_ONBEKEND = "Sector nog onbekend";
 
-/** De sorteerbare kolommen: de kop, hoe een regel de volgorde noemt en de volgorde zelf, eerst die van de eerste klik. */
+/** De sorteerbare kolommen: de kop, hoe een regel de volgorde noemt en de volgorde zelf, eerst die van de eerste klik. De telefoonweergave
+    toont geen koers / winst en sorteert er dus niet op. */
 export const KOLOMMEN = {
   naam: { kop: "Aandeel", op: "op naam", volgorde: ["A–Z", "Z–A"], aflopend: false },
   industrie: { kop: "Industrie", op: "op industrie", volgorde: ["A–Z", "Z–A"], aflopend: false },
   rendement: { kop: "Gem. rendement", op: "op rendement", volgorde: ["hoog naar laag", "laag naar hoog"], aflopend: true },
+  koerswinst: { kop: "Koers / winst", op: "op koers / winst", volgorde: ["laag naar hoog", "hoog naar laag"], aflopend: false },
   beslissing: { kop: "Beslissing", op: "op beslissing", volgorde: ["aandacht eerst", "aandacht laatst"], aflopend: false },
 } as const;
 export type Kolom = keyof typeof KOLOMMEN;
@@ -47,6 +49,11 @@ function rangschik(rijen: Aandeel[], alle: Aandeel[], standen: Standen | undefin
         rijen: rijen.filter(a => gemiddeld(a) && maatVan(cijfer(a)) === maat).sort((a, b) => Number(cijfer(b)!.gemiddeld) - Number(cijfer(a)!.gemiddeld)),
       })), ...[...new Set(rijen.map(gelezen))].filter(s => s !== undefined).map(s => waar(a => gelezen(a) === s, `Rendement ${s}`)),
         waar(a => !gelezen(a) && !gemiddeld(a), "Zonder rendement")];
+    },
+    koerswinst: () => {
+      const getal = (a: Aandeel) => Number(stand(a)!.prijs!.waarde), zonder = (a: Aandeel) => stand(a)?.prijs?.waarde == null;
+      // Ook na het omkeren staan gelijke getallen op naam.
+      return [{ rijen: rijen.filter(a => !zonder(a)).sort((a, b) => getal(a) - getal(b) || vergelijkNaam(a.naam, b.naam) * (omgekeerd ? -1 : 1)) }, waar(zonder)];
     },
     beslissing: () => {
       const rang = (a: Aandeel) => AANDACHT.indexOf(stand(a)!.besluit!.stand);
@@ -114,16 +121,17 @@ export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined
   const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
   const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "" });
   const smal = useSmal();
+  const { weergave, kolom, omgekeerd } = smal && beeld.kolom === "koerswinst" ? { ...beeld, kolom: "naam" as Kolom, omgekeerd: false } : beeld;
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));
   const keuzes = keuzesVan(alle);
   // De keuze geldt alleen in de lijst, en alleen zolang er een aandeel bij hoort.
-  const keuze = beeld.weergave === "lijst" && keuzes.find(k => k.sleutel === zoek.keuze) || ALLE;
+  const keuze = weergave === "lijst" && keuzes.find(k => k.sleutel === zoek.keuze) || ALLE;
   const term = gelijkvormig(zoek.term);
   const gevonden = alle.filter(a => [a.naam, a.ticker].some(tekst => gelijkvormig(tekst).includes(term)));
   const rijen = gevonden.filter(keuze.past);
-  const blokken = beeld.weergave === "sector" ? perSector(rijen) : rangschik(rijen, alle, standen, mislukt, beeld.kolom, beeld.omgekeerd);
+  const blokken = weergave === "sector" ? perSector(rijen) : rangschik(rijen, alle, standen, mislukt, kolom, omgekeerd);
   return {
-    ...beeld, zetBeeld, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
+    weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
     aantal: rijen.length, beperkt: !!term || keuze !== ALLE, /** Of de term wel buiten de keuze past. */ elders: gevonden.length > 0,
     /** Het aandeel dat Enter opent. */ treffer: term ? blokken[0]?.rijen[0] : undefined,
   };

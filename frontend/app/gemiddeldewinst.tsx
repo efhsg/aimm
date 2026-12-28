@@ -50,10 +50,12 @@ function splitsingnaam(splitsingen: Splitsing[]) {
 export const metStatus = ({ grens, geschat }: Status, tekst: string) => `${grens ? `${grens} ` : ""}${geschat ? "≈ " : ""}${tekst}`;
 const jaarbasis = (g: Gemiddeldewinst) => g.basisjaar ? `, per aandeel van ${g.basisjaar}` : "";
 export const staafnaam = (g: Gemiddeldewinst) => g.basisjaar ? `Winst per jaar, per aandeel van ${g.basisjaar}` : "Verwaterde winst per aandeel";
-export const kwstatus = (g: Gemiddeldewinst): Status => g.basisjaar ? g.koers_winst! : g;
+/** Wat het getal en zijn status vraagt; meer krijgt Mijn aandelen niet. */
+export type Gemiddeldekw = Status & Pick<Gemiddeldewinst, "basisjaar" | "mee" | "koers_winst">;
+export const kwstatus = (g: Gemiddeldekw): Status => g.basisjaar ? g.koers_winst! : g;
 
 /** Een uitkomst van 100 of meer die op afronding rust, heeft geen betekenisvolle decimaal. */
-export function gemiddeldgetal(g: Gemiddeldewinst) {
+export function gemiddeldgetal(g: Gemiddeldekw) {
   const waarde = Number(g.koers_winst!.waarde), { ruim, geschat } = kwstatus(g);
   return percentage(waarde, (ruim ?? geschat) && waarde >= 100 ? 0 : 1);
 }

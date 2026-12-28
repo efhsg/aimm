@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
-import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt } from "./verdienkracht/notatie";
+import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt, terugvalzin } from "./verdienkracht/notatie";
 import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
@@ -61,7 +61,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
   const bedrag = (waarde: string) => `${miljoen(waarde)} miljoen ${b.valuta}`;
   const reden = (v: Verhouding) => v.niet_zinvol ? `${zonderPunt(v.reden!)}: ${bedrag(v.noemer!)}.` : v.reden;
   const link: [string, string] | undefined = b.bijlagen_ontbreken ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined;
-  const terugval = bw.terugval && `Berekend op ${dag(bw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`;
+  const terugval = bw.terugval && terugvalzin(bw.datum!, koers.datum!);
   const { jaar } = winst;
   return [
     ["Koers / boekwaarde", { periode: b.eind && `balans ${dag(b.eind)}`,
@@ -88,7 +88,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
       getal: <Getal v={kw}/>,
       vergelijking: kw.waarde ? `Koers ${perAandeel(kw.koers!, koers.valuta!)} tegenover ${perAandeel(jaar!.waarde!, winst.valuta!)} winst per aandeel`
         : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
-      status: [kw.terugval && `Berekend op ${dag(kw.datum!)}; voor ${dag(koers.datum!)} ontbreekt nog de wisselkoers`,
+      status: [kw.terugval && terugvalzin(kw.datum!, koers.datum!),
         kw.waarde && !kw.terugval && `koers van ${dag(kw.datum!)}`,
         winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten", kw.nieuwer_verslag] }],
   ];

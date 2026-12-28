@@ -8,7 +8,7 @@ import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
 import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
-import { useKoersen } from "./koersen";
+import { useKoersen, type Gelezen } from "./koersen";
 import { Melding } from "./melding";
 import { useOverzicht, type Aandeel, type Indeling, type Notering } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
@@ -91,7 +91,7 @@ function Aandelen() {
   const selectie = adresdelen.get(tabblad);
   const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
-  const [opgeslagen, zetOpgeslagen] = useState<Standen>();
+  const [opgeslagen, zetOpgeslagen] = useState<Gelezen>();
   const [standfout, zetStandfout] = useState(false);
   const [gelezen, zetGelezen] = useState(0);
   const [poging, zetPoging] = useState(0);
@@ -135,23 +135,27 @@ function Aandelen() {
     return () => controller.abort();
   }, [poging, opLijst]);
 
-  // Zolang een opvraag loopt, volgt de lijst vanzelf.
-  const wacht = opLijst && !!lijst?.some(a => a.indeling.stand === "bezig" || standVan(standen, a)?.kwaliteit?.status === "bezig");
+  // Zolang een opvraag loopt of de prijs wordt aangevuld, volgt de lijst vanzelf.
+  const wacht = opLijst && !!lijst?.some(a => {
+    const stand = standVan(standen, a);
+    return a.indeling.stand === "bezig" || stand?.kwaliteit?.status === "bezig" || stand?.aanvullen;
+  });
   useEffect(() => {
-    if (!wacht || laden) return;
+    // Eerst de standen van deze lezing: een volgende breekt haar af en zo komt op een drukke server geen enkele uitkomst binnen.
+    if (!wacht || laden || !standfout && opgeslagen?.bij !== gelezen) return;
     const timer = setTimeout(() => zetPoging(n => n + 1), 5000);
     return () => clearTimeout(timer);
-  }, [wacht, laden]);
+  }, [wacht, laden, standfout, opgeslagen, gelezen]);
 
   // Bij het openen van de lijst vervalt wat eerder is gelezen: een besluit of koers kan intussen zijn gewijzigd.
   useEffect(() => zetOpgeslagen(undefined), [opLijst]);
   // Na elk antwoord met de lijst en na elke wijziging. Tijdens het lezen blijft staan wat bij dezelfde notering hoort.
   useEffect(() => {
     if (!lijst || !opLijst) return;
-    const controller = new AbortController();
+    const controller = new AbortController(), op = performance.now();
     vraag(`${pad}/standen`, { signal: controller.signal }).then((rijen: Standen) => {
       if (controller.signal.aborted) return;
-      zetOpgeslagen(rijen);
+      zetOpgeslagen({ standen: rijen, op, bij: gelezen });
       zetStandfout(false);
       // In een ander venster gewijzigd: lees de lijst opnieuw, daarna volgen de standen.
       if (!zelfdeLijst(rijen, lijst)) zetPoging(n => n + 1);
@@ -185,6 +189,7 @@ function Aandelen() {
   if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
     aandelen={vergeleken} lijst={lijst!}/>;
 
+  const inBeeld = overzicht.blokken.flatMap(b => b.rijen);
   const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
@@ -215,8 +220,8 @@ function Aandelen() {
             <Toelichting stand={standVan(standen, a)}/>
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
-          <Koersregel rijen={rijen(overzicht.blokken.flatMap(b => b.rijen))}/>
-          <Voetregel rijen={rijen(overzicht.alle)}/>
+          <Koersregel rijen={rijen(inBeeld)}/>
+          <Voetregel rijen={rijen(overzicht.alle)} inBeeld={rijen(inBeeld)} tabel={overzicht.tabel}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}

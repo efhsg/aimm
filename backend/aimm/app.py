@@ -556,24 +556,34 @@ def open_prijs(id: int, code: str):
 @app.post("/api/v1/aandelen/{id}/koers")
 def werk_koers_bij(id: int, code: str, daarna: BackgroundTasks):
     """Werk voor Mijn aandelen de koers van de notering bij, met dezelfde ophaalregel en uitkomst als Prijs. De andere bronnen van Prijs
-    volgen daarna, zodat de koers niet op hen wacht."""
+    volgen daarna, zodat de koers niet op hen wacht. Tot zij klaar zijn, noemt `lees_standen` de notering `aanvullen`."""
     uitkomst, fouten = _werk_prijs_bij(id, code, lambda bron: bron == normalisatie.KOERS)
     daarna.add_task(_vul_prijs_aan, id, code, lambda bron: bron not in (normalisatie.KOERS, *_FIRDS))
-    daarna.add_task(_vul_firds_aan, id, code)
-    return {"koers": _korte_koers(uitkomst["koers"]), "fout": fouten.get(normalisatie.KOERS)}
+    taak = id, code, object()
+    _aanvullend.add(taak)
+    daarna.add_task(_vul_firds_aan, taak)
+    return {"koers": _korte_koers(uitkomst["koers"]), "prijs": analyse.prijsindicator(uitkomst), "fout": fouten.get(normalisatie.KOERS)}
 
 
 _FIRDS = normalisatie.HANDEL, normalisatie.EENHEID
 _firdsrij = set()
+# De lopende aanvullingen, elk met een eigen kenmerk: een notering kan er na heropenen meer hebben.
+_aanvullend = set()
 
 
-def _vul_firds_aan(id, code):
+def _vul_firds_aan(taak):
     """ESMA FIRDS antwoordt soms pas na tientallen seconden. Een eigen, kleine rij ontziet haar en laat de splitsingen niet wachten.
-    Een notering staat er één keer in, ook als de belegger de lijst intussen opnieuw opent."""
-    if (id, code) not in _firdsrij:
-        _firdsrij.add((id, code))
-        taak = app.state.firds.submit(_vul_prijs_aan, id, code, lambda bron: bron in _FIRDS)
-        taak.add_done_callback(lambda _: _firdsrij.discard((id, code)))
+    Een notering staat er één keer in, ook als de belegger de lijst intussen opnieuw opent. Hiermee is de aanvulling klaar."""
+    id, code, _ = taak
+    if (id, code) in _firdsrij:
+        return _aanvullend.discard(taak)
+    _firdsrij.add((id, code))
+
+    def klaar(_):
+        _firdsrij.discard((id, code))
+        _aanvullend.discard(taak)
+
+    app.state.firds.submit(_vul_prijs_aan, id, code, lambda bron: bron in _FIRDS).add_done_callback(klaar)
 
 
 def _vul_prijs_aan(id, code, kies):
@@ -934,8 +944,8 @@ def _beslissing(db, aandeel):
 
 @app.get("/api/v1/aandelen/standen")
 def lees_standen():
-    """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers en of die aan een opvraag toe is, de indicator voor kwaliteit en
-    de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
+    """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers en of die aan een opvraag toe is, de indicatoren voor
+    kwaliteit en prijs, of de prijs nog wordt aangevuld en de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
     with verbinding() as db:
         return {a["id"]: _stand(db, a) for a in Aandelen(db).lijst()}
 
@@ -946,7 +956,8 @@ def _korte_koers(koers):
 
 def _stand(db, aandeel):
     id, isin, code = (aandeel[k] for k in ("id", "isin", "code"))
-    fouten = []
+    # Eerst dit, dan de uitkomst: wat na de aanvulling is gelezen, is volledig.
+    fouten, aanvullen = [], any(taak[:2] == (id, code) for taak in tuple(_aanvullend))
 
     def lees(veld, wat):
         try:
@@ -973,6 +984,7 @@ def _stand(db, aandeel):
     indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
     return {"isin": isin, "code": code, "koers": lees("koers", lambda: _korte_koers(Prijzen(db).koers(id, code))),
             "koersopvraag": bool(lees("koers", lambda: _aan_de_beurt(normalisatie.KOERS, Prijzen(db).bronnen(id, code), datetime.now(TIJDZONE)))),
+            "prijs": lees("prijs", lambda: analyse.prijsindicator(_opgeslagen_prijs(db, id, code))), "aanvullen": aanvullen,
             "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 

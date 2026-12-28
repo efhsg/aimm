@@ -159,7 +159,7 @@
   overflow-wrap: anywhere;
 }
 
-/* De lijst. Koers, rendement, boekjaren, beslissing en ⋮ krijgen wat zij nodig hebben; naam en industrie delen de rest. */
+/* De lijst. Rendement, koers / winst, hun boekjaren, beslissing en ⋮ krijgen wat zij nodig hebben; naam en industrie delen de rest. */
 .lijst {
   margin-bottom: var(--s3);
   overflow: hidden;
@@ -174,12 +174,13 @@
   border-collapse: collapse;
 }
 
-.lijst col:nth-child(1) { width: min(272px, 50vw - 356px); }
-.lijst col:nth-child(3) { width: 116px; }
-.lijst col:nth-child(4) { width: 73px; }
-.lijst col:nth-child(5) { width: 204px; }
-.lijst col:nth-child(6) { width: 204px; }
-.lijst col:nth-child(7) { width: 46px; }
+.lijst col:nth-child(1) { width: min(295px, 50vw - 345px); }
+.lijst col:nth-child(3) { width: 78px; }
+.lijst col:nth-child(4) { width: 149px; }
+.lijst col:nth-child(5) { width: 78px; }
+.lijst col:nth-child(6) { width: 73px; }
+.lijst col:nth-child(7) { width: 212px; }
+.lijst col:nth-child(8) { width: 46px; }
 
 .lijst :is(th, td) {
   padding: 11px var(--s2) 12px;
@@ -279,7 +280,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Neemt geen ruimte, zodat de cijfers van alle rijen recht onder elkaar staan. */
+.ster {
+  position: absolute;
+}
+
 .getal strong {
+  white-space: nowrap;
   font-size: var(--fs-4);
   line-height: 1;
   font-weight: 600;

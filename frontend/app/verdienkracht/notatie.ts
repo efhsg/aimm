@@ -21,6 +21,9 @@ export function dag(datum: string) {
   return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(new Date(middernacht(datum)));
 }
 
+/** Waarom een prijsmaatstaf met een eerdere koersdag rekent. */
+export const terugvalzin = (datum: string, koersdag: string) => `Berekend op ${dag(datum)}; voor ${dag(koersdag)} ontbreekt nog de wisselkoers`;
+
 /** Een periode voluit: 1 januari t/m 31 december 2025. Het jaartal staat er één keer als begin en einde in hetzelfde jaar vallen. */
 export function dagen(start: string, eind: string) {
   const van = dag(start);

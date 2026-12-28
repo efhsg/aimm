@@ -56,7 +56,7 @@ function Filterpaneel({ o }: { o: Overzicht }) {
       const [kolom, omgekeerd] = event.target.value.split(" ");
       o.zetBeeld({ kolom: kolom as Kolom, omgekeerd: omgekeerd === "1" });
     }}>
-      {Object.entries(KOLOMMEN).flatMap(([naam, { kop, volgorde }]) => volgorde.map((richting, i) =>
+      {Object.entries(KOLOMMEN).filter(([naam]) => naam !== "koerswinst").flatMap(([naam, { kop, volgorde }]) => volgorde.map((richting, i) =>
         <option key={naam + i} value={`${naam} ${i}`}>{kop}, {richting}</option>))}
     </select>
   </div>;
@@ -139,13 +139,13 @@ function Kolomkop({ o, kolom, breed }: { o: Overzicht; kolom: Kolom; breed?: num
 /** Eén regel per aandeel. Een kop boven een blok hoort bij de regels eronder. */
 function Tabel({ o, standen, mislukt, menu }: Inhoud) {
   return <div className={styles.lijst}><table>
-    <colgroup><col/><col/><col/><col/><col/><col/><col/></colgroup>
+    <colgroup><col/><col/><col/><col/><col/><col/><col/><col/></colgroup>
     <thead><tr>
-      <Kolomkop o={o} kolom="naam"/><Kolomkop o={o} kolom="industrie"/><th scope="col" className={styles.getal}>Koers</th>
-      <Kolomkop o={o} kolom="rendement" breed={2}/><Kolomkop o={o} kolom="beslissing"/><th scope="col"><span className="visually-hidden">Details en beheer</span></th>
+      <Kolomkop o={o} kolom="naam"/><Kolomkop o={o} kolom="industrie"/>
+      <Kolomkop o={o} kolom="rendement" breed={2}/><Kolomkop o={o} kolom="koerswinst" breed={2}/><Kolomkop o={o} kolom="beslissing"/><th scope="col"><span className="visually-hidden">Details en beheer</span></th>
     </tr></thead>
     {o.blokken.map(({ kop, rijen }) => <tbody key={kop ?? rijen[0]!.id}>
-      {kop && <tr className={styles.tussenkop}><th scope="rowgroup" colSpan={7}>{kop}</th></tr>}
+      {kop && <tr className={styles.tussenkop}><th scope="rowgroup" colSpan={8}>{kop}</th></tr>}
       {rijen.map(a => <Aandeelrij key={a.id} aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} treffer={a === o.treffer}>{menu(a)}</Aandeelrij>)}
     </tbody>)}
   </table></div>;
@@ -155,5 +155,5 @@ function Tabel({ o, standen, mislukt, menu }: Inhoud) {
 export function Aandelenlijst({ veld, voegToe, ...inhoud }: Inhoud & { veld: Veld; voegToe: (tekst: string) => void }) {
   const { o } = inhoud;
   if (!o.aantal) return <GeenTreffer o={o} veld={veld} voegToe={voegToe}/>;
-  return o.weergave === "lijst" && !o.smal ? <Tabel {...inhoud}/> : <Blokken {...inhoud}/>;
+  return o.tabel ? <Tabel {...inhoud}/> : <Blokken {...inhoud}/>;
 }
