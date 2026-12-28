@@ -5,6 +5,309 @@
   gap: var(--s2);
 }
 
+/* De titel duwt de rest naar rechts; op een breed scherm staat alles op één regel. */
+.bovenrand {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: var(--s3);
+}
+
+.bovenrand h1 {
+  margin-right: auto;
+}
+
+.bovenrand > :is(h1, button) {
+  flex: none;
+}
+
+.bovenrand .zoeken {
+  min-width: 200px;
+}
+
+.zoeken {
+  position: relative;
+  flex: 0 1 250px;
+}
+
+.zoeken input, .bovenrand select, .paneel select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.bovenrand .zoeken input {
+  padding-right: 40px;
+}
+
+/* De browser zet zelf 4 px voor de tekst van een keuzelijst. */
+.bovenrand select, .paneel select {
+  padding-left: var(--s2);
+}
+
+.bovenrand select {
+  flex: 0 1 230px;
+}
+
+.zoeken kbd, .toets {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-2);
+  font: 500 var(--fs-1)/16px var(--font);
+}
+
+.zoeken kbd {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  width: 20px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Zonder toetsenbord zegt de toets niets. */
+@media (pointer: coarse) {
+  .zoeken kbd {
+    display: none;
+  }
+
+  .bovenrand .zoeken input {
+    padding-right: var(--s3);
+  }
+}
+
+.toets {
+  margin-left: var(--s2);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.teller {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.bovenrand .teller {
+  white-space: nowrap;
+}
+
+.schakelaar {
+  display: flex;
+  flex: none;
+}
+
+.schakelaar button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.schakelaar button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.schakelaar [aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.smal {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: 6px;
+}
+
+.smal .teller {
+  margin: var(--s1) 0 0;
+  padding: 0 17px;
+}
+
+.knoppen {
+  display: flex;
+  gap: var(--s2);
+}
+
+.knoppen > button {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.paneel {
+  display: grid;
+  gap: var(--s1);
+}
+
+.paneel select {
+  margin-bottom: var(--s2);
+}
+
+.leeg h2 {
+  margin: 0 0 var(--s1);
+  font-size: var(--fs-4);
+}
+
+.leeg p {
+  margin-bottom: var(--s4);
+}
+
+.leeg div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.leeg {
+  overflow-wrap: anywhere;
+}
+
+/* De lijst. Koers, rendement, boekjaren, beslissing en ⋮ krijgen wat zij nodig hebben; naam en industrie delen de rest. */
+.lijst {
+  margin-bottom: var(--s3);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.lijst table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.lijst col:nth-child(1) { width: min(272px, 50vw - 356px); }
+.lijst col:nth-child(3) { width: 116px; }
+.lijst col:nth-child(4) { width: 73px; }
+.lijst col:nth-child(5) { width: 204px; }
+.lijst col:nth-child(6) { width: 204px; }
+.lijst col:nth-child(7) { width: 46px; }
+
+.lijst :is(th, td) {
+  padding: 11px var(--s2) 12px;
+  font-size: var(--fs-2);
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.lijst :is(th, td):first-child {
+  padding-left: var(--s4);
+}
+
+.lijst thead th {
+  height: 45px;
+  padding-block: 0;
+  color: var(--text-2);
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.lijst thead button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.lijst thead button:hover {
+  text-decoration: underline;
+}
+
+.lijst thead span {
+  color: var(--border-strong);
+}
+
+.lijst [aria-sort] :is(button, span) {
+  color: var(--text);
+}
+
+.lijst tbody tr {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lijst .tussenkop th {
+  padding-block: 6px;
+  background: var(--elevated);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* De link naar Verdienkracht vult de hele rij; de beslissing en ⋮ liggen erboven. */
+.rij {
+  position: relative;
+}
+
+.rij:has(.open:hover), .treffer {
+  background: var(--elevated);
+}
+
+.blok .treffer {
+  border-radius: var(--radius-card);
+}
+
+.rij .open {
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rij .open::after {
+  border-radius: 0;
+}
+
+.lijst .rij th:has(small) {
+  padding-bottom: var(--s2);
+}
+
+.rij small {
+  display: block;
+  margin-top: 2px;
+  font-size: inherit;
+  line-height: 16px;
+}
+
+.lijst .getal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.getal strong {
+  font-size: var(--fs-4);
+  line-height: 1;
+  font-weight: 600;
+}
+
+.lijst .rij > :last-child {
+  position: relative;
+  padding: 0 2px 0 0;
+}
+
+/* Een gewone rij blijft één regel van 44 px, met haar lijn. */
+.rij .meerknop {
+  height: 43px;
+  min-height: 0;
+  outline-offset: -3px;
+}
+
+.rij .buiten {
+  display: block;
+  padding: 2px 7px;
+}
+
+/* Een lijst op volgorde loopt van boven naar beneden, nooit in kolommen. */
+.onderelkaar .kop {
+  padding-right: 17px;
+}
+
 /* Blokken per sector in hooguit drie kolommen; een blok blijft heel. */
 .blokken {
   columns: 3 300px;
@@ -134,8 +437,11 @@
 }
 
 .vlak .besluit {
-  position: relative;
   width: fit-content;
+}
+
+.besluit {
+  position: relative;
   font-size: var(--fs-2);
 }
 
@@ -149,6 +455,9 @@
   width: auto;
   margin-top: var(--s2);
   padding: 6px 10px;
+}
+
+.besluit.buiten {
   background: var(--warn-bg);
   border: 1px solid var(--warn);
   border-radius: var(--radius);

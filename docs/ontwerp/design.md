@@ -40,7 +40,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 |---|---|
 | `--page` | Achtergrond van de pagina. Ook het vlak achter het nieuwste jaar in een grafiek. |
 | `--surface` | Kaart, tegel, venster, veld en gewone knop. Ook het randje rond een lijn die over een staaf loopt. |
-| `--elevated` | Tabelkop en voetnoot (`.card-note`). |
+| `--elevated` | Tabelkop en voetnoot (`.card-note`). In Mijn aandelen de rij onder de muis en de treffer die Enter opent. |
 | `--muted` | Knop onder de muis, vlak voor ontbrekende jaren, lichte staaf voor de operationele kasstroom. |
 | `--text` | Tekst en cijfers. Ook vergelijkingslijnen, zoals het gemiddelde en de groepswinst. |
 | `--text-2` | Naam, periode, status, aslabel en definitie. |
@@ -96,7 +96,7 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 |---|---|---|---|
 | **Kaart** `.card` | Eén vraag met haar grafiek, uitleg en bedragen. Kop in `.card-h`, inhoud in `.card-b`. | Voor één losse zin of melding. Een kaart staat niet in een kaart. Het kwaliteitsoordeel is geen kaart met uitleg, maar één regel met twee knoppen. | `globals.css`, gebruik in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
 | **Tegel** | Eén kerncijfer met zijn vergelijking. | Voor een getal zonder periode of een reeks jaren. | `Tegel` in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
-| **Tabel** `.table` | Exacte bedragen en de herkomst per aandeel. | Als eerste beeld wanneer een grafiek hetzelfde laat zien. | `Bedragen` in [bronverantwoording.tsx](../../frontend/app/verdienkracht/bronverantwoording.tsx), herkomst in [page.tsx](../../frontend/app/page.tsx) |
+| **Tabel** `.table` | Exacte bedragen, de herkomst per aandeel en de lijst van Mijn aandelen. | Als eerste beeld wanneer een grafiek hetzelfde laat zien. | `Bedragen` in [bronverantwoording.tsx](../../frontend/app/verdienkracht/bronverantwoording.tsx), herkomst in [page.tsx](../../frontend/app/page.tsx) |
 | **Knop** `button` | Een handeling. Kaal is de gewone vorm. `.btn-primary` wijst de volgende stap of de gekozen periode aan. `.btn-danger` bevestigt verwijderen. | Om naar een andere plek te gaan; dat is een link. | `globals.css` |
 | **Melding** | Een uitkomst: een fout, of informatie. Vette kop met punt, dan één zin en zo nodig een knop. | Voor uitleg bij een cijfer; die staat in de kaart. | [melding.tsx](../../frontend/app/melding.tsx) |
 | **Uitklapbaar bedrag** | **Bekijk bedragen** per kaart en **Herkomst** onder een bedrag: berekening, feit, publicatie en link. | Voor iets wat het oordeel verandert; dat staat open in beeld. | `Herkomst` in [herkomst.tsx](../../frontend/app/verdienkracht/herkomst.tsx) |
@@ -112,8 +112,21 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 
 ### Mijn aandelen
 
-Eén rustig overzicht zonder tabel ([page.tsx](../../frontend/app/page.tsx), [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx)). Elke GICS-sector
-is een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
+Eén overzicht met twee weergaven, **Per sector** en **Lijst**, van dezelfde opgeslagen uitkomsten. [overzicht.ts](../../frontend/app/overzicht.ts) bepaalt welke aandelen
+er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenlijst.tsx) toont de bovenrand en beide weergaven, en
+[aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
+
+- **Bovenrand.** Titel, zoekveld, in de lijst de keuzelijst, de teller, de schakelaar en “+ Aandeel toevoegen” op één regel. De gekozen weergave is gevuld en vet.
+- **Zoeken** filtert bij elke toets op naam en ticker. De bovenste treffer heeft een vlak in `--elevated` en het etiket “Enter”. Het teken “/” in het veld ontbreekt op een aanraakscherm
+  en in de telefoonweergave.
+- **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
+- **Lijst.** Eén regel van 44 px per aandeel. Naam en industrie breken in hun cel; een signaal staat onder de naam. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
+  is de richting van nu. Koers is niet sorteerbaar. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
+- **Beslissing in de lijst** is de keuze met haar stand in een paar woorden; zonder nieuw jaarverslag alleen de keuze.
+- **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij. Keuzelijst en sortering staan achter
+  “Filter en sorteer”; de regel eronder zegt wat geldt.
+
+In **Per sector** is elke GICS-sector een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
 in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
 
 - **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts de boekjaren; passen die er niet naast, dan staan zij op een eigen regel. Alleen de beslissing heeft een eigen link.
