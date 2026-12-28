@@ -3,7 +3,7 @@
 ## Symptoom en bronproef
 
 Live app op 28 december 2026, na
-[koers / winst in de lijst](../../features/.archive/mijn-aandelen-koers-winst/spec.md) (AIMM #273),
+[koers / winst in de lijst](../../../features/.archive/mijn-aandelen-koers-winst/spec.md) (AIMM #273),
 in de Browser-pane op 1280 × 800 in de weergave Lijst, op naam.
 
 Bij ASML en Micron staat “Semiconductors & Semiconductor Equipment” op twee regels. Hun rijen
@@ -56,7 +56,7 @@ zoals nu. De telefoonweergave en Per sector blijven gelijk.
 **Oorzaak.** De zes vaste kolommen kregen samen 636 px, meer dan hun langste teksten vragen. Industrie
 is de enige kolom die meerekt en droeg dus elk tekort van de pagina, zoals de 15 px van een schuifbalk.
 
-**Herstel.** In [aandelen.module.css](../../../frontend/app/aandelen.module.css) krijgt elke vaste kolom
+**Herstel.** In [aandelen.module.css](../../../../frontend/app/aandelen.module.css) krijgt elke vaste kolom
 1 tot 2 px meer dan haar langste tekst vraagt, samen 623 px. Aandeel en Industrie delen de rest, met hetzelfde
 maximum van 295 px voor Aandeel. Er is geen regel per aandeel of industrie.
 
@@ -95,3 +95,53 @@ het scherm te zien.
 **Grenzen.** Er blijft 2 px over voor Industrie bij een document van 1265 px. Bij een bredere schuifbalk dan 17 px
 of een smaller venster breekt de langste industrie nog. Vijf boekjaren met een gat in het midden, “2021–2022 en
 2024–2025”, vragen 179 px en breken in haar cel, zoals ook vóór dit herstel.
+
+<!-- promptmanager-loop-run-trace run=871 -->
+### Runspoor AIMM #276
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #276 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #276
+- Keten: `Bugfix`
+- Branch: `delivery/run-871-industrie-breekt-naast-schuifbalk` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `8725949096d9`, spec `3ce488b9231f`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 20:57:11 na een positieve acceptatieproef (item #14879).
+- Releasecommit: `21e5594859b1`
+- Mergecommit: `b70eff14566e`
+- Gedeployde commit: `b70eff14566e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8725949096d9`, spec `3ce488b9231f`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8725949096d9`, spec `3ce488b9231f`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8725949096d9`, spec `3ce488b9231f`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `56698e919d78` samengevoegd vóór de review: merge `90b83684139c`
+- Controles op het samengevoegde resultaat (item #14874): uitkomst green
+- Hoofdbranch `46c3232c3cdc` samengevoegd na de acceptatie: merge `21e5594859b1`
+- Controles op het samengevoegde resultaat (item #14881): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `8725949096d9`, spec `3ce488b9231f`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14874): controles green in 389 s, review in 100 s
+
+#### Acceptatieproeven
+
+- Versie `90b83684139c`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
