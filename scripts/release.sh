@@ -60,7 +60,7 @@ if [ -f "$bewijs" ]; then
     echo "Controle overgeslagen: check.sh heeft deze inhoud al gecontroleerd."
 else
     sh "$map/scripts/check.sh" || terug "De controle is mislukt"
-    mkdir -p "${bewijs%/*}" && : >"$bewijs"
+    mkdir -p "${bewijs%/*}" && touch "$bewijs" || true
 fi
 if [ "$versie" != "$(git rev-parse origin/main)" ]; then
     git push -q origin "$versie:refs/heads/main" || terug "Pushen is mislukt"

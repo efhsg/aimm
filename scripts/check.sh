@@ -5,6 +5,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 uitvoer=$(mktemp)
+# De inhoud vóór de controle. Verandert zij terwijl de controle loopt, dan is niets bewezen.
+vooraf=$([ ! -e .git ] || sh scripts/bewijs.sh 2>/dev/null) || vooraf=
 trap '[ -z "${db:-}" ] || docker rm -f "$db" >/dev/null; rm -f "$uitvoer"' EXIT
 trap 'exit 1' HUP INT TERM
 
@@ -50,6 +52,6 @@ cat "$uitvoer"
 
 # Een uitgepakte kopie zonder Git legt niets vast; daar doet release.sh dat. Lukt het vastleggen niet, dan
 # controleert de release opnieuw.
-if [ -e .git ] && bewijs=$(sh scripts/bewijs.sh 2>/dev/null); then
-    mkdir -p "${bewijs%/*}" && : >"$bewijs" && find "${bewijs%/*}" -type f -mtime +30 -delete || true
+if [ -n "$vooraf" ] && [ "$vooraf" = "$(sh scripts/bewijs.sh 2>/dev/null)" ]; then
+    mkdir -p "${vooraf%/*}" && touch "$vooraf" || true
 fi

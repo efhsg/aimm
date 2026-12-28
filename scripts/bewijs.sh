@@ -6,10 +6,10 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 gelezen="backend frontend compose.yaml scripts/check.sh scripts/bewijs.sh"
 if [ $# -eq 0 ]; then
-    # Een eigen index, zodat de index van de werkmap ongemoeid blijft.
+    # Een eigen, lege index: de index van de werkmap blijft ongemoeid en elk bestand wordt van schijf gelezen.
     index=$(mktemp)
     trap 'rm -f "$index"' EXIT
-    cp "$(git rev-parse --git-path index)" "$index"
+    rm -f "$index"
     boom=$(GIT_INDEX_FILE="$index" sh -ec "git add -A -- $gelezen && git write-tree")
 else
     boom=$(git rev-parse --verify -q "$1^{tree}")
