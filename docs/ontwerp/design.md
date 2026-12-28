@@ -117,8 +117,9 @@ er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenli
 [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
 
 - **Bovenrand.** Titel, zoekveld, in de lijst de keuzelijst, de teller, de schakelaar en “+ Aandeel toevoegen” op één regel. De gekozen weergave is gevuld en vet.
-- **Zoeken** filtert bij elke toets op naam en ticker. De bovenste treffer heeft een vlak in `--elevated` en bovenin, boven de naam, het etiket “Enter”. Dat vraagt geen ruimte in de regel en blijft binnen de treffer. Het teken “/” in het veld ontbreekt op een aanraakscherm
-  en in de telefoonweergave.
+- **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is, “Enter” zodra er een treffer is en niets zonder treffer. Op een aanraakscherm
+  en in de telefoonweergave ontbreekt de hint. De bovenste treffer heeft een vlak in `--elevated` en links een streep van 3 px in `--brand`, die geen ruimte vraagt. Voor een schermlezer zegt
+  het veld welk aandeel Enter opent.
 - **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
 - **Lijst.** Eén regel van 44 px per aandeel. Naam en industrie breken in hun cel; een signaal staat onder de naam. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
   is de richting van nu. Koers is niet sorteerbaar. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.

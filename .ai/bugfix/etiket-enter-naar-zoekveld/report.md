@@ -48,3 +48,47 @@ het bedoelde beeld. Werk de paragraaf Mijn aandelen in het ontwerp bij.
    zonder etiket. Geen vlak is hoger dan zonder zoekterm.
 6. Herhaal stap 1 en 5 op 390 px breed. Het veld toont geen toetshint, de treffer is
    gemarkeerd en niets schuift opzij.
+
+## Reparatie
+
+**Oorzaak.** De hint hoorde bij de toets, maar stond bij de treffer. Een rij heeft daar geen ruimte voor,
+dus elke plek in de rij bleef knellen.
+
+**Herstel.**
+
+- `Zoekveld` in `frontend/app/aandelenlijst.tsx` kiest de toetshint: “Enter” bij een treffer, “/” in een leeg
+  veld en anders niets. Het gebruikt dezelfde `treffer` als de toets Enter, dus hint en werking lopen gelijk.
+- Een verborgen tekst bij het veld zegt “Enter opent Alphabet Inc Class A.” Die is de beschrijving van het
+  veld en is ook een statusmelding, zodat een schermlezer een wisselende treffer tijdens het typen kan melden.
+- Het etiket en zijn stijl zijn weg uit `frontend/app/aandelenstand.tsx` en `frontend/app/aandelen.module.css`.
+- Eén stijlregel tekent de streep van 3 px over de link van de treffer, in beide weergaven. Het is een rand,
+  omdat een schaduw bij hoog contrast verdwijnt.
+- Met een term houdt het veld rechts 64 px vrij, ook zonder treffer. Zo verspringt het kruisje niet tussen toetsen.
+- De paragraaf Mijn aandelen in `docs/ontwerp/design.md` is bijgewerkt.
+
+**Bewijs.** Dezelfde browserproef vóór en na het herstel, in de testomgeving van de worktree. Zeven aandelen
+kwamen uit de broncache. Netflix, Micron, Sligro, Walt Disney, “Électricité Ångström” en een verzonnen naam van
+meerdere regels zijn in de browser toegevoegd, zonder cijfers. Elf zoektermen in vijf beelden: Lijst op 1280,
+1000 en 390 px en Per sector op 1280 en 390 px.
+
+| Toets | Vóór | Na |
+|---|---|---|
+| Hint bij een treffer, 1280 en 1000 px | “/” | “Enter” |
+| Hint zonder treffer (“altesla”) | “/” | geen |
+| Hint op 390 px, en op een nagebootst aanraakscherm van 1280 px | geen | geen |
+| Etiket in de treffer | ja, in alle beelden | nergens |
+| Streep links op de treffer | nee | ja, in alle beelden |
+| Rij of vlak hoger dan zonder term (marge 1 px voor de scheidingslijn) of breder | nee | nee |
+| Naam in Lijst op dezelfde afstand van links | ja | ja |
+| Pagina schuift opzij | nee | nee |
+
+- Enter opent bij “al”, “n” en “net” op 1280 px in beide weergaven de gemarkeerde treffer.
+- Met “al” keert een klik 4 px boven de eerste rij de volgorde om. Walt Disney staat dan bovenaan en is gemarkeerd.
+- Escape wist de term, waarna “/” terug is. De toets “/” zet de cursor in het veld.
+- Bij “altesla” staat de melding over geen treffer er met haar twee knoppen.
+- De streep is ook zichtbaar in het donkere thema en bij hoog contrast.
+- `scripts/check.sh` slaagt (483 tests) en `scripts/architectuur.sh` meldt geen schendingen.
+
+**Grenzen.** Niet beproefd met een echte schermlezer of op een echt aanraakscherm. Met alleen
+spaties in het veld staat er geen hint: er is dan geen zoekterm en het veld is niet leeg. Er is geen
+automatische test toegevoegd.

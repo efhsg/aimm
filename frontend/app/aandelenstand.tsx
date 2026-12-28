@@ -83,21 +83,18 @@ function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
   };
 }
 
-/** Bovenin de treffer die Enter opent, vóór de naam. Alleen beeld: de naam van de link blijft die van het aandeel. */
-const Toets = () => <kbd aria-hidden="true" className={styles.toets}>Enter</kbd>;
-
 const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>
   <KorteStand s={s} naam={naam} kort={kort} adres={adres("beslissing", id)} className={`${styles.besluit} ${s.stand === "buiten" ? styles.buiten : ""}`}/>;
 
 /** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. In de `lijst` op een smal
     scherm ook de industrie, met de beslissing in de woorden van de lijst. */
-export function Aandeelvlak({ lijst, treffer, ...vlak }: Vlak & { lijst?: boolean; treffer?: boolean }) {
+export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   const { aandeel: { id, naam, ticker, indeling }, stand, mislukt } = vlak;
   const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
   const besluit = stand?.besluit;
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
-      <span className={styles.paar}><span className={styles.naam}>{treffer && <Toets/>}{naam}</span>
+      <span className={styles.paar}><span className={styles.naam}>{naam}</span>
         {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <strong>{waarde}</strong>}</span>
       <span className={`${styles.paar} ${styles.stil}`}>
         <span>{ticker} · {prijs ?? geenPrijs}</span>
@@ -118,7 +115,7 @@ export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: bo
   const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
   return <tr className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
     <th scope="row">
-      {treffer && <Toets/>}<Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>
+      <Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>
       {bezig && <small className={styles.stil}>Bezig met ophalen</small>}
       {signalen.map(s => <small key={s} className={styles.let}>{s}</small>)}
     </th>
