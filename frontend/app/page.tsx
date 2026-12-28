@@ -5,25 +5,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
-import { Aandeelvlak, koersdatum, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
+import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
+import { koersdatum, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
+import { useOverzicht, type Aandeel, type Indeling, type Notering } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
 import { ophaaldatum } from "./verdienkracht/notatie";
 
-type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
-/** De GICS-indeling van de onderneming. Zonder sector zegt `stand` waarom, met de `reden` van de server. */
-type Indeling = {
-  sector: string | null; industrie: string | null; opgehaald_op: string | null;
-  stand: "bekend" | "nieuw" | "bezig" | "mislukt" | "onbekend"; reden: string | null; opmerking: string | null;
-};
-type Aandeel = Notering & { id: number; code: string; beursnaam: string | null; indeling: Indeling };
 type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Beurskeuze = { code: string; naam: string };
 type Groep = { naam: string; isin: string; opties: Optie[]; uitleg: string | null };
-type Actie = { soort: "toevoegen" } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
+type Actie = { soort: "toevoegen"; /** Waarop de belegger al zocht. */ tekst?: string } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
 
 type Concept = {
   actie: Actie;
@@ -48,15 +43,6 @@ function land(isin: string) {
 function Beurs({ naam, code }: { naam: string | null; code: string }) {
   if (!naam || naam.toUpperCase() === code) return <>{naam ?? code}</>;
   return <>{naam} <small className={`muted ${styles.code}`}>{code}</small></>;
-}
-
-const vergelijkNaam = new Intl.Collator("nl").compare;
-
-/** De aandelen per sector op alfabet, daarbinnen op naam. Zonder sector staan ze onderaan. */
-function perSector(lijst: Aandeel[]) {
-  const groepen = new Map<string | null, Aandeel[]>();
-  for (const a of lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam))) groepen.set(a.indeling.sector, [...groepen.get(a.indeling.sector) ?? [], a]);
-  return [...groepen].sort(([a], [b]) => a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b));
 }
 
 const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mislukt: "Ophalen mislukt.", onbekend: "", bekend: "" };
@@ -118,6 +104,9 @@ function Aandelen() {
     kies(undefined);
   }
   const toevoegen = useRef<HTMLButtonElement>(null);
+  const zoekveld = useRef<HTMLInputElement>(null);
+  const mislukt = standfout || laadfout;
+  const overzicht = useOverzicht(lijst, standen, mislukt);
 
   // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
   const opLijst = selectie === null;
@@ -192,16 +181,12 @@ function Aandelen() {
   if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
-  const sectoren = perSector(lijst ?? []);
-  const mislukt = standfout || laadfout;
   return (
     <section>
-      <div className="page-head">
-        <h1>Mijn aandelen</h1>
+      <Bovenrand o={overzicht} veld={zoekveld} toevoegen={
         <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
           + Aandeel toevoegen
-        </button>
-      </div>
+        </button>}/>
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}
@@ -213,29 +198,21 @@ function Aandelen() {
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
-        <div className={styles.blokken}>{sectoren.map(([sector, aandelen]) => <section key={sector ?? ""} className={styles.blok}>
-          <div className={styles.kop}><h2>{sector ?? "Sector nog onbekend"}</h2><span>Gem. rendement</span></div>
-          <ul>{aandelen.map(a => {
-            const stand = standVan(standen, a);
-            return <li key={a.id}>
-              <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={stand} mislukt={mislukt}/></div>
-              <Aandeelmenu id={a.id} naam={a.naam} acties={[
-                ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
-                ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
-              ]}>
-                <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
-                <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
-                <dt>Valuta</dt><dd>{a.valuta}</dd>
-                <Industrie indeling={a.indeling}/>
-                <Toelichting stand={stand}/>
-              </Aandeelmenu>
-            </li>;
-          })}</ul>
-        </section>)}</div>
-        <div className={styles.voet}>
-          <Voetregel rijen={sectoren.flatMap(([, aandelen]) => aandelen).map(a => ({ naam: a.naam, stand: standVan(standen, a) }))}/>
-          <Herkomst aandelen={sectoren.flatMap(([, aandelen]) => aandelen)} standen={standen} mislukt={mislukt}/>
-        </div>
+        <Aandelenlijst o={overzicht} veld={zoekveld} standen={standen} mislukt={mislukt} voegToe={tekst => kies({ soort: "toevoegen", tekst })}
+          menu={a => <Aandeelmenu id={a.id} naam={a.naam} acties={[
+            ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
+            ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
+          ]}>
+            <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
+            <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
+            <dt>Valuta</dt><dd>{a.valuta}</dd>
+            <Industrie indeling={a.indeling}/>
+            <Toelichting stand={standVan(standen, a)}/>
+          </Aandeelmenu>}/>
+        {overzicht.aantal > 0 && <div className={styles.voet}>
+          <Voetregel rijen={overzicht.alle.map(a => ({ naam: a.naam, stand: standVan(standen, a) }))}/>
+          <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
+        </div>}
       </>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
     </section>
@@ -371,7 +348,7 @@ function Venster({ actie, concept, sluit, klaar }: {
       }}>
         <div className={styles.zoekterm}>
           <label htmlFor="tekst">Naam, ticker of ISIN</label>
-          <input id="tekst" name="tekst" defaultValue={concept?.tekst} autoComplete="off" required disabled={bezig}/>
+          <input id="tekst" name="tekst" defaultValue={concept?.tekst ?? (actie.soort === "toevoegen" ? actie.tekst : undefined)} autoComplete="off" required disabled={bezig}/>
         </div>
         <div className={styles.beurs}>
           <label htmlFor="beurs">Beurs</label>

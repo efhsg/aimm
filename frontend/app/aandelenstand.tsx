@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
+import type { Aandeel } from "./overzicht";
 import type { Uitkomst } from "./verdienkracht/model";
 import { dag, groot, isDag, isMoment, jarenreeks, klein, opsomming, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
 import { achterstand } from "./verslagmelding";
@@ -43,11 +44,11 @@ function koersgebrek({ waarde, valuta, datum, reden }: Koers) {
 const bruikbareKoers = (stand?: Stand) => stand?.koers && !koersgebrek(stand.koers) ? stand.koers : undefined;
 
 /** Waarom er van een veld geen opgeslagen gegeven te tonen is, of undefined als het gelezen is. */
-const leesstand = (veld: Stand["fouten"][number], stand: Stand | undefined, mislukt: boolean) =>
+export const leesstand = (veld: Stand["fouten"][number], stand: Stand | undefined, mislukt: boolean) =>
   !stand ? mislukt ? "niet geladen" : "laden…" : stand.fouten.includes(veld) ? "niet te lezen" : undefined;
 
 type Vlak = {
-  aandeel: Notering & { naam: string; ticker: string; indeling: { stand: string; opmerking: string | null } };
+  aandeel: Aandeel;
   stand?: Stand; /** Of het lezen van alle standen mislukte. */ mislukt: boolean;
 };
 
@@ -60,10 +61,10 @@ function rendement({ cijfer, fout }: Kwaliteit): [waarde: string, eronder: React
 /** De boekjaren waarop het gemiddelde rust: “2021–2022 en 2024”, of “alleen 2025”. */
 const boekjaren = ({ gemiddeld_jaren: jaren = [] }: Cijfer) => `${jaren.length === 1 ? "alleen " : ""}${jarenreeks(jaren)}`;
 
-/** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. */
-export function Aandeelvlak({ aandeel: { id, naam, ticker, indeling }, stand, mislukt }: Vlak) {
+/** Wat er bij een aandeel te lezen staat, in elke weergave met dezelfde woorden. */
+function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
   const [koersstand, cijferstand, besluitstand] = (["koers", "kwaliteit", "besluit"] as const).map(veld => leesstand(veld, stand, mislukt));
-  const { koers, kwaliteit, besluit } = stand ?? {};
+  const { koers, kwaliteit } = stand ?? {};
   const [waarde, eronder] = kwaliteit ? rendement(kwaliteit) : [];
   // Zonder gelezen jaarcijfers zegt de indeling nog hoe de laatste opvraag staat.
   const bezig = (kwaliteit?.status ?? indeling.stand) === "bezig";
@@ -73,22 +74,61 @@ export function Aandeelvlak({ aandeel: { id, naam, ticker, indeling }, stand, mi
     achterstand(kwaliteit?.jaarverslag),
     kwaliteit?.cijfer?.gemiddeld && !kwaliteit.cijfer.waarde && `Rendement ${kwaliteit.cijfer.jaar} staat niet vast, zie details.`,
     indeling.opmerking && `${NIEUWER} Zie Herkomst per aandeel.`,
-    stand || mislukt ? besluitstand && `Beslissing ${besluitstand}.` : undefined,
   ].filter((s): s is string => !!s);
+  const prijs = bruikbareKoers(stand);
+  return {
+    prijs: prijs && perAandeel(prijs.waarde!, prijs.valuta!),
+    geenPrijs: koersstand ? `Koers ${koersstand}` : !koers ? "nog geen koers" : "Koers ontbreekt",
+    cijferstand, besluitstand, waarde, eronder, bezig, signalen,
+  };
+}
+
+/** Bij de treffer die Enter opent. Alleen beeld: de naam van de link blijft die van het aandeel. */
+const Toets = () => <kbd aria-hidden="true" className={styles.toets}>Enter</kbd>;
+
+const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>
+  <KorteStand s={s} naam={naam} kort={kort} adres={adres("beslissing", id)} className={`${styles.besluit} ${s.stand === "buiten" ? styles.buiten : ""}`}/>;
+
+/** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. In de `lijst` op een smal
+    scherm ook de industrie, met de beslissing in de woorden van de lijst. */
+export function Aandeelvlak({ lijst, treffer, ...vlak }: Vlak & { lijst?: boolean; treffer?: boolean }) {
+  const { aandeel: { id, naam, ticker, indeling }, stand, mislukt } = vlak;
+  const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
+  const besluit = stand?.besluit;
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
-      <span className={styles.paar}><span className={styles.naam}>{naam}</span>
+      <span className={styles.paar}><span className={styles.naam}>{naam}{treffer && <Toets/>}</span>
         {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <strong>{waarde}</strong>}</span>
       <span className={`${styles.paar} ${styles.stil}`}>
-        <span>{ticker} · {koersstand ? `Koers ${koersstand}` : !koers ? "nog geen koers"
-          : bruikbareKoers(stand) ? perAandeel(koers.waarde!, koers.valuta!) : "Koers ontbreekt"}</span>
+        <span>{ticker} · {prijs ?? geenPrijs}</span>
         {!stand && !mislukt ? <span>Beslissing laden…</span> : eronder && <span>{eronder}</span>}
       </span>
+      {lijst && <span className={styles.stil}>{indeling.industrie ?? (indeling.sector ? "Industrie ontbreekt" : "Sector ontbreekt")}</span>}
       {bezig && <span className={styles.stil}>Bezig met ophalen</span>}
       {signalen.map(s => <span key={s} className={styles.let}>{s}</span>)}
+      {(stand || mislukt) && besluitstand && <span className={styles.let}>Beslissing {besluitstand}.</span>}
     </Link>
-    {besluit && <KorteStand s={besluit} naam={naam} adres={adres("beslissing", id)} className={`${styles.besluit} ${besluit.stand === "buiten" ? styles.buiten : ""}`}/>}
+    {besluit && <Besluit s={besluit} naam={naam} id={id} kort={lijst}/>}
   </>;
+}
+
+/** Eén aandeel als regel van de lijst, met dezelfde velden als het vlak. De link vult de hele rij. */
+export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: boolean; children: ReactNode }) {
+  const { aandeel: { id, naam, ticker, indeling }, stand } = vlak;
+  const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
+  return <tr className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
+    <th scope="row">
+      <Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>{treffer && <Toets/>}
+      {bezig && <small className={styles.stil}>Bezig met ophalen</small>}
+      {signalen.map(s => <small key={s} className={styles.let}>{s}</small>)}
+    </th>
+    <td>{indeling.industrie ?? <span className={styles.stil}>Ontbreekt</span>}</td>
+    <td className={styles.getal}>{prijs ?? <span className={styles.stil}>{geenPrijs}</span>}</td>
+    <td className={styles.getal}><strong>{waarde}</strong></td>
+    <td className={styles.stil}>{cijferstand ? groot(cijferstand) : eronder}</td>
+    <td>{besluitstand ? <span className={styles.stil}>{groot(besluitstand)}</span> : stand?.besluit && <Besluit s={stand.besluit} naam={naam} id={id} kort/>}</td>
+    <td>{children}</td>
+  </tr>;
 }
 
 /** De datum van de opgeslagen koers, of waarom die er niet is. */
@@ -105,16 +145,23 @@ function koersdagen(datums: string[]) {
   return `${dag(eerste).split(" ").slice(0, gedeeld).join(" ")} tot en met ${dag(laatste)}`;
 }
 
-/** Welke rendementsmaten de lijst toont, de meest voorkomende eerst, en van wanneer de koersen zijn. */
-export function Voetregel({ rijen }: { rijen: { naam: string; stand?: Stand }[] }) {
-  const maten = new Map<string, string[]>();
+/** De rendementsmaat met haar afkorting. Alleen gemiddelden met dezelfde maat zijn te vergelijken. */
+export const maatVan = (cijfer?: Cijfer | null) => cijfer?.naam && (cijfer.afkorting ? `${cijfer.naam} (${cijfer.afkorting})` : cijfer.naam);
+
+type Rij = { naam: string; stand?: Stand };
+/** Elke rendementsmaat met de aandelen die haar gebruiken, de meest voorkomende eerst. */
+export function maten(rijen: Rij[]) {
+  const uit = new Map<string, string[]>();
   for (const { naam, stand } of rijen) {
-    const cijfer = stand?.kwaliteit?.cijfer;
-    if (!cijfer?.naam) continue;
-    const maat = cijfer.afkorting ? `${cijfer.naam} (${cijfer.afkorting})` : cijfer.naam;
-    maten.set(maat, [...maten.get(maat) ?? [], naam]);
+    const maat = maatVan(stand?.kwaliteit?.cijfer);
+    if (maat) uit.set(maat, [...uit.get(maat) ?? [], naam]);
   }
-  const [eerste, ...andere] = [...maten].sort(([, a], [, b]) => b.length - a.length);
+  return [...uit].sort(([, a], [, b]) => b.length - a.length);
+}
+
+/** Welke rendementsmaten de lijst toont en van wanneer de koersen zijn. */
+export function Voetregel({ rijen }: { rijen: Rij[] }) {
+  const [eerste, ...andere] = maten(rijen);
   const datums = rijen.flatMap(({ stand }) => bruikbareKoers(stand)?.datum ?? []).sort();
   return <p>{eerste && `Gemiddeld ${klein(eerste[0])} over de genoemde boekjaren. `}
     {andere.map(([maat, namen]) => `Bij ${opsomming.format(namen)}: ${klein(maat)}. `)}

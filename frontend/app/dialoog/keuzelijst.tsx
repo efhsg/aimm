@@ -69,4 +69,5 @@ export function Keuzelijst({ titel, keuzes, zoek: getypt, zoekveld, begin = "", 
   </div></div>;
 }
 
-const gelijkvormig = (tekst: string) => tekst.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, " ").trim();
+/** Tekst om op te zoeken: hoofdletters, accenten en streepjes maken geen verschil. */
+export const gelijkvormig = (tekst: string) => tekst.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, " ").trim();
