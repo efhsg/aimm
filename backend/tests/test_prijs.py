@@ -3,7 +3,7 @@ aantal, pence als ponden, en een mislukte opvraag die een ouder gegeven zou wiss
 
 import json
 import os
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -117,51 +117,60 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
 
 
-def test_een_nieuwere_koers_wacht_op_een_splitsingshistorie_die_even_nieuw_is(monkeypatch):
+def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatch):
     """Anders rekent koers / winst na een splitsing van vandaag op de oude aandelenbasis, zonder dat het scherm dat toont."""
     if not (url := os.getenv("AIMM_TEST_DATABASE_URL")):
         pytest.skip("Voor de route van Mijn aandelen is AIMM_TEST_DATABASE_URL nodig")
-    koersen = [{"date": dag, "close": 44} for dag in ("2026-10-01", "2026-12-21", "2026-12-22")]
-    opgevraagd, schema = [], "proef_" + uuid4().hex
+    schema, klok, mislukt = "proef_" + uuid4().hex, [NU], set()
 
-    class Middag(datetime):
+    class Klok(datetime):
         @classmethod
         def now(cls, tz=None):
-            return datetime(2026, 12, 22, 17, tzinfo=UTC).astimezone(tz)
+            return klok[0].astimezone(tz)
+
+    def koersen():
+        return [{"date": dag, "close": 44} for dag in ("2026-10-01", "2026-12-21", "2026-12-22", "2026-12-23") if dag <= klok[0].date().isoformat()]
 
     def haal(soort, _):
-        opgevraagd.append(soort)
-        if soort == "splitsingen" and opgevraagd.count(soort) == 1:
+        if soort in mislukt:
             raise ValueError("EODHD is niet bereikbaar.")
-        return bestand(koersen if soort == "koersen" else [], Middag.now(UTC))
-
-    monkeypatch.setattr(app, "datetime", Middag)
-    monkeypatch.setattr(app, "haal_prijsbron", haal)
-    monkeypatch.setattr(app, "verbinding", lambda: psycopg.connect(url, options=f"-c search_path={schema}"))
+        klok[0] += timedelta(seconds=1)
+        return bestand(koersen() if soort == "koersen" else [], klok[0])
 
     def bevestigd():
         with app.verbinding() as db:
-            splitsingen = Prijzen(db).gegevens(id, "SHELL.AS")["splitsingen"]
-        return _basis(splitsingen, "2026-03-12", "2026-03-18", "de publicatie", "2026-12-22")[0] is not None
+            gegevens = Prijzen(db).gegevens(id, "SHELL.AS")
+        dag = gegevens["koers"]["datum"]
+        return [_basis(gegevens["splitsingen"], "2026-03-12", "2026-03-18", "de publicatie", dag)[0] is not None, gegevens["dividend"]["tot"] >= dag]
 
+    def open_lijst(moment, *fout):
+        klok[0] = moment
+        mislukt.clear()
+        mislukt.update(fout)
+        daarna = BackgroundTasks()
+        app.werk_koers_bij(id, "SHELL.AS", daarna)
+        daarna.tasks[0].func(*daarna.tasks[0].args)
+        return bevestigd()
+
+    monkeypatch.setattr(app, "datetime", Klok)
+    monkeypatch.setattr(app, "haal_prijsbron", haal)
+    monkeypatch.setattr(app, "verbinding", lambda: psycopg.connect(url, options=f"-c search_path={schema}"))
     with psycopg.connect(url, autocommit=True) as beheer:
         beheer.execute(f"CREATE SCHEMA {schema}")
         try:
             with app.verbinding() as db:
                 Aandelen(db).initialiseer()
                 id = Aandelen(db).voeg_toe(Notering(ISIN, "Proef", "SHELL", "AS", "EUR"))[0]["id"]
-                for bron, inhoud in {normalisatie.KOERS: koersen[:2], "splitsingen 1900-01-01": [], "dividend": []}.items():
+                for bron, inhoud in {normalisatie.KOERS: koersen()[:2], "splitsingen 1900-01-01": [], "dividend": []}.items():
                     Prijzen(db).bewaar_bron(id, "SHELL.AS", bron, bestand(inhoud))
-            stand = []
-            # De eerste keer lukt de aanvulling niet. Het koersbestand is dan al volledig; bij het volgende openen komt zij toch terug.
-            for _ in range(2):
-                daarna = BackgroundTasks()
-                assert app.werk_koers_bij(id, "SHELL.AS", daarna)["koers"]["datum"] == "2026-12-22"
-                stand.append(bevestigd())
-                daarna.tasks[0].func(*daarna.tasks[0].args)
-                stand.append(bevestigd())
-            assert stand == [False, False, False, True]
-            assert sorted(opgevraagd) == ["dividenden", "koersen", "splitsingen", "splitsingen"]
+            middag = datetime(2026, 12, 22, 17, tzinfo=UTC)
+            ja, nee = [True, True], [False, False]
+            assert open_lijst(middag, "koersen") == ja                                        # de koers van gisteren blijft bevestigd
+            assert open_lijst(middag + timedelta(minutes=40), "splitsingen", "dividenden") == nee
+            assert open_lijst(middag + timedelta(minutes=41)) == ja                           # zonder wachttijd, ook bij een volledig koersbestand
+            klok[0] = middag + timedelta(days=1)
+            app.open_prijs(id, "SHELL.AS")
+            assert bevestigd() == ja                                                         # Prijs haalt alles in één keer
         finally:
             beheer.execute(f"DROP SCHEMA {schema} CASCADE")
 

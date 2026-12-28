@@ -6,7 +6,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -1042,16 +1042,18 @@ def _haal_rente(identificaties, vorige):
 
 def _aan_de_beurt(bron, bestanden, nu):
     """De ophaalregel van Prijs. Een bestand van vandaag blijft staan, behalve een slotkoers of wisselkoers waarin de nieuwste dag
-    nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw."""
+    nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw. Een splitsings- of dividendreeks die achterloopt op
+    de koers wacht niet: tot zij er is, staat de aandelenbasis niet vast."""
     if bron not in bestanden:
         return True
     opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
-    return (opgehaald_op.date() != nu.date()
-            or nu - opgehaald_op >= normalisatie.EVEN_NIEUW and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
+    return (opgehaald_op.date() != nu.date() or normalisatie.loopt_achter(bron, bestanden)
+            or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
 
 
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):
-    """(nieuwe bestanden, reden per mislukte bron) van de bronnen die aan de beurt zijn. Na een mislukte opvraag geldt het vorige bestand."""
+    """(nieuwe bestanden, reden per mislukte bron) van de bronnen die aan de beurt zijn. Na een mislukte opvraag geldt het vorige bestand.
+    De koers gaat voor: een nieuwe koers brengt splitsingen en dividend aan de beurt, en alleen wat daarna is opgevraagd bevestigt haar."""
     nu = datetime.now(TIJDZONE)
 
     def haal(bron):
@@ -1065,8 +1067,10 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
         except (KeyError, TypeError, ValueError) as fout:
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
 
+    uitkomsten = [haal(b) for b in bronnen if b == normalisatie.KOERS and _aan_de_beurt(b, bestanden, nu)]
+    bestanden = bestanden | {bron: bestand for bron, bestand, _ in uitkomsten if bestand}
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
-        uitkomsten = list(uitvoerder.map(haal, [b for b in bronnen if _aan_de_beurt(b, bestanden, nu)]))
+        uitkomsten += uitvoerder.map(haal, [b for b in bronnen if b != normalisatie.KOERS and _aan_de_beurt(b, bestanden, nu)])
     return ({bron: bestand for bron, bestand, _ in uitkomsten if bestand},
             {bron: fout for bron, _, fout in uitkomsten if fout})
 
