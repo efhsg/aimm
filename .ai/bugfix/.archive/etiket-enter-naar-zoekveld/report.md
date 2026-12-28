@@ -3,7 +3,7 @@
 ## Symptoom en bronproef
 
 Live app op 28 december 2026, na het herstel van
-[de verspringende lijst](../.archive/rij-verspringt-bij-etiket-enter/report.md), op 1280 × 800 in de
+[de verspringende lijst](../rij-verspringt-bij-etiket-enter/report.md), op 1280 × 800 in de
 weergave Lijst. Typ “al”. Het etiket “Enter” hangt als lipje bovenin de rij van Alphabet.
 Gemeten: het lipje is 42 × 11 px met een letter van 12 px. Het eindigt op 199 px en de naam
 begint op 200 px. Het leest als een stempel dat net niet past.
@@ -11,7 +11,7 @@ begint op 200 px. Het leest als een stempel dat net niet past.
 De rij biedt geen betere plek. Naast een lange naam is geen ruimte: Koninklijke Ahold Delhaize
 houdt 9 px over. Boven en onder de rij raakt het etiket een ander onderdeel, zoals de
 sorteerknop. Dat staat in het vorige rapport. De oorzaak ligt in het ontwerp van
-[Mijn aandelen: zoeken en lijst](../../features/.archive/mijn-aandelen-lijst/spec.md), dat het
+[Mijn aandelen: zoeken en lijst](../../../features/.archive/mijn-aandelen-lijst/spec.md), dat het
 etiket bij de treffer vroeg. Erwin koos op 28 december 2026 voor de hint in het zoekveld.
 
 ## Gewenst gedrag
@@ -28,8 +28,8 @@ Voor een schermlezer zegt het zoekveld welk aandeel Enter opent.
 
 De werking van “/”, Enter en Escape, de knop om de term te wissen, de teller en de melding bij
 geen treffer blijven gelijk. Dit geldt in beide weergaven, zonder regel per aandeel. De
-voorbeelden [lijst gezocht](../../../docs/ontwerp/mijn-aandelen-lijst/lijst-gezocht.html) en
-[per sector gezocht](../../../docs/ontwerp/mijn-aandelen-lijst/per-sector-gezocht.html) tonen
+voorbeelden [lijst gezocht](../../../../docs/ontwerp/mijn-aandelen-lijst/lijst-gezocht.html) en
+[per sector gezocht](../../../../docs/ontwerp/mijn-aandelen-lijst/per-sector-gezocht.html) tonen
 het bedoelde beeld. Werk de paragraaf Mijn aandelen in het ontwerp bij.
 
 ## Acceptatie
@@ -92,3 +92,46 @@ meerdere regels zijn in de browser toegevoegd, zonder cijfers. Elf zoektermen in
 **Grenzen.** Niet beproefd met een echte schermlezer of op een echt aanraakscherm. Met alleen
 spaties in het veld staat er geen hint: er is dan geen zoekterm en het veld is niet leeg. Er is geen
 automatische test toegevoegd.
+
+<!-- promptmanager-loop-run-trace run=863 -->
+### Runspoor AIMM #268
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #268 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #268
+- Keten: `Bugfix`
+- Branch: `delivery/run-863-etiket-enter-naar-zoekveld` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `f43f37e8fae3`, spec `1298f0e1f5d4`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 17:21:36 na een positieve acceptatieproef (item #14783).
+- Releasecommit: `5a74278317d7`
+- Mergecommit: `fdc4a9576fa0`
+- Gedeployde commit: `fdc4a9576fa0`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f43f37e8fae3`, spec `1298f0e1f5d4`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f43f37e8fae3`, spec `1298f0e1f5d4`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `f43f37e8fae3`, spec `1298f0e1f5d4`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `f43f37e8fae3`, spec `1298f0e1f5d4`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14778): controles green in 148 s, review in 27 s
+
+#### Acceptatieproeven
+
+- Versie `5a74278317d7`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
