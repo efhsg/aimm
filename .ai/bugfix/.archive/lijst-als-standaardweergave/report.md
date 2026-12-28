@@ -5,7 +5,7 @@
 Mijn aandelen opent zonder bewaarde keuze in de weergave Per sector. Erwin koos op
 28 december 2026 de lijst als standaard: een aandeel snel vinden gaat in de lijst beter dan
 via de sector. Dit wijzigt de keuze uit
-[Mijn aandelen: zoeken en lijst](../../features/.archive/mijn-aandelen-lijst/spec.md).
+[Mijn aandelen: zoeken en lijst](../../../features/.archive/mijn-aandelen-lijst/spec.md).
 
 Gelezen in `frontend/app/overzicht.ts` op `main` (commit `5880114`): de beginwaarde van de
 weergave is Per sector. Het scherm bewaart weergave en sortering bovendien meteen bij het
@@ -72,3 +72,46 @@ is zichtbaar in de acceptatieproef.
 
 **Grens.** De proef draaide alleen in Chromium. De keuzelijst is niet apart beproefd; zij bewaart
 via dezelfde functie als de zoekterm.
+
+<!-- promptmanager-loop-run-trace run=864 -->
+### Runspoor AIMM #269
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #269 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #269
+- Keten: `Bugfix`
+- Branch: `delivery/run-864-lijst-als-standaardweergave` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `c70e04a71733`, spec `ee4a87b9a610`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 17:40:00 na een positieve acceptatieproef (item #14793).
+- Releasecommit: `b15566c9dc42`
+- Mergecommit: `64b24a743fad`
+- Gedeployde commit: `64b24a743fad`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c70e04a71733`, spec `ee4a87b9a610`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c70e04a71733`, spec `ee4a87b9a610`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c70e04a71733`, spec `ee4a87b9a610`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `c70e04a71733`, spec `ee4a87b9a610`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14788): controles green in 154 s, review in 33 s
+
+#### Acceptatieproeven
+
+- Versie `b15566c9dc42`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
