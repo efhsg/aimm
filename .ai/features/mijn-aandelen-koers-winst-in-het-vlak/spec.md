@@ -1,6 +1,6 @@
 # Mijn aandelen: koers / winst in het vlak
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: koers / winst in de lijst](../.archive/mijn-aandelen-koers-winst/spec.md)
 
 ## Resultaat
@@ -47,15 +47,16 @@ en in de repository. De getallen zijn die van de live app op 28 december 2026, �
   koers vervalt uit het vlak.
 - **Zelfde getal als de lijst.** Getal en boekjaar zijn die van de kolom Koers / winst op een
   breed scherm, en volgen net zo de opgeslagen uitkomst van Prijs, zonder herladen.
-- **Zonder getal.** Op de plek van getal en boekjaar staat dan één tekst in de stille stijl:
-  “nog geen koers” zonder opgeslagen koers, “bezig met bijwerken” zolang de uitkomst nog wordt
-  aangevuld, “koers / winst niet zinvol” als de analyse dat zo noemt en anders “koers / winst
-  staat niet vast”. De reden voluit staat in het venster achter ⋮. Laden en leesfouten houden
-  hun woorden van nu.
-- **Even hoog als nu.** Het vlak krijgt geen regel erbij. Passen de boekjaren niet naast de
-  tekst links, dan staan zij op een eigen regel, zoals nu. Door het bijwerken van koersen en
-  uitkomsten wisselt geen vlak van hoogte; alleen een foutmelding die verschijnt of verdwijnt
-  mag dat.
+- **Zonder getal.** Op de plek van getal en boekjaar staat in de stille stijl dezelfde status
+  als in de lijst. Om de hoogte gelijk te houden mag de tekst korter, zolang ik herken wat
+  er met koers / winst aan de hand is. Bijvoorbeeld “nog geen koers”, “bijwerken…”,
+  “niet zinvol” of “staat niet vast”. De reden voluit staat in het venster achter ⋮.
+  Laden en leesfouten houden hun woorden van nu.
+- **Hoogte van het vlak.** Passen de boekjaren naast de tekst links, dan blijft het vlak
+  even hoog als nu. Anders staan de boekjaren op een eigen regel, zoals nu. De beschikbare
+  breedte in het vlak bepaalt wat past. Bij gelijkblijvende breedte verandert de hoogte
+  niet door het bijwerken van koersen en uitkomsten. Alleen een foutmelding die verschijnt
+  of verdwijnt mag de hoogte veranderen.
 - **Sorteren op de telefoon.** “Filter en sorteer” biedt ook “Koers / winst, laag naar hoog” en
   “Koers / winst, hoog naar laag”. De volgorde is die van de lijst: gelijke getallen op naam,
   zonder getal altijd onderaan. De regel eronder zegt “op koers / winst”. De uitzondering dat
@@ -97,9 +98,10 @@ en rechts zit 8 px. Gemeten in Inter op 13 px met tabelcijfers en een vet getal:
 | “GOOGL · koers / winst staat niet vast” | 224,4 px |
 
 De gewone regel past dus met 3,8 px over: 171,3 + 8 + 73,9 = 253,2 px. Bij Bank of America en
-Sligro staan de boekjaren nu al op een eigen regel en dat blijft zo. “Bezig met bijwerken”
-past bij de langste ticker niet naast de boekjaren: 262,6 px. De bouwer zorgt dat het vlak
-daardoor niet van hoogte wisselt.
+Sligro staan de boekjaren nu al op een eigen regel en dat blijft zo. Bij GOOGL met 2021–2025
+vraagt “bezig met bijwerken” in totaal 262,6 px, “koers / winst niet zinvol” 282,9 px en
+“koers / winst staat niet vast” 306,3 px. Geen van die drie teksten past in deze opmaak
+naast de boekjaren. Tijdens het bijwerken is nog onbekend of er een getal volgt.
 
 In Per sector op 1280 × 800 heeft de pagina geen schuifbalk. Een vlak is 395,3 px breed en
 de tekst heeft 327,3 px. De gewone regel past ruim, ook met “2021–2022 en 2025” ernaast:
@@ -129,4 +131,7 @@ Nu zijn de blokken op de telefoon 84 of 85 px hoog, met een industrie of naam va
 7. Een aandeel zonder koers of met verlies kan ik niet zelf oproepen. Als bewijs volstaat een
    browserproef van de bouwer op 375 px met een notering zonder opgeslagen koers, een
    uitkomst die nog wordt aangevuld en een die de analyse niet zinvol noemt. Die toont de
-   drie teksten, de reden achter ⋮ en bij sorteren alle drie onderaan.
+   drie herkenbare statussen, de reden achter ⋮ en bij sorteren alle drie onderaan. Meet
+   bij GOOGL met 2021–2025 de hoogte tijdens het bijwerken en zodra de analyse koers / winst
+   niet zinvol noemt. Zonder foutmelding zijn beide metingen gelijk (84 of 85 px, zoals
+   in proef 1) en blijven de boekjaren naast de status staan.
