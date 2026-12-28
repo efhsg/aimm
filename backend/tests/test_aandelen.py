@@ -4,7 +4,6 @@ from threading import Barrier
 from uuid import uuid4
 
 import psycopg
-import pytest
 
 from aimm.noteringen import normaliseer
 from aimm.opslag import Aandelen
@@ -18,9 +17,7 @@ def test_een_aandeel_met_twee_noteringen():
     keuzes = [t.notering for t in groep.treffers if not t.ontbreekt]
     assert {(n.code, n.valuta) for n in keuzes} == {("VBD.AS", "EUR"), ("0VBD.LSE", "GBX")}
 
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor gelijktijdige opslag is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     schema = "proef_" + uuid4().hex
     start = Barrier(2)
 

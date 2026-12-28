@@ -119,8 +119,7 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
 
 def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatch):
     """Anders rekent koers / winst na een splitsing van vandaag op de oude aandelenbasis, zonder dat het scherm dat toont."""
-    if not (url := os.getenv("AIMM_TEST_DATABASE_URL")):
-        pytest.skip("Voor de route van Mijn aandelen is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     schema, klok, mislukt = "proef_" + uuid4().hex, [NU], set()
 
     class Klok(datetime):

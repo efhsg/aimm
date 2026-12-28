@@ -53,10 +53,11 @@ map=$(mktemp -d "$PWD/artifacts/.release.XXXXXX")
 trap 'rm -rf "$map"' EXIT
 versie=$(git rev-parse HEAD)
 git archive "$versie" -o "$map/bron.tar" && tar -xf "$map/bron.tar" -C "$map" || terug "Uitpakken mislukt"
+# Ook een versie die al op GitHub staat, is alleen bewezen als zij gelijk is aan de geteste branch.
+if ! git diff --quiet "$doel" "$versie" -- . ':(exclude,glob)**/*.md'; then
+    sh "$map/scripts/check.sh" || terug "De controle is mislukt"
+fi
 if [ "$versie" != "$(git rev-parse origin/main)" ]; then
-    if ! git diff --quiet "$doel" "$versie" -- . ':(exclude,glob)**/*.md'; then
-        sh "$map/scripts/check.sh" || terug "De controle is mislukt"
-    fi
     git push -q origin "$versie:refs/heads/main" || terug "Pushen is mislukt"
 fi
 
