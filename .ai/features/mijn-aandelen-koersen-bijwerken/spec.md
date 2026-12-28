@@ -1,21 +1,27 @@
 # Mijn aandelen: koersen bijwerken vanuit het overzicht
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: zoeken en lijst](../.archive/mijn-aandelen-lijst/spec.md)
 
 ## Resultaat
 
 **Van wanneer zijn de koersen in mijn overzicht?** Open ik Mijn aandelen, dan werkt AIMM de
-koers van elk aandeel zelf bij. Ik hoef daarvoor niet meer per aandeel het tabblad Prijs te
-openen. Onder de aandelen lees ik van welke dagen de slotkoersen zijn en wanneer AIMM ze voor
-het laatst bijwerkte.
+koersen automatisch bij volgens de ophaalregel van Prijs. Wijzig ik een beursnotering in het
+overzicht, dan past AIMM die regel direct toe op de gekozen notering. Ik hoef daarvoor het
+tabblad Prijs niet te openen. Onder de aandelen lees ik van welke dagen de slotkoersen
+zijn en wanneer AIMM ze voor het laatst ophaalde.
 
 ```
 Slotkoersen van 24 tot en met 28 december 2026, bijgewerkt vandaag om 18:04.
 ```
 
-Nu bewaart AIMM een koers alleen als ik Prijs van dat aandeel open. Op 28 december 2026 hadden
-daardoor drie van de twaalf aandelen geen koers en vier een koers van 22 december.
+Ontbreekt de opgeslagen uitkomst van Prijs of loopt die achter op het bewaarde koersbestand,
+dan werkt AIMM die uitkomst bij met dat bestand. Zo zie ik ook een koers die Verdienkracht
+al heeft opgehaald. Dit hergebruik telt niet als koersopvraag en het ophaalmoment blijft gelden.
+
+Mijn aandelen toont nu alleen de opgeslagen uitkomst van Prijs en werkt die zelf niet bij.
+Op 28 december 2026 hadden drie van de twaalf aandelen in het overzicht geen koers en vier
+een koers van 22 december.
 
 Dit berust op dezelfde prijsbronnen, normalisatie en berekening als het tabblad Prijs. Mijn
 aandelen toont de opgeslagen uitkomst daarvan. Er komt geen nieuwe bron, berekening of maat
@@ -37,32 +43,36 @@ bijwerken van 18:04.
 
 ## Afspraken
 
-- **Vanzelf bij het openen.** Bij het openen van Mijn aandelen werkt AIMM elke koers bij die
-  het langer dan een uur geleden voor het laatst bijwerkte, en de koers van elke notering die
-  er nog geen heeft. Er is geen knop. Open ik het overzicht binnen het uur opnieuw, dan haalt
-  AIMM niets op.
+- **Ophaalregel van Prijs.** AIMM vraagt een koers op als het koersbestand ontbreekt of
+  op een eerdere dag is opgehaald. Een bestand van vandaag vraagt AIMM alleen opnieuw op
+  als het minstens een uur geleden is opgehaald en volgens Prijs onvolledig is. Er is geen knop.
 - **Alle weergaven.** Dit geldt in Lijst, in Per sector en in de telefoonweergave.
 - **Eerst wat er is.** De opgeslagen koersen staan er meteen, zoals nu. Elke koers verandert
-  zodra de nieuwe is opgeslagen. Geen rij, vlak of kolom verspringt of wisselt van hoogte door
-  het bijwerken. Zoeken, sorteren, kiezen en openen blijven intussen werken.
+  zodra de nieuwe is opgeslagen. De telling en nieuwe koersen laten de indeling ongemoeid.
+  Alleen als een foutmelding verschijnt of verdwijnt, mag de betrokken rij of het betrokken
+  vlak van hoogte veranderen. Zoeken, sorteren, kiezen en openen blijven intussen werken.
 - **Koersregel.** Onder de lijst of de blokken staat de stand van de koersen op een eigen
   regel, boven de voetregel en in dezelfde stijl. De zin over slotkoersen verhuist van de
   voetregel naar deze regel. Zonder enige koers en zonder bijwerken ontbreekt de regel.
   - Tijdens het bijwerken: “Slotkoersen van 22 tot en met 24 december 2026. Koersen bijwerken:
-    5 van 12.” Het tweede getal is het aantal koersen dat AIMM deze keer bijwerkt.
+    5 van 12.” Alleen benodigde koersopvragen tellen mee. Zonder opvragen vervalt de telling.
   - Daarna: “Slotkoersen van 24 tot en met 28 december 2026, bijgewerkt vandaag om 18:04.”
   - Is dat niet vandaag: “… bijgewerkt op 27 december 2026 om 18:04.”
   - De dagen staan zoals nu: één dag, of de eerste tot en met de laatste.
-  - Het tijdstip is het oudste moment waarop AIMM een van de getoonde koersen voor het laatst
-    bijwerkte. Een koers die niet lukte, telt daarin niet mee.
+  - Het tijdstip is het oudste van de laatste geslaagde ophaalmomenten van de getoonde
+    koersen. Een hergebruikte koers behoudt haar ophaalmoment. Een koers die deze keer
+    niet lukte, telt daarin niet mee.
 - **Niet gelukt.** Lukt het bijwerken van een koers niet, dan blijft de laatst opgeslagen koers
   staan. Onder de naam staat “Koers van 22 december niet bijgewerkt.”, in de stijl van de
   andere signalen. Had de notering nog geen koers, dan staat er “Koers ophalen mislukt.” De
   koersregel eindigt dan met “1 koers niet bijgewerkt.” of “2 koersen niet bijgewerkt.”, ook
   zonder kleur herkenbaar. Het volgende openen probeert het opnieuw.
-- **Alleen de koers telt hier.** Hapert een bron die alleen een ander onderdeel van Prijs voedt,
-  zoals de rente of een tussentijds bericht, dan krijgt Mijn aandelen geen signaal. Prijs
-  meldt dat zelf, zoals nu.
+- **Alleen de koers telt hier.** AIMM werkt ook de andere benodigde kleine bronnen van de
+  notering bij volgens de ophaalregel van Prijs en vult daarmee de opgeslagen uitkomst aan.
+  Zo blijft koers / winst in de vergelijking beschikbaar als de bijgewerkte
+  splitsingshistorie dezelfde aandelenbasis bevestigt en de overige gegevens volstaan.
+  Mijn aandelen toont de koers zonder te wachten op bronnen die alleen andere onderdelen
+  van Prijs voeden. Hapert zo'n bron, dan meldt alleen Prijs dat, zoals nu.
 - **Venster achter ⋮.** Onder Koers staat “Slotkoers van 24 december 2026, bijgewerkt vandaag
   om 18:04.” De aanwijzing om Prijs te openen vervalt. Na een mislukte poging staat daar ook de
   reden die de bron gaf.
@@ -102,19 +112,20 @@ aandeel 1,5 tot 2,7 seconden. Alle twaalf lukten.
 | TotalEnergies | 78,89 EUR, 24 december | 79,59 EUR, 28 december |
 | Walt Disney | 132,15 USD, 22 december | 136,27 USD, 24 december |
 
-De drie aandelen zonder koers kregen er een zodra Prijs voor hen werd bijgewerkt. De oorzaak
-van het gat was dus dat hun Prijs nog niet was geopend, niet een ontbrekende bron.
+De drie aandelen zonder koers kregen er een zodra Prijs voor hen werd bijgewerkt.
 
 ## Acceptatietest eigenaar
 
-1. Open Mijn aandelen op 1280 × 800 in Lijst, meer dan een uur na het vorige bijwerken. Onder
-   de lijst lees ik eerst “Koersen bijwerken:” met een oplopende telling. Binnen een minuut
-   staat er “Slotkoersen van …, bijgewerkt vandaag om …” met het tijdstip van nu, en heeft elk
-   aandeel een koers. Tijdens het bijwerken verspringt geen rij.
-2. Laad de pagina direct opnieuw. De koersregel noemt hetzelfde tijdstip en “Koersen
-   bijwerken” verschijnt niet.
-3. Open ⋮ bij Alphabet. Onder Koers lees ik de dag van de slotkoers en hetzelfde tijdstip.
-   Open Prijs van Alphabet: koers en koersdatum zijn gelijk aan die in de lijst.
+1. Open Mijn aandelen op 1280 × 800 in Lijst wanneer alle koersen aan de beurt zijn,
+   bijvoorbeeld vóór de eerste opvraag van de dag. Onder de lijst lees ik eerst “Koersen
+   bijwerken:” met een oplopende telling voor alle aandelen. Binnen een minuut heeft elk
+   aandeel een koers en staat er “Slotkoersen van …, bijgewerkt vandaag om …” met het
+   eerste geslaagde ophaalmoment van deze ronde. Tijdens het bijwerken verspringt geen rij.
+2. Laad de pagina direct opnieuw op dezelfde dag. De koersregel noemt hetzelfde tijdstip
+   en “Koersen bijwerken” verschijnt niet.
+3. Open ⋮ bij Alphabet. Onder Koers lees ik de dag van de slotkoers en het ophaalmoment
+   van Alphabet. Open Prijs van Alphabet en vergelijk de koers en koersdatum met de lijst.
+   Beide zijn gelijk.
 4. Voeg een aandeel toe dat nog niet in de lijst staat. Zonder zijn Prijs te openen staat er
    binnen een minuut na terugkeer in Mijn aandelen een koers bij.
 5. Kies Per sector en open daarna de lijst op 390 px breed. In beide lees ik dezelfde
@@ -122,5 +133,13 @@ van het gat was dus dat hun Prijs nog niet was geopend, niet een ontbrekende bro
 6. Een mislukte koers kan ik niet zelf oproepen. Als bewijs volstaat een browserproef van de
    bouwer met een nagebootste bronfout bij één aandeel met een oudere koers. Die toont de oude
    koers, het signaal onder de naam, “1 koers niet bijgewerkt.” in de koersregel en de reden in
-   het venster achter ⋮. Een tweede proef toont “Koers ophalen mislukt.” bij een notering
-   zonder koers.
+   het venster achter ⋮. Alleen de rij of het vlak met de melding mag bij het verschijnen
+   of verdwijnen ervan van hoogte veranderen. Een tweede proef toont “Koers ophalen mislukt.”
+   bij een notering zonder koers.
+7. Open het overzicht als slechts een deel van de koersen aan de beurt is. Alleen die
+   koersen tellen mee voor de voortgang. Is de oudste ophaaltijd die van een hergebruikte
+   koers, dan blijft die tijd onder de lijst staan.
+8. Kies bij een aandeel met een zojuist opgehaalde koers via ‘Beursnotering wijzigen’ een
+   notering zonder opgeslagen koers. Zonder de pagina te herladen zie ik de koers van de
+   gekozen notering in de bijbehorende valuta. Kies ik direct de oorspronkelijke notering
+   terug, dan zie ik haar eerdere koers en ophaalmoment zonder nieuwe koersopvraag.
