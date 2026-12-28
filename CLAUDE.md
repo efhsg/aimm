@@ -47,11 +47,12 @@ eenmaal per publicatie en periode. Alle analyses gebruiken dezelfde opgeslagen j
 en bewaren elk hun eigen uitkomst. Koersen en noteringsvaluta horen bij de beursnotering.
 
 **Duiding legt uit en wijzigt niets.** Duiding stelt de opdracht op en voert de beurt uit met
-Codex, in een eigen sessie op het abonnement. Via Opslag krijgt zij per beurt het cijferpakket
-dat de belegger vóór verzending zag. Rapportage maakt dat pakket uit de vastgelegde
-analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
+de dienst die de belegger kiest, Codex of Claude, in een eigen sessie op het abonnement.
+Via Opslag krijgt zij per beurt het cijferpakket dat de belegger vóór verzending zag.
+Rapportage maakt dat pakket uit de vastgelegde analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
 beurt de modelinvoer en de gebruikte uitkomsten met hun herkomst, los van leveringen en
-broncache. Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen.
+broncache. Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen,
+ook in pdf's die het daar opent.
 Ander gereedschap, geheimen, database en broncache heeft het niet. Alleen een uitdrukkelijke
 verzending of nieuwe poging start een beurt. Een gesprek wijzigt geen jaarcijfers, berekening,
 these of beslissing.
