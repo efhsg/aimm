@@ -115,8 +115,8 @@ function Vlakprijs({ stand }: { stand: Stand }) {
 const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>
   <KorteStand s={s} naam={naam} kort={kort} adres={adres("beslissing", id)} className={`${styles.besluit} ${s.stand === "buiten" ? styles.buiten : ""}`}/>;
 
-/** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. In de `lijst` op een smal
-    scherm ook de industrie, met de beslissing in de woorden van de lijst. */
+/** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. Tijdens het laden vragen
+    zij dezelfde ruimte als daarna. In de `lijst` op een smal scherm ook de industrie, met de beslissing in de woorden van de lijst. */
 export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   const { aandeel: { id, naam, ticker, indeling }, stand, mislukt } = vlak;
   const { prijsstand, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
@@ -124,10 +124,10 @@ export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
       <span className={styles.paar}><span className={styles.naam}>{naam}</span>
-        {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <Rendement waarde={waarde} stand={stand}/>}</span>
+        <span className={styles.maat}>{cijferstand ? <small className={styles.stil}>{groot(cijferstand)}</small> : <Rendement waarde={waarde} stand={stand}/>}</span></span>
       <span className={`${styles.paar} ${styles.stil}`}>
-        <span>{ticker} · {prijsstand ? `Koers${stand ? " / winst" : ""} ${prijsstand}` : <Vlakprijs stand={stand!}/>}</span>
-        {!stand && !mislukt ? <span>Beslissing laden…</span> : eronder && <span>{eronder}</span>}
+        <span>{ticker} · {prijsstand ? <span className={!stand && !mislukt ? styles.prijs : undefined}>Koers{stand && " / winst"} {prijsstand}</span> : <Vlakprijs stand={stand!}/>}</span>
+        {eronder && <span>{eronder}</span>}
       </span>
       {lijst && <span className={styles.stil}>{indeling.industrie ?? (indeling.sector ? "Industrie ontbreekt" : "Sector ontbreekt")}</span>}
       {bezig && <span className={styles.stil}>Bezig met ophalen</span>}
