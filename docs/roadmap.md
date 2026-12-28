@@ -229,7 +229,7 @@ belegger raakt of de volgende stap blokkeert.
 | A1 en de opslagcontrole draaien niet bij een release | `scripts/release.sh` | 28 dec | open; de gedragstest en databasetests horen er sinds [dit bugfixrapport](../.ai/bugfix/.archive/release-zonder-gedragstest/report.md) wel bij. De release hergebruikt het bewijs van `check.sh` voor dezelfde inhoud |
 | A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), `haal_prijsbron`, de gedeelde modules, SQL in `scripts/` en veldlezingen in Python niet | `scripts/architectuur/regels.toml` | 23 dec | open; SQL buiten Opslag en JSON-paden in de SQL van Opslag ziet A1 sinds 28 dec |
 | `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
-| Aantal aandelen uit EODHD, buiten XBRL | `normalisatie/per_aandeel.py` | 28 dec | besluit Erwin |
+| Aantal aandelen uit EODHD, ook als de publicatie het in XBRL meldt, en zonder standaardbegrip en peildatum | `normalisatie/per_aandeel.py` | 28 dec | open; besloten 28 dec: XBRL eerst, een andere bron alleen als het feit ontbreekt en dan genormaliseerd naar XBRL. Vraagt een spec met bronproef |
 | Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | besluit Erwin |
 | Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besluit Erwin |
 | Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | besluit Erwin |

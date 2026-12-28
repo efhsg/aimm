@@ -78,6 +78,9 @@ het eerste ESEF-boekjaar mag ook een SEC/XBRL-jaarverslag van aantoonbaar dezelf
 onderneming op dezelfde verslaggevingsgrondslag dienen (akkoord Erwin, 27 december 2026).
 Behoud bron, indieningsdag, vergelijkbaarheid en aandelenbasis. Deze aanvulling vervangt
 geen ESEF-jaar en levert geen andere jaarcijfers voor het kwaliteitsoordeel.
+Het aantal uitstaande aandelen komt uit XBRL zodra de publicatie het meldt. Alleen als dat feit
+ontbreekt, mag een andere bron het leveren (akkoord Erwin, 28 december 2026). Normaliseer het dan
+naar het XBRL-voorbeeld, met standaardbegrip, peildatum, eenheid en bron. De bron blijft herkenbaar.
 De verslaggevingsgrondslag bepaalt de taxonomie,
 ongeacht de notering. Geef bij normalisatie voorrang aan economisch passende, rechtstreeks
 gerapporteerde standaardbegrippen. Gebruik eigen begrippen of afleidingen alleen als zo'n
