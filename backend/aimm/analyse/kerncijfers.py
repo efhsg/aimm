@@ -7,6 +7,8 @@ from .ontbrekend import meldingen, reden as open_reden
 from .vergelijking import lengteverschil, sluit_niet_aan
 
 MATEN = ("rendement", "marge", "omloop")
+# Over zoveel boekjaren kijkt Verdienkracht terug. De eerste is de start en geldt ook in Mijn aandelen.
+PERIODEN = (5, 10)
 NAMEN = {"rendement": "rendement", "marge": "operationele marge", "omloop": "omzet per 100 aangewend kapitaal"}
 MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
            "september", "oktober", "november", "december")
@@ -105,6 +107,11 @@ def _invloed(bekend):
             for j, w in sorted(gevonden.items())]
 
 
+def gemiddelde(bekend):
+    """Het gemiddelde van alle bekende jaarwaarden, met de jaren waarop het rust. Een open jaar telt niet mee."""
+    return {"gemiddeld": str(sum(bekend.values()) / len(bekend)), "gemiddeld_jaren": list(bekend)}
+
+
 def _tegenover_gemiddelde(reeks, maat):
     """Het nieuwste jaar tegenover het gemiddelde van alle bekende jaarwaarden van de periode, inclusief dat jaar."""
     nieuw = reeks[-1]
@@ -125,9 +132,9 @@ def _tegenover_gemiddelde(reeks, maat):
         if waarde is not None:
             uitkomst["vergelijking_reden"] = f'Alleen {nieuw["jaar"]} is bekend; er is geen eerder jaar om mee te vergelijken.'
         return uitkomst
-    gemiddeld = sum(bekend.values()) / len(bekend)
-    uitkomst.update(gemiddeld=str(gemiddeld), gemiddeld_jaren=list(bekend), invloed=_invloed(bekend))
+    uitkomst.update(**gemiddelde(bekend), invloed=_invloed(bekend))
     if waarde is not None:
+        gemiddeld = Decimal(uitkomst["gemiddeld"])
         uitkomst.update(verschil=str(waarde - gemiddeld), plaats=_plaats(waarde - gemiddeld))
     return uitkomst
 
@@ -373,7 +380,7 @@ def _bijdrage(maten, eerste, nieuw):
                             for maat in ("marge", "omloop")}}
 
 
-def kerncijfers(jaren, winstkwaliteit, perioden=(5, 10)):
+def kerncijfers(jaren, winstkwaliteit, perioden=PERIODEN):
     if not jaren or not all("jaar" in rij for rij in jaren):
         return None
     uitkomst = {}

@@ -113,7 +113,6 @@ function Aandelen() {
   const [bestaand, zetBestaand] = useState<Aandeel>();
   const [concept, zetConcept] = useState(update?.venster as Concept | undefined);
   const [actie, kies] = useState<Actie | undefined>(concept?.actie);
-  const [beheren, zetBeheren] = useState(!!concept && concept.actie.soort !== "toevoegen");
   function sluit() {
     zetConcept(undefined);
     kies(undefined);
@@ -199,12 +198,9 @@ function Aandelen() {
     <section>
       <div className="page-head">
         <h1>Mijn aandelen</h1>
-        <div className={styles.acties}>
-          {!!lijst?.length && <button onClick={() => zetBeheren(!beheren)}>{beheren ? "Klaar met beheren" : "Beheren"}</button>}
-          <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
-            + Aandeel toevoegen
-          </button>
-        </div>
+        <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
+          + Aandeel toevoegen
+        </button>
       </div>
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
@@ -218,12 +214,12 @@ function Aandelen() {
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
         <div className={styles.blokken}>{sectoren.map(([sector, aandelen]) => <section key={sector ?? ""} className={styles.blok}>
-          <div className={styles.kop}><h2>{sector ?? "Sector nog onbekend"}</h2>{!beheren && <span>Rendement</span>}</div>
+          <div className={styles.kop}><h2>{sector ?? "Sector nog onbekend"}</h2><span>Gem. rendement</span></div>
           <ul>{aandelen.map(a => {
             const stand = standVan(standen, a);
             return <li key={a.id}>
-              <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={stand} mislukt={mislukt} beheren={beheren}/></div>
-              {beheren && <Aandeelmenu id={a.id} naam={a.naam} acties={[
+              <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={stand} mislukt={mislukt}/></div>
+              <Aandeelmenu id={a.id} naam={a.naam} acties={[
                 ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
                 ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
               ]}>
@@ -232,7 +228,7 @@ function Aandelen() {
                 <dt>Valuta</dt><dd>{a.valuta}</dd>
                 <Industrie indeling={a.indeling}/>
                 <Toelichting stand={stand}/>
-              </Aandeelmenu>}
+              </Aandeelmenu>
             </li>;
           })}</ul>
         </section>)}</div>
