@@ -55,18 +55,19 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   </div>;
 }
 
-/** De sommen die in beeld staan: winst en verschil, de posten, en per jaar de plussen en minnen, met de losse posten bij het nieuwste jaar. */
+/** De sommen op de kaart: winst en verschil, de posten, en per jaar de plussen, de minnen en de posten. De tekstvorm noemt de posten van elk
+    jaar en het scherm die van een ouder jaar bij aanwijzen; daarom telt elk jaar mee. */
 function sommen({ valuta, totalen: t }: Brug, metPosten?: Metbrug) {
   const som = (totaal: string, delen: string[]) => bedragsom(valuta, totaal, delen);
   const alle = [som(t.operationeel, [t.groepswinst, t.verschil])];
   if (!metPosten) return alle;
   const { regels, jaren, per_jaar } = metPosten;
-  const nieuwste = jaren.at(-1)!;
-  const los = regels.flatMap(r => r.bedragen[nieuwste] ?? []);
-  const { verschil, meer, minder } = per_jaar[nieuwste]!;
-  return [...alle, som(t.verschil, regels.map(r => r.totaal)),
-    ...jaren.map(j => som(per_jaar[j]!.verschil, [per_jaar[j]!.meer, per_jaar[j]!.minder])),
-    som(verschil, los), som(meer, los.filter(w => Number(w) > 0)), som(minder, los.filter(w => Number(w) < 0))];
+  return [...alle, som(t.verschil, regels.map(r => r.totaal)), ...jaren.flatMap(jaar => {
+    const { verschil, meer, minder } = per_jaar[jaar]!;
+    const posten = regels.flatMap(r => r.bedragen[jaar] ?? []);
+    return [som(verschil, [meer, minder]), som(verschil, posten),
+      som(meer, posten.filter(w => Number(w) > 0)), som(minder, posten.filter(w => Number(w) < 0))];
+  })];
 }
 
 const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";

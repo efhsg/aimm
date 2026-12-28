@@ -178,3 +178,31 @@ cijferpakket. Shell heeft geen melding bij de kasbrug en “het verschil is 1 pr
   een tooltip, maar het cijferpakket noemt ze. In de live gegevens had elke kaart met zo'n verschil al een
   melding die minstens even groot was.
 - Er is geen automatische test bijgekomen.
+
+### Herstel van R1-F1 en R1-F2
+
+**Oorzaak.** De melding hing aan wat het scherm op dat moment groot in beeld had, niet aan alles wat de belegger of de
+specialist kan natellen. Bij de winststroom stond zij alleen in het onderdeel voor het gekozen jaar, dat de tekstvorm niet
+gebruikt. Bij de kasbrug telden alleen de losse posten van het nieuwste jaar mee, terwijl de tekstvorm die van elk jaar noemt.
+
+**Herstel.** Dit vervangt hierboven de uitzondering voor de winststroom in de tekstvorm en de grens voor oudere jaren in de kasbrug.
+
+- **Winststroom.** De tekstvorm toont de bedragen volledig en die sluiten. Daarom staat er eerst dat het scherm ze per
+  boekjaar afrondt, en dan dezelfde zin met het verschil per jaar. Scherm en tekst gebruiken dezelfde som. ASML, 5 jaar:
+  0,6 (2021), 0,8 (2022) en 1 miljoen EUR (2024–2025). Genuine Parts: onder meer 0,1 miljoen USD (2025).
+- **Kasbrug.** De posten van elk getoond jaar tellen mee, tegen het saldo, de plussen en de minnen. Dat geldt ook op het
+  scherm: daar staan de posten van oudere jaren bij aanwijzen. Zo blijft de melding in beide vormen gelijk.
+
+**Bewijs.** De echte componenten, met de opgeslagen uitkomsten van de twaalf aandelen in de live app, over 5 en 10 jaar.
+
+| Proef | Uitkomst |
+|---|---|
+| Winststroom, melding per jaar op het scherm en in de tekst | 26 en 26, elk met hetzelfde bedrag |
+| Kasbrug, alle sommen nageteld uit de tekst van het cijferpakket | 4 en 4 kaarten sluiten niet (5 en 10 jaar); elk heeft één melding met het grootste verschil |
+| ASML 2023 in de kasbrug | de posten wijken 1 miljoen EUR af; de melding noemt 1 |
+| Kasbrug over elk paar boekjaren als eigen periode, met echte bedragen | 89 perioden sluiten niet, alle met de juiste melding; bij 12 zit het grootste verschil alleen bij de posten van het oudere jaar |
+| Overige kaarten van Verdienkracht en Prijs | tekst en scherm hebben dezelfde melding, of beide geen |
+
+Op de kaarten binnen het bereik is geen som gevonden die niet sluit zonder melding. De aantallen meldingen per kaart zijn gelijk aan die in de telling
+hierboven. De typecontrole is groen. Voor dit herstel is geen nieuwe browserproef gedaan; de tekst komt uit dezelfde functie als het
+cijferpakket.

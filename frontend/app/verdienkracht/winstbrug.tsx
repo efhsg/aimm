@@ -3,7 +3,7 @@ import type { Jaar, Uitkomst, Winstbrug as Verschillen, Winstbrugpost, Winstbrug
 import { MIN, bedragNotatie, groot, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
 import { useBreedte } from "./grafieken";
 import { Herkomst, vind } from "./herkomst";
-import { Sluiting, bedragsom } from "./optelsom";
+import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { beeld, cijfer } from "../cijferkenmerk";
@@ -84,6 +84,10 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
   </div>;
 }
 
+/** Bedrijfsresultaat en bijdragen tellen op tot de groepswinst. */
+const jaarsom = ({ winstbrug: w }: Brugjaar) =>
+  bedragsom(w.resultaat.valuta, w.groepswinst.bedrag ?? 0, ["resultaat" as const, ...BIJDRAGEN].map(veld => w[veld].bedrag ?? 0));
+
 /** Het gekozen jaar: de stroom, bij een verlies de bedragen als tekst, of waarom het jaar openblijft. */
 function Boekjaar({ rij }: { rij: Brugjaar }) {
   const { jaar, winstbrug: w } = rij;
@@ -98,7 +102,7 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
       ? <ul>{getoond.map(([veld]) => <li key={veld} {...beeld(naamVan(veld, w[veld]), jaar)}>{naamVan(veld, w[veld])}: <strong>{
         bedragtekst(veld, w[veld], miljoen)} miljoen {munt}</strong>, {status(veld, w[veld])}</li>)}</ul>
       : <Stroom rij={rij}/>}
-    <Sluiting sommen={[bedragsom(munt, w.groepswinst.bedrag ?? 0, ["resultaat" as const, ...BIJDRAGEN].map(veld => w[veld].bedrag ?? 0))]}/>
+    <Sluiting sommen={[jaarsom(rij)]}/>
     <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
       zijn eigen schaal. {w.resultaat.status === "afgeleid" && "Het bedrijfsresultaat en het getal per 100 zijn afgeleid volgens AIMM. "}
       Overig is de berekende rest{w.rente.status === "opgeteld" && `, ${klein(naamVan("rente", w.rente))} een optelsom van gerapporteerde posten`}. </>}
@@ -190,14 +194,16 @@ function perNaam(rijen: Brugjaar[], veld: Winstbrugpost) {
   return [...namen];
 }
 
-/** Dezelfde bedragen van elk jaar als tekst. */
+/** Dezelfde bedragen van elk jaar als tekst. Hier staan zij volledig; wat de belegger bij een jaar op het scherm leest, staat erbij. */
 function Reeksen({ rijen }: { rijen: Brugjaar[] }) {
   const getal = volledig(rijen);
+  const afgerond = sluitzin(rijen.filter(r => r.winstbrug.overig.bedrag != null).map(r => ({ ...jaarsom(r), jaar: r.jaar })));
   return <><p>Een plus telt op bij de winst, een min gaat eraf. De bedragen van een jaar sluiten op de groepswinst.</p>
     <ul>{POSTEN.flatMap(([veld]) => perNaam(rijen, veld).map(([naam, jaren]) => <li key={naam}>{naam} · {
       reeksregel(jaren.map(r => [r.jaar, tekst(veld, r.winstbrug[veld], getal)]))}</li>))}
     <li>{PER_100} · {reeksregel(rijen.map(r => [r.jaar, per100tekst(r)]))}</li>
-    {renteuitleg(rijen).map(regel => <li key={regel}>{regel}</li>)}</ul></>;
+    {renteuitleg(rijen).map(regel => <li key={regel}>{regel}</li>)}</ul>
+    {afgerond && <p>Het scherm toont deze bedragen afgerond, per boekjaar. {afgerond}.</p>}</>;
 }
 
 const renteuitleg = (rijen: Brugjaar[]) => perTekst(rijen.flatMap(({ jaar, winstbrug: { rente } }) => rente.uitleg

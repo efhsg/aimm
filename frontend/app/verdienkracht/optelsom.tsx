@@ -1,4 +1,4 @@
-import { kort, opsomming, percentage } from "./notatie";
+import { kort, opsomming, percentage, perTekst } from "./notatie";
 
 type Getal = string | number;
 /** Getallen die met hun som in beeld staan, onafgerond; wat eraf gaat, is negatief. `rond` geeft een getal zoals het scherm het toont,
@@ -7,6 +7,8 @@ export type Optelsom = {
   totaal: Getal; delen: Getal[]; eenheid: string; per: number; rond: (w: Getal) => number; tekst: (w: number) => string;
   /** Het totaal staat zelf niet in beeld; dan noemt de zin wat de delen samen zijn. */
   samen?: boolean;
+  /** Het scherm toont elk jaar apart; dan noemt de zin het verschil per jaar. */
+  jaar?: number;
 };
 
 /** Bedragen zoals `miljoen` en `afgerond` ze tonen. */
@@ -30,12 +32,14 @@ export function sluitzin(sommen: Optelsom[]) {
   }).filter(s => s.getoond !== 0);
   if (!open.length) return undefined;
   const oorzaken = [open.some(s => s.bron !== 0) && "een verschil in de bron", open.some(s => s.bron !== s.getoond) && "afronding"].filter(o => o !== false);
-  const verschillen = [...new Set(open.map(s => s.eenheid))].map(eenheid => {
-    const grootste = open.filter(s => s.eenheid === eenheid).reduce((a, b) => Math.abs(b.getoond) > Math.abs(a.getoond) ? b : a);
-    return { ...grootste, regel: `${grootste.tekst(Math.abs(grootste.getoond))} ${eenheid}` };
+  const verschillen = [...Map.groupBy(open, s => `${s.eenheid} ${s.jaar}`).values()].map(groep => {
+    const grootste = groep.reduce((a, b) => Math.abs(b.getoond) > Math.abs(a.getoond) ? b : a);
+    return { ...grootste, regel: `${grootste.tekst(Math.abs(grootste.getoond))} ${grootste.eenheid}` };
   });
+  const regels = [...verschillen.filter(s => s.jaar == null).map(s => s.regel),
+    ...perTekst(verschillen.flatMap(s => s.jaar == null ? [] : [[String(s.jaar), s.regel] as [string, string]])).map(([jaren, regel]) => `${regel} (${jaren})`)];
   const samen = verschillen.find(s => s.samen);
-  return `Door ${opsomming.format(oorzaken)} sluiten de getallen niet precies aan: het verschil is ${opsomming.format(verschillen.map(s => s.regel))}${
+  return `Door ${opsomming.format(oorzaken)} sluiten de getallen niet precies aan: het verschil is ${opsomming.format(regels)}${
     samen ? `; de delen zijn samen ${samen.tekst(samen.opgeteld)}%` : ""}`;
 }
 
