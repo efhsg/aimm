@@ -93,7 +93,7 @@ Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/fea
 1. Na [07l](../.ai/features/.archive/07l-winst-voor-esef/report.md) en de [testhulp voor SEC-uitval](../.ai/bugfix/.archive/volledige-sec-storing-in-proef/report.md) waren alle bugfixrapporten van toen hersteld.
    De [haperende SEC-bron](../.ai/bugfix/.archive/oude-winst-bij-haperende-sec-bron/report.md) is hersteld.
    De [effectsoort in de FIRDS-bronlink](../.ai/bugfix/.archive/firds-bronlink-zonder-effectsoort/report.md) is hersteld.
-   De [onleesbare paginatitel](../.ai/bugfix/onleesbare-paginatitel/report.md) in de dialoog wacht op herstel: een geopende pagina kan opmaakcode als naam tonen.
+   De [onleesbare paginatitel](../.ai/bugfix/.archive/onleesbare-paginatitel/report.md) in de dialoog wacht op herstel: een geopende pagina kan opmaakcode als naam tonen.
    Claude als keuze in de dialoog heeft nog geen spec.
    [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/.archive/d5-specialist-raadpleegt-bronnen/spec.md) staat live sinds AIMM #258. Het [bouwverslag](../.ai/features/.archive/d5-specialist-raadpleegt-bronnen/report.md) beschrijft de proeven en de grenzen.
    [Verdienkracht — cijfers eerst](../.ai/features/.archive/verdienkracht-cijfers-eerst/spec.md) staat live. De [schermproef](../.ai/features/.archive/verdienkracht-cijfers-eerst/report.md) en de liveverversing van Shell zijn geslaagd.
