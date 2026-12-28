@@ -213,20 +213,20 @@ def gebruikte_begrippen(bestanden, nummer, volledig):
     """Wat de bijlagen van één indiening bewijzen: elk US GAAP-begrip, de einddatums van haar feiten en of er een gat is.
 
     Een begrip kan van een feit komen (ook zonder bedrag), een as of lid, de presentatie of de rekenrelaties. De
-    einddatums zijn None als de instantie ze hoort te geven en dat niet doet. Een gat is een bijlage die onleesbaar is of
-    geen US GAAP-begrip bevat zoals zij hoort, en een ontbrekende als de indiening `volledig` hoort te zijn. Een gat wist
-    nooit wat een andere bijlage wel bewijst."""
+    einddatums zijn None als de instantie ze hoort te geven en dat niet doet. Een gat is een bijlage die onleesbaar is,
+    geen US GAAP-begrip bevat zoals zij hoort of een onbruikbare verwijzing heeft, en een ontbrekende als de indiening
+    `volledig` hoort te zijn. Een gat wist nooit wat de rest wel bewijst."""
     begrippen, einden, gat = set(), set(), False
     instantie = bestanden.get(nummer + "_htm.xml")
     if instantie or volledig:
         begrippen, einden = _uit_instantie(instantie.inhoud) if instantie else (set(), None)
         gat = einden is None
-    for achtervoegsel, soort in (("_pre.xml", "presentationLink"), ("_cal.xml", "calculationLink")):
+    for achtervoegsel, soort in (("_pre.xml", "presentation"), ("_cal.xml", "calculation")):
         bijlage = bestanden.get(nummer + achtervoegsel) or bestanden.get(nummer + ".xsd")
         if bijlage or volledig:
-            verwezen = _uit_linkbase(bijlage.inhoud, soort) if bijlage else set()
+            verwezen, toereikend = _uit_linkbase(bijlage.inhoud, soort) if bijlage else (set(), False)
             begrippen |= verwezen
-            gat = gat or not verwezen
+            gat = gat or not toereikend
     return begrippen, einden, gat
 
 
@@ -253,14 +253,36 @@ def _uit_instantie(inhoud):
     return begrippen, einden if begrippen and einden else None
 
 
+def _xml_naam(tekst):
+    """Of dit volgens de XML-lezer zelf een geldige naam is; alleen dan kan een schema een begrip zo noemen."""
+    try:
+        return ET.fromstring(f"<{tekst}/>").tag == tekst
+    except ET.ParseError:
+        return False
+
+
 def _uit_linkbase(inhoud, soort):
-    """De US GAAP-begrippen in relaties van deze soort, of niets als het bestand onleesbaar is."""
+    """De leesbare US GAAP-begrippen in relaties van deze soort, en of die er zijn en elke verwijzing een begrip aanwijst."""
     try:
         wortel = ET.fromstring(inhoud)
     except (ET.ParseError, LookupError):
-        return set()
-    verwijzingen = (loc.get(_X + "href", "").partition("#") for link in wortel.iter(_L + soort) for loc in link.iter(_L + "loc"))
-    return {samengesteld(US_GAAP, fragment.partition("_")[2]) for schema, _, fragment in verwijzingen if fasb_schema(schema)}
+        return set(), False
+    begrippen, toereikend = set(), True
+    for link in wortel.iter(_L + soort + "Link"):
+        labels = set()
+        for loc in link.iter(_L + "loc"):
+            labels.add(loc.get(_X + "label"))
+            schema, _, fragment = loc.get(_X + "href", "").strip().partition("#")
+            prefix, _, naam = fragment.partition("_")
+            geldig = _xml_naam(prefix) and _xml_naam(naam)
+            if geldig and fasb_schema(schema):
+                begrippen.add(samengesteld(US_GAAP, naam))
+            elif not geldig or prefix == US_GAAP:
+                # Zonder geldige naam, of met een us-gaap-naam buiten het schema van FASB, staat niet vast welk begrip dit is.
+                toereikend = False
+        einden = {arc.get(_X + kant) for arc in link.iter(_L + soort + "Arc") for kant in ("from", "to")}
+        toereikend = toereikend and None not in einden and einden <= labels
+    return begrippen, toereikend and bool(begrippen)
 
 
 def voorblad(inhoud, naam):
