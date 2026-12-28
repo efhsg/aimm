@@ -86,7 +86,7 @@ zoals bij ASML in 2012, blijft zij afgekapt.
 [Mijn aandelen per sector](../.ai/features/.archive/mijn-aandelen-per-sector/spec.md) staat live. Op 27 december 2026 staan 12 van de 13 aandelen in zes GICS-sectoren, met industrie en ophaaldatum via EODHD.
 Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/features/.archive/mijn-aandelen-per-sector/report.md) tonen dat de indeling ook bij lege registers beschikbaar blijft als EODHD het ISIN bevestigt. Alle 140 financiële vergelijkingspunten bleven gelijk.
 
-[Mijn aandelen compact](../.ai/features/.archive/mijn-aandelen-compact/spec.md) staat live. Bij 1351 × 832 zijn negen aandelen volledig zichtbaar met koers, rendementsmaat en eigen beslissing. Details en beheer staan achter ⋮. De [proeven](../.ai/features/.archive/mijn-aandelen-compact/report.md) bevestigen dat waarschuwingen bij ontbrekende cijfers zichtbaar blijven.
+[Mijn aandelen compact](../.ai/features/.archive/mijn-aandelen-compact/spec.md) is vervangen door [Mijn aandelen als overzicht](../.ai/features/.archive/mijn-aandelen-overzicht/spec.md). De tabel van toen: Bij 1351 × 832 zijn negen aandelen volledig zichtbaar met koers, rendementsmaat en eigen beslissing. Details en beheer staan achter ⋮. De [proeven](../.ai/features/.archive/mijn-aandelen-compact/report.md) bevestigen dat waarschuwingen bij ontbrekende cijfers zichtbaar blijven.
 
 ## Volgorde
 
@@ -98,7 +98,7 @@ Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/fea
    [Verdienkracht — cijfers eerst](../.ai/features/.archive/verdienkracht-cijfers-eerst/spec.md) staat live. De [schermproef](../.ai/features/.archive/verdienkracht-cijfers-eerst/report.md) en de liveverversing van Shell zijn geslaagd.
    [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md) staat live sinds AIMM #257. De [bouwproef](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/report.md) en de liveproef bij Shell en ASML zijn geslaagd.
    [Sneller verversen](../.ai/features/.archive/sneller-verversen/spec.md) is gereviewd. De bouw is de volgende stap.
-   [Mijn aandelen als overzicht](../.ai/features/.archive/mijn-aandelen-overzicht/spec.md) heeft een geaccepteerde spec met [schermontwerp](ontwerp/mijn-aandelen-overzicht/overzicht.html): alle aandelen per sector in één blik en één klik per aandeel. De specreview (AIMM #261) is geslaagd. De bouw is de volgende stap.
+   [Mijn aandelen als overzicht](../.ai/features/.archive/mijn-aandelen-overzicht/spec.md) staat live sinds AIMM #262, volgens het [schermontwerp](ontwerp/mijn-aandelen-overzicht/overzicht.html). Op 1280 × 800 staan alle dertien aandelen per sector in beeld en opent één klik een aandeel. Details en beheer staan achter **Beheren**. Het [bouwverslag](../.ai/features/.archive/mijn-aandelen-overzicht/report.md) beschrijft de proeven en de grenzen.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
 Erwin kiest na elke stap wat volgt.
