@@ -121,7 +121,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.
 - `.ai/loop.json` en `.promptmanager`: de aansluiting op PromptManager. `/start-loop` start een lus via MCP.
-- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
+- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, draait die controle altijd op de samengevoegde versie, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
 
 ## Ontwikkelen
 
@@ -165,6 +165,7 @@ gelden de aangeboden acties van die opdracht.
 ## Testen in de worktree
 
 Buiten een Loop controleer je code met `sh scripts/check.sh` (backend en TypeScript).
+De backendtests vragen altijd PostgreSQL; zonder database is de controle rood.
 In implementatie- en bugfixloops verzorgt PromptManager de standaardcontroles en de acceptatieproef.
 Een specloop beoordeelt de tekst in een aparte kopie en voert geen builds of tests uit.
 Verzamel alleen aanvullend bewijs voor wat nog onzeker is. Bij alleen Markdown
@@ -180,7 +181,8 @@ van de runner niet. Gebruik het Compose-netwerk en geef scripts via stdin door. 
 [gedeelde broncache](#de-broncache-koppelen) koppelt een container rechtstreeks, alleen-lezen.
 
 In een door PromptManager ingerichte worktree draait `sh scripts/check.sh` de backendtests
-in de API-container met de eigen PostgreSQL-service `db`. Voor een aanvullende SQL-proef
+in de API-container met de eigen PostgreSQL-service `db`. Elders, ook in de release, start het
+een lege wegwerpdatabase zonder netwerk en ruimt die daarna op. Voor een aanvullende SQL-proef
 op de draaiende database volstaat bijvoorbeeld
 
 ```bash

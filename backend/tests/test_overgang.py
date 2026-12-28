@@ -38,9 +38,7 @@ def reeks(uur, bruikbaar):
 
 
 def test_eerder_bewijs_beslist_over_elke_nieuwe_koppeling(tmp_path, monkeypatch):
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor de opslag van een overgang is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     from aimm.app import Verdienkracht  # vraagt de instellingen van de API, die er zonder database niet zijn
 
     for map_ in ("bronnen", "selecties"):

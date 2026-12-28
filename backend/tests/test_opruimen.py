@@ -19,9 +19,7 @@ LEI = "LEI:" + "0" * 19 + "1"
 
 
 def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
-    url = os.getenv("AIMM_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Voor het opruimen is AIMM_TEST_DATABASE_URL nodig")
+    url = os.environ["AIMM_TEST_DATABASE_URL"]
     cache, schema = Broncache(tmp_path, voorlopig=normalisatie.voorlopig), "proef_" + uuid4().hex
     for map_ in ("bronnen", "selecties"):
         (tmp_path / map_).mkdir()
