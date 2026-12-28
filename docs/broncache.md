@@ -14,7 +14,9 @@ Staat een onderneming in het register, dan bepaalt een vaste lijst nooit welke c
 Een bestand of lijst wijzigt nooit. Alleen Opslag (`backend/aimm/opslag.py`) schrijft hier. De app op `main` en de
 hostgebruiker vullen aan; een testomgeving leest alleen. Alleen de app op `main` ruimt oude leveringen op.
 Een bestand blijft zolang de database, het register of een vaste lijst het noemt. Het slot `.slot` voorkomt dat
-opruimen en bewaren elkaar raken. Zet hier zelf niets neer en wijzig geen rechten; `scripts/cacherechten.sh`
+opruimen en bewaren elkaar raken. Op de mappen `bronnen`, `register` en
+`selecties` zelf rust een slot zolang een proces een verzoek aan het ESEF-register open heeft: zo blijven alle
+processen samen op hoogstens drie. Zet hier zelf niets neer en wijzig geen rechten; `scripts/cacherechten.sh`
 herstelt ze.
 
 De eerste lijst `loop-65` bevat 20 volledige leveringen. Haar SHA-256 is

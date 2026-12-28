@@ -7,7 +7,7 @@ from ..brondata import Bronbestand, Levering
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
-from . import banken, boekwaarde, grondslag, historie, ondernemingen, per_aandeel, sec_kandidaat, verslagtekst, verzekeraars, voor_esef, xbrl
+from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
 from .prijs import (KOERS, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
@@ -197,19 +197,23 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 156
+PUBLICATIEKEUZE = 159
 
 
 def verouderd(reeks):
     return not reeks or reeks.get("publicatiekeuze") != PUBLICATIEKEUZE
 
 
-def normaliseer(levering: Levering) -> dict:
-    """De reeks volgt uitsluitend uit de opgeslagen levering en haar verzoek."""
+def normaliseer(levering: Levering, eerdere=()) -> dict:
+    """De reeks volgt uitsluitend uit de opgeslagen levering en haar verzoek. Uit `eerdere`, opgeslagen reeksen, komt alleen een uitkomst
+    die volgens `overname` bewezen gelijk is; daar kost verwerken geen tijd."""
     bestanden, sleutel = levering.bestanden, levering.onderneming
     kenmerken = identiteit(bestanden, levering.isin, levering.code, levering.bevestiging)
     # De keuze van de gegevensbasis weegt alleen een bevestigde onderneming met bekende indeling.
     bevestigd = not kenmerken.fout and kenmerken.onderneming == sleutel and bool(kenmerken.groep)
+    invoer = overname.invoer(sleutel, kenmerken, bestanden)
+    if invoer and (gelijk := next((r for r in eerdere if not verouderd(r) and heeft_jaarcijfers(r) and r["verversing"]["invoer"] == invoer), None)):
+        return {**overname.neem_over(gelijk, kenmerken, bestanden), "bevestigd": bevestigd}
     # Per publicatie het bewijs voor haar grondslag; de ESEF-lezer vult het aan bij elk gelezen verslag.
     publicaties = {}
     try:
@@ -219,7 +223,8 @@ def normaliseer(levering: Levering) -> dict:
         reeks = {"model": kenmerken.model, "jaren": [], "bron": " en ".join(sorted(bestanden)),
                  "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
-    return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE}
+    return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE,
+            "verversing": {"invoer": invoer, "bronnen": verslagnieuws.stukken(kenmerken, bestanden, publicaties, reeks)}}
 
 
 def heeft_jaarcijfers(reeks):
@@ -345,6 +350,29 @@ def _bestandsnaam(b):
 def _opsomming(delen):
     *eerste, laatste = delen
     return f"{', '.join(eerste)} en {laatste}" if eerste else laatste
+
+
+def vervallen_bronnen(reeksen: dict, actueel) -> list[tuple]:
+    """(levering, bron) voor elke bron met bewezen jaarverslagen van deze onderneming die in de actuele levering ontbreekt: de nieuwste levering
+    die haar noemt. Zonder haar staat niet vast of er een nieuw jaarverslag is, ook niet bij een volgende verversing. Opruimen bewaart deze leveringen."""
+    if verouderd(reeksen.get(actueel)):
+        return []
+    uit = {}
+    for levering in sorted((k for k, r in reeksen.items() if not verouderd(r) and r["bevestigd"]), key=lambda k: (_tijd(reeksen[k]), k)):
+        uit |= {naam: levering for naam, bron in reeksen[levering]["verversing"]["bronnen"].items() if bron["bewezen"]}
+    return [(levering, naam) for naam, levering in uit.items() if naam not in reeksen[actueel]["verversing"]["bronnen"]]
+
+
+def verslagbericht(reeksen, vorige, nieuw, gekozen):
+    """De zin na het verversen: of de bron in levering `nieuw` een nieuw of gewijzigd jaarverslag noemt ten opzichte van de `vorige` getoonde
+    levering, of waarom dat niet vaststaat. None als er geen eerdere levering was. `gekozen`: of de belegger de cijfers uit `nieuw` ziet."""
+    eerder, reeks = reeksen.get(vorige), reeksen.get(nieuw)
+    if eerder is None:
+        return None
+    if verouderd(eerder) or verouderd(reeks):
+        return verslagnieuws.onbekend("Een van de leveringen is nu niet te lezen.")
+    return verslagnieuws.bericht(eerder["verversing"]["bronnen"], reeks["verversing"]["bronnen"], bool(vervallen_bronnen(reeksen, nieuw)),
+                                 gekozen, reden(reeks) if reeks.get("onbereikbaar") else None)
 
 
 def voorbehoud(reeksen, actueel):

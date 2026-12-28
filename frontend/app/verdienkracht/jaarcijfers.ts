@@ -23,6 +23,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
   const [status, zetStatus] = useState("controleren");
   const [fout, meld] = useState("");
   const [opmerking, noteer] = useState("");
+  const [verslagbericht, bericht] = useState<string>();
   const [begin, start] = useState<number>();
   // Een nieuwe versie van AIMM onderbrak de klik op Opnieuw ophalen; het adres wisselt daarna met het tabblad.
   const [onderbroken] = useState(() => update?.actie === "verversen" && update.url === location.href);
@@ -76,6 +77,8 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
         }
         meld(data.fout ?? "");
         noteer(data.opmerking ?? "");
+        // Alleen bij het resultaat van een ophaalbeurt die op deze pagina afliep, net als `vorigeAnalyse`.
+        bericht(vorige && data.verslagbericht ? data.verslagbericht : undefined);
         if (data.status !== "bezig") return;
         stap = "status";
       } catch {
@@ -95,6 +98,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
     meld("");
     noteer("");
     onthoud(undefined);
+    bericht(undefined);
     start(undefined);
     zetStatus("bezig");
     begint({ klik: crypto.randomUUID() });
@@ -107,6 +111,8 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
     herlees: () => begint({ lees: true }),
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
     bezig: status === "bezig" || status === "onbekend", fout,
+    /** Of de laatste ophaalbeurt een nieuw of gewijzigd jaarverslag vond, of waarom dat niet vaststaat. */
+    verslagbericht,
     /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */
     opmerking, begin, ververs, onderbroken: onderbroken && !klik };
 }

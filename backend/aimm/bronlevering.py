@@ -135,7 +135,7 @@ def lever(opslag, isin, code, *, ververs=False):
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
     `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)`,
-    `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)` en
+    `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)`, `cache.verzoeksloten()` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
 
     Noemt het EODHD-bestand precies dit ISIN, dan legt `bewaar_isin(levering)` dat meteen vast, vóór elk ander register en elke
@@ -182,18 +182,18 @@ def lever(opslag, isin, code, *, ververs=False):
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
 
-        eerdere = opslag.eerdere({sleutel, *vervangt})
+        eerdere, sloten = opslag.eerdere({sleutel, *vervangt}), opslag.cache.verzoeksloten()
         # Elke bron eenmaal; Normalisatie kiest de volgende op grond van wat er al is.
         while bronnen := {b: i for b, i in normalisatie.aanvullende_bronnen(kenmerken, bestanden).items()
                           if b not in opgevraagd}:
             for bron, identificatie in bronnen.items():
                 opgevraagd.append(bron)
-                bestanden.update(haal_aanvulling(bron, identificatie))
+                bestanden.update(haal_aanvulling(bron, identificatie, {}, sloten))
         # Sla elk rapport op zodra het binnenkomt en bewaar alleen de verwijzingen voor de levering.
         bijlagen = []
         for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():
             opgevraagd.append(bron)
-            for naam, bestand in haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie)):
+            for naam, bestand in haal_aanvulling(bron, identificatie, _bewaard(opslag, eerdere, bron, identificatie), sloten):
                 bijlagen.append(opslag.bewaar_bestand(naam, bestand))
         sinds = opslag.koersbegin({sleutel, *vervangt})
         try:

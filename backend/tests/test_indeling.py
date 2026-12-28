@@ -52,7 +52,7 @@ def test_de_sector_blijft_zonder_jaarstukken(tmp_path, monkeypatch):
             with app.verbinding() as db:
                 Aandelen(db).initialiseer()
                 db.execute("""CREATE TABLE opvragen (aandeel bigint, code text, bezig boolean NOT NULL, fout text,
-                              klikken uuid[] NOT NULL DEFAULT '{}', begonnen_op timestamptz, PRIMARY KEY (aandeel, code))""")
+                              klikken uuid[] NOT NULL DEFAULT '{}', begonnen_op timestamptz, verslagbericht text, PRIMARY KEY (aandeel, code))""")
                 ids = {isin: Aandelen(db).voeg_toe(Notering(isin, "Proef", isin[-1], "AS", "EUR"))[0]["id"] for isin in (EIGEN, ANDER, LOS)}
 
             def vraag_op(isin, bij_eodhd=None, **velden):

@@ -49,6 +49,7 @@ async def levensduur(app: FastAPI):
             )
         """)
         db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS begonnen_op timestamptz")
+        db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS verslagbericht text")
         # De enige API-worker is vervangen. Zijn onafgeronde taken bestaan niet meer.
         db.execute("""
             UPDATE opvragen SET bezig = false,
@@ -288,7 +289,7 @@ def werk_bij(db, sleutel):
             except Bronfout as fout:
                 onleesbaar[levering] = fout
             else:
-                opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron))
+                opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron, opslag.reeksen(sleutel).values()))
         db.commit()
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     opslag.vergrendel(sleutel)
@@ -450,19 +451,19 @@ def _opgeslagen_verdienkracht(db, id, code):
             except Bronfout as fout:
                 onleesbaar[levering] = fout
     opvraag = db.execute("""
-        SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op FROM opvragen WHERE aandeel = %s AND code = %s
-    """, (id, code)).fetchone() or (False, None, None, None)
+        SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op, verslagbericht FROM opvragen WHERE aandeel = %s AND code = %s
+    """, (id, code)).fetchone() or (False, None, None, None, None)
     return _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, *opvraag)
 
 
-def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op):
+def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, verslagbericht):
     """De opgeslagen uitkomst voor het scherm, met de stand van de opvraag en wat er aan de cijfers mankeert."""
     analyse, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
     if not bezig:
         fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
         naast = None if fout else opmerking(opslag, actueel, onleesbaar)
     return {"code": code, "analyse": analyse, "versie": dialoog.versie(analyse), "fout": fout, "opmerking": naast,
-            **opvraagstatus(bezig, fout, seconden)}
+            "verslagbericht": None if bezig else verslagbericht, **opvraagstatus(bezig, fout, seconden)}
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -478,10 +479,10 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         opvraag = db.execute("""
-            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken), begonnen_op
+            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken), begonnen_op, verslagbericht
             FROM opvragen WHERE aandeel = %s AND code = %s
         """, (klik, id, code)).fetchone()
-        bezig, fout, seconden, bekend, begonnen_op = opvraag or (False, None, None, False, None)
+        bezig, fout, seconden, bekend, begonnen_op, bericht = opvraag or (False, None, None, False, None, None)
         nieuw = ververs and not bekend
         # Een levering die nu niet te lezen is, is er wel: openen vraagt haar niet opnieuw op.
         starten = not bezig and (nieuw or (bron and opvraag is None and analyse is None and not onleesbaar))
@@ -489,7 +490,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
             eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
             db.execute("""
                 INSERT INTO opvragen (aandeel, code, bezig, begonnen_op) VALUES (%s, %s, true, now())
-                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, begonnen_op = now()
+                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, verslagbericht = NULL, begonnen_op = now()
             """, (id, code))
             bezig, fout, seconden = True, None, 0
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
@@ -499,7 +500,7 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
                 WHERE aandeel = %s AND code = %s
             """, (klik, id, code))
         antwoord = (opvraagstatus(bezig, fout, seconden) if ververs
-                    else _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op))
+                    else _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, bericht))
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -1027,10 +1028,10 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
             {bron: fout for bron, _, fout in uitkomsten if fout})
 
 
-def rond_af(db, id, code, fout=None):
+def rond_af(db, id, code, fout=None, verslagbericht=None):
     db.execute("""
-        UPDATE opvragen SET bezig = false, fout = %s WHERE aandeel = %s AND code = %s
-    """, (fout, id, code))
+        UPDATE opvragen SET bezig = false, fout = %s, verslagbericht = %s WHERE aandeel = %s AND code = %s
+    """, (fout, verslagbericht, id, code))
 
 
 class Verdienkracht:
@@ -1210,14 +1211,18 @@ def verzamel(id, code, isin, ververs):
     try:
         # Zolang deze taak bewaart, ruimt geen andere op. Is de broncache onbereikbaar, dan volgt geen opvraag.
         with opslag.cache.bewaren():
+            with verbinding() as db:
+                cijfers = Jaarcijfers(db)
+                vorige = ververs and cijfers.actuele_levering(cijfers.onderneming(id))
             uitkomst = lever(opslag, isin, code, ververs=ververs)
             print(f"{code} {uitkomst.sleutel}: {uitkomst.soort}, opgevraagd: "
                   f"{', '.join(uitkomst.opgevraagd) or 'geen'}", flush=True)
             with verbinding() as db:
                 # Waarom een nieuwe levering niet is gekozen, volgt bij het openen uit de reeksen (`melding`).
-                _, actueel, _ = werk_bij(db, uitkomst.sleutel)
+                reeksen, actueel, _ = werk_bij(db, uitkomst.sleutel)
                 controleer_notering(db, id, code)
-                rond_af(db, id, code)
+                nieuw = uitkomst.levering
+                rond_af(db, id, code, verslagbericht=normalisatie.verslagbericht(reeksen, vorige, nieuw, actueel == nieuw) if ververs else None)
     except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:

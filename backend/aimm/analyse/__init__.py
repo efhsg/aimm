@@ -52,7 +52,7 @@ def analyseer(reeks: dict) -> dict:
     aandeelhouders, uitkering = reeks.get("aandeelhouders") or (), reeks.get("uitkering") or ()
     weerbaarheid = reeks.get("weerbaarheid") or ()
     reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering", "aandeelhouders", "weerbaarheid",
-                                                   "verslagtekst")}  # verslagtekst is alleen bronmateriaal voor Duiding
+                                                   "verslagtekst", "verversing")}  # voor Duiding en voor Normalisatie zelf
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     model = _MODELLEN.get(reeks["model"])
     if reeks["reden"]:
