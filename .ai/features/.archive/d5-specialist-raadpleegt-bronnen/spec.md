@@ -1,6 +1,6 @@
 # D5 — De specialist raadpleegt zelf bronnen
 
-**Status:** accepted · vervolg op D4.6 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D4.6 op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 **Besluit van Erwin, 27 december 2026:** de nieuwe architectuurregel is goedgekeurd en de
 bronproef geaccepteerd. Zie [Architectuur](#architectuur).
@@ -46,7 +46,7 @@ Die gegevens zijn openbaar. De specialist wist wat zij miste en kon er niet bij.
 
 ## Doel van de specialist
 
-Dit doel komt in het [sjabloon](../../../duiding/sjabloon.md):
+Dit doel komt in het [sjabloon](../../../../duiding/sjabloon.md):
 
 > Geef de belegger een antwoord dat de hele vraag verklaart en dat zelf na te rekenen en na
 > te lezen is. Bepaal welke feiten je daarvoor nodig hebt, zoek op wat je mist en lees de
@@ -59,7 +59,7 @@ Dit doel komt in het [sjabloon](../../../duiding/sjabloon.md):
 > verouderd en laat zien waar jouw eigen lezing begint.
 
 Het doel vervangt regel 1 en 3 van het sjabloon, zoals in de geaccepteerde bronproef. Het
-geldt in elk gesprek. In [dialoog.md](../../../duiding/dialoog.md)
+geldt in elk gesprek. In [dialoog.md](../../../../duiding/dialoog.md)
 vervallen het webverbod en de beperking tot meegegeven bewijs bij klant en concurrentie
 en bij het kwaliteitsoordeel. Ook zonder verslagpassages kan een gelezen bron een
 klantvoordeel onderbouwen.
@@ -67,18 +67,18 @@ klantvoordeel onderbouwen.
 ## Wat AIMM doet
 
 - AIMM toont en bewaart bij de beurt waarop is gezocht en welke pagina's zijn geopend, met
-  hun herkomst. De kopie van [D4.4](../.archive/d4-4-antwoord-meenemen/spec.md) neemt ze mee.
+  hun herkomst. De kopie van [D4.4](../d4-4-antwoord-meenemen/spec.md) neemt ze mee.
 - Alleen cijfers van AIMM krijgen een streep en openen een kaart, zoals nu.
 - De specialist zoekt en leest zelf, zonder hulpagent. In de bronproef kon Codex er toch een
   starten terwijl `multi_agent` uitstond.
 - Lukt raadplegen niet, dan komt er toch een antwoord en zegt het dat.
 
-De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../docs/ontwerp/design.md).
+De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../../docs/ontwerp/design.md).
 
 ## Architectuur
 
 Erwin keurde op 27 december 2026 goed dat het model zelf het web op mag, zonder uitknop
-per beurt, en accepteerde de bronproef. In [CLAUDE.md](../../../CLAUDE.md#architectuur) zijn
+per beurt, en accepteerde de bronproef. In [CLAUDE.md](../../../../CLAUDE.md#architectuur) zijn
 daarom twee zinnen gewijzigd. Er kwam geen regel bij.
 
 "Het model heeft geen gereedschap, web, geheimen, database of broncache" werd:

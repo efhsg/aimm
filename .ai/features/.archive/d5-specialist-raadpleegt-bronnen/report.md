@@ -10,11 +10,11 @@ Lukt raadplegen niet, dan komt er toch een antwoord dat dit zegt.
 
 | Beslissing | Plek |
 |---|---|
-| Welk gereedschap het model krijgt, en wanneer een beurt stopt | [codex.py](../../../backend/aimm/duiding/codex.py), met het hulpprogramma uit [Dockerfile](../../../backend/Dockerfile) |
-| Wat als geopend telt, welke pagina dezelfde is, en dat `sec.gov` toezicht is | [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py) |
-| Doel en regels van de specialist | [sjabloon.md](../../../duiding/sjabloon.md) en [dialoog.md](../../../duiding/dialoog.md) |
-| Bewaren, ook bij een afgebroken beurt | kolom `raadpleging` in [opslag.py](../../../backend/aimm/opslag.py) |
-| Beeld en werkende weblinks | [raadpleging.tsx](../../../frontend/app/dialoog/raadpleging.tsx) en [antwoord.tsx](../../../frontend/app/dialoog/antwoord.tsx) |
+| Welk gereedschap het model krijgt, en wanneer een beurt stopt | [codex.py](../../../../backend/aimm/duiding/codex.py), met het hulpprogramma uit [Dockerfile](../../../../backend/Dockerfile) |
+| Wat als geopend telt, welke pagina dezelfde is, en dat `sec.gov` toezicht is | [raadpleging.py](../../../../backend/aimm/duiding/raadpleging.py) |
+| Doel en regels van de specialist | [sjabloon.md](../../../../duiding/sjabloon.md) en [dialoog.md](../../../../duiding/dialoog.md) |
+| Bewaren, ook bij een afgebroken beurt | kolom `raadpleging` in [opslag.py](../../../../backend/aimm/opslag.py) |
+| Beeld en werkende weblinks | [raadpleging.tsx](../../../../frontend/app/dialoog/raadpleging.tsx) en [antwoord.tsx](../../../../frontend/app/dialoog/antwoord.tsx) |
 
 - **Van wie een pagina is, noemt de specialist.** Titels en domeinen zeggen dat niet: Shells jaarverslag heet bij de SEC `shel-20251231`. AIMM voegt
   alleen toe dat `sec.gov` toezicht is. Het scherm zegt dat de specialist de herkomst noemt.
