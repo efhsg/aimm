@@ -98,7 +98,7 @@ def test_alleen_operationele_leasekosten_geven_nul():
     # Naast geldige verwijzingen blijft een verwijzing zonder doel een gat.
     dict(verwijzing=""),
     dict(verwijzing='x:href=""', soort="_cal.xml"),
-    dict(verwijzing='x:href="http://xbrl.fasb.org/us-gaap/2023/elts/us-gaap-2023.xsd#us-gaap_Foo Bar"'),
+    dict(verwijzing='x:href="http://xbrl.fasb.org/us-gaap/2023/elts/us-gaap-2023.xsd#us-gaap_²"'),
     dict(delen={**DELEN, "eigen:FinanceLeaseCost": 1}),
     dict(delen={OPERATIONEEL: 1}),
 ])

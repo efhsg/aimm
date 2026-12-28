@@ -253,8 +253,12 @@ def _uit_instantie(inhoud):
     return begrippen, einden if begrippen and einden else None
 
 
-# Een verwijzing noemt het id van een begrip in het schema: een XML-naam van voorvoegsel, liggend streepje en begripsnaam.
-_BEGRIPS_ID = re.compile(r"([^\W\d_][\w.-]*?)_([^\W\d_][\w.-]*)")
+def _xml_naam(tekst):
+    """Of dit volgens de XML-lezer zelf een geldige naam is; alleen dan kan een schema een begrip zo noemen."""
+    try:
+        return ET.fromstring(f"<{tekst}/>").tag == tekst
+    except ET.ParseError:
+        return False
 
 
 def _uit_linkbase(inhoud, soort):
@@ -269,11 +273,12 @@ def _uit_linkbase(inhoud, soort):
         for loc in link.iter(_L + "loc"):
             labels.add(loc.get(_X + "label"))
             schema, _, fragment = loc.get(_X + "href", "").strip().partition("#")
-            begrip = _BEGRIPS_ID.fullmatch(fragment)
-            if begrip and fasb_schema(schema):
-                begrippen.add(samengesteld(US_GAAP, begrip[2]))
-            elif not begrip or begrip[1] == US_GAAP:
-                # Zonder begrips-id, of met een us-gaap-naam buiten het schema van FASB, staat niet vast welk begrip dit is.
+            prefix, _, naam = fragment.partition("_")
+            geldig = _xml_naam(prefix) and _xml_naam(naam)
+            if geldig and fasb_schema(schema):
+                begrippen.add(samengesteld(US_GAAP, naam))
+            elif not geldig or prefix == US_GAAP:
+                # Zonder geldige naam, of met een us-gaap-naam buiten het schema van FASB, staat niet vast welk begrip dit is.
                 toereikend = False
         einden = {arc.get(_X + kant) for arc in link.iter(_L + soort + "Arc") for kant in ("from", "to")}
         toereikend = toereikend and None not in einden and einden <= labels

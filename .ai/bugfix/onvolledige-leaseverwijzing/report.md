@@ -126,3 +126,36 @@ presentatie en de rekenbijlage. `PUBLICATIEKEUZE` blijft 160.
 
 De grens blijft een welgevormde naam die niet bestaat, zoals `us-gaap_FinanceLeaseLiabilit`: die is zonder taxonomie niet
 te herkennen.
+
+### Aanvulling: XML bepaalt wat een geldige naam is (R2-F1)
+
+**Oorzaak.** Beide eerdere versies beschreven zelf wat een naam is. Het patroon uit R1-F1 gebruikte `\w`, en dat omvat ook
+tekens die XML in een naam verbiedt, zoals `²`. Van de eerste 129.000 Unicode-tekens nam het er 121 ten onrechte aan.
+
+**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) heeft geen eigen patroon meer. De XML-lezer
+die ook de bijlagen leest, beslist of het voorvoegsel en de begripsnaam geldige XML-namen zijn. Een schema kan een begrip
+alleen zo noemen. De rest van de regel en `PUBLICATIEKEUZE` (160) zijn gelijk.
+
+**Bewijs**, met de eerste US GAAP-verwijzing in 0001065280-26-000034, in beide bijlagen apart:
+
+| Fragment | Gat voor (`2ba71c8`) | Gat na |
+|---|---|---|
+| `us-gaap_²`, `us-gaap_Foo²`, `us²gaap_Foo` | nee | ja |
+| `us-gaap_#`, `us-gaap_Foo Bar`, `us-gaap_%20`, `us-gaap_2`, `us-gaap_a:b`, `us-gaap_Foo b='c'` | ja | ja |
+| Geen `xlink:href`, niets achter `#`, `us-gaap_` | ja | ja |
+| `us-gaap_FinanceLeaseLiability` | nee, begrip gelezen | nee, begrip gelezen |
+| `us-gaap__` | ja | nee |
+
+- **Hele keten.** Bij `us-gaap_²` en `us-gaap_#` staat de aflossing over 2022–2025 in beide bijlagen open en die over
+  2019–2021 op nul. De kas van 2025, die Prijs overneemt, en de winstkwaliteit over vijf jaar noemen “vóór aflossing van
+  financiële leases”. Zonder `xlink:href` staan dezelfde jaren open. Intact blijft alles nul, zonder voorbehoud.
+- **Hele klasse.** Voor elk van die 129.000 tekens is de uitkomst vergeleken met de tekenlijst van XML 1.0, als eerste en
+  als later teken van een naam. Geen enkel verboden teken wordt nog aangenomen. Binnen ASCII is de uitkomst gelijk.
+- **Andere publicaties.** Alle 381 presentatie-, reken- en schemabestanden geven dezelfde begrippen en dezelfde
+  volledigheid als voor deze aanvulling. De toets kost gemiddeld ongeveer 0,01 seconde per bestand.
+- **Regressieproef.** Het geval met een spatie is vervangen door `us-gaap_²`, dat het vorige patroon doorliet. De proeven
+  voor leases en afschrijvingen slagen (19), en de architectuurcontrole meldt geen schendingen.
+
+**Grens.** Een geldige XML-naam die in de taxonomie niet bestaat, geldt niet als gat. Dat is een typefout als
+`us-gaap_FinanceLeaseLiabilit`, en ook `us-gaap__`, want een los streepje is in XML een geldige naam. Het vorige patroon
+weigerde die laatste. Een extra regel daarvoor zou weer een eigen tekenuitzondering zijn.
