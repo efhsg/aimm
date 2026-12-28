@@ -50,26 +50,44 @@ def _eigen(post):
     return voorvoegsel(post) not in (IFRS, US_GAAP)
 
 
+def _bruto(tabel, feiten, staten):
+    """De brutorente onder de winst, met de leaserente uit hetzelfde saldo, of None."""
+    regels = _in_winststaat(tabel, feiten, staten)
+    bruto = {post: ouder for post, ouder, _ in regels if post in tabel["rentelasten"] and _bedrag(feiten, post) is not None}
+    if not bruto:
+        return None
+    # Een last werkt in de som dezelfde kant op als de brutorente, wat ook het teken is waarmee het verslag haar meldt.
+    kant = {ouder: _bedrag(feiten, post) * gewicht > 0 for post, ouder, gewicht in regels if post in bruto and _bedrag(feiten, post)}
+    posten, onbewezen = dict.fromkeys(bruto), {}
+    for post, ouder, gewicht in regels:
+        bedrag = _bedrag(feiten, post)
+        if post in bruto or ouder not in kant or not bedrag or (bedrag * gewicht > 0) != kant[ouder]:
+            continue
+        if post in tabel["leaserente"]:
+            posten[post] = None
+        elif _eigen(post) and ouder in tabel.get("rentesaldo", ()):
+            onbewezen[post] = None
+    uit = {"soort": BRUTO, "posten": [(p, abs(_bedrag(feiten, p))) for p in posten], "uitleg": None}
+    return {**uit, "uitleg": _ONBEWEZEN, "onbewezen": [(p, abs(_bedrag(feiten, p))) for p in onbewezen]} if onbewezen else uit
+
+
+def _totaal(tabel, feiten):
+    """De totale financieringslasten, of None."""
+    totaal = next(((t, abs(w)) for t in tabel["financieringslasten"] if (w := _bedrag(feiten, t)) is not None), None)
+    return totaal and {"soort": FINANCIERINGSLASTEN, "posten": [totaal], "uitleg": None}
+
+
+def rentesoorten(tabel, feiten, staten):
+    """De rentelasten die een plaats in de winststaat kunnen hebben, in de volgorde van `rentelast`. Betaalde rente hoort daar niet bij."""
+    return [soort for soort in (_bruto(tabel, feiten, staten), _totaal(tabel, feiten)) if soort]
+
+
 def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
     """{soort, posten: [(begrip, bedrag)], uitleg} of {reden}, met `onbewezen` als een last ernaast ook rente kan zijn: de rente
     is dan minstens dit bedrag. `leaserente`: de bewezen post voor betaalde leaserente. `saldo`: de betaalde rente van deze
     onderneming is een saldo (`betaalt_saldo`)."""
-    regels = _in_winststaat(tabel, feiten, staten)
-    bruto = {post: ouder for post, ouder, _ in regels if post in tabel["rentelasten"] and _bedrag(feiten, post) is not None}
-    if bruto:
-        # Een last werkt in de som dezelfde kant op als de brutorente, wat ook het teken is waarmee het verslag haar meldt.
-        kant = {ouder: _bedrag(feiten, post) * gewicht > 0 for post, ouder, gewicht in regels if post in bruto and _bedrag(feiten, post)}
-        posten, onbewezen = dict.fromkeys(bruto), {}
-        for post, ouder, gewicht in regels:
-            bedrag = _bedrag(feiten, post)
-            if post in bruto or ouder not in kant or not bedrag or (bedrag * gewicht > 0) != kant[ouder]:
-                continue
-            if post in tabel["leaserente"]:
-                posten[post] = None
-            elif _eigen(post) and ouder in tabel.get("rentesaldo", ()):
-                onbewezen[post] = None
-        uit = {"soort": BRUTO, "posten": [(p, abs(_bedrag(feiten, p))) for p in posten], "uitleg": None}
-        return {**uit, "uitleg": _ONBEWEZEN, "onbewezen": [(p, abs(_bedrag(feiten, p))) for p in onbewezen]} if onbewezen else uit
+    if bruto := _bruto(tabel, feiten, staten):
+        return bruto
     elders = {t: abs(w) for t in tabel["rentelasten"] if (w := _bedrag(feiten, t)) is not None}
     if len(set(elders.values())) == 1:
         post, bedrag = next(iter(elders.items()))
@@ -77,13 +95,18 @@ def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
             "De winststaat heeft geen eigen regel voor de brutorente. Het bedrag staat elders in het verslag.")}
     if elders:
         return {"reden": "Het verslag meldt meer rentebedragen. De winststaat laat niet zien welk bedrag de groepsrente is."}
-    if totaal := next(((t, abs(w)) for t in tabel["financieringslasten"] if (w := _bedrag(feiten, t)) is not None), None):
-        return {"soort": FINANCIERINGSLASTEN, "posten": [totaal], "uitleg": None}
+    if totaal := _totaal(tabel, feiten):
+        return totaal
     if betaald := _betaald(tabel, feiten, ankers, leaserente, saldo):
         return betaald
-    if any(post in tabel.get("rentesaldo", ()) and _bedrag(feiten, post) is not None for post, _, _ in regels):
+    if meldt_saldo(tabel, feiten, staten):
         return {"reden": _SALDO}
     return {"reden": _GEEN}
+
+
+def meldt_saldo(tabel, feiten, staten):
+    """Of de winststaat een saldo van rentelasten en rentebaten meldt."""
+    return any(post in tabel.get("rentesaldo", ()) and _bedrag(feiten, post) is not None for post, _, _ in _in_winststaat(tabel, feiten, staten))
 
 
 def _betaalposten(tabel, feiten, ankers):
