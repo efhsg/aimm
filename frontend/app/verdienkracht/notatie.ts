@@ -105,11 +105,14 @@ export const vaststellingzin = (van: number, tot: number | string, { van: was, t
 export const klein = (tekst: string) => tekst.charAt(0).toLowerCase() + tekst.slice(1);
 export const groot = (tekst: string) => tekst.charAt(0).toUpperCase() + tekst.slice(1);
 
-/** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
-export function afgerond(waarde?: string | null) {
+/** In miljoenen, zo kort als de grafiek het toont. */
+export function kort(waarde?: string | null) {
   const miljoen = Number(waarde ?? 0) / 1e6;
-  return miljoen.toLocaleString("nl-NL", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0 });
+  return Number(miljoen.toLocaleString("en-US", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0, useGrouping: false }));
 }
+
+/** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
+export const afgerond = (waarde?: string | null) => kort(waarde).toLocaleString("nl-NL");
 
 export const MIN = "\u2212";
 
