@@ -216,8 +216,8 @@ belegger raakt of de volgende stap blokkeert.
 | De regel "prijs past bij deze jaarcijfers" staat op drie plekken naast `prijs_verouderd` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open |
 | De eerste koersdag van een notering begrenst de levering van de onderneming | `bronlevering.lever`, `Verdienkracht.koersbegin`, `voor_esef.bij_aanvang` | 28 dec | open |
 | Lezers beslissen over teller, leasebetaling en aandelensoort | `lezers/banktoelichting.py`, `lezers/toelichting.py`, `lezers/jaarverslag.py` | 28 dec | open |
-| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst`, `Prijzen.koers` | 28 dec | open, teruggekeerd |
-| De applicatie beheert de tabel `opvragen` met eigen SQL | `app.py` | 28 dec | open |
+| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst`, `Prijzen.koers` | 28 dec | open, teruggekeerd; A1 meldt een JSON-pad in SQL buiten deze functies |
+| De applicatie beheert de tabel `opvragen` met eigen SQL | `app.py` | 28 dec | open; A1 meldt elke andere tabel en SQL in een andere module |
 | De indeling van het cacheregister lekt via `Vermelding.item` | `bronlevering.py`, `app.py`, `opruimen.py`, `scripts/broncache.py` | 28 dec | open |
 | De tabelindeling van `beurten` is de interface: de applicatie noemt de kolommen | `opslag.Gesprekken.voeg_toe`, `dialoog.py` | 28 dec | open |
 | Opslag kent de bronnaam `EODHD` en de onderbrekingsregel van een beurt | `opslag.py` | 28 dec | open |
@@ -225,7 +225,7 @@ belegger raakt of de volgende stap blokkeert.
 | De opdracht wordt op twee plekken opgesteld | `frontend/app/duiding.tsx`, `duidingsbestanden.ts`, `duiding/opdracht.py` | 28 dec | open |
 | Modelregels staan in de verdelers | `analyse/__init__.py`, `normalisatie/__init__.py`, `overname.py` | 28 dec | open, teruggekeerd |
 | Gedragstest en databasetests draaien niet bij een release; A1 evenmin | `scripts/check.sh`, `scripts/release.sh` | 28 dec | open |
-| A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), SQL buiten Opslag, `haal_prijsbron` en de gedeelde modules niet | `scripts/architectuur/regels.toml` | 23 dec | open |
+| A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), `haal_prijsbron`, de gedeelde modules, SQL in `scripts/` en veldlezingen in Python niet | `scripts/architectuur/regels.toml` | 23 dec | open; SQL buiten Opslag en JSON-paden in de SQL van Opslag ziet A1 sinds 28 dec |
 | `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
 | Aantal aandelen uit EODHD, buiten XBRL | `normalisatie/per_aandeel.py` | 28 dec | besluit Erwin |
 | Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | besluit Erwin |
