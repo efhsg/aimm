@@ -56,7 +56,7 @@ function Filterpaneel({ o }: { o: Overzicht }) {
       const [kolom, omgekeerd] = event.target.value.split(" ");
       o.zetBeeld({ kolom: kolom as Kolom, omgekeerd: omgekeerd === "1" });
     }}>
-      {Object.entries(KOLOMMEN).filter(([naam]) => naam !== "koerswinst").flatMap(([naam, { kop, volgorde }]) => volgorde.map((richting, i) =>
+      {Object.entries(KOLOMMEN).flatMap(([naam, { kop, volgorde }]) => volgorde.map((richting, i) =>
         <option key={naam + i} value={`${naam} ${i}`}>{kop}, {richting}</option>))}
     </select>
   </div>;

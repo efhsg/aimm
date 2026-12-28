@@ -18,8 +18,7 @@ export const vergelijkNaam = new Intl.Collator("nl").compare;
 const vergelijkBegrip = (a: string | null, b: string | null) => a === b ? 0 : a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b);
 export const SECTOR_ONBEKEND = "Sector nog onbekend";
 
-/** De sorteerbare kolommen: de kop, hoe een regel de volgorde noemt en de volgorde zelf, eerst die van de eerste klik. De telefoonweergave
-    toont geen koers / winst en sorteert er dus niet op. */
+/** De sorteerbare kolommen: de kop, hoe een regel de volgorde noemt en de volgorde zelf, eerst die van de eerste klik. */
 export const KOLOMMEN = {
   naam: { kop: "Aandeel", op: "op naam", volgorde: ["A–Z", "Z–A"], aflopend: false },
   industrie: { kop: "Industrie", op: "op industrie", volgorde: ["A–Z", "Z–A"], aflopend: false },
@@ -121,7 +120,7 @@ export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined
   const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
   const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "" });
   const smal = useSmal();
-  const { weergave, kolom, omgekeerd } = smal && beeld.kolom === "koerswinst" ? { ...beeld, kolom: "naam" as Kolom, omgekeerd: false } : beeld;
+  const { weergave, kolom, omgekeerd } = beeld;
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));
   const keuzes = keuzesVan(alle);
   // De keuze geldt alleen in de lijst, en alleen zolang er een aandeel bij hoort.

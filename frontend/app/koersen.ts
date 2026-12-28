@@ -4,7 +4,7 @@ import { vergelijkNaam, type Aandeel } from "./overzicht";
 import { haal } from "./toegang";
 
 /** Het bijwerken van één notering. `koers` ontbreekt zolang de server geen nieuwe stand gaf. */
-type Taak = { id: number; code: string; /** Telt mee in de voortgang. */ opvraag: boolean; /** Bij het begin was er nog geen koers. */ zonder: boolean; /** Wanneer het antwoord er was, op de klok van `Gelezen`. */ klaar?: number;
+type Taak = { id: number; code: string; /** Telt mee in de voortgang. */ opvraag: boolean; /** Wanneer het antwoord er was, op de klok van `Gelezen`. */ klaar?: number;
   koers?: Koers | null; prijs?: Koerswinst | null; fout?: string };
 /** De opgeslagen standen, wanneer zij zijn opgevraagd en bij welke lezing van de lijst. */
 export type Gelezen = { standen: Standen; op: number; bij: number };
@@ -52,7 +52,7 @@ export function useKoersen(lijst: Aandeel[] | undefined, gelezen: Gelezen | unde
       const stand = standVan(gelezen.standen, a), vorige = deze.taken.get(a.id);
       const past = vorige?.code === a.code && (!vorige.klaar || vorige.koers === undefined || vorige.klaar > gelezen.op
         || !stand || stand.prijs || stand.aanvullen || stand.fouten.includes("prijs"));
-      return stand && !past ? [{ id: a.id, code: a.code, opvraag: stand.koersopvraag, zonder: stand.koers?.waarde == null }] : [];
+      return stand && !past ? [{ id: a.id, code: a.code, opvraag: stand.koersopvraag }] : [];
     });
     if (!nieuw.length) return;
     // Een afgeronde telling telt niet mee in de volgende.
@@ -82,7 +82,7 @@ export function useKoersen(lijst: Aandeel[] | undefined, gelezen: Gelezen | unde
     const taak = taken.get(Number(id));
     // Tot het antwoord er is, kan de uitkomst nog veranderen.
     if (taak?.code !== stand.code) return [id, { ...stand, aanvullen: true, bijwerken: stand.koersopvraag ? "bezig" : undefined }];
-    return [id, { ...stand, koersfout: taak.fout, eersteKoers: taak.zonder, bijwerken: !taak.opvraag ? undefined : taak.klaar ? "klaar" : "bezig",
+    return [id, { ...stand, koersfout: taak.fout, bijwerken: !taak.opvraag ? undefined : taak.klaar ? "klaar" : "bezig",
       ...!taak.klaar && { aanvullen: true },
       // Na het antwoord vult de server aan; pas een latere lezing weet of dat klaar is.
       ...taak.koers !== undefined && taak.klaar! > gelezen.op && { koers: taak.koers, prijs: taak.prijs ?? null, aanvullen: true,
