@@ -424,7 +424,7 @@
 }
 
 /* Een vaste breedte, zodat alleen de breedte van het vlak bepaalt of de boekjaren ernaast passen: die van “27,1 × winst 2025”.
-   Elke status is korter; een langer getal steekt hooguit een paar pixels uit, in de ruimte vóór de boekjaren. */
+   Elke status en “Koers laden…” zijn korter; een langer getal steekt hooguit een paar pixels uit, in de ruimte vóór de boekjaren. */
 .prijs {
   display: inline-block;
   width: 8.5em;
@@ -438,14 +438,23 @@
   font-weight: 600;
 }
 
-.paar strong {
+/* Het rendement, of waarom het er niet staat, met dezelfde regelhoogte. De ruimte past bij “−123,4%”, zodat de naam
+   tijdens het laden breekt waar zij daarna ook breekt. */
+.paar > .maat {
+  min-width: 4.5em;
   font-size: var(--fs-4);
+}
+
+.maat small {
+  font-size: var(--fs-2);
+}
+
+.paar strong {
   font-weight: 600;
 }
 
 .paar .prijs strong {
   color: var(--text);
-  font-size: inherit;
 }
 
 .stil {

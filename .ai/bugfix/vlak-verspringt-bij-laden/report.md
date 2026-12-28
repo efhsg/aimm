@@ -66,3 +66,43 @@ blijven meteen zichtbaar en aan te tikken; het vlak wacht niet met tonen tot all
    die Verdienkracht opent.
 5. De lijst op 1280 × 800 is ongewijzigd: elke rij 44 px tijdens en na het laden, Sligro 58 px
    erna.
+
+## Reparatie
+
+**Oorzaak.** Het vlak gaf de wachtteksten een eigen vorm in plaats van de plaats van het gegeven waarop zij wachten.
+“Laden…” had de regelhoogte van 13 px-tekst, het rendement die van 16 px. “Koers laden…” miste de vaste breedte van
+koers / winst, en “Beslissing laden…” vroeg een plek die later voor de boekjaren is. Ook de naam kreeg tijdens het
+laden een andere breedte dan daarna, waardoor een lange naam elders kon breken.
+
+**Herstel**, alleen in Rapportage ([aandelenstand.tsx](../../../frontend/app/aandelenstand.tsx),
+[aandelen.module.css](../../../frontend/app/aandelen.module.css)):
+
+- Rendement en “Laden…” staan in hetzelfde element, met één regelhoogte en minstens de ruimte van “−123,4%”.
+- “Koers laden…” krijgt de vaste breedte die koers / winst al had.
+- “Beslissing laden…” is vervallen. “Laden…” en “Koers laden…” zeggen dat het vlak nog niet compleet is.
+
+De regel staat in [design.md](../../../docs/ontwerp/design.md). Er is geen test bijgekomen: dit gedrag is op het scherm te zien.
+
+**Bewijs.** Eigen testomgeving, Chromium, 28 december 2026. De twaalf aandelen uit het rapport met hun opgeslagen uitkomsten,
+alleen-lezen overgenomen uit de live app. De antwoorden van de server zijn nagebootst, zodat het laden precies zo lang
+duurt als de meting. Het signaal van Sligro is nagebootst. Dezelfde meting liep op de oude en de nieuwe versie.
+
+| Proef | Vóór herstel, laden → daarna | Na herstel, laden → daarna |
+|---|---|---|
+| 375 × 812, Lijst: Alphabet | 101 → 83,5 px | 83,5 → 83,5 px |
+| Idem: Genuine Parts, Netflix, Nike, Shell, TotalEnergies, Walt Disney | 82,5 → 84,5 px | 84,5 → 84,5 px |
+| Idem: ASML en Micron; Ahold Delhaize | 102 → 104; 105 → 107 px | 104 → 104; 107 → 107 px |
+| Idem: Bank of America (boekjaren); Sligro (boekjaren en signaal) | 82,5 → 104; 82,5 → 143 px | 84,5 → 104; 84,5 → 143 px |
+| 1280 × 800, Per sector, elk vlak zonder signaal | 62 of 63 → 64 of 65 px | 64 of 65 px, gelijk |
+| 1280 × 800, Lijst | 44 px, Sligro daarna 58 px | ongewijzigd |
+| 42 bedachte aandelen op 17 combinaties van weergave en breedte, 320 tot en met 1920 px | alle 714 verspringen | geen enkele, afgezien van boekjaren op een eigen regel |
+
+De bedachte aandelen combineren zeven namen, vier tickers, rendementen van “–” tot “−123,4%” en koers / winst als getal en als status.
+Sligro meet na het laden 143 px en niet 124 px zoals in het symptoom: het nagebootste signaal is langer en breekt op 375 px over twee regels.
+
+**Routes naar dezelfde laadstand**, op 375 px: openen, terugkeren vanaf een aandeel en een andere beursnotering geven dezelfde hoogten.
+Een naam aantikken tijdens het laden opent Verdienkracht. Mislukt het lezen, dan groeit elk vlak met de regel
+“Beslissing niet geladen.”; het gewenste gedrag staat dat toe.
+
+**Grenzen.** Een gemiddeld rendement dat langer is dan “−123,4%” vraagt meer ruimte dan is vrijgehouden. Een naam die precies past, kan dan nog breken.
+Geen van de twaalf aandelen komt daarbij in de buurt. Op de live app zelf is het herstel niet gemeten.

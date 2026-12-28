@@ -138,6 +138,8 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 - **Koers / winst in het vlak** heeft een vet getal in `--text`; de rest van de regel staat in `--text-2`. Zonder getal staat er de status uit de lijst, waarbij “bijwerken…” de korte vorm is van
   “bezig met bijwerken”. Getal en status krijgen dezelfde vaste breedte. Zo bepaalt alleen de breedte van het vlak of de boekjaren ernaast passen, en verandert de hoogte niet tijdens het bijwerken.
   Een getal vanaf 100 staat iets dichter op elkaar.
+- **Laden in het vlak** heeft al de hoogte van straks: “Laden…” staat op de plaats van het rendement en “Koers laden…” op die van koers / winst, met dezelfde regelhoogte en ruimte.
+  Alleen wat pas na het lezen bekend is, vraagt een extra regel: boekjaren die niet ernaast passen, een signaal, een beslissing of een foutmelding.
 - **Rendement** is het gemiddelde van de bekende jaren in de laatste vijf boekjaren volgens het eigen model, zonder kleur, score of rangorde. Boven elk blok staat
   “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. Het percentage staat in `--warn` met een sterretje erachter als een reden
   geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Het sterretje hangt buiten de uitlijning van de cijfers; een schermlezer leest “met voorbehoud”. Zonder bekend jaar staat er een streep, met eronder kort waarom:
