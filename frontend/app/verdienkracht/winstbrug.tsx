@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
 import type { Jaar, Uitkomst, Winstbrug as Verschillen, Winstbrugpost, Winstbrugpunt } from "./model";
-import { MIN, afrondingsverschil, bedragNotatie, groot, jarenreeks, klein, kort, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
+import { MIN, bedragNotatie, groot, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
 import { useBreedte } from "./grafieken";
 import { Herkomst, vind } from "./herkomst";
+import { Sluiting, bedragsom } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { beeld, cijfer } from "../cijferkenmerk";
@@ -89,7 +90,6 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
   if (w.overig.bedrag == null) return <p aria-live="polite"><strong>{jaar} is open.</strong> {w.per_100.reden}</p>;
   const munt = w.resultaat.valuta;
   const getoond = POSTEN.filter(([veld]) => w[veld].bedrag != null);
-  const afronding = afrondingsverschil(kort(w.groepswinst.bedrag), ["resultaat" as const, ...BIJDRAGEN].map(veld => kort(w[veld].bedrag)));
   return <>
     <p aria-live="polite" className={styles.kern}>{w.per_100.verlies
       ? <><strong>Verlies in {jaar}.</strong> Het bedrijfsresultaat of de groepswinst is niet positief. Daarom is er geen stroom en geen getal per 100.</>
@@ -98,7 +98,7 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
       ? <ul>{getoond.map(([veld]) => <li key={veld} {...beeld(naamVan(veld, w[veld]), jaar)}>{naamVan(veld, w[veld])}: <strong>{
         bedragtekst(veld, w[veld], miljoen)} miljoen {munt}</strong>, {status(veld, w[veld])}</li>)}</ul>
       : <Stroom rij={rij}/>}
-    {afronding > 0 && <p>Door afronding sluiten de getallen niet precies aan: het verschil is {(afronding / 10).toLocaleString("nl-NL")} miljoen {munt}.</p>}
+    <Sluiting sommen={[bedragsom(munt, w.groepswinst.bedrag ?? 0, ["resultaat" as const, ...BIJDRAGEN].map(veld => w[veld].bedrag ?? 0))]}/>
     <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
       zijn eigen schaal. {w.resultaat.status === "afgeleid" && "Het bedrijfsresultaat en het getal per 100 zijn afgeleid volgens AIMM. "}
       Overig is de berekende rest{w.rente.status === "opgeteld" && `, ${klein(naamVan("rente", w.rente))} een optelsom van gerapporteerde posten`}. </>}

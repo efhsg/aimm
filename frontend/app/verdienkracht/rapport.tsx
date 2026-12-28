@@ -2,6 +2,7 @@ import type { Jaar, Periodecijfers, Uitkomst } from "./model";
 import { afgerond, bedragNotatie, jarenreeks, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
+import { Sluiting, procentsom } from "./optelsom";
 import { AlleenScherm, AlleenTekst, reeksregel } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -37,6 +38,9 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   return <>
     <div className="card-b">
       <Marge reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
+      {/* Van elke 100 omzet: de kosten en wat overblijft. */}
+      <Sluiting sommen={reeks.flatMap(({ verdeling: v, marge }) => v && marge != null
+        ? [procentsom(100, [v.kostprijs, v.overig, v.verschil, marge])] : [])}/>
       <Breuken reeks={reeks}/>
       {lengtes.length > 0 && <p><strong>Omzetgroei beperkt vergelijkbaar:</strong> {lengtes.join("; ")}. De groei is niet omgerekend.</p>}
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}

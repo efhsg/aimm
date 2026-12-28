@@ -4,6 +4,7 @@ import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
+import { Sluiting, bedragsom, procentsom, sluitzin } from "./verdienkracht/optelsom";
 import { Bespreek } from "./dialoog/kaarten";
 import { AlleenScherm, AlleenTekst } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
@@ -68,6 +69,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas
     status={[
       r.waarde != null && r.terugval && terugvalzin(r.datum!, koersdag!),
       r.geschat && `≈: ${r.geschat}`,
+      r.waarde != null && sluitzin([procentsom(r.waarde, SOORTEN.flatMap(s => r[s]?.waarde ?? []))]),
       ...deelredenen(j),
       ...tegenKas ? [geschat(maat?.markeringen) && "≈ van de kas: geschat", afleiding(maat?.markeringen), ...voorbehoud(maat, j.kas.valuta),
         j.kas.grens_reden && klein(j.kas.grens_reden), klein(GROEP)]
@@ -163,6 +165,8 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
             [`${TEKEN[j.verschil.grens]}${j.verschil.grens}`] : []))])}: alleen een grens bekend</span>}
         </p></AlleenScherm>
         <Verschilstaven jaren={jaren} valuta={valuta}/>
+        <Sluiting sommen={jaren.flatMap(j => j.verschil.waarde == null ? [] : [bedragsom(j.valuta, j.verschil.waarde,
+          [j.kas.waarde!, ...uitgekeerd(j).map(d => -Number(d.waarde))])])}/>
         <p>{p.waarde != null ? `Over ${jarenreeks(p.jaren)} keerde ${naam} ${vanDeKas(p, p.kas!)} van de kas uit: ${
           met(p.som!.grens, miljoen(p.som!.waarde))} van ${met(p.kas!.grens, kasgetal(p.kas!))}.` : <><strong>Verhouding over de periode open.</strong> {p.reden}
           {p.som?.waarde != null && ` Over ${jarenreeks(p.jaren)}: ${met(p.som.grens, miljoen(p.som.waarde))} uitgekeerd tegenover ${
@@ -196,6 +200,12 @@ const staafstijl = ({ bewijst, grens }: Jaar["verschil"]) => [bewijst === "tekor
 
 const [PLOT, RIJ] = [130, 74];
 
+/** Of de uitkering als één som in beeld staat. Heeft ook de kas een bovengrens, dan telt in het verschil alleen het deel dat vaststaat;
+    daarvoor staan de delen apart. */
+const inSom = (j: Jaar) => j.som.waarde != null && !SOORTEN.some(s => j[s].reden) && !(j.kas.grens && j.som.grens);
+/** De getoonde bedragen die in kas min uitkering meetellen. */
+const uitgekeerd = (j: Jaar) => inSom(j) ? [j.som] : SOORTEN.map(s => j[s]).filter(d => d.waarde != null && !d.grens);
+
 /** Staand een staaf per jaar vanaf de nullijn; liggend, met een regel per jaar, zodra kas en uitkering niet onder een staaf passen. */
 function Verschilstaven({ jaren, valuta }: { jaren: Jaar[]; valuta: string }) {
   const [svg, breed] = useBreedte(640);
@@ -205,8 +215,7 @@ function Verschilstaven({ jaren, valuta }: { jaren: Jaar[]; valuta: string }) {
     const eenheid = j.valuta && j.valuta !== valuta ? ` ${j.valuta}` : "";
     return { j, waarde: past ? Number(j.verschil.waarde) : undefined, regels: [
       j.kas.waarde == null ? "kas open" : `kas ${kort(j.kas, kasgetal(j.kas))}${eenheid}`,
-      // Heeft ook de kas een bovengrens, dan telt in het verschil alleen het deel dat vaststaat; daarvoor staan de delen apart.
-      ...j.som.waarde != null && !SOORTEN.some(s => j[s].reden) && !(j.kas.grens && j.som.grens) ? [`uitgekeerd ${kort(j.som, miljoen(j.som.waarde))}${eenheid}`]
+      ...inSom(j) ? [`uitgekeerd ${kort(j.som, miljoen(j.som.waarde))}${eenheid}`]
         : SOORTEN.map(s => j[s].waarde == null ? `${s} open` : `${s} ${kort(j[s], miljoen(j[s].waarde))}${eenheid}`)] };
   });
   const waarden = rijen.flatMap(r => r.waarde ?? []);

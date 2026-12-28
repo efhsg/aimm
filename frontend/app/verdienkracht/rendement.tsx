@@ -1,7 +1,8 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
-import { afrondingsverschil, bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
+import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status } from "./herkomst";
+import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
@@ -323,8 +324,6 @@ function Bijdrage({ ontleding }: { ontleding: Periodecijfers["ontleding"] }) {
   const laag = Math.min(0, ...rijen.map(r => r.waarde));
   const bereik = Math.max(0, ...rijen.map(r => r.waarde)) - laag;
   const x = (w: number) => (w - laag) / bereik * 100;
-  // De som van de getoonde bijdragen, en het verschil tussen de getoonde percentages in de kop.
-  const afronding = Math.max(afrondingsverschil(verandering, delen.map(d => d.waarde)), afrondingsverschil(eind, [begin, verandering]));
   return <div className={styles.bijdrage}>
     <h3>Waar komt de {bijdrage.rendement} van {punt(begin)}% in {beginjaar} naar {punt(eind)}% in {jaar} vandaan?</h3>
     {alsTekst ? <ul>{rijen.map(r => <li key={r.naam}>{r.naam}: {getal(r.waarde)} procentpunt</li>)}</ul> : <>
@@ -337,7 +336,8 @@ function Bijdrage({ ontleding }: { ontleding: Periodecijfers["ontleding"] }) {
             {waarde !== 0 && <Staaf van={x(0)} tot={x(waarde)} soort={waarde < 0 ? som ? brug.netmin : brug.min : som ? brug.netplus : brug.plus}/>}</span>
         </li>;
       })}</ol></>}
-    {afronding > 0 && <p>Door afronding sluiten de getallen niet precies aan: het verschil is {percentage(afronding / 10)} procentpunt.</p>}
+    {/* De som van de getoonde bijdragen, en het verschil tussen de getoonde percentages in de kop. */}
+    <Sluiting sommen={[procentsom(verandering, delen.map(d => d.waarde)), procentsom(eind, [begin, verandering])]}/>
     {let_op && <p>{let_op.trim()}</p>}
     <p className="muted">Dit verklaart de cijfers, niet de oorzaken.</p>
   </div>;

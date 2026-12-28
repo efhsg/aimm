@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst } from "./notatie";
 import { Herkomst, postnaam } from "./herkomst";
+import { Sluiting, bedragsom } from "./optelsom";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
 import { Bespreek } from "../dialoog/kaarten";
@@ -42,6 +43,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
         <Posten brug={metPosten}/>
         <Jaren brug={metPosten}/>
       </>)}
+      <Sluiting sommen={sommen(brug, metPosten)}/>
       {metPosten ? <>
         {redenen.length > 0 && <p>Alleen {jarenreeks(brug.jaren)} {brug.jaren.length === 1 ? "telt" : "tellen"} mee.
           {redenen.map(([jaren, reden]) => <Fragment key={reden}><br/>{jaren} · Telt niet mee · {reden}</Fragment>)}</p>}
@@ -51,6 +53,20 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
     </div>
     {metPosten && <Bedragen brug={metPosten} reeks={analyse.jaren}/>}
   </div>;
+}
+
+/** De sommen die in beeld staan: winst en verschil, de posten, en per jaar de plussen en minnen, met de losse posten bij het nieuwste jaar. */
+function sommen({ valuta, totalen: t }: Brug, metPosten?: Metbrug) {
+  const som = (totaal: string, delen: string[]) => bedragsom(valuta, totaal, delen);
+  const alle = [som(t.operationeel, [t.groepswinst, t.verschil])];
+  if (!metPosten) return alle;
+  const { regels, jaren, per_jaar } = metPosten;
+  const nieuwste = jaren.at(-1)!;
+  const los = regels.flatMap(r => r.bedragen[nieuwste] ?? []);
+  const { verschil, meer, minder } = per_jaar[nieuwste]!;
+  return [...alle, som(t.verschil, regels.map(r => r.totaal)),
+    ...jaren.map(j => som(per_jaar[j]!.verschil, [per_jaar[j]!.meer, per_jaar[j]!.minder])),
+    som(verschil, los), som(meer, los.filter(w => Number(w) > 0)), som(minder, los.filter(w => Number(w) < 0))];
 }
 
 const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";

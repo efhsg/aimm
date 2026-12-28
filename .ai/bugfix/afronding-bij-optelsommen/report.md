@@ -106,3 +106,75 @@ gedeelde functie moeten het doen. Dat is een bekende grens.
    hierboven of het verslag verklaart het verschil.
 7. In de code staat geen eigen afrondingsberekening of eigen zin meer in `rendement.tsx` en
    `winstbrug.tsx`.
+
+## Reparatie
+
+**Oorzaak.** Elke kaart rondde zelf af en telde zelf op, of telde niet. Alleen de rendementskaart en de
+winststroom vergeleken de getoonde getallen met hun som, elk met een eigen zin.
+
+**Herstel.** [optelsom.tsx](../../../frontend/app/verdienkracht/optelsom.tsx) is de enige plek die
+vergelijkt en de zin schrijft. Een kaart geeft haar sommen onafgerond op; de functie rondt af zoals het
+scherm en meldt één keer het grootste verschil per eenheid. Sluiten de onafgeronde getallen zelf niet,
+dan heet het een verschil in de bron. `afrondingsverschil` en beide eigen zinnen zijn weg. De regel
+staat één keer in [design.md](../../../docs/ontwerp/design.md), bij *Afronding*. Scherm en tekstvorm
+gebruiken dezelfde componenten, dus het cijferpakket volgt vanzelf. Geen bedrag is gewijzigd.
+
+**Telling.** Op 29 december 2026, op de opgeslagen uitkomsten van de twaalf aandelen in de live app, over
+5 en 10 jaar. Een los script telde de sommen exact na met decimale getallen. De echte componenten zijn
+met dezelfde gegevens weergegeven, als scherm en als tekst.
+
+| Kaart | Som | Sluit niet | Van |
+|---|---|---:|---:|
+| Kasbrug | groepswinst + verschil = kas | 0 | 21 |
+| | posten = verschil | 4 | 19 |
+| | per jaar: plussen + minnen | 9 | 114 |
+| | nieuwste jaar: posten = saldo | 8 | 19 |
+| | nieuwste jaar: posten = plussen, posten = minnen | 7 | 38 |
+| Wat blijft over? (nieuwste jaar) | kasstroom − investeringen | 2 | 22 |
+| | tot kas na leases en rente | 0 | 20 |
+| Waar ging de kasstroom heen? | delen = 100% | 4 | 19 |
+| Winststroom | per boekjaar, 10 jaar | 16 | 82 |
+| Rendement | bijdragen, en begin + verandering | 7 | 30 |
+| Hoeveel blijft over van elke 100 omzet? | kosten + marge = 100 | 12 | 77 |
+| Meer dan vervanging? | per jaar en gemiddeld | 0 | 37 |
+| Uitkeringsrendement | dividend + inkoop | 3 | 8 |
+| Draagt de kas de uitkering? | kas − uitkering | 3 | 49 |
+
+Een kaart met een som die niet sluit, heeft precies één melding, met het grootste verschil; een kaart
+zonder zo'n som heeft er geen. Het zijn er: kasbrug 4 en 4 (5 en 10 jaar), winst en kas 3 en 3, marge 4 en
+5, rendement 2 en 3, uitkeringsrendement 3 en uitkeringskaart 3. De winststroom meldt per gekozen jaar: 10 van de
+50 jaren bij 5 jaar en 16 van de 82 bij 10 jaar. De tekstvorm heeft overal dezelfde melding, behalve de
+winststroom: daar staan de bedragen onafgerond en sluiten ze.
+
+Verschil met de tabel in *Symptoom*: de kasbrug en de balk van 100 hebben dezelfde aantallen. *Wat blijft over?*
+telde daar alle boekjaren; de kaart toont de som alleen voor het nieuwste jaar. De winststroom telde daar 153
+jaren van negentien ondernemingen, hier de twaalf in de app. Disney en Alphabet (10 jaar) staan ook in de
+weergegeven kaart op 99%.
+
+**Bevindingen.**
+
+- Bij Ahold Delhaize ligt het verschil van 1 miljoen EUR in de kasbrug aan de bron: over 2025 tellen de
+  onafgeronde posten op tot 4.726 en is het verschil tussen kas en winst 4.725. De kaart zegt dat nu.
+- De 36 weergaven van rendement en winststroom die al een melding gaven, gaven met de vorige en de nieuwe
+  code letterlijk dezelfde tekst.
+
+**Andere publicaties.** Dezelfde telling op 36 leveringen uit de gedeelde broncache, opnieuw geanalyseerd met deze
+code, geeft hetzelfde beeld: elke kaart met een som die niet sluit heeft één juiste melding, andere kaarten geen. Voor de twee
+kaarten op Prijs zijn alleen de twaalf aandelen in de app geteld; de broncache bevat geen koersen.
+
+**Browserproef** in de eigen omgeving, 5 jaar, met leveringen uit de broncache: ASML toont de melding van
+1 miljoen EUR bij de kasbrug en bij 2025 in de winststroom, met ongewijzigde bedragen (+13.592 tot +14.552), en in het
+cijferpakket. Shell heeft geen melding bij de kasbrug en “het verschil is 1 procentpunt; de delen zijn samen
+101%” onder de balk. Typecontrole en architectuurcontrole zijn groen.
+
+**Keuzes en grenzen.**
+
+- De toevoeging “de delen zijn samen 101%” staat alleen bij de balk, omdat het totaal van 100 daar zelf niet
+  in beeld staat. De rest van de zin is overal gelijk.
+- Eén kaart kan bedragen en percentages hebben. Eén zin noemt dan het grootste verschil van elk.
+- Sluiten de getoonde getallen wel maar de onafgeronde niet, dan staat er niets. Dat komt één keer voor: bij Ahold
+  Delhaize, 0,001 per 100 omzet.
+- Bij de kasbrug tellen de losse posten van oudere jaren niet mee in de keuze; op het scherm staan die alleen in
+  een tooltip, maar het cijferpakket noemt ze. In de live gegevens had elke kaart met zo'n verschil al een
+  melding die minstens even groot was.
+- Er is geen automatische test bijgekomen.

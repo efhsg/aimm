@@ -2,6 +2,7 @@ import type { Jaar, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, jarenreeks, metTeken, miljoen, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
 import { Afgeleid, Herkomst } from "./herkomst";
+import { Sluiting, bedragsom } from "./optelsom";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
@@ -41,6 +42,10 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const metStatus = jarenreeks(reeks.filter(r => waarde(r, "vervanging") != null).map(r => r.jaar));
   const { gemiddelden, jaren, valuta } = selectie;
   const gemiddeld = Number(gemiddelden?.verschil);
+  // Per jaar en gemiddeld: investeringen min vervanging is het verschil.
+  const sommen = [...reeks.map(r => [r.kas?.valuta, ...["verschil", "investeringen", "vervanging"].map(veld => waarde(r, veld))]),
+    [valuta, gemiddelden?.verschil, gemiddelden?.investeringen, gemiddelden?.vervanging]].flatMap(([munt, saldo, op, af]) =>
+    saldo == null || op == null || af == null ? [] : [bedragsom(munt, saldo, [op, -Number(af)])]);
   return <div className="card" id="herinvestering">
     <div className="card-h"><h2>{beantwoord ? "Investeert het bedrijf meer dan vervanging vraagt?" : "Groei en herinvestering"}</h2><Bespreek kaart="herinvestering"/></div>
     <div className="card-b">
@@ -56,6 +61,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
         <Verschilgrafiek kolommen={kolommen} namen={namen}
           label={`Bedragen in miljoenen ${[...valutas][0]}. ${reeks.map(jaarzin).join(". ")}.`}/>
       </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
+      <Sluiting sommen={sommen}/>
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
         : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
       {gemiddelden && <p>≈ is geschat: de vervangingsbehoefte, uit de afschrijvingen. Dat geldt ook voor het verschil.</p>}
