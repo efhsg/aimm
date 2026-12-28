@@ -1,6 +1,7 @@
 """Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A5.
 
 A1 en A2 gebruiken import-linter, A3 tot en met A5 de standaardmodules ast, json en tomllib.
+A1 leest daarnaast met ast wie SQL uitvoert en of Opslag in SQL velden uit een uitkomst leest.
 De norm staat in regels.toml naast dit script. De controle leest alleen bestanden,
 zonder database of netwerk, en voert de gecontroleerde code niet uit.
 """
@@ -136,11 +137,18 @@ def a1_modulegrenzen(map_, code, norm):
     scripts = map_ / norm["modules"]["scripts"]
     bestanden = [(p, _module(p, code)) for p in _bronbestanden(code)]
     bestanden += [(p, None) for p in sorted(scripts.glob("*.py")) if p.is_file()]
-    for pad, module in bestanden:
-        bron, boom = _boom(pad, map_)
+    bomen = [(pad, module, *_boom(pad, map_)) for pad, module in bestanden]
+    opslag = modules["opslag"]
+    van_opslag = {tabel for _, module, _, boom in bomen if _hoort_bij(module, opslag)
+                  for _, _, tekst, _ in _sql(boom) for tabel in TABEL.findall(tekst or "")}
+    for pad, module, bron, boom in bomen:
         bestand = pad.relative_to(map_).as_posix()
         yield from _cachetoegang(boom, bron, bestand, module, norm)
         yield from _ophaalaanroepen(boom, bron, bestand, module, norm)
+        if _hoort_bij(module, opslag):
+            yield from _velden_in_opslag(boom, bron, bestand, norm)
+        elif module:
+            yield from _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag)
 
 
 def _module(pad, code):
@@ -151,7 +159,7 @@ def _module(pad, code):
 def _cachetoegang(boom, bron, bestand, module, norm):
     """A1: buiten Opslag geen letterlijke verwijzing naar de broncache en geen private opslagfunctie."""
     opslag = norm["modules"]["opslag"]
-    if module and (module == opslag or module.startswith(opslag + ".")):
+    if _hoort_bij(module, opslag):
         return
     verwijzingen = norm["cache"]["verwijzingen"]
     uitgezonderd = {id(d) for d in _docstrings(boom)}
@@ -238,6 +246,74 @@ def _ophaalaanroepen(boom, bron, bestand, module, norm):
             yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
                           f"Financiële bronleveringen worden alleen via {regels['functie']} opgehaald; "
                           "die raadpleegt eerst Opslag.")
+
+
+def _hoort_bij(module, opslag):
+    return bool(module) and (module == opslag or module.startswith(opslag + "."))
+
+
+SQL_AANROEPEN = {"execute", "executemany"}
+TABEL = re.compile(r"\bTABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(\w+)", re.I)
+JSONPAD = re.compile(r"->>?|#>>?|\bjsonb?_(?:extract_path|path_query)\w*", re.I)
+
+
+def _met_plek(knoop, plek=""):
+    """Elke knoop met de klasse en functie waarin hij staat, zoals `Klasse.methode`."""
+    for kind in ast.iter_child_nodes(knoop):
+        binnen = plek
+        if isinstance(kind, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            binnen = f"{plek}.{kind.name}" if plek else kind.name
+        yield kind, binnen
+        yield from _met_plek(kind, binnen)
+
+
+def _sql(boom):
+    """Elke aanroep van `execute` of `executemany` met haar plek, haar SQL en of die geheel letterlijk is.
+
+    Van een f-string telt de vaste tekst. Andere SQL, zoals een variabele, is niet te lezen: None.
+    """
+    for knoop, plek in _met_plek(boom):
+        if not (isinstance(knoop, ast.Call) and isinstance(knoop.func, ast.Attribute)
+                and knoop.func.attr in SQL_AANROEPEN):
+            continue
+        eerste = knoop.args[0] if knoop.args else None
+        if isinstance(eerste, ast.Constant) and isinstance(eerste.value, str):
+            yield knoop, plek, eerste.value, True
+        elif isinstance(eerste, ast.JoinedStr):
+            vast = [d.value for d in eerste.values if isinstance(d, ast.Constant) and isinstance(d.value, str)]
+            yield knoop, plek, " ".join(vast), False
+        else:
+            yield knoop, plek, None, False
+
+
+def _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag):
+    """A1: alleen Opslag voert SQL uit. Een module met eigen tabellen raakt alleen die tabellen.
+
+    De controle herkent een tabel van Opslag aan haar naam in de SQL. Zij leest alleen letterlijke tekst.
+    """
+    eigen = norm["sql"]["eigen_tabellen"].get(module)
+    for knoop, _, tekst, letterlijk in _sql(boom):
+        if eigen is None:
+            uitleg = "Alleen Opslag voert SQL uit; lees en bewaar via haar publieke API."
+        elif not letterlijk:
+            uitleg = "Buiten Opslag staat SQL als letterlijke tekst, zodat de controle haar tabellen kan lezen."
+        else:
+            vreemd = {t for t in TABEL.findall(tekst) if t not in eigen}
+            vreemd |= {t for t in van_opslag if re.search(rf"\b{re.escape(t)}\b", tekst)}
+            if not vreemd:
+                continue
+            uitleg = (f"Deze module beheert alleen {', '.join(eigen)}; {', '.join(sorted(vreemd))} "
+                      "loopt via de publieke API van Opslag.")
+        yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+
+
+def _velden_in_opslag(boom, bron, bestand, norm):
+    """A1: Opslag bewaart de uitkomst van een andere module als geheel en leest er in SQL geen velden uit."""
+    bekend = set(norm["sql"]["bekende_velden"])
+    for knoop, plek, tekst, _ in _sql(boom):
+        if tekst and plek not in bekend and JSONPAD.search(tekst):
+            yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
+                          "Opslag geeft een opgeslagen uitkomst als geheel terug; haar eigenaar leest de velden.")
 
 
 def a2_modellen(map_, code, norm):
