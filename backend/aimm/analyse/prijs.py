@@ -28,7 +28,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 32
+PRIJSVERSIE = 33
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -662,7 +662,7 @@ def _zonder_koers(grens, eind):
 def andere_basis(onzeker, wat="koers en winst"):
     if onzeker["soort"] == "splitsingshistorie":
         return (f"Niet vast te stellen of {wat} op dezelfde aandelenbasis staan. De splitsingshistorie "
-                + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt."))
+                + (f"loopt maar tot {_dag(onzeker['tot'])}." if onzeker["tot"] else "ontbreekt of is ouder dan de koers."))
     if onzeker["soort"] == "vergelijking":
         van, naar = (f"{Decimal(onzeker[k]):.{max(2, -Decimal(onzeker[k]).as_tuple().exponent)}f}".replace(".", ",") for k in ("van", "naar"))
         return (f"Niet vast te stellen op welke aandelenbasis deze winst per aandeel staat. Het jaarverslag over {onzeker['verslag']} noemt "

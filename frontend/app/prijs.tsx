@@ -206,12 +206,13 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
     : begin.opgehaald_op ? `Het begin van de koerslijn volgt uit de gegevens ${van(begin.opgehaald_op)}.`
       : "Het begin van de koerslijn volgt uit het jaarverslag.";
   if (bron === "splitsingen") {
-    return a.splitsingen.opgehaald_op ? `De controle op splitsingen gebruikt de gegevens ${van(a.splitsingen.opgehaald_op)}.`
+    return a.splitsingen.opgehaald_op ? a.splitsingen.reden ? `${a.splitsingen.reden} K${uitkomsten} blijven open en de koerslijn kan korter zijn.`
+      : `De controle op splitsingen gebruikt de gegevens ${van(a.splitsingen.opgehaald_op)}.`
       : `Zonder splitsingshistorie blijven k${uitkomsten} open en kan de koerslijn korter zijn.`;
   }
   if (bron === "dividend") {
     const reeks = a.verloop.dividend;
-    return reeks?.opgehaald_op ? `De verandering met dividend gebruikt de dividendreeks ${van(reeks.opgehaald_op)}.`
+    return reeks?.opgehaald_op ? reeks.reden ? `${reeks.reden} De verandering met dividend blijft open.` : `De verandering met dividend gebruikt de dividendreeks ${van(reeks.opgehaald_op)}.`
       : "Zonder dividendreeks blijft de verandering met dividend open.";
   }
   if (bron === "eenheid") return a.eenheid.opgehaald_op

@@ -229,7 +229,7 @@ function grenstekst(g: Grens, begin: Begin) {
   if (g.soort === "splitsing") return `De lijn begint op ${dag(g.vanaf)}. Niet vast te stellen of de geleverde koersen de splitsing van ${
     getalOfDeel(g.nieuw!)} voor ${getalOfDeel(g.oud!)} op ${dag(g.datum!)}${
     g.gemeld ? ` (door EODHD gemeld op ${dag(g.gemeld)})` : ""} al bevatten.`;
-  return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.van && g.tot ? `dekt ${dag(g.van)} tot en met ${dag(g.tot)}` : "ontbreekt"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
+  return `De lijn begint op ${dag(g.vanaf)}. De splitsingshistorie ${g.van && g.tot ? `dekt ${dag(g.van)} tot en met ${dag(g.tot)}` : "ontbreekt of is ouder dan de koers"}; van oudere koersen staat de vergelijkbaarheid niet vast.`;
 }
 
 /** Waaruit het begin van de notering blijkt. */

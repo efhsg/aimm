@@ -6,8 +6,9 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
-import { koersdatum, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
+import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
+import { useKoersen } from "./koersen";
 import { Melding } from "./melding";
 import { useOverzicht, type Aandeel, type Indeling, type Notering } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
@@ -90,7 +91,7 @@ function Aandelen() {
   const selectie = adresdelen.get(tabblad);
   const router = useRouter();
   const [lijst, zetLijst] = useState<Aandeel[]>();
-  const [standen, zetStanden] = useState<Standen>();
+  const [opgeslagen, zetOpgeslagen] = useState<Standen>();
   const [standfout, zetStandfout] = useState(false);
   const [gelezen, zetGelezen] = useState(0);
   const [poging, zetPoging] = useState(0);
@@ -106,10 +107,16 @@ function Aandelen() {
   const toevoegen = useRef<HTMLButtonElement>(null);
   const zoekveld = useRef<HTMLInputElement>(null);
   const mislukt = standfout || laadfout;
+  const gekozen = lijst?.find(a => String(a.id) === selectie);
+  const vergelijk = adresdelen.has("vergelijk");
+  const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
+  const vergeleken: [Aandeel, Aandeel] | undefined = vergelijk && links && rechts && links !== rechts ? [links, rechts] : undefined;
+  // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
+  const opLijst = !gekozen && !vergeleken;
+  const standen = useKoersen(lijst, opgeslagen, opLijst);
   const overzicht = useOverzicht(lijst, standen, mislukt);
 
   // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
-  const opLijst = selectie === null;
   const geladen = !!lijst;
   useEffect(() => {
     if (!opLijst && geladen) return;
@@ -137,20 +144,20 @@ function Aandelen() {
   }, [wacht, laden]);
 
   // Bij het openen van de lijst vervalt wat eerder is gelezen: een besluit of koers kan intussen zijn gewijzigd.
-  useEffect(() => zetStanden(undefined), [opLijst]);
+  useEffect(() => zetOpgeslagen(undefined), [opLijst]);
   // Na elk antwoord met de lijst en na elke wijziging. Tijdens het lezen blijft staan wat bij dezelfde notering hoort.
   useEffect(() => {
     if (!lijst || !opLijst) return;
     const controller = new AbortController();
     vraag(`${pad}/standen`, { signal: controller.signal }).then((rijen: Standen) => {
       if (controller.signal.aborted) return;
-      zetStanden(rijen);
+      zetOpgeslagen(rijen);
       zetStandfout(false);
       // In een ander venster gewijzigd: lees de lijst opnieuw, daarna volgen de standen.
       if (!zelfdeLijst(rijen, lijst)) zetPoging(n => n + 1);
     }).catch(() => {
       if (controller.signal.aborted) return;
-      zetStanden(undefined);
+      zetOpgeslagen(undefined);
       zetStandfout(true);
     });
     return () => controller.abort();
@@ -173,14 +180,12 @@ function Aandelen() {
     sluit();
   }
 
-  const gekozen = lijst?.find(a => String(a.id) === selectie);
   if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
 
-  const vergelijk = adresdelen.has("vergelijk");
-  const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
-  if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
-    aandelen={[links, rechts]} lijst={lijst!}/>;
+  if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
+    aandelen={vergeleken} lijst={lijst!}/>;
 
+  const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
       <Bovenrand o={overzicht} veld={zoekveld} toevoegen={
@@ -210,7 +215,8 @@ function Aandelen() {
             <Toelichting stand={standVan(standen, a)}/>
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
-          <Voetregel rijen={overzicht.alle.map(a => ({ naam: a.naam, stand: standVan(standen, a) }))}/>
+          <Koersregel rijen={rijen(overzicht.blokken.flatMap(b => b.rijen))}/>
+          <Voetregel rijen={rijen(overzicht.alle)}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}
