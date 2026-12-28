@@ -8,7 +8,7 @@ import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
-import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
+import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
 import { MAAT, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
@@ -130,7 +130,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       ["koers / boekwaarde", verhoudingstekst(a.koers_boekwaarde)],
       [`rendement op boekwaarde ${a.boekwaarde.boekjaar ?? ""}`, verhoudingstekst(a.rendement, "%")], kw];
     const k = a?.kasrendement;
-    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${circa(k.kasmaat?.markeringen)}${punt(k.waarde)}%`),
+    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${rendementteken(k.geschat, k.kasmaat)}${punt(k.waarde)}%`), k?.geschat,
       k?.terugval && `berekend op ${dag(k.datum!)}`, afleiding(k?.kasmaat?.markeringen), ...voorbehoud(k?.kasmaat, k?.valuta))]];
   },
   uitkering({ a }) {

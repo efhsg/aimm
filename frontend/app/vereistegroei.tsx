@@ -5,7 +5,7 @@ import type { Prijsanalyse } from "./prijs";
 import { useTekstvorm } from "./tekstvorm";
 import { BEURSWAARDE } from "./uitkering";
 import { ONZEKER } from "./verdienkracht/groei";
-import { afleiding, circa, geschat, ontbrekendeBetalingen, ontvangsten, voorbehoud } from "./verdienkracht/kasmaat";
+import { afleiding, circa, geschat, ontbrekendeBetalingen, ontvangsten, rendementteken, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat, Lengte } from "./verdienkracht/model";
 import { bereik, dag, groot, jarenreeks, klein, lengtetekst, miljoenen, opsomming, ophaaldatum, perAandeel, perTekst, punt } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
@@ -167,7 +167,7 @@ function Bedragen({ v, k, lijst }: { v: VereisteGroei; k: Kas; lijst: Rij[] }) {
         <li>Beurswaarde · {miljoenbedrag(v.beurswaarde!)} {k.valuta}{k.wisselkoers && ` = ${miljoenbedrag(k.beurswaarde!)} ${k.koersvaluta} × ${miljoenen.format(Number(k.wisselkoers))} ${k.valuta} per ${k.koersvaluta}`}
           {" "}· slotkoers {perAandeel(k.koers!, k.koersvaluta!, 8)} op {dag(k.datum!)}</li>
         {lijst.map(r => r.bedrag && <li key={r.sleutel}>{r.kas} · {r.maat?.grens ? `${r.maat.grens} ` : ""}{circa(r.maat?.markeringen)}{miljoenbedrag(r.bedrag)} {k.valuta}
-          {r.rendement != null && ` · kasrendement ${punt(r.rendement, 2)}%`}</li>)}
+          {r.rendement != null && ` · kasrendement ${rendementteken(k.geschat, r.maat)}${punt(r.rendement, 2)}%${k.geschat ? ` (${k.geschat})` : ""}`}</li>)}
         {rente?.waarde && <li>Rente · {punt(rente.waarde, 2)}% op {dag(rente.datum!)} · {rente.meting}, tien jaar · <a href={rente.link} target="_blank" rel="noopener noreferrer">{rente.bron}</a>,
           opgehaald op {ophaaldatum(rente.opgehaald_op!, "short")}</li>}
       </ul>

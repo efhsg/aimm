@@ -54,6 +54,8 @@ const metJaren = (naam: string, jaren: number[] | undefined, aantal: number) =>
 /** `≈` staat vóór elk geschat getal en vóór elke uitkomst die erop rust. */
 export const geschat = (lijst?: string[]) => !!lijst?.includes("geschat");
 export const circa = (lijst?: string[]) => geschat(lijst) ? "≈ " : "";
+/** `≈` vóór een kasrendement: de beurswaarde (`beurs` noemt waarom) of de kas is geschat. */
+export const rendementteken = (beurs: string | undefined, maat?: Kasmaat) => beurs ? "≈ " : circa(maat?.markeringen);
 /** Waar een bedrag vandaan komt; dat zegt `≈` niet. */
 export const afleiding = (lijst?: string[]) => lijst?.filter(m => m !== "geschat").join(" · ") || undefined;
 

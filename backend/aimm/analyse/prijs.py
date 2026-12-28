@@ -29,7 +29,7 @@ from .vereistegroei import vereiste_groei
 # de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 33
+PRIJSVERSIE = 34
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -102,9 +102,8 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     aantal = _nagerekend(aantal, aandeelhouders and {"jaar": aandeelhouders["jaar"], **aandeelhouders["afgeleid"]})
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
-    geschat = None if "peildatum" in aantal else "het aantal aandelen heeft geen peildatum"
     uitgekeerd = uitkering(verdienkracht, (reeks or {}).get("uitkering") or (), PRIJSJAREN, lambda valuta: _op_rekendag(
-        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]), geschat)
+        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]))
     twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
     gemiddeld = _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, verloop["punten"], aandeelhouders)
     gegevens["wisselkoers"] = wissel
@@ -556,7 +555,8 @@ def _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, geg
 
 
 def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, punten):
-    """De beurswaarde waartegen een jaarbedrag in `valuta` is te zetten, met haar rekendag en koersen, of de reden."""
+    """De beurswaarde waartegen een jaarbedrag in `valuta` is te zetten, met haar rekendag en koersen, of de reden.
+    `geschat`: waarom zij, en dus elk rendement erop, een schatting is."""
     if "reden" in beurswaarde:
         return {"reden": beurswaarde["reden"]}
     dag = _rekendag(koers, valuta, winst.get("bekend_op", "9999"), gegevens["wisselkoers"], punten)
@@ -566,7 +566,8 @@ def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, p
     op_dag = _beurswaarde({**koers, "datum": dag["datum"], "waarde": dag["koers"]}, eenheid, aantal, gegevens["splitsingen"])
     if "reden" in op_dag:
         return {"reden": op_dag["reden"]}
-    return {**dag, "beurswaarde": op_dag["waarde"], "koersvaluta": koers["valuta"]}
+    return {**dag, "beurswaarde": op_dag["waarde"], "koersvaluta": koers["valuta"],
+            **({} if "peildatum" in aantal else {"geschat": "het aantal aandelen heeft geen peildatum"})}
 
 
 def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):
