@@ -212,7 +212,7 @@ belegger raakt of de volgende stap blokkeert.
 
 | Afwijking van de Architectuur | Waar | Sinds | Stand |
 |---|---|---|---|
-| Rapportage legt betekenis vast: bankmaten, "vóór belasting", leasevoorbehoud, formules | `frontend/app/vergelijking.tsx`, `verdienkracht/rapport.tsx` | 28 dec | open, teruggekeerd |
+| Rapportage legt betekenis vast: bankmaten, "vóór belasting", leasevoorbehoud, formules, aandelensoort uit een broncitaat | `frontend/app/vergelijking.tsx`, `verdienkracht/rapport.tsx`, `koersgrafiek.tsx` | 28 dec | open, teruggekeerd |
 | De regel "prijs past bij deze jaarcijfers" staat op drie plekken naast `prijs_verouderd` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open |
 | De eerste koersdag van een notering begrenst de levering van de onderneming | `bronlevering.lever`, `Verdienkracht.koersbegin`, `voor_esef.bij_aanvang` | 28 dec | open |
 | Lezers beslissen over teller, leasebetaling en aandelensoort | `lezers/banktoelichting.py`, `lezers/toelichting.py`, `lezers/jaarverslag.py` | 28 dec | open |
