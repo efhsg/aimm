@@ -1,6 +1,6 @@
 # Mijn aandelen als overzicht
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md)
 
 ## Resultaat
 
@@ -19,23 +19,23 @@ DIS · 132,15 USD                  2026 · met voorbehoud
 ```
 
 Het scherm toont dezelfde opgeslagen uitkomsten als nu, met minder woorden. Er komt geen nieuwe
-bron, berekening of maat bij. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin
+bron, berekening of maat bij. Volg het [ontwerp](../../../../docs/ontwerp/design.md) en werk daarin
 de paragraaf Mijn aandelen bij. Deze stap vervangt de tabel van
-[Mijn aandelen compact](../.archive/mijn-aandelen-compact/spec.md) en behoudt de indeling en herkomst
-van [Mijn aandelen per sector](../.archive/mijn-aandelen-per-sector/spec.md).
+[Mijn aandelen compact](../mijn-aandelen-compact/spec.md) en behoudt de indeling en herkomst
+van [Mijn aandelen per sector](../mijn-aandelen-per-sector/spec.md).
 
 ## Schermontwerp
 
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-OverzichtCijfer)
 en in de repository. De cijfers en koersen zijn die van AIMM op 27 december 2026.
 
-- [Overzicht](../../../docs/ontwerp/mijn-aandelen-overzicht/overzicht.html): het gekozen ontwerp.
+- [Overzicht](../../../../docs/ontwerp/mijn-aandelen-overzicht/overzicht.html): het gekozen ontwerp.
   Het toont de derde regels van Sligro en Alibaba uit de bronproef. Op 1280 × 800 eindigt het
   laatste blok op 552 px en de voetregel op 637 px.
-- [Beslissingen en signalen](../../../docs/ontwerp/mijn-aandelen-overzicht/signalen.html): de derde
+- [Beslissingen en signalen](../../../../docs/ontwerp/mijn-aandelen-overzicht/signalen.html): de derde
   regel. De meldingen bij Sligro en Alibaba horen bij de bronproef. De overige signalen en
   beslissingen zijn voorbeelden.
-- [Beheren](../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html): de beheerstand.
+- [Beheren](../../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html): de beheerstand.
 
 Op 390 px breed staan dezelfde blokken in één kolom, zonder horizontaal scrollen.
 
@@ -111,9 +111,9 @@ op die dag.
 | BABA.US | Alibaba Group Holding Ltd · – | BABA · nog geen koers · geen jaarcijfers |
 
 Bij Sligro staat op de derde regel “2025 ontbreekt in de jaarcijfers”, zoals bij
-[Actualiteit van de winst](../.archive/07c-actualiteit-van-de-winst/spec.md). Bij Alibaba staat
+[Actualiteit van de winst](../07c-actualiteit-van-de-winst/spec.md). Bij Alibaba staat
 bijvoorbeeld “ophalen mislukt, zie Beheren”. De details noemen de mislukte identificatie uit
-[Mijn aandelen compact](../.archive/mijn-aandelen-compact/spec.md).
+[Mijn aandelen compact](../mijn-aandelen-compact/spec.md).
 
 Elf noteringen gebruiken het rendement op aangewend kapitaal (ROCE). Bank of America gebruikt
 het rendement op eigen vermogen vóór belasting. Alibaba heeft geen rendementsmaat.

@@ -8,7 +8,7 @@ Eén klik op een aandeel opent Verdienkracht. Details, notering wijzigen en verw
 ## Keuzes
 
 - Alleen Rapportage is gewijzigd. De twee bestaande leesroutes leveren alles.
-- `Aandeelvlak` ([aandelenstand.tsx](../../../frontend/app/aandelenstand.tsx)) beslist wat een aandeel toont en vervangt de drie cellen van de tabel.
+- `Aandeelvlak` ([aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx)) beslist wat een aandeel toont en vervangt de drie cellen van de tabel.
 - Een signaal over de jaarcijfers staat bij het aandeel. De beslissing herhaalt het niet en meldt alleen “Dit is de laatste bekende stand.”
 - Tijdens het laden staat “Beslissing laden…” op de tweede regel, zodat de lijst daarna niet verspringt.
 - De voetregel eindigt met “Details en redenen per aandeel staan onder Beheren.” In de beheerstand verwijst een signaal naar “de details”.
