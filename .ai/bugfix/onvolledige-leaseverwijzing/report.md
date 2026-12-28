@@ -34,3 +34,64 @@ Toon dat bruikbare informatie naast het gat behouden blijft en dat de kas
 en de afgeleide oordelen in Verdienkracht en Prijs hun voorbehoud behouden.
 Vergelijk met de intacte leveringen. Verklaar eventuele verschillen uit de bron.
 Hergebruik bestaande controles en breid alleen de kleinste essentiële proef uit.
+
+## Reparatie
+
+**Oorzaak.** `_uit_linkbase` gaf alleen de leesbare begrippen terug. Een verwijzing zonder doel verdween daardoor, en één
+geldige verwijzing elders in de bijlage was genoeg om de bijlage volledig te noemen.
+
+**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft per bijlage nu twee dingen terug: de
+leesbare US GAAP-begrippen, en of elke verwijzing een begrip aanwijst. Een gat is:
+
+- een `loc` zonder `xlink:href`, met een lege, of zonder begripsnaam achter `#`;
+- een `us-gaap`-naam buiten het schema van FASB, want dan staat het begrip niet vast;
+- een relatie waarvan de `loc` zelf ontbreekt.
+
+Een verwijzing naar een eigen begrip of een ander schema blijft geldig. Voor presentatie en rekenrelaties geldt dezelfde
+regel, ook als zij in het `.xsd` staan. De beslissing over de jaren blijft in
+[leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py), die de bestaande melding van een
+gat al volgt. De aflossing en de jaarlast op gebruiksrechten gebruiken samen die ene vaststelling. De reden bij een open
+jaar luidt nu dat de bijlagen “niet volledig aanwezig en leesbaar” zijn, omdat “onleesbaar” voor dit geval niet klopt.
+`PUBLICATIEKEUZE` gaat van 159 naar 160, zodat opgeslagen jaarcijfers volgens de nieuwe regel worden herberekend.
+
+### Bewijs
+
+Invoer: de registerlevering van Netflix (CIK 1065280) uit de broncache. In het geheugen is steeds één bijlage gewijzigd.
+“Voor” is `346f24a`. 2019–2021 blijft in deze tabel overal nul.
+
+| Eerste US GAAP-verwijzing in 0001065280-26-000034 | Presentatie voor | Presentatie na | Rekenbijlage voor | Rekenbijlage na |
+|---|---|---|---|---|
+| Ongewijzigd | 2022–2025 nul | 2022–2025 nul | 2022–2025 nul | 2022–2025 nul |
+| Wijst naar `FinanceLeaseLiability` | open | open | open | open |
+| `xlink:href` verwijderd | nul | open | 2022 nul, 2023–2025 open | open |
+| `xlink:href` leeg | nul | open | nul | open |
+| Geen begrip achter `#` | nul | open | nul | open |
+| Hele `loc` verwijderd | nul | open | 2022 nul, 2023–2025 open | open |
+| `us-gaap`-naam in het eigen schema | nul | open | nul | open |
+
+- **Leesbare rest.** Staat naast het gat een leesbare verwijzing naar `FinanceLeaseLiability`, dan blijven de jaren open
+  om dat begrip, zoals zonder gat.
+- **Andere verslagen.** In elk ander Netflix-verslag met bijlagen is om de beurt één verwijzing verwijderd, in de
+  presentatie en in de rekenbijlage. Bij de verslagen over 2019–2024 gaan alleen de jaren open die het verslag meldt.
+  Bij oudere verslagen verandert geen nul.
+- **Verdienkracht en Prijs.** Na de beschadiging noemt de kas van 2025 weer “vóór aflossing van financiële leases”, ook in
+  de meerjarige winstkwaliteit en in de kasmaat die Prijs overneemt. De vereiste groei is met de echte rekenregel
+  doorgerekend, op een gekozen beurswaarde van 200 miljard USD en een gekozen rente van 4,5%. Waar zij onder de rente
+  ligt, staat nu “niet uitgesloten”; vóór het herstel stond daar niets.
+- **Geen bijwerking.** Voor en na verschillen bij drie beschadigingen alleen de aflossing en wat daaruit volgt.
+- **Intacte leveringen.** Alle 17 leveringen met SEC-bijlagen uit de vaste lijst en het register geven dezelfde
+  jaarcijfers en analyse. Alleen de tekst van de reden wijzigt, bij Netflix, Apple, UnitedHealth en Nike. In de 191
+  presentatie- en 189 rekenbijlagen heeft elke verwijzing een begrip en elke relatie een `loc`. Een `us-gaap`-naam buiten
+  het FASB-schema komt alleen voor bij het oude adres `taxonomies.xbrl.us`.
+- **Regressieproef.** De bestaande proef kreeg drie gevallen: geen `href` in de presentatie, een lege `href` in de
+  rekenbijlage, en een geldige verwijzing naar een eigen begrip die de nul laat staan. De twee gevallen
+  met een gat falen op `346f24a`. Nu slagen ze, samen met de proef voor afschrijvingen (18 tests). De architectuurcontrole meldt geen schendingen.
+
+### Grenzen
+
+- Ontbreekt een `xlink:href`, dan laat de lezer van de staten zoals voorheen alle relaties van die bijlage weg. Daardoor
+  kunnen ook andere bedragen uit dat verslag openblijven. Dat gedrag is strenger dan nodig, maar geeft geen onterechte
+  zekerheid en is niet gewijzigd.
+- Een verkeerd gespelde maar volledige begripsnaam herkent AIMM niet als gat. Daarvoor is de taxonomie zelf nodig.
+- Een beschadigd lid of een beschadigde as in de XBRL-instantie valt buiten deze opdracht en is niet onderzocht.
+- De beschadigingen zijn nagebootst. De schermen zelf zijn niet bekeken.
