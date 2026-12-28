@@ -1,7 +1,7 @@
 # Mijn aandelen: gemiddeld rendement en beheer per aandeel
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen als overzicht](../.archive/mijn-aandelen-overzicht/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen als overzicht](../mijn-aandelen-overzicht/spec.md)
 
 ## Resultaat
 
@@ -23,19 +23,19 @@ MU · 760,19 USD                            2022–2026
 Het gemiddelde is hetzelfde getal als op de tegel van Verdienkracht bij 5 jaar. Zijn twee
 meegetelde jaren beperkt vergelijkbaar, dan zie ik een voorbehoud in de lijst en lees ik in
 de details om welke jaren het gaat en waarom. Er komt geen nieuwe bron bij. Volg het
-[ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn aandelen bij.
+[ontwerp](../../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn aandelen bij.
 
 ## Schermontwerp
 
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-RendementGemiddeld)
 en in de repository. De cijfers en koersen zijn die van AIMM op 28 december 2026.
 
-- [Overzicht](../../../docs/ontwerp/mijn-aandelen-gemiddeld-rendement/overzicht.html): het gemiddelde
+- [Overzicht](../../../../docs/ontwerp/mijn-aandelen-gemiddeld-rendement/overzicht.html): het gemiddelde
   met de boekjaren, en ⋮ bij elk aandeel. Op 1280 × 800 eindigt het laatste blok op 544 px.
-- [Details open](../../../docs/ontwerp/mijn-aandelen-gemiddeld-rendement/details-open.html): het
+- [Details open](../../../../docs/ontwerp/mijn-aandelen-gemiddeld-rendement/details-open.html): het
   venster achter ⋮ bij Netflix.
 
-Het voorbeeld [beheren](../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html) van de vorige
+Het voorbeeld [beheren](../../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html) van de vorige
 stap vervalt.
 
 ## Afspraken
@@ -109,7 +109,7 @@ bij GPC, TTE, NKE, SHELL en DIS blijven gelden omdat het laatste jaar telkens me
 Voor de overige gemiddelden is niet nagegaan of eerdere jaren een voorbehoud hebben.
 Beperkt vergelijkbare overgangen zijn in deze bronproef niet onderzocht.
 Bij Nike en Genuine Parts luidt de melding “Het bedrijfsresultaat is afgeleid volgens AIMM.”
-De [bronproef voor Genuine Parts](../../../docs/onderzoek/bedrijfsresultaat-gpc.md) onderbouwt
+De [bronproef voor Genuine Parts](../../../../docs/onderzoek/bedrijfsresultaat-gpc.md) onderbouwt
 die afleiding ook voor 2023 en 2024.
 
 De voetregel luidt: “Gemiddeld rendement op aangewend kapitaal (ROCE) over de genoemde

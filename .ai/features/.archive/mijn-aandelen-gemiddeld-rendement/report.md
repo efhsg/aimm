@@ -7,8 +7,8 @@ Bij elk aandeel staat ⋮ met details, notering wijzigen en verwijderen. De knop
 
 ## Keuzes
 
-- **Eén regel.** `gemiddelde` en `PERIODEN` in [kerncijfers.py](../../../backend/aimm/analyse/kerncijfers.py) gelden voor de tegel op Verdienkracht en voor de lijst.
-  `kwaliteit` in [analyse](../../../backend/aimm/analyse/__init__.py) past ze toe op de opgeslagen jaarrendementen, voor elk model. Er verandert geen opgeslagen uitkomst.
+- **Eén regel.** `gemiddelde` en `PERIODEN` in [kerncijfers.py](../../../../backend/aimm/analyse/kerncijfers.py) gelden voor de tegel op Verdienkracht en voor de lijst.
+  `kwaliteit` in [analyse](../../../../backend/aimm/analyse/__init__.py) past ze toe op de opgeslagen jaarrendementen, voor elk model. Er verandert geen opgeslagen uitkomst.
 - **Voorbehoud.** Analyse bepaalt welke redenen gelden en voor welke jaren. Het scherm toont ze alleen. Een overgang telt als beide jaren meetellen.
 - **Eén reden, één melding.** De tekst over deelnemingen noemde haar eigen jaar en zou bij Shell vijf keer verschijnen. Voor de lijst noemt `reeksrendement` geen jaar in de tekst.
   De tekst bij een besluit blijft gelijk.
