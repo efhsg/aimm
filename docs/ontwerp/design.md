@@ -135,9 +135,13 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 - **Rendement** is het gemiddelde van de bekende jaren in de laatste vijf boekjaren volgens het eigen model, zonder kleur, score of rangorde. Boven elk blok staat
   “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. “met voorbehoud” staat er in `--warn` naast als een reden
   geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Zonder bekend jaar staat er een streep, met eronder kort waarom:
-  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten en de koersdagen.
+  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
-- **Derde regel** alleen als iets aandacht vraagt: ophalen, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
+- **Koersen bijwerken** begint vanzelf bij het openen en na een andere beursnotering ([koersen.ts](../../frontend/app/koersen.ts)). De opgeslagen koers staat er meteen en
+  verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat boven de voetregel, in dezelfde stijl: de dagen van de slotkoersen en het oudste ophaalmoment,
+  of tijdens het bijwerken de telling “Koersen bijwerken: 5 van 12.” Lukt een koers niet, dan blijft de oude staan met een signaal onder de naam, eindigt de koersregel met
+  “1 koers niet bijgewerkt.” in `--warn` en staat de reden achter ⋮.
+- **Derde regel** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
 - **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
   het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.

@@ -62,7 +62,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   [Normalisatie](backend/aimm/normalisatie/ondernemingen/tussentijds.py) in het SEC-jaarverslag dezelfde winst vindt als in ESEF.
   Blijft na een verversing de oudere, vollediger levering gelden, dan beslist toch de nieuwste zoekopdracht. Wijken winstbegrip, perioden of bedragen van haar jaarverslag af, dan blijft de twaalfmaandswinst open. Koers, wisselkoers,
   splitsingen, dividend en CFI-code staan los van de jaarcijfers in de database. De applicatie haalt ze bij het openen van
-  **Prijs** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
+  **Prijs** en van **Mijn aandelen** hoogstens eenmaal per dag op; ontbreekt de slotkoers of wisselkoers van de nieuwste dag nog, dan vraagt ze die na een uur opnieuw, een slotkoers samen met de splitsingen.
+  Mijn aandelen vraagt per aandeel eerst de koers (`POST …/koers`); de andere bronnen vult de applicatie daarna aan.
   Opslag bewaart de bronbestanden, de genormaliseerde gegevens en de uitkomst apart. `GET` op dezelfde route leest alleen
   de bewaarde uitkomst.
   [Koers en winst](backend/aimm/analyse/koerswinst.py) zet per koersdag de winst uit het toen bekende jaarverslag tegenover de koers, op de aandelenbasis

@@ -415,6 +415,20 @@
   text-align: right;
 }
 
+/* Een nieuwe koers mag de boekjaren niet naar een andere regel duwen: elke gewone koers krijgt evenveel ruimte, en een
+   eerste koers houdt zolang de lijst openstaat ook die van “nog geen koers”. */
+.koers {
+  display: grid;
+  min-width: 8.4rem;
+}
+
+.koers::after {
+  content: attr(data-ruimte);
+  height: 0;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
 /* Een lange naam breekt binnen haar eigen helft, zodat het rendement ernaast blijft. */
 .paar > .naam {
   flex: 1;
@@ -472,6 +486,10 @@
 
 .voet p {
   margin: 0;
+}
+
+.voet p + p {
+  margin-top: var(--s1);
 }
 
 .meerknop {

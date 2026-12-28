@@ -2,12 +2,16 @@
 aantal, pence als ponden, en een mislukte opvraag die een ouder gegeven zou wissen of als nieuw zou tonen."""
 
 import json
+import os
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import NamedTuple
+from uuid import uuid4
 
+import psycopg
 import pytest
+from fastapi import BackgroundTasks
 
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
@@ -19,8 +23,10 @@ from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
 from aimm.normalisatie.ondernemingen import tussentijds
+from aimm.noteringen import Notering
 from aimm.ophalen import haal_aanvulling, sec
 from aimm.ophalen.web import Antwoord
+from aimm.opslag import Aandelen, Prijzen
 
 NU = datetime(2026, 12, 22, 8, tzinfo=UTC)
 ISIN = "GB00BP6MXD84"
@@ -109,6 +115,43 @@ def test_na_een_mislukte_opvraag_blijft_de_vorige_koers_met_haar_datum(monkeypat
     assert (nieuw, fouten) == ({}, {"koers": "EODHD is niet bereikbaar."})
     koers = normalisatie.normaliseer_prijs({**vorige, **nieuw}, None, ISIN, "SHELL.AS", "EUR")["koers"]
     assert (koers["waarde"], koers["datum"]) == ("44.1", "2026-12-18")
+
+
+def test_na_een_apart_ververste_koers_volgen_ook_de_splitsingen_van_eerder_die_dag(monkeypatch):
+    """Anders rekent koers / winst na een splitsing van vandaag op de oude aandelenbasis, zonder dat het scherm dat toont."""
+    if not (url := os.getenv("AIMM_TEST_DATABASE_URL")):
+        pytest.skip("Voor de route van Mijn aandelen is AIMM_TEST_DATABASE_URL nodig")
+    koersen = [{"date": dag, "close": 44} for dag in ("2026-10-01", "2026-12-21", "2026-12-22")]
+    opgevraagd, daarna, schema = [], BackgroundTasks(), "proef_" + uuid4().hex
+
+    class Middag(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 22, 17, tzinfo=UTC).astimezone(tz)
+
+    def haal(soort, _):
+        opgevraagd.append(soort)
+        return bestand(koersen if soort == "koersen" else [], Middag.now(UTC))
+
+    monkeypatch.setattr(app, "datetime", Middag)
+    monkeypatch.setattr(app, "haal_prijsbron", haal)
+    monkeypatch.setattr(app, "verbinding", lambda: psycopg.connect(url, options=f"-c search_path={schema}"))
+    with psycopg.connect(url, autocommit=True) as beheer:
+        beheer.execute(f"CREATE SCHEMA {schema}")
+        try:
+            with app.verbinding() as db:
+                Aandelen(db).initialiseer()
+                id = Aandelen(db).voeg_toe(Notering(ISIN, "Proef", "SHELL", "AS", "EUR"))[0]["id"]
+                for bron, inhoud in {normalisatie.KOERS: koersen[:2], "splitsingen 1900-01-01": [], "dividend": []}.items():
+                    Prijzen(db).bewaar_bron(id, "SHELL.AS", bron, bestand(inhoud))
+            assert app.werk_koers_bij(id, "SHELL.AS", daarna)["koers"]["datum"] == "2026-12-22"
+            assert opgevraagd == ["koersen"]
+            aanvullen = daarna.tasks[0]
+            aanvullen.func(*aanvullen.args)
+            # ESMA FIRDS volgt apart: de splitsingen wachten er niet op.
+            assert sorted(opgevraagd) == ["dividenden", "koersen", "splitsingen"]
+        finally:
+            beheer.execute(f"DROP SCHEMA {schema} CASCADE")
 
 
 def test_een_leeg_firds_antwoord_na_een_storing_wist_de_bevestigde_begindatum_niet(monkeypatch):

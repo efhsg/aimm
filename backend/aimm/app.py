@@ -12,7 +12,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
@@ -61,8 +61,8 @@ async def levensduur(app: FastAPI):
             sleutel = opslag.onderneming(aandeel["id"])
             for regel in sleutel and bronmeldingen(opslag, opslag.actuele_levering(sleutel)) or ():
                 print(f"{aandeel['naam']}: {regel}", flush=True)
-    with ThreadPoolExecutor(max_workers=4) as uitvoerder:
-        app.state.uitvoerder = uitvoerder
+    with ThreadPoolExecutor(max_workers=4) as uitvoerder, ThreadPoolExecutor(max_workers=2) as firds:
+        app.state.uitvoerder, app.state.firds = uitvoerder, firds
         uitvoerder.submit(werk_alles_bij)
         yield
 
@@ -548,17 +548,58 @@ dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
 
 @app.post("/api/v1/aandelen/{id}/prijs")
 def open_prijs(id: int, code: str):
-    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken.
-    Elke stap rekent met wat de vorige heeft opgeslagen."""
+    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken."""
+    uitkomst, fouten, _ = _werk_prijs_bij(id, code)
+    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
+
+
+@app.post("/api/v1/aandelen/{id}/koers")
+def werk_koers_bij(id: int, code: str, daarna: BackgroundTasks):
+    """Werk voor Mijn aandelen de koers van de notering bij, met dezelfde ophaalregel en uitkomst als Prijs. De andere bronnen van Prijs
+    volgen daarna, zodat de koers niet op hen wacht."""
+    uitkomst, fouten, vorige = _werk_prijs_bij(id, code, lambda bron: bron == normalisatie.KOERS)
+    daarna.add_task(_vul_prijs_aan, id, code, lambda bron: bron not in (normalisatie.KOERS, *_FIRDS), vorige)
+    daarna.add_task(_vul_firds_aan, id, code)
+    return {"koers": _korte_koers(uitkomst["koers"]), "fout": fouten.get(normalisatie.KOERS)}
+
+
+_FIRDS = normalisatie.HANDEL, normalisatie.EENHEID
+_firdsrij = set()
+
+
+def _vul_firds_aan(id, code):
+    """ESMA FIRDS antwoordt soms pas na tientallen seconden. Een eigen, kleine rij ontziet haar en laat de splitsingen niet wachten.
+    Een notering staat er één keer in, ook als de belegger de lijst intussen opnieuw opent."""
+    if (id, code) not in _firdsrij:
+        _firdsrij.add((id, code))
+        taak = app.state.firds.submit(_vul_prijs_aan, id, code, lambda bron: bron in _FIRDS)
+        taak.add_done_callback(lambda _: _firdsrij.discard((id, code)))
+
+
+def _vul_prijs_aan(id, code, kies, vorige=None):
+    try:
+        _werk_prijs_bij(id, code, kies, vorige)
+    except Exception as fout:  # noqa: BLE001 - de koers staat al vast; Prijs meldt bij het openen wat er mis is
+        print(f"{code}: prijs aanvullen mislukt: {fout!r}", flush=True)
+
+
+def _werk_prijs_bij(id, code, kies=None, vorige=None):
+    """(uitkomst van Prijs, reden per mislukte bron, koersbestand van vóór de opvraag). Is de koers al apart ververst, dan beslist het
+    `vorige` koersbestand wat nog aan de beurt is: splitsingen en dividend horen even nieuw te zijn als de koers. Met `kies` alleen de bronnen die daaraan voldoen; is daarvan niets nieuw, dan blijft
+    een uitkomst staan die bij de opgeslagen gegevens past. Elke stap rekent met wat de vorige heeft opgeslagen."""
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
         if sleutel := Jaarcijfers(db).onderneming(id):
             werk_bij(db, sleutel)
         reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code) | Renten(db).bronnen()
+    if vorige:
+        bestanden[normalisatie.KOERS] = vorige
+    vorige = bestanden.get(normalisatie.KOERS)
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
     rente = normalisatie.rentebron(reeks, datetime.now(TIJDZONE).date())
-    nieuw, fouten = _haal_prijsbronnen(normalisatie.prijsbronnen(reeks, *notering) | rente, bestanden, *notering[:2])
+    bronnen = normalisatie.prijsbronnen(reeks, *notering) | rente
+    nieuw, fouten = _haal_prijsbronnen({b: i for b, i in bronnen.items() if not kies or kies(b)}, bestanden, *notering[:2])
     with verbinding() as db:
         controleer_notering(db, id, code)
         prijzen = Prijzen(db)
@@ -567,9 +608,13 @@ def open_prijs(id: int, code: str):
                 Renten(db).bewaar(bron, bestand)
             else:
                 prijzen.bewaar_bron(id, code, bron, bestand)
+        if kies and not nieuw and (uitkomst := _opgeslagen_prijs(db, id, code)):
+            # Verdienkracht bewaart alleen het koersbestand; dan loopt de uitkomst daarop achter.
+            koers = prijzen.bronnen(id, code).get(normalisatie.KOERS)
+            if uitkomst["koers"].get("opgehaald_op") == (koers and koers.opgehaald_op.isoformat()):
+                return uitkomst, fouten, vorige
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
-        uitkomst = _bereken_prijs(db, id, *notering)
-    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
+        return _bereken_prijs(db, id, *notering), fouten, vorige
 
 
 # ------------------------------------------------------------ de economische waarde, de prijsgrenzen en de positiegrootte bij aannames van de belegger
@@ -894,10 +939,14 @@ def _beslissing(db, aandeel):
 
 @app.get("/api/v1/aandelen/standen")
 def lees_standen():
-    """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers, de indicator voor kwaliteit en de korte stand van het actieve
-    besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
+    """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers en of die aan een opvraag toe is, de indicator voor kwaliteit en
+    de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
     with verbinding() as db:
         return {a["id"]: _stand(db, a) for a in Aandelen(db).lijst()}
+
+
+def _korte_koers(koers):
+    return koers and {k: koers[k] for k in ("waarde", "valuta", "datum", "opgehaald_op", "reden") if k in koers}
 
 
 def _stand(db, aandeel):
@@ -911,10 +960,6 @@ def _stand(db, aandeel):
         except Exception as fout:  # noqa: BLE001 - een onleesbaar veld houdt de andere velden en aandelen niet tegen
             print(f"{aandeel['naam']}: {veld} niet te lezen: {fout!r}", flush=True)
             fouten.append(veld)
-
-    def koers():
-        gevonden = Prijzen(db).koers(id, code)
-        return gevonden and {k: gevonden[k] for k in ("waarde", "valuta", "datum", "reden") if k in gevonden}
 
     def kwaliteit():
         nu = _opgeslagen_verdienkracht(db, id, code)
@@ -931,7 +976,9 @@ def _stand(db, aandeel):
                 "jaarverslag": indicator and indicator["jaarverslag"]}
 
     indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
-    return {"isin": isin, "code": code, "koers": lees("koers", koers), "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
+    return {"isin": isin, "code": code, "koers": lees("koers", lambda: _korte_koers(Prijzen(db).koers(id, code))),
+            "koersopvraag": bool(lees("koers", lambda: _aan_de_beurt(normalisatie.KOERS, Prijzen(db).bronnen(id, code), datetime.now(TIJDZONE)))),
+            "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 
 @app.get("/api/v1/aandelen/{id}/beslissing")
@@ -998,18 +1045,19 @@ def _haal_rente(identificaties, vorige):
     raise fouten[0]
 
 
-def _haal_prijsbronnen(bronnen, bestanden, isin, code):
-    """(nieuwe bestanden, reden per mislukte bron). Een bestand van vandaag blijft staan, behalve een slotkoers of
-    wisselkoers waarin de nieuwste dag nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw.
-    Na een mislukte opvraag geldt het vorige bestand."""
-    nu = datetime.now(TIJDZONE)
+def _aan_de_beurt(bron, bestanden, nu):
+    """De ophaalregel van Prijs. Een bestand van vandaag blijft staan, behalve een slotkoers of wisselkoers waarin de nieuwste dag
+    nog ontbreekt: de bron levert die dag later, dus die vraagt AIMM na een uur opnieuw."""
+    if bron not in bestanden:
+        return True
+    opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
+    return (opgehaald_op.date() != nu.date()
+            or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
 
-    def nodig(bron):
-        if bron not in bestanden:
-            return True
-        opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
-        return (opgehaald_op.date() != nu.date()
-                or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
+
+def _haal_prijsbronnen(bronnen, bestanden, isin, code):
+    """(nieuwe bestanden, reden per mislukte bron) van de bronnen die aan de beurt zijn. Na een mislukte opvraag geldt het vorige bestand."""
+    nu = datetime.now(TIJDZONE)
 
     def haal(bron):
         soort, identificatie = bronnen[bron]
@@ -1023,7 +1071,7 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
 
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
-        uitkomsten = list(uitvoerder.map(haal, filter(nodig, bronnen)))
+        uitkomsten = list(uitvoerder.map(haal, [b for b in bronnen if _aan_de_beurt(b, bestanden, nu)]))
     return ({bron: bestand for bron, bestand, _ in uitkomsten if bestand},
             {bron: fout for bron, _, fout in uitkomsten if fout})
 
