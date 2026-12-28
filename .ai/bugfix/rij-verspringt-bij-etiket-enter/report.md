@@ -52,3 +52,42 @@ werking van Enter en de toegankelijke namen blijven gelijk.
 5. Herhaal stap 1 en 2 in Per sector en op 390 px breed in de lijst. Geen vlak of blok
    wordt hoger door het etiket; op een aanraakscherm mag het etiket ontbreken als dat nu
    ook zo is.
+
+## Reparatie
+
+**Keuze.** Het etiket staat voortaan op de bovenrand van de treffer, links boven de naam, in
+plaats van achter de ticker. Naast een lange naam is niet genoeg plaats (Ahold Delhaize houdt
+9 px over); alleen de witruimte boven de regel is er bij elke naam.
+
+**Oorzaak.** In beide weergaven was het etiket deel van de tekst en kon het die laten afbreken.
+De fout zat ook in Per sector: Ahold Delhaize ging daar van 64 naar 86,5 px. Smallere schermen
+troffen meer aandelen, zoals Netflix, Sligro en Walt Disney op 1000 px en Micron op 390 px.
+
+**Herstel.** Eén stijlregel, `.toets` in `frontend/app/aandelen.module.css`, haalt het etiket uit de
+tekststroom. In `frontend/app/aandelenstand.tsx` staat het nu vóór de naam, in de tabelrij en in
+het vlak. `docs/ontwerp/design.md` noemt de plek.
+
+**Bewijs.** Dezelfde browserproef vóór en na het herstel, in de testomgeving van de worktree.
+Zeven aandelen kwamen uit de broncache. Micron, Netflix, Shell, Sligro (met signaal), Walt Disney en
+een verzonnen naam van meerdere regels zijn in de browser toegevoegd met cijfers van Alphabet. Koersen en
+beslissingen ontbraken. Per beeld zestien zoektermen, waaronder die uit de acceptatie:
+
+| Beeld | Vóór | Na |
+|---|---|---|
+| Lijst 1280 px | Alphabet 44 → 64, Ahold 44 → 63,5 | Alphabet 44, Ahold 43,5, Sligro 57,5 |
+| Lijst 1000 px | o.a. Alphabet 64 → 84, Netflix 44 → 63,5 | geen rij hoger |
+| Per sector 1280 px | Ahold 64 → 86,5 | Ahold 64 |
+| Lijst 390 px | Micron 104 → 125,5 | geen vlak hoger |
+| Per sector 390 px | Micron 65 → 86,5 | geen vlak hoger |
+
+- Met “al” staan TotalEnergies en Walt Disney in de lijst op 1280 px 20 px hoger dan vóór het
+  herstel. De verzonnen naam stond daar tussen hen in.
+- Enter opent bij “n”, “ne” en “net” op 1280 px in beide weergaven de treffer met het etiket.
+- Het etiket bedekt geen tekst, ook niet onder een tussenkop bij sorteren op rendement. Het blijft
+  leesbaar bij toetsenbordfocus. Een klik op de onderste helft opent het aandeel. De naam van de link bevat het etiket niet.
+- `scripts/check.sh` slaagt (483 tests) en `scripts/architectuur.sh` meldt geen schendingen.
+
+**Grenzen.** Hoogten kunnen een halve tot één pixel verschillen als een rij door het filteren de
+eerste of laatste wordt. Dat komt van de scheidingslijn, was er al en staat los van het etiket.
+Op een aanraakscherm blijft het etiket zichtbaar, zoals voorheen; dat is niet op een toestel beproefd.
+Er is geen automatische test toegevoegd.

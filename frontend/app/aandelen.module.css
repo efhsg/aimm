@@ -83,10 +83,15 @@
   }
 }
 
+/* Op de bovenrand van de treffer, in de witruimte tussen de regels. Zo vraagt het etiket bij geen enkele naam ruimte in de tekst. */
 .toets {
-  margin-left: var(--s2);
-  padding: 1px 6px;
-  white-space: nowrap;
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  padding: 0 6px;
+  line-height: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .teller {
