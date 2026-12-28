@@ -28,7 +28,6 @@ export type Koerswinst = { jaar: number | null; waarde?: string; reden?: string;
 type Stand = Omit<Notering, "id"> & {
   koers: Koers | null; /** Of de koers volgens de ophaalregel van Prijs aan een opvraag toe is. */ koersopvraag: boolean;
   /** Hoe het bijwerken van de koers nu staat, als daar een opvraag voor nodig is. */ bijwerken?: "bezig" | "klaar";
-  /** De koers kwam pas binnen terwijl de lijst openstond. */ eersteKoers?: boolean;
   /** Waarom het bijwerken van de koers deze keer niet lukte. */ koersfout?: string;
   /** Null als er geen uitkomst is die bij de koers en de jaarcijfers van nu past. */ prijs: Koerswinst | null;
   /** De uitkomst van Prijs kan nog veranderen: zij wordt bijgewerkt of aangevuld. */ aanvullen: boolean;
@@ -48,8 +47,6 @@ function koersgebrek({ waarde, valuta, datum, reden }: Koers) {
   const mist = [(waarde == null || !Number.isFinite(Number(waarde))) && "een geldige waarde", !valuta && "de valuta", !isDag(datum) && "een geldige koersdatum"].filter(m => m !== false);
   return mist.length ? `De opgeslagen koers mist ${opsomming.format(mist)}.` : undefined;
 }
-
-const GEEN_KOERS = "nog geen koers";
 
 /** De koers als zij te tonen is. */
 const bruikbareKoers = (stand?: Stand) => stand?.koers && !koersgebrek(stand.koers) ? stand.koers : undefined;
@@ -76,10 +73,10 @@ const Rendement = ({ waarde, stand }: { waarde?: string; stand?: Stand }) => hee
   ? <strong className={styles.let}>{waarde}<span aria-hidden="true" className={styles.ster}>*</span><span className="visually-hidden"> met voorbehoud</span></strong>
   : <strong>{waarde}</strong>;
 
-/** Kort waarom koers / winst er niet staat. De reden voluit staat alleen in Toelichting. */
-function geenKoerswinst({ aanvullen, koers, prijs, fouten }: Stand) {
-  if (aanvullen) return "bezig met bijwerken";
-  if (koers?.waarde == null && !fouten.includes("koers")) return GEEN_KOERS;
+/** Kort waarom koers / winst er niet staat, in het vlak korter dan in de lijst. De reden voluit staat alleen in Toelichting. */
+function geenKoerswinst({ aanvullen, koers, prijs, fouten }: Stand, vlak?: boolean) {
+  if (aanvullen) return vlak ? "bijwerken…" : "bezig met bijwerken";
+  if (koers?.waarde == null && !fouten.includes("koers")) return "nog geen koers";
   return prijs?.niet_zinvol ? "niet zinvol" : "staat niet vast";
 }
 
@@ -88,25 +85,31 @@ const boekjaren = ({ gemiddeld_jaren: jaren = [] }: Cijfer) => `${jaren.length =
 
 /** Wat er bij een aandeel te lezen staat, in elke weergave met dezelfde woorden. */
 function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
-  const [koersstand, cijferstand, besluitstand] = (["koers", "kwaliteit", "besluit"] as const).map(veld => leesstand(veld, stand, mislukt));
-  const { koers, kwaliteit } = stand ?? {};
+  const [prijsstand, cijferstand, besluitstand] = (["prijs", "kwaliteit", "besluit"] as const).map(veld => leesstand(veld, stand, mislukt));
+  const kwaliteit = stand?.kwaliteit;
   const [waarde, eronder] = kwaliteit ? rendement(kwaliteit) : [];
   // Zonder gelezen jaarcijfers zegt de indeling nog hoe de laatste opvraag staat.
   const bezig = (kwaliteit?.status ?? indeling.stand) === "bezig";
   const fout = kwaliteit ? kwaliteit.fout : indeling.stand === "mislukt";
-  const prijs = bruikbareKoers(stand);
+  const koers = bruikbareKoers(stand);
   const signalen = [
-    stand?.koersfout && (prijs ? `Koers van ${dag(prijs.datum!).split(" ").slice(0, 2).join(" ")} niet bijgewerkt.` : "Koers ophalen mislukt."),
+    stand?.koersfout && (koers ? `Koers van ${dag(koers.datum!).split(" ").slice(0, 2).join(" ")} niet bijgewerkt.` : "Koers ophalen mislukt."),
     !bezig && fout && `${kwaliteit?.cijfer ? "Jaarcijfers vernieuwen" : "Ophalen"} mislukt, zie details.`,
     achterstand(kwaliteit?.jaarverslag),
     kwaliteit?.cijfer?.gemiddeld && !kwaliteit.cijfer.waarde && `Rendement ${kwaliteit.cijfer.jaar} staat niet vast, zie details.`,
     indeling.opmerking && `${NIEUWER} Zie Herkomst per aandeel.`,
   ].filter((s): s is string => !!s);
-  return {
-    prijs: prijs && perAandeel(prijs.waarde!, prijs.valuta!),
-    geenPrijs: koersstand ? `Koers ${koersstand}` : koers?.waarde == null ? GEEN_KOERS : "Koers ontbreekt",
-    cijferstand, besluitstand, waarde, eronder, bezig, signalen,
-  };
+  return { prijsstand, cijferstand, besluitstand, waarde, eronder, bezig, signalen };
+}
+
+/** Koers / winst in het vlak, of kort waarom zij er niet staat. Elke uitkomst krijgt evenveel breedte, zodat het bijwerken de boekjaren
+    niet naar een andere regel duwt. Een langer getal staat daarom iets dichter op elkaar. */
+function Vlakprijs({ stand }: { stand: Stand }) {
+  const { waarde, jaar } = stand.prijs ?? {};
+  const getal = waarde != null && percentage(Number(waarde));
+  return <span className={styles.prijs} style={getal && getal.length > 4 ? { letterSpacing: `${-0.02 * (getal.length - 4)}em` } : undefined}>
+    {getal ? <><strong>{getal}</strong> × winst {jaar}</> : geenKoerswinst(stand, true)}
+  </span>;
 }
 
 const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>
@@ -116,14 +119,14 @@ const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kor
     scherm ook de industrie, met de beslissing in de woorden van de lijst. */
 export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   const { aandeel: { id, naam, ticker, indeling }, stand, mislukt } = vlak;
-  const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
+  const { prijsstand, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
   const besluit = stand?.besluit;
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
       <span className={styles.paar}><span className={styles.naam}>{naam}</span>
         {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <Rendement waarde={waarde} stand={stand}/>}</span>
       <span className={`${styles.paar} ${styles.stil}`}>
-        <span className={styles.koers} data-ruimte={stand?.eersteKoers ? `${ticker} · ${GEEN_KOERS}` : undefined}>{ticker} · {prijs ?? geenPrijs}</span>
+        <span>{ticker} · {prijsstand ? `Koers${stand ? " / winst" : ""} ${prijsstand}` : <Vlakprijs stand={stand!}/>}</span>
         {!stand && !mislukt ? <span>Beslissing laden…</span> : eronder && <span>{eronder}</span>}
       </span>
       {lijst && <span className={styles.stil}>{indeling.industrie ?? (indeling.sector ? "Industrie ontbreekt" : "Sector ontbreekt")}</span>}
@@ -138,8 +141,8 @@ export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
 /** Eén aandeel als regel van de lijst, met dezelfde velden als het vlak. De link vult de hele rij. */
 export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: boolean; children: ReactNode }) {
   const { aandeel: { id, naam, ticker, indeling }, stand } = vlak;
-  const { cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
-  const prijsstand = leesstand("prijs", stand, vlak.mislukt), prijs = stand?.prijs;
+  const { prijsstand, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
+  const prijs = stand?.prijs;
   return <tr className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
     <th scope="row">
       <Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>
@@ -208,14 +211,14 @@ export function Koersregel({ rijen }: { rijen: Rij[] }) {
       : mislukt > 0 && <span className={styles.let}>{mislukt} {mislukt === 1 ? "koers" : "koersen"} niet bijgewerkt.</span>}</p>;
 }
 
-/** Welke rendementsmaten de lijst toont, en wat het sterretje en in de `tabel` koers / winst betekenen. */
-export function Voetregel({ rijen, inBeeld, tabel }: { rijen: Rij[]; inBeeld: Rij[]; tabel: boolean }) {
+/** Welke rendementsmaten de lijst toont, en wat het sterretje en koers / winst betekenen. */
+export function Voetregel({ rijen, inBeeld }: { rijen: Rij[]; inBeeld: Rij[] }) {
   const [eerste, ...andere] = maten(rijen);
   const zinnen = [eerste && `Gemiddeld ${klein(eerste[0])} over de genoemde boekjaren.`,
     ...andere.map(([maat, namen]) => `Bij ${opsomming.format(namen)}: ${klein(maat)}.`),
     inBeeld.some(({ stand }) => heeftVoorbehoud(stand)) && "* Met voorbehoud: zie het venster achter ⋮.",
-    tabel && "Koers / winst: de slotkoers gedeeld door de winst per aandeel over het genoemde boekjaar."].filter(Boolean);
-  return zinnen.length > 0 && <p>{zinnen.join(" ")}</p>;
+    "Koers / winst: de slotkoers gedeeld door de winst per aandeel over het genoemde boekjaar."].filter(Boolean);
+  return <p>{zinnen.join(" ")}</p>;
 }
 
 /** Koers / winst in woorden, of waarom zij er niet is. */
