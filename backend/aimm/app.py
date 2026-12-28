@@ -6,7 +6,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -549,7 +549,7 @@ dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
 @app.post("/api/v1/aandelen/{id}/prijs")
 def open_prijs(id: int, code: str):
     """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken."""
-    uitkomst, fouten, _ = _werk_prijs_bij(id, code)
+    uitkomst, fouten = _werk_prijs_bij(id, code)
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten}
 
 
@@ -557,8 +557,8 @@ def open_prijs(id: int, code: str):
 def werk_koers_bij(id: int, code: str, daarna: BackgroundTasks):
     """Werk voor Mijn aandelen de koers van de notering bij, met dezelfde ophaalregel en uitkomst als Prijs. De andere bronnen van Prijs
     volgen daarna, zodat de koers niet op hen wacht."""
-    uitkomst, fouten, vorige = _werk_prijs_bij(id, code, lambda bron: bron == normalisatie.KOERS)
-    daarna.add_task(_vul_prijs_aan, id, code, lambda bron: bron not in (normalisatie.KOERS, *_FIRDS), vorige)
+    uitkomst, fouten = _werk_prijs_bij(id, code, lambda bron: bron == normalisatie.KOERS)
+    daarna.add_task(_vul_prijs_aan, id, code, lambda bron: bron not in (normalisatie.KOERS, *_FIRDS))
     daarna.add_task(_vul_firds_aan, id, code)
     return {"koers": _korte_koers(uitkomst["koers"]), "fout": fouten.get(normalisatie.KOERS)}
 
@@ -576,25 +576,20 @@ def _vul_firds_aan(id, code):
         taak.add_done_callback(lambda _: _firdsrij.discard((id, code)))
 
 
-def _vul_prijs_aan(id, code, kies, vorige=None):
+def _vul_prijs_aan(id, code, kies):
     try:
-        _werk_prijs_bij(id, code, kies, vorige)
+        _werk_prijs_bij(id, code, kies)
     except Exception as fout:  # noqa: BLE001 - de koers staat al vast; Prijs meldt bij het openen wat er mis is
         print(f"{code}: prijs aanvullen mislukt: {fout!r}", flush=True)
 
 
-def _werk_prijs_bij(id, code, kies=None, vorige=None):
-    """(uitkomst van Prijs, reden per mislukte bron, koersbestand van vóór de opvraag). Is de koers al apart ververst, dan beslist het
-    `vorige` koersbestand wat nog aan de beurt is: splitsingen en dividend horen even nieuw te zijn als de koers. Met `kies` alleen de bronnen die daaraan voldoen; is daarvan niets nieuw, dan blijft
-    een uitkomst staan die bij de opgeslagen gegevens past. Elke stap rekent met wat de vorige heeft opgeslagen."""
+def _werk_prijs_bij(id, code, kies=None):
+    """(uitkomst van Prijs, reden per mislukte bron). Met `kies` alleen de bronnen die daaraan voldoen; is daarvan niets nieuw, dan blijft een uitkomst staan die bij de opgeslagen gegevens past. Elke stap rekent met wat de vorige heeft opgeslagen."""
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
         if sleutel := Jaarcijfers(db).onderneming(id):
             werk_bij(db, sleutel)
         reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code) | Renten(db).bronnen()
-    if vorige:
-        bestanden[normalisatie.KOERS] = vorige
-    vorige = bestanden.get(normalisatie.KOERS)
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
     rente = normalisatie.rentebron(reeks, datetime.now(TIJDZONE).date())
@@ -612,9 +607,9 @@ def _werk_prijs_bij(id, code, kies=None, vorige=None):
             # Verdienkracht bewaart alleen het koersbestand; dan loopt de uitkomst daarop achter.
             koers = prijzen.bronnen(id, code).get(normalisatie.KOERS)
             if uitkomst["koers"].get("opgehaald_op") == (koers and koers.opgehaald_op.isoformat()):
-                return uitkomst, fouten, vorige
+                return uitkomst, fouten
         # Tijdens het ophalen kunnen de jaarcijfers zijn ververst.
-        return _bereken_prijs(db, id, *notering), fouten, vorige
+        return _bereken_prijs(db, id, *notering), fouten
 
 
 # ------------------------------------------------------------ de economische waarde, de prijsgrenzen en de positiegrootte bij aannames van de belegger
@@ -1052,7 +1047,7 @@ def _aan_de_beurt(bron, bestanden, nu):
         return True
     opgehaald_op = bestanden[bron].opgehaald_op.astimezone(TIJDZONE)
     return (opgehaald_op.date() != nu.date()
-            or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
+            or nu - opgehaald_op >= normalisatie.EVEN_NIEUW and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
 
 
 def _haal_prijsbronnen(bronnen, bestanden, isin, code):

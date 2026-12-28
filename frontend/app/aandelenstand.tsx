@@ -169,7 +169,7 @@ function bijgewerkt(moment: string) {
   return datum === ophaaldatum(new Date().toISOString()) ? ophaaldatum(moment, "short").replace(datum, "vandaag") : `op ${ophaaldatum(moment, "short")}`;
 }
 
-/** Van welke dagen de koersen zijn en wanneer zij zijn opgehaald, of hoever het bijwerken is. */
+/** Van welke dagen de koersen van de getoonde aandelen zijn en wanneer zij zijn opgehaald, of hoever het bijwerken is. */
 export function Koersregel({ rijen }: { rijen: Rij[] }) {
   const standen = rijen.flatMap(({ stand }) => stand ?? []);
   const datums = standen.flatMap(s => bruikbareKoers(s)?.datum ?? []).sort();

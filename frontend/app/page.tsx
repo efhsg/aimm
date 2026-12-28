@@ -107,7 +107,12 @@ function Aandelen() {
   const toevoegen = useRef<HTMLButtonElement>(null);
   const zoekveld = useRef<HTMLInputElement>(null);
   const mislukt = standfout || laadfout;
-  const opLijst = selectie === null;
+  const gekozen = lijst?.find(a => String(a.id) === selectie);
+  const vergelijk = adresdelen.has("vergelijk");
+  const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
+  const vergeleken: [Aandeel, Aandeel] | undefined = vergelijk && links && rechts && links !== rechts ? [links, rechts] : undefined;
+  // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
+  const opLijst = !gekozen && !vergeleken;
   const standen = useKoersen(lijst, opgeslagen, opLijst);
   const overzicht = useOverzicht(lijst, standen, mislukt);
 
@@ -175,15 +180,12 @@ function Aandelen() {
     sluit();
   }
 
-  const gekozen = lijst?.find(a => String(a.id) === selectie);
   if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
 
-  const vergelijk = adresdelen.has("vergelijk");
-  const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
-  if (vergelijk && links && rechts && links !== rechts) return <Vergelijking key={[links, rechts].map(a => a.id + ":" + a.code).join("-")}
-    aandelen={[links, rechts]} lijst={lijst!}/>;
+  if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
+    aandelen={vergeleken} lijst={lijst!}/>;
 
-  const rijen = overzicht.alle.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
+  const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
       <Bovenrand o={overzicht} veld={zoekveld} toevoegen={
@@ -213,8 +215,8 @@ function Aandelen() {
             <Toelichting stand={standVan(standen, a)}/>
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
-          <Koersregel rijen={rijen}/>
-          <Voetregel rijen={rijen}/>
+          <Koersregel rijen={rijen(overzicht.blokken.flatMap(b => b.rijen))}/>
+          <Voetregel rijen={rijen(overzicht.alle)}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}

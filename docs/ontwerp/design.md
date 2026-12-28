@@ -138,7 +138,7 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
   “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
 - **Koersen bijwerken** begint vanzelf bij het openen en na een andere beursnotering ([koersen.ts](../../frontend/app/koersen.ts)). De opgeslagen koers staat er meteen en
-  verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat boven de voetregel, in dezelfde stijl: de dagen van de slotkoersen en het oudste ophaalmoment,
+  verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat boven de voetregel, in dezelfde stijl: de dagen van de slotkoersen en het oudste ophaalmoment van de getoonde aandelen,
   of tijdens het bijwerken de telling “Koersen bijwerken: 5 van 12.” Lukt een koers niet, dan blijft de oude staan met een signaal onder de naam, eindigt de koersregel met
   “1 koers niet bijgewerkt.” in `--warn` en staat de reden achter ⋮.
 - **Derde regel** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.

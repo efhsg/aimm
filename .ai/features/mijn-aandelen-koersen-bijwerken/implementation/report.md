@@ -13,16 +13,28 @@ oudste is opgehaald. Een koers die niet lukt, houdt haar oude waarde met een sig
 - **Eerst de koers, dan de rest.** `POST …/{id}/koers` haalt alleen de koers op, bewaart de uitkomst van Prijs en antwoordt. Daarna volgen
   splitsingen, dividend, wisselkoers en rente, en als laatste ESMA FIRDS in een eigen rij van twee. FIRDS was tijdens de proef onbereikbaar en
   kostte tot 42 seconden per bestand; koers en splitsingen wachten daar niet op.
-- **Splitsingen horen bij de koers.** Of splitsingen en dividend aan de beurt zijn, beslist het koersbestand van vóór de opvraag, zoals bij Prijs.
-  Anders lijkt een splitsingshistorie van eerder die dag actueel naast een nieuwe koers.
+- **Alleen vanuit Mijn aandelen.** Het bijwerken begint als de lijst zelf in beeld is, niet bij een aandeel of een vergelijking
+  ([page.tsx](../../../../frontend/app/page.tsx)).
+- **De koersregel volgt de getoonde aandelen**, ook na zoeken of kiezen. De voetregel over het rendement blijft over de hele lijst gaan.
 - **Hergebruik.** Is er niets nieuw en past de uitkomst bij het koersbestand, dan blijft zij staan. Anders volgt een berekening zonder opvraag.
 - **De browser vraagt drie aandelen tegelijk** ([koersen.ts](../../../../frontend/app/koersen.ts)), elke notering één keer per opening.
 - **Geen sprong in Per sector.** “nog geen koers” is breder dan een koers en duwde op 1280 px de boekjaren naar een eigen regel. Elk vlak
   reserveert nu ruimte voor een gewone koers; een eerste koers houdt zolang de lijst openstaat de ruimte van die tekst.
 
+## Herstel: “van dezelfde dag” is niet “even nieuw”
+
+De fout rustte op de aanname dat een splitsingshistorie van vandaag ook een later opgehaalde koers van vandaag dekt. Die aanname besliste op twee
+plekken, voor splitsingen en voor dividend: welke dag de reeks bevestigt, en of zij aan de beurt is. Ook een koers die Verdienkracht alleen
+ophaalt, viel eronder.
+
+[Normalisatie](../../../../backend/aimm/normalisatie/prijs.py) beslist het nu één keer. Is de koers meer dan een uur nieuwer, dan bevestigt de
+reeks de dag van ophalen niet en is zij aan de beurt, ook bij een volledig koersbestand. De bestaande analyseregel laat koers / winst, beurswaarde
+en rendement met dividend dan open met de reden. Het uur is de ophaaltermijn die Prijs al gebruikte. Het doorgeven van het vorige koersbestand is
+vervallen. `PRIJSVERSIE` is verhoogd, zodat opgeslagen uitkomsten opnieuw worden berekend.
+
 ## Bewijs
 
-Eigen testomgeving op 28 december 2026: Ahold Delhaize, Shell, Nike, Alphabet en Bank of America uit de broncache, met echte opvragen bij EODHD.
+Eerste bouw, eigen testomgeving op 28 december 2026: Ahold Delhaize, Shell, Nike, Alphabet en Bank of America uit de broncache, met echte opvragen bij EODHD.
 Ophaaltijden zijn in de testdatabase teruggezet. De bronfout is een noteringscode die EODHD niet kent.
 Rijhoogten en teksten zijn per beeld in Chromium vastgelegd.
 
@@ -39,11 +51,22 @@ Rijhoogten en teksten zijn per beeld in Chromium vastgelegd.
 | Prijs van Alphabet | 292,91 USD, slotkoers 24 december 2026, gelijk aan de lijst |
 | FIRDS onbereikbaar | Koersen en splitsingen binnen enkele seconden bewaard; koers / winst blijft staan bij Ahold, Alphabet en Shell |
 
-`test_na_een_apart_ververste_koers_volgen_ook_de_splitsingen_van_eerder_die_dag` bewaakt de splitsingen: een gemiste splitsing is op het scherm
-niet te zien. Zonder de regel over het vorige koersbestand faalt de test.
+Herhaling van de reviewproeven op de herstelde versie, met Ahold Delhaize, Nike en Alphabet:
+
+| Proef | Uitkomst |
+|---|---|
+| Vergelijkadres `/?vergelijk=1&met=3` | Geen koersopvraag. Terug in de lijst worden alle drie de koersen gevraagd |
+| Nike, nagebootste splitsing van 2 voor 1, historie drie uur ouder dan de koers | Koers direct 16,65 USD; koers / winst open: de historie “loopt tot 27 december 2026 en reikt niet tot 28 december 2026” |
+| De aanvulling met splitsingen mislukt | Koers / winst blijft open |
+| Volgende opening, koersbestand volledig | Geen koersopvraag, wel splitsingen; daarna “Het aandeel is gesplitst op 28 december 2026 (2 voor 1).” |
+| Zoeken op “alphabet”, terwijl Nike mislukte | “Slotkoersen van 24 december 2026, bijgewerkt vandaag om 19:06.”, zonder Nikes melding; de rendementsvoetregel blijft gelijk |
+
+`test_een_nieuwere_koers_wacht_op_een_splitsingshistorie_die_even_nieuw_is` bewaakt de splitsing met mislukte aanvulling en herstel: een gemiste
+splitsing is op het scherm niet te zien.
 
 ## Grenzen
 
 - De proef had vijf aandelen, niet de twaalf van de live lijst. Toevoegen via Zoeken is niet apart gespeeld; een notering zonder koers wel.
 - Een nieuw aandeel krijgt koers / winst pas als FIRDS de soort van het effect heeft geleverd, zoals nu op Prijs.
+- Een splitsing die EODHD pas meldt binnen het uur tussen beide opvragen, blijft tot de volgende verversing onopgemerkt, zoals nu bij Prijs.
 - Wie de lijst tijdens het bijwerken herlaadt, kan een lopende koersopvraag herhalen. De nieuwste levering geldt.

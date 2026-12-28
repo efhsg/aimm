@@ -4,7 +4,7 @@ Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen
 """
 
 from bisect import bisect_left
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from ..noteringen import hoofdvaluta
@@ -16,6 +16,8 @@ from .lezers.prijs import dagkoersen, dividenden, slotkoersen, splitsingen
 _SPLITSINGEN_VANAF, _EERDER_VANAF = "1900-01-01", "1990-01-01"
 KOERS, SPLITSINGEN, DIVIDEND, EENHEID, HANDEL = "koers", f"splitsingen {_SPLITSINGEN_VANAF}", "dividend", "eenheid", "handel"
 _EERDERE_SPLITSINGEN = "splitsingen"
+# Zo lang blijft een bestand van vandaag even nieuw; pas daarna komt het opnieuw aan de beurt.
+EVEN_NIEUW = timedelta(hours=1)
 
 
 def bronnen(reeks, isin, code, valuta):
@@ -45,6 +47,18 @@ def _wisselbron(paar):
     return f"wisselkoers {''.join(paar)}"
 
 
+def _even_nieuw(bestand, koers):
+    """Of een splitsings- of dividendreeks even nieuw is als het koersbestand. Een nieuwere koers kan een splitsing of dividend van dezelfde
+    dag al bevatten die de reeks nog niet noemt."""
+    return koers is None or koers.opgehaald_op - bestand.opgehaald_op <= EVEN_NIEUW
+
+
+def _dekt_tot(bestand, koers):
+    """De laatste dag die de reeks bevestigt: de dag van ophalen, of de dag ervoor als de koers nieuwer is."""
+    dag = bestand.opgehaald_op.date()
+    return (dag if _even_nieuw(bestand, koers) else dag - timedelta(days=1)).isoformat()
+
+
 def onvolledig(bron, bestanden, vandaag):
     """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
     vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren.
@@ -52,7 +66,9 @@ def onvolledig(bron, bestanden, vandaag):
     if bron == HANDEL:
         return not any(r.naam for r in lezer.handel(bestanden[bron].inhoud))
     if bron in (SPLITSINGEN, DIVIDEND):
-        # Een nieuwe koers kan al gesplitst of ex-dividend zijn; deze bronnen moeten dan even nieuw zijn.
+        if not _even_nieuw(bestanden[bron], bestanden.get(KOERS)):
+            return True
+        # Komt er straks een nieuwe koers, dan komen deze bronnen mee.
         bron = KOERS
     if bron == EENHEID or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
         return False
@@ -106,7 +122,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
             "wisselkoers": _wisselkoers(bestanden.get(_wisselbron(paar)), koers, paar, reeks["per_aandeel"]["winst"]["eind"]) if paar else None,
             "splitsingen": splits, "begin": begin,
-            "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
+            "reeks": verloop, "dividend": _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen, bestanden.get(KOERS)),
             "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
             "jaarwinsten": jaarwinsten, "wisselkoersen": _dagwisselkoersen(jaarwinsten, verloop["punten"], hoofd, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
@@ -173,11 +189,11 @@ def _splitsingen(bestanden, dagen):
     lijst = [{"datum": datum, "nieuw": str(nieuw), "oud": str(oud)}
              for datum, nieuw, oud in dict.fromkeys(splitsingen(bestand.inhoud)) if nieuw != oud]
     exdagen = {d[0] for d in (DIVIDEND in bestanden and _leesbaar(bestanden[DIVIDEND])) or ()}
-    return {"vanaf": vanaf, "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat(),
+    return {"vanaf": vanaf, "tot": _dekt_tot(bestand, bestanden.get(KOERS)), "opgehaald_op": bestand.opgehaald_op.isoformat(),
             "lijst": koersreeks.overgangen(dagen, lijst, exdagen)}
 
 
-def _dividend(bestand, punten, splits, dagen):
+def _dividend(bestand, punten, splits, dagen, koers=None):
     """Elk dividend per aandeel met een ex-datum na de eerste en tot en met de laatste dag van de lijn, op de aandelenbasis van de lijn,
     en in `onbevestigd` vanaf welke begindagen de koers niet bevestigt dat de reeks volledig is."""
     if bestand is None:
@@ -198,7 +214,7 @@ def _dividend(bestand, punten, splits, dagen):
         lijst.append({"datum": datum, "waarde": str(bedrag / later / deler), "valuta": valuta,
                       **({} if any(abs(v - bedrag) <= max(Decimal("0.00001"), bedrag / 200) for v in verwacht) else {"onzeker": True})})
     return {"lijst": lijst, "onbevestigd": _onbevestigd(dagen, punten, lijst),
-            "tot": bestand.opgehaald_op.date().isoformat(), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+            "tot": _dekt_tot(bestand, koers), "opgehaald_op": bestand.opgehaald_op.isoformat()}
 
 
 def _leesbaar(bestand):
