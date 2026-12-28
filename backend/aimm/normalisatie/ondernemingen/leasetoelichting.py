@@ -95,7 +95,7 @@ def _financiele_leases(verslagen):
                     f"dat financiële leases omvat: {min(gevonden)}")
     for pub in publicaties:
         if verslagen[pub][1]:
-            return (f"De XBRL-bijlagen van {verslagnaam(pub)} ontbreken of zijn onleesbaar. Of er financiële leases zijn, "
+            return (f"De XBRL-bijlagen van {verslagnaam(pub)} zijn niet volledig aanwezig en leesbaar. Of er financiële leases zijn, "
                     "staat daardoor niet vast")
     return None
 

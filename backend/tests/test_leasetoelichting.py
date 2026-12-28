@@ -25,10 +25,12 @@ def schuld(datum):
             f'<i:period><i:instant>{datum}</i:instant></i:period></i:context><us-gaap:DebtInstrumentCarryingAmount contextRef="b"/>')
 
 
-def bijlagen(nummer, inhoud=""):
+def bijlagen(nummer, inhoud="", verwijzing=None):
+    """`verwijzing`: het xlink:href-attribuut van een tweede verwijzing in elke linkbase."""
     lid = "http://xbrl.org/2006/xbrldi"
     link = ('<l:linkbase xmlns:l="http://www.xbrl.org/2003/linkbase" xmlns:x="http://www.w3.org/1999/xlink"><l:{0}><l:loc '
-            'x:href="http://xbrl.fasb.org/us-gaap/2023/elts/us-gaap-2023.xsd#us-gaap_LeaseCost" x:label="a"/></l:{0}></l:linkbase>')
+            'x:href="http://xbrl.fasb.org/us-gaap/2023/elts/us-gaap-2023.xsd#us-gaap_LeaseCost" x:label="a"/>'
+            + (f'<l:loc {verwijzing} x:label="b"/>' if verwijzing is not None else "") + '</l:{0}></l:linkbase>')
     instantie = (f'<x xmlns:us-gaap="http://fasb.org/us-gaap/2023" xmlns:d="{lid}" xmlns:i="http://www.xbrl.org/2003/instance">'
                  '<i:context id="k"><i:period><i:instant>2022-06-30</i:instant></i:period></i:context>'
                  '<us-gaap:LeaseCost contextRef="k">3425</us-gaap:LeaseCost>'
@@ -39,10 +41,11 @@ def bijlagen(nummer, inhoud=""):
 
 
 def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), later=None, foutpagina=None, kwartaal=None,
-              ingediend="2022-07-20", stand="OperatingLeaseLiability"):
+              ingediend="2022-07-20", stand="OperatingLeaseLiability", verwijzing=None, soort="_pre.xml"):
     """De aflossing over 2021 als een later verslag de kasopgave levert en een ander verslag `ander` bevat.
     Een kwartaalbericht zonder bijlagen in de cache herhaalt alleen de balansstand `stand`. `kwartaal`: de
     inhoud van een kwartaalinstantie die voor de tussentijdse winst is opgeslagen en in Companyfacts nog ontbreekt.
+    `verwijzing`: een extra verwijzing in de bijlage `soort` van het andere verslag.
     `later`: de inhoud van een jaarverslag dat volgens Companyfacts niets over 2021 meldt."""
     laatst, eerst = (Publicatie("", datum, nummer, datum) for nummer, datum in (("n24", "2024-01-31"), ("n23", "2023-02-03")))
     kas = dict(zip(("start", "datum", "valuta"), SLEUTEL), referentie="n24", bedragen={}, uitleg={}, herkomst={},
@@ -51,6 +54,8 @@ def aflossing(ander="", *, gemeld=(), delen=DELEN, zonder=(), later=None, foutpa
               (eerst, SLEUTEL): (dict.fromkeys(gemeld, {15}), {}, {})}
     bestanden = {k: v for k, v in {**bijlagen("n24"), **bijlagen("n23", ander),
                                    **(bijlagen("n26", later) if later is not None else {})}.items() if k not in zonder}
+    if verwijzing is not None:
+        bestanden["n23" + soort] = bijlagen("n23", verwijzing=verwijzing)["n23" + soort]
     if foutpagina:
         bestanden[foutpagina] = SimpleNamespace(inhoud=b"<html><body>Request Rate Threshold Exceeded</body></html>")
     if kwartaal is not None:
@@ -76,6 +81,7 @@ def test_alleen_operationele_leasekosten_geven_nul():
     assert aflossing(kwartaal=schuld("2022-06-30")) == "0"
     assert aflossing(later="") == aflossing(later="", zonder=["n26_cal.xml"]) == "0"
     assert aflossing(kwartaal=schuld("2021-03-31"), ingediend="2021-01-29") == "0"
+    assert aflossing(verwijzing='x:href="n-2021.xsd#n_Eigen"') == "0"
 
 
 @pytest.mark.parametrize("geval", [
@@ -89,6 +95,10 @@ def test_alleen_operationele_leasekosten_geven_nul():
     dict(later=schuld("2021-12-31"), zonder=["n26_cal.xml"]),
     dict(later=schuld("2021-12-31"), zonder=["n26_htm.xml"]),
     dict(foutpagina="n23_cal.xml"),  # leesbare XML, maar geen rekenbijlage
+    # Naast geldige verwijzingen blijft een verwijzing zonder doel een gat.
+    dict(verwijzing=""),
+    dict(verwijzing='x:href=""', soort="_cal.xml"),
+    dict(verwijzing='x:href="http://xbrl.fasb.org/us-gaap/2023/elts/us-gaap-2023.xsd#us-gaap_²"'),
     dict(delen={**DELEN, "eigen:FinanceLeaseCost": 1}),
     dict(delen={OPERATIONEEL: 1}),
 ])
