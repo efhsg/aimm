@@ -83,7 +83,7 @@ function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
   };
 }
 
-/** Op de bovenrand van de treffer die Enter opent, vóór de naam. Alleen beeld: de naam van de link blijft die van het aandeel. */
+/** Bovenin de treffer die Enter opent, vóór de naam. Alleen beeld: de naam van de link blijft die van het aandeel. */
 const Toets = () => <kbd aria-hidden="true" className={styles.toets}>Enter</kbd>;
 
 const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>

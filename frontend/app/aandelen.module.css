@@ -54,20 +54,16 @@
   flex: 0 1 230px;
 }
 
-.zoeken kbd, .toets {
+.zoeken kbd {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-2);
-  font: 500 var(--fs-1)/16px var(--font);
-}
-
-.zoeken kbd {
+  font: 500 var(--fs-1)/18px var(--font);
   position: absolute;
   top: 12px;
   right: 10px;
   width: 20px;
-  line-height: 18px;
   text-align: center;
   pointer-events: none;
 }
@@ -83,14 +79,17 @@
   }
 }
 
-/* Op de bovenrand van de treffer, in de witruimte tussen de regels. Zo vraagt het etiket bij geen enkele naam ruimte in de tekst. */
+/* Hangt aan de bovenrand binnen de treffer, in de witruimte boven de naam. Zo vraagt het etiket bij geen enkele naam ruimte
+   in de tekst en raakt het niets buiten de treffer. Een klik erop gaat naar de link eronder. */
 .toets {
   position: absolute;
   top: 0;
   z-index: 1;
   padding: 0 6px;
-  line-height: 14px;
-  transform: translateY(-50%);
+  background: var(--border);
+  border-radius: 0 0 4px 4px;
+  color: var(--text);
+  font: 500 var(--fs-1)/11px var(--font);
   pointer-events: none;
 }
 

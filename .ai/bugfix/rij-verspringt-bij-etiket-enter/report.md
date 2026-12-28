@@ -91,3 +91,35 @@ beslissingen ontbraken. Per beeld zestien zoektermen, waaronder die uit de accep
 eerste of laatste wordt. Dat komt van de scheidingslijn, was er al en staat los van het etiket.
 Op een aanraakscherm blijft het etiket zichtbaar, zoals voorheen; dat is niet op een toestel beproefd.
 Er is geen automatische test toegevoegd.
+
+### Aanvulling bij R1-F1: het etiket nam klikken van de sorteerknop weg
+
+**Keuze.** Het etiket hangt nu binnen de treffer aan de bovenrand, boven de naam. Dit vervangt de plek
+op de rand uit de eerste reparatie; de metingen van de rijhoogte hierboven gingen over die plek.
+
+**Oorzaak.** Het etiket stak 8 px boven de treffer uit. Dat vlak hoort bij een ander onderdeel: in de lijst
+de sorteerknop of een tussenkop, per sector de sectorkop. Door `pointer-events: none` ging een klik op de
+bovenste helft naar de sorteerknop. Onder de treffer uitsteken zou hetzelfde doen met de link van de volgende rij.
+Alleen de witruimte binnen de treffer is van de treffer zelf: tot de letters van de naam zo'n 15 px, bij É minder.
+
+**Herstel.** `.toets` in `frontend/app/aandelen.module.css` is 11 px hoog, gevuld in plaats van omrand, en
+begint op de bovenrand van de treffer. De letter blijft 12 px. Een klik op het etiket gaat naar de link van de treffer.
+`docs/ontwerp/design.md` noemt de nieuwe plek.
+
+**Bewijs.** Browserproef in de testomgeving van de worktree: zeven aandelen uit de broncache, en in de browser
+nagebootst Sligro (met signaal), Walt Disney, Micron, Netflix, “Électricité Ångström” en een naam van meerdere regels.
+Twaalf zoektermen in lijst op 1280, 1000 en 390 px en Per sector op 1280 en 390 px, samen zestig situaties:
+
+| Toets | Eerste reparatie | Nu |
+|---|---|---|
+| Lijst 1280 px, “al”: klik 4 px onder de bovenrand van het etiket | sortering keert om | opent Alphabet |
+| Klik op de kop Aandeel, 4 px boven de eerste rij | niet apart gemeten | sorteert, en nogmaals terug |
+| Klik op de naam van de tweede rij | niet apart gemeten | opent TotalEnergies |
+| Elk meetpunt op het etiket hoort bij de treffer | nee | ja, in alle zestig |
+| Het etiket bedekt letters, ook accenten | niet bij “al” | nee, in alle zestig |
+| Een rij of vlak wordt hoger door het etiket | nee | nee, in alle zestig |
+
+Onder een tussenkop (sorteren op rendement, “bank”) geldt hetzelfde. In het donkere thema en bij toetsenbordfocus
+is het etiket leesbaar. `scripts/check.sh` slaagt (483 tests); `scripts/architectuur.sh` meldt geen schendingen.
+
+**Grens.** Het etiket staat dicht op de naam, want meer witruimte is er binnen een rij van 44 px niet.
