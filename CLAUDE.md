@@ -60,7 +60,9 @@ these of beslissing.
 de cache. Via haar publieke API levert zij een volledige `Levering` per rapporterende
 onderneming, met het oorspronkelijke verzoek, de ophaaltijden en alle bronbestanden.
 Een vergelijking gebruikt uitsluitend de vastgelegde selectie via Opslag en haalt
-nooit gegevens op. Een proefselectie bepaalt niet welke cijfers de belegger ziet.
+nooit gegevens op. Een vaste lijst verdringt nooit een levering uit het register. Kent het register
+de onderneming niet, dan mag de applicatie een volledige levering uit een vaste lijst hergebruiken
+(akkoord Erwin, 29 december 2026).
 
 **Eerst Opslag raadplegen.** Alleen de applicatie start vanuit één functie het ophalen
 van financiële bronleveringen. Ze vraagt vóór de eerste externe opvraag aan Opslag of
