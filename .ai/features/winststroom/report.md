@@ -63,6 +63,41 @@ rentekeuze. De SEC-gegevens bevestigen de aangereikte bedragen en bevatten geen 
 financieringslasten. Dat een bate erbij komt en een verlies uit deelnemingen of een negatief Overig
 eraf gaat, bewaakt de test; Disney 2025, Genuine Parts 2025 en Ford 2025 laten het in echte cijfers zien.
 
+## Airbus: vastloper hersteld
+
+`sh scripts/opslagcontrole.sh` stopte bij Airbus (AIR.PA, `loop-65` #6) met `StopIteration`: 36 van 37 leveringen.
+
+**Foute aanname.** De tegenproef van een afgeleid bedrijfsresultaat zou altijd bij een standaardpost voor winst
+beginnen. Airbus begint bij een eigen subtotaal vóór financieel resultaat en belasting,
+`airbus:ProfitLossBeforeFinancialResultAndIncomeTaxes`. De aanname besliste op twee plaatsen in `_grens` van
+[winstposten.py](../../../backend/aimm/normalisatie/ondernemingen/winstposten.py): waar de weg vanaf de winst
+stopt, en welke termen buiten het bedrijfsresultaat vallen. Beide volgen nu het vertrekpunt dat de afleiding zelf
+vooraan zet.
+
+**Niet de oorzaak.** De keuze van de opgave in `_jaar` vond bij Airbus in elk jaar de juiste opgave. De
+bevestigende publicaties komen in `jaarreeks.py` uit dezelfde opgaven met dezelfde periode, dus een terugval daar
+zou nooit werken. Die regel is ongewijzigd.
+
+**Uitkomst.** De jaren hoeven niet open te blijven: de rekenrelaties van Airbus bewijzen plaats en teken van
+deelnemingen en brutorente. Miljoen EUR, het bedrijfsresultaat is afgeleid:
+
+| | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---:|---:|---:|---:|---:|---:|
+| Bedrijfsresultaat | −662 | 5.226 | 5.133 | 4.300 | 4.910 | 5.727 |
+| Deelnemingen | +39 | +40 | +134 | +267 | +350 | +305 |
+| Overig | −96 | +95 | +220 | +955 | +1.065 | +1.088 |
+| Winstbelasting | −39 | −853 | −939 | −1.156 | −1.347 | −1.390 |
+| Rentelasten | −411 | −334 | −412 | −753 | −900 | −770 |
+| Groepswinst | −1.169 | 4.174 | 4.136 | 3.613 | 4.078 | 4.960 |
+| Per 100 bedrijfsresultaat | verlies | 80 | 81 | 84 | 83 | 87 |
+
+Controle voor 2025 uit de bron: Overig is beleggingsbaten 50 + rentebaten 710 + overig financieel 328 = 1.088.
+
+**Bewijs na herstel.** De opslagcontrole is groen: 37 van 37. In alle 37 leveringen sluit elk bevestigd jaar
+exact (182 jaren, met dubbele leveringen van dezelfde onderneming). Alleen bij Airbus verschilt het vertrekpunt
+van de oude regel; de andere uitkomsten veranderen dus niet door dit herstel. De kaart van Airbus is niet apart op het
+scherm bekeken.
+
 ## Schermproef
 
 In de eigen testomgeving, met leveringen uit de broncache:

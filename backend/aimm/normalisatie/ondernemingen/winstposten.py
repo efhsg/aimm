@@ -95,20 +95,20 @@ class _Winststaat:
         # Per post elke plaats buiten het bedrijfsresultaat: (richting in de winst, rekenrelaties, totaal erboven).
         self._plaatsen = defaultdict(list)
         winsten = {*tabel["weerbaarheid"]["winst"], tabel["kasstroom"]["groepswinst"], tabel["kasstroom"]["groepswinst_voortgezet"]}
-        self._volg(winsten, self._grens(winsten, tabel["bedrijfsresultaat"], opgave.get("herkomst", {}).get("resultaat", {})))
+        self._volg(winsten, self._grens(tabel["bedrijfsresultaat"], opgave.get("herkomst", {}).get("resultaat", {})))
 
     def bedrag(self, post):
         return self._waarden.get(post)
 
-    def _grens(self, winsten, bedrijfsresultaat, afleiding):
-        """Het bedrag dat het bedrijfsresultaat in de winstberekening draagt. Bij een afgeleid resultaat is dat de winst van de tegenproef;
-        de andere termen daarvan vallen buiten het resultaat, met omgekeerd teken."""
+    def _grens(self, bedrijfsresultaat, afleiding):
+        """Het bedrag dat het bedrijfsresultaat in de winstberekening draagt. Bij een afgeleid resultaat is dat de winst waar de
+        tegenproef begint, soms een eigen subtotaal; de andere termen vallen buiten het resultaat, met omgekeerd teken."""
         if proef := afleiding.get("tegenproef"):
-            buiten = {post: -teken for post, teken in proef["termen"] if post not in winsten}
+            (grens, _), *rest = proef["termen"]
+            buiten = {post: -teken for post, teken in rest}
             for post, richting in buiten.items():
                 self._plaatsen[post].append((richting, None, None))
             binnen = [post for post, _ in afleiding["termen"] if post not in buiten]
-            grens = next(post for post, _ in proef["termen"] if post in winsten)
         else:
             buiten, binnen, grens = {}, [bedrijfsresultaat], bedrijfsresultaat
         takken = defaultdict(set)
