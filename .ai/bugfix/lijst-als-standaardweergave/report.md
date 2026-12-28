@@ -34,3 +34,41 @@ paragraaf Mijn aandelen in het ontwerp bij.
    de lijst staat er.
 4. Herhaal stap 1 op 390 px breed: de aandelen staan als één lijst op naam, zonder
    sectorkoppen.
+
+## Reparatie
+
+**Oorzaak.** De beginwaarde was Per sector. Daarnaast bewaarde `useBewaard` in
+`frontend/app/overzicht.ts` de stand al bij het openen van het scherm, dus ook een beginwaarde
+die niemand koos. Een bewaarde standaard was daardoor niet te onderscheiden van een keuze.
+
+**Herstel**, alles in `frontend/app/overzicht.ts`:
+
+- De beginwaarde is de lijst, op naam oplopend.
+- De browser bewaart een stand pas als de belegger iets kiest. Dat geldt ook voor de zoekterm en
+  de keuzelijst, die dezelfde functie gebruiken; hun gedrag blijft gelijk.
+- Weergave en sortering staan onder een nieuwe sleutel, `aimm-mijn-aandelen`. Wat onder
+  `aimm-aandelen` in `localStorage` staat, telt niet meer. Een eerdere eigen keuze vervalt dus
+  eenmalig, zoals het rapport toestaat. De oude waarde blijft ongebruikt in de browser staan.
+
+De paragraaf Mijn aandelen in `docs/ontwerp/design.md` noemt de standaard en het bewaren.
+
+**Bewijs.** Browserproef met Playwright in de eigen testomgeving, met Ahold Delhaize, Shell en
+Nike uit de gedeelde broncache. Voor de oude toestand draaide de webversie van commit `5880114`
+op hetzelfde adres, met hetzelfde browserprofiel.
+
+| Route | Uitkomst |
+|---|---|
+| Schoon profiel, 1280 × 800 | Lijst gekozen, op naam oplopend, niets bewaard |
+| Per sector kiezen en herladen | Per sector blijft |
+| Lijst, sorteren op gemiddeld rendement, herladen, daarna browser sluiten en openen | Lijst en sortering blijven |
+| Geopend met `5880114` zonder keuze (bewaarde Per sector), daarna nieuwe code | Lijst, op naam oplopend |
+| Lijst gekozen met `5880114`, daarna nieuwe code | Lijst, op naam oplopend |
+| Schoon profiel, 390 px breed | Eén lijst op naam, zonder sectorkoppen |
+| 390 px: sorteren op naam Z–A via Filter en sorteer, herladen | Sortering blijft |
+| Zoekterm typen, herladen, wissen met Escape | Zoekterm blijft na herladen; na wissen staan alle aandelen er |
+
+De productiebouw van de webversie slaagde. Er is geen automatische test toegevoegd: het gedrag
+is zichtbaar in de acceptatieproef.
+
+**Grens.** De proef draaide alleen in Chromium. De keuzelijst is niet apart beproefd; zij bewaart
+via dezelfde functie als de zoekterm.

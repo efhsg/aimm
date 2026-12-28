@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { leesstand, maten, maatVan, standVan, type Standen } from "./aandelenstand";
 import { gelijkvormig } from "./dialoog/keuzelijst";
 import { klein } from "./verdienkracht/notatie";
@@ -80,19 +80,20 @@ function keuzesVan(rijen: Aandeel[]): Keuze[] {
   })];
 }
 
-/** Een stand die de browser onthoudt. Zonder opslag geldt zij zolang de pagina open is. */
+/** Een stand die de browser onthoudt zodra de belegger iets kiest. Zonder opslag geldt zij zolang de pagina open is. */
 function useBewaard<T extends object>(opslag: "localStorage" | "sessionStorage", sleutel: string, begin: T) {
   const [stand, zet] = useState<T>(() => {
     try {
       return { ...begin, ...JSON.parse(window[opslag].getItem(sleutel) ?? "{}") };
     } catch { return begin; }
   });
-  useEffect(() => {
+  return [stand, (deel: Partial<T>) => {
+    const nieuw = { ...stand, ...deel };
+    zet(nieuw);
     try {
-      window[opslag].setItem(sleutel, JSON.stringify(stand));
+      window[opslag].setItem(sleutel, JSON.stringify(nieuw));
     } catch { /* de stand blijft dan alleen in deze pagina */ }
-  }, [opslag, sleutel, stand]);
-  return [stand, (deel: Partial<T>) => zet(s => ({ ...s, ...deel }))] as const;
+  }] as const;
 }
 
 /** Onder deze breedte passen de kolommen van de lijst niet naast elkaar en geldt de telefoonweergave. */
@@ -109,7 +110,8 @@ export type Overzicht = ReturnType<typeof useOverzicht>;
 
 /** Wat Mijn aandelen toont: de gekozen weergave en volgorde, de zoekterm en de keuze, en de aandelen die daarbij horen. */
 export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined, mislukt: boolean) {
-  const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-aandelen", { weergave: "sector" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
+  // Onder de oude sleutel "aimm-aandelen" staat ook een weergave die niemand koos; die telt niet meer.
+  const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
   const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "" });
   const smal = useSmal();
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));

@@ -115,6 +115,7 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 Eén overzicht met twee weergaven, **Per sector** en **Lijst**, van dezelfde opgeslagen uitkomsten. [overzicht.ts](../../frontend/app/overzicht.ts) bepaalt welke aandelen
 er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenlijst.tsx) toont de bovenrand en beide weergaven, en
 [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
+Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart weergave en sortering pas als de belegger er een kiest.
 
 - **Bovenrand.** Titel, zoekveld, in de lijst de keuzelijst, de teller, de schakelaar en “+ Aandeel toevoegen” op één regel. De gekozen weergave is gevuld en vet.
 - **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is, “Enter” zodra er een treffer is en niets zonder treffer. Op een aanraakscherm
