@@ -51,7 +51,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 | `--border-subtle` | Lijnen binnen een kaart, tabelregels en rasterlijnen. |
 | `--border-strong` | Rand van knop en veld, nullijn, tweede reeks en stippelrand van iets dat ontbreekt. |
 | `--err`, `--err-bg` | Foutmelding, verwijderknop, uitgaande investeringen en negatieve kas. |
-| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. In Mijn aandelen een beslissing buiten de eigen grens. |
+| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. In Mijn aandelen een voorbehoud, een signaal en een beslissing buiten de eigen grens. |
 | `--ok`, `--ok-bg` | Alleen een ontvangst die in de kasopbouw wordt opgeteld. Geen oordeel “goed”. |
 | `--info-bg` | Gekozen regel in een lijst. |
 | `--link`, `--focus` | Links en de rand om het element met toetsenbordfocus. |
@@ -96,7 +96,7 @@ Wel en niet beschrijven hoe de app het onderdeel nu gebruikt.
 |---|---|---|---|
 | **Kaart** `.card` | Eén vraag met haar grafiek, uitleg en bedragen. Kop in `.card-h`, inhoud in `.card-b`. | Voor één losse zin of melding. Een kaart staat niet in een kaart. Het kwaliteitsoordeel is geen kaart met uitleg, maar één regel met twee knoppen. | `globals.css`, gebruik in [rapport.tsx](../../frontend/app/verdienkracht/rapport.tsx) |
 | **Tegel** | Eén kerncijfer met zijn vergelijking. | Voor een getal zonder periode of een reeks jaren. | `Tegel` in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
-| **Tabel** `.table` | Exacte bedragen en de lijst met aandelen. | Als eerste beeld wanneer een grafiek hetzelfde laat zien. | `Bedragen` in [bronverantwoording.tsx](../../frontend/app/verdienkracht/bronverantwoording.tsx), lijst in [page.tsx](../../frontend/app/page.tsx) |
+| **Tabel** `.table` | Exacte bedragen en de herkomst per aandeel. | Als eerste beeld wanneer een grafiek hetzelfde laat zien. | `Bedragen` in [bronverantwoording.tsx](../../frontend/app/verdienkracht/bronverantwoording.tsx), herkomst in [page.tsx](../../frontend/app/page.tsx) |
 | **Knop** `button` | Een handeling. Kaal is de gewone vorm. `.btn-primary` wijst de volgende stap of de gekozen periode aan. `.btn-danger` bevestigt verwijderen. | Om naar een andere plek te gaan; dat is een link. | `globals.css` |
 | **Melding** | Een uitkomst: een fout, of informatie. Vette kop met punt, dan één zin en zo nodig een knop. | Voor uitleg bij een cijfer; die staat in de kaart. | [melding.tsx](../../frontend/app/melding.tsx) |
 | **Uitklapbaar bedrag** | **Bekijk bedragen** per kaart en **Herkomst** onder een bedrag: berekening, feit, publicatie en link. | Voor iets wat het oordeel verandert; dat staat open in beeld. | `Herkomst` in [herkomst.tsx](../../frontend/app/verdienkracht/herkomst.tsx) |
@@ -112,18 +112,19 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 
 ### Mijn aandelen
 
-De lijst is één kaart met één tabel ([page.tsx](../../frontend/app/page.tsx)). Elke GICS-sector heeft een koprij in `--elevated` met haar naam en het
-aantal aandelen, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen volgen de aandelen op industrie en naam. De namen blijven zoals de bron
-ze geeft, in het Engels. Ontbreekt de sector, dan staat de reden met een link naar Verdienkracht op de plek van de industrie. Onderaan staat de bron en,
-ingeklapt, **Herkomst per aandeel**.
+Eén rustig overzicht zonder tabel ([page.tsx](../../frontend/app/page.tsx), [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx)). Elke GICS-sector
+is een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
+in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
 
-- **Rij.** 48 px op een breed scherm, met hooguit een tweede regel in `--fs-1` voor datum of voorbehoud. Naam en ticker, industrie, koers, kwaliteit en
-  beslissing. De naam en het rendement openen Verdienkracht, de koers opent Prijs en de beslissing haar tabblad.
-- **Kwaliteit** is één indicator: het rendement van het laatste boekjaar volgens het eigen model. De kolomkop en de regel boven de tabel zeggen dat. Er is geen kleur, score of rangorde.
-- **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “Nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
-- **Beslissing** staat er altijd; een streep is “nog geen beslissing”. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
-- **Knop ⋮** ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)) toont ISIN, beurs, valuta, de toelichting en redenen voluit, en het beheer. Het vlak opent boven de knop als het eronder niet past.
-- **Telefoon.** De velden staan met hun naam onder elkaar, de knop ⋮ staat rechtsboven.
+- **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts het boekjaar. Alleen de beslissing heeft een eigen link.
+- **Rendement** is dat van het laatste boekjaar volgens het eigen model, zonder kleur, score of rangorde. Rust het op een voorbehoud, dan staat dat in
+  `--warn` naast het jaar. Een streep is “ontbreekt”, met de reden eronder. De voetregel noemt de maten en de koersdagen.
+- **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
+- **Derde regel** alleen als iets aandacht vraagt: ophalen, achterstand, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
+- **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
+- **Beheren** verbergt het rendement en geeft elk aandeel de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)) met ISIN, beurs, valuta, industrie,
+  de toelichting en redenen voluit, en het beheer. Het vlak opent boven de knop als het eronder niet past.
+- **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
 
 ### Kop en tabbladen
 

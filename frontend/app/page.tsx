@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
-import { Beslissingcel, Koerscel, Kwaliteitcel, standVan, Toelichting, zelfdeLijst, type Standen } from "./aandelenstand";
+import { Aandeelvlak, koersdatum, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
 import { Vergelijking } from "./vergelijking";
@@ -52,42 +52,40 @@ function Beurs({ naam, code }: { naam: string | null; code: string }) {
 
 const vergelijkNaam = new Intl.Collator("nl").compare;
 
-/** De aandelen per sector op alfabet, daarbinnen op industrie en naam. Wat ontbreekt, staat onderaan. */
+/** De aandelen per sector op alfabet, daarbinnen op naam. Zonder sector staan ze onderaan. */
 function perSector(lijst: Aandeel[]) {
-  const achteraan = (a: string | null, b: string | null) => a === b ? 0 : a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b);
   const groepen = new Map<string | null, Aandeel[]>();
-  for (const a of lijst) groepen.set(a.indeling.sector, [...groepen.get(a.indeling.sector) ?? [], a]);
-  return [...groepen].sort(([a], [b]) => achteraan(a, b)).map(([sector, aandelen]) => [sector, aandelen.sort((a, b) =>
-    achteraan(a.indeling.industrie, b.indeling.industrie) || vergelijkNaam(a.naam, b.naam))] as const);
+  for (const a of lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam))) groepen.set(a.indeling.sector, [...groepen.get(a.indeling.sector) ?? [], a]);
+  return [...groepen].sort(([a], [b]) => a === null ? 1 : b === null ? -1 : vergelijkNaam(a, b));
 }
 
 const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mislukt: "Ophalen mislukt.", onbekend: "", bekend: "" };
 
-const NIEUWER = "Mogelijk niet de nieuwste indeling.";
-
-/** De industrie, of op die plek waarom de sector of industrie ontbreekt. */
-function Industrie({ aandeel: { id, naam, indeling } }: { aandeel: Aandeel }) {
-  if (indeling.sector) return <>{indeling.industrie ?? <span className="muted">EODHD noemt geen industrie.</span>}
-    {indeling.opmerking && <><br/><small className="muted">{NIEUWER} Zie Herkomst per aandeel.</small></>}</>;
-  return <><span className="muted">{WAAROM[indeling.stand]} {indeling.reden}</span><br/>
-    <Link href={adres("verdienkracht", id)}>Open Verdienkracht<span className="visually-hidden"> van {naam}</span></Link></>;
+/** De industrie, en zonder sector waarom die ontbreekt. */
+function Industrie({ indeling }: { indeling: Indeling }) {
+  return <>
+    <dt>Industrie</dt><dd>{indeling.industrie ?? (indeling.sector ? "EODHD noemt geen industrie." : "Ontbreekt")}</dd>
+    {!indeling.sector && <><dt>Sector</dt><dd className={styles.regels}>Ontbreekt. {WAAROM[indeling.stand]} {indeling.reden}</dd></>}
+  </>;
 }
 
-/** Bron en ophaaldatum van elke indeling die uit een bevestigd bestand komt. */
-function Herkomst({ aandelen }: { aandelen: Aandeel[] }) {
-  return <div className="card-note">
-    <strong>Indeling: GICS via EODHD.</strong> De namen zijn die van de bron. Dezelfde industrie betekent nog niet dat twee ondernemingen vergelijkbaar zijn.
-    {aandelen.length > 0 && <details className={styles.herkomst}>
-      <summary>Herkomst per aandeel</summary>
-      <table className="table">
-        <thead><tr><th>Aandeel</th><th>Sector (GicSector)</th><th>Industrie (GicIndustry)</th><th>Opgehaald op</th></tr></thead>
-        <tbody>{aandelen.map(({ id, naam, indeling }) => <tr key={id}>
-          <th scope="row">{naam}</th><td>{indeling.sector ?? "Ontbreekt"}</td><td>{indeling.industrie ?? "Ontbreekt"}</td>
-          <td>{ophaaldatum(indeling.opgehaald_op!)}{indeling.opmerking && <><br/>{NIEUWER} {indeling.opmerking}</>}</td>
-        </tr>)}</tbody>
-      </table>
-    </details>}
-  </div>;
+/** Per aandeel de indeling met haar ophaaldatum en de koersdatum. */
+function Herkomst({ aandelen, standen, mislukt }: { aandelen: Aandeel[]; standen?: Standen; mislukt: boolean }) {
+  return <details className={styles.herkomst}>
+    <summary>Indeling: GICS via EODHD · Herkomst per aandeel</summary>
+    <p>De namen zijn die van de bron. Dezelfde industrie betekent nog niet dat twee ondernemingen vergelijkbaar zijn.</p>
+    <table className="table">
+      <thead><tr><th>Aandeel</th><th>Sector (GicSector)</th><th>Industrie (GicIndustry)</th><th>Indeling opgehaald op</th><th>Koersdatum</th></tr></thead>
+      <tbody>{aandelen.map(a => <tr key={a.id}>
+        <th scope="row">{a.naam}</th>
+        <td data-label="Sector">{a.indeling.sector ?? "Ontbreekt"}</td>
+        <td data-label="Industrie">{a.indeling.industrie ?? "Ontbreekt"}</td>
+        <td data-label="Indeling opgehaald op">{a.indeling.opgehaald_op ? ophaaldatum(a.indeling.opgehaald_op) : "Ontbreekt"}
+          {a.indeling.opmerking && <><br/>{NIEUWER} {a.indeling.opmerking}</>}</td>
+        <td data-label="Koersdatum">{koersdatum(standVan(standen, a), mislukt)}</td>
+      </tr>)}</tbody>
+    </table>
+  </details>;
 }
 
 async function vraag(url: string, init?: RequestInit) {
@@ -115,6 +113,7 @@ function Aandelen() {
   const [bestaand, zetBestaand] = useState<Aandeel>();
   const [concept, zetConcept] = useState(update?.venster as Concept | undefined);
   const [actie, kies] = useState<Actie | undefined>(concept?.actie);
+  const [beheren, zetBeheren] = useState(!!concept && concept.actie.soort !== "toevoegen");
   function sluit() {
     zetConcept(undefined);
     kies(undefined);
@@ -195,13 +194,17 @@ function Aandelen() {
     aandelen={[links, rechts]} lijst={lijst!}/>;
 
   const sectoren = perSector(lijst ?? []);
+  const mislukt = standfout || laadfout;
   return (
     <section>
       <div className="page-head">
         <h1>Mijn aandelen</h1>
-        <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
-          + Aandeel toevoegen
-        </button>
+        <div className={styles.acties}>
+          {!!lijst?.length && <button onClick={() => zetBeheren(!beheren)}>{beheren ? "Klaar met beheren" : "Beheren"}</button>}
+          <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
+            + Aandeel toevoegen
+          </button>
+        </div>
       </div>
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
@@ -210,43 +213,34 @@ function Aandelen() {
       {bestaand && <Melding soort="info" kop={`${bestaand.naam} staat al in Mijn aandelen.`}>
         Notering: {bestaand.ticker} · {bestaand.beursnaam ?? bestaand.beurs} · {bestaand.valuta}.
       </Melding>}
-      {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, kwaliteit en beslissingen zijn niet geladen."
+      {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, rendementen en beslissingen zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
-      {!!lijst?.length && <p className={`status-line ${styles.leeswijzer}`}>Kwaliteit is één indicator, geen totaaloordeel. ROCE is het rendement op aangewend
-        kapitaal. Een streep betekent: nog geen beslissing. Details en beheer staan achter ⋮.</p>}
-      {!!lijst?.length && <div className={`card ${styles.kaart}`}>
-        <table className={`table ${styles.lijst}`}>
-          <thead><tr>
-            <th>Aandeel</th><th>Industrie</th><th className="num">Koers</th><th>Kwaliteit · één indicator</th><th>Beslissing</th>
-            <th><span className="visually-hidden">Details en beheer</span></th>
-          </tr></thead>
-          {sectoren.map(([sector, aandelen]) => <tbody key={sector ?? ""}>
-            <tr className={styles.sector}><th scope="rowgroup" colSpan={6}>
-              <h2>{sector ?? "Sector nog onbekend"}</h2> <span className="muted">{aandelen.length} {aandelen.length === 1 ? "aandeel" : "aandelen"}</span>
-            </th></tr>
-            {aandelen.map(a => {
-              const cel = { aandeel: a, stand: standVan(standen, a), mislukt: standfout || laadfout };
-              return <tr key={a.id}>
-                <th scope="row"><Link href={adres("verdienkracht", a.id)}>{a.naam}</Link> <span className={`muted ${styles.ticker}`}>· {a.ticker}</span></th>
-                <td data-label={a.indeling.sector ? "Industrie" : undefined} className={styles.industrie}><Industrie aandeel={a}/></td>
-                <td data-label="Koers" className={`num ${styles.cijfer}`}><Koerscel {...cel}/></td>
-                <td data-label="Kwaliteit · één indicator" className={styles.cijfer}><Kwaliteitcel {...cel}/></td>
-                <td data-label="Beslissing" className={`${styles.besluit} ${cel.stand?.besluit?.stand === "buiten" ? styles.buiten : ""}`}><Beslissingcel {...cel}/></td>
-                <td className={styles.beheer}><Aandeelmenu id={a.id} naam={a.naam} acties={[
-                  ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
-                  ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
-                ]}>
-                  <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
-                  <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
-                  <dt>Valuta</dt><dd>{a.valuta}</dd>
-                  <Toelichting stand={cel.stand}/>
-                </Aandeelmenu></td>
-              </tr>;
-            })}</tbody>)}
-        </table>
-        <Herkomst aandelen={sectoren.flatMap(([, aandelen]) => aandelen).filter(a => a.indeling.opgehaald_op)}/>
-      </div>}
+      {!!lijst?.length && <>
+        <div className={styles.blokken}>{sectoren.map(([sector, aandelen]) => <section key={sector ?? ""} className={styles.blok}>
+          <div className={styles.kop}><h2>{sector ?? "Sector nog onbekend"}</h2>{!beheren && <span>Rendement</span>}</div>
+          <ul>{aandelen.map(a => {
+            const stand = standVan(standen, a);
+            return <li key={a.id}>
+              <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={stand} mislukt={mislukt} beheren={beheren}/></div>
+              {beheren && <Aandeelmenu id={a.id} naam={a.naam} acties={[
+                ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
+                ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
+              ]}>
+                <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
+                <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
+                <dt>Valuta</dt><dd>{a.valuta}</dd>
+                <Industrie indeling={a.indeling}/>
+                <Toelichting stand={stand}/>
+              </Aandeelmenu>}
+            </li>;
+          })}</ul>
+        </section>)}</div>
+        <div className={styles.voet}>
+          <Voetregel rijen={sectoren.flatMap(([, aandelen]) => aandelen).map(a => ({ naam: a.naam, stand: standVan(standen, a) }))}/>
+          <Herkomst aandelen={sectoren.flatMap(([, aandelen]) => aandelen)} standen={standen} mislukt={mislukt}/>
+        </div>
+      </>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
     </section>
   );
