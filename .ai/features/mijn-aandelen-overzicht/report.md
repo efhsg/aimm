@@ -51,6 +51,8 @@ De reden voluit staat alleen in de details; de voetregel verwijst daarheen.
 
 De tekst “2025 · rendement ontbreekt, zie Beheren” is gemeten en niet gekozen. Zij is 254 px breed, terwijl er naast “AIR · nog geen koers”
 224 px (1280) en 169 px (390) over is. Het vlak zou dan drie regels houden.
+Ook met de melding rechts over beide regels past zij niet voor elke onderneming: Airbus houdt dan 64 px, maar Travelers groeit naar 86 px (1280)
+en 105 px (390). De monitor bevestigde daarna de korte tekst.
 
 | Proef met leveringen uit de broncache | 1280 en 390 px | Details |
 |---|---|---|
