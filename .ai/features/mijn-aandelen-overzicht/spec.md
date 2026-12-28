@@ -30,10 +30,11 @@ De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6
 en in de repository. De cijfers en koersen zijn die van AIMM op 27 december 2026.
 
 - [Overzicht](../../../docs/ontwerp/mijn-aandelen-overzicht/overzicht.html): het gekozen ontwerp.
-  In dit voorbeeld ontbreken de derde regels van Sligro en Alibaba uit de bronproef.
+  Het toont de derde regels van Sligro en Alibaba uit de bronproef. Op 1280 × 800 eindigt het
+  laatste blok op 552 px en de voetregel op 637 px.
 - [Beslissingen en signalen](../../../docs/ontwerp/mijn-aandelen-overzicht/signalen.html): de derde
-  regel. De melding bij Sligro hoort bij de bronproef. De overige signalen en beslissingen
-  zijn voorbeelden.
+  regel. De meldingen bij Sligro en Alibaba horen bij de bronproef. De overige signalen en
+  beslissingen zijn voorbeelden.
 - [Beheren](../../../docs/ontwerp/mijn-aandelen-overzicht/beheren.html): de beheerstand.
 
 Op 390 px breed staan dezelfde blokken in één kolom, zonder horizontaal scrollen.
