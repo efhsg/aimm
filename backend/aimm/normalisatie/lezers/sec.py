@@ -253,6 +253,10 @@ def _uit_instantie(inhoud):
     return begrippen, einden if begrippen and einden else None
 
 
+# Een verwijzing noemt het id van een begrip in het schema: een XML-naam van voorvoegsel, liggend streepje en begripsnaam.
+_BEGRIPS_ID = re.compile(r"([^\W\d_][\w.-]*?)_([^\W\d_][\w.-]*)")
+
+
 def _uit_linkbase(inhoud, soort):
     """De leesbare US GAAP-begrippen in relaties van deze soort, en of die er zijn en elke verwijzing een begrip aanwijst."""
     try:
@@ -265,11 +269,11 @@ def _uit_linkbase(inhoud, soort):
         for loc in link.iter(_L + "loc"):
             labels.add(loc.get(_X + "label"))
             schema, _, fragment = loc.get(_X + "href", "").strip().partition("#")
-            prefix, _, naam = fragment.partition("_")
-            if fasb_schema(schema) and naam:
-                begrippen.add(samengesteld(US_GAAP, naam))
-            elif not (prefix and naam) or prefix == US_GAAP:
-                # Zonder naam, of met een us-gaap-naam buiten het schema van FASB, staat niet vast welk begrip dit is.
+            begrip = _BEGRIPS_ID.fullmatch(fragment)
+            if begrip and fasb_schema(schema):
+                begrippen.add(samengesteld(US_GAAP, begrip[2]))
+            elif not begrip or begrip[1] == US_GAAP:
+                # Zonder begrips-id, of met een us-gaap-naam buiten het schema van FASB, staat niet vast welk begrip dit is.
                 toereikend = False
         einden = {arc.get(_X + kant) for arc in link.iter(_L + soort + "Arc") for kant in ("from", "to")}
         toereikend = toereikend and None not in einden and einden <= labels

@@ -95,3 +95,34 @@ Invoer: de registerlevering van Netflix (CIK 1065280) uit de broncache. In het g
 - Een verkeerd gespelde maar volledige begripsnaam herkent AIMM niet als gat. Daarvoor is de taxonomie zelf nodig.
 - Een beschadigd lid of een beschadigde as in de XBRL-instantie valt buiten deze opdracht en is niet onderzocht.
 - De beschadigingen zijn nagebootst. De schermen zelf zijn niet bekeken.
+
+### Aanvulling: de vorm van de verwijzing (R1-F1)
+
+**Oorzaak.** De regel hierboven somde op wat stuk was en nam elke niet-lege naam aan. Zo gold `#us-gaap_#` als begrip, en
+`#us-gaap_Foo Bar` ook. Wie alleen foute vormen uitsluit, mist steeds de volgende.
+
+**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) toetst nu wat goed is. Achter `#` hoort het
+id van een begrip: een XML-naam van voorvoegsel, liggend streepje en begripsnaam. Alles wat daar niet volledig aan
+voldoet, is een gat. Dit vervangt de toets op een lege naam. Eén patroon geldt voor `us-gaap` en eigen begrippen, in de
+presentatie en de rekenbijlage. `PUBLICATIEKEUZE` blijft 160.
+
+**Bewijs**, met de eerste US GAAP-verwijzing in 0001065280-26-000034, in beide bijlagen apart:
+
+| Fragment | Gat voor (`8a1f713`) | Gat na |
+|---|---|---|
+| `us-gaap_#`, `us-gaap_Foo Bar` | nee | ja |
+| `us-gaap_%20`, `us-gaap_2`, `us-gaap__`, `us-gaap_Finance/Lease` | nee | ja |
+| `us-gaap_`, `us-gaap`, `FinanceLeaseLiability` | ja | ja |
+| `us-gaap_FinanceLeaseLiability` | nee, begrip gelezen | nee, begrip gelezen |
+
+- **Hele keten.** Bij `us-gaap_#` en `us-gaap_Foo Bar` staat de aflossing over 2022–2025 open en die over 2019–2021 op nul.
+  De kas van 2025, die Prijs overneemt, en de winstkwaliteit over vijf jaar noemen weer “vóór aflossing van financiële
+  leases”. Intact blijft alles nul, zonder voorbehoud.
+- **Andere publicaties.** Alle 381 verschillende presentatie-, reken- en schemabestanden in de SEC-leveringen van de
+  vaste lijst en het register geven dezelfde begrippen en dezelfde volledigheid als voor deze aanvulling. Geen enkele
+  echte verwijzing, ook niet naar een eigen begrip, wordt dus alsnog een gat.
+- **Regressieproef.** Eén geval erbij, met een spatie in de naam. De proeven voor leases en afschrijvingen slagen (19), en
+  de architectuurcontrole meldt geen schendingen.
+
+De grens blijft een welgevormde naam die niet bestaat, zoals `us-gaap_FinanceLeaseLiabilit`: die is zonder taxonomie niet
+te herkennen.
