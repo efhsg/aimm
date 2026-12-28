@@ -69,8 +69,9 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   };
   /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `betekenis`: wat het verschil bewijst; een ondergrens onder nul geen tekort. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
   herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
-  /** De vier bedragen van bedrijfsresultaat naar groepswinst, elk als bijdrage aan de winst: een belastinglast is negatief. */
-  winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt>;
+  /** De stroom van bedrijfsresultaat naar groepswinst, elk bedrag als bijdrage aan de winst: een last is negatief. Samen sluiten ze. */
+  winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt> & {
+    per_100: { waarde?: string; status?: string; verlies?: true; reden?: string } };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -175,15 +176,13 @@ export type Groei = {
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
-export type Winstbrugpost = "resultaat" | "saldo" | "belasting" | "groepswinst";
-/** `afgeleid`: het berekende saldo rust op een afgeleid bedrag. */
-export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; afgeleid?: boolean; reden?: string };
-/** De brug van begin- en eindjaar vergeleken, in geld, of de reden waarom dat openblijft. */
-export type Winstbrug = Pick<Vergeleken, "lengte" | "vaststelling"> & { van?: number; tot?: number } & (
-  { reden: string } |
-  { reden?: undefined; van: number; tot: number; verandering: Record<Winstbrugpost, string>; verschil: string;
-    /** De grootste bijdrage in de richting van het verschil, of beide als ze gelijk zijn; `enige`: de andere werkt niet mee. */
-    oorzaken: ("saldo" | "belasting")[]; enige: boolean });
+export type Winstbrugpost = "resultaat" | "deelnemingen" | "overig" | "belasting" | "rente" | "groepswinst";
+/** `afgeleid`: het berekende bedrag rust op een afgeleid bedrag. `soort`: welke rentelast de publicatie meldt. `minstens`: ernaast
+    staat een last die ook rente kan zijn; `uitleg` zegt waarom. */
+export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; afgeleid?: boolean; reden?: string;
+  soort?: "bruto" | "financieringslasten"; uitleg?: string; minstens?: true };
+/** Waarin de bevestigde jaren van de periode verschillen: per lengte in weken en per vaststelling de jaren. */
+export type Winstbrug = { weken?: Record<string, number[]>; vaststelling?: Record<string, number[]> };
 type Groeiuitkomst = NonNullable<Groei["reeksen"]>[Groeireeks]["groei"];
 /** Een bronbedrag met zijn feiten, of de reden waarom het openblijft. */
 type Bronbedrag = { waarde?: string; reden?: string; feiten?: (Aandeelfeit & { teken?: number })[] };

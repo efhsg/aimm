@@ -11,7 +11,7 @@ from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
 from ..lezers.xbrl import beste_feit
 from ..xbrl import esef
-from . import aandeelhouders, afschrijvingen, kostprijs, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid, winstbelasting
+from . import aandeelhouders, afschrijvingen, kostprijs, leasebetalingen, leasetoelichting, segmenten as segmentregels, tussentijds, uitkering, voortgezet, weerbaarheid, winstbelasting, winstposten
 from .balans import _BALANS, _balans, _kortlopend
 from .bedrijfsresultaat import _jaar
 from .groepsstaat import _bedrag
@@ -163,6 +163,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
     # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
     verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
+    winstposten.vul_aan(jaren, verslagen)
     weerbaar = weerbaarheid.weerbaarheid(jaren, kas, verslagen, bron)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None, "weerbaarheid": weerbaar,
             "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}

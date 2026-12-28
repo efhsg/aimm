@@ -37,7 +37,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   rekenrelatie van de groepsstaat dat aantoont; totale bedrijfskosten tellen nooit als kostprijs. [Verslagtekst](backend/aimm/normalisatie/verslagtekst.py) legt uit het
   nieuwste jaarverslag passages over klanten en concurrentie vast, met hun plaats, of de reden waarom ze ontbreken. Alleen het gesprek gebruikt die tekst.
   [Winstbelasting](backend/aimm/normalisatie/ondernemingen/winstbelasting.py) legt per boekjaar de belasting over de voortgezette activiteiten vast. De
-  [winstbrug](backend/aimm/analyse/winstbrug.py) berekent daarmee wat er tussen bedrijfsresultaat en groepswinst overblijft, alleen als één publicatie de drie bedragen samen bevestigt.
+  [winstbrug](backend/aimm/analyse/winstbrug.py) berekent daarmee per jaar de stroom van bedrijfsresultaat naar groepswinst, alleen als één publicatie de drie bedragen samen bevestigt.
+  [Winstposten](backend/aimm/normalisatie/ondernemingen/winstposten.py) neemt uit die publicatie deelnemingen en rente over als haar rekenrelaties, of de tegenproef van het bedrijfsresultaat, plaats en teken bewijzen; de rest heet Overig.
   Mist een ESEF-levering een bestand dat het register noemt en dat voor de getoonde boekjaren nodig is, dan noemt
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.

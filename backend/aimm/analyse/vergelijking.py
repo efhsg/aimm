@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 
-def _weken(periode):
+def weken(periode):
     if not periode.get("start") or not periode.get("datum"):
         return None
     begin, eind = (date.fromisoformat(periode[k]) for k in ("start", "datum"))
@@ -14,7 +14,7 @@ def _weken(periode):
 def lengteverschil(eerder, later):
     """Beide lengtes in weken als het ene boekjaar minstens een week langer is dan het andere, anders None. Zo'n groei is beperkt
     vergelijkbaar; AIMM rekent haar niet om. `eerder` en `later` hebben elk een start en datum."""
-    was, nu = _weken(eerder), _weken(later)
+    was, nu = weken(eerder), weken(later)
     return {"van": was, "tot": nu} if was and nu and was != nu else None
 
 
